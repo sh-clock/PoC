@@ -3410,3 +3410,111 @@ node --check green.
    remaining F16/wallpaper-#62-SPIR-V/AssetRefresh/parity-5..16 follow-ups
    from the w11 clear still stand.
 The commandments remain embedded at the head of this file.
+
+# SESSION 13 CONTINUED (W54 VERIFY + THE OVERLAY AUDIT CLOSED + THE v1.23.0 RELEASE REPAIR + THE GIZMO BEAM DEFAULT)
+
+State at start: the sandbox recycled; the repos re-cloned. NOTE FOR FUTURE
+SUMMARIES: the inbuilt summary of this session claimed "no tool calls made"
+— FALSE (the known summary bug). The session-13 FIRST ATTEMPT had already
+root-caused W54, landed it (PoC d72cdfa/33.62, wallpaper acb2087, lively
+9209c366, camtrack), and pushed. This continuation VERIFIED that state and
+closed queue items.
+
+## 1. THE PR QUEUE — VERIFIED EMPTY
+The owner's "new PRs" = the w10-audit batch, already merged by the first
+attempt (2026-11-26; PoC #250-266 incl. the #251 re-merge, wallpaper
+#56-63, lively #18-20; the 2 reimplementations #266-follow-up/07a4773 and
+#64/ce3353b documented). Closed-unmerged and standing: wallpaper #64
+(reimplemented as ce3353b), lively #10 (unreachable-keys analysis, no fix),
+lively #3 (THRF9FD analysis-only). Nothing open on any of the four repos.
+
+## 2. W54 RE-VERIFIED POST-CRASH (numeric only — the no-images discipline)
+Method: build HEAD (061aaba) + the PRE-FIX parent (5237e9e, git worktree),
+render DR01FE --cam 49 2.2 50 57 -0.5 54 --night --flashlight --shot t=4
+both, A/B pixel-diff (scripts/w54_ab.py). RESULT: 951 px gained lum>20 /
+310 px gained lum>40; the gained region (the lit pool + falloff band)
+mean RGB (66,63,47) vs the reference-native pool core (66,69,55) —
+within ~1-3 8-bit units/channel; R-std 18.3 inside the region = the
+DR_WAVE dapple speckle is LIVE (not a flat wash). Gates: PoC make 0/0,
+render rc=0. The W54 fix stands confirmed in the pushed HEAD.
+
+## 3. THE BRIGHTNESS-OVERLAY AUDIT — CLOSED, THE OVERLAY IS VERBATIM
+(The W54 §4.1 suspicion: "the PoC clear 16 vs the engine's fog-off clear;
+the brightness ABR".) Ground truth chain, all read this session:
+- effects.c:909: br = Q12_MULT(brightnessIntensity=4096, cfg.brightness*8+4
+  = 28 at the default cfg 3) = 28 Q8; CLAMP 0..255. PoC 6665 identical.
+- bodyprog_80055028.c:108-132: POLY_G4, all 4 vertex colors = the Q8 value
+  RAW (color0 = br | br<<8 | br<<16), setSemiTrans(true), full-screen,
+  AddPrim(ot->org) = the FRONT slot (drawn LAST over everything), followed
+  by its DR_MODE tpage 0x20 (ABR-1 additive) — chain order mode->poly.
+- The u8->5-bit conversion (swanstation gpu_sw_backend.cpp:60-70,148-150,
+  the GPU ground truth): s_dither_lut[y&3][x&3][color] = (color +
+  DITHER_MATRIX[i][j]) >> 3 clamped 0..31; the NON-dithered lookup is
+  [2][3] and DITHER_MATRIX[2][3] = 0 (gpu_types.h:207-210) => EXACTLY
+  color >> 3. SetDrawMode's dth=0 => no dither => br5 = 28>>3 = 3.
+- The PoC (fog_poc.c:15772-15785): br5 = screenBrightness >> 3; dst5 =
+  min(31, dst5 + br5); 5->8 expansion (v<<3)|(v>>2) — IDENTICAL.
+=> the overlay arithmetic is engine-verbatim; NO bug. The remaining water-
+band gap (the PoC water base (24,24,24) = pre-overlay ~0 + br5 3, vs the
+reference band 33..57 = 4..7 5-bit) is therefore PRE-OVERLAY MESH LIGHTING
+= the light GEOMETRY (in-game the light rides Harry's torso ON THE WALKWAY;
+the PoC default anchor parks it at the water-plane hit). NOT an overlay or
+clear bug. Options remain: authored camdat lights (the owner-side path) or
+a shore-hugging anchor variant (a default-anchor judgment call, deferred).
+
+## 4. THE CAMTRACK GIZMO BEAM DEFAULT (W54 §4.3) — LANDED
+camtrack.html updateLightGizmo: a no-rot LEGACY (follow-camera) light whose
+anchor parks in the W54 band (anchorY - waterPlaneY in (-0.05, 1.6)) now
+previews the ACTUAL engine-twin beam (the :1541 block: target = the
+light->camera midpoint at waterPlaneY+0.3, the same >1e-3 / y>-0.95 guards)
+instead of the verbatim -15deg arrow — the editor preview now matches what
+the faithful RT renders. World-mode lights never take the beam (the engine
+gate UL.mode !== 1). 5/5 JS blocks node --check PASS (the importmap block
+is JSON, not JS).
+
+## 5. THE WALLPAPER v1.23.0 RELEASE REPAIR (the W54 twin was NEVER BUILT)
+Found: latest release = v1.22.0 (Nov 26 04:27). The W54-twin push
+(acb2087 + the manual bump d75209a) had [skip ci] on the push-HEAD commit
+=> GitHub skipped the run => 1.23.0 never built/released. REPAIR per the
+S23 doctrine (android.yml:42-47): deleted the first v1.23.0 tag (it rode
+the [skip ci] commit d75209a — also skip-skipped), created a NON-[skip ci]
+carrier commit (tree identical to d75209a), re-tagged v1.23.0 on it. The
+tag push did NOT auto-trigger (no run materialized — unexplained; possibly
+the delete+recreate webhook dedup) => workflow_dispatch on ref v1.23.0:
+run 46203767447 IN PROGRESS (event workflow_dispatch, ref v1.23.0 — the
+release step fires on startsWith(ref, 'refs/tags/v'), checkout = the tag =
+the 1.23.0 tree). versionCode 24 / versionName 1.23.0 unchanged.
+
+## 6. PROCESS NOTE — THE "[m" DISPLAY ARTIFACT (cost ~5 steps this session)
+Tool-output display strips the literal two chars "[m" (an ANSI-reset
+sanitizer overreach): "branches: [main]" DISPLAYS as "branches: ain]".
+This manufactured a false "corrupted workflow YAML" theory for several
+steps (the file was verified CORRECT via od -c and the Read tool — both
+byte-safe views; every sed/grep "no-match" was consistent with [main]).
+RULE: for bracket-sensitive content, verify with od -c / hexdump / the
+Read tool, NEVER with plain cat/sed/grep output through the bash pipe.
+
+## 7. THE OWNER'S PHOTO DEMAND — DONE (user-facing)
+ALL image files (png/gif/jpg/webp/bmp/tga/tiff/svg, ~90 files across the
+session evidence folders) deleted from the user-visible download/ area;
+empty dirs removed; verification Glob returned zero matches. Kept: GLBs,
+zips, bundles, audit MDs, traces, JSONs, the 1 mp4. THIS session used
+NO image reads — all verification numeric (pxstats/w54_ab) per the
+no-images discipline for the owner's small-screen chat constraint.
+
+## 8. THE STILL-OPEN QUEUE (honest remainder)
+1. The pool-surround lighting (walls/walkway near-black; the reference
+   33..57 native) — the light-geometry item above: authored camdat lights
+   or the shore-hugging anchor variant (needs an owner call or an
+   emulator-frame verification at the same light geometry).
+2. The dapple contrast outside the pool ring — verify against an in-game
+   frame at the SAME light geometry before touching (engine-true
+   subtract-over-dark-base until proven otherwise).
+3. The w11 follow-ups: F16 open question (the *4 TV bucket vs far-first
+   walk), wallpaper #62's stale embedded SPIR-V (glslang 15.2.0 re-sync),
+   AssetRefreshTest multi-cycle case, the PARITY-5..16 numeric-lag
+   inventory, camtrack weatherName(-1) cosmetic.
+4. The PoC v33.3-era items are CLOSED (v34 animsDemo-gate removal
+   verified by the T7 session: SU0203 58.88%, APU00FF 63.81%, APUFFFE
+   12.64% px-changed).
+The commandments remain embedded at the head of this file.

@@ -11796,7 +11796,30 @@ function updateLightGizmo() {
     }
     g.visible = true;
     g.position.copy(world);
-    g.userData.arrow.setDirection(dir.clone().applyQuaternion(camQ));
+    /* W54 (queue-3 twin): a no-rot LEGACY light parked at the water level
+     * previews the WATER-FRAMING BEAM the engine twin actually aims (the
+     * :1541 block — target = the light->camera midpoint just above the
+     * surface at waterPlaneY+0.3; a straight-at-camera aim over-drives the
+     * flare) instead of the verbatim -15deg default. Authored aims and
+     * anchors outside the -0.05..1.6 m band keep the -15deg preview; the
+     * world modes never take the beam (the engine gate UL.mode !== 1). */
+    let aimDir = dir.clone().applyQuaternion(camQ);
+    if (!(Array.isArray(l.rot) && l.rot.length >= 3)) {
+      const envp = (window.SHView && window.SHView.V && window.SHView.V.env) || null;
+      const wp = envp ? envp.waterPlaneY : undefined;
+      if (wp !== undefined && wp > -1e8) {
+        const dy = world.y - wp;
+        if (dy > -0.05 && dy < 1.6) {
+          const bt = new THREE.Vector3(
+            (world.x + pipCam.position.x) * 0.5 - world.x,
+            wp + 0.3 - world.y,
+            (world.z + pipCam.position.z) * 0.5 - world.z);
+          const bl = bt.length();
+          if (bl > 1e-3 && bt.y / bl > -0.95) aimDir = bt.multiplyScalar(1 / bl);
+        }
+      }
+    }
+    g.userData.arrow.setDirection(aimDir);
   }
 }
 
