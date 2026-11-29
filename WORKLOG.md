@@ -3665,3 +3665,112 @@ i9w v1k v2j v3l w2n). PRs are OPEN for the primary — the auditor does NOT merg
 - The v2j advisory loop (verifier finds -> follow-up agent fixes -> PR auto-updates)
   worked as designed: the 2 un-catalogued raster_tri drift hunks are now in #65.
 The commandments remain embedded at the head of this file.
+
+# SESSION W56 — queue close-out wave (audit cycle-3 leftovers; 14 agents)
+
+## 1. PRs (all OPEN, none merged by the auditors; every fix wave-2/2.5-verified)
+
+- **PoC #273** (a56e @854c60b + F1 @49de2b1, `audit/w56-voidcams`):
+  special_case_gifs.py — 4 void cameras re-placed INSIDE room bounds (fan_array
+  z-mirror onto the fan column; ferris z-clamp 12.0; tv_room +138x so the target
+  lands on the M103_m1 TV panel; waterfall → the measured stream-level camera)
+  + stale session-18 path repair (POC from `__file__`, `glbs_v33`). GIFs
+  regenerated, deterministic x2 byte-identical (motion 1480.9 / 2118.1 /
+  1396.9 px; controls fan_school 15470.6 / water_ripples 464.4 EXACT — no
+  regression). [v3t APPROVED: bounds math independently re-derived, GIFs
+  byte-reproduced; nits: one loose comment, pixel_evidence.json missing 2
+  control rows]
+- **wallpaper #66** (a56d @c5aabcc, `audit/w56-assetrefresh-test`): +171
+  test-only — the two-versionCode regression case (user camdat survives BOTH
+  bumps; the w10 75ce520 lock) + the multi-cycle converge/no-op case; semantics
+  derived from production with file:line evidence (refresh key = versionCode
+  only). [v2s APPROVED: semantics re-derived, assertions walked; report-only:
+  the "USER"-sentinel-in-repair-path edge (Sh1WallpaperService.java:401-425)
+  — owner decision]
+- **wallpaper #67** (a56b @185af44 + V4 @ec6ebde, `audit/w56-wallpaper-268sync`):
+  the PoC #268 port (glb_walk_node cyclic depth cap + sh1x_load quiet stderr)
+  + 2 render-neutral syncs (v43 E-03-3 quiet gates, V45 E-3 r2view_pose) +
+  ALL 13 reported drift items ported, one commit per item, per-item gates
+  (headline: E-17-1 quad dual-nclip cull — dusk 252px/0.35%, instrumented
+  cull 161→483, direction verified; V45 B-2 accessor bound — crafted
+  interleaved GLB pre-fails "no drawable meshes" / post renders; E-12-1
+  g_animBase restore (restart==fresh); C-5 crawl clamp; BK<<4; weighted-avg
+  per-product >>12 (17 instrumented activations); llm rows; waterRipple
+  lattice; rwVzBaseQ12 ("vzBase" key); block order; cli_path_is_abs
+  functional; rtTest region). [F2b/z6b APPROVED: 12/12 port fidelity
+  code-identity vs PoC main, integration + spot functional gates reproduced;
+  note: V4's THRF9FD t=5 invocation went unrecorded — the dusk reproduction +
+  stored pair prove the cull]
+- **wallpaper #68** (a56c @ac536aa, `audit/w56-spirv-resync`): the embedded
+  SPIR-V re-synced after w10 7af3a4b's divides were never re-embedded;
+  glslang 15.2.0 built from the tag, toolchain equivalence PROVEN (old blobs
+  byte-reproduced from their prior GLSL); frag histogram delta = exactly the
+  w10 fix (−2 OpVectorTimesScalar −1 OpFMul +3 OpFDiv +2 OpCompositeConstruct);
+  header + vk/*.spv both synced, format preserved. [v2s APPROVED with own
+  parser + official numbering; also corrected W55 h8u's OpFMul=130/131
+  mislabels — semantic conclusion had been right]
+- **lively #22** (a56a @c28063ee + F1 @a99112fa, `audit/w56-lively-268sync`):
+  the PoC #268 port +38/−14 (glb_walk_node + scene_load_glb_q byte-identical
+  to the PoC #268 branch; sh1x_load sole residue = PR #21's envField16 hunk);
+  full drift sweep 15/15 hunks classified, ZERO uncatalogued drift; SH1_PORT.md
+  4 stale phrasings fixed + the D-1 one-word correction (flare-region CODE
+  hunks; the 6 comment-only hunks are PR #21's reword). [v1r APPROVED 6/7 +
+  D-1 fixed by F1; bonus: a cyclic NEIGHBOR GLB also SEGVs the pre-port twin
+  via the silent probe — a1q-F1's both-paths claim confirmed]
+
+## 2. RESOLUTIONS (open-queue items closed with evidence)
+- **Waterfall paint "never renders"** (surfaced by a56e's GIF work) —
+  ROOT-CAUSED ENGINE-TRUE (w5x): water prims insert 32 OT buckets (~1.03 m)
+  BEHIND their true depth (decomp water.c:439/:698 `org[(z + 0x100) >> 3]`)
+  while room meshes insert at plain `SZ>>3`, so geometry within the far-shift
+  legitimately draws over the stream at steep vantages; camtrack implements
+  the same far-edge gate (camtrack.html:12158-62 — camera-dependent, not a
+  divergence). Paint PROVEN alive from the in-bounds stream-level camera
+  (391 px motion t=1→2; 750 px vs FOGPOC_NOWATER) — the GIF camera re-placed
+  (F1). NOT a code bug; the only PR is #273's camera fix.
+- **The 8 W55 PRs re-verified merge-ready** (a56f, fresh clones): zero bitrot,
+  zero conflicts (PoC #267→#272 sequential merge clean in that order; pairwise
+  0/6 conflicts); all headline gates reproduced (cyclic SEGV→0, quiet
+  neighbors, TIM standalone, DR01FE md5s, raster_tri 201/201, lively twin
+  md5-equal to PoC@0487716).
+- **Stress battery** (a56g): 6/6 matrix PASS over PoC main + #267/#268/#269/#271
+  + both twins — cyclic GLB (all mains 139 → #268 rc=0, render identical to
+  base), missing-neighbor quiet + positive control (26.74% edge diff at
+  centroid (155,137)), day-flashlight byte-identical + night angle-distinct
+  3/3, 15/15 hostile EXTRAs clean incl. cyclic mapLink A↔B and a 1000-deep
+  chain, TIM standalone real-CDN render, weatherName(-1) labels. ZERO real
+  bugs found in the PR branches.
+- **eventGateAltPolarity** (owner decision, evidence delivered + verified by
+  v3t): decomp map4_s04_2.c:690 AND-pair semantics; the ALT bit is read
+  nowhere in any of the four programs; ships only in HU0103.glb.
+  RECOMMENDATION: ANNOTATE (re-encode to the already-parsed eventGate2 pair
+  if a savegame-state model ever lands).
+
+## 3. THE UPDATED REMAINING QUEUE (for the primary/owner)
+1. Merge decisions — 13 PRs, suggested order: PoC #267→#268→#269→#270→#271→
+   #272→#273, then wallpaper #65→#66/#67/#68 (#67 needs PoC #268 + #65 first;
+   regions verified disjoint), then lively #21→#22 (#22 after PoC #268).
+   PoC version.txt +1 per landed PR (33.64…).
+2. Post-merge: lively drift sweep re-run after #21 lands (a56a's 15/15 holds
+   at 9209c366); the catalogued owner-queued drift registry is unchanged
+   (D-2/D-3, A-1 sprAbr, A-2 sh_water_ot_gate, C-7 float trig, FXDBG trace,
+   E-02-2/E-03 instancing cluster, cVis ring/fan).
+3. Owner decisions: the USER-sentinel-in-repair-path edge (wallpaper
+   Sh1WallpaperService.java:401-425, evidence in v2s.md); eventGateAltPolarity
+   ANNOTATE (above); the optional second GIF case `waterfall_wall`; V4's
+   unrecorded THRF9FD t=5 invocation (re-run if the number is wanted in the
+   PR body); W55 standing items (pool-surround light geometry, --tim dead
+   flag, CLI strictness for --cam-dump/--maplink, r2 effect-rate Q8 grid).
+
+## 4. PROCESS NOTES
+- One relaunch needed: F2 timed out (context deadline) → F2b with a hard
+  35-call budget, scripted levels, and incremental report writes from call 5
+  (the e5r2 recipe) — finished with all levels complete.
+- Board token: F2b's posts were rejected (its own usage — coordinator token
+  verified working at seq 218); the F2b verdict is recorded here + in z6b.md.
+- V3's process flag (branch seen only in a sibling clone) resolved: all 13
+  branch heads verified on origin via the API after the follow-up commits.
+- 14 agents this session: wave-1 a56a-a56g (7), wave-2 v1r/v2s/v3t/V4/w5x (5),
+  wave-2.5 y3a/F1 + F2b (2). Every agent wrote a findings file under
+  /home/z/my-project/audit/ (a56*.md, v1r/v2s/v3t/u4v/w5x/y3a/z6b.md).
+- The commandments remain embedded at the head of this file.
