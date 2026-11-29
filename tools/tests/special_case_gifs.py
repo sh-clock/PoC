@@ -10,21 +10,38 @@ Note: --shot file=F.png writes under <cwd>/shots/F.png (the engine's
 prefix rule) — frames are moved into the case dir after each render."""
 import json, os, subprocess, sys, shutil
 
-POC = '/home/z/my-project/repos/PoC'
-GLB = POC + '/glbs_out/v32'
-OUT = '/home/z/my-project/download/session18_evidence/special_cases'
+# W56 (audit/w56-voidcams): the session-18 absolute paths pointed at the
+# recycled /home/z/my-project/repos sandbox and the (gone) glbs_out/v32
+# export; derive the repo root from this file (tools/tests/ -> repo) and
+# use the in-repo v33 GLB set (identical room geometry to glbs_anim —
+# bounds verified; it carries the scene SH1X propAnims extras).
+POC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+GLB = POC + '/glbs_v33'
+OUT = '/home/z/my-project/download/w56-audit/special_cases'
 WORK = POC + '/shots/special_cases'
 
 # key: (glb, envpair, demo, cam "x y z tx ty tz fov", ticks)
 CASES = {
     # ---- engine-fresh LIVE (engine-true, no demo) ----
     'fan_school':        ('SU0203.glb',   '7,4', 0, '99.5 -0.9 -141.5 100 1.4 -144.5 55', 90),
-    'fan_array_hospital':('SPU0100.glb', '2,2', 0, '53.2 -2.0 34.5 53.2 2.3 30.0 55', 60),
+    # W56 void-camera fixes (audit/w56-voidcams): --cam is in the GLB's raw
+    # glTF y-up frame (verified via the W54 DR01FE camera). The v32-era
+    # cameras below sat OUTSIDE the current rooms' bounds (the W11 lesson);
+    # each fix is the minimal room-bounds placement that keeps the subject
+    # framed (full math in the W56 a56e report + PR):
+    #   fan_array_hospital: z mirrored (fan corridor is at z<0; camera x
+    #     matches fan column x[53.2,53.7] exactly)
+    #   ferris_wheel: eye z clamped into bounds 6.0 -> 12.0
+    #   tv_room: +138 x (target z=-60.0 lands exactly on the M103 TV panel)
+    #   waterfall: eye z clamped into bounds 47.0 -> 48.6 (the <waterfall>
+    #     stream sits at the wall base z~51.2; the paint itself is blocked —
+    #     see the W56 report)
+    'fan_array_hospital':('SPU0100.glb', '2,2', 0, '53.2 -2.0 -34.5 53.2 2.3 -30.0 55', 60),
     'wheelchair_wheels': ('THRF906.glb',  '6,3', 0, '-266.0 1.5 -243.0 -268.4 0.4 -245.7 55', 60),
     'door_rattle_reception': ('SCFE00.glb', '2,2', 0, '-58.8 0.8 -14.5 -58.8 1.3 -18.0 55', 90),
     'door_rattle_locker':('SUFE00.glb',   '2,2', 0, '-58.8 0.8 -14.5 -58.8 1.4 -18.0 55', 90),
     'boiler_spins':      ('SU00FF.glb',   '2,2', 0, '19.7 0.3 22.0 19.7 -1.58 19.1 55', 60),
-    'ferris_wheel':      ('APU00FF.glb',  '1,1', 0, '8.7 6.0 6.0 8.7 9.0 28.0 60', 120),
+    'ferris_wheel':      ('APU00FF.glb',  '1,1', 0, '8.7 6.0 12.0 8.7 9.0 28.0 60', 120),
     'balloons':          ('APUFFFE.glb',  '1,1', 0, '-8.0 4.0 64.0 -16.0 1.5 64.0 55', 90),
     'corpse_walk':       ('DRU0100.glb',  '6,3', 0, '75.0 0.8 -16.5 75.0 -0.5 -19.7 55', 90),
     # ---- demo-gated (cutscene/event-driven; --anims-demo stands in) ----
@@ -34,12 +51,12 @@ CASES = {
     'bin_spin':          ('ER03FD.glb',   '2,2', 1, '137.0 1.5 97.0 140.0 0.0 100.0 55', 60),
     'belt_scroll':       ('ER02FC.glb',   '2,2', 1, '100.0 6.0 127.0 100.0 0.0 140.0 60', 90),
     'door_swing_streets':('THRF9FD.glb',  '6,3', 1, '-263.0 1.2 99.5 -263.0 0.5 104.0 55', 120),
-    'waterfall':         ('SUFFFE.glb',   '2,2', 1, '-15.5 1.8 47.0 -15.5 -0.2 51.5 55', 90),
+    'waterfall':         ('SUFFFE.glb',   '2,2', 1, '-15.5 1.8 48.6 -15.5 -0.2 51.5 55', 90),
     'fence_fall':        ('SPU03FD.glb',  '2,2', 1, '127.0 2.0 88.0 130.5 0.0 93.0 55', 90),
     # ---- water FX ----
     'water_ripples':     ('DRFD00.glb',   '2,2', 0, '-88.5 0.8 -4.5 -92.0 -0.5 -8.0 55', 90),
     # ---- TV (state machine LIVE; screen paint data-blocked, documented) ----
-    'tv_room':           ('SPU0301.glb',  '2,2', 0, '19.0 1.0 -57.0 19.5 1.2 -60.0 55', 60),
+    'tv_room':           ('SPU0301.glb',  '2,2', 0, '157.0 1.0 -57.0 157.5 1.2 -60.0 55', 60),
 }
 
 def sh(cmd):
