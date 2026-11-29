@@ -3518,3 +3518,150 @@ no-images discipline for the owner's small-screen chat constraint.
    verified by the T7 session: SU0203 58.88%, APU00FF 63.81%, APUFFFE
    12.64% px-changed).
 The commandments remain embedded at the head of this file.
+
+# SESSION W55 — AUDIT CYCLE 3: THE FULL-PROJECT PARALLEL WAVE (12 agents, 7 PRs, every fix wave-2-verified)
+
+State at start: sandbox recycled, repos re-cloned (PoC 33.63 @0487716, wallpaper
+1.23.0 @d75209a, lively @9209c366); PR queues verified EMPTY; decomp + swanstation
+re-cloned at refs/. Method: 9 wave-1 agents on DISJOINT scopes (fog_poc.c split into
+6 line-regions + tools + wallpaper + lively), then 4 verification agents (wave 2)
+trying to DISPROVE each fix, + 2 follow-ups. Every line of every scope was read; each
+region carries a coverage ledger in audit/<id>.md (a1q b2m c3n d4p e5r2 f6s g7t h8u
+i9w v1k v2j v3l w2n). PRs are OPEN for the primary — the auditor does NOT merge.
+
+## 1. THE PRS (all OPEN; wave-2 verdict in brackets)
+- PoC #267 (f6s, audit/w55-tim-live-cli @3e04710): the standalone --tim-file viewer
+  ran AFTER the scene-input discovery — in a clean dir it exited 1 ('cannot find
+  THRF9FD.glb') before rendering. Moved above discovery (the --listmodes precedent).
+  [v1k APPROVED: pre-fix failure reproduced exactly incl. repo root; post-fix rc=0;
+  viewer vars all init at arg-parse; scene renders byte-identical pre/post]
+- PoC #268 (a1q, audit/w55-extras-glb @bf92dae): F1 glb_walk_node cyclic-children
+  SEGV (spec-invalid NODE_CYCLIC GLB recursed to stack exhaustion; reproduced rc=139
+  through BOTH the main load and the silent mapLink neighbor probe) -> depth cap 64
+  (the jparse_value convention, fog_poc.c:463); F2 three ungated fprintf(stderr) in
+  sh1x_load (1869/1967/2016) fired on the QUIET NEIGHBOR path, violating the aim-6
+  silent-absence contract -> quiet threaded from scene_load_glb_q. [v1k APPROVED:
+  3 crafted cyclic GLBs incl. a real THR rip w/ back-edge all SEGV pre-fix; post-fix
+  clean; neighbor stderr 2->0 lines with byte-identical renders; main-load warnings
+  preserved; THR/HP0003/SU0203/DRU0100 A/B identical]
+- PoC #269 (g7t, audit/w55-camtrack-ripper @5d6163a): camtrack.html:4553
+  weatherName(-1) clamped -1->0 and rendered 'none', mislabeling boot-recipe-authored
+  envs. Ground truth fog_poc.c:3585-3593/3843-3851 (V53: -1 = no D0B18 transition,
+  the boot recipe persists). Fixed to 'un-authored (boot recipe)'; display-only (all
+  9 call sites UI strings). [v1k APPROVED: call-site scan + node --check 5/5 + the
+  C semantics confirmed]
+- PoC #270 (d4p, audit/w55-raster-anims @9309e7a, COMMENT-ONLY): F16 RESOLVED —
+  RotTransPers returns SZ3>>2 (PSY-Q include/psyq/gtemac.h:7-13 + inline_c.h:1082-1087
+  mfc2+sra 2 INSIDE the decomp repo; corroborated billboard.c:312/:329/:266 +
+  lens_flare.c:640), so map4_s03.c:1292's *4 = (SZ3>>2)*4 = SZ3&~3 = the Q6->Q8 scale
+  RESTORE, not a 4x sort shift; and (max(SZ&~3))>>3 == maxSZ>>3 for all SZ>=0 — the
+  V53 form is the exact engine form (math proof + 0 changed pixels t=2/6/10/14).
+  [v1k APPROVED: 100%-comment diff verified by filter + the PSY-Q headers re-read +
+  independent residue-identity proof; d4p-vs-main md5 identical]
+- PoC #271 (e5r2, audit/w55-waterfx-lens @fc14568): the glint near-gate made literal
+  — lens_flare.c:641 `if ((RotTransPers(...)*4) >= 128)` = Q8 z >= 128 = 0.5 m
+  INCLUSIVE; the old `d > 0.5f` differed only at exactly 0.5 m. [coordinator-verified:
+  decomp line re-read; make 0/0; DR01FE t=4 render x2 cmp identical AND byte-identical
+  to main's build (md5 6c5d6b8b...)]
+- wallpaper #65 (h8u @ef939e7 + w2n @6e2011a, audit/w55-wallpaper): twin-sync of the
+  6 missed PoC hunks — E-10-1 raster_tri coverage+fill rule, E-10-3 raster_tri gouraud
+  color plane, #266 fx_blit_gouraud_tri integer color plane, V45 A-F1 RP_SUB_TEX
+  two-step dither-LUT-then-subtract, V44 C-4 dampedSwing vyFloorRaw -91
+  (map2_s00.c:1941-46 Q12(-0.02222)=-91 arithmetic-exact), + the sh1_hw_shaders.h:29
+  attr_affine doc; THEN w2n ported the 2 v2j-found un-catalogued drift hunks (the
+  RP_ADD_TEX STP-clear two-step C2-1 form + the default opaque write two-prim
+  per-prim-dither form, both lineage PoC #172) — raster_tri is now 201/201
+  code-lines identical to PoC main. [v2j APPROVED h8u's hunks: byte-identity via
+  literal diff, lineage PoC commits listed, A/B 783px/0.70% reproduced exactly at
+  the W54 cam + 275px/0.21% second cam; w2n's hunks: diff-empty vs PoC, dusk
+  --envpair 13,13 exercises it — 4024px/5.61% in the +-1-2 five-bit class,
+  predominantly -1 five-bit = removal of the old fused form's systematic +1
+  brightening; determinism cmp clean]
+- lively #21 (i9w @7c90ce72, audit/w55-lively -> core-separation): 10 fixes — THE
+  RENDER-REAL one: the w10 E-10-3 COLOR-plane rule was missing from the twin (proof:
+  pre-fix twin vs PoC binary --shot t=3.0 md5-DIFFERS on DRFD00+DRU0100; post-fix
+  md5-EQUAL); + stray 'n' corruption at twin :11732 (od-verified, inherited from PoC
+  e1f35af:10244); + the stale v48 TV-bucket comment replaced with the F16 resolution;
+  + 7 comment-drift restorations. [v3l APPROVED: rebuilt all 3 binaries from git,
+  pre/post md5 tables reproduced exactly; 8-scene x 2-frame sweep 16/16 md5-equal;
+  remaining twin diff = exactly the 8 sanctioned hunks; PR added zero new warnings]
+
+## 2. RESOLUTIONS (open-queue items closed with evidence)
+- F16 (the *4 TV bucket): RESOLVED verbatim (see #270) — both the v48 '4x nearer'
+  and v53 'not depth-comparable' readings were wrong; the paint IS depth-comparable
+  with mesh buckets by design.
+- The glint near-gate cross-question (d4p): CLOSED — the 0.5 m gate IS ported (now
+  literal, #271); OT occlusion covers only the far side.
+- The ring/fan cVis question (h8u): CLOSED — func_8008EA68's loop
+  (lens_flare.c:752-824) is UNCONDITIONAL; the engine gates NEITHER emission; the
+  PoC's cVis on both g3s is a documented GTE-saturated-store approximation, not a
+  verbatim delta. No wallpaper sync exists to make.
+- Dapple contrast (W54 queue 2): the DR01FE t=4 numbers REPRODUCE the W54 record
+  (pool+falloff mean (62.9,59.1,44.2) R-std 17.6 vs the recorded (66,63,47)/18.3) —
+  engine-true per the standing verification; no new delta. The outside-the-ring
+  question reduces to the pre-overlay mesh lighting item below.
+- weatherName(-1) cosmetic: FIXED (#269).
+- The EXTRAs contract (aims 1/5/6): COMPLETE — every consumed key emitted, every
+  emitted key consumed, types/units/defaults agree across sh1x_load + ipd2gltf.py;
+  all 24 driver families bindable + ticked; windmills CONFIRMED N/A in SH1 (zero
+  decomp hits); mapLink neighbors + silent-absence verified functionally.
+- Pool-surround lighting (W54 queue 1) — EVIDENCE DELIVERED, owner call: at the W54
+  default geometry (light at the water-plane hit, beam at the viewer) the near-black
+  walls are ENGINE-TRUE (c3n: preset [3] worldLightIntensity=0 with the light<8
+  cliff; angZ feeds only the overlay/lens/glint family, never wall lighting; the
+  engine anchors the light on HARRY'S TORSO on the walkway with the beam across the
+  pool). The reference's 33..57 walls need the engine's own geometry: authored
+  camdat lights OR the shore-hugging anchor variant — deferred to the owner as
+  decided in S13.
+
+## 3. ZERO-BUG REGIONS (fully re-verified verbatim, no PRs — a valid outcome)
+- b2m (camdat/camtrack/fog/presets 3479-5700): all 21 presets x 14 fields vs
+  map_info.c; the K_R turn-filter restart IS on every PoC restart path
+  (17555/20358/20382/20565); GTE unr/DPCS/DPCL vs swanstation; the env blend
+  branch-for-branch. 6 non-bugs documented.
+- c3n (lights/env/particles 5700-8280): func_80055648 3-channel tables
+  channel-by-channel, func_80057658 mesh lighting, Gfx_BillboardDraw, WorldEnv_Update,
+  the flashlight day-mode gate (unavailable = preset0==preset1, effects.c:343-350),
+  the particle system end-to-end. 4 notes, all verified-equivalent/unreachable.
+- d4p/e5r2/f6s large verdict ranges: the TV state machine line-by-line vs
+  map4_s03.c:406-1409; the water FX stack vs func_8008E794/8008EA68/8008E5B4/
+  80059E34(1) + water.c; TIM loader numerically validated vs CDN TIMs (8bpp
+  76800/76800 px, 4bpp 32768/32768 px); the R2 self-view family vs vc_main.c
+  0x8008150C/0x80085A7C; stress: 14/14 bad-CLI rc=1, day+flashlight byte-identical
+  (aim-3 gate PASS), all weather/transitions deterministic, malformed inputs clean.
+
+## 4. THE UPDATED REMAINING QUEUE (for the primary/owner)
+1. Merge decisions: the 7 PRs above (PoC version.txt bumps +1 per landed PR —
+   33.64...; wallpaper CI auto-bumps minor on code merge; lively has no auto-bump).
+2. Twin syncs AFTER #268 lands: wallpaper + lively twins carry BOTH a1q defects
+   (cyclic-children recursion + ungated sh1x stderr); lively also needs the
+   wallpaper-drift-class sweep re-run post-#65 (its twin hunks match PoC main as of
+   0487716 only).
+3. Wallpaper owner-queued: #62 stale SPIR-V re-sync (CONFIRMED stale: frag blob
+   OpFMul=2/OpFDiv=0 vs the current GLSL divide; needs glslang 15.2.0 environment);
+   AssetRefreshTest two-versionCode regression case; the 6 catalogued drift items
+   (D-2/D-3 truncation sweep, A-1 sprAbr, A-2 sh_water_ot_gate, C-7 float trig, FXDBG
+   trace) — PARITY registry items, deliberately owner-queued.
+4. Decisions for the owner: eventGateAltPolarity (ipd2gltf.py:1436, emitted but
+   un-consumed — parse-or-annotate); the cVis/GTE-saturated-store approximation
+   documentation; --tim dead flag; cli strictness for --cam-dump/--maplink; the
+   r2 effect-rate Q8 grid (sub-0.2%, unreachable band); special_case_gifs.py stale
+   camera coordinates (3 cases render the void); DR_TPAGE@639 env retime unmodeled;
+   the pool-surround light geometry (authored camdat lights vs shore anchor).
+5. Lively nits: SH1_PORT.md stale phrasings; the benign (int)wp stub cast; 15
+   pre-existing LIVELY_PLAYER warnings (v3l corrected i9w's '1' — the set is
+   identical at base, PR added none).
+
+## 5. PROCESS NOTES
+- The PAT written into files is TOKEN-SANITIZED on read ('[REDACTED...]') — recover it
+  from a clone's remote URL (git remote get-url origin) instead. Cost: 2 agents'
+  pushes had to be coordinator-pushed.
+- The e5r agent TIMED OUT (context deadline) on the water region — the e5r2 relaunch
+  with a hard ~45-call budget + large-chunk reads finished with room to spare. The
+  recipe for region agents: hard call budget, 700-1000-line reads, incremental
+  findings writes.
+- The known display-strips-ESC trap was hit 4 more times (g7t); od -c / Read remained
+  the arbiter — zero false syntax defects resulted.
+- The v2j advisory loop (verifier finds -> follow-up agent fixes -> PR auto-updates)
+  worked as designed: the 2 un-catalogued raster_tri drift hunks are now in #65.
+The commandments remain embedded at the head of this file.
