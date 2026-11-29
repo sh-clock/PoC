@@ -3774,3 +3774,55 @@ The commandments remain embedded at the head of this file.
   wave-2.5 y3a/F1 + F2b (2). Every agent wrote a findings file under
   /home/z/my-project/audit/ (a56*.md, v1r/v2s/v3t/u4v/w5x/y3a/z6b.md).
 - The commandments remain embedded at the head of this file.
+
+# SESSION W57 — THE MERGE WAVE (primary-agent verification + merge of the W55/W56 queue)
+
+The sole-merger verification of all 14 open PRs (13 fix + 2 WORKLOG), all
+merged this session. Every gate below was reproduced INDEPENDENTLY by the
+primary agent (fresh clones, fresh builds), on top of the wave-2/wave-2.5
+verifier verdicts embedded in the W55/W56 entries above.
+
+## 1. MERGED (order) + the independently reproduced gates
+- PoC #267 #268 #269 #270 #271 #272 #273 #274 -> main (bump 33.63 -> 33.69,
+  6 fix PRs; worklogs no-bump per convention). Gates: integ-vs-main A/B
+  render md5 IDENTITY on water (DR01FE W54 cam night t=4 = 6c5d6b8b..., the
+  recorded W55 value), waterday, tv3 t=3/t=4, fan, ferris, waterfall, apu,
+  drfd, dru; day+flashlight == day (aim-3 PASS); night flashlight
+  angle-distinct; cyclic GLB main rc=139(SEGV) -> integ rc=0 (crafted
+  DR01FE back-edge child); TIM standalone in a clean dir rc=0; camtrack.html
+  6 JS blocks node --check PASS + the 'un-authored (boot recipe)' label;
+  #270 comment-only (normalized diff 0 code lines); #271 literal
+  (int)(d*256.0f) >= 128 at :12399; special_case_gifs.py 6/6 motion numbers
+  EXACT (fan_school 15470.6, fan_array 1480.9, ferris 2118.1, tv_room 1396.9,
+  waterfall 52.3/415, water_ripples 464.4 — 0 not-moving/failed).
+- wallpaper #65 #66 #67 #68 -> main. Gates: host twin builds 0 err (the 1
+  known warning identical pre/post); W54-cam night A/B 783px EXACT (the
+  recorded #65 gate); raster_tri 200/200 normalized code lines IDENTICAL to
+  PoC; #66 test-only (production java diff empty); #68 SPIR-V census delta
+  EXACT (op80 +2, op133 -1, op136 +3, op142 -2 = CompositeConstruct/FMul/
+  FDiv/VectorTimesScalar — the claimed w10 histogram) + the GLSL divides
+  present; dusk A/B deltas large-but-explained (the E-17-1 cull 161->483
+  removes wrongly-drawn quads on lit scenes; void-camera dusk frames are 0px
+  by construction — a lesson re-learned: never A/B a black frame).
+- lively #21 #22 -> core-separation. Gates: plain gcc builds 0 err/0 warn
+  pre+post; md5-EQUAL vs the PoC INTEG binary on 3 content-bearing renders
+  (DRFD00 -91 1.5 -8 -> 91 0.5 -3 cam, DRU0100 corpse_walk cam, DR01FE W54
+  water cam — the E-10-3 + #268 + glint ports all live; lively-main != PoC
+  on DR01FE = the positive control); cyclic GLB SEGV rc=139 -> 0.
+
+## 2. THE OWNER-VISIBLE CLEANUP (the photo-demand follow-through)
+download/ swept: the W54 image purge KEPT the md-heavy session-evidence
+folders — THIS session removed them all (session15-19 + t7 evidence, the
+audit_tmp, the stale worklog/readme copies, the unzipped duplicate GLB
+dirs, the v32 zips). Remaining: the 2 bundles + the v33 zip + the fan mp4,
+plus ONE fresh per-session photo set (the owner now relies on agent photos
+while away from the test rig — fresh sets replace old; no accumulation).
+
+## 3. QUEUE (unchanged from W56 §3 unless noted)
+The owner decisions stand (pool-surround light geometry: authored camdat
+lights vs the shore-hugging anchor — still the owner call; USER-sentinel
+repair edge; eventGateAltPolarity ANNOTATE; --tim dead flag; CLI strictness
+for --cam-dump/--maplink; the r2 Q8 grid). Lively drift sweep re-run after
+#21 lands is DONE (this merge = the a56a 15/15 classification + m5's
+three-way end-state; zero uncatalogued drift remains).
+The commandments remain embedded at the head of this file.
