@@ -4551,7 +4551,14 @@ window.SHUI = (function () {
 
   /* v12: per-track weather helpers */
   function weatherName(n) {
-    n = Math.max(0, Math.min(8, n | 0));
+    /* W55 (open queue "weatherName(-1) cosmetic"): -1 = NOTHING AUTHORED
+     * (V53: no D0B18 transition armed — the room's boot recipe persists;
+     * the C twin keeps -1 as "no transition", fog_poc.c:3585-3593/3843-3851)
+     * — a DISTINCT label, never 'none' (that is the EXPLICIT D0B18(0)
+     * weather-off authoring, the 3x3 grid's own "None" cell). Display-only
+     * helper: every call site (flashLock/toast2/nameEl) renders text. */
+    if ((n | 0) < 0) return 'un-authored (boot recipe)';
+    n = Math.min(8, n | 0);
     return n === 0 ? 'none' : n < 5 ? 'snow wind ' + (n - 1) : 'rain wind ' + (n - 5);
   }
   function selTrackObj() {
