@@ -33,9 +33,16 @@ CASES = {
     #     matches fan column x[53.2,53.7] exactly)
     #   ferris_wheel: eye z clamped into bounds 6.0 -> 12.0
     #   tv_room: +138 x (target z=-60.0 lands exactly on the M103 TV panel)
-    #   waterfall: eye z clamped into bounds 47.0 -> 48.6 (the <waterfall>
-    #     stream sits at the wall base z~51.2; the paint itself is blocked —
-    #     see the W56 report)
+    #   waterfall: re-placed to the measured stream-level view — the
+    #     engine's own OT far-shift (decomp water.c:439/:698, every water
+    #     prim inserts at org[(z + 0x100) >> 3] = 32 OT buckets ~1.03 m
+    #     behind true depth; the same gate in camtrack.html:12158-62)
+    #     legitimately occludes the paint behind any room mesh within that
+    #     window, which covers the wall base at the old steep vantage
+    #     (-15.5 1.8 48.6: 0px motion — engine-true). The stream-level
+    #     camera (in SUFFFE bounds via the POSITION accessors) shows the
+    #     live water: 750px A/B vs FOGPOC_NOWATER, 391px motion t=1.0->2.0
+    #     (W56 y3a; w5x's original measurement 664/312 — same conclusion)
     'fan_array_hospital':('SPU0100.glb', '2,2', 0, '53.2 -2.0 -34.5 53.2 2.3 -30.0 55', 60),
     'wheelchair_wheels': ('THRF906.glb',  '6,3', 0, '-266.0 1.5 -243.0 -268.4 0.4 -245.7 55', 60),
     'door_rattle_reception': ('SCFE00.glb', '2,2', 0, '-58.8 0.8 -14.5 -58.8 1.3 -18.0 55', 90),
@@ -51,7 +58,7 @@ CASES = {
     'bin_spin':          ('ER03FD.glb',   '2,2', 1, '137.0 1.5 97.0 140.0 0.0 100.0 55', 60),
     'belt_scroll':       ('ER02FC.glb',   '2,2', 1, '100.0 6.0 127.0 100.0 0.0 140.0 60', 90),
     'door_swing_streets':('THRF9FD.glb',  '6,3', 1, '-263.0 1.2 99.5 -263.0 0.5 104.0 55', 120),
-    'waterfall':         ('SUFFFE.glb',   '2,2', 1, '-15.5 1.8 48.6 -15.5 -0.2 51.5 55', 90),
+    'waterfall':         ('SUFFFE.glb',   '2,2', 1, '-18.3 0.25 51.2 -13.5 -0.1 51.2 55', 90),
     'fence_fall':        ('SPU03FD.glb',  '2,2', 1, '127.0 2.0 88.0 130.5 0.0 93.0 55', 90),
     # ---- water FX ----
     'water_ripples':     ('DRFD00.glb',   '2,2', 0, '-88.5 0.8 -4.5 -92.0 -0.5 -8.0 55', 90),
