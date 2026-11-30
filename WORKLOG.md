@@ -3826,3 +3826,116 @@ for --cam-dump/--maplink; the r2 Q8 grid). Lively drift sweep re-run after
 #21 lands is DONE (this merge = the a56a 15/15 classification + m5's
 three-way end-state; zero uncatalogued drift remains).
 The commandments remain embedded at the head of this file.
+
+
+---
+
+# SESSION W58 — queue implementation + fresh-section wave (11 agents; 9 PRs)
+
+## 1. THE WAVE
+Post-W57 (mains stable at the verified composition). W58 implemented the
+confirmed owner-queue items and ran fresh audits over the four sections never
+line-audited as a whole (Java layer, camtrack editor, CI pipeline, ripper
+contract). 7 wave-1 agents (n1-n7) + 4 wave-2 verifiers (w1-w4). Reports:
+audit/CONTEXT_W58.md + n1-n7.md + w1-w4.md.
+
+## 2. THE PRs (all OPEN, wave-2 verified; none merged by the auditors)
+- **wallpaper #69** (n5 @ffcb7e0 + w4's two fixes, `audit/w58-ci`): CI hardening
+  for the aim-7 scene-insertion flow — F1 index-keyed scene selection documented
+  (mid-list insert silently switches every user's wallpaper), F2 GLB↔models[]
+  corpus assertion (45-scene pass / 44-entry fail / BYOA-warn), F3 bump
+  idempotency guard (re-run no longer double-bumps/orphans a tag), F4 [skip ci]
+  marker dropped from the bot commit (GITHUB_TOKEN pushes are already silent;
+  the marker blocked the S23 tag re-push recovery), F5 job timeouts. w4 found
+  the PR's own head commit body contained the skip phrase → CI had never fired;
+  fixed on-branch — the run COMPLETED: build/unit-tests/anim-gate ALL SUCCESS.
+- **wallpaper #70** (n3 @74464e5, `audit/w58-java-audit`): F6 — the all-black
+  watchdog `frameLooksBroken()` compared presented pixels against 0 (transparent
+  black) while `fb_to_argb` (twin fog_poc.c:16611) packs every pixel opaque
+  0xFF000000|... → the corrupt-BYOA fallback could NEVER fire. Fixed to
+  0xFF000000. w4 ruled out false positives exhaustively (sole-writer scan,
+  no-loop proof via the bundled==active guard) and re-derived the ground truth.
+- **wallpaper #71** (n2 @7abc72e, `audit/w58-f16-comments` + `audit/w58-tim-regroup`):
+  PoC #270's F16 comments ported VERBATIM into the twin (byte-identical blocks,
+  incl. 5 em-dash sites + a stale v44 remnant resolved), the stray-'n' at
+  fog_poc.c:11540 removed, PoC #267's TIM-viewer regroup applied (verified a
+  pure move, 19/19 code lines; clean-dir --tim-file rc=1→rc=0). All
+  render-neutral: A/B md5s exact (THRF9FD c166c488 / SUFFFE 82e17a5f).
+- **wallpaper #72** (n1 @3268ff7 + w1's comment fix, `audit/w58-java-weather`):
+  the F2 fix — Java Camtrack editor now ports the PoC V53 weatherTarget -1
+  semantics (parse/serialize -1..8 clamp, absent default -1 = boot recipe,
+  'un-authored (boot recipe)' labels, grid on-rule + Inherit no-op). +211/-19
+  across CamtrackDoc/Activity/Adapter + 4 new regression tests (23/23 OK, JDK
+  21 + android.jar compile gate); byte-trace: authored -1 now round-trips
+  (pre-fix: destroyed to 0 → spurious D0B18(0) weather-off).
+- **PoC #276** (n4 @c1b4c5c, `audit/w58-camtrack`): the CLI/URL mirror emitted
+  `--weather-target -1` whenever weather was V53-un-authored (the common case)
+  → all three C twins exit 1 'bad --weather-target'; the URL reopen path clamped
+  -1→0 → instant spurious weather-none. Fix: emit only when resolvedWeather()>=0
+  (authored 0..8 unchanged, proven by domain sweep + live rc=0 runs).
+- **PoC #277** (n2 @9a9f9bb, `audit/w58-camtrack-comments`): stale '0..8'
+  comment over the V53 -1..8 clamp + the row-badge -1 display (badge inputs
+  proven always -1..8; -1 now renders 'un-authored (boot recipe)' identical to
+  weatherName(-1)). RUN_THR x2 byte-identical.
+- **PoC #278** (n7 @a2ffd7f, `audit/w58-ripper`): sh1x_roundtrip.py verified
+  TIM blobs by literal name only → the DWAVE→DR_WAVE.TIM convention file (the
+  waterRefract payload's own source sheet) was NEVER verified in any DR/DRU
+  roundtrip. Fix: probe the ripper's own convention candidates; verified on 5
+  rooms full-file+PLM byte-identical, DR_WAVE 4352B; corrupted file now fails
+  rc=1; end-to-end CDN rip → 5-neighbor mapLink render + env closure readback.
+- **lively #23** (n2 @c7668c89, `audit/w58-f16-comments`): PoC #270's F16
+  comments ported verbatim (comment-only; A/B md5s exact).
+- **PoC #275** (W57 worklog) still open — merges with a benign keep-both
+  WORKLOG append conflict; merge #275 BEFORE this session's worklog PR.
+
+## 3. FRESH-SECTION AUDIT RESULTS (n3/n4/n5/n7)
+- Java layer (n3, every line of the 15 SH1 files + 12 tests): JNI contract
+  CLEAN (20/20 natives match sh1_jni.c), camdat flow CLEAN (F2 aside), scene
+  registry CLEAN (45↔45), lifecycle/refresh/USER-sentinel CLEAN. 1 real bug
+  (F6 watchdog → #70). OBS-4 flagged (see queue).
+- camtrack.html (n4, all 15,427 lines): V53 contract fully consistent; camera
+  math vs C consistent (fov 5..140, YXZ, Q12); write paths guarded; hygiene
+  clean. 1 real bug (CLI mirror → #276). 1 benign nit (duplicate `case 1:`).
+- CI pipeline (n5): aim-7 requirements MET and live-verified (asset-only push
+  always builds — no path filter can miss it; version bump semantics exactly
+  one-minor/third-component per asset change; releases v1.21.0-v1.24.0 all
+  carry both APKs; scene insertion = 2 files, everything else dynamic; existing
+  users get new scenes via versionCode-keyed refresh). 5 hardening findings → #69.
+- Ripper + EXTRAs contract (n7, all 8,887 lines): FULL closure matrix built
+  (emission table ↔ 4-program consumer table) — ZERO semantic mismatches
+  (every Q-format traced both sides); mapLink goal-6 silent no-op verified at
+  every level in all three C twins. 1 defect (roundtrip DR_WAVE → #278).
+- Production stress closing loop (n6): all three mains rebuilt — PoC binary
+  442,680 B == W57 record; lively main binary BYTE-IDENTICAL to PoC main; full
+  compact matrix + 8 niche hostiles + 6 GIF baselines + cross-twin gates ALL
+  EXACT. Root-caused the last cross-agent md5 mystery (glbs_v33 neighbor-merge
+  directory toggle — both prior records correct).
+
+## 4. NEW OWNER QUEUE (wave-2 verified, report-only)
+1. **OBS-4** (w1 CONFIRMED reachable post-#72): getSceneWeather ignores the
+   camdat bootWeather recipe — with {weatherTarget:-1, bootWeather:5} the
+   engine boots rain but the picker's 'Scene default' shows MAP0_DEFAULT (2)
+   and tapping it arms D0B18(2): wrong label AND wrong weather arm. Needs the
+   owner's recipe→D0B18 domain mapping + GLB envField17 (C-only) decision.
+2. **applyTrackWeather ': 2'** (w2 CONFIRMED reachable): env-absent camdat +
+   no-own-weather track → preview fires weather 2 instead of the applyModelEnv
+   -1 no-op. Preview-only residue of the V53 contract.
+3. Whole-map room-root extras.SH1X unread by all four players (w3: LOW-latent,
+   --whole-map only; recommendation: document whole-map GLBs as analysis
+   artifacts, no consumer hack).
+4. Cosmetic: DOC_STRING stale '0..8' texts (camtrack.html:6068/:6070);
+   duplicate `case 1:` :10129-10130; em-dash drift class in the wallpaper twin;
+   generator string 'v11'; roundtrip skip exit code; legacy dead parses
+   (kick/rest/angVelMax, add_seq, ot_base fallback).
+5. Standing W56/W57 items unchanged.
+
+## 5. PROCESS
+- The JDK 21 + android.jar real-compile gate worked (Temurin + Google
+  platform-34-ext7_r03/35_r02 zips — the CONTEXT example URL 404s; recipe in
+  n1.md/w1.md). 27/27 merged-tree JUnit green at the wallpaper 4-PR end state.
+- Merge matrix (w4): wallpaper 4 PRs all-pairs clean, any order → identical
+  tree 416b5346 (recommend #69→#70→#71→#72; let #69's CI run conclude first —
+  it did: SUCCESS); PoC #276/#277/#278 all orders → identical tree 7e61bd1b;
+  #275 keep-both WORKLOG append (merge first); lively #23 clean.
+- download/ kept EMPTY all session per the owner's standing rule.
+- The commandments remain embedded at the head of this file.
