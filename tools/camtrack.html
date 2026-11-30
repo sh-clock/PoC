@@ -6998,7 +6998,9 @@ function sanitizeTrack(raw) {
   tr.enabled = raw.enabled !== false;
   tr.fovDeg = clamp(num(raw.fovDeg, 60), 5, 140);
   /* v12: the per-track weather — strict number clamped to the D0B18 range
-   * 0..8; absent/null/invalid = inherit the model env default.
+   * -1..8 (V53: -1 = nothing authored — no D0B18 transition armed, the
+   * room's boot recipe persists); absent/null/invalid = inherit the model
+   * env default.
    * v41 audit (B-3): strict = typeof-number (the C's JV_NUM gate,
    * fog_poc.c:3219-3225) — the old isFinite(+v) coerced "6"->6 and
    * true->1 where the C rejects both (no D0B18 boot). ±Infinity stays
