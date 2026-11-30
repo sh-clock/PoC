@@ -14008,12 +14008,15 @@ function renderTrackList() {
       sub += ' \u00b7 yaw ' + (tr.yawBounds && tr.yawMaxDeg > tr.yawMinDeg ? tr.yawMinDeg + '\u2026' + tr.yawMaxDeg + '\u00b0' : (Math.abs(tr.yawSpeedDegS) || 0) + '\u00b0/s') +
         (tr.pitchSpeedDegS ? ' \u00b7 pitch ' + (tr.pitchBounds ? tr.pitchMinDeg + '\u2026' + tr.pitchMaxDeg + '\u00b0' : tr.pitchSpeedDegS + '\u00b0/s') : '');
     }
-    /* v12: the per-track weather badge on every row */
+    /* v12: the per-track weather badge on every row. W58 (V53): the
+     * resolved weather is -1..8 — -1 = nothing authored (the room's boot
+     * recipe persists), labeled exactly like weatherName(-1); the absent
+     * env default is -1 (applyModelEnv's V53 form), never coerced to 0. */
     const mw = (activeModel() && activeModel().env && activeModel().env.weatherTarget != null)
-        ? Math.max(0, Math.min(8, activeModel().env.weatherTarget | 0)) : 2;
+        ? Math.max(-1, Math.min(8, activeModel().env.weatherTarget | 0)) : -1;
     const own = tr.weatherTarget != null;
     const w = own ? (tr.weatherTarget | 0) : mw;
-    sub += ' \u00b7 ' + (w === 0 ? 'no weather' : w < 5 ? 'snow w' + (w - 1) : 'rain w' + (w - 5))
+    sub += ' \u00b7 ' + (w < 0 ? 'un-authored (boot recipe)' : w === 0 ? 'no weather' : w < 5 ? 'snow w' + (w - 1) : 'rain w' + (w - 5))
         + (own ? '' : ' (default)');
     row.innerHTML = '<span class="chip" style="background:' + modelColor(tr) + '"></span>' +
       '<div class="tr-main"><div class="tr-name">' + esc(tr.name || '(unnamed)') + '</div>' +
