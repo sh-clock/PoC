@@ -15,15 +15,29 @@ import json, os, subprocess, sys, shutil
 # export; derive the repo root from this file (tools/tests/ -> repo) and
 # use the in-repo v33 GLB set (identical room geometry to glbs_anim —
 # bounds verified; it carries the scene SH1X propAnims extras).
+# W59: OUT = the fresh per-session photo set (the owner relies on agent
+# photos while away from the test rig — fresh sets REPLACE old ones).
 POC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GLB = POC + '/glbs_v33'
-OUT = '/home/z/my-project/download/w56-audit/special_cases'
+OUT = os.environ.get('FOGPOC_GIF_OUT', '/home/z/my-project/download/photos_2026-12-01/special_cases')
 WORK = POC + '/shots/special_cases'
 
-# key: (glb, envpair, demo, cam "x y z tx ty tz fov", ticks)
+# key: (glb, demo, cam "x y z tx ty tz fov", ticks)
+# W59 (the owner's default-environment demand): every hardcoded --envpair
+# override is RETIRED — 16 of the 19 old pairs were WRONG vs the room's
+# own SH1X.env (APU* '1,1' = the never-day-lit amusement park in broad
+# daylight; SPU0100/DR-water cases '2,2' = the nightmare-town fan array
+# and the sewers as DAY interiors; ER* '2,2' = the Nowhere as day). Each
+# case now boots the GLB's OWN room-original pair (fog_poc.c boots
+# SH1X.env presetIdx0/1 when no camdat/CLI pair is given; the
+# dark-room+Spot signature auto-enables the flashlight — the in-game
+# default). The deprecated --flashlight hardcodes are retired too (the
+# signature covers them). The default previews are now exactly what
+# the game shows entering each room; other environments stay a
+# user/author choice (--envpair/--night/camdat env).
 CASES = {
     # ---- engine-fresh LIVE (engine-true, no demo) ----
-    'fan_school':        ('SU0203.glb',   '7,4', 0, '99.5 -0.9 -141.5 100 1.4 -144.5 55', 90),
+    'fan_school':        ('SU0203.glb',   0, '99.5 -0.9 -141.5 100 1.4 -144.5 55', 90),
     # W56 void-camera fixes (audit/w56-voidcams): --cam is in the GLB's raw
     # glTF y-up frame (verified via the W54 DR01FE camera). The v32-era
     # cameras below sat OUTSIDE the current rooms' bounds (the W11 lesson);
@@ -43,42 +57,49 @@ CASES = {
     #     camera (in SUFFFE bounds via the POSITION accessors) shows the
     #     live water: 750px A/B vs FOGPOC_NOWATER, 391px motion t=1.0->2.0
     #     (W56 y3a; w5x's original measurement 664/312 — same conclusion)
-    'fan_array_hospital':('SPU0100.glb', '2,2', 0, '53.2 -2.0 -34.5 53.2 2.3 -30.0 55', 60),
-    'wheelchair_wheels': ('THRF906.glb',  '6,3', 0, '-266.0 1.5 -243.0 -268.4 0.4 -245.7 55', 60),
-    'door_rattle_reception': ('SCFE00.glb', '2,2', 0, '-58.8 0.8 -14.5 -58.8 1.3 -18.0 55', 90),
-    'door_rattle_locker':('SUFE00.glb',   '2,2', 0, '-58.8 0.8 -14.5 -58.8 1.4 -18.0 55', 90),
-    'boiler_spins':      ('SU00FF.glb',   '2,2', 0, '19.7 0.3 22.0 19.7 -1.58 19.1 55', 60),
-    'ferris_wheel':      ('APU00FF.glb',  '1,1', 0, '8.7 6.0 12.0 8.7 9.0 28.0 60', 120),
-    'balloons':          ('APUFFFE.glb',  '1,1', 0, '-8.0 4.0 64.0 -16.0 1.5 64.0 55', 90),
-    'corpse_walk':       ('DRU0100.glb',  '6,3', 0, '75.0 0.8 -16.5 75.0 -0.5 -19.7 55', 90),
+    'fan_array_hospital':('SPU0100.glb', 0, '53.2 -2.0 -34.5 53.2 2.3 -30.0 55', 60),
+    'wheelchair_wheels': ('THRF906.glb',  0, '-266.0 1.5 -243.0 -268.4 0.4 -245.7 55', 60),
+    'door_rattle_reception': ('SCFE00.glb', 0, '-58.8 0.8 -14.5 -58.8 1.3 -18.0 55', 90),
+    'door_rattle_locker':('SUFE00.glb',   0, '-58.8 0.8 -14.5 -58.8 1.4 -18.0 55', 90),
+    'boiler_spins':      ('SU00FF.glb',   0, '19.7 0.3 22.0 19.7 -1.58 19.1 55', 60),
+    'ferris_wheel':      ('APU00FF.glb',  0, '8.7 6.0 12.0 8.7 9.0 28.0 60', 120),
+    'balloons':          ('APUFFFE.glb',  0, '-8.0 4.0 64.0 -16.0 1.5 64.0 55', 90),
+    'corpse_walk':       ('DRU0100.glb',  0, '75.0 0.8 -16.5 75.0 -0.5 -19.7 55', 90),
     # ---- demo-gated (cutscene/event-driven; --anims-demo stands in) ----
-    'carousel':          ('APU0002.glb',  '1,1', 1, '30.0 2.0 -93.0 20.0 -1.0 -100.0 55', 120),
-    'elevator_doors':    ('HP0100.glb',   '2,2', 1, '59.1 0.8 -13.5 59.1 0.0 -19.1 55', 120),
-    'stone_levitate':    ('ERFCFC.glb',   '2,2', 1, '-136.0 2.5 136.0 -139.5 1.4 140.6 55', 150),
-    'bin_spin':          ('ER03FD.glb',   '2,2', 1, '137.0 1.5 97.0 140.0 0.0 100.0 55', 60),
-    'belt_scroll':       ('ER02FC.glb',   '2,2', 1, '100.0 6.0 127.0 100.0 0.0 140.0 60', 90),
-    'door_swing_streets':('THRF9FD.glb',  '6,3', 1, '-263.0 1.2 99.5 -263.0 0.5 104.0 55', 120),
-    'waterfall':         ('SUFFFE.glb',   '2,2', 1, '-18.3 0.25 51.2 -13.5 -0.1 51.2 55', 90),
-    'fence_fall':        ('SPU03FD.glb',  '2,2', 1, '127.0 2.0 88.0 130.5 0.0 93.0 55', 90),
+    'carousel':          ('APU0002.glb',  1, '30.0 2.0 -93.0 20.0 -1.0 -100.0 55', 120),
+    # W59: the HOSPITAL elevators (the real Alchemilla hospital, {2,2}
+    # interior-day + snow IS this room's own original — map3_s01/header.c
+    # field_16=1/field_17=1). The camera re-placed INSIDE the bay (the
+    # RUN_ANIMS dampedSwing... slideDoor frame; the old 59.1/-13.5 vantage
+    # sat outside the bay walls showing void). The nightmare hospital/
+    # Nowhere elevator variant is 'elevator_nowhere' (ERFDFE) below.
+    'elevator_doors':    ('HP0100.glb',   1, '55.6 1.2 -18.6 59.1 0.0 -19.1 55', 120),
+    'elevator_nowhere':  ('ERFDFE.glb',   1, '-104.4 1.2 61.4 -100.9 0.0 60.9 55', 120),
+    'stone_levitate':    ('ERFCFC.glb',   1, '-136.0 2.5 136.0 -139.5 1.4 140.6 55', 150),
+    'bin_spin':          ('ER03FD.glb',   1, '137.0 1.5 97.0 140.0 0.0 100.0 55', 60),
+    'belt_scroll':       ('ER02FC.glb',   1, '100.0 6.0 127.0 100.0 0.0 140.0 60', 90),
+    'door_swing_streets':('THRF9FD.glb',  1, '-263.0 1.2 99.5 -263.0 0.5 104.0 55', 120),
+    'waterfall':         ('SUFFFE.glb',   1, '-18.3 0.25 51.2 -13.5 -0.1 51.2 55', 90),
+    'fence_fall':        ('SPU03FD.glb',  1, '127.0 2.0 88.0 130.5 0.0 93.0 55', 90),
     # ---- water FX ----
-    'water_ripples':     ('DRFD00.glb',   '2,2', 0, '-88.5 0.8 -4.5 -92.0 -0.5 -8.0 55', 90),
+    'water_ripples':     ('DRFD00.glb',   0, '-88.5 0.8 -4.5 -92.0 -0.5 -8.0 55', 90),
     # ---- TV (state machine LIVE; screen paint data-blocked, documented) ----
-    'tv_room':           ('SPU0301.glb',  '2,2', 0, '157.0 1.0 -57.0 157.5 1.2 -60.0 55', 60),
+    'tv_room':           ('SPU0301.glb',  0, '157.0 1.0 -57.0 157.5 1.2 -60.0 55', 60),
 }
 
 def sh(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True)
 
 def render_case(key):
-    glb, pair, demo, cam, ticks = CASES[key]
+    glb, demo, cam, ticks = CASES[key]
     d = f'{WORK}/{key}'
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d, exist_ok=True)
-    cmd = [POC + '/fog_poc', '--glb', f'{GLB}/{glb}', '--envpair', pair]
+    # W59: NO --envpair — the GLB's own room-original SH1X.env pair boots
+    # (the accurate default; see the CASES note above).
+    cmd = [POC + '/fog_poc', '--glb', f'{GLB}/{glb}']
     if demo:
         cmd += ['--anims-demo']
-    if key in ('corpse_walk', 'door_swing_streets'):
-        cmd += ['--flashlight']
     if cam:
         cmd += ['--cam'] + cam.split()
     for k in range(1, ticks + 1):
@@ -133,7 +154,7 @@ if __name__ == '__main__':
             all_ev.append({'case': key, 'error': 'render/encode failed'})
             continue
         d, gif = res
-        ev = pixel_evidence(key, d, CASES[key][4])
+        ev = pixel_evidence(key, d, CASES[key][3])
         ev['gif'] = os.path.basename(gif)
         ev['gif_bytes'] = os.path.getsize(gif)
         all_ev.append(ev)

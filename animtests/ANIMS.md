@@ -37,3 +37,11 @@ audit: **25/25 families PASS** + 1 documented SKIP.
 The launchers pass through extra CLI flags (e.g. `--t 6`, `--night`).
 The `--anims-demo` default is ON; `--no-anims` boots the engine-fresh
 (gated) state. FOGPOC_ANIMDBG=1 prints the per-tick driver states.
+
+W59: every launcher passes `--no-camdat-env` — each room boots its OWN
+room-original SH1X.env pair (the GLB's presetIdx0/1; the dark-room+Spot
+signature auto-enables the flashlight), NOT any auto-discovered
+camdat's authored env. The matrix therefore shows the DEFAULT
+environment of every animated scene (sewers/nightmare rooms dark,
+the town streets day snow, the amusement park night); other
+environments stay a live choice (N key / --night / a camdat env).

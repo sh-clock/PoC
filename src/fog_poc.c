@@ -3343,11 +3343,19 @@ static int scene_merge(Scene *dst, Scene *src) {
 }
 
 /* Load the mapLink neighbors of the room at glbPath into sc. Returns the
- * number merged. Interior rooms and rooms without mapLink extras are a
- * no-op (the engine loads interiors on door transitions, not streamed). */
+ * number merged. Rooms without mapLink extras or without join-data
+ * neighbors are a no-op. W59: the old isExterior gate was RETIRED — the
+ * engine's own chunk streaming has no such split: WorldMap_MakeGrid
+ * (decomp world/map.c:386-419) attaches EVERY <tag><XX><ZZ>.IPD of the
+ * map into the chunks grid and Fs_QueueChunksLoad streams the joined
+ * neighbors for interior maps exactly like exterior ones (the Nowhere
+ * ER chain: e.g. ERFDFE <-> ERFDFF, activeChunks=2 — the elevator bay's
+ * authentic surroundings are the streamed neighbor chunk, not a door
+ * transition). isExterior stays in the extras as the unbiased MAP_INFOS
+ * flag (it feeds the env-pair drawCase, effects.c:221-268 — never the
+ * chunk load). */
 static int sh1x_load_neighbors(Scene *sc, const char *glbPath) {
     if (!g_mapLinkLoad || !sc->sh1x.hasMapLink) return 0;
-    if (!sc->sh1x.mapLink.isExterior) return 0;
     if (!sc->sh1x.mapLink.nNbs) return 0;
     char dir[512];
     snprintf(dir, sizeof(dir), "%s", glbPath);
@@ -5778,30 +5786,24 @@ static void sh_user_light_world_pos(v3 camPos, Quat camQ, float out[3]) {
      * (no look-at: free debug cams / boot primes). Mode 2 (the authored
      * ahead) keeps the camera-relative form — the explicit authoring. */
     if (g_userLightMode == 0 && g_poseLookAtValid) {
-        out[0] = g_poseLookAt[0]; out[1] = g_poseLookAt[1];
-        out[2] = g_poseLookAt[2];
-        return;
-    }
-    /* V53: mode 0 with NO look-at (the FIXED yaw/pitch tracks — the
-     * editor's most common authored camera): park the light where the
-     * camera's view ray meets the water plane, 1.0 m above the surface
-     * (the Harry-torso stand-in). No water / ray away from the plane ->
-     * the legacy camera+ahead fallback below.                          */
-    if (g_userLightMode == 0 && g_waterPlaneY > -1e8f) {
-        v3 Xa, Ya, Za;
-        quat_axes(camQ, &Xa, &Ya, &Za);
-        /* forward = -Z (glTF); the ray from camPos along forward */
-        float fx2 = -Za.x, fy2 = -Za.y, fz2 = -Za.z;
-        if (fy2 < -1e-4f && camPos.y > g_waterPlaneY + 1.0f) {
-            float t = (camPos.y - (g_waterPlaneY + 1.0f)) / (-fy2);
-            if (t > 0.5f && t < 60.0f) {
-                out[0] = camPos.x + fx2 * t;
-                out[1] = g_waterPlaneY + 1.0f;
-                out[2] = camPos.z + fz2 * t;
-                return;
-            }
+        /* W59: a WATER-SURFACE look-at is NOT a plausible Harry stand —
+         * Harry walks the walkway, never the water. Framing the water
+         * keeps the light on the SHORE anchor (the camera-Harry form
+         * below); only a look-at above the water band (+0.5 m) anchors
+         * at the framed subject (the V53 Harry-stands-there emulation). */
+        if (!(g_waterPlaneY > -1e8f && g_poseLookAt[1] < g_waterPlaneY + 0.5f)) {
+            out[0] = g_poseLookAt[0]; out[1] = g_poseLookAt[1];
+            out[2] = g_poseLookAt[2];
+            return;
         }
     }
+    /* W59: the V53 water-plane PARKING is RETIRED — the light hovering
+     * over the framed water spot is not a Harry that exists in the game:
+     * the authentic water shot keeps the light on the SHORE anchor (the
+     * camera-Harry form below), the walls near the walkway lit (the
+     * light<8 cliff), and the pool forms where the beam (aimed down
+     * across the water toward the viewer — the W59 beam fix) meets the
+     * surface, exactly the classic fixed-camera geometry. */
     /* mode 0 fallback: the engine TRAIL default; mode 2: the authored ahead */
     float extraAhead = (g_userLightMode == 2) ? g_userLightAheadM
                                               : SH_LIGHT_TRAIL_M;
@@ -6424,7 +6426,10 @@ static void sh_env_update_pose(ShEnv *env, v3 camPos, Quat camQ) {
         float wy[3];
         sh_user_light_world_pos(camPos, camQ, wy);
         float dy = wy[1] - g_waterPlaneY;
-        if (dy > -0.05f && dy < 1.6f) {
+        /* W59: the beam descends from the SHORE anchor (up to 6 m above
+         * the water — the walkway rail) toward the viewer's shore, the
+         * classic aim-across-the-water the angle gate encodes. */
+        if (dy > 0.05f && dy < 6.0f) {
             /* the beam target: the midpoint between the light and the
              * viewer's shore position, riding just above the surface —
              * the beam DESCENDS toward the viewer across the water (the
@@ -18857,6 +18862,10 @@ static int cli_time_kv(const char *s, double *out) {
 
 int main(int argc, char **argv) {
     const char *glbPath = NULL, *camdatPath = NULL, *inputDir = NULL;
+    int camdatEnvOff = 0;  /* W59: --no-camdat-env — the camdat (auto or
+                             * explicit) supplies the CAMERA TRACK ONLY; the
+                             * room's own SH1X.env default boots (the anim
+                             * matrix launchers' plain-default contract). */
     int camdatAuto = 0;    /* v33: auto-discovered camdat — its env is NOT
                             * authored for THIS room; the GLB SH1X.env owns
                             * the boot env in that case */
@@ -18931,6 +18940,7 @@ int main(int argc, char **argv) {
         const char *a = argv[i];
         if (!strcmp(a, "--glb") && i + 1 < argc) glbPath = argv[++i];
         else if (!strcmp(a, "--camdat") && i + 1 < argc) camdatPath = argv[++i];
+        else if (!strcmp(a, "--no-camdat-env")) camdatEnvOff = 1;
         else if (!strcmp(a, "--input") && i + 1 < argc) inputDir = argv[++i];
         else if (!strcmp(a, "--out") && i + 1 < argc) outdir = argv[++i];
         else if (!strcmp(a, "--res") && i + 1 < argc) {
@@ -19780,7 +19790,10 @@ int main(int argc, char **argv) {
         { const char *bs2 = strrchr(glbPath, '\\'); if (bs2 && (!gb || bs2 > gb)) gb = bs2; }
         #endif
         gb = gb ? gb + 1 : glbPath;
-        if (mb && gb && !strcmp(mb, gb)) camdatAuto = 0;
+        if (mb && gb && !strcmp(mb, gb) && !camdatEnvOff) camdatAuto = 0;
+        /* W59: --no-camdat-env keeps the auto camdat at track-only even
+         * when it matches the booted room (the launcher's plain-default
+         * contract; the user still selects other envs live). */
     }
     if (trackSel >= 0) {                 /* --track N (like the editor's
                                           * track selection / play button) */
@@ -19840,7 +19853,7 @@ int main(int argc, char **argv) {
      * sharedFunc_800D0B18 512-tick sine cross-fade (resolved below).   */
     if (bootWeatherTarget < 0 && track->weatherTarget >= 0)
         bootWeatherTarget = track->weatherTarget;
-    if (cd.hasEnv && !camdatAuto) {
+    if (cd.hasEnv && !camdatAuto && !camdatEnvOff) {
         if (psxForced < 0 && cd.envPsxWobble >= 0) {
             opts.ps1 = cd.envPsxWobble ? 1 : 0;          /* 0 = --modern    */
             opts.linear = cd.envPsxWobble ? 0 : 1;
