@@ -3939,3 +3939,121 @@ audit/CONTEXT_W58.md + n1-n7.md + w1-w4.md.
   #275 keep-both WORKLOG append (merge first); lively #23 clean.
 - download/ kept EMPTY all session per the owner's standing rule.
 - The commandments remain embedded at the head of this file.
+
+# SESSION W59 — the DEFAULT ENVIRONMENTS + the elevator surroundings + the 10-PR merge wave
+
+The owner's report: no daytime sewer water anywhere; the windmills/large
+fans are nightmare-town components; the elevator doors need the nightmare
+hospital/nowhere around them; the animated scenes must boot their DEFAULT
+(accurate) environments with the choice left to the user.
+
+## 1. THE RESEARCH FLEET (5 agents: w59b/c/d/e + the failed-then-relaunched a)
+- w59c (consumers): 7 fix sites — special_case_gifs.py hardcoded 16/19
+  WRONG --envpair overrides (APU '1,1' broad daylight; SPU/DR-water '2,2'
+  day interiors); camtrack sh1xEnvDefaults nightEnv 6/6-7/7 contradicting
+  the shipped corpus (6/3, 7/4); CamtrackDoc weatherTarget clamp; the
+  lively camdat 32 stale models; the RUN_ANIMS camdatAuto override.
+- w59d (town/park/sewer): THRF906 windmill wheels ARE day-visible (the
+  prologue fog+snow: WHEEL1_H/WHEEL2_H spin while !EventFlag_24,
+  map0_s00_2.c:1188-1240) — the owner's "nighttime-only" memory = the
+  OTHER fans (SPU0100's nightmare-town fan array, map4_s02 FAN0_HID);
+  APU* = {6,3} never-day-lit, weather none; DR*/DRU = {6,3}, f17=5 =
+  the constant sewer DRIPS (never daylight).
+- w59e (hospital/nowhere/school): every anim-room pair verified — SPU
+  {6,3} (exterior f16=2), SC/SU {7,4}, SU00FF {9,9}, ER0201 {2,2}+snow+,
+  ER03FD {9,9}+snow+ (MAP7_S03 compiles snow), HP0100 {2,2}+snow (the
+  REAL hospital day variant; the otherworld hospital = the HU maps,
+  never map3_s01). THE WEATHER: the Nowhere overlays MAP7_S01/S02 are in
+  NEITHER particle compile list (particle.c:64-73) — the barebones
+  system, NO particles ever — the ripper's rain+ label was wrong.
+- w59b (elevator): the elevator bays are self-contained (doors + own
+  walls); the surroundings = the STREAMED NEIGHBOR CHUNKS (one BG/*.IPD
+  per chunk joined by the WorldMap_MakeGrid filename grid, map.c:386-419
+  — the map BINs are overlay scripts, not geometry; NO elevator DMS
+  cutscene exists). The ripper's _room_maplink derived neighbors ONLY
+  from the current conversion batch — the reason HP0100 shipped with an
+  EMPTY neighbor list. Fix: the full-BG input inventory.
+
+## 2. THE FIXES (all four programs)
+1. The isExterior gate on the mapLink neighbor load RETIRED (all three C
+   twins) — the engine streams joined neighbors for interior maps exactly
+   like exterior ones; isExterior stays as the unbiased env flag.
+2. 18 elevator-scene rooms re-ripped with the full-BG input (HP0100 + its
+   8 grid neighbors, ERFDFE + ERFDFF + the 8-cell Nowhere ring) and wired
+   into PoC glbs_v33/glbs_anim + the wallpaper assets + the lively bundle.
+   The fresh ERFDFE even carries the multi-bay door variants (#1/#2/#3).
+3. The weather compile-gate (particle.c:64-73 verbatim) in
+   derive_room_env.py + room_env_table.json: the weather label = the
+   IN-GAME truth (the recipe gated by the overlay's compile lists) +
+   particleCompile emitted in the env extras; field17 stays verbatim.
+   The 8 map7_s01/s02 scenes' weatherTarget 6 -> 0 (NO RAIN IN NOWHERE).
+4. camtrack sh1xEnvDefaults: nightEnv = the flashlight-ON member (6/3,
+   7/4 — matching the shipped corpus convention; the wallpaper applies a
+   selected env as the identical pair Gfx_MapEnvSet(idx,idx) where the
+   dark member auto-offs the flashlight and kills the water/beam FX) +
+   the bootWeather compile-gate (the particleCompile field with the
+   verbatim 24-overlay fallback lists).
+5. The lively camdat: 32 models' dayEnv/nightEnv re-derived + the 8
+   Nowhere weatherTargets gated.
+6. special_case_gifs.py: ALL 19 hardcoded --envpair overrides RETIRED —
+   every case boots the GLB's own room-original SH1X.env pair (the
+   dark-room+Spot signature auto-enables the flashlight); the deprecated
+   --flashlight hardcodes retired too. The NEW elevator_nowhere case
+   (ERFDFE, the nightmare elevator) + the elevator_doors camera re-placed
+   inside the bay. OUT = the fresh per-session photo set.
+7. --no-camdat-env (PoC): the camdat supplies the CAMERA TRACK ONLY; the
+   room's own SH1X.env default boots. Every RUN_ANIMS.sh/.bat invocation
+   passes it (the anim matrix shows the plain default; verified: the
+   THRF9FD night-demo camdat no longer overrides the day street —
+   129,955px A/B difference, the plain {1,1} boots).
+8. THE WATER (the main focus, the reference-matched work): the V53
+   water-plane PARKING RETIRED (a light hovering over the framed water
+   spot is not a Harry that exists in the game) + the water-surface
+   look-at no longer anchors the light on the water (Harry walks the
+   walkway, never the water) + the W54 toward-viewer beam now fires from
+   the SHORE anchor (up to 6m above the water). VERIFIED: the second
+   green pool + the cone-facet artifacts GONE (VLM), the reference pool
+   geometry (the light at Harry on the grating + the beam toward the
+   viewer across the water) reproduced. The remaining pool-spread +
+   dapple deltas = the W59-G agent (the measurements: refs floor 16.5 =
+   the capture's brightness config 2 vs the verbatim default 3; the lit
+   zone 2-2.9x floor vs ours 1.2-1.7x; the dapple stipple missing).
+
+## 3. THE GIF SET (the fresh photos: download/photos_2026-12-01/)
+20/20 cases PASS with the correct defaults (fan_school 15470.6px motion,
+elevator_doors 17268.1, elevator_nowhere 8793.1 NEW, door_swing_streets
+3118.3, water_ripples 1744.4 — zero not-moving). VLM-verified: the fan
+array dark-nightmare ✓, the ferris night ✓, the Nowhere elevator
+blood-stained + black fog ✓, the sewer water dark + the pool ✓ (the
+hospital elevator's interior snow = the W59-F agent's box-gate, pending).
+The 2026-11-29 photo set REMOVED (fresh sets replace old — no
+accumulation).
+
+## 4. THE PR MERGE WAVE (the sole merger; all 10 verified + MERGED)
+PoC #275/#276/#277/#278/#279, wallpaper #69/#70/#71/#72, lively #23.
+Gates reproduced by the primary agent: #276+#277 node --check + the
+guarded-emit verified; #278 the roundtrip DWAVE byte-identical via the
+convention name (the actual run: "TIM DWAVE: BYTE-IDENTICAL (4352B)
+[convention name DR_WAVE.TIM]"); wallpaper #69 YAML + compile, #70 the
+fb_to_argb opaque-black claim verified in the C source + compile, #71
+compile, #72 compile (JDK17, licenses accepted, build-tools 34 +
+platform 35 installed); lively #23 gcc 0 err.
+
+## 5. STILL RUNNING (the parallel fleet)
+- W59-F (audit/w59f-particles): the interior window-box snow system port
+  (the per-room box tables, the mode-0 interior verdict, the sewer
+  rain-drip variant) + the compile gate in the engines.
+- W59-G (audit/w59g-waterpool): the water pool spread + the dapple
+  visibility vs the references (the decomp-trace of the dapple
+  subtractive path + the pool falloff + the far-wall falloff).
+
+## 6. THE REMAINING QUEUE
+1. Merge + verify the W59-F/W59-G branches (the sole-merger gates: the
+   street scenes byte-identical, the A/B renders, the VLM verdicts).
+2. The PoC W59 commit (the water anchor + the anims + the ripper + the
+   18 rooms + the --no-camdat-env) + the version bump + the shots/ purge
+   (the 765-image evidence clog the owner asked removed) + push.
+3. The stress fleet on the landed state (the 6/6 matrix + the hostile
+   EXTRAs + the twin parity).
+4. The wallpaper CI verification (the asset bump + the release + the APK
+   sanity: the new GLBs + the neighbor fill inside the APK).
