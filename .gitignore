@@ -5,7 +5,12 @@ demo/frames_night/
 demo/frames_day/
 demo/video2/
 dist/
-# one-off probe/debug shots (tracked evidence shots stay tracked)
+# W59 (the owner's folder-declutter request): the runtime shot output
+# dir is NEVER tracked (765 accumulated evidence images removed); the
+# deterministic verification = the GIF driver's pixel_evidence.json +
+# the fresh per-session photo sets, not committed PNGs
+shots/
+reference_shots/
 shots/probe*
 shots/dayfix*
 shots/fantest*
