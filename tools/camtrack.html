@@ -5684,7 +5684,13 @@ window.SHUI = (function () {
       const ti = bridge.getSelTrackIdx();
       if (ti >= 0) parts.push(`--track ${ti}`);
     }
-    parts.push(`--weather-target ${resolvedWeather()}`);
+    /* W58 n4-F1: -1 (V53 nothing-authored) is NOT a CLI value — the C twins
+     * refuse it (fog_poc.c:19134-19137 "bad --weather-target (0..8)", the
+     * wallpaper cpp twin identical) and the ABSENT flag already means "no
+     * transition" (bootWeatherTarget = -1 default, fog_poc.c:18899, the V42
+     * D-1 precedence resolving the camdat's own track/env value). Emit the
+     * flag only for a real authored 0..8. */
+    if (resolvedWeather() >= 0) parts.push(`--weather-target ${resolvedWeather()}`);
     if (U.bootWeather >= 0) parts.push(`--weather ${U.bootWeather}`);
     if (U.lensFlare !== 0) parts.push(`--lensflare ${U.lensFlare}`);
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) parts.push('--flashlight');
@@ -5708,7 +5714,12 @@ window.SHUI = (function () {
       const ti = bridge.getSelTrackIdx();
       if (ti >= 0) q.set('track', String(ti));
     }
-    q.set('weather-target', String(resolvedWeather()));
+    /* W58 n4-F1 twin: -1 reads back as 0 (applyUrlParams clamps 0..8) — an
+     * instant spurious weather-none on reopen, the exact transition the V53
+     * contract forbids (weatherName(-1) = un-authored; setWeatherTarget(-1)
+     * is the engine-true no-op). Omit the param when nothing is authored —
+     * the reopened session then resolves the model/track value unchanged. */
+    if (resolvedWeather() >= 0) q.set('weather-target', String(resolvedWeather()));
     if (U.bootWeather >= 0) q.set('weather', String(U.bootWeather));
     if (U.lensFlare !== 0) q.set('lensflare', String(U.lensFlare));
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) q.set('flashlight', '1');
