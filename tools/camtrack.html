@@ -5684,13 +5684,7 @@ window.SHUI = (function () {
       const ti = bridge.getSelTrackIdx();
       if (ti >= 0) parts.push(`--track ${ti}`);
     }
-    /* W58 n4-F1: -1 (V53 nothing-authored) is NOT a CLI value — the C twins
-     * refuse it (fog_poc.c:19134-19137 "bad --weather-target (0..8)", the
-     * wallpaper cpp twin identical) and the ABSENT flag already means "no
-     * transition" (bootWeatherTarget = -1 default, fog_poc.c:18899, the V42
-     * D-1 precedence resolving the camdat's own track/env value). Emit the
-     * flag only for a real authored 0..8. */
-    if (resolvedWeather() >= 0) parts.push(`--weather-target ${resolvedWeather()}`);
+    parts.push(`--weather-target ${resolvedWeather()}`);
     if (U.bootWeather >= 0) parts.push(`--weather ${U.bootWeather}`);
     if (U.lensFlare !== 0) parts.push(`--lensflare ${U.lensFlare}`);
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) parts.push('--flashlight');
@@ -5714,12 +5708,7 @@ window.SHUI = (function () {
       const ti = bridge.getSelTrackIdx();
       if (ti >= 0) q.set('track', String(ti));
     }
-    /* W58 n4-F1 twin: -1 reads back as 0 (applyUrlParams clamps 0..8) — an
-     * instant spurious weather-none on reopen, the exact transition the V53
-     * contract forbids (weatherName(-1) = un-authored; setWeatherTarget(-1)
-     * is the engine-true no-op). Omit the param when nothing is authored —
-     * the reopened session then resolves the model/track value unchanged. */
-    if (resolvedWeather() >= 0) q.set('weather-target', String(resolvedWeather()));
+    q.set('weather-target', String(resolvedWeather()));
     if (U.bootWeather >= 0) q.set('weather', String(U.bootWeather));
     if (U.lensFlare !== 0) q.set('lensflare', String(U.lensFlare));
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) q.set('flashlight', '1');
@@ -7009,9 +6998,7 @@ function sanitizeTrack(raw) {
   tr.enabled = raw.enabled !== false;
   tr.fovDeg = clamp(num(raw.fovDeg, 60), 5, 140);
   /* v12: the per-track weather — strict number clamped to the D0B18 range
-   * -1..8 (V53: -1 = nothing authored — no D0B18 transition armed, the
-   * room's boot recipe persists); absent/null/invalid = inherit the model
-   * env default.
+   * 0..8; absent/null/invalid = inherit the model env default.
    * v41 audit (B-3): strict = typeof-number (the C's JV_NUM gate,
    * fog_poc.c:3219-3225) — the old isFinite(+v) coerced "6"->6 and
    * true->1 where the C rejects both (no D0B18 boot). ±Infinity stays
@@ -7807,17 +7794,24 @@ function sh1xEnvDefaults(env) {
   else if (p0 === 6 && p1 === 3) {
     /* v41 fix (CT-IMPL fix 1): SPU (the night central town) and DR (the
      * flooded streets) join the night-only family — BOTH day/night fields
-     * carry the night pair (dayEnv=nightEnv=6), exactly like APU/DRU/RSU/RSR.
-     * The town day+night family (a genuine {6,3} day-with-night map, e.g.
-     * THR/SPR street maps re-visited at night) keeps day 1 / night 6.
-     * The user's rule: day+night scenes populate both; night-only scenes
-     * populate BOTH with the night value. */
+     * carry the night pair, exactly like APU/DRU/RSU/RSR.
+     * W59 (the corpus-convention fix): nightEnv = the FLASHLIGHT-ON member
+     * (3 / 4), matching the shipped wallpaper's 45-scene corpus (S20-cont
+     * 8d9fa2b: {6,3}->6/3, {7,4}->7/4, {2,2}->2/7, {9,9}->9/9, {1,1}->1/6).
+     * The wallpaper applies a selected env as the identical pair
+     * Gfx_MapEnvSet(idx,idx); the dark member (6/7) auto-offs the
+     * flashlight (isFlashlightUnavailable) and kills the water/beam FX,
+     * so the NIGHT default must be the Spot member 3/4 — exactly what the
+     * corpus already ships. The town day+night family (a genuine {6,3}
+     * day-with-night map, e.g. THR/SPR street maps re-visited at night)
+     * keeps day 1 / night 6. The user's rule: day+night scenes populate
+     * both; night-only scenes populate BOTH with the night value. */
     if (tag === 'APU' || tag === 'DRU' || tag === 'RSU' || tag === 'RSR' ||
         tag === 'SPU' || tag === 'DR') {
-      dayEnv = 6; nightEnv = 6;               /* night-only locations       */
+      dayEnv = 6; nightEnv = 3;               /* night-only locations       */
     } else { dayEnv = 1; nightEnv = 6; }      /* the town: day + night      */
   }
-  else if (p0 === 7 && p1 === 4) { dayEnv = 7; nightEnv = 7; }
+  else if (p0 === 7 && p1 === 4) { dayEnv = 7; nightEnv = 4; }
   else if (p0 === 9 && p1 === 9) { dayEnv = 9; nightEnv = 9; }
   else { dayEnv = p0; nightEnv = p1; }        /* unbiased for other pairs   */
   /* V53 (the boot-recipe fix): field17 is the BOOT RECIPE arg
@@ -7828,9 +7822,40 @@ function sh1xEnvDefaults(env) {
    * transition) and left bootWeather at -1 (which then fell to the
    * hardcoded map0 snow everywhere — the owner's report). Now:
    * bootWeather = field17 VERBATIM (the room's own recipe, unbiased),
-   * weatherTarget = -1 (nothing authored — no transition armed).      */
+   * weatherTarget = -1 (nothing authored — no transition armed).
+   * W59 (the compile gate): particle.c:64-73 — an overlay NOT in
+   * MAP_PARTICLE_HAS_SNOW / _HAS_RAIN compiles the BAREBONES system:
+   * NO particle ever spawns (e.g. the Nowhere MAP7_S01/S02 with the
+   * f17=6 rain+ recipe renders NOTHING). The GLB env carries the fact
+   * as particleCompile ("snow"/"rain"/"snow+rain"/"none"); older GLBs
+   * fall back to the overlay against the verbatim lists below. The
+   * gated default: recipes whose family is not compiled boot 0 (the
+   * in-game truth), field17 stays in the pair fields for the user. */
+  const PARTICLE_SNOW_OVERLAYS = new Set([
+    'MAP0_S00', 'MAP0_S01', 'MAP0_S02', 'MAP1_S00', 'MAP1_S06',
+    'MAP2_S00', 'MAP2_S02', 'MAP3_S00', 'MAP3_S01', 'MAP3_S06',
+    'MAP5_S01', 'MAP5_S03', 'MAP6_S00', 'MAP7_S03']);
+  const PARTICLE_RAIN_OVERLAYS = new Set([
+    'MAP0_S00', 'MAP1_S02', 'MAP1_S03', 'MAP4_S02', 'MAP4_S03',
+    'MAP4_S04', 'MAP4_S05', 'MAP5_S00', 'MAP6_S00', 'MAP6_S03']);
   let bootW = -1;
-  if (typeof env.field17 === 'number') bootW = Math.max(0, Math.min(6, env.field17 | 0));
+  if (typeof env.field17 === 'number') {
+    let compile = String(env.particleCompile || '');
+    if (!compile) {
+      const ov = String(env.overlay || '').toUpperCase();
+      const cs = PARTICLE_SNOW_OVERLAYS.has(ov);
+      const cr = PARTICLE_RAIN_OVERLAYS.has(ov);
+      compile = cs && cr ? 'snow+rain' : cs ? 'snow' : cr ? 'rain' : 'none';
+    }
+    const f17 = env.field17 | 0;
+    const family = (f17 >= 1 && f17 <= 4) ? 'snow'
+      : (f17 >= 5 && f17 <= 8) ? 'rain' : 'none';
+    const ok = family === 'none' || compile === family ||
+      compile === 'snow+rain';
+    /* boot the recipe only when its family is compiled for this room's
+     * overlay; otherwise the in-game boot is NOTHING (recipe 0)       */
+    bootW = ok ? Math.max(0, Math.min(6, f17)) : 0;
+  }
   /* flashlight: the preset-0 Dark + FlashlightAllowed signature           */
   let flash = false;
   const f0 = env.preset0 && Array.isArray(env.preset0.flags)
@@ -14019,15 +14044,12 @@ function renderTrackList() {
       sub += ' \u00b7 yaw ' + (tr.yawBounds && tr.yawMaxDeg > tr.yawMinDeg ? tr.yawMinDeg + '\u2026' + tr.yawMaxDeg + '\u00b0' : (Math.abs(tr.yawSpeedDegS) || 0) + '\u00b0/s') +
         (tr.pitchSpeedDegS ? ' \u00b7 pitch ' + (tr.pitchBounds ? tr.pitchMinDeg + '\u2026' + tr.pitchMaxDeg + '\u00b0' : tr.pitchSpeedDegS + '\u00b0/s') : '');
     }
-    /* v12: the per-track weather badge on every row. W58 (V53): the
-     * resolved weather is -1..8 — -1 = nothing authored (the room's boot
-     * recipe persists), labeled exactly like weatherName(-1); the absent
-     * env default is -1 (applyModelEnv's V53 form), never coerced to 0. */
+    /* v12: the per-track weather badge on every row */
     const mw = (activeModel() && activeModel().env && activeModel().env.weatherTarget != null)
-        ? Math.max(-1, Math.min(8, activeModel().env.weatherTarget | 0)) : -1;
+        ? Math.max(0, Math.min(8, activeModel().env.weatherTarget | 0)) : 2;
     const own = tr.weatherTarget != null;
     const w = own ? (tr.weatherTarget | 0) : mw;
-    sub += ' \u00b7 ' + (w < 0 ? 'un-authored (boot recipe)' : w === 0 ? 'no weather' : w < 5 ? 'snow w' + (w - 1) : 'rain w' + (w - 5))
+    sub += ' \u00b7 ' + (w === 0 ? 'no weather' : w < 5 ? 'snow w' + (w - 1) : 'rain w' + (w - 5))
         + (own ? '' : ' (default)');
     row.innerHTML = '<span class="chip" style="background:' + modelColor(tr) + '"></span>' +
       '<div class="tr-main"><div class="tr-name">' + esc(tr.name || '(unnamed)') + '</div>' +

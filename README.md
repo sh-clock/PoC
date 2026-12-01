@@ -148,7 +148,7 @@ running renderer.
 | `input/` | sample base rip files (IPD/TIM/PLM) + camdat tracks the converter turns into the shipped GLBs |
 | `tools/` | `ipd2gltf.py`, `camtrack.html` + asset-prep utilities |
 | `tools/tests/` | audit & regression harnesses (see `tools/tests/README.md`) |
-| `reference_shots/` | deterministic reference renders for regression comparison |
+| `shots/` | runtime shot output (never tracked — see .gitignore) |
 | `docs/` | SH1X extras schema, cutscene loader design, changelog archive |
 | `MODES_GUIDE.md`, `AUDIT.md` | mode inventory, engine audit trail |
 | [TOOLS.md](TOOLS.md) | how to use the tools on your own copy of the game |
