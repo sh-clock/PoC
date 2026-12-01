@@ -292,19 +292,47 @@ def main():
         print(f"  PLM DIFF: {len(d)} ranges (first: " +
               ", ".join(f"[{s:#x}..{e:#x})" for s, e in d[:8]) + ")")
     # 3. TIM blobs
+    # W58 (ripper contract audit, n7): the textures[] entries carry the
+    # PLM MATERIAL name ("DWAVE" — the binding the roundtrip must prove),
+    # but the on-disc file can live under the resolver's CONVENTION name
+    # (TIM/DR_WAVE.TIM, matched by TextureResolver._convention_candidates:
+    # fam = room[:2]/room[:1], cand = fam + "_" + stem[1:]).  The literal
+    # lookup left the DWAVE blob — the waterRefract payload's own source
+    # sheet, the most contract-critical TIM — permanently "(skipped)" in
+    # every DR/DRU roundtrip run.  Probe the SAME convention candidates
+    # before giving up; the verification verdict stays byte-exact.
     tim_dir = args.tim_dir or os.path.dirname(args.ipd)
+    room = sh.get("room", "")
     for t in sh["textures"]:
         blob = B(t["tim"])
-        p = os.path.join(tim_dir, t["name"] + ".TIM")
-        if os.path.exists(p):
+        stem = t["name"]
+        cands = [stem]
+        for fam in dict.fromkeys([room[:2], room[:1]]):
+            if fam and fam[0] == stem[:1] and len(stem) > 1:
+                cand = f"{fam}_{stem[1:]}"
+                if cand not in cands:
+                    cands.append(cand)
+        p = None
+        for c in cands:
+            pc = os.path.join(tim_dir, c + ".TIM")
+            if os.path.exists(pc):
+                p = pc
+                break
+        if p is not None:
             src = open(p, "rb").read()
             if blob == src:
-                print(f"  TIM {t['name']}: BYTE-IDENTICAL ✔ ({len(blob)}B)")
+                note = "" if os.path.basename(p) == stem + ".TIM" \
+                    else f" [convention name {os.path.basename(p)}]"
+                print(f"  TIM {t['name']}: BYTE-IDENTICAL ✔ "
+                      f"({len(blob)}B){note}")
             else:
                 ok = False
-                print(f"  TIM {t['name']}: DIFFERS")
+                print(f"  TIM {t['name']}: DIFFERS (vs {os.path.basename(p)})")
         else:
-            print(f"  TIM {t['name']}: source not found at {p} (skipped)")
+            print(f"  TIM {t['name']}: source not found at "
+                  f"{os.path.join(tim_dir, cands[0] + '.TIM')}"
+                  f"{' or ' + ', '.join(c + '.TIM' for c in cands[1:]) if len(cands) > 1 else ''}"
+                  f" (skipped)")
     # 4. coverage assertions: every raw blob consumed
     n_raws = (1 +  # header
               len(sh["modelInfos"]) +
