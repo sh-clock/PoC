@@ -12075,11 +12075,34 @@ static void fx_light_anchor(const Sh1x *sx, const CamPose *cam) {
  * drawn LAST over everything). Per-frame semantics unchanged: the exec
  * sets g_flaresys (scr pos/angles/tgt rate), the draw consumes them in
  * the SAME frame. */
+/* W60: the shot-path per-tick flare advance. The ENGINE runs
+ * shLensFlareExec EVERY RENDERED FRAME (WorldGfx_2dEffectsDraw,
+ * draw.c:431-446) and the game renders every tick, so the target-rate
+ * easing (lens_flare.c:182-192: now += (tgt-now)/2) advances 30x/s. The
+ * realtime window matches (render_frame per displayed frame). The
+ * DETERMINISTIC SHOT paths walk the ticks WITHOUT rendering — a single
+ * final fx_pass eased the rate exactly ONCE, freezing every still at
+ * half-target (measured: nowRate 1170 stuck vs tgt 2340 at t=4/10/20 —
+ * every --shot render AND every GIF frame, one process each). Fix: run
+ * the exec half (the light screen info + the target, no framebuffer
+ * reads — fx_lens_exec never touches fb) plus one easing step per
+ * walked tick, exactly the engine's per-tick cadence. The occlusion
+ * probe stays at paint time (fx_pass probes the final depth buffer);
+ * the walk assumes the bounds-visible branch — the engine's own steady
+ * state for a static light once the VRAM feedback stabilises (frame 2+:
+ * the white TILE reads the PREVIOUS frame's identical position). */
+static void fx_lens_exec(Frame *fb, const Renderer *R, const CamPose *cam);
+
+static void fx_flare_walk_tick(const Renderer *R, const CamPose *cp) {
+    fx_lens_exec(NULL, R, cp);
+    int add = g_flaresys.tgtEffRate - g_flaresys.nowEffRate;
+    g_flaresys.nowEffRate += fx_div_fast(add, 2);
+}
+
 static void fx_lens_exec(Frame *fb, const Renderer *R, const CamPose *cam) {
     const Sh1x *sx = &R->sc->sh1x;
     const ShEnv *env = R->env;
     if (!env) return;
-
     /* ---- GATE 1 (shLensFlareExec trigger, bodyprog_80055028.c:102-106):
      * lightMode == Spot AND lensFlareIntensity != 0 — this gates the
      * WHOLE shLensFlareExec call: the flare branch AND the water shimmer
@@ -12451,6 +12474,13 @@ static int fx_water_zone_collect(Frame *fb, const Renderer *R,
                  * before func_8008EA68) = the LOWEST water seq = painted
                  * LAST within 641 = ON TOP of the ring's opaque pair
                  * (W1-13). */
+                if (getenv("FOGPOC_GINTDBG"))
+                    fprintf(stderr, "[gint] zone=%d light=(%.2f,%.2f,%.2f) "
+                            "mirror=(%.2f,%.2f,%.2f) d=%.2f glintOn=%d "
+                            "px,py=(%d,%d) rgb=(%d,%d,%d) angZ=%d illum=%.2f\n",
+                            z, lx, ly, lz, gx, gy, gz, d, glintOn,
+                            glintPx, glintPy, glintR, glintG, glintB,
+                            g_flaresys.scrLAngZ, posY);
                 if (glintOn)
                     fx_emit_glint(post, nPost, seq, maxPost,
                                   glintPx, glintPy,
@@ -20514,6 +20544,7 @@ int main(int argc, char **argv) {
             }
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
+            fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
             /* v43 (E-19/20-1): the four per-tick calls now run AFTER the
              * tSim advance — POST-advance, exactly like live_advance
              * (playback_step bumps sessionT FIRST, then the anims/water
@@ -20709,6 +20740,7 @@ int main(int argc, char **argv) {
             }
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
+            fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
             /* v43 (E-19/20-1): the four per-tick calls now run AFTER the
              * tSim advance — POST-advance, exactly like live_advance
              * (playback_step bumps sessionT FIRST, then the anims/water
@@ -20736,6 +20768,15 @@ int main(int argc, char **argv) {
         sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
         sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
         sh1x_anims_sync((Sh1x *)&R.sc->sh1x, tSim, &cp.pos); /* v43: hold at the final session time (the in-loop call is post-advance, live parity; the V44 C-6 3rd arg kept) */
+        if (getenv("FOGPOC_ENVRENDERDBG"))
+            fprintf(stderr, "[envrenderdbg] tSim=%.6f ticksDone=%d fi=%d on=%d spot=%d "
+                    "L28=(%d,%d,%d) Lpos=(%d,%d,%d) DQA=%d lensFlare=%d pairBoot=(%d,%d)\n",
+                    tSim, Es.ticksDone, Es.flashlightIntensity, Es.isFlashlightOn,
+                    Es.cur.effectsInfo.spotLightIntensity,
+                    Es.light.field_28[0], Es.light.field_28[1], Es.light.field_28[2],
+                    Es.light.pos[0], Es.light.pos[1], Es.light.pos[2], Es.light.dqa,
+                    Es.lensFlareType, Es.env84[0].effectsInfo.spotLightIntensity,
+                    Es.env84[1].effectsInfo.spotLightIntensity);
         render_frame(&fb, &R, &cp);
         char out[1024];
         if (cli_path_is_abs(shots[i].file)) snprintf(out, sizeof(out), "%s", shots[i].file);

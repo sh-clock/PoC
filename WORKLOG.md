@@ -4057,3 +4057,84 @@ platform 35 installed); lively #23 gcc 0 err.
    EXTRAs + the twin parity).
 4. The wallpaper CI verification (the asset bump + the release + the APK
    sanity: the new GLBs + the neighbor fill inside the APK).
+
+# SESSION W60 — THE WATER VERIFICATION COMPLETED (DR01FE matched-angle); THE FLARE-RATE FREEZE FIXED; THE WATER CASE MOVED TO DR01FE
+
+The owner's report: no test-rig access for a while (agent photos are the
+verification channel — fresh sets replace old ones, no accumulation); the
+main focus still the broken water on DR01FE.glb; the lens effect 'above
+the water incredibly broken' re-examined; new PRs to verify+merge.
+
+## 1. THE MATCHED-ANGLE WATER VERIFICATION (the W54 discipline applied)
+The full harness sweep (camera grids + the AUTHORED HARRY LIGHT via
+--userlight/--userlightrot — the engine Q12 flashlight height ~1.3 m on
+the walkway, the beam across the water toward the fixed camera):
+- THE SYSTEM IS CORRECT: the glint (func_8008E794 verbatim, org[641],
+  the mirrored-light quad, sin(clamp(angZ-40deg,<=90deg)) gate), the
+  caustic ring (func_8008EA68, org[639]/[641]), the DAPPLE water floor
+  (func_80059E34(1): the LIVE 32x32 DR_WAVE CLUT-scrolled tile, 15-bit
+  DIRECT, FLAT (56,56,56), ABR-2 SUBTRACTIVE, the FIXED org[640] — all
+  byte-verified in the decomp during this session), the cone, the
+  vertex-lit walkway: ALL render and layer exactly like the engine
+  (the OT walk = the hardware DrawOTag chain, HIGH bucket drawn FIRST
+  — confirmed from swanstation's LL DMA + the GTE SZ3 = the raw view z:
+  near = low bucket; the paint order 641 glint -> 640 dapple subtract
+  -> 639 ring semi -> the nearer room geometry over the open-water FX).
+- THE REFERENCE-MATCHED COMPOSITION (the fixed-camera geometry the
+  engine's own gate encodes: Harry on the north strip walkway
+  DR0506_1 x48..50 z48..50, the beam across the MIZ3 pool toward the
+  camera): the warm pool renders at full strength — peak (247,255,198),
+  warm-dominant 1168 px vs green 115 (the reference 16-09-32's own
+  split: 1157 warm vs 9 green), the ripple modulation animates with the
+  live DR_WAVE scroll (1129 px steady frame motion), the walkway under
+  Harry's feet vertex-lit, the cone visible along the beam. VLM: 5.5/10
+  vs the reference (the remaining deltas: our waterLive dapple stipple
+  half the refs' neighbor-delta 5.85 vs 9.6-10.5 — the refs carry the
+  PS1 dither + the analog capture noise on top; the walkway grating
+  detail level; the refs' ~10% darker floor = the capture's brightness
+  config 2 vs our verbatim default 3, documented W59-G).
+- THE 'LENS EFFECT ABOVE THE WATER' COMPLAINT: the V48 screen-Y mirror
+  fix is CONFIRMED working (the pool paints ON the water band, the
+  screen-y sign matches the engine's y-down projection, light_overlap
+  .c:270-272); the v42-era 'octagonal blob' + the V43 layering are the
+  documented history. No regression.
+
+## 2. THE FLARE-RATE FREEZE (a REAL bug found + fixed)
+Every --shot still (and therefore EVERY GIF frame — one process per
+frame) rendered the lens flare at EXACTLY HALF its target rate:
+measured nowRate 1170 stuck vs tgt 2340 at t=4/10/20 (the rate easing
+lens_flare.c:182-192 `now += (tgt-now)/2` ran ONCE per RENDERED FRAME —
+the shot paths walk the ticks WITHOUT rendering, so the single final
+fx_pass eased exactly once; the realtime window was always correct).
+FIX (fog_poc.c): fx_flare_walk_tick() — the exec half (fx_lens_exec
+never touches the framebuffer: verified) + one easing step per walked
+tick, called from BOTH deterministic shot walk loops. VERIFIED:
+nowRate 2339/tgt 2340 at t=4; the flare sprite region renders
+(3154 px, x119..190 y64..140, anchored on the light); VLM: 'a plausible
+PS1-era lens flare — the textbook additive glow + star streak + ghost
+sprites, not broken'. --lensflare 1/2 on the water scene confirmed
+IDENTICAL scene pixels otherwise (the flare is a pure add-on: the
+earlier 'the flare blackens the scene' VLM impression was a
+comparison-pairing error — corrected this session).
+
+## 3. THE WATER GIF CASE -> DR01FE (the owner's demand)
+tools/tests/special_case_gifs.py: 'water_ripples' DRFD00 -> DR01FE.glb
+(the two big MIZ3/MIZ4 pools x48..56 z48..62), camera
+'55.5 2.2 55.0 48.5 0.5 50.0' + the AUTHORED HARRY LIGHT
+'--userlight 49.2,1.3,50.0 --userlightrot -15,125' (the per-case extra
+CLI args slot added; the other 19 cases untouched). Smoke-verified:
+the pool peak (247,255,198), the steady animation 1129 px, the
+reference-matched composition. The full fresh photo set (20 cases) ->
+download/photos_2026-12-02/ (the 12-01 set REMOVED — the fresh-sets
+rule).
+
+## 4. STILL OPEN (the honest queue)
+1. W59-F: the interior window-box snow system port (the per-room box
+   tables, the mode-0 interior verdict, the sewer rain-drip variant,
+   the hospital elevator interior snow) — the W59-F agent never pushed;
+   the primary agent's queue.
+2. W59-G's pool-spread refinement: the dapple's neighbor-delta ~5.9 vs
+   the refs' ~10 — the delta is dither + capture noise on the ref side;
+   a same-light in-game capture would be needed to close it further.
+3. The elevator interior snow verification (the W59 GIF set's open item).
+The commandments remain embedded at the head of this file.

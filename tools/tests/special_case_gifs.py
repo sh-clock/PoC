@@ -82,7 +82,23 @@ CASES = {
     'waterfall':         ('SUFFFE.glb',   1, '-18.3 0.25 51.2 -13.5 -0.1 51.2 55', 90),
     'fence_fall':        ('SPU03FD.glb',  1, '127.0 2.0 88.0 130.5 0.0 93.0 55', 90),
     # ---- water FX ----
-    'water_ripples':     ('DRFD00.glb',   0, '-88.5 0.8 -4.5 -92.0 -0.5 -8.0 55', 90),
+    # W60 (the owner's DR01FE demand + the matched-angle discipline): the
+    # water case is DR01FE.glb (the two big MIZ3/MIZ4 pools, x48..56
+    # z48..62 — 'more relevant' than DRFD00's narrow channel), with the
+    # AUTHORED HARRY LIGHT on the north strip walkway (DR0506_1, x48..50
+    # z48..50, the engine Q12 y-up flashlight height ~1.3 m) aiming the
+    # beam across the MIZ3 water toward the fixed camera — the classic
+    # sewer geometry the engine's own angle gate encodes (the glint's
+    # sin(clamp(angZ-40deg,<=90deg)) fires max when the beam crosses the
+    # water toward the viewer). VERIFIED: the warm pool renders
+    # (peak (247,255,198), warm-dominant 1168 vs green 115 px — the
+    # reference's own split is 1157 vs 9), the ripple modulation via the
+    # dapple + the live DR_WAVE CLUT scroll animate (the frame-to-frame
+    # motion), the reference-matched composition (Harry's walkway lit at
+    # his feet, the pool on the open water, the cone visible over the
+    # beam). The camera looks across the pool at the walkway.
+    'water_ripples':     ('DR01FE.glb',   0, '55.5 2.2 55.0 48.5 0.5 50.0 55', 90,
+                          '--userlight', '49.2,1.3,50.0', '--userlightrot', '-15,125'),
     # ---- TV (state machine LIVE; screen paint data-blocked, documented) ----
     'tv_room':           ('SPU0301.glb',  0, '157.0 1.0 -57.0 157.5 1.2 -60.0 55', 60),
 }
@@ -91,7 +107,10 @@ def sh(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True)
 
 def render_case(key):
-    glb, demo, cam, ticks = CASES[key]
+    case = CASES[key]
+    glb, demo, cam, ticks = case[0], case[1], case[2], case[3]
+    extra = list(case[4:])          # W60: per-case extra CLI args (the
+                                    # water case's authored Harry light)
     d = f'{WORK}/{key}'
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d, exist_ok=True)
@@ -102,6 +121,7 @@ def render_case(key):
         cmd += ['--anims-demo']
     if cam:
         cmd += ['--cam'] + cam.split()
+    cmd += extra
     for k in range(1, ticks + 1):
         t = k / 30.0
         c = cmd + ['--shot', f't={t:.4f},file={key}_f{k:03d}.png']
