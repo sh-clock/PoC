@@ -4240,3 +4240,17 @@ The production end state IS the audited end state.
 - download/ cleared at session start per the owner's new rule; the W57 report
   copy is this session's only folder deliverable.
 - The commandments remain embedded at the head of this file.
+
+## 5. THE FRESH PHOTO SET (download/photos_2026-12-02/special_cases/)
+All 20 cases re-rendered + verified MOVING (0 not-moving/failed; the
+evidence json rebuilt over the chunked runs): fan_school 15484.6px,
+elevator_doors 17268.1, elevator_nowhere 8796.7, water_ripples 1331.2
+(DR01FE — the new case), door_swing_streets 3142.3, tv_room 1500.5 —
+every case animating. The water GIF's per-frame peak profile: frame 0
+51 (the authentic 8-tick flashlight fade-in at t=0.033s — engine-true
+Gfx_EffectsUpdate ramp), frame 1 131 (mid-ramp), frames 2..29 STEADY
+223 (the full-strength pool for 28/30 frames — the earlier 'the GIFs
+are black' VLM read was the dark ramp-in frames misleading it; the
+numeric per-frame profile + the static-frame VLM verify (5.5/10, the
+warm-dominant pool) are the authoritative evidence). The 2026-12-01
+set REMOVED (the fresh-sets-replace rule).
