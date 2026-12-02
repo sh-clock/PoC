@@ -4138,3 +4138,105 @@ rule).
    a same-light in-game capture would be needed to close it further.
 3. The elevator interior snow verification (the W59 GIF set's open item).
 The commandments remain embedded at the head of this file.
+(WORKLOG (W57): the end-state composition session entry — 13 agents, F1 lens ports verified, production == audited composition)
+
+
+---
+
+# SESSION W57 — end-state composition wave (the 14-PR merge proof; 13 agents)
+
+## 1. THE WAVE
+Post-crash resume (sandbox repos wiped -> recloned; download/ cleared per the
+new owner rule — only the current session's deliverables are kept). After W55's
+cycle-3 line-by-line audit and W56's close-out, 14 individually-verified PRs
+were open and the ONE unproven thing was the COMPOSED END STATE. W57 ran 7
+wave-1 agents (m1-m7), 2 relaunches (m4b/m6b — the originals died on
+model-API context deadlines), and 4 wave-2 verifiers (v1-v4). Reports:
+audit/CONTEXT_W57.md + m1.md, m2.md, m3.md, m4.md, m5.md, m6.md(+m6b.md),
+v1.md, v2.md, v3.md, v4.md.
+
+## 2. THE PROOF (every gate independently reproduced)
+- Merge sims (LOCAL only, never pushed): PoC 8/8 clean (#267..#274, suggested
+  order; #274 stacked on #272), wallpaper 4/4 clean (#65..#68), lively 2/2
+  clean (#21,#22) — 0 conflicts, 0 manual hunks. m7: ALL 35 unordered pairs
+  clean and EVERY order reaches the SAME final tree (PoC 087125de) — merge is
+  ORDER-AGNOSTIC; zero bitrot (14/14 tips == last-verified SHAs at wave start,
+  re-checked at wave end).
+- End-state gates: PoC make 0/0 + RUN_THR x2 byte-identical (23,924 B) +
+  19/19 GIFs generated (the 6 named motions EXACT); wallpaper patch-equality
+  0-unexplained-diff + SPIR-V Op-census EXACT (OpFDiv 9->12, OpFMul 9->8,
+  VTS 2->0, +2 OpCompositeConstruct); lively md5 A/B 16/16 EQUAL vs
+  PoC@bf92dae; raster_tri 200/200 comment-stripped identical.
+- m4b stress battery on the merged binary: the full a56g matrix
+  byte-identical (cyclic SEGV->0; missing-neighbor quiet + 26.74%
+  positive control EXACT at (155,137); day flashlight byte-identical; night
+  angle-distinct 3/3; 15/15 hostile EXTRAs; mapLink cycle + 1000-chain; TIM
+  standalone real-CDN incl. new BG-dir coverage; weatherName(-1)) + 8 NEW
+  niche hostiles (sparse accessor, interleaved byteStride-20 — read CORRECTLY
+  not merely tolerated, NaN/denormal/inf POSITION, componentType swaps x3
+  with the vi>=vcount bound proven live, extensionsRequired, min/max-stripped,
+  0-byte buffer x2, dangling anim targets) — ZERO crashes, hangs, or corrupt
+  output. ZERO bugs -> no PR.
+- m6b visual regression: W56 GIF baselines EXACT (controls fan_school
+  15470.6 / water_ripples 464.4; fan_array 1480.9, ferris 2118.1, tv_room
+  1396.9, waterfall 23,992B/52.3/415) + 5 new angles PASS (flashlight
+  azimuth pairwise 25430px EXACT + day on==off; ripple 400/446px; TV
+  639.4px/tick with 10Hz periodicity; missing-neighbor quiet + control;
+  glint gate in/out with the pitch-coupling confound documented).
+
+## 3. THE FINDING (F1 — fixed, wave-2 verified, merged)
+m5's three-way end-state diff found PoC #271's engine-true glint near-gate
+(`(int)(d * 256.0f) >= 128`; decomp lens_flare.c:640 `(Rot*4) >= 128`
+INCLUSIVE — inline_c.h:1082 proves RotTransPers returns SZ3>>2 at instruction
+level) still in the old `d > 0.5f` form in BOTH twins. Ported VERBATIM to
+#67 (1231c8d) + #22 (31369417). v1 APPROVED: ground truth re-derived, port
+byte-identical (single-file +9/-1 each, nothing else), exhaustive sweep +
+200k-float fuzz = behavioral delta exactly d==0.5f, LIVE demo at d==0.5
+exactly (old: no glint; new: glint — a real engine-boundary restoration, not
+documentation); every m5 md5 gate reproduced; three-way re-diff 76->75 /
+8->7 hunks with the lens hunk resolved. Both commits entered production via
+the #67/#22 merges.
+
+## 4. THE MERGE EVENT (mid-wave) + PRODUCTION VERIFICATION
+The primary merged all 14 PRs in the suggested order while v3 was running;
+v3 verified LIVE that production == the wave's verified simulations (lively
+full-tree 0-diff; PoC fog_poc.c == composed tree; wallpaper == composed
+2e82b77d), and the primary's merge-wave commit itself reproduced the wave's
+gates (third-set-of-eyes confirmation). Post-bump coordinator re-check:
+PoC main 946ebde == composed + WORKLOG/version.txt ONLY; wallpaper 36916a6
+== composed + version.properties ONLY; lively ecd8adb6 == composed EXACTLY.
+The production end state IS the audited end state.
+
+## 5. NEW OWNER QUEUE (all wave-2 CONFIRMED; report-only, none implemented)
+1. F2 (v4 CONFIRMED): the Java Camtrack editor twin coerces authored
+   weatherTarget -1 to 0 (parse+serialize clamp 0..8, absent-default 2) ->
+   spurious D0B18(0) weather-off; the PoC V53 -1 semantics
+   (camtrack.html:6879-7008 contract) are absent in Java (:662-:2636).
+   Pre-existing on main; Java-only (no JS twin exists). Cite corrections in
+   v4.md (modelWeather default is :4496; weatherName :4553-4562).
+2. F3 (v4 CONFIRMED/CORRECTED): comment-only numeric lag — #270's F16 text
+   pending in BOTH twins, #267's viewer regroup pending in wallpaper only
+   (lively is already pre-discovery via the S19 seam). Zero render effect.
+3. m1's door_rattle observation CORRECTED by v4: the rattle IS live in-window
+   (fires at t=0.5/2.5); the GIF case shows nothing because the amplitude cap
+   (-20 raw = <=1.76 deg yaw) sits below the case's 12/50/500px bars. The
+   old state-gate/timing story was wrong.
+4. Pre-existing nits (v4 bonus): wallpaper fog_poc.c:11540 stray 'n' inside
+   a comment; PoC camtrack.html:7000-7001 stale '0..8' comment over the V53
+   -1..8 clamp; camtrack.html:14010-1413 row-badge still clamps 0..8
+   (display-only, inconsistent with weatherName(-1)).
+5. v3 nits: the merge-wave commit prose says '13 fix + 2 worklog' (actual
+   12+2=14); m5's lively warning count slip (15==15, not 11==11).
+6. Standing W56 owner items unchanged (pool-surround light geometry,
+   USER-sentinel repair edge, eventGateAltPolarity ANNOTATE, --tim dead
+   flag, CLI strictness for --cam-dump/--maplink, r2 Q8 grid, the wallpaper
+   drift registry).
+
+## 6. PROCESS
+- Two agents (m4, m6) died on model-API context deadlines mid-wave; the
+  relaunches with survival rules (report file from call 2, no >90s
+  synchronous commands) finished in 30-45 calls. The recipe works — keep it.
+- Board: 13 agent rows + the coordinator row; every terminal status posted.
+- download/ cleared at session start per the owner's new rule; the W57 report
+  copy is this session's only folder deliverable.
+- The commandments remain embedded at the head of this file.
