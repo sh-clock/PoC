@@ -97,7 +97,8 @@ chmod 755 "$TMP/RUN_THR.sh"
 write_run_hp_sh() {
 cat > "$TMP/RUN_HP0003.sh" <<'EOF'
 #!/bin/sh
-# One-click: the hospital corridor (interior day env, no particles).
+# One-click: the hospital corridor (interior day env, light snow — the map's
+# own field_17=1 boot recipe; MAP3_S00 is snow-compiled, particle.c:64-68).
 # Deterministic self-test:  ./RUN_HP0003.sh --test  (writes shots/SELFTEST_HP0003.png)
 cd "$(dirname "$0")"
 if [ "${1:-}" = "--test" ]; then
@@ -168,7 +169,8 @@ fog_poc.exe --glb input\THRF9FD.glb --camdat input\camdat.json --input input --s
 EOF
 cat > "$TMP/RUN_HP0003.bat" <<'EOF'
 @echo off
-rem One-click: the hospital corridor (interior day env, no particles).
+rem One-click: the hospital corridor (interior day env, light snow — the map's
+rem own field_17=1 boot recipe; MAP3_S00 is snow-compiled, particle.c:64-68).
 rem Deterministic self-test:  RUN_HP0003.bat --test  (writes shots\SELFTEST_HP0003.png)
 cd /d "%~dp0"
 if "%1"=="--test" goto test
