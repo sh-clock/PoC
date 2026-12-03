@@ -5871,8 +5871,18 @@ window.SHUI = (function () {
      * the worldstage treatment (:5770-5784): the C's own rejection
      * message as a toast, nothing applied. */
     if (q.has('weather')) {
-      const wn = num('weather', 0);
-      if ([-1, 0, 1, 2, 5, 6].includes(wn)) {
+      /* W66 amendment: the C parses --weather through cli_int's strict
+       * strtol (fog_poc.c:19305: "bad --weather (not a number: '%s')" +
+       * return 1) — the old num() (+'') mapped a BARE ?weather= to 0 and
+       * authored it; the twin must refuse exactly like the C. Same gate
+       * as worldstage above (:5832). Domain after the gate is unchanged:
+       * the boot-recipe select's own set (-1 + the C's values). */
+      const rawW = q.get('weather');
+      const miW = /^\s*[+-]?\d+$/.exec(rawW);
+      const wn = miW ? parseInt(rawW, 10) : NaN;
+      if (!miW)
+        toast2('bad weather (not a number: \'' + rawW + '\') — ignored', 'err');
+      else if ([-1, 0, 1, 2, 5, 6].includes(wn)) {
         U.bootWeather = wn;
         SV.setBootWeather(wn);
         const bwSel = document.querySelector('#boot-weather');
@@ -5912,8 +5922,17 @@ window.SHUI = (function () {
        * then rides the EXISTING machinery end-to-end: the registration's
        * reapplyBootSelection re-applies it (recipe, then resolved target)
        * and writeEnvToModel exports it. */
-      const wn = num('weather-target', 0);
-      if ([0, 1, 2, 3, 4, 5, 6, 7, 8].includes(wn)) {
+      /* W66 amendment: the C parses --weather-target through cli_int's
+       * strict strtol (fog_poc.c:19329-19331: "bad --weather-target
+       * (not a number: '%s')" + return 1) — the old num() (+'') mapped
+       * a BARE ?weather-target= to 0 and authored it; the twin must
+       * refuse exactly like the C. Same gate as worldstage (:5832). */
+      const rawWT = q.get('weather-target');
+      const miWT = /^\s*[+-]?\d+$/.exec(rawWT);
+      const wn = miWT ? parseInt(rawWT, 10) : NaN;
+      if (!miWT)
+        toast2('bad weather-target (not a number: \'' + rawWT + '\') — ignored', 'err');
+      else if ([0, 1, 2, 3, 4, 5, 6, 7, 8].includes(wn)) {
         U.modelWeather = wn;
         U.weatherSel = wn;
         SV.setWeatherTarget(wn);
