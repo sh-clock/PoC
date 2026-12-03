@@ -4596,4 +4596,204 @@ primary before merging.
    renders — the compile-gate consumption question).
 3. ERFDFF neighbor ring 5/8 (ERFC00/ERFD00/ERFE00 IPDs exist, unripped).
 4. The v43 splash seam misses (corner-0 cDepth + the S->sp64 PRE-ramp
-   tier — the w63b backlog item).
+   tier — the w63b backlog item). (Retired by W64-f1's wallpaper#81 —
+   see the W64 session entry below.)
+
+---
+
+# SESSION W64 — the secondary backlog-port wave (coordinator Secondary_Audit_w64_BacklogPorts)
+
+Ran CONCURRENTLY with the primary's W65/W66: this session opened first
+(all 21 W63 PRs still open, board seq 347/348; the primary's W65 started
+~30 min prior), the primary's 21-PR merge wave landed MID-WAVE-1 (below),
+and the session closed only after W65 and into the primary's W66 — hence
+this entry sits after the W65 entry. Session role: SECONDARY audit (fix +
+PR; the primary verifies/merges; nothing self-merged, no force pushes).
+Sandbox: partial wipe at start (repos/ gone; W63 artifacts preserved) —
+recloned + re-verified. Start mains: PoC 5a083cc (v33.78; baseline plain
+build reproduced 442,936 B md5 312b45ed, 0 warnings), wallpaper 44f6c5a
+(v1.29.0), lively core-separation 29e96495. INFRA NOTE (durable): 7-
+parallel Task launches ALL exceeded the result-delivery deadline
+("context deadline exceeded") — but the agents keep running in the
+sandbox and complete; collect results from the board + files and relaunch
+in smaller batches (identical effect). s2 needed 5 runs (4 deaths) to
+land; f2's run-2 "15 flips pushed" claim was FALSE (nothing was
+committed) — caught + corrected by its final run.
+
+## 1. WAVE 1 (7 agents: 3 fix + 4 audit) + the follow-ups
+- f1 (PR wallpaper#81, STACKED on #79): both W63B seam misses ported —
+  (a) the splash depth = CORNER-0 cDepth, not the streak-tail tDepth
+  (decomp particle.c:2907-2932/:2999-3005/:3042; engine fog_poc.c:15117-
+  15148; v43 E-11-3/E-16-3); (b) S->sp64 read from the snow_tick PRE-ramp
+  snapshot (decomp :824-854/:1393-1406; engine :15101; v43 E-09-3), not
+  re-derived inline from post-ramp rainIntensity. Content-anchored splice
+  (engine lines verbatim, no retyping): 93/93 comment-stripped lines
+  byte-identical; desktop binary byte-identical e560b19c (SW-neutral);
+  merge-trees clean; CI green on 527524d. Android-HW-path-only — stated
+  limitation (proof basis = mirror + compile + SW-neutrality + CI).
+- s1 (PR wallpaper#80): fresh FULL 1748-line seam audit. F-1 CRITICAL
+  FIXED: the quad dual-nclip cull anchored at A (streak corner) instead
+  of D — dead-cull on Z-order parallelogram/bowtie quads (decomp
+  bodyprog_80056D8C.c:740-748; the W56 54c99f9 engine origin); mirror
+  md5 62c4ea93 all sides; SW-neutral; merge-tree clean; CI green. F-2..F-8
+  report-only (the szQ8/cq8/q8/zm +0.5 truncating family — ONE family,
+  port together; subcell >6400 mask; !it->nbMerged billboard guard; FOGPOC
+  FXDBG angZ/scrL dump fields). Verified clean: waterLive frame-gate,
+  deferral architecture, GPU clear constants, TV-copy ownership, z-pass
+  rule, tail blocks, shared engine calls — 100% of 1748 lines.
+- s2 (PR PoC#291): the far-vertex UB family (the w3-backlog residual) —
+  11 sites in fog_poc.c: the juint i64 hole + the GTE-SZ float->Q8 family
+  via sh_f2i_sat (already on main from #286; fwd decl only) + gnx/gnz
+  span guard + chunkEdge/lp[c] wrap idioms. UBSAN: main 1+7 errors on the
+  2 hostiles -> branch 0; 3 goldens byte-identical (THRF9FD ab278f77 /
+  HP0003 549b8811 / SU0203 a137244e); 0 warnings; base c37d8cb (v33.82).
+- s3 (PR PoC#289): the camtrack ?weather-target URL-boot mirror gap (the
+  W63-s5 MINOR): the old handler authored U.weatherSel — a no-op at
+  load — never U.modelWeather (what resolvedWeather/writeEnvToModel/
+  cliCommand/urlParams read). Fixed: authors U.modelWeather (the C's
+  exact 0..8 domain, its own reject message), -1 un-authored first-class
+  option, the C's recipe->target order enforced at 4 inverted JS sites.
+  BONUS (found during headless verification): TWO PAGE-LOAD-FATAL
+  binding breaks — sh1xLightFlicker a module-scoped let invisible to
+  the classic SHCore read (the page DEAD in every browser since 2cd9aea,
+  2026-11-25) + the W54 beam gate reading the block-scoped UL; both
+  fixed (classic var global + ULp). 6/6 node --check; 30-track C
+  differential (12,030 rows) all match; 47-check vm + 18-check headless
+  real-page batteries ALL PASS. OBS carried: JS water-beam band pre-W59,
+  userLight rotGlbDefault, num() JS-canonical forms.
+- f2 (PRs PoC#290 + wallpaper#82 + lively#29 — the hp-particles
+  handoff): LAYER MODEL derived — the camdat "particles" capability flag
+  (system-switch layer) / the GLB weather LABEL (metadata the engine
+  never reads) / the raw GLB field17 boot recipe (engine layer) are
+  DISJOINT layers; reconciles with the primary's EnvDefaults 60/60 (no
+  conflict). (a) PoC: fan_camdat (SU0203) + su0300_camdat particles:false
+  were STALE (both rooms MAP1_S02 rain-compiled, decomp particle.c:70-73,
+  no per-room gate) -> flipped; the flag is LIVE (SU0203 wt6 56px true vs
+  0px false; --weather 6: 206px vs --weather 1: 20px; ER00FE transient
+  control byte-identical 3e37be016e at all 4 t). (b) wallpaper: the 15
+  MAP7 ER scenes' camdat bootWeather -1->0 (load-layer mask; MAP7 =
+  Nowhere compile-gates no-particles in-game; the raw field17=6 recipe
+  booted a ~17s rain transient the PS1 never shows). (c) lively: 8 rooms
+  (the other 7 of the 15 are mapLink neighbors — the 60-45 split) + NEW
+  FINDING: the LIVELY_PLAYER live-switch seam ignored camdat
+  envBootWeather — seam hunk added (the W65 #283 GLB arm kept verbatim
+  as the else); plain build byte-identical 90ac8c72; gates exact; 2.zip
+  surgically repacked.
+- f4 (follow-up on #82): v3 found the anim-gate RED — the 3 rain-signal
+  families' (scrollBelt/ER02FC, gravityScatter/ER01FE, cutscene/ER00FE)
+  ONLY A/B signal was the boot rain transient the PR correctly masks ->
+  re-targeted to forced --weather 6 (the CLI arm; same rooms/cameras;
+  historical values reproduce exactly; detection-proof kept failing);
+  CI ALL GREEN on b169a01 (f4's posted CI-poll comment on the PR).
+- s4 (report-only deliverable for the primary's W65): the full 21-PR
+  merge matrix + conflict simulation + end-state gates + post-merge
+  twin parity. PoC 9/9 merges faithful; the remaining 12 PRs ZERO
+  textual conflicts; simulated merged trees ALL gates green (wallpaper
+  451,272 B 5760e1f7; ER03FD aba0d9d7 = the V8 golden; anim 25/25; 60/60
+  GLB parity; lively 451,232 B 75236b78; gates 0.287/38469/452; ipc16
+  PASS; 2.zip fresh). RED FLAG: the 1 undocumented twin hunk = the
+  un-ported #283 field17 boot-gate drop.
+- s5 (report-only): live merge watchman — PoC 9/9 merges VERIFIED CLEAN
+  (every merge commit == PR head tree; tree(M) == git 3-way output;
+  outside-file-set unchanged; REST merged=true; no force pushes);
+  end-state gates green (0 warnings; 451,232 B 63e10209; THRF9FD ab278f77
+  golden match). wallpaper/lively merges landed after the watch window —
+  coordinator verified all-21-merged via API (board seq 368).
+- f3 (converted to a cross-check): the primary INDEPENDENTLY found +
+  fixed the same field17 gap pre-merge (converged with s4's red flag).
+  f3's verdict: APPROVE — boot arm byte-identical twins; arg1=field_16
+  verbatim decomp-true (load_screen.c:33-37 + the 2->3 quirk
+  particle.c:3823); gate dropped everywhere; live-switch seam == fresh
+  boot; behavioral (all 4 builds render the demo+control goldens) +
+  preprocessed parity (gate hunk gone; PoC-vs-lively .i byte-identical);
+  §7.3 limitRange comment folded everywhere by the primary. f3's
+  predecessor ports (arg1=1) were inferior — documented, never pushed.
+
+## 2. THE WORLD CHANGE — the concurrent primary W65 merge wave
+Mid-wave-1 the primary (W65) MERGED ALL 21 W63 PRs: PoC #280-#288
+(06:11:53-06:12:48Z; main ad1bcaf = v33.80; new binary 451,232 B md5
+63e10209...), wallpaper #73-#79 (main a953cb2 = v1.30.0), lively #24-#28.
+It INDEPENDENTLY found + fixed the same field17 gap s4 red-flagged
+(verbatim pre-merge amendments to both twins — converged), then ran its
+own 4-battery stress fleet on the merged state (full detail in the W65
+entry): TwinParityIPC PASS (11/11 rooms t4/t8; IPC 33/33), PhotosVLM
+10/10 PASS (ER01FE = the known w62c RULE-4 residual #3, not a
+regression), EnvDefaults 60/60 + record-only particleCompile 18/60 (the
+"uniform corpus" claim was false; the engine never reads it), and the
+hostile mutual-cycle fix (f17a1d2 + twin ports). W66 (the primary's
+follow-on) then ran its OWN verifier fleet over the W64 PRs — ALL
+APPROVE on the board: V289 (corrections: the empty-string
+?weather-target edge), V290, V80 (plus an advisory converging with s1's
+F-2: the seam Q8 chain still floorf(x*256+0.5) no-saturation vs engine
+sh_f2i_sat at the MASK cq8/MESH q8 sites), V81, V82 (corrections: the
+anim-gate re-baseline) — and pushed W66 amendment commits onto two W64
+branches (see §4).
+
+## 3. WAVE 2 — independent verification (verifier comments on every PR except #291)
+- v1: wallpaper#80 VERIFIED-APPROVE (own compiled counterexample: stale
+  n2 = -n1 exactly on Z-order parallelogram quads = dead cull; mirror
+  md5 1f6a10be both sides) + wallpaper#81 VERIFIED-APPROVE (comment
+  7374876228/7374886643; 3-way composition clean; base retarget->main
+  possible — merge-tree vs current main clean).
+- v2: PoC#289 VERIFIED-APPROVE (both binding breaks independently
+  reproduced on the real page: base dead sh1xLightFlicker, surgical-fix
+  exposes UL; 39/39 own headless checks; 30-track differential all
+  match) + PoC#290 VERIFIED-APPROVE (decomp MAP1_S02 rain-compiled
+  confirmed; every render number reproduced; twins 60/60+45/45
+  particles:true — PoC parity restored) — comments 7375235317/7375240413.
+- v3: wallpaper#82 APPROVE-WITH-NOTES (class 15 exact; layer model
+  code-verified; the anim-gate note — resolved by f4's follow-ups + the
+  green CI) + lively#29 VERIFIED-APPROVE (seam hunk mirrors the
+  fresh-boot chain; 8/7 split confirmed; gates exact; twin renders
+  byte-identical 3e37be016e) — comments 7377326912/7377329174; f4's
+  follow-up + CI-poll comments on #82 (from 7377710618).
+- v4: PoC#291 (the far-vertex UB family) — **VERIFICATION IN FLIGHT, NO
+  VERDICT POSTED as of this entry** (the board's last v4 event is
+  "starting"; the PR carries no verifier comment; the W66 V-fleet did
+  not cover it). To be resolved by the primary or the next session.
+
+## 4. THE PR LEDGER (7 open at session close; none self-merged — the primary merges)
+(Heads/titles/states re-verified via the API at entry-writing time;
+post-session movement recorded as found — the W64 agents never
+force-pushed.)
+- PoC#289 audit/w64-camtrack-url-mirror — s3's a09fb48 + the primary's
+  W66 amendment (V289b F5: the C's cli_int strict strtol for BOTH URL
+  weather twins) -> CURRENT head 8e4d182. Verified v2 + W66 V289
+  APPROVE-WITH-CORRECTIONS.
+- PoC#290 audit/w64-hp-particles @ 5eae215 (v33.80-era main base).
+  Verified v2 + W66 V290 APPROVE.
+- PoC#291 audit/w64-backlog-triage @ e8bbe6e (base c37d8cb v33.82).
+  **v4 IN FLIGHT — no verdict posted as of this entry.**
+- wallpaper#80 audit/w64-s1-seam-critical @ c5cf654 (base main).
+  Verified v1 + W66 V80 APPROVE.
+- wallpaper#81 audit/w64-seam-splash-cdepth-sp64 @ 527524d (STACKED:
+  base audit/w63b-hw-seam-q8snap = #79's branch, now MERGED; merge-tree
+  clean vs the merged main — retarget base->main possible). Verified v1
+  + W66 V81 APPROVE.
+- wallpaper#82 audit/w64-hp-particles — session-close head b169a01
+  (f2's d827fe0 + f4's anim-gate recal); the primary's W66 then
+  RE-BASELINED the branch (f2's commit recommitted 46f20f9 + the V82-F1
+  anim-gate re-baseline) -> CURRENT head 78f2671. Verified v3 (+ f4's
+  follow-ups, CI green at the time) + W66 V82 APPROVE-WITH-CORRECTIONS.
+- lively#29 audit/w64-hp-particles @ 21251318 (base core-separation
+  ac16a026 = the post-W65 tip). Verified v3 + W66 V82 APPROVE. (lively
+  PR branches carry no CI by design — local gates are the proof.)
+
+## 5. THE CARRIED BACKLOG (report-only, for the primary's queue)
+- s1's seam family F-2..F-8 (the szQ8/cq8/q8/zm +0.5 truncating family —
+  V44 D-3 + V45 E-1/E-4, ONE family, port together; subcell >6400 mask;
+  !it->nbMerged billboard guard v43 E-03-1; FXDBG angZ/scrL dump
+  fields) — CONVERGED with W66 V80's advisory (seam Q8 chain +0.5/
+  no-saturation at MASK cq8/MESH q8 — the same seam-missed-the-fix
+  pattern).
+- V8-N1/N2 seam comment nits (the 10 omitted engine comments class).
+- s2's carried items (waterTex EXTRAs global-sheet note,
+  battery_callgrind.sh dead path, ER02FC vintage drift, world_map.c
+  provenance drift, W59-F/G).
+- The primary's queue: particleCompile key 18/60 (ripper-emitter),
+  ER01FE ungated-boot residual (known w62c RULE-4 #3), ERFDFF ring 5/8
+  (unripped IPDs), SH1_PORT.md twin pin stale (s4 R6), s3's OBS items
+  (JS water-beam band, rotGlbDefault, num() forms), the camtrack
+  empty-string edge (W66 V289), the field17 barebones-overlay note
+  (ERFDFF f17=6 draws rain on standalone GLB boot where the game never
+  would).
