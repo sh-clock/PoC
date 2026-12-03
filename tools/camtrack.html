@@ -5684,7 +5684,14 @@ window.SHUI = (function () {
       const ti = bridge.getSelTrackIdx();
       if (ti >= 0) parts.push(`--track ${ti}`);
     }
-    parts.push(`--weather-target ${resolvedWeather()}`);
+    /* W58 n4-F1 (restored — the W59 defaults commit 15eaefc accidentally
+     * reverted it): -1 (V53 nothing-authored) is NOT a CLI value — the C
+     * twins refuse it (fog_poc.c:19181-19183 "bad --weather-target (0..8)",
+     * the wallpaper cpp twin identical) and the ABSENT flag already means
+     * "no transition" (bootWeatherTarget = -1 default, fog_poc.c:18945,
+     * resolving the camdat's own track/env value, :19902-19907). Emit the
+     * flag only for a real authored 0..8. */
+    if (resolvedWeather() >= 0) parts.push(`--weather-target ${resolvedWeather()}`);
     if (U.bootWeather >= 0) parts.push(`--weather ${U.bootWeather}`);
     if (U.lensFlare !== 0) parts.push(`--lensflare ${U.lensFlare}`);
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) parts.push('--flashlight');
@@ -5708,7 +5715,13 @@ window.SHUI = (function () {
       const ti = bridge.getSelTrackIdx();
       if (ti >= 0) q.set('track', String(ti));
     }
-    q.set('weather-target', String(resolvedWeather()));
+    /* W58 n4-F1 twin (restored — regressed by 15eaefc): -1 reads back as 0
+     * (applyUrlParams clamps 0..8) — an instant spurious weather-none on
+     * reopen, the exact transition the V53 contract forbids
+     * (weatherName(-1) = un-authored; setWeatherTarget(-1) is the
+     * engine-true no-op). Omit the param when nothing is authored — the
+     * reopened session then resolves the model/track value unchanged. */
+    if (resolvedWeather() >= 0) q.set('weather-target', String(resolvedWeather()));
     if (U.bootWeather >= 0) q.set('weather', String(U.bootWeather));
     if (U.lensFlare !== 0) q.set('lensflare', String(U.lensFlare));
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) q.set('flashlight', '1');
@@ -5785,7 +5798,29 @@ window.SHUI = (function () {
       U.phase = q.get('phase');
       applyPhaseEnv('URL phase');
     }
-    if (q.has('weather')) SV.setBootWeather(num('weather', 0));
+    /* W63 v3 (the URL-boot mirror gap, s5 report line 19): the boot-recipe
+     * intent must reach U.bootWeather — the session state the CLI/URL
+     * mirror (:5695/:5725), the camdat export (:5621) and the
+     * registration re-issue (reapplyBootSelection's U.bootWeather >= 0
+     * boot line) all read. The old SV-only call was a NO-OP at page load
+     * (V.snow is first made at the model registration, SHView :3498) and
+     * never re-issued after it — the param had no effect at all and no
+     * mirror. Domain = the boot-recipe select's own set (-1 + the C's
+     * exact --weather values, fog_poc.c:19159-19163); anything else gets
+     * the worldstage treatment (:5770-5784): the C's own rejection
+     * message as a toast, nothing applied. */
+    if (q.has('weather')) {
+      const wn = num('weather', 0);
+      if ([-1, 0, 1, 2, 5, 6].includes(wn)) {
+        U.bootWeather = wn;
+        SV.setBootWeather(wn);
+        const bwSel = document.querySelector('#boot-weather');
+        if (bwSel) bwSel.value = String(wn);
+      } else {
+        toast2('bad weather=' + q.get('weather') +
+               ' (-1 room original, 0 none, 1 snow, 2 snow+, 5 rain, 6 rain+) — ignored', 'err');
+      }
+    }
     if (q.has('weather-target')) {
       const n = Math.max(0, Math.min(8, num('weather-target', 0)));
       U.weatherSel = n;
@@ -6998,7 +7033,9 @@ function sanitizeTrack(raw) {
   tr.enabled = raw.enabled !== false;
   tr.fovDeg = clamp(num(raw.fovDeg, 60), 5, 140);
   /* v12: the per-track weather — strict number clamped to the D0B18 range
-   * 0..8; absent/null/invalid = inherit the model env default.
+   * -1..8 (V53: -1 = nothing authored — no D0B18 transition armed, the
+   * room's boot recipe persists); absent/null/invalid = inherit the model
+   * env default.
    * v41 audit (B-3): strict = typeof-number (the C's JV_NUM gate,
    * fog_poc.c:3219-3225) — the old isFinite(+v) coerced "6"->6 and
    * true->1 where the C rejects both (no D0B18 boot). ±Infinity stays
@@ -14044,12 +14081,15 @@ function renderTrackList() {
       sub += ' \u00b7 yaw ' + (tr.yawBounds && tr.yawMaxDeg > tr.yawMinDeg ? tr.yawMinDeg + '\u2026' + tr.yawMaxDeg + '\u00b0' : (Math.abs(tr.yawSpeedDegS) || 0) + '\u00b0/s') +
         (tr.pitchSpeedDegS ? ' \u00b7 pitch ' + (tr.pitchBounds ? tr.pitchMinDeg + '\u2026' + tr.pitchMaxDeg + '\u00b0' : tr.pitchSpeedDegS + '\u00b0/s') : '');
     }
-    /* v12: the per-track weather badge on every row */
+    /* v12: the per-track weather badge on every row. W58 (V53): the
+     * resolved weather is -1..8 — -1 = nothing authored (the room's boot
+     * recipe persists), labeled exactly like weatherName(-1); the absent
+     * env default is -1 (applyModelEnv's V53 form), never coerced to 0. */
     const mw = (activeModel() && activeModel().env && activeModel().env.weatherTarget != null)
-        ? Math.max(0, Math.min(8, activeModel().env.weatherTarget | 0)) : 2;
+        ? Math.max(-1, Math.min(8, activeModel().env.weatherTarget | 0)) : -1;
     const own = tr.weatherTarget != null;
     const w = own ? (tr.weatherTarget | 0) : mw;
-    sub += ' \u00b7 ' + (w === 0 ? 'no weather' : w < 5 ? 'snow w' + (w - 1) : 'rain w' + (w - 5))
+    sub += ' \u00b7 ' + (w < 0 ? 'un-authored (boot recipe)' : w === 0 ? 'no weather' : w < 5 ? 'snow w' + (w - 1) : 'rain w' + (w - 5))
         + (own ? '' : ' (default)');
     row.innerHTML = '<span class="chip" style="background:' + modelColor(tr) + '"></span>' +
       '<div class="tr-main"><div class="tr-name">' + esc(tr.name || '(unnamed)') + '</div>' +
