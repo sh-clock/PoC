@@ -32,7 +32,7 @@ audit: **25/25 families PASS** + 1 documented SKIP.
 | particles — the school waterfall | SUFFFE | RUN_ANIM_SUFFFE | 1.64% |
 | cutscene — the gated poses (demo gates open) | ER00FE | RUN_ANIM_ER00FE | 0.87% |
 | waterFloor — the live DR_WAVE water floor | DR01FE | RUN_ANIM_DR01FE | 0.34% |
-| sineBob — the carousel horses (SKIP: the UMA models are not in the rip) | — | — | the UMA horse models are not in the room IPD (the game streams them; the rip lacks the file); the driver + master are exercised by carouselSpin |
+| sineBob — the carousel horses (SKIP: the UMA models are not in the rip) | — | — | the UMA horse models are not in the room IPD (the game streams them; the rip lacks the file); the driver + master are exercised by carouselSpin. W63-f3: the sineBob CATALOG ENTRIES now attach to EVERY APU room (glbs_anim APU00FF/APUFFFE previously lost them to the v27 first-cell rule — the engine adds the horses overlay-wide, map6_s04_2.c:3546-3645: event flags + per-instance Vw_AabbVisibleInScreenCheck only, NO PLAYER_IN_MAP_CHUNK); metadata-only — no geometry binds, the render stays identical |
 
 The launchers pass through extra CLI flags (e.g. `--t 6`, `--night`).
 The `--anims-demo` default is ON; `--no-anims` boots the engine-fresh
