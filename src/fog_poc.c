@@ -20327,14 +20327,26 @@ int main(int argc, char **argv) {
         snow_reset(&A.snow);
     } else if (bootWeather < 0 &&
                !(cd.hasEnv && !camdatAuto && cd.envBootWeather >= 0) &&
-               sc.sh1x.hasEnv && sc.sh1x.envField17 != 2 &&
-               sc.sh1x.envField17 >= 0) {
+               sc.sh1x.hasEnv && sc.sh1x.envField17 >= 0) {
         /* v33 (S20): the GLB's ROOM-ORIGINAL map-load weather — the map
          * overlay header's own field_17 (Particle_EnvironmentSet(field_17,
          * field_16), load_screen.c:36), e.g. 1/2 the street snow, 5 the
-         * sewer rain. The same recipe numbering as --weather. Recipe 2
-         * (snow+wind) stays the map0 default exactly like the v13 rule
-         * above; CLI/camdat boot weather keeps precedence. */
+         * sewer rain. The same recipe numbering as --weather; CLI/camdat
+         * boot weather keeps precedence.
+         * W63 (f1, field17 truth): the decomp applies this call
+         * UNCONDITIONALLY at every map load (game_boot.c:287 ->
+         * load_screen.c:35-36: particleEnviromentSet(field_17, field_16)
+         * with NO recipe gate). The old `envField17 != 2` skip ("recipe 2
+         * stays the map0 default") was weatherBits-neutral (snow_init's
+         * default IS recipe 2, see above) but dropped the arg1 DRAW-CASE
+         * side effect: decomp particle.c:3740-3750 arg1 (field_16) ->
+         * D_800C39A0 (2 maps to 3), packed into E0CB0 by
+         * sharedFunc_800D0A60 (particle.c:3823). The 28 rooms with
+         * field17==2 && field16!=1 (27 RSR* field16=2 + ER03FD field16=3
+         * -> decomp drawCase 3) kept the map0 default drawCase 1 instead.
+         * Verified no-op for every shipped demo: THRF9FD (field16=1,
+         * field17=2) boots identical bits; all other demo rooms
+         * (field17 0/1/5/6) never hit the old gate. */
         particle_environment_set(&A.snow, sc.sh1x.envField17,
                        sc.sh1x.envField16);   /* arg1 = field_16 verbatim (load_screen.c:36) */
         A.snow.weatherSettings = (uint16_t)(A.snow.weatherBits >> 12);

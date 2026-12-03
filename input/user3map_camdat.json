@@ -31,12 +31,12 @@
       "flashlighton": false,
       "env": {
         "pair": [
-          1,
-          1
+          7,
+          4
         ],
         "dayEnv": 1,
         "nightEnv": 3,
-        "weatherTarget": 2,
+        "weatherTarget": -1,
         "bootWeather": -1,
         "lensFlare": 0,
         "flashlightOn": false,
@@ -90,12 +90,12 @@
       "flashlighton": false,
       "env": {
         "pair": [
-          1,
-          1
+          6,
+          3
         ],
         "dayEnv": 1,
         "nightEnv": 3,
-        "weatherTarget": 2,
+        "weatherTarget": -1,
         "bootWeather": -1,
         "lensFlare": 0,
         "flashlightOn": false,
@@ -146,12 +146,12 @@
       "flashlighton": false,
       "env": {
         "pair": [
-          1,
-          1
+          6,
+          3
         ],
         "dayEnv": 1,
         "nightEnv": 3,
-        "weatherTarget": 2,
+        "weatherTarget": -1,
         "bootWeather": -1,
         "lensFlare": 0,
         "flashlightOn": false,

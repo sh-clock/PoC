@@ -31,13 +31,13 @@
    "flashlighton": false,
    "env": {
     "pair": [
-     6,
-     3
+     2,
+     2
     ],
-    "weatherTarget": 4,
+    "weatherTarget": 1,
     "bootWeather": -1,
     "lensFlare": 0,
-    "flashlightOn": true,
+    "flashlightOn": false,
     "psxWobble": true,
     "dither": true,
     "particles": false,
