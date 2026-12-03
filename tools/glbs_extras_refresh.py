@@ -21,6 +21,22 @@ data without any geometry change:
                       Vw_AabbVisibleInScreenCheck only). The W63-f3 ripper
                       fix restores the tag-manifest attach.
 
+W63 (v4a): two more stale-block classes ride the same mechanism:
+
+  * SH1X.plm.version / .isLoaded — W63-v4a fixed the _sh1x_plm byte-swap
+                      (s4 F-s4-1: version <- header_raw[1], isLoaded <-
+                      header_raw[2], per s_LmHeader lm.h:36-39; the old code
+                      read @2/@3, so every shipped GLB carries version:0
+                      and isLoaded:<materialCount>). Both are pure
+                      functions of the embedded plm.headerRaw — recomputed
+                      with the exact fixed-emitter indices.
+  * v48 write-only node extras — the v48 RIP wave dropped two write-only
+                      node-extras fields that no consumer reads (fog_poc.c
+                      parses but never reads either):
+                        RIP-8 (D4-5) add_seq        (ipd2gltf.py:7090)
+                        RIP-9 (D4-4) propAnimPosed (ipd2gltf.py:7270)
+                      The shipped GLB sets predate v48 and still carry both.
+
 This tool refreshes ONLY those blocks, in place, through the CURRENT
 ripper's own _room_env() / _room_prop_anims() (imported from
 tools/ipd2gltf.py — the same code path a re-emission runs), and REFUSES to
@@ -35,9 +51,11 @@ difference (the JSON chunk must round-trip byte-identically apart from the
 declared fields).
 """
 import argparse
+import base64
 import importlib.util
 import json
 import os
+import re
 import struct
 import sys
 
@@ -53,6 +71,10 @@ CHUNK_JSON = 0x4E4F534A
 CHUNK_BIN = 0x004E4942
 
 ENV_ALLOWED_FIELDS = ("weather", "src")   # W63-f3: the ONLY editable env fields
+PLM_ALLOWED_FIELDS = ("version", "isLoaded")  # W63-v4a: the ONLY editable plm fields
+# W63-v4a: the ONLY removable v48 write-only node extras (REMOVED kind)
+_V48_ADD_SEQ = re.compile(r"^/nodes\[\d+\]/extras/SH1X/add_seq$")
+_V48_POSED = re.compile(r"^/nodes\[\d+\]/extras/propAnimPosed$")
 
 
 def read_glb(path):
@@ -106,7 +128,7 @@ def walk_diff(a, b, path="", out=None):
     return out
 
 
-def refresh(path, do_env, do_anims, write):
+def refresh(path, do_env, do_anims, do_plm, do_v48, write):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -136,6 +158,43 @@ def refresh(path, do_env, do_anims, write):
             if old.get(k) != fresh.get(k):
                 intended.append(f"env.{k}: {old.get(k)!r} -> {fresh.get(k)!r}")
                 old[k] = fresh[k]
+
+    # ---- SH1X.plm decoded-header refresh (the W63-v4a byte-swap fix; both
+    # fields are pure functions of the embedded headerRaw — recomputed with
+    # the exact fixed-emitter indices, ipd2gltf.py _sh1x_plm) ----
+    if do_plm:
+        plm = sh1x.get("plm")
+        if not isinstance(plm, dict) or "headerRaw" not in plm:
+            raise SystemExit(f"{path}: no SH1X.plm/headerRaw block to refresh")
+        raw = base64.b64decode(plm["headerRaw"])
+        if len(raw) < 3:
+            raise SystemExit(f"{path}: plm.headerRaw is {len(raw)}B - too short")
+        for k, idx in (("version", 1), ("isLoaded", 2)):
+            if plm.get(k) != raw[idx]:
+                intended.append(f"plm.{k}: {plm.get(k)} -> {raw[idx]} "
+                                 f"(headerRaw[{idx}])")
+                plm[k] = raw[idx]
+
+    # ---- v48 write-only node extras dropped (RIP-8 add_seq + RIP-9
+    # propAnimPosed; write-only, no consumer reads either) ----
+    if do_v48:
+        n_add = n_posed = 0
+        for nd in js["nodes"]:
+            ex = nd.get("extras")
+            if not isinstance(ex, dict):
+                continue
+            sh = ex.get("SH1X")
+            if isinstance(sh, dict) and "add_seq" in sh:
+                del sh["add_seq"]
+                n_add += 1
+            if ex.get("propAnimPosed") is True:
+                del ex["propAnimPosed"]
+                n_posed += 1
+        if n_add:
+            intended.append(f"v48 RIP-8: add_seq dropped from {n_add} node extras")
+        if n_posed:
+            intended.append(f"v48 RIP-9: propAnimPosed dropped from {n_posed} "
+                            "node extras")
 
     # ---- SH1X.propAnims completion (the W63-f3 attach fix rides through
     # _room_prop_anims; PRE-EXISTING entries must be emission-identical) ----
@@ -178,11 +237,28 @@ def refresh(path, do_env, do_anims, write):
     # EXACTLY the intended field set - anything under SH1X.env besides
     # weather/src, or ANYTHING outside the SH1X extras, refuses the write.
     d = walk_diff(json.loads(js_b.rstrip(b" ")), json.loads(new_js_b.rstrip(b" ")))
-    bad = [x for x in d
-           if not x[0].startswith("/scenes[0]/extras/SH1X/propAnims")
-           and not (x[0].startswith("/scenes[0]/extras/SH1X/env")
+    allowed = []
+    if do_env:
+        allowed += [x for x in d
+                    if x[0].startswith("/scenes[0]/extras/SH1X/env")
                     and any(x[0] == "/scenes[0]/extras/SH1X/env/" + f
-                            for f in ENV_ALLOWED_FIELDS))]
+                            for f in ENV_ALLOWED_FIELDS)]
+    if do_anims:
+        allowed += [x for x in d
+                    if x[0].startswith("/scenes[0]/extras/SH1X/propAnims")]
+    if do_plm:
+        allowed += [x for x in d
+                    if any(x[0] == "/scenes[0]/extras/SH1X/plm/" + f
+                           for f in PLM_ALLOWED_FIELDS) and x[1] == "VAL"]
+    if do_v48:
+        for x in d:
+            if x[1] != "REMOVED":
+                continue
+            if _V48_ADD_SEQ.match(x[0]):
+                allowed.append(x)
+            elif _V48_POSED.match(x[0]) and x[2] is True:
+                allowed.append(x)
+    bad = [x for x in d if x not in allowed]
     if bad or not d:
         for x in d:
             print("   DIFF", x[0], x[1], str(x[2])[:40], "->", str(x[3])[:40])
@@ -208,14 +284,20 @@ def main():
                     help="refresh SH1X.env weather/src from the current table")
     ap.add_argument("--anims", action="store_true",
                     help="complete SH1X.propAnims from the current catalog")
+    ap.add_argument("--plm", action="store_true",
+                    help="recompute SH1X.plm.version/isLoaded from the embedded "
+                         "headerRaw (W63-v4a byte-swap fix indices)")
+    ap.add_argument("--v48", action="store_true",
+                    help="drop the v48 write-only node extras (RIP-8 add_seq + "
+                         "RIP-9 propAnimPosed)")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
-    if not (args.env or args.anims):
-        ap.error("need --env and/or --anims")
+    if not (args.env or args.anims or args.plm or args.v48):
+        ap.error("need --env and/or --anims and/or --plm and/or --v48")
     changed = 0
     for p in args.glb:
-        if refresh(p, args.env, args.anims, args.write):
+        if refresh(p, args.env, args.anims, args.plm, args.v48, args.write):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0
