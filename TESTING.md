@@ -63,7 +63,7 @@ hospital corridor at 6 s
 | Scene | Engine features exercised |
 |---|---|
 | THR street (`THRF9FD.glb` + `camdat.json`) | outdoor fog preset 1, snow system (300 flakes, BG_ETC sprites), night pair {6,3} + per-vertex flashlight (camdat `env`), turn filter, PSX wobble, 30 fps lockstep |
-| HP0003 hospital (`HP0003.glb` + `hp_camdat.json`) | interior preset pair, no-particles rule (engine: interiors have no weather), OT layering + billboard billboards, the same renderer with a second room |
+| HP0003 hospital (`HP0003.glb` + `hp_camdat.json`) | interior preset pair {2,2} day-lit (MAP3_S00 field_16=1 interior → D_800A9F84, effects.c:24+239-244), light-snow map-load recipe (field_17=1; MAP3_S00 is snow-compiled — particle.c:64-68 `MAP_PARTICLE_HAS_SNOW`; density 1) with `particles: true`, OT layering + billboard billboards, the same renderer with a second room |
 
 Both scenes use the same binary — swap the GLB/camdat pair to test any
 other room you convert yourself (see [TOOLS.md](TOOLS.md)).
