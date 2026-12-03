@@ -16,7 +16,7 @@
     "flashlightOn": true,
     "psxWobble": true,
     "dither": true,
-    "particles": false,
+    "particles": true,
     "engine": true
    },
    "tracks": [
