@@ -4797,3 +4797,149 @@ force-pushed.)
   empty-string edge (W66 V289), the field17 barebones-overlay note
   (ERFDFF f17=6 draws rain on standalone GLB boot where the game never
   would).
+
+---
+
+# SESSION W66 — THE 8-PR WAVE + THE BRANCH CLEANUP + THE CORE SEPARATION (fog_poc.c split) + THE TWIN SYNC + THE ANIM-GATE RE-BASELINE
+
+The owner's orders: tackle the backlog, clean the unrelated PR branches, a
+NEW SEPARATE BRANCH per project splitting the monolithic fog_poc.c into
+components + recompile, ensure lively + wallpaper carry the COMPLETE updated
+engines + stress test, check + merge the new PRs (the primary stays the sole
+merger). No owner test access — agent photos + stress testing are the QA.
+
+## 1. THE PR WAVE (8 merged; every one verified BEFORE merging)
+Five verifier agents + the primary's own decisive gates:
+- wallpaper#80 (seam quad dual-nclip cull anchored at D=v3, the W56 fix the
+  seam missed): V80 APPROVE — decomp bodyprog_80056D8C.c:736-748 re-derived,
+  vi=(v0,v2,v1,v3) mapping proven from the converter source + 60/60 GLBs
+  (0 lone triangles); the OLD A-anchored form dead-culled BOTH directions
+  (convex backfacing wrongly kept; bowtie wrongly dropped); seam TU compiles
+  rc=0; SW-neutral (desktop binary byte-identical e560b19c). MERGED.
+- wallpaper#81 (STACKED; the W63B seam misses: the v43 splash CORNER-0
+  cDepth + the S->sp64 PRE-ramp snapshot): V81 APPROVE — decomp particle.c
+  :2907-2932/:2993/:3042 + :839-854/:1393-1406 verbatim; comment-stripped
+  twin diff 0 (one cosmetic whitespace); micro-harness 11/11 (old bucket 226
+  vs new 221 = ENGINE); NDK clang full -O2 -c clean; CI green. The PR's base
+  was the already-merged #79 branch — RESTORED the deleted branch ref
+  (724d4a0), reopened the auto-closed PR, retargeted to main, merged, then
+  re-deleted the branch. MERGED.
+- wallpaper#82 (the 15 MAP7 ER scenes' bootWeather -1->0 at the load layer —
+  the W59 'no rain in Nowhere' done right; GLB EXTRAs stay unbiased raw
+  field17=6): V82 APPROVE-WITH-CORRECTIONS — the transient rain is REAL on
+  main (rain px 24-68 at t=0.5-8s, 0 at 17s; PR: 0 at all times) but the
+  anim-gate CI FAILED (3 families' only anim pixels WERE the rain). The
+  primary re-derived the whole class (see §2) and amended the PR branch.
+- lively#29 (the lively twin: 8 MAP7 flips + the live-switch envBootWeather
+  seam arm + the 2.zip repack): V82 APPROVE — 2.zip 65 members, only camdat
+  differs, bundled == repo; gcc -E -P lively PR == PoC main (0 lines).
+- PoC#289 (camtrack ?weather-target URL-boot mirror + the -1 model-weather
+  option): V289b APPROVE-WITH-CORRECTIONS — live-browser harness 13 boots
+  PASS except ONE: a BARE ?weather-target= authored 0 via num()'s +'' (the
+  C's cli_int rejects: "bad --weather-target (not a number: '')" + exit 1,
+  fog_poc.c:19329-19331). Primary amendment on the PR branch: the
+  worldstage strict-integer gate for BOTH URL twins (weather + weather-
+  target; domains unchanged); 15/15 mock-gate cases PASS (empty/abc/1.5
+  rejected, nothing authored; boundaries 0/8; -1 weather; both-flags boot).
+- PoC#290 (fan_camdat SU0203 + su0300 particles:false->true): V290 APPROVE —
+  decomp particle.c:64-73 MAP_PARTICLE_HAS_RAIN includes MAP1_S02, no
+  per-room gate (:940-1284) => the school runs the full system everywhere;
+  boot A/B render-neutral (md5s match the PR claims); capability gate:
+  --weather 5 = 149/157 px on the PR vs 0 px on main (the system was OFF).
+- PoC#291 (audit/w64-backlog-triage: the hostile far-vertex UB family — the
+  GTE-SZ float->int saturation + the juint i64 hole; the W65 §5 backlog
+  item, opened as a PR mid-session by the W64 coordinator): V66 APPROVE —
+  11 sites; UBSAN-main trips (inf->ll at :609; float-cast-overflow :9685-87;
+  signed-overflow :15422-23) -> merged tree 28/28 ZERO reports; 16/16 corpus
+  renders byte-identical; merges with ZERO conflicts. MERGED.
+- PoC#292 (the W64 session WORKLOG entry, +201 lines, docs-only): read in
+  full by the primary; every cross-checkable claim matches the primary's own
+  merge records. MERGED.
+
+## 2. THE ANIM-GATE RE-BASELINE (the primary's own root-cause; wallpaper#82's
+amendment) — the old green was the RAIN, not the drivers
+Empirically isolated (masked-weather A/B + --no-anims controls + integer-vs-
+fractional-t sweeps + pixel-bbox localization):
+- gravityScatter/ER01FE + cutscene/ER00FE: their one-shot motion completes
+  INSIDE t<0.4s (42%/89% of pixels), then rests at 0.000% for every window
+  after — the t=1-vs-t=11 A/B could only see the transient rain. Both moved
+  to the new 'boot' mode (0.05 vs 0.45): 42.07%/88.72% PASS.
+- scrollBelt/ER02FC: the belt riders REAL/URA/UNDER are ENDING-SEQUENCE
+  flag-gated on the PS1 (map7_s03_3.c:8290-8345: WorldObjects_Add only
+  under D_800F4818/19/1A) — NOTHING belt-shaped draws at plain boot; the
+  family is now a DOCUMENTED SKIP + a new stoneChoreo/ER02FC seq family
+  covers the room's VISIBLE animation (the 1s-cycle floor stone, 1.45%).
+- Suite: 25/25 PASS, 0 failures, on the PR's masked camdat. Pushed as an
+  amendment to the #82 branch (78f2671), CI green, then MERGED.
+
+## 3. THE BRANCH CLEANUP (the owner's order)
+Remote branches: PoC 100->15, wallpaper 64->5, lively 42->10, gltf-tests 1.
+Compare-verified deletion (status behind/identical = merged => delete; kept
+the divergent stragglers + every open-PR head + main/core-separation/master/
+gh-pages/ms-store). INCIDENT + FIX: the cleanup deleted audit/w63b-hw-seam-
+q8snap while it was still wallpaper#81's STACKED base (GitHub auto-closed
+the PR); restored the ref at 724d4a0, reopened, retargeted to main, merged,
+re-deleted. LESSON: never delete a branch that is a stacked PR's base.
+
+## 4. THE CORE SEPARATION (the owner's order; NEW BRANCH per project)
+cleanup/fog-poc-split on PoC (c0b6306) + wallpaper (8094d5f) + lively
+(8d34e2a): the monolithic fog_poc.c split into 24 sh1_*.c components — a
+VERBATIM cut at the original top-level section-banner boundaries; fog_poc.c
+is now the SINGLE-TU UNITY BUILD (#include chain; Makefile/CMakeLists/
+csproj UNCHANGED — no build-system edits, no double compilation). Machine
+proofs per repo: cat(components) == pre-split file BYTE-IDENTICAL (PoC
+b88227e5, wp a9cd31af, liv e7c5020e); the compiled binaries BYTE-IDENTICAL
+to the base branches (PoC/liv plain 90ac8c72; wp host dc740fdc); 6/6, 6/6,
+4/4 render shots IDENTICAL. NOT MERGED (the owner's 'separate branch in
+case more work is needed') — PRs opened for CI proof only, marked DO NOT
+MERGE: PoC#293, wallpaper#83, lively#30.
+
+## 5. THE TWIN SYNC + THE STRESS FLEET (the owner's 'completely updated
+engines' order)
+- #291's UB fix was PoC-only; cherry-picked e8bbe6e onto wallpaper main
+  (a858eeb) + lively core-separation (bb8f1154) — 118+/22- each, zero
+  conflicts; lively plain build == PoC main build byte-identical (1bd95f16);
+  wp host renders IDENTICAL on probes (DR01FE/ER03FD).
+- Fleet A (the post-merge battery): PARITY 72 PNGs 3-way identical + 11/11
+  W65 goldens reproduced; DETERMINISM 3/3; HOSTILE 14 mutants (the mutual-
+  cycle rc=0 fix intact on all three engines); ASAN+UBSAN 11 runs ZERO
+  reports; anim suite 25/25. Sweep C: all merges confirmed; mains green;
+  wallpaper v1.33.0 shipped (2 APKs); codespaces 0 running; gltf-tests has
+  no CI (noted). Version note: #80+#82 merged inside one bump-bot window
+  (3 engine merges -> 2 minor bumps) — ruled acceptable (no content-free
+  backfill release); the next change bumps normally.
+- The photo set (the owner's channel): the OLD photos_2026-12-03 set
+  DELETED; the fresh 14-file set at download/photos_2026-12-03_w66/ (the
+  W60-matched water pair + the engine-true boot variant + the fan, amber
+  snow, the elevator door-fly boot pair 88.7%, the bean scatter 42.1% with
+  NO rain at boot, the belt room, the night park + windmills). Pixel +
+  VLM audits run; the VLM flags triaged (amber snow/doors = false
+  positives vs the golden md5s + the 88.7% pair; the water see §6).
+
+## 6. THE WATER — the honest state (the MAIN FOCUS; still OPEN)
+- The W60-recipe reproduction on current main: 0 warm px (peak 107,123,74)
+  vs the W60 record's 1168 warm px (peak 247,255,198) — the complaint
+  REPRODUCED at the primary's reconstructed recipe. --night/--flashlight
+  produce IDENTICAL output (no visible effect) — suspicious.
+- The Water_Agent's 45-commit walk (audit/w66/water/walk_log.txt): ONE gif
+  hash across the ENTIRE W60->W66 history — the recipe's output is COMMIT-
+  INVARIANT => NOT an engine-history regression; the W60 record's 1168-warm
+  render came from a different invocation OR a different GLB — LEAD: the
+  #284 v48 EXTRAs refresh changed the GLBs AFTER W60 (w60_DR01FE.glb vs
+  cur_DR01FE.glb are fetched into audit/w66/water/ — compare their
+  waterZones/env chunks FIRST; the FX gate reads the GLB's waterZones).
+- Also check: the W60 matrix's actual command had NO --no-hud; the camdat
+  vs camdat-less boot pair (the wallpaper camdat boots {6,3}+flashlight =
+  59 warm px — SOME water but not the full pool).
+- Next session: complete the root-cause from audit/w66/water/ (both GLBs +
+  the reference images ref_16-09-32.png + warmcount.py are preserved
+  there), recover the EXACT W60 invocation from git history (the W60-era
+  scripts), fix at the decomp-truth layer, re-verify vs the reference.
+
+## 7. STATE
+All four repos: mains green (PoC v33.85+, wallpaper v1.33.0+, lively
+core-separation), zero unexplained open PRs (the 3 DO-NOT-MERGE split PRs +
+nothing else), the engines at full twin parity (lively plain == PoC main,
+byte-identical), the splits parked on their branches with byte-identity
+proofs + CI pending on the PRs.
+The commandments remain embedded at the head of this file.
