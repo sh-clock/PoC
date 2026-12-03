@@ -4254,3 +4254,175 @@ are black' VLM read was the dark ramp-in frames misleading it; the
 numeric per-frame profile + the static-frame VLM verify (5.5/10, the
 warm-dominant pool) are the authoritative evidence). The 2026-12-01
 set REMOVED (the fresh-sets-replace rule).
+
+---
+
+# SESSION W62 (BACKFILL — coordinator W63) — the W62 stress/audit wave + its fixes
+(Written by the W63 coordinator: W62's session ended without a WORKLOG entry —
+the fixes landed on main but this file was never updated. Reconstructed from the
+agent board + the landed commits + the W63 wave-1 re-derivations.)
+
+## 1. THE WAVE (primary "W62: verify lively+wallpaper engine sync, then full stress test")
+- W62-B hostile inputs (~480 sanitizer runs, 0 crashes/ASAN memory errors): 3 MAJOR
+  (default-path signed-left-shift UB on all 3 engines; --glb/--camdat <dir>
+  ASAN alloc-size abort; --cam 1e30 int-overflow UB) + 3 MINOR (camdat env
+  clamping, silent --shot garbage, 1e999->inf).
+- W62-C environment defaults: all 60 GLB extras + lively(44)/wallpaper(60) camdats
+  match the decomp env pairs/field17; 6 HARD violations all in the USER camdat
+  (SU0203/APU00FF/APUFFFE booted {1,1} day+snow vs decomp dark/none — "the
+  daytime-preview root cause"); MINORs: 6 stale rain+ labels on MAP7 GLBs,
+  ERFDFF ring 5/8, PoC ungated field17 boot, 8 HP models flashlighton=1.
+- W62-D animation matrix: 20/20 special cases render+move; MINOR: glbs_anim
+  APU00FF lacked 2 sineBob.
+- W62-E shell/IPC/CI: 1 MAJOR (wallpaper releases v1.19.0+v1.26.0 shipped with
+  no APK assets — tag pushed before the build can fail) + MINORs (DR01FE
+  unreachable in lively bundle, lively CI no timeouts, pillow cross-step dep,
+  YAML gate silent no-op, weak -ge45 smoke gate, envpair silent refusal asymmetry).
+
+## 2. THE FIXES (landed at the session tail — verified by W62's own gates + W63)
+- PoC 4212163 (w62-B): the 3 UB/hardening fixes — F1 signed left-shift rewrites
+  (gte_dpcl inMac / SetBackColor bk / Q8 light grids / R2_ANGNORM <<4/<<20),
+  F2 read_whole_file S_ISREG, F3 --cam |v|<=1e5. + 5a083cc v33.78.
+- wallpaper a3ae0ec (twin port of 4212163) + d64baa5 (w62-E: verify-release
+  watchdog M1, smoke gate 45->60 m7, build-requires-bump m8, isDaytime javadoc
+  m9) + 44f6c5a v1.29.0.
+- lively 99d263b4 (twin port) + 29e96495 (w62-E: DR01FE the 45th camdat scene m1
+  + inventory-audit hardening + 2.zip repack, IPC Category:1 symmetry m2, CI
+  timeouts m3, own pillow m4, yaml gate fail-hard m5, zig-cc LASTEXITCODE m6).
+- LEFT FOR W63 (the W62-C/W62-D MAJOR/HARD+MINOR set + this WORKLOG entry): all
+  addressed by the W63 session below.
+
+---
+
+# SESSION W63 — the secondary 3-wave audit/fix session (coordinator Secondary_Audit_w63a)
+Sandbox wiped at start (expected); repos recloned at PoC 5a083cc (v33.78) /
+wallpaper 44f6c5a (v1.29.0) / lively 29e96495; 0 open PRs at start.
+19 PRs opened this session (ALL OPEN, none merged — the primary agent merges).
+Board: 19 agent rows + coordinator rows; every terminal status posted.
+
+## 1. WAVE 1 (11 agents: 3 fix + 8 fresh line-audit) — full project coverage
+- f1 (PR PoC#283): user3map_camdat 6 HARD env violations fixed (pairs
+  [7,4]/[6,3]/[6,3] + weatherTarget -1 per decomp effects.c presets; renders
+  day->dark, snow 0.12%->0.00%); hp_camdat HP0003 {2,2}/wt1/flash-off (the
+  decomp day-interior truth; beam 0.56%->0.00%); the extra envField17!=2 gate
+  REMOVED (decomp applies particleEnviromentSet unconditionally at map load —
+  game_boot.c:287; THRF9FD byte-identical control).
+- f2 (PRs PoC#282 + wallpaper#73 + lively#24): camdat env clamp correct but the
+  non-finite path was UB + editor-divergent -> js_toint32 (ECMA ToInt32) at the
+  5 mirror sites; fieldless --shot/--r2shot garbage now rejects cleanly; 1e999
+  on --cam already covered. 4/4 render md5 neutral; 9-hunk verbatim twin port.
+- f3 (DIED after pushing; PRs PoC#284 + wallpaper#74 + lively#25, reconstructed
+  from commits): the 6 stale MAP7 rain+ weather labels -> 'none' (particle.c:64-73
+  has no MAP7 in MAP_PARTICLE_HAS_RAIN; new tools/glbs_extras_refresh.py gate;
+  12/12 roundtrip byte-identical; 3-repo sync + 2.zip repack); ERFDFF ring 5/8 =
+  FALSE POSITIVE; APU00FF 2 sineBob attach done.
+- s1/s2/s3 (fog_poc.c thirds, EVERY line): 0 CRITICAL/0 MAJOR each; s1 2 MINOR
+  (dead ydir; global waterTex sheet note) + s2 1 comment MINOR (PR PoC#281:
+  limitRange 5,1000 — decomp particle.c:3215) + s3 3 doc MINORs; positive
+  fidelity proofs: SH_MAP_EFFECTS_INFOS == WORLD_ENV_PRESETS field-for-field,
+  kSineTable 5120/5120 vs decomp, TIM/water/TV data byte-verified, GTE tables.
+- s4 (ripper, 8887 lines): CRITICAL-latent — ipd2gltf.py:6783-6784 PLM header
+  bytes SWAPPED (version read isLoaded@2, isLoaded read materialCount@3; decomp
+  lm.h: magic@0 version@1 isLoaded@2 materialCount@3) -> every GLB emitted
+  version:0/isLoaded:<matCount>. + MINORs (fixtures one emission revision stale:
+  SH1X.add_seq + RIP-9 propAnimPosed write-only extras; ~450 dead layer-sep lines).
+- s5 (camtrack.html, 15465 lines): MAJOR — the W59 defaults commit 15eaefc
+  SILENTLY REGRESSED three merged W58 fixes (CLI/URL mirror emits
+  --weather-target -1 which the C rejects exit 1; badge clamp; stale comment) ->
+  PR PoC#280 restored + verified (30 tracks match C --cam-dump). MINOR URL-boot
+  weather mirror gap reported.
+- s6 (wallpaper Java+assets+CI): 0 CRIT/0 MAJ; assets 60/60 md5 == PoC glbs_v33;
+  all 60 env pairs/weather == decomp; MINORs: 8 HP nighton stale, Java citation
+  drift, Sh1Camdat optInt coercion.
+- s7 (lively): 0 CRIT/0 MAJ; engine twin byte-identical (plain binaries md5
+  312b45ed; gcc -E -P identical); all W62-E fixes verified present + re-tested.
+  MINORs: SH1_PORT.md stale, layout-audit comment wrong.
+- s8 (wallpaper native+versioning): 0 CRIT/0 MAJ; twin 0-removed/531-added all
+  classified; host parity 8/8 md5; SPIR-V in sync; versioning contract conforms.
+  MINORs: CUSTOM.md:427 claim, dead bench script.
+
+## 2. WAVE 2 (7 agents: 4 independent verifiers + completers)
+- v1 VERIFIED PoC#283 APPROVE-WITH-FIXES: all 4 claims re-derived independently
+  (decomp chains re-read; A/B renders reproduced); found the particles:false
+  defect (fog_poc.c:19912 live -> snowEnabled; decomp MAP3_S00 boots light snow
+  particle.c:64-68) -> fixed on the branch (83227d6) with render proof. NEW
+  report-only finding: the snow drawCase else-branch unported (see w4).
+- v2 VERIFIED PoC#282/#73/#24 APPROVE: ToInt32 26/26 vs node; UBSAN pre/post
+  reproduced; no missed 6th site; twins byte-identical; 4/4 renders neutral.
+- v3 VERIFIED PoC#280/#281 APPROVE + the 15eaefc sibling-regression sweep
+  (every file it touched): 0 NEW regressions (all non-W58 deletions are
+  documented W59 supersessions); the URL-boot ?weather= gap half-fixed on the
+  branch (be3eae0, vm-verified); ?weather-target left report-only (owner decision).
+- v4v VERIFIED the f3 base commits (9c28129/fff2647/61ed41a4) APPROVE: decomp
+  MAP7 truth, refresh-tool audit, 92-file walk-diff, re-emission equivalence,
+  60/60 census, zip integrity, ERFDFF FP confirmed, sineBob confirmed.
+- v4a (DIED at the very end; work complete + pushed): the s4 PLM swap fixed
+  (5b35307) + ALL 92 GLBs refreshed to the current emission contract (b4a93d6:
+  plm.version/isLoaded corrected 92/92 + RIP-8 add_seq + RIP-9 propAnimPosed
+  write-only extras dropped; walk_diff gate; fresh-ripper re-emit equivalence;
+  3-repo sync + 2.zip repack 5 unchanged members raw-identical; RUN_ANIMS 24/24;
+  sh1x_roundtrip 6/6) + the 8 HP nighton flags (wallpaper 5389336, render-neutral).
+- v5 (DIED at the very end; 4 PRs complete): lively#26 (SH1_PORT.md +
+  layout-audit comment — both binaries rebuilt md5 312b45ed, 60=45+15 split,
+  dropdown 44); wallpaper#75 (CUSTOM.md seam claim accurate + dead
+  build_bench_v10.sh deleted); PoC#285 (~450 dead ripper lines removed, 6-room
+  re-emit byte-identical gate); wallpaper#77 (18 Java citations corrected +
+  Sh1Camdat strict-typed parse mirroring the C JV_NUM; all 116 shipped camdats
+  scan clean).
+- v6 (PRs PoC#286 + wallpaper#76 + lively#27): the UB class root-caused + fixed
+  with PS1 truth — sh_f2i_sat (MIPS cvt.w.s saturation emulation; GTE PushSZ
+  [0,0xFFFF] per swanstation gte.cpp:382-399; the behind-camera z=-1e9 sentinel
+  overflow reproduced on 7 shipped-corpus cases; 6/6 render md5 neutral),
+  jd2i (jint/jintb hostile-GLB definedness, render byte-identical), --tim viewer
+  loud failure, 4 comment nits (s1+s3), dayEnv/nightEnv REPORT-ONLY (consumed by
+  the wallpaper Java host Auto-Mode, not an engine gap). 12/12 twin renders.
+
+## 3. WAVE 3 (4 agents: 3 independent verifiers + 1 fixer)
+- w1 VERIFIED the v4a PRs (PoC#284 + wallpaper#74 + lively#25) APPROVE: own
+  comparer 92/92 exact delta (counts match: add_seq 425+2016+3142, propAnimPosed
+  24+418+408); PLM layout re-derived (lm.h:34-45); propAnimPosed/add_seq have
+  NO consumers anywhere (removal safe); fresh-ripper md5 equivalence; 60/60
+  census; zip 60-changed/5-identical; RUN_ANIMS 24/24.
+- w2 VERIFIED v5's PRs (lively#26 + wallpaper#75 + PoC#285 + wallpaper#77)
+  APPROVE: binaries/gates re-run; ONE citation wrong (fixed by the coordinator:
+  camtrack.html:7182-7184) + bench/battery_callgrind.sh:10 flagged for the
+  primary (same dead-path class, not cleaned).
+- w3 VERIFIED v6's PRs (PoC#286 + wallpaper#76 + lively#27) APPROVE with 3
+  doc-level corrections (applied by the coordinator on the branches: the MASK-site
+  UBSAN record was not reproducible — trips are the per-vertex site; the
+  "byte-identical on every input" overclaim — the hostile far-positive MESH
+  divergence is TOWARD the PS1 truth; the probe script was never committed).
+  New backlog filed: hostile far-vertex UB at :9611-13/:7176/:15786.
+- w4 FIXED v1's finding (PR PoC#287 + twin PRs wallpaper#78 + lively#28): the
+  decomp snow ELSE-branch colored path (particle.c:2590-2599) ported verbatim —
+  the 28-room drawCase-3 set now renders the colored variant (ER03FD A/B proof:
+  gray->amber 132px, prim 64 -> 64,32,16 = preset-9 snowColor map_info.c:186);
+  controls byte-identical; merge-tree clean vs #282/#283/#286.
+
+## 4. THE PR LEDGER (19 open PRs, none merged — the primary agent is the third set of eyes)
+PoC: #280 (W58-regression restore + URL-boot ?weather), #281 (comment 5,1000),
+#282 (camdat env non-finite + --shot reject), #283 (user-camdat decomp env truth
++ hp particles), #284 (MAP7 labels + sineBob + PLM swap + v48 extras refresh),
+#285 (ripper dead code + poc.yml comment), #286 (UB triage: sh_f2i_sat/jd2i/
+--tim + nits), #287 (snow else-branch colored path).
+wallpaper: #73 + #76 (twin ports of #282/#286), #74 (60-GLB refresh + nighton),
+#75 (CUSTOM.md + dead script), #77 (Java citations + strict-typed parse),
+#78 (twin port of #287).
+lively: #24 + #27 (twin ports), #25 (refresh + 2.zip repack), #26 (docs),
+#28 (twin port of #287).
+Merge-order notes on each PR; verification comments from the independent
+verifiers (v1/v2/v3/v4v/w1/w2/w3) posted on every PR.
+
+## 5. STANDING BACKLOG (report-only, for the primary's queue)
+- Hostile far-vertex UB sites: fog_poc.c :9611-13 (vertex-light), :7176 (snow
+  grid), :15786 (STP-tri far-cull) + the chunkX*10240 signed-overflow + juint
+  i64-range hole (v6/w3 residuals, all pre-existing).
+- ?weather-target URL-boot mirror (owner decision — C precedence semantics).
+- bench/battery_callgrind.sh:10 dead path (same class as the deleted v10 script).
+- ER02FC triggerFlagIdx nibble vintage drift (pre-existing collision-JSON form).
+- world_map.c->map.c provenance line drift (~20 sites; owner-verified pass).
+- The W59-F interior window-box snow port + W59-G dapple delta (carried from W60).
+- s1's global waterTex/waterRefract sheet + neighbor re-entry note (hand-authored
+  multi-room water scenes would need per-room sheets).
+- v1's honest caveat: the decomp hospital MAP_ROOM_IDXS table is not published —
+  the HP per-room snow gate is unverifiable beyond the map-level compile list.
