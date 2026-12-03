@@ -1519,6 +1519,7 @@ _PROP_ANIMS = {
     # :3641 (var_a0_2 = 1 for i<6, 0 for i>=6).
     "MAP6_S04": [
         {"object": "UMA2_HID", "driver": "sineBob",
+         "attach": "tag-manifest",
          "count": 6, "instRange": [0, 5],
          "posPerInst": [[24.0, 0.0, 105.2], [26.5, 0.0, 99.15],
                         [22.5, 0.0, 93.95], [16.0, 0.0, 94.8],
@@ -1542,6 +1543,7 @@ _PROP_ANIMS = {
                 "block runs while the compound holds (map6_s04_2.c:3549)",
          "src": "map6_s04_2.c:3430, 3619-3648, 3553-3554, 3549"},
         {"object": "UMA1_HID", "driver": "sineBob",
+         "attach": "tag-manifest",
          "count": 4, "instRange": [6, 9],
          "posPerInst": [[20.8, 0.0, 103.05], [23.0, 0.0, 99.2],
                         [19.2, 0.0, 96.95], [17.0, 0.0, 100.8]],
@@ -2817,6 +2819,24 @@ def _room_prop_anims(room_name, max_entries=64):
             # v27: posPerInst entries (fanArray) attach by their FIRST
             # instance pose cell — the engine adds the array only in that
             # one chunk (map4_s02 PLAYER_IN_MAP_CHUNK(1,0)).
+            # W63 (f3): attach:"tag-manifest" — the engine adds SOME
+            # posPerInst arrays OVERLAY-WIDE, with NO player-chunk gate:
+            # the carousel horses (map6_s04_2.c:3546-3645 — no
+            # PLAYER_IN_MAP_CHUNK anywhere in the overlay; the per-frame
+            # add is gated by the event flags (!Get(443) || Get(467),
+            # :3546) + the per-instance Vw_AabbVisibleInScreenCheck
+            # (:3621) ONLY). The FIRST-instance cell still computes the
+            # pos fields verbatim (the entry is byte-identical to the
+            # v27 attach wherever that matched, e.g. APU0002); every
+            # room of the overlay's AREA TAG carries the manifest entry
+            # (the pre-v36 attach, restored explicitly with the data).
+            _manifest = e.get("attach") == "tag-manifest"
+            if _manifest:
+                # emission-control key only (the decomp citation lives in
+                # the catalog + the W63 comment above) — stripped from the
+                # emitted entry so the v27-attached rooms (APU0002) keep a
+                # byte-identical emission.
+                entry.pop("attach", None)
             _ppc = e.get("posPerInst")
             if pos is None and isinstance(_ppc, list) and _ppc:
                 pos = _ppc[0]
@@ -2829,7 +2849,7 @@ def _room_prop_anims(room_name, max_entries=64):
                     # governed by the override above instead
                     pcx = int(pos[0] // 40)
                     pcz = int(pos[2] // 40)
-                    if pcx != rcx or pcz != rcz:
+                    if (pcx != rcx or pcz != rcz) and not _manifest:
                         continue
                 # v27.2: the WorldObjects_Add Q8 grid on the emitted pose
                 entry["pos"] = [
@@ -6780,8 +6800,8 @@ def _sh1x_collision(room):
 def _sh1x_plm(plm):
     return {
         "magic": u16(plm.header_raw, 0),
-        "version": plm.header_raw[2],
-        "isLoaded": plm.header_raw[3],
+        "version": plm.header_raw[1],
+        "isLoaded": plm.header_raw[2],
         "texNameOff": u32(plm.header_raw, 4),
         "objNum": plm.header_raw[8],
         "pad": list(plm.header_raw[9:12]),
