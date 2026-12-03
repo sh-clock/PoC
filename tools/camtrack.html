@@ -1553,7 +1553,16 @@ const SHCore = (function () {
          beam target = the midpoint between the light and the viewer's
          shore position, just above the surface (a straight-at-camera
          aim over-drives the flare rate at angZ~165deg). */
-      if ((!UL || (!UL.hasRot && UL.mode !== 1)) &&
+      /* W64-s3 (cross-block binding fix #2, same family as the
+       * sh1xLightFlicker one below): the W54 beam gate (d72cdfa) read the
+       * v41 CT-IMPL carrier as `UL` — but that `const UL` (:1422) is
+       * BLOCK-scoped inside the authored-light else-branch above and is NOT
+       * in scope at this line (a ReferenceError at EVERY updatePose call —
+       * the same SHView.init boot-prime throw, masked only by the w10
+       * flicker break that throws one statement earlier). The updatePose-
+       * scope twin is ULp (:1457) — the SAME `this.userLight || null`
+       * object the W54 form meant. */
+      if ((!ULp || (!ULp.hasRot && ULp.mode !== 1)) &&
           this.waterPlaneY > -1e8) {
         const wy2 = L.pos[1] / 4096;             /* the anchor Y (m)    */
         const dy2 = wy2 - this.waterPlaneY;
@@ -2542,6 +2551,27 @@ const SHCore = (function () {
 /* expose as a true global (classic <script> scope: const does NOT attach to
    window — the module script and SHView/SHUI read window.SHCore)          */
 if (typeof window !== 'undefined') window.SHCore = SHCore;
+
+/* W64-s3 (cross-block binding fix — a pre-existing page-load break found
+   while headless-verifying the URL-boot weather mirror): the JS twin of
+   the C's g_sh1xLightFlicker (fog_poc.c) — the env-light multiply input
+   (ShEnv.updatePose below reads it at the SHView.init boot prime, this
+   classic block). The w10 declaration (2cd9aea) lived in the MODULE script
+   block (a module-scoped `let` — INVISIBLE to this classic block), so
+   every page load has died with
+   "[camtrack] world engine init failed ReferenceError: sh1xLightFlicker
+   is not defined at ShEnv.updatePose <- ShEnv.tick <- SHView.init's C
+   main() boot tick (V.env.tick(0, ...))" — SHView.init throws, SHUI.init
+   (same try block, after it) NEVER RUNS: no World & Weather panel, no
+   engine preview, on ANY browser since 2cd9aea (2026-11-25). A classic
+   top-level `var` is a window global — the ONLY binding BOTH this block
+   (the read) and the module's driver sites (the case-11 fresh reset + the
+   tick write, same bare names — a global property resolves from module
+   strict-mode code too) can share. The module's shadowing `let` twin is
+   REMOVED in the same edit (a kept module `let` would silently shadow:
+   the module would write the shadow while this block kept reading a
+   stale 1.0 — the flicker would never reach the env light). */
+var sh1xLightFlicker = 1.0;
 
 /* Node-based self-test (executed only under a build-time harness; inert in
    the browser) — proves the JS math matches the C constants. */
@@ -4834,6 +4864,7 @@ window.SHUI = (function () {
     <div class="lock-note" id="weather-lock"></div>
     <div class="wrow"><label>Model default</label>
       <select class="sel" id="model-weather" style="flex:1">
+        <option value="-1">-1 — un-authored (boot recipe)</option>
         <option value="0">0 — none</option>
         <option value="1">1 — snow wind 0</option>
         <option value="2">2 — snow wind 1</option>
@@ -5096,11 +5127,24 @@ window.SHUI = (function () {
           /* Inherit: clear the track's own weather */
           if (tr) {
             tr.weatherTarget = null;
+            /* W64: the #model-weather select's own twin (its inherit branch
+             * below) — the resolved state is now the model default, so the
+             * boot recipe is (re-)established FIRST and the resolved target
+             * lands on top of it (the C++ main() boot order, the fxOff
+             * restore + the registration paths): an authored 0..8 default
+             * lands instantly, while a V53 -1 default (un-authored) leaves
+             * the recipe armed with NO D0B18 (setWeatherTarget(-1) is the
+             * engine-true no-op). The old form left a -1 default keeping
+             * the track's just-cleared weather STALE on the engine while
+             * the panel already read "inherits un-authored". */
+            SV.setBootWeather(U.bootWeather);
             U.weatherSel = U.modelWeather;
             SV.setWeatherTarget(U.weatherSel);
             syncWeatherUI();
             syncModel();
-            flashLock(`inherited — the model default (${weatherName(U.modelWeather)}, D0B18 arg ${U.modelWeather}) applied instantly`, true);
+            flashLock(U.modelWeather >= 0
+              ? `inherited — the model default (${weatherName(U.modelWeather)}, D0B18 arg ${U.modelWeather}) applied instantly`
+              : 'inherited — the model default is un-authored: the boot recipe persists (no D0B18 armed)', true);
           } else {
             syncWeatherUI();
             flashLock('nothing to inherit — no track selected (the grid edits the model default)', false);
@@ -5119,14 +5163,31 @@ window.SHUI = (function () {
       }));
     /* model default select (the model env weatherTarget) */
     host.querySelector('#model-weather').addEventListener('change', e => {
-      U.modelWeather = Math.max(0, Math.min(8, +e.target.value || 0));
+      /* W64 (the W63-s5 OBS): -1 = UN-AUTHORED is a first-class V53 value
+       * (weatherName(-1) 'un-authored (boot recipe)' — the model-default
+       * twin of #boot-weather's "room original" option). The old 0..8
+       * clamp made an authored default impossible to un-pick from the
+       * panel, and the select had no -1 option, so syncWeatherUI's
+       * String(U.modelWeather) left it rendering BLANK for every
+       * un-authored model. */
+      U.modelWeather = Math.max(-1, Math.min(8, +e.target.value || 0));
       syncModel();
       const tr = selTrackObj();
       if (!tr || tr.weatherTarget == null) {
-        /* the selected track inherits -> the new default applies live */
+        /* the selected track inherits -> the new default applies live.
+         * The C++ main() boot order (the fxOff-restore form, setEffectsOff
+         * below: the boot recipe FIRST, then the resolved runtime target —
+         * "snow_init -> recipe -> D0B18"): an authored 0..8 target lands
+         * instantly on top of the recipe, and -1 re-establishes the boot
+         * recipe and arms nothing (setWeatherTarget(-1) is the engine-true
+         * no-op — the room's recipe persists, exactly what a camdat whose
+         * weatherTarget is -1 boots in the C twin). */
+        SV.setBootWeather(U.bootWeather);
         U.weatherSel = U.modelWeather;
-        SV.setWeatherTarget(U.modelWeather);
-        flashLock(`model default ${weatherName(U.modelWeather)} — applied instantly`, true);
+        SV.setWeatherTarget(U.weatherSel);
+        flashLock(U.modelWeather >= 0
+          ? `model default ${weatherName(U.modelWeather)} — applied instantly`
+          : 'model default un-authored — the boot recipe persists (no D0B18 armed)', true);
       }
       syncWeatherUI();
     });
@@ -5822,9 +5883,46 @@ window.SHUI = (function () {
       }
     }
     if (q.has('weather-target')) {
-      const n = Math.max(0, Math.min(8, num('weather-target', 0)));
-      U.weatherSel = n;
-      SV.setWeatherTarget(n);
+      /* W64 (the URL-boot mirror gap — the W63-s5 MINOR's second half; the
+       * ?weather= twin was fixed by the W63 v3 be3eae0; this one was left
+       * for the owner decision, now made): the RUNTIME transition intent
+       * must reach U.modelWeather — the model env default that the camdat
+       * export (writeEnvToModel), the resolvedWeather() fold and hence the
+       * CLI/URL mirror (:5694/:5724 pre-edit) all read, and the
+       * #model-weather select authors (the ?weather=/U.bootWeather twin).
+       * The old form set only U.weatherSel + SV.setWeatherTarget — a NO-OP
+       * at page load (V.snow is first made at the model registration,
+       * SHView) and lost at the registration (reapplyBootSelection
+       * re-resolves weatherSel from track/model state), so the URL intent
+       * never applied, never mirrored, never exported.
+       * Owner decision (the W63-v3 deferral): the model default, NOT a
+       * session precedence layer — the C's --weather-target-vs-track
+       * precedence divergence cannot arise here: at this point state.doc
+       * is still null (SHUI.init runs before the doc load), so no track
+       * can be selected and resolvedWeather() reads exactly U.modelWeather;
+       * the emitter's own URLs always carry the RESOLVED value, and the
+       * editor's authoring model is track > model everywhere (the C's
+       * camdat fold is too, fog_poc.c:20059-20060).
+       * Domain = the C's exact --weather-target values 0..8
+       * (fog_poc.c:19312-19314 — the C REFUSES -1, so the twin must never
+       * author it and the #280 guard keeps omitting the flag; non-integers
+       * / non-numbers are not C values either, cli_int's strict strtol);
+       * rejects get the worldstage treatment (the ?weather= form above):
+       * the C's own message as an err toast, nothing applied. The value
+       * then rides the EXISTING machinery end-to-end: the registration's
+       * reapplyBootSelection re-applies it (recipe, then resolved target)
+       * and writeEnvToModel exports it. */
+      const wn = num('weather-target', 0);
+      if ([0, 1, 2, 3, 4, 5, 6, 7, 8].includes(wn)) {
+        U.modelWeather = wn;
+        U.weatherSel = wn;
+        SV.setWeatherTarget(wn);
+        const mwSel = document.querySelector('#model-weather');
+        if (mwSel) mwSel.value = String(wn);
+      } else {
+        toast2('bad weather-target=' + q.get('weather-target') +
+               ' (0..8: 0 none, 1-4 snow wind0-3, 5-8 rain wind0-3) — ignored', 'err');
+      }
     }
     if (q.has('lensflare')) { U.lensFlare = num('lensflare', 0); SV.setLensFlare(U.lensFlare); }
     if (q.has('flashlight')) SV.setFlashlight(q.get('flashlight') !== '0');
@@ -5857,10 +5955,20 @@ window.SHUI = (function () {
       SV.setPair(pair[0], pair[1]);
     }
     /* v12: the resolved weather of the SELECTED TRACK (track > model),
-     * applied INSTANTLY — the editor's no-cross-fade rule */
+     * applied INSTANTLY — the editor's no-cross-fade rule.
+     * W64: the C++ main() boot order — the boot recipe (Particle_
+     * EnvironmentSet) FIRST, then the resolved runtime target
+     * (sharedFunc_800D0B18) — the same order the C main() runs
+     * (fog_poc.c:20455/:20465 recipe before :20540 target) and the fxOff
+     * restore uses (setEffectsOff "snow_init -> recipe -> D0B18"). The
+     * old inverted order (target first, recipe second) landed a session
+     * with BOTH authored — a ?weather=N&weather-target=M URL boot (the
+     * urlParams mirror emits both when both are >= 0) — on the boot
+     * recipe, silently clobbering the runtime transition intent at
+     * every registration. */
+    if (U.bootWeather >= 0) SV.setBootWeather(U.bootWeather);
     U.weatherSel = resolvedWeather();
     SV.setWeatherTarget(U.weatherSel);
-    if (U.bootWeather >= 0) SV.setBootWeather(U.bootWeather);
     SV.setLensFlare(U.lensFlare);
     SV.setFlashlight(flashlightSel());
     syncEnvUI();
@@ -5896,9 +6004,18 @@ window.SHUI = (function () {
      * recipe persists; setWeatherTarget(-1) is the engine-true no-op) */
     U.modelWeather = e.weatherTarget != null
         ? Math.max(-1, Math.min(8, e.weatherTarget | 0)) : -1;
+    /* W64: the C++ main() boot order (the reapplyBootSelection twin): the
+     * boot recipe FIRST, then the resolved runtime target — the C folds
+     * the camdat env exactly so (fog_poc.c:20465-20483 recipe before
+     * :20540 target). The old inverted order landed a model with BOTH
+     * authored — the V53 derivation authors bootWeather 0..6 for
+     * env-bearing rooms, so ANY authored model default hit it — on the
+     * boot recipe at every registration: the panel kept highlighting
+     * the resolved weather while the engine showed the recipe, and the
+     * mirrored `--weather B --weather-target M` C boots faded to M. */
+    if (typeof e.bootWeather === 'number') { U.bootWeather = e.bootWeather; SV.setBootWeather(e.bootWeather); }
     U.weatherSel = resolvedWeather();
     SV.setWeatherTarget(U.weatherSel);
-    if (typeof e.bootWeather === 'number') { U.bootWeather = e.bootWeather; SV.setBootWeather(e.bootWeather); }
     if (typeof e.lensFlare === 'number') { U.lensFlare = e.lensFlare; SV.setLensFlare(e.lensFlare); }
     if (typeof e.flashlightOn === 'boolean') SV.setFlashlight(e.flashlightOn);
     if (typeof e.psxWobble === 'boolean') SV.setPsx(e.psxWobble);
@@ -11696,10 +11813,12 @@ const SH1X_MAX_TICKS_PER_FRAME = 3600; /* v44 (F-2): 120 s of 30 Hz catch-up fir
                                         * while evalTrack/camera kept moving; */
 const SH1X_SUN_BASE_INTENSITY = 1.6; /* the authored preview sun level */
 let sh1xSunLight = null;             /* set by initThree (the flicker multiplier) */
-let sh1xLightFlicker = 1.0;           /* w10: the JS twin of the C's
-                                        * g_sh1xLightFlicker (fog_poc.c) — the
-                                        * env-light multiply input (the driver
-                                        * case-11 tick + reset keep it live)   */
+/* w10: the JS twin of the C's g_sh1xLightFlicker (fog_poc.c) — the
+ * env-light multiply input (the driver case-11 tick + reset below keep
+ * it live). W64-s3: the DECLARATION lives in the SHCore classic block
+ * (a window global — see the comment at its site): ShEnv.updatePose
+ * (classic) reads it, this module's driver sites write it. NO module
+ * `let` here — it would shadow the global and desync the two blocks. */
 
 function sh1xOwnerNode(o) {
   /* Resolve the GLTFLoader object that corresponds to the owning glTF
