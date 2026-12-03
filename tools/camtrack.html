@@ -5798,7 +5798,29 @@ window.SHUI = (function () {
       U.phase = q.get('phase');
       applyPhaseEnv('URL phase');
     }
-    if (q.has('weather')) SV.setBootWeather(num('weather', 0));
+    /* W63 v3 (the URL-boot mirror gap, s5 report line 19): the boot-recipe
+     * intent must reach U.bootWeather — the session state the CLI/URL
+     * mirror (:5695/:5725), the camdat export (:5621) and the
+     * registration re-issue (reapplyBootSelection's U.bootWeather >= 0
+     * boot line) all read. The old SV-only call was a NO-OP at page load
+     * (V.snow is first made at the model registration, SHView :3498) and
+     * never re-issued after it — the param had no effect at all and no
+     * mirror. Domain = the boot-recipe select's own set (-1 + the C's
+     * exact --weather values, fog_poc.c:19159-19163); anything else gets
+     * the worldstage treatment (:5770-5784): the C's own rejection
+     * message as a toast, nothing applied. */
+    if (q.has('weather')) {
+      const wn = num('weather', 0);
+      if ([-1, 0, 1, 2, 5, 6].includes(wn)) {
+        U.bootWeather = wn;
+        SV.setBootWeather(wn);
+        const bwSel = document.querySelector('#boot-weather');
+        if (bwSel) bwSel.value = String(wn);
+      } else {
+        toast2('bad weather=' + q.get('weather') +
+               ' (-1 room original, 0 none, 1 snow, 2 snow+, 5 rain, 6 rain+) — ignored', 'err');
+      }
+    }
     if (q.has('weather-target')) {
       const n = Math.max(0, Math.min(8, num('weather-target', 0)));
       U.weatherSel = n;
