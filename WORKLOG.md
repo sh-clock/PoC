@@ -4491,3 +4491,109 @@ re-derived). Every open PR now carries an independent verifier comment.
   multi-room water scenes would need per-room sheets).
 - v1's honest caveat: the decomp hospital MAP_ROOM_IDXS table is not published —
   the HP per-room snow gate is unverifiable beyond the map-level compile list.
+
+# SESSION W65 — the 21-PR merge wave + the twin engine-sync completion + the stress fleet + the hostile cycle fix
+
+The owner's order: ensure the lively + wallpaper twins carry the COMPLETE
+updated engines, stress-test everything, check + merge the new PRs (the
+primary stays the sole merger; correct-bug-wrong-fix PRs get reimplemented).
+
+## 1. THE SOLE-MERGER GATES (reproduced locally, nothing taken on faith)
+- Local integration merge of the 9 PoC PRs (#280-#288) in dependency order
+  (no conflicts), build, then the 25-case anim matrix base(5a083cc) vs
+  integration: 24/25 byte-identical; the ONE diff = ER03FD — exactly the
+  #283+#287 interlocked decomp truth (field16=3 -> drawCase 3 ->
+  per-channel SnowColor; decomp particle.c:3735-3755 arg1==2->3 quirk +
+  2585-2605 colored ELSE; the flakes turn AMBER dR0/dG-20.8/dB-32.9 —
+  64px changed, verified vs the decomp source directly).
+- All 21 PR heads CI-green before merging (PoC 2+1skip, wp 3+2skip; lively
+  PRs have no pull_request trigger — verified locally by the fleet).
+- #280 mirror domain [-1,0,1,2,5,6] == the C --weather domain;
+  #282 fieldless --shot rejects rc=1; #283 boot logs: user3map {7,4}/wt-1
+  (was {1,1}+snow — the owner's daytime-preview complaint), hp_camdat
+  {2,2}+light snow (was {6,3} snowstorm+flashlight).
+- MERGED via API: PoC #280-#288 (9; #285 needed a retry — GitHub
+  mergeable=unknown race after rapid sequential merges), wallpaper
+  #73-#79 (7), lively #24-#28 (5).
+
+## 2. THE GAP THE FLEET MISSED — found by the primary's own parity gate
+The twin wave never ported PoC#283's field17 boot-gate DROP: wallpaper
+still gated Particle_EnvironmentSet on envField17 != 2 -> ER03FD rendered
+drawCase 1 gray on wp vs drawCase 3 amber on PoC (the ONLY divergent room
+of the 11-room parity matrix). FIXED as amendments to the w4-snowcolor
+twin PR branches BEFORE merging (verbatim PoC hunks: the boot-arm gate
+drop + the W63 comment + lively's live-scene-switch seam, which also
+hard-coded arg1=1 -> now the room's field_16 verbatim + #281's limitRange
+5,100 -> 5,1000 comment). Decisive verification: each amended branch
+ALONE renders ER03FD = 16957e3b6a = PoC main; after all 12 twin merges
+the parity matrix is 11/11 md5-identical t4/t8 on all three engines, and
+lively's plain build is BYTE-IDENTICAL to PoC's (63e102093fa9503fd963d6a14f5db690).
+
+## 3. THE STRESS FLEET (4 batteries on the merged state)
+- W65-stress-2 (fresh clones): 11/11 rooms x t4/t8 x poc/wp/liv ALL
+  identical (66 PNGs individually md5'd); bundles 60/60 + 2.zip 61/61
+  byte-identical; IPC 33/33 PASS (incl. the W62-E m2 error symmetry);
+  weather/env matrix all-pass cross-engine.
+- W65-stress-3 (photos+VLM): the fresh 20-case GIF set — 20/20 render +
+  move (door-rattle authenticity re-proven via slam-event metrics);
+  10/10 VLM verdicts PASS (dark nightmare scenes dark; elevator_doors
+  day-lit + light snow; elevator_nowhere blood-stained black fog with
+  merged neighbors visible; water_ripples dark + localized drips; the
+  ER03FD amber vs THRF906/HP0100 gray drawCase split PIL-proven:
+  R-G +23.2 vs +5.7/+7.3). One premise correction: ER01FE boots recipe-6
+  RAIN (drawCase 3 per decomp) — the known w62c R4#3 residual, NOT a
+  W63 regression. OLD photo sets DELETED (2026-12-01/-02) — the fresh
+  2026-12-03 set replaces them.
+- W65-stress-4 (env defaults, re-derived from the decomp): 60/60 pairs,
+  field16/17 verbatim, weather labels compile-gated-true 60/60 (the 6
+  ex-stale MAP7 rooms now none; ER03FD keeps snow+; DR/DRU keep rain 5);
+  six owner rules ALL PASS; #283 camdats boot-verified; weather matrix
+  + the camtrack mirror guard confirmed. ONE claim mismatch queued (see
+  backlog): particleCompile key present in only 18/60 GLBs (render-
+  neutral; nothing parses it; the "uniform corpus" claim was false).
+- W65-stress-1 (hostile; run inline after two agent-launch timeouts):
+  111 hostile mutants x plain: all OK/clean-reject EXCEPT the mutual
+  A<->B cycle class (below); sanitizer sweep 60 rooms + DR01FE/ERFDFE
+  t8: 62/62 ZERO ASAN/UBSAN reports; determinism 3/3 stable.
+  (ASAN+hostile is not runnable in this 4GB sandbox — the shadow +
+  hostile-allocation classes OOM the box itself; the plain binary is
+  the hostile gate, per the w61g precedent.)
+
+## 4. THE HOSTILE CYCLE FIX (the battery's find — a REAL pre-existing gap)
+The mutual A<->B scene-graph cycle class OOM-SIGKILLed BOTH the pre-wave
+(5a083cc) and post-wave engines: the W55 depth cap stops stack recursion
+but NOT the cycle's PATH EXPLOSION (the cycle keeps every original child
+list, so the walk re-emits the subtree on every path down to depth 64 —
+branch^64 appends). w61g's "mutual rc=0" mutant evidently differed in
+construction; the true mutual class was never covered. FIX (verbatim-
+logic, spec-correct): per-path ANCESTOR membership cut in glb_walk_node —
+a node is skipped ONLY when it is its own ancestor on the current path
+(legit multi-parent DAGs still render on every path; every true cycle
+terminates). Verified: all 5 mutual mutants rc=0; the corpus is render-
+identical (ER03FD 16957e3b6a / SU0203 3437ba96c8 byte-identical pre/post
++ the full 25-case matrix re-run clean); pushed to PoC main f17a1d2,
+wallpaper main d78aea9, lively core-separation ac16a02 (byte-identical
+hunks; all three render ER03FD 16957e3b6a). NOTE for future sessions:
+the PoC/wallpaper CI version-bump commits (sh1-release-bot) land on main
+rapidly — ALWAYS fetch fresh before pushing or the push is non-FF
+rejected (it bit this session once; caught + re-pushed clean).
+
+## 5. STATE
+All three repos: engines at full parity (lively plain build byte-identical
+to PoC; wp host render-identical on every probe), bundles current (60/60
++ 2.zip), CIs green, wallpaper release v1.30.0 shipped both APKs (the
+twin-merge wave; the cycle-fix push bumps again per the versioning rule).
+21 PRs merged (9 PoC + 7 wp + 5 liv), every one gate-reproduced by the
+primary before merging.
+
+## 6. THE BACKLOG (queued, none blocking)
+1. particleCompile key: emit for all 60 rooms in _room_env() (or drop
+   from the 18) — the corpus-uniformity claim was false (18/60 today,
+   render-neutral).
+2. ER01FE-class ungated boot residual (w62c R4#3): the PoC boots the
+   ungated field17 recipe for non-compiled MAP7 rooms (rain state in
+   Nowhere interiors; visually near-zero in stills; in-game nothing
+   renders — the compile-gate consumption question).
+3. ERFDFF neighbor ring 5/8 (ERFC00/ERFD00/ERFE00 IPDs exist, unripped).
+4. The v43 splash seam misses (corner-0 cDepth + the S->sp64 PRE-ramp
+   tier — the w63b backlog item).
