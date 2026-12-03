@@ -6800,8 +6800,8 @@ def _sh1x_collision(room):
 def _sh1x_plm(plm):
     return {
         "magic": u16(plm.header_raw, 0),
-        "version": plm.header_raw[2],
-        "isLoaded": plm.header_raw[3],
+        "version": plm.header_raw[1],
+        "isLoaded": plm.header_raw[2],
         "texNameOff": u32(plm.header_raw, 4),
         "objNum": plm.header_raw[8],
         "pad": list(plm.header_raw[9:12]),
