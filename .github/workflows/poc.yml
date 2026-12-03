@@ -115,14 +115,18 @@ jobs:
           rm -f fog_poc fog_poc.exe
           make -C . all V=1
 
-      - name: Convert sample scenes (GLBs are not committed)
+      - name: Convert sample scenes (tracked GLB fixtures exist — this step re-emits them fresh)
         run: |
           # The converter needs numpy (TIM decode) + Pillow (PNG encode) for
           # texture embedding; the bare runner python3 has neither.
           python3 -m pip install --user -q numpy pillow
           # input/ tracks only the base rip files; regenerate the GLBs with
           # the converter at THIS commit so CI always exercises the
-          # tools/ipd2gltf.py it ships.
+          # tools/ipd2gltf.py it ships.  (GLB fixtures ARE tracked elsewhere
+          # in this repo — glbs/ 4, glbs_anim/ 28, glbs_v33/ 60 — and this
+          # step's --output glbs overwrites the 4 tracked glbs/ fixtures in
+          # the CI checkout with the fresh emit, so the steps below always
+          # run the freshly-converted GLBs, never the committed fixtures.)
           # NOTE: --output must NOT be the input dir — the converter always
           # excludes the output directory from texture scanning (writing
           # into input/ would drop every texture reference -> degraded GLB).

@@ -19,11 +19,14 @@ quads from different models (and 1-PS1-unit-offset shells with the engine
 winner FARTHER) are authored into the IPDs and resolved deterministically
 by paint order on hardware.  A depth-buffered viewer (three.js, any glTF
 renderer) cannot express painter's-order ties: those surfaces flicker
-per-pixel as the camera moves.  v12 adds an export-time pass that recedes
-each LOSING layer along the winning plane's normal (winners keep offset 0 —
-the visible skin does not move; no geometry dropped, no topology change)
-so the engine's composite IS the depth-buffer composite.  Engine evidence
-and the full algorithm: see the OT LAYER SEPARATION section below.
+per-pixel as the camera moves.  v12 added an export-time pass that receded
+each LOSING layer along the winning plane's normal (winners keep offset 0)
+so the engine's composite IS the depth-buffer composite; v14 REMOVED that
+pass (it mutated authored geometry and left visible seams at room
+corners): geometry now ships at AUTHORED positions and the engine-exact
+painter consumer (fog_poc.c) reproduces the OT composite from the SH1X
+extras (ot_base + add order + buckets).  The output validator still
+counts and DOCUMENTS the coincident pairs (informational).
 
 
 Confirmed IPD/PLM/TIM layout (offsets are file-relative unless noted; every
@@ -1112,14 +1115,14 @@ _PROP_ANIMS = {
                 "&& !Get(170) — the pre-cutscene state)",
          "eventGate": 169, "eventGatePolarity": "clear",
          "src": "map2_s00.c:2040-2042, 2203-2205"},
-                {"object": "CHAIN1_2", "pos": [-262.0, 0.0, -104.0],
+        {"object": "CHAIN1_2", "pos": [-262.0, 0.0, -104.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "STATIC pre-event chain set (SVECTOR3_Zero rot, pos "
                 "D_800F56CC[0] = (-262,0,-104); rendered while !Get(169) "
                 "&& !Get(170) — the pre-cutscene state)",
          "eventGate": 169, "eventGatePolarity": "clear",
          "src": "map2_s00.c:2040-2042, 2203-2205"},
-                {"object": "CHAIN1_3", "pos": [-262.0, 0.0, -104.0],
+        {"object": "CHAIN1_3", "pos": [-262.0, 0.0, -104.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "STATIC pre-event chain set (SVECTOR3_Zero rot, pos "
                 "D_800F56CC[0] = (-262,0,-104); rendered while !Get(169) "
@@ -5251,133 +5254,18 @@ def transform_instance(inst, room):
 
 
 # =====================================================================
-# v12: OT LAYER SEPARATION — the z-buffer layering contract
+# v12/v13: OT LAYER SEPARATION — the pass REMOVED in v14 (see the v14
+# note in export_room).  The z-offset recession pass (winners keep
+# offset 0, losers recede 1-3 PS1 units along the winner normal)
+# mutated authored geometry and left visible seams at room corners;
+# v14 ships geometry at AUTHORED positions and the engine-exact painter
+# consumer (fog_poc.c) reproduces the OT composite from the SH1X
+# extras (ot_base + add order).  The pass's geometry helpers that the
+# OUTPUT VALIDATOR still uses for its informational coincident-pair
+# census survive below: _layer_hull2 / _layer_clip_area /
+# _layer_plane_basis.  The v12/v13 constants (LAYER_EPS* etc.) died
+# with the pass and were removed with it.
 # =====================================================================
-#
-# ENGINE EVIDENCE (every line read against the decomp + consumer):
-#   * Gfx_MeshDraw (bodyprog_80056D8C.c:705-717, 854-873): per-quad OTZ =
-#     MAX of the 4 vertex SZs; addPrim(&tag[(OTZ >> otShift) >> 2]) with
-#     tag = &ot->org[sectionBase] — the mesh bucket is (Q8 >> 1) >> 2 =
-#     Q8 >> 3 = 32 buckets per METRE (bucket width 31.25 mm).
-#   * func_80057090 -> func_800571D0 (bodyprog_80056D8C.c:126-187): the
-#     per-object OT SECTION BASE from s_ModelHeader field_B_1:
-#     0->2 1->0 2->4 3->33 4->66 5->99.
-#   * The OT is drawn FAR bucket -> NEAR bucket (DrawOTag walks from
-#     org[2047]); addPrim is a HEAD insertion (libgpu.h:247), so on a
-#     bucket tie the LAST-added draws FIRST — the FIRST-added lands on
-#     top (fog_poc.c:6727-6745, the consumer's own engine-truth note).
-#   => engine winner of any coincident pair = min(ot_base, engine add
-#     order), and same-band surfaces less than 31.25 mm apart ride ADD
-#     ORDER on hardware, not depth.
-#
-# MEASURED on the provided rooms (zcensus, this delivery):
-#   HP0003: 78 same-facing plane-coincident OVERLAPPING pairs — 68 exact
-#     ties at 0.00 mm (whole walls of NULL_NEA/HP1F012 over
-#     NULL_BAC|BM18_BAC/HP1F011) + 10 at EXACTLY one PS1 unit (3.90625 mm)
-#     with the engine winner FARTHER (e.g. OBJ1 furniture 1 unit behind
-#     BM8_BACK backdrop, painted on top by band order on hardware).
-#   THRF9FD: 288 pairs (269 exact ties, 8 engine-inverted, 19.19 m2 of
-#     fighting surface).  Billboards: 0 pairs in every provided room.
-#   Source-verified: every GLB quad's position multiset exists verbatim
-#   in the raw IPD — the coincidence is AUTHORED, not an export artifact.
-#
-# THE PASS (no hacks, no per-room data, driven by the room's own engine
-# fields):  units = (instance, mesh, plane-group); the plane-group unites
-# every coplanar (<=0.2 mm) same-facing pack of one mesh so a surface
-# moves as a whole (no internal steps).  For every overlapping pair the
-# engine priority (ot_base, add order) picks the winner W and emits
-#     off[loser] <= off[winner] - gap - LAYER_EPS
-# (gap = how far the loser sits IN FRONT of the winner; 0 for exact
-# ties).  Solved over the priority DAG (units sorted by (base, seq)):
-# winners keep 0, losers recede.  Result: in ANY z-buffered renderer the
-# engine's winner is nearest everywhere the pair overlaps, everywhere —
-# exactly the hardware composite; in the fog_poc consumer the OT walk is
-# unchanged (offsets only reinforce the same winners).
-
-LAYER_EPS_FULL    = 0.01171875  # v13c: THREE PS1 UNITS (11.71875 mm) for
-                                # MACRO overlaps (>= 50 cm2 AND >= 30 mm
-                                # wide): the poster/wall skin class.  Ties
-                                # only beyond 140 m (near=0.1) / 99 m
-                                # (near=0.05, the wallpaper app's own
-                                # camera) / 44 m (near=0.01) — outside any
-                                # wallpaper camera.  (One full OT bucket
-                                # 31.25 mm was tested first: ties beyond
-                                # 229 m, but the 31 mm seam ledges between
-                                # authored-coplanar wall bands were VLM-
-                                # visible at close range; 3 PS1 units keep
-                                # the guarantee for every realistic camera
-                                # while cutting the ledges 2.7x.)
-LAYER_EPS_UNIT    = 0.00390625  # v13b: ONE PS1 UNIT (3.90625 mm — the exact
-                                # quantum the room data itself uses for its
-                                # authored micro-offsets) for MICRO seam
-                                # slivers (< 50 cm2 or < 30 mm wide): sub-
-                                # pixel at any distance where ties occur
-                                # (81 m at near=0.1, 26 m at near=0.01).
-                                # Also caps chained recession (v13's flat
-                                # bucket sank 4mm-seam-chained curbs 281 mm).
-LAYER_MACRO_AREA  = 0.005    # m2 — 50 cm2 macro threshold
-LAYER_MACRO_SIDE  = 0.030    # 30 mm minimum intersection width
-LAYER_EPS         = LAYER_EPS_FULL  # backward-compat alias (validator text)
-                                # engine's own depth granularity.  v12 used
-                                # 1 mm, which a 24-bit depth buffer cannot
-                                # resolve beyond ~41 m (near=0.1) / ~13 m
-                                # (near=0.01): the tied pixels then resolve
-                                # by DRAW ORDER, so the composite flips per
-                                # pixel while the camera moves — the measured
-                                # poster flicker.  One bucket of separation
-                                # ties only beyond 229 m (near=0.1) / 72 m
-                                # (near=0.01) — outside any wallpaper camera.
-LAYER_TIE_EPS     = 0.0002   # 0.2 mm — "coplanar within float noise"
-LAYER_MAX_SEP     = 0.032    # 32 mm — the census pair window (= bucket width)
-LAYER_WATCH_SEP   = 0.300    # v13: watch window — parallel overlapping pairs
-                                # up to 300 mm apart must never be compressed
-                                # below one bucket by a census loser receding
-LAYER_FACING_DOT  = 0.99     # same-facing test for interacting pairs
-LAYER_UNIT_DOT    = 0.999    # stricter facing test inside one unit
-LAYER_OVERLAP_MIN = 1e-9     # m2 — corner/edge-touching shares no pixels
-LAYER_MAX_RECEDE  = 0.350    # loud-report cap (350 mm; chains can stack)
-
-
-def _layer_quad_records(room):
-    """All instance pack quads in ENGINE ADD ORDER with their ot_base.
-
-    Mirrors build_instance_meshes' transform math verbatim (R/t/m, the
-    y/z axis flip, SCALE).  Corner order = the consumer's quad order
-    (f0, f2, f1, v3) so the winding normal faces the void (glTF front).
-    """
-    recs = []
-    for inst_idx, inst in enumerate(room.instances):
-        lib = inst.resolved_lib if inst.resolved_lib is not None else (
-            room.plm if inst.source == "ipd" else room.glb)
-        if lib is None:
-            continue
-        obj = lib.objects.get(inst.lookup_name)
-        if obj is None:
-            continue
-        R, t, m = transform_instance(inst, room)
-        for mi, mesh in enumerate(obj.meshes):
-            for pi, pack in enumerate(mesh.packs):
-                f0, f1, f2, f3 = pack.faces
-                if max(f0, f1, f2) >= len(mesh.verts):
-                    continue                       # emission drops it too
-                v3 = f2 if f3 == 0xFF else f3
-                if v3 >= len(mesh.verts):
-                    continue
-                w = []
-                for vi in (f0, f2, f1, v3):
-                    wp = R.dot(np.array(mesh.verts[vi],
-                                        dtype=np.float64)) + t + m
-                    w.append(np.array([wp[0] * SCALE, -wp[1] * SCALE,
-                                       -wp[2] * SCALE]))
-                a, b, c = w[0], w[1], w[2]
-                n = np.cross(b - a, c - a)
-                nl = float(np.linalg.norm(n))
-                if nl < 1e-9:
-                    continue                       # renders nothing
-                recs.append({"inst": inst_idx, "mesh": mi, "pack": pi,
-                             "obj": inst.obj_name, "base": obj.ot_base,
-                             "seq": len(recs), "w": w, "n": n / nl})
-    return recs
 
 
 def _layer_hull2(pts):
@@ -5398,12 +5286,6 @@ def _layer_hull2(pts):
             up.pop()
         up.append(p)
     return lo[:-1] + up[:-1]
-
-
-def _layer_clip_poly(ha, hb):
-    """Intersection polygon of two convex polygons (Sutherland-Hodgman).
-    Returns [] if empty.  Exact, no shapely dependency."""
-    return _layer_clip_area(ha, hb, want_poly=True)
 
 
 def _layer_clip_area(ha, hb, want_poly=False):
@@ -5467,365 +5349,6 @@ def _layer_plane_basis(n):
     e1 /= np.linalg.norm(e1)
     e2 = np.cross(n, e1)
     return e1, e2
-
-
-def compute_layer_separation(room):
-    """Return (offsets, report) — offsets maps
-    (instance_index, mesh_idx, pack_idx) -> np.array glTF-world offset."""
-    info = {"eps_mm": LAYER_EPS * 1000.0,
-            "max_sep_mm": LAYER_MAX_SEP * 1000.0,
-            "problems": [], "constraints": [], "unit_offsets": [],
-            "billboards": ("excluded: leaf billboard rings have 0 "
-                           "coincident-layer pairs in every provided room "
-                           "(measured on the textured THRF9FD GLB); the "
-                           "output validator re-checks every output")}
-    recs = _layer_quad_records(room)
-    info["quads_analyzed"] = len(recs)
-    if len(recs) < 2:
-        info["units"] = 0
-        return {}, info
-
-    # ---------- units: (instance, mesh) plane-groups (union-find) --------
-    parent = list(range(len(recs)))
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-    def union(a, b):
-        ra, rb = find(a), find(b)
-        if ra != rb:
-            parent[ra] = rb
-    by_mesh = {}
-    for r in recs:
-        by_mesh.setdefault((r["inst"], r["mesh"]), []).append(r)
-    for key, group in by_mesh.items():
-        for i in range(len(group)):
-            for j in range(i + 1, len(group)):
-                ri, rj = group[i], group[j]
-                if float(ri["n"].dot(rj["n"])) < LAYER_UNIT_DOT:
-                    continue
-                p0 = ri["w"][0]
-                d = max(abs(float(ri["n"].dot(v - p0))) for v in rj["w"])
-                if d <= LAYER_TIE_EPS:
-                    union(ri["seq"], rj["seq"])
-    units = {}
-    for r in recs:
-        units.setdefault(find(r["seq"]), []).append(r)
-    # unit metadata: priority key (base, min seq); normal; plane origin
-    unit_of = {}
-    unit_meta = {}
-    for uid, members in units.items():
-        base = members[0]["base"]                 # one object -> one base
-        minseq = min(r["seq"] for r in members)
-        unit_meta[uid] = {"key": (base, minseq), "n": members[0]["n"],
-                          "p0": members[0]["w"][0], "members": members,
-                          "inst": members[0]["inst"],
-                          "mesh": members[0]["mesh"],
-                          "obj": members[0]["obj"]}
-        for r in members:
-            unit_of[r["seq"]] = uid
-    # split units whose members overlap EACH OTHER (never observed; the
-    # engine would resolve those by pack order — per-pack units do that)
-    for uid, meta in list(unit_meta.items()):
-        members = meta["members"]
-        bad = False
-        for i in range(len(members)):
-            for j in range(i + 1, len(members)):
-                ri, rj = members[i], members[j]
-                if float(ri["n"].dot(rj["n"])) < LAYER_FACING_DOT:
-                    continue
-                e1, e2 = _layer_plane_basis(ri["n"])
-                Pi = _layer_hull2([(float(np.dot(e1, p)), float(np.dot(e2, p)))
-                                   for p in ri["w"]])
-                Pj = _layer_hull2([(float(np.dot(e1, p)), float(np.dot(e2, p)))
-                                   for p in rj["w"]])
-                if _layer_clip_area(Pi, Pj) > LAYER_OVERLAP_MIN:
-                    bad = True
-                    break
-            if bad:
-                break
-        if bad:
-            info["problems"].append(
-                f"unit {meta['obj']} mesh {meta['mesh']}: internal "
-                f"overlapping packs — split to per-pack units (engine pack "
-                f"order resolves these; never observed in provided data)")
-            for r in members:
-                uid2 = ("pack", r["seq"])
-                unit_of[r["seq"]] = uid2
-                unit_meta[uid2] = {"key": (r["base"], r["seq"]),
-                                   "n": r["n"], "p0": r["w"][0],
-                                   "members": [r], "inst": r["inst"],
-                                   "mesh": r["mesh"], "obj": r["obj"]}
-            del unit_meta[uid]
-
-    # ---------- candidate pairs (spatial grid on AABBs) ------------------
-    # v13b: the census runs on EFFECTIVE geometry (authored + current
-    # offsets).  Offsets are applied along each unit's OWN normal, so two
-    # differently-tilted units shift IN-PLANE relative to each other and
-    # can CREATE new overlaps that the authored geometry did not have
-    # (measured: THR7203 branch panels, 5 cm2 sliver born from a zero-area
-    # edge touch).  The driver loop below re-censuses after each solve
-    # until no pair violates its margin (max 3 rounds).
-    CELL = 0.5
-
-    def _census(recs_eff):
-        """Pair census on the given effective records.
-
-        Returns (constraints, watch, n_pairs, n_macro, n_cross).
-        constraints: (wu, lu, gap, area, wn, ls, margin)
-        watch:       (fu, bu, gap, margin)
-        """
-        for r in recs_eff:
-            Wp = np.array(r["w"])
-            r["bb0"] = Wp.min(axis=0)
-            r["bb1"] = Wp.max(axis=0)
-        grid = {}
-        for r in recs_eff:
-            lo = np.floor((r["bb0"] - LAYER_WATCH_SEP) / CELL).astype(int)
-            hi = np.floor((r["bb1"] + LAYER_WATCH_SEP) / CELL).astype(int)
-            for cx in range(lo[0], hi[0] + 1):
-                for cy in range(lo[1], hi[1] + 1):
-                    for cz in range(lo[2], hi[2] + 1):
-                        grid.setdefault((cx, cy, cz), []).append(r["seq"])
-        seen = set()
-        cons, wat = [], []
-        n_pairs = n_macro = n_cross = 0
-        for cell in grid.values():
-            for ii in range(len(cell)):
-                for jj in range(ii + 1, len(cell)):
-                    si, sj = cell[ii], cell[jj]
-                    if si > sj:
-                        si, sj = sj, si
-                    if (si, sj) in seen:
-                        continue
-                    seen.add((si, sj))
-                    ri, rj = recs_eff[si], recs_eff[sj]
-                    ui, uj = unit_of[si], unit_of[sj]
-                    if ui == uj:
-                        continue               # same unit: moves as one
-                    if np.any(ri["bb0"] > rj["bb1"] + LAYER_WATCH_SEP) or \
-                       np.any(rj["bb0"] > ri["bb1"] + LAYER_WATCH_SEP):
-                        continue
-                    if float(ri["n"].dot(rj["n"])) < LAYER_FACING_DOT:
-                        continue
-                    n0, p0 = ri["n"], ri["w"][0]
-                    d1 = max(abs(float(n0.dot(v - p0))) for v in rj["w"])
-                    n1, p1 = rj["n"], rj["w"][0]
-                    d2 = max(abs(float(n1.dot(v - p1))) for v in ri["w"])
-                    sep = max(d1, d2)
-                    if sep > LAYER_WATCH_SEP:
-                        continue
-                    ka, kb = (ri["base"], ri["seq"]), (rj["base"], rj["seq"])
-                    wn, ls = (ri, rj) if ka <= kb else (rj, ri)
-                    un = unit_of[wn["seq"]]
-                    um = unit_meta[un]
-                    sdist = [float(um["n"].dot(v - um["p0"]))
-                             for v in ls["w"]]
-                    ulm = unit_meta[unit_of[ls["seq"]]]
-                    sdist_r = [float(ulm["n"].dot(v - ulm["p0"]))
-                               for v in wn["w"]]
-                    # CROSSING surfaces: EITHER quad's corners straddle the
-                    # other's plane (e.g. branch panels at ~1 deg whose
-                    # planes pass through each other).  Not layers — every
-                    # z-buffer resolves them per-pixel on each side of the
-                    # intersection line; separating them is meaningless.
-                    if ((min(sdist) < -LAYER_TIE_EPS and
-                         max(sdist) > LAYER_TIE_EPS) or
-                        (min(sdist_r) < -LAYER_TIE_EPS and
-                         max(sdist_r) > LAYER_TIE_EPS)):
-                        n_cross += 1
-                        continue
-                    gap = max(sdist)
-                    # 2D overlap in the (near-)shared plane
-                    e1, e2 = _layer_plane_basis(ri["n"])
-                    Pi = _layer_hull2([(float(np.dot(e1, p)), float(np.dot(e2, p)))
-                                       for p in ri["w"]])
-                    Pj = _layer_hull2([(float(np.dot(e1, p)), float(np.dot(e2, p)))
-                                       for p in rj["w"]])
-                    ipoly, area = _layer_clip_area(Pi, Pj, want_poly=True)
-                    if area <= LAYER_OVERLAP_MIN:
-                        continue
-                    if ipoly:
-                        xs = [p[0] for p in ipoly]
-                        ys = [p[1] for p in ipoly]
-                        min_side = min(max(xs) - min(xs), max(ys) - min(ys))
-                    else:
-                        min_side = 0.0
-                    if area >= LAYER_MACRO_AREA and min_side >= LAYER_MACRO_SIDE:
-                        m_pair, is_macro = LAYER_EPS_FULL, True
-                    else:
-                        m_pair, is_macro = LAYER_EPS_UNIT, False
-                    if sep <= LAYER_MAX_SEP:
-                        n_pairs += 1
-                        if is_macro:
-                            n_macro += 1
-                        cons.append((un, unit_of[ls["seq"]], gap, area,
-                                     wn, ls, m_pair))
-                    else:
-                        lu_uid = unit_of[ls["seq"]]
-                        fi, bi = (un, lu_uid) if gap <= 0 else (lu_uid, un)
-                        g = abs(gap)
-                        if g > LAYER_MAX_SEP:
-                            wat.append((fi, bi, g, m_pair))
-        return cons, wat, n_pairs, n_macro, n_cross
-
-    def _solve(constraints, watch):
-        """Total offsets: winners 0, losers recede (priority DAG), watch
-        caps — C1 uses each pair's own margin."""
-        order = sorted(unit_meta.keys(),
-                       key=lambda u: (unit_meta[u]["key"][0],
-                                      unit_meta[u]["key"][1]))
-        off = {u: 0.0 for u in unit_meta}
-        beats = {}
-        for wu, lu, gap, area, wn, ls, mp in constraints:
-            beats.setdefault(wu, []).append((lu, gap, mp))
-        for wu in order:
-            for lu, gap, mp in beats.get(wu, ()):
-                need = off[wu] - gap - mp
-                if off[lu] > need:
-                    off[lu] = need
-
-        def _c1_propagate(u, queue):
-            for lu, gap, mp in beats.get(u, ()):
-                need = off[u] - gap - mp
-                if off[lu] > need:
-                    off[lu] = need
-                    queue.append(lu)
-
-        if watch:
-            watch_by_front = {}
-            for fu, bu, g, mp in watch:
-                watch_by_front.setdefault(fu, []).append((bu, g, mp))
-            queue, pushed = [], set()
-            for fu, bu, g, mp in watch:
-                cap = off[fu] - mp + g
-                if off[bu] > cap + 1e-12:
-                    off[bu] = cap
-                    pushed.add(bu)
-                    queue.append(bu)
-            iters = 0
-            while queue and iters < 100000:
-                iters += 1
-                u = queue.pop()
-                _c1_propagate(u, queue)
-                for bu, g, mp in watch_by_front.get(u, ()):
-                    cap = off[u] - mp + g
-                    if off[bu] > cap + 1e-12:
-                        off[bu] = cap
-                        pushed.add(bu)
-                        queue.append(bu)
-            if queue:
-                info["problems"].append(
-                    "layer watch solver did not converge (100000 iters)")
-        return off
-
-    def _effective(off):
-        """recs with each unit's total offset applied along its normal."""
-        out = []
-        for r in recs:
-            uid = unit_of[r["seq"]]
-            o = off.get(uid, 0.0)
-            if o == 0.0:
-                out.append(r)
-            else:
-                n = unit_meta[uid]["n"]
-                out.append(dict(r, w=[v + n * o for v in r["w"]]))
-        return out
-
-    # driver: census -> solve -> re-census until stable (max 3 rounds).
-    # Round k's census runs on the offsets from round k-1, so pairs CREATED
-    # by in-plane shift (differently-tilted normals) enter the constraint
-    # set and are solved in the next round.
-    off = {u: 0.0 for u in unit_meta}
-    constraints, watch = [], []
-    n_pairs = n_macro = n_cross = 0
-    info["iterations"] = 0
-    for it in range(3):
-        eff = _effective(off)
-        cons_new, wat_new, n_pairs, n_macro, n_cross = _census(eff)
-        # freeze each pair's MARGIN at its FIRST classification (the
-        # authored geometry is the ground truth; exact-coplanar macro
-        # pairs have zero in-plane drift, and tilted micro pairs must not
-        # escalate to macro just because offsets shifted them in-plane),
-        # but keep the LATEST gap measurement (geometry changed).
-        by_pair = {(c[0], c[1]): c for c in constraints}
-        for c in cons_new:
-            key = (c[0], c[1])
-            if key in by_pair:
-                old_c = by_pair[key]
-                by_pair[key] = (c[0], c[1], c[2], c[3], c[4], c[5],
-                                old_c[6])
-            else:
-                by_pair[key] = c
-        constraints = list(by_pair.values())
-        wby = {(w[0], w[1]): w for w in watch}
-        for w in wat_new:
-            wby[(w[0], w[1])] = w
-        watch = list(wby.values())
-        off = _solve(constraints, watch)
-        info["iterations"] = it + 1
-        # verify: re-census on the solved geometry; every census pair's
-        # measured gap must be at least its margin behind the winner
-        cons_chk, _, _, _, _ = _census(_effective(off))
-        bad = sum(1 for c in cons_chk if c[2] > -(c[6] - 0.0015))
-        if bad == 0:
-            break
-        if it == 2:
-            info["problems"].append(
-                f"layer separation did not converge in 3 rounds "
-                f"({bad} pairs still violating after the last solve)")
-    info["pairs"] = n_pairs
-    info["macro_pairs"] = n_macro
-    info["micro_pairs"] = n_pairs - n_macro
-    info["crossing_pairs_skipped"] = n_cross
-    info["watch_pairs"] = len(watch)
-
-    # ---------- per-pack offsets + report --------------------------------
-    offsets = {}
-    for uid, meta in unit_meta.items():
-        o = off[uid]
-        if abs(o) < 1e-12:
-            continue
-        if o < -LAYER_MAX_RECEDE:
-            info["problems"].append(
-                f"unit {meta['obj']} mesh {meta['mesh']} recedes "
-                f"{-o * 1000.0:.1f} mm (> {LAYER_MAX_RECEDE * 1000.0:.0f} mm "
-                f"cap) — reviewed against the authored gaps, reported loudly")
-        vec = meta["n"] * o
-        for r in meta["members"]:
-            offsets[(r["inst"], r["mesh"], r["pack"])] = vec
-        info["unit_offsets"].append({
-            "object": meta["obj"], "mesh": meta["mesh"],
-            "inst": meta["inst"], "ot_base": meta["key"][0],
-            "offset_mm": round(o * 1000.0, 3),
-            "quads": len(meta["members"])})
-    for wu, lu, gap, area, wn, ls, mp in constraints:
-        info["constraints"].append({
-            "margin_mm": round(mp * 1000.0, 3),
-            "winner": f"{unit_meta[wu]['obj']}#{unit_meta[wu]['inst']}"
-                      f"/m{unit_meta[wu]['mesh']}(ot{unit_meta[wu]['key'][0]})",
-            "loser": f"{unit_meta[lu]['obj']}#{unit_meta[lu]['inst']}"
-                     f"/m{unit_meta[lu]['mesh']}(ot{unit_meta[lu]['key'][0]})",
-            "overlap_m2": round(area, 6),
-            "loser_in_front_mm": round(gap * 1000.0, 3)})
-    info["units"] = len(unit_meta)
-    info["units_offset"] = len(info["unit_offsets"])
-    info["max_recede_mm"] = (round(min(off.values()) * 1000.0, 3)
-                             if off else 0.0)
-    info["semantics"] = (
-        "engine OT layering projected into depth-buffer geometry: winner "
-        "by min(ot_base, add order) keeps offset 0; losers recede along "
-        "the winner normal by a pair-classified margin (v13c): MACRO "
-        "overlaps (>=50 cm2 and >=30 mm wide — the poster/wall-skin class) "
-        "get THREE PS1 UNITS 11.71875 mm (ties beyond 140 m at near=0.1 / "
-        "99 m at near=0.05); MICRO seam slivers get ONE PS1 UNIT "
-        "3.90625 mm — the engine's own authored micro-offset quantum; "
-        "v12's flat 1 mm flickered with draw order beyond 41 m (24-bit "
-        "depth, near=0.1); units are (instance, mesh, plane-group); watch "
-        "pairs (32-300 mm) are never compressed below their margin; no "
-        "geometry dropped; emission contract untouched")
-    return offsets, info
 
 
 def build_instance_meshes(room, inst, lib, resolver, builder, report,
