@@ -159,8 +159,10 @@ time. W70 closes the loop the owner ordered — "copy specific fixed angles
 decomp tables" — end to end:
 
 * **The snapshot** — `tools/gen_camera_table.py` parses all 43 decomp
-  tables (self-test: 43 overlays / 2358 zone records / 593 non-end
-  FIX_ANG — the verified census) into `tools/camera_paths_table.json`:
+  tables (self-test: 43 overlays / 2312 zones / 591 FIX_ANG — the verified
+  VER_USA-build census; the pre-audit 2358/593 counted both branches of
+  the tables' `#if` release conditionals, and 2358 was a record count
+  that included the 43 END sentinels) into `tools/camera_paths_table.json`:
   * `zones` — EVERY record VERBATIM in `parse_camera_paths`'s own field
     names (each field IS the C initializer field; decomp Y-DOWN frame,
     Q4 meters / Q8_ANGLE degrees; directly consumable by
@@ -168,12 +170,14 @@ decomp tables" — end to end:
     contract, so any consumer re-derives any settled camera from zones
     alone). The END sentinels ride too (the game's own road scan breaks
     on them).
-  * `fixedAngles` — the 593 FIX_ANG cameras as CONCRETE GLB-space
+  * `fixedAngles` — the 591 FIX_ANG cameras as CONCRETE GLB-space
     cameras, derived with the game's own settled math
     (`camera_roads.derive_zone_camera`: Harry at the zone's lim_sw
     center, facing fix_ang_y, full-table arbitration, isolated
     fallback for zones shadowed everywhere in their own switch area —
-    18/593, flagged).
+    0/591 in the VER_USA tables, the 5x5 winner scan finds a winning
+    spot for every FIX_ANG zone, so the regenerated table carries no
+    isolated flags).
 
 * **The ripper** — `ipd2gltf._room_cameras(room, chunkX, chunkZ)` emits
   `SH1X.cameras` per room GLB: the overlay's FULL verbatim `zones` (the

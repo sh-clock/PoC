@@ -99,8 +99,10 @@ typedef struct {
 /* v50 (W70): one derived fixed-angle camera — SH1X.cameras.fixedAngles
  * (the game's own settled FIX_ANG camera, computed by the ripper with
  * the verbatim vc_main.c port — docs/CAMERA_SYSTEM.md). eye/watch are
- * GLB space (meters), the fov the PS1-exact 53.1301 (SetGeomScreen 240)
- * unless a DMS projection overrides it. lensFlareIdx is e_LensFlareType
+ * GLB space (meters), the fov the PS1-exact 53.1301 (SetGeomScreen(
+ * gsScreenHeight)=224 on the NTSC 320x224 raster — draw.c:35 +
+ * screen/data.h:43-50; 240 is the PAL branch) unless a DMS projection
+ * overrides it. lensFlareIdx is e_LensFlareType
  * (include/bodyprog/view/enums.h:7-12: Default=0..Preset4=5).           */
 typedef struct {
     float eye[3];                   /* camera position, GLB meters         */
@@ -110,7 +112,7 @@ typedef struct {
     int zone;                       /* the overlay's camera_paths index    */
     int isolated;                   /* shadowed zone — derived isolated   */
 } Sh1xCam;
-#define SH1X_MAX_FIXED_CAMS 32      /* largest overlay table: 28 (map0_s00) */
+#define SH1X_MAX_FIXED_CAMS 32      /* largest overlay FIX_ANG table: 26 (map0_s00, the VER_USA build — the un-gated pre-W70-audit parse counted 28 incl. 2 PAL-only entries) */
 typedef struct {
     int dx, dz;                     /* grid delta to this neighbor         */
     char room[16];                  /* neighbor room name (probe file)      */
@@ -503,8 +505,10 @@ typedef struct {
      * global; this flag is the boot-print/audit marker) */
     int hasWaterTex;
     /* v50 (W70): SH1X.cameras — the game's own fixed-camera system (the
-     * decomp g_MapOverlayHdr.cameraPaths tables: 43 overlays, 2358 zone
-     * records, 593 FIX_ANG). The verbatim zones ride the GLB for audit /
+     * decomp g_MapOverlayHdr.cameraPaths tables: 43 overlays, 2312 zones,
+     * 591 FIX_ANG — the VER_USA build census, tools/gen_camera_table.py;
+     * the pre-audit 2358/593 counted both branches of the tables' #if
+     * release conditionals). The verbatim zones ride the GLB for audit /
      * re-derivation (counts kept here); the derived fixedAngles are the
      * player-facing cameras: --fixcam N (the PoC CLI), the camdat fixCam
      * track reference, the camtrack editor's suggestions.               */
@@ -928,8 +932,10 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
         }
     }
     /* ---- v50 (W70): SH1X.cameras — the game's own fixed cameras (the
-     * decomp g_MapOverlayHdr.cameraPaths tables; 43 overlays / 2358 zone
-     * records / 593 FIX_ANG; tools/gen_camera_table.py + the verbatim
+     * decomp g_MapOverlayHdr.cameraPaths tables; 43 overlays / 2312 zones
+     * / 591 FIX_ANG (the VER_USA build census — the pre-audit 2358/593
+     * parse kept both branches of the #if release conditionals);
+     * tools/gen_camera_table.py + the verbatim
      * vc_main.c settled port — docs/CAMERA_SYSTEM.md). The verbatim zone
      * table rides the GLB for audit/re-derivation (the engine keeps the
      * counts); the derived fixedAngles load as player-facing cameras

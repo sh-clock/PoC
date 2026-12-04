@@ -268,8 +268,10 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write):
             sh1x["propAnims"] = cur
 
     # ---- W70: SH1X.cameras ADDED/refreshed (the game's own fixed cameras
-    # from the decomp g_MapOverlayHdr.cameraPaths tables — 43 files, 2358
-    # zones, 593 FIX_ANG — emitted through ipd2gltf._room_cameras; the
+    # from the decomp g_MapOverlayHdr.cameraPaths tables — 43 files, 2312
+    # zones, 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593
+    # parse kept both branches of the tables' #if release conditionals) —
+    # emitted through ipd2gltf._room_cameras; the
     # verbatim zone records + the derived GLB-space fixedAngles. The whole
     # block is new data; an existing block must be emission-identical
     # (a differing block = vintage drift -> re-emit) ----

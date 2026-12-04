@@ -6308,8 +6308,10 @@ def build_sh1x(room, resolver, report, known_rooms=None):
             sh1x["mapLink"] = ml
     # v50 (W70): SH1X.cameras — the game's OWN fixed camera system for
     # the room's overlay, copied verbatim from the decomp
-    # g_MapOverlayHdr.cameraPaths tables (43 files, 2358 zones, 593
-    # FIX_ANG) + the derived GLB-space fixedAngle cameras. Consumers:
+    # g_MapOverlayHdr.cameraPaths tables (43 files, 2312 zones, 591
+    # FIX_ANG — the VER_USA build census; the pre-audit 2358/593 parse
+    # kept both branches of the tables' #if release conditionals) + the
+    # derived GLB-space fixedAngle cameras. Consumers:
     # the PoC --fixcam / camdat fixCam resolution + the camtrack editor's
     # suggestions. Absent table / unbound room -> nothing (no-op).
     rcams = _room_cameras(room.name, room.x_pos, room.y_pos)
