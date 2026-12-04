@@ -6207,3 +6207,35 @@ the surgical 2.zip repack (64 entries, 60 GLBs, 0 drift). All pushed.
   lively gates (nested-props PASS, yaml OK); the 2.zip repack 64 entries /
   60 GLBs / 0 drift; the DR01FE reference camera byte-identical (md5
   8fb69cf3...); HP0100 boots its room-original {2,2}.
+
+## 8. THE SECOND AUDIT WAVE (3 agents; the findings + the fixes)
+- AGENT A (the FIX_ANG re-audit): B1 HIGH — the room-local fallback scan
+  left `r` holding the COMPETING zone's camera when the zone won nowhere in
+  the chunk, shipping another zone's view relabeled as this one (244
+  mislabeled emissions across the 3970 room-chunk derivations). FIXED: the
+  scan sets r=None when no grid point is won. B2 — the CHASE branch used
+  1229 for Q12(0.3f); the C's TO_FIXED(0.3f,12) = 1228. FIXED. B3 — the Q4
+  table values were the raw C literals, but Q4(x) = (s32)(x*16): 4280 hy
+  fields and 10046 sw/rd coordinates were off the 1/16 m grid (max 5 cm;
+  e.g. Q4(-4.3f) = -4.25, the DR dock zone-13 band). FIXED: _q4()
+  truncates to the Q4 grid; the table + the 92 GLBs regenerated (the DR01FE
+  zone-13 eye is now the game's 53.0, 4.25, 53.1875). B4 — the bounds rect
+  now uses the SAME +0.5 m seam margin as the pre-filter. B5 — the road
+  family (chase/road cameras) did NOT apply vcAdjTgtMvVecYByCurNearRoad;
+  134 road zones with mv_y FIX_ANG/SETTLE used the maker y instead of the
+  band lerp. FIXED: the shared _adj_tgt_y() helper is now called by BOTH
+  camera families (the maker y is the target y at settle).
+- AGENT B (the corpus): 92/92 zones == the table; 0 out-of-chunk eyes; the
+  DR01FE zone-13 reference camera exact at the new Q4 grid; the wallpaper
+  60/60 + lively 60/60 + 2.zip 60/60 byte-identical; 0/92 stale.
+- AGENT C (the env precedence): the boot-path patch is complete and
+  regression-free (all four boot-pair cases traced: {2,2}, {6,3}, {2,2},
+  {7,4}). F1 HIGH — the lively live scene-switch / "camdat" property paths
+  re-folded the camdat env with no gate; FIXED with file-scope mirrors
+  (g_lp_camdat_env_off / g_lp_camdat_auto) set after the model-match reset.
+  F2 — the legacy nighton/flashlighton/lightOn flags now also require
+  !camdatAuto (the auto camdat is camera-track-only per W59).
+- THE POST-FIX STATE: 179 room cameras (the 6 competing-zone entries
+  dropped — they were never this room's view), 0 out-of-chunk, 0 stale;
+  the PoC build 0-warning; the wallpaper bench BUILD OK + 25/25; the lively
+  gates PASS; the 2.zip repack 0 drift.
