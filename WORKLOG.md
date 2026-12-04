@@ -6402,6 +6402,105 @@ precedent). Re-verified by a9 against the FINAL head b16250b:
 DROPPED (a9): a4's proposed "625f924 → 625f524" sha-typo correction —
    FALSE POSITIVE: W72 wave-2's line always read "625f524" (git log -S
    "625f924" over the entire history: zero commits).
+# SESSION W74 — THE SECONDARY AUDIT OF THE W73 FAMILY + THE FIX WAVE
+Date: 2026-12-04. Coordinator: Secondary_Audit_w74 (the board: secondary-audit-agent;
+the W72 lineage). The primary verifies/merges — NEVER force-push, NEVER self-merge.
+
+## 1. THE SCOPE
+The W73 family audited line-by-line as landed, all four programs (the PoC engine,
+the wallpaper app twin, the lively twin, the camtrack/ripper tools): the original
+verbatim pass (a8bca3d: the FIX_ANG hy-band lerp + the 4.0 m watch + the
+camdatEnvOn gate + the corpus refresh) AND the primary's four self-audit waves
+(4118c03/c03cb17/329416d/2025606: the mv_y_type dispatch, 706/4096, Q8_ANGLE, the
+chunk-bounded scan, the Q4 grid, the relabels + clamps, the road-family fixed
+point, the LIVELY_PLAYER guard, the water-case camera, the photo-set record) +
+the twins through wallpaper bfd46bc / lively da1f95bc. The 7 standing goals
+re-verified on the final heads.
+
+## 2. THE VERDICT ON THE W73 FAMILY: SOUND
+- The camdatEnvOn gate exact (nine conditions, all three engines; a2). Runtime
+  matrix ALL PASS; the leak A/B reproduced (pre-fix 10177e3 boots the camdat's
+  {6,3} night, mean luminance 24.0 -> the landed {2,2} day, 100.0); twin parity
+  seam-only (PoC-vs-wallpaper 3 platform seams + comment-only hunks;
+  PoC-vs-lively the LIVELY_PLAYER seam).
+- The 6 W72 merges clean (a4: merge-tree re-simulation reproduces every merge;
+  the #87/#34 conflicts resolved exactly as documented). C1 re-verified: exactly
+  2355 flags-only trailing-comma strips, 43 tables, zero other changes.
+- The final corpus CONSISTENT (a3r): twin byte-identity exact across all three
+  corpora; 212 camera-bearing GLBs, 12,017 zone records, ZERO flags/format/value
+  violations vs the final table; the 4 lively zip repacks 0 drift (non-GLB
+  entries byte-identical at every step); 179 room cameras; DR01FE zone-13 eye
+  53.0, 4.25, 53.1875 fov 53.1301.
+- The wave numbers re-derived (a1r2/coordinator): the original pass 62 cameras
+  moved, max 2.25 m (EXACT); the watch move max 3.75 m (= 4.0 - 0.25); wave-1 eye
+  max 0.7251 m (the claim "up to 0.725"); wave-2 4280 hy + 10046 coords quantized,
+  max 0.05 m (EXACT, both); 706/4096 == the Q12 quantization of the decomp's
+  0.1724f literal (vc_main.c near_ratio, Math_MultiplyFloatPrecise Q12_SHIFT —
+  the port is MORE verbatim than the float); wave-3 delta_y is the runtime-chase
+  feedback (the table static values final at wave-2; metadata-only change). The
+  table regen reproduces byte-for-byte from the decomp. The camtrack harness
+  30/30 at the final head. The 7 views re-rendered + pixel-verified (the
+  01/02 camera move; the programmable light's region-delta grid localized on
+  the water; the leak A/B; 03-07 byte-identical to the pre-wave heads as the
+  recipes predict).
+- All 7 standing goals MET on the final heads (a8); the 1.40.0+ bumps bot-legal
+  per android.yml; CI green at all heads (the b36d4bac red caught live by a5
+  and fixed by the primary's da1f95bc mid-wave).
+- The handoff ledger: the flags-comma cleanup DONE (0 trailing commas); the
+  v33.97/v1.37.0 tag gaps STILL OPEN (404); the WP waterAdd re-expression
+  REMAINS (cosmetic).
+
+## 3. THE FINDINGS (20 OPEN after the rebase; 4 fixed-by-primary; 1 retracted)
+- W74-F1 [LOW] the v31 PER-TRACK weatherTarget (sh1_main.c:2495 + the twins)
+  still armed the D0B18 weather cross-fade under --no-camdat-env — contradicting
+  "the camdat supplies the CAMERA TRACK ONLY" (sh1_main.c:1311-1314). Predates
+  W59; shipped launchers unaffected. FIXED in this PR family: gated like the
+  W73 family; runtime-proven (gated == the room default, md5-identical; ungated
+  still arms; the nine W73 conditions render byte-identical; 0 warnings).
+- W74-F2 [MED] the phantom-tool class, 4th occurrence: scripts/
+  audit_camera_verbatim.py was cited in the W73 record but never committed.
+  FIXED: the verified reconstruction landed at tools/tests/audit_camera_verbatim.py
+  (re-run: 43 tables, 2355 records, 0 missing/extra/non-flags/flags) + the
+  record citations corrected.
+- W74-F3 [MED] the photo set (download/photos_2026-12-04_w73/, 7 files) cited
+  since W73 §10 but never committed — the 6th photo-set occurrence since W66
+  (the class the W71 entry already ruled "commit or drop"). FIXED: the
+  regenerated final-head set landed (01/02 at the Q4-grid reference camera).
+- W74-F4 [MED] tools/tests/verify_v32_glbs.py: the dead absolute path
+  repos/PoC/glbs_out/v32/ (the W56 class) + 3 stale v32-era room attributions.
+  FIXED: repo-relative + the current truths (21/21 PASS).
+- W74-F5 [LOW] the docs truths: the V3_FX mapLink consumer row (the
+  3-engine boot merge), the tests README's 4 unlisted harnesses, the
+  derive_zone_camera docstring's mv_y policy, the lively patch header anchor.
+  FIXED (the docstring + the README rows + the mapLink row; the anchor re-based).
+- W74-F6 [LOW] the wallpaper host-bench warning (sh1_hud.c live_apply_env_
+  transition unused on the host): the CAUSE guarded inside the __ANDROID__
+  block (the sole caller + its callee; the host-used helpers stay host-side).
+  Bench warnings 1 -> 0; anim suite 25/25.
+- The record nits (a3r/a9, noted for the record, no patch): the W73 §6 "34 GLBs
+  re-emitted" -> the true 92 (61 rooms; §2.1's 92/92 is right); "25 slideDoor"
+  -> 24 slideDoor + 1 stoneChoreo; FAN_HIDE -> the model FAN0_HID (map4_s02);
+  the §7 timing ("6 entries" shipped until c03cb17); "up to 39.8 m" understates
+  (max 175.13 m, SPU0100 z1); the strict-rect seam reading (8 instances
+  <= 2.695 m). The "625f924" sha-typo claim was RETRACTED (never existed).
+
+## 4. THE FIX WAVE + THE VERIFICATION (wave-2: a9 + v2 + the coordinator battery)
+- All 7 PoC patches in the merge order (a2 -> a8-F1 -> a8-F2 -> a9-0004 ->
+  a9-0001 -> a9-0002 -> a9-0003) on b16250b: clean applies; make 0 warnings;
+  the harness 30/30; audit_camera_verbatim PASS; verify_v32 21/21; the
+  weatherTarget A/B runtime-proven; the py self-tests PASS.
+- The twins (v2): the wallpaper bench 1 -> 0 warnings; the anim suite 25/25;
+  the lively gates PASS (nested-props, yaml, ipc16) + BOTH build paths clean
+  (the plain + LIVELY_PLAYER; zero new warnings); the patch bodies
+  byte-identical across the three engines (md5 308dbd45); the patched region
+  byte-identical across the engines; the runtime gate proof cross-checked
+  (the wallpaper side's gated md5 f37ccd5e == the PoC side's logged value).
+
+## 5. THE PR LEDGER (all OPEN for the primary; NOT self-merged; no force-push)
+- PoC     audit/w74-truths-family  @ <tip>  (base b16250b == main: clean)
+- wallpaper audit/w74-twin-family  @ <tip>  (base bfd46bc == main: clean)
+- lively  audit/w74-twin-family   @ <tip>  (base da1f95bc == core-separation: clean)
+
 
 
 # SESSION W75 — THE FIXED-CAMERA FORENSIC AUDIT (the owner's "some are behind walls, some are not facing the correct areas — port them exactly, no manual tweaks") + THE PROJECT-WIDE ACCURACY AUDIT (report only)
