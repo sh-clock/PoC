@@ -5110,3 +5110,151 @@ needed (the §1 resolution); the next water task = the fixed-camera
 port (DR_GLB.PLM cameraPaths -> the vcMakeIdealCamPos logic -> the
 per-reference --cam specs). The commandments remain at the head of
 this file.
+
+---
+
+# SESSION W68 — THE SPLIT-FALLOUT AUDIT (post core-separation): integrity verified, build-system + CI regressions fixed, the corpus completed
+
+Secondary audit session (coordinator: Secondary_Audit_w68_StructSplitAudit).
+The owner's note at session start: the structure changed to improve
+auditability (no more monolithic fog_poc.c). Charter: stress-test + verify
+the W66/W67 core separation across all engines + the four programs, fix
+what is real, PR for the primary's verification (no self-merge).
+
+CONCURRENT WORLD CHANGE (mid-session, coordinator-witnessed): the primary's
+W67 session landed on PoC main (15c6dfb: the W66 water mystery RESOLVED — a
+measurement artifact, 320x224-vs-1080p + wrong recipe; the true W60
+invocation at 1080p = 1606 warm px peak (247,255,231) vs the ref's
+1086/255,255,255; the DWAVE whole-map false validation fixed, the per-room
+live-tile exception ported verbatim; its worklog entries + v33.89/v33.90
+bumps; ipd2gltf.py +13) and wallpaper main (d1ea349: v1.35.0 bump only).
+The W68 PRs were re-composed against the moved mains: PoC#294 + wallpaper#84
+merge-trees clean vs 79b1746/d1ea349 (API mergeable=True; this worklog PR
+re-based fresh on 79b1746 — the original attempt at #295 was cut from the
+pre-W67 main and closed).
+
+## 1. WORLD STATE AT START (API-verified)
+All prior PRs merged (W63 21 + W64 7 + the W66/W67 wave): zero open PRs.
+Mains at session start: PoC 30c8ce3 (v33.88), wallpaper c5ff67c (v1.34.0),
+lively core-separation 3838b9bd. The split: 24 src/sh1_*.c components (PoC,
+wallpaper cpp/), 23 (lively — preview rides inside sh1_playback_selfview.c,
+only PoC has sh1_preview.c) + the unity stub fog_poc.c.
+
+## 2. WAVE 1 — SPLIT INTEGRITY (a1-a3): ALL THREE VERIFIED SOUND
+- PoC (a1): cat(24 in stub order) == pre-split ba6f925:src/fog_poc.c
+  byte-identical (md5 6cadec70d46a888d69252094dfc86da8); coverage 24/24;
+  gcc -E -P identical; binaries HEAD == pre-split 1bd95f16e419fc5060b6aff
+  7a74c12d7 (451,232 B, 0 warnings); merge d127b85 pure; env_audit 539/539.
+- wallpaper (a2): cat(24) == pre-split 27e6427 (b41b99d279dc4e8ecd0ef33f
+  d4f239b6); twin parity vs PoC 20/24 code-identical + 4 documented
+  Android grafts only; gcc -E -P identical; bench/fog_poc da9aa0ae... both;
+  anim 0 FAIL/25; blit battery 816,842,146/0.
+- lively (a3): cat(23) == pre-split bb8f1154 (c6f9a06de5349fdbb5112a70672a
+  d91b); binaries lively == PoC == 1bd95f16 (twin parity); all diffs
+  LIVELY_PLAYER-gated or comment-only (preprocessed md5 2e1bf395 identical).
+  CLAIM CORRECTION: lively has 23 components, not 24 (the 983d45fb message
+  says 24 — prose error only; md5-proven self-consistent).
+- The split claims therefore HOLD on all three repos (byte-level); evidence
+  files under agents/w68-a{1,2,3}/.
+
+## 3. WAVE 1 — THE REAL REGRESSIONS THE SPLIT CAUSED (all fixed)
+- a1: Makefile + Makefile.mingw $(BIN) missing the 24 component
+  prerequisites — component edits produced STALE binaries (V41 E-7 class).
+  Fixed on the PR branch (COMPONENTS var; clean build byte-identical;
+  edit-reaches-binary proven; v1+f1 re-verified).
+- a3: lively CI sh1-app.yml RED post-split — sh1_type16_logic_test.py +
+  sh1_nested_props_test.py crashed extracting seam functions from the
+  36-line stub (ValueError; exit 1; both wired into the build job). The
+  split branch was never CI-run (branch-trigger only). Fixed (a3's TU-
+  assembly + monolith fallback; v3 chose a3's over a4's — a4's
+  FATAL-exits on pre-split worktrees, not bisect-friendly); f3 re-proved
+  base-fails/branch-passes.
+- a2/a4: wallpaper bench post-split breakage — extract_and_blit.sh
+  regenerator broken (awk patterns vs the stub; FATAL exit 1), dead paths
+  (battery_callgrind.sh v10 path, crop_pan_invariance.c ../work/), stale
+  provenance/comments. Fixed + reconciled by v2 (a4's raw stub-detection
+  misfired on sh1_main.c:3961 — the SH1_HW_RENDER gate include; hardened
+  with the and_blit symbol guard).
+- a4: PoC package_release.sh silently dropped the anim suite from every
+  zip since v43 (zip -q exit-0 on unmatched names; staging never existed).
+  Fixed (linux 21->52 / win 26->58 entries; v1+f1 re-verified).
+- a7: 12 doc/stale-ref fixes across three repos (README unity-stub layout,
+  SH1X_EXTRAS_SCHEMA.md:353 -> sh1_sh1x_ot.c:292-318, CUTSCENE_LOADER
+  refs, MODES_GUIDE pointers, the two stub-comment nits — no CMakeLists
+  in PoC; 23/24 banner cuts; lively 22/23). Mapping audit 20/20 (v4).
+  Historical records untouched (WORKLOG.md byte-identical, v4+f1).
+
+## 4. WAVE 1 — a6 DEATH + THE v5 SALVAGE (the camtrack/ripper agent)
+a6 died at the result deadline (00:47, no report; a known infra failure
+mode — the W64 note said agents complete; this time it did not). v5
+salvaged: hunk-by-hunk re-derivation of both orphan commits; 3 corrections
+(a6's ?t regex accepted trailing whitespace strtod rejects; a6's day/night
+citation wrong — the PoC C parses no dayEnv/nightEnv, the strict consumer
+is Java Sh1Camdat.java:292-293; a6's "all PoC corpora clean" claim FALSE —
+18/60 + 5/28 carried the key); the water-beam band re-synced to the C
+(-0.05..1.6 -> 0.05..6.0 + !ULp gate, re-derived vs sh1_billboard.c:428-455);
+strict URL gates (?preset/?lensflare/?t/?track == the C's exact cli_int/
+cli_dbl messages); the --w59 refresh mode verified (functional test on
+ERFCFD). camtrack_audit 30/30 (12,030 rows, worst 8.41e-07).
+
+## 5. THE particleCompile CORPUS COMPLETION (cross-repo, 0/60 everywhere)
+The W59-vintage SH1X.env.particleCompile: 0 readers in ANY engine (PoC src/,
+wallpaper cpp/+Java/, lively Player.Sh1/); the ripper NEVER emitted it
+(git log -S: 0 commits; entered the corpus at wallpaper e56fd87, W59).
+v5 verified the wallpaper drop (18 GLBs: BIN identical, JSON delta ==
+exactly the key, consumer-fallback-identical, render A/B byte-identical)
+and flagged R1: a wallpaper-only drop breaks the W63-v4a cross-repo corpus
+census (all corpora were byte-identical pre-drop). Completed on all
+corpora: wallpaper 18/60 (v5), PoC glbs_v33 18/60 + glbs_anim 5/28
+(coordinator; f1 re-verified 3 ways + 23/23 render A/B + camera audit 30/30
++ env audit 539/539), lively bundle 18/60 + surgical 2.zip repack
+(coordinator; f3 re-verified: triple-repo 18/18 cmp parity; E-7 fresh 64
+entries, 0 absent/0 stale; the dir-entry drop disclosed — the base dir
+entry carried a 0600-no-exec mode, non-enterable via unzip). Post-drop all
+three corpora byte-identical again (18/18 cmp both directions).
+
+## 6. THE GOALS + FINAL VERIFICATION
+- a5 (v4-verified): all 7 standing goals IMPLEMENTED/COMPLIANT vs the new
+  structure — contract pairs 13/13 agree (5/5 re-derived by v4), GLB
+  spot-checks 12 pass, flashlight semantics exact (disable/day-suppression
+  conditions/angle distinction/camera-frame), related-maps silent no-op
+  implemented (sh1_sh1x_ot.c:506-512) + THRF9FC/FE present, grounding
+  artifacts 5/5 real (decomp lens_flare.c/effects.c/map.c/env_effects.c +
+  swanstation STP). ZERO functional gaps found.
+- Final verification wave: f1 PoC SHIP (zero defects; composition
+  blob-exact vs the wave-verified sources); f2 wallpaper SHIP (engine
+  comment-only; host md5 identical; all batteries at recorded values);
+  f3 lively DO-NOT-SHIP-AS-IS -> the two blockers (4 stray gate PNGs
+  committed + the undisclosed dir-entry drop) FIXED by amend (afc30e90,
+  disclosed in the message) — tree verified to differ by exactly the 4
+  PNG deletions.
+
+## 7. THE PRs (all OPEN for the primary; NOT self-merged)
+- PoC#294 audit/w68-poc-split-fallout (5 commits @ 56fa26d; CI GREEN on
+  the branch; merge-tree clean vs the moved main 79b1746)
+- wallpaper#84 audit/w68-wallpaper-split-fallout (9 commits @ 84091cc; CI
+  GREEN; merge-tree clean vs d1ea349)
+- lively#31 audit/w68-lively-split-fallout (4 commits @ afc30e90; lively
+  PR branches carry no CI by design — local gates are the proof; base
+  core-separation unmoved)
+- This WORKLOG PR (audit/w68-worklog-v2, fresh on 79b1746; #295 was cut
+  from the pre-W67 main and closed in favor of this one).
+
+## 8. THE CARRIED BACKLOG (for the next session / the primary's queue)
+- 230 stale fog_poc.c:N refs remain in PoC tools (camtrack.html 227 +
+  ipd2gltf.py 3; the Tier-1 24 done) — mechanical rewrite, worklist at
+  agents/w68-a6/stale_ref_worklist.tsv (a6's mechanical map is often wrong
+  for the claim — re-derive per symbol, v5's note).
+- ?dayenv/?nightenv still num()-canonical in camtrack.html:5879-5880 (bare
+  ?dayenv= authors 0; no C cli twin exists; V289-class, LOW).
+- OOS sibling Java stale refs (wallpaper Sh1Camdat.java:270,
+  Constants.java:202,272 — report-only list in agents/w68-v2/REPORT.md).
+- battery_fog build recipe absent (bench) — report-only.
+- The W66 water question was RESOLVED mid-session by the primary's W67
+  (15c6dfb — measurement artifact; see the concurrent note above); nothing
+  left on that item from this session's side.
+- a5's goal-1-6 status: IMPLEMENTED (v4-verified) — the primary's
+  confirmation pass can cite agents/w68-a5/ + w68-v4/.
+
+The commandments remain embedded at the head of this file and in
+/home/z/my-project/WORKLOG_W68.md (the session coordination log).
