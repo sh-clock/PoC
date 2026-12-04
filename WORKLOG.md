@@ -5259,6 +5259,7 @@ three corpora byte-identical again (18/18 cmp both directions).
 The commandments remain embedded at the head of this file and in
 /home/z/my-project/WORKLOG_W68.md (the session coordination log).
 
+<<<<<<< HEAD
 # SESSION W69 — THE PR GATE (all four W68 split-fallout PRs verified + merged); the AUDIT_HISTORY consolidation; THE GAME'S OWN CAMERAS PORTED (the fixed + the scenic); the fresh photo set
 
 The owner's orders: the backlog + branch cleanup, the split consolidation
@@ -5384,3 +5385,44 @@ camera port: the tool + the doc + the water reference spec all landed
 brightness config 2 vs the engine's verbatim default 3 (W59-G), the
 capture halo width, and the W60-era warm-count method itself (superseded
 by the game-camera correlation as the primary comparison).
+=======
+## 9. W68-f4 (continuation session, 2026-12-04) — POST-AMEND VERIFICATION
+- f3's DO-NOT-SHIP blockers were fixed by the coordinator amend BEFORE the
+  push (afc30e90; ea80f678 never left the sandbox; no force-push anywhere).
+  lively#31 was opened 02:00:24Z with the amended tip already in place. The
+  primary then MERGED all four W68 PRs — every merged head == the verified
+  tip: PoC#294 56fa26d, wallpaper#84 84091cc, lively#31 afc30e90, worklog
+  #296 65c9517 (main moved to 142a3e9).
+- f4 wave (3 parallel verifiers on fresh clones; reports at
+  agents/w68-f4{a,b,c}/): VERDICT SHIP 3/3.
+  - f4a composition+zip: 4 commits, 1-3 SHA-stable (c859c1de/26b67087/
+    60dc2feb); commit 4 = exactly M 2.zip + the 18 named GLBs, zero
+    shots/ paths in the tree; zip census 65 -> 64 with the dir-entry drop
+    accurately disclosed; 0 metadata drift on all 64 entries; 46 entries
+    byte-identical; 18/18 changed == tree blobs; E-7 64/64 fresh; base's
+    dir entry extracts 0600 non-enterable (disclosure sound); consumer
+    ZipExtract.cs:37-48 skips non-file entries — behavior-neutral.
+  - f4b engine+corpus+parity: src/ delta = fog_poc.c comment-only;
+    TU byte-identical base==HEAD (15,721 lines, md5 2e1bf395); binaries
+    451,232 B / 1bd95f16 / 0 warnings (both flag sets); drop exactly
+    18 changed / 42 unchanged, single key
+    /scenes[0]/extras/SH1X/env/particleCompile (9 ER 'none' + 9 HP
+    'snow'), BIN chunks untouched; 60x3 matrix lively==wallpaper==poc
+    byte-identical; --w59 dry-run 0/60 stale on all three corpora +
+    negative control (1/1 stale at base).
+  - f4c gates+CI: every sh1-app.yml gate step green on the tip (ipc16,
+    yaml, nested-props, type16 10/10, TIM PASS; renders exit 0; sh1_gates
+    0.287/38469/452 exact prior-run match, 2nd run byte-identical); zig
+    builds 0 warnings; both gate tools ValueError-exit-1 at base 3838b9bd
+    (c859c1de load-bearing); tip carries no gate PNGs; PR branches
+    trigger no CI by design (on: push [core-separation, sh1-port] +
+    tags v* + workflow_dispatch).
+- Non-blocking residuals (backlog): lively .gitignore lacks /shots/,
+  /wp_a.png, /tim_out/ (gate-litter paths — the original F1 mechanism;
+  zero-risk hardening for the next local gate session); camdat 45-vs-60
+  models divergence pre-existing + documented intentional (SH1_PORT.md);
+  1 base-identical zig-clang void-pointer-to-int warning in the Linux
+  stub build of the ipc16 gate.
+- Board: f4 complete (seq 463), f3 resolved, coordinator terminal
+  (seq 465) + this worklog addendum PR (audit/w68-worklog-f4, doc-only).
+>>>>>>> origin/audit/w68-worklog-f4
