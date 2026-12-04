@@ -13084,6 +13084,40 @@ const WATERLIVE_FRAG = `
        the RT post pass re-quantizes to 5-bit exactly like the PS1 fb      */
     gl_FragColor = vec4(floor(f5 * 255.0 / 31.0 + 0.5) / 255.0, 1.0);
   }`;
+/* W71: the waterAdd (field_B_4==2) consumer's shader — func_80059E34
+ * case 2 (the APU0002 DRL2_ILI / SPU0401 REF_NEAR glow floors): flat
+ * UNITY packedColor 0x2E808080 (F = the RAW texel, no vcol modulate),
+ * NO fog veil (the alternate packet replaces Gfx_MeshDraw's STP-branch
+ * veil draw), semi ALWAYS with the per-texel CLUT STP gate (127 =
+ * blend additively, 255 = opaque, 0 = the 0x0000 hole), the Z-SORTED
+ * OT bucket (the standard transparent sort — no fixed bucket). The
+ * shipped corpus is STP-UNIFORM per material (the ripper's alphaMode
+ * encodes the class: APU0002 all-STP-set -> BLEND, SPU0401 row3 0/16
+ * STP -> OPAQUE): the OPAQUE materials draw AS-IS (the SH_FRAG opaque
+ * write IS the engine's STP-clear form); the BLEND materials swap to
+ * THIS additive form. A mixed-STP texture would need the C's per-texel
+ * split (the RP_ADD_TEX raster branches) — none ships.              */
+const WADD_FRAG = `
+    uniform sampler2D map;
+    varying vec2 vUv;
+    varying float vW;      /* the affine (PSX) UV unwrap weight */
+    varying float vQcull;  /* the per-quad nclip+far-cull verdict (F4) */
+    void main() {
+      float iw = 1.0 / vW;
+      vec2 uvf = vUv * iw;
+      if (vQcull > 0.0) discard;                  /* the per-quad cull    */
+      vec4 texel = texture2D(map, uvf);
+      /* the 0x0000 hole never draws (adds 0 = a no-op — same verdict)  */
+      if (texel.a < 0.002) discard;
+      /* flat UNITY: F = the RAW texel (T5 repl5 — the packedColor
+         0x2E808080 modulate 1.0), NO fog veil (the func_80059E34
+         packet replaces the STP-branch veil draw). The material's
+         CustomBlending One/One Add then does min(255, B + F) — the
+         ABR-1 B+F saturating form (the waterLive twin's blend family). */
+      vec3 t5 = floor(texel.rgb * 255.0 / 8.0);
+      vec3 f8 = t5 * 8.0 + floor(t5 / 4.0);
+      gl_FragColor = vec4(min(f8, vec3(255.0)) / 255.0, 1.0);
+    }`;
 /* the floor swap: replaces the waterLive meshes' shMat slot (the
  * syncAndDraw RT swap picks it up automatically) + renderOrder 10.   */
 function sh1xDrWaterFloorSwap(name, sh1xMats, wr) {
@@ -13095,6 +13129,64 @@ function sh1xDrWaterFloorSwap(name, sh1xMats, wr) {
   if (!drWaterOn) return;
   const rec = SV.V.models.get(name);
   if (!rec || !rec.meshes.length) return;
+  /* W71: the waterAdd (field_B_4==2) consumer — func_80059E34 case 2
+   * (the APU0002 DRL2_ILI / SPU0401 REF_NEAR glow floors): flat UNITY
+   * packedColor 0x2E808080, semi ALWAYS, ABR-1 B+F ADDITIVE saturating,
+   * per-texel CLUT STP gate (127 = blend, 255 = opaque, 0 = hole),
+   * Z-SORTED bucket (the standard depth sort — renderOrder stays the
+   * mesh default, no fixed bucket), NO fog veil. The shipped corpus is
+   * STP-UNIFORM per material (the ripper's alphaMode encodes it:
+   * APU0002 all-STP-set -> BLEND, SPU0401 row3 0/16 STP -> OPAQUE):
+   * the OPAQUE materials draw as-is (the opaque write IS the
+   * STP-clear engine form); the BLEND materials swap to the additive
+   * full-texel form. A mixed-STP texture would need the C's per-texel
+   * split (the RP_ADD_TEX raster branches) — none ships.  */
+  for (let i = 0; i < rec.meshes.length; i++) {
+    const o = rec.meshes[i];
+    const srcMat = Array.isArray(o.material) ? o.material[0] : o.material;
+    const nm = srcMat && typeof srcMat.name === 'string' ? srcMat.name : '';
+    const ex = sh1xMats && nm ? sh1xMats[nm] : null;
+    if (!(ex && ex.waterAdd === true)) continue;
+    const slot = rec.shMats[i];
+    if (!slot || !slot.isShaderMaterial) continue;   /* no slot yet: skip */
+    if (!slot.uniforms || !slot.uniforms.map) continue; /* no texture: skip */
+    /* the SOURCE material's alphaMode decides the engine's per-texel
+     * class (the ripper encoded it): OPAQUE (all STP-clear — SPU0401's
+     * row3 0/16 STP) draws AS-IS (the SH_FRAG opaque write IS the
+     * STP-clear engine form); BLEND (STP texels present — APU0002's
+     * all-127 sheet) swaps to the WADD_FRAG additive form. */
+    if (!srcMat || srcMat.transparent !== true) continue;
+    const base = new THREE.ShaderMaterial({
+      vertexShader: WATERLIVE_VERT, fragmentShader: WADD_FRAG,
+      uniforms: {
+        map: { value: slot.uniforms.map.value },
+        uPsx: { value: SV.V.psxWobble ? 1 : 0 },
+        uPixScale: { value: new THREE.Vector2(SV.V.RT_W / 320, SV.V.RT_H / 224) },
+        /* uFarCullM: synced by perVertexPass on EVERY shMat slot
+           (:3971-class) — the informational water-family far cull
+           (WATERLIVE_VERT/WADD_FRAG never read it, but the sync loop
+           touches every slot — the uniform must exist). */
+        uFarCullM: { value: 60.875 },
+      },
+      /* ABR-1 B+F saturating: CustomBlending AddEquation One/One =
+       * dst = src*1 + dst*1 clamped — the FULL texel adds, alpha-
+       * INDEPENDENT (min(255, B+F) the GPU form; the _STP alpha would
+       * wrongly halve the STP-set texels under srcAlpha blending).
+       * Flat UNITY + the SH_FRAG hole rule (only a true 0x0000 texel
+       * discards) make the holes add 0 = a no-op, the engine's hole
+       * rule exactly. depthWrite false (the PS1 semi prims never write
+       * the depth reference); depthTest true + the default transparent
+       * z-sorting = the engine's z-sorted OT bucket (renderOrder stays
+       * the mesh default — NO fixed bucket). */
+      transparent: true, depthWrite: false, depthTest: true,
+      side: THREE.DoubleSide,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneFactor
+    });
+    rec.shMats[i] = base;
+  }
   /* v49 fix: the regen consumes the PARSED payload ({idx, clut} — the
    * sh1xDrWaveFromExtras twin at :12287), never the RAW extras object
    * (the raw .idx is undefined — drTileRegen crashed reading [0], the
