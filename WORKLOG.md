@@ -5071,7 +5071,7 @@ the main focus still the broken water.
 - Merged branches deleted (PoC: audit/w64-backlog-triage, audit/w64-
   worklog; the three cleanup/fog-poc-split after merge).
 - The Backlog_Agent triaged the 17 divergent 1-commit stragglers (§ W67
-  BACKLOG TRIAGE below): 11 DELETED (landed/superseded/wrong — each with
+  BACKLOG TRIAGE, the section above this entry): 11 DELETED (landed/superseded/wrong — each with
   current-code evidence), 6 NEEDS_WORK (the DWAVE whole-map exception —
   FIXED THIS SESSION, §5 — and the 5 audit-worklog backups whose
   cumulative content never landed; consolidation hint recorded).
