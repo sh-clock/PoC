@@ -90,13 +90,19 @@ CASES = {
     # beam across the MIZ3 water toward the fixed camera — the classic
     # sewer geometry the engine's own angle gate encodes (the glint's
     # sin(clamp(angZ-40deg,<=90deg)) fires max when the beam crosses the
-    # water toward the viewer). VERIFIED: the warm pool renders
-    # (peak (247,255,198), warm-dominant 1168 vs green 115 px — the
-    # reference's own split is 1157 vs 9), the ripple modulation via the
-    # dapple + the live DR_WAVE CLUT scroll animate (the frame-to-frame
-    # motion), the reference-matched composition (Harry's walkway lit at
-    # his feet, the pool on the open water, the cone visible over the
-    # beam). The camera looks across the pool at the walkway.
+    # water toward the viewer). W67 CORRECTION (the W60 doc error): the
+    # W60 record's 1168-warm/peak(247,255,198) numbers came from the
+    # session's manual sweep at --res 1920x1080, NOT from this case's
+    # default 320x224 frames — the case comment had wrongly copied them
+    # as if case-level proofs. TRUE numbers (W67, W60-era binary 763b7a3
+    # + W60 GLB + this exact case = the current main, byte-identical
+    # GIF md5s across the whole W60->W67 history, commit-invariant):
+    # 320x224 frames = 59 warm px, peak (247,255,231); at --res 1920x1080
+    # (the resolution the W60 record actually used): 1606 warm px, peak
+    # (247,255,231) vs the reference 16-09-32's 1086 warm, peak
+    # (255,255,255) — the warm pool at/above reference strength (all
+    # relaxed thresholds exceed the ref: 5771/3559, 14443/7819). The
+    # ripple modulation animates (meanDiff 1331 px/frame).
     'water_ripples':     ('DR01FE.glb',   0, '55.5 2.2 55.0 48.5 0.5 50.0 55', 90,
                           '--userlight', '49.2,1.3,50.0', '--userlightrot', '-15,125'),
     # ---- TV (state machine LIVE; screen paint data-blocked, documented) ----

@@ -8265,6 +8265,19 @@ def main(argv=None):
                     for e in val.get("embedded_images", [])}
         for rep in reps_p:
             for v in rep.get("tex_variants_struct", []):
+                # v45 DWAVE live-tile exception (the whole-map twin of the
+                # per-room check above): the DR_WAVE TIM's 128x64 sheet
+                # rides the SH1X.envEffects.waterRefract payload's
+                # srcNibbles — the map GLB embeds the full sheet (128x64),
+                # NOT the material-redirected live tile (32x32), and the
+                # engine redirect (func_8008E4EC) samples the region
+                # func_8008E5B4 rewrites per frame — an expected absence,
+                # never a validation error (the same exception the per-room
+                # twin has carried since v45).
+                if v["tex"] == "DWAVE" and any(
+                        n.lower().startswith("dwave") and d == (32, 32)
+                        for n, d in img_dims.items()):
+                    continue
                 if not any((n.split("_pal")[0] == v["tex"] or
                             n.split("_pal")[0].upper() in tex_aliases.get(
                                 v["tex"].upper(), ()))

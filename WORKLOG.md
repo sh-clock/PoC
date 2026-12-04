@@ -4943,3 +4943,170 @@ nothing else), the engines at full twin parity (lively plain == PoC main,
 byte-identical), the splits parked on their branches with byte-identity
 proofs + CI pending on the PRs.
 The commandments remain embedded at the head of this file.
+
+## W67 BACKLOG TRIAGE (Backlog_Agent_w67_BranchTriage)
+
+Scope: the 17 divergent 1-commit straggler branches (PoC 11, wallpaper 1, lively 5). Every verdict from CURRENT-code inspection (not commit messages); NEEDS_WORK = fix did NOT land and is correct (do not merge as-is, re-cut onto current main).
+
+PoC:
+1. audit-v48/ct2-1-gte-sat-family — DELETED (obsolete): the PushSXY saturation landed on ALL 5 claimed sites (FLAKE/SPLASH/WATER/WATERLIVE/TV verts) in SUPERIOR form — `clamp(eng, (-864,-912),(1183,1135))` (the #204 re-cut + PR #248 w9 F16-bounds refinement: FB-absolute window, not the branch's center-rel [-1024,1023] on an absolute coord); current gte_snap_screen (src/fog_poc.c:9495-9509) documents the correction of the branch's own bounds.
+2. audit-v48/rip-dwave-map-exception — NEEDS_WORK (fix NOT landed; verified live): tools/ipd2gltf.py's whole-map embedded-texture cross-check (current :8264-8277) still lacks the v45 DWAVE live-tile exception the per-room twin has (:8199-8203) — reproduced on current main: `--whole-map DRU` emits `ERROR DRU_MAP VALIDATION: DRU0100: texture DWAVE: no embedded image with the expected 128x64 pixel dimensions in DRU_MAP.glb` while the same room passes per-room; the branch's port is a verbatim twin of the landed per-room exception (engine redirect func_8008E4EC = lens_flare.c:504-510 confirmed in decomp).
+3. audit/w7-worklog — NEEDS_WORK: WORKLOG_W7.md (sessions 1-7 + WAVE 4a/4b/5/6/7 registries) never landed in main's WORKLOG.md lineage (pickaxe over all WORKLOG.md history: 0 hits for every registry marker; main records only the primary's merge-side sessions V46/V51/V52/V53/W11).
+4. audit/w8-worklog — NEEDS_WORK: WORKLOG_W8.md (+ WAVE 8 registry) same evidence as (3); byte-identical superset chain w5⊂W7⊂W8⊂W9⊂w10 verified.
+5. audit/w9-worklog — NEEDS_WORK: WORKLOG_AUDIT_W9.md (+ WAVE 9 registry + the F16-bounds derivation session record) — same evidence as (3).
+6. audit/w10-worklog — NEEDS_WORK (2 commits): the interim checkpoint REPLACES the primary's WORKLOG.md (4506→2622 lines) with the audit worklog — must NEVER be merged as-is; its cumulative file (through WAVE 10, 1463 lines) is the ONLY complete copy of the audit-side history; same never-landed evidence as (3). Consolidation hint: land the cumulative audit worklog as a separate history file (e.g. AUDIT_HISTORY.md) on main, then delete all 5 worklog branches at once.
+7. audit/wave5-worklog — NEEDS_WORK: AUDIT_WORKLOG.md (WAVE 5 registry + delivery, the owner-directed non-volatile backup) — same never-landed evidence as (3).
+8. w5/v49a-09-light-pos-q8-grid — DELETED (obsolete): the Q8-grid store landed REIMPLEMENTED (V51/39735a9) as the mode-split form matching decomp bodyprog_80055028.c:254-274 (NULL branch raw Q12, bone branch trunc>>4<<4) — current src/fog_poc.c:6621-6646 + JS :1525-1530 carry it; the PR's trunc(wp*256)<<4-for-ALL-modes form was explicitly rejected (wrong for mode 1 + != TO_FIXED>>4 for negatives).
+9. w5/v49a-13-ctr-grid — DELETED (obsolete): the 30Hz ctr grid landed as the restructured per-tick walk (F11a per-tick GATE 2, F11b anchored tick light, F11c from-zero recount, F11d restart resets at :8221/:8944) with the V53 corrections (no-track GATE 2 fallback) + w7 C2-2 rate note — current camtrack.html:13331-13460.
+10. w5/v49a-15-glint-cone-trunc — DELETED (claim WRONG, superseded): the engine's GTE screen store is FLOOR (MAC>>16) + PushSXY saturation, NOT trunc-toward-zero — the branch's form was rejected and reimplemented in BOTH twins (C glintPx/Py floorf+clamp [-1024,1023] src/fog_poc.c:12589-12605; JS CONE_VERT/GLINT floor+clamp camtrack.html:13107-13127, comment: "NOT trunc-toward-zero — that was the rejected PR form").
+11. w5/v49a-16-docs-citations — DELETED (obsolete): the citation fixes landed AMENDED at V51 (#242): the apostrophe SyntaxError blocker fixed, kSineTable 3951/[4946]→3958/[4950], +1060→+1056 verbatim LUT cites (src/fog_poc.c:5673-5678), legend 113 Q8 = 0.441 m (:6135), F18 48-drawn note (:13172-13174) all present on main.
+
+wallpaper:
+12. audit/w10-hw-order-otz — DELETED (obsolete): BOTH fixes landed as the W11 reimplementation ce3353b — TV collect FIRST (before the flake loop) with the corrected postent_cmp tie semantics comment (sh1_hw_render.c:919-936) and the rain OTZ truncation floorf(tDepth*64) no +0.5 (:968, :1083); the PR's comment had INVERTED the tie semantics, hence closed-unmerged+reimplemented.
+
+lively (base origin/core-separation, now v33.88+ split into sh1_*.c components):
+13. dev-v1.0-fluent-netcore — DELETED (upstream leftover, superseded): rocksdanister's own April-2022 upstream dev branch (single "patch" commit, UWP pkg bumps + LivelyCefSharp.exe→Lively.PlayerCefSharp.exe); the same commit exists in the upstream repo (ls-remote match) and the needed equivalents are already in the project line (Constants.cs CefSharpPath = Lively.Player.CefSharp.exe); core-separation diverged Dec-2021 (815 commits ahead) — nothing project-unique.
+14. fix/sh1-console-window — DELETED (landed verbatim): the FreeConsole-at-main() console-host kill is in current sh1_main.c:2481-2500 (same GetProcAddress form, condensed comment).
+15. merge/poc-v33.26 — DELETED (superseded intermediate): S20 resync snapshot to PoC v33.26; the seam (4 LIVELY_PLAYER regions, WINAPI guard, ack_env D1 write, FreeConsole) all live on in the current base, transplanted onto every later resync (current twin parity proven: plain build byte-identical to PoC main).
+16. merge/poc-v33.32 — DELETED (superseded intermediate): same — the v33.32 resync snapshot; the current core-separation is ~60 engine versions past it (v53-sync + W6x/W67 twin ports, 24-component split).
+17. w5/liv-04-lp-wndproc-keys — DELETED (landed NARROWED): the light keys ARE routed now — the landed reimplementation (sh1_main.c:1803-1830) routes ONLY the 11 light keys (I/K/J/O/U/C/T/G/A/E); the PR's full live_wndproc map was rejected (Q/ESC terminated the wallpaper + 8 VK_ codes undefined on the Linux -DLIVELY_PLAYER gate).
+
+Post-triage remote state: PoC main + 6 NEEDS_WORK branches; wallpaper main only; lively protected set only (core-separation/gh-pages/master/ms-store). Protected branches untouched throughout.
+
+# SESSION W67 — THE WATER MYSTERY RESOLVED (a measurement artifact, NOT an engine regression); THE CORE SEPARATION MERGED (re-based first); THE BRANCH BACKLOG TRIAGED; THE STRESS FLEET RE-RUN
+
+The owner's orders: merge the split if byte-identical; the lively/wallpaper
+engines completely updated + stress tested; the backlog + branch cleanup;
+the main focus still the broken water.
+
+## 1. THE WATER — RESOLVED (the W66 §6 'regression' was a MEASUREMENT ARTIFACT)
+- THE W66 §6 COMPLAINT ('0 warm px at the W60 recipe') ROOT-CAUSED: the W66
+  primary counted warm pixels on DEFAULT-RES (320x224) renders while
+  expecting the W60 record's 1080p-scale numbers, AND their 'reconstructed
+  recipe' differed from the real tool invocation. The GLB lead from W66 was
+  CLOSED first: w60_DR01FE.glb vs cur_DR01FE.glb — the BIN chunk
+  MD5-IDENTICAL, waterZones/env/waterFloor/envEffects byte-identical; the
+  only JSON deltas are the #284 v48 refresh's metadata (plm.version/
+  isLoaded recompute + the RIP-8 add_seq / RIP-9 propAnimPosed node-extras
+  drops) — no water-relevant difference at all.
+- THE CONTROLLED A/B (this session): the W60-era binary (763b7a3, built
+  fresh) + the W60-era GLB (w60_DR01FE.glb, md5 b1534f60 == the 763b7a3
+  tree's glbs_v33/DR01FE.glb) + the EXACT tool invocation
+  (tools/tests/special_case_gifs.py water_ripples: --cam '55.5 2.2 55.0
+  48.5 0.5 50.0 55' + --userlight 49.2,1.3,50.0 --userlightrot -15,125)
+  produces 59 warm px at 320x224 — IDENTICAL to current main's 59. The GIF
+  is the same 79917 B across the entire history (the W66 Water_Agent's
+  one-gif-hash finding confirmed from the W60 commit itself): the output
+  is COMMIT-INVARIANT, there NEVER WAS an engine regression.
+- THE W60 RECORD'S '1168 warm px, peak (247,255,198)' DECODED: those
+  numbers came from the session's manual camera sweep at --res 1920x1080
+  (the reference's own resolution), NOT from the tool case (whose frames
+  are 320x224) — the tool case comment had WRONGLY copied them as case-
+  level proofs (the W60 doc error, now corrected in the tool + §W67 note).
+- THE APPLES-TO-APPLES VERIFICATION (the owner's demand): the SAME tool
+  invocation at --res 1920x1080 on current main = 1606 warm px, peak
+  (247,255,231) vs the reference 16-09-32's 1086 warm, peak (255,255,255):
+  the warm pool at/above reference strength at EVERY threshold (strict
+  180/160/30: 1616 vs 1086; relaxed 130/110/20: 5771 vs 3559; 100/90/15:
+  14443 vs 7819). VLM audit: the warm pool + the radial bright-to-dim
+  ripple falloff + the lit walkway strip all present and PS1-authentic
+  (15-bit dither, per-vertex falloff); the documented residual deltas:
+  the refs' capture ran brightness config 2 (the W59-G note) and a wider
+  halo size.
+- THE CAMERA GEOMETRY (why the W66 'matched' pair showed 0): the warm
+  pool REQUIRES the beam-toward-viewer geometry (the glint/reflective
+  gate + the dapple hotspot sit where the beam lands ~4.85 m SE of Harry
+  at (53.2, 0, 52.8)); cameras on the walkway side (NW) looking along the
+  beam see NO warm pool (0 px at every threshold, peak 99-173) — the
+  W66 'W60-matched' pair used exactly such cameras. The E-family SE
+  cameras (e.g. (56, 3.5, 54) -> (49.5, 0.5, 50.5)) render the full pool
+  (166-1606 warm depending on res). Steeper light aims (-35/-50) break
+  the pool (the beam no longer crosses the pool surface) — the authored
+  -15,125 is the reference geometry.
+- REMAINING (documented, NOT engine bugs): the reference fixed cameras
+  are the game's own camera-road outputs (DR_GLB.PLM cameraPaths[100] at
+  0x3CC parsed this session — /home/z/my-project/scripts/w67_parse_drcams
+  .py; the vcMakeIdealCamPos port + the exact per-reference camera specs
+  are the next session's mapping task); the refs' ambient readability is
+  the capture's brightness config 2 vs the engine's verbatim default 3
+  (W59-G, unchanged).
+
+## 2. THE CORE SEPARATION — MERGED (after a re-base; the W66 branches were STALE)
+- THE CATCH (the primary's own verify before merging, the owner's 'merge
+  only if byte-identical'): the W66 cleanup/fog-poc-split branches were
+  cut from c37d8cb (v33.82) but main had advanced to ba6f925 (v33.87) —
+  e8bbe6e (the UB family) + 8e4d182 (the strict-int URL gate) changed
+  fog_poc.c AFTER the split; lively's base advanced with bb8f1154,
+  wallpaper's with a858eeb. A direct merge would have REVERTED those
+  fixes (the 3-way merge vs the 21000-line delete = total rewrite of the
+  components).
+- THE RE-BASE (the deterministic splitter re-run on current bases):
+  scripts/split_fog_poc.py regenerated VERBATIM on origin/main (PoC),
+  origin/main (wallpaper), origin/core-separation (lively) — the same
+  splitter, the same 24 components at the same section-banner cut points
+  (proven first: the script re-run on the W66 parent reproduces the
+  committed W66 components byte-for-byte, 24/24).
+- THE PROOFS (all this session, machine-checked per repo): cat(24
+  components) == pre-split fog_poc.c byte-identical (PoC 6cadec70, wp
+  b41b99d2, liv c6f9a06d — the script refuses to write otherwise); the
+  compiled binaries byte-identical to the bases (PoC plain 1bd95f16,
+  wp host bench da9aa0ae, liv plain 1bd95f16 == PoC main: THE TWIN
+  PARITY HOLDS through the split). CI green (poc-ci c6f99e1, android-ci
+  a611c78). MERGED: PoC#293, wallpaper#83, lively#30 (the owner's
+  'compiles byte identical -> merge it in' order); the branches deleted
+  after merge; the post-merge mains REBUILT and re-verified byte-
+  identical (1bd95f16 / da9aa0ae).
+
+## 3. THE STRESS FLEET (the owner's 'completely updated engines' order)
+- Post-merge PoC main: ASAN+UBSAN 4/4 rooms ZERO reports (DR01FE water
+  1080p + userlight, SU0203 demo, DR0000, HP0003); determinism 3/3
+  (identical md5s); the water anim case moving (meanDiff 1331 px/frame).
+- Post-merge wallpaper main: the anim suite 25/25 PASS, 0 FAILURES
+  (gravityScatter 42.07, cutscene/ER00FE 88.72, waterFloor/DR01FE 0.50,
+  scrollBelt documented-skip per W66 §2 — re-baseline intact).
+- lively: the plain build == PoC main (1bd95f16, §2) — the twin parity
+  chain unbroken across the split merge.
+
+## 4. THE BRANCH BACKLOG (the owner's 'clean unrelated branches' order)
+- Merged branches deleted (PoC: audit/w64-backlog-triage, audit/w64-
+  worklog; the three cleanup/fog-poc-split after merge).
+- The Backlog_Agent triaged the 17 divergent 1-commit stragglers (§ W67
+  BACKLOG TRIAGE below): 11 DELETED (landed/superseded/wrong — each with
+  current-code evidence), 6 NEEDS_WORK (the DWAVE whole-map exception —
+  FIXED THIS SESSION, §5 — and the 5 audit-worklog backups whose
+  cumulative content never landed; consolidation hint recorded).
+- Post-triage remote state: PoC = main + 6 worklog-backup branches;
+  wallpaper = main only; lively = the protected set only.
+
+## 5. THE DWAVE WHOLE-MAP FALSE-VALIDATION — FIXED (a live user-facing bug)
+- The Backlog_Agent found it live on main: every --whole-map export with
+  a waterLive room (e.g. --whole-map DRU) emitted a FALSE validation error
+  ('texture DWAVE: no embedded image with the expected 128x64 ... in
+  DRU_MAP.glb') while the same room passed per-room.
+- FIXED: the whole-map embedded-texture cross-check now carries the
+  per-room twin's v45 DWAVE live-tile exception VERBATIM (the map GLB
+  embeds the same DWAVE_TILE0 live tile (1045 B bv) the room GLBs do;
+  the engine redirect func_8008E4EC + the per-frame rewrite func_8008E5B4
+  make the 128x64 sheet an expected absence). VERIFIED: --whole-map DRU
+  on current main = 0 validation errors (was 1); the GLB output itself
+  unchanged (validation-only).
+
+## 6. THE PHOTO SET (the owner's channel — fresh, never accumulating)
+- The 12-01/12-03/12-03_w66 sets DELETED; the fresh 10-file set at
+  download/photos_2026-12-04_w67/: the W60-recipe water pair at 1080p
+  (t2/t8: 1606 warm, peak (247,255,231)) + the 320x224 tool-case frame +
+  the anim pair (t0.5/t1.5) + the fan (SU0203), the snow (ER03FD), the
+  elevator boot (ER00FE), the night park (APU00FF), the night windmills
+  (THRF906). VLM-verified (the water §1; the rest the standing W66
+  triage — amber snow/doors were false positives vs the goldens).
+
+## 7. STATE
+All four repos: mains green (PoC v33.88+, wallpaper v1.34.x post-split,
+lively core-separation post-split), ZERO obsolete branches, the 6
+worklog-backup branches the only leftovers (consolidation = land the
+cumulative audit history as AUDIT_HISTORY.md, then delete all 5 at once
+— next session's choice for the owner). The water: NO engine work
+needed (the §1 resolution); the next water task = the fixed-camera
+port (DR_GLB.PLM cameraPaths -> the vcMakeIdealCamPos logic -> the
+per-reference --cam specs). The commandments remain at the head of
+this file.
