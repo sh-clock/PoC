@@ -6265,3 +6265,22 @@ the surgical 2.zip repack (64 entries, 60 GLBs, 0 drift). All pushed.
   0 out-of-chunk; the PoC build 0-warning; the wallpaper bench BUILD OK +
   the anim suite 25/25; the lively plain + Lively TUs compile; the 2.zip
   repack 0 drift.
+
+## 10. THE FINAL VERIFICATION + THE FRESH PHOTO SET
+- The camtrack end-to-end harness re-run on the final corpus: 30/30 PASS
+  (the zone-13 assertion updated to the Q4-grid eye 53.0, 4.25, 53.1875;
+  the export/re-import round-trips, the sanitize probes, the legacy camdat
+  unchanged, no page errors).
+- The W69 water case camera re-derived on the Q4 grid: --cam 53.000,4.250,
+  53.188,50.019,0.688,50.573,53.1301 (tools/tests/special_case_gifs.py
+  updated; the reference watch z 50.573 unchanged).
+- THE FRESH PHOTO SET (download/photos_2026-12-04_w73/, 7 files, replacing
+  the W71 set): 01 the DR01FE water at the reference camera, the DEFAULT
+  (dark) env; 02 the same with the programmable light (the flashlight pool
+  + the beam); 03 the APU0002 carousel at its night default; 04 the
+  SPU0100 fan array at its night default; 05 the THRF906 wheelchair-wheels
+  alley at its day-prologue default (the game truth — the wheels are day;
+  the night-only large fans are SPU0100); 06 the HP0100 real-hospital
+  elevator at its room-original {2,2} day default (the leak fix visible);
+  07 the ERFDFE nightmare elevator at its {7,4} default (the nightmare
+  surroundings present, not fog-hidden).
