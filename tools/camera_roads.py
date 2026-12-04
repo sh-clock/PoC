@@ -592,42 +592,45 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         # horizontal distance chara->road (the chara position clamped into
         # the road, verbatim temp_x/temp_z pass, vc_main.c:2176-2179)
         tx, tz = vc_adjust_xz_in_lim_area(hx, hz, road["rd"])
-        # delta_y_clamped (vc_main.c:2160-2170): |live cam y - chara y|
-        # - 1.5, clamped low at 0. At settle the live camera y IS this
-        # maker's y — chara_top_y - 0.4, itself clamped to lim_rd hy
-        # (vc_main.c:2151/2174) — so an un-y-clamped road gives
-        # 2.1 - 1.5 = 0.6 m, NOT 0. (If the y clamp bites the term
-        # shrinks; and the target-y movement pins — vcAdjTgtMvVecYBy-
-        # CurNearRoad, vc_main.c:2314-2352 — can move the settled cam y
-        # for mv_y_type SETTLE/FIX_ANG roads; the maker y is used here.)
-        dy = max(0.0, abs(iy - hy) - 1.5)
-        # the 3D length incl. that y term (vc_main.c:2181-2183)
-        hd = math.sqrt((tx - hx) ** 2 + dy * dy + (tz - hz) ** 2)
+        # W73 (audit B5'): the road camera is a FIXED POINT of the C
+        # recursion — the blend's delta_y_clamped reads the LIVE camera y
+        # (vc_main.c:2154-2170: |cam_pos.y - chara_pos.y| - 1.5, clamped
+        # low at 0), the blend sets the ideal x/z, the lim_rd clamp sets
+        # the settled x/z, and vcAdjTgtMvVecYByCurNearRoad
+        # (vc_main.c:2291-2352) sets the settled y from that distance.
+        # The old port fed the pre-clamp maker y to delta_y and never
+        # re-read the settled y — up to 1.28 m off on the shipped
+        # APUFFFE/SU00FF chase cameras. Iterate y = iy -> dy -> hd ->
+        # final -> x/z -> d_raw -> y until convergence (the map is a
+        # contraction; the C's own fixed point).
+        y = iy
         bmin, bmax = AREA_BLEND.get(area, (2.0, 5.0))
-        if bmax >= hd:
-            if bmin < hd:
-                # the far end of the ramp is Q8(6.4f) = raw 1638 =
-                # Q12(0.4f) in final_cam_dist's q19_12 domain
-                # (vc_main.c:2205) — the distance blends DOWN from dflt
-                # to 0.4, continuous with the hd > bmax branch
-                # (Q12(0.4f), vc_main.c:2214)
-                final = dflt + (0.4 - dflt) * (hd - bmin) / (bmax - bmin)
+        for _ in range(32):
+            dy = max(0.0, abs(y - hy) - 1.5)
+            # the 3D length incl. that y term (vc_main.c:2181-2183)
+            hd = math.sqrt((tx - hx) ** 2 + dy * dy + (tz - hz) ** 2)
+            if bmax >= hd:
+                if bmin < hd:
+                    # the far end of the ramp is Q8(6.4f) = raw 1638 =
+                    # Q12(0.4f) in final_cam_dist's q19_12 domain
+                    # (vc_main.c:2205) — the distance blends DOWN from
+                    # dflt to 0.4, continuous with the hd > bmax branch
+                    # (Q12(0.4f), vc_main.c:2214)
+                    final = dflt + (0.4 - dflt) * (hd - bmin) / (bmax - bmin)
+                else:
+                    final = dflt
             else:
-                final = dflt
-        else:
-            final = 0.4
-        cam = (hx + final * math.sin(_rad(ang)), iy,
-              hz + final * math.cos(_rad(ang)))
-        camx, camz = vc_adjust_xz_in_lim_area(cam[0], cam[2], road["rd"])
-        # W73: the road family takes the SAME target-y clamp
-        # (vcAdjTgtMvVecYByCurNearRoad is called for every cam_mv_type
-        # except SELF_VIEW and THROUGH_DOOR — vc_main.c:1878-1881). The
-        # maker y (chara_top-0.4, itself clamped into the hy band,
-        # vc_main.c:2151/2174) is the target y at settle; the mv_y_type
-        # window then pins it (the FIX_ANG/SETTLE bands are a point, the
-        # CHASE window a band around chara_top-0.25).
-        d_raw = math.hypot(camx - hx, camz - hz)
-        cam = (camx, _adj_tgt_y(road, iy, d_raw, top_y), camz)
+                final = 0.4
+            cx = hx + final * math.sin(_rad(ang))
+            cz = hz + final * math.cos(_rad(ang))
+            camx, camz = vc_adjust_xz_in_lim_area(cx, cz, road["rd"])
+            d_raw = math.hypot(camx - hx, camz - hz)
+            y_new = _adj_tgt_y(road, iy, d_raw, top_y)
+            if abs(y_new - y) < 1e-6:
+                y = y_new
+                break
+            y = y_new
+        cam = (camx, y, camz)
         approx = None
 
     # ---- the watch target (vcMakeNormalWatchTgtPos, vc_main.c:1418-1487)

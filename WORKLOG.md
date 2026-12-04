@@ -6239,3 +6239,29 @@ the surgical 2.zip repack (64 entries, 60 GLBs, 0 drift). All pushed.
   dropped — they were never this room's view), 0 out-of-chunk, 0 stale;
   the PoC build 0-warning; the wallpaper bench BUILD OK + 25/25; the lively
   gates PASS; the 2.zip repack 0 drift.
+
+## 9. THE THIRD AUDIT WAVE (2 agents; the findings + the fixes)
+- R1 HIGH (a build regression the second wave introduced): the lively
+  mirror writes sat OUTSIDE the LIVELY_PLAYER seam, so the plain
+  (non-Lively) build — the documented md5-parity mode, compiled twice by
+  the CI — failed with `g_lp_camdat_env_off undeclared`. FIXED: the writes
+  are #ifdef LIVELY_PLAYER-guarded; both the plain and the -DLIVELY_PLAYER
+  TUs compile clean (verified).
+- B5' (the road-family fixed point): the blend's delta_y_clamped reads the
+  LIVE camera y (vc_main.c:2154-2170), but the port fed it the pre-clamp
+  maker y and never re-read the settled y — the road camera was not a
+  fixed point of the C recursion (up to 1.28 m off on the shipped APUFFFE
+  zones 3/4 and SU00FF zone 70). FIXED: the road branch now iterates
+  y -> dy -> hd -> final -> x/z -> d_raw -> y to convergence (a
+  contraction; the C's own fixed point). The affected cameras moved to the
+  audited values (APUFFFE y 2.34/2.35, SU00FF 2.35).
+- The standalone _room_cameras(None, None) path crashed on the new bounds
+  expression (TypeError) — FIXED (bounds=None when spots is None).
+- The stale "hy-band midpoint" wording in gen_camera_table.py, the JSON
+  derivation string and CAMERA_SYSTEM.md corrected to the verbatim
+  mv_y_type clamp; the DR01FE zone-13 citation updated to the Q4 grid
+  (53.0, 4.25, 53.1875 — Q4(-4.3f) = -4.25).
+- THE POST-FIX STATE: 92/92 GLBs refreshed, 0 stale; 179 room cameras,
+  0 out-of-chunk; the PoC build 0-warning; the wallpaper bench BUILD OK +
+  the anim suite 25/25; the lively plain + Lively TUs compile; the 2.zip
+  repack 0 drift.

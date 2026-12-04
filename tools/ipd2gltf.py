@@ -6158,9 +6158,10 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None):
         # W73: the SAME rect the pre-filter used (the chunk + the 0.5 m
         # seam margin) — an unexpanded rect would drop/relocate a zone
         # whose sw only meets the chunk inside the margin.
-        r = _cr.derive_zone_camera(zones, i, spot=spot,
-                                   bounds=(spots[0] - M, spots[1] + M,
-                                           spots[2] - M, spots[3] + M))
+        bounds = (None if spots is None else
+                  (spots[0] - M, spots[1] + M,
+                   spots[2] - M, spots[3] + M))
+        r = _cr.derive_zone_camera(zones, i, spot=spot, bounds=bounds)
         if r is None:
             continue              # through-door (live rail) / math failure
         fixed.append((z, r))

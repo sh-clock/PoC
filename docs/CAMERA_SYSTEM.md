@@ -198,12 +198,16 @@ decomp tables" — end to end:
   chase/road-family representatives (labeled `camMvType` — a chase
   camera is never static in-game; the entry is the settled camera
   with Harry walking the road axis; Harry's feet at the world ground
-  y=0 for the chase family — the camera height is the hy-band CLAMP —
-  vs the band midpoint for FIX_ANG, whose camera sits AT the feet).
+  y=0 for every family — the camera height is the verbatim
+  mv_y_type clamp of vcAdjTgtMvVecYByCurNearRoad: the FIX_ANG lerp, the
+  SETTLE reverse lerp, the SELF_VIEW band clamp, or the CHASE
+  chara_top window; never the band midpoint).
   Through-door zones are skipped (the live rail; `--dms` for those).
-  The DR01FE zone-13 camera this produces (eye 53.0, 4.3, 53.2, watch
-  y 0.7) is EXACTLY the W69-verified water-dock camera (the reference
-  photo's elevated view down at the walkway + water).
+  The DR01FE zone-13 camera this produces (eye 53.0, 4.25, 53.1875 —
+  the Q4 grid: Q4(-4.3f) = -4.25 — watch y 0.6875) is the W69-verified
+  water-dock camera (the reference photo's elevated view down at the
+  walkway + water; the pre-Q4 value 4.3/53.2 was 5 cm off the game's
+  Q4(-4.3f) = -4.25).
 
 * **The engine** (all three players — the same TU): `Sh1x.camFixed[32]`
   (sh1_scene.c parse; malformed entries skipped, the engine domain

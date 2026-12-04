@@ -28,8 +28,10 @@ TWO LAYERS, both from the decomp (the ground truth; it compiles 1:1):
                   the isolated-fallback note in CAMERA_SYSTEM.md) —
                   derived with the GAME'S OWN settled math (camera_roads.derive_zone_camera — the
                   verbatim vc_main.c port + the documented representative
-                  policy: Harry at the zone's lim_sw center, hy-band
-                  midpoint, facing fix_ang_y, full-table arbitration).
+                  policy: Harry at the zone's lim_sw center, feet at the
+                  world ground y=0, facing fix_ang_y, full-table
+                  arbitration; the CAMERA height is the verbatim
+                  mv_y_type clamp — vcAdjTgtMvVecYByCurNearRoad).
                   The AUDIT view: every zone of every overlay, at the sw
                   center. The RIPPER re-derives per-room (the sw ∩ room
                   chunk intersection center — the room-local view).
@@ -172,8 +174,9 @@ def main():
                       "vcMakeIdealCamPosForFixAngCam :1952-2024 + the "
                       "fix-ang watch target :1418-1435; the chase/road "
                       "family vcMakeIdealCamPosUseVC_ROAD_DATA :2098-2212) "
-                      "at Harry = the zone's lim_sw center, hy = the "
-                      "zone's lim_rd hy-band midpoint, facing fix_ang_y "
+                      "at Harry = the zone's lim_sw center, feet y=0 "
+                      "(the camera height = the verbatim mv_y_type clamp "
+                      "of vcAdjTgtMvVecYByCurNearRoad), facing fix_ang_y "
                       "(FIX_ANG) or the road long axis (chase), FULL-table "
                       "arbitration with the isolated fallback",
         "overlays": {},
