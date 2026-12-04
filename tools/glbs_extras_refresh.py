@@ -37,6 +37,30 @@ W63 (v4a): two more stale-block classes ride the same mechanism:
                         RIP-9 (D4-4) propAnimPosed (ipd2gltf.py:7270)
                       The shipped GLB sets predate v48 and still carry both.
 
+W68-a6 (item iv, the W65-stress-4 corpus-uniformity finding):
+
+  * SH1X.env.particleCompile — carried by only 18/60 of the shipped
+                      wallpaper GLBs (the W59-era pre-PoC converter; the
+                      18 elevator-scene re-rips: ER FD/FE/FF x3 + HP 9),
+                      absent from the other 42. The current ipd2gltf.py
+                      never emitted it (git log -S proves). No engine
+                      reads it (PoC src/, wallpaper cpp/, wallpaper Java,
+                      lively: zero hits); the ONE consumer (camtrack.html
+                      sh1xEnvDefaults) re-derives the same value from the
+                      verbatim decomp lists when the key is absent
+                      (verified 493/493 vs the table, 18/18 GLB values
+                      vs the table, and both lists verbatim vs
+                      particle.c:64-73). Dropping it from the 18 restores
+                      the wallpaper corpus to 0/60 with zero semantic
+                      change (render A/B byte-identical).
+                      W68-v5 CORRECTION of a6's claim: the SAME 18/60
+                      carry the key in the PoC glbs_v33 corpus and 5/28 in
+                      glbs_anim, and 18/60 in the lively corpus — for
+                      repo-wide uniformity the SAME --w59 drop must be
+                      applied to those corpora too (coordinator queue;
+                      all checks above re-derived by v5 on the wallpaper
+                      18 + the PoC corpus census).
+
 This tool refreshes ONLY those blocks, in place, through the CURRENT
 ripper's own _room_env() / _room_prop_anims() (imported from
 tools/ipd2gltf.py — the same code path a re-emission runs), and REFUSES to
@@ -72,6 +96,10 @@ CHUNK_BIN = 0x004E4942
 
 ENV_ALLOWED_FIELDS = ("weather", "src")   # W63-f3: the ONLY editable env fields
 PLM_ALLOWED_FIELDS = ("version", "isLoaded")  # W63-v4a: the ONLY editable plm fields
+# W68-a6: the ONLY removable W59-vintage env key (REMOVED kind) — the
+# 18/60 corpus-uniformity fix; no emitter produces it, no engine reads it
+_W59_PARTICLE_COMPILE = re.compile(
+    r"^/scenes\[0\]/extras/SH1X/env/particleCompile$")
 # W63-v4a: the ONLY removable v48 write-only node extras (REMOVED kind)
 _V48_ADD_SEQ = re.compile(r"^/nodes\[\d+\]/extras/SH1X/add_seq$")
 _V48_POSED = re.compile(r"^/nodes\[\d+\]/extras/propAnimPosed$")
@@ -128,7 +156,7 @@ def walk_diff(a, b, path="", out=None):
     return out
 
 
-def refresh(path, do_env, do_anims, do_plm, do_v48, write):
+def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, write):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -196,6 +224,16 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, write):
             intended.append(f"v48 RIP-9: propAnimPosed dropped from {n_posed} "
                             "node extras")
 
+    # ---- W68-a6: SH1X.env.particleCompile dropped (the W59-vintage 18/60
+    # key; no engine reader, the camtrack consumer's fallback re-derives the
+    # identical value from the verbatim decomp lists — see the docstring) ----
+    if do_w59:
+        env = sh1x.get("env")
+        if isinstance(env, dict) and "particleCompile" in env:
+            del env["particleCompile"]
+            intended.append("env.particleCompile dropped (W59-vintage, "
+                            "no consumer reads it)")
+
     # ---- SH1X.propAnims completion (the W63-f3 attach fix rides through
     # _room_prop_anims; PRE-EXISTING entries must be emission-identical) ----
     if do_anims:
@@ -258,6 +296,10 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, write):
                 allowed.append(x)
             elif _V48_POSED.match(x[0]) and x[2] is True:
                 allowed.append(x)
+    if do_w59:
+        for x in d:
+            if x[1] == "REMOVED" and _W59_PARTICLE_COMPILE.match(x[0]):
+                allowed.append(x)
     bad = [x for x in d if x not in allowed]
     if bad or not d:
         for x in d:
@@ -290,14 +332,20 @@ def main():
     ap.add_argument("--v48", action="store_true",
                     help="drop the v48 write-only node extras (RIP-8 add_seq + "
                          "RIP-9 propAnimPosed)")
+    ap.add_argument("--w59", action="store_true",
+                    help="drop the W59-vintage SH1X.env.particleCompile key "
+                         "(the 18/60 wallpaper corpus-uniformity fix; no "
+                         "engine reader, consumer-fallback-identical)")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
-    if not (args.env or args.anims or args.plm or args.v48):
-        ap.error("need --env and/or --anims and/or --plm and/or --v48")
+    if not (args.env or args.anims or args.plm or args.v48 or args.w59):
+        ap.error("need --env and/or --anims and/or --plm and/or --v48 "
+                 "and/or --w59")
     changed = 0
     for p in args.glb:
-        if refresh(p, args.env, args.anims, args.plm, args.v48, args.write):
+        if refresh(p, args.env, args.anims, args.plm, args.v48, args.w59,
+                   args.write):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0

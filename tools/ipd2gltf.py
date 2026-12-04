@@ -3776,10 +3776,11 @@ class PlmObject:
 
 
 # v48 RIP-7 (D4-2): the old CONSUMER_IPD_MODEL_LAYERS cross-check table is
-# REMOVED. The consumer (fog_poc.c) deleted its hardcoded IPD_MODEL_LAYERS
-# name table in v24 (fog_poc.c:2850-2875 — "v24 reads the per-object ot_base
-# the converter emits ... the old NAME TABLE is gone"); the authoritative
-# contract is the per-node extras.ot_base this tool emits (SH1X_EXTRAS_SCHEMA).
+# REMOVED. The consumer deleted its hardcoded IPD_MODEL_LAYERS name table in
+# v24 (commit 2cf6676, "IPD_MODEL_LAYERS table REMOVED"; the table predates
+# the PoC repo's source-only import — no surviving tree carries it, so there
+# is no component:line to cite); the authoritative contract is the per-node
+# extras.ot_base this tool emits (SH1X_EXTRAS_SCHEMA).
 # The stale one-room-snapshot cross-check fired "NOT in the consumer's
 # IPD_MODEL_LAYERS table" for every object with field_B_1 != 0 absent from
 # the snapshot — 56 false problems across 5 of 6 rooms in the corpus, 0
@@ -5161,7 +5162,7 @@ class GltfBuilder:
                 # multiplies the sampled texel in stock viewers WITHOUT
                 # touching the extras contract or the texture image itself.
                 # (The PoC consumes baseColorFactor only for UNEXTURED
-                # materials — fog_poc.c:3119 — so its engine-exact water
+                # materials — sh1_sh1x_ot.c:292-317 — so its engine-exact water
                 # path is unaffected; no double-modulation.)
                 mat["pbrMetallicRoughness"]["baseColorFactor"] = \
                     list(tex_base_color)
@@ -6611,7 +6612,7 @@ def export_room(room, resolver, out_dir, include_unused=False, builder=None,
                                        else -1),
                         "objIdx": inst.obj_idx,
                         # v48 RIP-8 (D4-5): add_seq DROPPED — the consumer
-                        # parses it (fog_poc.c:2906 jint -> item.addSeq :2938)
+                        # parses it (sh1_sh1x_ot.c:96 jint -> item.addSeq :128)
                         # but NEVER reads item.addSeq (3 occurrences in all
                         # of fog_poc.c: the struct decl + two assignments); the
                         # draw order is reproduced structurally by the emission
