@@ -5563,3 +5563,143 @@ scenic DMS cameras stay the documented tool route
 (docs/CAMERA_SYSTEM.md section 2; the ripper-side DMS-in-EXTRAs is
 a FUTURE item — the DMS files are per-cutscene, not per-room, and
 none ship in the room corpus yet).
+
+# SESSION W70 (THE SECONDARY AUDIT WAVE) — the camera-port line audit: the settled-camera math CORRECTED vs the decomp (7 real-bug classes), the USA-build census (2312/591, not 2358/593), the NTSC 224 fov citations, the --cam CLI trap fixed both sides; the parallel-session reconciliation (the primary's fixed-angles feature re-based + re-censused + the JSON regenerated); the carried-backlog triage + the wallpaper seam family ported
+
+The W69/W70a camera port (tools/camera_roads.py) claimed a verbatim
+settled-camera port. The W70 audit fleet (7 line-audit agents + the
+verification wave) proved 7 real-bug classes against vc_main.c, every one
+decomp-cited. All fixes land as PoC#298 (the composed branch, verified by
+a 10/10 battery). The parallel-session collision (the primary's W70
+fixed-angles feature landed mid-wave) was reconciled: the feature's
+derivation lazy-loads camera_roads.settled_camera, so the fixes flow
+through; the census citations + the JSON snapshot were corrected on top.
+
+## 1. THE SETTLED-CAMERA MATH (the load-bearing corrections)
+- vcGetXZSumDistFromLimArea (vc_main.c:3014-3034): the C returns x+z
+  only when BOTH axes are outside; the single outside axis's distance
+  when one is inside; the shallower (max) of the two negative
+  inside-depths when both inside; negatives clamped to 0 for non-merge
+  roads (merge roads keep them — the callers at :1025/:1304/:1357 pass
+  VC_RD_MARGE_ROAD_F; :1975 passes false). The old port returned dx+dz
+  unconditionally (a literal no-op pass) — the road selection changed
+  at 4.75% of sampled positions (3269/68800).
+- The parser now pre-processes the #if/#else/#endif release gating
+  (22/43 tables carry PAL/NTSC variants; VER_USA is the decomp default,
+  version.h + Makefile:29; --version added). The census is the USA
+  build: 2312 zones / 591 FIX_ANG / 43 tables (the W69-era "2358 zones,
+  593" counted the 43 END terminators + the PAL-only entries; the
+  owner's order text carried the same stale numbers).
+- The ROAD_DATA maker: the blend far end ramps dflt->0.4 m (Q8(6.4f)
+  raw 1638 = Q12(0.4) in the q19_12 domain, continuous with the
+  hd>bmax branch :2214), NOT dflt->6.4; delta_y_clamped = max(0,
+  |cam_y-chara_y|-1.5) (~0.6 m at settle); the horizontal distance is
+  the 3D vwRet3DLength (:2181-2183).
+- SELF_VIEW: a real 0.18 m radius at eye+140 deg (extraViewMode) /
+  +170 deg (off) — the old "*0.0" dead math hid it (737 raw = Q12
+  LENGTH, not an angle); vy = head.vy + 0.07 (Y-DOWN).
+- FIX_ANG: the fwd loop iterates to convergence with the clamp inside
+  (the 2-iteration stop was up to 5.4 mm short).
+- The FOV citations: NTSC raster 320x224 / gsScreenHeight=224 (draw.c:35,
+  game_main.c:81, data.h:46-49, the half-fov math atan(112/224)
+  vc_main.c:1823) — fov 53.1301 = 2*atan(112/224); the old 120/240 was
+  the PAL constant (the VALUE was right, the derivation wrong). The DMS
+  converter: proj 205 -> 57.2992 deg (was 60.6865). e_LensFlareType is
+  0..5 (not 0..15). The zone-scan rd_type slicing was garbled
+  ("OAD/VENT/FFECT").
+- THE --cam CLI TRAP (the W69 record's own "found the hard way"):
+  empirically re-proven (a quoted single-word spec silently swallows the
+  FOLLOWING args — exit-0 garbage camera 30205/71680 px off), then
+  fixed BOTH sides: the engine accepts ONE argv word (spaces/commas,
+  strict count+junk validation; the separate-words form A/B
+  pixel-identical) and the tool + docs print the copy-paste-safe comma
+  form. The old trap invocations now render correctly with --userlight
+  effective.
+
+## 2. THE PARALLEL-SESSION RECONCILIATION (the primary's W70a feature)
+The fleet's branches were cut pre-feature (defc79f); the primary's
+fixed-angles feature (3a3b978) landed mid-wave. Re-based + propagated
+(the verification agent fetched the real remote — the local-clone
+stale-origin pitfall is real): ipd2gltf.py lazy-loads the fixed
+settled_camera (no re-implementation — verified); the census citations
+corrected in ipd2gltf.py/gen_camera_table.py/sh1_scene.c/camtrack.html/
+CAMERA_SYSTEM.md; gen_camera_table.py fovSrc 224/112;
+camera_paths_table.json REGENERATED (2312/591 self-test; 35/579 FIX_ANG
+cameras moved — 16 road-selection winner changes, max 81.4 m — + 19
+small 12-180 mm + the map0_s00 PAL/NTSC variant fixes).
+THE CORPUS FOLLOW-UP (the primary's gate): the refreshed GLBs embed
+pre-fix cameras — 47/176 embedded room cameras (37/88 GLBs) MOVE under
+the fixed derivation (max 155.66 m, THRF9FE z35, the winner class); fov
+identical everywhere; DR01FE's zone-13 water camera byte-identical
+(the W69 reference view stands). The refresh tool already reports the
+vintage drift — re-run glbs_extras_refresh.py --w70-cams + the twin
+sync.
+
+## 3. THE WATER CASE (the W69 claims, re-derived)
+The 1440x1080 row-profile correlation CONFIRMED (new cam 0.855-0.876
+vs the W60 hand-tuned 0.466-0.475; claimed 0.875/0.471). The native
+320x224 claim (0.696/0.682) does NOT reproduce under 14 documented
+method variants — the claim UNDERSTATES the game cam; recorded as
+unreproducible. The case's meanDiff 1365.5 (claimed 1365) and the
+ferris attribution corrected (ferris 2226.4 / wheelchair 1234.8 /
+bin 1092.0 / fan_array 382.0 — the W69 entry's order implied ferris
+1234.8). The case string now carries the tool's exact 6-dp output (the
+1 mm watch-z delta was a W68-era transcription artifact, proven by
+running the tool at 7302b69: it always printed 50.573).
+
+## 4. THE CARRIED BACKLOG (the triage: 9 OPEN / 8 CLOSED / 1
+UNVERIFIABLE-FROM-RECORD) — the top item EXECUTED
+- THE SEAM FAMILY F-2..F-8 (wallpaper #85): 21 hunks ported from the
+  fixed software twin into sh1_hw_render.c ONLY (+85/-16; the Q8
+  truncating family, the (szQ8 & ~3) > 6400 E-1 mask, the !it->nbMerged
+  E-03-1 guard, the FXDBG 8->12 fields, 13 twin comment mirrors).
+  Software-neutral PROOF: the host bench binary byte-identical on the
+  NEW main (b22d33f6 both sides); the seam TU compiles -DSH1_HW_RENDER=1
+  -Wall -Wextra -Wformat rc=0; a semantic harness passes. Android
+  CI + a device A/B remain (needs the NDK). The lively twin has no HW
+  seam (0 C# hits — nothing to mirror).
+- lively#32: the .gitignore gate-litter (/shots/, /wp_a.png/,
+  /tim_out/ — the W68-f1 mechanism).
+- STILL OPEN (the next session's queue, re-derived with evidence):
+  ER02FC re-emission (the ONE stale corpus GLB — 8/8 collision
+  polygons pre-v43 triggerFlagIdx; uniform across the 3 corpora;
+  surgically derivable from the GLB itself); ERFDFF ring 5/8 (the 3
+  missing IPDs ERFC00/ERFD00/ERFE00 proven obtainable on the CDN BG
+  set); the world_map.c->map.c citation drift (~24 sites);
+  ?dayenv/?nightenv num()-canonical; ER01FE ungated-boot + W59-F
+  (window-box snow — UNVERIFIABLE-FROM-RECORD: the original branch
+  was never pushed; a backlog-quality finding in itself).
+- CLOSED (verified this session): waterTex note, W59-G, rotGlbDefault,
+  V289 empty-string, battery_callgrind, SH1_PORT.md pin,
+  particleCompile 0/60+0/28+0/60+0/60 fresh counts, the JS water-beam
+  band.
+
+## 5. THE REGRESSION SWEEP + THE RECORD CORRECTIONS
+Main defc79f sweep: ALL GREEN (PoC build 1bd95f16/451,232B 0-warn —
+the 33.93->33.96 bumps are metadata-only; lively twin byte-identical;
+wallpaper bench da9aa0ae; anim suite 25/25; lively gates all PASS
+exact; camtrack 5 JS blocks + importmap valid; CI GREEN; 0 open PRs).
+RECORD CORRECTIONS for the W69 entry (left as written — history): the
+photo set download/photos_2026-12-05_w68/ is committed NOWHERE (the
+"8 files, VLM verified" claim is unfalsifiable from the repo — photo
+sets should be committed or the claims dropped); "ZERO stragglers" was
+false (audit/w68-worklog-f4, PR #297's branch, still stands on the
+remote — opened 18 min BEFORE the claim; housekeeping: delete the
+merged branch); the ferris attribution (§3 above); "wallpaper v1.35.x"
+was stale at write time (1.36.0 landed 37 min before).
+
+## 6. THE PRs (all OPEN for the primary; NOT self-merged)
+- PoC#298 audit/w70-camera-fixes-rebased @ 06c3af2 (8 commits on
+  832fc8e): the math/census/fov fixes + the CLI trap + the propagation
+  + the regenerated JSON. Battery 10/10 (build 0-warn; 3 --cam forms
+  pixel-identical; error battery 7/7; census 2312/591; water case exit
+  0; OPEN.DMS/DWSTWY verified; backward-compat render pixel-identical
+  vs main's binary).
+- wallpaper#85 audit/w70-seam-family @ 8fc6380 (on f131ab2): §4 above.
+- lively#32 audit/w70-a6-gitignore @ b3c23ae0 (on core-separation
+  1d4744ed): §4 above.
+- The waves: a1-a7 (the line audit + the triage + the regression),
+  v1-v3 (compose/verify/port), v4 (re-base/propagate/quantify); the
+  v5 launch failed on the tool deadline — its load-bearing items were
+  covered by v4 + the coordinator (the camtrack JS check on the new
+  main, the importmap validation).
