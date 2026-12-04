@@ -86,7 +86,10 @@ AREA_USE_DIST = {  # vcMakeFarWatchTgtPos (vc_main.c:1706-1717); TINY 2.8,
 AREA_WATCH_CIR = {  # vcMakeNormalWatchTgtPos (vc_main.c:1448-1463)
     "VC_AREA_TINY": (1.0, 3.0), "VC_AREA_SMALL": (1.0, 3.0),
 }
-AREA_BLEND = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2185-2199)
+AREA_BLEND = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2185-2199:
+    #  TINY (0.7,2.0); any size < VC_AREA_WIDE (0.7,3.0); else (2.0,5.0).
+    #  Enum order TINY=0 SMALL=1 WIDE=2 OUTDOOR=3, enums.h:90-96 — only
+    #  TINY/SMALL/WIDE occur in the 43 camera_paths tables.)
     "VC_AREA_TINY": (0.7, 2.0), "VC_AREA_SMALL": (0.7, 3.0),
     # >= VC_AREA_WIDE (default): (2.0, 5.0); default_cam_dist 2.5 likewise
 }
@@ -396,9 +399,10 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
     face_glb_xz: an (x,z) GLB point Harry looks at (derives the decomp
       eye yaw robustly — recommended), OR eye_yaw_dec: decomp yaw degrees.
     side: the cam_chara2ideal_ang_y lock side for road cams (+/-12°,
-      vc_main.c:2105-2117 — the angle locks to whichever side of the
+      vc_main.c:2117-2133 — the angle locks to whichever side of the
       base angle the camera entered from; +/- is the two settled states).
-    head_h: eye/head height above the feet (only used by SELF_VIEW).
+    head_h: the head-bone reference height above the feet (only used by
+      SELF_VIEW; the C takes it from the live model, vcMakeHeroHeadPos).
 
     Returns a dict: road, cam_glb (eye), watch_glb (target), fovDeg,
     lens_flare, and the internal decomp-frame values for audit.
@@ -432,14 +436,20 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
     # ---- the ideal camera position (vcAutoRenewalCamTgtPos dispatch,
     #      vc_main.c:1838-1860) -----------------------------------------
     if cam_mv == "VC_MV_SELF_VIEW":
-        # vcMakeIdealCamPosByHeadPos (vc_main.c:1925-1950): the camera at
-        # the head, offset ~64.8°*Q12(1) toward behind (the in-game look
-        # mode). The exact offset needs the live bone matrix; the settled
-        # eye is the head itself + 0.07 up (extraViewMode) — reported as
-        # an approximation with the head height parameter.
-        yaw = _norm360(eye_yaw + 64.8)
-        cam = (hx + math.sin(_rad(yaw)) * 0.0,
-               (hy - head_h) - 0.07, hz + math.cos(_rad(yaw)) * 0.0)
+        # vcMakeIdealCamPosByHeadPos (vc_main.c:1925-1950), verbatim:
+        # the camera at the head reference, offset Q12_ANGLE(64.8f) —
+        # 64.8/360 = 0.18 m in the Q12 length domain — toward
+        # chara_eye_ang_y + 140° (config.extraViewMode on: the in-game
+        # look mode, the only player-activated path, vc_main.c:1937-1941);
+        # + 170° and +0.10 m when extraViewMode is off (vc_main.c:1942-
+        # 1946 — the 4 zone-declared VC_MV_SELF_VIEW roads, map7_s00..
+        # s03, run there). vy = head.vy + 0.07: 0.07 m BELOW the head
+        # reference (Y-DOWN). The head itself needs the live bone matrix
+        # (vcMakeHeroHeadPos, vc_util.c:174-194) — approximated by head_h.
+        yaw = _rad(_norm360(eye_yaw + 140.0))
+        r = 64.8 / 360.0  # Q12_ANGLE(64.8f) as a Q12 length == 0.18 m
+        cam = (hx + r * math.sin(yaw),
+               (hy - head_h) + 0.07, hz + r * math.cos(yaw))
         approx = "SELF_VIEW eye ≈ Harry's head (bone-driven in-game)"
     elif cam_mv == "VC_MV_FIX_ANG":
         # vcMakeIdealCamPosForFixAngCam (vc_main.c:1952-2024), verbatim:
@@ -450,23 +460,29 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         _, dx, dz = vc_get_xz_sum_dist(hx, hz, rmin_x, rmax_x, rmin_z, rmax_z, False)
         d_x, d_z = abs(dx), abs(dz)
         offset_dist = max(d_x, d_z) / 2.0 + 1.5      # (max>>1) + Q12(1.5)
-        # chara_to_cam_dist: the settled FIX_ANG camera has converged onto
-        # its ideal -> the distance the C computes from the LIVE cam equals
-        # the ideal distance itself; cam_offset_forward = 0 at >= 7 m,
-        # ramps (d-7)/-5.5*0.7 between 1.5..7, else 0.7. For the settled
-        # state the forward offset self-consistently resolves: iterate 2x.
-        fwd = 0.7
-        for _ in range(2):
-            b_yaw = _rad(_norm360(fix_y + 180.0))
-            ix = hx + fwd * math.sin(_rad(eye_yaw)) + offset_dist * math.sin(b_yaw)
-            iz = hz + fwd * math.cos(_rad(eye_yaw)) + offset_dist * math.cos(b_yaw)
-            c2c = math.hypot(ix - hx, iz - hz)
-            fwd = 0.0 if c2c >= 7.0 else (
-                (c2c - 7.0) / -5.5 * 0.7 if c2c > 1.5 else 0.7)
+        # chara_to_cam_dist: the C measures the LIVE camera
+        # (vc_main.c:1998-2000) — at settle that is this ideal itself
+        # (after the lim_rd clamp, vc_main.c:2023), so cam_offset_forward
+        # is a fixed point: 0 at >= 7 m, (d-7)/-5.5*0.7 in (1.5, 7),
+        # else 0.7 (vc_main.c:2002-2013); iterate it out (verified
+        # unique; a 2-pass stop was up to ~5.4 mm short of it).
         b_yaw = _rad(_norm360(fix_y + 180.0))
-        cam = (hx + fwd * math.sin(_rad(eye_yaw)) + offset_dist * math.sin(b_yaw),
-               hy,   # ideal_pos->vy = chara_pos.vy (vc_main.c:2009)
-               hz + fwd * math.cos(_rad(eye_yaw)) + offset_dist * math.cos(b_yaw))
+        e = _rad(eye_yaw)
+        fwd = 0.7
+        for _ in range(64):
+            ix = hx + fwd * math.sin(e) + offset_dist * math.sin(b_yaw)
+            iz = hz + fwd * math.cos(e) + offset_dist * math.cos(b_yaw)
+            cx, cz = vc_adjust_xz_in_lim_area(ix, iz, road["rd"])
+            c2c = math.hypot(cx - hx, cz - hz)
+            fwd_new = 0.0 if c2c >= 7.0 else (
+                (c2c - 7.0) / -5.5 * 0.7 if c2c > 1.5 else 0.7)
+            if abs(fwd_new - fwd) < 1e-9:
+                fwd = fwd_new
+                break
+            fwd = fwd_new
+        cam = (hx + fwd * math.sin(e) + offset_dist * math.sin(b_yaw),
+               hy,   # ideal_pos->vy = chara_pos.vy (vc_main.c:2021)
+               hz + fwd * math.cos(e) + offset_dist * math.cos(b_yaw))
         camx, camz = vc_adjust_xz_in_lim_area(cam[0], cam[2], road["rd"])
         cam = (camx, cam[1], camz)
         approx = None
@@ -475,9 +491,9 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
                          "_DOOR_CAM_PARAM, vc_main.c:836-870) — use --dms "
                          "for scripted shots"}
     else:
-        # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2098-2212), verbatim:
+        # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2098-2223), verbatim:
         base = _norm360(eye_yaw + 180.0)
-        # the settled angle locks at base +/- 12 (vc_main.c:2105-2117)
+        # the settled angle locks at base +/- 12 (vc_main.c:2117-2133)
         ang = _norm360(base + side * ANGLE_DELTA_RANGE)
         dflt = AREA_DEFAULT_CAM_DIST.get(area, 2.5)
         ix = hx + dflt * math.sin(_rad(ang))
@@ -485,16 +501,28 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         iy = top_y - 0.4
         iy = max(min(iy, road["lim_rd_max_hy"]), road["lim_rd_min_hy"])
         # horizontal distance chara->road (the chara position clamped into
-        # the road, verbatim temp_x/temp_z pass)
+        # the road, verbatim temp_x/temp_z pass, vc_main.c:2176-2179)
         tx, tz = vc_adjust_xz_in_lim_area(hx, hz, road["rd"])
-        dy = abs(0.0)  # settled: cam_y and chara_y both converged (the
-        # delta_y_clamped term needs the live cam height; for the settled
-        # state on a hy-clamped road it is the clamp that dominates)
-        hd = math.hypot(tx - hx, tz - hz)
+        # delta_y_clamped (vc_main.c:2160-2170): |live cam y - chara y|
+        # - 1.5, clamped low at 0. At settle the live camera y IS this
+        # maker's y — chara_top_y - 0.4, itself clamped to lim_rd hy
+        # (vc_main.c:2151/2174) — so an un-y-clamped road gives
+        # 2.1 - 1.5 = 0.6 m, NOT 0. (If the y clamp bites the term
+        # shrinks; and the target-y movement pins — vcAdjTgtMvVecYBy-
+        # CurNearRoad, vc_main.c:2314-2352 — can move the settled cam y
+        # for mv_y_type SETTLE/FIX_ANG roads; the maker y is used here.)
+        dy = max(0.0, abs(iy - hy) - 1.5)
+        # the 3D length incl. that y term (vc_main.c:2181-2183)
+        hd = math.sqrt((tx - hx) ** 2 + dy * dy + (tz - hz) ** 2)
         bmin, bmax = AREA_BLEND.get(area, (2.0, 5.0))
         if bmax >= hd:
             if bmin < hd:
-                final = dflt + (6.4 - dflt) * (hd - bmin) / (bmax - bmin)
+                # the far end of the ramp is Q8(6.4f) = raw 1638 =
+                # Q12(0.4f) in final_cam_dist's q19_12 domain
+                # (vc_main.c:2205) — the distance blends DOWN from dflt
+                # to 0.4, continuous with the hd > bmax branch
+                # (Q12(0.4f), vc_main.c:2214)
+                final = dflt + (0.4 - dflt) * (hd - bmin) / (bmax - bmin)
             else:
                 final = dflt
         else:
