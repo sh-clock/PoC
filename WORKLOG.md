@@ -6352,3 +6352,53 @@ PoC: the camtrack {2,2} nightmare rule + the W74 WORKLOG. wallpaper:
 ER0201 day/night 7/4. lively: ER0201 7/4 + the zip re-sync + the
 --sync-root tool. The camtrack harness 30/30; the wallpaper bench 25/25;
 the fresh photo set replaces the W73 set (no accumulation).
+## W74 SECONDARY AUDIT (a4/a9) — RECORD CORRECTIONS + THE PHANTOM-TOOL LANDING
+Corrections to the entries above (history left as written, the 5677-5689
+precedent). Re-verified by a9 against the FINAL head b16250b:
+1. W73 §1's "scripts/audit_camera_verbatim.py" was NEVER committed (no
+   scripts/ dir in any PoC commit; the 4th phantom-tool occurrence: W72-F3
+   ×2 + the W71 A/B battery). The verified reconstruction now lands at
+   tools/tests/audit_camera_verbatim.py (the W72 camtrack_fixcam_audit.mjs
+   precedent): an independent regex parser (no camera_roads code),
+   resolving the tables' #if VERSION_... gates for VER_USA, matching every
+   zone by its lim_sw values. REWORKED BY a9 FOR THE FINAL TABLE: the four
+   post-landing waves re-derived the table with the Q4-grid + Q8_ANGLE
+   quantization (10046 coords / 4280 hy / 591 cameras), so the comparison
+   is on each initializer's BINARY value (Q4(x) = (s32)(x*16);
+   Q8_ANGLE(deg) = (q0_8)Q8_CLAMPED(deg/360)), not the float source
+   literal. Re-run green at b16250b: 43 tables / 2355 records (2312
+   zones + 43 sentinels, 591 FIX_ANG) / 0 missing / 0 extra / 0
+   non-flags / 0 flags / 0 idx — the §1 claims verified against the
+   FINAL table.
+2. W73 §6's "the corpus refresh (34 GLBs re-emitted)" — the artifact says
+   92: commit a8bca3d rewrote 92 GLB binaries (glbs/ 4 + glbs_anim/ 28 +
+   glbs_v33/ 60; 61 unique rooms), and §2.1's own "92/92" is the correct
+   count. No derivable census equals 34.
+3. W73 §4's "carries 25 slideDoor propAnims (DR1L/DR1R/DR3L/DR3R, the
+   multi-bay #1/#2/#3 variants)" — ERFDFE carries 25 propAnims of which
+   24 are slideDoor (DR1L/DR1R/DR2L/DR2R/DR3L/DR3R × 4 copies — the DR2
+   pair is missing from the enumeration) plus 1 stoneChoreo (STONE2_H):
+   "25 slideDoor" over-counts by one.
+4. W73 §5 + §10's photo set download/photos_2026-12-04_w73/ (7 files) is
+   STILL UNCOMMITTED at b16250b (no download/ path in any PoC/wallpaper/
+   lively commit; not on the CDN): the 6th always-uncommitted photo-set
+   citation (W66/W67/W68/W70/W71/W73); W68's was already ruled at WORKLOG
+   5683-5685 ("should be committed or the claims dropped"). The W74 a7
+   re-generation verifies the claims at the landed HEAD; the record-side
+   fix per the standing rule: land the fresh set (CDN or repo) or drop
+   the unfalsifiable file claims.
+5. W73 §4's "sharedFunc_800D15F0_3_s01 compiled into map3_s03/s04/s05 +
+   map7_s01 as well as the real map" — SIX overlays, not five: the shared
+   elevator event is also compiled into map7_s02 (map7_s02_2.c:3111,
+   header.c:71; eventParam 42, map_events.c:1448) — the a6 decomp census.
+6. W73 §4/C11's "SPU0100 FAN_HIDE array" — the map4_s02 fan object is
+   FAN0_HID (map4_s02.c:55; fanArray); FAN_HIDE (spinRng) is SU0203's
+   nightmare-school pair.
+7. W70's "scripts/bench/build_host_engine.sh" citation is CROSS-REPO: the
+   file lives in the WALLPAPER repo (bench/build_host_engine.sh), not a
+   PoC scripts/bench/ path. W71's cited "A/B battery" (:5774) has no name
+   and no landed file either (the PoC tracks zero scripts/ files) — the
+   same unfalsifiable-citation class as 1. above (a8's pattern table).
+DROPPED (a9): a4's proposed "625f924 → 625f524" sha-typo correction —
+   FALSE POSITIVE: W72 wave-2's line always read "625f524" (git log -S
+   "625f924" over the entire history: zero commits).
