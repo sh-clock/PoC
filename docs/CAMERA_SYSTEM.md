@@ -183,7 +183,10 @@ decomp tables" — end to end:
   `SH1X.cameras` per room GLB: the overlay's FULL verbatim `zones` (the
   unbiased copy) + `fixedAngles` filtered to THE ROOM's 40×40 m map
   chunk (`CHUNK_SIZE` ipd.h:19; the header grid cell n covers world
-  (n·40, (n+1)·40] per axis — the MAP_CHUNK_IDX algebra, game.h:41-59;
+  [n·40, (n+1)·40) per axis — the terrain grid's floor semantics
+  (world/map.c), stated in the event-code MAP_CHUNK_IDX_FROM_GRID
+  algebra's left-inclusive convention, game.h:41-59; the +0.5 m seam
+  margin makes the boundary convention immaterial either way;
   filter = lim_sw ∩ chunk, +0.5 m seam margin), derived AT THE ROOM
   (the sw ∩ chunk intersection center). FIX_ANG zones first, then the
   chase/road-family representatives (labeled `camMvType` — a chase
