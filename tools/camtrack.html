@@ -14514,11 +14514,15 @@ function addGameCamTrack(i) {
    * YXZ convention as the C twin's camdat_resolve_fixcams and
    * makeTrack's center default (atan2(-d[0], -d[2]) / DEG). */
   {
-    const dx = tr.lookAt[0] - tr.position[0],
-          dy = tr.lookAt[1] - tr.position[1],
-          dz = tr.lookAt[2] - tr.position[2];
-    tr.yawDeg = r4(Math.atan2(-dx, -dz) / DEG);
-    tr.pitchDeg = r4(Math.atan2(dy, Math.hypot(dx, dz)) / DEG);
+    /* the (position - lookAt) atan2 argument form: the degenerate
+     * lookAt==position resolves to atan2(0,0) = 0 (the identity),
+     * not atan2(-0,-0) = -pi (a 180-degree flip) — the same edge
+     * fix as the C twin's camdat_resolve_fixcams */
+    const dy = tr.lookAt[1] - tr.position[1];
+    tr.yawDeg = r4(Math.atan2(tr.position[0] - tr.lookAt[0],
+                              tr.position[2] - tr.lookAt[2]) / DEG);
+    tr.pitchDeg = r4(Math.atan2(dy, Math.hypot(tr.lookAt[0] - tr.position[0],
+                                               tr.lookAt[2] - tr.position[2])) / DEG);
   }
   tr.fovDeg = +fa.fovDeg > 0 ? r4(+fa.fovDeg) : 53.1301;
   tr.yawSpeedDegS = 0; tr.pitchSpeedDegS = 0;  /* the game camera is a still */
