@@ -16,6 +16,11 @@ needed to build or run the renderer.
 | `glb_attr_audit.py` / `glb_normal_stats.py` | GLB attribute/normal sanity statistics |
 | `pngstat.py` | PNG luminance/color statistics for render comparisons |
 | `camtest_tracks.json` | the 30-track corpus (all 8 types × look modes) used by the camera audits |
+| `fan_anim_check.py` | pixel proof the SH1X propAnims tick: two `--shot` renders one engine tick (1/30 s) apart with a frozen `--cam` — any diff is the prop anim (SU0203 FAN_HIDE) |
+| `camtrack_fixcam_audit.mjs` | the W70/W72 fixcam end-to-end gate (the reconstructed session-local original, provenance in the header): the editor's one-click game camera carries the game-angle euler through eval + export + re-import |
+| `verify_v32_glbs.py` | the v32 corpus check: every ripped room GLB carries scene-level `extras.SH1X.propAnims` |
+| `special_case_gifs.py` | v32 special-case motion evidence: deterministic shot replays → palette GIFs + numpy frame diffs (motion proof, no VLM) |
+| `audit_camera_verbatim.py` | the camera-zone verbatim audit (the W74 reconstruction of the W73 session-local phantom): every decomp camera_paths record matched against `camera_paths_table.json` — binary Q4/Q8_ANGLE values, flags verbatim |
 
 The engine's own deterministic self-test is simply running the binary:
 `./fog_poc --shot t=0` must produce a byte-identical PNG across runs —

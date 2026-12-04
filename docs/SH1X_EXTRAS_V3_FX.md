@@ -210,11 +210,21 @@ exists in a scanned PLM.
 
 Adjacency = filename grid. The ripper emits tag+chunkX/Z (already in
 v2 `header`) + `neighbors` (derived at build time from the rooms it
-ACTUALLY converted). Consumer rule (WorldMap_ChunkLoad, map.c:740-807):
-load neighbor room GLB when camera within 4.5m Q8 of the chunk edge
-(WorldMap_NextChunkLoadCheck :1045-1080) — wallpaper ONLY; PoC/camtrack
-ignore mapLink (their scenes are single-room by design). If the neighbor
-GLB file is absent → no load, no error, edge renders exactly as before.
+ACTUALLY converted). ENGINE rule (WorldMap_ChunkLoad, map.c:740-807):
+the engine streams the joined neighbor chunks when the camera comes
+within 4.5m Q8 of the chunk edge (WorldMap_NextChunkLoadCheck
+:1045-1080). v27+ consumer simplification (W74-a8 audit: this doc's old
+"wallpaper ONLY; PoC ignores" row predated the PoC port): ALL THREE
+engine runtimes (PoC sh1_main.c, the wallpaper + lively twins) call
+`sh1x_load_neighbors` once at scene boot and MERGE every PRESENT
+neighbor GLB found next to the active GLB (`--maplink 0` disables,
+regression A/B) — no per-edge proximity gate: merged neighbor items
+ride the always-drawn legacy path (buffer -1) and render STATIC (their
+own propAnims are not driven — documented v27 limitation). camtrack
+ignores mapLink (single-room authoring preview by design). If a
+neighbor GLB file is absent or unreadable → silent no-op: no load, no
+error, the edge renders exactly as before (fopen probe + the quiet
+parse variant skip the file individually).
 
 ## 5. userLight (FLASHLIGHT.md evidence — the engine recipe)
 
@@ -237,7 +247,7 @@ distinction = normal row + SetLightSourceXYZ (already in the PoC paths).
 | waterFloor (slot-0 CLUT) | emit clut15 (v37) | nibble-CLUT floor playback | same as PoC | floor preview |
 | lens flare spec | emit (tables are consumer-side constants; ripper emits flag only) | full sprite draw (BG_ETC embedded like snow) | same | preview toggle |
 | propAnims | emit catalog + posed nodes | 14 live driver ticks + cutscene/idle scaffolds | same | preview + authoring notes |
-| mapLink | emit tag/grid/neighbors | ignored (single-room) | load neighbors ≤4.5m edge | ignored |
+| mapLink | emit tag/grid/neighbors | merge present neighbors at boot (v27+, `--maplink 0` off; static always-drawn) | same as PoC | ignored (single-room) |
 | userLight | emit defaults | full impl (already 90% present) | same | authoring fields |
 
 ## Version bump (task 7)
