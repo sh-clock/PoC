@@ -234,9 +234,12 @@ def parse_camera_paths(text, version="USA"):
         if swv is None or rdv is None:
             continue  # not a camera-path record
         flags = re.findall(r"\.flags\s*=\s*([^;\n]+)", block)
+        # W72 (a6-F1): [^;\n]+ swallows the C separator comma before
+        # the newline — strip it so the field stays verbatim
+        # ("VC_RD_WARP_IN_OUT_FS", not "VC_RD_WARP_IN_OUT_FS,")
         e = {
             "sw": swv, "rd": rdv,
-            "flags": flags[0].strip() if flags else "",
+            "flags": flags[0].strip().rstrip(",").strip() if flags else "",
             "end": "VC_RD_END_DATA_F" in (flags[0] if flags else ""),
             # absent field == zero-initialized bitfield: the C zero value of
             # VC_AREA_SIZE_TYPE is VC_AREA_TINY (enums.h:90-98: TINY=0, SMALL=1)
@@ -604,14 +607,14 @@ def derive_zone_camera(entries, zi, spot=None):
                  at eye_yaw+180 ± 12, the locked side).
       height   — FIX_ANG zones: Harry's feet at the zone's lim_rd
                  hy-band MIDPOINT (the verbatim FIX_ANG rule puts the
-                 camera AT the feet y — vc_main.c:2009 — so the authored
+                 camera AT the feet y — vc_main.c:2021 — so the authored
                  band IS the floor the fixed camera lives on). The
                  chase/road family: Harry's feet at the decomp world
                  ground y=0 (the W69-verified dock level — the walkable
                  floors sit on the world ground; the zone table carries
                  no floor height, and the camera height is the BAND's
                  clamp anyway — vcMakeIdealCamPosUseVC_ROAD_DATA clamps
-                 top-0.4 into lim_rd_min/max_hy, vc_main.c:2111-2113 —
+                 top-0.4 into lim_rd_min/max_hy, vc_main.c:2151/:2174 —
                  e.g. the DR dock zone 13: feet 0, band [-4.3] -> the
                  camera 4.3 m ABOVE the walkway, the W69 reference view).
       arbitration — the FULL entries table (the game never sees one zone
