@@ -80,20 +80,32 @@ python3 -I tools/camera_roads.py --area DR --harry 49.2 0 50.0 --face 53.2 52.8
 ## 2. The special / scenic (cutscene) cameras
 
 Scenic angles are NOT in the camera-path tables at all — they are the
-**DMS cutscene camera track**. Each `ANIM/*.DMS` file (16 on the CDN) has
-a camera entry (`%CAM`, `s_DmsEntry`) whose keyframes
+**DMS cutscene camera track**. Each `ANIM/*.DMS` file (44 on the CDN — the
+same 44 the decomp's `FILE_ANIM_*_DMS` file enum references, and every
+one of them carries a `%CAM` entry) has a camera entry (`%CAM`,
+`s_DmsEntry`) whose keyframes
 (`s_DmsKeyframeCamera`, formats/dms.h:12-18 — 16 bytes: positionTarget
 Q7.8, lookAtTarget Q7.8, unusedAngle, projectionDistance) carry the exact
 camera position + look-at per playback frame, plus a **projection
 distance override** that passes verbatim to `vcChangeProjectionValue` →
-`SetGeomScreen` (chara/dms.c:145-182) — e.g. DWSTWY.DMS and OPEN.DMS both
-use 205 (a WIDER fov, 2*atan(120/205) = 60.69°, vs the 240 default).
+`SetGeomScreen` (chara/dms.c:145-182) — e.g. DWSTWY.DMS holds 205 across
+all 203 keyframes, and OPEN.DMS starts at 205 (its track then narrows,
+205→143..208; kf[72] = 153). The fov: the engine-native NTSC progressive
+mode is 320x224 (`gsScreenHeight = FRAMEBUFFER_HEIGHT_PROGRESSIVE = 224`,
+draw.c:35, booted by `Screen_Init(SCREEN_WIDTH, false)` at game_main.c:81;
+NTSC `SCREEN_GEOM_DIST = gsScreenHeight`, screen/data.h:46-49 — 240 is the
+PAL branch), so `fovY = 2*atan(112/proj)`: 205 → 57.30° (a WIDER fov than
+the 224 default's 2*atan(112/224) = 53.13°).
 
 The cutscene drivers feed them via `vcUserCamTarget(&g_Cutscene_
 CameraPositionTarget, ...)` + `vcUserWatchTarget(...)` (e.g.
 map2_s01_2.c:513-515, map7_s02_2.c:526-527). The camera tracks inter-
 polate between keyframes (`Dms_CameraKeyframeLerp`) at per-step rates
-(see CUTSCENE_LOADER_DESIGN.md §1 item 5).
+(see CUTSCENE_LOADER_DESIGN.md §1 item 5). `camera_roads.py` SAMPLES the
+RAW keyframes only — it does NOT apply the lerp or the
+`Dms_KeyframeIdxGet` hold-range mapping (chara/dms.c:199-218, 285-318);
+reproducing a per-playback-frame camera requires interpolating between
+the emitted samples at the event's per-step rate.
 
 ```
 python3 -I tools/camera_roads.py --dms OPEN.DMS [--frame N]
@@ -102,7 +114,10 @@ python3 -I tools/camera_roads.py --dms OPEN.DMS [--frame N]
 
 Validated against CUTSCENE_LOADER_DESIGN.md's independent OPEN.DMS parse
 (origin (−0.80, 0, +140.43), 73 camera keyframes, projDist 205 — exact
-match), and on DWSTWY.DMS (203 keyframes, origin (140,0,140)).
+match), and on DWSTWY.DMS (203 keyframes, origin (140,0,140)). (W70-a4
+audit note: the raw parse numbers re-derived exactly from the CDN files;
+the fov conversion here previously used the PAL 240-line half-height 120
+— corrected to the NTSC 320x224 half-height 112, draw.c:35.)
 
 ## 3. The remaining camera kinds (for completeness)
 

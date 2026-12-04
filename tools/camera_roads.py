@@ -704,13 +704,20 @@ def parse_dms(path):
     The DMS file stores RELATIVE offsets that Dms_HeaderFixOffsets relocates
     at load; on-disc they are file-relative, so we use them as-is (the
     project's CUTSCENE_LOADER_DESIGN.md proved this for OPEN.DMS).
+
+    A truncated/garbage file fails with a clean message (never a traceback).
     """
     d = open(path, "rb").read()
+    if len(d) < 0x2C:  # s_DmsHeader + the INLINE camera entry = 44 B (dms.h:53-64)
+        sys.exit(f"{path}: not a DMS file ({len(d)} B < the 44 B header + camera entry)")
     is_init, chr_n, seg_n = d[0], d[1], d[2]
     seg_off, = struct.unpack_from("<I", d, 8)
     ox, oy, oz = struct.unpack_from("<iii", d, 12)    # origin, Q23.8
     cam_off = 28  # 0x1C: cameraEntry is INLINE in the header (dms.h:64),
                   # not a pointer — kf_n@0x1C, pad, name@0x20, ptrs@0x24/0x28
+    if seg_off + 4 * seg_n > len(d):  # s_DmsSegment = 4 B (dms.h:46-50)
+        sys.exit(f"{path}: not a DMS file ({seg_n} segments @0x{seg_off:x} "
+                 f"overrun the {len(d)} B file)")
     segs = []
     for i in range(seg_n):
         s, c = struct.unpack_from("<hh", d, seg_off + 4 * i)
@@ -718,6 +725,10 @@ def parse_dms(path):
     kf_n, = struct.unpack_from("<h", d, cam_off)
     hold_n = d[cam_off + 2]
     hold_off, kf_off = struct.unpack_from("<II", d, cam_off + 8)
+    # s_DmsHoldRange = 6 B (dms.h:23-28); s_DmsKeyframeCamera = 16 B (dms.h:12-18)
+    if hold_off + 6 * hold_n > len(d) or kf_off + 16 * kf_n > len(d):
+        sys.exit(f"{path}: not a DMS file (camera entry: {hold_n} hold ranges @0x{hold_off:x} "
+                 f"+ {kf_n} keyframes @0x{kf_off:x} overrun the {len(d)} B file)")
     kfs = []
     for i in range(kf_n):
         o = kf_off + 16 * i    # s_DmsKeyframeCamera = 16 bytes (dms.h:12-18)
@@ -729,19 +740,32 @@ def parse_dms(path):
             "look": ((ox + lx) / 256.0, (oy + ly) / 256.0,
                      (oz + lz) / 256.0),
             # projectionDistance passes VERBATIM to vcChangeProjectionValue
-            # -> SetGeomScreen (dms.c:179-181) — the raw screen-distance
-            # number (240 = the engine default), NOT a scaled meter value.
+            # -> SetGeomScreen (dms.c:179-181) — the raw GTE screen-distance
+            # number (224 = the NTSC default: gsScreenHeight, screen/data.h:49
+            # + draw.c:35; 240 is only the PAL branch, screen/data.h:47), NOT
+            # a scaled meter value.
             "proj": float(pj),
         })
     origin = (ox / 256.0, oy / 256.0, oz / 256.0)
     return origin, segs, kfs, (hold_n, hold_off)
 
 
-def dms_fov_deg(proj_m):
+def dms_fov_deg(proj):
     """The DMS projection distance -> the PoC vertical fovDeg.
 
-    SetGeomScreen(proj) with the 320x240 screen: fovY = 2*atan(120/proj)."""
-    return math.degrees(2.0 * math.atan(120.0 / proj_m)) if proj_m > 0 else 53.1301
+    SetGeomScreen(proj) on the ENGINE-NATIVE NTSC progressive mode — the
+    PoC's default 320x224 --res (sh1_main.c:1317): the drawing area is
+    FRAMEBUFFER_HEIGHT_PROGRESSIVE = 224 lines (GsDRAWENV.clip.h,
+    draw.c:42-43), so the GTE screen half-height is 224/2 = 112 (the engine's
+    own half-angle math uses gsScreenHeight/2 — vc_main.c:1823):
+        fovY = 2*atan(112/proj)
+    The NTSC default proj = SCREEN_GEOM_DIST = gsScreenHeight = 224
+    (screen/data.h:46-49 + draw.c:35 + game_main.c:81's progressive boot)
+    gives 2*atan(112/224) = 53.1301 deg — the SAME 53.1301 the generic
+    cameras emit. (120/240 — the 240-line SCREEN_HEIGHT raster — is the
+    PAL branch of SCREEN_GEOM_DIST, screen/data.h:47; the PoC already
+    rejected the stale PAL constant 120 — sh1_env.c:685, sh1_water.c:88.)"""
+    return math.degrees(2.0 * math.atan(112.0 / proj)) if proj > 0 else 53.1301
 
 
 # ---------------------------------------------------------------------------
@@ -799,13 +823,21 @@ def main():
                          " conditionals (default USA, the decomp's build)")
     ap.add_argument("--dms", help="a DMS cutscene file -> the scenic cameras")
     ap.add_argument("--frame", type=int,
-                    help="one DMS keyframe index (default: sample every 30)")
+                    help="one DMS keyframe index, 0..kf_n-1 "
+                         "(default: sample ~13 evenly spaced keyframes)")
     args = ap.parse_args()
 
     if args.dms:
         origin, segs, kfs, holds = parse_dms(args.dms)
         print(f"# DMS camera track: {len(kfs)} keyframes, origin "
               f"({origin[0]:.2f}, {origin[1]:.2f}, {origin[2]:.2f}) m (decomp Y-DOWN)")
+        # SAMPLES ONLY: the raw keyframes — the game's per-playback-frame
+        # camera is the Dms_CameraKeyframeLerp interpolation (chara/dms.c:199-218)
+        # through the Dms_KeyframeIdxGet hold-range mapping (chara/dms.c:285-318)
+        # at the event's per-step rates; this tool does not interpolate.
+        if args.frame is not None and not 0 <= args.frame < len(kfs):
+            sys.exit(f"--frame {args.frame} out of range "
+                     f"(0..{len(kfs) - 1} for this file)")
         idxs = ([args.frame] if args.frame is not None
                 else list(range(0, len(kfs), max(1, len(kfs) // 12))))
         for i in idxs:
@@ -814,7 +846,7 @@ def main():
             p = (k["pos"][0], -k["pos"][1], -k["pos"][2])
             l = (k["look"][0], -k["look"][1], -k["look"][2])
             fov = dms_fov_deg(k["proj"])
-            print(f"#   kf[{i:3d}] proj={k['proj']:.3f} m  fovY={fov:.4f}")
+            print(f"#   kf[{i:3d}] proj={k['proj']:.3f}  fovY={fov:.4f}")
             print(f'--cam "{p[0]:.3f} {p[1]:.3f} {p[2]:.3f} '
                   f'{l[0]:.3f} {l[1]:.3f} {l[2]:.3f} {fov:.4f}"')
         return
