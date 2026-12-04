@@ -6067,3 +6067,102 @@ zones[].flags still carry the comma (the pre-addendum tools) — one
 --w70-cams pass after PoC#301 merges; (c) the wallpaper sh1_sh1x_ot.c
 waterAdd parse re-expression (v3b F-1, zero behavioral difference); (d)
 the W70-era version gaps (v33.97 / v1.37.0: no tags, no releases).
+
+# SESSION W73 — THE CAMERA-ZONE VERBATIM PASS (the owner's "still broken camera zones — copy them verbatim") + THE DEFAULT-ENV LEAK FIX + THE PR GATE (6 PRs merged)
+
+The owner's report: the camera zones are STILL broken and must be copied
+verbatim; the animated scenes' DEFAULT environments must be the game's own
+(no daytime sewer water, no daylight nightmare fans, the elevator doors with
+the nightmare hospital/Nowhere around them); the new PRs checked + merged.
+
+## 1. THE PR GATE (the sole merger; all 6 verified + MERGED)
+- PoC#301 (the W70 addendum): the flags separator fix + the regenerated
+  table. VERIFIED independently: the table diff is EXACTLY the 2355
+  trailing-comma strips (a recursive JSON compare: 2355 diffs, all the
+  `flags` field, zero other changes); my own independent C-block audit
+  (scripts/audit_camera_verbatim.py — a separate regex parser matching
+  every zone by its lim_sw values) found 0 missing records and 0
+  non-flags mismatches across all 43 tables. MERGED (8e3b9af).
+- PoC#300 (the W72 aim fix + hardening + harness): VERIFIED — the fixCam
+  path now writes the game-angle euler; a hand-built camdat (fixed track,
+  fixCam 1 on DR01FE) renders BYTE-IDENTICAL to the authored euler track
+  (md5 f848b648... both, fov matched) — the aim fix proven at the pixel
+  level; the build is 0-warning. MERGED.
+- wallpaper#86 (the twin) + #87 (the .orig chore): #86 merged clean; #87's
+  twin portion was the older pre-degenerate-fix sync, so the merge conflict
+  in sh1_camdat.c was resolved to the #86 engine (the chore — the 3 .orig
+  deletions + the *.orig ignore — landed intact). MERGED.
+- lively#33 + #34: the same twin + the zip-repack tool; the #34 conflict
+  resolved to the #33 engine. MERGED.
+
+## 2. THE CAMERA ZONES — THE VERBATIM PASS (the real fixes)
+1. THE FLAGS: the post-#301 corpus refresh (glbs_extras_refresh.py
+   --w70-cams, 92/92 GLBs) — the shipped zones[].flags are now the exact C
+   initializer text (0 trailing commas; verified in DR01FE and by the
+   independent audit). The corpus refresh also carried the two derivation
+   fixes below.
+2. THE FIX_ANG CAMERA HEIGHT (the load-bearing fix): the old derivation
+   put the camera at the hy-band MIDPOINT. The decomp
+   (vcAdjTgtMvVecYByCurNearRoad, vc_main.c:2291-2352) pins the settled
+   FIX_ANG camera y to lerp(min_hy, max_hy, near_ratio) with
+   near_ratio = clamp((7 - clamp(to_chara_dist,1.2,7))*0.1724, 0, 1)
+   (min_tgt_y == max_tgt_y == the lerp, so the clamp ALWAYS returns it).
+   The midpoint is exact only for the 531/591 min==max bands; for the 60
+   banded zones it floated the camera by up to (max-min)/2 — 2.25 m
+   measured on the regenerated table (62 cameras moved; the MAP1_S00
+   [-5.5,-1.9] school band was 1.8 m off). Now verbatim.
+3. THE FIX_ANG WATCH TARGET: the C adds Q8_TO_Q12(vec) = x16, so the
+   binary's watch point is 4.0 m along the fix-ang ray (vc_main.c:1436-
+   1440). The old port exported 0.25 m (the same AIM, but a watch point
+   0.25 m from the eye — it reads as a degenerate camera in the editor).
+   Now exported at the verbatim 4.0 m; the aim (and therefore every
+   render) is unchanged.
+4. THE REFERENCE CAMERA SURVIVES: DR01FE zone 13 (the W69 reference-
+   verified water camera) is BYTE-IDENTICAL before/after (eye 53.0,4.3,
+   53.2; the --fixcam 1 render md5 8fb69cf3... both) — the fixes only move
+   the banded FIX_ANG zones, never the reference view.
+
+## 3. THE DEFAULT-ENV LEAK (the "daytime previews" root cause)
+--no-camdat-env was documented as "the camdat (auto or explicit) supplies
+the CAMERA TRACK ONLY", but the env gates checked only !camdatAuto (the
+auto-discovery flag) — an EXPLICIT --camdat still folded its env pair,
+flashlight and boot weather over the room's own SH1X.env. Reproduced: the
+HP0100 elevator with an explicit night camdat booted {6,3} (dark) instead
+of the room's {2,2} (day); with the fix it boots {2,2} and the render is
+the bright hospital interior. Fixed in all three engines (PoC sh1_main.c,
+the wallpaper + lively twins): a single camdatEnvOn = hasEnv && !auto &&
+!envOff gate replaces the nine scattered conditions. VERIFIED: the PoC
+build 0-warning; the wallpaper host bench BUILD OK + the anim suite 25/25
+PASS 0 FAILURES; the lively gates (nested-props PASS, yaml OK).
+
+## 4. THE ELEVATOR SURROUNDINGS + THE WINDMILL/FAN DISTINCTION
+- THE NIGHTMARE ELEVATOR IS PRESENT AND ANIMATED: ERFDFE (MAP7_S01, the
+  Nowhere elevator) carries 25 slideDoor propAnims (DR1L/DR1R/DR3L/DR3R,
+  the multi-bay #1/#2/#3 variants) and boots its own {7,4} nightmare env
+  — the render (photo 07) shows the blood-stained door frame in the dark,
+  NOT a daytime-fog-hidden scene. HP0100 (MAP3_S01, the REAL hospital 1F)
+  is the day-lit {2,2} variant by design — the shared elevator function
+  (sharedFunc_800D15F0_3_s01) is compiled into map3_s03/s04/s05 (the
+  nightmare hospital) and map7_s01 (Nowhere) as well as the real map.
+- THE WINDMILLS VS THE LARGE FANS: THRF906's WHEEL1_H/WHEEL2_H are the
+  WHEELCHAIR WHEELS in the day prologue alley (map0_s00_2.c:1188-1240 —
+  they spin while !EventFlag_24, i.e. in the DAY fog+snow; verified in the
+  decomp and in photo 05). The NIGHT-ONLY large fans are SPU0100's
+  nightmare-town FAN_HIDE array (map4_s02, {6,3}); photo 04 shows them in
+  the dark. The defaults are the game's own in both cases.
+
+## 5. THE FRESH PHOTO SET (download/photos_2026-12-04_w73/, 7 files)
+01 the DR01FE water at the game camera, the DEFAULT (dark) env; 02 the
+same with the programmable light (the flashlight pool on the water); 03
+the APU0002 carousel at its night default; 04 the SPU0100 fan array at its
+night default; 05 the THRF906 wheelchair-wheels alley at its day-prologue
+default; 06 the HP0100 real-hospital elevator at its room-original {2,2}
+day default (the leak fix visible); 07 the ERFDFE nightmare elevator at
+its {7,4} default (the nightmare surroundings present). No accumulation:
+this set replaces the W71 set.
+
+## 6. THE STATE
+PoC main: the 6 PRs merged + the camera fixes + the env fix + the corpus
+refresh (34 GLBs re-emitted). wallpaper: the twin engine + the 60-GLB sync
++ the bench 25/25. lively: the twin engine + the 60-GLB source-dir sync +
+the surgical 2.zip repack (64 entries, 60 GLBs, 0 drift). All pushed.

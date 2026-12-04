@@ -497,7 +497,25 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
                hy,   # ideal_pos->vy = chara_pos.vy (vc_main.c:2021)
                hz + fwd * math.cos(e) + offset_dist * math.cos(b_yaw))
         camx, camz = vc_adjust_xz_in_lim_area(cam[0], cam[2], road["rd"])
-        cam = (camx, cam[1], camz)
+        # W73 (the verbatim FIX_ANG camera height): the ideal y is the
+        # feet, but vcAdjTgtMvVecYByCurNearRoad (vc_main.c:2291-2352)
+        # pins the settled camera y into the lim_rd hy band:
+        #   near_ratio = clamp((7 - clamp(to_chara_dist, 1.2, 7)) *
+        #                      0.1724, 0, 1)
+        #   tgt_y = clamp(cam_tgt_pos.y + mv, lerp(min_hy, max_hy,
+        #                       near_ratio), <the same lerp>)
+        # min_tgt_y == max_tgt_y == the lerp, so the clamp ALWAYS returns
+        # the lerp (the feet y never survives for a FIX_ANG road). At
+        # settle cam_tgt_pos == this ideal (x, z), so to_chara_dist is
+        # the horizontal Harry->camera distance below. The old derivation
+        # used the band MIDPOINT — exact only when min == max (531/591
+        # FIX_ANG zones); for the 60 banded zones it floated the camera
+        # by up to (max-min)/2 (1.8 m on the MAP1_S00 [-5.5,-1.9] band).
+        dist = min(7.0, max(1.2, math.hypot(camx - hx, camz - hz)))
+        near_ratio = min(1.0, max(0.0, (7.0 - dist) * 0.1724))
+        cam_y = (road["lim_rd_min_hy"] * (1.0 - near_ratio) +
+                 road["lim_rd_max_hy"] * near_ratio)
+        cam = (camx, cam_y, camz)
         approx = None
     elif cam_mv == "VC_MV_THROUGH_DOOR":
         return {"error": "THROUGH_DOOR needs the live rail (vcSetTHROUGH"
@@ -553,10 +571,11 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         # UP in the Y-DOWN frame: vec.vy = -r*sin(pitch)), ang.vy =
         # fix_ang_y is the yaw. The C then adds Q8_TO_Q12(vec)
         # (vc_main.c:1438-1440) = x16 -> the binary's watch offset is
-        # 4.0 m along the ray; 0.25 here gives the SAME aim direction
-        # (only the ray direction reaches the PoC look-at).
+        # 4.0 m along the ray (W73: exported VERBATIM — the old 0.25
+        # shortcut kept the aim but shipped a watch point 0.25 m from
+        # the eye, which reads as a degenerate camera in the editor).
         fx, fy = road["fix_ang_x"], road["fix_ang_y"]
-        r = 0.25
+        r = 4.0
         entou = r * math.cos(_rad(fx))
         vy = -r * math.sin(_rad(fx))
         vx = entou * math.sin(_rad(fy))
@@ -605,18 +624,21 @@ def derive_zone_camera(entries, zi, spot=None):
                  faces the zone's ROAD LONG AXIS (walking along the road —
                  the road's purpose; the settled road camera sits behind
                  at eye_yaw+180 ± 12, the locked side).
-      height   — FIX_ANG zones: Harry's feet at the zone's lim_rd
-                 hy-band MIDPOINT (the verbatim FIX_ANG rule puts the
-                 camera AT the feet y — vc_main.c:2021 — so the authored
-                 band IS the floor the fixed camera lives on). The
-                 chase/road family: Harry's feet at the decomp world
-                 ground y=0 (the W69-verified dock level — the walkable
+      height   — Harry's feet at the decomp world ground y=0 for every
+                 family (the W69-verified dock level — the walkable
                  floors sit on the world ground; the zone table carries
-                 no floor height, and the camera height is the BAND's
-                 clamp anyway — vcMakeIdealCamPosUseVC_ROAD_DATA clamps
-                 top-0.4 into lim_rd_min/max_hy, vc_main.c:2151/:2174 —
-                 e.g. the DR dock zone 13: feet 0, band [-4.3] -> the
-                 camera 4.3 m ABOVE the walkway, the W69 reference view).
+                 no floor height). The CAMERA height is the verbatim
+                 clamp, not the feet: the chase/road family clamps
+                 chara_top-0.4 into lim_rd_min/max_hy
+                 (vcMakeIdealCamPosUseVC_ROAD_DATA, vc_main.c:2151/:2174
+                 — e.g. the DR dock zone 13: feet 0, band [-4.3] -> the
+                 camera 4.3 m ABOVE the walkway, the W69 reference view);
+                 the FIX_ANG family pins the settled y to
+                 lerp(min_hy, max_hy, near_ratio) with near_ratio from
+                 the Harry->camera distance (vcAdjTgtMvVecYByCurNearRoad,
+                 vc_main.c:2338-2346 — W73: the old band-midpoint policy
+                 was exact only for the 531 min==max bands and floated
+                 the 60 banded zones by up to 1.8 m).
       arbitration — the FULL entries table (the game never sees one zone
                  in isolation); if the spot is won by an overlapping zone,
                  a 5x5 grid inside lim_sw is scanned for the first spot
@@ -636,10 +658,7 @@ def derive_zone_camera(entries, zi, spot=None):
         spot = ((sw[0] + sw[1]) / 2.0, (sw[2] + sw[3]) / 2.0)
 
     def _at(x, z):
-        if e["cam_mv_type"] == "VC_MV_FIX_ANG":
-            hy = (e["lim_rd_min_hy"] + e["lim_rd_max_hy"]) / 2.0
-        else:
-            hy = 0.0   # the world ground (the policy note above)
+        hy = 0.0   # the world ground (the policy note above)
         # the facing per camera family (the policy above); settled_camera
         # takes GLB coords + a GLB (x,z) face point (the (x,-y,-z) map).
         if e["cam_mv_type"] == "VC_MV_FIX_ANG":
@@ -678,7 +697,7 @@ def derive_zone_camera(entries, zi, spot=None):
         # zone's record still defines a camera — derive it ISOLATED
         isolated = True
         if e["cam_mv_type"] == "VC_MV_FIX_ANG":
-            hy = (e["lim_rd_min_hy"] + e["lim_rd_max_hy"]) / 2.0
+            hy = 0.0
             yaw = _norm360(e["fix_ang_y"])
         else:
             hy = 0.0
