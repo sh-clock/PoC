@@ -6155,7 +6155,8 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None):
             if hi_x < lo_x or hi_z < lo_z:
                 continue          # the switch zone never enters this room
             spot = ((lo_x + hi_x) / 2.0, (lo_z + hi_z) / 2.0)
-        r = _cr.derive_zone_camera(zones, i, spot=spot)
+        r = _cr.derive_zone_camera(zones, i, spot=spot,
+                                   bounds=spots)
         if r is None:
             continue              # through-door (live rail) / math failure
         fixed.append((z, r))

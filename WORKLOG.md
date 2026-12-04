@@ -6166,3 +6166,44 @@ PoC main: the 6 PRs merged + the camera fixes + the env fix + the corpus
 refresh (34 GLBs re-emitted). wallpaper: the twin engine + the 60-GLB sync
 + the bench 25/25. lively: the twin engine + the 60-GLB source-dir sync +
 the surgical 2.zip repack (64 entries, 60 GLBs, 0 drift). All pushed.
+
+## 7. THE AUDIT WAVE (3 parallel agents; all findings fixed)
+- AGENT A (the FIX_ANG math vs the decomp): found the load-bearing dispatch
+  bug — vcAdjTgtMvVecYByCurNearRoad switches on the road's mv_y_type, NOT
+  cam_mv_type (vc_main.c:2314). Of the 591 FIX_ANG cameras only 51 ride
+  mv_y_type FIX_ANG; 22 ride SETTLE (the REVERSED lerp), 5 CHASE (the
+  chara_top band), 513 SELF_VIEW (min==max, coincident). The W73 first cut
+  applied the FIX_ANG lerp to all — 27 cameras had a wrong settled y (up to
+  0.725 m). FIXED: the four branches ported verbatim (FIX_ANG lerp, SETTLE
+  reverse lerp, SELF_VIEW clamp, CHASE abs_ofs_y>>2 band), the constant
+  706/4096 (TO_FIXED(0.1724f,12), not the decimal), and the Q8_ANGLE
+  quantization (the table literal is pre-quantization; the game runs the
+  Q0.8 grid — 591 cameras re-derived, up to 0.97 deg / ~7 cm at the 4 m
+  watch). Regenerated: 120 overlay cameras moved, max 0.725 m.
+- AGENT B (the camdatEnvOn gate, all three engines): the W73 gate is
+  COMPLETE for the boot path (every cd.env* read gated; the three patches
+  mechanically identical; camdatEnvOff==0 behavior unchanged; the GLB-env
+  fallback traced). RESIDUAL FIXED: the legacy cd.nighton / cd.flashlighton /
+  cd.lightOn flags still folded under --no-camdat-env (the doc promises
+  "the CAMERA TRACK ONLY") — now gated by !camdatEnvOff in all three.
+  Documented (latent, out of scope): the lively live-switch path
+  (run_window_lively) reads the camdat env without the gate — the shipped
+  LivelyInfo.json passes no arguments, and the CLI flag is not mirrored
+  outside main(); a file-scope mirror is the fix if that path ever matters.
+- AGENT C (the corpus + twins): 92/92 GLBs' zones == the table (5159
+  records, canonical-serialized identical); flags 0/5159 trailing commas;
+  fixedAngles counts consistent; wallpaper 60/60 + lively 60/60 + 2.zip
+  60/60 byte-identical; the DR01FE zone-13 reference camera exact. FOUND
+  AND FIXED: 6/185 chase entries had eyes up to 39.8 m OUTSIDE their room
+  chunk — the fallback 5x5 winner scan ranged the zone's FULL lim_sw, not
+  the room chunk. derive_zone_camera() now takes the room-chunk bounds,
+  clamps the scan to lim_sw ∩ chunk, and returns None for a zone that wins
+  nowhere inside the chunk (room-local emission); the 6 entries are gone
+  (the post-fix scan: 0 out-of-chunk eyes). Also noted (pre-existing, not
+  part of the GLB sync): the wallpaper and lively camdat.json files differ
+  (62,744 B vs 48,363 B) — a separate camdat-authoring divergence.
+- THE RE-VERIFICATION AFTER THE FIXES: the PoC build 0-warning; the
+  wallpaper host bench BUILD OK + the anim suite 25/25 PASS 0 FAILURES; the
+  lively gates (nested-props PASS, yaml OK); the 2.zip repack 64 entries /
+  60 GLBs / 0 drift; the DR01FE reference camera byte-identical (md5
+  8fb69cf3...); HP0100 boots its room-original {2,2}.

@@ -214,7 +214,18 @@ def parse_camera_paths(text, version="USA"):
 
         def ang(name):
             m = re.search(r"\." + name + r"\s*=\s*Q8_ANGLE\(\s*([-\d.]+)f?\s*\)", block)
-            return _f(m.group(1)) if m else None
+            if not m:
+                return None
+            # W73: the C macro Q8_ANGLE(deg) = Q8_CLAMPED(deg/360) =
+            # CLAMP((s32)((deg/360)*256), 0, 255) (fixed_point.h:303-304,
+            # :455-465) — the table value IS the Q0.8 grid, a 1.40625 deg
+            # lattice. The raw literal (e.g. 330.0f) is pre-quantization;
+            # the game runs 234 -> 329.0625 deg. Emit the quantized degrees
+            # (the 4.0 m watch and the ideal x/z both scale with the angle,
+            # so the old raw-literal port was up to 0.97 deg / ~7 cm off).
+            deg = _f(m.group(1))
+            q8 = min(255, max(0, int(deg / 360.0 * 256.0)))
+            return q8 * 360.0 / 256.0
 
         def word(name):
             m = re.search(r"\." + name + r"\s*=\s*([A-Za-z_0-9]+)", block)
@@ -499,22 +510,42 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         camx, camz = vc_adjust_xz_in_lim_area(cam[0], cam[2], road["rd"])
         # W73 (the verbatim FIX_ANG camera height): the ideal y is the
         # feet, but vcAdjTgtMvVecYByCurNearRoad (vc_main.c:2291-2352)
-        # pins the settled camera y into the lim_rd hy band:
-        #   near_ratio = clamp((7 - clamp(to_chara_dist, 1.2, 7)) *
-        #                      0.1724, 0, 1)
-        #   tgt_y = clamp(cam_tgt_pos.y + mv, lerp(min_hy, max_hy,
-        #                       near_ratio), <the same lerp>)
-        # min_tgt_y == max_tgt_y == the lerp, so the clamp ALWAYS returns
-        # the lerp (the feet y never survives for a FIX_ANG road). At
-        # settle cam_tgt_pos == this ideal (x, z), so to_chara_dist is
+        # clamps the settled camera y — and it DISPATCHES ON THE ROAD'S
+        # mv_y_type, NOT cam_mv_type (vc_main.c:2314). A FIX_ANG camera
+        # may ride any mv_y_type: 51 FIX_ANG / 22 SETTLE / 5 CHASE / 513
+        # SELF_VIEW in the VER_USA tables (the SELF_VIEW ones all have
+        # min==max bands, so the branches coincide there). The four
+        # branches, verbatim:
+        #   FIX_ANG:   min_tgt_y = lerp(min_hy, max_hy, r); max = min
+        #   SETTLE:    min_tgt_y = lerp(max_hy, min_hy, r); max = min
+        #              (the REVERSED lerp — vc_main.c:2329-2334)
+        #   SELF_VIEW: min = min_hy, max = max_hy (a real clamp)
+        #   CHASE/default: abs_ofs_y = max(0,(to_chara_dist-0.3)>>2);
+        #              min = (top-abs_ofs_y)-0.25, max = (abs_ofs_y+top)-0.25
+        # with r = near_ratio = clamp((7 - clamp(to_chara_dist,1.2,7)) *
+        # 706/4096, 0, 1) — the C's Math_MultiplyFloatPrecise constant is
+        # TO_FIXED(0.1724f,12) = 706 (Q12), not the decimal 0.1724.
+        # At settle cam_tgt_pos == this ideal (x, z), so to_chara_dist is
         # the horizontal Harry->camera distance below. The old derivation
-        # used the band MIDPOINT — exact only when min == max (531/591
-        # FIX_ANG zones); for the 60 banded zones it floated the camera
-        # by up to (max-min)/2 (1.8 m on the MAP1_S00 [-5.5,-1.9] band).
-        dist = min(7.0, max(1.2, math.hypot(camx - hx, camz - hz)))
-        near_ratio = min(1.0, max(0.0, (7.0 - dist) * 0.1724))
-        cam_y = (road["lim_rd_min_hy"] * (1.0 - near_ratio) +
-                 road["lim_rd_max_hy"] * near_ratio)
+        # used the band MIDPOINT — exact only when min == max.
+        d_raw = math.hypot(camx - hx, camz - hz)
+        dist = min(7.0, max(1.2, d_raw))
+        near_ratio = min(1.0, max(0.0, (7.0 - dist) * (706.0 / 4096.0)))
+        mn_hy, mx_hy = road["lim_rd_min_hy"], road["lim_rd_max_hy"]
+        mvy = road.get("mv_y_type", "VC_MV_CHASE")
+        if mvy == "VC_MV_FIX_ANG":
+            cam_y = mn_hy * (1.0 - near_ratio) + mx_hy * near_ratio
+        elif mvy == "VC_MV_SETTLE":
+            cam_y = mx_hy * (1.0 - near_ratio) + mn_hy * near_ratio
+        elif mvy == "VC_MV_SELF_VIEW":
+            cam_y = min(max(hy, mn_hy), mx_hy)
+        else:   # VC_MV_CHASE / default (vc_main.c:2316-2326)
+            # (to_chara_dist - Q12(0.3)) >> 2 on the raw (unclamped) Q12
+            # distance: floor((d_q12 - 1229) / 4) / 4096 m
+            abs_ofs_y = max(0.0, math.floor((d_raw * 4096.0 - 1229.0) / 4.0)
+                            / 4096.0)
+            cam_y = min(max(hy, (top_y - abs_ofs_y) - 0.25),
+                        (abs_ofs_y + top_y) - 0.25)
         cam = (camx, cam_y, camz)
         approx = None
     elif cam_mv == "VC_MV_THROUGH_DOOR":
@@ -611,7 +642,7 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
 # 2b. THE PER-ZONE REPRESENTATIVE CAMERA (the W70 EXTRAs derivation)
 # ---------------------------------------------------------------------------
 
-def derive_zone_camera(entries, zi, spot=None):
+def derive_zone_camera(entries, zi, spot=None, bounds=None):
     """The game's settled camera for ONE zone at a representative spot.
 
     THE POLICY (the derivation documented in SH1X.cameras.derivation):
@@ -646,6 +677,15 @@ def derive_zone_camera(entries, zi, spot=None):
                  switch area (event/shadowed data) is derived ISOLATED
                  (the game's own math on its record alone) and flagged.
 
+    bounds   — optional (x0, x1, z0, z1) room-chunk rect (the room-local
+                emission). The fallback winner scan is then confined to
+                lim_sw ∩ bounds, and a zone that wins NOWHERE inside the
+                room chunk returns None (its camera is not room-local —
+                the old full-sw scan could place the representative spot,
+                and therefore the camera, tens of metres outside the
+                room: the W73 audit found 6 such chase entries, up to
+                39.8 m out).
+
     Returns None for THROUGH_DOOR (needs the live rail — use --dms) or a
     math failure; else {**settled_camera result, "spot": (x, z), "zone": zi,
     "isolated": bool}.
@@ -679,12 +719,19 @@ def derive_zone_camera(entries, zi, spot=None):
             not any(winner is e for winner in [select_road(
                 entries, spot[0], spot[1], False)[0]]):
         # the spot is lost to an overlapping zone (or empty math) — scan
-        # the zone's own sw for the first spot it wins
+        # the zone's own sw (clamped to the room chunk when room-local)
+        # for the first spot it wins
         sw = e["sw"]
+        sx0, sx1, sz0, sz1 = sw[0], sw[1], sw[2], sw[3]
+        if bounds is not None:
+            sx0, sx1 = max(sx0, bounds[0]), min(sx1, bounds[1])
+            sz0, sz1 = max(sz0, bounds[2]), min(sz1, bounds[3])
+        if sx1 < sx0 or sz1 < sz0:
+            return None          # the zone never enters this room chunk
         for i in range(5):
             for j in range(5):
-                fx = sw[0] + (sw[1] - sw[0]) * (0.1 + 0.2 * i)
-                fz = sw[2] + (sw[3] - sw[2]) * (0.1 + 0.2 * j)
+                fx = sx0 + (sx1 - sx0) * (0.1 + 0.2 * i)
+                fz = sz0 + (sz1 - sz0) * (0.1 + 0.2 * j)
                 if select_road(entries, fx, fz, False)[0] is e:
                     r = _at(fx, fz)
                     spot = (fx, fz)
@@ -693,6 +740,8 @@ def derive_zone_camera(entries, zi, spot=None):
                 continue
             break
     if r is None or "error" in r:
+        if bounds is not None:
+            return None          # room-local: not this room's camera
         # shadowed everywhere in its own sw (or a degenerate rect): the
         # zone's record still defines a camera — derive it ISOLATED
         isolated = True
