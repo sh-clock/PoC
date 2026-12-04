@@ -143,14 +143,15 @@ running renderer.
 
 | Path | What it is |
 |---|---|
-| `src/fog_poc.c` | the engine — single-file C99 software rasterizer |
+| `src/fog_poc.c` | the engine — the unity-build stub: the single C99 translation unit that `#include`s the `sh1_*.c` components |
+| `src/sh1_*.c` | the 24 engine components (the W66 core separation of the former monolith) |
 | `src/*.h` | embedded engine data (snow/rain TIM sprites, font, sine table) |
 | `input/` | sample base rip files (IPD/TIM/PLM) + camdat tracks the converter turns into the shipped GLBs |
 | `tools/` | `ipd2gltf.py`, `camtrack.html` + asset-prep utilities |
 | `tools/tests/` | audit & regression harnesses (see `tools/tests/README.md`) |
 | `shots/` | runtime shot output (never tracked — see .gitignore) |
-| `docs/` | SH1X extras schema, cutscene loader design, changelog archive |
-| `MODES_GUIDE.md`, `AUDIT.md` | mode inventory, engine audit trail |
+| `docs/` | SH1X extras schema + FX design docs |
+| `MODES_GUIDE.md`, `AUDIT.md`, `CUTSCENE_LOADER_DESIGN.md` | mode inventory, engine audit trail, cutscene loader design |
 | [TOOLS.md](TOOLS.md) | how to use the tools on your own copy of the game |
 | [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) | sources, projects and references |
 

@@ -1411,7 +1411,7 @@ const SHCore = (function () {
         this.light.intensity = lightWeight;
       } else {
         /* v41 (CT-IMPL fix 4): the AUTHORED beam — the engine's authored-
-         * light branch VERBATIM (fog_poc.c:5698-5726): sh_light_dir_from_rot
+         * light branch VERBATIM (sh1_billboard.c:403-477): sh_light_dir_from_rot
          * (the VERBATIM func_8003F4DC rot math — Q12_ANGLE trunc, the RAW
          * sine LUT, the (x,-y,-z) engine->glTF axis map) over the authored
          * rot when present, the fixed -15deg default otherwise; mode 1
@@ -1429,7 +1429,7 @@ const SHCore = (function () {
           const evz = shR(t * shMathCos(ry), 12);  /* (int64)t*cos >> 12         */
           const evx = shR(t * shMathSin(ry), 12);  /* (int64)t*sin >> 12         */
           d0 = evx;                                /* B-10: sh_light_dir_from_rot */
-          d1 = -evy;                               /* (fog_poc.c:5187-5197): the  */
+          d1 = -evy;                               /* (sh1_env.c:926-952): the  */
           d2 = -evz;                               /* glTF dir (evx,-evy,-evz)    */
         } else {
           d0 = SH_LIGHT_DIR_CAM_Q12[0];
@@ -1449,7 +1449,7 @@ const SHCore = (function () {
       }
 
       /* v41 (CT-IMPL fix 4): the AUTHORED WORLD light position — the
-       * engine's mode-1 branch VERBATIM (fog_poc.c:6350-6353: L->pos =
+       * engine's mode-1 branch VERBATIM (sh1_billboard.c:530-534: L->pos =
        * (int)(g_userLightWorld * 4096.0f)) — follow "world" lights the
        * geometry from its OWN position, not the camera's eye. Otherwise
        * the v6 user directive stands (light position == camera position
@@ -1562,11 +1562,21 @@ const SHCore = (function () {
        * flicker break that throws one statement earlier). The updatePose-
        * scope twin is ULp (:1457) — the SAME `this.userLight || null`
        * object the W54 form meant. */
-      if ((!ULp || (!ULp.hasRot && ULp.mode !== 1)) &&
-          this.waterPlaneY > -1e8) {
+      /* W68-a6 (the W59 band + mode-gate re-sync vs the C): the engine twin
+       * (sh1_billboard.c:428-457) aims this default beam ONLY for the
+       * NO-authored-light mode-0 anchor (`!rotIsAuthored &&
+       * g_userLightMode == 0`): an AUTHORED follow:'camera' light boots
+       * mode 2 (sh1_main.c:2590-2591, v40 A-F3) and a follow:'world' light
+       * mode 1 — neither takes the beam. The old `!ULp.hasRot &&
+       * ULp.mode !== 1` form armed it for authored camera-follow lights
+       * too (the W54 JS gate was copied from the W54 C band, but the C's
+       * mode-2 exclusion predates it). W59 band: dy in (0.05, 6.0) — the
+       * SHORE anchor up to 6 m above the water (the walkway rail,
+       * sh1_billboard.c:437), superseding the pre-W59 -0.05..1.6 band. */
+      if (!ULp && this.waterPlaneY > -1e8) {
         const wy2 = L.pos[1] / 4096;             /* the anchor Y (m)    */
         const dy2 = wy2 - this.waterPlaneY;
-        if (dy2 > -0.05 && dy2 < 1.6) {
+        if (dy2 > 0.05 && dy2 < 6.0) {
           const lx2 = L.pos[0] / 4096, lz2 = L.pos[2] / 4096;
           const tx2 = (lx2 + camPos[0]) * 0.5, tz2 = (lz2 + camPos[2]) * 0.5;
           const ty2 = this.waterPlaneY + 0.3;
@@ -2682,7 +2692,7 @@ window.SHView = (function () {
     /* v41 (CT-IMPL fix 4): the AUTHORED USER LIGHT carrier — the editor
      * glue's per-frame resolution of the ACTIVE model's models[].light
      * (the analog of the engine's g_userLightMode/g_userLightHasRot/
-     * g_userLightRot/g_userLightWorld globals, fog_poc.c:5131-5159,
+     * g_userLightRot/g_userLightWorld globals, sh1_env.c:690-734,
      * resolved per-frame here because the LINE mode's travel pos moves).
      * null = the engine anchor (the legacy default). updatePose reads it. */
     userLight: null,
@@ -4583,7 +4593,7 @@ window.SHUI = (function () {
   function weatherName(n) {
     /* W55 (open queue "weatherName(-1) cosmetic"): -1 = NOTHING AUTHORED
      * (V53: no D0B18 transition armed — the room's boot recipe persists;
-     * the C twin keeps -1 as "no transition", fog_poc.c:3585-3593/3843-3851)
+     * the C twin keeps -1 as "no transition", sh1_camdat.c:234-243/490-500)
      * — a DISTINCT label, never 'none' (that is the EXPLICIT D0B18(0)
      * weather-off authoring, the 3x3 grid's own "None" cell). Display-only
      * helper: every call site (flashLock/toast2/nameEl) renders text. */
@@ -4834,7 +4844,7 @@ window.SHUI = (function () {
       amber to aim). <b>Line</b> = two endpoint spheres; the light travels start&#8594;end at the
       speed with the loop mode. Saved as <code>models[].light</code> (engine mode 1, the
       NULL-bone world light: the faithful preview lights the geometry from the light's OWN
-      position, fog_poc.c:6350-6353). The <b>legacy camera anchor</b> (offset/ahead) keeps
+      position, sh1_billboard.c:530-534). The <b>legacy camera anchor</b> (offset/ahead) keeps
       parsing &amp; exporting unchanged (tv_camdat.json's ahead:1.2). In DAY modes the light
       stays INERT exactly like the engine (lightMode None + the identical-pair auto-off rule).</div>
     <div class="lock-note" id="light-note"></div>
@@ -5844,7 +5854,22 @@ window.SHUI = (function () {
       const m = q.get('envpair').split(',').map(Number);
       if (m.length === 2 && m.every(isFinite)) { a = m[0]; b = m[1]; }
     }
-    if (q.has('preset')) { a = b = num('preset', 1); }
+    if (q.has('preset')) {
+      /* W68-a6 (the W66 V289 class, the remaining value params): the C
+       * parses --preset through cli_int's strict strtol (sh1_main.c:1598-
+       * 1610: "bad --preset (not a number: '%s')" + exit 1, then
+       * "bad --preset (0..20)" for out-of-range) — the old num() (+'')
+       * mapped a BARE ?preset= to 0 and authored the {0,0} pair. Same
+       * worldstage treatment as ?weather= above: the C's exact message
+       * as a toast, NOTHING applied. */
+      const rawP = q.get('preset');
+      const miP = /^\s*[+-]?\d+$/.exec(rawP);
+      const pn = miP ? parseInt(rawP, 10) : NaN;
+      if (!miP)
+        toast2('bad preset (not a number: \'' + rawP + '\') — ignored', 'err');
+      else if (pn >= 0 && pn <= 20) { a = b = pn; }
+      else toast2('bad preset=' + pn + ' (0..20) — ignored', 'err');
+    }
     if (a !== null) {
       a = Math.max(0, Math.min(20, a | 0));
       b = Math.max(0, Math.min(20, b | 0));
@@ -5943,7 +5968,19 @@ window.SHUI = (function () {
                ' (0..8: 0 none, 1-4 snow wind0-3, 5-8 rain wind0-3) — ignored', 'err');
       }
     }
-    if (q.has('lensflare')) { U.lensFlare = num('lensflare', 0); SV.setLensFlare(U.lensFlare); }
+    /* W68-a6: ?lensflare — the C's --lensflare is cli_int-strict + 0..5
+     * (sh1_main.c:1536-1549: "bad --lensflare (not a number: '%s')" /
+     * "bad --lensflare (0..5)"); the old num() authored 0 for a bare
+     * ?lensflare= and never rejected 6+. The worldstage treatment. */
+    if (q.has('lensflare')) {
+      const rawL = q.get('lensflare');
+      const miL = /^\s*[+-]?\d+$/.exec(rawL);
+      const ln = miL ? parseInt(rawL, 10) : NaN;
+      if (!miL)
+        toast2('bad lensflare (not a number: \'' + rawL + '\') — ignored', 'err');
+      else if (ln >= 0 && ln <= 5) { U.lensFlare = ln; SV.setLensFlare(ln); }
+      else toast2('bad lensflare=' + ln + ' (0..5) — ignored', 'err');
+    }
     if (q.has('flashlight')) SV.setFlashlight(q.get('flashlight') !== '0');
     if (q.has('no-flashlight')) SV.setFlashlight(false);
     if (q.has('ps1')) SV.setPsx(q.get('ps1') !== '0');
@@ -5955,9 +5992,32 @@ window.SHUI = (function () {
     if (q.has('fog')) SV.setEnabled(q.get('fog') !== '0');
     if (q.has('nofog')) SV.setEnabled(false);
     if (q.has('lightning')) SV.lightning();
-    if (q.has('t') && bridge && bridge.seek) bridge.seek(+q.get('t') || 0);
-    if (q.has('track') && bridge && bridge.selectTrackIdx)
-      bridge.selectTrackIdx(+q.get('track') | 0);
+    /* W68-a6: ?t / ?track — the C's --t is cli_dbl-strict (finite, no
+     * trailing garbage, >= 0; sh1_main.c:1760-1774: "bad --t (not a finite
+     * number)" / "bad --t (must be >= 0 seconds: '%s')") and --track is
+     * cli_int-strict + >= 0 (sh1_main.c:1874-1888) — the old +'' / |0
+     * coercions authored 0 for both a bare ?t=/?track= and ?track=abc. */
+    if (q.has('t') && bridge && bridge.seek) {
+      const rawT = q.get('t');
+      /* W68-v5: no trailing \s — strtod skips LEADING whitespace only;
+       * a trailing space is trailing garbage, rejected like the C. */
+      const ft = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.exec(rawT);
+      const tv = ft ? parseFloat(rawT, 10) : NaN;
+      if (!ft || !isFinite(tv))
+        toast2('bad t (not a finite number: \'' + rawT + '\') — ignored', 'err');
+      else if (tv < 0)
+        toast2('bad t (must be >= 0 seconds: \'' + rawT + '\') — ignored', 'err');
+      else bridge.seek(tv);
+    }
+    if (q.has('track') && bridge && bridge.selectTrackIdx) {
+      const rawTr = q.get('track');
+      const miTr = /^\s*[+-]?\d+$/.exec(rawTr);
+      const trn = miTr ? parseInt(rawTr, 10) : NaN;
+      if (!miTr)
+        toast2('bad track (not a number: \'' + rawTr + '\') — ignored', 'err');
+      else if (trn >= 0) bridge.selectTrackIdx(trn);
+      else toast2('bad track=' + trn + ' (must be >= 0) — ignored', 'err');
+    }
     syncEnvUI();
     syncWeatherUI();
   }
@@ -6975,7 +7035,7 @@ function trackToJSON(tr) {
     if (tr.lookMode === 'lazy') o.lazyRateDegS = r4(tr.lazyRateDegS == null ? 25 : tr.lazyRateDegS);   /* v9 + v9.1 default */
   } else if (tr.type === 'curve') {
     /* v45 audit (F-3): both C consumers take the FIRST 64 anchors
-     * (fog_poc.c:3366-3368 `if (n > 64) n = 64;`) — the same rule as the
+     * (sh1_camdat.c:305-306 `if (n > 64) n = 64;`) — the same rule as the
      * import sanitize's Math.min(rp.length, 64) below. The preview draws
      * every authored anchor (curveLUT is unbounded), so clamp at write
      * time: the exported camdat must match what the engine actually
@@ -6989,7 +7049,7 @@ function trackToJSON(tr) {
     if (tr.lookMode === 'lazy') o.lazyRateDegS = r4(tr.lazyRateDegS == null ? 25 : tr.lazyRateDegS);   /* v9 + v9.1 default */
   } else if (tr.type === 'polyline') {
     /* v45 audit (F-3): the polyline twin of the curve clamp above —
-     * fog_poc.c:3366-3368 `if (n > 64) n = 64;` (first 64 RAW entries,
+     * sh1_camdat.c:305-306 `if (n > 64) n = 64;` (first 64 RAW entries,
      * the same rule as the import sanitize's Math.min(rp.length, 64)). */
     o.points = tr.points.slice(0, 64).map(v3j);
     o.speedMS = r4(tr.speedMS);
@@ -7028,13 +7088,13 @@ function trackToJSON(tr) {
   } else {
     /* v45 audit (F-1): the fixed round-trip write-back — the same
      * lookMode/normalDirection/lazyRateDegS trio every other type emits
-     * above. The C parses all three for EVERY type (fog_poc.c:3298-3304,
+     * above. The C parses all three for EVERY type (sh1_camdat.c:215-223,
      * before the type switch), so a hand-authored fixed track must keep
      * them through import -> sanitizeTrack -> trackToJSON. undefined (an
      * editor-authored fixed track — makeTrack sets no lookMode) drops out
      * of JSON.stringify, so the editor's own exports stay byte-identical.
      * lookAt is deliberately NOT written: the C's fixed parse never reads
-     * it (fog_poc.c:3449-3470) and evalTrack's fixed branch is yaw/pitch
+     * it (sh1_camdat.c:384-407) and evalTrack's fixed branch is yaw/pitch
      * only — same fields the engine round-trips. */
     o.position = v3j(tr.position);
     o.yawDeg = r4(tr.yawDeg); o.pitchDeg = r4(tr.pitchDeg);
@@ -7091,7 +7151,12 @@ function sanitizeEnv(raw) {
     e.pair = [Math.max(0, Math.min(20, raw.pair[0] | 0)), Math.max(0, Math.min(20, raw.pair[1] | 0))];
   }
   /* v13: the Auto-Mode day/night presets (v40 B-B4: JV_NUM strict — the
-   * C requires type==JV_NUM, fog_poc.c:3163-3169/3390-3407) */
+   * PoC C parses NO dayEnv/nightEnv (its JV_NUM env-field gates are
+   * sh1_camdat.c:490-513: weatherTarget/bootWeather/lensFlare); the strict
+   * dayEnv/nightEnv consumer is the wallpaper Java twin's strictClamp
+   * (Sh1Camdat.java:292-293: 0..20, absent -> -1). W68-v5 citation
+   * correction: a6's sh1_camdat.c:490-513 cited lines that parse other
+   * fields — kept here as the pattern, twin cited for the fields.) */
   if (typeof raw.dayEnv === 'number') e.dayEnv = Math.max(0, Math.min(20, raw.dayEnv | 0));
   if (typeof raw.nightEnv === 'number') e.nightEnv = Math.max(0, Math.min(20, raw.nightEnv | 0));
   /* V53: weatherTarget -1..8 — -1 = nothing authored (no runtime
@@ -7107,7 +7172,7 @@ function sanitizeEnv(raw) {
   if (typeof raw.animsDemo === 'boolean') e.animsDemo = raw.animsDemo;
   return Object.keys(e).length ? e : null;
 }
-/* v40 audit (B-B4): jnum parity (fog_poc.c:549-552) — ONLY a JSON
+/* v40 audit (B-B4): jnum parity (sh1_json.c:217) — ONLY a JSON
  * number counts: strings/booleans/null take the default (the C's
  * JV_NUM strictness; the old `+v` coerced '2.5'→2.5, null→0, true→1).
  * ±Infinity (JSON.parse of 1e999 = the C's strtod→inf JV_NUM) flows to
@@ -7126,9 +7191,9 @@ function sanitizeLight(raw) {
    * parse ignores unknown keys — the mode fields are editor-carried) */
   if (raw.mode === 'fixed' || raw.mode === 'rotate' || raw.mode === 'line') l.mode = raw.mode;
   /* v41 audit (B-3): typeof-number gates on every element (the C's
-   * all-three-JV_NUM rule, fog_poc.c:3493-3495) — the old isFinite(+x)
+   * all-three-JV_NUM rule, sh1_camdat.c:543-545) — the old isFinite(+x)
    * coerced "1.5"->1.5 and true->1; ahead likewise (the C's jnum,
-   * fog_poc.c:3518). ±Infinity remains B-4's domain. */
+   * sh1_camdat.c:568). ±Infinity remains B-4's domain. */
   if (Array.isArray(raw.pos) && raw.pos.length >= 3 && raw.pos.slice(0, 3).every(x => typeof x === 'number' && isFinite(x)))
     l.pos = [raw.pos[0], raw.pos[1], raw.pos[2]];
   if (Array.isArray(raw.rot) && raw.rot.length >= 3 && raw.rot.slice(0, 3).every(x => typeof x === 'number' && isFinite(x)))
@@ -7145,7 +7210,7 @@ function sanitizeLight(raw) {
   if (raw.ahead != null && typeof raw.ahead === 'number' && isFinite(raw.ahead)) l.ahead = Math.max(0, raw.ahead);
   return Object.keys(l).length ? l : null;
 }
-/* v40 audit (B-B4): jvec3 parity (fog_poc.c:587-594) — ANY array with
+/* v40 audit (B-B4): jvec3 parity (sh1_json.c:314) — ANY array with
  * >=3 elements is accepted and read element-wise: number → itself,
  * true → 1, anything else (string/false/null) → 0, exactly the C's
  * calloc'd JValue.num (fog_poc.c:358-361, 492-494). The old
@@ -7173,7 +7238,7 @@ function sanitizeTrack(raw) {
    * room's boot recipe persists); absent/null/invalid = inherit the model
    * env default.
    * v41 audit (B-3): strict = typeof-number (the C's JV_NUM gate,
-   * fog_poc.c:3219-3225) — the old isFinite(+v) coerced "6"->6 and
+   * sh1_camdat.c:235-243) — the old isFinite(+v) coerced "6"->6 and
    * true->1 where the C rejects both (no D0B18 boot). ±Infinity stays
    * B-4's domain (isFinite rejects it; the C's JV_NUM inf flows to the
    * jint clamp) — unchanged here by design. */
@@ -7226,7 +7291,7 @@ function sanitizeTrack(raw) {
     tr.lookAt = vec3(raw.lookAt, tr.center.slice());
     tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
   } else if (type === 'curve') {
-    /* v41 audit (B-2): fog_poc.c:3266-3281 parity — ONE SLOT PER RAW
+    /* v41 audit (B-2): sh1_camdat.c:301-316 parity — ONE SLOT PER RAW
      * points[] entry: a non-array / <3-element entry coerces to the
      * [0,1,0] default anchor (the C's {0,1,0}) and the <2/>64 tests apply
      * to the RAW count. The old drop-then-validate diverged from the C on
@@ -7237,7 +7302,7 @@ function sanitizeTrack(raw) {
      * (number | true->1 | else 0) is already the C's calloc'd ->num. */
     const rp = Array.isArray(raw.points) ? raw.points : [];
     if (rp.length < 2) return null;             /* a curve needs at least 2 anchors (RAW count) */
-    const nPts = Math.min(rp.length, 64);       /* first 64 RAW (fog_poc.c:3270) */
+    const nPts = Math.min(rp.length, 64);       /* first 64 RAW (sh1_camdat.c:305) */
     tr.points = [];
     for (let i = 0; i < nPts; i++) {
       const v = vec3(rp[i], null);
@@ -7257,11 +7322,11 @@ function sanitizeTrack(raw) {
     tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
   } else if (type === 'polyline') {
     /* v41 audit (B-2): the polyline twin of the curve rule above —
-     * fog_poc.c:3266-3281 parity (one slot per RAW entry, malformed ->
+     * sh1_camdat.c:301-316 parity (one slot per RAW entry, malformed ->
      * [0,1,0], <2/>64 on the RAW count). */
     const rp = Array.isArray(raw.points) ? raw.points : [];
     if (rp.length < 2) return null;             /* a polyline needs at least 2 waypoints (RAW count) */
-    const nPts = Math.min(rp.length, 64);       /* first 64 RAW (fog_poc.c:3270) */
+    const nPts = Math.min(rp.length, 64);       /* first 64 RAW (sh1_camdat.c:305) */
     tr.points = [];
     for (let i = 0; i < nPts; i++) {
       const v = vec3(rp[i], null);
@@ -7335,23 +7400,23 @@ function sanitizeTrack(raw) {
     tr.lookAt = vec3(raw.lookAt, tr.center.slice());
     tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
   } else {
-    /* v40 audit (B-B10): the C parser's default is {1,1,0} (fog_poc.c:3305
+    /* v40 audit (B-B10): the C parser's default is {1,1,0} (sh1_camdat.c:386
      * `if (!jvec3(raw, "position", p)) { p[0] = 1; p[1] = 1; p[2] = 0; }`)
      * — the old [0,1,0] was the only default mismatch in the field-by-
      * field diff: a hand-edited fixed track without a position rendered
      * 1m apart between editor preview and engine. */
     tr.position = vec3(raw.position, [1, 1, 0]);
     /* v45 audit (F-1): the C parses lookMode / lazyRateDegS /
-     * normalDirection for EVERY type (fog_poc.c:3298-3304 — the three
+     * normalDirection for EVERY type (sh1_camdat.c:215-223 — the three
      * jstr/jnum reads sit BEFORE the type switch); the fixed branch was
      * the only one of the eight that dropped them. A hand-authored
      * {"type":"fixed","lookMode":"lazy","lazyRateDegS":30} keeps
-     * LOOK_LAZY in the engine (cam_update_track fog_poc.c:4369
+     * LOOK_LAZY in the engine (cam_update_track sh1_camera.c:721-745
      * rate-limits the orientation at <= lazyRateDegS) while the editor
      * preview turned at the outer turn.rateDegS=160, and trackToJSON
      * silently stripped the fields on round-trip.
      * camdat_parse_look_typed's fixed row is def=LOOK_PATH,
-     * allowCenter=0 (fog_poc.c:3240) — the same list as line/polyline. */
+     * allowCenter=0 (sh1_camdat.c:159) — the same list as line/polyline. */
     tr.lookMode = pick(raw.lookMode, ['path', 'lazy', 'point', 'fixed', 'normal'], 'path');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
@@ -7383,7 +7448,7 @@ function sanitizeDoc(raw) {
          * never reached by clearVisuals -> one orphaned, undisposed
          * THREE.Group per rebuildVisuals() (unbounded), plus the selTrack
          * first-match ambiguity. The engine never reads id (index-based
-         * --track N, fog_poc.c:3527-3537), so the least-surprise option:
+         * --track N, sh1_main.c:1874-1888), so the least-surprise option:
          * the FIRST occurrence keeps the authored id, every later
          * duplicate gets a fresh newId() (editor-authored ids are newId()
          * timestamps+random — collisions are a hand-edited-file class
@@ -7501,7 +7566,7 @@ function warnTracklessModels() {
 }
 /* v45 audit (F-3): >64 curve/polyline anchors are authorable and the
  * preview draws them all (curveLUT/polylineLUT are unbounded), but the
- * engine takes the FIRST 64 (fog_poc.c:3366-3368 `if (n > 64) n = 64;`)
+ * engine takes the FIRST 64 (sh1_camdat.c:305-306 `if (n > 64) n = 64;`)
  * and the editor's own import sanitize truncates the same way
  * (Math.min(rp.length, 64)) — a 70-anchor corridor polyline previewed
  * fine but played a different (truncated) path in the engine, and
@@ -8069,8 +8134,16 @@ function registerModel(name, gltf) {
       ? sh1xDrWaveFromExtras(sh1x.envEffects.waterRefract) : null,
     sh1xWaterZones: sh1xWaterZonesFromExtras(sh1x && sh1x.waterZones),
     /* v39: the school-water sheet — the SH1X.waterTex EXTRAs decoded at
-     * load (fog_poc.c:1801-1833; absent/malformed = null -> the
-     * compiled-in WATER.TIM default, sh1xWaterTexDefault) */
+     * load (the waterTex branch of sh1x_load, sh1_scene.c:794-825;
+     * absent/malformed = null -> the compiled-in WATER.TIM default,
+     * sh1xWaterTexDefault). W68-v5 (carried item v, the global-sheet
+     * note): the ENGINE sheet is GLOBAL — one g_waterTexIdx/g_waterTexClut
+     * per run; every GLB carrying valid waterTex EXTRAs OVERWRITES it
+     * (sh1_scene.c:806-824, last loaded wins, g_waterTexInit=2 stops the
+     * compiled-in default from ever initializing) — while the editor
+     * keeps the sheet PER-GLB (each room previews its own EXTRAs; the
+     * engine's cross-room leakage is a load-order artifact, not
+     * authored semantics). */
     sh1xWaterTex: sh1xWaterTexFromExtras(sh1x && sh1x.waterTex),
     /* v41 (CT-IMPL fix 3): the tvPaint EXTRAs — the map4_s03 VIN tables
      * (fog_poc.c:1890-1944 parse): 10 screen corner pairs + the 16-style
@@ -12016,29 +12089,14 @@ function updateLightGizmo() {
     }
     g.visible = true;
     g.position.copy(world);
-    /* W54 (queue-3 twin): a no-rot LEGACY light parked at the water level
-     * previews the WATER-FRAMING BEAM the engine twin actually aims (the
-     * :1541 block — target = the light->camera midpoint just above the
-     * surface at waterPlaneY+0.3; a straight-at-camera aim over-drives the
-     * flare) instead of the verbatim -15deg default. Authored aims and
-     * anchors outside the -0.05..1.6 m band keep the -15deg preview; the
-     * world modes never take the beam (the engine gate UL.mode !== 1). */
+    /* W68-a6: the water-framing beam override REMOVED — the engine never
+     * aims it for an AUTHORED light of any mode (an authored
+     * follow:'camera' light is mode 2 and follow:'world' mode 1; the
+     * water-framing default beam is the NO-light mode-0 anchor's only,
+     * sh1_billboard.c:428-430), so the gizmo must show the verbatim
+     * -15deg camera-forward (or the authored rot) exactly like the engine.
+     * The old override previewed a beam the engine would not aim. */
     let aimDir = dir.clone().applyQuaternion(camQ);
-    if (!(Array.isArray(l.rot) && l.rot.length >= 3)) {
-      const envp = (window.SHView && window.SHView.V && window.SHView.V.env) || null;
-      const wp = envp ? envp.waterPlaneY : undefined;
-      if (wp !== undefined && wp > -1e8) {
-        const dy = world.y - wp;
-        if (dy > -0.05 && dy < 1.6) {
-          const bt = new THREE.Vector3(
-            (world.x + pipCam.position.x) * 0.5 - world.x,
-            wp + 0.3 - world.y,
-            (world.z + pipCam.position.z) * 0.5 - world.z);
-          const bl = bt.length();
-          if (bl > 1e-3 && bt.y / bl > -0.95) aimDir = bt.multiplyScalar(1 / bl);
-        }
-      }
-    }
     g.userData.arrow.setDirection(aimDir);
   }
 }
@@ -12231,7 +12289,7 @@ function applyLightHandleDrag(which, p, vertical) {
 }
 /* v41 (CT-IMPL fix 4): the per-frame resolution of the ACTIVE model's
  * light into the SHView userLight carrier (the engine's g_userLight*
- * globals' analog, fog_poc.c:5131-5159 — resolved per-frame because the
+ * globals' analog, sh1_env.c:690-734 — resolved per-frame because the
  * LINE mode's travel position moves with the playback clock). */
 function lightResolveForView() {
   const SV = window.SHView;
@@ -12245,7 +12303,7 @@ function lightResolveForView() {
       ul = { mode: 1, hasRot, rot: vec3(l.rot, [-15, 0, 0]),
              world: lightWorldPos(l, state.t) };
     /* w5-audit (A5-5): the C parse DEFAULTS a missing follow to
-     * "camera" (fog_poc.c:3863) and the gizmo treats any non-world
+     * "camera" (sh1_camdat.c:540-541) and the gizmo treats any non-world
      * follow as the camera anchor — only the carrier dropped the light
      * entirely (hand-authored camdats). */
     } else if (l.follow === 'camera' || !l.follow) {

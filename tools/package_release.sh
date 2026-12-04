@@ -72,6 +72,19 @@ install -m 644 "$ROOT/input/sewer_camdat.json" "$TMP/input/"
 install -m 644 "$GLB_DIR/SPU0401.glb" "$TMP/input/"
 install -m 644 "$ROOT/input/tv_camdat.json" "$TMP/input/"
 
+# --- W68-a4 fix: the anim testbed. v43 (507d27e) added RUN_ANIMS.sh /
+# RUN_ANIMS.bat / ANIMS.md / glbs_anim to BOTH zip lists below but never
+# staged them into the packaging dir — zip -q silently skips unmatched
+# names (exit 0), so every release zip since v43 shipped WITHOUT the
+# animation suite, despite the v43 commit message claiming "The
+# package_release.sh copies glbs_anim/ + RUN_ANIMS.{sh,bat} + ANIMS.md
+# into both zips". Stage them for real: the .sh targets ./fog_poc (the
+# linux zip's binary); the win zip rewrites it for the exe below. ---
+install -m 755 "$ROOT/animtests/RUN_ANIMS.sh" "$TMP/RUN_ANIMS.sh"
+install -m 644 "$ROOT/animtests/RUN_ANIMS.bat" "$TMP/RUN_ANIMS.bat"
+install -m 644 "$ROOT/animtests/ANIMS.md" "$TMP/ANIMS.md"
+cp -R "$ROOT/glbs_anim" "$TMP/glbs_anim"
+
 # --- the engine ---
 if [ "$LINUX_BIN" = "NONE" ] || [ ! -f "$LINUX_BIN" ]; then
     :   # windows-only packaging: no linux binary/zip
@@ -308,6 +321,11 @@ fi
 exec ./fog_poc.exe --glb input/SPU0401.glb --camdat input/tv_camdat.json --input input
 EOF
     chmod 755 "$TMP/RUN_SPU0401.sh"
+    # W68-a4: the win zip's RUN_ANIMS.sh for Git-Bash/WSL users — point the
+    # staged linux runner at the exe (same treatment as RUN_THR.sh above)
+    sed 's|\./fog_poc |./fog_poc.exe |g' "$ROOT/animtests/RUN_ANIMS.sh" \
+        > "$TMP/RUN_ANIMS.sh"
+    chmod 755 "$TMP/RUN_ANIMS.sh"
     ( cd "$TMP" && zip -q -r "$OUT/sh1x-poc-$TAG-win.zip" \
         README.txt TESTING.md ACKNOWLEDGEMENTS.md TOOLS.md \
         RUN_THR.bat RUN_HP0003.bat RUN_SU0203.bat RUN_DRU0100.bat RUN_SPU0401.bat \

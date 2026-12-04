@@ -52,4 +52,6 @@ removed from any commercial use.
 * [MODES_GUIDE.md](MODES_GUIDE.md) — the 21-preset environment inventory.
 * [docs/SH1X_EXTRAS_SCHEMA.md](docs/SH1X_EXTRAS_SCHEMA.md) — the lossless
   IPD→glTF extras schema.
-* [docs/archive/](docs/archive/) — the full per-version change history.
+* the per-version CHANGES_v*.md history — archived under `docs/archive/`
+  until the W59 declutter (commit 5414015) removed it from the tree; it
+  remains readable in git history (`git log -- docs/archive`).

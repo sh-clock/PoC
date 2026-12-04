@@ -264,7 +264,7 @@ sh1rip/                       <- the PoC operates directly here
   ANIM/HB_BASE.ANM            <- parsed by anm.c port
   CHARA/*.GLB (user-provided) <- gltf2 loader (reuse the fog PoC's GLB reader)
 
-cutscene_poc (C99, single file like fog_poc.c)
+cutscene_poc (C99, single file — one translation unit, like the engine's fog_poc.c unity build)
   ├── anm.h/anm.c     — s_AnmHeader parse + Anim_BoneInit/Anim_BoneUpdate +
   │                     Anim_PlaybackLoop/Once/BlendLinear/BlendEaseOut (verbatim)
   ├── dms.h/dms.c     — s_DmsHeader parse (with the relative->absolute fixup)
@@ -273,19 +273,20 @@ cutscene_poc (C99, single file like fog_poc.c)
   ├── animtables.h    — HARRY_BASE_ANIM_INFOS + NPC status tables (engine data)
   ├── gltf_bind.c     — GLB scene -> engine bone indices; ANM -> node TRS apply
   ├── camvc.c         — the camera target/velocity/angle system (already proven
-  │                     in fog_poc.c's R2 module: vwRetNewAngSpdToTargetAng etc.)
+  │                     in the PoC engine's R2 module (sh1_playback_selfview.c): vwRetNewAngSpdToTargetAng etc.)
   └── main loop       — 30 Hz tick lockstep (g_IntervalVBlanks=2 cadence):
         tick: timer += dt*rate;  DMS sample -> actor TRS + camera targets;
               ANM advance per actor (Anim_*);  camera vc update;
-        render: software rasterizer (reuse fog_poc.c's PSX-accurate path:
-              GTE integer snap, 15-bit color, dither, affine UV) OR a GL
+        render: software rasterizer (reuse the PoC engine's PSX-accurate path,
+              sh1_render.c/sh1_raster.c: GTE integer snap, 15-bit color, dither,
+              affine UV) OR a GL
               presentation of the same matrices.
 ```
 
 Playback controls to expose: play/pause, scrub on the DMS frame index, the
 event-step rates (1x/4x/8x/10x), per-actor anim-status override, wireframe/
 skeleton debug view, and the `--dump` audit (CSV: frame, actor TRS, camera
-pos/look/projDist — mirroring fog_poc.c's `--cam-dump` practice).
+pos/look/projDist — mirroring the engine's `--cam-dump` practice, sh1_main.c).
 
 Verification battery (the fog PoC discipline): golden stills at pinned frame
 indices; byte-identity between the headless `--frame N` render and the live
