@@ -5423,3 +5423,143 @@ camera port: the tool + the doc + the water reference spec all landed
 brightness config 2 vs the engine's verbatim default 3 (W59-G), the
 capture halo width, and the W60-era warm-count method itself (superseded
 by the game-camera correlation as the primary comparison).
+
+# SESSION W70 — THE FIXED ANGLES IN THE EXTRAs (the owner's order: "modify the engine and the gltf ripper to copy specific fixed angles (EXTRAS FIELD) and support these fixed angles that are present in the decomp tables, g_MapOverlayHdr.cameraPaths tables (43 files, 2358 zones, 593 fixed-angle). The engine should accept it and the camtrack should suggest the specific fixed angles too.")
+
+## 1. THE SNAPSHOT — tools/camera_paths_table.json (gen_camera_table.py)
+- The census RE-VERIFIED from the fresh decomp checkout: 43 overlays, 2358
+  zone records, 593 non-end FIX_ANG — the EXACT numbers reported to the
+  owner (the parser on all 43 tables, zero failures).
+- zones: EVERY record VERBATIM in parse_camera_paths's OWN field names
+  (each IS the C initializer field, Q4 meters/Q8_ANGLE degrees, the
+  decomp Y-DOWN frame; END sentinels included) — the ZERO-ADAPTER
+  contract: the dicts load straight into settled_camera/select_road.
+- fixedAngles: the 593 as CONCRETE GLB-space cameras via
+  camera_roads.derive_zone_camera (the NEW shared derivation in the
+  verbatim-port home; the policy documented IN the block: Harry at the
+  zone's lim_sw center, FIX_ANG facing fix_ang_y / chase facing the
+  road long axis, FULL-table arbitration, the 5x5 winner-scan fallback
+  inside lim_sw, the ISOLATED fallback for zones shadowed everywhere
+  in their own switch area — 18/593, flagged isolated:true).
+- FOUND + FIXED THE HARD WAY (the derivation policy, two rounds):
+  (a) the spot must be the SWITCH zone center (lim_sw — where Harry
+  WALKS), not lim_rd (the camera's road area) — the first draft put
+  Harry at the rd center and the full-table arbitration lost the zone
+  (a DIFFERENT room's road won);
+  (b) the hy-band is the CAMERA clamp, NOT Harry's floor: the
+  chase family needs Harry's feet at the decomp world ground y=0
+  (the W69-verified dock level) — the band-midpoint policy put zone
+  13's Harry 4.3 m above the walkway (a floating watch target, eye
+  right only by the clamp coincidence). Per family now: FIX_ANG feet
+  = band midpoint (the verbatim rule puts the camera AT the feet —
+  the band IS that floor), chase feet = 0 (the camera height is the
+  band's clamp regardless). The DR01FE zone-13 result (eye 53.0,
+  4.3, 53.2 / watch y 0.7) == the W69 REFERENCE-VERIFIED water camera
+  (the 0.875 row-profile-correlation shot) — reproduced from the
+  zone table alone.
+
+## 2. THE RIPPER — SH1X.cameras (ipd2gltf v50)
+- _room_cameras(room, chunkX, chunkZ): the overlay's FULL verbatim
+  zones (the unbiased copy) + the room's OWN cameras. THE ROOM FILTER
+  (the zone table is MAP-WIDE; one overlay serves many rooms):
+  relevant = lim_sw intersects the room's 40x40 m map chunk
+  (CHUNK_SIZE ipd.h:19; the header grid cell n covers world
+  (n*40, (n+1)*40] per axis — the MAP_CHUNK_IDX algebra game.h:41-59;
+  +0.5 m seam margin), derived AT THE ROOM (the sw-chunk intersection
+  center). FIX_ANG first, then chase representatives (labeled
+  camMvType); through-door skipped (the live rail). Emits zoneCount
+  (the full table) + fixAngCount (the overlay's) + roomZoneCount +
+  the axisMap/fovSrc/units/derivation docs.
+- glbs_extras_refresh.py --w70-cams: the surgical in-place pass
+  through the ripper's own emitter (the proven W63/W68 mechanism;
+  the room's chunkX/chunkZ read from the GLB's own SH1X.header).
+  REFRESHED: PoC glbs_v33 + glbs_anim (88), the wallpaper assets
+  (60), the lively bundle sh1/ (60) + the surgical 2.zip repack
+  (scripts/w70_zip_update.py: 64 entries preserved, 60 GLBs grown,
+  all other bytes identical). Re-run: 0/208 stale.
+
+## 3. THE ENGINE (all three players — the same TU; PoC v33.97)
+- Sh1xCam + Sh1x.camFixed[32] (sh1_scene.c: the parse with the
+  --cam domain guard |v|<=1e5, malformed entries skipped, degenerate
+  fov -> the block default); --fixcam N (sh1_main.c: boots the Nth
+  room camera, overrides --cam, the error exits FREE the scene —
+  better than the pre-existing --track leak class, verified 0 leaks
+  under LSAN); the camdat fixCam track reference (sh1_camdat.c:
+  fixed-type tracks carry fixCam = the fixedAngles index;
+  camdat_resolve_fixcams re-resolves position/lookAt/lookMode=point/
+  fovDeg from the BOOTED GLB after load; invalid refs warned + left
+  as authored — the portable fallback).
+- VERIFIED: --fixcam 0/1 across THRF9FD/SU0203/APU00FF/ERFCFD/
+  HP0100/DR01FE (sensible in-bounds cameras every time); the
+  hostile-cameras GLB (wrong types / 1e30 / nulls / short vecs /
+  absurd+degenerate fovs / non-objects) under ASAN+UBSAN: ZERO
+  sanitizer reports, graceful degradation, leak-free error exits;
+  the hostile camdats (fixCam 99 out of range / fixCam on a line
+  track) warned + ignored exactly as documented.
+
+## 4. THE CAMTRACK (v1.4.3) + THE JAVA TWIN
+- registerModel surfaces sh1xCameras; the GAME CAMERAS panel (the
+  track-add area): the room's cameras listed (zone, family, eye);
+  one click = a FIXED track at the game's own angle (position=eye,
+  lookMode point at watch, fov 53.1301, yawSpeed/pitchSpeed 0) AND
+  the fixCam index (the export carries BOTH the concrete camera and
+  the GLB-native reference). sanitize = the C twin (present+number
+  -> int -1..999; JSON null never counts as present). The
+  __camtrack bridge gained gameCameras()/addGameCam() (the
+  automation surface, like the siblings).
+- The END-TO-END AUDIT (scripts/camtrack_fixcam_audit.mjs, the real
+  file inputs + the real dialogs): 6/6 PASS — sh1xCameras surfaced
+  (4/34), the zone-13 camera added (eye 53.0,4.3,53.2 exact), the
+  export round-trips fixCam+position+fov, the re-import keeps
+  fixCam, the panel lists 4, the legacy camdat stays unchanged. NO
+  page errors. jscheck: the touched blocks PASS (block 0's FAIL is
+  the pre-existing importmap false positive).
+- The wallpaper's CamtrackDoc.java: Track.fixCam (optionalClamp
+  -1..999; the emit gated on fixed, like the JS) + the unit test
+  v70FixCamRoundTripsOnFixedTracksOnly (round-trip / absent stays
+  absent / non-fixed drops / out-of-range clamps) — 24 @Tests total,
+  brace-balanced (no local javac; the android.yml CI compiles +
+  runs testDebugUnitTest on push).
+
+## 5. THE TWIN SYNC + THE PARITY CHAIN (the "engine essentially
+   complete — ensure lively and wallpaper have completely updated
+   engines" order)
+- The W70 engine delta (sh1_scene/sh1_camdat/sh1_main — pure
+  additions, 195 lines at the first cut + the scene_free fix)
+  PORTED to both twins (patch -p2 at the seam offsets; the twins'
+  LIVELY_PLAYER/Android seams untouched). REBUILT:
+  PoC TU 346e5e0e == lively TU 346e5e0e (BYTE-IDENTICAL — the core
+  parity invariant); the wallpaper host bench b22d33f6 (its own
+  seam build, scripts/bench/build_host_engine.sh).
+- The FULL-STACK pixel parity: --fixcam 1 on DR01FE through the
+  wallpaper bench + the lively bundle + the PoC with the SAME
+  camdat = the BYTE-IDENTICAL render (md5 279937d14c) — the EXTRAs
+  -> engine -> pixels chain proven across all three programs.
+- The stress: the anim suite 25/25 PASS 0 FAILURES (the wallpaper
+  host bench, post-W70); the lively gates (nested-props PASS, yaml
+  OK; type16/ipc16 need the CI's zig); the fixcam smoke on the
+  twin bundles (the same zone-13 camera everywhere).
+
+## 6. THE FRESH PHOTO SET (download/photos_2026-12-04_w70/, 9 files)
+01/02 the water at the game camera (zone 13 — the W69-verified
+position, reproduced from the zone table alone; 02 with the
+programmable light), 03-08 --fixcam 0/1 across the street/
+school-fan/ferris/nowhere/hospital rooms, 09 the camtrack Game
+cameras panel + the added game-cam track (VLM-verified: the 4 zone
+entries listed, "Game cam Z13" added with fov 53.13, the toast).
+The OLD sets (2026-12-01/03/w66/w67/w68) deleted — no accumulation.
+VLM notes recorded: the night-env darkness class still makes the
+VLM under-read the night frames (the standing W66/W67 false-
+positive class — the day-forced check + the pixel stats are the
+arbiters); the panel screenshot's toast clutter is the app's
+standing toast style, not a defect.
+
+## 7. THE STATE
+PoC main v33.97 + wallpaper 1.37.0/39 + lively core-separation,
+all carrying the complete W70 engine; ZERO open PRs at the session
+start (verified; nothing to merge — the backlog + branch cleanup
+were the W69 PR-gate work, re-confirmed green this session). The
+scenic DMS cameras stay the documented tool route
+(docs/CAMERA_SYSTEM.md section 2; the ripper-side DMS-in-EXTRAs is
+a FUTURE item — the DMS files are per-cutscene, not per-room, and
+none ship in the room corpus yet).

@@ -156,7 +156,7 @@ def walk_diff(a, b, path="", out=None):
     return out
 
 
-def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, write):
+def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -267,6 +267,39 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, write):
             # pre-existing entries are byte-identical members of it.
             sh1x["propAnims"] = cur
 
+    # ---- W70: SH1X.cameras ADDED/refreshed (the game's own fixed cameras
+    # from the decomp g_MapOverlayHdr.cameraPaths tables — 43 files, 2358
+    # zones, 593 FIX_ANG — emitted through ipd2gltf._room_cameras; the
+    # verbatim zone records + the derived GLB-space fixedAngles. The whole
+    # block is new data; an existing block must be emission-identical
+    # (a differing block = vintage drift -> re-emit) ----
+    if do_cams:
+        # the room's own chunk grid cell (the IPD header s8 @2/@3 — the
+        # same values the ripper's build_sh1x passes for a fresh rip; they
+        # are already IN every shipped GLB's SH1X.header)
+        hdr = sh1x.get("header") or {}
+        cx, cz = hdr.get("chunkX"), hdr.get("chunkZ")
+        if not isinstance(cx, int) or not isinstance(cz, int):
+            raise SystemExit(f"{path}: SH1X.header.chunkX/chunkZ missing — "
+                             "cannot derive the room-local cameras")
+        fresh = ipd2gltf._room_cameras(room, cx, cz)
+        old = sh1x.get("cameras")
+        if fresh is None and old is not None:
+            raise SystemExit(f"{path}: has SH1X.cameras but the current "
+                             "table emits none — vintage drift; re-emit")
+        if fresh is not None:
+            if old is None:
+                intended.append(f"cameras + {fresh['zoneCount']} zones / "
+                                f"{fresh['fixAngCount']} fixedAngles "
+                                f"(overlay {ipd2gltf._room_env_table()[room]
+                                 .get('overlay')})")
+                sh1x["cameras"] = fresh
+            elif json.dumps(old, sort_keys=True) != \
+                    json.dumps(fresh, sort_keys=True):
+                raise SystemExit(f"{path}: existing SH1X.cameras differs "
+                                 "from the current emission — vintage "
+                                 "drift; re-emit")
+
     if not intended:
         print(f"{room}: nothing stale - no change")
         return False
@@ -300,6 +333,10 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, write):
         for x in d:
             if x[1] == "REMOVED" and _W59_PARTICLE_COMPILE.match(x[0]):
                 allowed.append(x)
+    if do_cams:
+        allowed += [x for x in d
+                    if x[0].startswith("/scenes[0]/extras/SH1X/cameras")
+                    and x[1] in ("ADDED", "LEN", "VAL", "TYPE")]
     bad = [x for x in d if x not in allowed]
     if bad or not d:
         for x in d:
@@ -336,16 +373,22 @@ def main():
                     help="drop the W59-vintage SH1X.env.particleCompile key "
                          "(the 18/60 wallpaper corpus-uniformity fix; no "
                          "engine reader, consumer-fallback-identical)")
+    ap.add_argument("--w70-cams", action="store_true",
+                    help="ADD the SH1X.cameras block (the game's own fixed "
+                         "cameras from the decomp g_MapOverlayHdr.cameraPaths "
+                         "tables — verbatim zones + derived fixedAngles; "
+                         "tools/gen_camera_table.py)")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
-    if not (args.env or args.anims or args.plm or args.v48 or args.w59):
+    if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
+            args.w70_cams):
         ap.error("need --env and/or --anims and/or --plm and/or --v48 "
-                 "and/or --w59")
+                 "and/or --w59 and/or --w70-cams")
     changed = 0
     for p in args.glb:
         if refresh(p, args.env, args.anims, args.plm, args.v48, args.w59,
-                   args.write):
+                   args.w70_cams, args.write):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0

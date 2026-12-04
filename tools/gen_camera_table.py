@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""gen_camera_table.py — the g_MapOverlayHdr.cameraPaths tables -> ONE JSON.
+
+W70. The owner's order: the GLTF ripper must COPY the game's specific
+fixed angles into the EXTRAs field, "the fixed angles that are present in
+the decomp tables, g_MapOverlayHdr.cameraPaths tables (43 files, 2358
+zones, 593 fixed-angle)". This tool snapshots ALL 43 decompiled per-map
+camera-path tables (src/maps/*/camera_paths.{h,inc}) into
+tools/camera_paths_table.json — the checked-in source ipd2gltf
+._room_cameras emits each room GLB's SH1X.cameras block from.
+
+TWO LAYERS, both from the decomp (the ground truth; it compiles 1:1):
+
+  1. zones      — the VERBATIM per-zone records in camera_roads
+                  .parse_camera_paths's OWN field names (each field IS the
+                  C initializer field, decoded meters/degrees, the decomp
+                  Y-DOWN frame). The dict shape is directly consumable by
+                  camera_roads.settled_camera/select_road (the zero-
+                  adapter contract: a consumer re-derives any settled
+                  camera from zones alone). ALL records, the
+                  VC_RD_END_DATA_F sentinels included (the game's own
+                  road scan breaks on them — they are part of the table).
+  2. fixedAngles — the 593 VC_MV_FIX_ANG cameras as CONCRETE GLB-space
+                  cameras (eye/watch/fov), derived with the GAME'S OWN
+                  settled math (camera_roads.derive_zone_camera — the
+                  verbatim vc_main.c port + the documented representative
+                  policy: Harry at the zone's lim_sw center, hy-band
+                  midpoint, facing fix_ang_y, full-table arbitration).
+                  The AUDIT view: every zone of every overlay, at the sw
+                  center. The RIPPER re-derives per-room (the sw ∩ room
+                  chunk intersection center — the room-local view).
+
+Self-test: the parsed census MUST match the verified counts (43 overlays,
+2358 zone records, 593 non-end FIX_ANG) — the numbers reported to the owner
+and re-derived independently this session from the decomp checkout.
+"""
+import argparse
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import camera_roads  # noqa: E402  (the W68/W69/W70 verbatim vc_main.c port)
+
+EXPECTED_OVERLAYS = 43
+EXPECTED_ZONES = 2358
+EXPECTED_FIXANG = 593
+
+LENS_FLARE_INT = {  # e_LensFlareType (include/bodyprog/view/enums.h:7-12)
+    "LensFlareType_Default": 0, "LensFlareType_Custom": 1,
+    "LensFlareType_Preset1": 2, "LensFlareType_Preset2": 3,
+    "LensFlareType_Preset3": 4, "LensFlareType_Preset4": 5,
+}
+
+
+def fixed_record(r):
+    """One derived fixed camera (the GLB-space concrete camera)."""
+    c, w = r["cam_glb"], r["watch_glb"]
+    out = {
+        "zone": r["zone"],
+        "camMvType": r["cam_mv_type"],
+        "eye": [round(c[0], 4), round(c[1], 4), round(c[2], 4)],
+        "watch": [round(w[0], 4), round(w[1], 4), round(w[2], 4)],
+        "fovDeg": r["fovDeg"],
+        "lensFlare": r["lens_flare"],
+        "lensFlareIdx": LENS_FLARE_INT.get(r["lens_flare"], 0),
+        "fixAng": [r["road"]["fix_ang_x"], r["road"]["fix_ang_y"]],
+        "spot": [round(r["spot"][0], 4), round(r["spot"][1], 4)],
+    }
+    if r.get("isolated"):
+        out["isolated"] = True
+    return out
+
+
+def build_overlay(decomp, overlay_name):
+    entries, path = camera_roads.load_overlay(decomp, overlay_name)
+    zones = [dict(e, idx=i) for i, e in enumerate(entries)]
+    fixed = []
+    n_isolated = 0
+    for i, e in enumerate(entries):
+        if e["end"] or e["cam_mv_type"] != "VC_MV_FIX_ANG":
+            continue
+        r = camera_roads.derive_zone_camera(entries, i)
+        if r is None:
+            raise SystemExit(f"{overlay_name} zone {i}: derive_zone_camera "
+                             "returned None on a FIX_ANG record")
+        if r.get("isolated"):
+            n_isolated += 1
+        fixed.append(fixed_record(r))
+    out = {
+        "source": f"src/maps/{overlay_name.lower()}/"
+                  f"{os.path.basename(path)} (g_MapOverlayHdr.cameraPaths — "
+                  "structs.h:46-48, header.c:149)",
+        "zoneCount": len(zones),
+        "fixAngCount": len(fixed),
+        "zones": zones,
+        "fixedAngles": fixed,
+    }
+    if n_isolated:
+        out["isolatedCount"] = n_isolated
+    return out, len(entries)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--decomp", default="/tmp/sh1_decomp",
+                    help="the silent-hill-decomp checkout")
+    ap.add_argument("--out", default=os.path.join(HERE,
+                                                   "camera_paths_table.json"))
+    a = ap.parse_args()
+
+    maps_dir = os.path.join(a.decomp, "src", "maps")
+    overlays = sorted(d for d in os.listdir(maps_dir)
+                      if d.startswith("map") and
+                      os.path.isdir(os.path.join(maps_dir, d)) and
+                      any(os.path.isfile(os.path.join(maps_dir, d, n))
+                          for n in ("camera_paths.h", "camera_paths.inc")))
+    overlays = [o.upper() for o in overlays]
+    if len(overlays) != EXPECTED_OVERLAYS:
+        raise SystemExit(f"expected {EXPECTED_OVERLAYS} overlays with "
+                         f"camera_paths tables, found {len(overlays)}")
+
+    table = {
+        "schema": "SH1X-CAMS",
+        "version": 2,
+        "source": "silent-hill-decomp g_MapOverlayHdr.cameraPaths — the 43 "
+                  "per-map decompiled tables (src/maps/mapN_sXX/"
+                  "camera_paths.{h,inc}); verbatim C data, the ground truth "
+                  "(structs.h:46-48)",
+        "zoneFields": "camera_roads.parse_camera_paths field names (each "
+                      "IS the C initializer field): sw/lim_sw, rd/lim_rd "
+                      "[minHx,maxHx,minHz,maxHz], flags, end, area, rd_type, "
+                      "mv_y_type, cam_mv_type, lim_rd_max_hy, lim_rd_min_hy, "
+                      "ofs_watch_hy, lens_flare, fix_ang_x/fix_ang_y; +idx "
+                      "(the table order). Directly consumable by "
+                      "camera_roads.settled_camera/select_road.",
+        "axisMap": [1, -1, -1],
+        "axisNote": "zones are DECOMP frame (Y-DOWN, meters, yaw deg 0=+Z "
+                    "90=+X); GLB = (x,-y,-z) — the ipd2gltf SCALE-section "
+                    "map. fixedAngles eye/watch are ALREADY GLB.",
+        "fovDeg": 53.1301,
+        "fovSrc": "SetGeomScreen(240) on 320x240 (screen/data.h:45-49): "
+                  "fovY = 2*atan(120/240) = 53.130102 deg (vertical, the "
+                  "three.js/PoC fovDeg convention)",
+        "units": "meters (Q4 decoded), degrees (Q8_ANGLE decoded); "
+                 "hx/hy/hz as in the C initializers",
+        "derivation": "fixedAngles = camera_roads.derive_zone_camera (the "
+                      "verbatim vc_main.c settled-camera port: FIX_ANG "
+                      "vcMakeIdealCamPosForFixAngCam :1952-2024 + the "
+                      "fix-ang watch target :1418-1435; the chase/road "
+                      "family vcMakeIdealCamPosUseVC_ROAD_DATA :2098-2212) "
+                      "at Harry = the zone's lim_sw center, hy = the "
+                      "zone's lim_rd hy-band midpoint, facing fix_ang_y "
+                      "(FIX_ANG) or the road long axis (chase), FULL-table "
+                      "arbitration with the isolated fallback",
+        "overlays": {},
+    }
+    n_zones = n_fix = 0
+    for ov in overlays:
+        o, cnt = build_overlay(a.decomp, ov)
+        table["overlays"][ov] = o
+        n_zones += cnt
+        n_fix += o["fixAngCount"]
+    table["zoneCount"] = n_zones
+    table["fixAngCount"] = n_fix
+
+    if n_zones != EXPECTED_ZONES or n_fix != EXPECTED_FIXANG:
+        raise SystemExit(f"census mismatch: {len(overlays)} overlays / "
+                         f"{n_zones} zones / {n_fix} fixAng (expected "
+                         f"{EXPECTED_OVERLAYS}/{EXPECTED_ZONES}/"
+                         f"{EXPECTED_FIXANG}) — the decomp changed or the "
+                         "parser regressed; re-derive before shipping")
+
+    with open(a.out, "w") as f:
+        json.dump(table, f, separators=(",", ":"), ensure_ascii=False)
+        f.write("\n")
+    print(f"wrote {a.out}: {len(overlays)} overlays, {n_zones} zones, "
+          f"{n_fix} fixed angles (self-test PASS — the verified census)")
+    n_iso = sum(o.get("isolatedCount", 0) for o in table["overlays"].values())
+    if n_iso:
+        print(f"  (isolated/shadowed FIX_ANG zones: {n_iso} — flagged, "
+              "derived from their own records)")
+
+
+if __name__ == "__main__":
+    main()

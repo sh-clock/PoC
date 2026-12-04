@@ -431,6 +431,113 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
 
 
 # ---------------------------------------------------------------------------
+# 2b. THE PER-ZONE REPRESENTATIVE CAMERA (the W70 EXTRAs derivation)
+# ---------------------------------------------------------------------------
+
+def derive_zone_camera(entries, zi, spot=None):
+    """The game's settled camera for ONE zone at a representative spot.
+
+    THE POLICY (the derivation documented in SH1X.cameras.derivation):
+      spot     — Harry stands at decomp (x, z); default: the zone's lim_sw
+                 CENTER (the switch zone — where the player walks when
+                 this camera activates). Callers may pass a room-local
+                 spot (e.g. the sw ∩ room-chunk intersection center).
+      facing   — FIX_ANG zones face fix_ang_y (walking into the fixed
+                 view — the classic SH back shot); the chase/road family
+                 faces the zone's ROAD LONG AXIS (walking along the road —
+                 the road's purpose; the settled road camera sits behind
+                 at eye_yaw+180 ± 12, the locked side).
+      height   — FIX_ANG zones: Harry's feet at the zone's lim_rd
+                 hy-band MIDPOINT (the verbatim FIX_ANG rule puts the
+                 camera AT the feet y — vc_main.c:2009 — so the authored
+                 band IS the floor the fixed camera lives on). The
+                 chase/road family: Harry's feet at the decomp world
+                 ground y=0 (the W69-verified dock level — the walkable
+                 floors sit on the world ground; the zone table carries
+                 no floor height, and the camera height is the BAND's
+                 clamp anyway — vcMakeIdealCamPosUseVC_ROAD_DATA clamps
+                 top-0.4 into lim_rd_min/max_hy, vc_main.c:2111-2113 —
+                 e.g. the DR dock zone 13: feet 0, band [-4.3] -> the
+                 camera 4.3 m ABOVE the walkway, the W69 reference view).
+      arbitration — the FULL entries table (the game never sees one zone
+                 in isolation); if the spot is won by an overlapping zone,
+                 a 5x5 grid inside lim_sw is scanned for the first spot
+                 THIS zone wins; a zone that wins NOWHERE in its own
+                 switch area (event/shadowed data) is derived ISOLATED
+                 (the game's own math on its record alone) and flagged.
+
+    Returns None for THROUGH_DOOR (needs the live rail — use --dms) or a
+    math failure; else {**settled_camera result, "spot": (x, z), "zone": zi,
+    "isolated": bool}.
+    """
+    e = entries[zi]
+    if e["cam_mv_type"] == "VC_MV_THROUGH_DOOR":
+        return None
+    if spot is None:
+        sw = e["sw"]
+        spot = ((sw[0] + sw[1]) / 2.0, (sw[2] + sw[3]) / 2.0)
+
+    def _at(x, z):
+        if e["cam_mv_type"] == "VC_MV_FIX_ANG":
+            hy = (e["lim_rd_min_hy"] + e["lim_rd_max_hy"]) / 2.0
+        else:
+            hy = 0.0   # the world ground (the policy note above)
+        # the facing per camera family (the policy above); settled_camera
+        # takes GLB coords + a GLB (x,z) face point (the (x,-y,-z) map).
+        if e["cam_mv_type"] == "VC_MV_FIX_ANG":
+            yaw = _norm360(e["fix_ang_y"])
+            fx, fz = x + math.sin(_rad(yaw)), z + math.cos(_rad(yaw))
+        else:
+            # the road long axis: the bigger of the rd rect's extents
+            # (x-extent -> yaw 90 = +X; z-extent -> yaw 0 = +Z)
+            rx = e["rd"][1] - e["rd"][0]
+            rz = e["rd"][3] - e["rd"][2]
+            yaw = 90.0 if rx >= rz else 0.0
+            fx, fz = x + math.sin(_rad(yaw)), z + math.cos(_rad(yaw))
+        return settled_camera(entries, (x, -hy, -z), (fx, -fz))
+
+    r = _at(spot[0], spot[1])
+    isolated = False
+    if r is None or "error" in r or \
+            not any(winner is e for winner in [select_road(
+                entries, spot[0], spot[1], False)[0]]):
+        # the spot is lost to an overlapping zone (or empty math) — scan
+        # the zone's own sw for the first spot it wins
+        sw = e["sw"]
+        for i in range(5):
+            for j in range(5):
+                fx = sw[0] + (sw[1] - sw[0]) * (0.1 + 0.2 * i)
+                fz = sw[2] + (sw[3] - sw[2]) * (0.1 + 0.2 * j)
+                if select_road(entries, fx, fz, False)[0] is e:
+                    r = _at(fx, fz)
+                    spot = (fx, fz)
+                    break
+            else:
+                continue
+            break
+    if r is None or "error" in r:
+        # shadowed everywhere in its own sw (or a degenerate rect): the
+        # zone's record still defines a camera — derive it ISOLATED
+        isolated = True
+        if e["cam_mv_type"] == "VC_MV_FIX_ANG":
+            hy = (e["lim_rd_min_hy"] + e["lim_rd_max_hy"]) / 2.0
+            yaw = _norm360(e["fix_ang_y"])
+        else:
+            hy = 0.0
+            yaw = (90.0 if (e["rd"][1] - e["rd"][0]) >=
+                   (e["rd"][3] - e["rd"][2]) else 0.0)
+        r = settled_camera([e], (spot[0], -hy, -spot[1]),
+                           None, eye_yaw_dec=yaw)
+        if r is None or "error" in r:
+            return None
+    out = dict(r)
+    out["spot"] = spot
+    out["zone"] = zi
+    out["isolated"] = isolated
+    return out
+
+
+# ---------------------------------------------------------------------------
 # 3. THE SCENIC (CUTSCENE) CAMERAS — the DMS camera track
 # ---------------------------------------------------------------------------
 

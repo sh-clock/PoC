@@ -115,3 +115,73 @@ Every camera zone carries `lens_flare` (`e_LensFlareType`, 0..15) — the
 game's own per-area flare selection. `camera_roads.py` prints it with
 every camera spec so the lens-flare port (the PoC/camtrack lens systems)
 can be driven by the game's own data instead of hand-tuning.
+
+## 5. W70 — the EXTRAs pipeline (the fixed angles IN the GLBs + all four programs)
+
+The W69 tool (camera_roads.py) needed the decomp checkout at authoring
+time. W70 closes the loop the owner ordered — "copy specific fixed angles
+(EXTRAS FIELD) and support these fixed angles that are present in the
+decomp tables" — end to end:
+
+* **The snapshot** — `tools/gen_camera_table.py` parses all 43 decomp
+  tables (self-test: 43 overlays / 2358 zone records / 593 non-end
+  FIX_ANG — the verified census) into `tools/camera_paths_table.json`:
+  * `zones` — EVERY record VERBATIM in `parse_camera_paths`'s own field
+    names (each field IS the C initializer field; decomp Y-DOWN frame,
+    Q4 meters / Q8_ANGLE degrees; directly consumable by
+    `camera_roads.settled_camera`/`select_road` — the zero-adapter
+    contract, so any consumer re-derives any settled camera from zones
+    alone). The END sentinels ride too (the game's own road scan breaks
+    on them).
+  * `fixedAngles` — the 593 FIX_ANG cameras as CONCRETE GLB-space
+    cameras, derived with the game's own settled math
+    (`camera_roads.derive_zone_camera`: Harry at the zone's lim_sw
+    center, facing fix_ang_y, full-table arbitration, isolated
+    fallback for zones shadowed everywhere in their own switch area —
+    18/593, flagged).
+
+* **The ripper** — `ipd2gltf._room_cameras(room, chunkX, chunkZ)` emits
+  `SH1X.cameras` per room GLB: the overlay's FULL verbatim `zones` (the
+  unbiased copy) + `fixedAngles` filtered to THE ROOM's 40×40 m map
+  chunk (`CHUNK_SIZE` ipd.h:19; the header grid cell n covers world
+  (n·40, (n+1)·40] per axis — the MAP_CHUNK_IDX algebra, game.h:41-59;
+  filter = lim_sw ∩ chunk, +0.5 m seam margin), derived AT THE ROOM
+  (the sw ∩ chunk intersection center). FIX_ANG zones first, then the
+  chase/road-family representatives (labeled `camMvType` — a chase
+  camera is never static in-game; the entry is the settled camera
+  with Harry walking the road axis; Harry's feet at the world ground
+  y=0 for the chase family — the camera height is the hy-band CLAMP —
+  vs the band midpoint for FIX_ANG, whose camera sits AT the feet).
+  Through-door zones are skipped (the live rail; `--dms` for those).
+  The DR01FE zone-13 camera this produces (eye 53.0, 4.3, 53.2, watch
+  y 0.7) is EXACTLY the W69-verified water-dock camera (the reference
+  photo's elevated view down at the walkway + water).
+
+* **The engine** (all three players — the same TU): `Sh1x.camFixed[32]`
+  (sh1_scene.c parse; malformed entries skipped, the engine domain
+  |v|≤1e5 guard), `--fixcam N` (the PoC/wallpaper CLI — boots the Nth
+  room camera, overriding --cam; the error exits free the scene), and
+  the camdat `fixCam` track reference (`sh1_camdat.c`: fixed-type
+  tracks may carry `fixCam` = the fixedAngles index;
+  `camdat_resolve_fixcams` re-resolves position/lookAt/lookMode=point/
+  fovDeg from the BOOTED GLB's own table after load — invalid
+  references warned + left as authored, the portable fallback).
+
+* **The camtrack editor** (v1.4.3): the **Game cameras** panel — the
+  loaded GLB's room cameras listed (zone, camera family, eye); one
+  click adds a FIXED track at the game's own angle AND carries the
+  `fixCam` index (the export round-trips BOTH the concrete camera and
+  the GLB-native reference). The JS sanitize is the C twin (present +
+  number → int −1..999; JSON null never counts as present).
+
+* **The wallpaper's Java twin**: `CamtrackDoc.Track.fixCam` (parse +
+  emit, fixed-type only, the same clamp) — the camdat round-trips
+  through the app without dropping the reference.
+
+The verified parity chain (W70): PoC TU `346e5e0e` == lively TU
+`346e5e0e` (byte-identical); the wallpaper host bench `b22d33f6` (its
+own seam); the anim suite 25/25 PASS; fixcam-1 renders BYTE-IDENTICAL
+across all three programs (md5 279937d14c) on the same GLB + camdat;
+the hostile-cameras GLB (wrong types / 1e30 / nulls / short vecs /
+absurd fovs / non-objects) degrades safely under ASAN/UBSAN with no
+sanitizer reports, and the error exits are leak-free.
