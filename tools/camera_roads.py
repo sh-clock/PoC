@@ -696,18 +696,26 @@ def derive_zone_camera(entries, zi, spot=None, bounds=None):
       height   — Harry's feet at the decomp world ground y=0 for every
                  family (the W69-verified dock level — the walkable
                  floors sit on the world ground; the zone table carries
-                 no floor height). The CAMERA height is the verbatim
-                 clamp, not the feet: the chase/road family clamps
-                 chara_top-0.4 into lim_rd_min/max_hy
-                 (vcMakeIdealCamPosUseVC_ROAD_DATA, vc_main.c:2151/:2174
-                 — e.g. the DR dock zone 13: feet 0, band [-4.3] -> the
+                 no floor height). The CAMERA height is the SETTLED y of
+                 vcAdjTgtMvVecYByCurNearRoad (vc_main.c:2291-2352), which
+                 DISPATCHES ON THE ROAD'S mv_y_type, NOT cam_mv_type
+                 (:2314) — the four branches: SELF_VIEW-mv_y roads clamp
+                 the maker y (the chase/road family maker's own
+                 chara_top-0.4 into lim_rd_min/max_hy,
+                 vcMakeIdealCamPosUseVC_ROAD_DATA, vc_main.c:2151/:2174 —
+                 e.g. the DR dock zone 13: feet 0, band [-4.3] -> the
                  camera 4.3 m ABOVE the walkway, the W69 reference view);
-                 the FIX_ANG family pins the settled y to
-                 lerp(min_hy, max_hy, near_ratio) with near_ratio from
-                 the Harry->camera distance (vcAdjTgtMvVecYByCurNearRoad,
-                 vc_main.c:2338-2346 — W73: the old band-midpoint policy
-                 was exact only for the 531 min==max bands and floated
-                 the 60 banded zones by up to 1.8 m).
+                 FIX_ANG-mv_y roads pin the settled y to lerp(min_hy,
+                 max_hy, near_ratio), SETTLE-mv_y roads to the REVERSED
+                 lerp (max at FAR, min at NEAR, :2329-2334), with
+                 near_ratio from the Harry->camera distance; CHASE-mv_y
+                 roads (the default) re-clamp into the chara_top band
+                 [top-0.25-abs_ofs, top-0.25+abs_ofs] (:2316-2326).
+                 W73: the old band-midpoint policy was exact only for
+                 the 531 min==max bands and floated the 60 banded zones
+                 by up to 1.8 m; the chase/road family's settled y is a
+                 FIXED POINT of the maker's delta_y feedback (:2154-2170
+                 — the W73 third wave, up to 1.28 m).
       arbitration — the FULL entries table (the game never sees one zone
                  in isolation); if the spot is won by an overlapping zone,
                  a 5x5 grid inside lim_sw is scanned for the first spot
