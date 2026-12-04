@@ -6497,11 +6497,13 @@ re-verified on the final heads.
   (the wallpaper side's gated md5 f37ccd5e == the PoC side's logged value).
 
 ## 5. THE PR LEDGER (all OPEN for the primary; NOT self-merged; no force-push)
-- PoC     audit/w74-truths-family  @ <tip>  (base b16250b == main: clean)
-- wallpaper audit/w74-twin-family  @ <tip>  (base bfd46bc == main: clean)
-- lively  audit/w74-twin-family   @ <tip>  (base da1f95bc == core-separation: clean)
-
-
+- PoC     PR#302  audit/w74-truths-family-rebased (base b09d18b == main: clean;
+  the pre-collision audit/w74-truths-family on b16250b superseded by the WORKLOG
+  append-append collision with fd35fe8 — deletable after the merge)
+- wallpaper PR#88  audit/w74-twin-family (base bfd46bc; merges clean onto the
+  current main)
+- lively  PR#35  audit/w74-twin-family (base da1f95bc; merges clean onto the
+  current core-separation)
 
 # SESSION W75 — THE FIXED-CAMERA FORENSIC AUDIT (the owner's "some are behind walls, some are not facing the correct areas — port them exactly, no manual tweaks") + THE PROJECT-WIDE ACCURACY AUDIT (report only)
 
