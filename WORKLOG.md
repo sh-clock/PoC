@@ -5996,3 +5996,74 @@ GAME_VERSION=USA); CI green on every landed commit; the 4 open W70 PRs
   any main at session end (board: "starting"; no new branches). The W71
   re-embed should ride the PR#298 tools (the flags fix + the VER_USA census +
   the fixed math) — the table regen just proved the census self-test PASS.
+
+## 5. WAVE 2 (v2 + v4 + v1r + v3a + v3b — the first v1/v3 died on the tool
+##    deadline; both relaunched tighter) + THE W71 LANDINGS
+- v2 (twins + chores): PASS 7/7 — the twin parity (content-identical diffs),
+  the TU byte-identity, the render parity (6 renders, 2 md5s, F==T), the
+  gates (anim 25/25, lively 4/4), the chores (build-safe, the .gitignore
+  both-blocks resolution, the zip tool byte-identical reconstruction),
+  the superseded originals deletable.
+- v4 (regression + remote): PASS — both censuses + the addendum justification
+  (main's table = the PR#298 regen, commas intact in 2355/2355 flags — the
+  addendum PR is the pure flags cleanup); the double-bump did NOT repeat in
+  W71 (all bot bumps; v33.98/99/100 + v1.38.0/1.39.0 all tagged+released; the
+  W70-era v33.97 + v1.37.0 gaps remain); the 6 candidate branches clean.
+- v1r (the PoC branch): PASS READY-TO-MERGE with ONE real catch — the
+  degenerate eye==watch euler: atan2(-0.0f,-0.0f) = -pi (a 180-degree flip
+  vs quat_from_lookat's identity fallback) — the (eye - watch) argument form
+  fixed it (mathematically identical everywhere else; the degenerate now
+  renders byte-identical through both paths, md5 39d1cc41...). The LSAN
+  tracer is dead in this sandbox (seccomp) — the verifier compensated with
+  an allocation-registry differential: main leaks the 11-byte strdup, this
+  branch frees it. The addendum verified (the flags diff = exactly the 2355
+  strips; the citations line-exact in the decomp).
+- v3a (the W71 waterAdd port vs the decomp): VERIFIES CLEAN — no engine
+  code defects; the case-2 register writes (0x2E808080/ABR-1/z-sorted OT)
+  cite bodyprog_80056D8C.c:1470-1559 exactly; the DRL2_ILI/REF_NEAR floors
+  verified in the decomp map data; the STP branch key verified against the
+  standard rule + the engine's own two corpus sheets (the per-texel rule
+  is not decomp-documented — UNVERIFIABLE-LOCALLY per protocol); 5 findings
+  all doc-accuracy (the +5/−1 materials "superset" wording; the 16+24 UMA
+  node label; the A/B battery script NOT committed — the W70 phantom class
+  AGAIN, in the W71 record this time).
+- v3b (the W71 corpus + twins + bundle): VERIFIES — the 92/92 corpus (60
+  v33 + 28 anim + 4 glbs/ CI files), the refresh re-emission md5-identical
+  from the decomp, the vintage-drift gate reproduced, THRF9FE z35 155.66 m
+  exact, DR01FE zone-13 byte-identical, the twin ports clean (one LOW:
+  wallpaper's sh1_sh1x_ot.c waterAdd parse is a semantically-equivalent
+  re-expression, not verbatim — 7 lines, zero behavioral difference), the
+  bundle sync E-7 verified, NO phantom scripts in W71 (the W71-cited tools
+  all exist).
+- THE W71 MAINS MOVED TWICE DURING THE WAVE (the W70 collision class):
+  first the W71 landings + the 4 W70-PR merges (the rebases + the new
+  branch names documented above); then the W71 close-out (+2: the
+  W71-addendum WORKLOG + the v33.100 bot bump) — one more WORKLOG-append
+  conflict resolved (W71 addendum then W72; a marker-polluted intermediate
+  commit was caught + fixed via autosquash before the push). PR#298 merged
+  at 06c3af2 BEFORE the addendum push — the addendum rides its own PR now.
+
+## 6. THE PR LEDGER (all OPEN for the primary; NOT self-merged; no force-push)
+- PoC#300  audit/w72-fixcam-aim-rebased2: the aim fix + hardening + docs +
+  the harness + the v1r-F1 degenerate fix (the wave-2-verified battery).
+- PoC#301  audit/w70-camera-fixes-rebased @ 625f524: the W70 addendum (the
+  citation truths + the flags separator + the regenerated table; exactly 1
+  commit ahead of main).
+- wallpaper#86 audit/w72-engine-twin-fixcam-aim-rebased: the engine twin.
+- wallpaper#87 audit/w72-orig-litter-rebased: the .orig chore + *.orig.
+- lively#33 audit/w72-engine-twin-fixcam-aim-rebased: the engine twin.
+- lively#34 audit/w72-orig-litter-rebased: the .orig chore + *.orig + the
+  zip repack tool (the phantom-tool citation now reproducible).
+- Superseded pre-collision originals (deletable after the merges): the
+  non-rebased audit/w72-* branches on all three repos.
+
+## 7. THE W71 AUDIT VERDICT (the session's second mandate item)
+The primary's W71 (the waterAdd port + the post-#298 corpus refresh + the
+bundle sync) VERIFIES against the decomp and at runtime (v3a/v3b) — no
+engine defects; the corpus is the fixed derivation exactly. The W71-era
+follow-ups this session hands the primary: (a) the W71 A/B battery script
+was not committed (the phantom class, third occurrence); (b) the corpus
+zones[].flags still carry the comma (the pre-addendum tools) — one
+--w70-cams pass after PoC#301 merges; (c) the wallpaper sh1_sh1x_ot.c
+waterAdd parse re-expression (v3b F-1, zero behavioral difference); (d)
+the W70-era version gaps (v33.97 / v1.37.0: no tags, no releases).
