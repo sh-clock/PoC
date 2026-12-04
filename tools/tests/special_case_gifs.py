@@ -114,8 +114,19 @@ CASES = {
     # (the W60 hand-tuned cam: 0.682) — at least as accurate a match, by
     # construction. Derive any other spot: tools/camera_roads.py --area
     # DR --harry <x> <y> <z> --face <x> <z>.
+    # W70 (re-derivation): the committed watch z was 1 mm off the tool's
+    # own print (50.574 vs 50.573 @3dp — a W68-era transcription rounding:
+    # camera_roads.py is UNCHANGED from the W68 case commit to the W70
+    # base, and the tool prints byte-identical 50.573 at the W68 commit,
+    # on main, AND on every W70 fix branch — so the delta predates the
+    # vcGetXZSumDistFromLimArea + ROAD_DATA blend fixes and was never
+    # caused by them). The case now carries the composed W70 tool's EXACT
+    # camera at 6 dp (watch z 50.573462...; re-run: python3 -I
+    # tools/camera_roads.py --decomp <decomp> --area DR --harry 49.2 0
+    # 50.0 --face 53.2 52.8), which prints --cam 53.000,4.300,53.200,
+    # 50.019,0.700,50.573,53.1301.
     'water_ripples':     ('DR01FE.glb',   0,
-                          '53.000 4.300 53.200 50.019 0.700 50.574 53.1301', 90,
+                          '53.000000 4.300000 53.200000 50.019232 0.700000 50.573462 53.1301', 90,
                           '--userlight', '49.2,1.3,50.0', '--userlightrot', '-15,125'),
     # ---- TV (state machine LIVE; screen paint data-blocked, documented) ----
     'tv_room':           ('SPU0301.glb',  0, '157.0 1.0 -57.0 157.5 1.2 -60.0 55', 60),

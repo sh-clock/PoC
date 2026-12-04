@@ -16,8 +16,10 @@ this struct, while in SH1 this is part of `s_MapOverlayHdr`"* — and
 `s_MapOverlayHdr` is a **compiled-in** per-map overlay header
 (`g_MapOverlayHdr`, src/maps/mapN_sXX/header.c) whose `.cameraPaths` field
 `#include`s `camera_paths.h` (e.g. map5_s00/header.c:149). The ground
-truth is the decompiled C tables themselves: 43 files, 2358 zones, 593
-true fixed-angle zones — no binary offsets to guess, verbatim by
+truth is the decompiled C tables themselves: 43 files, 2312 zones, 591
+true fixed-angle zones (the VER_USA build — the tables' `#if` release
+variants resolved per the decomp's default build, and the VC_RD_END_DATA_F
+terminator block is not a zone) — no binary offsets to guess, verbatim by
 construction.
 
 ## 1. The generic (exploration) cameras
@@ -95,8 +97,8 @@ all 203 keyframes, and OPEN.DMS starts at 205 (its track then narrows,
 mode is 320x224 (`gsScreenHeight = FRAMEBUFFER_HEIGHT_PROGRESSIVE = 224`,
 draw.c:35, booted by `Screen_Init(SCREEN_WIDTH, false)` at game_main.c:81;
 NTSC `SCREEN_GEOM_DIST = gsScreenHeight`, screen/data.h:46-49 — 240 is the
-PAL branch), so `fovY = 2*atan(112/proj)`: 205 → 57.30° (a WIDER fov than
-the 224 default's 2*atan(112/224) = 53.13°).
+PAL branch), so `fovY = 2*atan(112/proj)`: 205 → 57.2992° (a WIDER fov than
+the 224 default's 2*atan(112/224) = 53.1301°).
 
 The cutscene drivers feed them via `vcUserCamTarget(&g_Cutscene_
 CameraPositionTarget, ...)` + `vcUserWatchTarget(...)` (e.g.
@@ -139,7 +141,7 @@ the fov conversion here previously used the PAL 240-line half-height 120
 
 Every camera zone carries `lens_flare` (`e_LensFlareType`, **0..5**:
 Default 0, Custom 1, Preset1-4 = 2-5; enums.h:5-13 — the field is a 4-bit
-bitfield, structs.h:61, but only 0..5 are defined; the 2358 zone entries
+bitfield, structs.h:61, but only 0..5 are defined; the 2312 zone entries
 use Default + Preset1-4 only, Custom never appears in the road data) — the
 game's own per-area flare selection: the type picks the flare light's
 direction (effects.c:493-571: Default = light weight 0, Custom = the
