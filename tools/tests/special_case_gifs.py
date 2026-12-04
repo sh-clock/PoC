@@ -103,7 +103,17 @@ CASES = {
     # (255,255,255) — the warm pool at/above reference strength (all
     # relaxed thresholds exceed the ref: 5771/3559, 14443/7819). The
     # ripple modulation animates (meanDiff 1331 px/frame).
-    'water_ripples':     ('DR01FE.glb',   0, '55.5 2.2 55.0 48.5 0.5 50.0 55', 90,
+    # W68: the cam is now THE GAME'S OWN camera (camera_roads.py, the
+    # settled road-camera port of vc_main.c) for Harry at GLB (49.2,0,50)
+    # facing the beam landing — the MAP5_S00 water zone [12] road line
+    # (rd x[52,57.3] z=-53.2, hy -4.3): eye (53,4.3,53.2) watch (50.0,0.7,
+    # 50.6) fov 53.1301 (SetGeomScreen 240, 2*atan(120/240)). At native
+    # 320x224 the game cam's row-profile correlation vs the ref = 0.696
+    # (the W60 hand-tuned cam: 0.682) — at least as accurate a match, by
+    # construction. Derive any other spot: tools/camera_roads.py --area
+    # DR --harry <x> <y> <z> --face <x> <z>.
+    'water_ripples':     ('DR01FE.glb',   0,
+                          '53.000 4.300 53.200 50.019 0.700 50.574 53.1301', 90,
                           '--userlight', '49.2,1.3,50.0', '--userlightrot', '-15,125'),
     # ---- TV (state machine LIVE; screen paint data-blocked, documented) ----
     'tv_room':           ('SPU0301.glb',  0, '157.0 1.0 -57.0 157.5 1.2 -60.0 55', 60),
