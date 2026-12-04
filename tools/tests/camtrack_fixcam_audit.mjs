@@ -51,7 +51,11 @@ await page.setInputFiles('#file-gltf', GLB);
 await page.waitForFunction(
   'window.__camtrack.loadedFiles.length === 1 && window.__camtrack.loadedFiles[0].endsWith("DR01FE.glb")');
 const cams = await page.evaluate('window.__camtrack.gameCameras()');
-check('sh1xCameras surfaced', !!cams && cams.fixedAngles.length === 4 && cams.zoneCount === 34,
+/* zoneCount 33 = the DR01FE overlay's VER_USA zone count as emitted by the
+ * post-#298 W71 corpus refresh (the fixed census counts ZONES; the pre-fix
+ * emission counted records incl. the END sentinel = 34). fixedAngles 4 with
+ * the zone-13 water camera at eye 53,4.3,53.2 (the W69 reference). */
+check('sh1xCameras surfaced', !!cams && cams.fixedAngles.length === 4 && cams.zoneCount === 33,
   cams ? `fixedAngles ${cams.fixedAngles.length} of zoneCount ${cams.zoneCount}` : 'null');
 const faList = await page.evaluate('window.__camtrack.gameCameras().fixedAngles.map(f => ({zone: f.zone, camMvType: f.camMvType, eye: f.eye, watch: f.watch, fovDeg: f.fovDeg}))');
 console.log('  fixedAngles:', JSON.stringify(faList));
