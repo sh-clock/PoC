@@ -75,21 +75,23 @@ RD_TYPE_PRIO = {  # vcRetRoadUsePriority (vc_main.c:1048-1063)
     "VC_RD_TYPE_EVENT": 2, "VC_RD_TYPE_EFFECT": 1, "VC_RD_TYPE_ROAD": 0,
 }
 
-AREA_DEFAULT_CAM_DIST = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2142-2152)
+AREA_DEFAULT_CAM_DIST = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2135-2146)
     "VC_AREA_TINY": 1.8, "VC_AREA_SMALL": 2.0,
 }
-AREA_USE_DIST = {  # vcMakeNormalWatchTgtPos far/normal (vc_main.c:1698-1710)
+AREA_USE_DIST = {  # vcMakeFarWatchTgtPos (vc_main.c:1706-1717); TINY 2.8,
+    #                 SMALL 5.5, default 10.0. NOTE: unused by the settled
+    #                 port (kept for a future USE-semantics port).
     "VC_AREA_TINY": 2.8, "VC_AREA_SMALL": 5.5,
 }
-AREA_WATCH_CIR = {  # vcMakeNormalWatchTgtPos (vc_main.c:1452-1464)
+AREA_WATCH_CIR = {  # vcMakeNormalWatchTgtPos (vc_main.c:1448-1463)
     "VC_AREA_TINY": (1.0, 3.0), "VC_AREA_SMALL": (1.0, 3.0),
 }
-AREA_BLEND = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2241-2261)
+AREA_BLEND = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2185-2199)
     "VC_AREA_TINY": (0.7, 2.0), "VC_AREA_SMALL": (0.7, 3.0),
     # >= VC_AREA_WIDE (default): (2.0, 5.0); default_cam_dist 2.5 likewise
 }
 
-ANGLE_DELTA_RANGE = 12.0  # ANGLE_DELTA_RANGE, vc_main.c:2098-2099
+ANGLE_DELTA_RANGE = 12.0  # #define ANGLE_DELTA_RANGE Q12_ANGLE(12.0f), vc_main.c:2100
 MIN_IN_ROAD_DIST = 1.0    # vc_main.c:13 (SH1: hardcoded Q12(1.0))
 HALF_W = 20.0             # vcPreSetDataInVC_WORK -> vcSetNearRoadAryByCharaPos
                          # (vc_main.c:833)
@@ -100,14 +102,98 @@ def _f(tok):
     return float(tok.rstrip("f"))
 
 
-def parse_camera_paths(text):
+# Version gating used by the tables (include/decomp/version.h:26-44, 47-53):
+# the camera_paths files carry #if variants per game release; the decomp's
+# canonical build target is VER_USA (Makefile:29, "Retail NTSC (1.1)",
+# SLUS-00707), so that is this tool's default too.
+_VERSION_DATES = {  # version.h:47-53 (build dates)
+    "PROTO_981216": 981216, "PROTO_990107": 990107,
+    "JAP0": 990126, "USA": 990210, "JAP1": 990602,
+    "EUR": 990607, "JAP2": 990616,
+}
+_VERSION_REGION = {  # version.h:55-80 (which VERSION_* each release defines)
+    "JAP0": ("NTSC", "NTSCJ"), "USA": ("NTSC",),
+    "JAP1": ("NTSC", "NTSCJ"), "JAP2": ("NTSC", "NTSCJ"), "EUR": ("PAL",),
+}
+
+
+def _preprocess(text, version="USA"):
+    """Resolve the tables' #if/#else/#endif release conditionals for one build.
+
+    The 43 tables contain version-gated data (e.g. map0_s00/camera_paths.inc
+    :685-689 `#if VERSION_REGION_IS(PAL)` field variants, :2016-2143 PAL-only
+    vs NTSC-only whole entries; map3_s00/camera_paths.h:601-627 a
+    `!VERSION_EQUAL_OR_NEWER(JAP1)` entry).  A plain-text parse without this
+    pass would mix both branches of every conditional -- a table that matches
+    no shipped build (and for field variants it would keep the FIRST branch,
+    i.e. the PAL values).  See include/decomp/version.h:26-44 for the macro
+    semantics.  An unknown #if form keeps all of its lines (fail-open,
+    exactly the plain-text behavior this parser had before).
+    """
+    date = _VERSION_DATES[version]
+    regions = _VERSION_REGION[version]
+
+    def eval_cond(cond):
+        cond = cond.strip()
+        neg = cond.startswith("!")
+        if neg:
+            cond = cond[1:].strip()
+        val = None
+        for macro, fn in (
+            (r"VERSION_REGION_IS\((\w+)\)$", lambda r: r in regions),
+            (r"VERSION_IS\((\w+)\)$", lambda r: r == version),
+            (r"VERSION_EQUAL_OR_NEWER\((\w+)\)$", lambda r: date >= _VERSION_DATES[r]),
+            (r"VERSION_EQUAL_OR_OLDER\((\w+)\)$", lambda r: date <= _VERSION_DATES[r]),
+        ):
+            m = re.match(macro, cond)
+            if m:
+                val = fn(m.group(1))
+                break
+        if val is None:
+            return None  # unknown condition -> keep all branches (fail-open)
+        return (not val) if neg else val
+
+    out = []
+    # each stack frame: [parent_active, branch_active, seen_true, passthrough]
+    stack = []
+    for line in text.splitlines():
+        s = line.strip()
+        m = re.match(r"#\s*if\s+(.*)$", s)
+        if m:
+            parent = all(f[0] or f[3] for f in stack)
+            cond = eval_cond(m.group(1))
+            if cond is None:  # unknown condition: emit every branch, as before
+                stack.append([parent, True, True, True])
+            else:
+                take = parent and cond
+                stack.append([parent, take, take, False])
+            continue
+        if re.match(r"#\s*else\s*$", s):
+            if stack and not stack[-1][3]:
+                f = stack[-1]
+                f[1] = f[0] and not f[2]
+                f[2] = f[2] or f[1]
+            continue
+        if re.match(r"#\s*endif\s*$", s):
+            if stack:
+                stack.pop()
+            continue
+        if all(f[0] or f[3] for f in stack) and all(f[1] or f[3] for f in stack):
+            out.append(line)
+    return "\n".join(out)
+
+
+def parse_camera_paths(text, version="USA"):
     """Parse a decomp camera_paths.{h,inc} table (VC_ROAD_DATA array).
 
     The files are uniform designated-initializer C blocks; every field is
     either Q4(meters) or Q8_ANGLE(degrees) (see include/bodyprog/math/
     fixed_point.h:263/462), so the parsed floats ARE meters / degrees.
+    Release conditionals (#if VERSION_...) are resolved for `version`
+    (default \"USA\", the decomp's canonical build) -- see _preprocess.
     """
     entries = []
+    text = _preprocess(text, version)
     for block in re.split(r"\n\s*\{", "\n" + text):
         def q4(name):
             m = re.search(r"\." + name + r"\s*=\s*Q4\(\s*([-\d.]+)f?\s*\)", block)
@@ -139,7 +225,9 @@ def parse_camera_paths(text):
             "sw": swv, "rd": rdv,
             "flags": flags[0].strip() if flags else "",
             "end": "VC_RD_END_DATA_F" in (flags[0] if flags else ""),
-            "area": word("area_size_type") or "VC_AREA_SMALL",
+            # absent field == zero-initialized bitfield: the C zero value of
+            # VC_AREA_SIZE_TYPE is VC_AREA_TINY (enums.h:90-98: TINY=0, SMALL=1)
+            "area": word("area_size_type") or "VC_AREA_TINY",
             "rd_type": word("rd_type") or "VC_RD_TYPE_ROAD",
             "mv_y_type": word("mv_y_type") or "VC_MV_CHASE",
             "cam_mv_type": word("cam_mv_type") or "VC_MV_CHASE",
@@ -170,28 +258,47 @@ def _rad(a):
 
 
 def vc_get_xz_sum_dist(x, z, min_x, max_x, min_z, max_z, can_ret_minus):
-    """vcGetXZSumDistFromLimArea (vc_main.c:2957-3039, excerpted verbatim).
+    """vcGetXZSumDistFromLimArea (vc_main.c:2957-3037), verbatim.
 
-    Returns the SUM distance from a point to a limit area plus the
-    directed out-vec components. can_ret_minus (VC_RD_MARGE_ROAD_F) lets
-    the inside distance go negative (merge-roads overlap gracefully)."""
+    Returns the point-to-limit-area distance plus the directed out-vec
+    components, as (dist, out_x, out_z).  The distance is NOT the plain
+    x+z sum: per-branch (vc_main.c:3014-3029) the C keeps only the
+    non-negative axis outside-distances -- x+z only when both axes are
+    outside; if exactly one axis is outside, that axis's distance alone;
+    if both axes are inside, the SHALLOWER (max, i.e. closer to 0) of the
+    two negative inside-depths.  Then (vc_main.c:3031-3034) a non-merge
+    road (!can_ret_minus, i.e. no VC_RD_MARGE_ROAD_F) clamps the negative
+    inside-depth to 0.0; only merge-roads can report a negative distance."""
     def axis(p, lo, hi):
         if hi < p:
-            return hi - p, -(hi - p)     # out-vec +, dist positive
+            return hi - p, -(hi - p)     # out-vec -, dist positive (vc_main.c:2966-2971)
         if p < lo:
-            return lo - p, lo - p
-        # inside:
+            return lo - p, lo - p        # out-vec +, dist positive (vc_main.c:2972-2976)
+        # inside (vc_main.c:2977-2988): out-vec 0; negative depth toward the
+        # nearer edge, split at the area midpoint.  The C splits at
+        # (hi + lo) >> 1 on q19_12 ints (s32); the table limits are Q4 values
+        # shifted <<8 (fixed_point.h:335-336), so hi+lo is always a multiple
+        # of 2*256 in Q12 units -- always EVEN -- hence >>1 (floor) == /2
+        # exactly, regardless of sign of hi+lo.
         out = 0.0
-        if p >= (hi + lo) / 2:           # (int)>>1 == /2 for these magnitudes
+        if p >= (hi + lo) / 2:
             return out, p - hi
         return out, lo - p
     ox, dx = axis(x, min_x, max_x)
     oz, dz = axis(z, min_z, max_z)
-    if can_ret_minus:
-        # inside a merge-road: the NEGATIVE of the (already <= 0) inside
-        # depth keeps the priority ordering; verbatim returns the sum as-is
-        pass
-    return (dx + dz, ox, oz)
+    # ret_dist: vc_main.c:3014-3029
+    if dx >= 0.0:
+        ret = dx
+        if dz >= 0.0:
+            ret += dz
+    else:
+        ret = dz
+        if ret < 0.0 and ret < dx:
+            ret = dx
+    # vc_main.c:3031-3034: a non-merge road never reports a negative dist
+    if not can_ret_minus and ret < 0.0:
+        ret = 0.0
+    return (ret, ox, oz)
 
 
 def vc_adjust_xz_in_lim_area(x, z, lim, inset=MIN_IN_ROAD_DIST):
@@ -212,9 +319,14 @@ def select_road(entries, hx, hz, enemy_near=False):
     """The steady-state road selection: vcSetNearRoadAryByCharaPos
     (vc_main.c:965-1046; half_w=Q12(20), vc_main.c:833) +
     vcGetBestNewCurNearRoad (vc_main.c:1187-1308, the entry order
-    EVENT -> ROAD -> EFFECT with <=-0 / < tie rules; the settled camera
-    has converged, so the cur-road hysteresis of vcSetCurNearRoadInVC_WORK
-    does not apply). Returns the winning road dict."""
+    EVENT -> ROAD -> EFFECT with <=-0 / < tie rules).  This is the
+    FRESH-ENTRY pick: the old cur-road is outside the near array, so
+    vcSetCurNearRoadInVC_WORK (vc_main.c:1091-1105) adopts the new pick
+    directly.  Caveat: where two zones' switch windows overlap the game's
+    cur-road hysteresis (vc_main.c:1107-1168, vcAdvantageDistOfOldCurRoad
+    0.35/0.15 m, vc_main.c:1374-1385) can hold the PREVIOUS road even at
+    rest; a history-free tool can only return the fresh pick). Returns
+    the winning road dict."""
     diff_x, sum_x = hx - HALF_W, hx + HALF_W
     diff_z, sum_z = hz - HALF_W, hz + HALF_W
     near = []
@@ -611,7 +723,7 @@ AREA_TAG_TO_OVERLAY = {  # ipd2gltf.py _OVERLAY_TO_TAG, inverted
 }
 
 
-def load_overlay(decomp, overlay):
+def load_overlay(decomp, overlay, version="USA"):
     # the decomp's dirs are lowercase (src/maps/map5_s00/); accept either
     for variant in (overlay, overlay.lower()):
         for name in ("camera_paths.h", "camera_paths.inc",
@@ -619,7 +731,7 @@ def load_overlay(decomp, overlay):
             p = os.path.join(decomp, "src", "maps", variant, name)
             if os.path.isfile(p):
                 return parse_camera_paths(
-                    open(p, encoding="utf-8").read()), p
+                    open(p, encoding="utf-8").read(), version), p
     sys.exit(f"camera paths not found under {decomp}/src/maps/{overlay}/")
 
 
@@ -640,6 +752,10 @@ def main():
                     help="Harry's facing, decomp yaw degrees (0=+Z, 90=+X)")
     ap.add_argument("--side", type=int, default=1, choices=(1, -1),
                     help="road-cam angle lock side (+/-12 deg, default +)")
+    ap.add_argument("--version", default="USA",
+                    choices=("USA", "EUR", "JAP0", "JAP1", "JAP2"),
+                    help="game release to resolve the tables' #if VERSION_"
+                         " conditionals (default USA, the decomp's build)")
     ap.add_argument("--dms", help="a DMS cutscene file -> the scenic cameras")
     ap.add_argument("--frame", type=int,
                     help="one DMS keyframe index (default: sample every 30)")
@@ -675,10 +791,13 @@ def main():
 
     results = []
     for ov in overlays:
-        entries, path = load_overlay(args.decomp, ov)
+        entries, path = load_overlay(args.decomp, ov, args.version)
         if args.zone_scan:
-            print(f"# {ov} ({path}): {len(entries)} zones")
-            for i, e in enumerate(entries):
+            # the VC_RD_END_DATA_F terminator block is not a zone: the C
+            # stops at it (vc_main.c:993) and never uses it as a path
+            zones = [e for e in entries if not e["end"]]
+            print(f"# {ov} ({path}): {len(zones)} zones")
+            for i, e in enumerate(zones):
                 tag = " FIXANG" if e["cam_mv_type"] == "VC_MV_FIX_ANG" else ""
                 print(f"#   [{i:2d}] {e['rd_type'][12:]:6s} {e['cam_mv_type'][6:]:9s}"
                       f"{tag} fix=({e['fix_ang_x']:6.1f},{e['fix_ang_y']:6.1f})"
