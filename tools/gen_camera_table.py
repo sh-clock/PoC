@@ -20,9 +20,13 @@ TWO LAYERS, both from the decomp (the ground truth; it compiles 1:1):
                   camera from zones alone). ALL records, the
                   VC_RD_END_DATA_F sentinels included (the game's own
                   road scan breaks on them — they are part of the table).
-  2. fixedAngles — the 591 VC_MV_FIX_ANG cameras as CONCRETE GLB-space
-                  cameras (eye/watch/fov), derived with the GAME'S OWN
-                  settled math (camera_roads.derive_zone_camera — the
+  2. fixedAngles — a CONCRETE GLB-space camera (eye/watch/fov) per
+                  FIX_ANG ZONE at its representative spot — the zone's
+                  own camera when it wins the spot, the full-table
+                  arbitration winner's otherwise (camMvType states
+                  which; 6 VER_USA zones are the winner's view — see
+                  the isolated-fallback note in CAMERA_SYSTEM.md) —
+                  derived with the GAME'S OWN settled math (camera_roads.derive_zone_camera — the
                   verbatim vc_main.c port + the documented representative
                   policy: Harry at the zone's lim_sw center, hy-band
                   midpoint, facing fix_ang_y, full-table arbitration).

@@ -175,9 +175,15 @@ decomp tables" — end to end:
     (`camera_roads.derive_zone_camera`: Harry at the zone's lim_sw
     center, facing fix_ang_y, full-table arbitration, isolated
     fallback for zones shadowed everywhere in their own switch area —
-    0/591 in the VER_USA tables, the 5x5 winner scan finds a winning
-    spot for every FIX_ANG zone, so the regenerated table carries no
-    isolated flags).
+    0/591 in the VER_USA tables: the fallback fires only on MATH
+    failure, not shadowing, and the full-table arbitration winner's
+    camera math succeeds for every zone — 6 zones still find NO
+    winning spot anywhere in their own sw (2 material: MAP6_S00:9 /
+    MAP6_S02:9, where the winner is a DIFFERENT FIX_ANG zone's view
+    at their feet height; 4 benign: MAP7_S00-03:5, byte-identical
+    duplicate records) and emit the winner's camera, labeled with
+    the winner's camMvType — the table carries no isolated flags
+    for THAT reason, not because the 5x5 scan always succeeds).
 
 * **The ripper** — `ipd2gltf._room_cameras(room, chunkX, chunkZ)` emits
   `SH1X.cameras` per room GLB: the overlay's FULL verbatim `zones` (the
