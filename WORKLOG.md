@@ -5258,3 +5258,129 @@ three corpora byte-identical again (18/18 cmp both directions).
 
 The commandments remain embedded at the head of this file and in
 /home/z/my-project/WORKLOG_W68.md (the session coordination log).
+
+# SESSION W69 — THE PR GATE (all four W68 split-fallout PRs verified + merged); the AUDIT_HISTORY consolidation; THE GAME'S OWN CAMERAS PORTED (the fixed + the scenic); the fresh photo set
+
+The owner's orders: the backlog + branch cleanup, the split consolidation
+decision, the fixed-camera port to match the reference angles exactly, the
+scenic-camera port determination, the lively/wallpaper engine-update
+verification + stress, the fresh photos.
+
+## 1. THE PR GATE — all four W68 PRs verified then merged (the sole merger)
+- PoC#294 (audit/w68-poc-split-fallout): VERIFIED — the plain build
+  byte-identical to main (1bd95f16 both); the Makefile's 24 COMPONENTS
+  match the stub's include order 24/24 (the stale-binary class V41 E-7 the
+  split reintroduced); package_release.sh actually stages the anim
+  testbed (the zip -q silent-drop since v43 reproduced-then-fixed); the
+  GLB drop = exactly SH1X.env.particleCompile removed (ERFCFD spot-check:
+  BIN md5 identical, 28 B JSON delta, no other key touched); the camtrack
+  re-sync grounded (the W59 band 0.05..6.0 + the !ULp mode-0 gate ==
+  sh1_billboard.c:428-457 verbatim; the ?preset/?lensflare/?t/?track
+  strict gates == the C's cli_int/cli_dbl messages, sh1_main.c:1536-1888);
+  --whole-map DRU re-run on the merged main = 0 errors (the W67 §5 DWAVE
+  exception INTACT — the PR's ipd2gltf diff was a RELOCATION, not a
+  removal); JS syntax OK. MERGED (ab7e018).
+- PoC#296 (the W68 worklog append, replaces #295): pure documentation,
+  re-cut on the post-W67 main. MERGED (362e95c).
+- wallpaper#84: VERIFIED — the host bench build byte-identical (da9aa0ae);
+  extract_and_blit.sh regenerates from sh1_main.c (the a4 misfire guard
+  present); the anim suite 25/25 PASS 0 FAILURES (re-run this session);
+  the 18-GLB drop == the PoC corpus. MERGED (2bed8a2).
+- lively#31: VERIFIED — the gate tools PASS (the post-split CI crash
+  fixed: TYPE16 + NESTED PROPS); the twin parity 1bd95f16 == PoC main
+  (plain gcc build re-proven); the 2.zip surgical repack (18 GLB drops
+  BIN-identical 28 B each + the disclosed 0600 dir-entry removal, 64
+  entries, 0 content diffs beyond the 18). MERGED (d774f51).
+
+## 2. THE BACKLOG + BRANCH CLEANUP (the 5 audit-worklog branches DECIDED)
+DECISION (the W67 hint, executed): CONSOLIDATE. The 5 backup branches
+(audit/wave5-worklog, w7, w8, w9, w10) carried a byte-identical superset
+chain w5 ⊂ W7 ⊂ W10 (re-verified this session: 0 missing structural
+lines); the W10 cumulative (1463 lines, WAVES 4a-10) is the ONLY complete
+audit-side history. Landed VERBATIM as AUDIT_HISTORY.md on PoC main
+(1eb9c74) with the provenance header; then ALL FIVE branches DELETED
+plus the obsolete audit-v48/rip-dwave-map-exception (its fix landed W67
+§5) and all three merged W68 PR branches (the wall/liv W68 branches too).
+Remote state after: PoC = main; wallpaper = main; lively = the protected
+set only; gltf-tests = main. ZERO stragglers.
+
+## 3. THE GAME'S OWN CAMERAS — PORTED (the main new work)
+- THE W67 PARSER CORRECTED: cameraPaths are NOT in DR_GLB.PLM (the 0x3CC
+  read produced garbage). The decomp states it verbatim (structs.h:46-48):
+  SH1's camera paths are part of s_MapOverlayHdr — a COMPILED-IN per-map
+  overlay header (g_MapOverlayHdr, src/maps/mapN_sXX/header.c:149
+  #includes camera_paths.h). The ground truth = the 43 decompiled tables
+  (2358 zones, 593 FIX_ANG) — verbatim by construction.
+- tools/camera_roads.py: (a) parses any decomp camera_paths.{h,inc}
+  (self-test: 43/43 overlays, 0 failures); (b) ports the SETTLED camera
+  VERBATIM from vc_main.c — the road search (half_w=20, :965/:833), the
+  best-road tiers (EVENT>ROAD>EFFECT, :1187-1308), the four ideal-position
+  makers (FIX_ANG :1952, ROAD_DATA :2098, HEAD :1925, THROUGH_DOOR :2026),
+  the watch target (vcMakeNormalWatchTgtPos :1418 — the FIX_ANG branch
+  aims 0.25*dir(fix_ang); the CHASE circle + ofs_watch_hy), the per-zone
+  lens flare, all with the line cites; (c) the axis map (x,-y,-z) — the
+  exact GLB exporter transform — and the PS1-exact fov 53.1301°
+  (SetGeomScreen 240, 2*atan(120/240), screen/data.h:45-49; the PoC fovDeg
+  is the three.js vertical convention); (d) the SCENIC cameras: the DMS
+  cutscene camera track (s_DmsKeyframeCamera 16 B/keyframe, formats/
+  dms.h:12-18; Dms_CameraTargetsGet dms.c:145-182; the projection
+  distance -> SetGeomScreen override, e.g. 205 -> 60.69° fov) —
+  cross-validated against CUTSCENE_LOADER_DESIGN.md's independent
+  OPEN.DMS parse (origin (−0.80,0,140.43), 73 kfs, proj 205 — exact).
+- docs/CAMERA_SYSTEM.md: the full port documentation — the generic
+  (camera_paths + vc_main logic) vs the scenic (DMS) vs the through-door
+  rails vs SELF_VIEW, + the per-zone lens flare.
+- THE WATER REFERENCE MATCHED WITH THE GAME'S OWN CAMERA: for Harry at
+  GLB (49.2,0,50) facing the beam landing — the MAP5_S00 water zone [12]
+  road line (rd x[52,57.3] z=−53.2, hy −4.3): eye (53.0, 4.3, 53.2),
+  watch (50.0, 0.7, 50.6), fov 53.1301. The water_ripples tool case now
+  uses it. VERIFIED vs ref 16-09-32 (4:3 content 1440x1080): row-profile
+  correlation 0.875 (the W60 hand-tuned cam: 0.471); VLM: "same high
+  camera elevation looking down at the same water room, glow/flare
+  source centered upper-middle in both". THE CLI TRAP (found the hard
+  way): --cam takes 6-7 SEPARATE argv words — a single quoted "spec
+  string" silently mangles the following args (atof stops at the space);
+  the two mangled renders that first 'validated' the game cam were the
+  SAME broken camera twice. All numbers above are from the corrected
+  invocation (7 separate args).
+- THE RAIN QUESTION (re-checked against the VLM's 'rain speckles'
+  note): DR01FE's weather=rain is the GAME'S OWN config — load_screen.c:36
+  particleEnviromentSet(field_17=5, field_16=2) for map5_s00, and
+  Particle_EnvironmentSet's case 5 = rain (particle.c:3781-3790, verbatim).
+  The DR area is the outdoor docks (the ref: 'a metal grated walkway or
+  dock over dark water... open-air'); the rain overlays are exactly
+  map4_s02/03, map5_s00, map6_s00, map6_s03, map7_s00/01/02 — the EXTRAs
+  copy the original configs unbiased, as ordered.
+
+## 4. THE ENGINE UPDATE + STRESS (the lively/wallpaper order)
+- The twin parity chain verified POST-merge this session: PoC plain
+  build 1bd95f16 == lively plain build 1bd95f16; the wallpaper host
+  bench da9aa0ae. All three engines carry the complete post-split code
+  (the W68 split-fallout PRs were build-system/docs/GLB-metadata only —
+  zero engine C changes: the wallpaper cpp diff is comment-only, the
+  lively tree differs only by the gate tools/docs/2.zip).
+- The stress: the wallpaper anim suite 25/25 PASS 0 FAILURES (this
+  session, re-run); the PoC water case at the game camera: moving,
+  meanDiff 1365 px/frame; ferris/wheelchair/bin/fan_array all moving
+  (meanDiff 1234.8/1092.0/382.0+ — the A/B metrics, the project's
+  verification method; the VLM's 'static/corrupted' reads on the night
+  frames were the standing W66/W67 darkness false-positive class).
+  lively gate tools PASS on the merged main. (The W68 audit fleet's own
+  final wave: f1 PoC SHIP / f2 wallpaper SHIP / f3 lively amended-SHIP —
+  their evidence under agents/w68-*.)
+
+## 5. THE PHOTO SET (fresh, the old four sets deleted)
+download/photos_2026-12-05_w68/ (8 files, VLM + metric verified):
+01/02 the water at the GAME camera (t0.5/t1.5 — the ripples move, the
+dapple hotspot present, no artifacts), 03 the W60 camera comparison,
+04 the SU0203 fan, 05 the ER03FD snowbin, 06 the ER00FE cutscene boot,
+07 the APU00FF ferris, 08 the THRF906 windmills.
+
+## 6. STATE
+All four repos: mains green (PoC v33.93+, wallpaper v1.35.x, lively
+core-separation), ZERO open PRs, ZERO non-protected branches. The
+camera port: the tool + the doc + the water reference spec all landed
+(7302b69). The standing deltas (documented, unchanged): the refs'
+brightness config 2 vs the engine's verbatim default 3 (W59-G), the
+capture halo width, and the W60-era warm-count method itself (superseded
+by the game-camera correlation as the primary comparison).
