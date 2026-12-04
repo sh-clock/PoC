@@ -43,18 +43,27 @@ The camera is computed live from Harry's position each tick
 (vc_main.c:1187-1308) → the ideal position by type
 (vcMakeIdealCamPosForFixAngCam :1952, UseVC_ROAD_DATA :2098, ByHeadPos
 :1925, ThroughDoor :2026) → the watch target (vcMakeNormalWatchTgtPos
-:1418, the FIX_ANG branch aims `0.25*dir(fix_ang)`; the CHASE branch uses
-the circle logic + ofs_watch_hy) → the lens flare
+:1418, the FIX_ANG branch aims along `dir(fix_ang)` — `Q12(0.25)` into
+`vwAngleToVector`, then `Q8_TO_Q12` ×16 in the caller = a 4 m offset along
+the same ray, vc_main.c:1436-1440; the CHASE branch uses the circle logic
++ ofs_watch_hy) → the lens flare
 (`Vc_LensFlareTypeGet` reads the zone's field).
 
 `camera_roads.py` ports the settled (converged) state of exactly this
 pipeline — the state a screenshot shows — and emits a PoC
 `--cam "px py pz tx ty tz 53.1301"` spec (GLB coordinates via the
 exporter's exact (x,-y,-z) map). The FOV: the engine sets
-`SetGeomScreen(SCREEN_GEOM_DIST)` with `SCREEN_GEOM_DIST =
-g_GameWork.gsScreenHeight = 240` (NTSC; screen/data.h:45-49) on the
-320x240 raster → vertical FOV = `2*atan(120/240)` = **53.1301°**
-(the PoC `fovDeg` is a three.js-style vertical FOV).
+`SetGeomScreen(SCREEN_GEOM_DIST)` every tick (vc_main.c:314) with
+`SCREEN_GEOM_DIST = g_GameWork.gsScreenHeight` (NTSC; screen/data.h:43-50) —
+at normal-play runtime that is **224**, not 240 (`gsScreenHeight =
+FRAMEBUFFER_HEIGHT_PROGRESSIVE`, screen/draw.c:35; the 240 constant in
+data.h:11-12 is `SCREEN_HEIGHT`, used only by the PAL build). The raster is
+320x224 (`GsDISPENV.screen.h = FRAMEBUFFER_HEIGHT_PROGRESSIVE`, draw.c:42-43),
+so on NTSC the projection distance always EQUALS the raster height →
+vertical FOV = `2*atan(112/224)` = **53.1301°** (the game's own half-fov
+math: `ratan2(gsScreenHeight/2, geom_screen_dist)`, vc_main.c:1823;
+the PoC `fovDeg` is a three.js-style vertical FOV on the same 320x224
+raster, sh1_main.c:1317).
 
 **Validated** on the water reference 16-09-32: Harry at GLB (49.2, 0, 50)
 facing the beam landing → the game camera eye (53.0, 4.3, 53.2) watch
@@ -111,10 +120,17 @@ match), and on DWSTWY.DMS (203 keyframes, origin (140,0,140)).
 
 ## 4. Per-zone lens flare
 
-Every camera zone carries `lens_flare` (`e_LensFlareType`, 0..15) — the
-game's own per-area flare selection. `camera_roads.py` prints it with
-every camera spec so the lens-flare port (the PoC/camtrack lens systems)
-can be driven by the game's own data instead of hand-tuning.
+Every camera zone carries `lens_flare` (`e_LensFlareType`, **0..5**:
+Default 0, Custom 1, Preset1-4 = 2-5; enums.h:5-13 — the field is a 4-bit
+bitfield, structs.h:61, but only 0..5 are defined; the 2358 zone entries
+use Default + Preset1-4 only, Custom never appears in the road data) — the
+game's own per-area flare selection: the type picks the flare light's
+direction (effects.c:493-571: Default = light weight 0, Custom = the
+dynamic flashlight, Preset1-4 = fixed (-20°, 195/-75/15/105°) rotations).
+`camera_roads.py` prints it with every camera spec so the lens-flare port
+(the PoC/camtrack lens systems — the PoC's `--lensflare N` IS this enum,
+0..5, sh1_main.c:1536-1550) can be driven by the game's own data instead of
+hand-tuning.
 
 ## 5. W70 — the EXTRAs pipeline (the fixed angles IN the GLBs + all four programs)
 

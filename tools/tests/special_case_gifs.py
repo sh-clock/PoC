@@ -107,7 +107,9 @@ CASES = {
     # settled road-camera port of vc_main.c) for Harry at GLB (49.2,0,50)
     # facing the beam landing — the MAP5_S00 water zone [12] road line
     # (rd x[52,57.3] z=-53.2, hy -4.3): eye (53,4.3,53.2) watch (50.0,0.7,
-    # 50.6) fov 53.1301 (SetGeomScreen 240, 2*atan(120/240)). At native
+    # 50.6) fov 53.1301 (SetGeomScreen(gsScreenHeight)=224 on the 320x224
+    # raster, 2*atan(112/224) — the NTSC projection distance always equals
+    # the raster height; draw.c:35,42-43 + data.h:43-50). At native
     # 320x224 the game cam's row-profile correlation vs the ref = 0.696
     # (the W60 hand-tuned cam: 0.682) — at least as accurate a match, by
     # construction. Derive any other spot: tools/camera_roads.py --area

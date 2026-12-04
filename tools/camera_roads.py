@@ -47,13 +47,21 @@ Usage:
   # the SCENIC (cutscene) cameras from a DMS file
   python3 -I tools/camera_roads.py --dms OPEN.DMS [--frame 120]
 
-The PS1-exact FOV: the engine sets SetGeomScreen(SCREEN_GEOM_DIST) with
-SCREEN_GEOM_DIST = g_GameWork.gsScreenHeight = 240 (NTSC;
-include/bodyprog/screen/data.h:45-49) on a 320x240 screen
-(SCREEN_WIDTH/HEIGHT, data.h:11-12). Vertical FOV =
-2*atan(120/240) = 53.130102...° — the PoC fovDeg is a three.js-style
-VERTICAL fov (fog_poc mat4_perspective, sh1_math.c:198), so the game-exact
-spec is fovDeg 53.1301.
+The PS1-exact FOV: the engine sets SetGeomScreen(SCREEN_GEOM_DIST) every
+tick (vc_main.c:314) with SCREEN_GEOM_DIST = g_GameWork.gsScreenHeight on
+NTSC (data.h:43-50) — and at normal-play runtime gsScreenHeight =
+FRAMEBUFFER_HEIGHT_PROGRESSIVE = 224 (Screen_Init(SCREEN_WIDTH, false),
+draw.c:35; 448 interlaced for the map/item screens; the 240 in data.h:11-12
+is SCREEN_HEIGHT, the PAL geom constant — never the NTSC runtime value).
+The raster is 320x224 (GsDISPENV.screen.h = FRAMEBUFFER_HEIGHT_PROGRESSIVE,
+draw.c:42-43; the display sits at SCREEN_DISPENV_Y_BASE = 8 inside the
+240-line NTSC field), so on NTSC the projection distance always EQUALS the
+raster height and the vertical FOV = 2*atan(112/224) = 2*atan(0.5) =
+53.130102...° in every mode — the game's own half-fov math is
+ratan2(gsScreenHeight/2, geom_screen_dist) (vc_main.c:1823) = atan(112/224).
+The PoC fovDeg is a three.js-style VERTICAL fov (fog_poc mat4_perspective,
+sh1_math.c:198) on the same 320x224 raster (sh1_main.c:1317), so the
+game-exact spec is fovDeg 53.1301.
 """
 import argparse
 import math
@@ -535,8 +543,13 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
 
     # ---- the watch target (vcMakeNormalWatchTgtPos, vc_main.c:1418-1487)
     if cam_mv == "VC_MV_FIX_ANG":
-        # verbatim: watch = cam_pos + 0.25 * dir(fix_ang_x, fix_ang_y)
-        # (vwAngleToVector, vw_calc.c:851-861: vx=pitch(+=down), vy=yaw)
+        # vwAngleToVector (vw_calc.c:851-859) with r = Q12(0.25f)
+        # (vc_main.c:1436): ang.vx = fix_ang_x is the PITCH (positive aims
+        # UP in the Y-DOWN frame: vec.vy = -r*sin(pitch)), ang.vy =
+        # fix_ang_y is the yaw. The C then adds Q8_TO_Q12(vec)
+        # (vc_main.c:1438-1440) = x16 -> the binary's watch offset is
+        # 4.0 m along the ray; 0.25 here gives the SAME aim direction
+        # (only the ray direction reaches the PoC look-at).
         fx, fy = road["fix_ang_x"], road["fix_ang_y"]
         r = 0.25
         entou = r * math.cos(_rad(fx))
@@ -827,7 +840,7 @@ def main():
             print(f"# {ov} ({path}): {len(zones)} zones")
             for i, e in enumerate(zones):
                 tag = " FIXANG" if e["cam_mv_type"] == "VC_MV_FIX_ANG" else ""
-                print(f"#   [{i:2d}] {e['rd_type'][12:]:6s} {e['cam_mv_type'][6:]:9s}"
+                print(f"#   [{i:2d}] {e['rd_type'][11:]:6s} {e['cam_mv_type'][6:]:9s}"
                       f"{tag} fix=({e['fix_ang_x']:6.1f},{e['fix_ang_y']:6.1f})"
                       f" sw={e['sw']} hy[{e['lim_rd_min_hy']},{e['lim_rd_max_hy']}]"
                       f" flare={e['lens_flare'][14:]}")
