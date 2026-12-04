@@ -1,7 +1,21 @@
 #!/usr/bin/env python3
 """Verify the v32 SH1X extras landed in the ripped GLBs (scene-level
-propAnims — the ripper emits them on the scene root SH1X)."""
-import json, struct, sys
+propAnims — the ripper emits them on the scene root SH1X).
+
+W74-a9 rework (rebased on b16250b): the base was the dead absolute
+sandbox path /home/z/my-project/repos/PoC/glbs_out/v32/ (the W56 class;
+sibling special_case_gifs.py already fixed this the same way) — now the
+repo-relative in-repo v33 GLB set — and 3 attributions were stale
+v32-era room claims, refreshed to the current corpus truth (verified at
+b16250b): binSpin lives in ER03FD (BIN_HIDE), not ERFCFC; SU0203's
+spinning pair is 2x spinRng FAN_HIDE (+ the waterfall particles), the
+BOX_HIDE object went with the v33 ripper's propAnims split; the
+wheelchair wheels are THRF906 (WHEEL1_H/WHEEL2_H spinRng — the W73
+§4/C11 day-prologue alley), not THRF905."""
+import json, os, struct, sys
+
+POC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+base = POC + '/glbs_v33/'
 
 def scene_anims(path):
     d = open(path, 'rb').read()
@@ -21,18 +35,23 @@ CHECKS = [
     ('HP0100.glb', lambda a: a.get('driver') == 'slideDoor' and
         a.get('slideIdx') == 5, 'slideIdx 5 = DR2R'),
     ('ERFCFC.glb', lambda a: a.get('driver') == 'stoneChoreo', 'stoneChoreo'),
-    ('ERFCFC.glb', lambda a: a.get('driver') == 'binSpin', 'binSpin'),
+    ('ER03FD.glb', lambda a: a.get('driver') == 'binSpin' and
+        a.get('object') == 'BIN_HIDE', 'binSpin BIN_HIDE (was ERFCFC)'),
     ('ER02FC.glb', lambda a: a.get('driver') == 'scrollBelt' and
         a.get('count') == 3, 'scrollBelt count3'),
     ('DRFD00.glb', lambda a: a.get('driver') == 'waterRipple', 'waterRipple'),
     ('SUFFFE.glb', lambda a: a.get('driver') == 'particles', 'waterfall'),
-    ('SU0203.glb', lambda a: a.get('object') == 'BOX_HIDE', 'BOX_HIDE'),
+    ('SU0203.glb', lambda a: a.get('driver') == 'spinRng' and
+        a.get('object') == 'FAN_HIDE', 'spinRng FAN_HIDE (was BOX_HIDE)'),
     ('SU0203.glb', lambda a: a.get('driver') == 'particles', 'waterfall in school'),
     ('THRF9FD.glb', lambda a: a.get('object', '').startswith('CHAIN1'), 'CHAIN1 set'),
     ('ER01FC.glb', lambda a: a.get('object') in
         ('DR1R_HID', 'DR1L_HID', 'DR2R_HID', 'DR2L_HID'), 'map7_s00 4 doors'),
     ('APU0002.glb', lambda a: a.get('object') == 'CHAIR_HI', 'CHAIR_HI'),
-    ('THRF905.glb', lambda a: a.get('object') == 'WHEEL1_H', 'wheelchair'),
+    ('THRF906.glb', lambda a: a.get('driver') == 'spinRng' and
+        a.get('object') == 'WHEEL1_H', 'wheelchair wheels 1 (was THRF905)'),
+    ('THRF906.glb', lambda a: a.get('driver') == 'spinRng' and
+        a.get('object') == 'WHEEL2_H', 'wheelchair wheels 2'),
     ('SPU0100.glb', lambda a: a.get('driver') == 'fanArray', 'fanArray'),
     ('DRU0100.glb', lambda a: a.get('driver') == 'rngWalk', 'corpse'),
     ('SU00FF.glb', lambda a: a.get('object') == 'SPHERE_H', 'boiler sphere'),
@@ -40,7 +59,6 @@ CHECKS = [
     ('SPU0301.glb', lambda a: a.get('driver') == 'tvNoise', 'TV state machine'),
 ]
 
-base = '/home/z/my-project/repos/PoC/glbs_out/v32/'
 fails = []
 cache = {}
 for fn, pred, desc in CHECKS:
