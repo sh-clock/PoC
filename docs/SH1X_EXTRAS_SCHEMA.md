@@ -362,3 +362,46 @@ applies), NOT the 4bpp index-0 rule the old comment asserted. Output
 identical on the shipped asset (the real window references indices
 0-8 and row-2 entry 0 is 0x0000); the rule + comment are now
 hardware-exact.
+
+## v50 additions (W70 — the game's own fixed cameras)
+
+### `scenes[0].extras.SH1X.cameras` — the fixed-angle cameras block
+
+Emitted per room GLB by `ipd2gltf._room_cameras(room, chunkX, chunkZ)`
+(`glbs_extras_refresh.py --w70-cams` refreshes it in place; the room's
+chunk coordinates read from the GLB's own `SH1X.header`):
+
+- `source`, `axisMap`, `fovDeg` (53.1301 — the PS1-exact
+  `SetGeomScreen(SCREEN_GEOM_DIST)` fov: 2*atan(112/224) NTSC /
+  2*atan(120/240) PAL), `fovSrc`, `units`, `derivation` — the block's
+  self-describing docs (the axisMap is the decomp->GLB frame map).
+- `zoneCount` / `fixAngCount` — the OVERLAY-WIDE counts (the whole
+  g_MapOverlayHdr.cameraPaths table; one overlay serves many rooms).
+- `roomZoneCount` — the room's own filtered count.
+- `zones[]` — the overlay's FULL verbatim zone records (the unbiased
+  C initializer fields, Q4 meters / Q8_ANGLE degrees, the decomp
+  Y-DOWN frame, END sentinels included) — the audit/re-derivation
+  copy; the engine keeps only the counts.
+- `fixedAngles[]` — the room's derived fixed cameras (concrete
+  GLB-space `eye`/`watch`/`fovDeg`/`lensFlareIdx`/`zone` +
+  `camMvType`/`fixAng`/`spot` records; FIX_ANG zones first, then the
+  chase/road-family representatives; through-door skipped). The room
+  filter: a zone is relevant when its `lim_sw` rect intersects the
+  room's 40x40 m map chunk (`CHUNK_SIZE` ipd.h:19; the header grid
+  cell n covers world [n*40, (n+1)*40) per axis — the terrain grid's
+  floor semantics; the +0.5 m seam margin makes the boundary
+  convention immaterial), and the camera derives AT THE ROOM (the
+  sw-chunk intersection center). Capped at 32 per room (the engine's
+  `SH1X_MAX_FIXED_CAMS`; an overflowing block carries a `truncated`
+  marker).
+
+Consumer side: `sh1_scene.c` parses `fixedAngles` (strict numeric
+vec3s, |v| <= 1e5, degenerate fov -> the block default, hostile
+block defaults -> 53.1301); `--fixcam N` boots the Nth camera
+(overrides `--cam`); `camdat_resolve_fixcams` re-resolves a fixed
+track's `fixCam` reference from the BOOTED GLB (position <- eye,
+fov <- the game fov, AND the aim: the eye->watch euler in the app's
+YXZ convention — `atan2(-dx,-dz)` yaw / `atan2(dy,hypot(dx,dz))`
+pitch, reproducing `quat_from_lookat(eye, watch)` exactly); the
+camtrack Game cameras panel suggests them (one click authors the
+concrete camera + `fixCam`; see `tools/tests/camtrack_fixcam_audit.mjs`).

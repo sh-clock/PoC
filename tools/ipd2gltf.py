@@ -6106,7 +6106,10 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None):
     rooms), but each room GLB carries only its own chunk of geometry —
     so with chunk_x/chunk_z (the IPD header's s8 grid cell) the zones
     are filtered to the room's 40x40 m map chunk (CHUNK_SIZE ipd.h:19;
-    the grid cell n -> world rect (n*40, (n+1)*40] per axis, decomp
+    the grid cell n -> world rect [n*40, (n+1)*40) per axis (the
+    terrain grid's floor semantics, world/map.c; the event-code
+    MAP_CHUNK_IDX_FROM_GRID algebra game.h:41-59 states the same
+    left-inclusive convention), decomp
     frame — the MAP_CHUNK_IDX/MAP_CHUNK_IDX_FROM_GRID algebra,
     game.h:41-59): relevant = lim_sw intersects the room chunk (+0.5 m
     margin at the seams). fixedAngles derive AT THE ROOM: the sw ∩

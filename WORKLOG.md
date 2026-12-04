@@ -5871,3 +5871,199 @@ script must grow the source-dir sync — the next repack's pre-flight).
 All three repos' CIs GREEN at the session close: PoC poc-ci
 (4b14655), wallpaper android-ci (16c86c5, the 1.39.0 bump), lively
 sh1-app-ci (92fdea3d).
+
+# SESSION W72 — SECONDARY AUDIT: THE LANDED W70a FIXED-ANGLES FEATURE (closing the W70 v5 gap) + THE FIX WAVE
+
+The owner's standing order (three waves): audit the whole project with >6 parallel
+agents over explicit sections; a second wave verifies the findings and fixes; the
+PRs release to the repos — NEVER force-push, NEVER self-merge. This session closed
+the W70 v5 coverage gap (the primary's W70a feature landed mid-W70-wave; the v5
+audit agent hit the tool deadline) by auditing the feature AS LANDED on all three
+mains (PoC 3a3b978+832fc8e v33.98, wallpaper d7ac22b+f131ab2 v1.38.0, lively
+1d4744ed).
+
+## 1. WAVE 1 (9 agents: a1, a2, a3r1+a3r2 [a3 split after the tool deadline],
+##    a4, a5, a6, a7r; reports in agents/w72-*)
+The landed artifact is SOUND: additions-only diffs; the corpus CLEANLY pre-fix +
+twin-consistent (148/148 GLBs byte-exact vs the landed tools; the 60-GLB twin set
+byte-identical across wallpaper == lively bundle == PoC glbs_v33; the W70-record
+sizing reproduces EXACTLY: 47/176 cameras move under the fixed derivation, 37/88
+GLBs, max 155.66 m THRF9FE z35, DR01FE zone-13 byte-identical); the 2.zip repack
+SURGICAL (64 entries, 4 non-GLB entries byte-identical, +176,669 B == the
+compressed-growth sum exactly, 1980-01-01 timestamps, byte-identical
+reconstruction achieved); TU parity 346e5e0e + wallpaper bench b22d33f6
+REPRODUCED from fresh builds; anim suite 25/25 re-run PASS; the censuses
+re-derived independently with the deltas fully accounted (un-gated 2358 = 2315
+zones + 43 sentinels / 593; VER_USA 2355 = 2312 + 43 / 591 — Makefile:29
+GAME_VERSION=USA); CI green on every landed commit; the 4 open W70 PRs
+(#298/#299/#85/#32) all mergeable-clean on their bases.
+
+## 2. THE REAL FINDINGS (all fixed this session)
+- [HIGH] THE FIXCAM AIM DEFECT (a1-F1 + a3r2-F2): camdat_resolve_fixcams'
+  lookAt/lookMode=point writes are DEAD (camtrack_eval's fixed branch is
+  yaw/pitch-only; the JS twin identical; trackToJSON drops lookAt for fixed
+  tracks) — a resolved fixCam track rendered at the game EYE with the AUTHORED
+  aim (makeTrack's room-bbox default; on DR01FE the export carried yaw 90 /
+  pitch 0). Runtime-proven pre-fix via --cam-dump (hasLook=0, yaw 0).
+- [MED] THE .orig LITTER x4 (a5-F1 + a4): wallpaper d7ac22b committed
+  sh1_{camdat,main,scene}.c.orig (byte-identical to 53b5ae4's files — the
+  patch -p2 backup-if-mismatch backups at the Android-seam offsets); lively
+  1d4744ed committed sh1_main.c.orig (== d774f514's file). The asymmetry
+  explained: patch leaves .orig only where hunks apply non-exactly (lively's
+  scene/camdat twins are byte-identical to PoC -> clean applies -> no backups).
+- [MED] THE PHANTOM TOOLS (a3r2-F1 + a5-F2 + a6-F2): the WORKLOG W70 §2/§4
+  cites scripts/camtrack_fixcam_audit.mjs ("6/6 PASS") and scripts/
+  w70_zip_update.py (the repack mechanism) — neither was ever committed. The
+  RESULTS were honest (independent reproductions: all six claimed checks pass;
+  the committed zip rebuilds byte-identically).
+- [MED] THE ISOLATED-CLAIM TRUTH (a2-F1): "18/593 flagged isolated:true" — 0
+  flags exist in the artifact; the fallback fires only on math failure, not
+  shadowing; 14 pre-fix zones emit the overlapping CHASE camera. The PR#298
+  docs' reason ("the 5x5 winner scan finds a winning spot for every FIX_ANG
+  zone") is false for 6 zones.
+- [MED] THE DOUBLE-BUMP (a7r-F1): hand-bumps stacked on the auto-bump bot —
+  wallpaper v1.37.0 has NO tag/release (the bot bumped past it 3 minutes
+  later); PoC v33.97 same. Hand-bumps are the anomaly (53 bot vs 1 hand).
+  Fix: STOP hand-bumping version files (the bot owns them; [skip ci] kills
+  the gates too — the W58 lesson). The workflow hardening option is the
+  primary's call: android.yml:49 bump job, :89-93 the asset scan, :142-148
+  the minor logic.
+- [LOW] engine hardening (a1-F2/F3/F4/F5) + the docs/citation family (a2-F3,
+  a3r1-F1/F2, a3r2-F3/F4, a6-F1/F3): strict vec3 elements, the hostile
+  block-default fov guard, the discovery strdup leak on no---glb error exits,
+  the misleading zero-camera error message, stale line citations, the
+  chunk-interval convention, the SetGeomScreen(240) PAL-attribution (the
+  number 53.1301 is exact in every mode: 2*atan(112/224) NTSC / 2*atan
+  (120/240) PAL), the zones[].flags trailing comma (the C separator swallowed
+  by [^;\n]+), the missing SH1X_EXTRAS_SCHEMA W50 section.
+
+## 3. THE FIXES (this branch + the twin syncs + the chores; wave 2 verified)
+- THE AIM (sh1_camdat.c + the camtrack.html JS twin + both engine twins):
+  camdat_resolve_fixcams ALSO writes the game-angle euler —
+    yaw = atan2(-dx, -dz), pitch = atan2(dy, hypot(dx, dz))   (d = watch - eye)
+  which reproduces quat_from_lookat(eye, watch) EXACTLY under
+  quat_from_euler_yxz (verified at the quaternion level on 5 vectors incl.
+  the degenerate eye==watch case; the same convention as makeTrack's center
+  default). PIXEL-PARITY PROOF: the fixCam-resolved track renders
+  BYTE-IDENTICAL to --fixcam 1 on DR01FE at t=2.5 AND t=1.25 (md5
+  5b6bfc89cc0849ba4dbf72fb32e4676e / 6f2d2d7638d184a32c46d4bdc3a21fe7), the
+  r4-rounded portable export (the JS-authored euler, no fixCam) is also
+  byte-identical, and all THREE programs (PoC / wallpaper bench / lively TU)
+  render byte-identical on BOTH paths.
+- THE HARDENING (sh1_scene.c + sh1_main.c + twins): strict vec3 elements
+  (hostile [null,5,null] eyes now SKIPPED — runtime-proven), the hostile
+  block-default fov guard (the raw 1e999 token -> the PS1 53.1301 —
+  runtime-proven), the --fixcam error split (absent block vs zero-camera
+  block), the discovery-owned GLB path freed on every exit (LSAN: 0 leak
+  reports on the fixcam error exits, the scene-load fail, AND the success
+  path — was a direct 11-byte leak on no---glb boots).
+- THE CAMTRACK TWIN (camtrack.html): addGameCamTrack authors the euler (the
+  exported camdat now carries the game angle for both paths); the fov
+  attribution reworded. tools/tests/camtrack_fixcam_audit.mjs (the
+  reconstructed + verified W70 end-to-end gate, 30/30 PASS incl. the new aim
+  checks: the created track carries yaw 67.199 / pitch -49.6413, the editor
+  eval + the export + the re-import keep them).
+- THE TWINS: wallpaper b0e8fc6 + lively 9198de26 (zero new divergence —
+  content-identical diff sets; the plain TU == the PoC binary byte-identical,
+  md5 93689a870cfed0693fd6e52ba5ce3e84, zero warnings; anim suite 25/25;
+  lively gates 4/4 PASS).
+- THE CHORES: wallpaper 60a1d554 + lively 2fa59068 — the .orig litter
+  removed (build-safety verified per repo), the '*.orig' ignore line (3rd
+  recurrence of the class), lively scripts/w70_zip_update.py landed (the
+  §2-cited repack tool — verified: rebuilds the committed 2.zip
+  byte-identically from the parent zip + the 60 loose GLBs; --check 60/60
+  0 drift).
+- THE PR#298 ADDENDUM (625f524, additive — no force push): the stale
+  derive_zone_camera citations fixed (vc_main.c:2021 + :2151/:2174), the
+  layer-2 labeling precision, the CAMERA_SYSTEM.md isolated-reason truth,
+  the flags separator fix (the table REGENERATED: exactly the 2355
+  trailing-comma strips, zero other changes, census self-test PASS).
+- RECORD CORRECTIONS for the W70 entry: the "18/593 flagged isolated:true"
+  sentence (0 flags — see above); the scripts/ citations (both phantom);
+  "--fixcam 0/1 across THRF9FD/SU0203/APU00FF/ERFCFD/HP0100/DR01FE sensible
+  every time" does not reproduce verbatim on the pre-fix corpus (--fixcam 1
+  cleanly errors on the three single-camera rooms — SU0203/ERFCFD/HP0100;
+  the fixed-derivation re-emission is the queued follow-up); "scripts/
+  w70_zip_update.py" now resolves (lively scripts/, landed this session).
+
+## 4. THE STATE AT SESSION END
+- The 4 W70 PRs remain OPEN for the primary (NOT self-merged): #298 + the
+  addendum, #299, #85, #32 — plus this branch's PR (the aim fix + hardening +
+  docs + the harness) and the twin/chore PRs.
+- The pre-fix corpus state stands as documented (the fixed-math re-emission
+  is the primary's W71 queue: 37/88 GLBs move; DR01FE zone-13 byte-identical).
+- The primary's W71 (waterAdd B4==2 + corpus regeneration) had NOT landed on
+  any main at session end (board: "starting"; no new branches). The W71
+  re-embed should ride the PR#298 tools (the flags fix + the VER_USA census +
+  the fixed math) — the table regen just proved the census self-test PASS.
+
+## 5. WAVE 2 (v2 + v4 + v1r + v3a + v3b — the first v1/v3 died on the tool
+##    deadline; both relaunched tighter) + THE W71 LANDINGS
+- v2 (twins + chores): PASS 7/7 — the twin parity (content-identical diffs),
+  the TU byte-identity, the render parity (6 renders, 2 md5s, F==T), the
+  gates (anim 25/25, lively 4/4), the chores (build-safe, the .gitignore
+  both-blocks resolution, the zip tool byte-identical reconstruction),
+  the superseded originals deletable.
+- v4 (regression + remote): PASS — both censuses + the addendum justification
+  (main's table = the PR#298 regen, commas intact in 2355/2355 flags — the
+  addendum PR is the pure flags cleanup); the double-bump did NOT repeat in
+  W71 (all bot bumps; v33.98/99/100 + v1.38.0/1.39.0 all tagged+released; the
+  W70-era v33.97 + v1.37.0 gaps remain); the 6 candidate branches clean.
+- v1r (the PoC branch): PASS READY-TO-MERGE with ONE real catch — the
+  degenerate eye==watch euler: atan2(-0.0f,-0.0f) = -pi (a 180-degree flip
+  vs quat_from_lookat's identity fallback) — the (eye - watch) argument form
+  fixed it (mathematically identical everywhere else; the degenerate now
+  renders byte-identical through both paths, md5 39d1cc41...). The LSAN
+  tracer is dead in this sandbox (seccomp) — the verifier compensated with
+  an allocation-registry differential: main leaks the 11-byte strdup, this
+  branch frees it. The addendum verified (the flags diff = exactly the 2355
+  strips; the citations line-exact in the decomp).
+- v3a (the W71 waterAdd port vs the decomp): VERIFIES CLEAN — no engine
+  code defects; the case-2 register writes (0x2E808080/ABR-1/z-sorted OT)
+  cite bodyprog_80056D8C.c:1470-1559 exactly; the DRL2_ILI/REF_NEAR floors
+  verified in the decomp map data; the STP branch key verified against the
+  standard rule + the engine's own two corpus sheets (the per-texel rule
+  is not decomp-documented — UNVERIFIABLE-LOCALLY per protocol); 5 findings
+  all doc-accuracy (the +5/−1 materials "superset" wording; the 16+24 UMA
+  node label; the A/B battery script NOT committed — the W70 phantom class
+  AGAIN, in the W71 record this time).
+- v3b (the W71 corpus + twins + bundle): VERIFIES — the 92/92 corpus (60
+  v33 + 28 anim + 4 glbs/ CI files), the refresh re-emission md5-identical
+  from the decomp, the vintage-drift gate reproduced, THRF9FE z35 155.66 m
+  exact, DR01FE zone-13 byte-identical, the twin ports clean (one LOW:
+  wallpaper's sh1_sh1x_ot.c waterAdd parse is a semantically-equivalent
+  re-expression, not verbatim — 7 lines, zero behavioral difference), the
+  bundle sync E-7 verified, NO phantom scripts in W71 (the W71-cited tools
+  all exist).
+- THE W71 MAINS MOVED TWICE DURING THE WAVE (the W70 collision class):
+  first the W71 landings + the 4 W70-PR merges (the rebases + the new
+  branch names documented above); then the W71 close-out (+2: the
+  W71-addendum WORKLOG + the v33.100 bot bump) — one more WORKLOG-append
+  conflict resolved (W71 addendum then W72; a marker-polluted intermediate
+  commit was caught + fixed via autosquash before the push). PR#298 merged
+  at 06c3af2 BEFORE the addendum push — the addendum rides its own PR now.
+
+## 6. THE PR LEDGER (all OPEN for the primary; NOT self-merged; no force-push)
+- PoC#300  audit/w72-fixcam-aim-rebased2: the aim fix + hardening + docs +
+  the harness + the v1r-F1 degenerate fix (the wave-2-verified battery).
+- PoC#301  audit/w70-camera-fixes-rebased @ 625f524: the W70 addendum (the
+  citation truths + the flags separator + the regenerated table; exactly 1
+  commit ahead of main).
+- wallpaper#86 audit/w72-engine-twin-fixcam-aim-rebased: the engine twin.
+- wallpaper#87 audit/w72-orig-litter-rebased: the .orig chore + *.orig.
+- lively#33 audit/w72-engine-twin-fixcam-aim-rebased: the engine twin.
+- lively#34 audit/w72-orig-litter-rebased: the .orig chore + *.orig + the
+  zip repack tool (the phantom-tool citation now reproducible).
+- Superseded pre-collision originals (deletable after the merges): the
+  non-rebased audit/w72-* branches on all three repos.
+
+## 7. THE W71 AUDIT VERDICT (the session's second mandate item)
+The primary's W71 (the waterAdd port + the post-#298 corpus refresh + the
+bundle sync) VERIFIES against the decomp and at runtime (v3a/v3b) — no
+engine defects; the corpus is the fixed derivation exactly. The W71-era
+follow-ups this session hands the primary: (a) the W71 A/B battery script
+was not committed (the phantom class, third occurrence); (b) the corpus
+zones[].flags still carry the comma (the pre-addendum tools) — one
+--w70-cams pass after PoC#301 merges; (c) the wallpaper sh1_sh1x_ot.c
+waterAdd parse re-expression (v3b F-1, zero behavioral difference); (d)
+the W70-era version gaps (v33.97 / v1.37.0: no tags, no releases).
