@@ -39,7 +39,9 @@ Usage:
   # looks, GLB x z; defaults: --decomp, --overlay auto-picked by area tag)
   python3 -I tools/camera_roads.py --area DR --harry 49.2 0 50.0 \
       --face 53.2 52.8
-  # -> prints the PoC --cam "px py pz tx ty tz 53.13" spec (GLB space)
+  # -> prints the PoC --cam px,py,pz,tx,ty,tz,53.13 spec (GLB space, ONE
+  #    comma-separated argv word — the copy-paste-safe engine form; the
+  #    engine --cam also accepts the quoted space form since W70-a5)
 
   # zone census of one overlay (which cameras exist where)
   python3 -I tools/camera_roads.py --overlay MAP5_S00 --zone-scan
@@ -847,8 +849,8 @@ def main():
             l = (k["look"][0], -k["look"][1], -k["look"][2])
             fov = dms_fov_deg(k["proj"])
             print(f"#   kf[{i:3d}] proj={k['proj']:.3f}  fovY={fov:.4f}")
-            print(f'--cam "{p[0]:.3f} {p[1]:.3f} {p[2]:.3f} '
-                  f'{l[0]:.3f} {l[1]:.3f} {l[2]:.3f} {fov:.4f}"')
+            print(f'--cam {p[0]:.3f},{p[1]:.3f},{p[2]:.3f},'
+                  f'{l[0]:.3f},{l[1]:.3f},{l[2]:.3f},{fov:.4f}')
         return
 
     if args.overlay:
@@ -896,8 +898,8 @@ def main():
             print(f"# NOTE: {r['approx']}")
         print(f"# game camera (GLB): eye=({c[0]:.3f},{c[1]:.3f},{c[2]:.3f}) "
               f"watch=({w[0]:.3f},{w[1]:.3f},{w[2]:.3f})")
-        print(f'--cam "{c[0]:.3f} {c[1]:.3f} {c[2]:.3f} '
-              f'{w[0]:.3f} {w[1]:.3f} {w[2]:.3f} {r["fovDeg"]:.4f}"')
+        print(f'--cam {c[0]:.3f},{c[1]:.3f},{c[2]:.3f},'
+              f'{w[0]:.3f},{w[1]:.3f},{w[2]:.3f},{r["fovDeg"]:.4f}')
 
 
 if __name__ == "__main__":

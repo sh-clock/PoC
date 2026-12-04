@@ -51,7 +51,8 @@ the same ray, vc_main.c:1436-1440; the CHASE branch uses the circle logic
 
 `camera_roads.py` ports the settled (converged) state of exactly this
 pipeline — the state a screenshot shows — and emits a PoC
-`--cam "px py pz tx ty tz 53.1301"` spec (GLB coordinates via the
+`--cam px,py,pz,tx,ty,tz,53.1301` spec (ONE comma-separated argv word —
+the copy-paste-safe engine form, GLB coordinates via the
 exporter's exact (x,-y,-z) map). The FOV: the engine sets
 `SetGeomScreen(SCREEN_GEOM_DIST)` every tick (vc_main.c:314) with
 `SCREEN_GEOM_DIST = g_GameWork.gsScreenHeight` (NTSC; screen/data.h:43-50) —
@@ -109,7 +110,8 @@ the emitted samples at the event's per-step rate.
 
 ```
 python3 -I tools/camera_roads.py --dms OPEN.DMS [--frame N]
-# -> --cam "px py pz tx ty tz <fov>" per keyframe (GLB coordinates)
+# -> --cam px,py,pz,tx,ty,tz,<fov> per keyframe (GLB coordinates,
+#    ONE comma-separated argv word — the copy-paste-safe engine form)
 ```
 
 Validated against CUTSCENE_LOADER_DESIGN.md's independent OPEN.DMS parse
