@@ -425,6 +425,87 @@ def select_road(entries, hx, hz, enemy_near=False):
     return (best["road"] if best else None), best_dist
 
 
+# W75 (audit F1): the character-in-screen aim bias. The game's camera
+# orientation is base + ofs + bias (vcRenewalCamMatAng,
+# vc_main.c:2592-2634); for CHASE/SETTLE the bias keeps the character
+# inside the screen (vcAdjCamOfsAngByCharaInScreen, vc_main.c:2796-2844).
+# The old port aimed straight at the watch target — the audit measured up
+# to 25.1 deg yaw / 30 deg pitch of missing bias on 67/93 shipped chase
+# cameras ("not facing the correct areas").
+#
+# The screen half-angles (vc_main.c:823-824):
+#   wx = ratan2(gsScreenWidth=320, geom_screen_dist=224) >> 1
+#   wy = ratan2(gsScreenHeight=224, geom_screen_dist=224) >> 1
+# (ratan2 returns the Q3.12 angle; >> 1 halves it).
+_SCR_HALF_WX = math.atan2(320.0, 224.0) / 2.0
+_SCR_HALF_WY = math.atan2(224.0, 224.0) / 2.0
+_MAX_BIAS_PITCH = math.radians(30.0)
+
+
+def _norm_pi(a):
+    while a > math.pi:
+        a -= 2.0 * math.pi
+    while a < -math.pi:
+        a += 2.0 * math.pi
+    return a
+
+
+def _vec_angle(dx, dy, dz):
+    """vwVectorToAngle (vw_calc.c:861-876): vx = atan2(-vy, hypot(vx,vz)),
+    vy = atan2(vx, vz). Y-DOWN: a positive pitch aims UP."""
+    return (math.atan2(-dy, math.hypot(dx, dz)), math.atan2(dx, dz))
+
+
+def _chara_in_screen_bias(cam, watch, chara_xz, feet_y, top_y):
+    """vcAdjCamOfsAngByCharaInScreen (vc_main.c:2796-2844), verbatim.
+
+    Returns the final (pitch, yaw) of the camera aim in the world frame
+    (for a yaw-only base the yaw differences are frame-invariant; the
+    pitch is the world pitch — exact for CHASE, the documented
+    approximation for SETTLE's tilted base)."""
+    wp, wy = _vec_angle(watch[0] - cam[0], watch[1] - cam[1],
+                        watch[2] - cam[2])
+    bp, by = _vec_angle(chara_xz[0] - cam[0], feet_y - cam[1],
+                        chara_xz[1] - cam[2])
+    tp, ty = _vec_angle(chara_xz[0] - cam[0], top_y - cam[1],
+                        chara_xz[1] - cam[2])
+    ofs_y = _norm_pi(ty - wy)
+    bottom_x = _norm_pi(bp - wp)
+    top_x = _norm_pi(tp - wp)
+    if ofs_y > _SCR_HALF_WX:
+        adj_y = ofs_y - _SCR_HALF_WX
+    elif -_SCR_HALF_WX > ofs_y:
+        adj_y = _SCR_HALF_WX + ofs_y
+    else:
+        adj_y = 0.0
+    var_a1 = 0.0 if bottom_x >= -_SCR_HALF_WY else bottom_x + _SCR_HALF_WY
+    if _SCR_HALF_WY < top_x - var_a1:
+        var_a1 = top_x - _SCR_HALF_WY
+    adj_x = max(-_MAX_BIAS_PITCH, min(_MAX_BIAS_PITCH, var_a1))
+    return wp + adj_x, wy + adj_y
+
+
+def _oresen(ary, x, lo, hi):
+    """vwOresenHokan (vw_calc.c:878-919): a piecewise-linear table over
+    [lo, hi] with len(ary) points."""
+    if x >= hi:
+        return ary[-1]
+    if x < lo:
+        return ary[0]
+    w = (hi - lo) / (len(ary) - 1)
+    t = (x - lo) / w
+    i = int(t)
+    if i >= len(ary) - 1:
+        return ary[-1]
+    f = t - i
+    return ary[i] * (1.0 - f) + ary[i + 1] * f
+
+
+# vc_main.c:55-65 — the camera-exclusion radius table over the
+# target-vs-character-facing angle (0..180 deg).
+_EXCL_R_ARY = [4.0, 4.0, 3.7, 3.2, 2.7, 2.3, 1.9, 1.5, 1.3]
+
+
 def _adj_tgt_y(road, tgt_y, d_raw, top_y):
     """vcAdjTgtMvVecYByCurNearRoad (vc_main.c:2291-2352), verbatim.
 
@@ -630,6 +711,36 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
                 y = y_new
                 break
             y = y_new
+        # W75 (audit F2): the camera-exclusion push
+        # (vcCamTgtMvVecIsFlipedFromCharaFront + vcFlipFromCamExclusionArea,
+        # vc_main.c:2360-2515). For a CHASE camera (unless the road sets
+        # VC_RD_NO_FRONT_FLIP_F) the target is pushed away from Harry until
+        # it clears the exclusion radius — base 0.7/1.0 by area, scaled by
+        # the excl_r_ary table over the target-vs-facing angle. At settle
+        # the push converges to the character + desired_radius along the
+        # target ray, re-clamped into lim_rd. The old port ignored it —
+        # 25/93 shipped chase cameras sat inside the radius (up to 3.47 m).
+        if cam_mv == "VC_MV_CHASE" and "VC_RD_NO_FRONT_FLIP_F" not in \
+                road.get("flags", ""):
+            base_r = {"VC_AREA_SMALL": 1.0, "VC_AREA_WIDE": 1.0,
+                      "VC_AREA_TINY": 0.7}.get(area, 0.7)
+            # the push direction is the CURRENT target ray (the C re-reads
+            # it every frame); iterate to the settled fixed point
+            for _ in range(8):
+                tgt_ang = math.atan2(camx - hx, camz - hz)
+                rel = abs(_norm_pi(tgt_ang - _rad(eye_yaw)))
+                desired = base_r * _oresen(_EXCL_R_ARY, rel, 0.0, math.pi)
+                d_now = math.hypot(camx - hx, camz - hz)
+                if d_now >= desired:
+                    break
+                nx = hx + desired * math.sin(tgt_ang)
+                nz = hz + desired * math.cos(tgt_ang)
+                nx, nz = vc_adjust_xz_in_lim_area(nx, nz, road["rd"])
+                if abs(nx - camx) < 1e-9 and abs(nz - camz) < 1e-9:
+                    break
+                camx, camz = nx, nz
+            d_raw = math.hypot(camx - hx, camz - hz)
+            y = _adj_tgt_y(road, iy, d_raw, top_y)
         cam = (camx, y, camz)
         approx = None
 
@@ -662,6 +773,18 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         wz = (tdist * math.cos(_rad(cam2chr)) + r * math.cos(_rad(eye_yaw)) + hz)
         watch_y = bottom_y + road["ofs_watch_hy"]
         watch = (wx, watch_y if cam_mv != "VC_MV_SELF_VIEW" else center_y, wz)
+        # W75 (audit F1): the character-in-screen aim bias for the
+        # CHASE/SETTLE family (VC_VISIBLE_CHARA_F is set for exactly these
+        # two cam_mv_types, vc_main.c:733-743). The biased aim is
+        # re-expressed as a 4 m look-at ray (the same convention as the
+        # FIX_ANG watch).
+        if cam_mv in ("VC_MV_CHASE", "VC_MV_SETTLE"):
+            fp, fyaw = _chara_in_screen_bias(cam, watch, (hx, hz),
+                                             bottom_y, top_y)
+            r = 4.0
+            watch = (cam[0] + r * math.cos(fp) * math.sin(fyaw),
+                     cam[1] - r * math.sin(fp),
+                     cam[2] + r * math.cos(fp) * math.cos(fyaw))
 
     # decomp -> GLB ((x,-y,-z))
     cam_glb = (cam[0], -cam[1], -cam[2])
@@ -730,6 +853,15 @@ def derive_zone_camera(entries, zi, spot=None, bounds=None):
     """
     e = entries[zi]
     if e["cam_mv_type"] == "VC_MV_THROUGH_DOOR":
+        return None
+    # W75 (audit F3): the USA build carries three all-zero, VC_RD_NOFLAG
+    # padding records (map3_s00/s01/s06 camera_paths.h:601-627, inside
+    # #if !VERSION_EQUAL_OR_NEWER(JAP1) — USA 990210 < JAP1 990602, so the
+    # block IS compiled). They are inert in-game (a zero rect only matches
+    # a player at (0,0), and the exclusion push moves the camera anyway);
+    # the room filter nevertheless matched chunk (0,0) and shipped a camera
+    # at the world origin (HP0000/HP00FF). Skip degenerate records.
+    if e["sw"] == [0.0, 0.0, 0.0, 0.0] and e["rd"] == [0.0, 0.0, 0.0, 0.0]:
         return None
     if spot is None:
         sw = e["sw"]

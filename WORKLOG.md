@@ -6352,3 +6352,115 @@ PoC: the camtrack {2,2} nightmare rule + the W74 WORKLOG. wallpaper:
 ER0201 day/night 7/4. lively: ER0201 7/4 + the zip re-sync + the
 --sync-root tool. The camtrack harness 30/30; the wallpaper bench 25/25;
 the fresh photo set replaces the W73 set (no accumulation).
+
+# SESSION W75 — THE FIXED-CAMERA FORENSIC AUDIT (the owner's "some are behind walls, some are not facing the correct areas — port them exactly, no manual tweaks") + THE PROJECT-WIDE ACCURACY AUDIT (report only)
+
+## 1. THE CAMERA AUDIT (3 parallel agents; the decomp line-by-line vs the port)
+The FIX_ANG (fixed-angle) math itself is FAITHFUL — an independent
+re-implementation of vcMakeIdealCamPosForFixAngCam + the FIX_ANG watch +
+vcAdjTgtMvVecYByCurNearRoad matched the tool exactly on a non-degenerate
+zone; all 31 shipped FIX_ANG cameras are pose-independent (the lim_rd is
+degenerate on an axis and min_hy==max_hy), so a FIX_ANG camera that looks
+"behind a wall" is the GAME'S OWN placement, not a derivation error. The
+real defects were in the CHASE/SETTLE representatives (87 of the 125
+shipped entries) and the data contract:
+- F1 HIGH (the "not facing the correct areas" cause): the game adds a
+  character-in-screen aim bias for CHASE/SETTLE
+  (vcAdjCamOfsAngByCharaInScreen, vc_main.c:2796-2844; VC_VISIBLE_CHARA_F
+  is set for exactly those two types, :733-743). The old port aimed
+  straight at the watch target — the audit measured up to 25.1 deg yaw /
+  30 deg pitch of missing bias on 67/93 shipped chase cameras. FIXED:
+  the bias is ported verbatim (the screen half-angles
+  ratan2(320,224)>>1 / ratan2(224,224)>>1, the bottom/top character
+  angles, the +/-30 deg pitch clamp) and the biased aim is re-expressed
+  as the 4 m look-at ray.
+- F2 HIGH (the "behind walls / too close" cause): the game pushes a CHASE
+  camera out of the character's exclusion radius
+  (vcCamTgtMvVecIsFlipedFromCharaFront + vcFlipFromCamExclusionArea,
+  vc_main.c:2360-2515; base 0.7/1.0 by area, the excl_r_ary table over
+  the target-vs-facing angle, re-clamped into lim_rd). The old port
+  ignored it — 25/93 shipped chase cameras sat inside the radius (up to
+  3.47 m). FIXED: the push is ported and iterated to its settled fixed
+  point.
+- F3 HIGH: the USA build's three all-zero VC_RD_NOFLAG padding records
+  (map3_s00/s01/s06 camera_paths.h:601-627 — USA 990210 < JAP1 990602, so
+  the #if !VERSION_EQUAL_OR_NEWER(JAP1) block IS compiled) were emitted as
+  real room cameras at the world origin (HP0000/HP00FF). FIXED: the
+  degenerate records are skipped by the derivation (the unbiased zones[]
+  copy keeps them, verbatim).
+- F4 HIGH (contract): fixedAngles[].spot was decomp-frame while
+  eye/watch are GLB — a consumer placing Harry at the spot in GLB coords
+  landed hundreds of metres away. FIXED: the spot is emitted in the GLB
+  frame (x, -z).
+- F5-F13 (documented, NOT changed this session): the representative-spot/
+  facing/feet-y policy (the game's camera is a function of the live pose),
+  the history-free road selection (no vcSetCurNearRoadInVC_WORK
+  hysteresis), no per-tick vcExecCamera/spring/lag in the PoC runtime, the
+  far-watch (look button) not ported, the through-door rail data missing
+  (and the doc wrongly calls it a zone type — the census has 0), the
+  per-zone lensFlareIdx parsed but never consumed + the mv_smooth flare
+  gate missing, the fixedAngles naming ambiguity, the float-vs-fixed-point
+  port (<=0.05 deg).
+
+## 2. THE REGENERATED CORPUS + THE VERIFICATION
+92/92 GLBs refreshed (the chase representatives moved; the FIX_ANG cameras
+unchanged). The DR01FE zone-13 ROOM camera moved to the exclusion radius
+(55.5073, 4.25, 53.1875 — the game's push); the W69 reference CASE camera
+(Harry at 49.2,50) is unchanged at 53.0,4.25,53.1875 (5.1 m > the 4.0 m
+radius, no push). The camtrack harness 30/30 (the zone-13 assertion
+updated to the pushed eye); the wallpaper bench 25/25; the lively gates
+PASS; the 2.zip re-synced (E-7).
+
+## 3. THE FRESH PHOTO SET (download/photos_2026-12-04_w75_fixed_cameras/, 34 files)
+The FIX_ANG contact sheets (3 sheets, 30 fixed-angle cameras across the
+rooms that have them) + the corrected chase-camera sheet + the individual
+fixed-angle renders. The old W73/W74 sets were deleted (no accumulation).
+
+## 4. THE PROJECT-WIDE ACCURACY AUDIT (report only — NOT implemented)
+Renderer (vs the decomp GTE/GPU + SwanStation):
+- The GTE transform is float, not fixed-point: the UNR reciprocal
+  saturation for z<0.4375 m (gte.cpp:416-420) and the s16 matrix/> >12 MAC
+  truncation are not modeled (sub-pixel far, different near-geometry
+  shape).
+- The near plane: the PS1 has NO near clip — a behind-camera vertex gets
+  SZ3=0/UNR=0x1FFFF and the polygon stretches/splatters; the PoC drops
+  such triangles (sh1_render.c:245-253, sh1_water.c:2900).
+- The billboard/foliage MASK quads are static world geometry, not
+  screen-aligned sprites, and their OT bucket uses the average corner
+  depth instead of the anchor depth (billboard.c:263-289).
+- The STP/fog-veil model: the fog G4 blends over the STP holes (the GPU
+  mask semantics); the PoC skips the veil in the holes (sh1_raster.c:375).
+- The GPU rasterizer size limits (|dx|>=1024, |dy|>=512) are absent.
+- Interlaced 480i rendering (the paper map, the interlaced cutscenes) is
+  absent.
+- The CLUT/4-8bpp/texture-window pipeline is structurally absent (RGBA8
+  pre-expanded; the mod-256+TWIN wrap differs from the mod-tw wrap).
+- The particle blitters bypass the GPU rasterizer (the splash's
+  all-inclusive edge test double-draws the diagonal; no dither LUT; a
+  per-pixel depth test the PS1 does not have).
+- The background clear/brightness overlay skip the 15-bit/dither
+  quantization.
+Content (vs the decomp map data):
+- The weather compile gate is MISSING from the EXTRAs/players:
+  Particle_EnvironmentSet compiles per overlay (particle.c:64-76) and
+  MAP7_S00/S01/S02 are in neither list though field_17=6 — 15 shipped
+  Nowhere GLBs boot heavy rain from the GLB alone (the lively port works
+  around it at the camdat layer). The fix: emit env.particleCompile and
+  gate the three C players.
+- The Fire/Glass/Blood/Acid/Smoke particle systems and their envEffects
+  are not emitted (only Water/WaterRefract); the fire (MAP1_S05 etc.),
+  glass (MAP0_S01/7_S01), acid (MAP4_S03/4_S05), smoke (MAP1_S01/6_S04)
+  and the field_7C effect are absent.
+- The DMS/ANIM cutscenes and the chara spawns are absent (the cutscene
+  driver is prose; CUTSCENE_LOADER_DESIGN.md is design-only).
+- The room corpus is 60/493 rooms; mapLink.neighbors only among the
+  converted rooms, so the neighbor streaming stops at the corpus edge
+  (the camtrack does not load mapLink at all).
+- The collision triggers, the speed zones, the map points, the map events,
+  the loadable items, the map messages and the BGM/ambience are absent
+  from the EXTRAs.
+- 18 named WorldObjects are uncatalogued (the opening-cutscene set in
+  THRF9FD's map, the MAP7_S03 baby/nu, etc.).
+- The per-zone lens flare is carried but unconsumed.
+- scripts/derive_room_env.py (the room_env_table generator) is missing
+  from the tree (the table is not reproducible).

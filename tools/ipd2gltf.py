@@ -6180,7 +6180,12 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None):
             "lensFlare": z["lens_flare"],
             "lensFlareIdx": _cr_lens_idx(z["lens_flare"]),
             "fixAng": [z["fix_ang_x"], z["fix_ang_y"]],
-            "spot": [round(r["spot"][0], 4), round(r["spot"][1], 4)],
+            # W75 (audit F4): the spot is emitted in the GLB frame like
+            # eye/watch — the derivation's (x,z) is decomp, so the GLB
+            # spot is (x, -z). The old block mixed frames (a consumer
+            # placing Harry at the decomp spot in GLB coords landed
+            # hundreds of metres away).
+            "spot": [round(r["spot"][0], 4), round(-r["spot"][1], 4)],
         }
         if r.get("isolated"):
             rec["isolated"] = True

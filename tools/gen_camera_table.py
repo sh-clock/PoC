@@ -83,7 +83,7 @@ def fixed_record(r):
         "lensFlare": r["lens_flare"],
         "lensFlareIdx": LENS_FLARE_INT.get(r["lens_flare"], 0),
         "fixAng": [r["road"]["fix_ang_x"], r["road"]["fix_ang_y"]],
-        "spot": [round(r["spot"][0], 4), round(r["spot"][1], 4)],
+        "spot": [round(r["spot"][0], 4), round(-r["spot"][1], 4)],
     }
     if r.get("isolated"):
         out["isolated"] = True

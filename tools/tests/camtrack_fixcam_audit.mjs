@@ -54,8 +54,10 @@ const cams = await page.evaluate('window.__camtrack.gameCameras()');
 /* zoneCount 33 = the DR01FE overlay's VER_USA zone count as emitted by the
  * post-#298 W71 corpus refresh (the fixed census counts ZONES; the pre-fix
  * emission counted records incl. the END sentinel = 34). fixedAngles 4 with
- * the zone-13 water camera at eye 53,4.25,53.1875 (the W69 reference
- * camera on the Q4 grid — Q4(-4.3f) = -4.25, the game's value). */
+ * the zone-13 water camera (the room-local representative, now at the
+ * game's camera-exclusion radius — vcFlipFromCamExclusionArea — after the
+ * W75 port; the W69 reference *case* camera for Harry at (49.2,50) is a
+ * different spot and stays at 53,4.25,53.1875). */
 check('sh1xCameras surfaced', !!cams && cams.fixedAngles.length === 4 && cams.zoneCount === 33,
   cams ? `fixedAngles ${cams.fixedAngles.length} of zoneCount ${cams.zoneCount}` : 'null');
 const faList = await page.evaluate('window.__camtrack.gameCameras().fixedAngles.map(f => ({zone: f.zone, camMvType: f.camMvType, eye: f.eye, watch: f.watch, fovDeg: f.fovDeg}))');
@@ -75,8 +77,8 @@ const added = await page.evaluate(`(() => {
 console.log('  added track:', JSON.stringify(added));
 const z13 = faList[zi];
 check('zone-13 camera added (eye exact)', Array.isArray(added.position) &&
-  Math.abs(added.position[0] - 53.0) < 1e-6 && Math.abs(added.position[1] - 4.25) < 1e-6 &&
-  Math.abs(added.position[2] - 53.1875) < 1e-6, `position ${added.position}`);
+  Math.abs(added.position[0] - 55.5073) < 0.01 && Math.abs(added.position[1] - 4.25) < 1e-6 &&
+  Math.abs(added.position[2] - 53.1875) < 0.01, `position ${added.position}`);
 check('zone-13 fov 53.1301', Math.abs(added.fovDeg - 53.1301) < 1e-6, `fovDeg ${added.fovDeg}`);
 check('fixCam index set', added.fixCam === zi, `fixCam ${added.fixCam}`);
 check('lookMode point + lookAt watch', added.lookMode === 'point' &&
