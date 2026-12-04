@@ -5859,3 +5859,15 @@ the two-layer near-bright/far-dimmer effect confirmed present.
    "[12]" zone-index comment in the water case, the JAP0/1/2
    _VERSION_REGION mapping in camera_roads._preprocess.
 The commandments remain embedded at the head of this file.
+
+## W71 ADDENDUM (the lively CI E-7 lesson)
+The first lively push FAILED the sh1-app-ci layout audit: "2.zip content
+is STALE vs the source bundle dir" — the audit enforces zip ==
+bundle/wallpapers/sh1-wallpaper/sh1/ (the SOURCE dir), and the W71
+repack updated the 2.zip but NOT the source dir. Fixed (92fdea3d,
+the CI green): ALL 2.zip repacks must sync BOTH the zip AND the
+source dir (the W70 repack's own workflow did; the W71 zip_update
+script must grow the source-dir sync — the next repack's pre-flight).
+All three repos' CIs GREEN at the session close: PoC poc-ci
+(4b14655), wallpaper android-ci (16c86c5, the 1.39.0 bump), lively
+sh1-app-ci (92fdea3d).
