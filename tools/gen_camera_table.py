@@ -20,7 +20,7 @@ TWO LAYERS, both from the decomp (the ground truth; it compiles 1:1):
                   camera from zones alone). ALL records, the
                   VC_RD_END_DATA_F sentinels included (the game's own
                   road scan breaks on them — they are part of the table).
-  2. fixedAngles — the 593 VC_MV_FIX_ANG cameras as CONCRETE GLB-space
+  2. fixedAngles — the 591 VC_MV_FIX_ANG cameras as CONCRETE GLB-space
                   cameras (eye/watch/fov), derived with the GAME'S OWN
                   settled math (camera_roads.derive_zone_camera — the
                   verbatim vc_main.c port + the documented representative
@@ -31,8 +31,13 @@ TWO LAYERS, both from the decomp (the ground truth; it compiles 1:1):
                   chunk intersection center — the room-local view).
 
 Self-test: the parsed census MUST match the verified counts (43 overlays,
-2358 zone records, 593 non-end FIX_ANG) — the numbers reported to the owner
-and re-derived independently this session from the decomp checkout.
+2312 zones, 591 FIX_ANG — the VER_USA build: the tables' #if VERSION_...
+release conditionals resolved per the decomp's default build — the plain
+un-gated parse mixes both branches of every conditional, which is where
+the superseded 2358/593 census came from — and the 43 VC_RD_END_DATA_F
+sentinels are records, not zones: 2355 records ride the JSON, zoneCount
+counts the 2312 real zones). Re-derived from the decomp checkout
+(camera_roads --zone-scan across all 43 overlays, W70-a1/W70-v1).
 """
 import argparse
 import json
@@ -44,8 +49,14 @@ sys.path.insert(0, HERE)
 import camera_roads  # noqa: E402  (the W68/W69/W70 verbatim vc_main.c port)
 
 EXPECTED_OVERLAYS = 43
-EXPECTED_ZONES = 2358
-EXPECTED_FIXANG = 593
+# The VER_USA census (camera_roads._preprocess resolves the tables' #if
+# VERSION_... release conditionals for the decomp's default VER_USA build;
+# the un-gated plain-text parse that produced the older 2358/593 numbers
+# kept BOTH branches of every conditional — 3 PAL-only map0_s00 entries too
+# many). The VC_RD_END_DATA_F terminator blocks are records, not zones:
+# 2355 records - 43 sentinels = 2312 zones, of which 591 are FIX_ANG.
+EXPECTED_ZONES = 2312
+EXPECTED_FIXANG = 591
 
 LENS_FLARE_INT = {  # e_LensFlareType (include/bodyprog/view/enums.h:7-12)
     "LensFlareType_Default": 0, "LensFlareType_Custom": 1,
@@ -76,6 +87,11 @@ def fixed_record(r):
 def build_overlay(decomp, overlay_name):
     entries, path = camera_roads.load_overlay(decomp, overlay_name)
     zones = [dict(e, idx=i) for i, e in enumerate(entries)]
+    # the census counts ZONES; the VC_RD_END_DATA_F terminator blocks ride
+    # the verbatim zones array (the game's own road scan breaks on them)
+    # but are not zones (vc_main.c:993) — same rule as camera_roads
+    # --zone-scan.
+    n_zones = sum(1 for e in entries if not e["end"])
     fixed = []
     n_isolated = 0
     for i, e in enumerate(entries):
@@ -92,14 +108,14 @@ def build_overlay(decomp, overlay_name):
         "source": f"src/maps/{overlay_name.lower()}/"
                   f"{os.path.basename(path)} (g_MapOverlayHdr.cameraPaths — "
                   "structs.h:46-48, header.c:149)",
-        "zoneCount": len(zones),
+        "zoneCount": n_zones,
         "fixAngCount": len(fixed),
         "zones": zones,
         "fixedAngles": fixed,
     }
     if n_isolated:
         out["isolatedCount"] = n_isolated
-    return out, len(entries)
+    return out, n_zones
 
 
 def main():
@@ -140,8 +156,10 @@ def main():
                     "90=+X); GLB = (x,-y,-z) — the ipd2gltf SCALE-section "
                     "map. fixedAngles eye/watch are ALREADY GLB.",
         "fovDeg": 53.1301,
-        "fovSrc": "SetGeomScreen(240) on 320x240 (screen/data.h:45-49): "
-                  "fovY = 2*atan(120/240) = 53.130102 deg (vertical, the "
+        "fovSrc": "SetGeomScreen(SCREEN_GEOM_DIST = gsScreenHeight = 224) "
+                  "on the engine-native NTSC 320x224 raster (draw.c:35 + "
+                  "screen/data.h:43-50; 240 is the PAL branch): fovY = "
+                  "2*atan(112/224) = 53.130102 deg (vertical, the "
                   "three.js/PoC fovDeg convention)",
         "units": "meters (Q4 decoded), degrees (Q8_ANGLE decoded); "
                  "hx/hy/hz as in the C initializers",

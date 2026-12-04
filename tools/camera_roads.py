@@ -39,7 +39,9 @@ Usage:
   # looks, GLB x z; defaults: --decomp, --overlay auto-picked by area tag)
   python3 -I tools/camera_roads.py --area DR --harry 49.2 0 50.0 \
       --face 53.2 52.8
-  # -> prints the PoC --cam "px py pz tx ty tz 53.13" spec (GLB space)
+  # -> prints the PoC --cam px,py,pz,tx,ty,tz,53.13 spec (GLB space, ONE
+  #    comma-separated argv word — the copy-paste-safe engine form; the
+  #    engine --cam also accepts the quoted space form since W70-a5)
 
   # zone census of one overlay (which cameras exist where)
   python3 -I tools/camera_roads.py --overlay MAP5_S00 --zone-scan
@@ -47,13 +49,21 @@ Usage:
   # the SCENIC (cutscene) cameras from a DMS file
   python3 -I tools/camera_roads.py --dms OPEN.DMS [--frame 120]
 
-The PS1-exact FOV: the engine sets SetGeomScreen(SCREEN_GEOM_DIST) with
-SCREEN_GEOM_DIST = g_GameWork.gsScreenHeight = 240 (NTSC;
-include/bodyprog/screen/data.h:45-49) on a 320x240 screen
-(SCREEN_WIDTH/HEIGHT, data.h:11-12). Vertical FOV =
-2*atan(120/240) = 53.130102...° — the PoC fovDeg is a three.js-style
-VERTICAL fov (fog_poc mat4_perspective, sh1_math.c:198), so the game-exact
-spec is fovDeg 53.1301.
+The PS1-exact FOV: the engine sets SetGeomScreen(SCREEN_GEOM_DIST) every
+tick (vc_main.c:314) with SCREEN_GEOM_DIST = g_GameWork.gsScreenHeight on
+NTSC (data.h:43-50) — and at normal-play runtime gsScreenHeight =
+FRAMEBUFFER_HEIGHT_PROGRESSIVE = 224 (Screen_Init(SCREEN_WIDTH, false),
+draw.c:35; 448 interlaced for the map/item screens; the 240 in data.h:11-12
+is SCREEN_HEIGHT, the PAL geom constant — never the NTSC runtime value).
+The raster is 320x224 (GsDISPENV.screen.h = FRAMEBUFFER_HEIGHT_PROGRESSIVE,
+draw.c:42-43; the display sits at SCREEN_DISPENV_Y_BASE = 8 inside the
+240-line NTSC field), so on NTSC the projection distance always EQUALS the
+raster height and the vertical FOV = 2*atan(112/224) = 2*atan(0.5) =
+53.130102...° in every mode — the game's own half-fov math is
+ratan2(gsScreenHeight/2, geom_screen_dist) (vc_main.c:1823) = atan(112/224).
+The PoC fovDeg is a three.js-style VERTICAL fov (fog_poc mat4_perspective,
+sh1_math.c:198) on the same 320x224 raster (sh1_main.c:1317), so the
+game-exact spec is fovDeg 53.1301.
 """
 import argparse
 import math
@@ -75,21 +85,26 @@ RD_TYPE_PRIO = {  # vcRetRoadUsePriority (vc_main.c:1048-1063)
     "VC_RD_TYPE_EVENT": 2, "VC_RD_TYPE_EFFECT": 1, "VC_RD_TYPE_ROAD": 0,
 }
 
-AREA_DEFAULT_CAM_DIST = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2142-2152)
+AREA_DEFAULT_CAM_DIST = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2135-2146)
     "VC_AREA_TINY": 1.8, "VC_AREA_SMALL": 2.0,
 }
-AREA_USE_DIST = {  # vcMakeNormalWatchTgtPos far/normal (vc_main.c:1698-1710)
+AREA_USE_DIST = {  # vcMakeFarWatchTgtPos (vc_main.c:1706-1717); TINY 2.8,
+    #                 SMALL 5.5, default 10.0. NOTE: unused by the settled
+    #                 port (kept for a future USE-semantics port).
     "VC_AREA_TINY": 2.8, "VC_AREA_SMALL": 5.5,
 }
-AREA_WATCH_CIR = {  # vcMakeNormalWatchTgtPos (vc_main.c:1452-1464)
+AREA_WATCH_CIR = {  # vcMakeNormalWatchTgtPos (vc_main.c:1448-1463)
     "VC_AREA_TINY": (1.0, 3.0), "VC_AREA_SMALL": (1.0, 3.0),
 }
-AREA_BLEND = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2241-2261)
+AREA_BLEND = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2185-2199:
+    #  TINY (0.7,2.0); any size < VC_AREA_WIDE (0.7,3.0); else (2.0,5.0).
+    #  Enum order TINY=0 SMALL=1 WIDE=2 OUTDOOR=3, enums.h:90-96 — only
+    #  TINY/SMALL/WIDE occur in the 43 camera_paths tables.)
     "VC_AREA_TINY": (0.7, 2.0), "VC_AREA_SMALL": (0.7, 3.0),
     # >= VC_AREA_WIDE (default): (2.0, 5.0); default_cam_dist 2.5 likewise
 }
 
-ANGLE_DELTA_RANGE = 12.0  # ANGLE_DELTA_RANGE, vc_main.c:2098-2099
+ANGLE_DELTA_RANGE = 12.0  # #define ANGLE_DELTA_RANGE Q12_ANGLE(12.0f), vc_main.c:2100
 MIN_IN_ROAD_DIST = 1.0    # vc_main.c:13 (SH1: hardcoded Q12(1.0))
 HALF_W = 20.0             # vcPreSetDataInVC_WORK -> vcSetNearRoadAryByCharaPos
                          # (vc_main.c:833)
@@ -100,14 +115,98 @@ def _f(tok):
     return float(tok.rstrip("f"))
 
 
-def parse_camera_paths(text):
+# Version gating used by the tables (include/decomp/version.h:26-44, 47-53):
+# the camera_paths files carry #if variants per game release; the decomp's
+# canonical build target is VER_USA (Makefile:29, "Retail NTSC (1.1)",
+# SLUS-00707), so that is this tool's default too.
+_VERSION_DATES = {  # version.h:47-53 (build dates)
+    "PROTO_981216": 981216, "PROTO_990107": 990107,
+    "JAP0": 990126, "USA": 990210, "JAP1": 990602,
+    "EUR": 990607, "JAP2": 990616,
+}
+_VERSION_REGION = {  # version.h:55-80 (which VERSION_* each release defines)
+    "JAP0": ("NTSC", "NTSCJ"), "USA": ("NTSC",),
+    "JAP1": ("NTSC", "NTSCJ"), "JAP2": ("NTSC", "NTSCJ"), "EUR": ("PAL",),
+}
+
+
+def _preprocess(text, version="USA"):
+    """Resolve the tables' #if/#else/#endif release conditionals for one build.
+
+    The 43 tables contain version-gated data (e.g. map0_s00/camera_paths.inc
+    :685-689 `#if VERSION_REGION_IS(PAL)` field variants, :2016-2143 PAL-only
+    vs NTSC-only whole entries; map3_s00/camera_paths.h:601-627 a
+    `!VERSION_EQUAL_OR_NEWER(JAP1)` entry).  A plain-text parse without this
+    pass would mix both branches of every conditional -- a table that matches
+    no shipped build (and for field variants it would keep the FIRST branch,
+    i.e. the PAL values).  See include/decomp/version.h:26-44 for the macro
+    semantics.  An unknown #if form keeps all of its lines (fail-open,
+    exactly the plain-text behavior this parser had before).
+    """
+    date = _VERSION_DATES[version]
+    regions = _VERSION_REGION[version]
+
+    def eval_cond(cond):
+        cond = cond.strip()
+        neg = cond.startswith("!")
+        if neg:
+            cond = cond[1:].strip()
+        val = None
+        for macro, fn in (
+            (r"VERSION_REGION_IS\((\w+)\)$", lambda r: r in regions),
+            (r"VERSION_IS\((\w+)\)$", lambda r: r == version),
+            (r"VERSION_EQUAL_OR_NEWER\((\w+)\)$", lambda r: date >= _VERSION_DATES[r]),
+            (r"VERSION_EQUAL_OR_OLDER\((\w+)\)$", lambda r: date <= _VERSION_DATES[r]),
+        ):
+            m = re.match(macro, cond)
+            if m:
+                val = fn(m.group(1))
+                break
+        if val is None:
+            return None  # unknown condition -> keep all branches (fail-open)
+        return (not val) if neg else val
+
+    out = []
+    # each stack frame: [parent_active, branch_active, seen_true, passthrough]
+    stack = []
+    for line in text.splitlines():
+        s = line.strip()
+        m = re.match(r"#\s*if\s+(.*)$", s)
+        if m:
+            parent = all(f[0] or f[3] for f in stack)
+            cond = eval_cond(m.group(1))
+            if cond is None:  # unknown condition: emit every branch, as before
+                stack.append([parent, True, True, True])
+            else:
+                take = parent and cond
+                stack.append([parent, take, take, False])
+            continue
+        if re.match(r"#\s*else\s*$", s):
+            if stack and not stack[-1][3]:
+                f = stack[-1]
+                f[1] = f[0] and not f[2]
+                f[2] = f[2] or f[1]
+            continue
+        if re.match(r"#\s*endif\s*$", s):
+            if stack:
+                stack.pop()
+            continue
+        if all(f[0] or f[3] for f in stack) and all(f[1] or f[3] for f in stack):
+            out.append(line)
+    return "\n".join(out)
+
+
+def parse_camera_paths(text, version="USA"):
     """Parse a decomp camera_paths.{h,inc} table (VC_ROAD_DATA array).
 
     The files are uniform designated-initializer C blocks; every field is
     either Q4(meters) or Q8_ANGLE(degrees) (see include/bodyprog/math/
     fixed_point.h:263/462), so the parsed floats ARE meters / degrees.
+    Release conditionals (#if VERSION_...) are resolved for `version`
+    (default \"USA\", the decomp's canonical build) -- see _preprocess.
     """
     entries = []
+    text = _preprocess(text, version)
     for block in re.split(r"\n\s*\{", "\n" + text):
         def q4(name):
             m = re.search(r"\." + name + r"\s*=\s*Q4\(\s*([-\d.]+)f?\s*\)", block)
@@ -139,7 +238,9 @@ def parse_camera_paths(text):
             "sw": swv, "rd": rdv,
             "flags": flags[0].strip() if flags else "",
             "end": "VC_RD_END_DATA_F" in (flags[0] if flags else ""),
-            "area": word("area_size_type") or "VC_AREA_SMALL",
+            # absent field == zero-initialized bitfield: the C zero value of
+            # VC_AREA_SIZE_TYPE is VC_AREA_TINY (enums.h:90-98: TINY=0, SMALL=1)
+            "area": word("area_size_type") or "VC_AREA_TINY",
             "rd_type": word("rd_type") or "VC_RD_TYPE_ROAD",
             "mv_y_type": word("mv_y_type") or "VC_MV_CHASE",
             "cam_mv_type": word("cam_mv_type") or "VC_MV_CHASE",
@@ -170,28 +271,47 @@ def _rad(a):
 
 
 def vc_get_xz_sum_dist(x, z, min_x, max_x, min_z, max_z, can_ret_minus):
-    """vcGetXZSumDistFromLimArea (vc_main.c:2957-3039, excerpted verbatim).
+    """vcGetXZSumDistFromLimArea (vc_main.c:2957-3037), verbatim.
 
-    Returns the SUM distance from a point to a limit area plus the
-    directed out-vec components. can_ret_minus (VC_RD_MARGE_ROAD_F) lets
-    the inside distance go negative (merge-roads overlap gracefully)."""
+    Returns the point-to-limit-area distance plus the directed out-vec
+    components, as (dist, out_x, out_z).  The distance is NOT the plain
+    x+z sum: per-branch (vc_main.c:3014-3029) the C keeps only the
+    non-negative axis outside-distances -- x+z only when both axes are
+    outside; if exactly one axis is outside, that axis's distance alone;
+    if both axes are inside, the SHALLOWER (max, i.e. closer to 0) of the
+    two negative inside-depths.  Then (vc_main.c:3031-3034) a non-merge
+    road (!can_ret_minus, i.e. no VC_RD_MARGE_ROAD_F) clamps the negative
+    inside-depth to 0.0; only merge-roads can report a negative distance."""
     def axis(p, lo, hi):
         if hi < p:
-            return hi - p, -(hi - p)     # out-vec +, dist positive
+            return hi - p, -(hi - p)     # out-vec -, dist positive (vc_main.c:2966-2971)
         if p < lo:
-            return lo - p, lo - p
-        # inside:
+            return lo - p, lo - p        # out-vec +, dist positive (vc_main.c:2972-2976)
+        # inside (vc_main.c:2977-2988): out-vec 0; negative depth toward the
+        # nearer edge, split at the area midpoint.  The C splits at
+        # (hi + lo) >> 1 on q19_12 ints (s32); the table limits are Q4 values
+        # shifted <<8 (fixed_point.h:335-336), so hi+lo is always a multiple
+        # of 2*256 in Q12 units -- always EVEN -- hence >>1 (floor) == /2
+        # exactly, regardless of sign of hi+lo.
         out = 0.0
-        if p >= (hi + lo) / 2:           # (int)>>1 == /2 for these magnitudes
+        if p >= (hi + lo) / 2:
             return out, p - hi
         return out, lo - p
     ox, dx = axis(x, min_x, max_x)
     oz, dz = axis(z, min_z, max_z)
-    if can_ret_minus:
-        # inside a merge-road: the NEGATIVE of the (already <= 0) inside
-        # depth keeps the priority ordering; verbatim returns the sum as-is
-        pass
-    return (dx + dz, ox, oz)
+    # ret_dist: vc_main.c:3014-3029
+    if dx >= 0.0:
+        ret = dx
+        if dz >= 0.0:
+            ret += dz
+    else:
+        ret = dz
+        if ret < 0.0 and ret < dx:
+            ret = dx
+    # vc_main.c:3031-3034: a non-merge road never reports a negative dist
+    if not can_ret_minus and ret < 0.0:
+        ret = 0.0
+    return (ret, ox, oz)
 
 
 def vc_adjust_xz_in_lim_area(x, z, lim, inset=MIN_IN_ROAD_DIST):
@@ -212,9 +332,14 @@ def select_road(entries, hx, hz, enemy_near=False):
     """The steady-state road selection: vcSetNearRoadAryByCharaPos
     (vc_main.c:965-1046; half_w=Q12(20), vc_main.c:833) +
     vcGetBestNewCurNearRoad (vc_main.c:1187-1308, the entry order
-    EVENT -> ROAD -> EFFECT with <=-0 / < tie rules; the settled camera
-    has converged, so the cur-road hysteresis of vcSetCurNearRoadInVC_WORK
-    does not apply). Returns the winning road dict."""
+    EVENT -> ROAD -> EFFECT with <=-0 / < tie rules).  This is the
+    FRESH-ENTRY pick: the old cur-road is outside the near array, so
+    vcSetCurNearRoadInVC_WORK (vc_main.c:1091-1105) adopts the new pick
+    directly.  Caveat: where two zones' switch windows overlap the game's
+    cur-road hysteresis (vc_main.c:1107-1168, vcAdvantageDistOfOldCurRoad
+    0.35/0.15 m, vc_main.c:1374-1385) can hold the PREVIOUS road even at
+    rest; a history-free tool can only return the fresh pick). Returns
+    the winning road dict."""
     diff_x, sum_x = hx - HALF_W, hx + HALF_W
     diff_z, sum_z = hz - HALF_W, hz + HALF_W
     near = []
@@ -284,9 +409,10 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
     face_glb_xz: an (x,z) GLB point Harry looks at (derives the decomp
       eye yaw robustly — recommended), OR eye_yaw_dec: decomp yaw degrees.
     side: the cam_chara2ideal_ang_y lock side for road cams (+/-12°,
-      vc_main.c:2105-2117 — the angle locks to whichever side of the
+      vc_main.c:2117-2133 — the angle locks to whichever side of the
       base angle the camera entered from; +/- is the two settled states).
-    head_h: eye/head height above the feet (only used by SELF_VIEW).
+    head_h: the head-bone reference height above the feet (only used by
+      SELF_VIEW; the C takes it from the live model, vcMakeHeroHeadPos).
 
     Returns a dict: road, cam_glb (eye), watch_glb (target), fovDeg,
     lens_flare, and the internal decomp-frame values for audit.
@@ -320,14 +446,20 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
     # ---- the ideal camera position (vcAutoRenewalCamTgtPos dispatch,
     #      vc_main.c:1838-1860) -----------------------------------------
     if cam_mv == "VC_MV_SELF_VIEW":
-        # vcMakeIdealCamPosByHeadPos (vc_main.c:1925-1950): the camera at
-        # the head, offset ~64.8°*Q12(1) toward behind (the in-game look
-        # mode). The exact offset needs the live bone matrix; the settled
-        # eye is the head itself + 0.07 up (extraViewMode) — reported as
-        # an approximation with the head height parameter.
-        yaw = _norm360(eye_yaw + 64.8)
-        cam = (hx + math.sin(_rad(yaw)) * 0.0,
-               (hy - head_h) - 0.07, hz + math.cos(_rad(yaw)) * 0.0)
+        # vcMakeIdealCamPosByHeadPos (vc_main.c:1925-1950), verbatim:
+        # the camera at the head reference, offset Q12_ANGLE(64.8f) —
+        # 64.8/360 = 0.18 m in the Q12 length domain — toward
+        # chara_eye_ang_y + 140° (config.extraViewMode on: the in-game
+        # look mode, the only player-activated path, vc_main.c:1937-1941);
+        # + 170° and +0.10 m when extraViewMode is off (vc_main.c:1942-
+        # 1946 — the 4 zone-declared VC_MV_SELF_VIEW roads, map7_s00..
+        # s03, run there). vy = head.vy + 0.07: 0.07 m BELOW the head
+        # reference (Y-DOWN). The head itself needs the live bone matrix
+        # (vcMakeHeroHeadPos, vc_util.c:174-194) — approximated by head_h.
+        yaw = _rad(_norm360(eye_yaw + 140.0))
+        r = 64.8 / 360.0  # Q12_ANGLE(64.8f) as a Q12 length == 0.18 m
+        cam = (hx + r * math.sin(yaw),
+               (hy - head_h) + 0.07, hz + r * math.cos(yaw))
         approx = "SELF_VIEW eye ≈ Harry's head (bone-driven in-game)"
     elif cam_mv == "VC_MV_FIX_ANG":
         # vcMakeIdealCamPosForFixAngCam (vc_main.c:1952-2024), verbatim:
@@ -338,23 +470,29 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         _, dx, dz = vc_get_xz_sum_dist(hx, hz, rmin_x, rmax_x, rmin_z, rmax_z, False)
         d_x, d_z = abs(dx), abs(dz)
         offset_dist = max(d_x, d_z) / 2.0 + 1.5      # (max>>1) + Q12(1.5)
-        # chara_to_cam_dist: the settled FIX_ANG camera has converged onto
-        # its ideal -> the distance the C computes from the LIVE cam equals
-        # the ideal distance itself; cam_offset_forward = 0 at >= 7 m,
-        # ramps (d-7)/-5.5*0.7 between 1.5..7, else 0.7. For the settled
-        # state the forward offset self-consistently resolves: iterate 2x.
-        fwd = 0.7
-        for _ in range(2):
-            b_yaw = _rad(_norm360(fix_y + 180.0))
-            ix = hx + fwd * math.sin(_rad(eye_yaw)) + offset_dist * math.sin(b_yaw)
-            iz = hz + fwd * math.cos(_rad(eye_yaw)) + offset_dist * math.cos(b_yaw)
-            c2c = math.hypot(ix - hx, iz - hz)
-            fwd = 0.0 if c2c >= 7.0 else (
-                (c2c - 7.0) / -5.5 * 0.7 if c2c > 1.5 else 0.7)
+        # chara_to_cam_dist: the C measures the LIVE camera
+        # (vc_main.c:1998-2000) — at settle that is this ideal itself
+        # (after the lim_rd clamp, vc_main.c:2023), so cam_offset_forward
+        # is a fixed point: 0 at >= 7 m, (d-7)/-5.5*0.7 in (1.5, 7),
+        # else 0.7 (vc_main.c:2002-2013); iterate it out (verified
+        # unique; a 2-pass stop was up to ~5.4 mm short of it).
         b_yaw = _rad(_norm360(fix_y + 180.0))
-        cam = (hx + fwd * math.sin(_rad(eye_yaw)) + offset_dist * math.sin(b_yaw),
-               hy,   # ideal_pos->vy = chara_pos.vy (vc_main.c:2009)
-               hz + fwd * math.cos(_rad(eye_yaw)) + offset_dist * math.cos(b_yaw))
+        e = _rad(eye_yaw)
+        fwd = 0.7
+        for _ in range(64):
+            ix = hx + fwd * math.sin(e) + offset_dist * math.sin(b_yaw)
+            iz = hz + fwd * math.cos(e) + offset_dist * math.cos(b_yaw)
+            cx, cz = vc_adjust_xz_in_lim_area(ix, iz, road["rd"])
+            c2c = math.hypot(cx - hx, cz - hz)
+            fwd_new = 0.0 if c2c >= 7.0 else (
+                (c2c - 7.0) / -5.5 * 0.7 if c2c > 1.5 else 0.7)
+            if abs(fwd_new - fwd) < 1e-9:
+                fwd = fwd_new
+                break
+            fwd = fwd_new
+        cam = (hx + fwd * math.sin(e) + offset_dist * math.sin(b_yaw),
+               hy,   # ideal_pos->vy = chara_pos.vy (vc_main.c:2021)
+               hz + fwd * math.cos(e) + offset_dist * math.cos(b_yaw))
         camx, camz = vc_adjust_xz_in_lim_area(cam[0], cam[2], road["rd"])
         cam = (camx, cam[1], camz)
         approx = None
@@ -363,9 +501,9 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
                          "_DOOR_CAM_PARAM, vc_main.c:836-870) — use --dms "
                          "for scripted shots"}
     else:
-        # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2098-2212), verbatim:
+        # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2098-2223), verbatim:
         base = _norm360(eye_yaw + 180.0)
-        # the settled angle locks at base +/- 12 (vc_main.c:2105-2117)
+        # the settled angle locks at base +/- 12 (vc_main.c:2117-2133)
         ang = _norm360(base + side * ANGLE_DELTA_RANGE)
         dflt = AREA_DEFAULT_CAM_DIST.get(area, 2.5)
         ix = hx + dflt * math.sin(_rad(ang))
@@ -373,16 +511,28 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         iy = top_y - 0.4
         iy = max(min(iy, road["lim_rd_max_hy"]), road["lim_rd_min_hy"])
         # horizontal distance chara->road (the chara position clamped into
-        # the road, verbatim temp_x/temp_z pass)
+        # the road, verbatim temp_x/temp_z pass, vc_main.c:2176-2179)
         tx, tz = vc_adjust_xz_in_lim_area(hx, hz, road["rd"])
-        dy = abs(0.0)  # settled: cam_y and chara_y both converged (the
-        # delta_y_clamped term needs the live cam height; for the settled
-        # state on a hy-clamped road it is the clamp that dominates)
-        hd = math.hypot(tx - hx, tz - hz)
+        # delta_y_clamped (vc_main.c:2160-2170): |live cam y - chara y|
+        # - 1.5, clamped low at 0. At settle the live camera y IS this
+        # maker's y — chara_top_y - 0.4, itself clamped to lim_rd hy
+        # (vc_main.c:2151/2174) — so an un-y-clamped road gives
+        # 2.1 - 1.5 = 0.6 m, NOT 0. (If the y clamp bites the term
+        # shrinks; and the target-y movement pins — vcAdjTgtMvVecYBy-
+        # CurNearRoad, vc_main.c:2314-2352 — can move the settled cam y
+        # for mv_y_type SETTLE/FIX_ANG roads; the maker y is used here.)
+        dy = max(0.0, abs(iy - hy) - 1.5)
+        # the 3D length incl. that y term (vc_main.c:2181-2183)
+        hd = math.sqrt((tx - hx) ** 2 + dy * dy + (tz - hz) ** 2)
         bmin, bmax = AREA_BLEND.get(area, (2.0, 5.0))
         if bmax >= hd:
             if bmin < hd:
-                final = dflt + (6.4 - dflt) * (hd - bmin) / (bmax - bmin)
+                # the far end of the ramp is Q8(6.4f) = raw 1638 =
+                # Q12(0.4f) in final_cam_dist's q19_12 domain
+                # (vc_main.c:2205) — the distance blends DOWN from dflt
+                # to 0.4, continuous with the hd > bmax branch
+                # (Q12(0.4f), vc_main.c:2214)
+                final = dflt + (0.4 - dflt) * (hd - bmin) / (bmax - bmin)
             else:
                 final = dflt
         else:
@@ -395,8 +545,13 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
 
     # ---- the watch target (vcMakeNormalWatchTgtPos, vc_main.c:1418-1487)
     if cam_mv == "VC_MV_FIX_ANG":
-        # verbatim: watch = cam_pos + 0.25 * dir(fix_ang_x, fix_ang_y)
-        # (vwAngleToVector, vw_calc.c:851-861: vx=pitch(+=down), vy=yaw)
+        # vwAngleToVector (vw_calc.c:851-859) with r = Q12(0.25f)
+        # (vc_main.c:1436): ang.vx = fix_ang_x is the PITCH (positive aims
+        # UP in the Y-DOWN frame: vec.vy = -r*sin(pitch)), ang.vy =
+        # fix_ang_y is the yaw. The C then adds Q8_TO_Q12(vec)
+        # (vc_main.c:1438-1440) = x16 -> the binary's watch offset is
+        # 4.0 m along the ray; 0.25 here gives the SAME aim direction
+        # (only the ray direction reaches the PoC look-at).
         fx, fy = road["fix_ang_x"], road["fix_ang_y"]
         r = 0.25
         entou = r * math.cos(_rad(fx))
@@ -551,13 +706,20 @@ def parse_dms(path):
     The DMS file stores RELATIVE offsets that Dms_HeaderFixOffsets relocates
     at load; on-disc they are file-relative, so we use them as-is (the
     project's CUTSCENE_LOADER_DESIGN.md proved this for OPEN.DMS).
+
+    A truncated/garbage file fails with a clean message (never a traceback).
     """
     d = open(path, "rb").read()
+    if len(d) < 0x2C:  # s_DmsHeader + the INLINE camera entry = 44 B (dms.h:53-64)
+        sys.exit(f"{path}: not a DMS file ({len(d)} B < the 44 B header + camera entry)")
     is_init, chr_n, seg_n = d[0], d[1], d[2]
     seg_off, = struct.unpack_from("<I", d, 8)
     ox, oy, oz = struct.unpack_from("<iii", d, 12)    # origin, Q23.8
     cam_off = 28  # 0x1C: cameraEntry is INLINE in the header (dms.h:64),
                   # not a pointer — kf_n@0x1C, pad, name@0x20, ptrs@0x24/0x28
+    if seg_off + 4 * seg_n > len(d):  # s_DmsSegment = 4 B (dms.h:46-50)
+        sys.exit(f"{path}: not a DMS file ({seg_n} segments @0x{seg_off:x} "
+                 f"overrun the {len(d)} B file)")
     segs = []
     for i in range(seg_n):
         s, c = struct.unpack_from("<hh", d, seg_off + 4 * i)
@@ -565,6 +727,10 @@ def parse_dms(path):
     kf_n, = struct.unpack_from("<h", d, cam_off)
     hold_n = d[cam_off + 2]
     hold_off, kf_off = struct.unpack_from("<II", d, cam_off + 8)
+    # s_DmsHoldRange = 6 B (dms.h:23-28); s_DmsKeyframeCamera = 16 B (dms.h:12-18)
+    if hold_off + 6 * hold_n > len(d) or kf_off + 16 * kf_n > len(d):
+        sys.exit(f"{path}: not a DMS file (camera entry: {hold_n} hold ranges @0x{hold_off:x} "
+                 f"+ {kf_n} keyframes @0x{kf_off:x} overrun the {len(d)} B file)")
     kfs = []
     for i in range(kf_n):
         o = kf_off + 16 * i    # s_DmsKeyframeCamera = 16 bytes (dms.h:12-18)
@@ -576,19 +742,32 @@ def parse_dms(path):
             "look": ((ox + lx) / 256.0, (oy + ly) / 256.0,
                      (oz + lz) / 256.0),
             # projectionDistance passes VERBATIM to vcChangeProjectionValue
-            # -> SetGeomScreen (dms.c:179-181) — the raw screen-distance
-            # number (240 = the engine default), NOT a scaled meter value.
+            # -> SetGeomScreen (dms.c:179-181) — the raw GTE screen-distance
+            # number (224 = the NTSC default: gsScreenHeight, screen/data.h:49
+            # + draw.c:35; 240 is only the PAL branch, screen/data.h:47), NOT
+            # a scaled meter value.
             "proj": float(pj),
         })
     origin = (ox / 256.0, oy / 256.0, oz / 256.0)
     return origin, segs, kfs, (hold_n, hold_off)
 
 
-def dms_fov_deg(proj_m):
+def dms_fov_deg(proj):
     """The DMS projection distance -> the PoC vertical fovDeg.
 
-    SetGeomScreen(proj) with the 320x240 screen: fovY = 2*atan(120/proj)."""
-    return math.degrees(2.0 * math.atan(120.0 / proj_m)) if proj_m > 0 else 53.1301
+    SetGeomScreen(proj) on the ENGINE-NATIVE NTSC progressive mode — the
+    PoC's default 320x224 --res (sh1_main.c:1317): the drawing area is
+    FRAMEBUFFER_HEIGHT_PROGRESSIVE = 224 lines (GsDRAWENV.clip.h,
+    draw.c:42-43), so the GTE screen half-height is 224/2 = 112 (the engine's
+    own half-angle math uses gsScreenHeight/2 — vc_main.c:1823):
+        fovY = 2*atan(112/proj)
+    The NTSC default proj = SCREEN_GEOM_DIST = gsScreenHeight = 224
+    (screen/data.h:46-49 + draw.c:35 + game_main.c:81's progressive boot)
+    gives 2*atan(112/224) = 53.1301 deg — the SAME 53.1301 the generic
+    cameras emit. (120/240 — the 240-line SCREEN_HEIGHT raster — is the
+    PAL branch of SCREEN_GEOM_DIST, screen/data.h:47; the PoC already
+    rejected the stale PAL constant 120 — sh1_env.c:685, sh1_water.c:88.)"""
+    return math.degrees(2.0 * math.atan(112.0 / proj)) if proj > 0 else 53.1301
 
 
 # ---------------------------------------------------------------------------
@@ -611,7 +790,7 @@ AREA_TAG_TO_OVERLAY = {  # ipd2gltf.py _OVERLAY_TO_TAG, inverted
 }
 
 
-def load_overlay(decomp, overlay):
+def load_overlay(decomp, overlay, version="USA"):
     # the decomp's dirs are lowercase (src/maps/map5_s00/); accept either
     for variant in (overlay, overlay.lower()):
         for name in ("camera_paths.h", "camera_paths.inc",
@@ -619,7 +798,7 @@ def load_overlay(decomp, overlay):
             p = os.path.join(decomp, "src", "maps", variant, name)
             if os.path.isfile(p):
                 return parse_camera_paths(
-                    open(p, encoding="utf-8").read()), p
+                    open(p, encoding="utf-8").read(), version), p
     sys.exit(f"camera paths not found under {decomp}/src/maps/{overlay}/")
 
 
@@ -640,15 +819,27 @@ def main():
                     help="Harry's facing, decomp yaw degrees (0=+Z, 90=+X)")
     ap.add_argument("--side", type=int, default=1, choices=(1, -1),
                     help="road-cam angle lock side (+/-12 deg, default +)")
+    ap.add_argument("--version", default="USA",
+                    choices=("USA", "EUR", "JAP0", "JAP1", "JAP2"),
+                    help="game release to resolve the tables' #if VERSION_"
+                         " conditionals (default USA, the decomp's build)")
     ap.add_argument("--dms", help="a DMS cutscene file -> the scenic cameras")
     ap.add_argument("--frame", type=int,
-                    help="one DMS keyframe index (default: sample every 30)")
+                    help="one DMS keyframe index, 0..kf_n-1 "
+                         "(default: sample ~13 evenly spaced keyframes)")
     args = ap.parse_args()
 
     if args.dms:
         origin, segs, kfs, holds = parse_dms(args.dms)
         print(f"# DMS camera track: {len(kfs)} keyframes, origin "
               f"({origin[0]:.2f}, {origin[1]:.2f}, {origin[2]:.2f}) m (decomp Y-DOWN)")
+        # SAMPLES ONLY: the raw keyframes — the game's per-playback-frame
+        # camera is the Dms_CameraKeyframeLerp interpolation (chara/dms.c:199-218)
+        # through the Dms_KeyframeIdxGet hold-range mapping (chara/dms.c:285-318)
+        # at the event's per-step rates; this tool does not interpolate.
+        if args.frame is not None and not 0 <= args.frame < len(kfs):
+            sys.exit(f"--frame {args.frame} out of range "
+                     f"(0..{len(kfs) - 1} for this file)")
         idxs = ([args.frame] if args.frame is not None
                 else list(range(0, len(kfs), max(1, len(kfs) // 12))))
         for i in idxs:
@@ -657,9 +848,9 @@ def main():
             p = (k["pos"][0], -k["pos"][1], -k["pos"][2])
             l = (k["look"][0], -k["look"][1], -k["look"][2])
             fov = dms_fov_deg(k["proj"])
-            print(f"#   kf[{i:3d}] proj={k['proj']:.3f} m  fovY={fov:.4f}")
-            print(f'--cam "{p[0]:.3f} {p[1]:.3f} {p[2]:.3f} '
-                  f'{l[0]:.3f} {l[1]:.3f} {l[2]:.3f} {fov:.4f}"')
+            print(f"#   kf[{i:3d}] proj={k['proj']:.3f}  fovY={fov:.4f}")
+            print(f'--cam {p[0]:.3f},{p[1]:.3f},{p[2]:.3f},'
+                  f'{l[0]:.3f},{l[1]:.3f},{l[2]:.3f},{fov:.4f}')
         return
 
     if args.overlay:
@@ -675,12 +866,15 @@ def main():
 
     results = []
     for ov in overlays:
-        entries, path = load_overlay(args.decomp, ov)
+        entries, path = load_overlay(args.decomp, ov, args.version)
         if args.zone_scan:
-            print(f"# {ov} ({path}): {len(entries)} zones")
-            for i, e in enumerate(entries):
+            # the VC_RD_END_DATA_F terminator block is not a zone: the C
+            # stops at it (vc_main.c:993) and never uses it as a path
+            zones = [e for e in entries if not e["end"]]
+            print(f"# {ov} ({path}): {len(zones)} zones")
+            for i, e in enumerate(zones):
                 tag = " FIXANG" if e["cam_mv_type"] == "VC_MV_FIX_ANG" else ""
-                print(f"#   [{i:2d}] {e['rd_type'][12:]:6s} {e['cam_mv_type'][6:]:9s}"
+                print(f"#   [{i:2d}] {e['rd_type'][11:]:6s} {e['cam_mv_type'][6:]:9s}"
                       f"{tag} fix=({e['fix_ang_x']:6.1f},{e['fix_ang_y']:6.1f})"
                       f" sw={e['sw']} hy[{e['lim_rd_min_hy']},{e['lim_rd_max_hy']}]"
                       f" flare={e['lens_flare'][14:]}")
@@ -704,8 +898,8 @@ def main():
             print(f"# NOTE: {r['approx']}")
         print(f"# game camera (GLB): eye=({c[0]:.3f},{c[1]:.3f},{c[2]:.3f}) "
               f"watch=({w[0]:.3f},{w[1]:.3f},{w[2]:.3f})")
-        print(f'--cam "{c[0]:.3f} {c[1]:.3f} {c[2]:.3f} '
-              f'{w[0]:.3f} {w[1]:.3f} {w[2]:.3f} {r["fovDeg"]:.4f}"')
+        print(f'--cam {c[0]:.3f},{c[1]:.3f},{c[2]:.3f},'
+              f'{w[0]:.3f},{w[1]:.3f},{w[2]:.3f},{r["fovDeg"]:.4f}')
 
 
 if __name__ == "__main__":
