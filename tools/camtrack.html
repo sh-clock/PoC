@@ -8056,7 +8056,20 @@ function sh1xEnvDefaults(env) {
   const tag = String(env.mapType || '').toUpperCase();
   let dayEnv, nightEnv;
   if (p0 === 1 && p1 === 1) { dayEnv = 1; nightEnv = 6; }
-  else if (p0 === 2 && p1 === 2) { dayEnv = 2; nightEnv = 7; }
+  else if (p0 === 2 && p1 === 2) {
+    /* W74 (the owner's nightmare-only rule): a {2,2} day-lit pair on a
+     * NIGHTMARE-ONLY map family — ER (Nowhere), HU (the alt hospital),
+     * SU (the alt school) — must NOT populate a day field. Both fields
+     * carry the night interior pair (7 dark / 4 flashlight-on), exactly
+     * like the {7,4} nightmare interiors; the wallpaper's day phase then
+     * applies {7,7} (dark, flashlight auto-off) and the night phase
+     * {4,4} (flashlight on) — never broad daylight. The day-lit REAL
+     * interiors (HP the real hospital, SC the real school) keep day 2 /
+     * night 7. The UNBIASED SH1X.env pair itself stays {2,2} (the game's
+     * own map config — the ripper never rewrites it). */
+    if (tag === 'ER' || tag === 'HU' || tag === 'SU') { dayEnv = 7; nightEnv = 4; }
+    else { dayEnv = 2; nightEnv = 7; }
+  }
   else if (p0 === 6 && p1 === 3) {
     /* v41 fix (CT-IMPL fix 1): SPU (the night central town) and DR (the
      * flooded streets) join the night-only family — BOTH day/night fields

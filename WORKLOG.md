@@ -6284,3 +6284,71 @@ the surgical 2.zip repack (64 entries, 60 GLBs, 0 drift). All pushed.
   elevator at its room-original {2,2} day default (the leak fix visible);
   07 the ERFDFE nightmare elevator at its {7,4} default (the nightmare
   surroundings present, not fog-hidden).
+
+# SESSION W74 — THE ANIMATED-SCENE DEFAULT-ENVIRONMENT AUDIT (the owner's repeated report: no daytime sewer water, no daylight nightmare fans, the elevator with the nightmare around it) + THE {2,2} NIGHTMARE RULE + THE BRANCH CLEANUP
+
+The owner's report (repeated after the W73 crash): generate the DEFAULT
+environment of the animated scenes — accurate, user-changeable; no daytime
+sewer water; no daylight nightmare-only components; the elevator doors with
+the nightmare hospital/Nowhere around them.
+
+## 1. THE 24-SCENE DEFAULT-ENV AUDIT (VLM, the fresh contact sheets)
+Every glbs_anim scene was rendered at its DEFAULT environment (the GLB's
+own SH1X.env — --no-camdat-env, no CLI pair) with its RUN_ANIMS camera, and
+VLM-audited on two labeled contact sheets
+(download/photos_2026-12-04_w74_anim_defaults/, 24 scenes + 2 sheets):
+- DARK/NIGHT (correct): SU0203 (the nightmare-school fan), SPU0100 (the
+  nightmare-town fan array), APU00FF/APUFFFE/APU0002 (the amusement park —
+  never day-lit), SPU0401 (the nightmare-town TV wall), SCFE00/SUFE00 (the
+  real/alt school), ERFDFE (the nightmare elevator), ER02FC/ERFCFC/ER03FD/
+  ER01FE/ER0201/ER00FE (Nowhere), DRU0100/DR0000/DR01FE (the sewers/water),
+  SU00FF/SUFFFE (the alt school boiler/waterfall), SPU03FD (the nightmare
+  town fence).
+- DAY (correct): THRF906 (the prologue alley — the WHEELCHAIR WHEELS, not
+  the night fans), THRF9FD (the day street), HP0100 (the REAL hospital
+  elevator — the room's own {2,2} day config).
+- NO daytime water, NO daylight nightmare-only scene. The W73 leak fix
+  holds: HP0100 boots {2,2} (the room), DR01FE {6,3} (the dark sewer).
+
+## 2. THE {2,2} NIGHTMARE-ONLY RULE (the owner's rule, now in the camtrack)
+The derivation gave a {2,2} day-lit pair day 2 / night 7 for EVERY room,
+including nightmare-only families. A nightmare-only map (ER Nowhere, HU
+the alt hospital, SU the alt school) must populate BOTH day/night fields
+with the night pair. FIXED in camtrack sh1xEnvDefaults: for {2,2} + tag
+ER/HU/SU -> dayEnv 7 / nightEnv 4 (the night interior pair); the day-lit
+REAL interiors (HP/SC) keep 2/7. The UNBIASED SH1X.env pair stays {2,2}
+(the ripper never rewrites the game's map config). The shipped camdats
+were updated for the one affected model (ER0201: day 2/night 7 -> 7/4) in
+both the wallpaper and the lively bundle, and the lively 2.zip was
+re-synced.
+
+## 3. THE ELEVATOR SURROUNDINGS (re-verified with the decomp)
+- ERFDFE (MAP7_S01, Nowhere) carries 25 slideDoor propAnims (DR1L/DR1R/
+  DR3L/DR3R, the multi-bay variants) and boots {7,4} — the nightmare
+  elevator, blood-stained and dark (photo 07 in the W73 set; the W74 sheet
+  shows the same). The nightmare hospital/Nowhere surroundings ARE present,
+  not fog-hidden.
+- HP0100 (MAP3_S01, the REAL hospital 1F) is the day-lit {2,2} variant by
+  design — the shared elevator function (sharedFunc_800D15F0_3_s01) is
+  compiled into map3_s03/s04/s05 (the nightmare hospital) and map7_s01
+  (Nowhere) as well as the real map; the alt-hospital rooms (HU0001 etc.)
+  carry the door NODES but no authored slideDoor animation in the corpus
+  (the decomp's map4_s04 has no elevator function — the nightmare hospital
+  elevator is static there).
+- The W74 VLM read of the two elevator frames confirms both defaults.
+
+## 4. THE BRANCH CLEANUP + THE E-7 TOOL
+- 12 stale audit branches deleted across the three repos (the merged
+  W70/W72 rebased branches + the superseded pre-collision originals —
+  the W72 ledger's deletable set). Zero non-protected branches remain.
+- The lively zip tool gained --sync-root: sync EVERY source-bundle file
+  into the zip under sh1-wallpaper/ (the E-7 rule — zip == the source dir,
+  not just the GLBs). The 2.zip was re-synced (64 entries, all fresh) after
+  the ER0201 camdat change; the camdat entry is byte-identical to the
+  source dir.
+
+## 5. THE STATE
+PoC: the camtrack {2,2} nightmare rule + the W74 WORKLOG. wallpaper:
+ER0201 day/night 7/4. lively: ER0201 7/4 + the zip re-sync + the
+--sync-root tool. The camtrack harness 30/30; the wallpaper bench 25/25;
+the fresh photo set replaces the W73 set (no accumulation).
