@@ -21,7 +21,8 @@
 > 60.9 m in fog-off modes). `--res 640x360` remains as a NON-ENGINE
 > presentation mode. All 21 modes re-swept at native: no failures, night
 > darkness / fog stability / dither+wobble defaults all verified. See
-> CHANGES_v21.md.
+> CHANGES_v21.md (docs/archive/, in git history — the W59 declutter removed it
+> from the tree).
 
 > **v22 note — THE AUTHENTIC 30 fps PRESENTATION LOCK:** the realtime
 > window now PRESENTS at strictly 30 fps (one present per engine tick —
@@ -30,7 +31,8 @@
 > "111"). The tick content is byte-identical to v21; `--fps 60` remains
 > the 60 Hz display-duplicate presentation, `--fps 0` is unlimited for
 > benchmarking. See CHANGES_v22.md sections 1 and 4 for the full
-> root-cause chain (meter bug + uneven pacing -> perceived flicker).
+> root-cause chain (meter bug + uneven pacing -> perceived flicker)
+> (docs/archive/, in git history — the W59 declutter removed it from the tree).
 
 > **v20 note — THE 30 Hz TICK LOCKSTEP (the night+flashlight flicker fix):**
 > every render path (realtime window, benchmark, --shot) now advances the
@@ -39,7 +41,8 @@
 > game_sys_states.c:93); output frames between ticks duplicate the tick
 > state (F(2k)==F(2k+1), the real game's 30 fps content on a 60 Hz
 > display). The v4-v19 60 Hz camera stepping against the 30 Hz light grid
-> was the night+flashlight bush-strobe root cause (see CHANGES_v20.md).
+> was the night+flashlight bush-strobe root cause (see CHANGES_v20.md —
+> docs/archive/, in git history since the W59 declutter).
 > No rendering/lighting math changed — all 21 modes below are visually
 > identical per tick; only the update cadence is engine-exact now.
 
@@ -50,7 +53,7 @@
 > the light-magnitude rescale and the per-QUAD fog veil) instead of the
 > MESH per-vertex light — the bush color flicker fix. All 21 presets re-run
 > (the enum-0 day billboards are now the flat worldTint*wLI*fogAlpha color;
-> see CHANGES_v17.md).
+> see CHANGES_v17.md — docs/archive/, in git history since the W59 declutter).
 
 > **v16 note — the per-model OT LAYER BASES + the backface cull:** mesh
 > quads (OPAQUE + BLEND) now bucket at `BASE + OTZ>>3` where BASE is the
@@ -65,7 +68,8 @@
 > >= 0 -> skip`); MASK/billboard quads are never culled. All 21 modes
 > below render through the same OT walk as v15 plus these two verbatim
 > engine rules — re-verified 21/21 this session (fence/bush coherence
-> VLM-checked in day/night/nightmare/dusk; see CHANGES_v16.md).
+> VLM-checked in day/night/nightmare/dusk; see CHANGES_v16.md —
+> docs/archive/, in git history since the W59 declutter).
 
 > **v15 note — the Ordering-Table raster + hardware defaults:** ALL quads
 > (opaque + MASK + BLEND) now ride the engine's per-quad OT walk
@@ -115,7 +119,7 @@
 > textured quad, and func_8005AC50's ST-bit path needs a field_B_0 model,
 > which THRF9FD.IPD's 32 objects all lack) — SwanStation/DuckStation
 > gpu_sw_rasterizer.inl:88. All 21 modes render with the fixed layering;
-> see CHANGES_v14.md.
+> see CHANGES_v14.md — docs/archive/, in git history since the W59 declutter.
 
 > **v11 note — the fog veil compositing (Gfx_MeshDraw, VERBATIM):** for EVERY
 > textured prim (STP or not) in a fog-enabled env with fogColor != 0, the
