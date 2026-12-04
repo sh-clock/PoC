@@ -298,9 +298,20 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write):
                 sh1x["cameras"] = fresh
             elif json.dumps(old, sort_keys=True) != \
                     json.dumps(fresh, sort_keys=True):
-                raise SystemExit(f"{path}: existing SH1X.cameras differs "
-                                 "from the current emission — vintage "
-                                 "drift; re-emit")
+                # W71 (post-PR #298): the camera-port audit changed the
+                # derivation (the settled-camera math fixes + the VER_USA
+                # census) — a DIFFERING pre-existing block is now the
+                # EXPECTED refresh case, not an anomaly. The surgical
+                # re-emission is sound: the cameras block is a pure EXTRAs
+                # section (no BIN/material coupling), and the intended-diff
+                # verification below still refuses ANY delta beyond the
+                # declared fields. The W70 gate refused here because a
+                # differing block was then unexpected vintage noise; the
+                # PR-#298 corpus follow-up needs the replacement.
+                intended.append(f"cameras refresh (vintage drift -> "
+                                f"{fresh['zoneCount']} zones / "
+                                f"{fresh['fixAngCount']} fixedAngles)")
+                sh1x["cameras"] = fresh
 
     if not intended:
         print(f"{room}: nothing stale - no change")

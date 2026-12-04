@@ -5703,3 +5703,159 @@ was stale at write time (1.36.0 landed 37 min before).
   v5 launch failed on the tool deadline — its load-bearing items were
   covered by v4 + the coordinator (the camtrack JS check on the new
   main, the importmap validation).
+
+# SESSION W71 — THE WATERADD (field_B_4==2) FOUR-PROGRAM PORT (the V50-era queue's LAST open engine item) + THE PR GATE (all four W70-audit PRs verified + merged) + THE POST-#298 CORPUS CAMERA REFRESH
+
+The owner's standing orders: the backlog + branch cleanup, the split
+merge check (already W67-green, re-confirmed), the fixed angles in the
+EXTRAs (W70-complete, verified live on resumption), the lively/wallpaper
+fully-updated engines + the stress, the water main focus, the fresh
+photos. Sandbox was WIPED at session start — full crash recovery (the
+repos recloned, WORKLOG read, the board notified, W70 verified live on
+the mains before any new work).
+
+## 1. THE RESUMPTION AUDIT (the summary-meta-bug guard)
+The crash-recovery protocol caught REAL prior work again: W70 (the
+fixed angles in the EXTRAs) was COMPLETE on all three mains (PoC 3a3b978
+/ wallpaper d7ac22b / lively 1d4744e, all pushed this morning) — the
+in-session summary claiming "no work performed" was FALSE, as warned.
+Verified live: the PoC build green, --fixcam 0/1 boots DR01FE's own
+cameras, SH1X.cameras in the GLB (zoneCount/fixAngCount/fixedAngles +
+the zone-13 eye (53.0,4.3,53.2) exact). 0 open PRs at session start;
+4 NEW audit PRs arrived mid-session (see §5).
+
+## 2. THE WATERADD PORT (func_80059E34 case 2 — the V50-queue item 2,
+   never ported, found by the resumption census)
+The V47-era ripper export EXISTS (the _WADD materials: APU0002
+DRL2_ILI + SPU0401 REF_NEAR in the shipped corpus; RSU01FF/SC00FF not
+in the 60-corpus) but NO consumer anywhere: the engine comments
+claimed "the UNUSED arg0==2 variant (no shipped DR room models it)" —
+true for the DR corpus but the class lives in the APU/SPU rooms, and
+the glbs_v33/wallpaper/lively copies of those 2 rooms were STALE
+(missing 5 materials incl. the _WADD + 40 UMA1_HID nodes; glbs_anim
+alone was current). THE PORT (all four programs):
+- THE ENGINE (PoC, then both twins): sh1_scene.c/sh1_sh1x_ot.c the
+  MaterialInfo.waterAdd parse (+ the waterLiveUvTile gate — the WADD
+  floor extras carry the STANDARD UV normalization, NOT tile-relative);
+  sh1_water.c the draw-site arm (flat UNITY vcol=(128,128,128) =
+  packedColor 0x2E808080, NO fog veil, the STANDARD sheet UVs AS-IS,
+  the z-sorted OT the loop already walks = the arg0==2/3 shared branch
+  :1552-1559, NOT the arg0==1 fixed 640) -> quadPass RP_ADD_TEX;
+  sh1_raster.c the CORRECTED RP_ADD_TEX STP branch key — the v37 form
+  keyed the STP-CLEAR-opaque branch on `ta < 128`, which catches the
+  STP-SET texels (alpha 127 = CLUT bit 15 SET = the blend class) and
+  writes THEM opaque (INVERTED); it was DEAD CODE from V44 (no caller
+  passed RP_ADD_TEX) so nothing had regressed — W71 fixed the key
+  BEFORE the first live use. The SPU0401 REF_NEAR strip is
+  cutsceneOnly-gated (node extras — hidden at engine-fresh, the
+  driver's kickPhase ungates it in the pool cutscene — engine-true,
+  verified in the GLB).
+- THE CORPUS: glbs_v33 APU0002/SPU0401 <- the current-emission
+  glbs_anim files (same input sha256, verified strict superset: +5
+  materials incl. APUMGR1F_pal4_stp_WADD, +40 UMA1_HID nodes, v33-only
+  node set EMPTY, mapLink identical) + propagated to the wallpaper
+  assets + the lively 2.zip (the surgical repack, 64 entries preserved).
+- THE CAMTRACK: the WADD_FRAG shader (flat UNITY — F = the RAW repl5
+  texel, no vcol modulate, NO veil, the 0x0000 hole discard) +
+  WATERLIVE_VERT (the shQcull + affine-UV plumbing) on the shMat slot,
+  CustomBlending AddEquation One/One (the FULL texel adds — alpha-
+  INDEPENDENT; srcAlpha blending would halve the STP-set texels), the
+  default z-sort (renderOrder unchanged — no fixed bucket). The
+  OPAQUE-class WADD materials (SPU0401's row3 = 0/16 STP) draw AS-IS
+  (the opaque write IS the engine's STP-clear form); the shipped
+  corpus is STP-uniform per material. Audited 6/6 (headless chromium:
+  the 4 WADD slots swapped, 173 others untouched, no page errors —
+  after fixing the perVertexPass uFarCullM crash the first cloned-
+  MeshBasicMaterial form caused).
+- THE WALLPAPER HW PATH: the frame-level waterAdd gate in
+  sh1_hw_render.c hw_build_batch (the ABR-1 B+F saturating add reads
+  dst + the per-texel STP gate have no HW arm — the same SW-twin
+  frame-fallback class as the waterLive gate; corpus: the 2 rooms).
+  Stub-compiled the HW TU (the EGL/GLES3 stub headers) — the gate
+  type-checks clean; the android.yml NDK build compiles it for real.
+VERIFIED: the A/B battery — the DRL2_ILI segment view 1010px changed
+with the VERBATIM texture colors (189,132,66)/(206,148,74)-class =
+the _WADD sheet values + the background add (the additive output
+form); 18/19 anim-suite rooms byte-identical; carousel (APU0002) 236px
+= the class; the PoC suite 20/20 moving; the wallpaper host-bench
+suite 25/25 PASS (x2 — before AND after the HW gate); the lively TU
+md5-IDENTICAL to the PoC binary; the render parity lively==PoC.
+
+## 3. THE BRANCH CLEANUP
+audit/w68-worklog-f4 deleted (merged in W69 via PR #297, verified
+ancestor). The 4 new audit PR branches stayed until their gate (§5);
+the deleted-then-merged set now leaves the protected set only
+(lively's core-separation/gh-pages/master/ms-store + the mains).
+
+## 4. THE STRESS (the owner's "no test rig" channel)
+The PoC special-case suite 20/20 moving (the fresh GIF set in the
+photo dir); the wallpaper host-bench anim suite 25/25 x2; the camtrack
+audit 6/6; the 3-form --cam CLI battery (post-#298: one-word spaces/
+commas/separate all byte-identical 48341de1-class + the garbage set
+clean-exits — agent B's evidence); the TU parity chain rebuilt at
+every stage (the final merged state 8c9905d4 both).
+
+## 5. THE PR GATE (the sole merger; 3 parallel audit agents)
+- PoC #298 (the camera-port accuracy fixes, 8 commits): agents A+B
+  VERIFIED every claim against the decomp — the vcGetXZSumDistFromLimArea
+  per-branch semantics (the old dx+dz unconditional was REAL), the
+  ROAD_DATA delta_y/3D-length/Q8(6.4)=raw-1638=0.4m ramp, the SELF_VIEW
+  0.18m radius + below-head vy, the FIX_ANG fwd fixed point (all 591
+  converge, unique), the VER_USA census 43/2312/591 (the 2355 records
+  - 43 VC_RD_END_DATA_F sentinels - 3 PAL-only map0_s00 entries, the
+  #if VERSION... gates resolved for the default USA build — both the
+  census AND my independent count agree), the NTSC fov citation
+  (SetGeomScreen(gsScreenHeight)=224, data.h:43-50 — the 53.1301 VALUE
+  unchanged), the --cam CLI trap fix. MERGED (1495e11). The zone-13
+  water camera SURVIVES byte-identical (agent A + the re-derived table).
+- PoC #299 (the W70-audit WORKLOG append, doc-only): the pure EOF
+  append, correct placement, content verified. MERGED (9b03746).
+- wallpaper #85 (the seam family F-2..F-8 into sh1_hw_render.c): agent
+  C verified all 7 sub-fixes SEMANTICALLY-EQUIVALENT to the SW twin
+  (all CPU-side cull/bucket stages — code-identity = semantic identity)
+  + hand-disassembled libgte RotTransPers for the F-3 mask + reproduced
+  the E-4 hole band; SW-neutral at BINARY level (host md5 identical);
+  25/25 suite; 58/58 suite shots byte-identical. MERGED.
+- lively #32 (.gitignore — the gate-run litter): the 3 patterns
+  verified (no tracked file matches, correctly anchored; the gate
+  tools' real output paths). MERGED.
+- THE #298 CORPUS FOLLOW-UP (the sole merger's own work — the PR fixed
+  the derivation but NOT the shipped GLBs): extended
+  glbs_extras_refresh.py's --w70-cams to RE-EMIT a differing
+  pre-existing SH1X.cameras block (the W70 gate's SystemExit refused
+  the expected post-audit drift; the intended-diff verification still
+  refuses any delta beyond the declared fields) -> 92/92 GLBs refreshed
+  (60 glbs_v33 + 28 glbs_anim + 4 glbs, BIN chunks byte-identical; the
+  glbs/ CI set even GAINED its missing camera blocks), re-run 0 stale,
+  propagated to the wallpaper assets (60) + the lively 2.zip (60/60
+  replaced, other entries identical). The pr298 sh1_main.c delta
+  (the --cam fix) ported to BOTH twins (patch at the seam offsets) —
+  the lively TU parity re-proven on the full merged state (8c9905d4 ==
+  the PoC binary); the wallpaper bench rebuilt + 25/25 again.
+- POST-GATE branch deletes: the 4 audit branches deleted after merge.
+
+## 6. THE FRESH PHOTO SET (photos_2026-12-04_w71/, the fresh-set rule)
+Re-taken AFTER the camera refresh (the pre-refresh shots discarded):
+01/02 the DR01FE water at the game camera (zone 13, no-light + the
+programmable light), 03 the waterAdd strip closeup (the additive glow
+over the fog — 1109 strongly-orange px, VLM: "a coherent floor glow,
+no artifacts"), 04 the APU0002 carousel view (the VLM night-darkness
+under-read class — the suite A/B 21.12% is the arbiter), 05 the
+camtrack with APU0002 loaded (the WADD consumer live), 06-10 --fixcam 0
+across street/school/ferris/nowhere/hospital + the 20-case GIF set.
+VLM on 01/02: "image 2 shows a distinct flashlight pool on the water,
+brightest at the source and fades with distance... the water is very
+dark and murky, near-black with faint ripples... no broken effects" —
+the two-layer near-bright/far-dimmer effect confirmed present.
+
+## 7. THE NEXT SESSION QUEUE
+1. The standing W60-deltas (the refs' brightness config 2 vs the
+   verbatim 3; the capture halo width) — the game-camera correlation
+   remains the primary comparison.
+2. The scenic DMS-in-EXTRAs (the documented future item — per-cutscene,
+   none ships in the room corpus).
+3. The W71 follow-up nits (agents' non-blocking list): the lively
+   exe/zip ignore patterns, the #85 commit-message stale cites, the
+   "[12]" zone-index comment in the water case, the JAP0/1/2
+   _VERSION_REGION mapping in camera_roads._preprocess.
+The commandments remain embedded at the head of this file.
