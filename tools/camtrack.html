@@ -241,17 +241,21 @@ select.sel { font-family: var(--sans); }
   font-family: var(--mono); font-size: 12px; border-radius: 5px; padding: 3px 8px;
 }
 
-/* PiP frame (canvas is rendered underneath via scissor) */
+/* PiP frame (canvas is rendered underneath via scissor) — W78: 4:3.
+   The PS1 shows the 320x224 NTSC progressive framebuffer on a 4:3 TV
+   (pixel aspect (4/3)/(320/224) = 0.9333, pixels 7.14% taller than wide);
+   the TRACK CAM frame keeps that display shape so the engine-native RT is
+   presented with the console's pixel aspect, never re-projected. */
 #pip-box {
   position: absolute; right: 16px; bottom: 16px; z-index: 4;
-  width: min(330px, 27vw); aspect-ratio: 16 / 9;
+  width: min(330px, 27vw); aspect-ratio: 4 / 3;
   border: 1px solid #53b9ff88; border-radius: 8px;
   box-shadow: 0 4px 24px #00000090, inset 0 0 0 1px #00000040;
   pointer-events: none; display: none;
 }
 #pip-box.show { display: block; }
 #pip-box.big {
-  width: min(calc(100% - 36px), 1280px, calc((100vh - 200px) * 1.7778));
+  width: min(calc(100% - 36px), 1280px, calc((100vh - 200px) * 1.3333));
   left: 50%; right: auto; transform: translateX(-50%);
   bottom: 72px;
 }
@@ -2637,9 +2641,14 @@ if (typeof module !== 'undefined' && module.exports) {
       time (fb_put: ordered dither, clamp(c+d,0,255) >> 3 + repl5) and the
       screen-brightness overlay (WorldGfx_2dEffectsDraw, frame END) adds
       br5 in 5-bit on the already-quantized fb — dst5 = min(31,dst5+br5),
-      no re-dither; over the 640x360 track-cam render target (the C++
-      default --res), blitted into the TRACK CAM rect with nearest
-      filtering (the crisp PSX look).
+      no re-dither; over the ENGINE-NATIVE 320x224 track-cam render target
+      (W78: the C++ PoC default --res 320x224, the PS1 framebuffer; the old
+      640x360 RT was the pre-v21 16:9 holdover), blitted into the 4:3
+      TRACK CAM rect with nearest filtering (the crisp PSX pixels). The
+      4:3 box is THE presentation: the 10:7 stored image is stretched to
+      4:3 exactly like the console's TV display (pixel aspect (4/3)/
+      (320/224) = 0.9333) — the projection stays the engine's square-pixel
+      GTE one (rtCam.aspect = 320/224), only the blit stretches.
    6. EDITOR ORBIT VIEW (approximation, documented): the orbit camera keeps
       the editor's standard materials with THREE.Fog set from the live
       engine fog color/distance so editing context is preserved.
@@ -2671,8 +2680,20 @@ window.SHView = (function () {
     particlesOn: true,
     envPair0: 1, envPair1: 1,
 
-    /* the faithful render target (the C++ default --res 640x360) */
-    RT_W: 640, RT_H: 360,
+    /* W78: THE ENGINE-NATIVE RENDER TARGET — 320x224, the PS1's NTSC
+     * progressive framebuffer (SCREEN_WIDTH=320 / FRAMEBUFFER_HEIGHT_
+     * PROGRESSIVE=224, game.h) and the C++ PoC's default --res since v21.
+     * The old 640x360 (16:9) RT was the pre-v21 holdover: it widened the
+     * projection (rtCam.aspect 1.778) and the 16:9 PiP box showed it
+     * square-pixel — NOT the authentic presentation. Now the GTE snap
+     * lattice uPixScale = (320/320, 224/224) = (1,1) (one RT pixel per
+     * engine pixel, the console's own raster density), the dither matrix
+     * indexes the native framebuffer pixels like the C, and the 4:3 PiP
+     * box (CSS aspect-ratio) supplies the PS1 display's pixel aspect
+     * (4/3)/(320/224) = 0.9333. The shader sizes are resolution-
+     * independent (uRT_H / uPixScale / uRtSize uniforms), so nothing else
+     * changes. */
+    RT_W: 320, RT_H: 224,
     rt: null, rtCam: null,
     postScene: null, postCam: null, postMat: null,
 
@@ -3040,6 +3061,7 @@ window.SHView = (function () {
     uniform float uBright;      /* screenBrightness (0..255)               */
     uniform float uQuantize;    /* PSX 15-bit package                      */
     uniform float uDither;      /* ordered dither                          */
+    uniform vec2 uRtSize;       /* W78: (RT_W, RT_H) — the dither matrix indexes the FRAMEBUFFER pixel (the C's quantize8(x, y) at fb resolution); the old literal 640x360 was the pre-v21 RT */
     varying vec2 vUv;
     const mat4 DITHER4 = mat4(   /* DITHER4[col][row] == C DITHER4[row][col] */
       -4.0,  2.0, -3.0,  3.0,
@@ -3053,7 +3075,7 @@ window.SHView = (function () {
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb * 255.0;
       if (uQuantize > 0.5) {
-        vec2 fc = vUv * vec2(640.0, 360.0);       /* engine raster coords  */
+        vec2 fc = vUv * uRtSize;                  /* framebuffer pixel coords (W78) */
         ivec2 p = ivec2(int(fc.x) & 3, int(fc.y) & 3);
         float d = DITHER4[p.x][p.y];              /* == C DITHER4[y][x]    */
         /* V44 (E-5, CT-2#10): the C dithers + quantizes at RASTER time
@@ -3304,7 +3326,8 @@ window.SHView = (function () {
       vertexShader: FULL_VERT, fragmentShader: POST_FRAG,
       uniforms: {
         tDiffuse: { value: V.rt.texture },
-        uBright: { value: 0 }, uQuantize: { value: 1 }, uDither: { value: 0 }
+        uBright: { value: 0 }, uQuantize: { value: 1 }, uDither: { value: 0 },
+        uRtSize: { value: new three.Vector2(V.RT_W, V.RT_H) }   /* W78 */
       },
       depthTest: false, depthWrite: false
     });
@@ -7682,7 +7705,7 @@ async function initThree() {
 
   orbitCam = new THREE.PerspectiveCamera(55, 1, 0.05, 100);
   orbitCam.position.set(6, 4, 8);
-  pipCam = new THREE.PerspectiveCamera(60, 16 / 9, 0.05, 100);
+  pipCam = new THREE.PerspectiveCamera(60, 4 / 3, 0.05, 100);   /* W78: the PiP frame's 4:3 shape (re-derived from the rect each frame) */
 
   trackRoot = new THREE.Group();
   gizmoRoot = new THREE.Group();
@@ -9172,9 +9195,11 @@ function render() {
     renderer.setScissorTest(true);
     renderer.setScissor(x, y, rect.width, rect.height);
     renderer.setViewport(x, y, rect.width, rect.height);
-    /* v1: the TRACK CAM preview is the engine-exact PoC v12 view — the SHView
-       640x360 render target (per-vertex engine pipeline + particles + post
-       overlay) blitted here with nearest filtering (crisp PSX pixels).     */
+    /* v1: the TRACK CAM preview is the engine-exact PoC view — the SHView
+       engine-native 320x224 render target (per-vertex engine pipeline +
+       particles + post overlay) blitted here with nearest filtering (crisp
+       PSX pixels). W78: the PiP rect is 4:3, so the blit presents the
+       320x224 raster with the PS1 display's pixel aspect (0.9333).   */
     if (window.SHView && window.SHView.V.ready) {
       renderer.clearDepth();
       window.SHView.blitFaithful();
@@ -12616,12 +12641,12 @@ function sh1xWaterEnsureMesh() {
       map: { value: null },
       uRoomDepth: { value: null },
       uRtSize: { value: new THREE.Vector2(
-        (window.SHView ? window.SHView.V.RT_W : 640),
-        (window.SHView ? window.SHView.V.RT_H : 360)) },
+        (window.SHView ? window.SHView.V.RT_W : 320),
+        (window.SHView ? window.SHView.V.RT_H : 224)) },
       uPsx: { value: 1 },
       uPixScale: { value: new THREE.Vector2(
-        (window.SHView ? window.SHView.V.RT_W : 640) / 320,
-        (window.SHView ? window.SHView.V.RT_H : 360) / 224) }   /* v40: NTSC 224-row GTE grid */
+        (window.SHView ? window.SHView.V.RT_W : 320) / 320,
+        (window.SHView ? window.SHView.V.RT_H : 224) / 224) }   /* v40: NTSC 224-row GTE grid */
     },
     /* TPAGE-45 ABR-1: additive, occluded by opaque geometry nearer than
      * the prim's biased OT-bucket far edge (the C's fb->z depthM gate fed
@@ -13950,8 +13975,8 @@ function sh1xTvEnsureMeshes() {
         uVcol: { value: 188 },
         uPsx: { value: 1 },
         uPixScale: { value: new THREE.Vector2(
-          (window.SHView ? window.SHView.V.RT_W : 640) / 320,
-          (window.SHView ? window.SHView.V.RT_H : 360) / 224) }   /* v40: NTSC 224-row GTE grid */
+          (window.SHView ? window.SHView.V.RT_W : 320) / 320,
+          (window.SHView ? window.SHView.V.RT_H : 224) / 224) }   /* v40: NTSC 224-row GTE grid */
       },
       /* OPAQUE prims (func_800D88C8 never setSemiTrans's the paint quads
        * — the 0x20 ABR-1 bit is INERT); depth ties resolved by the draw
@@ -15407,7 +15432,7 @@ const HELP_HTML = [
   '<li><b>Weather</b> — the complete runtime domain: none · snow wind 0-3 · rain wind 0-3 (sharedFunc_800D0B18, the 512-tick sine cross-fade; the ★ is the game\'s own street event). The boot recipe = Particle_EnvironmentSet at load (instant).</li>',
   '<li><b>Atmosphere</b> — the one-frame lightning strike (func_8003EDA8: preset-8 env swap on dark envs / +0.3 spot) and the enum-2 lens-flare light source.</li>',
   '<li><b>Rendering</b> — the independent toggles: flashlight (Shift+F), PSX wobble (GTE integer snap + 15-bit), ordered dither, particles, engine master.</li>',
-  '<li><b>TRACK CAM</b> — the picture-in-picture is the <b>engine-exact view</b>: per-vertex fog ramp + DPCS/DPCL light math, the additive fog veil, the flashlight beam (func_80057658), snow/rain particles with the authentic BG_ETC CLUTs, the screen-brightness overlay and the PSX quantization, rendered at the PoC\'s 640×360 and blitted with nearest filtering. Expand it with <b>V</b> for the full-size faithful preview.</li>',
+  '<li><b>TRACK CAM</b> — the picture-in-picture is the <b>engine-exact view</b>: per-vertex fog ramp + DPCS/DPCL light math, the additive fog veil, the flashlight beam (func_80057658), snow/rain particles with the authentic BG_ETC CLUTs, the screen-brightness overlay and the PSX quantization, rendered at the PoC\'s engine-native <b>320×224</b> (the PS1 NTSC framebuffer) and blitted with nearest filtering into a <b>4:3</b> frame — the console\'s display: pixel aspect (4/3)/(320/224) = 0.9333, pixels 7.14% taller than wide (W78; the old 640×360 16:9 preview was not the authentic presentation). Expand it with <b>V</b> for the full-size faithful preview.</li>',
   '<li><b>PoC v12 backend</b> — the panel shows the equivalent <code>fog_poc</code> CLI command; URL parameters mirror the C++ flags 1:1 (<code>?envpair=6,3&amp;weather-target=6&amp;flashlight=1&amp;ps1=0&amp;dither=1</code> …).</li>',
   '<li><b>Engine keys</b> — <b>N</b> day&rarr;night&rarr;nightmare cycle · <b>Shift+F</b> flashlight · <b>M</b> engine master · <b>B</b> particles · <b>K</b> weather cycle · <b>O</b> lightning · <b>0</b> effects-off.</li>',
   '<li><b>Effects Off (env 0)</b> — a <b>temporary, session-only</b> view override at the top of the World &amp; Weather panel (key <b>0</b>): the preview switches to <b>env mode 0</b> (MAP_EFFECTS_INFOS[0], map_info.c — the fog-off ambient room: fog off, flat ambient (vcol 147), no flashlight, no brightness overlay) plus weather none, for clear viewing and precise camera-point placement. The session\'s World &amp; Weather selection is shadowed and fully restored on toggle-off, and the state is <b>never written to camdat.json</b> (the export whitelist cannot see it).',

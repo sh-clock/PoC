@@ -6749,3 +6749,105 @@ REAL defects:
 Python only (no build touched); branch w78-mapdata, NOT pushed; main
 untouched. NOT YET emitted: the loadable items, the map messages, the BGM/
 ambience, the D_800F1CAC spawn variants (not in the decomp source).
+# SESSION W78 (the aspect track) — THE AUTHENTIC 4:3 PRESENTATION (the owner: "the scenes should be in authentic 4:3")
+
+## 1. THE AUDIT — WHERE THE 4:3 PIXEL ASPECT WAS MISSING
+THE PS1 DISPLAY FACTS: the console's NTSC progressive mode is a 320x224
+framebuffer (SCREEN_WIDTH=320 x FRAMEBUFFER_HEIGHT_PROGRESSIVE=224, game.h;
+Screen_Init(SCREEN_WIDTH,false) at game_main.c:82 -> gsScreenHeight=224; the
+drawing clip AND the display window are 224 rows — screen_draw.c:45-46;
+SetGeomScreen(gsScreenHeight), vc_util.c:20) shown on a 4:3 TV. The GTE
+projection is SQUARE-PIXEL (one focal length H = gsScreenHeight for both
+axes — RTPS Sx = UNR*IR1+OFX / Sy = UNR*IR2+OFY; the horizontal extent follows
+from the 320 columns), so the stored 320x224 image has the storage aspect
+10/7 = 1.4286 and the 4:3 display stretches it:
+  pixel aspect ratio PAR = (4/3) / (320/224) = 0.9333
+  -> every displayed pixel is 240/224 = 1.0714x (7.14 %) TALLER than wide.
+FOUND (the pre-W78 state):
+- THE PoC RENDER (src/sh1_water.c render_frame): the projection aspect is
+  fb_w/fb_h — at the default 320x224 that IS the engine's square-pixel
+  projection (correct); at `--res 640x360` the aspect becomes 1.778 — the
+  vertical fov is kept and the horizontal fov WIDENS (a 16:9 re-projection
+  that shows more than the console ever did — NOT the engine's picture).
+- THE PoC OUTPUT: every PNG sink wrote the raw render resolution
+  (write_png_rgb(fb.w, fb.h)) — a 320x224 file carries square pixels (its
+  own 10:7 shape), i.e. the NON-authentic presentation; no pixel-aspect
+  correction existed anywhere. The W77 photo set
+  (download/photos_2026-12-05_w77/) is 4 of 5 frames at 640x360 — the
+  16:9 render the owner rejected.
+- THE PoC WINDOW: the default client 960x672 = 320x224 x 3 — a uniform
+  (square-pixel) upscale, NOT 4:3 (960x720 would be); the X11 backend
+  opened the window AT the render resolution (320x224, 1:1 pixels).
+- THE CAMTRACK EDITOR (tools/camtrack.html): the SHView render target was
+  640x360 ("the C++ default --res" — a stale pre-v21 comment: the C++
+  default has been 320x224 since v21) with rtCam.aspect = 1.778 (the
+  widened projection), and the TRACK CAM PiP frame was CSS
+  `aspect-ratio: 16 / 9` (330x185.6) — the preview showed the 16:9
+  re-projection, never the console's picture.
+
+## 2. THE FIX — THE PoC (`--aspect43 [W]`, src/sh1_main.c + src/sh1_raster.c)
+- frame_scale_nearest (sh1_raster.c): the presentation resampler — the
+  engine raster is put onto a 4:3 canvas with NEAREST sampling (output
+  (X,Y) <- source (floor(X*w/outW), floor(Y*h/outH)), integer-exact; no
+  filtering, no new colors). The 3D render is NOT touched.
+- `--aspect43 [W]`: locks the render to the engine-native 320x224 (a
+  conflicting explicit `--res` is a clean error — never a silent override;
+  `--res 320x224 --aspect43` is accepted), presents every frame PNG
+  (--shot / --r2shot / --save-final / the S key / the HUD snap) at
+  W x W*3/4 — default 640x480: x 640/320 = 2.0, y 480/224 = 2.1428 (every
+  source column -> 2 output columns, 192 of the 224 source rows -> 2
+  output rows and 32 -> 3: 480 = 224*2 + 32), W an optional multiple of 4
+  (the --benchmark [N] optional-arg precedent; strict parse). The window
+  default becomes 960x720 under the flag (the Win32/SDL backends stretch
+  the frame to the client rect — x3.0 / y3.214, the same pixel aspect); the
+  X11 backend (XPutImage is 1:1) opens at the presentation size and
+  nearest-scales into it (present_argb_nearest — the PNG's pixels). An
+  explicit non-4:3 --window-size is kept and reported. Without the flag
+  NOTHING changes (the pre-W78 outputs stay byte-identical).
+- VERIFIED: `make -j4` 0 warnings; the raw `--shot t=4` THRF9FD render is
+  md5-identical to main's build (c96886ed…, a /tmp worktree build of main)
+  — the render path is untouched; the 640x480 output maps to the raw frame
+  with 0 mismatches over all 307,200 pixels (PIL), introduces no new colors,
+  the row histogram is {2: 192, 3: 32}; the 960x720 variant 0 mismatches;
+  `--benchmark --duration 2 --save-final` and `--r2shot` present 640x480;
+  `--res 640x360 --aspect43` / `--aspect43 12abc` / `--aspect43 1002`
+  (not a multiple of 4) are clean errors; `--res 320x224 --aspect43` is
+  accepted (640x480) and `--aspect43 1000` presents 1000x750.
+
+## 3. THE FIX — THE CAMTRACK EDITOR (tools/camtrack.html)
+- The SHView render target is the ENGINE-NATIVE 320x224 (the C++ PoC's
+  default since v21): rtCam.aspect = 320/224 (the engine's square-pixel
+  projection), the GTE snap lattice uPixScale = (1,1) — one RT pixel per
+  engine pixel, the console's raster density — and the post pass's dither
+  matrix indexes the native framebuffer pixel through the new uRtSize
+  uniform (the old literal 640x360 was the pre-v21 RT). Every shader size
+  is resolution-independent (uRT_H / uPixScale / uRtSize), the water depth
+  RT follows V.RT_W/RT_H, and the three SHView-absent fallbacks read 320/224.
+- THE TRACK CAM FRAME IS 4:3: `#pip-box { aspect-ratio: 4 / 3 }`, the
+  expanded (V) frame's width cap 1.3333, pipCam 4/3. The 320x224 RT is
+  blitted into it with nearest filtering — THE presentation: the 10:7
+  stored image stretched to 4:3 exactly like the console's TV display
+  (PAR 0.9333). The editor ORBIT view stays free-aspect (the documented
+  editing approximation — not the engine preview).
+- VERIFIED (headless Chromium/Playwright, SwiftShader, THRF9FD.glb through
+  __camtrack.loadModelFiles + addGameCam(0)): RT 320x224 (texture 320x224),
+  rtCam.aspect 1.4286, the PiP rect 330x247.5 = 4:3 exactly, SHView ready,
+  zero page/console errors; the pre-change editor measured in the same
+  harness: RT 640x360, aspect 1.778, PiP 330x185.6 (16:9). The frame is a
+  coherent lit scene (VLM). node --check 6/6 script blocks PASS (the
+  importmap JSON parses); the camtrack_audit.js ground truth still
+  extracts 30 tracks x 401 samples (the playback math is untouched).
+
+## 4. THE 4:3 PHOTO EVIDENCE SET (/tmp/w78_43/, NOT committed)
+Raw 320x224 + the 640x480 4:3 presentation of the same frame (deterministic):
+01 DR01FE water at the game camera (--fixcam 1, zone 13 — the W77 parity
+   camera; the frame mean matches the W77 03_water photo's), 02 THRF9FD
+   street (the shipped camdat track, t=4), 03 SCFE00 school (--fixcam 0,
+   zone 48), 04 ERFDFE nightmare elevator (--fixcam 0, zone 15); plus the
+   camtrack editor PiP screenshots (the 4:3 frame and the pre-change 16:9
+   frame) and the 2x2 contact sheet.
+
+## 5. GATES
+PoC make -j4 0 err / 0 warn; camtrack 6/6 JS blocks node --check PASS; the
+raw render md5 == main's; the 4:3 mapping 0 mismatches; docs: --help,
+README.md, MODES_GUIDE.md (the W78 note), this log.

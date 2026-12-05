@@ -13,6 +13,50 @@ static void frame_alloc(Frame *fb, int w, int h) {
     fb->z   = (float *)malloc((size_t)w * h * 4);
 }
 
+/* ---- W78: THE AUTHENTIC 4:3 PRESENTATION (the PS1 display pixel aspect) ---
+ * THE PS1 DISPLAY FACTS: the console's NTSC progressive mode is a 320x224
+ * framebuffer (SCREEN_WIDTH=320 x FRAMEBUFFER_HEIGHT_PROGRESSIVE=224, game.h;
+ * Screen_Init(SCREEN_WIDTH,false) at game_main.c:82 -> gsScreenHeight=224;
+ * BOTH GsDISPENV.screen.h and GsDRAWENV.clip.h are 224 — screen_draw.c:45-46;
+ * SetGeomScreen(gsScreenHeight) at vc_util.c:20) shown on a 4:3 TV. The GTE
+ * projection is SQUARE-PIXEL — ONE focal length H = gsScreenHeight serves
+ * both axes (RTPS: Sx = UNR*IR1 + OFX, Sy = UNR*IR2 + OFY; the horizontal
+ * extent simply follows from the 320 columns), so the stored image has the
+ * storage aspect 320/224 = 10/7 = 1.4286 and the 4:3 display stretches it:
+ *     pixel aspect ratio PAR = (4/3) / (320/224) = 0.9333
+ * i.e. every displayed pixel is 240/224 = 1.0714x (7.14 %) TALLER than wide.
+ * A 320x224 PNG viewed 1:1 (or stretched to its own 10:7 shape) and a 16:9
+ * render are therefore NOT the authentic presentation.
+ *
+ * THE PRESENTATION: the engine raster STAYS 320x224 (the renderer is not
+ * touched — the projection above is the engine's own); this resampler puts
+ * that frame onto a 4:3 canvas with NEAREST sampling (the crisp console
+ * pixels — no filtering, no new colors). Output pixel (X,Y) takes source
+ * pixel (floor(X*w/outW), floor(Y*h/outH)) — the integer-exact nearest
+ * neighbor. At the default 640x480: sx = 640/320 = 2.0, sy = 480/224 =
+ * 2.1428 — every source column becomes 2 output columns, every source row
+ * 2 or 3 output rows (480 = 224*2 + 32: 32 of the 224 rows take a third
+ * row) — the pixels are taller than wide, exactly the console display.    */
+static void frame_scale_nearest(const Frame *fb, int outW, int outH,
+                                uint8_t *outRgb) {
+    if (!fb || !fb->rgb || outW < 1 || outH < 1 || !outRgb) return;
+    int *colMap = (int *)malloc(sizeof(int) * (size_t)outW);
+    if (!colMap) return;                        /* caller keeps the raw frame */
+    for (int x = 0; x < outW; x++)
+        colMap[x] = (int)((int64_t)x * fb->w / outW);
+    for (int y = 0; y < outH; y++) {
+        const uint8_t *srcRow = fb->rgb +
+            (size_t)((int64_t)y * fb->h / outH) * (size_t)fb->w * 3;
+        uint8_t *dstRow = outRgb + (size_t)y * (size_t)outW * 3;
+        for (int x = 0; x < outW; x++) {
+            const uint8_t *s = srcRow + (size_t)colMap[x] * 3;
+            dstRow[0] = s[0]; dstRow[1] = s[1]; dstRow[2] = s[2];
+            dstRow += 3;
+        }
+    }
+    free(colMap);
+}
+
 typedef struct {
     int ps1;            /* GTE integer snap + affine UV + 15-bit   */
     int dither;         /* ordered dither when quantizing     */

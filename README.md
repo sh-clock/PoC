@@ -39,8 +39,12 @@ disc-copy → GLB → camera-track pipeline.
 * **PSX presentation** — the engine-native **320×224 progressive** raster,
   GTE integer-coordinate vertex snapping (the authentic wobble), affine
   texture mapping, 15-bit framebuffer quantization, ordered 4×4 dither and
-  a strict 30 fps tick lockstep. `--modern` opts out; `--res 640x360` gives
-  a non-engine 16:9 presentation.
+  a strict 30 fps tick lockstep. **`--aspect43` presents it the way the PS1
+  did**: the 320×224 framebuffer shown on a 4:3 TV, i.e. non-square pixels
+  (pixel aspect (4/3)/(320/224) = 0.9333, 7.14 % taller than wide) — the
+  render stays 320×224 and only the presentation is scaled (640×480 by
+  default). Without it the raw raster is shown square-pixel; `--modern`
+  opts out of the wobble; `--res 640x360` gives a non-engine 16:9 render.
 
 ## Build
 
@@ -71,8 +75,10 @@ live against the engine-exact weather:
 ```
 python3 tools/ipd2gltf.py --input input --output glbs --rooms THRF9FD
 ./fog_poc --glb glbs/THRF9FD.glb --camdat input/camdat.json --input input                                          # realtime window (native 320x224)
+./fog_poc --aspect43 --shot t=10.5,file=shot43.png    # THE AUTHENTIC 4:3 PRESENTATION (640x480 PNG)
+./fog_poc --aspect43                                      # ...and the 4:3 realtime window (960x720)
 ./fog_poc --window-size 1920x1080                  # bigger window
-./fog_poc --res 640x360                            # NON-ENGINE 16:9 mode
+./fog_poc --res 640x360                            # NON-ENGINE 16:9 mode (not the authentic 4:3)
 ./fog_poc --modern                                  # opt OUT of the wobble
 ./fog_poc --listmodes                               # the full mode inventory
 ```
@@ -110,7 +116,8 @@ Deterministic stills (bit-exact, VLM-verifiable). Each shot simulates a
 then renders, so it is byte-identical to the realtime benchmark path:
 
 ```
-./fog_poc --shot t=10.5,file=shot.png
+./fog_poc --shot t=10.5,file=shot.png          # raw 320x224 raster (square-pixel file)
+./fog_poc --aspect43 --shot t=10.5,file=shot43.png  # the same frame presented at 4:3 (640x480)
 ./fog_poc --benchmark --duration 6 --fps 60 --save-final f.png
 ```
 

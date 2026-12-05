@@ -1,3 +1,51 @@
+/* ==================================================================== */
+/* W78 — THE AUTHENTIC 4:3 PRESENTATION (--aspect43)                     */
+/* The PS1 shows the 320x224 NTSC progressive framebuffer on a 4:3 TV: the */
+/* pixel aspect ratio is (4/3)/(320/224) = 0.9333 (pixels 7.14 % taller    */
+/* than wide — the full derivation at frame_scale_nearest, sh1_raster.c).  */
+/* The engine raster stays 320x224; ONLY the presentation is scaled. The  */
+/* CLI sets g_presentW/H once (0 = off: every PNG carries the raw render   */
+/* resolution, the pre-W78 behavior); every frame PNG sink goes through    */
+/* write_frame_png so --shot / --r2shot / --save-final / the S key / the   */
+/* HUD snap all present identically.                                      */
+/* ==================================================================== */
+static int g_presentW = 0, g_presentH = 0;   /* the 4:3 canvas; 0 = off  */
+
+/* the ONE PNG sink for engine frames: the raw render-res frame, or the
+ * 4:3 nearest-neighbor presentation when --aspect43 is on (1 = written) */
+static int write_frame_png(const char *path, const Frame *fb) {
+    if (g_presentW <= 0 || g_presentH <= 0)
+        return write_png_rgb(path, fb->rgb, fb->w, fb->h);
+    uint8_t *rgb = (uint8_t *)malloc((size_t)g_presentW * (size_t)g_presentH * 3);
+    if (!rgb) {
+        fprintf(stderr, "present: out of memory for the %dx%d 4:3 canvas\n",
+                g_presentW, g_presentH);
+        return 0;
+    }
+    frame_scale_nearest(fb, g_presentW, g_presentH, rgb);
+    int ok = write_png_rgb(path, rgb, g_presentW, g_presentH);
+    free(rgb);
+    return ok;
+}
+
+/* the 32bpp presentation for the window backend that cannot stretch (the
+ * raw X11 path: XPutImage is 1:1) — the SAME nearest mapping over the
+ * packed pixels, so the window shows exactly the PNG's pixels. (Win32
+ * stretches through StretchDIBits and never calls it — guarded so the
+ * MinGW build stays warning-free.) */
+#if !defined(_WIN32)
+static void present_argb_nearest(const Frame *fb, const uint32_t *argb,
+                                 int outW, int outH, uint32_t *out) {
+    for (int y = 0; y < outH; y++) {
+        const uint32_t *srcRow = argb +
+            (size_t)((int64_t)y * fb->h / outH) * (size_t)fb->w;
+        uint32_t *dstRow = out + (size_t)y * (size_t)outW;
+        for (int x = 0; x < outW; x++)
+            dstRow[x] = srcRow[(int64_t)x * fb->w / outW];
+    }
+}
+#endif
+
 static void user_light_aim(int axis, float d) {
     g_userLightHasRot = 1;           /* the first press AUTHORS the aim      */
     g_userLightRot[axis] += d;       /* pitch deg (0) / yaw deg (1)          */
@@ -444,7 +492,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         char fn[512];
         ensure_dir_simple("shots");
         snprintf(fn, sizeof(fn), "shots/live_%08.2f.png", A->play.t);
-        if (write_png_rgb(fn, A->fb.rgb, A->fb.w, A->fb.h))
+        if (write_frame_png(fn, &A->fb))   /* W78: the 4:3 presentation when --aspect43 */
             printf("wrote %s\n", fn);
         else fprintf(stderr, "failed to write %s\n", fn);
         break;
@@ -497,8 +545,9 @@ static int live_save_final(LiveApp *A) {
     }
     live_render(A);
     ensure_parent_dir(A->saveFinal);
-    int ok = write_png_rgb(A->saveFinal, A->fb.rgb, A->fb.w, A->fb.h);
-    if (ok) printf("wrote %s (final frame, t=%.3f)\n", A->saveFinal, A->play.t);
+    int ok = write_frame_png(A->saveFinal, &A->fb);   /* W78: the 4:3 presentation */
+    if (ok) printf("wrote %s (final frame, t=%.3f%s)\n", A->saveFinal, A->play.t,
+                   g_presentW > 0 ? ", presented 4:3" : "");
     else fprintf(stderr, "failed to write %s\n", A->saveFinal);
     return ok;
 }
@@ -947,7 +996,7 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
                     ensure_dir_simple("shots");
                     char fn[64];
                     snprintf(fn, sizeof(fn), "shots/hudsnap_%d.png", hudSnapN);
-                    if (write_png_rgb(fn, A->fb.rgb, A->fb.w, A->fb.h))
+                    if (write_frame_png(fn, &A->fb))   /* W78 */
                         printf("wrote %s (HUD frame %d)\n", fn, hudSnapN);
                     hudSnapN = -1;     /* one shot per run */
                 }
@@ -1096,9 +1145,21 @@ static int run_window_x11(LiveApp *A) {
     if (depth != 24 && depth != 32) { pClose(d); return 0; }
     unsigned long root = pRoot(d);
     void *visual = pVisual(d, scr);
-    unsigned long win = pCreateWin(d, root, 0, 0, (unsigned)A->fb.w,
-                                   (unsigned)A->fb.h, 0, 0, 0);
-    if (!win) { pClose(d); return 0; }
+    /* W78: --aspect43 — the raw X11 path cannot stretch (XPutImage is 1:1),
+     * so under the flag the window opens at the 4:3 PRESENTATION size and
+     * every frame is nearest-scaled into a dedicated buffer (the same
+     * mapping as the PNG — the window shows exactly the PNG's pixels).
+     * Without the flag nothing changes (the window at render res).        */
+    int pw = A->fb.w, ph = A->fb.h;
+    uint32_t *pres = NULL;
+    if (g_presentW > 0 && g_presentH > 0) {
+        pres = (uint32_t *)malloc((size_t)g_presentW * (size_t)g_presentH * 4);
+        if (pres) { pw = g_presentW; ph = g_presentH; }
+    }
+    uint32_t *pix = pres ? pres : A->argb;
+    unsigned long win = pCreateWin(d, root, 0, 0, (unsigned)pw,
+                                   (unsigned)ph, 0, 0, 0);
+    if (!win) { free(pres); pClose(d); return 0; }
 
     live_title(A);
     pStoreName(d, win, A->title);
@@ -1107,9 +1168,9 @@ static int run_window_x11(LiveApp *A) {
     pSelectInput(d, win, 1L /*KeyPressMask*/ | (1L << 1) /*KeyReleaseMask*/);
     void *gc = pCreateGC(d, win, 0, NULL);
     void *img = pCreateImg(d, visual, (unsigned)depth, 2 /*ZPixmap*/, 0,
-                           (char *)A->argb, (unsigned)A->fb.w, (unsigned)A->fb.h,
-                           32, A->fb.w * 4);
-    if (!gc || !img) { pClose(d); return 0; }
+                           (char *)pix, (unsigned)pw, (unsigned)ph,
+                           32, pw * 4);
+    if (!gc || !img) { free(pres); pClose(d); return 0; }
     /* XCreateImage leaves the RGB masks zeroed — patch them for our
      * 32-bpp LSB BGRX layout (matches fb_to_argb packing exactly)      */
     XImageHdr *im = (XImageHdr *)img;
@@ -1119,8 +1180,8 @@ static int run_window_x11(LiveApp *A) {
     im->blue_mask = 0xFFUL;
     pMap(d, win);
     pFlush(d);
-    printf("realtime: X11 window %dx%d (engine fog+snow, camtrack camera)\n",
-           A->fb.w, A->fb.h);
+    printf("realtime: X11 window %dx%d (engine fog+snow, camtrack camera%s)\n",
+           pw, ph, pres ? ", the 4:3 presentation of the 320x224 raster" : "");
 
     unsigned char ev[256];
     double prev = now_sec(), statT = 0;
@@ -1152,7 +1213,8 @@ static int run_window_x11(LiveApp *A) {
         render_frame(&A->fb, &A->R, &cp);
         live_draw_overlay(A);          /* v9: HUD / mode browser (UI only) */
         fb_to_argb(&A->fb, A->argb);
-        pPutImg(d, win, gc, img, 0, 0, 0, 0, (unsigned)A->fb.w, (unsigned)A->fb.h);
+        if (pres) present_argb_nearest(&A->fb, A->argb, pw, ph, pres);   /* W78 */
+        pPutImg(d, win, gc, img, 0, 0, 0, 0, (unsigned)pw, (unsigned)ph);
         pFlush(d);
 
         /* v22: pace FIRST, then measure — true presentation rate. */
@@ -1168,6 +1230,7 @@ static int run_window_x11(LiveApp *A) {
     }
     pClose(d);
     live_save_final(A);
+    free(pres);
     return 1;
 }
 #endif /* platform backends */
@@ -1322,6 +1385,10 @@ int main(int argc, char **argv) {
     const char *timFile = NULL;
     int timView = -1, timPalette = 0;
     int w = 320, h = 224, winW = 960, winH = 672;
+    int resExplicit = 0, winSizeExplicit = 0;   /* W78: --res / --window-size given */
+    /* W78: --aspect43 [W] — the authentic PS1 4:3 presentation of the
+     * engine-native 320x224 raster (resolved after the arg loop)        */
+    int aspect43 = 0, presentW = 640;
     RenderOpts opts; memset(&opts, 0, sizeof(opts));
     opts.ps1 = 1; opts.linear = 0;     /* PSX wobble ON by default (v7)    */
     /* v15: DITHER DEFAULT ON — the PSX hardware behavior. DuckStation
@@ -1405,6 +1472,37 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--res") && i + 1 < argc) {
             if (sscanf(argv[++i], "%dx%d", &w, &h) != 2 || w < 16 || h < 16 || w > 4096 || h > 4096) {
                 fprintf(stderr, "bad --res\n"); return 1;
+            }
+            resExplicit = 1;
+        }
+        else if (!strcmp(a, "--aspect43")) {
+            /* W78 — THE AUTHENTIC PS1 4:3 PRESENTATION. The console shows
+             * its 320x224 NTSC progressive framebuffer (SCREEN_WIDTH x
+             * FRAMEBUFFER_HEIGHT_PROGRESSIVE, game.h) on a 4:3 TV; the GTE
+             * projection is square-pixel (one focal length for both axes),
+             * so the displayed pixel aspect is (4/3)/(320/224) = 0.9333 —
+             * pixels 7.14 % taller than wide. The flag (a) locks the render
+             * to the engine-native 320x224 raster (the 3D render itself is
+             * NEVER scaled or re-projected) and (b) scales ONLY the
+             * presentation — every PNG (--shot/--r2shot/--save-final/S) and
+             * the realtime window — onto a 4:3 canvas by nearest-neighbor:
+             * default 640x480 (x scale 640/320 = 2.0, y scale 480/224 =
+             * 2.1428). The optional value is the output WIDTH (multiple of
+             * 4; height = width*3/4) — the --benchmark [N] optional-arg
+             * precedent. Without the flag nothing changes: a raw --res
+             * render (320x224 shown square-pixel, or 640x360 16:9) is the
+             * NON-authentic presentation and stays available.            */
+            aspect43 = 1;
+            if (i + 1 < argc && isdigit((unsigned char)argv[i + 1][0])) {
+                if (!cli_int(argv[++i], &presentW)) {            /* V41 (E-8) */
+                    fprintf(stderr, "bad --aspect43 width (not a number: '%s')\n", argv[i]);
+                    return 1;
+                }
+                if (presentW < 64 || presentW > 4096 || (presentW % 4) != 0) {
+                    fprintf(stderr, "bad --aspect43 width %d (64..4096, a multiple of 4 "
+                            "so the height width*3/4 is whole)\n", presentW);
+                    return 1;
+                }
             }
         }
         else if (!strcmp(a, "--ps1") || !strcmp(a, "--wobble")) { opts.ps1 = 1; opts.linear = 0; psxForced = 1; }
@@ -1730,6 +1828,7 @@ int main(int argc, char **argv) {
             if (sscanf(argv[++i], "%dx%d", &winW, &winH) != 2 || winW < 16 || winH < 16 || winW > 8192 || winH > 8192) {
                 fprintf(stderr, "bad --window-size\n"); return 1;
             }
+            winSizeExplicit = 1;
         }
         else if (!strcmp(a, "--duration") && i + 1 < argc) {
             /* V41 audits (E-8/E-13): strict parse — a negative duration
@@ -2034,7 +2133,24 @@ int main(int argc, char **argv) {
                    "                   SCREEN_WIDTH,false) at game_main.c:82 and\n"
                    "                   SetGeomScreen(gsScreenHeight=224)). The old\n"
                    "                   640x360 16:9 presentation remains available as\n"
-                   "                   a NON-ENGINE mode: --res 640x360\n"
+                   "                   a NON-ENGINE mode: --res 640x360. NOTE (W78): a\n"
+                   "                   --res frame is NOT the authentic 4:3 display —\n"
+                   "                   the 320x224 raster has NON-SQUARE pixels on the\n"
+                   "                   PS1's 4:3 TV; use --aspect43 to present it right\n"
+                   "  --aspect43 [W]   W78: THE AUTHENTIC PS1 4:3 PRESENTATION. The PS1\n"
+                   "                   shows its 320x224 NTSC progressive framebuffer\n"
+                   "                   (SCREEN_WIDTH=320 / FRAMEBUFFER_HEIGHT_\n"
+                   "                   PROGRESSIVE=224, game.h) on a 4:3 TV with a\n"
+                   "                   square-pixel GTE projection -> pixel aspect\n"
+                   "                   (4/3)/(320/224) = 0.9333 (pixels 7.14%% taller\n"
+                   "                   than wide). The 3D render stays 320x224 (the\n"
+                   "                   engine-native raster, --res is refused); ONLY\n"
+                   "                   the presentation is scaled, nearest-neighbor,\n"
+                   "                   onto a 4:3 canvas: default 640x480 (x 640/320 =\n"
+                   "                   2.0, y 480/224 = 2.1428), or W x W*3/4 (W a\n"
+                   "                   multiple of 4). Applies to --shot/--r2shot/\n"
+                   "                   --save-final/the S key AND the realtime window\n"
+                   "                   (default client 960x720)\n"
                    "  --ps1            PSX wobble: GTE integer vertex snap + affine UV\n"
                    "                   + 15-bit (ON by default — authentic PS1 look;\n"
                    "                   keybind P toggles it; --modern disables)\n"
@@ -2113,7 +2229,9 @@ int main(int argc, char **argv) {
                    "                        including the camdat turn filter)\n"
                    "  --tim-file F --tim N[,PAL]  view page N (palette PAL) of a TIM file\n"
                    "  --window         force the realtime window (default anyway)\n"
-                   "  --window-size WxH  window client size (default 960x672)\n"
+                   "  --window-size WxH  window client size (default 960x672; 960x720\n"
+                   "                   under --aspect43 — the 4:3 client that presents the\n"
+                   "                   320x224 frame at the PS1 pixel aspect)\n"
                    "  --fps N          realtime present cap (v22 default 30 - the engine's\n"
                    "                   g_IntervalVBlanks=2 in-game cadence, one present per\n"
                    "                   tick; 60 = the 60 Hz display-duplicate presentation;\n"
@@ -2149,6 +2267,41 @@ int main(int argc, char **argv) {
             return 0;
         }
         else { fprintf(stderr, "unknown arg: %s (try --help)\n", a); return 1; }
+    }
+
+    /* ---- W78: resolve --aspect43 — the authentic PS1 4:3 presentation ----
+     * The render locks to the engine-native raster (the flag's contract:
+     * it presents the 320x224 frame); a conflicting explicit --res is a
+     * clean error (never a silent override). The 4:3 canvas is width x
+     * width*3/4 (640x480 by default). The window default becomes 4:3 too
+     * (960x720: the backends stretch the frame to the client rect — x3.0 /
+     * y3.214, the same pixel aspect as the PNG); an explicit non-4:3
+     * --window-size is kept and reported (the frame follows the client). */
+    if (aspect43) {
+        if (resExplicit && (w != 320 || h != 224)) {
+            fprintf(stderr, "bad --aspect43 with --res %dx%d: the 4:3 presentation "
+                    "renders the engine-native 320x224 raster (the PS1 framebuffer) "
+                    "and scales ONLY the presentation — drop --res (a --res render "
+                    "is the NON-authentic presentation)\n", w, h);
+            return 1;
+        }
+        w = 320; h = 224;
+        g_presentW = presentW;
+        g_presentH = presentW * 3 / 4;
+        if (!winSizeExplicit) {
+            winW = 960; winH = 720;
+        } else if (winW * 3 != winH * 4) {
+            printf("note: --window-size %dx%d is not 4:3 — the frame is stretched to "
+                   "the client rect; a 4:3 window (e.g. %dx%d) is the authentic "
+                   "presentation\n", winW, winH, winW, winW * 3 / 4);
+        }
+        printf("[aspect43] the PS1 4:3 presentation: render 320x224 (engine-native), "
+               "present %dx%d nearest (x%.4f / y%.4f; pixel aspect (4/3)/(320/224) = "
+               "%.4f — pixels %.2f%% taller than wide), window %dx%d\n",
+               g_presentW, g_presentH,
+               (double)g_presentW / 320.0, (double)g_presentH / 224.0,
+               (4.0 / 3.0) / (320.0 / 224.0), (240.0 / 224.0 - 1.0) * 100.0,
+               winW, winH);
     }
 
     /* ---- v8: --listmodes — the complete world-mode inventory ---- */
@@ -3314,11 +3467,12 @@ int main(int argc, char **argv) {
         if (cli_path_is_abs(r2Shot.file)) snprintf(out, sizeof(out), "%s", r2Shot.file);
         else snprintf(out, sizeof(out), "%s/%s", outdir, r2Shot.file);
         ensure_dir_simple(outdir);
-        if (!write_png_rgb(out, fb2.rgb, fb2.w, fb2.h)) {
+        if (!write_frame_png(out, &fb2)) {   /* W78: the 4:3 presentation */
             fprintf(stderr, "failed to write %s\n", out); return 1;
         }
-        printf("wrote %s (t=%.3f, R2 view %s)\n", out, r2Shot.t,
-               Vr.active ? "ACTIVE" : "inactive");
+        printf("wrote %s (t=%.3f, R2 view %s%s)\n", out, r2Shot.t,
+               Vr.active ? "ACTIVE" : "inactive",
+               g_presentW > 0 ? ", 4:3 presentation" : "");
         free(fb2.rgb); free(fb2.z);
         if (fpDump) fclose(fpDump);
         if (snowDump) fclose(snowDump);
@@ -3501,11 +3655,12 @@ int main(int argc, char **argv) {
         if (cli_path_is_abs(shots[i].file)) snprintf(out, sizeof(out), "%s", shots[i].file);
         else snprintf(out, sizeof(out), "%s/%s", outdir, shots[i].file);
         ensure_dir_simple(outdir);
-        if (!write_png_rgb(out, fb.rgb, fb.w, fb.h)) {
+        if (!write_frame_png(out, &fb)) {     /* W78: the 4:3 presentation */
             fprintf(stderr, "failed to write %s\n", out); return 1;
         }
-        printf("wrote %s (t=%.3f%s)\n", out, shots[i].t,
-               ovr.useFixed ? " fixed-cam" : "");
+        printf("wrote %s (t=%.3f%s%s)\n", out, shots[i].t,
+               ovr.useFixed ? " fixed-cam" : "",
+               g_presentW > 0 ? ", presented 4:3 (320x224 raster)" : "");
     }
     if (fpDump) fclose(fpDump);
     if (snowDump) fclose(snowDump);
