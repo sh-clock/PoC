@@ -156,7 +156,7 @@ def walk_diff(a, b, path="", out=None):
     return out
 
 
-def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write):
+def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_mapdata=False):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -314,6 +314,19 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write):
                                 f"{fresh['fixAngCount']} fixedAngles)")
                 sh1x["cameras"] = fresh
 
+    # ---- W76: SH1X.mapData refresh (the verbatim map points / collision
+    # triggers / speed zones; tools/gen_map_data.py + ipd2gltf._room_mapdata) ----
+    if do_mapdata:
+        fresh = ipd2gltf._room_mapdata(room)
+        if fresh is not None:
+            old = sh1x.get("mapData")
+            if json.dumps(old, sort_keys=True) != json.dumps(fresh, sort_keys=True):
+                intended.append("mapData refresh (vintage drift -> "
+                                f"{len(fresh['mapPoints'])} points / "
+                                f"{len(fresh['collisionTriggers'])} triggers / "
+                                f"{len(fresh['speedZones'])} speed zones)")
+                sh1x["mapData"] = fresh
+
     if not intended:
         print(f"{room}: nothing stale - no change")
         return False
@@ -331,6 +344,9 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write):
     if do_anims:
         allowed += [x for x in d
                     if x[0].startswith("/scenes[0]/extras/SH1X/propAnims")]
+    if do_mapdata:
+        allowed += [x for x in d
+                    if x[0].startswith("/scenes[0]/extras/SH1X/mapData")]
     if do_plm:
         allowed += [x for x in d
                     if any(x[0] == "/scenes[0]/extras/SH1X/plm/" + f
@@ -387,6 +403,9 @@ def main():
                     help="drop the W59-vintage SH1X.env.particleCompile key "
                          "(the 18/60 wallpaper corpus-uniformity fix; no "
                          "engine reader, consumer-fallback-identical)")
+    ap.add_argument("--map-data", action="store_true",
+                    help="add/refresh SH1X.mapData (the verbatim map points, "
+                         "collision triggers and speed zones)")
     ap.add_argument("--w70-cams", action="store_true",
                     help="ADD the SH1X.cameras block (the game's own fixed "
                          "cameras from the decomp g_MapOverlayHdr.cameraPaths "
@@ -396,13 +415,13 @@ def main():
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
     if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
-            args.w70_cams):
+            args.w70_cams or args.map_data):
         ap.error("need --env and/or --anims and/or --plm and/or --v48 "
-                 "and/or --w59 and/or --w70-cams")
+                 "and/or --w59 and/or --w70-cams and/or --map-data")
     changed = 0
     for p in args.glb:
         if refresh(p, args.env, args.anims, args.plm, args.v48, args.w59,
-                   args.w70_cams, args.write):
+                   args.w70_cams, args.write, do_mapdata=args.map_data):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0

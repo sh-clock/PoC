@@ -6506,3 +6506,19 @@ The PoC build 0-warning; the wallpaper bench 25/25; the lively plain +
 WorldObjects, the collision triggers/speed zones/map points/events, the
 fire/glass/acid/smoke particles, the DMS/ANIM cutscenes + cutscene mode
 and the corpus expansion are the next items in the owner's order.
+
+## 4. SH1X.mapData — THE VERBATIM MAP POINTS / COLLISION TRIGGERS / SPEED ZONES
+- tools/gen_map_data.py parses the decomp's map_info.c SPEED_ZONES tables
+  (per map type, MAP_INFOS[tag].speedZones) and the 43 per-map
+  map_points.h (s_MapPoint2d: positionX/Z Q12, paperMapIdx,
+  triggerParam0/1) + collision_triggers.h (s_CollisionTrigger:
+  positionX/Z 10-bit meter steps, sizeX/Z 4-bit, height 3-bit half-meters)
+  into tools/map_data_table.json: 42 overlays, 2052 map points, 797
+  collision triggers, 15 speed-zone map types.
+- ipd2gltf._room_mapdata emits SH1X.mapData per room (overlay, mapType,
+  speedZones, mapPoints, collisionTriggers); the refresh tool gained
+  --map-data. 92/92 GLBs refreshed (e.g. THRF9FD 15 points / 176 triggers
+  / 3 speed zones; DR01FE 46 points / 1 DR speed zone; HP0100 102 points /
+  2 HP zones). The twins synced; the bench 25/25; the zip re-synced.
+- NOT YET emitted: the map events (map_events.c — function-pointer tables,
+  a larger parse), the chara spawns, the loadable items/messages/BGM.
