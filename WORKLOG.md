@@ -6464,3 +6464,45 @@ Content (vs the decomp map data):
 - The per-zone lens flare is carried but unconsumed.
 - scripts/derive_room_env.py (the room_env_table generator) is missing
   from the tree (the table is not reproducible).
+
+# SESSION W76 — THE WEATHER COMPILE GATE + THE PER-ZONE LENS FLARE (the owner's implement-the-missed-additions order)
+
+## 1. THE PER-OVERLAY WEATHER COMPILE GATE (the "rain in Nowhere" fix)
+The decomp compiles the particle systems per overlay (particle.c:64-73):
+MAP_PARTICLE_HAS_SNOW = {MAP0_S00/S01/S02, MAP1_S00/S06, MAP2_S00/S02,
+MAP3_S00/S01/S06, MAP5_S01/S03, MAP6_S00, MAP7_S03};
+MAP_PARTICLE_HAS_RAIN = {MAP0_S00, MAP1_S02/S03, MAP4_S02/S03/S04/S05,
+MAP5_S00, MAP6_S00/S06_S03}. An overlay in NEITHER list compiles the
+barebones system — NO particle spawns, whatever field_17 says. The
+Nowhere overlays MAP7_S00/S01/S02 carry field_17=6 (rain+) but compile
+neither family; the old boot armed the rain transient there (the owner's
+repeated "rain in Nowhere" report).
+- The ripper now emits env.particleCompile ("snow"/"rain"/"snow+rain"/
+  "none") from the verbatim lists (ipd2gltf._particle_compile).
+- The three C players parse it (sh1_scene.c envParticleCompile, bit1 snow
+  / bit2 rain, -1 = a pre-W76 GLB with no gate) and gate the field_17 boot
+  recipe: a family the overlay does not compile boots 0 (sh1_main.c, the
+  boot block). VERIFIED: ER01FC (MAP7_S00) now boots NO rain (the render
+  is the dry rusty door); DR01FE (MAP5_S00, rain) still boots its rain;
+  THRF9FD/HP0100 (snow) still boot their snow.
+- The refresh tool's ENV_ALLOWED_FIELDS gained particleCompile; the
+  W68-a6 vintage drop is retired (the key now has a real reader). The
+  92/92 GLBs re-emitted.
+
+## 2. THE PER-ZONE LENS FLARE (the unconsumed lensFlareIdx)
+The engine reads the flare type from the active road every frame
+(vc_main.c:108-111 Vc_LensFlareTypeGet); the GLB cameras carried
+lensFlareIdx but nothing consumed it. The PoC's --fixcam boot now carries
+the booted camera's own flare into the boot (below the CLI/camdat-authored
+flare, above the engine default 0) — VERIFIED: SCFE00 --fixcam 0 boots
+lensFlare=2 (the zone's Preset1). The engine env print now reports the
+resolved flare. Remaining: the camdat/wallpaper fixed-track path authors
+the flare per model, not per track (the editor's model env lensFlare
+wins) — a per-track flare field is the follow-up.
+
+## 3. THE STATE
+The PoC build 0-warning; the wallpaper bench 25/25; the lively plain +
+-DLIVELY_PLAYER TUs compile; the 2.zip re-synced. The 18 uncatalogued
+WorldObjects, the collision triggers/speed zones/map points/events, the
+fire/glass/acid/smoke particles, the DMS/ANIM cutscenes + cutscene mode
+and the corpus expansion are the next items in the owner's order.

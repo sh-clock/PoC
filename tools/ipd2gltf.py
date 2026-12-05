@@ -6211,6 +6211,35 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None):
         out["truncated"] = len(fixed) - 32   # zones beyond the engine cap
     return out
 
+# W76: the decomp's per-overlay particle compile gate
+# (src/maps/common/particles/particle.c:64-73). MAP_PARTICLE_HAS_SNOW /
+# _HAS_RAIN are compile-time #defines over the map overlay symbols; an
+# overlay in NEITHER list compiles the barebones particle system and NO
+# particle ever spawns (e.g. MAP7_S00/S01/S02 with field_17=6 render
+# nothing). The GLB env carries the fact so the players can gate the
+# field_17 boot recipe exactly like the engine.
+_PARTICLE_SNOW_OVERLAYS = {
+    "MAP0_S00", "MAP0_S01", "MAP0_S02", "MAP1_S00", "MAP1_S06",
+    "MAP2_S00", "MAP2_S02", "MAP3_S00", "MAP3_S01", "MAP3_S06",
+    "MAP5_S01", "MAP5_S03", "MAP6_S00", "MAP7_S03",
+}
+_PARTICLE_RAIN_OVERLAYS = {
+    "MAP0_S00", "MAP1_S02", "MAP1_S03", "MAP4_S02", "MAP4_S03",
+    "MAP4_S04", "MAP4_S05", "MAP5_S00", "MAP6_S00", "MAP6_S03",
+}
+
+
+def _particle_compile(overlay):
+    """The overlay's compiled particle families, verbatim from the
+    particle.c:64-73 lists: 'snow', 'rain', 'snow+rain' or 'none'."""
+    ov = (overlay or "").upper()
+    cs = ov in _PARTICLE_SNOW_OVERLAYS
+    cr = ov in _PARTICLE_RAIN_OVERLAYS
+    if cs and cr:
+        return "snow+rain"
+    return "snow" if cs else ("rain" if cr else "none")
+
+
 def _room_env(room_name):
     """v33 (S20): SH1X.env — the room's ORIGINAL WorldEnv pair. The map
     overlay header's field_16/field_17 (decomp src/maps/mapN_sMM/header.c,
@@ -6230,6 +6259,7 @@ def _room_env(room_name):
         "field16": e["field16"], "field17": e["field17"],
         "weather": e["weather"], "mapType": e["tag"],
         "mapFlags": e["mapFlags"], "overlay": e["overlay"],
+        "particleCompile": _particle_compile(e["overlay"]),
         "preset0": _WORLD_ENV_PRESETS[e["presetIdx0"]],
         "preset1": _WORLD_ENV_PRESETS[e["presetIdx1"]],
         "src": e["src"],

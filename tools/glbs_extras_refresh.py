@@ -94,7 +94,7 @@ GLTF_MAGIC = 0x46546C67
 CHUNK_JSON = 0x4E4F534A
 CHUNK_BIN = 0x004E4942
 
-ENV_ALLOWED_FIELDS = ("weather", "src")   # W63-f3: the ONLY editable env fields
+ENV_ALLOWED_FIELDS = ("weather", "src", "particleCompile")   # W63-f3 + W76
 PLM_ALLOWED_FIELDS = ("version", "isLoaded")  # W63-v4a: the ONLY editable plm fields
 # W68-a6: the ONLY removable W59-vintage env key (REMOVED kind) — the
 # 18/60 corpus-uniformity fix; no emitter produces it, no engine reads it
@@ -224,15 +224,16 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write):
             intended.append(f"v48 RIP-9: propAnimPosed dropped from {n_posed} "
                             "node extras")
 
-    # ---- W68-a6: SH1X.env.particleCompile dropped (the W59-vintage 18/60
-    # key; no engine reader, the camtrack consumer's fallback re-derives the
-    # identical value from the verbatim decomp lists — see the docstring) ----
+    # ---- W68-a6 (SUPERSEDED by W76): the W59-vintage particleCompile key
+    # was dropped because no engine read it. W76 re-introduces the key with
+    # the verbatim particle.c:64-73 compile semantics AND a real engine
+    # reader (the boot-recipe gate), so the drop is retired; --w59 now only
+    # reports that the vintage key would have been dropped. ----
     if do_w59:
         env = sh1x.get("env")
         if isinstance(env, dict) and "particleCompile" in env:
-            del env["particleCompile"]
-            intended.append("env.particleCompile dropped (W59-vintage, "
-                            "no consumer reads it)")
+            intended.append("env.particleCompile is the W76 verbatim "
+                            "compile gate (kept — the W59 drop is retired)")
 
     # ---- SH1X.propAnims completion (the W63-f3 attach fix rides through
     # _room_prop_anims; PRE-EXISTING entries must be emission-identical) ----

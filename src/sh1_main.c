@@ -1372,6 +1372,11 @@ int main(int argc, char **argv) {
     const char *camDumpPath = NULL;
     int camDumpSteps = 200;
     int trackSel = -1;               /* --track N: select track index N */
+    int fixcamLensFlare = -1;        /* W76: the booted game camera's own
+                                     * per-zone lens flare (vc_main.c:108
+                                     * Vc_LensFlareTypeGet reads the active
+                                     * road every frame; the --fixcam path
+                                     * now carries it into the boot) */
     int fixCamIdx = -1;              /* v50 (W70): --fixcam N — boot the
                                       * game's own Nth fixed camera from the
                                       * GLB's SH1X.cameras.fixedAngles   */
@@ -2390,6 +2395,7 @@ int main(int argc, char **argv) {
         ovr.target.x = fc->watch[0]; ovr.target.y = fc->watch[1];
         ovr.target.z = fc->watch[2];
         ovr.fovDeg = fc->fovDeg;
+        fixcamLensFlare = fc->lensFlareIdx;   /* W76: the zone's own flare */
         printf("fixcam %d: game camera zone %d (eye %.3f,%.3f,%.3f watch "
                "%.3f,%.3f,%.3f fov %.4f)%s\n", fixCamIdx, fc->zone,
                fc->eye[0], fc->eye[1], fc->eye[2],
@@ -2511,6 +2517,7 @@ int main(int argc, char **argv) {
          * value that must override the camdat.                          */
         if (lensFlareType < 0 && cd.envLensFlare >= 0)
             lensFlareType = cd.envLensFlare;
+
         if (bootWeatherTarget < 0 && cd.envWeatherTarget >= 0)
             bootWeatherTarget = cd.envWeatherTarget;     /* resolved below  */
         /* v34: the camdat env animsDemo boolean NO LONGER gates playback.
@@ -2525,6 +2532,13 @@ int main(int argc, char **argv) {
          * envAnimsDemo value is IGNORED (parsed for compatibility, never
          * folded). The schema doc + editor stop emitting the field. */
     }
+    /* W76: the --fixcam camera's own per-zone flare (the game reads it
+     * from the active road, vc_main.c:108-111) — below the CLI and the
+     * camdat's authored env flare, above the engine default 0. Outside the
+     * camdat-env block so --no-camdat-env (the room-original boot) still
+     * carries the game camera's flare. */
+    if (lensFlareType < 0 && fixcamLensFlare >= 0)
+        lensFlareType = fixcamLensFlare;
     /* V41 audit (E-10): resolve the CLI-silent sentinel — neither the CLI
      * nor the camdat authored a lens flare -> the engine default 0
      * (Default = ambient-only), exactly the pre-V41 default behavior. */
@@ -2946,8 +2960,27 @@ int main(int argc, char **argv) {
          * Verified no-op for every shipped demo: THRF9FD (field16=1,
          * field17=2) boots identical bits; all other demo rooms
          * (field17 0/1/5/6) never hit the old gate. */
-        particle_environment_set(&A.snow, sc.sh1x.envField17,
-                       sc.sh1x.envField16);   /* arg1 = field_16 verbatim (load_screen.c:36) */
+        /* W76: the per-overlay particle compile gate (particle.c:64-73).
+         * An overlay in neither MAP_PARTICLE_HAS_SNOW nor _HAS_RAIN
+         * compiles the barebones system — NO particle spawns, whatever
+         * field_17 says (the Nowhere MAP7_S00/S01/S02 overlays carry
+         * field_17=6 but compile neither family; the old boot armed the
+         * rain transient there). envParticleCompile < 0 = a pre-W76 GLB
+         * (no gate, the old behavior). */
+        {
+            int recipe = sc.sh1x.envField17;
+            if (sc.sh1x.envParticleCompile >= 0) {
+                int fam = (recipe >= 1 && recipe <= 4) ? 1 :
+                          ((recipe >= 5 && recipe <= 8) ? 2 : 0);
+                if (fam == 0 || !(sc.sh1x.envParticleCompile & fam))
+                    recipe = 0;
+            }
+            particle_environment_set(&A.snow, recipe,
+                           sc.sh1x.envField16);   /* arg1 = field_16 verbatim (load_screen.c:36) */
+            printf("[weather] boot Particle_EnvironmentSet(%d) — the room's "
+                   "map-load recipe (SH1X.env.field17=%d, compile=%d)\n",
+                   recipe, sc.sh1x.envField17, sc.sh1x.envParticleCompile);
+        }
         A.snow.weatherSettings = (uint16_t)(A.snow.weatherBits >> 12);
         A.snow.weatherCurrent = A.snow.weatherBits;
         A.snow.weatherTarget = A.snow.weatherBits;
@@ -2956,8 +2989,6 @@ int main(int argc, char **argv) {
         A.snow.weatherTick = 0;
         A.snow.transitionLock = 1;
         snow_reset(&A.snow);
-        printf("[weather] boot Particle_EnvironmentSet(%d) — the room's "
-               "map-load recipe (SH1X.env.field17)\n", sc.sh1x.envField17);
     }
     A.snow.nextWeather = 2;    /* the W-key cycle starts at snow          */
     /* v41-AUDFX: the SystemUpdate case-0/NO_VALUE arm's FIRST hunk
@@ -3014,7 +3045,7 @@ int main(int argc, char **argv) {
          * camera.                                                          */
         A.env.ticksDone = 0;
     }
-    printf("engine env: pair {%d,%d}%s%s\n"
+    printf("engine env: pair {%d,%d}%s%s lensFlare=%d\n"
            "  fogColor=(%d,%d,%d) fogDistance=%.1fm tintEff=(%d,%d,%d) wLI=%.2f\n"
            "  depthShift=%d nearQ8=%d farQ8=%d intensity=%d/4096%s\n"
            "  flashlight=%s (fade %d/4096)%s  lighting enum=%d  brightness=%d\n"
@@ -3027,6 +3058,7 @@ int main(int argc, char **argv) {
            A.env.night ? " (night boot)" : "",
            A.env.isFlashlightUnavailable ? " [flashlight unavailable — engine auto-off]"
                                          : "",
+           A.env.lensFlareType,
            A.env.fog.fogColor[0], A.env.fog.fogColor[1], A.env.fog.fogColor[2],
            A.env.cur.effectsInfo.fogDistance / 4096.0,
            A.env.fog.tintEff[0], A.env.fog.tintEff[1], A.env.fog.tintEff[2],
