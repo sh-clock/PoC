@@ -449,25 +449,87 @@ static void raster_tri(Frame *fb, const RVert *vA, const RVert *vB, const RVert 
              * Visible texels take the full fogged color, so STP objects
              * fade to exactly fogColor at the fog distance like the game.
              *
-             * v12 AUDIT NOTE (D2 — analyzed, deliberately NOT changed):
-             * A literal reading of Gfx_MeshDraw's STP branch
-             * (bodyprog_80056D8C.c:1157-1174: OPAQUE textured GT4 + the
+             * v12 AUDIT NOTE (D2) — W79 RESOLVED (the fog G4 over STP
+             * holes, the W75 missed-additions item). A literal reading of
+             * Gfx_MeshDraw's STP branch (bodyprog_80056D8C.c:1153-1166
+             * enum-0 / :851-869 enum!=0: OPAQUE textured GT4 + the
              * semi-trans fog G4 added LAST = drawn ON TOP over the whole
-             * quad, and DuckStation's untextured semi-trans blend applying
-             * to every pixel) suggests STP holes should also receive the
-             * additive veil (dst += fogColor*f). Implemented and tested:
-             * the change brightened the verified day street by +33/255
-             * mean RGB (VLM: "noticeably brighter and washed-out ... breaks
-             * the atmospheric immersion") — a direct contradiction of the
-             * user-verified v3 WORKING FOG ground truth (byte-compared:
-             * v11 == v3 within ~1 unit). The premise of the literal
-             * reading (which room prims carry bits1.flags & 0x8000) is NOT
-             * verifiable from the GLB — the glTF alpha channel is the
-             * converter's encoding, and the v3-verified composite matches
-             * the game. Per the v12 ZERO-REGRESSION mandate and the task
-             * book's own designation of v3 as the fog ground truth, the
-             * v11/v3 hole treatment is KEPT. See worklog v12-2. */
-            if (ta == 0) continue;   /* PSX 0x0000 hole (DuckStation: `texture_color == 0 -> return`) */
+             * quad) requires STP holes to also receive the veil — and the
+             * W75 owner ordered it in. The v12 rejection ("+33/255 mean,
+             * washed out") predates three pieces of hard evidence:
+             *   1. WHICH prims are the engine's STP class IS now known:
+             *      the ripper exports the IPD pack byte-7 STP bit
+             *      (bits1.flags & (1<<15), ipd2gltf.py:196-199) as the
+             *      material-name suffix `_STP` — the ONLY THRF9FD
+             *      hole-bearing mesh materials (THR0004F_pal14_STP,
+             *      THR7201F_pal0_STP, THR7201H_pal3/4_STP). The engine
+             *      class is per-prim data, not a guess.
+             *   2. The class-B (non-STP) fog branch (:870-879/:1171-1179:
+             *      setSemiTrans(poly3,1); addPrim(poly3); addPrim(veil)
+             *      -> LIFO: veil UNDER the semi-trans GT4) has its texels
+             *      blend B+V+F ONLY where the CLUT entry carries the STP
+             *      bit — and every plain THRF9FD palette row was decoded
+             *      from the shipped TIMs: ALL 16 entries STP-set, zero
+             *      0x0000 (no holes, every texel blends -> the fused
+             *      F+V composite above stays exactly right for class B).
+             *      The _STP materials' rows are the inverse: STP-clear
+             *      colors + one 0x0000 hole entry — the opaque GT4 + the
+             *      veil ON TOP class.
+             *   3. The veil G4's own blend: untextured semi-trans ALWAYS
+             *      blends (swanstation gpu_sw_backend.cpp:147,156 — `||
+             *      !texture_enable`), its ABR comes from the draw mode the
+             *      DR_MODE sets right before it in the OT draw order
+             *      (SetDrawMode(mode, 0, dtd=1, tpage 32), billboard.c:
+             *      303-335 / bodyprog_80055028.c:130-131/164-165 — tpage
+             *      0x20 bits 5-6 = 01 = ABR-1 BackgroundPlusForeground,
+             *      DITHER ON) — the additive, dithered veil this raster
+             *      already composites on texels. The G4's corners are the
+             *      GT4's own corners, so its coverage IS the GT4's two
+             *      triangles (the same split) — the veil lands on every
+             *      covered pixel INCLUDING the 0x0000 holes, where the
+             *      framebuffer still holds the farther-bucket background:
+             *      hole = min(31, B5 + V5), the SAME per-pixel veil value
+             *      (dither LUT quantize8(ocol)) the texels take.
+             * The billboard MASK class gets the identical treatment
+             * (Gfx_BillboardDraw billboard.c:303-335: the semi-trans veil
+             * G4 addPrim'd after the leaf GT4 = drawn ON TOP over the
+             * whole diamond incl. its ~67.6% 0x0000 holes). The water
+             * family is exempt (func_80059E34 replaces the veil draw —
+             * ocol = 0 there, so the zero-veil test below skips them). */
+            if (ta == 0) {
+                /* PSX 0x0000 hole (DuckStation: `texture_color == 0 ->
+                 * return`) — plus the fog G4 veil over it when the fog
+                 * branch emitted one (veil != 0), the engine's OT order:
+                 * the GT4 first, then the veil G4 on top of the hole. */
+                if (orr | og | ob) {
+                    if (quantize) {
+                        /* the veil G4's own two-step form: the gouraud
+                         * color through the dither LUT
+                         * (s_dither_lut[dy][dx][color], the untextured
+                         * path gpu_sw_backend.cpp:148-150), then the
+                         * ABR-1 saturating 5-bit add (:170-178)          */
+                        int v5r = quantize8(orr, dither, x, y) >> 3;
+                        int v5g = quantize8(og, dither, x, y) >> 3;
+                        int v5b = quantize8(ob, dither, x, y) >> 3;
+                        uint8_t *dp = fb->rgb + pi * 3;
+                        int or5 = (dp[0] >> 3) + v5r; if (or5 > 31) or5 = 31;
+                        int og5 = (dp[1] >> 3) + v5g; if (og5 > 31) og5 = 31;
+                        int ob5 = (dp[2] >> 3) + v5b; if (ob5 > 31) ob5 = 31;
+                        dp[0] = (uint8_t)((or5 << 3) | (or5 >> 2));
+                        dp[1] = (uint8_t)((og5 << 3) | (og5 >> 2));
+                        dp[2] = (uint8_t)((ob5 << 3) | (ob5 >> 2));
+                    } else {
+                        /* modern (non-15-bit-framebuffer) mode: the fused
+                         * 8-bit composite of the same add — no GPU
+                         * counterpart to be faithful to                    */
+                        int r = (int)fb->rgb[pi * 3 + 0] + orr;
+                        int g = (int)fb->rgb[pi * 3 + 1] + og;
+                        int b = (int)fb->rgb[pi * 3 + 2] + ob;
+                        fb_put(fb, x, y, r, g, b, quantize, dither);
+                    }
+                }
+                continue;
+            }
             /* v15: painter's algorithm — the opaque depth write is now
              * UNCONDITIONAL (last-drawn covering quad wins, exactly like
              * the engine's OT paint-over); it never gates visibility.

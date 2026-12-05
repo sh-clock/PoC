@@ -6851,3 +6851,114 @@ Raw 320x224 + the 640x480 4:3 presentation of the same frame (deterministic):
 PoC make -j4 0 err / 0 warn; camtrack 6/6 JS blocks node --check PASS; the
 raw render md5 == main's; the 4:3 mapping 0 mismatches; docs: --help,
 README.md, MODES_GUIDE.md (the W78 note), this log.
+
+# SESSION W79 (branch w79-fogstp) — THE FOG G4 VEIL OVER STP HOLES + THE PARTICLE BLITTERS' GPU SEMANTICS
+
+(the W75 missed-additions pair the owner ordered in; renderer-first)
+
+## 0. THE DEFECT TABLE (before, HEAD 485384d)
+| # | defect | PoC site (before) | engine truth |
+|---|--------|-------------------|--------------|
+| D1 | STP holes got NO fog veil: raster_tri skipped 0x0000 texels outright (`if (ta == 0) continue;`) so the holes showed the raw farther-bucket background | sh1_raster.c raster_tri | the STP branch draws the OPAQUE GT4 first, then the semi-trans fog G4 ON TOP over the whole quad incl. the holes — the veil G4 is untextured semi-trans (ALWAYS blends, gpu_sw_backend.cpp:147/156) at the standing ABR-1/dtd=1 draw mode (SetDrawMode(...,1,32): bodyprog_80055028.c:130-131/164-165 — the bucket-2047 DR_MODE executes FIRST every frame), so hole = min(31, B5 + V5), the SAME dithered per-pixel veil value the texels take |
+| D2 | fire_blit_tri sampled at the PIXEL CENTER (the doubled (x*2+1,y*2+1) lattice) | sh1_render.c | DrawSpan shades at the INTEGER pixel position (gpu_sw_backend.cpp:366-402) — the same +0.5 overfill E-10-1 removed for the mesh in v43 |
+| D3 | rain_blit_splash_tri + fire_blit_tri accepted on-edge pixels on ALL THREE edges (`w<0` only) — the FT4's two triangles (v0,v1,v2)+(v2,v1,v3, gpu_sw_backend.cpp:36-38) BOTH drew the shared v1-v2 diagonal | sh1_render.c | MakePolyXFP's (1-2^-21) bias + DrawSpan's half-open spans = the TOP-LEFT fill rule (gpu_sw_backend.cpp:260-263/281-284/387-402) — an ABR-1 additive splash double-blended its diagonal (a 2x-bright seam; VLM: "a prominent bright diagonal seam", before_SU_fire.png) |
+| D4 | NONE of the four blitters dithered: F5 = (T5*C8)>>7 clamped, no LUT offset | sh1_render.c (snow/rain/fire) | the particles are POLY_FT3/FT4s (particle.c:2585/:2815/:2995/:3086 tpage 44; fire.c's FT4s tpages 0x6D/0x6E/0x4D/0x0D) — textured non-raw POLYGONS dither (gpu_types.h:88-102 IsDitheringEnabled; RECTANGLEs never do) and the engine keeps the draw-mode DTE on everywhere (every SetDrawMode call in the decomp passes dtd=1) |
+| D5 | a hidden PER-PIXEL DEPTH TEST in all four blitters (`depth >= fb->z[pi] -> skip`) | sh1_render.c | the PS1 GPU has NO depth buffer — ordering is the OT alone; the blitters already walk the PostEnt OT sort, so the test only SUPPRESSED prims the engine draws (a flake in a nearer bucket than a wall's MAX-vertex-SZ bucket but behind the wall's local surface) |
+| D6 | fire_abr ABR-0 = (b5>>1)+(f5>>1) | sh1_render.c | HalfBackgroundPlusHalfForeground = ((F+BG)-((F^BG)&0x421))>>1 packed (gpu_sw_backend.cpp:163-167) = (F5+B5-((F5^B5)&1))>>1 per channel — numeric-verified over all 1024 (F,B) pairs; the old form lost the shared low bit on exactly 256/1024 pairs |
+
+## 1. THE EVIDENCE THE STP-HOLE VEIL IS ENGINE-TRUE (the v12 D2 reversal)
+The v12 rejection ("+33/255 mean, washed out" — a VLM judgment) predates three
+hard facts, all re-verified this session:
+1. WHICH prims are the STP class is per-prim DATA: the ripper exports the IPD
+   pack byte-7 bit (the engine's `prim->bits1.flags & (1<<15)` test,
+   bodyprog_80056D8C.c:851/1153) as the `_STP` material suffix — the ONLY
+   THRF9FD hole-bearing materials (THR0004F_pal14_STP, THR7201F_pal0_STP,
+   THR7201H_pal3/4_STP; alphaMode BLEND).
+2. The plain (non-STP) CLUT rows decode from the shipped TIMs with ALL 16
+   entries STP-SET and zero 0x0000 (THR0001F 6/6 rows, THR0004F 15/16,
+   THR7201F 13/14, THR7201H 3/5 — byte-decoded this session), so class B
+   blends B+V+F on EVERY texel and the PoC's fused min(31,F5+V5) fall-through
+   stays exactly right; the 4 hole rows are the STP class (STP-clear colors +
+   one 0x0000 entry — the opaque-GT4 + veil-on-top branch).
+3. The engine STP-branch order is addPrim prio0, veil(G4, setSemiTrans),
+   prio1, GT4 -> LIFO: the OPAQUE GT4 draws first, the veil G4 ON TOP over
+   the whole quad (enum!=0 :851-869; enum-0 :1153-1166); the billboard MASK
+   class mirrors it (billboard.c:303-335) — the G4 covers the leaf diamond
+   incl. its ~67.6% holes; the water family emits NO veil (func_80059E34
+   replaces the draw — verified :1436-1563), which the PoC models as ocol=0
+   (the zero-veil guard; sh1_water.c:3196-3218 zeroes it explicitly).
+The v12 "+33/255" attempt must have veiled far more than the holes (this
+implementation: +4.0/255 on the day street, +32/255 ONLY on hole pixels, all
+deltas >= 0 — a pure additive veil over the STP-class holes only).
+
+## 2. THE CHANGES (verbatim-logic)
+- sh1_raster.c raster_tri ta==0 branch: the hole now takes the veil —
+  quantize8(ocol) per pixel (the untextured gouraud G4's own dither-LUT pass,
+  gpu_sw_backend.cpp:148-150) then the ABR-1 saturating 5-bit add
+  min(31, B5+V5) (:170-178); the classic (quantize) path is the engine's
+  two-prim form, the modern path keeps the fused 8-bit composite (no GPU
+  counterpart); water/zero-veil skips via the `orr|og|ob` test.
+- sh1_render.c: the four blitters take (quantize, dither):
+  * snow_blit_flake / rain_blit_streak (the F5 modulate moved INSIDE the
+    1-px brush loop — the dither offset is x&3) / rain_blit_splash_tri /
+    fire_blit_tri: F5 = quantize8((T5*C8)>>4, dither, x, y) >> 3 — the exact
+    s_dither_lut[y&3][x&3][(T5*C8)>>4] entry (LUT build :60-77, textured
+    index :136-139; quantize8+>>3 is provably the same entry over the full
+    index range, the [0,255] clamp only bites where both forms give 31);
+    the !quantize (modern) path keeps the old no-dither form.
+  * rain_blit_splash_tri + fire_blit_tri: canonicalize by SWAPPING V1/V2
+    (the raster_tri form — the tie-breaks need canonical edge directions),
+    the top-left tie-breaks verbatim from raster_tri's v43 E-10-1 rule
+    (reject w==0 on right dy>0 / bottom dy==0,dx<0 edges), and
+    fire_blit_tri drops the doubled-lattice center test for the integer
+    pixel position (the DrawSpan lattice, :366-402).
+  * fire_abr ABR-0 -> the blargg per-channel form (D6).
+  * ALL FOUR: the per-pixel depth test REMOVED (D5) — fb->z stays what it
+    was designed for (the flare probe's TILE-readback model, written by
+    opaque quads only, consulted by fx_pass alone).
+- sh1_water.c render_frame: the blitter calls pass R->opts.ps1/R->dither
+  (the SAME gates the mesh raster gets at :3200/:3224).
+- sh1_main.c: the dither help comment re-cited (gpu_types.h:207-210 in the
+  current swanstation main; particles are POLYGON prims and DO dither).
+
+## 3. THE RENDER EVIDENCE (deterministic --shot frames, /tmp/w79shots/)
+- THRF9FD day street (--envpair 1,1 — the fogColor!=0 preset): t=4 +4.0/255
+  mean (12.4% of px, ALL deltas >= 0, +32/255 on the changed holes); t=8
+  +1.3; t=20 +5.0 — the night pair [6,3] (fogColor 0,0,0) is BYTE-IDENTICAL
+  before/after (--nosnow: 0 changed px at t=4/t=20 — the engine's own zero
+  veil is a no-op there too). Tree close-up (-254,2.5,104 -> -261,1.2,104):
+  11746 px veiled, all >= 0. VLM (the day street pair): "still reads as a
+  coherent foggy PS1 street scene ... subtle-to-moderate ... not
+  scene-breaking"; (the tree pair) the holes now "blend with the foggy
+  atmosphere" — vs the v12-era "+33/255 washed out" (8x the delta of this
+  scoped implementation).
+- SU00FF fire (the boiler cam 18.145,2.3489,18.6057 -> 21.6082,0.4351,19.192,
+  285 prims drawn): before had "a prominent bright diagonal seam ... the
+  classic sign of both triangles blending the shared diagonal twice" +
+  "duplicated/streaked pixel runs" (VLM); after: "no bright diagonal seam,
+  the 4x4 dither visibly breaks up the color banding ... arguably more
+  authentic than image 1" (VLM). HU01FF/ER0401 fire close-ups (245/241
+  prims): mean -0.175/-0.197 (the double-blend removal + the ABR-0 form),
+  2241/1183 px changed.
+- HP0100 snow t=4/t=24: 20/42 px changed, all |d| <= 9 = +-1 5-bit level
+  (the dither; the depth-test removal adds flakes the engine draws); DR01FE
+  rain t=4/t=24: 39/54 px (the dither moved inside the 1-px brush + the
+  un-suppressed streaks/splashes).
+- THE WATER REFERENCE (DR01FE) MUST NOT REGRESS: with --nosnow the t=4
+  frame is BYTE-IDENTICAL before/after (the water floor composition is
+  untouched); with rain on, the mean is 26.788 both sides (the only diffs
+  are the rain sprites themselves).
+
+## 4. GATES
+make -j4: 0 err / 0 warn. `--shot t=0` twice: byte-identical. camtrack
+audit: ALL 30 TRACKS MATCH (12,030 rows, worst rel err 8.41e-07). env
+audit: PASS. The swanstation citations re-verified against the CURRENT
+libretro/swanstation main (src/core/gpu_sw_backend.cpp + gpu_types.h —
+fetched via the codeload tarball; raw.githubusercontent 404s from this
+sandbox).
+
+## 5. REMAINS
+- The wallpaper/lively engine twins need the W78-style seam sync (the
+  raster/render/water TUs changed here are the shared engine).
+- The v12-2 AUDIT.md note about the D2 rejection should be updated by the
+  primary agent when merging (superseded by the W75 order + this evidence).
