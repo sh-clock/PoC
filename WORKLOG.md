@@ -6864,8 +6864,8 @@ REAL defects:
 
 ## 1. THE TABLES (tools/gen_map_data.py -> tools/map_data_table.json, schema v2)
 - THE MAP EVENTS: every overlay's `s_EventData MAP_EVENTS[]`
-  (src/maps/mapN_sMM/map_events.c — 34 overlays — or map_events.h, included
-  from the mapN_sMM{,_2}.c opener — 9 overlays) + the `g_MapEventFuncs[]`
+  (src/maps/mapN_sMM/map_events.c — 35 overlays — or map_events.h, included
+  from the mapN_sMM{,_2}.c opener — 8 overlays) + the `g_MapEventFuncs[]`
   callback table in header.c (g_MapOverlayHdr.mapEventFuncs, map.h:451).
   Struct: include/bodyprog/map/map.h:379-395 (requiredFlag/completeFlag
   e_EventFlag, triggerType e_EventTriggerType map.h:149-157, activationType
@@ -6908,13 +6908,15 @@ REAL defects:
   `.h`-only lookup (42 overlays); all lookups now accept both — the table
   is 43 overlays, 2123 map points (+71), 973 collision triggers (+176).
 - KEPT VERBATIM (the decomp's own quirks): `EvnetFlag_196` (the typo in
-  map3_s00/map_events.c:16,24), `transitionFlags = 6` (map4_s00 [2]'s
+  map3_s00/map_events.c:16,24), `transitionFlags = 6` (map4_s05 [2]'s
   SkipFadeIn|SkipAmbienceUpdate as a raw int), setCameraRail `true`/`1`.
 - EXCLUDED / NOTED (the table's `notes`): MAP2_S00's static chara_spawns.h
   is EMPTY — the map code memcpy's D_800F1CAC[idx] over charaSpawnInfos at
   runtime (map2_s00.c:2717; idx by func_800EE518 on EventFlag_172/173/174/
   131/181) and D_800F1CAC is extern-only in the decomp (map2_s00.h:73), so
-  its records are NOT emitted (0 spawns, the note rides in the GLB block).
+  its records are NOT emitted (0 spawns; the note rides in
+  tools/map_data_table.json — no room in the shipped corpus binds MAP2_S00,
+  so no GLB carries it; MAP7_S01's note rides in 13 GLBs).
   MAP7_S01's static charaGroupIds is empty but the code sets [0] =
   Chara_PuppetNurse (map7_s01_2.c:2582, 2591) — noted; its 15 Chara_None
   spawns carry no charaIdEffective. MAP0_S00's 4 Chara_None spawns have an
@@ -6927,8 +6929,9 @@ REAL defects:
   charaSpawns (+ fields, src, note) in the SAME per-room block; the
   refresh's allowed diff stays exactly /scenes[0]/extras/SH1X/mapData (the
   existing --map-data mode; no new mode needed). A room GAINING the whole
-  block (the map0_s00 rooms) gets it at the ripper's emission position
-  (after env, before mapLink).
+  block would get it at the ripper's emission position (after env, before
+  mapLink); in the actual 92/92 run no room gained it (all 92 already
+  carried W76 mapData; no room in the corpus binds MAP0_S00).
 - THE REFRESH RUN: `--map-data --write` on glbs_v33/*.glb (60) +
   glbs_anim/*.glb (28) + glbs/*.glb (4): 92/92 GLBs refreshed (BIN chunks
   byte-identical; +1.6 MB / +0.8 MB / +0.1 MB of JSON), the re-run reports
@@ -6937,8 +6940,8 @@ REAL defects:
 ## 3. THE SPOT-CHECK (every emitted field of the 3 rooms against its `// [N]` / brace record: 729 checks, 0 misses)
 - THRF9FD (MAP0_S01, thr): 23 events / 12 funcs / 0 spawns — [0]
   EventFlag_M0S01_HealthDrink0 TouchFacing Button mapPointIdx 13
-  EventCallback 2 -> MapEvent_CommonItemTake (map_events.c:19-25 +
-  header.c:27); [19..21] MAP_MSG_PINBALL/TV -> 73/74 (map_events.c:5-11);
+  EventCallback 2 -> MapEvent_CommonItemTake (map_events.c:15-23 +
+  header.c:26); [19..21] MAP_MSG_PINBALL/TV -> 73/74 (map_events.c:5-11);
   chara_spawns.h is `{}, {}` -> 0 spawns.
 - DR01FE (MAP5_S00, dr): 52 events / 12 funcs / 29 spawns — [0]
   EventFlag_M5S00_ShotgunShells TouchFacing Button mapPointIdx 38
@@ -7128,11 +7131,13 @@ deltas >= 0 — a pure additive veil over the STP-class holes only).
   current swanstation main; particles are POLYGON prims and DO dither).
 
 ## 3. THE RENDER EVIDENCE (deterministic --shot frames, /tmp/w79shots/)
-- THRF9FD day street (--envpair 1,1 — the fogColor!=0 preset): t=4 +4.0/255
-  mean (12.4% of px, ALL deltas >= 0, +32/255 on the changed holes); t=8
-  +1.3; t=20 +5.0 — the night pair [6,3] (fogColor 0,0,0) is BYTE-IDENTICAL
-  before/after (--nosnow: 0 changed px at t=4/t=20 — the engine's own zero
-  veil is a no-op there too). Tree close-up (-254,2.5,104 -> -261,1.2,104):
+- THRF9FD day street (--envpair 1,1 — the fogColor!=0 preset; the veil-only
+  numbers — the --nosnow runs): t=4 +4.0/255 mean (12.4% of px, ALL deltas
+  >= 0, +32/255 on the changed holes); t=8 +1.3; t=20 +5.0 — the night pair
+  [6,3] (fogColor 0,0,0) is BYTE-IDENTICAL before/under --nosnow (0 changed
+  px at t=4/t=20 — the engine's own zero veil is a no-op there too; with
+  weather on, only this session's own D4 flake dither differs — 116/114 px
+  at t=4/t=8, mixed-sign +-9/level). Tree close-up (-254,2.5,104 -> -261,1.2,104):
   11746 px veiled, all >= 0. VLM (the day street pair): "still reads as a
   coherent foggy PS1 street scene ... subtle-to-moderate ... not
   scene-breaking"; (the tree pair) the holes now "blend with the foggy
@@ -7251,8 +7256,14 @@ edfcb4b -> 485384d -> 4c31a75 / wallpaper d3684f0 / lively 2996233e5f):
    sh1_render.c/sh1_scene.c/sh1_platform.c byte-identical in BOTH twins;
    3 recorded seams: frame_scale_nearest absent twin-side (the W78 4:3
    presentation), fixcamLensFlare absent twin-side (the declared-open G4
-   twin cell), and the --r2shot pan= sscanf which the twins keep but the
-   PoC lost in the eb9b588 merge.
+   twin cell), and the --r2shot pan= sscanf NOTE — the last one is NOT a
+   seam at the current heads (W80-a6 re-verified): the PoC lost the line
+   only for the 37 minutes between eb9b588 (2026-11-21 00:16) and its own
+   restore 8dc4565 (00:53, recorded at :2467-2468); at the PoC fe2428c /
+   wallpaper e681ea1 / lively 25b87916 heads all three carry the IDENTICAL
+   `sscanf(c3+4, "%lf,%lf", &py, &pp)` parse (PoC sh1_main.c:1785, WP
+   :2373, LV :2908) — the only residual seam is the WP's comment-only
+   "(twin note: the pan= sscanf parse line is KEPT ...)" block.
 7. The W76-a5 fire audit's ABR-0 blend component is superseded by the
    W79 fogstp landing's D6 fix (now on main: (f5+b5-((f5^b5)&1))>>1 =
    the same floor((f+b)/2) per channel, engine-exact) — the W76 fire PRs
@@ -7294,6 +7305,84 @@ primary's review — never self-merged, never force-pushed)
   (re-verified); G4 upgraded PoC-side (the per-zone --fixcam flare) with
   the twins' flare + the camtrack per-track flare still the declared
   open cells.
+
+## W80 SECONDARY AUDIT — THE RECORD TRUTHS + THE WAVE-3 PR LEDGER (at fe2428c184)
+Corrections to the audited entries above (evidence: agents/w80-*/FINDINGS.md under
+the W80 audit records; history left as written where not patched in this branch):
+1. W78 mapdata (patched in this branch): the map-events source split is 35 .c +
+   8 .h (not 34/9); `transitionFlags = 6` is at MAP4_S05 [2]
+   (map4_s05/map_events.c:26), not map4_s00; THRF9FD's spot-check citation is
+   map_events.c:15-23 + header.c:26; the MAP2_S00 note rides only in
+   tools/map_data_table.json (no corpus room binds MAP2_S00 — 0 GLBs; MAP7_S01's
+   note rides in 13 GLBs); no room gained the whole mapData block in the 92/92
+   run (all 92 already carried W76 mapData; no corpus room binds MAP0_S00 —
+   the parenthetical was phantom).
+2. W78 aspect citations (patched in the frame-scale branch): the constants live
+   in include/bodyprog/screen/data.h:11/:17 (game.h only includes it);
+   Screen_Init at game_main.c:81 (not :82); the 224 clip+display at
+   screen/draw.c:42-43 (no screen_draw.c exists); SetGeomScreen at vc_util.c:22.
+   Substance verified (all runtime claims reproduce).
+3. The W76 transcription's seam-3 (patched in this branch): the --r2shot pan=
+   sscanf is NOT a seam at the current heads — restored by 8dc4565 (37 min
+   after eb9b588; recorded at :2467-2468); identical on all three surfaces
+   (PoC sh1_main.c:1785 = WP :2373 = LV :2908) — the seam list is 2.
+4. W79 fogstp (patched in this branch): the night-pair byte-identity sentence
+   is --nosnow-scoped; the day numbers are the veil-only (--nosnow)
+   measurements — see the clarified render-evidence block.
+5. W79 fogstp render-evidence reproducibility gap: the HP0100 "20/42 px",
+   DR01FE "39/54 px" + "mean 26.788", and HU01FF/ER0401 "-0.175/-0.197
+   (2241/1183 px)" numbers were measured from cameras/t the section does not
+   record — the W80 re-derivation confirms the signs/classes (HP0100 |d| <= 9;
+   DR01FE means equal both sides; ER0401 at the W76-a5 cam: -0.159 mean, 903
+   px) but not the exact digits. Record the commands with the evidence
+   numbers.
+6. W79 fogstp's load-bearing claims ALL verified exactly by the W80
+   re-derivation (485384d vs c13c103, 21 renders per tree + an independent
+   re-verification wave): the 11,746-px all->=0 tree veil; the +4.0/+1.3/+5.0
+   day means; the +32/255 changed-hole mean; 12.4% coverage; the --nosnow
+   byte-identities (the night pair + DR01FE's water reference — the latter also
+   byte-identical at HEAD through the full stack); the CLUT decode 4/4 TIMs
+   (every hole row = 15 STP-clear colors + exactly one 0x0000); the _STP census
+   (THR0004F_pal14/THR7201F_pal0/THR7201H_pal3/4 — exactly the 4 hole rows);
+   billboard.c:303-335 verbatim (the fog G4 veil LIFO-on-top of the leaf GT4);
+   D5 removed from all four particle blitters (fb->z remains the pre-fogstp
+   water-fx-gates + snow-dump-debug reader set).
+7. The W78/W79/W80-landing substance all verified this wave: the mapdata
+   3,185-check re-run (0 mismatches vs the 729-check claim reconciled);
+   the aspect runtime claims (PAR math, 0-mismatch 4:3 mappings, histogram
+   {2:192, 3:32}, error cases, node --check 6/6); the camfix census (30/84 +
+   40/135), index stability (stronger than claimed: the pre-W79 GLB
+   reconstructs byte-identically) + corpus-wide BIN preservation; the landing
+   fidelity byte-faithful (all 14 merges' second parents == the released
+   branch tips; the transcription byte-identical to the #312 payload); the
+   corpus parity zero unexplained drift (the sole divergence cause =
+   7aa5269's W79 re-emit; the 2.zip E-7 clean 64/64); the bumps 33.114-117 +
+   1.44.0-1.46.0 all bot-legal (MINOR code-set rule); the APKs byte-verified.
+8. Open items re-confirmed at head: the --env-fx --strict input-verification
+   candidate (unaddressed — the primary's call); SPU0100/SPU0301/SPU03FD's
+   pre-v36 REF_NEAR tvNoise vintage + ER0201's {7,4} re-emit still
+   refused/pending (the primary's corpus refresh); the twins' W79
+   fogstp/camfix engine + schema sync still the declared seam (the primary's
+   sequencing); the tag gaps v33.97 + v1.37.0 still the primary's back-tags;
+   the camtrack LOW nits (the 3 stale DR uRtSize literals — always
+   overwritten before a visible frame).
+
+## THE WAVE-3 PR LEDGER (this wave's releases; all open for the primary —
+never self-merged, never force-pushed)
+- audit/w80-frame-scale-accuracy — the frame_scale_nearest failure propagation
+  (+ the W78 citation corrections). REBASE HAZARD: src/sh1_raster.c +
+  src/sh1_main.c are W80-a GTE + W80-c camera-dynamics fleet files — sequence
+  with those landings.
+- audit/w80-camtrack-fixcount — the camtrack panel title's true fixed-angle
+  count (pre-W79 mixed GLBs overcounted; a no-op on the 92 W79-schema GLBs).
+- audit/w80-record-truths — this record (items 1-8; WORKLOG.md only).
+
+## THE 7-GOAL STATE at the W80 wave-3 release
+G1 PASS x4 (the SH1X_EXTRAS_SCHEMA.md doc lags at v50); G2 PASS x4 + the
+DR01FE two-layer water IN-FLIGHT (the primary's W80-e); G3 PASS x4; G4 PoC
+PASS (the per-zone --fixcam flare + the fogstp STP veil), camtrack + both
+twins OPEN (the declared per-track/twin cells); G5 PASS x4; G6 PASS x4; G7
+PASS (the 1.44.0-1.46.0 bumps bot-legal; the tag gaps remain the primary's).
 
 # SESSION W80 (branch w80-cutscene) — THE DMS CUTSCENE MODE (`--cutscene`, the CUTSCENE_LOADER_DESIGN.md §4/§6 minimal viable path)
 
