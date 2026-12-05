@@ -326,24 +326,41 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         if len(set(cur_keys)) != len(cur_keys) or len(set(old_keys)) != len(old_keys):
             raise SystemExit(f"{path}: duplicate propAnims catalog keys - "
                              "cannot align; re-emit the room")
+        # W76-a4 (the vintage-drift re-emit, actually implemented): with the
+        # full-entry alignment key a DIFFERING shipped entry can never
+        # member-match (the committed != branch below cur_keys.index(
+        # old_keys[i]) was unreachable dead code -- the comparison compared
+        # the entry's own sorted JSON to itself). The W76 record's documented
+        # behavior: a differing pre-existing entry is the catalog
+        # vintage-drift case (the same class as the W71 cameras refresh) --
+        # the catalog is the source of truth (e.g. the VIN-decoded data
+        # fields), so RE-EMIT the entry. Alignment: the coarse (object,
+        # driver) key among the catalog entries that are neither
+        # shipped-identical nor already consumed; exactly ONE candidate
+        # re-emits, zero (removed from the catalog) or several (ambiguous)
+        # refuses -- re-emit the room.
+        consumed = set()
         for i, e in enumerate(old):
-            if old_keys[i] not in cur_keys:
-                raise SystemExit(f"{path}: shipped propAnims[{i}] "
-                                  f"({e.get('object')}) is not in the current "
-                                  "catalog - vintage drift; re-emit")
-            j = cur_keys.index(old_keys[i])
-            if json.dumps(e, sort_keys=True) != json.dumps(cur[j], sort_keys=True):
-                # W76: a DIFFERING pre-existing entry is the catalog
-                # vintage-drift case (the same class as the W71 cameras
-                # refresh): the catalog is the source of truth (e.g. the
-                # VIN-decoded data fields), so re-emit the entry. The
-                # intended-diff verification below still refuses ANY delta
-                # outside SH1X.propAnims.
+            if old_keys[i] in cur_keys:
+                continue          # emission-identical member: nothing to do
+            cand = [j for j in range(len(cur))
+                    if j not in consumed
+                    and cur_keys[j] not in old_keys
+                    and cur[j].get("object") == e.get("object")
+                    and cur[j].get("driver") == e.get("driver")]
+            if len(cand) == 1:
                 intended.append(f"propAnims ~ {e.get('object')} "
                                 f"({e.get('driver')}) re-emitted (catalog "
                                 "vintage drift)")
-                sh1x["propAnims"][i] = cur[j]
-        missing = [cur[j] for j in range(len(cur)) if cur_keys[j] not in old_keys]
+                consumed.add(cand[0])
+                sh1x["propAnims"][i] = cur[cand[0]]
+            else:
+                raise SystemExit(f"{path}: shipped propAnims[{i}] "
+                                  f"({e.get('object')}) is not in the current "
+                                  f"catalog - vintage drift ({len(cand)} "
+                                  "coarse candidates); re-emit the room")
+        missing = [cur[j] for j in range(len(cur))
+                   if cur_keys[j] not in old_keys and j not in consumed]
         for m in missing:
             intended.append(f"propAnims + {m.get('object')} ({m.get('driver')})")
         if missing:
