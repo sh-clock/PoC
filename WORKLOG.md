@@ -6608,3 +6608,48 @@ REAL defects:
   for those rooms and is queued.
 - D5 (documented): APU0002/ER02FC/HP02FF have no zone in either family
   (the game's vcNullNearRoad fallback) — 0 cameras is correct.
+
+## 2. THE RENDERER + PARTICLES MERGE (the parallel agents' work, reviewed + merged)
+- THE PS1 NO-NEAR-CLIP STRETCH (src/sh1_render.c transform_item2): a
+  behind-camera vertex now gets the GTE's own verdict — SZ3 = 0 (PushSZ
+  saturation), UNR = 0x1FFFF, and the PushSXY screen-edge saturation
+  [-1024,1023] center-relative (swanstation gte.cpp:382-399/416-420/
+  353-380) — so a polygon crossing the near plane STRETCHES to the screen
+  edge instead of vanishing (the old -1e9 sentinel was a near-plane clip
+  the hardware never performs). The NCLIP cull runs on the saturated SXY
+  (the GTE reads the SXY FIFO); an all-behind quad has OTZ 0 and the
+  engine's MAX-vertex bucket test drops it exactly as before. The
+  --modern pipeline keeps the discard (its 1/z interpolation would divide
+  by a zero corner depth).
+- THE BILLBOARD MASK BUCKET + THE SCREEN-ALIGNED SPRITES: the MASK quads
+  bucket on the ANCHOR depth (billboard.c:263-266 RotTransPers of the
+  cluster anchor — the quad's bottom vertex), not the corner mean; and the
+  leaf quads are rebuilt as the engine's screen-space diamonds around the
+  anchor's projected SXY with the 1/z half-sizes (billboard.c:274-301) —
+  the canopy now faces the camera at the engine's size law.
+- THE GPU PRIMITIVE SIZE LIMITS: raster_tri skips a triangle whose
+  |dx| >= 1024 or |dy| >= 512 engine px (gpu_sw_backend.cpp:452-455,
+  gpu_types.h:16) — the same limit as the console.
+- THE --env-fx REFRESH: the shipped GLBs gained the overlay-bound
+  fire/glass/blood SH1X.envEffects blocks (the DR/DRU/SU water blocks are
+  refused by family and never touched). The fire/glass/blood rows:
+  MAP0_S01 Glass, MAP1_S05 Fire|Ef, MAP3_S05/MAP4_S01 Fire, MAP4_S05 Blood.
+- THE FIRE PARTICLE FAMILY (src/sh1_fire.c + fire_tim_data.h): the
+  fire.c func_64/func_68 spawn/advance/draw ported verbatim (the buffer
+  450/500 by overlay, the state/kind/tier/flags/age fields, the sizeNum
+  scaling, the ABR-3 add, the FIRE.TIM sheet extracted by
+  tools/extract_fire_tim.py), gated on the SH1X.envEffects Fire flag.
+  VERIFIED: the fire boots on ER0401 (MAP4_S01), HU01FF (MAP3_S05) and
+  SU00FF (MAP1_S05 Fire|Ef); the SU00FF boiler render shows the lit
+  boiler; the dump shows the live particles (450/500 buffer, the drawn
+  prims). The build is 0-warning; the camtrack harness 30/30; the water
+  reference render is unchanged in composition.
+- THE TWINS: the 60 GLBs are synced (the corrected cameras + the
+  envEffects); the twin ENGINE TUs (the renderer/fire) are NOT yet ported
+  — the wallpaper/lively sh1_render.c/sh1_water.c/sh1_scene.c have
+  diverged by ~370/440/310 diff lines and need the W68-style seam sync
+  (the immediate next step; the PoC — the owner's test target — has the
+  complete engine).
+- THE FRESH PHOTO SET (download/photos_2026-12-05_w77/, 5 files): the
+  SU00FF fire, the near-plane stretch, the water after the renderer merge,
+  APU00FF after D1 (zone 8 gone), HP00FF after D2 (zone 26 recovered).
