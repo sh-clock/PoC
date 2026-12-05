@@ -359,7 +359,17 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         if not isinstance(cx, int) or not isinstance(cz, int):
             raise SystemExit(f"{path}: SH1X.header.chunkX/chunkZ missing — "
                              "cannot derive the room-local cameras")
-        fresh = ipd2gltf._room_cameras(room, cx, cz)
+        # W77 (audit D1): the room's collision extent — the camera spots
+        # must lie inside the room's own walkable geometry.
+        _col = sh1x.get("collision")
+        _geo = None
+        if isinstance(_col, dict) and _col.get("splitVertices"):
+            _px, _pz = _col.get("positionX", 0), _col.get("positionZ", 0)
+            _xs = [(_px + v["x"]) / 256.0 for v in _col["splitVertices"]]
+            _zs = [(_pz + v["z"]) / 256.0 for v in _col["splitVertices"]]
+            if _xs and _zs:
+                _geo = (min(_xs), max(_xs), min(_zs), max(_zs))
+        fresh = ipd2gltf._room_cameras(room, cx, cz, geo_bounds=_geo)
         old = sh1x.get("cameras")
         if fresh is None and old is not None:
             raise SystemExit(f"{path}: has SH1X.cameras but the current "

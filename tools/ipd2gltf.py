@@ -6220,7 +6220,7 @@ def _camera_roads():
 def _cr_lens_idx(name):
     return _LENS_FLARE_INT.get(name, 0)
 
-def _room_cameras(room_name, chunk_x=None, chunk_z=None):
+def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None):
     """v50 (W70): SH1X.cameras — the game's OWN fixed camera system for
     the room, copied VERBATIM from the decomp tables into the GLB EXTRAs
     (the owner's order: 'copy specific fixed angles (EXTRAS FIELD) and
@@ -6285,10 +6285,14 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None):
         spot = None
         if spots is not None:
             sw = z["sw"]
-            lo_x = max(sw[0], spots[0] - M)
-            hi_x = min(sw[1], spots[1] + M)
-            lo_z = max(sw[2], spots[2] - M)
-            hi_z = min(sw[3], spots[3] + M)
+            # W77 (audit D2): normalise an inverted rect (the decomp data
+            # carries min>max records; the C treats them as a band).
+            sx0, sx1 = min(sw[0], sw[1]), max(sw[0], sw[1])
+            sz0, sz1 = min(sw[2], sw[3]), max(sw[2], sw[3])
+            lo_x = max(sx0, spots[0] - M)
+            hi_x = min(sx1, spots[1] + M)
+            lo_z = max(sz0, spots[2] - M)
+            hi_z = min(sz1, spots[3] + M)
             if hi_x < lo_x or hi_z < lo_z:
                 continue          # the switch zone never enters this room
             spot = ((lo_x + hi_x) / 2.0, (lo_z + hi_z) / 2.0)
@@ -6301,6 +6305,17 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None):
         r = _cr.derive_zone_camera(zones, i, spot=spot, bounds=bounds)
         if r is None:
             continue              # through-door (live rail) / math failure
+        # W77 (audit D1): the representative SPOT must lie inside the
+        # room's own collision geometry (the walkable extent), not merely
+        # the 40 m chunk — the chunk filter alone admitted neighbouring-
+        # chunk zones whose sw only touches the seam (APU00FF zone 8,
+        # SCFD00 zone 15), shipping a camera that looks away from the
+        # room. A 1 m margin tolerates the seam vertices.
+        if geo_bounds is not None:
+            gx0, gx1, gz0, gz1 = geo_bounds
+            if not (gx0 - 1.0 <= r["spot"][0] <= gx1 + 1.0 and
+                    gz0 - 1.0 <= r["spot"][1] <= gz1 + 1.0):
+                continue
         fixed.append((z, r))
     # FIX_ANG first (the specific fixed angles), then the chase family
     fixed.sort(key=lambda zr: 0 if zr[0]["cam_mv_type"] == "VC_MV_FIX_ANG"
@@ -6537,7 +6552,17 @@ def build_sh1x(room, resolver, report, known_rooms=None):
     # derived GLB-space fixedAngle cameras. Consumers:
     # the PoC --fixcam / camdat fixCam resolution + the camtrack editor's
     # suggestions. Absent table / unbound room -> nothing (no-op).
-    rcams = _room_cameras(room.name, room.x_pos, room.y_pos)
+    # W77 (audit D1): the room's collision extent (decomp meters) — the
+    # camera spots must lie inside the room's own walkable geometry.
+    _geo = None
+    _col = sh1x.get("collision")
+    if isinstance(_col, dict) and _col.get("splitVertices"):
+        _px, _pz = _col.get("positionX", 0), _col.get("positionZ", 0)
+        _xs = [(_px + v["x"]) / 256.0 for v in _col["splitVertices"]]
+        _zs = [(_pz + v["z"]) / 256.0 for v in _col["splitVertices"]]
+        if _xs and _zs:
+            _geo = (min(_xs), max(_xs), min(_zs), max(_zs))
+    rcams = _room_cameras(room.name, room.x_pos, room.y_pos, geo_bounds=_geo)
     if rcams is not None:
         sh1x["cameras"] = rcams
     pa = _room_prop_anims(room.name)
