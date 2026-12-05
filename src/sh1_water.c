@@ -1829,7 +1829,14 @@ static inline float sh_particle_pos_q8_snap(float pos_q12) {
  * the same saturate-INT_MAX-drops verdicts the PS1 PushSZ chain would
  * produce. (The snow ground-grid gnx/gnz casts and the chunkX*10240
  * multiply are the same hostile class but took their own minimal
- * domain/wrap guards — see those sites.) */
+ * domain/wrap guards — see those sites.)
+ * w77: the behind-camera SENTINEL (z = -1e9) is GONE — transform_item2 now
+ * gives a behind vertex the PS1's saturated SZ3 = 0 and PushSXY screen
+ * edge (the no-near-clip stretch), so the negative-overflow half of this
+ * family no longer occurs on the shipped corpus. sh_f2i_sat stays: it is
+ * the cvt.w.s model for the remaining HOSTILE far-vertex class (positive
+ * overflow) and the NaN case, and every depth conversion keeps it so the
+ * verdicts remain defined on any input. */
 static int sh_f2i_sat(float v) {
     if (v != v) return INT_MAX;              /* NaN -> 0x7FFFFFFF (MIPS FPU) */
     if (v >= 2147483648.0f) return INT_MAX;  /* cvt.w.s saturates, no UB */
@@ -2657,9 +2664,18 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 const RVert *VA = xv + it->vbase + vi[0];
                 const RVert *VB = xv + it->vbase + vi[1];
                 const RVert *VC = xv + it->vbase + vi[2];
-                if (VA->sx < -1e8f || VB->sx < -1e8f || VC->sx < -1e8f) {
-                    bad = 1;   /* behind camera — raster skips these anyway */
-                } else {
+                /* w77: no behind-camera sentinel exists any more (the PS1
+                 * stretch, transform_item2) — a behind corner carries its
+                 * PushSXY-saturated SXY exactly like the GTE, and NCLIP reads
+                 * the SXY FIFO (gte.cpp:900-911), so the cull below runs on
+                 * the saturated coordinates verbatim: a stretched quad that
+                 * winds backwards on screen is culled like the hardware's,
+                 * one that winds forwards draws stretched. An ALL-behind quad
+                 * (every corner saturated, OTZ 0) is dropped by the MAX-vertex
+                 * bucket test below either way. The old `sx < -1e8f` pre-check
+                 * dropped every quad with ONE behind corner — the near-plane
+                 * clip the PS1 never does. */
+                {
                     float n1 = (VB->sx - VA->sx) * (VC->sy - VA->sy) -
                                (VC->sx - VA->sx) * (VB->sy - VA->sy);
                     if (n1 >= 0.0f) {
@@ -2708,10 +2724,16 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                         int q8 = sh_f2i_sat(floorf(xv[it->vbase + vi[q]].z * 256.0f));
                         /* v6 (W63): defined saturated conversion — the
                          * 4th corner's sx is never checked (only VA/VB/VC
-                         * above), so a behind-camera VD feeds its -1e9
-                         * sentinel here (SU0203 t=5.5 fired UBSAN on the
-                         * raw cast); the saturated INT_MIN keeps the
-                         * practical drop it always had. */
+                         * above), so a behind-camera VD used to feed its
+                         * -1e9 sentinel here (SU0203 t=5.5 fired UBSAN on
+                         * the raw cast); the saturated INT_MIN kept the
+                         * practical drop it always had. w77: a behind corner
+                         * now carries the GTE's own SZ3 = 0 saturation
+                         * (PushSZ, gte.cpp:382-399) — it simply never wins
+                         * the MAX, exactly the engine's gte_stsz3 FIFO; the
+                         * quad keeps its front corners' bucket and stretches
+                         * (an ALL-behind quad has mz 0 -> skipped, the
+                         * engine's `OTZ <= 0 -> skip'). */
                         if (q8 > mz) mz = q8;
                     }
                     if (mz > 0 && mz <= farCullQ8) {    /* engine: <=0 skip; >field_1C skip */
@@ -2805,11 +2827,13 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
             }
             continue;
         }
-        /* kind 0: one OT quad — draw ITS triangles (v13 per-tri culls kept
-         * verbatim: near-plane discard, far cull — now redundant for the
-         * per-quad far cull at entry creation, kept as a defensive guard —
-         * and index guards). The ORDER (this loop's sequence) is the
-         * engine's OT walk. v15: the raster pass follows the MATERIAL —
+        /* kind 0: one OT quad — draw ITS triangles (the v13 per-tri guards:
+         * the near-plane discard — now the --modern pipeline's only; the PS1
+         * stretch path submits stretched triangles, w77 — the far cull,
+         * redundant for the per-quad far cull at entry creation and kept as
+         * a defensive guard, and the index guards). The ORDER (this loop's
+         * sequence) is the engine's OT walk. v15: the raster pass follows
+         * the MATERIAL —
          * OPAQUE quads write the flake-occlusion depth reference (the
          * engine's non-STP prims); MASK/BLEND quads keep the per-texel
          * 0x0000 hole rule and write no depth (the engine STP prim pair). */
@@ -2897,7 +2921,25 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
             if (ia >= (uint32_t)it->vcount || ib >= (uint32_t)it->vcount ||
                 ic >= (uint32_t)it->vcount) continue;
             RVert *a = xv + it->vbase + ia, *b = xv + it->vbase + ib, *c = xv + it->vbase + ic;
-            if (a->z <= 0.05f || b->z <= 0.05f || c->z <= 0.05f) continue;
+            /* w77 — THE PS1 HAS NO NEAR PLANE. In ps1 mode a triangle is
+             * submitted with whatever SXY its corners carry: a behind-camera
+             * corner sits at the PushSXY saturation edge with SZ3 = 0
+             * (transform_item2; gte.cpp:382-399/416-420/353-380) and the
+             * triangle STRETCHES to it — the GPU draws it (both windings, no
+             * cull) unless it is degenerate (area 0) or exceeds the 1024x512
+             * primitive size limit, both decided in raster_tri exactly like
+             * swanstation's software GPU. The quad-level OT cull at entry
+             * creation already carries the ENGINE's verdicts: an all-behind
+             * quad has MAX-vertex OTZ 0 (`mz > 0' / the billboard anchor's
+             * `> 32') and never reaches this loop; a partially-behind quad
+             * is bucketed on its front corners and drawn stretched. The old
+             * `z <= 0.05' per-triangle discard was the near-plane CLIP the
+             * hardware never does (it also dropped vertices the engine
+             * draws: anything nearer than 5 cm). The --modern pipeline keeps
+             * the discard: its perspective-correct 1/z interpolation divides
+             * by the corner depth, which a saturated SZ3 = 0 corner zeroes. */
+            if (!R->opts.ps1 && (a->z <= 0.05f || b->z <= 0.05f || c->z <= 0.05f))
+                continue;
             {   /* engine far cull: max vertex SZ (Q8) > field_1C -> drop
                  * (per-quad at entry creation since v15; this per-tri guard
                  * is redundant for the OPAQUE/BLEND entries — their creation
