@@ -6617,6 +6617,60 @@ Content (vs the decomp map data):
 - scripts/derive_room_env.py (the room_env_table generator) is missing
   from the tree (the table is not reproducible).
 
+
+# SESSION W75 (a6) — THE W74 PHOTO-SET REGENERATION + THE RECORD CORRECTIONS
+
+The W74 photo set (download/photos_2026-12-04_w74_anim_defaults/, 24 scenes +
+2 sheets) was committed nowhere (the phantom-asset class, 7th occurrence — the
+W73 precedent: regenerate at the landed head, pixel-verify, land with a
+provenance note). REGENERATED at PoC main b09d18b (clean worktree; make 0
+warnings): every RUN_ANIMS-matrix room rendered at its DEFAULT environment
+(--no-camdat-env — the GLB's own SH1X.env pair; no CLI pair, no --night) with
+its RUN_ANIMS camera, the deterministic --shot t=6, --no-hud. The set + the
+per-render commands land in download/photos_2026-12-04_w74_anim_defaults/
+(renders 01-24 + sheet1/sheet2 + MANIFEST.txt).
+
+Pixel-verified (mean luminance 0-255; full stats in the PR):
+- DARK (correct, 20 of the 21 dark-classified scenes): SU0203, SPU0100,
+  APU00FF, APUFFFE, APU0002, SPU0401, SCFE00, SUFE00, ERFDFE, ER02FC, ERFCFC,
+  ER03FD, ER01FE, ER00FE, DRU0100, DR0000, DR01FE (water dark — no daytime
+  water), SU00FF, SUFFFE, SPU03FD — means 24.2-59.4, all boot night/nightmare
+  presets ({7,4} x9, {6,3} x9, {9,9} x2; runtime boot-pair logs), the bright
+  pockets are flashlights/lit TVs/lamps. VLM (both contact sheets): all
+  NIGHT/DARK.
+- DAY (correct): THRF906 (mean 44.6, gray-lit fog/sky, no beam), THRF9FD
+  (56.2, bright gray fog), HP0100 (97.1, uniformly lit; boots the room's own
+  {2,2} — the W73 leak fix holds at runtime). VLM: all DAY/DAYLIGHT.
+- CORRECTION (W74 section 1): ER0201 is NOT dark/night at the DEFAULT env.
+  Its room-original SH1X.env pair is {2,2} (MAP0_S02 field_16=1) — the
+  interior-day preset boot, the SAME pair semantics as HP0100's DAY render;
+  the identical pair means no dark-room signature, no auto-flashlight
+  (runtime: "engine env: pair {2,2} [flashlight unavailable]"). Pixel proof:
+  default mean 52.1 (26.2% of pixels > 60) vs --night 29.7 and --envpair 7,4
+  28.0 — the dark looks are the camdat-authored {7,4} (the shipped wallpaper/
+  lively fix, verified in both camdats: dayEnv 7 / nightEnv 4) or --night,
+  NOT the default env. The W74 section 1 "DARK/NIGHT (correct) ... ER0201"
+  and "NO daylight nightmare-only scene" overstate: at the GLB's own default,
+  ER0201 boots the day-interior preset (dim-looking only from the room's dark
+  textures); the never-daylight guarantee lives at the camdat layer. (The
+  section 2 camdat fix itself is correct and unchanged.)
+- Wording nit: "Every glbs_anim scene" — 24 of the 28 glbs_anim GLBs (the
+  RUN_ANIMS matrix). Not rendered: ERFDFF, HP0101, HP01FF (0 anims), SU0001
+  (families covered by other rooms).
+- The "25 slideDoor" repeat (W74 section 3) re-verified once against the
+  decomp: 24 slideDoor + 1 stoneChoreo (the #302 correction; map7_s01_2.c:
+  2177-2192 the 6 door nodes x 2 event-479 states, :2444-2451 the 2 chunk
+  adds; STONE the 25th). Do not double-count.
+- Harnesses re-run at the landed head: the camtrack harness 30/30 (ALL 30
+  TRACKS MATCH, 12,030 rows, worst rel err 8.41e-07); the wallpaper anim
+  suite 25/25 (0 failures; the host build still carries its 1 pre-#88
+  warning, sh1_hud.c:150).
+- Branch state re-verified live: everything on the three remotes is exactly
+  {main/default} U {upstream-protected} U {open-PR branches (PoC#302 /
+  wallpaper#88 / lively#35, all OPEN)} U {audit/w74-truths-family, the
+  planned-superseded}; zero non-protected stragglers. The exact "12 deleted"
+  count is not independently re-provable from the remote (deleted refs leave
+  no trace); the ledgers document 14-15 stale names across the W72 era.
 # SESSION W76 — THE WEATHER COMPILE GATE + THE PER-ZONE LENS FLARE (the owner's implement-the-missed-additions order)
 
 ## 1. THE PER-OVERLAY WEATHER COMPILE GATE (the "rain in Nowhere" fix)

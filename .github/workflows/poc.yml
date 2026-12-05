@@ -55,6 +55,29 @@ jobs:
           set -e
           git config user.name  "sh1-release-bot"
           git config user.email "sh1-release-bot@users.noreply.github.com"
+          # W75-a5 guard (the v33.97 lesson): a push whose range itself
+          # modified version.txt (a manual in-commit bump, e.g. 3a3b978
+          # setting 33.97 in the W70 landing) arrives here with CUR=33.97,
+          # so NEW=33.98 and this job tags v33.98 ONLY — the manually set
+          # version is never a tag candidate and ends up with NO tag and
+          # NO release (the v33.97 / v33.63-69 / v33.73 / v33.35 / v33.33 /
+          # v33.12 / v33.8 gaps, all manual bumps). Fail LOUDLY instead of
+          # silently skipping a version number.
+          BEFORE='${{ github.event.before }}'
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            BEFORE=$(git rev-parse HEAD^)
+          else
+            git fetch -q origin "$BEFORE" || BEFORE=$(git rev-parse HEAD^)
+          fi
+          if ! git diff --quiet "$BEFORE" HEAD -- version.txt; then
+            echo "FATAL: the pushed range itself modified version.txt (a manual"
+            echo "version bump). This job only ever tags the bot-computed CUR+1,"
+            echo "so the manually set version would be skipped with no tag and no"
+            echo "release (the v33.97 class). Tag the manual version yourself (the"
+            echo "value now in version.txt) or drop the manual bump from the pushed"
+            echo "commits and push again."
+            exit 1
+          fi
           # v53 repair (the v33.51 orphaned-tag lesson): a push landing
           # between this run's checkout and its `git push` made the loser's
           # main-push fail while its tag-push SUCCEEDED (independent refs) —
