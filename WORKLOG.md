@@ -7230,3 +7230,67 @@ with cameras (DR01FE — the water map — is 4/4 chase previews).
   chunk; the map-load evidence (which overlay is active in those rooms) is
   still unproven; none of the three is in the shipped corpus.
 - The twins need the sh1_scene.c parse + the 92-GLB + camtrack.html sync.
+
+## W76 SECONDARY AUDIT — THE RECORD TRUTHS + THE WAVE-3 LEDGER (re-anchored at the post-W79 main)
+Corrections to the audited entries above (history left as written; evidence:
+agents/w76-*/FINDINGS.md under the W76 audit records, re-derived at PoC
+edfcb4b -> 485384d -> 4c31a75 / wallpaper d3684f0 / lively 2996233e5f):
+1. The W75 (34) + W77 (5) photo sets were committed NOWHERE at their cited
+   landings (the phantom-asset occurrences #8 and #9) — the W73/W74 sets
+   now ride main via the #303/#304 merges; the W75/W77 sets remain
+   unlanded (the regeneration recipes are in the W76 audit records).
+2. W76's RAIN-family note "MAP6_S00/S06_S03" should read "MAP6_S00/S03"
+   (particle.c:70-73; MAP6_S06 is in neither list — data unaffected).
+3. W77's "21 records with min>max" = 20 x/z-inverted records in the 43
+   camera-path tables (+ 4 lim_rd_hy-inverted rec-76 records).
+4. W76's "the 43 per-map map_points.h" = 42 .h tables + map0_s00's .inc
+   (closed by W78's fd370b0).
+5. The W77 "~370/440/310 diff lines" seam numbers are the wallpaper
+   twin's (366/441/308); lively diverges less (306/288/119).
+6. The W78 twin engine sync is FAITHFUL: sh1_fire.c/sh1_water.c/
+   sh1_render.c/sh1_scene.c/sh1_platform.c byte-identical in BOTH twins;
+   3 recorded seams: frame_scale_nearest absent twin-side (the W78 4:3
+   presentation), fixcamLensFlare absent twin-side (the declared-open G4
+   twin cell), and the --r2shot pan= sscanf which the twins keep but the
+   PoC lost in the eb9b588 merge.
+7. The W76-a5 fire audit's ABR-0 blend component is superseded by the
+   W79 fogstp landing's D6 fix (now on main: (f5+b5-((f5^b5)&1))>>1 =
+   the same floor((f+b)/2) per channel, engine-exact) — the W76 fire PRs
+   deliberately drop that component.
+8. The glbs_extras_refresh --env-fx gate diffs output vs its own input:
+   a pre-existing input tamper is invisible to the whitelist (the family
+   gates DO refuse). A --strict input-verification mode is the design
+   candidate (the primary's call).
+9. Room re-emits the refresh tool correctly REFUSES: SPU0100/SPU0301/
+   SPU03FD (the pre-v36 REF_NEAR tvNoise vintage) + ER0201 (the corrected
+   MAP5_S03 serving — preset pair {7,4}, weather snow, the derived
+   cameras-source/collision-trigger/mapData re-bindings; mapLink.neighbors
+   is known_rooms-dependent so the re-emit needs the full-corpus converter
+   context). The enumerated field-level delta + the CDN fetch recipe
+   (ER0201.IPD + ER_MTRM1/2/H from /sh1/BG) are in the W76 audit records.
+
+## THE WAVE-3 PR LEDGER (the secondary-audit wave's releases; all for the
+primary's review — never self-merged, never force-pushed)
+- PoC#305 audit/w76-none-parse-gate — the "none" weather-compile parse
+  gate (no rain in Nowhere)
+- PoC#306 audit/w76-fire-accuracy — flameC tpage 0x6D + the spawn RNG
+  draw order
+- PoC#307 audit/w76-anims-gate-corpus (SUPERSEDED by the -rebased branch
+  below after the W79 main move) — the vintage-drift gate + the 8-room
+  corpus refresh
+- PoC#308 audit/w76-room-env-serving — the 7 serving-overlay corrections
+  + the {7,4} camtrack ground-truth note
+- PoC#309 audit/w76-record-truths-rebased (SUPERSEDED by this branch —
+  the #304 merge made its 3 replayed commits redundant)
+- PoC#310 audit/w76-fire-blit-limits — the fire quad's 1024x512 GPU
+  primitive limits (was stacked on w79-fogstp; now a single commit on
+  main's history)
+- wallpaper#90 audit/w76-twin-fixes — the gate + the fire fixes + the
+  8-room corpus sync (the 485384d-vintage GLBs — the twins need the W79
+  engine + corpus sync BEFORE the W79-schema GLBs; the primary's
+  sequencing)
+- lively#37 audit/w76-twin-fixes — the same + the 2.zip re-sync
+- THE 7-GOAL STATE at the wave-3 release: G1-G3, G5, G6, G7 all hold
+  (re-verified); G4 upgraded PoC-side (the per-zone --fixcam flare) with
+  the twins' flare + the camtrack per-track flare still the declared
+  open cells.
