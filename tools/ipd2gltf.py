@@ -2308,7 +2308,8 @@ _FIRE_TEX_SRC = (
     "v=120, clutX=224, clutY=8}: pixels -> VRAM page 13 x=832 y=120 (4bpp), "
     "CLUT rows -> (224,8)/(224,9)) + fire.c sharedFunc_800CB040/800CB884 "
     "(the packed UV/tpage writes decoded to the regions below). Consumers "
-    "draw the flames with tpage 0x6D/0x6E (page 13/14, 4bpp, ABR-3 B+F/4), "
+    "draw the flames with tpage 0x6D (page 13, 4bpp, ABR-3 B+F/4 — every "
+    "tier: the u1 packed store's tpage word is 0x006D in all branches), "
     "the state-10 puff + state-9 ember with tpage 0x4D (ABR-2 B-F) and the "
     "state-11 smoke with tpage 0x0D (ABR-0 B/2+F/2); clut words 0x20E "
     "(row 0, (224,8)) / 0x24E (row 1, (224,9))."
@@ -2323,9 +2324,12 @@ def _room_fire_tex(room_name, resolver, report):
     Fire). The engine uploads the image at VRAM (832,120) (D_800A9094.v =
     120, env_effects.c:209-212) and the two CLUT rows at (224,8)/(224,9);
     the sprite UVs below are SHEET-relative (u = VRAM x - 832, v = VRAM y
-    - 120), so the sheet must be >= 192 x 136 texels for every region the
-    draw code addresses (the third flame column rides tpage 0x6E = VRAM
-    x 896..959 + u 64..127 = sheet u 128..191). A missing FIRE.TIM resolves
+    - 120), so the sheet must be >= 128 x 136 texels for every region the
+    draw code addresses (every flame tier rides tpage 0x6D = VRAM page 13;
+    tier-2 = u 64..127 v 192..255, the same u column as flameB one band
+    lower — the u1 store's tpage word is 0x006D in both branches,
+    fire.c:178-181; u 128..191 is dead space, the array keeps 192 wide for
+    shape stability). A missing FIRE.TIM resolves
     to None (the consumer's documented procedural fallback sheet)."""
     entry = None
     try:
@@ -2365,7 +2369,7 @@ def _room_fire_tex(room_name, resolver, report):
         "vram": {"pixelX": 832, "pixelY": 120, "clutX": 224, "clutY": 8,
                  "note": "NTSC D_800A9094 upload (data.c:114; v overridden "
                          "to 120 by the Fire case, env_effects.c:210)"},
-        "tpages": {"flameA": 0x6D, "flameB": 0x6E, "puffEmber": 0x4D,
+        "tpages": {"flameA": 0x6D, "flameB": 0x6D, "puffEmber": 0x4D,
                    "smoke": 0x0D},
         "clutWords": [0x20E, 0x24E],
         "regions": {
@@ -2384,10 +2388,13 @@ def _room_fire_tex(room_name, resolver, report):
             "flameB": {"u": [64, 127], "v": [8, 71], "clutWord": 0x20E,
                        "tpage": 0x6D,
                        "src": "800CB040 field_B == 2 (u 64..127, v 128..191)"},
-            "flameC": {"u": [128, 191], "v": [72, 135], "clutWord": 0x20E,
-                       "tpage": 0x6E,
-                       "src": "800CB040 field_B >= 3 (tpage 0x6E u 64..127 "
-                              "= sheet 128..191, v 192..255)"},
+            "flameC": {"u": [64, 127], "v": [72, 135], "clutWord": 0x20E,
+                       "tpage": 0x6D,
+                       "src": "800CB040 field_B >= 3 (tpage 0x6D u 64..127 "
+                              "= sheet 64..127, v 192..255 — the SAME u "
+                              "column as flameB one band lower; the u1 "
+                              "store's tpage word is 0x006D in both "
+                              "branches, fire.c:178-181)"},
             "ember": {"u": [0, 63], "v": [72, 135], "clutWord": 0x24E,
                       "tpage": 0x4D,
                       "src": "800CB884 state 9 (u 0..63, v 192..255, clut "
