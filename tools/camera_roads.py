@@ -876,9 +876,17 @@ def derive_zone_camera(entries, zi, spot=None, bounds=None):
             fx, fz = x + math.sin(_rad(yaw)), z + math.cos(_rad(yaw))
         else:
             # the road long axis: the bigger of the rd rect's extents
-            # (x-extent -> yaw 90 = +X; z-extent -> yaw 0 = +Z)
+            # (x-extent -> yaw 90 = +X; z-extent -> yaw 0 = +Z). W77
+            # (audit D4): a POINT rd (rx == rz == 0 — the fixed-position
+            # Harry-tracking cameras) has no long axis; the old default
+            # (+X) was arbitrary and swung the aim by up to 28 deg. Use
+            # the switch area's long axis instead (the room layout the
+            # player walks).
             rx = e["rd"][1] - e["rd"][0]
             rz = e["rd"][3] - e["rd"][2]
+            if rx == 0.0 and rz == 0.0:
+                rx = e["sw"][1] - e["sw"][0]
+                rz = e["sw"][3] - e["sw"][2]
             yaw = 90.0 if rx >= rz else 0.0
             fx, fz = x + math.sin(_rad(yaw)), z + math.cos(_rad(yaw))
         return settled_camera(entries, (x, -hy, -z), (fx, -fz))
@@ -892,7 +900,13 @@ def derive_zone_camera(entries, zi, spot=None, bounds=None):
         # the zone's own sw (clamped to the room chunk when room-local)
         # for the first spot it wins
         sw = e["sw"]
-        sx0, sx1, sz0, sz1 = sw[0], sw[1], sw[2], sw[3]
+        # W77 (audit D2): the decomp data carries 21 INVERTED rects
+        # (min_hz > max_hz etc.); the C's hi<p / p<lo branches
+        # (vc_main.c:2990-3011) treat them as a reachable band, not an
+        # empty area — normalise for the scan (the emitted zones stay
+        # verbatim).
+        sx0, sx1 = min(sw[0], sw[1]), max(sw[0], sw[1])
+        sz0, sz1 = min(sw[2], sw[3]), max(sw[2], sw[3])
         if bounds is not None:
             sx0, sx1 = max(sx0, bounds[0]), min(sx1, bounds[1])
             sz0, sz1 = max(sz0, bounds[2]), min(sz1, bounds[3])

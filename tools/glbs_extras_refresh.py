@@ -70,6 +70,16 @@ original conversion corpus (the full room roster that also feeds the
 mapLink neighbor derivation) is no longer available — the GLB itself is
 the byte-identical IPD+TIM source (tools/tests/sh1x_roundtrip.py proof).
 
+W77 (--env-fx): the shipped GLBs predate the W76 overlay-bound effect
+texture emission (ipd2gltf._OVERLAY_ENV_FX / _room_env_fx — MAP0_S01
+Glass, MAP1_S05 Fire|Ef, MAP3_S05/MAP4_S01 Fire, MAP4_S05 Blood), so the
+rooms of those overlays carry NO SH1X.envEffects. The mode ADDS the block
+through the ripper's own _room_env_fx(room) for ONLY those families
+(ENV_FX_ALLOWED_FAMILIES); the DR/DRU/SU water blocks (WaterRefract /
+Water, the DR_WAVE / WATER.TIM payload carriers) are never touched — the
+mode has no resolver and refuses them by family name. The intended diff
+for this mode is exactly /scenes[0]/extras/SH1X/envEffects.
+
 Per file it prints the intended delta and exits non-zero on ANY unexpected
 difference (the JSON chunk must round-trip byte-identically apart from the
 declared fields).
@@ -96,6 +106,17 @@ CHUNK_BIN = 0x004E4942
 
 ENV_ALLOWED_FIELDS = ("weather", "src", "particleCompile")   # W63-f3 + W76
 PLM_ALLOWED_FIELDS = ("version", "isLoaded")  # W63-v4a: the ONLY editable plm fields
+# W77: the --env-fx mode. The shipped GLBs predate the W76 ripper change
+# that emits the OVERLAY-bound effect textures (ipd2gltf._OVERLAY_ENV_FX /
+# _room_env_fx: MAP0_S01 Glass, MAP1_S05 Fire|Ef, MAP3_S05/MAP4_S01 Fire,
+# MAP4_S05 Blood) — they carry NO SH1X.envEffects for those rooms. The
+# mode ADDS/refreshes the block through the ripper's own _room_env_fx(room)
+# for ONLY those families. The DR/DRU/SU water blocks (effectTexFlag
+# WaterRefract / Water — the DR_WAVE / WATER.TIM payload carriers) are
+# NEVER touched: their emission needs the resolver payload the refresh has
+# no source for, and the family gate below refuses them by name.
+ENV_FX_ALLOWED_FAMILIES = ("Fire", "Fire|Ef", "Glass", "Blood")
+ENV_FX_PATH = "/scenes[0]/extras/SH1X/envEffects"
 # W68-a6: the ONLY removable W59-vintage env key (REMOVED kind) — the
 # 18/60 corpus-uniformity fix; no emitter produces it, no engine reads it
 _W59_PARTICLE_COMPILE = re.compile(
@@ -156,7 +177,8 @@ def walk_diff(a, b, path="", out=None):
     return out
 
 
-def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_mapdata=False):
+def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_mapdata=False,
+            do_env_fx=False):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -167,6 +189,49 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
     sh1x = js["scenes"][0]["extras"]["SH1X"]
     room = sh1x["room"]
     intended = []
+
+    # ---- W77: SH1X.envEffects ADD/refresh (the overlay-bound fire/glass/
+    # blood families only — see ENV_FX_ALLOWED_FAMILIES) ----
+    if do_env_fx:
+        # no resolver: the overlay families carry no payload (unlike the
+        # DR_WAVE waterRefract block, which this mode must never produce)
+        fresh, _zones = ipd2gltf._room_env_fx(room)
+        fam = (fresh or {}).get("effectTexFlag")
+        overlay = (sh1x.get("env") or {}).get("overlay")
+        old = sh1x.get("envEffects")
+        if old is not None and not isinstance(old, dict):
+            raise SystemExit(f"{path}: SH1X.envEffects is not an object - refusing")
+        old_fam = old.get("effectTexFlag") if isinstance(old, dict) else None
+        if fam in ENV_FX_ALLOWED_FAMILIES:
+            if old_fam is not None and old_fam not in ENV_FX_ALLOWED_FAMILIES:
+                raise SystemExit(f"{path}: SH1X.envEffects is a {old_fam!r} block "
+                                 f"but the table now emits {fam!r} - --env-fx never "
+                                 "touches a water block; re-emit the room")
+            if old is None:
+                intended.append(f"envEffects + {fam} (tim {fresh['tim']}, "
+                                f"eventFlag {fresh['eventFlag']}, overlay {overlay})")
+                # the ripper's own emission order (build_sh1x: envEffects
+                # follows plm, precedes waterZones/env/...) so a re-rip of
+                # the room serializes the SAME key order.
+                rebuilt = {}
+                for k, v in sh1x.items():
+                    rebuilt[k] = v
+                    if k == "plm":
+                        rebuilt["envEffects"] = fresh
+                if "envEffects" not in rebuilt:
+                    rebuilt["envEffects"] = fresh
+                sh1x.clear()
+                sh1x.update(rebuilt)
+            elif json.dumps(old, sort_keys=True) != json.dumps(fresh, sort_keys=True):
+                intended.append(f"envEffects refresh (vintage drift -> {fam}, "
+                                f"tim {fresh['tim']}, eventFlag {fresh['eventFlag']})")
+                sh1x["envEffects"] = fresh
+        elif old_fam in ENV_FX_ALLOWED_FAMILIES:
+            raise SystemExit(f"{path}: has a {old_fam!r} envEffects block but the "
+                             f"current table emits {fam!r} for overlay {overlay} "
+                             "- vintage drift; re-emit the room")
+        # else: not an overlay-family room (no block, or a DR/DRU/SU water
+        # block the mode must leave byte-identical) -> nothing to do
 
     # ---- SH1X.env refresh (the W59 table fix rides through _room_env) ----
     if do_env:
@@ -294,7 +359,17 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         if not isinstance(cx, int) or not isinstance(cz, int):
             raise SystemExit(f"{path}: SH1X.header.chunkX/chunkZ missing — "
                              "cannot derive the room-local cameras")
-        fresh = ipd2gltf._room_cameras(room, cx, cz)
+        # W77 (audit D1): the room's collision extent — the camera spots
+        # must lie inside the room's own walkable geometry.
+        _col = sh1x.get("collision")
+        _geo = None
+        if isinstance(_col, dict) and _col.get("splitVertices"):
+            _px, _pz = _col.get("positionX", 0), _col.get("positionZ", 0)
+            _xs = [(_px + v["x"]) / 256.0 for v in _col["splitVertices"]]
+            _zs = [(_pz + v["z"]) / 256.0 for v in _col["splitVertices"]]
+            if _xs and _zs:
+                _geo = (min(_xs), max(_xs), min(_zs), max(_zs))
+        fresh = ipd2gltf._room_cameras(room, cx, cz, geo_bounds=_geo)
         old = sh1x.get("cameras")
         if fresh is None and old is not None:
             raise SystemExit(f"{path}: has SH1X.cameras but the current "
@@ -376,6 +451,13 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         allowed += [x for x in d
                     if x[0].startswith("/scenes[0]/extras/SH1X/cameras")
                     and x[1] in ("ADDED", "LEN", "VAL", "TYPE")]
+    if do_env_fx:
+        # W77: the ONLY permitted delta is the SH1X.envEffects block itself
+        # (the ADD) or something inside it (a refresh); any other change —
+        # in particular under env / waterZones / waterTex or the DR/DRU/SU
+        # envEffects water blocks — refuses the write below.
+        allowed += [x for x in d if x[0] == ENV_FX_PATH or
+                    x[0].startswith(ENV_FX_PATH + "/")]
     bad = [x for x in d if x not in allowed]
     if bad or not d:
         for x in d:
@@ -420,17 +502,25 @@ def main():
                          "cameras from the decomp g_MapOverlayHdr.cameraPaths "
                          "tables — verbatim zones + derived fixedAngles; "
                          "tools/gen_camera_table.py)")
+    ap.add_argument("--env-fx", action="store_true",
+                    help="W77: ADD/refresh SH1X.envEffects from the ripper's "
+                         "_room_env_fx for the overlay-bound fire/glass/blood "
+                         "families ONLY (MAP0_S01 Glass, MAP1_S05 Fire|Ef, "
+                         "MAP3_S05/MAP4_S01 Fire, MAP4_S05 Blood); the DR/DRU/SU "
+                         "water blocks are never touched")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
     if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
-            args.w70_cams or args.map_data):
+            args.w70_cams or args.map_data or args.env_fx):
         ap.error("need --env and/or --anims and/or --plm and/or --v48 "
-                 "and/or --w59 and/or --w70-cams and/or --map-data")
+                 "and/or --w59 and/or --w70-cams and/or --map-data "
+                 "and/or --env-fx")
     changed = 0
     for p in args.glb:
         if refresh(p, args.env, args.anims, args.plm, args.v48, args.w59,
-                   args.w70_cams, args.write, do_mapdata=args.map_data):
+                   args.w70_cams, args.write, do_mapdata=args.map_data,
+                   do_env_fx=args.env_fx):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0

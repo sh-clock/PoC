@@ -6562,3 +6562,49 @@ the DMS/cutscene-mode work.
   billboard anchor bucket, the STP fog veil, the GPU size limits, the
   interlace, the CLUT/TWIN); (f) the camdat/wallpaper per-track lens
   flare.
+
+# SESSION W77 — THE FIXED-CAMERA DEEP AUDIT (the owner's "some are still wrong") + THE D1/D2/D4 FIXES
+
+## 1. THE CAMERA AUDIT (a dedicated agent; the decomp line-by-line + the shipped corpus)
+The fresh emission check passed (the table byte-identical to a fresh
+gen_camera_table run; 60/60 GLB cameras identical to a fresh
+_room_cameras emission), and the FIX_ANG eye is exact by construction for
+28/30 entries (mv_y_type SELF_VIEW, min_hy==max_hy, a point lim_rd — the
+C's clamps pin the eye; the one ranged-rd case ER0301 z12 re-derived by
+hand matches). The cameras above the ceiling mesh (DRFD00, the elevator
+rooms) are the game's authored rails (Q4(-7.5)/-6.0/-5.3) — not bugs. The
+REAL defects:
+- D1 (the neighbouring-chunk leak): the room filter tested lim_sw against
+  the 40 m chunk + a 0.5 m seam margin, never the room's own walkable
+  geometry. APU00FF zone 8 (sw only touches the seam; the spot 9.8 m from
+  the collision extent, the eye 10.3 m outside, looking AWAY from the
+  room) and SCFD00 zone 15 (the sw is the neighbouring chunk's) shipped
+  as room cameras. FIXED: _room_cameras takes the room's collision extent
+  (the split vertices + the IPD origin, decomp meters) and requires the
+  representative spot inside it (+1 m); the refresh tool computes the
+  same extent from the shipped SH1X.collision block. RESULT: APU00FF
+  -1 (zone 8 gone), SCFD00 -1 (zone 15 gone).
+- D2 (the inverted rects): the decomp carries 21 records with min>max
+  (e.g. MAP3_S01 zone 26 .min_hz=-18 > .max_hz=-20); the C's hi<p / p<lo
+  branches (vc_main.c:2990-3011) treat them as a reachable band, but the
+  ripper's hi<lo test dropped them. FIXED: the room filter and the derive
+  scan normalise the rect (the emitted zones stay verbatim). RESULT:
+  HP00FF gains its game camera zone 26 (roomZoneCount 0 -> 1); the same
+  fix will recover SCFDFE/SCFEFE (MAP1_S00 52/53), APUFFFF (MAP6_S04 7)
+  and RSR00FF (MAP5_S01 22) when those rooms are emitted.
+- D4 (the point-rd facing): a POINT lim_rd (rx==rz==0 — the
+  fixed-position Harry-tracking cameras) had no long axis, so the
+  representative facing defaulted to +X — arbitrary, swinging the aim by
+  up to 28 deg (27 shipped entries). FIXED: a point rd now uses the
+  switch area's long axis. (The SETTLE fixAng fields are two YAW
+  candidates (vc_main.c:2687-2705), not pitch/yaw — the
+  CAMERA_SYSTEM.md wording is corrected.)
+- D3 (documented, not changed): the ER tag has TWO disjoint camera
+  families (the 49-zone town-side family and the 67-zone MAP7 Nowhere
+  family; WorldMap_MakeGrid loads any same-tag IPD at the player's
+  chunk, so the ACTIVE overlay decides the table). ER0000/ER02FD/ERFFFE
+  are bound to a family with no zone at their chunk — none of the three
+  is in the shipped corpus; the binding fix needs the map-load evidence
+  for those rooms and is queued.
+- D5 (documented): APU0002/ER02FC/HP02FF have no zone in either family
+  (the game's vcNullNearRoad fallback) — 0 cameras is correct.
