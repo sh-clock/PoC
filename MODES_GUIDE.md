@@ -1,5 +1,24 @@
 # SH1 WORLD EFFECT MODES — THE DEFINITIVE FACT-BASED GUIDE (PoC v17 — the engine billboard color path)
 
+> **W78 note — THE AUTHENTIC 4:3 PRESENTATION (`--aspect43 [W]`):** the PS1
+> shows its 320x224 NTSC progressive framebuffer on a 4:3 TV. The GTE
+> projection is square-pixel (one focal length `H = gsScreenHeight = 224` for
+> both axes, `SetGeomScreen`, vc_util.c:20), so the stored 10:7 image is
+> stretched by the display: the pixel aspect ratio is
+> `(4/3) / (320/224) = 0.9333` — every pixel 7.14 % taller than wide. A raw
+> 320x224 PNG (viewed 1:1 or stretched to its own 10:7 shape) and a 16:9
+> `--res 640x360` render are therefore NOT the authentic presentation.
+> `--aspect43` renders the engine-native 320x224 raster (the 3D render is
+> never scaled or re-projected; a conflicting `--res` is refused) and scales
+> ONLY the presentation, nearest-neighbor, onto a 4:3 canvas: `640x480` by
+> default (`x 640/320 = 2.0`, `y 480/224 = 2.1428` — every source row becomes
+> 2 or 3 output rows), or `W x W*3/4` for `W` a multiple of 4. It applies to
+> every frame output (`--shot`, `--r2shot`, `--save-final`, the `S` key) and
+> the realtime window (default client 960x720). The camtrack editor's TRACK
+> CAM preview carries the same presentation: the engine-native 320x224 render
+> target blitted into a 4:3 frame. All 21 modes below are unchanged — the
+> mode math never sees the flag; only the output image's pixel aspect does.
+
 > **v23 note**: at the native 320x224 resolution the mode browser and the
 > status HUD use the compact 40-column layout (every line fits the 320-px
 > framebuffer); the 640x360 presentation keeps the full columns. The R2
