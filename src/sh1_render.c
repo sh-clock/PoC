@@ -943,12 +943,35 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
                           int x0, int y0, int u0, int v0,
                           int x1, int y1, int u1, int v1,
                           int x2, int y2, int u2, int v2,
-                          int quantize, int dither) {
+                          int quantize, int dither,
+                          float engScaleX, float engScaleY) {
     sh_firetex_default();
     int minx = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
     int maxx = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
     int miny = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
     int maxy = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+    /* W76-a5: THE GPU PRIMITIVE SIZE LIMITS (the same test the mesh
+     * raster_tri runs since W77 — gpu_sw_backend.cpp:452-455, the
+     * constants gpu_types.h:16): the PS1 GPU draws no polygon wider
+     * than 1024 or taller than 512 ENGINE pixels — an oversized
+     * primitive is DROPPED, not clipped. The fire quad is the only
+     * particle family that can exceed it (var_s1 = field_D8/SZ grows
+     * without bound as SZ shrinks — e.g. 3360 engine px at SZ=8 on
+     * map1_s05); the old code clamped the bbox to the framebuffer
+     * and drew cropped where the console shows nothing. Test in
+     * ENGINE pixels (fb px / the engine scale), on the UNCLAMPED
+     * corner set: the three pairwise x spans + the full y span. */
+    {
+        float sX = engScaleX > 1e-6f ? engScaleX : 1.0f;
+        float sY = engScaleY > 1e-6f ? engScaleY : 1.0f;
+        float ex0 = (float)x0 / sX, ex1 = (float)x1 / sX, ex2 = (float)x2 / sX;
+        float eyTop = (float)miny / sY, eyBot = (float)maxy / sY;
+        if (fabsf(ex1 - ex0) >= (float)GPU_MAX_PRIMITIVE_WIDTH ||
+            fabsf(ex2 - ex1) >= (float)GPU_MAX_PRIMITIVE_WIDTH ||
+            fabsf(ex2 - ex0) >= (float)GPU_MAX_PRIMITIVE_WIDTH ||
+            (eyBot - eyTop) >= (float)GPU_MAX_PRIMITIVE_HEIGHT)
+            return;
+    }
     if (minx < 0) minx = 0;
     if (miny < 0) miny = 0;
     if (maxx >= fb->w) maxx = fb->w - 1;
@@ -1008,13 +1031,16 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
 }
 
 static void fire_blit_quad(Frame *fb, const FireDraw *fd,
-                           int quantize, int dither) {
+                           int quantize, int dither,
+                           float engScaleX, float engScaleY) {
     fire_blit_tri(fb, fd, fd->x0, fd->y0, fd->u0, fd->v0,
                   fd->x1, fd->y1, fd->u1, fd->v1,
-                  fd->x2, fd->y2, fd->u2, fd->v2, quantize, dither);
+                  fd->x2, fd->y2, fd->u2, fd->v2, quantize, dither,
+                  engScaleX, engScaleY);
     fire_blit_tri(fb, fd, fd->x2, fd->y2, fd->u2, fd->v2,
                   fd->x1, fd->y1, fd->u1, fd->v1,
-                  fd->x3, fd->y3, fd->u3, fd->v3, quantize, dither);
+                  fd->x3, fd->y3, fd->u3, fd->v3, quantize, dither,
+                  engScaleX, engScaleY);
 }
 
 /* render one full frame into fb with the given camera pose */

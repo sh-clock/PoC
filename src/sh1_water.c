@@ -2976,7 +2976,8 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
          * non-raw polygon dither). The GPU has no depth buffer — the
          * blitters are ordered by THIS walk (the OT) alone.            */
         if (post[bi].kind == 7) {           /* W77: the fire quad */
-            fire_blit_quad(fb, &post[bi].fdraw, R->opts.ps1, R->dither);
+            fire_blit_quad(fb, &post[bi].fdraw, R->opts.ps1, R->dither,
+                           R->enginePixScale, R->enginePixScaleY);
             continue;
         }
         if (post[bi].kind == 1) {
