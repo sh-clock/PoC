@@ -6653,3 +6653,99 @@ REAL defects:
 - THE FRESH PHOTO SET (download/photos_2026-12-05_w77/, 5 files): the
   SU00FF fire, the near-plane stretch, the water after the renderer merge,
   APU00FF after D1 (zone 8 gone), HP00FF after D2 (zone 26 recovered).
+
+# SESSION W78 (mapdata, branch w78-mapdata) — THE MAP EVENTS + THE CHARA SPAWNS IN SH1X.mapData
+
+## 1. THE TABLES (tools/gen_map_data.py -> tools/map_data_table.json, schema v2)
+- THE MAP EVENTS: every overlay's `s_EventData MAP_EVENTS[]`
+  (src/maps/mapN_sMM/map_events.c — 34 overlays — or map_events.h, included
+  from the mapN_sMM{,_2}.c opener — 9 overlays) + the `g_MapEventFuncs[]`
+  callback table in header.c (g_MapOverlayHdr.mapEventFuncs, map.h:451).
+  Struct: include/bodyprog/map/map.h:379-395 (requiredFlag/completeFlag
+  e_EventFlag, triggerType e_EventTriggerType map.h:149-157, activationType
+  map.h:140-146, mapPointIdx -> mapPoints[], requiredItemId, sysState
+  e_SysState game.h:136-152, eventParam, transitionFlags map.h:160-166,
+  sfxPairIdx, setCameraRail, mapIdx map.h:24-71). Emitted VERBATIM per
+  record (idx = the decomp's `// [N]` comment, the closing EndOfArray record
+  kept — Event_Update breaks on it, events_main.c:67); the C zero-init
+  fields are simply absent.
+  Census: 43/43 tables, 2267 records (2224 events + 43 EndOfArray), every
+  count == the declared `MAP_EVENTS[N]` == the `// [N]` comments; 478
+  g_MapEventFuncs entries. DERIVED: eventFunc = mapEventFuncs[eventParam]
+  for the 861 SysState_EventCallback events (game_sys_states.c:813) — all
+  861 resolve (0 out of range, 0 NULL).
+- THE CHARA SPAWNS: `chara_spawns.h`/`.inc` = g_MapOverlayHdr
+  .charaSpawnInfos[2][16] (map.h:553), the positional s_SpawnInfo initializer
+  (map.h:417-426: Q12 positionX, charaId e_CharaId, Q8_ANGLE rotationY,
+  flags, gameDifficultyMin e_GameDifficulty game.h:164-169, Q12 positionZ)
+  + `.charaGroupIds` from header.c (map.h:552). Emitted with group (the
+  charaSpawnInfos row; Chara_None takes charaGroupIds[group],
+  npc_main.c:131-139), idx (the slot = the savegame mapEnemyStates bit,
+  npc_main.c:100), the verbatim literals and rotationYQ8 (the stored q0_8,
+  Q8_ANGLE = clamp(TO_FIXED(deg/360, 8), 0, 255), fixed_point.h:462-463).
+  DERIVED: charaIdEffective. Census: 327/327 records parsed verbatim
+  (= the decomp's 327 Q12( lines; 0 excluded), 281 Chara_None (262 resolve
+  through charaGroupIds), 65 flags == 0 (CharaSpawnFlag_None = unused slot,
+  spawn.h:10-16), slots 0..15 only.
+- THE VER_USA CENSUS (the W70 lesson): the decomp's in-table `#if`
+  conditionals are evaluated for VER_USA (preprocess_usa: VERSION_DATE_USA
+  990210 — NTSC, OLDER than JAP1, version.h:50) — map7_s01 [77] takes the
+  `#else` (ReadMessage MAP_MSG(87), NOT the JAP1 bugfix branch);
+  MAP_MSG(n) == n (the identity on NTSC in every maps/mapN/mapN_sMM.h);
+  the two local `#define MAP_MSG_*` tables resolve through their USA
+  branches (map0_s00 MAP_MSG_CAR_BROKEN = MAP_MSG(37) -> 37; map0_s01
+  MAP_MSG_MORE_IMPORTANT_STUFF/TV/PINBALL = 75/74/73). eventParam carries
+  the USA value, eventParamExpr the source token when it is not a plain
+  integer.
+- W76 GAP CLOSED: map0_s00's tables are `.inc`-named (map_points.inc,
+  collision_triggers.inc, chara_spawns.inc) and were SKIPPED by the W76
+  `.h`-only lookup (42 overlays); all lookups now accept both — the table
+  is 43 overlays, 2123 map points (+71), 973 collision triggers (+176).
+- KEPT VERBATIM (the decomp's own quirks): `EvnetFlag_196` (the typo in
+  map3_s00/map_events.c:16,24), `transitionFlags = 6` (map4_s00 [2]'s
+  SkipFadeIn|SkipAmbienceUpdate as a raw int), setCameraRail `true`/`1`.
+- EXCLUDED / NOTED (the table's `notes`): MAP2_S00's static chara_spawns.h
+  is EMPTY — the map code memcpy's D_800F1CAC[idx] over charaSpawnInfos at
+  runtime (map2_s00.c:2717; idx by func_800EE518 on EventFlag_172/173/174/
+  131/181) and D_800F1CAC is extern-only in the decomp (map2_s00.h:73), so
+  its records are NOT emitted (0 spawns, the note rides in the GLB block).
+  MAP7_S01's static charaGroupIds is empty but the code sets [0] =
+  Chara_PuppetNurse (map7_s01_2.c:2582, 2591) — noted; its 15 Chara_None
+  spawns carry no charaIdEffective. MAP0_S00's 4 Chara_None spawns have an
+  empty static charaGroupIds and no runtime set (dormant).
+- `fields` (the per-table struct/enum citations) + per-overlay `src`
+  (file:line-free path citations) ride in the table and the GLB block.
+
+## 2. THE EMISSION (ipd2gltf._room_mapdata + glbs_extras_refresh --map-data)
+- SH1X.mapData gained mapEventFuncs / mapEvents / charaGroupIds /
+  charaSpawns (+ fields, src, note) in the SAME per-room block; the
+  refresh's allowed diff stays exactly /scenes[0]/extras/SH1X/mapData (the
+  existing --map-data mode; no new mode needed). A room GAINING the whole
+  block (the map0_s00 rooms) gets it at the ripper's emission position
+  (after env, before mapLink).
+- THE REFRESH RUN: `--map-data --write` on glbs_v33/*.glb (60) +
+  glbs_anim/*.glb (28) + glbs/*.glb (4): 92/92 GLBs refreshed (BIN chunks
+  byte-identical; +1.6 MB / +0.8 MB / +0.1 MB of JSON), the re-run reports
+  0/92 stale; all 92 parse and carry the four new keys.
+
+## 3. THE SPOT-CHECK (every emitted field of the 3 rooms against its `// [N]` / brace record: 729 checks, 0 misses)
+- THRF9FD (MAP0_S01, thr): 23 events / 12 funcs / 0 spawns — [0]
+  EventFlag_M0S01_HealthDrink0 TouchFacing Button mapPointIdx 13
+  EventCallback 2 -> MapEvent_CommonItemTake (map_events.c:19-25 +
+  header.c:27); [19..21] MAP_MSG_PINBALL/TV -> 73/74 (map_events.c:5-11);
+  chara_spawns.h is `{}, {}` -> 0 spawns.
+- DR01FE (MAP5_S00, dr): 52 events / 12 funcs / 29 spawns — [0]
+  EventFlag_M5S00_ShotgunShells TouchFacing Button mapPointIdx 38
+  EventCallback 3 -> MapEvent_CommonItemTake (map_events.c:4-12); spawn
+  (0,0) = chara_spawns.h:3 `Q12(-95.6f), Chara_None, Q8_ANGLE(90.0f), 0,
+  Easy, Q12(-5.9f)` -> charaIdEffective Chara_HangedScratcher.
+- ER03FD (MAP7_S03, er — the contested binding keeps its MAP7_S03 primary):
+  13 events / 9 funcs / 0 spawns — [0] EventFlag_587/588 Tick
+  EventCallback 7 -> func_800E9AC8 (map_events.c:4-11 + header.c:30-40).
+- Checks: `python3 -m py_compile` on the three tools (OK), the table
+  `json.load` (OK), the 92 GLB JSON chunks parsed (OK).
+
+## 4. THE STATE
+Python only (no build touched); branch w78-mapdata, NOT pushed; main
+untouched. NOT YET emitted: the loadable items, the map messages, the BGM/
+ambience, the D_800F1CAC spawn variants (not in the decomp source).

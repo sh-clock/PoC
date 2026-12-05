@@ -83,6 +83,15 @@ for this mode is exactly /scenes[0]/extras/SH1X/envEffects.
 Per file it prints the intended delta and exits non-zero on ANY unexpected
 difference (the JSON chunk must round-trip byte-identically apart from the
 declared fields).
+
+W78 (--map-data): the mode now also carries the overlay's MAP EVENTS
+(s_EventData MAP_EVENTS[] + g_MapEventFuncs[], map_events.{c,h} + header.c)
+and CHARA SPAWNS (s_SpawnInfo charaSpawnInfos[2][16] + charaGroupIds,
+chara_spawns.{h,inc} + header.c) under the same SH1X.mapData block — the
+intended diff stays exactly /scenes[0]/extras/SH1X/mapData. The map0_s00
+overlay (the .inc-named tables W76 skipped) is now parsed, so its rooms
+gain the whole block; it is inserted at the ripper's emission position
+(after env, before mapLink).
 """
 import argparse
 import base64
@@ -399,16 +408,40 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                 sh1x["cameras"] = fresh
 
     # ---- W76: SH1X.mapData refresh (the verbatim map points / collision
-    # triggers / speed zones; tools/gen_map_data.py + ipd2gltf._room_mapdata) ----
+    # triggers / speed zones; W78 adds the map events + the chara spawns;
+    # tools/gen_map_data.py + ipd2gltf._room_mapdata) ----
     if do_mapdata:
         fresh = ipd2gltf._room_mapdata(room)
         if fresh is not None:
             old = sh1x.get("mapData")
-            if json.dumps(old, sort_keys=True) != json.dumps(fresh, sort_keys=True):
+            if old is None:
+                # W78: a room whose overlay table was absent at the GLB's
+                # vintage (map0_s00's .inc tables) gains the whole block —
+                # inserted at the ripper's own emission position (after env,
+                # before mapLink) so a re-rip serializes the same key order.
+                intended.append("mapData added (overlay "
+                                f"{fresh['overlay']}: {len(fresh['mapPoints'])} points / "
+                                f"{len(fresh['collisionTriggers'])} triggers / "
+                                f"{len(fresh['speedZones'])} speed zones / "
+                                f"{len(fresh['mapEvents'])} events / "
+                                f"{len(fresh['charaSpawns'])} spawns)")
+                rebuilt = {}
+                for k, v in sh1x.items():
+                    rebuilt[k] = v
+                    if k == "env":
+                        rebuilt["mapData"] = fresh
+                if "mapData" not in rebuilt:
+                    rebuilt["mapData"] = fresh
+                sh1x.clear()
+                sh1x.update(rebuilt)
+            elif json.dumps(old, sort_keys=True) != json.dumps(fresh, sort_keys=True):
                 intended.append("mapData refresh (vintage drift -> "
                                 f"{len(fresh['mapPoints'])} points / "
                                 f"{len(fresh['collisionTriggers'])} triggers / "
-                                f"{len(fresh['speedZones'])} speed zones)")
+                                f"{len(fresh['speedZones'])} speed zones / "
+                                f"{len(fresh['mapEvents'])} events / "
+                                f"{sum(1 for e in fresh['mapEvents'] if 'eventFunc' in e)} callbacks / "
+                                f"{len(fresh['charaSpawns'])} spawns)")
                 sh1x["mapData"] = fresh
 
     if not intended:
@@ -496,7 +529,8 @@ def main():
                          "engine reader, consumer-fallback-identical)")
     ap.add_argument("--map-data", action="store_true",
                     help="add/refresh SH1X.mapData (the verbatim map points, "
-                         "collision triggers and speed zones)")
+                         "collision triggers, speed zones, map events "
+                         "(MAP_EVENTS + g_MapEventFuncs) and chara spawns)")
     ap.add_argument("--w70-cams", action="store_true",
                     help="ADD the SH1X.cameras block (the game's own fixed "
                          "cameras from the decomp g_MapOverlayHdr.cameraPaths "

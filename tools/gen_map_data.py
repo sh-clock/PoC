@@ -3,16 +3,88 @@
 
 Emits tools/map_data_table.json:
   speedZones: {mapType: [{type, minX, maxX, minZ, maxZ}, ...]}   (map_info.c)
-  overlays:   {MAPN_SMM: {"mapPoints": [...], "collisionTriggers": [...]}}
+  overlays:   {MAPN_SMM: {"mapPoints": [...], "collisionTriggers": [...],
+                         "mapEventFuncs": [...], "mapEvents": [...],
+                         "charaGroupIds": [...], "charaSpawns": [...],
+                         "src": {...}}}
+  fields:     the per-table struct/enum citations (see FIELDS below)
+  notes:      {MAPN_SMM: "..."} the per-overlay caveats
 
-The map points (s_MapPoint2d) and the collision triggers
-(s_CollisionTrigger) are the verbatim per-map data; the speed zones are
-per map type (MAP_INFOS[tag].speedZones, map_info.c).
+The map points (s_MapPoint2d), the collision triggers (s_CollisionTrigger),
+the map events (s_EventData MAP_EVENTS[] + g_MapEventFuncs[]) and the chara
+spawns (s_SpawnInfo charaSpawnInfos[2][16] + charaGroupIds) are the verbatim
+per-map data; the speed zones are per map type (MAP_INFOS[tag].speedZones,
+map_info.c).
+
+W78 (the map events + the chara spawns): the tables are read for the
+VER_USA build — the decomp's `#if` conditionals inside the tables are
+evaluated with the USA profile (VERSION_DATE_USA 990210,
+include/decomp/version.h:50: NTSC, older than JAP1) by `preprocess_usa`,
+the same census rule as the W70 camera tables. `MAP_MSG(n)` is the identity
+on NTSC (every include/maps/mapN/mapN_sMM.h defines it so for
+VERSION_REGION_IS(NTSC)), so eventParam carries n; the source token rides
+in eventParamExpr when it is not a plain integer.
 """
 import json, os, re, sys
 
 DECOMP = sys.argv[1] if len(sys.argv) > 1 else "/tmp/sh1_decomp"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "map_data_table.json")
+
+# ---- the VER_USA census (include/decomp/version.h:47-53, 60-64) ----------
+USA_DATE = 990210
+_VERSION_DATES = {"PROTO_981216": 981216, "PROTO_990107": 990107, "JAP0": 990126,
+                  "USA": 990210, "JAP1": 990602, "EUR": 990607, "JAP2": 990616}
+
+
+def usa_cond(cond):
+    """Evaluate one decomp version conditional for the VER_USA build."""
+    cond = re.sub(r"//.*", "", cond).strip()
+    cond = re.sub(r"VERSION_REGION_IS\((\w+)\)",
+                  lambda m: "True" if m.group(1) == "NTSC" else "False", cond)
+    cond = re.sub(r"VERSION_IS\((\w+)\)",
+                  lambda m: "True" if m.group(1) == "USA" else "False", cond)
+    cond = re.sub(r"VERSION_EQUAL_OR_NEWER\((\w+)\)",
+                  lambda m: "True" if USA_DATE >= _VERSION_DATES[m.group(1)] else "False", cond)
+    cond = re.sub(r"VERSION_EQUAL_OR_OLDER\((\w+)\)",
+                  lambda m: "True" if USA_DATE <= _VERSION_DATES[m.group(1)] else "False", cond)
+    cond = re.sub(r"LANGUAGE_IS\((\w+)\)",
+                  lambda m: "True" if m.group(1) == "ENG" else "False", cond)
+    cond = re.sub(r"defined\((\w+)\)",
+                  lambda m: "True" if m.group(1) in ("VER_USA", "VERSION_NTSC", "LANG_ENG")
+                  else "False", cond)
+    py = cond.replace("&&", " and ").replace("||", " or ")
+    py = re.sub(r"!(?!=)", " not ", py)
+    return bool(eval(py, {"__builtins__": {}}, {}))
+
+
+def preprocess_usa(text):
+    """Drop the lines of the #if/#elif/#else branches the VER_USA build does
+    not take (nested-aware); the taken branches' lines survive verbatim."""
+    out = []
+    stack = []   # per open #if: [parent_active, any_branch_taken, this_active]
+    for line in text.splitlines():
+        m = re.match(r"\s*#\s*(if|elif|else|endif)\b(.*)", line)
+        if m:
+            kw, rest = m.group(1), m.group(2)
+            if kw == "if":
+                parent = stack[-1][2] if stack else True
+                cond = usa_cond(rest)
+                stack.append([parent, cond, parent and cond])
+            elif kw == "elif":
+                parent, taken, _ = stack[-1]
+                cond = usa_cond(rest)
+                stack[-1][2] = parent and not taken and cond
+                stack[-1][1] = taken or cond
+            elif kw == "else":
+                parent, taken, _ = stack[-1]
+                stack[-1][2] = parent and not taken
+                stack[-1][1] = True
+            else:
+                stack.pop()
+            continue
+        if all(f[2] for f in stack):
+            out.append(line)
+    return "\n".join(out)
 
 
 def q4(tok):
@@ -28,6 +100,15 @@ def q12(tok):
     tok = tok.strip().rstrip(",").strip()
     m = re.fullmatch(r"Q12\((-?[\d.]+)f?\)", tok)
     return float(m.group(1)) if m else None
+
+
+def _firstExisting(d, names):
+    """The per-overlay tables ship as .h (42 overlays) or .inc (map0_s00)."""
+    for n in names:
+        p = os.path.join(d, n)
+        if os.path.isfile(p):
+            return p
+    return None
 
 
 def parse_speed_zones(text):
@@ -59,7 +140,7 @@ def parse_map_infos_tags(text):
 
 
 def parse_map_points(path):
-    if not os.path.exists(path):
+    if not path:
         return []
     text = open(path).read()
     pts = []
@@ -85,7 +166,7 @@ def parse_map_points(path):
 
 
 def parse_collision_triggers(path):
-    if not os.path.exists(path):
+    if not path:
         return []
     text = open(path).read()
     out = []
@@ -103,6 +184,219 @@ def parse_collision_triggers(path):
     return out
 
 
+# ---- W78: the map events -------------------------------------------------
+# s_EventData (include/bodyprog/map/map.h:379-395), the 12 C initializer
+# fields in table order; every value is the verbatim source token (enum
+# members as their full enumerator name), integers as ints.
+_EVENT_INT_FIELDS = ("mapPointIdx",)
+_EVENT_FIELD_ORDER = ("idx", "requiredFlag", "completeFlag", "triggerType", "activationType",
+                      "mapPointIdx", "requiredItemId", "sysState", "eventParam",
+                      "eventParamExpr", "eventFunc", "transitionFlags", "sfxPairIdx",
+                      "setCameraRail", "mapIdx")
+
+
+def _event_param(tok, defs):
+    """eventParam for the VER_USA build: a plain integer, MAP_MSG(n) (== n on
+    NTSC) or a local `#define MAP_MSG_*` (map_events.c) resolving to either."""
+    t = tok.strip()
+    for _ in range(4):
+        m = re.fullmatch(r"MAP_MSG\(\s*(-?\d+)\s*\)", t)
+        if m:
+            return int(m.group(1))
+        if t in defs:
+            t = defs[t].strip()
+            continue
+        m = re.fullmatch(r"\(?\s*(-?\d+)\s*\)?", t)
+        if m:
+            return int(m.group(1))
+        break
+    return None
+
+
+def parse_map_events(path, funcs):
+    """MAP_EVENTS[] — the `{ .field = value, ... }` records in table order
+    (the closing EventTriggerType_EndOfArray record included: the engine's
+    scan breaks on it, events_main.c:67). `funcs` is the overlay's
+    g_MapEventFuncs[] list; a SysState_EventCallback event carries
+    eventFunc = funcs[eventParam] (game_sys_states.c:813)."""
+    if not path:
+        return [], []
+    pp = preprocess_usa(open(path).read())
+    defs = dict(re.findall(r"^\s*#\s*define\s+(MAP_MSG_\w+)\s+(.+?)\s*$", pp, re.M))
+    declared = re.search(r"s_EventData\s+MAP_EVENTS\[(\d*)\]", pp)
+    events, excluded = [], []
+    for rec in re.finditer(r"\{(.*?)\}", pp, re.S):
+        body = rec.group(1)
+        if ".triggerType" not in body:
+            continue
+        d = {"idx": len(events)}
+        for fm in re.finditer(r"\.(\w+)\s*=\s*([^,\n]+?)\s*(?:,|$)", body, re.M):
+            k, v = fm.group(1), fm.group(2).strip()
+            if k == "eventParam":
+                n = _event_param(v, defs)
+                if n is None:
+                    excluded.append({"idx": d["idx"], "field": k, "src": v})
+                    d[k] = v
+                else:
+                    d[k] = n
+                    if not re.fullmatch(r"-?\d+", v):
+                        d["eventParamExpr"] = v
+            elif k in _EVENT_INT_FIELDS or re.fullmatch(r"-?\d+", v):
+                d[k] = int(v)
+            elif k == "setCameraRail":
+                d[k] = True if v == "true" else v
+            else:
+                d[k] = v
+        if d.get("sysState") == "SysState_EventCallback":
+            # an absent eventParam is the C zero-initializer (-> funcs[0])
+            p = d.get("eventParam", 0)
+            if isinstance(p, int) and 0 <= p < len(funcs):
+                d["eventFunc"] = funcs[p]
+        # the verbatim field order of the struct (map.h:379-395)
+        events.append({k: d[k] for k in _EVENT_FIELD_ORDER if k in d})
+    # sanity: the `// [N]` index comments and the declared size
+    comments = [int(c) for c in re.findall(r"^\s*// \[(\d+)\]", pp, re.M)]
+    if comments and comments != list(range(len(events))):
+        raise SystemExit(f"{path}: the // [N] index comments do not match the "
+                         f"record order ({len(comments)} comments, {len(events)} records)")
+    if declared and int(declared.group(1)) != len(events):
+        raise SystemExit(f"{path}: MAP_EVENTS[{declared.group(1)}] declares "
+                         f"{declared.group(1)} but {len(events)} records parsed")
+    return events, excluded
+
+
+def parse_map_event_funcs(header_path):
+    """header.c `void (*g_MapEventFuncs[])() = { /* N */ name, ... }`
+    (g_MapOverlayHdr.mapEventFuncs, map.h:451): the names in table order,
+    None for NULL. eventParam indexes it for SysState_EventCallback."""
+    if not header_path:
+        return []
+    text = open(header_path).read()
+    m = re.search(r"g_MapEventFuncs\[\]\)\s*\(\s*\)\s*=\s*\{(.*?)\n\};", text, re.S)
+    if not m:
+        raise SystemExit(f"{header_path}: g_MapEventFuncs[] table not found")
+    funcs = []
+    for em in re.finditer(r"^\s*(?:/\*\s*(\d+)\s*\*/\s*)?(NULL|[A-Za-z_][A-Za-z0-9_]*)\s*,?\s*(?://.*)?$",
+                         m.group(1), re.M):
+        if em.group(1) is not None and int(em.group(1)) != len(funcs):
+            raise SystemExit(f"{header_path}: g_MapEventFuncs index comment "
+                             f"{em.group(1)} is not the table position {len(funcs)}")
+        funcs.append(None if em.group(2) == "NULL" else em.group(2))
+    return funcs
+
+
+# ---- W78: the chara spawns -----------------------------------------------
+# s_SpawnInfo (map.h:417-426): the positional initializer
+#   { Q12(positionX), charaId, Q8_ANGLE(rotationY), flags, gameDifficultyMin, Q12(positionZ) }
+# two brace groups = g_MapOverlayHdr.charaSpawnInfos[2][16] (map.h:553).
+_SPAWN_REC = re.compile(
+    r"^\{\s*Q12\(\s*(-?[\d.]+)f?\s*\)\s*,\s*(Chara_\w+)\s*,\s*Q8_ANGLE\(\s*(-?[\d.]+)f?\s*\)"
+    r"\s*,\s*(-?\d+)\s*,\s*(GameDifficulty_\w+)\s*,\s*Q12\(\s*(-?[\d.]+)f?\s*\)\s*\},?\s*$", re.S)
+
+
+def q8_angle(deg):
+    """Q8_ANGLE(deg) = (q0_8)CLAMP(TO_FIXED(deg / 360, 8), 0, 255)
+    (fixed_point.h:303-304, 462-463) — the stored q0_8 byte."""
+    return min(max(int(float(deg) / 360.0 * 256.0), 0), 255)
+
+
+def parse_chara_spawns(path, group_ids):
+    """chara_spawns.{h,inc}: the records flattened in table order with their
+    charaSpawnInfos row (`group`) and slot (`idx`). charaIdEffective is the
+    id the engine spawns: charaId, else charaGroupIds[group] for Chara_None
+    (npc_main.c:131-139)."""
+    if not path:
+        return [], []
+    text = re.sub(r"//[^\n]*", "", open(path).read())
+    spawns, excluded = [], []
+    group, slot, depth, buf = -1, 0, 0, []
+    group_comment = None
+    for ch in text:
+        if ch == "{":
+            depth += 1
+            if depth == 1:
+                group, slot = group + 1, 0
+            elif depth == 2:
+                buf = []
+            continue
+        if ch == "}":
+            if depth == 2:
+                rec = "{" + "".join(buf).strip() + "}"
+                m = _SPAWN_REC.match(rec)
+                if m:
+                    cid = m.group(2)
+                    eff = cid if cid != "Chara_None" else \
+                        (group_ids[group] if group < len(group_ids) else None)
+                    spawns.append({
+                        "group": group, "idx": slot,
+                        "positionX": float(m.group(1)), "charaId": cid,
+                        "rotationY": float(m.group(3)),
+                        "rotationYQ8": q8_angle(m.group(3)),
+                        "flags": int(m.group(4)),
+                        "gameDifficultyMin": m.group(5),
+                        "positionZ": float(m.group(6)),
+                    })
+                    if eff and eff != "Chara_None":
+                        spawns[-1]["charaIdEffective"] = eff
+                    slot += 1
+                elif rec:
+                    excluded.append({"group": group, "idx": slot, "src": rec})
+                    slot += 1
+            depth -= 1
+            continue
+        if depth == 2:
+            buf.append(ch)
+    if depth != 0:
+        raise SystemExit(f"{path}: unbalanced braces (depth {depth})")
+    return spawns, excluded
+
+
+def parse_chara_group_ids(header_path):
+    """header.c `.charaGroupIds = { Chara_A, Chara_B },` (map.h:552)."""
+    if not header_path:
+        return []
+    m = re.search(r"\.charaGroupIds\s*=\s*\{([^}]*)\}", open(header_path).read())
+    if not m:
+        return []
+    return re.findall(r"Chara_\w+", m.group(1))
+
+
+FIELDS = {
+    "mapEvents": "s_EventData (include/bodyprog/map/map.h:379-395): one record per MAP_EVENTS[] "
+                 "entry in table order (idx = the decomp's `// [N]` comment; the closing "
+                 "EventTriggerType_EndOfArray record is kept — the engine scan breaks on it, "
+                 "events_main.c:67). Only the fields written in the C initializer are emitted "
+                 "(an absent field is the C zero-initializer). Every field is the C initializer "
+                 "field verbatim: "
+                 "requiredFlag/completeFlag (e_EventFlag, events/event_flags.h), triggerType "
+                 "(e_EventTriggerType, map.h:149-157), activationType (e_EventActivationType, "
+                 "map.h:140-146), mapPointIdx (-> mapPoints[]), requiredItemId (e_InvItemId, "
+                 "items/items.h), sysState (e_SysState, game.h:136-152), eventParam (the "
+                 "VER_USA value: MAP_MSG(n) == n on NTSC — identity in every "
+                 "maps/mapN/mapN_sMM.h for VERSION_REGION_IS(NTSC; a local `#define MAP_MSG_*` "
+                 "resolves through its USA branch; the source token rides in eventParamExpr "
+                 "when it is not a plain integer), transitionFlags (e_AreaTransitionFlags, "
+                 "map.h:160-166), sfxPairIdx (e_SfxPairIdx, sound/sfx.h), setCameraRail, mapIdx "
+                 "(e_MapIdx, map.h:24-71). DERIVED: eventFunc = mapEventFuncs[eventParam] for "
+                 "SysState_EventCallback events only (game_sys_states.c:813).",
+    "mapEventFuncs": "g_MapEventFuncs[] (src/maps/mapN_sMM/header.c; g_MapOverlayHdr.mapEventFuncs, "
+                     "map.h:451): the function names in table order, null for NULL; "
+                     "SysState_EventCallback eventParam indexes it (game_sys_states.c:813).",
+    "charaSpawns": "s_SpawnInfo (map.h:417-426) = g_MapOverlayHdr.charaSpawnInfos[2][16] "
+                   "(map.h:553) flattened in table order: group (the charaSpawnInfos row — "
+                   "Chara_None takes charaGroupIds[group], npc_main.c:131-139), idx (the slot "
+                   "= the savegame mapEnemyStates bit, npc_main.c:100), positionX/positionZ "
+                   "(q19_12; the Q12(...) source literal in meters), charaId (e_CharaId, "
+                   "chara/chara.h:67-138), rotationY (the Q8_ANGLE(...) degrees literal; "
+                   "rotationYQ8 = the stored q0_8, fixed_point.h:462-463), flags (s8 -> "
+                   "model.stateStep, npc_main.c:144; CharaSpawnFlag_None = 0 = unused slot, "
+                   "chara/spawn.h:10-16), gameDifficultyMin (e_GameDifficulty, game.h:164-169). "
+                   "DERIVED: charaIdEffective = charaId or charaGroupIds[group].",
+    "charaGroupIds": "g_MapOverlayHdr.charaGroupIds (header.c; map.h:552): the e_CharaId per "
+                     "spawn group (the charaSpawns rows).",
+}
+
+
 def main():
     mi = open(os.path.join(DECOMP, "src/bodyprog/sys/map_info.c")).read()
     speed = parse_speed_zones(mi)
@@ -112,27 +406,95 @@ def main():
         if tbl in speed:
             speed_by_tag[tag] = speed[tbl]
     maps_dir = os.path.join(DECOMP, "src/maps")
-    overlays = {}
+    overlays, notes, excluded = {}, {}, []
     for d in sorted(os.listdir(maps_dir)):
         if not (d.startswith("map") and os.path.isdir(os.path.join(maps_dir, d))):
             continue
-        if not os.path.isfile(os.path.join(maps_dir, d, "map_points.h")):
+        dd = os.path.join(maps_dir, d)
+        points_path = _firstExisting(dd, ("map_points.h", "map_points.inc"))
+        if not points_path:
             continue
+        header = os.path.join(dd, "header.c")
         ov = d.upper()
+        funcs = parse_map_event_funcs(header)
+        events_path = _firstExisting(dd, ("map_events.c", "map_events.h"))
+        events, ex_ev = parse_map_events(events_path, funcs)
+        group_ids = parse_chara_group_ids(header)
+        spawns_path = _firstExisting(dd, ("chara_spawns.h", "chara_spawns.inc"))
+        spawns, ex_sp = parse_chara_spawns(spawns_path, group_ids)
+        for e in ex_ev:
+            excluded.append({"overlay": ov, "table": "mapEvents", **e})
+        for e in ex_sp:
+            excluded.append({"overlay": ov, "table": "charaSpawns", **e})
+        src = {"mapPoints": os.path.relpath(points_path, DECOMP),
+               "collisionTriggers": os.path.relpath(_firstExisting(
+                   dd, ("collision_triggers.h", "collision_triggers.inc")), DECOMP),
+               "mapEventFuncs": os.path.relpath(header, DECOMP),
+               "charaGroupIds": os.path.relpath(header, DECOMP)}
+        if events_path:
+            src["mapEvents"] = os.path.relpath(events_path, DECOMP)
+        if spawns_path:
+            src["charaSpawns"] = os.path.relpath(spawns_path, DECOMP)
         overlays[ov] = {
-            "mapPoints": parse_map_points(os.path.join(maps_dir, d, "map_points.h")),
-            "collisionTriggers": parse_collision_triggers(
-                os.path.join(maps_dir, d, "collision_triggers.h")),
+            "mapPoints": parse_map_points(points_path),
+            "collisionTriggers": parse_collision_triggers(_firstExisting(
+                dd, ("collision_triggers.h", "collision_triggers.inc"))),
+            "mapEventFuncs": funcs,
+            "mapEvents": events,
+            "charaGroupIds": group_ids,
+            "charaSpawns": spawns,
+            "src": src,
         }
-    out = {"schema": "SH1X-MAPDATA", "version": 1,
-           "source": "silent-hill-decomp map_info.c SPEED_ZONES + the 43 "
-                     "per-map map_points.h / collision_triggers.h tables",
-           "speedZones": speed_by_tag, "overlays": overlays}
+        # the engine readers that replace/extend the static tables at runtime
+        # (cited file:line from the overlay's own map code)
+        code = ""
+        for cf in sorted(os.listdir(dd)):
+            if not cf.endswith(".c") or cf == "map_events.c":
+                continue
+            for ln, line in enumerate(open(os.path.join(dd, cf)).read().splitlines(), 1):
+                code += f"{cf}:{ln}:{line}\n"
+        swap = re.search(r"memcpy\(g_MapOverlayHdr\.charaSpawnInfos,\s*(\w+)\[(\w+)\]",
+                         code)
+        if swap:
+            where = ":".join(code[:swap.start()].split("\n")[-1].split(":")[:2])
+            notes[ov] = ("charaSpawns is the STATIC chara_spawns table; the map code "
+                         "replaces g_MapOverlayHdr.charaSpawnInfos at runtime with "
+                         f"{swap.group(1)}[{swap.group(2)}] ({where}) — {swap.group(1)} "
+                         "is extern-only in the decomp header, so its records are not "
+                         "emitted")
+        cg = []
+        for m in re.finditer(r"g_MapOverlayHdr\.charaGroupIds\[(\d+)\]\s*=\s*(Chara_\w+)",
+                             code):
+            where = ":".join(code[:m.start()].split("\n")[-1].split(":")[:2])
+            cg.append(f"[{m.group(1)}] = {m.group(2)} ({where})")
+        if cg:
+            notes[ov] = ("charaGroupIds is the STATIC header.c table; the map code "
+                         "sets g_MapOverlayHdr.charaGroupIds at runtime: " +
+                         ", ".join(cg))
+    out = {"schema": "SH1X-MAPDATA", "version": 2,
+           "source": "silent-hill-decomp map_info.c SPEED_ZONES + the 43 per-map "
+                     "map_points / collision_triggers / map_events (s_EventData "
+                     "MAP_EVENTS[] + g_MapEventFuncs[]) / chara_spawns (s_SpawnInfo) "
+                     "tables (map_points.{h,inc}, collision_triggers.{h,inc}, "
+                     "map_events.{c,h}, header.c, chara_spawns.{h,inc}); the VER_USA "
+                     "build census (include/decomp/version.h)",
+           "speedZones": speed_by_tag, "overlays": overlays,
+           "fields": FIELDS, "notes": notes}
+    if excluded:
+        out["excluded"] = excluded
     json.dump(out, open(OUT, "w"), indent=1)
     npts = sum(len(v["mapPoints"]) for v in overlays.values())
     nct = sum(len(v["collisionTriggers"]) for v in overlays.values())
+    nev = sum(len(v["mapEvents"]) for v in overlays.values())
+    nfn = sum(len(v["mapEventFuncs"]) for v in overlays.values())
+    nsp = sum(len(v["charaSpawns"]) for v in overlays.values())
+    nend = sum(1 for v in overlays.values() for e in v["mapEvents"]
+               if e.get("triggerType") == "EventTriggerType_EndOfArray")
     print(f"wrote {OUT}: {len(overlays)} overlays, {npts} map points, "
-          f"{nct} collision triggers, {len(speed_by_tag)} speed-zone map types")
+          f"{nct} collision triggers, {len(speed_by_tag)} speed-zone map types, "
+          f"{nev} map events ({nev - nend} + {nend} EndOfArray), "
+          f"{nfn} mapEventFuncs, {nsp} chara spawns, {len(notes)} notes, "
+          f"{len(excluded)} excluded records")
 
 
 main()
