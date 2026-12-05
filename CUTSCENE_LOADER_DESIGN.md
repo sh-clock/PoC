@@ -1,7 +1,12 @@
 # CUTSCENE LOADER PoC — Architecture & Format Identification
 
-Status: DESIGN DOCUMENT ONLY (architecture + binary-format identification phase;
-no implementation yet, per the directive). Every structure, constant and formula
+Status: DESIGN DOCUMENT (architecture + binary-format identification phase) —
+the W80 session landed §4/§6's minimal viable path as the PoC engine's
+`--cutscene` mode (`src/sh1_dms.c` = the dms.c port of §4 below, verbatim;
+`--cutscene FILE.DMS [--cutscene-rate R] [--cutscene-dump F.csv]`; the full
+data-flow + what-remains audit: `/home/z/my-project/fleet_w80/cutscene_
+findings.md`). The ANM side (§3/§5) stays the follow-up (it needs the CHARA
+GLTF exports). Every structure, constant and formula
 below is sourced verbatim from the silent-hill-decomp sources and validated
 against the actual ripped files from `/sh1/sh1rip` on the CDN.
 
@@ -36,8 +41,11 @@ C code in the SLUS, per-map `sysStateSteps` switches) that orchestrates, per 30 
    (`Player_ControlFreeze`).
 5. **A cutscene timer driven at variable rates**: `g_Cutscene_Timer += g_DeltaTime *
    Q12(rate)` — the opening cutscene uses rates 10x, 8x and 4x on different steps
-   (map0_s00_2.c:216-247) — i.e. the DMS playback frame advances at rate*30 fps of
-   wall time. THIS is the "cutscene speed" knob and it is per-event-step data, not
+   (map0_s00_2.c:216-247) — i.e. the timer advances `rate` playback frames per
+   SECOND of wall time (the decomp's own doc for the shared wrapper:
+   "Rate of timer advancement in DMS frames per second",
+   `Event_CutsceneTimerAdvance`; a 244-frame DMS at 10x takes 24.4 s).
+   THIS is the "cutscene speed" knob and it is per-event-step data, not
    per-file.
 
 Real driver example (map0_s00, the opening cutscene `MapEvent` at 0x800D9C0C):
@@ -71,8 +79,8 @@ vcUserWatchTarget(&g_CameraLookAtTarget, NULL, true);       // warp=true look ta
 
 | Rip path | Purpose | Notes |
 |---|---|---|
-| `ANIM/*.DMS` | Cutscene camera + actor blocking | 16 DMS files (AMUSE1/2/2B, AQRM, AQSH1, CAFE, CAFE2, CHRC, DRIVR, OPEN, ...) — one per scripted scene; loaded into `FS_BUFFER_n` and pointer-fixed at runtime |
-| `ANIM/*.ANM` | Skeletal animation of every character | 113 files; per-character mapping in `CHARA_FILE_INFOS` (e.g. Harry = `HB_BASE.ANM`, Cheryl = `SRL.ANM`, Cybil = `SBL.ANM`, Lisa = `LS.ANM`) |
+| `ANIM/*.DMS` | Cutscene camera + actor blocking | 44 DMS files in the rip (AMUSE1/2/2B, AQRM, AQSH1, CAFE, CAFE2, CHRC, DRIVR, OPEN, ...) — one per scripted scene; loaded into `FS_BUFFER_n` and pointer-fixed at runtime. (The pre-W80 table said "16": the verified census is 44 DMS + 108 ANM = 152 files, all parsed complete — W80.) |
+| `ANIM/*.ANM` | Skeletal animation of every character | 108 files in the rip; per-character mapping in `CHARA_FILE_INFOS` (e.g. Harry = `HB_BASE.ANM`, Cheryl = `SRL.ANM`, Cybil = `SBL.ANM`, Lisa = `LS.ANM`) |
 | `CHARA/*.ILM` + `CHARA/*.TIM` | Legacy models/textures | NOT used by this PoC — replaced by GLTF exports of the same characters (the GLB binding must match the ANM bone order, see §5) |
 | `MISC/DEMO*.DAT`, `MISC/PLAY*.DAT` | Attract-mode demo scripts (controller input replays) | Out of scope for the cutscene loader proper (demo.c system) |
 | `VIN/MAP*.BIN` | Map overlay data (camera road paths, per-map event tables) | Optional: only needed if the loader also reproduces the map camera system; the DMS camera overrides it during cutscenes anyway |
@@ -231,7 +239,12 @@ through the SAME camera velocity/angle system as gameplay (`cam_mv_prm_user`
 {accel 10/3 m/s², max 6/2 m/s} + `deflt_watch_mv_prm` angle dynamics — already
 ported in the fog PoC's R2 module). FOV conversion: the engine's
 `Dms_FovScaleGet(fov) = 96·cos(fov/2)/sin(fov/2)` — i.e. the projectionDistance
-is `96/tan(fov/2)`; invert as `fov = 2·atan(96/projDist)` for a GLTF camera.
+is `96/tan(fov/2)` — is an AUTHORING-side table with NO runtime callers in the
+decomp (dms.c:140-143 is never called; grep: definition + header decl only);
+the RENDER conversion is SetGeomScreen's own: on the 224-line NTSC progressive
+raster the GTE screen half-height is 112, so `fov = 2·atan(112/projDist)`
+(224 → the 53.1301° default; camera_roads.py `dms_fov_deg`, the conversion
+the W80 `--cutscene` port uses).
 
 ---
 
@@ -298,10 +311,16 @@ tests over synthetic ranges); FPS lock 30; native 320×224.
 
 ## 7. Known gaps / risks (to resolve during implementation)
 
-1. **CDN rip truncation**: the stored `OPEN.DMS` is only 2048 of ~36 KB (the
+1. **CDN rip truncation**: ~~the stored `OPEN.DMS` is only 2048 of ~36 KB (the
    header + entries + first keyframes parse fine; the CDN copy is cut). The
    user must re-upload the full file (or the loader is validated on another
-   DMS that is complete — check the other 15 `.DMS` files' sizes first).
+   DMS that is complete — check the other 15 `.DMS` files' sizes first).~~
+   **RESOLVED (W80)**: the stored OPEN.DMS *is the complete file* — 0x40 +
+   73·16 (camera) + 2·6 (HERO holds) + 67·12 (HERO) = 0x800 = exactly the
+   2048 B file size; every offset chain closes at EOF. All 44 rip DMS files
+   parse complete (`sh1_dms_load`, the W80 port of this doc's dms.c §4).
+   The "~36 KB" estimate was wrong (the file is small because one segment +
+   hold ranges compress it).
 2. **Map-specific Harry anims**: statuses ≥ mapAnimStatusStart come from
    `HB_M0S00.ANM` etc.; the first PoC should pin ONE map (map0_s00 town) and
    embed only its tables.

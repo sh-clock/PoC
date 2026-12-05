@@ -7294,3 +7294,69 @@ primary's review — never self-merged, never force-pushed)
   (re-verified); G4 upgraded PoC-side (the per-zone --fixcam flare) with
   the twins' flare + the camtrack per-track flare still the declared
   open cells.
+
+# SESSION W80 (branch w80-cutscene) — THE DMS CUTSCENE MODE (`--cutscene`, the CUTSCENE_LOADER_DESIGN.md §4/§6 minimal viable path)
+
+## 1. WHAT (the owner content item "the special cutscene mode — DMS/ANIM cutscenes + chara spawns")
+- `src/sh1_dms.c` (new unity component, the 26th): the verbatim
+  silent-hill-decomp `chara/dms.c` + `formats/dms.h` port — the loader
+  (44 B header + inline "%CAM" camera entry @0x1C, REL offsets kept
+  file-relative, 64-bit-safe `dms_fits` bounds validation), the full Q19.12
+  sampling pipeline (SegmentState/KeyframeIdxGet hold-range walk,
+  KeyframeInterpGet, Character/Camera keyframe lerp, AngleLerp), the
+  player (g_Cutscene_Timer semantics: `timer += g_DeltaTime·Q12(rate)`,
+  rate = playback frames per second — Event_CutsceneTimerAdvance's own doc)
+  + the CSV audit dump.
+- `--cutscene FILE.DMS [--cutscene-rate R] [--cutscene-dump F.csv]`
+  (sh1_main.c): the DMS camera rides the --cam override path —
+  `CamOverrideFixed.cut`; `playback_step` refreshes eye/target/fovDeg
+  (GLB frame (x,−y,−z); `fov = 2·atan(112/projDist)`, SetGeomScreen on the
+  224-line progressive raster — camera_roads.py dms_fov_deg's conversion)
+  before the fixed-camera branch. The rip's `sh1_assets/ANIM/*.DMS` are read
+  DIRECTLY — no SH1X schema change (the design doc §2/§6 contract, and the
+  briefing's "do NOT invent schema").
+- `tools/tests/dms_crosscheck.py` (new): the C port vs an independent
+  Python implementation of the verbatim pipeline (incl. the exact s32
+  Q12_ANGLE_NORM_S sext12 semantics — the <<20 overflow — which matters at
+  the ±180° seam AMUSE1 HERO ary sits on): OPEN/AMUSE1/PARK, 2087 rows,
+  0 mismatches (camera pos/look/projDist + every actor's full TRS).
+- CUTSCENE_LOADER_DESIGN.md: the status header (the §4/§6 path landed) +
+  risk #1 CLOSED (OPEN.DMS is complete: 0x40+73·16+2·6+67·12 = 0x800 exactly)
+  + the §1 rate semantics + the §2 census (44 DMS + 108 ANM = 152) + the
+  §4.3 FOV note (Dms_FovScaleGet 96/tan table has NO runtime callers —
+  dms.c:140-143 dead; the render conversion is the 112 half-height).
+
+## 2. THE AUDIT CORRECTIONS (found re-verifying the crashed first run's docs)
+- The rip folder census is 44 DMS + 108 ANM (NOT 47/105); every DMS offset
+  chain closes at EOF; camera kf 1 (HIDDEN1) .. 1010 (LAST4), chara entries
+  1..10, segments 1..37 (LAST12), playback 2 (HIDDEN1) .. 1123 frames
+  (LAST4, 37.43 s); camera projDist 127..387 — NEVER <= 0 (the "-825 AMUSE1
+  ramp" claim was WRONG; the <= 0 fov fallback is corrupt-file defense).
+- The rate is playback frames per SECOND (the first draft said "per tick" —
+  contradicted by Event_CutsceneTimerAdvance's own doc; proven by the
+  pixel-identical `rate 10 × t=12` ≡ `rate 1 × t=120` renders).
+
+## 3. THE VERIFICATION (make -j4 = 0 warnings/0 errors)
+- dms_crosscheck.py PASS (2087 rows); all 44 rip DMS load+render
+  (`--cutscene F --shot t=0`, PASS=44 FAIL=0); PARK t=0/2/4/6.5 consecutive
+  pixel-diffs 45.6/42.3/35.5% (the authored camera flies); AMUSE1 t=0 vs
+  t=4 = 97.4%; the rate-equivalence render pair PIXEL-IDENTICAL.
+- THE ANM-AS-DMS SIGSEGV (found at final verification): the 32-bit
+  `off + n*elem > size` bounds test WRAPS for offsets near 0xFFFFFFFF (the
+  ANM's own header bytes decode as segments @0xFFFFFFFF → +68 → 67 →
+  passes → OOB read). Fixed: 64-bit `dms_fits` + the "%CAM" tag gate
+  (all 44 rip files carry it at 0x20) + `keyframeCount >= 1` (corpus min
+  1; 0 would make the kf clamp produce −1). Clean errors rc=1 for
+  missing/garbage/empty/truncated/ANM/rate<=0/dump-without-cutscene;
+  ASAN+UBSAN-clean (the verbatim <<20>>20 / <<4 shifts spell their MIPS
+  wrap via uint32_t casts — dumps byte-identical before/after).
+- Regression: `--cam-dump` CSV + `--shot` PNG on APU0002 BYTE-IDENTICAL to
+  a stashed-main rebuild (the ovr change touches nothing when cut==NULL).
+
+## 4. REMAINS (the findings file's §7 — bounded, ordered)
+- ANM skeletal playback (BonesInit/BonesUpdate + Play* + the status
+  tables) — blocked on the CHARA GLTF exports (§5 bone-index binding);
+  until then the chara track is CSV-audited only.
+- The LIGHT/L_INT cutscene light into --userlight/--userlightrot; the
+  per-step rate schedules as canned data; fades/messages/SFX; SH1X schema
+  stays UNCHANGED (a future `SH1X.cutscene` block is deferred, not invented).

@@ -25,9 +25,12 @@ typedef struct {
     TurnFilter turn;     /* the camera turn filter state */
 } Playback;
 
-/* one playback frame: advances time + turn filter, returns the camera */
+/* one playback frame: advances time + turn filter, returns the camera.
+ * W80: the ovr is now MUTABLE — a --cutscene boot refreshes the override's
+ * eye/target/fovDeg from the DMS player every tick (the DMS camera rides
+ * the same override path; no other consumer changes). */
 static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
-                             float modelDiag, const CamOverrideFixed *ovr) {
+                             float modelDiag, CamOverrideFixed *ovr) {
     if (dt > 0.1) dt = 0.1;                 /* Math.min(clock.getDelta(), 0.1) */
     if (dt < 0) dt = 0;
     double T = camtrack_cycle_duration(tr);
@@ -53,6 +56,18 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
         if (P->t < 0) P->t = 0;
     }
     if (ovr && ovr->useFixed) {
+        /* W80 — the DMS cutscene camera (--cutscene): the timer advances on
+         * the same session tick the track clock uses (paused/scrub holds it,
+         * exactly like a paused cutscene driver's Event_WaitTimer steps),
+         * then the override targets are refreshed BEFORE the static branch
+         * reads them. Every camera consumer (env light, snow, R2, the HUD)
+         * keeps reading ovr->eye/target/fovDeg — the DMS camera is just a
+         * per-tick-updating override. The apply is PURE, so it also runs at
+         * dt=0 (the boot frame / a held pose = the DMS sample at timer 0). */
+        if (ovr->cut) {
+            if (!P->paused && dt > 0) sh1_dms_player_step(ovr->cut, dt);
+            sh1_dms_player_apply(ovr->cut, ovr);
+        }
         /* fixed debug camera: the POSE bypasses the track, but the SESSION
          * CLOCK still advances (v6 fix). The engine runs Gfx_EffectsUpdate
          * (the flashlight ramp) and the particle system on the GAME CLOCK

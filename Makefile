@@ -8,7 +8,7 @@ CFLAGS  ?= -O2 -std=c99 -Wall -Wextra -Wno-unused-parameter
 LDFLAGS ?= -lm
 
 SRC = src/fog_poc.c
-# The 25 unity-build components the stub #includes, in stub include order.
+# The 26 unity-build components the stub #includes, in stub include order.
 # (W68-a1: since the W66/W67 core separation these are the engine's real
 # sources — the stub itself never changes, so without them as prerequisites
 # NO component edit ever triggered a rebuild: make silently served a stale
@@ -16,7 +16,7 @@ SRC = src/fog_poc.c
 COMPONENTS = src/sh1_platform.c src/sh1_json.c src/sh1_inflate.c \
     src/sh1_math.c src/sh1_scene.c src/sh1_sh1x_ot.c src/sh1_camdat.c \
     src/sh1_camera.c src/sh1_fog.c src/sh1_env.c src/sh1_gte.c src/sh1_billboard.c \
-    src/sh1_snow.c src/sh1_rain.c src/sh1_fire.c src/sh1_raster.c src/sh1_lens_flare.c \
+    src/sh1_snow.c src/sh1_rain.c src/sh1_dms.c src/sh1_fire.c src/sh1_raster.c src/sh1_lens_flare.c \
     src/sh1_render.c src/sh1_tvnoise.c src/sh1_fx_pass.c src/sh1_water.c \
     src/sh1_tim_viewer.c src/sh1_playback_selfview.c src/sh1_preview.c \
     src/sh1_hud.c src/sh1_main.c

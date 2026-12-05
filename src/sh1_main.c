@@ -1470,6 +1470,12 @@ int main(int argc, char **argv) {
     struct { double t; double panYawDeg, panPitchDeg; char file[512]; }
         r2Shot = { 0, 0, 0, {0} };
     int r2ShotSet = 0;
+    /* W80 — the DMS cutscene system (CUTSCENE_LOADER_DESIGN.md): the rip's
+     * ANIM folder .DMS camera/actor track read DIRECTLY (no SH1X schema change
+     * — the design doc §2/§6 "the PoC operates directly here"). */
+    const char *cutPath = NULL;       /* --cutscene FILE.DMS             */
+    double cutRate = 1.0;             /* --cutscene-rate R (playback fr/s) */
+    const char *cutDumpPath = NULL;   /* --cutscene-dump FILE.csv         */
 
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
@@ -2111,6 +2117,33 @@ int main(int argc, char **argv) {
             }
             camDumpPath = cdBuf;
         }
+        else if (!strcmp(a, "--cutscene") && i + 1 < argc) {
+            /* W80: the DMS cutscene file (the rip's ANIM folder .DMS) — the
+             * camera + actor blocking track, played by the verbatim dms.c
+             * port (src/sh1_dms.c). */
+            cutPath = argv[++i];
+        }
+        else if (!strcmp(a, "--cutscene-rate") && i + 1 < argc) {
+            /* the event-step rate knob: the engine's g_Cutscene_Timer +=
+             * g_DeltaTime * Q12(rate) with the real drivers' per-step rates
+             * 10x/8x/5x/4x/1x (map0_s00_2.c:142-177, map6_s04_2.c:2492+).
+             * R = playback frames per SECOND of wall time (the decomp's own
+             * Event_CutsceneTimerAdvance doc: "Rate of timer advancement in
+             * DMS frames per second"); default 1.0 = the formula's neutral
+             * rate literal. */
+            cutRate = atof(argv[++i]);
+            if (!isfinite(cutRate) || cutRate <= 0.0 || cutRate > 1000.0) {
+                fprintf(stderr, "bad --cutscene-rate %s (must be > 0 and "
+                        "finite, <= 1000)\n", argv[i]);
+                return 1;
+            }
+        }
+        else if (!strcmp(a, "--cutscene-dump") && i + 1 < argc) {
+            /* the design doc §6 --dump audit (the --cam-dump practice):
+             * one CSV row per (playback frame x actor) — the camera
+             * pos/look/projDist/fov + every chara entry's TRS. */
+            cutDumpPath = argv[++i];
+        }
         else if (!strcmp(a, "--track") && i + 1 < argc) {
             if (!cli_int(argv[++i], &trackSel)) {       /* V41 (E-8) */
                 fprintf(stderr, "bad --track (not a number: '%s')\n", argv[i]);
@@ -2265,6 +2298,20 @@ int main(int argc, char **argv) {
                    "  --cam-dump F[,N]  audit: dump evalTrack over one cycle (N+1 rows)\n"
                    "                   to CSV (t,pos,look/yaw/pitch,fov) for the active\n"
                    "                   track, then exit\n"
+                   "  --cutscene F.DMS  W80: play a game cutscene's DMS camera track\n"
+                   "                   (the rip's ANIM folder .DMS files; src/sh1_dms.c = the\n"
+                   "                   dms.c port — segments, hold-range compression, the\n"
+                   "                   Q12 sample pipeline). The camera flies the authored\n"
+                   "                   posTarget/lookAtTarget/projDist (fov = 2*atan(112/\n"
+                   "                   projDist), SetGeomScreen semantics); --shot t=S /\n"
+                   "                   --t scrub it. Overrides --cam/--fixcam\n"
+                   "  --cutscene-rate R  the event-step rate (playback frames / s; the\n"
+                   "                   real drivers' 10x/8x/5x/4x on their steps —\n"
+                   "                   map0_s00_2.c:142+; default 1.0)\n"
+                   "  --cutscene-dump F  audit: one CSV row per (playback frame x\n"
+                   "                   actor) — camera pos/look/projDist/fov + every\n"
+                   "                   chara entry's TRS (the design doc §6 --dump), then\n"
+                   "                   exit; needs --cutscene\n"
                    "\nrealtime window keys:\n"
                    "  ESC quit | SPACE pause | R restart | +/- speed x0.125..x8\n"
                    "  Left/Right scrub 1s | N night/nightmare cycle | F flashlight\n"
@@ -2601,6 +2648,43 @@ int main(int argc, char **argv) {
                fc->eye[0], fc->eye[1], fc->eye[2],
                fc->watch[0], fc->watch[1], fc->watch[2], fc->fovDeg,
                fc->isolated ? " [isolated zone]" : "");
+    }
+    /* ---- W80: the DMS cutscene boot (--cutscene FILE.DMS) ----
+     * The rip's camera/actor track (the sh1_assets/ANIM .DMS files) loaded by the
+     * verbatim dms.c port (src/sh1_dms.c). Takes the camera precedence over
+     * --cam/--fixcam (the same override path: playback_step refreshes the
+     * override targets from Dms_CameraTargetsGet every tick); the engine's
+     * own per-event-step rates are exposed as --cutscene-rate. The dump
+     * mode writes the design doc §6 audit CSV and exits (the --cam-dump
+     * practice — no render needed). */
+    if (cutDumpPath && !cutPath) {
+        fprintf(stderr, "--cutscene-dump needs --cutscene FILE.DMS "
+                "(the file IS the dump's subject)\n");
+        scene_free(&sc);
+        free(glbPathOwned);
+        return 1;
+    }
+    if (cutPath) {
+        if (!sh1_dms_load(&g_cutPlayer.dms, cutPath)) {
+            scene_free(&sc);
+            free(glbPathOwned);
+            return 1;
+        }
+        if (cutDumpPath) {
+            int ok = sh1_dms_dump_csv(&g_cutPlayer.dms, cutDumpPath);
+            sh1_dms_free(&g_cutPlayer.dms);
+            scene_free(&sc);
+            free(glbPathOwned);
+            return ok ? 0 : 1;
+        }
+        sh1_dms_player_init(&g_cutPlayer, cutRate);
+        if (ovr.useFixed)
+            printf("note: --cutscene overrides --cam/--fixcam\n");
+        ovr.useFixed = 1;
+        ovr.cut = &g_cutPlayer;
+        printf("cutscene: camera track active, rate %.6g playback frames / s "
+                "(total %.2f s wall)\n", cutRate,
+                g_cutPlayer.dms.totalFrames / 30.0 / cutRate);
     }
     printf("GLB %s: %d draw items, %d verts, %d indices, %d textures, bounds "
            "(%.1f..%.1f, %.1f..%.1f, %.1f..%.1f) diag %.2f m\n",
