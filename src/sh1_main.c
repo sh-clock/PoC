@@ -22,7 +22,12 @@ static int write_frame_png(const char *path, const Frame *fb) {
                 g_presentW, g_presentH);
         return 0;
     }
-    frame_scale_nearest(fb, g_presentW, g_presentH, rgb);
+    if (!frame_scale_nearest(fb, g_presentW, g_presentH, rgb)) {   /* W80-a2 */
+        fprintf(stderr, "present: 4:3 scale failed (%dx%d <- %dx%d) — "
+                "writing the raw render\n", g_presentW, g_presentH, fb->w, fb->h);
+        free(rgb);
+        return write_png_rgb(path, fb->rgb, fb->w, fb->h);
+    }
     int ok = write_png_rgb(path, rgb, g_presentW, g_presentH);
     free(rgb);
     return ok;
@@ -1484,7 +1489,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--aspect43")) {
             /* W78 — THE AUTHENTIC PS1 4:3 PRESENTATION. The console shows
              * its 320x224 NTSC progressive framebuffer (SCREEN_WIDTH x
-             * FRAMEBUFFER_HEIGHT_PROGRESSIVE, game.h) on a 4:3 TV; the GTE
+             * FRAMEBUFFER_HEIGHT_PROGRESSIVE, screen/data.h) on a 4:3 TV; the GTE
              * projection is square-pixel (one focal length for both axes),
              * so the displayed pixel aspect is (4/3)/(320/224) = 0.9333 —
              * pixels 7.14 % taller than wide. The flag (a) locks the render
@@ -2135,8 +2140,8 @@ int main(int argc, char **argv) {
                    "  --res WxH        render resolution (default 320x224 — the\n"
                    "                   ENGINE-NATIVE NTSC progressive video mode:\n"
                    "                   SCREEN_WIDTH=320 / FRAMEBUFFER_HEIGHT_\n"
-                   "                   PROGRESSIVE=224, game.h; Screen_Init(\n"
-                   "                   SCREEN_WIDTH,false) at game_main.c:82 and\n"
+                   "                   PROGRESSIVE=224, screen/data.h; Screen_Init(\n"
+                   "                   SCREEN_WIDTH,false) at game_main.c:81 and\n"
                    "                   SetGeomScreen(gsScreenHeight=224)). The old\n"
                    "                   640x360 16:9 presentation remains available as\n"
                    "                   a NON-ENGINE mode: --res 640x360. NOTE (W78): a\n"
@@ -2146,7 +2151,7 @@ int main(int argc, char **argv) {
                    "  --aspect43 [W]   W78: THE AUTHENTIC PS1 4:3 PRESENTATION. The PS1\n"
                    "                   shows its 320x224 NTSC progressive framebuffer\n"
                    "                   (SCREEN_WIDTH=320 / FRAMEBUFFER_HEIGHT_\n"
-                   "                   PROGRESSIVE=224, game.h) on a 4:3 TV with a\n"
+                   "                   PROGRESSIVE=224, screen/data.h) on a 4:3 TV with a\n"
                    "                   square-pixel GTE projection -> pixel aspect\n"
                    "                   (4/3)/(320/224) = 0.9333 (pixels 7.14%% taller\n"
                    "                   than wide). The 3D render stays 320x224 (the\n"

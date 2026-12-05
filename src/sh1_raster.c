@@ -15,10 +15,11 @@ static void frame_alloc(Frame *fb, int w, int h) {
 
 /* ---- W78: THE AUTHENTIC 4:3 PRESENTATION (the PS1 display pixel aspect) ---
  * THE PS1 DISPLAY FACTS: the console's NTSC progressive mode is a 320x224
- * framebuffer (SCREEN_WIDTH=320 x FRAMEBUFFER_HEIGHT_PROGRESSIVE=224, game.h;
- * Screen_Init(SCREEN_WIDTH,false) at game_main.c:82 -> gsScreenHeight=224;
- * BOTH GsDISPENV.screen.h and GsDRAWENV.clip.h are 224 — screen_draw.c:45-46;
- * SetGeomScreen(gsScreenHeight) at vc_util.c:20) shown on a 4:3 TV. The GTE
+ * framebuffer (SCREEN_WIDTH=320 x FRAMEBUFFER_HEIGHT_PROGRESSIVE=224 —
+ * screen/data.h:11/:17; Screen_Init(SCREEN_WIDTH,false) at game_main.c:81 ->
+ * gsScreenHeight=224 (draw.c:35); BOTH GsDISPENV.screen.h and GsDRAWENV.clip.h
+ * are 224 — draw.c:42-43; SetGeomScreen(gsScreenHeight) at vc_util.c:22) shown
+ * on a 4:3 TV. The GTE
  * projection is SQUARE-PIXEL — ONE focal length H = gsScreenHeight serves
  * both axes (RTPS: Sx = UNR*IR1 + OFX, Sy = UNR*IR2 + OFY; the horizontal
  * extent simply follows from the 320 columns), so the stored image has the
@@ -37,11 +38,11 @@ static void frame_alloc(Frame *fb, int w, int h) {
  * 2.1428 — every source column becomes 2 output columns, every source row
  * 2 or 3 output rows (480 = 224*2 + 32: 32 of the 224 rows take a third
  * row) — the pixels are taller than wide, exactly the console display.    */
-static void frame_scale_nearest(const Frame *fb, int outW, int outH,
+static int frame_scale_nearest(const Frame *fb, int outW, int outH,
                                 uint8_t *outRgb) {
-    if (!fb || !fb->rgb || outW < 1 || outH < 1 || !outRgb) return;
+    if (!fb || !fb->rgb || outW < 1 || outH < 1 || !outRgb) return 0;
     int *colMap = (int *)malloc(sizeof(int) * (size_t)outW);
-    if (!colMap) return;                        /* caller keeps the raw frame */
+    if (!colMap) return 0;    /* W80-a2: caller falls back to the raw frame */
     for (int x = 0; x < outW; x++)
         colMap[x] = (int)((int64_t)x * fb->w / outW);
     for (int y = 0; y < outH; y++) {
@@ -55,6 +56,7 @@ static void frame_scale_nearest(const Frame *fb, int outW, int outH,
         }
     }
     free(colMap);
+    return 1;
 }
 
 typedef struct {
