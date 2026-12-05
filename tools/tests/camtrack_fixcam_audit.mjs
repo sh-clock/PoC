@@ -51,19 +51,23 @@ await page.setInputFiles('#file-gltf', GLB);
 await page.waitForFunction(
   'window.__camtrack.loadedFiles.length === 1 && window.__camtrack.loadedFiles[0].endsWith("DR01FE.glb")');
 const cams = await page.evaluate('window.__camtrack.gameCameras()');
-/* zoneCount 33 = the DR01FE overlay's VER_USA zone count as emitted by the
- * post-#298 W71 corpus refresh (the fixed census counts ZONES; the pre-fix
- * emission counted records incl. the END sentinel = 34). fixedAngles 4 with
- * the zone-13 water camera (the room-local representative, now at the
- * game's camera-exclusion radius — vcFlipFromCamExclusionArea — after the
- * W75 port; the W69 reference *case* camera for Harry at (49.2,50) is a
- * different spot and stays at 53,4.25,53.1875). */
-check('sh1xCameras surfaced', !!cams && cams.fixedAngles.length === 4 && cams.zoneCount === 33,
-  cams ? `fixedAngles ${cams.fixedAngles.length} of zoneCount ${cams.zoneCount}` : 'null');
-const faList = await page.evaluate('window.__camtrack.gameCameras().fixedAngles.map(f => ({zone: f.zone, camMvType: f.camMvType, eye: f.eye, watch: f.watch, fovDeg: f.fovDeg}))');
+/* W79 (the schema split): `fixedAngles` = ONLY the game's TRUE fixed
+ * angles (VC_MV_FIX_ANG); the chase/road-family PREVIEWS ride
+ * `zoneCameras`. DR01FE has 0 true fixed angles — its 4 cameras (incl.
+ * the zone-13 W69 reference-verified water camera) are zone-camera
+ * previews (MOVING cameras in-game — the settled camera with Harry
+ * walking the road). zoneCount 33 = the DR01FE overlay's VER_USA zone
+ * count as emitted by the post-#298 W71 corpus refresh (the fixed census
+ * counts ZONES; the pre-fix emission counted records incl. the END
+ * sentinel = 34). The combined list [fixedAngles..., zoneCameras...] is
+ * the C twin's exact --fixcam index order (sh1_scene.c parses both into
+ * ONE camFixed array). */
+check('sh1xCameras surfaced', !!cams && cams.zoneCameras.length === 4 && cams.zoneCount === 33,
+  cams ? `fixedAngles ${cams.fixedAngles.length} + zoneCameras ${cams.zoneCameras.length} of zoneCount ${cams.zoneCount}` : 'null');
+const faList = await page.evaluate('[].concat(window.__camtrack.gameCameras().fixedAngles || [], window.__camtrack.gameCameras().zoneCameras || []).map(f => ({zone: f.zone, camMvType: f.camMvType, eye: f.eye, watch: f.watch, fovDeg: f.fovDeg}))');
 console.log('  fixedAngles:', JSON.stringify(faList));
 const zi = faList.findIndex(f => f.zone === 13);
-check('zone-13 camera present in fixedAngles', zi >= 0, `index ${zi}`);
+check('zone-13 camera present in the combined camera list', zi >= 0, `index ${zi}`);
 
 /* --- 2. the one-click add via the bridge --- */
 await page.evaluate(`window.__camtrack.addGameCam(${zi})`);
@@ -190,7 +194,7 @@ check('export never emits fixCam on the line track', lineTr !== undefined && !('
 const anyFixed = reexpDoc.models.find(m => m.file === 'DR01FE.glb').tracks.find(t => t.type === 'fixed' && 'fixCam' in t);
 check('export keeps fixCam on the valid fixed track(s)', !!anyFixed, anyFixed ? 'fixCam ' + anyFixed.fixCam : 'none');
 
-/* --- 5. the panel lists 4 --- */
+/* --- 5. the panel lists 4 (fixedAngles + zoneCameras combined) --- */
 await page.click('#btn-gamecam');
 await page.waitForTimeout(100);
 const nItems = await page.evaluate('document.querySelectorAll("#gamecam-menu .ta-item").length');
