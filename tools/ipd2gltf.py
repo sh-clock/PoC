@@ -2171,7 +2171,14 @@ def _room_env_fx(room_name, resolver=None, report=None):
     # nothing (the graceful no-op contract).
     _ov = (_room_env_table().get(room_name.upper()) or {}).get("overlay")
     _fx = _OVERLAY_ENV_FX.get(_ov)
-    if _fx is not None and tag not in ("DR", "DRU", "SU"):
+    # W77: the SU exclusion was too wide — the overlay family binds PER
+    # OVERLAY, and MAP1_S05 (Fire|Ef) is a SU-area overlay whose rooms
+    # (SU00FF) fell through to the SU water branch below and emitted
+    # NOTHING (the water branch only knows MAP1_S02/S03). The DR/DRU areas
+    # keep their WaterRefract branch (their overlays MAP5_S00/MAP6_S03 are
+    # not in _OVERLAY_ENV_FX anyway); SU rooms resolve by overlay: S02/S03
+    # -> Water (unchanged), S05 -> Fire|Ef.
+    if _fx is not None and tag not in ("DR", "DRU"):
         env = {"effectTexFlag": _fx[0], "tim": _fx[1], "eventFlag": _fx[2],
                "mapIdx": None,
                "src": "env_effects.c Map_EffectTexturesLoad (the overlay's "
@@ -2290,6 +2297,103 @@ def _room_water_tex(room_name, resolver, report):
                                      "v 32*frame..+31)"},
         },
         "src": _WATER_TEX_SRC,
+    }
+
+
+_FIRE_TEX_SRC = (
+    "Map_EffectTexturesLoad env_effects.c:209-212 (case EffectTextureFlag_"
+    "Fire: D_800A9094.v = 120; Fs_QueueStartReadTim(FILE_TIM_FIRE_TIM, "
+    "..., &D_800A9094)) + Fs_QueuePostLoadTim fs_queue.c:643-678 (the "
+    "D_800A9094 NTSC upload descriptor data.c:114 = {tPage {0,13}, u=0, "
+    "v=120, clutX=224, clutY=8}: pixels -> VRAM page 13 x=832 y=120 (4bpp), "
+    "CLUT rows -> (224,8)/(224,9)) + fire.c sharedFunc_800CB040/800CB884 "
+    "(the packed UV/tpage writes decoded to the regions below). Consumers "
+    "draw the flames with tpage 0x6D/0x6E (page 13/14, 4bpp, ABR-3 B+F/4), "
+    "the state-10 puff + state-9 ember with tpage 0x4D (ABR-2 B-F) and the "
+    "state-11 smoke with tpage 0x0D (ABR-0 B/2+F/2); clut words 0x20E "
+    "(row 0, (224,8)) / 0x24E (row 1, (224,9))."
+)
+
+
+def _room_fire_tex(room_name, resolver, report):
+    """W77: SH1X.fireTex — the FIRE.TIM effect texture, VERBATIM (the
+    waterTex contract: 4bpp nibble sheet, low nibble = even u, plus the
+    CLUT rows). Emitted for rooms whose envEffects is a Fire family
+    (effectTexFlag contains "Fire" — MAP1_S05 Fire|Ef, MAP3_S05/MAP4_S01
+    Fire). The engine uploads the image at VRAM (832,120) (D_800A9094.v =
+    120, env_effects.c:209-212) and the two CLUT rows at (224,8)/(224,9);
+    the sprite UVs below are SHEET-relative (u = VRAM x - 832, v = VRAM y
+    - 120), so the sheet must be >= 192 x 136 texels for every region the
+    draw code addresses (the third flame column rides tpage 0x6E = VRAM
+    x 896..959 + u 64..127 = sheet u 128..191). A missing FIRE.TIM resolves
+    to None (the consumer's documented procedural fallback sheet)."""
+    entry = None
+    try:
+        entry, _rec = resolver.resolve("FIRE", room_name)
+    except Exception:
+        entry = None
+    if entry is None:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: fireTex: FIRE.TIM not resolved — "
+                f"fireTex extras omitted (consumer fallback sheet)")
+        return None
+    try:
+        tim = TimFile("FIRE", entry.read_bytes())
+    except Exception as e:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: fireTex: FIRE.TIM: {e}")
+        return None
+    if tim.width < 192 or tim.height < 136 or tim.clut_w != 16 \
+            or tim.clut_h < 2:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: fireTex: FIRE.TIM is {tim.width}x"
+                f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — smaller "
+                f"than the addressed 192x136 sheet, fireTex extras omitted")
+        return None
+    clut_rows = []
+    for r in range(min(2, tim.clut_h)):
+        row = struct.unpack_from("<16H", tim.clut_data, r * 32)
+        clut_rows.append([int(c) & 0xFFFF for c in row])
+    return {
+        "tim": "FIRE.TIM", "bpp": 4,
+        "width": int(tim.width), "height": int(tim.height),
+        "pixels": _b64(bytes(tim.img_data[:tim.img_w * 2 * tim.img_h])),
+        "clut": clut_rows,
+        "vram": {"pixelX": 832, "pixelY": 120, "clutX": 224, "clutY": 8,
+                 "note": "NTSC D_800A9094 upload (data.c:114; v overridden "
+                         "to 120 by the Fire case, env_effects.c:210)"},
+        "tpages": {"flameA": 0x6D, "flameB": 0x6E, "puffEmber": 0x4D,
+                   "smoke": 0x0D},
+        "clutWords": [0x20E, 0x24E],
+        "regions": {
+            "puff8": {"u": [0, 7], "v": [0, 7],
+                      "clutWords": [0x24E, 0x20E], "tpages": [0x4D, 0x0D],
+                      "src": "800CB040 else-branch = state 10 puff (u 0..7, "
+                              "v 120..127 through clut 0x24E row 1, tpage "
+                              "0x4D ABR-2, color 120,128,128) and 800CB884 "
+                              "state 11 smoke (same 8x8 through clut 0x20E "
+                              "row 0, tpage 0x0D ABR-0, color 255,"
+                              "192-(age>>6),128)"},
+            "flameA": {"u": [0, 63], "v": [8, 71], "clutWord": 0x20E,
+                       "tpage": 0x6D,
+                       "src": "800CB040 field_B < 2 (u0 0,v0 128 .. u3 63,"
+                              " v3 191)"},
+            "flameB": {"u": [64, 127], "v": [8, 71], "clutWord": 0x20E,
+                       "tpage": 0x6D,
+                       "src": "800CB040 field_B == 2 (u 64..127, v 128..191)"},
+            "flameC": {"u": [128, 191], "v": [72, 135], "clutWord": 0x20E,
+                       "tpage": 0x6E,
+                       "src": "800CB040 field_B >= 3 (tpage 0x6E u 64..127 "
+                              "= sheet 128..191, v 192..255)"},
+            "ember": {"u": [0, 63], "v": [72, 135], "clutWord": 0x24E,
+                      "tpage": 0x4D,
+                      "src": "800CB884 state 9 (u 0..63, v 192..255, clut "
+                             "0x24E, tpage 0x4D)"},
+        },
+        "src": _FIRE_TEX_SRC,
     }
 
 
@@ -6454,6 +6558,14 @@ def build_sh1x(room, resolver, report, known_rooms=None):
         wtx = _room_water_tex(room.name, resolver, report)
         if wtx is not None:
             sh1x["waterTex"] = wtx
+    # W77: the FIRE.TIM effect texture (the Fire-family rooms — MAP1_S05
+    # Fire|Ef, MAP3_S05/MAP4_S01 Fire; fire.c samples the 192x136 sheet
+    # uploaded at VRAM (832,120)). Absent -> the consumer's documented
+    # procedural fallback sheet (the graceful no-op contract).
+    if "Fire" in (env_fx.get("effectTexFlag") or ""):
+        ftx = _room_fire_tex(room.name, resolver, report)
+        if ftx is not None:
+            sh1x["fireTex"] = ftx
     # userLight defaults: the engine's flashlight attribs (Game_Flashlight
     # AttribsSet effects.c:210-218) — consumers may override everything;
     # the PoC's standing directive (light rides the CAMERA) is the default
