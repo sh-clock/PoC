@@ -6905,3 +6905,46 @@ Raw 320x224 + the 640x480 4:3 presentation of the same frame (deterministic):
 PoC make -j4 0 err / 0 warn; camtrack 6/6 JS blocks node --check PASS; the
 raw render md5 == main's; the 4:3 mapping 0 mismatches; docs: --help,
 README.md, MODES_GUIDE.md (the W78 note), this log.
+
+## W76 SECONDARY AUDIT (a8 RecordsPhotosGoals; resumed-session continuation) — THE W75/W76/W77/W78 RECORD TRUTHS
+Corrections to the audited entries above (history left as written; evidence:
+agents/w76-a8/FINDINGS.md, re-derived at PoC edfcb4b / wallpaper 805ea9b /
+lively eff845ee; the continuation re-verified at PoC 485384d / wallpaper
+d3684f0 / lively 2996233e5f):
+1. BOTH W75/W77 photo sets are PHANTOM (the class's occurrences #8 and #9):
+   photos_2026-12-04_w75_fixed_cameras/ (34) and photos_2026-12-05_w77/ (5)
+   were committed NOWHERE (no download/ at HEAD or at 8c6956f/a8fca08; the
+   only landed sets ride the OPEN PRs #303/#304 — download/ has NEVER been
+   on main, so W75's "the old W73/W74 sets were deleted" was local-only).
+   The fix pattern is the #304 precedent: regenerate + MANIFEST + a PR.
+2. W76's RAIN-family note "MAP6_S00/S06_S03" should read "MAP6_S00/S03"
+   (particle.c:70-73; MAP6_S06 is in neither list — data unaffected).
+3. W77's "21 records with min>max" = 20 x/z-inverted records in the 43
+   camera-path tables (+ 4 lim_rd_hy-inverted rec-76 records); the example
+   and the named recovery rooms are correct (see the a8 census).
+4. W76's "the 43 per-map map_points.h" = 42 .h tables; map0_s00's
+   map_points.INC was skipped by gen_map_data.py pre-fd370b0 (W78's
+   .inc lookup closed it; no shipped room binds it — no data gap).
+5. The W77 "~370/440/310 diff lines" seam numbers are the wallpaper twin's
+   (366/441/308); lively diverges less (306/288/119).
+6. W78 (resumed-session re-verification): the twin engine sync is FAITHFUL
+   — sh1_fire.c/sh1_water.c/sh1_render.c/sh1_scene.c/sh1_platform.c are
+   byte-identical in BOTH twins; 3 recorded seams: frame_scale_nearest
+   absent twin-side (the W78 4:3 presentation), fixcamLensFlare absent
+   twin-side (the declared-open G4 twin cell), and the --r2shot pan=
+   sscanf which the twins keep but the PoC lost in the eb9b588 merge.
+7. The W76-a5 fire audit's ABR-0 blend component ((b5>>1)+(f5>>1)) is
+   superseded by w79-fogstp's D6 fix ((f5+b5-((f5^b5)&1))>>1 = the same
+   floor((f+b)/2) per channel, engine-exact) — the W76 fire patches drop
+   that component; flameC + the spin draw order ride the W76 PRs.
+8. The glbs_extras_refresh --env-fx gate diffs output vs its own input:
+   a pre-existing input tamper (e.g. a hand-edited scenes[0].name) is
+   invisible to the whitelist (family-name gates DO refuse). A --strict
+   input-verification mode is the design candidate (the primary's call).
+9. Room re-emits the refresh tool correctly REFUSES (removal/serving
+   classes, "re-emit the room"): SPU0100/SPU0301/SPU03FD (the pre-v36
+   REF_NEAR tvNoise vintage) + ER0201 (the corrected serving overlay
+   MAP5_S03 — preset pair {7,4}, weather snow, the collision-trigger
+   re-binding; mapLink.neighbors is known_rooms-dependent so the re-emit
+   needs the full-corpus converter context). The W76 audit records carry
+   the enumerated field-level delta + the CDN fetch recipe.
