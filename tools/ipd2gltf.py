@@ -1383,7 +1383,12 @@ _PROP_ANIMS = {
          "cutscene": "cabinetPush dt*0.22 clamp 63.6814 (pre-push 62.7466)",
          "eventGate": 302, "sound": "Sfx_Unk1538",
          "src": "map4_s01_2.c:301-322, 1302-1334"},
-        {"object": "CUBE9_HI", "pos": [180.5647, -0.502, 63.8853], "rot0": [0.0, 0.0, 0.0], "driver": "static", "src": ("map4_s01_2.c:1313 (WorldObject_PlacementInit(&WorldObject_D_800D80E0[1], \"CUBE9_HI\", 180.5647f, -0.502f, 63.8853f))")}
+        # W76-a4 (typing fix): CUBE9_HI is the cutscene-TRANSIENT variant —
+        # the [1] cube added ONLY while D_800D8018==1 (cutscene steps 35-38);
+        # engine-fresh adds the [0] CUBE90_H only. Emitted UNGATED in the
+        # W76 e1f19d7 addition (contradicting the CUBE90_H entry's own
+        # excluded-class note); cutsceneOnly restores the decomp semantics.
+        {"object": "CUBE9_HI", "pos": [180.5647, -0.502, 63.8853], "rot0": [0.0, 0.0, 0.0], "driver": "static", "cutsceneOnly": True, "src": ("map4_s01_2.c:1313 (WorldObject_PlacementInit(&WorldObject_D_800D80E0[1], \"CUBE9_HI\", 180.5647f, -0.502f, 63.8853f)); :1339 (the ONLY add is the indexed WorldObjects_Add(&WorldObject_D_800D80E0[D_800D8018].object...) — engine-fresh index 0 (:1316) adds the [0] CUBE90_H variant; index 1 only inside cutscene steps 35 (:565) .. 38 (:582))")}
     ],
     "MAP4_S02": [
         {"object": "FAN0_HID", "pos": None, "rot0": [0, 0, 0],
@@ -1504,7 +1509,12 @@ _PROP_ANIMS = {
          "src": "map5_s02_2.c:861 (WorldObject_Init \"BDOOR1_H\", "
                 "134.5318, 0.0, 59.471, 0,0,0), 884-887, 290, 311, 363, "
                 "388, 901, 928"},
-        {"object": "06LBAG_H", "pos": [138.8426, 0.0, 20.2635], "rot0": [0.0, 180.0, 0.0], "driver": "static", "src": ("map5_s02_2.c:880 (WorldObject_Init(&g_WorldObject_06LBag, \"06LBAG_H\", 138.8426f, 0.0f, 20.2635f, 0.0f, 180.0f, 0.0f))")}
+        # W76-a4 (typing fix): 06LBAG_H is cutscene-ONLY — the sole add
+        # lives inside MapEvent_KaufmannBarFightCutscene while
+        # g_SysWork.sysStateSteps[0] < 27; the v43-fix header documented
+        # this excluded class ("added inside cutscene state machines")
+        # before the W76 e1f19d7 addition emitted it UNGATED.
+        {"object": "06LBAG_H", "pos": [138.8426, 0.0, 20.2635], "rot0": [0.0, 180.0, 0.0], "driver": "static", "cutsceneOnly": True, "src": ("map5_s02_2.c:880 (WorldObject_Init(&g_WorldObject_06LBag, \"06LBAG_H\", 138.8426f, 0.0f, 20.2635f, 0.0f, 180.0f, 0.0f)); :827-829 (the ONLY add — inside MapEvent_KaufmannBarFightCutscene (:497), while g_SysWork.sysStateSteps[0] < 27: engine-fresh NEVER added)")}
     ],
     # ---- map6_s03 corpse (map6_s03.c:377-444) ----
     "MAP6_S03": [
@@ -2763,7 +2773,7 @@ _STATIC_WORLD_OBJECTS = {
         {"object": "PAD_NEAR", "pos": [106.687, -1.02, 144.601], "rot0": [0.0, 163.0, 0.0], "driver": "static", "chunkGate": [2, 3], "src": ("map4_s04_2.c:676 (WorldObject_Init(&g_WorldObjectSavepad,g_CommonWorldObjectNames[1]=\"PAD_NEAR\", 106.687f, -1.02f, 144.601f, 0.0f, 163.0f, 0.0f));:682-685 (PLAYER_IN_MAP_CHUNK(2,3): WorldObjects_Add(&g_WorldObjectSavepad.object, ...))")},
     ],
     "MAP4_S05": [
-        {"object": "KIDN05_H", "pos": [-114.89, 5.0, 108.36], "rot0": [0.0, 0.0, 0.0], "driver": "static", "chunkGate": [-3, 2], "eventGate": 348, "eventGatePolarity": "set", "src": ("map4_s05.c:494 (WorldObject_PlacementInit(&g_WorldObject_Kidn05, \"KIDN05_H\", -114.89f, 5.0f, 108.36f)); :532 (chunk(-3,2) add; engine gate PLAYER_IN_MAP_CHUNK_Z(2) (X-any; :522); chunkGate = the pos cell; Get(EventFlag_348) branch. NOTE: map4_s05 KIDN04_H (:493/:537, the !348 else branch, SAME pose (-119.8019,5,107.861)) is the same corpse the existing MAP4_S02 entry already carries (map4_s02.c:52/:84-89, chunk X -3|-4 Z 2 — the B-F3 same-tag identical-pose dedupe class) — NOT duplicated here)")},
+        {"object": "KIDN05_H", "pos": [-114.89, 5.0, 108.36], "rot0": [0.0, 0.0, 0.0], "driver": "static", "chunkGate": [-3, 2], "eventGate": 348, "eventGatePolarity": "set", "src": ("map4_s05.c:494 (WorldObject_PlacementInit(&g_WorldObject_Kidn05, \"KIDN05_H\", -114.89f, 5.0f, 108.36f)); :532 (chunk(-3,2) add; engine gate PLAYER_IN_MAP_CHUNK_Z(2) (X-any; :522); chunkGate = the pos cell; Get(EventFlag_348) branch. NOTE: map4_s05 KIDN04_H (:493/:537, the !348 else branch, SAME pose (-119.8019,5,107.861)) is the same corpse the existing MAP4_S02 entry already carries (map4_s02.c:52/:84-89, chunk X -3|-4 Z 2 — the B-F3 same-tag identical-pose dedupe class; the MAP4_S05 copy below is the W76 full-entry alignment addition — deduped at emission, one copy emits)")},
         {"object": "KIDN04_H", "pos": [-119.8019, 5.0, 107.861], "rot0": [0.0, 0.0, 0.0], "driver": "static", "src": ("map4_s05.c:493 (WorldObject_PlacementInit(&g_WorldObject_Kidn04, \"KIDN04_H\", -119.8019f, 5.0f, 107.861f))")}
     ],
     "MAP5_S00": [
