@@ -1,0 +1,79 @@
+W75-a6 — the regenerated W74 default-env anim photo set (the P8 phantom-asset closure, 7th occurrence)
+================================================================================================
+
+Target repo path: PoC download/photos_2026-12-04_w74_anim_defaults/
+Rendered at: PoC main b09d18b1 (the landed head; the W74 entry fd35fe8 + the v33.106 bump),
+in a clean git worktree. Build: `make` at the repo root — SUCCESS, 0 warnings
+(scratch/build.log). Binary: ./fog_poc (software renderer, 320x224 RGB PNG shots).
+
+Protocol (every scene, identical form):
+  ./fog_poc --no-camdat-env --glb glbs_anim/<SCENE>.glb --cam <RUN_ANIMS camera, verbatim> \
+            --no-hud --shot t=6,file=<NN_scene>.png
+- --no-camdat-env: the camdat supplies the CAMERA TRACK ONLY — each room boots its
+  OWN room-original SH1X.env pair (the GLB's presetIdx0/1; sh1_main.c:2698-2711, the
+  v33 S20 room-original boot). No CLI env pair, no --night, no --worldstage.
+- Camera: copied VERBATIM from animtests/RUN_ANIMS.sh (the verified anim-targeted
+  camera per room).
+- t=6: the deterministic mid-animation single shot (the ANIMS.md documented extra
+  flag; the engine simulates 6 s of 60 fps playback then writes one PNG).
+- --no-hud: photo-clean output (verified: identical bytes with/without on probe scenes).
+- Determinism: verified byte-identical on re-run (DR01FE md5 960cb8ac..., both runs).
+- Each render's engine log records the boot pair ("engine env: pair {a,b}") — saved
+  as scratch/render_<NN>_<scene>.log.
+
+Boot env pairs (from the render logs; identical to the GLB SH1X.env census):
+  {7,4} (nightmare interior): SU0203 SCFE00 SUFE00 ERFDFE ER02FC ERFCFC ER01FE ER00FE SUFFFE
+  {6,3} (night exterior/DRU): SPU0100 APU00FF APUFFFE APU0002 SPU0401 DRU0100 DR0000 DR01FE SPU03FD
+  {9,9} (map7_s03 nowheres, red): ER03FD SU00FF
+  {2,2} (interior day): ER0201 HP0100
+  {1,1} (THR day street): THRF906 THRF9FD
+
+Per-render commands (exact, run from the PoC repo root):
+  01_su0203.png : ./fog_poc --no-camdat-env --glb glbs_anim/SU0203.glb --cam 100.000 2.802 -139.420 100.000 1.602 -142.920 --no-hud --shot t=6,file=01_su0203.png
+  02_spu0100.png: ./fog_poc --no-camdat-env --glb glbs_anim/SPU0100.glb --cam 53.666 3.575 -29.030 53.211 2.375 -32.500 --no-hud --shot t=6,file=02_spu0100.png
+  03_apu00ff.png: ./fog_poc --no-camdat-env --glb glbs_anim/APU00FF.glb --cam 7.861 11.172 28.287 8.700 9.972 39.255 --no-hud --shot t=6,file=03_apu00ff.png
+  04_apufffe.png: ./fog_poc --no-camdat-env --glb glbs_anim/APUFFFE.glb --cam -18.663 3.470 57.101 -15.971 2.270 59.338 --no-hud --shot t=6,file=04_apufffe.png
+  05_apu0002.png: ./fog_poc --no-camdat-env --glb glbs_anim/APU0002.glb --cam 20.000 0.200 -96.500 20.000 -1.000 -100.000 --no-hud --shot t=6,file=05_apu0002.png
+  06_spu0401.png: ./fog_poc --no-camdat-env --glb glbs_anim/SPU0401.glb --cam 164.800 3.073 -55.038 163.498 1.873 -51.789 --no-hud --shot t=6,file=06_spu0401.png
+  07_scfe00.png : ./fog_poc --no-camdat-env --glb glbs_anim/SCFE00.glb --cam -55.39859339961122 2.50078125 -17.248012148602033 -58.8125 1.30078125 -18.01953125 --no-hud --shot t=6,file=07_scfe00.png
+  08_sufe00.png : ./fog_poc --no-camdat-env --glb glbs_anim/SUFE00.glb --cam -57.735 2.251 -19.708 -61.000 1.051 -20.969 --no-hud --shot t=6,file=08_sufe00.png
+  09_erfdfe.png : ./fog_poc --no-camdat-env --glb glbs_anim/ERFDFE.glb --cam -104.361 1.200 61.437 -100.902 -0.000 60.902 --no-hud --shot t=6,file=09_erfdfe.png
+  10_er02fc.png : ./fog_poc --no-camdat-env --glb glbs_anim/ER02FC.glb --cam 101.490 -0.001 139.998 104.990 0.000 140.000 --no-hud --shot t=6,file=10_er02fc.png
+  11_erfcfc.png : ./fog_poc --no-camdat-env --glb glbs_anim/ERFCFC.glb --cam -142.150 -0.724 137.051 -142.150 -1.924 140.551 --no-hud --shot t=6,file=11_erfcfc.png
+  12_er03fd.png : ./fog_poc --no-camdat-env --glb glbs_anim/ER03FD.glb --cam 138.889 1.200 96.681 140.000 -0.000 100.000 --no-hud --shot t=6,file=12_er03fd.png
+  13_er01fe.png : ./fog_poc --no-camdat-env --glb glbs_anim/ER01FE.glb --cam 65.031 2.602 58.815 62.297 1.402 61.000 --no-hud --shot t=6,file=13_er01fe.png
+  14_er0201.png : ./fog_poc --no-camdat-env --glb glbs_anim/ER0201.glb --cam 100.859 1.372 -61.047 104.219 0.172 -60.066 --no-hud --shot t=6,file=14_er0201.png
+  15_er00fe.png : ./fog_poc --no-camdat-env --glb glbs_anim/ER00FE.glb --cam 18.603 2.001 62.402 21.148 0.801 60.000 --no-hud --shot t=6,file=15_er00fe.png
+  16_dru0100.png: ./fog_poc --no-camdat-env --glb glbs_anim/DRU0100.glb --cam 71.501 0.700 -19.769 75.000 -0.500 -19.699 --no-hud --shot t=6,file=16_dru0100.png
+  17_dr0000.png : ./fog_poc --no-camdat-env --glb glbs_anim/DR0000.glb --cam 18.192 1.200 -0.188 -20.000 0.000 40.000 --no-hud --shot t=6,file=17_dr0000.png
+  18_dr01fe.png : ./fog_poc --no-camdat-env --glb glbs_anim/DR01FE.glb --cam 52.000 3.454 48.500 52.000 2.254 52.000 --no-hud --shot t=6,file=18_dr01fe.png
+  19_su00ff.png : ./fog_poc --no-camdat-env --glb glbs_anim/SU00FF.glb --cam 19.699 -0.378 15.602 19.699 -1.578 19.102 --no-hud --shot t=6,file=19_su00ff.png
+  20_sufffe.png : ./fog_poc --no-camdat-env --glb glbs_anim/SUFFFE.glb --cam -13.5 -0.5 51.2 -16.0 -0.1 51.2 --no-hud --shot t=6,file=20_sufffe.png
+  21_spu03fd.png: ./fog_poc --no-camdat-env --glb glbs_anim/SPU03FD.glb --cam 129.781 1.200 96.425 130.500 -0.000 93.000 --no-hud --shot t=6,file=21_spu03fd.png
+  22_thrf906.png: ./fog_poc --no-camdat-env --glb glbs_anim/THRF906.glb --cam -265.361 1.641 -247.587 -268.320 0.441 -245.719 --no-hud --shot t=6,file=22_thrf906.png
+  23_thrf9fd.png: ./fog_poc --no-camdat-env --glb glbs_anim/THRF9FD.glb --cam -260.252 1.200 101.832 -263.000 -0.000 104.000 --no-hud --shot t=6,file=23_thrf9fd.png
+  24_hp0100.png : ./fog_poc --no-camdat-env --glb glbs_anim/HP0100.glb --cam 55.639 1.200 -18.563 59.098 -0.000 -19.098 --no-hud --shot t=6,file=24_hp0100.png
+
+Contact sheets (composed from the 24 renders, 2x nearest-neighbor upscale, labels =
+scene id + boot env pair + mean luminance + classification):
+  sheet1_scenes_01-12.png — scenes 01-12 (all boot night/nightmare presets)
+  sheet2_scenes_13-24.png — scenes 13-24 (13-21 night/nightmare presets; 22-24 day presets;
+                            14_er0201 boots the {2,2} INTERIOR-DAY preset — see the
+                            provenance note: the W74 record's DARK/NIGHT classification
+                            of ER0201 is corrected to "the {2,2} day-interior boot,
+                            dim-looking from the room's dark textures; dark only under
+                            the camdat's authored 7/4 or --night").
+
+Pixel verification (mean luminance, 0-255 channel mean; full stats in the W75 PR):
+  DARK set (night/nightmare presets, matches the W74 classification): 01-13, 15-21
+    (means 24.3-59.4; the bright pockets are flashlights/lit TVs/lamps, envs stay night)
+  DAY set: 22_thrf906 44.6 (gray-lit fog/sky, no beam), 23_thrf9fd 56.2 (bright gray fog),
+    24_hp0100 97.1 (uniformly lit room, 99.8% of pixels > 60)
+  18_dr01fe water: mean 25.3, bottom third 24.1 — DARK, no daytime water
+  09_erfdfe: mean 27.7, boot {7,4} — the dark nightmare elevator (surroundings present)
+  14_er0201: mean 52.1, boot {2,2} with flashlight unavailable — the day-interior preset
+    look (identical pair semantics to HP0100's DAY render); --night -> 29.7,
+    --envpair 7,4 -> 28.0 (the dark looks are NOT the default env)
+  VLM audit (z-ai vision, both sheets): all dark-set cells NIGHT/DARK; 22/23/24
+  DAY/DAYLIGHT; 14_er0201 read as "a uniformly-lit dim interior ... not a night scene
+  ... a day-classified interior preset (env {2,2}) rendered dimly".
