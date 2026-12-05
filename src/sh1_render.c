@@ -65,7 +65,22 @@ static int fd_depth_ge_z(float depth, const Frame *fb, int px, int py) {
  * float intermediates: the sketch's (int)floorf() cast is undefined for
  * the near-plane mega-projections this float pipeline can feed it —
  * |sx/scaleX| > 2^31 — and the clamp windows are exactly representable
- * floats, so the form is the same clamp on the whole input domain.)  */
+ * floats, so the form is the same clamp on the whole input domain.)
+ *
+ * w77: the window itself is shared with the behind-camera stretch in
+ * transform_item2 (GTE_SAT_* below) — the same PushSXY saturation, one
+ * definition.                                                             */
+/* The GTE PushSXY saturation window (swanstation gte.cpp:353-380: Sx/Sy
+ * saturate to [-1024, 1023] CENTER-relative) as ABSOLUTE engine pixels:
+ * the engine screen center (160,112) = (SCREEN_WIDTH/2,
+ * FRAMEBUFFER_HEIGHT_PROGRESSIVE/2) already applied. x in [-864,1183],
+ * y in [-912,1135] — the w9-audit (F16-bounds) absolute form. */
+#define GTE_SAT_X_MIN (-864.0f)      /* 160 - 1024 */
+#define GTE_SAT_X_MAX (1183.0f)      /* 160 + 1023 */
+#define GTE_SAT_Y_MIN (-912.0f)      /* 112 - 1024 */
+#define GTE_SAT_Y_MAX (1135.0f)      /* 112 + 1023 */
+#define GTE_SCREEN_CX  (160.0f)
+#define GTE_SCREEN_CY  (112.0f)
 static void gte_snap_screen(float *sx, float *sy, float scaleX, float scaleY) {
     if (scaleX < 1e-6f) scaleX = 1e-6f;
     if (scaleY < 1e-6f) scaleY = 1e-6f;
@@ -80,10 +95,11 @@ static void gte_snap_screen(float *sx, float *sy, float scaleX, float scaleY) {
      * center+1023]: x [-864,1183], y [-912,1135]. The old [-1024,1023]
      * window applied the center-relative bounds to the absolute
      * coordinate (off by the center shift for far-offscreen corners). */
-    if (ex < -864.0f) ex = -864.0f;       /* PushSXY saturation,           */
-    else if (ex > 1183.0f) ex = 1183.0f;  /* gte.cpp:353-380 — v43 E-11-2, */
-    if (ey < -912.0f) ey = -912.0f;       /* w9: on the ABSOLUTE coord,    */
-    else if (ey > 1135.0f) ey = 1135.0f;  /* center already applied        */
+    /* PushSXY saturation (gte.cpp:353-380 — v43 E-11-2, w9 absolute form) */
+    if (ex < GTE_SAT_X_MIN) ex = GTE_SAT_X_MIN;
+    else if (ex > GTE_SAT_X_MAX) ex = GTE_SAT_X_MAX;
+    if (ey < GTE_SAT_Y_MIN) ey = GTE_SAT_Y_MIN;
+    else if (ey > GTE_SAT_Y_MAX) ey = GTE_SAT_Y_MAX;
     *sx = ex * scaleX;
     *sy = ey * scaleY;
 }
@@ -243,21 +259,52 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
         float cw = mvp.m[3]*x + mvp.m[7]*y + mvp.m[11]*z + mvp.m[15];
         RVert *o = &out[i];
         if (cw <= 1e-6f) {
-            /* behind camera: marked offscreen; pipeline skips tris touching it */
-            o->sx = -1e9f; o->sy = -1e9f; o->z = -1e9f;
-            o->u = src[3]; o->v = src[4];
-            o->vcol[0] = o->vcol[1] = o->vcol[2] = 0;
-            o->ocol[0] = o->ocol[1] = o->ocol[2] = 0;
-            dsum += 1e9;
-            continue;
+            /* w77 — THE PS1 NO-NEAR-CLIP STRETCH. The GTE RTPS has NO near
+             * plane and never clips: a vertex at/behind the camera gets
+             *   SZ3 = 0             (PushSZ clamps the negative MAC3>>12 to
+             *                         0 — swanstation gte.cpp:382-399/659)
+             *   UNR  = 0x1FFFF      (UNRDivide(H, 0): rhs*2 <= lhs saturates
+             *                         the reciprocal — gte.cpp:416-420)
+             *   Sx/Sy = UNR*IR1/IR2 + OFX/OFY  (gte.cpp:679-700)
+             * so the screen coordinate blows past the screen FIFO and
+             * PushSXY SATURATES it to [-1024,1023] around the screen center
+             * (gte.cpp:353-380) — in the direction of the VIEW-SPACE x/y
+             * sign (IR1/IR2; the z sign never enters Sx/Sy). The vertex
+             * lands ON the screen edge and every polygon touching it
+             * STRETCHES out to that edge instead of vanishing (the PS1
+             * near-plane warp). The old sentinel (sx = sy = z = -1e9, "the
+             * pipeline skips tris touching it") was a near-plane CLIP the
+             * hardware never performs — a wall crossing the near plane
+             * showed a hole. The saturation window is the SAME absolute
+             * engine-pixel window gte_snap_screen clamps far-offscreen
+             * corners to (GTE_SAT_*); the depth is the saturated SZ3 = 0,
+             * so a behind vertex never wins the engine's MAX-vertex OTZ
+             * (Gfx_MeshDraw `OTZ <= 0 -> skip'; Gfx_BillboardDraw's
+             * `OTZ > 32' on the anchor) — an ALL-behind quad has OTZ 0 and
+             * the engine drops it exactly as before, a partially-behind one
+             * is bucketed on its front corners and drawn stretched. The
+             * vertex still takes the light/fog colors below (the engine
+             * colors every vertex; SZ 0 indexes fogRamp[0] = unfogged), so
+             * the stretched polygon carries its lit color to the edge
+             * rather than a black gradient. IR1 > 0 is screen-right; IR2 is
+             * the GTE's DOWN-positive screen y, i.e. -vy here (vy > 0 is
+             * above the camera -> the TOP edge). */
+            o->sx = (vx > 0.0f ? GTE_SAT_X_MAX : vx < 0.0f ? GTE_SAT_X_MIN
+                                                              : GTE_SCREEN_CX)
+                    * R->enginePixScale;
+            o->sy = (vy > 0.0f ? GTE_SAT_Y_MIN : vy < 0.0f ? GTE_SAT_Y_MAX
+                                                              : GTE_SCREEN_CY)
+                    * R->enginePixScaleY;
+            o->z = 0.0f;                   /* PushSZ saturation: SZ3 = 0 */
+        } else {
+            float ndcX = cx / cw, ndcY = cy / cw;
+            o->sx = (ndcX + 1.0f) * 0.5f * (float)R->fb_w;
+            o->sy = (1.0f - (ndcY + 1.0f) * 0.5f) * (float)R->fb_h;
+            if (R->opts.ps1)
+                gte_snap_screen(&o->sx, &o->sy, R->enginePixScale, R->enginePixScaleY);
+            o->z = -vz;                   /* view depth, positive forward */
         }
-        (void)vx; (void)vy; (void)cz;
-        float ndcX = cx / cw, ndcY = cy / cw;
-        o->sx = (ndcX + 1.0f) * 0.5f * (float)R->fb_w;
-        o->sy = (1.0f - (ndcY + 1.0f) * 0.5f) * (float)R->fb_h;
-        if (R->opts.ps1)
-            gte_snap_screen(&o->sx, &o->sy, R->enginePixScale, R->enginePixScaleY);
-        o->z = -vz;                       /* view depth, positive forward */
+        (void)cz;
         o->u = src[3]; o->v = src[4];
 
         /* ---- engine per-vertex fog + light (Gfx_MeshDraw, v5 engine-exact;
@@ -423,6 +470,7 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
         }
         dsum += o->z > 0 ? o->z : 1e9;
     }
+
     /* v15: the avg-depth output is OPTIONAL (the v13 per-mesh sort is long
      * gone — render_frame passes NULL; kept for the audit/debug callers)   */
     if (depthAvgOut) *depthAvgOut = n ? (float)(dsum / n) : 1e9f;
