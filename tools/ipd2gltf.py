@@ -370,6 +370,20 @@ _ENV_EFFECT_TEX = {
     44: ("WaterRefract", "DR_WAVE.TIM", None), # MAPX_S00 @unused
 }
 
+# W76: the OVERLAY-bound effect textures the v3 emission skipped (the
+# fire/glass/blood families). The mapIdx keys of _ENV_EFFECT_TEX map to the
+# overlays per the decomp comments; a room GLB resolves its overlay via the
+# SH1X.env binding (room_env_table.json), so these are now emitted per room
+# (the unbiased data — the players' particle systems are the follow-up).
+_OVERLAY_ENV_FX = {
+    "MAP0_S01": ("Glass", ["GLASS.TIM"], 47),
+    "MAP1_S05": ("Fire|Ef", ["FIRE.TIM", "EF.TIM"], None),
+    "MAP3_S05": ("Fire", ["FIRE.TIM"], 284),
+    "MAP4_S01": ("Fire", ["FIRE.TIM"], 306),
+    "MAP4_S05": ("Blood", ["BLOOD.TIM"], None),
+}
+
+
 # s_WaterZone tables — src/bodyprog/sys/map_info.c:389-401 (WATER_LIGHT_
 # ZONES_0/1), struct include/bodyprog/map/map.h:271-281 (s_WaterZone:
 # u8 isEnabled; q11_4 illumination; q11_4 minX/maxX/minZ/maxZ — the decomp
@@ -2151,7 +2165,19 @@ def _room_env_fx(room_name, resolver=None, report=None):
             "struct": "s_WaterZone map.h:271-281",
         })
     env = {}
-    if tag in ("DR", "DRU"):
+    # W76: the overlay-bound fire/glass/blood effect textures (the v3
+    # emission only carried the area-constant Water/WaterRefract). The
+    # overlay comes from the SH1X.env binding; an unbound room emits
+    # nothing (the graceful no-op contract).
+    _ov = (_room_env_table().get(room_name.upper()) or {}).get("overlay")
+    _fx = _OVERLAY_ENV_FX.get(_ov)
+    if _fx is not None and tag not in ("DR", "DRU", "SU"):
+        env = {"effectTexFlag": _fx[0], "tim": _fx[1], "eventFlag": _fx[2],
+               "mapIdx": None,
+               "src": "env_effects.c Map_EffectTexturesLoad (the overlay's "
+                      "effect texture row; the flag-dependent rows load "
+                      "while the event flag is UNSET)"}
+    elif tag in ("DR", "DRU"):
         env = {"effectTexFlag": "WaterRefract", "tim": "DR_WAVE.TIM",
                "mapIdx": 29 if tag == "DR" else 36,
                "eventFlag": None,

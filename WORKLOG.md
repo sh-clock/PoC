@@ -6542,3 +6542,23 @@ the DMS/cutscene-mode work.
   DRUG_HID pair, the ERFDFE doors in two cells).
 - VERIFIED: ER03FD propAnims now 4 entries (STONE2_H, BIN_HIDE, NU_HIDE,
   BABY_HID); the bench 25/25; the 2.zip re-synced.
+
+## 6. THE FIRE/GLASS/BLOOD EFFECT TEXTURES (the ripper emission) + THE REMAINING QUEUE
+- _OVERLAY_ENV_FX: the overlay-bound effect-texture rows the v3 emission
+  skipped — MAP0_S01 Glass (GLASS.TIM, flag 47), MAP1_S05 Fire|Ef
+  (FIRE.TIM+EF.TIM), MAP3_S05 Fire (flag 284), MAP4_S01 Fire (flag 306),
+  MAP4_S05 Blood (BLOOD.TIM). _room_env_fx now emits them per room (the
+  overlay resolved from the SH1X.env binding); the DR/DRU/SU water paths
+  are unchanged. The shipped-GLB refresh mode for envEffects (and the
+  players' particle systems for these families) is the follow-up — the
+  data emission is in the ripper (the source of truth for future rips).
+- THE REMAINING QUEUE (the owner's order, not started this session):
+  (a) the fire/glass/acid/smoke particle RUNTIME systems + their
+  envEffects consumption in the three players; (b) the DMS/ANIM cutscenes
+  + chara spawns + the special cutscene mode; (c) the 60/493-room corpus
+  expansion + the mapLink coverage; (d) the map events table (the map
+  points/triggers/speed zones are emitted); (e) the renderer items from
+  the W75 report (the GTE fixed point, the no-near-clip stretch, the
+  billboard anchor bucket, the STP fog veil, the GPU size limits, the
+  interlace, the CLUT/TWIN); (f) the camdat/wallpaper per-track lens
+  flare.
