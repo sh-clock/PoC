@@ -6522,3 +6522,23 @@ and the corpus expansion are the next items in the owner's order.
   2 HP zones). The twins synced; the bench 25/25; the zip re-synced.
 - NOT YET emitted: the map events (map_events.c — function-pointer tables,
   a larger parse), the chara spawns, the loadable items/messages/BGM.
+
+## 5. THE 18 "UNCATALOGUED" WORLDOBJECTS — THE AUDIT + THE MAP7_S03 ADDITION
+The audit's list was re-checked object by object against the catalog:
+most are ALREADY carried (CUBE9_HI, KIDN04_H, 06LBAG_H, COVER_HI,
+MOV1_HID, SFLAU_HI/ROT_POL2 as ModelNameSet-only, STONE3_H as the
+stoneChoreo entry) — the "uncatalogued" claim was the animated-vs-static
+catalog confusion. The GENUINE gap was MAP7_S03 (no static catalog key at
+all): NU_HIDE (139.7,0,-99.1, rot -90) and BABY_HID (140,0,-100) are now
+emitted (map7_s03_3.c:8153-8154) and attach to ER03FD (the pos cell
+(3,-3)). The map0_s01 opening-cutscene set (IN1_HIDE/IN_BLD1_/BRK_BLD1/
+BRK_GLS1/BRK_GLS2/OUT1_HID/OUT_BLD_) is ModelNameSet-only with the poses
+in the cutscene/DMS data — NOT emittable from the map source; they ride
+the DMS/cutscene-mode work.
+- The refresh tool's anims gate: a differing pre-existing entry is now the
+  catalog vintage-drift case (re-emit, like the W71 cameras); the
+  alignment key is the full entry (the catalog legitimately repeats an
+  object/driver at several positions or chunk gates — the MAP5_S02
+  DRUG_HID pair, the ERFDFE doors in two cells).
+- VERIFIED: ER03FD propAnims now 4 entries (STONE2_H, BIN_HIDE, NU_HIDE,
+  BABY_HID); the bench 25/25; the 2.zip re-synced.

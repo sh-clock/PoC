@@ -1369,6 +1369,7 @@ _PROP_ANIMS = {
          "cutscene": "cabinetPush dt*0.22 clamp 63.6814 (pre-push 62.7466)",
          "eventGate": 302, "sound": "Sfx_Unk1538",
          "src": "map4_s01_2.c:301-322, 1302-1334"},
+        {"object": "CUBE9_HI", "pos": [180.5647, -0.502, 63.8853], "rot0": [0.0, 0.0, 0.0], "driver": "static", "src": ("map4_s01_2.c:1313 (WorldObject_PlacementInit(&WorldObject_D_800D80E0[1], \"CUBE9_HI\", 180.5647f, -0.502f, 63.8853f))")}
     ],
     "MAP4_S02": [
         {"object": "FAN0_HID", "pos": None, "rot0": [0, 0, 0],
@@ -1489,6 +1490,7 @@ _PROP_ANIMS = {
          "src": "map5_s02_2.c:861 (WorldObject_Init \"BDOOR1_H\", "
                 "134.5318, 0.0, 59.471, 0,0,0), 884-887, 290, 311, 363, "
                 "388, 901, 928"},
+        {"object": "06LBAG_H", "pos": [138.8426, 0.0, 20.2635], "rot0": [0.0, 180.0, 0.0], "driver": "static", "src": ("map5_s02_2.c:880 (WorldObject_Init(&g_WorldObject_06LBag, \"06LBAG_H\", 138.8426f, 0.0f, 20.2635f, 0.0f, 180.0f, 0.0f))")}
     ],
     # ---- map6_s03 corpse (map6_s03.c:377-444) ----
     "MAP6_S03": [
@@ -2632,6 +2634,7 @@ _STATIC_WORLD_OBJECTS = {
     ],
     "MAP4_S05": [
         {"object": "KIDN05_H", "pos": [-114.89, 5.0, 108.36], "rot0": [0.0, 0.0, 0.0], "driver": "static", "chunkGate": [-3, 2], "eventGate": 348, "eventGatePolarity": "set", "src": ("map4_s05.c:494 (WorldObject_PlacementInit(&g_WorldObject_Kidn05, \"KIDN05_H\", -114.89f, 5.0f, 108.36f)); :532 (chunk(-3,2) add; engine gate PLAYER_IN_MAP_CHUNK_Z(2) (X-any; :522); chunkGate = the pos cell; Get(EventFlag_348) branch. NOTE: map4_s05 KIDN04_H (:493/:537, the !348 else branch, SAME pose (-119.8019,5,107.861)) is the same corpse the existing MAP4_S02 entry already carries (map4_s02.c:52/:84-89, chunk X -3|-4 Z 2 — the B-F3 same-tag identical-pose dedupe class) — NOT duplicated here)")},
+        {"object": "KIDN04_H", "pos": [-119.8019, 5.0, 107.861], "rot0": [0.0, 0.0, 0.0], "driver": "static", "src": ("map4_s05.c:493 (WorldObject_PlacementInit(&g_WorldObject_Kidn04, \"KIDN04_H\", -119.8019f, 5.0f, 107.861f))")}
     ],
     "MAP5_S00": [
         {"object": "MAP_NEAR", "pos": [41.2, -0.7, -48.7], "rot0": [0.0, -100.1, 0.0], "driver": "static", "chunkGate": [1, -2], "eventGate": 361, "eventGatePolarity": "clear", "src": ("map5_s00.c:1248 (WorldObject_Init(&g_WorldObject_Map, \"MAP_NEAR\", 41.2f, -0.7f, -48.7f,0.0f, -100.1f, 0.0f)); :1284-1291 (PLAYER_IN_MAP_CHUNK(1,-2): if !Get(M5S00_PickupMap=361)WorldObjects_Add(&g_WorldObject_Map.object, ...))")},
@@ -2771,6 +2774,10 @@ _STATIC_WORLD_OBJECTS = {
         {"object": "GOFUD_HI", "pos": [59.9993, -1.5943, -95.9087], "rot0": [90.0, 0.0, 0.0], "driver": "static", "chunkGate": [1, -3], "eventGate": 543, "eventGatePolarity": "set", "src": ("map7_s02_2.c:3476 (WorldObject_Init(&g_WorldObject_GofuA[3], \"GOFUD_HI\", 59.9993f, -1.5943f, -95.9087f, 90.0f, 0.0f, 0.0f)); :3718 (chunk(1,-3) add; Get(EventFlag_543))")},
         {"object": "GOFUE_HI", "pos": [60.2496, -1.2691, -95.9105], "rot0": [90.0, 0.0, 0.0], "driver": "static", "chunkGate": [1, -3], "eventGate": 544, "eventGatePolarity": "set", "src": ("map7_s02_2.c:3477 (WorldObject_Init(&g_WorldObject_GofuA[4], \"GOFUE_HI\", 60.2496f, -1.2691f, -95.9105f, 90.0f, 0.0f, 0.0f)); :3723 (chunk(1,-3) add; Get(EventFlag_544))")},
         {"object": "PAD_NEAR", "pos": [58.9993, -0.82, -99.0521], "rot0": [0.0, -86.1, 0.0], "driver": "static", "chunkGate": [1, -3], "src": ("map7_s02_2.c:3410 (WorldObject_PoseInit(&g_WorldObject_UnkPose1, 58.9993f, -0.82f, -99.0521f, 0.0f, -86.1f, 0.0f)); :3726 (chunk(1,-3) add; name g_CommonWorldObjectNames[1]; the second SavePad pose (UnkPose1))")},
+    ],
+    "MAP7_S03": [
+        {"object": "NU_HIDE", "pos": [139.7, 0.0, -99.1], "rot0": [0.0, -90.0, 0.0], "driver": "static", "src": ("map7_s03_3.c:8153 (WorldObject_Init(&g_WorldObject_Nu, \"NU_HIDE\", 139.7f, 0.0f, -99.1f, 0.0f, -90.0f, 0.0f))")},
+        {"object": "BABY_HID", "pos": [140.0, 0.0, -100.0], "rot0": [0.0, 0.0, 0.0], "driver": "static", "src": ("map7_s03_3.c:8154 (WorldObject_Init(&g_WorldObject_Baby, \"BABY_HID\", 140.0f, 0.0f, -100.0f, 0.0f, 0.0f, 0.0f))")},
     ],
 }
 

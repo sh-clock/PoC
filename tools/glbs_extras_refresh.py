@@ -240,12 +240,15 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
     if do_anims:
         cur = ipd2gltf._room_prop_anims(room)
         old = sh1x.get("propAnims", [])
-        cur_keys = [(e.get("object"), e.get("driver"),
-                     tuple(e.get("instRange") or ()), e.get("count"))
-                    for e in cur]
-        old_keys = [(e.get("object"), e.get("driver"),
-                     tuple(e.get("instRange") or ()), e.get("count"))
-                    for e in old]
+        # W76: the alignment key is the FULL entry (sorted JSON). The
+        # catalog legitimately carries the same object/driver at several
+        # positions or chunk gates (the MAP5_S02 DRUG_HID pair, the
+        # ERFDFE elevator doors in two cells) — a coarser key false-
+        # duplicates them.
+        def _akey(e):
+            return json.dumps(e, sort_keys=True)
+        cur_keys = [_akey(e) for e in cur]
+        old_keys = [_akey(e) for e in old]
         if len(set(cur_keys)) != len(cur_keys) or len(set(old_keys)) != len(old_keys):
             raise SystemExit(f"{path}: duplicate propAnims catalog keys - "
                              "cannot align; re-emit the room")
@@ -256,10 +259,16 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                                   "catalog - vintage drift; re-emit")
             j = cur_keys.index(old_keys[i])
             if json.dumps(e, sort_keys=True) != json.dumps(cur[j], sort_keys=True):
-                raise SystemExit(f"{path}: shipped propAnims[{i}] "
-                                  f"({e.get('object')}) differs from the current "
-                                  f"emission (catalog index {j}) - vintage "
-                                  "drift; re-emit")
+                # W76: a DIFFERING pre-existing entry is the catalog
+                # vintage-drift case (the same class as the W71 cameras
+                # refresh): the catalog is the source of truth (e.g. the
+                # VIN-decoded data fields), so re-emit the entry. The
+                # intended-diff verification below still refuses ANY delta
+                # outside SH1X.propAnims.
+                intended.append(f"propAnims ~ {e.get('object')} "
+                                f"({e.get('driver')}) re-emitted (catalog "
+                                "vintage drift)")
+                sh1x["propAnims"][i] = cur[j]
         missing = [cur[j] for j in range(len(cur)) if cur_keys[j] not in old_keys]
         for m in missing:
             intended.append(f"propAnims + {m.get('object')} ({m.get('driver')})")
