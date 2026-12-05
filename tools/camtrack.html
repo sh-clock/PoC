@@ -8218,9 +8218,12 @@ function registerModel(name, gltf) {
     /* v14 (W70): the game's OWN fixed cameras (SH1X.cameras — the decomp
      * g_MapOverlayHdr.cameraPaths tables; the room-filtered zone set +
      * the derived fixedAngle cameras. The Game cameras panel suggests
-     * them; the editor emits fixCam references the players resolve). */
+     * them; the editor emits fixCam references the players resolve).
+     * W79: fixedAngles = the TRUE fixed angles only; zoneCameras = the
+     * chase-family previews (either satisfies the block's presence). */
     sh1xCameras: (sh1x && sh1x.cameras && typeof sh1x.cameras === 'object' &&
-                  Array.isArray(sh1x.cameras.fixedAngles)) ? sh1x.cameras : null });
+                  (Array.isArray(sh1x.cameras.fixedAngles) ||
+                   Array.isArray(sh1x.cameras.zoneCameras))) ? sh1x.cameras : null });
   /* v33 (S20): surface the room's ORIGINAL environment (SH1X.env — the
    * v33 GLBs carry it; the PoC/wallpaper boot it by default when the
    * exported camdat leaves the World & Weather pair unselected). */
@@ -14524,24 +14527,37 @@ function addTrack(type) {
  * FIXED track at the game camera (position = eye, lookMode point at the
  * watch target, fov 53.1301) AND carries fixCam = the index, so the
  * engine (PoC/wallpaper --fixcam path / camdat fixCam resolution)
- * re-resolves the camera from the GLB's own table on playback. */
+ * re-resolves the camera from the GLB's own table on playback.
+ * W79 (the schema split): `fixedAngles` = ONLY the game's TRUE fixed
+ * angles (VC_MV_FIX_ANG — the owner's W70 order, "the 593 fixed-angle");
+ * the chase/road-family PREVIEWS (a MOVING camera in-game — the settled
+ * camera with Harry walking the road at the zone's spot) ride their own
+ * `zoneCameras` key, suggested as previews. gameCamList() concatenates
+ * [fixedAngles..., zoneCameras...] — the C twin's exact --fixcam index
+ * order (sh1_scene.c parses the two lists into ONE camFixed array), so
+ * fixCam references stay index-stable across the schema change. */
 function gameCamList() {
   const loaded = three.loaded.get(state.activeFile);
   const c = loaded && loaded.sh1xCameras;
-  return (c && Array.isArray(c.fixedAngles) && c.fixedAngles.length) ? c : null;
+  if (!c) return null;
+  const fa = Array.isArray(c.fixedAngles) ? c.fixedAngles : [];
+  const zc = Array.isArray(c.zoneCameras) ? c.zoneCameras : [];
+  return (fa.length || zc.length) ? Object.assign({}, c,
+    { _list: fa.concat(zc), _fixCount: fa.length }) : null;
 }
 function addGameCamTrack(i) {
   if (!state.activeFile) { toast('Load a glTF first', 'warn'); return; }
   const c = gameCamList();
-  const fa = c && c.fixedAngles[i];
+  const fa = c && c._list[i];
   if (!fa || !Array.isArray(fa.eye) || !Array.isArray(fa.watch)) {
     toast('That game camera is no longer in the GLB', 'err'); return;
   }
   const m = activeModel();
   if (!m) return;
   const tr = makeTrack('fixed');
+  const isFix = fa.camMvType === 'VC_MV_FIX_ANG';
   tr.name = 'Game cam Z' + (fa.zone != null ? fa.zone : '?') +
-    (fa.camMvType === 'VC_MV_CHASE' ? ' (chase rep)' : '');
+    (isFix ? '' : ' (zone preview)');
   tr.position = fa.eye.slice(0, 3).map(v => r4(+v || 0));
   tr.lookMode = 'point';
   tr.lookAt = fa.watch.slice(0, 3).map(v => r4(+v || 0));
@@ -14576,7 +14592,8 @@ function addGameCamTrack(i) {
   updatePlaybarUI();
   markDirty();
   toast('Game camera zone ' + (fa.zone != null ? fa.zone : '?') +
-        ' added — the game\u2019s own angle for this room');
+        (isFix ? ' added — the game\u2019s own fixed angle for this room'
+               : ' added — a zone-camera PREVIEW (a moving camera in-game)'));
 }
 function renderGameCamMenu() {
   const menu = $('#gamecam-menu');
@@ -14590,14 +14607,16 @@ function renderGameCamMenu() {
     return;
   }
   btn.disabled = false;
-  btn.title = 'The game\u2019s own fixed cameras for this room (' +
-    c.fixedAngles.length + ' zone camera' + (c.fixedAngles.length === 1 ? '' : 's') +
+  const nFix = c._fixCount, nZc = c._list.length - nFix;
+  btn.title = 'The game\u2019s own fixed cameras for this room (' + nFix +
+    ' fixed angle' + (nFix === 1 ? '' : 's') +
+    (nZc ? ' + ' + nZc + ' zone-camera preview' + (nZc === 1 ? '' : 's') : '') +
     ' of ' + (c.zoneCount || '?') + ' in the overlay table)';
-  c.fixedAngles.forEach((fa, i) => {
+  c._list.forEach((fa, i) => {
     const b = document.createElement('button');
     b.className = 'ta-item';
     const typ = fa.camMvType === 'VC_MV_FIX_ANG' ? 'fixed-angle' :
-                (fa.camMvType === 'VC_MV_CHASE' ? 'chase (representative)' : fa.camMvType);
+                (fa.camMvType === 'VC_MV_CHASE' ? 'chase (zone preview)' : fa.camMvType);
     const iso = fa.isolated ? ' [isolated]' : '';
     b.innerHTML = '<b>Z' + (fa.zone != null ? fa.zone : '?') + '</b> ' + typ +
       '<span class="d">eye (' + fa.eye.map(v => (+v).toFixed(1)).join(', ') + ')</span>';

@@ -6320,7 +6320,20 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None):
     # FIX_ANG first (the specific fixed angles), then the chase family
     fixed.sort(key=lambda zr: 0 if zr[0]["cam_mv_type"] == "VC_MV_FIX_ANG"
                else 1)
+    # W79: the SCHEMA SPLIT (the owner's report — "some are perfect, I
+    # recognize them but others are still wrong"): only the VC_MV_FIX_ANG
+    # records are the game's FIXED ANGLES (the owner's W70 order was "the
+    # 593 fixed-angle" FIX_ANG records). The chase/road-family entries are
+    # MOVING cameras in-game (a settled camera with Harry walking along
+    # the road) — a PREVIEW, not a fixed angle. They move to their own
+    # `zoneCameras` key (labeled, still emitted — the unbiased data stays
+    # available); `fixedAngles` carries ONLY the true fixed angles.
+    # INDEX STABILITY: the concatenation [fixedAngles..., zoneCameras...]
+    # is byte-identical to the pre-W79 single list (the sort above is
+    # unchanged), so every --fixcam N / camdat fixCam index keeps pointing
+    # at the same camera.
     out_fixed = []
+    out_zone = []
     for z, r in fixed[:32]:       # the engine cap (Sh1xCam[32])
         c, w = r["cam_glb"], r["watch_glb"]
         rec = {
@@ -6341,12 +6354,21 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None):
         }
         if r.get("isolated"):
             rec["isolated"] = True
-        out_fixed.append(rec)
+        if z["cam_mv_type"] == "VC_MV_FIX_ANG":
+            out_fixed.append(rec)
+        else:
+            out_zone.append(rec)
     out = {
         "source": o["source"],
         "zoneCount": o["zoneCount"],
         "fixAngCount": o["fixAngCount"],   # the overlay's FULL FIX_ANG count
-        "roomZoneCount": len(out_fixed),
+        "roomZoneCount": len(out_fixed) + len(out_zone),
+        # W79: fixedAngles = the TRUE fixed angles only (VC_MV_FIX_ANG);
+        # zoneCameras = the chase/road-family previews (MOVING cameras
+        # in-game; labeled camMvType). [fixedAngles + zoneCameras] keeps
+        # the pre-W79 index order (see the split note above).
+        "roomFixAngCount": len(out_fixed),
+        "roomZoneCameraCount": len(out_zone),
         "roomFilter": ("lim_sw intersects the room chunk ("
                        f"chunkX={chunk_x}, chunkZ={chunk_z}, 40 m grid, "
                        "+0.5 m seam margin)") if spots is not None else
@@ -6358,6 +6380,7 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None):
         "derivation": tab.get("derivation"),
         "zones": zones,
         "fixedAngles": out_fixed,
+        "zoneCameras": out_zone,
     }
     if len(fixed) > 32:
         out["truncated"] = len(fixed) - 32   # zones beyond the engine cap
