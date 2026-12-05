@@ -7449,3 +7449,84 @@ PASS (the 1.44.0-1.46.0 bumps bot-legal; the tag gaps remain the primary's).
 - The LIGHT/L_INT cutscene light into --userlight/--userlightrot; the
   per-step rate schedules as canned data; fades/messages/SFX; SH1X schema
   stays UNCHANGED (a future `SH1X.cutscene` block is deferred, not invented).
+
+# SESSION W80 (branch w80-camfix, relaunch) — THE D3 ER TWO-FAMILY BINDING, SOLVED FROM THE MAP-LOAD EVIDENCE + THE FIXED-ANGLE POLICY AUDIT (the owner's "some are perfect, I recognize them but others are still wrong", round 4)
+
+## 1. THE MECHANISM (the full evidence: fleet_w80/camfix_d3_findings.md)
+- The camera table rides the ACTIVE overlay (s_MapOverlayHdr.cameraPaths,
+  map/map.h:554 @0x3CC); the ROOM GRID is per-TAG (WorldMap_MakeGrid scans the
+  file table for TAG+xxzz IPDs, world/map.c:386-424) — and BOTH MapType_ER and
+  MapType_ER2 carry tag "ER" (map_info.c:525-526): one shared 58-room grid.
+- 11 overlays bind the ER types: the TOWN family (map0_s02/map2_s01/map2_s04/
+  map4_s01/map5_s02/map5_s03/map6_s01 — 48-zone tables, ALL identical in
+  parsed VER_USA content; map5_s02 differs only in #if PAL blocks, map0_s02
+  only in indentation) + the MAP7 family (map7_s00..s03 — 66-zone tables, all
+  four byte-identical).
+- The trace: SysState_LoadArea_Update (game_sys_states.c:600-658) is the ONLY
+  transition path — LoadOverlay (:627-632) CHANGES the overlay, LoadRoom
+  (:633-642) keeps it (mapIdx = the BGM); both spawn from the SOURCE
+  overlay's mapPoints[eventParam] (:618). Walking every event (43 overlays)
+  + the chunk math gives the (overlay, room) graph. RESULT: a CLEAN z-split —
+  town serves z=0..2 (the alternate-town streets), MAP7 serves z=-4..-1 (the
+  Nowhere maze: park entry map6_s04 evt[3] -> MAP7_S00@ER00FC, then
+  map7_s00 e8 -> MAP7_S01@ERFFFF, map7_s01 e113 -> MAP7_S02@ER04FF,
+  map7_s02 e111 -> MAP7_S03@ER03FD). NO room is served by both families;
+  ER02FC (the one event-less room) is walk-streamed between MAP7 neighbors.
+
+## 2. THE VERDICT + THE TWO FIXES
+- ALL 19 SHIPPED ER ROOMS ARE FAMILY-CORRECT (the 16 briefed MAP7 rooms +
+  ER0201/ER0301/ER0401 town rooms). The full 58-room sweep: 57/58 correct.
+- FIX 1 — ERFFFE (unshipped): the ONE wrong-family row (bound MAP5_S02 =
+  town; served by MAP7 — map7_s01/map_events.c:923 evt[97] +
+  map7_s02/map_events.c:331 evt[37], spawn (-18.0,-61.1) -> chunk (-1,-2));
+  the one W77-flagged room W76-a1 missed. room_env_table.json ERFFFE ->
+  MAP7_S01 (field17 0->6, the W76-a1 evidence pattern; the src carries the
+  citations). No GLB re-emit (not in the corpus).
+- FIX 2 — ER0201 (shipped, glbs_v33 + glbs_anim): the table row is correct
+  since W76-a1 (MAP5_S03, map5_s01/map_events.c:206 evt[21]) but BOTH GLBs
+  carried the stale pre-W76-a1 binding (env.overlay MAP0_S02,
+  cameras.source map0_s02) — the W76-a1-deferred re-emit. Re-emitted
+  (--w70-cams --write, the surgical refresh through the ripper's own
+  emitter): BIN chunks byte-identical (independently re-verified), the ONLY
+  delta = SH1X.cameras.source (map0_s02 -> map5_s03) — zones/cameras
+  unchanged because the VER_USA town tables are content-identical.
+  --w70-cams dry-run over the whole 92-GLB corpus: ER0201 was the ONLY
+  stale camera block (the same room in two directories).
+- The W77 record corrected: its "ER0000/ER02FD/ERFFFE bind the family with
+  NO zone at their chunk" was written against the PRE-W76-a1 table; W76-a1
+  (after the W77 session) already re-bound ER0000 -> MAP2_S01
+  (map2_s00 evt[182] @ (19.97,12.19) = chunk (0,0)) and ER02FD -> MAP7_S02
+  (map7_s02 evt[102]/[103]) — re-confirmed here; the bound tables DO have
+  zones at those chunks (3 resp. 4). The real wrong-family row was ERFFFE.
+
+## 3. THE POLICY AUDIT (task 3 — derive_zone_camera vs the verbatim vc_main.c)
+- Re-derived INDEPENDENTLY (a fresh implementation from the decomp, not
+  calling camera_roads.py): vcMakeIdealCamPosForFixAngCam (vc_main.c:1952-
+  2024 — the vcGetXZSumDistFromLimArea OUT-VEC abs'd :1977-1990, offset_dist
+  = (max>>1)+1.5, the cam_offset_forward fixed point, the lim_rd inset
+  clamp :2023, the mv_y_type y-clamp :2291-2352) + the watch (:1431-1440,
+  vwAngleToVector r=Q12(0.25) then Q8_TO_Q12 -> the 4 m ray).
+- ALL 39 SHIPPED fixedAngles (a superset of the required 10, across 10
+  districts: MAP7/MAP3_S01/MAP3_S06/MAP1_S02/MAP1_S01/MAP4_S03/MAP0_S01/
+  MAP4_S04/MAP4_S01/MAP5_S00): eye deviation <= 1.9e-5 m, watch <= 6.4e-5 m
+  — pure 4-decimal rounding. The audit's own first pass produced a 2.04 m
+  "deviation" on DRFD00 z29 that was MY port reading the distance instead
+  of the out-vec — the one subtle C line the ripper demonstrably got right.
+- The policy approximations: feet-height EXACT for all 39 (every shipped
+  FIX_ANG rides a SELF_VIEW-mv_y road with min==max bands -> the camera y
+  is pinned); facing inert for 9/10 sampled (fwd=0 or rd-pinned; DRFD00
+  z29: a 1.30 m band — the game's own moving-camera class); representative
+  spot exact for 8/10 (POINT lim_rd rects pin the eye; SPU03FD 2.19 m,
+  DRFD00 10.05 m — LINE rects, cameras that FOLLOW Harry). No emission
+  change (report-only, as briefed).
+
+## 4. THE VERIFICATION
+- make -j4: 0 warnings / 0 errors. tools/tests/camtrack_fixcam_audit.mjs:
+  30/30 PASS. ER0201 --fixcam 0 --shot t=4 before/after (renders/):
+  PIXEL-IDENTICAL (md5 93b15bf7) — the label-only re-emit proven at the
+  pixels; the engine boots the re-emitted block (zone 28, eye 103.250,
+  3.875, -63.062, fov 53.1301).
+- REMAINS: the wallpaper twin's ER0201.glb still carries the stale binding
+  (the twin GLB sync); ER0201's SH1X.env labels (overlay/presetIdx/weather)
+  need the full-corpus re-emit (the --env guard refuses overlay swaps by
+  design — the W76-a1 deferral).

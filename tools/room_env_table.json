@@ -1194,14 +1194,14 @@
  },
  "ERFFFE": {
   "field16": 2,
-  "field17": 0,
+  "field17": 6,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP5_S02",
+  "overlay": "MAP7_S01",
   "particleCompile": "none",
   "presetIdx0": 7,
   "presetIdx1": 4,
-  "src": "MAP5_S02/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267)",
+  "src": "MAP7_S01/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); field_17=6 not compiled for MAP7_S01 (particle.c:64-73 MAP_PARTICLE_HAS_*) \u2014 no particles in-game; W80-D3: serving overlay per the map-load evidence \u2014 map7_s01/map_events.c:923 evt[97] SysState_LoadRoom eventParam=18 spawn (-18.0,-61.1) @ chunk (-1,-2) = ERFFFE (also map7_s02/map_events.c:331 evt[37], same spawn \u2014 the MAP7 67-zone family either way; the pre-W80 row bound the town family MAP5_S02, which serves only the z>=0 ER rooms)",
   "tag": "ER",
   "weather": "none"
  },
