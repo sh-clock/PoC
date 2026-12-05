@@ -416,15 +416,15 @@
   "weather": "rain"
  },
  "ER0000": {
-  "field16": 2,
-  "field17": 6,
+  "field16": 1,
+  "field17": 0,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP7_S01",
+  "overlay": "MAP2_S01",
   "particleCompile": "none",
-  "presetIdx0": 7,
-  "presetIdx1": 4,
-  "src": "MAP7_S01/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); field_17=6 not compiled for MAP7_S01 (particle.c:64-73 MAP_PARTICLE_HAS_*) \u2014 no particles in-game",
+  "presetIdx0": 1,
+  "presetIdx1": 1,
+  "src": "MAP2_S01/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267) OVERRIDDEN at every map load: Map_WorldObjectsInit WorldEnv_PresetsSet(1,1) (map2_s01_2.c:537-539) - the Balkan church genuinely boots {1,1}; serving (W76-a1): map2_s00/map_events.c:1622-1631 event[182] LoadOverlay eventParam=106 -> map2_s00 mapPoints[106]=(19.97,12.19) cell (0,0)",
   "tag": "ER",
   "weather": "none"
  },
@@ -494,30 +494,30 @@
   "weather": "none"
  },
  "ER0100": {
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 1,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP0_S02",
+  "overlay": "MAP5_S03",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
-  "src": "MAP0_S02/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
+  "presetIdx0": 7,
+  "presetIdx1": 4,
+  "src": "MAP5_S03/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W76-a1): map5_s03/map_events.c:290-296 event[31] + :304-312 event[33] LoadRoom eventParam=7/8 -> mapPoints[7]/[8]=(59.5,21.9)/(62.4,17.9) cell (1,0)",
   "tag": "ER",
-  "weather": "snow+"
+  "weather": "snow"
  },
  "ER0101": {
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 1,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP0_S02",
+  "overlay": "MAP5_S03",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
-  "src": "MAP0_S02/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
+  "presetIdx0": 7,
+  "presetIdx1": 4,
+  "src": "MAP5_S03/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W76-a1): map5_s03/map_events.c:297-303 event[32] LoadRoom eventParam=5 -> map5_s03 mapPoints[5]=(59.6,62.0) cell (1,1)",
   "tag": "ER",
-  "weather": "snow+"
+  "weather": "snow"
  },
  "ER01FC": {
   "field16": 2,
@@ -572,30 +572,30 @@
   "weather": "none"
  },
  "ER0200": {
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 1,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP0_S02",
+  "overlay": "MAP5_S03",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
-  "src": "MAP0_S02/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
+  "presetIdx0": 7,
+  "presetIdx1": 4,
+  "src": "MAP5_S03/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W76-a1): map5_s03/map_events.c:313-321 event[34] LoadRoom eventParam=14 -> map5_s03 mapPoints[14]=(103.0,17.6) cell (2,0)",
   "tag": "ER",
-  "weather": "snow+"
+  "weather": "snow"
  },
  "ER0201": {
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 1,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP0_S02",
+  "overlay": "MAP5_S03",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
-  "src": "MAP0_S02/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
+  "presetIdx0": 7,
+  "presetIdx1": 4,
+  "src": "MAP5_S03/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W76-a1): map5_s01/map_events.c:206-216 event[21] (requiredFlag M5S01_KaufmannKeyUsed) LoadOverlay eventParam=16 -> map5_s01 mapPoints[16]=(103.6,57.3) cell (2,1)",
   "tag": "ER",
-  "weather": "snow+"
+  "weather": "snow"
  },
  "ER02FC": {
   "field16": 2,
@@ -621,26 +621,26 @@
     ]
    },
    {
-    "field16": 2,
-    "overlay": "MAP7_S02",
+    "field16": 1,
+    "overlay": "MAP0_S02",
     "pair": [
-     7,
-     4
+     2,
+     2
     ]
    }
   ],
   "contested": true,
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 6,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP0_S02",
-  "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
-  "src": "MAP0_S02/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
+  "overlay": "MAP7_S02",
+  "particleCompile": "none",
+  "presetIdx0": 7,
+  "presetIdx1": 4,
+  "src": "MAP7_S02/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); field_17=6 not compiled for MAP7_S02 (particle.c:64-73 MAP_PARTICLE_HAS_*) - no particles in-game; serving (W76-a1): map7_s02/map_events.c:962-980 events[102]/[103] (requiredFlag EventFlag_545) LoadRoom eventParam=87 -> mapPoints[87]=(97.6,-98.6) cell (2,-3); the old MAP0_S02 primary never serves the cell (its point[14] there is an exit into MAP2_S00)",
   "tag": "ER",
-  "weather": "snow+"
+  "weather": "none"
  },
  "ER02FE": {
   "field16": 2,
@@ -1971,15 +1971,15 @@
    }
   ],
   "contested": true,
-  "field16": 1,
+  "field16": 2,
   "field17": 0,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP3_S02",
+  "overlay": "MAP3_S03",
   "particleCompile": "none",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
-  "src": "MAP3_S02/header.c field_16=1 + MAP_INFOS[HU] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
+  "presetIdx0": 7,
+  "presetIdx1": 4,
+  "src": "MAP3_S03/header.c field_16=2 + MAP_INFOS[HU] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W76-a1): map3_s02/map_events.h:155-162 event[17] TouchAabb mapPointIdx 14 -> LoadOverlay eventParam=15 mapIdx=MAP3_S03 -> map3_s02 mapPoints[15]=(-138.2,-61.2) cell (-4,-2); the old MAP3_S02 primary point there is the load destination for the S03 overlay, not an S02 serving",
   "tag": "HU",
   "weather": "none"
  },
