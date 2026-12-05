@@ -20,7 +20,7 @@ SRC = src/fog_poc.c
 # fog_poc.exe. Same bug class as V41 E-7 below, reintroduced by the split.)
 COMPONENTS = src/sh1_platform.c src/sh1_json.c src/sh1_inflate.c \
     src/sh1_math.c src/sh1_scene.c src/sh1_sh1x_ot.c src/sh1_camdat.c \
-    src/sh1_camera.c src/sh1_fog.c src/sh1_env.c src/sh1_billboard.c \
+    src/sh1_camera.c src/sh1_fog.c src/sh1_env.c src/sh1_gte.c src/sh1_billboard.c \
     src/sh1_snow.c src/sh1_rain.c src/sh1_fire.c src/sh1_raster.c src/sh1_lens_flare.c \
     src/sh1_render.c src/sh1_tvnoise.c src/sh1_fx_pass.c src/sh1_water.c \
     src/sh1_tim_viewer.c src/sh1_playback_selfview.c src/sh1_preview.c \
@@ -30,12 +30,16 @@ BIN = fog_poc.exe
 all: $(BIN)
 
 # all 8 local headers fog_poc.c includes (V41 E-7: was 2-of-8, so editing
-# e.g. rain_tim_data.h never triggered a rebuild) + the 24 sh1_*.c
-# components the stub unity-includes (W68-a1: same class as E-7 — without
-# them, editing any component left the stale binary in place; see COMPONENTS)
+# e.g. rain_tim_data.h never triggered a rebuild) + the sh1_*.c components
+# the stub unity-includes (W68-a1: same class as E-7 — without them, editing
+# any component left the stale binary in place; see COMPONENTS) + the
+# component-owned local header sh1_gte.h (same E-7 class: it is included by
+# src/sh1_gte.c, not the stub, so without it editing the seam header would
+# not rebuild)
 $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/flare_tim_data.h src/dr_wave_data.h src/water_tim_data.h \
-    src/tv_tim_data.h src/fire_tim_data.h src/sh_sine_table.h src/sh_font8.h
+    src/tv_tim_data.h src/fire_tim_data.h src/sh_sine_table.h src/sh_font8.h \
+    src/sh1_gte.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 
 clean:
