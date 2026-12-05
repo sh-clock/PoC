@@ -14569,8 +14569,16 @@ function gameCamList() {
   if (!c) return null;
   const fa = Array.isArray(c.fixedAngles) ? c.fixedAngles : [];
   const zc = Array.isArray(c.zoneCameras) ? c.zoneCameras : [];
+  /* W80-a4 (audit, LOW): _fixCount was fa.length — the W79 emission
+   * invariant (fixedAngles are all VC_MV_FIX_ANG). A pre-W79 GLB (the
+   * mixed single list, no zoneCameras key; the twins' 485384d-vintage
+   * corpus, or any hand-edited GLB) titled its chase representatives
+   * "fixed angles". Count the records' own camMvType instead —
+   * identical on every W79-schema GLB (fixedAngles are FIX_ANG-only),
+   * and the true census on a mixed list. */
+  const nFix = fa.filter(f => f.camMvType === 'VC_MV_FIX_ANG').length;
   return (fa.length || zc.length) ? Object.assign({}, c,
-    { _list: fa.concat(zc), _fixCount: fa.length }) : null;
+    { _list: fa.concat(zc), _fixCount: nFix }) : null;
 }
 function addGameCamTrack(i) {
   if (!state.activeFile) { toast('Load a glTF first', 'warn'); return; }
