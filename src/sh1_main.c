@@ -346,9 +346,12 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         A->snow.enabled ^= 1;
         if (A->snow.enabled) snow_reset(&A->snow);
         break;
-    case K_P:     /* PSX wobble: GTE integer vertex snap (+affine+15-bit) */
+    case K_P:     /* PSX wobble: GTE fixed-point transform (+affine+15-bit) */
         A->R.opts.ps1 ^= 1; A->R.opts.linear ^= 1;
         A->R.quantize = A->R.opts.ps1;
+        /* W80-c: the toggle switches the whole pipeline, like --ps1/
+         * --modern — the GTE fixed-point transform (the console's own
+         * vertex arithmetic) rides the opts.ps1 flag with the raster. */
         break;
     case K_D:     /* v15: ordered dither (hardware default ON; D toggles) */
         A->R.dither ^= 1;
@@ -1511,8 +1514,18 @@ int main(int argc, char **argv) {
                 }
             }
         }
-        else if (!strcmp(a, "--ps1") || !strcmp(a, "--wobble")) { opts.ps1 = 1; opts.linear = 0; psxForced = 1; }
-        else if (!strcmp(a, "--modern") || !strcmp(a, "--no-wobble")) { opts.ps1 = 0; opts.linear = 1; psxForced = 0; }
+        else if (!strcmp(a, "--ps1") || !strcmp(a, "--wobble")) {
+            /* W80-c: --ps1 = the authentic PS1 look — the GTE fixed-point
+             * vertex transform (the console's own arithmetic, via the
+             * committed sh1_gte.c TU) with the affine/15-bit raster. */
+            opts.ps1 = 1; opts.linear = 0; psxForced = 1;
+        }
+        else if (!strcmp(a, "--modern") || !strcmp(a, "--no-wobble")) {
+            /* W80-c: --modern is the documented OPT-OUT of the PS1 look —
+             * the legacy float mvp/NDC vertex transform + perspective-
+             * correct UV + 24-bit output (the full modern renderer). */
+            opts.ps1 = 0; opts.linear = 1; psxForced = 0;
+        }
         else if (!strcmp(a, "--dither")) { dither = 1; ditherForced = 1; }
         else if (!strcmp(a, "--no-dither")) { dither = 0; ditherForced = 0; }
         else if (!strcmp(a, "--nofog")) fogForced = 0;
@@ -2157,10 +2170,14 @@ int main(int argc, char **argv) {
                    "                   multiple of 4). Applies to --shot/--r2shot/\n"
                    "                   --save-final/the S key AND the realtime window\n"
                    "                   (default client 960x720)\n"
-                   "  --ps1            PSX wobble: GTE integer vertex snap + affine UV\n"
-                   "                   + 15-bit (ON by default — authentic PS1 look;\n"
-                   "                   keybind P toggles it; --modern disables)\n"
-                   "  --modern         no wobble: perspective-correct, 24-bit (opt-out)\n"
+                   "  --ps1            PSX look (ON by default): the GTE fixed-point\n"
+                   "                   vertex transform (the console's own\n"
+                   "                   arithmetic: UNR reciprocal + s16 1.3.12\n"
+                   "                   matrices + >>12/>>16 truncations,\n"
+                   "                   src/sh1_gte.c) + affine UV + 15-bit;\n"
+                   "                   keybind P toggles it; --modern disables\n"
+                   "  --modern         no wobble: float transform, perspective-\n"
+                   "                   correct, 24-bit (the full opt-out)\n"
                    "  --dither         ordered dither in ps1 mode (v15: DEFAULT ON\n"
                    "                   — the PSX hardware DTE behavior; --no-dither\n"
                    "                   disables)\n"
@@ -2693,6 +2710,9 @@ int main(int argc, char **argv) {
         if (psxForced < 0 && cd.envPsxWobble >= 0) {
             opts.ps1 = cd.envPsxWobble ? 1 : 0;          /* 0 = --modern    */
             opts.linear = cd.envPsxWobble ? 0 : 1;
+            /* W80-c: the env psxWobble bit carries the same full-pipeline
+             * meaning as --ps1/--modern — the GTE fixed-point transform
+             * rides opts.ps1 with the raster, so nothing else to steer. */
         }
         if (ditherForced < 0 && cd.envDither >= 0)
             dither = cd.envDither;

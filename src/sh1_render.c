@@ -105,6 +105,371 @@ static void gte_snap_screen(float *sx, float *sy, float scaleX, float scaleY) {
     *sy = ey * scaleY;
 }
 
+/* ==================== W80-a: THE GTE FIXED-POINT TRANSFORM ====================
+ * THE OWNER'S PRIORITY-1 RENDERER ITEM, VERBATIM: "GTE fixed-point transform
+ * (UNR reciprocal saturation, s16 matrix, >>12 truncation)". Everything below
+ * is the console's own vertex-transform pipeline on the console's own grids —
+ * the s16 1.3.12 rotation matrices, Q8 world/view units, the 1.44-iteration
+ * UNR reciprocal division with its exact saturation, the >>12 / >>16 integer
+ * truncations, the OFX/OFY screen offsets — wired as the DEFAULT raster
+ * transform (transform_item2's vertex stage). Sources, all read in full:
+ *   - swanstation gte.cpp:632-698 (RTPS), 414-460 (UNRDivide), 71-80
+ *     (SignExtendMACResult — the 44-bit MAC wrap), 93-126
+ *     (TruncateAndSetIR — the IR saturations), 337-399 (SetOTZ/PushSZ —
+ *     the [0,0xFFFF] depth clamp), 353-380 (PushSXY — the [-1024,1023]
+ *     screen-FIFO clamp AFTER the >>16 truncation);
+ *   - THE SHIPPED GTE ENCODINGS — read straight out of the decomp's own
+ *     headers (include/inline_no_dmpsx.h — the REAL COP2 instruction
+ *     words; verified: gte_rtps .word 0x4A180001 at :8-12, gte_rtpt
+ *     0x4A280030 at :14-18, gte_rtir 0x4A49E012 at :44-48, gte_rtirtr
+ *     at :74+) and re-verified byte-level in the shipped libgte objects
+ *     (lib/libgte/smp_02.o, smp_03.o, mtx_*.o .text, COP2 words scanned):
+ *       gte_rtps()   = 0x4A180001  (RTPS,  sf=1 lm=0)
+ *       gte_rtpt()   = 0x4A280030  (RTPT,  sf=1 lm=0)
+ *       gte_rtir()   = 0x4A49E012  (MVMVA mx=RT mv=IR tx=None, sf=1 lm=0)
+ *       gte_rtirtr() = 0x4A498012  (MVMVA mx=RT mv=IR tx=TR,   sf=1 lm=0)
+ *     ALL carry sf (bit 19) = 1 — the 12-bit-fraction shift — and lm
+ *     (bit 10) = 0 — the SIGNED IR saturation window [-0x8000, 0x7FFF]
+ *     (swanstation gte_types.h:126-133: GetShift() = sf ? 12 : 0; lm gates
+ *     TruncateAndSetIR's floor) — exactly the RTPS(shift=12, lm=false)
+ *     path ported below;
+ *   - the decomp's own matrix chain: vw_calc.c:282-309
+ *     (vbSetWorldScreenMatrix — GsWSMATRIX = R^T with the t zeroed on the
+ *     rotation copy), vw_calc.c:264-280 (Vw_MultiplyAndTransformMatrix —
+ *     the per-column gte_ldclmv + gte_rtir compose and the gte_ldlvl +
+ *     gte_rtirtr + gte_stlvnl translation), vw_calc.c:412-423
+ *     (Vw_CoordToWorldAndViewMatrices — worldMat.t -= camera t), vw_main.c:
+ *     39-63 (Vw_SetLookAtMatrix — the camera translation is stored
+ *     Q12_TO_Q8: the Q8 grid), and bodyprog_80056D8C.c:509-603
+ *     (func_80057B7C — the mesh vertex loop: SetRotMatrix/SetTransMatrix(
+ *     mat) then gte_ldv3c/gte_rtpt/gte_stsxy3c/gte_stsz3 per vertex trio).
+ * UNITS: the mesh vertices are the raw s16 Q8 the IPD ships (256 = 1 m;
+ * ipd2gltf.py SCALE = 1/256 — the GLB floats are those integers / 256,
+ * exactly representable, so (int16)lrintf(v*256) recovers them bit-exactly);
+ * the composed view translation is Q8 (vw_main.c:59-61); H is the
+ * projection-plane distance in the 320x224 screen's pixels — SCREEN_GEOM_DIST
+ * = gsScreenHeight = 224 (NTSC progressive; decomp screen/data.h:43-50 +
+ * draw.c:35, applied per frame at vc_main.c:314 SetGeomScreen) — the GTE
+ * focal length (px = H*x/z, so H = 224 IS the game's fov 53.1301deg with
+ * the square-pixel projection the W78 note documents). OFX/OFY are ZERO on
+ * the world path (InitGeom zeroes them and the world path never calls
+ * SetGeomOffset — only the item-inspection screen camera.c:210 and the
+ * light path bodyprog_80056D8C.c:359/461 do, and both save/restore);
+ * the SXY2 FIFO is therefore CENTER-relative and the screen center
+ * (160,112) enters at raster time exactly like gte_snap_screen's callers.
+ * THE KNOWN QUIRKS, kept: the UNR saturation (rhs*2 <= lhs -> 0x1FFFF) is
+ * the famous PS1 depth warp — with H = 224 every SZ3 <= 112 Q8 (0.4375 m)
+ * pegs the reciprocal and blows the vertex outward; the >>16 of Sx/Sy is
+ * a TRUNCATION (arithmetic shift, no +0x8000 rounding — the v7 note); the
+ * IR saturation window is [-0x8000,0x7FFF] (lm=0); the 44-bit MAC
+ * sign-extension wrap; SZ3 = 0 for behind-camera vertices (PushSZ clamps
+ * the negative MAC3>>12 to 0 — the w77 no-near-clip stretch, which this
+ * pipeline now produces from the hardware's own numbers instead of the
+ * float approximation).
+ *
+ * W80-c: THE GATE is R->opts.ps1 (the engine's own PS1-look flag, ON by
+ * default): --ps1 (default) runs the GTE transform, --modern keeps the
+ * legacy float mvp/NDC path (the K_P live toggle flips both together,
+ * and the camdat env psxWobble bit steers both on CLI-silent runs). The
+ * per-vertex ARITHMETIC itself is src/sh1_gte.c (sh1_gte_rtps — the
+ * committed W80-b TU, swanstation gte.cpp RTPS + UNRDivide verbatim,
+ * called per vertex below); this file only builds the register inputs
+ * (the s16 Q12 view rotation, the Q8 translations, H) and maps SXY2/SZ3
+ * onto the PoC raster.
+ * THE BAKED-GLB RESIDUALS (documented, both bounded away from anything
+ * the engine draws): (1) the GLB ships WORLD-BASED verts for every
+ * BAKED instance (the ripper bakes R*local + t + map-offset into the
+ * positions, ipd2gltf.py:5688-5693 + the identity-transform emission
+ * :7299-7315 — the
+ * console feeds the LOCAL s16 verts and carries the world offset in the
+ * s32 coord t), and the room map offsets reach hundreds of meters
+ * (THRF9FD's world verts span x -274..1 m; its camdat camera sits at
+ * (-256.3, 1.2, 110.9)) — a direct s16 cast of those verts WRAPS 256 m
+ * per component. W80-a1: the baked items are therefore SPLIT at a
+ * per-item Q8-grid anchor (the item's transformed vert centroid; see
+ * transform_item2) — the anchor shifts the vertex and the translation by
+ * the same integer, reproducing the console MAC shape exactly while
+ * keeping the feed inside the s16 vertex register; the residual is the
+ * console's OWN 128 m camera-relative tin wrap at gte_ldlvl (vw_calc.c:
+ * 415-417) when the camera is > 128 m from the item. VERIFIED this wave
+ * with the FOGPOC_GTECMP harness (fixed-vs-float screen coords): with the
+ * anchor disabled (the raw world vert fed to the s16 cast) THRF9FD t=4
+ * (the shipped camdat track) degenerates to cmp=0/far=23623/23709 (every
+ * baked item a4-far'd or wrap-corrupted — the tinW goes s16-negative
+ * through the model t alone), and WITH the anchor the final wiring
+ * measures (t=4, the game cameras: THRF9FD camdat track / DR01FE
+ * --fixcam 1 zone 13 / HP00FF --fixcam 0 zone 26) maxDx 2/4/1 px,
+ * avg |dx| 0.54/0.69/0.69 px, eq 89.5%/63.7%/70.7% (the well-conditioned
+ * set); (2) the baked world verts are
+ * float32(R*local+t+off)/256 — NOT exactly the console's integers — so
+ * the s16 recovery quantizes each component by <= 0.5 Q8 (2 mm), the
+ * same baked-vert price every PoC path pays. */
+
+/* the per-frame fixed-point world-to-view state (the game's GsWSMATRIX +
+ * projection registers): rt = the s16 1.3.12 view ROTATION (the console's
+ * only rotation form — gte_types.h:96 int16_t RT[3][3]; every Psy-Q MATRIX
+ * is s16 Q12); camQ8 = the camera position on the Q8 world grid (the game's
+ * own Q12_TO_Q8 of a Q12 position — floor(m*4096)>>4 == floor(m*256)
+ * exactly); h = H (SetGeomScreen, an integer register). Built once per
+ * frame in render_frame; the per-item compose runs in transform_item2. */
+typedef struct {
+    int16_t rt[3][3];
+    int     camQ8[3];
+    int     h;                  /* H in GTE px (the 320x224 grid)          */
+} ShGteView;
+
+/* The per-vertex RTPS arithmetic (UNRDivide + its 257-entry table, the
+ * 44-bit MAC wraps, the IR/PushSZ/PushSXY saturations — swanstation
+ * gte.cpp verbatim) lives in the committed W80-b TU, src/sh1_gte.c, which
+ * keeps its OWN static copies (self-contained for the twin syncs); the
+ * compose helpers below reuse the TU's sh1_gte_dot3 and sh1_gte_rtps and
+ * sh1_env.c's clamp16 (one unity TU: fog_poc.c includes sh1_env.c:26,
+ * sh1_gte.c:27, then sh1_render.c:34). */
+
+/* the composed per-mesh world->view matrix the console feeds SetRotMatrix/
+ * SetTransMatrix (func_80057B7C, bodyprog_80056D8C.c:518-519): an s16 Q12
+ * rotation + an s32 Q8 translation. */
+typedef struct {
+    int16_t rt[3][3];
+    int32_t tr[3];
+} ShGteMat;
+
+/* The verbatim model->view compose — Vw_CoordToWorldAndViewMatrices
+ * (vw_calc.c:412-423) + Vw_MultiplyAndTransformMatrix (vw_calc.c:264-280):
+ *   worldMat = the coord matrix [R_m Q12 | t_m Q8]; worldMat.t -= camPos
+ *   per column j: gte_ldclmv(worldMat) loads the column into IR1..3
+ *   (inline_c.h:150) and gte_rtir = MVMVA(mx=Rotation, mv=IR, tx=None,
+ *   sf=1, lm=0) -> MAC_i = R_ws[i].IR (44-bit sign-extended),
+ *   IR_i = sat16(MAC_i >> 12), gte_stclmv stores IR (s16, inline_c.h:1148)
+ *   translation: gte_ldlvl (the s32 t, of which the IR write KEEPS 16
+ *   bits — inline_c.h:112 lwc2 into the 16-bit IR registers) then
+ *   gte_rtirtr = MVMVA(mx=Rotation, mv=IR, tx=TR, sf=1) — the TR term is
+ *   the ZEROED VwCrdWsRotMat.t (vw_calc.c:291-293 zeroes it before the
+ *   GsWSMATRIX copy), so MAC_i = R_ws[i].tin + 0 and gte_stlvnl stores
+ *   the s32 MAC (inline_c.h:1111).
+ * RmQ12/tmQ8 are the item's model matrix on the console grids: the static
+ * IPD per-instance transformMat (authored s16 Q12 rotation + Q8 t — the
+ * ripper emitted exactly k/4096 and k/256, so lrintf/floorf round-trips
+ * them bit-exactly) and the driver anims (sh1x_anim_apply rebuilds its
+ * s16 Q12 m9 through the engine's own sine-LUT builder before the float
+ * store). W80-a1: tmQ8 is the VERTEX FEED's world anchor (the position
+ * the s16 feed verts are relative to): the posed/local items pass their
+ * node t; the baked/world items pass anchor + t (transform_item2) —
+ * the feed and the translation shift by the same integer, so the MAC
+ * product-sum is invariant under the anchor choice (see transform_item2). */
+static void gte_compose_view(ShGteMat *out, const ShGteView *G,
+                            const int16_t RmQ12[3][3], const int tmQ8[3]) {
+    /* worldMat.t -= VwCrdVwMat.t (vw_calc.c:415-417) — then the s16 IR
+     * keep of gte_ldlvl (the LWC2 IR write keeps the low 16 bits, sign-
+     * extended — swanstation gte.cpp WriteRegister case 8..11) */
+    int16_t tin[3];
+    for (int i = 0; i < 3; i++)
+        tin[i] = (int16_t)(tmQ8[i] - G->camQ8[i]);
+    /* per column j: gte_ldclmv + gte_rtir + gte_stclmv — the rtir dot3
+     * is MVMVA(mx=RT, mv=IR, tx=None, sf=1, lm=0): the tx=None zero_T form
+     * of MulMatVec (gte.cpp:476-490,583-585), IR_i = clamp16(MAC_i >> 12)
+     * (lm=0 window), stclmv stores the s16 IR. */
+    for (int j = 0; j < 3; j++) {
+        for (int i = 0; i < 3; i++) {
+            const int64_t mac = sh1_gte_dot3(G->rt[i], 0,
+                                             RmQ12[0][j], RmQ12[1][j],
+                                             RmQ12[2][j]);
+            out->rt[i][j] = clamp16((int32_t)(mac >> 12));
+        }
+    }
+    /* gte_ldlvl + gte_rtirtr + gte_stlvnl — rtirtr is MVMVA(mx=RT, mv=IR,
+     * tx=TR, sf=1, lm=0) with TR = the ZEROED VwCrdWsRotMat.t, so the T
+     * term is 0 and MAC_i = R_ws[i].tin; stlvnl stores the s32 MAC
+     * (dr32[24..26]) — NO saturation on the translation. */
+    for (int i = 0; i < 3; i++)
+        out->tr[i] = (int32_t)(sh1_gte_dot3(G->rt[i], 0,
+                                            tin[0], tin[1], tin[2])
+                               >> 12);
+}
+
+/* ONE RTPS (the per-vertex half of RTPT), sf = 1, lm = 0 — the committed
+ * W80-b TU's sh1_gte_rtps (swanstation gte.cpp:632-698 verbatim; the step
+ * citations live in src/sh1_gte.c). V = the s16 Q8 mesh vertex; out:
+ * sx2/sy2 = the PushSXY-saturated center-relative screen coords (the SXY2
+ * FIFO ints), sz3 = the PushSZ depth (Q8 view units). The engine's screen
+ * offset is OFX = OFY = 0 (world path) so Sx = UNR*IR1, Sy = UNR*IR2
+ * directly. The RTPS 'last'-vertex DQA/DQB depth cue (gte.cpp:769-775,
+ * IR0) is NOT computed: func_80057B7C reads only gte_stsxy3c/gte_stsz3
+ * (the SXY + SZ FIFOs), never the depth-cue result.                      */
+static void gte_rtps_vertex(int32_t *sx2Out, int32_t *sy2Out, int32_t *sz3Out,
+                            const ShGteMat *M, int16_t vx, int16_t vy,
+                            int16_t vz, int h) {
+    int16_t sxy[2];
+    uint16_t sz3;
+    sh1_gte_rtps(vx, vy, vz, M->rt, M->tr, (uint16_t)h,
+                 0, 0,             /* OFX/OFY — zero on the world path   */
+                 0, 1,             /* lm=0 (signed IR window), sf=1       */
+                 sxy, &sz3);      /* the game's encodings (sh1_gte.h)    */
+    *sx2Out = sxy[0];
+    *sy2Out = sxy[1];
+    *sz3Out = (int32_t)sz3;
+}
+
+/* Build the per-frame fixed-point world->view state — the game's OWN camera
+ * registers on the console grids (Vw_SetLookAtMatrix + vbSetWorldScreenMatrix):
+ *   rt    = the s16 Q12 world->view rotation. The engine builds it as
+ *           transpose(R_cam) from the camera coord matrix (vw_calc.c:288-303)
+ *           on the Q12 sine grid; the PoC camera arrives as the float view
+ *           (mat4_view_from_quat), so the same rotation is conjugated to
+ *           ENGINE axes (S = diag(1,-1,-1): R_ws = S*V_rot*S — S*S = I) and
+ *           stored per entry on the console's own s16 1.3.12 grid
+ *           (lrintf*4096; the entries are in [-4096,4096], well inside s16).
+ *           The CAMERA-CONSTRUCTION quantization (the engine's Q12-angle
+ *           ratan2 + Math_RotMatrixZxyNeg path vs the PoC quat) is the
+ *           separate W80 camera item and stays float-identical here.
+ *   camQ8 = the camera position, the engine's own Q12_TO_Q8 grid (vw_main.c:
+ *           59-61 stores Q12_TO_Q8(pos) — floor(m*4096) >> 4, exactly
+ *           floor(m*256) for the Q12-grid camdat positions).
+ *   h     = the H register (SetGeomScreen; SCREEN_GEOM_DIST =
+ *           gsScreenHeight = 224 NTSC progressive — screen/data.h:17,49,
+ *           draw.c:35, vc_main.c:314) — ENGINE pixels, the console's own
+ *           320x224 raster. THE --res DECISION (W80-c): the engine does NOT
+ *           scale H with the framebuffer — enginePixScale = fb_w/320 +
+ *           enginePixScaleY = fb_h/224 (sh1_main.c:3319/3338, the shot
+ *           client; :3339/:3358 the realtime window twin) map the GTE's
+ *           OWN 320x224 SXY lattice onto the --res framebuffer AFTER the
+ *           transform, so H stays on that lattice regardless of --res
+ *           (H = 224 * enginePixScale would double-count the scale and
+ *           break the SXY2 -> fb mapping below). The register value itself
+ *           is the ENGINE-px focal of the projection the rest of the PoC
+ *           already renders through: geomScreenH = 112 * proj[1][1]
+ *           (112/tan(fov/2); 224 at the shipped fov 53.1301 —
+ *           bit-identical to SetGeomScreen(224) there), so a --cam/camdat
+ *           authored fov keeps steering the whole render as one (the
+ *           console's own cameras always carry 224; the PoC camera model
+ *           is the separate W80 camsys item). The register store is the
+ *           nearest integer, clamped into u16 like the GTE H register. */
+static void gte_build_view(ShGteView *G, const mat4 *view, const v3 *camPos,
+                           float geomScreenH) {
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++) {
+            float v = view->m[j * 4 + i];       /* row i, col j (GLTF axes) */
+            if ((i == 1 || i == 2) != (j == 1 || j == 2)) v = -v;
+            G->rt[i][j] = (int16_t)llrintf(v * 4096.0f);
+        }
+    G->camQ8[0] = (int)floorf(camPos->x * 4096.0f) >> 4;
+    G->camQ8[1] = (int)floorf(-camPos->y * 4096.0f) >> 4;
+    G->camQ8[2] = (int)floorf(-camPos->z * 4096.0f) >> 4;
+    int h = (int)floorf(geomScreenH + 0.5f);
+    if (h < 0) h = 0;
+    if (h > 0xFFFF) h = 0xFFFF;
+    G->h = h;
+}
+
+/* W80-a3: ONE RTPS of a WORLD point — the particle/splash/water-corner/
+ * TV-screen path, the SAME gte_rtps_vertex pipeline the mesh walk feeds.
+ * THE ENGINE FORM: Particle_SnowDraw (particle.c:2024-2032: pos =
+ * Q12_TO_Q8(p); gte_ldv0; gte_rtps; gte_stsxy; gte_stszotz) with the view
+ * matrix gte_SetRotMatrix/gte_SetTransMatrix(&viewMat) built by
+ * Vw_CoordToWorldAndViewMatrices from the camera-following weather-box
+ * coord (particle.c:879-885); the streaks/splashes project tail+head+the
+ * 4 ground corners the same way (particle.c:2780-2932), the TV screens
+ * via RotTransPers (map4_s03.c func_800D88C8:1290-1292) and the water
+ * strip row corners via gte_ldv3c/gte_rtpt/gte_stsxy3c (map5_s00.c:
+ * 181-185, water.c:626-629).
+ * THE FEED: the s16 Q8 world position split at a per-axis 64 m Q8 anchor
+ * A = p & ~16383 (W80-a1's anchor discipline: p - A in [0, 16384) Q8,
+ * always inside the s16 vertex register; the anchor shifts the feed and
+ * the translation by the same integer, so the MAC is anchor-invariant);
+ * the translation TR_i = (R_ws[i] . (A - cam)) >> 12 — the truncating >>12
+ * of Vw_MultiplyAndTransformMatrix's gte_rtirtr store (vw_calc.c:277-280,
+ * the Q8 view-space form). NO s16 keep on (A - cam): the engine's keep
+ * (gte_ldlvl's 16-bit IR write, vw_calc.c:277) operates on the camera-
+ * following weather-box translation — always small on the console (the
+ * box tracks the camera, particle.c:879-881; water/TV content is
+ * room-local) — while the PoC's absolute-world anchor distance can
+ * exceed the s16 window on map-offset rooms, where the keep would
+ * fabricate the 256 m wrap the console cannot produce there; the s32 dot
+ * is the console's exact integer arithmetic in the range the console
+ * runs it (the same documented residual class as the W80-a1 mesh note).
+ * The world point's Q8 quantization: FLOOR (Q12_TO_Q8 = >>4 = floor for
+ * both signs, fixed_point.h:399) — the particle sites arrive already
+ * Q8-lattice-snapped (sh_particle_pos_q8_snap, V44 D-2) so floorf is
+ * exact; the water Q12 row corners (rowsX/4096) and the TV Q8 corners
+ * (anchor + corner/256) quantize the same way the console feeds them.
+ * Output: sx2/sy2 = the PushSXY ints (center-relative, engine px),
+ * sz3 = the PushSZ Q8 depth. */
+static void gte_rtps_world(int32_t *sx2Out, int32_t *sy2Out, int32_t *sz3Out,
+                            const ShGteView *G, float wx, float wy,
+                            float wz) {
+    int32_t pQ8[3], aQ8[3];
+    int16_t v[3];
+    /* engine axes: (x, -y, -z) of the glTF world point, Q8 */
+    pQ8[0] = (int32_t)floorf(wx * 256.0f);
+    pQ8[1] = (int32_t)floorf(-wy * 256.0f);
+    pQ8[2] = (int32_t)floorf(-wz * 256.0f);
+    ShGteMat M;
+    for (int i = 0; i < 3; i++) {
+        aQ8[i] = pQ8[i] & ~16383;              /* the 64 m grid anchor */
+        v[i] = (int16_t)(pQ8[i] - aQ8[i]);    /* [0, 16384) — s16-safe */
+        M.rt[i][0] = G->rt[i][0];
+        M.rt[i][1] = G->rt[i][1];
+        M.rt[i][2] = G->rt[i][2];
+        /* TR_i = (R_ws[i] . (A - cam)) >> 12 — the rtirtr store form
+         * (the T-term-0 dot: sh1_gte_dot3, the 44-bit wraps included)   */
+        M.tr[i] = (int32_t)(sh1_gte_dot3(G->rt[i], 0,
+                                         aQ8[0] - G->camQ8[0],
+                                         aQ8[1] - G->camQ8[1],
+                                         aQ8[2] - G->camQ8[2]) >> 12);
+    }
+    gte_rtps_vertex(sx2Out, sy2Out, sz3Out, &M, v[0], v[1], v[2], G->h);
+}
+
+/* ---- FOGPOC_GTECMP: the numeric verification harness ---------------------
+ * When set, transform_item2 computes BOTH the GTE and the legacy float
+ * screen coords per vertex and this accumulates the deltas (native GTE px):
+ *   n        — all vertices
+ *   nCmp     — the COMPARED set (well-conditioned: in front of the camera,
+ *              outside the UNR warp region, PushSXY-unsaturated)
+ *   nBehind  — excluded: float cw <= 0 (the GTE handles it via SZ3 = 0 +
+ *              PushSXY — the no-near-clip stretch) or a saturated screen
+ *              edge coord
+ *   nWarp    — excluded: the UNR saturation region (sz3*2 <= H — the
+ *              famous small-z depth warp, BY DESIGN different from the
+ *              float pinhole)
+ *   nNear    — excluded: the near Q8-wobble band (sz3 < 512 Q8 = 2 m).
+ *              MEASURED (the banded A/B over THRF9FD/DR01FE/HP00FF, this
+ *              wave): the GTE divides by the INTEGER Q8 SZ3 (the >>12
+ *              truncation, gte.cpp:645-647/659), so x/sz3 carries a
+ *              0.5/sz3 relative quantization; the band report —
+ *                sz3 <  128: maxD 11-13 px   sz3 128..256: maxD 5-8 px
+ *                sz3 256..512: maxD 2-3 px    sz3 >= 512:  maxD <= 2 px
+ *              — the classic near-camera PS1 vertex wobble (authentic,
+ *              the console's own arithmetic; the float path divides by
+ *              the continuous z). The well-conditioned set is sz3 >= 512.
+ *   nFar     — excluded: the W80-a2 far pre-cull items (nothing draws)
+ *   nEq      — compared vertices whose SNAPPED float coord equals the GTE int
+ *   maxD     — the max snapped delta (what the raster would see)
+ *   sumAbsC  — the sum of |continuous| deltas (the quantization measure)
+ * gte_cmp_report (called by render_frame) prints the per-frame summary. */
+static int g_gteCmpN, g_gteCmpBehind, g_gteCmpWarp, g_gteCmpNear, g_gteCmpCmp, g_gteCmpEq, g_gteCmpFar;
+static int g_gteCmpMaxDx, g_gteCmpMaxDy;
+static double g_gteCmpSumAbsCx, g_gteCmpSumAbsCy;
+static int gteCmpOn(void) {
+    static int on = -1;
+    if (on < 0) on = getenv("FOGPOC_GTECMP") ? 1 : 0;
+    return on;
+}
+static void gte_cmp_report(void) {
+    if (!gteCmpOn() || !g_gteCmpN) return;
+    const double n = g_gteCmpCmp ? (double)g_gteCmpCmp : 1.0;
+    fprintf(stderr, "[GTECMP] n=%d cmp=%d behind=%d warp=%d near=%d far=%d eq=%d "
+            "maxDx=%d maxDy=%d avgCx=%.4f avgCy=%.4f\n",
+            g_gteCmpN, g_gteCmpCmp, g_gteCmpBehind, g_gteCmpWarp,
+            g_gteCmpNear, g_gteCmpFar, g_gteCmpEq,
+            g_gteCmpMaxDx, g_gteCmpMaxDy,
+            g_gteCmpSumAbsCx / n, g_gteCmpSumAbsCy / n);
+    g_gteCmpN = g_gteCmpBehind = g_gteCmpWarp = g_gteCmpNear = 0;
+    g_gteCmpCmp = g_gteCmpEq = g_gteCmpFar = 0;
+    g_gteCmpMaxDx = g_gteCmpMaxDy = 0;
+    g_gteCmpSumAbsCx = g_gteCmpSumAbsCy = 0.0;
+}
+
 /* full transform with explicit view matrix (fog needs view-space depth).
  * v5 — engine-exact Gfx_MeshDraw paths (bodyprog_80056D8C.c, verified
  * line-by-line incl. addPrim head-insertion order = last-added-drawn-
@@ -131,11 +496,22 @@ static void gte_snap_screen(float *sx, float *sy, float scaleX, float scaleY) {
  *  the rest of the world.                                                   */
 static void transform_item2(const Renderer *R, const DrawItem *it,
                             const mat4 *view, const mat4 *viewProj, RVert *out,
-                            float *depthAvgOut, float geomScreenH) {
+                            float *depthAvgOut, float geomScreenH,
+                            const ShGteView *G) {
     const Scene *sc = R->sc;
     const float *V = sc->verts;
     mat4 mv = mat4_mul(view, &it->model);
-    mat4 mvp = mat4_mul(viewProj, &it->model);
+    /* W80-c: with G (R->opts.ps1 — the DEFAULT) the fixed-point GTE
+     * transform is the raster path; the float mvp/NDC block is computed
+     * only when it can still be read — the --modern opt-out (G == NULL) or
+     * the FOGPOC_GTECMP harness (both paths per vertex). mvp was the float
+     * path's ONLY consumer of viewProj. */
+    const int wantFloat = !G || gteCmpOn();
+    /* mvp = the float clip matrix (the legacy path's ONLY consumer of
+     * viewProj); zeroed when neither reader can touch it (the GTE branch
+     * without the harness) — the compound-literal init keeps mvp fully
+     * defined for -Wmaybe-uninitialized. */
+    mat4 mvp = wantFloat ? mat4_mul(viewProj, &it->model) : (mat4){0};
     int n = it->vcount;
     double dsum = 0;
     const ShEnv *env = R->env;
@@ -258,9 +634,294 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
     }
 
     const mat4 *M = &it->model;
+    /* W80-a — the composed fixed-point model->view matrix (the verbatim
+     * engine compose above): the item rotation conjugated to engine axes
+     * (S = diag(1,-1,-1): M_eng = S*M_gl*S — the same flip sh1x_anim_apply
+     * bakes) and stored on the console's s16 Q12 grid; the translation on
+     * the Q8 world grid (engine axes: (tx, -ty, -tz)). Both round-trip the
+     * authored IPD/driver values exactly (see gte_compose_view).
+     * W80-a1 — THE TWO EMISSION FORMS (ipd2gltf.py) and the s16 FEED:
+     *   (a) POSED nodes (posedInst >= 0, ipd2gltf.py:7240-7295): LOCAL
+     *       verts (the fake instance's translation cancels the map
+     *       offset, so the bake R*lp + t + m emits lp + 0) + the pose
+     *       node translation — the console's own form: compose RT =
+     *       R_ws*Rm (s16 verbatim) + tin = t - cam, feed the raw LOCAL
+     *       vert (as before);
+     *   (b) BAKED instances (posedInst < 0, ipd2gltf.py:5688-5693 +
+     *       :7117-7119 identity nodes): WORLD verts (R*lp + t + the MAP
+     *       OFFSET baked in) — the shipped rooms' world verts reach
+     *       hundreds of meters from the origin (THRF9FD spans x
+     *       -274..1 m around its camdat camera (-256.3, 1.2, 110.9)),
+     *       far past the s16 Q8 vertex register (+-128 m), and casting
+     *       them directly WRAPS every component 256 m (verified with the
+     *       FOGPOC_GTECMP harness this wave: the anchor disabled,
+     *       THRF9FD t=4 degenerates to cmp=0 / far=23623 of 23709 —
+     *       every baked item wrap-corrupted or a4-far'd). The console
+     *       never sees absolute world verts: its rtpt feed is the LOCAL
+     *       s16 vert and the world position rides the s32 coord t
+     *       (map.c:1414-1417 modelCoord.workm.t += chunkEdge;
+     *       vw_calc.c:412-423 worldMat.t -= cam; the s16 keep bites only
+     *       the IR tin at gte_ldlvl).
+     *       The port therefore SPLITs at a per-item Q8-grid anchor A
+     *       (the item's model-rotation-transformed vert centroid): feed
+     *       = (int16)(Rm*v - A) and tin = A + t - cam, which reproduces
+     *       the float path's M*v + t - cam (and the console's MAC shape
+     *       for the identity-model statics, A cancels exactly) for ANY
+     *       Q8-grid A — the anchor shifts the vertex and the translation
+     *       by the same integer, so only the s16 RANGE uses it. The
+     *       rotation is float-folded into the feed (the s16 matrix
+     *       compose gets identity): the baked verts already carry the
+     *       authored static rotation in float, and the bind-replaced
+     *       model of a baked-duplicate item (the audit-M-4 phantom class,
+     *       sh1x_anims_bind:1660-1730) matches the float mvp path
+     *       exactly this way. tin = A + t - cam stays inside the console's
+     *       own s16 ldvl window (the W80-a4 test below — the console's
+     *       subchunk + frustum window never feeds the GTE a wrap). */
+    ShGteMat gm;
+    int gteLocalVerts = 0;            /* (a) posed: LOCAL verts           */
+    int gteFarItem = 0;               /* W80-a2: the item-level far cull  */
+    float gteAnchorM[3] = {0, 0, 0};  /* (b) baked: the anchor (glTF m)   */
+    int tinW[3] = {0, 0, 0};          /* W80-a4: the item's tin (Q8, eng) */
+    if (G) {
+        /* W80-a2 — THE ITEM-LEVEL FAR PRE-CULL. The console never feeds a
+         * far item to the GTE: WorldMap_Draw's subchunk window (map.c:
+         * 1348-1446 — the 5x5-subchunk cell around the camera, :1373-1379)
+         * + the buffer AABB frustum check (WorldMap_SubchunkVisibleCheck,
+         * map.c:1396/:1450+) keep every drawn item near the camera, so the
+         * s16 tin keep at gte_ldlvl NEVER wraps on the console. The PoC has no
+         * subchunk window — without this pre-cull, an item > 128 m from
+         * the camera WRAPS tin 256 m and the GTE draws a PHANTOM at
+         * wrapped-close depth (the wrapped tin/feed class — the anchor-off
+         * experiment in the W80-a banner: every baked item's tin wraps and
+         * the frame degenerates to far=23623/23709). The
+         * PoC's own far cull (the SAME field_1C expression
+         * render_frame uses, sh1_water.c:2046-2049) drops every quad
+         * whose max-vertex SZ exceeds it, so the item is invisible in the
+         * float path too — the pre-cull just marks the whole item far
+         * BEFORE the wrap poisons sz3, reproducing the console's own
+         * never-far-into-the-GTE contract. EXACT (not conservative): a quad
+         * draws iff its own max-vertex SZ lands in (0, farCull] (the
+         * render_frame per-quad cull), and the max is itself a vertex — so
+         * ONE vert with SZ in (0, farCull] anywhere is exactly the
+         * necessary condition, no such vert means no quad can draw. The
+         * test mirrors the float path's own z semantics bit-exactly: cw =
+         * -vz here (so cw <= 1e-6 <=> -vz <= 1e-6 -> z = 0, never near) and
+         * the quad cull reads floorf(z*256) (so near iff 1 <= -vz*256 <
+         * farCullQ8+1 — the boundaries flip no quads either side).        */
+        {
+            int farCullQ8 = 0x79C << 3;      /* Gfx_MeshDraw field_1C  */
+            if (R->fogEnabled && R->fog->isFogEnabled &&
+                R->fog->farQ8 < farCullQ8)
+                farCullQ8 = R->fog->farQ8;
+            int hasNear = 0;
+            for (int i = 0; i < n && !hasNear; i++) {
+                const float *sv = V + (size_t)(it->vbase + i) * 8;
+                /* the float path's own depth: o->z = -vz of mv = view*model
+                 * (the cw > 1e-6 branch; this PoC's projection has cw = -vz
+                 * exactly, so the behind branch is -vz <= 1e-6 -> z = 0)   */
+                float vz = mv.m[2]*sv[0] + mv.m[6]*sv[1] + mv.m[10]*sv[2]
+                           + mv.m[14];
+                float zq = -vz * 256.0f;
+                if (-vz > 1e-6f && zq >= 1.0f &&
+                    zq < (float)farCullQ8 + 1.0f)
+                    hasNear = 1;
+            }
+            gteFarItem = !hasNear;
+        }
+        int16_t RmQ12[3][3];
+        int tmQ8[3];
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++) {
+                float v = M->m[c * 4 + r];
+                if ((r == 1 || r == 2) != (c == 1 || c == 2)) v = -v;
+                RmQ12[r][c] = (int16_t)llrintf(v * 4096.0f);
+            }
+        /* the Q8 translation — FLOOR, not llrintf: the authored node t is
+         * the engine's own Q12 pose /4096 (the posed emission,
+         * ipd2gltf.py:7293-7295 "engine meters"), so floorf(t*256) ==
+         * Q12>>4 == the engine's Q12_TO_Q8 conversion EXACTLY (vw_main.c:
+         * 59-61; a llrintf would sit 1 Q8 high for Q12 % 16 >= 8)         */
+        tmQ8[0] = (int)floorf(M->m[12] * 256.0f);
+        tmQ8[1] = (int)floorf(-M->m[13] * 256.0f);
+        tmQ8[2] = (int)floorf(-M->m[14] * 256.0f);
+        if (it->posedInst >= 0) {
+            /* (a) the posed emission: LOCAL verts + the pose node t */
+            gteLocalVerts = 1;
+            for (int c = 0; c < 3; c++)
+                tinW[c] = tmQ8[c] - G->camQ8[c];
+            gte_compose_view(&gm, G, RmQ12, tmQ8);
+        } else {
+            /* (b) the baked emission: WORLD verts — the anchor A = the
+             * item's model-rotation-transformed vert centroid, rounded
+             * onto the Q8 grid (any Q8-grid point works — see above);
+             * compose with IDENTITY (the rotation is float-folded into
+             * the feed below) and tin = A + t */
+            int anchorQ8[3];
+            if (n > 0) {
+                float mn[3] = {1e30f, 1e30f, 1e30f};
+                float mx[3] = {-1e30f, -1e30f, -1e30f};
+                for (int i = 0; i < n; i++) {
+                    const float *sv = V + (size_t)(it->vbase + i) * 8;
+                    float p[3];
+                    p[0] = M->m[0]*sv[0] + M->m[4]*sv[1] + M->m[8]*sv[2];
+                    p[1] = M->m[1]*sv[0] + M->m[5]*sv[1] + M->m[9]*sv[2];
+                    p[2] = M->m[2]*sv[0] + M->m[6]*sv[1] + M->m[10]*sv[2];
+                    for (int c = 0; c < 3; c++) {
+                        if (p[c] < mn[c]) mn[c] = p[c];
+                        if (p[c] > mx[c]) mx[c] = p[c];
+                    }
+                }
+                for (int c = 0; c < 3; c++)
+                    gteAnchorM[c] =
+                        floorf((mn[c] + mx[c]) * 0.5f * 256.0f) * (1.0f / 256.0f);
+            }
+            anchorQ8[0] = (int)llrintf(gteAnchorM[0] * 256.0f);
+            anchorQ8[1] = -(int)llrintf(gteAnchorM[1] * 256.0f);
+            anchorQ8[2] = -(int)llrintf(gteAnchorM[2] * 256.0f);
+            static const int16_t kIdentQ12[3][3] = {
+                {4096, 0, 0}, {0, 4096, 0}, {0, 0, 4096}};
+            int tinQ8[3];
+            for (int c = 0; c < 3; c++)
+                tinQ8[c] = anchorQ8[c] + tmQ8[c];
+            for (int c = 0; c < 3; c++)
+                tinW[c] = tinQ8[c] - G->camQ8[c];
+            gte_compose_view(&gm, G, kIdentQ12, tinQ8);
+        }
+        /* W80-a4 — THE s16 TIN WINDOW (the console's never-wraps contract,
+         * the lateral half of the a2 pre-cull). The item's tin — the ONE
+         * translation value the GTE path feeds the ldvl s16 keep — must
+         * sit inside the s16 IR window (-32768..32767 Q8 = +-128 m) or
+         * the keep wraps it 256 m and the GTE draws a PHANTOM at the
+         * mirrored position (a laterally-wrapped tin keeps a plausibly-
+         * correct sz3 from its in-range component — the depth-only a2
+         * test cannot see it). The console never feeds such an item: the
+         * subchunk window (map.c:1373-1379, the 5x5 subchunk cell around
+         * the camera) + the buffer AABB frustum check
+         * (WorldMap_SubchunkVisibleCheck -> Vw_AabbVisibleInFrustumCheck,
+         * map.c:1396/:1450+) keep every drawn item's coord t near the
+         * camera (buffers are chunk-local; the frustum check bounds the
+         * extent), so the ldvl keep NEVER wraps on the console. The PoC
+         * (absolute-world GLBs) marks the out-of-window item far — the
+         * SAME a2 sentinel: the float path's own screen coords for it
+         * are far offscreen (the raster bbox-clips everything), so both
+         * the console and the float path draw nothing there. MEASURED:
+         * the guard fires on NO item of the t=4 test set (THRF9FD camdat
+         * track / DR01FE --fixcam 1 / HP00FF --fixcam 0 — a pure safety
+         * net this wave, kept for the legacy no-SH1X GLB class). */
+        if (!gteFarItem) {
+            for (int c = 0; c < 3; c++)
+                if (tinW[c] < -32768 || tinW[c] > 32767) {
+                    gteFarItem = 1;
+                    break;
+                }
+        }
+    }
     for (int i = 0; i < n; i++) {
         const float *src = V + (size_t)(it->vbase + i) * 8;
         float x = src[0], y = src[1], z = src[2];
+        RVert *o = &out[i];
+        if (G && gteFarItem) {
+            /* W80-a2 — the pre-culled far item (see the pre-cull note
+             * above): every quad's max-vertex SZ exceeds the far cull in
+             * BOTH paths (the float path's own z fails the same test), so
+             * the whole item is marked far — the depth sentinel makes the
+             * per-quad cull drop it (sh_f2i_sat clamps it past farCull,
+             * exactly like a far-out float vert), the quads never raster,
+             * and the center sx/sy are never read.                        */
+            o->sx = GTE_SCREEN_CX * R->enginePixScale;
+            o->sy = GTE_SCREEN_CY * R->enginePixScaleY;
+            o->z = 1e9f;
+            if (gteCmpOn()) {
+                g_gteCmpN++;
+                g_gteCmpFar++;   /* excluded: nothing of this item draws */
+            }
+        } else if (G) {
+            /* W80-a — the GTE fixed-point vertex transform (the default
+             * raster path). The feed vertex (W80-a1): a POSED item feeds
+             * the raw LOCAL vert; a BAKED item feeds the model-rotation-
+             * transformed WORLD vert minus the item anchor (see the a1
+             * note above) — both conjugated to ENGINE axes (S =
+             * diag(1,-1,-1): v_eng = (x, -y, -z) of the glTF feed, the
+             * ripper's emission flip, ipd2gltf.py:286) and quantized onto
+             * the console's own s16 Q8 vertex grid; the matrix is the
+             * composed console matrix; the result is the SXY2 FIFO int
+             * pair + the Q8 SZ3 depth, mapped to the engine's own absolute
+             * pixel space (the screen center (160,112) enters here, exactly
+             * where the float path puts it — the GTE's OFX/OFY are 0 on
+             * the world path).
+             * o->z carries the Q8 SZ3 exactly, so every downstream consumer
+             * (fogRamp index, the OT bucket, the far cull — all
+             * `floorf(z*256)`) reads the console's own depth integers. */
+            int32_t sx2, sy2, sz3;
+            float fx = x, fy = y, fz = z;
+            if (!gteLocalVerts) {
+                /* the baked emission: fold the item's model rotation into
+                 * the feed (float, as the baked verts already carry the
+                 * authored static rotation), then split at the anchor */
+                fx = M->m[0]*x + M->m[4]*y + M->m[8]*z;
+                fy = M->m[1]*x + M->m[5]*y + M->m[9]*z;
+                fz = M->m[2]*x + M->m[6]*y + M->m[10]*z;
+                fx -= gteAnchorM[0];
+                fy -= gteAnchorM[1];
+                fz -= gteAnchorM[2];
+            }
+            gte_rtps_vertex(&sx2, &sy2, &sz3, &gm,
+                            (int16_t)llrintf(fx * 256.0f),
+                            (int16_t)llrintf(-fy * 256.0f),
+                            (int16_t)llrintf(-fz * 256.0f), G->h);
+            o->sx = (GTE_SCREEN_CX + (float)sx2) * R->enginePixScale;
+            o->sy = (GTE_SCREEN_CY + (float)sy2) * R->enginePixScaleY;
+            o->z = (float)sz3 * (1.0f / 256.0f);
+            /* FOGPOC_GTECMP — the numeric harness: the same vertex through
+             * the legacy float path, deltas in native GTE px. The stats
+             * exclude the BY-DESIGN divergent sets: behind-camera (float
+             * cw<=0, the GTE's SZ3=0 stretch), the UNR warp region
+             * (sz3*2 <= H) and the PushSXY-saturated edges. */
+            if (gteCmpOn()) {
+                float cx = mvp.m[0]*x + mvp.m[4]*y + mvp.m[8]*z  + mvp.m[12];
+                float cy = mvp.m[1]*x + mvp.m[5]*y + mvp.m[9]*z  + mvp.m[13];
+                float cw = mvp.m[3]*x + mvp.m[7]*y + mvp.m[11]*z + mvp.m[15];
+                g_gteCmpN++;
+                if (cw > 1e-6f) {
+                    if ((uint32_t)sz3 >= 512u &&
+                        (uint32_t)sz3 * 2u > (uint32_t)G->h &&
+                        sx2 > -1024 && sx2 < 1023 && sy2 > -1024 && sy2 < 1023) {
+                        g_gteCmpCmp++;
+                        float ndcX = cx / cw, ndcY = cy / cw;
+                        float fsx = (ndcX + 1.0f) * 0.5f * (float)R->fb_w;
+                        float fsy = (1.0f - (ndcY + 1.0f) * 0.5f) * (float)R->fb_h;
+                        double gx = 160.0 + (double)sx2, gy = 112.0 + (double)sy2;
+                        g_gteCmpSumAbsCx += fabs(fsx / R->enginePixScale - gx);
+                        g_gteCmpSumAbsCy += fabs(fsy / R->enginePixScaleY - gy);
+                        int ex = (int)floorf(fsx / R->enginePixScale);
+                        int ey = (int)floorf(fsy / R->enginePixScaleY);
+                        int dx = ex - (int)gx, dy = ey - (int)gy;
+                        if (dx == 0 && dy == 0) g_gteCmpEq++;
+                        if (dx > g_gteCmpMaxDx) g_gteCmpMaxDx = dx;
+                        if (dx < -g_gteCmpMaxDx) g_gteCmpMaxDx = -dx;
+                        if (dy > g_gteCmpMaxDy) g_gteCmpMaxDy = dy;
+                        if (dy < -g_gteCmpMaxDy) g_gteCmpMaxDy = -dy;
+                        if (getenv("FOGPOC_GTECMPDBG") &&
+                            (dx > 8 || dx < -8) && g_gteCmpN < 40000)
+                            fprintf(stderr, "[GTECMPDBG] item '%s' v%d "
+                                    "w=(%.2f,%.2f,%.2f) sz3=%d sx2=%d "
+                                    "floatsx=%.1f dx=%d\n",
+                                    it->name, i, x, y, z, sz3, sx2,
+                                    fsx / R->enginePixScale, dx);
+                    } else if ((uint32_t)sz3 * 2u <= (uint32_t)G->h) {
+                        g_gteCmpWarp++;   /* the UNR small-z warp region */
+                    } else if ((uint32_t)sz3 < 512u) {
+                        g_gteCmpNear++;   /* the near Q8-wobble band (see
+                                              the banner: the integer-SZ3
+                                              divide, 2 m and closer) */
+                    } else {
+                        g_gteCmpBehind++; /* saturated edge coords */
+                    }
+                } else {
+                    g_gteCmpBehind++;     /* float cw<=0 (the stretch set) */
+                }
+            }
+        } else {
         /* view space */
         float vx = mv.m[0]*x + mv.m[4]*y + mv.m[8]*z  + mv.m[12];
         float vy = mv.m[1]*x + mv.m[5]*y + mv.m[9]*z  + mv.m[13];
@@ -268,9 +929,7 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
         /* clip */
         float cx = mvp.m[0]*x + mvp.m[4]*y + mvp.m[8]*z  + mvp.m[12];
         float cy = mvp.m[1]*x + mvp.m[5]*y + mvp.m[9]*z  + mvp.m[13];
-        float cz = mvp.m[2]*x + mvp.m[6]*y + mvp.m[10]*z + mvp.m[14];
         float cw = mvp.m[3]*x + mvp.m[7]*y + mvp.m[11]*z + mvp.m[15];
-        RVert *o = &out[i];
         if (cw <= 1e-6f) {
             /* w77 — THE PS1 NO-NEAR-CLIP STRETCH. The GTE RTPS has NO near
              * plane and never clips: a vertex at/behind the camera gets
@@ -317,7 +976,7 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
                 gte_snap_screen(&o->sx, &o->sy, R->enginePixScale, R->enginePixScaleY);
             o->z = -vz;                   /* view depth, positive forward */
         }
-        (void)cz;
+        }   /* end !G — the legacy float vertex path (--modern) */
         o->u = src[3]; o->v = src[4];
 
         /* ---- engine per-vertex fog + light (Gfx_MeshDraw, v5 engine-exact;
