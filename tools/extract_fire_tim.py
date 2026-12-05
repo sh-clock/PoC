@@ -15,10 +15,13 @@ Ground truth (silent-hill-decomp):
                           clut 0x20E (row 0) tpage 0x0D ABR-0 B/2+F/2 (state 11 smoke, color 255,192-(age>>6),128)
       flameA   u 0..63    v 8..71    clut 0x20E        tpage 0x6D ABR-3 B+F/4 (field_B < 2)
       flameB   u 64..127  v 8..71    clut 0x20E        tpage 0x6D           (field_B == 2)
-      flameC   u 128..191 v 72..135  clut 0x20E        tpage 0x6E (page 14)  (field_B >= 3)
+      flameC   u 64..127  v 72..135  clut 0x20E        tpage 0x6D (page 13)  (field_B >= 3)
       ember    u 0..63    v 72..135  clut 0x24E        tpage 0x4D ABR-2      (state 9, color 64-(age>>6) gray)
-    so the sheet must be >= 192 x 136 texels (the third flame column rides
-    tpage 0x6E = VRAM x 896..959 + u 64..127 = sheet u 128..191).
+    so the sheet must be >= 128 x 136 texels (W76-a5: EVERY flame tier rides
+    tpage 0x6D — the u1 packed store's tpage word is 0x006D in both branches
+    (0x6DC000/0x6D8000, bytes 2-3 = 6D 00; fire.c:178-181); tier-2 shares
+    flameB's u column one band lower; u 128..191 is dead space, the array
+    below keeps 192 wide for shape stability with fire_tim_data.h).
 
 Modes:
   1. VERBATIM:  python3 tools/extract_fire_tim.py <path/FIRE.TIM> [src/fire_tim_data.h]
@@ -80,7 +83,7 @@ def emit(idx, clut, note, out_path):
     lines.append(" * low nibble = even u (TIM packing). g_fireTimClut[row][k] = the raw")
     lines.append(" * 15-bit CLUT entry (bit 15 = STP) of CLUT row (224, 8+row).")
     lines.append(" * Regions: puff8 u0..7 v0..7 | flameA u0..63 v8..71 | flameB u64..127")
-    lines.append(" * v8..71 | flameC u128..191 v72..135 | ember u0..63 v72..135.")
+    lines.append(" * v8..71 | flameC u64..127 v72..135 | ember u0..63 v72..135.")
     lines.append(" * The SH1X.fireTex EXTRAs (W77 ripper) OVERRIDE these at load. */")
     lines.append("static const unsigned char g_fireTimIdx[%d][%d] = {" % (H, W))
     for v in range(H):
@@ -133,7 +136,9 @@ def fallback():
 
     flame(0, 8, 1.0, 26.0, 1)      # flameA
     flame(64, 8, 0.85, 30.0, 2)    # flameB — squatter, wider
-    flame(128, 72, 1.0, 22.0, 3)   # flameC — narrower
+    flame(64, 72, 1.0, 22.0, 3)    # flameC — narrower (W76-a5: tpage 0x6D,
+                                   # u 64..127 v 192..255 = sheet u 64..127
+                                   # v 72..135 — same column as flameB)
     # ember: soft round blob (gray ramp)
     for yy in range(64):
         for xx in range(64):
