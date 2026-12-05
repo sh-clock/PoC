@@ -8089,7 +8089,34 @@ function sh1xEnvDefaults(env) {
      * {4,4} (flashlight on) — never broad daylight. The day-lit REAL
      * interiors (HP the real hospital, SC the real school) keep day 2 /
      * night 7. The UNBIASED SH1X.env pair itself stays {2,2} (the game's
-     * own map config — the ripper never rewrites it). */
+     * own map config — the ripper never rewrites it).
+     * W76-a1 decomp ground truth (silent-hill-decomp ae9ba34): the
+     * rule's outcome matches the game for 11 of the 17 {2,2} ER/HU
+     * table rooms — ER0100/ER0101/ER0200/ER0201 (served by MAP5_S03,
+     * f16=2 -> D_800A9F8C {7,4}; entry map5_s01/map_events.c:206-216
+     * eventParam=16 -> mapPoints[16] (103.6,57.3) = cell (2,1); its own
+     * LoadRooms map5_s03/map_events.c:290-321), ER02FD (MAP7_S02,
+     * map7_s02/map_events.c:962-980 eventParam=87 -> (97.6,-98.6)),
+     * ERFD01 (MAP2_S04's chunk override PLAYER_IN_MAP_CHUNK(-3,1) ->
+     * WorldEnv_PresetsSet(7,4), map2_s04.c:207-213), HUFCFE (MAP3_S03,
+     * map3_s02/map_events.h:155-162 eventParam=15 -> (-138.2,-61.2)),
+     * and the four MAP3_S02 HU rooms HU0303/HU03FC/HU02FC/HU01FC — the
+     * first entry fires the mandatory DWSTWY cutscene (map3_s02/
+     * map_events.h event[0] -> func_800D0608: WorldEnv_PresetsSet(2,2)
+     * + WorldEnv_TransitionStart(7,7,...), map3_s02_2.c:371-372) and
+     * the siren cutscene func_800D03FC boots {7,4} (map3_s02_2.c:154);
+     * the rooms darken as the player walks (Map_WorldObjectsUpdate
+     * map3_s02_2.c:396-428). LATENT over-application (the game boots
+     * lit/misty; none shipped): ERFE00/ERFF00 and ERFB00/ERFC00/ERFD00
+     * ({2,2} defaults — the map0_s02 init darkening !131&&159,
+     * map0_s02_events.c:116-119, never fires: the SplitHead kill is the
+     * mandatory school exit, map1_s05/map_events.c:11-27), ERFC01
+     * ({13,13} misty chunk override, map0_s02_events.c:177-191).
+     * ER0000's genuine boot is {1,1} (MAP2_S01's Map_WorldObjectsInit
+     * override, map2_s01_2.c:537-539). The HP/SC exemption holds at
+     * family level; per-chunk set-pieces the pair cannot see: HP01FF
+     * {7,4}, HP00FF/HP0200 {13,13}, HP0100 {4,4} (map3_s01.c:403-491),
+     * SC00FF {7,4} (map1_s06.c:527-531). */
     if (tag === 'ER' || tag === 'HU' || tag === 'SU') { dayEnv = 7; nightEnv = 4; }
     else { dayEnv = 2; nightEnv = 7; }
   }
