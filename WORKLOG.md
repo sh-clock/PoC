@@ -6962,3 +6962,65 @@ sandbox).
   raster/render/water TUs changed here are the shared engine).
 - The v12-2 AUDIT.md note about the D2 rejection should be updated by the
   primary agent when merging (superseded by the W75 order + this evidence).
+
+# SESSION W79 (branch w79-camfix) — THE fixedAngles SCHEMA SPLIT (the owner's "some are perfect, I recognize them but others are still wrong")
+
+## 1. THE ROOT CAUSE — 84 of the 114 shipped "fixedAngles" were NOT fixed angles
+The W70 emission put BOTH the VC_MV_FIX_ANG records AND the chase/road-family
+"representatives" into ONE `fixedAngles` list (the design note called them
+zone cameras; the camtrack panel labeled the chase rows "(chase rep)" but the
+key name said FIXED). The owner recognized the true fixed angles (perfect)
+and rightly called the chase previews WRONG — a chase camera is a MOVING
+camera in-game (the settled camera with Harry walking the road at the zone's
+representative spot); it is not any angle the game ever shows still. Corpus
+census: 30 FIX_ANG entries vs 84 chase previews across the 57 glbs_v33 rooms
+with cameras (DR01FE — the water map — is 4/4 chase previews).
+
+## 2. THE SPLIT (index-stable by construction)
+- SH1X.cameras.fixedAngles = ONLY the VC_MV_FIX_ANG records (the owner's W70
+  order: "the 593 fixed-angle"); SH1X.cameras.zoneCameras = the chase-family
+  previews (labeled camMvType; the unbiased data stays available).
+  roomFixAngCount/roomZoneCameraCount ride the block; roomZoneCount keeps the
+  old total (the concatenation length).
+- INDEX STABILITY PROVEN: the old ripper's single list == the new
+  [fixedAngles + zoneCameras] concatenation, json-compared on ALL 60 glbs_v33
+  rooms (the stable sort FIX_ANG-first is unchanged) — every --fixcam N and
+  camdat fixCam index keeps pointing at the SAME camera; --fixcam renders are
+  byte-identical on 6 rooms (THRF9FD/DR01FE/HP00FF/ER0201/SCFE00/APU00FF).
+- THE ENGINE (src/sh1_scene.c): parses both lists into the ONE camFixed array
+  (the exact pre-W79 order; a pre-W79 GLB without zoneCameras parses as
+  before); Sh1xCam.isFixAng (the camMvType) + Sh1x.camFixAngCount (the true
+  fixed-angle census) are new.
+- THE CAMTRACK EDITOR: the Game cameras panel lists the true fixed angles +
+  the zone previews labeled ("chase (zone preview)"); the toast says which
+  kind was added; gameCamList() concatenates [fixedAngles..., zoneCameras...]
+  = the C twin's index order; the sh1xCameras gate accepts either key.
+- 92/92 GLBs re-emitted (--w70-cams --write; BIN chunks byte-identical):
+  40 true fixed angles + 135 zone previews across the 92.
+
+## 3. THE VERIFICATION
+- The 30 true FIX_ANG entries re-derived from the verbatim port
+  (camera_roads.derive_zone_camera) match the shipped eyes/watches exactly
+  (the single DRFD00 z29 0.5 m delta is the documented room-local spot
+  policy, the same math); every fixAng/lensFlare pair matches its verbatim
+  zone record (0 mismatches).
+- The fresh 114-camera render sweep (all 57 rooms, --fixcam --shot) VLM-
+  audited in 4 contact sheets + full-res follow-ups: the flagged suspects
+  were ALL chase previews (the arbitrary-representative views) or authentic
+  game compositions (the ceiling-rail elevator cams, the steep bathroom
+  top-down, the dark-but-correct sewers); the remaining suspicious-looking
+  set is the chase-preview class this split now quarantines. D3 (the ER
+  two-family binding) stays open (ER0000/ER02FD/ERFFFE are not in the
+  shipped corpus; the map-load evidence quest continues).
+- tools/tests/camtrack_fixcam_audit.mjs updated to the W79 contract (DR01FE
+  zone-13 = a zone-camera preview): 30/30 PASS (the one-click add, the aim
+  euler, the export/re-import round-trip, the hostile sanitize set, the
+  panel census, the legacy camdat).
+- make -j4 0 err/0 warn; camtrack audit 30 tracks; env audit 539/539.
+
+## 4. REMAINS
+- D3: the ER tag's two disjoint camera families (49-zone town vs 67-zone
+  MAP7 Nowhere) — ER0000/ER02FD/ERFFFE bind a family with no zone at their
+  chunk; the map-load evidence (which overlay is active in those rooms) is
+  still unproven; none of the three is in the shipped corpus.
+- The twins need the sh1_scene.c parse + the 92-GLB + camtrack.html sync.
