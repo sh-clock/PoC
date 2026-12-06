@@ -145,6 +145,7 @@ emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
   ERFBFC: 3 neighbors, 5 missing-cell(s): ERFAFB(dx-1,dz-1), ERFAFC(dx-1,dz+0), ERFAFD(dx-1,dz+1), ERFBFB(dx+0,dz-1), ERFCFB(dx+1,dz-1)
   ERFBFD: 5 neighbors, 3 missing-cell(s): ERFAFC(dx-1,dz-1), ERFAFD(dx-1,dz+0), ERFAFE(dx-1,dz+1)
 
+  anomaly: ER0200 1 LONE triangle (VALIDATION: mesh 10 prim 6 — the OT per-quad semantics degrade to the per-triangle path for it; engine-degenerate class, GLB loads+renders, consumer contract note)
 ### Batch 3 — 24 rooms (2026-12-06T03:59:14Z)
 rooms: ERFBFE ERFBFF ERFC00 ERFC01 ERFD00 ERFD01 ERFDFC ERFE00 ERFE01 ERFEFC ERFF00 ERFF01 ERFFFC ERFFFD ERFFFE HP0002 HP00FE HP0102 HP0202 HP0300 HP0301 HP0302 HP03FF HPFF00
 emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
