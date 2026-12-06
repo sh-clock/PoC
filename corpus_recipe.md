@@ -226,3 +226,31 @@ emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
   RSRFDFB: 3 neighbors, 5 missing-cell(s): RSRFCFA(dx-1,dz-1), RSRFCFB(dx-1,dz+0), RSRFCFC(dx-1,dz+1), RSRFDFA(dx+0,dz-1), RSRFEFA(dx+1,dz-1)
   RSRFDFC: 4 neighbors, 4 missing-cell(s): RSRFCFB(dx-1,dz-1), RSRFCFC(dx-1,dz+0), RSRFCFD(dx-1,dz+1), RSRFDFD(dx+0,dz+1)
   RSRFE00: 3 neighbors, 5 missing-cell(s): RSRFDFF(dx-1,dz-1), RSRFD00(dx-1,dz+0), RSRFD01(dx-1,dz+1), RSRFE01(dx+0,dz+1), RSRFF01(dx+1,dz+1)
+
+### Batch 7 — 24 rooms (2026-12-06T09:43:42Z)
+rooms: RSRFEFB RSRFEFC RSRFEFD RSRFEFE RSRFEFF RSRFF00 RSRFFFB RSRFFFC RSRFFFD RSRFFFE RSRFFFF RSU01FF RSUFB00 RSUFB01 RSUFB02 RSUFB03 RSUFBFE RSUFBFF RSUFC00 RSUFC01 RSUFC02 RSUFC03 RSUFCFE RSUFD01
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 7: 68 missing neighbor cells across 24 rooms
+  RSRFEFB: 5 neighbors, 3 missing-cell(s): RSRFDFA(dx-1,dz-1), RSRFEFA(dx+0,dz-1), RSRFFFA(dx+1,dz-1)
+  RSRFEFC: 7 neighbors, 1 missing-cell(s): RSRFDFD(dx-1,dz+1)
+  RSRFEFD: 6 neighbors, 2 missing-cell(s): RSRFDFD(dx-1,dz+0), RSRFDFE(dx-1,dz+1)
+  RSRFEFE: 5 neighbors, 3 missing-cell(s): RSRFDFD(dx-1,dz-1), RSRFDFE(dx-1,dz+0), RSRFDFF(dx-1,dz+1)
+  RSRFEFF: 5 neighbors, 3 missing-cell(s): RSRFDFE(dx-1,dz-1), RSRFDFF(dx-1,dz+0), RSRFD00(dx-1,dz+1)
+  RSRFF00: 4 neighbors, 4 missing-cell(s): RSRFE01(dx-1,dz+1), RSRFF01(dx+0,dz+1), RSR0000(dx+1,dz+0), RSR0001(dx+1,dz+1)
+  RSRFFFB: 5 neighbors, 3 missing-cell(s): RSRFEFA(dx-1,dz-1), RSRFFFA(dx+0,dz-1), RSR00FA(dx+1,dz-1)
+  RSRFFFF: 7 neighbors, 1 missing-cell(s): RSR0000(dx+1,dz+1)
+  RSU01FF: 0 neighbors, 8 missing-cell(s): RSU00FE(dx-1,dz-1), RSU00FF(dx-1,dz+0), RSU0000(dx-1,dz+1), RSU01FE(dx+0,dz-1), RSU0100(dx+0,dz+1), RSU02FE(dx+1,dz-1), RSU02FF(dx+1,dz+0), RSU0200(dx+1,dz+1)
+  RSUFB00: 4 neighbors, 4 missing-cell(s): RSUFAFF(dx-1,dz-1), RSUFA00(dx-1,dz+0), RSUFA01(dx-1,dz+1), RSUFCFF(dx+1,dz-1)
+  RSUFB01: 5 neighbors, 3 missing-cell(s): RSUFA00(dx-1,dz-1), RSUFA01(dx-1,dz+0), RSUFA02(dx-1,dz+1)
+  RSUFB02: 5 neighbors, 3 missing-cell(s): RSUFA01(dx-1,dz-1), RSUFA02(dx-1,dz+0), RSUFA03(dx-1,dz+1)
+  RSUFB03: 3 neighbors, 5 missing-cell(s): RSUFA02(dx-1,dz-1), RSUFA03(dx-1,dz+0), RSUFA04(dx-1,dz+1), RSUFB04(dx+0,dz+1), RSUFC04(dx+1,dz+1)
+  RSUFBFE: 2 neighbors, 6 missing-cell(s): RSUFAFD(dx-1,dz-1), RSUFAFE(dx-1,dz+0), RSUFAFF(dx-1,dz+1), RSUFBFD(dx+0,dz-1), RSUFCFD(dx+1,dz-1), RSUFCFF(dx+1,dz+1)
+  RSUFBFF: 4 neighbors, 4 missing-cell(s): RSUFAFE(dx-1,dz-1), RSUFAFF(dx-1,dz+0), RSUFA00(dx-1,dz+1), RSUFCFF(dx+1,dz+0)
+  RSUFC00: 5 neighbors, 3 missing-cell(s): RSUFCFF(dx+0,dz-1), RSUFDFF(dx+1,dz-1), RSUFD00(dx+1,dz+0)
+  RSUFC01: 7 neighbors, 1 missing-cell(s): RSUFD00(dx+1,dz-1)
+  RSUFC03: 5 neighbors, 3 missing-cell(s): RSUFB04(dx-1,dz+1), RSUFC04(dx+0,dz+1), RSUFD04(dx+1,dz+1)
+  RSUFCFE: 3 neighbors, 5 missing-cell(s): RSUFBFD(dx-1,dz-1), RSUFCFD(dx+0,dz-1), RSUFCFF(dx+0,dz+1), RSUFDFD(dx+1,dz-1), RSUFDFF(dx+1,dz+1)
+  RSUFD01: 5 neighbors, 3 missing-cell(s): RSUFD00(dx+0,dz-1), RSUFE00(dx+1,dz-1), RSUFE01(dx+1,dz+0)
+
+  anomaly: RSRFEFE 2 PLM instances skipped (DIRT1, DIRT2 — pos group 5) + RSRFEFF 1 (DIRT2 — pos group 13): the referenced objects exist in NO library of the rip (RSR_GLB.PLM carries only DIRT1_NE..DIRT4_NE; the prefix-stage candidates DIRT1_NE..DIRT4_NE have different signatures, so the tool refuses to guess). ENGINE-AUTHENTIC skip, not a ripper gap: Lm_ModelFind (decomp src/bodyprog/gfx/materials.c:353-384, 0x80056CB4) resolves placed-object names by EXACT 8-byte compare — COMPARE_FILENAMES compares the two u32 words of u_Filename (include/decomp/types.h:89-91) after StringCopy's strncpy(.,.,8) (materials.c:386-391) — so "DIRT1" (DIRT1\0\0\0) never matches "DIRT1_NE" (DIRT1_NE); on a miss WorldMap_ModelLocationFind returns WorldModelLocation_None (src/bodyprog/world/map.c:571-576 global PLM, :641-651 chunk PLMs) and the instance is never spawned. Both rooms load+render (degraded = those dirt decals only). RSR01FE/RSRFFFE also contain DIRT strings but resolve cleanly (0 skipped).
+  anomaly: RSU01FF FLOOR4_I carries the water-family s_ModelHeader flags (B0=0 B4=2 — the engine draws it through func_80059D50/func_80059E34, waterAdd additive CLUT glow); exported with the class contract in the material extras (NOT the standard path) — informational, load+render OK, 0 validation errors.
