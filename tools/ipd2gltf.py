@@ -7454,6 +7454,27 @@ def export_room(room, resolver, out_dir, include_unused=False, builder=None,
         except Exception as e:
             report["problems"].append(f"SH1X emission failed: {e}")
             raise
+        # v51 (W80 corpus batch 8): a ZERO-MODEL IPD (modelInfoCount ==
+        # modelBufferCount == modelOrderSize == 0, s_IpdHeader
+        # include/bodyprog/formats/ipd.h:168-170 — e.g. RSUFF05/RSUFF06,
+        # authentic RSU grid filler cells) is a VALID engine chunk that
+        # draws nothing: WorldMap_ChunkInit (map.c:659-702, 0x80042C3C)
+        # loads it with NO model-count gate and WorldMap_Draw's model walk
+        # (map.c:1348) iterates zero times. The GLB must stay LOADABLE for
+        # the mapLink runtime probe (a present-but-unloadable neighbor GLB
+        # would break seamless streaming, mapLink task 6), so emit ONE
+        # identity root node (no mesh) — the consumer loader's "GLB has no
+        # scene nodes" rejection is a loader contract, not engine behavior.
+        # Non-empty rooms are untouched (the scene already has root nodes).
+        if not builder.json["scenes"][0]["nodes"]:
+            builder.add_node(
+                room.name, None, None, root=True,
+                extras={"emptyCell": True,
+                        "note": ("zero-model IPD (modelInfoCount == "
+                                 "modelBufferCount == modelOrderSize == 0): "
+                                 "an authentic empty map cell the engine "
+                                 "loads and draws nothing for "
+                                 "(WorldMap_ChunkInit map.c:659-702)")})
         size = builder.write_glb(out_path)
         report.update({"output": out_path, "bytes": size,
                        "meshes": builder.stats["meshes"],
