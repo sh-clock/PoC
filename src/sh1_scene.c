@@ -617,6 +617,10 @@ typedef struct {
     int fireOverlay;               /* W77: 0 MAP1_S05 (Fire|Ef), 1 MAP3_S05,
                                      * 2 MAP4_S01 (Fire) — from env.overlay; */
                                      /* -1 = an unknown Fire overlay           */
+    int envFlagIsGlass;            /* W82 (glass): effectTexFlag == "Glass"  */
+    int glassOverlay;              /* W82: 0 MAP0_S01 (the cafe, 2 breaks),
+                                     * 1 MAP7_S01 (Nowhere, 1 break) — from
+                                     * env.overlay; -1 = a non-glass overlay  */
     int hasDrWave;                 /* v45: the waterRefract payload loaded */
     Sh1xWaterZone waterZones[4];    /* s_WaterZone, max 4 (decomp has <=2)  */
     int nWaterZones;
@@ -668,6 +672,7 @@ typedef struct {
      * global; this flag is the boot-print/audit marker) */
     int hasWaterTex;
     int hasFireTex;                  /* W77: SH1X.fireTex parsed            */
+    int hasGlassTex;                 /* W82: SH1X.glassTex parsed           */
     /* v50 (W70): SH1X.cameras — the game's own fixed-camera system (the
      * decomp g_MapOverlayHdr.cameraPaths tables: 43 overlays, 2312 zones,
      * 591 FIX_ANG — the VER_USA build census, tools/gen_camera_table.py;
@@ -770,6 +775,28 @@ static void sh_firetex_default(void) {
     g_fireTexInit = 1;
 }
 
+/* W82 (glass): the GLASS sheet (GLASS.TIM — the Glass effect, Map_Effect-
+ * TexturesLoad env_effects.c:117-135/197-198: image -> VRAM (832,0) tpage 13
+ * 4bpp, CLUT -> (224,0)). glass_tim_data.h carries the compiled-in sheet
+ * (the VERBATIM TIM when tools/extract_glass_tim.py was given one, else the
+ * documented procedural FALLBACK); a GLB SH1X.glassTex EXTRAs block can
+ * OVERRIDE it at load — the fireTex contract. g_glassTexIdx[v][u] = the
+ * nibble at sheet texel (u, v) = (VRAM x - 832, VRAM y); the prim addresses
+ * the 4x4 grid of 16x16 cells over u 0..63, v 0..63. */
+#define GLASS_TEX_W   64
+#define GLASS_TEX_H   64
+static unsigned char g_glassTexIdx[GLASS_TEX_H][GLASS_TEX_W];
+static unsigned short g_glassTexClut[16];
+static int g_glassTexInit = 0;   /* 0 = not yet; 1 = defaults; 2 = EXTRAs */
+static int g_glassTexSrc = 0;    /* 0 = glass_tim_data.h, 1 = SH1X.glassTex */
+
+static void sh_glasstex_default(void) {
+    if (g_glassTexInit) return;
+    memcpy(g_glassTexIdx, g_glassTimIdx, sizeof(g_glassTexIdx));
+    memcpy(g_glassTexClut, g_glassTimClut, sizeof(g_glassTexClut));
+    g_glassTexInit = 1;
+}
+
 static void sh_watertex_default(void) {
     if (g_waterTexInit) return;
     memcpy(g_waterTexIdx, g_waterTimIdx, sizeof(g_waterTexIdx));
@@ -823,6 +850,7 @@ static int sh_cos_q12(int angle) {
 static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
     memset(sx, 0, sizeof(*sx));
     sx->envParticleCompile = -1;   /* W76: absent field = no gate */
+    sx->glassOverlay = -1;         /* W82: no SH1X.env -> no glass binding (0 is MAP0_S01) */
     const JValue *scenes = jarr(json, "scenes");
     const JValue *sceneDef = jat(scenes, jint(json, "scene", 0));
     if (!sceneDef) return;
@@ -933,6 +961,10 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
         /* W77: the Fire family ("Fire" / "Fire|Ef") — the fire.c driver
          * gate; the Water/WaterRefract/Blood/Glass rows stay off. */
         sx->envFlagIsFire = strstr(fl, "Fire") != NULL;
+        /* W82 (glass): the Glass family ("Glass" — the MAP0_S01 cafe /
+         * MAP7_S01 window rows, EffectTextureFlag_Glass while EventFlag_47
+         * is unset); the Water/WaterRefract/Blood rows stay off. */
+        sx->envFlagIsGlass = !strcmp(fl, "Glass");
     }
     /* v33 (S20): SH1X.env — the room-original WorldEnv pair (the ripper
      * resolves it from the decomp map overlay headers: field_16/field_17
@@ -1018,6 +1050,10 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
                 sx->fireOverlay = !strcmp(ov, "MAP1_S05") ? 0 :
                                   !strcmp(ov, "MAP3_S05") ? 1 :
                                   !strcmp(ov, "MAP4_S01") ? 2 : -1;
+                /* W82 (glass): the two glass overlays (glass.c's two map
+                 * headers: map0_s01/header.c:76-77, map7_s01/header.c:112-113) */
+                sx->glassOverlay = !strcmp(ov, "MAP0_S01") ? 0 :
+                                   !strcmp(ov, "MAP7_S01") ? 1 : -1;
             }
         }
     }
@@ -1143,6 +1179,47 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
                 fprintf(stderr, "sh1x: fireTex: decoded %d bytes for %dx%d "
                                 "(expect >= 192x136 4bpp) — using the "
                                 "compiled-in default sheet\n", nb, fw, fh);
+        }
+        free(sheet);
+    }
+    /* W82 (glass): SH1X.glassTex — the GLASS.TIM sheet (4bpp nibbles, low
+     * nibble = even u, row-major from the VRAM (832,0) upload origin; ONE
+     * CLUT row of 16). Overrides the compiled-in glass_tim_data.h exactly
+     * like fireTex. The addressed region is the top-left 64x64 texels; a
+     * smaller/shorter block is ignored. */
+    const JValue *gx = jget(sh, "glassTex");
+    if (gx && gx->type == JV_OBJ) {
+        int gw = jint(gx, "width", 0), gh = jint(gx, "height", 0);
+        int bpp = jint(gx, "bpp", 4);
+        int expect = (gw > 0 && gh > 0 && gw <= 1024 && gh <= 1024) ? (gw * gh) / 2 : -1;
+        const char *b64 = jstr(gx, "pixels", "");
+        unsigned char *sheet = expect > 0 ? (unsigned char *)malloc((size_t)expect) : NULL;
+        int nb = sheet ? sh_b64_decode(b64, sheet, expect) : -1;
+        const JValue *cl = jarr(gx, "clut");
+        if (sheet && nb == expect && bpp == 4 && gw >= GLASS_TEX_W && gh >= GLASS_TEX_H && jcount(cl) >= 1) {
+            sh_glasstex_default();
+            memset(g_glassTexIdx, 0, sizeof(g_glassTexIdx));
+            for (int v = 0; v < GLASS_TEX_H; v++) {
+                const unsigned char *row = sheet + (size_t)v * (gw / 2);
+                for (int ub = 0; ub < GLASS_TEX_W / 2; ub++) {
+                    g_glassTexIdx[v][ub * 2]     = row[ub] & 0xF;
+                    g_glassTexIdx[v][ub * 2 + 1] = row[ub] >> 4;
+                }
+            }
+            const JValue *cr = jat(cl, 0);
+            for (int k = 0; k < 16 && cr; k++) {
+                const JValue *cv = jat(cr, k);
+                if (cv)
+                    g_glassTexClut[k] = (unsigned short)((int)cv->num & 0xFFFF);
+            }
+            g_glassTexInit = 2;
+            g_glassTexSrc = 1;
+            sx->hasGlassTex = 1;
+        } else if (nb >= 0 || sheet) {
+            if (!quiet)
+                fprintf(stderr, "sh1x: glassTex: decoded %d bytes for %dx%d "
+                                "(expect >= 64x64 4bpp + 1 clut row) — using the "
+                                "compiled-in default sheet\n", nb, gw, gh);
         }
         free(sheet);
     }

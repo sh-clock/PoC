@@ -277,6 +277,9 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         /* W77: the fire family restarts engine-fresh too (the same fixed
          * seed, the emitter re-primed — the R == fresh-session contract) */
         fire_reset(&A->fire);
+        /* W82: the glass family restarts engine-fresh too (the break event
+         * re-fires on the re-simulated 30 Hz grid from tick 0) */
+        glass_reset(&A->glass);
         /* v41-ENGFX bug 3b: the fresh-session flashlight fade + the boot
          * dt=0 prime. The restart had been carrying the env's converged
          * flashlightIntensity (4096) while a fresh session ramps 0->4096
@@ -1481,6 +1484,11 @@ int main(int argc, char **argv) {
     int snowForced = -1;              /* v13: -1 CLI-silent                  */
     int fireForced = -1;              /* W77: -1 CLI-silent (--fire / --no-fire) */
     unsigned fireSeed = FIRE_SEED_DEFAULT;   /* W77: --fire-seed            */
+    int glassForced = -1;              /* W82: -1 CLI-silent (--glass / --no-glass) */
+    unsigned glassSeed = GLASS_SEED_DEFAULT;   /* W82: --glass-seed       */
+    double glassBreakT = 0.0;          /* W82: --glass-break (seconds on the tick grid) */
+    int glassAtSet = 0;                /* W82: --glass-at X,Y,Z (glTF metres, debug) */
+    float glassAt[3] = { 0.0f, 0.0f, 0.0f };
     int fogForced = -1;                /* -1: follow camdat.json fogon     */
     int nightForced = -1;              /* v4: -1 camdat nighton, 0 day, 1 night */
     int flashlightForced = -1;         /* v4: -1 camdat flashlighton            */
@@ -1926,6 +1934,68 @@ int main(int argc, char **argv) {
          * (the test-render switch), --no-fire disables it. */
         else if (!strcmp(a, "--no-fire")) { fireForced = 0; }
         else if (!strcmp(a, "--fire")) { fireForced = 1; }
+        /* W82: the glass particle family (glass.c) — --glass force-enables it
+         * for the room's overlay even without the SH1X.envEffects gate and
+         * fires the overlay's cutscene break(s) at the --glass-break tick (the
+         * test-render switch: the family is event-driven, no sustained
+         * emitter); --no-glass disables it. --glass-at X,Y,Z shifts the break
+         * origin to the glTF point (a room without the cafe chunk can stage
+         * it; the pane normal moves with it). */
+        else if (!strcmp(a, "--no-glass")) { glassForced = 0; }
+        else if (!strcmp(a, "--glass")) { glassForced = 1; }
+        else if (!strcmp(a, "--glass-seed") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            unsigned long n = strtoul(v, &end, 0);
+            if (end == v || *end != '\0') {
+                fprintf(stderr, "bad --glass-seed (not a number: '%s')\n", v);
+                return 1;
+            }
+            glassSeed = (unsigned)n;
+        }
+        else if (!strcmp(a, "--glass-break") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            double d = strtod(v, &end);
+            if (end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
+                fprintf(stderr, "bad --glass-break (must be a finite >= 0 number of seconds: '%s')\n", v);
+                return 1;
+            }
+            glassBreakT = d;
+        }
+        else if (!strcmp(a, "--glass-at") && i + 1 < argc) {
+            /* three glTF metres, comma- or space-separated (the --cam form) */
+            float v[3];
+            int nv = 0;
+            const char *q = argv[++i];
+            for (int k = 0; k < 3; k++) {
+                char *end = NULL;
+                double d = strtod(q, &end);
+                if (end == q || !isfinite(d)) break;
+                v[k] = (float)d;
+                nv++;
+                q = end;
+                while (*q == ',' || *q == ' ') q++;
+            }
+            if (nv < 3) {
+                /* the space-separated argv form: --glass-at X Y Z */
+                while (nv < 3 && i + 1 < argc) {
+                    char *end = NULL;
+                    double d = strtod(argv[++i], &end);
+                    if (end == argv[i] || *end != '\0' || !isfinite(d)) {
+                        fprintf(stderr, "bad --glass-at (expect X,Y,Z glTF metres)\n");
+                        return 1;
+                    }
+                    v[nv++] = (float)d;
+                }
+            }
+            if (nv < 3) {
+                fprintf(stderr, "bad --glass-at (expect X,Y,Z glTF metres)\n");
+                return 1;
+            }
+            for (int k = 0; k < 3; k++) glassAt[k] = v[k];
+            glassAtSet = 1;
+        }
         else if (!strcmp(a, "--fire-seed") && i + 1 < argc) {
             const char *v = argv[++i];
             char *end = NULL;
@@ -2433,6 +2503,15 @@ int main(int argc, char **argv) {
                    "                   room's overlay (default: on iff SH1X.envEffects.effectTexFlag\n"
                    "                   contains Fire); --no-fire disables it\n"
                    "  --fire-seed N    fire RNG seed (engine boot seed is unknown; default 1)\n"
+                   "  --glass          W82: force-enable the glass particle family for the\n"
+                   "                   room's overlay (default: on iff SH1X.envEffects.effectTexFlag\n"
+                   "                   is Glass) and fire its cutscene break(s) at the --glass-break\n"
+                   "                   tick; --no-glass disables it\n"
+                   "  --glass-seed N   glass RNG seed (engine boot seed is unknown; default 1)\n"
+                   "  --glass-break T  the break event's tick time in track seconds (default 0;\n"
+                   "                   the MAP0_S01 second break follows 53 ticks later)\n"
+                   "  --glass-at X,Y,Z debug: stage the break at the glTF point X,Y,Z (metres)\n"
+                   "                   instead of the overlay's verbatim pane origin\n"
                    "  --t SECONDS      start time on the camera track\n"
                    "  --cam x y z tx ty tz [fov]   fixed debug camera override\n"
                    "                   (also ONE word, the same 6-7 values separated\n"
@@ -3618,6 +3697,30 @@ int main(int argc, char **argv) {
            sc.sh1x.fireOverlay == 2 ? "MAP4_S01" : "none",
            A.fire.count, g_fireBootMode, g_fireSeed,
            g_fireTexSrc ? "SH1X.fireTex" : "fire_tim_data.h");
+    /* ---- W82: the GLASS particle family (src/maps/common/particles/glass.c,
+     * the MAP0_S01 cafe window / the MAP7_S01 Nowhere window). Gated on the
+     * GLB's SH1X.envEffects.effectTexFlag == "Glass" AND a known overlay
+     * binding (SH1X.env.overlay -> the verbatim break calls of the map's
+     * cutscene); --glass forces it on (the test-render switch: the family
+     * has no sustained emitter — the break is cutscene-gated, so an enabled
+     * family fires the overlay's break(s) at the --glass-break tick), and
+     * --no-glass forces it off. The seed is set BEFORE the init. */
+    g_glassSeed = glassSeed;
+    g_glassBreakT = glassBreakT;
+    g_glassAtSet = glassAtSet;
+    for (int c = 0; c < 3; c++) g_glassAt[c] = glassAt[c];
+    glass_init(&A.glass, sc.sh1x.glassOverlay);
+    A.glass.enabled = sc.sh1x.hasEnvEffects && sc.sh1x.envFlagIsGlass &&
+                      sc.sh1x.glassOverlay >= 0;
+    if (glassForced >= 0) A.glass.enabled = glassForced && sc.sh1x.glassOverlay >= 0;
+    printf("[glass] %s (SH1X.envEffects.effectTexFlag=%s, overlay=%s, buffer=%d, "
+           "seed=%u, breaks=%d @tick %d%s, sheet=%s)\n",
+           A.glass.enabled ? "enabled" : "disabled",
+           sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsGlass ? "Glass" : "non-Glass") : "absent",
+           sc.sh1x.glassOverlay == 0 ? "MAP0_S01" : sc.sh1x.glassOverlay == 1 ? "MAP7_S01" : "none",
+           A.glass.count, g_glassSeed, A.glass.nBreaks, A.glass.breakTick,
+           g_glassAtSet ? " (debug --glass-at origin)" : "",
+           g_glassTexSrc ? "SH1X.glassTex" : "glass_tim_data.h");
     /* the env light anchors to the virtual camera (HERO, per the task
      * spec); establish the initial env state (the engine runs
      * Gfx_EffectsUpdate on the first frame; dt = 0 keeps the flashlight
@@ -3724,6 +3827,7 @@ int main(int argc, char **argv) {
     A.R.snowDump = snowDump;
     A.R.snow = A.snow.enabled ? &A.snow : NULL;
     A.R.fire = A.fire.enabled ? &A.fire : NULL;
+    A.R.glass = A.glass.enabled ? &A.glass : NULL;
     frame_alloc(&A.fb, w, h);
     A.argb = (uint32_t *)malloc((size_t)w * h * 4);
     A.play.t = tStart; A.play.speed = 1.0;
@@ -3762,6 +3866,10 @@ int main(int argc, char **argv) {
         Fire Fs = A.fire;
         Fs.ticksDone = 0; Fs.lastTickT = 0;
         fire_reset(&Fs);
+        /* W82: the glass copy for the deterministic r2 shot */
+        Glass Gs = A.glass;
+        Gs.ticksDone = 0; Gs.lastTickT = 0;
+        glass_reset(&Gs);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -3771,6 +3879,7 @@ int main(int argc, char **argv) {
         Renderer R = A.R;
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
+        R.glass = Gs.enabled ? &Gs : NULL;
         R.env = &Es;
         R.fog = &Es.fog;
         R2View Vr = A.r2;
@@ -3804,6 +3913,7 @@ int main(int argc, char **argv) {
                     snow_sync_live(&Ss, P.t, cp.pos, cp.forward, track, NULL);
             }
             if (Fs.enabled) fire_sync_live(&Fs, P.t);
+            if (Gs.enabled) glass_sync_live(&Gs, P.t);   /* W82 */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
@@ -3953,6 +4063,10 @@ int main(int argc, char **argv) {
         Fire Fs = A.fire;
         Fs.ticksDone = 0; Fs.lastTickT = 0;
         fire_reset(&Fs);
+        /* W82: the glass copy for the deterministic shot */
+        Glass Gs = A.glass;
+        Gs.ticksDone = 0; Gs.lastTickT = 0;
+        glass_reset(&Gs);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -3962,6 +4076,7 @@ int main(int argc, char **argv) {
         Renderer R = A.R;
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
+        R.glass = Gs.enabled ? &Gs : NULL;
         R.env = &Es;
         /* v8 FIX (latent v7 shot-path bug): R.fog must follow the SIMULATED
          * env (Es), not the boot-state A.env.fog. For every v7-reachable
@@ -4013,6 +4128,7 @@ int main(int argc, char **argv) {
                     snow_sync_live(&Ss, P.t, cp.pos, cp.forward, track, NULL);
             }
             if (Fs.enabled) fire_sync_live(&Fs, P.t);
+            if (Gs.enabled) glass_sync_live(&Gs, P.t);   /* W82 */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */

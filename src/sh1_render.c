@@ -19,6 +19,7 @@ typedef struct {
     FILE *snowDump;              /* optional FOGPOC_SNOWDUMP flake dump   */
     const Snow *snow;            /* NULL = no snow (tim view / disabled)  */
     const Fire *fire;            /* W77: NULL = no fire particle family   */
+    const Glass *glass;          /* W82: NULL = no glass particle family  */
 } Renderer;
 
 /* debug helper for the flake dump: is the flake center occluded? */
@@ -1606,11 +1607,15 @@ static void rain_blit_splash(Frame *fb, const RainFlakeDraw *rd,
  * what ships — ported verbatim.)                                      */
 typedef struct {
     int x0, y0, x1, y1, x2, y2, x3, y3;   /* corners, absolute PoC px      */
-    int u0, v0, u1, v1, u2, v2, u3, v3;   /* FIRE sheet texel coords         */
+    int u0, v0, u1, v1, u2, v2, u3, v3;   /* sheet texel coords              */
     int clutRow;                          /* 0 = clut 0x20E, 1 = clut 0x24E  */
     int ablend;                           /* tpage ABR 0 / 1 / 2 / 3          */
     int primR, primG, primB;
     float depth;
+    int sheet;                            /* W82: 0 = FIRE sheet, 1 = GLASS sheet
+                                             * (g_glassTexIdx / g_glassTexClut[16],
+                                             * the 64x64 shard grid; the blend is
+                                             * the glass tpage's ABR-1 = B + F/2) */
 } FireDraw;
 
 /* the PS1 semi-transparency modes on one 5-bit channel (B = framebuffer,
@@ -1630,6 +1635,16 @@ static inline int fire_abr(int b5, int f5, int mode) {
         default: r = (f5 + b5 - ((f5 ^ b5) & 1)) >> 1; break;
     }
     if (r < 0) r = 0;
+    if (r > 31) r = 31;
+    return r;
+}
+/* W82 (glass): the GLASS prim's blend — its tpage 0x2D carries ABR-1 =
+ * B + F/2 (the PSX semi-transparency mode 1; fire_abr's mode 1 is the
+ * fire family's own B + F reading and is NOT touched — no fire sprite
+ * uses ABR-1, but the glass keeps its exact console mode here). The
+ * hardware halves the 5-bit foreground before the saturating add. */
+static inline int glass_abr(int b5, int f5) {
+    int r = b5 + (f5 >> 1);
     if (r > 31) r = 31;
     return r;
 }
@@ -1655,6 +1670,7 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
                           int quantize, int dither,
                           float engScaleX, float engScaleY) {
     sh_firetex_default();
+    if (fd->sheet == 1) sh_glasstex_default();     /* W82: the GLASS sheet */
     int minx = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
     int maxx = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
     int miny = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
@@ -1695,6 +1711,9 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
         area = -area;
     }
     int row = (fd->clutRow & 1);
+    const int glassSheet = (fd->sheet == 1);
+    const int sheetW = glassSheet ? GLASS_TEX_W : FIRE_TEX_W;
+    const int sheetH = glassSheet ? GLASS_TEX_H : FIRE_TEX_H;
     for (int y = miny; y <= maxy; y++) {
         for (int x = minx; x <= maxx; x++) {
             long w0 = (long)(x1 - x) * (y2 - y) - (long)(x2 - x) * (y1 - y);
@@ -1709,10 +1728,17 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
             int64_t numV = (int64_t)w0 * v0 + (int64_t)w1 * v1 + (int64_t)w2 * v2;
             int u = (int)(numU / area);
             int v = (int)(numV / area);
-            if (u < 0 || u >= FIRE_TEX_W || v < 0 || v >= FIRE_TEX_H) continue;
+            if (u < 0 || u >= sheetW || v < 0 || v >= sheetH) continue;
             size_t pi = (size_t)y * fb->w + x;
-            int idx = g_fireTexIdx[v][u];
-            uint16_t entry = g_fireTexClut[row][idx & 0xF];
+            int idx;
+            uint16_t entry;
+            if (glassSheet) {
+                idx = g_glassTexIdx[v][u];
+                entry = g_glassTexClut[idx & 0xF];      /* clut 0x000E: ONE row */
+            } else {
+                idx = g_fireTexIdx[v][u];
+                entry = g_fireTexClut[row][idx & 0xF];
+            }
             if (entry == 0x0000) continue;               /* transparent texel */
             int t5r = entry & 31, t5g = (entry >> 5) & 31, t5b = (entry >> 10) & 31;
             uint8_t *bp = fb->rgb + pi * 3;
@@ -1729,9 +1755,16 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
             if (fr > 31) fr = 31;
             if (fg > 31) fg = 31;
             if (fbb > 31) fbb = 31;
-            int or5 = fire_abr(bp[0] >> 3, fr, fd->ablend);
-            int og5 = fire_abr(bp[1] >> 3, fg, fd->ablend);
-            int ob5 = fire_abr(bp[2] >> 3, fbb, fd->ablend);
+            int or5, og5, ob5;
+            if (glassSheet) {
+                or5 = glass_abr(bp[0] >> 3, fr);
+                og5 = glass_abr(bp[1] >> 3, fg);
+                ob5 = glass_abr(bp[2] >> 3, fbb);
+            } else {
+                or5 = fire_abr(bp[0] >> 3, fr, fd->ablend);
+                og5 = fire_abr(bp[1] >> 3, fg, fd->ablend);
+                ob5 = fire_abr(bp[2] >> 3, fbb, fd->ablend);
+            }
             bp[0] = (uint8_t)((or5 << 3) | (or5 >> 2));   /* 5->8 replication */
             bp[1] = (uint8_t)((og5 << 3) | (og5 >> 2));
             bp[2] = (uint8_t)((ob5 << 3) | (ob5 >> 2));
@@ -1790,7 +1823,7 @@ typedef struct {
     int bucket;              /* OT bucket = Q8 depth >> 3 (32/m, otShift 1) */
     int seq;                 /* engine add order (flakes first, then quads) */
     int kind;                /* 0 = quad, 1 = snow, 2/3/4 = rain, 5 = TV paint,
-                              * 7 = fire quad (W77)                        */
+                              * 7 = fire quad (W77; sheet 1 = the W82 glass quad) */
     int item;                /* DrawItem index (kind 0)                     */
     int tri0;                /* first triangle's index offset (kind 0) / the
                               * TvQuad index (kind 5)                       */

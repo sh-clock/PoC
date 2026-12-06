@@ -15,6 +15,7 @@ typedef struct {
     Renderer R;              /* mutable: F/M/B/P/N keys (see live_action) */
     Snow snow;               /* engine snow state (30Hz ticks)           */
     Fire fire;               /* W77: the fire particle family (30Hz ticks) */
+    Glass glass;             /* W82: the glass particle family (30Hz ticks) */
     ShEnv env;               /* v4: night/flashlight env (30Hz ticks)    */
     Frame fb;
     uint32_t *argb;          /* fb.w*fb.h; DIB / ZPixmap pixel layout    */
@@ -240,6 +241,14 @@ static CamPose live_advance(LiveApp *A, double dt) {
             else       fire_sync_live(&A->fire, A->play.t);
         }
         A->R.fire = A->fire.enabled ? &A->fire : NULL;
+        /* W82: the glass family ticks on the same whole-tick grid (the same
+         * func_8005E89C slot loop as the fire; the break event is the
+         * debug trigger at the --glass-break tick) */
+        if (A->glass.enabled) {
+            if (stall) glass_sync_live_stall(&A->glass, A->play.t);
+            else       glass_sync_live(&A->glass, A->play.t);
+        }
+        A->R.glass = A->glass.enabled ? &A->glass : NULL;
         sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
         sh_env_sync_live(&A->env, A->play.t, cp.pos, cp.q, 0);
         /* v38 FIX (the RUN_SU0203.bat 'no fan spin' root cause): the

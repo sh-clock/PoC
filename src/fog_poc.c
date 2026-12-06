@@ -30,6 +30,9 @@
 #include "sh1_rain.c"
 #include "sh1_dms.c"
 #include "sh1_fire.c"
+#include "sh1_glass.c"     /* W82 (glass): the GLASS particle family (glass.c) — after the fire
+                          * (its own RNG/fixed-point helpers; forward-declares the
+                          * TU's r2_ratan2 + sh1x_rot_matrix_zxy_neg like the rain) */
 #include "sh1_raster.c"
 #include "sh1_lens_flare.c"
 #include "sh1_render.c"

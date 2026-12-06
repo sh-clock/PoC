@@ -2652,6 +2652,102 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     F->activeCount, nFireCand, nFireCull, nFireCand - nFireCull);
     }
 
+    /* ---- W82: collect the GLASS family (glass.c sharedFunc_800CD1F8_0_s01,
+     * the projection + cull + OT half of the fused advance/draw; the corners
+     * were built by the tick — glass_draw_prep). The engine feeds the GTE
+     * the Q12->Q8-snapped world corner (gte_ldv3c/rtpt + ldv0/rtps), takes
+     * the depth as the MEAN of the four SZ (field_1C4), culls on SZ <= 0 /
+     * SZ>>3 >= ORDERING_TABLE_SIZE / |corner-3 sxy| > 200 / 160 (only the
+     * 4th corner — verbatim), buckets at max(SZ - 0x1800, 0) >> 3 and colors
+     * the prim with func_80055A90's dpcl output (worldTintColor x fog ramp
+     * at the mean depth, the 128<<5 light scale). Added AFTER the fire
+     * (the same func_8005E89C slot loop, buffer order) and BEFORE the mesh
+     * quads; the quad rides the fire blit with sheet 1 (GLASS.TIM, ABR-1). */
+    int nGlassCand = 0, nGlassCull = 0;
+    if (R->glass && R->glass->enabled && R->dbgItem < 0) {
+        const Glass *Gl = R->glass;
+        float scaleX = R->enginePixScale > 1e-6f ? R->enginePixScale : 1.0f;
+        float scaleY = R->enginePixScaleY > 1e-6f ? R->enginePixScaleY : 1.0f;
+        for (int i = 0; i < Gl->count && nPost < nPostCap; i++) {
+            const GlassPart *p = &Gl->p[i];
+            if (!p->draw) continue;
+            int32_t sx2[4], sy2[4], sz3[4];
+            int ok = 1;
+            for (int c = 0; c < 4; c++) {
+                /* the decomp-frame Q12 corner -> the Q8 lattice (Q12_TO_Q8,
+                 * >> 4) -> the glTF point (x, -y, -z): exact multiples of
+                 * 1/256, so gte_rtps_world's floorf(x * 256) recovers them */
+                float gx = (float)(p->cx[c] >> 4) * (1.0f / 256.0f);
+                float gy = -(float)(p->cy[c] >> 4) * (1.0f / 256.0f);
+                float gz = -(float)(p->cz[c] >> 4) * (1.0f / 256.0f);
+                if (gteViewP) {
+                    gte_rtps_world(&sx2[c], &sy2[c], &sz3[c], gteViewP, gx, gy, gz);
+                    continue;
+                }
+                float cx = viewProj.m[0]*gx + viewProj.m[4]*gy + viewProj.m[8]*gz  + viewProj.m[12];
+                float cy = viewProj.m[1]*gx + viewProj.m[5]*gy + viewProj.m[9]*gz  + viewProj.m[13];
+                float cw = viewProj.m[3]*gx + viewProj.m[7]*gy + viewProj.m[11]*gz + viewProj.m[15];
+                if (cw <= 1e-6f) { ok = 0; break; }
+                float vz = view.m[2]*gx + view.m[6]*gy + view.m[10]*gz + view.m[14];
+                float depth = -vz;
+                if (depth <= 0.05f) { ok = 0; break; }
+                float sx = (cx / cw + 1.0f) * 0.5f * (float)fb->w;
+                float sy = (1.0f - (cy / cw + 1.0f) * 0.5f) * (float)fb->h;
+                if (R->opts.ps1)
+                    gte_snap_screen(&sx, &sy, R->enginePixScale, R->enginePixScaleY);
+                sx2[c] = (int)floorf(sx / scaleX) - 160;   /* center-relative */
+                sy2[c] = (int)floorf(sy / scaleY) - 112;
+                sz3[c] = (int)floorf(depth * 256.0f);      /* gte_stsz: Q8     */
+            }
+            if (!ok) continue;
+            nGlassCand++;
+            int32_t szAvg = (sz3[0] + sz3[1] + sz3[2] + sz3[3]) >> 2;
+            if (szAvg <= 0 || (szAvg >> 3) >= GLASS_OT_SIZE) { nGlassCull++; continue; }
+            if (GLASS_ABS(sx2[3]) > 200 || GLASS_ABS(sy2[3]) > 160) { nGlassCull++; continue; }
+
+            PostEnt pe;
+            memset(&pe, 0, sizeof(pe));
+            int32_t bucket = (szAvg - 0x1800) >= 0 ? (szAvg - 0x1800) >> 3 : 0;
+            pe.bucket = (int)bucket; pe.seq = seq++; pe.kind = 7; pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
+            FireDraw *fd = &pe.fdraw;
+            fd->sheet = 1;                                   /* the GLASS sheet    */
+            fd->clutRow = 0;                                 /* clut 0x000E, row 0 */
+            fd->ablend = 1;                                  /* tpage 0x2D ABR-1   */
+            fd->depth = (float)szAvg * (1.0f / 256.0f);
+            fd->x0 = (int)floorf((float)(160 + sx2[0]) * scaleX); fd->y0 = (int)floorf((float)(112 + sy2[0]) * scaleY);
+            fd->x1 = (int)floorf((float)(160 + sx2[1]) * scaleX); fd->y1 = (int)floorf((float)(112 + sy2[1]) * scaleY);
+            fd->x2 = (int)floorf((float)(160 + sx2[2]) * scaleX); fd->y2 = (int)floorf((float)(112 + sy2[2]) * scaleY);
+            fd->x3 = (int)floorf((float)(160 + sx2[3]) * scaleX); fd->y3 = (int)floorf((float)(112 + sy2[3]) * scaleY);
+            /* the 16x16 cell: column = r & 3, row = (r >> 2) & 3 */
+            int gu = (p->flags & 3) * 16;
+            int gv = ((p->flags >> 2) & 3) * 16;
+            fd->u0 = gu;      fd->v0 = gv;
+            fd->u1 = gu + 15; fd->v1 = gv;
+            fd->u2 = gu;      fd->v2 = gv + 15;
+            fd->u3 = gu + 15; fd->v3 = gv + 15;
+            /* func_80055A90's SECOND (dpcl) color: worldTintColor modulated by
+             * the fog ramp at the mean depth, light scale 128 << 5 */
+            if (R->env && R->fog) {
+                int ramp = engine_fog_vertex(R->fog, (int)szAvg) << 4;
+                fd->primR = gte_dpcl_fc0(R->env->worldTintColor[0], 128 << 5, ramp);
+                fd->primG = gte_dpcl_fc0(R->env->worldTintColor[1], 128 << 5, ramp);
+                fd->primB = gte_dpcl_fc0(R->env->worldTintColor[2], 128 << 5, ramp);
+            } else {
+                fd->primR = fd->primG = fd->primB = 128;
+            }
+            post[nPost++] = pe; nFlake++;
+            if (R->snowDump)
+                fprintf(R->snowDump, "glass i=%d flags=%d size=%d pos=(%d,%d,%d) vel=(%d,%d,%d) rot=(%d,%d) "
+                        "spin=%u corners=(%d,%d)(%d,%d)(%d,%d)(%d,%d) sz=%d bucket=%d uv=(%d,%d) prim=%d,%d,%d\n",
+                        i, p->flags, p->sizeSq, p->x, p->y, p->z, p->vx, p->vy, p->vz, p->rotX, p->rotY,
+                        p->timerSpin, sx2[0], sy2[0], sx2[1], sy2[1], sx2[2], sy2[2], sx2[3], sy2[3],
+                        (int)szAvg, (int)bucket, gu, gv, fd->primR, fd->primG, fd->primB);
+        }
+        if (R->snowDump)
+            fprintf(R->snowDump, "glass frame: live=%d candidates=%d culled=%d drawn=%d breaks=%d\n",
+                    Gl->liveCount, nGlassCand, nGlassCull, nGlassCand - nGlassCull, Gl->breaksDone);
+    }
+
     /* ---- v14/v15: collect the QUADS (ALL materials) as per-quad OT entries --
      * Walk the items in DrawItem (GLTF node) order and the index
      * stream in prim order — the engine's add order. The converter
