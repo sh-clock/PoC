@@ -1,6 +1,7 @@
 /* ==================================================================== */
 /* SCENE MODEL — GLTF-native (loaded straight from the GLB at runtime)    */
 /* ==================================================================== */
+#include "sh1_vcam.h"   /* W82: VcRoadData — the SH1X.cameras.zones parse */
 typedef struct {
     int w, h;
     uint32_t off;             /* RGBA8 blob in Scene.texBlob */
@@ -682,6 +683,14 @@ typedef struct {
                                      * camFixCount is zoneCameras)        */
     float camFovDeg;                /* the block default (53.1301)        */
     Sh1xCam camFixed[SH1X_MAX_FIXED_CAMS];
+    /* W82 (camsys): SH1X.cameras.zones parsed onto the engine's VC_ROAD_DATA
+     * grids — the road table the per-tick camera runtime (sh1_vcam.c,
+     * --vcam) selects from with the game's own hysteresis. The fixedAngles
+     * above stay the precomputed settled cameras (--fixcam); this is the
+     * RAW zone table (END terminator appended), NULL when the block has no
+     * zones array (pre-v50 GLB) -> --vcam reports and exits.             */
+    VcRoadData *camZones;
+    int camZoneParsed;
     /* W80 (MapDataRun): SH1X.mapData — the decomp map-overlay tables
      * packed verbatim (see the Sh1xMapData block comment). */
     Sh1xMapData mapData;
@@ -689,6 +698,8 @@ typedef struct {
 
 static void sh1x_free(Sh1x *sx) {
     sh_tvpaint_free(&sx->tvp);
+    free(sx->camZones);           /* W82: the parsed zone table          */
+    sx->camZones = NULL;
     for (int i = 0; sx->bufs && i < sx->nBuffers; i++) {
         free(sx->bufs[i].billboards);
         free(sx->bufs[i].subchunkRanges);
@@ -1297,6 +1308,62 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
                                              * counts only its true ones) */
                 sx->camFixCount++;
             }
+            }
+            /* ---- W82 (camsys): the verbatim zone table -> VcRoadData ----
+             * The ripper's zones[] are the decomp camera_paths records with
+             * the Q4 / Q8_ANGLE grids DECODED to metres / degrees (Q4(x) ->
+             * x/16, Q8_ANGLE -> deg); vcam_zone_from_json re-quantizes onto
+             * the same grids (lrintf on exact multiples), so the runtime reads
+             * the table the hardware reads. A malformed record is skipped;
+             * an END record is kept verbatim and a terminator is appended. */
+            {
+                const JValue *zs = jarr(cams, "zones");
+                int nz = jcount(zs);
+                sx->camZones = (VcRoadData *)calloc((size_t)nz + 1, sizeof(VcRoadData));
+                sx->camZoneParsed = 0;
+                for (int k = 0; k < nz; k++) {
+                    const JValue *z = jat(zs, k);
+                    if (!z || z->type != JV_OBJ || !sx->camZones) continue;
+                    const JValue *sw = jarr(z, "sw"), *rd = jarr(z, "rd");
+                    if (jcount(sw) < 4 || jcount(rd) < 4) continue;
+                    float swv[4], rdv[4];
+                    int ok = 1;
+                    for (int a = 0; a < 4; a++) {
+                        if (jat(sw, a)->type != JV_NUM || jat(rd, a)->type != JV_NUM) { ok = 0; break; }
+                        swv[a] = (float)jat(sw, a)->num;
+                        rdv[a] = (float)jat(rd, a)->num;
+                        if (!isfinite(swv[a]) || !isfinite(rdv[a]) ||
+                            fabsf(swv[a]) > 2000.0f || fabsf(rdv[a]) > 2000.0f) ok = 0;
+                    }
+                    if (!ok) continue;
+                    float max_hy = (float)jnum(z, "lim_rd_max_hy", 0.0),
+                          min_hy = (float)jnum(z, "lim_rd_min_hy", 0.0),
+                          ofs_hy = (float)jnum(z, "ofs_watch_hy", 0.0),
+                          fix_x = (float)jnum(z, "fix_ang_x", 0.0),
+                          fix_y = (float)jnum(z, "fix_ang_y", 0.0);
+                    if (!isfinite(max_hy) || !isfinite(min_hy) || !isfinite(ofs_hy) ||
+                        !isfinite(fix_x) || !isfinite(fix_y)) continue;
+                    VcRoadData r;
+                    if (!vcam_zone_from_json(swv, rdv, jstr(z, "flags", ""), jstr(z, "area", "VC_AREA_TINY"),
+                                             jstr(z, "rd_type", "VC_RD_TYPE_ROAD"), jstr(z, "mv_y_type", "VC_MV_CHASE"),
+                                             jstr(z, "cam_mv_type", "VC_MV_CHASE"), max_hy, min_hy, ofs_hy,
+                                             jstr(z, "lens_flare", "LensFlareType_Default"), fix_x, fix_y,
+                                             jintb(z, "end", 0), &r))
+                        continue;
+                    sx->camZones[sx->camZoneParsed++] = r;
+                }
+                if (sx->camZones && (sx->camZoneParsed == 0 ||
+                    !(sx->camZones[sx->camZoneParsed - 1].flags & VC_RD_END_DATA_F))) {
+                    /* the table terminator (screen/data.c:31-40 record 2)   */
+                    VcRoadData end;
+                    memset(&end, 0, sizeof(end));
+                    end.flags = VC_RD_END_DATA_F;
+                    end.area_size_type = VC_AREA_TINY;
+                    end.rd_type = VC_RD_TYPE_ROAD;
+                    end.mv_y_type = VC_MV_CHASE;
+                    end.cam_mv_type = VC_MV_CHASE;
+                    sx->camZones[sx->camZoneParsed++] = end;
+                }
             }
         }
     }

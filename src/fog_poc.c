@@ -43,4 +43,9 @@
 #include "sh1_mapdata.c"   /* W80 (MapDataRun): the SH1X.mapData runtime
                               * consumption — after sh1_hud.c (the overlay
                               * legend uses hud_text), before sh1_main.c */
+#include "sh1_vcam.c"      /* W82 (camsys): the game's per-tick camera
+                              * runtime (vcExecCamera port) — after the
+                              * render/self-view components it reuses
+                              * (sh1x_rot_matrix_zxy_neg, r2_cam_mat_noise),
+                              * before sh1_main.c (--vcam) */
 #include "sh1_main.c"

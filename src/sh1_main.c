@@ -1525,6 +1525,14 @@ int main(int argc, char **argv) {
     int fixCamIdx = -1;              /* v50 (W70): --fixcam N — boot the
                                       * game's own Nth fixed camera from the
                                       * GLB's SH1X.cameras.fixedAngles   */
+    /* W82 (camsys): --vcam — run the game's PER-TICK camera runtime
+     * (src/sh1_vcam.c, the verbatim vcExecCamera port) instead of the
+     * camdat track camera. Harry walks the active camdat track's path (or
+     * the static --vcam-harry X Y Z spot, facing --vcam-face X Z); the
+     * booted GLB's SH1X.cameras.zones is the road table. Opt-in: the
+     * default camera paths are untouched.                              */
+    int vcamOn = 0, vcamHarrySet = 0, vcamFaceSet = 0;
+    v3 vcamHarry = {0, 0, 0}, vcamFace = {0, 0, 0};
     /* v23: the R2 (self) view boot state (--r2view default ON: the feature
      * the user asked to see = the options-screen "Extra View Mode:
      * Self_View" ON; --no-r2view reverts to the engine's Normal)      */
@@ -2199,6 +2207,37 @@ int main(int argc, char **argv) {
             }
             fixCamIdx = (int)v;
         }
+        else if (!strcmp(a, "--vcam")) {
+            /* W82 (camsys): the per-tick camera runtime (sh1_vcam.c) —
+             * docs/CAMERA_SYSTEM.md "The per-tick runtime (--vcam)".   */
+            vcamOn = 1;
+        }
+        else if (!strcmp(a, "--vcam-harry") && i + 3 < argc) {
+            /* Harry's FEET position in GLB metres (the camera_roads.py
+             * --harry convention); without it Harry walks the camdat
+             * track's path. */
+            double hx, hy, hz;
+            if (!cli_dbl(argv[++i], &hx) || !cli_dbl(argv[++i], &hy) ||
+                !cli_dbl(argv[++i], &hz) ||
+                fabs(hx) > 1e5 || fabs(hy) > 1e5 || fabs(hz) > 1e5) {
+                fprintf(stderr, "bad --vcam-harry (three finite GLB metres, |v| <= 1e5)\n");
+                return 1;
+            }
+            vcamHarry.x = (float)hx; vcamHarry.y = (float)hy; vcamHarry.z = (float)hz;
+            vcamHarrySet = 1;
+        }
+        else if (!strcmp(a, "--vcam-face") && i + 2 < argc) {
+            /* a GLB (x,z) point Harry looks at (camera_roads.py --face);
+             * default: the static Harry faces -Z (glTF)                  */
+            double fx, fz;
+            if (!cli_dbl(argv[++i], &fx) || !cli_dbl(argv[++i], &fz) ||
+                fabs(fx) > 1e5 || fabs(fz) > 1e5) {
+                fprintf(stderr, "bad --vcam-face (two finite GLB metres)\n");
+                return 1;
+            }
+            vcamFace.x = (float)fx; vcamFace.z = (float)fz;
+            vcamFaceSet = 1;
+        }
         else if (!strcmp(a, "--cam-dump") && i + 1 < argc) {
             /* --cam-dump FILE[,STEPS] — audit dump: evalTrack(t) for the
              * active track over one cycleDuration at STEPS+1 samples.
@@ -2401,6 +2440,12 @@ int main(int argc, char **argv) {
                    "                    53.2,50.0,0.7,50.6,53.1301 — the copy-paste-\n"
                    "                    safe camera_roads.py output form)\n"
                    "  --fixcam N         boot the game's own Nth fixed camera (SH1X.cameras)\n"
+                   "  --vcam             W82: run the game's PER-TICK camera system (the\n"
+                   "                     vcExecCamera port, src/sh1_vcam.c) on the GLB's\n"
+                   "                     SH1X.cameras.zones road table; Harry walks the\n"
+                   "                     camdat track path (or --vcam-harry X Y Z [GLB feet]\n"
+                   "                     facing --vcam-face X Z). One line per --shot:\n"
+                   "                     'vcam: ticks=.. smooth=.. road=.. cam_mv=.. flare=..'\n"
                    "  --map-data-debug   W80: the SH1X.mapData overlay — the collision\n"
                    "                     trigger rects, the speed zones (the run-cap\n"
                    "                     hints), the map points + event trigger shapes,\n"
@@ -2906,6 +2951,61 @@ int main(int argc, char **argv) {
      * invalid references are warned + left as authored). */
     camdat_resolve_fixcams(&cd, &sc.sh1x);
     const CamTrack *track = &cd.tracks[cd.activeTrack];
+    /* ---- W82 (camsys): --vcam boot — the per-tick camera runtime ----
+     * The road table is the booted GLB's SH1X.cameras.zones (the decomp
+     * camera_paths records, sh1_scene.c -> VcRoadData); Harry boots at the
+     * static --vcam-harry spot or at the camdat track's t=--t pose, and
+     * the runtime applies the map-load warp (vcSetCameraUseWarp: 1.5 m
+     * behind Harry, feet - 1.7). It takes the camera precedence over
+     * --cam/--fixcam/--cutscene: the fixed override path would otherwise
+     * pin every consumer to the static eye.                            */
+    int lensFlareFollowRoad = 0;
+    if (vcamOn) {
+        Sh1Vcam *V = vcam_global();
+        if (!sc.sh1x.hasCameras || !sc.sh1x.camZones || sc.sh1x.camZoneParsed <= 1) {
+            fprintf(stderr, "--vcam: this GLB has no SH1X.cameras.zones table "
+                    "(pre-v50 GLB? re-rip or refresh with tools/glbs_extras_refresh.py "
+                    "--w70-cams)\n");
+            scene_free(&sc);
+            camdat_free(&cd);
+            return 1;
+        }
+        v3 harry, fwd;
+        if (vcamHarrySet) {
+            harry = vcamHarry;
+            if (vcamFaceSet) {
+                v3 d = v3_sub(vcamFace, vcamHarry); d.y = 0.0f;
+                fwd = v3_len(d) > 1e-9f ? v3_norm(d) : (v3){0.0f, 0.0f, -1.0f};
+            } else {
+                fwd = (v3){0.0f, 0.0f, -1.0f};
+            }
+        } else {
+            TrackEv ev = camtrack_eval(track, tStart);
+            harry = ev.pos;
+            if (ev.hasLookAt) {
+                v3 d = v3_sub(ev.lookAt, ev.pos); d.y = 0.0f;
+                fwd = v3_len(d) > 1e-9f ? v3_norm(d) : (v3){0.0f, 0.0f, -1.0f};
+            } else {
+                double y = ev.yaw * CAM_DEG;
+                fwd = (v3){(float)sin(y), 0.0f, (float)-cos(y)};
+            }
+        }
+        vcam_boot(V, sc.sh1x.camZones, &harry, &fwd);
+        V->hasStatic = vcamHarrySet;
+        V->harryGlb = vcamHarry;
+        V->faceGlb = vcamFace;
+        V->hasFace = vcamFaceSet;
+        V->roadCount = sc.sh1x.camZoneParsed - 1;
+        if (ovr.useFixed || ovr.cut)
+            printf("note: --vcam overrides --cam/--fixcam/--cutscene (the per-tick "
+                   "game camera renders)\n");
+        ovr.useFixed = 0;
+        ovr.cut = NULL;
+        printf("vcam: %d camera zones (%s), Harry %s (%.3f,%.3f,%.3f) facing (%.3f,%.3f)\n",
+               V->roadCount, sc.sh1x.hasCameras ? "SH1X.cameras.zones" : "-",
+               vcamHarrySet ? "static" : "on the camdat track",
+               harry.x, harry.y, harry.z, fwd.x, fwd.z);
+    }
     /* v13: report the v2 env object when present */
     if (cd.hasEnv) {
         printf("camdat %s: model %s (fogon=%d nighton=%d flashlighton=%d)\n"
@@ -3002,6 +3102,13 @@ int main(int argc, char **argv) {
      * carries the game camera's flare. */
     if (lensFlareType < 0 && fixcamLensFlare >= 0)
         lensFlareType = fixcamLensFlare;
+    /* W82 (camsys): with --vcam the game's own per-frame road read
+     * (Vc_LensFlareTypeGet) owns the flare when nothing authored one —
+     * the same tier as the --fixcam boot flare, re-read every tick.     */
+    if (lensFlareType < 0 && vcamOn) {
+        lensFlareFollowRoad = 1;
+        lensFlareType = 0;             /* the boot value until the first tick */
+    }
     /* V41 audit (E-10): resolve the CLI-silent sentinel — neither the CLI
      * nor the camdat authored a lens flare -> the engine default 0
      * (Default = ambient-only), exactly the pre-V41 default behavior. */
@@ -3316,6 +3423,9 @@ int main(int argc, char **argv) {
         g_r2_viewkey = r2Key;
         /* v8: the enum-2 light source (--lensflare; road data absent)   */
         A.env.lensFlareType = lensFlareType;
+        /* W82: the per-tick camera runtime rides the app (NULL = off)     */
+        A.vcam = vcamOn ? vcam_global() : NULL;
+        A.vcamFlareFollow = lensFlareFollowRoad;
         /* v8: --lightning arms the func_8003EDA8 one-shot                */
         if (armLightning) A.env.flashEffect = 1;
         sh_flashlight_set(&A.env, flOn);
@@ -3888,6 +3998,12 @@ int main(int argc, char **argv) {
                 break;                  /* partial tick: engine never renders it */
             cp = playback_step(&P, track, tickDt, sc.bounds.diag,
                                ovr.useFixed ? &ovr : NULL);
+            /* W82: --vcam — the per-tick game camera on the same whole-tick
+             * grid (vcExecCamera once per game tick, exactly live_advance) */
+            if (vcamOn) {
+                cp = vcam_tick(vcam_global(), track, P.t);
+                if (lensFlareFollowRoad) Es.lensFlareType = vcam_lens_flare(vcam_global());
+            }
             if (Ss.enabled) {
                 if (ovr.useFixed)
                     snow_sync_live(&Ss, P.t, ovr.eye,
@@ -3921,6 +4037,9 @@ int main(int argc, char **argv) {
         else
             cp = playback_current_pose(&P, track,
                                        ovr.useFixed ? &ovr : NULL);
+        /* W82: --vcam holds the last game-tick camera (the engine renders
+         * nothing between ticks)                                          */
+        if (vcamOn) vcam_held(vcam_global(), &cp);
         /* the held tick pose (bit-identical to the last playback_step) —
          * also covers the phase wrap/edge cases where the pose should be
          * re-read from the current phase rather than the stepped one      */
@@ -3947,6 +4066,7 @@ int main(int argc, char **argv) {
         printf("wrote %s (t=%.3f%s%s)\n", out, shots[i].t,
                ovr.useFixed ? " fixed-cam" : "",
                g_presentW > 0 ? ", presented 4:3 (320x224 raster)" : "");
+        if (vcamOn) vcam_report(vcam_global(), stdout);   /* W82 audit line */
     }
     if (fpDump) fclose(fpDump);
     if (snowDump) fclose(snowDump);
