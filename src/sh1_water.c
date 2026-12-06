@@ -1145,6 +1145,25 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                       ? 0 : 8;   /* Q12(-92.0)= -376832, Q12(0.5)=2048,
                                    Q12(8.1)=33177 (truncating TO_FIXED) */
             mat4 view = mat4_view_from_quat(cam->pos, cam->q);
+            /* W81-a2 (MED): the console projects EVERY ripple corner through
+             * gte_rtpt (map5_s00.c:181-185 gte_ldv3c/rtpt/stsxy3c + stsz3 —
+             * the site gte_rtps_world's own banner cites) — under R->opts.ps1
+             * the fixed-point ShGteView is built the same way
+             * sh1x_school_water_draw builds its own (the same camera, the
+             * same 112*proj[1][1] H), and the mesh/sprite corners below run
+             * the console's own rtps (integer SXY2 + Q8 SZ3); the float
+             * emulation (the w5/w8 F16 family form) stays the --modern
+             * path. Keeps ONE frame from mixing GTE-quantized and float
+             * projections under --ps1 (the ripple OT buckets and the
+             * dsum-based culls now read the console's own integers). */
+            ShGteView rgv, *rg = NULL;
+            if (R->opts.ps1) {
+                float aspect = (float)fb->w / (float)fb->h;
+                mat4 proj = mat4_perspective(cam->fovDeg, aspect,
+                                             0.05f, 100.0f);
+                gte_build_view(&rgv, &view, &cam->pos, 112.0f * proj.m[5]);
+                rg = &rgv;
+            }
             /* V43 E-14-2: the mesh/sprite projections below are ENGINE px
              * (the GTE 320x224 screen) — scale to fb px with the SAME
              * factors the sibling FX use (the glint blit: fb->w/320,
@@ -1186,6 +1205,24 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                     for (int k = 0; k < 4; k++) {
                         /* engine (x, y-down 0.5, z) -> glTF (x, -y, -z) */
                         float gx = wx[k], gy = -0.5f, gz = -wzE[k];
+                        if (rg) {
+                            /* W81-a2: the console's own rtps of the corner
+                             * (map5_s00.c:181-185) — the PushSXY int pair
+                             * (already the [-1024,1023] saturation) + the
+                             * Q8 SZ3; NO cw/depth guard (the engine's own
+                             * sp78<=0 / >>3>=OT per-quad cull below is the
+                             * test — a behind corner is SZ3 0 -> dropped
+                             * there, the w77 no-near-clip stretch). */
+                            int32_t sx2, sy2, sz3;
+                            gte_rtps_world(&sx2, &sy2, &sz3, rg, gx, gy, gz);
+                            float dz = (float)sz3 * (1.0f / 256.0f);
+                            if (k == 0) d0 = dz;  /* sp78[i][j], cull corner */
+                            dsum += dz;
+                            if (k == 0) { m0xe = sx2; m0ye = sy2; }
+                            sxq[k] = (int)(sx2 * fxpX) + (int)(fb->w / 2);
+                            syq[k] = (int)(sy2 * fxpY) + (int)(fb->h / 2);
+                            continue;
+                        }
                         float px = view.m[0] * gx + view.m[4] * gy + view.m[8] * gz + view.m[12];
                         float py = view.m[1] * gx + view.m[5] * gy + view.m[9] * gz + view.m[13];
                         float pz = view.m[2] * gx + view.m[6] * gy + view.m[10] * gz + view.m[14];
@@ -1203,8 +1240,9 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                         if (mqx < -1024) mqx = -1024; else if (mqx > 1023) mqx = 1023;
                         /* V48 (W-audit B): engine y-DOWN screen — negate
                          * the glTF view py (the ripple mesh + sprites are
-                         * the same FX family; latent: no ripple room in
-                         * the current GLB corpus, fixed for parity)   */
+                         * the same FX family; the "no ripple room" note is
+                         * STALE — waterRipple ships in DR0000/DR01FE/DR0100/
+                         * DRFD00 and the draw runs from the gate region) */
                         int mqy = (int)floorf(-py * iv);
                         if (mqy < -1024) mqy = -1024; else if (mqy > 1023) mqy = 1023;
                         if (k == 0) { m0xe = mqx; m0ye = mqy; }
@@ -1282,6 +1320,23 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                 float wzE[4] = { ez + sM, ez + sM, ez - sM, ez - sM };
                 for (int k = 0; k < 4; k++) {
                     float gx = wx[k], gy = -0.5f, gz = -wzE[k];
+                    if (rg) {
+                        /* W81-a2: the console's own rtps of the corner
+                         * (map5_s00.c:127-131 gte_ldv0/rtps/stsxy -> the
+                         * field_144 SXY the ±200/±160 cull reads) — the
+                         * PushSXY int pair + the Q8 SZ3; no cw/depth guard
+                         * (the sprite's own z cull below is the test). */
+                        int32_t sx2, sy2, sz3;
+                        gte_rtps_world(&sx2, &sy2, &sz3, rg, gx, gy, gz);
+                        dsum += (float)sz3 * (1.0f / 256.0f);
+                        sxq[k] = (int)(sx2 * fxpX) + (int)(fb->w / 2);
+                        syq[k] = (int)(sy2 * fxpY) + (int)(fb->h / 2);
+                        if (k == 3) {
+                            pxi3 = sx2;   /* engine px — the ±200/±160 cull */
+                            pyi3 = sy2;
+                        }
+                        continue;
+                    }
                     float px = view.m[0] * gx + view.m[4] * gy + view.m[8] * gz + view.m[12];
                     float py = view.m[1] * gx + view.m[5] * gy + view.m[9] * gz + view.m[13];
                     float pz = view.m[2] * gx + view.m[6] * gy + view.m[10] * gz + view.m[14];
@@ -2595,6 +2650,102 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
         if (R->snowDump)
             fprintf(R->snowDump, "fire frame: live=%d candidates=%d culled=%d drawn=%d\n",
                     F->activeCount, nFireCand, nFireCull, nFireCand - nFireCull);
+    }
+
+    /* ---- W82: collect the GLASS family (glass.c sharedFunc_800CD1F8_0_s01,
+     * the projection + cull + OT half of the fused advance/draw; the corners
+     * were built by the tick — glass_draw_prep). The engine feeds the GTE
+     * the Q12->Q8-snapped world corner (gte_ldv3c/rtpt + ldv0/rtps), takes
+     * the depth as the MEAN of the four SZ (field_1C4), culls on SZ <= 0 /
+     * SZ>>3 >= ORDERING_TABLE_SIZE / |corner-3 sxy| > 200 / 160 (only the
+     * 4th corner — verbatim), buckets at max(SZ - 0x1800, 0) >> 3 and colors
+     * the prim with func_80055A90's dpcl output (worldTintColor x fog ramp
+     * at the mean depth, the 128<<5 light scale). Added AFTER the fire
+     * (the same func_8005E89C slot loop, buffer order) and BEFORE the mesh
+     * quads; the quad rides the fire blit with sheet 1 (GLASS.TIM, ABR-1). */
+    int nGlassCand = 0, nGlassCull = 0;
+    if (R->glass && R->glass->enabled && R->dbgItem < 0) {
+        const Glass *Gl = R->glass;
+        float scaleX = R->enginePixScale > 1e-6f ? R->enginePixScale : 1.0f;
+        float scaleY = R->enginePixScaleY > 1e-6f ? R->enginePixScaleY : 1.0f;
+        for (int i = 0; i < Gl->count && nPost < nPostCap; i++) {
+            const GlassPart *p = &Gl->p[i];
+            if (!p->draw) continue;
+            int32_t sx2[4], sy2[4], sz3[4];
+            int ok = 1;
+            for (int c = 0; c < 4; c++) {
+                /* the decomp-frame Q12 corner -> the Q8 lattice (Q12_TO_Q8,
+                 * >> 4) -> the glTF point (x, -y, -z): exact multiples of
+                 * 1/256, so gte_rtps_world's floorf(x * 256) recovers them */
+                float gx = (float)(p->cx[c] >> 4) * (1.0f / 256.0f);
+                float gy = -(float)(p->cy[c] >> 4) * (1.0f / 256.0f);
+                float gz = -(float)(p->cz[c] >> 4) * (1.0f / 256.0f);
+                if (gteViewP) {
+                    gte_rtps_world(&sx2[c], &sy2[c], &sz3[c], gteViewP, gx, gy, gz);
+                    continue;
+                }
+                float cx = viewProj.m[0]*gx + viewProj.m[4]*gy + viewProj.m[8]*gz  + viewProj.m[12];
+                float cy = viewProj.m[1]*gx + viewProj.m[5]*gy + viewProj.m[9]*gz  + viewProj.m[13];
+                float cw = viewProj.m[3]*gx + viewProj.m[7]*gy + viewProj.m[11]*gz + viewProj.m[15];
+                if (cw <= 1e-6f) { ok = 0; break; }
+                float vz = view.m[2]*gx + view.m[6]*gy + view.m[10]*gz + view.m[14];
+                float depth = -vz;
+                if (depth <= 0.05f) { ok = 0; break; }
+                float sx = (cx / cw + 1.0f) * 0.5f * (float)fb->w;
+                float sy = (1.0f - (cy / cw + 1.0f) * 0.5f) * (float)fb->h;
+                if (R->opts.ps1)
+                    gte_snap_screen(&sx, &sy, R->enginePixScale, R->enginePixScaleY);
+                sx2[c] = (int)floorf(sx / scaleX) - 160;   /* center-relative */
+                sy2[c] = (int)floorf(sy / scaleY) - 112;
+                sz3[c] = (int)floorf(depth * 256.0f);      /* gte_stsz: Q8     */
+            }
+            if (!ok) continue;
+            nGlassCand++;
+            int32_t szAvg = (sz3[0] + sz3[1] + sz3[2] + sz3[3]) >> 2;
+            if (szAvg <= 0 || (szAvg >> 3) >= GLASS_OT_SIZE) { nGlassCull++; continue; }
+            if (GLASS_ABS(sx2[3]) > 200 || GLASS_ABS(sy2[3]) > 160) { nGlassCull++; continue; }
+
+            PostEnt pe;
+            memset(&pe, 0, sizeof(pe));
+            int32_t bucket = (szAvg - 0x1800) >= 0 ? (szAvg - 0x1800) >> 3 : 0;
+            pe.bucket = (int)bucket; pe.seq = seq++; pe.kind = 7; pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
+            FireDraw *fd = &pe.fdraw;
+            fd->sheet = 1;                                   /* the GLASS sheet    */
+            fd->clutRow = 0;                                 /* clut 0x000E, row 0 */
+            fd->ablend = 1;                                  /* tpage 0x2D ABR-1   */
+            fd->depth = (float)szAvg * (1.0f / 256.0f);
+            fd->x0 = (int)floorf((float)(160 + sx2[0]) * scaleX); fd->y0 = (int)floorf((float)(112 + sy2[0]) * scaleY);
+            fd->x1 = (int)floorf((float)(160 + sx2[1]) * scaleX); fd->y1 = (int)floorf((float)(112 + sy2[1]) * scaleY);
+            fd->x2 = (int)floorf((float)(160 + sx2[2]) * scaleX); fd->y2 = (int)floorf((float)(112 + sy2[2]) * scaleY);
+            fd->x3 = (int)floorf((float)(160 + sx2[3]) * scaleX); fd->y3 = (int)floorf((float)(112 + sy2[3]) * scaleY);
+            /* the 16x16 cell: column = r & 3, row = (r >> 2) & 3 */
+            int gu = (p->flags & 3) * 16;
+            int gv = ((p->flags >> 2) & 3) * 16;
+            fd->u0 = gu;      fd->v0 = gv;
+            fd->u1 = gu + 15; fd->v1 = gv;
+            fd->u2 = gu;      fd->v2 = gv + 15;
+            fd->u3 = gu + 15; fd->v3 = gv + 15;
+            /* func_80055A90's SECOND (dpcl) color: worldTintColor modulated by
+             * the fog ramp at the mean depth, light scale 128 << 5 */
+            if (R->env && R->fog) {
+                int ramp = engine_fog_vertex(R->fog, (int)szAvg) << 4;
+                fd->primR = gte_dpcl_fc0(R->env->worldTintColor[0], 128 << 5, ramp);
+                fd->primG = gte_dpcl_fc0(R->env->worldTintColor[1], 128 << 5, ramp);
+                fd->primB = gte_dpcl_fc0(R->env->worldTintColor[2], 128 << 5, ramp);
+            } else {
+                fd->primR = fd->primG = fd->primB = 128;
+            }
+            post[nPost++] = pe; nFlake++;
+            if (R->snowDump)
+                fprintf(R->snowDump, "glass i=%d flags=%d size=%d pos=(%d,%d,%d) vel=(%d,%d,%d) rot=(%d,%d) "
+                        "spin=%u corners=(%d,%d)(%d,%d)(%d,%d)(%d,%d) sz=%d bucket=%d uv=(%d,%d) prim=%d,%d,%d\n",
+                        i, p->flags, p->sizeSq, p->x, p->y, p->z, p->vx, p->vy, p->vz, p->rotX, p->rotY,
+                        p->timerSpin, sx2[0], sy2[0], sx2[1], sy2[1], sx2[2], sy2[2], sx2[3], sy2[3],
+                        (int)szAvg, (int)bucket, gu, gv, fd->primR, fd->primG, fd->primB);
+        }
+        if (R->snowDump)
+            fprintf(R->snowDump, "glass frame: live=%d candidates=%d culled=%d drawn=%d breaks=%d\n",
+                    Gl->liveCount, nGlassCand, nGlassCull, nGlassCand - nGlassCull, Gl->breaksDone);
     }
 
     /* ---- v14/v15: collect the QUADS (ALL materials) as per-quad OT entries --

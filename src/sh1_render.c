@@ -19,6 +19,7 @@ typedef struct {
     FILE *snowDump;              /* optional FOGPOC_SNOWDUMP flake dump   */
     const Snow *snow;            /* NULL = no snow (tim view / disabled)  */
     const Fire *fire;            /* W77: NULL = no fire particle family   */
+    const Glass *glass;          /* W82: NULL = no glass particle family  */
 } Renderer;
 
 /* debug helper for the flake dump: is the flake center occluded? */
@@ -256,7 +257,12 @@ typedef struct {
  * the s16 feed verts are relative to): the posed/local items pass their
  * node t; the baked/world items pass anchor + t (transform_item2) —
  * the feed and the translation shift by the same integer, so the MAC
- * product-sum is invariant under the anchor choice (see transform_item2). */
+ * product-sum is invariant under the anchor choice (see transform_item2).
+ * W81-a2 (exactness): the invariance holds EXACTLY only when the anchor
+ * shift d has R_i.d == 0 (mod 4096) — e.g. the 2^14-Q8 (64 m) grid
+ * anchors gte_rtps_world uses; an arbitrary Q8 anchor (the mesh-path
+ * vert centroid) leaves a bounded +-1 Q8 (4 mm) view-space residual per
+ * axis from the truncating >>12 store. */
 static void gte_compose_view(ShGteMat *out, const ShGteView *G,
                             const int16_t RmQ12[3][3], const int tmQ8[3]) {
     /* worldMat.t -= VwCrdVwMat.t (vw_calc.c:415-417) — then the s16 IR
@@ -264,7 +270,7 @@ static void gte_compose_view(ShGteMat *out, const ShGteView *G,
      * extended — swanstation gte.cpp WriteRegister case 8..11) */
     int16_t tin[3];
     for (int i = 0; i < 3; i++)
-        tin[i] = (int16_t)(tmQ8[i] - G->camQ8[i]);
+        tin[i] = (int16_t)(int)((unsigned)tmQ8[i] - (unsigned)G->camQ8[i]);
     /* per column j: gte_ldclmv + gte_rtir + gte_stclmv — the rtir dot3
      * is MVMVA(mx=RT, mv=IR, tx=None, sf=1, lm=0): the tx=None zero_T form
      * of MulMatVec (gte.cpp:476-490,583-585), IR_i = clamp16(MAC_i >> 12)
@@ -352,9 +358,15 @@ static void gte_build_view(ShGteView *G, const mat4 *view, const v3 *camPos,
             if ((i == 1 || i == 2) != (j == 1 || j == 2)) v = -v;
             G->rt[i][j] = (int16_t)llrintf(v * 4096.0f);
         }
-    G->camQ8[0] = (int)floorf(camPos->x * 4096.0f) >> 4;
-    G->camQ8[1] = (int)floorf(-camPos->y * 4096.0f) >> 4;
-    G->camQ8[2] = (int)floorf(-camPos->z * 4096.0f) >> 4;
+    /* W81-a8: the raw (int)floorf is UB past INT_MAX (a hostile camera
+     * position of 1e20 m reaches here via an authored camdat track or a
+     * hostile DMS origin — W81-w2c: --cam and the GLB camera tables are
+     * themselves |v|<=1e5-guarded, sh1_main.c:2041/sh1_scene.c:1131) —
+     * the sh_f2i_sat saturated form (the w64-s2 cvt.w.s model) is
+     * value-identical in range and defined on any input. */
+    G->camQ8[0] = sh_f2i_sat(floorf(camPos->x * 4096.0f)) >> 4;
+    G->camQ8[1] = sh_f2i_sat(floorf(-camPos->y * 4096.0f)) >> 4;
+    G->camQ8[2] = sh_f2i_sat(floorf(-camPos->z * 4096.0f)) >> 4;
     int h = (int)floorf(geomScreenH + 0.5f);
     if (h < 0) h = 0;
     if (h > 0xFFFF) h = 0xFFFF;
@@ -375,7 +387,10 @@ static void gte_build_view(ShGteView *G, const mat4 *view, const v3 *camPos,
  * THE FEED: the s16 Q8 world position split at a per-axis 64 m Q8 anchor
  * A = p & ~16383 (W80-a1's anchor discipline: p - A in [0, 16384) Q8,
  * always inside the s16 vertex register; the anchor shifts the feed and
- * the translation by the same integer, so the MAC is anchor-invariant);
+ * the translation by the same integer, so the MAC is anchor-invariant —
+ * EXACT because the shift is a multiple of 2^14 Q8: R_i*(k*2^14) is
+ * always a multiple of 4096 = 2^12, so the truncating >>12 store of the
+ * rtirtr compose cancels it exactly (W81-a2));
  * the translation TR_i = (R_ws[i] . (A - cam)) >> 12 — the truncating >>12
  * of Vw_MultiplyAndTransformMatrix's gte_rtirtr store (vw_calc.c:277-280,
  * the Q8 view-space form). NO s16 keep on (A - cam): the engine's keep
@@ -404,9 +419,21 @@ static void gte_rtps_world(int32_t *sx2Out, int32_t *sy2Out, int32_t *sz3Out,
     pQ8[1] = (int32_t)floorf(-wy * 256.0f);
     pQ8[2] = (int32_t)floorf(-wz * 256.0f);
     ShGteMat M;
+    /* W81-a2 (HIGH): the anchor/feed pass runs in its OWN loop BEFORE the
+     * matrix rows — the fused form read aQ8[1]/aQ8[2] inside iteration i==0
+     * (and aQ8[2] at i==1) before those slots were written: an
+     * uninitialized stack read that made M.tr[0]/M.tr[1] (and with them
+     * every world-point projection — snow/streak/splash/fire/TV/water —
+     * and the --ps1 PNG output) optimization-level-sensitive (gcc 14.2
+     * proves it: `-O2 -fsanitize=address,undefined` warns
+     * "sh1_render.c: 'aQ8' is used uninitialized"; -O0 vs -O2 renders
+     * differed in 0.04-2.8% of pixels; with this fix they are
+     * byte-identical at O0/O1/O2 on the full test set). */
     for (int i = 0; i < 3; i++) {
         aQ8[i] = pQ8[i] & ~16383;              /* the 64 m grid anchor */
         v[i] = (int16_t)(pQ8[i] - aQ8[i]);    /* [0, 16384) — s16-safe */
+    }
+    for (int i = 0; i < 3; i++) {
         M.rt[i][0] = G->rt[i][0];
         M.rt[i][1] = G->rt[i][1];
         M.rt[i][2] = G->rt[i][2];
@@ -668,7 +695,17 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
      *       the float path's M*v + t - cam (and the console's MAC shape
      *       for the identity-model statics, A cancels exactly) for ANY
      *       Q8-grid A — the anchor shifts the vertex and the translation
-     *       by the same integer, so only the s16 RANGE uses it. The
+     *       by the same integer, so only the s16 RANGE uses it. W81-a2
+     *       (exactness): the cancellation is exact only when R_i*A is a
+     *       multiple of 4096 (true for the 2^14-Q8 grid anchors of
+     *       gte_rtps_world, NOT for this centroid anchor): MAC_i =
+     *       ((R_i*(A+t-cam))>>12<<12) + R_i*(v-A) differs from the
+     *       console's ((R_i*(t-cam))>>12<<12) + R_i*v by (R_i*A mod
+     *       4096) — a bounded +-1 Q8 (4 mm) per axis, sub-pixel at draw
+     *       depth (<= 0.9/z px at H=224), the same class as the
+     *       documented baked-vert <= 0.5 Q8 residual. (A 2^14 snap of the
+     *       centroid anchor would make it exact but can push tinW past
+     *       the a4 s16 window for far items.) The
      *       rotation is float-folded into the feed (the s16 matrix
      *       compose gets identity): the baked verts already carry the
      *       authored static rotation in float, and the bind-replaced
@@ -741,14 +778,17 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
          * ipd2gltf.py:7293-7295 "engine meters"), so floorf(t*256) ==
          * Q12>>4 == the engine's Q12_TO_Q8 conversion EXACTLY (vw_main.c:
          * 59-61; a llrintf would sit 1 Q8 high for Q12 % 16 >= 8)         */
-        tmQ8[0] = (int)floorf(M->m[12] * 256.0f);
-        tmQ8[1] = (int)floorf(-M->m[13] * 256.0f);
-        tmQ8[2] = (int)floorf(-M->m[14] * 256.0f);
+        /* (W81-a8 companion: the tinQ8/tinW adds/subs below are spelled
+         * unsigned — the MIPS wrap — so the saturated INT_MAX/INT_MIN hostile
+         * values stay defined through the compose; bit-identical in range.) */
+        tmQ8[0] = sh_f2i_sat(floorf(M->m[12] * 256.0f));
+        tmQ8[1] = sh_f2i_sat(floorf(-M->m[13] * 256.0f));
+        tmQ8[2] = sh_f2i_sat(floorf(-M->m[14] * 256.0f));
         if (it->posedInst >= 0) {
             /* (a) the posed emission: LOCAL verts + the pose node t */
             gteLocalVerts = 1;
             for (int c = 0; c < 3; c++)
-                tinW[c] = tmQ8[c] - G->camQ8[c];
+                tinW[c] = (int)((unsigned)tmQ8[c] - (unsigned)G->camQ8[c]);
             gte_compose_view(&gm, G, RmQ12, tmQ8);
         } else {
             /* (b) the baked emission: WORLD verts — the anchor A = the
@@ -775,16 +815,27 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
                     gteAnchorM[c] =
                         floorf((mn[c] + mx[c]) * 0.5f * 256.0f) * (1.0f / 256.0f);
             }
-            anchorQ8[0] = (int)llrintf(gteAnchorM[0] * 256.0f);
-            anchorQ8[1] = -(int)llrintf(gteAnchorM[1] * 256.0f);
-            anchorQ8[2] = -(int)llrintf(gteAnchorM[2] * 256.0f);
+            /* W81-a8: the raw (int)llrintf is the unspecified/UB
+             * out-of-range float->int family on hostile far verts — the
+             * same w64-s2 saturated idiom the billboard anchor above
+             * (:604-606) already uses; floorf(x+0.5) == llrintf(x) for
+             * every in-range value (gteAnchorM*256 is exactly integral).
+             * W81-w2c: the axis negation rides INSIDE the float (the
+             * engine-axis value is -y*256 — the same form as tmQ8 below)
+             * — negating the SATURATED result was -INT_MIN (signed
+             * overflow, UBSAN-reproduced on a hostile far-negative-Y
+             * scale GLB); floorf(-x*256+0.5) == -llrintf(x*256) for
+             * every in-range integral x, and saturates defined.        */
+            anchorQ8[0] = sh_f2i_sat(floorf(gteAnchorM[0] * 256.0f + 0.5f));
+            anchorQ8[1] = sh_f2i_sat(floorf(-gteAnchorM[1] * 256.0f + 0.5f));
+            anchorQ8[2] = sh_f2i_sat(floorf(-gteAnchorM[2] * 256.0f + 0.5f));
             static const int16_t kIdentQ12[3][3] = {
                 {4096, 0, 0}, {0, 4096, 0}, {0, 0, 4096}};
             int tinQ8[3];
             for (int c = 0; c < 3; c++)
-                tinQ8[c] = anchorQ8[c] + tmQ8[c];
+                tinQ8[c] = (int)((unsigned)anchorQ8[c] + (unsigned)tmQ8[c]);
             for (int c = 0; c < 3; c++)
-                tinW[c] = tinQ8[c] - G->camQ8[c];
+                tinW[c] = (int)((unsigned)tinQ8[c] - (unsigned)G->camQ8[c]);
             gte_compose_view(&gm, G, kIdentQ12, tinQ8);
         }
         /* W80-a4 — THE s16 TIN WINDOW (the console's never-wraps contract,
@@ -1556,11 +1607,15 @@ static void rain_blit_splash(Frame *fb, const RainFlakeDraw *rd,
  * what ships — ported verbatim.)                                      */
 typedef struct {
     int x0, y0, x1, y1, x2, y2, x3, y3;   /* corners, absolute PoC px      */
-    int u0, v0, u1, v1, u2, v2, u3, v3;   /* FIRE sheet texel coords         */
+    int u0, v0, u1, v1, u2, v2, u3, v3;   /* sheet texel coords              */
     int clutRow;                          /* 0 = clut 0x20E, 1 = clut 0x24E  */
     int ablend;                           /* tpage ABR 0 / 1 / 2 / 3          */
     int primR, primG, primB;
     float depth;
+    int sheet;                            /* W82: 0 = FIRE sheet, 1 = GLASS sheet
+                                             * (g_glassTexIdx / g_glassTexClut[16],
+                                             * the 64x64 shard grid; the blend is
+                                             * the glass tpage's ABR-1 = B + F/2) */
 } FireDraw;
 
 /* the PS1 semi-transparency modes on one 5-bit channel (B = framebuffer,
@@ -1580,6 +1635,16 @@ static inline int fire_abr(int b5, int f5, int mode) {
         default: r = (f5 + b5 - ((f5 ^ b5) & 1)) >> 1; break;
     }
     if (r < 0) r = 0;
+    if (r > 31) r = 31;
+    return r;
+}
+/* W82 (glass): the GLASS prim's blend — its tpage 0x2D carries ABR-1 =
+ * B + F/2 (the PSX semi-transparency mode 1; fire_abr's mode 1 is the
+ * fire family's own B + F reading and is NOT touched — no fire sprite
+ * uses ABR-1, but the glass keeps its exact console mode here). The
+ * hardware halves the 5-bit foreground before the saturating add. */
+static inline int glass_abr(int b5, int f5) {
+    int r = b5 + (f5 >> 1);
     if (r > 31) r = 31;
     return r;
 }
@@ -1605,6 +1670,7 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
                           int quantize, int dither,
                           float engScaleX, float engScaleY) {
     sh_firetex_default();
+    if (fd->sheet == 1) sh_glasstex_default();     /* W82: the GLASS sheet */
     int minx = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
     int maxx = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
     int miny = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
@@ -1645,6 +1711,9 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
         area = -area;
     }
     int row = (fd->clutRow & 1);
+    const int glassSheet = (fd->sheet == 1);
+    const int sheetW = glassSheet ? GLASS_TEX_W : FIRE_TEX_W;
+    const int sheetH = glassSheet ? GLASS_TEX_H : FIRE_TEX_H;
     for (int y = miny; y <= maxy; y++) {
         for (int x = minx; x <= maxx; x++) {
             long w0 = (long)(x1 - x) * (y2 - y) - (long)(x2 - x) * (y1 - y);
@@ -1659,10 +1728,17 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
             int64_t numV = (int64_t)w0 * v0 + (int64_t)w1 * v1 + (int64_t)w2 * v2;
             int u = (int)(numU / area);
             int v = (int)(numV / area);
-            if (u < 0 || u >= FIRE_TEX_W || v < 0 || v >= FIRE_TEX_H) continue;
+            if (u < 0 || u >= sheetW || v < 0 || v >= sheetH) continue;
             size_t pi = (size_t)y * fb->w + x;
-            int idx = g_fireTexIdx[v][u];
-            uint16_t entry = g_fireTexClut[row][idx & 0xF];
+            int idx;
+            uint16_t entry;
+            if (glassSheet) {
+                idx = g_glassTexIdx[v][u];
+                entry = g_glassTexClut[idx & 0xF];      /* clut 0x000E: ONE row */
+            } else {
+                idx = g_fireTexIdx[v][u];
+                entry = g_fireTexClut[row][idx & 0xF];
+            }
             if (entry == 0x0000) continue;               /* transparent texel */
             int t5r = entry & 31, t5g = (entry >> 5) & 31, t5b = (entry >> 10) & 31;
             uint8_t *bp = fb->rgb + pi * 3;
@@ -1679,9 +1755,16 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
             if (fr > 31) fr = 31;
             if (fg > 31) fg = 31;
             if (fbb > 31) fbb = 31;
-            int or5 = fire_abr(bp[0] >> 3, fr, fd->ablend);
-            int og5 = fire_abr(bp[1] >> 3, fg, fd->ablend);
-            int ob5 = fire_abr(bp[2] >> 3, fbb, fd->ablend);
+            int or5, og5, ob5;
+            if (glassSheet) {
+                or5 = glass_abr(bp[0] >> 3, fr);
+                og5 = glass_abr(bp[1] >> 3, fg);
+                ob5 = glass_abr(bp[2] >> 3, fbb);
+            } else {
+                or5 = fire_abr(bp[0] >> 3, fr, fd->ablend);
+                og5 = fire_abr(bp[1] >> 3, fg, fd->ablend);
+                ob5 = fire_abr(bp[2] >> 3, fbb, fd->ablend);
+            }
             bp[0] = (uint8_t)((or5 << 3) | (or5 >> 2));   /* 5->8 replication */
             bp[1] = (uint8_t)((og5 << 3) | (og5 >> 2));
             bp[2] = (uint8_t)((ob5 << 3) | (ob5 >> 2));
@@ -1740,7 +1823,7 @@ typedef struct {
     int bucket;              /* OT bucket = Q8 depth >> 3 (32/m, otShift 1) */
     int seq;                 /* engine add order (flakes first, then quads) */
     int kind;                /* 0 = quad, 1 = snow, 2/3/4 = rain, 5 = TV paint,
-                              * 7 = fire quad (W77)                        */
+                              * 7 = fire quad (W77; sheet 1 = the W82 glass quad) */
     int item;                /* DrawItem index (kind 0)                     */
     int tri0;                /* first triangle's index offset (kind 0) / the
                               * TvQuad index (kind 5)                       */

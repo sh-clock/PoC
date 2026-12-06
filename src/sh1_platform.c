@@ -145,6 +145,12 @@
  * original TIM, else the documented procedural FALLBACK (the SH1X.fireTex
  * EXTRAs override either at load). */
 #include "fire_tim_data.h"
+/* W82 (glass): the GLASS.TIM effect sheet (the glass particle family,
+ * glass.c) — the 64x64 4bpp sheet uploaded at VRAM (832,0) tpage 13 + the
+ * one CLUT row (224,0); VERBATIM when tools/extract_glass_tim.py was given
+ * the original TIM, else the documented procedural FALLBACK (a SH1X.glassTex
+ * EXTRAs block overrides either at load). */
+#include "glass_tim_data.h"
 /* the engine's VERBATIM sine LUT (g_SineTable from libkmath.s) — v8:
  * Math_Sin/Math_Cos are RAW 4096-entry lookups (no interpolation); needed
  * for the weather-transition sine driver (Particle_SystemUpdate) and the

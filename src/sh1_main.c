@@ -277,6 +277,9 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         /* W77: the fire family restarts engine-fresh too (the same fixed
          * seed, the emitter re-primed — the R == fresh-session contract) */
         fire_reset(&A->fire);
+        /* W82: the glass family restarts engine-fresh too (the break event
+         * re-fires on the re-simulated 30 Hz grid from tick 0) */
+        glass_reset(&A->glass);
         /* v41-ENGFX bug 3b: the fresh-session flashlight fade + the boot
          * dt=0 prime. The restart had been carrying the env's converged
          * flashlightIntensity (4096) while a fresh session ramps 0->4096
@@ -1481,6 +1484,11 @@ int main(int argc, char **argv) {
     int snowForced = -1;              /* v13: -1 CLI-silent                  */
     int fireForced = -1;              /* W77: -1 CLI-silent (--fire / --no-fire) */
     unsigned fireSeed = FIRE_SEED_DEFAULT;   /* W77: --fire-seed            */
+    int glassForced = -1;              /* W82: -1 CLI-silent (--glass / --no-glass) */
+    unsigned glassSeed = GLASS_SEED_DEFAULT;   /* W82: --glass-seed       */
+    double glassBreakT = 0.0;          /* W82: --glass-break (seconds on the tick grid) */
+    int glassAtSet = 0;                /* W82: --glass-at X,Y,Z (glTF metres, debug) */
+    float glassAt[3] = { 0.0f, 0.0f, 0.0f };
     int fogForced = -1;                /* -1: follow camdat.json fogon     */
     int nightForced = -1;              /* v4: -1 camdat nighton, 0 day, 1 night */
     int flashlightForced = -1;         /* v4: -1 camdat flashlighton            */
@@ -1525,6 +1533,14 @@ int main(int argc, char **argv) {
     int fixCamIdx = -1;              /* v50 (W70): --fixcam N — boot the
                                       * game's own Nth fixed camera from the
                                       * GLB's SH1X.cameras.fixedAngles   */
+    /* W82 (camsys): --vcam — run the game's PER-TICK camera runtime
+     * (src/sh1_vcam.c, the verbatim vcExecCamera port) instead of the
+     * camdat track camera. Harry walks the active camdat track's path (or
+     * the static --vcam-harry X Y Z spot, facing --vcam-face X Z); the
+     * booted GLB's SH1X.cameras.zones is the road table. Opt-in: the
+     * default camera paths are untouched.                              */
+    int vcamOn = 0, vcamHarrySet = 0, vcamFaceSet = 0;
+    v3 vcamHarry = {0, 0, 0}, vcamFace = {0, 0, 0};
     /* v23: the R2 (self) view boot state (--r2view default ON: the feature
      * the user asked to see = the options-screen "Extra View Mode:
      * Self_View" ON; --no-r2view reverts to the engine's Normal)      */
@@ -1918,6 +1934,68 @@ int main(int argc, char **argv) {
          * (the test-render switch), --no-fire disables it. */
         else if (!strcmp(a, "--no-fire")) { fireForced = 0; }
         else if (!strcmp(a, "--fire")) { fireForced = 1; }
+        /* W82: the glass particle family (glass.c) — --glass force-enables it
+         * for the room's overlay even without the SH1X.envEffects gate and
+         * fires the overlay's cutscene break(s) at the --glass-break tick (the
+         * test-render switch: the family is event-driven, no sustained
+         * emitter); --no-glass disables it. --glass-at X,Y,Z shifts the break
+         * origin to the glTF point (a room without the cafe chunk can stage
+         * it; the pane normal moves with it). */
+        else if (!strcmp(a, "--no-glass")) { glassForced = 0; }
+        else if (!strcmp(a, "--glass")) { glassForced = 1; }
+        else if (!strcmp(a, "--glass-seed") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            unsigned long n = strtoul(v, &end, 0);
+            if (end == v || *end != '\0') {
+                fprintf(stderr, "bad --glass-seed (not a number: '%s')\n", v);
+                return 1;
+            }
+            glassSeed = (unsigned)n;
+        }
+        else if (!strcmp(a, "--glass-break") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            double d = strtod(v, &end);
+            if (end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
+                fprintf(stderr, "bad --glass-break (must be a finite >= 0 number of seconds: '%s')\n", v);
+                return 1;
+            }
+            glassBreakT = d;
+        }
+        else if (!strcmp(a, "--glass-at") && i + 1 < argc) {
+            /* three glTF metres, comma- or space-separated (the --cam form) */
+            float v[3];
+            int nv = 0;
+            const char *q = argv[++i];
+            for (int k = 0; k < 3; k++) {
+                char *end = NULL;
+                double d = strtod(q, &end);
+                if (end == q || !isfinite(d)) break;
+                v[k] = (float)d;
+                nv++;
+                q = end;
+                while (*q == ',' || *q == ' ') q++;
+            }
+            if (nv < 3) {
+                /* the space-separated argv form: --glass-at X Y Z */
+                while (nv < 3 && i + 1 < argc) {
+                    char *end = NULL;
+                    double d = strtod(argv[++i], &end);
+                    if (end == argv[i] || *end != '\0' || !isfinite(d)) {
+                        fprintf(stderr, "bad --glass-at (expect X,Y,Z glTF metres)\n");
+                        return 1;
+                    }
+                    v[nv++] = (float)d;
+                }
+            }
+            if (nv < 3) {
+                fprintf(stderr, "bad --glass-at (expect X,Y,Z glTF metres)\n");
+                return 1;
+            }
+            for (int k = 0; k < 3; k++) glassAt[k] = v[k];
+            glassAtSet = 1;
+        }
         else if (!strcmp(a, "--fire-seed") && i + 1 < argc) {
             const char *v = argv[++i];
             char *end = NULL;
@@ -2199,6 +2277,37 @@ int main(int argc, char **argv) {
             }
             fixCamIdx = (int)v;
         }
+        else if (!strcmp(a, "--vcam")) {
+            /* W82 (camsys): the per-tick camera runtime (sh1_vcam.c) —
+             * docs/CAMERA_SYSTEM.md "The per-tick runtime (--vcam)".   */
+            vcamOn = 1;
+        }
+        else if (!strcmp(a, "--vcam-harry") && i + 3 < argc) {
+            /* Harry's FEET position in GLB metres (the camera_roads.py
+             * --harry convention); without it Harry walks the camdat
+             * track's path. */
+            double hx, hy, hz;
+            if (!cli_dbl(argv[++i], &hx) || !cli_dbl(argv[++i], &hy) ||
+                !cli_dbl(argv[++i], &hz) ||
+                fabs(hx) > 1e5 || fabs(hy) > 1e5 || fabs(hz) > 1e5) {
+                fprintf(stderr, "bad --vcam-harry (three finite GLB metres, |v| <= 1e5)\n");
+                return 1;
+            }
+            vcamHarry.x = (float)hx; vcamHarry.y = (float)hy; vcamHarry.z = (float)hz;
+            vcamHarrySet = 1;
+        }
+        else if (!strcmp(a, "--vcam-face") && i + 2 < argc) {
+            /* a GLB (x,z) point Harry looks at (camera_roads.py --face);
+             * default: the static Harry faces -Z (glTF)                  */
+            double fx, fz;
+            if (!cli_dbl(argv[++i], &fx) || !cli_dbl(argv[++i], &fz) ||
+                fabs(fx) > 1e5 || fabs(fz) > 1e5) {
+                fprintf(stderr, "bad --vcam-face (two finite GLB metres)\n");
+                return 1;
+            }
+            vcamFace.x = (float)fx; vcamFace.z = (float)fz;
+            vcamFaceSet = 1;
+        }
         else if (!strcmp(a, "--cam-dump") && i + 1 < argc) {
             /* --cam-dump FILE[,STEPS] — audit dump: evalTrack(t) for the
              * active track over one cycleDuration at STEPS+1 samples.
@@ -2231,9 +2340,10 @@ int main(int argc, char **argv) {
              * R = playback frames per SECOND of wall time (the decomp's own
              * Event_CutsceneTimerAdvance doc: "Rate of timer advancement in
              * DMS frames per second"); default 1.0 = the formula's neutral
-             * rate literal. */
-            cutRate = atof(argv[++i]);
-            if (!isfinite(cutRate) || cutRate <= 0.0 || cutRate > 1000.0) {
+             * rate literal. W81-a3: cli_dbl (the file's own strict parse —
+             * raw atof accepted trailing junk, e.g. --cutscene-rate 12abc
+             * silently read as 12). */
+            if (!cli_dbl(argv[++i], &cutRate) || cutRate <= 0.0 || cutRate > 1000.0) {
                 fprintf(stderr, "bad --cutscene-rate %s (must be > 0 and "
                         "finite, <= 1000)\n", argv[i]);
                 return 1;
@@ -2393,6 +2503,15 @@ int main(int argc, char **argv) {
                    "                   room's overlay (default: on iff SH1X.envEffects.effectTexFlag\n"
                    "                   contains Fire); --no-fire disables it\n"
                    "  --fire-seed N    fire RNG seed (engine boot seed is unknown; default 1)\n"
+                   "  --glass          W82: force-enable the glass particle family for the\n"
+                   "                   room's overlay (default: on iff SH1X.envEffects.effectTexFlag\n"
+                   "                   is Glass) and fire its cutscene break(s) at the --glass-break\n"
+                   "                   tick; --no-glass disables it\n"
+                   "  --glass-seed N   glass RNG seed (engine boot seed is unknown; default 1)\n"
+                   "  --glass-break T  the break event's tick time in track seconds (default 0;\n"
+                   "                   the MAP0_S01 second break follows 53 ticks later)\n"
+                   "  --glass-at X,Y,Z debug: stage the break at the glTF point X,Y,Z (metres)\n"
+                   "                   instead of the overlay's verbatim pane origin\n"
                    "  --t SECONDS      start time on the camera track\n"
                    "  --cam x y z tx ty tz [fov]   fixed debug camera override\n"
                    "                   (also ONE word, the same 6-7 values separated\n"
@@ -2400,6 +2519,12 @@ int main(int argc, char **argv) {
                    "                    53.2,50.0,0.7,50.6,53.1301 — the copy-paste-\n"
                    "                    safe camera_roads.py output form)\n"
                    "  --fixcam N         boot the game's own Nth fixed camera (SH1X.cameras)\n"
+                   "  --vcam             W82: run the game's PER-TICK camera system (the\n"
+                   "                     vcExecCamera port, src/sh1_vcam.c) on the GLB's\n"
+                   "                     SH1X.cameras.zones road table; Harry walks the\n"
+                   "                     camdat track path (or --vcam-harry X Y Z [GLB feet]\n"
+                   "                     facing --vcam-face X Z). One line per --shot:\n"
+                   "                     'vcam: ticks=.. smooth=.. road=.. cam_mv=.. flare=..'\n"
                    "  --map-data-debug   W80: the SH1X.mapData overlay — the collision\n"
                    "                     trigger rects, the speed zones (the run-cap\n"
                    "                     hints), the map points + event trigger shapes,\n"
@@ -2905,6 +3030,61 @@ int main(int argc, char **argv) {
      * invalid references are warned + left as authored). */
     camdat_resolve_fixcams(&cd, &sc.sh1x);
     const CamTrack *track = &cd.tracks[cd.activeTrack];
+    /* ---- W82 (camsys): --vcam boot — the per-tick camera runtime ----
+     * The road table is the booted GLB's SH1X.cameras.zones (the decomp
+     * camera_paths records, sh1_scene.c -> VcRoadData); Harry boots at the
+     * static --vcam-harry spot or at the camdat track's t=--t pose, and
+     * the runtime applies the map-load warp (vcSetCameraUseWarp: 1.5 m
+     * behind Harry, feet - 1.7). It takes the camera precedence over
+     * --cam/--fixcam/--cutscene: the fixed override path would otherwise
+     * pin every consumer to the static eye.                            */
+    int lensFlareFollowRoad = 0;
+    if (vcamOn) {
+        Sh1Vcam *V = vcam_global();
+        if (!sc.sh1x.hasCameras || !sc.sh1x.camZones || sc.sh1x.camZoneParsed <= 1) {
+            fprintf(stderr, "--vcam: this GLB has no SH1X.cameras.zones table "
+                    "(pre-v50 GLB? re-rip or refresh with tools/glbs_extras_refresh.py "
+                    "--w70-cams)\n");
+            scene_free(&sc);
+            camdat_free(&cd);
+            return 1;
+        }
+        v3 harry, fwd;
+        if (vcamHarrySet) {
+            harry = vcamHarry;
+            if (vcamFaceSet) {
+                v3 d = v3_sub(vcamFace, vcamHarry); d.y = 0.0f;
+                fwd = v3_len(d) > 1e-9f ? v3_norm(d) : (v3){0.0f, 0.0f, -1.0f};
+            } else {
+                fwd = (v3){0.0f, 0.0f, -1.0f};
+            }
+        } else {
+            TrackEv ev = camtrack_eval(track, tStart);
+            harry = ev.pos;
+            if (ev.hasLookAt) {
+                v3 d = v3_sub(ev.lookAt, ev.pos); d.y = 0.0f;
+                fwd = v3_len(d) > 1e-9f ? v3_norm(d) : (v3){0.0f, 0.0f, -1.0f};
+            } else {
+                double y = ev.yaw * CAM_DEG;
+                fwd = (v3){(float)sin(y), 0.0f, (float)-cos(y)};
+            }
+        }
+        vcam_boot(V, sc.sh1x.camZones, &harry, &fwd);
+        V->hasStatic = vcamHarrySet;
+        V->harryGlb = vcamHarry;
+        V->faceGlb = vcamFace;
+        V->hasFace = vcamFaceSet;
+        V->roadCount = sc.sh1x.camZoneParsed - 1;
+        if (ovr.useFixed || ovr.cut)
+            printf("note: --vcam overrides --cam/--fixcam/--cutscene (the per-tick "
+                   "game camera renders)\n");
+        ovr.useFixed = 0;
+        ovr.cut = NULL;
+        printf("vcam: %d camera zones (%s), Harry %s (%.3f,%.3f,%.3f) facing (%.3f,%.3f)\n",
+               V->roadCount, sc.sh1x.hasCameras ? "SH1X.cameras.zones" : "-",
+               vcamHarrySet ? "static" : "on the camdat track",
+               harry.x, harry.y, harry.z, fwd.x, fwd.z);
+    }
     /* v13: report the v2 env object when present */
     if (cd.hasEnv) {
         printf("camdat %s: model %s (fogon=%d nighton=%d flashlighton=%d)\n"
@@ -3001,6 +3181,13 @@ int main(int argc, char **argv) {
      * carries the game camera's flare. */
     if (lensFlareType < 0 && fixcamLensFlare >= 0)
         lensFlareType = fixcamLensFlare;
+    /* W82 (camsys): with --vcam the game's own per-frame road read
+     * (Vc_LensFlareTypeGet) owns the flare when nothing authored one —
+     * the same tier as the --fixcam boot flare, re-read every tick.     */
+    if (lensFlareType < 0 && vcamOn) {
+        lensFlareFollowRoad = 1;
+        lensFlareType = 0;             /* the boot value until the first tick */
+    }
     /* V41 audit (E-10): resolve the CLI-silent sentinel — neither the CLI
      * nor the camdat authored a lens flare -> the engine default 0
      * (Default = ambient-only), exactly the pre-V41 default behavior. */
@@ -3315,6 +3502,9 @@ int main(int argc, char **argv) {
         g_r2_viewkey = r2Key;
         /* v8: the enum-2 light source (--lensflare; road data absent)   */
         A.env.lensFlareType = lensFlareType;
+        /* W82: the per-tick camera runtime rides the app (NULL = off)     */
+        A.vcam = vcamOn ? vcam_global() : NULL;
+        A.vcamFlareFollow = lensFlareFollowRoad;
         /* v8: --lightning arms the func_8003EDA8 one-shot                */
         if (armLightning) A.env.flashEffect = 1;
         sh_flashlight_set(&A.env, flOn);
@@ -3507,6 +3697,30 @@ int main(int argc, char **argv) {
            sc.sh1x.fireOverlay == 2 ? "MAP4_S01" : "none",
            A.fire.count, g_fireBootMode, g_fireSeed,
            g_fireTexSrc ? "SH1X.fireTex" : "fire_tim_data.h");
+    /* ---- W82: the GLASS particle family (src/maps/common/particles/glass.c,
+     * the MAP0_S01 cafe window / the MAP7_S01 Nowhere window). Gated on the
+     * GLB's SH1X.envEffects.effectTexFlag == "Glass" AND a known overlay
+     * binding (SH1X.env.overlay -> the verbatim break calls of the map's
+     * cutscene); --glass forces it on (the test-render switch: the family
+     * has no sustained emitter — the break is cutscene-gated, so an enabled
+     * family fires the overlay's break(s) at the --glass-break tick), and
+     * --no-glass forces it off. The seed is set BEFORE the init. */
+    g_glassSeed = glassSeed;
+    g_glassBreakT = glassBreakT;
+    g_glassAtSet = glassAtSet;
+    for (int c = 0; c < 3; c++) g_glassAt[c] = glassAt[c];
+    glass_init(&A.glass, sc.sh1x.glassOverlay);
+    A.glass.enabled = sc.sh1x.hasEnvEffects && sc.sh1x.envFlagIsGlass &&
+                      sc.sh1x.glassOverlay >= 0;
+    if (glassForced >= 0) A.glass.enabled = glassForced && sc.sh1x.glassOverlay >= 0;
+    printf("[glass] %s (SH1X.envEffects.effectTexFlag=%s, overlay=%s, buffer=%d, "
+           "seed=%u, breaks=%d @tick %d%s, sheet=%s)\n",
+           A.glass.enabled ? "enabled" : "disabled",
+           sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsGlass ? "Glass" : "non-Glass") : "absent",
+           sc.sh1x.glassOverlay == 0 ? "MAP0_S01" : sc.sh1x.glassOverlay == 1 ? "MAP7_S01" : "none",
+           A.glass.count, g_glassSeed, A.glass.nBreaks, A.glass.breakTick,
+           g_glassAtSet ? " (debug --glass-at origin)" : "",
+           g_glassTexSrc ? "SH1X.glassTex" : "glass_tim_data.h");
     /* the env light anchors to the virtual camera (HERO, per the task
      * spec); establish the initial env state (the engine runs
      * Gfx_EffectsUpdate on the first frame; dt = 0 keeps the flashlight
@@ -3613,6 +3827,7 @@ int main(int argc, char **argv) {
     A.R.snowDump = snowDump;
     A.R.snow = A.snow.enabled ? &A.snow : NULL;
     A.R.fire = A.fire.enabled ? &A.fire : NULL;
+    A.R.glass = A.glass.enabled ? &A.glass : NULL;
     frame_alloc(&A.fb, w, h);
     A.argb = (uint32_t *)malloc((size_t)w * h * 4);
     A.play.t = tStart; A.play.speed = 1.0;
@@ -3651,6 +3866,10 @@ int main(int argc, char **argv) {
         Fire Fs = A.fire;
         Fs.ticksDone = 0; Fs.lastTickT = 0;
         fire_reset(&Fs);
+        /* W82: the glass copy for the deterministic r2 shot */
+        Glass Gs = A.glass;
+        Gs.ticksDone = 0; Gs.lastTickT = 0;
+        glass_reset(&Gs);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -3660,6 +3879,7 @@ int main(int argc, char **argv) {
         Renderer R = A.R;
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
+        R.glass = Gs.enabled ? &Gs : NULL;
         R.env = &Es;
         R.fog = &Es.fog;
         R2View Vr = A.r2;
@@ -3693,6 +3913,7 @@ int main(int argc, char **argv) {
                     snow_sync_live(&Ss, P.t, cp.pos, cp.forward, track, NULL);
             }
             if (Fs.enabled) fire_sync_live(&Fs, P.t);
+            if (Gs.enabled) glass_sync_live(&Gs, P.t);   /* W82 */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
@@ -3842,6 +4063,10 @@ int main(int argc, char **argv) {
         Fire Fs = A.fire;
         Fs.ticksDone = 0; Fs.lastTickT = 0;
         fire_reset(&Fs);
+        /* W82: the glass copy for the deterministic shot */
+        Glass Gs = A.glass;
+        Gs.ticksDone = 0; Gs.lastTickT = 0;
+        glass_reset(&Gs);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -3851,6 +4076,7 @@ int main(int argc, char **argv) {
         Renderer R = A.R;
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
+        R.glass = Gs.enabled ? &Gs : NULL;
         R.env = &Es;
         /* v8 FIX (latent v7 shot-path bug): R.fog must follow the SIMULATED
          * env (Es), not the boot-state A.env.fog. For every v7-reachable
@@ -3887,6 +4113,12 @@ int main(int argc, char **argv) {
                 break;                  /* partial tick: engine never renders it */
             cp = playback_step(&P, track, tickDt, sc.bounds.diag,
                                ovr.useFixed ? &ovr : NULL);
+            /* W82: --vcam — the per-tick game camera on the same whole-tick
+             * grid (vcExecCamera once per game tick, exactly live_advance) */
+            if (vcamOn) {
+                cp = vcam_tick(vcam_global(), track, P.t);
+                if (lensFlareFollowRoad) Es.lensFlareType = vcam_lens_flare(vcam_global());
+            }
             if (Ss.enabled) {
                 if (ovr.useFixed)
                     snow_sync_live(&Ss, P.t, ovr.eye,
@@ -3896,6 +4128,7 @@ int main(int argc, char **argv) {
                     snow_sync_live(&Ss, P.t, cp.pos, cp.forward, track, NULL);
             }
             if (Fs.enabled) fire_sync_live(&Fs, P.t);
+            if (Gs.enabled) glass_sync_live(&Gs, P.t);   /* W82 */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
@@ -3920,6 +4153,9 @@ int main(int argc, char **argv) {
         else
             cp = playback_current_pose(&P, track,
                                        ovr.useFixed ? &ovr : NULL);
+        /* W82: --vcam holds the last game-tick camera (the engine renders
+         * nothing between ticks)                                          */
+        if (vcamOn) vcam_held(vcam_global(), &cp);
         /* the held tick pose (bit-identical to the last playback_step) —
          * also covers the phase wrap/edge cases where the pose should be
          * re-read from the current phase rather than the stepped one      */
@@ -3946,6 +4182,7 @@ int main(int argc, char **argv) {
         printf("wrote %s (t=%.3f%s%s)\n", out, shots[i].t,
                ovr.useFixed ? " fixed-cam" : "",
                g_presentW > 0 ? ", presented 4:3 (320x224 raster)" : "");
+        if (vcamOn) vcam_report(vcam_global(), stdout);   /* W82 audit line */
     }
     if (fpDump) fclose(fpDump);
     if (snowDump) fclose(snowDump);
