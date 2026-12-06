@@ -4,8 +4,10 @@ Status: DESIGN DOCUMENT (architecture + binary-format identification phase) —
 the W80 session landed §4/§6's minimal viable path as the PoC engine's
 `--cutscene` mode (`src/sh1_dms.c` = the dms.c port of §4 below, verbatim;
 `--cutscene FILE.DMS [--cutscene-rate R] [--cutscene-dump F.csv]`; the full
-data-flow + what-remains audit: `/home/z/my-project/fleet_w80/cutscene_
-findings.md`). The ANM side (§3/§5) stays the follow-up (it needs the CHARA
+data-flow + what-remains audit was a W80 fleet session artifact
+(`fleet_w80/cutscene_findings.md` — NOT committed; the workspace is gone,
+so that pointer is dead: the survives-at-head record of the remains list is
+WORKLOG.md:7445-7451 §4 + this doc §7). The ANM side (§3/§5) stays the follow-up (it needs the CHARA
 GLTF exports). Every structure, constant and formula
 below is sourced verbatim from the silent-hill-decomp sources and validated
 against the actual ripped files from `/sh1/sh1rip` on the CDN.
@@ -18,8 +20,9 @@ Ground-truth sources:
 - `silent-hill-decomp/src/bodyprog/player_control.c` (`HARRY_BASE_ANIM_INFOS` — anim status -> keyframe ranges)
 - `silent-hill-decomp/src/maps/map0_s00/map0_s00_2.c:180-330` (a complete real cutscene driver)
 - `silent-hill-decomp/src/bodyprog/game_boot/fs_chara_anim.c` (ANM streaming/buffering)
-- Rip files validated: `ANIM/HB_BASE.ANM` (89088 B, full), `ANIM/OPEN.DMS` (CDN copy truncated
-  at 2048 B — header + entries + first keyframes present; full parse below)
+- Rip files validated: `ANIM/HB_BASE.ANM` (89088 B, full), `ANIM/OPEN.DMS` (2048 B —
+  the COMPLETE file; the risk-#1 truncation concern is RESOLVED, §7.1:
+  0x40 + 73·16 + 2·6 + 67·12 = 0x800 exactly)
 
 ---
 

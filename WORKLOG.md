@@ -7531,6 +7531,119 @@ PASS (the 1.44.0-1.46.0 bumps bot-legal; the tag gaps remain the primary's).
   need the full-corpus re-emit (the --env guard refuses overlay swaps by
   design — the W76-a1 deferral).
 
+# W81-a4 AUDIT CORRIGENDUM (secondary wave 1, task a4 — the D3 entry above)
+
+Re-derived independently from the decomp at pin ae9ba34f37 (the 58-room
+event-walk re-run from map_events.c/map_points.h + the fresh fixedAngles
+port). The D3 entry's substance HOLDS; these are the record corrections:
+
+- "ER02FC (the one event-less room)" — there are TWO event-less ER rooms:
+  ER02FC (z=-4) AND ERFE00 (z=0). ERFE00 is walk-streamed on the TOWN side
+  (its grid neighbors ERFD00/ERFF00/ERFE01 are town-served; ERFEFF at
+  z=-1 is the MAP7 side — no event lands a town-family overlay in chunk
+  (-2,0)). The z-split + neighbor heuristic still picks TOWN for it; its
+  room_env_table row carries inferredOverlay:false, inconsistent with
+  ER02FC's inferredOverlay:true (fixed in the W81-a4 patch 0001).
+- Overlay-LEVEL residuals the family sweep did not cover (same family, so
+  emission-identical — all four MAP7 camera_paths.h are byte-identical and
+  map7_s00/s01/s02 headers carry the same {2,6}): ERFFFF is SERVED by
+  MAP7_S01 (map7_s00 evt[8] SysState_LoadOverlay eventParam=6 -> MAP7_S01,
+  landing mapPoints[6]=(-20.9,-20.9)=chunk(-1,-1)), not MAP7_S00 as the row
+  read; ER04FF is served by MAP7_S02 (map7_s01 evt[113] -> MAP7_S02,
+  landing (172.8,-20.0)=chunk(4,-1); 8 map7_s02 LoadRoom events), not
+  MAP7_S01. Both rows corrected in W81-a4 patch 0001 (the shipped
+  glbs_v33/ERFFFF.glb needs the ER0201-class label-only --w70-cams
+  re-emit — cameras.source map7_s00 -> map7_s01, BIN chunk
+  byte-identical (re-verified in the W81-a4 scratch: exactly one JSON
+  leaf changes, 619712 B preserved).
+- The policy audit's "across 10 districts" — the 39 shipped fixedAngles
+  (glbs_v33 30 + glbs_anim 9) span 14 district overlays (12 if the three
+  MAP7_S0x are collapsed): the named 10 omit MAP1_S03 (SUFFFF), MAP5_S02
+  (ER0301), MAP5_S03 (ER0201). The "39" also excludes glbs/'s
+  THRF9FD entry (the full 92-GLB corpus carries 40 fixedAngle entries;
+  the 40th is a duplicate of an audited room).
+- "watch <= 6.4e-5 m" and "DRFD00 10.05 m": not exactly reproducible under
+  the recorded definitions — the W81-a4 fresh port bounds the watch
+  deviation at 4.95e-5 m per-component (THRFE08 z94) and measures the
+  DRFD00 z29 spot excursion at 10.94 m over the sw∩chunk±0.5 box (8.49 m
+  at fixed x; the figures are metric-definition-dependent: a 3-component
+  distance metric and a margin-free box respectively reproduce the order).
+  The SUBSTANCE (pure 4-decimal rounding; ~10 m following-camera class)
+  holds either way.
+- "md5 93b15bf7" for the ER0201 --fixcam 0 --shot t=4 render: NOT
+  reproducible under the recorded flags at either the parent or the
+  commit (W81-a4 reproduces md5 064b860ae78332ee0bb3ad7c975e9d40 at
+  320x224, with the exact recorded camera: zone 28, eye 103.250, 3.875,
+  -63.062, fov 53.1301 — deterministic across re-runs, both corpora,
+  and the same-directory mapLink context; --no-anims / --aspect43 /
+  --ps1 variants all differ). The CLAIM (before/after pixel-identical)
+  is TRUE and re-verified: 064b860a == 064b860a (the md5 value in the
+  entry is an unrecorded-flag artifact — the W80 lesson, restated).
+- "the MAP7 67-zone family" (the ERFFFE row's src) vs "66-zone tables"
+  (the entry): two counting conventions in one commit — 67 array records
+  including the VC_RD_END_DATA_F sentinel vs 66 real zones (town: 49
+  records / 48 zones; FIX_ANG 23 resp. 16 are cam_mv_type counts; the
+  25/18 raw grep hits include .mv_y_type lines).
+
+# W81-a7 AUDIT CORRIGENDUM (secondary wave 1, task a7 — the DMS entry above + the GTE record-truth gap)
+
+Record-accuracy audit of :7380-7532 at the frozen head 5d3bd97ead against the
+wave-1 re-derivations (a3 DMS, a4 D3 — a4's corrections are the corrigendum
+above; a1/a2 GTE; a5 merges/bumps; a6 twins). The entries' substance HOLDS;
+the corrections below are record-level only:
+
+- ":7390 (new unity component, the 26th)" — sh1_dms.c is the 27th unity
+  component: the unity stub carries 27 `#include "sh1_*.c"` lines at this
+  commit (25 at 33.117 -> 26 with src/sh1_gte.c (267388c, same day 15:47) ->
+  27 with src/sh1_dms.c); the Makefile COMPONENTS list carries 27 .c files.
+  The 26th was the GTE TU (the wallpaper twin's CMakeLists "25->26 TUs"
+  comment uses the same count, without the DMS TU).
+- ":7430-7432 PARK t=0/2/4/6.5 consecutive pixel-diffs 45.6/42.3/35.5%;
+  AMUSE1 t=0 vs t=4 = 97.4%" — not exactly reproducible at head: the W81-a3
+  re-derivation (per-pixel any-channel, 320x224) measures 44.46/42.52/41.13%
+  and 97.01%. The SUBSTANCE is confirmed (the authored camera flies; the
+  AMUSE1 cam hold frames [0,24]->kf 0 make t=2/4/6 md5-identical; the
+  rate-equivalence pair is md5-identical). The producing script is gone with
+  the fleet_w80/ workspace (the dead-path note below).
+- ":7429 all 44 rip DMS load+render (PASS=44 FAIL=0)", ":7414 the 44 DMS +
+  108 ANM = 152 census", ":7420-7422 camera kf 1..1010 / chara entries
+  1..10 / segments 1..37 / playback 2..1123 frames / projDist 127..387" —
+  corpus-wide numbers, NOT re-verifiable at the frozen head: only 3 DMS
+  assets are present (ANIM/{OPEN,AMUSE1,PARK}); consistent, not contradicted
+  (OPEN/AMUSE1/PARK all parse complete at EOF; AMUSE1 projDist 250..358,
+  PARK 205..227).
+- ":7440-7441 ASAN+UBSAN-clean" — corpus-scoped TRUE: a crafted hostile
+  origin (vz = 0x7FFFFFFF + kf 4347) trips UBSan on the s32 pos+origin add
+  (sh1_dms.c:358/:393-394); 0 occurrences in the 3-file corpus (the W81-a3
+  patch 0003 spells the MIPS wrap).
+- DEAD EVIDENCE PATHS (the fleet-workspace provenance gap — NOT
+  phantom-asset members; that class stays at 9 occurrences): ":7455
+  fleet_w80/camfix_d3_findings.md", ":7445 the findings file's §7", and the
+  design doc's ":7-8 /home/z/my-project/fleet_w80/cutscene_findings.md" all
+  point into the primary's W80 fleet workspace, which no longer exists — the
+  "full evidence" pointers are unresolvable at head. Fold the findings
+  content into the repo or annotate the pointers as uncommitted session
+  artifacts.
+- THE GTE LANDING (267388c671 + d53d912c33) HAS NO RECORD: no WORKLOG entry,
+  zero sh1_gte mentions in any repo .md, and none of the release notes
+  v33.118-v33.121 documents it (v33.120's body lists only PRs #313-#315;
+  the GTE landed via direct pushes, so the release-note generator never saw
+  it). The board's GTE SHAs (b0c2914 wiring, 89dca07 TU branch push) do not
+  exist in the history — the landing was evidently re-committed onto main.
+  The landed commits: 267388c671 "W80-b GTE TU: sh1_gte.c/sh1_gte.h — the
+  RTPS fixed-point vertex transform (UNRDivide + RTPS verbatim, swanstation
+  gte.cpp cited step-by-step) + the decomp-verified RT/TR/V/H/OFX-OFY
+  Q-format findings in the header" (author GTE_B_Agent_w80, 15:47) and
+  d53d912c33 "W80-c GTE wiring: the fixed-point transform becomes the --ps1
+  default raster path" (17:51; sh1_main.c +34 / sh1_render.c +669 /
+  sh1_water.c +202). W81 audit status: a1 TU verbatim PASS (818-case unit
+  sanity, make 0/0); a2 wiring: --ps1 DEFAULT-ON + --modern byte-identical
+  PASS; F1 HIGH uninit read gte_rtps_world (sh1_render.c:397-421) and F2
+  MED the map5_s00 water-ripple sites missed by the wiring — both with
+  composed patches, pending the primary. AUDIT.md:157's W8-era wobble row
+  ("round-to-nearest via the +0x8000 pre-shift", "default OFF") is stale
+  vs the W80 path (truncating >>16, default ON).
+
 # SESSION W80 — THE PRIORITY-1 RENDERER/CAMERA WAVE + THE CONTENT WAVE (the owner's "implement the missed additions — renderer and camera FIRST, then content")
 
 ## 0. THE CRASH RECOVERY + THE PR WAVE
