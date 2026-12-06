@@ -59,6 +59,147 @@ static int frame_scale_nearest(const Frame *fb, int outW, int outH,
     return 1;
 }
 
+/* W80 — THE AUTHENTIC 480i INTERLACED PRESENTATION (--interlace).
+ *
+ * THE EVIDENCE (does SH1 ever ship 480i? YES — but never for the 3D
+ * rooms): the game's own Screen_Init(w, isInterlaced) switches the GPU
+ * between the progressive room framebuffer and a 448-row interlaced
+ * framebuffer — GsInitGraph2(w, FRAMEBUFFER_HEIGHT_INTERLACED=448,
+ * isInterlaced|(1<<2) [GsINTER|GsOFSGPU], 1, 0) + GsDefDispBuff2(0, 32,
+ * 0, isInterlaced ? 32 : 256) (draw.c:32-44); the interlaced height is
+ * FRAMEBUFFER_HEIGHT_INTERLACED = 224*2 = 448 rows at VRAM y=32
+ * (SCREEN_FRAMEBUFFER_Y_INTERLACED/SCREEN_DISPBUFF_Y_INTERLACED = 32,
+ * data.h:17/20/26/33).  SH1's 480i screens: the Konami boot logo at
+ * 640x448 (b_konami.c:33 Screen_Init(SCREEN_WIDTH*2, true)), the
+ * staff-roll credits at 512x448 (credits.c:215), the item inspection
+ * screens at 320x448 (item_screens_2.c:115-117/278-280 — entering even
+ * clears the 448-row buffer to black first, Screen_RectInterlacedClear),
+ * the title (title.c:104), the intro map0_s01 events (:798) and the FMV
+ * stream screens — every one a UI/FMV screen (60 Hz ticks,
+ * g_IntervalVBlanks=1, item_screens_2.c:119).  THE ROOMS stay
+ * progressive 320x224 for the whole game (game_main.c:81
+ * Screen_Init(SCREEN_WIDTH, false) in GameState_Init_Update; 30 Hz
+ * ticks, g_IntervalVBlanks=2, game_sys_states.c:90) — so the DEFAULT
+ * presentation stays 240p; --interlace is an opt-in mode.
+ *
+ * THE MODEL (the PS1 odd/even line behavior, swanstation):
+ *  - the display field toggles every VSync frame start in interlace
+ *    mode (gpu.cpp:933-937: m_crtc_state.interlaced_field ^= 1), and
+ *    the field scanned out during a frame is interlaced_field^1 with
+ *    the drawing phase's active_line_lsb = (Y + field)&1 (gpu.cpp:
+ *    918-921/:947-951; the display Y base 32 is even, so the parity IS
+ *    the field bit);
+ *  - the game's DR_MODE packets NEVER allow drawing to the displayed
+ *    field: SetDrawMode(p, dfe, dtd, tpage, tw)'s THIRD arg ("dtd" in
+ *    PSY-Q's libgpu.h:766) is DITHER (GP0(E1h) bit 9 / GPUSTAT bit 9)
+ *    — the draw-to-displayed-field allowance is the SECOND arg dfe
+ *    (GP0(E1h) bit 10 / GPUSTAT bit 10), and every SH1 call site passes
+ *    dfe=0, dtd=1 (dither on): fade.c:37/41, map5_s00.c:480,
+ *    map6_s04_2.c:1377, map7_s03_3.c:344/708/1119/1524/5180,
+ *    monster_incubator.c:212 — and the shipped DR_MODE code words show
+ *    it directly (fade.c:20-23: 0xE1000240 = the dither bit set, bit 10
+ *    CLEAR).  So in the 480i mode the GPU skips the DISPLAYED field's
+ *    lines (swanstation gpu.h:325-330 SkipDrawingToActiveField =
+ *    480i && !(GPUSTAT bit 10); the skip itself gpu_sw_backend.cpp:
+ *    230-233 `interlaced_rendering && active_line_lsb == (y & 1)`, fed
+ *    to every draw command, gpu_sw.cpp:628-634): each VSync's drawing
+ *    lands ONLY on the HIDDEN field's lines — the classic no-tear
+ *    interlaced flip-flop — and is scanned out at the NEXT VSync;
+ *  - each field's scanout reads every OTHER VRAM row: field F displays
+ *    the 224 lines from rows 32+F, 32+F+2, ... (gpu_sw.cpp:592-609
+ *    CopyOut15Bit(src_y = vram_top + field, ..., rows = h>>1, src_step
+ *    = 2 rows — :344-360, the interleaved-480i readout).
+ *
+ * THE PRESENTATION: the engine raster STAYS 320x224 (rooms are
+ * progressive — the renderer is untouched); the interlaced presentation
+ * is the 448-row buffer modeling VRAM rows 32..479, zeroed black at
+ * boot = the game's own entry state (Screen_RectInterlacedClear(0, 32,
+ * 320, 448, 0,0,0), item_screens_2.c:115).  Each written engine frame
+ * is one VSync drawing pass onto the HIDDEN field's lines:
+ *   frame k (VSync k, displayed field D = k&1, toggling like gpu.cpp:935):
+ *     draw  : fb line i -> buffer row 2i + (D^1)     (the dfe=0 skip)
+ *     field : the just-drawn field (D^1) is what VSync k+1 displays —
+ *             written as the 224-line field PNG `<base>_even.png` /
+ *             `<base>_odd.png` (rows (D^1), (D^1)+2, ...), named by ITS
+ *             row parity;
+ *     weave : each even-field pass completes the 448-row interleave
+ *             (the newest pass on its parity, the previous pass on the
+ *             other) — written as `<base>_480i.png`, the full interlaced
+ *             frame an emulator shows for the interlaced mode.  Two
+ *             consecutive VSyncs carrying two engine ticks interleave
+ *             them per line parity — the hardware's 480i combing.   */
+static unsigned char *g_intBuf = NULL;   /* w x (2h) content rows    */
+static int g_intW = 0, g_intH = 0;        /* the engine frame size     */
+static int g_intField = 0;                /* the DISPLAYED field parity
+                                          * (toggles per VSync, gpu.cpp:935) */
+
+static void frame_interlace_reset(void) {
+    g_intField = 0;          /* a fresh session starts at VSync 0
+                              * (displayed field parity 0)          */
+}
+
+/* draw-to-HIDDEN-field: write fb's h lines onto the 2h-row buffer's
+ * lines of parity D^1 (VRAM rows 32+2i+(D^1) — the 32-row base is even,
+ * so the VRAM-row parity IS D^1; the dfe=0 displayed-field skip,
+ * gpu_sw_backend.cpp:230-233 with SkipDrawingToActiveField, gpu.h:325).
+ * Returns the parity of the field just drawn (= the field the NEXT
+ * VSync scans out). */
+static int frame_interlace_blit(const Frame *fb) {
+    if (!fb || !fb->rgb || fb->w < 1 || fb->h < 1) return g_intField ^ 1;
+    if (g_intW != fb->w || g_intH != fb->h || !g_intBuf) {
+        free(g_intBuf);
+        g_intBuf = (unsigned char *)malloc((size_t)fb->w * fb->h * 2 * 3);
+        if (!g_intBuf) { g_intW = g_intH = 0; return g_intField ^ 1; }
+        memset(g_intBuf, 0, (size_t)fb->w * fb->h * 2 * 3);
+        g_intW = fb->w; g_intH = fb->h;
+    }
+    int F = g_intField ^ 1;  /* the HIDDEN field this pass draws on  */
+    for (int y = 0; y < fb->h; y++) {
+        memcpy(g_intBuf + (size_t)((2 * y + F) * fb->w) * 3,
+               fb->rgb + (size_t)y * fb->w * 3, (size_t)fb->w * 3);
+    }
+    g_intField ^= 1;         /* the next VSync's field (gpu.cpp:935)  */
+    return F;
+}
+
+/* the field scanout: 224 lines, every other buffer row starting at F
+ * (gpu_sw.cpp CopyOut15Bit: src_y = vram_top + field, rows = h>>1,
+ * src_step = 2 rows — the interleaved-480i readout). */
+static int frame_interlace_scanout(Frame *out, int field) {
+    if (!out || !g_intBuf || g_intW < 1 || g_intH < 1) return 0;
+    out->w = g_intW; out->h = g_intH;
+    out->rgb = (uint8_t *)malloc((size_t)g_intW * g_intH * 3);
+    out->z = (float *)malloc((size_t)g_intW * g_intH * 4);
+    if (!out->rgb || !out->z) {
+        free(out->rgb); free(out->z);
+        out->rgb = NULL; out->z = NULL; return 0;
+    }
+    for (int i = 0; i < g_intH; i++) {
+        memcpy(out->rgb + (size_t)i * g_intW * 3,
+               g_intBuf + (size_t)((2 * i + field) * g_intW) * 3,
+               (size_t)g_intW * 3);
+    }
+    return 1;
+}
+
+/* the 480i weave: the full interlaced frame = the 2h-row buffer with
+ * the newest pass's lines on its own parity rows and the previous
+ * pass's on the other — exactly the buffer the alternating blits built
+ * (the emulator's interlaced output frame interleaves the field pair
+ * the same way, gpu_sw.cpp CopyOut15Bit's field-offset dst rows). */
+static int frame_interlace_weave(Frame *out) {
+    if (!out || !g_intBuf || g_intW < 1 || g_intH < 1) return 0;
+    out->w = g_intW; out->h = g_intH * 2;
+    out->rgb = g_intBuf;
+    out->z = NULL;
+    return 1;
+}
+
+static void frame_interlace_weave_release(Frame *out) {
+    /* the weave aliases the persistent buffer — release the alias only */
+    out->rgb = NULL; out->z = NULL;
+}
+
 typedef struct {
     int ps1;            /* GTE integer snap + affine UV + 15-bit   */
     int dither;         /* ordered dither when quantizing     */

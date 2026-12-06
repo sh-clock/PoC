@@ -10,10 +10,69 @@
 /* HUD snap all present identically.                                      */
 /* ==================================================================== */
 static int g_presentW = 0, g_presentH = 0;   /* the 4:3 canvas; 0 = off  */
+static int g_interlace = 0;                 /* W80: the 480i presentation
+ * (see the model block at frame_interlace_blit, sh1_raster.c)  */
 
 /* the ONE PNG sink for engine frames: the raw render-res frame, or the
- * 4:3 nearest-neighbor presentation when --aspect43 is on (1 = written) */
+ * 4:3 nearest-neighbor presentation when --aspect43 is on (1 = written).
+ *
+ * W80 --interlace: the authentic 480i presentation (the game's own
+ * interlaced screens — b_konami.c:33 / credits.c:215 /
+ * item_screens_2.c:115-117 — run the 448-row interlaced framebuffer
+ * at VRAM y=32; the rooms stay progressive, game_main.c:81 — so this
+ * is an opt-in mode and the default render is untouched).  Every
+ * written frame is one VSync drawing pass onto the HIDDEN field's
+ * lines (the game's DR_MODEs never allow drawing to the displayed
+ * field — SetDrawMode dfe=0, so the 480i GPU skips the displayed
+ * field, gpu_sw_backend.cpp:230-233 + gpu.h:325-330), scanned out as
+ * the field PNG (every other VRAM row, gpu_sw.cpp:344-360/:592-609) —
+ * `<base>_even.png` / `<base>_odd.png`, named by the drawn field's row
+ * parity — and each even-field pass completes a full interlaced
+ * frame, also written as the 448-row weave `<base>_480i.png` (the
+ * emulator's interlaced output).  The displayed-field parity toggles
+ * per written frame (gpu.cpp:933-937), so a two-shot run at
+ * consecutive engine ticks renders the odd/even pair; two flags stay
+ * mutually exclusive (--aspect43 presents the 240p pixel aspect,
+ * --interlace the 480i field geometry — combining them needs its own
+ * 480i resampler, out of this wave's scope).                      */
 static int write_frame_png(const char *path, const Frame *fb) {
+    if (g_interlace) {
+        int field = frame_interlace_blit(fb);
+        char base[1024];
+        size_t n = strlen(path);
+        if (n >= 4 && !strcmp(path + n - 4, ".png")) {
+            if (n - 4 >= sizeof(base)) { fprintf(stderr, "path too long\n"); return 0; }
+            memcpy(base, path, n - 4); base[n - 4] = 0;
+        } else {
+            if (n >= sizeof(base)) { fprintf(stderr, "path too long\n"); return 0; }
+            strcpy(base, path);
+        }
+        char fpath[1100];
+        Frame fld;
+        if (!frame_interlace_scanout(&fld, field)) {
+            fprintf(stderr, "interlace: field scanout failed\n");
+            return 0;
+        }
+        snprintf(fpath, sizeof(fpath), "%s_%s.png", base,
+                 field ? "odd" : "even");
+        int ok = write_png_rgb(fpath, fld.rgb, fld.w, fld.h);
+        free(fld.rgb); free(fld.z);
+        if (!ok) { fprintf(stderr, "failed to write %s\n", fpath); return 0; }
+        if (field == 0) {
+            /* each EVEN-field pass completes the pair with the previous
+             * odd pass — write the full 448-row weave then (the first
+             * pass is always odd: displayed field starts at parity 0,
+             * the drawing lands on 1 — gpu_sw_backend.cpp:230-233) */
+            Frame wv;
+            if (frame_interlace_weave(&wv)) {
+                snprintf(fpath, sizeof(fpath), "%s_480i.png", base);
+                ok = write_png_rgb(fpath, wv.rgb, wv.w, wv.h);
+                frame_interlace_weave_release(&wv);
+                if (!ok) { fprintf(stderr, "failed to write %s\n", fpath); return 0; }
+            }
+        }
+        return 1;
+    }
     if (g_presentW <= 0 || g_presentH <= 0)
         return write_png_rgb(path, fb->rgb, fb->w, fb->h);
     uint8_t *rgb = (uint8_t *)malloc((size_t)g_presentW * (size_t)g_presentH * 3);
@@ -1513,6 +1572,12 @@ int main(int argc, char **argv) {
              * render (320x224 shown square-pixel, or 640x360 16:9) is the
              * NON-authentic presentation and stays available.            */
             aspect43 = 1;
+            if (g_interlace) {
+                fprintf(stderr, "--aspect43 and --interlace are mutually exclusive "
+                        "(the 240p pixel aspect vs the 480i field geometry; "
+                        "a combined 480i 4:3 resampler is out of scope)\n");
+                return 1;
+            }
             if (i + 1 < argc && isdigit((unsigned char)argv[i + 1][0])) {
                 if (!cli_int(argv[++i], &presentW)) {            /* V41 (E-8) */
                     fprintf(stderr, "bad --aspect43 width (not a number: '%s')\n", argv[i]);
@@ -1524,6 +1589,29 @@ int main(int argc, char **argv) {
                     return 1;
                 }
             }
+        }
+        else if (!strcmp(a, "--interlace")) {
+            /* W80 — THE AUTHENTIC 480i INTERLACED PRESENTATION. SH1's own
+             * interlaced screens (the Konami boot logo 640x448, the credits
+             * 512x448, the item inspection 320x448) run the 448-row
+             * interlaced framebuffer at VRAM y=32; the ROOMS stay
+             * progressive 320x224 (game_main.c:81) — so the default render
+             * stays 240p and this flag is OPT-IN. Each written frame is
+             * one VSync drawing pass onto the HIDDEN field's lines (the
+             * game's SetDrawMode dfe=0 never allows drawing to the
+             * displayed field — the 480i GPU skips it), scanned out as
+             * `<base>_even.png` / `<base>_odd.png` (every other VRAM row,
+             * named by the drawn field's parity); each even-field pass
+             * completes a full interlaced frame, also written as the
+             * 448-row weave `<base>_480i.png`. See the full model +
+             * citations at frame_interlace_blit (sh1_raster.c). */
+            if (aspect43) {
+                fprintf(stderr, "--aspect43 and --interlace are mutually exclusive "
+                        "(the 240p pixel aspect vs the 480i field geometry; "
+                        "a combined 480i 4:3 resampler is out of scope)\n");
+                return 1;
+            }
+            g_interlace = 1;
         }
         else if (!strcmp(a, "--ps1") || !strcmp(a, "--wobble")) {
             /* W80-c: --ps1 = the authentic PS1 look — the GTE fixed-point
@@ -2216,6 +2304,25 @@ int main(int argc, char **argv) {
                    "                   multiple of 4). Applies to --shot/--r2shot/\n"
                    "                   --save-final/the S key AND the realtime window\n"
                    "                   (default client 960x720)\n"
+                   "  --interlace       W80: THE AUTHENTIC 480i INTERLACED PRESENTATION\n"
+                   "                   (OPT-IN — the rooms are progressive 240p,\n"
+                   "                   game_main.c:81). SH1's interlaced screens (the\n"
+                   "                   Konami logo 640x448, the credits 512x448, the\n"
+                   "                   item inspection 320x448) run the 448-row\n"
+                   "                   interlaced framebuffer at VRAM y=32; every\n"
+                   "                   written frame is one VSync drawing pass onto\n"
+                   "                   the HIDDEN field's lines (the game's DR_MODEs\n"
+                   "                   never allow drawing to the displayed field,\n"
+                   "                   dfe=0 — the 480i GPU skips it; the displayed\n"
+                   "                   parity toggles per frame, swanstation\n"
+                   "                   gpu.cpp:933-937): scanned out as\n"
+                   "                   <base>_even.png / <base>_odd.png (every other\n"
+                   "                   VRAM row, named by the drawn field's parity),\n"
+                   "                   and each even-field pass completes the\n"
+                   "                   448-row interlaced frame, also written as\n"
+                   "                   <base>_480i.png. Two shots at consecutive\n"
+                   "                   ticks render the ODD/EVEN pair; mutually\n"
+                   "                   exclusive with --aspect43\n"
                    "  --ps1            PSX look (ON by default): the GTE fixed-point\n"
                    "                   vertex transform (the console's own\n"
                    "                   arithmetic: UNR reciprocal + s16 1.3.12\n"
@@ -2390,6 +2497,30 @@ int main(int argc, char **argv) {
                (double)g_presentW / 320.0, (double)g_presentH / 224.0,
                (4.0 / 3.0) / (320.0 / 224.0), (240.0 / 224.0 - 1.0) * 100.0,
                winW, winH);
+    }
+
+    /* ---- W80: resolve --interlace — the authentic 480i presentation ----
+     * Like --aspect43 the interlaced presentation renders the
+     * engine-native 320x224 raster (the game's own interlaced screens
+     * draw the 448-row framebuffer as 224-line fields — the projection
+     * geometry stays the room's own); a conflicting explicit --res is
+     * a clean error. The 320x448 weave is the interlaced frame geometry
+     * (VRAM rows 32..479); the field PNGs are the per-VSync displays. */
+    if (g_interlace) {
+        if (resExplicit && (w != 320 || h != 224)) {
+            fprintf(stderr, "bad --interlace with --res %dx%d: the 480i presentation "
+                    "renders the engine-native 320x224 raster and presents the "
+                    "interlaced field pair — drop --res\n", w, h);
+            return 1;
+        }
+        w = 320; h = 224;
+        frame_interlace_reset();
+        printf("[interlace] W80: the authentic 480i presentation — render 320x224 "
+               "(engine-native), each written frame is one VSync drawing pass "
+               "onto the HIDDEN field's lines (the dfe=0 displayed-field skip + "
+               "every-other-row scanout, swanstation gpu.cpp:933-957 / gpu_sw."
+               "cpp:344-360/:592-609); each even-field pass completes the "
+               "448-row interlaced frame (<base>_480i.png)\n");
     }
 
     /* ---- v8: --listmodes — the complete world-mode inventory ---- */
