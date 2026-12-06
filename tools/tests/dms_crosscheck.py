@@ -28,9 +28,11 @@ exit:   0 all PASS, 1 any FAIL (the first mismatches are printed)
 The three files exercise everything: OPEN = the design doc's reference (1
 segment, 73 cam kf, HERO 67 kf/2 holds — and the risk-#1 truncation claim
 DISPROVEN: 0x40+73*16=0x4D0 +2*6+67*12 = exactly 2048 = the file size);
-AMUSE1 = 7 segments + 41-hold HERO track + 5 actors + a projDist ramp
-through -825 (the SetGeomScreen mirror frames); PARK = 196 kf clean-fov
-(205..227). 2087 rows total at W80 verification.
+AMUSE1 = 7 segments + 41-hold HERO track + 5 actors; the camera projDist
+stays 250..358 (never <= 0 — the W80 audit correction: the first draft's
+"-825 ramp" claim was wrong; the <= 0 fov fallback is corrupt-file defense
+only). PARK = 196 kf clean-fov (205..227). 2087 rows total at W80
+verification.
 """
 import struct, csv, sys, os
 
@@ -82,7 +84,10 @@ def seg_state(tq, segs):
     fi = tq >> 12
     for (s, c) in segs:
         if fi == s + c - 1:
-            return 'SINGLE' if c == 1 else 'END'
+            # dms.c:274-279: frameCount > 1 -> Ending ELSE SingleFrame —
+            # a degenerate frameCount == 0/1 segment end is SingleFrame
+            # (the old `c == 1` test misclassified c == 0 as END)
+            return 'END' if c > 1 else 'SINGLE'
     return 'INTERP'
 
 def interp_get(tq, e, segs):
