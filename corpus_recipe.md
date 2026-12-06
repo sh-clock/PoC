@@ -168,3 +168,17 @@ emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
   HP0302: 3 neighbors, 5 missing-cell(s): HP0203(dx-1,dz+1), HP0303(dx+0,dz+1), HP0401(dx+1,dz-1), HP0402(dx+1,dz+0), HP0403(dx+1,dz+1)
   HP03FF: 3 neighbors, 5 missing-cell(s): HP02FE(dx-1,dz-1), HP03FE(dx+0,dz-1), HP04FE(dx+1,dz-1), HP04FF(dx+1,dz+0), HP0400(dx+1,dz+1)
   HPFF00: 4 neighbors, 4 missing-cell(s): HPFEFF(dx-1,dz-1), HPFE00(dx-1,dz+0), HPFE01(dx-1,dz+1), HPFF01(dx+0,dz+1)
+
+### Batch 4 — 24 rooms (2026-12-06T04:00:21Z)
+rooms: HPFFFF HU0000 HU0002 HU0003 HU00FC HU00FD HU00FE HU00FF HU0100 HU0101 HU0102 HU01FC HU01FD HU01FE HU0200 HU0201 HU0202 HU0203 HU02FC HU02FD HU02FE HU02FF HU0300 HU0301
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 4: 27 missing neighbor cells across 24 rooms
+  HPFFFF: 4 neighbors, 4 missing-cell(s): HPFEFE(dx-1,dz-1), HPFEFF(dx-1,dz+0), HPFE00(dx-1,dz+1), HPFFFE(dx+0,dz-1)
+  HU0003: 5 neighbors, 3 missing-cell(s): HUFF04(dx-1,dz+1), HU0004(dx+0,dz+1), HU0104(dx+1,dz+1)
+  HU00FC: 4 neighbors, 4 missing-cell(s): HUFFFB(dx-1,dz-1), HUFFFC(dx-1,dz+0), HU00FB(dx+0,dz-1), HU01FB(dx+1,dz-1)
+  HU00FD: 7 neighbors, 1 missing-cell(s): HUFFFC(dx-1,dz-1)
+  HU01FC: 5 neighbors, 3 missing-cell(s): HU00FB(dx-1,dz-1), HU01FB(dx+0,dz-1), HU02FB(dx+1,dz-1)
+  HU0203: 5 neighbors, 3 missing-cell(s): HU0104(dx-1,dz+1), HU0204(dx+0,dz+1), HU0304(dx+1,dz+1)
+  HU02FC: 5 neighbors, 3 missing-cell(s): HU01FB(dx-1,dz-1), HU02FB(dx+0,dz-1), HU03FB(dx+1,dz-1)
+  HU0300: 5 neighbors, 3 missing-cell(s): HU04FF(dx+1,dz-1), HU0400(dx+1,dz+0), HU0401(dx+1,dz+1)
+  HU0301: 5 neighbors, 3 missing-cell(s): HU0400(dx+1,dz-1), HU0401(dx+1,dz+0), HU0402(dx+1,dz+1)
