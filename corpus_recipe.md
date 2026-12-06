@@ -98,3 +98,32 @@ Per-batch gap lists: the "mapLink gaps" entries below.
 ## 4. BATCH LOG
 
 (batch entries appended after every committed batch)
+
+### Batch 1 — 24 rooms (2026-12-06T03:55:45Z)
+rooms: APU0000 APU00FE APUFEFD APUFEFE APUFF00 APUFFFF DR0001 DR00FF DR0101 DR01FF DRFDFD DRFDFE DRFDFF DRFE00 DRFEFD DRFEFE DRFEFF DRFF01 DRFFFF DRU0000 DRU0001 DRU0200 DRUFF00 DRUFF01
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 1: 100 missing neighbor cells across 24 rooms
+  APU0000: 3 neighbors, 5 missing-cell(s): APUFF01(dx-1,dz+1), APU0001(dx+0,dz+1), APU01FF(dx+1,dz-1), APU0100(dx+1,dz+0), APU0101(dx+1,dz+1)
+  APU00FE: 3 neighbors, 5 missing-cell(s): APUFFFD(dx-1,dz-1), APU00FD(dx+0,dz-1), APU01FD(dx+1,dz-1), APU01FE(dx+1,dz+0), APU01FF(dx+1,dz+1)
+  APUFEFD: 2 neighbors, 6 missing-cell(s): APUFDFC(dx-1,dz-1), APUFDFD(dx-1,dz+0), APUFDFE(dx-1,dz+1), APUFEFC(dx+0,dz-1), APUFFFC(dx+1,dz-1), APUFFFD(dx+1,dz+0)
+  APUFEFE: 3 neighbors, 5 missing-cell(s): APUFDFD(dx-1,dz-1), APUFDFE(dx-1,dz+0), APUFDFF(dx-1,dz+1), APUFEFF(dx+0,dz+1), APUFFFD(dx+1,dz-1)
+  APUFF00: 3 neighbors, 5 missing-cell(s): APUFEFF(dx-1,dz-1), APUFE00(dx-1,dz+0), APUFE01(dx-1,dz+1), APUFF01(dx+0,dz+1), APU0001(dx+1,dz+1)
+  APUFFFF: 6 neighbors, 2 missing-cell(s): APUFEFF(dx-1,dz+0), APUFE00(dx-1,dz+1)
+  DR0001: 4 neighbors, 4 missing-cell(s): DRFF00(dx-1,dz-1), DRFF02(dx-1,dz+1), DR0002(dx+0,dz+1), DR0102(dx+1,dz+1)
+  DR00FF: 5 neighbors, 3 missing-cell(s): DRFFFE(dx-1,dz-1), DRFF00(dx-1,dz+1), DR00FE(dx+0,dz-1)
+  DR0101: 3 neighbors, 5 missing-cell(s): DR0002(dx-1,dz+1), DR0102(dx+0,dz+1), DR0200(dx+1,dz-1), DR0201(dx+1,dz+0), DR0202(dx+1,dz+1)
+  DR01FF: 4 neighbors, 4 missing-cell(s): DR00FE(dx-1,dz-1), DR02FE(dx+1,dz-1), DR02FF(dx+1,dz+0), DR0200(dx+1,dz+1)
+  DRFDFD: 3 neighbors, 5 missing-cell(s): DRFCFC(dx-1,dz-1), DRFCFD(dx-1,dz+0), DRFCFE(dx-1,dz+1), DRFDFC(dx+0,dz-1), DRFEFC(dx+1,dz-1)
+  DRFDFE: 5 neighbors, 3 missing-cell(s): DRFCFD(dx-1,dz-1), DRFCFE(dx-1,dz+0), DRFCFF(dx-1,dz+1)
+  DRFDFF: 5 neighbors, 3 missing-cell(s): DRFCFE(dx-1,dz-1), DRFCFF(dx-1,dz+0), DRFC00(dx-1,dz+1)
+  DRFE00: 5 neighbors, 3 missing-cell(s): DRFD01(dx-1,dz+1), DRFE01(dx+0,dz+1), DRFF00(dx+1,dz+0)
+  DRFEFD: 3 neighbors, 5 missing-cell(s): DRFDFC(dx-1,dz-1), DRFEFC(dx+0,dz-1), DRFFFC(dx+1,dz-1), DRFFFD(dx+1,dz+0), DRFFFE(dx+1,dz+1)
+  DRFEFE: 6 neighbors, 2 missing-cell(s): DRFFFD(dx+1,dz-1), DRFFFE(dx+1,dz+0)
+  DRFEFF: 6 neighbors, 2 missing-cell(s): DRFFFE(dx+1,dz-1), DRFF00(dx+1,dz+1)
+  DRFF01: 3 neighbors, 5 missing-cell(s): DRFE01(dx-1,dz+0), DRFE02(dx-1,dz+1), DRFF00(dx+0,dz-1), DRFF02(dx+0,dz+1), DR0002(dx+1,dz+1)
+  DRFFFF: 5 neighbors, 3 missing-cell(s): DRFFFE(dx+0,dz-1), DRFF00(dx+0,dz+1), DR00FE(dx+1,dz-1)
+  DRU0000: 4 neighbors, 4 missing-cell(s): DRUFFFF(dx-1,dz-1), DRU00FF(dx+0,dz-1), DRU01FF(dx+1,dz-1), DRU0101(dx+1,dz+1)
+  DRU0001: 4 neighbors, 4 missing-cell(s): DRUFF02(dx-1,dz+1), DRU0002(dx+0,dz+1), DRU0101(dx+1,dz+0), DRU0102(dx+1,dz+1)
+  DRU0200: 1 neighbors, 7 missing-cell(s): DRU01FF(dx-1,dz-1), DRU0101(dx-1,dz+1), DRU02FF(dx+0,dz-1), DRU0201(dx+0,dz+1), DRU03FF(dx+1,dz-1), DRU0300(dx+1,dz+0), DRU0301(dx+1,dz+1)
+  DRUFF00: 3 neighbors, 5 missing-cell(s): DRUFEFF(dx-1,dz-1), DRUFE00(dx-1,dz+0), DRUFE01(dx-1,dz+1), DRUFFFF(dx+0,dz-1), DRU00FF(dx+1,dz-1)
+  DRUFF01: 3 neighbors, 5 missing-cell(s): DRUFE00(dx-1,dz-1), DRUFE01(dx-1,dz+0), DRUFE02(dx-1,dz+1), DRUFF02(dx+0,dz+1), DRU0002(dx+1,dz+1)
