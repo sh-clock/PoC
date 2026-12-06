@@ -256,7 +256,12 @@ typedef struct {
  * the s16 feed verts are relative to): the posed/local items pass their
  * node t; the baked/world items pass anchor + t (transform_item2) —
  * the feed and the translation shift by the same integer, so the MAC
- * product-sum is invariant under the anchor choice (see transform_item2). */
+ * product-sum is invariant under the anchor choice (see transform_item2).
+ * W81-a2 (exactness): the invariance holds EXACTLY only when the anchor
+ * shift d has R_i.d == 0 (mod 4096) — e.g. the 2^14-Q8 (64 m) grid
+ * anchors gte_rtps_world uses; an arbitrary Q8 anchor (the mesh-path
+ * vert centroid) leaves a bounded +-1 Q8 (4 mm) view-space residual per
+ * axis from the truncating >>12 store. */
 static void gte_compose_view(ShGteMat *out, const ShGteView *G,
                             const int16_t RmQ12[3][3], const int tmQ8[3]) {
     /* worldMat.t -= VwCrdVwMat.t (vw_calc.c:415-417) — then the s16 IR
@@ -264,7 +269,7 @@ static void gte_compose_view(ShGteMat *out, const ShGteView *G,
      * extended — swanstation gte.cpp WriteRegister case 8..11) */
     int16_t tin[3];
     for (int i = 0; i < 3; i++)
-        tin[i] = (int16_t)(tmQ8[i] - G->camQ8[i]);
+        tin[i] = (int16_t)(int)((unsigned)tmQ8[i] - (unsigned)G->camQ8[i]);
     /* per column j: gte_ldclmv + gte_rtir + gte_stclmv — the rtir dot3
      * is MVMVA(mx=RT, mv=IR, tx=None, sf=1, lm=0): the tx=None zero_T form
      * of MulMatVec (gte.cpp:476-490,583-585), IR_i = clamp16(MAC_i >> 12)
@@ -352,9 +357,15 @@ static void gte_build_view(ShGteView *G, const mat4 *view, const v3 *camPos,
             if ((i == 1 || i == 2) != (j == 1 || j == 2)) v = -v;
             G->rt[i][j] = (int16_t)llrintf(v * 4096.0f);
         }
-    G->camQ8[0] = (int)floorf(camPos->x * 4096.0f) >> 4;
-    G->camQ8[1] = (int)floorf(-camPos->y * 4096.0f) >> 4;
-    G->camQ8[2] = (int)floorf(-camPos->z * 4096.0f) >> 4;
+    /* W81-a8: the raw (int)floorf is UB past INT_MAX (a hostile camera
+     * position of 1e20 m reaches here via an authored camdat track or a
+     * hostile DMS origin — W81-w2c: --cam and the GLB camera tables are
+     * themselves |v|<=1e5-guarded, sh1_main.c:2041/sh1_scene.c:1131) —
+     * the sh_f2i_sat saturated form (the w64-s2 cvt.w.s model) is
+     * value-identical in range and defined on any input. */
+    G->camQ8[0] = sh_f2i_sat(floorf(camPos->x * 4096.0f)) >> 4;
+    G->camQ8[1] = sh_f2i_sat(floorf(-camPos->y * 4096.0f)) >> 4;
+    G->camQ8[2] = sh_f2i_sat(floorf(-camPos->z * 4096.0f)) >> 4;
     int h = (int)floorf(geomScreenH + 0.5f);
     if (h < 0) h = 0;
     if (h > 0xFFFF) h = 0xFFFF;
@@ -375,7 +386,10 @@ static void gte_build_view(ShGteView *G, const mat4 *view, const v3 *camPos,
  * THE FEED: the s16 Q8 world position split at a per-axis 64 m Q8 anchor
  * A = p & ~16383 (W80-a1's anchor discipline: p - A in [0, 16384) Q8,
  * always inside the s16 vertex register; the anchor shifts the feed and
- * the translation by the same integer, so the MAC is anchor-invariant);
+ * the translation by the same integer, so the MAC is anchor-invariant —
+ * EXACT because the shift is a multiple of 2^14 Q8: R_i*(k*2^14) is
+ * always a multiple of 4096 = 2^12, so the truncating >>12 store of the
+ * rtirtr compose cancels it exactly (W81-a2));
  * the translation TR_i = (R_ws[i] . (A - cam)) >> 12 — the truncating >>12
  * of Vw_MultiplyAndTransformMatrix's gte_rtirtr store (vw_calc.c:277-280,
  * the Q8 view-space form). NO s16 keep on (A - cam): the engine's keep
@@ -404,9 +418,21 @@ static void gte_rtps_world(int32_t *sx2Out, int32_t *sy2Out, int32_t *sz3Out,
     pQ8[1] = (int32_t)floorf(-wy * 256.0f);
     pQ8[2] = (int32_t)floorf(-wz * 256.0f);
     ShGteMat M;
+    /* W81-a2 (HIGH): the anchor/feed pass runs in its OWN loop BEFORE the
+     * matrix rows — the fused form read aQ8[1]/aQ8[2] inside iteration i==0
+     * (and aQ8[2] at i==1) before those slots were written: an
+     * uninitialized stack read that made M.tr[0]/M.tr[1] (and with them
+     * every world-point projection — snow/streak/splash/fire/TV/water —
+     * and the --ps1 PNG output) optimization-level-sensitive (gcc 14.2
+     * proves it: `-O2 -fsanitize=address,undefined` warns
+     * "sh1_render.c: 'aQ8' is used uninitialized"; -O0 vs -O2 renders
+     * differed in 0.04-2.8% of pixels; with this fix they are
+     * byte-identical at O0/O1/O2 on the full test set). */
     for (int i = 0; i < 3; i++) {
         aQ8[i] = pQ8[i] & ~16383;              /* the 64 m grid anchor */
         v[i] = (int16_t)(pQ8[i] - aQ8[i]);    /* [0, 16384) — s16-safe */
+    }
+    for (int i = 0; i < 3; i++) {
         M.rt[i][0] = G->rt[i][0];
         M.rt[i][1] = G->rt[i][1];
         M.rt[i][2] = G->rt[i][2];
@@ -668,7 +694,17 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
      *       the float path's M*v + t - cam (and the console's MAC shape
      *       for the identity-model statics, A cancels exactly) for ANY
      *       Q8-grid A — the anchor shifts the vertex and the translation
-     *       by the same integer, so only the s16 RANGE uses it. The
+     *       by the same integer, so only the s16 RANGE uses it. W81-a2
+     *       (exactness): the cancellation is exact only when R_i*A is a
+     *       multiple of 4096 (true for the 2^14-Q8 grid anchors of
+     *       gte_rtps_world, NOT for this centroid anchor): MAC_i =
+     *       ((R_i*(A+t-cam))>>12<<12) + R_i*(v-A) differs from the
+     *       console's ((R_i*(t-cam))>>12<<12) + R_i*v by (R_i*A mod
+     *       4096) — a bounded +-1 Q8 (4 mm) per axis, sub-pixel at draw
+     *       depth (<= 0.9/z px at H=224), the same class as the
+     *       documented baked-vert <= 0.5 Q8 residual. (A 2^14 snap of the
+     *       centroid anchor would make it exact but can push tinW past
+     *       the a4 s16 window for far items.) The
      *       rotation is float-folded into the feed (the s16 matrix
      *       compose gets identity): the baked verts already carry the
      *       authored static rotation in float, and the bind-replaced
@@ -741,14 +777,17 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
          * ipd2gltf.py:7293-7295 "engine meters"), so floorf(t*256) ==
          * Q12>>4 == the engine's Q12_TO_Q8 conversion EXACTLY (vw_main.c:
          * 59-61; a llrintf would sit 1 Q8 high for Q12 % 16 >= 8)         */
-        tmQ8[0] = (int)floorf(M->m[12] * 256.0f);
-        tmQ8[1] = (int)floorf(-M->m[13] * 256.0f);
-        tmQ8[2] = (int)floorf(-M->m[14] * 256.0f);
+        /* (W81-a8 companion: the tinQ8/tinW adds/subs below are spelled
+         * unsigned — the MIPS wrap — so the saturated INT_MAX/INT_MIN hostile
+         * values stay defined through the compose; bit-identical in range.) */
+        tmQ8[0] = sh_f2i_sat(floorf(M->m[12] * 256.0f));
+        tmQ8[1] = sh_f2i_sat(floorf(-M->m[13] * 256.0f));
+        tmQ8[2] = sh_f2i_sat(floorf(-M->m[14] * 256.0f));
         if (it->posedInst >= 0) {
             /* (a) the posed emission: LOCAL verts + the pose node t */
             gteLocalVerts = 1;
             for (int c = 0; c < 3; c++)
-                tinW[c] = tmQ8[c] - G->camQ8[c];
+                tinW[c] = (int)((unsigned)tmQ8[c] - (unsigned)G->camQ8[c]);
             gte_compose_view(&gm, G, RmQ12, tmQ8);
         } else {
             /* (b) the baked emission: WORLD verts — the anchor A = the
@@ -775,16 +814,27 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
                     gteAnchorM[c] =
                         floorf((mn[c] + mx[c]) * 0.5f * 256.0f) * (1.0f / 256.0f);
             }
-            anchorQ8[0] = (int)llrintf(gteAnchorM[0] * 256.0f);
-            anchorQ8[1] = -(int)llrintf(gteAnchorM[1] * 256.0f);
-            anchorQ8[2] = -(int)llrintf(gteAnchorM[2] * 256.0f);
+            /* W81-a8: the raw (int)llrintf is the unspecified/UB
+             * out-of-range float->int family on hostile far verts — the
+             * same w64-s2 saturated idiom the billboard anchor above
+             * (:604-606) already uses; floorf(x+0.5) == llrintf(x) for
+             * every in-range value (gteAnchorM*256 is exactly integral).
+             * W81-w2c: the axis negation rides INSIDE the float (the
+             * engine-axis value is -y*256 — the same form as tmQ8 below)
+             * — negating the SATURATED result was -INT_MIN (signed
+             * overflow, UBSAN-reproduced on a hostile far-negative-Y
+             * scale GLB); floorf(-x*256+0.5) == -llrintf(x*256) for
+             * every in-range integral x, and saturates defined.        */
+            anchorQ8[0] = sh_f2i_sat(floorf(gteAnchorM[0] * 256.0f + 0.5f));
+            anchorQ8[1] = sh_f2i_sat(floorf(-gteAnchorM[1] * 256.0f + 0.5f));
+            anchorQ8[2] = sh_f2i_sat(floorf(-gteAnchorM[2] * 256.0f + 0.5f));
             static const int16_t kIdentQ12[3][3] = {
                 {4096, 0, 0}, {0, 4096, 0}, {0, 0, 4096}};
             int tinQ8[3];
             for (int c = 0; c < 3; c++)
-                tinQ8[c] = anchorQ8[c] + tmQ8[c];
+                tinQ8[c] = (int)((unsigned)anchorQ8[c] + (unsigned)tmQ8[c]);
             for (int c = 0; c < 3; c++)
-                tinW[c] = tinQ8[c] - G->camQ8[c];
+                tinW[c] = (int)((unsigned)tinQ8[c] - (unsigned)G->camQ8[c]);
             gte_compose_view(&gm, G, kIdentQ12, tinQ8);
         }
         /* W80-a4 — THE s16 TIN WINDOW (the console's never-wraps contract,

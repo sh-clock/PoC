@@ -1145,6 +1145,25 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                       ? 0 : 8;   /* Q12(-92.0)= -376832, Q12(0.5)=2048,
                                    Q12(8.1)=33177 (truncating TO_FIXED) */
             mat4 view = mat4_view_from_quat(cam->pos, cam->q);
+            /* W81-a2 (MED): the console projects EVERY ripple corner through
+             * gte_rtpt (map5_s00.c:181-185 gte_ldv3c/rtpt/stsxy3c + stsz3 —
+             * the site gte_rtps_world's own banner cites) — under R->opts.ps1
+             * the fixed-point ShGteView is built the same way
+             * sh1x_school_water_draw builds its own (the same camera, the
+             * same 112*proj[1][1] H), and the mesh/sprite corners below run
+             * the console's own rtps (integer SXY2 + Q8 SZ3); the float
+             * emulation (the w5/w8 F16 family form) stays the --modern
+             * path. Keeps ONE frame from mixing GTE-quantized and float
+             * projections under --ps1 (the ripple OT buckets and the
+             * dsum-based culls now read the console's own integers). */
+            ShGteView rgv, *rg = NULL;
+            if (R->opts.ps1) {
+                float aspect = (float)fb->w / (float)fb->h;
+                mat4 proj = mat4_perspective(cam->fovDeg, aspect,
+                                             0.05f, 100.0f);
+                gte_build_view(&rgv, &view, &cam->pos, 112.0f * proj.m[5]);
+                rg = &rgv;
+            }
             /* V43 E-14-2: the mesh/sprite projections below are ENGINE px
              * (the GTE 320x224 screen) — scale to fb px with the SAME
              * factors the sibling FX use (the glint blit: fb->w/320,
@@ -1186,6 +1205,24 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                     for (int k = 0; k < 4; k++) {
                         /* engine (x, y-down 0.5, z) -> glTF (x, -y, -z) */
                         float gx = wx[k], gy = -0.5f, gz = -wzE[k];
+                        if (rg) {
+                            /* W81-a2: the console's own rtps of the corner
+                             * (map5_s00.c:181-185) — the PushSXY int pair
+                             * (already the [-1024,1023] saturation) + the
+                             * Q8 SZ3; NO cw/depth guard (the engine's own
+                             * sp78<=0 / >>3>=OT per-quad cull below is the
+                             * test — a behind corner is SZ3 0 -> dropped
+                             * there, the w77 no-near-clip stretch). */
+                            int32_t sx2, sy2, sz3;
+                            gte_rtps_world(&sx2, &sy2, &sz3, rg, gx, gy, gz);
+                            float dz = (float)sz3 * (1.0f / 256.0f);
+                            if (k == 0) d0 = dz;  /* sp78[i][j], cull corner */
+                            dsum += dz;
+                            if (k == 0) { m0xe = sx2; m0ye = sy2; }
+                            sxq[k] = (int)(sx2 * fxpX) + (int)(fb->w / 2);
+                            syq[k] = (int)(sy2 * fxpY) + (int)(fb->h / 2);
+                            continue;
+                        }
                         float px = view.m[0] * gx + view.m[4] * gy + view.m[8] * gz + view.m[12];
                         float py = view.m[1] * gx + view.m[5] * gy + view.m[9] * gz + view.m[13];
                         float pz = view.m[2] * gx + view.m[6] * gy + view.m[10] * gz + view.m[14];
@@ -1203,8 +1240,9 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                         if (mqx < -1024) mqx = -1024; else if (mqx > 1023) mqx = 1023;
                         /* V48 (W-audit B): engine y-DOWN screen — negate
                          * the glTF view py (the ripple mesh + sprites are
-                         * the same FX family; latent: no ripple room in
-                         * the current GLB corpus, fixed for parity)   */
+                         * the same FX family; the "no ripple room" note is
+                         * STALE — waterRipple ships in DR0000/DR01FE/DR0100/
+                         * DRFD00 and the draw runs from the gate region) */
                         int mqy = (int)floorf(-py * iv);
                         if (mqy < -1024) mqy = -1024; else if (mqy > 1023) mqy = 1023;
                         if (k == 0) { m0xe = mqx; m0ye = mqy; }
@@ -1282,6 +1320,23 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                 float wzE[4] = { ez + sM, ez + sM, ez - sM, ez - sM };
                 for (int k = 0; k < 4; k++) {
                     float gx = wx[k], gy = -0.5f, gz = -wzE[k];
+                    if (rg) {
+                        /* W81-a2: the console's own rtps of the corner
+                         * (map5_s00.c:127-131 gte_ldv0/rtps/stsxy -> the
+                         * field_144 SXY the ±200/±160 cull reads) — the
+                         * PushSXY int pair + the Q8 SZ3; no cw/depth guard
+                         * (the sprite's own z cull below is the test). */
+                        int32_t sx2, sy2, sz3;
+                        gte_rtps_world(&sx2, &sy2, &sz3, rg, gx, gy, gz);
+                        dsum += (float)sz3 * (1.0f / 256.0f);
+                        sxq[k] = (int)(sx2 * fxpX) + (int)(fb->w / 2);
+                        syq[k] = (int)(sy2 * fxpY) + (int)(fb->h / 2);
+                        if (k == 3) {
+                            pxi3 = sx2;   /* engine px — the ±200/±160 cull */
+                            pyi3 = sy2;
+                        }
+                        continue;
+                    }
                     float px = view.m[0] * gx + view.m[4] * gy + view.m[8] * gz + view.m[12];
                     float py = view.m[1] * gx + view.m[5] * gy + view.m[9] * gz + view.m[13];
                     float pz = view.m[2] * gx + view.m[6] * gy + view.m[10] * gz + view.m[14];
