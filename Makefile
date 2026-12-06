@@ -8,7 +8,10 @@ CFLAGS  ?= -O2 -std=c99 -Wall -Wextra -Wno-unused-parameter
 LDFLAGS ?= -lm
 
 SRC = src/fog_poc.c
-# The 26 unity-build components the stub #includes, in stub include order.
+# The unity-build components the stub #includes, in stub include order.
+# (W81-a8: the count in this comment went stale twice — stated 26 while the
+# list carried 27 after the 8fbbdfb3e0 DMS commit, then 28 after MapDataRun;
+# the count is dropped for good; see Makefile.mingw for the same fix.)
 # (W68-a1: since the W66/W67 core separation these are the engine's real
 # sources — the stub itself never changes, so without them as prerequisites
 # NO component edit ever triggered a rebuild: make silently served a stale

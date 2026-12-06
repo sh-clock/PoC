@@ -2231,9 +2231,10 @@ int main(int argc, char **argv) {
              * R = playback frames per SECOND of wall time (the decomp's own
              * Event_CutsceneTimerAdvance doc: "Rate of timer advancement in
              * DMS frames per second"); default 1.0 = the formula's neutral
-             * rate literal. */
-            cutRate = atof(argv[++i]);
-            if (!isfinite(cutRate) || cutRate <= 0.0 || cutRate > 1000.0) {
+             * rate literal. W81-a3: cli_dbl (the file's own strict parse —
+             * raw atof accepted trailing junk, e.g. --cutscene-rate 12abc
+             * silently read as 12). */
+            if (!cli_dbl(argv[++i], &cutRate) || cutRate <= 0.0 || cutRate > 1000.0) {
                 fprintf(stderr, "bad --cutscene-rate %s (must be > 0 and "
                         "finite, <= 1000)\n", argv[i]);
                 return 1;

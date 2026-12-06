@@ -40,6 +40,13 @@
  * shift of a NEGATIVE Q8 position (a camera below the origin) is UB in
  * ISO C, and the bit pattern is identical mod 2^32 (UBSan-clean). */
 #define DMS_FP_FROM(x, shift) ((x) >> (shift))
+/* W81-a3: the engine's s32 add wraps on MIPS (dms.c:115-117/164-171 compute
+ * kf + origin in int); the uint32_t intermediate spells that wrap without the
+ * ISO-C signed-overflow UB — same idiom as DMS_Q8_TO_Q12/Q12_ANGLE_NORM_S. A
+ * hostile file with origin near INT32_MAX would otherwise trip UBSan
+ * (verified: origin.vz = 0x7FFFFFFF + a positive kf raised "signed integer
+ * overflow" at the old `pos[i] + d->origin[i]` sites). */
+#define DMS_S32_ADD(a, b) ((int32_t)((uint32_t)(a) + (uint32_t)(b)))
 #define DMS_Q12_ANGLE_NORM_S(angle) \
     ((int32_t)((((uint32_t)(angle)) & 0xFFFu) << 20) >> 20)
 /* ^ VERBATIM Q12_ANGLE_NORM_S (fixed_point.h:489) is (((angle) << 20) >> 20)
@@ -50,8 +57,10 @@
  * by dms_crosscheck.py's exact-32-bit Python model). The uint32_t mask
  * spells the same wrap without the ISO-C UB of shifting a negative/
  * overflowing int left. */
-/* g_DeltaTime at the in-game rate: Q12_MULT(1052 hblanks, 1063 scale) >> 12
- * = 136 per 30 Hz tick (game_main.c:292, the W43 audit's "136 tick"); the
+/* g_DeltaTime at the in-game rate: Q12_MULT(526 hblanks, 1063 scale) >> 12
+ * = 136 per 30 Hz tick (game_main.c:130-134,292: 15780 hblanks/s / 30 = 526
+ * per tick; 526*1063>>12 = 136; 1052 is the 4-vblank STALL cap -> 273, the
+ * v43 E-09-4 stall tick, which the PoC's 2x-tick stall frame mirrors). The
  * PoC's 1/30 tick converts to the same 136 (truncation, TO_FIXED). */
 #define DMS_DT_Q12(dt) ((int32_t)((dt) * (float)(1 << DMS_Q12_SHIFT)))
 
@@ -328,13 +337,25 @@ static int16_t dms_rd_s16(const uint8_t *p, int i) {
     return (int16_t)(q[0] | (q[1] << 8));
 }
 
+/* W81-a3: the decomp's interpolate results are STORED through the s16 fields
+ * of s_DmsKeyframeCharacter/s_DmsKeyframeCamera (SVECTOR3, types.h:55-60;
+ * projectionDistance is q3_12 = s16, types.h:20) — i.e. every result is
+ * truncated to s16 on the way out (dms.c:130-137/204-215 assign the lerped
+ * int into those fields). For in-range values this is a no-op (Interpolating
+ * stays inside [min(a,c), max(a,c)] ⊂ s16); only the Ending-state
+ * extrapolation (alpha ∈ (4096, 8191]) can exceed s16 and then the engine
+ * WRAPS — the uint16_t intermediate spells that wrap without the ISO-C
+ * out-of-range-conversion UB, same idiom as DMS_Q8_TO_Q12 above. Verified
+ * byte-identical on OPEN/AMUSE1/PARK (the 3-file corpus never overflows). */
+#define DMS_S16_STORE(v) ((int32_t)(int16_t)(uint16_t)(v))
+
 /* dms.c:125-138 — the character keyframe lerp (Q8 positions, Q3.12 rot). */
 static void dms_character_keyframe_interpolate(int32_t posOut[3], int32_t rotOut[3],
                                                const uint8_t *k0, const uint8_t *k1,
                                                int32_t alphaQ12) {
     for (int i = 0; i < 3; i++) {
         int32_t a = dms_rd_s16(k0, i), c = dms_rd_s16(k1, i);
-        posOut[i] = a + DMS_Q12_MULT_PRECISE(c - a, alphaQ12);
+        posOut[i] = DMS_S16_STORE(a + DMS_Q12_MULT_PRECISE(c - a, alphaQ12));
         int32_t ra = dms_rd_s16(k0, 3 + i), rc = dms_rd_s16(k1, 3 + i);
         rotOut[i] = dms_angle_lerp(ra, rc, alphaQ12);
     }
@@ -355,7 +376,7 @@ static void dms_character_transform_get_by_idx(int32_t posQ12[3], int32_t rotQ12
     /* dms.c:115-117: Q8_TO_Q12(kf + origin) — the origin is ADDED at raw Q8
      * (the keyframe and the origin share the Q8 unit), then shifted Q12. */
     for (int i = 0; i < 3; i++)
-        posQ12[i] = DMS_Q8_TO_Q12(pos[i] + d->origin[i]);
+        posQ12[i] = DMS_Q8_TO_Q12(DMS_S32_ADD(pos[i], d->origin[i]));
     for (int i = 0; i < 3; i++) rotQ12[i] = rot[i];
 }
 
@@ -367,13 +388,13 @@ static int32_t dms_camera_keyframe_lerp(int32_t posOut[3], int32_t lookOut[3],
                                         int32_t alphaQ12) {
     for (int i = 0; i < 3; i++) {
         int32_t a = dms_rd_s16(k0, i), c = dms_rd_s16(k1, i);
-        posOut[i] = a + DMS_Q12_MULT_PRECISE(c - a, alphaQ12);
+        posOut[i] = DMS_S16_STORE(a + DMS_Q12_MULT_PRECISE(c - a, alphaQ12));
         a = dms_rd_s16(k0, 3 + i); c = dms_rd_s16(k1, 3 + i);
-        lookOut[i] = a + DMS_Q12_MULT_PRECISE(c - a, alphaQ12);
+        lookOut[i] = DMS_S16_STORE(a + DMS_Q12_MULT_PRECISE(c - a, alphaQ12));
     }
     *unusedAngle = dms_angle_lerp(dms_rd_s16(k0, 6), dms_rd_s16(k1, 6), alphaQ12);
     int32_t p0 = dms_rd_s16(k0, 7), p1 = dms_rd_s16(k1, 7);
-    *projOut = p0 + DMS_Q12_MULT_PRECISE(p1 - p0, alphaQ12);
+    *projOut = DMS_S16_STORE(p0 + DMS_Q12_MULT_PRECISE(p1 - p0, alphaQ12));
     return *projOut;
 }
 
@@ -390,8 +411,8 @@ static int32_t dms_camera_targets_get(int32_t posQ12[3], int32_t lookQ12[3],
     dms_camera_keyframe_lerp(pos, look, &unusedAngle, &proj, k0, k1, alphaQ12);
     /* dms.c:164-171: the origin added at raw Q8, then shifted Q12. */
     for (int i = 0; i < 3; i++) {
-        posQ12[i] = DMS_Q8_TO_Q12(pos[i] + d->origin[i]);
-        lookQ12[i] = DMS_Q8_TO_Q12(look[i] + d->origin[i]);
+        posQ12[i] = DMS_Q8_TO_Q12(DMS_S32_ADD(pos[i], d->origin[i]));
+        lookQ12[i] = DMS_Q8_TO_Q12(DMS_S32_ADD(look[i], d->origin[i]));
     }
     return proj;
 }
@@ -503,11 +524,19 @@ static int sh1_dms_dump_csv(const Sh1Dms *d, const char *path) {
         for (int a = 0; a < d->charaCount; a++) {
             int32_t cp[3], cr[3];
             /* the by-NAME call — the drivers' own API (e.g. "HERO"/"MSB"/
-             * "LIGH(T)" — Dms_CharacterTransformGet, dms.c:54-77) */
-            if (!dms_character_transform_get(cp, cr, d->charas[a].name, t, d)) {
-                fprintf(fp, "# '%s' not found (engine: zeroed + debug text)\n",
-                        d->charas[a].name);
-                continue;
+             * "LIGH(T)" — Dms_CharacterTransformGet, dms.c:54-77). W81-a8:
+             * the name is looked up in the SAME table it came from, so it
+             * can never miss — but the lookup resolves the FIRST 4-char
+             * match (strncmp 4 — the on-disc format has no uniqueness
+             * constraint), so a file whose entries share a name would
+             * emit the FIRST entry's TRS under every duplicate's row;
+             * fall back to the by-index call for those (a is always
+             * valid) so the row keeps reporting THIS entry's TRS — the
+             * dump's own one-row-per-actor contract. */
+            if (dms_character_get_idx_by_name(d->charas[a].name, d) == a) {
+                dms_character_transform_get(cp, cr, d->charas[a].name, t, d);
+            } else {
+                dms_character_transform_get_by_idx(cp, cr, a, t, d);
             }
             fprintf(fp, "%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%.4f,%s,"
                         "%.6f,%.6f,%.6f,%.4f,%.4f,%.4f\n",
