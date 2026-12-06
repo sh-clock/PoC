@@ -20,6 +20,9 @@ typedef struct {
     const Snow *snow;            /* NULL = no snow (tim view / disabled)  */
     const Fire *fire;            /* W77: NULL = no fire particle family   */
     const Glass *glass;          /* W82: NULL = no glass particle family  */
+    Acid *acid;                  /* W83: NULL = no acid particle family (mutable: the
+                                 * collect's c == 0 verdict sets killNext)  */
+    const Smoke *smoke;          /* W83: NULL = no smoke particle family  */
 } Renderer;
 
 /* debug helper for the flake dump: is the flake center occluded? */
@@ -1615,7 +1618,12 @@ typedef struct {
     int sheet;                            /* W82: 0 = FIRE sheet, 1 = GLASS sheet
                                              * (g_glassTexIdx / g_glassTexClut[16],
                                              * the 64x64 shard grid; the blend is
-                                             * the glass tpage's ABR-1 = B + F/2) */
+                                             * the glass tpage's ABR-1 = B + F/2)
+                                             * W83: 2 = the ACID sheet (g_acidTexIdx /
+                                             * g_acidTexClut[clutRow], the BLOOD.TIM
+                                             * 2x2 glob grid, 2 clut rows), 3 = the
+                                             * SMOKE sheet (g_smokeTexIdx / g_smokeTexClut,
+                                             * the BLD.TIM 32x96 puff region) */
 } FireDraw;
 
 /* the PS1 semi-transparency modes on one 5-bit channel (B = framebuffer,
@@ -1671,6 +1679,8 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
                           float engScaleX, float engScaleY) {
     sh_firetex_default();
     if (fd->sheet == 1) sh_glasstex_default();     /* W82: the GLASS sheet */
+    if (fd->sheet == 2) sh_acidtex_default();      /* W83: the ACID sheet  */
+    if (fd->sheet == 3) sh_smoketex_default();     /* W83: the SMOKE sheet */
     int minx = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
     int maxx = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
     int miny = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
@@ -1712,8 +1722,12 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
     }
     int row = (fd->clutRow & 1);
     const int glassSheet = (fd->sheet == 1);
-    const int sheetW = glassSheet ? GLASS_TEX_W : FIRE_TEX_W;
-    const int sheetH = glassSheet ? GLASS_TEX_H : FIRE_TEX_H;
+    const int acidSheet  = (fd->sheet == 2);       /* W83 */
+    const int smokeSheet = (fd->sheet == 3);       /* W83 */
+    int sheetW = FIRE_TEX_W, sheetH = FIRE_TEX_H;
+    if (glassSheet) { sheetW = GLASS_TEX_W; sheetH = GLASS_TEX_H; }
+    else if (acidSheet) { sheetW = ACID_TEX_W; sheetH = ACID_TEX_H; }
+    else if (smokeSheet) { sheetW = SMOKE_TEX_W; sheetH = SMOKE_TEX_H; }
     for (int y = miny; y <= maxy; y++) {
         for (int x = minx; x <= maxx; x++) {
             long w0 = (long)(x1 - x) * (y2 - y) - (long)(x2 - x) * (y1 - y);
@@ -1735,6 +1749,12 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
             if (glassSheet) {
                 idx = g_glassTexIdx[v][u];
                 entry = g_glassTexClut[idx & 0xF];      /* clut 0x000E: ONE row */
+            } else if (acidSheet) {                     /* W83: clut 0x000E / 0x004E */
+                idx = g_acidTexIdx[v][u];
+                entry = g_acidTexClut[row][idx & 0xF];
+            } else if (smokeSheet) {                    /* W83: clut 0x0113: ONE row */
+                idx = g_smokeTexIdx[v][u];
+                entry = g_smokeTexClut[idx & 0xF];
             } else {
                 idx = g_fireTexIdx[v][u];
                 entry = g_fireTexClut[row][idx & 0xF];
@@ -1757,6 +1777,14 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
             if (fbb > 31) fbb = 31;
             int or5, og5, ob5;
             if (glassSheet) {
+                or5 = glass_abr(bp[0] >> 3, fr);
+                og5 = glass_abr(bp[1] >> 3, fg);
+                ob5 = glass_abr(bp[2] >> 3, fbb);
+            } else if (fd->sheet >= 2 && fd->ablend == 1) {
+                /* W83: the acid/smoke dark passes + the smoke puff ride tpage
+                 * 0x2D / 0x2B = ABR-1 = B + F/2 — the console mode 1 (the
+                 * glass blend); their ABR-2 passes (tpage 0x4D) take the
+                 * fire_abr mode-2 B - F branch below */
                 or5 = glass_abr(bp[0] >> 3, fr);
                 og5 = glass_abr(bp[1] >> 3, fg);
                 ob5 = glass_abr(bp[2] >> 3, fbb);
@@ -1823,7 +1851,8 @@ typedef struct {
     int bucket;              /* OT bucket = Q8 depth >> 3 (32/m, otShift 1) */
     int seq;                 /* engine add order (flakes first, then quads) */
     int kind;                /* 0 = quad, 1 = snow, 2/3/4 = rain, 5 = TV paint,
-                              * 7 = fire quad (W77; sheet 1 = the W82 glass quad) */
+                              * 7 = fire quad (W77; sheet 1 = the W82 glass quad,
+                              * sheet 2 / 3 = the W83 acid / smoke quads) */
     int item;                /* DrawItem index (kind 0)                     */
     int tri0;                /* first triangle's index offset (kind 0) / the
                               * TvQuad index (kind 5)                       */

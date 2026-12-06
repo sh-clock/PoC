@@ -33,6 +33,9 @@
 #include "sh1_glass.c"     /* W82 (glass): the GLASS particle family (glass.c) — after the fire
                           * (its own RNG/fixed-point helpers; forward-declares the
                           * TU's r2_ratan2 + sh1x_rot_matrix_zxy_neg like the rain) */
+#include "sh1_acid.c"      /* W83: the ACID family (acid.c) — the same post-pass
+                          * quad architecture as the fire/glass */
+#include "sh1_smoke.c"     /* W83: the SMOKE family (smoke.c) */
 #include "sh1_raster.c"
 #include "sh1_lens_flare.c"
 #include "sh1_render.c"

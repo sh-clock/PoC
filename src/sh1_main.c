@@ -280,6 +280,9 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         /* W82: the glass family restarts engine-fresh too (the break event
          * re-fires on the re-simulated 30 Hz grid from tick 0) */
         glass_reset(&A->glass);
+        /* W83: the acid + smoke families restart engine-fresh too */
+        acid_reset(&A->acid);
+        smoke_reset(&A->smoke);
         /* v41-ENGFX bug 3b: the fresh-session flashlight fade + the boot
          * dt=0 prime. The restart had been carrying the env's converged
          * flashlightIntensity (4096) while a fresh session ramps 0->4096
@@ -1485,6 +1488,8 @@ int main(int argc, char **argv) {
     int fireForced = -1;              /* W77: -1 CLI-silent (--fire / --no-fire) */
     unsigned fireSeed = FIRE_SEED_DEFAULT;   /* W77: --fire-seed            */
     int glassForced = -1;              /* W82: -1 CLI-silent (--glass / --no-glass) */
+    int acidForced = -1;               /* W83: -1 CLI-silent (--acid / --no-acid) */
+    int smokeForced = -1;              /* W83: -1 CLI-silent (--smoke / --no-smoke) */
     unsigned glassSeed = GLASS_SEED_DEFAULT;   /* W82: --glass-seed       */
     double glassBreakT = 0.0;          /* W82: --glass-break (seconds on the tick grid) */
     int glassAtSet = 0;                /* W82: --glass-at X,Y,Z (glTF metres, debug) */
@@ -1943,6 +1948,10 @@ int main(int argc, char **argv) {
          * it; the pane normal moves with it). */
         else if (!strcmp(a, "--no-glass")) { glassForced = 0; }
         else if (!strcmp(a, "--glass")) { glassForced = 1; }
+        else if (!strcmp(a, "--no-acid")) { acidForced = 0; }
+        else if (!strcmp(a, "--acid")) { acidForced = 1; }
+        else if (!strcmp(a, "--no-smoke")) { smokeForced = 0; }
+        else if (!strcmp(a, "--smoke")) { smokeForced = 1; }
         else if (!strcmp(a, "--glass-seed") && i + 1 < argc) {
             const char *v = argv[++i];
             char *end = NULL;
@@ -3721,6 +3730,26 @@ int main(int argc, char **argv) {
            A.glass.count, g_glassSeed, A.glass.nBreaks, A.glass.breakTick,
            g_glassAtSet ? " (debug --glass-at origin)" : "",
            g_glassTexSrc ? "SH1X.glassTex" : "glass_tim_data.h");
+    /* ---- W83: the ACID particle family (acid.c — the MAP4_S03 Twinfeeler
+     * / MAP4_S05 Floatstinger blood globs). Gated on the overlay binding
+     * (SH1X.env.overlay -> the verbatim acid config); --acid forces it on
+     * for the overlay (the test-render switch), --no-acid forces it off. */
+    acid_init(&A.acid, sc.sh1x.acidOverlay);
+    A.acid.enabled = sc.sh1x.acidOverlay >= 0;
+    if (acidForced >= 0) A.acid.enabled = acidForced && sc.sh1x.acidOverlay >= 0;
+    printf("[acid] %s (overlay=%s, buffer=%d, sheet=%s)\n",
+           A.acid.enabled ? "enabled" : "disabled",
+           sc.sh1x.acidOverlay == 0 ? "MAP4_S03" : sc.sh1x.acidOverlay == 1 ? "MAP4_S05" : "none",
+           A.acid.count, g_acidTexSrc ? "SH1X.acidTex" : "acid_tim_data.h");
+    /* ---- W83: the SMOKE particle family (smoke.c — the MAP1_S01 hand
+     * statue / the MAP6_S04 parasite cutscene). --smoke/--no-smoke force. */
+    smoke_init(&A.smoke, sc.sh1x.smokeOverlay);
+    A.smoke.enabled = sc.sh1x.smokeOverlay >= 0;
+    if (smokeForced >= 0) A.smoke.enabled = smokeForced && sc.sh1x.smokeOverlay >= 0;
+    printf("[smoke] %s (overlay=%s, buffer=%d, sheet=%s)\n",
+           A.smoke.enabled ? "enabled" : "disabled",
+           sc.sh1x.smokeOverlay == 0 ? "MAP1_S01" : sc.sh1x.smokeOverlay == 1 ? "MAP6_S04" : "none",
+           A.smoke.count, g_smokeTexSrc ? "SH1X.smokeTex" : "smoke_tim_data.h");
     /* the env light anchors to the virtual camera (HERO, per the task
      * spec); establish the initial env state (the engine runs
      * Gfx_EffectsUpdate on the first frame; dt = 0 keeps the flashlight
@@ -3870,6 +3899,13 @@ int main(int argc, char **argv) {
         Glass Gs = A.glass;
         Gs.ticksDone = 0; Gs.lastTickT = 0;
         glass_reset(&Gs);
+        /* W83: the acid + smoke copies for the deterministic shot */
+        Acid As = A.acid;
+        As.ticksDone = 0; As.lastTickT = 0;
+        acid_reset(&As);
+        Smoke Sm = A.smoke;
+        Sm.ticksDone = 0; Sm.lastTickT = 0;
+        smoke_reset(&Sm);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -3880,6 +3916,8 @@ int main(int argc, char **argv) {
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
         R.glass = Gs.enabled ? &Gs : NULL;
+        R.acid = As.enabled ? &As : NULL;     /* W83 */
+        R.smoke = Sm.enabled ? &Sm : NULL;    /* W83 */
         R.env = &Es;
         R.fog = &Es.fog;
         R2View Vr = A.r2;
@@ -3914,6 +3952,8 @@ int main(int argc, char **argv) {
             }
             if (Fs.enabled) fire_sync_live(&Fs, P.t);
             if (Gs.enabled) glass_sync_live(&Gs, P.t);   /* W82 */
+            if (As.enabled) acid_sync_live(&As, P.t);     /* W83 */
+            if (Sm.enabled) smoke_sync_live(&Sm, P.t);    /* W83 */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
@@ -4067,6 +4107,13 @@ int main(int argc, char **argv) {
         Glass Gs = A.glass;
         Gs.ticksDone = 0; Gs.lastTickT = 0;
         glass_reset(&Gs);
+        /* W83: the acid + smoke copies for the deterministic shot */
+        Acid As = A.acid;
+        As.ticksDone = 0; As.lastTickT = 0;
+        acid_reset(&As);
+        Smoke Sm = A.smoke;
+        Sm.ticksDone = 0; Sm.lastTickT = 0;
+        smoke_reset(&Sm);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -4077,6 +4124,8 @@ int main(int argc, char **argv) {
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
         R.glass = Gs.enabled ? &Gs : NULL;
+        R.acid = As.enabled ? &As : NULL;     /* W83 */
+        R.smoke = Sm.enabled ? &Sm : NULL;    /* W83 */
         R.env = &Es;
         /* v8 FIX (latent v7 shot-path bug): R.fog must follow the SIMULATED
          * env (Es), not the boot-state A.env.fog. For every v7-reachable
@@ -4129,6 +4178,8 @@ int main(int argc, char **argv) {
             }
             if (Fs.enabled) fire_sync_live(&Fs, P.t);
             if (Gs.enabled) glass_sync_live(&Gs, P.t);   /* W82 */
+            if (As.enabled) acid_sync_live(&As, P.t);     /* W83 */
+            if (Sm.enabled) smoke_sync_live(&Sm, P.t);    /* W83 */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */

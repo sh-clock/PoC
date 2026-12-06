@@ -16,6 +16,8 @@ typedef struct {
     Snow snow;               /* engine snow state (30Hz ticks)           */
     Fire fire;               /* W77: the fire particle family (30Hz ticks) */
     Glass glass;             /* W82: the glass particle family (30Hz ticks) */
+    Acid acid;               /* W83: the acid particle family (30Hz ticks) */
+    Smoke smoke;             /* W83: the smoke particle family (30Hz ticks) */
     ShEnv env;               /* v4: night/flashlight env (30Hz ticks)    */
     Frame fb;
     uint32_t *argb;          /* fb.w*fb.h; DIB / ZPixmap pixel layout    */
@@ -249,6 +251,17 @@ static CamPose live_advance(LiveApp *A, double dt) {
             else       glass_sync_live(&A->glass, A->play.t);
         }
         A->R.glass = A->glass.enabled ? &A->glass : NULL;
+        /* W83: the acid + smoke families tick on the same whole-tick grid */
+        if (A->acid.enabled) {
+            if (stall) acid_sync_live_stall(&A->acid, A->play.t);
+            else       acid_sync_live(&A->acid, A->play.t);
+        }
+        A->R.acid = A->acid.enabled ? &A->acid : NULL;
+        if (A->smoke.enabled) {
+            if (stall) smoke_sync_live_stall(&A->smoke, A->play.t);
+            else       smoke_sync_live(&A->smoke, A->play.t);
+        }
+        A->R.smoke = A->smoke.enabled ? &A->smoke : NULL;
         sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
         sh_env_sync_live(&A->env, A->play.t, cp.pos, cp.q, 0);
         /* v38 FIX (the RUN_SU0203.bat 'no fan spin' root cause): the
