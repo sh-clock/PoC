@@ -1,0 +1,101 @@
+{
+ "format": "camdat",
+ "version": 1,
+ "generatedBy": "W80 Water_Agent STEP-1 camera match",
+ "units": {
+  "length": "meters",
+  "angle": "degrees",
+  "time": "seconds",
+  "up": "+Y",
+  "handedness": "right-handed (glTF)"
+ },
+ "doc": "DR01FE STEP-1 matched cameras vs the 3 DuckStation sewer reference captures (fleet_w80/water/match/). Fixed tracks; boot with --no-camdat-env --flashlight --track N --userlight/--userlightrot from match/dr01fe_match.json (the userlight is CLI-only).",
+ "models": [
+  {
+   "file": "DR01FE.glb",
+   "addedAt": "2026-12-06",
+   "bounds": {
+    "min": [
+     38,
+     -2,
+     36
+    ],
+    "max": [
+     66,
+     6,
+     66
+    ]
+   },
+   "fogon": true,
+   "nighton": true,
+   "flashlighton": true,
+   "env": {
+    "pair": [
+     6,
+     3
+    ],
+    "weatherTarget": 4,
+    "bootWeather": -1,
+    "lensFlare": 0,
+    "flashlightOn": true,
+    "psxWobble": true,
+    "dither": true,
+    "particles": true,
+    "engine": true
+   },
+   "tracks": [
+    {
+     "id": "match_ref1",
+     "name": "DR01FE match ref1 (Silent Hill 2026-11-17-16-01-14.png)",
+     "type": "fixed",
+     "enabled": true,
+     "fovDeg": 53.1301,
+     "loopMode": "once",
+     "position": [
+      43.0,
+      1.52,
+      56.21
+     ],
+     "yawDeg": -19.7376,
+     "pitchDeg": -15.2005,
+     "yawSpeedDegS": 0,
+     "pitchSpeedDegS": 0
+    },
+    {
+     "id": "match_ref3",
+     "name": "DR01FE match ref3 (Silent Hill 2026-11-17-16-09-32.png)",
+     "type": "fixed",
+     "enabled": true,
+     "fovDeg": 53.1301,
+     "loopMode": "once",
+     "position": [
+      55.5073,
+      4.25,
+      53.1875
+     ],
+     "yawDeg": 104.3697,
+     "pitchDeg": -24.406,
+     "yawSpeedDegS": 0,
+     "pitchSpeedDegS": 0
+    },
+    {
+     "id": "match_ref2",
+     "name": "DR01FE match ref2 (Silent Hill 2026-11-17-16-09-30.png)",
+     "type": "fixed",
+     "enabled": true,
+     "fovDeg": 53.1301,
+     "loopMode": "once",
+     "position": [
+      49.0,
+      1.6,
+      63.7
+     ],
+     "yawDeg": -0.0,
+     "pitchDeg": -15.8431,
+     "yawSpeedDegS": 0,
+     "pitchSpeedDegS": 0
+    }
+   ]
+  }
+ ]
+}
