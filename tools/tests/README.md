@@ -17,6 +17,7 @@ needed to build or run the renderer.
 | `pngstat.py` | PNG luminance/color statistics for render comparisons |
 | `camtest_tracks.json` | the 30-track corpus (all 8 types × look modes) used by the camera audits |
 | `fan_anim_check.py` | pixel proof the SH1X propAnims tick: two `--shot` renders one engine tick (1/30 s) apart with a frozen `--cam` — any diff is the prop anim (SU0203 FAN_HIDE) |
+| `clut_8bpp_decode_test.py` | W80 CLUT/4-8bpp gate: the ripper's 8bpp CLUT decode vs an independent swanstation fetch (`gpu_sw_backend.cpp:105-113` — low byte = even texel, the fixed 256-entry CLUT row; the cba row selects the block row, the 4bpp/C-twin model) on a synthetic TIM (incl. a 256x2 CLUT row-selection gate + the out-of-block 0x0000 model), shipped 8bpp `HAND.TIM`, plus a 4bpp regression gate |
 | `camtrack_fixcam_audit.mjs` | the W70/W72 fixcam end-to-end gate (the reconstructed session-local original, provenance in the header): the editor's one-click game camera carries the game-angle euler through eval + export + re-import |
 | `verify_v32_glbs.py` | the v32 corpus check: every ripped room GLB carries scene-level `extras.SH1X.propAnims` |
 | `special_case_gifs.py` | v32 special-case motion evidence: deterministic shot replays → palette GIFs + numpy frame diffs (motion proof, no VLM) |

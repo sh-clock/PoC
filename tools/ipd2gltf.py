@@ -3152,10 +3152,23 @@ def _anim_initial_poses(e, rng_seed="sh1x-v27"):
 
 
 # ---------------------------------------------------------------------------
-# TIM texture decoding (PS1 4bpp CLUT images)
+# TIM texture decoding (PS1 4bpp/8bpp CLUT images)
 # ---------------------------------------------------------------------------
 class TimFile:
-    """Parsed 4bpp CLUT TIM. Decodes palette variants on demand."""
+    """Parsed 4bpp/8bpp CLUT TIM. Decodes palette variants on demand.
+
+    W80 (the owner's CLUT/4-8bpp pipeline item): 8bpp CLUT TIMs decode
+    with the PS1 GPU's own fetch semantics — swanstation
+    gpu_sw_backend.cpp:105-113 (GPUTextureMode::Palette8Bit):
+    halfword = VRAM(tpage_x + u/2, tpage_y + v), byte = hw >> ((u%2)*8)
+    (LOW byte = the EVEN texel), CLUT entry = VRAM(clut_x + index,
+    clut_y) — a single FIXED 256-entry row (the 8bpp lookup never steps
+    to another row; x alone wraps % VRAM_WIDTH, gpu_sw_backend.cpp:111
+    — a row-base near the right edge wraps WITHIN the row).  The C
+    twin's own TIM viewer has decoded 8bpp this way since V43 E-17-2
+    (sh1_tim_viewer.c:102-114); this closes the same gap on the ripper
+    side.  Direct-color TIMs (bpp 2/3) stay unsupported (SH1 room packs
+    never reference them; a CLUT block is required)."""
 
     def __init__(self, name, data):
         self.name = name
@@ -3170,8 +3183,10 @@ class TimFile:
         self.has_clut = bool((self.flags >> 3) & 1)
         if not self.has_clut:
             raise ValueError("TIM has no CLUT (direct-color TIMs unsupported)")
-        if self.bpp != 0:
-            raise ValueError(f"TIM bpp={self.bpp} (only 4bpp supported)")
+        if self.bpp not in (0, 1):
+            raise ValueError(
+                f"TIM bpp={self.bpp} (4bpp/8bpp CLUT only; direct-color "
+                f"TIMs unsupported)")
         self.clut_len = u32(data, 8)
         self.clut_x, self.clut_y = u16(data, 12), u16(data, 14)
         self.clut_w, self.clut_h = u16(data, 16), u16(data, 18)
@@ -3181,7 +3196,8 @@ class TimFile:
         self.img_x, self.img_y = u16(data, io + 4), u16(data, io + 6)
         self.img_w, self.img_h = u16(data, io + 8), u16(data, io + 10)
         self.img_data = data[io + 12:io + 12 + self.img_w * 2 * self.img_h]
-        self.width = self.img_w * 4        # pixels
+        # texel width: 4bpp packs 4 texels/halfword, 8bpp packs 2
+        self.width = self.img_w * (4 if self.bpp == 0 else 2)
         self.height = self.img_h
         if len(self.clut_data) < self.clut_w * 2 * self.clut_h:
             self.problems.append("CLUT truncated")
@@ -3189,14 +3205,47 @@ class TimFile:
             self.problems.append("image data truncated")
 
     def palette(self, cba):
-        """Return the 16-entry palette (u16 array) selected by a pack's cba field."""
+        """Return the palette (u16 array) selected by a pack's cba field.
+
+        Both bpp: the cba's (px, py) selects the ROW py of the CLUT block
+        (the game's cba is block-relative — every shipped room TIM's CLUT
+        block loads at VRAM (0,0) and the pack cbas carry px=0, py=0..15,
+        e.g. THRF9FD's THR7201F rows 0..13; the C twin sh1_tim_viewer.c:54-58
+        indexes the same block rows).  The hardware LOOKUP is then one FIXED
+        row — GetPixel(XBase + index, YBase), x alone wrapping % VRAM_WIDTH
+        (swanstation gpu_sw_backend.cpp:101/:112) — the 16/256 entries never
+        step into the next row.  4bpp reads 16 entries (legacy-identical);
+        8bpp (W80) reads up to 256.  An 8bpp row py outside the block or a
+        256-entry read past the block's right edge reads NEIGHBOR VRAM on
+        hardware; here it is 0x0000 (the same stale-VRAM-models-as-0 choice
+        as the TV-paint plane, sh1_scene.c sh_tvpaint_vram) and reported
+        loudly.  (Shipped 8bpp census: 141/142 TIMs carry exactly one 256x1
+        row; the one 256x2 is COLORS.TIM.)"""
         px = (cba & 0x3F) << 4
         py = (cba & 0x7FC0) >> 6
-        off = py * self.clut_w * 2 + px * 2     # VRAM-linear (legacy-identical)
-        if off + 32 > len(self.clut_data):
-            raise ValueError(f"palette ({px},{py}) outside CLUT "
-                             f"({self.clut_w}x{self.clut_h})")
-        return struct.unpack_from("<16H", self.clut_data, off), py
+        if self.bpp == 0:
+            off = py * self.clut_w * 2 + px * 2  # VRAM-linear (legacy-identical)
+            if off + 32 > len(self.clut_data):
+                raise ValueError(f"palette ({px},{py}) outside CLUT "
+                                 f"({self.clut_w}x{self.clut_h})")
+            return struct.unpack_from("<16H", self.clut_data, off), py
+        # 8bpp: the packet's row py of the block, the fixed-row fetch
+        if px + 256 > self.clut_w:
+            self.problems.append(
+                f"8bpp cba clut x {px} + 256 > CLUT width {self.clut_w} - "
+                f"entries past the block read neighbor VRAM on hardware, "
+                f"decoded as 0x0000")
+        if py >= self.clut_h:
+            self.problems.append(
+                f"8bpp cba clut row {py} outside the CLUT block "
+                f"({self.clut_w}x{self.clut_h}) - hardware reads a "
+                f"neighbor VRAM row; decoded as 0x0000")
+            return (0,) * 256, py
+        off = py * self.clut_w * 2 + px * 2
+        n = max(0, min(256, self.clut_w - px))
+        entries = (struct.unpack_from(f"<{n}H", self.clut_data, off)
+                   if n > 0 else ())
+        return tuple(entries) + (0,) * (256 - len(entries)), py
 
     def decode(self, palette, stp):
         """Decode full image with given palette; PS1 alpha rules (legacy-identical).
@@ -3205,16 +3254,26 @@ class TimFile:
         stp=1 : 0x0000 -> 0 ; 0x8000 -> 127 ; STP bit set -> 127 ; else 255
         Color 5->8 bit conversion uses PS1 DAC bit replication (v<<3 | v>>2);
         DEVIATION from legacy which truncated v*8.226 (loses the top level: 31->254).
+        8bpp (W80): 2 texels per halfword — LOW byte = the even texel,
+        high byte the odd (swanstation (u%2)*8 select, gpu_sw_backend.cpp:110;
+        the C twin sh1_tim_viewer.c:112-114, V43 E-17-2).
         """
         h, w = self.height, self.width
         img = np.frombuffer(self.img_data, dtype=np.uint8)
-        if img.size < w // 2 * h:
-            img = np.pad(img, (0, w // 2 * h - img.size))
-        img = img[: w // 2 * h].reshape(h, w // 2)
-        # 4bpp: low nibble first (even x), high nibble second (odd x)
-        idx = np.empty((h, w), dtype=np.uint8)
-        idx[:, 0::2] = img & 0x0F
-        idx[:, 1::2] = img >> 4
+        if self.bpp == 0:
+            if img.size < w // 2 * h:
+                img = np.pad(img, (0, w // 2 * h - img.size))
+            img = img[: w // 2 * h].reshape(h, w // 2)
+            idx = np.empty((h, w), dtype=np.uint8)
+            # 4bpp: low nibble first (even x), high nibble second (odd x)
+            idx[:, 0::2] = img & 0x0F
+            idx[:, 1::2] = img >> 4
+        else:
+            # 8bpp: one texel per byte — the little-endian halfword makes
+            # byte j the index of texel j directly (low byte = even texel)
+            if img.size < w * h:
+                img = np.pad(img, (0, w * h - img.size))
+            idx = img[: w * h].reshape(h, w).copy()
         pal = np.array(palette, dtype=np.uint16)
         c = pal[idx]                                    # h x w u16 colors
         r5 = (c & 0x001F).astype(np.uint8)
