@@ -2088,6 +2088,14 @@ int main(int argc, char **argv) {
             }
         }
         else if (!strcmp(a, "--fp-dump") && i + 1 < argc) fpDumpPath = argv[++i];
+        else if (!strcmp(a, "--map-data-debug")) {
+            /* W80 (MapDataRun): the SH1X.mapData debug overlay — the
+             * collision trigger rects / speed zones / map points +
+             * event trigger shapes / the exec'd chara spawn instances
+             * at the decomp world positions (src/sh1_mapdata.c; the
+             * findings: fleet_w80/mapdatarun_findings.md). */
+            g_mapdataDebug = 1;
+        }
         else if (!strcmp(a, "--fixcam") && i + 1 < argc) {
             /* v50 (W70): boot the game's OWN fixed camera N (the decomp
              * g_MapOverlayHdr.cameraPaths tables — SH1X.cameras.
@@ -2285,6 +2293,11 @@ int main(int argc, char **argv) {
                    "                    53.2,50.0,0.7,50.6,53.1301 — the copy-paste-\n"
                    "                    safe camera_roads.py output form)\n"
                    "  --fixcam N         boot the game's own Nth fixed camera (SH1X.cameras)\n"
+                   "  --map-data-debug   W80: the SH1X.mapData overlay — the collision\n"
+                   "                     trigger rects, the speed zones (the run-cap\n"
+                   "                     hints), the map points + event trigger shapes,\n"
+                   "                     and the chara spawn instances at the decomp\n"
+                   "                     world positions (tools/gen_map_data.py data)\n"
                    "  --shot t=S,file=F.png  deterministic still at track time S\n"
                    "                        (simulates a 60fps playback session from t=0,\n"
                    "                        including the camdat turn filter)\n"
@@ -2584,6 +2597,11 @@ int main(int argc, char **argv) {
     /* ---- load the scene DIRECTLY from the GLB ---- */
     Scene sc;
     if (!scene_load_glb(&sc, glbPath)) { free(glbPathOwned); return 1; }
+    /* W80 (MapDataRun): the --map-data-debug plane anchor — the MAIN
+     * room's own floor, captured BEFORE the mapLink neighbor merge
+     * extends sc.bounds (a merged neighbor at another level would sink
+     * the overlay plane under the room; src/sh1_mapdata.c). */
+    g_mapdataPlaneY = sc.bounds.bmin.y;
     {   /* v27 mapLink: merge the present neighbor GLBs (silent no-op when
          * the files are absent; interior rooms never stream) */
         int nb = sh1x_load_neighbors(&sc, glbPath);
@@ -2601,6 +2619,21 @@ int main(int argc, char **argv) {
      * map). GLBs without a waterRipple anim consume NOTHING (the loop
      * finds no driver-21 entry) — shipped rooms are unaffected. */
     sh1x_water_ripple_spawn(&sc.sh1x);
+    /* W80 (MapDataRun): the chara spawn exec — Game_NpcRoomInitSpawn's
+     * slot derivation (npc_main.c:58-161) placing the ACTOR INSTANCES
+     * engine-fresh (charaId/group resolve, stateStep = the spawn flags,
+     * the slot bit, position + heading), minus the gameplay-only gates
+     * (the 22 m player proximity, the difficulty) — src/sh1_mapdata.c.
+     * A render engine has no player; the instances feed the
+     * --map-data-debug overlay markers. */
+    sh1x_mapdata_spawn_exec(&sc.sh1x);
+    if (sc.sh1x.mapData.hasMapData) {
+        const Sh1xMapData *md = &sc.sh1x.mapData;
+        printf("mapData: %s [%s] %d pts, %d ct, %d ev, %d spawns"
+               " (%d inst), %d zones\n",
+               md->overlay, md->mapType, md->nPoints, md->nCollTriggers,
+               md->nEvents, md->nSpawns, md->nSpawnInst, md->nSpeedZones);
+    }
     /* v50 (W70): --fixcam N — the game's own fixed camera from the GLB's
      * SH1X.cameras.fixedAngles (the decomp g_MapOverlayHdr.cameraPaths
      * tables). The same override path --cam fills (useFixed); the camera

@@ -126,6 +126,145 @@ typedef struct {
                                      * in-game)                           */
 } Sh1xCam;
 #define SH1X_MAX_FIXED_CAMS 32      /* largest overlay FIX_ANG table: 26 (map0_s00, the VER_USA build — the un-gated pre-W70-audit parse counted 28 incl. 2 PAL-only entries) */
+/* ---- W80 (MapDataRun): SH1X.mapData — the decomp map-overlay tables
+ * packed in the VERBATIM decomp layouts (include/bodyprog/map/map.h +
+ * include/bodyprog/collision/trigger.h; the full runtime-consumption
+ * model: fleet_w80/mapdatarun_findings.md). The data side is W76-W78
+ * (tools/gen_map_data.py -> tools/map_data_table.json -> the GLB's
+ * scenes[0].extras.SH1X.mapData); this is the parse into engine state.
+ * The units are the decomp's own: positions q19_12 (meters<<12, decomp
+ * world frame — the GLB's vertices are the SAME world mapped (x,-y,-z),
+ * so a consumer draws mapData at glTF (X, y, -Z)). */
+#define SH1X_MAX_MAP_POINTS     256 /* largest table: MAP7_S02's 220 points */
+#define SH1X_MAX_COLL_TRIGGERS  200 /* COLLISION_TRIGGER_COUNT_MAX, map.h:11 */
+#define SH1X_MAX_SPEED_ZONES     16 /* largest per-type table: HU's 10 */
+#define SH1X_MAX_MAP_EVENTS     260 /* largest table: MAP7_S02's 251 records */
+#define SH1X_MAX_EVENT_FUNCS     64 /* largest table: MAP7_S01's 47 */
+#define SH1X_MAX_EVENT_TOKEN     64 /* longest token: EventFlag_MapMark_AltHospital1F_ExaminationMedicineArrows (57) */
+#define SH1X_MAX_CHARA_GROUPS     4 /* CHARA_GROUP_COUNT, chara.h:16 */
+#define SH1X_MAX_CHARA_SPAWNS    32 /* charaSpawnInfos[2][16], map.h:553 */
+/* s_MapPoint2d (map.h:365-376, 12 B): q19_12 positionX @0, the packed
+ * @4 u32 (paperMapIdx:5 | field_4_5:4 | loadingScreenId:3 | unused:4 |
+ * triggerParam0:8 (q24_8 — usually a Q8_ANGLE) | triggerParam1:8), q19_12
+ * positionZ @8. triggerParam0/1 are OVERLOADED by the referencing event's
+ * triggerType (events_main.c:119-134 TouchAabb half-extents x0.25 m;
+ * :283-284/:309-310 the OBB angle q0_8 / length). */
+typedef struct {
+    int x, z;                       /* positionX/positionZ, q19_12 raw */
+    unsigned packed4;               /* the @4 u32 verbatim (see above) */
+    char paperMap[SH1X_MAX_EVENT_TOKEN]; /* the PaperMapIdx token (labels) */
+} Sh1xMapPoint;
+/* s_CollisionTrigger (collision/trigger.h:34-43, 4 B): the 32-bit word
+ * isEndOfArray:1 | positionX:10 (SIGNED meter steps) | positionZ:10 |
+ * sizeX:4 | sizeZ:4 | height:3 (half-meter steps). Packed with explicit
+ * masks (the PSYQ/MIPS and little-endian gcc allocations coincide
+ * LSB-first, but the masks make the layout compiler-independent). The
+ * runtime AABB is [positionX, positionX+sizeX] x [positionZ,
+ * positionZ+sizeZ] METERS (trigger.c:113-116, collision.c:60-63 — the
+ * position is the SW corner, NOT a center); the height decodes
+ * TRIGGER_HEIGHT_GET(steps) = -Q12(steps)/2 - Q12(1.5) (trigger.c:21-22). */
+typedef struct {
+    unsigned raw;                   /* the packed word, verbatim */
+} Sh1xCollisionTrigger;
+/* s_SpeedZone (map.h:260-269): s8 type (e_SpeedZoneType map.h:131-137:
+ * Slow 0 / Normal 1 / Fast 2) + q11_4 bounds (map_info.c:403-497, the
+ * SPEED_ZONES_XX tables; whole-town Q4 meters). */
+typedef struct {
+    int type;                       /* e_SpeedZoneType 0/1/2 */
+    int minX, maxX, minZ, maxZ;     /* q11_4 raw (meters<<4) */
+} Sh1xSpeedZone;
+/* s_EventData (map.h:379-395, 12 B) — the field packing verbatim:
+ * requiredFlag s16 @0, completeFlag s16 @2, @4 triggerType:4 |
+ * activationType:4, @5 mapPointIdx u8, @6 requiredItemId u8, @7 pad,
+ * @8 sysState:5 | eventParam:8 | transitionFlags:6 | sfxPairIdx:5 |
+ * setCameraRail:1 | mapIdx:6. The enums: triggerType (map.h:149-157)
+ * Tick 0 / TouchAabb 1 / TouchFacing 2 / TouchObbFacing 3 / TouchObb 4 /
+ * EndOfArray -1; activationType (map.h:140-146) None 0 / Exclusive 1 /
+ * Button 2 / Item 3; sysState (game.h:136-152) Gameplay 0 .. Invalid 15.
+ * The flag tokens stay STRINGS (the savegame e_EventFlag domain — a
+ * render engine has no savegame to test them against; the plain-numbered
+ * EventFlag_NNN tokens resolve, the named ones keep idx -1).
+ * requiredItemId resolves through the verbatim e_InvItemId table
+ * (items.h:55-182); sfxPairIdx through the numeric e_SfxPairIdx members
+ * (sfx.h:16-43). */
+typedef struct {
+    short requiredFlagIdx;          /* EventFlag_NNN -> NNN, else -1 */
+    short completeFlagIdx;          /* (token in tokReq/tokCmp either way) */
+    unsigned f4;                    /* triggerType:4 | activationType:4 */
+    unsigned char mapPointIdx;      /* -> mapPoints[] */
+    unsigned char requiredItemId;   /* e_InvItemId resolved (items.h) */
+    unsigned w8;                    /* the @8 bitfields (see above) */
+    char tokReq[SH1X_MAX_EVENT_TOKEN], tokCmp[SH1X_MAX_EVENT_TOKEN];
+    char eventFunc[SH1X_MAX_EVENT_TOKEN]; /* resolved mapEventFuncs[eventParam]
+                                     * (SysState_EventCallback only —
+                                     * game_sys_states.c:806-813) */
+} Sh1xMapEvent;
+/* s_SpawnInfo (map.h:417-426, 12 B): q19_12 positionX @0, s8 charaId @4
+ * (e_CharaId, chara.h:67-138), q0_8 rotationY @5 (Q8_ANGLE, full turn =
+ * 256), s8 flags @6 (e_CharaSpawnFlags, spawn.h:10-18 — 0 = the unused
+ * slot), gameDifficultyMin:4 of s32 @7 (Easy -1 / Normal 0 / Hard 1,
+ * game.h:164-169), q19_12 positionZ @8. Flattened in table order with
+ * the row (group) + slot, as the GLB emits it. */
+typedef struct {
+    int group, slot;                /* charaSpawnInfos[group][slot] */
+    int x, z;                       /* positionX/positionZ, q19_12 raw */
+    signed char charaId;            /* e_CharaId (raw) */
+    unsigned char rotY;             /* q0_8 rotationY, the stored byte */
+    signed char flags;              /* e_CharaSpawnFlags (-> stateStep) */
+    signed char diffMin;            /* e_GameDifficulty */
+    signed char charaIdEffective;   /* npc_main.c:131-139: charaId, else
+                                      * charaGroupIds[row] for Chara_None */
+} Sh1xCharaSpawn;
+/* The (c) exec product: the ACTOR instances Game_NpcRoomInitSpawn would
+ * place (npc_main.c:58-161) — the slot derivation verbatim (slot bit =
+ * attackingNpcIdx -> the savegame mapEnemyStates bit, stateStep = flags,
+ * charaId/group resolve, position + heading), minus the gameplay-only
+ * gates (the 22 m/20 m player proximity :113-120 and the difficulty
+ * :108 — a render engine has no player position / savegame). */
+typedef struct {
+    int taken;                      /* 1 = an actor instance was placed */
+    int slot;                       /* the table slot (mapEnemyStates bit) */
+    int charaId;                     /* the resolved e_CharaId */
+    int stateStep;                  /* model.stateStep = spawn flags */
+    float x, z;                     /* decomp world meters */
+    float rotDeg;                   /* rotationY (Q8_TO_Q12 of the q0_8) */
+} Sh1xSpawnInst;
+/* the per-shape walkable floor Y (glTF meters), computed lazily on the
+ * first --map-data-debug draw: the decomp anchors its map data on the
+ * walkable surface (npc_main.c:149-150 places every spawn on
+ * Collision_SurfaceGet's floor; the touch events fire at the player's
+ * walkable position). The render mesh's up-facing opaque surface is
+ * the proxy (snow_gnd_at, sh1_snow.c:182-196 — the same probe the snow
+ * ground datum uses); NOHIT (a point over a void / off-mesh) falls back
+ * to the flat debug plane. */
+typedef struct {
+    int floorsDone;                 /* 1 = the floors below are computed */
+    float ptFloor[SH1X_MAX_MAP_POINTS];   /* mapPoints */
+    float ctFloor[SH1X_MAX_COLL_TRIGGERS];/* collision trigger AABBs */
+    float siFloor[SH1X_MAX_CHARA_SPAWNS]; /* the exec'd spawn instances */
+} Sh1xMapDataFloors;
+typedef struct {
+    int hasMapData;
+    char overlay[16];               /* e.g. "MAP7_S02" (the whole district) */
+    char mapType[8];                /* e.g. "ER" (MAP_INFOS tag) */
+    Sh1xMapPoint points[SH1X_MAX_MAP_POINTS];
+    int nPoints;
+    Sh1xCollisionTrigger collTriggers[SH1X_MAX_COLL_TRIGGERS];
+    int nCollTriggers;
+    Sh1xSpeedZone speedZones[SH1X_MAX_SPEED_ZONES];
+    int nSpeedZones;
+    Sh1xMapEvent events[SH1X_MAX_MAP_EVENTS];
+    int nEvents;
+    char eventFuncs[SH1X_MAX_EVENT_FUNCS][SH1X_MAX_EVENT_TOKEN];
+    int nEventFuncs;                /* table entries incl. NULL (kept "") */
+    Sh1xCharaSpawn spawns[SH1X_MAX_CHARA_SPAWNS];
+    int nSpawns;
+    char groupIds[SH1X_MAX_CHARA_GROUPS][SH1X_MAX_EVENT_TOKEN];
+    int nGroupIds;
+    Sh1xSpawnInst spawnInst[SH1X_MAX_CHARA_SPAWNS];
+    int nSpawnInst;                 /* the exec'd actor instances */
+    Sh1xMapDataFloors floors;        /* the per-shape walkable floors */
+} Sh1xMapData;
 typedef struct {
     int dx, dz;                     /* grid delta to this neighbor         */
     char room[16];                  /* neighbor room name (probe file)      */
@@ -543,6 +682,9 @@ typedef struct {
                                      * camFixCount is zoneCameras)        */
     float camFovDeg;                /* the block default (53.1301)        */
     Sh1xCam camFixed[SH1X_MAX_FIXED_CAMS];
+    /* W80 (MapDataRun): SH1X.mapData — the decomp map-overlay tables
+     * packed verbatim (see the Sh1xMapData block comment). */
+    Sh1xMapData mapData;
 } Sh1x;
 
 static void sh1x_free(Sh1x *sx) {
@@ -556,6 +698,10 @@ static void sh1x_free(Sh1x *sx) {
     memset(sx, 0, sizeof(*sx));
 }
 
+/* W80 (MapDataRun): the SH1X.mapData parse (src/sh1_mapdata.c — the
+ * component below sh1_hud.c in the unity TU; defined there because the
+ * overlay half uses hud_text). Fwd-declared here like fx_water_tile_update. */
+static void sh1x_mapdata_parse(Sh1x *sx, const JValue *sh);
 /* Parse scenes[0].extras.SH1X into sx (all counts bounds-checked; on any
  * structural problem the room falls back to the legacy all-items path
  * with extras ot_base where present, which is still engine-correct for
@@ -1766,6 +1912,11 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
             sx->userLightRot[2] = (float)jat(lr, 2)->num;
         }
     }
+    /* W80 (MapDataRun): SH1X.mapData — the decomp map-overlay tables
+     * (mapPoints / collisionTriggers / speedZones / mapEvents +
+     * mapEventFuncs / charaSpawns + charaGroupIds) packed verbatim.
+     * Static data — before the animsFresh snapshot is irrelevant to it. */
+    sh1x_mapdata_parse(sx, sh);
     /* v38: the engine-fresh driver snapshot (the R-restart restore point)
      * + the session-tick clock zero — taken AFTER every parse-time live
      * state init (the dampedSwing demo seeds, the tv/rngWalk zero init). */

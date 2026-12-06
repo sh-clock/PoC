@@ -1904,6 +1904,14 @@ static int sh_f2i_sat(float v) {
     return (int)v;                           /* in range: truncate toward 0 */
 }
 
+/* W80 (MapDataRun): the SH1X.mapData debug overlay (src/sh1_mapdata.c,
+ * the component below sh1_hud.c in the unity TU — the same fwd-decl
+ * pattern as fx_water_tile_update in sh1_scene.c). Draws the collision
+ * trigger rects / speed zones / map points / spawn instances on top of
+ * the rendered frame (a debug layer, not engine draw order). */
+static void sh1_mapdata_debug_draw(Frame *fb, const Renderer *R,
+                                   const CamPose *cam, const mat4 *vp);
+
 static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
     const Scene *sc = R->sc;
     if (g_lightDump && R->env) {
@@ -3427,6 +3435,12 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
             rgb[i * 3 + 2] = (uint8_t)((b << 3) | (b >> 2));
         }
     }
+    /* ---- W80 (MapDataRun): the SH1X.mapData debug overlay ----------------
+     * ON TOP of everything (a debug layer — the trigger rects / speed
+     * zones / map points / spawn instances at the decomp world positions;
+     * --map-data-debug gates it, src/sh1_mapdata.c). */
+    sh1_mapdata_debug_draw(fb, R, cam, &viewProj);
+
     g_dbgFrame++;                    /* v18 diagnostics (light dump) */
     free(sh1xItemMask);              /* v24 window mask (NULL when off) */
 }

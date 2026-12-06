@@ -40,4 +40,7 @@
 #include "sh1_playback_selfview.c"
 #include "sh1_preview.c"
 #include "sh1_hud.c"
+#include "sh1_mapdata.c"   /* W80 (MapDataRun): the SH1X.mapData runtime
+                              * consumption — after sh1_hud.c (the overlay
+                              * legend uses hud_text), before sh1_main.c */
 #include "sh1_main.c"
