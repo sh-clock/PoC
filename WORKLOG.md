@@ -7530,3 +7530,88 @@ PASS (the 1.44.0-1.46.0 bumps bot-legal; the tag gaps remain the primary's).
   (the twin GLB sync); ER0201's SH1X.env labels (overlay/presetIdx/weather)
   need the full-corpus re-emit (the --env guard refuses overlay swaps by
   design — the W76-a1 deferral).
+
+# SESSION W80 — THE PRIORITY-1 RENDERER/CAMERA WAVE + THE CONTENT WAVE (the owner's "implement the missed additions — renderer and camera FIRST, then content")
+
+## 0. THE CRASH RECOVERY + THE PR WAVE
+The sandbox reaped /repos mid-W79 (all but PoC) — recloned all 6 (PoC/wallpaper/
+lively/gltf-tests/silent-hill-decomp/swanstation; NOTE the cloned remotes lost their
+embedded PAT — re-embed or push with the explicit URL). The 10 open PRs verified +
+merged: PoC #305 (none->0 parse gate — primary-verified particle.c:75 MAP_USE_PARTICLES
+==0 -> barebones), #306 (fire flameC tpage 0x6D u 64..127 + spin0-first — primary-verified
+fire.c:178-181 both u1 store words carry 0x006D; :136-137 field_0 draws first), #308
+(7 room_env_table serving corrections — primary-verified map5_s01 evt[21] -> mapPoints[16]
+(103.6,57.3) -> MAP5_S03 f16=2/f17=1), #310 (fire_blit GPU 1024x512 limits), #311 (the
+anims vintage-drift re-emit gate + cutsceneOnly CUBE9_HI/06LBAG_H — primary-verified
+map4_s01_2.c:565/582 + map5_s02_2.c:827-829), #312 (record truths); #307/#309 closed
+superseded; wallpaper#90 + lively#37 (the twin W76 wave — engine TUs byte-verified).
+13 stale/superseded remote branches deleted (the branch cleanup).
+
+## 1. THE PRIORITY-1 RENDERER ITEM — THE GTE FIXED-POINT TRANSFORM (fleet GTE, merged d53d912)
+- src/sh1_gte.c/.h: VERBATIM swanstation RTPS/UNRDivide (gte.cpp:414-460 the 257-entry
+  UNR table + 0x1FFFF saturation + divide-overflow; :632-698 the s16 M·V with the
+  44-bit MAC wrap, >>12 truncations, IR clamps, PushSZ [0,0xFFFF], UNRDivide(H,SZ3),
+  Sx/Sy=result*IR+OFX/OFY, PushSXY >>16 + [-1024,1023]). Differential 1,572,840 cases
+  0 fails vs the shipped divide. The decomp register-input Q-formats verified: RT s16
+  Q12 (vw_calc.c:264-280), TR s32 Q8 THROUGH the 16-bit IRs (the console's 128 m wrap,
+  vw_calc.c:412-423), V s16 Q8 (formats/model.h:55-56), H=224 (data.h), OFX=OFY=0 world
+  path (SetGeomOffset only in the light save/restore), sf=1/lm=0 (the shipped COP2 words
+  0x4A180001/0x4A280030 verified in libgte .text).
+- THE WIRING (b0c2914): the GTE path is the --ps1 DEFAULT raster transform
+  (transform_item2 + the 6 world-point sites: snow/streak/splash/fire/TV/water strips);
+  --modern float stays bit-identical (primary-verified 0-px on 3 rooms); the baked-GLB
+  anchor split (local verts + Q8 anchor, MAC-invariant); the W77 behind-camera sentinel
+  resolved to the natural SZ3=0/UNR outcome (the HP00FF phantom-wedge evidence).
+  GTECMP harness: maxDx 2-4 px, avg |dx| 0.54-0.69 px; VLM same-geometry.
+
+## 2. THE PRIORITY-1 CAMERA WAVE
+- D3 SOLVED (fleet CamFix, merged eafb0e5): the ER two-family binding — the 58-room
+  grid is per-TAG shared by MapType_ER/ER2 (map_info.c:525-526); the transition trace
+  (SysState_LoadArea_Update game_sys_states.c:600-658) proves a CLEAN z-split: the
+  town family serves z=0..2, the MAP7 family z=-4..-1 (the Nowhere chain). 19/19
+  shipped ER rooms family-correct; the ONE wrong-family row ERFFFE -> MAP7_S01
+  (map7_s01 e97 / map7_s02 e37); the ONE stale shipped binding ER0201 re-emitted
+  (BIN byte-identical, cameras.source only — primary-verified). The policy audit:
+  ALL 39 shipped fixedAngles verbatim-exact (worst 6.4e-5 m = rounding) — the
+  ripper's derivation is CORRECT; the owner's remaining "wrong" cases were the
+  W79 schema-split class (chase previews) + the twin corpus staleness.
+- The per-tick vcExecCamera/spring/lag system: the fleet port (79KB src/sh1_vcam.c +
+  the decomp extraction) landed on w80-camsys2 — verification + wiring continue next
+  session (the findings + the port are committed on the branch).
+
+## 3. THE CONTENT WAVE
+- THE CUTSCENE MODE (fleet, merged 8fbbdfb): src/sh1_dms.c the verbatim dms.c port
+  (Q19.12 sampling, hold-range timeline, g_Cutscene_Timer player) + --cutscene/
+  --cutscene-rate/--cutscene-dump riding the --cam override path (no SH1X schema
+  change per CUTSCENE_LOADER_DESIGN.md §2/§6). Crosscheck 2087 rows 0 mismatches
+  (primary re-run PASS); 44/44 rip DMS load+render; the PARK camera flight
+  primary-verified on glbs_anim/APU0002 (45.5/38.2/32.3% consecutive diffs); the
+  ANM-as-DMS SIGSEGV found+fixed at verification.
+- THE mapData RUNTIME (fleet, merged 2eacf05): src/sh1_mapdata.c (the verbatim parse +
+  collision.nearby/speed-zone query ports) + --map-data-debug overlay (trigger rects/
+  zones/points/spawns anchored on the walkable mesh) + the chara spawn exec; the
+  ER01FE door-box pixel-exact proof; 10 real fixes to the prior agent's partial work.
+- CLUT/4-8bpp + 480i (fleet, merged 8a986a1): the ripper's 8bpp CLUT decode (142/207
+  TIMs are 8bpp; the cba block-row fix) + the 480i TRUTH (dtd is DITHER; dfe=0 at
+  every SH1 call site — primary-verified map5_s00.c:480; SH1 ships 480i for UI/FMV
+  screens only) + --interlace the opt-in hidden-field presentation; texwin PROVED
+  UNUSED by SH1 (no DR_TWIN anywhere). Default renders pixel-identical
+  (primary-verified 0-px).
+- THE W79 TWINS SYNC (fleet, wallpaper 8b34f9c + lively 5a60bcd3): the sh1_scene.c
+  schema-split parse (byte-identical to PoC), the fogstp blitter gates, the GTE TU
+  copies; cross-engine PNG parity byte-identical incl. the pre-W79 GLB back-compat.
+- THE G4 TWIN CELL CLOSED (primary): the fixcam per-zone lens flare (fc->lensFlareIdx,
+  precedence CLI > camdat env > fixcam zone > default 0) ported to both twins
+  (wallpaper c231013, lively c267acba) — syntax-verified.
+- The 493-room corpus expansion launched (fleet, batched commits on w80-corpus).
+
+## 4. THE REMAINS (next session)
+1. CamSys: the w80-camsys2 verification + wiring (the port + findings are committed).
+2. Water: the DR01FE two-layer sub-surface fix (the fleet agent keeps dying early;
+   the briefing is now small-step batched; camera-match first).
+3. Particles: the GLASS/BLOOD/EF/ACID families (branch w80-particles growing).
+4. Corpus: the batched 433-room rip + mapLink coverage (w80-corpus).
+5. fireTex: the 4 Fire rooms still ride the compiled-in fire_tim_data.h (accurate
+   already; the GLB fireTex emission is a data-completeness item only).
+6. The twins' GTE wiring + DMS TU + mapData TU + corpus (the declared-later items).
+7. The stress-matrix rerun on the new main + a fresh owner photo set.
