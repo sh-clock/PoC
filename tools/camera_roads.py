@@ -89,8 +89,8 @@ AREA_DEFAULT_CAM_DIST = {  # vcMakeIdealCamPosUseVC_ROAD_DATA (vc_main.c:2135-21
     "VC_AREA_TINY": 1.8, "VC_AREA_SMALL": 2.0,
 }
 AREA_USE_DIST = {  # vcMakeFarWatchTgtPos (vc_main.c:1706-1717); TINY 2.8,
-    #                 SMALL 5.5, default 10.0. NOTE: unused by the settled
-    #                 port (kept for a future USE-semantics port).
+    #                 SMALL 5.5, default 10.0. The SELF_VIEW watch
+    #                 (vc_main.c:1404-1407) uses these.
     "VC_AREA_TINY": 2.8, "VC_AREA_SMALL": 5.5,
 }
 AREA_WATCH_CIR = {  # vcMakeNormalWatchTgtPos (vc_main.c:1448-1463)
@@ -505,6 +505,61 @@ def _oresen(ary, x, lo, hi):
 # target-vs-character-facing angle (0..180 deg).
 _EXCL_R_ARY = [4.0, 4.0, 3.7, 3.2, 2.7, 2.3, 1.9, 1.5, 1.3]
 
+# vcNullNearRoad.rd (vc_main.c:26-27): Q4(3616.0f), Q4(480.0f) per axis —
+# an INVERTED rect far outside every map (the collapse midpoint (2048,
+# 2048) m). Unreachable for a selected MARGE road (it is itself in the
+# near array) but ported verbatim for exactness.
+_NULL_ROAD_RD = (3616.0, 480.0, 3616.0, 480.0)
+
+
+def _marge_candidates(entries, road, hx, hz):
+    """The MARGE-arbitration candidate list (vcCamTgtMvVecIsFlipedFrom-
+    CharaFront vc_main.c:2393-2398 -> vcGetNearestNEAR_ROAD_DATA with
+    chk_only_set_marge_f=true, vc_main.c:1335): the CURRENT road's own
+    near array at HARRY's position (vcSetNearRoadAryByCharaPos semantics,
+    the ±20 m widening, enemy_near=false at rest) filtered to the
+    current road's rd_type and the VC_RD_MARGE_ROAD_F flag."""
+    diff_x, sum_x = hx - HALF_W, hx + HALF_W
+    diff_z, sum_z = hz - HALF_W, hz + HALF_W
+    out = []
+    for e in entries:
+        if e.get("end"):
+            break
+        if e["rd_type"] != road["rd_type"] or \
+                "VC_RD_MARGE_ROAD_F" not in e.get("flags", ""):
+            continue
+        if "VC_RD_USE_NEAR_ENEMY_F" in e.get("flags", ""):
+            continue
+        sw, rd = e["sw"], e["rd"]
+        if not ((sum_x >= sw[0] and sw[1] >= diff_x and
+                 sum_z >= sw[2] and sw[3] >= diff_z) or
+                (sum_x >= rd[0] and rd[1] >= diff_x and
+                 sum_z >= rd[2] and rd[3] >= diff_z)):
+            continue
+        out.append(e)
+    return out
+
+
+def _marge_clamp_road(cands, road, px, pz):
+    """The MARGE clamp-road arbitration (vc_main.c:2399-2411): the nearest
+    candidate's rd (distance from the PUSHED point over the RD bounds,
+    can_ret_minus — merge roads report negative inside-depths — with the
+    `min_sum_dist >= dist` LAST-tie, vc_main.c:1362); none -> the null
+    road; best dist > 0 (the pushed point outside every merge rd) -> the
+    CURRENT road; dist <= 0 (contained) -> the found road."""
+    best, best_d = None, float("inf")
+    for e in cands:
+        rd = e["rd"]
+        d, _, _ = vc_get_xz_sum_dist(px, pz, rd[0], rd[1], rd[2], rd[3],
+                                     True)
+        if best_d >= d:
+            best, best_d = e, d
+    if best is None:
+        return _NULL_ROAD_RD
+    if best_d > 0.0:
+        return road["rd"]
+    return best["rd"]
+
 
 def _adj_tgt_y(road, tgt_y, d_raw, top_y):
     """vcAdjTgtMvVecYByCurNearRoad (vc_main.c:2291-2352), verbatim.
@@ -520,6 +575,14 @@ def _adj_tgt_y(road, tgt_y, d_raw, top_y):
     with r = clamp((7 - clamp(to_chara_dist, 1.2, 7)) * 706/4096, 0, 1)
     (706 = TO_FIXED(0.1724f, 12), the C's Math_MultiplyFloatPrecise
     constant; Q12(0.3f) = 1228, not 1229).
+
+    W86-b (audit B3): the clamp is the C's CLAMP macro (arithmetic.h:47-48:
+    x < min ? min : (x > max ? max : x)), NOT the python min/max pyramid.
+    They differ on a table-inverted band (min_hy > max_hy — 4 CHASE/
+    mv_y=SELF_VIEW zones: MAP0_S00/S01 + MAP2_S00/S03 zone 76, hy
+    [+1.1875, -1.1875]): the C pins any x < min to MIN, the pyramid
+    returns MAX — a 2.375 m divergence class. (None of the 4 ships in any
+    current GLB; the fix is latent-exactness.)
     """
     dist = min(7.0, max(1.2, d_raw))
     r = min(1.0, max(0.0, (7.0 - dist) * (706.0 / 4096.0)))
@@ -536,7 +599,8 @@ def _adj_tgt_y(road, tgt_y, d_raw, top_y):
                         / 4096.0)
         lo = (top_y - abs_ofs_y) - 0.25
         hi = (abs_ofs_y + top_y) - 0.25
-    return min(max(tgt_y, lo), hi)
+    # CLAMP(x, min, max) verbatim (vc_main.c:2355 + arithmetic.h:47-48)
+    return lo if tgt_y < lo else (hi if tgt_y > hi else tgt_y)
 
 
 def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
@@ -586,18 +650,24 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
     if cam_mv == "VC_MV_SELF_VIEW":
         # vcMakeIdealCamPosByHeadPos (vc_main.c:1925-1950), verbatim:
         # the camera at the head reference, offset Q12_ANGLE(64.8f) —
-        # 64.8/360 = 0.18 m in the Q12 length domain — toward
-        # chara_eye_ang_y + 140° (config.extraViewMode on: the in-game
-        # look mode, the only player-activated path, vc_main.c:1937-1941);
-        # + 170° and +0.10 m when extraViewMode is off (vc_main.c:1942-
-        # 1946 — the 4 zone-declared VC_MV_SELF_VIEW roads, map7_s00..
-        # s03, run there). vy = head.vy + 0.07: 0.07 m BELOW the head
-        # reference (Y-DOWN). The head itself needs the live bone matrix
-        # (vcMakeHeroHeadPos, vc_util.c:174-194) — approximated by head_h.
-        yaw = _rad(_norm360(eye_yaw + 140.0))
+        # 64.8/360 = 0.18 m in the Q12 length domain. W86-b (the math
+        # audit): the branch choice. The zone-declared VC_MV_SELF_VIEW
+        # roads (map7_s00..s03, the ONLY roads that reach here through
+        # the zone table) run with config.extraViewMode OFF — the option
+        # toggle (options.c:459) defaults 0 (g_GameWork is BSS-zero,
+        # game.c:6) and g_GameWorkConst is just &g_GameWork (game.c:12)
+        # — so the game's settled camera is the +170° / +0.10 m branch
+        # (vc_main.c:1942-1946). The old port used +140° / +0.07 (the
+        # options-ON first-person look mode, vc_main.c:1937-1941) — a
+        # 0.098 m eye error on all 4 roads (verified vs the shipped
+        # ER01FC zoneCameras). vy = head.vy + 0.10: 0.10 m BELOW the
+        # head reference (Y-DOWN). The head itself needs the live bone
+        # matrix (vcMakeHeroHeadPos, vc_util.c:174-194) — approximated
+        # by head_h.
+        yaw = _rad(_norm360(eye_yaw + 170.0))
         r = 64.8 / 360.0  # Q12_ANGLE(64.8f) as a Q12 length == 0.18 m
         cam = (hx + r * math.sin(yaw),
-               (hy - head_h) + 0.07, hz + r * math.cos(yaw))
+               (hy - head_h) + 0.10, hz + r * math.cos(yaw))
         approx = "SELF_VIEW eye ≈ Harry's head (bone-driven in-game)"
     elif cam_mv == "VC_MV_FIX_ANG":
         # vcMakeIdealCamPosForFixAngCam (vc_main.c:1952-2024), verbatim:
@@ -669,7 +739,11 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         ix = hx + dflt * math.sin(_rad(ang))
         iz = hz + dflt * math.cos(_rad(ang))
         iy = top_y - 0.4
-        iy = max(min(iy, road["lim_rd_max_hy"]), road["lim_rd_min_hy"])
+        # CLAMP(ideal->vy, min_hy, max_hy) (vc_main.c:2174) — the C's CLAMP
+        # macro order (arithmetic.h:47-48), not the python min/max pyramid
+        # (W86-b audit B3: they diverge on table-inverted hy bands).
+        iy = (road["lim_rd_min_hy"] if iy < road["lim_rd_min_hy"] else
+              (road["lim_rd_max_hy"] if iy > road["lim_rd_max_hy"] else iy))
         # horizontal distance chara->road (the chara position clamped into
         # the road, verbatim temp_x/temp_z pass, vc_main.c:2176-2179)
         tx, tz = vc_adjust_xz_in_lim_area(hx, hz, road["rd"])
@@ -718,15 +792,36 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         # it clears the exclusion radius — base 0.7/1.0 by area, scaled by
         # the excl_r_ary table over the target-vs-facing angle. At settle
         # the push converges to the character + desired_radius along the
-        # target ray, re-clamped into lim_rd. The old port ignored it —
-        # 25/93 shipped chase cameras sat inside the radius (up to 3.47 m).
+        # target ray, re-clamped into the clamp road. The old port ignored it
+        # — 25/93 shipped chase cameras sat inside the radius (up to 3.47 m).
         if cam_mv == "VC_MV_CHASE" and "VC_RD_NO_FRONT_FLIP_F" not in \
                 road.get("flags", ""):
             base_r = {"VC_AREA_SMALL": 1.0, "VC_AREA_WIDE": 1.0,
                       "VC_AREA_TINY": 0.7}.get(area, 0.7)
             # the push direction is the CURRENT target ray (the C re-reads
-            # it every frame); iterate to the settled fixed point
-            for _ in range(8):
+            # it every frame); iterate to the settled fixed point. W86-b:
+            # the old 8-iteration cap stopped mid-contraction on slow-
+            # converging zones (SU0203 zone 17: 0.46 mm short after 8,
+            # converged at ~45; MAP2_S02 zone 3: 2.8 mm short) — the game
+            # re-runs vcCamTgtMvVecIsFlipedFromCharaFront every frame
+            # (vc_main.c:2360-2445), so the settled state IS the fixed
+            # point; cap at 512 with the 1e-9 stop (geometric
+            # contraction, worst-case ~45 iterations in the corpus).
+            # W86-b (audit B2): the CLAMP ROAD is the C's MARGE
+            # arbitration (vc_main.c:2393-2411) — a VC_RD_MARGE_ROAD_F
+            # road re-clamps into the nearest SAME-rd_type MARGE road's
+            # rd bounds measured from the PUSHED point (the near array at
+            # HARRY's position, VC_CHK_NEAREST_ROAD_TYPE, can_ret_minus
+            # via the MARGE flag, >= keeps the LAST tie): a road whose rd
+            # CONTAINS the pushed point (dist <= 0, merge-negatives
+            # included) wins, otherwise the current road; the null road
+            # (rd {3616, 480, 3616, 480} m — an inverted rect collapsing
+            # to its midpoint) is unreachable for a selected MARGE road
+            # (it is itself in the near array) but ported verbatim.
+            merge = "VC_RD_MARGE_ROAD_F" in road.get("flags", "")
+            marge_cands = _marge_candidates(entries, road, hx, hz) if merge \
+                else None
+            for _ in range(512):
                 tgt_ang = math.atan2(camx - hx, camz - hz)
                 rel = abs(_norm_pi(tgt_ang - _rad(eye_yaw)))
                 desired = base_r * _oresen(_EXCL_R_ARY, rel, 0.0, math.pi)
@@ -735,7 +830,9 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
                     break
                 nx = hx + desired * math.sin(tgt_ang)
                 nz = hz + desired * math.cos(tgt_ang)
-                nx, nz = vc_adjust_xz_in_lim_area(nx, nz, road["rd"])
+                use_rd = (_marge_clamp_road(marge_cands, road, nx, nz)
+                          if merge else road["rd"])
+                nx, nz = vc_adjust_xz_in_lim_area(nx, nz, use_rd)
                 if abs(nx - camx) < 1e-9 and abs(nz - camz) < 1e-9:
                     break
                 camx, camz = nx, nz
@@ -761,6 +858,37 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         vx = entou * math.sin(_rad(fy))
         vz = entou * math.cos(_rad(fy))
         watch = (cam[0] + vx, cam[1] + vy, cam[2] + vz)
+    elif cam_mv == "VC_MV_SELF_VIEW":
+        # W86-b (audit B1): for SELF_VIEW the watch target is the
+        # FAR-WATCH pos, NOT the vcMakeNormalWatchTgtPos circle —
+        # vcAutoRenewalWatchTgtPosAndAngZ computes far_watch_pos first
+        # and takes the `else { w_p->watch_tgt_pos = far_watch_pos; }`
+        # branch for cam_mv_type == VC_MV_SELF_VIEW (vc_main.c:1404-1407).
+        # The no-enemy branch of vcMakeFarWatchTgtPos (vc_main.c:1695-1786):
+        # use_dist 2.8/5.5/10.0 by area (:1706-1717), watch = chara +
+        # use_dist*dir(chara_eye_ang_y) (:1783-1785), y = chara_pos.vy -
+        # 0.8 (:1719; 0.8 m ABOVE the feet anchor in the Y-DOWN frame).
+        # The old port ran the circle logic here (r=1.0/2.5 m at
+        # center_y) — on the shipped ER01FC zoneCameras (the only
+        # zone-declared SELF_VIEW record: map7_s00..s03 zone 64, area
+        # TINY) that aimed ~34 deg below horizontal where the game aims
+        # ~16 deg down (the 2.8 m far-watch point at 0.8 m height from
+        # the 1.65 m eye).
+        # Residual, documented: in-game the head-look mix
+        # (vcMixSelfViewEffectToWatchTgtPos, vc_main.c:1490-1693, effect
+        # rate Q8(16.0f)=4096=1.0 whenever the camera sits within 0.5 m
+        # of the head and no enemy is within 4 m, vcRetSelfViewEffectRate
+        # vc_main.c:650-722) then re-aims the watch onto the live
+        # head-bone ray at the SAME distance — animation-state-dependent,
+        # not statically derivable; the pre-mix far-watch pos is the
+        # deterministic anchor (its pitch is within ~5 deg of every
+        # anim branch's mixed result: default 0.7*vertical vs walk/idle
+        # headvx+vertical/2, vc_main.c:1660-1680).
+        use_dist = AREA_USE_DIST.get(area, 10.0)
+        watch = (hx + use_dist * math.sin(_rad(eye_yaw)),
+                 hy - 0.8,
+                 hz + use_dist * math.cos(_rad(eye_yaw)))
+
     else:
         # CHASE family circle logic (vc_main.c:1441-1487 + 1788-1805)
         c2c = math.hypot(hx - cam[0], hz - cam[2])
@@ -772,7 +900,7 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         wx = (tdist * math.sin(_rad(cam2chr)) + r * math.sin(_rad(eye_yaw)) + hx)
         wz = (tdist * math.cos(_rad(cam2chr)) + r * math.cos(_rad(eye_yaw)) + hz)
         watch_y = bottom_y + road["ofs_watch_hy"]
-        watch = (wx, watch_y if cam_mv != "VC_MV_SELF_VIEW" else center_y, wz)
+        watch = (wx, watch_y, wz)
         # W75 (audit F1): the character-in-screen aim bias for the
         # CHASE/SETTLE family (VC_VISIBLE_CHARA_F is set for exactly these
         # two cam_mv_types, vc_main.c:733-743). The biased aim is
