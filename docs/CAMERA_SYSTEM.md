@@ -237,17 +237,31 @@ decomp tables" — end to end:
   |v|≤1e5 guard), `--fixcam N` (the PoC/wallpaper CLI — boots the Nth
   room camera, overriding --cam; the error exits free the scene), and
   the camdat `fixCam` track reference (`sh1_camdat.c`: fixed-type
-  tracks may carry `fixCam` = the fixedAngles index;
-  `camdat_resolve_fixcams` re-resolves position/lookAt/lookMode=point/
-  fovDeg from the BOOTED GLB's own table after load — invalid
-  references warned + left as authored, the portable fallback).
+  tracks may carry `fixCam` = the index into the same concatenated
+  space; `camdat_resolve_fixcams` re-resolves position/lookAt/
+  lookMode=point/fovDeg from the BOOTED GLB's own table after load —
+  invalid references warned + left as authored, the portable fallback).
+  **W86-d: N indexes the concatenation `[fixedAngles..., zoneCameras...]`**
+  (the W79 index-stability contract — byte-identical to the pre-W79
+  single list). Past the room's true fixed angles, N reaches the
+  chase/rail zone cameras — **MOVING-camera previews at a representative
+  spot, NOT fixed angles**; a room can have zero true fixed angles
+  (roomFixAngCount 0 — DR01FE, APU00FF), where `--fixcam 0` boots a
+  preview. The engine prints a loud `note:` line whenever the booted
+  entry is not a `VC_MV_FIX_ANG` record (W86-d; the booted camera itself
+  is unchanged).
 
-* **The camtrack editor** (v1.4.3): the **Game cameras** panel — the
-  loaded GLB's room cameras listed (zone, camera family, eye); one
-  click adds a FIXED track at the game's own angle AND carries the
-  `fixCam` index (the export round-trips BOTH the concrete camera and
-  the GLB-native reference). The JS sanitize is the C twin (present +
-  number → int −1..999; JSON null never counts as present).
+* **The camtrack editor** (v1.4.4): the **Game cameras** panel — the
+  loaded GLB's room cameras listed in TWO visually separate groups:
+  **FIXED ANGLES** (the game's fixed cameras) and **MOVING-CAMERA
+  PREVIEWS** (the game's chase/rail cameras at a representative spot —
+  NOT fixed angles; dimmed italic rows with the amber edge; pre-W79
+  mixed GLBs group by each record's own `camMvType`); one click adds a
+  FIXED track at the game's own angle AND carries the `fixCam` index
+  (the export round-trips BOTH the concrete camera and the GLB-native
+  reference). Preview-authored tracks are named `"(moving preview)"`.
+  The JS sanitize is the C twin (present + number → int −1..999; JSON
+  null never counts as present).
 
 * **The wallpaper's Java twin**: `CamtrackDoc.Track.fixCam` (parse +
   emit, fixed-type only, the same clamp) — the camdat round-trips

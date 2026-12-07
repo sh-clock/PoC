@@ -1,0 +1,39 @@
+{
+ "nItems": 4,
+ "itemTexts": [
+  "Z28 fixed-angleeye (103.3, 3.9, -63.1)",
+  "Z25 VC_MV_CHASE — MOVING-camera previeweye (101.5, 1.1, -59.4)",
+  "Z26 VC_MV_CHASE — MOVING-camera previeweye (103.5, 1.7, -59.8)",
+  "Z27 VC_MV_CHASE — MOVING-camera previeweye (102.4, 1.1, -58.9)"
+ ],
+ "itemClasses": [
+  "ta-item",
+  "ta-item preview",
+  "ta-item preview",
+  "ta-item preview"
+ ],
+ "firstItemStyle": {
+  "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+  "border": "0px none rgb(200, 208, 224)",
+  "padding": "7px 10px",
+  "display": "block",
+  "width": "329px",
+  "position": "static",
+  "color": "rgb(200, 208, 224)"
+ },
+ "menuPosition": "absolute",
+ "menuRect": {
+  "x": 16,
+  "y": 514,
+  "w": 339,
+  "h": 252
+ },
+ "btnRect": {
+  "x": 16,
+  "y": 485,
+  "w": 339,
+  "bottom": 514
+ },
+ "menuOverlays": true,
+ "panelScrollPushed": false
+}

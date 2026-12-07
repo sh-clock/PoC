@@ -1,0 +1,39 @@
+{
+ "nItems": 4,
+ "itemTexts": [
+  "Z28 fixed-angleeye (103.3, 3.9, -63.1)",
+  "Z25 chase (zone preview)eye (101.5, 1.1, -59.4)",
+  "Z26 chase (zone preview)eye (103.5, 1.7, -59.8)",
+  "Z27 chase (zone preview)eye (102.4, 1.1, -58.9)"
+ ],
+ "itemClasses": [
+  "ta-item",
+  "ta-item",
+  "ta-item",
+  "ta-item"
+ ],
+ "firstItemStyle": {
+  "background": "rgb(239, 239, 239) none repeat scroll 0% 0% / auto padding-box border-box",
+  "border": "2px outset rgb(0, 0, 0)",
+  "padding": "1px 6px",
+  "display": "inline-block",
+  "width": "239.016px",
+  "position": "static",
+  "color": "rgb(0, 0, 0)"
+ },
+ "menuPosition": "static",
+ "menuRect": {
+  "x": 16,
+  "y": 514,
+  "w": 339,
+  "h": 84
+ },
+ "btnRect": {
+  "x": 16,
+  "y": 485,
+  "w": 339,
+  "bottom": 514
+ },
+ "menuOverlays": false,
+ "panelScrollPushed": false
+}
