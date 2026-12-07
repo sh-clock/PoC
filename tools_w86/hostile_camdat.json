@@ -1,0 +1,31 @@
+{
+  "format": "camdat", "version": 1,
+  "generatedBy": "W86-d hostile",
+  "models": [
+    {
+      "file": "ER0201.glb",
+      "addedAt": "2026-12-07T00:00:00.000Z",
+      "fogon": false, "nighton": true, "flashlighton": false,
+      "tracks": [
+        { "id": "t1", "type": "fixed", "name": "oob fixCam 99", "enabled": true,
+          "fovDeg": 60, "loopMode": "pingPong", "position": [10, 2, -10],
+          "yawDeg": 0, "pitchDeg": 0, "fixCam": 99 },
+        { "id": "t2", "type": "fixed", "name": "negative fixCam -1", "enabled": false,
+          "fovDeg": 60, "loopMode": "pingPong", "position": [11, 2, -11],
+          "yawDeg": 0, "pitchDeg": 0, "fixCam": -1 },
+        { "id": "t3", "type": "fixed", "name": "null fixCam", "enabled": false,
+          "fovDeg": 60, "loopMode": "pingPong", "position": [12, 2, -12],
+          "yawDeg": 0, "pitchDeg": 0, "fixCam": null },
+        { "id": "t4", "type": "fixed", "name": "string fixCam", "enabled": false,
+          "fovDeg": 60, "loopMode": "pingPong", "position": [13, 2, -13],
+          "yawDeg": 0, "pitchDeg": 0, "fixCam": "1" },
+        { "id": "t5", "type": "fixed", "name": "inf fixCam 1e999", "enabled": false,
+          "fovDeg": 60, "loopMode": "pingPong", "position": [14, 2, -14],
+          "yawDeg": 0, "pitchDeg": 0, "fixCam": 1e999 },
+        { "id": "t6", "type": "line", "name": "fixCam on a line track", "enabled": false,
+          "fovDeg": 60, "loopMode": "pingPong", "start": [10, 2, -10], "end": [12, 2, -12],
+          "speedMS": 1, "lookMode": "path", "fixCam": 0 }
+      ]
+    }
+  ]
+}

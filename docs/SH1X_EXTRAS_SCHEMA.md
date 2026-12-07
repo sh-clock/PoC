@@ -395,13 +395,19 @@ chunk coordinates read from the GLB's own `SH1X.header`):
   `SH1X_MAX_FIXED_CAMS`; an overflowing block carries a `truncated`
   marker).
 
-Consumer side: `sh1_scene.c` parses `fixedAngles` (strict numeric
-vec3s, |v| <= 1e5, degenerate fov -> the block default, hostile
-block defaults -> 53.1301); `--fixcam N` boots the Nth camera
-(overrides `--cam`); `camdat_resolve_fixcams` re-resolves a fixed
+Consumer side: `sh1_scene.c` parses `fixedAngles` + `zoneCameras` into
+the ONE `camFixed` array (the concatenation — the W79 index-stability
+contract; strict numeric vec3s, |v| <= 1e5, degenerate fov -> the block
+default, hostile block defaults -> 53.1301); `--fixcam N` boots the Nth
+camera of that concatenation (overrides `--cam`; W86-d: past the true
+fixed angles N reaches the chase/rail zone cameras — MOVING-camera
+previews, NOT fixed angles — and the engine prints a `note:` line when
+the booted entry is one); `camdat_resolve_fixcams` re-resolves a fixed
 track's `fixCam` reference from the BOOTED GLB (position <- eye,
 fov <- the game fov, AND the aim: the eye->watch euler in the app's
 YXZ convention — `atan2(-dx,-dz)` yaw / `atan2(dy,hypot(dx,dz))`
 pitch, reproducing `quat_from_lookat(eye, watch)` exactly); the
-camtrack Game cameras panel suggests them (one click authors the
-concrete camera + `fixCam`; see `tools/tests/camtrack_fixcam_audit.mjs`).
+camtrack Game cameras panel suggests them in two visually separate
+groups — FIXED ANGLES vs MOVING-CAMERA PREVIEWS (one click authors the
+concrete camera + `fixCam`; the preview tracks are named
+`"(moving preview)"`; see `tools/tests/camtrack_fixcam_audit.mjs`).

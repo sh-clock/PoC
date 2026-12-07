@@ -1,0 +1,1 @@
+src/sh1_smoke.c:274:64: runtime error: left shift of negative value -2048

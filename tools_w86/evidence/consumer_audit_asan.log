@@ -1,0 +1,96 @@
+C twin: /home/z/my-project/repos/PoC_w86c/tools_w86/fog_poc_asanr (ASAN/UBSAN)
+PASS  C h1_no_block: no usable camera -> clean error exit — exit 1; --fixcam 0: this GLB has no SH1X.cameras block (pre-v50 GLB? re-rip or refresh with tools/
+PASS  C h2_empty_block: no usable camera -> clean error exit — exit 1; --fixcam 0: the SH1X.cameras block has no usable fixed camera (0 parsed — a room whose zon
+PASS  C h3_zone_only N=0: boots the oracle's record — exit 0; boot line ok
+PASS  C h3_zone_only N=0: the preview note PRESENT — note printed
+PASS  C h3_zone_only N=0: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 0 true of 2 (oracle: 0 of 2)
+PASS  C h3_zone_only N=1: boots the oracle's record — exit 0; boot line ok
+PASS  C h3_zone_only N=1: the preview note PRESENT — note printed
+PASS  C h3_zone_only N=1: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 0 true of 2 (oracle: 0 of 2)
+PASS  C h3_zone_only N=2: OOB -> clean error exit — exit 1
+PASS  C h3b_zone_only_nokey N=0: boots the oracle's record — exit 0; boot line ok
+PASS  C h3b_zone_only_nokey N=0: the preview note PRESENT — note printed
+PASS  C h3b_zone_only_nokey N=0: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 0 true of 2 (oracle: 0 of 2)
+PASS  C h3b_zone_only_nokey N=1: boots the oracle's record — exit 0; boot line ok
+PASS  C h3b_zone_only_nokey N=1: the preview note PRESENT — note printed
+PASS  C h3b_zone_only_nokey N=1: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 0 true of 2 (oracle: 0 of 2)
+PASS  C h3b_zone_only_nokey N=2: OOB -> clean error exit — exit 1
+PASS  C h4_lying_counts N=0: boots the oracle's record — exit 0; boot line ok
+PASS  C h4_lying_counts N=0: the preview note ABSENT (a true FIX_ANG) — no note (correct)
+PASS  C h4_lying_counts N=1: boots the oracle's record — exit 0; boot line ok
+PASS  C h4_lying_counts N=1: the preview note PRESENT — note printed
+PASS  C h4_lying_counts N=1: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 1 true of 4 (oracle: 1 of 4)
+PASS  C h4_lying_counts N=2: boots the oracle's record — exit 0; boot line ok
+PASS  C h4_lying_counts N=2: the preview note PRESENT — note printed
+PASS  C h4_lying_counts N=2: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 1 true of 4 (oracle: 1 of 4)
+PASS  C h4_lying_counts N=3: boots the oracle's record — exit 0; boot line ok
+PASS  C h4_lying_counts N=3: the preview note PRESENT — note printed
+PASS  C h4_lying_counts N=3: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 1 true of 4 (oracle: 1 of 4)
+PASS  C h4_lying_counts N=4: OOB -> clean error exit — exit 1
+PASS  C h5_mixed_order N=0: boots the oracle's record — exit 0; boot line ok
+PASS  C h5_mixed_order N=0: the preview note PRESENT — note printed
+PASS  C h5_mixed_order N=0: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 2 true of 4 (oracle: 2 of 4)
+PASS  C h5_mixed_order N=1: boots the oracle's record — exit 0; boot line ok
+PASS  C h5_mixed_order N=1: the preview note ABSENT (a true FIX_ANG) — no note (correct)
+PASS  C h5_mixed_order N=2: boots the oracle's record — exit 0; boot line ok
+PASS  C h5_mixed_order N=2: the preview note PRESENT — note printed
+PASS  C h5_mixed_order N=2: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 2 true of 4 (oracle: 2 of 4)
+PASS  C h5_mixed_order N=3: boots the oracle's record — exit 0; boot line ok
+PASS  C h5_mixed_order N=3: the preview note ABSENT (a true FIX_ANG) — no note (correct)
+PASS  C h5_mixed_order N=4: OOB -> clean error exit — exit 1
+PASS  C h6_bad_entries N=0: boots the oracle's record — exit 0; boot line ok
+PASS  C h6_bad_entries N=0: the preview note ABSENT (a true FIX_ANG) — no note (correct)
+PASS  C h6_bad_entries N=1: boots the oracle's record — exit 0; boot line ok
+PASS  C h6_bad_entries N=1: the preview note PRESENT — note printed
+PASS  C h6_bad_entries N=1: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 1 true of 3 (oracle: 1 of 3)
+PASS  C h6_bad_entries N=2: boots the oracle's record — exit 0; boot line ok
+PASS  C h6_bad_entries N=2: the preview note PRESENT — note printed
+PASS  C h6_bad_entries N=2: the note's census is the RECORDS' camMvType (never roomFixAngCount) — 1 true of 3 (oracle: 1 of 3)
+PASS  C h6_bad_entries N=3: OOB -> clean error exit — exit 1
+panel: file:///home/z/my-project/repos/PoC_w86c/tools/camtrack.html
+app version: 1.4.4
+PASS  the panel build is the W86-d build (v1.4.4) — got 1.4.4
+PASS  panel h1_no_block: the button degrades (0 usable) — disabled (correct)
+PASS  panel h1_no_block: no new page errors — clean
+PASS  panel h2_empty_block: the button degrades (0 usable) — disabled (correct)
+PASS  panel h2_empty_block: no new page errors — clean
+PASS  panel h3_zone_only: the button degrades (2 usable) — enabled
+PASS  panel h3_zone_only: 2 items == the C twin's bootable set (INDEX PARITY) — panel 2 vs C 2
+PASS  panel h3_zone_only: row styling follows each record's camMvType — ["ta-item preview","ta-item preview"]
+PASS  panel h3_zone_only: group headers at every class transition (1) — heads 1 vs transitions 1
+PASS  panel h3_zone_only: the header order follows the list — P vs P
+PASS  panel h3_zone_only: no new page errors — clean
+PASS  panel h3b_zone_only_nokey: the button degrades (2 usable) — enabled
+PASS  panel h3b_zone_only_nokey: 2 items == the C twin's bootable set (INDEX PARITY) — panel 2 vs C 2
+PASS  panel h3b_zone_only_nokey: row styling follows each record's camMvType — ["ta-item preview","ta-item preview"]
+PASS  panel h3b_zone_only_nokey: group headers at every class transition (1) — heads 1 vs transitions 1
+PASS  panel h3b_zone_only_nokey: the header order follows the list — P vs P
+PASS  panel h3b_zone_only_nokey: no new page errors — clean
+PASS  panel h4_lying_counts: the button degrades (4 usable) — enabled
+PASS  panel h4_lying_counts: 4 items == the C twin's bootable set (INDEX PARITY) — panel 4 vs C 4
+PASS  panel h4_lying_counts: row styling follows each record's camMvType — ["ta-item","ta-item preview","ta-item preview","ta-item preview"]
+PASS  panel h4_lying_counts: group headers at every class transition (2) — heads 2 vs transitions 2
+PASS  panel h4_lying_counts: the header order follows the list — FP vs FP
+PASS  panel h4_lying_counts: no new page errors — clean
+PASS  panel h5_mixed_order: the button degrades (4 usable) — enabled
+PASS  panel h5_mixed_order: 4 items == the C twin's bootable set (INDEX PARITY) — panel 4 vs C 4
+PASS  panel h5_mixed_order: row styling follows each record's camMvType — ["ta-item preview","ta-item","ta-item preview","ta-item"]
+PASS  panel h5_mixed_order: group headers at every class transition (4) — heads 4 vs transitions 4
+PASS  panel h5_mixed_order: the header order follows the list — PFPF vs PFPF
+PASS  panel h5_mixed_order: no new page errors — clean
+PASS  panel h6_bad_entries: the button degrades (3 usable) — enabled
+PASS  panel h6_bad_entries: 3 items == the C twin's bootable set (INDEX PARITY) — panel 3 vs C 3
+PASS  panel h6_bad_entries: row styling follows each record's camMvType — ["ta-item","ta-item preview","ta-item preview"]
+PASS  panel h6_bad_entries: group headers at every class transition (2) — heads 2 vs transitions 2
+PASS  panel h6_bad_entries: the header order follows the list — FP vs FP
+PASS  panel h6_bad_entries: no new page errors — clean
+PASS  C camdat: the OOB reference warned, authored fields stand
+PASS  C camdat: the non-finite (1e999) reference DROPPED (the editor-twin rule — W86-d parity fix) — no resolve, no warn — absent (same as the JS sanitize)
+PASS  C camdat: the line-track reference ignored
+PASS  C camdat: clean exit, no sanitizer errors — exit 0
+PASS  C camdat: a true FIX_ANG reference resolves WITHOUT the preview marker
+PASS  C camdat: a chase reference resolves WITH the [MOVING-camera preview] marker
+PASS  C camdat valid: clean exit, no sanitizer errors — exit 0
+PASS  no page errors across the whole panel run — clean
+
+consumer audit: 91/91 PASS

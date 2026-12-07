@@ -89,6 +89,22 @@ Realtime window keys: `ESC` quit · `SPACE` pause · `R` restart · `+/-` speed
 `P` PSX wobble · `S` screenshot · `Tab` mode browser · `[` `]` presets ·
 `,` `.` authentic pairs · `H` HUD · `V` R2 self-view.
 
+### `--fixcam N` — the game's own room cameras (W86-d: read the N-space)
+
+`--fixcam N` boots the Nth room camera from the GLB's `SH1X.cameras`
+block (the decomp `g_MapOverlayHdr.cameraPaths` tables). **N indexes the
+concatenation `[fixedAngles..., zoneCameras...]`** (the W79
+index-stability contract — the same order the pre-W79 single list had).
+Past the room's TRUE fixed angles (`VC_MV_FIX_ANG`), N reaches the
+chase/rail **zone cameras, which are MOVING-camera previews at a
+representative spot — NOT fixed angles**; the engine prints a loud
+`note:` line when the booted entry is one. A room can have ZERO true
+fixed angles (its zone table has no `VC_MV_FIX_ANG` record for the
+chunk — e.g. `DR01FE`, `APU00FF`): there, `--fixcam 0` boots a preview.
+The camtrack editor's **Game cameras** panel labels the two classes in
+separate groups (v1.4.4), and its preview-authored tracks are named
+`"(moving preview)"`.
+
 ### v33: the room's ORIGINAL environment + animations ON by default
 
 GLBs ripped with the v33 ripper carry `SH1X.env` — the room's own WorldEnv

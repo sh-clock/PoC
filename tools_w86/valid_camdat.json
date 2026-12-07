@@ -1,0 +1,19 @@
+{
+  "format": "camdat", "version": 1,
+  "generatedBy": "W86-d consumer audit (the preview-class resolve markers)",
+  "models": [
+    {
+      "file": "ER0201.glb",
+      "addedAt": "2026-12-07T00:00:00.000Z",
+      "fogon": false, "nighton": true, "flashlighton": false,
+      "tracks": [
+        { "id": "t0", "type": "fixed", "name": "true fixCam 0", "enabled": true,
+          "fovDeg": 60, "loopMode": "pingPong", "position": [10, 2, -10],
+          "yawDeg": 0, "pitchDeg": 0, "fixCam": 0 },
+        { "id": "t1", "type": "fixed", "name": "preview fixCam 1", "enabled": false,
+          "fovDeg": 60, "loopMode": "pingPong", "position": [11, 2, -11],
+          "yawDeg": 0, "pitchDeg": 0, "fixCam": 1 }
+      ]
+    }
+  ]
+}

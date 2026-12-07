@@ -672,3 +672,36 @@ SESSION-ONLY and NEVER serialized: it drives the JS preview to env mode 0
 tintEff 147, no flashlight/brightness/lensflare) + weather none, while the
 session's real selection is shadowed and restored. The C++ equivalent of
 that view: `./fog_poc --envpair 0,0 --weather 0`.
+
+## 11. W86-d — THE CAMERA BOOT N-SPACE (`--fixcam N` / camdat `fixCam`)
+
+This guide is the env-mode reference; this section records the CAMERA
+boot modes' index space (the W86-d consumer audit — the owner's "some
+fixed cameras look wrong" class), so it lives with the other selection
+semantics:
+
+- `--fixcam N` boots the Nth room camera of the GLB's `SH1X.cameras`
+  block. **N indexes the CONCATENATION `[fixedAngles..., zoneCameras...]`**
+  — the W79 index-stability contract: byte-identical to the pre-W79
+  single `fixedAngles` list (the ripper's emission order is unchanged;
+  proven on the corpus — W79 commit 7aa5269, re-verified on all 60
+  glbs_v33 rooms against the stale pre-W79 twin corpus).
+- `fixedAngles` carries ONLY the game's TRUE fixed angles
+  (`VC_MV_FIX_ANG`); `zoneCameras` carries the chase/rail-family zone
+  cameras — **MOVING-camera previews at a representative spot, NOT fixed
+  angles** (in-game the camera moves with Harry; the boot shows it
+  settled at one spot).
+- A room whose zone table has NO `VC_MV_FIX_ANG` record for its chunk
+  (`roomFixAngCount` 0 — e.g. `DR01FE`, `APU00FF`) still has cameras:
+  every one of them is a preview, and `--fixcam 0` boots a preview. The
+  engine prints a loud `note:` line whenever the booted entry is not a
+  `VC_MV_FIX_ANG` record (W86-d; behavior otherwise unchanged).
+- The camdat per-track `fixCam` reference uses the SAME N-space and the
+  SAME clamp (present + number → int −1..999; JSON null never counts as
+  present) in every consumer: the camtrack editor's sanitize
+  (camtrack.html), the C twin (`sh1_camdat.c` `camdat_load_track` +
+  `camdat_resolve_fixcams`), and the wallpaper's Java twin
+  (`CamtrackDoc.Track.fixCam`, `optionalClamp(-1, 999)`).
+- The camtrack editor's **Game cameras** panel (v1.4.4) lists the two
+  classes in SEPARATE GROUPS (headers + distinct row styling), and a
+  preview-authored track is NAMED `"(moving preview)"`.

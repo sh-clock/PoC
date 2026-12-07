@@ -1,0 +1,39 @@
+app version: 1.4.4
+PASS  sh1xCameras surfaced — fixedAngles 0 + zoneCameras 4 of zoneCount 33
+  fixedAngles: [{"zone":11,"camMvType":"VC_MV_CHASE","eye":[51.0625,3.0625,45.1013],"watch":[52.4846,0.5715,42.3134],"fovDeg":53.1301},{"zone":13,"camMvType":"VC_MV_CHASE","eye":[55.5073,4.25,53.1875],"watch":[52.9541,1.1937,52.8122],"fovDeg":53.1301},{"zone":14,"camMvType":"VC_MV_CHASE","eye":[48.1875,4.25,59.25],"watch":[50.2671,0.9795,60.2394],"fovDeg":53.1301},{"zone":15,"camMvType":"VC_MV_CHASE","eye":[43,1.5203,56.2063],"watch":[42.2289,0.5203,52.4108],"fovDeg":53.1301}]
+PASS  zone-13 camera present in the combined camera list — index 1
+  added track: {"name":"Game cam Z13 (moving preview)","type":"fixed","position":[55.5073,4.25,53.1875],"lookMode":"point","lookAt":[52.9541,1.1937,52.8122],"fovDeg":53.1301,"yawSpeedDegS":0,"pitchSpeedDegS":0,"fixCam":1,"yawDeg":81.6379,"pitchDeg":-49.8234}
+PASS  zone-13 camera added (eye exact) — position 55.5073,4.25,53.1875
+PASS  zone-13 fov 53.1301 — fovDeg 53.1301
+PASS  fixCam index set — fixCam 1
+PASS  lookMode point + lookAt watch — lookMode point lookAt 52.9541,1.1937,52.8122 vs watch 52.9541,1.1937,52.8122
+PASS  yawSpeed/pitchSpeed 0
+PASS  the created track CARRIES the game angle (yaw/pitch euler) — yawDeg 81.6379 pitchDeg -49.8234 vs the game angle 81.6379 / -49.8234
+PASS  the editor playback AIMS at the game angle (eval yaw/pitch) — eval yaw 81.6379 pitch -49.8234 (lookAt still unread for fixed — by design; the euler is the aim)
+  exported track: {"id":"tmxcx9x8m187ti","name":"Game cam Z13 (moving preview)","type":"fixed","enabled":true,"fovDeg":53.1301,"loopMode":"pingPong","position":[55.5073,4.25,53.1875],"yawDeg":81.6379,"pitchDeg":-49.8234,"yawSpeedDegS":0,"pitchSpeedDegS":0,"lookMode":"point","fixCam":1,"durationSec":0}
+PASS  export carries fixCam — fixCam 1
+PASS  export carries position — position 55.5073,4.25,53.1875
+PASS  export carries fov 53.1301 — fovDeg 53.1301
+PASS  export carries lookMode point — lookMode point
+PASS  export carries the game-angle euler (the portable aim) — yawDeg 81.6379 pitchDeg -49.8234
+PASS  export lookAt field — ABSENT
+  re-imported track (real import path): {"name":"Game cam Z13 (moving preview)","type":"fixed","fixCam":1,"position":[55.5073,4.25,53.1875],"lookMode":"point","fovDeg":53.1301,"yawDeg":81.6379,"pitchDeg":-49.8234}
+PASS  re-import keeps fixCam — fixCam 1
+PASS  re-import keeps position
+PASS  re-import keeps fov 53.1301
+PASS  re-import keeps the game-angle euler — yawDeg 81.6379 pitchDeg -49.8234
+  hostile sanitize probes: [{"name":"nullFixCam","fixCam":"ABSENT"},{"name":"strFixCam","fixCam":"ABSENT"},{"name":"trueFixCam","fixCam":"ABSENT"},{"name":"negFixCam","fixCam":-1},{"name":"bigFixCam","fixCam":999},{"name":"fracFixCam","fixCam":2},{"name":"infFixCam","fixCam":"ABSENT"},{"name":"lineFixCam","fixCam":"ABSENT"}]
+PASS  sanitize: JSON null never counts as present
+PASS  sanitize: non-number ("5") dropped
+PASS  sanitize: true dropped
+PASS  sanitize: Infinity-class dropped
+PASS  sanitize: clamp -1..999 (-5 -> -1, 1200 -> 999, 2.9 -> 2)
+PASS  sanitize: non-fixed (line) track drops fixCam
+PASS  export never emits fixCam on the line track — fixCam absent on the exported line track
+PASS  export keeps fixCam on the valid fixed track(s) — fixCam -1
+PASS  the panel lists 4 — 4 items; title "The game’s own fixed cameras for this room (0 fixed angles + 4 zone-camera previews of 33 in the overlay table)"
+  legacy export: {"hasFixCam":false,"nModels":1,"tracks":["DR0000.glb:1:fixed"],"legacyTrack":"{\"id\":\"fixed_dr0000\",\"name\":\"DR0000 room-center fixed\",\"type\":\"fixed\",\"enabled\":true,\"fovDeg\":58,\"loopMode\":\"loop\",\"position\":[20,-0.2,-20],\"yawDeg\":180,\"pitchDeg\":0,\"yawSpeedDegS\":0,\"pitchSpeedDegS\":0,\"lookMode\":\"path\",\"durationSec\":0}"}
+PASS  legacy camdat unchanged (no fixCam injected) — models 1: DR0000.glb:1:fixed
+PASS  NO page errors
+
+fixcam audit: 30/30 PASS

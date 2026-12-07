@@ -1,0 +1,42 @@
+h1_no_block N=0 exit=1 asanerr=0 ubsan=0 :: 
+h1_no_block N=1 exit=1 asanerr=0 ubsan=0 :: 
+h1_no_block N=2 exit=1 asanerr=0 ubsan=0 :: 
+h1_no_block N=3 exit=1 asanerr=0 ubsan=0 :: 
+h1_no_block N=4 exit=1 asanerr=0 ubsan=0 :: 
+h1_no_block N=9 exit=1 asanerr=0 ubsan=0 :: 
+h2_empty_block N=0 exit=1 asanerr=0 ubsan=0 :: 
+h2_empty_block N=1 exit=1 asanerr=0 ubsan=0 :: 
+h2_empty_block N=2 exit=1 asanerr=0 ubsan=0 :: 
+h2_empty_block N=3 exit=1 asanerr=0 ubsan=0 :: 
+h2_empty_block N=4 exit=1 asanerr=0 ubsan=0 :: 
+h2_empty_block N=9 exit=1 asanerr=0 ubsan=0 :: 
+h3_zone_only N=0 exit=0 asanerr=0 ubsan=1 :: fixcam 0: game camera zone 25 (eye 101.500,1.062,-59.375 watch 104.817,0.901,-57.146 fov 53.1301)|note: --fixcam 0 is NOT a VC_MV_FIX_ANG re
+h3_zone_only N=1 exit=0 asanerr=0 ubsan=1 :: fixcam 1: game camera zone 26 (eye 103.500,1.688,-59.750 watch 105.100,0.900,-58.200 fov 53.1301)|note: --fixcam 1 is NOT a VC_MV_FIX_ANG re
+h3_zone_only N=2 exit=1 asanerr=0 ubsan=0 :: 
+h3_zone_only N=3 exit=1 asanerr=0 ubsan=0 :: 
+h3_zone_only N=4 exit=1 asanerr=0 ubsan=0 :: 
+h3_zone_only N=9 exit=1 asanerr=0 ubsan=0 :: 
+h3b_zone_only_nokey N=0 exit=0 asanerr=0 ubsan=1 :: fixcam 0: game camera zone 25 (eye 101.500,1.062,-59.375 watch 104.817,0.901,-57.146 fov 53.1301)|note: --fixcam 0 is NOT a VC_MV_FIX_ANG re
+h3b_zone_only_nokey N=1 exit=0 asanerr=0 ubsan=1 :: fixcam 1: game camera zone 26 (eye 103.500,1.688,-59.750 watch 105.100,0.900,-58.200 fov 53.1301)|note: --fixcam 1 is NOT a VC_MV_FIX_ANG re
+h3b_zone_only_nokey N=2 exit=1 asanerr=0 ubsan=0 :: 
+h3b_zone_only_nokey N=3 exit=1 asanerr=0 ubsan=0 :: 
+h3b_zone_only_nokey N=4 exit=1 asanerr=0 ubsan=0 :: 
+h3b_zone_only_nokey N=9 exit=1 asanerr=0 ubsan=0 :: 
+h4_lying_counts N=0 exit=0 asanerr=0 ubsan=1 :: fixcam 0: game camera zone 28 (eye 103.250,3.875,-63.062 watch 103.770,-0.005,-62.241 fov 53.1301)|
+h4_lying_counts N=1 exit=0 asanerr=0 ubsan=1 :: fixcam 1: game camera zone 25 (eye 101.500,1.062,-59.375 watch 104.817,0.901,-57.146 fov 53.1301)|note: --fixcam 1 is NOT a VC_MV_FIX_ANG re
+h4_lying_counts N=2 exit=0 asanerr=0 ubsan=1 :: fixcam 2: game camera zone 26 (eye 103.500,1.688,-59.750 watch 105.100,0.900,-58.200 fov 53.1301)|note: --fixcam 2 is NOT a VC_MV_FIX_ANG re
+h4_lying_counts N=3 exit=0 asanerr=0 ubsan=1 :: fixcam 3: game camera zone 27 (eye 102.438,1.062,-58.875 watch 104.500,0.880,-57.900 fov 53.1301)|note: --fixcam 3 is NOT a VC_MV_FIX_ANG re
+h4_lying_counts N=4 exit=1 asanerr=0 ubsan=0 :: 
+h4_lying_counts N=9 exit=1 asanerr=0 ubsan=0 :: 
+h5_mixed_order N=0 exit=0 asanerr=0 ubsan=1 :: fixcam 0: game camera zone 25 (eye 101.500,1.062,-59.375 watch 104.817,0.901,-57.146 fov 53.1301)|note: --fixcam 0 is NOT a VC_MV_FIX_ANG re
+h5_mixed_order N=1 exit=0 asanerr=0 ubsan=1 :: fixcam 1: game camera zone 28 (eye 103.250,3.875,-63.062 watch 103.770,-0.005,-62.241 fov 53.1301)|
+h5_mixed_order N=2 exit=0 asanerr=0 ubsan=1 :: fixcam 2: game camera zone 26 (eye 103.500,1.688,-59.750 watch 105.100,0.900,-58.200 fov 53.1301)|note: --fixcam 2 is NOT a VC_MV_FIX_ANG re
+h5_mixed_order N=3 exit=0 asanerr=0 ubsan=1 :: fixcam 3: game camera zone 29 (eye 104.000,3.000,-64.000 watch 104.500,0.000,-63.000 fov 53.1301)|
+h5_mixed_order N=4 exit=1 asanerr=0 ubsan=0 :: 
+h5_mixed_order N=9 exit=1 asanerr=0 ubsan=0 :: 
+h6_bad_entries N=0 exit=0 asanerr=0 ubsan=1 :: fixcam 0: game camera zone 28 (eye 103.250,3.875,-63.062 watch 103.770,-0.005,-62.241 fov 53.1301)|
+h6_bad_entries N=1 exit=0 asanerr=0 ubsan=1 :: fixcam 1: game camera zone 5 (eye 1.000,1.000,1.000 watch 1.000,1.000,1.000 fov 53.1301)|note: --fixcam 1 is NOT a VC_MV_FIX_ANG record — 
+h6_bad_entries N=2 exit=0 asanerr=0 ubsan=1 :: fixcam 2: game camera zone 25 (eye 101.500,1.062,-59.375 watch 104.817,0.901,-57.146 fov 53.1301)|note: --fixcam 2 is NOT a VC_MV_FIX_ANG re
+h6_bad_entries N=3 exit=1 asanerr=0 ubsan=0 :: 
+h6_bad_entries N=4 exit=1 asanerr=0 ubsan=0 :: 
+h6_bad_entries N=9 exit=1 asanerr=0 ubsan=0 :: 
