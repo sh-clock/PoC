@@ -1,0 +1,41 @@
+src/sh1_smoke.c:274:64: runtime error: left shift of negative value -2048
+mapLink: 1 neighbor room(s) merged (cliff continuation)
+mapData: MAP7_S00 [ER] 11 pts, 0 ct, 13 ev, 0 spawns (0 inst), 5 zones
+fixcam 1: game camera zone 64 (eye 61.667,1.650,139.031 watch 64.644,0.800,139.000 fov 53.1301)
+GLB ../../glbs_v33/ER01FC.glb: 144 draw items, 16469 verts, 35838 indices, 19 textures, bounds (48.0..110.0, -5.4..6.4, 110.0..170.0) diag 87.09 m
+camdat ../../input/camdat.json: model THRF9FD.glb (fogon=0 nighton=1 flashlighton=1)
+  v2 env: pair {6,3} weatherTarget 4 bootWeather -1 lensFlare 0 flashlight 1 psx 1 dither 1 particles 1 engine 1 animsDemo -1
+track 0 'Line 1' (line, look path, pingPong, fov 60, speed 1.7012 m/s)
+camera: camtrack.html reference — evalTrack + turn filter (160 deg/s slerp, snap on seek/jump/pause), t wraps at 29.6211 s
+[weather] boot Particle_EnvironmentSet(0) — the room's map-load recipe (SH1X.env.field17=6, compile=0)
+[weather] boot sharedFunc_800D0B18(4) — sine cross-fade armed (512 ticks)
+[fire] disabled (SH1X.envEffects.effectTexFlag=absent, overlay=none, buffer=450, boot field_1=0, seed=1, sheet=fire_tim_data.h)
+[glass] disabled (SH1X.envEffects.effectTexFlag=absent, overlay=none, buffer=300, seed=1, breaks=2 @tick 0, sheet=glass_tim_data.h)
+[acid] disabled (overlay=none, buffer=250, sheet=acid_tim_data.h)
+[smoke] disabled (overlay=none, buffer=300, sheet=smoke_tim_data.h)
+engine env: pair {6,3} lensFlare=0
+  fogColor=(0,0,0) fogDistance=14.0m tintEff=(22,39,56) wLI=0.44
+  depthShift=12 nearQ8=3584 farQ8=3840 intensity=48/4096
+  flashlight=ON (fade 0/4096)  lighting enum=1  brightness=28
+  light anchor: HERO == the virtual camera (offsets verbatim)
+  v8 env modes: --envpair A,B (any of 21 presets) --worldstage N
+               --lensflare N (enum-2) --lightning  --listmodes
+  N cycles: day {1,1} -> night {6,3} -> nightmare {7,4} -> day
+user light (T7 v35): CAMERA anchor (offsets/pos relative to the camera frame) rot (-15.0, 0.0) deg
+v13 mode selection: ALL 21 presets + 24 authentic pairs interactive —
+  Tab on-screen browser (Up/Down + Enter, 0-9 jump) · [ ] cycle presets
+  · , . cycle authentic pairs · H HUD toggle · --preset N boot · --menu
+  · --no-hud  (every change = the verbatim Gfx_MapEnvSet path)
+engine weather: maps/particle.c (map0_s00 THR outdoor street)
+  snow: 300 flakes, SnowType_Heavy, density 3/tick, box +-5m L1 @ cam+3m fwd,
+  spawn y=-6m, 30Hz ticks, additive tpage-44 flakes from the EMBEDDED
+  BG_ETC CLUTs (768,96..103) + sprite (u0..7, v112..116), seed=1
+  v8 RAIN (Particle_RainDraw): streak/splash/drip prims from the
+  EMBEDDED BG_ETC rain sprite (u10..13, v112..128) + splash (u16..31)
+  + CLUTs (768,104..111); W cycles snow(2)->rain(6)->none(0) via
+  sharedFunc_800D0B18 + the 512-tick sine cross-fade; --weather N boots
+  the map-load recipe instantly
+  ground: Collision_SurfaceGet-equivalent probe (render mesh,
+  datum=0.000m, 0.25m grid) -> flakes rest ON the surface (+2cm)
+wrote shots/er01fc1.png (t=0.000 fixed-cam)
+exit=0
