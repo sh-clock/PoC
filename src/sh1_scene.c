@@ -621,6 +621,15 @@ typedef struct {
     int glassOverlay;              /* W82: 0 MAP0_S01 (the cafe, 2 breaks),
                                      * 1 MAP7_S01 (Nowhere, 1 break) — from
                                      * env.overlay; -1 = a non-glass overlay  */
+    int envFlagIsBlood;            /* W83 (acid): effectTexFlag == "Blood" (the
+                                     * MAP4_S05 BLOOD.TIM load row; a SHEET flag,
+                                     * NOT the family gate — see sh1_acid.c)  */
+    int acidOverlay;               /* W83: 0 MAP4_S03 (Twinfeeler), 1 MAP4_S05
+                                     * (Floatstinger) — from env.overlay; -1 = a
+                                     * non-acid overlay                        */
+    int smokeOverlay;              /* W83: 0 MAP1_S01 (the hand-statue fumes),
+                                     * 1 MAP6_S04 (the parasite cutscene) — from
+                                     * env.overlay; -1 = a non-smoke overlay   */
     int hasDrWave;                 /* v45: the waterRefract payload loaded */
     Sh1xWaterZone waterZones[4];    /* s_WaterZone, max 4 (decomp has <=2)  */
     int nWaterZones;
@@ -673,6 +682,8 @@ typedef struct {
     int hasWaterTex;
     int hasFireTex;                  /* W77: SH1X.fireTex parsed            */
     int hasGlassTex;                 /* W82: SH1X.glassTex parsed           */
+    int hasAcidTex;                  /* W83: SH1X.acidTex parsed            */
+    int hasSmokeTex;                 /* W83: SH1X.smokeTex parsed           */
     /* v50 (W70): SH1X.cameras — the game's own fixed-camera system (the
      * decomp g_MapOverlayHdr.cameraPaths tables: 43 overlays, 2312 zones,
      * 591 FIX_ANG — the VER_USA build census, tools/gen_camera_table.py;
@@ -797,6 +808,51 @@ static void sh_glasstex_default(void) {
     g_glassTexInit = 1;
 }
 
+/* W83 (acid): the acid family's sheet (BLOOD.TIM — the 128x128 4bpp blood
+ * image uploaded at VRAM (832,0) tpage 13, CLUT rows (224,0)/(224,1): the
+ * MAP4_S05 EffectTextureFlag_Blood row env_effects.c:160-162/:220-222, or
+ * MAP4_S03's own load map4_s03.c:1849; the acid prim addresses the whole
+ * sheet as a 2x2 grid of 64x64 glob cells, acid.c:142-156). acid_tim_data.h
+ * carries the compiled-in VERBATIM TIM (tools/extract_acid_tim.py); a GLB
+ * SH1X.acidTex EXTRAs block can OVERRIDE it at load — the fireTex contract.
+ * g_acidTexIdx[v][u] = the nibble at sheet texel (u, v) = (VRAM x - 832,
+ * VRAM y). */
+#define ACID_TEX_W   128
+#define ACID_TEX_H   128
+static unsigned char g_acidTexIdx[ACID_TEX_H][ACID_TEX_W];
+static unsigned short g_acidTexClut[2][16];
+static int g_acidTexInit = 0;   /* 0 = not yet; 1 = defaults; 2 = EXTRAs */
+static int g_acidTexSrc = 0;    /* 0 = acid_tim_data.h, 1 = SH1X.acidTex  */
+
+static void sh_acidtex_default(void) {
+    if (g_acidTexInit) return;
+    memcpy(g_acidTexIdx, g_acidTimIdx, sizeof(g_acidTexIdx));
+    memcpy(g_acidTexClut, g_acidTimClut, sizeof(g_acidTexClut));
+    g_acidTexInit = 1;
+}
+
+/* W83 (smoke): the smoke family's sheet region (BLD.TIM — the boot-time
+ * common effect sheet at VRAM (704,0) tpage 11, b_konami.c:43 /
+ * env_effects.c:125-128; the smoke prim addresses texels (224..255,
+ * 160..255) = three 32x32 puffs, with CLUT row (304,4) = clut 0x0113,
+ * smoke.c:111-114). smoke_tim_data.h carries the compiled-in VERBATIM region
+ * (tools/extract_smoke_tim.py); a GLB SH1X.smokeTex EXTRAs block can OVERRIDE
+ * it at load — the fireTex contract. g_smokeTexIdx[v][u] = the nibble at
+ * sheet texel (u, v) = (VRAM x - 928, VRAM y - 160) of the 32x96 region. */
+#define SMOKE_TEX_W   32
+#define SMOKE_TEX_H   96
+static unsigned char g_smokeTexIdx[SMOKE_TEX_H][SMOKE_TEX_W];
+static unsigned short g_smokeTexClut[16];
+static int g_smokeTexInit = 0;   /* 0 = not yet; 1 = defaults; 2 = EXTRAs */
+static int g_smokeTexSrc = 0;    /* 0 = smoke_tim_data.h, 1 = SH1X.smokeTex */
+
+static void sh_smoketex_default(void) {
+    if (g_smokeTexInit) return;
+    memcpy(g_smokeTexIdx, g_smokeTimIdx, sizeof(g_smokeTexIdx));
+    memcpy(g_smokeTexClut, g_smokeTimClut, sizeof(g_smokeTexClut));
+    g_smokeTexInit = 1;
+}
+
 static void sh_watertex_default(void) {
     if (g_waterTexInit) return;
     memcpy(g_waterTexIdx, g_waterTimIdx, sizeof(g_waterTexIdx));
@@ -851,6 +907,8 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
     memset(sx, 0, sizeof(*sx));
     sx->envParticleCompile = -1;   /* W76: absent field = no gate */
     sx->glassOverlay = -1;         /* W82: no SH1X.env -> no glass binding (0 is MAP0_S01) */
+    sx->acidOverlay = -1;          /* W83: no SH1X.env -> no acid binding (0 is MAP4_S03)   */
+    sx->smokeOverlay = -1;         /* W83: no SH1X.env -> no smoke binding (0 is MAP1_S01)  */
     const JValue *scenes = jarr(json, "scenes");
     const JValue *sceneDef = jat(scenes, jint(json, "scene", 0));
     if (!sceneDef) return;
@@ -965,6 +1023,12 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
          * MAP7_S01 window rows, EffectTextureFlag_Glass while EventFlag_47
          * is unset); the Water/WaterRefract/Blood rows stay off. */
         sx->envFlagIsGlass = !strcmp(fl, "Glass");
+        /* W83 (acid): the "Blood" row = MAP4_S05's BLOOD.TIM upload (the sheet
+         * the acid draws from — env_effects.c:160-162/:220-222); it is a SHEET
+         * flag, not the family gate (MAP4_S03 has no row and loads the same
+         * TIM from its npcSpawnEvent, map4_s03.c:1849). Recorded for the boot
+         * print / audit; the family binds on SH1X.env.overlay (sh1_acid.c). */
+        sx->envFlagIsBlood = !strcmp(fl, "Blood");
     }
     /* v33 (S20): SH1X.env — the room-original WorldEnv pair (the ripper
      * resolves it from the decomp map overlay headers: field_16/field_17
@@ -1054,6 +1118,14 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
                  * headers: map0_s01/header.c:76-77, map7_s01/header.c:112-113) */
                 sx->glassOverlay = !strcmp(ov, "MAP0_S01") ? 0 :
                                    !strcmp(ov, "MAP7_S01") ? 1 : -1;
+                /* W83 (acid): the two acid overlays (acid.c's two map headers:
+                 * map4_s03/header.c:80-81, map4_s05/header.c:77-78 func_AC/func_B0) */
+                sx->acidOverlay = !strcmp(ov, "MAP4_S03") ? 0 :
+                                  !strcmp(ov, "MAP4_S05") ? 1 : -1;
+                /* W83 (smoke): the two smoke overlays (smoke.c's two map headers:
+                 * map1_s01/header.c:78-80, map6_s04/header.c:89-91 field_7C/func_80/84) */
+                sx->smokeOverlay = !strcmp(ov, "MAP1_S01") ? 0 :
+                                   !strcmp(ov, "MAP6_S04") ? 1 : -1;
             }
         }
     }
@@ -1220,6 +1292,91 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
                 fprintf(stderr, "sh1x: glassTex: decoded %d bytes for %dx%d "
                                 "(expect >= 64x64 4bpp + 1 clut row) — using the "
                                 "compiled-in default sheet\n", nb, gw, gh);
+        }
+        free(sheet);
+    }
+    /* W83 (acid): SH1X.acidTex — the acid family's BLOOD.TIM sheet (4bpp
+     * nibbles, low nibble = even u, row-major from the VRAM (832,0) upload
+     * origin; the 2 CLUT rows (224,0)/(224,1)). Overrides the compiled-in
+     * acid_tim_data.h (the verbatim TIM) exactly like fireTex. The addressed
+     * region is the whole 128x128 sheet; a smaller/shorter block is ignored. */
+    const JValue *atx = jget(sh, "acidTex");
+    if (atx && atx->type == JV_OBJ) {
+        int aw = jint(atx, "width", 0), ah = jint(atx, "height", 0);
+        int bpp = jint(atx, "bpp", 4);
+        int expect = (aw > 0 && ah > 0 && aw <= 1024 && ah <= 1024) ? (aw * ah) / 2 : -1;
+        const char *b64 = jstr(atx, "pixels", "");
+        unsigned char *sheet = expect > 0 ? (unsigned char *)malloc((size_t)expect) : NULL;
+        int nb = sheet ? sh_b64_decode(b64, sheet, expect) : -1;
+        const JValue *cl = jarr(atx, "clut");
+        if (sheet && nb == expect && bpp == 4 && aw >= ACID_TEX_W && ah >= ACID_TEX_H && jcount(cl) >= 2) {
+            sh_acidtex_default();
+            memset(g_acidTexIdx, 0, sizeof(g_acidTexIdx));
+            for (int v = 0; v < ACID_TEX_H; v++) {
+                const unsigned char *row = sheet + (size_t)v * (aw / 2);
+                for (int ub = 0; ub < ACID_TEX_W / 2; ub++) {
+                    g_acidTexIdx[v][ub * 2]     = row[ub] & 0xF;
+                    g_acidTexIdx[v][ub * 2 + 1] = row[ub] >> 4;
+                }
+            }
+            for (int r = 0; r < 2; r++) {
+                const JValue *cr = jat(cl, r);
+                for (int k = 0; k < 16 && cr; k++) {
+                    const JValue *cv = jat(cr, k);
+                    if (cv)
+                        g_acidTexClut[r][k] = (unsigned short)((int)cv->num & 0xFFFF);
+                }
+            }
+            g_acidTexInit = 2;
+            g_acidTexSrc = 1;
+            sx->hasAcidTex = 1;
+        } else if (nb >= 0 || sheet) {
+            if (!quiet)
+                fprintf(stderr, "sh1x: acidTex: decoded %d bytes for %dx%d "
+                                "(expect >= 128x128 4bpp + 2 clut rows) — using the "
+                                "compiled-in default sheet\n", nb, aw, ah);
+        }
+        free(sheet);
+    }
+    /* W83 (smoke): SH1X.smokeTex — the smoke family's BLD.TIM REGION (4bpp
+     * nibbles, low nibble = even u, row-major from the region origin VRAM
+     * (928, 160) = BLD texels (224, 160); ONE CLUT row of 16 = the (304,4)
+     * row). Overrides the compiled-in smoke_tim_data.h (the verbatim region)
+     * exactly like fireTex. The addressed region is 32x96; a smaller block is
+     * ignored. */
+    const JValue *stx = jget(sh, "smokeTex");
+    if (stx && stx->type == JV_OBJ) {
+        int sw = jint(stx, "width", 0), sh_ = jint(stx, "height", 0);
+        int bpp = jint(stx, "bpp", 4);
+        int expect = (sw > 0 && sh_ > 0 && sw <= 1024 && sh_ <= 1024) ? (sw * sh_) / 2 : -1;
+        const char *b64 = jstr(stx, "pixels", "");
+        unsigned char *sheet = expect > 0 ? (unsigned char *)malloc((size_t)expect) : NULL;
+        int nb = sheet ? sh_b64_decode(b64, sheet, expect) : -1;
+        const JValue *cl = jarr(stx, "clut");
+        if (sheet && nb == expect && bpp == 4 && sw >= SMOKE_TEX_W && sh_ >= SMOKE_TEX_H && jcount(cl) >= 1) {
+            sh_smoketex_default();
+            memset(g_smokeTexIdx, 0, sizeof(g_smokeTexIdx));
+            for (int v = 0; v < SMOKE_TEX_H; v++) {
+                const unsigned char *row = sheet + (size_t)v * (sw / 2);
+                for (int ub = 0; ub < SMOKE_TEX_W / 2; ub++) {
+                    g_smokeTexIdx[v][ub * 2]     = row[ub] & 0xF;
+                    g_smokeTexIdx[v][ub * 2 + 1] = row[ub] >> 4;
+                }
+            }
+            const JValue *cr = jat(cl, 0);
+            for (int k = 0; k < 16 && cr; k++) {
+                const JValue *cv = jat(cr, k);
+                if (cv)
+                    g_smokeTexClut[k] = (unsigned short)((int)cv->num & 0xFFFF);
+            }
+            g_smokeTexInit = 2;
+            g_smokeTexSrc = 1;
+            sx->hasSmokeTex = 1;
+        } else if (nb >= 0 || sheet) {
+            if (!quiet)
+                fprintf(stderr, "sh1x: smokeTex: decoded %d bytes for %dx%d "
+                                "(expect >= 32x96 4bpp + 1 clut row) — using the "
+                                "compiled-in default sheet\n", nb, sw, sh_);
         }
         free(sheet);
     }
