@@ -6296,7 +6296,8 @@ def _camera_roads():
 def _cr_lens_idx(name):
     return _LENS_FLARE_INT.get(name, 0)
 
-def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None):
+def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None,
+                  render_bounds=None):
     """v50 (W70): SH1X.cameras — the game's OWN fixed camera system for
     the room, copied VERBATIM from the decomp tables into the GLB EXTRAs
     (the owner's order: 'copy specific fixed angles (EXTRAS FIELD) and
@@ -6333,6 +6334,37 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None):
     zones need the live rail (skipped — camera_roads --dms for those).
     chunk_x/chunk_z None -> the whole overlay, spot = the sw center
     (the standalone-table view; still correct, just not room-local).
+
+    render_bounds — W86 (audit c): optional (x0, x1, z0, z1) DECOMP-frame
+    XZ rect of the room's own RENDERED geometry (the builder's world
+    AABB, map_room_aabb — NOT the collision extent: corridor rooms carry
+    the WHOLE corridor's collision (RSUFC00: collision 44x56 m vs its own
+    7x12.5 m mesh — the W77 D1 collision gate alone still admitted
+    seam-toe zones), so the W86 LOOK gate measures against the room's
+    own MESH extent: the eye->watch ray's XZ projection must intersect
+    render_bounds (+1 m seam margin, the same tolerance class as the
+    W77 D1 gate)). The game's camera for Harry at the spot is authentic
+    even when the eye sits in the NEXT room (the corridor-mount class —
+    the game renders 4 active chunks, ACTIVE_CHUNK_COUNT_MAX 4
+    terrain.h:8, WorldMap_ChunkInit map.c:659-702), but a per-room GLB
+    carries only its own chunk of geometry: a camera whose LOOK misses
+    the room's render extent shows void in every consumer (the W86
+    audit class — 5 shipped entries in glbs_all, all dropping with the
+    eye 2.5-5.5 m outside the room's own mesh and the ray missing the
+    +1 m-inflated rect by 1.0-5.5 m of advance: RSRFEFF zone 6
+    (FIX_ANG — the room's only true fixed angle, mounted one cell
+    north looking away), RSUFBFE zone 17, RSUFC00 zones 11+14, RSUFCFE
+    zone 18; verified 0 such entries in glbs_v33/glbs_anim). A corridor
+    camera mounted outside but looking INTO this room PASSES (the ray
+    enters the rect — RSUFC00 zones 12/13, eyes 1.1/3.3 m outside the
+    mesh, watches inside; render-verified room content at the frame
+    bottom) — only the looking-away cameras drop. The test is XZ-only:
+    the camera height vs the mesh y band is not a correctness measure
+    (SPRFC02 zones 33/34 ride 0.45 m ABOVE the mesh AABB top and the 3D
+    ray misses the box, yet the render shows 42-51% room content — the
+    game's own cameras ride the mv_y bands above the visible band too,
+    e.g. the DR dock camera 4.3 m above the walkway). None = no gate
+    (the standalone-table view / a caller without the mesh AABB).
 
     The room->overlay binding rides the SAME SH1X.env table binding
     (derive_room_env's map_points coverage; room_env_table.json) —
@@ -6392,6 +6424,43 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None):
             if not (gx0 - 1.0 <= r["spot"][0] <= gx1 + 1.0 and
                     gz0 - 1.0 <= r["spot"][1] <= gz1 + 1.0):
                 continue
+        # W86 (audit c): the LOOK gate — the eye->watch ray must look
+        # INTO the room's own RENDERED geometry (render_bounds, the
+        # builder's world AABB; see the docstring). XZ-only: the camera
+        # height vs the mesh y band is not a correctness measure (the
+        # game's own cameras ride the mv_y bands above/below the visible
+        # band — e.g. the DR dock camera 4.3 m above the walkway; and
+        # SPRFC02 zones 33/34, 0.45 m above the mesh box, render 42-51%
+        # room content). The +1 m inflation is the same seam-tolerance
+        # class as the W77 D1 gate (10 shipped spots legitimately sit
+        # 0.008-0.581 m outside their collision extent; the 5 gate
+        # drops all miss the inflated rect by >=1.0 m of advance — the
+        # inflation is inconsequential to the current corpus, a safety
+        # margin only).
+        if render_bounds is not None:
+            rx0, rx1, rz0, rz1 = render_bounds
+            ex, ez = r["cam_glb"][0], -r["cam_glb"][2]
+            wx, wz = r["watch_glb"][0], -r["watch_glb"][2]
+            dx, dz = wx - ex, wz - ez
+            # the forward ray (t >= 0) vs the inflated rect, XZ slab test
+            t0, t1 = 0.0, float("inf")
+            hit = True
+            for p, d, lo, hi in ((ex, dx, rx0 - 1.0, rx1 + 1.0),
+                                (ez, dz, rz0 - 1.0, rz1 + 1.0)):
+                if abs(d) < 1e-9:
+                    if p < lo or p > hi:
+                        hit = False
+                        break
+                    continue
+                a, b = (lo - p) / d, (hi - p) / d
+                if a > b:
+                    a, b = b, a
+                t0, t1 = max(t0, a), min(t1, b)
+                if t0 > t1:
+                    hit = False
+                    break
+            if not hit:
+                continue          # the camera looks away from this room
         fixed.append((z, r))
     # FIX_ANG first (the specific fixed angles), then the chase family
     fixed.sort(key=lambda zr: 0 if zr[0]["cam_mv_type"] == "VC_MV_FIX_ANG"
@@ -6580,7 +6649,7 @@ def _room_mapdata(room_name):
     return out
 
 
-def build_sh1x(room, resolver, report, known_rooms=None):
+def build_sh1x(room, resolver, report, known_rooms=None, render_bounds=None):
     """Assemble the SH1X verbatim extras container for one room.
 
     Every field is the RAW source value (Q7.8/Q23.8/s16 units as stored).
@@ -6595,6 +6664,10 @@ def build_sh1x(room, resolver, report, known_rooms=None):
     pre-v3 render behavior unchanged (graceful no-op contract).
     `known_rooms` (optional set of room names in this conversion) enables
     mapLink neighbor emission; None skips mapLink.
+    render_bounds (W86, audit c) — optional (x0, x1, z0, z1) DECOMP-frame
+    XZ rect of the room's own RENDERED geometry (the world AABB of the
+    room's nodes; GLB-frame (x,-y,-z) flipped to decomp). Shapes ONLY
+    SH1X.cameras (the W86 LOOK gate); None = no gate.
     """
     sh1x = {
         "schema": "SH1X", "version": 3,
@@ -6677,7 +6750,8 @@ def build_sh1x(room, resolver, report, known_rooms=None):
         _zs = [(_pz + v["z"]) / 256.0 for v in _col["splitVertices"]]
         if _xs and _zs:
             _geo = (min(_xs), max(_xs), min(_zs), max(_zs))
-    rcams = _room_cameras(room.name, room.x_pos, room.y_pos, geo_bounds=_geo)
+    rcams = _room_cameras(room.name, room.x_pos, room.y_pos, geo_bounds=_geo,
+                           render_bounds=render_bounds)
     if rcams is not None:
         sh1x["cameras"] = rcams
     pa = _room_prop_anims(room.name)
@@ -7397,8 +7471,18 @@ def export_room(room, resolver, out_dir, include_unused=False, builder=None,
             # every room of this conversion; _room_maplink matches
             # same-tag neighbors only, so the superset is safe and
             # identical to the per-room mode's semantics).
+            # W86 (audit c): the room's own RENDERED-geometry XZ rect —
+            # the room's subtree AABB (map_room_aabb's own composed-
+            # transform union), GLB (x,-y,-z) flipped to decomp. Shapes
+            # SH1X.cameras' LOOK gate only (see _room_cameras).
+            _rb = None
+            _rlo, _rhi, _rm, _rp = map_room_aabb(builder,
+                                                 report["map_parent_node"])
+            if _rlo is not None:
+                _rb = (_rlo[0], _rhi[0], -_rhi[2], -_rlo[2])
             room_root_node["extras"]["SH1X"] = build_sh1x(
-                room, resolver, report, known_rooms=known_rooms)
+                room, resolver, report, known_rooms=known_rooms,
+                render_bounds=_rb)
         except Exception as e:
             report["problems"].append(f"SH1X emission failed: {e}")
             raise
@@ -7448,9 +7532,15 @@ def export_room(room, resolver, out_dir, include_unused=False, builder=None,
         # simply absent; consumers probe filenames at runtime anyway).
         scene0 = builder.json["scenes"][0]
         scene0["extras"] = scene0.get("extras") or {}
+        # W86 (audit c): the room's own RENDERED-geometry XZ rect — the
+        # union world AABB of every scene root (a per-room file carries
+        # only this room's nodes), GLB (x,-y,-z) flipped to decomp.
+        # Shapes SH1X.cameras' LOOK gate only (see _room_cameras).
+        _rb = _scene_room_render_bounds(builder)
         try:
             scene0["extras"]["SH1X"] = build_sh1x(
-                room, resolver, report, known_rooms=known_rooms)
+                room, resolver, report, known_rooms=known_rooms,
+                render_bounds=_rb)
         except Exception as e:
             report["problems"].append(f"SH1X emission failed: {e}")
             raise
@@ -7724,6 +7814,31 @@ def map_room_aabb(builder, node_idx):
         for ch in n.get("children", ()):
             stack.append((ch, M))
     return lo, hi, meshes, prims
+
+
+def _scene_room_render_bounds(builder):
+    """W86 (audit c): the room's own RENDERED-geometry XZ rect in the
+    DECOMP frame — the union world AABB of every scene[0] root (a per-room
+    file carries only this room's nodes; each root is the same
+    composed-transform walk map_room_aabb runs), (x, -z)-flipped to the
+    decomp frame the camera derivations live in.  None when the scene has
+    no POSITION accessors (a zero-model cell — no gate; such a cell ships
+    no cameras anyway).  Shapes only SH1X.cameras (the W86 LOOK gate —
+    see _room_cameras.render_bounds)."""
+    lo = hi = None
+    for ri in builder.json["scenes"][0]["nodes"]:
+        rlo, rhi, _m, _p = map_room_aabb(builder, ri)
+        if rlo is None:
+            continue
+        if lo is None:
+            lo, hi = rlo, rhi
+        else:
+            for k in range(3):
+                lo[k] = min(lo[k], rlo[k])
+                hi[k] = max(hi[k], rhi[k])
+    if lo is None:
+        return None
+    return (lo[0], hi[0], -hi[2], -lo[2])
 
 
 def analyze_map_overlap(prefix, rooms, room_reports, builder, validation):

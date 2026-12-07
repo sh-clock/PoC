@@ -1,0 +1,321 @@
+==============================================================================
+W86 BINDING AUDIT — independent room->overlay re-derivation vs
+tools/room_env_table.json
+==============================================================================
+
+overlays: 43 (e_MapIdx order, map.h:26-71)
+family TAGs: MAP0_S00:THR, MAP0_S01:THR, MAP0_S02:ER, MAP1_S00:SC, MAP1_S01:SC, MAP1_S02:SU, MAP1_S03:SU, MAP1_S04:SU, MAP1_S05:SU, MAP1_S06:SC, MAP2_S00:THR, MAP2_S01:ER, MAP2_S02:SPR, MAP2_S03:THR, MAP2_S04:ER, MAP3_S00:HP, MAP3_S01:HP, MAP3_S02:HU, MAP3_S03:HU, MAP3_S04:HU, MAP3_S05:HU, MAP3_S06:HP, MAP4_S00:SPR, MAP4_S01:ER, MAP4_S02:SPU, MAP4_S03:SPU, MAP4_S04:HU, MAP4_S05:SPU, MAP4_S06:SPR, MAP5_S00:DR, 
+
+load events walked: 115 SysState_LoadOverlay + 595 SysState_LoadRoom
+distinct rooms derived: 272
+
+[BINDING COMPARE] table rows: 493
+TAG   rows  match  MISMATCH  no-event
+APU      9      2         0         7
+DR      17      9         0         8
+DRU      6      1         0         5
+ER      58     57         0         1
+HP      20     15         1         4
+HU      58     48         2         8
+RSR     27      5         0        22
+RSU     23      4         1        18
+SC      42     35         0         7
+SPR     32      8         1        23
+SPU     33     17         0        16
+SU      40     34         1         5
+THR    128      1        30        97
+ALL    493    236        36       221
+
+OVERLAY-CHOICE disagreements (36; the table's representative overlay vs the transition-derived server):
+  HP0200: table=MAP3_S06 derived=['MAP3_S01'] [CONTENT-IDENTICAL — camera-equivalent]
+  HU0001: table=MAP4_S04 derived=['MAP3_S03', 'MAP3_S04', 'MAP3_S05'] [CONTENT-IDENTICAL — camera-equivalent]
+  HU03FF: table=MAP4_S04 derived=['MAP3_S05'] [CONTENT-IDENTICAL — camera-equivalent]
+  RSUFDFE: table=MAP6_S02 derived=['MAP6_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  SPR0000: table=MAP4_S00 derived=['MAP2_S02'] [CONTENT-IDENTICAL — camera-equivalent]
+  SU0000: table=MAP1_S04 derived=['MAP1_S02', 'MAP1_S03'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0001: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0003: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR00FD: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0101: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0109: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0205: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0207: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR02FD: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0305: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0307: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0309: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR04FD: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0505: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR0508: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THR05FE: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRF8FB: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRF906: table=MAP0_S01 derived=['MAP0_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRF9FA: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRF9FD: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFB01: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFB05: table=MAP0_S01 derived=['MAP0_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFB07: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFB09: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFBFC: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFC01: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFCFC: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFD05: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFD06: table=MAP0_S01 derived=['MAP0_S00', 'MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFE01: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+  THRFE08: table=MAP0_S01 derived=['MAP2_S00'] [CONTENT-IDENTICAL — camera-equivalent]
+
+NO camera-relevant binding mismatches: every disagreement is within a content-identical overlay group.
+no cross-TAG rows (every table overlay is of the room's own family).
+
+no-event rooms (221; table value + inferred flag):
+  APU0000: table=MAP6_S05 inferredOverlay=False
+  APU00FE: table=MAP6_S04 inferredOverlay=False
+  APU00FF: table=MAP6_S04 inferredOverlay=False
+  APUFEFE: table=MAP6_S04 inferredOverlay=False
+  APUFF00: table=MAP6_S04 inferredOverlay=False
+  APUFFFE: table=MAP6_S04 inferredOverlay=False
+  APUFFFF: table=MAP6_S04 inferredOverlay=False
+  DR0000: table=MAP5_S00 inferredOverlay=False
+  DR0001: table=MAP5_S00 inferredOverlay=False
+  DR0100: table=MAP5_S00 inferredOverlay=False
+  DR01FF: table=MAP5_S00 inferredOverlay=False
+  DRFD00: table=MAP5_S00 inferredOverlay=False
+  DRFE00: table=MAP5_S00 inferredOverlay=False
+  DRFEFD: table=MAP5_S00 inferredOverlay=False
+  DRFEFE: table=MAP5_S00 inferredOverlay=False
+  DRU0000: table=MAP6_S03 inferredOverlay=False
+  DRU0001: table=MAP6_S03 inferredOverlay=False
+  DRU0100: table=MAP6_S03 inferredOverlay=False
+  DRU0200: table=MAP6_S03 inferredOverlay=False
+  DRUFF01: table=MAP6_S03 inferredOverlay=False
+  ER02FC: table=MAP7_S02 inferredOverlay=True
+  HP0002: table=MAP3_S06 inferredOverlay=False
+  HP00FE: table=MAP3_S01 inferredOverlay=False
+  HP02FF: table=MAP3_S01 inferredOverlay=False
+  HP0301: table=MAP3_S06 inferredOverlay=False
+  HU0002: table=MAP3_S04 inferredOverlay=False
+  HU0100: table=MAP3_S04 inferredOverlay=False
+  HU0102: table=MAP3_S04 inferredOverlay=False
+  HU0200: table=MAP3_S04 inferredOverlay=False
+  HU02FF: table=MAP3_S05 inferredOverlay=False
+  HUFDFF: table=MAP3_S03 inferredOverlay=False
+  HUFE01: table=MAP3_S03 inferredOverlay=False
+  HUFF01: table=MAP3_S03 inferredOverlay=False
+  RSR00FB: table=MAP5_S01 inferredOverlay=False
+  RSR00FD: table=MAP5_S01 inferredOverlay=False
+  RSR00FE: table=MAP5_S01 inferredOverlay=False
+  RSR00FF: table=MAP5_S01 inferredOverlay=False
+  RSR01FB: table=MAP5_S01 inferredOverlay=False
+  RSR01FC: table=MAP5_S01 inferredOverlay=False
+  RSR01FD: table=MAP5_S01 inferredOverlay=False
+  RSR01FF: table=MAP5_S01 inferredOverlay=False
+  RSRFBFF: table=MAP5_S01 inferredOverlay=False
+  RSRFD03: table=MAP5_S01 inferredOverlay=True
+  RSRFDFB: table=MAP5_S01 inferredOverlay=False
+  RSRFDFC: table=MAP5_S01 inferredOverlay=False
+  RSRFEFB: table=MAP5_S01 inferredOverlay=False
+  RSRFEFC: table=MAP5_S01 inferredOverlay=False
+  RSRFEFD: table=MAP5_S01 inferredOverlay=False
+  RSRFEFE: table=MAP5_S01 inferredOverlay=False
+  RSRFEFF: table=MAP5_S01 inferredOverlay=False
+  RSRFF00: table=MAP5_S01 inferredOverlay=False
+  RSRFFFB: table=MAP5_S01 inferredOverlay=False
+  RSRFFFC: table=MAP5_S01 inferredOverlay=False
+  RSRFFFD: table=MAP5_S01 inferredOverlay=False
+  RSRFFFF: table=MAP5_S01 inferredOverlay=False
+  RSUFB00: table=MAP6_S00 inferredOverlay=False
+  RSUFB01: table=MAP6_S00 inferredOverlay=False
+  RSUFB02: table=MAP6_S00 inferredOverlay=False
+  RSUFB03: table=MAP6_S00 inferredOverlay=False
+  RSUFBFE: table=MAP6_S00 inferredOverlay=False
+  RSUFBFF: table=MAP6_S00 inferredOverlay=False
+  RSUFC01: table=MAP6_S00 inferredOverlay=False
+  RSUFC02: table=MAP6_S00 inferredOverlay=False
+  RSUFC03: table=MAP6_S00 inferredOverlay=False
+  RSUFCFE: table=MAP6_S00 inferredOverlay=False
+  RSUFD01: table=MAP6_S00 inferredOverlay=False
+  RSUFD02: table=MAP6_S00 inferredOverlay=False
+  RSUFD03: table=MAP6_S00 inferredOverlay=False
+  RSUFE02: table=MAP6_S00 inferredOverlay=False
+  RSUFE03: table=MAP6_S00 inferredOverlay=False
+  RSUFF02: table=MAP6_S00 inferredOverlay=False
+  RSUFF05: table=MAP6_S00 inferredOverlay=True
+  RSUFF06: table=MAP6_S00 inferredOverlay=True
+  SC0002: table=MAP1_S00 inferredOverlay=False
+  SC0003: table=MAP1_S00 inferredOverlay=False
+  SC00FE: table=MAP1_S06 inferredOverlay=False
+  SC0102: table=MAP1_S01 inferredOverlay=True
+  SC0202: table=MAP1_S00 inferredOverlay=False
+  SC0303: table=MAP1_S06 inferredOverlay=False
+  SCFFFF: table=MAP1_S00 inferredOverlay=False
+  SPR0001: table=MAP2_S02 inferredOverlay=False
+  SPR00FD: table=MAP2_S02 inferredOverlay=False
+  SPR00FE: table=MAP2_S02 inferredOverlay=False
+  SPR00FF: table=MAP2_S02 inferredOverlay=False
+  SPRFAFF: table=MAP2_S02 inferredOverlay=False
+  SPRFB00: table=MAP2_S02 inferredOverlay=False
+  SPRFBFF: table=MAP2_S02 inferredOverlay=False
+  SPRFC00: table=MAP2_S02 inferredOverlay=False
+  SPRFC02: table=MAP2_S02 inferredOverlay=False
+  SPRFCFD: table=MAP2_S02 inferredOverlay=False
+  SPRFCFE: table=MAP2_S02 inferredOverlay=False
+  SPRFCFF: table=MAP2_S02 inferredOverlay=False
+  SPRFDFF: table=MAP2_S02 inferredOverlay=False
+  SPRFE00: table=MAP2_S02 inferredOverlay=False
+  SPRFEFD: table=MAP2_S02 inferredOverlay=False
+  SPRFEFE: table=MAP2_S02 inferredOverlay=False
+  SPRFEFF: table=MAP2_S02 inferredOverlay=False
+  SPRFF00: table=MAP2_S02 inferredOverlay=False
+  SPRFF01: table=MAP2_S02 inferredOverlay=False
+  SPRFF02: table=MAP2_S02 inferredOverlay=False
+  SPRFFFD: table=MAP2_S02 inferredOverlay=False
+  SPRFFFE: table=MAP2_S02 inferredOverlay=False
+  SPRFFFF: table=MAP2_S02 inferredOverlay=False
+  SPU0000: table=MAP4_S05 inferredOverlay=False
+  SPU00FF: table=MAP4_S02 inferredOverlay=False
+  SPU0100: table=MAP4_S02 inferredOverlay=False
+  SPUFC00: table=MAP4_S02 inferredOverlay=False
+  SPUFC02: table=MAP4_S02 inferredOverlay=False
+  SPUFCFD: table=MAP4_S02 inferredOverlay=False
+  SPUFCFE: table=MAP4_S02 inferredOverlay=False
+  SPUFCFF: table=MAP4_S02 inferredOverlay=False
+  SPUFD05: table=MAP4_S05 inferredOverlay=False
+  SPUFDFF: table=MAP4_S02 inferredOverlay=False
+  SPUFE00: table=MAP4_S02 inferredOverlay=False
+  SPUFEFF: table=MAP4_S02 inferredOverlay=False
+  SPUFF00: table=MAP4_S02 inferredOverlay=False
+  SPUFF01: table=MAP4_S02 inferredOverlay=False
+  SPUFF02: table=MAP4_S02 inferredOverlay=False
+  SPUFFFF: table=MAP4_S02 inferredOverlay=False
+  SU0102: table=MAP1_S02 inferredOverlay=True
+  SUFC00: table=MAP1_S02 inferredOverlay=False
+  SUFD00: table=MAP1_S03 inferredOverlay=False
+  SUFD02: table=MAP1_S03 inferredOverlay=False
+  SUFE02: table=MAP1_S03 inferredOverlay=False
+  THR0000: table=MAP2_S03 inferredOverlay=False
+  THR0002: table=MAP0_S01 inferredOverlay=False
+  THR0004: table=MAP0_S01 inferredOverlay=False
+  THR0005: table=MAP0_S01 inferredOverlay=False
+  THR00FE: table=MAP0_S01 inferredOverlay=False
+  THR00FF: table=MAP0_S01 inferredOverlay=False
+  THR0100: table=MAP0_S01 inferredOverlay=False
+  THR0102: table=MAP0_S01 inferredOverlay=False
+  THR0103: table=MAP0_S01 inferredOverlay=False
+  THR01FD: table=MAP0_S01 inferredOverlay=False
+  THR01FE: table=MAP0_S01 inferredOverlay=False
+  THR01FF: table=MAP0_S01 inferredOverlay=False
+  THR0200: table=MAP0_S01 inferredOverlay=False
+  THR0201: table=MAP0_S01 inferredOverlay=False
+  THR0202: table=MAP0_S01 inferredOverlay=False
+  THR0203: table=MAP0_S01 inferredOverlay=False
+  THR02FC: table=MAP0_S01 inferredOverlay=False
+  THR02FE: table=MAP0_S01 inferredOverlay=False
+  THR02FF: table=MAP0_S01 inferredOverlay=False
+  THR0300: table=MAP0_S01 inferredOverlay=False
+  THR0301: table=MAP0_S01 inferredOverlay=False
+  THR0302: table=MAP0_S01 inferredOverlay=False
+  THR0303: table=MAP0_S01 inferredOverlay=False
+  THR03FC: table=MAP0_S01 inferredOverlay=False
+  THR03FD: table=MAP0_S01 inferredOverlay=False
+  THR03FE: table=MAP0_S01 inferredOverlay=False
+  THR03FF: table=MAP0_S01 inferredOverlay=False
+  THR0402: table=MAP0_S01 inferredOverlay=False
+  THR0403: table=MAP0_S01 inferredOverlay=False
+  THR04FE: table=MAP0_S01 inferredOverlay=False
+  THR05FD: table=MAP0_S01 inferredOverlay=False
+  THRF900: table=MAP0_S01 inferredOverlay=False
+  THRF901: table=MAP0_S01 inferredOverlay=False
+  THRF902: table=MAP0_S01 inferredOverlay=False
+  THRF903: table=MAP0_S01 inferredOverlay=False
+  THRF905: table=MAP0_S01 inferredOverlay=False
+  THRF908: table=MAP0_S01 inferredOverlay=True
+  THRF9FB: table=MAP0_S01 inferredOverlay=False
+  THRF9FC: table=MAP0_S01 inferredOverlay=False
+  THRF9FE: table=MAP0_S01 inferredOverlay=False
+  THRF9FF: table=MAP0_S01 inferredOverlay=False
+  THRFA00: table=MAP0_S01 inferredOverlay=False
+  THRFA01: table=MAP0_S01 inferredOverlay=False
+  THRFA02: table=MAP0_S01 inferredOverlay=False
+  THRFA03: table=MAP0_S01 inferredOverlay=False
+  THRFAFA: table=MAP0_S01 inferredOverlay=False
+  THRFAFB: table=MAP0_S01 inferredOverlay=False
+  THRFAFC: table=MAP0_S01 inferredOverlay=False
+  THRFAFD: table=MAP0_S01 inferredOverlay=False
+  THRFAFE: table=MAP0_S01 inferredOverlay=False
+  THRFAFF: table=MAP0_S01 inferredOverlay=False
+  THRFB00: table=MAP0_S01 inferredOverlay=False
+  THRFB02: table=MAP0_S01 inferredOverlay=False
+  THRFB03: table=MAP0_S01 inferredOverlay=False
+  THRFBFA: table=MAP0_S01 inferredOverlay=False
+  THRFBFB: table=MAP0_S01 inferredOverlay=False
+  THRFBFD: table=MAP0_S01 inferredOverlay=False
+  THRFBFE: table=MAP0_S01 inferredOverlay=False
+  THRFBFF: table=MAP0_S01 inferredOverlay=False
+  THRFC00: table=MAP0_S01 inferredOverlay=False
+  THRFC02: table=MAP0_S01 inferredOverlay=False
+  THRFC03: table=MAP0_S01 inferredOverlay=False
+  THRFCFA: table=MAP0_S01 inferredOverlay=False
+  THRFCFB: table=MAP0_S01 inferredOverlay=False
+  THRFCFE: table=MAP0_S01 inferredOverlay=False
+  THRFCFF: table=MAP0_S01 inferredOverlay=False
+  THRFD00: table=MAP0_S01 inferredOverlay=False
+  THRFD01: table=MAP0_S01 inferredOverlay=False
+  THRFD02: table=MAP0_S01 inferredOverlay=False
+  THRFD03: table=MAP0_S01 inferredOverlay=False
+  THRFDFA: table=MAP0_S01 inferredOverlay=False
+  THRFDFB: table=MAP0_S01 inferredOverlay=False
+  THRFDFC: table=MAP0_S01 inferredOverlay=False
+  THRFDFD: table=MAP0_S01 inferredOverlay=False
+  THRFDFE: table=MAP0_S01 inferredOverlay=False
+  THRFDFF: table=MAP0_S01 inferredOverlay=False
+  THRFE00: table=MAP0_S01 inferredOverlay=False
+  THRFE02: table=MAP0_S01 inferredOverlay=False
+  THRFE03: table=MAP0_S01 inferredOverlay=False
+  THRFEFA: table=MAP0_S01 inferredOverlay=False
+  THRFEFB: table=MAP0_S01 inferredOverlay=False
+  THRFEFC: table=MAP0_S01 inferredOverlay=False
+  THRFEFD: table=MAP0_S01 inferredOverlay=False
+  THRFEFE: table=MAP0_S01 inferredOverlay=False
+  THRFEFF: table=MAP0_S01 inferredOverlay=False
+  THRFF00: table=MAP0_S01 inferredOverlay=False
+  THRFF01: table=MAP0_S01 inferredOverlay=False
+  THRFF02: table=MAP0_S01 inferredOverlay=False
+  THRFF03: table=MAP0_S01 inferredOverlay=False
+  THRFF04: table=MAP0_S01 inferredOverlay=False
+  THRFF05: table=MAP0_S01 inferredOverlay=False
+  THRFF06: table=MAP0_S01 inferredOverlay=True
+  THRFFFA: table=MAP0_S01 inferredOverlay=False
+  THRFFFB: table=MAP0_S01 inferredOverlay=False
+  THRFFFD: table=MAP0_S01 inferredOverlay=False
+  THRFFFE: table=MAP0_S01 inferredOverlay=False
+  THRFFFF: table=MAP0_S01 inferredOverlay=False
+
+[WALK-STREAMING PROPAGATION] rooms with a derived content after BFS: 489 / 493
+    event-covered 272, propagated-only 217, unreached 4
+    every reached room's table overlay content is in the derived set — CAMERA-CORRECT
+
+multi-binder rooms: 43 same-family (benign — the family's tables are content-identical), 0 CROSS-family
+
+[ENV-LAYER RESIDUE] (not cameras — the overlay row's env/FX metadata; see the W86-a README before acting on it)
+  overlays NEVER activatable in VER_USA retail (no LoadOverlay event targets them; boot = MAP0_S00, title.c:309; the only mapIdx setters are game_sys_states.c:630 + the boot): ['MAP1_S04', 'MAP2_S03', 'MAP4_S00', 'MAP4_S06', 'MAP6_S05']
+  table rows bound to a never-activatable overlay: 4 -> APU0000->MAP6_S05, SPR0000->MAP4_S00, SU0000->MAP1_S04, THR0000->MAP2_S03
+  rows whose table overlay CANNOT serve the room AND whose env signature differs from every possible server (8):
+    RSUFDFE: table=MAP6_S02 env=(2, 0, (6, 3), 'none') | possible servers=['MAP6_S00'] env(s)=[(2, 6, (6, 3), 'snowrain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    SPR0000: table=MAP4_S00 env=(1, 2, (1, 1), 'none') | possible servers=['MAP2_S02'] env(s)=[(1, 2, (1, 1), 'snow')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    SPU0000: table=MAP4_S05 env=(2, 0, (6, 3), 'rain') | possible servers=['MAP4_S02'] env(s)=[(2, 6, (6, 3), 'rain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    SU0000: table=MAP1_S04 env=(2, 0, (7, 4), 'none') | possible servers=['MAP1_S02', 'MAP1_S03', 'MAP1_S05'] env(s)=[(2, 0, (7, 4), 'rain'), (3, 0, (9, 9), 'none')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    THR0000: table=MAP2_S03 env=(1, 2, (1, 1), 'none') | possible servers=['MAP0_S01', 'MAP2_S00'] env(s)=[(1, 2, (1, 1), 'snow')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    THRF905: table=MAP0_S01 env=(1, 2, (1, 1), 'snow') | possible servers=['MAP0_S00'] env(s)=[(1, 2, (1, 1), 'snowrain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    THRF906: table=MAP0_S01 env=(1, 2, (1, 1), 'snow') | possible servers=['MAP0_S00'] env(s)=[(1, 2, (1, 1), 'snowrain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    THRFB05: table=MAP0_S01 env=(1, 2, (1, 1), 'snow') | possible servers=['MAP0_S00'] env(s)=[(1, 2, (1, 1), 'snowrain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+
+ER z-split check (map_info.c:525-526 two-family grid):
+  MAP7 serves z=-4: 7 rooms
+  MAP7 serves z=-3: 10 rooms
+  MAP7 serves z=-2: 10 rooms
+  MAP7 serves z=-1: 10 rooms
+  TOWN serves z=0: 10 rooms
+  TOWN serves z=1: 9 rooms
+  TOWN serves z=2: 1 rooms
+
+VERDICT: CAMERA-CLEAN (+ an ENV-layer residue of 8 rows — NOT cameras; see the [ENV-LAYER RESIDUE] section and the README before acting)

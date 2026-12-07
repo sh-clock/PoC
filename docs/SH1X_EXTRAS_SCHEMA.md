@@ -391,9 +391,24 @@ chunk coordinates read from the GLB's own `SH1X.header`):
   cell n covers world [n*40, (n+1)*40) per axis — the terrain grid's
   floor semantics; the +0.5 m seam margin makes the boundary
   convention immaterial), and the camera derives AT THE ROOM (the
-  sw-chunk intersection center). Capped at 32 per room (the engine's
-  `SH1X_MAX_FIXED_CAMS`; an overflowing block carries a `truncated`
-  marker).
+  sw-chunk intersection center). TWO more gates keep the chunk filter
+  honest against the room's OWN geometry: W77 (audit D1) the
+  representative SPOT must lie inside the room's collision extent +1 m
+  (`SH1X.collision.splitVertices`, decomp meters), and W86 (audit c)
+  the LOOK gate — the eye→watch ray's XZ projection must intersect
+  the room's own RENDERED-geometry rect +1 m (the union world AABB of
+  the GLB's nodes; `render_bounds` at emission, the GLB's own accessors
+  at refresh) — a per-room GLB carries only its own chunk of
+  geometry, so a camera that looks AWAY from the room renders the fog
+  void in every consumer (the W86 audit class: RSRFEFF z6 / RSUFBFE
+  z17 / RSUFC00 z11+z14 / RSUFCFE z18, 2.4-6.6% non-fog content,
+  dropped; the RSU sewer IPDs carry the whole corridor's collision —
+  RSUFC00 44×56 m vs its own 7×12.5 m mesh — so the D1 collision gate
+  alone could not catch them). The LOOK test is XZ-only by design (the
+  game's own cameras ride the mv_y bands above/below the visible
+  band — the DR dock camera 4.3 m above the walkway). Capped at 32
+  per room (the engine's `SH1X_MAX_FIXED_CAMS`; an overflowing block
+  carries a `truncated` marker).
 
 Consumer side: `sh1_scene.c` parses `fixedAngles` + `zoneCameras` into
 the ONE `camFixed` array (the concatenation — the W79 index-stability

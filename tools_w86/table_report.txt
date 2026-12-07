@@ -1,0 +1,26 @@
+==============================================================================
+W86 TABLE VERBATIM AUDIT — independent parse vs tools/camera_paths_table.json
+==============================================================================
+
+[A] CENSUS (VER_USA, the decomp Makefile:29 default build)
+    files parsed:            43
+    records (incl terminators): 2355
+    VC_RD_END_DATA_F terminators: 43
+    zones (non-end records): 2312
+    FIX_ANG zones:           591
+    table census:            43 overlays / 2312 zones / 591 fixAng
+    expected (W70-verified): (43, 2312, 591) -> MATCH
+
+[B] FIELD-BY-FIELD DIFF (every record, every field)
+    ALL 30615 field comparisons across 2355 records / 43 overlays: IDENTICAL
+
+[C] CANONICAL HASH PROOF (sha256 over the canonicalized zone
+    records; both sides through the SAME canonicalizer)
+    all 43 per-overlay hashes: IDENTICAL (aggregate ff5ddc96d9c29041)
+
+[D] STRUCTURAL (things the JSON table cannot express)
+    no records with missing fields (every record spells out all 13 C fields — camera_roads' drop-on-missing branch is dead for this data, verified)
+    float32-exact decode == camera_roads' float64 decode for every literal (0 deltas)
+    no bitfield range violations (all hy fields within the s8 Q4 window [-8, 7.9375]; angles within q0_8)
+
+VERDICT: CLEAN — 0 mismatches; the table is a verbatim copy of the VER_USA decomp data

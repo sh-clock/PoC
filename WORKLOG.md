@@ -7728,3 +7728,126 @@ superseded; wallpaper#90 + lively#37 (the twin W76 wave — engine TUs byte-veri
    already; the GLB fireTex emission is a data-completeness item only).
 6. The twins' GTE wiring + DMS TU + mapData TU + corpus (the declared-later items).
 7. The stress-matrix rerun on the new main + a fresh owner photo set.
+
+# SESSION W86-c (audit piece 3/4, branch audit/w86-room) — THE ROOM-LOCAL CAMERA EMISSION AUDIT (the owner's "closely check the fixed camera angles", the emission layer)
+
+## 0. THE SET-UP
+Pieces 1-2 proved the DATA (PR #320: the table field-identical to the decomp) and the
+MATH (PR #321: derive_zone_camera exact <2e-4 m after the 6 verbatim-C fixes) clean.
+This piece audited the EMISSION layer — tools/ipd2gltf.py `_room_cameras()`: how the
+MAP-WIDE zone table becomes ONE room's SH1X.cameras. The audit tool:
+tools/tests/audit_w86_room.py (3 phases: the 493-room policy sim from the IPD headers;
+the shipped-GLB geometric verification over glbs_v33+glbs_anim+glbs_all; the
+emission-identity re-derivation). All artifacts under input/w86/.
+
+## 1. THE POLICY VERDICTS (a)-(f) vs the decomp
+- (a) THE ROOM FILTER: the game picks a zone by HARRY'S LIVE POSITION — the near array
+  tests chara ± Q12(20) m vs lim_sw OR lim_rd (vcSetNearRoadAryByCharaPos, vc_main.c:833
+  + :1018-1019), then the distance-ranked winner (vcGetBestNewCurNearRoad). The GLB's
+  static list = every zone whose lim_sw ∩ room-chunk (+0.5 m seam) is non-empty — a
+  sound static-list policy (a zone ships once per room it can trigger in; the rd-only
+  candidate path is a live-arbitration artifact, not a per-zone trigger). The chunk
+  grid: CHUNK_SIZE 40 m (ipd.h:19), FLOOR_TO_STEP left-inclusive (map.c:515-516). The
+  W77 D1 gate (the spot inside the room's COLLISION extent +1 m) + the new W86 LOOK
+  gate close the "far outside the room's actual geometry" leak — the D1 collision
+  extent is the IPD's OWN collision splitVertices extent (build_sh1x, ipd2gltf.py:
+  6672-6679; the refresh recomputes it from SH1X.collision), NOT the walkable mesh:
+  the RSU sewer IPDs carry the WHOLE corridor's collision (RSUFC00: collision 44x56 m
+  vs its own 7x12.5 m mesh) — the leak class the LOOK gate closes (§2). The ±1 m D1
+  tolerance verified against the corpus: 9 shipped spots sit 0.044-0.581 m outside
+  their collision extent (seam vertices, kept); every D1 drop is ≥1.32 m out.
+- (b) THE REPRESENTATIVE SPOT = the sw∩chunk center: BY DESIGN for a room-local list —
+  the alternative (the sw center, the standalone-table view) would derive the camera
+  at a spot in ANOTHER room's chunk. The worst-case eye move between the two policies:
+  110.9 m over shipped rooms (THRF9FC z11, the corridor chase class — the sw spans the
+  whole corridor) / 199.8 m over all 493 rooms (the unshipped THR bridge family); 652
+  shipped-room entries carry eye-move data, the top-25 spanning 63.9-110.9 m (all VC_MV
+  _CHASE corridor previews). NOT the owner's bug class: at every shipped entry
+  the room-local spot sits inside the room's own geometry (the D1 gate) and the camera
+  looks into the room's mesh (the LOOK gate) — the corridor chase previews render room
+  content (RSUFC00 z12/13: 28-32% bottom-third content, nofog).
+- (c) THE EYE→WATCH RAY TEST over every shipped entry (fixedAngles AND zoneCameras,
+  376 rooms / 700 entries): 5 entries in glbs_all FAILED — the eye 2.5-5.5 m outside
+  the room's own mesh, the ray missing the +1 m-inflated mesh rect (slab t0>t1 on all
+  five), rendering 2.4-6.6% non-fog content (the fog void): RSRFEFF z6 (FIX_ANG — the
+  room's only true fixed angle, mounted one cell north aiming along -X away), RSUFBFE
+  z17, RSUFC00 z11+z14, RSUFCFE z18 (seam-toe chase previews). ZERO such entries in
+  glbs_v33/glbs_anim. THE OWNER'S BUG CLASS: a per-room GLB carries only its own
+  chunk of geometry (the game renders 4 active chunks, WorldMap_ChunkInit map.c:659-
+  702), so these cameras show void in every consumer. FIXED: the W86 LOOK gate
+  (render_bounds, the union world AABB of the room's own nodes, +1 m seam margin,
+  XZ-only) in _room_cameras + both ripper paths (export_room map/standalone: map_
+  room_aabb / _scene_room_render_bounds) + the refresh tool (room_render_bounds from
+  the GLB's own accessors — byte-parity with a fresh rip, phase-3 0 drift). XZ-only BY
+  DESIGN: SPRFC02 z33/34 ride 0.45 m ABOVE the mesh AABB (the 3D ray misses the box)
+  yet render 31-33% bottom-third room content (fresh renders, nofog too) — the
+  game's own cameras ride the mv_y bands above the visible band (the DR dock camera
+  4.3 m above the walkway); the LOOK direction is the test, never the y band.
+- (d) THE 5x5 FALLBACK SCAN: the winner check runs the SAME select_road as the game's
+  fresh-entry pick over the FULL entries table (camera_roads.py:904-906), and the scan
+  grid (0.1..0.9 of the rect, :924-935) stays inside the zone's own sw clamped to the
+  room-chunk ∩ margin rect; a zone that wins nowhere inside the room returns None
+  (its camera is not room-local) — VERBATIM the W73 policy, unchanged.
+- (e) THE 32-ENTRY CAP: ZERO truncations over all 493 rooms (the largest room-local
+  list is far under 32; cap32=0, truncating=[]). The policy if it ever fires: fixed
+  [:32] keeps the FIX_ANG-first stable prefix = drops the chase tail — the SAME
+  prefix the consumer keeps (sh1_scene.c:1494-1497 loads fixedAngles pass 0 first,
+  then zoneCameras, stopping at SH1X_MAX_FIXED_CAMS=32, sh1_scene.c:129).
+- (f) THE DECODES: fixAng = the Q8_ANGLE-decoded degrees (Q8_ANGLE(deg) = Q8_CLAMPED
+  (deg/360), fixed_point.h:462-463; parse camera_roads.py:226-229; the GLB entry
+  carries degrees, engine-unconsumed informational); lensFlareIdx = the verbatim
+  e_LensFlareType order (enums.h:7-12, _LENS_FLARE_INT); the spot is emitted in the
+  GLB frame (x, -z) — the W75 F4 flip, unchanged; verified across the corpus
+  (phase-2 lensFlareIdx check: 0 fails).
+
+## 2. THE INDEX STABILITY (task 2)
+The pre-W79 single list vs the current [fixedAngles + zoneCameras] concatenation,
+zone-sequence index-by-index: 60/60 glbs_v33 + 28/28 glbs_anim rooms IDENTICAL (the
+pre-W79 commit 485384d GLBs vs this branch; glbs_all is post-W79 from birth). Plus the
+order-rule verifier over all 376 camera-carrying rooms (FIX_ANG first, stable zone
+order within each list): 0 fails. The consumer's two-pass parse (sh1_scene.c:1466-1544)
+reads the concatenation back into the one camFixed array — every --fixcam N / camdat
+fixCam index stable.
+
+## 3. THE PR-#321 INTERACTION (task 4; worktree at e9014ea = pr/321 head + the W86
+emission files; evidence input/w86/p321_interaction.json)
+- The 4 LOOK-gate-affected rooms re-emitted under the #321 math + the W86 gates: the
+  DROP SET IS IDENTICAL (RSRFEFF z6, RSUFBFE z17, RSUFC00 z11+z14, RSUFCFE z18;
+  BIN chunks byte-identical) and the 12 kept entries' eye/watch deltas are 0.0000 m.
+- ER01FC (the SELF_VIEW class #321 itself moves): the zone set unchanged [63,64]; the
+  refresh reports "nothing stale" on #321's own re-emission (the W86 gates are no-ops
+  there); z64's eye moves 0.098 m / watch 1.80 m — purely the #321 math.
+- VERDICT: the emission layer is orthogonal to the math — the LOOK-gate drop set is
+  invariant under both maths; only the math-derived values shift.
+
+## 4. THE FIX + THE RE-EMISSION
+- _room_cameras(render_bounds=...) — the LOOK gate (ipd2gltf.py:6427-6459 + the
+  docstring); build_sh1x(render_bounds=...) threads it from BOTH ripper paths
+  (export_room: the map path's room subtree via map_room_aabb, the standalone room
+  path via _scene_room_render_bounds); glbs_extras_refresh.py room_render_bounds
+  mirrors it from the shipped GLB's own nodes (the --w70-cams refresh path).
+- 5 GLBs re-emitted (glbs_extras_refresh --w70-cams --write): RSRFEFF/RSUFBFE/RSUFC00/
+  RSUFCFE (the 5 drops; BIN chunks byte-identical, verified) + ER04FF (a label-only
+  vintage drift: cameras.source map7_s01 -> map7_s02, the W81 binding — the zone
+  content identical).
+- Tests: audit_camera_verbatim PASS (43 tables, 2355 records, 0 mismatches);
+  sh1x_roundtrip exit 0 on all 5 re-emitted GLBs; audit_w86_room phases 2+3: 376
+  rooms / 700 entries, 0 look_fail, 0 walkable_fail, 0 index_fail, 0 emission drift.
+  make -j4 0 warnings; ASAN/UBSAN on RSRFEFF+RSUFC00 (all cameras, --benchmark 40):
+  only the PRE-EXISTING sh1_smoke.c:274 negative-shift UBSAN report (identical on the
+  origin GLBs — the verbatim smoke.c port, outside this audit's scope) + the
+  pre-existing exit-time frame_alloc leaks; NO new reports, no ASAN memory errors.
+- Fresh render evidence (this session, input/w86/renders_{before,after}_fresh/):
+  the 5 dropped entries 2.4-6.6% content / ~0% bottom-third (the void); the kept
+  corridor cameras RSUFC00 z12/13 12-18% / 28-32%; the kept above-the-room SPRFC02
+  z33/34 12.9% / 31-33%; the AFTER renders 54-55% / 97-100% (RSRFEFF, fog) and
+  21-31% / 47-67% (RSUFC00, nofog).
+
+## 5. THE REMAINS
+- The rd-only candidate path (a zone the game can pick via lim_rd while its lim_sw
+  misses the room) is a live-arbitration artifact — a static per-room list ships the
+  zones Harry can TRIGGER there; a live --vcam consumer re-arbitrates per tick from
+  the verbatim zones anyway. Documented, not changed.
+- The wallpaper/lively twin corpora still carry the stale pre-W79/pre-D3 GLBs (the
+  primary's twin resync queue) — this PR's emission fixes ride the PoC corpus; the
+  twins re-emit at their resync.
