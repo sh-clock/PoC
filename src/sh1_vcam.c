@@ -48,7 +48,13 @@
 #define VC_Q12_TO_Q4(x)   ((int32_t)(x) >> 8)
 #define VC_Q8_TO_Q12(x)   ((int32_t)(x) << 4)
 #define VC_Q12_TO_Q8(x)   ((int32_t)(x) >> 4)
-#define VC_Q12_ANGLE_FROM_Q8(a) ((int32_t)(int8_t)(a) << 8)   /* (q3_12)Q8_TO_Q12(angle) */
+/* Q12_ANGLE_FROM_Q8(angle) (fixed_point.h:471) = (q3_12)Q8_TO_Q12(angle) =
+ * (q3_12)((angle) << (Q12_SHIFT - Q8_SHIFT)) = (q3_12)((s8)angle << 4):
+ * the q0_8 angle byte sign-extended (240 = -16 -> -256 == 337.5 deg) then
+ * scaled 256 -> 4096. (W84 fix: the W82 port shifted by 8 — the Q8_SHIFT
+ * value, not the Q12-Q8 difference — which folded every table angle onto a
+ * multiple of 256: FIX_ANG 337.5/296.72 deg read as 0/67.5 deg.)          */
+#define VC_Q12_ANGLE_FROM_Q8(a) ((int32_t)(int8_t)(a) << 4)   /* (q3_12)Q8_TO_Q12(angle) */
 #define VC_FP_FROM(x, shift) ((x) >> (shift))
 #define VC_MIN(a, b)      (((a) < (b)) ? (a) : (b))
 #define VC_MAX(a, b)      (((a) > (b)) ? (a) : (b))
@@ -61,9 +67,16 @@
 #define VC_INT_MAX_Q12    ((int32_t)0x7fffffff)
 /* Q12_MULT (fixed_point.h:177): FP_MULTIPLY = ((a)*(b)) >> 12 — a 32-bit
  * product (the compiler emits mult/mflo, the high word is dropped) then an
- * arithmetic shift. Done on uint32 to keep the exact wrap bit pattern. */
+ * ARITHMETIC shift (sra). The product is formed on uint32 to keep the exact
+ * wrap bit pattern, then read back as the signed s32 mflo holds BEFORE the
+ * shift. (W84 fix: the W82 port shifted the unsigned word — a LOGICAL shift —
+ * so every negative product came back as ~2^20 + |p>>12|: Q12_MULT(1360,
+ * -1000) read 1048243 instead of -333. Visible as the FIX_ANG watch target
+ * landing 4096 m off the camera on any yaw with a negative sine, and it
+ * would have broken the through-door offset_forward term below.)           */
 static inline int32_t vc_q12_mult(int32_t a, int32_t b) {
-    return (int32_t)((uint32_t)((uint32_t)(uint32_t)(a) * (uint32_t)(b)) >> VC_Q12_SHIFT);
+    int32_t mflo = (int32_t)((uint32_t)(a) * (uint32_t)(b));
+    return mflo >> VC_Q12_SHIFT;
 }
 /* Q12_MULT_PRECISE / Math_MulFixed (fixed_point.h:196, player_control.c:9367):
  * the 64-bit product shifted arithmetically; Math_MulFixed's
@@ -1810,16 +1823,24 @@ static CamPose vcam_pose_from_matrix(const Sh1Vcam *V) {
     memset(&cp, 0, sizeof(cp));
     cp.fovDeg = 53.1301f;              /* SetGeomScreen(224): 2*atan(112/224) */
     /* the engine camera world matrix: columns X (right), Y (DOWN), Z (forward)
-     * in the decomp frame; glTF map S = diag(1,-1,-1); the glTF camera model
-     * axes: right = S*X, up = -(S*Y), back = -(S*Z)                          */
+     * in the decomp frame; glTF map S = diag(1,-1,-1) (the ripper's (x,-y,-z));
+     * the glTF camera model axes: right = S*X, up = -(S*Y), back = -(S*Z) —
+     * i.e. right (Xx,-Xy,-Xz), up (-Yx,Yy,Yz), back (-Zx,Zy,Zz). (W84 fix: the
+     * W82 port negated the y of right and the x+z of up/back — the z sign of
+     * every column — which mirrors the frame (det -1); the Shepperd extract
+     * of an improper matrix is meaningless, so every --vcam render aimed off
+     * its watch target: at the W69 pose the watch projected to ndc (-5.2,
+     * -0.8) instead of (0,0). The eye position was never affected.) The
+     * columns are also scaled to UNIT (the PSYQ matrix is Q12: 4096 = 1) —
+     * the Shepperd ratios need a unit rotation, not a 4096-scaled one.     */
     double X[3] = { M->m[0][0], M->m[1][0], M->m[2][0] };
     double Y[3] = { M->m[0][1], M->m[1][1], M->m[2][1] };
     double Z[3] = { M->m[0][2], M->m[1][2], M->m[2][2] };
     double col[3][3];
     for (int i = 0; i < 3; i++) {
-        col[0][i] = (i == 1 ? -X[i] : X[i]);      /* right      */
-        col[1][i] = (i == 1 ? Y[i] : -Y[i]);      /* up         */
-        col[2][i] = (i == 1 ? Z[i] : -Z[i]);      /* back (+Z)  */
+        col[0][i] = (i == 0 ? X[i] : -X[i]) / 4096.0;   /* right =  S*X  */
+        col[1][i] = (i == 0 ? -Y[i] : Y[i]) / 4096.0;   /* up    = -(S*Y) */
+        col[2][i] = (i == 0 ? -Z[i] : Z[i]) / 4096.0;   /* back  = -(S*Z) */
     }
     /* rotation matrix with columns right|up|back -> quaternion (the
      * Shepperd extraction of quat_from_lookat, sh1_math.c:126-157)        */
