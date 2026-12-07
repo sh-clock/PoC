@@ -1,0 +1,602 @@
+{
+ "phase1": {
+  "rooms": 493,
+  "with_overlay": 493,
+  "no_ipd": [],
+  "no_collision": [
+   "DR0101",
+   "DRFF01",
+   "HP00FE",
+   "HP02FF",
+   "HP0301",
+   "HU0002",
+   "HU0100",
+   "HU0102",
+   "HU02FF",
+   "HUFDFF",
+   "HUFF01",
+   "RSRFD03",
+   "SC0002",
+   "SC0003",
+   "SC00FE",
+   "SC0102",
+   "SC0202",
+   "SC0303",
+   "SCFFFF",
+   "SU0102",
+   "SUFC00",
+   "SUFD00",
+   "SUFD02",
+   "SUFE02",
+   "THRFF06"
+  ],
+  "gated_rooms": 16,
+  "gated_entries": 25,
+  "truncating": [],
+  "cap32": 0,
+  "no_gate_geo_none": []
+ },
+ "phase1_worst_eye_moves": [
+  {
+   "eyeMove_m": 199.826,
+   "room": "THRFA03",
+   "zone": 0,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -219.75,
+    -125.25
+   ],
+   "spot_sw_center": [
+    -20.0,
+    119.75
+   ]
+  },
+  {
+   "eyeMove_m": 199.826,
+   "room": "THR04FE",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    170.25,
+    74.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 199.826,
+   "room": "THR04FD",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    170.25,
+    85.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 199.826,
+   "room": "THR0403",
+   "zone": 0,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    179.75,
+    -125.25
+   ],
+   "spot_sw_center": [
+    -20.0,
+    119.75
+   ]
+  },
+  {
+   "eyeMove_m": 199.819,
+   "room": "THRFA02",
+   "zone": 0,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -219.75,
+    -114.5
+   ],
+   "spot_sw_center": [
+    -20.0,
+    119.75
+   ]
+  },
+  {
+   "eyeMove_m": 199.819,
+   "room": "THR0402",
+   "zone": 0,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    179.75,
+    -114.5
+   ],
+   "spot_sw_center": [
+    -20.0,
+    119.75
+   ]
+  },
+  {
+   "eyeMove_m": 190.329,
+   "room": "THRFAFE",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -219.75,
+    74.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 190.329,
+   "room": "THRFAFD",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -219.75,
+    85.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 169.589,
+   "room": "THR03FE",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    140.0,
+    74.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 169.589,
+   "room": "THR03FD",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    140.0,
+    85.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 164.953,
+   "room": "THRF9FA",
+   "zone": 11,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -245.25,
+    200.5
+   ],
+   "spot_sw_center": [
+    -240.0,
+    -29.25
+   ]
+  },
+  {
+   "eyeMove_m": 164.865,
+   "room": "THRFAFA",
+   "zone": 11,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -239.35,
+    200.5
+   ],
+   "spot_sw_center": [
+    -240.0,
+    -29.25
+   ]
+  },
+  {
+   "eyeMove_m": 160.586,
+   "room": "THRFA03",
+   "zone": 11,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -234.75,
+    -131.25
+   ],
+   "spot_sw_center": [
+    -240.0,
+    -29.25
+   ]
+  },
+  {
+   "eyeMove_m": 160.586,
+   "room": "THRF903",
+   "zone": 11,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -245.25,
+    -131.25
+   ],
+   "spot_sw_center": [
+    -240.0,
+    -29.25
+   ]
+  },
+  {
+   "eyeMove_m": 160.095,
+   "room": "THRFB03",
+   "zone": 0,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -180.0,
+    -125.25
+   ],
+   "spot_sw_center": [
+    -20.0,
+    119.75
+   ]
+  },
+  {
+   "eyeMove_m": 160.095,
+   "room": "THR0303",
+   "zone": 0,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    140.0,
+    -125.25
+   ],
+   "spot_sw_center": [
+    -20.0,
+    119.75
+   ]
+  },
+  {
+   "eyeMove_m": 160.086,
+   "room": "THRFB02",
+   "zone": 0,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -180.0,
+    -114.5
+   ],
+   "spot_sw_center": [
+    -20.0,
+    119.75
+   ]
+  },
+  {
+   "eyeMove_m": 160.086,
+   "room": "THR0302",
+   "zone": 0,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    140.0,
+    -114.5
+   ],
+   "spot_sw_center": [
+    -20.0,
+    119.75
+   ]
+  },
+  {
+   "eyeMove_m": 159.845,
+   "room": "THRFAFB",
+   "zone": 10,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -219.75,
+    194.5
+   ],
+   "spot_sw_center": [
+    -60.0,
+    -200.0
+   ]
+  },
+  {
+   "eyeMove_m": 159.845,
+   "room": "THRFAFA",
+   "zone": 10,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -219.75,
+    205.5
+   ],
+   "spot_sw_center": [
+    -60.0,
+    -200.0
+   ]
+  },
+  {
+   "eyeMove_m": 150.841,
+   "room": "THRFAFB",
+   "zone": 11,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -234.75,
+    180.0
+   ],
+   "spot_sw_center": [
+    -240.0,
+    -29.25
+   ]
+  },
+  {
+   "eyeMove_m": 150.841,
+   "room": "THRF9FB",
+   "zone": 11,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -245.25,
+    180.0
+   ],
+   "spot_sw_center": [
+    -240.0,
+    -29.25
+   ]
+  },
+  {
+   "eyeMove_m": 150.6,
+   "room": "THRFBFE",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -180.0,
+    74.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 150.6,
+   "room": "THRFBFD",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -180.0,
+    85.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.849,
+   "room": "THRFDFB",
+   "zone": 22,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -114.75,
+    179.75
+   ],
+   "spot_sw_center": [
+    -120.0,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.849,
+   "room": "THRFD02",
+   "zone": 22,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -114.75,
+    -99.75
+   ],
+   "spot_sw_center": [
+    -120.0,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.849,
+   "room": "THRFCFB",
+   "zone": 22,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -125.25,
+    179.75
+   ],
+   "spot_sw_center": [
+    -120.0,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.849,
+   "room": "THRFC02",
+   "zone": 22,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -125.25,
+    -99.75
+   ],
+   "spot_sw_center": [
+    -120.0,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.75,
+   "room": "THRFDFB",
+   "zone": 33,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -105.5,
+    179.75
+   ],
+   "spot_sw_center": [
+    -105.5,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.75,
+   "room": "THRFD02",
+   "zone": 33,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -105.5,
+    -99.75
+   ],
+   "spot_sw_center": [
+    -105.5,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.75,
+   "room": "THRFCFB",
+   "zone": 32,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -134.5,
+    179.75
+   ],
+   "spot_sw_center": [
+    -134.5,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.75,
+   "room": "THRFC02",
+   "zone": 32,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -134.5,
+    -99.75
+   ],
+   "spot_sw_center": [
+    -134.5,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.75,
+   "room": "THRFAFB",
+   "zone": 31,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -225.5,
+    179.75
+   ],
+   "spot_sw_center": [
+    -225.5,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.75,
+   "room": "THRFA02",
+   "zone": 31,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -225.5,
+    -99.75
+   ],
+   "spot_sw_center": [
+    -225.5,
+    -40.0
+   ]
+  },
+  {
+   "eyeMove_m": 139.75,
+   "room": "THRF901",
+   "zone": 35,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -255.5,
+    -49.75
+   ],
+   "spot_sw_center": [
+    -255.5,
+    -90.0
+   ]
+  },
+  {
+   "eyeMove_m": 129.617,
+   "room": "THR02FE",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    100.0,
+    74.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 129.617,
+   "room": "THR02FD",
+   "zone": 6,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    100.0,
+    85.5
+   ],
+   "spot_sw_center": [
+    -29.5,
+    -80.0
+   ]
+  },
+  {
+   "eyeMove_m": 129.357,
+   "room": "THRFA02",
+   "zone": 11,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -234.75,
+    -100.0
+   ],
+   "spot_sw_center": [
+    -240.0,
+    -29.25
+   ]
+  },
+  {
+   "eyeMove_m": 129.357,
+   "room": "THRF902",
+   "zone": 11,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -245.25,
+    -100.0
+   ],
+   "spot_sw_center": [
+    -240.0,
+    -29.25
+   ]
+  },
+  {
+   "eyeMove_m": 123.055,
+   "room": "THRF9FA",
+   "zone": 35,
+   "type": "VC_MV_CHASE",
+   "spot_local": [
+    -255.5,
+    219.75
+   ],
+   "spot_sw_center": [
+    -255.5,
+    -90.0
+   ]
+  }
+ ],
+ "phase1_eye_moves_ge3m": 396
+}

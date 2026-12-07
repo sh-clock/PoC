@@ -1,0 +1,190 @@
+{
+ "rooms_with_cameras": 288,
+ "entries": 538,
+ "look_fail": [
+  {
+   "room": "RSRFEFF",
+   "zone": 6,
+   "kind": "fixedAngles",
+   "type": "VC_MV_FIX_ANG",
+   "eye": [
+    -64.1875,
+    1.75,
+    -2.625
+   ],
+   "watch": [
+    -60.3074,
+    0.7781,
+    -2.625
+   ],
+   "spot": [
+    -57.0,
+    -0.3438
+   ],
+   "iso": false,
+   "eye_out_m": 2.52,
+   "watch_in_aabb": false,
+   "ray_hits_aabb": false,
+   "reason": "eye->watch ray misses the room mesh AABB entirely",
+   "spot_out_walkable_m": 0.01
+  },
+  {
+   "room": "RSUFBFE",
+   "zone": 17,
+   "kind": "zoneCameras",
+   "type": "VC_MV_CHASE",
+   "eye": [
+    -171.875,
+    0.875,
+    42.1723
+   ],
+   "watch": [
+    -170.699,
+    0.8256,
+    38.3494
+   ],
+   "spot": [
+    -171.125,
+    40.25
+   ],
+   "iso": false,
+   "eye_out_m": 3.86,
+   "watch_in_aabb": false,
+   "ray_hits_aabb": false,
+   "reason": "eye->watch ray misses the room mesh AABB entirely",
+   "spot_out_walkable_m": 0
+  },
+  {
+   "room": "RSUFC00",
+   "zone": 11,
+   "kind": "zoneCameras",
+   "type": "VC_MV_CHASE",
+   "eye": [
+    -160.5198,
+    2.0625,
+    -33.8046
+   ],
+   "watch": [
+    -159.9115,
+    0.8915,
+    -37.5807
+   ],
+   "spot": [
+    -160.0,
+    -36.25
+   ],
+   "iso": false,
+   "eye_out_m": 4.96,
+   "watch_in_aabb": false,
+   "ray_hits_aabb": false,
+   "reason": "eye->watch ray misses the room mesh AABB entirely",
+   "spot_out_walkable_m": 0
+  },
+  {
+   "room": "RSUFC00",
+   "zone": 14,
+   "kind": "zoneCameras",
+   "type": "VC_MV_CHASE",
+   "eye": [
+    -155.25,
+    1.0203,
+    -11.1087
+   ],
+   "watch": [
+    -159.0164,
+    0.7069,
+    -12.4187
+   ],
+   "spot": [
+    -159.25,
+    -11.5
+   ],
+   "iso": false,
+   "eye_out_m": 5.2,
+   "watch_in_aabb": false,
+   "ray_hits_aabb": false,
+   "reason": "eye->watch ray misses the room mesh AABB entirely",
+   "spot_out_walkable_m": 0
+  },
+  {
+   "room": "RSUFCFE",
+   "zone": 18,
+   "kind": "zoneCameras",
+   "type": "VC_MV_CHASE",
+   "eye": [
+    -165.5,
+    -0.0,
+    42.6413
+   ],
+   "watch": [
+    -161.6335,
+    -0.0,
+    41.6166
+   ],
+   "spot": [
+    -160.25,
+    42.25
+   ],
+   "iso": false,
+   "eye_out_m": 5.46,
+   "watch_in_aabb": false,
+   "ray_hits_aabb": false,
+   "reason": "eye->watch ray misses the room mesh AABB entirely",
+   "spot_out_walkable_m": 0
+  },
+  {
+   "room": "SPRFC02",
+   "zone": 33,
+   "kind": "zoneCameras",
+   "type": "VC_MV_CHASE",
+   "eye": [
+    -122.5,
+    2.1,
+    -104.0
+   ],
+   "watch": [
+    -120.9931,
+    1.8808,
+    -100.3012
+   ],
+   "spot": [
+    -120.0938,
+    -97.0938
+   ],
+   "iso": false,
+   "eye_out_m": 0.45,
+   "watch_in_aabb": false,
+   "ray_hits_aabb": false,
+   "reason": "eye->watch ray misses the room mesh AABB entirely",
+   "spot_out_walkable_m": 0
+  },
+  {
+   "room": "SPRFC02",
+   "zone": 34,
+   "kind": "zoneCameras",
+   "type": "VC_MV_CHASE",
+   "eye": [
+    -122.5,
+    2.1,
+    -104.0
+   ],
+   "watch": [
+    -120.1547,
+    1.8176,
+    -100.772
+   ],
+   "spot": [
+    -119.5938,
+    -99.0
+   ],
+   "iso": false,
+   "eye_out_m": 0.45,
+   "watch_in_aabb": false,
+   "ray_hits_aabb": false,
+   "reason": "eye->watch ray misses the room mesh AABB entirely",
+   "spot_out_walkable_m": 0.39
+  }
+ ],
+ "walkable_fail": [],
+ "index_fail": []
+}

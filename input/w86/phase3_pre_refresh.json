@@ -1,0 +1,73 @@
+{
+ "phase3": {
+  "rooms_with_cameras": 376,
+  "emission_drift": [
+   {
+    "room": "ER04FF",
+    "shipped_zones": [
+     41
+    ],
+    "fresh_zones": [
+     41
+    ]
+   },
+   {
+    "room": "RSRFEFF",
+    "shipped_zones": [
+     6,
+     0,
+     9
+    ],
+    "fresh_zones": [
+     0,
+     9
+    ]
+   },
+   {
+    "room": "RSUFBFE",
+    "shipped_zones": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ],
+    "fresh_zones": [
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   {
+    "room": "RSUFC00",
+    "shipped_zones": [
+     11,
+     12,
+     13,
+     14
+    ],
+    "fresh_zones": [
+     12,
+     13
+    ]
+   },
+   {
+    "room": "RSUFCFE",
+    "shipped_zones": [
+     18,
+     19,
+     20,
+     21,
+     22
+    ],
+    "fresh_zones": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  ]
+ }
+}
