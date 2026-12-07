@@ -387,3 +387,25 @@ emission: exit 0; re-emitted at the W86 session — all 24 GLBs BYTE-IDENTICAL t
   SU01FF: 6 neighbors, 2 missing-cell(s): SU02FE(dx+1,dz-1), SU02FF(dx+1,dz+0)
   note: SPUFD01/SPUFD03 have NO .IPD in the rip (authentic missing SPU grid cells — they appear as the mapLink gaps of their neighbors, never as rooms); the commit message named only the first five rooms (SPUFCFE/SPUFCFF/SPUFD00/SPUFD02/SPUFD04) but the commit itself added all 24 listed here.
   anomaly: SU0003/SU00FE/SU0100/SU0103 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
+
+### Batch 13 — 24 rooms (2026-12-07T04:31:38Z)
+rooms: SU0200 SU0201 SU0202 SU0301 SU0302 SU0303 SU0304 SUFC00 SUFC01 SUFC02 SUFC03 SUFD00 SUFD01 SUFD02 SUFD03 SUFE01 SUFE02 SUFE03 SUFEFF SUFF00 SUFF01 SUFF02 SUFF04 THR0000
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 13: 53 missing neighbor cells across 24 rooms
+  SU0200: 6 neighbors, 2 missing-cell(s): SU02FF(dx+0,dz-1), SU03FF(dx+1,dz-1)
+  SU0301: 5 neighbors, 3 missing-cell(s): SU0400(dx+1,dz-1), SU0401(dx+1,dz+0), SU0402(dx+1,dz+1)
+  SU0302: 5 neighbors, 3 missing-cell(s): SU0401(dx+1,dz-1), SU0402(dx+1,dz+0), SU0403(dx+1,dz+1)
+  SU0303: 4 neighbors, 4 missing-cell(s): SU0204(dx-1,dz+1), SU0402(dx+1,dz-1), SU0403(dx+1,dz+0), SU0404(dx+1,dz+1)
+  SU0304: 2 neighbors, 6 missing-cell(s): SU0204(dx-1,dz+0), SU0205(dx-1,dz+1), SU0305(dx+0,dz+1), SU0403(dx+1,dz-1), SU0404(dx+1,dz+0), SU0405(dx+1,dz+1)
+  SUFC00: 3 neighbors, 5 missing-cell(s): SUFBFF(dx-1,dz-1), SUFB00(dx-1,dz+0), SUFB01(dx-1,dz+1), SUFCFF(dx+0,dz-1), SUFDFF(dx+1,dz-1)
+  SUFC01: 5 neighbors, 3 missing-cell(s): SUFB00(dx-1,dz-1), SUFB01(dx-1,dz+0), SUFB02(dx-1,dz+1)
+  SUFC02: 5 neighbors, 3 missing-cell(s): SUFB01(dx-1,dz-1), SUFB02(dx-1,dz+0), SUFB03(dx-1,dz+1)
+  SUFC03: 3 neighbors, 5 missing-cell(s): SUFB02(dx-1,dz-1), SUFB03(dx-1,dz+0), SUFB04(dx-1,dz+1), SUFC04(dx+0,dz+1), SUFD04(dx+1,dz+1)
+  SUFD00: 6 neighbors, 2 missing-cell(s): SUFCFF(dx-1,dz-1), SUFDFF(dx+0,dz-1)
+  SUFD03: 5 neighbors, 3 missing-cell(s): SUFC04(dx-1,dz+1), SUFD04(dx+0,dz+1), SUFE04(dx+1,dz+1)
+  SUFE02: 7 neighbors, 1 missing-cell(s): SUFF03(dx+1,dz+1)
+  SUFE03: 5 neighbors, 3 missing-cell(s): SUFD04(dx-1,dz+1), SUFE04(dx+0,dz+1), SUFF03(dx+1,dz+0)
+  SUFEFF: 5 neighbors, 3 missing-cell(s): SUFDFE(dx-1,dz-1), SUFDFF(dx-1,dz+0), SUFEFE(dx+0,dz-1)
+  SUFF02: 7 neighbors, 1 missing-cell(s): SUFF03(dx+0,dz+1)
+  SUFF04: 2 neighbors, 6 missing-cell(s): SUFE04(dx-1,dz+0), SUFE05(dx-1,dz+1), SUFF03(dx+0,dz-1), SUFF05(dx+0,dz+1), SU0004(dx+1,dz+0), SU0005(dx+1,dz+1)
+  anomaly: SU0200/SU0201/SUFC01/SUFC02/SUFC03/SUFD01/SUFD03/SUFE01/SUFE03/SUFF01/THR0000 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
