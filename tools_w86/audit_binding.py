@@ -33,6 +33,19 @@ this re-derives EVERY row from the decomp's own transition graph:
 
 Part 3 of the W86 brief. Companion: tools_w86/audit_table.py (the data-layer
 audit). Usage: python3 -I tools_w86/audit_binding.py [--decomp DIR] [--table FILE]
+
+The re-verify pass added the [ENV-LAYER RESIDUE] section: the same overlay
+row also carries the env metadata (field_16/field_17 from the overlay's
+header.c; presetIdx from effects.c:220-267 WorldEnv_MapPresetSet +
+particle.c:64-73 MAP_PARTICLE_HAS_*) and drives the SU water / fire /
+glass FX emission (ipd2gltf.py:_OVERLAY_ENV_FX/_room_env_fx), so the audit
+additionally reports (a) the overlays NEVER activatable in VER_USA retail
+(no LoadOverlay event targets them; the boot is title.c:309
+GameBoot_MapLoad(MapIdx_MAP0_S00); the only other mapIdx writer is
+game_sys_states.c:630) and (b) the rows whose table overlay cannot serve
+the room AND whose env signature differs from every possible server —
+camera-irrelevant (the content hashes prove the camera tables identical)
+but a real env/FX-label bug class for the emission layer.
 """
 import argparse
 import collections
@@ -580,6 +593,101 @@ def main():
                 print(f"  {room}: " + "; ".join(
                     f"{b[1]} ev[{b[2]}]->{b[0]}@{tags[b[0]]}" for b in lst))
 
+    # ---- the ENV-LAYER RESIDUE (camera-irrelevant, honest residue) ----
+    # The 36 label-level disagreements above are camera-equivalent, but the
+    # room_env_table's "overlay" row ALSO carries the env metadata (field16/
+    # field17/presetIdx/particleCompile/weather) and drives the SU water /
+    # fire / glass FX emission (ipd2gltf.py:_OVERLAY_ENV_FX/_room_env_fx,
+    # resolved per room from this very binding). So a row bound to an
+    # overlay that can NEVER serve the room can ship a weather/FX label the
+    # game cannot produce. Derive the per-overlay env signature from the
+    # decomp and re-check every row at the LABEL level.
+    print("\n[ENV-LAYER RESIDUE] (not cameras — the overlay row's env/FX "
+          "metadata; see the W86-a README before acting on it)")
+
+    # particle.c:64-73 MAP_PARTICLE_HAS_* (verbatim, VER_USA):
+    SNOW_OV = {"MAP0_S00", "MAP0_S01", "MAP0_S02", "MAP1_S00", "MAP1_S06",
+               "MAP2_S00", "MAP2_S02", "MAP3_S00", "MAP3_S01", "MAP3_S06",
+               "MAP5_S01", "MAP5_S03", "MAP6_S00", "MAP7_S03"}
+    RAIN_OV = {"MAP0_S00", "MAP1_S02", "MAP1_S03", "MAP4_S02", "MAP4_S03",
+               "MAP4_S04", "MAP4_S05", "MAP5_S00", "MAP6_S00", "MAP6_S03"}
+    # effects.c:220-267 WorldEnv_MapPresetSet: preset pair from field_16 +
+    # MAP_INFOS Interior&activeChunks ("interior" families per map_info.c:
+    # 515-531: SC SU ER ER2 HP HU are TwoActiveChunks|Interior).
+    INTERIOR_FAMS = {"SC", "SU", "ER", "HP", "HU"}
+    PRESET_TABLE = {1: {(True): (2, 2), (False): (1, 1)},   # D_800A9F84 / D_800A9F80
+                    2: {(True): (7, 4), (False): (6, 3)},    # D_800A9F8C / D_800A9F88
+                    3: {(True): (9, 9), (False): (9, 9)}}    # D_800A9F98
+
+    def env_sig(ov):
+        """(field16, field17, presetPair, particleCompile) from the decomp."""
+        s = re.search(r"\.field_16\s*=\s*(\d+)", hdr16[ov])
+        f16 = int(s.group(1))
+        s = re.search(r"\.field_17\s*=\s*(\d+)", hdr16[ov])
+        f17 = int(s.group(1)) if s else 0
+        pair = PRESET_TABLE.get(f16, {(True): (1, 1), (False): (1, 1)})[
+            tags[ov] in INTERIOR_FAMS]
+        part = ("snow" if ov in SNOW_OV else "") + \
+               ("rain" if ov in RAIN_OV else "")
+        return (f16, f17, pair, part or "none")
+
+    hdr16 = {ov: open(os.path.join(d, "header.c")).read()
+             for ov, d in overlays.items()}
+    sig = {ov: env_sig(ov) for ov in overlays}
+
+    # which overlays can EVER be active? LoadOverlay targets + the new-game
+    # boot (title.c:309 GameBoot_MapLoad(MapIdx_MAP0_S00)); the ONLY other
+    # mapIdx writers are the LoadOverlay events themselves
+    # (game_sys_states.c:630) and GameBoot_SavegameInitialize(0, ...) —
+    # every caller passes 0 (title.c:304, item_screens_2.c:301). So:
+    active = {"MAP0_S00"} | {
+        IDX_TO_OVERLAY[e["mapIdx"]] for ov in overlays
+        for e in events[ov] if e["sysState"] == SYS_LOADOVERLAY
+        and e["mapIdx"] is not None}
+    dead = sorted(set(overlays) - active)
+    dead_rows = [(r, v["overlay"]) for r, v in table.items()
+                 if v["overlay"] in dead]
+    print(f"  overlays NEVER activatable in VER_USA retail (no LoadOverlay"
+          f" event targets them; boot = MAP0_S00, title.c:309; the only"
+          f" mapIdx setters are game_sys_states.c:630 + the boot): {dead}")
+    print(f"  table rows bound to a never-activatable overlay: "
+          f"{len(dead_rows)} -> "
+          + ", ".join(f"{r}->{o}" for r, o in sorted(dead_rows)))
+
+    # label-level derived server set per room (event landings + the
+    # walk-streaming 4-neighborhood, this time propagating OVERLAY LABELS):
+    label = {r: {b[0] for b in lst} for r, lst in bind.items()}
+    frontier = list(label)
+    while frontier:
+        room = frontier.pop()
+        t, (cx, cz) = room_tag(room), room_chunk(room)
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            for nb in grid.get((t, cx + dx, cz + dz), ()):
+                if not label.get(nb, set()) >= label[room]:
+                    label.setdefault(nb, set()).update(label[room])
+                    frontier.append(nb)
+    residue = []
+    for room in sorted(table):
+        tv = table[room]["overlay"]
+        mine = label.get(room, set())
+        if not mine or tv in mine:
+            continue
+        if sig[tv] in {sig[m] for m in mine}:
+            continue   # env-identical relabel — no shipped difference
+        residue.append((room, tv, sig[tv], sorted(mine),
+                        sorted({sig[m] for m in mine})))
+    if residue:
+        print(f"  rows whose table overlay CANNOT serve the room AND whose "
+              f"env signature differs from every possible server "
+              f"({len(residue)}):")
+        for room, tv, s0, mine, sigs in residue:
+            print(f"    {room}: table={tv} env={s0} | possible servers="
+                  f"{mine} env(s)={sigs} — the game ALWAYS runs the latter"
+                  f" signature(s) here; the table's is unreachable")
+    else:
+        print("  no env-signature residue (every not-in-set row is "
+              "env-identical to its possible servers)")
+
     # ER z-split verification (town z=0..2 vs MAP7 z=-4..-1, W80 finding)
     print("\nER z-split check (map_info.c:525-526 two-family grid):")
     er_by_family = collections.defaultdict(set)
@@ -595,8 +703,12 @@ def main():
     for (fam, z) in sorted(er_by_family, key=lambda k: (k[0], k[1])):
         print(f"  {fam} serves z={z}: {len(er_by_family[(fam, z)])} rooms")
 
-    verdict = "CLEAN" if (not mism and not anomalies and
-                           not unknown_rooms) else "FINDINGS"
+    cam_verdict = ("CLEAN" if not content_mism and not cross_tag and
+                   not unknown_rooms else "FINDINGS")
+    verdict = cam_verdict if not residue else (
+        "CAMERA-" + cam_verdict + " (+ an ENV-layer residue of "
+        f"{len(residue)} rows — NOT cameras; see the [ENV-LAYER RESIDUE] "
+        "section and the README before acting)")
     print(f"\nVERDICT: {verdict}")
 
 

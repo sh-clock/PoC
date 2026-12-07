@@ -296,6 +296,19 @@ no-event rooms (221; table value + inferred flag):
 
 multi-binder rooms: 43 same-family (benign — the family's tables are content-identical), 0 CROSS-family
 
+[ENV-LAYER RESIDUE] (not cameras — the overlay row's env/FX metadata; see the W86-a README before acting on it)
+  overlays NEVER activatable in VER_USA retail (no LoadOverlay event targets them; boot = MAP0_S00, title.c:309; the only mapIdx setters are game_sys_states.c:630 + the boot): ['MAP1_S04', 'MAP2_S03', 'MAP4_S00', 'MAP4_S06', 'MAP6_S05']
+  table rows bound to a never-activatable overlay: 4 -> APU0000->MAP6_S05, SPR0000->MAP4_S00, SU0000->MAP1_S04, THR0000->MAP2_S03
+  rows whose table overlay CANNOT serve the room AND whose env signature differs from every possible server (8):
+    RSUFDFE: table=MAP6_S02 env=(2, 0, (6, 3), 'none') | possible servers=['MAP6_S00'] env(s)=[(2, 6, (6, 3), 'snowrain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    SPR0000: table=MAP4_S00 env=(1, 2, (1, 1), 'none') | possible servers=['MAP2_S02'] env(s)=[(1, 2, (1, 1), 'snow')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    SPU0000: table=MAP4_S05 env=(2, 0, (6, 3), 'rain') | possible servers=['MAP4_S02'] env(s)=[(2, 6, (6, 3), 'rain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    SU0000: table=MAP1_S04 env=(2, 0, (7, 4), 'none') | possible servers=['MAP1_S02', 'MAP1_S03', 'MAP1_S05'] env(s)=[(2, 0, (7, 4), 'rain'), (3, 0, (9, 9), 'none')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    THR0000: table=MAP2_S03 env=(1, 2, (1, 1), 'none') | possible servers=['MAP0_S01', 'MAP2_S00'] env(s)=[(1, 2, (1, 1), 'snow')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    THRF905: table=MAP0_S01 env=(1, 2, (1, 1), 'snow') | possible servers=['MAP0_S00'] env(s)=[(1, 2, (1, 1), 'snowrain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    THRF906: table=MAP0_S01 env=(1, 2, (1, 1), 'snow') | possible servers=['MAP0_S00'] env(s)=[(1, 2, (1, 1), 'snowrain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+    THRFB05: table=MAP0_S01 env=(1, 2, (1, 1), 'snow') | possible servers=['MAP0_S00'] env(s)=[(1, 2, (1, 1), 'snowrain')] — the game ALWAYS runs the latter signature(s) here; the table's is unreachable
+
 ER z-split check (map_info.c:525-526 two-family grid):
   MAP7 serves z=-4: 7 rooms
   MAP7 serves z=-3: 10 rooms
@@ -305,4 +318,4 @@ ER z-split check (map_info.c:525-526 two-family grid):
   TOWN serves z=1: 9 rooms
   TOWN serves z=2: 1 rooms
 
-VERDICT: FINDINGS
+VERDICT: CAMERA-CLEAN (+ an ENV-layer residue of 8 rows — NOT cameras; see the [ENV-LAYER RESIDUE] section and the README before acting)

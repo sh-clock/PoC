@@ -91,24 +91,72 @@ grid streams — WorldMap_MakeGrid scans one tag, world/map.c:386-424).
   camera-equivalent by content hash; they affect only the cosmetic
   `SH1X.cameras.source` label.
 
+## 3b. HONEST RESIDUE — the ENV-layer rows (NOT cameras; the re-verify pass)
+
+`audit_binding.py` was extended in the re-verify pass with an
+`[ENV-LAYER RESIDUE]` section (see the regenerated `binding_report.txt`).
+The 36 label-level disagreements are camera-equivalent, but the overlay row
+ALSO carries the env metadata (field16/field17/presetIdx/particleCompile/
+weather — derived from the overlay's `header.c` + `particle.c:64-73
+MAP_PARTICLE_HAS_*` + `effects.c:220-267`) and drives the SU water /
+fire / glass FX emission (`ipd2gltf.py:_OVERLAY_ENV_FX`/`_room_env_fx`,
+resolved per room from this very binding). Re-derived at the LABEL level:
+
+* **5 overlays are NEVER activatable in VER_USA retail** — `MAP1_S04`,
+  `MAP2_S03`, `MAP4_S00`, `MAP4_S06`, `MAP6_S05` (no `SysState_LoadOverlay`
+  event targets them, all 115 surveyed; the boot is `GameBoot_MapLoad(
+  MapIdx_MAP0_S00)`, title.c:309; the ONLY other mapIdx writers are the
+  LoadOverlay events, game_sys_states.c:630, and
+  `GameBoot_SavegameInitialize(0, ...)` — every caller passes 0,
+  title.c:304 + item_screens_2.c:301). Four table rows bind them:
+  `SU0000→MAP1_S04`, `THR0000→MAP2_S03`, `SPR0000→MAP4_S00`, `APU0000→
+  MAP6_S05` (the last is env-identical to its real server, so harmless).
+* **8 rows ship an env signature the game cannot produce there** (the
+  table overlay cannot serve the room AND its signature differs from
+  every possible server): `RSUFDFE` (none vs snow+rain), `SPR0000`
+  (none vs snow), `SPU0000` (field17 0 vs 6 — the weather-mode selector,
+  map.h:448 + `Particle_EnvironmentSet` particle.c:3733), `SU0000`
+  (none vs rain / {9,9}+none — genuinely contested, also loses the
+  WATER.TIM FX branch), `THR0000` (none vs snow), `THRF905/THRF906/
+  THRFB05` (snow vs snow+rain — the intro block is `MAP0_S00`-only).
+
+**This is an env/EXTRAs-layer fix, deliberately NOT done in this PR** (the
+camera audit ships tools + proof only): fixing it properly needs the
+contested-rooms policy (the table's `alternates` mechanism), the SH1X.env
+re-emission for ~8 rooms (glbs_extras_refresh.py), and the twins re-sync —
+the emission-layer agent (fleet pieces 2-4) should fold it in; the
+derivation for every row is one `tools_w86/audit_binding.py` run.
+
 ## Conclusion for the fleet
 
 The DATA layer is NOT the bug class for "wrong fixed cameras". The
 remaining candidates live downstream: the stale wallpaper/lively GLB twins
 (pre-W79 schema + pre-D3 bindings — the primary's leading hypothesis,
 WORKLOG W80 section), or the emission/runtime layers (audit pieces 2-4).
+The env residue above is real but is NOT the owner's camera complaint
+(the camera content of every one of those 8 rows is proven correct).
 
-## Verification runs (this session, PoC worktree @ 26eee36)
+## Verification runs (the original pass + the re-verify pass, PoC worktree @ 26eee36)
 
-* `tools/tests/audit_camera_verbatim.py`: PASS (43/2355/2312/591, 0
-  missing / 0 extra / 0 mismatches).
-* `tools/tests/camera_audit_run.sh` equivalent (run inside the worktree,
-  not /tmp): **ALL 30 TRACKS MATCH** (12,030 rows; worst rel err
-  8.41e-07 <= 3e-05).
-* `make -j4`: 0 warnings / 0 errors; `--fixcam 0 --shot t=4` renders OK on
+* `tools_w86/audit_table.py`: CLEAN (re-run in the re-verify pass — census
+  43/2355/43/2312/591, ALL 30,615 field comparisons IDENTICAL, all 43
+  per-overlay hashes IDENTICAL).
+* `python3 -I tools/gen_camera_table.py --decomp <decomp>`: reproduces
+  `tools/camera_paths_table.json` **BYTE-IDENTICAL** (sha256
+  5c53ddba2ba0497fe2ac7c0a7b459e7caa9f6673ec7bc0c204607c27aca4d3f1) —
+  the generator loop is closed end-to-end.
+* `tools/tests/audit_camera_verbatim.py --decomp <decomp>`: **PASS**
+  (43/2355/2312/591; 0 missing / 0 extra / 0 mismatches).
+* `tools/tests/camera_audit_run.sh` (after `node camtrack_audit.js
+  ../camtrack.html camtest_tracks.json /tmp/js`): **ALL 30 TRACKS
+  MATCH** (12,030 rows; worst rel err 8.41e-07 <= 3e-05).
+* `make -j4`: 0 warnings / 0 errors; `--fixcam 0 --shot t=0` renders OK on
   THRF9FD / HP0003 / SU0300.
-* ASAN/UBSAN note: the `-fno-sanitize-recover=all` build aborts at
-  PRE-EXISTING deliberate-PS1-ism signed shifts unrelated to cameras
-  (src/sh1_smoke.c:274 `(int32_t)(diff)<<12`, src/sh1_mapdata.c:247
-  `(h&7)<<29` — W83/W80-era code, same shifts as the decomp's own macros;
-  unchanged by this audit).
+* ASAN/UBSAN (`-fsanitize=address,undefined -fno-sanitize-recover=all`):
+  CLEAN on THRF9FD / HP0003 / SU0300 `--fixcam 0 --shot t=0` renders
+  once the two PRE-EXISTING formal-UB shift sites are excluded
+  (`-fno-sanitize=shift`): src/sh1_smoke.c:274 `(int32_t)(diff)<<12`
+  and src/sh1_mapdata.c:247 `(h&7)<<29` — deliberate PS1-ism bit-packing
+  (results correct on the shipping gcc build — the 30-track audit passes
+  bit-for-bit), both present identically on main, NOT touched by this
+  audit; left for the runtime-layer agents with file:line.
