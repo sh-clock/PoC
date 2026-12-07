@@ -1546,6 +1546,16 @@ int main(int argc, char **argv) {
      * default camera paths are untouched.                              */
     int vcamOn = 0, vcamHarrySet = 0, vcamFaceSet = 0;
     v3 vcamHarry = {0, 0, 0}, vcamFace = {0, 0, 0};
+    /* W84: --far-watch N (the look button: N >= 0.5 = held; Pad_ButtonHeldBind
+     * (view) -> VC_PRS_F_VIEW_F -> vcRetFarWatchRate), --far-watch-t T (the
+     * game time the button goes down, default 0 = from the boot),
+     * --door-rail [N] (arm the through-door rail at the boot like the room
+     * event's setCameraRail; N = the Nth setCameraRail map event, default 0;
+     * Harry's boot pose = its destination map point — Game_PlayerMapPositionSet
+     * — else the --vcam-harry / track pose), --door-rail-walk V (walk Harry
+     * straight on from the door at V m/s).                                 */
+    int farWatchOn = 0, farWatchHeld = 0, doorRailOn = 0, doorRailIdx = 0, doorRailWalkMps = 0;
+    double farWatchAt = 0.0;
     /* v23: the R2 (self) view boot state (--r2view default ON: the feature
      * the user asked to see = the options-screen "Extra View Mode:
      * Self_View" ON; --no-r2view reverts to the engine's Normal)      */
@@ -2317,6 +2327,63 @@ int main(int argc, char **argv) {
             vcamFace.x = (float)fx; vcamFace.z = (float)fz;
             vcamFaceSet = 1;
         }
+        else if (!strcmp(a, "--far-watch")) {
+            /* W84: the look button (Pad_ButtonHeldBind(view)) — N is the
+             * held state 0..1 (>= 0.5 = held); the engine's own
+             * VC_PRS_F_VIEW_F plumbing + vcRetFarWatchRate do the rest. The
+             * optional second token is the game time the button goes down
+             * (--far-watch 1 2.0 == --far-watch 1 --far-watch-t 2).    */
+            double v;
+            if (i + 1 >= argc || !cli_dbl(argv[i + 1], &v) || v < 0.0 || v > 1.0) {
+                fprintf(stderr, "bad --far-watch (the held state 0..1, e.g. --far-watch 1)\n");
+                return 1;
+            }
+            i++;
+            farWatchOn = 1;
+            farWatchHeld = v >= 0.5;
+            if (i + 1 < argc && cli_dbl(argv[i + 1], &v) && v >= 0.0 && v < 3600.0) { i++; farWatchAt = v; }
+        }
+        else if (!strcmp(a, "--far-watch-t") && i + 1 < argc) {
+            /* W84: the game time (s) the look button goes down (default 0) */
+            double v;
+            if (!cli_dbl(argv[++i], &v) || v < 0.0 || v >= 3600.0) {
+                fprintf(stderr, "bad --far-watch-t (seconds 0..<3600)\n");
+                return 1;
+            }
+            farWatchAt = v;
+        }
+        else if (!strcmp(a, "--door-rail")) {
+            /* W84: arm the THROUGH-DOOR rail at the boot — the room event's
+             * setCameraRail (game_sys_states.c:646-653 -> SysFlag_SetCameraRail
+             * -> vcSetCameraUseWarp -> vcSetFirstCamWork, vc_util.c:51). The
+             * optional value N picks the Nth setCameraRail map event of the
+             * GLB's SH1X.mapData (default 0): Harry boots at its DESTINATION
+             * map point (mapPoints[eventParam] — Game_PlayerMapPositionSet,
+             * player_pos_update.c:11-40: the point's x/z, its triggerParam0
+             * heading, +0.4 m on when triggerParam1 >= 2, the feet on the
+             * floor). Without mapData the --vcam-harry / track pose is the
+             * (documented) test pose and the rail still arms.             */
+            doorRailOn = 1;
+            if (i + 1 < argc && isdigit((unsigned char)argv[i + 1][0])) {
+                if (!cli_int(argv[++i], &doorRailIdx) || doorRailIdx < 0 || doorRailIdx > 255) {
+                    fprintf(stderr, "bad --door-rail index (0..255)\n");
+                    return 1;
+                }
+            }
+        }
+        else if (!strcmp(a, "--door-rail-walk") && i + 1 < argc) {
+            /* W84: walk Harry straight on from the door pose at V m/s (the
+             * player's moveSpeed tops at 4.0 — 3.5 slow / 5.0 fast speed
+             * zones, Player_LowerBodyUpdate GET_MOVE_SPEED, player_control.c
+             * :4603) so the rail's distance / yaw fall-offs and its 2.3 m
+             * END run live                                                    */
+            double v;
+            if (!cli_dbl(argv[++i], &v) || v < 0.0 || v > 20.0) {
+                fprintf(stderr, "bad --door-rail-walk (m/s 0..20)\n");
+                return 1;
+            }
+            doorRailWalkMps = (int)(v * 1000.0 + 0.5);
+        }
         else if (!strcmp(a, "--cam-dump") && i + 1 < argc) {
             /* --cam-dump FILE[,STEPS] — audit dump: evalTrack(t) for the
              * active track over one cycleDuration at STEPS+1 samples.
@@ -2534,6 +2601,24 @@ int main(int argc, char **argv) {
                    "                     camdat track path (or --vcam-harry X Y Z [GLB feet]\n"
                    "                     facing --vcam-face X Z). One line per --shot:\n"
                    "                     'vcam: ticks=.. smooth=.. road=.. cam_mv=.. flare=..'\n"
+                   "  --far-watch N [T]  W84: the look button (Pad_ButtonHeldBind(view)): N is\n"
+                   "                     the held state 0..1 (>= 0.5 = held), T the game\n"
+                   "                     time it goes down (default 0; also --far-watch-t\n"
+                   "                     T). CHASE/SETTLE -> the far watch target (2.8/5.5/10\n"
+                   "                     m ahead per area size, 0.8 m up), the camera target\n"
+                   "                     warped every held tick, the character-in-screen\n"
+                   "                     bias off; THROUGH_DOOR -> 1 held, else the 0.9->0\n"
+                   "                     fall-off with the distance from the rail start\n"
+                   "  --door-rail [N]    W84: arm the THROUGH-DOOR rail at the boot (the room\n"
+                   "                     event's setCameraRail -> SysFlag_SetCameraRail ->\n"
+                   "                     vcSetFirstCamWork). N = the Nth setCameraRail map\n"
+                   "                     event of SH1X.mapData (default 0); Harry boots at its\n"
+                   "                     destination map point (the heading, the +0.4 m step,\n"
+                   "                     the floor), else the --vcam-harry / track pose. The\n"
+                   "                     first tick's camera target = 1.3 m behind the rail\n"
+                   "                     start at feet - 1.95, then the per-map-type slide\n"
+                   "  --door-rail-walk V W84: walk Harry on from the door at V m/s (the rail\n"
+                   "                     ends 2.3 m from its start)                    \n"
                    "  --map-data-debug   W80: the SH1X.mapData overlay — the collision\n"
                    "                     trigger rects, the speed zones (the run-cap\n"
                    "                     hints), the map points + event trigger shapes,\n"
@@ -2596,6 +2681,12 @@ int main(int argc, char **argv) {
             return 0;
         }
         else { fprintf(stderr, "unknown arg: %s (try --help)\n", a); return 1; }
+    }
+    /* W84: the look button and the through-door rail are --vcam inputs —
+     * given without --vcam they switch it on (said once, here)              */
+    if ((farWatchOn || doorRailOn) && !vcamOn) {
+        vcamOn = 1;
+        printf("note: --far-watch/--door-rail run the per-tick camera (--vcam implied)\n");
     }
 
     /* ---- W78: resolve --aspect43 — the authentic PS1 4:3 presentation ----
@@ -3059,6 +3150,77 @@ int main(int argc, char **argv) {
             return 1;
         }
         v3 harry, fwd;
+        int useRail = 0;
+        if (doorRailOn) {
+            /* W84: the room event's setCameraRail -> SysFlag_SetCameraRail ->
+             * vcSetCameraUseWarp's third argument. Harry's door pose is the
+             * event's DESTINATION map point (Game_PlayerMapPositionSet,
+             * player_pos_update.c:11-40): mapPoints[eventParam].positionX/Z
+             * (q19_12, the decomp frame -> glTF (x, -z)), the heading
+             * Q12_ANGLE_FROM_Q8(triggerParam0), +0.4 m along it when
+             * triggerParam1 >= 2, the feet on the floor (Game_PlayerHeightUpdate). */
+            const Sh1xMapData *md = sc.sh1x.mapData.hasMapData ? &sc.sh1x.mapData : NULL;
+            int nRail = 0, pick = -1, nInRoom = 0;
+            /* the overlay tables span the whole district (MAP1_S02: 102 map
+             * points), the GLB is one room (plus its mapLink neighbors): the
+             * index counts the rail events whose DESTINATION point lies in
+             * the booted scene first — the room's own doors — and falls back
+             * to the whole table (said below) when none does.                 */
+            int inRoom[SH1X_MAX_MAP_EVENTS];
+            if (md) {
+                for (int k = 0; k < md->nEvents; k++) {
+                    inRoom[k] = 0;
+                    if (!(md->events[k].w8 & (1u << 24))) continue;   /* setCameraRail:1 @8+24 */
+                    unsigned pIdx = (md->events[k].w8 >> 5) & 0xFF;
+                    if (pIdx < (unsigned)md->nPoints) {
+                        float x = (float)md->points[pIdx].x / 4096.0f, z = -(float)md->points[pIdx].z / 4096.0f;
+                        if (x >= sc.bounds.bmin.x - 1.0f && x <= sc.bounds.bmax.x + 1.0f &&
+                            z >= sc.bounds.bmin.z - 1.0f && z <= sc.bounds.bmax.z + 1.0f) { inRoom[k] = 1; nInRoom++; }
+                    }
+                    nRail++;
+                }
+                for (int k = 0, n = 0; k < md->nEvents && pick < 0; k++) {
+                    if (!(md->events[k].w8 & (1u << 24))) continue;
+                    if (nInRoom > 0 ? inRoom[k] : 1) { if (n == doorRailIdx) pick = k; n++; }
+                }
+            }
+            if (md && pick >= 0) {
+                unsigned pointIdx = (md->events[pick].w8 >> 5) & 0xFF;   /* eventParam:8 @8+5 -> mapPoints[] */
+                if (pointIdx < (unsigned)md->nPoints) {
+                    const Sh1xMapPoint *mp = &md->points[pointIdx];
+                    /* the packed @4 word: triggerParam0:8 @+16 (the q0_8 heading),
+                     * triggerParam1:8 @+24 (>= 2: the +0.4 m step on)              */
+                    int tp0 = (int)(signed char)((mp->packed4 >> 16) & 0xFF);
+                    int tp1 = (int)((mp->packed4 >> 24) & 0xFF);
+                    int angQ12 = VC_Q12_ANGLE_FROM_Q8(tp0);   /* the sh1_vcam.c macro: (s8) << 4 */
+                    float dx = (float)sin(angQ12 * 6.283185307179586 / 4096.0);
+                    float dz = (float)cos(angQ12 * 6.283185307179586 / 4096.0);
+                    float x = (float)mp->x / 4096.0f, z = -(float)mp->z / 4096.0f;
+                    if (tp1 >= 2) { x += 0.4f * dx; z -= 0.4f * dz; }
+                    float y = sh1x_mapdata_floor_at(&sc, x, z);
+                    vcamHarry = (v3){x, y, z};
+                    vcamFace  = (v3){x + dx, y, z - dz};
+                    vcamHarrySet = 1; vcamFaceSet = 1;
+                    printf("vcam door-rail: mapEvent[%d] (of %d setCameraRail) -> mapPoints[%u] "
+                           "(%.3f,%.3f) heading %d (Q8 %.1f deg) triggerParam1=%d: Harry (%.3f,%.3f,%.3f)%s\n",
+                           pick, nRail, pointIdx, (float)mp->x / 4096.0f, (float)mp->z / 4096.0f,
+                           tp0, tp0 * 360.0f / 256.0f, tp1, vcamHarry.x, vcamHarry.y, vcamHarry.z,
+                           tp1 >= 2 ? " +0.4 m on" : "");
+                } else {
+                    fprintf(stderr, "--door-rail %d: mapEvent[%d]'s eventParam %u is outside the %d mapPoints — "
+                            "the --vcam-harry / track pose is used\n", doorRailIdx, pick, pointIdx, md->nPoints);
+                }
+            } else if (md) {
+                fprintf(stderr, "--door-rail %d: this GLB's mapData has %d setCameraRail event(s) — "
+                        "the --vcam-harry / track pose is the test pose\n", doorRailIdx, nRail);
+            } else {
+                fprintf(stderr, "--door-rail: this GLB has no SH1X.mapData — the --vcam-harry / track "
+                        "pose is the (documented) test pose\n");
+            }
+            useRail = 1;
+        }
+        if (sc.sh1x.mapData.hasMapData)
+            vcam_set_map_type(sc.sh1x.mapData.mapType, sc.sh1x.mapData.overlay);
         if (vcamHarrySet) {
             harry = vcamHarry;
             if (vcamFaceSet) {
@@ -3078,21 +3240,29 @@ int main(int argc, char **argv) {
                 fwd = (v3){(float)sin(y), 0.0f, (float)-cos(y)};
             }
         }
-        vcam_boot(V, sc.sh1x.camZones, &harry, &fwd);
+        vcam_boot(V, sc.sh1x.camZones, &harry, &fwd, useRail);
         V->hasStatic = vcamHarrySet;
         V->harryGlb = vcamHarry;
         V->faceGlb = vcamFace;
         V->hasFace = vcamFaceSet;
         V->roadCount = sc.sh1x.camZoneParsed - 1;
+        /* W84: the look button schedule + the rail walk */
+        V->viewHeld         = farWatchHeld;
+        V->viewHeldFromTick = farWatchOn ? (int)(farWatchAt * 30.0 + 0.5) : 0;
+        V->doorRailWalk     = doorRailWalkMps;
         if (ovr.useFixed || ovr.cut)
             printf("note: --vcam overrides --cam/--fixcam/--cutscene (the per-tick "
                    "game camera renders)\n");
         ovr.useFixed = 0;
         ovr.cut = NULL;
-        printf("vcam: %d camera zones (%s), Harry %s (%.3f,%.3f,%.3f) facing (%.3f,%.3f)\n",
+        printf("vcam: %d camera zones (%s), Harry %s (%.3f,%.3f,%.3f) facing (%.3f,%.3f)%s%s%s\n",
                V->roadCount, sc.sh1x.hasCameras ? "SH1X.cameras.zones" : "-",
                vcamHarrySet ? "static" : "on the camdat track",
-               harry.x, harry.y, harry.z, fwd.x, fwd.z);
+               harry.x, harry.y, harry.z, fwd.x, fwd.z,
+               useRail ? ", the through-door rail ARMED" : "",
+               farWatchOn ? (farWatchHeld ? (farWatchAt > 0.0 ? ", the look button held from the press time" : ", the look button HELD") :
+                                         ", the look button released") : "",
+               doorRailWalkMps ? ", walking on from the door" : "");
     }
     /* v13: report the v2 env object when present */
     if (cd.hasEnv) {

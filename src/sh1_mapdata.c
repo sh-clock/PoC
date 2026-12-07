@@ -764,6 +764,25 @@ static void sh1x_md_shape_floors(Sh1xMapData *md, const Scene *sc,
     }
 }
 
+/* W84 (--door-rail): the walkable floor under a glTF (x,z) in metres — the
+ * same probe as the floors above (the render mesh's up-facing surface in
+ * the bmin.y-1 .. +10 band, the highest walkable surface wins), the flat
+ * plane (the main room's own lowest geometry, g_mapdataPlaneY) when the
+ * point is off-mesh / a NOHIT. This stands in for Collision_SurfaceGet's
+ * floorHeight at the destination map point: Game_PlayerHeightUpdate
+ * (player_pos_update.c:52-60) sets Harry's feet on it after the room load,
+ * and the through-door rail start is that feet height - 1.95
+ * (vcSetTHROUGH_DOOR_CAM_PARAM_in_VC_WORK, vc_main.c:849).                   */
+float sh1x_mapdata_floor_at(const Scene *sc, float x, float z) {
+    const float flat = (g_mapdataPlaneY > -1e29f) ? g_mapdataPlaneY : sc->bounds.bmin.y;
+    const float lo = sc->bounds.bmin.y - 1.0f, hi = sc->bounds.bmin.y + 10.0f;
+    const float bx = sc->bounds.bmin.x - 40.0f, bX = sc->bounds.bmax.x + 40.0f;
+    const float bz = sc->bounds.bmin.z - 40.0f, bZ = sc->bounds.bmax.z + 40.0f;
+    if (x < bx || x > bX || z < bz || z > bZ) return flat;
+    float g = snow_gnd_at(sc, x, z, lo, hi);
+    return (g != SNOW_GND_NOHIT) ? g : flat;
+}
+
 static void sh1_mapdata_debug_draw(Frame *fb, const Renderer *R,
                                    const CamPose *cam, const mat4 *vp) {
     if (!g_mapdataDebug) return;

@@ -236,6 +236,12 @@ enum {
 /** Resolve one VC_CAM_MV_TYPE name ("VC_MV_CHASE" ...) or -1. */
 int vc_cam_mv_type_from_name(const char *s);
 
+/** W84: Map_TypeGet() for the runtime — the GLB's SH1X.mapData mapType tag
+ *  (the e_MapType member name: "THR"/"SC"/.../"HP"/"HU") + the overlay name
+ *  ("MAP7_S02" -> the ER2 row of the shared ER grid). Drives the through-door
+ *  rail constants (ER2/HP/HU vs the rest) and the self-view restricted zones. */
+void vcam_set_map_type(const char *mapType, const char *overlay);
+
 /* ---- the --vcam runtime glue (sh1_vcam.c section E; opaque here — the
  *      header is included by sh1_scene.c, before the PoC's camera types) */
 typedef struct Sh1Vcam Sh1Vcam;
