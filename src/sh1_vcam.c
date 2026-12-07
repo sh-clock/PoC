@@ -746,10 +746,50 @@ static int vc_set_cur_near_road_in_vc_work(VcWork *w_p) {
     return ret_warp_f;
 }
 
-/* vcRetCurCamMvType (vc_main.c:447-478, 0x80081428) — the PoC has no
- * extra-view button and no rail event: the through-door branch is kept
- * (vcRetThroughDoorCamEndF, :518-559) so the TDSC state machine stays
- * faithful if a rail is ever armed.                                      */
+/* ---- the game-config / pad inputs the far-watch reads (game.h, savegame.h
+ * :128-129, vc_main.c:322/:451/:630/:769) — the PoC has no pad and no
+ * options screen, so the glue (section E) sets these per tick:
+ *   g_vc_view_button_held  Pad_ButtonHeldBind(view) — the look button
+ *                          (VC_PRS_F_VIEW_F, vc_main.c:813)
+ *   g_vc_extra_view_mode   config.extraViewMode (default false, Normal)
+ *   g_vc_extra_view_ctrl   config.extraViewCtrl (default false, Normal: the
+ *                          button HELD = far watch; Reverse inverts it)  */
+static int g_vc_view_button_held = 0;
+static int g_vc_extra_view_ctrl  = 0;
+static int g_vc_extra_view_mode  = 0;
+#define VC_CHECK_FLAG(bitfield, flag, isSet) (!((bitfield) & (flag)) == !(isSet))   /* math.h:81 */
+
+/* Vc_IsInSelfViewRestrictedZone (vc_main.c:480-516, 0x8008150C) — the two
+ * mid-town self-view exclusions, keyed on Map_TypeGet() (world/draw.c:34:
+ * the MAP_INFOS index). The PoC carries the index as the GLB's area tag
+ * (e_MapType, map.h:111-125); the ripper's "ER" tag is shared by the ER (9)
+ * and the map7 "ER2" (10) MAP_INFOS rows, so the MAP7_S0x overlays (the
+ * decomp headers' MapType_ER2) are told apart by the overlay name.       */
+enum {
+    VC_MAP_THR = 0, VC_MAP_SC, VC_MAP_SU, VC_MAP_SPR, VC_MAP_SPU, VC_MAP_RSR, VC_MAP_RSU,
+    VC_MAP_APR, VC_MAP_APU, VC_MAP_ER, VC_MAP_ER2, VC_MAP_DR, VC_MAP_DRU, VC_MAP_HP, VC_MAP_HU
+};
+static int g_vc_map_type = VC_MAP_THR;
+static int vc_is_in_self_view_restricted_zone(int32_t pos_x, int32_t pos_z) {
+    switch (g_vc_map_type) {
+    case VC_MAP_THR:
+        if (pos_x < VC_Q12F(201.8f) || pos_x > VC_Q12F(230.0f)) return 0;
+        else if (pos_z < VC_Q12F(-92.0f))                      return 0;
+        else if (pos_z <= VC_Q12F(-68.0f))                     return 1;
+        break;
+    case VC_MAP_SPR:
+        if (pos_x < VC_Q12F(-230.0f) || pos_x > VC_Q12F(-201.0f)) return 0;
+        else if (pos_z < VC_Q12F(-12.0f))                       return 0;
+        else if (pos_z <= VC_Q12F(12.0f))                       return 1;
+        break;
+    }
+    return 0;
+}
+
+/* vcRetCurCamMvType (vc_main.c:447-478, 0x80081428) — the extraViewMode
+ * SELF_VIEW dispatch (the "self view" option: the button HELD under the
+ * Normal ctrl scheme puts the camera at Harry's head), then the rail       */
+static void vc_set_through_door_cam_param(VcWork *w_p, int set_cmd_type);   /* below (:vcSetTHROUGH_DOOR_CAM_PARAM_in_VC_WORK) */
 static int vc_ret_through_door_cam_end_f(VcWork *w_p) {
     int32_t rail2chara_dist = w_p->through_door.rail_sta_to_chara_dist;
     int32_t abs_ofs_ang_y;
@@ -765,16 +805,38 @@ static int vc_ret_through_door_cam_end_f(VcWork *w_p) {
     }
     return 0;
 }
+static int32_t g_vc_last_cam_mv_type;     /* the audit read (vcam_report) */
 static int32_t vc_ret_cur_cam_mv_type(VcWork *w_p) {
-    if (w_p->through_door.active_f) {
-        if (!vc_ret_through_door_cam_end_f(w_p)) return VC_MV_THROUGH_DOOR;
-        w_p->through_door.active_f = 0;          /* vcSetTHROUGH_DOOR_CAM_PARAM_in_VC_WORK(VC_TDSC_END) */
-        w_p->through_door.timer = 0;
+    int32_t t;
+    if (g_vc_extra_view_mode) {
+        int has_view_flag = (vc_work.flags & VC_PRS_F_VIEW_F) == VC_PRS_F_VIEW_F;
+        if ((g_vc_extra_view_ctrl && (has_view_flag ^ 1) != 0) ||
+            (!g_vc_extra_view_ctrl && has_view_flag)) {
+            if (!(w_p->flags & (VC_USER_CAM_F | VC_USER_WATCH_F | VC_INHIBIT_FAR_WATCH_F)) &&
+                !vc_is_in_self_view_restricted_zone(w_p->chara_pos.vx, w_p->chara_pos.vz)) {
+                g_vc_last_cam_mv_type = VC_MV_SELF_VIEW;
+                return VC_MV_SELF_VIEW;
+            }
+        }
     }
-    return w_p->cur_near_road.road_p->cam_mv_type;
+    if (w_p->through_door.active_f) {
+        if (!vc_ret_through_door_cam_end_f(w_p)) {
+            g_vc_last_cam_mv_type = VC_MV_THROUGH_DOOR;
+            return VC_MV_THROUGH_DOOR;
+        }
+        vc_set_through_door_cam_param(w_p, VC_TDSC_END);
+    }
+    t = w_p->cur_near_road.road_p->cam_mv_type;
+    g_vc_last_cam_mv_type = t;
+    return t;
 }
 
-/* vcRetFarWatchRate (vc_main.c:561-648, 0x800816B0); extraViewMode off */
+/* vcRetFarWatchRate (vc_main.c:561-648, 0x800816B0) — the look-button rate:
+ * CHASE/SETTLE = the button (0 or 1), THROUGH_DOOR = 1 held / the 0.9 ->
+ * 0 fall-off with the distance from the rail start (and the 70 deg yaw
+ * falloff beyond 0.5 m) when released, FIX_ANG/SELF_VIEW 0, plus the
+ * extraViewMode restricted-zone override at the tail.                      */
+static int32_t g_vc_last_far_watch_rate;   /* the audit read (vcam_report) */
 static int32_t vc_ret_far_watch_rate(int far_watch_button_prs_f, int32_t cur_cam_mv_type, VcWork *w_p) {
     int32_t far_watch_rate;
     if (vc_work.flags & (VC_USER_WATCH_F | VC_INHIBIT_FAR_WATCH_F)) {
@@ -809,13 +871,28 @@ static int32_t vc_ret_far_watch_rate(int far_watch_button_prs_f, int32_t cur_cam
             break;
         }
     }
+    if (g_vc_extra_view_mode) {
+        /* the awkward VC_PRS_F_VIEW_F read (vc_main.c:633-634): bit 9 */
+        int prs_f_view_flag = (vc_work.flags >> 9) & 1;
+        if ((g_vc_extra_view_ctrl && (prs_f_view_flag ^ 1) != 0) ||
+            (!g_vc_extra_view_ctrl && prs_f_view_flag)) {
+            if (!(w_p->flags & (VC_USER_CAM_F | VC_USER_WATCH_F | VC_INHIBIT_FAR_WATCH_F)) &&
+                vc_is_in_self_view_restricted_zone(w_p->chara_pos.vx, w_p->chara_pos.vz)) {
+                far_watch_rate = VC_Q12F(0.0f);
+            }
+        }
+    }
+    g_vc_last_far_watch_rate = far_watch_rate;
     return far_watch_rate;
 }
 
-/* vcRetSelfViewEffectRate (vc_main.c:650-722, 0x800818D4) — Q8 units */
-static int32_t vc_ret_self_view_effect_rate(int32_t cur_cam_mv_type, VcWork *w_p) {
+/* vcRetSelfViewEffectRate (vc_main.c:650-722, 0x800818D4) — Q8 units; the
+ * far_watch_rate argument is read by the signature only (unused in the
+ * body), kept so the call reads like vc_main.c:323                      */
+static int32_t vc_ret_self_view_effect_rate(int32_t cur_cam_mv_type, int32_t far_watch_rate, VcWork *w_p) {
     int32_t xyz_dist, max_rate, mul_rate, ret_eff_rate;
     int32_t cam_max_rate;
+    (void)far_watch_rate;
     if (cur_cam_mv_type > VC_MV_THROUGH_DOOR) return VC_Q12F(0.0f);
     if (cur_cam_mv_type < VC_MV_SELF_VIEW)   return VC_Q12F(0.0f);
     cam_max_rate = (cur_cam_mv_type == VC_MV_SELF_VIEW) ? 16 * 256 /* Q8(16.0f) */ : (int32_t)(5.6f * 256.0f) /* Q8(5.6f) = 1433 */;
@@ -838,7 +915,11 @@ static int32_t vc_ret_self_view_effect_rate(int32_t cur_cam_mv_type, VcWork *w_p
     return ret_eff_rate;
 }
 
-/* vcSetFlagsByCamMvType (vc_main.c:724-798, 0x80081A0C); extraViewMode off */
+/* vcSetFlagsByCamMvType (vc_main.c:724-798, 0x80081A0C) — the far watch
+ * (rate != 0) hides the character-in-screen bias and WARPS the camera
+ * target every tick it is active; SELF_VIEW warps the camera + target and,
+ * on the button's press tick (PRS set, OLD_PRS clear) under extraViewMode,
+ * the watch too.                                                            */
 static void vc_set_flags_by_cam_mv_type(int32_t cam_mv_type, int32_t far_watch_rate, int all_warp_f) {
     if (far_watch_rate == 0) {
         switch (cam_mv_type) {
@@ -851,7 +932,21 @@ static void vc_set_flags_by_cam_mv_type(int32_t cam_mv_type, int32_t far_watch_r
     } else {
         Vc_FlagClear(VC_VISIBLE_CHARA_F);
     }
-    if (cam_mv_type == VC_MV_SELF_VIEW) Vc_FlagSet(VC_WARP_CAM_F | VC_WARP_CAM_TGT_F);
+    if (cam_mv_type == VC_MV_SELF_VIEW) {
+        Vc_FlagSet(VC_WARP_CAM_F | VC_WARP_CAM_TGT_F);
+        /* the awkward VC_PRS_F_VIEW_F / VC_OLD_PRS_F_VIEW_F reads (vc_main.c:763-786): bits 9 / 10 */
+        {
+            int vc_prs_f_view_flag     = (vc_work.flags >> 9) & 0x1;
+            int vc_old_prs_f_view_flag = (vc_work.flags >> 10) & 0x1;
+            if ((g_vc_extra_view_ctrl && (vc_prs_f_view_flag ^ 1) != 0) ||
+                (!g_vc_extra_view_ctrl && vc_prs_f_view_flag)) {
+                if (!(g_vc_extra_view_ctrl && (vc_old_prs_f_view_flag ^ 1) != 0) &&
+                    !(!g_vc_extra_view_ctrl && vc_old_prs_f_view_flag)) {
+                    if (g_vc_extra_view_mode) Vc_FlagSet(VC_WARP_WATCH_F);
+                }
+            }
+        }
+    }
     if (all_warp_f) Vc_FlagSet(VC_WARP_CAM_F | VC_WARP_WATCH_F | VC_WARP_CAM_TGT_F);
     if (far_watch_rate != 0) Vc_FlagSet(VC_WARP_CAM_TGT_F);
 }
@@ -882,14 +977,17 @@ static void vc_set_through_door_cam_param(VcWork *w_p, int set_cmd_type) {
     }
 }
 
-/* vcPreSetDataInVC_WORK (vc_main.c:800-834, 0x80081B6C) — no pad, no NPCs
+/* vcPreSetDataInVC_WORK (vc_main.c:800-834, 0x80081B6C) — no NPCs
  * (vcSetNearestEnemyDataInVC_WORK :871-963 leaves ENEMY_DIST_MAX)       */
 static void vc_pre_set_data_in_vc_work(VcWork *w_p, const VcRoadData *vc_road_ary_list) {
-    /* g_DeltaTime != 0: the view button is never held -> VC_PRS_F_VIEW_F clear */
+    /* the look button (vc_main.c:802-821): OLD_PRS <= PRS, PRS <= the pad —
+     * only on a tick with time flowing (g_DeltaTime != 0: paused/menus
+     * leave both flags as they were)                                       */
     if (g_vc_delta_time != 0) {
         if (vc_work.flags & VC_PRS_F_VIEW_F) vc_work.flags |= VC_OLD_PRS_F_VIEW_F;
         else                                 vc_work.flags &= ~(uint32_t)VC_OLD_PRS_F_VIEW_F;
-        vc_work.flags &= ~(uint32_t)VC_PRS_F_VIEW_F;
+        if (g_vc_view_button_held) vc_work.flags |= VC_PRS_F_VIEW_F;
+        else                       vc_work.flags &= ~(uint32_t)VC_PRS_F_VIEW_F;
     }
     vc_work.scr_half_ang_wx = vc_s16(vc_ratan2(g_vc_screen_width, vc_work.geom_screen_dist) >> 1);
     vc_work.scr_half_ang_wy = vc_s16(vc_ratan2(g_vc_screen_height, vc_work.geom_screen_dist) >> 1);
@@ -1031,10 +1129,15 @@ static void vc_make_ideal_cam_pos_for_fix_ang_cam(int32_t ideal_pos[3], VcWork *
     vc_adjust_xz_in_lim_area(&ideal_pos[0], &ideal_pos[2], &w_p->cur_near_road.rd);
 }
 
-/* vcMakeIdealCamPosForThroughDoorCam (vc_main.c:2026-2096, 0x80083D2C);
- * Map_TypeGet's ER2/HP/HU branch is keyed by the GLB area tag (default
- * branch otherwise), exactly the engine's map switch.                 */
-static int g_vc_map_type_is_hp_family = 0;   /* MapType_ER2 / HP / HU */
+/* vcMakeIdealCamPosForThroughDoorCam (vc_main.c:2026-2096, 0x80083D2C) —
+ * the rail: on the START tick (through_door_activate_init_f — the tick
+ * vcSetFirstCamWork armed) the camera target sits 1.3 m BEHIND the rail
+ * start (Harry's door pose) at the rail height grnd_y - 1.95; afterwards it
+ * slides FORWARD along the rail angle (toward/past the door) as Harry turns
+ * away from it, on the per-map-type constants: ER2/HP/HU (the Nowhere +
+ * hospital overlays) 15 deg / 0.85 / 0.6 / 0.7, every other map 45 deg /
+ * 0.75 / 0.7 / 0.6 (Map_TypeGet(), world/draw.c:34; the GLB area tag +
+ * overlay name resolve it above).                                            */
 static void vc_make_ideal_cam_pos_for_through_door_cam(int32_t ideal_pos[3], VcWork *w_p) {
     VcThroughDoorCamParam *through_door_param = &w_p->through_door;
     if (w_p->through_door.active_f) {
@@ -1044,16 +1147,21 @@ static void vc_make_ideal_cam_pos_for_through_door_cam(int32_t ideal_pos[3], VcW
             offset_forward = VC_Q12F(-1.3f);
             offset_lateral = 0;
         } else {
-            if (g_vc_map_type_is_hp_family) {
+            switch (g_vc_map_type) {
+            case VC_MAP_ER2:
+            case VC_MAP_HP:
+            case VC_MAP_HU:
                 angle_threshold = VC_ANGF(15.0f);
                 offset_forward  = VC_Q12F(0.85f);
                 offset_lateral  = VC_Q12F(0.6f);
                 offset_scale    = VC_Q12F(0.7f);
-            } else {
+                break;
+            default:
                 angle_threshold = VC_ANGF(45.0f);
                 offset_forward  = VC_Q12F(0.75f);
                 offset_lateral  = VC_Q12F(0.7f);
                 offset_scale    = VC_Q12F(0.6f);
+                break;
             }
             angle_diff_abs = vc_angle_normalize(w_p->chara_eye_ang_y - through_door_param->rail_ang_y);
             if (angle_diff_abs < 0) angle_diff_abs = -angle_diff_abs;
@@ -1083,8 +1191,8 @@ static void vc_make_ideal_cam_pos_for_through_door_cam(int32_t ideal_pos[3], VcW
 /* vcMakeIdealCamPosByHeadPos (vc_main.c:1925-1950, 0x800839CC); the PoC
  * models the in-game look mode (config.extraViewMode ON: the only player-
  * activated path); the 4 zone-declared SELF_VIEW roads run the +170 /
- * +0.10 branch — selected by g_vc_extra_view_mode.                  */
-static int g_vc_extra_view_mode = 0;
+ * +0.10 branch — selected by g_vc_extra_view_mode (declared with the pad /
+ * config inputs above).                                         */
 static void vc_make_ideal_cam_pos_by_head_pos(int32_t ideal_pos[3], VcWork *w_p) {
     int32_t chara2cam_ang_y;
     if (w_p->flags & VC_WARP_WATCH_F) {
@@ -1663,9 +1771,10 @@ static int32_t vc_exec_camera(void) {
     cur_rd_flags     = vc_work.cur_near_road.road_p->flags;
     cur_rd_area_size = vc_work.cur_near_road.road_p->area_size_type;
     cur_cam_mv_type  = vc_ret_cur_cam_mv_type(&vc_work);
-    /* the view button is never held: CHECK_FLAG(VC_PRS_F_VIEW_F, !extraViewCtrl) -> false */
-    far_watch_rate     = vc_ret_far_watch_rate(0, cur_cam_mv_type, &vc_work);
-    self_view_eff_rate = vc_ret_self_view_effect_rate(cur_cam_mv_type, &vc_work);
+    /* the look button: CHECK_FLAG(VC_PRS_F_VIEW_F, !extraViewCtrl) (vc_main.c:322) — under the
+     * default Normal ctrl scheme the button HELD is the far watch; Reverse inverts it */
+    far_watch_rate     = vc_ret_far_watch_rate(VC_CHECK_FLAG(vc_work.flags, VC_PRS_F_VIEW_F, !g_vc_extra_view_ctrl), cur_cam_mv_type, &vc_work);
+    self_view_eff_rate = vc_ret_self_view_effect_rate(cur_cam_mv_type, far_watch_rate, &vc_work);
     if (!(vc_work.flags & (VC_USER_CAM_F | VC_USER_WATCH_F)))
         vc_set_flags_by_cam_mv_type(cur_cam_mv_type, far_watch_rate, warp_f);
     if (vc_work.flags & VC_WARP_CAM_TGT_F) vc_work.old_cam_excl_area_r = VC_NO_VALUE;
@@ -1708,7 +1817,7 @@ struct Sh1Vcam {
     int      ticks;
     int32_t  smoothF;            /* the last vcExecCamera return (0 chase/1 settle) */
     int32_t  lensFlare;          /* Vc_LensFlareTypeGet() this tick                */
-    int32_t  camMvType;          /* cur_cam_mv_type this tick                      */
+    int32_t  camMvType;          /* the cur road's cam_mv_type this tick           */
     int      roadIdx;            /* cur_near_road's index in the zone table, -1 null */
     int      warpCount;          /* ticks that returned warp_f (diagnostic)         */
     /* Harry's per-tick kinematics for vcSetSubjChara                    */
@@ -1716,6 +1825,23 @@ struct Sh1Vcam {
     int      hasPrev;
     int32_t  mvSpd;              /* q19_12 m/s (per-tick displacement / dt)        */
     int32_t  angSpd;             /* q19_12 angle/s ((delta << 12) / dt)            */
+    /* W84: the look button (Pad_ButtonHeldBind(view)) — held from tick
+     * viewHeldFromTick on (0 = from the boot); 0/1 is the pad state, the
+     * engine's own VC_PRS_F_VIEW_F plumbing does the rest              */
+    int      viewHeld;           /* --far-watch N (>= 0.5 = held)                  */
+    int      viewHeldFromTick;   /* --far-watch-t T -> the tick the button goes down */
+    /* W84: the through-door rail (--door-rail): armed at the boot like
+     * SysFlag_SetCameraRail -> vcSetCameraUseWarp -> vcSetFirstCamWork;
+     * railWalk m/s walks Harry straight on from the door pose            */
+    int      doorRail;           /* the boot armed the rail                        */
+    int      doorRailWalk;       /* --door-rail-walk V * 1000 (m/s)                */
+    v3       doorFwd;            /* the door facing (GLB), for the walk           */
+    int32_t  farWatchRate;       /* the last vcRetFarWatchRate (Q12)              */
+    int32_t  camMvNow;           /* the last vcRetCurCamMvType (THROUGH_DOOR live) */
+    int      railActive;         /* through_door.active_f after the last tick      */
+    int32_t  railDist;           /* rail_sta_to_chara_dist (Q12) after the tick   */
+    int32_t  railPosQ12[3];      /* the rail start pose (decomp frame, Q12)       */
+    int32_t  railAngY;           /* the rail angle (q3_12)                        */
     /* the rendered pose (held between ticks — the live_advance contract) */
     CamPose  pose;
     int      hasPose;
@@ -1725,6 +1851,25 @@ struct Sh1Vcam {
 };
 
 static Sh1Vcam g_vcam;
+
+/* the GLB's area tag + overlay name -> Map_TypeGet()'s MAP_INFOS index
+ * (map.h:111-125; the ripper's tag is the MAP_INFOS member name minus the
+ * "MapType_" — THR/SC/SU/SPR/SPU/RSR/RSU/APU/ER/DR/DRU/HP/HU; "ER" is the
+ * shared ER/ER2 grid row (map_info.c:525-526), the MAP7_S0x overlays are the
+ * ER2 (Nowhere) ones — their headers say &MAP_INFOS[MapType_ER2]). Unknown
+ * tags keep the default branch (every non-ER2/HP/HU map type).              */
+void vcam_set_map_type(const char *mapType, const char *overlay) {
+    static const char *const kTypes[] = {
+        "THR", "SC", "SU", "SPR", "SPU", "RSR", "RSU", "APR", "APU", "ER", "ER2", "DR", "DRU", "HP", "HU"
+    };
+    int t = -1;
+    if (mapType && *mapType) {
+        for (int i = 0; i < (int)(sizeof(kTypes) / sizeof(kTypes[0])); i++)
+            if (!strcmp(mapType, kTypes[i])) { t = i; break; }
+    }
+    if (t == VC_MAP_ER && overlay && !strncmp(overlay, "MAP7_", 5)) t = VC_MAP_ER2;
+    g_vc_map_type = (t >= 0) ? t : VC_MAP_ER /* not ER2/HP/HU: the default branch */;
+}
 
 /* the GLB zones -> the engine's VC_ROAD_DATA table (sh1_scene.c parses the
  * JSON; this converts the decoded metres / degrees back onto the exact
@@ -1792,11 +1937,18 @@ int vcam_zone_from_json(const float sw[4], const float rd[4], const char *flags,
 
 /* boot the runtime: the zone table + the map-load camera warp
  * (vcSetCameraUseWarp, vc_util.c:33-59: 1.5 m behind Harry at the
- * character's feet height - 1.7, facing Harry's yaw)                  */
-void vcam_boot(Sh1Vcam *V, const VcRoadData *roads, const v3 *harryGlb, const v3 *fwdGlb) {
+ * character's feet height - 1.7, facing Harry's yaw). use_through_door_cam_f
+ * is SysFlag_SetCameraRail at that call (vc_util.c:51 — set by the room
+ * event's setCameraRail, game_sys_states.c:646-653, cleared right after):
+ * vcSetFirstCamWork arms through_door_activate_init_f, and the FIRST tick's
+ * vcPreSetDataInVC_WORK runs VC_TDSC_START — the rail start = Harry's door
+ * pose, grnd_y - 1.95, rail_ang_y = his heading.                          */
+void vcam_boot(Sh1Vcam *V, const VcRoadData *roads, const v3 *harryGlb, const v3 *fwdGlb, int use_through_door_cam_f) {
     memset(V, 0, sizeof(*V));
     V->on = 1;
     g_vc_extra_view_mode = 0;
+    g_vc_extra_view_ctrl = 0;
+    g_vc_view_button_held = 0;
     vc_self_view_timer = 0;
     vc_init_system(roads);
     vc_start_camera_system();
@@ -1807,7 +1959,9 @@ void vcam_boot(Sh1Vcam *V, const VcRoadData *roads, const v3 *harryGlb, const v3
     cam_pos[0] = px - vc_q12_mult_precise(vc_sin(yaw), VC_Q12F(1.5f));
     cam_pos[1] = py - VC_Q12F(1.7f);
     cam_pos[2] = pz - vc_q12_mult_precise(vc_cos(yaw), VC_Q12F(1.5f));
-    vc_set_first_cam_work(cam_pos, yaw, 0);
+    vc_set_first_cam_work(cam_pos, yaw, use_through_door_cam_f);
+    V->doorRail = use_through_door_cam_f;
+    V->doorFwd = *fwdGlb;
     V->prevPosQ12[0] = px; V->prevPosQ12[1] = py; V->prevPosQ12[2] = pz;
     V->prevYaw = yaw; V->hasPrev = 1;
     V->mvSpd = 0; V->angSpd = 0;
@@ -1903,6 +2057,10 @@ CamPose vcam_tick_pose(Sh1Vcam *V, v3 feetGlb, v3 fwdGlb) {
     }
     V->prevPosQ12[0] = px; V->prevPosQ12[1] = py; V->prevPosQ12[2] = pz;
     V->prevYaw = yaw;
+    /* the pad read the engine does itself in vcPreSetDataInVC_WORK
+     * (Pad_ButtonHeldBind(view)): the button goes down on tick
+     * viewHeldFromTick (--far-watch-t T) and stays down                     */
+    g_vc_view_button_held = (V->viewHeld && V->ticks >= V->viewHeldFromTick) ? 1 : 0;
     V->smoothF   = vc_exec_camera();
     V->lensFlare = Vc_LensFlareTypeGet();
     V->camMvType = vc_work.cur_near_road.road_p->cam_mv_type;
@@ -1910,6 +2068,16 @@ CamPose vcam_tick_pose(Sh1Vcam *V, v3 feetGlb, v3 fwdGlb) {
     V->roadIdx = -1;
     for (int i = 0; vc_work.vc_road_ary_list && !(vc_work.vc_road_ary_list[i].flags & VC_RD_END_DATA_F); i++)
         if (&vc_work.vc_road_ary_list[i] == vc_work.cur_near_road.road_p) { V->roadIdx = i; break; }
+    /* the W84 audit reads: the live move type (THROUGH_DOOR while the rail
+     * runs — it is NOT a road type), the far-watch rate, the rail state  */
+    V->camMvNow     = g_vc_last_cam_mv_type;
+    V->farWatchRate = g_vc_last_far_watch_rate;
+    V->railActive   = vc_work.through_door.active_f;
+    V->railDist     = vc_work.through_door.rail_sta_to_chara_dist;
+    V->railPosQ12[0] = vc_work.through_door.rail_sta_pos[0];
+    V->railPosQ12[1] = vc_work.through_door.rail_sta_pos[1];
+    V->railPosQ12[2] = vc_work.through_door.rail_sta_pos[2];
+    V->railAngY      = vc_work.through_door.rail_ang_y;
     snprintf(V->camMvName, sizeof(V->camMvName), "%s",
              V->camMvType == VC_MV_SETTLE ? "VC_MV_SETTLE" : V->camMvType == VC_MV_FIX_ANG ? "VC_MV_FIX_ANG" :
              V->camMvType == VC_MV_SELF_VIEW ? "VC_MV_SELF_VIEW" : V->camMvType == VC_MV_THROUGH_DOOR ? "VC_MV_THROUGH_DOOR" : "VC_MV_CHASE");
@@ -1948,6 +2116,14 @@ CamPose vcam_tick(Sh1Vcam *V, const CamTrack *track, double t) {
         } else {
             fwd = (v3){0.0f, 0.0f, -1.0f};
         }
+        /* --door-rail-walk V: Harry walks straight on from the door pose at
+         * V m/s on the engine's own clock (ticks * g_DeltaTime), so the
+         * rail's distance / yaw fall-offs and its 2.3 m END run live      */
+        if (V->doorRail && V->doorRailWalk > 0) {
+            float s = (float)(V->doorRailWalk / 1000.0) * (float)V->ticks * ((float)g_vc_delta_time / 4096.0f);
+            feet = v3_add(feet, v3_scale(V->doorFwd, s));
+            fwd = V->doorFwd;
+        }
     } else {
         TrackEv ev = camtrack_eval(track, t);
         feet = ev.pos;
@@ -1983,8 +2159,19 @@ void vcam_report(const Sh1Vcam *V, FILE *out) {
     float ly = V->camGlb[1] + 4.0f * V->pose.forward.y;
     float lz = V->camGlb[2] + 4.0f * V->pose.forward.z;
     fprintf(out, "vcam: ticks=%d smooth=%s road=%d cam_mv=%s flare=%d cam=(%.4f,%.4f,%.4f) "
-                 "look4=(%.4f,%.4f,%.4f) watch_tgt=(%.4f,%.4f,%.4f) fov=53.1301\n",
+                 "look4=(%.4f,%.4f,%.4f) watch_tgt=(%.4f,%.4f,%.4f) fov=53.1301",
             V->ticks, V->smoothF == VC_MV_SETTLE ? "settle" : "chase", V->roadIdx, V->camMvName,
             V->lensFlare, V->camGlb[0], V->camGlb[1], V->camGlb[2],
             lx, ly, lz, V->watchGlb[0], V->watchGlb[1], V->watchGlb[2]);
+    /* W84: the live move type (the rail is not a road type), the far-watch
+     * rate and the through-door rail state (GLB metres for the rail pose)   */
+    fprintf(out, " mv_now=%s far_watch=%.3f rail=%s",
+            V->camMvNow == VC_MV_THROUGH_DOOR ? "THROUGH_DOOR" : V->camMvNow == VC_MV_SELF_VIEW ? "SELF_VIEW" :
+            V->camMvNow == VC_MV_FIX_ANG ? "FIX_ANG" : V->camMvNow == VC_MV_SETTLE ? "SETTLE" : "CHASE",
+            V->farWatchRate / 4096.0, V->railActive ? "on" : "off");
+    if (V->doorRail || V->railActive)
+        fprintf(out, "(sta=(%.4f,%.4f,%.4f) ang=%.2fdeg dist=%.3f)",
+                V->railPosQ12[0] / 4096.0, -V->railPosQ12[1] / 4096.0, -V->railPosQ12[2] / 4096.0,
+                V->railAngY * 360.0 / 4096.0, V->railDist / 4096.0);
+    fprintf(out, "\n");
 }
