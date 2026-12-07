@@ -280,3 +280,29 @@ emission: exit 0; re-emitted at the W85 session — all 24 GLBs BYTE-IDENTICAL t
 
   anomaly: RSUFF05/RSUFF06 are ZERO-MODEL IPDs (modelInfoCount == modelBufferCount == modelOrderSize == 0 — s_IpdHeader include/bodyprog/formats/ipd.h:168-170) with ZERO PLM objects: authentic RSU grid filler cells the engine loads and draws NOTHING for (WorldMap_ChunkInit map.c:659-702, 0x80042C3C loads the chunk with NO model-count gate; WorldMap_Draw's model walk map.c:1348/0x80044090 iterates modelOrder, which is empty, zero times). They stay in glbs_all as the authentic empty cells; the batch-8 ripper fix (tools/ipd2gltf.py v51 empty-cell branch) emits ONE identity root node so the GLB passes the loader's "no scene nodes" gate, but the consumer loader still rejects it at the NEXT gate — "GLB has no drawable meshes" (src/sh1_sh1x_ot.c:214-218, the v43 E-03-3 quiet contract) — a LOADER contract, not engine behavior: the mapLink neighbor probe (sh1x_load_neighbors -> scene_load_glb_q quiet) treats the present-but-unloadable GLB as the same SILENT NO-OP as a missing file, so seamless streaming is unaffected. EXCLUDED from the smoke-all-loadable contract (no geometry exists to emit; fabricating a mesh would be a fidelity lie). The rip's third zero-model IPD, ER02FC, is shipped (glbs_v33) and passes the smoke — its drawable geometry is its 4 PLM object types (REAL_HID/URA_HIDE/UNDER_HI/BABY_HID).
   anomaly: SC0100/SC0103 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, both load+render OK.
+
+### Batch 9 — 24 rooms (2026-12-07T00:36:27Z)
+rooms: SC0203 SC0300 SC0301 SC0302 SC0303 SC0304 SCFC00 SCFC01 SCFC02 SCFC03 SCFCFE SCFD01 SCFD02 SCFD03 SCFDFE SCFE01 SCFE02 SCFE03 SCFEFE SCFEFF SCFF00 SCFF01 SCFF02 SCFF04
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 9: 70 missing neighbor cells across 24 rooms
+  SC0203: 6 neighbors, 2 missing-cell(s): SC0104(dx-1,dz+1), SC0204(dx+0,dz+1)
+  SC0300: 3 neighbors, 5 missing-cell(s): SC02FF(dx-1,dz-1), SC03FF(dx+0,dz-1), SC04FF(dx+1,dz-1), SC0400(dx+1,dz+0), SC0401(dx+1,dz+1)
+  SC0301: 5 neighbors, 3 missing-cell(s): SC0400(dx+1,dz-1), SC0401(dx+1,dz+0), SC0402(dx+1,dz+1)
+  SC0302: 5 neighbors, 3 missing-cell(s): SC0401(dx+1,dz-1), SC0402(dx+1,dz+0), SC0403(dx+1,dz+1)
+  SC0303: 4 neighbors, 4 missing-cell(s): SC0204(dx-1,dz+1), SC0402(dx+1,dz-1), SC0403(dx+1,dz+0), SC0404(dx+1,dz+1)
+  SC0304: 2 neighbors, 6 missing-cell(s): SC0204(dx-1,dz+0), SC0205(dx-1,dz+1), SC0305(dx+0,dz+1), SC0403(dx+1,dz-1), SC0404(dx+1,dz+0), SC0405(dx+1,dz+1)
+  SCFC00: 3 neighbors, 5 missing-cell(s): SCFBFF(dx-1,dz-1), SCFB00(dx-1,dz+0), SCFB01(dx-1,dz+1), SCFCFF(dx+0,dz-1), SCFDFF(dx+1,dz-1)
+  SCFC01: 5 neighbors, 3 missing-cell(s): SCFB00(dx-1,dz-1), SCFB01(dx-1,dz+0), SCFB02(dx-1,dz+1)
+  SCFC02: 5 neighbors, 3 missing-cell(s): SCFB01(dx-1,dz-1), SCFB02(dx-1,dz+0), SCFB03(dx-1,dz+1)
+  SCFC03: 3 neighbors, 5 missing-cell(s): SCFB02(dx-1,dz-1), SCFB03(dx-1,dz+0), SCFB04(dx-1,dz+1), SCFC04(dx+0,dz+1), SCFD04(dx+1,dz+1)
+  SCFCFE: 1 neighbors, 7 missing-cell(s): SCFBFD(dx-1,dz-1), SCFBFE(dx-1,dz+0), SCFBFF(dx-1,dz+1), SCFCFD(dx+0,dz-1), SCFCFF(dx+0,dz+1), SCFDFD(dx+1,dz-1), SCFDFF(dx+1,dz+1)
+  SCFD03: 5 neighbors, 3 missing-cell(s): SCFC04(dx-1,dz+1), SCFD04(dx+0,dz+1), SCFE04(dx+1,dz+1)
+  SCFDFE: 3 neighbors, 5 missing-cell(s): SCFCFD(dx-1,dz-1), SCFCFF(dx-1,dz+1), SCFDFD(dx+0,dz-1), SCFDFF(dx+0,dz+1), SCFEFD(dx+1,dz-1)
+  SCFE02: 7 neighbors, 1 missing-cell(s): SCFF03(dx+1,dz+1)
+  SCFE03: 5 neighbors, 3 missing-cell(s): SCFD04(dx-1,dz+1), SCFE04(dx+0,dz+1), SCFF03(dx+1,dz+0)
+  SCFEFE: 4 neighbors, 4 missing-cell(s): SCFDFD(dx-1,dz-1), SCFDFF(dx-1,dz+1), SCFEFD(dx+0,dz-1), SCFFFD(dx+1,dz-1)
+  SCFEFF: 7 neighbors, 1 missing-cell(s): SCFDFF(dx-1,dz+0)
+  SCFF02: 7 neighbors, 1 missing-cell(s): SCFF03(dx+0,dz+1)
+  SCFF04: 2 neighbors, 6 missing-cell(s): SCFE04(dx-1,dz+0), SCFE05(dx-1,dz+1), SCFF03(dx+0,dz-1), SCFF05(dx+0,dz+1), SC0004(dx+1,dz+0), SC0005(dx+1,dz+1)
+
+  anomaly: SC0203/SC0302/SCFC00/SCFC03/SCFE02/SCFE03/SCFF01 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
