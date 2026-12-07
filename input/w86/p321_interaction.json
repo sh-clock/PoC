@@ -1,0 +1,100 @@
+{
+ "pr321_head": "e9014ea (audit/w86-math; == remotes/pr/321 head)",
+ "method": "detached worktree at e9014ea + the W86 emission files copied in (tools/ipd2gltf.py + tools/glbs_extras_refresh.py from audit/w86-room); the 4 LOOK-gate-affected glbs_all rooms re-emitted via glbs_extras_refresh.py --w70-cams --write; ER01FC (the SELF_VIEW fix room #321 itself re-emitted) dry-run-checked.",
+ "look_gate_drops_identical": {
+  "RSRFEFF": {
+   "main_math": [
+    "z6 dropped"
+   ],
+   "pr321_math": [
+    "z6 dropped"
+   ],
+   "shipped_after": {
+    "fixedAngles": [],
+    "zoneCameras": [
+     0,
+     9
+    ]
+   }
+  },
+  "RSUFBFE": {
+   "main_math": [
+    "z17 dropped"
+   ],
+   "pr321_math": [
+    "z17 dropped"
+   ],
+   "shipped_after": {
+    "zoneCameras": [
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  "RSUFC00": {
+   "main_math": [
+    "z11+z14 dropped"
+   ],
+   "pr321_math": [
+    "z11+z14 dropped"
+   ],
+   "shipped_after": {
+    "zoneCameras": [
+     12,
+     13
+    ]
+   }
+  },
+  "RSUFCFE": {
+   "main_math": [
+    "z18 dropped"
+   ],
+   "pr321_math": [
+    "z18 dropped"
+   ],
+   "shipped_after": {
+    "zoneCameras": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  }
+ },
+ "kept_entries_eye_watch_deltas_m": {
+  "RSRFEFF z0": [
+   0.0,
+   0.0
+  ],
+  "RSRFEFF z9": [
+   0.0,
+   0.0
+  ],
+  "RSUFBFE z18-21": [
+   0.0,
+   0.0
+  ],
+  "RSUFC00 z12-13": [
+   0.0,
+   0.0
+  ],
+  "RSUFCFE z19-22": [
+   0.0,
+   0.0
+  ],
+  "ER01FC z63 (FIX_ANG)": [
+   0.0,
+   0.0
+  ],
+  "ER01FC z64 (SELF_VIEW)": [
+   0.0979,
+   1.8006
+  ]
+ },
+ "er01fc_note": "the #321-branch GLB (re-emitted by PR #321 itself) reports 'nothing stale' under the W86 emission gates \u2014 the W86 gates are no-ops there; the z64 eye/watch move is purely the #321 SELF_VIEW math fix (+170deg/+0.10m + far-watch target).",
+ "bin_chunks": "byte-identical on all 4 re-writes (the refresh tool's own gate)",
+ "verdict": "the emission layer is orthogonal to the #321 math: the LOOK-gate drop set is IDENTICAL under both maths; only math-driven eye/watch values shift (0.0000 m on the RSU corridor entries; the SELF_VIEW fix moves ER01FC z64's watch 1.80 m)."
+}

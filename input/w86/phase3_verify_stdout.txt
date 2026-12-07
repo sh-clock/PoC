@@ -1,0 +1,6 @@
+{
+ "phase3": {
+  "rooms_with_cameras": 376,
+  "emission_drift": []
+ }
+}

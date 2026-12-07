@@ -161,6 +161,91 @@ def serialize_json(js):
     return jb + b" " * padj
 
 
+def room_render_bounds(js):
+    """W86 (audit c): the shipped GLB's OWN room render rect — the union
+    world AABB of every scene[0] root (accessor min/max boxes pushed
+    through the composed node matrices — the same walk the ripper's
+    map_room_aabb runs at emission), (x, -z)-flipped to the decomp frame
+    the camera derivations live in.  None when no POSITION accessors
+    (a zero-model cell: the ripper emits render_bounds=None too — the
+    LOOK gate stays off for both, so the refresh matches a fresh rip)."""
+    nodes = js.get("nodes", [])
+    meshes = js.get("meshes", [])
+    accessors = js["accessors"]
+
+    def local(n):
+        if "matrix" in n:
+            f = n["matrix"]
+            return [[f[0], f[4], f[8], f[12]], [f[1], f[5], f[9], f[13]],
+                    [f[2], f[6], f[10], f[14]], [f[3], f[7], f[11], f[15]]]
+        m = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+        if "translation" in n:
+            t = n["translation"]
+            m[0][3], m[1][3], m[2][3] = t[0], t[1], t[2]
+        if "scale" in n:
+            s = n["scale"]
+            for i in range(3):
+                m[i][i] *= s[i]
+        if "rotation" in n:
+            # r (3x3) @ m[:3,:3], keeping m's translation column — the
+            # ripper never emits rotation on room geometry nodes (the
+            # driver owns rotation), so this branch is defensive parity
+            # with the ripper's _gltf_node_local_matrix only.
+            x, y, z, w = n["rotation"]
+            r = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                 [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                 [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+            rows = [[sum(r[i][k] * m[k][j] for k in range(3))
+                     for j in range(3)] + [m[i][3]] for i in range(3)]
+            m = rows + [[0, 0, 0, 1]]
+        return m
+
+    def mul(a, b):
+        return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)]
+                for i in range(4)]
+
+    lo = hi = None
+
+    def walk(i, pm):
+        nonlocal lo, hi
+        n = nodes[i]
+        m = mul(pm, local(n))
+        if "mesh" in n:
+            for prim in meshes[n["mesh"]].get("primitives", []):
+                pos = prim.get("attributes", {}).get("POSITION")
+                if pos is None:
+                    continue
+                acc = accessors[pos]
+                if "min" not in acc or "max" not in acc:
+                    continue
+                mn, mx = acc["min"], acc["max"]
+                for cx in (mn[0], mx[0]):
+                    for cy in (mn[1], mx[1]):
+                        for cz in (mn[2], mx[2]):
+                            w0 = (m[0][0] * cx + m[0][1] * cy +
+                                  m[0][2] * cz + m[0][3])
+                            w1 = (m[1][0] * cx + m[1][1] * cy +
+                                  m[1][2] * cz + m[1][3])
+                            w2 = (m[2][0] * cx + m[2][1] * cy +
+                                  m[2][2] * cz + m[2][3])
+                            if lo is None:
+                                lo = [w0, w1, w2]
+                                hi = [w0, w1, w2]
+                            else:
+                                lo[0] = min(lo[0], w0); lo[1] = min(lo[1], w1)
+                                lo[2] = min(lo[2], w2)
+                                hi[0] = max(hi[0], w0); hi[1] = max(hi[1], w1)
+                                hi[2] = max(hi[2], w2)
+        for c in n.get("children", ()):
+            walk(c, m)
+
+    for r in js.get("scenes", [{}])[0].get("nodes", []):
+        walk(r, [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
+    if lo is None:
+        return None
+    return (lo[0], hi[0], -hi[2], -lo[2])
+
+
 def walk_diff(a, b, path="", out=None):
     if out is None:
         out = []
@@ -395,7 +480,12 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
             _zs = [(_pz + v["z"]) / 256.0 for v in _col["splitVertices"]]
             if _xs and _zs:
                 _geo = (min(_xs), max(_xs), min(_zs), max(_zs))
-        fresh = ipd2gltf._room_cameras(room, cx, cz, geo_bounds=_geo)
+        # W86 (audit c): the room's own RENDERED-geometry rect from the
+        # GLB's own nodes (the same world-AABB walk the ripper runs at
+        # emission) — drives the LOOK gate exactly like a fresh rip.
+        _rb = room_render_bounds(js)
+        fresh = ipd2gltf._room_cameras(room, cx, cz, geo_bounds=_geo,
+                                       render_bounds=_rb)
         old = sh1x.get("cameras")
         if fresh is None and old is not None:
             raise SystemExit(f"{path}: has SH1X.cameras but the current "

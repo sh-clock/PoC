@@ -1,0 +1,6347 @@
+[
+ {
+  "room": "APU00FF",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.37,
+  "miss_infl": 4.928,
+  "eye_out": 0.98
+ },
+ {
+  "room": "APU00FF",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.841,
+  "miss_infl": 7.206,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFFFE",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.29,
+  "miss_infl": 6.577,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFFFE",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.645,
+  "miss_infl": 3.934,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0000",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.464,
+  "miss_infl": 1.75,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0000",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.243,
+  "miss_infl": 2.508,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0000",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.693,
+  "miss_infl": 6.953,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0100",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.304,
+  "miss_infl": 3.776,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0100",
+  "zone": 12,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.36,
+  "miss_infl": 1.7,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FE",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.831,
+  "miss_infl": 2.19,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FE",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.081,
+  "miss_infl": 6.473,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FE",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.805,
+  "miss_infl": 5.816,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FE",
+  "zone": 15,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.916,
+  "miss_infl": 4.534,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFD00",
+  "zone": 29,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 8.427,
+  "miss_infl": 9.063,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFD00",
+  "zone": 30,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 6.201,
+  "miss_infl": 6.837,
+  "eye_out": 0
+ },
+ {
+  "room": "DRU0100",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.719,
+  "miss_infl": 5.979,
+  "eye_out": 0
+ },
+ {
+  "room": "ER00FE",
+  "zone": 43,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.604,
+  "miss_infl": 2.99,
+  "eye_out": 0
+ },
+ {
+  "room": "ER00FE",
+  "zone": 42,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.682,
+  "miss_infl": 1.966,
+  "eye_out": 0
+ },
+ {
+  "room": "ER01FC",
+  "zone": 63,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.452,
+  "miss_infl": 1.707,
+  "eye_out": 0
+ },
+ {
+  "room": "ER01FC",
+  "zone": 64,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SELF_VIEW",
+  "miss": 7.241,
+  "miss_infl": 8.12,
+  "eye_out": 0
+ },
+ {
+  "room": "ER01FE",
+  "zone": 44,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.707,
+  "miss_infl": 2.977,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0201",
+  "zone": 28,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 3.275,
+  "miss_infl": 5.198,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0201",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.964,
+  "miss_infl": 1.342,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0201",
+  "zone": 26,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.834,
+  "miss_infl": 1.104,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0201",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.994,
+  "miss_infl": 1.389,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0301",
+  "zone": 11,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.795,
+  "miss_infl": 2.078,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0301",
+  "zone": 12,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.055,
+  "miss_infl": 2.346,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0301",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.386,
+  "miss_infl": 2.865,
+  "eye_out": 0
+ },
+ {
+  "room": "ER03FD",
+  "zone": 65,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.232,
+  "miss_infl": 3.51,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0401",
+  "zone": 15,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 0.884,
+  "miss_infl": 1.141,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0401",
+  "zone": 16,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.711,
+  "miss_infl": 3.215,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0401",
+  "zone": 17,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.814,
+  "miss_infl": 2.164,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFCFC",
+  "zone": 32,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.417,
+  "miss_infl": 1.718,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFCFD",
+  "zone": 23,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.328,
+  "miss_infl": 1.671,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFCFE",
+  "zone": 16,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.165,
+  "miss_infl": 2.176,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFCFF",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.745,
+  "miss_infl": 2.004,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFCFF",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.953,
+  "miss_infl": 1.226,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFDFD",
+  "zone": 22,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.563,
+  "miss_infl": 2.84,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFDFE",
+  "zone": 15,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 36.507,
+  "miss_infl": 46.891,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFDFF",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.328,
+  "miss_infl": 1.671,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFEFD",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.28,
+  "miss_infl": 3.558,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFEFE",
+  "zone": 14,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.758,
+  "miss_infl": 2.032,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFEFF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.629,
+  "miss_infl": 2.906,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFFFF",
+  "zone": 0,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 27.096,
+  "miss_infl": 37.481,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0000",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.362,
+  "miss_infl": 4.637,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0001",
+  "zone": 18,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.716,
+  "miss_infl": 3.019,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0001",
+  "zone": 15,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.651,
+  "miss_infl": 1.916,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0001",
+  "zone": 16,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.254,
+  "miss_infl": 2.557,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0001",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.817,
+  "miss_infl": 2.185,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0003",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.812,
+  "miss_infl": 3.085,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0003",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.813,
+  "miss_infl": 2.087,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0003",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.568,
+  "miss_infl": 1.9,
+  "eye_out": 0
+ },
+ {
+  "room": "HP00FF",
+  "zone": 26,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.123,
+  "miss_infl": 2.098,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0100",
+  "zone": 23,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 35.858,
+  "miss_infl": 46.242,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0101",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.71,
+  "miss_infl": 3.074,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0101",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.795,
+  "miss_infl": 3.15,
+  "eye_out": 0
+ },
+ {
+  "room": "HP01FF",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.755,
+  "miss_infl": 3.032,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0200",
+  "zone": 22,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.508,
+  "miss_infl": 1.789,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0201",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.86,
+  "miss_infl": 3.169,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0201",
+  "zone": 12,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.474,
+  "miss_infl": 2.76,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0001",
+  "zone": 15,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 35.858,
+  "miss_infl": 46.242,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0103",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.344,
+  "miss_infl": 1.596,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0103",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.43,
+  "miss_infl": 1.706,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0103",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.124,
+  "miss_infl": 1.498,
+  "eye_out": 0
+ },
+ {
+  "room": "HU01FF",
+  "zone": 66,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.927,
+  "miss_infl": 2.214,
+  "eye_out": 0
+ },
+ {
+  "room": "HU01FF",
+  "zone": 67,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.266,
+  "miss_infl": 2.547,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFD00",
+  "zone": 36,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.09,
+  "miss_infl": 1.389,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFD00",
+  "zone": 37,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.837,
+  "miss_infl": 2.176,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFD00",
+  "zone": 38,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.032,
+  "miss_infl": 1.293,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 48,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.116,
+  "miss_infl": 1.386,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 44,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.188,
+  "miss_infl": 1.789,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 45,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.068,
+  "miss_infl": 1.439,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 46,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.738,
+  "miss_infl": 2.043,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 47,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.516,
+  "miss_infl": 1.783,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0100",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.773,
+  "miss_infl": 8.038,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0100",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.137,
+  "miss_infl": 6.403,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0301",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.873,
+  "miss_infl": 5.374,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU03FD",
+  "zone": 22,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.822,
+  "miss_infl": 3.629,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU03FD",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.097,
+  "miss_infl": 5.611,
+  "eye_out": 0.821
+ },
+ {
+  "room": "SPU0401",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.173,
+  "miss_infl": 2.508,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0401",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.685,
+  "miss_infl": 3.948,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0401",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.037,
+  "miss_infl": 4.53,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0001",
+  "zone": 36,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.476,
+  "miss_infl": 2.525,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0001",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.393,
+  "miss_infl": 1.666,
+  "eye_out": 0
+ },
+ {
+  "room": "SU00FF",
+  "zone": 70,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.336,
+  "miss_infl": 3.625,
+  "eye_out": 0
+ },
+ {
+  "room": "SU01FE",
+  "zone": 67,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.093,
+  "miss_infl": 1.344,
+  "eye_out": 0
+ },
+ {
+  "room": "SU01FE",
+  "zone": 68,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 3.489,
+  "miss_infl": 3.787,
+  "eye_out": 0.148
+ },
+ {
+  "room": "SU01FE",
+  "zone": 69,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.304,
+  "miss_infl": 2.572,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0203",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.842,
+  "miss_infl": 2.214,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFE00",
+  "zone": 52,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.478,
+  "miss_infl": 1.729,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFE00",
+  "zone": 53,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.245,
+  "miss_infl": 1.5,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFFFE",
+  "zone": 54,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.971,
+  "miss_infl": 4.249,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFFFF",
+  "zone": 62,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 7.811,
+  "miss_infl": 8.163,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFFFF",
+  "zone": 59,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.954,
+  "miss_infl": 8.298,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFFFF",
+  "zone": 60,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.009,
+  "miss_infl": 7.352,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFFFF",
+  "zone": 61,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.161,
+  "miss_infl": 6.505,
+  "eye_out": 0
+ },
+ {
+  "room": "THR05FE",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.537,
+  "miss_infl": 1.068,
+  "eye_out": 2.672
+ },
+ {
+  "room": "THRF905",
+  "zone": 69,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 5.33,
+  "miss_infl": 6.131,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF905",
+  "zone": 70,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 14.926,
+  "miss_infl": 15.894,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF905",
+  "zone": 71,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 13.902,
+  "miss_infl": 14.519,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF905",
+  "zone": 72,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.67,
+  "miss_infl": 1.97,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF906",
+  "zone": 65,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 30.965,
+  "miss_infl": 34.608,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF906",
+  "zone": 67,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 5.384,
+  "miss_infl": 5.687,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF906",
+  "zone": 68,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 4.382,
+  "miss_infl": 4.781,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF906",
+  "zone": 69,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 9.154,
+  "miss_infl": 9.933,
+  "eye_out": 1.0
+ },
+ {
+  "room": "THRF9FC",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.974,
+  "miss_infl": 6.24,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF9FC",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.919,
+  "miss_infl": 6.182,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF9FD",
+  "zone": 53,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 6.881,
+  "miss_infl": 7.164,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF9FD",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.974,
+  "miss_infl": 6.24,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF9FD",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.919,
+  "miss_infl": 6.182,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF9FE",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.974,
+  "miss_infl": 6.24,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF9FE",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.919,
+  "miss_infl": 6.182,
+  "eye_out": 0
+ },
+ {
+  "room": "THRFE08",
+  "zone": 94,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.008,
+  "miss_infl": 1.307,
+  "eye_out": 0
+ },
+ {
+  "room": "THRFE08",
+  "zone": 95,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.696,
+  "miss_infl": 2.089,
+  "eye_out": 0
+ },
+ {
+  "room": "APU00FF",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.37,
+  "miss_infl": 4.928,
+  "eye_out": 0.98
+ },
+ {
+  "room": "APU00FF",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.841,
+  "miss_infl": 7.206,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFFFE",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.29,
+  "miss_infl": 6.577,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFFFE",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.645,
+  "miss_infl": 3.934,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0000",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.464,
+  "miss_infl": 1.75,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0000",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.243,
+  "miss_infl": 2.508,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0000",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.693,
+  "miss_infl": 6.953,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FE",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.831,
+  "miss_infl": 2.19,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FE",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.081,
+  "miss_infl": 6.473,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FE",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.805,
+  "miss_infl": 5.816,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FE",
+  "zone": 15,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.916,
+  "miss_infl": 4.534,
+  "eye_out": 0
+ },
+ {
+  "room": "DRU0100",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.719,
+  "miss_infl": 5.979,
+  "eye_out": 0
+ },
+ {
+  "room": "ER00FE",
+  "zone": 43,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.604,
+  "miss_infl": 2.99,
+  "eye_out": 0
+ },
+ {
+  "room": "ER00FE",
+  "zone": 42,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.682,
+  "miss_infl": 1.966,
+  "eye_out": 0
+ },
+ {
+  "room": "ER01FE",
+  "zone": 44,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.707,
+  "miss_infl": 2.977,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0201",
+  "zone": 28,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 3.275,
+  "miss_infl": 5.198,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0201",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.964,
+  "miss_infl": 1.342,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0201",
+  "zone": 26,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.834,
+  "miss_infl": 1.104,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0201",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.994,
+  "miss_infl": 1.389,
+  "eye_out": 0
+ },
+ {
+  "room": "ER03FD",
+  "zone": 65,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.232,
+  "miss_infl": 3.51,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFCFC",
+  "zone": 32,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.031,
+  "miss_infl": 2.332,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFDFE",
+  "zone": 15,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 36.507,
+  "miss_infl": 46.891,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFDFF",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.328,
+  "miss_infl": 1.671,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0100",
+  "zone": 23,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 35.858,
+  "miss_infl": 46.242,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0101",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.71,
+  "miss_infl": 3.074,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0101",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.795,
+  "miss_infl": 3.15,
+  "eye_out": 0
+ },
+ {
+  "room": "HP01FF",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.755,
+  "miss_infl": 3.032,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 48,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.116,
+  "miss_infl": 1.386,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 44,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.188,
+  "miss_infl": 1.789,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 45,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.068,
+  "miss_infl": 1.439,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 46,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.738,
+  "miss_infl": 2.043,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE00",
+  "zone": 47,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.516,
+  "miss_infl": 1.783,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0100",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.773,
+  "miss_infl": 8.038,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0100",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.137,
+  "miss_infl": 6.403,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU03FD",
+  "zone": 22,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.822,
+  "miss_infl": 3.629,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU03FD",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.097,
+  "miss_infl": 5.611,
+  "eye_out": 0.821
+ },
+ {
+  "room": "SPU0401",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.173,
+  "miss_infl": 2.508,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0401",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.685,
+  "miss_infl": 3.948,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0401",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.037,
+  "miss_infl": 4.53,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0001",
+  "zone": 36,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.476,
+  "miss_infl": 2.525,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0001",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.393,
+  "miss_infl": 1.666,
+  "eye_out": 0
+ },
+ {
+  "room": "SU00FF",
+  "zone": 70,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.336,
+  "miss_infl": 3.625,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0203",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.842,
+  "miss_infl": 2.214,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFE00",
+  "zone": 52,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.478,
+  "miss_infl": 1.729,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFE00",
+  "zone": 53,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.245,
+  "miss_infl": 1.5,
+  "eye_out": 0
+ },
+ {
+  "room": "SUFFFE",
+  "zone": 54,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.971,
+  "miss_infl": 4.249,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF906",
+  "zone": 65,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 30.965,
+  "miss_infl": 34.608,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF906",
+  "zone": 67,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 5.384,
+  "miss_infl": 5.687,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF906",
+  "zone": 68,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 4.382,
+  "miss_infl": 4.781,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF906",
+  "zone": 69,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 9.154,
+  "miss_infl": 9.933,
+  "eye_out": 1.0
+ },
+ {
+  "room": "THRF9FD",
+  "zone": 53,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 6.881,
+  "miss_infl": 7.164,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF9FD",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.368,
+  "miss_infl": 6.634,
+  "eye_out": 0
+ },
+ {
+  "room": "THRF9FD",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.309,
+  "miss_infl": 6.573,
+  "eye_out": 0
+ },
+ {
+  "room": "APU0000",
+  "zone": 8,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 4.066,
+  "miss_infl": 4.473,
+  "eye_out": 0
+ },
+ {
+  "room": "APU0000",
+  "zone": 9,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.947,
+  "miss_infl": 3.222,
+  "eye_out": 0
+ },
+ {
+  "room": "APU0000",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 11.563,
+  "miss_infl": 12.292,
+  "eye_out": 0.738
+ },
+ {
+  "room": "APU00FE",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.681,
+  "miss_infl": 8.238,
+  "eye_out": 0.98
+ },
+ {
+  "room": "APUFEFD",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 19.894,
+  "miss_infl": 21.6,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFEFD",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 32.139,
+  "miss_infl": 32.507,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFEFD",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 30.144,
+  "miss_infl": 30.519,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFEFE",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.249,
+  "miss_infl": 7.955,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFEFE",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 49.492,
+  "miss_infl": 49.781,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFEFE",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 22.26,
+  "miss_infl": 22.548,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFF00",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 30.579,
+  "miss_infl": 30.868,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFFFF",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 37.004,
+  "miss_infl": 37.293,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFFFF",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 43.502,
+  "miss_infl": 43.84,
+  "eye_out": 0
+ },
+ {
+  "room": "APUFFFF",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 9.962,
+  "miss_infl": 10.338,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0001",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.143,
+  "miss_infl": 2.508,
+  "eye_out": 0
+ },
+ {
+  "room": "DR0001",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.324,
+  "miss_infl": 3.609,
+  "eye_out": 0
+ },
+ {
+  "room": "DR00FF",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.616,
+  "miss_infl": 1.876,
+  "eye_out": 0
+ },
+ {
+  "room": "DR00FF",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 9.151,
+  "miss_infl": 9.748,
+  "eye_out": 0
+ },
+ {
+  "room": "DR00FF",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.463,
+  "miss_infl": 6.757,
+  "eye_out": 0
+ },
+ {
+  "room": "DR00FF",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.5,
+  "miss_infl": 2.771,
+  "eye_out": 0
+ },
+ {
+  "room": "DR00FF",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.592,
+  "miss_infl": 3.286,
+  "eye_out": 0
+ },
+ {
+  "room": "DR00FF",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 11.603,
+  "miss_infl": 12.183,
+  "eye_out": 4.996
+ },
+ {
+  "room": "DR01FF",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.687,
+  "miss_infl": 3.957,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FF",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.076,
+  "miss_infl": 2.548,
+  "eye_out": 0
+ },
+ {
+  "room": "DR01FF",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.752,
+  "miss_infl": 4.455,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFDFD",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.9,
+  "miss_infl": 2.16,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFDFD",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.82,
+  "miss_infl": 3.118,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFDFD",
+  "zone": 31,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.988,
+  "miss_infl": 7.325,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFDFD",
+  "zone": 32,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.325,
+  "miss_infl": 3.62,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFDFE",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 12.243,
+  "miss_infl": 12.541,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFDFE",
+  "zone": 26,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.045,
+  "miss_infl": 7.391,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFDFE",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.792,
+  "miss_infl": 6.868,
+  "eye_out": 3.019
+ },
+ {
+  "room": "DRFDFF",
+  "zone": 29,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.011,
+  "miss_infl": 1.647,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFDFF",
+  "zone": 26,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 13.9,
+  "miss_infl": 14.592,
+  "eye_out": 1.524
+ },
+ {
+  "room": "DRFDFF",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 10.192,
+  "miss_infl": 10.537,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFDFF",
+  "zone": 28,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.517,
+  "miss_infl": 3.861,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFE00",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.511,
+  "miss_infl": 3.771,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFE00",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.146,
+  "miss_infl": 4.48,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFD",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.751,
+  "miss_infl": 3.037,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFD",
+  "zone": 22,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.533,
+  "miss_infl": 2.819,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFD",
+  "zone": 23,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.757,
+  "miss_infl": 5.022,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFD",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.039,
+  "miss_infl": 6.299,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFE",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.682,
+  "miss_infl": 4.943,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFE",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 10.969,
+  "miss_infl": 11.255,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFF",
+  "zone": 16,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.158,
+  "miss_infl": 5.603,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFF",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.423,
+  "miss_infl": 7.751,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFF",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.576,
+  "miss_infl": 0.837,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFEFF",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.914,
+  "miss_infl": 9.175,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFFFF",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.77,
+  "miss_infl": 9.317,
+  "eye_out": 4.188
+ },
+ {
+  "room": "DRFFFF",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.453,
+  "miss_infl": 6.834,
+  "eye_out": 0
+ },
+ {
+  "room": "DRFFFF",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.36,
+  "miss_infl": 1.639,
+  "eye_out": 0
+ },
+ {
+  "room": "DRU0000",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.614,
+  "miss_infl": 6.96,
+  "eye_out": 0
+ },
+ {
+  "room": "DRU0000",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.661,
+  "miss_infl": 2.921,
+  "eye_out": 0
+ },
+ {
+  "room": "DRU0001",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.393,
+  "miss_infl": 5.654,
+  "eye_out": 0
+ },
+ {
+  "room": "DRU0001",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.169,
+  "miss_infl": 8.514,
+  "eye_out": 0
+ },
+ {
+  "room": "DRU0200",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.442,
+  "miss_infl": 4.946,
+  "eye_out": 0.937
+ },
+ {
+  "room": "DRU0200",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.706,
+  "miss_infl": 5.043,
+  "eye_out": 0
+ },
+ {
+  "room": "DRUFF00",
+  "zone": 0,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 4.954,
+  "miss_infl": 5.854,
+  "eye_out": 0
+ },
+ {
+  "room": "DRUFF00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.865,
+  "miss_infl": 3.438,
+  "eye_out": 0
+ },
+ {
+  "room": "DRUFF00",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.754,
+  "miss_infl": 1.094,
+  "eye_out": 0
+ },
+ {
+  "room": "DRUFF01",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.687,
+  "miss_infl": 9.033,
+  "eye_out": 0
+ },
+ {
+  "room": "DRUFF01",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.663,
+  "miss_infl": 2.923,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0000",
+  "zone": 9,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.888,
+  "miss_infl": 2.496,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0000",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.872,
+  "miss_infl": 3.17,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0000",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.044,
+  "miss_infl": 3.304,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0001",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 2.337,
+  "miss_infl": 2.749,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0001",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_SETTLE",
+  "miss": 1.079,
+  "miss_infl": 1.408,
+  "eye_out": 0
+ },
+ {
+  "room": "ER00FC",
+  "zone": 60,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.344,
+  "miss_infl": 1.596,
+  "eye_out": 0
+ },
+ {
+  "room": "ER00FC",
+  "zone": 61,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.434,
+  "miss_infl": 1.711,
+  "eye_out": 0
+ },
+ {
+  "room": "ER00FC",
+  "zone": 62,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.132,
+  "miss_infl": 1.508,
+  "eye_out": 0
+ },
+ {
+  "room": "ER00FD",
+  "zone": 52,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.294,
+  "miss_infl": 1.634,
+  "eye_out": 0.289
+ },
+ {
+  "room": "ER00FD",
+  "zone": 53,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.935,
+  "miss_infl": 1.191,
+  "eye_out": 0
+ },
+ {
+  "room": "ER00FF",
+  "zone": 34,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.066,
+  "miss_infl": 2.349,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0100",
+  "zone": 33,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.118,
+  "miss_infl": 1.42,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0100",
+  "zone": 34,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.01,
+  "miss_infl": 1.29,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0101",
+  "zone": 32,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.091,
+  "miss_infl": 1.518,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0101",
+  "zone": 31,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.519,
+  "miss_infl": 1.919,
+  "eye_out": 0
+ },
+ {
+  "room": "ER01FD",
+  "zone": 55,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 3.286,
+  "miss_infl": 3.689,
+  "eye_out": 0
+ },
+ {
+  "room": "ER01FD",
+  "zone": 54,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.494,
+  "miss_infl": 3.818,
+  "eye_out": 0
+ },
+ {
+  "room": "ER01FF",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.49,
+  "miss_infl": 1.777,
+  "eye_out": 0
+ },
+ {
+  "room": "ER01FF",
+  "zone": 36,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.089,
+  "miss_infl": 4.37,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0200",
+  "zone": 29,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.473,
+  "miss_infl": 1.821,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0200",
+  "zone": 30,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.222,
+  "miss_infl": 1.51,
+  "eye_out": 0
+ },
+ {
+  "room": "ER02FD",
+  "zone": 56,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 3.624,
+  "miss_infl": 3.88,
+  "eye_out": 0
+ },
+ {
+  "room": "ER02FD",
+  "zone": 57,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.121,
+  "miss_infl": 1.525,
+  "eye_out": 0
+ },
+ {
+  "room": "ER02FD",
+  "zone": 58,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.019,
+  "miss_infl": 1.453,
+  "eye_out": 0
+ },
+ {
+  "room": "ER02FD",
+  "zone": 59,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.182,
+  "miss_infl": 4.244,
+  "eye_out": 0
+ },
+ {
+  "room": "ER02FE",
+  "zone": 45,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.236,
+  "miss_infl": 1.549,
+  "eye_out": 0
+ },
+ {
+  "room": "ER02FE",
+  "zone": 46,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.071,
+  "miss_infl": 1.483,
+  "eye_out": 0
+ },
+ {
+  "room": "ER02FF",
+  "zone": 37,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.434,
+  "miss_infl": 3.915,
+  "eye_out": 0
+ },
+ {
+  "room": "ER02FF",
+  "zone": 38,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.811,
+  "miss_infl": 2.112,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0300",
+  "zone": 22,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.812,
+  "miss_infl": 4.131,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0300",
+  "zone": 23,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.058,
+  "miss_infl": 1.387,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0300",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.067,
+  "miss_infl": 2.348,
+  "eye_out": 0
+ },
+ {
+  "room": "ER03FE",
+  "zone": 47,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.537,
+  "miss_infl": 1.81,
+  "eye_out": 0
+ },
+ {
+  "room": "ER03FE",
+  "zone": 48,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.545,
+  "miss_infl": 1.873,
+  "eye_out": 0
+ },
+ {
+  "room": "ER03FE",
+  "zone": 49,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.789,
+  "miss_infl": 1.053,
+  "eye_out": 0
+ },
+ {
+  "room": "ER03FF",
+  "zone": 39,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.109,
+  "miss_infl": 2.405,
+  "eye_out": 0
+ },
+ {
+  "room": "ER03FF",
+  "zone": 40,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.708,
+  "miss_infl": 2.047,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0400",
+  "zone": 20,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.847,
+  "miss_infl": 3.097,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0400",
+  "zone": 21,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 0.922,
+  "miss_infl": 1.181,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0402",
+  "zone": 18,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.494,
+  "miss_infl": 2.863,
+  "eye_out": 0
+ },
+ {
+  "room": "ER0402",
+  "zone": 19,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 4.972,
+  "miss_infl": 5.406,
+  "eye_out": 0
+ },
+ {
+  "room": "ER04FE",
+  "zone": 50,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.542,
+  "miss_infl": 1.859,
+  "eye_out": 0
+ },
+ {
+  "room": "ER04FE",
+  "zone": 51,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.702,
+  "miss_infl": 1.979,
+  "eye_out": 0
+ },
+ {
+  "room": "ER04FF",
+  "zone": 41,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.803,
+  "miss_infl": 3.121,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFB00",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.679,
+  "miss_infl": 1.947,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFBFC",
+  "zone": 33,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.451,
+  "miss_infl": 1.727,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFBFD",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.349,
+  "miss_infl": 1.642,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFBFD",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.482,
+  "miss_infl": 4.798,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFBFE",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.225,
+  "miss_infl": 2.503,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFBFF",
+  "zone": 8,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.336,
+  "miss_infl": 1.6,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFBFF",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.219,
+  "miss_infl": 1.525,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFBFF",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.336,
+  "miss_infl": 2.627,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFC00",
+  "zone": 1,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.435,
+  "miss_infl": 2.82,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFC00",
+  "zone": 2,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.827,
+  "miss_infl": 3.158,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFC00",
+  "zone": 4,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.735,
+  "miss_infl": 3.012,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFC00",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.221,
+  "miss_infl": 2.499,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFC00",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.52,
+  "miss_infl": 1.821,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFC00",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.502,
+  "miss_infl": 1.934,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFC01",
+  "zone": 47,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.08,
+  "miss_infl": 2.48,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFD00",
+  "zone": 35,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 4.092,
+  "miss_infl": 4.385,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFD00",
+  "zone": 36,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 7.894,
+  "miss_infl": 8.163,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFD01",
+  "zone": 42,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.491,
+  "miss_infl": 1.781,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFDFC",
+  "zone": 30,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.203,
+  "miss_infl": 3.481,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFDFC",
+  "zone": 31,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.456,
+  "miss_infl": 1.733,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFE00",
+  "zone": 39,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.445,
+  "miss_infl": 1.702,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFE00",
+  "zone": 40,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.953,
+  "miss_infl": 1.242,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFE00",
+  "zone": 41,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.734,
+  "miss_infl": 1.029,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFE01",
+  "zone": 45,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 0.766,
+  "miss_infl": 1.026,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFE01",
+  "zone": 46,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 0.915,
+  "miss_infl": 1.166,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFEFC",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.386,
+  "miss_infl": 2.815,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFEFC",
+  "zone": 28,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.56,
+  "miss_infl": 1.85,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFEFC",
+  "zone": 29,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.76,
+  "miss_infl": 2.02,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFF00",
+  "zone": 37,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.436,
+  "miss_infl": 1.801,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFF00",
+  "zone": 38,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.374,
+  "miss_infl": 1.656,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFF01",
+  "zone": 44,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.978,
+  "miss_infl": 2.466,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFF01",
+  "zone": 43,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.119,
+  "miss_infl": 1.379,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFFFC",
+  "zone": 26,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.392,
+  "miss_infl": 1.685,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFFFD",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.796,
+  "miss_infl": 3.167,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFFFD",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.362,
+  "miss_infl": 2.696,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFFFD",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.759,
+  "miss_infl": 3.108,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFFFE",
+  "zone": 11,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 0.9,
+  "miss_infl": 1.157,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFFFE",
+  "zone": 12,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.029,
+  "miss_infl": 2.379,
+  "eye_out": 0
+ },
+ {
+  "room": "ERFFFE",
+  "zone": 13,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 0.978,
+  "miss_infl": 1.328,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0102",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.43,
+  "miss_infl": 1.726,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0202",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.651,
+  "miss_infl": 2.903,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0202",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.695,
+  "miss_infl": 2.97,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0202",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.842,
+  "miss_infl": 3.216,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0300",
+  "zone": 20,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.046,
+  "miss_infl": 2.845,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0300",
+  "zone": 21,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.496,
+  "miss_infl": 2.295,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0300",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.424,
+  "miss_infl": 2.819,
+  "eye_out": 0
+ },
+ {
+  "room": "HP0302",
+  "zone": 5,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.043,
+  "miss_infl": 2.391,
+  "eye_out": 0.09
+ },
+ {
+  "room": "HP0302",
+  "zone": 6,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.198,
+  "miss_infl": 1.52,
+  "eye_out": 0
+ },
+ {
+  "room": "HP03FF",
+  "zone": 28,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.542,
+  "miss_infl": 1.859,
+  "eye_out": 0
+ },
+ {
+  "room": "HP03FF",
+  "zone": 29,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.702,
+  "miss_infl": 1.979,
+  "eye_out": 0
+ },
+ {
+  "room": "HPFF00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.436,
+  "miss_infl": 1.797,
+  "eye_out": 0
+ },
+ {
+  "room": "HPFFFF",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.415,
+  "miss_infl": 1.833,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0000",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.357,
+  "miss_infl": 2.635,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0003",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.592,
+  "miss_infl": 1.968,
+  "eye_out": 0
+ },
+ {
+  "room": "HU00FC",
+  "zone": 70,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.405,
+  "miss_infl": 2.656,
+  "eye_out": 0
+ },
+ {
+  "room": "HU00FC",
+  "zone": 71,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 4.404,
+  "miss_infl": 5.162,
+  "eye_out": 0
+ },
+ {
+  "room": "HU00FC",
+  "zone": 72,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 0.998,
+  "miss_infl": 1.249,
+  "eye_out": 0
+ },
+ {
+  "room": "HU00FD",
+  "zone": 77,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.537,
+  "miss_infl": 1.81,
+  "eye_out": 0
+ },
+ {
+  "room": "HU00FD",
+  "zone": 78,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.545,
+  "miss_infl": 1.873,
+  "eye_out": 0
+ },
+ {
+  "room": "HU00FD",
+  "zone": 79,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.789,
+  "miss_infl": 1.053,
+  "eye_out": 0
+ },
+ {
+  "room": "HU00FE",
+  "zone": 63,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.501,
+  "miss_infl": 1.784,
+  "eye_out": 0
+ },
+ {
+  "room": "HU00FF",
+  "zone": 68,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.283,
+  "miss_infl": 2.541,
+  "eye_out": 0
+ },
+ {
+  "room": "HU00FF",
+  "zone": 69,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 7.981,
+  "miss_infl": 9.031,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0101",
+  "zone": 14,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.758,
+  "miss_infl": 2.032,
+  "eye_out": 0
+ },
+ {
+  "room": "HU01FC",
+  "zone": 60,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.343,
+  "miss_infl": 2.633,
+  "eye_out": 0
+ },
+ {
+  "room": "HU01FD",
+  "zone": 75,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.635,
+  "miss_infl": 1.974,
+  "eye_out": 0.352
+ },
+ {
+  "room": "HU01FD",
+  "zone": 76,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.002,
+  "miss_infl": 1.356,
+  "eye_out": 0
+ },
+ {
+  "room": "HU01FE",
+  "zone": 62,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.755,
+  "miss_infl": 3.032,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0200",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.673,
+  "miss_infl": 1.933,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0200",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.76,
+  "miss_infl": 1.032,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0201",
+  "zone": 12,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.295,
+  "miss_infl": 3.756,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0201",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.799,
+  "miss_infl": 2.097,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0202",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.38,
+  "miss_infl": 1.673,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0203",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.812,
+  "miss_infl": 3.085,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0203",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.813,
+  "miss_infl": 2.087,
+  "eye_out": 0
+ },
+ {
+  "room": "HU02FC",
+  "zone": 59,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.645,
+  "miss_infl": 2.936,
+  "eye_out": 0
+ },
+ {
+  "room": "HU02FD",
+  "zone": 74,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.803,
+  "miss_infl": 3.121,
+  "eye_out": 0
+ },
+ {
+  "room": "HU02FE",
+  "zone": 61,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.165,
+  "miss_infl": 2.176,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0300",
+  "zone": 16,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.309,
+  "miss_infl": 3.587,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0301",
+  "zone": 11,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.183,
+  "miss_infl": 2.706,
+  "eye_out": 0.559
+ },
+ {
+  "room": "HU0301",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.096,
+  "miss_infl": 1.36,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0301",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.606,
+  "miss_infl": 1.909,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0301",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.044,
+  "miss_infl": 1.412,
+  "eye_out": 0
+ },
+ {
+  "room": "HU0302",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.461,
+  "miss_infl": 1.737,
+  "eye_out": 0
+ },
+ {
+  "room": "HU03FC",
+  "zone": 58,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.349,
+  "miss_infl": 1.693,
+  "eye_out": 0
+ },
+ {
+  "room": "HU03FD",
+  "zone": 73,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.074,
+  "miss_infl": 2.522,
+  "eye_out": 0
+ },
+ {
+  "room": "HU03FE",
+  "zone": 80,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.482,
+  "miss_infl": 1.785,
+  "eye_out": 0
+ },
+ {
+  "room": "HU03FF",
+  "zone": 64,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.542,
+  "miss_infl": 1.859,
+  "eye_out": 0
+ },
+ {
+  "room": "HU03FF",
+  "zone": 65,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.702,
+  "miss_infl": 1.979,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFC00",
+  "zone": 29,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.887,
+  "miss_infl": 2.315,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFC01",
+  "zone": 26,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.672,
+  "miss_infl": 2.028,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFC01",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.155,
+  "miss_infl": 2.457,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFC02",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.322,
+  "miss_infl": 1.663,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFCFC",
+  "zone": 57,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.531,
+  "miss_infl": 1.846,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFCFD",
+  "zone": 56,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.454,
+  "miss_infl": 1.749,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFCFE",
+  "zone": 41,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.541,
+  "miss_infl": 1.859,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFCFF",
+  "zone": 50,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.14,
+  "miss_infl": 1.391,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFCFF",
+  "zone": 51,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 5.946,
+  "miss_infl": 7.442,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFD00",
+  "zone": 30,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.794,
+  "miss_infl": 3.164,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFD00",
+  "zone": 31,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.334,
+  "miss_infl": 2.665,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFD00",
+  "zone": 32,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.767,
+  "miss_infl": 3.12,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFD01",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.461,
+  "miss_infl": 1.724,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFD02",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.702,
+  "miss_infl": 2.978,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFDFD",
+  "zone": 38,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.328,
+  "miss_infl": 1.671,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFDFE",
+  "zone": 42,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.637,
+  "miss_infl": 2.033,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFDFE",
+  "zone": 43,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.56,
+  "miss_infl": 1.85,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFDFE",
+  "zone": 44,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.304,
+  "miss_infl": 1.565,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFE00",
+  "zone": 33,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.067,
+  "miss_infl": 2.351,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFE00",
+  "zone": 34,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.634,
+  "miss_infl": 1.919,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFE01",
+  "zone": 28,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.454,
+  "miss_infl": 1.728,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFE02",
+  "zone": 22,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.212,
+  "miss_infl": 3.489,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFE02",
+  "zone": 23,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.453,
+  "miss_infl": 1.73,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFEFD",
+  "zone": 39,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.563,
+  "miss_infl": 2.84,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFEFE",
+  "zone": 45,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.216,
+  "miss_infl": 1.53,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFEFE",
+  "zone": 46,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.066,
+  "miss_infl": 1.476,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFEFF",
+  "zone": 52,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.02,
+  "miss_infl": 2.291,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFEFF",
+  "zone": 53,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.841,
+  "miss_infl": 1.165,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFF00",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.54,
+  "miss_infl": 1.834,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFF00",
+  "zone": 36,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.471,
+  "miss_infl": 1.749,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFF02",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.637,
+  "miss_infl": 1.954,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFF03",
+  "zone": 37,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.063,
+  "miss_infl": 2.351,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFFFD",
+  "zone": 40,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.28,
+  "miss_infl": 3.558,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFFFE",
+  "zone": 47,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.336,
+  "miss_infl": 1.6,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFFFE",
+  "zone": 48,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.219,
+  "miss_infl": 1.525,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFFFE",
+  "zone": 49,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.216,
+  "miss_infl": 1.507,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFFFF",
+  "zone": 55,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.419,
+  "miss_infl": 1.736,
+  "eye_out": 0
+ },
+ {
+  "room": "HUFFFF",
+  "zone": 54,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.05,
+  "miss_infl": 2.349,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FB",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.028,
+  "miss_infl": 6.296,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FC",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.032,
+  "miss_infl": 6.298,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FC",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.025,
+  "miss_infl": 6.293,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FD",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.492,
+  "miss_infl": 6.757,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FD",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.842,
+  "miss_infl": 7.116,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FD",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.996,
+  "miss_infl": 5.27,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FE",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.031,
+  "miss_infl": 6.296,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FE",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.025,
+  "miss_infl": 6.293,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FF",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.253,
+  "miss_infl": 7.521,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FF",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 11.851,
+  "miss_infl": 12.162,
+  "eye_out": 0.172
+ },
+ {
+  "room": "RSR00FF",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.496,
+  "miss_infl": 6.756,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FF",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.145,
+  "miss_infl": 4.404,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FF",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.145,
+  "miss_infl": 4.404,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR00FF",
+  "zone": 22,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.081,
+  "miss_infl": 5.338,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR01FB",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.642,
+  "miss_infl": 0.93,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR01FB",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.229,
+  "miss_infl": 1.765,
+  "eye_out": 2.164
+ },
+ {
+  "room": "RSR01FC",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.405,
+  "miss_infl": 6.694,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR01FC",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.485,
+  "miss_infl": 3.399,
+  "eye_out": 2.51
+ },
+ {
+  "room": "RSR01FD",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.784,
+  "miss_infl": 7.072,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR01FE",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.549,
+  "miss_infl": 6.838,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR01FE",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.466,
+  "miss_infl": 8.734,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR01FE",
+  "zone": 15,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.596,
+  "miss_infl": 7.863,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR01FE",
+  "zone": 16,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.58,
+  "miss_infl": 5.836,
+  "eye_out": 0
+ },
+ {
+  "room": "RSR01FF",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.645,
+  "miss_infl": 4.913,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFBFF",
+  "zone": 23,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.45,
+  "miss_infl": 2.716,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFCFF",
+  "zone": 23,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.6,
+  "miss_infl": 4.865,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFDFB",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.081,
+  "miss_infl": 4.349,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFDFC",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.081,
+  "miss_infl": 4.349,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFE00",
+  "zone": 6,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 6.242,
+  "miss_infl": 6.5,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFE00",
+  "zone": 7,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 4.951,
+  "miss_infl": 5.369,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFE00",
+  "zone": 8,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 4.1,
+  "miss_infl": 4.358,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFE00",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.015,
+  "miss_infl": 4.284,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFE00",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.556,
+  "miss_infl": 2.845,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFE00",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.785,
+  "miss_infl": 7.054,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFEFB",
+  "zone": 4,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 4.86,
+  "miss_infl": 5.118,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFEFB",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.025,
+  "miss_infl": 6.293,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFEFC",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.504,
+  "miss_infl": 6.772,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFEFC",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.027,
+  "miss_infl": 6.295,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFEFD",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.33,
+  "miss_infl": 7.598,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFEFE",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.538,
+  "miss_infl": 6.806,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFEFF",
+  "zone": 6,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": null,
+  "miss_infl": null,
+  "eye_out": 2.52
+ },
+ {
+  "room": "RSRFEFF",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.047,
+  "miss_infl": 6.315,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFEFF",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.588,
+  "miss_infl": 1.337,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFF00",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.714,
+  "miss_infl": 4.982,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFF00",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.0,
+  "miss_infl": 3.103,
+  "eye_out": 0.832
+ },
+ {
+  "room": "RSRFFFB",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.031,
+  "miss_infl": 6.3,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFC",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.23,
+  "miss_infl": 6.498,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFC",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.025,
+  "miss_infl": 6.293,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFC",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.085,
+  "miss_infl": 7.363,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFD",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.565,
+  "miss_infl": 6.833,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFD",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.847,
+  "miss_infl": 7.121,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFD",
+  "zone": 12,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.866,
+  "miss_infl": 8.14,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFE",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.027,
+  "miss_infl": 6.295,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFE",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.965,
+  "miss_infl": 6.234,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFE",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.097,
+  "miss_infl": 7.363,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFF",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.23,
+  "miss_infl": 6.498,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFF",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.958,
+  "miss_infl": 6.226,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFF",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.714,
+  "miss_infl": 2.979,
+  "eye_out": 0
+ },
+ {
+  "room": "RSRFFFF",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.502,
+  "miss_infl": 4.761,
+  "eye_out": 0
+ },
+ {
+  "room": "RSU01FF",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.523,
+  "miss_infl": 2.883,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFB00",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.651,
+  "miss_infl": 1.916,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFB00",
+  "zone": 12,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.838,
+  "miss_infl": 3.618,
+  "eye_out": 0.938
+ },
+ {
+  "room": "RSUFB00",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.837,
+  "miss_infl": 2.357,
+  "eye_out": 3.75
+ },
+ {
+  "room": "RSUFB00",
+  "zone": 15,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.532,
+  "miss_infl": 9.322,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFB01",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.952,
+  "miss_infl": 4.241,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFB01",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.0,
+  "miss_infl": 1.531,
+  "eye_out": 0.0
+ },
+ {
+  "room": "RSUFB01",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.271,
+  "miss_infl": 9.089,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFB02",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.507,
+  "miss_infl": 5.773,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFB02",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.546,
+  "miss_infl": 6.834,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFB03",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.462,
+  "miss_infl": 5.726,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFB03",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 12.814,
+  "miss_infl": 13.206,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFBFE",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": -2.705,
+  "miss_infl": -1.593,
+  "eye_out": 3.855
+ },
+ {
+  "room": "RSUFBFE",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.36,
+  "miss_infl": 1.767,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFBFE",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.177,
+  "miss_infl": 4.659,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFBFE",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.197,
+  "miss_infl": 2.738,
+  "eye_out": 1.648
+ },
+ {
+  "room": "RSUFBFE",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.697,
+  "miss_infl": 3.361,
+  "eye_out": 5.898
+ },
+ {
+  "room": "RSUFBFF",
+  "zone": 15,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.518,
+  "miss_infl": 1.821,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFBFF",
+  "zone": 16,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.717,
+  "miss_infl": 3.976,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFBFF",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.374,
+  "miss_infl": 7.636,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFBFF",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.738,
+  "miss_infl": 4.071,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFC00",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": -1.923,
+  "miss_infl": -1.048,
+  "eye_out": 4.957
+ },
+ {
+  "room": "RSUFC00",
+  "zone": 12,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.298,
+  "miss_infl": 3.825,
+  "eye_out": 3.34
+ },
+ {
+  "room": "RSUFC00",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.604,
+  "miss_infl": 4.179,
+  "eye_out": 1.125
+ },
+ {
+  "room": "RSUFC00",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": -2.672,
+  "miss_infl": -1.643,
+  "eye_out": 5.204
+ },
+ {
+  "room": "RSUFC01",
+  "zone": 10,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 4.619,
+  "miss_infl": 4.906,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFC01",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.954,
+  "miss_infl": 4.242,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFC01",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.356,
+  "miss_infl": 8.621,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFC01",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.08,
+  "miss_infl": 4.362,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFC01",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.385,
+  "miss_infl": 1.65,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFC01",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.107,
+  "miss_infl": 9.194,
+  "eye_out": 0.5
+ },
+ {
+  "room": "RSUFC02",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFC02",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.546,
+  "miss_infl": 6.834,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFC03",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.347,
+  "miss_infl": 6.611,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFC03",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.722,
+  "miss_infl": 6.007,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFCFE",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": -6.734,
+  "miss_infl": -5.499,
+  "eye_out": 5.456
+ },
+ {
+  "room": "RSUFCFE",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.985,
+  "miss_infl": 7.246,
+  "eye_out": 6.14
+ },
+ {
+  "room": "RSUFCFE",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.283,
+  "miss_infl": 5.694,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFCFE",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.659,
+  "miss_infl": 4.931,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFCFE",
+  "zone": 22,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.523,
+  "miss_infl": 4.852,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFD01",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.707,
+  "miss_infl": 2.973,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFD01",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.282,
+  "miss_infl": 6.548,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFD02",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFD02",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.032,
+  "miss_infl": 6.298,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFD03",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.946,
+  "miss_infl": 6.21,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFDFE",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.05,
+  "miss_infl": 4.775,
+  "eye_out": 0.98
+ },
+ {
+  "room": "RSUFDFE",
+  "zone": 22,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.998,
+  "miss_infl": 5.261,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFDFE",
+  "zone": 23,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.332,
+  "miss_infl": 4.656,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFDFE",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.532,
+  "miss_infl": 3.809,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFE02",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFE02",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.235,
+  "miss_infl": 5.501,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFE03",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.923,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFE03",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.804,
+  "miss_infl": 6.069,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFF02",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.815,
+  "miss_infl": 9.081,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFF03",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.753,
+  "miss_infl": 9.016,
+  "eye_out": 0
+ },
+ {
+  "room": "RSUFF03",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.941,
+  "miss_infl": 1.21,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0000",
+  "zone": 34,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.777,
+  "miss_infl": 2.104,
+  "eye_out": 0.211
+ },
+ {
+  "room": "SC0000",
+  "zone": 35,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.067,
+  "miss_infl": 1.323,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0001",
+  "zone": 30,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.777,
+  "miss_infl": 2.201,
+  "eye_out": 0.574
+ },
+ {
+  "room": "SC0001",
+  "zone": 31,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.348,
+  "miss_infl": 1.614,
+  "eye_out": 0
+ },
+ {
+  "room": "SC00FF",
+  "zone": 61,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.052,
+  "miss_infl": 2.316,
+  "eye_out": 0
+ },
+ {
+  "room": "SC00FF",
+  "zone": 62,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.109,
+  "miss_infl": 1.446,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0100",
+  "zone": 42,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.124,
+  "miss_infl": 1.423,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0100",
+  "zone": 43,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.566,
+  "miss_infl": 1.858,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0101",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.529,
+  "miss_infl": 5.167,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0103",
+  "zone": 39,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.423,
+  "miss_infl": 1.68,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0103",
+  "zone": 40,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.86,
+  "miss_infl": 1.175,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0103",
+  "zone": 41,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.702,
+  "miss_infl": 1.067,
+  "eye_out": 0
+ },
+ {
+  "room": "SC01FF",
+  "zone": 60,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.538,
+  "miss_infl": 1.815,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0200",
+  "zone": 12,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.532,
+  "miss_infl": 1.795,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0200",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.034,
+  "miss_infl": 3.406,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0201",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.995,
+  "miss_infl": 5.271,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0203",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.845,
+  "miss_infl": 2.217,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0300",
+  "zone": 11,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 5.411,
+  "miss_infl": 5.705,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0300",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.093,
+  "miss_infl": 3.359,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0300",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.142,
+  "miss_infl": 1.423,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0301",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.521,
+  "miss_infl": 2.81,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0302",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.516,
+  "miss_infl": 2.805,
+  "eye_out": 0
+ },
+ {
+  "room": "SC0304",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.755,
+  "miss_infl": 3.621,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFC00",
+  "zone": 32,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.777,
+  "miss_infl": 2.114,
+  "eye_out": 0.25
+ },
+ {
+  "room": "SCFC00",
+  "zone": 33,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.057,
+  "miss_infl": 1.313,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFC01",
+  "zone": 28,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.777,
+  "miss_infl": 2.218,
+  "eye_out": 0.637
+ },
+ {
+  "room": "SCFC01",
+  "zone": 29,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.331,
+  "miss_infl": 1.598,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFC02",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.317,
+  "miss_infl": 2.605,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFC03",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.243,
+  "miss_infl": 2.521,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFCFE",
+  "zone": 53,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 6.141,
+  "miss_infl": 17.058,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFD01",
+  "zone": 15,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.478,
+  "miss_infl": 6.143,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFD02",
+  "zone": 22,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.2,
+  "miss_infl": 1.598,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFD02",
+  "zone": 23,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.476,
+  "miss_infl": 1.783,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFD02",
+  "zone": 21,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.445,
+  "miss_infl": 1.742,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFD03",
+  "zone": 26,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.313,
+  "miss_infl": 1.594,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFD03",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.636,
+  "miss_infl": 1.934,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFDFE",
+  "zone": 52,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.316,
+  "miss_infl": 3.421,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE01",
+  "zone": 16,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.971,
+  "miss_infl": 5.247,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE02",
+  "zone": 19,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.597,
+  "miss_infl": 1.88,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE02",
+  "zone": 20,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.056,
+  "miss_infl": 2.387,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE03",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.749,
+  "miss_infl": 2.02,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFE03",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.438,
+  "miss_infl": 1.706,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFEFE",
+  "zone": 50,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.52,
+  "miss_infl": 2.812,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFEFE",
+  "zone": 51,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.933,
+  "miss_infl": 2.198,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFEFF",
+  "zone": 58,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.93,
+  "miss_infl": 2.203,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFEFF",
+  "zone": 59,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.741,
+  "miss_infl": 1.997,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFF00",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.223,
+  "miss_infl": 3.5,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFF01",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.521,
+  "miss_infl": 2.81,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFF02",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.498,
+  "miss_infl": 2.787,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFF04",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.217,
+  "miss_infl": 3.493,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFFFE",
+  "zone": 49,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.971,
+  "miss_infl": 4.249,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFFFF",
+  "zone": 57,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 7.386,
+  "miss_infl": 7.739,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFFFF",
+  "zone": 54,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.816,
+  "miss_infl": 8.16,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFFFF",
+  "zone": 55,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.87,
+  "miss_infl": 7.214,
+  "eye_out": 0
+ },
+ {
+  "room": "SCFFFF",
+  "zone": 56,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.022,
+  "miss_infl": 6.367,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR0000",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.859,
+  "miss_infl": 2.123,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR0000",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR0001",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.997,
+  "miss_infl": 6.263,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR0002",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.107,
+  "miss_infl": 5.373,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR0002",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.129,
+  "miss_infl": 2.381,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR00FD",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.611,
+  "miss_infl": 4.877,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR00FE",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.868,
+  "miss_infl": 4.131,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR00FE",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR00FF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.837,
+  "miss_infl": 4.103,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR00FF",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.969,
+  "miss_infl": 6.234,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR03FF",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.401,
+  "miss_infl": 3.699,
+  "eye_out": 0
+ },
+ {
+  "room": "SPR03FF",
+  "zone": 15,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.134,
+  "miss_infl": 4.434,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFA02",
+  "zone": 16,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.702,
+  "miss_infl": 1.982,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFB00",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.392,
+  "miss_infl": 6.658,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFBFF",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.392,
+  "miss_infl": 6.658,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFC00",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 10.275,
+  "miss_infl": 11.28,
+  "eye_out": 0.422
+ },
+ {
+  "room": "SPRFC00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.531,
+  "miss_infl": 5.795,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFC00",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.55,
+  "miss_infl": 5.871,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFC00",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.483,
+  "miss_infl": 5.787,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFC00",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.621,
+  "miss_infl": 3.884,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFC02",
+  "zone": 31,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.876,
+  "miss_infl": 1.132,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFC02",
+  "zone": 32,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.044,
+  "miss_infl": 2.3,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFC02",
+  "zone": 33,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.685,
+  "miss_infl": 2.349,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFC02",
+  "zone": 34,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.083,
+  "miss_infl": 1.509,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFCFD",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.858,
+  "miss_infl": 6.122,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFCFE",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.928,
+  "miss_infl": 6.191,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFCFE",
+  "zone": 13,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.699,
+  "miss_infl": 8.337,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFCFF",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 10.904,
+  "miss_infl": 11.28,
+  "eye_out": 0.414
+ },
+ {
+  "room": "SPRFCFF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.57,
+  "miss_infl": 5.836,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFCFF",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 10.355,
+  "miss_infl": 10.689,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFCFF",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.348,
+  "miss_infl": 8.652,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFCFF",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.926,
+  "miss_infl": 6.19,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFD00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.924,
+  "miss_infl": 6.188,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFD00",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.401,
+  "miss_infl": 6.667,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFD02",
+  "zone": 31,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.11,
+  "miss_infl": 4.476,
+  "eye_out": 0.433
+ },
+ {
+  "room": "SPRFD02",
+  "zone": 32,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.751,
+  "miss_infl": 2.467,
+  "eye_out": 2.477
+ },
+ {
+  "room": "SPRFD02",
+  "zone": 33,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.003,
+  "miss_infl": 1.11,
+  "eye_out": 2.477
+ },
+ {
+  "room": "SPRFD02",
+  "zone": 34,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.483,
+  "miss_infl": 3.208,
+  "eye_out": 2.477
+ },
+ {
+  "room": "SPRFDFD",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.902,
+  "miss_infl": 6.168,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFDFD",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.971,
+  "miss_infl": 6.236,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFDFE",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.236,
+  "miss_infl": 6.501,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFDFE",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.924,
+  "miss_infl": 6.188,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFDFE",
+  "zone": 30,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.309,
+  "miss_infl": 8.568,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFDFF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFDFF",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.969,
+  "miss_infl": 6.234,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFE00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.924,
+  "miss_infl": 6.188,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFEFD",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.038,
+  "miss_infl": 6.304,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFEFE",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.924,
+  "miss_infl": 6.188,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFEFE",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.921,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFEFF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFEFF",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.035,
+  "miss_infl": 6.301,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFF00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.926,
+  "miss_infl": 6.19,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFF00",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.929,
+  "miss_infl": 6.192,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFF01",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.924,
+  "miss_infl": 6.188,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFF02",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.336,
+  "miss_infl": 5.6,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFFFD",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.967,
+  "miss_infl": 6.232,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFFFD",
+  "zone": 12,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.844,
+  "miss_infl": 4.11,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFFFE",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.926,
+  "miss_infl": 6.19,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFFFE",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.924,
+  "miss_infl": 6.188,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFFFF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.969,
+  "miss_infl": 6.234,
+  "eye_out": 0
+ },
+ {
+  "room": "SPRFFFF",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.926,
+  "miss_infl": 6.19,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0000",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.923,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0000",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0001",
+  "zone": 12,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 2.268,
+  "miss_infl": 2.524,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0001",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0002",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.761,
+  "miss_infl": 6.027,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0002",
+  "zone": 11,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.129,
+  "miss_infl": 2.381,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU00FF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU00FF",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.967,
+  "miss_infl": 6.232,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0101",
+  "zone": 9,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.097,
+  "miss_infl": 5.363,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0203",
+  "zone": 29,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.04,
+  "miss_infl": 2.347,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU02FD",
+  "zone": 24,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.608,
+  "miss_infl": 0.874,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU02FD",
+  "zone": 25,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.654,
+  "miss_infl": 2.921,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU02FD",
+  "zone": 26,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.484,
+  "miss_infl": 3.069,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU02FD",
+  "zone": 27,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.456,
+  "miss_infl": 2.715,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU02FD",
+  "zone": 28,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.254,
+  "miss_infl": 2.79,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU0303",
+  "zone": 29,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.901,
+  "miss_infl": 4.208,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU03FF",
+  "zone": 15,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.232,
+  "miss_infl": 4.634,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU05FF",
+  "zone": 17,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.349,
+  "miss_infl": 1.642,
+  "eye_out": 0
+ },
+ {
+  "room": "SPU05FF",
+  "zone": 18,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.218,
+  "miss_infl": 4.533,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFA02",
+  "zone": 16,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.702,
+  "miss_infl": 1.982,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFC00",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 9.984,
+  "miss_infl": 11.158,
+  "eye_out": 1.445
+ },
+ {
+  "room": "SPUFC00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.528,
+  "miss_infl": 5.792,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFC00",
+  "zone": 2,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.866,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFC00",
+  "zone": 4,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.782,
+  "miss_infl": 6.086,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFC00",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.88,
+  "miss_infl": 4.144,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFC02",
+  "zone": 33,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.978,
+  "miss_infl": 1.258,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFC02",
+  "zone": 34,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.453,
+  "miss_infl": 2.76,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFC02",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.154,
+  "miss_infl": 1.583,
+  "eye_out": 0.5
+ },
+ {
+  "room": "SPUFC02",
+  "zone": 36,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.948,
+  "miss_infl": 2.838,
+  "eye_out": 4.586
+ },
+ {
+  "room": "SPUFCFD",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.857,
+  "miss_infl": 6.121,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFCFE",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.923,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFCFE",
+  "zone": 14,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.538,
+  "miss_infl": 7.176,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFCFF",
+  "zone": 0,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 10.893,
+  "miss_infl": 11.277,
+  "eye_out": 0.445
+ },
+ {
+  "room": "SPUFCFF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.567,
+  "miss_infl": 5.833,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFCFF",
+  "zone": 3,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 10.351,
+  "miss_infl": 10.685,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFCFF",
+  "zone": 5,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.215,
+  "miss_infl": 8.519,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFCFF",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.923,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFD00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.923,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFD00",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.477,
+  "miss_infl": 6.743,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFD02",
+  "zone": 33,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.503,
+  "miss_infl": 4.904,
+  "eye_out": 0.433
+ },
+ {
+  "room": "SPUFD02",
+  "zone": 34,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.179,
+  "miss_infl": 3.069,
+  "eye_out": 2.477
+ },
+ {
+  "room": "SPUFD02",
+  "zone": 35,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.369,
+  "miss_infl": 4.912,
+  "eye_out": 4.477
+ },
+ {
+  "room": "SPUFD02",
+  "zone": 36,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.611,
+  "miss_infl": 3.173,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFD04",
+  "zone": 32,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.056,
+  "miss_infl": 5.372,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFD05",
+  "zone": 31,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 7.882,
+  "miss_infl": 8.157,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFD05",
+  "zone": 32,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.761,
+  "miss_infl": 3.039,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFDFD",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.899,
+  "miss_infl": 6.165,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFDFD",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.429,
+  "miss_infl": 5.695,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFDFE",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFDFE",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.809,
+  "miss_infl": 4.073,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFDFE",
+  "zone": 30,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.045,
+  "miss_infl": 8.304,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFDFF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFDFF",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFE00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.923,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFEFF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFEFF",
+  "zone": 8,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 6.032,
+  "miss_infl": 6.298,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFF00",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.923,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFF00",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.929,
+  "miss_infl": 6.192,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFF01",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.923,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFF02",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 4.611,
+  "miss_infl": 4.875,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFFFF",
+  "zone": 1,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.966,
+  "miss_infl": 6.231,
+  "eye_out": 0
+ },
+ {
+  "room": "SPUFFFF",
+  "zone": 10,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 5.923,
+  "miss_infl": 6.187,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0000",
+  "zone": 39,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.769,
+  "miss_infl": 2.076,
+  "eye_out": 0.141
+ },
+ {
+  "room": "SU0000",
+  "zone": 40,
+  "kind": "fixedAngles",
+  "type": "VC_MV_FIX_ANG",
+  "miss": 1.085,
+  "miss_infl": 1.341,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0002",
+  "zone": 46,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.295,
+  "miss_infl": 2.573,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0003",
+  "zone": 47,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.413,
+  "miss_infl": 2.691,
+  "eye_out": 0
+ },
+ {
+  "room": "SU00FE",
+  "zone": 50,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.471,
+  "miss_infl": 1.731,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0100",
+  "zone": 51,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.45,
+  "miss_infl": 1.743,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0101",
+  "zone": 6,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 8.566,
+  "miss_infl": 8.843,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0101",
+  "zone": 7,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 3.227,
+  "miss_infl": 3.504,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0103",
+  "zone": 44,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.455,
+  "miss_infl": 1.718,
+  "eye_out": 0
+ },
+ {
+  "room": "SU0103",
+  "zone": 45,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 0.776,
+  "miss_infl": 1.047,
+  "eye_out": 0
+ },
+ {
+  "room": "SU01FF",
+  "zone": 65,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 2.312,
+  "miss_infl": 2.584,
+  "eye_out": 0
+ },
+ {
+  "room": "SU01FF",
+  "zone": 66,
+  "kind": "zoneCameras",
+  "type": "VC_MV_CHASE",
+  "miss": 1.131,
+  "miss_infl": 1.422,
+  "eye_out": 0
+ }
+]

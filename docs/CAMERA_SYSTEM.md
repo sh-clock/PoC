@@ -194,7 +194,30 @@ decomp tables" — end to end:
   algebra's left-inclusive convention, game.h:41-59; the +0.5 m seam
   margin makes the boundary convention immaterial either way;
   filter = lim_sw ∩ chunk, +0.5 m seam margin), derived AT THE ROOM
-  (the sw ∩ chunk intersection center). FIX_ANG zones first, then the
+  (the sw ∩ chunk intersection center). TWO more gates keep the
+  chunk filter honest against the room's OWN geometry (the zone table
+  is map-wide; the chunk is a 40 m grid cell, not the room):
+  - W77 (audit D1) the collision-extent gate: the representative SPOT
+    must lie inside the room's own collision extent +1 m
+    (`SH1X.collision.splitVertices` + `positionX/Z`, decomp meters;
+    9 shipped spots legitimately sit 0.04-0.58 m outside — seam
+    vertices — while the D1 drops were ≥1.3 m out).
+  - W86 (audit c) the LOOK gate: the eye→watch ray's XZ projection
+    must intersect the room's own RENDERED-geometry rect +1 m
+    (`render_bounds`, the union world AABB of the room's GLB nodes —
+    the mesh rect, NOT the collision extent: the RSU sewer IPDs carry
+    the WHOLE corridor's collision (RSUFC00: 44×56 m collision vs
+    its own 7×12.5 m mesh), so the D1 gate alone still admitted
+    seam-toe cameras 2.5-5.5 m outside the room's mesh looking AWAY —
+    the owner's "wrong fixed cameras" class: 5 shipped entries,
+    RSRFEFF z6 / RSUFBFE z17 / RSUFC00 z11+z14 / RSUFCFE z18, all
+    rendering 2.4-6.6% non-fog content = the fog void). XZ-only BY
+    DESIGN: the game's own cameras ride the mv_y bands above/below
+    the visible band (the DR dock camera 4.3 m above the walkway;
+    SPRFC02 z33/34 0.45 m above the mesh box still render 31-33%
+    bottom-third room content) — the LOOK direction is the test, not
+    the eye position or the y band.
+  FIX_ANG zones first, then the
   chase/road-family representatives (labeled `camMvType` — a chase
   camera is never static in-game; the entry is the settled camera
   with Harry walking the road axis; Harry's feet at the world ground

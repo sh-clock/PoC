@@ -1,0 +1,9 @@
+{
+ "phase2": {
+  "rooms_with_cameras": 376,
+  "entries": 700,
+  "look_fail": [],
+  "walkable_fail": [],
+  "index_fail": []
+ }
+}
