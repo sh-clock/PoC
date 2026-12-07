@@ -353,7 +353,8 @@ def vcFlipFromCamExclusionArea(in_x, in_z, hx, hz, eye_yaw_deg, area):
 def vcCamTgtMvVecIsFlipedFromCharaFront(zones, e, hx, hz, eye_yaw_deg,
                                         pre_x, pre_z):
     """vc_main.c:2360-2445 verbatim, INCLUDING the MARGE-road clamp
-    arbitration (:2393-2411) the tool omits — returns the post-push (x, z).
+    arbitration (:2393-2411, measured from pre_tgt_pos :2397 — the PRE-push
+    would-be target) — returns the post-push (x, z).
     The CHASE-family exclusion push runs once per C frame; the settled state
     is its fixed point, iterated to convergence here (the game re-runs the
     push every frame, so the settled state IS the fixed point — the map
@@ -518,7 +519,12 @@ def settled(zones, e, hx, hz, eye_yaw_deg, hy=0.0, side=+1, head_h=1.75,
             eye_x, eye_z = vcCamTgtMvVecIsFlipedFromCharaFront(
                 zones, e, hx, hz, eye_yaw_deg, eye[0], eye[2])
             d_raw = vwRet3DLength(eye_x - hx, 0.0, eye_z - hz)
-            iy2 = min(max(top_y - 0.4, e["lim_rd_min_hy"]), e["lim_rd_max_hy"])
+            # tgt_y = the maker's ideal vy (vc_main.c:2354: cam_tgt.vy +
+            # tgt_mv_vec->vy == ideal->vy, the flip leaves vy untouched,
+            # vcMakeBasicCamTgtMvVec:2287) — the :2174 CLAMP order again
+            iy2 = top_y - 0.4
+            iy2 = (e["lim_rd_min_hy"] if iy2 < e["lim_rd_min_hy"] else
+                   (e["lim_rd_max_hy"] if iy2 > e["lim_rd_max_hy"] else iy2))
             eye = (eye_x, vcAdjTgtMvVecYByCurNearRoad(e, iy2, d_raw, top_y),
                    eye_z)
     watch = vcMakeNormalWatchTgtPos(e, eye, hx, hz, hy, eye_yaw_deg,

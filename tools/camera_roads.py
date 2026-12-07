@@ -542,10 +542,11 @@ def _marge_candidates(entries, road, hx, hz):
 
 def _marge_clamp_road(cands, road, px, pz):
     """The MARGE clamp-road arbitration (vc_main.c:2399-2411): the nearest
-    candidate's rd (distance from the PUSHED point over the RD bounds,
+    candidate's rd (distance from the ARBITRATION POINT — pre_tgt_pos, the
+    pre-push would-be target, vc_main.c:2397 — over the RD bounds,
     can_ret_minus — merge roads report negative inside-depths — with the
     `min_sum_dist >= dist` LAST-tie, vc_main.c:1362); none -> the null
-    road; best dist > 0 (the pushed point outside every merge rd) -> the
+    road; best dist > 0 (the point outside every merge rd) -> the
     CURRENT road; dist <= 0 (contained) -> the found road."""
     best, best_d = None, float("inf")
     for e in cands:
@@ -810,14 +811,19 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
             # W86-b (audit B2): the CLAMP ROAD is the C's MARGE
             # arbitration (vc_main.c:2393-2411) — a VC_RD_MARGE_ROAD_F
             # road re-clamps into the nearest SAME-rd_type MARGE road's
-            # rd bounds measured from the PUSHED point (the near array at
-            # HARRY's position, VC_CHK_NEAREST_ROAD_TYPE, can_ret_minus
-            # via the MARGE flag, >= keeps the LAST tie): a road whose rd
-            # CONTAINS the pushed point (dist <= 0, merge-negatives
-            # included) wins, otherwise the current road; the null road
-            # (rd {3616, 480, 3616, 480} m — an inverted rect collapsing
-            # to its midpoint) is unreachable for a selected MARGE road
-            # (it is itself in the near array) but ported verbatim.
+            # rd bounds measured from pre_tgt_pos (vc_main.c:2397 — the
+            # PRE-push would-be target; at settle that is the current
+            # camera position within the <=3.7 cm per-frame step toward
+            # the ideal, vcMakeBasicCamTgtMvVec vc_main.c:2270-2279),
+            # i.e. (camx, camz) here — NOT the pushed point (the near
+            # array at HARRY's position, VC_CHK_NEAREST_ROAD_TYPE,
+            # can_ret_minus via the MARGE flag, >= keeps the LAST tie):
+            # a road whose rd CONTAINS the arbitration point (dist <= 0,
+            # merge-negatives included) wins, otherwise the current road;
+            # the null road (rd {3616, 480, 3616, 480} m — an inverted
+            # rect collapsing to its midpoint) is unreachable for a
+            # selected MARGE road (it is itself in the near array) but
+            # ported verbatim.
             merge = "VC_RD_MARGE_ROAD_F" in road.get("flags", "")
             marge_cands = _marge_candidates(entries, road, hx, hz) if merge \
                 else None
@@ -830,7 +836,7 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
                     break
                 nx = hx + desired * math.sin(tgt_ang)
                 nz = hz + desired * math.cos(tgt_ang)
-                use_rd = (_marge_clamp_road(marge_cands, road, nx, nz)
+                use_rd = (_marge_clamp_road(marge_cands, road, camx, camz)
                           if merge else road["rd"])
                 nx, nz = vc_adjust_xz_in_lim_area(nx, nz, use_rd)
                 if abs(nx - camx) < 1e-9 and abs(nz - camz) < 1e-9:
