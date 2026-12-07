@@ -254,3 +254,29 @@ emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
 
   anomaly: RSRFEFE 2 PLM instances skipped (DIRT1, DIRT2 — pos group 5) + RSRFEFF 1 (DIRT2 — pos group 13): the referenced objects exist in NO library of the rip (RSR_GLB.PLM carries only DIRT1_NE..DIRT4_NE; the prefix-stage candidates DIRT1_NE..DIRT4_NE have different signatures, so the tool refuses to guess). ENGINE-AUTHENTIC skip, not a ripper gap: Lm_ModelFind (decomp src/bodyprog/gfx/materials.c:353-384, 0x80056CB4) resolves placed-object names by EXACT 8-byte compare — COMPARE_FILENAMES compares the two u32 words of u_Filename (include/decomp/types.h:89-91) after StringCopy's strncpy(.,.,8) (materials.c:386-391) — so "DIRT1" (DIRT1\0\0\0) never matches "DIRT1_NE" (DIRT1_NE); on a miss WorldMap_ModelLocationFind returns WorldModelLocation_None (src/bodyprog/world/map.c:571-576 global PLM, :641-651 chunk PLMs) and the instance is never spawned. Both rooms load+render (degraded = those dirt decals only). RSR01FE/RSRFFFE also contain DIRT strings but resolve cleanly (0 skipped).
   anomaly: RSU01FF FLOOR4_I carries the water-family s_ModelHeader flags (B0=0 B4=2 — the engine draws it through func_80059D50/func_80059E34, waterAdd additive CLUT glow); exported with the class contract in the material extras (NOT the standard path) — informational, load+render OK, 0 validation errors.
+
+### Batch 8 — 24 rooms (2026-12-06, commit 0b188b3; log entry reconstructed 2026-12-07 by the W85 session — the batch-8 commit landed the GLBs + the ripper empty-cell fix with no recipe log entry)
+rooms: RSUFD02 RSUFD03 RSUFDFE RSUFE02 RSUFE03 RSUFF02 RSUFF03 RSUFF05 RSUFF06 RSUFFFF SC0000 SC0001 SC0002 SC0003 SC00FE SC00FF SC0100 SC0101 SC0102 SC0103 SC01FF SC0200 SC0201 SC0202
+emission: exit 0; re-emitted at the W85 session — all 24 GLBs BYTE-IDENTICAL to the committed files (deterministic); smoke re-verified: 22/24 load+render OK + 2 EXCLUDED (RSUFF05/RSUFF06, the zero-model anomaly below)
+  [mapLink] batch 8: 66 missing neighbor cells across 24 rooms
+  RSUFD02: 7 neighbors, 1 missing-cell(s): RSUFE01(dx+1,dz-1)
+  RSUFD03: 5 neighbors, 3 missing-cell(s): RSUFC04(dx-1,dz+1), RSUFD04(dx+0,dz+1), RSUFE04(dx+1,dz+1)
+  RSUFDFE: 1 neighbors, 7 missing-cell(s): RSUFCFD(dx-1,dz-1), RSUFCFF(dx-1,dz+1), RSUFDFD(dx+0,dz-1), RSUFDFF(dx+0,dz+1), RSUFEFD(dx+1,dz-1), RSUFEFE(dx+1,dz+0), RSUFEFF(dx+1,dz+1)
+  RSUFE02: 6 neighbors, 2 missing-cell(s): RSUFE01(dx+0,dz-1), RSUFF01(dx+1,dz-1)
+  RSUFE03: 5 neighbors, 3 missing-cell(s): RSUFD04(dx-1,dz+1), RSUFE04(dx+0,dz+1), RSUFF04(dx+1,dz+1)
+  RSUFF02: 3 neighbors, 5 missing-cell(s): RSUFE01(dx-1,dz-1), RSUFF01(dx+0,dz-1), RSU0001(dx+1,dz-1), RSU0002(dx+1,dz+0), RSU0003(dx+1,dz+1)
+  RSUFF03: 3 neighbors, 5 missing-cell(s): RSUFE04(dx-1,dz+1), RSUFF04(dx+0,dz+1), RSU0002(dx+1,dz-1), RSU0003(dx+1,dz+0), RSU0004(dx+1,dz+1)
+  RSUFF05: 1 neighbors, 7 missing-cell(s): RSUFE04(dx-1,dz-1), RSUFE05(dx-1,dz+0), RSUFE06(dx-1,dz+1), RSUFF04(dx+0,dz-1), RSU0004(dx+1,dz-1), RSU0005(dx+1,dz+0), RSU0006(dx+1,dz+1)
+  RSUFF06: 1 neighbors, 7 missing-cell(s): RSUFE05(dx-1,dz-1), RSUFE06(dx-1,dz+0), RSUFE07(dx-1,dz+1), RSUFF07(dx+0,dz+1), RSU0005(dx+1,dz-1), RSU0006(dx+1,dz+0), RSU0007(dx+1,dz+1)
+  RSUFFFF: 0 neighbors, 8 missing-cell(s): RSUFEFE(dx-1,dz-1), RSUFEFF(dx-1,dz+0), RSUFE00(dx-1,dz+1), RSUFFFE(dx+0,dz-1), RSUFF00(dx+0,dz+1), RSU00FE(dx+1,dz-1), RSU00FF(dx+1,dz+0), RSU0000(dx+1,dz+1)
+  SC0002: 7 neighbors, 1 missing-cell(s): SCFF03(dx-1,dz+1)
+  SC0003: 5 neighbors, 3 missing-cell(s): SCFF03(dx-1,dz+0), SC0004(dx+0,dz+1), SC0104(dx+1,dz+1)
+  SC00FE: 4 neighbors, 4 missing-cell(s): SCFFFD(dx-1,dz-1), SC00FD(dx+0,dz-1), SC01FD(dx+1,dz-1), SC01FE(dx+1,dz+0)
+  SC00FF: 7 neighbors, 1 missing-cell(s): SC01FE(dx+1,dz-1)
+  SC0100: 7 neighbors, 1 missing-cell(s): SC02FF(dx+1,dz-1)
+  SC0103: 5 neighbors, 3 missing-cell(s): SC0004(dx-1,dz+1), SC0104(dx+0,dz+1), SC0204(dx+1,dz+1)
+  SC01FF: 5 neighbors, 3 missing-cell(s): SC01FE(dx+0,dz-1), SC02FE(dx+1,dz-1), SC02FF(dx+1,dz+0)
+  SC0200: 6 neighbors, 2 missing-cell(s): SC02FF(dx+0,dz-1), SC03FF(dx+1,dz-1)
+
+  anomaly: RSUFF05/RSUFF06 are ZERO-MODEL IPDs (modelInfoCount == modelBufferCount == modelOrderSize == 0 — s_IpdHeader include/bodyprog/formats/ipd.h:168-170) with ZERO PLM objects: authentic RSU grid filler cells the engine loads and draws NOTHING for (WorldMap_ChunkInit map.c:659-702, 0x80042C3C loads the chunk with NO model-count gate; WorldMap_Draw's model walk map.c:1348/0x80044090 iterates modelOrder, which is empty, zero times). They stay in glbs_all as the authentic empty cells; the batch-8 ripper fix (tools/ipd2gltf.py v51 empty-cell branch) emits ONE identity root node so the GLB passes the loader's "no scene nodes" gate, but the consumer loader still rejects it at the NEXT gate — "GLB has no drawable meshes" (src/sh1_sh1x_ot.c:214-218, the v43 E-03-3 quiet contract) — a LOADER contract, not engine behavior: the mapLink neighbor probe (sh1x_load_neighbors -> scene_load_glb_q quiet) treats the present-but-unloadable GLB as the same SILENT NO-OP as a missing file, so seamless streaming is unaffected. EXCLUDED from the smoke-all-loadable contract (no geometry exists to emit; fabricating a mesh would be a fidelity lie). The rip's third zero-model IPD, ER02FC, is shipped (glbs_v33) and passes the smoke — its drawable geometry is its 4 PLM object types (REAL_HID/URA_HIDE/UNDER_HI/BABY_HID).
+  anomaly: SC0100/SC0103 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, both load+render OK.
