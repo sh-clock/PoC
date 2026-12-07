@@ -254,3 +254,108 @@ emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
 
   anomaly: RSRFEFE 2 PLM instances skipped (DIRT1, DIRT2 — pos group 5) + RSRFEFF 1 (DIRT2 — pos group 13): the referenced objects exist in NO library of the rip (RSR_GLB.PLM carries only DIRT1_NE..DIRT4_NE; the prefix-stage candidates DIRT1_NE..DIRT4_NE have different signatures, so the tool refuses to guess). ENGINE-AUTHENTIC skip, not a ripper gap: Lm_ModelFind (decomp src/bodyprog/gfx/materials.c:353-384, 0x80056CB4) resolves placed-object names by EXACT 8-byte compare — COMPARE_FILENAMES compares the two u32 words of u_Filename (include/decomp/types.h:89-91) after StringCopy's strncpy(.,.,8) (materials.c:386-391) — so "DIRT1" (DIRT1\0\0\0) never matches "DIRT1_NE" (DIRT1_NE); on a miss WorldMap_ModelLocationFind returns WorldModelLocation_None (src/bodyprog/world/map.c:571-576 global PLM, :641-651 chunk PLMs) and the instance is never spawned. Both rooms load+render (degraded = those dirt decals only). RSR01FE/RSRFFFE also contain DIRT strings but resolve cleanly (0 skipped).
   anomaly: RSU01FF FLOOR4_I carries the water-family s_ModelHeader flags (B0=0 B4=2 — the engine draws it through func_80059D50/func_80059E34, waterAdd additive CLUT glow); exported with the class contract in the material extras (NOT the standard path) — informational, load+render OK, 0 validation errors.
+
+### Batch 8 — 24 rooms (2026-12-06, commit 0b188b3; log entry reconstructed 2026-12-07 by the W85 session — the batch-8 commit landed the GLBs + the ripper empty-cell fix with no recipe log entry)
+rooms: RSUFD02 RSUFD03 RSUFDFE RSUFE02 RSUFE03 RSUFF02 RSUFF03 RSUFF05 RSUFF06 RSUFFFF SC0000 SC0001 SC0002 SC0003 SC00FE SC00FF SC0100 SC0101 SC0102 SC0103 SC01FF SC0200 SC0201 SC0202
+emission: exit 0; re-emitted at the W85 session — all 24 GLBs BYTE-IDENTICAL to the committed files (deterministic); smoke re-verified: 22/24 load+render OK + 2 EXCLUDED (RSUFF05/RSUFF06, the zero-model anomaly below)
+  [mapLink] batch 8: 66 missing neighbor cells across 24 rooms
+  RSUFD02: 7 neighbors, 1 missing-cell(s): RSUFE01(dx+1,dz-1)
+  RSUFD03: 5 neighbors, 3 missing-cell(s): RSUFC04(dx-1,dz+1), RSUFD04(dx+0,dz+1), RSUFE04(dx+1,dz+1)
+  RSUFDFE: 1 neighbors, 7 missing-cell(s): RSUFCFD(dx-1,dz-1), RSUFCFF(dx-1,dz+1), RSUFDFD(dx+0,dz-1), RSUFDFF(dx+0,dz+1), RSUFEFD(dx+1,dz-1), RSUFEFE(dx+1,dz+0), RSUFEFF(dx+1,dz+1)
+  RSUFE02: 6 neighbors, 2 missing-cell(s): RSUFE01(dx+0,dz-1), RSUFF01(dx+1,dz-1)
+  RSUFE03: 5 neighbors, 3 missing-cell(s): RSUFD04(dx-1,dz+1), RSUFE04(dx+0,dz+1), RSUFF04(dx+1,dz+1)
+  RSUFF02: 3 neighbors, 5 missing-cell(s): RSUFE01(dx-1,dz-1), RSUFF01(dx+0,dz-1), RSU0001(dx+1,dz-1), RSU0002(dx+1,dz+0), RSU0003(dx+1,dz+1)
+  RSUFF03: 3 neighbors, 5 missing-cell(s): RSUFE04(dx-1,dz+1), RSUFF04(dx+0,dz+1), RSU0002(dx+1,dz-1), RSU0003(dx+1,dz+0), RSU0004(dx+1,dz+1)
+  RSUFF05: 1 neighbors, 7 missing-cell(s): RSUFE04(dx-1,dz-1), RSUFE05(dx-1,dz+0), RSUFE06(dx-1,dz+1), RSUFF04(dx+0,dz-1), RSU0004(dx+1,dz-1), RSU0005(dx+1,dz+0), RSU0006(dx+1,dz+1)
+  RSUFF06: 1 neighbors, 7 missing-cell(s): RSUFE05(dx-1,dz-1), RSUFE06(dx-1,dz+0), RSUFE07(dx-1,dz+1), RSUFF07(dx+0,dz+1), RSU0005(dx+1,dz-1), RSU0006(dx+1,dz+0), RSU0007(dx+1,dz+1)
+  RSUFFFF: 0 neighbors, 8 missing-cell(s): RSUFEFE(dx-1,dz-1), RSUFEFF(dx-1,dz+0), RSUFE00(dx-1,dz+1), RSUFFFE(dx+0,dz-1), RSUFF00(dx+0,dz+1), RSU00FE(dx+1,dz-1), RSU00FF(dx+1,dz+0), RSU0000(dx+1,dz+1)
+  SC0002: 7 neighbors, 1 missing-cell(s): SCFF03(dx-1,dz+1)
+  SC0003: 5 neighbors, 3 missing-cell(s): SCFF03(dx-1,dz+0), SC0004(dx+0,dz+1), SC0104(dx+1,dz+1)
+  SC00FE: 4 neighbors, 4 missing-cell(s): SCFFFD(dx-1,dz-1), SC00FD(dx+0,dz-1), SC01FD(dx+1,dz-1), SC01FE(dx+1,dz+0)
+  SC00FF: 7 neighbors, 1 missing-cell(s): SC01FE(dx+1,dz-1)
+  SC0100: 7 neighbors, 1 missing-cell(s): SC02FF(dx+1,dz-1)
+  SC0103: 5 neighbors, 3 missing-cell(s): SC0004(dx-1,dz+1), SC0104(dx+0,dz+1), SC0204(dx+1,dz+1)
+  SC01FF: 5 neighbors, 3 missing-cell(s): SC01FE(dx+0,dz-1), SC02FE(dx+1,dz-1), SC02FF(dx+1,dz+0)
+  SC0200: 6 neighbors, 2 missing-cell(s): SC02FF(dx+0,dz-1), SC03FF(dx+1,dz-1)
+
+  anomaly: RSUFF05/RSUFF06 are ZERO-MODEL IPDs (modelInfoCount == modelBufferCount == modelOrderSize == 0 — s_IpdHeader include/bodyprog/formats/ipd.h:168-170) with ZERO PLM objects: authentic RSU grid filler cells the engine loads and draws NOTHING for (WorldMap_ChunkInit map.c:659-702, 0x80042C3C loads the chunk with NO model-count gate; WorldMap_Draw's model walk map.c:1348/0x80044090 iterates modelOrder, which is empty, zero times). They stay in glbs_all as the authentic empty cells; the batch-8 ripper fix (tools/ipd2gltf.py v51 empty-cell branch) emits ONE identity root node so the GLB passes the loader's "no scene nodes" gate, but the consumer loader still rejects it at the NEXT gate — "GLB has no drawable meshes" (src/sh1_sh1x_ot.c:214-218, the v43 E-03-3 quiet contract) — a LOADER contract, not engine behavior: the mapLink neighbor probe (sh1x_load_neighbors -> scene_load_glb_q quiet) treats the present-but-unloadable GLB as the same SILENT NO-OP as a missing file, so seamless streaming is unaffected. EXCLUDED from the smoke-all-loadable contract (no geometry exists to emit; fabricating a mesh would be a fidelity lie). The rip's third zero-model IPD, ER02FC, is shipped (glbs_v33) and passes the smoke — its drawable geometry is its 4 PLM object types (REAL_HID/URA_HIDE/UNDER_HI/BABY_HID).
+  anomaly: SC0100/SC0103 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, both load+render OK.
+
+### Batch 9 — 24 rooms (2026-12-07T00:36:27Z)
+rooms: SC0203 SC0300 SC0301 SC0302 SC0303 SC0304 SCFC00 SCFC01 SCFC02 SCFC03 SCFCFE SCFD01 SCFD02 SCFD03 SCFDFE SCFE01 SCFE02 SCFE03 SCFEFE SCFEFF SCFF00 SCFF01 SCFF02 SCFF04
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 9: 70 missing neighbor cells across 24 rooms
+  SC0203: 6 neighbors, 2 missing-cell(s): SC0104(dx-1,dz+1), SC0204(dx+0,dz+1)
+  SC0300: 3 neighbors, 5 missing-cell(s): SC02FF(dx-1,dz-1), SC03FF(dx+0,dz-1), SC04FF(dx+1,dz-1), SC0400(dx+1,dz+0), SC0401(dx+1,dz+1)
+  SC0301: 5 neighbors, 3 missing-cell(s): SC0400(dx+1,dz-1), SC0401(dx+1,dz+0), SC0402(dx+1,dz+1)
+  SC0302: 5 neighbors, 3 missing-cell(s): SC0401(dx+1,dz-1), SC0402(dx+1,dz+0), SC0403(dx+1,dz+1)
+  SC0303: 4 neighbors, 4 missing-cell(s): SC0204(dx-1,dz+1), SC0402(dx+1,dz-1), SC0403(dx+1,dz+0), SC0404(dx+1,dz+1)
+  SC0304: 2 neighbors, 6 missing-cell(s): SC0204(dx-1,dz+0), SC0205(dx-1,dz+1), SC0305(dx+0,dz+1), SC0403(dx+1,dz-1), SC0404(dx+1,dz+0), SC0405(dx+1,dz+1)
+  SCFC00: 3 neighbors, 5 missing-cell(s): SCFBFF(dx-1,dz-1), SCFB00(dx-1,dz+0), SCFB01(dx-1,dz+1), SCFCFF(dx+0,dz-1), SCFDFF(dx+1,dz-1)
+  SCFC01: 5 neighbors, 3 missing-cell(s): SCFB00(dx-1,dz-1), SCFB01(dx-1,dz+0), SCFB02(dx-1,dz+1)
+  SCFC02: 5 neighbors, 3 missing-cell(s): SCFB01(dx-1,dz-1), SCFB02(dx-1,dz+0), SCFB03(dx-1,dz+1)
+  SCFC03: 3 neighbors, 5 missing-cell(s): SCFB02(dx-1,dz-1), SCFB03(dx-1,dz+0), SCFB04(dx-1,dz+1), SCFC04(dx+0,dz+1), SCFD04(dx+1,dz+1)
+  SCFCFE: 1 neighbors, 7 missing-cell(s): SCFBFD(dx-1,dz-1), SCFBFE(dx-1,dz+0), SCFBFF(dx-1,dz+1), SCFCFD(dx+0,dz-1), SCFCFF(dx+0,dz+1), SCFDFD(dx+1,dz-1), SCFDFF(dx+1,dz+1)
+  SCFD03: 5 neighbors, 3 missing-cell(s): SCFC04(dx-1,dz+1), SCFD04(dx+0,dz+1), SCFE04(dx+1,dz+1)
+  SCFDFE: 3 neighbors, 5 missing-cell(s): SCFCFD(dx-1,dz-1), SCFCFF(dx-1,dz+1), SCFDFD(dx+0,dz-1), SCFDFF(dx+0,dz+1), SCFEFD(dx+1,dz-1)
+  SCFE02: 7 neighbors, 1 missing-cell(s): SCFF03(dx+1,dz+1)
+  SCFE03: 5 neighbors, 3 missing-cell(s): SCFD04(dx-1,dz+1), SCFE04(dx+0,dz+1), SCFF03(dx+1,dz+0)
+  SCFEFE: 4 neighbors, 4 missing-cell(s): SCFDFD(dx-1,dz-1), SCFDFF(dx-1,dz+1), SCFEFD(dx+0,dz-1), SCFFFD(dx+1,dz-1)
+  SCFEFF: 7 neighbors, 1 missing-cell(s): SCFDFF(dx-1,dz+0)
+  SCFF02: 7 neighbors, 1 missing-cell(s): SCFF03(dx+0,dz+1)
+  SCFF04: 2 neighbors, 6 missing-cell(s): SCFE04(dx-1,dz+0), SCFE05(dx-1,dz+1), SCFF03(dx+0,dz-1), SCFF05(dx+0,dz+1), SC0004(dx+1,dz+0), SC0005(dx+1,dz+1)
+
+  anomaly: SC0203/SC0302/SCFC00/SCFC03/SCFE02/SCFE03/SCFF01 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
+
+### Batch 10 — 24 rooms (2026-12-07T00:42:02Z)
+rooms: SCFFFE SCFFFF SPR0000 SPR0001 SPR0002 SPR00FD SPR00FE SPR00FF SPR03FF SPRFA00 SPRFA02 SPRFAFF SPRFB00 SPRFBFF SPRFC00 SPRFC02 SPRFCFD SPRFCFE SPRFCFF SPRFD00 SPRFD02 SPRFDFD SPRFDFE SPRFDFF
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 10: 87 missing neighbor cells across 24 rooms
+  SCFFFE: 5 neighbors, 3 missing-cell(s): SCFEFD(dx-1,dz-1), SCFFFD(dx+0,dz-1), SC00FD(dx+1,dz-1)
+  SPR0000: 5 neighbors, 3 missing-cell(s): SPR01FF(dx+1,dz-1), SPR0100(dx+1,dz+0), SPR0101(dx+1,dz+1)
+  SPR0001: 5 neighbors, 3 missing-cell(s): SPR0100(dx+1,dz-1), SPR0101(dx+1,dz+0), SPR0102(dx+1,dz+1)
+  SPR0002: 3 neighbors, 5 missing-cell(s): SPRFF03(dx-1,dz+1), SPR0003(dx+0,dz+1), SPR0101(dx+1,dz-1), SPR0102(dx+1,dz+0), SPR0103(dx+1,dz+1)
+  SPR00FD: 3 neighbors, 5 missing-cell(s): SPRFFFC(dx-1,dz-1), SPR00FC(dx+0,dz-1), SPR01FC(dx+1,dz-1), SPR01FD(dx+1,dz+0), SPR01FE(dx+1,dz+1)
+  SPR00FE: 5 neighbors, 3 missing-cell(s): SPR01FD(dx+1,dz-1), SPR01FE(dx+1,dz+0), SPR01FF(dx+1,dz+1)
+  SPR00FF: 5 neighbors, 3 missing-cell(s): SPR01FE(dx+1,dz-1), SPR01FF(dx+1,dz+0), SPR0100(dx+1,dz+1)
+  SPR03FF: 0 neighbors, 8 missing-cell(s): SPR02FE(dx-1,dz-1), SPR02FF(dx-1,dz+0), SPR0200(dx-1,dz+1), SPR03FE(dx+0,dz-1), SPR0300(dx+0,dz+1), SPR04FE(dx+1,dz-1), SPR04FF(dx+1,dz+0), SPR0400(dx+1,dz+1)
+  SPRFA00: 3 neighbors, 5 missing-cell(s): SPRF9FF(dx-1,dz-1), SPRF900(dx-1,dz+0), SPRF901(dx-1,dz+1), SPRFA01(dx+0,dz+1), SPRFB01(dx+1,dz+1)
+  SPRFA02: 0 neighbors, 8 missing-cell(s): SPRF901(dx-1,dz-1), SPRF902(dx-1,dz+0), SPRF903(dx-1,dz+1), SPRFA01(dx+0,dz-1), SPRFA03(dx+0,dz+1), SPRFB01(dx+1,dz-1), SPRFB02(dx+1,dz+0), SPRFB03(dx+1,dz+1)
+  SPRFAFF: 3 neighbors, 5 missing-cell(s): SPRF9FE(dx-1,dz-1), SPRF9FF(dx-1,dz+0), SPRF900(dx-1,dz+1), SPRFAFE(dx+0,dz-1), SPRFBFE(dx+1,dz-1)
+  SPRFB00: 5 neighbors, 3 missing-cell(s): SPRFA01(dx-1,dz+1), SPRFB01(dx+0,dz+1), SPRFC01(dx+1,dz+1)
+  SPRFBFF: 6 neighbors, 2 missing-cell(s): SPRFAFE(dx-1,dz-1), SPRFBFE(dx+0,dz-1)
+  SPRFC00: 5 neighbors, 3 missing-cell(s): SPRFB01(dx-1,dz+1), SPRFC01(dx+0,dz+1), SPRFD01(dx+1,dz+1)
+  SPRFC02: 1 neighbors, 7 missing-cell(s): SPRFB01(dx-1,dz-1), SPRFB02(dx-1,dz+0), SPRFB03(dx-1,dz+1), SPRFC01(dx+0,dz-1), SPRFC03(dx+0,dz+1), SPRFD01(dx+1,dz-1), SPRFD03(dx+1,dz+1)
+  SPRFCFD: 3 neighbors, 5 missing-cell(s): SPRFBFC(dx-1,dz-1), SPRFBFD(dx-1,dz+0), SPRFBFE(dx-1,dz+1), SPRFCFC(dx+0,dz-1), SPRFDFC(dx+1,dz-1)
+  SPRFCFE: 6 neighbors, 2 missing-cell(s): SPRFBFD(dx-1,dz-1), SPRFBFE(dx-1,dz+0)
+  SPRFCFF: 7 neighbors, 1 missing-cell(s): SPRFBFE(dx-1,dz-1)
+  SPRFD00: 5 neighbors, 3 missing-cell(s): SPRFC01(dx-1,dz+1), SPRFD01(dx+0,dz+1), SPRFE01(dx+1,dz+1)
+  SPRFD02: 1 neighbors, 7 missing-cell(s): SPRFC01(dx-1,dz-1), SPRFC03(dx-1,dz+1), SPRFD01(dx+0,dz-1), SPRFD03(dx+0,dz+1), SPRFE01(dx+1,dz-1), SPRFE02(dx+1,dz+0), SPRFE03(dx+1,dz+1)
+  SPRFDFD: 5 neighbors, 3 missing-cell(s): SPRFCFC(dx-1,dz-1), SPRFDFC(dx+0,dz-1), SPRFEFC(dx+1,dz-1)
+
+### Batch 11 — 24 rooms (2026-12-07T00:50:47Z)
+rooms: SPRFE00 SPRFEFD SPRFEFE SPRFEFF SPRFF00 SPRFF01 SPRFF02 SPRFFFD SPRFFFE SPRFFFF SPU0000 SPU0001 SPU0002 SPU00FF SPU0101 SPU0203 SPU02FD SPU0303 SPU03FF SPU05FF SPUFA02 SPUFC00 SPUFC02 SPUFCFD
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 11: 92 missing neighbor cells across 24 rooms
+  SPRFE00: 6 neighbors, 2 missing-cell(s): SPRFD01(dx-1,dz+1), SPRFE01(dx+0,dz+1)
+  SPRFEFD: 5 neighbors, 3 missing-cell(s): SPRFDFC(dx-1,dz-1), SPRFEFC(dx+0,dz-1), SPRFFFC(dx+1,dz-1)
+  SPRFF00: 7 neighbors, 1 missing-cell(s): SPRFE01(dx-1,dz+1)
+  SPRFF01: 6 neighbors, 2 missing-cell(s): SPRFE01(dx-1,dz+0), SPRFE02(dx-1,dz+1)
+  SPRFF02: 3 neighbors, 5 missing-cell(s): SPRFE01(dx-1,dz-1), SPRFE02(dx-1,dz+0), SPRFE03(dx-1,dz+1), SPRFF03(dx+0,dz+1), SPR0003(dx+1,dz+1)
+  SPRFFFD: 5 neighbors, 3 missing-cell(s): SPRFEFC(dx-1,dz-1), SPRFFFC(dx+0,dz-1), SPR00FC(dx+1,dz-1)
+  SPU0000: 7 neighbors, 1 missing-cell(s): SPU01FF(dx+1,dz-1)
+  SPU0001: 7 neighbors, 1 missing-cell(s): SPU0102(dx+1,dz+1)
+  SPU0002: 4 neighbors, 4 missing-cell(s): SPUFF03(dx-1,dz+1), SPU0003(dx+0,dz+1), SPU0102(dx+1,dz+0), SPU0103(dx+1,dz+1)
+  SPU00FF: 4 neighbors, 4 missing-cell(s): SPUFFFE(dx-1,dz-1), SPU00FE(dx+0,dz-1), SPU01FE(dx+1,dz-1), SPU01FF(dx+1,dz+0)
+  SPU0101: 4 neighbors, 4 missing-cell(s): SPU0102(dx+0,dz+1), SPU0200(dx+1,dz-1), SPU0201(dx+1,dz+0), SPU0202(dx+1,dz+1)
+  SPU0203: 1 neighbors, 7 missing-cell(s): SPU0102(dx-1,dz-1), SPU0103(dx-1,dz+0), SPU0104(dx-1,dz+1), SPU0202(dx+0,dz-1), SPU0204(dx+0,dz+1), SPU0302(dx+1,dz-1), SPU0304(dx+1,dz+1)
+  SPU02FD: 1 neighbors, 7 missing-cell(s): SPU01FC(dx-1,dz-1), SPU01FD(dx-1,dz+0), SPU01FE(dx-1,dz+1), SPU02FC(dx+0,dz-1), SPU02FE(dx+0,dz+1), SPU03FC(dx+1,dz-1), SPU03FE(dx+1,dz+1)
+  SPU0303: 1 neighbors, 7 missing-cell(s): SPU0202(dx-1,dz-1), SPU0204(dx-1,dz+1), SPU0302(dx+0,dz-1), SPU0304(dx+0,dz+1), SPU0402(dx+1,dz-1), SPU0403(dx+1,dz+0), SPU0404(dx+1,dz+1)
+  SPU03FF: 0 neighbors, 8 missing-cell(s): SPU02FE(dx-1,dz-1), SPU02FF(dx-1,dz+0), SPU0200(dx-1,dz+1), SPU03FE(dx+0,dz-1), SPU0300(dx+0,dz+1), SPU04FE(dx+1,dz-1), SPU04FF(dx+1,dz+0), SPU0400(dx+1,dz+1)
+  SPU05FF: 0 neighbors, 8 missing-cell(s): SPU04FE(dx-1,dz-1), SPU04FF(dx-1,dz+0), SPU0400(dx-1,dz+1), SPU05FE(dx+0,dz-1), SPU0500(dx+0,dz+1), SPU06FE(dx+1,dz-1), SPU06FF(dx+1,dz+0), SPU0600(dx+1,dz+1)
+  SPUFA02: 0 neighbors, 8 missing-cell(s): SPUF901(dx-1,dz-1), SPUF902(dx-1,dz+0), SPUF903(dx-1,dz+1), SPUFA01(dx+0,dz-1), SPUFA03(dx+0,dz+1), SPUFB01(dx+1,dz-1), SPUFB02(dx+1,dz+0), SPUFB03(dx+1,dz+1)
+  SPUFC00: 3 neighbors, 5 missing-cell(s): SPUFBFF(dx-1,dz-1), SPUFB00(dx-1,dz+0), SPUFB01(dx-1,dz+1), SPUFC01(dx+0,dz+1), SPUFD01(dx+1,dz+1)
+  SPUFC02: 1 neighbors, 7 missing-cell(s): SPUFB01(dx-1,dz-1), SPUFB02(dx-1,dz+0), SPUFB03(dx-1,dz+1), SPUFC01(dx+0,dz-1), SPUFC03(dx+0,dz+1), SPUFD01(dx+1,dz-1), SPUFD03(dx+1,dz+1)
+  SPUFCFD: 3 neighbors, 5 missing-cell(s): SPUFBFC(dx-1,dz-1), SPUFBFD(dx-1,dz+0), SPUFBFE(dx-1,dz+1), SPUFCFC(dx+0,dz-1), SPUFDFC(dx+1,dz-1)
+  anomaly: SPRFEFE 5 PLM instances skipped (PIPE3 — pos groups 10/12/16/18), export marked DEGRADED by the ripper. ENGINE-AUTHENTIC skip, not a ripper gap: the PIPE3 modelInfo isExternal=1 (SH1X modelInfos), so WorldMap_ModelLinkObjectLists (map.c:1262-1290, 0x80043E50) resolves it ONLY against the external array = [&g_WorldMapWork.globalPlm.lmHdr], count 1 (WorldMap_ChunkInit map.c:698-700 -> WorldMap_ChunkPropertiesSet map.c:1184) — for an SPR room that is the area global SPR_GLB.PLM (MAP_INFOS map_info.c:519 FILE_BG_SPR_GLB_PLM), which carries PIPE1/PIPE2 but NO "PIPE3" (exact 8-byte COMPARE_FILENAMES, LmHeader_ModelHeaderSearch map.c:1292-1311). The 4 candidates the ripper found (EMB:SPRFDFD, EMB:SPU03FF, EMB:SPUFD04, EMB:SPUFDFD — 3 distinct signatures) live in OTHER rooms embedded libraries, which the engine never searches for an external reference; the ripper refuses to guess (conservative) and the skipped instances match hardware (modelHdr NULL -> WorldMap_Draw map.c:1408-1412 skips the instance). Room loads+renders (degraded = those 5 pipe props only).
+  anomaly: SPU05FF references texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, load+render OK.
