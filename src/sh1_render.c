@@ -1618,7 +1618,8 @@ typedef struct {
     int sheet;                            /* W82: 0 = FIRE sheet, 1 = GLASS sheet
                                              * (g_glassTexIdx / g_glassTexClut[16],
                                              * the 64x64 shard grid; the blend is
-                                             * the glass tpage's ABR-1 = B + F/2)
+                                             * the glass tpage 0x2D's ABR-1 = B + F
+                                             * — the W87-c correction, see glass_abr)
                                              * W83: 2 = the ACID sheet (g_acidTexIdx /
                                              * g_acidTexClut[clutRow], the BLOOD.TIM
                                              * 2x2 glob grid, 2 clut rows), 3 = the
