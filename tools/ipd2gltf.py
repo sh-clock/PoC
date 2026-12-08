@@ -1641,7 +1641,7 @@ _PROP_ANIMS = {
     # g_WorldObject0[1] = UMA2_HID (phase i*4096/3), i>=6 ride
     # g_WorldObject0[0] = UMA1_HID (phase i*2048+2048) — the MODEL split
     # is per the WorldObjects_Add(&g_WorldObject0[var_a0_2]) index at
-    # :3641 (var_a0_2 = 1 for i<6, 0 for i>=6).
+    # :3637 (var_a0_2 = 1 for i<6, 0 for i>=6).
     "MAP6_S04": [
         {"object": "UMA2_HID", "driver": "sineBob",
          "attach": "tag-manifest",
@@ -1653,20 +1653,20 @@ _PROP_ANIMS = {
                          [0, 277.470703125, 0], [0, 15.029296875, 0],
                          [0, 195.029296875, 0], [0, 0.0, 0]],
          "phaseFormula": "Math_Sin((D_800ED5B6*4) + (Q12(1.0f)*i)/3) — "
-                 "map6_s04_2.c:3628 (the i<6 branch; var_a0_2=1 -> "
-                 "g_WorldObject0[1] = UMA2_HID, :3430/:3641)",
+                 "map6_s04_2.c:3624 (the i<6 branch; var_a0_2=1 -> "
+                 "g_WorldObject0[1] = UMA2_HID, :3427/:3637)",
          "phasePerInst": [0, 1365, 2730, 4096, 5461, 6826],
          "bobDiv": 5, "angleMul": 4, "carousel": "D_800ED5B6",
          "speedSrc": "D_800EBA30 (0) + D_800ED5B4 (0; -0x7A=-122 after "
-                     "Cybil, map6_s04_2.c:2611) - BOTH terms add each tick "
-                     "(3549-3550), then &0xFFF",
+                     "Cybil, map6_s04_2.c:2612) - BOTH terms add each tick "
+                     "(3550-3551), then &0xFFF",
          "data": "posPerInst/rot0PerInst = D_800EBAAC/EBAD4/EBAFC[0..5] "
                  "decoded VERBATIM from VIN/MAP6_S04.BIN (overlay base "
                  "0x800C9578; the offsets + the base (20,0,100) "
                  "Q12, map6_s04_2.c:3617-3618/3420-3422)",
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3430, 3619-3648, 3553-3554, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3427, 3615-3645, 3550-3551, 3546"},
         {"object": "UMA1_HID", "driver": "sineBob",
          "attach": "tag-manifest",
          "count": 4, "instRange": [6, 9],
@@ -1674,88 +1674,89 @@ _PROP_ANIMS = {
                         [19.2, 0.0, 96.95], [17.0, 0.0, 100.8]],
          "rot0PerInst": [[0, 0.0, 0], [0, 0.0, 0], [0, 0.0, 0], [0, 0.0, 0]],
          "phaseFormula": "Math_Sin((D_800ED5B6*4) + (Q12(1.0f)*i)/2 + "
-                 "Q12(0.5f)) — map6_s04_2.c:3634-3635 (the i>=6 branch; "
-                 "var_a0_2=0 -> g_WorldObject0[0] = UMA1_HID, :3429/:3641)",
+                 "Q12(0.5f)) — map6_s04_2.c:3630-3631 (the i>=6 branch; "
+                 "var_a0_2=0 -> g_WorldObject0[0] = UMA1_HID, :3426/:3637)",
          "phasePerInst": [14336, 16384, 18432, 20480],
          "bobDiv": 5, "angleMul": 4, "carousel": "D_800ED5B6",
          "speedSrc": "D_800EBA30 (0) + D_800ED5B4 (0; -0x7A=-122 after "
-                     "Cybil, map6_s04_2.c:2611) - BOTH terms add each tick "
-                     "(3549-3550), then &0xFFF",
+                     "Cybil, map6_s04_2.c:2612) - BOTH terms add each tick "
+                     "(3550-3551), then &0xFFF",
          "data": "posPerInst/rot0PerInst = D_800EBAAC/EBAD4/EBAFC[6..9] "
                  "decoded VERBATIM from VIN/MAP6_S04.BIN (overlay base "
                  "0x800C9578; the offsets + the base (20,0,100) "
                  "Q12, map6_s04_2.c:3617-3618/3420-3422)",
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3429, 3619-3648, 3553-3554, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3426, 3615-3645, 3550-3551, 3546"},
         {"object": "MGR_KOYA", "pos": [20.0, 1.0, 100.0],
          "rot0": [0, 0, 0], "driver": "carouselSpin",
          "radius": 8.0, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3650-3697, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3648-3660, 3546"},
         {"object": "MGR_STR_", "pos": [20.0, 1.0, 100.0],
          "rot0": [0, 11.25, 0], "driver": "carouselSpin",
          "rotOffsetDeg": 11.25,
          "rotFormula": "rot.vy = D_800ED5B6 + Q12_ANGLE(11.25) — same pos "
-                "as MGR_KOYA (map6_s04_2.c:3662-3664)",
+                "as MGR_KOYA (map6_s04_2.c:3658-3660)",
          "radius": 8.0, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3432, 3662-3664, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3429, 3658-3660, 3546"},
         {"object": "SAKU2_BA", "pos": [20.0, -0.3, 100.0],
          "rot0": [0, 90.0, 0], "driver": "carouselSpin",
          "rotOffsetDeg": 90.0,
          "rotFormula": "rot.vy = D_800ED5B6 + Q12_ANGLE(90) — the i==0 "
-                "spoke of the 8-spoke fence ring (map6_s04_2.c:3667-3693); "
-                "added at the HUB pos (20,-0.3,100), the ring sectors "
-                "(radius 7.5) live in the model geometry",
+                "spoke of the 8-spoke fence ring (the i==0 add at "
+                "map6_s04_2.c:3689); added at the HUB pos (20,-0.3,100), "
+                "the ring sectors (radius 7.5) live in the model geometry",
          "radius": 7.5, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3433, 3667-3693, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3430, 3666-3692, 3546"},
         {"object": "SAK_POL_", "pos": [20.0, 0.0, 100.0],
          "rot0": [0, 90.0, 0], "driver": "carouselSpin",
          "count": 7, "instRange": [1, 7],
          "rotStepDeg": 45.0,
          "rotFormula": "rot.vy = D_800ED5B6 + Q12_ANGLE(90) + i*Q12_ANGLE(45) "
-                "for the 7 fence-pole sectors i=1..7 (map6_s04_2.c:3670-3697; "
-                "the 8th sector, i==0, is the SAKU2_BA gate); pos.y=0 from "
-                "the 2nd add on (:3695), all added at the HUB pos (20,0,100)",
+                "for the 7 fence-pole sectors i=1..7 (the add loop "
+                "map6_s04_2.c:3675-3691, the SAK_POL_ add at :3685; the "
+                "8th sector, i==0, is the SAKU2_BA gate at :3689); pos.y=0 "
+                "from the 2nd add on (:3692), all added at the HUB pos (20,0,100)",
          "posPerInst": [[20.0, 0.0, 100.0]] * 7,
          "radius": 7.5, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3434, 3670-3697, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3431, 3675-3691, 3546"},
         {"object": "MGR_DRL_", "pos": [20.0, 0.0, 100.0],
          "rot0": [0, 0, 0], "driver": "carouselSpin",
          "count": 4, "rotStepDeg": 90.0,
          "rotFormula": "rot.vy = D_800ED5B6 + i*Q12_ANGLE(90) — 4 doll "
-                "adds (map6_s04_2.c:3699-3720), each ALSO adds DRL2_ILI; "
+                "adds (map6_s04_2.c:3705-3713), each ALSO adds DRL2_ILI; "
                 "both models added at &D_800ED740 = (20,0,100) (the hub "
                 "pos; the 0.8 ring is only the visibility AABB)",
          "posPerInst": [[20.0, 0.0, 100.0]] * 4,
          "radius": 0.8, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3436, 3699-3720, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3433, 3705-3713, 3546"},
         {"object": "DRL2_ILI", "pos": [20.0, 0.0, 100.0],
          "rot0": [0, 0, 0], "driver": "carouselSpin",
          "count": 4, "rotStepDeg": 90.0,
          "rotFormula": "rot.vy = D_800ED5B6 + i*Q12_ANGLE(90) — 4 adds "
                 "paired with MGR_DRL_ at the same pose "
-                "(map6_s04_2.c:3714-3716)",
+                "(map6_s04_2.c:3712-3713)",
          "posPerInst": [[20.0, 0.0, 100.0]] * 4,
          "radius": 0.8, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3437, 3699-3720, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3434, 3705-3713, 3546"},
         {"object": "CHAIR_HI", "pos": [22.8, 0.0, 96.6],
          "rot0": [0, -42.28, 0], "driver": "cutscene",
          "cutscene": "STATIC carousel chair (Math_SetSVectorFastSum rot "
                 "y 0xFE1F = -481 raw q3.12; drawn while D_800ED5B8 == 0 — "
                 "vanishes after the AMUSE1 case 21)",
-         "src": "map6_s04_2.c:3722-3731"},
+         "src": "map6_s04_2.c:3719-3728"},
         {"object": "FW1_BACK", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel",
          "rateRaw": 186413, "rateDegPS": 4.0, "wrapRaw": 1258291,
@@ -1768,8 +1769,8 @@ _PROP_ANIMS = {
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3439, 3735-3846"},
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3436, 3732-3843"},
         {"object": "FW2_BACK", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel",
          "rateRaw": 186413, "rateDegPS": 4.0, "wrapRaw": 1258291,
@@ -1779,8 +1780,8 @@ _PROP_ANIMS = {
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3440, 3817-3827 (all three backing models "
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3437, 3821-3824 (all three backing models "
                 "added at each of the 5 arm poses)"},
         {"object": "FW3WIR_H", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel",
@@ -1791,8 +1792,8 @@ _PROP_ANIMS = {
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3441, 3817-3827 (all three backing models "
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3438, 3821-3824 (all three backing models "
                 "added at each of the 5 arm poses)"},
         {"object": "FWBOX1_B", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel", "cabin": True,
@@ -1807,16 +1808,16 @@ _PROP_ANIMS = {
          "pendulum": "cabin pendulum (3 branches, map6_s04_2.c:3764-3811): "
                 "idle timer, vel += dt*Q12(-68.2667) floored -34.1334, "
                 "angle += dt*vel, settle -22.7554 else vel >>= 1; rot.vx = "
-                "D_800EBB10[i]>>12 (:3832)",
+                "D_800EBB10[i]>>12 (:3829)",
          "parity": "g_WorldObject7[(D_800EBB34+i)&1] — the wrap counter "
                 "D_800EBB34 + arm index selects FWBOX1_B (even) vs "
-                "FWBOX2_B (odd) at each arm (map6_s04_2.c:3841); t=0 "
+                "FWBOX2_B (odd) at each arm (map6_s04_2.c:3838); t=0 "
                 "(D_800EBB34=0): arms 0,2,4",
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3442, 3764-3842"},
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3439, 3764-3842"},
         {"object": "FWBOX2_B", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel", "cabin": True,
          "rateRaw": 186413, "rateDegPS": 4.0, "wrapRaw": 1258291,
@@ -1830,7 +1831,7 @@ _PROP_ANIMS = {
          "pendulum": "cabin pendulum (3 branches, map6_s04_2.c:3764-3811): "
                 "idle timer, vel += dt*Q12(-68.2667) floored -34.1334, "
                 "angle += dt*vel, settle -22.7554 else vel >>= 1; rot.vx = "
-                "D_800EBB10[i]>>12 (:3832)",
+                "D_800EBB10[i]>>12 (:3829)",
          "parity": "g_WorldObject7[(D_800EBB34+i)&1] — the wrap counter "
                 "D_800EBB34 + arm index selects FWBOX1_B (even) vs "
                 "FWBOX2_B (odd) at each arm (map6_s04_2.c:3841); t=0 "
@@ -1838,8 +1839,8 @@ _PROP_ANIMS = {
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3443, 3764-3842"},
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3440, 3764-3842"},
         {"object": "WHEEL_BA", "pos": [-16.0, -1.5, -64.0],
          "rot0": [0, 0, 0], "driver": "lissajousOrbit",
          "count": 12, "freqARaw": 807, "freqBRaw": 1126,
@@ -1850,7 +1851,7 @@ _PROP_ANIMS = {
                   "capsules orbit the center at radius 4, bobbing "
                   "+/-4 y — user-classified 'carnival rides', the "
                   "'balloons' label was wrong)",
-         "src": "map6_s04_2.c:3844-3871; gate :3498-3506 (!Get(453) — drive-while-CLEAR, live at engine-fresh)"},
+         "src": "map6_s04_2.c:3845-3871; gate :3499-3505 (!Get(453) — drive-while-CLEAR, live at engine-fresh)"},
     ],
     # ---- map6_s01 the channeling-stone UFO x5 (W87-F; ufo.c family) —
     # the LIGHTHOUSE-adjacent 5-saucer formation: positions init from the

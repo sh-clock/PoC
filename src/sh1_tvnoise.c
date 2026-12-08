@@ -795,7 +795,7 @@ static void sh1x_anims_tick(Sh1x *sx, double dt, const v3 *camGltf) {
             g_sh1xLightFlicker = (float)inten / 4096.0f;
             break;
         }
-        case 13:  /* carouselSpin master — map6_s04_2.c:3553-3554:
+        case 13:  /* carouselSpin master — map6_s04_2.c:3550-3551:
                     * D_800ED5B6 = (dt*(D_800EBA30+D_800ED5B4)+m)&0xFFF;
                     * engine-fresh both speeds are 0 (static carousel);
                     * --anims-demo uses the post-Cybil D_800ED5B4=-122. */
