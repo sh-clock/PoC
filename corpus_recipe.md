@@ -409,3 +409,22 @@ emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
   SUFF02: 7 neighbors, 1 missing-cell(s): SUFF03(dx+0,dz+1)
   SUFF04: 2 neighbors, 6 missing-cell(s): SUFE04(dx-1,dz+0), SUFE05(dx-1,dz+1), SUFF03(dx+0,dz-1), SUFF05(dx+0,dz+1), SU0004(dx+1,dz+0), SU0005(dx+1,dz+1)
   anomaly: SU0200/SU0201/SUFC01/SUFC02/SUFC03/SUFD01/SUFD03/SUFE01/SUFE03/SUFF01/THR0000 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
+
+### Batch 14 — 24 rooms (2026-12-08T09:37:58Z)
+rooms: THR0001 THR0002 THR0003 THR0004 THR0005 THR0006 THR00FD THR00FE THR00FF THR0100 THR0101 THR0102 THR0103 THR0109 THR01FD THR01FE THR01FF THR0200 THR0201 THR0202 THR0203 THR0205 THR0207 THR02FC
+emission: exit 0; in-flight recovery — the 24 GLBs sat UNTRACKED (a prior agent died mid-batch, no log entry); this session merged origin/main 9b18475 first (docs/test merges; the one tool change, the W86-c camera LOOK gate, is a BYTE-NO-OP for these 24 rooms — proven by the re-emit), re-emitted all 24 with the canonical command: cmp 24/24 BYTE-IDENTICAL to the in-flight files (deterministic); smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 14: 47 missing neighbor cells across 24 rooms
+  THR0003: 7 neighbors, 1 missing-cell(s): THR0104(dx+1,dz+1)
+  THR0004: 6 neighbors, 2 missing-cell(s): THR0104(dx+1,dz+0), THR0105(dx+1,dz+1)
+  THR0005: 5 neighbors, 3 missing-cell(s): THR0104(dx+1,dz-1), THR0105(dx+1,dz+0), THR0106(dx+1,dz+1)
+  THR0006: 3 neighbors, 5 missing-cell(s): THRFF07(dx-1,dz+1), THR0007(dx+0,dz+1), THR0105(dx+1,dz-1), THR0106(dx+1,dz+0), THR0107(dx+1,dz+1)
+  THR00FD: 5 neighbors, 3 missing-cell(s): THRFFFC(dx-1,dz-1), THR00FC(dx+0,dz-1), THR01FC(dx+1,dz-1)
+  THR0103: 6 neighbors, 2 missing-cell(s): THR0104(dx+0,dz+1), THR0204(dx+1,dz+1)
+  THR0109: 0 neighbors, 8 missing-cell(s): THR0008(dx-1,dz-1), THR0009(dx-1,dz+0), THR000A(dx-1,dz+1), THR0108(dx+0,dz-1), THR010A(dx+0,dz+1), THR0208(dx+1,dz-1), THR0209(dx+1,dz+0), THR020A(dx+1,dz+1)
+  THR01FD: 6 neighbors, 2 missing-cell(s): THR00FC(dx-1,dz-1), THR01FC(dx+0,dz-1)
+  THR0203: 5 neighbors, 3 missing-cell(s): THR0104(dx-1,dz+1), THR0204(dx+0,dz+1), THR0304(dx+1,dz+1)
+  THR0205: 1 neighbors, 7 missing-cell(s): THR0104(dx-1,dz-1), THR0105(dx-1,dz+0), THR0106(dx-1,dz+1), THR0204(dx+0,dz-1), THR0206(dx+0,dz+1), THR0304(dx+1,dz-1), THR0306(dx+1,dz+1)
+  THR0207: 1 neighbors, 7 missing-cell(s): THR0106(dx-1,dz-1), THR0107(dx-1,dz+0), THR0108(dx-1,dz+1), THR0206(dx+0,dz-1), THR0208(dx+0,dz+1), THR0306(dx+1,dz-1), THR0308(dx+1,dz+1)
+  THR02FC: 4 neighbors, 4 missing-cell(s): THR01FB(dx-1,dz-1), THR01FC(dx-1,dz+0), THR02FB(dx+0,dz-1), THR03FB(dx+1,dz-1)
+  anomaly: THR01FF 12 PLM instances skipped (01_NEAR1 pos group 7 ×8, 00_NEAR1 pos group 7 ×2, 00_NEAR pos group 8 ×2), export marked DEGRADED by the ripper. ENGINE-AUTHENTIC skip, not a ripper gap: the three modelInfos are isExternal=1 (SH1X modelInfos) so WorldMap_ModelLinkObjectLists (map.c:1262-1290, 0x80043E50) resolves them ONLY against the external array = [&g_WorldMapWork.globalPlm.lmHdr], count 1 (WorldMap_ChunkInit map.c:695-700 -> WorldMap_ChunkPropertiesSet map.c:1184) — for a THR room that is the area global THR_GLB.PLM, which carries 25 objects (LEAF_1, LEAF_2, THR0001..THR0042, TREE02 — parsed this session) and NO 00_NEAR/00_NEAR1/01_NEAR1; the objects exist in NO library of the rip (this session's scan of all 11 disk archives + every IPD-embedded PLM: only the distinct XX_NEAR family — IN5_NEAR/KEY_NEAR/NU_NEAR/A0_NEAR/51_NEAR/... — different names, ambiguous signatures, so the tool refuses to guess). Lm_ModelFind resolves by EXACT 8-byte COMPARE_FILENAMES (materials.c:353-384, 0x80056CB4; include/decomp/types.h:89-91), never matches, WorldMap_ModelLocationFind returns WorldModelLocation_None (map.c:571-576 global, :641-651 chunk) and the instance is never spawned. Room loads+renders (degraded = those 12 near-sign props only). Note: THR01FF's 4th NEAR ref '01_NEAR' (also isExternal=1, also absent from THR_GLB.PLM) was IMPORTED by the tool from EMB:RSR01FB via the documented sibling_exact strategy (content-identical signature, 1 instance) — a ripper best-effort restoration, not an engine path.
+  anomaly: THR0001/THR01FF/THR0205/THR0207/THR02FC reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
