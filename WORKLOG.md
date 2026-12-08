@@ -8691,3 +8691,69 @@ every Fire-family room has one, no non-Fire room does.
   or fh>136 (expect=-1 -> the fallback notice) — fine for every
   emitted room (128x136); a >136-tall future sheet would need the
   FIRE_TEX_H raised (no such TIM exists).
+
+# SESSION W87 — THE PARALLEL FLEET WAVE + THE F1 ACID/SMOKE FIX + THE CORPUS REFRESH + THE WATER FORENSICS
+
+## 0. THE CRASH RECOVERY + THE FLEET
+Sandbox reaped; all repos recloned (PoC c5bba4b v33.133, wallpaper PR#93, lively PR#38,
+decomp ae9ba34, swanstation 631f0fb). 10-agent fleet launched (W87-a..j); 5 landed:
+the W87-d wallpaper graft audit (ALL grafts verified accurate vs decomp — func_8003F6F0
+effects.c:615-651, 0x8003F170 WorldEnv_Update effects.c:404-455, TransitionStart
+effects.c:335-362 + the arm values map2_s00.c:1429/map3_s02_2.c:372/map3_s05.c:443;
+comment-lag reconciled; binary-identical 432af2b8 proof), the W87-g worklog fold (the
+GTE landing record + the W82/W83/W84 backfills, 40 SHAs verified), the W87-h branch
+analysis (37 branches: 30 safe-delete, 2 keep-active), the W87-i photo set (64 PNGs +
+6 findings — F1 HIGH below), the W87-j APU anim re-verification (FIXED — the t2
+harness un-rotted, 2845 checks green).
+
+## 1. THE F1 FIX — THE ACID/SMOKE RENDER PASSES (W87-k, merged)
+The W83 landing shipped the sims but NEVER the collect passes (R.acid/R.smoke read
+nowhere). W87-k ported them VERBATIM: the ACID stream (acid.c sharedFunc_800CB1B0_4_s03
+:70-160 — the 18-glob reversed-ray walk, the sh_light_query_pos c==0 killNext, the two
+stacked quads clut 0x000E/0x004E ABR-1/ABR-2, the 64x64 cell grid) + the spray
+(sharedFunc_800CC004_4_s03 :288-367) + the SMOKE collect (smoke.c :111-214 — the
+(a,a,a) age/dissipate color, the 2a square, clut 0x0113 tpage 0x002B) into the
+sh1_water.c fire-blit post-pass; + the F2 flags (--acid-at/-to/-throw/-every/-seed,
+--smoke-at/-seed). A real blit bug found+fixed (page-local vs sheet-local u/v — the
+32x96 smoke sheet at VRAM (928,160)). Verified: acid on/off 0.169-0.551% diff pixels
+(SPU0000=MAP4_S05), smoke 1.666-2.748% (SCFE02=MAP1_S01), the 11-room default matrix
+md5-IDENTICAL, ASAN/UBSAN clean (the 3 pre-existing smoke.c shift reports only).
+Twin-ported: wallpaper (render parity proven same-GLB) + lively (plain build md5
+978827ce == PoC).
+
+## 2. THE CORPUS (W87-b2 batches 13-15 + W87-l refresh + W87-o fireTex)
+Batches 13-15 merged (72 rooms SU0200..THRF901 — glbs_all 360/493). The W87-l
+refresh: 92 shipped GLBs re-ripped with the current tool — glbs_v33 60/60 BYTE-EQUAL
+the wallpaper twin (the strongest cross-check), 39 stale BINs current, ER03FD gains
+the W86-c MAP7_S03 objects (+8 NU_HIDE/BABY_HID nodes), anim harness 25/25 + t2
+3297/0/0. Honest correction: the old corpus DID render rain (the particleCompile field
+was key-ORDER-different, not absent). The W87-o fireTex: the verbatim disc FIRE.TIM
+(128x136) as SH1X.fireTex in all 17 fire rooms/18 files (the >=128x136 gate fix — the
+old 192 gate rejected the real sheet), the engine override contract, the faithfulness
+chain disc==header==GLB proven, renders md5-identical.
+
+## 3. THE WATER FORENSICS (primary, DR01FE STEP-2 — the mechanism established)
+The full stack verified working end-to-end by instrumentation: the waterZones hit
+(zone 0 covers the camera area), the scroll counter advances per tick (ctr=57 @t=2),
+the live tile composes real dapple (82-107 gray — the CLUT row 0 ramp 0x8000/0x94A5/
+0xA108/0xAD6B/0xB18C/0xB9CE over the index sheet 0-5 histogram), 88 MIZ quads collect
+at the fixed bucket 640, paint flat (56,56,56) SUBTRACTIVE unfogged (V44 path).
+WHY THE POOL READS FLAT 24: the clear = fogColor BLACK (preset 3 — verbatim
+map_info.c), the subtract over black = black, the night screenBrightness G4 lifts the
+void to flat 24 (engine-accurate, effects.c:913 + the (config.brightness*8)+4 chain).
+THE STRUCTURAL FINDING: the DR01FE export has NO geometry below y=-0.504 — the water
+plane is the BOTTOM of the room's own chunk. The game's bright pool (ref2 bottom-third
+42-47 vs void 33-35) needs the 4-ACTIVE-CHUNK neighbor geometry (the channel
+interior/falls — WorldMap_ChunkInit map.c:659-702 renders 4 chunks; a per-room GLB
+carries one). The glint projects at x=154 (the ref blob x=153!) but below-frame from
+the matched camera; the ring emits 6/8 segments. NEXT: the 4-chunk composite render
+(merge the mapLink neighbors for the render), then the glint/ring re-test + the
+brightness-config knob for the void delta (24 vs 33).
+
+## 4. THE REMAINS
+1. Water STEP-2b: the 4-chunk composite render + the ref re-match + the void brightness.
+2. Corpus batches 16+ (360/493).
+3. The lively corpus fireTex sync (the wallpaper twin's 60 lack fireTex too).
+4. The stress-matrix rerun on the final state + a fresh owner photo set.
+5. The branch cleanup execution (W87-h's 30-branch safe-delete list) + the RUN_ANIMS
+   cd quirk (one line).
