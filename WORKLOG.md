@@ -8419,3 +8419,117 @@ binary of the SAME tree, saved before the edit)
 - The three pre-existing smoke.c UBSAN negative-shift reports (:274/
   :305/:340 — the verbatim Q12_DIV/Q12_MULT_PRECISE shift forms) remain
   open from W83, unchanged by this session.
+
+# SESSION W87-l (branch w87-corpusrefresh, agent W87_l_CorpusRefresh) — THE SHIPPED-CORPUS REFRESH (the 92-GLB re-rip through the current tool)
+
+## 0. THE FINDING (primary-verified; verified here WITH CORRECTIONS)
+The primary's corpus briefing: the shipped corpus (glbs_v33/ 60 +
+glbs_anim/ 28 + glbs/ 4) is a STALE vintage against the wallpaper twin's
+PR #93 re-rip (60 GLBs, b7833cc + the da32816 3-room W86-b follow-up);
+"the PoC's SPU0401 has nothing at the particleCompile spot"; 20/28
+glbs_anim rooms drift from their glbs_v33 counterparts; BIN chunks
+byte-identical between the vintages. Re-derived here (0/60 pre-refresh
+byte-equal the wallpaper twins):
+- SEMANTIC CORRECTION: the old corpus DID carry
+  SH1X.env.particleCompile on every room (the W71-era in-place
+  refreshes APPENDED it at the env-dict END — the "nothing at that
+  spot" observation was the KEY-ORDER difference: the fresh emission
+  puts it in the canonical position, after overlay / before preset0,
+  and re-orders the whole SH1X block: mapData/cameras moved to their
+  emission positions). The old SPU0401 env was value-identical to the
+  wallpaper's — so the old corpus ALREADY rendered rain (matrix
+  renders below prove it); the staleness was byte-level + BIN-level,
+  never value-level for env.
+- 20/28 glbs_anim drift: CONFIRMED (8 byte-identical, 18 BIN-diff, 2
+  JSON-diff — the anim corpus is an older rip vintage with a smaller
+  input roster: ER0201 5 neighbors vs 1, triggerFlagIdx 1 vs 4).
+- 34/60 glbs_v33 rooms carry STALE BIN chunks (the pre-refresh BIN is
+  the BG-only / pre-vintage emission): the wallpaper twin carries the
+  current-tool gains (foliage billboards v10+TIM root, MAP7_S03
+  objects W76, static/hidden WorldObjects v40+v43-fix, the v45 water
+  live-tile payload, stp texture variants) — "BIN byte-identical
+  between the vintages" holds only for the other 26.
+- The in-place JSON refresh (tools/glbs_extras_refresh.py, the W71
+  path) CANNOT fix this class: it preserves the shipped BIN and the
+  shipped key order by design (its own gates refuse both) — 0/60
+  would ever byte-equal the wallpaper twin.
+
+## 1. THE METHOD (decided + proven on a 7-room sample first)
+FULL RE-EMISSION through the current tool (ipd2gltf @ 0e8453e), the
+canonical corpus_recipe.md §1 recipe (the same recipe the wallpaper
+re-rip used, at its own vintage 26eee36):
+  python3 tools/ipd2gltf.py --input /home/z/my-project/sh1_assets/BG \
+    --search-roots /home/z/my-project/sh1_assets/TIM \
+    --output <out> --rooms <the 61 unique rooms: the 60 v33 + SU0300>
+Sample proof BEFORE the full run (7 rooms incl. the 3 hand-refreshed
+W86-b rooms): SPU0401 DR01FE APU00FF THRF9FD SU0203 ER01FC DR0100 —
+ALL 7 BYTE-EQUAL the wallpaper twins. The 61-room emission: 61/61
+"0 validation errors", 0 degraded, 0 non-zero-validation rooms; every
+GLB then copied into its dir (glbs_v33 60 + glbs_anim 28 + glbs 4 =
+92 files; same-room files across dirs are now byte-identical — the
+intra-PoC drift is gone by construction).
+
+## 2. THE RESULTS (per file: BIN vs pre-refresh; byte vs the wallpaper twin)
+- glbs_v33 (60): BIN-same 26 (JSON-only staleness), BIN-changed 34
+  (the stale vintages replaced by the current tool's output — the
+  same 34 the wallpaper commit documented as "26 byte-identical +
+  15 fresher glbs_anim + 19 tool-era gains"); wallpaper BYTE-EQUAL
+  60/60, DIFF 0/60 — including ER01FC/DR0100/SU0203 (the wallpaper's
+  3-room W86-b follow-up da32816 is exactly the current tool's
+  output; ER01FC zoneCameras zone 64 watch [64.6437, 0.8, 139.0] =
+  the W86-b far-watch fix verbatim) and W86-c's 5 fog-void drops
+  (all in glbs_all-only rooms — none of the 60).
+- glbs_anim (28): BIN-same 25, BIN-changed 3 (APU00FF APUFFFE — the
+  carousel-horse/vintage class; ER03FD — the W76 MAP7_S03 objects).
+- glbs (4): BIN-same 2 (THRF9FD SU0300 — the CI 4-room set was
+  already the current BIN), BIN-changed 2 (HP0003 SU0203).
+- Every refreshed GLB carries env.particleCompile (census over the 60:
+  24 none / 17 rain / 19 snow — the current room_env_table verbatim)
+  and the current camera math (byte-equality is the proof).
+
+## 3. THE VERIFICATION
+- make -j4: 0 errors / 0 warnings (unchanged sources; build only).
+- THE 11-ROOM MATRIX (SU0203 APU00FF APUFFFE APU0002 SPU0401 THRF906
+  ERFDFE HP0100 ER03FD SUFFFE DR01FE, RUN_ANIMS.sh cameras, t=4/8,
+  old-corpus vs refreshed-corpus renders): 10/11 rooms md5-IDENTICAL
+  at both t (the refresh is render-neutral wherever the BIN was
+  already current — and the old corpus already drew rain, so the
+  rain rooms are identical too); ER03FD DIFFERS (bbox (130,31,189,
+  138), 1437/1448 px at t4/t8) — the W76 MAP7_S03 objects now render:
+  +8 nodes (NU_HIDE_m0..m4, NU_HIDE, BABY_HID_m0, BABY_HID), +6
+  meshes, +7 materials (ER_LAST2 STP pal variants) — the current
+  tool's output (the wallpaper twin carries the same), 0 meshes lost.
+- RAIN DRAWS (pixel A/B: default boot recipe vs --weather 0, the
+  refreshed corpus): SPU0401 t4/t8 = 595/447 px, boot
+  Particle_EnvironmentSet(6) compile=2 (rain, MAP4_S03 verbatim
+  particle.c:74); DR01FE t4/t8 = 166/319 px, boot
+  Particle_EnvironmentSet(5) compile=2 (rain, MAP5_S00). The
+  md5-identical old/new renders additionally prove the OLD corpus
+  already rendered rain (the briefing's "the PoC vintage does not
+  render rain" was the key-order misread — see §0).
+- animtests/RUN_ANIMS.sh --shot t=6,file=/dev/null: 25/25 launches
+  exit 0 + "wrote /dev/null" (run with temporary untracked symlinks
+  animtests/{fog_poc,glbs_anim,input} -> ../* — the script's own
+  `cd "$(dirname "$0")"` requires them; removed after the run). The
+  anim payload (SH1X.propAnims) rides the same ripper emission — the
+  refreshed corpus carries it 1:1 (t2 below + the identical matrix
+  renders are the proof).
+- node tools/tests/t2_camtrack_drivers_test.mjs (t2_ref
+  self-regenerated from the refreshed corpus — the harness runs the
+  engine itself for the reference): passed checks 3297, warns 0,
+  FAILS 0 (W87-j's 2845 baseline grew with the refreshed corpus's
+  item set).
+
+## 4. THE REMAINS
+- The LIVELY twin's corpus (bundle/wallpapers/sh1-wallpaper/sh1/) was
+  NOT touched (outside this task's scope) — it needs the same re-rip
+  sync; the wallpaper twin is now byte-equal to the PoC shipped
+  corpus 60/60, so nothing further is needed there.
+- RUN_ANIMS.sh's `cd "$(dirname "$0")"` line makes the committed
+  script depend on untracked symlinks (fog_poc, glbs_anim, input under
+  animtests/); the .bat twin has the same shape. A one-line fix
+  (drop the cd, or emit from the repo root) is left to the primary —
+  every WORKLOG "RUN_ANIMS n/n" run has done it this way.
+- glbs_all (360) left alone per orders (emitted with the current tool
+  already); the wallpaper corpus itself needs NO further refresh
+  (60/60 byte-equal this session).
