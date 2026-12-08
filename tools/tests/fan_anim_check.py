@@ -4,7 +4,7 @@
 Compares two deterministic --shot renders taken ONE ENGINE TICK (1/30 s)
 apart with a FIXED camera (--cam override): with the camera frozen, any
 pixel change can only come from the animated prop (the SU0203 nightmare
-school FAN_HIDE spinRng driver, verbatim map1_s02.c:1564-1591).
+school FAN_HIDE spinRng driver, verbatim map1_s02.c:1559-1586 (the PLAYER_IN_MAP_CHUNK(2,3) fan block; spin :1561-1562/:1566-1567, adds :1564/:1569)).
 
 Usage: fan_anim_check.py A.png B.png [min_diff_px]
 Exit 0  if >= min_diff_px pixels differ (default 500),
