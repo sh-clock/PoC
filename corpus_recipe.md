@@ -428,3 +428,31 @@ emission: exit 0; in-flight recovery — the 24 GLBs sat UNTRACKED (a prior agen
   THR02FC: 4 neighbors, 4 missing-cell(s): THR01FB(dx-1,dz-1), THR01FC(dx-1,dz+0), THR02FB(dx+0,dz-1), THR03FB(dx+1,dz-1)
   anomaly: THR01FF 12 PLM instances skipped (01_NEAR1 pos group 7 ×8, 00_NEAR1 pos group 7 ×2, 00_NEAR pos group 8 ×2), export marked DEGRADED by the ripper. ENGINE-AUTHENTIC skip, not a ripper gap: the three modelInfos are isExternal=1 (SH1X modelInfos) so WorldMap_ModelLinkObjectLists (map.c:1262-1290, 0x80043E50) resolves them ONLY against the external array = [&g_WorldMapWork.globalPlm.lmHdr], count 1 (WorldMap_ChunkInit map.c:695-700 -> WorldMap_ChunkPropertiesSet map.c:1184) — for a THR room that is the area global THR_GLB.PLM, which carries 25 objects (LEAF_1, LEAF_2, THR0001..THR0042, TREE02 — parsed this session) and NO 00_NEAR/00_NEAR1/01_NEAR1; the objects exist in NO library of the rip (this session's scan of all 11 disk archives + every IPD-embedded PLM: only the distinct XX_NEAR family — IN5_NEAR/KEY_NEAR/NU_NEAR/A0_NEAR/51_NEAR/... — different names, ambiguous signatures, so the tool refuses to guess). Lm_ModelFind resolves by EXACT 8-byte COMPARE_FILENAMES (materials.c:353-384, 0x80056CB4; include/decomp/types.h:89-91), never matches, WorldMap_ModelLocationFind returns WorldModelLocation_None (map.c:571-576 global, :641-651 chunk) and the instance is never spawned. Room loads+renders (degraded = those 12 near-sign props only). Note: THR01FF's 4th NEAR ref '01_NEAR' (also isExternal=1, also absent from THR_GLB.PLM) was IMPORTED by the tool from EMB:RSR01FB via the documented sibling_exact strategy (content-identical signature, 1 instance) — a ripper best-effort restoration, not an engine path.
   anomaly: THR0001/THR01FF/THR0205/THR0207/THR02FC reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
+
+### Batch 15 — 24 rooms (2026-12-08T09:46:12Z)
+rooms: THR02FD THR02FE THR02FF THR0300 THR0301 THR0302 THR0303 THR0305 THR0307 THR0309 THR03FC THR03FD THR03FE THR03FF THR0402 THR0403 THR04FD THR04FE THR0505 THR0508 THR05FD THRF8FB THRF900 THRF901
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null); 0 validation errors, 0 lone triangles, 0 PLM skips across the batch
+  [mapLink] batch 15: 85 missing neighbor cells across 24 rooms
+  THR02FD: 7 neighbors, 1 missing-cell(s): THR01FC(dx-1,dz-1)
+  THR0300: 5 neighbors, 3 missing-cell(s): THR04FF(dx+1,dz-1), THR0400(dx+1,dz+0), THR0401(dx+1,dz+1)
+  THR0301: 6 neighbors, 2 missing-cell(s): THR0400(dx+1,dz-1), THR0401(dx+1,dz+0)
+  THR0302: 7 neighbors, 1 missing-cell(s): THR0401(dx+1,dz-1)
+  THR0303: 5 neighbors, 3 missing-cell(s): THR0204(dx-1,dz+1), THR0304(dx+0,dz+1), THR0404(dx+1,dz+1)
+  THR0305: 1 neighbors, 7 missing-cell(s): THR0204(dx-1,dz-1), THR0206(dx-1,dz+1), THR0304(dx+0,dz-1), THR0306(dx+0,dz+1), THR0404(dx+1,dz-1), THR0405(dx+1,dz+0), THR0406(dx+1,dz+1)
+  THR0307: 1 neighbors, 7 missing-cell(s): THR0206(dx-1,dz-1), THR0208(dx-1,dz+1), THR0306(dx+0,dz-1), THR0308(dx+0,dz+1), THR0406(dx+1,dz-1), THR0407(dx+1,dz+0), THR0408(dx+1,dz+1)
+  THR0309: 0 neighbors, 8 missing-cell(s): THR0208(dx-1,dz-1), THR0209(dx-1,dz+0), THR020A(dx-1,dz+1), THR0308(dx+0,dz-1), THR030A(dx+0,dz+1), THR0408(dx+1,dz-1), THR0409(dx+1,dz+0), THR040A(dx+1,dz+1)
+  THR03FC: 4 neighbors, 4 missing-cell(s): THR02FB(dx-1,dz-1), THR03FB(dx+0,dz-1), THR04FB(dx+1,dz-1), THR04FC(dx+1,dz+0)
+  THR03FD: 7 neighbors, 1 missing-cell(s): THR04FC(dx+1,dz-1)
+  THR03FE: 7 neighbors, 1 missing-cell(s): THR04FF(dx+1,dz+1)
+  THR03FF: 6 neighbors, 2 missing-cell(s): THR04FF(dx+1,dz+0), THR0400(dx+1,dz+1)
+  THR0402: 4 neighbors, 4 missing-cell(s): THR0401(dx+0,dz-1), THR0501(dx+1,dz-1), THR0502(dx+1,dz+0), THR0503(dx+1,dz+1)
+  THR0403: 3 neighbors, 5 missing-cell(s): THR0304(dx-1,dz+1), THR0404(dx+0,dz+1), THR0502(dx+1,dz-1), THR0503(dx+1,dz+0), THR0504(dx+1,dz+1)
+  THR04FD: 6 neighbors, 2 missing-cell(s): THR04FC(dx+0,dz-1), THR05FC(dx+1,dz-1)
+  THR04FE: 6 neighbors, 2 missing-cell(s): THR04FF(dx+0,dz+1), THR05FF(dx+1,dz+1)
+  THR0505: 0 neighbors, 8 missing-cell(s): THR0404(dx-1,dz-1), THR0405(dx-1,dz+0), THR0406(dx-1,dz+1), THR0504(dx+0,dz-1), THR0506(dx+0,dz+1), THR0604(dx+1,dz-1), THR0605(dx+1,dz+0), THR0606(dx+1,dz+1)
+  THR0508: 0 neighbors, 8 missing-cell(s): THR0407(dx-1,dz-1), THR0408(dx-1,dz+0), THR0409(dx-1,dz+1), THR0507(dx+0,dz-1), THR0509(dx+0,dz+1), THR0607(dx+1,dz-1), THR0608(dx+1,dz+0), THR0609(dx+1,dz+1)
+  THR05FD: 3 neighbors, 5 missing-cell(s): THR04FC(dx-1,dz-1), THR05FC(dx+0,dz-1), THR06FC(dx+1,dz-1), THR06FD(dx+1,dz+0), THR06FE(dx+1,dz+1)
+  THRF8FB: 3 neighbors, 5 missing-cell(s): THRF7FA(dx-1,dz-1), THRF7FB(dx-1,dz+0), THRF7FC(dx-1,dz+1), THRF8FA(dx+0,dz-1), THRF8FC(dx+0,dz+1)
+  THRF900: 5 neighbors, 3 missing-cell(s): THRF8FF(dx-1,dz-1), THRF800(dx-1,dz+0), THRF801(dx-1,dz+1)
+  THRF901: 5 neighbors, 3 missing-cell(s): THRF800(dx-1,dz-1), THRF801(dx-1,dz+0), THRF802(dx-1,dz+1)
+  anomaly: THR02FF/THR0305/THR0309/THR03FD/THR0402 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
