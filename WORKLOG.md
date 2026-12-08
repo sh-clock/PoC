@@ -7442,7 +7442,7 @@ PASS (the 1.44.0-1.46.0 bumps bot-legal; the tag gaps remain the primary's).
 - Regression: `--cam-dump` CSV + `--shot` PNG on APU0002 BYTE-IDENTICAL to
   a stashed-main rebuild (the ovr change touches nothing when cut==NULL).
 
-## 4. REMAINS (the findings file's §7 — bounded, ordered)
+## 4. REMAINS (the findings file's §7 — bounded, ordered) [W87-g: that findings file was an uncommitted fleet_w80/ session artifact — never committed to any branch (no ref carries it; git fsck finds no dangling blob; the workspace survives only as the Dec-6 recovery briefings), so this §4 IS the survives-at-head record of its §7]
 - ANM skeletal playback (BonesInit/BonesUpdate + Play* + the status
   tables) — blocked on the CHARA GLTF exports (§5 bone-index binding);
   until then the chara track is CSV-audited only.
@@ -7452,7 +7452,7 @@ PASS (the 1.44.0-1.46.0 bumps bot-legal; the tag gaps remain the primary's).
 
 # SESSION W80 (branch w80-camfix, relaunch) — THE D3 ER TWO-FAMILY BINDING, SOLVED FROM THE MAP-LOAD EVIDENCE + THE FIXED-ANGLE POLICY AUDIT (the owner's "some are perfect, I recognize them but others are still wrong", round 4)
 
-## 1. THE MECHANISM (the full evidence: fleet_w80/camfix_d3_findings.md)
+## 1. THE MECHANISM (the full evidence: fleet_w80/camfix_d3_findings.md) [W87-g: dead pointer — that file is an uncommitted session artifact, unrecoverable from any branch; §§1-4 of this entry are the survives-at-head record]
 - The camera table rides the ACTIVE overlay (s_MapOverlayHdr.cameraPaths,
   map/map.h:554 @0x3CC); the ROOM GRID is per-TAG (WorldMap_MakeGrid scans the
   file table for TAG+xxzz IPDs, world/map.c:386-424) — and BOTH MapType_ER and
@@ -7670,7 +7670,9 @@ superseded; wallpaper#90 + lively#37 (the twin W76 wave — engine TUs byte-veri
   vw_calc.c:412-423), V s16 Q8 (formats/model.h:55-56), H=224 (data.h), OFX=OFY=0 world
   path (SetGeomOffset only in the light save/restore), sf=1/lm=0 (the shipped COP2 words
   0x4A180001/0x4A280030 verified in libgte .text).
-- THE WIRING (b0c2914): the GTE path is the --ps1 DEFAULT raster transform
+- THE WIRING (d53d912c33 [W87-g: this entry's original "(b0c2914)" was the
+  fleet's board SHA, never pushed — the landed wiring is d53d912c33; see the
+  W80-b/c backfill entry below]): the GTE path is the --ps1 DEFAULT raster transform
   (transform_item2 + the 6 world-point sites: snow/streak/splash/fire/TV/water strips);
   --modern float stays bit-identical (primary-verified 0-px on 3 rooms); the baked-GLB
   anchor split (local verts + Q8 anchor, MAC-invariant); the W77 behind-camera sentinel
@@ -7851,3 +7853,907 @@ emission files; evidence input/w86/p321_interaction.json)
 - The wallpaper/lively twin corpora still carry the stale pre-W79/pre-D3 GLBs (the
   primary's twin resync queue) — this PR's emission fixes ride the PoC corpus; the
   twins re-emit at their resync.
+
+# SESSION W80-b/c (backfilled W87-g from the git objects — the fleet landing was never recorded) — THE GTE FIXED-POINT TRANSFORM: THE TU + THE WIRING (the RTPS/UNRDivide verbatim port becomes the --ps1 default raster path)
+
+## 0. THE RECORD GAP THIS CLOSES
+The W81-a7 corrigendum (above, "THE GTE LANDING ... HAS NO RECORD") established at
+the audit head 5d3bd97: no WORKLOG entry, zero sh1_gte mentions in any repo .md,
+the release notes v33.118-v33.121 silent, and the board's GTE SHAs (b0c2914
+wiring, 89dca07 TU branch push) nonexistent in the history. W87-g re-verified:
+`git cat-file -t b0c2914` / `git cat-file -t 89dca07` both fail at every ref; no
+w80-gte* branch exists (the pushed W80-wave branches are w80-camfix/w80-clut480i/
+w80-corpus/w80-mapdatarun/w80-water only); each landing message exists exactly
+ONCE in the object database (`git log --all --grep`) — the fleet's branch
+originals were never pushed, the content was committed fresh onto main (the same
+pattern the W81-audit and W82 waves repeated; see the W82 entry's §1 proof).
+This entry is the missing record, reconstructed from the commits themselves.
+
+## 1. THE LANDINGS (two DIRECT first-parent commits on main — no PR, no merge)
+- 267388c671 "W80-b GTE TU: sh1_gte.c/sh1_gte.h — the RTPS fixed-point vertex
+  transform (UNRDivide + RTPS verbatim, swanstation gte.cpp cited step-by-step),
+  + the decomp-verified RT/TR/V/H/OFX-OFY Q-format findings in the header;
+  unity-include between sh1_env.c and sh1_billboard.c; no wiring yet (next
+  step)". Author GTE_B_Agent_w80 <gte-agent@w80.local>, AuthorDate 2026-12-05
+  15:47:44, CommitDate 17:55:01, parent fe2428c (the v33.117 bump). 5 files,
+  +355/-10: src/sh1_gte.c +208 (new), src/sh1_gte.h +128 (new; the Q-format
+  findings), Makefile + Makefile.mingw (the TU lists), src/fog_poc.c +1 (the
+  unity include — the 26th unity component per the W81-a7 count).
+- d53d912c33 "W80-c GTE wiring: the fixed-point transform becomes the --ps1
+  raster path" — the full message carries the wiring spec: gte_build_view (RT =
+  the s16 Q12 (1.3.12) view rotation conjugated to engine axes, camQ8 = the
+  camera on the Q8 world grid vw_main.c:59-61, H = geomScreenH = 112*proj[1][1]
+  engine px == SetGeomScreen(224) at the shipped fov 53.1301, with the
+  enginePixScale (fb_w/320, fb_h/224) lattice decision — SXY2 stays on the
+  console's own 320x224 grid, mapped to --res AFTER the transform);
+  gte_compose_view (VERBATIM Vw_CoordToWorldAndViewMatrices vw_calc.c:412-423 +
+  Vw_MultiplyAndTransformMatrix :264-280 — gte_ldclmv/gte_rtir/gte_stclmv with
+  clamp16 at every entry, the s32 t through the 16-bit IRs, the console's own
+  128 m wrap kept); the baked-GLB ANCHOR SPLIT (the ripper bakes R*local + t +
+  map-offset into WORLD verts ipd2gltf.py:5688-5693 while the console feeds
+  LOCAL s16 verts + the world offset in the s32 coord t map.c:1416-1417 —
+  direct s16 casts wrap: anchor OFF, THRF9FD t=4 degenerates to cmp=0/far=
+  23623 of 23709 — so baked items split at a per-item Q8-grid anchor, the MAC
+  invariant, with the item rotation float-folded into the feed; + the W80-a2
+  far pre-cull + the W80-a4 s16 tin window); the W77 SENTINEL RESOLUTION (the
+  float behind-camera stretch sentinel REPLACED on the GTE path by the natural
+  SZ3=0 -> UNR 0x1FFFF -> PushSXY-clamp outcome — the HP00FF t=4 dump's 745
+  behind verts showed the sentinel's edge-pinning drawing a PHANTOM lavender
+  wedge the console arithmetic does not draw; the sentinel stays --modern
+  only); gte_rtps_world (snow particle.c:2024-2032, streak tail+head
+  :2780-2795, splash corners :2905-2932, fire fire.c:280-284/396-400, TV
+  corners map4_s03.c:1290-1302, water strips water.c:626-629 + droplets
+  :404-419). Author Z User, AuthorDate 17:51:45, CommitDate 17:55:01 (the same
+  second as the TU — the two landed together), parent 267388c671. 3 files,
+  +863/-42: src/sh1_render.c +669, src/sh1_water.c +202, src/sh1_main.c +34.
+- PLACEMENT: both sit on main's first-parent chain between fe2428c (v33.117,
+  12:14:14) and 9627ec6 (the v33.118 bump, 17:55:17) — the landing shipped in
+  v33.118 (git tag --contains: v33.118 is the first tag on both). The
+  release-notes silence is consistent with the note generator's PR-merge-only
+  diet: this landing had no PR (direct commits), like the W81-audit fixes
+  93c47c2/94289f2/d76b6f8/91633129 that followed it the next morning.
+- THE COMMIT'S OWN VERIFICATION BLOCK (d53d912c33's body, quoted): the
+  FOGPOC_GTECMP per-vertex differential at t=4 on the game cameras (THRF9FD
+  camdat / DR01FE --fixcam 1 zone 13 / HP00FF --fixcam 0 zone 26): maxDx
+  2/4/1, maxDy 1/2/1, avg |dx| 0.54/0.69/0.69 px, eq 89.5/63.7/70.7% of the
+  well-conditioned set (the by-design divergent sets counted separately:
+  behind 794/939/764, warp 352/130/64, near 355/483/172, far 9958/3284/6518);
+  the pixel diff vs main HEAD t=4 320x224: --modern IDENTICAL on all three
+  rooms (0 px), --ps1 THRF9FD 14.24% / DR01FE 0.43% / HP00FF 21.25% (the
+  sentinel-resolution wedge dominating) + VLM-inspected magnified crops
+  (same geometry/textures/lighting, 1-3 px offsets); the 8-room ps1 sanity
+  batch all rc=0. (The W80 SESSION §1 :7663-7681 carries the same numbers
+  in the primary's summary form.)
+
+## 2. THE PATH AT HEAD (what the wiring became)
+- --ps1 is the DEFAULT raster path: opts.ps1 = 1 (sh1_main.c:1466, "PSX wobble
+  ON by default (v7)"); --ps1/--wobble and --modern/--no-wobble force it
+  (:1647-1657, the W80-c comment: the toggle switches the whole pipeline);
+  --modern keeps the legacy float mvp/NDC path bit-identical.
+- The per-vertex RTPS: sh1_gte_rtps (sh1_gte.c:148-209) — Sx = UNR(H,SZ3)*IR1 +
+  OFX, stored TRUNCATING ((int32_t)(sx >> 16), sh1_gte.c:206-207, no +0x8000
+  rounding — the in-code note :200-202) then PushSXY-clamped [-1024,1023]
+  (:140-145), on the 320x224 console lattice (H engine px, sh1_render.c:
+  340-349; enginePixScale fields :12-14, set at sh1_main.c:4036/:4055).
+- gte_snap_screen (the float floorf snap + the w9 absolute saturation window
+  x [-864,1183]/y [-912,1135], sh1_render.c:89-108) survives on the --modern
+  float path only (the call at :1030 sits inside the !G legacy branch).
+
+## 3. THE VERIFICATION STATE (the W81 audit + the landed fixes)
+- W81-a1 TU: verbatim PASS — the 818-case unit sanity, make 0/0 (the W81-a7
+  record above).
+- W81-a2 wiring: --ps1 DEFAULT-ON + --modern byte-identical PASS. The found
+  defects ALL LANDED on main via b0f570a (2026-12-06 06:28:01, the
+  audit/w81-gte-render-path head, +123/-18 over sh1_render.c/sh1_water.c):
+  F1 HIGH the gte_rtps_world anchor uninit read (sh1_render.c:397-421 at
+  5d3bd97; gcc -O2 hid it, ASAN proved it at :418; O0-vs-O2 output delta 2005
+  px on DR0000 t1 — fixed by the anchor-first loop order; post-fix
+  O0==O1==O2==O3 = 0 px on all test cases); F2 MED the map5_s00 water-RIPPLE
+  sites left float under --ps1 (waterRipple ships in DR0000/DR01FE/DR0100/
+  DRFD00 — routed through the GTE path, delta confined to the water band,
+  52 px rows 128-138 on DR0000; non-ripple rooms byte-identical); F3 MED the
+  hostile float->int cast family (the v2 fold into the float; 140001 brute-
+  forced cases value-identical in range; corpus 16/16 renders byte-identical).
+- The W80 SESSION entry §1 above (:7663-7681) describes the same landing and
+  cites "THE WIRING (b0c2914)" — the board's dead branch SHA, corrected in
+  place by W87-g to the landed d53d912c33.
+
+## 4. THE REMAINS
+- The release-notes silence (v33.118-v33.121) is external to the repo (GitHub
+  release bodies) — not fixable in-repo; this entry is the in-repo record.
+- The twins' GTE WIRING stays open (the W80 §3 record: the W79 twins sync
+  carried the GTE TU copies only — the twin-repo commits "wallpaper 8b34f9c +
+  lively 5a60bcd3" are quoted from that record; they live in the twin repos,
+  not in this object database).
+
+# SESSION W82 (backfilled W87-g from the git objects) — THE PER-TICK CAMERA RUNTIME (`--vcam`) + THE GLASS PARTICLE FAMILY (the W80 remains items 1 + 3, part one)
+
+## 0. THE RECORD GAP
+The W80 SESSION remains list said "CamSys: the w80-camsys2 verification +
+wiring (the port + findings are committed)" — but w80-camsys2 was NEVER pushed
+(no such ref exists at any remote), and the Dec-6 recovery briefings that
+survive at fleet_w80/briefing_camsys.md say why: "a prior agent's 79KB
+src/sh1_vcam.c port + sh1_scene.c wiring was LOST to a sandbox reap (never
+committed) — you must redo it". The redo landed as W82 (vcam + glass) with no
+WORKLOG entry; this is it.
+
+## 1. THE W82 vcam RUNTIME — COMMITTED TWICE (branch + main), TREE-IDENTICAL
+- 938e83ea39ea9182080ee1a5cb14fcc4c19287cf — branch w82-camsys HEAD (the only
+  commit past its base): "W82: the per-tick camera runtime (vcExecCamera + the
+  spring/velocity follow + the hysteresis road selection + the angle
+  smoothing) — src/sh1_vcam.c (1969 lines, the decomp verbatim) + the --vcam
+  mode + the GLB camera-zone parse into the VC_ROAD_DATA structs". Author Z
+  User, AuthorDate/CommitDate 2026-12-06 08:55:30, parent 46d3c4c (the
+  W81-audit PR-#317-#319 merge line). That base line is itself the re-committed
+  twin of the main line: the four W81-audit commits exist in PATCH-IDENTICAL
+  pairs (branch vs main — b987c91≡93c47c2, 28daec7≡94289f2, 86565cb≡d76b6f8,
+  f0714f1≡91633129, proven by `git patch-id --stable`), and the two lines' base
+  trees at 46d3c4c vs 91633129 are IDENTICAL (0 diff entries over `git ls-tree
+  -r`).
+- a7f08136f11166886161a4b9387a16e712105b64 — the main-side landing: SAME
+  message, SAME AuthorDate (08:55:30), CommitDate 08:56:06, parent 91633129
+  (the main-line W81 audit cleanup). RE-LAND PROOF: both commits carry the
+  IDENTICAL tree object 0da92494cea87ce45087816aa9b404168ceba536 (`git show -s
+  --format=%T`) — byte-identical content, only the parent (hence the SHA)
+  differs. Shipped in v33.125 (the bump dbb76c8 at 08:56:21).
+- CONTENT (8 files, +2444/-4): src/sh1_vcam.c +1969 (111,269 B; the header
+  spells the structure: A the fixed-point helpers, B the libgte primitives the
+  decomp links but does not ship, C the vw_calc.c spring/velocity + angle
+  family verbatim, D the vc_main.c system in vcExecCamera call order, E the
+  PoC runtime glue — Harry from the camdat track or --vcam-harry/--vcam-face,
+  the GLB SH1X.cameras.zones road table, the engine matrix -> glTF camera
+  pose, the per-tick lens flare read; the file's own banner names "W82, branch
+  w82-camsys"), src/sh1_vcam.h +252, src/sh1_main.c +120 (the --vcam CLI
+  family), src/sh1_scene.c +67 (the zone parse into VC_ROAD_DATA),
+  src/sh1_preview.c +27, src/fog_poc.c +5, Makefile + Makefile.mingw (the TU).
+  The header also names the convergence harness "tools/tests/
+  vcam_convergence.py" — a STALE citation: that file was never committed
+  (git log --all on the path is empty at every ref; same class as the
+  CAMERA_SYSTEM.md --vcam section below).
+
+## 2. THE W82 GLASS FAMILY — ALSO COMMITTED TWICE, PATCH-IDENTICAL
+- c2890f4fa7abc2ad3e63ecca2ae77f776a0bbe3b — branch w82-glass HEAD (parent
+  a7f0813): "W82 glass: the GLASS particle family (src/maps/common/particles/
+  glass.c, MAP0_S01 + MAP7_S01) — src/sh1_glass.c + src/glass_tim_data.h +
+  tools/extract_glass_tim.py, the --glass/--no-glass CLI, the envEffects
+  'Glass' gate, the render post-pass (the fire blit with sheet 1 / the GLASS
+  sheet / ABR-1)". Author z <z@localhost>, AuthorDate/CommitDate 09:23:01.
+- f3496461edc29cc5c5a9e2a6c37609d7a5f03d0d — the main-side landing (parent
+  dbb76c8 = a7f0813 + the v33.125 bump), same message, same AuthorDate,
+  CommitDate 09:23:39; PATCH-IDENTICAL (`git patch-id --stable` equal; the
+  only tree delta vs c2890f4 is the parent's version.txt bump). Shipped in
+  v33.126 (the bump 574cc3a at 09:23:57).
+- CONTENT (12 files, +1206/-12): src/sh1_glass.c +567 (the verbatim glass.c
+  port — the BREAK EVENT sharedFunc_800CCB8C_0_s01: the cafe Air Screamer
+  crash MAP0_S01 map0_s01_events.c:688/:701 steps 15/17 + the Nowhere window
+  MAP7_S01 map7_s01_2.c:962; the shard physics + the pane/disc geometry),
+  glass_tim_data.h +84, tools/extract_glass_tim.py +203, src/sh1_main.c +116
+  (--glass/--no-glass), src/sh1_scene.c +77 (the envEffects gate),
+  src/sh1_water.c +96, src/sh1_render.c +49 (the post-pass blit),
+  src/sh1_platform.c +6, src/sh1_preview.c +9, src/fog_poc.c +3.
+- The branch line then folded into the corpus main by e2819b2 "Merge
+  origin/main (the version bumps) into the W82 corpus main" (2026-12-06
+  09:56:44; parents 0b188b3 corpus batch 8-partial + 574cc3a) — main's
+  first-parent runs through the corpus side; the vcam+glass line is the
+  merged-in side. v33.127 (de357af) is the next bump.
+
+## 3. THE VERIFICATION STATE
+- Both W82 commit messages are one-liners (no embedded verification body);
+  the recorded verification verdict on the vcam port is the W84-a corrections
+  entry below (three real bug classes found + fixed + the camtrack 30/30).
+- The W86-c entry above (:7849-7852) records the live-runtime stance: a live
+  --vcam consumer re-arbitrates per tick from the verbatim zones (the
+  rd-only-candidate note).
+- Nothing in the W86 wave audited sh1_vcam.c itself: PR #321 (7370747) fixed
+  the SETTLED TOOL (tools/camera_roads.py — the SELF_VIEW far-watch + the
+  MARGE arbitration + the CLAMP order), not the runtime.
+
+## 4. THE REMAINS (at head)
+- docs/CAMERA_SYSTEM.md has NO --vcam section, although src/sh1_main.c:2300-
+  2302 cites it ('docs/CAMERA_SYSTEM.md "The per-tick runtime (--vcam)"') — a
+  stale citation; the section was never written (grep vcam docs/
+  CAMERA_SYSTEM.md = 0 hits at head).
+- MODES_GUIDE.md documents none of the W82-W84 modes (--vcam/--glass/--acid/
+  --smoke/--far-watch/--door-rail).
+
+# SESSION W83 (backfilled W87-g from the git objects) — THE ACID + SMOKE PARTICLE FAMILIES (the W80 remains item 3, part two)
+
+## 0. THE RECORD GAP / THE LANDING
+The W80 SESSION remains said "Particles: the GLASS/BLOOD/EF/ACID families
+(branch w80-particles growing)" — w80-particles was never pushed (no such
+ref); the families landed as W82 glass (above) + W83 acid/smoke (here), with
+no WORKLOG entry.
+- 34c5361e13938c03f0f55ce46e5c8b6d4861d811 — branch w83-acid-smoke HEAD
+  (parent de357af, the v33.127 bump on the post-e2819b2 corpus main): "W83:
+  the ACID (acid.c — the MAP4_S03/MAP4_S05 blood globs) + SMOKE (smoke.c —
+  the MAP1_S01 hand-statue / MAP6_S04 parasite) particle families — the
+  verbatim spawn/advance/draw + the TIM sheets + the --acid/--smoke CLI + the
+  envEffects overlay gates + the post-pass blits". Author Z User, AuthorDate/
+  CommitDate 2026-12-06 23:51:20. NOT re-committed — merged whole: 317b827
+  (2026-12-07 00:24:28, "Merge W83: the ACID + SMOKE particle families",
+  parents de357af + 34c5361) brings the branch head onto main.
+- CONTENT (16 files, +1898/-6): src/sh1_acid.c +502 (the verbatim acid.c port
+  — the Twinfeeler/Floatstinger spit: spawn from the head bone at the player,
+  twinfeeler.c:2282-2294 / floatstinger.c:457/:485; the D_800C4418 config,
+  the ballistic globs), src/sh1_smoke.c +472 (the verbatim smoke.c port — the
+  MAP1_S01 hand-statue chemical fumes (map1_s01.c:238-252) + the MAP6_S04
+  parasite; the sharedData_800DEE50_1_s01 config), acid_tim_data.h +149,
+  smoke_tim_data.h +120, tools/extract_acid_tim.py +196, tools/
+  extract_smoke_tim.py +188, input/BLD.TIM + input/BLOOD.TIM (the shipped TIM
+  sheets), src/sh1_scene.c +157 (the envEffects gates), src/sh1_main.c +51
+  (--acid/--smoke), src/sh1_render.c +37 (the post-pass blits),
+  src/sh1_platform.c +12, src/sh1_preview.c +13, src/fog_poc.c +3.
+- Shipped in v33.128 (the bump 15de606 at 00:25:14).
+
+## 1. THE VERIFICATION STATE
+- The W86-c ASAN/UBSAN battery above (:7839-7842) records the one residual
+  this family carries at head: the PRE-EXISTING sh1_smoke.c:274 negative-shift
+  UBSAN report — "the verbatim smoke.c port" — identical on the origin GLBs
+  (outside that audit's scope; still open).
+
+# SESSION W84 (backfilled W87-g from the git objects) — THE THREE W82 PORT CORRECTIONS + THE FAR-WATCH (the look button) + THE THROUGH-DOOR RAIL (the W80 remains item 1, closed)
+
+## 0. THE LANDINGS (branch w84-farwatch-door, merged whole — no re-commit)
+- 4c1e345a3962bf08b47bf5c0ed12ce7ce79fe624 (parent 34c5361, the W83 head):
+  "W84-a: three W82 port corrections in src/sh1_vcam.c" — (1) Q12_MULT's
+  shift is ARITHMETIC (the port shifted the unsigned word: every negative
+  product read ~2^20 high — Q12_MULT(1360,-1000) gave 1048243 instead of
+  -333, the FIX_ANG watch target landed 4096 m off the camera on any yaw
+  with a negative sine, and the through-door offset_forward term would have
+  been wrong on every default-branch tick); (2) Q12_ANGLE_FROM_Q8 is
+  (s8)angle << 4 (the Q12-Q8 shift difference, not 8 — the port folded every
+  table fix_ang onto a multiple of 256: FIX_ANG 337.5/296.72 deg read as
+  0/67.5 deg); (3) vcam_pose_from_matrix: the glTF axis map is right=S*X,
+  up=-(S*Y), back=-(S*Z) with S=diag(1,-1,-1) — the port negated the z sign
+  of every column (a mirrored, det -1 frame the Shepperd extract cannot
+  read) and fed the Q12 (4096-scaled) matrix un-normalized, so every --vcam
+  render aimed off its watch target (the W69 watch projected to ndc
+  (-5.2,-0.8) instead of (0,0)); the eye position was never affected.
+  VERIFIED (per the message): the W69 convergence eye unchanged (53.0, 4.25,
+  53.1875); the HP0001 zone-18 FIX_ANG watch target now (20.5078, 0.3477,
+  -59.0352) vs the W69 fixedAngles watch (20.5116, 0.3443, -59.0365) (the Q8
+  angle grid rounding) and its look4 lies on that ray; camtrack harness
+  30/30. Author Z User, 2026-12-07 00:11:12. src/sh1_vcam.c only, +29/-8
+  (the fixed macros at :57 (Q12_ANGLE_FROM_Q8) / :77-79 (vc_q12_mult) +
+  the pose columns at :1841-1843 of the landed file).
+- bf8daa51515386d9c1f2075278c862ca4d8b7acf (branch HEAD, parent 4c1e345):
+  "W84: the FAR-WATCH (the look button — vcMakeFarWatchTgtPos +
+  vcRetFarWatchRate + the watch-y clamp) + the THROUGH-DOOR RAIL
+  (vcMakeIdealCamPosForThroughDoorCam + the rail params + the per-map-type
+  offsets + the setCameraRail event data) in the --vcam runtime". 2026-12-07
+  00:24:10. 4 files, +417/-35: src/sh1_vcam.c +251/-35, src/sh1_main.c +176
+  (the CLI: --far-watch 0..1 [--far-watch-t s] = the Pad_ButtonHeldBind(view)
+  held state; --door-rail [N] = arm the Nth setCameraRail map event of the
+  GLB's SH1X.mapData, game_sys_states.c:646-653 -> SysFlag_SetCameraRail ->
+  vcSetCameraUseWarp -> vcSetFirstCamWork vc_util.c:51), src/sh1_mapdata.c
+  +19 (sh1x_mapdata_floor_at — the walkable-floor probe standing in for
+  Collision_SurfaceGet's floorHeight; the rail start = the feet height - 1.95
+  m, vc_main.c:849), src/sh1_vcam.h +6 (vcam_set_map_type — Map_TypeGet for
+  the runtime: the ER2/HP/HU vs-the-rest rail constants + the self-view
+  restricted zones).
+- MERGED whole: c2f97d9 (2026-12-07 00:24:28, "Merge W84: the far-watch (the
+  look button) + the through-door rail in the --vcam runtime", parents
+  317b827 + bf8daa5). Shipped in v33.128 (with the W83 merge — the same bump
+  15de606).
+
+## 1. THE STATE AT HEAD
+- NOTHING after bf8daa5 has touched src/sh1_vcam.c (`git log bf8daa5..main --
+  src/sh1_vcam.c` is empty): the runtime at head is exactly W82 + W84-a +
+  W84.
+- The W86-b audit (PR #321, 7370747) corrected the SETTLED TOOL's far-watch/
+  SELF_VIEW math (tools/camera_roads.py + the 4 GLB re-emissions; the ER01FC
+  z64 SELF_VIEW watch (62.8438, 0.85, 139.0) -> (64.6437, 0.8, 139.0)) — the
+  tool, NOT this runtime; no runtime-side far-watch defect is on record.
+- CONTEXT (the same evening's unrecorded window): the W85 corpus merges
+  follow on main's first-parent — dc19138 "Merge W85 corpus batches 8-11 +
+  batch 12 partial" (parents c2f97d9 + 0901390 = the w85-corpus head),
+  a161b93 the local batch-12 partial, 1cfa56b the bump merge; v33.129
+  (26eee36). Their per-batch records live in the batch commit messages +
+  corpus_recipe.md (the corpus line was already recorded as launched in the
+  W80 §3).
+
+# SESSION W87-g (branch w87-worklog, agent W87_g_WorklogFold) — THE DOCUMENTATION FOLD (closing the W81-audit declared gap: the missing session records)
+
+## 0. WHAT THIS SESSION DID (docs only — no code touched)
+- BACKFILLED the four missing session entries above, from the git objects
+  only: W80-b/c (the GTE landing 267388c671 + d53d912c33), W82 (the vcam
+  runtime 938e83e/a7f0813 + the glass family c2890f4/f349646), W83 (the
+  acid+smoke family 34c5361, merged 317b827), W84 (the three vcam
+  corrections 4c1e345 + the far-watch/door-rail bf8daa5, merged c2f97d9).
+  Every SHA cited was verified with git cat-file -t; the re-lands proven by
+  object identity — 938e83e ≡ a7f0813 (the SAME tree 0da92494cea87ce45087
+  816aa9b404168ceba536), c2890f4 ≡ f349646 (patch-id equal), and the four
+  W81-audit branch/main pairs likewise (patch-id equal; the base trees
+  identical).
+- FIXED AUDIT.md:157 (the W8-era wobble row): "round-to-nearest via the
+  +0x8000 pre-shift" + "default OFF" were stale vs the W80 GTE path — the row
+  now describes the landed path (the truncating (int32_t)(sx >> 16) +
+  PushSXY [-1024,1023] clamp of sh1_gte.c:200-207/:140-145, DEFAULT ON since
+  v7 at sh1_main.c:1466 with --ps1/--modern at :1647-1657, the console 320x224
+  lattice + the enginePixScale fb_w/320 / fb_h/224 AFTER-transform mapping of
+  sh1_render.c:12-14/:340-349, gte_snap_screen now --modern-only at :1030).
+  The :158 affine-UV row's "default OFF per the task" tail fixed the same
+  way. The AUDIT-v7 corrections-table row (:44) is left untouched — it is the
+  historical v7-wave record.
+- ANNOTATED the dead evidence paths IN PLACE (line-count-preserving edits):
+  WORKLOG:7445 (the DMS entry's REMAINS header pointing at "the findings
+  file's §7") and WORKLOG:7455 (the D3 entry's MECHANISM header pointing at
+  fleet_w80/camfix_d3_findings.md) now say the findings files are uncommitted
+  session artifacts, unrecoverable from any branch. RECOVERY ATTEMPTED AND
+  EXHAUSTED: no ref carries either file (searched every ref's tree), the
+  object database has no dangling blobs (git fsck --lost-found empty), and
+  the on-disk workspace /home/z/my-project/fleet_w80/ survives only as the
+  Dec-6 recovery-wave launch kit (batch.sh + briefing_camsys.md/
+  briefing_particles.md/briefing_water.md — no findings files, no worktrees).
+  CUTSCENE_LOADER_DESIGN.md:7-8 was already annotated by d76b6f8 (the
+  W81-audit record-truths commit) and needs nothing further.
+- FIXED the dead-SHA citation: the W80 SESSION §1 line ":THE WIRING
+  (b0c2914)" corrected in place to the landed d53d912c33 with the note that
+  b0c2914 was the board's never-pushed branch SHA (verified nonexistent at
+  every ref, as 89dca07 for the TU).
+
+## 1. THE PROVENANCE PATTERN THIS RECORD DOCUMENTS
+The W80-W84 waves landed work in three ways, all now on record: (a) direct
+first-parent commits on main with no branch at all (the GTE landing; the
+W81-audit fixes) — the fleet's board SHAs never existed in the repo; (b) a
+pushed branch PLUS a patch-identical main-side re-commit (the W82 vcam
+938e83e/a7f0813 and glass c2890f4/f349646) — the branch originals survive at
+their refs, the main line carries the re-commits; (c) plain merges (the W83
+317b827 and W84 c2f97d9 — the branch head IS the landing). Any future audit
+resolving a board SHA should try: git cat-file -t <sha>; then the message
+grep (git log --all --grep); then tree/patch-id identity between candidates.
+
+## 2. THE REMAINS (after this fold)
+- The release-notes silence v33.118-v33.121 (external GitHub release bodies —
+  the generator only saw PR merges; not fixable in-repo).
+- docs/CAMERA_SYSTEM.md's missing "The per-tick runtime (--vcam)" section —
+  cited by src/sh1_main.c:2300-2302 but never written.
+- MODES_GUIDE.md lacks the W82-W84 modes (--vcam/--glass/--acid/--smoke/
+  --far-watch/--door-rail).
+- The W86-a/b/d audit pieces have no WORKLOG entries either (their records
+  live in the PR-#320/#321/#323 merge commits + the W86-c entry's §0; out of
+  this fold's declared scope — the W81 audit named only the GTE/W82-W84
+  sessions and the dead paths).
+- The twins' GTE wiring + DMS TU + mapData TU + corpus resync (the W80 §4
+  remains item 6, unchanged).
+- sh1_smoke.c:274 negative-shift UBSAN (the verbatim-port class; the W86-c
+  record).
+
+# SESSION W87-j (APUAnim, re-verification) — "APU00FF/APUFFFE broken animations on Camtrack": CONFIRMED FIXED on v33.133 + the T2 tick-match harness un-rotted
+Scope: re-verify the old owner report against CURRENT main (c5bba4b, v33.133; fresh
+clone at w87/PoC_apu, make -j4 0 warnings). The report predated the T2 driver-fleet
+port (v13.4, commit 54743db) + the af74b7b/c50863d sh1xOwnerNode hardening; W62-d
+audited the ENGINE side (ferris 2056px / balloons 19013px t1->t8); this session
+re-proves BOTH sides on current main with numbers, not eyeballs.
+
+## 1. ENGINE (fog_poc @ c5bba4b, glbs_anim, RUN_ANIMS.sh cameras)
+- APU00FF t=0/2/4/8 renders all differ pairwise (910-978 px @>12 of 71.6k; md5s
+  18ba8a1b/8e7cb46a/720cb4a1/5e1ecb7a); APUFFFE 5848-7835 px (8-11%).
+  FOGPOC_RWDBG APPLY: ALL 25 (APU00FF) / 24 (APUFFFE) bound nodes change rotQ12
+  AND Q8-grid positions between t=0 and t=8 (e.g. FW1_BACK#1_m0 rot (-432,0,0)->
+  (-380,0,0), t (8.699,5.918,34.152)->(8.699,5.426,33.469)).
+- Ferris master 0->220880 @t=8 = 239x6189 - 1258291 EXACT (decomp map6_s04_2.c:3745:
+  Q12(45.511)=186413/tick, wrap Q12(307.2)=1258291, arm grid var_s3/360 = -739+i*307,
+  cabin pend -68.2667/-34.1334/-22.7554 ->>1 all verbatim); lissajous master 0->6214
+  = 239x26 EXACT (Q12(0.197)+1 = 807, /30, radius 4, yOff -1.5, center (-16,-1.5,-64),
+  map6_s04_2.c:3852-3871 verbatim). EXTRAs parse clean via dump_glb_anims.py
+  (APU00FF 7 propAnims/50 posed — the W62-d F5 glbs_anim horse-manifest skew is
+  CLOSED (UMA1/UMA2_HID sineBob now present); APUFFFE 3/36).
+- glbs_anim vs glbs_v33 md5s differ (b55b982b vs 814be8a2 etc.) — both animate;
+  the tick-match below ran on glbs_v33 (the original harness corpus).
+
+## 2. CAMTRACK (tools/camtrack.html v1.4.4, real-user-flow browser audit)
+- Playwright + embedded-offline three.js page, GLB via #file-gltf, camdat via
+  #file-json (fixed track at the RUN_ANIMS camera), #btn-play; 0 console errors.
+- Master counters advance at the VERBATIM rates on the editor's live grid:
+  APU00FF 371340=60x6189 @t=2.000, 742680=120x6189 @t=4.000, 245636=243x6189-1258291
+  @t=8.100 (the 27-deg wrap fired); APUFFFE 1560/3120/6318 = 60/120/243 x 26.
+- Node world matrices MOVE: 110/135 (APU00FF) / 108/120 (APUFFFE) named nodes
+  between samples; every static one is a non-posed parent (all 50/36 animInst-posed
+  nodes' geometry moves via their _m0/_m1 children).
+- ENGINE<->EDITOR NUMERIC PARITY at t=2: engine APPLY 'FW1_BACK_m0' t=(8.699,8.363,
+  36.395) rotQ12=(-652,0,0) == camtrack world p=[8.699,8.363,36.395] q=[-0.4795,0,0,
+  0.8775] (-652 Q12-units = -57.3 deg about X); 'WHEEL_BA_m0' t=(-17.035,0.938,
+  67.824) == camtrack p identical. Screenshots pixel-diff per tick pair (APU00FF
+  10.8-11.2% full-page; APUFFFE ride region + clock; t2-vs-t8.1 < t2-vs-t4 = the
+  authentic 27-deg wheel symmetry). Evidence: w87/camtrack_out/ (6 png + json).
+
+## 3. THE T2 TICK-MATCH HARNESS WAS STALE — 954 FALSE FAILS, now 0 (harness-only fix, shipped)
+The v34-era scripts/t2_camtrack_drivers_test.mjs (never in-repo) mis-replicated
+THREE engine changes and reported 954 FAILS against current main (APUFFFE "7.9 m
+off"). All three were HARNESS bugs — the port itself was correct:
+1. v43 (E-19/20-1): --shot is now M=floor(t*30) REAL post-advance ticks + one dt=0
+   hold (sh1_main.c:4389-4416) — the old M-1 replication left every accumulator one
+   tick behind (ferris engine 60x6189 vs port 59x6189).
+2. v44 (C-6): sh1x_anims_tick takes the per-tick camera for the driveGate rects —
+   the harness cam (0,8,40) is inside the ferris rect / outside the lissajous rect,
+   so the no-cam port ticked rides the engine freezes.
+3. v39: sh1x_waterfall_tick runs next to every FIRED tick and draws the SHARED rng
+   seed when the cam is in the stream's chunk (WFDBG in=1 for SUFE00/SU0203) —
+   skipping it desynced the co-resident doorRattle/spinRng consumers.
+FIXED harness (tools/tests/t2_camtrack_drivers_test.mjs, NEW FILE in this branch —
+self-contained, refs self-regenerate by running ./fog_poc): 27 room x t combos,
+2845 checks, 0 warns, 0 FAILS (APU00FF/APUFFFE/APU0002 @ t=2/5/12 incl. ferris
+master+pend+vel, liss master, APPLY rotQ12 exact, bind order, RWDBG/TVDBG traces).
+
+## 4. VERDICT + REMAINS
+- VERDICT: FIXED (and was already fixed by T2/af74b7b; no product change needed).
+- Remains (out of W87-j scope, for the primary): the SHARED scripts/ copy
+  (/home/z/my-project/scripts/t2_camtrack_drivers_test.mjs + its stale ref/*.log)
+  still carries the v34 discipline — point consumers at the in-repo harness; the
+  sibling scripts/camtrack_apu_audit.mjs is corrupted on disk (the '[m'-eaten
+  modelsIdx] line — the session-21 IO glitch; this session's clean replacement:
+  w87/apu_camtrack_audit.mjs).
+
+# SESSION W87-k (branch w87-acidsmoke, agent W87_k_AcidSmokeRender) — THE ACID + SMOKE RENDER PASSES (the W83 families' missing draw half) + THE F2 DEBUG FLAGS
+
+## 0. THE FINDING (W87-i photo audit F1 HIGH + F2 MEDIUM)
+The W83 landing shipped the acid/smoke SIMULATIONS (sh1_acid.c 502 ln /
+sh1_smoke.c 472 ln, acid_sync_live/smoke_sync_live ticking on every path —
+shot :4382-4383, r2shot :4156-4157, live sh1_preview.c:255-264, R.acid/
+R.smoke assigned everywhere) and the blit SHEET hooks (sh1_render.c fire_
+blit_tri sheets 2/3, the W83 lines) — but the COLLECT passes were never
+written: R.acid/R.smoke were read NOWHERE in the render code, so both
+families NEVER DREW. Repro (this session, pristine main build): SPU0000
+(MAP4_S05, the acid overlay) `--acid` vs `--no-acid` → identical md5
+b3ca813c; SCFE02 (MAP1_S01) `--smoke` vs `--no-smoke` → identical fc3301b7.
+F2: the documented debug flags (--acid-at/-to/-throw/-every/-seed,
+--smoke-at/-seed — the sh1_acid.c:101-130 / sh1_smoke.c:100-123 headers)
+were never parsed (only --acid/--no-acid/--smoke/--no-smoke were).
+
+## 1. THE LANDING (sh1_water.c pass 2, after the GLASS block — the engine's
+func_8005E89C slot-loop order, particles BEFORE the mesh quads)
+- sh_acidsmoke_project/sh_acidsmoke_emit (the factorized fire/glass
+  pattern): the decomp-frame Q12 world pos → the Q8 lattice snap (the
+  engine's Q12_TO_Q8 SVECTOR feed) → glTF (x,-y,-z) → gte_rtps_world (the
+  console's own rtps: center-relative SXY2 + Q8 SZ3) or the --modern float
+  fallback (the PushSXY absolute window keeps the center subtraction
+  defined, sh_f2i_sat everywhere); the kind-7 emission onto the fire blit.
+- ACID (src/maps/common/particles/acid.c, VERBATIM):
+  * the STREAM sharedFunc_800CB1B0_4_s03 :70-160 — the recorded
+    PRE-advance head/timer/alpha (the engine draws before advancing);
+    the 18-glob walk along the REVERSED ray (heading + Q12(180deg)
+    pitched by -pitch, :72-90 — the stream trails back toward the
+    thrower), spacing (i*field_A)/field_C (:85); the culls SZ<=0 /
+    SZ>>3>=2048 / |sxy|>200/160 (:102-110); the size Q12_TO_Q8(((field_2*
+    (field_C-ta3)+field_4*ta3)/field_C*224)/SZ), ta3=(i+field_C)-globs
+    (:112-115, the tail shrinks); the color 128-(ta3<<7)/19 *
+    func_80055D78>>8 (sh_light_query_pos, the exact port, at the GLOB pos)
+    * the last-half timer fade * alpha (:124-132) — c==0 sets killNext
+    AFTER the dying frame's emission (:134-137, the next tick retires the
+    slot); TWO stacked quads per glob at org[(SZ-0x20)>>3]: pass 1 RGB
+    (c>>2)^3 clut 0x000E tpage 0x2D ABR-1, pass 2 RGB (c,c,c) clut 0x004E
+    tpage 0x4D ABR-2 (:117-159) — the addPrim pair, so the LIFO walk
+    paints pass 2 BELOW pass 1 (the PoC's seq order reproduces it); the
+    2x2 64x64 cell grid col=i&1 row=i&2 (:142-145).
+  * the SPRAY sharedFunc_800CC004_4_s03 :288-367 — the static splat with
+    the POST-advance age; the size (224*Q12_MULT_PRECISE(scale,
+    Q12(age>>1)/5734+0x800)/SZ)>>4 (:310-313); the brightness seed -
+    seed*(age-Q12(0.4))/Q12(1.0) past 0.4 s else seed*age/Q12(0.4), *
+    the light >>8 (:320-329); pass 1 RGB (b>>1)^3 (NOT c>>2 — the spray's
+    own dark pass); the bucket org[(SZ-(field_B?0x80:0x10))>>3]
+    (:346-358); the INVERTED seed-bit cell col=!(seed&1) row=!(seed&2)
+    (:334-344).
+- SMOKE (src/maps/common/particles/smoke.c sharedFunc_800CBB30_1_s01
+  :111-214, VERBATIM): the color bright=0x40-(preAge>>6) then
+  Q12_MULT_PRECISE(bright,(0x400-MIN(field_10*2,0x400))*4) else 0 —
+  RGB (a,a,a), NO light query (:111-126); the projection of (vx+field_14,
+  vy, vz+field_18) with the culls (:169-187); the size field_1*224/SZ
+  grown Q12_MULT_PRECISE(..,(age*4)+0x800) over the first 0x200 of age
+  (:189-195); the 2a x 2a square, a 1x1 at a==0 (:197-210); the bucket
+  (SZ-field_12)>>3 (:212-213); the prim u 224..255 / v 160+32*field_B..+31
+  clut 0x0113 tpage 0x002B ABR-1 4bpp (:111-114) — the blit's sheet-local
+  u/v = the prim's minus the (224,160) region origin (smoke_tim_data.h's
+  32x96 region at VRAM (928,160); the FIRST build passed the page-local
+  prim u/v straight through and every texel missed the 32-wide sheet —
+  caught by the 0%-diff smoke A/B, fixed).
+- A NEGATIVE OT bucket (SZ < the bias — the camera inside the particle)
+  writes org[-n] on the engine: the prim chains OUTSIDE the walked table
+  and never draws (g_OtTags1[2][2048], data.h:103 — org[-1] is the other
+  buffer's dead list). The PoC drops the quad — the visible verdict.
+- The post[] cap grows by the exact worst cases ONLY while a family is
+  enabled (acid 250 slots x 36 stream quads = 9000, smoke 300): the
+  family-less rooms keep the W77-era allocation byte-for-byte.
+- F2 (sh1_main.c): --acid-at/--acid-to/--acid-throw/--acid-every/--acid-
+  seed and --smoke-at/--smoke-seed now parse (the --glass-at/--glass-break
+  forms; cli_xyz factors the X,Y,Z triple) and wire the EXISTING globals
+  (sh1_acid.c:428-434 / sh1_smoke.c:377-379) BEFORE acid_init/smoke_init
+  (the v41-ENGFX bug-2 seed discipline); the [acid]/[smoke] boot lines
+  now log the seed + the effective staged throw / emitter origin.
+- The documented deviations ONLY: the real-camera projection (both module
+  headers already record it), everything else verbatim.
+
+## 2. THE VERIFICATION (all on this branch's build vs the pristine-main
+binary of the SAME tree, saved before the edit)
+- make -j4: 0 warnings.
+- F1 ACID (SPU0000 = MAP4_S05 per tools/room_env_table.json, --envpair
+  2,2, the W87-i camera 6.0,2.2,-7.0 -> 0.5,0.8,-1.5 fov 53.1301):
+  t=0.5 on/off 121/71680 px = 0.169% (the 18-glob mid-flight stream,
+  FOGPOC_SNOWDUMP: 18 candidates 0 culled 36 quads, c=38 head -> 4 tail);
+  t=1.2 213 px = 0.297%; t=2.0 395 px = 0.551% (the landed stream's 12
+  splats, live=12, sizes 6..13, brightness 8..15, all on-screen).
+- F1 SMOKE (SCFE02 = MAP1_S01, the emitter's verbatim origin glTF
+  (-59.2, 1.0..1.4, -99.5), close-up cam -59.2,1.5,-97.6 -> -59.2,1.15,
+  -99.5): t=4 on/off 1970/71680 px = 2.748% (144 puff quads, 0 culled,
+  sizes 13-14, a=39-46); t=8 same-shape. With the W87-i camera form
+  (looking at (0.5,0.8,-1.5)) the column is off-screen and on/off stay
+  identical (8893f6a5) — exactly the audit's silent-repro class.
+- The DEFAULT renders (no family flags) md5-IDENTICAL to main: the full
+  11-room matrix (SU0203 APU00FF APUFFFE APU0002 SPU0401 THRF906 ERFDFE
+  HP0100 ER03FD SUFFFE DR01FE, RUN_ANIMS.sh cameras, t=4/8) — ALL 22
+  IDENTICAL, including the family-bearing rooms (SPU0401 = MAP4_S03: the
+  default staged throw at (0,1.5,0) is ~170 m from the TV-wall camera —
+  the SZ>>3>=2048 cull drops every glob; APU00FF/APUFFFE/APU0002 =
+  MAP6_S04: the emitter defaults to the MAP1_S01 verbatim origin, off-
+  screen in all three cameras). The 3 named samples SU0203/DR01FE/
+  APU00FF are in that set.
+- ASAN+UBSAN (-O1 -g, recover mode): the F1 cameras both rooms t=0.5/
+  1.2/2.0/4/8, near-camera, camera-inside-the-glob/puff (the negative-
+  bucket path), --modern (the float fallback), --acid-every/--acid-at/
+  --acid-to/--smoke-at, both families simultaneously, + the four
+  family-bearing matrix rooms — exit 0, NO ASAN errors, NO new UBSAN:
+  only the three PRE-EXISTING smoke.c negative-shift reports (:274 the
+  documented benign; :305/:340 the same W83 tick expressions — verified
+  bit-identical on a pristine-main ASAN build of the same case).
+- F2 functionals: --acid-at 4.0,2.5,-5.0 --acid-to 1.0,0.2,-2.0 moves the
+  throw (md5 differs from the same camera without the override);
+  --acid-throw 1.0 delays it (t=0.5 == the family-off baseline
+  b3ca813c); --acid-every 0.5 at t=6 keeps 32 live / 166 quads;
+  --acid-seed 98765 changes the spray pattern; --smoke-at 0,1.2,0 +
+  --smoke-seed 4242 relocates the column (visible at a camera on the
+  origin, 53562075 vs the off-screen 8893f6a5); malformed values all
+  rejected with the --glass-* usage-message forms.
+- --modern floats: acid on/off 6d3a5194/8613f05c, smoke on/off
+  2f159e65/1e6297cd (the fallback path draws both families).
+
+## 3. THE REMAINS
+- The engine's player-anchored projection (func_8005E89C:399-409 +
+  Vw_WorldScreenMatrixAtPositionGet) is subsumed by the documented
+  real-camera deviation — shared by every particle family at head.
+- The kill-on-dark path (c == 0 -> killNext) only retires a slot the
+  tick AFTER the dying frame — the header's own contract (the engine
+  frees the slot mid-draw but still emits that frame's remaining globs).
+- The MAP6_S04 smoke still stages the MAP1_S01 verbatim origin (no
+  constant exists for the bone-following emitter — the sh1_smoke.c
+  header's --smoke-at stand-in).
+- The three pre-existing smoke.c UBSAN negative-shift reports (:274/
+  :305/:340 — the verbatim Q12_DIV/Q12_MULT_PRECISE shift forms) remain
+  open from W83, unchanged by this session.
+
+# SESSION W87-l (branch w87-corpusrefresh, agent W87_l_CorpusRefresh) — THE SHIPPED-CORPUS REFRESH (the 92-GLB re-rip through the current tool)
+
+## 0. THE FINDING (primary-verified; verified here WITH CORRECTIONS)
+The primary's corpus briefing: the shipped corpus (glbs_v33/ 60 +
+glbs_anim/ 28 + glbs/ 4) is a STALE vintage against the wallpaper twin's
+PR #93 re-rip (60 GLBs, b7833cc + the da32816 3-room W86-b follow-up);
+"the PoC's SPU0401 has nothing at the particleCompile spot"; 20/28
+glbs_anim rooms drift from their glbs_v33 counterparts; BIN chunks
+byte-identical between the vintages. Re-derived here (0/60 pre-refresh
+byte-equal the wallpaper twins):
+- SEMANTIC CORRECTION: the old corpus DID carry
+  SH1X.env.particleCompile on every room (the W71-era in-place
+  refreshes APPENDED it at the env-dict END — the "nothing at that
+  spot" observation was the KEY-ORDER difference: the fresh emission
+  puts it in the canonical position, after overlay / before preset0,
+  and re-orders the whole SH1X block: mapData/cameras moved to their
+  emission positions). The old SPU0401 env was value-identical to the
+  wallpaper's — so the old corpus ALREADY rendered rain (matrix
+  renders below prove it); the staleness was byte-level + BIN-level,
+  never value-level for env.
+- 20/28 glbs_anim drift: CONFIRMED (8 byte-identical, 18 BIN-diff, 2
+  JSON-diff — the anim corpus is an older rip vintage with a smaller
+  input roster: ER0201 5 neighbors vs 1, triggerFlagIdx 1 vs 4).
+- 34/60 glbs_v33 rooms carry STALE BIN chunks (the pre-refresh BIN is
+  the BG-only / pre-vintage emission): the wallpaper twin carries the
+  current-tool gains (foliage billboards v10+TIM root, MAP7_S03
+  objects W76, static/hidden WorldObjects v40+v43-fix, the v45 water
+  live-tile payload, stp texture variants) — "BIN byte-identical
+  between the vintages" holds only for the other 26.
+- The in-place JSON refresh (tools/glbs_extras_refresh.py, the W71
+  path) CANNOT fix this class: it preserves the shipped BIN and the
+  shipped key order by design (its own gates refuse both) — 0/60
+  would ever byte-equal the wallpaper twin.
+
+## 1. THE METHOD (decided + proven on a 7-room sample first)
+FULL RE-EMISSION through the current tool (ipd2gltf @ 0e8453e), the
+canonical corpus_recipe.md §1 recipe (the same recipe the wallpaper
+re-rip used, at its own vintage 26eee36):
+  python3 tools/ipd2gltf.py --input /home/z/my-project/sh1_assets/BG \
+    --search-roots /home/z/my-project/sh1_assets/TIM \
+    --output <out> --rooms <the 61 unique rooms: the 60 v33 + SU0300>
+Sample proof BEFORE the full run (7 rooms incl. the 3 hand-refreshed
+W86-b rooms): SPU0401 DR01FE APU00FF THRF9FD SU0203 ER01FC DR0100 —
+ALL 7 BYTE-EQUAL the wallpaper twins. The 61-room emission: 61/61
+"0 validation errors", 0 degraded, 0 non-zero-validation rooms; every
+GLB then copied into its dir (glbs_v33 60 + glbs_anim 28 + glbs 4 =
+92 files; same-room files across dirs are now byte-identical — the
+intra-PoC drift is gone by construction).
+
+## 2. THE RESULTS (per file: BIN vs pre-refresh; byte vs the wallpaper twin)
+- glbs_v33 (60): BIN-same 26 (JSON-only staleness), BIN-changed 34
+  (the stale vintages replaced by the current tool's output — the
+  same 34 the wallpaper commit documented as "26 byte-identical +
+  15 fresher glbs_anim + 19 tool-era gains"); wallpaper BYTE-EQUAL
+  60/60, DIFF 0/60 — including ER01FC/DR0100/SU0203 (the wallpaper's
+  3-room W86-b follow-up da32816 is exactly the current tool's
+  output; ER01FC zoneCameras zone 64 watch [64.6437, 0.8, 139.0] =
+  the W86-b far-watch fix verbatim) and W86-c's 5 fog-void drops
+  (all in glbs_all-only rooms — none of the 60).
+- glbs_anim (28): BIN-same 25, BIN-changed 3 (APU00FF APUFFFE — the
+  carousel-horse/vintage class; ER03FD — the W76 MAP7_S03 objects).
+- glbs (4): BIN-same 2 (THRF9FD SU0300 — the CI 4-room set was
+  already the current BIN), BIN-changed 2 (HP0003 SU0203).
+- Every refreshed GLB carries env.particleCompile (census over the 60:
+  24 none / 17 rain / 19 snow — the current room_env_table verbatim)
+  and the current camera math (byte-equality is the proof).
+
+## 3. THE VERIFICATION
+- make -j4: 0 errors / 0 warnings (unchanged sources; build only).
+- THE 11-ROOM MATRIX (SU0203 APU00FF APUFFFE APU0002 SPU0401 THRF906
+  ERFDFE HP0100 ER03FD SUFFFE DR01FE, RUN_ANIMS.sh cameras, t=4/8,
+  old-corpus vs refreshed-corpus renders): 10/11 rooms md5-IDENTICAL
+  at both t (the refresh is render-neutral wherever the BIN was
+  already current — and the old corpus already drew rain, so the
+  rain rooms are identical too); ER03FD DIFFERS (bbox (130,31,189,
+  138), 1437/1448 px at t4/t8) — the W76 MAP7_S03 objects now render:
+  +8 nodes (NU_HIDE_m0..m4, NU_HIDE, BABY_HID_m0, BABY_HID), +6
+  meshes, +7 materials (ER_LAST2 STP pal variants) — the current
+  tool's output (the wallpaper twin carries the same), 0 meshes lost.
+- RAIN DRAWS (pixel A/B: default boot recipe vs --weather 0, the
+  refreshed corpus): SPU0401 t4/t8 = 595/447 px, boot
+  Particle_EnvironmentSet(6) compile=2 (rain, MAP4_S03 verbatim
+  particle.c:74); DR01FE t4/t8 = 166/319 px, boot
+  Particle_EnvironmentSet(5) compile=2 (rain, MAP5_S00). The
+  md5-identical old/new renders additionally prove the OLD corpus
+  already rendered rain (the briefing's "the PoC vintage does not
+  render rain" was the key-order misread — see §0).
+- animtests/RUN_ANIMS.sh --shot t=6,file=/dev/null: 25/25 launches
+  exit 0 + "wrote /dev/null" (run with temporary untracked symlinks
+  animtests/{fog_poc,glbs_anim,input} -> ../* — the script's own
+  `cd "$(dirname "$0")"` requires them; removed after the run). The
+  anim payload (SH1X.propAnims) rides the same ripper emission — the
+  refreshed corpus carries it 1:1 (t2 below + the identical matrix
+  renders are the proof).
+- node tools/tests/t2_camtrack_drivers_test.mjs (t2_ref
+  self-regenerated from the refreshed corpus — the harness runs the
+  engine itself for the reference): passed checks 3297, warns 0,
+  FAILS 0 (W87-j's 2845 baseline grew with the refreshed corpus's
+  item set).
+
+## 4. THE REMAINS
+- The LIVELY twin's corpus (bundle/wallpapers/sh1-wallpaper/sh1/) was
+  NOT touched (outside this task's scope) — it needs the same re-rip
+  sync; the wallpaper twin is now byte-equal to the PoC shipped
+  corpus 60/60, so nothing further is needed there.
+- RUN_ANIMS.sh's `cd "$(dirname "$0")"` line makes the committed
+  script depend on untracked symlinks (fog_poc, glbs_anim, input under
+  animtests/); the .bat twin has the same shape. A one-line fix
+  (drop the cd, or emit from the repo root) is left to the primary —
+  every WORKLOG "RUN_ANIMS n/n" run has done it this way.
+- glbs_all (360) left alone per orders (emitted with the current tool
+  already); the wallpaper corpus itself needs NO further refresh
+  (60/60 byte-equal this session).
+
+# SESSION W87-o (branch w87-firetex, agent W87_o_FireTex) — THE fireTex GLB EMISSION LANDED (the VERBATIM FIRE.TIM in every fire room)
+
+## 0. THE TASK + THE STATE FOUND
+Land the SH1X.fireTex EXTRAs (the W77 acidTex/waterTex contract's FIRE
+member) on top of main's corpus refresh: the workdir carried 25
+uncommitted changes (18 fire-room GLBs, the verbatim src/fire_tim_data.h,
+the 128-wide engine gate, the extract tool's TIM-layout fix, the
+--fire-tex refresh mode, the faithfulness checker) while main had moved
+to c908bdf (W87-l's 92/92 corpus re-rip — 34 glbs_v33 BINs replaced by
+the current tool's output, incl. ER0401 +663 KB of THRCF3.TIM meshes and
+HU01FF, and both SU00FF twins byte-synced). The fire rooms' old GLBs were
+built on the PRE-refresh vintages: ER0401/HU01FF BINs were the stale
+class, and glbs_v33/SU00FF carried a stale userLight.dayModes docstring
+(the short pre-v45 form) vs the fresh twins.
+
+## 1. THE MERGE + THE RE-EMISSION (the corpus refresh work preserved)
+- WIP commit 3eea332 (the 25 changes), then `git merge origin/main
+  --no-edit` -> conflicts on exactly the 4 GLBs main had touched
+  (glbs_anim/SU00FF, glbs_v33/ER0401/HU01FF/SU00FF), resolved by
+  RE-EMITTING all 17 unique fire rooms fresh through the current tool +
+  the fireTex emission (the canonical corpus_recipe.md §1 recipe:
+  --input sh1_assets/BG --search-roots sh1_assets/TIM --rooms <room>),
+  merge commit f082641.
+- Per-file proof (the /tmp/verify_reemit.py walk, all 18 files): BIN
+  chunk BYTE-EQUAL to origin/main@c908bdf's file for that room; the JSON
+  tree differs by EXACTLY ONE node — /scenes[0]/extras/SH1X/fireTex
+  (added, between waterTex and userLight — the ripper's own emission
+  order). The twins glbs_anim/SU00FF == glbs_v33/SU00FF byte-identical
+  again (sha b68fe37e...; W87-l's intra-PoC byte-equality preserved).
+  git diff origin/main --stat = exactly the 18 GLBs (+14220 B each =
+  the fireTex JSON block) + the 6 src/tool files + the checker.
+
+## 2. THE DESIGN (what ships)
+- THE EMISSION (tools/ipd2gltf.py _room_fire_tex, W77-shape): for every
+  room whose SH1X.envEffects.effectTexFlag contains "Fire"
+  (build_sh1x's gate), the VERBATIM FIRE.TIM (FILE_TIM_FIRE_TIM = 1845,
+  file_enum.USA.inc:1847) resolved via --search-roots is emitted as
+  SH1X.fireTex = { width:128, height:136, bpp:4, pixels:<b64 4bpp sheet,
+  low nibble = even u, row-major from the VRAM (832,120) upload origin>,
+  clut:[row0, row1] } — the raw u16s of the CLUT rows (224,8)/(224,9).
+  W87's fix: the gate is >= 128x136 (the REAL disc sheet is exactly
+  128x136 — sh1_assets/TIM/FIRE.TIM; the pre-W87 >=192-wide gate
+  rejected it because 192 was the FALLBACK header's own dead-space
+  padding u 128..191, which no fire.c draw code reads: every flame tier
+  rides tpage 0x6D = VRAM page 13, regions puff u0..7 v0..7 / flameA
+  u0..63 v8..71 / flameB u64..127 v8..71 / flameC u64..127 v72..135 /
+  ember u0..63 v72..135, fire.c:178-181 the tpage word 0x006D in all
+  branches; D_800A9094 = { tPage{0,13}, u 0, v 120, clutX 224, clutY 8 }
+  (screen/data.c:114) with env_effects.c:210-211 setting v=120 before
+  the FILE_TIM_FIRE_TIM queue — the (832,120) upload + (224,8)/(224,9)
+  CLUT rows).
+- THE ENGINE OVERRIDE (src/sh1_scene.c sh1x_load, the waterTex/acidTex
+  contract): a SH1X.fireTex block OVERRIDES the compiled-in
+  fire_tim_data.h sheet at load — b64-decode expect = fw*fh/2 bytes,
+  gate bpp==4 && fw>=128 && fh>=136 && >=2 clut rows, nibbles into
+  g_fireTexIdx[v][u], both rows into g_fireTexClut, g_fireTexInit=2
+  (a short/odd block falls back to the compiled-in sheet with a
+  non-quiet notice). FIRE_TEX_W stays 256 (the draw code never reads
+  u>=128; the default fill memcpy's the header's 128 columns and the
+  override zeroes then fills fw<=256 columns).
+- THE COMPILED-IN SHEET (src/fire_tim_data.h): the VERBATIM disc
+  FIRE.TIM since W87 — g_fireTimIdx[136][128] + g_fireTimClut[2][16]
+  regenerated by tools/extract_fire_tim.py (whose VERBATIM path was
+  never exercised pre-W87 and read the TIM CLUT RECT at the wrong
+  offset + returned cw*4 as the width — fixed to the TIM layout: CLUT
+  block u32 len, RECT @ +4, rows @ +12; width = the IMAGE rect's pw*4).
+  A missing FIRE.TIM still resolves to None on the ripper side and the
+  documented procedural FALLBACK on the engine side (the graceful
+  no-op contract, unchanged).
+- THE SURGICAL REFRESHER (tools/glbs_extras_refresh.py --fire-tex
+  --tim-root DIR): adds/refreshes the block through the ripper's own
+  _room_fire_tex for Fire-family rooms only (refuses a fireTex on a
+  non-Fire room as vintage drift; the intended diff is exactly
+  /scenes[0]/extras/SH1X/fireTex). Kept for the shipped-corpus vintages
+  that must not be re-ripped; post-refresh it reports "nothing stale"
+  on all 18 (verified dry-run).
+
+## 3. THE ROOM LIST (the decomp ground truth — 17 unique rooms, 18 files)
+env_effects.c's EffectTextureFlag_Fire rows: MAP1_S05 -> Fire|Ef
+(env_effects.c:142-144), MAP3_S05 -> Fire while !EventFlag_284
+(:146-151), MAP4_S01 -> Fire while !EventFlag_306 (:153-158); the FIRE
+upload itself env_effects.c:209-212. The rooms bound to those three
+overlays (room_env_table.json, derived from the decomp map_points.h
+40 m chunk coverage by scripts/derive_room_env.py; re-derived here
+directly — every fire room's cell is owned by its fire overlay,
+share-weighted like the script):
+- MAP3_S05 (tag HU, header.c .mapInfo = &MAP_INFOS[MapType_HU]): 12
+  rooms HU00FC, HU00FD, HU00FE, HU00FF, HU01FD, HU01FE, HU01FF, HU02FD,
+  HU02FE, HU02FF, HU03FD, HU03FE (cells (0,-4)..(3,-2) of map3_s05/
+  map_points.h's 100 points);
+- MAP4_S01 (tag ER): ER0001, ER0400, ER0401, ER0402 (cells (0,1),(4,0),
+  (4,1),(4,2) of map4_s01/map_points.h; the emitter field_20=0xB04B0/
+  field_24=0x132CE verbatim at map4_s01_2.c:839-840);
+- MAP1_S05 (tag SU): SU00FF (cell (0,-1), map1_s05/map_points.h; the
+  whole-coverage boss-cell win over MAP1_S02's 2 stray points).
+=> 17 unique rooms; 18 GLB files (SU00FF in glbs_v33 + glbs_anim; the
+other 14 in glbs_all, ER0401/HU01FF glbs_v33-only — not in glbs_all's
+432-room complement). NOTE: the task brief said "15 unique rooms" — the
+true count is 17 (14 glbs_all + ER0401 + HU01FF + SU00FF); the full
+452-file corpus audit: exactly these 18 files carry a fireTex block,
+every Fire-family room has one, no non-Fire room does.
+
+## 4. THE FAITHFULNESS PROOFS
+- tools/tests/check_firetex_faithful.py (new): the b64 sheet == the
+  header texel-for-texel (136x128), the 2 CLUT rows == g_fireTimClut,
+  and with --tim the header itself == the raw disc FIRE.TIM (the same
+  parse the extract tool uses). RESULT: fire_tim_data.h BYTE-FAITHFUL
+  to sh1_assets/TIM/FIRE.TIM (16724/17408 texels set) and ALL 18 rooms
+  BYTE-FAITHFUL to fire_tim_data.h (8704B sheets) — the chain disc TIM
+  == fire_tim_data.h == every GLB's SH1X.fireTex.
+- extract determinism: re-running the tool on FIRE.TIM regenerates the
+  checked-in header byte-identically (diff clean). CAUTION (pre-W87
+  behavior, unchanged): the tool's no-arg FALLBACK mode OVERWRITES
+  src/fire_tim_data.h in place — always pass the TIM path.
+- sh1x_roundtrip.py on the re-emitted ER0401/HU01FF/SU00FF vs the
+  source IPDs: FULL FILE BYTE-IDENTICAL (+ every TIM blob).
+
+## 5. THE RENDER + BUILD PROOFS
+- make clean && make -j4: 0 errors / 0 warnings (-Wall -Wextra).
+- THE A/B (same binary, main's GLB vs the fireTex GLB — the override
+  must be a no-op BY CONSTRUCTION since the block == the compiled-in
+  sheet; the A side rendered from a git worktree of origin/main so the
+  mapLink neighbor merge is identical — an A GLB in an empty /tmp dir
+  loses its neighbor rooms and diffs 346 px, the methodology trap this
+  session hit and diagnosed): ER0401 --fire (the emitter close-up cam
+  176.29,1.6,-13.5 -> 176.29,0.2,-19.16): t=4 md5 a843ac6f... t=8
+  b0919fc2... IDENTICAL, 241/244 fire prims drawn both sides;
+  HU01FF (cam 21.6,1.6,14.5 -> 21.6,0.2,20.0): t=4 ca5f725e... t=8
+  6f9c9c4c... IDENTICAL, 245/243 prims; SU00FF (boiler camdat t=4/t=8:
+  ce80b732.../5b65e0d3... IDENTICAL, 6/0 prims; the close-up cam
+  t=4: bc829d7d... IDENTICAL, 293 prims — and the glbs_anim twin
+  renders the SAME md5, the twins byte-equal). The only console
+  difference: the [fire] sheet= line (fire_tim_data.h vs
+  SH1X.fireTex) — the override fired and changed nothing.
+- ASAN+UBSAN spot check (ER0401 --fire, both GLBs): exit 0, no ASAN
+  errors, no leaks; the one UBSAN note (sh1_smoke.c:274 left shift of
+  -2048) is PRE-EXISTING — identical on main's GLB (W83's smoke port,
+  not the fire path); the ASAN render md5 == the native md5.
+- node tools/tests/t2_camtrack_drivers_test.mjs (t2_ref
+  self-regenerated): passed checks 3297, warns 0, FAILS 0 — the W87-l
+  baseline exactly (the fireTex block is invisible to the camtrack
+  drivers).
+- animtests/RUN_ANIMS.sh --shot t=6,file=/dev/null: 25/25 launches
+  exit 0 (temporary symlinks as documented, removed after).
+
+## 6. THE REMAINS
+- The wallpaper twin's corpus (bundle/wallpapers/sh1-wallpaper/sh1/)
+  was NOT touched (W87-l left it byte-equal to the PoC shipped corpus
+  60/60; it now LACKS the fireTex blocks — the same re-emit + copy
+  sync is available there whenever the primary wants it).
+- extract_fire_tim.py's no-arg mode still overwrites the checked-in
+  header with the FALLBACK (documented above; a --out default of /dev/
+  stdout would be safer — left to the primary).
+- The fireTex override path ignores SH1X.fireTex blocks with fw>256
+  or fh>136 (expect=-1 -> the fallback notice) — fine for every
+  emitted room (128x136); a >136-tall future sheet would need the
+  FIRE_TEX_H raised (no such TIM exists).
+
+# SESSION W87 — THE PARALLEL FLEET WAVE + THE F1 ACID/SMOKE FIX + THE CORPUS REFRESH + THE WATER FORENSICS
+
+## 0. THE CRASH RECOVERY + THE FLEET
+Sandbox reaped; all repos recloned (PoC c5bba4b v33.133, wallpaper PR#93, lively PR#38,
+decomp ae9ba34, swanstation 631f0fb). 10-agent fleet launched (W87-a..j); 5 landed:
+the W87-d wallpaper graft audit (ALL grafts verified accurate vs decomp — func_8003F6F0
+effects.c:615-651, 0x8003F170 WorldEnv_Update effects.c:404-455, TransitionStart
+effects.c:335-362 + the arm values map2_s00.c:1429/map3_s02_2.c:372/map3_s05.c:443;
+comment-lag reconciled; binary-identical 432af2b8 proof), the W87-g worklog fold (the
+GTE landing record + the W82/W83/W84 backfills, 40 SHAs verified), the W87-h branch
+analysis (37 branches: 30 safe-delete, 2 keep-active), the W87-i photo set (64 PNGs +
+6 findings — F1 HIGH below), the W87-j APU anim re-verification (FIXED — the t2
+harness un-rotted, 2845 checks green).
+
+## 1. THE F1 FIX — THE ACID/SMOKE RENDER PASSES (W87-k, merged)
+The W83 landing shipped the sims but NEVER the collect passes (R.acid/R.smoke read
+nowhere). W87-k ported them VERBATIM: the ACID stream (acid.c sharedFunc_800CB1B0_4_s03
+:70-160 — the 18-glob reversed-ray walk, the sh_light_query_pos c==0 killNext, the two
+stacked quads clut 0x000E/0x004E ABR-1/ABR-2, the 64x64 cell grid) + the spray
+(sharedFunc_800CC004_4_s03 :288-367) + the SMOKE collect (smoke.c :111-214 — the
+(a,a,a) age/dissipate color, the 2a square, clut 0x0113 tpage 0x002B) into the
+sh1_water.c fire-blit post-pass; + the F2 flags (--acid-at/-to/-throw/-every/-seed,
+--smoke-at/-seed). A real blit bug found+fixed (page-local vs sheet-local u/v — the
+32x96 smoke sheet at VRAM (928,160)). Verified: acid on/off 0.169-0.551% diff pixels
+(SPU0000=MAP4_S05), smoke 1.666-2.748% (SCFE02=MAP1_S01), the 11-room default matrix
+md5-IDENTICAL, ASAN/UBSAN clean (the 3 pre-existing smoke.c shift reports only).
+Twin-ported: wallpaper (render parity proven same-GLB) + lively (plain build md5
+978827ce == PoC).
+
+## 2. THE CORPUS (W87-b2 batches 13-15 + W87-l refresh + W87-o fireTex)
+Batches 13-15 merged (72 rooms SU0200..THRF901 — glbs_all 360/493). The W87-l
+refresh: 92 shipped GLBs re-ripped with the current tool — glbs_v33 60/60 BYTE-EQUAL
+the wallpaper twin (the strongest cross-check), 39 stale BINs current, ER03FD gains
+the W86-c MAP7_S03 objects (+8 NU_HIDE/BABY_HID nodes), anim harness 25/25 + t2
+3297/0/0. Honest correction: the old corpus DID render rain (the particleCompile field
+was key-ORDER-different, not absent). The W87-o fireTex: the verbatim disc FIRE.TIM
+(128x136) as SH1X.fireTex in all 17 fire rooms/18 files (the >=128x136 gate fix — the
+old 192 gate rejected the real sheet), the engine override contract, the faithfulness
+chain disc==header==GLB proven, renders md5-identical.
+
+## 3. THE WATER FORENSICS (primary, DR01FE STEP-2 — the mechanism established)
+The full stack verified working end-to-end by instrumentation: the waterZones hit
+(zone 0 covers the camera area), the scroll counter advances per tick (ctr=57 @t=2),
+the live tile composes real dapple (82-107 gray — the CLUT row 0 ramp 0x8000/0x94A5/
+0xA108/0xAD6B/0xB18C/0xB9CE over the index sheet 0-5 histogram), 88 MIZ quads collect
+at the fixed bucket 640, paint flat (56,56,56) SUBTRACTIVE unfogged (V44 path).
+WHY THE POOL READS FLAT 24: the clear = fogColor BLACK (preset 3 — verbatim
+map_info.c), the subtract over black = black, the night screenBrightness G4 lifts the
+void to flat 24 (engine-accurate, effects.c:913 + the (config.brightness*8)+4 chain).
+THE STRUCTURAL FINDING: the DR01FE export has NO geometry below y=-0.504 — the water
+plane is the BOTTOM of the room's own chunk. The game's bright pool (ref2 bottom-third
+42-47 vs void 33-35) needs the 4-ACTIVE-CHUNK neighbor geometry (the channel
+interior/falls — WorldMap_ChunkInit map.c:659-702 renders 4 chunks; a per-room GLB
+carries one). The glint projects at x=154 (the ref blob x=153!) but below-frame from
+the matched camera; the ring emits 6/8 segments. NEXT: the 4-chunk composite render
+(merge the mapLink neighbors for the render), then the glint/ring re-test + the
+brightness-config knob for the void delta (24 vs 33).
+
+## 4. THE REMAINS
+1. Water STEP-2b: the 4-chunk composite render + the ref re-match + the void brightness.
+2. Corpus batches 16+ (360/493).
+3. The lively corpus fireTex sync (the wallpaper twin's 60 lack fireTex too).
+4. The stress-matrix rerun on the final state + a fresh owner photo set.
+5. The branch cleanup execution (W87-h's 30-branch safe-delete list) + the RUN_ANIMS
+   cd quirk (one line).
