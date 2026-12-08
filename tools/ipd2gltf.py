@@ -922,8 +922,8 @@ def _tv_paint_extras(room, resolver=None, report=None):
 
 
 _PROP_ANIMS = {
-    # ---- map0_s00: Balkan wheelchair (map0_s00_2.c:1215-1220 init,
-    # 1259-1286 update — the verbatim RNG spin with |1| doubled add) ----
+    # ---- map0_s00: Balkan wheelchair (map0_s00_2.c:1186-1195 init,
+    # 1232-1240 update — the verbatim RNG spin with |1| doubled add) ----
     "MAP0_S00": [
         {"object": "WHEEL1_H", "pos": [-268.32, -0.44, 245.72],
          "rot0": [-43.0, -115.0, 0.0],
@@ -931,14 +931,14 @@ _PROP_ANIMS = {
          "chunkGate": [-7, "5|6"], "eventGate": 24,
          "eventGatePolarity": "clear",
          "sound": "Sfx_Unk1358",
-         "src": "map0_s00_2.c:1259-1267 (!Get(24) — drive-while-CLEAR)"},
+         "src": "map0_s00_2.c:1232-1240 (!Get(24) — drive-while-CLEAR)"},
         {"object": "WHEEL2_H", "pos": [-268.32, -0.44, 245.72],
          "rot0": [-43.0, -115.0, 0.0],
          "driver": "spinRng", "axis": "z", "rngBase": -90.0, "rngMask": 0x1FF,
          "chunkGate": [-7, "5|6"], "eventGate": 24,
          "eventGatePolarity": "clear", "sharedRot": "WHEEL1_H",
          "sound": "Sfx_Unk1358",
-         "src": "map0_s00_2.c:1259-1267 (!Get(24) — drive-while-CLEAR)"},
+         "src": "map0_s00_2.c:1232-1240 (!Get(24) — drive-while-CLEAR)"},
     ],
     # ---- map1_s01 reception rattling doors (map1_s01.c:1229-1290) ----
     "MAP1_S01": [
@@ -1612,14 +1612,14 @@ _PROP_ANIMS = {
                 "(map5_s01.c:1029-1030)",
          "src": "map5_s01.c:830, 880-1015, 1029-1030; ufo.c:13-26"},
     ],
-    # ---- map6_s03 corpse (map6_s03.c:377-444) ----
+    # ---- map6_s03 corpse (map6_s03.c:266-336; init :202) ----
     "MAP6_S03": [
         {"object": "SITAI_NE", "pos": [75.0, 0.5, 19.7],
          "rot0": [0, 180.0, 0], "driver": "rngWalk",
          "rotBase": 0x800, "vzBase": 19.7, "dirMask": 0x1F, "dirBias": 0x20,
          "vzStep": "rand%5-2", "chunkGate": [1, 0],
          "sound": "Sfx_Unk1614",
-         "src": "map6_s03.c:377-444"},
+         "src": "map6_s03.c:266-336 (walk; init :202)"},
     ],
     # ---- map6_s04 the amusement park (carousel + ferris wheel + the
     # 12-seat spinning carnival ride; user-classified "carnival rides") --
@@ -1971,83 +1971,83 @@ _PROP_ANIMS = {
              {"tumble": "vel += g_GravitySpeed (Q12_MULT(vCount,10419)>>12 = 1337 raw/tick — the consumer's constant, fog_poc.c stoneChoreo case 4 'a->stoneVel += 1337'; H_BLANKS_GRAVITY_SCALE 10419 itself is only the per-H-blank scale, game_main.c:135/294); rotZ -= 1365/s; vy += vel*dt; vz += 1228/s; until vy >= 0"},
              {"rest": "pos (-139.5,-0.05,-140.0) rotZ -1024"}],
          "sound": "Sfx_Unk1647/1648/1649",
-         "src": "map7_s01_2.c:1545-1596, 2188-2195"},
+         "src": "map7_s01_2.c:1485-1559 (case-13 choreography), 2152 (init)"},
         {"object": "DR1L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 0, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136): case 2 moves the outer 4 "
+                "map7_s01_2.c:2039-2063): case 2 moves the outer 4 "
                 "doors, cases 3/4 all 6; vz += dt*(i&1 ? +D_800E16A8[k] : "
                 "-D_800E16A8[k]), accel dt*Q12(0.25) clamped Q12(0.1); the "
                 "shared elevator slide (0.35/0.8) is ALSO compiled in "
-                "(map7_s01_2.c:2052 include); positions reset to "
-                "(-100.9,0,-60.9) at the end (:2134) — also the post-479 "
-                "PlacementInit pose (:2220-2225; pre-479 it is "
-                "(-20.9,0,-20.9), :2229-2234)",
+                "(map7_s01_2.c:2010 include); positions reset to "
+                "(-100.9,0,-60.9) at the end (:2090-2093) — also the post-479 "
+                "PlacementInit pose (:2178-2183; pre-479 it is "
+                "(-20.9,0,-20.9), :2187-2192)",
          "slideSign": "-vz (i=0, even)",
-         "src": "map7_s01_2.c:2074-2105, 2081-2136, 2218-2235, "
+         "src": "map7_s01_2.c:2178 (init), 2039-2063 (slide), "
                 "2445-2451 (add chunks (-1,-1)/(-3,-2))"},
         {"object": "DR1R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 1, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]], "dir": -1,
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — outer set i<4, slideSign +vz "
-                "(i odd, :2086/:2104)",
+                "map7_s01_2.c:2039-2063) — outer set i<4, slideSign +vz "
+                "(i odd, :2044/:2062)",
          "slideSign": "+vz (i=1, odd)",
-         "src": "map7_s01_2.c:2074-2105, 2081-2136, 2218-2235, 2445-2451"},
+         "src": "map7_s01_2.c:2179 (init), 2039-2063 (slide), 2445-2451"},
         {"object": "DR3L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 2, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — outer set i<4, slideSign -vz "
-                "(i even, :2086/:2104); PLUS the shared elevator ride "
+                "map7_s01_2.c:2039-2063) — outer set i<4, slideSign -vz "
+                "(i even, :2044/:2062); PLUS the shared elevator ride "
                 "states 14-16 (sharedFunc_800D15F0_3_s01.h:331-365 via "
-                "map7_s01_2.c:2052)",
+                "map7_s01_2.c:2010 include)",
          "slideSign": "-vz (i=2, even)",
-         "src": "map7_s01_2.c:2222 (init), 2081-2136, 2445-2451, "
+         "src": "map7_s01_2.c:2180 (init), 2039-2063, 2445-2451, "
                 "sharedFunc_800D15F0_3_s01.h:331-365"},
         {"object": "DR3R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 3, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — outer set i<4, slideSign +vz "
-                "(i odd, :2086/:2104); PLUS the shared elevator ride "
+                "map7_s01_2.c:2039-2063) — outer set i<4, slideSign +vz "
+                "(i odd, :2044/:2062); PLUS the shared elevator ride "
                 "states 14-16 (sharedFunc_800D15F0_3_s01.h:331-365)",
          "slideSign": "+vz (i=3, odd)",
-         "src": "map7_s01_2.c:2223 (init), 2081-2136, 2445-2451, "
+         "src": "map7_s01_2.c:2181 (init), 2039-2063, 2445-2451, "
                 "sharedFunc_800D15F0_3_s01.h:331-365"},
         {"object": "DR2L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 4, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — inner set i>=4 moves only from "
-                "case 3 on (D_800E16A8[1], :2100-2105); PLUS the shared "
+                "map7_s01_2.c:2039-2063) — inner set i>=4 moves only from "
+                "case 3 on (D_800E16A8[1], :2056-2063); PLUS the shared "
                 "elevator ride states 15-16 (inner set, "
                 "sharedFunc_800D15F0_3_s01.h:342-355)",
          "slideSign": "-vz (i=4, even)",
-         "src": "map7_s01_2.c:2224 (init), 2081-2136, 2445-2451, "
+         "src": "map7_s01_2.c:2182 (init), 2039-2063, 2445-2451, "
                 "sharedFunc_800D15F0_3_s01.h:331-365"},
         {"object": "DR2R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 5, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — inner set i>=4 from case 3 on "
-                "(:2100-2105); PLUS the shared elevator ride states 15-16 "
+                "map7_s01_2.c:2039-2063) — inner set i>=4 from case 3 on "
+                "(:2056-2063); PLUS the shared elevator ride states 15-16 "
                 "(inner set, sharedFunc_800D15F0_3_s01.h:342-355)",
          "slideSign": "+vz (i=5, odd)",
-         "src": "map7_s01_2.c:2225 (init), 2081-2136, 2445-2451, "
+         "src": "map7_s01_2.c:2183 (init), 2039-2063, 2445-2451, "
                 "sharedFunc_800D15F0_3_s01.h:331-365"},
     ],
     "MAP7_S02": [
         {"object": "BEAN1_HI", "pos": [62.3, -1.4, -61.0],
          "objectPerInst": ["BEAN%d_HI" % (i // 2 + 1) for i in range(16)],
-         "objectPerInstSrc": "map7_s02_2.c:3476-3479: beanObjName[4] = "
+         "objectPerInstSrc": "map7_s02_2.c:3434-3437: beanObjName[4] = "
                 "(i >> 1) + '1' — TWO beans per model, BEAN1_HI..BEAN8_HI",
          "initRangeY": [-1.45, -1.3501], "initRangeZ": [-61.07, -60.93],
          "rot0": "rand16(0..4095)", "driver": "gravityScatter",
@@ -2059,19 +2059,20 @@ _PROP_ANIMS = {
          "vyClampRaw": 20480, "floorY": 0.0,
          "scatterInit": "amp[i] = FP_FROM(sin(Rng(0,511)|0x200)*Q12(2.2), 12); angle[i] = Rng(0,4095)",
          "cutsceneOnly": True,
-         "cutsceneSrc": "map7_s02_2.c:1093-1210: the beans are added ONLY "
-                "inside the bag cutscene (case 14 loops until "
+         "cutsceneSrc": "map7_s02_2.c:1042-1176 (func_800DC14C, the "
+                "bag cutscene): the beans are added ONLY "
+                "inside the bag cutscene (case 14 :1127-1162 loops until "
                 "floorHitCount==16; engine-fresh they never draw)",
          "sound": "Sfx_Unk1662/1651",
-         "src": "map7_s02_2.c:1170-1189, 3476-3488"},
+         "src": "map7_s02_2.c:1127-1162, 3434-3446"},
         # STONE2_H — v28.1 FIX (audit A M1, re-verified): the previous pos
         # [-139.5,-1.35,-140.6] + rot0 [0,90,0] were FABRICATED (copied from
-        # map7_s01's STONE1_H at map7_s01_2.c:2194). D_800EBB64 is
+        # map7_s01's STONE1_H at map7_s01_2.c:2152). D_800EBB64 is
         # extern-only in the repo (map7_s02.h:104; binary .data @
-        # 0x800EDF08 per sym.map7_s02.txt:402) and there is NO
+        # 0x800EDF08 per sym.map7_s02.txt:405) and there is NO
         # WorldObjects_Add for it anywhere — the only pos values the decomp
-        # pins are the slide-start vz -140.6 (:2687) and the rest pose
-        # (-139.5,-0.05,-140.0) rotZ -0.25 (:2737-2740). No posed node is
+        # pins are the slide-start vz -140.6 (:2645) and the rest pose
+        # (-139.5,-0.05,-140.0) rotZ -0.25 (:2695-2698). No posed node is
         # emitted (pos=None => manifest-only; cutsceneOnly suppresses
         # consumer draw).
         {"object": "STONE2_H", "pos": None,
@@ -2079,21 +2080,21 @@ _PROP_ANIMS = {
          "initPose": "BINARY-ONLY: s_WorldObjectPose D_800EBB64 @ "
                 "0x800EDF08 (extern map7_s02.h:104) — the initial pos/rot "
                 "are NOT in the decomp repo; the choreography pins only "
-                "the slide-start vz -140.6 (map7_s02_2.c:2687) and the "
+                "the slide-start vz -140.6 (map7_s02_2.c:2645) and the "
                 "final rest pose (-139.5,-0.05,-140.0) rotZ -0.25 "
-                "(:2737-2740)",
-         "cutscene": "stoneChoreo (map7_s02_2.c:2662-2745): slide "
-                "vz=(step*0.1)/2-140.6; drop vel += g_GravitySpeed>>1, vy "
+                "(:2695-2698)",
+         "cutscene": "stoneChoreo (map7_s02_2.c:2627-2703): slide "
+                "vz=(step*0.1)/2-140.6 (:2645); drop vel += g_GravitySpeed>>1, vy "
                 "clamp -1.05; wobble rot.vz += dt*Q12(-0.0694)=-284 raw "
-                "(:2710), vy=cos(rotZ)*0.15-(1.2-1), vz=sin(rotZ)*(-0.15)"
+                "(:2668), vy=cos(rotZ)*0.15-(1.2-1), vz=sin(rotZ)*(-0.15)"
                 "-140.5; tumble rot.vz += dt*Q12(-0.3333)=-1365 raw "
-                "(:2724), vy += vel*dt, vz += dt*0.3; model swaps "
-                "STONE2_H->STONE3_H at step 1 end (:2681); NEVER "
+                "(:2682), vy += vel*dt, vz += dt*0.3; model swaps "
+                "STONE2_H->STONE3_H at step 1 end (:2639); NEVER "
                 "WorldObjects_Add'ed in the decomp (no add call exists)",
          "cutsceneOnly": True,
-         "src": "map7_s02_2.c:2662-2745 (rates :2710/:2724; model swap "
-                ":2681; rest :2737-2740), map7_s02.h:104, "
-                "sym.map7_s02.txt:402"},
+         "src": "map7_s02_2.c:2627-2703 (rates :2668/:2682; model swap "
+                ":2639; slide :2645; rest :2695-2698), map7_s02.h:104, "
+                "sym.map7_s02.txt:405"},
         # ---- the nowhere elevator doors (6; the same shared set that
         # map7_s01's levitating-door cutscene slides) — the SHARED
         # elevator slide code is compiled in (map7_s02_2.c:3153 include)
