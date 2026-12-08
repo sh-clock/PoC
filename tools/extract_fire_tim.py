@@ -56,11 +56,16 @@ def parse_tim(data):
     if not (flag & 0x08):
         raise ValueError("TIM has no CLUT")
     off = 8
-    (blen,) = struct.unpack_from("<I", data, off)
-    cw, ch = struct.unpack_from("<HH", data, off + 12)
+    # PsyQ TIM block header (verbatim, the acid extractor's proven layout
+    # — TimFile/lm.ksy agree): len(4) x(2) y(2) w(2) h(2) = 12 bytes, then
+    # the data.  The old `off + 12` read took (cw, ch) from the FIRST TWO
+    # CLUT ENTRIES (offsets 20/22 are the block's DATA, not its header), so
+    # the VERBATIM path crashed on every real FIRE.TIM (struct.error) and
+    # had never run — the committed header is the FALLBACK sheet.
+    (blen, _cx, _cy, cw, ch) = struct.unpack_from("<IHHHH", data, off)
     clut = []
     for r in range(ch):
-        clut.append(list(struct.unpack_from("<%dH" % cw, data, off + 20 + r * cw * 2)))
+        clut.append(list(struct.unpack_from("<%dH" % cw, data, off + 12 + r * cw * 2)))
     off = 8 + blen
     pw, ph = struct.unpack_from("<HH", data, off + 8)
     pix_off = off + 12
@@ -71,7 +76,11 @@ def parse_tim(data):
         for w in words:
             row += [w & 0xF, (w >> 4) & 0xF, (w >> 8) & 0xF, (w >> 12) & 0xF]
         pixels.append(row)
-    return pixels, clut, cw * 4, ph
+    # the image width is the IMAGE block's halfword width * 4 (pw), NOT the
+    # CLUT block's cw*4 — the old `cw * 4` returned 64 for every real 4bpp
+    # sheet with a 16-entry CLUT (FIRE.TIM reported "64x136"; GLASS.TIM only
+    # passed its gate by coincidence: 16*4 == its real 64-texel width).
+    return pixels, clut, pw * 4, ph
 
 
 def emit(idx, clut, note, out_path):
@@ -161,13 +170,22 @@ def main():
     out = args[1] if len(args) > 1 else "src/fire_tim_data.h"
     if args:
         pixels, clut, w, h = parse_tim(open(args[0], "rb").read())
-        if w < W or h < H or len(clut) < 2 or len(clut[0]) < 16:
-            raise SystemExit("FIRE.TIM is %dx%d clut %dx%d — smaller than the addressed %dx%d sheet"
-                             % (w, h, len(clut), len(clut[0]), W, H))
-        idx = [[pixels[v][u] for u in range(W)] for v in range(H)]
+        # the ADDRESSED sheet is 128x136 (flameB/C reach u 127; the array keeps
+        # 192 columns for shape stability with fire_tim_data.h, u 128..191 =
+        # documented dead space).  The real FIRE.TIM is 128x136 — the old
+        # `w < W` (192) gate rejected the AUTHENTIC file outright.
+        if w < 128 or h < H or len(clut) < 2 or len(clut[0]) < 16:
+            raise SystemExit("FIRE.TIM is %dx%d clut %dx%d — smaller than the addressed 128x%d sheet"
+                             % (w, h, len(clut), len(clut[0]), H))
+        idx = [[(pixels[v][u] if u < w else 0) for u in range(W)]
+               for v in range(H)]
         rows = [[clut[r][k] & 0xFFFF for k in range(16)] for r in range(2)]
         note = ("fire_tim_data.h — FIRE.TIM VERBATIM (the fire effect sheet, 4bpp,\n"
                 " * uploaded at VRAM (832,120), CLUT rows (224,8)/(224,9)).")
+        if w < W:
+            note += ("\n * The sheet is %d texels wide; array columns u %d..%d are the"
+                     "\n * documented dead space (no draw code addresses them) — zero."
+                     % (w, w, W - 1))
     else:
         idx, rows = fallback()
         note = ("fire_tim_data.h — FIRE.TIM FALLBACK SHEET (the original FIRE.TIM is\n"
