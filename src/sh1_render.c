@@ -2511,6 +2511,31 @@ static int   g_animBoundFor = -1;   /* v38-audit-A1: was a fn-local static */
  * FRAME'S poses. The restore-to-base below (before sh1x_anims_bind)
  * re-aligns the rebind with a fresh run: restart == fresh again. */
 static void sh1x_anims_bind_invalidate(void) { g_animBoundFor = -1; }
+/* W88 (the Android settings-change animation freeze): the bind cache is
+ * PROCESS state, but the Scene it caches is an ENGINE-SESSION object. The
+ * Android wallpaper restarts the engine IN ONE PROCESS (Sh1Native.stop()/
+ * start() on a settings change: --fps/--res/dither/backend edits, the
+ * randomizer, the F6 fallback, the editor session hand-back), and the new
+ * engine thread's stack-local Scene (main()'s `Scene sc`) lands at the
+ * SAME ADDRESS as the previous session's — the pointer-keyed guard above
+ * matched, sh1x_anims_bind never re-ran, and the fresh Scene's items kept
+ * animIdx = -1 (the loader's unbound sentinel): EVERY propAnim (the fan,
+ * the ferris wheel, doors, water props) rendered at its authored pose
+ * while the camera/snow/env kept moving — "the animations freeze until
+ * the app is force-stopped" (a fresh process starts the cache empty, so
+ * force-stop + rebind "fixes" it). Resetting the cache at Scene LOAD ties
+ * its lifetime to the Scene instance — exactly the state a fresh process
+ * boots with. The stale g_animBase snapshot is dropped as well: the
+ * restore-to-base branch must never feed a PREVIOUS session's matrices
+ * into a fresh Scene (the v43 E-12-1 authored-base rule). The desktop
+ * R-restart keeps its own sh1x_anims_bind_invalidate() (same-scene,
+ * same-address — the restore-to-base there is CORRECT and stays). */
+static void sh1x_anims_bind_scene_reset(void) {
+    sh1x_anims_bind_invalidate();
+    free(g_animBase);
+    g_animBase = NULL;
+    g_animBaseN = 0;
+}
 static void sh1x_anims_draw_apply(Scene *sc) {
     if (!sc || !sc->sh1x.nAnims) return;
     if (g_animBoundFor != (int)(size_t)(void *)sc ||
