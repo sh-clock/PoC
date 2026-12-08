@@ -486,12 +486,17 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
     # was dropped because no engine read it. W76 re-introduces the key with
     # the verbatim particle.c:64-73 compile semantics AND a real engine
     # reader (the boot-recipe gate), so the drop is retired; --w59 now only
-    # reports that the vintage key would have been dropped. ----
+    # reports that the vintage key would have been dropped. W87-G fix: the
+    # report is printed IMMEDIATELY, never appended to `intended` — the
+    # retired mode changes NOTHING, and the old append made every
+    # particleCompile-carrying room REFUSE with the misleading "UNEXPECTED
+    # differences" (intended non-empty, the diff walk empty) under an
+    # all-modes run. ----
     if do_w59:
         env = sh1x.get("env")
         if isinstance(env, dict) and "particleCompile" in env:
-            intended.append("env.particleCompile is the W76 verbatim "
-                            "compile gate (kept — the W59 drop is retired)")
+            print(f"  {room}: env.particleCompile is the W76 verbatim "
+                  f"compile gate (kept — the W59 drop is retired)")
 
     # ---- SH1X.propAnims completion (the W63-f3 attach fix rides through
     # _room_prop_anims; PRE-EXISTING entries must be emission-identical) ----
