@@ -8284,3 +8284,138 @@ master+pend+vel, liss master, APPLY rotQ12 exact, bind order, RWDBG/TVDBG traces
   sibling scripts/camtrack_apu_audit.mjs is corrupted on disk (the '[m'-eaten
   modelsIdx] line — the session-21 IO glitch; this session's clean replacement:
   w87/apu_camtrack_audit.mjs).
+
+# SESSION W87-k (branch w87-acidsmoke, agent W87_k_AcidSmokeRender) — THE ACID + SMOKE RENDER PASSES (the W83 families' missing draw half) + THE F2 DEBUG FLAGS
+
+## 0. THE FINDING (W87-i photo audit F1 HIGH + F2 MEDIUM)
+The W83 landing shipped the acid/smoke SIMULATIONS (sh1_acid.c 502 ln /
+sh1_smoke.c 472 ln, acid_sync_live/smoke_sync_live ticking on every path —
+shot :4382-4383, r2shot :4156-4157, live sh1_preview.c:255-264, R.acid/
+R.smoke assigned everywhere) and the blit SHEET hooks (sh1_render.c fire_
+blit_tri sheets 2/3, the W83 lines) — but the COLLECT passes were never
+written: R.acid/R.smoke were read NOWHERE in the render code, so both
+families NEVER DREW. Repro (this session, pristine main build): SPU0000
+(MAP4_S05, the acid overlay) `--acid` vs `--no-acid` → identical md5
+b3ca813c; SCFE02 (MAP1_S01) `--smoke` vs `--no-smoke` → identical fc3301b7.
+F2: the documented debug flags (--acid-at/-to/-throw/-every/-seed,
+--smoke-at/-seed — the sh1_acid.c:101-130 / sh1_smoke.c:100-123 headers)
+were never parsed (only --acid/--no-acid/--smoke/--no-smoke were).
+
+## 1. THE LANDING (sh1_water.c pass 2, after the GLASS block — the engine's
+func_8005E89C slot-loop order, particles BEFORE the mesh quads)
+- sh_acidsmoke_project/sh_acidsmoke_emit (the factorized fire/glass
+  pattern): the decomp-frame Q12 world pos → the Q8 lattice snap (the
+  engine's Q12_TO_Q8 SVECTOR feed) → glTF (x,-y,-z) → gte_rtps_world (the
+  console's own rtps: center-relative SXY2 + Q8 SZ3) or the --modern float
+  fallback (the PushSXY absolute window keeps the center subtraction
+  defined, sh_f2i_sat everywhere); the kind-7 emission onto the fire blit.
+- ACID (src/maps/common/particles/acid.c, VERBATIM):
+  * the STREAM sharedFunc_800CB1B0_4_s03 :70-160 — the recorded
+    PRE-advance head/timer/alpha (the engine draws before advancing);
+    the 18-glob walk along the REVERSED ray (heading + Q12(180deg)
+    pitched by -pitch, :72-90 — the stream trails back toward the
+    thrower), spacing (i*field_A)/field_C (:85); the culls SZ<=0 /
+    SZ>>3>=2048 / |sxy|>200/160 (:102-110); the size Q12_TO_Q8(((field_2*
+    (field_C-ta3)+field_4*ta3)/field_C*224)/SZ), ta3=(i+field_C)-globs
+    (:112-115, the tail shrinks); the color 128-(ta3<<7)/19 *
+    func_80055D78>>8 (sh_light_query_pos, the exact port, at the GLOB pos)
+    * the last-half timer fade * alpha (:124-132) — c==0 sets killNext
+    AFTER the dying frame's emission (:134-137, the next tick retires the
+    slot); TWO stacked quads per glob at org[(SZ-0x20)>>3]: pass 1 RGB
+    (c>>2)^3 clut 0x000E tpage 0x2D ABR-1, pass 2 RGB (c,c,c) clut 0x004E
+    tpage 0x4D ABR-2 (:117-159) — the addPrim pair, so the LIFO walk
+    paints pass 2 BELOW pass 1 (the PoC's seq order reproduces it); the
+    2x2 64x64 cell grid col=i&1 row=i&2 (:142-145).
+  * the SPRAY sharedFunc_800CC004_4_s03 :288-367 — the static splat with
+    the POST-advance age; the size (224*Q12_MULT_PRECISE(scale,
+    Q12(age>>1)/5734+0x800)/SZ)>>4 (:310-313); the brightness seed -
+    seed*(age-Q12(0.4))/Q12(1.0) past 0.4 s else seed*age/Q12(0.4), *
+    the light >>8 (:320-329); pass 1 RGB (b>>1)^3 (NOT c>>2 — the spray's
+    own dark pass); the bucket org[(SZ-(field_B?0x80:0x10))>>3]
+    (:346-358); the INVERTED seed-bit cell col=!(seed&1) row=!(seed&2)
+    (:334-344).
+- SMOKE (src/maps/common/particles/smoke.c sharedFunc_800CBB30_1_s01
+  :111-214, VERBATIM): the color bright=0x40-(preAge>>6) then
+  Q12_MULT_PRECISE(bright,(0x400-MIN(field_10*2,0x400))*4) else 0 —
+  RGB (a,a,a), NO light query (:111-126); the projection of (vx+field_14,
+  vy, vz+field_18) with the culls (:169-187); the size field_1*224/SZ
+  grown Q12_MULT_PRECISE(..,(age*4)+0x800) over the first 0x200 of age
+  (:189-195); the 2a x 2a square, a 1x1 at a==0 (:197-210); the bucket
+  (SZ-field_12)>>3 (:212-213); the prim u 224..255 / v 160+32*field_B..+31
+  clut 0x0113 tpage 0x002B ABR-1 4bpp (:111-114) — the blit's sheet-local
+  u/v = the prim's minus the (224,160) region origin (smoke_tim_data.h's
+  32x96 region at VRAM (928,160); the FIRST build passed the page-local
+  prim u/v straight through and every texel missed the 32-wide sheet —
+  caught by the 0%-diff smoke A/B, fixed).
+- A NEGATIVE OT bucket (SZ < the bias — the camera inside the particle)
+  writes org[-n] on the engine: the prim chains OUTSIDE the walked table
+  and never draws (g_OtTags1[2][2048], data.h:103 — org[-1] is the other
+  buffer's dead list). The PoC drops the quad — the visible verdict.
+- The post[] cap grows by the exact worst cases ONLY while a family is
+  enabled (acid 250 slots x 36 stream quads = 9000, smoke 300): the
+  family-less rooms keep the W77-era allocation byte-for-byte.
+- F2 (sh1_main.c): --acid-at/--acid-to/--acid-throw/--acid-every/--acid-
+  seed and --smoke-at/--smoke-seed now parse (the --glass-at/--glass-break
+  forms; cli_xyz factors the X,Y,Z triple) and wire the EXISTING globals
+  (sh1_acid.c:428-434 / sh1_smoke.c:377-379) BEFORE acid_init/smoke_init
+  (the v41-ENGFX bug-2 seed discipline); the [acid]/[smoke] boot lines
+  now log the seed + the effective staged throw / emitter origin.
+- The documented deviations ONLY: the real-camera projection (both module
+  headers already record it), everything else verbatim.
+
+## 2. THE VERIFICATION (all on this branch's build vs the pristine-main
+binary of the SAME tree, saved before the edit)
+- make -j4: 0 warnings.
+- F1 ACID (SPU0000 = MAP4_S05 per tools/room_env_table.json, --envpair
+  2,2, the W87-i camera 6.0,2.2,-7.0 -> 0.5,0.8,-1.5 fov 53.1301):
+  t=0.5 on/off 121/71680 px = 0.169% (the 18-glob mid-flight stream,
+  FOGPOC_SNOWDUMP: 18 candidates 0 culled 36 quads, c=38 head -> 4 tail);
+  t=1.2 213 px = 0.297%; t=2.0 395 px = 0.551% (the landed stream's 12
+  splats, live=12, sizes 6..13, brightness 8..15, all on-screen).
+- F1 SMOKE (SCFE02 = MAP1_S01, the emitter's verbatim origin glTF
+  (-59.2, 1.0..1.4, -99.5), close-up cam -59.2,1.5,-97.6 -> -59.2,1.15,
+  -99.5): t=4 on/off 1970/71680 px = 2.748% (144 puff quads, 0 culled,
+  sizes 13-14, a=39-46); t=8 same-shape. With the W87-i camera form
+  (looking at (0.5,0.8,-1.5)) the column is off-screen and on/off stay
+  identical (8893f6a5) — exactly the audit's silent-repro class.
+- The DEFAULT renders (no family flags) md5-IDENTICAL to main: the full
+  11-room matrix (SU0203 APU00FF APUFFFE APU0002 SPU0401 THRF906 ERFDFE
+  HP0100 ER03FD SUFFFE DR01FE, RUN_ANIMS.sh cameras, t=4/8) — ALL 22
+  IDENTICAL, including the family-bearing rooms (SPU0401 = MAP4_S03: the
+  default staged throw at (0,1.5,0) is ~170 m from the TV-wall camera —
+  the SZ>>3>=2048 cull drops every glob; APU00FF/APUFFFE/APU0002 =
+  MAP6_S04: the emitter defaults to the MAP1_S01 verbatim origin, off-
+  screen in all three cameras). The 3 named samples SU0203/DR01FE/
+  APU00FF are in that set.
+- ASAN+UBSAN (-O1 -g, recover mode): the F1 cameras both rooms t=0.5/
+  1.2/2.0/4/8, near-camera, camera-inside-the-glob/puff (the negative-
+  bucket path), --modern (the float fallback), --acid-every/--acid-at/
+  --acid-to/--smoke-at, both families simultaneously, + the four
+  family-bearing matrix rooms — exit 0, NO ASAN errors, NO new UBSAN:
+  only the three PRE-EXISTING smoke.c negative-shift reports (:274 the
+  documented benign; :305/:340 the same W83 tick expressions — verified
+  bit-identical on a pristine-main ASAN build of the same case).
+- F2 functionals: --acid-at 4.0,2.5,-5.0 --acid-to 1.0,0.2,-2.0 moves the
+  throw (md5 differs from the same camera without the override);
+  --acid-throw 1.0 delays it (t=0.5 == the family-off baseline
+  b3ca813c); --acid-every 0.5 at t=6 keeps 32 live / 166 quads;
+  --acid-seed 98765 changes the spray pattern; --smoke-at 0,1.2,0 +
+  --smoke-seed 4242 relocates the column (visible at a camera on the
+  origin, 53562075 vs the off-screen 8893f6a5); malformed values all
+  rejected with the --glass-* usage-message forms.
+- --modern floats: acid on/off 6d3a5194/8613f05c, smoke on/off
+  2f159e65/1e6297cd (the fallback path draws both families).
+
+## 3. THE REMAINS
+- The engine's player-anchored projection (func_8005E89C:399-409 +
+  Vw_WorldScreenMatrixAtPositionGet) is subsumed by the documented
+  real-camera deviation — shared by every particle family at head.
+- The kill-on-dark path (c == 0 -> killNext) only retires a slot the
+  tick AFTER the dying frame — the header's own contract (the engine
+  frees the slot mid-draw but still emits that frame's remaining globs).
+- The MAP6_S04 smoke still stages the MAP1_S01 verbatim origin (no
+  constant exists for the bone-following emitter — the sh1_smoke.c
+  header's --smoke-at stand-in).
+- The three pre-existing smoke.c UBSAN negative-shift reports (:274/
+  :305/:340 — the verbatim Q12_DIV/Q12_MULT_PRECISE shift forms) remain
+  open from W83, unchanged by this session.
