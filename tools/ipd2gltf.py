@@ -2504,7 +2504,12 @@ _FIRE_TEX_SRC = (
     "tier: the u1 packed store's tpage word is 0x006D in all branches), "
     "the state-10 puff + state-9 ember with tpage 0x4D (ABR-2 B-F) and the "
     "state-11 smoke with tpage 0x0D (ABR-0 B/2+F/2); clut words 0x20E "
-    "(row 0, (224,8)) / 0x24E (row 1, (224,9))."
+    "(row 0, (224,8)) / 0x24E (row 1, (224,9)). W87: the REAL disc sheet "
+    "(sh1_assets/TIM/FIRE.TIM = TIM/FIRE.TIM, FILE_TIM_FIRE_TIM 1845) is "
+    "128x136 texels + 2 CLUT rows — every fire.c-addressed texel is u "
+    "0..127, v 0..135, so 128x136 is the FULL addressed sheet (the pre-W87 "
+    ">=192-wide gate rejected it; 192 was the FALLBACK header's own "
+    "dead-space padding u 128..191, which no draw code reads)."
 )
 
 
@@ -2520,9 +2525,11 @@ def _room_fire_tex(room_name, resolver, report):
     draw code addresses (every flame tier rides tpage 0x6D = VRAM page 13;
     tier-2 = u 64..127 v 192..255, the same u column as flameB one band
     lower — the u1 store's tpage word is 0x006D in both branches,
-    fire.c:178-181; u 128..191 is dead space, the array keeps 192 wide for
-    shape stability). A missing FIRE.TIM resolves
-    to None (the consumer's documented procedural fallback sheet)."""
+    fire.c:178-181; the REAL disc FIRE.TIM is exactly 128x136 — W87: the
+    old >=192-wide gate rejected it, 192 was the FALLBACK sheet's own
+    dead-space padding u 128..191 that no draw code reads). A missing
+    FIRE.TIM resolves to None (the consumer's documented procedural
+    fallback sheet)."""
     entry = None
     try:
         entry, _rec = resolver.resolve("FIRE", room_name)
@@ -2541,13 +2548,13 @@ def _room_fire_tex(room_name, resolver, report):
             report.setdefault("problems", []).append(
                 f"{room_name}: fireTex: FIRE.TIM: {e}")
         return None
-    if tim.width < 192 or tim.height < 136 or tim.clut_w != 16 \
+    if tim.width < 128 or tim.height < 136 or tim.clut_w != 16 \
             or tim.clut_h < 2:
         if report is not None:
             report.setdefault("problems", []).append(
                 f"{room_name}: fireTex: FIRE.TIM is {tim.width}x"
                 f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — smaller "
-                f"than the addressed 192x136 sheet, fireTex extras omitted")
+                f"than the addressed 128x136 sheet, fireTex extras omitted")
         return None
     clut_rows = []
     for r in range(min(2, tim.clut_h)):
@@ -6955,7 +6962,7 @@ def build_sh1x(room, resolver, report, known_rooms=None, render_bounds=None):
         if wtx is not None:
             sh1x["waterTex"] = wtx
     # W77: the FIRE.TIM effect texture (the Fire-family rooms — MAP1_S05
-    # Fire|Ef, MAP3_S05/MAP4_S01 Fire; fire.c samples the 192x136 sheet
+    # Fire|Ef, MAP3_S05/MAP4_S01 Fire; fire.c samples the 128x136 sheet
     # uploaded at VRAM (832,120)). Absent -> the consumer's documented
     # procedural fallback sheet (the graceful no-op contract).
     if "Fire" in (env_fx.get("effectTexFlag") or ""):
