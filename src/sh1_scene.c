@@ -623,7 +623,11 @@ typedef struct {
                                      * env.overlay; -1 = a non-glass overlay  */
     int envFlagIsBlood;            /* W83 (acid): effectTexFlag == "Blood" (the
                                      * MAP4_S05 BLOOD.TIM load row; a SHEET flag,
-                                     * NOT the family gate — see sh1_acid.c)  */
+                                     * NOT the family gate — see sh1_acid.c).
+                                     * W87-E audit: RECORD-ONLY — no consumer
+                                     * reads it (the family binds on SH1X.env.
+                                     * overlay via acidOverlay; the boot prints
+                                     * quote the overlay, never this flag).    */
     int acidOverlay;               /* W83: 0 MAP4_S03 (Twinfeeler), 1 MAP4_S05
                                      * (Floatstinger) — from env.overlay; -1 = a
                                      * non-acid overlay                        */
