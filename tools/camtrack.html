@@ -14719,11 +14719,20 @@ function renderGameCamMenu() {
   c._list.forEach((fa, i) => {
     const isFix = fa.camMvType === 'VC_MV_FIX_ANG';
     if (lastFix === null || isFix !== lastFix) {
+      /* W87-H: the header carries ITS OWN RUN's count. A well-formed GLB
+       * (the ripper's emission) has one run per class, so run == nFix/nZc
+       * and the text is unchanged; a hostile interleaved list renders
+       * several headers and the old text showed the TOTAL on each (the
+       * W86-d audit pinned only the header COUNT/ORDER, not the number). */
+      let run = 1;
+      for (let k = i + 1;
+           k < c._list.length && (c._list[k].camMvType === 'VC_MV_FIX_ANG') === isFix;
+           k++) run++;
       const hd = document.createElement('div');
       hd.className = 'ta-head';
       hd.innerHTML = isFix
-        ? '<strong>FIXED ANGLES</strong> — the game\u2019s fixed cameras (' + nFix + ')'
-        : '<strong>MOVING-CAMERA PREVIEWS</strong> — the game\u2019s chase/rail cameras at a representative spot (' + nZc + ') — NOT fixed angles';
+        ? '<strong>FIXED ANGLES</strong> — the game\u2019s fixed cameras (' + run + ')'
+        : '<strong>MOVING-CAMERA PREVIEWS</strong> — the game\u2019s chase/rail cameras at a representative spot (' + run + ') — NOT fixed angles';
       menu.appendChild(hd);
       lastFix = isFix;
     }
