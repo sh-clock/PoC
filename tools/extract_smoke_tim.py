@@ -11,7 +11,7 @@ Ground truth (silent-hill-decomp, read in full):
         u0 = 0xE0 (224), v0 = 160 + 32 * field_B, clut 0x0113 (= 275 ->
              VRAM (304, 4))                      [the u0 store]
         u1 = 0xFF (255), v1 = 160 + 32 * field_B, tpage 0x002B (= 43:
-             texture page X base 11 = VRAM x 704, ABR-1 = B + F/2, 4bpp)
+             texture page X base 11 = VRAM x 704, ABR-1 = B + F, 4bpp)
                                                        [the u1 store]
         u2 = 224, v2 = 191 + 32 * field_B;  u3 = 255, v3 = 191 + 32 * field_B
     i.e. THREE 32x32 puff sprites stacked vertically at VRAM x 928..959,

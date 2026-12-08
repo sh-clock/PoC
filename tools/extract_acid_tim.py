@@ -9,7 +9,7 @@ Ground truth (silent-hill-decomp, read in full):
     :334-364 — the packed UV/tpage/clut stores decoded):
         pass 1 (dark)  u = (i & 1) * 64, v = (i & 2) * 64, 64x64 texels,
                        clut 0x000E (VRAM (224, 0)) in the u0 store, tpage
-                       0x002D (texture page 13 = VRAM x 832, ABR-1 = B + F/2,
+                       0x002D (texture page 13 = VRAM x 832, ABR-1 = B + F,
                        4bpp) in the u1 store, RGB = (c >> 2, c >> 2, c >> 2)
         pass 2 (bright) the same packet copied (*next = *(*poly)), clut 78
                        (0x004E = VRAM (224, 1)), tpage 77 (0x004D: page 13,

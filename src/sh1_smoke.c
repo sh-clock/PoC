@@ -96,7 +96,7 @@
 /*                the prim (:111-114): u 224..255, v 160 + 32*field_B ..  */
 /*                +31 (the THREE 32x32 puffs), clut 0x0113 (VRAM (304,    */
 /*                4)), tpage 0x002B (texture page 11 = VRAM x 704, ABR-1  */
-/*                = B + F/2, 4bpp).                                       */
+/*                = B + F, 4bpp — the W87-c correction).                 */
 /*   RNG        the GLOBAL kernel RNG (main/rng.c LCG) — the same fixed  */
 /*              seed stand-in as the fire/glass/snow (--smoke-seed). The  */
 /*              slot loop order (buffer index) fixes the stream.          */

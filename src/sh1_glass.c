@@ -57,7 +57,7 @@
 /*              the GLASS sheet at cell ((field_B & 3) * 16,             */
 /*              ((field_B >> 2) & 3) * 16), clut 0x000E = VRAM (224, 0), */
 /*              tpage 0x002D = texture page 13 (VRAM x 832), ABR-1 =     */
-/*              B + F/2, 4bpp (glass.c:273-280 — the packed UV/tpage      */
+/*              B + F, 4bpp — the W87-c correction (glass.c:273-280 —    */
 /*              stores decoded; the v0 bits ride the 0x3000 term of the  */
 /*              u0 store, NOT the clut). The quad is a 2s x 2s square   */
 /*              in the pane's local XY plane, rotated by the shard's    */
