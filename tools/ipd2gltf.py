@@ -2339,7 +2339,14 @@ def _room_fire_tex(room_name, resolver, report):
     tier-2 = u 64..127 v 192..255, the same u column as flameB one band
     lower — the u1 store's tpage word is 0x006D in both branches,
     fire.c:178-181; u 128..191 is dead space, the array keeps 192 wide for
-    shape stability). A missing FIRE.TIM resolves
+    shape stability). W87-G: the AUTHENTIC FIRE.TIM is 128x136 (the CDN
+    original; G2's sha-census of the 207-file corpus) — the old
+    width gate (< 192) rejected it and every shipped Fire room fell back
+    to the procedural sheet (0/288 GLBs carry the block). The gate is now
+    the docstring's own >= 128 x 136, and the emission zero-pads columns
+    128..191 to the 192-wide sheet shape (the consumer gate + the C
+    header array's shape — the same zero dead space the verbatim
+    extract_fire_tim.py emission carries). A missing FIRE.TIM resolves
     to None (the consumer's documented procedural fallback sheet)."""
     entry = None
     try:
@@ -2359,22 +2366,32 @@ def _room_fire_tex(room_name, resolver, report):
             report.setdefault("problems", []).append(
                 f"{room_name}: fireTex: FIRE.TIM: {e}")
         return None
-    if tim.width < 192 or tim.height < 136 or tim.clut_w != 16 \
+    if tim.width < 128 or tim.height < 136 or tim.clut_w != 16 \
             or tim.clut_h < 2:
         if report is not None:
             report.setdefault("problems", []).append(
                 f"{room_name}: fireTex: FIRE.TIM is {tim.width}x"
                 f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — smaller "
-                f"than the addressed 192x136 sheet, fireTex extras omitted")
+                f"than the addressed 128x136 sheet, fireTex extras omitted")
         return None
     clut_rows = []
     for r in range(min(2, tim.clut_h)):
         row = struct.unpack_from("<16H", tim.clut_data, r * 32)
         clut_rows.append([int(c) & 0xFFFF for c in row])
+    # W87-G: the emitted sheet is the addressed 192x136 shape — the
+    # authentic FIRE.TIM is 128 wide (flameB/C max u 127), so columns
+    # 128..191 are the documented ZERO dead space (the C header array's
+    # 192-wide shape; the consumer gate fw >= 192). Rows are the verbatim
+    # 4bpp nibbles, low nibble = even u.
+    rows = min(136, tim.height)
+    sheet = bytearray(96 * rows)          # 192 texels = 96 bytes / row
+    for v in range(rows):
+        row = tim.img_data[v * tim.img_w * 2:(v + 1) * tim.img_w * 2]
+        sheet[v * 96:v * 96 + min(len(row), 96)] = row[:96]
     return {
         "tim": "FIRE.TIM", "bpp": 4,
-        "width": int(tim.width), "height": int(tim.height),
-        "pixels": _b64(bytes(tim.img_data[:tim.img_w * 2 * tim.img_h])),
+        "width": 192, "height": int(rows),
+        "pixels": _b64(bytes(sheet)),
         "clut": clut_rows,
         "vram": {"pixelX": 832, "pixelY": 120, "clutX": 224, "clutY": 8,
                  "note": "NTSC D_800A9094 upload (data.c:114; v overridden "
@@ -2411,6 +2428,268 @@ def _room_fire_tex(room_name, resolver, report):
                              "0x24E, tpage 0x4D)"},
         },
         "src": _FIRE_TEX_SRC,
+    }
+
+
+_GLASS_TEX_SRC = (
+    "Map_EffectTexturesLoad env_effects.c:130-135 (case MapIdx_MAP0_S01: "
+    "EffectTextureFlag_Glass = 1 << 1 while Savegame_EventFlagGet"
+    "(EventFlag_47) is UNSET — the cafe Air Screamer cutscene breaks the "
+    "window) + :197-198 (case Glass: Fs_QueueStartReadTim(FILE_TIM_GLASS_"
+    "TIM, ..., &D_800A908C)) + Fs_QueuePostLoadTim fs_queue.c:643-678 (the "
+    "D_800A908C NTSC upload descriptor data.c:113 = {tPage {0,13}, u=0, "
+    "v=0, clutX=224, clutY=0}: pixels -> VRAM page 13 x=832 y=0 (4bpp), "
+    "CLUT row -> (224,0)). The draw (sharedFunc_800CD1F8_0_s01, glass.c:"
+    "273-280) addresses the sheet through the packed UV/tpage stores of "
+    "field_B (u8 = 0x80 + 16*k + r): u0 = (field_B & 3) << 4 -> u "
+    "0/16/32/48, v0 = ((field_B << 10) & 0x3000) >> 8 -> v 0/16/32/48, "
+    "u1/u3 = u0 + 15, v2/v3 = v0 + 15, clut 0x000E (VRAM (224, 0)) — ONE "
+    "row — in the u0 store, tpage 0x002D (page 13, ABR-1 = B + F/2, 4bpp) "
+    "in the u1 store: a 4x4 grid of 16x16-texel shard sprites on the "
+    "64x64 sheet (cell (col,row) = (r&3, r>>2) of the spawn's random "
+    "nibble r, glass.c:134). MAP7_S01 reloads the SAME TIM into the SAME "
+    "descriptor for the Nowhere window-break cutscene (map7_s01_2.c:905, "
+    "Fs_QueueStartReadTim(FILE_TIM_GLASS_TIM, FS_BUFFER_1, &D_800A908C))."
+)
+
+
+def _room_glass_tex(room_name, resolver, report):
+    """W87-G: SH1X.glassTex — the GLASS.TIM effect sheet, VERBATIM (the
+    fireTex contract: 4bpp nibble sheet, low nibble = even u, plus the
+    addressed CLUT row). Emitted for rooms whose overlay binds the glass
+    family: MAP0_S01 (env Effects Glass, the _OVERLAY_ENV_FX row — gated
+    !EventFlag_47) and MAP7_S01 (the Nowhere window-break cutscene's own
+    GLASS.TIM reload, map7_s01_2.c:905 — env_effects.c has NO MAP7_S01
+    row, so those rooms carry no envEffects block; the consumer binds the
+    family by SH1X.env.overlay and the sheet override rides here). The
+    prim addresses the top-left 64x64 texels (the 4x4 shard grid) and the
+    ONE CLUT row (224,0) (clut word 0x000E); the consumer slice takes
+    exactly that region of this sheet. A missing GLASS.TIM resolves to
+    None (the consumer's documented procedural fallback sheet)."""
+    entry = None
+    try:
+        entry, _rec = resolver.resolve("GLASS", room_name)
+    except Exception:
+        entry = None
+    if entry is None:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: glassTex: GLASS.TIM not resolved — "
+                f"glassTex extras omitted (consumer fallback sheet)")
+        return None
+    try:
+        tim = TimFile("GLASS", entry.read_bytes())
+    except Exception as e:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: glassTex: GLASS.TIM: {e}")
+        return None
+    if tim.width < 64 or tim.height < 64 or tim.clut_w != 16 \
+            or tim.clut_h < 1:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: glassTex: GLASS.TIM is {tim.width}x"
+                f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — smaller "
+                f"than the addressed 64x64 sheet, glassTex extras omitted")
+        return None
+    # the ONE CLUT row the prim's clut 0x000E addresses ((224,0))
+    row = struct.unpack_from("<16H", tim.clut_data, 0)
+    return {
+        "tim": "GLASS.TIM", "bpp": 4,
+        "width": int(tim.width), "height": int(tim.height),
+        "pixels": _b64(bytes(tim.img_data[:tim.img_w * 2 * tim.img_h])),
+        "clut": [[int(c) & 0xFFFF for c in row]],
+        "vram": {"pixelX": 832, "pixelY": 0, "clutX": 224, "clutY": 0,
+                 "note": "NTSC D_800A908C upload (data.c:113; v=0/"
+                         "clutY=CLUT_BASE set by the Glass case, "
+                         "env_effects.c:117-118)"},
+        "tpage": 0x2D, "clutWords": [0x00E],
+        "regions": {
+            "shards": {"u": [0, 63], "v": [0, 63], "grid": [4, 4],
+                       "cell": [16, 16],
+                       "src": "sharedFunc_800CD1F8_0_s01 glass.c:273-280 "
+                              "(u0 = (field_B & 3) << 4, v0 = ((field_B << "
+                              "10) & 0x3000) >> 8; the spawn's random "
+                              "nibble r = bits 0..3 picks cell (r&3, r>>2), "
+                              "glass.c:134)"},
+        },
+        "src": _GLASS_TEX_SRC,
+    }
+
+
+_ACID_TEX_SRC = (
+    "Map_EffectTexturesLoad env_effects.c:160-162 (case MapIdx_MAP4_S05: "
+    "EffectTextureFlag_Blood, no event gate) + :220-222 (case Blood: "
+    "Fs_QueueStartReadTim(FILE_TIM_BLOOD_TIM, ..., &D_800A908C)) — and "
+    "MAP4_S03's OWN npcSpawnEvent func_800DA718 (map4_s03.c:1840-1849) "
+    "loads the SAME FILE_TIM_BLOOD_TIM into the SAME D_800A908C when "
+    "EventFlag_323 is set and EventFlag_325 is not (the Twinfeeler "
+    "fight). Fs_QueuePostLoadTim fs_queue.c:643-678 (D_800A908C data.c:"
+    "113 = {tPage {0,13}, u=0, v=0, clutX=224, clutY=0}: pixels -> VRAM "
+    "(832,0) 4bpp, the 2-row CLUT block -> (224,0)/(224,1)). The draw "
+    "(acid.c:142-156 and :334-364, the packed UV/tpage/clut stores "
+    "decoded): TWO stacked POLY_FT4 passes per glob from ONE 128x128 "
+    "sheet — pass 1 (dark) u = (i & 1) * 64, v = (i & 2) * 64, 64x64 "
+    "texels, clut 0x000E (row (224,0)), tpage 0x002D (page 13, ABR-1 = "
+    "B + F/2, 4bpp); pass 2 (bright) the same packet copied, clut 78 "
+    "(0x004E, row (224,1)), tpage 77 (0x004D, ABR-2 = B - F) — a 2x2 "
+    "grid of 64x64 glob sprites (i & 1 the column, i & 2 the row). The "
+    "engine's own blood-splat particles (ParticleType_1, env_effects.c "
+    "func_80060044) read the same sheet."
+)
+
+
+def _room_acid_tex(room_name, resolver, report):
+    """W87-G: SH1X.acidTex — the acid family's BLOOD.TIM sheet, VERBATIM
+    (the fireTex contract). There is NO acid-specific TIM in the game's
+    file table; the family draws BLOOD.TIM (the whole 128x128 4bpp sheet
+    + the 2 CLUT rows (224,0)/(224,1)), uploaded through D_800A908C by
+    the MAP4_S05 Blood env row or MAP4_S03's own Twinfeeler-fight load —
+    so the block is emitted for rooms whose overlay is MAP4_S03 or
+    MAP4_S05 (the consumer's acidOverlay family set). A missing
+    BLOOD.TIM resolves to None (the consumer's documented procedural
+    fallback sheet)."""
+    entry = None
+    try:
+        entry, _rec = resolver.resolve("BLOOD", room_name)
+    except Exception:
+        entry = None
+    if entry is None:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: acidTex: BLOOD.TIM not resolved — "
+                f"acidTex extras omitted (consumer fallback sheet)")
+        return None
+    try:
+        tim = TimFile("BLOOD", entry.read_bytes())
+    except Exception as e:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: acidTex: BLOOD.TIM: {e}")
+        return None
+    if tim.width < 128 or tim.height < 128 or tim.clut_w != 16 \
+            or tim.clut_h < 2:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: acidTex: BLOOD.TIM is {tim.width}x"
+                f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — smaller "
+                f"than the addressed 128x128 sheet, acidTex extras omitted")
+        return None
+    clut_rows = []
+    for r in range(2):
+        row = struct.unpack_from("<16H", tim.clut_data, r * 32)
+        clut_rows.append([int(c) & 0xFFFF for c in row])
+    return {
+        "tim": "BLOOD.TIM", "bpp": 4,
+        "width": int(tim.width), "height": int(tim.height),
+        "pixels": _b64(bytes(tim.img_data[:tim.img_w * 2 * tim.img_h])),
+        "clut": clut_rows,
+        "vram": {"pixelX": 832, "pixelY": 0, "clutX": 224, "clutY": 0,
+                 "note": "NTSC D_800A908C upload (data.c:113; the 2-row "
+                         "CLUT block occupies (224..239, 0..1))"},
+        "tpages": {"pass1Dark": 0x2D, "pass2Bright": 0x4D},
+        "clutWords": [0x00E, 0x04E],
+        "regions": {
+            "globs": {"u": [0, 127], "v": [0, 127], "grid": [2, 2],
+                      "cell": [64, 64],
+                      "src": "acid.c:142-156/:334-364 (u = (i & 1) * 64, "
+                             "v = (i & 2) * 64, 64x64 texels per glob; "
+                             "pass 1 clut 0x000E tpage 0x2D, pass 2 clut "
+                             "0x004E tpage 0x4D)"},
+        },
+        "src": _ACID_TEX_SRC,
+    }
+
+
+_SMOKE_TEX_SRC = (
+    "The smoke family (src/maps/common/particles/smoke.c, the MAP1_S01 "
+    "hand-statue fumes / the MAP6_S04 parasite-cutscene smoke) reads the "
+    "BOOT-LOADED common effects sheet: BLD.TIM, loaded ONCE at the Konami "
+    "logo (b_konami.c:43 -> Map_EffectTexturesLoad(NO_VALUE) "
+    "env_effects.c:125-128: Fs_QueueStartReadTim(FILE_TIM_BLD_TIM, ..., "
+    "&D_800A9084)) — D_800A9084 (data.c:112, NTSC) = {tPage {0,11}, u=0, "
+    "v=0, clutX=304, clutY=0}: pixels -> VRAM (704,0) 4bpp, the 16-row "
+    "CLUT block -> (304..319, 0..15). The draw (sharedFunc_800CBB30_1_"
+    "s01, smoke.c:110-114, the packed stores decoded): u0 = 0xE0 (224), "
+    "v0 = 160 + 32 * field_B, clut 0x0113 (= 275 -> VRAM (304, 4)) in the "
+    "u0 store; u1 = 0xFF (255), tpage 0x2B (= 43: page X base 11 = VRAM "
+    "x 704, ABR-1 = B + F/2, 4bpp) in the u1 store; u2 = 224, v2 = 191 + "
+    "32 * field_B — THREE 32x32 puff sprites stacked at BLD sheet texels "
+    "u 224..255, v 160..255 (sprite = field_B = Rng_Rand16() % 3, "
+    "smoke.c:71). MAP1_S01 / MAP6_S04 have NO Map_EffectTexturesLoad row "
+    "(env_effects.c:123-169) — nothing reloads at map load, the boot-time "
+    "BLD.TIM upload is what the smoke reads."
+)
+
+
+def _room_smoke_tex(room_name, resolver, report):
+    """W87-G: SH1X.smokeTex — the smoke family's BLD.TIM REGION (not the
+    whole 256x256 sheet): the 32x96 strip the prim addresses — BLD
+    sheet-local texels u 224..255 (VRAM x 928..959 on tpage 11), v
+    160..255, plus the ONE CLUT row (304,4) (clut word 0x0113 = row 4 of
+    the BLD CLUT block). Emitted for rooms whose overlay binds the smoke
+    family (MAP1_S01 / MAP6_S04 — the consumer's smokeOverlay set). A
+    missing BLD.TIM resolves to None (the consumer's documented
+    procedural fallback sheet)."""
+    entry = None
+    try:
+        entry, _rec = resolver.resolve("BLD", room_name)
+    except Exception:
+        entry = None
+    if entry is None:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: smokeTex: BLD.TIM not resolved — "
+                f"smokeTex extras omitted (consumer fallback sheet)")
+        return None
+    try:
+        tim = TimFile("BLD", entry.read_bytes())
+    except Exception as e:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: smokeTex: BLD.TIM: {e}")
+        return None
+    # the addressed region: u 224..255, v 160..255 of the BLD sheet (the
+    # prim's u0/v0 base 224/160 + the 3 stacked 32x32 sprites, smoke.c:
+    # 110-114); the sheet must cover it.
+    if tim.width < 256 or tim.height < 256 or tim.clut_w != 16 \
+            or tim.clut_h < 5:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: smokeTex: BLD.TIM is {tim.width}x"
+                f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — does not "
+                f"cover the addressed u 224..255 v 160..255 region, "
+                f"smokeTex extras omitted")
+        return None
+    row_w = tim.img_w * 2                  # bytes per sheet row (4bpp)
+    reg = bytearray()
+    for v in range(160, 256):
+        reg += tim.img_data[v * row_w + 112:v * row_w + 128]  # u 224..255
+    # the ONE CLUT row the prim's clut 0x0113 addresses ((304,4) = row 4)
+    crow = struct.unpack_from("<16H", tim.clut_data, 4 * 32)
+    return {
+        "tim": "BLD.TIM", "bpp": 4,
+        "width": 32, "height": 96,
+        "pixels": _b64(bytes(reg)),
+        "clut": [[int(c) & 0xFFFF for c in crow]],
+        "vram": {"regionX": 928, "regionY": 160, "sheetX": 704,
+                 "sheetY": 0, "clutX": 304, "clutY": 4,
+                 "note": "the BLD.TIM boot upload via D_800A9084 "
+                         "(b_konami.c:43 -> env_effects.c:125-128): sheet "
+                         "-> VRAM (704,0) tpage 11, CLUT block -> "
+                         "(304..319, 0..15); the puff strip the prim "
+                         "addresses is sheet texels (224,160)..(255,255) = "
+                         "VRAM (928,160)..(959,255)"},
+        "tpage": 0x2B, "clutWords": [0x113],
+        "regions": {
+            "puffs": {"u": [0, 31], "v": [0, 95], "sprites": 3,
+                       "cell": [32, 32],
+                       "src": "sharedFunc_800CBB30_1_s01 smoke.c:110-114 "
+                              "(u0 224, v0 160 + 32 * field_B, u1 255; "
+                              "sprite = field_B = Rng_Rand16() % 3, "
+                              "smoke.c:71)"},
+        },
+        "src": _SMOKE_TEX_SRC,
     }
 
 
@@ -6780,6 +7059,31 @@ def build_sh1x(room, resolver, report, known_rooms=None, render_bounds=None):
         ftx = _room_fire_tex(room.name, resolver, report)
         if ftx is not None:
             sh1x["fireTex"] = ftx
+    # W87-G: the GLASS/ACID/SMOKE effect-texture sheets — the fireTex
+    # contract for the three families the W77 emission skipped (the
+    # consumer parses all three — W82 glass / W83 acid+smoke — but no
+    # emitter existed; 0/288 shipped GLBs carry them). The gate is the
+    # room's overlay binding (SH1X.env.overlay — the consumer's own
+    # family gate): the glass MAP0_S01 rooms carry the envEffects Glass
+    # flag (env_effects.c:130-135) and MAP7_S01 reloads GLASS.TIM in the
+    # Nowhere window-break cutscene (map7_s01_2.c:905); MAP4_S03 loads
+    # BLOOD.TIM in the Twinfeeler fight (map4_s03.c:1840-1849) and
+    # MAP4_S05 through the env Blood row (env_effects.c:160-162 +
+    # 220-222); the smoke family (MAP1_S01 / MAP6_S04) reads the
+    # boot-loaded BLD.TIM (b_konami.c:43 -> env_effects.c:125-128).
+    _ov = (renv or {}).get("overlay")
+    if env_fx.get("effectTexFlag") == "Glass" or _ov == "MAP7_S01":
+        gtx = _room_glass_tex(room.name, resolver, report)
+        if gtx is not None:
+            sh1x["glassTex"] = gtx
+    if _ov in ("MAP4_S03", "MAP4_S05"):
+        atx = _room_acid_tex(room.name, resolver, report)
+        if atx is not None:
+            sh1x["acidTex"] = atx
+    if _ov in ("MAP1_S01", "MAP6_S04"):
+        stx = _room_smoke_tex(room.name, resolver, report)
+        if stx is not None:
+            sh1x["smokeTex"] = stx
     # userLight defaults: the engine's flashlight attribs (Game_Flashlight
     # AttribsSet effects.c:210-218) — consumers may override everything;
     # the PoC's standing directive (light rides the CAMERA) is the default
