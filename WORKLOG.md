@@ -8218,3 +8218,69 @@ grep (git log --all --grep); then tree/patch-id identity between candidates.
   remains item 6, unchanged).
 - sh1_smoke.c:274 negative-shift UBSAN (the verbatim-port class; the W86-c
   record).
+
+# SESSION W87-j (APUAnim, re-verification) — "APU00FF/APUFFFE broken animations on Camtrack": CONFIRMED FIXED on v33.133 + the T2 tick-match harness un-rotted
+Scope: re-verify the old owner report against CURRENT main (c5bba4b, v33.133; fresh
+clone at w87/PoC_apu, make -j4 0 warnings). The report predated the T2 driver-fleet
+port (v13.4, commit 54743db) + the af74b7b/c50863d sh1xOwnerNode hardening; W62-d
+audited the ENGINE side (ferris 2056px / balloons 19013px t1->t8); this session
+re-proves BOTH sides on current main with numbers, not eyeballs.
+
+## 1. ENGINE (fog_poc @ c5bba4b, glbs_anim, RUN_ANIMS.sh cameras)
+- APU00FF t=0/2/4/8 renders all differ pairwise (910-978 px @>12 of 71.6k; md5s
+  18ba8a1b/8e7cb46a/720cb4a1/5e1ecb7a); APUFFFE 5848-7835 px (8-11%).
+  FOGPOC_RWDBG APPLY: ALL 25 (APU00FF) / 24 (APUFFFE) bound nodes change rotQ12
+  AND Q8-grid positions between t=0 and t=8 (e.g. FW1_BACK#1_m0 rot (-432,0,0)->
+  (-380,0,0), t (8.699,5.918,34.152)->(8.699,5.426,33.469)).
+- Ferris master 0->220880 @t=8 = 239x6189 - 1258291 EXACT (decomp map6_s04_2.c:3745:
+  Q12(45.511)=186413/tick, wrap Q12(307.2)=1258291, arm grid var_s3/360 = -739+i*307,
+  cabin pend -68.2667/-34.1334/-22.7554 ->>1 all verbatim); lissajous master 0->6214
+  = 239x26 EXACT (Q12(0.197)+1 = 807, /30, radius 4, yOff -1.5, center (-16,-1.5,-64),
+  map6_s04_2.c:3852-3871 verbatim). EXTRAs parse clean via dump_glb_anims.py
+  (APU00FF 7 propAnims/50 posed — the W62-d F5 glbs_anim horse-manifest skew is
+  CLOSED (UMA1/UMA2_HID sineBob now present); APUFFFE 3/36).
+- glbs_anim vs glbs_v33 md5s differ (b55b982b vs 814be8a2 etc.) — both animate;
+  the tick-match below ran on glbs_v33 (the original harness corpus).
+
+## 2. CAMTRACK (tools/camtrack.html v1.4.4, real-user-flow browser audit)
+- Playwright + embedded-offline three.js page, GLB via #file-gltf, camdat via
+  #file-json (fixed track at the RUN_ANIMS camera), #btn-play; 0 console errors.
+- Master counters advance at the VERBATIM rates on the editor's live grid:
+  APU00FF 371340=60x6189 @t=2.000, 742680=120x6189 @t=4.000, 245636=243x6189-1258291
+  @t=8.100 (the 27-deg wrap fired); APUFFFE 1560/3120/6318 = 60/120/243 x 26.
+- Node world matrices MOVE: 110/135 (APU00FF) / 108/120 (APUFFFE) named nodes
+  between samples; every static one is a non-posed parent (all 50/36 animInst-posed
+  nodes' geometry moves via their _m0/_m1 children).
+- ENGINE<->EDITOR NUMERIC PARITY at t=2: engine APPLY 'FW1_BACK_m0' t=(8.699,8.363,
+  36.395) rotQ12=(-652,0,0) == camtrack world p=[8.699,8.363,36.395] q=[-0.4795,0,0,
+  0.8775] (-652 Q12-units = -57.3 deg about X); 'WHEEL_BA_m0' t=(-17.035,0.938,
+  67.824) == camtrack p identical. Screenshots pixel-diff per tick pair (APU00FF
+  10.8-11.2% full-page; APUFFFE ride region + clock; t2-vs-t8.1 < t2-vs-t4 = the
+  authentic 27-deg wheel symmetry). Evidence: w87/camtrack_out/ (6 png + json).
+
+## 3. THE T2 TICK-MATCH HARNESS WAS STALE — 954 FALSE FAILS, now 0 (harness-only fix, shipped)
+The v34-era scripts/t2_camtrack_drivers_test.mjs (never in-repo) mis-replicated
+THREE engine changes and reported 954 FAILS against current main (APUFFFE "7.9 m
+off"). All three were HARNESS bugs — the port itself was correct:
+1. v43 (E-19/20-1): --shot is now M=floor(t*30) REAL post-advance ticks + one dt=0
+   hold (sh1_main.c:4389-4416) — the old M-1 replication left every accumulator one
+   tick behind (ferris engine 60x6189 vs port 59x6189).
+2. v44 (C-6): sh1x_anims_tick takes the per-tick camera for the driveGate rects —
+   the harness cam (0,8,40) is inside the ferris rect / outside the lissajous rect,
+   so the no-cam port ticked rides the engine freezes.
+3. v39: sh1x_waterfall_tick runs next to every FIRED tick and draws the SHARED rng
+   seed when the cam is in the stream's chunk (WFDBG in=1 for SUFE00/SU0203) —
+   skipping it desynced the co-resident doorRattle/spinRng consumers.
+FIXED harness (tools/tests/t2_camtrack_drivers_test.mjs, NEW FILE in this branch —
+self-contained, refs self-regenerate by running ./fog_poc): 27 room x t combos,
+2845 checks, 0 warns, 0 FAILS (APU00FF/APUFFFE/APU0002 @ t=2/5/12 incl. ferris
+master+pend+vel, liss master, APPLY rotQ12 exact, bind order, RWDBG/TVDBG traces).
+
+## 4. VERDICT + REMAINS
+- VERDICT: FIXED (and was already fixed by T2/af74b7b; no product change needed).
+- Remains (out of W87-j scope, for the primary): the SHARED scripts/ copy
+  (/home/z/my-project/scripts/t2_camtrack_drivers_test.mjs + its stale ref/*.log)
+  still carries the v34 discipline — point consumers at the in-repo harness; the
+  sibling scripts/camtrack_apu_audit.mjs is corrupted on disk (the '[m'-eaten
+  modelsIdx] line — the session-21 IO glitch; this session's clean replacement:
+  w87/apu_camtrack_audit.mjs).
