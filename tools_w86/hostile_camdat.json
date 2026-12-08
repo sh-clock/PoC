@@ -24,7 +24,26 @@
           "yawDeg": 0, "pitchDeg": 0, "fixCam": 1e999 },
         { "id": "t6", "type": "line", "name": "fixCam on a line track", "enabled": false,
           "fovDeg": 60, "loopMode": "pingPong", "start": [10, 2, -10], "end": [12, 2, -12],
-          "speedMS": 1, "lookMode": "path", "fixCam": 0 }
+          "speedMS": 1, "lookMode": "path", "fixCam": 0 },
+        { "id": "t7", "type": "curve", "name": "one-point curve (needs 2)", "enabled": false,
+          "fovDeg": 60, "points": [[0, 1, 0]], "speedMS": 1, "lookMode": "path" },
+        { "id": "t8", "type": "polyline", "name": "junk points", "enabled": false,
+          "fovDeg": 60, "points": [null, "x", [1, 2], [0, 1, 0], [4, 1, 0]],
+          "speedMS": 1, "lookMode": "path" },
+        { "id": "t9", "type": "circle", "name": "string arc bounds", "enabled": false,
+          "fovDeg": 60, "center": [0, 1, 0], "radiusX": 2, "radiusZ": 2,
+          "speedDegS": 6, "arcMinDeg": "small", "arcMaxDeg": "big",
+          "lookMode": "center" },
+        { "id": "t10", "type": "zigzag", "name": "inf lanes 1e999 -> 64 (W87 fix)", "enabled": false,
+          "fovDeg": 60, "center": [0, 1, 0], "sizeX": 4, "sizeZ": 3,
+          "lanes": 1e999, "speedMS": 1, "lookMode": "path" },
+        { "id": "t11", "type": "zigzag", "name": "int-overflow lanes 1e10 -> 64 (W87 fix)", "enabled": false,
+          "fovDeg": 60, "center": [0, 1, 0], "sizeX": 4, "sizeZ": 3,
+          "lanes": 1e10, "speedMS": 1, "lookMode": "path" },
+        { "id": "t12", "type": "fixed", "name": "explicit null yaw bounds", "enabled": false,
+          "fovDeg": 60, "position": [15, 2, -15],
+          "yawDeg": 0, "pitchDeg": 0, "yawSpeedDegS": 30,
+          "yawMinDeg": null, "yawMaxDeg": null }
       ]
     }
   ]
