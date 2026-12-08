@@ -1646,13 +1646,19 @@ static inline int fire_abr(int b5, int f5, int mode) {
     if (r > 31) r = 31;
     return r;
 }
-/* W82 (glass): the GLASS prim's blend — its tpage 0x2D carries ABR-1 =
- * B + F/2 (the PSX semi-transparency mode 1; fire_abr's mode 1 is the
- * fire family's own B + F reading and is NOT touched — no fire sprite
- * uses ABR-1, but the glass keeps its exact console mode here). The
- * hardware halves the 5-bit foreground before the saturating add. */
+/* W82 (glass): the GLASS prim's blend — its tpage is 0x2D (glass.c's u1
+ * store `+ 0x2D0000`), which decodes (swanstation gpu_types.h:156-161 —
+ * bits[3:0] X base, bit[4] Y base, bits[6:5] ABR, bits[8:7] depth) to
+ * page 13 = VRAM (832,0), 4bpp, ABR-1.
+ * W87-c FIX: PSX ABR-1 is BackgroundPlusForeground = B + F, the
+ * SATURATING per-channel add (swanstation gpu_sw_backend.cpp:170-178,
+ * blargg's carry math — the same operation fire_abr's mode 1 has always
+ * done). The W82 `B + F/2` reading matches NO hardware mode; the glass
+ * now takes the true mode-1 add. */
 static inline int glass_abr(int b5, int f5) {
-    int r = b5 + (f5 >> 1);
+    /* W87-c: the true ABR-1 saturating add (identical to fire_abr mode 1;
+     * kept as its own helper so the glass call site documents its tpage) */
+    int r = b5 + f5;
     if (r > 31) r = 31;
     return r;
 }
@@ -1777,14 +1783,8 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
             if (fbb > 31) fbb = 31;
             int or5, og5, ob5;
             if (glassSheet) {
-                or5 = glass_abr(bp[0] >> 3, fr);
-                og5 = glass_abr(bp[1] >> 3, fg);
-                ob5 = glass_abr(bp[2] >> 3, fbb);
-            } else if (fd->sheet >= 2 && fd->ablend == 1) {
-                /* W83: the acid/smoke dark passes + the smoke puff ride tpage
-                 * 0x2D / 0x2B = ABR-1 = B + F/2 — the console mode 1 (the
-                 * glass blend); their ABR-2 passes (tpage 0x4D) take the
-                 * fire_abr mode-2 B - F branch below */
+                /* W87-c: the glass tpage 0x2D = ABR-1 = B + F (see the
+                 * glass_abr note above) — the true console mode-1 add */
                 or5 = glass_abr(bp[0] >> 3, fr);
                 og5 = glass_abr(bp[1] >> 3, fg);
                 ob5 = glass_abr(bp[2] >> 3, fbb);
