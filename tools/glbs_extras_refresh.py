@@ -92,6 +92,18 @@ intended diff stays exactly /scenes[0]/extras/SH1X/mapData. The map0_s00
 overlay (the .inc-named tables W76 skipped) is now parsed, so its rooms
 gain the whole block; it is inserted at the ripper's emission position
 (after env, before mapLink).
+
+W87-G (--fx-tex + --fx-tex-dir DIR): the effect-TEXTURE blocks
+(SH1X.fireTex/glassTex/acidTex/smokeTex — the fireTex contract for the
+four effect families). The shipped GLB sets predate the W87-G emitters
+(glass/acid/smoke had no emitter at any vintage; the fire emitter's
+width gate rejected the authentic 128x136 FIRE.TIM), so 0/288 shipped
+GLBs carry any of them. The mode ADDs/refreshes the blocks through the
+ripper's own emitters with the build_sh1x family gates (the room's
+effectTexFlag + SH1X.env.overlay binding); the TIM payloads resolve from
+the given dir (the game data CDN TIM/ mirror or the repo's input/).
+The intended diff is exactly the four block paths; everything else
+refuses the write.
 """
 import argparse
 import base64
@@ -271,8 +283,48 @@ def walk_diff(a, b, path="", out=None):
     return out
 
 
+FX_TEX_BLOCKS = ("fireTex", "glassTex", "acidTex", "smokeTex")
+# W87-G: the effect-texture refresh mode (--fx-tex DIR). The shipped GLB
+# sets predate the W87-G emitters (glass/acid/smoke had NO emitter at any
+# vintage — the consumer's W82/W83 parse blocks were dead code against
+# every shipped GLB; the fire emitter's width gate rejected the authentic
+# 128x136 FIRE.TIM, so 0/288 GLBs carry it either). The mode ADDs/refreshes
+# the blocks through the ripper's OWN emitters (the same code path a fresh
+# rip runs), with the SAME family gates as build_sh1x (the room's
+# effectTexFlag + SH1X.env.overlay binding). The TIM payloads resolve
+# from a real rip corpus dir (the game data CDN TIM/ mirror + the repo's
+# input/: FIRE.TIM GLASS.TIM BLOOD.TIM BLD.TIM); a TIM the dir cannot
+# resolve keeps the block absent (the consumer's documented fallback
+# sheet — the graceful no-op contract).
+_FX_TEX_RESOLVER_CACHE = {}
+
+
+def _fx_tex_resolver(tim_dir):
+    """A cached TextureResolver over the effect-TIM source dir."""
+    d = os.path.abspath(tim_dir)
+    r = _FX_TEX_RESOLVER_CACHE.get(d)
+    if r is None:
+        r = ipd2gltf.TextureResolver([d])
+        _FX_TEX_RESOLVER_CACHE[d] = r
+    return r
+
+
+def _sh1x_insert_before(sh1x, anchor, key, value):
+    """Insert (key, value) before anchor in sh1x's key order (the ripper's
+    own emission position); a missing anchor appends at the end."""
+    rebuilt = {}
+    for k, v in sh1x.items():
+        if k == anchor:
+            rebuilt[key] = value
+        rebuilt[k] = v
+    if key not in rebuilt:
+        rebuilt[key] = value
+    sh1x.clear()
+    sh1x.update(rebuilt)
+
+
 def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_mapdata=False,
-            do_env_fx=False):
+            do_env_fx=False, do_fx_tex=False, fx_tim_dir=None):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -326,6 +378,53 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                              "- vintage drift; re-emit the room")
         # else: not an overlay-family room (no block, or a DR/DRU/SU water
         # block the mode must leave byte-identical) -> nothing to do
+
+    # ---- W87-G: the effect-TEXTURE blocks ADD/refresh (fireTex/glassTex/
+    # acidTex/smokeTex — the ripper's own emitters, the build_sh1x gates;
+    # the TIM payloads resolve from --fx-tex DIR) ----
+    if do_fx_tex:
+        if not fx_tim_dir:
+            raise SystemExit(f"{path}: --fx-tex needs a TIM source dir")
+        fxres = _fx_tex_resolver(fx_tim_dir)
+        # the SAME family gates as build_sh1x: the envEffects flag (the
+        # fire family) + the room's overlay binding (glass MAP0_S01 env
+        # row / MAP7_S01 cutscene reload; acid MAP4_S03/MAP4_S05; smoke
+        # MAP1_S01/MAP6_S04 boot BLD sheet). No resolver for _room_env_fx:
+        # the waterRefract payload the refresh has no source for is never
+        # produced (and never read here).
+        fresh_fx, _zones = ipd2gltf._room_env_fx(room)
+        overlay = (sh1x.get("env") or {}).get("overlay")
+        wanted = []
+        if "Fire" in ((fresh_fx or {}).get("effectTexFlag") or ""):
+            wanted.append(("fireTex", ipd2gltf._room_fire_tex))
+        if (fresh_fx or {}).get("effectTexFlag") == "Glass" or overlay == "MAP7_S01":
+            wanted.append(("glassTex", ipd2gltf._room_glass_tex))
+        if overlay in ("MAP4_S03", "MAP4_S05"):
+            wanted.append(("acidTex", ipd2gltf._room_acid_tex))
+        if overlay in ("MAP1_S01", "MAP6_S04"):
+            wanted.append(("smokeTex", ipd2gltf._room_smoke_tex))
+        for block, emitter in wanted:
+            fresh = emitter(room, fxres, None)
+            old = sh1x.get(block)
+            if fresh is None:
+                if old is not None:
+                    raise SystemExit(
+                        f"{path}: has SH1X.{block} but the TIM source dir "
+                        f"no longer resolves it - re-emit the room")
+                continue          # the consumer's fallback sheet stands
+            if old is None:
+                intended.append(f"{block} + {fresh['tim']} "
+                                f"({fresh['width']}x{fresh['height']}, overlay "
+                                f"{overlay})")
+                # the ripper's own emission position (build_sh1x: after
+                # waterTex/fireTex, before userLight) so a re-rip serializes
+                # the SAME key order; the block order below is the ripper's
+                # own (fire, glass, acid, smoke).
+                _sh1x_insert_before(sh1x, "userLight", block, fresh)
+            elif json.dumps(old, sort_keys=True) != json.dumps(fresh, sort_keys=True):
+                intended.append(f"{block} refresh (vintage drift -> "
+                                f"{fresh['tim']})")
+                sh1x[block] = fresh
 
     # ---- SH1X.env refresh (the W59 table fix rides through _room_env) ----
     if do_env:
@@ -598,6 +697,13 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         # envEffects water blocks — refuses the write below.
         allowed += [x for x in d if x[0] == ENV_FX_PATH or
                     x[0].startswith(ENV_FX_PATH + "/")]
+    if do_fx_tex:
+        # W87-G: the ONLY permitted delta is the four effect-texture blocks
+        # themselves (ADDs) or something inside them (a refresh).
+        allowed += [x for x in d
+                    if any(x[0] == f"/scenes[0]/extras/SH1X/{b}" or
+                           x[0].startswith(f"/scenes[0]/extras/SH1X/{b}/")
+                           for b in FX_TEX_BLOCKS)]
     bad = [x for x in d if x not in allowed]
     if bad or not d:
         for x in d:
@@ -649,19 +755,31 @@ def main():
                          "families ONLY (MAP0_S01 Glass, MAP1_S05 Fire|Ef, "
                          "MAP3_S05/MAP4_S01 Fire, MAP4_S05 Blood); the DR/DRU/SU "
                          "water blocks are never touched")
+    ap.add_argument("--fx-tex", action="store_true",
+                    help="W87-G: ADD/refresh the SH1X.fireTex/glassTex/acidTex/"
+                         "smokeTex effect-texture blocks through the ripper's "
+                         "own emitters (the fireTex contract for the four "
+                         "families; the build_sh1x family gates); requires "
+                         "--fx-tex-dir")
+    ap.add_argument("--fx-tex-dir", default=None, metavar="DIR",
+                    help="the TIM source dir for --fx-tex (a real rip corpus "
+                         "carrying FIRE.TIM / GLASS.TIM / BLOOD.TIM / "
+                         "BLD.TIM — the game data CDN TIM/ mirror or the "
+                         "repo's input/)")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
     if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
-            args.w70_cams or args.map_data or args.env_fx):
+            args.w70_cams or args.map_data or args.env_fx or args.fx_tex):
         ap.error("need --env and/or --anims and/or --plm and/or --v48 "
                  "and/or --w59 and/or --w70-cams and/or --map-data "
-                 "and/or --env-fx")
+                 "and/or --env-fx and/or --fx-tex")
     changed = 0
     for p in args.glb:
         if refresh(p, args.env, args.anims, args.plm, args.v48, args.w59,
                    args.w70_cams, args.write, do_mapdata=args.map_data,
-                   do_env_fx=args.env_fx):
+                   do_env_fx=args.env_fx, do_fx_tex=args.fx_tex,
+                   fx_tim_dir=args.fx_tex_dir):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0
