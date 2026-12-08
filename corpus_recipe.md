@@ -359,3 +359,100 @@ emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
   SPUFCFD: 3 neighbors, 5 missing-cell(s): SPUFBFC(dx-1,dz-1), SPUFBFD(dx-1,dz+0), SPUFBFE(dx-1,dz+1), SPUFCFC(dx+0,dz-1), SPUFDFC(dx+1,dz-1)
   anomaly: SPRFEFE 5 PLM instances skipped (PIPE3 — pos groups 10/12/16/18), export marked DEGRADED by the ripper. ENGINE-AUTHENTIC skip, not a ripper gap: the PIPE3 modelInfo isExternal=1 (SH1X modelInfos), so WorldMap_ModelLinkObjectLists (map.c:1262-1290, 0x80043E50) resolves it ONLY against the external array = [&g_WorldMapWork.globalPlm.lmHdr], count 1 (WorldMap_ChunkInit map.c:698-700 -> WorldMap_ChunkPropertiesSet map.c:1184) — for an SPR room that is the area global SPR_GLB.PLM (MAP_INFOS map_info.c:519 FILE_BG_SPR_GLB_PLM), which carries PIPE1/PIPE2 but NO "PIPE3" (exact 8-byte COMPARE_FILENAMES, LmHeader_ModelHeaderSearch map.c:1292-1311). The 4 candidates the ripper found (EMB:SPRFDFD, EMB:SPU03FF, EMB:SPUFD04, EMB:SPUFDFD — 3 distinct signatures) live in OTHER rooms embedded libraries, which the engine never searches for an external reference; the ripper refuses to guess (conservative) and the skipped instances match hardware (modelHdr NULL -> WorldMap_Draw map.c:1408-1412 skips the instance). Room loads+renders (degraded = those 5 pipe props only).
   anomaly: SPU05FF references texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, load+render OK.
+
+### Batch 12 — 24 rooms (commit 88b0ed9; log entry reconstructed 2026-12-07T04:31Z by the W86 session — the batch-12 commit landed the GLBs with no recipe log entry, per the batch-8 precedent f1fa766)
+rooms: SPUFCFE SPUFCFF SPUFD00 SPUFD02 SPUFD04 SPUFD05 SPUFDFD SPUFDFE SPUFDFF SPUFE00 SPUFEFF SPUFF00 SPUFF01 SPUFF02 SPUFFFF SU0000 SU0002 SU0003 SU00FE SU0100 SU0101 SU0102 SU0103 SU01FF
+emission: exit 0; re-emitted at the W86 session — all 24 GLBs BYTE-IDENTICAL to the committed files (deterministic, cmp 24/24); smoke re-verified 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 12: 66 missing neighbor cells across 24 rooms
+  SPUFCFE: 5 neighbors, 3 missing-cell(s): SPUFBFD(dx-1,dz-1), SPUFBFE(dx-1,dz+0), SPUFBFF(dx-1,dz+1)
+  SPUFCFF: 5 neighbors, 3 missing-cell(s): SPUFBFE(dx-1,dz-1), SPUFBFF(dx-1,dz+0), SPUFB00(dx-1,dz+1)
+  SPUFD00: 5 neighbors, 3 missing-cell(s): SPUFC01(dx-1,dz+1), SPUFD01(dx+0,dz+1), SPUFE01(dx+1,dz+1)
+  SPUFD02: 1 neighbors, 7 missing-cell(s): SPUFC01(dx-1,dz-1), SPUFC03(dx-1,dz+1), SPUFD01(dx+0,dz-1), SPUFD03(dx+0,dz+1), SPUFE01(dx+1,dz-1), SPUFE02(dx+1,dz+0), SPUFE03(dx+1,dz+1)
+  SPUFD04: 1 neighbors, 7 missing-cell(s): SPUFC03(dx-1,dz-1), SPUFC04(dx-1,dz+0), SPUFC05(dx-1,dz+1), SPUFD03(dx+0,dz-1), SPUFE03(dx+1,dz-1), SPUFE04(dx+1,dz+0), SPUFE05(dx+1,dz+1)
+  SPUFD05: 1 neighbors, 7 missing-cell(s): SPUFC04(dx-1,dz-1), SPUFC05(dx-1,dz+0), SPUFC06(dx-1,dz+1), SPUFD06(dx+0,dz+1), SPUFE04(dx+1,dz-1), SPUFE05(dx+1,dz+0), SPUFE06(dx+1,dz+1)
+  SPUFDFD: 3 neighbors, 5 missing-cell(s): SPUFCFC(dx-1,dz-1), SPUFDFC(dx+0,dz-1), SPUFEFC(dx+1,dz-1), SPUFEFD(dx+1,dz+0), SPUFEFE(dx+1,dz+1)
+  SPUFDFE: 6 neighbors, 2 missing-cell(s): SPUFEFD(dx+1,dz-1), SPUFEFE(dx+1,dz+0)
+  SPUFDFF: 7 neighbors, 1 missing-cell(s): SPUFEFE(dx+1,dz-1)
+  SPUFE00: 6 neighbors, 2 missing-cell(s): SPUFD01(dx-1,dz+1), SPUFE01(dx+0,dz+1)
+  SPUFEFF: 6 neighbors, 2 missing-cell(s): SPUFEFE(dx+0,dz-1), SPUFFFE(dx+1,dz-1)
+  SPUFF00: 7 neighbors, 1 missing-cell(s): SPUFE01(dx-1,dz+1)
+  SPUFF01: 6 neighbors, 2 missing-cell(s): SPUFE01(dx-1,dz+0), SPUFE02(dx-1,dz+1)
+  SPUFF02: 3 neighbors, 5 missing-cell(s): SPUFE01(dx-1,dz-1), SPUFE02(dx-1,dz+0), SPUFE03(dx-1,dz+1), SPUFF03(dx+0,dz+1), SPU0003(dx+1,dz+1)
+  SPUFFFF: 5 neighbors, 3 missing-cell(s): SPUFEFE(dx-1,dz-1), SPUFFFE(dx+0,dz-1), SPU00FE(dx+1,dz-1)
+  SU0002: 7 neighbors, 1 missing-cell(s): SUFF03(dx-1,dz+1)
+  SU0003: 5 neighbors, 3 missing-cell(s): SUFF03(dx-1,dz+0), SU0004(dx+0,dz+1), SU0104(dx+1,dz+1)
+  SU00FE: 5 neighbors, 3 missing-cell(s): SUFFFD(dx-1,dz-1), SU00FD(dx+0,dz-1), SU01FD(dx+1,dz-1)
+  SU0100: 7 neighbors, 1 missing-cell(s): SU02FF(dx+1,dz-1)
+  SU0103: 5 neighbors, 3 missing-cell(s): SU0004(dx-1,dz+1), SU0104(dx+0,dz+1), SU0204(dx+1,dz+1)
+  SU01FF: 6 neighbors, 2 missing-cell(s): SU02FE(dx+1,dz-1), SU02FF(dx+1,dz+0)
+  note: SPUFD01/SPUFD03 have NO .IPD in the rip (authentic missing SPU grid cells — they appear as the mapLink gaps of their neighbors, never as rooms); the commit message named only the first five rooms (SPUFCFE/SPUFCFF/SPUFD00/SPUFD02/SPUFD04) but the commit itself added all 24 listed here.
+  anomaly: SU0003/SU00FE/SU0100/SU0103 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
+
+### Batch 13 — 24 rooms (2026-12-07T04:31:38Z)
+rooms: SU0200 SU0201 SU0202 SU0301 SU0302 SU0303 SU0304 SUFC00 SUFC01 SUFC02 SUFC03 SUFD00 SUFD01 SUFD02 SUFD03 SUFE01 SUFE02 SUFE03 SUFEFF SUFF00 SUFF01 SUFF02 SUFF04 THR0000
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 13: 53 missing neighbor cells across 24 rooms
+  SU0200: 6 neighbors, 2 missing-cell(s): SU02FF(dx+0,dz-1), SU03FF(dx+1,dz-1)
+  SU0301: 5 neighbors, 3 missing-cell(s): SU0400(dx+1,dz-1), SU0401(dx+1,dz+0), SU0402(dx+1,dz+1)
+  SU0302: 5 neighbors, 3 missing-cell(s): SU0401(dx+1,dz-1), SU0402(dx+1,dz+0), SU0403(dx+1,dz+1)
+  SU0303: 4 neighbors, 4 missing-cell(s): SU0204(dx-1,dz+1), SU0402(dx+1,dz-1), SU0403(dx+1,dz+0), SU0404(dx+1,dz+1)
+  SU0304: 2 neighbors, 6 missing-cell(s): SU0204(dx-1,dz+0), SU0205(dx-1,dz+1), SU0305(dx+0,dz+1), SU0403(dx+1,dz-1), SU0404(dx+1,dz+0), SU0405(dx+1,dz+1)
+  SUFC00: 3 neighbors, 5 missing-cell(s): SUFBFF(dx-1,dz-1), SUFB00(dx-1,dz+0), SUFB01(dx-1,dz+1), SUFCFF(dx+0,dz-1), SUFDFF(dx+1,dz-1)
+  SUFC01: 5 neighbors, 3 missing-cell(s): SUFB00(dx-1,dz-1), SUFB01(dx-1,dz+0), SUFB02(dx-1,dz+1)
+  SUFC02: 5 neighbors, 3 missing-cell(s): SUFB01(dx-1,dz-1), SUFB02(dx-1,dz+0), SUFB03(dx-1,dz+1)
+  SUFC03: 3 neighbors, 5 missing-cell(s): SUFB02(dx-1,dz-1), SUFB03(dx-1,dz+0), SUFB04(dx-1,dz+1), SUFC04(dx+0,dz+1), SUFD04(dx+1,dz+1)
+  SUFD00: 6 neighbors, 2 missing-cell(s): SUFCFF(dx-1,dz-1), SUFDFF(dx+0,dz-1)
+  SUFD03: 5 neighbors, 3 missing-cell(s): SUFC04(dx-1,dz+1), SUFD04(dx+0,dz+1), SUFE04(dx+1,dz+1)
+  SUFE02: 7 neighbors, 1 missing-cell(s): SUFF03(dx+1,dz+1)
+  SUFE03: 5 neighbors, 3 missing-cell(s): SUFD04(dx-1,dz+1), SUFE04(dx+0,dz+1), SUFF03(dx+1,dz+0)
+  SUFEFF: 5 neighbors, 3 missing-cell(s): SUFDFE(dx-1,dz-1), SUFDFF(dx-1,dz+0), SUFEFE(dx+0,dz-1)
+  SUFF02: 7 neighbors, 1 missing-cell(s): SUFF03(dx+0,dz+1)
+  SUFF04: 2 neighbors, 6 missing-cell(s): SUFE04(dx-1,dz+0), SUFE05(dx-1,dz+1), SUFF03(dx+0,dz-1), SUFF05(dx+0,dz+1), SU0004(dx+1,dz+0), SU0005(dx+1,dz+1)
+  anomaly: SU0200/SU0201/SUFC01/SUFC02/SUFC03/SUFD01/SUFD03/SUFE01/SUFE03/SUFF01/THR0000 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
+
+### Batch 14 — 24 rooms (2026-12-08T09:37:58Z)
+rooms: THR0001 THR0002 THR0003 THR0004 THR0005 THR0006 THR00FD THR00FE THR00FF THR0100 THR0101 THR0102 THR0103 THR0109 THR01FD THR01FE THR01FF THR0200 THR0201 THR0202 THR0203 THR0205 THR0207 THR02FC
+emission: exit 0; in-flight recovery — the 24 GLBs sat UNTRACKED (a prior agent died mid-batch, no log entry); this session merged origin/main 9b18475 first (docs/test merges; the one tool change, the W86-c camera LOOK gate, is a BYTE-NO-OP for these 24 rooms — proven by the re-emit), re-emitted all 24 with the canonical command: cmp 24/24 BYTE-IDENTICAL to the in-flight files (deterministic); smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
+  [mapLink] batch 14: 47 missing neighbor cells across 24 rooms
+  THR0003: 7 neighbors, 1 missing-cell(s): THR0104(dx+1,dz+1)
+  THR0004: 6 neighbors, 2 missing-cell(s): THR0104(dx+1,dz+0), THR0105(dx+1,dz+1)
+  THR0005: 5 neighbors, 3 missing-cell(s): THR0104(dx+1,dz-1), THR0105(dx+1,dz+0), THR0106(dx+1,dz+1)
+  THR0006: 3 neighbors, 5 missing-cell(s): THRFF07(dx-1,dz+1), THR0007(dx+0,dz+1), THR0105(dx+1,dz-1), THR0106(dx+1,dz+0), THR0107(dx+1,dz+1)
+  THR00FD: 5 neighbors, 3 missing-cell(s): THRFFFC(dx-1,dz-1), THR00FC(dx+0,dz-1), THR01FC(dx+1,dz-1)
+  THR0103: 6 neighbors, 2 missing-cell(s): THR0104(dx+0,dz+1), THR0204(dx+1,dz+1)
+  THR0109: 0 neighbors, 8 missing-cell(s): THR0008(dx-1,dz-1), THR0009(dx-1,dz+0), THR000A(dx-1,dz+1), THR0108(dx+0,dz-1), THR010A(dx+0,dz+1), THR0208(dx+1,dz-1), THR0209(dx+1,dz+0), THR020A(dx+1,dz+1)
+  THR01FD: 6 neighbors, 2 missing-cell(s): THR00FC(dx-1,dz-1), THR01FC(dx+0,dz-1)
+  THR0203: 5 neighbors, 3 missing-cell(s): THR0104(dx-1,dz+1), THR0204(dx+0,dz+1), THR0304(dx+1,dz+1)
+  THR0205: 1 neighbors, 7 missing-cell(s): THR0104(dx-1,dz-1), THR0105(dx-1,dz+0), THR0106(dx-1,dz+1), THR0204(dx+0,dz-1), THR0206(dx+0,dz+1), THR0304(dx+1,dz-1), THR0306(dx+1,dz+1)
+  THR0207: 1 neighbors, 7 missing-cell(s): THR0106(dx-1,dz-1), THR0107(dx-1,dz+0), THR0108(dx-1,dz+1), THR0206(dx+0,dz-1), THR0208(dx+0,dz+1), THR0306(dx+1,dz-1), THR0308(dx+1,dz+1)
+  THR02FC: 4 neighbors, 4 missing-cell(s): THR01FB(dx-1,dz-1), THR01FC(dx-1,dz+0), THR02FB(dx+0,dz-1), THR03FB(dx+1,dz-1)
+  anomaly: THR01FF 12 PLM instances skipped (01_NEAR1 pos group 7 ×8, 00_NEAR1 pos group 7 ×2, 00_NEAR pos group 8 ×2), export marked DEGRADED by the ripper. ENGINE-AUTHENTIC skip, not a ripper gap: the three modelInfos are isExternal=1 (SH1X modelInfos) so WorldMap_ModelLinkObjectLists (map.c:1262-1290, 0x80043E50) resolves them ONLY against the external array = [&g_WorldMapWork.globalPlm.lmHdr], count 1 (WorldMap_ChunkInit map.c:695-700 -> WorldMap_ChunkPropertiesSet map.c:1184) — for a THR room that is the area global THR_GLB.PLM, which carries 25 objects (LEAF_1, LEAF_2, THR0001..THR0042, TREE02 — parsed this session) and NO 00_NEAR/00_NEAR1/01_NEAR1; the objects exist in NO library of the rip (this session's scan of all 11 disk archives + every IPD-embedded PLM: only the distinct XX_NEAR family — IN5_NEAR/KEY_NEAR/NU_NEAR/A0_NEAR/51_NEAR/... — different names, ambiguous signatures, so the tool refuses to guess). Lm_ModelFind resolves by EXACT 8-byte COMPARE_FILENAMES (materials.c:353-384, 0x80056CB4; include/decomp/types.h:89-91), never matches, WorldMap_ModelLocationFind returns WorldModelLocation_None (map.c:571-576 global, :641-651 chunk) and the instance is never spawned. Room loads+renders (degraded = those 12 near-sign props only). Note: THR01FF's 4th NEAR ref '01_NEAR' (also isExternal=1, also absent from THR_GLB.PLM) was IMPORTED by the tool from EMB:RSR01FB via the documented sibling_exact strategy (content-identical signature, 1 instance) — a ripper best-effort restoration, not an engine path.
+  anomaly: THR0001/THR01FF/THR0205/THR0207/THR02FC reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
+
+### Batch 15 — 24 rooms (2026-12-08T09:46:12Z)
+rooms: THR02FD THR02FE THR02FF THR0300 THR0301 THR0302 THR0303 THR0305 THR0307 THR0309 THR03FC THR03FD THR03FE THR03FF THR0402 THR0403 THR04FD THR04FE THR0505 THR0508 THR05FD THRF8FB THRF900 THRF901
+emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null); 0 validation errors, 0 lone triangles, 0 PLM skips across the batch
+  [mapLink] batch 15: 85 missing neighbor cells across 24 rooms
+  THR02FD: 7 neighbors, 1 missing-cell(s): THR01FC(dx-1,dz-1)
+  THR0300: 5 neighbors, 3 missing-cell(s): THR04FF(dx+1,dz-1), THR0400(dx+1,dz+0), THR0401(dx+1,dz+1)
+  THR0301: 6 neighbors, 2 missing-cell(s): THR0400(dx+1,dz-1), THR0401(dx+1,dz+0)
+  THR0302: 7 neighbors, 1 missing-cell(s): THR0401(dx+1,dz-1)
+  THR0303: 5 neighbors, 3 missing-cell(s): THR0204(dx-1,dz+1), THR0304(dx+0,dz+1), THR0404(dx+1,dz+1)
+  THR0305: 1 neighbors, 7 missing-cell(s): THR0204(dx-1,dz-1), THR0206(dx-1,dz+1), THR0304(dx+0,dz-1), THR0306(dx+0,dz+1), THR0404(dx+1,dz-1), THR0405(dx+1,dz+0), THR0406(dx+1,dz+1)
+  THR0307: 1 neighbors, 7 missing-cell(s): THR0206(dx-1,dz-1), THR0208(dx-1,dz+1), THR0306(dx+0,dz-1), THR0308(dx+0,dz+1), THR0406(dx+1,dz-1), THR0407(dx+1,dz+0), THR0408(dx+1,dz+1)
+  THR0309: 0 neighbors, 8 missing-cell(s): THR0208(dx-1,dz-1), THR0209(dx-1,dz+0), THR020A(dx-1,dz+1), THR0308(dx+0,dz-1), THR030A(dx+0,dz+1), THR0408(dx+1,dz-1), THR0409(dx+1,dz+0), THR040A(dx+1,dz+1)
+  THR03FC: 4 neighbors, 4 missing-cell(s): THR02FB(dx-1,dz-1), THR03FB(dx+0,dz-1), THR04FB(dx+1,dz-1), THR04FC(dx+1,dz+0)
+  THR03FD: 7 neighbors, 1 missing-cell(s): THR04FC(dx+1,dz-1)
+  THR03FE: 7 neighbors, 1 missing-cell(s): THR04FF(dx+1,dz+1)
+  THR03FF: 6 neighbors, 2 missing-cell(s): THR04FF(dx+1,dz+0), THR0400(dx+1,dz+1)
+  THR0402: 4 neighbors, 4 missing-cell(s): THR0401(dx+0,dz-1), THR0501(dx+1,dz-1), THR0502(dx+1,dz+0), THR0503(dx+1,dz+1)
+  THR0403: 3 neighbors, 5 missing-cell(s): THR0304(dx-1,dz+1), THR0404(dx+0,dz+1), THR0502(dx+1,dz-1), THR0503(dx+1,dz+0), THR0504(dx+1,dz+1)
+  THR04FD: 6 neighbors, 2 missing-cell(s): THR04FC(dx+0,dz-1), THR05FC(dx+1,dz-1)
+  THR04FE: 6 neighbors, 2 missing-cell(s): THR04FF(dx+0,dz+1), THR05FF(dx+1,dz+1)
+  THR0505: 0 neighbors, 8 missing-cell(s): THR0404(dx-1,dz-1), THR0405(dx-1,dz+0), THR0406(dx-1,dz+1), THR0504(dx+0,dz-1), THR0506(dx+0,dz+1), THR0604(dx+1,dz-1), THR0605(dx+1,dz+0), THR0606(dx+1,dz+1)
+  THR0508: 0 neighbors, 8 missing-cell(s): THR0407(dx-1,dz-1), THR0408(dx-1,dz+0), THR0409(dx-1,dz+1), THR0507(dx+0,dz-1), THR0509(dx+0,dz+1), THR0607(dx+1,dz-1), THR0608(dx+1,dz+0), THR0609(dx+1,dz+1)
+  THR05FD: 3 neighbors, 5 missing-cell(s): THR04FC(dx-1,dz-1), THR05FC(dx+0,dz-1), THR06FC(dx+1,dz-1), THR06FD(dx+1,dz+0), THR06FE(dx+1,dz+1)
+  THRF8FB: 3 neighbors, 5 missing-cell(s): THRF7FA(dx-1,dz-1), THRF7FB(dx-1,dz+0), THRF7FC(dx-1,dz+1), THRF8FA(dx+0,dz-1), THRF8FC(dx+0,dz+1)
+  THRF900: 5 neighbors, 3 missing-cell(s): THRF8FF(dx-1,dz-1), THRF800(dx-1,dz+0), THRF801(dx-1,dz+1)
+  THRF901: 5 neighbors, 3 missing-cell(s): THRF800(dx-1,dz-1), THRF801(dx-1,dz+0), THRF802(dx-1,dz+1)
+  anomaly: THR02FF/THR0305/THR0309/THR03FD/THR0402 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
