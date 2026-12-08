@@ -1,5 +1,18 @@
 /* ==================================================================== */
-/* v31: tvNoise — the town-center TV state machine (map4_s03.c)         */
+/* v36 NOTE (W87-F doc fix): the v31 "BLOCKED" banner below is HISTORY */
+/* — the screen-quad paint HAS shipped since v36. The corner tables     */
+/* D_800DB7D4 / D_800DB7E4[3][3] / the 16-entry TIM-slot window table    */
+/* D_800DB874 were decoded VERBATIM from the compiled overlay            */
+/* VIN/MAP4_S03.BIN (load base g_OvlDynamic = 0x800C9578) — emitted as   */
+/* _TV_PAINT_SCREENS/_TV_PAINT_STYLES + the SH1X.tvPaint block          */
+/* (tools/ipd2gltf.py:457-496, _tv_paint_extras :750). The paint itself */
+/* is sh_tvpaint_collect (src/sh1_water.c — func_800D88C8: the GTE       */
+/* corner projections, the cross-wired corner pairs func_800D761C, the */
+/* 188/164/(pad&0xB) flicker, the LCG UV windows) sampling TV1/2/3.TIM  */
+/* through src/tv_tim_data.h (tools/extract_tv_tim.py regenerates it    */
+/* byte-identical — W87-F verified). THIS file owns the LCG + the       */
+/* master/channel state machine.                                        */
+/* ==================================================================== */
 /* VERBATIM port of the LCG (func_800D7394:405-413), the master/channel */
 /* state machine (func_800D7808:561-578 over D_800E0698.field_0), the   */
 /* per-state sub-walks (func_800D78F4:608-678 state 1, func_800D7AE0:   */
@@ -9,13 +22,11 @@
 /* (field_8[9], the D_800DB7D4-bound 3x3-subdivided one,                */
 /* func_800D7548:472).                                                  */
 /*                                                                      */
-/* BLOCKED (documented): the SCREEN QUAD PAINT — func_800D88C8          */
-/* (map4_s03.c:1252-1409) draws POLY_FT4 noise quads with LCG-driven UV */
-/* windows over the screen corner tables D_800DB7D4 / D_800DB7E4[3][3]  */
-/* plus the TIM-slot window table D_800DB874[]; these tables are        */
-/* EXTERN-ONLY in the decomp repo (include/maps/map4/map4_s03.h:       */
-/* 149-170 — symbol addresses only, contents NOT dumped), so the noise */
-/* UVs cannot be painted. The state machine below still ticks exactly,  */
+/* v31 HISTORY (superseded by the v36 VIN decode above, kept for the  */
+/* record): the SCREEN QUAD PAINT was initially data-blocked —          */
+/* func_800D88C8's tables are EXTERN-ONLY in the decomp repo          */
+/* (include/maps/map4/map4_s03.h:149-170 — symbol addresses only,     */
+/* contents NOT dumped). The state machine below still ticks exactly,  */
 /* advancing tvChannel/tvTimer/tvSub with the engine's duration math,    */
 /* and tvSlot cycles the TIM-slot index (the TV1/2/3.TIM slot->TIM      */
 /* binding itself is part of the blocked D_800DB874 data). The engine   */
@@ -784,7 +795,7 @@ static void sh1x_anims_tick(Sh1x *sx, double dt, const v3 *camGltf) {
             g_sh1xLightFlicker = (float)inten / 4096.0f;
             break;
         }
-        case 13:  /* carouselSpin master — map6_s04_2.c:3553-3554:
+        case 13:  /* carouselSpin master — map6_s04_2.c:3550-3551:
                     * D_800ED5B6 = (dt*(D_800EBA30+D_800ED5B4)+m)&0xFFF;
                     * engine-fresh both speeds are 0 (static carousel);
                     * --anims-demo uses the post-Cybil D_800ED5B4=-122. */

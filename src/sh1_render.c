@@ -1919,7 +1919,7 @@ static void sh1x_anims_bind(Scene *sc) {
          * per primitive). v27-v32 bound ONE nearest ITEM per copy and
          * then ONE more per count>1 iteration — the OTHER items of the
          * same instance stayed unbound: the 12-capsule carnival ride
-         * (WHEEL_BA lissajousOrbit, map6_s04_2.c:3844-3871) animated
+         * (WHEEL_BA lissajousOrbit, map6_s04_2.c:3845-3871) animated
          * one capsule's pieces while the other capsules floated STATIC
          * at their authored poses (user-reported: "only one capsule
          * spins, the others float in the air on top of it").
@@ -2244,12 +2244,12 @@ static void sh1x_anim_pose(const Sh1x *sx, const Sh1xPropAnim *a, int inst,
     case 13:  /* carouselSpin: rot.vy = master + the per-object offset.
                  * S20-late FIX: the v27 pose REPLACED rotDeg[1] — dropping
                  * the ripper's rot0 offsets (MGR_STR_ +11.25, the fence
-                 * spokes +90+i*45, map6_s04_2.c:3662-3693
+                 * spokes +90+i*45, map6_s04_2.c:3666-3692
                  * Math_SetSVectorFastSum(&rot, 0, D_800ED5B6+off, 0)) —
                  * all 8 fence spokes overlapped at ONE angle. rot0[1] is
                  * the authored offset: ADD it.
                  * V44 (C-2): + rotStepDeg per engine loop index. Engine
-                 * (map6_s04_2.c:3664-3693): the fence sectors are added at
+                 * (map6_s04_2.c:3675-3691): the fence sectors are added at
                  * rot.vy = master + 90 + i*45, i=1..7 (rot.vy += Q12_ANGLE
                  * (45) after each add); the dolls (:3696-3716) at master +
                  * i*90, i=0..3. The posed nodes carry the LOCAL animInst

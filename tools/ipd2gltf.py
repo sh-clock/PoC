@@ -454,6 +454,27 @@ _OVERLAY_TO_TAG = {
 # parameters. Coordinates are ENGINE Q12 meters (y-down); consumers apply
 # the standard axis map (x,-y,-z). NOTE: no windmills exist in SH1
 # (verified zero decomp hits — the user's example is aspirational).
+# W87-F RE-VERIFICATION (the full sweep of all 43 overlays):
+#   * zero windmill/fuusha/kazaguruma hits in the decomp source (byte-
+#     searched src/ + include/; the only "WIND" strings are WINDOW_H
+#     WorldObjects and StREWIND in psyq/libds.h:163);
+#   * the complete WorldObject model-name inventory (every
+#     WorldObject_Init/PlacementInit/ModelNameSet across maps/) has NO
+#     windmill — the only rotating-blade models are FAN_HIDE (map1_s02,
+#     the 2 nightmare-school fans) and FAN0_HID (map4_s02, the 16-fan
+#     array), both catalogued below;
+#   * the room-geometry "WIND"-named models are FLAT WALL PANELS, not
+#     windmills: WIND1_FA (3.24x1.49x0.17 m) / WIND2_FA (3.24x0.78x0.17)
+#     in SC0103 and WINDX_HI (1.14x3.24x0.32) x3 in SC0200 — windows/
+#     notice boards (bbox-measured from the GLBs);
+#   * the nearest candidate, ROT_POL2 (map6_s04_2.c:3432
+#     WorldObject_ModelNameSet(&g_WorldObject3, "ROT_POL2")), is DEAD
+#     DATA: it is the file's ONLY reference — never WorldObjects_Add'ed,
+#     and no room GLB carries the model;
+#   * the "windmills" memory traces to the THRF906 Balkan wheelchair's
+#     spoked wheels (WHEEL1_H/WHEEL2_H spinRng, map0_s00_2.c:1188-1240),
+#     long nicknamed "windmill wheels" in the WORKLOG — see the
+#     animtests/ANIMS.md W87-F relabel.
 # ---- v36: the TV screen paint tables (func_800D88C8, map4_s03) --------
 # Decoded VERBATIM from VIN/MAP4_S03.BIN (the compiled map overlay, load
 # base g_OvlDynamic = 0x800C9578, main.c:26): D_800DB7D4 @0x1225C,
@@ -901,8 +922,8 @@ def _tv_paint_extras(room, resolver=None, report=None):
 
 
 _PROP_ANIMS = {
-    # ---- map0_s00: Balkan wheelchair (map0_s00_2.c:1215-1220 init,
-    # 1259-1286 update — the verbatim RNG spin with |1| doubled add) ----
+    # ---- map0_s00: Balkan wheelchair (map0_s00_2.c:1186-1195 init,
+    # 1232-1240 update — the verbatim RNG spin with |1| doubled add) ----
     "MAP0_S00": [
         {"object": "WHEEL1_H", "pos": [-268.32, -0.44, 245.72],
          "rot0": [-43.0, -115.0, 0.0],
@@ -910,16 +931,16 @@ _PROP_ANIMS = {
          "chunkGate": [-7, "5|6"], "eventGate": 24,
          "eventGatePolarity": "clear",
          "sound": "Sfx_Unk1358",
-         "src": "map0_s00_2.c:1259-1267 (!Get(24) — drive-while-CLEAR)"},
+         "src": "map0_s00_2.c:1232-1240 (!Get(24) — drive-while-CLEAR)"},
         {"object": "WHEEL2_H", "pos": [-268.32, -0.44, 245.72],
          "rot0": [-43.0, -115.0, 0.0],
          "driver": "spinRng", "axis": "z", "rngBase": -90.0, "rngMask": 0x1FF,
          "chunkGate": [-7, "5|6"], "eventGate": 24,
          "eventGatePolarity": "clear", "sharedRot": "WHEEL1_H",
          "sound": "Sfx_Unk1358",
-         "src": "map0_s00_2.c:1259-1267 (!Get(24) — drive-while-CLEAR)"},
+         "src": "map0_s00_2.c:1232-1240 (!Get(24) — drive-while-CLEAR)"},
     ],
-    # ---- map1_s01 reception rattling doors (map1_s01.c:1229-1290) ----
+    # ---- map1_s01 reception rattling doors (map1_s01.c:1205-1266) ----
     "MAP1_S01": [
         {"object": "TOBIRA00", "pos": [-58.81, -1.3, 18.0198],
          "rot0": [0, 0, 0], "driver": "doorRattle",
@@ -928,7 +949,9 @@ _PROP_ANIMS = {
          "chunkGate": [-2, 0], "eventGate": 76,
          "eventGatePolarity": "clear",
          "sound": "Sfx_Unk1435",
-         "src": "map1_s01.c:1229-1290 (!Get(76) — drive-while-CLEAR)"},
+         "src": "map1_s01.c:1205-1266 (!Get(76) :1209 — drive-while-CLEAR; "
+                "1-in-32 kick :1213-1215, bounce -1.8 :1245, hold -2.9 "
+                ":1260)"},
         {"object": "TOBIRA01", "pos": [-58.81, -1.3, 18.0198],
          "rot0": [0, 0, 0], "driver": "doorRattle",
          "oneIn": 32, "kickMin": 2, "kickMax": 9,
@@ -936,13 +959,15 @@ _PROP_ANIMS = {
          "chunkGate": [-2, 0], "eventGate": 76,
          "eventGatePolarity": "clear", "sharedRot": "TOBIRA00",
          "sound": "Sfx_Unk1435",
-         "src": "map1_s01.c:1052,1287-1289 (same pos, rotation COPIED from "
-                "TOBIRA00 — the engine adds both leaves of the double "
-                "door with the one live rotation vector)"},
+         "src": "map1_s01.c:1033 (init, same pos as TOBIRA00 :1032), "
+                "1263-1265 (rotation COPIED from TOBIRA00 — the engine "
+                "adds both leaves of the double door with the one live "
+                "rotation vector, copy at :1264)"},
         {"object": "SILVER_H", "pos": [-98.8, 0.0, 22.8],
          "rot0": [-90.0, 28.5, 0.0], "driver": "cutscene",
-         "cutscene": "silverDrop (orbit+gravity, map1_s01.c:469-485)",
-         "src": "map1_s01.c:469-485"},
+         "cutscene": "silverDrop (orbit+gravity, map1_s01.c:447-466: "
+                "case-12 orbit :450-452, case-13 gravity drop :455-465)",
+         "src": "map1_s01.c:447-466, 476-480 (case-15 rest warp), 1052 (init)"},
     ],
     # ---- map1_s02 nightmare school (fans + doors + waterfall) ----
     "MAP1_S02": [
@@ -950,12 +975,14 @@ _PROP_ANIMS = {
          "rot0": [0, 0, 0], "driver": "spinRng", "axis": "z",
          "rngBase": -180.0, "rngMask": 0x1FF, "chunkGate": [2, 3],
          "sound": "Sfx_Unk1455",
-         "src": "map1_s02.c:1564-1591"},
+         "src": "map1_s02.c:1559-1586 (chunk (2,3) :1559; spin :1561-1562; "
+                "add :1564; sfx :1573/:1577)"},
         {"object": "FAN_HIDE", "pos": [100.0, -1.6, 145.25],
          "rot0": [0, 0, 0], "driver": "spinRng", "axis": "z",
          "rngBase": -205.0, "rngMask": 0x1FF, "chunkGate": [2, 3],
          "sound": "Sfx_Unk1455",
-         "src": "map1_s02.c:1575-1583"},
+         "src": "map1_s02.c:1566-1569 (spin :1566-1567, add :1569; "
+                "pos g_ObjPosC[1] init :1450-1451)"},
         {"object": "DOOR_HID", "pos": [18.37, -0.8, 59.51],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "bathroomDoor ramp to -112.5deg (map1_s02.c:983-1017)",
@@ -980,13 +1007,15 @@ _PROP_ANIMS = {
                 "0->Q12(0.4), func_800DCF00 map1_s02.c:1316-1379; Sfx_"
                 "Unk1451; sets EventFlag_120); static add chunk (1,-2)",
          "chunkGate": [1, -2], "sound": "Sfx_Unk1451",
-         "src": "map1_s02.c:1460, 1316-1379, 1627"},
+         "src": "map1_s02.c:1460, 1316-1379, 1622 (add, chunk (1,-2) "
+                ":1616)"},
         {"object": "<waterfall>", "driver": "particles",
          "eventGate": 113, "eventGatePolarity": "set",
          "chunkGate": [-1, -2],
          "gate": "PLAYER_IN_MAP_CHUNK(-1,-2) && Get(EventFlag_"
                  "M1S03_KeyDownTheDrain=113) — spawn on entering the "
-                 "chunk, despawn on leaving (map1_s02.c:1542-1562)",
+                 "chunk, despawn on leaving (map1_s02.c:1537-1557; spawn "
+                 ":1541, despawn :1554)",
          "spawn": "sharedFunc_800CBC98_1_s02 (water.c:70-92): field_74 "
                  "particles from the emitter table below (the v39 stream "
                  "block — map1_s02.c:1488-1522 IS in the decomp)",
@@ -1028,10 +1057,11 @@ _PROP_ANIMS = {
          "bounceHiRaw": -1791, "bounceHiDeg": -157.412,
          "settleRaw": -1790, "settleDeg": -157.3242,
          "reboundVelRaw": 32, "reboundVelDeg": 2.8125,
-         "cutscene": "locker kick (state 6->7, map1_s03.c:1956-1976)",
+         "cutscene": "locker kick (state 6->7 :1952-1958, map1_s03.c:"
+                "1949-1996; swing :1962-1983, settle :1994)",
          "chunkGate": [-2, 0],
          "sound": "Sfx_Unk1460",
-         "src": "map1_s03.c:1956-1999"},
+         "src": "map1_s03.c:1949-1996"},
         {"object": "TOBIRA01", "pos": [-58.81, -1.4, 18.02],
          "rot0": [0, 0, 0], "driver": "doorRattle",
          "oneIn": 32, "kickMin": 2, "kickMax": 9,
@@ -1039,9 +1069,9 @@ _PROP_ANIMS = {
          "chunkGate": [-2, 0], "eventGate": 101, "eventGateAlt": 102,
          "eventGatePolarity": "clear-or",
          "sound": "Sfx_Unk1435",
-         "src": "map1_s03.c:2002-2046 (kick state D_800E20E8 — set by "
-                "the TOBIRA2_ locker kick at 1961-1966, SHARED with "
-                "TOBIRA2_'s swing; gate !Get(101)||!Get(102) — drive while "
+         "src": "map1_s03.c:1998-2042 (kick state D_800E20E8 — set by "
+                "the TOBIRA2_ locker kick at :1957, SHARED with TOBIRA2_'s "
+                "swing :1962; gate !Get(101)||!Get(102) :1998 — drive while "
                 "EITHER is CLEAR)"},
         {"object": "TOBIRA00", "pos": [-58.81, -1.4, 18.02],
          "rot0": [0, 0, 0], "driver": "doorRattle",
@@ -1050,28 +1080,54 @@ _PROP_ANIMS = {
          "chunkGate": [-2, 0], "eventGate": 101, "eventGateAlt": 102,
          "eventGatePolarity": "clear-or", "sharedRot": "TOBIRA01",
          "sound": "Sfx_Unk1435",
-         "src": "map1_s03.c:1593 (init pos), 2148-2149 (rotation.vy "
-                "COPIED from TOBIRA01's live rotation immediately before "
-                "the add — the follower leaf of the locker double door; "
-                "rattle math shared with TOBIRA01: 2002-2046)"},
+         "src": "map1_s03.c:1594 (init pos), 2144-2146 (rotation.vy "
+                "COPIED from TOBIRA01's live rotation at :2144 immediately "
+                "before the add — the follower leaf of the locker double "
+                "door; rattle math shared with TOBIRA01: 1998-2042)"},
         {"object": "VALVE_HI", "pos": [-10.49, -0.7, -12.92],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "valve hand-tracking (map1_s03.c:890-988)",
          "src": "map1_s03.c:890-988"},
+        # ---- W87-F: the UFO family (ufo.c: "UFO effect included in
+        # M1S03, M4S05, M5S01, M6S01 and M6S02, drawn during the
+        # Channeling Stone cutscenes. Draws the ENBAN.TIM sprite").
+        # NON-WorldObject 2D particles (Particle_UfoSpawn -> the
+        # ParticleType_Ufo slot; the draw is sharedFunc_800CE688_1_s03,
+        # ufo.c:40+ — the ENBAN.TIM sprite + the arg3&1 full-screen
+        # beam variant). Driver "ufo" is catalog-only: NO current
+        # consumer implements the family (sh1_scene.c:1694 skips
+        # unknown drivers; camtrack.html:9523 likewise) — the entries
+        # document the constants for the future player.
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 1, "stateVar": "D_800E200C",
+         "spawn": "steps 6/7/8/9: Particle_UfoSpawn(&D_800E200C, "
+                  "Q12(0.5), Q12(0.05), 0) — map1_s03.c:1523, 1528, "
+                  "1534, 1539 (arg1 -> field_C.s_0.field_0 = arg1/2, "
+                  "arg2 -> field_2 = Q12_TO_Q8(arg2), ufo.c:20-26)",
+         "drift": "step 9, after stepData > Q12(4.0): vx += dt*Q12(-1.2), "
+                  "vy += dt*Q12(-0.4) (map1_s03.c:1542-1545); step ends "
+                  "at stepData > Q12(6.0) (:1548)",
+         "timLoad": "map1_s03.c:1479 (Fs_QueueStartReadTim(FILE_TIM_"
+                    "ENBAN_TIM, FS_BUFFER_1, &D_800E2004))",
+         "end": "EventFlag_456 set + ChannelingStone added "
+                "(map1_s03.c:1566-1567)",
+         "src": "map1_s03.c:1479, 1523-1546, 1566-1567; ufo.c:13-26"},
     ],
     # ---- map1_s05 the moving bars (the SU boss-arena contraption: the
-    # SPHERE_H + WHEEL_HI spins, map1_s05.c:383-387 ungated const spins;
+    # SPHERE_H + WHEEL_HI spins, map1_s05.c:363-367 ungated const spins;
     # user-classified "the moving bars" — the room SU00FF, the SplitHead
     # finale arena of the alternate school, paper map = school BF) ------
     "MAP1_S05": [
         {"object": "SPHERE_H", "pos": [19.7, 1.58, -19.1],
          "rot0": [0, 0, 0], "driver": "spinConst", "axis": "y",
          "rate": -90.0, "label": "moving bar (upper)",
-         "src": "map1_s05.c:383-384"},
+         "src": "map1_s05.c:363-364 (spin :363, add :364; init :314)"},
         {"object": "WHEEL_HI", "pos": [19.7, -0.06, -19.1],
          "rot0": [0, 0, 0], "driver": "spinConst", "axis": "y",
          "rate": 15.0, "label": "moving bar (lower)",
-         "src": "map1_s05.c:386-387"},
+         "src": "map1_s05.c:366-367 (spin :366, add :367; init :316)"},
         {"object": "<light>", "pos": [19.7, -3.0, -19.1],
          "driver": "lightFlicker",
          "base": 1.35, "ampA": 0.9, "ampB": 0.6,
@@ -1080,8 +1136,9 @@ _PROP_ANIMS = {
          "rerollA": [32, 63], "rerollB": [32, 95],
          "rampThreshRaw": 262144,
          "eventGate": 129, "eventGatePolarity": "set",
-         "src": "map1_s05.c:371-396 (init 319-341: D_800D86FC[0..1]=0x40, "
-                "D_800D86FE=48; Get(129) — drive-while-SET)"},
+         "src": "map1_s05.c:336-360 (flicker; init :284-307: "
+                "D_800D86FC[0..1]=0x40 :286-287, D_800D86FE=48 :305; light "
+                "pos :319-321; Get(129) :336 — drive-while-SET)"},
     ],
     # ---- map2_s00 streets west (drawbridge + chain door) ----
     "MAP2_S00": [
@@ -1102,7 +1159,7 @@ _PROP_ANIMS = {
          "attachRoom": "THRFE08",
          "eventGate": 166, "sharedRot": "AXIS2_BA#2", "pair": 2,
          "chunkGate": [-2, 8],
-         "src": "map2_s00.c:2149-2150 (added from MAP_CHUNK_CELL(-2,8) "
+         "src": "map2_s00.c:2145-2146 (added from MAP_CHUNK_CELL(-2,8) "
                 "= room THRFE08; the pos cell (-1,9) is room THRFF09 "
                 "which does not exist on disc — the engine adds the pair "
                 "from the PLAYER's room chunk, not the pos cell)"},
@@ -1111,7 +1168,7 @@ _PROP_ANIMS = {
          "cutscene": "drawbridge (paired deck, second)", "pair": 2,
          "attachRoom": "THRFE08",
          "eventGate": 166, "chunkGate": [-2, 8],
-         "src": "map2_s00.c:2149-2150"},
+         "src": "map2_s00.c:2145-2146"},
         {"object": "DOOR1_BA", "pos": [-263.0, 0.0, -104.0],
          "rot0": [0, 0, 0], "driver": "dampedSwing",
          "angAccelRaw": -113, "angVelFloorRaw": -56, "vyFloorRaw": -91,
@@ -1121,28 +1178,29 @@ _PROP_ANIMS = {
          "postEventVyDeg": 8.0, "postEventVyRaw": 91,
          "eventGate": 168, "sharedRot": "CHAIN2_1",
          "sound": "Sfx_Unk1393/1394",
-         "src": "map2_s00.c:1913-1944 (init 2033-2038, 2073-2086)"},
+         "src": "map2_s00.c:1913-1944 (name :2052, swing-state init "
+                ":2055/:2079, post-event vy :2084; add :2192)"},
         {"object": "CHAIN1_1", "pos": [-262.0, 0.0, -104.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "STATIC pre-event chain set (SVECTOR3_Zero rot, pos "
                 "D_800F56CC[0] = (-262,0,-104); rendered while !Get(169) "
                 "&& !Get(170) — the pre-cutscene state)",
          "eventGate": 169, "eventGatePolarity": "clear",
-         "src": "map2_s00.c:2040-2042, 2203-2205"},
+         "src": "map2_s00.c:2041-2043 (names), 2199-2201 (adds)"},
         {"object": "CHAIN1_2", "pos": [-262.0, 0.0, -104.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "STATIC pre-event chain set (SVECTOR3_Zero rot, pos "
                 "D_800F56CC[0] = (-262,0,-104); rendered while !Get(169) "
                 "&& !Get(170) — the pre-cutscene state)",
          "eventGate": 169, "eventGatePolarity": "clear",
-         "src": "map2_s00.c:2040-2042, 2203-2205"},
+         "src": "map2_s00.c:2041-2043 (names), 2199-2201 (adds)"},
         {"object": "CHAIN1_3", "pos": [-262.0, 0.0, -104.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "STATIC pre-event chain set (SVECTOR3_Zero rot, pos "
                 "D_800F56CC[0] = (-262,0,-104); rendered while !Get(169) "
                 "&& !Get(170) — the pre-cutscene state)",
          "eventGate": 169, "eventGatePolarity": "clear",
-         "src": "map2_s00.c:2040-2042, 2203-2205"},
+         "src": "map2_s00.c:2041-2043 (names), 2199-2201 (adds)"},
         {"object": "CHAIN2_1", "pos": [-263.0, 0.0, -104.0],
          "rot0": [0, 0, 0], "driver": "dampedSwing",
          "angAccelRaw": -113, "angVelFloorRaw": -56, "vyFloorRaw": -91,
@@ -1154,26 +1212,27 @@ _PROP_ANIMS = {
          "angAccelRaw": -113, "angVelFloorRaw": -56, "vyFloorRaw": -91,
          "postEventVyDeg": 8.0, "postEventVyRaw": 91,
          "eventGate": 168, "sharedRot": "DOOR1_BA",
-         "src": "map2_s00.c:2044 (name), 2210-2211 (added with the LIVE "
+         "src": "map2_s00.c:2045 (name), 2206-2207 (added with the LIVE "
                 "swing rot D_800F538C, same pos D_800F56CC[1]=-263/0/-104 "
                 "as CHAIN2_1 — the second animated chain of the set; the "
                 "chain2 half renders while Get(169), !Get(170))"},
         # CHAIN2_3 / CHAIN2_4: STATIC adds (SVECTOR3_Zero rot, fixed pos
-        # D_800F56CC[0]=-262/0/-104, map2_s00.c:2045-2046, 2212-2213) — no
+        # D_800F56CC[0]=-262/0/-104, map2_s00.c:2046-2047 (names),
+        # 2208-2209 (adds)) — no
         # per-frame mutation; carried for set completeness (render-only
         # while Get(169) && !Get(170)).
         {"object": "CHAIN2_3", "pos": [-262.0, 0.0, -104.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
-         "cutscene": "static add with SVECTOR3_Zero rot (map2_s00.c:2212) — "
+         "cutscene": "static add with SVECTOR3_Zero rot (map2_s00.c:2208) — "
                 "no per-frame mutation; eventGate 169 set/170 clear",
          "eventGate": 169, "eventGatePolarity": "set",
-         "src": "map2_s00.c:2045, 2212"},
+         "src": "map2_s00.c:2046, 2208"},
         {"object": "CHAIN2_4", "pos": [-262.0, 0.0, -104.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
-         "cutscene": "static add with SVECTOR3_Zero rot (map2_s00.c:2213) — "
+         "cutscene": "static add with SVECTOR3_Zero rot (map2_s00.c:2209) — "
                 "no per-frame mutation; eventGate 169 set/170 clear",
          "eventGate": 169, "eventGatePolarity": "set",
-         "src": "map2_s00.c:2046, 2213"},
+         "src": "map2_s00.c:2047, 2209"},
     ],
     # ---- map3 hospital elevators + cabinet (SHARED slide code) ----
     "MAP3_S01": [
@@ -1193,9 +1252,9 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:331-365): outer set i<4, "
                 "slideSign -vz (i even, :336/:349)",
          "slideSign": "-vz (i=2, even)",
-         "src": "map3_s01.c:366 (init 59.1/0/19.1), 462-472 (add+reset "
+         "src": "map3_s01.c:362 (init 59.1/0/19.1), 433-463 (add+reset "
                 "chunk 1,0), sharedFunc_800D15F0_3_s01.h:331-365 "
-                "(via map3_s01.c:134)"},
+                "(via map3_s01.c:130 include)"},
         {"object": "DR3R_HID", "pos": [59.1, 0.0, 19.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 3, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 19.1, "chunkGate": [1, 0],
@@ -1203,7 +1262,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:331-365): outer set i<4, "
                 "slideSign +vz (i odd, :336/:349)",
          "slideSign": "+vz (i=3, odd)",
-         "src": "map3_s01.c:367, 462-472, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s01.c:363, 433-463, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
         {"object": "DR2L_HID", "pos": [59.1, 0.0, 19.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 4, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1212,7 +1271,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:342-355): inner set i>=4, "
                 "slideSign -vz (i even, :354)",
          "slideSign": "-vz (i=4, even)",
-         "src": "map3_s01.c:368, 462-472, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s01.c:364, 433-463, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
         {"object": "DR2R_HID", "pos": [59.1, 0.0, 19.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 5, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1221,18 +1280,18 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:342-355): inner set i>=4, "
                 "slideSign +vz (i odd, :354)",
          "slideSign": "+vz (i=5, odd)",
-         "src": "map3_s01.c:369, 462-472, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s01.c:365, 433-463, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
     ],
     "MAP3_S03": [
         {"object": "DR1L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 0, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1],
-         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s03.c:941-956"},
+         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s03.c:892 (init), 934-948 (add+reset chunk 0,1)"},
         {"object": "DR1R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 1, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1], "dir": -1,
-         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s03.c:941-956"},
+         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s03.c:893 (init), 934-948"},
         {"object": "DR3L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 2, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1],
@@ -1240,8 +1299,8 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:331-365): outer set i<4, "
                 "slideSign -vz (i even, :336/:349)",
          "slideSign": "-vz (i=2, even)",
-         "src": "map3_s03.c:896, 941-956 (add+reset chunk 0,1), "
-                "sharedFunc_800D15F0_3_s01.h:331-365 (via :888)"},
+         "src": "map3_s03.c:894 (init), 934-948 (add+reset chunk 0,1), "
+                "sharedFunc_800D15F0_3_s01.h:331-365 (via :886 include)"},
         {"object": "DR3R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 3, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1],
@@ -1249,7 +1308,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:331-365): outer set i<4, "
                 "slideSign +vz (i odd, :336/:349)",
          "slideSign": "+vz (i=3, odd)",
-         "src": "map3_s03.c:897, 941-956, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s03.c:895, 934-948, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
         {"object": "DR2L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 4, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1258,7 +1317,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:342-355): inner set i>=4, "
                 "slideSign -vz (i even, :354)",
          "slideSign": "-vz (i=4, even)",
-         "src": "map3_s03.c:898, 941-956, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s03.c:896, 934-948, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
         {"object": "DR2R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 5, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1267,18 +1326,18 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:342-355): inner set i>=4, "
                 "slideSign +vz (i odd, :354)",
          "slideSign": "+vz (i=5, odd)",
-         "src": "map3_s03.c:899, 941-956, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s03.c:897, 934-948, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
     ],
     "MAP3_S04": [
         {"object": "DR1L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 0, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1],
-         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s04_2.c:539-554"},
+         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s04_2.c:501 (init), 530-545 (add+reset chunk 0,1)"},
         {"object": "DR1R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 1, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1], "dir": -1,
-         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s04_2.c:539-554"},
+         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s04_2.c:502 (init), 530-545"},
         {"object": "DR3L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 2, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1],
@@ -1286,8 +1345,8 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:331-365): outer set i<4, "
                 "slideSign -vz (i even, :336/:349)",
          "slideSign": "-vz (i=2, even)",
-         "src": "map3_s04_2.c:505, 539-554 (add+reset chunk 0,1), "
-                "sharedFunc_800D15F0_3_s01.h:331-365 (via :497)"},
+         "src": "map3_s04_2.c:503 (init), 530-545 (add+reset chunk 0,1), "
+                "sharedFunc_800D15F0_3_s01.h:331-365 (via :495 include)"},
         {"object": "DR3R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 3, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1],
@@ -1295,7 +1354,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:331-365): outer set i<4, "
                 "slideSign +vz (i odd, :336/:349)",
          "slideSign": "+vz (i=3, odd)",
-         "src": "map3_s04_2.c:506, 539-554, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s04_2.c:504, 530-545, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
         {"object": "DR2L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 4, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1304,7 +1363,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:342-355): inner set i>=4, "
                 "slideSign -vz (i even, :354)",
          "slideSign": "-vz (i=4, even)",
-         "src": "map3_s04_2.c:507, 539-554, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s04_2.c:505, 530-545, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
         {"object": "DR2R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 5, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1313,7 +1372,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:342-355): inner set i>=4, "
                 "slideSign +vz (i odd, :354)",
          "slideSign": "+vz (i=5, odd)",
-         "src": "map3_s04_2.c:508, 539-554, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s04_2.c:506, 530-545, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
     ],
     "MAP3_S05": [
@@ -1328,17 +1387,17 @@ _PROP_ANIMS = {
         # (19.1, 0, 59.1) — grid cell (0,1), the same cell as map3_s03/
         # map3_s04 — NOT (59.1, 0, 19.1) as previously catalogued (x/z
         # had been swapped from map3_s01); resetZ is 59.1
-        # (map3_s05.c:950-955, 1064-1079).
+        # (map3_s05.c:947-952, 1056-1070).
         {"object": "DR1L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 0, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1],
-         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s05.c:950-955, "
-                "1064-1079"},
+         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s05.c:947 (init), "
+                "1056-1070 (add+reset chunk 0,1)"},
         {"object": "DR1R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 1, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1], "dir": -1,
-         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s05.c:951, "
-                "1064-1079"},
+         "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s05.c:948, "
+                "1056-1070"},
         {"object": "DR3L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 2, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1],
@@ -1346,8 +1405,8 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:331-365): outer set i<4, "
                 "slideSign -vz (i even, :336/:349)",
          "slideSign": "-vz (i=2, even)",
-         "src": "map3_s05.c:952, 1064-1079 (add+reset chunk 0,1), "
-                "sharedFunc_800D15F0_3_s01.h:331-365 (via :924)"},
+         "src": "map3_s05.c:949 (init), 1056-1070 (add+reset chunk 0,1), "
+                "sharedFunc_800D15F0_3_s01.h:331-365 (via :921 include)"},
         {"object": "DR3R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 3, "axis": "z", "speed": 0.35, "accel": 0.8,
          "resetZ": 59.1, "chunkGate": [0, 1],
@@ -1355,7 +1414,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:331-365): outer set i<4, "
                 "slideSign +vz (i odd, :336/:349)",
          "slideSign": "+vz (i=3, odd)",
-         "src": "map3_s05.c:953, 1064-1079, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s05.c:950, 1056-1070, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
         {"object": "DR2L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 4, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1364,7 +1423,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:342-355): inner set i>=4, "
                 "slideSign -vz (i even, :354)",
          "slideSign": "-vz (i=4, even)",
-         "src": "map3_s05.c:954, 1064-1079, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s05.c:951, 1056-1070, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
         {"object": "DR2R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 5, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1373,7 +1432,7 @@ _PROP_ANIMS = {
                 "sharedFunc_800D15F0_3_s01.h:342-355): inner set i>=4, "
                 "slideSign +vz (i odd, :354)",
          "slideSign": "+vz (i=5, odd)",
-         "src": "map3_s05.c:955, 1064-1079, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map3_s05.c:952, 1056-1070, sharedFunc_800D15F0_3_s01.h:"
                 "331-365"},
     ],
     # ---- map4_s01/2/3 hospital objects ----
@@ -1394,19 +1453,20 @@ _PROP_ANIMS = {
         {"object": "FAN0_HID", "pos": None, "rot0": [0, 0, 0],
          "driver": "fanArray", "axis": "x",
          "bladeCount": 16, "count": 16, "rate": 90.0, "spinSplit": 7,
-         "spinSplitUnits": "map4_s02.c:140-149: i<7 angle -= dt*Q12_ANGLE(90), "
+         "spinSplitUnits": "map4_s02.c:144-151: i<7 angle -= dt*Q12_ANGLE(90), "
                 "i>=7 angle += dt*Q12_ANGLE(90) (per-fan state D_800ED8B0[i], "
                 "u16[16] per map4_s02.h:20 — the raw angle WRAPS at 65536, "
                 "not at the Q12_ANGLE 4096 circle)",
          "alternate": True, "chunkGate": [1, 0],
          "positions": [[53.211, -2.375, 32.5], [56.575, -2.875, 27.5],
                         [65.45, -2.875, 27.5], [68.8, -2.375, 32.5]],
-         "posSwitch": "map4_s02.c:113-162: the switch sets the base ONLY at "
+         "posSwitch": "map4_s02.c:113-165 (switch :115-142): the switch sets "
+                "the base ONLY at "
                 "i==0->p0 (Math_SetSVectorFast resets rot to 0,0,0), "
                 "i==4->p1, i==7->p2 (+objRot.vy=180, STICKY — cases 11 and "
                 "the default do not touch objRot), i==11->p3; AFTER every "
                 "WorldObjects_Add the loop runs objPos.vz -= Q12(5.0f) "
-                "(map4_s02.c:162) — each fan is 5.0m further -z than the "
+                "(map4_s02.c:164, the add :160) — each fan is 5.0m further -z than the "
                 "previous one until the next switch reset",
          "posPerInst": [[53.211, -2.375, 32.5], [53.211, -2.375, 27.5],
                         [53.211, -2.375, 22.5], [53.211, -2.375, 17.5],
@@ -1421,7 +1481,7 @@ _PROP_ANIMS = {
                 "objPos.vz -= Q12(5.0f) AFTER the add)",
          "rotY180From": 7,
          "sound": "Sfx_Unk1542",
-         "src": "map4_s02.c:53, 108-165 (add+decrement loop), 197-205 (sfx)"},
+         "src": "map4_s02.c:55, 108-165 (add+decrement loop), 197-205 (sfx)"},
     ],
     "MAP4_S03": [
         {"object": "REF_NEAR", "pos": [164.0, 0.0, 52.0],
@@ -1443,7 +1503,7 @@ _PROP_ANIMS = {
          "rotLimit": 90.0, "vyMax": 15.0,
          "eventGate": 320, "chunkGate": ["3|4", -3],
          "sound": "Sfx_Unk1555",
-         "src": "map4_s03.c:1692-1716, 1637"},
+         "src": "map4_s03.c:1692-1716, 1638 (init)"},
     ],
     # ---- map4_s04 hospital-nowhere wake-up chair (map4_s04_2.c) ----
     "MAP4_S04": [
@@ -1463,6 +1523,26 @@ _PROP_ANIMS = {
                 "691-697 (add); flag 337 set by the map4_s01 event "
                 "(map4_s01/map_events.c), 338 set at cutscene end "
                 "(map4_s04_2.c:420)"},
+    ],
+    # ---- map4_s05 the channeling-stone UFO (W87-F; ufo.c family) ------
+    "MAP4_S05": [
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 1, "stateVar": "D_800D7D88",
+         "spawn": "steps 6/7/9: Particle_UfoSpawn(&D_800D7D88, Q12(0.6), "
+                  "Q12(0.15), 0) — map4_s05.c:411, 416, 426; step 8 the "
+                  "close-up variant (Q12(1.0), Q12(0.2), 1) :421 (arg3&1 "
+                  "= the full-screen beam sprite, ufo.c:40+)",
+         "drift": "step 9: D_800D7D95!=0: vy -= dt*Q12(3.5) while vy > "
+                  "Q12(-17.5) (:433-436); else vy += dt*Q12(3.5) while "
+                  "vy < Q12(-14.5) (:441-444) — the vertical bob; after "
+                  "stepData > Q12(0.5): vx -= dt*Q12(2.5) (:449-452); "
+                  "step ends at stepData > Q12(6.0) (:454-457)",
+         "timLoad": "map4_s05.c:360 (Fs_QueueStartReadTim(FILE_TIM_"
+                    "ENBAN_TIM, FS_BUFFER_1, &D_800D7D64))",
+         "end": "EventFlag_457 set (map4_s05.c:470)",
+         "src": "map4_s05.c:360, 411-458, 470; ufo.c:13-26"},
     ],
     # ---- map5_s03 roaches (map5_s03_2.c:664-693, 712, 743) ----
     "MAP5_S03": [
@@ -1501,14 +1581,14 @@ _PROP_ANIMS = {
         {"object": "BDOOR1_H", "pos": [134.5318, 0.0, 59.471],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "safe cutscene discrete steps: g_WorldObject_BDoor1"
-                ".rotation.vy = Q12_ANGLE(-142.21deg) (map5_s02_2.c:290 "
-                "and :363) then -7.5deg (:311 and :388); re-entry state "
+                ".rotation.vy = Q12_ANGLE(-142.21deg) (map5_s02_2.c:289 "
+                "and :362) then -7.5deg (:310 and :387); re-entry state "
                 "rot.vy=-7.5 while Get(M5S02_UsedSafeKey) (:884-887); added "
-                "in chunk (3,1) unconditionally (:901, :928)",
+                "in chunk (3,1) unconditionally (:922, the gate :895)",
          "chunkGate": [3, 1],
-         "src": "map5_s02_2.c:861 (WorldObject_Init \"BDOOR1_H\", "
-                "134.5318, 0.0, 59.471, 0,0,0), 884-887, 290, 311, 363, "
-                "388, 901, 928"},
+         "src": "map5_s02_2.c:860 (WorldObject_Init \"BDOOR1_H\", "
+                "134.5318, 0.0, 59.471, 0,0,0), 884-887, 289, 310, 362, "
+                "387, 922"},
         # W76-a4 (typing fix): 06LBAG_H is cutscene-ONLY — the sole add
         # lives inside MapEvent_KaufmannBarFightCutscene while
         # g_SysWork.sysStateSteps[0] < 27; the v43-fix header documented
@@ -1516,14 +1596,43 @@ _PROP_ANIMS = {
         # before the W76 e1f19d7 addition emitted it UNGATED.
         {"object": "06LBAG_H", "pos": [138.8426, 0.0, 20.2635], "rot0": [0.0, 180.0, 0.0], "driver": "static", "cutsceneOnly": True, "src": ("map5_s02_2.c:880 (WorldObject_Init(&g_WorldObject_06LBag, \"06LBAG_H\", 138.8426f, 0.0f, 20.2635f, 0.0f, 180.0f, 0.0f)); :827-829 (the ONLY add — inside MapEvent_KaufmannBarFightCutscene (:497), while g_SysWork.sysStateSteps[0] < 27: engine-fresh NEVER added)")}
     ],
-    # ---- map6_s03 corpse (map6_s03.c:377-444) ----
+    # ---- map5_s01 the channeling-stone UFO (W87-F; ufo.c family) — the
+    # LAKESIDE landing-strip flyby: a 59-phase (stepData/Q12(0.1)) piecewise
+    # direction table drives the ONE saucer, with two teleport waypoints
+    # (case 25: vy=-13.0 vz=2.5; case 46: vy=-15.75 vz=-12.25) ----------
+    "MAP5_S01": [
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 1, "stateVar": "D_800F0180",
+         "spawn": "steps 6/7/9: Particle_UfoSpawn(&D_800F0180, Q12(0.5), "
+                  "Q12(0.05), 0) — map5_s01.c:880, 885, 1015; step 8 the "
+                  "close-up variant (Q12(1.0), Q12(0.1), 1) :890 (arg3&1 "
+                  "= the full-screen beam sprite, ufo.c:40+)",
+         "drift": "step 9: switch (stepData/Q12(0.1)) — the piecewise "
+                  "direction table (map5_s01.c:897-1005): cases 0-3 + "
+                  "default: mulX=mulZ=0; 4-6/11-13/18-20: (-0.9,+1.0); "
+                  "15-17/21-24: (+1.2,+1.0); case 25 TELEPORT (vy=Q12"
+                  "(-13.0), vz=Q12(2.5), :936-942); 26-27/31-33/37-39/"
+                  "43-45: (-1.2,-1.2); 28-30/34-36/40-42: (+1.2,-1.2); "
+                  "case 46 TELEPORT (vy=Q12(-15.75), vz=Q12(-12.25), "
+                  ":972-978); 47-49/56-58: (+0.6,-1.6); 50-55: (-0.6,"
+                  "-1.6); 59: (0,-1.6). Then vy += dt*mulX*4, vz += "
+                  "dt*mulZ*4 (:1012-1013)",
+         "timLoad": "map5_s01.c:830 (Fs_QueueStartReadTim(FILE_TIM_"
+                    "ENBAN_TIM, FS_BUFFER_1, &D_800F0178))",
+         "end": "EventFlag_458 set + ChannelingStone added "
+                "(map5_s01.c:1029-1030)",
+         "src": "map5_s01.c:830, 880-1015, 1029-1030; ufo.c:13-26"},
+    ],
+    # ---- map6_s03 corpse (map6_s03.c:266-336; init :202) ----
     "MAP6_S03": [
         {"object": "SITAI_NE", "pos": [75.0, 0.5, 19.7],
          "rot0": [0, 180.0, 0], "driver": "rngWalk",
          "rotBase": 0x800, "vzBase": 19.7, "dirMask": 0x1F, "dirBias": 0x20,
          "vzStep": "rand%5-2", "chunkGate": [1, 0],
          "sound": "Sfx_Unk1614",
-         "src": "map6_s03.c:377-444"},
+         "src": "map6_s03.c:266-336 (walk; init :202)"},
     ],
     # ---- map6_s04 the amusement park (carousel + ferris wheel + the
     # 12-seat spinning carnival ride; user-classified "carnival rides") --
@@ -1545,7 +1654,7 @@ _PROP_ANIMS = {
     # g_WorldObject0[1] = UMA2_HID (phase i*4096/3), i>=6 ride
     # g_WorldObject0[0] = UMA1_HID (phase i*2048+2048) — the MODEL split
     # is per the WorldObjects_Add(&g_WorldObject0[var_a0_2]) index at
-    # :3641 (var_a0_2 = 1 for i<6, 0 for i>=6).
+    # :3637 (var_a0_2 = 1 for i<6, 0 for i>=6).
     "MAP6_S04": [
         {"object": "UMA2_HID", "driver": "sineBob",
          "attach": "tag-manifest",
@@ -1557,20 +1666,20 @@ _PROP_ANIMS = {
                          [0, 277.470703125, 0], [0, 15.029296875, 0],
                          [0, 195.029296875, 0], [0, 0.0, 0]],
          "phaseFormula": "Math_Sin((D_800ED5B6*4) + (Q12(1.0f)*i)/3) — "
-                 "map6_s04_2.c:3628 (the i<6 branch; var_a0_2=1 -> "
-                 "g_WorldObject0[1] = UMA2_HID, :3430/:3641)",
+                 "map6_s04_2.c:3624 (the i<6 branch; var_a0_2=1 -> "
+                 "g_WorldObject0[1] = UMA2_HID, :3427/:3637)",
          "phasePerInst": [0, 1365, 2730, 4096, 5461, 6826],
          "bobDiv": 5, "angleMul": 4, "carousel": "D_800ED5B6",
          "speedSrc": "D_800EBA30 (0) + D_800ED5B4 (0; -0x7A=-122 after "
-                     "Cybil, map6_s04_2.c:2611) - BOTH terms add each tick "
-                     "(3549-3550), then &0xFFF",
+                     "Cybil, map6_s04_2.c:2612) - BOTH terms add each tick "
+                     "(3550-3551), then &0xFFF",
          "data": "posPerInst/rot0PerInst = D_800EBAAC/EBAD4/EBAFC[0..5] "
                  "decoded VERBATIM from VIN/MAP6_S04.BIN (overlay base "
                  "0x800C9578; the offsets + the base (20,0,100) "
                  "Q12, map6_s04_2.c:3617-3618/3420-3422)",
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3430, 3619-3648, 3553-3554, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3427, 3615-3645, 3550-3551, 3546"},
         {"object": "UMA1_HID", "driver": "sineBob",
          "attach": "tag-manifest",
          "count": 4, "instRange": [6, 9],
@@ -1578,88 +1687,89 @@ _PROP_ANIMS = {
                         [19.2, 0.0, 96.95], [17.0, 0.0, 100.8]],
          "rot0PerInst": [[0, 0.0, 0], [0, 0.0, 0], [0, 0.0, 0], [0, 0.0, 0]],
          "phaseFormula": "Math_Sin((D_800ED5B6*4) + (Q12(1.0f)*i)/2 + "
-                 "Q12(0.5f)) — map6_s04_2.c:3634-3635 (the i>=6 branch; "
-                 "var_a0_2=0 -> g_WorldObject0[0] = UMA1_HID, :3429/:3641)",
+                 "Q12(0.5f)) — map6_s04_2.c:3630-3631 (the i>=6 branch; "
+                 "var_a0_2=0 -> g_WorldObject0[0] = UMA1_HID, :3426/:3637)",
          "phasePerInst": [14336, 16384, 18432, 20480],
          "bobDiv": 5, "angleMul": 4, "carousel": "D_800ED5B6",
          "speedSrc": "D_800EBA30 (0) + D_800ED5B4 (0; -0x7A=-122 after "
-                     "Cybil, map6_s04_2.c:2611) - BOTH terms add each tick "
-                     "(3549-3550), then &0xFFF",
+                     "Cybil, map6_s04_2.c:2612) - BOTH terms add each tick "
+                     "(3550-3551), then &0xFFF",
          "data": "posPerInst/rot0PerInst = D_800EBAAC/EBAD4/EBAFC[6..9] "
                  "decoded VERBATIM from VIN/MAP6_S04.BIN (overlay base "
                  "0x800C9578; the offsets + the base (20,0,100) "
                  "Q12, map6_s04_2.c:3617-3618/3420-3422)",
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3429, 3619-3648, 3553-3554, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3426, 3615-3645, 3550-3551, 3546"},
         {"object": "MGR_KOYA", "pos": [20.0, 1.0, 100.0],
          "rot0": [0, 0, 0], "driver": "carouselSpin",
          "radius": 8.0, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3650-3697, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3648-3660, 3546"},
         {"object": "MGR_STR_", "pos": [20.0, 1.0, 100.0],
          "rot0": [0, 11.25, 0], "driver": "carouselSpin",
          "rotOffsetDeg": 11.25,
          "rotFormula": "rot.vy = D_800ED5B6 + Q12_ANGLE(11.25) — same pos "
-                "as MGR_KOYA (map6_s04_2.c:3662-3664)",
+                "as MGR_KOYA (map6_s04_2.c:3658-3660)",
          "radius": 8.0, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3432, 3662-3664, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3429, 3658-3660, 3546"},
         {"object": "SAKU2_BA", "pos": [20.0, -0.3, 100.0],
          "rot0": [0, 90.0, 0], "driver": "carouselSpin",
          "rotOffsetDeg": 90.0,
          "rotFormula": "rot.vy = D_800ED5B6 + Q12_ANGLE(90) — the i==0 "
-                "spoke of the 8-spoke fence ring (map6_s04_2.c:3667-3693); "
-                "added at the HUB pos (20,-0.3,100), the ring sectors "
-                "(radius 7.5) live in the model geometry",
+                "spoke of the 8-spoke fence ring (the i==0 add at "
+                "map6_s04_2.c:3689); added at the HUB pos (20,-0.3,100), "
+                "the ring sectors (radius 7.5) live in the model geometry",
          "radius": 7.5, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3433, 3667-3693, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3430, 3666-3692, 3546"},
         {"object": "SAK_POL_", "pos": [20.0, 0.0, 100.0],
          "rot0": [0, 90.0, 0], "driver": "carouselSpin",
          "count": 7, "instRange": [1, 7],
          "rotStepDeg": 45.0,
          "rotFormula": "rot.vy = D_800ED5B6 + Q12_ANGLE(90) + i*Q12_ANGLE(45) "
-                "for the 7 fence-pole sectors i=1..7 (map6_s04_2.c:3670-3697; "
-                "the 8th sector, i==0, is the SAKU2_BA gate); pos.y=0 from "
-                "the 2nd add on (:3695), all added at the HUB pos (20,0,100)",
+                "for the 7 fence-pole sectors i=1..7 (the add loop "
+                "map6_s04_2.c:3675-3691, the SAK_POL_ add at :3685; the "
+                "8th sector, i==0, is the SAKU2_BA gate at :3689); pos.y=0 "
+                "from the 2nd add on (:3692), all added at the HUB pos (20,0,100)",
          "posPerInst": [[20.0, 0.0, 100.0]] * 7,
          "radius": 7.5, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3434, 3670-3697, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3431, 3675-3691, 3546"},
         {"object": "MGR_DRL_", "pos": [20.0, 0.0, 100.0],
          "rot0": [0, 0, 0], "driver": "carouselSpin",
          "count": 4, "rotStepDeg": 90.0,
          "rotFormula": "rot.vy = D_800ED5B6 + i*Q12_ANGLE(90) — 4 doll "
-                "adds (map6_s04_2.c:3699-3720), each ALSO adds DRL2_ILI; "
+                "adds (map6_s04_2.c:3705-3713), each ALSO adds DRL2_ILI; "
                 "both models added at &D_800ED740 = (20,0,100) (the hub "
                 "pos; the 0.8 ring is only the visibility AABB)",
          "posPerInst": [[20.0, 0.0, 100.0]] * 4,
          "radius": 0.8, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3436, 3699-3720, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3433, 3705-3713, 3546"},
         {"object": "DRL2_ILI", "pos": [20.0, 0.0, 100.0],
          "rot0": [0, 0, 0], "driver": "carouselSpin",
          "count": 4, "rotStepDeg": 90.0,
          "rotFormula": "rot.vy = D_800ED5B6 + i*Q12_ANGLE(90) — 4 adds "
                 "paired with MGR_DRL_ at the same pose "
-                "(map6_s04_2.c:3714-3716)",
+                "(map6_s04_2.c:3712-3713)",
          "posPerInst": [[20.0, 0.0, 100.0]] * 4,
          "radius": 0.8, "chunkGate": [0, 2],
          "gate": "!Get(443) || Get(467) — the whole carousel/horse "
-                "block runs while the compound holds (map6_s04_2.c:3549)",
-         "src": "map6_s04_2.c:3437, 3699-3720, 3549"},
+                "block runs while the compound holds (map6_s04_2.c:3546)",
+         "src": "map6_s04_2.c:3434, 3705-3713, 3546"},
         {"object": "CHAIR_HI", "pos": [22.8, 0.0, 96.6],
          "rot0": [0, -42.28, 0], "driver": "cutscene",
          "cutscene": "STATIC carousel chair (Math_SetSVectorFastSum rot "
                 "y 0xFE1F = -481 raw q3.12; drawn while D_800ED5B8 == 0 — "
                 "vanishes after the AMUSE1 case 21)",
-         "src": "map6_s04_2.c:3722-3731"},
+         "src": "map6_s04_2.c:3719-3728"},
         {"object": "FW1_BACK", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel",
          "rateRaw": 186413, "rateDegPS": 4.0, "wrapRaw": 1258291,
@@ -1672,8 +1782,8 @@ _PROP_ANIMS = {
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3439, 3735-3846"},
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3436, 3732-3843"},
         {"object": "FW2_BACK", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel",
          "rateRaw": 186413, "rateDegPS": 4.0, "wrapRaw": 1258291,
@@ -1683,8 +1793,8 @@ _PROP_ANIMS = {
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3440, 3817-3827 (all three backing models "
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3437, 3821-3824 (all three backing models "
                 "added at each of the 5 arm poses)"},
         {"object": "FW3WIR_H", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel",
@@ -1695,8 +1805,8 @@ _PROP_ANIMS = {
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3441, 3817-3827 (all three backing models "
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3438, 3821-3824 (all three backing models "
                 "added at each of the 5 arm poses)"},
         {"object": "FWBOX1_B", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel", "cabin": True,
@@ -1711,16 +1821,16 @@ _PROP_ANIMS = {
          "pendulum": "cabin pendulum (3 branches, map6_s04_2.c:3764-3811): "
                 "idle timer, vel += dt*Q12(-68.2667) floored -34.1334, "
                 "angle += dt*vel, settle -22.7554 else vel >>= 1; rot.vx = "
-                "D_800EBB10[i]>>12 (:3832)",
+                "D_800EBB10[i]>>12 (:3829)",
          "parity": "g_WorldObject7[(D_800EBB34+i)&1] — the wrap counter "
                 "D_800EBB34 + arm index selects FWBOX1_B (even) vs "
-                "FWBOX2_B (odd) at each arm (map6_s04_2.c:3841); t=0 "
+                "FWBOX2_B (odd) at each arm (map6_s04_2.c:3838); t=0 "
                 "(D_800EBB34=0): arms 0,2,4",
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3442, 3764-3842"},
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3439, 3764-3842"},
         {"object": "FWBOX2_B", "pos": [8.7, -13.8, -28.0],
          "rot0": [0, 0, 0], "driver": "ferrisWheel", "cabin": True,
          "rateRaw": 186413, "rateDegPS": 4.0, "wrapRaw": 1258291,
@@ -1734,7 +1844,7 @@ _PROP_ANIMS = {
          "pendulum": "cabin pendulum (3 branches, map6_s04_2.c:3764-3811): "
                 "idle timer, vel += dt*Q12(-68.2667) floored -34.1334, "
                 "angle += dt*vel, settle -22.7554 else vel >>= 1; rot.vx = "
-                "D_800EBB10[i]>>12 (:3832)",
+                "D_800EBB10[i]>>12 (:3829)",
          "parity": "g_WorldObject7[(D_800EBB34+i)&1] — the wrap counter "
                 "D_800EBB34 + arm index selects FWBOX1_B (even) vs "
                 "FWBOX2_B (odd) at each arm (map6_s04_2.c:3841); t=0 "
@@ -1742,8 +1852,8 @@ _PROP_ANIMS = {
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
-                "(map6_s04_2.c:3496-3500)",
-         "src": "map6_s04_2.c:3443, 3764-3842"},
+                "(map6_s04_2.c:3493-3497)",
+         "src": "map6_s04_2.c:3440, 3764-3842"},
         {"object": "WHEEL_BA", "pos": [-16.0, -1.5, -64.0],
          "rot0": [0, 0, 0], "driver": "lissajousOrbit",
          "count": 12, "freqARaw": 807, "freqBRaw": 1126,
@@ -1754,48 +1864,117 @@ _PROP_ANIMS = {
                   "capsules orbit the center at radius 4, bobbing "
                   "+/-4 y — user-classified 'carnival rides', the "
                   "'balloons' label was wrong)",
-         "src": "map6_s04_2.c:3844-3871; gate :3498-3506 (!Get(453) — drive-while-CLEAR, live at engine-fresh)"},
+         "src": "map6_s04_2.c:3845-3871; gate :3499-3505 (!Get(453) — drive-while-CLEAR, live at engine-fresh)"},
+    ],
+    # ---- map6_s01 the channeling-stone UFO x5 (W87-F; ufo.c family) —
+    # the LIGHTHOUSE-adjacent 5-saucer formation: positions init from the
+    # binary radius table D_800D4114[i] (extern .data, values NOT in the
+    # decomp repo) on a 5-point ring around (-23,-1,18); case 9's escape
+    # spiral is a per-saucer radial accel table ------------------------
+    "MAP6_S01": [
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 5, "stateVar": "D_800D4174[5]",
+         "init": "cutscene step 0 (map6_s01_2.c:735-739): vx = FP_FROM("
+                 "D_800D4114[i].vx * Sin(i/5)) - Q12(23.0), vy = FP_FROM("
+                 "D_800D4114[i].vx * Cos(i/5)) - Q12(1.0), vz = Q12(18.0)"
+                 " — the radius table D_800D4114 is BINARY-ONLY (.data; "
+                 "values not in the repo, same class as map7_s02 STONE2_H)",
+         "spawn": "steps 6/7/9: loop i<ARRAY_SIZE(D_800D4174)=5 "
+                  "Particle_UfoSpawn(&D_800D4174[i], Q12(0.5), Q12(0.05), "
+                  "0) — map6_s01_2.c:775-779, 784-788, 821-825; step 8 the "
+                  "close-up variant (Q12(0.5), Q12(0.05), i==0) :793-797 "
+                  "(ONLY saucer 0 gets the arg3&1 full-screen beam, "
+                  "ufo.c:40+)",
+         "drift": "step 9 (map6_s01_2.c:802-818), while stepData > "
+                  "Q12(0.8): var_s4 = Q12(1)-Cos(min((stepData-Q12(0.8))"
+                  ">>2, Q12(0.25))); per saucer temp = (var_s4*"
+                  "D_800D4114[i].vy + D_800D4114[i].vy)*1.2; vx += dt*"
+                  "MULT(temp, Sin(i/5)); vy += dt*MULT(temp, Cos(i/5)) "
+                  "(:814-817) — the escape spiral; step ends at stepData "
+                  "> Q12(1.8) (:829-831)",
+         "timLoad": "map6_s01_2.c:725 (Fs_QueueStartRead(FILE_ANIM_"
+                    "UFO4_DMS, FS_BUFFER_13) — the DMS cutscene anim) + "
+                    "the ENBAN.TIM load (ufo.c:11)",
+         "end": "EventFlag_459 set + ChannelingStone added "
+                "(map6_s01_2.c:843-844)",
+         "src": "map6_s01_2.c:725, 735-739, 775-830, 843-844; ufo.c:13-26"},
+    ],
+    # ---- map6_s02 the channeling-stone UFO x15 (W87-F; ufo.c family) —
+    # the finale: FIFTEEN saucers, staggered by the binary D_800D3C2C[i]
+    # time table (extern .data), all drifting (+3.5,+1.2,-0.2) m/s after
+    # 1.5 s; Get(469) (the UFO ending flag) swaps in the UFO1/UFO6 TIMs
+    # and un-staggers the formation -------------------------------
+    "MAP6_S02": [
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 15, "stateVar": "D_800D3B78[15]",
+         "init": "the 15 start positions are BINARY-ONLY (the array is "
+                 "overlay .data; no init loop in the decomp — the "
+                 "D_800D3C2C[i] stagger table likewise, consumed at "
+                 "map6_s02_2.c:580)",
+         "spawn": "steps 6/8/9: loop i<15 Particle_UfoSpawn(&D_800D3B78"
+                  "[i], Q12(0.5), Q12(0.05), 0) — map6_s02_2.c:471-474, "
+                  "487-490; step 9 the far variant (Q12(0.5), Q12(0.15), "
+                  "0) :495-498; the per-frame tail :578-592 (steps 11/12/"
+                  "13, :573-574; skipped per saucer while !Get(469) && "
+                  "D_800D3C8C >= D_800D3C2C[i], :580)",
+         "drift": "the tail (map6_s02_2.c:584-588): after D_800D3C8C > "
+                  "Q12(1.5): vx += dt*3.5, vy += dt*1.2, vz += dt*(-0.2) "
+                  "— ALL 15 drift NE while the stagger holds",
+         "timLoad": "map6_s02_2.c:423 (ENBAN.TIM, &D_800D3B70) + :477-"
+                    "481 (Get(469): FILE_TIM_UFO1_TIM + FILE_TIM_UFO6_"
+                    "TIM into &D_800D3B44[0..1] — the UFO ENDING pair; "
+                    "flag 469 set at :419)",
+         "end": "the default case returns to gameplay "
+                "(SysWork_StateSetNext(SysState_Gameplay), "
+                "map6_s02_2.c:556)",
+         "src": "map6_s02_2.c:419, 423, 471-498, 578-592; ufo.c:13-26"},
     ],
     # ---- map7 nowhere (stones, beans, bin, belt) ----
     "MAP7_S00": [
 {"object": "DR1R_HID", "pos": [60.8, 0.0, -137.45],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "gateDoor slide (the SIX-door set, shared "
-                "D_800D4370 z-states; state slot D_800D4370[0] (i>=2 reads i-2, map7_s00_2.c:770))",
+                "D_800D4370 z-states; state slot D_800D4370[0] (i>=2 reads i-2, map7_s00_2.c:726))",
          "chunkGate": [1, -4], "sound": "Sfx_Unk1640",
-         "src": "map7_s00_2.c:727-740, 764-773"},
+         "src": "map7_s00_2.c:720-731 (add loop), 507-545 (slide)"},
         {"object": "DR1L_HID", "pos": [60.8, 0.0, -137.45],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "gateDoor slide (the SIX-door set, shared "
                 "D_800D4370 z-states; state slot D_800D4370[1])",
          "chunkGate": [1, -4], "sound": "Sfx_Unk1640",
-         "src": "map7_s00_2.c:727-740, 764-773"},
+         "src": "map7_s00_2.c:720-731 (add loop), 507-545 (slide)"},
         {"object": "DR2R_HID", "pos": [60.8, 0.0, -137.45],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "gateDoor slide (the SIX-door set, shared "
                 "D_800D4370 z-states; state slot D_800D4370[2] "
-                "(i=4 reads i-2, map7_s00_2.c:770))",
+                "(i=4 reads i-2, map7_s00_2.c:726))",
          "chunkGate": [1, -4], "sound": "Sfx_Unk1640",
-         "src": "map7_s00_2.c:727-740, 764-773"},
+         "src": "map7_s00_2.c:720-731 (add loop), 507-545 (slide)"},
         {"object": "DR2L_HID", "pos": [60.8, 0.0, -137.45],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "gateDoor slide (the SIX-door set, shared "
                 "D_800D4370 z-states; state slot D_800D4370[3] "
-                "(i=5 reads i-2, map7_s00_2.c:770))",
+                "(i=5 reads i-2, map7_s00_2.c:726))",
          "chunkGate": [1, -4], "sound": "Sfx_Unk1640",
-         "src": "map7_s00_2.c:727-740, 764-773"},
+         "src": "map7_s00_2.c:720-731 (add loop), 507-545 (slide)"},
         {"object": "DR3R_HID", "pos": [60.8, 0.0, -137.45],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "gateDoor slide: slot 0 (i=0, even) += dt*vel "
-                "clamp Q12(-129.45) (map7_s00_2.c:570-586)",
+                "clamp Q12(-129.45) (map7_s00_2.c:527-545, the += at "
+                ":539-542)",
          "chunkGate": [1, -4], "sound": "Sfx_Unk1640",
-         "src": "map7_s00_2.c:556-588, 728-740, 764-773"},
+         "src": "map7_s00_2.c:507-545, 720-731"},
         {"object": "DR3L_HID", "pos": [60.8, 0.0, -137.45],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "gateDoor slide: slot 1 (i=1, odd) -= dt*vel "
-                "clamp Q12(-145.45) (map7_s00_2.c:570-586)",
+                "clamp Q12(-145.45) (map7_s00_2.c:527-545, the -= at "
+                ":531-534)",
          "chunkGate": [1, -4],
-         "src": "map7_s00_2.c:556-588, 728-740, 764-773"},
+         "src": "map7_s00_2.c:507-545, 720-731"},
     ],
     "MAP7_S01": [
         {"object": "STONE1_H", "pos": [-139.5, -1.35, -140.6],
@@ -1807,83 +1986,83 @@ _PROP_ANIMS = {
              {"tumble": "vel += g_GravitySpeed (Q12_MULT(vCount,10419)>>12 = 1337 raw/tick — the consumer's constant, fog_poc.c stoneChoreo case 4 'a->stoneVel += 1337'; H_BLANKS_GRAVITY_SCALE 10419 itself is only the per-H-blank scale, game_main.c:135/294); rotZ -= 1365/s; vy += vel*dt; vz += 1228/s; until vy >= 0"},
              {"rest": "pos (-139.5,-0.05,-140.0) rotZ -1024"}],
          "sound": "Sfx_Unk1647/1648/1649",
-         "src": "map7_s01_2.c:1545-1596, 2188-2195"},
+         "src": "map7_s01_2.c:1485-1559 (case-13 choreography), 2152 (init)"},
         {"object": "DR1L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 0, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136): case 2 moves the outer 4 "
+                "map7_s01_2.c:2039-2063): case 2 moves the outer 4 "
                 "doors, cases 3/4 all 6; vz += dt*(i&1 ? +D_800E16A8[k] : "
                 "-D_800E16A8[k]), accel dt*Q12(0.25) clamped Q12(0.1); the "
                 "shared elevator slide (0.35/0.8) is ALSO compiled in "
-                "(map7_s01_2.c:2052 include); positions reset to "
-                "(-100.9,0,-60.9) at the end (:2134) — also the post-479 "
-                "PlacementInit pose (:2220-2225; pre-479 it is "
-                "(-20.9,0,-20.9), :2229-2234)",
+                "(map7_s01_2.c:2010 include); positions reset to "
+                "(-100.9,0,-60.9) at the end (:2090-2093) — also the post-479 "
+                "PlacementInit pose (:2178-2183; pre-479 it is "
+                "(-20.9,0,-20.9), :2187-2192)",
          "slideSign": "-vz (i=0, even)",
-         "src": "map7_s01_2.c:2074-2105, 2081-2136, 2218-2235, "
+         "src": "map7_s01_2.c:2178 (init), 2039-2063 (slide), "
                 "2445-2451 (add chunks (-1,-1)/(-3,-2))"},
         {"object": "DR1R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 1, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]], "dir": -1,
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — outer set i<4, slideSign +vz "
-                "(i odd, :2086/:2104)",
+                "map7_s01_2.c:2039-2063) — outer set i<4, slideSign +vz "
+                "(i odd, :2044/:2062)",
          "slideSign": "+vz (i=1, odd)",
-         "src": "map7_s01_2.c:2074-2105, 2081-2136, 2218-2235, 2445-2451"},
+         "src": "map7_s01_2.c:2179 (init), 2039-2063 (slide), 2445-2451"},
         {"object": "DR3L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 2, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — outer set i<4, slideSign -vz "
-                "(i even, :2086/:2104); PLUS the shared elevator ride "
+                "map7_s01_2.c:2039-2063) — outer set i<4, slideSign -vz "
+                "(i even, :2044/:2062); PLUS the shared elevator ride "
                 "states 14-16 (sharedFunc_800D15F0_3_s01.h:331-365 via "
-                "map7_s01_2.c:2052)",
+                "map7_s01_2.c:2010 include)",
          "slideSign": "-vz (i=2, even)",
-         "src": "map7_s01_2.c:2222 (init), 2081-2136, 2445-2451, "
+         "src": "map7_s01_2.c:2180 (init), 2039-2063, 2445-2451, "
                 "sharedFunc_800D15F0_3_s01.h:331-365"},
         {"object": "DR3R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 3, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — outer set i<4, slideSign +vz "
-                "(i odd, :2086/:2104); PLUS the shared elevator ride "
+                "map7_s01_2.c:2039-2063) — outer set i<4, slideSign +vz "
+                "(i odd, :2044/:2062); PLUS the shared elevator ride "
                 "states 14-16 (sharedFunc_800D15F0_3_s01.h:331-365)",
          "slideSign": "+vz (i=3, odd)",
-         "src": "map7_s01_2.c:2223 (init), 2081-2136, 2445-2451, "
+         "src": "map7_s01_2.c:2181 (init), 2039-2063, 2445-2451, "
                 "sharedFunc_800D15F0_3_s01.h:331-365"},
         {"object": "DR2L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 4, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — inner set i>=4 moves only from "
-                "case 3 on (D_800E16A8[1], :2100-2105); PLUS the shared "
+                "map7_s01_2.c:2039-2063) — inner set i>=4 moves only from "
+                "case 3 on (D_800E16A8[1], :2056-2063); PLUS the shared "
                 "elevator ride states 15-16 (inner set, "
                 "sharedFunc_800D15F0_3_s01.h:342-355)",
          "slideSign": "-vz (i=4, even)",
-         "src": "map7_s01_2.c:2224 (init), 2081-2136, 2445-2451, "
+         "src": "map7_s01_2.c:2182 (init), 2039-2063, 2445-2451, "
                 "sharedFunc_800D15F0_3_s01.h:331-365"},
         {"object": "DR2R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 5, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
-                "map7_s01_2.c:2081-2136) — inner set i>=4 from case 3 on "
-                "(:2100-2105); PLUS the shared elevator ride states 15-16 "
+                "map7_s01_2.c:2039-2063) — inner set i>=4 from case 3 on "
+                "(:2056-2063); PLUS the shared elevator ride states 15-16 "
                 "(inner set, sharedFunc_800D15F0_3_s01.h:342-355)",
          "slideSign": "+vz (i=5, odd)",
-         "src": "map7_s01_2.c:2225 (init), 2081-2136, 2445-2451, "
+         "src": "map7_s01_2.c:2183 (init), 2039-2063, 2445-2451, "
                 "sharedFunc_800D15F0_3_s01.h:331-365"},
     ],
     "MAP7_S02": [
         {"object": "BEAN1_HI", "pos": [62.3, -1.4, -61.0],
          "objectPerInst": ["BEAN%d_HI" % (i // 2 + 1) for i in range(16)],
-         "objectPerInstSrc": "map7_s02_2.c:3476-3479: beanObjName[4] = "
+         "objectPerInstSrc": "map7_s02_2.c:3434-3437: beanObjName[4] = "
                 "(i >> 1) + '1' — TWO beans per model, BEAN1_HI..BEAN8_HI",
          "initRangeY": [-1.45, -1.3501], "initRangeZ": [-61.07, -60.93],
          "rot0": "rand16(0..4095)", "driver": "gravityScatter",
@@ -1895,19 +2074,20 @@ _PROP_ANIMS = {
          "vyClampRaw": 20480, "floorY": 0.0,
          "scatterInit": "amp[i] = FP_FROM(sin(Rng(0,511)|0x200)*Q12(2.2), 12); angle[i] = Rng(0,4095)",
          "cutsceneOnly": True,
-         "cutsceneSrc": "map7_s02_2.c:1093-1210: the beans are added ONLY "
-                "inside the bag cutscene (case 14 loops until "
+         "cutsceneSrc": "map7_s02_2.c:1042-1176 (func_800DC14C, the "
+                "bag cutscene): the beans are added ONLY "
+                "inside the bag cutscene (case 14 :1127-1162 loops until "
                 "floorHitCount==16; engine-fresh they never draw)",
          "sound": "Sfx_Unk1662/1651",
-         "src": "map7_s02_2.c:1170-1189, 3476-3488"},
+         "src": "map7_s02_2.c:1127-1162, 3434-3446"},
         # STONE2_H — v28.1 FIX (audit A M1, re-verified): the previous pos
         # [-139.5,-1.35,-140.6] + rot0 [0,90,0] were FABRICATED (copied from
-        # map7_s01's STONE1_H at map7_s01_2.c:2194). D_800EBB64 is
+        # map7_s01's STONE1_H at map7_s01_2.c:2152). D_800EBB64 is
         # extern-only in the repo (map7_s02.h:104; binary .data @
-        # 0x800EDF08 per sym.map7_s02.txt:402) and there is NO
+        # 0x800EDF08 per sym.map7_s02.txt:405) and there is NO
         # WorldObjects_Add for it anywhere — the only pos values the decomp
-        # pins are the slide-start vz -140.6 (:2687) and the rest pose
-        # (-139.5,-0.05,-140.0) rotZ -0.25 (:2737-2740). No posed node is
+        # pins are the slide-start vz -140.6 (:2645) and the rest pose
+        # (-139.5,-0.05,-140.0) rotZ -0.25 (:2695-2698). No posed node is
         # emitted (pos=None => manifest-only; cutsceneOnly suppresses
         # consumer draw).
         {"object": "STONE2_H", "pos": None,
@@ -1915,24 +2095,24 @@ _PROP_ANIMS = {
          "initPose": "BINARY-ONLY: s_WorldObjectPose D_800EBB64 @ "
                 "0x800EDF08 (extern map7_s02.h:104) — the initial pos/rot "
                 "are NOT in the decomp repo; the choreography pins only "
-                "the slide-start vz -140.6 (map7_s02_2.c:2687) and the "
+                "the slide-start vz -140.6 (map7_s02_2.c:2645) and the "
                 "final rest pose (-139.5,-0.05,-140.0) rotZ -0.25 "
-                "(:2737-2740)",
-         "cutscene": "stoneChoreo (map7_s02_2.c:2662-2745): slide "
-                "vz=(step*0.1)/2-140.6; drop vel += g_GravitySpeed>>1, vy "
+                "(:2695-2698)",
+         "cutscene": "stoneChoreo (map7_s02_2.c:2627-2703): slide "
+                "vz=(step*0.1)/2-140.6 (:2645); drop vel += g_GravitySpeed>>1, vy "
                 "clamp -1.05; wobble rot.vz += dt*Q12(-0.0694)=-284 raw "
-                "(:2710), vy=cos(rotZ)*0.15-(1.2-1), vz=sin(rotZ)*(-0.15)"
+                "(:2668), vy=cos(rotZ)*0.15-(1.2-1), vz=sin(rotZ)*(-0.15)"
                 "-140.5; tumble rot.vz += dt*Q12(-0.3333)=-1365 raw "
-                "(:2724), vy += vel*dt, vz += dt*0.3; model swaps "
-                "STONE2_H->STONE3_H at step 1 end (:2681); NEVER "
+                "(:2682), vy += vel*dt, vz += dt*0.3; model swaps "
+                "STONE2_H->STONE3_H at step 1 end (:2639); NEVER "
                 "WorldObjects_Add'ed in the decomp (no add call exists)",
          "cutsceneOnly": True,
-         "src": "map7_s02_2.c:2662-2745 (rates :2710/:2724; model swap "
-                ":2681; rest :2737-2740), map7_s02.h:104, "
-                "sym.map7_s02.txt:402"},
+         "src": "map7_s02_2.c:2627-2703 (rates :2668/:2682; model swap "
+                ":2639; slide :2645; rest :2695-2698), map7_s02.h:104, "
+                "sym.map7_s02.txt:405"},
         # ---- the nowhere elevator doors (6; the same shared set that
         # map7_s01's levitating-door cutscene slides) — the SHARED
-        # elevator slide code is compiled in (map7_s02_2.c:3153 include)
+        # elevator slide code is compiled in (map7_s02_2.c:3111 include)
         # and IS invokable here: map event [153] (map_events.c:1444-1451,
         # TouchObbFacing+Button at mapPoint 23 (-102.5,-59.5) — right at
         # the doors at -100.9/0/-60.9, map7_s02/map_points.h:158-164)
@@ -1951,14 +2131,14 @@ _PROP_ANIMS = {
          "speed": 0.35, "accel": 0.8, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 14-16 (shared code, "
-                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3153; "
+                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3111; "
                 "invoked by map event [153] — TouchObbFacing+Button at "
                 "mapPoint 23 (-102.5,-59.5) → eventParam 42 = "
                 "sharedFunc_800D15F0_3_s01 (map_events.c:1444-1451, "
                 "header.c:71); vz resets to -60.9 on exit "
                 "(shared default :385-391))",
          "slideSign": "-vz (i=0, even)",
-         "src": "map7_s02_2.c:3507, 3681-3687 (add chunks (-1,-1)/"
+         "src": "map7_s02_2.c:3465, 3681-3687 (add chunks (-1,-1)/"
                 "(-3,-2)), sharedFunc_800D15F0_3_s01.h:331-365, "
                 "map7_s02.h:109"},
         {"object": "DR1R_HID", "pos": [-100.9, 0.0, -60.9],
@@ -1966,42 +2146,42 @@ _PROP_ANIMS = {
          "speed": 0.35, "accel": 0.8, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 14-16 (shared code, "
-                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3153; "
+                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3111; "
                 "invoked by map event [153] — TouchObbFacing+Button at "
                 "mapPoint 23 (-102.5,-59.5) → eventParam 42 = "
                 "sharedFunc_800D15F0_3_s01 (map_events.c:1444-1451, "
                 "header.c:71); vz resets to -60.9 on exit "
                 "(shared default :385-391))",
          "slideSign": "+vz (i=1, odd)",
-         "src": "map7_s02_2.c:3508, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3466, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         {"object": "DR3L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 2, "axis": "z",
          "speed": 0.35, "accel": 0.8, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 14-16 (shared code, "
-                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3153; "
+                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3111; "
                 "invoked by map event [153] — TouchObbFacing+Button at "
                 "mapPoint 23 (-102.5,-59.5) → eventParam 42 = "
                 "sharedFunc_800D15F0_3_s01 (map_events.c:1444-1451, "
                 "header.c:71); vz resets to -60.9 on exit "
                 "(shared default :385-391))",
          "slideSign": "-vz (i=2, even)",
-         "src": "map7_s02_2.c:3509, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3467, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         {"object": "DR3R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 3, "axis": "z",
          "speed": 0.35, "accel": 0.8, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 14-16 (shared code, "
-                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3153; "
+                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3111; "
                 "invoked by map event [153] — TouchObbFacing+Button at "
                 "mapPoint 23 (-102.5,-59.5) → eventParam 42 = "
                 "sharedFunc_800D15F0_3_s01 (map_events.c:1444-1451, "
                 "header.c:71); vz resets to -60.9 on exit "
                 "(shared default :385-391))",
          "slideSign": "+vz (i=3, odd)",
-         "src": "map7_s02_2.c:3510, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3468, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         {"object": "DR2L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 4, "axis": "z",
@@ -2009,13 +2189,13 @@ _PROP_ANIMS = {
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 15-16 (shared code, inner set "
                 "i>=4, sharedFunc_800D15F0_3_s01.h:342-355 via "
-                "map7_s02_2.c:3153; invoked by map event [153] — "
+                "map7_s02_2.c:3111; invoked by map event [153] — "
                 "TouchObbFacing+Button at mapPoint 23 (-102.5,-59.5) → "
                 "eventParam 42 = sharedFunc_800D15F0_3_s01 "
                 "(map_events.c:1444-1451, header.c:71); vz resets to "
                 "-60.9 on exit (shared default :385-391))",
          "slideSign": "-vz (i=4, even)",
-         "src": "map7_s02_2.c:3511, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3469, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         {"object": "DR2R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 5, "axis": "z",
@@ -2023,80 +2203,82 @@ _PROP_ANIMS = {
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 15-16 (shared code, inner set "
                 "i>=4, sharedFunc_800D15F0_3_s01.h:342-355 via "
-                "map7_s02_2.c:3153; invoked by map event [153] — "
+                "map7_s02_2.c:3111; invoked by map event [153] — "
                 "TouchObbFacing+Button at mapPoint 23 (-102.5,-59.5) → "
                 "eventParam 42 = sharedFunc_800D15F0_3_s01 "
                 "(map_events.c:1444-1451, header.c:71); vz resets to "
                 "-60.9 on exit (shared default :385-391))",
          "slideSign": "+vz (i=5, odd)",
-         "src": "map7_s02_2.c:3512, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3470, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         # ---- dagger-room doors (EventFlag_557) ----
         {"object": "DOR1_HID", "pos": [21.15, -0.8, -60.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "dagger-room doors fly open (EventFlag_557 set): "
                 "rotation.vy = Q12_ANGLE(+25deg) at cutscene step 5 "
-                "(map7_s02_2.c:1546); added in chunk (0,-2) only while "
-                "Get(557) (:3593-3600)",
+                "(map7_s02_2.c:1504); added in chunk (0,-2) only while "
+                "Get(557) (:3546-3553)",
          "eventGate": 557, "eventGatePolarity": "set",
          "chunkGate": [0, -2],
-         "src": "map7_s02_2.c:3467 (init 21.15/-0.8/-60.0), 1546, "
-                "3593-3600"},
+         "src": "map7_s02_2.c:3425 (init 21.15/-0.8/-60.0), 1504, "
+                "3546-3553"},
         {"object": "DOR2_HID", "pos": [21.15, -0.1, -60.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "dagger-room doors fly open: rotation.vy = "
-                "Q12_ANGLE(+58deg) (map7_s02_2.c:1547); added in chunk "
+                "Q12_ANGLE(+58deg) (map7_s02_2.c:1505); added in chunk "
                 "(0,-2) while Get(557)",
          "eventGate": 557, "eventGatePolarity": "set",
          "chunkGate": [0, -2],
-         "src": "map7_s02_2.c:3468, 1547, 3593-3600"},
+         "src": "map7_s02_2.c:3426, 1505, 3546-3553"},
         {"object": "DOR3_HID", "pos": [21.15, -0.1, -61.5],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "dagger-room doors fly open: rotation.vy = "
-                "Q12_ANGLE(-50deg) (map7_s02_2.c:1548); added in chunk "
+                "Q12_ANGLE(-50deg) (map7_s02_2.c:1506); added in chunk "
                 "(0,-2) while Get(557)",
          "eventGate": 557, "eventGatePolarity": "set",
          "chunkGate": [0, -2],
-         "src": "map7_s02_2.c:3469, 1548, 3593-3600"},
+         "src": "map7_s02_2.c:3427, 1506, 3546-3553"},
         {"object": "DOR4_HID", "pos": [21.15, -0.8, -61.5],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "dagger-room doors fly open: rotation.vy = "
-                "Q12_ANGLE(-15deg) (map7_s02_2.c:1549); added in chunk "
+                "Q12_ANGLE(-15deg) (map7_s02_2.c:1507); added in chunk "
                 "(0,-2) while Get(557)",
          "eventGate": 557, "eventGatePolarity": "set",
          "chunkGate": [0, -2],
-         "src": "map7_s02_2.c:3470, 1549, 3593-3600"},
+         "src": "map7_s02_2.c:3428, 1507, 3546-3553"},
     ],
     "MAP7_S03": [
         {"object": "BIN_HIDE", "pos": [140.0, 0.0, -100.0],
          "rot0": [0, 0, 0], "driver": "binSpin",
          "cutscene": "binSpin rot.vx = D_800F482C; -= Q12_DIV(dt, Q12(3.6))"
-                " = 100 deg/s (map7_s03_3.c:8238-8245); runs while "
-                "g_Cutscene_UpdateBin (step 21 :6291-6306) — DEMO-gated",
-         "src": "map7_s03_3.c:8240-8245, 6296-6300"},
+                " = 100 deg/s (map7_s03_3.c:8198-8202); runs while "
+                "g_Cutscene_UpdateBin (step 21 :6253-6255) — DEMO-gated",
+         "src": "map7_s03_3.c:8198-8202, 6253-6255"},
         {"object": "REAL_HID", "pos": [100.0, 0.0, -140.0],
          "rot0": [0, 0, 0], "driver": "scrollBelt",
          "cutscene": "scrollBelt vz = base - (dt*2.67 wrap 20), 3 copies",
          "count": 3, "spacing": 20.0, "speed": 2.67,
-         "src": "map7_s03_3.c:8296-8344, 8185-8189"},
-        # Belt riders (map7_s03_3.c:8330-8341): each of the 3 copies adds
+         "src": "map7_s03_3.c:8147 (name), 8254-8298 (func_800E98EC: "
+                "advance dt*2.67 wrap 20 :8261-8267; 3 copies :8269-8284; "
+                "add while D_800F4818 :8286-8288)"},
+        # Belt riders (map7_s03_3.c:8286-8296): each of the 3 copies adds
         # REAL_HID (flag D_800F4818), URA_HIDE (D_800F4819) and UNDER_HI
         # (D_800F481A) — the SAME belt math, gated per-object by the ending
-        # sequence flags; scroll pauses while D_800F4819==2 (:8303).
+        # sequence flags; scroll pauses while D_800F4819==2 (:8259-8262).
         {"object": "URA_HIDE", "pos": [100.0, 0.0, -140.0],
          "rot0": [0, 0, 0], "driver": "scrollBelt",
          "cutscene": "scrollBelt vz = base - (dt*2.67 wrap 20), 3 copies "
                 "(-20/0/+20) — the 2nd belt rider (g_WorldObject_Ura, "
-                "model URA_HIDE, map7_s03_3.c:8190; gated D_800F4819)",
+                "model URA_HIDE, map7_s03_3.c:8148; gated D_800F4819)",
          "count": 3, "spacing": 20.0, "speed": 2.67,
-         "src": "map7_s03_3.c:8190, 8296-8342"},
+         "src": "map7_s03_3.c:8148, 8254-8298 (add :8290-8292)"},
         {"object": "UNDER_HI", "pos": [100.0, 0.0, -140.0],
          "rot0": [0, 0, 0], "driver": "scrollBelt",
          "cutscene": "scrollBelt vz = base - (dt*2.67 wrap 20), 3 copies "
                 "(-20/0/+20) — the 3rd belt rider (g_WorldObject_Under, "
-                "model UNDER_HI, map7_s03_3.c:8191; gated D_800F481A)",
+                "model UNDER_HI, map7_s03_3.c:8149; gated D_800F481A)",
          "count": 3, "spacing": 20.0, "speed": 2.67,
-         "src": "map7_s03_3.c:8191, 8296-8342"},
+         "src": "map7_s03_3.c:8149, 8254-8298 (add :8294-8296)"},
     ],
 }
 
