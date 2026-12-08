@@ -454,6 +454,27 @@ _OVERLAY_TO_TAG = {
 # parameters. Coordinates are ENGINE Q12 meters (y-down); consumers apply
 # the standard axis map (x,-y,-z). NOTE: no windmills exist in SH1
 # (verified zero decomp hits — the user's example is aspirational).
+# W87-F RE-VERIFICATION (the full sweep of all 43 overlays):
+#   * zero windmill/fuusha/kazaguruma hits in the decomp source (byte-
+#     searched src/ + include/; the only "WIND" strings are WINDOW_H
+#     WorldObjects and StREWIND in psyq/libds.h:163);
+#   * the complete WorldObject model-name inventory (every
+#     WorldObject_Init/PlacementInit/ModelNameSet across maps/) has NO
+#     windmill — the only rotating-blade models are FAN_HIDE (map1_s02,
+#     the 2 nightmare-school fans) and FAN0_HID (map4_s02, the 16-fan
+#     array), both catalogued below;
+#   * the room-geometry "WIND"-named models are FLAT WALL PANELS, not
+#     windmills: WIND1_FA (3.24x1.49x0.17 m) / WIND2_FA (3.24x0.78x0.17)
+#     in SC0103 and WINDX_HI (1.14x3.24x0.32) x3 in SC0200 — windows/
+#     notice boards (bbox-measured from the GLBs);
+#   * the nearest candidate, ROT_POL2 (map6_s04_2.c:3432
+#     WorldObject_ModelNameSet(&g_WorldObject3, "ROT_POL2")), is DEAD
+#     DATA: it is the file's ONLY reference — never WorldObjects_Add'ed,
+#     and no room GLB carries the model;
+#   * the "windmills" memory traces to the THRF906 Balkan wheelchair's
+#     spoked wheels (WHEEL1_H/WHEEL2_H spinRng, map0_s00_2.c:1188-1240),
+#     long nicknamed "windmill wheels" in the WORKLOG — see the
+#     animtests/ANIMS.md W87-F relabel.
 # ---- v36: the TV screen paint tables (func_800D88C8, map4_s03) --------
 # Decoded VERBATIM from VIN/MAP4_S03.BIN (the compiled map overlay, load
 # base g_OvlDynamic = 0x800C9578, main.c:26): D_800DB7D4 @0x1225C,
@@ -1421,7 +1442,7 @@ _PROP_ANIMS = {
                 "objPos.vz -= Q12(5.0f) AFTER the add)",
          "rotY180From": 7,
          "sound": "Sfx_Unk1542",
-         "src": "map4_s02.c:53, 108-165 (add+decrement loop), 197-205 (sfx)"},
+         "src": "map4_s02.c:55, 108-165 (add+decrement loop), 197-205 (sfx)"},
     ],
     "MAP4_S03": [
         {"object": "REF_NEAR", "pos": [164.0, 0.0, 52.0],

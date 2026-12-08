@@ -7,13 +7,13 @@ audit: **25/25 families PASS** + 1 documented SKIP.
 
 | family | room | RUN script | A/B proof |
 |---|---|---|---|
-| fanArray — the nightmare-school ceiling fan | SU0203 | RUN_ANIM_SU0203 | 6.01% |
-| fanArray — the SPU fan array | SPU0100 | RUN_ANIM_SPU0100 | 4.30% |
+| spinRng — the nightmare-school ceiling fans x2 (map1_s02.c:1564-1591) | SU0203 | RUN_ANIM_SU0203 | 6.01% |
+| fanArray — the SPU 16-fan array (map4_s02.c:108-165) | SPU0100 | RUN_ANIM_SPU0100 | 4.30% |
 | ferrisWheel — the amusement-park ferris | APU00FF | RUN_ANIM_APU00FF | 1.38% |
 | lissajousOrbit — the 12-seat spinning carnival ride | APUFFFE | RUN_ANIM_APUFFFE | 14.11% |
 | carouselSpin — the carousel | APU0002 | RUN_ANIM_APU0002 | 10.01% |
 | tvNoise — the town-center TV wall (the static paints) | SPU0401 | RUN_ANIM_SPU0401 | 11.78% |
-| spinRng — the rng spin (the distant windmill wheels) | THRF906 | RUN_ANIM_THRF906 | 0.08% (distant) |
+| spinRng — the Balkan wheelchair's spoked wheels (W87-F: the nickname "distant windmill wheels" below predates the audit — NO windmill exists in SH1; the model is WHEEL1_H/WHEEL2_H, map0_s00_2.c:1188-1189/1238-1240) | THRF906 | RUN_ANIM_THRF906 | 0.08% (distant) |
 | dampedSwing — the drawbridge door | THRF9FD | RUN_ANIM_THRF9FD | 2.82% |
 | doorRattle — the rattling reception doors | SCFE00 | RUN_ANIM_SCFE00 | 0.07% (subtle ±1.8deg) |
 | kickSwing — the kicked door | SUFE00 | RUN_ANIM_SUFE00 | 0.69% |

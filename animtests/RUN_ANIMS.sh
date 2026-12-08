@@ -4,10 +4,10 @@
 # plays immediately (animsDemo default ON). ESC quits.
 cd "$(dirname "$0")"
 
-echo "== fanArray — the nightmare-school ceiling fan (SU0203) =="
+echo "== spinRng — the nightmare-school ceiling fans x2 (SU0203; map1_s02.c:1564-1591) =="
 ./fog_poc --no-camdat-env --glb glbs_anim/SU0203.glb --cam 100.000 2.802 -139.420 100.000 1.602 -142.920 "$@"
 
-echo "== fanArray — the SPU fan array (SPU0100) =="
+echo "== fanArray — the SPU 16-fan array (SPU0100; map4_s02.c:108-165) =="
 ./fog_poc --no-camdat-env --glb glbs_anim/SPU0100.glb --cam 53.666 3.575 -29.030 53.211 2.375 -32.500 "$@"
 
 echo "== ferrisWheel — the amusement-park ferris (APU00FF) =="
@@ -22,7 +22,7 @@ echo "== carouselSpin — the carousel (APU0002) =="
 echo "== tvNoise — the town-center TV wall (the static paints) (SPU0401) =="
 ./fog_poc --no-camdat-env --glb glbs_anim/SPU0401.glb --cam 164.800 3.073 -55.038 163.498 1.873 -51.789 "$@"
 
-echo "== spinRng — the rng spin (the distant windmill wheels) (THRF906) =="
+echo "== spinRng — the Balkan wheelchair's spoked wheels (W87-F: no windmill exists in SH1; WHEEL1_H/WHEEL2_H, map0_s00_2.c:1238-1240) (THRF906) =="
 ./fog_poc --no-camdat-env --glb glbs_anim/THRF906.glb --cam -265.361 1.641 -247.587 -268.320 0.441 -245.719 "$@"
 
 echo "== dampedSwing — the drawbridge door (THRF9FD) =="
