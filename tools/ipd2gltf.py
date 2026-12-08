@@ -1079,6 +1079,32 @@ _PROP_ANIMS = {
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "valve hand-tracking (map1_s03.c:890-988)",
          "src": "map1_s03.c:890-988"},
+        # ---- W87-F: the UFO family (ufo.c: "UFO effect included in
+        # M1S03, M4S05, M5S01, M6S01 and M6S02, drawn during the
+        # Channeling Stone cutscenes. Draws the ENBAN.TIM sprite").
+        # NON-WorldObject 2D particles (Particle_UfoSpawn -> the
+        # ParticleType_Ufo slot; the draw is sharedFunc_800CE688_1_s03,
+        # ufo.c:40+ — the ENBAN.TIM sprite + the arg3&1 full-screen
+        # beam variant). Driver "ufo" is catalog-only: NO current
+        # consumer implements the family (sh1_scene.c:1694 skips
+        # unknown drivers; camtrack.html:9523 likewise) — the entries
+        # document the constants for the future player.
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 1, "stateVar": "D_800E200C",
+         "spawn": "steps 6/7/8/9: Particle_UfoSpawn(&D_800E200C, "
+                  "Q12(0.5), Q12(0.05), 0) — map1_s03.c:1523, 1528, "
+                  "1534, 1539 (arg1 -> field_C.s_0.field_0 = arg1/2, "
+                  "arg2 -> field_2 = Q12_TO_Q8(arg2), ufo.c:20-26)",
+         "drift": "step 9, after stepData > Q12(4.0): vx += dt*Q12(-1.2), "
+                  "vy += dt*Q12(-0.4) (map1_s03.c:1542-1545); step ends "
+                  "at stepData > Q12(6.0) (:1548)",
+         "timLoad": "map1_s03.c:1479 (Fs_QueueStartReadTim(FILE_TIM_"
+                    "ENBAN_TIM, FS_BUFFER_1, &D_800E2004))",
+         "end": "EventFlag_456 set + ChannelingStone added "
+                "(map1_s03.c:1566-1567)",
+         "src": "map1_s03.c:1479, 1523-1546, 1566-1567; ufo.c:13-26"},
     ],
     # ---- map1_s05 the moving bars (the SU boss-arena contraption: the
     # SPHERE_H + WHEEL_HI spins, map1_s05.c:383-387 ungated const spins;
@@ -1485,6 +1511,26 @@ _PROP_ANIMS = {
                 "(map4_s01/map_events.c), 338 set at cutscene end "
                 "(map4_s04_2.c:420)"},
     ],
+    # ---- map4_s05 the channeling-stone UFO (W87-F; ufo.c family) ------
+    "MAP4_S05": [
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 1, "stateVar": "D_800D7D88",
+         "spawn": "steps 6/7/9: Particle_UfoSpawn(&D_800D7D88, Q12(0.6), "
+                  "Q12(0.15), 0) — map4_s05.c:411, 416, 426; step 8 the "
+                  "close-up variant (Q12(1.0), Q12(0.2), 1) :421 (arg3&1 "
+                  "= the full-screen beam sprite, ufo.c:40+)",
+         "drift": "step 9: D_800D7D95!=0: vy -= dt*Q12(3.5) while vy > "
+                  "Q12(-17.5) (:433-436); else vy += dt*Q12(3.5) while "
+                  "vy < Q12(-14.5) (:441-444) — the vertical bob; after "
+                  "stepData > Q12(0.5): vx -= dt*Q12(2.5) (:449-452); "
+                  "step ends at stepData > Q12(6.0) (:454-457)",
+         "timLoad": "map4_s05.c:360 (Fs_QueueStartReadTim(FILE_TIM_"
+                    "ENBAN_TIM, FS_BUFFER_1, &D_800D7D64))",
+         "end": "EventFlag_457 set (map4_s05.c:465)",
+         "src": "map4_s05.c:360, 411-458, 465; ufo.c:13-26"},
+    ],
     # ---- map5_s03 roaches (map5_s03_2.c:664-693, 712, 743) ----
     "MAP5_S03": [
         {"object": "MOVACHES", "pos": [104.2225, -0.1683, 60.0667],
@@ -1536,6 +1582,35 @@ _PROP_ANIMS = {
         # this excluded class ("added inside cutscene state machines")
         # before the W76 e1f19d7 addition emitted it UNGATED.
         {"object": "06LBAG_H", "pos": [138.8426, 0.0, 20.2635], "rot0": [0.0, 180.0, 0.0], "driver": "static", "cutsceneOnly": True, "src": ("map5_s02_2.c:880 (WorldObject_Init(&g_WorldObject_06LBag, \"06LBAG_H\", 138.8426f, 0.0f, 20.2635f, 0.0f, 180.0f, 0.0f)); :827-829 (the ONLY add — inside MapEvent_KaufmannBarFightCutscene (:497), while g_SysWork.sysStateSteps[0] < 27: engine-fresh NEVER added)")}
+    ],
+    # ---- map5_s01 the channeling-stone UFO (W87-F; ufo.c family) — the
+    # LAKESIDE landing-strip flyby: a 59-phase (stepData/Q12(0.1)) piecewise
+    # direction table drives the ONE saucer, with two teleport waypoints
+    # (case 25: vy=-13.0 vz=2.5; case 46: vy=-15.75 vz=-12.25) ----------
+    "MAP5_S01": [
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 1, "stateVar": "D_800F0180",
+         "spawn": "steps 6/7/9: Particle_UfoSpawn(&D_800F0180, Q12(0.5), "
+                  "Q12(0.05), 0) — map5_s01.c:880, 885, 1015; step 8 the "
+                  "close-up variant (Q12(1.0), Q12(0.1), 1) :890 (arg3&1 "
+                  "= the full-screen beam sprite, ufo.c:40+)",
+         "drift": "step 9: switch (stepData/Q12(0.1)) — the piecewise "
+                  "direction table (map5_s01.c:897-1005): cases 0-3 + "
+                  "default: mulX=mulZ=0; 4-6/11-13/18-20: (-0.9,+1.0); "
+                  "15-17/21-24: (+1.2,+1.0); case 25 TELEPORT (vy=Q12"
+                  "(-13.0), vz=Q12(2.5), :936-942); 26-27/31-33/37-39/"
+                  "43-45: (-1.2,-1.2); 28-30/34-36/40-42: (+1.2,-1.2); "
+                  "case 46 TELEPORT (vy=Q12(-15.75), vz=Q12(-12.25), "
+                  ":972-978); 47-49/56-58: (+0.6,-1.6); 50-55: (-0.6,"
+                  "-1.6); 59: (0,-1.6). Then vy += dt*mulX*4, vz += "
+                  "dt*mulZ*4 (:1012-1013)",
+         "timLoad": "map5_s01.c:830 (Fs_QueueStartReadTim(FILE_TIM_"
+                    "ENBAN_TIM, FS_BUFFER_1, &D_800F0178))",
+         "end": "EventFlag_458 set + ChannelingStone added "
+                "(map5_s01.c:1029-1030)",
+         "src": "map5_s01.c:830, 880-1015, 1029-1030; ufo.c:13-26"},
     ],
     # ---- map6_s03 corpse (map6_s03.c:377-444) ----
     "MAP6_S03": [
@@ -1776,6 +1851,73 @@ _PROP_ANIMS = {
                   "+/-4 y — user-classified 'carnival rides', the "
                   "'balloons' label was wrong)",
          "src": "map6_s04_2.c:3844-3871; gate :3498-3506 (!Get(453) — drive-while-CLEAR, live at engine-fresh)"},
+    ],
+    # ---- map6_s01 the channeling-stone UFO x5 (W87-F; ufo.c family) —
+    # the LIGHTHOUSE-adjacent 5-saucer formation: positions init from the
+    # binary radius table D_800D4114[i] (extern .data, values NOT in the
+    # decomp repo) on a 5-point ring around (-23,-1,18); case 9's escape
+    # spiral is a per-saucer radial accel table ------------------------
+    "MAP6_S01": [
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 5, "stateVar": "D_800D4174[5]",
+         "init": "cutscene step 0 (map6_s01_2.c:735-739): vx = FP_FROM("
+                 "D_800D4114[i].vx * Sin(i/5)) - Q12(23.0), vy = FP_FROM("
+                 "D_800D4114[i].vx * Cos(i/5)) - Q12(1.0), vz = Q12(18.0)"
+                 " — the radius table D_800D4114 is BINARY-ONLY (.data; "
+                 "values not in the repo, same class as map7_s02 STONE2_H)",
+         "spawn": "steps 6/7/9: loop i<ARRAY_SIZE(D_800D4174)=5 "
+                  "Particle_UfoSpawn(&D_800D4174[i], Q12(0.5), Q12(0.05), "
+                  "0) — map6_s01_2.c:775-779, 784-788, 821-825; step 8 the "
+                  "close-up variant (Q12(0.5), Q12(0.05), i==0) :793-797 "
+                  "(ONLY saucer 0 gets the arg3&1 full-screen beam, "
+                  "ufo.c:40+)",
+         "drift": "step 9 (map6_s01_2.c:802-818), while stepData > "
+                  "Q12(0.8): var_s4 = Q12(1)-Cos(min((stepData-Q12(0.8))"
+                  ">>2, Q12(0.25))); per saucer temp = (var_s4*"
+                  "D_800D4114[i].vy + D_800D4114[i].vy)*1.2; vx += dt*"
+                  "MULT(temp, Sin(i/5)); vy += dt*MULT(temp, Cos(i/5)) "
+                  "(:814-817) — the escape spiral; step ends at stepData "
+                  "> Q12(1.8) (:829-831)",
+         "timLoad": "map6_s01_2.c:725 (Fs_QueueStartRead(FILE_ANIM_"
+                    "UFO4_DMS, FS_BUFFER_13) — the DMS cutscene anim) + "
+                    "the ENBAN.TIM load (ufo.c:11)",
+         "end": "EventFlag_459 set + ChannelingStone added "
+                "(map6_s01_2.c:843-844)",
+         "src": "map6_s01_2.c:725, 735-739, 775-830, 843-844; ufo.c:13-26"},
+    ],
+    # ---- map6_s02 the channeling-stone UFO x15 (W87-F; ufo.c family) —
+    # the finale: FIFTEEN saucers, staggered by the binary D_800D3C2C[i]
+    # time table (extern .data), all drifting (+3.5,+1.2,-0.2) m/s after
+    # 1.5 s; Get(469) (the UFO ending flag) swaps in the UFO1/UFO6 TIMs
+    # and un-staggers the formation -------------------------------
+    "MAP6_S02": [
+        {"object": "<ufo>", "pos": None,
+         "driver": "ufo", "cutsceneOnly": True,
+         "sprite": "ENBAN.TIM",
+         "count": 15, "stateVar": "D_800D3B78[15]",
+         "init": "the 15 start positions are BINARY-ONLY (the array is "
+                 "overlay .data; no init loop in the decomp — the "
+                 "D_800D3C2C[i] stagger table likewise, consumed at "
+                 "map6_s02_2.c:580)",
+         "spawn": "steps 6/8/9: loop i<15 Particle_UfoSpawn(&D_800D3B78"
+                  "[i], Q12(0.5), Q12(0.05), 0) — map6_s02_2.c:471-474, "
+                  "487-490; step 9 the far variant (Q12(0.5), Q12(0.15), "
+                  "0) :495-498; the per-frame tail :578-592 (steps 11/12/"
+                  "13, :573-574; skipped per saucer while !Get(469) && "
+                  "D_800D3C8C < D_800D3C2C[i], :580)",
+         "drift": "the tail (map6_s02_2.c:584-588): after D_800D3C8C > "
+                  "Q12(1.5): vx += dt*3.5, vy += dt*1.2, vz += dt*(-0.2) "
+                  "— ALL 15 drift NE while the stagger holds",
+         "timLoad": "map6_s02_2.c:423 (ENBAN.TIM, &D_800D3B70) + :477-"
+                    "481 (Get(469): FILE_TIM_UFO1_TIM + FILE_TIM_UFO6_"
+                    "TIM into &D_800D3B44[0..1] — the UFO ENDING pair; "
+                    "flag 469 set at :419)",
+         "end": "the default case returns to gameplay "
+                "(SysWork_StateSetNext(SysState_Gameplay), "
+                "map6_s02_2.c:556)",
+         "src": "map6_s02_2.c:419, 423, 471-498, 578-592; ufo.c:13-26"},
     ],
     # ---- map7 nowhere (stones, beans, bin, belt) ----
     "MAP7_S00": [
