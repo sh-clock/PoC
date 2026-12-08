@@ -38,3 +38,5 @@ __pycache__/
 # CI converter output dir (V41 gate follow-up: poc.yml:112 writes glbs/;
 # never tracked — regenerated per build)
 glbs/
+# W87-j: the t2 tick-match harness reference logs (self-regenerated)
+tools/tests/t2_ref/
