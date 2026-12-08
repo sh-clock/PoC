@@ -2128,10 +2128,16 @@ static void fx_overlap_geom_build(const Renderer *R, const CamPose *cam) {
         else
             depthScale = 4194304 / tvz;    /* Q12(1024.0f) / vz (trunc)*/
         int radius = (fx_q12_mult_alt(L->intensity, 500) << 10) / tvz;
+        /* W87-B fix: the engine divides by Q12(4.0f) = 16384 — the
+         * predecessor's port carried 4096 (4<<10, a 10-bit shift slip),
+         * making every ring 4x too large (radius 1716 vs the engine's
+         * 429 at the same inputs — FOGPOC_OVDBG before/after evidence).
+         * The factor (Q12(3)-ds*cosZ)/Q12(4) is a [0,1]-ish FRACTION of
+         * radius1 ("Halves in size as the light turns away", :302).      */
         radius = (radius * (12288 -
                             (int)(((int64_t)depthScale *
                                    (int64_t)sh_math_cos(angZ)) >> 12)))
-                 / 4096;
+                 / 16384;
         int rr[4];
         rr[0] = (radius * 2) / 10;
         rr[1] = (radius * 4) / 10;
