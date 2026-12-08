@@ -270,8 +270,11 @@ static void smoke_start(Smoke *S) {
 
         p->type = SMOKE_TYPE_RISE;
         /* ((TO_FIXED(field_6 - field_8, 12) / field_C) * count) / field_4 —
-         * the seeded age, count = the REMAINING count */
-        p->age  = (((int32_t)(S->cfg.field_6 - S->cfg.field_8) << 12) / (int32_t)S->cfg.field_C)
+         * the seeded age, count = the REMAINING count. (W87-D: the << 12
+         * on the possibly-NEGATIVE Q12 difference is UB in C99 — replaced
+         * by * 4096, bit-identical for every in-range value incl. the
+         * two's-complement wrap the engine's own sll performs.) */
+        p->age  = (((int32_t)(S->cfg.field_6 - S->cfg.field_8) * 4096) / (int32_t)S->cfg.field_C)
                   * count / (int32_t)S->cfg.field_4;
         p->draw = 0;
 
