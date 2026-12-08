@@ -20,7 +20,7 @@ Ground truth (silent-hill-decomp):
         v0 = ((field_B << 10) & 0x3000) >> 8 -> v  = 0 / 16 / 32 / 48
         u1 = u0 + 15, v1 = v0; u2 = u0, v2 = v0 + 15; u3 = u0 + 15, v3 = v0 + 15
         clut = 0x000E (VRAM (224, 0)) in the u0 store — ONE row
-        tpage = 0x002D (X 13, ABR-1 = B + F/2, 4bpp) in the u1 store
+        tpage = 0x002D (X 13, ABR-1 = B + F, 4bpp) in the u1 store
     i.e. a 4x4 grid of 16x16-texel shard sprites on a 64x64 sheet; the sprite
     cell is the random low nibble r = Rng_GenerateUInt(0, 15) of field_B
     (glass.c:134): bits 0-1 the column, bits 2-3 the row.
