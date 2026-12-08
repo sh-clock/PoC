@@ -183,7 +183,11 @@ def main():
                 " * MAP4_S03 map4_s03.c:1849). Source: %s." % shown)
     else:
         idx, rows = fallback()
-        note = ("acid_tim_data.h — BLOOD.TIM FALLBACK SHEET (no BLOOD.TIM % at %s).\n"
+        # W87-G2: the stray '%' in "no BLOOD.TIM % at" broke the format
+        # string (TypeError: not enough arguments) — the FALLBACK path
+        # (BLOOD.TIM missing) had never run successfully, same as the smoke
+        # extractor's twin. Verified: fallback now emits, verbatim unchanged.
+        note = ("acid_tim_data.h — BLOOD.TIM FALLBACK SHEET (no BLOOD.TIM at %s).\n"
                 " * PROCEDURAL STAND-IN, not the game art: same 128x128 4bpp layout (2x2\n"
                 " * grid of 64x64 glob cells) + the two CLUT rows the engine addresses\n"
                 " * (see tools/extract_acid_tim.py). Override: a SH1X.acidTex EXTRAs block\n"

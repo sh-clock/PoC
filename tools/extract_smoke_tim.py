@@ -178,7 +178,11 @@ def main():
                 " * Source: %s." % shown)
     else:
         idx, row = fallback()
-        note = ("smoke_tim_data.h — BLD.TIM FALLBACK SHEET (no BLD.TIM % at %s).\n"
+        # W87-G2: the stray '%' in "no BLD.TIM % at" broke the format string
+        # (TypeError: not enough arguments) — the FALLBACK path (BLD.TIM
+        # missing) had never run successfully, the acid extractor's twin bug.
+        # Verified: fallback now emits, verbatim unchanged.
+        note = ("smoke_tim_data.h — BLD.TIM FALLBACK SHEET (no BLD.TIM at %s).\n"
                 " * PROCEDURAL STAND-IN, not the game art: same 32x96 region (three 32x32\n"
                 " * puff sprites) + CLUT row 4 (see tools/extract_smoke_tim.py). Override:\n"
                 " * a SH1X.smokeTex EXTRAs block or re-run the tool with the original BLD.TIM."
