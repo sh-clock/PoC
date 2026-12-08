@@ -2837,12 +2837,21 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                         col = col * p->dTimer / (int32_t)(c->field_8 >> 1);
                     col = ACID_Q12_MULT_PRECISE(col, p->dAlpha);
                     if (col == 0) p->killNext = 1;   /* field_A = 0 (next frame) */
+                    /* W87-c fix 5: the negative OT bucket — SZ < 0x20 makes
+                     * (SZ - 0x20) >> 3 < 0; the engine addPrims to org[-n],
+                     * chaining the prim OUTSIDE the walked table (it never
+                     * draws — the entry before org[0] is the other buffer's
+                     * dead list). The PoC's bucket-DESC qsort would paint
+                     * a negative-bucket quad LAST = ON TOP; drop it like
+                     * the hardware (the org[-n] verdict). */
+                    int bkStream = (SZ - 0x20) >> 3;
+                    if (bkStream < 0) { nAcidCull++; continue; }
                     /* the 2x2 glob cell: col = i & 1, row = i & 2 (acid.c:142-145) */
                     int gu = (g & 1) ? 64 : 0;
                     int gv = (g & 2) ? 64 : 0;
                     PostEnt pe;
                     memset(&pe, 0, sizeof(pe));
-                    pe.bucket = (SZ - 0x20) >> 3; pe.seq = seq++;
+                    pe.bucket = bkStream; pe.seq = seq++;
                     pe.kind = 7; pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
                     pe.fdraw.sheet = 2;                    /* the ACID sheet  */
                     pe.fdraw.depth = depth;
@@ -2929,7 +2938,11 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 int gv = (p->seed & 2) ? 0 : 64;
                 PostEnt pe;
                 memset(&pe, 0, sizeof(pe));
-                pe.bucket = (SZ - (p->landed ? 0x80 : 0x10)) >> 3; pe.seq = seq++;
+                /* W87-c fix 5: the spray's bias can exceed SZ (landed -0x80,
+                 * -0x10) -> org[-n] outside the walk; drop (see the stream) */
+                int bkSpray = (SZ - (p->landed ? 0x80 : 0x10)) >> 3;
+                if (bkSpray < 0) { nAcidCull++; continue; }
+                pe.bucket = bkSpray; pe.seq = seq++;
                 pe.kind = 7; pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
                 pe.fdraw.sheet = 2;
                 pe.fdraw.depth = depth;
@@ -3028,7 +3041,12 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 szA = SMOKE_Q12_MULT_PRECISE(szA, (p->age * 4) + 0x800);
             PostEnt pe;
             memset(&pe, 0, sizeof(pe));
-            pe.bucket = (SZ - (int32_t)c->field_12) >> 3; pe.seq = seq++;
+            /* W87-c fix 5: a negative OT bucket (SZ < the field_12 bias)
+             * writes org[-n] — outside the engine's walk, never drawn; the
+             * qsort would paint it on top — drop it (see the acid notes) */
+            int bkSmoke = ((SZ - (int32_t)c->field_12) >> 3);
+            if (bkSmoke < 0) { nSmokeCull++; continue; }
+            pe.bucket = bkSmoke; pe.seq = seq++;
             pe.kind = 7; pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
             FireDraw *fd = &pe.fdraw;
             fd->sheet = 3;                     /* the SMOKE sheet (BLD)    */
