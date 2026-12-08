@@ -1,0 +1,55 @@
+{
+  "format": "camdat",
+  "version": 1,
+  "generatedBy": "W87-A water ripple patch test",
+  "models": [
+    {
+      "file": "DRFD00.glb",
+      "fogon": true,
+      "nighton": true,
+      "flashlighton": true,
+      "env": {
+        "pair": [
+          6,
+          3
+        ],
+        "weatherTarget": 4,
+        "bootWeather": -1,
+        "lensFlare": 0,
+        "flashlightOn": true,
+        "psxWobble": true,
+        "dither": true,
+        "particles": true,
+        "engine": true
+      },
+      "light": {
+        "on": true,
+        "follow": "camera",
+        "ahead": 1.2
+      },
+      "tracks": [
+        {
+          "id": "patchview",
+          "name": "waterRipple patch view",
+          "type": "fixed",
+          "enabled": true,
+          "fovDeg": 60,
+          "loopMode": "once",
+          "position": [
+            -91.5,
+            1.8,
+            -11.5
+          ],
+          "target": [
+            -92.2,
+            -0.4,
+            -8.0
+          ],
+          "durationSec": 10,
+          "yawDeg": 168.6901,
+          "pitchDeg": -31.6482
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+ "task": "W80 STEP-1 camera match \u2014 DR01FE vs 3 DuckStation sewer refs",
+ "refs": {
+  "ref1": "sh1_assets/refimages/Silent Hill 2026-11-17-16-01-14.png (1920x1080, 4:3 content x 240..1680)",
+  "ref2": "sh1_assets/refimages/Silent Hill 2026-11-17-16-09-30.png",
+  "ref3": "sh1_assets/refimages/Silent Hill 2026-11-17-16-09-32.png"
+ },
+ "zoneCameras": "SH1X.cameras.zoneCameras 0..3 (the 4 chase previews; --fixcam 0..3 = these)",
+ "method": "VLM unavailable in this sandbox (z-ai vision 401 invalid X-Token) -> pure programmatic match: flare-blob anchor (aim solves the camera euler so Harry's chest light projects at the ref blob), walkable-position constraints (floor tri test on the GLB meshes), 9x9 grid corr/MAD + edge corr scoring (search.py), and room-layout reasoning from the mesh bounds (the sewer: west GRID1 grate + west door DR0601, corridor water channel x 44..58 z 49..61, north floor, east GRID1#1 grate + pump pipes, south pockets + the z40..47 south pool through the z=48 gap at x 50..51).",
+ "setups": {
+  "ref1": {
+   "camera_eye": [
+    43.0,
+    1.52,
+    56.21
+   ],
+   "source": "zoneCameras[3] (zone 15) eye verbatim",
+   "aim": [
+    44.3036,
+    0.4712,
+    52.5767
+   ],
+   "harry": [
+    46.5,
+    1.1,
+    49.5
+   ],
+   "harry_walkable": "YUKA03_3#1 SW pocket floor (x45..48,z48..50)",
+   "beam_rot": [
+    3.18,
+    -152.45
+   ],
+   "beam": "at camera (flare visible)",
+   "result": "flare blob (58.5,28.7)% vs ref (59.6,28.7)%, berr 1.1, grid corr 0.72; the channel water lies between camera and Harry"
+  },
+  "ref3": {
+   "camera_eye": [
+    55.5073,
+    4.25,
+    53.1875
+   ],
+   "source": "zoneCameras[1] (zone 13) eye verbatim",
+   "aim": [
+    51.9787,
+    2.5972,
+    54.0915
+   ],
+   "harry": [
+    43.5,
+    1.1,
+    57.5
+   ],
+   "harry_walkable": "GRID1 west grate",
+   "beam_rot": [
+    13.87,
+    70.24
+   ],
+   "beam": "at camera (flare visible); 13.2 m within the 14 m fog",
+   "result": "flare blob (42.9,31.5)% vs ref (43.4,31.4)%, berr 0.5, grid corr 0.87"
+  },
+  "ref2": {
+   "camera_eye": [
+    49.0,
+    1.6,
+    63.7
+   ],
+   "source": "north-floor chase (zone-14 region), NOT a zoneCameras eye",
+   "aim": [
+    49.0,
+    0.55,
+    60.0
+   ],
+   "harry": [
+    49.0,
+    1.1,
+    62.0
+   ],
+   "harry_walkable": "north floor z62..63",
+   "beam_rot": [
+    -15.0,
+    180.0
+   ],
+   "beam": "forward south (chase look, Harry's own beam away from camera; no flare)",
+   "evidence": "ref2's left bright pole = PIPL01_N#2 west-wall vertical pipe (x40.2,y0..1.4,z55.1); top-left band = SKIN6 high skins y2.8..3 + PIPL00 y2..2.4 on the west wall; center-bottom pool = the channel water ahead lit by Harry's beam",
+   "result": "grid corr LOW (0.2-0.46 all candidates) \u2014 the engine cannot render the lit pool yet (the STEP-3 bug); geometry-based match, re-verify after the water fix"
+  }
+ },
+ "camdat": "input/match_dr01fe_camdat.json (3 fixed tracks; --track 0=ref1 1=ref3 2=ref2)",
+ "caveat": "All brightness scores for ref2 (and pool shape generally) are invalid until the water path is fixed; ref1/ref3 flare anchors are solid (berr <= 1.1)."
+}
