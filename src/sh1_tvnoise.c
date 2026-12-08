@@ -2148,7 +2148,20 @@ static void fx_overlap_geom_build(const Renderer *R, const CamPose *cam) {
         int sx = (tvx * 224) / tvz;        /* ((tmp*scr_z)/vz, :271)  */
         int sy = (tvy * 224) / tvz;
         for (int i = 0; i < 4; i++) {
-            int centerScale = (radius - (rr[i] >> 1)) * 4096 / radius;
+            /* engine: Q12(radius - (rr>>1))/radius — a 0 radius (the
+             * mid-blend intensity->0 transient, e.g. pair {5,2} +
+             * --lensflare 0: fade in [3413,4096) has mode enum-2 + the
+             * Default lightWeight=0 branch WHILE the tints stay non-zero
+             * — PROBED: "[ov2] I=0 field0=2 flareType=0 fade=3808", the
+             * render died in this division) is a MIPS div-by-zero =
+             * UNPREDICTABLE on hardware; the C port guards it. The guard
+             * is OUTPUT-IDENTICAL to the engine: with radius=0, rr[i]=0
+             * so every downstream product carries a 0 factor (ccx =
+             * mult(mult(mult(0, centerScale), cos), sin) = 0 however the
+             * hardware's garbage centerScale reads) — the rings collapse
+             * onto the light pos either way.                              */
+            int centerScale = radius ?
+                (radius - (rr[i] >> 1)) * 4096 / radius : 0;
             int ccx = fx_q12_mult_alt(
                 fx_q12_mult_alt(fx_q12_mult_alt(rr[i], centerScale), aXyCos),
                 aZSin);
