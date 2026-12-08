@@ -8757,3 +8757,137 @@ brightness-config knob for the void delta (24 vs 33).
 4. The stress-matrix rerun on the final state + a fresh owner photo set.
 5. The branch cleanup execution (W87-h's 30-branch safe-delete list) + the RUN_ANIMS
    cd quirk (one line).
+
+# SESSION W87-SEC (the secondary audit wave, 15 branches + PRs) — THE FULL-PROJECT STRESS AUDIT: 13 SECTIONS, THE RECONCILIATION, THE TV REGRESSION
+
+## 0. THE WAVE
+The secondary-audit fleet wave: 13 sectioned parallel audit agents (the 4 programs: the
+PoC engine, the ripper, the camtrack editor, the two twin apps) + a verification wave
+(V1-V5) reconciling every branch onto the CURRENT main (v33.139) — the wave STARTED on
+v33.133 and the primary's W87 commits (the F1 acid/smoke passes 6968c4b, the fireTex
+emission 589c313, the corpus refresh df11aa7, the twins' resyncs) landed MID-WAVE; every
+branch carries a merge with origin/main and the duplicates were resolved PREFERRING
+main's versions. All branches pushed, none merged, no force, no rebase — the PRs are the
+primary's to review. Shared evidence: /home/z/my-project/w87/findings/ (13 section
+files + V1-V5 reconciliation appends); the agents' commandments embedded at the wave
+root (COMMANDMENTS.md: accuracy above all, every line checked equally, evidence-based
+only, no false positives, missing-components hunting, test-all-work).
+
+## 1. THE PoC ENGINE BRANCHES
+- audit/w87-water (3 commits + merge): THE BLD.TIM RIPPLE FEATURE — the blood-ripple
+  tiles (extract_bld_ripple_tim.py + src/bld_ripple_data.h + the engine draw, the
+  map5_s00 sel-tile composites; verify_v32 539/539, ripple animates, DRFD00 phase
+  unchanged) + THE DR01FE CAMERA-MATCH EVIDENCE (STEP-1: the 3 DuckStation sewer refs
+  matched to zoneCameras via flare-blob anchor + walkable-floor tests + 9x9 grid corr;
+  input/match_dr01fe_camdat.json + match/; ref1->z3 berr 1.1, ref3->z1 berr 0.5,
+  ref2->the north-floor chase — the brightness gap REAL-BUT-UNFIXED: the water pool
+  render was the STEP-3 item, since landed by main's 6968c4b).
+- audit/w87-light (5 + merge): THE LIGHT OVERLAY PORT (aim 4's missing component —
+  light_overlap.c's tint overlay: gate/blend/presets/Q8 quantize verbatim; THE RADIUS
+  BUG: /4096 -> /16384 (light_overlap.c:304, every ring 4x too large — found by the
+  verification pass, fixed with md5-regression proof) + the centerScale==0 guard (a
+  REAL reachable SIGFPE: --envpair 5,2 --lensflare 0 at fade 3413-4096, probe-proven)
+  + the flare extractor template sync. Aim-3 flashlight: ALL-CLEAN (day suppression
+  md5-proven, 6-DOF+LINE travel, 3 authoring surfaces, verbatim rot math, PER-VERTEX
+  GTE confirmed). Aim-4: all 6 flare variants + occlusion gate + glints + ghost3 ABR-2
+  render-verified.
+- audit/w87-weather (5 + merge): THE rotX SPIN-MAG FIX (glass.c:196-216 mag(vy,vz) —
+  unique to this branch) + THE OT-BUCKET FIX (negative SZ-biased buckets never draw —
+  the engine drops them, the PoC qsort painted them on top) + the smoke extractor CLUT
+  brace (regen now byte-identical) + the 7 stale ABR-1 comment purges. The acid/smoke
+  collect-half of 14623b4 was DROPPED at merge (main's 6968c4b formula-identical).
+- audit/w87-raster (3 + merge + 1 new): THE glass_abr ABR-1 FIX (min(31,B+F) — the
+  swanstation blargg saturating add; render-proven 1178px/mean 48.58->49.69; exists
+  identically on w87-weather — merge either) + THE UBSAN SWEEP (mapdata.c:247 + the
+  smoke negative shifts incl. the 2 residual SMOKE_Q12_DIV sites — 4/4 rooms ZERO
+  sanitizer reports now) + the acid/smoke staging CLI (superseded by main's F2 flags
+  at merge). Verified-clean: DITHER4 matrix, quantize8 LUT, UV/color DDA, GPU size
+  limits, quad split, RTPS line-by-line vs swanstation gte.cpp, sine table regen
+  byte-identical, per-vertex lighting engine-true, dfe/dtd census re-verified
+  (light_overlap.c:90-91 the one dfe=1 UI exception).
+- audit/w87-cams (4 + merge + 1 new): THE fixCam lensFlareIdx ENGINE FIX (the camtrack
+  audit's handoff: camdat fixCam:N booted Default flare while --fixcam N honored the
+  camera's — now both 2457 on HP0101 z13; Vc_LensFlareTypeGet vc_main.c:107-110 verbatim
+  tier) + the zigzag-lanes UB cast + the vcam UBSAN unsigned-shift idiom + the vcam
+  convergence gate (75/76 — the DR0100 z10 gap pre-existing, same class as R1) + the
+  lazy-playback gate (the v21 lookMode had ZERO numeric coverage).
+- audit/w87-scene (1 + merge): the envFlagIsBlood comment truth fix; the EXTRAs
+  consumption matrix VERIFIED CLEAN (every emitted block consumed or v2-by-design);
+  the ER01FE door-box proof re-derived CONFIRMED; mapLink silent-no-op VERIFIED.
+- audit/w87-tvfix (2 commits): THE CORPUS REGRESSION FIX — the df11aa7 refresh dropped
+  SPU0301's tvNoise (the decomp gate map4_s03.c:1779-1782 spans BOTH cells of the TV
+  shop row; the v36 pos-decode re-attached to SPU0401 only): the attachRoom catalog
+  entry (the THRFE08 drawbridge precedent) + the --tv-paint refresh mode + the SPU0301
+  GLB re-emitted (BIN byte-identical, verify_v32 21/21 — main was 20/21). SPU03FD +
+  SPU0100 CLEANUPS (the old entries were stale tag-manifest spread — decomp-cited).
+  THE TWINS NEED THE SAME REFRESH after this lands (wallpaper SPU0301 = 0 propAnims;
+  lively carries the stale vintage).
+
+## 2. THE PoC TOOLS BRANCHES
+- audit/w87-ripper-x (4 + merge): THE MISSING EMITTERS — glassTex/acidTex/smokeTex
+  (the consumer parsed all three since V44 but the ripper never emitted them; the
+  extractors' own headers documented the intended blocks) + the --fx-tex refresh mode
+  + the --w59 write-gate fix (a report-only note poisoned the refresh gate for every
+  particleCompile-carrying room) + the schema doc (the four effect-texture blocks +
+  the GLB-native renderer-contract note). The fireTex width-gate duplicate DROPPED at
+  merge (main's W87-o is byte-identical).
+- audit/w87-ripper-g (3 + merge): THE GLASS EXTRACTOR FIX (the verbatim path was dead
+  code — the CLUT block header PsyQ tuple; main's 589c313 fixed the fire-half only) +
+  the three stale data-header generators (all 10 regenerate byte-identical now) + the
+  acid/smoke extractor fallback format-string crash. The fresh-rip audit: 6/6 input
+  rooms roundtrip byte-identical, the BIN corpus byte-equal.
+- audit/w87-anims (6 + merge): THE CATALOG CITATION RE-VERIFICATION (~110 citations
+  re-read against the decomp, ~50 re-pointed — map1_s05 all 3 past EOF, map7_s03 ~100
+  line drift, one SEMANTIC fix: the map6_s02 UFO skip condition inverted >= vs <) +
+  the UFO particle family (ufo.c, 5 overlays, catalog-only driver) + the windmill
+  verdict: TRUE, no windmill exists in SH1 (the owner's memory traces to THRF906's
+  spoked WHEEL1_H/WHEEL2_H) + the inventory: the 43-room anim_info sweep — they are
+  HARRY model-anim state tables (no ripper consumer); the 27 catalog rooms = every
+  real prop-anim room; 0 coverage gaps.
+- audit/w87-camtrack (4 + merge + 1): the game-cams panel own-run count + THE fin()
+  RULE (the hostile round-trip was SILENTLY corrupt at export — sanitizeTrack kept
+  infinities in Math.max-only fields) + the env/weather round-trip gate (the 1e999
+  JSON.stringify trap) + the fixcam parity gate (10/10) — evalTrack parity 30/30
+  MATCH worst rel err 8.41e-07, cross-room 6/6, all harnesses green (96/96, 30/30,
+  22/22, 12/12), main's t2 drivers harness 3297/0.
+
+## 3. THE TWIN BRANCHES
+- wallpaper audit/w87-wp-engine (2 + merge + 1): THE ANDROID NATIVE BUILD FIX (the
+  SH1_HW_RENDER TU had not compiled since the W80 sync — 3 hard errors in the seam's
+  duplicated calls, ported the SW's gte_build_view block verbatim) + THE V45 C2-1
+  TWO-PRIM FOG-VEIL COMPOSITE in both hw shaders (the fused form was up to +2/31
+  per channel brighter; exhaustive host pixel-math + glslang ESSL + SPIR-V
+  regeneration) + THE FAMILY COLLECTS (glass/acid/smoke particles NEVER RENDERED on
+  the hw path — the seam was missing the collect walk entirely, LIVE in 18 glass + 3
+  acid + 5 smoke rooms; ported line-exact at the same walk position; SW renders
+  byte-identical, 3/3 room md5s re-proven).
+- wallpaper audit/w87-wp-java (4 + merge): the ER0201 camdat env row (its own GLB
+  said {7,4}/field17=1/snow — the W80 re-binding never reached the camdat) + the
+  derive_wallpaper_envs.py W76 gate (the documented re-derivation path crashed) +
+  the README/BUILDING identity blocks + the 24 dead thumbs (~556KB/APK). Aim-7 CI
+  verdict: SATISFIED (asset->patch bump, code->minor, serialized 5-round atomic, no
+  vNN possible); aim-6 mapLink: SATISFIED; the 44-vs-60 claim: TRUE.
+- lively audit/w87-lively (5 + merge): THE LP_SEP FIX (the mapLink neighbor merge was
+  DEAD on the shipped Windows exe — '/' vs strrchr('\\'); aim 6) + THE lp_dropdown
+  LIVE-SWITCH MERGE (the switch path omitted the neighbor merge its own comment
+  promised) + SH1_PORT.md re-pinned to the measured truth; the branch's own resync
+  was DROPPED at merge (main's 23069d7d is the same content + the corpus + 2.zip);
+  parity re-proven on the merge (plain build == PoC, IPC16, CI gates, 2.zip 0 drift).
+
+## 4. THE OPEN ITEMS FOR THE OWNER (the REAL-BUT-UNFIXED ledger)
+1. Main still carries the wrong glass_abr B+F/2 (either w87-raster or w87-weather has
+   the identical min(31,B+F) fix — merge one) + the rotX spin-mag fix (w87-weather
+   only) + the OT-bucket fix + the acid/smoke ABR-1 passes render B+F/2 on main today.
+2. The DR0100 z10 vcam convergence gap (pre-existing, model-side, same class as the
+   documented R1/SU0203-z17 gap).
+3. The twins' corpora need the SPU0301 tvNoise refresh (w87-tvfix's finding) + the
+   wallpaper twin's fireTex sync (the primary's queue).
+4. The w82-camsys 9-commit verdict is in w87-e2-cams.md (nothing landed here — the
+   verification wave's scope was the branches' own commits).
+5. The sh1_smoke.c:274-class UBSANs are FIXED on w87-raster (the 2 residual sites);
+   main still carries them.
+6. dms_crosscheck's default asset path (R3) + the CDN-provenance gaps (THRCF3.TIM,
+   SU_GLB.PLM not_found) in w87-g2-ripperg.md.
+7. The map6_s03 SITAI_NE sound QUESTION (w87-f-anims.md) + the ufo driver port note.
+8. The w87-h camtrack Q-2 (hand-authored mismatched fixCam divergence — declared
+   design, product question) + the fixCam resolve flare fix (landed on w87-cams).
