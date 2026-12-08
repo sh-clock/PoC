@@ -61,11 +61,16 @@ def parse_tim(data):
     if not (flag & 0x08):
         raise ValueError("TIM has no CLUT")
     off = 8
-    (blen,) = struct.unpack_from("<I", data, off)
-    cw, ch = struct.unpack_from("<HH", data, off + 12)
+    # PsyQ TIM block header (verbatim, the acid extractor's proven layout
+    # — TimFile/lm.ksy agree): len(4) x(2) y(2) w(2) h(2) = 12 bytes, then
+    # the data.  The old `off + 12` read took (cw, ch) from the FIRST TWO
+    # CLUT ENTRIES (offsets 20/22 are the block's DATA, not its header), so
+    # the VERBATIM path crashed on every real GLASS.TIM (struct.error) and
+    # had never run — the committed header is the FALLBACK sheet.
+    (blen, _cx, _cy, cw, ch) = struct.unpack_from("<IHHHH", data, off)
     clut = []
     for r in range(ch):
-        clut.append(list(struct.unpack_from("<%dH" % cw, data, off + 20 + r * cw * 2)))
+        clut.append(list(struct.unpack_from("<%dH" % cw, data, off + 12 + r * cw * 2)))
     off = 8 + blen
     pw, ph = struct.unpack_from("<HH", data, off + 8)
     pix_off = off + 12
@@ -76,7 +81,10 @@ def parse_tim(data):
         for w in words:
             row += [w & 0xF, (w >> 4) & 0xF, (w >> 8) & 0xF, (w >> 12) & 0xF]
         pixels.append(row)
-    return pixels, clut, cw * 4, ph
+    # the image width is the IMAGE block's halfword width * 4 (pw), NOT the
+    # CLUT block's cw*4 (the fire extractor's twin bug — see the fix note
+    # there; this file only passed its gate by coincidence 16*4 == 64).
+    return pixels, clut, pw * 4, ph
 
 
 def emit(idx, clut, note, out_path):

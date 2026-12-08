@@ -132,6 +132,11 @@ def main():
         f.write(" * Ground truth (decomp lens_flare.c): sprites are POLY_FT4 tpage 44/76\n")
         f.write(" * sampling BG_ETC sheet windows with CLUT rows at VRAM (192,5/6/7)\n")
         f.write(" * NTSC. Core 64x64 clut+6; streaks 32x32 clut+5; ghosts 64x64 clut+7\n")
+        # V44 A-1 (sh1_fx_pass.c:266-279 draws ghost3 with sprAbr 2): tpage 76
+        # = 0b1001100, ABR bits 5-6 = 2 = SUBTRACTIVE B-F — the one non-44/45
+        # tpage in the flare chain (lens_flare.c:481 + swanstation gpu_types.h).
+        # The pre-V44 text ("All SemiTrans mode-1.") regenerated over the
+        # corrected committed header — keep the two in sync (stale = bug).
         f.write(" * (+ghost3 64x64 clut+6 tpage 76). All SemiTrans mode-1 except ghost3\n")
         f.write(" * (tpage 76) = ABR 2 (B-F).\n")
         f.write(" * ==================================================================== */\n")
