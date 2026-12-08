@@ -7442,7 +7442,7 @@ PASS (the 1.44.0-1.46.0 bumps bot-legal; the tag gaps remain the primary's).
 - Regression: `--cam-dump` CSV + `--shot` PNG on APU0002 BYTE-IDENTICAL to
   a stashed-main rebuild (the ovr change touches nothing when cut==NULL).
 
-## 4. REMAINS (the findings file's §7 — bounded, ordered)
+## 4. REMAINS (the findings file's §7 — bounded, ordered) [W87-g: that findings file was an uncommitted fleet_w80/ session artifact — never committed to any branch (no ref carries it; git fsck finds no dangling blob; the workspace survives only as the Dec-6 recovery briefings), so this §4 IS the survives-at-head record of its §7]
 - ANM skeletal playback (BonesInit/BonesUpdate + Play* + the status
   tables) — blocked on the CHARA GLTF exports (§5 bone-index binding);
   until then the chara track is CSV-audited only.
@@ -7452,7 +7452,7 @@ PASS (the 1.44.0-1.46.0 bumps bot-legal; the tag gaps remain the primary's).
 
 # SESSION W80 (branch w80-camfix, relaunch) — THE D3 ER TWO-FAMILY BINDING, SOLVED FROM THE MAP-LOAD EVIDENCE + THE FIXED-ANGLE POLICY AUDIT (the owner's "some are perfect, I recognize them but others are still wrong", round 4)
 
-## 1. THE MECHANISM (the full evidence: fleet_w80/camfix_d3_findings.md)
+## 1. THE MECHANISM (the full evidence: fleet_w80/camfix_d3_findings.md) [W87-g: dead pointer — that file is an uncommitted session artifact, unrecoverable from any branch; §§1-4 of this entry are the survives-at-head record]
 - The camera table rides the ACTIVE overlay (s_MapOverlayHdr.cameraPaths,
   map/map.h:554 @0x3CC); the ROOM GRID is per-TAG (WorldMap_MakeGrid scans the
   file table for TAG+xxzz IPDs, world/map.c:386-424) — and BOTH MapType_ER and
@@ -7670,7 +7670,9 @@ superseded; wallpaper#90 + lively#37 (the twin W76 wave — engine TUs byte-veri
   vw_calc.c:412-423), V s16 Q8 (formats/model.h:55-56), H=224 (data.h), OFX=OFY=0 world
   path (SetGeomOffset only in the light save/restore), sf=1/lm=0 (the shipped COP2 words
   0x4A180001/0x4A280030 verified in libgte .text).
-- THE WIRING (b0c2914): the GTE path is the --ps1 DEFAULT raster transform
+- THE WIRING (d53d912c33 [W87-g: this entry's original "(b0c2914)" was the
+  fleet's board SHA, never pushed — the landed wiring is d53d912c33; see the
+  W80-b/c backfill entry below]): the GTE path is the --ps1 DEFAULT raster transform
   (transform_item2 + the 6 world-point sites: snow/streak/splash/fire/TV/water strips);
   --modern float stays bit-identical (primary-verified 0-px on 3 rooms); the baked-GLB
   anchor split (local verts + Q8 anchor, MAC-invariant); the W77 behind-camera sentinel
@@ -7851,3 +7853,368 @@ emission files; evidence input/w86/p321_interaction.json)
 - The wallpaper/lively twin corpora still carry the stale pre-W79/pre-D3 GLBs (the
   primary's twin resync queue) — this PR's emission fixes ride the PoC corpus; the
   twins re-emit at their resync.
+
+# SESSION W80-b/c (backfilled W87-g from the git objects — the fleet landing was never recorded) — THE GTE FIXED-POINT TRANSFORM: THE TU + THE WIRING (the RTPS/UNRDivide verbatim port becomes the --ps1 default raster path)
+
+## 0. THE RECORD GAP THIS CLOSES
+The W81-a7 corrigendum (above, "THE GTE LANDING ... HAS NO RECORD") established at
+the audit head 5d3bd97: no WORKLOG entry, zero sh1_gte mentions in any repo .md,
+the release notes v33.118-v33.121 silent, and the board's GTE SHAs (b0c2914
+wiring, 89dca07 TU branch push) nonexistent in the history. W87-g re-verified:
+`git cat-file -t b0c2914` / `git cat-file -t 89dca07` both fail at every ref; no
+w80-gte* branch exists (the pushed W80-wave branches are w80-camfix/w80-clut480i/
+w80-corpus/w80-mapdatarun/w80-water only); each landing message exists exactly
+ONCE in the object database (`git log --all --grep`) — the fleet's branch
+originals were never pushed, the content was committed fresh onto main (the same
+pattern the W81-audit and W82 waves repeated; see the W82 entry's §1 proof).
+This entry is the missing record, reconstructed from the commits themselves.
+
+## 1. THE LANDINGS (two DIRECT first-parent commits on main — no PR, no merge)
+- 267388c671 "W80-b GTE TU: sh1_gte.c/sh1_gte.h — the RTPS fixed-point vertex
+  transform (UNRDivide + RTPS verbatim, swanstation gte.cpp cited step-by-step),
+  + the decomp-verified RT/TR/V/H/OFX-OFY Q-format findings in the header;
+  unity-include between sh1_env.c and sh1_billboard.c; no wiring yet (next
+  step)". Author GTE_B_Agent_w80 <gte-agent@w80.local>, AuthorDate 2026-12-05
+  15:47:44, CommitDate 17:55:01, parent fe2428c (the v33.117 bump). 5 files,
+  +355/-10: src/sh1_gte.c +208 (new), src/sh1_gte.h +128 (new; the Q-format
+  findings), Makefile + Makefile.mingw (the TU lists), src/fog_poc.c +1 (the
+  unity include — the 26th unity component per the W81-a7 count).
+- d53d912c33 "W80-c GTE wiring: the fixed-point transform becomes the --ps1
+  raster path" — the full message carries the wiring spec: gte_build_view (RT =
+  the s16 Q12 (1.3.12) view rotation conjugated to engine axes, camQ8 = the
+  camera on the Q8 world grid vw_main.c:59-61, H = geomScreenH = 112*proj[1][1]
+  engine px == SetGeomScreen(224) at the shipped fov 53.1301, with the
+  enginePixScale (fb_w/320, fb_h/224) lattice decision — SXY2 stays on the
+  console's own 320x224 grid, mapped to --res AFTER the transform);
+  gte_compose_view (VERBATIM Vw_CoordToWorldAndViewMatrices vw_calc.c:412-423 +
+  Vw_MultiplyAndTransformMatrix :264-280 — gte_ldclmv/gte_rtir/gte_stclmv with
+  clamp16 at every entry, the s32 t through the 16-bit IRs, the console's own
+  128 m wrap kept); the baked-GLB ANCHOR SPLIT (the ripper bakes R*local + t +
+  map-offset into WORLD verts ipd2gltf.py:5688-5693 while the console feeds
+  LOCAL s16 verts + the world offset in the s32 coord t map.c:1416-1417 —
+  direct s16 casts wrap: anchor OFF, THRF9FD t=4 degenerates to cmp=0/far=
+  23623 of 23709 — so baked items split at a per-item Q8-grid anchor, the MAC
+  invariant, with the item rotation float-folded into the feed; + the W80-a2
+  far pre-cull + the W80-a4 s16 tin window); the W77 SENTINEL RESOLUTION (the
+  float behind-camera stretch sentinel REPLACED on the GTE path by the natural
+  SZ3=0 -> UNR 0x1FFFF -> PushSXY-clamp outcome — the HP00FF t=4 dump's 745
+  behind verts showed the sentinel's edge-pinning drawing a PHANTOM lavender
+  wedge the console arithmetic does not draw; the sentinel stays --modern
+  only); gte_rtps_world (snow particle.c:2024-2032, streak tail+head
+  :2780-2795, splash corners :2905-2932, fire fire.c:280-284/396-400, TV
+  corners map4_s03.c:1290-1302, water strips water.c:626-629 + droplets
+  :404-419). Author Z User, AuthorDate 17:51:45, CommitDate 17:55:01 (the same
+  second as the TU — the two landed together), parent 267388c671. 3 files,
+  +863/-42: src/sh1_render.c +669, src/sh1_water.c +202, src/sh1_main.c +34.
+- PLACEMENT: both sit on main's first-parent chain between fe2428c (v33.117,
+  12:14:14) and 9627ec6 (the v33.118 bump, 17:55:17) — the landing shipped in
+  v33.118 (git tag --contains: v33.118 is the first tag on both). The
+  release-notes silence is consistent with the note generator's PR-merge-only
+  diet: this landing had no PR (direct commits), like the W81-audit fixes
+  93c47c2/94289f2/d76b6f8/91633129 that followed it the next morning.
+- THE COMMIT'S OWN VERIFICATION BLOCK (d53d912c33's body, quoted): the
+  FOGPOC_GTECMP per-vertex differential at t=4 on the game cameras (THRF9FD
+  camdat / DR01FE --fixcam 1 zone 13 / HP00FF --fixcam 0 zone 26): maxDx
+  2/4/1, maxDy 1/2/1, avg |dx| 0.54/0.69/0.69 px, eq 89.5/63.7/70.7% of the
+  well-conditioned set (the by-design divergent sets counted separately:
+  behind 794/939/764, warp 352/130/64, near 355/483/172, far 9958/3284/6518);
+  the pixel diff vs main HEAD t=4 320x224: --modern IDENTICAL on all three
+  rooms (0 px), --ps1 THRF9FD 14.24% / DR01FE 0.43% / HP00FF 21.25% (the
+  sentinel-resolution wedge dominating) + VLM-inspected magnified crops
+  (same geometry/textures/lighting, 1-3 px offsets); the 8-room ps1 sanity
+  batch all rc=0. (The W80 SESSION §1 :7663-7681 carries the same numbers
+  in the primary's summary form.)
+
+## 2. THE PATH AT HEAD (what the wiring became)
+- --ps1 is the DEFAULT raster path: opts.ps1 = 1 (sh1_main.c:1466, "PSX wobble
+  ON by default (v7)"); --ps1/--wobble and --modern/--no-wobble force it
+  (:1647-1657, the W80-c comment: the toggle switches the whole pipeline);
+  --modern keeps the legacy float mvp/NDC path bit-identical.
+- The per-vertex RTPS: sh1_gte_rtps (sh1_gte.c:148-209) — Sx = UNR(H,SZ3)*IR1 +
+  OFX, stored TRUNCATING ((int32_t)(sx >> 16), sh1_gte.c:206-207, no +0x8000
+  rounding — the in-code note :200-202) then PushSXY-clamped [-1024,1023]
+  (:140-145), on the 320x224 console lattice (H engine px, sh1_render.c:
+  340-349; enginePixScale fields :12-14, set at sh1_main.c:4036/:4055).
+- gte_snap_screen (the float floorf snap + the w9 absolute saturation window
+  x [-864,1183]/y [-912,1135], sh1_render.c:89-108) survives on the --modern
+  float path only (the call at :1030 sits inside the !G legacy branch).
+
+## 3. THE VERIFICATION STATE (the W81 audit + the landed fixes)
+- W81-a1 TU: verbatim PASS — the 818-case unit sanity, make 0/0 (the W81-a7
+  record above).
+- W81-a2 wiring: --ps1 DEFAULT-ON + --modern byte-identical PASS. The found
+  defects ALL LANDED on main via b0f570a (2026-12-06 06:28:01, the
+  audit/w81-gte-render-path head, +123/-18 over sh1_render.c/sh1_water.c):
+  F1 HIGH the gte_rtps_world anchor uninit read (sh1_render.c:397-421 at
+  5d3bd97; gcc -O2 hid it, ASAN proved it at :418; O0-vs-O2 output delta 2005
+  px on DR0000 t1 — fixed by the anchor-first loop order; post-fix
+  O0==O1==O2==O3 = 0 px on all test cases); F2 MED the map5_s00 water-RIPPLE
+  sites left float under --ps1 (waterRipple ships in DR0000/DR01FE/DR0100/
+  DRFD00 — routed through the GTE path, delta confined to the water band,
+  52 px rows 128-138 on DR0000; non-ripple rooms byte-identical); F3 MED the
+  hostile float->int cast family (the v2 fold into the float; 140001 brute-
+  forced cases value-identical in range; corpus 16/16 renders byte-identical).
+- The W80 SESSION entry §1 above (:7663-7681) describes the same landing and
+  cites "THE WIRING (b0c2914)" — the board's dead branch SHA, corrected in
+  place by W87-g to the landed d53d912c33.
+
+## 4. THE REMAINS
+- The release-notes silence (v33.118-v33.121) is external to the repo (GitHub
+  release bodies) — not fixable in-repo; this entry is the in-repo record.
+- The twins' GTE WIRING stays open (the W80 §3 record: the W79 twins sync
+  carried the GTE TU copies only — the twin-repo commits "wallpaper 8b34f9c +
+  lively 5a60bcd3" are quoted from that record; they live in the twin repos,
+  not in this object database).
+
+# SESSION W82 (backfilled W87-g from the git objects) — THE PER-TICK CAMERA RUNTIME (`--vcam`) + THE GLASS PARTICLE FAMILY (the W80 remains items 1 + 3, part one)
+
+## 0. THE RECORD GAP
+The W80 SESSION remains list said "CamSys: the w80-camsys2 verification +
+wiring (the port + findings are committed)" — but w80-camsys2 was NEVER pushed
+(no such ref exists at any remote), and the Dec-6 recovery briefings that
+survive at fleet_w80/briefing_camsys.md say why: "a prior agent's 79KB
+src/sh1_vcam.c port + sh1_scene.c wiring was LOST to a sandbox reap (never
+committed) — you must redo it". The redo landed as W82 (vcam + glass) with no
+WORKLOG entry; this is it.
+
+## 1. THE W82 vcam RUNTIME — COMMITTED TWICE (branch + main), TREE-IDENTICAL
+- 938e83ea39ea9182080ee1a5cb14fcc4c19287cf — branch w82-camsys HEAD (the only
+  commit past its base): "W82: the per-tick camera runtime (vcExecCamera + the
+  spring/velocity follow + the hysteresis road selection + the angle
+  smoothing) — src/sh1_vcam.c (1969 lines, the decomp verbatim) + the --vcam
+  mode + the GLB camera-zone parse into the VC_ROAD_DATA structs". Author Z
+  User, AuthorDate/CommitDate 2026-12-06 08:55:30, parent 46d3c4c (the
+  W81-audit PR-#317-#319 merge line). That base line is itself the re-committed
+  twin of the main line: the four W81-audit commits exist in PATCH-IDENTICAL
+  pairs (branch vs main — b987c91≡93c47c2, 28daec7≡94289f2, 86565cb≡d76b6f8,
+  f0714f1≡91633129, proven by `git patch-id --stable`), and the two lines' base
+  trees at 46d3c4c vs 91633129 are IDENTICAL (0 diff entries over `git ls-tree
+  -r`).
+- a7f08136f11166886161a4b9387a16e712105b64 — the main-side landing: SAME
+  message, SAME AuthorDate (08:55:30), CommitDate 08:56:06, parent 91633129
+  (the main-line W81 audit cleanup). RE-LAND PROOF: both commits carry the
+  IDENTICAL tree object 0da92494cea87ce45087816aa9b404168ceba536 (`git show -s
+  --format=%T`) — byte-identical content, only the parent (hence the SHA)
+  differs. Shipped in v33.125 (the bump dbb76c8 at 08:56:21).
+- CONTENT (8 files, +2444/-4): src/sh1_vcam.c +1969 (111,269 B; the header
+  spells the structure: A the fixed-point helpers, B the libgte primitives the
+  decomp links but does not ship, C the vw_calc.c spring/velocity + angle
+  family verbatim, D the vc_main.c system in vcExecCamera call order, E the
+  PoC runtime glue — Harry from the camdat track or --vcam-harry/--vcam-face,
+  the GLB SH1X.cameras.zones road table, the engine matrix -> glTF camera
+  pose, the per-tick lens flare read; the file's own banner names "W82, branch
+  w82-camsys"), src/sh1_vcam.h +252, src/sh1_main.c +120 (the --vcam CLI
+  family), src/sh1_scene.c +67 (the zone parse into VC_ROAD_DATA),
+  src/sh1_preview.c +27, src/fog_poc.c +5, Makefile + Makefile.mingw (the TU).
+  The header also names the convergence harness "tools/tests/
+  vcam_convergence.py" — a STALE citation: that file was never committed
+  (git log --all on the path is empty at every ref; same class as the
+  CAMERA_SYSTEM.md --vcam section below).
+
+## 2. THE W82 GLASS FAMILY — ALSO COMMITTED TWICE, PATCH-IDENTICAL
+- c2890f4fa7abc2ad3e63ecca2ae77f776a0bbe3b — branch w82-glass HEAD (parent
+  a7f0813): "W82 glass: the GLASS particle family (src/maps/common/particles/
+  glass.c, MAP0_S01 + MAP7_S01) — src/sh1_glass.c + src/glass_tim_data.h +
+  tools/extract_glass_tim.py, the --glass/--no-glass CLI, the envEffects
+  'Glass' gate, the render post-pass (the fire blit with sheet 1 / the GLASS
+  sheet / ABR-1)". Author z <z@localhost>, AuthorDate/CommitDate 09:23:01.
+- f3496461edc29cc5c5a9e2a6c37609d7a5f03d0d — the main-side landing (parent
+  dbb76c8 = a7f0813 + the v33.125 bump), same message, same AuthorDate,
+  CommitDate 09:23:39; PATCH-IDENTICAL (`git patch-id --stable` equal; the
+  only tree delta vs c2890f4 is the parent's version.txt bump). Shipped in
+  v33.126 (the bump 574cc3a at 09:23:57).
+- CONTENT (12 files, +1206/-12): src/sh1_glass.c +567 (the verbatim glass.c
+  port — the BREAK EVENT sharedFunc_800CCB8C_0_s01: the cafe Air Screamer
+  crash MAP0_S01 map0_s01_events.c:688/:701 steps 15/17 + the Nowhere window
+  MAP7_S01 map7_s01_2.c:962; the shard physics + the pane/disc geometry),
+  glass_tim_data.h +84, tools/extract_glass_tim.py +203, src/sh1_main.c +116
+  (--glass/--no-glass), src/sh1_scene.c +77 (the envEffects gate),
+  src/sh1_water.c +96, src/sh1_render.c +49 (the post-pass blit),
+  src/sh1_platform.c +6, src/sh1_preview.c +9, src/fog_poc.c +3.
+- The branch line then folded into the corpus main by e2819b2 "Merge
+  origin/main (the version bumps) into the W82 corpus main" (2026-12-06
+  09:56:44; parents 0b188b3 corpus batch 8-partial + 574cc3a) — main's
+  first-parent runs through the corpus side; the vcam+glass line is the
+  merged-in side. v33.127 (de357af) is the next bump.
+
+## 3. THE VERIFICATION STATE
+- Both W82 commit messages are one-liners (no embedded verification body);
+  the recorded verification verdict on the vcam port is the W84-a corrections
+  entry below (three real bug classes found + fixed + the camtrack 30/30).
+- The W86-c entry above (:7849-7852) records the live-runtime stance: a live
+  --vcam consumer re-arbitrates per tick from the verbatim zones (the
+  rd-only-candidate note).
+- Nothing in the W86 wave audited sh1_vcam.c itself: PR #321 (7370747) fixed
+  the SETTLED TOOL (tools/camera_roads.py — the SELF_VIEW far-watch + the
+  MARGE arbitration + the CLAMP order), not the runtime.
+
+## 4. THE REMAINS (at head)
+- docs/CAMERA_SYSTEM.md has NO --vcam section, although src/sh1_main.c:2300-
+  2302 cites it ('docs/CAMERA_SYSTEM.md "The per-tick runtime (--vcam)"') — a
+  stale citation; the section was never written (grep vcam docs/
+  CAMERA_SYSTEM.md = 0 hits at head).
+- MODES_GUIDE.md documents none of the W82-W84 modes (--vcam/--glass/--acid/
+  --smoke/--far-watch/--door-rail).
+
+# SESSION W83 (backfilled W87-g from the git objects) — THE ACID + SMOKE PARTICLE FAMILIES (the W80 remains item 3, part two)
+
+## 0. THE RECORD GAP / THE LANDING
+The W80 SESSION remains said "Particles: the GLASS/BLOOD/EF/ACID families
+(branch w80-particles growing)" — w80-particles was never pushed (no such
+ref); the families landed as W82 glass (above) + W83 acid/smoke (here), with
+no WORKLOG entry.
+- 34c5361e13938c03f0f55ce46e5c8b6d4861d811 — branch w83-acid-smoke HEAD
+  (parent de357af, the v33.127 bump on the post-e2819b2 corpus main): "W83:
+  the ACID (acid.c — the MAP4_S03/MAP4_S05 blood globs) + SMOKE (smoke.c —
+  the MAP1_S01 hand-statue / MAP6_S04 parasite) particle families — the
+  verbatim spawn/advance/draw + the TIM sheets + the --acid/--smoke CLI + the
+  envEffects overlay gates + the post-pass blits". Author Z User, AuthorDate/
+  CommitDate 2026-12-06 23:51:20. NOT re-committed — merged whole: 317b827
+  (2026-12-07 00:24:28, "Merge W83: the ACID + SMOKE particle families",
+  parents de357af + 34c5361) brings the branch head onto main.
+- CONTENT (16 files, +1898/-6): src/sh1_acid.c +502 (the verbatim acid.c port
+  — the Twinfeeler/Floatstinger spit: spawn from the head bone at the player,
+  twinfeeler.c:2282-2294 / floatstinger.c:457/:485; the D_800C4418 config,
+  the ballistic globs), src/sh1_smoke.c +472 (the verbatim smoke.c port — the
+  MAP1_S01 hand-statue chemical fumes (map1_s01.c:238-252) + the MAP6_S04
+  parasite; the sharedData_800DEE50_1_s01 config), acid_tim_data.h +149,
+  smoke_tim_data.h +120, tools/extract_acid_tim.py +196, tools/
+  extract_smoke_tim.py +188, input/BLD.TIM + input/BLOOD.TIM (the shipped TIM
+  sheets), src/sh1_scene.c +157 (the envEffects gates), src/sh1_main.c +51
+  (--acid/--smoke), src/sh1_render.c +37 (the post-pass blits),
+  src/sh1_platform.c +12, src/sh1_preview.c +13, src/fog_poc.c +3.
+- Shipped in v33.128 (the bump 15de606 at 00:25:14).
+
+## 1. THE VERIFICATION STATE
+- The W86-c ASAN/UBSAN battery above (:7839-7842) records the one residual
+  this family carries at head: the PRE-EXISTING sh1_smoke.c:274 negative-shift
+  UBSAN report — "the verbatim smoke.c port" — identical on the origin GLBs
+  (outside that audit's scope; still open).
+
+# SESSION W84 (backfilled W87-g from the git objects) — THE THREE W82 PORT CORRECTIONS + THE FAR-WATCH (the look button) + THE THROUGH-DOOR RAIL (the W80 remains item 1, closed)
+
+## 0. THE LANDINGS (branch w84-farwatch-door, merged whole — no re-commit)
+- 4c1e345a3962bf08b47bf5c0ed12ce7ce79fe624 (parent 34c5361, the W83 head):
+  "W84-a: three W82 port corrections in src/sh1_vcam.c" — (1) Q12_MULT's
+  shift is ARITHMETIC (the port shifted the unsigned word: every negative
+  product read ~2^20 high — Q12_MULT(1360,-1000) gave 1048243 instead of
+  -333, the FIX_ANG watch target landed 4096 m off the camera on any yaw
+  with a negative sine, and the through-door offset_forward term would have
+  been wrong on every default-branch tick); (2) Q12_ANGLE_FROM_Q8 is
+  (s8)angle << 4 (the Q12-Q8 shift difference, not 8 — the port folded every
+  table fix_ang onto a multiple of 256: FIX_ANG 337.5/296.72 deg read as
+  0/67.5 deg); (3) vcam_pose_from_matrix: the glTF axis map is right=S*X,
+  up=-(S*Y), back=-(S*Z) with S=diag(1,-1,-1) — the port negated the z sign
+  of every column (a mirrored, det -1 frame the Shepperd extract cannot
+  read) and fed the Q12 (4096-scaled) matrix un-normalized, so every --vcam
+  render aimed off its watch target (the W69 watch projected to ndc
+  (-5.2,-0.8) instead of (0,0)); the eye position was never affected.
+  VERIFIED (per the message): the W69 convergence eye unchanged (53.0, 4.25,
+  53.1875); the HP0001 zone-18 FIX_ANG watch target now (20.5078, 0.3477,
+  -59.0352) vs the W69 fixedAngles watch (20.5116, 0.3443, -59.0365) (the Q8
+  angle grid rounding) and its look4 lies on that ray; camtrack harness
+  30/30. Author Z User, 2026-12-07 00:11:12. src/sh1_vcam.c only, +29/-8
+  (the fixed macros at :57 (Q12_ANGLE_FROM_Q8) / :77-79 (vc_q12_mult) +
+  the pose columns at :1841-1843 of the landed file).
+- bf8daa51515386d9c1f2075278c862ca4d8b7acf (branch HEAD, parent 4c1e345):
+  "W84: the FAR-WATCH (the look button — vcMakeFarWatchTgtPos +
+  vcRetFarWatchRate + the watch-y clamp) + the THROUGH-DOOR RAIL
+  (vcMakeIdealCamPosForThroughDoorCam + the rail params + the per-map-type
+  offsets + the setCameraRail event data) in the --vcam runtime". 2026-12-07
+  00:24:10. 4 files, +417/-35: src/sh1_vcam.c +251/-35, src/sh1_main.c +176
+  (the CLI: --far-watch 0..1 [--far-watch-t s] = the Pad_ButtonHeldBind(view)
+  held state; --door-rail [N] = arm the Nth setCameraRail map event of the
+  GLB's SH1X.mapData, game_sys_states.c:646-653 -> SysFlag_SetCameraRail ->
+  vcSetCameraUseWarp -> vcSetFirstCamWork vc_util.c:51), src/sh1_mapdata.c
+  +19 (sh1x_mapdata_floor_at — the walkable-floor probe standing in for
+  Collision_SurfaceGet's floorHeight; the rail start = the feet height - 1.95
+  m, vc_main.c:849), src/sh1_vcam.h +6 (vcam_set_map_type — Map_TypeGet for
+  the runtime: the ER2/HP/HU vs-the-rest rail constants + the self-view
+  restricted zones).
+- MERGED whole: c2f97d9 (2026-12-07 00:24:28, "Merge W84: the far-watch (the
+  look button) + the through-door rail in the --vcam runtime", parents
+  317b827 + bf8daa5). Shipped in v33.128 (with the W83 merge — the same bump
+  15de606).
+
+## 1. THE STATE AT HEAD
+- NOTHING after bf8daa5 has touched src/sh1_vcam.c (`git log bf8daa5..main --
+  src/sh1_vcam.c` is empty): the runtime at head is exactly W82 + W84-a +
+  W84.
+- The W86-b audit (PR #321, 7370747) corrected the SETTLED TOOL's far-watch/
+  SELF_VIEW math (tools/camera_roads.py + the 4 GLB re-emissions; the ER01FC
+  z64 SELF_VIEW watch (62.8438, 0.85, 139.0) -> (64.6437, 0.8, 139.0)) — the
+  tool, NOT this runtime; no runtime-side far-watch defect is on record.
+- CONTEXT (the same evening's unrecorded window): the W85 corpus merges
+  follow on main's first-parent — dc19138 "Merge W85 corpus batches 8-11 +
+  batch 12 partial" (parents c2f97d9 + 0901390 = the w85-corpus head),
+  a161b93 the local batch-12 partial, 1cfa56b the bump merge; v33.129
+  (26eee36). Their per-batch records live in the batch commit messages +
+  corpus_recipe.md (the corpus line was already recorded as launched in the
+  W80 §3).
+
+# SESSION W87-g (branch w87-worklog, agent W87_g_WorklogFold) — THE DOCUMENTATION FOLD (closing the W81-audit declared gap: the missing session records)
+
+## 0. WHAT THIS SESSION DID (docs only — no code touched)
+- BACKFILLED the four missing session entries above, from the git objects
+  only: W80-b/c (the GTE landing 267388c671 + d53d912c33), W82 (the vcam
+  runtime 938e83e/a7f0813 + the glass family c2890f4/f349646), W83 (the
+  acid+smoke family 34c5361, merged 317b827), W84 (the three vcam
+  corrections 4c1e345 + the far-watch/door-rail bf8daa5, merged c2f97d9).
+  Every SHA cited was verified with git cat-file -t; the re-lands proven by
+  object identity — 938e83e ≡ a7f0813 (the SAME tree 0da92494cea87ce45087
+  816aa9b404168ceba536), c2890f4 ≡ f349646 (patch-id equal), and the four
+  W81-audit branch/main pairs likewise (patch-id equal; the base trees
+  identical).
+- FIXED AUDIT.md:157 (the W8-era wobble row): "round-to-nearest via the
+  +0x8000 pre-shift" + "default OFF" were stale vs the W80 GTE path — the row
+  now describes the landed path (the truncating (int32_t)(sx >> 16) +
+  PushSXY [-1024,1023] clamp of sh1_gte.c:200-207/:140-145, DEFAULT ON since
+  v7 at sh1_main.c:1466 with --ps1/--modern at :1647-1657, the console 320x224
+  lattice + the enginePixScale fb_w/320 / fb_h/224 AFTER-transform mapping of
+  sh1_render.c:12-14/:340-349, gte_snap_screen now --modern-only at :1030).
+  The :158 affine-UV row's "default OFF per the task" tail fixed the same
+  way. The AUDIT-v7 corrections-table row (:44) is left untouched — it is the
+  historical v7-wave record.
+- ANNOTATED the dead evidence paths IN PLACE (line-count-preserving edits):
+  WORKLOG:7445 (the DMS entry's REMAINS header pointing at "the findings
+  file's §7") and WORKLOG:7455 (the D3 entry's MECHANISM header pointing at
+  fleet_w80/camfix_d3_findings.md) now say the findings files are uncommitted
+  session artifacts, unrecoverable from any branch. RECOVERY ATTEMPTED AND
+  EXHAUSTED: no ref carries either file (searched every ref's tree), the
+  object database has no dangling blobs (git fsck --lost-found empty), and
+  the on-disk workspace /home/z/my-project/fleet_w80/ survives only as the
+  Dec-6 recovery-wave launch kit (batch.sh + briefing_camsys.md/
+  briefing_particles.md/briefing_water.md — no findings files, no worktrees).
+  CUTSCENE_LOADER_DESIGN.md:7-8 was already annotated by d76b6f8 (the
+  W81-audit record-truths commit) and needs nothing further.
+- FIXED the dead-SHA citation: the W80 SESSION §1 line ":THE WIRING
+  (b0c2914)" corrected in place to the landed d53d912c33 with the note that
+  b0c2914 was the board's never-pushed branch SHA (verified nonexistent at
+  every ref, as 89dca07 for the TU).
+
+## 1. THE PROVENANCE PATTERN THIS RECORD DOCUMENTS
+The W80-W84 waves landed work in three ways, all now on record: (a) direct
+first-parent commits on main with no branch at all (the GTE landing; the
+W81-audit fixes) — the fleet's board SHAs never existed in the repo; (b) a
+pushed branch PLUS a patch-identical main-side re-commit (the W82 vcam
+938e83e/a7f0813 and glass c2890f4/f349646) — the branch originals survive at
+their refs, the main line carries the re-commits; (c) plain merges (the W83
+317b827 and W84 c2f97d9 — the branch head IS the landing). Any future audit
+resolving a board SHA should try: git cat-file -t <sha>; then the message
+grep (git log --all --grep); then tree/patch-id identity between candidates.
+
+## 2. THE REMAINS (after this fold)
+- The release-notes silence v33.118-v33.121 (external GitHub release bodies —
+  the generator only saw PR merges; not fixable in-repo).
+- docs/CAMERA_SYSTEM.md's missing "The per-tick runtime (--vcam)" section —
+  cited by src/sh1_main.c:2300-2302 but never written.
+- MODES_GUIDE.md lacks the W82-W84 modes (--vcam/--glass/--acid/--smoke/
+  --far-watch/--door-rail).
+- The W86-a/b/d audit pieces have no WORKLOG entries either (their records
+  live in the PR-#320/#321/#323 merge commits + the W86-c entry's §0; out of
+  this fold's declared scope — the W81 audit named only the GTE/W82-W84
+  sessions and the dead paths).
+- The twins' GTE wiring + DMS TU + mapData TU + corpus resync (the W80 §4
+  remains item 6, unchanged).
+- sh1_smoke.c:274 negative-shift UBSAN (the verbatim-port class; the W86-c
+  record).
