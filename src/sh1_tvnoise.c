@@ -1234,7 +1234,8 @@ static void sh1x_anims_reset(Sh1x *sx) {
  * sin; wrong texture, wrong blend, no depth gate.) Screen extents: ±24
  * in the 320-wide frame, ±48 in the 224-high frame (W1-15). */
 static void fx_water_glint_blit(Frame *fb, int px0, int py0,
-                                int r0, int g0, int b0) {
+                                int r0, int g0, int b0,
+                                int quantize, int dither) {
     float scaleX = (float)fb->w / 320.0f;
     float scaleY = (float)fb->h / 224.0f;
     int x0 = (int)(fb->w / 2) + (int)((px0 - 24) * scaleX);
@@ -1284,9 +1285,20 @@ static void fx_water_glint_blit(Frame *fb, int px0, int py0,
             unsigned idx = (unsigned)(g_drWaveIdx[tv][tu] & 0xFu);
             unsigned short tc = g_drWaveClut[1][idx];
             uint8_t *p = fb->rgb + pi * 3;
-            int Fr = ((int)(tc & 31u) * r0) >> 7;
-            int Fg = (int)(((tc >> 5) & 31u) * g0) >> 7;
-            int Fb = (int)(((tc >> 10) & 31u) * b0) >> 7;
+            /* W88-h (item 8, dither): the modulated foreground through
+             * the ordered dither LUT (swanstation gpu_sw_backend.cpp:
+             * 133-139) before the ABR-1 add — the glint is a textured
+             * non-raw polygon with DTE ON like every engine prim. */
+            int Fr, Fg, Fb;
+            if (quantize) {
+                Fr = quantize8(((int)(tc & 31u) * r0) >> 4, dither, xx, yy) >> 3;
+                Fg = quantize8((int)(((tc >> 5) & 31u) * g0) >> 4, dither, xx, yy) >> 3;
+                Fb = quantize8((int)(((tc >> 10) & 31u) * b0) >> 4, dither, xx, yy) >> 3;
+            } else {
+                Fr = ((int)(tc & 31u) * r0) >> 7;
+                Fg = (int)(((tc >> 5) & 31u) * g0) >> 7;
+                Fb = (int)(((tc >> 10) & 31u) * b0) >> 7;
+            }
             int rr5 = (p[0] >> 3) + Fr; if (rr5 > 31) rr5 = 31;
             int gg5 = (p[1] >> 3) + Fg; if (gg5 > 31) gg5 = 31;
             int bb5 = (p[2] >> 3) + Fb; if (bb5 > 31) bb5 = 31;
@@ -2244,10 +2256,10 @@ static void fx_light_overlap_under(Frame *fb, const Renderer *R,
                 y3 = OV_PY(g_fxOv.py[i + 1][j + 1]);
             fx_blit_gouraud_tri(fb, x0, y0, g_fxOv.ringCol[i],
                                 x1, y1, g_fxOv.ringCol[i],
-                                x2, y2, g_fxOv.ringCol[i + 1], 2, -1.0f);
+                                x2, y2, g_fxOv.ringCol[i + 1], 2, -1.0, R->opts.ps1, R->dither);
             fx_blit_gouraud_tri(fb, x1, y1, g_fxOv.ringCol[i],
                                 x2, y2, g_fxOv.ringCol[i + 1],
-                                x3, y3, g_fxOv.ringCol[i + 1], 2, -1.0f);
+                                x3, y3, g_fxOv.ringCol[i + 1], 2, -1.0, R->opts.ps1, R->dither);
         }
     }
     /* the 16 F4 border edges: (ring3 j, ring3 j+1, border j,
@@ -2267,10 +2279,10 @@ static void fx_light_overlap_under(Frame *fb, const Renderer *R,
             int x3 = OV_PX(edgePts[j + 1][0]),   y3 = OV_PY(edgePts[j + 1][1]);
             fx_blit_gouraud_tri(fb, x0, y0, g_fxOv.ringCol[3],
                                 x1, y1, g_fxOv.ringCol[3],
-                                x2, y2, g_fxOv.ringCol[3], 2, -1.0f);
+                                x2, y2, g_fxOv.ringCol[3], 2, -1.0, R->opts.ps1, R->dither);
             fx_blit_gouraud_tri(fb, x1, y1, g_fxOv.ringCol[3],
                                 x2, y2, g_fxOv.ringCol[3],
-                                x3, y3, g_fxOv.ringCol[3], 2, -1.0f);
+                                x3, y3, g_fxOv.ringCol[3], 2, -1.0, R->opts.ps1, R->dither);
         }
     }
     #undef OV_PX
@@ -2295,7 +2307,7 @@ static void fx_light_overlap_fans(Frame *fb, const Renderer *R,
         fx_blit_gouraud_tri(fb, cX, cY, g_fxOv.fanCol,
                             OV_PX(g_fxOv.px[0][j]), OV_PY(g_fxOv.py[0][j]),
                             black, OV_PX(g_fxOv.px[0][j + 1]),
-                            OV_PY(g_fxOv.py[0][j + 1]), black, 1, -1.0f);
+                            OV_PY(g_fxOv.py[0][j + 1]), black, 1, -1.0, R->opts.ps1, R->dither);
     }
     #undef OV_PX
     #undef OV_PY

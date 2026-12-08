@@ -216,7 +216,7 @@ static void fx_blit_water_quad(Frame *fb, const int sx[4], const int sy[4],
                                const unsigned short tile[32][32],
                                int u0, int v0, int u1, int v1,
                                int primR, int primG, int primB, int abr,
-                               float depthM) {
+                               float depthM, int quantize, int dither) {
     /* v37 (W1-5): depthM = the prim's own projected depth in meters (<0 =
      * no gate). The engine OT-inserts every water prim at its own bucket
      * ((zQ8+128)>>3, map5_s00.c:166) — occluded by nearer opaque
@@ -298,9 +298,22 @@ static void fx_blit_water_quad(Frame *fb, const int sx[4], const int sy[4],
              * the 0x0000 hole first (W87-A — see the banner)            */
             unsigned short tc = tile[v][u];
             if ((tc & 0x7FFF) == 0) continue;
-            int fr = ((int)(tc & 31u) * primR) >> 7;
-            int fg = ((int)((tc >> 5) & 31u) * primG) >> 7;
-            int fbv = ((int)((tc >> 10) & 31u) * primB) >> 7;
+            /* W88-h (item 8, dither): the engine's water prims are
+             * textured non-raw polygons drawn with DTE ON (dtd=1 on every
+             * SetDrawMode; GsInitGraph2 dith=1 at boot), so the modulated
+             * foreground goes through the ordered dither LUT BEFORE the
+             * ABR blend (swanstation gpu_sw_backend.cpp:133-139) — the
+             * same W79 form as the snow/rain/fire blitters. */
+            int fr, fg, fbv;
+            if (quantize) {
+                fr  = quantize8(((int)(tc & 31u) * primR) >> 4, dither, px, py) >> 3;
+                fg  = quantize8(((int)((tc >> 5) & 31u) * primG) >> 4, dither, px, py) >> 3;
+                fbv = quantize8(((int)((tc >> 10) & 31u) * primB) >> 4, dither, px, py) >> 3;
+            } else {
+                fr  = ((int)(tc & 31u) * primR) >> 7;
+                fg  = ((int)((tc >> 5) & 31u) * primG) >> 7;
+                fbv = ((int)((tc >> 10) & 31u) * primB) >> 7;
+            }
             if (fr > 31) fr = 31;
             if (fg > 31) fg = 31;
             if (fbv > 31) fbv = 31;
@@ -361,7 +374,8 @@ static unsigned short sh_wspr_texel(int clutRow, int u, int v) {
 static void fx_blit_wsheet_q4(Frame *fb, const int sx[4], const int sy[4],
                               int clutRow, int u0, int v0, int u1, int v1,
                               const int cr[4], const int cg[4],
-                              const int cb[4], float depthM) {
+                              const int cb[4], float depthM,
+                              int quantize, int dither) {
     int mnx = sx[0], mxx = sx[0], mny = sy[0], mxy = sy[0];
     for (int i = 1; i < 4; i++) {
         if (sx[i] < mnx) mnx = sx[i];
@@ -453,12 +467,20 @@ static void fx_blit_wsheet_q4(Frame *fb, const int sx[4], const int sy[4],
             int pb = (int)((double)cb[ai] +
                     (double)(cb[1] - cb[ai]) * a +
                     (double)(cb[ci] - cb[ai]) * b + 0.5);
-            int fr = ((int)(tc & 31u) * pr) >> 7;
-            int fg = (int)(((tc >> 5) & 31u) * pg) >> 7;
-            int fbv = (int)(((tc >> 10) & 31u) * pb) >> 7;
-            if (fr > 31) fr = 31;
-            if (fg > 31) fg = 31;
-            if (fbv > 31) fbv = 31;
+            /* W88-h (item 8, dither): same LUT form as the water quad. */
+            int fr, fg, fbv;
+            if (quantize) {
+                fr  = quantize8(((int)(tc & 31u) * pr) >> 4, dither, px, py) >> 3;
+                fg  = quantize8((int)(((tc >> 5) & 31u) * pg) >> 4, dither, px, py) >> 3;
+                fbv = quantize8((int)(((tc >> 10) & 31u) * pb) >> 4, dither, px, py) >> 3;
+            } else {
+                fr = ((int)(tc & 31u) * pr) >> 7;
+                fg = (int)(((tc >> 5) & 31u) * pg) >> 7;
+                fbv = (int)(((tc >> 10) & 31u) * pb) >> 7;
+                if (fr > 31) fr = 31;
+                if (fg > 31) fg = 31;
+                if (fbv > 31) fbv = 31;
+            }
             uint8_t *p = fb->rgb + pi * 3;
             int orr = (p[0] >> 3) + fr; if (orr > 31) orr = 31;
             int ogg = (p[1] >> 3) + fg; if (ogg > 31) ogg = 31;
@@ -482,12 +504,12 @@ static void fx_blit_wsheet_q4(Frame *fb, const int sx[4], const int sy[4],
 static void fx_blit_wsheet_ft4(Frame *fb, const int sx[4], const int sy[4],
                                int clutRow, int u0, int v0, int u1, int v1,
                                int primR, int primG, int primB,
-                               float depthM) {
+                               float depthM, int quantize, int dither) {
     const int cr[4] = { primR, primR, primR, primR };
     const int cg[4] = { primG, primG, primG, primG };
     const int cb[4] = { primB, primB, primB, primB };
     fx_blit_wsheet_q4(fb, sx, sy, clutRow, u0, v0, u1, v1,
-                      cr, cg, cb, depthM);
+                      cr, cg, cb, depthM, quantize, dither);
 }
 
 /* v39: the WATER-sheet GT4 blit — per-corner GOURAUD colors (the strip
@@ -501,9 +523,10 @@ static void fx_blit_wsheet_ft4(Frame *fb, const int sx[4], const int sy[4],
 static void fx_blit_wsheet_gt4(Frame *fb, const int sx[4], const int sy[4],
                                int clutRow, int u0, int v0, int u1, int v1,
                                const int cr[4], const int cg[4],
-                               const int cb[4], float depthM) {
+                               const int cb[4], float depthM,
+                               int quantize, int dither) {
     fx_blit_wsheet_q4(fb, sx, sy, clutRow, u0, v0, u1, v1,
-                      cr, cg, cb, depthM);
+                      cr, cg, cb, depthM, quantize, dither);
 }
 
 /* v39: project one school-water world point with the MESH pipeline
@@ -828,7 +851,8 @@ static void sh1x_school_water_draw(Frame *fb, const Renderer *R,
                                     * the far-edge gate, not the plain
                                     * own depth (the v37 gate under-
                                     * occluded: near-side only).          */
-                                   sh_water_ot_gate(avgZ, 0x100));
+                                   sh_water_ot_gate(avgZ, 0x100),
+                                   R->opts.ps1, R->dither);
             }
         }
     }
@@ -1065,7 +1089,8 @@ static void sh1x_school_water_draw(Frame *fb, const Renderer *R,
          * old v37 gate fed the plain own depth (under-occlusion).     */
         fx_blit_wsheet_ft4(fb, sxq, syq, 0, u0, vv0, u1, vv0 + v17D,
                            br, br, br,
-                           sh_water_ot_gate((float)f160 / 256.0f, 0x100));
+                           sh_water_ot_gate((float)f160 / 256.0f, 0x100),
+                           R->opts.ps1, R->dither);
     }
 }
 
@@ -1283,7 +1308,8 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                     fx_blit_water_quad(fb, sxq, syq, tile,
                                        8 * mj, 8 * mi, 8 * mj + 7, 8 * mi + 7,
                                        brt, 0, 0, 1,
-                                       sh_water_ot_gate(dsum * 0.25f, 128));
+                                       sh_water_ot_gate(dsum * 0.25f, 128),
+                                       R->opts.ps1, R->dither);
                                        /* mesh: tpage 43 = ADD; prim color
                                        (field_160, 0, 0) r-only — map5_s00.c:
                                        223-224 (v32.3 audit fix: g was brt) */
@@ -1379,7 +1405,8 @@ static void sh1x_water_fx_draw(Frame *fb, const Renderer *R,
                                     * engine OT bucket (zQ8+128)>>3 (map5_s00.
                                     * c:167) — the 0.5 m far-shift's far
                                     * edge, not the plain own depth.       */
-                                   sh_water_ot_gate(dsum * 0.25f, 128));
+                                   sh_water_ot_gate(dsum * 0.25f, 128),
+                                   R->opts.ps1, R->dither);
             }
             if (getenv("FOGPOC_WATERDBG")) {
                 fprintf(stderr, "WATERDBG sel=%d t[]=", sel);
@@ -3639,12 +3666,13 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 if (fp->kind == 2)
                     fx_water_glint_blit(fb, fp->x[0], fp->y[0],
                                         fp->c[0][0], fp->c[1][0],
-                                        fp->c[2][0]);
+                                        fp->c[2][0], R->opts.ps1, R->dither);
                 else
                     fx_blit_gouraud_tri(fb, fp->x[0], fp->y[0], fp->c[0],
                                        fp->x[1], fp->y[1], fp->c[1],
                                        fp->x[2], fp->y[2], fp->c[2],
-                                       fp->kind, fp->depthM);
+                                       fp->kind, fp->depthM,
+                                       R->opts.ps1, R->dither);
             }
             continue;
         }

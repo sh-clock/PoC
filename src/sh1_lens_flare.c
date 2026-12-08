@@ -124,7 +124,7 @@ static void fx_blit_sprite_quad(
     Frame *fb, int x0, int y0, int x1, int y1, int x2, int y2, int x3, int y3,
     const unsigned char *idx_plane, int sw, int sh,
     const unsigned short clut[16], int primR, int primG, int primB,
-    float zGate, int sprAbr) {
+    float zGate, int sprAbr, int quantize, int dither) {
     /* rasterize the (possibly rotated) sprite quad: affine UV via edge
      * walk — same approach as raster_tri but on the sprite plane, in
      * PoC pixels (engine px scale fb->w/320).
@@ -247,11 +247,32 @@ static void fx_blit_sprite_quad(
             unsigned short entry = clut[idxv];
             if (entry == 0x0000) continue;       /* PS1 punch-through hole */
             int t5r = entry & 31, t5g = (entry >> 5) & 31, t5b = (entry >> 10) & 31;
-            /* texel modulated by prim color (F = min(31, T5*C>>7)) — the
-             * engine's flat-color FT4 rule, as snow_blit_flake          */
-            int fr = (t5r * primR) >> 7; if (fr > 31) fr = 31;
-            int fg = (t5g * primG) >> 7; if (fg > 31) fg = 31;
-            int fbv = (t5b * primB) >> 7; if (fbv > 31) fbv = 31;
+            /* texel modulated by prim color — the engine's flat-color FT4
+             * rule, as snow_blit_flake. W88-h (item 8, dither): the engine
+             * draws these sprites as textured non-raw polygons with DTE ON
+             * (every SetDrawMode/SetDrawTPage in the decomp passes dtd=1 —
+             * fade.c:37/41, bodyprog_80056D8C.c:117, lens_flare.c:826;
+             * nothing clears it; GsInitGraph2's dith=1 sets it at boot,
+             * draw.c:38), so the GPU quantizes the modulated foreground
+             * through the ordered dither LUT (swanstation gpu_sw_backend.
+             * cpp:133-139: s_dither_lut[dy][dx][(T5*C8)>>4] =
+             * clamp5((F8+D)>>3); gpu_types.h:207 DITHER_MATRIX) BEFORE the
+             * ABR blend — the same W79 form the snow/rain/fire blitters
+             * (sh1_render.c) already use. The plain >>7 stays for the
+             * non-quantize (modern) path.                        */
+            int fr, fg, fbv;
+            if (quantize) {
+                fr  = quantize8((t5r * primR) >> 4, dither, px, py) >> 3;
+                fg  = quantize8((t5g * primG) >> 4, dither, px, py) >> 3;
+                fbv = quantize8((t5b * primB) >> 4, dither, px, py) >> 3;
+            } else {
+                fr = (t5r * primR) >> 7;
+                fg = (t5g * primG) >> 7;
+                fbv = (t5b * primB) >> 7;
+                if (fr > 31) fr = 31;
+                if (fg > 31) fg = 31;
+                if (fbv > 31) fbv = 31;
+            }
             size_t pi = (size_t)py * fb->w + px;
             if (zGate > 0.0f && fb->z && fb->z[pi] < zGate)
                 continue;              /* V42 C-2: the occluded branch */
@@ -294,7 +315,7 @@ static void fx_blit_sprite_quad(
 static void fx_blit_gouraud_tri(Frame *fb, int x0, int y0, const int c0[3],
                                 int x1, int y1, const int c1[3],
                                 int x2, int y2, const int c2[3], int semi,
-                                float depthM) {
+                                float depthM, int quantize, int dither) {
     /* v37 (W1-5): depthM = the prim's OT bucket depth in meters (<0 = no
      * gate); the engine OT-sorts these prims (bucket 641/639 — they are
      * occluded by any NEARER opaque geometry); the PoC painter walk
@@ -351,7 +372,13 @@ static void fx_blit_gouraud_tri(Frame *fb, int x0, int y0, const int c0[3],
                 int ci = (int)(dv < 0 ? dv - 0.5 : dv + 0.5);   /* round */
                 if (ci < 0) ci = 0;
                 if (ci > 255) ci = 255;
-                int f5 = ci >> 3;
+                /* W88-h (item 8, dither): the untextured gouraud path runs
+                 * the u8 color through the SAME dither LUT (swanstation
+                 * gpu_sw_backend.cpp:144-150 — the flat-color ShadePixel
+                 * s_dither_lut[dy][dx][color_r] = clamp5((C8+D)>>3)); the
+                 * old plain >>3 was the D=0 entry only. */
+                int f5 = quantize ? quantize8(ci, dither, xx, yy) >> 3
+                                  : (ci >> 3);
                 if (semi == 1) {
                     int b5 = p[ch] >> 3;
                     int o5 = b5 + f5;          /* tpage 32 ABR 01: ADDITIVE */
