@@ -1618,7 +1618,8 @@ typedef struct {
     int sheet;                            /* W82: 0 = FIRE sheet, 1 = GLASS sheet
                                              * (g_glassTexIdx / g_glassTexClut[16],
                                              * the 64x64 shard grid; the blend is
-                                             * the glass tpage's ABR-1 = B + F/2)
+                                             * the glass tpage's ABR-1 = B + F —
+                                             * the W87-D correction)
                                              * W83: 2 = the ACID sheet (g_acidTexIdx /
                                              * g_acidTexClut[clutRow], the BLOOD.TIM
                                              * 2x2 glob grid, 2 clut rows), 3 = the
@@ -1646,13 +1647,22 @@ static inline int fire_abr(int b5, int f5, int mode) {
     if (r > 31) r = 31;
     return r;
 }
-/* W82 (glass): the GLASS prim's blend — its tpage 0x2D carries ABR-1 =
- * B + F/2 (the PSX semi-transparency mode 1; fire_abr's mode 1 is the
- * fire family's own B + F reading and is NOT touched — no fire sprite
- * uses ABR-1, but the glass keeps its exact console mode here). The
- * hardware halves the 5-bit foreground before the saturating add. */
+/* W82 (glass), W87-D CORRECTED: the GLASS prim's blend — its tpage 0x2D
+ * carries ABR-1 = B + F, the PS1 semi-transparency mode 1
+ * (BackgroundPlusForeground — swanstation gpu_types.h:53-60:
+ *   0 HalfBackgroundPlusHalfForeground, 1 BackgroundPlusForeground,
+ *   2 BackgroundMinusForeground, 3 BackgroundPlusQuarterForeground;
+ * the tpage's ABR bits 5-6 = (0x2D >> 5) & 3 = 1, glass.c:276
+ * `*(s32*)&(*poly)->u1 = ... + 0x2D0000`), implemented by the software
+ * GPU as the blargg per-5-bit-channel SATURATING ADD
+ * (gpu_sw_backend.cpp:170-178 — mode 1's carry form == min(31, B5 + F5)).
+ * The W82 port wrote B + F/2 here — that is NOT a PS1 ABR mode (the four
+ * are B/2+F/2, B+F, B-F, B+F/4); nothing on the console halves the
+ * foreground of a mode-1 prim. Fixed to the hardware's own saturating
+ * add (identical to fire_abr's mode-1 branch — kept as its own function
+ * for the W82 sheet's call sites and the acid/smoke mode-1 passes below). */
 static inline int glass_abr(int b5, int f5) {
-    int r = b5 + (f5 >> 1);
+    int r = b5 + f5;
     if (r > 31) r = 31;
     return r;
 }
@@ -1782,9 +1792,9 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
                 ob5 = glass_abr(bp[2] >> 3, fbb);
             } else if (fd->sheet >= 2 && fd->ablend == 1) {
                 /* W83: the acid/smoke dark passes + the smoke puff ride tpage
-                 * 0x2D / 0x2B = ABR-1 = B + F/2 — the console mode 1 (the
-                 * glass blend); their ABR-2 passes (tpage 0x4D) take the
-                 * fire_abr mode-2 B - F branch below */
+                 * 0x2D / 0x2B = ABR-1 = B + F (the saturating add — the
+                 * W87-D glass_abr correction; their ABR-2 passes (tpage
+                 * 0x4D) take the fire_abr mode-2 B - F branch below)     */
                 or5 = glass_abr(bp[0] >> 3, fr);
                 og5 = glass_abr(bp[1] >> 3, fg);
                 ob5 = glass_abr(bp[2] >> 3, fbb);
