@@ -1438,6 +1438,36 @@ _PROP_ANIMS = {
                 "WorldObjects_Add at func_800D7718:551 fires only when "
                 "D_800E0698.field_0 != 0 (engine-fresh master 0 = not "
                 "drawn; --anims-demo seeds master 3)"},
+        # W87-V5: the SPU0301 attach — the TV driver's gate spans BOTH
+        # cells of the TV shop's row: func_800DA3E0 (map4_s03.c:1777-1782)
+        # ticks func_800D7718() while PLAYER_IN_MAP_CHUNK_X(3) ||
+        # PLAYER_IN_MAP_CHUNK_X(4) with PLAYER_IN_MAP_CHUNK_Z(1) — chunk
+        # (3,1) = SPU0301, (4,1) = SPU0401 (the WorldObject pos cell the
+        # entry above attaches to). The vintage tag-manifest emission also
+        # reached SPU0301 (plus SPU0100/SPU03FD — WRONG, no gate there:
+        # SPU0100 is MAP4_S02 (fans, map4_s02.c:158 PLAYER_IN_MAP_CHUNK
+        # (1,0)); SPU03FD is the Z(-3) fence zone, map4_s03.c:1684-1716);
+        # the v36 D_800DB7C8 pos-cell attach kept only SPU0401 and the
+        # df11aa7 corpus refresh dropped SPU0301 with it (regression).
+        {"object": "REF_NEAR", "pos": [164.0, 0.0, 52.0],
+         "rot0": [0, 0, 0], "driver": "tvNoise",
+         "cutsceneOnly": True,
+         "lcgA": 0x7169AC35, "lcgXorA": 0xA547B39E,
+         "lcgB": 0x892D719C, "lcgXorB": 0xC65A4B97,
+         "durationShift": 5, "durationBase": 0x555,
+         "tim": ["TV1.TIM", "TV2.TIM", "TV3.TIM"],
+         "chunkGate": ["3|4", 1], "eventGate": 324,
+         "attachRoom": "SPU0301",
+         "src": "map4_s03.c:1777-1782 (func_800DA3E0: the TV tick "
+                "func_800D7718() runs while PLAYER_IN_MAP_CHUNK_X(3) || "
+                "PLAYER_IN_MAP_CHUNK_X(4), PLAYER_IN_MAP_CHUNK_Z(1) — the "
+                "player in SPU0301's chunk (3,1) drives the TV wall at the "
+                "D_800DB7C8 pose (164,0,52) in the neighbor cell (4,1) = "
+                "SPU0401; the engine loads it as one of the 4 active "
+                "chunks); the driver data as the SPU0401 entry — map4_s03."
+                "c:405-464, 527-595, 696-828, 1252-1409; cutsceneOnly: the "
+                "master gate D_800E0698.field_0 != 0 (func_800D7718:541, "
+                "the WorldObjects_Add at :552)"},
         {"object": "FENCE_HI", "pos": [130.5, 0.0, -93.0],
          "rot0": [0, 0, 0], "driver": "fallOnce",
          "rotLimit": 90.0, "vyMax": 15.0,
