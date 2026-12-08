@@ -1490,6 +1490,21 @@ int main(int argc, char **argv) {
     int glassForced = -1;              /* W82: -1 CLI-silent (--glass / --no-glass) */
     int acidForced = -1;               /* W83: -1 CLI-silent (--acid / --no-acid) */
     int smokeForced = -1;              /* W83: -1 CLI-silent (--smoke / --no-smoke) */
+    /* W87-D: the acid/smoke debug stand-ins the W83 headers document but
+     * never parsed — passing any of them died as "unknown arg". Same
+     * forms as the glass family (--glass-seed/-break/-at). */
+    unsigned acidSeed = 0;             /* 0 = ACID_SEED_DEFAULT (the reset decides) */
+    int acidSeedSet = 0;
+    double acidThrowT = -1.0;          /* --acid-throw (seconds; <0 = the boot-0 default) */
+    double acidEveryT = 0.0;           /* --acid-every (seconds; 0 = once) */
+    int acidAtSet = 0;                 /* --acid-at X,Y,Z (glTF metres) */
+    float acidAt[3] = { 0.0f, 0.0f, 0.0f };
+    int acidToSet = 0;                 /* --acid-to X,Y,Z (glTF metres) */
+    float acidTo[3] = { 0.0f, 0.0f, 0.0f };
+    unsigned smokeSeed = 0;            /* 0 = SMOKE_SEED_DEFAULT */
+    int smokeSeedSet = 0;
+    int smokeAtSet = 0;                /* --smoke-at X,Y,Z (glTF metres) */
+    float smokeAt[3] = { 0.0f, 0.0f, 0.0f };
     unsigned glassSeed = GLASS_SEED_DEFAULT;   /* W82: --glass-seed       */
     double glassBreakT = 0.0;          /* W82: --glass-break (seconds on the tick grid) */
     int glassAtSet = 0;                /* W82: --glass-at X,Y,Z (glTF metres, debug) */
@@ -2024,6 +2039,118 @@ int main(int argc, char **argv) {
                 return 1;
             }
             fireSeed = (unsigned)n;
+        }
+        /* ---- W87-D: the W83 family's documented debug CLI (the missing
+         * parse — the options errored as unknown). Forms follow the
+         * glass/fire families: strict numeric validation. ---- */
+        else if (!strcmp(a, "--acid-seed") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            unsigned long n = strtoul(v, &end, 0);
+            if (end == v || *end != '\0') {
+                fprintf(stderr, "bad --acid-seed (not a number: '%s')\n", v);
+                return 1;
+            }
+            acidSeed = (unsigned)n; acidSeedSet = 1;
+        }
+        else if (!strcmp(a, "--acid-throw") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            double d = strtod(v, &end);
+            if (end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
+                fprintf(stderr, "bad --acid-throw (must be a finite >= 0 number of seconds: '%s')\n", v);
+                return 1;
+            }
+            acidThrowT = d;
+        }
+        else if (!strcmp(a, "--acid-every") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            double d = strtod(v, &end);
+            if (end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
+                fprintf(stderr, "bad --acid-every (must be a finite >= 0 number of seconds: '%s')\n", v);
+                return 1;
+            }
+            acidEveryT = d;
+        }
+        else if ((!strcmp(a, "--acid-at") || !strcmp(a, "--acid-to")) && i + 1 < argc) {
+            /* three glTF metres, comma- or space-separated (the --cam form) */
+            float v[3];
+            int nv = 0;
+            const char *q = argv[++i];
+            for (int k = 0; k < 3; k++) {
+                char *end = NULL;
+                double d = strtod(q, &end);
+                if (end == q || !isfinite(d)) break;
+                v[k] = (float)d;
+                nv++;
+                q = end;
+                while (*q == ',' || *q == ' ') q++;
+            }
+            if (nv < 3) {
+                /* the space-separated argv form: --acid-at X Y Z */
+                while (nv < 3 && i + 1 < argc) {
+                    char *end = NULL;
+                    double d = strtod(argv[++i], &end);
+                    if (end == argv[i] || *end != '\0' || !isfinite(d)) {
+                        fprintf(stderr, "bad %s (expect X,Y,Z glTF metres)\n", a);
+                        return 1;
+                    }
+                    v[nv++] = (float)d;
+                }
+            }
+            if (nv < 3) {
+                fprintf(stderr, "bad %s (expect X,Y,Z glTF metres)\n", a);
+                return 1;
+            }
+            if (a[7] == 'a') {                 /* --acid-at */
+                for (int k = 0; k < 3; k++) acidAt[k] = v[k];
+                acidAtSet = 1;
+            } else {                           /* --acid-to */
+                for (int k = 0; k < 3; k++) acidTo[k] = v[k];
+                acidToSet = 1;
+            }
+        }
+        else if (!strcmp(a, "--smoke-seed") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            unsigned long n = strtoul(v, &end, 0);
+            if (end == v || *end != '\0') {
+                fprintf(stderr, "bad --smoke-seed (not a number: '%s')\n", v);
+                return 1;
+            }
+            smokeSeed = (unsigned)n; smokeSeedSet = 1;
+        }
+        else if (!strcmp(a, "--smoke-at") && i + 1 < argc) {
+            float v[3];
+            int nv = 0;
+            const char *q = argv[++i];
+            for (int k = 0; k < 3; k++) {
+                char *end = NULL;
+                double d = strtod(q, &end);
+                if (end == q || !isfinite(d)) break;
+                v[k] = (float)d;
+                nv++;
+                q = end;
+                while (*q == ',' || *q == ' ') q++;
+            }
+            if (nv < 3) {
+                while (nv < 3 && i + 1 < argc) {
+                    char *end = NULL;
+                    double d = strtod(argv[++i], &end);
+                    if (end == argv[i] || *end != '\0' || !isfinite(d)) {
+                        fprintf(stderr, "bad --smoke-at (expect X,Y,Z glTF metres)\n");
+                        return 1;
+                    }
+                    v[nv++] = (float)d;
+                }
+            }
+            if (nv < 3) {
+                fprintf(stderr, "bad --smoke-at (expect X,Y,Z glTF metres)\n");
+                return 1;
+            }
+            for (int k = 0; k < 3; k++) smokeAt[k] = v[k];
+            smokeAtSet = 1;
         }
         else if (!strcmp(a, "--snow-seed") && i + 1 < argc) {
             /* V41 audit (E-8): the NULL-endptr strtoul accepted trailing
@@ -3934,7 +4061,16 @@ int main(int argc, char **argv) {
     /* ---- W83: the ACID particle family (acid.c — the MAP4_S03 Twinfeeler
      * / MAP4_S05 Floatstinger blood globs). Gated on the overlay binding
      * (SH1X.env.overlay -> the verbatim acid config); --acid forces it on
-     * for the overlay (the test-render switch), --no-acid forces it off. */
+     * for the overlay (the test-render switch), --no-acid forces it off.
+     * W87-D: the debug stand-in CLI now reaches the reset (the documented
+     * --acid-seed/-throw/-every/-at/-to of the sh1_acid.c header). */
+    if (acidSeedSet) g_acidSeed = acidSeed;
+    if (acidThrowT >= 0.0) g_acidThrowT = acidThrowT;
+    g_acidEveryT = acidEveryT;
+    g_acidAtSet = acidAtSet;
+    for (int c = 0; c < 3; c++) g_acidAt[c] = acidAt[c];
+    g_acidToSet = acidToSet;
+    for (int c = 0; c < 3; c++) g_acidTo[c] = acidTo[c];
     acid_init(&A.acid, sc.sh1x.acidOverlay);
     A.acid.enabled = sc.sh1x.acidOverlay >= 0;
     if (acidForced >= 0) A.acid.enabled = acidForced && sc.sh1x.acidOverlay >= 0;
@@ -3943,7 +4079,12 @@ int main(int argc, char **argv) {
            sc.sh1x.acidOverlay == 0 ? "MAP4_S03" : sc.sh1x.acidOverlay == 1 ? "MAP4_S05" : "none",
            A.acid.count, g_acidTexSrc ? "SH1X.acidTex" : "acid_tim_data.h");
     /* ---- W83: the SMOKE particle family (smoke.c — the MAP1_S01 hand
-     * statue / the MAP6_S04 parasite cutscene). --smoke/--no-smoke force. */
+     * statue / the MAP6_S04 parasite cutscene). --smoke/--no-smoke force.
+     * W87-D: the debug stand-in CLI now reaches the reset (the documented
+     * --smoke-seed/-at of the sh1_smoke.c header). */
+    if (smokeSeedSet) g_smokeSeed = smokeSeed;
+    g_smokeAtSet = smokeAtSet;
+    for (int c = 0; c < 3; c++) g_smokeAt[c] = smokeAt[c];
     smoke_init(&A.smoke, sc.sh1x.smokeOverlay);
     A.smoke.enabled = sc.sh1x.smokeOverlay >= 0;
     if (smokeForced >= 0) A.smoke.enabled = smokeForced && sc.sh1x.smokeOverlay >= 0;
