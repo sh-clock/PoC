@@ -37,18 +37,28 @@ for y in range(H):
             row.append((w >> (k * 4)) & 0xF)
     px.append(row)
 
+# v45 contract: the arrays are the compiled-in DEFAULTS that the
+# SH1X.envEffects.waterRefract extras block OVERRIDES AT LOAD
+# (src/sh1_scene.c:1408-1417 writes g_drWaveIdx/g_drWaveClut) — they
+# must stay NON-const.  The old generator emitted `static const` (the
+# v32 form), so a regen broke the build and reverted the v45 header;
+# the emitted header now matches the committed src/dr_wave_data.h
+# byte-for-byte (regen is idempotent).
 out = []
-out.append('/* v32: DR_WAVE.TIM (input/, md5-identical to test_assets/dr_rip)')
-out.append(' * — the sewer water tile, VERBATIM')
+out.append('/* v32: DR_WAVE.TIM (gamefiles/TIM) — the sewer water tile, VERBATIM')
 out.append(' * pixel data. Upload (engine): s_FsImageDesc D_800A908C')
 out.append(' * {tPage 13, u 0, v 0, clut (224,0)} (screen/data.c:118 NTSC);')
 out.append(' * left 64x64 = the func_8008E5B4 scroll source; clut row 0 = the')
-out.append(' * WATER_CLUT (224,0) grayscale ramp used by the two scroll polys. */')
-out.append('static const unsigned char g_drWaveIdx[64][128] = {')
+out.append(' * WATER_CLUT (224,0) grayscale ramp used by the two scroll polys.')
+out.append(' * v45: NON-const — these arrays are the compiled-in DEFAULTS (the')
+out.append(' * authentic TIM bytes); the SH1X.envEffects.waterRefract extras block')
+out.append(' * (the v45 GLBs — the same bytes, b64) overrides them at load, the same')
+out.append(' * contract as water_tim_data.h/g_waterTexIdx. */')
+out.append('static unsigned char g_drWaveIdx[64][128] = {')
 for y in range(H):
     out.append('    {' + ','.join('%d' % v for v in px[y]) + '},')
 out.append('};')
-out.append('static const unsigned short g_drWaveClut[2][16] = {')
+out.append('static unsigned short g_drWaveClut[2][16] = {')
 for r in range(2):
     vals = []
     for c in range(16):
