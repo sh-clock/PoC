@@ -132,7 +132,8 @@ def main():
         f.write(" * Ground truth (decomp lens_flare.c): sprites are POLY_FT4 tpage 44/76\n")
         f.write(" * sampling BG_ETC sheet windows with CLUT rows at VRAM (192,5/6/7)\n")
         f.write(" * NTSC. Core 64x64 clut+6; streaks 32x32 clut+5; ghosts 64x64 clut+7\n")
-        f.write(" * (+ghost3 64x64 clut+6 tpage 76). All SemiTrans mode-1.\n")
+        f.write(" * (+ghost3 64x64 clut+6 tpage 76). All SemiTrans mode-1 except ghost3\n")
+        f.write(" * (tpage 76) = ABR 2 (B-F).\n")
         f.write(" * ==================================================================== */\n")
         f.write("#ifndef FOG_POC_FLARE_TIM_DATA_H\n#define FOG_POC_FLARE_TIM_DATA_H\n\n")
         for name, (u0, v0, u1, v1) in wins.items():

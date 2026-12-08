@@ -283,6 +283,12 @@ static void fx_blit_sprite_quad(
  * reverse insertion order), so the ring's semi G4/G3 pair renders with
  * ABR 01 = B+F saturating 5-bit (v32.2 fix — was (B5+F5)>>1, a full mode
  * wrong; pixel re-verified after the change). semi=0: opaque REPLACE.
+ * W87-B: semi=2 = ABR 10 (2) SUBTRACTIVE B5-F5 clamp 0 — the LIGHT
+ * OVERLAY's rings/edges (light_overlap.c:84-85: tpages[0] =
+ * getTPageN(0, BlendMode_Subtractive, 0, 0), AddPrim'd to org[1] whose
+ * chain the rings/edges follow; the per-channel saturating B5-F5
+ * clamp 0 = the same ABR-2 rule as the flare ghost-3 tpage 76 and the
+ * DR_WAVE sprite tpage 45/76 bits, swanstation gpu_types.h:56-57).
  * Engine quad split = GPU tris (v0,v1,v2)+(v1,v2,v3). Colors are the
  * engine's u8 tuples.                                              */
 static void fx_blit_gouraud_tri(Frame *fb, int x0, int y0, const int c0[3],
@@ -346,10 +352,17 @@ static void fx_blit_gouraud_tri(Frame *fb, int x0, int y0, const int c0[3],
                 if (ci < 0) ci = 0;
                 if (ci > 255) ci = 255;
                 int f5 = ci >> 3;
-                if (semi) {
+                if (semi == 1) {
                     int b5 = p[ch] >> 3;
                     int o5 = b5 + f5;          /* tpage 32 ABR 01: ADDITIVE */
                     if (o5 > 31) o5 = 31;
+                    p[ch] = (uint8_t)((o5 << 3) | (o5 >> 2));
+                } else if (semi == 2) {
+                    /* W87-B: ABR 10 (2) SUBTRACTIVE — B5-F5 clamp 0 (the
+                     * light-overlay rings/edges)                        */
+                    int b5 = p[ch] >> 3;
+                    int o5 = b5 - f5;
+                    if (o5 < 0) o5 = 0;
                     p[ch] = (uint8_t)((o5 << 3) | (o5 >> 2));
                 } else {
                     p[ch] = (uint8_t)((f5 << 3) | (f5 >> 2));

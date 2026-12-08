@@ -3887,6 +3887,13 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
      * before the brightness overlay (the engine draws the water
      * particles in the env-effect dispatch, over geometry). */
     sh1x_water_fx_draw(fb, R, cam);
+    /* W87-B: the LIGHT OVERLAY under stage — the 48 subtractive G4
+     * rings + the 16 F4 border edges (engine org[1], light_overlap.c:
+     * 368-387 under the tpages[0] SUBTRACTIVE DR) — painted OVER the
+     * flare's front-OT sprites and the water fx (the engine's bucket-1
+     * chain draws them after the sprites), UNDER the brightness G4
+     * and the additive fans (bucket 0). */
+    fx_light_overlap_under(fb, R, cam);
     if (getenv("FOGPOC_FXDBG"))
         fprintf(stderr, "[fx] field_0=%d lensFlareInt=%d lightModeGate=%d "
                 "fi=%d spotInt=%d nowRate=%d tgt=%d sync=%d angZ=%d scrL=(%d,%d,%d)\n",
@@ -3919,6 +3926,11 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
             rgb[i * 3 + 2] = (uint8_t)((b << 3) | (b >> 2));
         }
     }
+    /* W87-B: the LIGHT OVERLAY fan stage — the 16 additive G3 fans
+     * (engine org[0] under the tpages[1] ADDITIVE DR — the bucket-0
+     * TAIL of the OT walk: painted LAST, over everything incl. the
+     * brightness G4, light_overlap.c:351-360). */
+    fx_light_overlap_fans(fb, R, cam);
     /* ---- W80 (MapDataRun): the SH1X.mapData debug overlay ----------------
      * ON TOP of everything (a debug layer — the trigger rects / speed
      * zones / map points / spawn instances at the decomp world positions;
