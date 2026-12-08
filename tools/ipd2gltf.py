@@ -2112,7 +2112,7 @@ _PROP_ANIMS = {
                 "sym.map7_s02.txt:405"},
         # ---- the nowhere elevator doors (6; the same shared set that
         # map7_s01's levitating-door cutscene slides) — the SHARED
-        # elevator slide code is compiled in (map7_s02_2.c:3153 include)
+        # elevator slide code is compiled in (map7_s02_2.c:3111 include)
         # and IS invokable here: map event [153] (map_events.c:1444-1451,
         # TouchObbFacing+Button at mapPoint 23 (-102.5,-59.5) — right at
         # the doors at -100.9/0/-60.9, map7_s02/map_points.h:158-164)
@@ -2131,14 +2131,14 @@ _PROP_ANIMS = {
          "speed": 0.35, "accel": 0.8, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 14-16 (shared code, "
-                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3153; "
+                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3111; "
                 "invoked by map event [153] — TouchObbFacing+Button at "
                 "mapPoint 23 (-102.5,-59.5) → eventParam 42 = "
                 "sharedFunc_800D15F0_3_s01 (map_events.c:1444-1451, "
                 "header.c:71); vz resets to -60.9 on exit "
                 "(shared default :385-391))",
          "slideSign": "-vz (i=0, even)",
-         "src": "map7_s02_2.c:3507, 3681-3687 (add chunks (-1,-1)/"
+         "src": "map7_s02_2.c:3465, 3681-3687 (add chunks (-1,-1)/"
                 "(-3,-2)), sharedFunc_800D15F0_3_s01.h:331-365, "
                 "map7_s02.h:109"},
         {"object": "DR1R_HID", "pos": [-100.9, 0.0, -60.9],
@@ -2146,42 +2146,42 @@ _PROP_ANIMS = {
          "speed": 0.35, "accel": 0.8, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 14-16 (shared code, "
-                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3153; "
+                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3111; "
                 "invoked by map event [153] — TouchObbFacing+Button at "
                 "mapPoint 23 (-102.5,-59.5) → eventParam 42 = "
                 "sharedFunc_800D15F0_3_s01 (map_events.c:1444-1451, "
                 "header.c:71); vz resets to -60.9 on exit "
                 "(shared default :385-391))",
          "slideSign": "+vz (i=1, odd)",
-         "src": "map7_s02_2.c:3508, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3466, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         {"object": "DR3L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 2, "axis": "z",
          "speed": 0.35, "accel": 0.8, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 14-16 (shared code, "
-                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3153; "
+                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3111; "
                 "invoked by map event [153] — TouchObbFacing+Button at "
                 "mapPoint 23 (-102.5,-59.5) → eventParam 42 = "
                 "sharedFunc_800D15F0_3_s01 (map_events.c:1444-1451, "
                 "header.c:71); vz resets to -60.9 on exit "
                 "(shared default :385-391))",
          "slideSign": "-vz (i=2, even)",
-         "src": "map7_s02_2.c:3509, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3467, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         {"object": "DR3R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 3, "axis": "z",
          "speed": 0.35, "accel": 0.8, "resetZ": -60.9,
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 14-16 (shared code, "
-                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3153; "
+                "sharedFunc_800D15F0_3_s01.h:331-365 via map7_s02_2.c:3111; "
                 "invoked by map event [153] — TouchObbFacing+Button at "
                 "mapPoint 23 (-102.5,-59.5) → eventParam 42 = "
                 "sharedFunc_800D15F0_3_s01 (map_events.c:1444-1451, "
                 "header.c:71); vz resets to -60.9 on exit "
                 "(shared default :385-391))",
          "slideSign": "+vz (i=3, odd)",
-         "src": "map7_s02_2.c:3510, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3468, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         {"object": "DR2L_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 4, "axis": "z",
@@ -2189,13 +2189,13 @@ _PROP_ANIMS = {
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 15-16 (shared code, inner set "
                 "i>=4, sharedFunc_800D15F0_3_s01.h:342-355 via "
-                "map7_s02_2.c:3153; invoked by map event [153] — "
+                "map7_s02_2.c:3111; invoked by map event [153] — "
                 "TouchObbFacing+Button at mapPoint 23 (-102.5,-59.5) → "
                 "eventParam 42 = sharedFunc_800D15F0_3_s01 "
                 "(map_events.c:1444-1451, header.c:71); vz resets to "
                 "-60.9 on exit (shared default :385-391))",
          "slideSign": "-vz (i=4, even)",
-         "src": "map7_s02_2.c:3511, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3469, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         {"object": "DR2R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 5, "axis": "z",
@@ -2203,49 +2203,49 @@ _PROP_ANIMS = {
          "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "elevator ride states 15-16 (shared code, inner set "
                 "i>=4, sharedFunc_800D15F0_3_s01.h:342-355 via "
-                "map7_s02_2.c:3153; invoked by map event [153] — "
+                "map7_s02_2.c:3111; invoked by map event [153] — "
                 "TouchObbFacing+Button at mapPoint 23 (-102.5,-59.5) → "
                 "eventParam 42 = sharedFunc_800D15F0_3_s01 "
                 "(map_events.c:1444-1451, header.c:71); vz resets to "
                 "-60.9 on exit (shared default :385-391))",
          "slideSign": "+vz (i=5, odd)",
-         "src": "map7_s02_2.c:3512, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
+         "src": "map7_s02_2.c:3470, 3681-3687, sharedFunc_800D15F0_3_s01.h:"
                 "331-365, map7_s02.h:109"},
         # ---- dagger-room doors (EventFlag_557) ----
         {"object": "DOR1_HID", "pos": [21.15, -0.8, -60.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "dagger-room doors fly open (EventFlag_557 set): "
                 "rotation.vy = Q12_ANGLE(+25deg) at cutscene step 5 "
-                "(map7_s02_2.c:1546); added in chunk (0,-2) only while "
-                "Get(557) (:3593-3600)",
+                "(map7_s02_2.c:1504); added in chunk (0,-2) only while "
+                "Get(557) (:3546-3553)",
          "eventGate": 557, "eventGatePolarity": "set",
          "chunkGate": [0, -2],
-         "src": "map7_s02_2.c:3467 (init 21.15/-0.8/-60.0), 1546, "
-                "3593-3600"},
+         "src": "map7_s02_2.c:3425 (init 21.15/-0.8/-60.0), 1504, "
+                "3546-3553"},
         {"object": "DOR2_HID", "pos": [21.15, -0.1, -60.0],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "dagger-room doors fly open: rotation.vy = "
-                "Q12_ANGLE(+58deg) (map7_s02_2.c:1547); added in chunk "
+                "Q12_ANGLE(+58deg) (map7_s02_2.c:1505); added in chunk "
                 "(0,-2) while Get(557)",
          "eventGate": 557, "eventGatePolarity": "set",
          "chunkGate": [0, -2],
-         "src": "map7_s02_2.c:3468, 1547, 3593-3600"},
+         "src": "map7_s02_2.c:3426, 1505, 3546-3553"},
         {"object": "DOR3_HID", "pos": [21.15, -0.1, -61.5],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "dagger-room doors fly open: rotation.vy = "
-                "Q12_ANGLE(-50deg) (map7_s02_2.c:1548); added in chunk "
+                "Q12_ANGLE(-50deg) (map7_s02_2.c:1506); added in chunk "
                 "(0,-2) while Get(557)",
          "eventGate": 557, "eventGatePolarity": "set",
          "chunkGate": [0, -2],
-         "src": "map7_s02_2.c:3469, 1548, 3593-3600"},
+         "src": "map7_s02_2.c:3427, 1506, 3546-3553"},
         {"object": "DOR4_HID", "pos": [21.15, -0.8, -61.5],
          "rot0": [0, 0, 0], "driver": "cutscene",
          "cutscene": "dagger-room doors fly open: rotation.vy = "
-                "Q12_ANGLE(-15deg) (map7_s02_2.c:1549); added in chunk "
+                "Q12_ANGLE(-15deg) (map7_s02_2.c:1507); added in chunk "
                 "(0,-2) while Get(557)",
          "eventGate": 557, "eventGatePolarity": "set",
          "chunkGate": [0, -2],
-         "src": "map7_s02_2.c:3470, 1549, 3593-3600"},
+         "src": "map7_s02_2.c:3428, 1507, 3546-3553"},
     ],
     "MAP7_S03": [
         {"object": "BIN_HIDE", "pos": [140.0, 0.0, -100.0],
