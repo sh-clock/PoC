@@ -198,6 +198,15 @@ in the `raw` base64 blobs AND as explicit arrays where their layout is known.
    - billboards after the buffer's instances.
 4. OT walk far→near, LIFO within bucket. No z-buffer anywhere.
 
+W87-G note (the GLB-native consumer): the shipped PoC consumer (fog_poc)
+is GLB-NATIVE for steps 2-3 — `glb_walk_node` walks the glTF nodes/
+accessors directly (sh1_sh1x_ot.c) and reads only the WINDOW data from
+`SH1X` (subcell table, modelOrder, modelBuffers AABBs/subchunk ranges,
+ot_base/buffer per node). The rebuild-in-memory steps above are the
+contract for VERBATIM-CONTAINER consumers (other tools that reconstruct
+the IPD/PLM from the raw blobs); `tools/tests/sh1x_roundtrip.py` proves
+the container is a lossless byte-identical IPD+PLM+TIM source for them.
+
 ## v33 additions (S20)
 
 ### `sh1x["env"]` — the room's ORIGINAL environment (optional)
@@ -426,3 +435,47 @@ camtrack Game cameras panel suggests them in two visually separate
 groups — FIXED ANGLES vs MOVING-CAMERA PREVIEWS (one click authors the
 concrete camera + `fixCam`; the preview tracks are named
 `"(moving preview)"`; see `tools/tests/camtrack_fixcam_audit.mjs`).
+
+## W87-G additions (the effect-texture blocks)
+
+### `sh1x["fireTex"]` / `sh1x["glassTex"]` / `sh1x["acidTex"]` / `sh1x["smokeTex"]`
+
+The four effect-family TEXTURE sheets (the waterTex contract, W39: the
+verbatim 4bpp nibble sheet — LOW nibble = even u, row-major from the
+upload origin — plus the CLUT rows the prims address; a missing TIM
+resolves to no block and the consumer's compiled-in fallback sheet
+stands). Emitters `ipd2gltf._room_{fire,glass,acid,smoke}_tex`.
+W87-V3 reconciliation: `fireTex` SHIPS in the Fire rooms on main since
+589c313/d28883b (the VERBATIM 128x136 FIRE.TIM as `SH1X.fireTex` in all
+17 fire rooms / 18 GLBs, byte-faithful to `src/fire_tim_data.h`; the
+engine override gate is `fw >= 128 && fh >= 136`); the branch's old
+192-wide zero-padded shape was DROPPED in favor of main's verbatim-width
+emission. glass/acid/smoke are still absent from the shipped corpus
+(0/288) — refresh in place with `glbs_extras_refresh.py --fx-tex
+--fx-tex-dir DIR` (the four families; fire also has main's narrower
+surgical mode `--fire-tex --tim-root DIR`, Fire rooms only).
+
+| block | TIM | payload | the family gate (build_sh1x) | decomp source |
+|---|---|---|---|---|
+| `fireTex` | FIRE.TIM | the VERBATIM 128x136 sheet (the authentic FIRE.TIM; every fire.c-addressed texel is u 0..127, v 0..135 — the consumer gate `fw >= 128 && fh >= 136`) + the 2 CLUT rows (224,8)/(224,9) | `effectTexFlag` contains Fire (MAP1_S05 Fire&#124;Ef, MAP3_S05/MAP4_S01) | env_effects.c:209-212 (D_800A9094.v=120, pixels → VRAM (832,120)) + fire.c sharedFunc_800CB040/800CB884 (the tier UVs; tpage 0x6D/0x4D/0x0D, clut 0x20E/0x24E) |
+| `glassTex` | GLASS.TIM | the 64x64 sheet (the 4x4 shard grid) + the ONE CLUT row (224,0) (clut 0x000E) | `effectTexFlag == Glass` (MAP0_S01, env row gated !EventFlag_47) OR overlay MAP7_S01 (the Nowhere window-break cutscene reloads the sheet) | env_effects.c:130-135/197-198 (D_800A908C → VRAM (832,0)) + map7_s01_2.c:905 (the cutscene reload) + glass.c:273-280 (the 16x16 cell math, tpage 0x2D) |
+| `acidTex` | BLOOD.TIM | the whole 128x128 sheet + the 2 CLUT rows (224,0)/(224,1) (clut 0x000E/0x004E) | overlay MAP4_S03 (the Twinfeeler-fight load) or MAP4_S05 (env Blood) | map4_s03.c:1840-1849 func_800DA718 (FILE_TIM_BLOOD_TIM → D_800A908C when EventFlag_323 && !325) + env_effects.c:160-162/220-222 + acid.c:142-156/334-364 (the 2x2 glob grid, tpage 0x2D/0x4D) |
+| `smokeTex` | BLD.TIM | the 32x96 REGION only — BLD sheet texels u 224..255, v 160..255 (the three 32x32 puffs) + the ONE CLUT row (304,4) (clut 0x0113) | overlay MAP1_S01 or MAP6_S04 (the smoke family; BLD.TIM is the BOOT-loaded common sheet, nothing reloads at map load) | b_konami.c:43 → env_effects.c:125-128 (FILE_TIM_BLD_TIM → D_800A9084 → VRAM (704,0), CLUT (304,0..15)) + smoke.c:110-114 (u0 224, v0 160+32*field_B, tpage 0x2B) |
+
+Common fields: `tim`, `bpp` (4), `width`, `height`, `pixels` (b64),
+`clut` (rows of 16 raw u16, bit 15 = STP), `vram` (the upload origin +
+CLUT position, NTSC), `tpage`/`tpages`, `clutWords`, `regions` (the
+addressed UV windows with per-region decomp citations), `src` (the full
+load chain). Consumer: `sh1_scene.c` parses all four (fireTex 1217-1256,
+glassTex 1262-1297, acidTex 1303-1340, smokeTex 1347-1382) and OVERRIDES
+the compiled-in sheets (`fire_tim_data.h`/`glass_tim_data.h`/
+`acid_tim_data.h`/`smoke_tim_data.h`); the families themselves gate on
+`SH1X.envEffects.effectTexFlag` + the overlay binding (sh1_main.c
+3899-3952: fire `envFlagIsFire && fireOverlay`, glass
+`envFlagIsGlass && glassOverlay`, acid/smoke overlay-only).
+
+Engine-true nuance: MAP7_S01 rooms carry NO `envEffects` block
+(`env_effects.c` has no MAP7_S01 row — the GLASS.TIM reload is the
+cutscene's own `Fs_QueueStartReadTim`), so their glass family is
+consumer-FORCED (`--glass`); the `glassTex` block still supplies the
+authentic sheet for the override.
