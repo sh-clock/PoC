@@ -2322,7 +2322,12 @@ _FIRE_TEX_SRC = (
     "tier: the u1 packed store's tpage word is 0x006D in all branches), "
     "the state-10 puff + state-9 ember with tpage 0x4D (ABR-2 B-F) and the "
     "state-11 smoke with tpage 0x0D (ABR-0 B/2+F/2); clut words 0x20E "
-    "(row 0, (224,8)) / 0x24E (row 1, (224,9))."
+    "(row 0, (224,8)) / 0x24E (row 1, (224,9)). W87: the REAL disc sheet "
+    "(sh1_assets/TIM/FIRE.TIM = TIM/FIRE.TIM, FILE_TIM_FIRE_TIM 1845) is "
+    "128x136 texels + 2 CLUT rows — every fire.c-addressed texel is u "
+    "0..127, v 0..135, so 128x136 is the FULL addressed sheet (the pre-W87 "
+    ">=192-wide gate rejected it; 192 was the FALLBACK header's own "
+    "dead-space padding u 128..191, which no draw code reads)."
 )
 
 
@@ -2338,16 +2343,11 @@ def _room_fire_tex(room_name, resolver, report):
     draw code addresses (every flame tier rides tpage 0x6D = VRAM page 13;
     tier-2 = u 64..127 v 192..255, the same u column as flameB one band
     lower — the u1 store's tpage word is 0x006D in both branches,
-    fire.c:178-181; u 128..191 is dead space, the array keeps 192 wide for
-    shape stability). W87-G: the AUTHENTIC FIRE.TIM is 128x136 (the CDN
-    original; G2's sha-census of the 207-file corpus) — the old
-    width gate (< 192) rejected it and every shipped Fire room fell back
-    to the procedural sheet (0/288 GLBs carry the block). The gate is now
-    the docstring's own >= 128 x 136, and the emission zero-pads columns
-    128..191 to the 192-wide sheet shape (the consumer gate + the C
-    header array's shape — the same zero dead space the verbatim
-    extract_fire_tim.py emission carries). A missing FIRE.TIM resolves
-    to None (the consumer's documented procedural fallback sheet)."""
+    fire.c:178-181; the REAL disc FIRE.TIM is exactly 128x136 — W87: the
+    old >=192-wide gate rejected it, 192 was the FALLBACK sheet's own
+    dead-space padding u 128..191 that no draw code reads). A missing
+    FIRE.TIM resolves to None (the consumer's documented procedural
+    fallback sheet)."""
     entry = None
     try:
         entry, _rec = resolver.resolve("FIRE", room_name)
@@ -2378,20 +2378,10 @@ def _room_fire_tex(room_name, resolver, report):
     for r in range(min(2, tim.clut_h)):
         row = struct.unpack_from("<16H", tim.clut_data, r * 32)
         clut_rows.append([int(c) & 0xFFFF for c in row])
-    # W87-G: the emitted sheet is the addressed 192x136 shape — the
-    # authentic FIRE.TIM is 128 wide (flameB/C max u 127), so columns
-    # 128..191 are the documented ZERO dead space (the C header array's
-    # 192-wide shape; the consumer gate fw >= 192). Rows are the verbatim
-    # 4bpp nibbles, low nibble = even u.
-    rows = min(136, tim.height)
-    sheet = bytearray(96 * rows)          # 192 texels = 96 bytes / row
-    for v in range(rows):
-        row = tim.img_data[v * tim.img_w * 2:(v + 1) * tim.img_w * 2]
-        sheet[v * 96:v * 96 + min(len(row), 96)] = row[:96]
     return {
         "tim": "FIRE.TIM", "bpp": 4,
-        "width": 192, "height": int(rows),
-        "pixels": _b64(bytes(sheet)),
+        "width": int(tim.width), "height": int(tim.height),
+        "pixels": _b64(bytes(tim.img_data[:tim.img_w * 2 * tim.img_h])),
         "clut": clut_rows,
         "vram": {"pixelX": 832, "pixelY": 120, "clutX": 224, "clutY": 8,
                  "note": "NTSC D_800A9094 upload (data.c:114; v overridden "
@@ -7052,7 +7042,7 @@ def build_sh1x(room, resolver, report, known_rooms=None, render_bounds=None):
         if wtx is not None:
             sh1x["waterTex"] = wtx
     # W77: the FIRE.TIM effect texture (the Fire-family rooms — MAP1_S05
-    # Fire|Ef, MAP3_S05/MAP4_S01 Fire; fire.c samples the 192x136 sheet
+    # Fire|Ef, MAP3_S05/MAP4_S01 Fire; fire.c samples the 128x136 sheet
     # uploaded at VRAM (832,120)). Absent -> the consumer's documented
     # procedural fallback sheet (the graceful no-op contract).
     if "Fire" in (env_fx.get("effectTexFlag") or ""):

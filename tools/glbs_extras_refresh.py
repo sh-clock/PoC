@@ -84,6 +84,20 @@ Per file it prints the intended delta and exits non-zero on ANY unexpected
 difference (the JSON chunk must round-trip byte-identically apart from the
 declared fields).
 
+W87 (--fire-tex): the Fire-family rooms' SH1X.fireTex block (the VERBATIM
+FIRE.TIM effect sheet emitted by ipd2gltf._room_fire_tex — 128x136 4bpp +
+2 CLUT rows, uploaded by the engine at VRAM (832,120) with CLUT rows
+(224,8)/(224,9), env_effects.c:209-212). The shipped glbs_v33/glbs_anim
+Fire rooms (ER0401/HU01FF/SU00FF) predate the W87 emission fix and two of
+them are STALE-BIN vintages the ripper cannot re-emit byte-identically,
+so this mode adds the block surgically (BIN chunk untouched). The resolver
+comes from --tim-root (FIRE.TIM is an engine-common TIM, not in input/);
+the emitted block is byte-faithful to src/fire_tim_data.h (the same
+VERBATIM TIM — tools/tests/check_firetex_faithful.py), so the consumer's
+load-time override (sh1_scene.c, the waterTex contract) is a no-op and
+the render is unchanged. The intended diff for this mode is exactly
+/scenes[0]/extras/SH1X/fireTex.
+
 W78 (--map-data): the mode now also carries the overlay's MAP EVENTS
 (s_EventData MAP_EVENTS[] + g_MapEventFuncs[], map_events.{c,h} + header.c)
 and CHARA SPAWNS (s_SpawnInfo charaSpawnInfos[2][16] + charaGroupIds,
@@ -138,6 +152,21 @@ PLM_ALLOWED_FIELDS = ("version", "isLoaded")  # W63-v4a: the ONLY editable plm f
 # no source for, and the family gate below refuses them by name.
 ENV_FX_ALLOWED_FAMILIES = ("Fire", "Fire|Ef", "Glass", "Blood")
 ENV_FX_PATH = "/scenes[0]/extras/SH1X/envEffects"
+# W87: the --fire-tex mode. The shipped Fire-family rooms (glbs_v33/glbs_anim
+# — ER0401/HU01FF/SU00FF) carry the W77 --env-fx envEffects block but their
+# GLBs predate the fireTex emission fix, and two of them (ER0401/HU01FF)
+# are STALE-BIN vintages the current ripper cannot re-emit byte-identically
+# (the corpus recipe's documented drift class — e.g. ER0401's shipped BIN
+# lacks the THRCF3.TIM meshes), so the surgical refresh is the only path
+# that keeps their BIN chunks byte-identical. The mode ADDS/refreshes
+# SH1X.fireTex through the ripper's own _room_fire_tex(room, resolver) —
+# the resolver comes from --tim-root (FIRE.TIM is engine-common, not in
+# input/); the intended diff is exactly /scenes[0]/extras/SH1X/fireTex.
+# The block is BYTE-FAITHFUL to src/fire_tim_data.h (the VERBATIM disc
+# FIRE.TIM since W87) — tools/tests/check_firetex_faithful.py — so the
+# consumer's load-time override (sh1_scene.c, the waterTex contract) is a
+# no-op and the render is unchanged.
+FIRE_TEX_PATH = "/scenes[0]/extras/SH1X/fireTex"
 # W68-a6: the ONLY removable W59-vintage env key (REMOVED kind) — the
 # 18/60 corpus-uniformity fix; no emitter produces it, no engine reads it
 _W59_PARTICLE_COMPILE = re.compile(
@@ -324,7 +353,8 @@ def _sh1x_insert_before(sh1x, anchor, key, value):
 
 
 def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_mapdata=False,
-            do_env_fx=False, do_fx_tex=False, fx_tim_dir=None):
+            do_env_fx=False, do_fx_tex=False, fx_tim_dir=None,
+            do_fire_tex=False, fire_resolver=None):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -655,6 +685,53 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                                 f"{len(fresh['charaSpawns'])} spawns)")
                 sh1x["mapData"] = fresh
 
+    # ---- W87: SH1X.fireTex ADD/refresh (the Fire-family rooms only — the
+    # same effectTexFlag gate as the ripper's build_sh1x; the block is
+    # emitted through ipd2gltf._room_fire_tex with the --tim-root resolver) ----
+    if do_fire_tex:
+        fam = (sh1x.get("envEffects") or {}).get("effectTexFlag")
+        if isinstance(fam, str) and "Fire" in fam:
+            if fire_resolver is None:
+                raise SystemExit(f"{path}: --fire-tex needs --tim-root with "
+                                 "the engine-common TIMs (FIRE.TIM is not in "
+                                 "input/)")
+            report = {}
+            fresh = ipd2gltf._room_fire_tex(room, fire_resolver, report)
+            for p in report.get("problems", []):
+                print(f"   PROBLEM {p}")
+            old = sh1x.get("fireTex")
+            if fresh is None:
+                raise SystemExit(f"{path}: Fire-family room but the resolver "
+                                 "produced no fireTex block (see problems) - "
+                                 "refusing to write")
+            if old is None:
+                intended.append(f"fireTex + {fam} (FIRE.TIM {fresh['width']}x"
+                                f"{fresh['height']} 4bpp, byte-faithful to "
+                                "fire_tim_data.h)")
+                # the ripper's own emission order (build_sh1x: fireTex
+                # follows waterTex, precedes userLight) so a re-rip of the
+                # room serializes the SAME key order.
+                rebuilt = {}
+                for k, v in sh1x.items():
+                    if k == "userLight":
+                        rebuilt["fireTex"] = fresh
+                    rebuilt[k] = v
+                if "fireTex" not in rebuilt:
+                    rebuilt["fireTex"] = fresh
+                sh1x.clear()
+                sh1x.update(rebuilt)
+            elif json.dumps(old, sort_keys=True) != \
+                    json.dumps(fresh, sort_keys=True):
+                intended.append("fireTex refresh (vintage drift -> "
+                                f"FIRE.TIM {fresh['width']}x"
+                                f"{fresh['height']} 4bpp)")
+                sh1x["fireTex"] = fresh
+        elif sh1x.get("fireTex") is not None:
+            raise SystemExit(f"{path}: has a fireTex block but the room is "
+                             f"not a Fire family ({fam!r}) - vintage drift; "
+                             "re-emit the room")
+        # else: not a fire-family room -> nothing to do (no block)
+
     if not intended:
         print(f"{room}: nothing stale - no change")
         return False
@@ -709,6 +786,13 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                     if any(x[0] == f"/scenes[0]/extras/SH1X/{b}" or
                            x[0].startswith(f"/scenes[0]/extras/SH1X/{b}/")
                            for b in FX_TEX_BLOCKS)]
+    if do_fire_tex:
+        # W87: the ONLY permitted delta is the SH1X.fireTex block itself
+        # (the ADD) or something inside it (a refresh); anything else —
+        # in particular the envEffects family block or the BIN-coupled
+        # texture lists — refuses the write below.
+        allowed += [x for x in d if x[0] == FIRE_TEX_PATH or
+                    x[0].startswith(FIRE_TEX_PATH + "/")]
     bad = [x for x in d if x not in allowed]
     if bad or not d:
         for x in d:
@@ -765,26 +849,53 @@ def main():
                          "smokeTex effect-texture blocks through the ripper's "
                          "own emitters (the fireTex contract for the four "
                          "families; the build_sh1x family gates); requires "
-                         "--fx-tex-dir")
+                         "--fx-tex-dir. W87-V3: fireTex itself is ALSO "
+                         "covered by main's narrower surgical mode --fire-tex "
+                         "(Fire-family rooms only, --tim-root resolver); both "
+                         "modes call the SAME emitter (_room_fire_tex, the "
+                         ">=128x136 verbatim sheet) so they never disagree "
+                         "on the block bytes")
     ap.add_argument("--fx-tex-dir", default=None, metavar="DIR",
                     help="the TIM source dir for --fx-tex (a real rip corpus "
                          "carrying FIRE.TIM / GLASS.TIM / BLOOD.TIM / "
                          "BLD.TIM — the game data CDN TIM/ mirror or the "
                          "repo's input/)")
+    ap.add_argument("--fire-tex", action="store_true",
+                    help="W87: ADD/refresh SH1X.fireTex (the VERBATIM FIRE.TIM "
+                         "effect sheet) through the ripper's _room_fire_tex for "
+                         "the Fire-family rooms only (the envEffects "
+                         "effectTexFlag gate); requires --tim-root resolving "
+                         "FIRE.TIM (the engine-common TIM root)")
+    ap.add_argument("--tim-root", action="append", default=[],
+                    metavar="DIR",
+                    help="--fire-tex: a directory root scanned for the "
+                         "engine-common TIMs (repeatable; e.g. the disc TIM/ "
+                         "root that carries FIRE.TIM)")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
     if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
-            args.w70_cams or args.map_data or args.env_fx or args.fx_tex):
+            args.w70_cams or args.map_data or args.env_fx or args.fx_tex or
+            args.fire_tex):
         ap.error("need --env and/or --anims and/or --plm and/or --v48 "
                  "and/or --w59 and/or --w70-cams and/or --map-data "
-                 "and/or --env-fx and/or --fx-tex")
+                 "and/or --env-fx and/or --fx-tex and/or --fire-tex")
+    fire_resolver = None
+    if args.fire_tex:
+        if not args.tim_root:
+            ap.error("--fire-tex needs --tim-root DIR (the engine-common TIM "
+                     "root that carries FIRE.TIM)")
+        import logging
+        fire_resolver = ipd2gltf.TextureResolver(
+            [os.path.abspath(r) for r in args.tim_root], log=logging.getLogger("refresh"))
     changed = 0
     for p in args.glb:
         if refresh(p, args.env, args.anims, args.plm, args.v48, args.w59,
                    args.w70_cams, args.write, do_mapdata=args.map_data,
                    do_env_fx=args.env_fx, do_fx_tex=args.fx_tex,
-                   fx_tim_dir=args.fx_tex_dir):
+                   fx_tim_dir=args.fx_tex_dir,
+                   do_fire_tex=args.fire_tex,
+                   fire_resolver=fire_resolver):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0
