@@ -118,7 +118,11 @@ def emit(idx, clut, note, out_path):
         lines.append("    {" + ",".join(str(x) for x in idx[v]) + "},")
     lines.append("};")
     lines.append("static const unsigned short g_smokeTimClut[16] = {")
-    lines.append("    {" + ",".join("0x%04X" % (c & 0xFFFF) for c in clut[:16]) + "},")
+    # W87-c: the smoke CLUT is a 1-D [16] row — a FLAT initializer (the
+    # acid's nested braces are its 2-D [2][16]; the stray inner pair here
+    # made a regenerated header warn 'excess elements in scalar
+    # initializer' and differ from the committed, hand-flattened file).
+    lines.append("    " + ",".join("0x%04X" % (c & 0xFFFF) for c in clut[:16]))
     lines.append("};")
     with open(out_path, "w") as f:
         f.write("\n".join(lines) + "\n")
