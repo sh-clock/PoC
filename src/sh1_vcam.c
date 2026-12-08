@@ -2158,11 +2158,23 @@ void vcam_report(const Sh1Vcam *V, FILE *out) {
     float lx = V->camGlb[0] + 4.0f * V->pose.forward.x;
     float ly = V->camGlb[1] + 4.0f * V->pose.forward.y;
     float lz = V->camGlb[2] + 4.0f * V->pose.forward.z;
+    /* W87-E2: cam_tgt = the camera TARGET position (cam_tgt_pos, the
+     * spring's destination) in GLB metres — the convergence oracle. The
+     * camera itself rests inside the spring's own stopping radius
+     * (tgt_r = Q12(0.1) in vwRenewalXZVelocityToTargetPos, vc_main.c:2580:
+     * the to_tgt_dist cap hits 0 within 0.1 m of the target), so the
+     * settled camera (tools/camera_roads.py) is the TARGET's fixed point
+     * and cam_pos can legitimately sit up to ~0.11 m short of it (the
+     * DR01FE zone-11 chase: tgt 45.1016 vs cam 45.2031, exactly the dead
+     * zone + the Q12 velocity truncation).                                          */
     fprintf(out, "vcam: ticks=%d smooth=%s road=%d cam_mv=%s flare=%d cam=(%.4f,%.4f,%.4f) "
-                 "look4=(%.4f,%.4f,%.4f) watch_tgt=(%.4f,%.4f,%.4f) fov=53.1301",
+                 "look4=(%.4f,%.4f,%.4f) watch_tgt=(%.4f,%.4f,%.4f) cam_tgt=(%.4f,%.4f,%.4f) fov=53.1301",
             V->ticks, V->smoothF == VC_MV_SETTLE ? "settle" : "chase", V->roadIdx, V->camMvName,
             V->lensFlare, V->camGlb[0], V->camGlb[1], V->camGlb[2],
-            lx, ly, lz, V->watchGlb[0], V->watchGlb[1], V->watchGlb[2]);
+            lx, ly, lz, V->watchGlb[0], V->watchGlb[1], V->watchGlb[2],
+            (float)(vc_work.cam_tgt_pos.vx / 4096.0),
+            (float)(-vc_work.cam_tgt_pos.vy / 4096.0),
+            (float)(-vc_work.cam_tgt_pos.vz / 4096.0));
     /* W84: the live move type (the rail is not a road type), the far-watch
      * rate and the through-door rail state (GLB metres for the rail pose)   */
     fprintf(out, " mv_now=%s far_watch=%.3f rail=%s",
