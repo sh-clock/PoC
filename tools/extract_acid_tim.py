@@ -49,11 +49,15 @@ Modes:
      a real rip is available. It is NOT the game art; a SH1X.acidTex EXTRAs
      block can OVERRIDE the compiled-in sheet at load (the fireTex contract).
 
-Output safety (W89-b, THE REMAINS 5 — the smoke extractor's twin): with NO
-explicit out path, the FALLBACK sheet goes to stdout — it must NEVER overwrite
-the checked-in VERBATIM header in place (the old default was src/acid_tim_data.h;
-the W87-G2 format fix made the FALLBACK emit, unmasking the clobber). An
-explicit out path (arg 2) is the user's instruction and always wins.
+Output safety (W89-b, THE REMAINS 5 — the smoke extractor's twin, + the V1
+amendments): with NO explicit out path, the FALLBACK sheet goes to stdout and
+the status line to stderr (a redirected run `> out.h` is pure compilable C);
+it must NEVER overwrite the checked-in VERBATIM header in place (the old
+default was src/acid_tim_data.h; the W87-G2 format fix made the FALLBACK
+emit, unmasking the clobber). An explicit out path (arg 2) is the user's
+instruction — except in the FALLBACK branch, where an EXISTING target is
+refused outright (w89-g's belt-and-braces guard: pick a fresh path, or
+remove the file first; `-` means stdout and is never a file).
 """
 
 import os
@@ -116,10 +120,12 @@ def emit(idx, clut, note, out_path):
     for r in range(2):
         lines.append("    {" + ",".join("0x%04X" % (c & 0xFFFF) for c in clut[r]) + "},")
     lines.append("};")
-    # W89-b: "-" = sys.stdout — NEVER open("/dev/stdout", "w") for this
-    # (a redirected stdout is a REGULAR file: the "w" mode's O_TRUNC then
-    # clobbers the earlier bytes of the same stream's buffered writes).
-    if out_path == "-":
+    # W89-b: "-" = sys.stdout — NEVER open the /dev/stdout symlink in "w"
+    # mode for this (a redirected stdout is a REGULAR file: "w"'s O_TRUNC
+    # then clobbers the earlier bytes of the same stream's buffered writes).
+    # An explicit "/dev/stdout" is the same target and also goes through
+    # sys.stdout (POSIX-correct; /dev/stdout is a non-portable symlink).
+    if out_path in ("-", "/dev/stdout"):
         sys.stdout.write("\n".join(lines) + "\n")
     else:
         with open(out_path, "w") as f:
@@ -216,9 +222,25 @@ def main():
             out = "-"
             print("note: BLOOD.TIM missing — emitting the FALLBACK sheet to stdout "
                   "(pass an explicit out path to write a file)", file=sys.stderr)
+        # V1-A2 (w89-g's refuse-guard, composed per V9): the defaulting above
+        # runs FIRST so the guard never sees the deferred None, and a stdout
+        # target is never a file — os.path.exists("/dev/stdout") is True on
+        # Linux, so BOTH aliases are exempt or the guard would refuse stdout.
+        if out not in ("-", "/dev/stdout") and os.path.exists(out):
+            raise SystemExit(
+                "refusing to overwrite '%s' with the FALLBACK sheet (no BLOOD.TIM at '%s'); "
+                "a procedural stand-in must never replace an existing file — pick a fresh "
+                "output path or remove the existing file first" % (out, tim_path))
     emit(idx, rows, note, out)
-    print("wrote %s (%s)" % ("stdout" if out == "-" else out,
-                              "verbatim BLOOD.TIM" if os.path.exists(tim_path) else "FALLBACK sheet"))
+    # V1-A1: when the header itself went to stdout, the status line must go
+    # to STDERR (the pre-amend run contaminated a redirected header with a
+    # stray line after the final '};').
+    if out in ("-", "/dev/stdout"):
+        print("wrote stdout (%s)" % ("verbatim BLOOD.TIM" if os.path.exists(tim_path)
+                                    else "FALLBACK sheet"), file=sys.stderr)
+    else:
+        print("wrote %s (%s)" % (out, "verbatim BLOOD.TIM" if os.path.exists(tim_path)
+                                 else "FALLBACK sheet"))
 
 
 if __name__ == "__main__":
