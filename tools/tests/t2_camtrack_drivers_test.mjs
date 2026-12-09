@@ -391,7 +391,14 @@ function pad8(v) { return (v >>> 0).toString(16).padStart(8, '0'); }
 
 /* ---- run -------------------------------------------------------------- */
 const rooms2 = ['APU00FF', 'APUFFFE', 'APU0002'];
-const rooms5 = ['APU00FF', 'APUFFFE', 'APU0002', 'SU00FF', 'SPU0100', 'DRU0100',
+/* W89-h: SPU0401 FIRST — the ONLY tvNoise room in glbs_v33; the harness's
+ * TVDBG comparison code was dead coverage before (no room in the set
+ * carried driver 2, so the whole 10-screen TV state machine + the 3
+ * per-screen paint LCG draws were never exercised). Verified green:
+ * 3450 checks / 0 warns / 0 FAILS with the room added (the SPU0401 TVDBG
+ * trace — ch/sub/t/dur/slot/u/v/pat/patT/done/lcg per fired tick — matches
+ * the engine bit-exactly). */
+const rooms5 = ['SPU0401', 'APU00FF', 'APUFFFE', 'APU0002', 'SU00FF', 'SPU0100', 'DRU0100',
   'ER02FC', 'ER01FC', 'SUFE00', 'THRF9FD', 'THRF906', 'ER01FE', 'ER0201',
   'ERFDFE', 'SPU03FD', 'ER03FD', 'SU0203', 'SCFE00', 'DRFD00', 'SUFFFE'];
 const rooms12 = ['SCFE00', 'SUFE00', 'DRU0100', 'APU00FF'];   /* RNG-branch depth */
