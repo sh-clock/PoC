@@ -3896,11 +3896,24 @@ int main(int argc, char **argv) {
     /* ---- engine snow/rain particles (map0_s00 / maps/particle.c 1:1) ---- */
     snow_init(&A.snow, &sc, track);
     /* v8: --weather N — the map-load recipe (Particle_EnvironmentSet(N,
-     * field_16=1) + the SystemUpdate case-0 sync + SnowInitialize): the
+     * field_16) + the SystemUpdate case-0 sync + SnowInitialize): the
      * INSTANT boot weather. (The W key runs the engine's full runtime
      * event recipe — map6_s00.c:184-186: EnvironmentSet(2,127) + the
-     * case-0 re-sync + SnowInit + D0B18 — with the sine cross-fade.)   */
-    if (bootWeather >= 0 && bootWeather != 2) {
+     * case-0 re-sync + SnowInit + D0B18 — with the sine cross-fade.)
+     * W89-e: the old `&& bootWeather != 2` skip was a v8 CLI-only quirk
+     * ("recipe 2 stays the map0 default") that DROPPED the arg1 side
+     * effect on a field16 != 1 room — the SAME class the W63 f1 fix
+     * removed from the S20 arm below (load_screen.c:36 applies
+     * particleEnviromentSet(field_17, field_16) UNCONDITIONALLY, and this
+     * CLI arm already passes the room's own envField16 for every other
+     * recipe). On ER03FD (f16=3 -> drawCase 3, the amber {64,32,16}
+     * SnowColor flake path) `--weather 2` — asking for exactly the room's
+     * own recipe — booted the map0 packing (2,1) -> drawCase 1 (the gray
+     * fog-graded path) and RENDERED DIFFERENTLY from the plain no-flag
+     * boot (A/B 506 pixel-bytes at t=3, --no-camdat-env); with the guard
+     * dropped the two boots are byte-identical, and field16==1 rooms
+     * (THRF9FD) are unchanged (snow_init's default IS (2,1)).   */
+    if (bootWeather >= 0) {
         particle_environment_set(&A.snow, bootWeather,
                        sc.sh1x.hasEnv ? sc.sh1x.envField16 : 1);
         A.snow.weatherSettings = (uint16_t)(A.snow.weatherBits >> 12);
