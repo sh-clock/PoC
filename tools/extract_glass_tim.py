@@ -41,8 +41,26 @@ Modes:
      exercised before the real TIM is ripped. A future SH1X.glassTex EXTRAs
      block can OVERRIDE these defaults at load exactly like fireTex /
      waterTex.
+
+Output safety (V1-A4 — the W89-b THE-REMAINS-5 class closed for glass too,
+the fire extractor's pattern): with NO TIM argument and NO explicit out
+path, the FALLBACK sheet goes to stdout and the status line to stderr — it
+must never rewrite src/glass_tim_data.h in place (the old default; benign
+ONLY because the committed header IS the deterministic fallback sheet — any
+future fallback-art change would silently diverge the header, and a CWD
+other than the repo root would scatter a src/glass_tim_data.h anywhere).
+The FALLBACK takes ZERO TIM arguments, so the positional out (arg 2, which
+requires a TIM first) can never reach it — a minimal -o/--out PATH option
+(no argparse) gives the fallback an explicit target; it wins over the
+positional out. In the FALLBACK branch an EXISTING target is refused
+outright (w89-g's belt-and-braces guard: pick a fresh path, or remove the
+file first; `-` means stdout and is never a file). The VERBATIM default
+(src/glass_tim_data.h) is unchanged. Regen/proof of the committed header:
+  python3 tools/extract_glass_tim.py | cmp - src/glass_tim_data.h
+(the committed header IS the fallback sheet — byte-identical by construction).
 """
 
+import os
 import struct
 import sys
 
@@ -106,8 +124,17 @@ def emit(idx, clut, note, out_path):
     lines.append("static const unsigned short g_glassTimClut[16] = {")
     lines.append("    " + ",".join("0x%04X" % (c & 0xFFFF) for c in clut[:16]) + ",")
     lines.append("};")
-    with open(out_path, "w") as f:
-        f.write("\n".join(lines) + "\n")
+    # V1-A4 (the W89-b rule): "-" = sys.stdout — NEVER open the /dev/stdout
+    # symlink in "w" mode for this (a redirected stdout is a REGULAR file:
+    # "w"'s O_TRUNC then clobbers the earlier bytes of the same stream's
+    # buffered writes).  An explicit "/dev/stdout" is the same target and
+    # also goes through sys.stdout (POSIX-correct; /dev/stdout is a
+    # non-portable symlink).
+    if out_path in ("-", "/dev/stdout"):
+        sys.stdout.write("\n".join(lines) + "\n")
+    else:
+        with open(out_path, "w") as f:
+            f.write("\n".join(lines) + "\n")
 
 
 def fallback():
@@ -183,13 +210,33 @@ def fallback():
 
 
 def main():
+    # V1-A4 (the fire tool's pattern): the FALLBACK takes ZERO TIM
+    # arguments, so the positional out (arg 2, which requires a TIM first)
+    # could never reach it — a minimal -o/--out PATH option (no argparse)
+    # gives the fallback an explicit target; it wins over the positional out.
     args = sys.argv[1:]
-    out = args[1] if len(args) > 1 else "src/glass_tim_data.h"
+    opt_out = None
+    pos = []
+    i = 0
+    while i < len(args):
+        if args[i] in ("-o", "--out"):
+            if i + 1 >= len(args):
+                raise SystemExit("%s needs an output path" % args[i])
+            opt_out = args[i + 1]
+            i += 2
+        else:
+            pos.append(args[i])
+            i += 1
+    args = pos
+    out = opt_out if opt_out is not None else (args[1] if len(args) > 1 else None)
     if args:
         pixels, clut, w, h = parse_tim(open(args[0], "rb").read())
         if w < W or h < H or len(clut) < 1 or len(clut[0]) < 16:
             raise SystemExit("GLASS.TIM is %dx%d clut %dx%d — smaller than the addressed %dx%d sheet"
                              % (w, h, len(clut), len(clut[0]) if clut else 0, W, H))
+        # the VERBATIM default (unchanged): src/glass_tim_data.h
+        if out is None:
+            out = "src/glass_tim_data.h"
         idx = [[pixels[v][u] for u in range(W)] for v in range(H)]
         row = [clut[0][k] & 0xFFFF for k in range(16)]
         note = ("glass_tim_data.h — GLASS.TIM VERBATIM (the glass effect sheet, 4bpp,\n"
@@ -197,6 +244,25 @@ def main():
                 " * 64x64 texels the prim addresses).")
     else:
         idx, row = fallback()
+        # V1-A4 (the W89-b THE-REMAINS-5 class closed for glass): the no-arg
+        # FALLBACK used to rewrite src/glass_tim_data.h in place — with no
+        # explicit out path it goes to stdout ("-", status to stderr).
+        if out is None:
+            out = "-"
+            print("note: no GLASS.TIM given — emitting the FALLBACK sheet to stdout "
+                  "(the committed src/glass_tim_data.h IS this sheet; pass an "
+                  "explicit -o/--out path to write a file, or the GLASS.TIM path "
+                  "for the VERBATIM sheet)", file=sys.stderr)
+        # V1-A2 (w89-g's refuse-guard, composed per V9): the defaulting
+        # above runs FIRST so the guard never sees the deferred None, and a
+        # stdout target is never a file — os.path.exists("/dev/stdout") is
+        # True on Linux, so BOTH aliases are exempt or the guard would refuse
+        # stdout.
+        if out not in ("-", "/dev/stdout") and os.path.exists(out):
+            raise SystemExit(
+                "refusing to overwrite '%s' with the FALLBACK sheet (no GLASS.TIM "
+                "given); a procedural stand-in must never replace an existing file "
+                "— pick a fresh output path or remove the existing file first" % out)
         note = ("glass_tim_data.h — GLASS.TIM FALLBACK SHEET (the original GLASS.TIM is\n"
                 " * not in this repo's input/ set). PROCEDURAL STAND-IN, not the game\n"
                 " * art: same 64x64 4bpp layout (4x4 grid of 16x16 shard cells) + the\n"
@@ -204,7 +270,13 @@ def main():
                 " * Override: a SH1X.glassTex EXTRAs block or re-run the tool with the\n"
                 " * original GLASS.TIM.")
     emit(idx, row, note, out)
-    print("wrote %s (%s)" % (out, "verbatim GLASS.TIM" if args else "FALLBACK sheet"))
+    # V1-A1: when the header itself went to stdout, the status line must go
+    # to STDERR (a redirected run must stay pure compilable C).
+    if out in ("-", "/dev/stdout"):
+        print("wrote stdout (%s)" % ("verbatim GLASS.TIM" if args else "FALLBACK sheet"),
+              file=sys.stderr)
+    else:
+        print("wrote %s (%s)" % (out, "verbatim GLASS.TIM" if args else "FALLBACK sheet"))
 
 
 if __name__ == "__main__":
