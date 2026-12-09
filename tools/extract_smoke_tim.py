@@ -39,21 +39,34 @@ Ground truth (silent-hill-decomp, read in full):
     are the WorldEnv preset index / the weather recipe (effects.c:220-267),
     NOT effect-texture flags.
 
-Modes:
-  1. VERBATIM (default): python3 tools/extract_smoke_tim.py [BLD.TIM] [src/smoke_tim_data.h]
+Modes (W89: the output DEFAULTS TO /dev/stdout — the committed
+src/smoke_tim_data.h is NEVER an implicit overwrite target; pass --out FILE
+(or the legacy 2nd positional) explicitly when you really mean to regenerate
+the header in place):
+  1. VERBATIM (default): python3 tools/extract_smoke_tim.py [BLD.TIM] [--out FILE]
      decodes input/BLD.TIM (the repo's base rip; md5 cdf7c0793a92bf90ccbf29e8315b1a2f)
      into g_smokeTimIdx[96][32] (the 4bpp nibble per texel of the addressed
      region, SHEET-local (u, v) = (VRAM x - 928, VRAM y - 160); low nibble =
      even u, TimFile packing) + g_smokeTimClut[16] (the raw 15-bit + STP
      entries of CLUT row 4).
+     The regen check (byte-identical since #326's flat CLUT form):
+       python3 tools/extract_smoke_tim.py tools/../input/BLD.TIM | cmp - src/smoke_tim_data.h
+     (the Source: line mirrors the invocation path — the canonical form above)
   2. FALLBACK (a missing/unparseable TIM): a DOCUMENTED procedural stand-in
      with the same layout (three soft round puffs + the gray ramp of row 4 with
      index 11 transparent), so the smoke driver's motion and blending can be
      exercised before a real rip is available. It is NOT the game art; a
      SH1X.smokeTex EXTRAs block can OVERRIDE the compiled-in sheet at load
-     (the fireTex contract).
+     (the fireTex contract). W89: the fallback note's stray '%' (a TypeError
+     raised while BUILDING the note, before any emit — the crash w88a.md
+     5.7-note-2 documented at :181-184) is fixed, so the fallback now EMITS
+     to the chosen output like the verbatim path instead of crashing — and
+     with the stdout default it can no longer clobber the committed VERBATIM
+     header (the old in-place default's worst case: a missing TIM would have
+     overwritten the real rip with the procedural stand-in).
 """
 
+import argparse
 import os
 import struct
 import sys
@@ -158,9 +171,33 @@ def fallback():
 
 
 def main():
-    args = sys.argv[1:]
-    out = args[1] if len(args) > 1 else "src/smoke_tim_data.h"
-    tim_path = args[0] if args else DEFAULT_TIM
+    # W89: the output NEVER defaults to the in-repo header. The pre-W89
+    # default ("src/smoke_tim_data.h", relative to the CWD) silently
+    # overwrote a tracked input on every no-arg/one-arg run — byte-identical
+    # only while the committed header and the current BLD.TIM/tool stay in
+    # lockstep, and the FALLBACK path (post crash-fix) would have replaced
+    # the VERBATIM rip with the procedural stand-in. --out / the 2nd
+    # positional is now REQUIRED to touch any file; the default stream is
+    # /dev/stdout ('-' aliases it), and the status line goes to STDERR when
+    # the header itself is on stdout so a redirect stays byte-clean.
+    ap = argparse.ArgumentParser(
+        description="extract the SMOKE family's BLD.TIM sheet region into a "
+                    "C header (smoke_tim_data.h) — VERBATIM, or the "
+                    "documented procedural FALLBACK when the TIM is absent")
+    ap.add_argument("tim", nargs="?", default=DEFAULT_TIM,
+                    help="the BLD.TIM rip to decode (default: %s)"
+                         % DEFAULT_TIM)
+    ap.add_argument("out", nargs="?", default=None, metavar="FILE",
+                    help="output header path (legacy 2nd positional; "
+                         "default: /dev/stdout — the committed header is "
+                         "never the implicit target)")
+    ap.add_argument("--out", dest="out_flag", default=None, metavar="FILE",
+                    help="same as the 2nd positional; wins when both given")
+    ns = ap.parse_args()
+    out = ns.out_flag or ns.out or "/dev/stdout"
+    if out == "-":
+        out = "/dev/stdout"
+    tim_path = ns.tim
     shown = tim_path.replace(os.getcwd() + os.sep, "")
     if os.path.exists(tim_path):
         pixels, clut, w, h = parse_tim(open(tim_path, "rb").read())
@@ -179,13 +216,18 @@ def main():
                 " * Source: %s." % shown)
     else:
         idx, row = fallback()
-        note = ("smoke_tim_data.h — BLD.TIM FALLBACK SHEET (no BLD.TIM % at %s).\n"
+        note = ("smoke_tim_data.h — BLD.TIM FALLBACK SHEET (no BLD.TIM at %s).\n"
                 " * PROCEDURAL STAND-IN, not the game art: same 32x96 region (three 32x32\n"
                 " * puff sprites) + CLUT row 4 (see tools/extract_smoke_tim.py). Override:\n"
                 " * a SH1X.smokeTex EXTRAs block or re-run the tool with the original BLD.TIM."
                 % tim_path)
     emit(idx, row, note, out)
-    print("wrote %s (%s)" % (out, "verbatim BLD.TIM region" if os.path.exists(tim_path) else "FALLBACK sheet"))
+    status = "wrote %s (%s)" % (out,
+            "verbatim BLD.TIM region" if os.path.exists(tim_path) else "FALLBACK sheet")
+    if out == "/dev/stdout":
+        print(status, file=sys.stderr)   # keep the redirected header byte-clean
+    else:
+        print(status)
 
 
 if __name__ == "__main__":
