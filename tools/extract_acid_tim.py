@@ -48,6 +48,12 @@ Modes:
      the acid driver's geometry, blending and physics can be exercised before
      a real rip is available. It is NOT the game art; a SH1X.acidTex EXTRAs
      block can OVERRIDE the compiled-in sheet at load (the fireTex contract).
+
+Output safety (W89-b, THE REMAINS 5 — the smoke extractor's twin): with NO
+explicit out path, the FALLBACK sheet goes to stdout — it must NEVER overwrite
+the checked-in VERBATIM header in place (the old default was src/acid_tim_data.h;
+the W87-G2 format fix made the FALLBACK emit, unmasking the clobber). An
+explicit out path (arg 2) is the user's instruction and always wins.
 """
 
 import os
@@ -110,8 +116,14 @@ def emit(idx, clut, note, out_path):
     for r in range(2):
         lines.append("    {" + ",".join("0x%04X" % (c & 0xFFFF) for c in clut[r]) + "},")
     lines.append("};")
-    with open(out_path, "w") as f:
-        f.write("\n".join(lines) + "\n")
+    # W89-b: "-" = sys.stdout — NEVER open("/dev/stdout", "w") for this
+    # (a redirected stdout is a REGULAR file: the "w" mode's O_TRUNC then
+    # clobbers the earlier bytes of the same stream's buffered writes).
+    if out_path == "-":
+        sys.stdout.write("\n".join(lines) + "\n")
+    else:
+        with open(out_path, "w") as f:
+            f.write("\n".join(lines) + "\n")
 
 
 def fallback():
@@ -165,7 +177,8 @@ def fallback():
 
 def main():
     args = sys.argv[1:]
-    out = args[1] if len(args) > 1 else "src/acid_tim_data.h"
+    explicit_out = len(args) > 1
+    out = args[1] if explicit_out else None
     tim_path = args[0] if args else DEFAULT_TIM
     shown = tim_path.replace(os.getcwd() + os.sep, "")
     idx = rows = None
@@ -174,6 +187,11 @@ def main():
         if w < W or h < H or len(clut) < 2 or len(clut[0]) < 16:
             raise SystemExit("BLOOD.TIM is %dx%d clut %dx%d — smaller than the addressed %dx%d sheet"
                              % (w, h, len(clut), len(clut[0]) if clut else 0, W, H))
+        # the VERBATIM default (unchanged): the no-arg run from the repo root
+        # regenerates the committed header BYTE-IDENTICALLY (Source: the
+        # tools/../input/BLOOD.TIM path form).
+        if out is None:
+            out = "src/acid_tim_data.h"
         idx = [[pixels[v][u] for u in range(W)] for v in range(H)]
         rows = [[clut[r][k] & 0xFFFF for k in range(16)] for r in range(2)]
         note = ("acid_tim_data.h — BLOOD.TIM VERBATIM (the acid family's effect sheet:\n"
@@ -192,8 +210,15 @@ def main():
                 " * grid of 64x64 glob cells) + the two CLUT rows the engine addresses\n"
                 " * (see tools/extract_acid_tim.py). Override: a SH1X.acidTex EXTRAs block\n"
                 " * or re-run the tool with the original BLOOD.TIM." % tim_path)
+        # W89-b (THE REMAINS 5): the FALLBACK never overwrites the checked-in
+        # VERBATIM header — with no explicit out path it goes to stdout ("-").
+        if out is None:
+            out = "-"
+            print("note: BLOOD.TIM missing — emitting the FALLBACK sheet to stdout "
+                  "(pass an explicit out path to write a file)", file=sys.stderr)
     emit(idx, rows, note, out)
-    print("wrote %s (%s)" % (out, "verbatim BLOOD.TIM" if os.path.exists(tim_path) else "FALLBACK sheet"))
+    print("wrote %s (%s)" % ("stdout" if out == "-" else out,
+                              "verbatim BLOOD.TIM" if os.path.exists(tim_path) else "FALLBACK sheet"))
 
 
 if __name__ == "__main__":
