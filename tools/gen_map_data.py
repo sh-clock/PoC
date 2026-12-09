@@ -6,6 +6,7 @@ Emits tools/map_data_table.json:
   overlays:   {MAPN_SMM: {"mapPoints": [...], "collisionTriggers": [...],
                          "mapEventFuncs": [...], "mapEvents": [...],
                          "charaGroupIds": [...], "charaSpawns": [...],
+                         "mapMessages": [{idx, text}, ...], "bgm": {...},
                          "src": {...}}}
   fields:     the per-table struct/enum citations (see FIELDS below)
   notes:      {MAPN_SMM: "..."} the per-overlay caveats
@@ -24,6 +25,15 @@ the same census rule as the W70 camera tables. `MAP_MSG(n)` is the identity
 on NTSC (every include/maps/mapN/mapN_sMM.h defines it so for
 VERSION_REGION_IS(NTSC)), so eventParam carries n; the source token rides
 in eventParamExpr when it is not a plain integer.
+
+W89c4 (schema 3): the map points' `field_4_5` (the 0x4+5:4 id bitfield,
+map.h:369) and `loadingScreenId` (e_LoadingScreenId, map.h:370) the v2
+parser dropped; the per-overlay MAP_MESSAGES[] string tables
+(g_MapOverlayHdr.mapMessages, map.h:457 — the shared 0-14 block of
+include/maps/common/shared/map_msg_common.inc + the overlay's own rows,
+VER_USA branch, `text` = the raw C string literal as written); and the
+header.c BGM/ambience fields (`.bgmEvent/.bgmCmd/.ambienceIdx`,
+map.h:439-441 — DATA ONLY, no audio work).
 """
 import json, os, re, sys
 
@@ -156,6 +166,14 @@ def parse_map_points(path):
         m = re.search(r"\.paperMapIdx\s*=\s*PaperMapIdx_(\w+)", body)
         if m:
             d["paperMapIdx"] = m.group(1)
+        # W89c4: the 0x4+5:4 id bitfield (31 uses / 8 overlays) and the
+        # e_LoadingScreenId member (1 use: map0_s00 [0]) the v2 parser dropped
+        m = re.search(r"\.field_4_5\s*=\s*(-?\d+)", body)
+        if m:
+            d["field_4_5"] = int(m.group(1))
+        m = re.search(r"\.loadingScreenId\s*=\s*LoadingScreenId_(\w+)", body)
+        if m:
+            d["loadingScreenId"] = m.group(1)
         for k in ("triggerParam0", "triggerParam1"):
             m = re.search(r"\." + k + r"\s*=\s*(-?\d+)", body)
             if m:
@@ -361,6 +379,73 @@ def parse_chara_group_ids(header_path):
     return re.findall(r"Chara_\w+", m.group(1))
 
 
+# ---- W89c4: the map messages + the BGM/ambience header fields -------------
+_MSG_ROW = re.compile(r'/\*\s*(\d+)\s*\*/\s*"((?:[^"\\]|\\.)*)"')
+
+
+def parse_map_messages_common():
+    """include/maps/common/shared/map_msg_common.inc — the shared block
+    (idx 0-14) EVERY overlay's MAP_MESSAGES[] begins with (the VER_USA/
+    NTSC branch). `text` = the raw C string literal as written (the ~X
+    control tokens, \\n/\\t escapes and all — no interpretation)."""
+    path = os.path.join(DECOMP, "include/maps/common/shared/map_msg_common.inc")
+    pp = preprocess_usa(open(path).read())
+    return [{"idx": int(m.group(1)), "text": m.group(2)}
+            for m in _MSG_ROW.finditer(pp)]
+
+
+def parse_map_messages(c_path, common):
+    """The overlay's MAP_MESSAGES[] (g_MapOverlayHdr.mapMessages, map.h:457):
+    the shared 0-14 block + the overlay's own rows, keyed by the decomp's
+    `/* N */` index comments (the index the engine addresses the message by
+    — MAP_EVENTS[] eventParam / MapMessage_Show(n); a row WITHOUT an index
+    comment carries none, so it is not emitted). The defining .c is
+    `c_path`; map0_s00's local `#include "map_msgs.inc"` resolves inside
+    the overlay dir."""
+    text = open(c_path).read()
+    m = re.search(r"MAP_MESSAGES\[\]\s*=\s*\{(.*?)\n\};", text, re.S)
+    if not m:
+        raise SystemExit(f"{c_path}: MAP_MESSAGES[] table not found")
+    body = preprocess_usa(m.group(1))
+    # a LOCAL include (map0_s00's map_msgs.inc) resolves in the overlay dir;
+    # the shared map_msg_common.inc IS the `common` block, already parsed
+    for im in re.finditer(r'#\s*include\s+"([^"]+)"', body):
+        if "map_msg_common" in im.group(1):
+            continue
+        inc = os.path.join(os.path.dirname(c_path), im.group(1))
+        if os.path.isfile(inc):
+            body = preprocess_usa(open(inc).read())
+            break
+    rows = list(common)
+    for mm in _MSG_ROW.finditer(body):
+        idx = int(mm.group(1))
+        if idx < len(common):
+            raise SystemExit(f"{c_path}: own row {idx} overlaps the shared block")
+        rows.append({"idx": idx, "text": mm.group(2)})
+    return rows
+
+
+def parse_bgm(header_path):
+    """header.c's g_MapOverlayHdr BGM/ambience fields (map.h:439-441):
+    .bgmEvent (the room BGM init func), .bgmCmd (e_BgmCmd member),
+    .ambienceIdx (the g_AmbienceTaskLoadCmds file index). DATA ONLY — no
+    audio work (the task's explicit constraint)."""
+    if not header_path:
+        return None
+    text = open(header_path).read()
+    d = {}
+    m = re.search(r"\.bgmEvent\s*=\s*(\w+)", text)
+    if m:
+        d["bgmEvent"] = m.group(1)
+    m = re.search(r"\.bgmCmd\s*=\s*(BgmCmd_\w+)", text)
+    if m:
+        d["bgmCmd"] = m.group(1)
+    m = re.search(r"\.ambienceIdx\s*=\s*(-?\d+)", text)
+    if m:
+        d["ambienceIdx"] = int(m.group(1))
+    return d or None
+
+
 FIELDS = {
     "mapEvents": "s_EventData (include/bodyprog/map/map.h:379-395): one record per MAP_EVENTS[] "
                  "entry in table order (idx = the decomp's `// [N]` comment; the closing "
@@ -394,6 +479,29 @@ FIELDS = {
                    "DERIVED: charaIdEffective = charaId or charaGroupIds[group].",
     "charaGroupIds": "g_MapOverlayHdr.charaGroupIds (header.c; map.h:552): the e_CharaId per "
                      "spawn group (the charaSpawns rows).",
+    "mapPoints": "s_MapPoint2d (include/bodyprog/map/map.h:365-376; the mapN_sMM "
+                 "map_points.{h,inc} tables, g_MapOverlayHdr.mapPoints map.h:444): one "
+                 "record per table row in order. positionX/positionZ = the Q12(...) meters "
+                 "literals (q19_12); paperMapIdx (e_PaperMapIdx); field_4_5 = the 0x4+5:4 id "
+                 "bitfield (map.h:369 carries no comment beyond the bitfield — the decomp "
+                 "does not document its semantics; 31 uses / 8 overlays, emitted verbatim, "
+                 "no interpretation); loadingScreenId (e_LoadingScreenId, map.h:370; 1 use: "
+                 "map0_s00 [0] LoadingScreenId_PlayerRun); triggerParam0/triggerParam1 (the "
+                 "verbatim ints — triggerParam0 is usually a Q8_ANGLE). Only the fields "
+                 "written in the C initializer are emitted (an absent field is the C "
+                 "zero-initializer).",
+    "mapMessages": "per-overlay `const char* MAP_MESSAGES[]` (the defining .c — g_MapOverlayHdr "
+                   ".mapMessages, map.h:457): [{idx, text}]. idx 0-14 = the shared block EVERY "
+                   "overlay begins with (include/maps/common/shared/map_msg_common.inc); 15+ "
+                   "= the overlay's own rows, keyed by the decomp's `/* N */` index comments "
+                   "(the index the engine addresses the message by — MAP_EVENTS[] "
+                   "eventParam / MapMessage_Show(n); a row without an index comment carries "
+                   "none). text = the raw C string literal as written (the ~X control tokens, "
+                   "\\n/\\t escapes and all — NO interpretation). VER_USA (NTSC) branch.",
+    "bgm": "g_MapOverlayHdr's BGM/ambience fields (src/maps/mapN_sMM/header.c; map.h:439-441): "
+           "bgmEvent = the room BGM init func (.bgmEvent), bgmCmd = the e_BgmCmd member "
+           "(.bgmCmd), ambienceIdx = the g_AmbienceTaskLoadCmds file index (.ambienceIdx). "
+           "DATA ONLY — no audio work (the task's explicit constraint).",
 }
 
 
@@ -406,6 +514,9 @@ def main():
         if tbl in speed:
             speed_by_tag[tag] = speed[tbl]
     maps_dir = os.path.join(DECOMP, "src/maps")
+    msg_common_path = os.path.join(
+        DECOMP, "include/maps/common/shared/map_msg_common.inc")
+    common = parse_map_messages_common()
     overlays, notes, excluded = {}, {}, []
     for d in sorted(os.listdir(maps_dir)):
         if not (d.startswith("map") and os.path.isdir(os.path.join(maps_dir, d))):
@@ -422,6 +533,18 @@ def main():
         group_ids = parse_chara_group_ids(header)
         spawns_path = _firstExisting(dd, ("chara_spawns.h", "chara_spawns.inc"))
         spawns, ex_sp = parse_chara_spawns(spawns_path, group_ids)
+        # W89c4: the overlay's MAP_MESSAGES[] — the defining .c (exactly one
+        # per overlay; map0_s00's local map_msgs.inc resolves inside it)
+        msg_c = None
+        for cf in sorted(os.listdir(dd)):
+            if not cf.endswith(".c"):
+                continue
+            if re.search(r"MAP_MESSAGES\[\]\s*=\s*\{",
+                         open(os.path.join(dd, cf)).read()):
+                msg_c = os.path.join(dd, cf)
+                break
+        messages = parse_map_messages(msg_c, common) if msg_c else list(common)
+        bgm = parse_bgm(header)
         for e in ex_ev:
             excluded.append({"overlay": ov, "table": "mapEvents", **e})
         for e in ex_sp:
@@ -435,6 +558,9 @@ def main():
             src["mapEvents"] = os.path.relpath(events_path, DECOMP)
         if spawns_path:
             src["charaSpawns"] = os.path.relpath(spawns_path, DECOMP)
+        if msg_c:
+            src["mapMessages"] = os.path.relpath(msg_c, DECOMP)
+            src["mapMessagesCommon"] = os.path.relpath(msg_common_path, DECOMP)
         overlays[ov] = {
             "mapPoints": parse_map_points(points_path),
             "collisionTriggers": parse_collision_triggers(_firstExisting(
@@ -443,6 +569,8 @@ def main():
             "mapEvents": events,
             "charaGroupIds": group_ids,
             "charaSpawns": spawns,
+            "mapMessages": messages,
+            "bgm": bgm,
             "src": src,
         }
         # the engine readers that replace/extend the static tables at runtime
@@ -471,13 +599,15 @@ def main():
             notes[ov] = ("charaGroupIds is the STATIC header.c table; the map code "
                          "sets g_MapOverlayHdr.charaGroupIds at runtime: " +
                          ", ".join(cg))
-    out = {"schema": "SH1X-MAPDATA", "version": 2,
+    out = {"schema": "SH1X-MAPDATA", "version": 3,
            "source": "silent-hill-decomp map_info.c SPEED_ZONES + the 43 per-map "
                      "map_points / collision_triggers / map_events (s_EventData "
-                     "MAP_EVENTS[] + g_MapEventFuncs[]) / chara_spawns (s_SpawnInfo) "
-                     "tables (map_points.{h,inc}, collision_triggers.{h,inc}, "
-                     "map_events.{c,h}, header.c, chara_spawns.{h,inc}); the VER_USA "
-                     "build census (include/decomp/version.h)",
+                     "MAP_EVENTS[] + g_MapEventFuncs[]) / chara_spawns (s_SpawnInfo) / "
+                     "MAP_MESSAGES (const char*[], the shared map_msg_common.inc block + "
+                     "the overlay's own) / header.c bgm-ambience tables (map_points.{h,inc}, "
+                     "collision_triggers.{h,inc}, map_events.{c,h}, header.c, "
+                     "chara_spawns.{h,inc}); the VER_USA build census "
+                     "(include/decomp/version.h)",
            "speedZones": speed_by_tag, "overlays": overlays,
            "fields": FIELDS, "notes": notes}
     if excluded:
@@ -488,12 +618,20 @@ def main():
     nev = sum(len(v["mapEvents"]) for v in overlays.values())
     nfn = sum(len(v["mapEventFuncs"]) for v in overlays.values())
     nsp = sum(len(v["charaSpawns"]) for v in overlays.values())
+    nmsg = sum(len(v["mapMessages"]) for v in overlays.values())
+    nbgm = sum(1 for v in overlays.values() if v.get("bgm"))
+    nf45 = sum(1 for v in overlays.values() for p in v["mapPoints"]
+               if "field_4_5" in p)
+    nlsi = sum(1 for v in overlays.values() for p in v["mapPoints"]
+               if "loadingScreenId" in p)
     nend = sum(1 for v in overlays.values() for e in v["mapEvents"]
                if e.get("triggerType") == "EventTriggerType_EndOfArray")
-    print(f"wrote {OUT}: {len(overlays)} overlays, {npts} map points, "
+    print(f"wrote {OUT}: {len(overlays)} overlays, {npts} map points "
+          f"({nf45} field_4_5 + {nlsi} loadingScreenId), "
           f"{nct} collision triggers, {len(speed_by_tag)} speed-zone map types, "
           f"{nev} map events ({nev - nend} + {nend} EndOfArray), "
-          f"{nfn} mapEventFuncs, {nsp} chara spawns, {len(notes)} notes, "
+          f"{nfn} mapEventFuncs, {nsp} chara spawns, {nmsg} map messages, "
+          f"{nbgm} bgm blocks, {len(notes)} notes, "
           f"{len(excluded)} excluded records")
 
 
