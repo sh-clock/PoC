@@ -52,6 +52,14 @@ Modes:
      exercised before a real rip is available. It is NOT the game art; a
      SH1X.smokeTex EXTRAs block can OVERRIDE the compiled-in sheet at load
      (the fireTex contract).
+
+Output safety (W89-b, THE REMAINS 5): with NO explicit out path, the FALLBACK
+sheet goes to stdout — it must NEVER overwrite the checked-in VERBATIM header
+in place (the old default was src/smoke_tim_data.h, the exact clobber the
+pre-fix crash — a stray '%' in the note format — masked; the no-arg VERBATIM
+run from the repo root still regenerates the committed header byte-identically
+and keeps its src/smoke_tim_data.h default). An explicit out path (arg 2) is
+the user's instruction and always wins.
 """
 
 import os
@@ -124,8 +132,14 @@ def emit(idx, clut, note, out_path):
     # initializer' and differ from the committed, hand-flattened file).
     lines.append("    " + ",".join("0x%04X" % (c & 0xFFFF) for c in clut[:16]))
     lines.append("};")
-    with open(out_path, "w") as f:
-        f.write("\n".join(lines) + "\n")
+    # W89-b: "-" = sys.stdout — NEVER open("/dev/stdout", "w") for this
+    # (a redirected stdout is a REGULAR file: the "w" mode's O_TRUNC then
+    # clobbers the earlier bytes of the same stream's buffered writes).
+    if out_path == "-":
+        sys.stdout.write("\n".join(lines) + "\n")
+    else:
+        with open(out_path, "w") as f:
+            f.write("\n".join(lines) + "\n")
 
 
 def fallback():
@@ -159,7 +173,8 @@ def fallback():
 
 def main():
     args = sys.argv[1:]
-    out = args[1] if len(args) > 1 else "src/smoke_tim_data.h"
+    explicit_out = len(args) > 1
+    out = args[1] if explicit_out else None
     tim_path = args[0] if args else DEFAULT_TIM
     shown = tim_path.replace(os.getcwd() + os.sep, "")
     if os.path.exists(tim_path):
@@ -169,6 +184,11 @@ def main():
                              "u %d..%d v %d..%d + clut row %d"
                              % (w, h, len(clut), len(clut[0]) if clut else 0,
                                 REG_U0, REG_U0 + W - 1, REG_V0, REG_V0 + H - 1, CLUT_ROW))
+        # the VERBATIM default (unchanged): the no-arg run from the repo root
+        # regenerates the committed header BYTE-IDENTICALLY (Source: the
+        # tools/../input/BLD.TIM path form).
+        if out is None:
+            out = "src/smoke_tim_data.h"
         idx = [[pixels[REG_V0 + v][REG_U0 + u] for u in range(W)] for v in range(H)]
         row = [clut[CLUT_ROW][k] & 0xFFFF for k in range(16)]
         note = ("smoke_tim_data.h — BLD.TIM VERBATIM (the smoke family's sheet region:\n"
@@ -179,13 +199,24 @@ def main():
                 " * Source: %s." % shown)
     else:
         idx, row = fallback()
-        note = ("smoke_tim_data.h — BLD.TIM FALLBACK SHEET (no BLD.TIM % at %s).\n"
+        # W89-b: the stray '%' in "(no BLD.TIM % at %s)" broke the format
+        # string (TypeError: not enough arguments for format string) — the
+        # FALLBACK path (BLD.TIM missing) had never run successfully (the
+        # crash noted by w88a). Mirrors the W87-G2 acid fix.
+        note = ("smoke_tim_data.h — BLD.TIM FALLBACK SHEET (no BLD.TIM at %s).\n"
                 " * PROCEDURAL STAND-IN, not the game art: same 32x96 region (three 32x32\n"
                 " * puff sprites) + CLUT row 4 (see tools/extract_smoke_tim.py). Override:\n"
                 " * a SH1X.smokeTex EXTRAs block or re-run the tool with the original BLD.TIM."
                 % tim_path)
+        # W89-b (THE REMAINS 5): the FALLBACK never overwrites the checked-in
+        # VERBATIM header — with no explicit out path it goes to stdout ("-").
+        if out is None:
+            out = "-"
+            print("note: BLD.TIM missing — emitting the FALLBACK sheet to stdout "
+                  "(pass an explicit out path to write a file)", file=sys.stderr)
     emit(idx, row, note, out)
-    print("wrote %s (%s)" % (out, "verbatim BLD.TIM region" if os.path.exists(tim_path) else "FALLBACK sheet"))
+    print("wrote %s (%s)" % ("stdout" if out == "-" else out,
+                              "verbatim BLD.TIM region" if os.path.exists(tim_path) else "FALLBACK sheet"))
 
 
 if __name__ == "__main__":

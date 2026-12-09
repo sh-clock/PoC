@@ -43,6 +43,12 @@ Modes:
      motion can be exercised before the real TIM is ripped. The SH1X.fireTex
      EXTRAs block (W77 ripper, _room_fire_tex) OVERRIDE these defaults at load
      exactly like waterTex overrides water_tim_data.h.
+
+Output safety (W89-b, THE REMAINS 5): with NO TIM argument and NO explicit out
+path, the FALLBACK sheet goes to stdout — it must NEVER overwrite the checked-
+in W87 VERBATIM header in place (the old default was src/fire_tim_data.h; the
+repo's input/ carries no FIRE.TIM, so the no-arg run IS the fallback). An
+explicit out path (arg 2) is the user's instruction and always wins.
 """
 
 import struct
@@ -106,8 +112,14 @@ def emit(idx, clut, note, out_path):
     for r in range(2):
         lines.append("    {" + ",".join("0x%04X" % (c & 0xFFFF) for c in clut[r]) + "},")
     lines.append("};")
-    with open(out_path, "w") as f:
-        f.write("\n".join(lines) + "\n")
+    # W89-b: "-" = sys.stdout — NEVER open("/dev/stdout", "w") for this
+    # (a redirected stdout is a REGULAR file: the "w" mode's O_TRUNC then
+    # clobbers the earlier bytes of the same stream's buffered writes).
+    if out_path == "-":
+        sys.stdout.write("\n".join(lines) + "\n")
+    else:
+        with open(out_path, "w") as f:
+            f.write("\n".join(lines) + "\n")
 
 
 def fallback():
@@ -171,12 +183,16 @@ def fallback():
 
 def main():
     args = sys.argv[1:]
-    out = args[1] if len(args) > 1 else "src/fire_tim_data.h"
+    explicit_out = len(args) > 1
+    out = args[1] if explicit_out else None
     if args:
         pixels, clut, w, h = parse_tim(open(args[0], "rb").read())
         if w < W or h < H or len(clut) < 2 or len(clut[0]) < 16:
             raise SystemExit("FIRE.TIM is %dx%d clut %dx%d — smaller than the addressed %dx%d sheet"
                              % (w, h, len(clut), len(clut[0]), W, H))
+        # the VERBATIM default (unchanged)
+        if out is None:
+            out = "src/fire_tim_data.h"
         idx = [[pixels[v][u] for u in range(W)] for v in range(H)]
         rows = [[clut[r][k] & 0xFFFF for k in range(16)] for r in range(2)]
         note = ("fire_tim_data.h — FIRE.TIM VERBATIM (the fire effect sheet, 4bpp,\n"
@@ -185,13 +201,20 @@ def main():
                 " * FILE_TIM_FIRE_TIM = 1845, file_enum.USA.inc:1847)." % args[0])
     else:
         idx, rows = fallback()
+        # W89-b (THE REMAINS 5): the FALLBACK never overwrites the checked-in
+        # VERBATIM header — with no explicit out path it goes to stdout ("-").
+        if out is None:
+            out = "-"
+            print("note: no FIRE.TIM given — emitting the FALLBACK sheet to stdout "
+                  "(pass an explicit out path to write a file)", file=sys.stderr)
         note = ("fire_tim_data.h — FIRE.TIM FALLBACK SHEET (the original FIRE.TIM is\n"
                 " * not in this repo's input/ set). PROCEDURAL STAND-IN, not the game\n"
                 " * art: same 128x136 4bpp layout + 2 CLUT rows the engine addresses\n"
                 " * (see tools/extract_fire_tim.py). Override: SH1X.fireTex EXTRAs or\n"
                 " * re-run the tool with the original FIRE.TIM.")
     emit(idx, rows, note, out)
-    print("wrote %s (%s)" % (out, "verbatim FIRE.TIM" if args else "FALLBACK sheet"))
+    print("wrote %s (%s)" % ("stdout" if out == "-" else out,
+                              "verbatim FIRE.TIM" if args else "FALLBACK sheet"))
 
 
 if __name__ == "__main__":
