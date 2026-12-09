@@ -3639,6 +3639,14 @@ window.SHView = (function () {
     /* V53: the ROOM's own boot recipe (field_17, field_16) — the
      * map0_s00 (2,1) fallback only for GLBs without SH1X.env       */
     {
+      /* W89-h: the DR water plane resets with the room — the module's
+       * sh1xDrWaterFxUpdate (the frame hook) writes V.env.waterPlaneY
+       * only for waterZones rooms, so WITHOUT this reset a newly
+       * registered (or switched-to) non-water room kept the PREVIOUS
+       * water room's plane live in ShEnv.updatePose's light-anchor +
+       * beam gates. A waterZones room re-arms it on the next frame's
+       * hook. (The module's model-switch path resets it via setActive.) */
+      V.env.waterPlaneY = -1e9;
       const env = rec.hooks && rec.hooks.getRoomEnv
         ? rec.hooks.getRoomEnv() : null;
       { /* W88: the GATED boot recipe (the compile gate — no rain in
@@ -4594,12 +4602,32 @@ window.SHView = (function () {
     if (V.snow) V.snow.enabled = !!on;
   }
   function setEnabled(on) { V.enabled = !!on; }
+  /* W89-h (the model-switch stale-state class): re-key the engine view to
+   * an ALREADY-REGISTERED model. registerModel was the ONLY writer of
+   * V.activeModel, so the editor's model switch (the Models panel row /
+   * a cross-model track selection / the EMBED boot's final setActiveModel)
+   * left the faithful RT, the per-vertex engine pass and the render-time
+   * shMat swap on the LAST-LOADED model — the newly-active room rendered
+   * through its EDITOR materials in the TRACK CAM while the detached
+   * last-loaded room got the engine pass. Also drops the DR water plane:
+   * the module's sh1xDrWaterFxUpdate writes V.env.waterPlaneY only for
+   * waterZones rooms, so switching away from a water room kept the old
+   * plane live in ShEnv.updatePose's light-anchor + beam gates (a switch
+   * BACK re-arms it on the next frame's hook). false = not registered
+   * (an unloaded doc entry — no engine view exists for it). */
+  function setActive(file) {
+    if (!V.ready) return false;
+    if (!V.models.has(file)) return false;
+    V.activeModel = file;
+    if (V.env) V.env.waterPlaneY = -1e9;
+    return true;
+  }
 
   return {
     V, init, registerModel, syncAndDraw, blitFaithful,
     setPair, setFlashlight, toggleFlashlight, lightning, setLensFlare,
     setWeatherTarget, setBootWeather, setPsx, setDither, setParticles,
-    setEnabled, setWaterFx, setTvPaintFx, setUserLight, setDrWaterFx
+    setEnabled, setWaterFx, setTvPaintFx, setUserLight, setDrWaterFx, setActive
   };
 })();
 
@@ -8581,6 +8609,15 @@ function setActiveModel(name) {
   for (const v of three.loaded.values()) if (v.scene.parent === scene) scene.remove(v.scene);
   const loaded = three.loaded.get(name);
   if (loaded) scene.add(loaded.scene);
+  /* W89-h (the model-switch stale-state class): the engine view follows
+   * the ACTIVE model — registerModel was the ONLY writer of SHView's
+   * V.activeModel, so switching back to an earlier-loaded model left the
+   * faithful RT / per-vertex engine pass / shMat swap on the LAST-LOADED
+   * room, and the DR water plane stayed at the previous water room's
+   * height. SHView.setActive re-keys the record + drops the stale plane
+   * (a waterZones room re-arms it on the next frame's drWater hook).
+   * No-op for an unloaded doc entry (no SHView record exists yet). */
+  if (window.SHView && window.SHView.V.ready) window.SHView.setActive(name);
   rebuildGrid();
   raycaster.params.Line = { threshold: Math.max((loaded ? loaded.diag : 10) * 0.008, 0.02) };
   rebuildAll();
@@ -15961,7 +15998,18 @@ window.__camtrack = {
     return true;
   },
   setWeatherTarget(n) {
-    const ok = window.SHView ? window.SHView.setWeatherTarget(Math.max(0, Math.min(8, n | 0))) : 0;
+    /* W89-h (the W58 n4-F1 / V53 family, the automation twin): the old
+     * Math.max(0, ...) clamp turned -1 into 0 and APPLIED D0B18(0) — an
+     * INSTANT weather-none that clobbered the room's boot recipe, exactly
+     * the transition the V53 contract forbids (weatherName(-1) = un-
+     * authored; the editor's internal caller applyTrackWeather gates on
+     * w >= 0 for the same reason). The C CLI refuses the out-of-domain
+     * value outright (fog_poc.c:19312-19314 "bad --weather-target
+     * (0..8)") — refuse here too: nothing applied, the resolved state
+     * untouched. */
+    n = n | 0;
+    if (n < 0 || n > 8) return 0;
+    const ok = window.SHView ? window.SHView.setWeatherTarget(n) : 0;
     if (window.SHUI) window.SHUI.syncWeatherUI();
     return ok;
   },
