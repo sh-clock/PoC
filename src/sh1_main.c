@@ -3918,9 +3918,24 @@ int main(int argc, char **argv) {
          * selection; the `!= 2` guard above is a v8 CLI-only quirk — there
          * recipe 2 stays the map0 default). Mirrors the editor exactly:
          * settings/current/target sync + rainGravity 30 + snowTypeEnable
-         * + weatherTick 0 + the re-armed transition lock + SnowInitialize. */
-        particle_environment_set(&A.snow, cd.envBootWeather,
-                       sc.sh1x.hasEnv ? sc.sh1x.envField16 : 1);
+         * + weatherTick 0 + the re-armed transition lock + SnowInitialize.
+         * W88 (the weather compile gate, the engine side): the env row's
+         * recipe is a DERIVED DEFAULT — when its family is not compiled
+         * for the LOADED room's overlay (particle.c:64-73: the barebones
+         * system spawns nothing), the in-game boot is recipe 0 (the same
+         * rule as the v33 S20 GLB arm below). The explicit --weather N
+         * CLI arm above stays raw — a deliberate user override wins. */
+        {
+            int recipe = cd.envBootWeather;
+            if (sc.sh1x.envParticleCompile >= 0) {
+                int fam = (recipe >= 1 && recipe <= 4) ? 1 :
+                          ((recipe >= 5 && recipe <= 8) ? 2 : 0);
+                if (fam == 0 || !(sc.sh1x.envParticleCompile & fam))
+                    recipe = 0;
+            }
+            particle_environment_set(&A.snow, recipe,
+                           sc.sh1x.hasEnv ? sc.sh1x.envField16 : 1);
+        }
         A.snow.weatherSettings = (uint16_t)(A.snow.weatherBits >> 12);
         A.snow.weatherCurrent = A.snow.weatherBits;
         A.snow.weatherTarget = A.snow.weatherBits;

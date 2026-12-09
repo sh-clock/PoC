@@ -3603,13 +3603,16 @@ window.SHView = (function () {
     {
       const env = rec.hooks && rec.hooks.getRoomEnv
         ? rec.hooks.getRoomEnv() : null;
-      if (env && typeof env.field17 === 'number')
-        SC.bootWeatherApply(V.snow,
-          Math.max(0, Math.min(6, env.field17 | 0)),
-          typeof env.field16 === 'number' ? env.field16 : 1,
-          env.field17);   /* w10: the selector sync (raw room field_17) */
-      else
-        SC.bootWeatherMap0(V.snow);
+      { /* W88: the GATED boot recipe (the compile gate — no rain in
+         * rooms whose overlay compiles no particles)                    */
+        const g = sh1xBootRecipeGated(env);
+        if (g)
+          SC.bootWeatherApply(V.snow, g.boot,
+            typeof env.field16 === 'number' ? env.field16 : 1,
+            g.raw);       /* w10: the selector sync (raw room field_17) */
+        else
+          SC.bootWeatherMap0(V.snow);
+      }
     }
     V.env.tick(0, V.camPos, V.camAxes);
     V.env.ticksDone = 0;   /* w10: the prime's dt=0 side effects stay, but it must not consume a
@@ -3647,13 +3650,16 @@ window.SHView = (function () {
     {
       const env = rec.hooks && rec.hooks.getRoomEnv
         ? rec.hooks.getRoomEnv() : null;
-      if (env && typeof env.field17 === 'number')
-        SC.bootWeatherApply(V.snow,
-          Math.max(0, Math.min(6, env.field17 | 0)),
-          typeof env.field16 === 'number' ? env.field16 : 1,
-          env.field17);   /* w10: the selector sync (raw room field_17) */
-      else
-        SC.bootWeatherMap0(V.snow);
+      { /* W88: the GATED boot recipe (the compile gate — no rain in
+         * rooms whose overlay compiles no particles)                    */
+        const g = sh1xBootRecipeGated(env);
+        if (g)
+          SC.bootWeatherApply(V.snow, g.boot,
+            typeof env.field16 === 'number' ? env.field16 : 1,
+            g.raw);       /* w10: the selector sync (raw room field_17) */
+        else
+          SC.bootWeatherMap0(V.snow);
+      }
     }
     V.env.datumM = ground.datumM;
   }
@@ -4483,12 +4489,14 @@ window.SHView = (function () {
       ? rrec.hooks.getRoomEnv() : null;
     const r16 = (renv && typeof renv.field16 === 'number') ? renv.field16 : 1;
     if (n < 0) {
-      if (renv && typeof renv.field17 === 'number')
-        SC.bootWeatherApply(V.snow,
-          Math.max(0, Math.min(6, renv.field17 | 0)), r16,
-          renv.field17);   /* w10: the selector sync (raw room field_17) */
-      else
-        SC.bootWeatherMap0(V.snow);
+      { /* W88: the GATED boot recipe (see the model-load site)           */
+        const g = sh1xBootRecipeGated(renv);
+        if (g)
+          SC.bootWeatherApply(V.snow, g.boot, r16,
+            g.raw);       /* w10: the selector sync (raw room field_17) */
+        else
+          SC.bootWeatherMap0(V.snow);
+      }
       return;
     }
     SC.particleEnvironmentSet(V.snow, n, r16);
@@ -8100,6 +8108,38 @@ async function loadModelBase64(name, b64) {
  *    identical pairs stay OFF + engine-unavailable.
  * Returns null for GLBs without SH1X.env (the legacy path — env stays
  * un-authored and the app defaults apply, as before).                    */
+/* W88 (the weather compile gate, shared): particle.c:64-73 — an overlay
+ * NOT in MAP_PARTICLE_HAS_SNOW / _HAS_RAIN compiles the BAREBONES system
+ * and NO particle ever spawns, whatever field_17's boot recipe says (the
+ * 15 Nowhere rooms boot recipe 6 = rain+ but render NOTHING in-game).
+ * Every consumer of a room's boot recipe must go through this gate. */
+const PARTICLE_SNOW_OVERLAYS = new Set([
+  'MAP0_S00', 'MAP0_S01', 'MAP0_S02', 'MAP1_S00', 'MAP1_S06',
+  'MAP2_S00', 'MAP2_S02', 'MAP3_S00', 'MAP3_S01', 'MAP3_S06',
+  'MAP5_S01', 'MAP5_S03', 'MAP6_S00', 'MAP7_S03']);
+const PARTICLE_RAIN_OVERLAYS = new Set([
+  'MAP0_S00', 'MAP1_S02', 'MAP1_S03', 'MAP4_S02', 'MAP4_S03',
+  'MAP4_S04', 'MAP4_S05', 'MAP5_S00', 'MAP6_S00', 'MAP6_S03']);
+/* returns {boot, raw} — boot is the GATED recipe (0 when the family is
+ * not compiled for this room's overlay = the in-game truth), raw is the
+ * verbatim field_17 (kept for the user's selector sync). null = no env. */
+function sh1xBootRecipeGated(env) {
+  if (!env || typeof env.field17 !== 'number') return null;
+  let compile = String(env.particleCompile || '');
+  if (!compile) {
+    const ov = String(env.overlay || '').toUpperCase();
+    const cs = PARTICLE_SNOW_OVERLAYS.has(ov);
+    const cr = PARTICLE_RAIN_OVERLAYS.has(ov);
+    compile = cs && cr ? 'snow+rain' : cs ? 'snow' : cr ? 'rain' : 'none';
+  }
+  const f17 = env.field17 | 0;
+  const family = (f17 >= 1 && f17 <= 4) ? 'snow'
+    : (f17 >= 5 && f17 <= 8) ? 'rain' : 'none';
+  const ok = family === 'none' || compile === family ||
+    compile === 'snow+rain';
+  return { boot: ok ? Math.max(0, Math.min(6, f17)) : 0, raw: f17 };
+}
+
 function sh1xEnvDefaults(env) {
   if (!env || typeof env.presetIdx0 !== 'number' ||
       typeof env.presetIdx1 !== 'number') return null;
@@ -8189,31 +8229,11 @@ function sh1xEnvDefaults(env) {
    * fall back to the overlay against the verbatim lists below. The
    * gated default: recipes whose family is not compiled boot 0 (the
    * in-game truth), field17 stays in the pair fields for the user. */
-  const PARTICLE_SNOW_OVERLAYS = new Set([
-    'MAP0_S00', 'MAP0_S01', 'MAP0_S02', 'MAP1_S00', 'MAP1_S06',
-    'MAP2_S00', 'MAP2_S02', 'MAP3_S00', 'MAP3_S01', 'MAP3_S06',
-    'MAP5_S01', 'MAP5_S03', 'MAP6_S00', 'MAP7_S03']);
-  const PARTICLE_RAIN_OVERLAYS = new Set([
-    'MAP0_S00', 'MAP1_S02', 'MAP1_S03', 'MAP4_S02', 'MAP4_S03',
-    'MAP4_S04', 'MAP4_S05', 'MAP5_S00', 'MAP6_S00', 'MAP6_S03']);
-  let bootW = -1;
-  if (typeof env.field17 === 'number') {
-    let compile = String(env.particleCompile || '');
-    if (!compile) {
-      const ov = String(env.overlay || '').toUpperCase();
-      const cs = PARTICLE_SNOW_OVERLAYS.has(ov);
-      const cr = PARTICLE_RAIN_OVERLAYS.has(ov);
-      compile = cs && cr ? 'snow+rain' : cs ? 'snow' : cr ? 'rain' : 'none';
-    }
-    const f17 = env.field17 | 0;
-    const family = (f17 >= 1 && f17 <= 4) ? 'snow'
-      : (f17 >= 5 && f17 <= 8) ? 'rain' : 'none';
-    const ok = family === 'none' || compile === family ||
-      compile === 'snow+rain';
-    /* boot the recipe only when its family is compiled for this room's
-     * overlay; otherwise the in-game boot is NOTHING (recipe 0)       */
-    bootW = ok ? Math.max(0, Math.min(6, f17)) : 0;
-  }
+  /* W88: the gate now lives in the shared sh1xBootRecipeGated() above —
+   * the three render-side boot sites apply the SAME rule (the rain-in-
+   * Nowhere bug was exactly those sites bypassing this gate)         */
+  const bootGate = sh1xBootRecipeGated(env);
+  const bootW = bootGate ? bootGate.boot : -1;
   /* flashlight: the preset-0 Dark + FlashlightAllowed signature           */
   let flash = false;
   const f0 = env.preset0 && Array.isArray(env.preset0.flags)
