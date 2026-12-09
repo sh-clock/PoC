@@ -8979,3 +8979,56 @@ the primary: the freeze fix present in both twins; SU00FF sha b68fe37e matches.
 5. extract_smoke_tim.py's no-arg FALLBACK still overwrites the header in place (pre-existing; the crash noted by
    w88a) — a --out default of /dev/stdout would be safer.
 6. No audio work (no files provided yet).
+
+# SESSION W89 — THE LOST-WINDOW RECONSTRUCTION: THE 16-BRANCH VERIFICATION-MERGE WAVE + THE A1/A2/A3 ARBITRATION + THE TWIN SYNC
+Sandbox reaped mid-session (the context window that launched the 8-task fleet + the Logic stress wave + the Ver
+wave was compacted away; the reconstruction came from the board + the branch tips + the two surviving reports
+otwalk.md/flareschema.md). All 16 branches verified then merged by the primary (renderer first, camera, then
+content); the amendments applied; the twins synced. The 4 never-started fleet tasks (CamEmit/WorldObj/Cutscene/
+WaterComp — the branches sat at base 603fa12) carry over as the W89 remainder.
+- RENDEROT (audit/w89-otwalk 11dcd45): the OT-walk retirement (water-FX + flare into the PostEnt walk at the
+  engine's own verbatim buckets — map5_s00.c:167/:234 +128, water.c:439/:698 +0x100), every per-pixel fb->z DRAW
+  gate removed, the MASK corner-MEAN -> MAX vertex SZ (Gfx_MeshDraw :707-718), F-F lensFlareIdx 0..5 parse clamp.
+  PRIMARY-VERIFIED (its Ver agent died): A/B reproduced exactly (DRFD00 50/61px, SUFFFE 587px, HP0101/DR01FE
+  IDENTICAL — the dead zGate + the inert 14m-fog-band proofs), t2 3297/0/0, anims 25/25, smoke 60/60. The
+  --shot file= relative-subdir writer fails SILENTLY (observed; the agent's run_ab.sh tripped on it) — known.
+- W89-c (a1c4866+8a5531a): the track-level weatherTarget isFinite drop (reproduced live: hostile 1e999 armed
+  D0B18(0) transition-to-NONE pre-fix; (4) inherited post-fix) + cam_angle_at pingPong pure-double fmod parity.
+- W89-e (6f4a382): the --weather '!= 2' guard dropped (load_screen.c:36 VERBATIM; ER03FD f16=3 verified in the
+  GLB; --weather 2 == plain boot byte-identical post-fix) + charaSpawns[].group negative reject.
+- W89-a (72a942a): extract_dr_wave_tim.py periodicity width fix (VerA CONFIRMED).
+- W89-f (6049c78): the userLight EXTRAs offset on the engine Q8 lattice (VerD CONFIRMED).
+- W89-g (cbd96f6): THE CRASH-ALLEY BUILDING SET (7 models at anchor (0,0,280) — the W76/W81 'DMS-only' claim
+  REFUTED; VerB re-derived all 7 + the three-branch gate + no chunk gate; propAnims 4->11, ladder cross-import,
+  roundtrip byte-identical) + the 62a6609 extractor guard (superseded by w89-b, resolved --theirs).
+- W89-b (c8f93da) + THE A1/A2/A3 ARBITRATION (the VerA verdicts): the FALLBACK clobber fix for smoke+fire+acid
+  (suitefix's /dev/stdout O_TRUNC DEFECT superseded); A1 status->stderr (the wrote-stdout line contaminated the
+  redirected fallback header — verified live), A2 refuse-guard (out==input-TIM refused; the implicit VERBATIM
+  default only when the checked-in header exists — foreign-CWD refused), A3 fire parity (+ the os import).
+- W89-f flareschema (2aef2d5) + THE AMENDMENT: the per-track lensFlare camdat field (tier ladder CLI>per-track>
+  env>fixCam-inheritance>--vcam; the decomp VC_ROAD_DATA.lens_flare analog) — the non-finite dropped (isfinite,
+  camtrack.html:7486 parity; the w89-c class; env-level stays JV_NUM both sides = B-4 parity). All 3 programs.
+- resampler (6f81b43): the combined 480i+4:3 (--interlace --aspect43; VerD CONFIRMED; the in-commit 33.146
+  version-bump conflict resolved to main's).
+- W89-h (a5f381d+24bad9b+c45a193): the camtrack model-switch stale-state (SHView.setActive reset; VerF
+  CONFIRMED 3/3 pre-fix live; the SPU0301 msg inaccuracy noted) + the modelswitch regression gate.
+- W88-h dither + weather-gate + freeze-fix + batch-16: already landed in the prior window (the WORKLOG W88
+  section above).
+- THE TWIN SYNC (both repos, primary-executed): 9 TUs byte-copied + sh1_main.c 3-way (the 4 conflicts were
+  comment-citation-only; resolved to the twins' own line numbers). PROOFS: lively plain build md5 67a588f9 ==
+  PoC main (one shot); wallpaper host build OK + 4/4 render parity IDENTICAL (DRFD00/HP0101/ER03FD/SUFFFE, same
+  inputs) + the anim suite 25/25 (ERFCFC 0.45% PASS — the ff1bfb4 suitefix arbitration OVER f50aa1c's SKIP:
+  LogicI2 refuted the SKIP rationale; stoneChoreo targets the ANIM's authored base, not the emission spot).
+  The wallpaper w89-i merge carried c598f97 (the HW seam weather GTE rtps port — the flameC class) + e95886f.
+- MERGED-MAIN BATTERY (post-everything): t2 3450/0/0 (the t2_ref dir must exist — mkdir on fresh clones);
+  modelswitch 11/11; anims 0 errors; smoke 0/60; the hostile weatherTarget/lensFlare/charaSpawns/weather-guard
+  probes all reproduced before/after. Zero open PRs at session start; the 12-PR wave was the prior window's.
+- THE W89 REMAINS (the 4 never-started fleet tasks, carried to the next window):
+  1. CamEmit — F-B both-branch previews (facing x side, labeled, index 0 = the current default) + F-C eyeRect
+     for the 5 pose-dependent fixedAngles + F-E spot-to-chunk-interior clamp; rederive 0-mismatch; regen corpora.
+  2. WorldObj — the REST of the worldobjects.md §2.5/§3.3/§4.2/§5.3 spec (the 11 uncatalogued objects beyond
+     the crash-alley set, the 51 pickups, collision triggers, speed zones, map points/events) + the corpus
+     regen carrying the w89-g buildings.
+  3. Cutscene — G3 LIGH/L_IN -> userlight, the letterbox/fades, G2 --cutscene-dynamics, camtrack DMS source.
+  4. WaterComp — DR01FE: reference-match cameras FIRST, the two-layer sub-surface water (decomp-grounded),
+     the 4-chunk composite (map.c:659-702), the flare-over-water re-test (the OT-walk landing may fix it).
