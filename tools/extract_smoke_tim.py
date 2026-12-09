@@ -51,7 +51,14 @@ Modes:
      index 11 transparent), so the smoke driver's motion and blending can be
      exercised before a real rip is available. It is NOT the game art; a
      SH1X.smokeTex EXTRAs block can OVERRIDE the compiled-in sheet at load
-     (the fireTex contract).
+     (the fireTex contract).  W89-g SAFETY FIX: the FALLBACK REFUSES to
+     overwrite an existing output file (the committed src/smoke_tim_data.h
+     is the VERBATIM rip — a no-arg run with a missing BLD.TIM must never
+     replace it with the procedural stand-in); pass an explicit new output
+     path (e.g. /tmp/smoke_fallback.h) to generate the stand-in.
+     (Pre-existing crash, also fixed: the FALLBACK note format string
+     carried a stray '%' — TypeError: not enough arguments for format
+     string — so the fallback path could NEVER write anything.)
 """
 
 import os
@@ -178,8 +185,18 @@ def main():
                 " * the boot-time BLD.TIM load b_konami.c:43 / env_effects.c:125-128).\n"
                 " * Source: %s." % shown)
     else:
+        # W89-g: a missing BLD.TIM must never silently replace a committed
+        # VERBATIM header with the procedural stand-in (the no-arg run's
+        # default output IS src/smoke_tim_data.h) — refuse loudly unless the
+        # caller named a fresh output path.
+        if os.path.exists(out):
+            raise SystemExit(
+                f"refusing to overwrite {out!r} with the FALLBACK sheet "
+                f"(BLD.TIM not found at {tim_path!r}); the committed header "
+                "is the VERBATIM rip — pass a NEW output path to generate "
+                "the procedural stand-in")
         idx, row = fallback()
-        note = ("smoke_tim_data.h — BLD.TIM FALLBACK SHEET (no BLD.TIM % at %s).\n"
+        note = ("smoke_tim_data.h — BLD.TIM FALLBACK SHEET (no BLD.TIM at %s).\n"
                 " * PROCEDURAL STAND-IN, not the game art: same 32x96 region (three 32x32\n"
                 " * puff sprites) + CLUT row 4 (see tools/extract_smoke_tim.py). Override:\n"
                 " * a SH1X.smokeTex EXTRAs block or re-run the tool with the original BLD.TIM."
