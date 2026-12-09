@@ -259,13 +259,62 @@ decomp tables" — end to end:
   mixed GLBs group by each record's own `camMvType`); one click adds a
   FIXED track at the game's own angle AND carries the `fixCam` index
   (the export round-trips BOTH the concrete camera and the GLB-native
-  reference). Preview-authored tracks are named `"(moving preview)"`.
-  The JS sanitize is the C twin (present + number → int −1..999; JSON
-  null never counts as present).
+  reference). Preview-authored tracks are named `"(moving preview)"`
+  (pre-W89b GLBs) / `"(moving preview · −z/+1)"` — their BRANCH — on
+  W89b GLBs (below). The JS sanitize is the C twin (present + number →
+  int −1..999; JSON null never counts as present).
 
 * **The wallpaper's Java twin**: `CamtrackDoc.Track.fixCam` (parse +
   emit, fixed-type only, the same clamp) — the camdat round-trips
   through the app without dropping the reference.
+
+## 6. W89b — the branch-labeled previews + the pose annotations
+
+Three additive, backward-compatible changes to `SH1X.cameras` (the
+W88 audit `cam-angles.md` §4 F-B/F-C/F-E; every pre-W89b field is
+unchanged):
+
+* **F-B — the MOVING-preview BRANCHES.** The settled road camera is a
+  two-branch (×2) system: the base angle is `eye_yaw + 180` with
+  `eye_yaw` = Harry's heading ALONG the road (either long-axis
+  direction — both are equally valid game states), and the angle then
+  LOCKS to base ± `ANGLE_DELTA_RANGE` (12°) depending on which side the
+  camera entered from (`vc_main.c:2117-2133`). The pre-W89b emission
+  froze ONE branch; the W88 audit measured 83/84 shipped previews
+  re-aiming by up to 148° when Harry walks the other direction. Every
+  `zoneCameras` zone now emits up to 4 entries in the order
+  `(facing+, side+1), (facing−, side+1), (facing+, side−1),
+  (facing−, side−1)` — **index 0 is the pre-W89b default (bit-identical
+  ⇒ `--fixcam 0` and every player default unchanged; `zoneCameras`
+  indices ≥ 1 shift by the inserted branches, and every pre-W89b entry
+  remains present as its zone's first entry)**. Each entry carries
+  `"branch": {"facing": "+x"|"−x"|"+z"|"−z", "side": 1|-1}` (the road
+  long axis, U+2212 minus). DEDUPE: branches whose emitted
+  `(eye, watch)` — rounded to the schema's 4 decimals — coincide with an
+  earlier branch are folded into it (`SELF_VIEW` zones have no lock
+  side and emit 2; a clamp-pinned eye+watch emits fewer; glbs_v33:
+  84 → 218 entries). Each branch runs the same W86 LOOK gate as the
+  default (a look-away branch shows void in a per-room GLB and drops).
+
+* **F-C — the pose annotations on `fixedAngles`.** The FIX_ANG eye
+  MOVES with Harry inside the zone whenever `lim_rd` is a rect (the
+  `vcMakeIdealCamPosForFixAngCam` out-distance + the `lim_rd` clamp,
+  `vc_main.c:1952-2023`). The primary eye/angle stay the current
+  policy; qualifying entries (>5 cm) additionally carry
+  `"eyeRect": [xmin, zmin, xmax, zmax]` (GLB frame — the same frame as
+  `eye`/`watch`/`spot`; the reachable eye bbox over the zone's `lim_sw`
+  17×17 win-filtered grid, `camera_roads.fix_ang_eye_rect`) and
+  `"facingDependent": true` where the eye at the spot differs between
+  the policy facing and its reverse (the live `cam_offset_forward`
+  term, `vc_main.c:2002-2013`). A POINT `lim_rd` pins the eye exactly
+  and emits nothing.
+
+* **F-E — the INTERIOR spot.** The representative spot is clamped to
+  the chunk INTERIOR (the 0.5 m seam margin stays on the zone
+  PRE-filter only) and the fallback winner-scan bounds are the interior
+  too; a zone whose `sw` meets the chunk only inside the margin band —
+  or which wins nowhere in the interior — is skipped (the seam-sliver
+  class; THR05FE z7 shipped a spot 0.25 m OUTSIDE its own chunk).
 
 The verified parity chain (W70): PoC TU `346e5e0e` == lively TU
 `346e5e0e` (byte-identical); the wallpaper host bench `b22d33f6` (its

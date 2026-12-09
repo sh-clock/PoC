@@ -178,7 +178,13 @@ def main():
                       "(the camera height = the verbatim mv_y_type clamp "
                       "of vcAdjTgtMvVecYByCurNearRoad), facing fix_ang_y "
                       "(FIX_ANG) or the road long axis (chase), FULL-table "
-                      "arbitration with the isolated fallback",
+                      "arbitration with the isolated fallback. W89b: the "
+                      "room-local emission (ipd2gltf._room_cameras) expands "
+                      "each chase/road zone into its settled BRANCHES (the "
+                      "two road-long-axis facings x the two lock sides, "
+                      "deduped, the default first) and annotates the "
+                      "rect-lim_rd FIX_ANG entries with eyeRect/"
+                      "facingDependent (camera_roads.fix_ang_eye_rect)",
         "overlays": {},
     }
     n_zones = n_fix = 0
