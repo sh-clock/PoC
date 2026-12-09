@@ -9032,3 +9032,26 @@ WaterComp — the branches sat at base 603fa12) carry over as the W89 remainder.
   3. Cutscene — G3 LIGH/L_IN -> userlight, the letterbox/fades, G2 --cutscene-dynamics, camtrack DMS source.
   4. WaterComp — DR01FE: reference-match cameras FIRST, the two-layer sub-surface water (decomp-grounded),
      the 4-chunk composite (map.c:659-702), the flare-over-water re-test (the OT-walk landing may fix it).
+
+## THE W89 SESSION RECORD (cont.) — THE MID-SESSION REAP
+Mid-session (after the W89b corpus landed at 33bb441): the sandbox reaped /home/z ENTIRELY except a
+PARTIAL my-project (the audit/ tree rolled back to the W65 vintage — ALL w66-w89 evidence dirs
+lost: the w88 fleet specs (cam-angles/worldobjects/cutscene/renderer-gaps/weather-gate/corpus/cam-exec),
+the w89 reports (otwalk/flareschema), the A/B artifacts, and the w89b camemit report; /home/z/repos
++ all worktrees gone). ALL CODE survived via consistent pushes: PoC main 1922ac2 (v33.154), both
+twins synced. Recloned fresh. The three in-flight agents (Cutscene2/WaterComp2/WorldObj3, all 0
+commits) lost their uncommitted worktrees — relaunch with self-contained specs (the decomp is the
+ground truth; the lost reports' content is re-derivable from it).
+
+THE LANDED STATE (cumulative, all pushed):
+- W89 merge wave: 16 branches (renderer first) + the A1/A2/A3 arbitration + the per-track
+  lensFlare isfinite amendment x3 repos + twin syncs (lively md5-parity; wallpaper 4/4 render
+  parity + anim suite 25/25 with the ERFCFC 0.45% PASS at the suitefix camera).
+- W89b (CamEmit2's design, primary-verified + re-landed): the F-B/F-C/F-E schema + the v33
+  (84->218) + glbs_all (728->2278) + glbs_anim/glbs corpora refresh through --w70-cams; the 8
+  EXPECTED_DROPS dropped; rederive 0/492; the fixcam audit 30/30 (one legacy count check updated
+  4->8); battery t2 3450/0/0 + modelswitch 11/11 + anims clean + smoke 60/60.
+- W89c2 partial (WorldObj2, max-turns death): the 51 pickups (10 overlays + MAP2_S02) + COVER_HI
+  (cutsceneOnly) + SFLAU_HI (manifest-only) + the excluded-classes census; VERBATIM citations
+  (spot-checked against map1_s00.c:977-982). REMAINS: §3.3 collision triggers, §4.2 speed zones,
+  §5.3 map points/events, the residual §2.3 objects.
