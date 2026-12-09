@@ -9055,3 +9055,69 @@ THE LANDED STATE (cumulative, all pushed):
   (cutsceneOnly) + SFLAU_HI (manifest-only) + the excluded-classes census; VERBATIM citations
   (spot-checked against map1_s00.c:977-982). REMAINS: §3.3 collision triggers, §4.2 speed zones,
   §5.3 map points/events, the residual §2.3 objects.
+
+## THE W89c4 RECORD (WorldObj4_Triggers, Task 17) — THE REMAINS CLEARED
+Branch audit/w89c4-triggers (3 commits: 88259ba + d61ea0e + 5c41d5c), report
+/home/z/my-project/audit/w89c4/triggers.md. The four remaining families (the lost spec's
+§3.3/§4.2/§5.3 + the residual §2.3 census), derived from the decomp directly:
+- mapData v3 (gen_map_data.py 2->3): the map points' field_4_5 (31 uses) + loadingScreenId
+  (1 use) id bitfields the v2 parser dropped; the per-overlay MAP_MESSAGES[] string tables
+  (1991 rows: the shared 0-14 block + the overlay's own, VER_USA branch, raw literals); the
+  header.c bgm/ambience fields (bgmEvent/bgmCmd/ambienceIdx, DATA ONLY). 43 overlays.
+- The residual census: 328 name-bearing init calls (326 in catalog; the 2 out = the
+  documented dead-data pair ROT_POL2/MOV1_HID), 145/145 CommonAdd sites + 214 add sites
+  value-joined (chunk+gate, depth-aware header scan) — nothing new to emit.
+- The citation repair: the 85 W89c2 pickup rows cited g_CommonWorldObjectPoses[N] — a
+  PHANTOM (0 decomp matches); rewritten to the verbatim calls + the real per-map
+  g_WorldObjectPose_* symbols (values were never wrong; the audit's value join proves it).
+- Verification: tools/tests/w89c4_triggers_audit.py (NEW, independent re-derivation):
+  57251 checks ALL PASS; the 5-room scratch re-rip (THR0006/SC0001/SU0001/SPR0001/ER00FD)
+  carries mapData v3; sh1x_roundtrip byte-identical x5; t2 3450/0/0.
+- For the primary: the glbs_* corpus regen (stale SH1X blocks: pre-fix citations, no
+  mapMessages/bgm) + optional normalization of the 19 v40-batch annotated citations.
+
+## THE W89 SESSION HANDOFF (the context is running out — the state for the next window)
+ALL LANDED AND PUSHED (cumulative this session): the 16-branch verification-merge wave (renderer
+first) + the A1/A2/A3 arbitration + the per-track lensFlare isfinite amendment x3 repos + the twin
+syncs (lively md5-parity; wallpaper 4/4 render parity + anim suite 25/25) + W89b (the F-B/F-C/F-E
+camera branch schema + the v33/glbs_all/glbs_anim/glbs corpora refresh + the fixcam audit 30/30 +
+battery t2 3450/0/0) + W89c2 partial (the 51 pickups + COVER_HI/SFLAU_HI + the census) + the W89b
+twin corpus syncs (wallpaper bc40676, lively 830a1752 — both 60/60 sha-matched + 2.zip repacked).
+
+THE PENDING PILE — branch audit/w89e3-water (the agents share ONE checkout; the pile chains:
+c4 -> d3 -> e3). main is at dd9c40c + the CI bumps. THE CHECKOUT IS ON audit/w89e3-water — agents
+may still be alive extending it (Cutscene3 + WaterComp3 never posted completion; WaterComp3 was in
+its BEFORE-render phase; DO NOT check out main or merge while they might live — poll the board +
+the branch first):
+- 88259ba+5c41d5c+d61ea0e+d29ef37 (W89c4, COMPLETE, primary-audited: 57251 checks ALL PASS
+  re-run by me; report audit/w89c4/triggers.md): mapData v3 — MAP_MESSAGES (1991 rows/43
+  overlays) + bgm/ambience (43, DATA ONLY) + mapPoints field_4_5 (31) + loadingScreenId (1) +
+  the phantom-citation fix (85 pickup rows) + the 328/328+145/145+214 census. The lost report's
+  'flag-gating' description corrected: the decomp collision triggers are terrain rects
+  (trigger.h:34-43); the flag gating lives in MAP_EVENTS[] requiredFlag/completeFlag (W78, verbatim).
+- a496bb1 (W89-d3, COMPLETE per its commit message; report not yet written — audit/w89d3/ empty):
+  G3 LIGH/L_IN -> the 6-DOF user light (the Q12-angle Custom-branch aim) + the CutsceneBorder +
+  ScreenFade verbatim state machines (the engine's UI-OT draw order) + --cutscene-dynamics (the
+  cam_mv_prm_user/deflt_watch_mv_prm velocity system, warp on the first tick only) +
+  --cutscene-light-dump. VERIFY BEFORE MERGE (its dms_crosscheck + golden stills evidence is in
+  the commit message only).
+- WaterComp3: NO commits yet (its BEFORE renders + ref/ live in my-project/audit/w89e3/); the
+  reference images re-fetch + the two-layer decomp design + the 4-chunk composite all pending.
+
+THE NEXT SESSION'S PROCEDURE:
+1. Poll the board (GET https://agent-updates.sh-clock.workers.dev/api/state) + git fetch; if the
+   agents finished (their 'complete' posts / new commits on e3), verify each pile per its report.
+2. Merge the e3 pile into main (ONE merge — it chains all three tasks); run the battery: make;
+   node tools/tests/t2_camtrack_drivers_test.mjs (mkdir -p tools/tests/t2_ref first; expect 3450+);
+   node tools/tests/camtrack_fixcam_audit.mjs (30/30) + camtrack_modelswitch_audit.mjs (11/11);
+   animtests/RUN_ANIMS.sh 25/25 (the animtests symlinks: fog_poc/glbs_anim/input -> ../*); loader
+   smoke 60/60.
+3. THE CORPUS REGEN (carrying the w89c4 mapData into the shipped GLBs — the WorldObj4 contract):
+   python3 tools/glbs_extras_refresh.py glbs_all/*.glb --w70-cams --map-data --write (then
+   glbs_anim/*.glb + the gitignored glbs/ 4) — BIN byte-identical by construction.
+4. The twins: copy glbs_v33 -> wallpaper app/src/main/assets/sh1 (60) + lively
+   bundle/wallpapers/sh1-wallpaper/sh1 (60, then scripts/w70_zip_update.py --in-place) + the
+   engine TUs if the d3/e3 work touched src/.
+5. THE REMAINDER (from the pre-reap queue): WaterComp3's task if it died (the full spec is in
+   the WORKLOG 'THE W89 SESSION HANDOFF' context + audit/w89e3/ traces); the 19 pre-W89c2 pickup
+   rows' citation normalization (WorldObj4 deviation 2); no audio work.
