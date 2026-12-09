@@ -44,13 +44,20 @@ Modes:
      EXTRAs block (W77 ripper, _room_fire_tex) OVERRIDE these defaults at load
      exactly like waterTex overrides water_tim_data.h.
 
-Output safety (W89-b, THE REMAINS 5): with NO TIM argument and NO explicit out
-path, the FALLBACK sheet goes to stdout — it must NEVER overwrite the checked-
-in W87 VERBATIM header in place (the old default was src/fire_tim_data.h; the
-repo's input/ carries no FIRE.TIM, so the no-arg run IS the fallback). An
-explicit out path (arg 2) is the user's instruction and always wins.
+Output safety (W89-b, THE REMAINS 5 + the V1 amendments): with NO TIM argument
+and NO explicit out path, the FALLBACK sheet goes to stdout and the status line
+to stderr (a redirected run `> out.h` is pure compilable C) — it must NEVER
+overwrite the checked-in W87 VERBATIM header in place (the old default was
+src/fire_tim_data.h; the repo's input/ carries no FIRE.TIM, so the no-arg run
+IS the fallback). The FALLBACK takes ZERO TIM arguments, so the positional out
+(arg 2, which requires a TIM first) can never reach it — a minimal -o/--out
+PATH option (no argparse) gives the fallback an explicit target; it wins over
+the positional out. In the FALLBACK branch an EXISTING target is refused
+outright (w89-g's belt-and-braces guard: pick a fresh path, or remove the
+file first; `-` means stdout and is never a file).
 """
 
+import os
 import struct
 import sys
 
@@ -112,10 +119,12 @@ def emit(idx, clut, note, out_path):
     for r in range(2):
         lines.append("    {" + ",".join("0x%04X" % (c & 0xFFFF) for c in clut[r]) + "},")
     lines.append("};")
-    # W89-b: "-" = sys.stdout — NEVER open("/dev/stdout", "w") for this
-    # (a redirected stdout is a REGULAR file: the "w" mode's O_TRUNC then
-    # clobbers the earlier bytes of the same stream's buffered writes).
-    if out_path == "-":
+    # W89-b: "-" = sys.stdout — NEVER open the /dev/stdout symlink in "w"
+    # mode for this (a redirected stdout is a REGULAR file: "w"'s O_TRUNC
+    # then clobbers the earlier bytes of the same stream's buffered writes).
+    # An explicit "/dev/stdout" is the same target and also goes through
+    # sys.stdout (POSIX-correct; /dev/stdout is a non-portable symlink).
+    if out_path in ("-", "/dev/stdout"):
         sys.stdout.write("\n".join(lines) + "\n")
     else:
         with open(out_path, "w") as f:
@@ -182,9 +191,27 @@ def fallback():
 
 
 def main():
+    # V1-A3: the FALLBACK takes ZERO TIM arguments, so the positional out
+    # (arg 2, which requires a TIM first) could never reach it — the old
+    # stderr advice "pass an explicit out path" was unfulfillable (a
+    # nonexistent TIM argument crashes in parse_tim instead).  A minimal
+    # -o/--out PATH option (no argparse) gives the fallback an explicit
+    # target; it wins over the positional out (the suitefix rule).
     args = sys.argv[1:]
-    explicit_out = len(args) > 1
-    out = args[1] if explicit_out else None
+    opt_out = None
+    pos = []
+    i = 0
+    while i < len(args):
+        if args[i] in ("-o", "--out"):
+            if i + 1 >= len(args):
+                raise SystemExit("%s needs an output path" % args[i])
+            opt_out = args[i + 1]
+            i += 2
+        else:
+            pos.append(args[i])
+            i += 1
+    args = pos
+    out = opt_out if opt_out is not None else (args[1] if len(args) > 1 else None)
     if args:
         pixels, clut, w, h = parse_tim(open(args[0], "rb").read())
         if w < W or h < H or len(clut) < 2 or len(clut[0]) < 16:
@@ -206,15 +233,33 @@ def main():
         if out is None:
             out = "-"
             print("note: no FIRE.TIM given — emitting the FALLBACK sheet to stdout "
-                  "(pass an explicit out path to write a file)", file=sys.stderr)
+                  "(for the VERBATIM header pass the real FIRE.TIM path, e.g. "
+                  "sh1_assets/TIM/FIRE.TIM — the committed header's Source; for "
+                  "the FALLBACK sheet pass an explicit -o/--out path)",
+                  file=sys.stderr)
+        # V1-A2 (w89-g's refuse-guard, composed per V9): the defaulting above
+        # runs FIRST so the guard never sees the deferred None, and a stdout
+        # target is never a file — os.path.exists("/dev/stdout") is True on
+        # Linux, so BOTH aliases are exempt or the guard would refuse stdout.
+        if out not in ("-", "/dev/stdout") and os.path.exists(out):
+            raise SystemExit(
+                "refusing to overwrite '%s' with the FALLBACK sheet (no FIRE.TIM "
+                "given); a procedural stand-in must never replace an existing file "
+                "— pick a fresh output path or remove the existing file first" % out)
         note = ("fire_tim_data.h — FIRE.TIM FALLBACK SHEET (the original FIRE.TIM is\n"
                 " * not in this repo's input/ set). PROCEDURAL STAND-IN, not the game\n"
                 " * art: same 128x136 4bpp layout + 2 CLUT rows the engine addresses\n"
                 " * (see tools/extract_fire_tim.py). Override: SH1X.fireTex EXTRAs or\n"
                 " * re-run the tool with the original FIRE.TIM.")
     emit(idx, rows, note, out)
-    print("wrote %s (%s)" % ("stdout" if out == "-" else out,
-                              "verbatim FIRE.TIM" if args else "FALLBACK sheet"))
+    # V1-A1: when the header itself went to stdout, the status line must go
+    # to STDERR (the pre-amend run contaminated a redirected header with a
+    # stray line after the final '};').
+    if out in ("-", "/dev/stdout"):
+        print("wrote stdout (%s)" % ("verbatim FIRE.TIM" if args else "FALLBACK sheet"),
+              file=sys.stderr)
+    else:
+        print("wrote %s (%s)" % (out, "verbatim FIRE.TIM" if args else "FALLBACK sheet"))
 
 
 if __name__ == "__main__":
