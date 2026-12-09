@@ -200,12 +200,14 @@ check('export never emits fixCam on the line track', lineTr !== undefined && !('
 const anyFixed = reexpDoc.models.find(m => m.file === 'DR01FE.glb').tracks.find(t => t.type === 'fixed' && 'fixCam' in t);
 check('export keeps fixCam on the valid fixed track(s)', !!anyFixed, anyFixed ? 'fixCam ' + anyFixed.fixCam : 'none');
 
-/* --- 5. the panel lists 4 (fixedAngles + zoneCameras combined) --- */
+/* --- 5. the panel lists the room's cameras (fixedAngles + zoneCameras
+   combined; W89b: DR01FE now carries 8 — the 4 chase previews + their
+   branch alternates interleaved per zone, all labeled) --- */
 await page.click('#btn-gamecam');
 await page.waitForTimeout(100);
 const nItems = await page.evaluate('document.querySelectorAll("#gamecam-menu .ta-item").length');
 const btnTitle = await page.evaluate('document.getElementById("btn-gamecam").title');
-check('the panel lists 4', nItems === 4, `${nItems} items; title "${btnTitle}"`);
+check('the panel lists 8', nItems === 8, `${nItems} items; title "${btnTitle}"`);
 await page.keyboard.press('Escape');
 await page.click('body'); // close menu via outside pointerdown
 
