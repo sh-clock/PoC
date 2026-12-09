@@ -53,7 +53,12 @@ Output safety (W89-b, THE REMAINS 5 — the smoke extractor's twin): with NO
 explicit out path, the FALLBACK sheet goes to stdout — it must NEVER overwrite
 the checked-in VERBATIM header in place (the old default was src/acid_tim_data.h;
 the W87-G2 format fix made the FALLBACK emit, unmasking the clobber). An
-explicit out path (arg 2) is the user's instruction and always wins.
+explicit out path (arg 2) is the user's instruction and always wins — except
+the A2 refuse-guard (W89-b arbitration): an out path equal to the INPUT TIM
+is refused (never clobber the source asset), and the implicit VERBATIM
+default only writes when the checked-in header exists at that path. All
+status lines go to stderr (A1) so a redirected `> file.h` receives ONLY the
+sheet bytes.
 """
 
 import os
@@ -192,6 +197,13 @@ def main():
         # tools/../input/BLOOD.TIM path form).
         if out is None:
             out = "src/acid_tim_data.h"
+            # W89-b A2 (refuse-guard): the implicit VERBATIM default only
+            # writes when the checked-in header exists at that path.
+            if not os.path.exists(out):
+                raise SystemExit("refusing: %s does not exist — run from the repo "
+                                 "root or pass an explicit out path" % out)
+        if out == tim_path:
+            raise SystemExit("refusing: out path == the input TIM (%s)" % tim_path)
         idx = [[pixels[v][u] for u in range(W)] for v in range(H)]
         rows = [[clut[r][k] & 0xFFFF for k in range(16)] for r in range(2)]
         note = ("acid_tim_data.h — BLOOD.TIM VERBATIM (the acid family's effect sheet:\n"
@@ -217,8 +229,11 @@ def main():
             print("note: BLOOD.TIM missing — emitting the FALLBACK sheet to stdout "
                   "(pass an explicit out path to write a file)", file=sys.stderr)
     emit(idx, rows, note, out)
+    # W89-b A1: status lines go to stderr — a redirected `> file.h` receives
+    # ONLY the sheet bytes (the old stdout print contaminated the header).
     print("wrote %s (%s)" % ("stdout" if out == "-" else out,
-                              "verbatim BLOOD.TIM" if os.path.exists(tim_path) else "FALLBACK sheet"))
+                              "verbatim BLOOD.TIM" if os.path.exists(tim_path) else "FALLBACK sheet"),
+          file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -48,9 +48,15 @@ Output safety (W89-b, THE REMAINS 5): with NO TIM argument and NO explicit out
 path, the FALLBACK sheet goes to stdout — it must NEVER overwrite the checked-
 in W87 VERBATIM header in place (the old default was src/fire_tim_data.h; the
 repo's input/ carries no FIRE.TIM, so the no-arg run IS the fallback). An
-explicit out path (arg 2) is the user's instruction and always wins.
+explicit out path (arg 2) is the user's instruction and always wins — except
+the A2 refuse-guard (W89-b arbitration): an out path equal to the INPUT TIM
+is refused (never clobber the source asset), and the implicit VERBATIM
+default only writes when the checked-in header exists at that path. All
+status lines go to stderr (A1) so a redirected `> file.h` receives ONLY the
+sheet bytes (A3: the fire tool carries the same contract as smoke/acid).
 """
 
+import os
 import struct
 import sys
 
@@ -193,6 +199,13 @@ def main():
         # the VERBATIM default (unchanged)
         if out is None:
             out = "src/fire_tim_data.h"
+            # W89-b A2 (refuse-guard): the implicit VERBATIM default only
+            # writes when the checked-in header exists at that path.
+            if not os.path.exists(out):
+                raise SystemExit("refusing: %s does not exist — run from the repo "
+                                 "root or pass an explicit out path" % out)
+        if out == args[0]:
+            raise SystemExit("refusing: out path == the input TIM (%s)" % args[0])
         idx = [[pixels[v][u] for u in range(W)] for v in range(H)]
         rows = [[clut[r][k] & 0xFFFF for k in range(16)] for r in range(2)]
         note = ("fire_tim_data.h — FIRE.TIM VERBATIM (the fire effect sheet, 4bpp,\n"
@@ -213,8 +226,11 @@ def main():
                 " * (see tools/extract_fire_tim.py). Override: SH1X.fireTex EXTRAs or\n"
                 " * re-run the tool with the original FIRE.TIM.")
     emit(idx, rows, note, out)
+    # W89-b A1: status lines go to stderr — a redirected `> file.h` receives
+    # ONLY the sheet bytes (the old stdout print contaminated the header).
     print("wrote %s (%s)" % ("stdout" if out == "-" else out,
-                              "verbatim FIRE.TIM" if args else "FALLBACK sheet"))
+                              "verbatim FIRE.TIM" if args else "FALLBACK sheet"),
+          file=sys.stderr)
 
 
 if __name__ == "__main__":

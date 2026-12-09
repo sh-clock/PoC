@@ -59,7 +59,12 @@ in place (the old default was src/smoke_tim_data.h, the exact clobber the
 pre-fix crash — a stray '%' in the note format — masked; the no-arg VERBATIM
 run from the repo root still regenerates the committed header byte-identically
 and keeps its src/smoke_tim_data.h default). An explicit out path (arg 2) is
-the user's instruction and always wins.
+the user's instruction and always wins — except the A2 refuse-guard (W89-b
+arbitration): an out path equal to the INPUT TIM is refused (never clobber
+the source asset), and the implicit VERBATIM default only writes when the
+checked-in header exists at that path (a run from a foreign CWD must not
+plant a stray header tree). All status lines go to stderr (A1) so a
+redirected `> file.h` receives ONLY the sheet bytes.
 """
 
 import os
@@ -189,6 +194,13 @@ def main():
         # tools/../input/BLD.TIM path form).
         if out is None:
             out = "src/smoke_tim_data.h"
+            # W89-b A2 (refuse-guard): the implicit VERBATIM default only
+            # writes when the checked-in header exists at that path.
+            if not os.path.exists(out):
+                raise SystemExit("refusing: %s does not exist — run from the repo "
+                                 "root or pass an explicit out path" % out)
+        if out == tim_path:
+            raise SystemExit("refusing: out path == the input TIM (%s)" % tim_path)
         idx = [[pixels[REG_V0 + v][REG_U0 + u] for u in range(W)] for v in range(H)]
         row = [clut[CLUT_ROW][k] & 0xFFFF for k in range(16)]
         note = ("smoke_tim_data.h — BLD.TIM VERBATIM (the smoke family's sheet region:\n"
@@ -215,8 +227,11 @@ def main():
             print("note: BLD.TIM missing — emitting the FALLBACK sheet to stdout "
                   "(pass an explicit out path to write a file)", file=sys.stderr)
     emit(idx, row, note, out)
+    # W89-b A1: status lines go to stderr — a redirected `> file.h` receives
+    # ONLY the sheet bytes (the old stdout print contaminated the header).
     print("wrote %s (%s)" % ("stdout" if out == "-" else out,
-                              "verbatim BLD.TIM region" if os.path.exists(tim_path) else "FALLBACK sheet"))
+                              "verbatim BLD.TIM region" if os.path.exists(tim_path) else "FALLBACK sheet"),
+          file=sys.stderr)
 
 
 if __name__ == "__main__":
