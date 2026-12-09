@@ -2628,6 +2628,44 @@ if (typeof module !== 'undefined' && module.exports) {
 
 </script>
 <script>
+/* W88 (the weather compile gate, shared — CLASSIC scope: the three boot
+ * sites below live in this classic script, NOT in the module at the
+ * file's tail; a module-scoped helper is invisible here (the W88 first
+ * landing hit exactly that ReferenceError on every editor GLB load).
+ * Classic top-level function declarations attach to the global object,
+ * so the module's sh1xEnvDefaults sees this too. */
+/* W88 (the weather compile gate, shared): particle.c:64-73 — an overlay
+ * NOT in MAP_PARTICLE_HAS_SNOW / _HAS_RAIN compiles the BAREBONES system
+ * and NO particle ever spawns, whatever field_17's boot recipe says (the
+ * 15 Nowhere rooms boot recipe 6 = rain+ but render NOTHING in-game).
+ * Every consumer of a room's boot recipe must go through this gate. */
+const PARTICLE_SNOW_OVERLAYS = new Set([
+  'MAP0_S00', 'MAP0_S01', 'MAP0_S02', 'MAP1_S00', 'MAP1_S06',
+  'MAP2_S00', 'MAP2_S02', 'MAP3_S00', 'MAP3_S01', 'MAP3_S06',
+  'MAP5_S01', 'MAP5_S03', 'MAP6_S00', 'MAP7_S03']);
+const PARTICLE_RAIN_OVERLAYS = new Set([
+  'MAP0_S00', 'MAP1_S02', 'MAP1_S03', 'MAP4_S02', 'MAP4_S03',
+  'MAP4_S04', 'MAP4_S05', 'MAP5_S00', 'MAP6_S00', 'MAP6_S03']);
+/* returns {boot, raw} — boot is the GATED recipe (0 when the family is
+ * not compiled for this room's overlay = the in-game truth), raw is the
+ * verbatim field_17 (kept for the user's selector sync). null = no env. */
+function sh1xBootRecipeGated(env) {
+  if (!env || typeof env.field17 !== 'number') return null;
+  let compile = String(env.particleCompile || '');
+  if (!compile) {
+    const ov = String(env.overlay || '').toUpperCase();
+    const cs = PARTICLE_SNOW_OVERLAYS.has(ov);
+    const cr = PARTICLE_RAIN_OVERLAYS.has(ov);
+    compile = cs && cr ? 'snow+rain' : cs ? 'snow' : cr ? 'rain' : 'none';
+  }
+  const f17 = env.field17 | 0;
+  const family = (f17 >= 1 && f17 <= 4) ? 'snow'
+    : (f17 >= 5 && f17 <= 8) ? 'rain' : 'none';
+  const ok = family === 'none' || compile === family ||
+    compile === 'snow+rain';
+  return { boot: ok ? Math.max(0, Math.min(6, f17)) : 0, raw: f17 };
+}
+
 /* ============================================================================
    SHVIEW — the three.js integration of the SHCore engine port.
    Renders the PoC v12-equivalent view (the TRACK CAM preview) through the
@@ -8108,38 +8146,6 @@ async function loadModelBase64(name, b64) {
  *    identical pairs stay OFF + engine-unavailable.
  * Returns null for GLBs without SH1X.env (the legacy path — env stays
  * un-authored and the app defaults apply, as before).                    */
-/* W88 (the weather compile gate, shared): particle.c:64-73 — an overlay
- * NOT in MAP_PARTICLE_HAS_SNOW / _HAS_RAIN compiles the BAREBONES system
- * and NO particle ever spawns, whatever field_17's boot recipe says (the
- * 15 Nowhere rooms boot recipe 6 = rain+ but render NOTHING in-game).
- * Every consumer of a room's boot recipe must go through this gate. */
-const PARTICLE_SNOW_OVERLAYS = new Set([
-  'MAP0_S00', 'MAP0_S01', 'MAP0_S02', 'MAP1_S00', 'MAP1_S06',
-  'MAP2_S00', 'MAP2_S02', 'MAP3_S00', 'MAP3_S01', 'MAP3_S06',
-  'MAP5_S01', 'MAP5_S03', 'MAP6_S00', 'MAP7_S03']);
-const PARTICLE_RAIN_OVERLAYS = new Set([
-  'MAP0_S00', 'MAP1_S02', 'MAP1_S03', 'MAP4_S02', 'MAP4_S03',
-  'MAP4_S04', 'MAP4_S05', 'MAP5_S00', 'MAP6_S00', 'MAP6_S03']);
-/* returns {boot, raw} — boot is the GATED recipe (0 when the family is
- * not compiled for this room's overlay = the in-game truth), raw is the
- * verbatim field_17 (kept for the user's selector sync). null = no env. */
-function sh1xBootRecipeGated(env) {
-  if (!env || typeof env.field17 !== 'number') return null;
-  let compile = String(env.particleCompile || '');
-  if (!compile) {
-    const ov = String(env.overlay || '').toUpperCase();
-    const cs = PARTICLE_SNOW_OVERLAYS.has(ov);
-    const cr = PARTICLE_RAIN_OVERLAYS.has(ov);
-    compile = cs && cr ? 'snow+rain' : cs ? 'snow' : cr ? 'rain' : 'none';
-  }
-  const f17 = env.field17 | 0;
-  const family = (f17 >= 1 && f17 <= 4) ? 'snow'
-    : (f17 >= 5 && f17 <= 8) ? 'rain' : 'none';
-  const ok = family === 'none' || compile === family ||
-    compile === 'snow+rain';
-  return { boot: ok ? Math.max(0, Math.min(6, f17)) : 0, raw: f17 };
-}
-
 function sh1xEnvDefaults(env) {
   if (!env || typeof env.presetIdx0 !== 'number' ||
       typeof env.presetIdx1 !== 'number') return null;
