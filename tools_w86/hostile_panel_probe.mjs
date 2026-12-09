@@ -53,7 +53,13 @@ for (const r of rooms) {
           nHeads: m.querySelectorAll('.ta-head').length,
           heads: [...m.querySelectorAll('.ta-head')].map(h => h.textContent.replace(/\s+/g, ' ').trim()),
           classes: [...m.querySelectorAll('.ta-item')].map(b => b.className),
-          texts: [...m.querySelectorAll('.ta-item')].map(b => b.textContent.replace(/\s+/g, ' ').trim())
+          texts: [...m.querySelectorAll('.ta-item')].map(b => b.textContent.replace(/\s+/g, ' ').trim()),
+          /* W87-H: each header must carry ITS OWN RUN's count (a hostile
+           * interleaved list renders several FIXED/PREVIEW headers; the
+           * number in each = the contiguous run's size, never the total).
+           * runCounts[i] = the '(N)' parsed out of header i.             */
+          runCounts: [...m.querySelectorAll('.ta-head')]
+            .map(h => (h.textContent.match(/\((\d+)\)/) || [])[1])
         };
       });
     } catch (e) { menu = { evalError: String(e) }; }

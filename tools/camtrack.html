@@ -6412,7 +6412,14 @@ const DOC_STRING =
 /* ------------------------------------------------------------------ utils */
 const $ = s => document.querySelector(s);
 const DEG = Math.PI / 180;
-const r4 = v => Math.round((+v) * 10000) / 10000;
+/* W87-H: the *10000 rounding overflows float64 for |v| > ~1.79e304
+ * (1e308*1e4 = Infinity -> Math.round = Infinity -> v3j emitted
+ * Infinity -> JSON.stringify silently null'd the element — the exported
+ * center read [null, 2, 3] where the model held a FINITE 1e308). A
+ * finite input must produce a finite output: fall back to the unrounded
+ * value (the rounding of a 1e304-magnitude number is a no-op at any
+ * consumer's precision anyway). In-range values are unchanged. */
+const r4 = v => { const x = Math.round((+v) * 10000) / 10000; return isFinite(x) ? x : +v; };
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dist3 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -7292,8 +7299,30 @@ function sanitizeEnv(raw) {
  * JV_NUM strictness; the old `+v` coerced '2.5'→2.5, null→0, true→1).
  * ±Infinity (JSON.parse of 1e999 = the C's strtod→inf JV_NUM) flows to
  * the caller's clamp exactly like the C. NaN cannot occur in
- * JSON.parse output. */
+ * JSON.parse output.
+ * W87-H (the B-B4 doctrine's completion): "flows to the caller's
+ * clamp" assumed the clamp TAMES ±Infinity — true for the four
+ * two-sided clamps (fovDeg 5..140, lazyRateDegS 1..720, turns 0.05..20,
+ * lanes 2..64: Infinity → 140/720/20/64, exactly the C's own `if (v >
+ * HI) v = HI` class) but FALSE for every Math.max(x, floor)-only
+ * measurement field and every bare passthrough (speedMS, speedDegS,
+ * yaw/pitchSpeedDegS, radii, sizes, semis, startAngleDeg, yaw/pitch
+ * Degs, the arc/yaw/pitch bounds): Math.max(Infinity, 0.001) IS
+ * Infinity, and trackToJSON's r4(Infinity) → JSON.stringify → null —
+ * the export SILENTLY carried null where the live model held Infinity,
+ * and the C then took the FIELD DEFAULT (speedMS null → 1.0 m/s: a
+ * different concrete camera than the editor previewed, no warning —
+ * the w87h_hostile_eval track h2: the original's inf-speed static dump
+ * vs the re-export's default-speed moving dump). JSON cannot represent
+ * a non-finite at all, so the only faithful rule is the W86-d one:
+ * a non-finite counts as ABSENT (the field's own default). fin() is
+ * that gate for the fields whose downstream clamp does not tame. */
 function num(v, def) { return (typeof v === 'number') ? v : def; }
+/* W87-H: the non-finite-counts-as-absent gate (see the num() note
+ * above — the twin of the W86-d fixCam isFinite rule, for the
+ * measurement fields; the C keeps JV_NUM inf today, an engine-side
+ * divergence in the same W86-d/E2 family — see the findings). */
+function fin(v, def) { return (typeof v === 'number' && isFinite(v)) ? v : def; }
 /* v13.5 (T7 — task 3) / v41 (CT-IMPL fix 4): the USER LIGHT sanitizer —
  * the export whitelist (strict types, per-field presence, clamps; the
  * legacy camera fields map straight through — never dropped). */
@@ -7334,7 +7363,11 @@ function sanitizeLight(raw) {
  * consumers — camtrack_audit.js — keep working unchanged.) */
 function vec3(v, def) {
   if (Array.isArray(v) && v.length >= 3) {
-    const el = (x) => (typeof x === 'number') ? x : (x === true ? 1 : 0);
+    /* W87-H: a non-finite element falls to the junk slot (0) — the same
+     * non-finite-counts-as-absent rule as fin(); the C's element rule
+     * keeps inf ((float)inf), an engine-side divergence reported in the
+     * findings. */
+    const el = (x) => (typeof x === 'number' && isFinite(x)) ? x : (x === true ? 1 : 0);
     return [el(v[0]), el(v[1]), el(v[2])];
   }
   return def;
@@ -7373,7 +7406,7 @@ function sanitizeTrack(raw) {
   if (type === 'line') {
     tr.start = vec3(raw.start, [0, 1, 0]);
     tr.end = vec3(raw.end, [1, 1, 0]);
-    tr.speedMS = Math.max(num(raw.speedMS, 1), 0.001);
+    tr.speedMS = Math.max(fin(raw.speedMS, 1), 0.001);
     tr.lookMode = pick(raw.lookMode, ['path', 'lazy', 'point', 'fixed', 'normal'], 'path');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     /* v9: lookMode 'lazy' — the merged path-following + hold-direction mode.
@@ -7384,16 +7417,16 @@ function sanitizeTrack(raw) {
      * smoothly after turnarounds. Default 25 deg/s = a gentle head turn. */
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
     tr.lookAt = vec3(raw.lookAt, [0, 1, 0]);
-    tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
+    tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else if (type === 'circle') {
     tr.center = vec3(raw.center, [0, 1, 0]);
-    tr.radiusX = Math.max(num(raw.radiusX, 1), 0.01);
-    tr.radiusZ = Math.max(num(raw.radiusZ, tr.radiusX), 0.01);
-    tr.startAngleDeg = num(raw.startAngleDeg, 0);
+    tr.radiusX = Math.max(fin(raw.radiusX, 1), 0.01);
+    tr.radiusZ = Math.max(fin(raw.radiusZ, tr.radiusX), 0.01);
+    tr.startAngleDeg = fin(raw.startAngleDeg, 0);
     tr.direction = pick(raw.direction, ['cw', 'ccw'], 'cw');
-    tr.speedDegS = Math.max(num(raw.speedDegS, 6), 0.001);
-    tr.arcBounds = raw.arcMinDeg != null && raw.arcMaxDeg != null && num(raw.arcMaxDeg, 1) > num(raw.arcMinDeg, 0);
-    tr.arcMinDeg = num(raw.arcMinDeg, -90); tr.arcMaxDeg = num(raw.arcMaxDeg, 90);
+    tr.speedDegS = Math.max(fin(raw.speedDegS, 6), 0.001);
+    tr.arcBounds = raw.arcMinDeg != null && raw.arcMaxDeg != null && fin(raw.arcMaxDeg, 1) > fin(raw.arcMinDeg, 0);
+    tr.arcMinDeg = fin(raw.arcMinDeg, -90); tr.arcMaxDeg = fin(raw.arcMaxDeg, 90);
     tr.lookMode = pick(raw.lookMode, ['center', 'point', 'path', 'lazy', 'fixed', 'normal'], 'center');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     /* v9: lookMode 'lazy' — the merged path-following + hold-direction mode.
@@ -7404,7 +7437,7 @@ function sanitizeTrack(raw) {
      * smoothly after turnarounds. Default 25 deg/s = a gentle head turn. */
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
     tr.lookAt = vec3(raw.lookAt, tr.center.slice());
-    tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
+    tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else if (type === 'curve') {
     /* v41 audit (B-2): sh1_camdat.c:301-316 parity — ONE SLOT PER RAW
      * points[] entry: a non-array / <3-element entry coerces to the
@@ -7423,7 +7456,7 @@ function sanitizeTrack(raw) {
       const v = vec3(rp[i], null);
       tr.points.push(v ? v : [0, 1, 0]);        /* malformed entry -> [0,1,0] slot kept */
     }
-    tr.speedMS = Math.max(num(raw.speedMS, 1), 0.001);
+    tr.speedMS = Math.max(fin(raw.speedMS, 1), 0.001);
     tr.lookMode = pick(raw.lookMode, ['path', 'lazy', 'point', 'fixed', 'normal'], 'path');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     /* v9: lookMode 'lazy' — the merged path-following + hold-direction mode.
@@ -7434,7 +7467,7 @@ function sanitizeTrack(raw) {
      * smoothly after turnarounds. Default 25 deg/s = a gentle head turn. */
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
     tr.lookAt = vec3(raw.lookAt, [0, 1, 0]);
-    tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
+    tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else if (type === 'polyline') {
     /* v41 audit (B-2): the polyline twin of the curve rule above —
      * sh1_camdat.c:301-316 parity (one slot per RAW entry, malformed ->
@@ -7447,7 +7480,7 @@ function sanitizeTrack(raw) {
       const v = vec3(rp[i], null);
       tr.points.push(v ? v : [0, 1, 0]);        /* malformed entry -> [0,1,0] slot kept */
     }
-    tr.speedMS = Math.max(num(raw.speedMS, 1), 0.001);
+    tr.speedMS = Math.max(fin(raw.speedMS, 1), 0.001);
     tr.lookMode = pick(raw.lookMode, ['path', 'lazy', 'point', 'fixed', 'normal'], 'path');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     /* v9: lookMode 'lazy' — the merged path-following + hold-direction mode.
@@ -7458,16 +7491,16 @@ function sanitizeTrack(raw) {
      * smoothly after turnarounds. Default 25 deg/s = a gentle head turn. */
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
     tr.lookAt = vec3(raw.lookAt, [0, 1, 0]);
-    tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
+    tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else if (type === 'spiral') {
     tr.center = vec3(raw.center, [0, 1, 0]);
-    tr.radiusStart = Math.max(num(raw.radiusStart, 2.5), 0.02);
-    tr.radiusEnd = Math.max(num(raw.radiusEnd, 1), 0.02);
-    tr.yStart = num(raw.yStart, 0); tr.yEnd = num(raw.yEnd, 0);
-    tr.startAngleDeg = num(raw.startAngleDeg, 0);
+    tr.radiusStart = Math.max(fin(raw.radiusStart, 2.5), 0.02);
+    tr.radiusEnd = Math.max(fin(raw.radiusEnd, 1), 0.02);
+    tr.yStart = fin(raw.yStart, 0); tr.yEnd = fin(raw.yEnd, 0);
+    tr.startAngleDeg = fin(raw.startAngleDeg, 0);
     tr.direction = pick(raw.direction, ['cw', 'ccw'], 'cw');
     tr.turns = clamp(num(raw.turns, 1.25), 0.05, 20);
-    tr.speedDegS = Math.max(num(raw.speedDegS, 15), 0.001);
+    tr.speedDegS = Math.max(fin(raw.speedDegS, 15), 0.001);
     tr.lookMode = pick(raw.lookMode, ['center', 'point', 'path', 'lazy', 'fixed', 'normal'], 'center');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     /* v9: lookMode 'lazy' — the merged path-following + hold-direction mode.
@@ -7478,13 +7511,13 @@ function sanitizeTrack(raw) {
      * smoothly after turnarounds. Default 25 deg/s = a gentle head turn. */
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
     tr.lookAt = vec3(raw.lookAt, tr.center.slice());
-    tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
+    tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else if (type === 'zigzag') {
     tr.center = vec3(raw.center, [0, 1, 0]);
-    tr.sizeX = Math.max(num(raw.sizeX, 4), 0.05);
-    tr.sizeZ = Math.max(num(raw.sizeZ, 3), 0.05);
+    tr.sizeX = Math.max(fin(raw.sizeX, 4), 0.05);
+    tr.sizeZ = Math.max(fin(raw.sizeZ, 3), 0.05);
     tr.lanes = clamp(Math.round(num(raw.lanes, 3)) || 2, 2, 64);
-    tr.speedMS = Math.max(num(raw.speedMS, 1), 0.001);
+    tr.speedMS = Math.max(fin(raw.speedMS, 1), 0.001);
     tr.lookMode = pick(raw.lookMode, ['path', 'lazy', 'center', 'point', 'fixed', 'normal'], 'path');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     /* v9: lookMode 'lazy' — the merged path-following + hold-direction mode.
@@ -7495,14 +7528,14 @@ function sanitizeTrack(raw) {
      * smoothly after turnarounds. Default 25 deg/s = a gentle head turn. */
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
     tr.lookAt = vec3(raw.lookAt, [0, 1, 0]);
-    tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
+    tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else if (type === 'figure8') {
     tr.center = vec3(raw.center, [0, 1, 0]);
-    tr.semiX = Math.max(num(raw.semiX, 2), 0.02);
-    tr.semiZ = Math.max(num(raw.semiZ, 1.5), 0.02);
-    tr.startAngleDeg = num(raw.startAngleDeg, 0);
+    tr.semiX = Math.max(fin(raw.semiX, 2), 0.02);
+    tr.semiZ = Math.max(fin(raw.semiZ, 1.5), 0.02);
+    tr.startAngleDeg = fin(raw.startAngleDeg, 0);
     tr.direction = pick(raw.direction, ['cw', 'ccw'], 'cw');
-    tr.speedDegS = Math.max(num(raw.speedDegS, 12), 0.001);
+    tr.speedDegS = Math.max(fin(raw.speedDegS, 12), 0.001);
     tr.lookMode = pick(raw.lookMode, ['center', 'point', 'path', 'lazy', 'fixed', 'normal'], 'center');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     /* v9: lookMode 'lazy' — the merged path-following + hold-direction mode.
@@ -7513,7 +7546,7 @@ function sanitizeTrack(raw) {
      * smoothly after turnarounds. Default 25 deg/s = a gentle head turn. */
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
     tr.lookAt = vec3(raw.lookAt, tr.center.slice());
-    tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
+    tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else {
     /* v40 audit (B-B10): the C parser's default is {1,1,0} (sh1_camdat.c:386
      * `if (!jvec3(raw, "position", p)) { p[0] = 1; p[1] = 1; p[2] = 0; }`)
@@ -7535,13 +7568,13 @@ function sanitizeTrack(raw) {
     tr.lookMode = pick(raw.lookMode, ['path', 'lazy', 'point', 'fixed', 'normal'], 'path');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
-    tr.yawDeg = num(raw.yawDeg, 0); tr.pitchDeg = num(raw.pitchDeg, 0);
-    tr.yawSpeedDegS = num(raw.yawSpeedDegS, 0);
-    tr.pitchSpeedDegS = num(raw.pitchSpeedDegS, 0);
-    tr.yawBounds = raw.yawMinDeg != null && raw.yawMaxDeg != null && num(raw.yawMaxDeg, 1) > num(raw.yawMinDeg, 0);
-    tr.yawMinDeg = num(raw.yawMinDeg, -45); tr.yawMaxDeg = num(raw.yawMaxDeg, 45);
-    tr.pitchBounds = raw.pitchMinDeg != null && raw.pitchMaxDeg != null && num(raw.pitchMaxDeg, 1) > num(raw.pitchMinDeg, 0);
-    tr.pitchMinDeg = num(raw.pitchMinDeg, -10); tr.pitchMaxDeg = num(raw.pitchMaxDeg, 10);
+    tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
+    tr.yawSpeedDegS = fin(raw.yawSpeedDegS, 0);
+    tr.pitchSpeedDegS = fin(raw.pitchSpeedDegS, 0);
+    tr.yawBounds = raw.yawMinDeg != null && raw.yawMaxDeg != null && fin(raw.yawMaxDeg, 1) > fin(raw.yawMinDeg, 0);
+    tr.yawMinDeg = fin(raw.yawMinDeg, -45); tr.yawMaxDeg = fin(raw.yawMaxDeg, 45);
+    tr.pitchBounds = raw.pitchMinDeg != null && raw.pitchMaxDeg != null && fin(raw.pitchMaxDeg, 1) > fin(raw.pitchMinDeg, 0);
+    tr.pitchMinDeg = fin(raw.pitchMinDeg, -10); tr.pitchMaxDeg = fin(raw.pitchMaxDeg, 10);
     /* v14 (W70): the per-track fixCam reference (SH1X.cameras.fixedAngles
      * index) — the engine twin: present + number -> int clamp -1..999,
      * absent/null -> no reference (the authored fields stand). The C:
@@ -14745,11 +14778,20 @@ function renderGameCamMenu() {
   c._list.forEach((fa, i) => {
     const isFix = fa.camMvType === 'VC_MV_FIX_ANG';
     if (lastFix === null || isFix !== lastFix) {
+      /* W87-H: the header carries ITS OWN RUN's count. A well-formed GLB
+       * (the ripper's emission) has one run per class, so run == nFix/nZc
+       * and the text is unchanged; a hostile interleaved list renders
+       * several headers and the old text showed the TOTAL on each (the
+       * W86-d audit pinned only the header COUNT/ORDER, not the number). */
+      let run = 1;
+      for (let k = i + 1;
+           k < c._list.length && (c._list[k].camMvType === 'VC_MV_FIX_ANG') === isFix;
+           k++) run++;
       const hd = document.createElement('div');
       hd.className = 'ta-head';
       hd.innerHTML = isFix
-        ? '<strong>FIXED ANGLES</strong> — the game\u2019s fixed cameras (' + nFix + ')'
-        : '<strong>MOVING-CAMERA PREVIEWS</strong> — the game\u2019s chase/rail cameras at a representative spot (' + nZc + ') — NOT fixed angles';
+        ? '<strong>FIXED ANGLES</strong> — the game\u2019s fixed cameras (' + run + ')'
+        : '<strong>MOVING-CAMERA PREVIEWS</strong> — the game\u2019s chase/rail cameras at a representative spot (' + run + ') — NOT fixed angles';
       menu.appendChild(hd);
       lastFix = isFix;
     }

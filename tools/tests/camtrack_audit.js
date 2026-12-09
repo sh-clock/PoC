@@ -95,6 +95,7 @@ parts.push(extractFunction('cycleDuration'));
 /* sanitize (verbatim; newId stubbed — ids do not affect playback) */
 parts.push('function newId() { return "audit"; }');
 parts.push(extractFunction('num'));
+parts.push(extractFunction('fin'));   /* W87-H: the non-finite-counts-as-absent gate */
 parts.push(extractFunction('vec3'));
 parts.push(extractFunction('pick'));
 parts.push(extractFunction('sanitizeTrack'));

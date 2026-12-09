@@ -221,6 +221,28 @@ for (const r of ROOMS) {
     }
     check(`panel ${r}: the header order follows the list`, headSays === wantSays,
       `${headSays} vs ${wantSays}`);
+    /* W87-H: each header carries ITS OWN RUN's count — the number parsed
+     * out of header j must equal the size of the j-th contiguous class
+     * run in the oracle's list (the old text showed the TOTAL on every
+     * header — right only for the well-formed single-run emission). */
+    const runSizes = [];
+    {
+      let cur = null, n = 0;
+      for (const f of o.list) {
+        const c = f.camMvType === 'VC_MV_FIX_ANG' ? 'F' : 'P';
+        if (c !== cur) { if (cur !== null) runSizes.push(n); cur = c; n = 0; }
+        n++;
+      }
+      if (cur !== null) runSizes.push(n);
+    }
+    const gotCounts = menu.heads.map(h => {
+      const m = h.match(/\((\d+)\)/);
+      return m ? +m[1] : -1;
+    });
+    check(`panel ${r}: every header's count is its own run's size`,
+      gotCounts.length === runSizes.length &&
+      gotCounts.every((v, j) => v === runSizes[j]),
+      `headers ${gotCounts.join('/')} vs runs ${runSizes.join('/')}`);
   }
   check(`panel ${r}: no new page errors`, pageErrors.length === errs0,
     pageErrors.slice(errs0).join(' | ') || 'clean');
