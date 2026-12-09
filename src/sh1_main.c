@@ -3817,12 +3817,31 @@ int main(int argc, char **argv) {
          * v49 and the mesh light ignored it; the unified ONE-light anchor
          * resolves it ONCE here, engine->glTF flip (x,-y,-z) as the old
          * anchor did). The EXTRAs stay the UNBIASED verbatim attribs on
-         * the GLB side; this is the consumer-side resolution.          */
+         * the GLB side; this is the consumer-side resolution.
+         * W89-f (fx audit): the ENGINE quantizes the local offset onto the
+         * s16 Q8 lattice BEFORE the bone-frame rotation — Gfx_Flashlight
+         * PositionUpdate's bone branch (bodyprog_80055028.c:265-274):
+         * tempSvec = Q12_TO_Q8(posX/Y/Z) (the Q12 literal >>4), then the
+         * rotated result stores Q8_TO_Q12 (<<4). Game_FlashlightAttribsSet's
+         * Q12(-0.08f/-0.28f/0.12f) = (-327,-1146,491) therefore lands on the
+         * exact (-21,-72,30) Q8 lattice the SH_HARRY_OFF_GLTF default
+         * constants carry (sh1_env.c:729-733) — the GLB emits the verbatim
+         * float attribs in EVERY room (ipd2gltf.py:7293), so resolving them
+         * through the SAME chain (TO_FIXED trunc -> >>4 floor -> the
+         * (x,-y,-z) axis flip) keeps the anchor on the engine lattice; the
+         * pre-W89 raw-float form left it 0.5-1 Q8 count (2-3 mm) off for
+         * every rendered room. */
         if (!g_userLightHasOffset && sc.sh1x.hasUserLight) {
             g_userLightHasOffset = 1;
-            g_userLightOffset[0] = sc.sh1x.userLightOffset[0];
-            g_userLightOffset[1] = -sc.sh1x.userLightOffset[1];
-            g_userLightOffset[2] = -sc.sh1x.userLightOffset[2];
+            g_userLightOffset[0] =
+                (float)(((int)(sc.sh1x.userLightOffset[0] * 4096.0f)) >> 4)
+                * (1.0f / 256.0f);
+            g_userLightOffset[1] =
+                -(float)(((int)(sc.sh1x.userLightOffset[1] * 4096.0f)) >> 4)
+                * (1.0f / 256.0f);
+            g_userLightOffset[2] =
+                -(float)(((int)(sc.sh1x.userLightOffset[2] * 4096.0f)) >> 4)
+                * (1.0f / 256.0f);
         }
         sh_env_set_pair(&A.env, bootPair0, bootPair1);
         /* v9: mode-selection state — cursor at the boot pair; HUD default on */
