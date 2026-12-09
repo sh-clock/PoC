@@ -53,16 +53,22 @@ await page.waitForFunction(
 const cams = await page.evaluate('window.__camtrack.gameCameras()');
 /* W79 (the schema split): `fixedAngles` = ONLY the game's TRUE fixed
  * angles (VC_MV_FIX_ANG); the chase/road-family PREVIEWS ride
- * `zoneCameras`. DR01FE has 0 true fixed angles — its 4 cameras (incl.
- * the zone-13 W69 reference-verified water camera) are zone-camera
- * previews (MOVING cameras in-game — the settled camera with Harry
- * walking the road). zoneCount 33 = the DR01FE overlay's VER_USA zone
+ * `zoneCameras`. DR01FE has 0 true fixed angles — its 4 zone-camera
+ * zones (incl. the zone-13 W69 reference-verified water camera) are
+ * MOVING-camera previews (the settled camera with Harry walking the
+ * road). W89b (audit F-B): each zone now emits its settled BRANCHES
+ * (the two road-long-axis facings x the two lock sides, deduped — all
+ * four DR01FE zones fold to 2 entries each: the lim_rd rail clamp pins
+ * the eye+watch on the other lock side), so zoneCameras carries 8
+ * entries; the FIRST entry per zone is the pre-W89b default (the
+ * zone-13 water camera is still the first zone-13 entry, so the
+ * findIndex below picks the same camera). zoneCount 33 = the DR01FE overlay's VER_USA zone
  * count as emitted by the post-#298 W71 corpus refresh (the fixed census
  * counts ZONES; the pre-fix emission counted records incl. the END
  * sentinel = 34). The combined list [fixedAngles..., zoneCameras...] is
  * the C twin's exact --fixcam index order (sh1_scene.c parses both into
  * ONE camFixed array). */
-check('sh1xCameras surfaced', !!cams && cams.zoneCameras.length === 4 && cams.zoneCount === 33,
+check('sh1xCameras surfaced', !!cams && cams.zoneCameras.length === 8 && cams.zoneCount === 33,
   cams ? `fixedAngles ${cams.fixedAngles.length} + zoneCameras ${cams.zoneCameras.length} of zoneCount ${cams.zoneCount}` : 'null');
 const faList = await page.evaluate('[].concat(window.__camtrack.gameCameras().fixedAngles || [], window.__camtrack.gameCameras().zoneCameras || []).map(f => ({zone: f.zone, camMvType: f.camMvType, eye: f.eye, watch: f.watch, fovDeg: f.fovDeg}))');
 console.log('  fixedAngles:', JSON.stringify(faList));
