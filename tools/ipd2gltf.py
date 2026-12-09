@@ -6874,6 +6874,44 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None,
     e.g. the DR dock camera 4.3 m above the walkway). None = no gate
     (the standalone-table view / a caller without the mesh AABB).
 
+    W89b (the F-B/F-C/F-E emission wave — audit/w88/cam-angles.md sections
+    4 F-B/F-C/F-E; additive, backward-compatible schema):
+      * zoneCameras BRANCHES (F-B): a MOVING-camera preview is ONE branch
+        of a two-branch (x2) system — the settled road camera's base
+        angle is eye_yaw+180 (Harry's heading ALONG the road, either
+        long-axis direction) locked to +/- 12 deg (ANGLE_DELTA_RANGE,
+        vc_main.c:2117-2133). Every zoneCameras ZONE now emits up to 4
+        entries in the order (facing+, side+1), (facing-, side+1),
+        (facing+, side-1), (facing-, side-1) — index 0 is the pre-W89b
+        default (bit-identical), so --fixcam 0 and every player default
+        are unchanged; zoneCameras indices >= 1 shift by the inserted
+        branches. Each entry carries "branch": {"facing": "+x"|"−x"|
+        "+z"|"−z" (the road long axis, U+2212 minus), "side": 1|-1}.
+        DEDUPE: branches whose emitted (eye, watch) — rounded to the
+        schema's 4 decimals — coincide with an earlier branch are folded
+        into it (SELF_VIEW zones have no lock side and emit 2; a clamp-
+        pinned eye+watch emits fewer). Each branch runs the same W86
+        LOOK gate as the default (a look-away branch shows void in a
+        per-room GLB and drops).
+      * fixedAngles POSE ANNOTATIONS (F-C): the FIX_ANG eye moves with
+        Harry inside the zone whenever lim_rd is a rect (the
+        vcMakeIdealCamPosForFixAngCam out-distance + the lim_rd clamp,
+        vc_main.c:1952-2023). The primary eye/angle stay the current
+        policy; the entries additionally carry "eyeRect": [xmin, zmin,
+        xmax, zmax] (GLB frame, the reachable eye bbox over the zone's
+        lim_sw grid — only when the XZ spread > 5 cm; a POINT lim_rd
+        pins the eye and emits nothing) and "facingDependent": true when
+        the eye at the spot differs > 5 cm between the policy facing and
+        its reverse (the live cam_offset_forward term,
+        vc_main.c:2002-2013).
+      * the INTERIOR SPOT (F-E): the representative spot is clamped to
+        the chunk INTERIOR (the 0.5 m seam margin stays on the zone
+        PRE-filter only), and the fallback winner-scan bounds are the
+        interior too — a zone whose sw meets the chunk only inside the
+        margin band is skipped (its camera represented a boundary sliver
+        of the zone; THR05FE z7 shipped a spot 0.25 m OUTSIDE its own
+        chunk).
+
     The room->overlay binding rides the SAME SH1X.env table binding
     (derive_room_env's map_points coverage; room_env_table.json) —
     rooms without a binding emit nothing (no-op contract)."""
@@ -6895,6 +6933,34 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None,
                  chunk_z * 40.0, (chunk_z + 1) * 40.0)
     _cr = _camera_roads()
     M = 0.5   # the seam margin (meters)
+
+    def _looks_into_room(res):
+        """W86 (audit c) LOOK gate on one derivation result — see the
+        inline comment below (W89b: lifted into a closure so the F-B
+        branch expansion runs the SAME gate per branch; the gate math is
+        byte-identical to the inline form it replaces)."""
+        if render_bounds is None:
+            return True
+        rx0, rx1, rz0, rz1 = render_bounds
+        ex, ez = res["cam_glb"][0], -res["cam_glb"][2]
+        wx, wz = res["watch_glb"][0], -res["watch_glb"][2]
+        dx, dz = wx - ex, wz - ez
+        # the forward ray (t >= 0) vs the inflated rect, XZ slab test
+        t0, t1 = 0.0, float("inf")
+        for p, d, lo, hi in ((ex, dx, rx0 - 1.0, rx1 + 1.0),
+                             (ez, dz, rz0 - 1.0, rz1 + 1.0)):
+            if abs(d) < 1e-9:
+                if p < lo or p > hi:
+                    return False
+                continue
+            a, b = (lo - p) / d, (hi - p) / d
+            if a > b:
+                a, b = b, a
+            t0, t1 = max(t0, a), min(t1, b)
+            if t0 > t1:
+                return False
+        return True
+
     for i, z in enumerate(zones):
         if z.get("end"):
             continue
@@ -6911,13 +6977,34 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None,
             hi_z = min(sz1, spots[3] + M)
             if hi_x < lo_x or hi_z < lo_z:
                 continue          # the switch zone never enters this room
-            spot = ((lo_x + hi_x) / 2.0, (lo_z + hi_z) / 2.0)
-        # W73: the SAME rect the pre-filter used (the chunk + the 0.5 m
-        # seam margin) — an unexpanded rect would drop/relocate a zone
-        # whose sw only meets the chunk inside the margin.
+            # W89b (audit F-E): the representative SPOT rect is the chunk
+            # INTERIOR (NO seam margin) — the W73 margin-extended rect let
+            # the spot land in the 0.5 m seam band (THR05FE z7 shipped a
+            # spot 0.25 m OUTSIDE its own chunk; THRF906 z69 / SPU0100 z1 /
+            # SPU0401 z19 / SPU03FD z24 shipped <=1 m seam slivers), so
+            # the emitted camera represented a boundary sliver of the
+            # zone instead of the room. The zone PRE-FILTER above keeps
+            # the W73 +0.5 m margin (which zones this room considers at
+            # all); a zone whose sw meets the chunk ONLY inside the margin
+            # band — sw cap chunk-interior EMPTY — is SKIPPED here (its
+            # camera is not room-local; the seam-sliver class).
+            ix0, ix1 = max(sx0, spots[0]), min(sx1, spots[1])
+            iz0, iz1 = max(sz0, spots[2]), min(sz1, spots[3])
+            if ix1 < ix0 or iz1 < iz0:
+                continue          # sw intersects only the seam margin
+            spot = ((ix0 + ix1) / 2.0, (iz0 + iz1) / 2.0)
+        # W73 -> W89b (audit F-E): the fallback winner-scan BOUNDS are the
+        # chunk INTERIOR too (was chunk + margin). The scan is part of the
+        # SPOT derivation: a margin-extended scan could return a margin
+        # spot — the exact F-E defect — so the interior rect now bounds
+        # it. The pre-filter above keeps the W73 margin (the zones this
+        # room CONSIDERS), and every zone reaching this call has a
+        # non-empty sw cap chunk-interior (the test above), so the scan
+        # rect is never artificially empty; a zone that wins NOWHERE in
+        # the interior returns None below exactly as W73 specified (its
+        # camera is not room-local).
         bounds = (None if spots is None else
-                  (spots[0] - M, spots[1] + M,
-                   spots[2] - M, spots[3] + M))
+                  (spots[0], spots[1], spots[2], spots[3]))
         r = _cr.derive_zone_camera(zones, i, spot=spot, bounds=bounds)
         if r is None:
             continue              # through-door (live rail) / math failure
@@ -6945,31 +7032,62 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None,
         # drops all miss the inflated rect by >=1.0 m of advance — the
         # inflation is inconsequential to the current corpus, a safety
         # margin only).
-        if render_bounds is not None:
-            rx0, rx1, rz0, rz1 = render_bounds
-            ex, ez = r["cam_glb"][0], -r["cam_glb"][2]
-            wx, wz = r["watch_glb"][0], -r["watch_glb"][2]
-            dx, dz = wx - ex, wz - ez
-            # the forward ray (t >= 0) vs the inflated rect, XZ slab test
-            t0, t1 = 0.0, float("inf")
-            hit = True
-            for p, d, lo, hi in ((ex, dx, rx0 - 1.0, rx1 + 1.0),
-                                (ez, dz, rz0 - 1.0, rz1 + 1.0)):
-                if abs(d) < 1e-9:
-                    if p < lo or p > hi:
-                        hit = False
-                        break
-                    continue
-                a, b = (lo - p) / d, (hi - p) / d
-                if a > b:
-                    a, b = b, a
-                t0, t1 = max(t0, a), min(t1, b)
-                if t0 > t1:
-                    hit = False
-                    break
-            if not hit:
-                continue          # the camera looks away from this room
-        fixed.append((z, r))
+        if not _looks_into_room(r):
+            continue              # the camera looks away from this room
+        # W89b (audit F-B): the MOVING-camera preview BRANCHES. The game's
+        # settled road camera is a two-branch (x2) system — the base angle
+        # eye_yaw+180 (Harry's heading ALONG the road: either long-axis
+        # direction) locked to +/- ANGLE_DELTA_RANGE (12 deg,
+        # vc_main.c:2117-2133: `else if (delta_angle >= Q12_ANGLE(0.0f))
+        # { delta_angle = ANGLE_DELTA_RANGE; } else { delta_angle =
+        # -ANGLE_DELTA_RANGE; }`). The pre-W89b emission froze ONE branch
+        # (positive axis, side +1); the W88 audit measured 83/84 shipped
+        # previews re-aiming by up to 148 deg when Harry walks the other
+        # direction — an equally valid game state. Emit ALL of them, in
+        # the declared order (index 0 = the pre-W89b default, so every
+        # player default and --fixcam 0 boot the SAME camera as before):
+        #   (facing+, side +1), (facing-, side +1),
+        #   (facing+, side -1), (facing-, side -1)
+        # with the DEDUPE rule: branches whose emitted (eye, watch)
+        # (rounded to the schema's 4 decimals — what a consumer sees)
+        # coincide with an earlier branch are folded into it (the game
+        # states are indistinguishable in the emitted data): a SELF_VIEW
+        # zone has no lock side (the side never enters its math) and
+        # emits 2 entries (the two facings); a zone whose lim_rd clamp
+        # pins both eye and watch emits fewer. Each branch runs the SAME
+        # W86 LOOK gate as the default (a branch that looks away from
+        # this room's own geometry shows void in a per-room GLB — the
+        # W86 drop class; the reverse-facing branch of an end-of-road
+        # camera legitimately drops). The SPOT is branch-independent
+        # (road selection never reads the facing) — all branches share
+        # the default branch's resolved spot.
+        branches = None
+        if z["cam_mv_type"] != "VC_MV_FIX_ANG":
+            facings = _cr.zone_camera_branch_facings(z)
+            branches = []
+            seen = set()
+            for facing, side in facings:
+                if not branches:
+                    b = r          # index 0: the default derivation above
+                else:
+                    b = _cr.derive_zone_camera(zones, r["zone"],
+                                               spot=r["spot"], bounds=bounds,
+                                               facing=facing, side=side)
+                    if b is None or "error" in b:
+                        continue   # a math failure on one branch only
+                    if not _looks_into_room(b):
+                        continue   # this branch looks away from the room
+                key = (tuple(round(v, 4) for v in b["cam_glb"]),
+                       tuple(round(v, 4) for v in b["watch_glb"]))
+                if key in seen:
+                    continue       # the DEDUPE rule (identical emission)
+                seen.add(key)
+                b = dict(b)
+                b["branch"] = {"facing": facing, "side": side}
+                branches.append(b)
+            if not branches:
+                continue
+        fixed.append((z, r, branches))
     # FIX_ANG first (the specific fixed angles), then the chase family
     fixed.sort(key=lambda zr: 0 if zr[0]["cam_mv_type"] == "VC_MV_FIX_ANG"
                else 1)
@@ -6985,9 +7103,25 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None,
     # is byte-identical to the pre-W79 single list (the sort above is
     # unchanged), so every --fixcam N / camdat fixCam index keeps pointing
     # at the same camera.
+    # W89b (audit F-B): expand the branch lists into the emission order —
+    # each zone's entries stay ADJACENT (index 0 = the pre-W89b default
+    # first, then the other branches in the declared order), so the
+    # [fixedAngles..., zoneCameras...] concatenation keeps every
+    # fixedAngles index and every zone's DEFAULT index-0 entry stable
+    # (--fixcam 0 boots the same camera in every room; zoneCameras
+    # indices >= 1 legitimately shift by the inserted branches — every
+    # pre-W89b entry remains present as its zone's first entry).
+    emitted = []
+    for z, r, branches in fixed:
+        if branches:
+            emitted.extend((z, b) for b in branches)
+        else:
+            emitted.append((z, r))
     out_fixed = []
     out_zone = []
-    for z, r in fixed[:32]:       # the engine cap (Sh1xCam[32])
+    for z, r in emitted[:32]:     # the engine cap (Sh1xCam[32] — entry
+                                  # count incl. branches; the 493-room
+                                  # corpus max is 24, never hit)
         c, w = r["cam_glb"], r["watch_glb"]
         rec = {
             "zone": r["zone"],
@@ -7007,7 +7141,41 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None,
         }
         if r.get("isolated"):
             rec["isolated"] = True
+        if "branch" in r:
+            # W89b (audit F-B): the branch annotation (additive; every
+            # zoneCameras entry carries it, index 0 included).
+            rec["branch"] = {"facing": r["branch"]["facing"],
+                             "side": r["branch"]["side"]}
         if z["cam_mv_type"] == "VC_MV_FIX_ANG":
+            # W89b (audit F-C): the pose-dependence annotations. The
+            # FIX_ANG eye MOVES with Harry inside the zone whenever lim_rd
+            # is a rect (vcMakeIdealCamPosForFixAngCam vc_main.c:1952-2023:
+            # offset_dist = (max(|out_dx|,|out_dz|)>>1)+Q12(1.5) from
+            # Harry's out-distance to lim_rd, the position
+            # chara + fwd*sin/cos(chara_eye_ang_y) +
+            # offset*sin/cos(fix_ang_y+180), then the lim_rd clamp) —
+            # the primary eye/angle stay the current policy; these fields
+            # only WARN the consumer:
+            #   eyeRect           [xmin, zmin, xmax, zmax] GLB frame (the
+            #                     same frame as eye/watch/spot; the
+            #                     decomp rect is (x, -z)) — the reachable
+            #                     eye bbox over the zone's lim_sw grid
+            #                     (camera_roads.fix_ang_eye_rect), only
+            #                     when the XZ spread > 5 cm (a genuinely
+            #                     roaming eye; a POINT lim_rd pins the
+            #                     eye exactly and emits nothing)
+            #   facingDependent   true when the eye at the representative
+            #                     spot differs > 5 cm between the policy
+            #                     facing (fix_ang_y) and its reverse —
+            #                     the live cam_offset_forward term
+            #                     (vc_main.c:2002-2013) follows Harry's
+            #                     heading
+            rect, fdep = _cr.fix_ang_eye_rect(zones, r["zone"],
+                                              spot=r["spot"])
+            if rect is not None:
+                rec["eyeRect"] = rect
+            if fdep:
+                rec["facingDependent"] = True
             out_fixed.append(rec)
         else:
             out_zone.append(rec)
@@ -7024,7 +7192,10 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None,
         "roomZoneCameraCount": len(out_zone),
         "roomFilter": ("lim_sw intersects the room chunk ("
                        f"chunkX={chunk_x}, chunkZ={chunk_z}, 40 m grid, "
-                       "+0.5 m seam margin)") if spots is not None else
+                       "+0.5 m seam margin; W89b: the representative spot "
+                       "is clamped to the chunk interior, zones whose sw "
+                       "meets the chunk only in the margin band are "
+                       "skipped)") if spots is not None else
                       "none (the whole overlay table)",
         "axisMap": tab.get("axisMap", [1, -1, -1]),
         "fovDeg": tab.get("fovDeg", 53.1301),
@@ -7035,8 +7206,8 @@ def _room_cameras(room_name, chunk_x=None, chunk_z=None, geo_bounds=None,
         "fixedAngles": out_fixed,
         "zoneCameras": out_zone,
     }
-    if len(fixed) > 32:
-        out["truncated"] = len(fixed) - 32   # zones beyond the engine cap
+    if len(emitted) > 32:
+        out["truncated"] = len(emitted) - 32   # entries beyond the engine cap
     return out
 
 # W76: the decomp's per-overlay particle compile gate

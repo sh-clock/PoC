@@ -109,6 +109,62 @@ MIN_IN_ROAD_DIST = 1.0    # vc_main.c:13 (SH1: hardcoded Q12(1.0))
 HALF_W = 20.0             # vcPreSetDataInVC_WORK -> vcSetNearRoadAryByCharaPos
                          # (vc_main.c:833)
 
+# W89b (audit F-B): the moving-camera preview BRANCH grid. The game's
+# settled road camera is a two-branch (x2) system: the base angle is
+# eye_yaw+180 with eye_yaw = Harry's heading ALONG the road (either of
+# the two long-axis directions — both are equally valid game states),
+# and the angle then LOCKS to base +/- ANGLE_DELTA_RANGE depending on
+# which side the camera entered from (vc_main.c:2117-2133, verbatim:
+#     delta_angle = Math_AngleNormalize(w_p->cam_chara2ideal_ang_y - base_angle);
+#     if (abs(w_p->chara_ang_spd_y) > Q12_ANGLE(20.0f))
+#     { ... CLAMP ... }
+#     else if (delta_angle >= Q12_ANGLE(0.0f))
+#     {
+#         delta_angle = ANGLE_DELTA_RANGE;
+#     }
+#     else
+#     {
+#         delta_angle = -ANGLE_DELTA_RANGE;
+#     }
+# — both lock sides are stable settled states). The label is the
+# walking direction along the road's LONG AXIS (decomp yaw 0 = +Z /
+# 90 = +X, vwAngleToVector vw_calc.c:851-859) + the lock side; the
+# minus sign is U+2212 MINUS SIGN, matching the emitted schema.
+BRANCH_FACING_YAW = {"+x": 90.0, "\u2212x": 270.0,
+                     "+z": 0.0, "\u2212z": 180.0}
+
+
+def zone_long_axis(e):
+    """The ROAD's LONG AXIS ('x' or 'z') of a zone record — the axis the
+    player walks (derive_zone_camera's facing policy): the bigger of the
+    lim_rd rect's extents, falling back to the lim_sw extents for a POINT
+    rd (W77 audit D4 — the fixed-position Harry-tracking cameras have no
+    road axis; the switch area's layout is the meaningful facing). X wins
+    extent ties (the historical `rx >= rz` default)."""
+    rx = e["rd"][1] - e["rd"][0]
+    rz = e["rd"][3] - e["rd"][2]
+    if rx == 0.0 and rz == 0.0:
+        rx = e["sw"][1] - e["sw"][0]
+        rz = e["sw"][3] - e["sw"][2]
+    return "x" if rx >= rz else "z"
+
+
+def zone_camera_branch_facings(e):
+    """W89b (audit F-B): the ordered branch grid of a MOVING-camera
+    (zoneCameras) record — (facing, side) tuples in the EMISSION ORDER:
+    index 0 the CURRENT DEFAULT (the positive long axis, lock side +1 —
+    the pre-W89b single preview, so every player default and --fixcam 0
+    boot the same camera as before), then (facing-minus, +1),
+    (facing-plus, -1), (facing-minus, -1). FIX_ANG records have no
+    branch grid (the facing IS the fix angle and there is no lock side)
+    — an empty list."""
+    if e["cam_mv_type"] == "VC_MV_FIX_ANG":
+        return []
+    ax = zone_long_axis(e)
+    minus = "\u2212" + ax
+    plus = "+" + ax
+    return [(plus, +1), (minus, +1), (plus, -1), (minus, -1)]
+
 
 def _f(tok):
     """C float literal in the Q4()/Q8_ANGLE() initializer -> python float."""
@@ -937,8 +993,27 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
 # 2b. THE PER-ZONE REPRESENTATIVE CAMERA (the W70 EXTRAs derivation)
 # ---------------------------------------------------------------------------
 
-def derive_zone_camera(entries, zi, spot=None, bounds=None):
+def derive_zone_camera(entries, zi, spot=None, bounds=None, facing=None,
+                       side=+1):
     """The game's settled camera for ONE zone at a representative spot.
+
+    W89b (audit F-B) BRANCH PARAMETERS (additive; both default to the
+    historical policy, so a default call is bit-identical to the
+    pre-W89b derivation):
+      facing — None (the default: FIX_ANG zones face fix_ang_y; the
+               chase/road family faces the road long axis POSITIVE
+               direction) or one of "+x"/"\u2212x"/"+z"/"\u2212z"
+               (BRANCH_FACING_YAW — the walking direction along the
+               road's long axis; the axis itself stays the road's own).
+               Ignored for FIX_ANG zones (their facing IS the fix angle
+               — the policy note below; the F-C facingDependent
+               annotation is measured separately, it does not branch).
+      side   — the cam_chara2ideal_ang_y lock side (+/- ANGLE_DELTA_
+               RANGE = 12 deg, vc_main.c:2117-2133) for the chase/road
+               family. Inert for FIX_ANG and SELF_VIEW (the side never
+               enters their math — the SELF_VIEW offset is facing-only
+               and FIX_ANG has no lock), which is exactly the case the
+               emission-layer branch DEDUPE folds on.
 
     THE POLICY (the derivation documented in SH1X.cameras.derivation):
       spot     — Harry stands at decomp (x, z); default: the zone's lim_sw
@@ -994,6 +1069,15 @@ def derive_zone_camera(entries, zi, spot=None, bounds=None):
     "isolated": bool}.
     """
     e = entries[zi]
+    # W89b: resolve an explicit branch facing label to the decomp yaw
+    # (an unknown label fails loudly — a typo must never silently
+    # degrade to the default branch).
+    branch_yaw = None
+    if facing is not None:
+        if facing not in BRANCH_FACING_YAW:
+            raise ValueError("unknown branch facing %r (expected one of "
+                             "'+x', '\u2212x', '+z', '\u2212z')" % (facing,))
+        branch_yaw = BRANCH_FACING_YAW[facing]
     if e["cam_mv_type"] == "VC_MV_THROUGH_DOOR":
         return None
     # W75 (audit F3): the USA build carries three all-zero, VC_RD_NOFLAG
@@ -1023,15 +1107,15 @@ def derive_zone_camera(entries, zi, spot=None, bounds=None):
             # Harry-tracking cameras) has no long axis; the old default
             # (+X) was arbitrary and swung the aim by up to 28 deg. Use
             # the switch area's long axis instead (the room layout the
-            # player walks).
-            rx = e["rd"][1] - e["rd"][0]
-            rz = e["rd"][3] - e["rd"][2]
-            if rx == 0.0 and rz == 0.0:
-                rx = e["sw"][1] - e["sw"][0]
-                rz = e["sw"][3] - e["sw"][2]
-            yaw = 90.0 if rx >= rz else 0.0
+            # player walks). W89b (audit F-B): an explicit branch facing
+            # OVERRIDES the axis sign only (the other walking direction
+            # — an equally valid game state).
+            if branch_yaw is not None:
+                yaw = branch_yaw
+            else:
+                yaw = 90.0 if zone_long_axis(e) == "x" else 0.0
             fx, fz = x + math.sin(_rad(yaw)), z + math.cos(_rad(yaw))
-        return settled_camera(entries, (x, -hy, -z), (fx, -fz))
+        return settled_camera(entries, (x, -hy, -z), (fx, -fz), side=side)
 
     r = _at(spot[0], spot[1])
     isolated = False
@@ -1084,10 +1168,10 @@ def derive_zone_camera(entries, zi, spot=None, bounds=None):
             yaw = _norm360(e["fix_ang_y"])
         else:
             hy = 0.0
-            yaw = (90.0 if (e["rd"][1] - e["rd"][0]) >=
-                   (e["rd"][3] - e["rd"][2]) else 0.0)
+            yaw = (branch_yaw if branch_yaw is not None else
+                   (90.0 if zone_long_axis(e) == "x" else 0.0))
         r = settled_camera([e], (spot[0], -hy, -spot[1]),
-                           None, eye_yaw_dec=yaw)
+                           None, eye_yaw_dec=yaw, side=side)
         if r is None or "error" in r:
             return None
     out = dict(r)
@@ -1095,6 +1179,105 @@ def derive_zone_camera(entries, zi, spot=None, bounds=None):
     out["zone"] = zi
     out["isolated"] = isolated
     return out
+
+
+# ---------------------------------------------------------------------------
+# 2c. W89b (audit F-C) — the reachable EYE RECT of a FIX_ANG zone
+# ---------------------------------------------------------------------------
+
+def fix_ang_eye_rect(entries, zi, spot=None, grid=17, thresh=0.05):
+    """The reachable EYE XZ RECT of a FIX_ANG zone, + its facing dependence.
+
+    THE GAME MATH (verbatim, the same settled_camera port the emission
+    uses — vcMakeIdealCamPosForFixAngCam, vc_main.c:1952-2023):
+        offset_dist = (max(|out_dx|, |out_dz|) >> 1) + Q12(1.5)   (:1988)
+        ideal_pos->vx = chara_pos.vx +
+                        Q12_MULT(cam_offset_forward, Math_Sin(chara_eye_ang_y)) +
+                        Q12_MULT(offset_dist, Math_Sin(fix_ang_y + 180))  (:2015)
+        ... vz likewise (:2018); vy = chara_pos.vy (:2021)
+        vcAdjustXzInLimAreaUsingMIN_IN_ROAD_DIST(&ideal_pos->vx,
+                                                 &ideal_pos->vz, lim_rd) (:2023)
+    The eye therefore MOVES with Harry's position in the zone (offset_dist
+    is the out-distance to lim_rd) and — while cam_offset_forward is live
+    (chara_to_cam_dist in (1.5, 7), :2002-2013) — with his FACING (the
+    sin/cos(chara_eye_ang_y) term). A POINT lim_rd collapses the clamp to
+    the point itself (vcAdjustXzInLimAreaUsingMIN_IN_ROAD_DIST's inverted-
+    rect midpoint rule, vc_main.c:2225-2252) — the eye XZ is then pinned
+    exactly and neither dependence exists.
+
+    THIS MEASUREMENT: a uniform grid x grid lattice over the zone's lim_sw
+    (the switch area — the zone's whole activation domain, NOT clamped to
+    any one room chunk; the same zone legitimately serves adjacent rooms),
+    keeping the points THIS zone WINS (the fresh-pick select_road — where
+    an overlapping zone wins, the game never shows this zone's camera),
+    and falling back to the zone's OWN record (the isolated policy of
+    derive_zone_camera) when it wins nowhere in its own sw. The rect is
+    the axis-aligned bbox of the settled eyes, GLB frame (x, z) — the same
+    frame as the emitted eye/watch/spot; the decomp-frame rect is
+    (x, -z). Returns (rect, facing_dependent):
+      rect              [xmin, zmin, xmax, zmax] GLB, or None when the
+                        XZ spread <= thresh (a pose-INdependent eye)
+      facing_dependent  True when the eye at the representative spot
+                        differs > thresh between the policy facing
+                        (fix_ang_y) and its reverse (the two road
+                        directions — the F-C audit class; measured on the
+                        full 3D eye like the W88 facingsens probe)
+    """
+    e = entries[zi]
+    if e["cam_mv_type"] != "VC_MV_FIX_ANG":
+        return None, False
+    rd = e["rd"]
+    if rd[1] - rd[0] == 0.0 and rd[3] - rd[2] == 0.0:
+        # a POINT rd: the clamp pins the eye XZ to the point for every
+        # Harry position AND facing (the chara_to_cam_dist used by the
+        # forward ramp is measured from the CLAMPED camera) — exactly
+        # pose- and facing-independent, no sampling needed.
+        return None, False
+    sw = e["sw"]
+    sx0, sx1 = min(sw[0], sw[1]), max(sw[0], sw[1])
+    sz0, sz1 = min(sw[2], sw[3]), max(sw[2], sw[3])
+    yaw = _norm360(e["fix_ang_y"])
+    pts = [(sx0 + (sx1 - sx0) * i / (grid - 1),
+            sz0 + (sz1 - sz0) * j / (grid - 1))
+           for i in range(grid) for j in range(grid)]
+
+    def _eye(x, z, yw, isolated):
+        fx, fz = x + math.sin(_rad(yw)), z + math.cos(_rad(yw))
+        r = (settled_camera([e], (x, 0.0, -z), None, eye_yaw_dec=yw)
+             if isolated else
+             settled_camera(entries, (x, 0.0, -z), (fx, -fz)))
+        return r["cam_glb"] if r and "error" not in r else None
+
+    eyes = []
+    for (x, z) in pts:
+        if select_road(entries, x, z, False)[0] is e:
+            c = _eye(x, z, yaw, False)
+            if c is not None:
+                eyes.append(c)
+    if not eyes:
+        # wins nowhere in its own sw — the ISOLATED policy (the zone's
+        # own record alone, the same fallback derive_zone_camera uses)
+        for (x, z) in pts:
+            c = _eye(x, z, yaw, True)
+            if c is not None:
+                eyes.append(c)
+    rect = None
+    if eyes:
+        xs = [c[0] for c in eyes]
+        zs = [c[2] for c in eyes]
+        if math.hypot(max(xs) - min(xs), max(zs) - min(zs)) > thresh:
+            rect = [round(min(xs), 4), round(min(zs), 4),
+                    round(max(xs), 4), round(max(zs), 4)]
+    # the facing dependence at the representative spot (default: the sw
+    # center — the standalone-table policy; the emission passes the
+    # room-local spot of the shipped entry)
+    if spot is None:
+        spot = ((sw[0] + sw[1]) / 2.0, (sw[2] + sw[3]) / 2.0)
+    isolated_spot = select_road(entries, spot[0], spot[1], False)[0] is not e
+    a = _eye(spot[0], spot[1], yaw, isolated_spot)
+    b = _eye(spot[0], spot[1], _norm360(yaw + 180.0), isolated_spot)
+    facing_dep = bool(a and b and math.dist(a, b) > thresh)
+    return rect, facing_dep
 
 
 # ---------------------------------------------------------------------------

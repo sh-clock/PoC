@@ -6481,7 +6481,7 @@ window.SHUI = (function () {
    ovals, fixed + rotating) for glTF rooms and writes them as camdat.json.
    Standalone authoring tool for the es-fca glTF room-viewer project.
    ========================================================================== */
-const APP_VERSION = '1.4.4';   /* v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
+const APP_VERSION = '1.4.5';   /* v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
  gsScreenHeight=224 NTSC progressive) fov: 2*atan(112/224) NTSC /
  2*atan(120/240) PAL = 53.1301 deg (screen/data.h:43-50; the number is
  mode-independent in every mode)) AND carries fixCam = the fixedAngles index, which the engine (PoC v50 / wallpaper twin --fixcam N / camdat_resolve_fixcams) re-resolves from the booted GLB's own table on playback; the exported camdat carries BOTH the concrete camera AND the fixCam reference (portable + GLB-native). v39 = THE SCHOOL WATERFALL (water.c VERBATIM, the fog_poc.c v39 port mirrored in-page): the SH1X propAnims driver "particles" (<waterfall>) ticks + draws the map1_s02 ditch stream — the PLAYER_IN_MAP_CHUNK(-1,-2) camera-proxy gate, the water.c:20-107 spawn / 154-180 / 326-340 droplet advance / 702-707 surface scroll, the water.c:109-443 droplet FT4s + 446-711 stream GT4s (the Q24 cross/elongation fields, the DuckStation 0/0=-1 division, the sliding leading v-window, the Gouraud corners, the culls) emitted as additive GPU quads through the viewer's own RT camera, WATER.TIM embedded as the base64 default sheet + the SH1X.waterTex EXTRAs override, the true-depth FrontSide reference pass (the C's fb->z culled-draw semantics — v39.2), __camtrack.setWaterOn/waterQuads/sh1xDebugState + ?water=0. v13.5 = v13.4 + THE ROOM-ORIGINAL ENV DERIVATION (T7 — the rain-indoors fix): a newly added GLB (or a legacy un-authored entry) gets its World & Weather defaults DERIVED from the GLB's UNBIASED SH1X.env (the verbatim map-overlay pair + the field_17 weather recipe) instead of the generic app day defaults — the nightmare school no longer boots in broad daylight with snow, indoor sequences no longer rain; the day/night Auto-Mode fields follow the room's own map family (town: day 1 / night 6; day-lit interiors: 2 / 7; night-only locations — amusement park, alt sewers, resort: 6 / 6; dark nightmare-only interiors — school/hospital/Nowhere: 7 / 7; Nowhere fog: 9 / 9), the weather = field_17 VERBATIM, the flashlight = the preset-0 Dark+FlashlightAllowed signature; a "use original" button re-authors the ACTIVE model from the same derivation. v13.4 (T2) = all SH1X driver families in the preview + animsDemo retired; v13.3 = the S20 env surfacing; v13 = DAY/NIGHT ENVIRONMENTS + the EMBED bridge + offline three.js; v12 = PER-TRACK WEATHER; v10 = lazyRateDegS default; v9 = fog-mode render fix, 30Hz tick grid, lookMode lazy */
@@ -6501,7 +6501,7 @@ const DOC_STRING =
   'Orientation: lookAt point when lookMode is center|point|path; lookMode "normal" looks along N=normalize(cross(T,up)) with T the travel tangent (reversed on the pingPong return leg, same rule as path) and up=+Y, so N is horizontal and perpendicular to T (T parallel to up falls back to cross(T,+Z), then cross(T,+X)); normalDirection "forward"|"backward" selects +N|-N; else fixed yaw/pitch (YXZ Euler, +Y up, pitch positive = up). ' +
   'Units: meters / degrees / seconds. Coordinates are the glTF file own world space (identity transform). ' +
   'Per-model flags: fogon, nighton, flashlighton (booleans, derived from the World & Weather panel in v1) ride with each models[] entry for the consuming program; the full world env also rides as models[].env { pair:[A,B] (MAP_EFFECTS_INFOS indices 0..20), weatherTarget 0..8 (sharedFunc_800D0B18 arg), bootWeather -1..6 (-1 = the room\u2019s OWN recipe from the GLB SH1X.env field_17/field_16, GameBoot_WorldEnvInit load_screen.c:34-36; map0_s00 (2,1) only as the env-less fallback), lensFlare 0..5, flashlightOn, psxWobble, dither, particles, engine }. ' +
-  'GAME FIXED CAMERAS (v14): fixed-type tracks may carry fixCam = an integer index into the booted GLB\u2019s SH1X.cameras list — the concatenation [fixedAngles..., zoneCameras...] (the game\u2019s own room cameras, the decomp g_MapOverlayHdr.cameraPaths tables; W79: fixedAngles = ONLY the true VC_MV_FIX_ANG fixed angles, zoneCameras = the chase/rail family) — the engine re-resolves position/lookAt/fovDeg from the GLB\u2019s own table at playback (camdat_resolve_fixcams); the authored position/lookAt are the portable fallback for GLBs without the block. The Game cameras panel authors both (the fixed angles AND the MOVING-camera previews — a preview track is named "(moving preview)": the game\u2019s chase/rail camera at a representative spot, NOT a fixed angle). ' +
+  'GAME FIXED CAMERAS (v14): fixed-type tracks may carry fixCam = an integer index into the booted GLB\u2019s SH1X.cameras list — the concatenation [fixedAngles..., zoneCameras...] (the game\u2019s own room cameras, the decomp g_MapOverlayHdr.cameraPaths tables; W79: fixedAngles = ONLY the true VC_MV_FIX_ANG fixed angles, zoneCameras = the chase/rail family; W89b: each zoneCameras zone emits its settled BRANCHES — the two road-long-axis facings x the two ±12-deg lock sides, deduped, the zone\u2019s default first, every entry labeled branch {facing, side}) — the engine re-resolves position/lookAt/fovDeg from the GLB\u2019s own table at playback (camdat_resolve_fixcams); the authored position/lookAt are the portable fallback for GLBs without the block. The Game cameras panel authors both (the fixed angles AND the MOVING-camera previews — a preview track is named "(moving preview)" pre-W89b / "(moving preview · −z/+1)" with its branch on W89b GLBs: the game\u2019s chase/rail camera at a representative spot, NOT a fixed angle). ' +
   'durationSec is informational (one playback cycle). ' +
   'PER-TRACK WEATHER (v12): models[].tracks[].weatherTarget (optional, 0..8, strict number) is the weather THE TRACK carries — the sharedFunc_800D0B18 argument, resolved track > models[].env.weatherTarget when present. Consumers apply it through the engine\u2019s own 512-tick sine cross-fade (the authentic runtime transition); the CamTrack v12 EDITOR previews it instantly (no cross-fade). ' +
   'PER-TRACK LENS FLARE (W89-f): models[].tracks[].lensFlare (optional, 0..5, strict number — the e_LensFlareType domain, view/enums.h:6-13: 0 Default, 1 Custom, 2..5 Preset1..4) is the lens flare THE TRACK carries. Absent = the existing inheritance (NO implicit change to any saved camdat). The ENGINE resolves a strict tier ladder, highest first: the CLI --lensflare > the per-track lensFlare > the model env lensFlare > the PR#328 fixCam inheritance (the ACTIVE track\u2019s resolved fixCam carries its room camera\u2019s own flare, sh1_main.c:3553-3555) > the --vcam per-frame road read (Vc_LensFlareTypeGet) > the engine default 0 (Default = ambient-only). The wallpaper/lively twins mirror the parse with the same clamp (CamtrackDoc.java / sh1_camdat.c, the :553-557 env parse\u2019s form). ' +
@@ -14824,6 +14824,19 @@ function gameFovOf(fa, blockFov) {
   return (isFinite(v) && v > 1e-3 && v <= 175) ? v
     : (isFinite(blockFov) && blockFov > 1e-3 && blockFov <= 175 ? blockFov : 53.1301);
 }
+/* W89b (audit F-B): the branch suffix of a game-camera record — the
+ * moving-camera previews now ship ALL settled branches (the two road-
+ * long-axis facings x the two +/-12-deg lock sides, vc_main.c:2117-2133),
+ * each entry labeled "branch": {"facing": "+x"/"\u2212x"/"+z"/"\u2212z",
+ * "side": 1/-1}. The label form '(moving preview \u00b7 \u2212z/+1)' lets
+ * the user PICK the branch; pre-W89b GLBs (no branch field) keep the
+ * plain '(moving preview)' name. The minus sign is U+2212 (the schema's
+ * own), the side renders as +1/-1. */
+function gameCamBranchLabel(fa) {
+  if (!fa || !fa.branch || typeof fa.branch !== 'object') return '';
+  const s = fa.branch.side;
+  return ' \u00b7 ' + String(fa.branch.facing) + '/' + (s > 0 ? '+1' : '\u22121');
+}
 function addGameCamTrack(i) {
   if (!state.activeFile) { toast('Load a glTF first', 'warn'); return; }
   const c = gameCamList();
@@ -14841,7 +14854,8 @@ function addGameCamTrack(i) {
    * data; only the label changed (the fixCam index semantics are the
    * declared stability contract and are untouched). */
   tr.name = 'Game cam Z' + (fa.zone != null ? fa.zone : '?') +
-    (isFix ? ' (fixed angle)' : ' (moving preview)');
+    (isFix ? ' (fixed angle)'
+           : ' (moving preview' + gameCamBranchLabel(fa) + ')');
   tr.position = fa.eye.slice(0, 3).map(v => r4(+v || 0));
   tr.lookMode = 'point';
   tr.lookAt = fa.watch.slice(0, 3).map(v => r4(+v || 0));
@@ -14877,7 +14891,11 @@ function addGameCamTrack(i) {
   markDirty();
   toast('Game camera zone ' + (fa.zone != null ? fa.zone : '?') +
         (isFix ? ' added — the game\u2019s own fixed angle for this room'
-               : ' added — a MOVING-camera PREVIEW (the game\u2019s chase/rail camera at a representative spot — NOT a fixed angle)'));
+               : ' added — a MOVING-camera PREVIEW (the game\u2019s chase/rail camera at a representative spot — NOT a fixed angle)' +
+                 (fa.branch ? ' — branch ' + fa.branch.facing + '/' +
+                  (fa.branch.side > 0 ? '+1' : '\u22121') +
+                  ' (one settled branch of the zone\u2019s moving camera; the first entry per zone is the default)'
+                  : '')));
 }
 function renderGameCamMenu() {
   const menu = $('#gamecam-menu');
@@ -14905,6 +14923,7 @@ function renderGameCamMenu() {
    * unchanged (the engine's concatenated [fixedAngles..., zoneCameras...]
    * index space — the declared stability contract). */
   let lastFix = null;
+  let lastZoneRow = null;
   c._list.forEach((fa, i) => {
     const isFix = fa.camMvType === 'VC_MV_FIX_ANG';
     if (lastFix === null || isFix !== lastFix) {
@@ -14927,13 +14946,27 @@ function renderGameCamMenu() {
     }
     const b = document.createElement('button');
     b.className = 'ta-item' + (isFix ? '' : ' preview');
+    /* W89b (audit F-B): each preview row carries its BRANCH (the road
+     * long-axis facing + the +/-12-deg lock side); the FIRST entry of
+     * each zone is the pre-W89b DEFAULT (the emission order declares
+     * it — index 0 per zone), marked so the user can pick the branch
+     * knowingly. */
+    const isDefaultBranch = !isFix && fa.zone != null && fa.zone !== lastZoneRow;
+    lastZoneRow = fa.zone;
+    const brLbl = (!isFix && fa.branch) ?
+      ' \u00b7 ' + fa.branch.facing + '/' +
+      (fa.branch.side > 0 ? '+1' : '\u22121') +
+      (isDefaultBranch ? ' \u00b7 default' : '') : '';
     const typ = isFix ? 'fixed-angle' :
-                (fa.camMvType || 'zone camera') + ' — MOVING-camera preview';
+                (fa.camMvType || 'zone camera') + ' — MOVING-camera preview' + brLbl;
     const iso = fa.isolated ? ' [isolated]' : '';
     b.innerHTML = '<b>Z' + (fa.zone != null ? fa.zone : '?') + '</b> ' + typ +
       '<span class="d">eye (' + fa.eye.map(v => (+v).toFixed(1)).join(', ') + ')</span>';
     b.title = (isFix ? 'the game\u2019s own FIXED ANGLE for this room' :
                       'a MOVING-camera PREVIEW — the game\u2019s chase/rail camera at a representative spot, NOT a fixed angle') +
+      (fa.branch ? '; branch ' + fa.branch.facing + ' walking direction, lock side ' +
+       (fa.branch.side > 0 ? '+1' : '\u22121') +
+       (isDefaultBranch ? ' (the zone\u2019s default branch)' : '') : '') +
       '; eye (' + fa.eye.join(', ') + ') watch (' + fa.watch.join(', ') +
       ') fov ' + gameFovOf(fa, c.fovDeg).toFixed(4) + iso;
     b.addEventListener('click', () => { addGameCamTrack(i); menu.hidden = true; });
