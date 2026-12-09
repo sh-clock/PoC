@@ -8891,3 +8891,91 @@ only, no false positives, missing-components hunting, test-all-work).
 7. The map6_s03 SITAI_NE sound QUESTION (w87-f-anims.md) + the ufo driver port note.
 8. The w87-h camtrack Q-2 (hand-authored mismatched fixCam divergence — declared
    design, product question) + the fixCam resolve flare fix (landed on w87-cams).
+
+# SESSION W88 — THE 12-PR VERIFICATION MERGE WAVE + THE FLEET + THE FREEZE FIX + THE WEATHER GATE + BATCH 16 (493/493)
+
+## 0. CRASH RECOVERY + THE FLEET
+Sandbox reaped; repos recloned (PoC 0e97435 v33.139, wallpaper 69f803c, lively 86ec071e, decomp ae9ba34). An earlier
+W88 window (interrupted) had already produced w88a/b/c (PR verification #324-#332: ALL MERGE-READY) + w88h (the
+renderer decomp-fidelity audit, 8/8 VERBATIM/EQUIVALENT, + the dither-blitters patch). This window's 11-agent fleet:
+AndroidFreeze (the freeze root cause), CamAngles (opus, the camera DATA audit), RendererGap, CamExec, WeatherGate,
+RoomsCorpus, WorldObjects, Cutscene, PRVerifyA/B (split after one combined run timed out), TwinSync. All reports in
+/home/z/my-project/audit/w88/.
+
+## 1. THE F1 ARBITRATION (the dead-ramp claim REFUTED by compilation)
+The CamExec audit claimed the FIX_ANG cam_offset_forward ramp (vc_main.c:2008) was dead code (integer div -> 0).
+The CamAngles audit flagged it a MISQUOTE. ARBITRATED BY DIRECT COMPILATION (scripts/verify_f1_ramp.c, the decomp's
+own macros): the outer Q12() rescales the numerator x4096, so the division yields the ramp IN Q12 UNITS — LIVE
+(1.6m->0.6870, 4.0m->0.3816 vs float 0.3818; dist<1.5 -> 0.7). sh1_vcam.c:1127 + camera_roads.py are CORRECT;
+NO camera change shipped. LESSON: macro-expansion claims need compiled proof, not eyeballs.
+
+## 2. THE CAMERA-ANGLE AUDIT VERDICT (the user's repeated report)
+DATA IS EXACT: 0/60 (glbs_v33) and 0/360 (glbs_all) mismatches vs the decomp tables — angles <=0.001 deg, eyes
+<=0.5mm, zones verbatim (rederive.py, an independent re-derivation). THE EXPLANATION of "some perfect, some wrong":
+24/60 rooms have true fixed angles (= the perfect ones); 33/60 are MOVING-camera rooms in-game whose shipped
+one-branch stills can look wrong (up to 148.1 deg re-aim if Harry walks the other way — F-B, the product decision:
+both-branches / entry-direction pick / live --vcam); 3 ship none (authentic). F-C: 5 pose-dependent FIX eyes roam
+(DRFD00 z29 5.36m); F-E: 5 seam-sliver spots; F-F: lensFlareIdx parse clamp. F-D: the twins were stale (fixed by
+the sync below).
+
+## 3. THE MERGES (15 PRs, all verified then merged by the primary)
+PoC #324-#332 (one batch; the #325/#326 glass_abr textual conflict resolved to #325's shape; the #332 extractor
+conflicts resolved; regen idempotence proven on the canonical path) -> main b67de8e. Then #333/#334/#335
+(PRVerifyA: all MERGE-READY; #334's 3-hunk refresh-tool conflict combined --fx-tex + --tv-paint; verify_v32 NOW
+21/21 — the SPU0301 pre-existing FAIL fixed). wallpaper #94 (flameC one-line MISSED SYNC found by PRVerifyB:
+tier-2 sampled the dead u128 column -> ~50% of flame sprites invisible on HW; fixed over the merge, a819506) +
+#95 (MERGE-READY). lively #39 (MERGE-READY; the mapLink LP_SEP Windows fix runtime-proven).
+
+## 4. THE W88 ENGINE WORK (all PoC-first, then twin-synced)
+- THE ANDROID FREEZE FIX (the user's report: animations freeze on settings change until force-stop): root cause
+  PROVEN by the agent + verified by me — the anim bind cache (g_animBoundFor, pointer-keyed, PROCESS state) vs the
+  per-SESSION stack-local Scene; the in-process engine restart reuses the address -> stale hit -> no rebind ->
+  animIdx stays -1 -> every propAnim frozen. FIX: sh1x_anims_bind_scene_reset() at every scene_load_glb_q success
+  (cache lifetime = the Scene instance; the stale g_animBase dropped). Render-invariant for fresh processes (A/B
+  md5-identical x4 rooms; t2 3297/0/0; anims 25/25). Commits 83b06e9 (PoC), dde06d0 (wallpaper), 5d248d34 (lively).
+- THE W88-H DITHER BLITTERS (the renderer P1 item): the W79 semantics (ordered-dither LUT before the ABR blend,
+  top-left lattice, STP-clear opaque) extended to fx_blit_water_quad/fx_blit_wsheet_q4/fx_blit_sprite_quad/
+  fx_blit_gouraud_tri (the water/ripple/mesh/drop + lens-flare + light-overlay chains). Merge resolutions kept
+  main's W87-A hole check + #327 semi split; the six light-overlay call sites pass R->opts.ps1/R->dither. A/B:
+  DR01FE 5.10% (water region), SPU0401/SU0203 2.68% (the shared camdat-env light), deltas 2-7 levels. 7141633.
+- THE WEATHER GATE (the rain-in-Nowhere fix): THE BUG was camtrack.html's three render-side boot sites (model-load
+  prime / reground / setBootWeather(-1)) applying raw env.field17 — all 15 Nowhere rooms (MAP7_S00/S01/S02, f17=6,
+  particleCompile=none; particle.c:64-76) booted HEAVY RAIN INDOORS. FIX: the gate hoisted to the shared
+  sh1xBootRecipeGated() + PARTICLE_*_OVERLAYS (all 3 sites + sh1xEnvDefaults); the engine's camdat env arm gated
+  by the loaded room's envParticleCompile (explicit --weather stays raw). VERIFIED: unit-gate on the actual GLB
+  data (15/15 boot 0; controls keep recipes); engine A/B/A (the rain-row camdat on ERFCFC: pre 0.158% streaks ->
+  post 0.068% stock-clean; DR01FE applies the row 0.571%). ada16c6.
+- THE SCOPE FIXUP (my own bug, caught by PRVerifyA): the first landing defined the helper INSIDE the module script
+  but the boot sites are CLASSIC scope -> ReferenceError on every editor GLB load (t2/verify_v32/anims never load
+  the page — the suite stayed green). Moved to the classic block at :2642. VERIFIED IN A REAL BROWSER
+  (agent-browser): page error-free, typeof === 'function', ERFCFC.glb uploads zero-error, in-page gate
+  {f17:6,none}->0 / {f17:6,rain}->6. 706fd08.
+
+## 5. BATCH 16 — THE CORPUS IS COMPLETE (493/493)
+All 72 never-ripped rooms (every one THRF*, overlay map0_s01), the TIM-root recipe, emission exit 0 / 0 validation
+errors; loader smoke 72/72; sh1x_roundtrip 6/6 FULL FILE BYTE-IDENTICAL (incl. THRFDFB, the engine-authentic
+5xPOS4 degraded class); 12 rooms carry placed pickups/weapons. glbs_all 360->432; the corpus union 493/493.
+b6e35f8.
+
+## 6. THE TWIN SYNC (wallpaper dde06d0 + lively 5d248d34, agent-executed, primary-verified)
+The whole post-acid/smoke engine delta ported verbatim (16 TUs byte-copied; sh1_main.c 3-way with the 2 hunks;
+grafts intact); fire_tim_data.h + bld_ripple_data.h new; the twins' corpus 60/60 sha256 == PoC glbs_v33 (the
+fireTex vintage — ER0401/HU01FF/SU00FF gained fireTex; SPU0301 the tvNoise restore). PROOFS: wallpaper 18/18
+render md5 == PoC binary; lively plain-build binary md5 == PoC (c896fd41) — full parity restored. Spot-verified by
+the primary: the freeze fix present in both twins; SU00FF sha b68fe37e matches.
+
+## 7. THE REMAINS (for the next session)
+1. F-B (the moving-cam rooms' preview policy): both-branches / entry-direction / live-vcam decision + F-C eye-rect
+   emission + F-E spot clamps — the only open camera items (the data itself is exact).
+2. The content items from the fleet's research: the weather table is now enforced; the WorldObjects report
+   (11 uncatalogued objects, the map0_s01 crash-alley building set IS emittable — the W76/W81 "DMS-only" claim
+   wrong; 51 pickup instances; the collision-trigger flag-gating system unemitted) + the cutscene report (G3 the
+   cutscene light ~20 lines; G4 actor ANM blocked on CHARA GLTF exports) are specced in audit/w88/ for the next
+   implementation wave.
+3. The wallpaper anim-suite's 2 stale static families (pre-existing suite-vs-corpus drift; engine renders the same
+   frames byte-identical — documented in twin-sync.md).
+4. The DR01FE 4-chunk composite water render (STEP-2b; needs the mapLink neighbor drop-in — DR00FF/DR01FF exist
+   in glbs_all).
+5. extract_smoke_tim.py's no-arg FALLBACK still overwrites the header in place (pre-existing; the crash noted by
+   w88a) — a --out default of /dev/stdout would be safer.
+6. No audio work (no files provided yet).
