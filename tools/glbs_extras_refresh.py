@@ -98,6 +98,21 @@ load-time override (sh1_scene.c, the waterTex contract) is a no-op and
 the render is unchanged. The intended diff for this mode is exactly
 /scenes[0]/extras/SH1X/fireTex.
 
+W87-V5 (--tv-paint): the tvNoise rooms' SH1X.tvPaint block (the
+func_800D88C8 screen-paint tables emitted by ipd2gltf._tv_paint_extras —
+the 10 corner pairs + the 16 style records + the flicker constants + the
+palette strip: TV1/TV2/TV3.TIM CLUT rows 0..11 x 0..15 and the room's own
+first three PLM TIMs' pixel rows). The W87-V5 catalog fix restores the
+SPU0301 tvNoise attach (map4_s03.c:1777-1782 — the TV tick runs while the
+player is in chunk (3,1) OR (4,1)), so SPU0301 needs BOTH its propAnims
+entry (--anims) and the paint block this mode adds. The strip is rebuilt
+through the ripper's own function from the GLB's OWN plm.materials tex
+order + the --tim-root resolver (TV1-3.TIM are engine-common; the room
+TIMs ride the same roots) — validated byte-identical against the shipped
+SPU0401 block (the reconstruction input is emission-identical to a fresh
+rip's room.plm.tex_names). The intended diff is exactly
+/scenes[0]/extras/SH1X/tvPaint.
+
 W78 (--map-data): the mode now also carries the overlay's MAP EVENTS
 (s_EventData MAP_EVENTS[] + g_MapEventFuncs[], map_events.{c,h} + header.c)
 and CHARA SPAWNS (s_SpawnInfo charaSpawnInfos[2][16] + charaGroupIds,
@@ -167,6 +182,55 @@ ENV_FX_PATH = "/scenes[0]/extras/SH1X/envEffects"
 # consumer's load-time override (sh1_scene.c, the waterTex contract) is a
 # no-op and the render is unchanged.
 FIRE_TEX_PATH = "/scenes[0]/extras/SH1X/fireTex"
+# W87-V5: the --tv-paint mode. The tvNoise rooms carry the paint block
+# from the v36 emission (SPU0401) — or lost it with the vintage tag-manifest
+# spread (SPU0301: its GLB was refreshed by df11aa7 AFTER the v36 pos-cell
+# attach change, so it carries neither the propAnims entry nor the paint).
+# The strip needs the resolver (TV1/TV2/TV3.TIM + the room's own TIMs —
+# --tim-root); the intended diff is exactly /scenes[0]/extras/SH1X/tvPaint.
+TV_PAINT_PATH = "/scenes[0]/extras/SH1X/tvPaint"
+
+
+class _TvPaintRoom:
+    """The ipd2gltf._tv_paint_extras room standin. The ripper function
+    reads only room.name (the resolver's room arg) and room.plm.tex_names
+    [:3] (the s_LmHeader texture-table order). On the refresh path the
+    same order comes from the GLB's OWN SH1X.plm.materials[].name — the
+    identical table the ripper parsed at emission (validated: rebuilding
+    SPU0401's block from its GLB plm.materials + the input/ TIM root
+    reproduces the shipped tvPaint byte-identically)."""
+    class _Plm:
+        tex_names = ()
+
+    def __init__(self, name, tex_names):
+        self.name = name
+        p = _TvPaintRoom._Plm()
+        p.tex_names = list(tex_names)
+        self.plm = p
+
+
+def _insert_after(sh1x, after_keys, key, value):
+    """Insert (key, value) after the LAST present key of after_keys (the
+    ripper's build_sh1x emission position — e.g. propAnims follows
+    cameras, tvPaint follows propAnims); append at the end when none is
+    present (the pre-existing plain-assign behavior)."""
+    pos = None
+    keys = list(sh1x.keys())
+    for i, k in enumerate(keys):
+        if k in after_keys:
+            pos = i
+    if pos is None:
+        sh1x[key] = value
+        return
+    rebuilt = {}
+    for i, (k, v) in enumerate(list(sh1x.items())):
+        rebuilt[k] = v
+        if i == pos:
+            rebuilt[key] = value
+    sh1x.clear()
+    sh1x.update(rebuilt)
+
+
 # W68-a6: the ONLY removable W59-vintage env key (REMOVED kind) — the
 # 18/60 corpus-uniformity fix; no emitter produces it, no engine reads it
 _W59_PARTICLE_COMPILE = re.compile(
@@ -354,7 +418,8 @@ def _sh1x_insert_before(sh1x, anchor, key, value):
 
 def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_mapdata=False,
             do_env_fx=False, do_fx_tex=False, fx_tim_dir=None,
-            do_fire_tex=False, fire_resolver=None):
+            do_fire_tex=False, fire_resolver=None,
+            do_tv_paint=False, tv_resolver=None):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -585,7 +650,15 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         if missing:
             # canonical emission order (the current catalog order); the
             # pre-existing entries are byte-identical members of it.
-            sh1x["propAnims"] = cur
+            if "propAnims" in sh1x:
+                sh1x["propAnims"] = cur
+            else:
+                # W87-V5: a room GAINING its first propAnims entry (SPU0301
+                # — the tvNoise attach restore) inserts the block at the
+                # ripper's own emission position (build_sh1x: propAnims
+                # follows cameras/mapLink, precedes tvPaint/userLight) so
+                # the refreshed JSON matches a fresh rip's key order.
+                _insert_after(sh1x, ("cameras", "mapLink"), "propAnims", cur)
 
     # ---- W70: SH1X.cameras ADDED/refreshed (the game's own fixed cameras
     # from the decomp g_MapOverlayHdr.cameraPaths tables — 43 files, 2312
@@ -732,6 +805,56 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                              "re-emit the room")
         # else: not a fire-family room -> nothing to do (no block)
 
+    # ---- W87-V5: SH1X.tvPaint ADD/refresh (the tvNoise rooms — the
+    # ripper emits the block for every room whose _room_prop_anims carries
+    # a tvNoise entry: SPU0401 + the restored SPU0301 attach; rebuilt
+    # through ipd2gltf._tv_paint_extras from the GLB's own plm.materials
+    # tex order + the --tim-root resolver) ----
+    if do_tv_paint:
+        cur_pa = ipd2gltf._room_prop_anims(room)
+        has_tv = any(e.get("driver") == "tvNoise" for e in cur_pa)
+        old = sh1x.get("tvPaint")
+        if has_tv:
+            if tv_resolver is None:
+                raise SystemExit(f"{path}: --tv-paint needs --tim-root with "
+                                 "the engine-common TIMs (TV1/TV2/TV3.TIM) "
+                                 "AND the room's own TIMs (the palette "
+                                 "strip's streamed-slot rows)")
+            _plm = sh1x.get("plm")
+            _mats = _plm.get("materials") if isinstance(_plm, dict) else None
+            tex_names = [m.get("name") for m in _mats
+                         if isinstance(m, dict) and m.get("name")]
+            if not tex_names:
+                raise SystemExit(f"{path}: no SH1X.plm.materials names — "
+                                 "cannot rebuild the tvPaint palette strip")
+            tv_report = {}
+            fresh = ipd2gltf._tv_paint_extras(
+                _TvPaintRoom(room, tex_names), tv_resolver, tv_report)
+            for p in tv_report.get("problems", []):
+                print(f"   PROBLEM {p}")
+            if fresh is None:
+                raise SystemExit(f"{path}: tvNoise room but the resolver "
+                                 "produced no tvPaint block (see problems) - "
+                                 "refusing to write")
+            if old is None:
+                intended.append("tvPaint + 10 screens / 16 styles (the "
+                                "func_800D88C8 paint tables + palette strip)")
+                # the ripper's own emission order (build_sh1x: tvPaint
+                # follows propAnims, precedes userLight) so a re-rip of
+                # the room serializes the SAME key order.
+                _insert_after(sh1x, ("propAnims", "cameras", "mapLink"),
+                             "tvPaint", fresh)
+            elif json.dumps(old, sort_keys=True) != \
+                    json.dumps(fresh, sort_keys=True):
+                intended.append("tvPaint refresh (vintage drift -> the "
+                                "current palette strip)")
+                sh1x["tvPaint"] = fresh
+        elif old is not None:
+            raise SystemExit(f"{path}: has a tvPaint block but the current "
+                             "catalog emits no tvNoise entry for this room "
+                             "- vintage drift; re-emit the room")
+        # else: not a tvNoise room (no block, none expected) -> nothing
+
     if not intended:
         print(f"{room}: nothing stale - no change")
         return False
@@ -793,6 +916,13 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         # texture lists — refuses the write below.
         allowed += [x for x in d if x[0] == FIRE_TEX_PATH or
                     x[0].startswith(FIRE_TEX_PATH + "/")]
+    if do_tv_paint:
+        # W87-V5: the ONLY permitted delta is the SH1X.tvPaint block itself
+        # (the ADD) or something inside it (a refresh); anything else — in
+        # particular the propAnims entries (unless --anims rides along) or
+        # the BIN-coupled texture lists — refuses the write below.
+        allowed += [x for x in d if x[0] == TV_PAINT_PATH or
+                    x[0].startswith(TV_PAINT_PATH + "/")]
     bad = [x for x in d if x not in allowed]
     if bad or not d:
         for x in d:
@@ -866,28 +996,40 @@ def main():
                          "the Fire-family rooms only (the envEffects "
                          "effectTexFlag gate); requires --tim-root resolving "
                          "FIRE.TIM (the engine-common TIM root)")
+    ap.add_argument("--tv-paint", action="store_true",
+                    help="W87-V5: ADD/refresh SH1X.tvPaint (the func_800D88C8 "
+                         "screen-paint tables + palette strip) through the "
+                         "ripper's _tv_paint_extras for the tvNoise rooms "
+                         "only (the catalog's driver==tvNoise attach — "
+                         "SPU0401 + the restored SPU0301); requires "
+                         "--tim-root resolving TV1/TV2/TV3.TIM and the "
+                         "room's own TIMs")
     ap.add_argument("--tim-root", action="append", default=[],
                     metavar="DIR",
-                    help="--fire-tex: a directory root scanned for the "
-                         "engine-common TIMs (repeatable; e.g. the disc TIM/ "
-                         "root that carries FIRE.TIM)")
+                    help="--fire-tex/--tv-paint: a directory root scanned for "
+                         "the engine-common TIMs (repeatable; e.g. the disc "
+                         "TIM/ root that carries FIRE.TIM, or the rip's "
+                         "input/ for the room TIMs)")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
     if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
             args.w70_cams or args.map_data or args.env_fx or args.fx_tex or
-            args.fire_tex):
+            args.fire_tex or args.tv_paint):
         ap.error("need --env and/or --anims and/or --plm and/or --v48 "
                  "and/or --w59 and/or --w70-cams and/or --map-data "
-                 "and/or --env-fx and/or --fx-tex and/or --fire-tex")
+                 "and/or --env-fx and/or --fx-tex and/or --fire-tex "
+                 "and/or --tv-paint")
     fire_resolver = None
-    if args.fire_tex:
+    tv_resolver = None
+    if args.fire_tex or args.tv_paint:
         if not args.tim_root:
-            ap.error("--fire-tex needs --tim-root DIR (the engine-common TIM "
-                     "root that carries FIRE.TIM)")
+            ap.error("--fire-tex/--tv-paint need --tim-root DIR (the TIM root: "
+                     "FIRE.TIM / TV1-3.TIM / the room TIMs)")
         import logging
         fire_resolver = ipd2gltf.TextureResolver(
             [os.path.abspath(r) for r in args.tim_root], log=logging.getLogger("refresh"))
+        tv_resolver = fire_resolver
     changed = 0
     for p in args.glb:
         if refresh(p, args.env, args.anims, args.plm, args.v48, args.w59,
@@ -895,7 +1037,8 @@ def main():
                    do_env_fx=args.env_fx, do_fx_tex=args.fx_tex,
                    fx_tim_dir=args.fx_tex_dir,
                    do_fire_tex=args.fire_tex,
-                   fire_resolver=fire_resolver):
+                   fire_resolver=fire_resolver, do_tv_paint=args.tv_paint,
+                   tv_resolver=tv_resolver):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0
