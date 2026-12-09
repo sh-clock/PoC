@@ -9032,3 +9032,39 @@ WaterComp — the branches sat at base 603fa12) carry over as the W89 remainder.
   3. Cutscene — G3 LIGH/L_IN -> userlight, the letterbox/fades, G2 --cutscene-dynamics, camtrack DMS source.
   4. WaterComp — DR01FE: reference-match cameras FIRST, the two-layer sub-surface water (decomp-grounded),
      the 4-chunk composite (map.c:659-702), the flare-over-water re-test (the OT-walk landing may fix it).
+
+# SESSION W89-SEC — THE SECONDARY AUDIT RECORD: THE 2-WAVE LOGIC STRESS AUDIT + THE VERIFICATION LEDGER + THE MERGED-MAIN DUE DILIGENCE
+(The secondary agent's ledger for the same window the primary records above. Coordination dir /home/z/my-project/w89/:
+COMMANDMENTS + findings/w89-{a..j}.md + verify/*.md; board agent names Logic{A..J}2?_Agent_w89*; Ver{A..I}*.)
+- WAVE 1 (10 sectioned logic auditors, file-disjoint, every line): water/ripple (a), weather particles (b),
+  camera/vcam/camdat (c), core render/GTE/OT (d — 0 defects, GTE 257/257 vs swanstation, inflate fuzzed 552
+  hostile + 112 PNG 0 crashes), scene/env/main (e), fx (f), ripper/EXTRAs (g), camtrack (h, 2 agents after a
+  context death), wallpaper (i, 2 agents), lively (j). Plus 3 grandchild agents (RenderOT/FlareSchema/SuiteFix).
+- WAVE 2 (9 verifiers, independent re-derivation): VerA extractors (b NEEDS-AMENDMENT — the wrote-stdout status
+  line contaminated the redirected fallback header, reproduced; suitefix /dev/stdout O_TRUNC DEFECT; arbitration
+  = w89-b's shape + A1 status->stderr + A2 refuse-guard + A3 fire advice + A4 glass), VerB buildings (CONFIRMED),
+  VerD engB (f + resampler both CONFIRMED; resampler's in-commit 14.38%/a70fd305 one-off numbers not reproducible
+  without a recipe — structural claims independently re-proven 24/24), VerE flare (PoC+live CONFIRMED; wp
+  NEEDS-AMENDMENT fixture; B-4 non-finite divergence -> the isfinite amendment), VerF camtrack (3/3 CONFIRMED,
+  pre-fix bugs reproduced live in 2 browsers), VerG2 wallpaper (f50aa1c's ERFCFC SKIP rationale REFUTED —
+  g_animsDemo defaults 1 since v33, the stone animates at plain boot; suitefix ff1bfb4 wins 25/25, doorRattle
+  26x margin), VerH lively (both CONFIRMED, all numbers reproduced), VerI integration (45-pair conflict matrix:
+  only the known smoke trio; union tree 0 warnings + full battery green; twins list).
+- THE SUPERSEDED/DUPLICATE WORK, for the record: suitefix PoC (16f0d60) lost the arbitration (the /dev/stdout
+  O_TRUNC data loss reproduced live); f50aa1c's suite edits lost to ff1bfb4 (SKIP rationale refuted; the SKIP
+  mechanism itself survives per the primary's merge).
+- THE FALSE ALARMS CHASED AND KILLED (no changes needed): the "PoC main lost the pan= parse in eb9b588" claim
+  (pan= IS present, sh1_main.c:1948 + the isfinite guard — eb9b588's message says exactly "pan= isfinite guard
+  kept"); the "three branches wiped" scare (ls-remote ground truth: intact — the empty range-logs were the
+  primary's parallel merges landing); the "corpus is 492" scare (my union missed glbs/ + glbs_anim/ — the union
+  IS 493/493; SU0300.glb lives in glbs/ and roundtrips IDENTICAL).
+- MERGED-MAIN DUE DILIGENCE (secondary-executed, independent): make -j2 0 warnings; t2 3450/0/0; modelswitch
+  11/11; hostile 10/10; sh1x_roundtrip 6/6 FULL FILE BYTE-IDENTICAL (DRU0100/HP0003/SPU0401/SU0203/THRF9FD from
+  input/ + SU0300 from glbs/); the lively twin plain-gcc build md5 67a588f9 == PoC main (reproduced exactly).
+- THE HANDOFF (beyond the primary's 4-task remainder): the HW-seam structural guard (5 divergence-class
+  instances now — the hand-copied walk keeps regenerating; VerG2 confirms weather was the last float-path
+  particle family); the lively A.env.lensFlareType switch asymmetry (latent, 0 fixCam on shipped corpus);
+  tools/rewrite_workflow_s17.py would REGRESS the CI workflow if re-run (stale one-shot body — delete/refresh);
+  the wallpaper tag list retains pre-reset v1.7.x/v10.x names (historical only); the OT-walk --shot file=
+  relative-subdir silent fail (known); VerD's resampler evidence-recipe backfill; drool.c family (9 rooms) and
+  ufo.c (41 rooms) still catalog-only; G3 cutscene light still asset-gated (no .DMS in sandbox).
