@@ -3003,6 +3003,33 @@ _STATIC_WORLD_OBJECTS = {
         {"object": "FLASH_HI", "pos": [5.18, -1.0, 267.28], "rot0": [-3.0, 111.0, 0.0], "driver": "static", "chunkGate": [0, 6], "eventGate": 36, "eventGatePolarity": "clear", "src": ("map0_s01_events.c:955 (WorldObject_Init(&g_WorldObject_Flashlight, \"FLASH_HI\", 5.18f, -1.0f, 267.28f, -3.0f, 111.0f, 0.0f)); :1003 (chunk(0,6) add; chunk-UNGATED add (the café room IS cell (0,6) — THR0006))")},
         {"object": "MAP_HIDE", "pos": [5.24, -1.0, 267.21], "rot0": [0.0, 57.0, 0.0], "driver": "static", "chunkGate": [0, 6], "eventGate": 38, "eventGatePolarity": "clear", "src": ("map0_s01_events.c:956 (WorldObject_Init(&g_WorldObject_Map, \"MAP_HIDE\", 5.24f, -1.0f, 267.21f, 0.0f, 57.0f, 0.0f)); :998 (chunk(0,6) add; chunk-UNGATED add (the café room IS cell (0,6) — THR0006))")},
         {"object": "RADIO_HI", "pos": [2.31, -0.6, 273.95], "rot0": [0.0, 147.0, 0.0], "driver": "static", "chunkGate": [0, 6], "eventGate": 37, "eventGatePolarity": "clear", "src": ("map0_s01_events.c:957 (WorldObject_Init(&g_WorldObject_PocketRadio, \"RADIO_HI\", 2.31f, -0.6f, 273.95f, 0.0f, 147.0f, 0.0f)); :1008 (chunk(0,6) add; chunk-UNGATED add (the café room IS cell (0,6) — THR0006))")},
+        # ---- W89-g: the CRASH-ALLEY BUILDING SET (the W76/W81 "DMS-only"
+        # claim REFUTED — the buildings are NOT DMS cutscene data: they are
+        # ordinary WorldObjects the overlay adds EVERY FRAME from
+        # Map_WorldObjectsUpdate's three-branch gate
+        # (map0_s01_events.c:1025-1037), at the fixed overlay anchor
+        # g_CutscenePosition = (0, 0, 280) — the ONLY write is the init
+        # Math_Vector3Set (:944); no PLAYER_IN_MAP_CHUNK gate anywhere ->
+        # OVERLAY-WIDE adds = the tag-manifest attach class (the carousel
+        # precedent).  The models live as UNPLACED library entries in the
+        # room PLMs (THR0006: IN_BLD1_/IN1_HIDE/BRK_*; THRFF06:
+        # OUT1_HID/OUT_BLD_ — measured on the shipped glbs_all GLBs), so
+        # the posed emission imports them through the PlmIndex ladder.
+        # Engine-fresh (all flags clear) the ELSE branch (:1035 ->
+        # CutsceneObjects_Add(0) :1130-1141) draws IN1_HIDE + IN_BLD1_
+        # ungated; flag 47 set (the cafe glass broken — the aftermath)
+        # swaps to IN1_HIDE + BRK_BLD1/BRK_GLS1/BRK_GLS2 (:1025-1027 ->
+        # CutsceneObjects_Add(2) :1151-1164); the AirScreamer intro window
+        # (45 set, 46 clear) draws OUT1_HID + OUT_BLD_ (:1029-1033 ->
+        # CutsceneObjects_Add(1) :1143-1150) — a cutscene-transient state
+        # (the CUBE9_H cutsceneOnly class).
+        {"object": "IN1_HIDE", "pos": [0.0, 0.0, 280.0], "rot0": [0.0, 0.0, 0.0], "driver": "static", "attach": "tag-manifest", "src": ("map0_s01_events.c:947 (WorldObject_ModelNameSet(&D_800E23D0[0], \"IN1_HIDE\")); :944 (g_CutscenePosition = Q12(0,0,280) — the ONLY write); :1025/:1035/:1130-1139 (the per-frame three-branch add: drawn UNGATED engine-fresh (the ELSE branch) and again under flag 47 — hidden ONLY during the transient intro window (45 set && !46 && !47))")},
+        {"object": "IN_BLD1_", "pos": [0.0, 0.0, 280.0], "rot0": [0.0, 0.0, 0.0], "driver": "static", "attach": "tag-manifest", "src": ("map0_s01_events.c:946 (WorldObject_ModelNameSet(&D_800E23B0[0], \"IN_BLD1_\")); :944 (g_CutscenePosition = Q12(0,0,280)); :1035-1037 (the ELSE branch -> CutsceneObjects_Add(0) :1136-1141 adds D_800E23B0 at g_CutscenePosition, SVECTOR3_Zero rot) — engine-fresh UNGATED; hidden once the intro starts (45) or the glass breaks (47))")},
+        {"object": "BRK_BLD1", "pos": [0.0, 0.0, 280.0], "rot0": [0.0, 0.0, 0.0], "driver": "static", "attach": "tag-manifest", "eventGate": 47, "eventGatePolarity": "set", "src": ("map0_s01_events.c:948 (WorldObject_ModelNameSet(&D_800E23F0[0], \"BRK_BLD1\")); :1025-1027 (Get(47) -> CutsceneObjects_Add(2) :1151-1164 adds D_800E23F0 at g_CutscenePosition (0,0,280), SVECTOR3_Zero rot) — the broken-glass aftermath state (permanent once flag 47 sets; hidden at engine-fresh)")},
+        {"object": "BRK_GLS1", "pos": [0.0, 0.0, 280.0], "rot0": [0.0, 0.0, 0.0], "driver": "static", "attach": "tag-manifest", "eventGate": 47, "eventGatePolarity": "set", "src": ("map0_s01_events.c:949 (WorldObject_ModelNameSet(&D_800E23F0[1], \"BRK_GLS1\")); :1025-1027 (Get(47) -> CutsceneObjects_Add(2) :1151-1164, pos g_CutscenePosition (0,0,280), rot SVECTOR3_Zero)")},
+        {"object": "BRK_GLS2", "pos": [0.0, 0.0, 280.0], "rot0": [0.0, 0.0, 0.0], "driver": "static", "attach": "tag-manifest", "eventGate": 47, "eventGatePolarity": "set", "src": ("map0_s01_events.c:950 (WorldObject_ModelNameSet(&D_800E23F0[2], \"BRK_GLS2\")); :1025-1027 (Get(47) -> CutsceneObjects_Add(2) :1151-1164, pos g_CutscenePosition (0,0,280), rot SVECTOR3_Zero)")},
+        {"object": "OUT1_HID", "pos": [0.0, 0.0, 280.0], "rot0": [0.0, 0.0, 0.0], "driver": "static", "attach": "tag-manifest", "cutsceneOnly": True, "src": ("map0_s01_events.c:951 (WorldObject_ModelNameSet(&D_800E2450[0], \"OUT1_HID\")); :1029-1033 (Get(45) && !Get(46) -> CutsceneObjects_Add(1) :1143-1150 adds D_800E2450 at g_CutscenePosition (0,0,280), SVECTOR3_Zero rot) — the AirScreamer-intro CUTSCENE WINDOW ONLY (engine-fresh NEVER drawn: the CUBE9_H cutsceneOnly class; also suppressed once the glass breaks (47))")},
+        {"object": "OUT_BLD_", "pos": [0.0, 0.0, 280.0], "rot0": [0.0, 0.0, 0.0], "driver": "static", "attach": "tag-manifest", "cutsceneOnly": True, "src": ("map0_s01_events.c:952 (WorldObject_ModelNameSet(&D_800E2450[1], \"OUT_BLD_\")); :1029-1033 (Get(45) && !Get(46) -> CutsceneObjects_Add(1) :1143-1150, pos g_CutscenePosition (0,0,280), rot SVECTOR3_Zero) — the intro cutscene window only (cutsceneOnly; engine-fresh NEVER drawn)")},
     ],
     "MAP0_S02": [
         {"object": "PAD_NEAR", "pos": [-100.47, -1.575, 22.22], "rot0": [0.0, -75.8, 0.0], "driver": "static", "chunkGate": [-3, 0], "src": ("map0_s02_events.c:133 (WorldObject_PoseInit(&g_WorldObjectPose_SavePad0, -100.47f, -1.575f, 22.22f, 0.0f, -75.8f, 0.0f)); :149 (chunk(-3,0) add; name g_CommonWorldObjectNames[1] (data.c:54))")},
