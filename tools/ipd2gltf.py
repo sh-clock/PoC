@@ -1856,6 +1856,7 @@ _PROP_ANIMS = {
                 "D_800EBB34 + arm index selects FWBOX1_B (even) vs "
                 "FWBOX2_B (odd) at each arm (map6_s04_2.c:3838); t=0 "
                 "(D_800EBB34=0): arms 0,2,4",
+         "parityMod": 0,
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
@@ -1879,6 +1880,7 @@ _PROP_ANIMS = {
                 "D_800EBB34 + arm index selects FWBOX1_B (even) vs "
                 "FWBOX2_B (odd) at each arm (map6_s04_2.c:3841); t=0 "
                 "(D_800EBB34=0): arms 1,3",
+         "parityMod": 1,
          "eventGate": 452, "eventGatePolarity": "clear",
          "driveGate": "!Get(452) && PLAYER_NEAR_POS(vx,8.0,20.0) && "
                 "PLAYER_NEAR_POS(vz,-28.0,22.0) && AABB visible "
@@ -3708,7 +3710,12 @@ def _anim_initial_poses(e, rng_seed="sh1x-v27"):
                               CABIN entries ("cabin": true — FWBOX1_B/
                               FWBOX2_B) ride radius 11.25 instead of 10
                               (:3829-3831), pendulum angle 0 at t=0
-                              (D_800EBB10 statics start 0, :3832)
+                              (D_800EBB10 statics start 0, :3832); the
+                              two cabins are PARITY-selected per arm
+                              (WorldObjects_Add(&g_WorldObject7
+                              [(D_800EBB34+i)&1], :3838) — ONE cabin
+                              per arm; t=0 = FWBOX1_B arms 0,2,4 +
+                              FWBOX2_B arms 1,3; "parityMod" filters)
       * lissajousOrbit     -> the 12 balloon poses at master=0 (3856-3874)
     Entries whose pos is not a concrete list of numbers return [] (no
     emission - the position data is not in the decomp repo)."""
@@ -3720,7 +3727,20 @@ def _anim_initial_poses(e, rng_seed="sh1x-v27"):
         # angles (map6_s04_2.c:3829-3831); the wheel models at 10
         # (:3819-3822). Pendulum rot.vx = D_800EBB10[i]>>12 = 0 at t=0.
         radius = 11.25 if e.get("cabin") else 10.0
+        # V45 R2-F1 (AUDIT_V45_R2.md finding 1): the engine adds ONE cabin
+        # per arm, parity-selected — WorldObjects_Add(&g_WorldObject7
+        # [(D_800EBB34+i)&1], ...) at map6_s04_2.c:3838 (FWBOX1_B at
+        # g_WorldObject7[0], FWBOX2_B at [1]; the names at :3439-3440).
+        # The BSS wrap counter D_800EBB34 starts 0, so t=0 gives FWBOX1_B
+        # the EVEN arms (0,2,4) and FWBOX2_B the ODD arms (1,3) — 5
+        # cabin instances total, not 5+5. "parityMod" (0/1 on the two
+        # cabin catalog entries) filters; the 3 backing models carry no
+        # parityMod and keep all 5 arms (the engine's for(j<3) adds all
+        # three per arm, :3821-3824). The t=0 pose math is unchanged.
+        parity = e.get("parityMod")
         for i in range(int(e.get("arms", 5))):
+            if parity is not None and (i & 1) != parity:
+                continue          # g_WorldObject7[(0+i)&1] at t=0
             a_cnt = e.get("arm0Raw", -739) + i * e.get("armStepRaw", 307)
             a = math.radians(a_cnt * 360.0 / 4096.0)
             out.append([8.7, radius * math.cos(a) - 13.8,
