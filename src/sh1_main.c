@@ -3434,7 +3434,9 @@ int main(int argc, char **argv) {
                 fwd = v3_len(d) > 1e-9f ? v3_norm(d) : (v3){0.0f, 0.0f, -1.0f};
             } else {
                 double y = ev.yaw * CAM_DEG;
-                fwd = (v3){(float)sin(y), 0.0f, (float)-cos(y)};
+                /* V45 F1 twin: camdat yawDeg forward = (-sin, 0, -cos)
+                 * (three.js YXZ) — the +sin twin site was X-mirrored. */
+                fwd = (v3){(float)-sin(y), 0.0f, (float)-cos(y)};
             }
         }
         vcam_boot(V, sc.sh1x.camZones, &harry, &fwd, useRail);
