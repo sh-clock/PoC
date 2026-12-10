@@ -53,7 +53,8 @@ static struct {
     float rot[3];              /* the boot g_userLightRot                  */
     int   hasRot;              /* the boot g_userLightHasRot               */
     int   line;                /* the boot g_userLightLine                 */
-} s_cutLightBoot = { 0, 0, { 0, 0, 0 }, { -15.0f, 0.0f, 0.0f }, 0, 0 };
+    int   rotGlbDefault;       /* W92-e: the boot g_userLightRotGlbDefault */
+} s_cutLightBoot = { 0, 0, { 0, 0, 0 }, { -15.0f, 0.0f, 0.0f }, 0, 0, 0 };
 
 /** One cutscene frame's light: sample the DMS LIGH/L_IN pair and drive the
  *  6-DOF user light exactly like the map drivers (map7_s01_2.c:450-454):
@@ -73,6 +74,7 @@ static void sh1_cutscene_light_tick(Sh1DmsPlayer *p)
             s_cutLightBoot.mode    = g_userLightMode;
             s_cutLightBoot.hasRot  = g_userLightHasRot;
             s_cutLightBoot.line    = g_userLightLine;
+            s_cutLightBoot.rotGlbDefault = g_userLightRotGlbDefault;
             for (int i = 0; i < 3; i++) {
                 s_cutLightBoot.world[i] = g_userLightWorld[i];
                 s_cutLightBoot.rot[i]   = g_userLightRot[i];
@@ -88,6 +90,19 @@ static void sh1_cutscene_light_tick(Sh1DmsPlayer *p)
         if (have & 2) {
             sh1_dms_light_aim(lp, li, aim);
             g_userLightHasRot  = 1;
+            /* W92-e: the driver's own -ratan2/ratan2 pair IS an AUTHORED
+             * aim — the same precedence --userlightrot enjoys. Without this
+             * clear, a boot that resolved the aim from the GLB EXTRAs
+             * (sh1_main.c:4000-4006 sets g_userLightRotGlbDefault=1 — and
+             * every room GLB carries the userLight EXTRAs, ipd2gltf.py
+             * :7293) leaves rotIsAuthored (sh1_billboard.c:437) FALSE, so
+             * the L_IN aim never reaches the beam: the light stands at the
+             * LIGH position but aims the world-fixed -15deg default
+             * (verified on HSPTL5's LIGH/L_IN pair — the FOGPOC_LIGHTDUMP
+             * dir stayed (0,-1056,-3958) under --cutscene while the same
+             * pos/aim via --userlight/--userlightrot produced the aimed
+             * beam; the cutscene still rendered DARK). */
+            g_userLightRotGlbDefault = 0;
             g_userLightRot[0] = (float)aim[0] * 360.0f / 4096.0f;
             g_userLightRot[1] = (float)aim[1] * 360.0f / 4096.0f;
             g_userLightRot[2] = 0.0f;   /* lightRotation.vz = 0 (the driver form) */
@@ -98,6 +113,7 @@ static void sh1_cutscene_light_tick(Sh1DmsPlayer *p)
         g_userLightMode   = s_cutLightBoot.mode;
         g_userLightHasRot = s_cutLightBoot.hasRot;
         g_userLightLine   = s_cutLightBoot.line;
+        g_userLightRotGlbDefault = s_cutLightBoot.rotGlbDefault;
         for (int i = 0; i < 3; i++) {
             g_userLightWorld[i] = s_cutLightBoot.world[i];
             g_userLightRot[i]   = s_cutLightBoot.rot[i];
