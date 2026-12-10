@@ -1804,6 +1804,34 @@ int main(int argc, char **argv) {
              * single room only (regression A/B) */
             g_mapLinkLoad = !!atoi(argv[++i]);
         }
+        else if (!strcmp(a, "--maplink-dir") && i + 1 < argc) {
+            /* W90c (the 4-chunk composite): an EXTRA search dir for the
+             * mapLink neighbor probe (repeatable, max 8; probed in order
+             * AFTER the active GLB's own dir). The engine's chunk grid
+             * streams EVERY <tag><XX><ZZ> room of the map (WorldMap_
+             * MakeGrid map.c:405-422; WorldMap_ChunkInit :659-702 keeps
+             * 4 active chunks) — a full-corpus dir (glbs_all) supplies
+             * neighbors a per-room shipped set (glbs_anim) does not
+             * carry. A neighbor absent from every probed dir stays the
+             * v27 silent no-op. */
+            sh1x_maplink_dir_add(argv[++i]);
+        }
+        else if (!strcmp(a, "--brightness") && i + 1 < argc) {
+            /* W90c: the in-game Options brightness slider, 0..7
+             * (options.c:2056-2066; default 3 = settings_reset.c:19).
+             * Feeds the WorldEnv_Apply knob VERBATIM (effects.c:909:
+             * Q12_MULT(brightnessIntensity, cfg*8+4)) — the night
+             * screenBrightness G4's color. A capture taken at a
+             * different slider position reads a different void base
+             * (3 -> 24, 4 -> 33 in 8-bit). */
+            int b = atoi(argv[++i]);
+            if (b < 0 || b > 7) {
+                fprintf(stderr, "--brightness: N must be 0..7 "
+                                "(the Options slider range)\n");
+                return 1;
+            }
+            g_cfgBrightness = b;
+        }
         else if (!strcmp(a, "--userlight") && i + 1 < argc) {
             /* v26 task 3: user-programmable light. "off"=engine anchor;
              * "x,y,z"=free world light; "ahead:D"=D m ahead of camera.
