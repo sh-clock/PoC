@@ -3174,17 +3174,18 @@ window.SHView = (function () {
     attribute vec3 sPos;        /* per-INSTANCE world position             */
     attribute float sSize;      /* per-INSTANCE size in ENGINE pixels      */
     attribute float sClutY;     /* per-INSTANCE atlas y offset (texels)    */
-    attribute float sPrim;      /* per-INSTANCE prim color 0..255          */
+    attribute vec3 sPrimCol;   /* per-INSTANCE prim color 0..255 (V45 G3-F1: BOTH
+                                   branches — drawCase!=1/4 carries full SnowColor RGB) */
     attribute float sU0;        /* per-INSTANCE sprite u origin (texels)   */
     varying vec2 vUvA;
-    varying float vPrim;
+    varying vec3 vPrimCol;
     varying float vDepth;
     uniform float uPsx;
     uniform vec2 uPixScale;
     uniform float uHalfFovTan;
     uniform float uRT_H;
     void main() {
-      vPrim = sPrim;
+      vPrimCol = sPrimCol;
       vec4 mv = modelViewMatrix * vec4(sPos, 1.0);
       vDepth = -mv.z;
       /* engine pixel -> world size at this depth (projection inverse).
@@ -3216,7 +3217,7 @@ window.SHView = (function () {
   const SPRITE_FRAG = `
     uniform sampler2D map;
     varying vec2 vUvA;
-    varying float vPrim;
+    varying vec3 vPrimCol;
     varying float vDepth;
     void main() {
       if (vDepth <= 0.05) discard;
@@ -3226,7 +3227,7 @@ window.SHView = (function () {
          t5 recovery is TRUNCATION — floor(c/8) inverts repl5 exactly;
          the old +0.5 round returned T5+1 for every T5 in [16,31] */
       vec3 t5 = floor(texel.rgb * 255.0 / 8.0);
-      vec3 f5 = min(vec3(31.0), floor(t5 * vPrim / 128.0));
+      vec3 f5 = min(vec3(31.0), floor(t5 * vPrimCol / 128.0));
       /* v43 (CT-2#9): bit replication (v<<3)|(v>>2), not round(v*255/31) */
       gl_FragColor = vec4((f5 * 8.0 + floor(f5 / 4.0)) / 255.0, 1.0);
     }`;
@@ -3413,7 +3414,7 @@ window.SHView = (function () {
       geo.setAttribute('sPos', new three.InstancedBufferAttribute(new Float32Array(N * 3), 3));
       geo.setAttribute('sSize', new three.InstancedBufferAttribute(new Float32Array(N), 1));
       geo.setAttribute('sClutY', new three.InstancedBufferAttribute(new Float32Array(N), 1));
-      geo.setAttribute('sPrim', new three.InstancedBufferAttribute(new Float32Array(N), 1));
+      geo.setAttribute('sPrimCol', new three.InstancedBufferAttribute(new Float32Array(N * 3), 3));
       geo.setAttribute('sU0', new three.InstancedBufferAttribute(new Float32Array(N), 1));
       const mat = new three.ShaderMaterial({
         vertexShader: FLAKE_VERT, fragmentShader: SPRITE_FRAG,
@@ -4101,13 +4102,29 @@ window.SHView = (function () {
       const depth = -vz;
       if (depth <= 0.05) continue;
       const otz = Math.floor(depth * 64) | 0;   /* V44 D-2: the chain truncates */
-      const snowBase = env.snowBase()[0];
-      let prim = ((snowBase - (fog.fog80055A50(otz) >> 2)) & 0xFF) >>> 0;
+      /* V45 G3-F1: BOTH branches of the engine flake prim color (decomp
+         particle.c:2590-2599; the C twin sh1_water.c:2412-2436): drawCase
+         1||4 grades ONE channel (SnowColor.r - fog>>2 -> gray); every
+         OTHER drawCase carries the FULL WorldEnv SnowColor r/g/b, NO fog
+         term (the COLORED path — e.g. ER03FD field_16=3 -> drawCase 3 ->
+         {64,32,16} amber). The old unconditional gray scalar rendered
+         43/60 shipped GLBs gray instead of colored. */
+      let primR, primG, primB;
+      if (snow.drawCase === 1 || snow.drawCase === 4) {
+        const snowBase = env.snowBase()[0];
+        const prim = ((snowBase - (fog.fog80055A50(otz) >> 2)) & 0xFF) >>> 0;
+        primG = primB = primR = prim;
+      } else {
+        const snowCol = env.snowBase();
+        primR = snowCol[0]; primG = snowCol[1]; primB = snowCol[2];
+      }
       const zHalf = otz >> 1;
       if (p.state >= 2) {
         if (p.state < 31) {
-          prim -= Math.trunc(prim * p.state / 32);
-          prim &= 0xFF;
+          primR -= Math.trunc(primR * p.state / 32);   /* resting fade  */
+          primG -= Math.trunc(primG * p.state / 32);
+          primB -= Math.trunc(primB * p.state / 32);
+          primR &= 0xFF; primG &= 0xFF; primB &= 0xFF; /* engine u8    */
         } else {
           continue;
         }
@@ -4117,7 +4134,7 @@ window.SHView = (function () {
       if (zHalf < 64)        { size = 4; u0t = 3; clutRow = 96; }
       else if (zHalf >= 256) { size = 1; u0t = 0; clutRow = 103; }
       else                   { size = 3; u0t = 0; clutRow = 96 + (zHalf >> 5); }
-      flakes.push({ x: wx, y: wy, z: wz, size, clutRow, u0t, prim });
+      flakes.push({ x: wx, y: wy, z: wz, size, clutRow, u0t, r: primR, g: primG, b: primB });
     }
 
     for (let i = snow.addedCount;
@@ -4441,7 +4458,7 @@ window.SHView = (function () {
   function updateFlakeBuffers(flakes) {
     const geo = V.flakes.geometry;
     const sPos = geo.attributes.sPos, sSize = geo.attributes.sSize,
-          sClutY = geo.attributes.sClutY, sPrim = geo.attributes.sPrim,
+          sClutY = geo.attributes.sClutY, sPrimCol = geo.attributes.sPrimCol,
           sU0 = geo.attributes.sU0;
     const N = SC.SNOW_COUNT_MAX;
     const n = Math.min(flakes.length, N);
@@ -4450,12 +4467,12 @@ window.SHView = (function () {
       sPos.setXYZ(i, f.x, f.y, f.z);
       sSize.setX(i, f.size);
       sClutY.setX(i, (f.clutRow - 96) * 5);   /* atlas y offset in texels */
-      sPrim.setX(i, f.prim);
+      sPrimCol.setXYZ(i, f.r, f.g, f.b);
       sU0.setX(i, f.u0t);
     }
     geo.instanceCount = n;
     sPos.needsUpdate = sSize.needsUpdate = sClutY.needsUpdate = true;
-    sPrim.needsUpdate = sU0.needsUpdate = true;
+    sPrimCol.needsUpdate = sU0.needsUpdate = true;
   }
   function updateStreakBuffers(streaks) {
     const geo = V.streaks.geometry;
