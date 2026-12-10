@@ -9206,3 +9206,45 @@ verified + merged everything per the W89 merge-wave gate):
 4. The w89c4_triggers_audit.py re-creation (57251 checks) + the cutscene finish (focused audit,
    report, the camtrack-side authoring verification).
 5. The 19 pre-W89c2 pickup rows' citation normalization (the WorldObj4 deviation 2). No audio.
+
+# SESSION W90 (cont.) — THE WATER ROOT CAUSE FOUND + FIXED (W90c2) + THE W90 REMAINDER QUEUE
+## THE W90c2 WATER FIX (the primary's own — both WaterAgent relaunches died of step starvation;
+## the second landed step 0 as 3d19cc3, merged earlier)
+THE ROOT CAUSE of the flat DR01FE water (the user's #1 standing complaint): the engine's
+W54/W59 "water-framing default beam" — an INVENTED aim (the beam from the light toward the
+viewer's shore, firing whenever the camera looks at a water plane with no authored aim). It
+(a) pushed the func_8008EA68 CAUSTIC RING anchor (light+0.7m*beam — the OPAQUE G4[0]
+(20,18,12)->(4,4,4) + the G3[0] wedge (24,22,12) at OT bucket 641, the pool's warm base)
+TOWARD the camera = BELOW THE FRAME, so the subtractive water-floor dapple (bucket 640)
+subtracted over BLACK and clamped invisible; (b) drove angZ to ~155-165deg so the GLINT
+bloomed rgb=(63,55,39) and the FLARE rate maxed (the saturated starburst + hexagonal ghosts
+the VLM measured at 230-250 peak). THE REFS (VLM glm5.4, all 3 photos): the pool = a large
+dim olive blob ON THE WATER BEYOND Harry (who faces AWAY from the camera), dappled inside,
+NO sparkles, NO starburst. THE FIX (ebfee21 -> merged 7fb4d80 + dd17e67): the W54/W59
+back-aim REMOVED; the VERBATIM flashlight (Gfx_FlashlightPositionUpdate 0x800554C4:
+direction = the light-bone frame * lightRotation -15deg — the beam follows Harry's facing)
+restored. Now: the ring composite lands IN FRAME as the dappled olive pool (the dapple
+subtracts over the ring's base — the two-layer look), the glint correctly BLACK (angZ~21deg
+-> sin(clamp(<0))=0), the flare collapsed (the ang_z table clamps below 75deg to Q12(0.15)).
++ the FOGPOC_{OVDBG,TILEDBG,SUBDBG,KIND6DBG,RINGDBG,GINTDBG} diagnostic envs. Battery: 0
+warnings, t2 3450/0/0, fixcam 30/30, modelswitch 11/11, anims 25/25. Twins synced (wp
+6fb7d03 suite 25/25; lively pushed). FALSE LEADS killed (do not re-chase): the light overlay
+is OFF for DR01FE by the game's own preset table ({6,3} zero tints — WORLD_ENV_PRESETS
+map_info.c + game.h:272-293 verified); water.c is the school MAP1_S02/03 waterfall only.
+REMAINS (W90c2/report.md): the pool MAGNITUDE (the ring inner core 0.2-0.8m MINOR-2 +
+(4,4,4) outer read +2..6 vs the refs' +14-24 band means — the matched cameras may need
+re-derivation: the light anchor projects upper-middle while the refs' Harry stands
+lower-center) + the 4-chunk mapLink composite.
+
+## THE W90 REMAINDER QUEUE (for the next window)
+1. W90c2 water: the pool magnitude + the matched-camera re-derivation + the 4-chunk composite.
+2. The fixcam hostile per-room verification (>=40 rooms / >=10 overlays; the w90d worktree
+   at /home/z/my-project/audit/w90d/wt is set up, 0 commits).
+3. The renderer items 1-3 (no-near-clip stretch is DONE per w77/w90e notes; REMAIN: the
+   billboard anchor-depth OT audit + the fog G4-over-STP verification + the 1024x512 limits
+   beyond the landed 11-bit wrap).
+4. The w89c4_triggers_audit.py re-creation (57251 checks — the rebuilt mapData v3 is landed
+   + verified by counts/re-rip/roundtrip; the independent audit script itself to re-create).
+5. The cutscene finish (the camtrack-side DMS authoring verification + the focused audit —
+   the engine side landed as 994eb88 and is verified).
+6. The 19 pre-W89c2 pickup rows' citation normalization. No audio (still asset-gated).
