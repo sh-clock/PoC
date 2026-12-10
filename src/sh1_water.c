@@ -651,11 +651,26 @@ static int sh_wspr_project(const ShGteView *G, const mat4 *mvp, const mat4 *view
 /* v39: the camera's yaw in degrees (the vertical branch's view-angle
  * analog — vwGetViewAngle's vy; water.c:507-510 uses it for the
  * vertical stream strips, map1_s03's drain cutscene only). */
+/* V45 B1-F1 (AUDIT_V45_B1.md F1; VERIFY_V45_V3.md finding 2): the yaw
+ * must be the ENGINE-frame forward yaw θ = atan2(f.x_eng, f.z_eng) —
+ * vwGetViewAngle's vy is vwMatrixToAngleYXZ's `ratan2(m[0][2], m[2][2])`
+ * of the look direction (vw_main.c:54 `rot.vy = ratan2(deltaX, deltaZ)`),
+ * consumed in engine world Q12 by particle.c:859-860 (`pos.x + sin(vy)*3`,
+ * `pos.z + cos(vy)*3`) exactly like water.c's ±90° cross pair. The old
+ * `-view.m[10]` returned the GLTF-frame yaw ψ = 180°−θ (the view's 3rd
+ * row negated is the forward in glTF space, where z = −engine z), so
+ * both cross-banks' x-offsets flipped sign (mirror in x; z identical) at
+ * both call sites (:711 strips, :1017 droplets). Fix per the verifier's
+ * probe: fz = view.m[10] (the engine-z of the forward, un-negated) —
+ * returns θ exactly. Latent on shipped data (no shipped GLB/JSON authors
+ * a vertical `horizontal:false` segment — the map1_s03 drain vertical is
+ * engine-runtime data; fires on authored vertical segments).           */
 static float cam_yaw_deg(const CamPose *cam) {
     mat4 view = mat4_view_from_quat(cam->pos, cam->q);
     /* the view-space -Z forward in world space = the view matrix's 3rd
-     * row; the yaw = atan2(fx, fz) (0 = +Z, 90 = +X, degrees).        */
-    float fx = -view.m[2], fz = -view.m[10];
+     * row; engine z = -glTF z, so the ENGINE-frame yaw = atan2(fx, fz)
+     * with fz taken UN-negated (0 = +Z, 90 = +X, degrees).            */
+    float fx = -view.m[2], fz = view.m[10];
     return atan2f(fx, fz) * (180.0f / (float)M_PI);
 }
 
