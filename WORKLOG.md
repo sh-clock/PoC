@@ -9156,3 +9156,53 @@ COMMANDMENTS + findings/w89-{a..j}.md + verify/*.md; board agent names Logic{A..
   the wallpaper tag list retains pre-reset v1.7.x/v10.x names (historical only); the OT-walk --shot file=
   relative-subdir silent fail (known); VerD's resampler evidence-recipe backfill; drool.c family (9 rooms) and
   ufo.c (41 rooms) still catalog-only; G3 cutscene light still asset-gated (no .DMS in sandbox).
+
+# SESSION W90 — THE RECOVERY MERGE WAVE (the lost W89c4/W89d3 pile rebuilt + landed)
+(The sandbox was reaped again; /home/z/repos gone, the e3 pile LOST UNPUSHED — the W89c4/W89d3
+commits died with the shared worktree. Their evidence survived: audit/w89c4/triggers.md (the
+complete schema spec + expected counts) + audit_output.txt (the 57251-check line) + scratch/
+(fix_pose_citations.py + census tooling) + audit/w89e3/ (the water harness + refs). Everything
+below re-derived from the decomp per those specs.)
+
+## THE W90 FLEET (5 concurrent — the platform's step division killed all 5, but 3 pushed before
+dying; the water relaunch (sequential) landed its step 0 before dying too. The primary then
+verified + merged everything per the W89 merge-wave gate):
+- audit/w90e-render 040f1de: the GPU packet boundary — the 11-bit signed vertex wrap in
+  raster_tri (swanstation gpu_types.h:129-134 both-axes BitField, gpu_sw.cpp:671-678
+  load-then-cull order; the authored billboard-diamond corner mirror; pixel-neutral 60/60+48/48).
+- audit/w90b-cutscene 994eb88 (949 lines): CutsceneBorder + ScreenFade VERBATIM (D_800A8EB0
+  geometry + DR_MODE 0xE1000240 ABR-2 + e_CutsceneBorderState; fade 0x62 TILE+STP tpage 32/64
+  ABR-1/2, UI-OT buckets 4/5/6) + --cutscene-dynamics (cam_mv_prm_user/deflt_watch_mv_prm,
+  warp first tick only) + G3 LIGH/L_IN 6-DOF light + --cutscene-light-dump. Border tables
+  diffed line-by-line vs the decomp by the primary.
+- audit/w90c-water 3d19cc3 (step 0): the in-game brightness option VERBATIM (effects.c:909-913
+  Q12_MULT(brightnessIntensity, cfg*8+4) live via --brightness 0..7, default 3 =
+  settings_reset.c:19; the old hardcoded 28) + --maplink-dir EXTRA search dirs (max 8).
+- audit/w90a-mapdata3 5656d65+f3cb955+1dcb3e5: the LOST W89c4 REBUILT — gen_map_data.py v3
+  (MAP_MESSAGES 1991/43 incl. the shared 0-14 block VER_USA raw literals; bgm/ambience 43
+  DATA ONLY; field_4_5 31 + loadingScreenId 1) + _room_mapdata wiring + the phantom-citation
+  fix (85 rows + v40 header; values untouched). PRIMARY RE-VERIFIED: table counts EXACT
+  (2123/973/2267/1991/43/15), SC0001 re-rip 99 points/5 field_4_5/40 messages + bgm exact,
+  sh1x_roundtrip exit 0 (TIM byte-identical), census 145/145 CommonAdd join + the dead-data
+  pair (ROT_POL2/MOV1_HID) only, t2 3450/0/0. The w89c4_triggers_audit.py re-creation
+  (57251 independent checks) still PENDING — commissioned next.
+- MERGED: 609b6b7 (w90e) -> bf618a4 (w90b) -> 3e6968f (w90c step0) -> 389a731 (w90a) ->
+  b155b70 (the A4 glass cherry-pick, closing audit/w89-b's unmerged tail) -> 863bb0a (PR #336,
+  the W89-SEC doc record, conflict-resolved keeping both records).
+- THE GATE on merged main: make 0 warnings; t2 3450/0/0; fixcam 30/30; modelswitch 11/11;
+  anims 25/25 (RUN_ANIMS --shot t=6,file=/dev/null). Pushed main becb839 (v33.157+).
+- THE CORPUS REGEN: glbs_all 432/432 + glbs_anim 28/28 + glbs_v33 60/60 through
+  glbs_extras_refresh --w70-cams --map-data --write (BIN chunks byte-identical; mapData v3 +
+  the fixed citations now ride every shipped GLB). 42f6624 -> becb839.
+- THE TWINS: wallpaper 557f915 (9 TUs + 60 GLBs; host engine build + anim suite 25/25 PASS
+  0 failures — incl. cutscene/ER00FE + waterFloor/DR01FE on the new engine); lively 75a1ea3b
+  (9 TUs + 60 GLBs + 2.zip repacked 64 entries; plain-gcc build md5 015104df == PoC main).
+
+## W90 REMAINDER (the queue, sequential agents — the platform's concurrency tax learned):
+1. Water steps 1-3 (audit/w89e3 harness): the two-layer sub-surface port, the flare-over-water
+   re-test, the 4-chunk composite. THE user's #1 outstanding complaint.
+2. The fixcam hostile per-room verification (>=40 rooms / >=10 overlays, independent re-derivation).
+3. Render items 1-3: the no-near-clip stretch, the billboard anchor-depth OT, the fog G4-over-STP.
+4. The w89c4_triggers_audit.py re-creation (57251 checks) + the cutscene finish (focused audit,
+   report, the camtrack-side authoring verification).
+5. The 19 pre-W89c2 pickup rows' citation normalization (the WorldObj4 deviation 2). No audio.
