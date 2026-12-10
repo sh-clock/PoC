@@ -2356,12 +2356,29 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
         nAcidSmokeCap += ACID_COUNT_MAX * 36;
     if (R->smoke && R->smoke->enabled)
         nAcidSmokeCap += SMOKE_COUNT_MAX;
+    /* V45 B2-F1 (AUDIT_V45_B2.md F1; VERIFY_V45_V1.md finding 1): the
+     * glass + TV headroom the W77/W89 accounting missed. Glass emits
+     * ONE entry per live shard (the kind-7 collect below, loop bound
+     * only by the FULL cap) up to GLASS_COUNT_MAP0_S01=300 (the cafe
+     * overlay; MAP7_S01 is 250 — reserve the max); the TV paint adds
+     * up to 24 (tvq[24], sh_tvpaint_collect's maxTvq). Both previously
+     * rode the OTHER families' unused reserves — glass consumed
+     * nQuadMax's own headroom 1:1, leaving the mesh collect to write
+     * past the malloc on a full-family scene; TV rode the +65 zone
+     * slack. Added ONLY while the family is present, the acid/smoke
+     * pattern above (the family-less rooms keep the cap byte-for-byte). */
+    int nGlassTvCap = 0;
+    if (R->glass && R->glass->enabled)
+        nGlassTvCap += GLASS_COUNT_MAP0_S01;
+    if (sc->sh1x.tvp.hasTv)
+        nGlassTvCap += 24;              /* tvq[24] — TV_SCREENS x gated anims */
     /* W89 (item 3): +112 for the water-FX OT entries (40 kind-8 ripple
      * quads + 72 kind-9 sheet quads = the g_fxWater/g_fxSheet caps). */
     PostEnt *post = (PostEnt *)malloc(sizeof(PostEnt) *
                                       (size_t)(nQuadMax + SNOW_COUNT_MAX + FIRE_COUNT_MAX +
-                                               nAcidSmokeCap + 65 + 112));
-    int nPostCap = nQuadMax + SNOW_COUNT_MAX + FIRE_COUNT_MAX + nAcidSmokeCap + 65 + 112;
+                                               nAcidSmokeCap + nGlassTvCap + 65 + 112));
+    int nPostCap = nQuadMax + SNOW_COUNT_MAX + FIRE_COUNT_MAX +
+                   nAcidSmokeCap + nGlassTvCap + 65 + 112;
     int nPost = 0, seq = 0;
     int nFlake = 0;
     const Snow *S = R->snow;
@@ -3533,6 +3550,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
             }
         }
     }
+    int nMeshOtfDrop = 0;   /* V45 B2-F1: the guard's drop counter (below) */
     for (int i = 0; i < nItems; i++) {
         if (R->dbgItem >= 0 && i != R->dbgItem) continue;
         if (sh1xItemMask && !sh1xItemMask[i]) continue;   /* v24 window  */
@@ -3739,16 +3757,37 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 }
             }
             if (bucket >= 0) {
-                PostEnt pe;
-                memset(&pe, 0, sizeof(pe));
-                pe.bucket = bucket; pe.seq = seq++;
-                pe.kind = 0; pe.item = i;
-                pe.tri0 = k; pe.ntri = isQuad ? 2 : 1;
-                post[nPost++] = pe;
+                /* V45 B2-F1 (AUDIT_V45_B2.md F1; VERIFY_V45_V1.md finding
+                 * 1): THE capacity guard this write was missing — it was
+                 * the ONE unguarded post[] writer (every sibling guards:
+                 * TV collect, water-fx fx_emit_water/fx_emit_sheet, the
+                 * fire loop, the glass loop, the acid/smoke emit
+                 * sh_acidsmoke_emit). The guard drops the quad and
+                 * counts it (ITDBG summary below), mirroring the fire/
+                 * glass loops' own full-cap drop discipline; with the
+                 * glass/TV reserves added to nPostCap it can only fire on
+                 * a schema change that decouples the overlay binding or a
+                 * hostile GLB — the shipped one-string overlay binding
+                 * makes every reachable family combo fit (verifier: glass
+                 * rooms margin 241, fire rooms 41). The engine itself can
+                 * never drop a mesh quad (its OT is a linked list).     */
+                if (nPost >= nPostCap) {
+                    nMeshOtfDrop++;
+                } else {
+                    PostEnt pe;
+                    memset(&pe, 0, sizeof(pe));
+                    pe.bucket = bucket; pe.seq = seq++;
+                    pe.kind = 0; pe.item = i;
+                    pe.tri0 = k; pe.ntri = isQuad ? 2 : 1;
+                    post[nPost++] = pe;
+                }
             }
             k += isQuad ? 6 : 3;
         }
     }
+    if (nMeshOtfDrop && getenv("FOGPOC_ITDBG"))
+        fprintf(stderr, "ITDBG mesh OT overflow: dropped %d quads "
+                "(nPostCap=%d)\n", nMeshOtfDrop, nPostCap);
 
     /* v43: the engine's WorldGfx_Draw order (draw.c:431-446): objects ->
      * chunks -> 2dEffects — shLensFlareExec's compute half (the light
