@@ -4440,9 +4440,13 @@ int main(int argc, char **argv) {
                                ovr.useFixed ? &ovr : NULL);
             cpBody = cp;                /* the body (track) pose            */
             /* the scripted pan input: hold the direction toward the target
-             * exactly like a held D-pad (the engine's per-tick read)     */
-            Vr.inR = Vr.headYaw < tgtYawQ;
-            Vr.inL = Vr.headYaw > tgtYawQ;
+             * exactly like a held D-pad (the engine's per-tick read).
+             * V45 K1-F1 companion: with the pan-mirror compensation in
+             * r2view_tick (inL -> +dy, inR -> -dy), the synthetic driver
+             * must press the key that ADDS toward the target — inL raises
+             * headYaw now, so swap the two assignments. */
+            Vr.inL = Vr.headYaw < tgtYawQ;
+            Vr.inR = Vr.headYaw > tgtYawQ;
             Vr.inU = Vr.headPitch < tgtPitchQ;
             Vr.inD = Vr.headPitch > tgtPitchQ;
             r2view_tick(&Vr, &cp);
