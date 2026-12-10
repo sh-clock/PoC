@@ -363,6 +363,57 @@ static void raster_tri(Frame *fb, const RVert *vA, const RVert *vB, const RVert 
     /* accept BOTH windings (the glTF converter emits either order, matching
      * the engine's dual gte_nclip test which accepts a quad either way)     */
     RVert V0 = *vA, V1 = *vB, V2 = *vC;
+
+    /* w90e — THE GPU PACKET BOUNDARY: the 11-bit signed vertex wrap. The GP0
+     * polygon packet stores each vertex X/Y as s16 words, and the GPU reads
+     * the low 11 bits of EACH AXIS sign-extended (swanstation gpu_types.h:
+     * 129-134 GPUVertexPosition: BitField<uint32_t,int32_t,0,11> x /
+     * BitField<uint32_t,int32_t,16,11> y — BOTH axes 11-bit signed, loaded
+     * per vertex in gpu_sw.cpp:671-678 `GPUVertexPosition vp{word};
+     * vert->x = m_drawing_offset.x + vp.x` — the wrap happens at load, the
+     * drawing offset is added AFTER it). A coordinate outside [-1024,1023]
+     * therefore wraps by TWO'S-COMPLEMENT TRUNCATION of bit 10: the authored
+     * billboard diamond corner at center-relative x=+1066 (the CPU's
+     * `sxy.vx + temp_v1_4`, billboard.c:294-301, setXY4's s16 store) lands
+     * at 1066-2048 = -982 — the corner MIRRORS across the screen center and
+     * the sprite explodes, the notorious PS1 close-sprite blowup. GTE-fed
+     * mesh vertices NEVER wrap: PushSXY saturates SXY2 to [-1024,1023]
+     * before the store (gte.cpp:353-380 — the w77 no-near-clip stretch
+     * window; gte_snap_screen the float twin), so for every mesh/water
+     * quad this is the identity; only the CPU-AUTHORED screen-space quads
+     * (the w77 billboard sprite rebuild, sh1_render.c:1229-1268 — the ONE
+     * PoC family that authors packet coords in screen space) can exceed
+     * the window. The wrap runs on the ENGINE lattice (the packet's own
+     * integer, sx/engScale - the 160/112 center) BEFORE the w77
+     * size-limit test below, exactly the load-then-cull order of
+     * gpu_sw.cpp:671-678 -> :683-699 (bbox tick test) and the backend
+     * re-test gpu_sw_backend.cpp:452-455 (all on the wrapped+offset
+     * coords). The drawing-area clip below is the post-offset span clip
+     * (swanstation DrawSpan gpu_sw_backend.cpp:230-241: left<=x<=right,
+     * top<=y<=bottom, the engine's area {0,SCREEN_FRAMEBUFFER_Y_INTERLACED,
+     * 320,224}, screen/data.h:7-17 + draw.c:42-43 — the PoC's own FB). */
+    if (quantize && engScaleX > 0.5f && engScaleY > 0.5f) {
+        RVert *W[3] = { &V0, &V1, &V2 };
+        for (int k = 0; k < 3; k++) {
+            int rx = (int)lrintf(W[k]->sx / engScaleX) - 160;  /* packet X   */
+            int ry = (int)lrintf(W[k]->sy / engScaleY) - 112;  /* packet Y   */
+            int wx = ((rx & 0x7FF) ^ 0x400) - 0x400;   /* sext11 — the      */
+            int wy = ((ry & 0x7FF) ^ 0x400) - 0x400;   /* BitField load     */
+            if (wx != rx || wy != ry) {                /* wrapped: the GPU  */
+                W[k]->sx = (float)(160 + wx) * engScaleX; /* boundary fired */
+                W[k]->sy = (float)(112 + wy) * engScaleY;
+                if (getenv("FOGPOC_WRAPDBG"))
+                    fprintf(stderr, "[WRAPDBG] v%d (%d,%d) -> (%d,%d)\n",
+                            k, rx, ry, wx, wy);
+            }
+        }
+    }
+
+    /* the area/canonicalization runs on the POST-WRAP geometry — a wrapped
+     * corner can flip the winding (and degenerate a quad to area 0, which
+     * the hardware's own edge walker likewise draws as nothing) — exactly
+     * the console's load-then-rasterize order (the wrap at gpu_sw.cpp:
+     * 671-678 precedes the backend's y-sort, gpu_sw_backend.cpp:428-446). */
     float area = (V1.sx - V0.sx) * (V2.sy - V0.sy) - (V2.sx - V0.sx) * (V1.sy - V0.sy);
     if (area == 0.0f) return;
     if (area < 0.0f) {                     /* canonicalize to CCW in screen space */
