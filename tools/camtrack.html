@@ -13747,23 +13747,24 @@ function sh1xDrWaterFxUpdate() {
   let drew = 0;
   if (drWaterOn) {
     const rec = three.loaded.get(state.activeFile);
-    /* v4b (F5): the floor's fixed-bucket gate needs the room depth
-     * reference EVERY frame the floor is swapped in — the v48 port wired
-     * it only inside the waterfall/zone-matched branches, leaving the
-     * floor sampling a stale/null ref (null = the black default texture
-     * = roomD 0 = the whole floor discarded). Render the reference
-     * fresh (the camera moves every frame) + sync every liveMat slot.
-     * sh1xWaterEnsureMesh() makes wfMat exist for the pass (idempotent;
-     * the mesh stays drawRange 0 = invisible when no waterfall data). */
-    if (rec && rec.shMats) {
+    /* V45 G7-F1: shMats lives ONLY on the SHView V.models record — the
+     * loader record (three.loaded) carries the sh1x* fields but NEVER
+     * shMats, so the v4b-F5 uRoomDepth wiring below was DEAD: uRoomDepth
+     * stayed null -> WATERLIVE_FRAG roomD=0 < 20.03125 -> EVERY floor
+     * fragment discarded (the DR water floor never rendered; live probe
+     * on DR01FE: 8 floor slots uRoomDepth null across ~7 s of frames).
+     * Same wrong-record class as the v49 A5-2 fix (the floor swap, which
+     * reads SV.V.models.get(name) for exactly this reason). */
+    const srec = SV.V.models.get(SV.V.activeModel);
+    if (srec && srec.shMats) {
       let hasLive = false;
-      for (const m of rec.shMats)
+      for (const m of srec.shMats)
         if (m && m.uniforms && m.uniforms.uRoomDepth) { hasLive = true; break; }
       if (hasLive) {
         sh1xWaterEnsureMesh();
         sh1xWaterDepthPass(SV);
         const dref = wfMat.uniforms.uRoomDepth.value;
-        for (const m of rec.shMats)
+        for (const m of srec.shMats)
           if (m && m.uniforms && m.uniforms.uRoomDepth && m.uniforms.uRoomDepth.value !== dref)
             m.uniforms.uRoomDepth.value = dref;
       }
