@@ -234,6 +234,48 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         A->snow.weatherCurrent = A->snow.weatherBits;
         A->snow.weatherTarget = A->snow.weatherBits;
         A->snow.weatherSettings = (uint16_t)(A->snow.weatherBits >> 12);
+        /* V45 A1-F1 (AUDIT_V45_A1.md F1): the registers the boot arm's
+         * Particle_EnvironmentSet writes (sh1_rain.c:127-167 = the engine
+         * particle.c:3740-3784, the load_screen.c:35-36 map-load call)
+         * were NOT re-derived by the sync above — only the E0CB* family
+         * was. After a COMPLETED W cross-fade to rain the restart carried
+         * 7 stale divergent registers (rainIntensity/E32D0 ramped to the
+         * 135000 max, snowEnable 0, rainEnable 1, weatherClass 2,
+         * windFlag 1, sp64 tier 5) where a fresh boot of the same recipe
+         * holds 0/1/0/1/1/3 — the window title read [RAIN] over the
+         * restarted snow, the spawn type went ParticleType_Unk1 (the
+         * separate vy ramp, sh1_snow.c:468), and a later W press packed
+         * the D0B18 alchemy from the carried class/wind (sh1_rain.c:240
+         * packs 9 where the fresh boot packs 5). The engine's room reload
+         * re-derives them all — re-run the boot recipe through the same
+         * function. The recipe is derived from the STASHED BOOT bits,
+         * the exact inverse of the packing at sh1_rain.c:149-157:
+         * class = bits>>14 & 3 (var_s1*16384), wind = bits>>12 & 1
+         * (var_s0*4096) -> recipe 1/2/5/6, else 0 — the boot arms pass
+         * exactly {0,1,2,5,6} (or a default-branch arg that packs and
+         * registers identically to 0), so the inverse is exact. arg1 =
+         * 127 keeps drawCase: the room's own field_16 is boot-derived
+         * and never mutated mid-session (only this call's arg1 writes
+         * it, and the W event passes 127). Re-assert the arm syncs after
+         * the call: EnvironmentSet re-packs weatherBits to the same value
+         * by construction (low 16 = the recipe packing above, high 16 =
+         * the drawCase merge bits, both unchanged since boot) — the
+         * re-assert makes the equality hold by assignment. rainGravity
+         * stays as-is (invariant 30 across every PoC writer — benign).  */
+        {
+            int bclass = (int)((g_bootWeatherBits >> 14) & 3u);
+            int bwind  = (int)((g_bootWeatherBits >> 12) & 1u);
+            int bootRecipe = bclass == 1 ? (bwind ? 2 : 1) :
+                             bclass == 2 ? (bwind ? 6 : 5) : 0;
+            particle_environment_set(&A->snow, bootRecipe, 127);
+            A->snow.weatherBits = g_bootWeatherBits;
+            A->snow.weatherCurrent = g_bootWeatherBits;
+            A->snow.weatherTarget = g_bootWeatherBits;
+            A->snow.weatherSettings = (uint16_t)(g_bootWeatherBits >> 12);
+            A->snow.snowTypeEnable = 1;   /* the case-0 arm's 800DD592 = 1
+                                          * (particle.c:393; the boot sites
+                                          * 4039/4072/4123 do the same)   */
+        }
         /* v41-AUDFX: the arm's first hunk (particle.c:396-400) — the
          * density selector re-syncs to the ROOM's own recipe on reload
          * (field_2349/2348 = MapOverlayHdr.field_17; the PoC's GLB
