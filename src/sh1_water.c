@@ -66,9 +66,11 @@ static void fx_water_live_rgba(void) {
             int mn = 255, mx = 0, mnT = 255, mxT = 0;
             for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
                 int v = g_waterTileRGB[y][x][0];
-                if (v < mn) mn = v; if (v > mx) mx = v;
+                if (v < mn) { mn = v; }
+                if (v > mx) { mx = v; }
                 v = g_waterTile15[y][x] & 31;
-                if (v < mnT) mnT = v; if (v > mxT) mxT = v;
+                if (v < mnT) { mnT = v; }
+                if (v > mxT) { mxT = v; }
             }
             fprintf(stderr, "[tile] rgb min=%d max=%d | 15bit-r5 min=%d max=%d | everUpdated=%d\n",
                     mn, mx, mnT, mxT, g_waterTileEverUpdated);
