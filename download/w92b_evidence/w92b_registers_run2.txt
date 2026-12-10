@@ -1,0 +1,41 @@
+W92-b run 2 (resume) — PR #346 empirical register probe, re-run on the NEW main
+(95a7041 = bf36e29 + version bump). Probe: TEMP env-gated FOGPOC_WRESTART2 hook
+in run_benchmark (fires the REAL live_action(K_W/K_R) path; strictly env-gated,
+removed from the committed tree). THRF9FD --no-camdat-env --fps 30 --benchmark
+700; W fired at frames 100/110/120/130 -> 4th arms D0B18(6) = RAIN wind 1
+(512-tick sine cross-fade); K_R fired at frame 661.
+
+=== BUILD = origin/main (PR #346 NOT applied) = the bug, on bf36e29:
+[wrestart2] BOOT  class=1 wind=1 snowEn=1 rainEn=0 rainInt=0     sp64=3 snowTypeEn=1 grav=30 bits=00005b40 cur=00005b40 tgt=00005b40 set=0005 drawCase=1 densSel=2 lock=1 tick=0 cnt0=300 cnt1=0 next=2
+[wrestart2] PRER  class=2 wind=1 snowEn=0 rainEn=1 rainInt=99882 sp64=4 snowTypeEn=0 grav=30 bits=00005b40 cur=00009a05 tgt=00009a05 set=0009 drawCase=1 densSel=6 lock=1 tick=0 cnt0=0 cnt1=300 next=6
+[wrestart2] POSTR class=2 wind=1 snowEn=0 rainEn=1 rainInt=100182 sp64=4 snowTypeEn=0 grav=30 bits=00005b40 cur=00005b40 tgt=00005b40 set=0005 drawCase=1 densSel=2 lock=1 tick=0 cnt0=300 cnt1=0 next=6
+  -> post-R carries the COMPLETED W->rain state (class/snowEn/rainEn/
+     rainInt/sp64/snowTypeEn = 2/0/1/100182/4/0) while the E0CB0 family was
+     re-asserted to the boot packing (bits=cur=tgt=00005b40, set=0005) and
+     300 snow flakes re-seeded (cnt0=300, snowEnable=0): 6 STALE divergent
+     registers vs the fresh boot (wind=1 coincides with recipe-2 wind here).
+     Run-1's c345774 probe (R at frame 1050, ramp complete) showed the same
+     6 with rainInt=135000 sp64=5.
+
+=== BUILD = branch 2401aaf (main 95a7041 + PR #346) = the fix:
+[wrestart2] BOOT  class=1 wind=1 snowEn=1 rainEn=0 rainInt=0     sp64=3 snowTypeEn=1 grav=30 bits=00005b40 cur=00005b40 tgt=00005b40 set=0005 drawCase=1 densSel=2 lock=1 tick=0 cnt0=300 cnt1=0 next=2
+[wrestart2] PRER  class=2 wind=1 snowEn=0 rainEn=1 rainInt=99882 sp64=4 snowTypeEn=0 grav=30 bits=00005b40 cur=00009a05 tgt=00009a05 set=0009 drawCase=1 densSel=6 lock=1 tick=0 cnt0=0 cnt1=300 next=6
+[wrestart2] POSTR class=1 wind=1 snowEn=1 rainEn=0 rainInt=0     sp64=3 snowTypeEn=1 grav=30 bits=00005b40 cur=00005b40 tgt=00005b40 set=0005 drawCase=1 densSel=2 lock=1 tick=0 cnt0=300 cnt1=0 next=6
+  -> post-R == fresh boot on EVERY register (restart == fresh-session).
+     (PRER identical to the main build's PRER — the probe is passive.)
+
+=== FIX side, weatherTarget boot (--weather-target 4, R-only probe,
+    FOGPOC_WRESTART2=now):
+[weather] boot sharedFunc_800D0B18(4) — sine cross-fade armed (512 ticks)
+[wrestart2] BOOT  class=1 wind=3 snowEn=1 rainEn=0 rainInt=0 sp64=3 snowTypeEn=1 grav=30 bits=00005b40 cur=00005b40 tgt=00007bc0 set=0007 drawCase=1 densSel=4 lock=0 tick=2 cnt0=300 cnt1=0 next=2
+[wrestart2] POSTR class=1 wind=3 snowEn=1 rainEn=0 rainInt=0 sp64=3 snowTypeEn=1 grav=30 bits=00005b40 cur=00005b40 tgt=00007bc0 set=0007 drawCase=1 densSel=4 lock=0 tick=2 cnt0=300 cnt1=0 next=2
+  -> POSTR == BOOT on every register (the V42 D-1 re-arm lands the same
+     target 00007bc0, tick=2 fade-in-flight identical to the fresh boot).
+
+Engine ground truth for the re-derive (all read in run 2):
+  load_screen.c:33-37   GameBoot_WorldEnvInit -> particleEnviromentSet(field_17, field_16)
+  game_boot.c:186-197   case 11: RoomTransition -> GameBoot_NpcInit (:193); else GameBoot_InGameInit (:197)
+  game_boot.c:287       InGameInit -> GameBoot_WorldEnvInit(0)
+  game_boot.c:261-271   NpcInit: field_234A -> particleEnviromentSet(field_2349, 127) + SystemUpdate(0)
+  particle.c:3733-3828  Particle_EnvironmentSet (E0CA8/E0CAC/FB6C/FB70/E32D0/E0CB0 + drawCase)
+  particle.c:384-423    the case-0 reload arm (E32D4=30/3, DD592=1, E0CB8/6/4=E0CB0, SnowInit)
