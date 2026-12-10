@@ -8618,6 +8618,27 @@ function setActiveModel(name) {
    * (a waterZones room re-arms it on the next frame's drWater hook).
    * No-op for an unloaded doc entry (no SHView record exists yet). */
   if (window.SHView && window.SHView.V.ready) window.SHView.setActive(name);
+  /* V45 G4-F1: the model switch must re-bind the ACTIVE model's env to the
+   * panel/engine — registration was the ONLY writer of the panel's env
+   * binding, so after a switch the panel still bound the PREVIOUS model's
+   * env, and the next panel interaction (syncModel -> writeEnvToModel)
+   * silently wrote the PREVIOUS model's env into the newly active model's
+   * models[].env (autosave/export corruption — in-browser repro: HP0003's
+   * authored env became THR05FE's after one toggle click, persisted to
+   * localStorage). Mirror the registration's env application (the SHUI
+   * priority ladder: fx-off shadow > the saved model env > the boot/URL
+   * selection) + the model light (the light panel had the same
+   * staleness). */
+  {
+    const entry = state.doc.models.find(mm => mm.file === name);
+    if (entry && window.SHUI && window.SHUI.ready) {
+      if (window.SHUI.effectsOff) window.SHUI.applyRegistrationWhileFxOff(entry);
+      else if (!window.SHUI.hadUrlParams() && entry.env) window.SHUI.applyModelEnv(entry);
+      else window.SHUI.reapplyBootSelection();
+      window.SHUI.writeEnvToModel(entry);
+      window.SHUI.applyModelLight(entry);
+    }
+  }
   rebuildGrid();
   raycaster.params.Line = { threshold: Math.max((loaded ? loaded.diag : 10) * 0.008, 0.02) };
   rebuildAll();
