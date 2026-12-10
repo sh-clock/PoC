@@ -1636,6 +1636,11 @@ int main(int argc, char **argv) {
     const char *cutPath = NULL;       /* --cutscene FILE.DMS             */
     double cutRate = 1.0;             /* --cutscene-rate R (playback fr/s) */
     const char *cutDumpPath = NULL;   /* --cutscene-dump FILE.csv         */
+    /* W90b — the cutscene frame's engine systems: the border/fade UI
+     * (--cutscene arms them; the state machines are verbatim, sh1_raster.c),
+     * the velocity camera, and the LIGH/L_IN light audit */
+    int cutDynamics = 0;              /* --cutscene-dynamics               */
+    const char *cutLightDumpPath = NULL; /* --cutscene-light-dump F.csv     */
 
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
@@ -2561,6 +2566,26 @@ int main(int argc, char **argv) {
              * pos/look/projDist/fov + every chara entry's TRS. */
             cutDumpPath = argv[++i];
         }
+        else if (!strcmp(a, "--cutscene-dynamics")) {
+            /* W90b: the camera rides the engine's scripted-camera velocity
+             * system — the Event_CameraPosSet/Event_CameraLookAtSet form
+             * (events_util.c:570-713): the DMS targets feed
+             * vcUserCamTarget/vcUserWatchTarget -> vcExecCamera with the
+             * cam_mv_prm_user {accel_xz 10, accel_y 3, max_spd_xz 6,
+             * max_spd_y 2} + deflt_watch_mv_prm {1.2, 2.2, 0.22, 0.7}
+             * move params, WARP ON THE FIRST TICK ONLY (no spring-up from
+             * a stale position). The default --cutscene stays the drivers'
+             * own hard-glued warp-every-tick form (map0_s00_2.c:231-232). */
+            cutDynamics = 1;
+        }
+        else if (!strcmp(a, "--cutscene-light-dump") && i + 1 < argc) {
+            /* W90b: the cutscene LIGHT audit — one CSV row per playback
+             * frame of the DMS LIGH/L_IN entries (which lights exist, where
+             * they stand, the verbatim -ratan2/ratan2 aim — map7_s01_2.c:
+             * 450-454); needs --cutscene (the file is the subject), exits
+             * after writing (the --cutscene-dump practice). */
+            cutLightDumpPath = argv[++i];
+        }
         else if (!strcmp(a, "--track") && i + 1 < argc) {
             if (!cli_int(argv[++i], &trackSel)) {       /* V41 (E-8) */
                 fprintf(stderr, "bad --track (not a number: '%s')\n", argv[i]);
@@ -2803,6 +2828,17 @@ int main(int argc, char **argv) {
                    "  --cutscene-dump F  audit: one CSV row per (playback frame x\n"
                    "                   actor) — camera pos/look/projDist/fov + every\n"
                    "                   chara entry's TRS (the design doc §6 --dump), then\n"
+                   "                   exit; needs --cutscene\n"
+                   "  --cutscene-dynamics  W90b: the camera rides the engine's scripted-\n"
+                   "                   camera velocity system (vcUserCamTarget/WatchTarget\n"
+                   "                   -> vcExecCamera; cam_mv_prm_user {accel 10/3,\n"
+                   "                   max 6/2} + deflt_watch_mv_prm {1.2/2.2/0.22/0.7}),\n"
+                   "                   warp on the FIRST tick only; the default stays the\n"
+                   "                   drivers' hard-glued warp-every-tick form\n"
+                   "  --cutscene-light-dump F  W90b: the cutscene LIGHT audit — one CSV\n"
+                   "                   row per playback frame of the DMS LIGH/L_IN entries\n"
+                   "                   (which lights exist, where they stand + the verbatim\n"
+                   "                   -ratan2/ratan2 aim, map7_s01_2.c:450-454), then\n"
                    "                   exit; needs --cutscene\n"
                    "\nrealtime window keys:\n"
                    "  ESC quit | SPACE pause | R restart | +/- speed x0.125..x8\n"
@@ -3248,9 +3284,9 @@ int main(int argc, char **argv) {
      * own per-event-step rates are exposed as --cutscene-rate. The dump
      * mode writes the design doc §6 audit CSV and exits (the --cam-dump
      * practice — no render needed). */
-    if (cutDumpPath && !cutPath) {
-        fprintf(stderr, "--cutscene-dump needs --cutscene FILE.DMS "
-                "(the file IS the dump's subject)\n");
+    if ((cutDumpPath || cutLightDumpPath) && !cutPath) {
+        fprintf(stderr, "--cutscene-dump/--cutscene-light-dump needs --cutscene "
+                "FILE.DMS (the file IS the dump's subject)\n");
         scene_free(&sc);
         free(glbPathOwned);
         return 1;
@@ -3268,14 +3304,46 @@ int main(int argc, char **argv) {
             free(glbPathOwned);
             return ok ? 0 : 1;
         }
+        if (cutLightDumpPath) {
+            /* W90b: the cutscene light-state audit (the --cutscene-dump
+             * practice — write + exit, no render) */
+            int ok = sh1_dms_light_dump_csv(&g_cutPlayer.dms, cutLightDumpPath);
+            sh1_dms_free(&g_cutPlayer.dms);
+            scene_free(&sc);
+            free(glbPathOwned);
+            return ok ? 0 : 1;
+        }
         sh1_dms_player_init(&g_cutPlayer, cutRate);
+        /* W90b — the cutscene frame's engine systems arm here (the map
+         * driver's own case-0 sequence): the letterbox border + the screen
+         * fade. The border uses the CutsceneBorders START form
+         * (Event_ScreenFadeCmd(Start, fadeOut=true, fadeType=3) =
+         * CutsceneBorder_FadeInStart + SysFlag_CutsceneActive,
+         * events_util.c:249-254 — the 1 s letterbox fade-in; the drivers'
+         * most common case-0 form is the snap-on CutsceneBorder_ForceShow
+         * — map3_s00_2.c:158, map7_s01_2.c:139 — available as the reset +
+         * force call below). The screen fades IN from black at the drivers'
+         * own head-of-scene form: the drivers' Event_ScreenFadeCmd(Start,
+         * false, Black, 0) maps to Screen_FadeStart(false, true, false),
+         * which relies on the preceding map transition's completed fade-
+         * out (progress already 1); the PoC boots at progress 0, so the
+         * engine's own direct-call form Screen_FadeStart(true, true,
+         * false) — warm_boot.c:141, game_sys_states.c:80 — drives the
+         * same 1->0 fade in from black (the verbatim default timestep
+         * 3.0/queue = 1/3 s from an empty file queue). */
+        sh1_cutscene_ui_reset();
+        sh1_cutscene_event_fade_cmd(1, 1, 3 /*CutsceneBorders*/, 0);
+        sh1_screen_fade_start(1, 1, 0);
+        ovr.cutDynamics = cutDynamics;
         if (ovr.useFixed)
             printf("note: --cutscene overrides --cam/--fixcam\n");
         ovr.useFixed = 1;
         ovr.cut = &g_cutPlayer;
         printf("cutscene: camera track active, rate %.6g playback frames / s "
-                "(total %.2f s wall)\n", cutRate,
-                g_cutPlayer.dms.totalFrames / 30.0 / cutRate);
+                "(total %.2f s wall)%s\n", cutRate,
+                g_cutPlayer.dms.totalFrames / 30.0 / cutRate,
+                cutDynamics ? ", dynamics (cam_mv_prm_user/deflt_watch, "
+                "warp first tick only)" : "");
     }
     printf("GLB %s: %d draw items, %d verts, %d indices, %d textures, bounds "
            "(%.1f..%.1f, %.1f..%.1f, %.1f..%.1f) diag %.2f m\n",
