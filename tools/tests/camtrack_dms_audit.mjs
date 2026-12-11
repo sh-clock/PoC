@@ -25,7 +25,7 @@ import { fileURLToPath } from 'url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const HTML = 'file://' + resolve(process.argv[2] ?? join(here, '../../tools/camtrack.html'));
-const CSV = resolve(process.argv[3] ?? join(here, '/home/z/my-project/w93evidence/w93d-dms-finish/open.csv'));
+const CSV = resolve(process.argv[3] ?? join(here, 'dms_open_dump.csv'));
 const GLB = resolve(process.argv[4] ?? join(here, '../../glbs_all/THRFF03.glb'));
 
 const results = [];

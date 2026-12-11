@@ -8942,6 +8942,9 @@ function buildHandles(tr, handles, color) {
     mkPoint('center', tr.center, color);
     mk('fx', [tr.center[0] + tr.semiX, tr.center[1], tr.center[2]], '#ffb454');
     mk('fz', [tr.center[0], tr.center[1], tr.center[2] + tr.semiZ], '#9575cd');
+  } else if (tr.type === 'dms') {
+    /* W93-D: data-driven track — no draggable handles (the samples come
+     * from the .DMS file; edit the cutscene in the data, not here) */
   } else {
     mkPoint('pos', tr.position, color);
     mk('yaw', yawHandlePos(tr), '#ffb454');
@@ -15563,6 +15566,10 @@ function renderProps() {
     }
     if (tr.lookMode === 'lazy')
       add(numRow('Lazy turn rate', { get: () => (tr.lazyRateDegS == null ? 25 : tr.lazyRateDegS), set: v => tr.lazyRateDegS = v, step: 1, min: 1, max: 720 }, '\u00b0/s'));
+  } else if (tr.type === 'dms') {
+    /* W93-D: the DMS track's own props are the DMS cutscene section above
+     * (event rate + samples + source) — no path/look rows (the samples ARE
+     * the eye path + the moving look target; not hand-editable) */
   } else {
     gh('Position & rotation');
     add(vec3Row('Position', () => tr.position, v => tr.position = v, 'm'));
