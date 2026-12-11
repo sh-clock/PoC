@@ -53,6 +53,7 @@ const args = process.argv.slice(2);
 const HTML = path.resolve(args[0] || path.join(HERE, '..', 'camtrack.html'));
 const ROOMS = path.resolve(args[1] || path.join(HERE, '..', '..', 'glbs_v33'));
 const REF = path.join(HERE, 't2_ref');   /* generated; self-regenerates */
+fs.mkdirSync(REF, { recursive: true }); /* W93: fresh-checkout bootstrap — the regen dir is gitignored (ENOENT at the writeFileSync below otherwise) */
 const ENGINE = path.join(HERE, '..', '..', 'fog_poc');
 const CAMDAT = path.join(REF, 'dummy.camdat.json');
 
