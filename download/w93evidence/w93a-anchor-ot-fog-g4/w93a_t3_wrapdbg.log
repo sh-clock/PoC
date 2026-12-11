@@ -1,0 +1,49 @@
+[WRAPDBG] v1 (1202,-366) -> (-846,-366)
+[WRAPDBG] v0 (1202,-366) -> (-846,-366)
+[WRAPDBG] v1 (1234,-410) -> (-814,-410)
+[WRAPDBG] v0 (1234,-410) -> (-814,-410)
+[WRAPDBG] v1 (1231,-500) -> (-817,-500)
+[WRAPDBG] v0 (1231,-500) -> (-817,-500)
+[WRAPDBG] v1 (1304,-514) -> (-744,-514)
+[WRAPDBG] v0 (1304,-514) -> (-744,-514)
+[WRAPDBG] v1 (1285,-583) -> (-763,-583)
+[WRAPDBG] v0 (1285,-583) -> (-763,-583)
+failed to write shots/download/w93evidence/w93a-anchor-ot-fog-g4/w93a_t3_stretch_windowclip.png
+mapLink: 2 neighbor room(s) merged (cliff continuation)
+mapData: MAP0_S01 [THR] 15 pts, 176 ct, 23 ev, 0 spawns (0 inst), 3 zones
+GLB glbs_v33/THRF9FD.glb: 405 draw items, 28788 verts, 56580 indices, 67 textures, bounds (-274.0..-240.0, -1.4..8.1, 38.5..161.9) diag 128.31 m
+camdat /tmp/w93a_stretch.json: model THRF9FD.glb (fogon=1 nighton=0 flashlighton=0)
+  v2 env: pair {1,1} weatherTarget 0 bootWeather -1 lensFlare 0 flashlight 0 psx 1 dither 1 particles 0 engine 1 animsDemo -1
+track 0 'NearPlaneStretch' (fixed, look path, once, fov 53)
+  track lensFlare: -1 (inherit)
+camera: camtrack.html reference — evalTrack + turn filter (160 deg/s slerp, snap on seek/jump/pause), t wraps at 0.0000 s
+[weather] boot Particle_EnvironmentSet(2) — the room's map-load recipe (SH1X.env.field17=2, compile=1)
+[weather] boot sharedFunc_800D0B18(0) — sine cross-fade armed (512 ticks)
+[fire] disabled (SH1X.envEffects.effectTexFlag=non-Fire, overlay=none, buffer=450, boot field_1=0, seed=1, sheet=fire_tim_data.h)
+[glass] enabled (SH1X.envEffects.effectTexFlag=Glass, overlay=MAP0_S01, buffer=300, seed=1, breaks=2 @tick 0, sheet=glass_tim_data.h)
+[acid] disabled (overlay=none, buffer=250, sheet=acid_tim_data.h, seed=1, throw t=0 s, every=0 s, at=(0.00,1.50,0.00), to=(0.00,0.50,-3.00))
+[smoke] disabled (overlay=none, buffer=300, sheet=smoke_tim_data.h, seed=1, at=(-59.20,1.00,-99.50) (the verbatim emitter origin))
+engine env: pair {1,1} [flashlight unavailable — engine auto-off] lensFlare=0
+  fogColor=(108,100,116) fogDistance=13.5m tintEff=(133,140,151) wLI=1.10
+  depthShift=12 nearQ8=3456 farQ8=3712 intensity=48/4096
+  flashlight=OFF (fade 0/4096)  lighting enum=0  brightness=0
+  light anchor: HERO == the virtual camera (offsets verbatim)
+  v8 env modes: --envpair A,B (any of 21 presets) --worldstage N
+               --lensflare N (enum-2) --lightning  --listmodes
+  N cycles: day {1,1} -> night {6,3} -> nightmare {7,4} -> day
+user light (T7 v35): CAMERA anchor (offsets/pos relative to the camera frame) rot (-15.0, 0.0) deg
+v13 mode selection: ALL 21 presets + 24 authentic pairs interactive —
+  Tab on-screen browser (Up/Down + Enter, 0-9 jump) · [ ] cycle presets
+  · , . cycle authentic pairs · H HUD toggle · --preset N boot · --menu
+  · --no-hud  (every change = the verbatim Gfx_MapEnvSet path)
+engine weather: maps/particle.c (map0_s00 THR outdoor street)
+  snow: 300 flakes, SnowType_Heavy, density 3/tick, box +-5m L1 @ cam+3m fwd,
+  spawn y=-6m, 30Hz ticks, additive tpage-44 flakes from the EMBEDDED
+  BG_ETC CLUTs (768,96..103) + sprite (u0..7, v112..116), seed=1  [DISABLED via --nosnow]
+  v8 RAIN (Particle_RainDraw): streak/splash/drip prims from the
+  EMBEDDED BG_ETC rain sprite (u10..13, v112..128) + splash (u16..31)
+  + CLUTs (768,104..111); W cycles snow(2)->rain(6)->none(0) via
+  sharedFunc_800D0B18 + the 512-tick sine cross-fade; --weather N boots
+  the map-load recipe instantly
+  ground: Collision_SurfaceGet-equivalent probe (render mesh,
+  datum=0.148m, 0.25m grid) -> flakes rest ON the surface (+2cm)

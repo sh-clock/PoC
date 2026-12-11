@@ -3690,7 +3690,29 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                             if ((vi[q] & 3) == 3) { bbAnchor = (int)vi[q]; break; }
                     }
                     if (bbAnchor >= 0) {
-                        cz = xv[it->vbase + bbAnchor].z;
+                        /* W93-A evidence toggle (FOGPOC_BBOLD, A/B proof only
+                         * — default OFF = the engine anchor rule verbatim):
+                         * value >= 1 reverts the bucket depth to the PRE-w77
+                         * corner-MEAN rule (the mean of this quad's four
+                         * static-corner view depths, behind corners counted
+                         * as 1e9 like the v11 depthAvg convention) so the
+                         * anchor-vs-mean layering can be rendered side by
+                         * side. The engine (billboard.c:263-266) NEVER does
+                         * this — the mean sits up to half a diamond height
+                         * BEHIND the anchor (a canopy top corner is 2*half_h
+                         * above it), mis-layering leaves against the
+                         * fence/wall they overlap.                        */
+                        const char *bbold = getenv("FOGPOC_BBOLD");
+                        if (bbold && atoi(bbold) >= 1) {
+                            float zsum = 0.0f;
+                            for (int q = 0; q < nv; q++) {
+                                float zq = xv[it->vbase + vi[q]].z;
+                                zsum += zq > 0.0f ? zq : 1e9f;
+                            }
+                            cz = zsum / (float)nv;
+                        } else {
+                            cz = xv[it->vbase + bbAnchor].z;
+                        }
                     } else {
                         /* W89 (item 4): the MAX vertex SZ — Gfx_MeshDraw's
                          * per-quad rule (bodyprog_80056D8C.c:707-718:

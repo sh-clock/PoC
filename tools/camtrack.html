@@ -501,6 +501,7 @@ select.sel { font-family: var(--sans); }
 
 <input type="file" id="file-gltf" multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp,.bmp" style="display:none">
 <input type="file" id="file-json" accept=".json,application/json" style="display:none">
+<input type="file" id="file-dms-csv" accept=".csv,text/csv" style="display:none">
 
 <script>
 /* ============================================================================
@@ -7188,6 +7189,27 @@ function evalTrack(tr, time) {
       if (tr.lookMode === 'path' || tr.lookMode === 'lazy') lookAt = add3(pos, tan);
       else lookAt = add3(pos, normalFromTangent(tan, tr.normalDirection === 'backward'));
     } else { yaw = tr.yawDeg; pitch = tr.pitchDeg; }
+  } else if (tr.type === 'dms') {
+    /* W93-D — THE DMS CUTSCENE TRACK (editor-preview-only; never exported —
+     * trackToJSON skips it, sanitizeTrack rejects it: the C twin
+     * sh1_camdat.c rejects unknown types, so camdat.json stays unchanged).
+     * The samples come from the PoC's `--cutscene FILE.DMS --cutscene-dump
+     * F.csv` audit dump: one row per PLAYBACK FRAME, camera pos/look in
+     * ENGINE meters (Y-down) — converted to the GLB frame (x, -y, -z) at
+     * import (dmsImportCsv). Playback: track time t (seconds, the common
+     * playbar clock, scaled by the playbar's own speed state.rate) maps to
+     * the DMS playback frame f = t * tr.rate (the event-step rate — the
+     * drivers' g_Cutscene_Timer += g_DeltaTime * Q12(rate), rate = DMS
+     * frames per SECOND, map0_s00_2.c:142-177); the pose is the linear
+     * interpolation between the two adjacent per-frame samples (each dump
+     * row is the verbatim dms.c sampler output at an integer frame, so a
+     * straight lerp between adjacent rows is exact within one keyframe
+     * pair and within half a frame of the corner at a kf-pair boundary).
+     * fovDeg comes per sample (projDist = 2*atan(112/proj) — the DMS FOV
+     * ramp), NOT from tr.fovDeg. */
+    const fr = dmsSample(tr, time * Math.max(tr.rate || 1, 1e-6));
+    pos = fr.pos;
+    lookAt = fr.look;
   } else {
     pos = tr.position.slice();
     const yb = tr.yawBounds && tr.yawMaxDeg > tr.yawMinDeg;
@@ -7197,10 +7219,37 @@ function evalTrack(tr, time) {
     pitch = angleAt(time, tr.pitchDeg, Math.abs(tr.pitchSpeedDegS) || 0, Math.sign(tr.pitchSpeedDegS || 1),
       pb ? tr.pitchMinDeg : null, pb ? tr.pitchMaxDeg : null, tr.loopMode);
   }
-  return { pos, lookAt, yaw, pitch, fovDeg: tr.fovDeg };
+  return { pos, lookAt, yaw, pitch, fovDeg: (tr.type === 'dms') ? dmsSample(tr, time * Math.max(tr.rate || 1, 1e-6)).fovDeg : tr.fovDeg };
+}
+
+/* W93-D: the per-frame sample of a 'dms' track at fractional playback
+ * frame f — clamped lerp between the adjacent integer-frame samples
+ * (the rows of the --cutscene-dump CSV, already the verbatim dms.c
+ * output). Pure function of (tr, f). */
+function dmsSample(tr, f) {
+  const F = tr.frames;
+  const n = F.length;
+  if (!n) return { pos: [0, 0, 0], look: [0, 0, 0], fovDeg: tr.fovDeg };
+  if (f <= 0) return F[0];
+  if (f >= n - 1) return F[n - 1];
+  const i = Math.floor(f), a = f - i;
+  const A = F[i], B = F[i + 1];
+  return {
+    pos: [A.pos[0] + (B.pos[0] - A.pos[0]) * a, A.pos[1] + (B.pos[1] - A.pos[1]) * a, A.pos[2] + (B.pos[2] - A.pos[2]) * a],
+    look: [A.look[0] + (B.look[0] - A.look[0]) * a, A.look[1] + (B.look[1] - A.look[1]) * a, A.look[2] + (B.look[2] - A.look[2]) * a],
+    fovDeg: A.fovDeg + (B.fovDeg - A.fovDeg) * a
+  };
 }
 
 function cycleDuration(tr) {
+  if (tr.type === 'dms') {
+    /* W93-D: n samples = playback frames 0..n-1 -> n-1 frames of track
+     * time at tr.rate frames/s (pingPong doubles, once holds the end —
+     * the DMS's own "frameCount at 30 FPS" is the DATA's nominal rate;
+     * the editor drives the SAME samples at the event-step rate). */
+    const T = Math.max((tr.frames.length - 1) / Math.max(tr.rate || 1, 1e-6), 0);
+    return tr.loopMode === 'pingPong' ? T * 2 : T;
+  }
   if (tr.type === 'line') {
     const T = dist3(tr.start, tr.end) / Math.max(tr.speedMS, 1e-6);
     return tr.loopMode === 'pingPong' ? T * 2 : T;
@@ -7251,6 +7300,12 @@ function durText(T) { return !isFinite(T) ? 'inf' : (T <= 0 ? 'static' : T.toFix
 /* ============================================== serialization / sanitize */
 function v3j(a) { return [r4(a[0]), r4(a[1]), r4(a[2])]; }
 function trackToJSON(tr) {
+  /* W93-D: the 'dms' cutscene track is EDITOR-PREVIEW-ONLY — the C twin
+   * (sh1_camdat.c camdat_load_track's type pick) rejects unknown types,
+   * so a 'dms' entry must NEVER reach camdat.json; the export filter
+   * (docToJSON's tracks map) drops it before this point, and this guard
+   * keeps any future caller honest. */
+  if (tr.type === 'dms') return null;
   const o = { id: tr.id, name: tr.name || '', type: tr.type, enabled: tr.enabled !== false, fovDeg: r4(tr.fovDeg), loopMode: tr.loopMode };
   if (tr.type === 'line') {
     o.start = v3j(tr.start); o.end = v3j(tr.end); o.speedMS = r4(tr.speedMS);
@@ -7384,7 +7439,9 @@ function docToJSON() {
       flashlighton: m.flashlighton === true,
       env: m.env ? sanitizeEnv(m.env) : undefined,
       light: m.light ? sanitizeLight(m.light) : undefined,
-      tracks: m.tracks.map(trackToJSON)
+      /* W93-D: editor-preview-only track types (the dms cutscene import)
+       * never serialize — the C twin's camdat contract is unchanged */
+      tracks: m.tracks.filter(t => t.type !== 'dms').map(trackToJSON)
     }))
   };
 }
@@ -8739,7 +8796,10 @@ function lineMat(color, opacity) {
 }
 function makePathGeometry(tr) {
   const pts = [];
-  if (tr.type === 'line') {
+  if (tr.type === 'dms') {
+    /* W93-D: the DMS camera eye path (one vertex per playback frame) */
+    for (const s of tr.frames) pts.push(new THREE.Vector3(s.pos[0], s.pos[1], s.pos[2]));
+  } else if (tr.type === 'line') {
     pts.push(new THREE.Vector3(...tr.start), new THREE.Vector3(...tr.end));
   } else if (tr.type === 'circle') {
     const bounded = tr.arcBounds && tr.arcMaxDeg > tr.arcMinDeg;
@@ -8775,6 +8835,9 @@ function makePathGeometry(tr) {
         tr.center[0] + tr.semiX * Math.sin(rad), tr.center[1],
         tr.center[2] + tr.semiZ * Math.sin(2 * rad)));
     }
+  } else if (tr.type === 'dms') {
+    /* W93-D: data-driven track — no draggable handles (the samples come
+     * from the .DMS file; edit the cutscene in the data, not here) */
   } else {
     // fixed: yaw-boundary wedge (rotation boundaries visualised)
     const r = activeModelInfo().diag * 0.05;
@@ -8879,6 +8942,9 @@ function buildHandles(tr, handles, color) {
     mkPoint('center', tr.center, color);
     mk('fx', [tr.center[0] + tr.semiX, tr.center[1], tr.center[2]], '#ffb454');
     mk('fz', [tr.center[0], tr.center[1], tr.center[2] + tr.semiZ], '#9575cd');
+  } else if (tr.type === 'dms') {
+    /* W93-D: data-driven track — no draggable handles (the samples come
+     * from the .DMS file; edit the cutscene in the data, not here) */
   } else {
     mkPoint('pos', tr.position, color);
     mk('yaw', yawHandlePos(tr), '#ffb454');
@@ -14725,6 +14791,11 @@ function renderTrackList() {
       sub += ' \u00b7 ' + tr.speedDegS + '\u00b0/s \u00b7 ' + Math.abs(tr.turns) + ' turns \u00b7 r ' + tr.radiusStart + '\u2192' + tr.radiusEnd;
     } else if (tr.type === 'zigzag') {
       sub += ' \u00b7 ' + tr.speedMS + ' m/s \u00b7 ' + Math.round(tr.lanes) + ' lanes \u00b7 ' + r4(tr.sizeX) + '\u00d7' + r4(tr.sizeZ) + ' m';
+    } else if (tr.type === 'dms') {
+      /* W93-D: the DMS cutscene track — samples + event rate + the fov ramp */
+      let fmin = 1e9, fmax = -1e9;
+      for (const s of tr.frames) { if (s.fovDeg < fmin) fmin = s.fovDeg; if (s.fovDeg > fmax) fmax = s.fovDeg; }
+      sub += ' \u00b7 ' + tr.frames.length + ' fr \u00b7 rate ' + (tr.rate || 1) + ' \u00b7 fov ' + fmin.toFixed(0) + '\u2026' + fmax.toFixed(0) + '\u00b0';
     } else if (tr.type === 'figure8') {
       sub += ' \u00b7 ' + tr.speedDegS + '\u00b0/s \u00b7 ' + r4(tr.semiX) + '\u00d7' + r4(tr.semiZ) + ' m';
     } else {
@@ -14782,6 +14853,71 @@ function selectTrack(id) {
   renderTrackList();
   renderProps();
   updatePlaybarUI();
+}
+/* W93-D — THE DMS CUTSCENE IMPORT (the editor half of the cutscene mode).
+ * Loads the PoC's --cutscene-dump CSV (one row per (playback frame x
+ * actor); the CAMERA columns repeat per actor row — take the FIRST row
+ * of each frame) and builds an editor-preview-only 'dms' track:
+ *   frames[k] = { pos: GLB eye, look: GLB look target, fovDeg }
+ * The dump carries ENGINE meters (Y-down): cam_px/py/pz and cam_lx/ly/lz
+ * — the GLB frame is (x, -y, -z) (the same axis map the engine's
+ * sh1_dms_player_apply uses), fovDeg = 2*atan(112/projDist) is already
+ * printed by the dump. The track never exports to camdat.json (the C
+ * twin rejects unknown types — parity kept); it exists to let the editor
+ * camera RIDE the authored cutscene through the loaded room GLB. */
+function importDmsCsv(file) {
+  const m = activeModel();
+  if (!m) { toast('Load a glTF first — the cutscene rides the room model', 'warn'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = String(reader.result || '');
+    const lines = text.split(/\r?\n/);
+    let cols = null, frames = [], lastFrame = -1, actors = new Set();
+    for (const ln of lines) {
+      if (!ln || ln.startsWith('#')) continue;
+      const parts = ln.split(',');
+      if (!cols) { cols = parts; continue; }
+      const gi = n => { const i = cols.indexOf(n); return i >= 0 ? Number(parts[i]) : NaN; };
+      const f = gi('frame');
+      if (!isFinite(f)) continue;
+      if (cols.includes('actor') && parts[cols.indexOf('actor')]) actors.add(parts[cols.indexOf('actor')]);
+      if (Math.round(f) !== lastFrame) {
+        lastFrame = Math.round(f);
+        /* engine Y-down meters -> GLB (x, -y, -z) */
+        frames.push({
+          pos: [gi('cam_px'), -gi('cam_py'), -gi('cam_pz')],
+          look: [gi('cam_lx'), -gi('cam_ly'), -gi('cam_lz')],
+          fovDeg: isFinite(gi('fovDeg')) ? gi('fovDeg') : 60
+        });
+      }
+    }
+    if (frames.length < 2 || !frames.every(s => isFinite(s.pos[0]) && isFinite(s.look[0]))) {
+      toast('Not a --cutscene-dump CSV (need cam_px../cam_lx../fovDeg columns, >=2 frames)', 'err');
+      return;
+    }
+    const tr = {
+      id: newId(), type: 'dms', enabled: true,
+      name: file.name.replace(/\.csv$/i, '').slice(0, 60) || 'DMS cutscene',
+      fovDeg: frames[0].fovDeg, loopMode: 'once',
+      rate: 1,                 /* the event-step rate (DMS frames / s) */
+      frames, dmsSource: file.name,
+      lazyRateDegS: 25, weatherTarget: null, lensFlare: null, envDay: null, envNight: null
+    };
+    m.tracks.push(tr);
+    state.selection = tr.id;
+    state.t = 0;
+    state.playAll = false; state.playlist = [];
+    rebuildVisuals();
+    renderTrackList();
+    renderModelsPanel();
+    renderProps();
+    updatePlaybarUI();
+    markDirty();
+    toast(tr.name + ': ' + frames.length + ' playback frames' +
+      (actors.size ? ' (' + [...actors].join('/') + ' blocked)' : '') +
+      ' — editor-preview-only, not exported');
+  };
+  reader.readAsText(file);
 }
 function addTrack(type) {
   if (!state.activeFile) { toast('Load a glTF first — it defines the coordinate space for the tracks', 'warn'); return; }
@@ -15171,7 +15307,8 @@ const TYPE_NOTES = {
   polyline: 'A line with multiple turns: straight segments join the waypoints (points[]) at constant speed — corridor-style navigation across the whole map. Corners are true corners; the SMOOTH preview rounds them at the turn-rate limit. Alt+click the path to insert a waypoint, Alt+click an anchor to remove it, drag anchors (or cyan Y handles) to edit.',
   spiral: 'Camera sweeps turns revolutions around center at speedDegS while the radius interpolates radiusStart -> radiusEnd and the height interpolates center.y + yStart -> center.y + yEnd — spiral in for a reveal, out for an establishing shot. The amber/purple handles set start/end radius (drag) and height offset (Shift-drag).',
   zigzag: 'Auto-generated lawnmower sweep: lanes passes back and forth across a sizeX x sizeZ rectangle centered at center — full-map coverage with one track. The amber/purple handles stretch the rectangle; edit lanes for pass density.',
-  figure8: 'Camera loops a figure-8 (Gerono lemniscate) filling a 2*semiX x 2*semiZ box around center at speedDegS. The curve closes every 360 degrees, so loop wraps seamlessly; pingPong travels the 8 forward then backward. The amber/purple handles stretch the lobes.'
+  figure8: 'Camera loops a figure-8 (Gerono lemniscate) filling a 2*semiX x 2*semiZ box around center at speedDegS. The curve closes every 360 degrees, so loop wraps seamlessly; pingPong travels the 8 forward then backward. The amber/purple handles stretch the lobes.',
+  dms: 'The DMS CUTSCENE camera track (W93-D): per-playback-frame samples imported from the PoC\u2019s --cutscene-dump CSV (a .DMS parsed by the verbatim dms.c port). The editor camera follows the scripted eye path and the moving look-at target, with the authored per-frame FOV (projDist -> 2*atan(112/proj)). Playback speed = rate (the event-step rate, DMS frames per second) x the playbar speed. Editor-preview-only: never exported to camdat.json.'
 };
 const LOOP_OPTS = [
   { v: 'loop', t: 'loop — wrap back to start' },
@@ -15218,8 +15355,30 @@ function renderProps() {
     add(row);
   }
   gh('Common');
-  add(numRow('Field of view', { get: () => tr.fovDeg, set: v => tr.fovDeg = v, step: 1, min: 5, max: 140 }, '\u00b0'));
+  if (tr.type !== 'dms') {
+    add(numRow('Field of view', { get: () => tr.fovDeg, set: v => tr.fovDeg = v, step: 1, min: 5, max: 140 }, '\u00b0'));
+  } else {
+    /* W93-D: the DMS track's fov is per-sample (the DMS projDist ramp,
+    * 2*atan(112/projDist) per frame) — show the range, no single knob */
+    let fmin = 1e9, fmax = -1e9;
+    for (const s of tr.frames) { if (s.fovDeg < fmin) fmin = s.fovDeg; if (s.fovDeg > fmax) fmax = s.fovDeg; }
+    const r = h('div', 'frow');
+    r.innerHTML = '<label>FOV (authored)</label><span class="val">' + fmin.toFixed(1) + '..' + fmax.toFixed(1) + '\u00b0</span>';
+    add(r);
+  }
   add(selectRow('Loop mode', LOOP_OPTS, () => tr.loopMode, v => tr.loopMode = v));
+
+  if (tr.type === 'dms') {
+    gh('DMS cutscene');
+    add(numRow('Event rate', { get: () => tr.rate, set: v => { tr.rate = Math.max(0.01, v || 1); }, step: 1, min: 0.01 }, 'fr/s'));
+    const st = h('div', 'frow');
+    st.innerHTML = '<label>Samples</label><span class="val">' + tr.frames.length + ' frames (' +
+      ((tr.frames.length - 1) / Math.max(tr.rate || 1, 1e-6)).toFixed(2) + ' s at rate)</span>';
+    add(st);
+    const src = h('div', 'frow');
+    src.innerHTML = '<label>Source</label><span class="val" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(tr.dmsSource || '') + '</span>';
+    add(src);
+  }
 
   if (tr.type === 'line') {
     gh('Path');
@@ -15407,6 +15566,10 @@ function renderProps() {
     }
     if (tr.lookMode === 'lazy')
       add(numRow('Lazy turn rate', { get: () => (tr.lazyRateDegS == null ? 25 : tr.lazyRateDegS), set: v => tr.lazyRateDegS = v, step: 1, min: 1, max: 720 }, '\u00b0/s'));
+  } else if (tr.type === 'dms') {
+    /* W93-D: the DMS track's own props are the DMS cutscene section above
+     * (event rate + samples + source) — no path/look rows (the samples ARE
+     * the eye path + the moving look target; not hand-editable) */
   } else {
     gh('Position & rotation');
     add(vec3Row('Position', () => tr.position, v => tr.position = v, 'm'));
@@ -15486,6 +15649,20 @@ $('#btn-preview-json').addEventListener('click', () => {
     b.innerHTML = '<b>' + label + '</b><span class="d">' + d + '</span>';
     b.addEventListener('click', () => { addTrack(t); menu.hidden = true; });
     menu.appendChild(b);
+  });
+  /* W93-D: the 9th item — the DMS cutscene import (a FILE, so it opens the
+   * #file-dms-csv picker instead of addTrack) */
+  {
+    const b = document.createElement('button');
+    b.className = 'ta-item';
+    b.title = TYPE_NOTES.dms;
+    b.innerHTML = '<b>DMS cutscene</b><span class="d">Import a --cutscene-dump CSV — the game\u2019s scripted camera track</span>';
+    b.addEventListener('click', () => { menu.hidden = true; $('#file-dms-csv').click(); });
+    menu.appendChild(b);
+  }
+  $('#file-dms-csv').addEventListener('change', e => {
+    if (e.target.files.length) importDmsCsv(e.target.files[0]);
+    e.target.value = '';
   });
   btn.addEventListener('click', () => { menu.hidden = !menu.hidden; });
   document.addEventListener('pointerdown', e => {
@@ -16185,6 +16362,16 @@ window.__camtrack = {
       if (tr) return evalTrack(tr, t);
     }
     return null;
+  },
+  /* W93-D: the live editor-only DMS cutscene tracks (never in camdat.json —
+   * __camtrack.doc filters them out with the export); the EMBED/tests use
+   * this to find their ids for evaluate() */
+  dmsTracks() {
+    const out = [];
+    for (const m of state.doc.models)
+      for (const tr of m.tracks)
+        if (tr.type === 'dms') out.push({ id: tr.id, name: tr.name, model: m.file, frames: tr.frames.length, rate: tr.rate || 1 });
+    return out;
   }
 };
 

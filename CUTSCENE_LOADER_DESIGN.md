@@ -8,7 +8,16 @@ data-flow + what-remains audit was a W80 fleet session artifact
 (`fleet_w80/cutscene_findings.md` — NOT committed; the workspace is gone,
 so that pointer is dead: the survives-at-head record of the remains list is
 WORKLOG.md:7445-7451 §4 + this doc §7). The ANM side (§3/§5) stays the follow-up (it needs the CHARA
-GLTF exports). Every structure, constant and formula
+GLTF exports). W93-D CLOSED the last DMS-side items: the real-data end-to-end
+(CDN OPEN.DMS vs a fresh independent dms.h/dms.c python parse, 74 rows 0
+mismatches; the rate-arithmetic pixel-identity pair), the render proof
+(OPEN.DMS in its real room THRFF03 — the map0_s00 opening, cell (-1,3) —
+with the camera poses == the independent parse at the exact shot timers),
+the UX audit (no env fighting, no derived-value hardcoding), and the
+CAMTRACK-side authoring surface (tools/camtrack.html's 'dms' track type —
+editor-preview-only, imports the --cutscene-dump CSV, rides the existing
+track player; NEVER serialized — camdat.json + the C twin unchanged; gated
+by tools/tests/camtrack_dms_audit.mjs 14/14). Every structure, constant and formula
 below is sourced verbatim from the silent-hill-decomp sources and validated
 against the actual ripped files from `/sh1/sh1rip` on the CDN.
 

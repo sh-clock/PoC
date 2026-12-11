@@ -1,0 +1,63 @@
+{
+ "results": [
+  [
+   "A: 43 decomp overlays parsed, table has the same 43",
+   true,
+   "mine 43, table 43"
+  ],
+  [
+   "A: every zone of every overlay verbatim (Q4 trunc / Q8 quantized decode)",
+   true,
+   "43 overlays, 2355 zone records compared; 0 diffs"
+  ],
+  [
+   "B: all 60 glbs_v33 rooms: SH1X.cameras.zones verbatim vs my decomp parse",
+   true,
+   "60/60 rooms verbatim; 0 diffs"
+  ],
+  [
+   "C: all emitted room cameras re-derive from my parsed entries (%d fixedAngles + %d zoneCameras, tol 5.05e-5 = the emission 4-decimal rounding)",
+   true,
+   "n=30+218; 0 diffs"
+  ],
+  [
+   "D: FIX_ANG euler = the Q8 fix angle under the (x,-y,-z) map (yaw=180-fix_ang_y, pitch=-fix_ang_x)",
+   true,
+   "30 records verified; max observed bias delta yaw 0.0256 deg pitch 0.0007 deg; 0 diffs"
+  ],
+  [
+   "E: every emitted spot inside its zone lim_sw",
+   true,
+   "218 spots checked; 0 outside"
+  ],
+  [
+   "coverage: rooms span the map types",
+   true,
+   "MAP0_S01:7 MAP1_S01:2 MAP1_S02:4 MAP1_S03:2 MAP1_S05:1 MAP3_S00:1 MAP3_S01:7 MAP3_S05:1 MAP3_S06:2 MAP4_S01:1 MAP4_S02:1 MAP4_S03:3 MAP4_S04:2 MAP5_S00:4 MAP5_S02:1 MAP5_S03:1 MAP6_S03:1 MAP6_S04:3 MAP7_S00:1 MAP7_S01:11 MAP7_S02:3 MAP7_S03:1"
+  ]
+ ],
+ "mapTypes": {
+  "MAP0_S01": 7,
+  "MAP1_S01": 2,
+  "MAP1_S02": 4,
+  "MAP1_S03": 2,
+  "MAP1_S05": 1,
+  "MAP3_S00": 1,
+  "MAP3_S01": 7,
+  "MAP3_S05": 1,
+  "MAP3_S06": 2,
+  "MAP4_S01": 1,
+  "MAP4_S02": 1,
+  "MAP4_S03": 3,
+  "MAP4_S04": 2,
+  "MAP5_S00": 4,
+  "MAP5_S02": 1,
+  "MAP5_S03": 1,
+  "MAP6_S03": 1,
+  "MAP6_S04": 3,
+  "MAP7_S00": 1,
+  "MAP7_S01": 11,
+  "MAP7_S02": 3,
+  "MAP7_S03": 1
+ }
+}
