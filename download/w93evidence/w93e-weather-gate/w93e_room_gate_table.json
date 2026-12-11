@@ -1,0 +1,1361 @@
+[
+ {
+  "room": "APU0002",
+  "cell": "(0,2)",
+  "tag": "APU",
+  "inferred": false,
+  "derivedOverlay": "MAP6_S04",
+  "cover": {
+   "MAP6_S04": 1
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [
+   "smoke"
+  ],
+  "ok": true
+ },
+ {
+  "room": "APU00FF",
+  "cell": "(0,-1)",
+  "tag": "APU",
+  "inferred": true,
+  "derivedOverlay": "MAP6_S04",
+  "cover": {},
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [
+   "smoke"
+  ],
+  "ok": true
+ },
+ {
+  "room": "APUFFFE",
+  "cell": "(-1,-2)",
+  "tag": "APU",
+  "inferred": true,
+  "derivedOverlay": "MAP6_S04",
+  "cover": {},
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [
+   "smoke"
+  ],
+  "ok": true
+ },
+ {
+  "room": "DR0000",
+  "cell": "(0,0)",
+  "tag": "DR",
+  "inferred": true,
+  "derivedOverlay": "MAP5_S00",
+  "cover": {},
+  "field16": 2,
+  "field17": 5,
+  "gate": "rain",
+  "weather": "rain",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "DR0100",
+  "cell": "(1,0)",
+  "tag": "DR",
+  "inferred": false,
+  "derivedOverlay": "MAP5_S00",
+  "cover": {
+   "MAP5_S00": 5
+  },
+  "field16": 2,
+  "field17": 5,
+  "gate": "rain",
+  "weather": "rain",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "DR01FE",
+  "cell": "(1,-2)",
+  "tag": "DR",
+  "inferred": false,
+  "derivedOverlay": "MAP5_S00",
+  "cover": {
+   "MAP5_S00": 10
+  },
+  "field16": 2,
+  "field17": 5,
+  "gate": "rain",
+  "weather": "rain",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "DRFD00",
+  "cell": "(-3,0)",
+  "tag": "DR",
+  "inferred": false,
+  "derivedOverlay": "MAP5_S00",
+  "cover": {
+   "MAP5_S00": 2
+  },
+  "field16": 2,
+  "field17": 5,
+  "gate": "rain",
+  "weather": "rain",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "DRU0100",
+  "cell": "(1,0)",
+  "tag": "DRU",
+  "inferred": false,
+  "derivedOverlay": "MAP6_S03",
+  "cover": {
+   "MAP6_S03": 1
+  },
+  "field16": 2,
+  "field17": 5,
+  "gate": "rain",
+  "weather": "rain",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "ER00FE",
+  "cell": "(0,-2)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S02",
+  "cover": {
+   "MAP7_S01": 1,
+   "MAP7_S02": 5
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "ER01FC",
+  "cell": "(1,-4)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S00",
+  "cover": {
+   "MAP7_S00": 2
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "ER01FE",
+  "cell": "(1,-2)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S02",
+  "cover": {
+   "MAP5_S02": 1,
+   "MAP7_S01": 4,
+   "MAP7_S02": 26
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "ER0201",
+  "cell": "(2,1)",
+  "tag": "ER",
+  "inferred": true,
+  "derivedOverlay": "MAP5_S02",
+  "cover": {},
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "field17",
+   "particleCompile",
+   "weather",
+   "glb_overlay",
+   "glb_pc",
+   "glb_weather",
+   "glb_f17_verbatim"
+  ]
+ },
+ {
+  "room": "ER02FC",
+  "cell": "(2,-4)",
+  "tag": "ER",
+  "inferred": true,
+  "derivedOverlay": "MAP7_S02",
+  "cover": {},
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "ER0301",
+  "cell": "(3,1)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP5_S02",
+  "cover": {
+   "MAP5_S02": 11
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "ER03FD",
+  "cell": "(3,-3)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 1,
+   "MAP7_S02": 1,
+   "MAP7_S03": 1
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "field16",
+   "field17",
+   "particleCompile",
+   "weather",
+   "pair",
+   "glb_overlay",
+   "glb_pc",
+   "glb_weather",
+   "glb_f17_verbatim",
+   "glb_f16_verbatim",
+   "glb_pair"
+  ]
+ },
+ {
+  "room": "ER0401",
+  "cell": "(4,1)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP4_S01",
+  "cover": {
+   "MAP4_S01": 9
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "fire"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFCFC",
+  "cell": "(-4,-4)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 12,
+   "MAP7_S02": 8
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFCFD",
+  "cell": "(-4,-3)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 4,
+   "MAP7_S02": 4
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFCFE",
+  "cell": "(-4,-2)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 3,
+   "MAP7_S02": 3
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFCFF",
+  "cell": "(-4,-1)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 3,
+   "MAP7_S02": 2
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFDFD",
+  "cell": "(-3,-3)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 7,
+   "MAP7_S02": 7
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFDFE",
+  "cell": "(-3,-2)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 2,
+   "MAP7_S02": 2
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFDFF",
+  "cell": "(-3,-1)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 4,
+   "MAP7_S02": 4
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFEFD",
+  "cell": "(-2,-3)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 9,
+   "MAP7_S02": 9
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFEFE",
+  "cell": "(-2,-2)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 3,
+   "MAP7_S02": 3
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFEFF",
+  "cell": "(-2,-1)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S01",
+  "cover": {
+   "MAP7_S01": 10,
+   "MAP7_S02": 10
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "glass"
+  ],
+  "ok": true
+ },
+ {
+  "room": "ERFFFF",
+  "cell": "(-1,-1)",
+  "tag": "ER",
+  "inferred": false,
+  "derivedOverlay": "MAP7_S00",
+  "cover": {
+   "MAP7_S00": 1
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "glb_overlay"
+  ]
+ },
+ {
+  "room": "HP0000",
+  "cell": "(0,0)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S01": 13,
+   "MAP3_S06": 12
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "glb_overlay"
+  ]
+ },
+ {
+  "room": "HP0001",
+  "cell": "(0,1)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S01": 6,
+   "MAP3_S06": 1
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "HP0003",
+  "cell": "(0,3)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S00": 7,
+   "MAP3_S01": 9,
+   "MAP3_S06": 9
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "glb_overlay"
+  ]
+ },
+ {
+  "room": "HP00FF",
+  "cell": "(0,-1)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S01": 3
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "HP0100",
+  "cell": "(1,0)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S01": 3,
+   "MAP3_S06": 1
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "HP0101",
+  "cell": "(1,1)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S01": 6,
+   "MAP3_S06": 2
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "HP01FF",
+  "cell": "(1,-1)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S01": 8
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "HP0200",
+  "cell": "(2,0)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S01": 3,
+   "MAP3_S06": 3
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "glb_overlay"
+  ]
+ },
+ {
+  "room": "HP0201",
+  "cell": "(2,1)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S01": 5,
+   "MAP3_S06": 1
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "HP02FF",
+  "cell": "(2,-1)",
+  "tag": "HP",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S01",
+  "cover": {
+   "MAP3_S01": 1
+  },
+  "field16": 1,
+  "field17": 1,
+  "gate": "snow",
+  "weather": "snow",
+  "pair": [
+   2,
+   2
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "HU0001",
+  "cell": "(0,1)",
+  "tag": "HU",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S03",
+  "cover": {
+   "MAP3_S03": 2,
+   "MAP3_S04": 2,
+   "MAP3_S05": 2,
+   "MAP4_S04": 1
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "particleCompile",
+   "glb_overlay",
+   "glb_pc"
+  ]
+ },
+ {
+  "room": "HU0103",
+  "cell": "(1,3)",
+  "tag": "HU",
+  "inferred": false,
+  "derivedOverlay": "MAP4_S04",
+  "cover": {
+   "MAP3_S04": 4,
+   "MAP4_S04": 7
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "rain",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "HU01FF",
+  "cell": "(1,-1)",
+  "tag": "HU",
+  "inferred": false,
+  "derivedOverlay": "MAP3_S05",
+  "cover": {
+   "MAP3_S05": 25
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "fire"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SCFD00",
+  "cell": "(-3,0)",
+  "tag": "SC",
+  "inferred": false,
+  "derivedOverlay": "MAP1_S01",
+  "cover": {
+   "MAP1_S01": 6
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "smoke"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SCFE00",
+  "cell": "(-2,0)",
+  "tag": "SC",
+  "inferred": false,
+  "derivedOverlay": "MAP1_S01",
+  "cover": {
+   "MAP1_S01": 10
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "none",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "smoke"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SPU0100",
+  "cell": "(1,0)",
+  "tag": "SPU",
+  "inferred": false,
+  "derivedOverlay": "MAP4_S02",
+  "cover": {
+   "MAP4_S02": 2
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "rain",
+  "weather": "rain+",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [],
+  "ok": true
+ },
+ {
+  "room": "SPU0301",
+  "cell": "(3,1)",
+  "tag": "SPU",
+  "inferred": false,
+  "derivedOverlay": "MAP4_S03",
+  "cover": {
+   "MAP4_S02": 1,
+   "MAP4_S03": 2
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "rain",
+  "weather": "rain+",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [
+   "acid"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SPU03FD",
+  "cell": "(3,-3)",
+  "tag": "SPU",
+  "inferred": false,
+  "derivedOverlay": "MAP4_S03",
+  "cover": {
+   "MAP4_S03": 2
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "rain",
+  "weather": "rain+",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [
+   "acid"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SPU0401",
+  "cell": "(4,1)",
+  "tag": "SPU",
+  "inferred": false,
+  "derivedOverlay": "MAP4_S03",
+  "cover": {
+   "MAP4_S03": 7
+  },
+  "field16": 2,
+  "field17": 6,
+  "gate": "rain",
+  "weather": "rain+",
+  "pair": [
+   6,
+   3
+  ],
+  "families": [
+   "acid"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SU0001",
+  "cell": "(0,1)",
+  "tag": "SU",
+  "inferred": false,
+  "derivedOverlay": "MAP1_S02",
+  "cover": {
+   "MAP1_S02": 5
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "rain",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "water"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SU00FF",
+  "cell": "(0,-1)",
+  "tag": "SU",
+  "inferred": false,
+  "derivedOverlay": "MAP1_S02",
+  "cover": {
+   "MAP1_S02": 2,
+   "MAP1_S05": 2
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "rain",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "water"
+  ],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "field16",
+   "particleCompile",
+   "pair",
+   "glb_overlay",
+   "glb_pc",
+   "glb_f16_verbatim",
+   "glb_pair"
+  ]
+ },
+ {
+  "room": "SU01FE",
+  "cell": "(1,-2)",
+  "tag": "SU",
+  "inferred": false,
+  "derivedOverlay": "MAP1_S02",
+  "cover": {
+   "MAP1_S02": 5
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "rain",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "water"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SU0203",
+  "cell": "(2,3)",
+  "tag": "SU",
+  "inferred": false,
+  "derivedOverlay": "MAP1_S02",
+  "cover": {
+   "MAP1_S02": 6
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "rain",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "water"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SUFE00",
+  "cell": "(-2,0)",
+  "tag": "SU",
+  "inferred": false,
+  "derivedOverlay": "MAP1_S03",
+  "cover": {
+   "MAP1_S03": 11
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "rain",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "water"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SUFFFE",
+  "cell": "(-1,-2)",
+  "tag": "SU",
+  "inferred": false,
+  "derivedOverlay": "MAP1_S02",
+  "cover": {
+   "MAP1_S02": 8
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "rain",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "water"
+  ],
+  "ok": true
+ },
+ {
+  "room": "SUFFFF",
+  "cell": "(-1,-1)",
+  "tag": "SU",
+  "inferred": false,
+  "derivedOverlay": "MAP1_S03",
+  "cover": {
+   "MAP1_S03": 8
+  },
+  "field16": 2,
+  "field17": 0,
+  "gate": "rain",
+  "weather": "none",
+  "pair": [
+   7,
+   4
+  ],
+  "families": [
+   "water"
+  ],
+  "ok": true
+ },
+ {
+  "room": "THR05FE",
+  "cell": "(5,-2)",
+  "tag": "THR",
+  "inferred": false,
+  "derivedOverlay": "MAP2_S00",
+  "cover": {
+   "MAP2_S00": 2
+  },
+  "field16": 1,
+  "field17": 2,
+  "gate": "snow",
+  "weather": "snow+",
+  "pair": [
+   1,
+   1
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "glb_overlay"
+  ]
+ },
+ {
+  "room": "THRF905",
+  "cell": "(-7,5)",
+  "tag": "THR",
+  "inferred": false,
+  "derivedOverlay": "MAP0_S00",
+  "cover": {
+   "MAP0_S00": 9
+  },
+  "field16": 1,
+  "field17": 2,
+  "gate": "snow+rain",
+  "weather": "snow+",
+  "pair": [
+   1,
+   1
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "particleCompile",
+   "glb_overlay",
+   "glb_pc"
+  ]
+ },
+ {
+  "room": "THRF906",
+  "cell": "(-7,6)",
+  "tag": "THR",
+  "inferred": false,
+  "derivedOverlay": "MAP0_S00",
+  "cover": {
+   "MAP0_S00": 11
+  },
+  "field16": 1,
+  "field17": 2,
+  "gate": "snow+rain",
+  "weather": "snow+",
+  "pair": [
+   1,
+   1
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "particleCompile",
+   "glb_overlay",
+   "glb_pc"
+  ]
+ },
+ {
+  "room": "THRF9FC",
+  "cell": "(-7,-4)",
+  "tag": "THR",
+  "inferred": true,
+  "derivedOverlay": "MAP2_S00",
+  "cover": {},
+  "field16": 1,
+  "field17": 2,
+  "gate": "snow",
+  "weather": "snow+",
+  "pair": [
+   1,
+   1
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "glb_overlay"
+  ]
+ },
+ {
+  "room": "THRF9FD",
+  "cell": "(-7,-3)",
+  "tag": "THR",
+  "inferred": false,
+  "derivedOverlay": "MAP2_S00",
+  "cover": {
+   "MAP2_S00": 3
+  },
+  "field16": 1,
+  "field17": 2,
+  "gate": "snow",
+  "weather": "snow+",
+  "pair": [
+   1,
+   1
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "glb_overlay"
+  ]
+ },
+ {
+  "room": "THRF9FE",
+  "cell": "(-7,-2)",
+  "tag": "THR",
+  "inferred": true,
+  "derivedOverlay": "MAP2_S00",
+  "cover": {},
+  "field16": 1,
+  "field17": 2,
+  "gate": "snow",
+  "weather": "snow+",
+  "pair": [
+   1,
+   1
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "glb_overlay"
+  ]
+ },
+ {
+  "room": "THRFE08",
+  "cell": "(-2,8)",
+  "tag": "THR",
+  "inferred": false,
+  "derivedOverlay": "MAP2_S00",
+  "cover": {
+   "MAP2_S00": 6
+  },
+  "field16": 1,
+  "field17": 2,
+  "gate": "snow",
+  "weather": "snow+",
+  "pair": [
+   1,
+   1
+  ],
+  "families": [],
+  "ok": false,
+  "fail": [
+   "overlay",
+   "glb_overlay"
+  ]
+ }
+]
