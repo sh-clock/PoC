@@ -9248,3 +9248,68 @@ lower-center) + the 4-chunk mapLink composite.
 5. The cutscene finish (the camtrack-side DMS authoring verification + the focused audit —
    the engine side landed as 994eb88 and is verified).
 6. The 19 pre-W89c2 pickup rows' citation normalization. No audio (still asset-gated).
+
+# SESSION W93-D (branch audit/w93d-dms-finish) — THE CUTSCENE FINISH, DMS HALF: REAL-DATA END-TO-END + THE RENDER PROOF + THE CAMTRACK DMS SOURCE (the W90 remainder #5)
+(Report + dumps + renders: /home/z/my-project/w93evidence/w93d-dms-finish/report.md; the ANM
+skeletal half is deliberately untouched — another agent's task.)
+
+## 1. THE END-TO-END ON REAL DATA
+- OPEN.DMS fetched FRESH from the CDN (2048 B, md5 baffba64a3daee259af66fa6e971fc3c ==
+the local rip copy — the COMPLETE file: 0x40+73*16+2*6+67*12 = 0x800); the engine
+--cutscene run parses 1 segment / 73 playback frames / origin (-0.80,0,140.43) m / camera
+73 kf / HERO 67 kf + 2 holds, exactly the design doc's reference numbers.
+- The port re-verified line-by-line vs the decomp ground truth (dms.c 0x8008C9A0..0x8008D3D4
++ formats/dms.h): structures + EVERY formula (KeyframeIdxGet walk+CLAMP, SegmentStateGet,
+the 3 interp forms incl. the Ending extrapolation fract+4096, AngleLerp's sext-12
+Q12_ANGLE_NORM_S, MULT_PRECISE lerps, the raw-Q8 origin add then <<4) — no divergence.
+- A FRESH independent python parse written from dms.h/dms.c ONLY (the evidence dir's
+open_independent_parse.py): 74 rows x (camera pos/look/projDist + HERO full TRS) = 0
+mismatches vs --cutscene-dump. The W80 dms_crosscheck.py gate re-run: open 74 + amuse1 1225
++ park 788 rows, 0 mismatches.
+- The playback-frame index arithmetic PROVEN by pixel-identity: rate 10 x t=3.6 ==
+rate 1 x t=36 (108 vs 1080 ticks of the same per-tick 136*rate Q12 accumulation — the
+engine's own g_DeltaTime=136/4096s), md5 653436b1 both (--weather 0: the session-time snow
+is the only other wall-time-dependent state).
+
+## 2. THE RENDER PROOF (the correct room)
+- OPEN.DMS = MapEvent_CutsceneOpening (map0_s00_2.c:72, MAP_EVENTS[0] Tick — the game-boot
+event); map0_s00's overlay binds MAP_INFOS[MapType_THR]; the camera track x in [-6.4,-5.2],
+z in [149,158] m -> cell (floor/40) = (-1,3) -> room THRFF03 (the name's last 4 hex digits
+= the s8 cell, world_map.c ConvertHexToS8; CHUNK_SIZE 40 m terrain.h) — in glbs_all/.
+- 4 renders (t=0/mid/end + the clamped end) with the room's own env; every pose == the
+independent parse at the EXACT timer the --shot fast-forward produces (t=36.5s ->
+1095 ticks*136 = frame 36.3574; t=73 -> frame 72.7148, the Ending-state extrapolation;
+t=80 -> clamped 73.0): eye (−6.0117,0.8086,−157.4102) -> (−7.9375,2.4609,−152.7305) ->
+(−5.2461,1.0781,−150.0039) m GLB, fov 57.30 -> 61.57 -> 72.41 deg (projDist 205->188->153;
+2*atan(112/proj)); scanline byte-diffs 85.9/71.8/84.5% — the authored camera flies.
+
+## 3. THE UX AUDIT (no verbatim violations)
+- --cutscene-rate: strict cli_dbl (>0, <=1000), default 1.0 = the neutral rate; the decomp
+derives NO rate from the file (the 10x/8x/4x are per-event-step constants — schedules as
+canned data stay a §7 remains item). Precedence --cutscene > --cam/--fixcam, --vcam >
+--cutscene (both warned). The boot env lines are BYTE-IDENTICAL with/without --cutscene
+(only the shot-label line differs) — the cutscene arms ONLY the border/fade UI + the
+camera override; animsDemo defaults untouched.
+
+## 4. THE CAMTRACK DMS SOURCE (LANDED — the W90 remainder #5 closed)
+- tools/camtrack.html: a 9th "+ Add track" item imports the --cutscene-dump CSV through
+the real file input; a NEW 'dms' track type (editor-preview-ONLY) rides the EXISTING track
+player machinery end-to-end (evalTrack/cycleDuration/tickPlayback/scrub/PiP/model-switch):
+track seconds -> DMS playback frames at the editable event-rate knob, the per-frame
+eye/look/fov samples (engine Y-down -> GLB (x,-y,-z) at import), 'once' end-hold, the eye
+path drawn per frame. NEVER serialized (trackToJSON guard + export filter + sanitizeTrack
+still rejects it): camdat.json and the C twin sh1_camdat.c are UNCHANGED (schema parity
+kept). __camtrack.dmsTracks() lists the live ones for EMBED/tests.
+- NEW GATE tools/tests/camtrack_dms_audit.mjs (+ the committed fixture dms_open_dump.csv,
+the real 74-row OPEN dump): THRFF03.glb + the real file-input import + pose checks at
+t=0/36/36.5/72/999 + the export-parity check = 14/14 PASS. Screenshot evidence in the
+w93d dir (the track row + the eye path + the playbar).
+
+## 5. THE BATTERY
+make -j4 0 warn/0 err (camtrack.html + tests only, no C changes); t2 3273/0/0; fixcam
+30/30; modelswitch 11/11; dms audit 14/14; dms_crosscheck PASS (2087 rows); anims RUN_ANIMS
+--shot t=6 --camdat DONE (0 FAIL); the rate pair pixel-identical.
+## 6. REMAINS (the ANM half — §3/§5, blocked on the CHARA GLTF exports): Anim_BoneInit/
+BoneUpdate + Play*/Blend* + the status tables + the upper/lower mask; then the chara
+track stops being CSV-only. Follow-ups spec'd in the report (the per-step rate schedule
+editor, the chara blocking gizmos, a .DMS binary import for camtrack).
