@@ -419,7 +419,7 @@ def _sh1x_insert_before(sh1x, anchor, key, value):
 def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_mapdata=False,
             do_env_fx=False, do_fx_tex=False, fx_tim_dir=None,
             do_fire_tex=False, fire_resolver=None,
-            do_tv_paint=False, tv_resolver=None):
+            do_tv_paint=False, tv_resolver=None, do_w93e_env=False):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -520,6 +520,51 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                 intended.append(f"{block} refresh (vintage drift -> "
                                 f"{fresh['tim']})")
                 sh1x[block] = fresh
+
+    # ---- W93-E: the corrected-BINDING env refresh (--w93e-env) ----
+    # The W81-a4 class (the overlay-level serving labels): the shipped THR
+    # rows re-bound in room_env_table.json (THRF905/THRF906 -> MAP0_S00 —
+    # the game-boot overlay, title.c:309, the alley map_points 32/33; the
+    # other five shipped THR rooms -> MAP2_S00 — the town state loaded by
+    # map0_s01 evt[6], map0_s01/map_events.c:74-79). The mode refreshes
+    # env.overlay/particleCompile/weather/src through _room_env (the
+    # corrected table) and REMOVES a fire/glass/blood envEffects block the
+    # OLD binding emitted when the corrected overlay has no such row
+    # (the W77 --env-fx block rode the pre-W93E binding; water blocks are
+    # refused exactly like --env-fx). Every other env field must already
+    # match the fresh emission (the values are overlay-invariant across
+    # the corrected set by construction — field16/17/pairs verified).
+    if do_w93e_env:
+        fresh = ipd2gltf._room_env(room)
+        if fresh is None:
+            raise SystemExit(f"{path}: {room} not in room_env_table.json")
+        old = sh1x.get("env")
+        if old is None:
+            raise SystemExit(f"{path}: no SH1X.env block to refresh")
+        for k in ("presetIdx0", "presetIdx1", "field16", "field17", "mapType",
+                  "mapFlags", "preset0", "preset1"):
+            if old.get(k) != fresh.get(k):
+                raise SystemExit(f"{path}: env.{k} differs from the table "
+                                 f"({old.get(k)!r} vs {fresh.get(k)!r}) - this is "
+                                 "NOT a binding-label refresh; re-emit the room")
+        for k in ("overlay", "particleCompile", "weather", "src"):
+            if old.get(k) != fresh.get(k):
+                intended.append(f"env.{k}: {old.get(k)!r} -> {fresh.get(k)!r}")
+                old[k] = fresh[k]
+        old_fx = sh1x.get("envEffects")
+        if isinstance(old_fx, dict) and old_fx.get("effectTexFlag") in \
+                ENV_FX_ALLOWED_FAMILIES:
+            fresh_fx, _z = ipd2gltf._room_env_fx(room)
+            new_fam = (fresh_fx or {}).get("effectTexFlag")
+            if new_fam != old_fx.get("effectTexFlag"):
+                if new_fam is not None:
+                    raise SystemExit(f"{path}: has a {old_fx.get('effectTexFlag')!r} "
+                                     f"envEffects block but the corrected overlay "
+                                     f"emits {new_fam!r} - family swap; use --env-fx")
+                del sh1x["envEffects"]
+                intended.append(f"envEffects {old_fx.get('effectTexFlag')} removed "
+                                f"(the corrected overlay {fresh['overlay']} has no "
+                                "effect-texture row, env_effects.c:120-169)")
 
     # ---- SH1X.env refresh (the W59 table fix rides through _room_env) ----
     if do_env:
@@ -891,6 +936,18 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         for x in d:
             if x[1] == "REMOVED" and _W59_PARTICLE_COMPILE.match(x[0]):
                 allowed.append(x)
+    if do_w93e_env:
+        # W93-E: the ONLY permitted deltas are the four corrected-binding
+        # env fields (overlay/particleCompile/weather/src) and the removal
+        # of the stale-family envEffects block the old binding emitted.
+        allowed += [x for x in d
+                    if x[0] in ("/scenes[0]/extras/SH1X/env/overlay",
+                                "/scenes[0]/extras/SH1X/env/particleCompile",
+                                "/scenes[0]/extras/SH1X/env/weather",
+                                "/scenes[0]/extras/SH1X/env/src")
+                    and x[1] == "VAL"]
+        allowed += [x for x in d
+                    if x[0] == ENV_FX_PATH and x[1] == "REMOVED"]
     if do_cams:
         allowed += [x for x in d
                     if x[0].startswith("/scenes[0]/extras/SH1X/cameras")
@@ -1010,16 +1067,21 @@ def main():
                          "the engine-common TIMs (repeatable; e.g. the disc "
                          "TIM/ root that carries FIRE.TIM, or the rip's "
                          "input/ for the room TIMs)")
+    ap.add_argument("--w93e-env", action="store_true",
+                    help="W93-E: refresh env.overlay/particleCompile/weather/src "
+                         "through the corrected room_env_table binding and drop a "
+                         "fire/glass/blood envEffects block the old binding emitted "
+                         "(water blocks refused; every other env field must match)")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
     if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
             args.w70_cams or args.map_data or args.env_fx or args.fx_tex or
-            args.fire_tex or args.tv_paint):
+            args.fire_tex or args.tv_paint or args.w93e_env):
         ap.error("need --env and/or --anims and/or --plm and/or --v48 "
                  "and/or --w59 and/or --w70-cams and/or --map-data "
                  "and/or --env-fx and/or --fx-tex and/or --fire-tex "
-                 "and/or --tv-paint")
+                 "and/or --tv-paint and/or --w93e-env")
     fire_resolver = None
     tv_resolver = None
     if args.fire_tex or args.tv_paint:
@@ -1038,7 +1100,7 @@ def main():
                    fx_tim_dir=args.fx_tex_dir,
                    do_fire_tex=args.fire_tex,
                    fire_resolver=fire_resolver, do_tv_paint=args.tv_paint,
-                   tv_resolver=tv_resolver):
+                   tv_resolver=tv_resolver, do_w93e_env=args.w93e_env):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0

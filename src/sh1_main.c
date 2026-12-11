@@ -4333,13 +4333,24 @@ int main(int argc, char **argv) {
     g_glassAtSet = glassAtSet;
     for (int c = 0; c < 3; c++) g_glassAt[c] = glassAt[c];
     glass_init(&A.glass, sc.sh1x.glassOverlay);
-    A.glass.enabled = sc.sh1x.hasEnvEffects && sc.sh1x.envFlagIsGlass &&
-                      sc.sh1x.glassOverlay >= 0;
+    /* W93-E: the two glass bindings. The CAFE bind (MAP0_S01) rides the
+     * env_effects.c:125-127 Glass row (EffectTextureFlag_Glass while
+     * EventFlag_47 is unset -> the SH1X.envEffects block). The NOWHERE
+     * bind (MAP7_S01) has NO env_effects row (Map_EffectTexturesLoad's
+     * switch env_effects.c:120-169 carries no MapIdx_MAP7_S01) — the
+     * family is compiled INTO the overlay itself (glass.c #included by
+     * map7_s01_2.c:23; the Nowhere window break at map7_s01_2.c:962), so
+     * the overlay binding alone arms it (the acid/smoke contract:
+     * sh1_acid.c / sh1_smoke.c bind purely on SH1X.env.overlay). */
+    A.glass.enabled = sc.sh1x.glassOverlay >= 0 &&
+                      (sc.sh1x.glassOverlay == 1 ||
+                       (sc.sh1x.hasEnvEffects && sc.sh1x.envFlagIsGlass));
     if (glassForced >= 0) A.glass.enabled = glassForced && sc.sh1x.glassOverlay >= 0;
     printf("[glass] %s (SH1X.envEffects.effectTexFlag=%s, overlay=%s, buffer=%d, "
            "seed=%u, breaks=%d @tick %d%s, sheet=%s)\n",
            A.glass.enabled ? "enabled" : "disabled",
-           sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsGlass ? "Glass" : "non-Glass") : "absent",
+           sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsGlass ? "Glass" : "non-Glass")
+                                 : (sc.sh1x.glassOverlay == 1 ? "absent (MAP7_S01 overlay bind)" : "absent"),
            sc.sh1x.glassOverlay == 0 ? "MAP0_S01" : sc.sh1x.glassOverlay == 1 ? "MAP7_S01" : "none",
            A.glass.count, g_glassSeed, A.glass.nBreaks, A.glass.breakTick,
            g_glassAtSet ? " (debug --glass-at origin)" : "",
