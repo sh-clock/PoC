@@ -1,0 +1,8890 @@
+{
+ "MAP0_S00": [
+  {
+   "global": "D_800E3A5C",
+   "names": [
+    "WHEEL1_H",
+    "WHEEL2_H"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map0_s00_2.c:1188",
+    "map0_s00_2.c:1189"
+   ],
+   "add_src": [
+    "map0_s00_2.c:1239",
+    "map0_s00_2.c:1240"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WHEEL2_H', 'map0_s00_2.c:1189'), ('WHEEL1_H', 'map0_s00_2.c:1188')}"
+  },
+  {
+   "global": "D_800E3A5C[0]",
+   "names": [
+    "WHEEL1_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s00_2.c:1188"
+   ],
+   "add_src": [
+    "map0_s00_2.c:1239"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WHEEL1_H', 'map0_s00_2.c:1188')}"
+  },
+  {
+   "global": "D_800E3A5C[1]",
+   "names": [
+    "WHEEL2_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s00_2.c:1189"
+   ],
+   "add_src": [
+    "map0_s00_2.c:1240"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WHEEL2_H', 'map0_s00_2.c:1189')}"
+  }
+ ],
+ "MAP0_S01": [
+  {
+   "global": "g_WorldObject_KitchenKnife",
+   "names": [
+    "KNIFE_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s01_events.c:954"
+   ],
+   "add_src": [
+    "map0_s01_events.c:1013"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KNIFE_HI', 'map0_s01_events.c:954')}"
+  },
+  {
+   "global": "g_WorldObject_Flashlight",
+   "names": [
+    "FLASH_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s01_events.c:955"
+   ],
+   "add_src": [
+    "map0_s01_events.c:1003"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FLASH_HI', 'map0_s01_events.c:955')}"
+  },
+  {
+   "global": "g_WorldObject_Map",
+   "names": [
+    "MAP_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s01_events.c:956"
+   ],
+   "add_src": [
+    "map0_s01_events.c:998"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_HIDE', 'map0_s01_events.c:956')}"
+  },
+  {
+   "global": "g_WorldObject_PocketRadio",
+   "names": [
+    "RADIO_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s01_events.c:957"
+   ],
+   "add_src": [
+    "map0_s01_events.c:1008"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('RADIO_HI', 'map0_s01_events.c:957')}"
+  },
+  {
+   "global": "D_800E23B0[0]",
+   "names": [
+    "IN_BLD1_"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s01_events.c:946"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('IN_BLD1_', 'map0_s01_events.c:946')}"
+  },
+  {
+   "global": "D_800E23B0",
+   "names": [
+    "IN_BLD1_"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map0_s01_events.c:946"
+   ],
+   "add_src": [
+    "map0_s01_events.c:1139",
+    "map0_s01_events.c:1027(cutscene)"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('IN_BLD1_', 'map0_s01_events.c:946')}"
+  },
+  {
+   "global": "D_800E23D0[0]",
+   "names": [
+    "IN1_HIDE"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s01_events.c:947"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('IN1_HIDE', 'map0_s01_events.c:947')}"
+  },
+  {
+   "global": "D_800E23D0",
+   "names": [
+    "IN1_HIDE"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map0_s01_events.c:947"
+   ],
+   "add_src": [
+    "map0_s01_events.c:1134",
+    "map0_s01_events.c:1157",
+    "map0_s01_events.c:1027(cutscene)"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('IN1_HIDE', 'map0_s01_events.c:947')}"
+  },
+  {
+   "global": "D_800E23F0",
+   "names": [
+    "BRK_BLD1",
+    "BRK_GLS1",
+    "BRK_GLS2"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map0_s01_events.c:948",
+    "map0_s01_events.c:949",
+    "map0_s01_events.c:950"
+   ],
+   "add_src": [
+    "map0_s01_events.c:1162",
+    "map0_s01_events.c:1027(cutscene)"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BRK_GLS2', 'map0_s01_events.c:950'), ('BRK_GLS1', 'map0_s01_events.c:949'), ('BRK_BLD1', 'map0_s01_events.c:948')}"
+  },
+  {
+   "global": "D_800E23F0[0]",
+   "names": [
+    "BRK_BLD1"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s01_events.c:948"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('BRK_BLD1', 'map0_s01_events.c:948')}"
+  },
+  {
+   "global": "D_800E23F0[1]",
+   "names": [
+    "BRK_GLS1"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s01_events.c:949"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('BRK_GLS1', 'map0_s01_events.c:949')}"
+  },
+  {
+   "global": "D_800E23F0[2]",
+   "names": [
+    "BRK_GLS2"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s01_events.c:950"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('BRK_GLS2', 'map0_s01_events.c:950')}"
+  },
+  {
+   "global": "D_800E2450",
+   "names": [
+    "OUT1_HID",
+    "OUT_BLD_"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map0_s01_events.c:951",
+    "map0_s01_events.c:952"
+   ],
+   "add_src": [
+    "map0_s01_events.c:1149",
+    "map0_s01_events.c:1027(cutscene)"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('OUT_BLD_', 'map0_s01_events.c:952'), ('OUT1_HID', 'map0_s01_events.c:951')}"
+  },
+  {
+   "global": "D_800E2450[0]",
+   "names": [
+    "OUT1_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s01_events.c:951"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('OUT1_HID', 'map0_s01_events.c:951')}"
+  },
+  {
+   "global": "D_800E2450[1]",
+   "names": [
+    "OUT_BLD_"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s01_events.c:952"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('OUT_BLD_', 'map0_s01_events.c:952')}"
+  },
+  {
+   "global": "D_800E23D0[i]",
+   "names": [],
+   "poses": [],
+   "adds": 2,
+   "name_src": [],
+   "add_src": [
+    "map0_s01_events.c:1134",
+    "map0_s01_events.c:1157"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "D_800E23B0[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s01_events.c:1139"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "D_800E2450[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s01_events.c:1149"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "D_800E23F0[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s01_events.c:1162"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s01_events.c:1111"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s01_events.c:1119"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP0_S02": [
+  {
+   "global": "g_WorldObject_Gas",
+   "names": [
+    "GAS_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s02_events.c:136"
+   ],
+   "add_src": [
+    "map0_s02_events.c:164"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GAS_HIDE', 'map0_s02_events.c:136')}"
+  },
+  {
+   "global": "g_WorldObject_Cosmo",
+   "names": [
+    "COSMO_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s02_events.c:138"
+   ],
+   "add_src": [
+    "map0_s02_events.c:173"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('COSMO_HI', 'map0_s02_events.c:138')}"
+  },
+  {
+   "global": "g_WorldObject_Katana",
+   "names": [
+    "KATANA1_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s02_events.c:137"
+   ],
+   "add_src": [
+    "map0_s02_events.c:189"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KATANA1_', 'map0_s02_events.c:137')}"
+  },
+  {
+   "global": "g_WorldObject_Winr[0][0]",
+   "names": [
+    "WINR_0_N"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s02_events.c:121"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WINR_0_N', 'map0_s02_events.c:121')}"
+  },
+  {
+   "global": "g_WorldObject_Winr",
+   "names": [
+    "WINR_0_N",
+    "WINR_1_H",
+    "WINR_2_H",
+    "WINR_4_N",
+    "WINU_0_N",
+    "WINU_1_H",
+    "WINU_2_H",
+    "WINU_4_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map0_s02_events.c:121",
+    "map0_s02_events.c:122",
+    "map0_s02_events.c:123",
+    "map0_s02_events.c:124",
+    "map0_s02_events.c:125",
+    "map0_s02_events.c:126",
+    "map0_s02_events.c:127",
+    "map0_s02_events.c:128"
+   ],
+   "add_src": [
+    "map0_s02_events.c:155"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WINR_4_N', 'map0_s02_events.c:124'), ('WINU_4_N', 'map0_s02_events.c:128'), ('WINU_2_H', 'map0_s02_events.c:127'), ('WINU_0_N', 'map0_s02_events.c:125'), ('WINR_1_H', 'map0_s02_events.c:122'), ('WINR_0_N', 'map0_s02_events.c:121'), ('WINU_1_H', 'map0_s02_events.c:126'), ('WINR_2_H', 'map0_s02_events.c:123')}"
+  },
+  {
+   "global": "g_WorldObject_Winr[1][0]",
+   "names": [
+    "WINR_1_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s02_events.c:122"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WINR_1_H', 'map0_s02_events.c:122')}"
+  },
+  {
+   "global": "g_WorldObject_Winr[2][0]",
+   "names": [
+    "WINR_2_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s02_events.c:123"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WINR_2_H', 'map0_s02_events.c:123')}"
+  },
+  {
+   "global": "g_WorldObject_Winr[3][0]",
+   "names": [
+    "WINR_4_N"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s02_events.c:124"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WINR_4_N', 'map0_s02_events.c:124')}"
+  },
+  {
+   "global": "g_WorldObject_Winr[0][1]",
+   "names": [
+    "WINU_0_N"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s02_events.c:125"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WINU_0_N', 'map0_s02_events.c:125')}"
+  },
+  {
+   "global": "g_WorldObject_Winr[1][1]",
+   "names": [
+    "WINU_1_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s02_events.c:126"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WINU_1_H', 'map0_s02_events.c:126')}"
+  },
+  {
+   "global": "g_WorldObject_Winr[2][1]",
+   "names": [
+    "WINU_2_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s02_events.c:127"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WINU_2_H', 'map0_s02_events.c:127')}"
+  },
+  {
+   "global": "g_WorldObject_Winr[3][1]",
+   "names": [
+    "WINU_4_N"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map0_s02_events.c:128"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WINU_4_N', 'map0_s02_events.c:128')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map0_s02_events.c:131"
+   ],
+   "add_src": [
+    "map0_s02_events.c:149",
+    "map0_s02_events.c:161",
+    "map0_s02_events.c:170"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map0_s02_events.c:131')}"
+  },
+  {
+   "global": "g_WorldObjectPose_SavePad0",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map0_s02_events.c:133"
+   ]
+  },
+  {
+   "global": "g_WorldObjectPose_SavePad1",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map0_s02_events.c:134"
+   ]
+  },
+  {
+   "global": "g_WorldObjectPose_SavePad2",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map0_s02_events.c:135"
+   ]
+  },
+  {
+   "global": "g_WorldObject_Winr[i][idx]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s02_events.c:155"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s02_events.c:197"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s02_events.c:205"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s02_events.c:214"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink2",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s02_events.c:222"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s02_events.c:230"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink3",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s02_events.c:238"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink4",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map0_s02_events.c:246"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP1_S00": [
+  {
+   "global": "g_WorldObject9",
+   "names": [
+    "PICT00_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:796"
+   ],
+   "add_src": [
+    "map1_s00.c:961"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PICT00_H', 'map1_s00.c:796')}"
+  },
+  {
+   "global": "g_WorldObject7",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:810"
+   ],
+   "add_src": [
+    "map1_s00.c:885"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map1_s00.c:810')}"
+  },
+  {
+   "global": "g_WorldObject8",
+   "names": [
+    "MAP_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:811"
+   ],
+   "add_src": [
+    "map1_s00.c:973"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_HIDE', 'map1_s00.c:811')}"
+  },
+  {
+   "global": "g_WorldObject1[0]",
+   "names": [
+    "PAPER1_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map1_s00.c:797"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('PAPER1_H', 'map1_s00.c:797')}"
+  },
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "PAPER1_H",
+    "NOTE_HID",
+    "TINORI1_",
+    "TINORI2_",
+    "TINORI3_",
+    "GRID2_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:797",
+    "map1_s00.c:798",
+    "map1_s00.c:799",
+    "map1_s00.c:800",
+    "map1_s00.c:801",
+    "map1_s00.c:802"
+   ],
+   "add_src": [
+    "map1_s00.c:965"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('TINORI2_', 'map1_s00.c:800'), ('GRID2_HI', 'map1_s00.c:802'), ('TINORI1_', 'map1_s00.c:799'), ('NOTE_HID', 'map1_s00.c:798'), ('TINORI3_', 'map1_s00.c:801'), ('PAPER1_H', 'map1_s00.c:797')}"
+  },
+  {
+   "global": "g_WorldObject1[1]",
+   "names": [
+    "NOTE_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map1_s00.c:798"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('NOTE_HID', 'map1_s00.c:798')}"
+  },
+  {
+   "global": "g_WorldObject1[2]",
+   "names": [
+    "TINORI1_"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map1_s00.c:799"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('TINORI1_', 'map1_s00.c:799')}"
+  },
+  {
+   "global": "g_WorldObject1[3]",
+   "names": [
+    "TINORI2_"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map1_s00.c:800"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('TINORI2_', 'map1_s00.c:800')}"
+  },
+  {
+   "global": "g_WorldObject1[4]",
+   "names": [
+    "TINORI3_"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map1_s00.c:801"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('TINORI3_', 'map1_s00.c:801')}"
+  },
+  {
+   "global": "g_WorldObject1[5]",
+   "names": [
+    "GRID2_HI"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map1_s00.c:802"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('GRID2_HI', 'map1_s00.c:802')}"
+  },
+  {
+   "global": "g_WorldObject2",
+   "names": [
+    "GOLD_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:803"
+   ],
+   "add_src": [
+    "map1_s00.c:847"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOLD_HID', 'map1_s00.c:803')}"
+  },
+  {
+   "global": "g_WorldObject3",
+   "names": [
+    "SILVER_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:804"
+   ],
+   "add_src": [
+    "map1_s00.c:856"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SILVER_H', 'map1_s00.c:804')}"
+  },
+  {
+   "global": "g_WorldObject4",
+   "names": [
+    "ANA3_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:805"
+   ],
+   "add_src": [
+    "map1_s00.c:851"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ANA3_HID', 'map1_s00.c:805')}"
+  },
+  {
+   "global": "g_WorldObject5",
+   "names": [
+    "ANA2_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:806"
+   ],
+   "add_src": [
+    "map1_s00.c:860"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ANA2_HID', 'map1_s00.c:806')}"
+  },
+  {
+   "global": "g_WorldObject6",
+   "names": [
+    "REDX_HID",
+    "R_HIDE_I"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map1_s00.c:807",
+    "map1_s00.c:808"
+   ],
+   "add_src": [
+    "map1_s00.c:892",
+    "map1_s00.c:897"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('REDX_HID', 'map1_s00.c:807'), ('R_HIDE_I', 'map1_s00.c:808')}"
+  },
+  {
+   "global": "g_WorldObject6[0]",
+   "names": [
+    "REDX_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:807"
+   ],
+   "add_src": [
+    "map1_s00.c:897"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('REDX_HID', 'map1_s00.c:807')}"
+  },
+  {
+   "global": "g_WorldObject6[1]",
+   "names": [
+    "R_HIDE_I"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s00.c:808"
+   ],
+   "add_src": [
+    "map1_s00.c:892"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('R_HIDE_I', 'map1_s00.c:808')}"
+  },
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "G_HIDE_I"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map1_s00.c:809"
+   ],
+   "add_src": [
+    "map1_s00.c:670",
+    "map1_s00.c:902"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('G_HIDE_I', 'map1_s00.c:809')}"
+  },
+  {
+   "global": "g_WorldObject1[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s00.c:965"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s00.c:981"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s00.c:989"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets2",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s00.c:997"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s00.c:1005"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s00.c:1013"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP1_S01": [
+  {
+   "global": "g_WorldObject_Tobira00",
+   "names": [
+    "TOBIRA00"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1032"
+   ],
+   "add_src": [
+    "map1_s01.c:1263"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('TOBIRA00', 'map1_s01.c:1032')}"
+  },
+  {
+   "global": "g_WorldObject_Tobira01",
+   "names": [
+    "TOBIRA01"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1033"
+   ],
+   "add_src": [
+    "map1_s01.c:1265"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('TOBIRA01', 'map1_s01.c:1033')}"
+  },
+  {
+   "global": "g_WorldObject_SilverH",
+   "names": [
+    "SILVER_H",
+    "SILVER_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1048",
+    "map1_s01.c:1052"
+   ],
+   "add_src": [
+    "map1_s01.c:1113"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SILVER_H', 'map1_s01.c:1048'), ('SILVER_H', 'map1_s01.c:1052')}"
+  },
+  {
+   "global": "g_WorldObject_HakoHid",
+   "names": [
+    "HAKO_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1034"
+   ],
+   "add_src": [
+    "map1_s01.c:1256"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('HAKO_HID', 'map1_s01.c:1034')}"
+  },
+  {
+   "global": "g_WorldObject_AcidHid",
+   "names": [
+    "ACID_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1042"
+   ],
+   "add_src": [
+    "map1_s01.c:1091"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ACID_HID', 'map1_s01.c:1042')}"
+  },
+  {
+   "global": "g_WorldObject_Futa1Hi",
+   "names": [
+    "FUTA1_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1043"
+   ],
+   "add_src": [
+    "map1_s01.c:1104"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FUTA1_HI', 'map1_s01.c:1043')}"
+  },
+  {
+   "global": "g_WorldObject_Futa2Hi",
+   "names": [
+    "FUTA2_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1044"
+   ],
+   "add_src": [
+    "map1_s01.c:1108"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FUTA2_HI', 'map1_s01.c:1044')}"
+  },
+  {
+   "global": "g_WorldObject_HandHid",
+   "names": [
+    "HAND_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1036"
+   ],
+   "add_src": [
+    "map1_s01.c:1083"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('HAND_HID', 'map1_s01.c:1036')}"
+  },
+  {
+   "global": "g_WorldObject_Hand2Hi",
+   "names": [
+    "HAND2_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1037"
+   ],
+   "add_src": [
+    "map1_s01.c:1079"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('HAND2_HI', 'map1_s01.c:1037')}"
+  },
+  {
+   "global": "g_WorldObject_PanelgH",
+   "names": [
+    "PANELG_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s01.c:1038"
+   ],
+   "add_src": [
+    "map1_s01.c:1077"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PANELG_H', 'map1_s01.c:1038')}"
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s01.c:1136"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s01.c:1145"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s01.c:1153"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s01.c:1161"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets2",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s01.c:1169"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP1_S02": [
+  {
+   "global": "g_WorldObject_DoorHid",
+   "names": [
+    "DOOR_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1454"
+   ],
+   "add_src": [
+    "map1_s02.c:1613"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOOR_HID', 'map1_s02.c:1454')}"
+  },
+  {
+   "global": "g_WorldObject_GunHide",
+   "names": [
+    "GUN_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1455"
+   ],
+   "add_src": [
+    "map1_s02.c:1600"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GUN_HIDE', 'map1_s02.c:1455')}"
+  },
+  {
+   "global": "g_WorldObject_Ring1Hi",
+   "names": [
+    "RING1_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1456"
+   ],
+   "add_src": [
+    "map1_s02.c:1618"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('RING1_HI', 'map1_s02.c:1456')}"
+  },
+  {
+   "global": "g_WorldObject_Ring2Hi",
+   "names": [
+    "RING2_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1457"
+   ],
+   "add_src": [
+    "map1_s02.c:1619"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('RING2_HI', 'map1_s02.c:1457')}"
+  },
+  {
+   "global": "g_WorldObject_Door2Hi",
+   "names": [
+    "DOOR2_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1458"
+   ],
+   "add_src": [
+    "map1_s02.c:1620"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOOR2_HI', 'map1_s02.c:1458')}"
+  },
+  {
+   "global": "g_WorldObject_Door1Hi",
+   "names": [
+    "DOOR1_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1459"
+   ],
+   "add_src": [
+    "map1_s02.c:1621"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOOR1_HI', 'map1_s02.c:1459')}"
+  },
+  {
+   "global": "g_WorldObject_KeyHide",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1461"
+   ],
+   "add_src": [
+    "map1_s02.c:1656"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map1_s02.c:1461')}"
+  },
+  {
+   "global": "g_WorldObject_Phone3H",
+   "names": [
+    "PHONE3_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1462"
+   ],
+   "add_src": [
+    "map1_s02.c:1664"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PHONE3_H', 'map1_s02.c:1462')}"
+  },
+  {
+   "global": "g_WorldObject_Phone2H",
+   "names": [
+    "PHONE2_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1463"
+   ],
+   "add_src": [
+    "map1_s02.c:1665"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PHONE2_H', 'map1_s02.c:1463')}"
+  },
+  {
+   "global": "g_WorldObject_KeyHide1",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1464"
+   ],
+   "add_src": [
+    "map1_s02.c:1547"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map1_s02.c:1464')}"
+  },
+  {
+   "global": "g_WorldObjectB",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1466"
+   ],
+   "add_src": [
+    "map1_s02.c:1671"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map1_s02.c:1466')}"
+  },
+  {
+   "global": "g_WorldObject_BoxHide",
+   "names": [
+    "BOX_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1460"
+   ],
+   "add_src": [
+    "map1_s02.c:1622"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BOX_HIDE', 'map1_s02.c:1460')}"
+  },
+  {
+   "global": "g_WorldObject_BollHid",
+   "names": [
+    "BOLL_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s02.c:1465"
+   ],
+   "add_src": [
+    "map1_s02.c:1592"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BOLL_HID', 'map1_s02.c:1465')}"
+  },
+  {
+   "global": "g_WorldObjectC",
+   "names": [
+    "FAN_HIDE"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map1_s02.c:1446"
+   ],
+   "add_src": [
+    "map1_s02.c:1564",
+    "map1_s02.c:1569"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FAN_HIDE', 'map1_s02.c:1446')}"
+  },
+  {
+   "global": "COMMON:AMPULE_N:g_WorldObjectPose_Ampoule0",
+   "names": [
+    "AMPULE_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1685"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells0",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1693"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells1",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1701"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit0",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1709"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1717"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1725"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets2",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1733"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AMPULE_N:g_WorldObjectPose_Ampoule1",
+   "names": [
+    "AMPULE_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1741"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1749"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit1",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1757"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s02.c:1765"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP1_S03": [
+  {
+   "global": "g_WorldObject5",
+   "names": [
+    "VALVE_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s03.c:1593"
+   ],
+   "add_src": [
+    "map1_s03.c:1620"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('VALVE_HI', 'map1_s03.c:1593')}"
+  },
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "TOBIRA00"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map1_s03.c:1594"
+   ],
+   "add_src": [
+    "map1_s03.c:1943",
+    "map1_s03.c:2145"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('TOBIRA00', 'map1_s03.c:1594')}"
+  },
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "TOBIRA01"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map1_s03.c:1595"
+   ],
+   "add_src": [
+    "map1_s03.c:1944",
+    "map1_s03.c:2146"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('TOBIRA01', 'map1_s03.c:1595')}"
+  },
+  {
+   "global": "g_WorldObject2",
+   "names": [
+    "TOBIRA2_"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map1_s03.c:1596"
+   ],
+   "add_src": [
+    "map1_s03.c:1945",
+    "map1_s03.c:2147"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('TOBIRA2_', 'map1_s03.c:1596')}"
+  },
+  {
+   "global": "g_WorldObject7",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s03.c:1599"
+   ],
+   "add_src": [
+    "map1_s03.c:1634"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map1_s03.c:1599')}"
+  },
+  {
+   "global": "g_WorldObject6",
+   "names": [
+    "BALL_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s03.c:1592"
+   ],
+   "add_src": [
+    "map1_s03.c:1624"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BALL_HID', 'map1_s03.c:1592')}"
+  },
+  {
+   "global": "g_WorldObject3",
+   "names": [
+    "HAKO1_HI"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map1_s03.c:1597"
+   ],
+   "add_src": [
+    "map1_s03.c:1940",
+    "map1_s03.c:2105",
+    "map1_s03.c:2136"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('HAKO1_HI', 'map1_s03.c:1597')}"
+  },
+  {
+   "global": "g_WorldObject4",
+   "names": [
+    "HAKO2_HI"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map1_s03.c:1598"
+   ],
+   "add_src": [
+    "map1_s03.c:1935",
+    "map1_s03.c:1990",
+    "map1_s03.c:1995"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('HAKO2_HI', 'map1_s03.c:1598')}"
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells0",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1777"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1785"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1793"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1801"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets2",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1809"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells1",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1817"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets3",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1825"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1833"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink2",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1841"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map1_s03.c:1849"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP1_S05": [
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "SPHERE_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s05.c:314"
+   ],
+   "add_src": [
+    "map1_s05.c:364"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SPHERE_H', 'map1_s05.c:314')}"
+  },
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "WHEEL_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s05.c:316"
+   ],
+   "add_src": [
+    "map1_s05.c:367"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WHEEL_HI', 'map1_s05.c:316')}"
+  }
+ ],
+ "MAP1_S06": [
+  {
+   "global": "D_800DAFB4",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s06.c:484"
+   ],
+   "add_src": [
+    "map1_s06.c:524"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map1_s06.c:484')}"
+  },
+  {
+   "global": "D_800DAFF4",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s06.c:490"
+   ],
+   "add_src": [
+    "map1_s06.c:515"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map1_s06.c:490')}"
+  },
+  {
+   "global": "D_800DB024",
+   "names": [
+    "PICT00_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s06.c:491"
+   ],
+   "add_src": [
+    "map1_s06.c:581"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PICT00_H', 'map1_s06.c:491')}"
+  },
+  {
+   "global": "D_800DB064",
+   "names": [
+    "MAP_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s06.c:492"
+   ],
+   "add_src": [
+    "map1_s06.c:509"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_HIDE', 'map1_s06.c:492')}"
+  },
+  {
+   "global": "D_800DAF84",
+   "names": [
+    "REDX_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map1_s06.c:483"
+   ],
+   "add_src": [
+    "map1_s06.c:520"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('REDX_HID', 'map1_s06.c:483')}"
+  }
+ ],
+ "MAP2_S00": [
+  {
+   "global": "g_WorldObject_RockDrill",
+   "names": [
+    "DRILL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2018"
+   ],
+   "add_src": [
+    "map2_s00.c:2303"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DRILL_NE', 'map2_s00.c:2018')}"
+  },
+  {
+   "global": "g_WorldObject_Chainsaw",
+   "names": [
+    "CHAINSAW"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2019"
+   ],
+   "add_src": [
+    "map2_s00.c:2365"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAINSAW', 'map2_s00.c:2019')}"
+  },
+  {
+   "global": "g_WorldObject_IronPipe",
+   "names": [
+    "IRONPIPE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2020"
+   ],
+   "add_src": [
+    "map2_s00.c:2131"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('IRONPIPE', 'map2_s00.c:2020')}"
+  },
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "SKB2_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2021"
+   ],
+   "add_src": [
+    "map2_s00.c:2126"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SKB2_NEA', 'map2_s00.c:2021')}"
+  },
+  {
+   "global": "g_WorldObject2",
+   "names": [
+    "PPR1_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2022"
+   ],
+   "add_src": [
+    "map2_s00.c:2139"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PPR1_NEA', 'map2_s00.c:2022')}"
+  },
+  {
+   "global": "g_WorldObject3",
+   "names": [
+    "PPR2_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2023"
+   ],
+   "add_src": [
+    "map2_s00.c:2140"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PPR2_NEA', 'map2_s00.c:2023')}"
+  },
+  {
+   "global": "g_WorldObject4",
+   "names": [
+    "KEY_HIDE",
+    "KEY_NEAR",
+    "KEY_NEAR"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map2_s00.c:2027",
+    "map2_s00.c:2028",
+    "map2_s00.c:2029"
+   ],
+   "add_src": [
+    "map2_s00.c:2237",
+    "map2_s00.c:2244",
+    "map2_s00.c:2251"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map2_s00.c:2027'), ('KEY_NEAR', 'map2_s00.c:2028'), ('KEY_NEAR', 'map2_s00.c:2029')}"
+  },
+  {
+   "global": "g_WorldObject4[0]",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2027"
+   ],
+   "add_src": [
+    "map2_s00.c:2237"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map2_s00.c:2027')}"
+  },
+  {
+   "global": "g_WorldObject4[1]",
+   "names": [
+    "KEY_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2028"
+   ],
+   "add_src": [
+    "map2_s00.c:2244"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_NEAR', 'map2_s00.c:2028')}"
+  },
+  {
+   "global": "g_WorldObject4[2]",
+   "names": [
+    "KEY_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2029"
+   ],
+   "add_src": [
+    "map2_s00.c:2251"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_NEAR', 'map2_s00.c:2029')}"
+  },
+  {
+   "global": "g_WorldObject8",
+   "names": [
+    "MAP_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2062"
+   ],
+   "add_src": [
+    "map2_s00.c:2150"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_NEAR', 'map2_s00.c:2062')}"
+  },
+  {
+   "global": "g_WorldObjectB",
+   "names": [
+    "JO0A_HID",
+    "JO0B_HID",
+    "JO0C_HID"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map2_s00.c:2024",
+    "map2_s00.c:2025",
+    "map2_s00.c:2026"
+   ],
+   "add_src": [
+    "map2_s00.c:2223",
+    "map2_s00.c:2228"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('JO0B_HID', 'map2_s00.c:2025'), ('JO0A_HID', 'map2_s00.c:2024'), ('JO0C_HID', 'map2_s00.c:2026')}"
+  },
+  {
+   "global": "g_WorldObjectB[0]",
+   "names": [
+    "JO0A_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map2_s00.c:2024"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('JO0A_HID', 'map2_s00.c:2024')}"
+  },
+  {
+   "global": "g_WorldObjectB[1]",
+   "names": [
+    "JO0B_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2025"
+   ],
+   "add_src": [
+    "map2_s00.c:2223"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('JO0B_HID', 'map2_s00.c:2025')}"
+  },
+  {
+   "global": "g_WorldObjectB[2]",
+   "names": [
+    "JO0C_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2026"
+   ],
+   "add_src": [
+    "map2_s00.c:2228"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('JO0C_HID', 'map2_s00.c:2026')}"
+  },
+  {
+   "global": "g_WorldObject5",
+   "names": [
+    "AXIS1_HI",
+    "AXIS2_BA",
+    "AXIS1_HI",
+    "AXIS2_BA"
+   ],
+   "poses": [],
+   "adds": 4,
+   "name_src": [
+    "map2_s00.c:2031",
+    "map2_s00.c:2032",
+    "map2_s00.c:2033",
+    "map2_s00.c:2034"
+   ],
+   "add_src": [
+    "map2_s00.c:2145",
+    "map2_s00.c:2146",
+    "map2_s00.c:2173",
+    "map2_s00.c:2174"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('AXIS2_BA', 'map2_s00.c:2032'), ('AXIS2_BA', 'map2_s00.c:2034'), ('AXIS1_HI', 'map2_s00.c:2033'), ('AXIS1_HI', 'map2_s00.c:2031')}"
+  },
+  {
+   "global": "g_WorldObject5[0]",
+   "names": [
+    "AXIS1_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2031"
+   ],
+   "add_src": [
+    "map2_s00.c:2173"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('AXIS1_HI', 'map2_s00.c:2031')}"
+  },
+  {
+   "global": "g_WorldObject5[1]",
+   "names": [
+    "AXIS2_BA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2032"
+   ],
+   "add_src": [
+    "map2_s00.c:2174"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('AXIS2_BA', 'map2_s00.c:2032')}"
+  },
+  {
+   "global": "g_WorldObject5[2]",
+   "names": [
+    "AXIS1_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2033"
+   ],
+   "add_src": [
+    "map2_s00.c:2145"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('AXIS1_HI', 'map2_s00.c:2033')}"
+  },
+  {
+   "global": "g_WorldObject5[3]",
+   "names": [
+    "AXIS2_BA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2034"
+   ],
+   "add_src": [
+    "map2_s00.c:2146"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('AXIS2_BA', 'map2_s00.c:2034')}"
+  },
+  {
+   "global": "g_WorldObject6",
+   "names": [
+    "CHAIN1_1",
+    "CHAIN1_2",
+    "CHAIN1_3"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map2_s00.c:2041",
+    "map2_s00.c:2042",
+    "map2_s00.c:2043"
+   ],
+   "add_src": [
+    "map2_s00.c:2199",
+    "map2_s00.c:2200",
+    "map2_s00.c:2201"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN1_3', 'map2_s00.c:2043'), ('CHAIN1_1', 'map2_s00.c:2041'), ('CHAIN1_2', 'map2_s00.c:2042')}"
+  },
+  {
+   "global": "g_WorldObject6[0]",
+   "names": [
+    "CHAIN1_1"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2041"
+   ],
+   "add_src": [
+    "map2_s00.c:2199"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN1_1', 'map2_s00.c:2041')}"
+  },
+  {
+   "global": "g_WorldObject6[1]",
+   "names": [
+    "CHAIN1_2"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2042"
+   ],
+   "add_src": [
+    "map2_s00.c:2200"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN1_2', 'map2_s00.c:2042')}"
+  },
+  {
+   "global": "g_WorldObject6[2]",
+   "names": [
+    "CHAIN1_3"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2043"
+   ],
+   "add_src": [
+    "map2_s00.c:2201"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN1_3', 'map2_s00.c:2043')}"
+  },
+  {
+   "global": "g_WorldObject7[0]",
+   "names": [
+    "CHAIN2_1"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2044"
+   ],
+   "add_src": [
+    "map2_s00.c:2206"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN2_1', 'map2_s00.c:2044')}"
+  },
+  {
+   "global": "g_WorldObject7",
+   "names": [
+    "CHAIN2_1",
+    "CHAIN2_2",
+    "CHAIN2_3",
+    "CHAIN2_4"
+   ],
+   "poses": [],
+   "adds": 4,
+   "name_src": [
+    "map2_s00.c:2044",
+    "map2_s00.c:2045",
+    "map2_s00.c:2046",
+    "map2_s00.c:2047"
+   ],
+   "add_src": [
+    "map2_s00.c:2206",
+    "map2_s00.c:2207",
+    "map2_s00.c:2208",
+    "map2_s00.c:2209"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN2_2', 'map2_s00.c:2045'), ('CHAIN2_4', 'map2_s00.c:2047'), ('CHAIN2_3', 'map2_s00.c:2046'), ('CHAIN2_1', 'map2_s00.c:2044')}"
+  },
+  {
+   "global": "g_WorldObject7[1]",
+   "names": [
+    "CHAIN2_2"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2045"
+   ],
+   "add_src": [
+    "map2_s00.c:2207"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN2_2', 'map2_s00.c:2045')}"
+  },
+  {
+   "global": "g_WorldObject7[2]",
+   "names": [
+    "CHAIN2_3"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2046"
+   ],
+   "add_src": [
+    "map2_s00.c:2208"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN2_3', 'map2_s00.c:2046')}"
+  },
+  {
+   "global": "g_WorldObject7[3]",
+   "names": [
+    "CHAIN2_4"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2047"
+   ],
+   "add_src": [
+    "map2_s00.c:2209"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN2_4', 'map2_s00.c:2047')}"
+  },
+  {
+   "global": "D_800F535C",
+   "names": [
+    "DOOR1_BA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s00.c:2052"
+   ],
+   "add_src": [
+    "map2_s00.c:2192"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOOR1_BA', 'map2_s00.c:2052')}"
+  },
+  {
+   "global": "D_800F56EC",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map2_s00.c:2056"
+   ],
+   "add_src": [
+    "map2_s00.c:2153",
+    "map2_s00.c:2231",
+    "map2_s00.c:2257"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map2_s00.c:2056')}"
+  },
+  {
+   "global": "D_800F570C",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map2_s00.c:2058"
+   ]
+  },
+  {
+   "global": "D_800F572C",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map2_s00.c:2059"
+   ]
+  },
+  {
+   "global": "D_800F574C",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map2_s00.c:2060"
+   ]
+  },
+  {
+   "global": "g_WorldObjectB->object",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2218"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit0",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2416"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2424"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2432"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2440"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets2",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2448"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells0",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2456"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2464"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets3",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2472"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets4",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2480"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets5",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2488"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets6",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2496"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets7",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2504"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets8",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2512"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink2",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2520"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink3",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2528"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink4",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2536"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets9",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2544"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink5",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2552"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets10",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2560"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink6",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2568"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink7",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2576"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink8",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2584"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink9",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2592"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink10",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2600"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink11",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2608"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells1",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2616"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit1",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2624"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets11",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2632"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets12",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2640"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets13",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2648"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets14",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2656"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit2",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s00.c:2664"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP2_S01": [
+  {
+   "global": "g_WorldObject_Key",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s01_2.c:542"
+   ],
+   "add_src": [
+    "map2_s01_2.c:561"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map2_s01_2.c:542')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s01_2.c:543"
+   ],
+   "add_src": [
+    "map2_s01_2.c:569"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map2_s01_2.c:543')}"
+  },
+  {
+   "global": "g_WorldObject_Item",
+   "names": [
+    "ITEM_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s01_2.c:541"
+   ],
+   "add_src": [
+    "map2_s01_2.c:556"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ITEM_HID', 'map2_s01_2.c:541')}"
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s01_2.c:599"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP2_S02": [
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s02.c:259"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s02.c:267"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s02.c:275"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s02.c:283"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink2",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s02.c:291"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP2_S04": [
+  {
+   "global": "g_WorldObject_SavePad0",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s04.c:179"
+   ],
+   "add_src": [
+    "map2_s04.c:191"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map2_s04.c:179')}"
+  },
+  {
+   "global": "g_WorldObject_Map",
+   "names": [
+    "MAP_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s04.c:180"
+   ],
+   "add_src": [
+    "map2_s04.c:203"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_HIDE', 'map2_s04.c:180')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad1",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s04.c:181"
+   ],
+   "add_src": [
+    "map2_s04.c:215"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map2_s04.c:181')}"
+  },
+  {
+   "global": "g_WorldObject_Shotgun",
+   "names": [
+    "SHOTGUN_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map2_s04.c:182"
+   ],
+   "add_src": [
+    "map2_s04.c:195"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SHOTGUN_', 'map2_s04.c:182')}"
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells0",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s04.c:226"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s04.c:234"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s04.c:242"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells1",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s04.c:250"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets2",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s04.c:258"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets3",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s04.c:266"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map2_s04.c:274"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP3_S00": [
+  {
+   "global": "g_WorldObject2",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s00_2.c:470"
+   ],
+   "add_src": [
+    "map3_s00_2.c:497"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map3_s00_2.c:470')}"
+  },
+  {
+   "global": "g_WorldObject3",
+   "names": [
+    "MAP_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s00_2.c:471"
+   ],
+   "add_src": [
+    "map3_s00_2.c:505"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_HIDE', 'map3_s00_2.c:471')}"
+  },
+  {
+   "global": "g_WorldObject4",
+   "names": [
+    "MAP2_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s00_2.c:472"
+   ],
+   "add_src": [
+    "map3_s00_2.c:501"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP2_HID', 'map3_s00_2.c:472')}"
+  },
+  {
+   "global": "g_WorldObject5",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s00_2.c:473"
+   ],
+   "add_src": [
+    "map3_s00_2.c:510"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('AIDKIT_N', 'map3_s00_2.c:473')}"
+  },
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "TRUNK_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s00_2.c:467"
+   ],
+   "add_src": [
+    "map3_s00_2.c:489"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('TRUNK_HI', 'map3_s00_2.c:467')}"
+  },
+  {
+   "global": "g_WorldObject1[0]",
+   "names": [
+    "BIRD_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s00_2.c:468"
+   ],
+   "add_src": [
+    "map3_s00_2.c:491"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BIRD_HID', 'map3_s00_2.c:468')}"
+  },
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "BIRD_HID",
+    "BIRD2_HI"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map3_s00_2.c:468",
+    "map3_s00_2.c:469"
+   ],
+   "add_src": [
+    "map3_s00_2.c:491",
+    "map3_s00_2.c:492"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BIRD2_HI', 'map3_s00_2.c:469'), ('BIRD_HID', 'map3_s00_2.c:468')}"
+  },
+  {
+   "global": "g_WorldObject1[1]",
+   "names": [
+    "BIRD2_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s00_2.c:469"
+   ],
+   "add_src": [
+    "map3_s00_2.c:492"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BIRD2_HI', 'map3_s00_2.c:469')}"
+  }
+ ],
+ "MAP3_S01": [
+  {
+   "global": "g_WorldObject2",
+   "names": [
+    "MAP_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:356"
+   ],
+   "add_src": [
+    "map3_s01.c:391"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_HIDE', 'map3_s01.c:356')}"
+  },
+  {
+   "global": "g_WorldObject5",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:357"
+   ],
+   "add_src": [
+    "map3_s01.c:399"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map3_s01.c:357')}"
+  },
+  {
+   "global": "g_WorldObject6",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:366"
+   ],
+   "add_src": [
+    "map3_s01.c:521"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map3_s01.c:366')}"
+  },
+  {
+   "global": "g_WorldObject7",
+   "names": [
+    "MAP_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:367"
+   ],
+   "add_src": [
+    "map3_s01.c:525"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_HIDE', 'map3_s01.c:367')}"
+  },
+  {
+   "global": "g_WorldObject8",
+   "names": [
+    "MAP2_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:368"
+   ],
+   "add_src": [
+    "map3_s01.c:529"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP2_HID', 'map3_s01.c:368')}"
+  },
+  {
+   "global": "g_WorldObject9",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:369"
+   ],
+   "add_src": [
+    "map3_s01.c:534"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('AIDKIT_N', 'map3_s01.c:369')}"
+  },
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "BOT_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:355"
+   ],
+   "add_src": [
+    "map3_s01.c:383"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BOT_HIDE', 'map3_s01.c:355')}"
+  },
+  {
+   "global": "g_WorldObject3[0]",
+   "names": [
+    "BT3_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:358"
+   ],
+   "add_src": [
+    "map3_s01.c:471"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BT3_HIDE', 'map3_s01.c:358')}"
+  },
+  {
+   "global": "g_WorldObject3",
+   "names": [
+    "BT3_HIDE",
+    "BT4_HIDE"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map3_s01.c:358",
+    "map3_s01.c:359"
+   ],
+   "add_src": [
+    "map3_s01.c:467",
+    "map3_s01.c:471"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BT3_HIDE', 'map3_s01.c:358'), ('BT4_HIDE', 'map3_s01.c:359')}"
+  },
+  {
+   "global": "g_WorldObject3[1]",
+   "names": [
+    "BT4_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:359"
+   ],
+   "add_src": [
+    "map3_s01.c:467"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BT4_HIDE', 'map3_s01.c:359')}"
+  },
+  {
+   "global": "g_WorldObject_Dr",
+   "names": [
+    "DR1L_HID",
+    "DR1R_HID",
+    "DR3L_HID",
+    "DR3R_HID",
+    "DR2L_HID",
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s01.c:360",
+    "map3_s01.c:361",
+    "map3_s01.c:362",
+    "map3_s01.c:363",
+    "map3_s01.c:364",
+    "map3_s01.c:365"
+   ],
+   "add_src": [
+    "map3_s01.c:462"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DR1R_HID', 'map3_s01.c:361'), ('DR3R_HID', 'map3_s01.c:363'), ('DR2L_HID', 'map3_s01.c:364'), ('DR2R_HID', 'map3_s01.c:365'), ('DR3L_HID', 'map3_s01.c:362'), ('DR1L_HID', 'map3_s01.c:360')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[0]",
+   "names": [
+    "DR1L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s01.c:360"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1L_HID', 'map3_s01.c:360')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[1]",
+   "names": [
+    "DR1R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s01.c:361"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1R_HID', 'map3_s01.c:361')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[2]",
+   "names": [
+    "DR3L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s01.c:362"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3L_HID', 'map3_s01.c:362')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[3]",
+   "names": [
+    "DR3R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s01.c:363"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3R_HID', 'map3_s01.c:363')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[4]",
+   "names": [
+    "DR2L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s01.c:364"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2L_HID', 'map3_s01.c:364')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[5]",
+   "names": [
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s01.c:365"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map3_s01.c:365')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s01.c:462"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s01.c:542"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP3_S03": [
+  {
+   "global": "g_WorldObject_Plate0",
+   "names": [
+    "PLATE_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:904"
+   ],
+   "add_src": [
+    "map3_s03.c:1071"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PLATE_HI', 'map3_s03.c:904')}"
+  },
+  {
+   "global": "g_WorldObject_Panel",
+   "names": [
+    "PANEL_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:906"
+   ],
+   "add_src": [
+    "map3_s03.c:1104"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PANEL_HI', 'map3_s03.c:906')}"
+  },
+  {
+   "global": "g_WorldObject_Blood0",
+   "names": [
+    "BLOOD_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:907"
+   ],
+   "add_src": [
+    "map3_s03.c:1140"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BLOOD_NE', 'map3_s03.c:907')}"
+  },
+  {
+   "global": "g_WorldObject_Lighter",
+   "names": [
+    "LIGHTER_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:908"
+   ],
+   "add_src": [
+    "map3_s03.c:1119"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('LIGHTER_', 'map3_s03.c:908')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:911"
+   ],
+   "add_src": [
+    "map3_s03.c:1145"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map3_s03.c:911')}"
+  },
+  {
+   "global": "g_WorldObject_Blood1",
+   "names": [
+    "BLOOD_HI"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s03.c:912"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('BLOOD_HI', 'map3_s03.c:912')}"
+  },
+  {
+   "global": "g_WorldObject_Dr",
+   "names": [
+    "DR1L_HID",
+    "DR1R_HID",
+    "DR3L_HID",
+    "DR3R_HID",
+    "DR2L_HID",
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:892",
+    "map3_s03.c:893",
+    "map3_s03.c:894",
+    "map3_s03.c:895",
+    "map3_s03.c:896",
+    "map3_s03.c:897"
+   ],
+   "add_src": [
+    "map3_s03.c:947"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map3_s03.c:897'), ('DR1L_HID', 'map3_s03.c:892'), ('DR3R_HID', 'map3_s03.c:895'), ('DR2L_HID', 'map3_s03.c:896'), ('DR3L_HID', 'map3_s03.c:894'), ('DR1R_HID', 'map3_s03.c:893')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[0]",
+   "names": [
+    "DR1L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s03.c:892"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1L_HID', 'map3_s03.c:892')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[1]",
+   "names": [
+    "DR1R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s03.c:893"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1R_HID', 'map3_s03.c:893')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[2]",
+   "names": [
+    "DR3L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s03.c:894"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3L_HID', 'map3_s03.c:894')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[3]",
+   "names": [
+    "DR3R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s03.c:895"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3R_HID', 'map3_s03.c:895')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[4]",
+   "names": [
+    "DR2L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s03.c:896"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2L_HID', 'map3_s03.c:896')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[5]",
+   "names": [
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s03.c:897"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map3_s03.c:897')}"
+  },
+  {
+   "global": "g_WorldObject_Plate1",
+   "names": [
+    "PLATE_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:905"
+   ],
+   "add_src": [
+    "map3_s03.c:1097"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PLATE_HI', 'map3_s03.c:905')}"
+  },
+  {
+   "global": "g_WorldObject_Alcohol",
+   "names": [
+    "ALCOHOL_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:909"
+   ],
+   "add_src": [
+    "map3_s03.c:1126"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ALCOHOL_', 'map3_s03.c:909')}"
+  },
+  {
+   "global": "g_WorldObject_Key",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:910"
+   ],
+   "add_src": [
+    "map3_s03.c:1133"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map3_s03.c:910')}"
+  },
+  {
+   "global": "g_WorldObject_Blood2",
+   "names": [
+    "BLOOD_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:913"
+   ],
+   "add_src": [
+    "map3_s03.c:1076"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BLOOD_HI', 'map3_s03.c:913')}"
+  },
+  {
+   "global": "g_WorldObject_Colors",
+   "names": [
+    "BLUE_HID",
+    "GREEN_HI",
+    "YELLOW_H",
+    "RED_HIDE"
+   ],
+   "poses": [],
+   "adds": 4,
+   "name_src": [
+    "map3_s03.c:899",
+    "map3_s03.c:900",
+    "map3_s03.c:901",
+    "map3_s03.c:902"
+   ],
+   "add_src": [
+    "map3_s03.c:977",
+    "map3_s03.c:1003",
+    "map3_s03.c:1029",
+    "map3_s03.c:1055"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GREEN_HI', 'map3_s03.c:900'), ('YELLOW_H', 'map3_s03.c:901'), ('BLUE_HID', 'map3_s03.c:899'), ('RED_HIDE', 'map3_s03.c:902')}"
+  },
+  {
+   "global": "g_WorldObject_Colors[0]",
+   "names": [
+    "BLUE_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:899"
+   ],
+   "add_src": [
+    "map3_s03.c:977"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BLUE_HID', 'map3_s03.c:899')}"
+  },
+  {
+   "global": "g_WorldObject_Colors[1]",
+   "names": [
+    "GREEN_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:900"
+   ],
+   "add_src": [
+    "map3_s03.c:1003"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GREEN_HI', 'map3_s03.c:900')}"
+  },
+  {
+   "global": "g_WorldObject_Colors[2]",
+   "names": [
+    "YELLOW_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:901"
+   ],
+   "add_src": [
+    "map3_s03.c:1029"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('YELLOW_H', 'map3_s03.c:901')}"
+  },
+  {
+   "global": "g_WorldObject_Colors[3]",
+   "names": [
+    "RED_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s03.c:902"
+   ],
+   "add_src": [
+    "map3_s03.c:1055"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('RED_HIDE', 'map3_s03.c:902')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s03.c:947"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit0",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s03.c:1170"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s03.c:1178"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s03.c:1186"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit1",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s03.c:1194"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s03.c:1202"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP3_S04": [
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s04_2.c:500"
+   ],
+   "add_src": [
+    "map3_s04_2.c:527"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map3_s04_2.c:500')}"
+  },
+  {
+   "global": "g_WorldObject_Plate",
+   "names": [
+    "PLATE_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s04_2.c:499"
+   ],
+   "add_src": [
+    "map3_s04_2.c:524"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PLATE_NE', 'map3_s04_2.c:499')}"
+  },
+  {
+   "global": "g_WorldObject_Dr",
+   "names": [
+    "DR1L_HID",
+    "DR1R_HID",
+    "DR3L_HID",
+    "DR3R_HID",
+    "DR2L_HID",
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s04_2.c:501",
+    "map3_s04_2.c:502",
+    "map3_s04_2.c:503",
+    "map3_s04_2.c:504",
+    "map3_s04_2.c:505",
+    "map3_s04_2.c:506"
+   ],
+   "add_src": [
+    "map3_s04_2.c:543"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map3_s04_2.c:506'), ('DR2L_HID', 'map3_s04_2.c:505'), ('DR1R_HID', 'map3_s04_2.c:502'), ('DR3L_HID', 'map3_s04_2.c:503'), ('DR1L_HID', 'map3_s04_2.c:501'), ('DR3R_HID', 'map3_s04_2.c:504')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[0]",
+   "names": [
+    "DR1L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s04_2.c:501"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1L_HID', 'map3_s04_2.c:501')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[1]",
+   "names": [
+    "DR1R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s04_2.c:502"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1R_HID', 'map3_s04_2.c:502')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[2]",
+   "names": [
+    "DR3L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s04_2.c:503"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3L_HID', 'map3_s04_2.c:503')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[3]",
+   "names": [
+    "DR3R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s04_2.c:504"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3R_HID', 'map3_s04_2.c:504')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[4]",
+   "names": [
+    "DR2L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s04_2.c:505"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2L_HID', 'map3_s04_2.c:505')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[5]",
+   "names": [
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s04_2.c:506"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map3_s04_2.c:506')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s04_2.c:543"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s04_2.c:595"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s04_2.c:603"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP3_S05": [
+  {
+   "global": "g_WorldObject7",
+   "names": [
+    "HAMMER_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s05.c:928"
+   ],
+   "add_src": [
+    "map3_s05.c:1020"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('HAMMER_H', 'map3_s05.c:928')}"
+  },
+  {
+   "global": "g_WorldObject2",
+   "names": [
+    "TAPE_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s05.c:929"
+   ],
+   "add_src": [
+    "map3_s05.c:974"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('TAPE_HID', 'map3_s05.c:929')}"
+  },
+  {
+   "global": "g_WorldObject3",
+   "names": [
+    "BED3_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s05.c:930"
+   ],
+   "add_src": [
+    "map3_s05.c:979"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BED3_HID', 'map3_s05.c:930')}"
+  },
+  {
+   "global": "g_WorldObject4",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s05.c:931"
+   ],
+   "add_src": [
+    "map3_s05.c:983"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map3_s05.c:931')}"
+  },
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "TANA_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s05.c:932"
+   ],
+   "add_src": [
+    "map3_s05.c:1000"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('TANA_HID', 'map3_s05.c:932')}"
+  },
+  {
+   "global": "g_WorldObject_Dr",
+   "names": [
+    "DR1L_HID",
+    "DR1R_HID",
+    "DR3L_HID",
+    "DR3R_HID",
+    "DR2L_HID",
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s05.c:947",
+    "map3_s05.c:948",
+    "map3_s05.c:949",
+    "map3_s05.c:950",
+    "map3_s05.c:951",
+    "map3_s05.c:952"
+   ],
+   "add_src": [
+    "map3_s05.c:1069"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map3_s05.c:952'), ('DR2L_HID', 'map3_s05.c:951'), ('DR3L_HID', 'map3_s05.c:949'), ('DR1R_HID', 'map3_s05.c:948'), ('DR1L_HID', 'map3_s05.c:947'), ('DR3R_HID', 'map3_s05.c:950')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[0]",
+   "names": [
+    "DR1L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s05.c:947"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1L_HID', 'map3_s05.c:947')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[1]",
+   "names": [
+    "DR1R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s05.c:948"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1R_HID', 'map3_s05.c:948')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[2]",
+   "names": [
+    "DR3L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s05.c:949"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3L_HID', 'map3_s05.c:949')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[3]",
+   "names": [
+    "DR3R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s05.c:950"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3R_HID', 'map3_s05.c:950')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[4]",
+   "names": [
+    "DR2L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s05.c:951"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2L_HID', 'map3_s05.c:951')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[5]",
+   "names": [
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map3_s05.c:952"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map3_s05.c:952')}"
+  },
+  {
+   "global": "g_WorldObject5",
+   "names": [
+    "DOR1_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s05.c:939"
+   ],
+   "add_src": [
+    "map3_s05.c:1007"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOR1_HID', 'map3_s05.c:939')}"
+  },
+  {
+   "global": "g_WorldObject6",
+   "names": [
+    "DOR2_HID"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map3_s05.c:940"
+   ],
+   "add_src": [
+    "map3_s05.c:1008",
+    "map3_s05.c:1012"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOR2_HID', 'map3_s05.c:940')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s05.c:1069"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AMPULE_N:g_WorldObjectPose_Ampoule",
+   "names": [
+    "AMPULE_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s05.c:1077"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s05.c:1085"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s05.c:1093"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map3_s05.c:1101"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP3_S06": [
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s06_2.c:412"
+   ],
+   "add_src": [
+    "map3_s06_2.c:425"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map3_s06_2.c:412')}"
+  },
+  {
+   "global": "g_WorldObject_Map",
+   "names": [
+    "MAP_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s06_2.c:413"
+   ],
+   "add_src": [
+    "map3_s06_2.c:429"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_HIDE', 'map3_s06_2.c:413')}"
+  },
+  {
+   "global": "g_WorldObject_Map2",
+   "names": [
+    "MAP2_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s06_2.c:414"
+   ],
+   "add_src": [
+    "map3_s06_2.c:433"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP2_HID', 'map3_s06_2.c:414')}"
+  },
+  {
+   "global": "g_WorldObject_Key",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s06_2.c:415"
+   ],
+   "add_src": [
+    "map3_s06_2.c:449"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map3_s06_2.c:415')}"
+  },
+  {
+   "global": "g_WorldObject_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map3_s06_2.c:416"
+   ],
+   "add_src": [
+    "map3_s06_2.c:438"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('AIDKIT_N', 'map3_s06_2.c:416')}"
+  }
+ ],
+ "MAP4_S01": [
+  {
+   "global": "WorldObject_D_800D7FF0",
+   "names": [
+    "MOV1_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s01_2.c:1299"
+   ],
+   "add_src": [
+    "map4_s01_2.c:1331"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MOV1_HID', 'map4_s01_2.c:1299')}"
+  },
+  {
+   "global": "WorldObject_D_800D8020",
+   "names": [
+    "MOV1_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s01_2.c:1300"
+   ],
+   "add_src": [
+    "map4_s01_2.c:1350"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MOV1_HID', 'map4_s01_2.c:1300')}"
+  },
+  {
+   "global": "WorldObject_D_800D80B0",
+   "names": [
+    "WALLX_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s01_2.c:1311"
+   ],
+   "add_src": [
+    "map4_s01_2.c:1336"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WALLX_HI', 'map4_s01_2.c:1311')}"
+  },
+  {
+   "global": "WorldObject_D_800D80E0",
+   "names": [
+    "CUBE90_H",
+    "CUBE9_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s01_2.c:1312",
+    "map4_s01_2.c:1313"
+   ],
+   "add_src": [
+    "map4_s01_2.c:1339"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CUBE9_HI', 'map4_s01_2.c:1313'), ('CUBE90_H', 'map4_s01_2.c:1312')}"
+  },
+  {
+   "global": "WorldObject_D_800D80E0[0]",
+   "names": [
+    "CUBE90_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map4_s01_2.c:1312"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('CUBE90_H', 'map4_s01_2.c:1312')}"
+  },
+  {
+   "global": "WorldObject_D_800D80E0[1]",
+   "names": [
+    "CUBE9_HI"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map4_s01_2.c:1313"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('CUBE9_HI', 'map4_s01_2.c:1313')}"
+  },
+  {
+   "global": "WorldObject_D_800D8050",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map4_s01_2.c:1307"
+   ],
+   "add_src": [
+    "map4_s01_2.c:1332",
+    "map4_s01_2.c:1356"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map4_s01_2.c:1307')}"
+  },
+  {
+   "global": "WorldObject_D_800D8070",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map4_s01_2.c:1309"
+   ]
+  },
+  {
+   "global": "WorldObject_D_800D8090",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map4_s01_2.c:1310"
+   ]
+  },
+  {
+   "global": "WorldObject_D_800D80E0[D_800D8018]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map4_s01_2.c:1339"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP4_S02": [
+  {
+   "global": "g_WorldObject_Kidn04",
+   "names": [
+    "KIDN04_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s02.c:54"
+   ],
+   "add_src": [
+    "map4_s02.c:89"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KIDN04_H', 'map4_s02.c:54')}"
+  },
+  {
+   "global": "g_WorldObject_Fan0",
+   "names": [
+    "FAN0_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s02.c:55"
+   ],
+   "add_src": [
+    "map4_s02.c:160"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FAN0_HID', 'map4_s02.c:55')}"
+  }
+ ],
+ "MAP4_S03": [
+  {
+   "global": "g_WorldObject_Fence",
+   "names": [
+    "FENCE_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s03.c:1638"
+   ],
+   "add_src": [
+    "map4_s03.c:1730"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FENCE_HI', 'map4_s03.c:1638')}"
+  },
+  {
+   "global": "g_WorldObject_Mal5_21",
+   "names": [
+    "MAL5_21_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s03.c:1639"
+   ],
+   "add_src": [
+    "map4_s03.c:1737"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAL5_21_', 'map4_s03.c:1639')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s03.c:1647"
+   ],
+   "add_src": [
+    "map4_s03.c:1681"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map4_s03.c:1647')}"
+  },
+  {
+   "global": "D_800E0698.objRef_238",
+   "names": [
+    "REF_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s03.c:425"
+   ],
+   "add_src": [
+    "map4_s03.c:552"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('REF_NEAR', 'map4_s03.c:425')}"
+  },
+  {
+   "global": "g_WorldObject_Mal6",
+   "names": [
+    "MAL6_27_",
+    "MAL6_28_"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map4_s03.c:1641",
+    "map4_s03.c:1642"
+   ],
+   "add_src": [
+    "map4_s03.c:1743",
+    "map4_s03.c:1748"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAL6_27_', 'map4_s03.c:1641'), ('MAL6_28_', 'map4_s03.c:1642')}"
+  },
+  {
+   "global": "g_WorldObject_Mal6[0]",
+   "names": [
+    "MAL6_27_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s03.c:1641"
+   ],
+   "add_src": [
+    "map4_s03.c:1743"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAL6_27_', 'map4_s03.c:1641')}"
+  },
+  {
+   "global": "g_WorldObject_Mal6[1]",
+   "names": [
+    "MAL6_28_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s03.c:1642"
+   ],
+   "add_src": [
+    "map4_s03.c:1748"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAL6_28_', 'map4_s03.c:1642')}"
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map4_s03.c:1756"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells0",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map4_s03.c:1764"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells1",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map4_s03.c:1772"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP4_S04": [
+  {
+   "global": "g_WorldObjectSavepad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s04_2.c:677"
+   ],
+   "add_src": [
+    "map4_s04_2.c:685"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map4_s04_2.c:677')}"
+  },
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "ISU_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s04_2.c:678"
+   ],
+   "add_src": [
+    "map4_s04_2.c:692"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ISU_HIDE', 'map4_s04_2.c:678')}"
+  }
+ ],
+ "MAP4_S05": [
+  {
+   "global": "g_WorldObject_Kidn04",
+   "names": [
+    "KIDN04_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s05.c:493"
+   ],
+   "add_src": [
+    "map4_s05.c:537"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KIDN04_H', 'map4_s05.c:493')}"
+  },
+  {
+   "global": "g_WorldObject_Kidn05",
+   "names": [
+    "KIDN05_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map4_s05.c:494"
+   ],
+   "add_src": [
+    "map4_s05.c:532"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KIDN05_H', 'map4_s05.c:494')}"
+  }
+ ],
+ "MAP5_S00": [
+  {
+   "global": "g_WorldObject_Map",
+   "names": [
+    "MAP_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s00.c:1249"
+   ],
+   "add_src": [
+    "map5_s00.c:1289"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAP_NEAR', 'map5_s00.c:1249')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad0",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s00.c:1252"
+   ],
+   "add_src": [
+    "map5_s00.c:1294"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map5_s00.c:1252')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad1",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s00.c:1253"
+   ],
+   "add_src": [
+    "map5_s00.c:1301"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map5_s00.c:1253')}"
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s00.c:1322"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s00.c:1330"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s00.c:1338"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s00.c:1346"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit0",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s00.c:1354"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit1",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s00.c:1362"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s00.c:1370"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s00.c:1378"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP5_S01": [
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "FOOK_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s01.c:1059"
+   ],
+   "add_src": [
+    "map5_s01.c:1092"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FOOK_HID', 'map5_s01.c:1059')}"
+  },
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "RSRMAP_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s01.c:1058"
+   ],
+   "add_src": [
+    "map5_s01.c:1084"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('RSRMAP_H', 'map5_s01.c:1058')}"
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells0",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s01.c:1100"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s01.c:1108"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s01.c:1116"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s01.c:1124"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells1",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s01.c:1132"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP5_S02": [
+  {
+   "global": "g_WorldObject_BDoor1",
+   "names": [
+    "BDOOR1_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s02_2.c:860"
+   ],
+   "add_src": [
+    "map5_s02_2.c:922"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BDOOR1_H', 'map5_s02_2.c:860')}"
+  },
+  {
+   "global": "g_WorldObject_Key",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s02_2.c:872"
+   ],
+   "add_src": [
+    "map5_s02_2.c:909"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map5_s02_2.c:872')}"
+  },
+  {
+   "global": "g_WorldObject_Daly",
+   "names": [
+    "DALY_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s02_2.c:873"
+   ],
+   "add_src": [
+    "map5_s02_2.c:923"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DALY_HID', 'map5_s02_2.c:873')}"
+  },
+  {
+   "global": "g_WorldObject_06LBag",
+   "names": [
+    "06LBAG_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s02_2.c:880"
+   ],
+   "add_src": [
+    "map5_s02_2.c:829"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('06LBAG_H', 'map5_s02_2.c:880')}"
+  },
+  {
+   "global": "g_WorldObject_Obj00",
+   "names": [
+    "OBJ00_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s02_2.c:881"
+   ],
+   "add_src": [
+    "map5_s02_2.c:932"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('OBJ00_HI', 'map5_s02_2.c:881')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s02_2.c:857"
+   ],
+   "add_src": [
+    "map5_s02_2.c:928"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map5_s02_2.c:857')}"
+  },
+  {
+   "global": "g_WorldObject_Box",
+   "names": [
+    "BOX091_H",
+    "BOX191_H",
+    "BOX092_H",
+    "BOX192_H"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map5_s02_2.c:862",
+    "map5_s02_2.c:863",
+    "map5_s02_2.c:867",
+    "map5_s02_2.c:868"
+   ],
+   "add_src": [
+    "map5_s02_2.c:899",
+    "map5_s02_2.c:900",
+    "map5_s02_2.c:904"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BOX091_H', 'map5_s02_2.c:862'), ('BOX092_H', 'map5_s02_2.c:867'), ('BOX191_H', 'map5_s02_2.c:863'), ('BOX192_H', 'map5_s02_2.c:868')}"
+  },
+  {
+   "global": "g_WorldObject_Box[0]",
+   "names": [
+    "BOX091_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map5_s02_2.c:862"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('BOX091_H', 'map5_s02_2.c:862')}"
+  },
+  {
+   "global": "g_WorldObject_Box[1]",
+   "names": [
+    "BOX191_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s02_2.c:863"
+   ],
+   "add_src": [
+    "map5_s02_2.c:900"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BOX191_H', 'map5_s02_2.c:863')}"
+  },
+  {
+   "global": "g_WorldObject_Box[2]",
+   "names": [
+    "BOX092_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s02_2.c:867"
+   ],
+   "add_src": [
+    "map5_s02_2.c:904"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BOX092_H', 'map5_s02_2.c:867')}"
+  },
+  {
+   "global": "g_WorldObject_Box[3]",
+   "names": [
+    "BOX192_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map5_s02_2.c:868"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('BOX192_H', 'map5_s02_2.c:868')}"
+  },
+  {
+   "global": "g_WorldObject_Drug",
+   "names": [
+    "DRUG_HID"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map5_s02_2.c:875"
+   ],
+   "add_src": [
+    "map5_s02_2.c:917",
+    "map5_s02_2.c:918",
+    "map5_s02_2.c:919"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DRUG_HID', 'map5_s02_2.c:875')}"
+  },
+  {
+   "global": "g_WorldObject_UnkPose0",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map5_s02_2.c:859"
+   ]
+  },
+  {
+   "global": "g_WorldObject_UnkPose1[0]",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map5_s02_2.c:877"
+   ]
+  },
+  {
+   "global": "g_WorldObject_UnkPose1[1]",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map5_s02_2.c:878"
+   ]
+  },
+  {
+   "global": "g_WorldObject_UnkPose1[2]",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map5_s02_2.c:879"
+   ]
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s02_2.c:940"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s02_2.c:948"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s02_2.c:956"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink2",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s02_2.c:964"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP5_S03": [
+  {
+   "global": "g_WorldObject_Mag",
+   "names": [
+    "MAG_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s03_2.c:713"
+   ],
+   "add_src": [
+    "map5_s03_2.c:753"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MAG_HIDE', 'map5_s03_2.c:713')}"
+  },
+  {
+   "global": "g_WorldObject_Movaches",
+   "names": [
+    "MOVACHES"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map5_s03_2.c:709"
+   ],
+   "add_src": [
+    "map5_s03_2.c:735"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MOVACHES', 'map5_s03_2.c:709')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map5_s03_2.c:710"
+   ],
+   "add_src": [
+    "map5_s03_2.c:744",
+    "map5_s03_2.c:749"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map5_s03_2.c:710')}"
+  },
+  {
+   "global": "g_WorldObjectPose_SavePad[0]",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map5_s03_2.c:711"
+   ]
+  },
+  {
+   "global": "g_WorldObjectPose_SavePad[1]",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map5_s03_2.c:712"
+   ]
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s03_2.c:761"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s03_2.c:769"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map5_s03_2.c:777"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP6_S00": [
+  {
+   "global": "g_WorldObject_Window",
+   "names": [
+    "WINDOW_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s00.c:381"
+   ],
+   "add_src": [
+    "map6_s00.c:441"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WINDOW_H', 'map6_s00.c:381')}"
+  },
+  {
+   "global": "g_WorldObject_DrOpen1",
+   "names": [
+    "DROPEN1_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s00.c:382"
+   ],
+   "add_src": [
+    "map6_s00.c:451"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DROPEN1_', 'map6_s00.c:382')}"
+  },
+  {
+   "global": "g_WorldObject_DrOpen2",
+   "names": [
+    "DROPEN2_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s00.c:383"
+   ],
+   "add_src": [
+    "map6_s00.c:452"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DROPEN2_', 'map6_s00.c:383')}"
+  },
+  {
+   "global": "g_WorldObject_DrClose",
+   "names": [
+    "DRCLOSE_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s00.c:384"
+   ],
+   "add_src": [
+    "map6_s00.c:458"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DRCLOSE_', 'map6_s00.c:384')}"
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s00.c:470"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s00.c:478"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s00.c:486"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP6_S01": [
+  {
+   "global": "D_800D5374",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s01_2.c:868"
+   ],
+   "add_src": [
+    "map6_s01_2.c:888"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map6_s01_2.c:868')}"
+  },
+  {
+   "global": "D_800D53A4[0]",
+   "names": [
+    "DOOR2_HI"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s01_2.c:869"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DOOR2_HI', 'map6_s01_2.c:869')}"
+  },
+  {
+   "global": "D_800D53A4",
+   "names": [
+    "DOOR2_HI",
+    "BRI3_HID",
+    "BAR1_HID",
+    "WID1_HID",
+    "WID2_HID",
+    "GLAS2_HI",
+    "RIGHT_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s01_2.c:869",
+    "map6_s01_2.c:870",
+    "map6_s01_2.c:871",
+    "map6_s01_2.c:872",
+    "map6_s01_2.c:873",
+    "map6_s01_2.c:874",
+    "map6_s01_2.c:875"
+   ],
+   "add_src": [
+    "map6_s01_2.c:894"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOOR2_HI', 'map6_s01_2.c:869'), ('WID2_HID', 'map6_s01_2.c:873'), ('BRI3_HID', 'map6_s01_2.c:870'), ('WID1_HID', 'map6_s01_2.c:872'), ('BAR1_HID', 'map6_s01_2.c:871'), ('RIGHT_HI', 'map6_s01_2.c:875'), ('GLAS2_HI', 'map6_s01_2.c:874')}"
+  },
+  {
+   "global": "D_800D53A4[1]",
+   "names": [
+    "BRI3_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s01_2.c:870"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('BRI3_HID', 'map6_s01_2.c:870')}"
+  },
+  {
+   "global": "D_800D53A4[2]",
+   "names": [
+    "BAR1_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s01_2.c:871"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('BAR1_HID', 'map6_s01_2.c:871')}"
+  },
+  {
+   "global": "D_800D53A4[3]",
+   "names": [
+    "WID1_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s01_2.c:872"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WID1_HID', 'map6_s01_2.c:872')}"
+  },
+  {
+   "global": "D_800D53A4[4]",
+   "names": [
+    "WID2_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s01_2.c:873"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('WID2_HID', 'map6_s01_2.c:873')}"
+  },
+  {
+   "global": "D_800D53A4[5]",
+   "names": [
+    "GLAS2_HI"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s01_2.c:874"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('GLAS2_HI', 'map6_s01_2.c:874')}"
+  },
+  {
+   "global": "D_800D53A4[6]",
+   "names": [
+    "RIGHT_HI"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s01_2.c:875"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('RIGHT_HI', 'map6_s01_2.c:875')}"
+  },
+  {
+   "global": "D_800D53A4[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s01_2.c:894"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s01_2.c:903"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s01_2.c:911"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s01_2.c:919"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP6_S02": [
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s02_2.c:1075"
+   ],
+   "add_src": [
+    "map6_s02_2.c:1102"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map6_s02_2.c:1075')}"
+  }
+ ],
+ "MAP6_S03": [
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "SITAI_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s03.c:202"
+   ],
+   "add_src": [
+    "map6_s03.c:335"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SITAI_NE', 'map6_s03.c:202')}"
+  },
+  {
+   "global": "g_WorldObject2",
+   "names": [
+    "MP_DRNBK"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s03.c:203"
+   ],
+   "add_src": [
+    "map6_s03.c:342"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MP_DRNBK', 'map6_s03.c:203')}"
+  },
+  {
+   "global": "g_WorldObject0[0]",
+   "names": [
+    "YUKABFO1"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s03.c:198"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('YUKABFO1', 'map6_s03.c:198')}"
+  },
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "YUKABFO1",
+    "YUKAAFT1"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s03.c:198",
+    "map6_s03.c:199"
+   ],
+   "add_src": [
+    "map6_s03.c:252"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('YUKAAFT1', 'map6_s03.c:199'), ('YUKABFO1', 'map6_s03.c:198')}"
+  },
+  {
+   "global": "g_WorldObject0[1]",
+   "names": [
+    "YUKAAFT1"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s03.c:199"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('YUKAAFT1', 'map6_s03.c:199')}"
+  },
+  {
+   "global": "g_WorldObject0[temp_s0]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s03.c:252"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s03.c:373"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s03.c:381"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s03.c:389"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP6_S04": [
+  {
+   "global": "g_WorldObject9",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3443"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3490"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map6_s04_2.c:3443')}"
+  },
+  {
+   "global": "g_WorldObject0[0]",
+   "names": [
+    "UMA1_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3426"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('UMA1_HID', 'map6_s04_2.c:3426')}"
+  },
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "UMA1_HID",
+    "UMA2_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3426",
+    "map6_s04_2.c:3427"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3638"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('UMA1_HID', 'map6_s04_2.c:3426'), ('UMA2_HID', 'map6_s04_2.c:3427')}"
+  },
+  {
+   "global": "g_WorldObject0[1]",
+   "names": [
+    "UMA2_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3427"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('UMA2_HID', 'map6_s04_2.c:3427')}"
+  },
+  {
+   "global": "g_WorldObject1[0]",
+   "names": [
+    "MGR_KOYA"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3428"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('MGR_KOYA', 'map6_s04_2.c:3428')}"
+  },
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "MGR_KOYA",
+    "MGR_STR_",
+    "SAKU2_BA"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map6_s04_2.c:3428",
+    "map6_s04_2.c:3429",
+    "map6_s04_2.c:3430"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3657",
+    "map6_s04_2.c:3661",
+    "map6_s04_2.c:3688"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MGR_STR_', 'map6_s04_2.c:3429'), ('SAKU2_BA', 'map6_s04_2.c:3430'), ('MGR_KOYA', 'map6_s04_2.c:3428')}"
+  },
+  {
+   "global": "g_WorldObject1[1]",
+   "names": [
+    "MGR_STR_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3429"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3661"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('MGR_STR_', 'map6_s04_2.c:3429')}"
+  },
+  {
+   "global": "g_WorldObject1[2]",
+   "names": [
+    "SAKU2_BA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3430"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3688"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SAKU2_BA', 'map6_s04_2.c:3430')}"
+  },
+  {
+   "global": "g_WorldObject2",
+   "names": [
+    "SAK_POL_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3431"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3684"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SAK_POL_', 'map6_s04_2.c:3431')}"
+  },
+  {
+   "global": "g_WorldObject3",
+   "names": [
+    "ROT_POL2"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3432"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('ROT_POL2', 'map6_s04_2.c:3432')}"
+  },
+  {
+   "global": "g_WorldObject4",
+   "names": [
+    "MGR_DRL_",
+    "DRL2_ILI"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map6_s04_2.c:3433",
+    "map6_s04_2.c:3434"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3712",
+    "map6_s04_2.c:3713"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DRL2_ILI', 'map6_s04_2.c:3434'), ('MGR_DRL_', 'map6_s04_2.c:3433')}"
+  },
+  {
+   "global": "g_WorldObject4[0]",
+   "names": [
+    "MGR_DRL_"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3433"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('MGR_DRL_', 'map6_s04_2.c:3433')}"
+  },
+  {
+   "global": "g_WorldObject4[1]",
+   "names": [
+    "DRL2_ILI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3434"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3713"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DRL2_ILI', 'map6_s04_2.c:3434')}"
+  },
+  {
+   "global": "g_WorldObject5",
+   "names": [
+    "CHAIR_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3435"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3727"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIR_HI', 'map6_s04_2.c:3435')}"
+  },
+  {
+   "global": "g_WorldObject6",
+   "names": [
+    "FW1_BACK",
+    "FW2_BACK",
+    "FW3WIR_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3436",
+    "map6_s04_2.c:3437",
+    "map6_s04_2.c:3438"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3823"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FW3WIR_H', 'map6_s04_2.c:3438'), ('FW1_BACK', 'map6_s04_2.c:3436'), ('FW2_BACK', 'map6_s04_2.c:3437')}"
+  },
+  {
+   "global": "g_WorldObject6[0]",
+   "names": [
+    "FW1_BACK"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3436"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('FW1_BACK', 'map6_s04_2.c:3436')}"
+  },
+  {
+   "global": "g_WorldObject6[1]",
+   "names": [
+    "FW2_BACK"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3437"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('FW2_BACK', 'map6_s04_2.c:3437')}"
+  },
+  {
+   "global": "g_WorldObject6[2]",
+   "names": [
+    "FW3WIR_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3438"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('FW3WIR_H', 'map6_s04_2.c:3438')}"
+  },
+  {
+   "global": "g_WorldObject7[0]",
+   "names": [
+    "FWBOX1_B"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3439"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('FWBOX1_B', 'map6_s04_2.c:3439')}"
+  },
+  {
+   "global": "g_WorldObject7",
+   "names": [
+    "FWBOX1_B",
+    "FWBOX2_B"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3439",
+    "map6_s04_2.c:3440"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3838"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FWBOX1_B', 'map6_s04_2.c:3439'), ('FWBOX2_B', 'map6_s04_2.c:3440')}"
+  },
+  {
+   "global": "g_WorldObject7[1]",
+   "names": [
+    "FWBOX2_B"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map6_s04_2.c:3440"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('FWBOX2_B', 'map6_s04_2.c:3440')}"
+  },
+  {
+   "global": "g_WorldObject8",
+   "names": [
+    "WHEEL_BA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map6_s04_2.c:3441"
+   ],
+   "add_src": [
+    "map6_s04_2.c:3870"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WHEEL_BA', 'map6_s04_2.c:3441')}"
+  },
+  {
+   "global": "g_WorldObject_SFlauros",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s04_2.c:3512"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "g_WorldObject0[var_a0_2]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s04_2.c:3638"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "g_WorldObject6[j]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s04_2.c:3823"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "g_WorldObject7[(D_800EBB34 + i) & 1]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map6_s04_2.c:3838"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP7_S00": [
+  {
+   "global": "g_WorldObject1",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s00_2.c:699"
+   ],
+   "add_src": [
+    "map7_s00_2.c:736"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map7_s00_2.c:699')}"
+  },
+  {
+   "global": "g_WorldObject0[0]",
+   "names": [
+    "DR3R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s00_2.c:685"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3R_HID', 'map7_s00_2.c:685')}"
+  },
+  {
+   "global": "g_WorldObject0",
+   "names": [
+    "DR3R_HID",
+    "DR3L_HID",
+    "DR1R_HID",
+    "DR1L_HID",
+    "DR2R_HID",
+    "DR2L_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s00_2.c:685",
+    "map7_s00_2.c:686",
+    "map7_s00_2.c:687",
+    "map7_s00_2.c:688",
+    "map7_s00_2.c:689",
+    "map7_s00_2.c:690"
+   ],
+   "add_src": [
+    "map7_s00_2.c:728"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DR3R_HID', 'map7_s00_2.c:685'), ('DR1L_HID', 'map7_s00_2.c:688'), ('DR2R_HID', 'map7_s00_2.c:689'), ('DR3L_HID', 'map7_s00_2.c:686'), ('DR1R_HID', 'map7_s00_2.c:687'), ('DR2L_HID', 'map7_s00_2.c:690')}"
+  },
+  {
+   "global": "g_WorldObject0[1]",
+   "names": [
+    "DR3L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s00_2.c:686"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3L_HID', 'map7_s00_2.c:686')}"
+  },
+  {
+   "global": "g_WorldObject0[2]",
+   "names": [
+    "DR1R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s00_2.c:687"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1R_HID', 'map7_s00_2.c:687')}"
+  },
+  {
+   "global": "g_WorldObject0[3]",
+   "names": [
+    "DR1L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s00_2.c:688"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1L_HID', 'map7_s00_2.c:688')}"
+  },
+  {
+   "global": "g_WorldObject0[4]",
+   "names": [
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s00_2.c:689"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map7_s00_2.c:689')}"
+  },
+  {
+   "global": "g_WorldObject0[5]",
+   "names": [
+    "DR2L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s00_2.c:690"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2L_HID', 'map7_s00_2.c:690')}"
+  },
+  {
+   "global": "g_WorldObject0[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s00_2.c:728"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP7_S01": [
+  {
+   "global": "g_WorldObject_Diary",
+   "names": [
+    "DIARY_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2112"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2227"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DIARY_HI', 'map7_s01_2.c:2112')}"
+  },
+  {
+   "global": "g_WorldObject_Key0",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2126"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2301"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map7_s01_2.c:2126')}"
+  },
+  {
+   "global": "g_WorldObject_Camera",
+   "names": [
+    "CAMERA_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2144"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2427"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CAMERA_H', 'map7_s01_2.c:2144')}"
+  },
+  {
+   "global": "g_WorldObject_Stone0",
+   "names": [
+    "STONE3_H",
+    "STONE1_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2148",
+    "map7_s01_2.c:2152"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2435"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('STONE3_H', 'map7_s01_2.c:2148'), ('STONE1_H', 'map7_s01_2.c:2152')}"
+  },
+  {
+   "global": "g_WorldObject_Door",
+   "names": [
+    "DOOR_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2155"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2442"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOOR_HID', 'map7_s01_2.c:2155')}"
+  },
+  {
+   "global": "g_WorldObject_Ring",
+   "names": [
+    "RING_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2156"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2456"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('RING_NEA', 'map7_s01_2.c:2156')}"
+  },
+  {
+   "global": "g_WorldObject_Gofu_B",
+   "names": [
+    "GOFU_B_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2157"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2460"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFU_B_H', 'map7_s01_2.c:2157')}"
+  },
+  {
+   "global": "g_WorldObject_Ana",
+   "names": [
+    "ANA_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2171"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2472"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ANA_HIDE', 'map7_s01_2.c:2171')}"
+  },
+  {
+   "global": "g_WorldObject_Stone1",
+   "names": [
+    "STONE_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2172"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2468"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('STONE_HI', 'map7_s01_2.c:2172')}"
+  },
+  {
+   "global": "g_WorldObject_Window",
+   "names": [
+    "WINDOW_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2173"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2482"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WINDOW_H', 'map7_s01_2.c:2173')}"
+  },
+  {
+   "global": "g_WorldObject_Gofu",
+   "names": [
+    "GOFU_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2127"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2359"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFU_HID', 'map7_s01_2.c:2127')}"
+  },
+  {
+   "global": "g_WorldObject_Key1",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2128"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2366"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map7_s01_2.c:2128')}"
+  },
+  {
+   "global": "g_WorldObject_Penchi",
+   "names": [
+    "PENCHI_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2129"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2373"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PENCHI_H', 'map7_s01_2.c:2129')}"
+  },
+  {
+   "global": "g_WorldObject_Driver",
+   "names": [
+    "DRIVER_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2130"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2377"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DRIVER_H', 'map7_s01_2.c:2130')}"
+  },
+  {
+   "global": "g_WorldObject_Zukan",
+   "names": [
+    "ZUKAN_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2131"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2383"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ZUKAN_HI', 'map7_s01_2.c:2131')}"
+  },
+  {
+   "global": "g_WorldObject_Scrap",
+   "names": [
+    "SCRAP_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2132"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2387"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SCRAP_HI', 'map7_s01_2.c:2132')}"
+  },
+  {
+   "global": "g_WorldObject_Kubomi",
+   "names": [
+    "KUBOMI_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2174"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2438"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KUBOMI_H', 'map7_s01_2.c:2174')}"
+  },
+  {
+   "global": "g_WorldObject_Dr",
+   "names": [
+    "DR1L_HID",
+    "DR1R_HID",
+    "DR3L_HID",
+    "DR3R_HID",
+    "DR2L_HID",
+    "DR2R_HID",
+    "DR1L_HID",
+    "DR1R_HID",
+    "DR3L_HID",
+    "DR3R_HID",
+    "DR2L_HID",
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2178",
+    "map7_s01_2.c:2179",
+    "map7_s01_2.c:2180",
+    "map7_s01_2.c:2181",
+    "map7_s01_2.c:2182",
+    "map7_s01_2.c:2183",
+    "map7_s01_2.c:2187",
+    "map7_s01_2.c:2188",
+    "map7_s01_2.c:2189",
+    "map7_s01_2.c:2190",
+    "map7_s01_2.c:2191",
+    "map7_s01_2.c:2192"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2449"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map7_s01_2.c:2183'), ('DR1R_HID', 'map7_s01_2.c:2179'), ('DR2L_HID', 'map7_s01_2.c:2191'), ('DR2R_HID', 'map7_s01_2.c:2192'), ('DR3L_HID', 'map7_s01_2.c:2180'), ('DR3R_HID', 'map7_s01_2.c:2190'), ('DR2L_HID', 'map7_s01_2.c:2182'), ('DR3R_HID', 'map7_s01_2.c:2181'), ('DR1R_HID', 'map7_s01_2.c:2188'), ('DR3L_HID', 'map7_s01_2.c:2189'), ('DR1L_HID', 'map7_s01_2.c:2187'), ('DR1L_HID', 'map7_s01_2.c:2178')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[0]",
+   "names": [
+    "DR1L_HID",
+    "DR1L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s01_2.c:2178",
+    "map7_s01_2.c:2187"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1L_HID', 'map7_s01_2.c:2187'), ('DR1L_HID', 'map7_s01_2.c:2178')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[1]",
+   "names": [
+    "DR1R_HID",
+    "DR1R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s01_2.c:2179",
+    "map7_s01_2.c:2188"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1R_HID', 'map7_s01_2.c:2188'), ('DR1R_HID', 'map7_s01_2.c:2179')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[2]",
+   "names": [
+    "DR3L_HID",
+    "DR3L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s01_2.c:2180",
+    "map7_s01_2.c:2189"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3L_HID', 'map7_s01_2.c:2189'), ('DR3L_HID', 'map7_s01_2.c:2180')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[3]",
+   "names": [
+    "DR3R_HID",
+    "DR3R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s01_2.c:2181",
+    "map7_s01_2.c:2190"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3R_HID', 'map7_s01_2.c:2181'), ('DR3R_HID', 'map7_s01_2.c:2190')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[4]",
+   "names": [
+    "DR2L_HID",
+    "DR2L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s01_2.c:2182",
+    "map7_s01_2.c:2191"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2L_HID', 'map7_s01_2.c:2191'), ('DR2L_HID', 'map7_s01_2.c:2182')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[5]",
+   "names": [
+    "DR2R_HID",
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s01_2.c:2183",
+    "map7_s01_2.c:2192"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map7_s01_2.c:2192'), ('DR2R_HID', 'map7_s01_2.c:2183')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2113"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2492"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map7_s01_2.c:2113')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaR[0]",
+   "names": [
+    "KAIGAR_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s01_2.c:2115"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAR_H', 'map7_s01_2.c:2115')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaR",
+   "names": [
+    "KAIGAR_H",
+    "KAIGAR2_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2115",
+    "map7_s01_2.c:2116"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2335"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAR_H', 'map7_s01_2.c:2115'), ('KAIGAR2_', 'map7_s01_2.c:2116')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaR[1]",
+   "names": [
+    "KAIGAR2_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2116"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2335"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAR2_', 'map7_s01_2.c:2116')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaL[0]",
+   "names": [
+    "KAIGAL_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s01_2.c:2120"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAL_H', 'map7_s01_2.c:2120')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaL",
+   "names": [
+    "KAIGAL_H",
+    "KAIGAL2_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2120",
+    "map7_s01_2.c:2121"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2342"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAL2_', 'map7_s01_2.c:2121'), ('KAIGAL_H', 'map7_s01_2.c:2120')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaL[1]",
+   "names": [
+    "KAIGAL2_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2121"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2342"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAL2_', 'map7_s01_2.c:2121')}"
+  },
+  {
+   "global": "g_WorldObject_Key2",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2134"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2396"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map7_s01_2.c:2134')}"
+  },
+  {
+   "global": "g_WorldObject_Futa",
+   "names": [
+    "FUTA1_HI",
+    "FUTA2_HI"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map7_s01_2.c:2135",
+    "map7_s01_2.c:2136"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2399",
+    "map7_s01_2.c:2403"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FUTA2_HI', 'map7_s01_2.c:2136'), ('FUTA1_HI', 'map7_s01_2.c:2135')}"
+  },
+  {
+   "global": "g_WorldObject_Futa[0]",
+   "names": [
+    "FUTA1_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2135"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2403"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FUTA1_HI', 'map7_s01_2.c:2135')}"
+  },
+  {
+   "global": "g_WorldObject_Futa[1]",
+   "names": [
+    "FUTA2_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2136"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2399"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FUTA2_HI', 'map7_s01_2.c:2136')}"
+  },
+  {
+   "global": "g_WorldObject_Key1_2",
+   "names": [
+    "KEY1_HID",
+    "KEY2_HID"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map7_s01_2.c:2140",
+    "map7_s01_2.c:2141"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2348",
+    "map7_s01_2.c:2352"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY2_HID', 'map7_s01_2.c:2141'), ('KEY1_HID', 'map7_s01_2.c:2140')}"
+  },
+  {
+   "global": "g_WorldObject_Key1_2[0]",
+   "names": [
+    "KEY1_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2140"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2348"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY1_HID', 'map7_s01_2.c:2140')}"
+  },
+  {
+   "global": "g_WorldObject_Key1_2[1]",
+   "names": [
+    "KEY2_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s01_2.c:2141"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2352"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY2_HID', 'map7_s01_2.c:2141')}"
+  },
+  {
+   "global": "g_WorldObject_KeyX1",
+   "names": [
+    "KEYX1_HI"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map7_s01_2.c:2161"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2477",
+    "map7_s01_2.c:2486"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEYX1_HI', 'map7_s01_2.c:2161')}"
+  },
+  {
+   "global": "g_WorldObject_KeyX2",
+   "names": [
+    "KEYX2_HI"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map7_s01_2.c:2166"
+   ],
+   "add_src": [
+    "map7_s01_2.c:2478",
+    "map7_s01_2.c:2489"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEYX2_HI', 'map7_s01_2.c:2166')}"
+  },
+  {
+   "global": "g_WorldObject_UnkPose0",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map7_s01_2.c:2114"
+   ]
+  },
+  {
+   "global": "g_WorldObject_UnkPose1",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map7_s01_2.c:2138"
+   ]
+  },
+  {
+   "global": "g_WorldObject_UnkPose2",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map7_s01_2.c:2143"
+   ]
+  },
+  {
+   "global": "g_WorldObject_Dr[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s01_2.c:2449"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s01_2.c:2503"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s01_2.c:2511"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s01_2.c:2519"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s01_2.c:2527"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s01_2.c:2535"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s01_2.c:2543"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets2",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s01_2.c:2551"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s01_2.c:2559"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP7_S02": [
+  {
+   "global": "g_WorldObject_Diary",
+   "names": [
+    "DIARY_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3407"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3512"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DIARY_HI', 'map7_s02_2.c:3407')}"
+  },
+  {
+   "global": "g_WorldObject_Bed3",
+   "names": [
+    "BED3_HID"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map7_s02_2.c:3420"
+   ],
+   "add_src": [
+    "map7_s02_2.c:1943",
+    "map7_s02_2.c:3531"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BED3_HID', 'map7_s02_2.c:3420')}"
+  },
+  {
+   "global": "g_WorldObject_Dor[0]",
+   "names": [
+    "DOR1_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3425"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DOR1_HID', 'map7_s02_2.c:3425')}"
+  },
+  {
+   "global": "g_WorldObject_Dor",
+   "names": [
+    "DOR1_HID",
+    "DOR2_HID",
+    "DOR3_HID",
+    "DOR4_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3425",
+    "map7_s02_2.c:3426",
+    "map7_s02_2.c:3427",
+    "map7_s02_2.c:3428"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3552"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOR3_HID', 'map7_s02_2.c:3427'), ('DOR4_HID', 'map7_s02_2.c:3428'), ('DOR2_HID', 'map7_s02_2.c:3426'), ('DOR1_HID', 'map7_s02_2.c:3425')}"
+  },
+  {
+   "global": "g_WorldObject_Dor[1]",
+   "names": [
+    "DOR2_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3426"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DOR2_HID', 'map7_s02_2.c:3426')}"
+  },
+  {
+   "global": "g_WorldObject_Dor[2]",
+   "names": [
+    "DOR3_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3427"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DOR3_HID', 'map7_s02_2.c:3427')}"
+  },
+  {
+   "global": "g_WorldObject_Dor[3]",
+   "names": [
+    "DOR4_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3428"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DOR4_HID', 'map7_s02_2.c:3428')}"
+  },
+  {
+   "global": "g_WorldObject_Jelly",
+   "names": [
+    "JELLY_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3432"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3596"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('JELLY_NE', 'map7_s02_2.c:3432')}"
+  },
+  {
+   "global": "g_WorldObject_Key0",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3448"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3600"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map7_s02_2.c:3448')}"
+  },
+  {
+   "global": "g_WorldObject_Camera",
+   "names": [
+    "CAMERA_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3461"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3673"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CAMERA_H', 'map7_s02_2.c:3461')}"
+  },
+  {
+   "global": "g_WorldObject_Door",
+   "names": [
+    "DOOR_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3462"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3678"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOOR_HID', 'map7_s02_2.c:3462')}"
+  },
+  {
+   "global": "g_WorldObject_Ring",
+   "names": [
+    "RING_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3463"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3692"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('RING_NEA', 'map7_s02_2.c:3463')}"
+  },
+  {
+   "global": "g_WorldObject_Gofu_B",
+   "names": [
+    "GOFU_B_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3464"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3696"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFU_B_H', 'map7_s02_2.c:3464')}"
+  },
+  {
+   "global": "g_WorldObject_GofuA[0]",
+   "names": [
+    "GOFUA_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3473"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3703"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFUA_HI', 'map7_s02_2.c:3473')}"
+  },
+  {
+   "global": "g_WorldObject_GofuA",
+   "names": [
+    "GOFUA_HI",
+    "GOFUB_HI",
+    "GOFUC_HI",
+    "GOFUD_HI",
+    "GOFUE_HI"
+   ],
+   "poses": [],
+   "adds": 5,
+   "name_src": [
+    "map7_s02_2.c:3473",
+    "map7_s02_2.c:3474",
+    "map7_s02_2.c:3475",
+    "map7_s02_2.c:3476",
+    "map7_s02_2.c:3477"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3703",
+    "map7_s02_2.c:3708",
+    "map7_s02_2.c:3713",
+    "map7_s02_2.c:3718",
+    "map7_s02_2.c:3723"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFUE_HI', 'map7_s02_2.c:3477'), ('GOFUD_HI', 'map7_s02_2.c:3476'), ('GOFUB_HI', 'map7_s02_2.c:3474'), ('GOFUA_HI', 'map7_s02_2.c:3473'), ('GOFUC_HI', 'map7_s02_2.c:3475')}"
+  },
+  {
+   "global": "g_WorldObject_GofuA[1]",
+   "names": [
+    "GOFUB_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3474"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3708"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFUB_HI', 'map7_s02_2.c:3474')}"
+  },
+  {
+   "global": "g_WorldObject_GofuA[2]",
+   "names": [
+    "GOFUC_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3475"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3713"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFUC_HI', 'map7_s02_2.c:3475')}"
+  },
+  {
+   "global": "g_WorldObject_GofuA[3]",
+   "names": [
+    "GOFUD_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3476"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3718"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFUD_HI', 'map7_s02_2.c:3476')}"
+  },
+  {
+   "global": "g_WorldObject_GofuA[4]",
+   "names": [
+    "GOFUE_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3477"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3723"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFUE_HI', 'map7_s02_2.c:3477')}"
+  },
+  {
+   "global": "g_WorldObject_KeyX2",
+   "names": [
+    "KEYX2_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3478"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3525"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEYX2_HI', 'map7_s02_2.c:3478')}"
+  },
+  {
+   "global": "g_WorldObject_Stone",
+   "names": [
+    "STONE_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3479"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3522"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('STONE_HI', 'map7_s02_2.c:3479')}"
+  },
+  {
+   "global": "g_WorldObject_Window",
+   "names": [
+    "WINDOW_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3480"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3523"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WINDOW_H', 'map7_s02_2.c:3480')}"
+  },
+  {
+   "global": "g_WorldObject_Cover",
+   "names": [
+    "COVER_HI"
+   ],
+   "poses": [],
+   "adds": 3,
+   "name_src": [
+    "map7_s02_2.c:3421"
+   ],
+   "add_src": [
+    "map7_s02_2.c:1862",
+    "map7_s02_2.c:1867",
+    "map7_s02_2.c:1871"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('COVER_HI', 'map7_s02_2.c:3421')}"
+  },
+  {
+   "global": "g_WorldObject_Ank",
+   "names": [
+    "ANK_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3422"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3542"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ANK_HIDE', 'map7_s02_2.c:3422')}"
+  },
+  {
+   "global": "g_WorldObject_Ref",
+   "names": [
+    "REF1_HID",
+    "REF2_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3423",
+    "map7_s02_2.c:3424"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3549"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('REF1_HID', 'map7_s02_2.c:3423'), ('REF2_HID', 'map7_s02_2.c:3424')}"
+  },
+  {
+   "global": "g_WorldObject_Ref[0]",
+   "names": [
+    "REF1_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3423"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('REF1_HID', 'map7_s02_2.c:3423')}"
+  },
+  {
+   "global": "g_WorldObject_Ref[1]",
+   "names": [
+    "REF2_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3424"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3549"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('REF2_HID', 'map7_s02_2.c:3424')}"
+  },
+  {
+   "global": "g_WorldObject_Chain1",
+   "names": [
+    "CHAIN1_N",
+    "CHAIN1_H"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map7_s02_2.c:3429",
+    "map7_s02_2.c:3430"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3566",
+    "map7_s02_2.c:3570"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN1_H', 'map7_s02_2.c:3430'), ('CHAIN1_N', 'map7_s02_2.c:3429')}"
+  },
+  {
+   "global": "g_WorldObject_Chain1[0]",
+   "names": [
+    "CHAIN1_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3429"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3570"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN1_N', 'map7_s02_2.c:3429')}"
+  },
+  {
+   "global": "g_WorldObject_Chain1[1]",
+   "names": [
+    "CHAIN1_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3430"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3566"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('CHAIN1_H', 'map7_s02_2.c:3430')}"
+  },
+  {
+   "global": "g_WorldObject_Sword",
+   "names": [
+    "SWORD_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3431"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3560"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SWORD_HI', 'map7_s02_2.c:3431')}"
+  },
+  {
+   "global": "g_WorldObject_Wall9",
+   "names": [
+    "WALL9_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3449"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3607"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('WALL9_HI', 'map7_s02_2.c:3449')}"
+  },
+  {
+   "global": "g_WorldObject_Door9",
+   "names": [
+    "DOOR9_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3450"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3608"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DOOR9_HI', 'map7_s02_2.c:3450')}"
+  },
+  {
+   "global": "g_WorldObject_Gofu",
+   "names": [
+    "GOFU_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3451"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3615"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('GOFU_HID', 'map7_s02_2.c:3451')}"
+  },
+  {
+   "global": "g_WorldObject_Driver",
+   "names": [
+    "DRIVER_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3452"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3622"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DRIVER_H', 'map7_s02_2.c:3452')}"
+  },
+  {
+   "global": "g_WorldObject_Zukan",
+   "names": [
+    "ZUKAN_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3453"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3627"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('ZUKAN_HI', 'map7_s02_2.c:3453')}"
+  },
+  {
+   "global": "g_WorldObject_Scrap",
+   "names": [
+    "SCRAP_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3454"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3630"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('SCRAP_HI', 'map7_s02_2.c:3454')}"
+  },
+  {
+   "global": "g_WorldObject_Dr",
+   "names": [
+    "DR1L_HID",
+    "DR1R_HID",
+    "DR3L_HID",
+    "DR3R_HID",
+    "DR2L_HID",
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3465",
+    "map7_s02_2.c:3466",
+    "map7_s02_2.c:3467",
+    "map7_s02_2.c:3468",
+    "map7_s02_2.c:3469",
+    "map7_s02_2.c:3470"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3685"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('DR3L_HID', 'map7_s02_2.c:3467'), ('DR2L_HID', 'map7_s02_2.c:3469'), ('DR1L_HID', 'map7_s02_2.c:3465'), ('DR3R_HID', 'map7_s02_2.c:3468'), ('DR2R_HID', 'map7_s02_2.c:3470'), ('DR1R_HID', 'map7_s02_2.c:3466')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[0]",
+   "names": [
+    "DR1L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3465"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1L_HID', 'map7_s02_2.c:3465')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[1]",
+   "names": [
+    "DR1R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3466"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR1R_HID', 'map7_s02_2.c:3466')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[2]",
+   "names": [
+    "DR3L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3467"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3L_HID', 'map7_s02_2.c:3467')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[3]",
+   "names": [
+    "DR3R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3468"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR3R_HID', 'map7_s02_2.c:3468')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[4]",
+   "names": [
+    "DR2L_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3469"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2L_HID', 'map7_s02_2.c:3469')}"
+  },
+  {
+   "global": "g_WorldObject_Dr[5]",
+   "names": [
+    "DR2R_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3470"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('DR2R_HID', 'map7_s02_2.c:3470')}"
+  },
+  {
+   "global": "g_WorldObject_Mov1",
+   "names": [
+    "MOV1_HID"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3471"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('MOV1_HID', 'map7_s02_2.c:3471')}"
+  },
+  {
+   "global": "g_WorldObject_Key2",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3472"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3534"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map7_s02_2.c:3472')}"
+  },
+  {
+   "global": "g_WorldObject_Kubomi",
+   "names": [
+    "KUBOMI_H"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3481"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3667"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KUBOMI_H', 'map7_s02_2.c:3481')}"
+  },
+  {
+   "global": "g_WorldObject_SavePad",
+   "names": [
+    "PAD_NEAR"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map7_s02_2.c:3408"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3524",
+    "map7_s02_2.c:3726"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('PAD_NEAR', 'map7_s02_2.c:3408')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaR[0]",
+   "names": [
+    "KAIGAR_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3411"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAR_H', 'map7_s02_2.c:3411')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaR",
+   "names": [
+    "KAIGAR_H",
+    "KAIGAR2_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3411",
+    "map7_s02_2.c:3412"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3517"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAR_H', 'map7_s02_2.c:3411'), ('KAIGAR2_', 'map7_s02_2.c:3412')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaR[1]",
+   "names": [
+    "KAIGAR2_"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3412"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAR2_', 'map7_s02_2.c:3412')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaL[0]",
+   "names": [
+    "KAIGAL_H"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3414"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAL_H', 'map7_s02_2.c:3414')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaL",
+   "names": [
+    "KAIGAL_H",
+    "KAIGAL2_"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3414",
+    "map7_s02_2.c:3415"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3518"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAL_H', 'map7_s02_2.c:3414'), ('KAIGAL2_', 'map7_s02_2.c:3415')}"
+  },
+  {
+   "global": "g_WorldObject_KaigaL[1]",
+   "names": [
+    "KAIGAL2_"
+   ],
+   "poses": [],
+   "adds": 0,
+   "name_src": [
+    "map7_s02_2.c:3415"
+   ],
+   "add_src": [],
+   "pose_src": [],
+   "name_pairs": "{('KAIGAL2_', 'map7_s02_2.c:3415')}"
+  },
+  {
+   "global": "g_WorldObject_Beans[i]",
+   "names": [
+    "<dyn:beanObjName>"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3437"
+   ],
+   "add_src": [
+    "map7_s02_2.c:1146"
+   ],
+   "pose_src": [],
+   "name_pairs": "set()"
+  },
+  {
+   "global": "g_WorldObject_Beans",
+   "names": [
+    "<dyn:beanObjName>"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3437"
+   ],
+   "add_src": [
+    "map7_s02_2.c:1146"
+   ],
+   "pose_src": [],
+   "name_pairs": "set()"
+  },
+  {
+   "global": "g_WorldObject_Key1",
+   "names": [
+    "KEY_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3456"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3639"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('KEY_HIDE', 'map7_s02_2.c:3456')}"
+  },
+  {
+   "global": "g_WorldObject_Futa",
+   "names": [
+    "FUTA1_HI",
+    "FUTA2_HI"
+   ],
+   "poses": [],
+   "adds": 2,
+   "name_src": [
+    "map7_s02_2.c:3457",
+    "map7_s02_2.c:3458"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3641",
+    "map7_s02_2.c:3645"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FUTA1_HI', 'map7_s02_2.c:3457'), ('FUTA2_HI', 'map7_s02_2.c:3458')}"
+  },
+  {
+   "global": "g_WorldObject_Futa[0]",
+   "names": [
+    "FUTA1_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3457"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3645"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FUTA1_HI', 'map7_s02_2.c:3457')}"
+  },
+  {
+   "global": "g_WorldObject_Futa[1]",
+   "names": [
+    "FUTA2_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s02_2.c:3458"
+   ],
+   "add_src": [
+    "map7_s02_2.c:3641"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('FUTA2_HI', 'map7_s02_2.c:3458')}"
+  },
+  {
+   "global": "g_WorldObject_UnkPose0",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map7_s02_2.c:3409"
+   ]
+  },
+  {
+   "global": "g_WorldObject_UnkPose1",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map7_s02_2.c:3410"
+   ]
+  },
+  {
+   "global": "g_WorldObject_UnkPose2",
+   "names": [],
+   "poses": [],
+   "adds": 0,
+   "name_src": [],
+   "add_src": [],
+   "pose_src": [
+    "map7_s02_2.c:3460"
+   ]
+  },
+  {
+   "global": "g_WorldObject_KaigaR[Savegame_EventFlagGet(EventFlag_498) ? 1 : 0]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3517"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "g_WorldObject_KaigaL[Savegame_EventFlagGet(EventFlag_499) ? 1 : 0]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3518"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "g_WorldObject_Dor[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3552"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "g_WorldObject_Ref->object",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3557"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "g_WorldObject_Dr[i]",
+   "names": [],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3685"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHELL_NE:g_WorldObjectPose_RifleShells",
+   "names": [
+    "SHELL_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3772"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets0",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3780"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink0",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3788"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets1",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3796"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:SHOT_NEA:g_WorldObjectPose_ShotgunShells",
+   "names": [
+    "SHOT_NEA"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3804"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:AIDKIT_N:g_WorldObjectPose_FirstAidKit",
+   "names": [
+    "AIDKIT_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3812"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:BULLET_N:g_WorldObjectPose_HandgunBullets2",
+   "names": [
+    "BULLET_N"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3820"
+   ],
+   "pose_src": []
+  },
+  {
+   "global": "COMMON:DRINK_NE:g_WorldObjectPose_HealthDrink1",
+   "names": [
+    "DRINK_NE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [],
+   "add_src": [
+    "map7_s02_2.c:3828"
+   ],
+   "pose_src": []
+  }
+ ],
+ "MAP7_S03": [
+  {
+   "global": "g_WorldObject_Bin",
+   "names": [
+    "BIN_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s03_3.c:8152"
+   ],
+   "add_src": [
+    "map7_s03_3.c:8201"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BIN_HIDE', 'map7_s03_3.c:8152')}"
+  },
+  {
+   "global": "g_WorldObject_Nu",
+   "names": [
+    "NU_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s03_3.c:8153"
+   ],
+   "add_src": [
+    "map7_s03_3.c:8207"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('NU_HIDE', 'map7_s03_3.c:8153')}"
+  },
+  {
+   "global": "g_WorldObject_Baby",
+   "names": [
+    "BABY_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s03_3.c:8154"
+   ],
+   "add_src": [
+    "map7_s03_3.c:8212"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('BABY_HID', 'map7_s03_3.c:8154')}"
+  },
+  {
+   "global": "g_WorldObject_Real",
+   "names": [
+    "REAL_HID"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s03_3.c:8147"
+   ],
+   "add_src": [
+    "map7_s03_3.c:8288"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('REAL_HID', 'map7_s03_3.c:8147')}"
+  },
+  {
+   "global": "g_WorldObject_Ura",
+   "names": [
+    "URA_HIDE"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s03_3.c:8148"
+   ],
+   "add_src": [
+    "map7_s03_3.c:8292"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('URA_HIDE', 'map7_s03_3.c:8148')}"
+  },
+  {
+   "global": "g_WorldObject_Under",
+   "names": [
+    "UNDER_HI"
+   ],
+   "poses": [],
+   "adds": 1,
+   "name_src": [
+    "map7_s03_3.c:8149"
+   ],
+   "add_src": [
+    "map7_s03_3.c:8296"
+   ],
+   "pose_src": [],
+   "name_pairs": "{('UNDER_HI', 'map7_s03_3.c:8149')}"
+  }
+ ]
+}
