@@ -2223,13 +2223,13 @@ int vcam_zone_flare_follow(const VcRoadData *roads, v3 posGlb) {
     g_zone_work.vc_road_ary_list = roads;   /* the scan reads it below */
     /* the subject in the decomp frame (the ipd2gltf axis map (x, -y, -z)) */
     int32_t px = VC_Q12F(posGlb.x), py = VC_Q12F(-posGlb.y), pz = VC_Q12F(-posGlb.z);
-    /* the move heading (vcSetSubjChara's chara_mv_ang_y input — the
-     * hysteresis's "moving along the old road" term, vc_main.c:743).
-     * The game receives the player's heading every tick; standing still
-     * keeps the last one, so the heading only updates when the subject
-     * actually moves (> 1 cm), mirroring the player state. The glTF
-     * motion (dx, dz) -> engine yaw = ratan2(dx, -dz) (the same form
-     * vcam_boot resolves Harry's facing in, sh1_vcam.c:1971).           */
+    /* the move heading (vcSetSubjChara's chara_mv_ang_y input, vc_main.c:286
+     * — the hysteresis's "moving along the old road" term: ofs_ang_y,
+     * vc_main.c:1150-1158). The game receives the player's heading every
+     * tick; standing still keeps the last one, so the heading only updates
+     * when the subject actually moves (> 1 cm), mirroring the player state.
+     * The glTF motion (dx, dz) -> engine yaw = ratan2(dx, -dz) (the same
+     * form vcam_boot resolves Harry's facing in, sh1_vcam.c:1971).           */
     if (!g_zone_has_prev) {
         g_zone_prev_q12[0] = px; g_zone_prev_q12[1] = py; g_zone_prev_q12[2] = pz;
         g_zone_has_prev = 1;
@@ -2246,9 +2246,9 @@ int vcam_zone_flare_follow(const VcRoadData *roads, v3 posGlb) {
     g_zone_work.chara_pos.vx = px;
     g_zone_work.chara_pos.vy = py;
     g_zone_work.chara_pos.vz = pz;
-    /* vcPreSetDataInVC_WORK's road half (vc_main.c:800-834): the near-array
-     * scan at Q12(20) m, the no-enemy form (near_enemy_f = 0 — no NPCs in
-     * the PoC, vc_main.c:1012)                                        */
+    /* vcPreSetDataInVC_WORK's road half (vc_main.c:800-834, the call at :833):
+     * the near-array scan at Q12(20) m, near_enemy_f = w_p->nearest_enemy !=
+     * NULL — the no-enemy form (no NPCs in the PoC -> 0)                     */
     vc_set_near_road_ary_by_chara_pos(&g_zone_work, roads, VC_Q12F(20.0f), 0);
     /* vcExecCamera's road half (vc_main.c:292-363): the cur-road
      * arbitration — the priority + hysteresis rules, verbatim           */

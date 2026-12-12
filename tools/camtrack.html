@@ -16096,10 +16096,10 @@ const ZONE_LENS_FLARE_IDX = {
   LensFlareType_Preset3: 4, LensFlareType_Preset4: 5
 };
 /* the zone record whose lim_sw contains the point (the lim_rd fallback —
- * the same sw-then-rd precedence the game's own near-road test uses,
- * vc_main.c:585-586); among multiple containing zones the LAST in table
+ * the same sw-first OR the game's own near-road test uses,
+ * vc_main.c:1018-1019); among multiple containing zones the LAST in table
  * order wins (the engine's `min_sum_dist >= dist` tie-break keeps the
- * last of equal-distance candidates, vc_main.c:646). This is the
+ * last of equal-distance candidates, vc_main.c:1362). This is the
  * CONTAINMENT read, not the full ±20 m window + priority + hysteresis
  * arbitration the engine runs per tick — the engine is the authority. */
 function zoneFlareAt(cams, x, z) {
