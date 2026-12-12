@@ -16101,16 +16101,33 @@ const ZONE_LENS_FLARE_IDX = {
  * order wins (the engine's `min_sum_dist >= dist` tie-break keeps the
  * last of equal-distance candidates, vc_main.c:1362). This is the
  * CONTAINMENT read, not the full ±20 m window + priority + hysteresis
- * arbitration the engine runs per tick — the engine is the authority. */
+ * arbitration the engine runs per tick — the engine is the authority.
+ * AXES: (x, z) is the TRACK position in the GLTF/glTF-scene frame the
+ * editor evaluates (evalTrack's ev.pos[0]/[2]); the zones' sw/rd boxes
+ * are the VERBATIM DECOMP table values (x, z with z SOUTH-positive).
+ * The scene is the decomp world under the ipd2gltf axis map (x, -y, -z)
+ * (the same map fog_poc's vcam_zone_flare_follow applies to the camera
+ * position before the scan, sh1_vcam.c:2225), so the containment runs
+ * at decomp (x, -z) — W94-E2: the part-1 code fed the raw glTF z into
+ * the decomp boxes (the mirrored read returned null inside zones). */
 function zoneFlareAt(cams, x, z) {
   if (!cams || !Array.isArray(cams.zones)) return null;
+  const dz = -z;   /* glTF z -> decomp z (the ipd2gltf axis map) */
+  /* the authored boxes can carry an INVERTED axis pair (min > max — e.g.
+   * APU0000 zone 7's sw z (-16,-18)); the engine's own overlap test
+   * (sum >= min && max >= diff, vc_main.c:1018-1019) treats the pair as
+   * the segment [min..max] with a +-20 m tolerance regardless of order,
+   * so the containment read normalizes each axis pair the same way   */
+  const seg = (b) => [Math.min(b[0], b[1]), Math.max(b[0], b[1]),
+                      Math.min(b[2], b[3]), Math.max(b[2], b[3])];
   let best = null;
   for (const zn of cams.zones) {
     if (!zn || zn.end) continue;
     const sw = zn.sw, rd = zn.rd;
     if (!Array.isArray(sw) || sw.length < 4 || !Array.isArray(rd) || rd.length < 4) continue;
-    const inSw = x >= sw[0] && x <= sw[1] && z >= sw[2] && z <= sw[3];
-    const inRd = x >= rd[0] && x <= rd[1] && z >= rd[2] && z <= rd[3];
+    const s = seg(sw), r = seg(rd);
+    const inSw = x >= s[0] && x <= s[1] && dz >= s[2] && dz <= s[3];
+    const inRd = x >= r[0] && x <= r[1] && dz >= r[2] && dz <= r[3];
     if (!inSw && !inRd) continue;
     if (!best || (inSw && !best.inSw) || (inSw === best.inSw)) best = { zn, inSw };
   }
