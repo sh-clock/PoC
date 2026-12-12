@@ -63,6 +63,8 @@
 /*   - --chara-pos/--chara-rot (the standalone render path).             */
 /* ==================================================================== */
 
+#include <stdbool.h>   /* the HARRY_BASE_ANIM_INFOS table's true/false */
+
 #define ANM_Q12_SHIFT 12
 #define ANM_Q12(x) ((int32_t)((x) * (float)(1 << ANM_Q12_SHIFT)))
 #define ANM_Q12_MULT_PRECISE(a, b) \
@@ -88,6 +90,10 @@
 #define ANM_MAX_BONES 64
 #define ANM_MAX_CHARAS 4
 #define ANM_MAX_INSTANCES 16
+
+/* defined later in the unity build (sh1_mapdata.c:651, non-static) — the
+ * main room's own floor plane, the charaSpawn vy datum */
+extern float g_mapdataPlaneY;
 
 /* ==================================================================== */
 /* the .ANM file (s_AnmHeader, anm.h:5-28)                                */
@@ -217,6 +223,9 @@ typedef struct {
     int      isPlayer;
     uint32_t disabledMask;
 } AnmModel;
+
+/* e_AnimFlags (include/bodyprog/chara/anim.h:10-15, VERBATIM) */
+enum { AnmFlag_None = 0, AnmFlag_Unlocked = 1 << 0, AnmFlag_Visible = 1 << 1 };
 
 struct AnmInfoS;
 typedef void (*AnmPlaybackFn)(AnmModel *model, const Sh1Anm *anmHdr,
@@ -421,7 +430,12 @@ static void anm_blend_linear(AnmModel *model, const Sh1Anm *anmHdr,
 }
 
 /* Anim_BlendEaseOut (anim.c:402-458, VERBATIM; Math_Sin is the raw LUT
- * lookup — sh_sin_q12, sh1_scene.c:901-906) */
+ * lookup — sh_sin_q12, sh1_scene.c:901-906). The decomp's own table has
+ * NO BlendEaseOut row (anim.h's "@unused?" doc note) — HARRY_BASE_ANIM_
+ * INFOS never calls it either; kept for the complete Anim_* chain. */
+#if defined(__GNUC__)
+__attribute__((unused))
+#endif
 static void anm_blend_ease_out(AnmModel *model, const Sh1Anm *anmHdr,
                                AnmBoneCoord *boneCoords,
                                const AnmInfo *animInfo, int32_t dtQ12) {
@@ -555,7 +569,6 @@ static void anm_playback_exec(AnmModel *model, const Sh1Anm *anmHdr,
                               int32_t dtQ12) {
     info->playbackFunc(model, anmHdr, boneCoords, info, dtQ12);
 }
-
 /* ==================================================================== */
 /* the player's two-pass upper/lower update (player_control.c:1248-1262, */
 /* VERBATIM — the !g_Player_IsInWalkToRunTransition path): pass 1 plays   */
@@ -585,11 +598,11 @@ static void anm_player_two_pass(const Sh1Anm *a, AnmBoneCoord *bc,
 /* ==================================================================== */
 typedef struct {
     int      loaded;
-    char     name[32];           /* extras.SH1X.chara.name ("Harry"...) */
-    int      charaId;           /* e_CharaId (chara.h:67-138) */
+    char     name[32];           /* scene extras.chara.name ("Harry"...) */
+    int      charaId;            /* e_CharaId (chara.h:86-128) */
     Sh1Anm   anm;
     int      hasAnm;
-    int      isPlayer;          /* the Harry skeleton + the player table */
+    int      isPlayer;           /* the Harry skeleton + the player table */
     /* the skin binding (F1b's contract) */
     int      boneCount;
     float   *ibm;               /* boneCount * 16, GLB frame */
@@ -597,12 +610,14 @@ typedef struct {
     float   *bindPos;           /* vertCount * 3, GLB frame */
     float   *bindNrm;           /* vertCount * 3, GLB frame */
     uint8_t *joint;             /* vertCount — the bone idx per vertex */
-    /* the render target: the merged Scene's vertex slice */
-    float   *sceneVerts;        /* the Scene.verts pointer (8 floats/v) */
-    int      sceneVertBase;     /* this chara's first vertex index */
+    /* the no-ANM bind fallback (the GLB's own skeleton, engine frame) */
+    int8_t   glbParent[ANM_MAX_BONES];     /* parent bone (-1 = none) */
+    int32_t  glbBindT[ANM_MAX_BONES][3];   /* node translation, Q8 y-down */
     /* the anim drive */
     int      lowerStatus, upperStatus;   /* packed (HARRY table) or -1 */
     int      kfStart, kfEnd, kfRate;     /* the synthetic NPC range */
+    AnmInfo  kfInfo;            /* the synthetic NPC entry */
+    char     anmFile[64];       /* the GLB's own CHARA_FILE_INFOS animFile */
     /* the dump row name */
     char     dumpName[32];
 } AnmChara;
@@ -615,7 +630,12 @@ typedef struct {
     int32_t   rotQ312[3];       /* engine frame, Q3.12 */
     int       dmsIdx;           /* >= 0: driven by the DMS entry */
     float     spawnX, spawnZ, spawnRotDeg;  /* the charaSpawn fallback */
+    float     spawnFloorY;      /* the walkable-floor Y (npc_main.c:149-150) */
     int       hasSpawn;
+    /* the render target: this instance's merged vertex slice (the last
+     * scene_merge realloc rule: recorded AFTER the final merge) */
+    float   *sceneVerts;        /* the Scene.verts pointer (8 floats/v) */
+    int      sceneVertBase;     /* this instance's first vertex index */
 } AnmCharaInst;
 
 static AnmChara     g_anmCharas[ANM_MAX_CHARAS];
@@ -677,18 +697,20 @@ static int sh1anm_skin_parse(Glb *g, AnmChara *c, const char *path) {
                 "GLBs carry mesh+skin on one node)\n", path);
         return 0;
     }
-    /* the chara name + id (extras.SH1X.chara) */
-    {
-        const JValue *ex = jget(jat(nodes, meshNode), "extras");
-        (void)ex;
-    }
+    /* the chara name + id — the F1b emitter's scene extras (the
+     * "ILM-chara" format: extras.chara at the SCENE level, with
+     * charaFileInfo.animFile naming the chara's own ANM) */
     const JValue *sceneEx = jget(sceneDef, "extras");
-    const JValue *sh = jget(sceneEx, "SH1X");
-    const JValue *chInfo = jget(sh, "chara");
+    const JValue *chInfo = jget(sceneEx, "chara");
     snprintf(c->name, sizeof(c->name), "%s", jstr(chInfo, "name", "?"));
     for (int i = 0; ANM_CHARA_IDS[i].name; i++)
         if (!strcmp(ANM_CHARA_IDS[i].name, c->name))
             c->charaId = ANM_CHARA_IDS[i].id;
+    /* the GLB's own ANM file name (CHARA_FILE_INFOS' animFile — the
+     * F1b GLB carries it for exactly this resolution) */
+    const char *anmFile =
+        jstr(jget(chInfo, "charaFileInfo"), "animFile", "");
+    snprintf(c->anmFile, sizeof(c->anmFile), "%s", anmFile);
 
     /* the skin: joints (node idx) -> bone idx via extras.sh1xAnmBone */
     const JValue *skin = jat(jarr(g->json, "skins"), skinIdx);
@@ -714,24 +736,58 @@ static int sh1anm_skin_parse(Glb *g, AnmChara *c, const char *path) {
         if (boneIdx > maxBone) maxBone = boneIdx;
     }
     c->boneCount = maxBone + 1;
-    /* the inverseBindMatrices (MAT4 float, GLB frame) */
+    /* the GLB's own bind skeleton (the no-ANM fallback): each joint's
+     * parent within the joint set + its node translation mapped back to
+     * the engine frame (GLB (x,y,z) -> engine (x,-y,-z), Q8 meters — the
+     * same S=diag(1,-1,-1) conjugation the skin write applies). F1b's
+     * contract: node TRS == the ANM bind locals, so this equals
+     * Anim_BonesInit's static-bone output when the ANM is present. */
+    {
+        int jointNode[ANM_MAX_BONES];
+        for (int k = 0; k < nJoints; k++) jointNode[k] = (int)jat(joints, k)->num;
+        for (int k = 0; k < nJoints; k++) {
+            int b = jointBone[k];
+            c->glbParent[b] = -1;
+            /* walk the node's ancestors until one is a joint */
+            int cur = jointNode[k];
+            for (int hop = 0; hop < 64; hop++) {
+                int par = -1;
+                for (int n = 0; n < jcount(nodes); n++) {
+                    const JValue *ch = jarr(jat(nodes, n), "children");
+                    int nc = jcount(ch);
+                    for (int t = 0; t < nc; t++)
+                        if ((int)jat(ch, t)->num == cur) { par = n; break; }
+                    if (par >= 0) break;
+                }
+                if (par < 0) break;
+                int pb = -1;
+                for (int k2 = 0; k2 < nJoints; k2++)
+                    if (jointNode[k2] == par) { pb = jointBone[k2]; break; }
+                if (pb >= 0) { c->glbParent[b] = (int8_t)pb; break; }
+                cur = par;
+            }
+            const JValue *node = jat(nodes, jointNode[k]);
+            const JValue *tr = jarr(node, "translation");
+            double tx = jcount(tr) > 0 ? jat(tr, 0)->num : 0.0;
+            double ty = jcount(tr) > 1 ? jat(tr, 1)->num : 0.0;
+            double tz = jcount(tr) > 2 ? jat(tr, 2)->num : 0.0;
+            c->glbBindT[b][0] = (int32_t)llround(tx * 256.0);
+            c->glbBindT[b][1] = (int32_t)llround(-ty * 256.0);
+            c->glbBindT[b][2] = (int32_t)llround(-tz * 256.0);
+        }
+    }
+    /* the inverseBindMatrices (MAT4 float, GLB frame) — glb_accessor's
+     * MAT4 type maps to comps 16 (one 64-byte element per joint); the
+     * flat float read below walks the 16 entries of each matrix */
     c->ibm = (float *)calloc((size_t)c->boneCount * 16, sizeof(float));
     {
         int ibmAcc = jint(skin, "inverseBindMatrices", -1);
         AccView v;
-        if (ibmAcc < 0 || !glb_accessor(g, ibmAcc, &v) || v.comps != 4 ||
+        if (ibmAcc < 0 || !glb_accessor(g, ibmAcc, &v) || v.comps != 16 ||
             v.compType != GL_FLOAT || v.count < nJoints) {
             fprintf(stderr, "chara %s: bad inverseBindMatrices\n", path);
             return 0;
         }
-        for (int k = 0; k < nJoints; k++) {
-            int b = jointBone[k];
-            for (int e = 0; e < 16; e++) {
-                double x = acc_get(&v, k * 4 + e / 4, e % 4);
-                (void)x;
-            }
-        }
-        /* acc_get indexes VEC4 rows; MAT4 needs the flat read */
         const uint8_t *p = v.ptr;
         for (int k = 0; k < nJoints; k++) {
             int b = jointBone[k];
@@ -814,23 +870,38 @@ static int sh1anm_skin_parse(Glb *g, AnmChara *c, const char *path) {
     return 1;
 }
 
+/* the no-ANM bind init: the GLB's own skeleton (the F1b node TRS = the
+ * ANM bind locals, so this mirrors Anim_BonesInit's static-bone output;
+ * bone 0 stays zeroed exactly like GsInitCoordinate2, anim.c:39) */
+static void anm_bones_init_glb(const AnmChara *c, AnmBoneCoord *bc) {
+    memset(&bc[0], 0, sizeof(AnmBoneCoord));
+    for (int b = 1; b < c->boneCount; b++) {
+        for (int i = 0; i < 3; i++)
+            bc[b].t[i] = c->glbBindT[b][i];
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
+                bc[b].m[i * 3 + j] =
+                    (j == i) ? ANM_Q12_ANGLE_360 : 0;
+    }
+}
+
 /* ==================================================================== */
 /* the world compose + the skinned write                                  */
 /* ==================================================================== */
 
 /* bone 0's rotation: Math_RotMatrixZxyNegGte — see the header note; the
  * engine's own verbatim ZxyNeg port (sh1x_rot_matrix_zxy_neg,
- * sh1_render.c:2409) writes the same 9 slots. Forward-declared here
- * (defined later in the TU, the sh1_sh1x_ot.c:173 pattern). */
-static void sh1x_rot_matrix_zxy_neg(const int rotQ12[3], int m9[9]);
+ * sh1_render.c:2409) writes the same 9 slots; this TU is unity-included
+ * AFTER sh1_render.c, so the definition is already in scope. */
 
 /* one instance's per-tick skin write: composes the bone worlds in the
  * engine's Q12/Q8 integers (the GsGetLws discipline), conjugates to the
  * GLB frame and skins every vertex through the joint IBM. */
 static void anm_inst_skin_write(const AnmCharaInst *inst) {
     const AnmChara *c = inst->c;
-    if (!c || !c->sceneVerts || !c->vertCount) return;
+    if (!c || !inst->sceneVerts || !c->vertCount) return;
     const Sh1Anm *a = &c->anm;
+    const int boneCount = c->hasAnm ? a->boneCount : c->boneCount;
 
     /* bone 0: the actor TRS (characters/player.c:226-228 +
      * Math_RotMatrixZxyNegGte at alessa.c:243; the flg reset :242) */
@@ -851,11 +922,11 @@ static void anm_inst_skin_write(const AnmCharaInst *inst) {
     have[0] = 1;
     memcpy(wR[0], bc0.m, sizeof(bc0.m));
     memcpy(wT[0], bc0.t, sizeof(bc0.t));
-    int remaining = c->hasAnm ? a->boneCount : c->boneCount;
+    int remaining = boneCount;
     for (int pass = 0; pass < remaining && remaining > 1; pass++) {
         for (int b = 1; b < remaining; b++) {
             if (have[b]) continue;
-            int p = c->hasAnm ? a->parent[b] : -1;
+            int p = c->hasAnm ? a->parent[b] : c->glbParent[b];
             if (p < 0 || !have[p]) continue;
             /* R = parentR * localR (Q12, >>12 per product) */
             const int32_t *pr = wR[p];
@@ -905,7 +976,7 @@ static void anm_inst_skin_write(const AnmCharaInst *inst) {
         float ly = ib[1] * pv[0] + ib[5] * pv[1] + ib[9] * pv[2] + ib[13];
         float lz = ib[2] * pv[0] + ib[6] * pv[1] + ib[10] * pv[2] + ib[14];
         const float *R = wRgl[b];
-        float *dst = c->sceneVerts + (size_t)(c->sceneVertBase + v) * 8;
+        float *dst = inst->sceneVerts + (size_t)(inst->sceneVertBase + v) * 8;
         dst[0] = R[0] * lx + R[3] * ly + R[6] * lz + wTgl[b][0];
         dst[1] = R[1] * lx + R[4] * ly + R[7] * lz + wTgl[b][1];
         dst[2] = R[2] * lx + R[5] * ly + R[8] * lz + wTgl[b][2];
@@ -995,12 +1066,15 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
 
 /* load one chara: parse the skin, open the ANM, merge the GLB into the
  * scene N times (one merge per instance) and bind the vertex slices. */
+static void sh1_chara_shutdown(void);   /* defined at the TU tail */
 static int sh1_chara_add(const char *glbPath, const char *anmPath,
                          Scene *dst, int instances) {
     if (g_anmCharaCount >= ANM_MAX_CHARAS) {
         fprintf(stderr, "chara: cap %d reached\n", ANM_MAX_CHARAS);
         return -1;
     }
+    if (g_anmCharaCount == 0 && g_anmInstCount == 0)
+        atexit(sh1_chara_shutdown);   /* the ANM/skin buffer cleanup */
     AnmChara *c = &g_anmCharas[g_anmCharaCount];
     memset(c, 0, sizeof(*c));
     Glb g;
@@ -1013,8 +1087,39 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
         return -1;
     }
     glb_close(&g);
-    if (anmPath && *anmPath) {
-        if (!sh1_anm_load(&c->anm, anmPath)) {
+    /* the ANM resolution: the explicit path ("" = the bind pose through
+     * the GLB's own skeleton), else the chara's own file from the GLB
+     * extras (CHARA_FILE_INFOS' animFile: HB_BASE.ANM for Harry, COC.ANM
+     * for the Creeper - chara_file_infos.c) probed against input/ then
+     * the GLB's own directory; absent = the bind pose (a note, not an
+     * error - the chara still renders through its GLB skeleton). */
+    char anmPathBuf[1024];
+    const char *anmUse = anmPath;
+    if (!anmUse) {
+        anmUse = anmPathBuf;
+        anmPathBuf[0] = 0;
+        if (c->anmFile[0]) {
+            char dir[512];
+            snprintf(dir, sizeof(dir), "%s", glbPath);
+            char *slash = strrchr(dir, '/');
+            if (slash) *slash = 0;
+            else snprintf(dir, sizeof(dir), ".");
+            const char *cands[2] = { "input", dir };
+            for (int pc = 0; pc < 2 && !anmPathBuf[0]; pc++) {
+                snprintf(anmPathBuf, sizeof(anmPathBuf), "%s/%s",
+                         cands[pc], c->anmFile);
+                FILE *f = fopen(anmPathBuf, "rb");
+                if (f) fclose(f);
+                else anmPathBuf[0] = 0;
+            }
+        }
+        if (!anmPathBuf[0])
+            printf("[anm-chara] %s: no %s found (input/, the GLB dir) - "
+                   "rendering the GLB bind pose\n", glbPath,
+                   c->anmFile[0] ? c->anmFile : "ANM file");
+    }
+    if (*anmUse) {
+        if (!sh1_anm_load(&c->anm, anmUse)) {
             return -1;
         }
         c->hasAnm = 1;
@@ -1025,17 +1130,45 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
         }
     }
     c->isPlayer = (strcmp(c->name, "Harry") == 0);
-    snprintf(c->dumpName, sizeof(c->dumpName), "%s", c->name);
+    /* -Wrestrict: a same-object src/dst pair (dumpName/name are both
+     * AnmChara fields) trips GCC's intra-object analysis; via a local */
+    {
+        char dumpNameTmp[32];
+        snprintf(dumpNameTmp, sizeof(dumpNameTmp), "%s", c->name);
+        memcpy(c->dumpName, dumpNameTmp, sizeof(dumpNameTmp));
+    }
     /* the defaults: Harry walks (the cutscene driver's own flow —
      * Player_AnimStateSet(PlayerState_WalkForward) then the standard
-     * blend-in entry; the packed status is the table index); every other
-     * chara needs the explicit --anm-kf range (no decomp table). */
+     * blend-in entry; the packed status is the table index). The NPCs:
+     * CREEPER_ANIM_INFOS is extern-only in the decomp (creeper.h:53 —
+     * the map overlays are unreconstructed), so the synthetic range is
+     * the documented substitution: PlayLoop over [kfStart, kfEnd] at
+     * rate kfRate, seeded at kfStart — the ONE recovered engine datum
+     * is the Creeper's own spawn entry Chara_AnimSet(creeper,
+     * ANIM_STATUS(CreeperAnim_Idle, true), 94) (creeper.c:69, the
+     * stateStep-3+ leader form): the Idle anim plays FROM keyframe 94,
+     * i.e. kfStart 94 .. the file's keyframeCount-1 (the Idle range's
+     * end is not in the rip's data; 30 kf/s = the common Still/Idle
+     * rate, HARRY_BASE_ANIM_INFOS rows 1/11-14). Override: --anm-kf. */
     c->lowerStatus = c->isPlayer
         ? ANIM_STATUS(HA_WalkForward, false) : -1;
     c->upperStatus = c->lowerStatus;
     c->kfStart = -1;
+    c->kfEnd = -1;
+    c->kfRate = 30;
     c->kfInfo.playbackFunc = anm_play_loop;
+    c->kfInfo.status = 0;
+    c->kfInfo.hasVariableDuration = 0;
+    c->kfInfo.linkStatus = 0;
     c->kfInfo.duration = ANM_Q12(30.0f);
+    c->kfInfo.startKeyframeIdx = 0;
+    c->kfInfo.endKeyframeIdx = 0;
+    if (c->hasAnm && !c->isPlayer) {
+        c->kfStart = 94;
+        c->kfEnd = c->anm.keyframeCount - 1;
+        c->kfInfo.startKeyframeIdx = (int16_t)c->kfStart;
+        c->kfInfo.endKeyframeIdx = (int16_t)c->kfEnd;
+    }
 
     /* the per-instance setup + the merges */
     if (instances < 1) instances = 1;
@@ -1059,14 +1192,27 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
         inst->lower.isPlayer = c->isPlayer;
         inst->upper.isPlayer = c->isPlayer;
         inst->dmsIdx = -1;
-        if (c->hasAnm)
+        if (c->hasAnm) {
             anm_bones_init(&c->anm, inst->bones);
+            /* the NPC's Chara_AnimSet seed: anim.time = Q12(kfStart),
+             * keyframeIdx = kfStart (chara.h:259-268 — the engine's own
+             * spawn form; the player keeps time 0: the blend entry picks
+             * start = the current keyframe index, Anim_BlendLinear
+             * anim.c:356-359) */
+            if (!c->isPlayer && c->kfStart >= 0) {
+                inst->lower.anim.time = ANM_Q12((float)c->kfStart);
+                inst->lower.anim.keyframeIdx = c->kfStart;
+            }
+        } else {
+            anm_bones_init_glb(c, inst->bones);
+        }
     }
     /* merge one GLB copy per instance (the LAST merges — the recorded
-     * dst->verts pointer must stay valid) */
+     * dst->verts pointer must stay valid: every later scene_merge would
+     * realloc it, so nothing may merge after the chara adds) */
     for (int i = 0; i < instances; i++) {
         Scene tmp;
-        if (!scene_load_glb_q(&tmp, glbPath, 0)) {
+        if (!scene_load_glb_q(&tmp, glbPath, 1)) {
             fprintf(stderr, "chara %s: scene merge failed\n", glbPath);
             return -1;
         }
@@ -1075,25 +1221,55 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
             fprintf(stderr, "chara %s: scene merge failed\n", glbPath);
             return -1;
         }
-        g_anmInsts[firstInst + i].vertBase = vertBase;
+        g_anmInsts[firstInst + i].sceneVertBase = vertBase;
     }
-    /* bind the render target AFTER the last merge */
+    /* bind the render target AFTER the last merge (per instance: every
+     * instance owns its own slice base — a shared per-chara base would
+     * collapse all instances onto the last slice) */
     for (int i = 0; i < instances; i++) {
         AnmCharaInst *inst = &g_anmInsts[firstInst + i];
-        inst->c->sceneVerts = dst->verts;   /* shared; the base differs */
-        inst->c->sceneVertBase = inst->vertBase;
+        inst->sceneVerts = dst->verts;
     }
     /* the sanity: the merged slice must match the parsed vertex count */
-    if (dst->vertCount - g_anmInsts[firstInst].vertBase <
+    if (dst->vertCount - g_anmInsts[firstInst].sceneVertBase <
         g_anmInsts[firstInst].c->vertCount) {
         fprintf(stderr, "chara %s: merged scene grew by %d verts but the "
                 "skin has %d\n", glbPath,
-                dst->vertCount - g_anmInsts[firstInst].vertBase,
+                dst->vertCount - g_anmInsts[firstInst].sceneVertBase,
                 g_anmInsts[firstInst].c->vertCount);
         return -1;
     }
+    /* the BIND INVARIANT CHECK: the skin write at the bind pose (the
+     * anm_bones_init / glb bind locals + the zero actor TRS) must
+     * reproduce the GLB's own merged vertices — F1b's contract (IBM ==
+     * inverse(bind world); the ANM bind locals == the GLB node TRS).
+     * A large deviation means a frame/conjugation bug; it is printed,
+     * not fatal (the chara still renders, the audit shows the number). */
+    {
+        AnmCharaInst *inst = &g_anmInsts[firstInst];
+        int n = inst->c->vertCount, base = inst->sceneVertBase;
+        float *ref = (float *)malloc((size_t)n * 8 * sizeof(float));
+        if (ref) {
+            memcpy(ref, dst->verts + (size_t)base * 8,
+                   (size_t)n * 8 * sizeof(float));
+            /* the boot TRS is zero (the memset above): the bind world */
+            anm_inst_skin_write(inst);
+            double maxdev = 0.0;
+            for (int v = 0; v < n; v++)
+                for (int k = 0; k < 3; k++) {
+                    double d = fabs((double)ref[v * 8 + k] -
+                                    (double)dst->verts[(size_t)(base + v) * 8 + k]);
+                    if (d > maxdev) maxdev = d;
+                }
+            printf("[anm-chara] %s: bind invariant max |dev| %.6g m over %d "
+                   "verts%s\n", glbPath, maxdev, n,
+                   maxdev < 1e-4 ? " (PASS)" : " (CHECK)");
+            /* the bind write IS the correct standing pose — leave it */
+            free(ref);
+        }
+    }
     printf("[anm-chara] %s: %d instance(s) merged at vertex %d (%d verts)\n",
-           glbPath, instances, g_anmInsts[firstInst].vertBase, c->vertCount);
+           glbPath, instances, g_anmInsts[firstInst].sceneVertBase, c->vertCount);
     return g_anmCharaCount++;
 }
 
@@ -1123,7 +1299,11 @@ static void sh1_chara_set_kf_range(int start, int end, int rate) {
         g_anmCharas[i].kfInfo.duration = ANM_Q12((float)rate);
         for (int k = 0; k < g_anmInstCount; k++) {
             if (g_anmInsts[k].c != &g_anmCharas[i]) continue;
+            /* re-seed the Chara_AnimSet form for the new range (the
+             * engine's anim.time = Q12(keyframeIdx), chara.h:259-268) */
             g_anmInsts[k].lower.anim.status = 0;   /* the kfInfo entry */
+            g_anmInsts[k].lower.anim.time = ANM_Q12((float)start);
+            g_anmInsts[k].lower.anim.keyframeIdx = start;
         }
     }
 }
@@ -1143,7 +1323,60 @@ static void sh1_chara_set_standalone_trs(float x, float y, float z,
     }
 }
 
-/* the DMS pairing: by the drivers' 4-char name, else 1:1 by order */
+/* a light GLB probe: the chara's e_CharaId from the scene extras (the
+ * boot's spawn-census / DMS-pairing pre-checks; the full parse happens in
+ * sh1anm_skin_parse) */
+static int sh1_chara_probe_id(const char *glbPath) {
+    Glb g;
+    if (!glb_open(&g, glbPath)) return 0;
+    const JValue *sceneDef =
+        jat(jarr(g.json, "scenes"), jint(g.json, "scene", 0));
+    const char *name =
+        jstr(jget(jget(sceneDef, "extras"), "chara"), "name", "?");
+    int id = 0;
+    for (int i = 0; ANM_CHARA_IDS[i].name; i++)
+        if (!strcmp(ANM_CHARA_IDS[i].name, name))
+            id = ANM_CHARA_IDS[i].id;
+    glb_close(&g);
+    return id;
+}
+
+/* the room's exec'd spawn census for a charaId (Game_NpcRoomInitSpawn's
+ * one-actor-per-live-slot placement — how many instances to merge) */
+static int sh1_chara_spawn_census(const Scene *sc, int charaId) {
+    const Sh1xMapData *md = &sc->sh1x.mapData;
+    if (!md->hasMapData || charaId <= 0) return 0;
+    int n = 0;
+    for (int s = 0; s < md->nSpawnInst; s++)
+        if (md->spawnInst[s].taken && md->spawnInst[s].charaId == charaId)
+            n++;
+    return n;
+}
+
+/* does the DMS name this chara? (the drivers' 4-char name table) */
+static int sh1_chara_dms_pairs(const Sh1Dms *dms, const char *glbPath) {
+    Glb g;
+    if (!glb_open(&g, glbPath)) return 0;
+    const JValue *sceneDef =
+        jat(jarr(g.json, "scenes"), jint(g.json, "scene", 0));
+    const char *name =
+        jstr(jget(jget(sceneDef, "extras"), "chara"), "name", "?");
+    glb_close(&g);
+    for (int a = 0; a < dms->charaCount; a++)
+        for (int t = 0; ANM_DMS_NAMES[t].dms; t++)
+            if (!strncmp(dms->charas[a].name, ANM_DMS_NAMES[t].dms, 4) &&
+                !strcmp(name, ANM_DMS_NAMES[t].chara))
+                return 1;
+    return 0;
+}
+
+/* the DMS pairing: STRICTLY by the drivers' 4-char name — a chara the
+ * cutscene does not name keeps its own placement (the engine's own
+ * contract: the drivers call Dms_CharacterTransformGet only for THEIR
+ * chara; every other actor keeps its map/anm position — an unnamed
+ * entry returning the zero TRS is the Text_Debug_Draw debug state,
+ * dms.c:85-93). No blind fallback: pairing e.g. a Creeper to a "HERO"
+ * entry would teleport it onto Harry's track. */
 static void sh1_chara_bind_dms(const Sh1Dms *dms) {
     int paired[ANM_MAX_INSTANCES];
     memset(paired, 0, sizeof(paired));
@@ -1163,44 +1396,35 @@ static void sh1_chara_bind_dms(const Sh1Dms *dms) {
             break;
         }
     }
-    /* the 1:1 fallback: one chara + one unmatched entry */
-    if (g_anmInstCount == 1 && dms->charaCount == 1 && !paired[0]) {
-        g_anmInsts[0].dmsIdx = 0;
-        paired[0] = 1;
-        printf("[anm-chara] DMS entry '%s' -> chara '%s' (the 1:1 pairing)\n",
-               dms->charas[0].name, g_anmInsts[0].c->name);
-    }
-    /* no DMS record: the room's charaSpowns fallback lives in the boot
+    /* no DMS record: the room's charaSpawns fallback lives in the boot
      * (sh1_chara_bind_spawns — it needs the Scene's mapData) */
 }
 
 /* the charaSpawns fallback: one instance per matching spawn (COC-bearing
  * rooms give the multi-instance proof). The TRS: the engine's own spawn
- * exec (npc_main.c:147-151: position vx/vz + the q0_8 heading; vy = the
- * walkable floor — the render engine's floor datum g_mapdataPlaneY, the
- * --map-data-debug plane, sh1_mapdata.c:645-653). */
+ * exec (npc_main.c:145-152: position vx/vz + the q0_8 heading; vy = the
+ * Collision_SurfaceGet floor — the render engine's floor datum
+ * g_mapdataPlaneY, the --map-data-debug plane, sh1_mapdata.c:645-653). */
 static int sh1_chara_bind_spawns(Scene *sc) {
     const Sh1xMapData *md = &sc->sh1x.mapData;
     if (!md->hasMapData) return 0;
     int bound = 0;
-    /* the single already-merged instance per chara re-targets the first
-     * matching spawn; extra spawns clone the chara (the ANM state is
-     * per-instance, the skin arrays are shared) */
+    /* the already-merged instances of the chara bind 1:1 to the exec'd
+     * spawns in table order (the boot sizes the instance count from the
+     * spawn census); the ANM state is per-instance, the skin arrays
+     * are shared) */
     for (int s = 0; s < md->nSpawnInst && bound < ANM_MAX_INSTANCES; s++) {
         const Sh1xSpawnInst *si = &md->spawnInst[s];
         if (!si->taken) continue;
-        /* find the chara */
-        AnmChara *c = NULL;
         int instIdx = -1;
         for (int k = 0; k < g_anmInstCount; k++) {
             if (g_anmInsts[k].c->charaId == si->charaId &&
                 !g_anmInsts[k].hasSpawn && g_anmInsts[k].dmsIdx < 0) {
-                c = g_anmInsts[k].c;
                 instIdx = k;
                 break;
             }
         }
-        if (!c) continue;
+        if (instIdx < 0) continue;
         AnmCharaInst *inst = &g_anmInsts[instIdx];
         inst->hasSpawn = 1;
         inst->spawnX = si->x;
@@ -1212,8 +1436,7 @@ static int sh1_chara_bind_spawns(Scene *sc) {
     return bound;
 }
 
-static int sh1_chara_count(void) { return g_anmCharaCount; }
-
+static void sh1_anm_dump_close(void);
 static void sh1_anm_dump_open(const char *path) {
     if (g_anmDump) fclose(g_anmDump);
     g_anmDump = fopen(path, "w");
@@ -1227,9 +1450,27 @@ static void sh1_anm_dump_open(const char *path) {
     fprintf(g_anmDump, "# products: t Q8 meters, m Q12 — anim.c:71-179). "
             "frame,chara,inst,bone,parent,rotIdx,traIdx,t0,t1,t2,"
             "m00..m22\n");
+
+    /* the dump outlives every exit path (the shot exit, the live window,
+     * the benchmark) - close at exit, the --cam-dump practice */
+    atexit(sh1_anm_dump_close);
 }
 
 static void sh1_anm_dump_close(void) {
     if (g_anmDump) { fclose(g_anmDump); g_anmDump = NULL; }
     printf("anm-dump: wrote the bone-matrix audit\n");
+}
+
+/* the chara shutdown (atexit from sh1_chara_add's first use): frees the
+ * ANM buffers + the skin arrays — sh1_anm_free's only owner */
+static void sh1_chara_shutdown(void) {
+    for (int i = 0; i < g_anmCharaCount; i++) {
+        AnmChara *c = &g_anmCharas[i];
+        if (c->hasAnm) sh1_anm_free(&c->anm);
+        free(c->ibm);
+        free(c->bindPos);
+        free(c->bindNrm);
+        free(c->joint);
+    }
+    sh1_anm_dump_close();
 }
