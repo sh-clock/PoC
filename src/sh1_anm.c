@@ -1477,9 +1477,15 @@ static void sh1_anm_dump_open(const char *path) {
     atexit(sh1_anm_dump_close);
 }
 
+/* idempotent: the dump's own atexit registration AND sh1_chara_shutdown
+ * (also atexit) both land here — print only when a row set was actually
+ * flushed (the second call would double-report otherwise) */
 static void sh1_anm_dump_close(void) {
-    if (g_anmDump) { fclose(g_anmDump); g_anmDump = NULL; }
-    printf("anm-dump: wrote the bone-matrix audit\n");
+    if (g_anmDump) {
+        fclose(g_anmDump);
+        g_anmDump = NULL;
+        printf("anm-dump: wrote the bone-matrix audit\n");
+    }
 }
 
 /* the chara shutdown (atexit from sh1_chara_add's first use): frees the
