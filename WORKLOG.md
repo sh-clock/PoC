@@ -9512,3 +9512,112 @@ everything + preserving dead agents' work on branches. PR wave: 0 open before AN
    neighbors resolve in glbs_all already).
 3. ERFFFE exposure in the curated camdat/pickers (needs authored camera tracks — W93-K precedent).
 4. No audio (still asset-gated).
+
+# SESSION W95 — THE AUDIO STACK + THE 493 CORPUS + THE CUTSCENE MODE (the SND/XA-ungated session; 9 fleet agents + the primary's own core)
+(The resume after W94; sandbox rebuilt + all repos re-cloned. PR wave: 0 open before AND after.)
+
+## THE AUDIO STACK (the owner's new ask: "the full audio stack — the ambient audio per
+## room, extracted at IPD conversion, embedded in the EXTRAs, recognised by all
+## players, as close to the PS1 format as possible yet modern")
+- THE RESEARCH FLEET (4 parallel, all verified by the primary against the decomp):
+  R1 the room->audio chain (SD_Call task dispatch sd_call.c:105-149/194-263, the
+  ambience VAB loads into SPU VAB slot 2 + the per-map reverb depth
+  g_Sd_ReverbDepths[task-170] sd_call.c:1314-1321; THE LOAD STARTS NO PLAYBACK —
+  the ambience is map-code SFX: sfxId-1280 -> g_Vab_InfoTable -> SdVoKeyOn's
+  key-range tone selection smf_snd.c:1250-57; the looping ones start on chunk
+  entry, stop explicitly — the hospital elevator hum map3_s03.c:1160-63; XA is
+  NEVER ambience); R2 the byte formats (the SH1 VAB layout vh=0xA20+ps*0x200,
+  the compacted program indexing smf_snd.c:1240-46, VagAtr field-exact
+  libsnd.h:137, the size table close smf_snd.c:1428-33, KDT = a timed
+  MIDI-like sequence (not a simple play list), the SPU ADPCM decode ==
+  swanstation spu.cpp:1211-1250 byte-proven vs a compiled C++ reference);
+  R3 the ripper integration points + the sizes; R4 the content-remains state.
+- THE BED DERIVATION (R5): 493 rooms covered — 52 rooms have a looping ambient
+  bed (67 entries / 19 sfxIds: the alley wheelchair creak, the school boiler hum
+  + siren, the drawbridge hum, the generators, the bloodsucker loop, the 21
+  MAP4_S02 rain beds, the fan, the lighthouse horn, the carousel squeak, the
+  NOWHERE breathing); 441 rooms bed [] (a VALID answer — the game plays no
+  looping ambience there; the BGM is the soundscape). Every row carries its
+  verbatim guard + file:line citations; the 5-room hostile re-derivation 5/5.
+- W95-A THE PRIMARY'S OWN (dc8a892): tools/gen_audio_table.py (the decomp-static
+  tables parsed LIVE: g_AmbienceTaskLoad, g_AudioData[127], g_Sd_ReverbDepths,
+  g_Vab_InfoTable[420] with the TYPE_AND_PROG_SFX expansion, PitchTbl[12][128],
+  the 43 overlay headers) -> tools/audio_bed_table.json (the R5 beds
+  cross-checked row-by-row vs the live tables). ipd2gltf.py --audio {bed,all,
+  none} (default bed) + THE RIP-ROOT AUTO-DETECT (--input <rip>/BG auto-adds
+  <rip>/SND + <rip>/TIM — the "optimized to run in the default game rip
+  directory" ask: point it at the rip once, 34 cached VAB parses for 493 rooms)
+  + the SH1X.audio emission: the VAB parse, the SdVoKeyOn tone law, the swanstation
+  SPU ADPCM decode, the WAV emit (PCM16 mono @ 44100*pitch/0x1000 via Note2Pitch
+  smf_io.c:27-57 — A LOSSLESS DECODE OF WHAT THE SPU PLAYS, the "as close to the
+  original as possible yet modern" answer: zero transcode loss, playable
+  everywhere), the smpl loop chunk, the SdUtKeyOnV gain law, the fresh-boot
+  bootPlay verdict (savegame.h:57 eventFlags[] cleared -> !EventFlag conditions
+  play, positive-flag data-only, weather beds weatherDependent, the carousel
+  data-only). src/sh1_audio.c NEW (the parse/mixer/dynamic-SDL-device/JNI
+  getters/the deterministic --audio-dump); the boot bed_start with the weather
+  gate (class=E0CB0>>14 & 2, particle.c:3740-3830); the X mute key;
+  --audio-dump/-status/--mute CLI. THE REFERENCE PROOF: THRF905 the wheelchair
+  creak — MEP000.VAB VAG#9 @9819Hz, the sustain loop 112-12768 == R2's
+  independent inspector's loopStart_blk 4/loopEnd_blk 455, the 3s dump md5
+  5a414ef1 BYTE-IDENTICAL across runs and BOTH TWINS.
+- W95-C2 THE CORPUS: glbs_extras_refresh --audio — 585 GLBs (glbs_all 493 + the
+  shipped sets), 52 bed rooms / 72-108 voice copies, +10.29MiB, BIN
+  byte-identical, roundtrip 5/5 vs the CDN originals; THE STANDING GATE
+  audio_corpus_audit.py (emission-identity, the table match, every RIFF parses,
+  5 seeded re-decodes PCM byte-identical).
+- W95-P2 THE CAMTRACK (4th player): the Web Audio bed player (the sh1_audio.c
+  contract) + the AUDIO toolbar toggle + the gate 25/25 PASS (the corpus-first
+  --glbs-dir; all siblings unregressed).
+- W95-P3 THE WALLPAPER (5th+6th players): the engine sync + 9 nativeAudio* JNI
+  bridges + Sh1AudioPlayer (a MODE_STATIC AudioTrack per voice at the voice's
+  own rate, setLoopPoints, the gain, the focus policy documented) + the
+  "Ambient sound" setting + THE CUTSCENE SCENE ENTRY ("Opening (cutscene)" ->
+  THRFF03.glb + OPEN.DMS + HERO.glb — the T1 fix re-pointed it from THRF9FD to
+  the AUTHORED room THRFF03, the W93-D reference numbers reproduced exactly);
+  the audio JNI gate PASS (the dump md5 == the cross-twin reference); the
+  ANDROID GRAFT GATE PASS.
+- W95-P4b THE POC CUTSCENE MODE (the user-facing surface of the W93-D/W94-F2
+  machinery): --cutscene-mode NAME (byte-identical renders vs --cutscene,
+  md5-proven), the Z runtime toggle, the Tab browser's CUTSCENES section, the
+  playback keys (SPACE/L/R/UP/DOWN), the HUD line, the gate ALL PASS.
+
+## THE CONTENT WAVE
+- W95-C1: THE 493 FOLD (glbs_all 432 -> 493/493, the single full-corpus dir;
+  BIN byte-identical; roundtrip GREEN) + THE ERFFFE CAMDAT EXPOSURE (the glass
+  room in the curated camdat + the Z11/Z12/Z13 entries) + the lively picker
+  regen (44 -> 61 rooms — the 17 bundled-but-unselectable rooms incl. DR01FE
+  and ERFFFE restored).
+- W95-C1b: THE WEATHER GATE AUDIT codified (tools/tests/weather_gate_audit.py,
+  the decomp particle.c:64-73 lists parsed LIVE, 11/11 PASS / 585 files, 0
+  mismatches — the W93-E gate RE-VERIFIED through all additions; the census
+  none 135/rain 99/snow 237/snow+rain 22; the Nowhere class 37 rooms f17=6
+  all "none"; the failure paths proven).
+
+## THE FIXED-CAMERA RE-CHECK (the owner's standing ask)
+- The camera verbatim audit re-ran through the W95 merges (the battery gates):
+  t2 3294/0/0, fixcam 30/30, dms 14/14, modelswitch 11/11 — ZERO camera
+  divergence from all W95 additions.
+
+## THE TWIN SYNC (T1 + the primary's own T1b)
+- lively @ a2092f6 (core-separation): the W95-A engine delta (sh1_audio.c NEW +
+  the 3-ways, all 10 LIVELY_PLAYER regions byte-intact), the audio corpus, the
+  ERFFFE camdat, the picker, 2.zip 74 entries, the P4b cutscene delta; the
+  parity md5 cbb36230 == PoC main 4882d13 (0 warnings both); the audio dump
+  cross-twin byte-identical.
+- wallpaper @ 1c138ad (main): the P3 audio + the cutscene entry + the THRFF03
+  fix + the corpus (61 rooms byte-identical + THRFF03 NEW) + the version bump
+  1.56.0 -> 1.57.0 (code 66) + the P4b delta (the 3-ways, the graft gates
+  PASS, the anim suite 25/25, the audio JNI gate PASS).
+
+## THE REMAINS (for the next session)
+1. THE KDT BGM RENDERER (the extras.audio.bgm slot is designed but unimplemented
+   — the R2 kdt_parse.py + the VAG decoder are 80% of it; a derived-render
+   disclosure like the water ripples would be needed).
+2. The per-room event one-shot wiring (the events[] rows carry the data; players
+   may wire them to map events/positions later).
+3. The camtrack cutscene polish (the rate-schedule editor + the chara gizmos —
+   the W93-D §7 remains).
+4. The audio focus/ducking on Android (documented; the platform ducking chosen).
+5. The remaining §7 items of CUTSCENE_LOADER_DESIGN.md (the per-step rate
+   schedules, the NPC tables — decomp-blocked).
