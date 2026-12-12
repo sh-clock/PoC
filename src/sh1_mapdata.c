@@ -231,7 +231,7 @@ static int sh1x_speed_zone_type(const char *tok) {
 }
 
 /* ---- the decomp packing helpers ------------------------------------- */
-/* TO_FIXED (fixed_point.h:29-31): (s32)((x) * (1 << shift)) — the map
+/* TO_FIXED (fixed_point.h:30-31): (s32)((x) * (1 << shift)) — the map
  * tables' literals are FLOATS, so the multiply is SINGLE precision and
  * the cast truncates toward 0. The JSON carries the source decimal as a
  * double, so the repack must round to float32 FIRST and multiply in

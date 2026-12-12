@@ -40,7 +40,7 @@ Ground truth (all citations verified against this checkout):
   - s_CollisionTrigger  include/bodyprog/collision/trigger.h:34-43 (4 B)
   - s_SpeedZone         include/bodyprog/map/map.h:260-269
   - s_MapInfo/MAP_INFOS src/bodyprog/sys/map_info.c:403-532
-  - TO_FIXED/Q8_CLAMPED include/bodyprog/math/fixed_point.h:435-440/:455-463
+  - TO_FIXED/Q8_CLAMPED include/bodyprog/math/fixed_point.h:30-31/:303-304 (Q8_CLAMPED), :462-463 (Q8_ANGLE)
   - MAP_MSG(n) == n on NTSC (every include/maps/mapN/mapN_sMM.h defines it
     identity for VERSION_REGION_IS(NTSC), e.g. map0_s00.h:28-34,
     map1_s00.h:15-20); local `#define MAP_MSG_*` in map_events.c resolve
@@ -971,7 +971,7 @@ def audit_engine_numeric(der, sz_tables, sz_binding, decomp):
     LOSSLESSLY, and the engine's enum resolver tables must equal the
     decomp enums (a wrong value would corrupt the engine state)."""
     # the engine's sh1x_q12f arithmetic — the decomp's TO_FIXED
-    # (fixed_point.h:29-31) computes (s32)(float_lit * (1 << 12)) in
+    # (fixed_point.h:30-31) computes (s32)(float_lit * (1 << 12)) in
     # SINGLE precision; the engine must mirror that or its packed q19_12
     # words diverge on literals whose float32 rounding crosses a grid
     # point (the map2_s00 345.26f/299.51f class)
@@ -983,7 +983,7 @@ def audit_engine_numeric(der, sz_tables, sz_binding, decomp):
     Q12_MODE = "float" if "(float)m * 4096.0f" in body else "double"
     check("D/q12f/float-precision", Q12_MODE == "float",
           f"sh1x_q12f is {body.strip()!r} — the decomp's TO_FIXED "
-          f"(fixed_point.h:29-31) multiplies in SINGLE precision (the "
+          f"(fixed_point.h:30-31) multiplies in SINGLE precision (the "
           f"float literal * 4096), so the double-path repack diverges "
           f"on Q12 literals whose float32 rounds across a 1/4096 grid "
           f"point (e.g. map2_s00/map_points.h Q12(345.26f): decomp word "
@@ -1235,7 +1235,7 @@ def audit_engine_numeric(der, sz_tables, sz_binding, decomp):
 def q12_engine(m):
     """The ENGINE's sh1x_q12f — mirrors the ACTUAL arithmetic parsed from
     src/sh1_mapdata.c (the float-precision form `(int)((float)m * 4096.0f)`
-    == the decomp's TO_FIXED for float literals, fixed_point.h:29-31:
+    == the decomp's TO_FIXED for float literals, fixed_point.h:30-31:
     (s32)((x) * (1 << (shift))) with x a float — the multiply is
     single-precision, the cast truncates toward zero; or the legacy
     double form)."""
