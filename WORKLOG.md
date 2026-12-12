@@ -9358,3 +9358,68 @@ editor, the chara blocking gizmos, a .DMS binary import for camtrack).
   port); fixcam 30/30; modelswitch 11/11; dms 14/14; anims DONE; corpus_coverage 18/18.
 - NOTE for the primary: corpus_coverage_audit.py needs --decomp /home/z/work/silent-hill-decomp
   in this sandbox (the default /home/z/repos path does not exist here).
+
+# SESSION W93 — THE RESUME: THE PR WAVE + THE 11-TASK FLEET (7 LANDED + MERGED) + THE t2 STALE-REF GUARD + THE TWIN SYNC
+(sandbox re-cloned: PoC+wallpaper+lively+decomp to /home/z/work; the fleet ran SEQUENTIALLY after
+concurrent launches kept dying of context deadlines — the "disk brief" pattern (a full handoff
+written to download/w93evidence/*-brief.md + a minimal Task prompt) WORKS and is the template)
+
+## THE PR WAVE (all 4 open PRs resolved; 0 open remain)
+- MERGED #342 camtrack-model-env (W92-c MERGE-READY + primary line-check: the setActiveModel
+  env-ladder mirror, all SHUI APIs exported at camtrack.html:6478-6484), #343 camtrack-drwater-floor
+  (shMats off SV.V.models, the registerModel record — the v4b-F5 wiring was dead off the loader
+  record), #339 selfview-pan (inL->+dy/inR->-dy y-down->y-up mirror + the --r2shot driver swap).
+- #340 mapdata-clip-float REIMPLEMENTED as 840d80f (W92-c verdict BUGS confirmed + the naive
+  remediation itself INSUFFICIENT): the END clip derives BOTH clipped endpoints from the ORIGINAL
+  x0,y0,dx,dy (order-independent) — the PR's per-clip dx recompute hung END-only clips AND broke
+  BOTH-clips. Primary 200k-case fuzz (0 hangs, 0 out-of-window px, interior 20k pixel-identical),
+  the live SU0203 --map-data-debug hang case completes, 60-room overlay sweep 0 hangs.
+
+## THE FLEET (renderer/camera first per the owner, then content)
+- W93-A RENDER (MERGED a4ad4d8): the billboard ANCHOR-OT (billboard.c:263-266/294-301), the fog
+  G4-over-STP ABR-1 veil (bodyprog_80056D8C.c:851-869), the GPU 1024x512 limits (env_effects.c:22-35)
+  — ALL VERIFIED ALREADY-LANDED verbatim, ZERO divergences; + the 3 default-OFF FOGPOC toggles.
+- W93-C WATER (MERGED cbc90e9): the DR01FE pool magnitude RESOLVED AS AN UNMATCHED-CAMERA ARTIFACT —
+  matched cameras (camera_roads vcMakeIdealCamPos, map5_s00 zones 11/13/14/15) land our pool
+  +9.7..+17.2 inside the refs' +9.8/+13.4/+19.2 spread; every ring constant re-verified ==
+  lens_flare.c:688-830; NO constant changed; the 4-chunk mapLink composite green (seam 2.69%).
+- W93-D CUTSCENE MODE (MERGED a4ad4d8): OPEN.DMS end-to-end vs dms.c verbatim (74-row independent
+  parse 0 mismatches; dms_crosscheck 2087 rows; the rate-identity pixel proof); the THRFF03 render
+  proof (the 57.3->72.4 deg FOV ramp); the camtrack 'dms' editor-preview-only track type (never
+  serialized — the C contract unchanged) + the NEW GATE camtrack_dms_audit.mjs 14/14.
+- W93-E/E2 WEATHER GATE (MERGED e0883d6): the 60-row room->overlay SERVING model (particle.c:64-76
+  gates verbatim; the alley THRF905/906 boot-state MAP0_S00 snow+rain — the only overlay in BOTH
+  lists; the post-radio town MAP2_S00 snow; ER03FD->MAP7_S03; SU00FF->MAP1_S05); the glass MAP7_S01
+  overlay-bind fix in sh1_main.c; 10/10 re-emitted GLBs roundtrip BYTE-IDENTICAL; NO RAIN INDOORS.
+- W93-G/G2 WORLDOBJ (MERGED 20ad254): the claimed 18 uncatalogued = 0 TODAY (227 types / 503
+  instances / 145 CommonAdd / 3 dead-data globals incl. the NEW map3_s03 g_WorldObject_Blood1);
+  the corpus-wide propAnims COMPLETION (702->1874 rows, 243->417 rooms, 358 GLBs, roundtrip 5/5
+  BYTE-IDENTICAL, 15 citation-drift re-emissions values-identical) — t2 grew coherently to 3294.
+- W93-B/B2/B3 FIXCAM (MERGED d23923e): 43 overlays / 2355 zone records verbatim (0 diffs); 60/60
+  rooms extras verbatim; the engine solve 248/248 (deltas <=2.25e-5); camtrack agreement 31/31;
+  the AIM sphere pitch UP/DOWN writes light.rot[0] (persists, renders differ — the standing
+  complaint RESOLVED); the regression A/B byte-identical with a differing positive control;
+  ZERO product-code divergences.
+- W93-K TWIN SYNC (pushed lively 599d245a + wallpaper 7c4e29c): the full W90c2->37f232c delta —
+  lively 8 TUs + 60 GLBs + 2.zip (64 entries, 0 drift), plain-gcc md5 e1cdf625 == PoC main;
+  wallpaper 7 TUs + the Android graft seam 3-way (0 conflicts) + 1.54.0 + ANDROID host-compile
+  EXIT=0 + nm 17/17 + anim suite 25/25. NOTE: 2 pre-existing lively IPC test failures (the W90
+  seam deletion — reproduced at the pre-sync HEAD; NOT a regression; queued for fix/retirement).
+
+## THE PRIMARY'S OWN
+- The t2 STALE-REF GUARD (37f232c): manifest.txt of engine+html+GLB size/mtime — any drift wipes
+  the .log refs and regenerates. Bit W92-c AND the primary the same day (3267/0/14 -> 3294/0/0).
+  Verified: fresh/cached/touch-drift all 3294/0/0.
+- THE BATTERY GATE on merged main (every merge): 0 warnings; t2 3294/0/0; fixcam 30/30;
+  modelswitch 11/11; dms 14/14; anims 25/25; corpus 18/18.
+
+## THE REMAINING QUEUE (not started — context exhausted; the disk-brief pattern is the template)
+1. W93-F ANM skeletal half + chara spawns (CUTSCENE_LOADER_DESIGN.md §3/§5; HB_BASE.ANM on the CDN).
+2. W93-H the w89c4_triggers_audit.py re-creation (57251 checks) — triggers/speed zones/map points.
+3. W93-I the unconsumed per-zone lens flare (extras.cameras -> env.lensFlareType on zone change).
+4. W93-J RENDER_B: CLUT/texture-window render path + interlace 480i (VERIFY IF SH1 EVEN USES IT
+   from the decomp GPU init before implementing) + the blitter semantics (top-left rule, dither LUT).
+5. The 2 stale lively IPC tests (sh1_nested_props_test.py + sh1_type16_logic_test.py) — fix/retire.
+6. The EGL/GLES3/JNI host-compile stubs -> commit into wallpaper bench/ (reproducible graft gate).
+7. The optional ERFFFE.glb corpus emission (the real MAP7_S01 glass window-break room) for a true
+   glass render A/B. No audio (still asset-gated — the owner will supply).
