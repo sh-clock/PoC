@@ -58,6 +58,12 @@ open the PNG: the THR shot shows the fogged night street
 with snow at 10.5 s into the track; the HP0003 shot shows the day-lit
 hospital corridor at 6 s
 
+The repo's deterministic gates extend the same byte-identity discipline to
+the feature surfaces — e.g. `tools/tests/cutscene_mode_test.py` (W95-P4b:
+the `--cutscene-mode NAME` cutscene-mode boot renders md5-identical to
+`--cutscene` at the same t, the missing-name graceful no-op exits 0 with a
+warning).
+
 ## What the two scenes demonstrate
 
 | Scene | Engine features exercised |

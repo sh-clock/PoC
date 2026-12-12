@@ -119,6 +119,13 @@ engine mechanism — fog ramp, presets, night pairs, flashlight, snow, rain,
 turn filter, PSX wobble — is driven from the GLB + camdat exactly as with
 the shipped samples.
 
+The rip's `.DMS` cutscene camera tracks ride the same search paths:
+`./fog_poc --glb glbs_all/THRFF03.glb --cutscene-mode OPEN.DMS` boots the
+cutscene mode (the NAME resolves from the raw path, `input/anim/`,
+`input/`, the GLB dir — `--cutscene` takes the same names; see
+[MODES_GUIDE.md](MODES_GUIDE.md) §12 for the Z key + the Tab browser's
+CUTSCENES rows + the playback keys).
+
 ## Ready-made one-click test releases
 
 Each release tag ships **batteries-included** zips with the engine and its
@@ -135,5 +142,6 @@ only; replace them with your own extractions for anything else.
 | `tools/ipd2gltf.py` | `.IPD` room (+ embedded PLM/TIMs) → `.glb` |
 | `tools/camtrack.html` | camera-track editor → `camdat.json` |
 | `tools/tests/sh1x_roundtrip.py` | byte-identity proof GLB ↔ IPD |
+| `tools/tests/cutscene_mode_test.py` | W95-P4b cutscene-mode gate: `--cutscene-mode NAME` renders byte-identical to `--cutscene` (same room, same t) + the missing-name graceful no-op (exit 0 + warning) |
 | `tools/extract_snow_tim.py` / `extract_rain_tim.py` | embed the engine's TIM sprites into `src/*.h` (build-time only) |
 | `tools/extract_sine_table.py`, `tools/gen_font8.py` | regenerate embedded sine/font data |

@@ -705,3 +705,56 @@ semantics:
 - The camtrack editor's **Game cameras** panel (v1.4.4) lists the two
   classes in SEPARATE GROUPS (headers + distinct row styling), and a
   preview-authored track is NAMED `"(moving preview)"`.
+
+## 12. W95-P4b — THE CUTSCENE MODE (keys + browser + CLI)
+
+The cutscene surface on the LANDED W80/W90b `--cutscene` machinery
+(`src/sh1_dms.c` — the DMS camera/actor track + the letterbox/fade frame;
+`CUTSCENE_LOADER_DESIGN.md`): every arm routes through ONE arm sequence
+(`cutscene_arm_loaded`, sh1_main.c — the `--cutscene` boot block's own, so
+a `--cutscene-mode` boot renders BYTE-IDENTICAL to `--cutscene` at the
+same t; the standing gate `tools/tests/cutscene_mode_test.py`).
+
+**CLI:**
+- `--cutscene-mode NAME.DMS` — boot the cutscene mode. The NAME is
+  resolved from the `--cutscene` search paths (the raw path, then
+  `input/anim/`, `input/`, the booted GLB's dir — the ANM sibling's
+  candidate set). `--cutscene` itself rides the same resolver, so a bare
+  `--cutscene OPEN.DMS` finds the `input/anim` rip copy too. A missing
+  `--cutscene-mode` NAME is the GRACEFUL no-op (a warning line, the room
+  renders without a cutscene, exit 0); a missing `--cutscene` path keeps
+  the W80 hard failure.
+- `--cutscene-rate R` sets the boot rate; the runtime Up/Down keys move it
+  0.5/1/2x.
+
+**Runtime keys (the realtime window):**
+- **Z** — toggle the cutscene mode on the CURRENT room: arm the selected
+  .DMS of the browser list (default entry 0 = `OPEN.DMS`, the boot
+  cutscene — authored for the THRFF03 opening street, W93-D's
+  `MapEvent_CutsceneOpening` cell derivation: map0_s00_2.c:72 → THR cell
+  (-1,3)); Z again disarms back to the booted camera (the `--cam` override
+  or the camdat track) with the letterbox retracted (the documented
+  mode-leave reset). A mismatched room is allowed — the DMS camera
+  override is absolute, the camera still flies the authored path.
+- **SPACE** — pause composes with the cutscene (the DMS timer holds).
+- **LEFT / RIGHT** — scrub ±1 s on the DMS's own Q19.12 playback-frame
+  timer (the same scrub the track clock gets; clamped at both ends).
+- **UP / DOWN** — the playback rate 0.5 → 1 → 2x (the `--cutscene-rate`
+  scale). While the Tab browser is open these are the browser cursor; the
+  R2 view's pan keeps its held-key precedence (the arrows never reach the
+  scrub/rate cases while the view is engaged).
+- **R** restart also resets the cutscene timer (the restart == fresh
+  session contract: a booted cutscene replays from its frame 0).
+
+**Tab browser:** a third section, **CUTSCENES**, after the authentic
+pairs — one row per `.DMS` found in the search paths (`input/anim`, then
+`input/`, then the booted GLB's dir; deduped by name, sorted), marked with
+the room the file was authored for when known (`OPEN.DMS` → THRFF03).
+**Enter** arms that file on the booted room through the same arm path as
+the Z key / `--cutscene-mode`. The section is skipped entirely when no
+.DMS is found (the browser stays the v9 form).
+
+**HUD:** while armed, the status line leads the panel — the file name,
+`t` on the DMS's own 30 frames/s timeline (+ total), the rate, and the
+live chara (the `--chara` actors; their DMS records pair by name on arm,
+exactly like the boot block's `sh1_chara_bind_dms`).
