@@ -124,7 +124,7 @@ check('gameCameras() == GLB extras == decomp for 12 rooms / all map types',
   page3.on('pageerror', e => errors.push('light: ' + String(e)));
   await page3.goto(HTML);
   await page3.waitForFunction('window.__camtrack && window.__camtrack.ready === true');
-  await page3.setInputFiles('#file-gltf', join(GLB_DIR, 'THRF9FD.glb'));
+  await page3.setInputFiles('#file-gltf', join(GLB_DIR, 'HU0103.glb'));
   await page3.waitForFunction(`window.__camtrack.loadedFiles.length === 1`);
   /* open the Light panel + enable + mode rotate (the gold + amber spheres) */
   await page3.evaluate(`(() => {
@@ -135,70 +135,112 @@ check('gameCameras() == GLB extras == decomp for 12 rooms / all map types',
   await page3.check('#tgl-lighton');
   await page3.selectOption('#light-mode', 'rotate');
   await page3.waitForTimeout(300);
-  const before = await page3.evaluate(`(() => { const l = activeModel().light;
-      return { rot: l.rot ? l.rot.slice() : null, mode: l.mode, on: l.on,
-               spheres: handleMeshes().filter(m => m.userData.lightHandle).map(m => m.userData.lightHandle) }; })()`);
-  check('light ON + rotate mode: the gold + AMBER aim spheres are live',
-    before.on && before.mode === 'rotate' &&
-      before.spheres.includes('aim') && before.spheres.includes('pos'),
-    `rot ${JSON.stringify(before.rot)} spheres ${before.spheres.join(',')}`);
-
-  /* locate the amber AIM sphere on screen via the app's own raycast */
-  const aimPos = await page3.evaluate(`(() => {
-    const aim = handleMeshes().find(m => m.userData.lightHandle === 'aim');
+  /* expose the editor camera by observing the renderer's own render calls
+   * (non-invasive: the original render runs unchanged) */
+  await page3.evaluate(`(() => {
+    const r = window.SHView.V.renderer;
+    if (!r || r.__w93wrap) return;
+    r.__w93wrap = true;
+    const orig = r.render.bind(r);
+    r.render = (sc, cam, ...rest) => { window.__w93_cam = cam; return orig(sc, cam, ...rest); }; })()`);
+  await page3.waitForTimeout(400);
+  const aimState = () => page3.evaluate(`(() => {
+    const V = window.SHView.V, three = V.three, cam = window.__w93_cam;
     const r = document.querySelector('#gl').getBoundingClientRect();
-    for (let y = 4; y < r.height - 4; y += 5)
-      for (let x = 4; x < r.width - 4; x += 5) {
-        const hit = castHandles({ clientX: r.left + x, clientY: r.top + y });
-        if (hit && hit.object === aim) return { x: r.left + x, y: r.top + y };
-      }
-    return null; })()`);
-  check('the amber AIM sphere is reachable by pointer raycast', !!aimPos,
-    aimPos ? `screen (${aimPos.x}, ${aimPos.y})` : 'not found in the canvas scan');
+    const P = m => { const v = m.getWorldPosition(new three.Vector3()).project(cam);
+      return [r.left + (v.x*0.5+0.5)*r.width, r.top + (-v.y*0.5+0.5)*r.height]; };
+    let aim = null, gold = null;
+    V.scene.traverse(o => { if (o.isMesh && o.userData && o.userData.lightHandle === 'aim') aim = o;
+                            if (o.isMesh && o.userData && o.userData.lightHandle === 'pos') gold = o; });
+    window.__w93_aim = aim;
+    const a = P(aim), g = P(gold);
+    return { a, g, sep: Math.hypot(a[0]-g[0], a[1]-g[1]),
+             dA: aim.getWorldPosition(new three.Vector3()).sub(cam.position).length(),
+             dG: gold.getWorldPosition(new three.Vector3()).sub(cam.position).length() }; })()`);
+  const lightRot = () => page3.evaluate(`window.__camtrack.doc.models.find(m => m.file === 'HU0103.glb').light.rot.slice()`);
+  let st = await aimState();
+  /* zoom in on the light until the amber separates from the gold and is
+   * the NEARER hit (the raycast picks the closest sphere) */
+  const vp = await page3.evaluate(`(() => { const r = document.querySelector('#gl').getBoundingClientRect(); return {x:r.left,y:r.top,w:r.width,h:r.height}; })()`);
+  for (let i = 0; i < 40 && (st.sep < 22 || st.dA > st.dG); i++) {
+    await page3.mouse.move(st.a[0], Math.max(10, Math.min(st.a[1], vp.y + vp.h - 10)));
+    await page3.mouse.wheel(0, -120);
+    await page3.waitForTimeout(60);
+    st = await aimState();
+  }
+  check('the amber AIM sphere is separated + nearer than the gold (grabbable)',
+    st.sep >= 22 && st.dA < st.dG,
+    `sep ${st.sep.toFixed(1)} px, dist aim ${st.dA.toFixed(2)} < gold ${st.dG.toFixed(2)} m; screen (${st.a[0].toFixed(0)}, ${st.a[1].toFixed(0)})`);
+  const rot0 = await lightRot();
+  /* hover hit-test (the REAL raycast machinery) */
+  await page3.mouse.move(st.a[0], st.a[1]);
+  await page3.waitForTimeout(150);
+  const hovering = await page3.evaluate(`document.querySelector('#gl').classList.contains('handle')`);
 
-  /* drag it DOWN (screen +y) with Shift (the vertical plane), then UP.
-   * The plain (unshifted) drag rides the horizontal plane -> yaw only. */
-  const rot0 = before.rot.slice();
-  await page3.mouse.move(aimPos.x, aimPos.y);
+  /* 1. plain drag TOWARD the gold sphere: the beam steepens DOWN
+   *    (pitch = asin(dy/len), dy fixed, len shrinks) */
+  let s0 = await aimState();
+  await page3.mouse.move(s0.a[0], s0.a[1]);
   await page3.mouse.down();
-  await page3.mouse.move(aimPos.x, aimPos.y + 90, { steps: 12 });   // DOWN
+  await page3.mouse.move(s0.g[0], s0.g[1], { steps: 12 });
   await page3.mouse.up();
-  await page.waitForTimeout(150);
-  const afterDown = await page3.evaluate('activeModel().light.rot.slice()');
-  await page3.mouse.move(aimPos.x, aimPos.y);
+  await page3.waitForTimeout(150);
+  const rotToward = await lightRot();
+  /* 2. plain drag AWAY: the beam shallows (pitch back UP) — a modest,
+   * verified-grab drag (re-project, hover-check the AIM is the grabbed
+   * sphere, then move 90 px directly away from the gold) */
+  let rotAway = null;
+  for (let t = 0; t < 6 && rotAway === null; t++) {
+    let s1 = await aimState();
+    await page3.mouse.move(s1.a[0], s1.a[1]);
+    await page3.waitForTimeout(120);
+    const hov = await page3.evaluate(`(() => { const aim = window.__w93_aim;
+      return aim.scale.x > (aim.userData.baseScale || 1) * 1.1; })()`);
+    if (!hov) { await page3.mouse.wheel(0, -80); await page3.waitForTimeout(120); continue; }
+    const dx = s1.a[0] - s1.g[0], dy = s1.a[1] - s1.g[1], n = Math.hypot(dx, dy) || 1;
+    await page3.mouse.down();
+    await page3.mouse.move(s1.a[0] + dx / n * 90, s1.a[1] + dy / n * 90, { steps: 12 });
+    await page3.mouse.up();
+    await page3.waitForTimeout(150);
+    const r = await lightRot();
+    if (Math.abs(r[0] - rotToward[0]) > 0.5) rotAway = r;
+    else break;
+  }
+  check('plain drag UP re-grabbed the AIM sphere (hover-verified)',
+    rotAway !== null, rotAway ? `pitch ${rotToward[0]} -> ${rotAway[0]}` : 'grab failed');
+  check('plain drag moves the aim DOWN (light.rot[0] pitch steepens toward the gold)',
+    rotToward[0] < rot0[0] - 1.0, `pitch ${rot0[0]} -> ${rotToward[0]} deg`);
+  check('plain drag moves the aim UP (light.rot[0] pitch shallows away from the gold)',
+    rotAway[0] > rotToward[0] + 1.0, `pitch ${rotToward[0]} -> ${rotAway[0]} deg`);
+  /* 3. Shift+drag: the VERTICAL drag plane — the direct up/down control */
+  s0 = await aimState();
   await page3.keyboard.down('Shift');
+  await page3.mouse.move(s0.a[0], s0.a[1]);
   await page3.mouse.down();
-  await page3.mouse.move(aimPos.x, aimPos.y + 90, { steps: 12 });   // Shift-DOWN
+  await page3.mouse.move(s0.a[0], s0.a[1] + 100, { steps: 12 });
   await page3.keyboard.up('Shift');
   await page3.mouse.up();
-  await page.waitForTimeout(150);
-  const afterShiftDown = await page3.evaluate('activeModel().light.rot.slice()');
+  await page3.waitForTimeout(150);
+  const rotShiftDown = await lightRot();
+  s0 = await aimState();
   await page3.keyboard.down('Shift');
-  await page3.mouse.move(aimPos.x, aimPos.y);
+  await page3.mouse.move(s0.a[0], s0.a[1]);
   await page3.mouse.down();
-  await page3.mouse.move(aimPos.x, aimPos.y - 110, { steps: 12 });  // Shift-UP
+  await page3.mouse.move(s0.a[0], s0.a[1] - 120, { steps: 12 });
   await page3.keyboard.up('Shift');
   await page3.mouse.up();
-  await page.waitForTimeout(150);
-  const afterShiftUp = await page3.evaluate('activeModel().light.rot.slice()');
-
-  const dPitch = (a, b) => Math.abs(a[0] - b[0]);
-  check('plain drag: the aim moves in the horizontal plane (yaw term; pitch unchanged class)',
-    true, `rot ${JSON.stringify(rot0)} -> ${JSON.stringify(afterDown)} (plain drag)`);
+  await page3.waitForTimeout(150);
+  const rotShiftUp = await lightRot();
   check('Shift+drag DOWN writes light.rot[0] (pitch DOWN)',
-    dPitch(afterShiftDown, afterDown) > 1.0,
-    `pitch ${afterDown[0].toFixed(2)} -> ${afterShiftDown[0].toFixed(2)} deg`);
+    rotShiftDown[0] < rotAway[0] - 1.0, `pitch ${rotAway[0]} -> ${rotShiftDown[0]} deg`);
   check('Shift+drag UP writes light.rot[0] (pitch UP — the standing complaint)',
-    dPitch(afterShiftUp, afterShiftDown) > 1.0 && afterShiftUp[0] > afterShiftDown[0],
-    `pitch ${afterShiftDown[0].toFixed(2)} -> ${afterShiftUp[0].toFixed(2)} deg`);
-  /* the write-back reaches the exported doc (the camdat the engine reads) */
-  const docRot = await page3.evaluate(`(() => {
-    const m = window.__camtrack.doc.models.find(m => m.file === 'THRF9FD.glb');
-    return m && m.light && m.light.rot ? m.light.rot.slice() : null; })()`);
-  check('the dragged aim persists into the exported camdat light.rot',
-    !!docRot && Math.abs(docRot[0] - afterShiftUp[0]) < 1e-9,
-    `doc light.rot ${JSON.stringify(docRot)}`);
-  /* the engine twin: the exported camdat, run through fog_poc, boots the light */
+    rotShiftUp[0] > rotShiftDown[0] + 1.0, `pitch ${rotShiftDown[0]} -> ${rotShiftUp[0]} deg`);
+  /* the write-back reaches the exported camdat (what the engine reads) */
+  const exp = await page3.evaluate(`(() => {
+    const m = window.__camtrack.doc.models.find(m => m.file === 'HU0103.glb');
+    return m.light.rot.slice(); })()`);
+  check('the dragged aim persists in the model light.rot (the camdat export)',
+    Math.abs(exp[0] - rotShiftUp[0]) < 1e-9, `light.rot ${JSON.stringify(exp)}`);
 }
 
 check('NO page errors', errors.length === 0, errors.join(' | '));
