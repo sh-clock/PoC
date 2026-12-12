@@ -492,8 +492,25 @@ def main():
     print("  CI-set only (glbs/)      : %d %s" % (len(ci_only), ci_only))
     check("C6 anim subset of v33", S_anim <= S_v33,
           "anim-only rooms: %s" % (sorted(S_anim - S_v33) or "none"))
-    check("C6 v33 disjoint from glbs_all", not (S_v33 & S_all),
-          "overlap: %s" % (sorted(S_v33 & S_all) or "none"))
+    # W95-C1 (the corpus fold): glbs_all is now the SINGLE 493/493 dir —
+    # the other corpus dirs are VIEW sets over it (glbs_v33 = the shipped
+    # 60, glbs/ = the CI 4, glbs_anim = the animtests 28), so the
+    # pre-fold disjointness assertion ("v33 disjoint from glbs_all") is
+    # replaced by the STRONGER post-fold subset assertions.
+    check("C6 v33 subset of glbs_all (post-fold shipped view)",
+          S_v33 <= S_all,
+          "v33 rooms missing from glbs_all: %s"
+          % (sorted(S_v33 - S_all) or "none"))
+    check("C6 CI set subset of glbs_all (post-fold CI view)",
+          S_ci <= S_all,
+          "CI-set rooms missing from glbs_all: %s"
+          % (sorted(S_ci - S_all) or "none"))
+    check("C6 glbs_all == the 493 census (the single-dir corpus)",
+          S_all == rooms_ft_set,
+          "glbs_all %d rooms vs census %d; missing %s extra %s"
+          % (len(S_all), len(rooms_ft_set),
+             sorted(rooms_ft_set - S_all)[:8] or "none",
+             sorted(S_all - rooms_ft_set)[:8] or "none"))
     check("C6 total 493 = %d(all) + %d(v33) + %d(ci-only) + %d(both)"
           % (len(S_all), len(S_v33), len(ci_only), len(overlap_av)),
           len(union) == n_bg_ipd)
