@@ -22,6 +22,7 @@ needed to build or run the renderer.
 | `verify_v32_glbs.py` | the v32 corpus check: every ripped room GLB carries scene-level `extras.SH1X.propAnims` |
 | `special_case_gifs.py` | v32 special-case motion evidence: deterministic shot replays → palette GIFs + numpy frame diffs (motion proof, no VLM) |
 | `audit_camera_verbatim.py` | the camera-zone verbatim audit (the W74 reconstruction of the W73 session-local phantom): every decomp camera_paths record matched against `camera_paths_table.json` — binary Q4/Q8_ANGLE values, flags verbatim |
+| `weather_gate_audit.py` | W95-C1b: the weather compile-gate audit — every corpus GLB's `SH1X.env.particleCompile` vs the decomp `particle.c:64-76` lists parsed LIVE (`--decomp`), room-by-room across glbs_all/glbs_v33/glbs/glbs_anim, plus the W88 Nowhere class (MAP7_S00/S01/S02 + field17=6 → "none") + the documented 16-room shipped enumeration; exits non-zero on any mismatch |
 
 The engine's own deterministic self-test is simply running the binary:
 `./fog_poc --shot t=0` must produce a byte-identical PNG across runs —
