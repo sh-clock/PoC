@@ -16109,13 +16109,15 @@
     },
     {
      "positionX": 236.8,
-     "positionZ": 345.26,
+     "positionZ": 345.259765625,
+     "positionZExpr": "Q12(345.26f) - 1",
      "triggerParam0": 189,
      "triggerParam1": 9
     },
     {
      "positionX": 119.07,
-     "positionZ": 299.51,
+     "positionZ": 299.509765625,
+     "positionZExpr": "Q12(299.51f) - 1",
      "triggerParam0": 196,
      "triggerParam1": 5
     },
@@ -54681,7 +54683,7 @@
   "mapEventFuncs": "g_MapEventFuncs[] (src/maps/mapN_sMM/header.c; g_MapOverlayHdr.mapEventFuncs, map.h:451): the function names in table order, null for NULL; SysState_EventCallback eventParam indexes it (game_sys_states.c:813).",
   "charaSpawns": "s_SpawnInfo (map.h:417-426) = g_MapOverlayHdr.charaSpawnInfos[2][16] (map.h:553) flattened in table order: group (the charaSpawnInfos row \u2014 Chara_None takes charaGroupIds[group], npc_main.c:131-139), idx (the slot = the savegame mapEnemyStates bit, npc_main.c:100), positionX/positionZ (q19_12; the Q12(...) source literal in meters), charaId (e_CharaId, chara/chara.h:67-138), rotationY (the Q8_ANGLE(...) degrees literal; rotationYQ8 = the stored q0_8, fixed_point.h:462-463), flags (s8 -> model.stateStep, npc_main.c:144; CharaSpawnFlag_None = 0 = unused slot, chara/spawn.h:10-16), gameDifficultyMin (e_GameDifficulty, game.h:164-169). DERIVED: charaIdEffective = charaId or charaGroupIds[group].",
   "charaGroupIds": "g_MapOverlayHdr.charaGroupIds (header.c; map.h:552): the e_CharaId per spawn group (the charaSpawns rows).",
-  "mapPoints": "s_MapPoint2d (include/bodyprog/map/map.h:365-376; the mapN_sMM map_points.{h,inc} tables, g_MapOverlayHdr.mapPoints map.h:444): one record per table row in order. positionX/positionZ = the Q12(...) meters literals (q19_12); paperMapIdx (e_PaperMapIdx); field_4_5 = the 0x4+5:4 id bitfield (map.h:369 carries no comment beyond the bitfield \u2014 the decomp does not document its semantics; 31 uses / 8 overlays, emitted verbatim, no interpretation); loadingScreenId (e_LoadingScreenId, map.h:370; 1 use: map0_s00 [0] LoadingScreenId_PlayerRun); triggerParam0/triggerParam1 (the verbatim ints \u2014 triggerParam0 is usually a Q8_ANGLE). Only the fields written in the C initializer are emitted (an absent field is the C zero-initializer).",
+  "mapPoints": "s_MapPoint2d (include/bodyprog/map/map.h:365-376; the mapN_sMM map_points.{h,inc} tables, g_MapOverlayHdr.mapPoints map.h:444): one record per table row in order. positionX/positionZ = the Q12(...) meters literals (q19_12); the two map2_s00 @hack records whose initializer carries an integer tail (map_points.h:820 Q12(345.26f) - 1, :827 Q12(299.51f) - 1) carry the resulting meters value (the decomp word / 4096) with the source expression in positionXExpr/positionZExpr; paperMapIdx (e_PaperMapIdx); field_4_5 = the 0x4+5:4 id bitfield (map.h:369 carries no comment beyond the bitfield \u2014 the decomp does not document its semantics; 31 uses / 8 overlays, emitted verbatim, no interpretation); loadingScreenId (e_LoadingScreenId, map.h:370; 1 use: map0_s00 [0] LoadingScreenId_PlayerRun); triggerParam0/triggerParam1 (the verbatim ints \u2014 triggerParam0 is usually a Q8_ANGLE). Only the fields written in the C initializer are emitted (an absent field is the C zero-initializer).",
   "mapMessages": "per-overlay `const char* MAP_MESSAGES[]` (the defining .c \u2014 g_MapOverlayHdr .mapMessages, map.h:457): [{idx, text}]. idx 0-14 = the shared block EVERY overlay begins with (include/maps/common/shared/map_msg_common.inc); 15+ = the overlay's own rows, keyed by the decomp's `/* N */` index comments (the index the engine addresses the message by \u2014 MAP_EVENTS[] eventParam / MapMessage_Show(n); a row without an index comment carries none). text = the raw C string literal as written (the ~X control tokens, \\n/\\t escapes and all \u2014 NO interpretation). VER_USA (NTSC) branch.",
   "bgm": "g_MapOverlayHdr's BGM/ambience fields (src/maps/mapN_sMM/header.c; map.h:439-441): bgmEvent = the room BGM init func (.bgmEvent), bgmCmd = the e_BgmCmd member (.bgmCmd), ambienceIdx = the g_AmbienceTaskLoadCmds file index (.ambienceIdx). DATA ONLY \u2014 no audio work (the task's explicit constraint)."
  },

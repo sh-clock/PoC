@@ -1,0 +1,63 @@
+fans_t4.png                 247/71680 px ( 0.34%)  bbox=(126,67)-(178,119)
+fans_t6.png                 248/71680 px ( 0.35%)  bbox=(126,67)-(178,119)
+fire_t4.png                   0/71680 px ( 0.00%)  IDENTICAL
+fire_t6.png                   0/71680 px ( 0.00%)  IDENTICAL
+street_t4.png                 0/71680 px ( 0.00%)  IDENTICAL
+street_t6.png                 0/71680 px ( 0.00%)  IDENTICAL
+tvwall_t4.png               235/71680 px ( 0.33%)  bbox=(130,71)-(178,119)
+tvwall_t6.png               221/71680 px ( 0.31%)  bbox=(130,71)-(178,119)
+waterfall_t4.png           1174/71680 px ( 1.64%)  bbox=(130,71)-(188,119)
+waterfall_t6.png           1168/71680 px ( 1.63%)  bbox=(130,71)-(188,119)
+waterfloor_t4.png           248/71680 px ( 0.35%)  bbox=(125,67)-(178,218)
+waterfloor_t6.png           248/71680 px ( 0.35%)  bbox=(125,67)-(178,218)
+W94-A item 3 A/B (2nd independent run, this session): PRE = 302f415 (main), POST = e3c6329 (audit/w94a-renderb)
+command: for g in glbs_v33/*.glb: {pre,post}-fog_poc --glb $g --fixcam 0 --shot t=4,file=...; 57 rooms render (3 camera-less: APU0002/ER02FC/HP02FF)
+IDENTICAL: 17 | DIFFERING: 40  (total 57)
+  APU00FF.png         252 px   0.35%  bbox=(126,71)-(178,119)
+  APUFFFE.png         253 px   0.35%  bbox=(126,71)-(178,119)
+  DR0000.png          248 px   0.35%  bbox=(126,67)-(178,119)
+  DR0100.png          248 px   0.35%  bbox=(126,67)-(178,154)
+  DR01FE.png          257 px   0.36%  bbox=(114,67)-(212,151)
+  DRFD00.png          243 px   0.34%  bbox=(126,67)-(178,119)
+  DRU0100.png         254 px   0.35%  bbox=(126,71)-(214,176)
+  ER00FE.png          244 px   0.34%  bbox=(126,67)-(178,119)
+  ER01FC.png          237 px   0.33%  bbox=(126,71)-(178,119)
+  ER01FE.png          248 px   0.35%  bbox=(126,67)-(178,119)
+  ER0201.png          250 px   0.35%  bbox=(126,71)-(178,119)
+  ER0301.png          254 px   0.35%  bbox=(130,67)-(178,119)
+  ER0401.png          238 px   0.33%  bbox=(130,71)-(178,119)
+  ERFCFC.png          249 px   0.35%  bbox=(126,71)-(178,119)
+  ERFCFD.png          252 px   0.35%  bbox=(126,71)-(178,119)
+  ERFCFE.png          238 px   0.33%  bbox=(130,71)-(178,119)
+  ERFCFF.png          249 px   0.35%  bbox=(126,71)-(178,119)
+  ERFDFD.png          247 px   0.34%  bbox=(126,67)-(178,119)
+  ERFDFE.png          238 px   0.33%  bbox=(130,71)-(178,119)
+  ERFDFF.png          252 px   0.35%  bbox=(126,71)-(178,119)
+  ERFEFD.png          247 px   0.34%  bbox=(126,67)-(178,119)
+  ERFEFE.png          237 px   0.33%  bbox=(130,71)-(178,119)
+  ERFEFF.png          247 px   0.34%  bbox=(126,67)-(178,119)
+  ERFFFF.png          238 px   0.33%  bbox=(130,71)-(178,119)
+  HU0001.png          238 px   0.33%  bbox=(130,71)-(178,119)
+  HU0103.png          253 px   0.35%  bbox=(126,71)-(178,119)
+  HU01FF.png          253 px   0.35%  bbox=(126,71)-(178,119)
+  SCFD00.png          253 px   0.35%  bbox=(126,71)-(178,119)
+  SCFE00.png          250 px   0.35%  bbox=(130,67)-(178,119)
+  SPU0100.png         252 px   0.35%  bbox=(126,71)-(178,119)
+  SPU0301.png         254 px   0.35%  bbox=(130,67)-(178,119)
+  SPU03FD.png         252 px   0.35%  bbox=(126,71)-(178,119)
+  SPU0401.png         237 px   0.33%  bbox=(130,71)-(178,119)
+  SU0001.png          243 px   0.34%  bbox=(126,67)-(178,119)
+  SU01FE.png          247 px   0.34%  bbox=(126,67)-(178,119)
+  SU0203.png          252 px   0.35%  bbox=(126,71)-(178,119)
+  SUFE00.png          257 px   0.36%  bbox=(130,67)-(178,119)
+  SUFFFE.png          247 px   0.34%  bbox=(126,67)-(178,119)
+  SUFFFF.png          254 px   0.35%  bbox=(130,67)-(178,119)
+  THRF9FD.png         248 px   0.35%  bbox=(126,67)-(178,119)
+identical: ER03FD.png HP0000.png HP0001.png HP0003.png HP00FF.png HP0100.png HP0101.png HP01FF.png HP0200.png HP0201.png SU00FF.png THR05FE.png THRF905.png THRF906.png THRF9FC.png THRF9FE.png THRFE08.png
+
+region-mean check (the changed regions' means preserved):
+  DR01FE: (114,67)-(212,151) mean PRE=28.39 POST=28.39 delta=+0.006
+  DRU0100: (126,71)-(214,176) mean PRE=31.69 POST=31.69 delta=-0.002
+  ERFDFE: (130,71)-(178,119) mean PRE=75.51 POST=75.51 delta=+0.007
+  SUFFFE: (126,67)-(178,119) mean PRE=36.12 POST=36.15 delta=+0.027
+  SPU0401: (130,71)-(178,119) mean PRE=35.02 POST=35.02 delta=+0.007
