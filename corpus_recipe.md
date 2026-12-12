@@ -456,3 +456,29 @@ emission: exit 0; smoke 24/24 load+render OK (fog_poc --shot t=0,file=/dev/null)
   THRF900: 5 neighbors, 3 missing-cell(s): THRF8FF(dx-1,dz-1), THRF800(dx-1,dz+0), THRF801(dx-1,dz+1)
   THRF901: 5 neighbors, 3 missing-cell(s): THRF800(dx-1,dz-1), THRF801(dx-1,dz+0), THRF802(dx-1,dz+1)
   anomaly: THR02FF/THR0305/THR0309/THR03FD/THR0402 reference texture TIM00 (no TIM00 exists anywhere in the rip — the same class as the shipped SU0203.TIM00); informational, 0 validation errors, all load+render OK.
+
+### Re-emission — ERFFFE (W94-H, 2026-12-12) — the real MAP7_S01 glass room
+room: ERFFFE (the Nowhere round-window room, overlay MAP7_S01, env {7,4} field17=6
+  compile=none — the W80-D3 corrected serving binding, room_env_table.json).
+source: ERFFFE.IPD fetched FRESH from the CDN /sh1/BG (52736 B; the full 493-IPD
+  + 694-TIM + 11-PLM + 2-BIN mirror re-downloaded to a local sh1_assets — the
+  exact roster corpus_recipe.md §1 documents).
+emission: `python3 tools/ipd2gltf.py --input sh1_assets/BG --search-roots
+  sh1_assets/TIM --output glbs_all --rooms ERFFFE` (the §1 canonical option set)
+  + the idempotence gates (`glbs_extras_refresh.py --w70-cams --map-data` /
+  --fx-tex --fx-tex-dir TIM / --w93e-env --env --anims — ALL "nothing stale").
+diff vs the shipped W80 batch-3 file (expected vintage drift, all additive):
+  + SH1X.glassTex (the W87-G emitter, GLASS.TIM 64x64 — the file the MAP7_S01
+    Nowhere window-break cutscene reloads, map7_s01_2.c:905; the shipped W80
+    vintage predates the emitter);
+  + SHOT_NEA/AIDKIT_N pickup instances (2 meshes, 4 nodes, +1400 BIN bytes —
+    the W93-G catalog vintage the shipped BIN predates);
+  mapData docstring drift (the W94-D map2_s00 @hack citation update, values
+  identical). BIN roundtrip FULL FILE BYTE-IDENTICAL vs the CDN original
+  (sh1x_roundtrip 52736/52736 B, PLM + all 4 TIMs identical).
+verified: loader smoke OK; glass render A/B on the real room (the round
+  window at glTF (-16.67,1.24,61.50), the verbatim map7_s01_2.c:962 break
+  pane) — --glass-break 0.5 vs --no-glass, matched camera: 737 diff px @t=0.6
+  (the burst at the window), 378 px @t=1.0 (mid-flight), 0 px @t>=1.4 (every
+  shard dead — the y>0 floor rule); corpus census 18/18 (counts unchanged
+  432/60/28/4 — ERFFFE was already in glbs_all); fixcam 30/30.
