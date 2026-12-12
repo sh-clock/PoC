@@ -102,7 +102,11 @@ Open `tools/camtrack.html` in a browser, drop your `.glb` onto it, and
 author a track (line/circle/curve/polyline/spiral/zigzag/figure8/fixed;
 look modes path/normal/point/center/fixed; day/night environment, weather,
 wobble, dither). Export → `camdat.json`. The editor's World & Weather panel
-writes the same `env` object the renderer consumes verbatim.
+writes the same `env` object the renderer consumes verbatim. If the GLB
+carries `SH1X.audio` (the W95 ripper's ambient bed), the editor also PLAYS
+it — the room's boot-playable bed rows, one looping voice per tone, with
+the AUDIO toolbar button as the mute toggle (the same playback contract as
+the engine; the status rides the room info line).
 
 ## Step 4 — run
 
