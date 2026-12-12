@@ -133,6 +133,22 @@ effectTexFlag + SH1X.env.overlay binding); the TIM payloads resolve from
 the given dir (the game data CDN TIM/ mirror or the repo's input/).
 The intended diff is exactly the four block paths; everything else
 refuses the write.
+
+W95-C2 (--audio + --snd-root DIR): the AMBIENT AUDIO block
+(scenes[0].extras.SH1X.audio — the W95 stack). The corpus GLBs were
+converted before the W95 audio emission existed (ipd2gltf --audio landed
+at dc8a892 with the emission ON by default), and a full re-conversion
+would needlessly touch the BIN chunks; this mode injects/replaces ONLY
+the SH1X.audio sub-block through the ripper's own _room_audio(room,
+resolver, report) — the exact code path a fresh rip runs (the VAB
+parse, the SdVoKeyOn tone-selection law, the SPU ADPCM decode, the WAV
+emit + the boot-play verdict) — with a resolver whose search roots
+include the rip's SND dir (--snd-root; the 34 ambient .VAB banks the
+audio_bed_table overlays reference). The block is emitted for EVERY
+room in tools/audio_bed_table.json (a no-bed room legitimately carries
+audio.bed == [] — the per-map VAB identity + the event data still
+ride); rooms absent from the table keep no block (the documented
+absence). The intended diff is exactly /scenes[0]/extras/SH1X/audio.
 """
 import argparse
 import base64
@@ -189,6 +205,13 @@ FIRE_TEX_PATH = "/scenes[0]/extras/SH1X/fireTex"
 # The strip needs the resolver (TV1/TV2/TV3.TIM + the room's own TIMs —
 # --tim-root); the intended diff is exactly /scenes[0]/extras/SH1X/tvPaint.
 TV_PAINT_PATH = "/scenes[0]/extras/SH1X/tvPaint"
+# W95-C2: the --audio mode (SH1X.audio — the ambient audio block). The
+# corpus predates the W95 emission (ipd2gltf --audio bed, landed dc8a892);
+# the block is injected/replaced through the ripper's OWN _room_audio
+# with a resolver over the rip's SND dir (--snd-root). build_sh1x emits
+# the block immediately before userLight, so the insert anchors there;
+# the intended diff is exactly /scenes[0]/extras/SH1X/audio.
+AUDIO_PATH = "/scenes[0]/extras/SH1X/audio"
 
 
 class _TvPaintRoom:
@@ -391,6 +414,15 @@ FX_TEX_BLOCKS = ("fireTex", "glassTex", "acidTex", "smokeTex")
 # sheet — the graceful no-op contract).
 _FX_TEX_RESOLVER_CACHE = {}
 
+# W95-C2: the ambient-audio resolver cache. ONE TextureResolver per SND
+# root set for the whole run — _vab_for caches the parsed _VabBank by
+# content sha1 on the resolver (34 distinct banks -> 34 parses for 493
+# rooms), so a per-GLB resolver would re-parse the same VABs hundreds of
+# times. audio_mode mirrors the conversion default (--audio bed: the
+# looping ambient sources WITH their lossless PCM16 WAV payloads + the
+# config data; the event one-shots ride as data only).
+_AUDIO_RESOLVER_CACHE = {}
+
 
 def _fx_tex_resolver(tim_dir):
     """A cached TextureResolver over the effect-TIM source dir."""
@@ -399,6 +431,24 @@ def _fx_tex_resolver(tim_dir):
     if r is None:
         r = ipd2gltf.TextureResolver([d])
         _FX_TEX_RESOLVER_CACHE[d] = r
+    return r
+
+
+def _audio_resolver(snd_dirs, log=None):
+    """W95-C2: a cached TextureResolver over the ambient-VAB source
+    roots, configured the way ipd2gltf's main() configures the conversion
+    resolver (audio_mode bed + the SND root + the walk excludes) so
+    _room_audio runs the EXACT conversion code path."""
+    key = tuple(sorted(os.path.abspath(d) for d in snd_dirs))
+    r = _AUDIO_RESOLVER_CACHE.get(key)
+    if r is None:
+        import logging
+        r = ipd2gltf.TextureResolver(list(key),
+                                    log=log or logging.getLogger("refresh"))
+        r.audio_mode = "bed"          # the conversion default (--audio bed)
+        r.audio_snd_root = key[0] if key else ""
+        r._audio_excludes = ()
+        _AUDIO_RESOLVER_CACHE[key] = r
     return r
 
 
@@ -419,7 +469,8 @@ def _sh1x_insert_before(sh1x, anchor, key, value):
 def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_mapdata=False,
             do_env_fx=False, do_fx_tex=False, fx_tim_dir=None,
             do_fire_tex=False, fire_resolver=None,
-            do_tv_paint=False, tv_resolver=None, do_w93e_env=False):
+            do_tv_paint=False, tv_resolver=None, do_w93e_env=False,
+            do_audio=False, audio_resolver=None):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -427,7 +478,13 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
     if serialize_json(js) != js_b:
         raise SystemExit(f"{path}: JSON chunk does not round-trip byte-identically "
                          "- refusing to touch it")
-    sh1x = js["scenes"][0]["extras"]["SH1X"]
+    sh1x = (js.get("scenes", [{}])[0].get("extras") or {}).get("SH1X")
+    if not isinstance(sh1x, dict):
+        # W95-C2: the glbs_chara models carry the ILM-chara extras only
+        # (no SH1X — no room context); the room refresh modes do not apply.
+        raise SystemExit(f"{path}: no scenes[0].extras.SH1X — not a room GLB "
+                         "(the chara conversions emit format/chara extras "
+                         "only); skipping the room extras refresh")
     room = sh1x["room"]
     intended = []
 
@@ -900,6 +957,47 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                              "- vintage drift; re-emit the room")
         # else: not a tvNoise room (no block, none expected) -> nothing
 
+    # ---- W95-C2: SH1X.audio ADD/refresh (the ambient audio block — the
+    # ripper's own _room_audio with the SND-root resolver; the block is
+    # emitted for EVERY room in audio_bed_table.json, a no-bed room
+    # legitimately carries bed == []) ----
+    if do_audio:
+        if audio_resolver is None:
+            raise SystemExit(f"{path}: --audio needs --snd-root DIR (the rip's "
+                             "SND dir with the .VAB banks)")
+        a_report = {}
+        fresh = ipd2gltf._room_audio(room, audio_resolver, a_report)
+        for p in a_report.get("problems", []):
+            print(f"   PROBLEM {p}")
+        old = sh1x.get("audio")
+        if fresh is None:
+            if old is not None:
+                raise SystemExit(f"{path}: has SH1X.audio but the current "
+                                 f"audio_bed_table emits none for {room} — "
+                                 "vintage drift; re-emit the room")
+            # else: the room is absent from the table -> no block, none
+            # expected (the documented absence) -> nothing to do
+        else:
+            beds = fresh.get("bed") or []
+            voices = sum(len(b.get("voices") or []) for b in beds)
+            if old is None:
+                intended.append(
+                    f"audio + {fresh['src']['vab']} (overlay "
+                    f"{fresh['src']['overlay']}, bed {len(beds)} rows / "
+                    f"{voices} voices, boot-playable "
+                    f"{sum(1 for b in beds if b.get('bootPlay'))} rows)")
+                # the ripper's own emission order (build_sh1x: audio
+                # follows the fx-texture family, immediately precedes
+                # userLight) so a re-rip of the room serializes the SAME
+                # key order.
+                _sh1x_insert_before(sh1x, "userLight", "audio", fresh)
+            elif json.dumps(old, sort_keys=True) != \
+                    json.dumps(fresh, sort_keys=True):
+                intended.append(f"audio refresh (vintage drift -> "
+                                f"{fresh['src']['vab']}, bed {len(beds)} "
+                                f"rows / {voices} voices)")
+                sh1x["audio"] = fresh
+
     if not intended:
         print(f"{room}: nothing stale - no change")
         return False
@@ -980,6 +1078,13 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         # the BIN-coupled texture lists — refuses the write below.
         allowed += [x for x in d if x[0] == TV_PAINT_PATH or
                     x[0].startswith(TV_PAINT_PATH + "/")]
+    if do_audio:
+        # W95-C2: the ONLY permitted delta is the SH1X.audio block itself
+        # (the ADD) or something inside it (a refresh); anything else — in
+        # particular any BIN-coupled field or another extras block —
+        # refuses the write below.
+        allowed += [x for x in d if x[0] == AUDIO_PATH or
+                    x[0].startswith(AUDIO_PATH + "/")]
     bad = [x for x in d if x not in allowed]
     if bad or not d:
         for x in d:
@@ -1072,16 +1177,29 @@ def main():
                          "through the corrected room_env_table binding and drop a "
                          "fire/glass/blood envEffects block the old binding emitted "
                          "(water blocks refused; every other env field must match)")
+    ap.add_argument("--audio", action="store_true",
+                    help="W95-C2: ADD/refresh SH1X.audio (the W95 ambient "
+                         "audio block — the overlay chain provenance, the "
+                         "per-map VAB identity, the W95-R5 per-room bed with "
+                         "lossless PCM16 WAV payloads + the boot-play verdict) "
+                         "through the ripper's own _room_audio; requires "
+                         "--snd-root with the ambient .VAB banks (the rip's "
+                         "SND dir)")
+    ap.add_argument("--snd-root", action="append", default=[], metavar="DIR",
+                    help="--audio: a directory root holding the ripped .VAB "
+                         "sound banks (repeatable; e.g. the game rip's SND/ "
+                         "dir — the 34 ambient banks audio_bed_table's "
+                         "overlays reference)")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
     if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
             args.w70_cams or args.map_data or args.env_fx or args.fx_tex or
-            args.fire_tex or args.tv_paint or args.w93e_env):
+            args.fire_tex or args.tv_paint or args.w93e_env or args.audio):
         ap.error("need --env and/or --anims and/or --plm and/or --v48 "
                  "and/or --w59 and/or --w70-cams and/or --map-data "
                  "and/or --env-fx and/or --fx-tex and/or --fire-tex "
-                 "and/or --tv-paint and/or --w93e-env")
+                 "and/or --tv-paint and/or --w93e-env and/or --audio")
     fire_resolver = None
     tv_resolver = None
     if args.fire_tex or args.tv_paint:
@@ -1092,6 +1210,12 @@ def main():
         fire_resolver = ipd2gltf.TextureResolver(
             [os.path.abspath(r) for r in args.tim_root], log=logging.getLogger("refresh"))
         tv_resolver = fire_resolver
+    audio_resolver = None
+    if args.audio:
+        if not args.snd_root:
+            ap.error("--audio needs --snd-root DIR (the SND root with the "
+                     "ambient .VAB banks)")
+        audio_resolver = _audio_resolver(args.snd_root)
     changed = 0
     for p in args.glb:
         if refresh(p, args.env, args.anims, args.plm, args.v48, args.w59,
@@ -1100,7 +1224,8 @@ def main():
                    fx_tim_dir=args.fx_tex_dir,
                    do_fire_tex=args.fire_tex,
                    fire_resolver=fire_resolver, do_tv_paint=args.tv_paint,
-                   tv_resolver=tv_resolver, do_w93e_env=args.w93e_env):
+                   tv_resolver=tv_resolver, do_w93e_env=args.w93e_env,
+                   do_audio=args.audio, audio_resolver=audio_resolver):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0
