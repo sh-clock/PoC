@@ -87,6 +87,11 @@ reconciled — two documented semantics:
   catalog entry (extras SH1X.propAnims / static-object emission) —
   no new catalog rows, hence NO GLB changes (BIN byte-identity by
   construction; roundtrip re-verified below).
+  [W93-G2 amendment: this was true of the CATALOG, but the SHIPPED
+  corpus was stale against the catalog (the pre-W89c2/W89c4 propAnims
+  vintage). The W93-G2 finish refreshed all 524 GLBs through
+  glbs_extras_refresh --anims (702 -> 1874 rows, 243 -> 417 rooms) —
+  see w93g2_report.md; the census verdict itself is unchanged.]
 - `tools/tests/w93g_worldobj_census.py` (NEW): the census tool — the
   reproducible (type, count, maps) table + the gap diff + the JSON dump;
   exit-verifiable census for any future catalog change.
