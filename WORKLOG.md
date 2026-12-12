@@ -9313,3 +9313,48 @@ make -j4 0 warn/0 err (camtrack.html + tests only, no C changes); t2 3273/0/0; f
 BoneUpdate + Play*/Blend* + the status tables + the upper/lower mask; then the chara
 track stops being CSV-only. Follow-ups spec'd in the report (the per-step rate schedule
 editor, the chara blocking gizmos, a .DMS binary import for camtrack).
+
+# SESSION W93-G2 (branch audit/w93g-worldobj) — THE CENSUS FINISH + THE IN-FLIGHT CORPUS propAnims REFRESH VERIFIED & COMPLETED
+(The W93-G relaunch after the context death; evidence download/w93evidence/w93g-worldobj/, the full record w93g2_report.md.)
+## 1. THE IN-FLIGHT STATE (verified before trusting)
+- ef93c64's census re-run: UNCATALOGUED LIVE TYPES: 0 (227 types; 503 name-bearing
+  + 145 CommonAdd; 3 dead-data globals) — the verdict HOLDS.
+- The 358 uncommitted GLB mods = the predecessor's corpus-wide glbs_extras_refresh
+  --anims pass (SH1X.propAnims completion from the catalog). Sampled 5 rooms: ONLY
+  propAnims changed, BIN chunks byte-identical, non-extras JSON identical — the
+  pass was correct but INCOMPLETE (the tool exits at the first refusing room).
+- WHY needed: the shipped corpus was stale against the catalog — the last corpus-wide
+  --anims predated W89c2/W89c4 (the 51+ pickup rows + the phantom-citation fix), and
+  the W90a regen ran only --w70-cams --map-data. e.g. DRU0001 shipped propAnims: null
+  (the catalog carries its 3 MAP6_S03 CommonAdd pickups).
+## 2. THE MERGE + THE COMPLETION (all canonical)
+- WIP d1ece2e -> merge 3a0efe2 (origin/main e0883d6): the 33 both-sides-modified GLBs
+  resolved to main's weather versions; --anims RE-APPLIED on top (the in-place
+  refreshes compose — each preserves the BIN and touches only its own block).
+- The scan (w93g2_corpus_scan.py): glbs_all 423 OK/9 refused; the other 3 dirs
+  86 OK/6 refused + 33 intended-change rooms (the merge-reverted ones).
+- The 33: canonical --anims --write (33/33 written). The 15 REFUSED (the tool's
+  coarse (object,driver) alignment can't pair repeated pickup/door rows — "re-emit
+  the room"): re-emitted by w93g2_reemit_refused.py under STRICT gates — every shipped
+  row pairs 1:1 by the VALUE key (all fields but the citation-bearing src/poseBin/gate/
+  cutscene/initPose), the citation fields citation-only drift (word structure + every
+  non-citation NUMBER identical), then propAnims = the catalog list (the tool's own
+  missing-branch action) through the tool's serializer (BIN preserved). 15/15 OK —
+  drift was 100% citation-only (W89c4 fix + refined line refs), values identical.
+- The catalog vintage verified against the decomp BEFORE writing: map7_s01_2.c:2178/
+  2039-2063/2445-2451, map1_s02.c:1559/1561-1562/1564/1566-1569/1450-1451/1537-1557,
+  map6_s03.c:373/381/389, map7_s03_3.c:8153-8154, map0_s01_events.c:946-952/:1027/:1031/
+  :1035, map0_s00_2.c:1239-1240, data.c:53-62, shared.h:491-492, map3_s03.c:912 (Blood1
+  dead: zero refs) + :913/:1076/:1140 (the live pair) — ALL VERBATIM (the shipped old
+  line refs e.g. map7_s01_2.c:2074-2105 do NOT match the current decomp: stale).
+## 3. THE RESULT
+- propAnims: 702 rows/243 rooms (ef93c64) -> 1874 rows/417 rooms (final, all 524 GLBs);
+  the WHOLE corpus now "nothing stale - no change" under the tool's own --anims gate
+  (idempotent; the gate re-verifies every row emission-identical to the catalog).
+- Roundtrip 5/5 FULL FILE BYTE-IDENTICAL vs the CDN /sh1/BG originals: SPU05FF, DRU0001,
+  ERFDFE, THRF9FD, APU0002 (the last two = the merge-composed rooms).
+- BATTERY: make -j4 0 warnings; t2 3294/0/0 (grew +21: the 6 affected rooms' engine refs
+  regenerated — the ENGINE ITSELF parses the refreshed propAnims and agrees with the
+  port); fixcam 30/30; modelswitch 11/11; dms 14/14; anims DONE; corpus_coverage 18/18.
+- NOTE for the primary: corpus_coverage_audit.py needs --decomp /home/z/work/silent-hill-decomp
+  in this sandbox (the default /home/z/repos path does not exist here).

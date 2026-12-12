@@ -3038,10 +3038,16 @@ _STATIC_WORLD_OBJECTS = {
     # DEAD-DATA never-added globals — map6_s04 ROT_POL2
     # (WorldObject_ModelNameSet(&g_WorldObject3, "ROT_POL2")
     # map6_s04_2.c:3432; ZERO WorldObjects_Add sites — the windmill
-    # verdict comment above) and map7_s02 MOV1_HID
+    # verdict comment above), map7_s02 MOV1_HID
     # (WorldObject_PlacementInit(&g_WorldObject_Mov1, "MOV1_HID",
     # -21.7317f, -0.387f, -57.2073f) map7_s02_2.c:3471; ZERO add sites
-    # — the STONE2_H no-add-site class), the map7_s02 cutscene BED3 add
+    # — the STONE2_H no-add-site class), and — the W93-G census discovery —
+    # map3_s03 g_WorldObject_Blood1 (WorldObject_Init(&g_WorldObject_Blood1,
+    # "BLOOD_HI", -141.5f, 0.0f, 61.4f, 0.0f, -41.0f, 0.0f) map3_s03.c:912;
+    # its ONLY reference — never WorldObjects_Add'ed; the LIVE blood pair is
+    # g_WorldObject_Blood0 (BLOOD_NE, added :1140) + g_WorldObject_Blood2
+    # (BLOOD_HI, added :1072-1075 — the carried row below)), the map7_s02
+    # cutscene BED3 add
     # (inside the cutscene state machine only), the map4_s01 CUBE9_HI +
     # the map6_s01 bar interior (cutscene-TRANSIENT but CARRIED:
     # CUBE9_HI/06LBAG_H as cutsceneOnly _PROP_ANIMS entries, CUBE90_H +

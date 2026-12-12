@@ -1,0 +1,35 @@
+
+==== THE GAP DIFF (decomp live vs PoC catalog) ====
+UNCATALOGUED = decomp live sites > 0 AND poc_rows == 0
+UNCATALOGUED LIVE TYPES: 0
+count-difference rows (site-vs-pose semantics): 30
+  MAP0_S02  PAD_NEAR   decomp_sites=1 poc_rows=3
+  MAP1_S01  SILVER_H   decomp_sites=2 poc_rows=1
+  MAP1_S02  <waterfall> decomp_sites=0 poc_rows=1
+  MAP1_S02  FAN_HIDE   decomp_sites=1 poc_rows=2
+  MAP1_S03  <ufo>      decomp_sites=0 poc_rows=1
+  MAP1_S05  <light>    decomp_sites=0 poc_rows=1
+  MAP2_S00  PAD_NEAR   decomp_sites=1 poc_rows=3
+  MAP3_S03  BLOOD_HI   decomp_sites=2 poc_rows=1
+  MAP3_S05  DOR2_HID   decomp_sites=1 poc_rows=2
+  MAP4_S01  PAD_NEAR   decomp_sites=1 poc_rows=2
+  MAP4_S03  REF_NEAR   decomp_sites=1 poc_rows=2
+  MAP4_S05  <ufo>      decomp_sites=0 poc_rows=1
+  MAP5_S00  <ripples>  decomp_sites=0 poc_rows=1
+  MAP5_S01  <ufo>      decomp_sites=0 poc_rows=1
+  MAP5_S02  DRUG_HID   decomp_sites=1 poc_rows=3
+  MAP5_S03  PAD_NEAR   decomp_sites=1 poc_rows=2
+  MAP6_S01  <ufo>      decomp_sites=0 poc_rows=1
+  MAP6_S02  <ufo>      decomp_sites=0 poc_rows=1
+  MAP6_S04  SFLAU_HI   decomp_sites=0 poc_rows=1
+  MAP7_S01  KEYX1_HI   decomp_sites=1 poc_rows=2
+  MAP7_S01  KEYX2_HI   decomp_sites=1 poc_rows=2
+  MAP7_S02  BEAN1_HI   decomp_sites=0 poc_rows=1
+  MAP7_S02  DR1L_HID   decomp_sites=1 poc_rows=2
+  MAP7_S02  DR1R_HID   decomp_sites=1 poc_rows=2
+  MAP7_S02  DR2L_HID   decomp_sites=1 poc_rows=2
+  MAP7_S02  DR2R_HID   decomp_sites=1 poc_rows=2
+  MAP7_S02  DR3L_HID   decomp_sites=1 poc_rows=2
+  MAP7_S02  DR3R_HID   decomp_sites=1 poc_rows=2
+  MAP7_S02  PAD_NEAR   decomp_sites=1 poc_rows=2
+  MAP7_S02  STONE2_H   decomp_sites=0 poc_rows=1
