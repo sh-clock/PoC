@@ -460,6 +460,7 @@ select.sel { font-family: var(--sans); }
       <button class="vp-btn on" id="btn-paths" title="Toggle path overlays (L)">PATHS</button>
       <button class="vp-btn on" id="btn-pip" title="Toggle track-cam preview (C)">TRACK CAM</button>
       <button class="vp-btn on" id="btn-smooth" title="Toggle smooth camera turns (T)">SMOOTH</button>
+      <button class="vp-btn on" id="btn-audio" title="Toggle the room&#39;s ambient audio (the SH1X.audio bed; the engine&#39;s K_X mute)">AUDIO</button>
       <button class="vp-btn" id="btn-pointer" title="Pointer mode — temporary inspection point, never saved (P)">POINTER</button>
       <button class="vp-btn" id="btn-lock-x" title="Lock point movement to the X axis (X)">X</button>
       <button class="vp-btn" id="btn-lock-y" title="Lock point movement to the Y axis (Y)">Y</button>
@@ -6538,7 +6539,7 @@ window.SHUI = (function () {
    ovals, fixed + rotating) for glTF rooms and writes them as camdat.json.
    Standalone authoring tool for the es-fca glTF room-viewer project.
    ========================================================================== */
-const APP_VERSION = '1.4.6';   /* v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
+const APP_VERSION = '1.4.7';   /* v1.4.7 (W95-P2) = THE AMBIENT BED AUDIO — the editor PLAYS the GLB's scenes[0].extras.SH1X.audio (the W95 ripper's ambient bed) with the Web Audio API: the fourth player of the same playback contract as the engine C (src/sh1_audio.c — the parse, the bootPlay default set, the weatherDependent rain gate via the SAME boot-weather derivation the render boot applies for env.particleCompile (sh1xBootRecipeGated; recipes 5/6 = the rain class E0CB0>>14 & 2), the all-voices-per-row SdVoKeyOn law, the sustain loop [loop.start, loop.end) at playbackRate 1 (the WAV rate IS the SPU play rate — decodeAudioData resamples natively), per-voice GainNode at the SdUtKeyOnV gain with a hard-clip WaveShaper clamping the summed bed bus like the C mixer, the scene switch stopping the previous bed, and the K_X mute semantics: the sources stop while muted and RESUME at the frozen position). UI: an AUDIO toolbar toggle (default unmuted) + the audio status riding the room info line ("audio: bed 1x 9819Hz" / "audio: none"). New __camtrack APIs: audioState() + setAudioMuted(). Gate: tools/tests/camtrack_audio_audit.mjs (THRF905 1 row/1 playable voice @9819Hz loop [112,12768) gain 0.96142; the mute stop/re-start; the synthetic weather-gate variants; SC00FF/DR01FE/APU0002 data-only; 0 page/console errors). v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
  gsScreenHeight=224 NTSC progressive) fov: 2*atan(112/224) NTSC /
  2*atan(120/240) PAL = 53.1301 deg (screen/data.h:43-50; the number is
  mode-independent in every mode)) AND carries fixCam = the fixedAngles index, which the engine (PoC v50 / wallpaper twin --fixcam N / camdat_resolve_fixcams) re-resolves from the booted GLB's own table on playback; the exported camdat carries BOTH the concrete camera AND the fixCam reference (portable + GLB-native). v39 = THE SCHOOL WATERFALL (water.c VERBATIM, the fog_poc.c v39 port mirrored in-page): the SH1X propAnims driver "particles" (<waterfall>) ticks + draws the map1_s02 ditch stream — the PLAYER_IN_MAP_CHUNK(-1,-2) camera-proxy gate, the water.c:20-107 spawn / 154-180 / 326-340 droplet advance / 702-707 surface scroll, the water.c:109-443 droplet FT4s + 446-711 stream GT4s (the Q24 cross/elongation fields, the DuckStation 0/0=-1 division, the sliding leading v-window, the Gouraud corners, the culls) emitted as additive GPU quads through the viewer's own RT camera, WATER.TIM embedded as the base64 default sheet + the SH1X.waterTex EXTRAs override, the true-depth FrontSide reference pass (the C's fb->z culled-draw semantics — v39.2), __camtrack.setWaterOn/waterQuads/sh1xDebugState + ?water=0. v13.5 = v13.4 + THE ROOM-ORIGINAL ENV DERIVATION (T7 — the rain-indoors fix): a newly added GLB (or a legacy un-authored entry) gets its World & Weather defaults DERIVED from the GLB's UNBIASED SH1X.env (the verbatim map-overlay pair + the field_17 weather recipe) instead of the generic app day defaults — the nightmare school no longer boots in broad daylight with snow, indoor sequences no longer rain; the day/night Auto-Mode fields follow the room's own map family (town: day 1 / night 6; day-lit interiors: 2 / 7; night-only locations — amusement park, alt sewers, resort: 6 / 6; dark nightmare-only interiors — school/hospital/Nowhere: 7 / 7; Nowhere fog: 9 / 9), the weather = field_17 VERBATIM, the flashlight = the preset-0 Dark+FlashlightAllowed signature; a "use original" button re-authors the ACTIVE model from the same derivation. v13.4 (T2) = all SH1X driver families in the preview + animsDemo retired; v13.3 = the S20 env surfacing; v13 = DAY/NIGHT ENVIRONMENTS + the EMBED bridge + offline three.js; v12 = PER-TRACK WEATHER; v10 = lazyRateDegS default; v9 = fog-mode render fix, 30Hz tick grid, lookMode lazy */
@@ -8000,6 +8001,7 @@ async function newDoc() {
   }
   state.doc = blankDoc();
   state.activeFile = null;
+  sh1xAudioSetRoom(null);   /* W95-P2: no room = the bed stops (bed_stop) */
   state.selection = null;
   state.playing = false; state.playAll = false;
   state.exported = true; state.dirty = false;
@@ -8520,6 +8522,359 @@ function sh1xEnvDefaults(env) {
   };
 }
 
+/* ============================================================================
+ * W95-P2 — THE AMBIENT BED AUDIO (the Web Audio player of SH1X.audio).
+ * The FOURTH player of the same playback contract (the engine C reference
+ * src/sh1_audio.c; the mix law verified there with --audio-dump md5
+ * 5a414ef1 — this player mirrors the LAWS, not the C's sample-exact
+ * linear resampler: decodeAudioData's resampler is the modern-DAC
+ * approximation of the SPU fractional step, the same documented
+ * deviation class the C header grants its own linear interpolation).
+ *
+ * THE CONTRACT (sh1_audio.c:1-31, all four players):
+ *  - scenes[0].extras.SH1X.audio = { src, bed: [ { sfx, bootPlay,
+ *    weatherDependent, voices: [ { vag, gain, sampleRate, frames,
+ *    loop: {start, end, sustain}, wav (b64 RIFF PCM16 mono + smpl) } ] } ],
+ *    events (data-only), vab };
+ *  - the default play set = the bed rows with bootPlay == true; a
+ *    weatherDependent row plays only while the BOOT weather includes
+ *    rain — here the SAME boot-weather derivation the render boot
+ *    applies (sh1xBootRecipeGated, the W88 compile gate: field17's
+ *    family vs env.particleCompile; recipes 5/6 = the rain class
+ *    E0CB0>>14 & 2, particle.c:3740-3830 — the C's own gate at
+ *    sh1_main.c:4547 `bclass & 2` on the boot Particle_EnvironmentSet
+ *    bits). No env -> the brief's particleCompile fallback, then
+ *    no rain (the C's map0-default recipe 2 = snow);
+ *  - each row plays ALL its voices simultaneously (the SdVoKeyOn law,
+ *    smf_snd.c:1250-1257 — every tone of the program whose key range
+ *    covers the note; the ripper already resolved the tone selection);
+ *  - each voice: loop [loop.start, loop.end) frames while loop.sustain,
+ *    else play once (the SPU loop law: the wrap point is loopEnd, NOT
+ *    the file end — swanstation spu.cpp:1421-1428; a malformed loop
+ *    falls back to one-shot exactly like the C's wav_parse);
+ *  - loudness = gain (the SdUtKeyOnV volume law, smf_snd.c:1480-1498,
+ *    normalized 0..1): one GainNode per voice multiplies linearly, the
+ *    bed bus sums, and a hard-clip WaveShaper CLAMPS like the C mixer
+ *    ((short)(out + (short)(s*gain)) — with N<=3 voices at gain<=1 the
+ *    sum stays in range, the clamp is for exactness);
+ *  - the WAV rate IS the SPU playback rate (44100*pitch/0x1000) —
+ *    playbackRate stays 1 and decodeAudioData resamples to the device
+ *    rate natively (the RIFF PCM16 mono parses natively); loopStart/
+ *    loopEnd are SECONDS = loop.start/rate, loop.end/rate;
+ *  - the scene switch stops the previous bed (sh1_audio_bed_stop ->
+ *    sh1_audio_bed_start on the new room); a user mute toggle exists
+ *    (the C's K_X: the mixer gates — the cursors FREEZE while muted
+ *    and resume at the frozen position, which AudioBufferSourceNode
+ *    reproduces by re-starting at the computed offset);
+ *  - the AudioContext starts on the first user gesture (the autoplay
+ *    policy — the scene load IS a user gesture via the file input);
+ *    the suspended state is handled (resume attempts on start + on the
+ *    first pointer/key gesture).
+ * ========================================================================== */
+const sh1xAudio = {
+  ctx: null,          /* the AudioContext (lazy — the first bed start)   */
+  master: null,       /* the bed bus gain (every voice sums here)        */
+  clipper: null,      /* the hard-clip WaveShaper (the C mixer's clamp)  */
+  muted: false,       /* the K_X mute state (default unmuted)           */
+  room: null,        /* the room file whose bed is armed                */
+  armed: false,       /* g_active — a bed was started for that room      */
+  rainNow: false,     /* the boot-weather gate state at bed start        */
+  live: [],           /* [{ src, gainNode, voice, t0, off }] the sources */
+  pending: [],        /* [{ voice, pos }] the mute-frozen resume list   */
+  gen: 0              /* the start generation: a stop/mute/room switch   */
+                     /* invalidates the in-flight (async) starts        */
+};
+
+/* the parse (the C sh1_audio_parse law): every row object, every voice
+ * carrying a non-empty wav — rows/voices keep the verbatim metadata the
+ * status line + the automation surface expose; `bytes` holds the b64-
+ * decoded RIFF payload (decoded to AudioBuffers lazily, once, at the
+ * first start — the decode is per-voice and cached on the voice).      */
+function sh1xAudioFromExtras(aud) {
+  if (!aud || typeof aud !== 'object' || !Array.isArray(aud.bed)) return null;
+  const rows = [];
+  for (const row of aud.bed) {
+    if (!row || typeof row !== 'object') continue;
+    const r = {
+      sfx: typeof row.sfx === 'string' ? row.sfx : '',
+      sfxId: row.sfxId | 0,
+      bootPlay: row.bootPlay === true,
+      weatherDependent: row.weatherDependent === true,
+      voices: []
+    };
+    if (Array.isArray(row.voices))
+      for (const vj of row.voices) {
+        if (!vj || typeof vj !== 'object') continue;
+        const b64 = typeof vj.wav === 'string' ? vj.wav : '';
+        if (!b64) continue;                       /* data-only voice */
+        const loop = (vj.loop && typeof vj.loop === 'object') ? vj.loop : null;
+        const frames = vj.frames | 0;
+        /* the C's wav_parse loop validation: a sustain loop outside the
+         * data (or inverted) falls back to a ONE-SHOT                        */
+        const sustain = !!(loop && loop.sustain === true &&
+                          (loop.start | 0) >= 0 && (loop.end | 0) <= frames &&
+                          (loop.start | 0) < (loop.end | 0));
+        r.voices.push({
+          vag: vj.vag | 0,
+          gain: (typeof vj.gain === 'number' && isFinite(vj.gain))
+            ? Math.max(0, Math.min(1, vj.gain)) : 1,   /* 0..1 loudness law */
+          rate: vj.sampleRate | 0,                     /* the SPU rate     */
+          frames,
+          loopStart: sustain ? (loop.start | 0) : 0,
+          loopEnd: sustain ? (loop.end | 0) : frames,
+          sustain,
+          bytes: sh1xAudioB64Bytes(b64),
+          buf: null                                    /* the AudioBuffer   */
+        });
+      }
+    rows.push(r);
+  }
+  return {
+    rows,
+    voices: rows.reduce((n, r) => n + r.voices.length, 0),
+    vab: (aud.src && typeof aud.src.vab === 'string') ? aud.src.vab : ''
+  };
+}
+
+/* base64 -> ArrayBuffer (the C's sh_b64_decode equivalent; atob is the
+ * browser-native path — the payload is standard b64 from the ripper)   */
+function sh1xAudioB64Bytes(b64) {
+  try {
+    const bin = atob(b64);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8.buffer;
+  } catch (e) { return null; }
+}
+
+/* the AudioContext (lazy, with the autoplay-policy handling: resume on
+ * create + a one-shot gesture listener while it stays suspended — the
+ * file-input scene load already IS a user gesture in practice)         */
+function sh1xAudioCtx() {
+  if (sh1xAudio.ctx) return sh1xAudio.ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  sh1xAudio.ctx = new AC();
+  /* the bed bus: every voice's GainNode sums into the master, the
+   * WaveShaper hard-clamps the mix to [-1, 1] — the C mixer's per-sample
+   * (short) clamp (the sum stays in range for N<=3 voices at gain<=1;
+   * the clamp is for exactness)                                          */
+  sh1xAudio.master = sh1xAudio.ctx.createGain();
+  sh1xAudio.master.gain.value = 1;
+  const curve = new Float32Array(3);
+  curve[0] = -1; curve[1] = 0; curve[2] = 1;   /* identity in range, clamped outside */
+  sh1xAudio.clipper = sh1xAudio.ctx.createWaveShaper();
+  sh1xAudio.clipper.curve = curve;
+  sh1xAudio.master.connect(sh1xAudio.clipper).connect(sh1xAudio.ctx.destination);
+  const tryResume = () => {
+    if (!sh1xAudio.ctx || sh1xAudio.ctx.state === 'running') return;
+    const p = sh1xAudio.ctx.resume();
+    if (p && p.catch) p.catch(() => { });
+  };
+  tryResume();
+  window.addEventListener('pointerdown', tryResume, { once: true });
+  window.addEventListener('keydown', tryResume, { once: true });
+  return sh1xAudio.ctx;
+}
+
+/* the live-source bookkeeping: stop every source, freezing each voice's
+ * position (the C's mute freeze — the cursors stop advancing)           */
+function sh1xAudioFreeze() {
+  sh1xAudio.gen++;            /* in-flight async starts abort (below)  */
+  const out = [];
+  for (const l of sh1xAudio.live) {
+    out.push({ voice: l.voice, pos: sh1xAudioPos(l) });
+    try { l.src.stop(); } catch (e) { }
+    try { l.src.disconnect(); } catch (e) { }
+    try { l.gainNode.disconnect(); } catch (e) { }
+  }
+  sh1xAudio.live = [];
+  return out;
+}
+/* a live voice's current frame position (the SPU loop law: the first
+ * pass plays [off, loopEnd), then wraps into [loopStart, loopEnd))      */
+function sh1xAudioPos(l) {
+  const ctx = sh1xAudio.ctx;
+  if (!ctx) return l.off;
+  const played = l.off + (ctx.currentTime - l.t0) * l.voice.rate;
+  const v = l.voice;
+  if (!v.sustain) return played;                    /* one-shot: straight */
+  if (played < v.loopEnd) return played;
+  const len = v.loopEnd - v.loopStart;
+  return v.loopStart + ((played - v.loopEnd) % len);
+}
+
+/* THE BED START (the C sh1_audio_bed_start law, the mute-frozen resume
+ * list carried as start offsets). Async (decodeAudioData); every failure
+ * is contained — a bed that cannot decode stays silent, never an
+ * unhandled rejection (the 0-console-errors audit contract).            */
+async function sh1xAudioStart(list) {
+  const ctx = sh1xAudioCtx();
+  if (!ctx) return;
+  const gen = sh1xAudio.gen;   /* invalidated by any stop/mute/room switch */
+  for (const item of list) {
+    const v = item.voice;
+    if (!v.bytes || !(v.rate > 0)) continue;
+    try {
+      if (!v.buf) v.buf = await ctx.decodeAudioData(v.bytes.slice(0));
+    } catch (e) {
+      v.bytes = null;   /* a malformed payload: skip this voice forever */
+      continue;
+    }
+    if (gen !== sh1xAudio.gen) return;  /* a stop raced the decode — drop */
+    let src = null, gn = null;
+    try {
+      src = ctx.createBufferSource();
+      src.buffer = v.buf;
+      /* the WAV rate IS the SPU playback rate — playbackRate 1 (the
+       * decode already resampled to the device rate)                       */
+      src.playbackRate.value = 1;
+      if (v.sustain) {
+        src.loop = true;
+        src.loopStart = v.loopStart / v.rate;   /* frames -> seconds */
+        src.loopEnd = v.loopEnd / v.rate;
+      }
+      gn = ctx.createGain();
+      gn.gain.value = v.gain;
+      src.connect(gn).connect(sh1xAudio.master);
+      let off = Math.max(0, item.pos | 0);
+      if (off >= v.frames) {
+        if (v.sustain) off = v.loopStart + ((off - v.loopEnd) % (v.loopEnd - v.loopStart));
+        else continue;               /* a one-shot already finished */
+      }
+      const t0 = ctx.currentTime;
+      src.start(0, off / v.rate);   /* when=now, offset=the (frozen) position */
+      sh1xAudio.live.push({ src, gainNode: gn, voice: v, t0, off });
+    } catch (e) {
+      try { if (src) src.stop(); } catch (e2) { }
+      try { if (src) src.disconnect(); } catch (e2) { }
+      try { if (gn) gn.disconnect(); } catch (e2) { }
+    }
+  }
+  if (sh1xAudio.ctx && sh1xAudio.ctx.state === 'suspended') {
+    const p = sh1xAudio.ctx.resume();
+    if (p && p.catch) p.catch(() => { });
+  }
+}
+
+/* the playable rows of the armed room (bootPlay && the weather gate)    */
+function sh1xAudioPlayableRows(rec) {
+  if (!rec || !rec.sh1xAudio) return [];
+  return rec.sh1xAudio.rows.filter(r => r.bootPlay && (!r.weatherDependent || sh1xAudio.rainNow));
+}
+
+/* THE ROOM SWITCH (the C scene-switch law: stop the previous bed, start
+ * the new room's) — called from setActiveModel (the model-switch site:
+ * the previous model's bed is torn down wherever the rest of its scene
+ * state is) and newDoc (no room = silence).                              */
+function sh1xAudioSetRoom(name) {
+  sh1xAudioFreeze();                    /* stop everything (bed_stop)     */
+  sh1xAudio.pending = [];
+  sh1xAudio.room = null;
+  sh1xAudio.armed = false;
+  const rec = name ? three.loaded.get(name) : null;
+  if (!rec || !rec.sh1xAudio) return;
+  sh1xAudio.room = name;   /* the state follows the room even when the
+                            * bed is [] (the C parses it the same way)  */
+  /* the boot-weather gate — the SAME derivation the render boot applies
+   * for env.particleCompile (the W88 gate + the C's class test); no env
+   * -> the brief's particleCompile fallback, then no rain (the C boots
+   * the map0-default recipe 2 = snow, class 1)                           */
+  const env = rec.sh1xEnv;
+  const g = sh1xBootRecipeGated(env);
+  if (g) sh1xAudio.rainNow = g.boot >= 5;   /* recipes 5/6 = the rain class (E0CB0>>14 & 2) */
+  else {
+    const compile = String((env && env.particleCompile) || '');
+    sh1xAudio.rainNow = compile === 'rain' || compile === 'snow+rain';
+  }
+  const rows = sh1xAudioPlayableRows(rec);
+  const n = rows.reduce((a, r) => a + r.voices.length, 0);
+  if (n <= 0) return;         /* data-only at boot: nothing armed        */
+  sh1xAudio.armed = true;     /* g_active — PLAYING even while muted      */
+  if (sh1xAudio.muted) {
+    /* the C's mixer gate: the bed is ARMED but silent; the cursors sit
+     * at 0 (cursor=0.0 at bed_start) and unmute starts them there       */
+    sh1xAudio.pending = [];
+    for (const r of rows) for (const v of r.voices) sh1xAudio.pending.push({ voice: v, pos: 0 });
+    return;
+  }
+  const list = [];
+  for (const r of rows) for (const v of r.voices) list.push({ voice: v, pos: 0 });
+  sh1xAudioStart(list).catch(() => { });
+  sh1xAudio.pending = [];
+}
+
+/* THE MUTE TOGGLE (the C's K_X: sh1_audio_mute — the mixer gate; the
+ * cursors FREEZE while muted and resume at the frozen position)         */
+function sh1xAudioSetMuted(m) {
+  m = !!m;
+  if (m === sh1xAudio.muted) return m;
+  sh1xAudio.muted = m;
+  const btn = document.getElementById('btn-audio');
+  if (btn) btn.classList.toggle('on', !m);
+  if (m) {
+    sh1xAudio.pending = sh1xAudioFreeze();
+  } else if (sh1xAudio.armed) {
+    /* resume the frozen positions; a mute that raced the (async) start
+     * left pending empty (the aborted start never reached live) — the
+     * armed room's own playable rows are the fallback resume list     */
+    let list = sh1xAudio.pending;
+    if (!list.length) {
+      list = [];
+      const rec = sh1xAudio.room ? three.loaded.get(sh1xAudio.room) : null;
+      for (const r of sh1xAudioPlayableRows(rec)) for (const v of r.voices) list.push({ voice: v, pos: 0 });
+    }
+    if (list.length) {
+      sh1xAudioStart(list).catch(() => { });
+      sh1xAudio.pending = [];
+    }
+  }
+  updateModelNote();
+  return m;
+}
+
+/* the automation surface (the __camtrack.audioState() source): the parsed
+ * bed of the CURRENT room + the live player state                        */
+function sh1xAudioState() {
+  const rec = sh1xAudio.room ? three.loaded.get(sh1xAudio.room) : null;
+  const bed = rec && rec.sh1xAudio;
+  const rows = bed ? bed.rows.length : 0;
+  const playableRows = sh1xAudio.room ? sh1xAudioPlayableRows(rec) : [];
+  return {
+    rows,                                   /* the bed row count         */
+    voices: bed ? bed.voices : 0,           /* the parsed voices (all)   */
+    playable: playableRows.reduce((a, r) => a + r.voices.length, 0),
+    playing: sh1xAudio.armed,               /* the C g_active            */
+    muted: sh1xAudio.muted,
+    liveSources: sh1xAudio.live.length,     /* the AudioBufferSourceNodes */
+    rain: sh1xAudio.rainNow,                /* the boot-weather gate     */
+    vab: bed ? bed.vab : '',
+    bed: bed ? bed.rows.map(r => ({
+      sfx: r.sfx, sfxId: r.sfxId, bootPlay: r.bootPlay,
+      weatherDependent: r.weatherDependent,
+      voices: r.voices.map(v => ({
+        vag: v.vag, rate: v.rate, frames: v.frames, gain: v.gain,
+        loopStart: v.loopStart, loopEnd: v.loopEnd, sustain: v.sustain
+      }))
+    })) : []
+  };
+}
+
+/* the room info line segment: "audio: bed 1x 9819Hz" / "audio: none"     */
+function sh1xAudioNoteText() {
+  const rec = sh1xAudio.room ? three.loaded.get(sh1xAudio.room) : null;
+  const bed = rec && rec.sh1xAudio;
+  if (!bed || !bed.rows.length) return 'audio: none';
+  const pv = sh1xAudioPlayableRows(rec).reduce((a, r) => a.concat(r.voices), []);
+  let s;
+  if (!pv.length) s = 'audio: ' + bed.rows.length + ' bed' + (bed.rows.length === 1 ? '' : 's') + ', none at boot';
+  else {
+    const rates = [...new Set(pv.map(v => v.rate))];
+    s = 'audio: bed ' + pv.length + 'x ' + rates.join('/') + 'Hz';
+  }
+  return s + (sh1xAudio.muted ? ' \u00b7 muted' : '');
+}
+
 /* W94-H: the ROOM-GEOMETRY box — Box3.setFromObject MINUS the staged
  * propAnims instances. The ripper stages the OVERLAY-level propAnims
  * rows at their WORLD positions in EVERY room of the overlay (the
@@ -8607,7 +8962,11 @@ function registerModel(name, gltf) {
      * chase-family previews (either satisfies the block's presence). */
     sh1xCameras: (sh1x && sh1x.cameras && typeof sh1x.cameras === 'object' &&
                   (Array.isArray(sh1x.cameras.fixedAngles) ||
-                   Array.isArray(sh1x.cameras.zoneCameras))) ? sh1x.cameras : null });
+                   Array.isArray(sh1x.cameras.zoneCameras))) ? sh1x.cameras : null,
+    /* W95-P2: the SH1X.audio ambient bed (the parsed rows + voice payloads;
+     * the playback itself starts at the setActiveModel switch below — the
+     * parse here mirrors the C's scene-load parse in sh1_audio_parse)     */
+    sh1xAudio: sh1xAudioFromExtras(sh1x && sh1x.audio) });
   /* v33 (S20): surface the room's ORIGINAL environment (SH1X.env — the
    * v33 GLBs carry it; the PoC/wallpaper boot it by default when the
    * exported camdat leaves the World & Weather pair unselected). */
@@ -8766,6 +9125,11 @@ function setActiveModel(name) {
    * (a waterZones room re-arms it on the next frame's drWater hook).
    * No-op for an unloaded doc entry (no SHView record exists yet). */
   if (window.SHView && window.SHView.V.ready) window.SHView.setActive(name);
+  /* W95-P2: THE SCENE SWITCH STOPS THE PREVIOUS BED — the ambient audio
+   * follows the ACTIVE model exactly like the engine view above (the C
+   * scene-switch law: bed_stop the old room, bed_start the new one with
+   * its OWN boot weather; an unloaded doc entry = silence). */
+  sh1xAudioSetRoom(name);
   /* V45 G4-F1: the model switch must re-bind the ACTIVE model's env to the
    * panel/engine — registration was the ONLY writer of the panel's env
    * binding, so after a switch the panel still bound the PREVIOUS model's
@@ -14799,7 +15163,10 @@ function updateModelNote() {
   const loaded = three.loaded.get(state.activeFile);
   if (loaded) {
     const s = [0, 1, 2].map(i => (loaded.box.max[i] - loaded.box.min[i]).toFixed(2)).join(' \u00d7 ');
-    note.innerHTML = '<b>' + esc(state.activeFile) + '</b> \u00b7 ' + s + ' m';
+    /* W95-P2: the ambient bed status rides the room info line ("audio:
+     * bed 1x 9819Hz" / "audio: none" — the C's [audio] status line)  */
+    note.innerHTML = '<b>' + esc(state.activeFile) + '</b> \u00b7 ' + s + ' m \u00b7 ' +
+      esc(sh1xAudioNoteText());
   } else if (state.activeFile) {
     note.innerHTML = '<b>' + esc(state.activeFile) + '</b> \u00b7 file not loaded';
   } else if (location.protocol === 'file:') {
@@ -15782,6 +16149,12 @@ $('#btn-pip').addEventListener('click', () => {
   $('#btn-pip').classList.toggle('on', state.showPip);
   updatePlaybarUI();
 });
+/* W95-P2: the ambient bed MUTE toggle (the C's K_X mute — default
+ * unmuted; the sources stop while muted and resume at the frozen
+ * position, the C mixer's frozen-cursor semantics) */
+$('#btn-audio').addEventListener('click', () => {
+  sh1xAudioSetMuted(!sh1xAudio.muted);
+});
 $('#btn-help').addEventListener('click', showHelp);
 
 $('#btn-play').addEventListener('click', () => {
@@ -16252,6 +16625,12 @@ window.__camtrack = {
    * diff toggle; also the ?water=0 URL boot param) */
   get waterOn() { return wfWaterOn; },
   setWaterOn(on) { wfWaterOn = !!on; },
+  /* W95-P2: the ambient bed audio (the SH1X.audio player) — the parsed
+   * bed of the CURRENT room + the live player state ({rows, voices,
+   * playable, playing, muted, liveSources, rain, vab, bed}) and the mute
+   * setter (the toolbar AUDIO button's twin — the gate drives both) */
+  audioState() { return sh1xAudioState(); },
+  setAudioMuted(m) { return sh1xAudioSetMuted(m); },
   /* v39: the live school-water draw counter (the observable for the
    * verification — the quad count the last faithful frame drew) */
   get waterQuads() { return wfQuads; },
