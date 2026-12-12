@@ -9423,3 +9423,92 @@ written to download/w93evidence/*-brief.md + a minimal Task prompt) WORKS and is
 6. The EGL/GLES3/JNI host-compile stubs -> commit into wallpaper bench/ (reproducible graft gate).
 7. The optional ERFFFE.glb corpus emission (the real MAP7_S01 glass window-break room) for a true
    glass render A/B. No audio (still asset-gated — the owner will supply).
+
+# SESSION W94 — THE MISSED-ADDITIONS IMPLEMENTATION: RENDERER + TRIGGERS + LENS FLARE + CHARA MODELS + GLASS/APU + THE TWIN SYNC (7 WAVES MERGED)
+(The resume after W93; the fleet ran as sequential/2-way-concurrent waves — concurrent launches
+kept dying of platform context deadlines, and agents that DID start kept dying at the ~200-turn
+cap; the pattern that WORKED: disk-briefs + turn-economy instructions + the primary re-verifying
+everything + preserving dead agents' work on branches. PR wave: 0 open before AND after — none.)
+
+## THE FLEET (all merged to main unless noted; every merge battery-gated by the primary)
+- W94-A RENDER_B (MERGED 5ed46e7): the 3 renderer remainder items — (1) CLUT/texture-window
+  CLOSED-BY-DESIGN: SH1 NEVER issues a texture-window command (0 SetTexWindow/DR_TWIN call sites
+  in the decomp; only unused API in psyq/libgpu.h; the water scroll is the func_8008E5B4 VRAM
+  live-tile redraw lens_flare.c:530-613 + fire the 4-frame sprite-sheet flip fire.c:153/176-181 —
+  both already implemented + bit-proven: GLB payload == disc TIM == ctr=0 composite 0/8192 texels);
+  (2) interlaced 480i CLOSED-BY-DESIGN for the room renderer: gameplay is Screen_Init(SCREEN_WIDTH,
+  false) 320x240 PROGRESSIVE (game_main.c:81, draw.c:32-43); every isInterlaced=true site is a 2D
+  full-screen UI screen (title.c:104, paper_map.c:221, credits.c:215, b_konami.c:33...) — the
+  interlaced scanout semantics already landed (W80/W89 --interlace), identity md5 re-proven;
+  (3) the particle-blitter top-left fill rule IMPLEMENTED (e3c6329): fx_tri_covers_px (the verbatim
+  W79 form == swanstation MakePolyXFP (1-2^-21) bias + half-open spans gpu_sw_backend.cpp:260-263/
+  281-284/360-402) ported to the 4 legacy fx blitters; 117,649 lattice + 200,000 random triangles
+  0 mismatches (primary re-ran the proof); 57-room A/B: 17 byte-identical, 40 differ 0.33-0.36%
+  localized to fx regions. Dither LUT + no-per-pixel-depth already exact (closed).
+- W94-D TRIGGERS (MERGED 36cc051): the w89c4 audit re-created as tools/tests/w94d_triggers_audit.py
+  — 93347 checks 93347 PASS (A table 43434 / B 60-room served overlays 20773 / C engine boot 540 /
+  D packed-words+enums 28386 / E read-path 15 / S adversarial 199). 4 divergences FIXED all
+  decomp-cited: sh1x_q12f single-precision TO_FIXED multiply (fixed_point.h:30-31 — Q12(345.26f)
+  word 1414185); the @4 u32 field_4_5 (map.h:369, 31 rows) + loadingScreenId (map.h:370) now
+  verbatim; the map2_s00 @hack tails Q12-1 (map_points.h:820/827) served verbatim; 10 stale-overlay
+  THR GLBs re-emitted (BIN byte-identical, extras cameras JSON-identical). Primary re-ran the
+  audit 93347/93347 + t2 + fixcam on the branch.
+- W94-E/E2 LENS FLARE (MERGED 4dc8e18): the unconsumed per-zone lens flare — the verbatim
+  Vc_LensFlareTypeGet chain (vcSetNearRoadAryByCharaPos vc_main.c:965-1046 + vcSetCurNearRoad-
+  InVC_WORK :1066-1185 + the read :108-111) as the engine per-tick zone read; census 500 flare
+  records / 25 overlays / 242 corpus rooms 0 mismatches; the camtrack zone-default UI + the
+  E2-found REAL BUG: the camtrack zone-read AXIS MIRROR (glTF z vs decomp z) — FIXED; NEW GATE
+  w94e_zone_flare_audit.mjs 30031/0; no-flare regression byte-identical; the legacy
+  "lens above water" hack check CLOSED (the V48 screen-space mirror + OT-order are already the
+  decomp behavior; the only water anchoring is the decomp's own water shimmer branch
+  lens_flare.c:78-93). Primary re-ran: gate 30031/0, t2, fixcam + pixel-verified the flare proof.
+- W94-F/F1b CHARA MODELS (MERGED fc47ff5): tools/ilm2gltf.py — the .ILM character model decode
+  (s_LmHeader/s_ModelHeader/s_MeshHeader/s_Primitive: lm.h:11-45, model.h:22-73, offset fixup
+  bodyprog_80055028.c:722-760, VRAM slot draw.c:1157-1231, materials.c:130-311) emitting AR/COC/
+  HERO/SRL as skinned GLBs; the bone-0 identity law (anim.c:36/:104-106 — rootYOffset=255: HERO
+  1.711m AR 1.477m SRL 1.207m COC 0.238m — figures STAND); field_21C shared-normal scratch;
+  u16 UV rebase; GT4 quad split. AUDIT ilm_chara_audit.py 778/778; bind-pose smoke renders all
+  non-blank (3 humanoids + the creeper); COC charaSpawns census 35 spawns / 4 overlays. Primary
+  re-ran: audit 778/778, t2, fixcam, pngstat the renders.
+- W94-H/H2 GLASS + APU (MERGED 558a487): the ERFFFE.IPD emission through the canonical pipeline
+  (full extras, sh1x_roundtrip FULL FILE BYTE-IDENTICAL vs the CDN original, glass A/B on the
+  verbatim map7_s01_2.c:962 break pane 737/378/0 diff px); the APU00FF/APUFFFE camtrack root cause:
+  staged-propAnims AABB pollution (overlay-level propAnims rows at world positions — D_800ED740
+  map6_s04_2.c:3420-3423 + the 10-object umbrella ring :3615-3643) ballooned Box3.setFromObject
+  (APU00FF z -106.3..41.6 for a 40m room) so the v41 dark-room framing parked the orbit eye in
+  the fog — FIXED by shRoomBox (static-geometry-only room box; 11/60 rooms affected). mapLink
+  census: the CDN BG folder mirrors ALL 493 room IPDs (the corpus can grow to full coverage —
+  next-session decision); the 60-room neighbor table in download/w94evidence/w94h/maplink/.
+- W94-G TWIN SYNC (pushed lively 965b2f1f + wallpaper 46d8bc9): the W94 engine delta (8 TUs) +
+  the 61-GLB corpus (7 THR re-emits + ERFFFE) + lively 2.zip 65 entries 0 drift; lively plain-gcc
+  md5 459255980248d4973ff6a2fc84ef2478 == PoC main (PRIMARY CONFIRMED on its own rebuild); the 2
+  stale lively IPC tests ROOT-CAUSED as LIVE product code (the C# Sh1Wallpaper --wallpaper-path
+  contract) and FIXED by RESTORING the LIVELY_PLAYER seam (W90-sync collateral; nested-props PASS,
+  type16-logic PASS, ipc16 end-to-end PASS — primary re-ran the two python gates); wallpaper
+  1.54.0 -> 1.55.0 (code 64) + ANDROID gates green + the EGL/GLES3/JNI host-compile stubs
+  committed into bench/android_stubs/ + bench/android_host_compile.sh (the W93 queue-6 item).
+
+## THE PRIMARY'S OWN
+- Every merge battery-gated on the branch AND main: t2 3294/0/0; fixcam 30/30; modelswitch 11/11;
+  dms 14/14; corpus 18/18; zone-flare 30031/0; triggers 93347/93347; camera verbatim audit PASS
+  (43 tables / 2355 records / 0 mismatches — the fixed cameras verbatim through ALL additions);
+  61-GLB loader smoke 60/60 (v33) + ERFFFE.
+- THE FRESH PHOTO SET (download/w94photos/, 34 PNGs — rendered by the primary, all pairs verified
+  by pixel-diff): the water ripple animation (matched cameras, 16896 px t0/t6); the USER LIGHT
+  off/on/aim-up/aim-down (20206/17426/7413 px distinct — angle distinction PROVEN; root-caused on
+  the way: --night on DR01FE forces the day-identical pair {2,2} which trips the engine's VERBATIM
+  flashlight auto-off — the room's own boot env is the correct dark sewer); the fan t0/t6 (22304
+  px); the TV wall; the ferris + the spinride (12070 px t1/t5); the alley snow+rain; the zone
+  flare Preset1; the cutscene t0/t9 (42560 px); the mapLink seam; fire on/off (2108 px); glass
+  break (378 px == H's proof); APU00FF t0/t6 (3071 px — the fix rendering + animating).
+- The ANM playback agent died twice at the ~200-turn cap; its 63KB TU preserved on
+  audit/w94f2-anmplayback (the F2c continuation agent in flight at session close).
+
+## THE REMAINS (for the next session)
+1. W94-F2c: finish the ANM playback integration + the cutscene chara render (the preserved TU +
+   the F2c agent's state at handoff; the branch carries everything).
+2. The 493-room corpus decision: the CDN BG mirror carries ALL 493 IPDs — the owner decides the
+   scope (the mapLink neighbor table at download/w94evidence/w94h/maplink/ shows which rooms'
+   neighbors resolve in glbs_all already).
+3. ERFFFE exposure in the curated camdat/pickers (needs authored camera tracks — W93-K precedent).
+4. No audio (still asset-gated).
