@@ -378,29 +378,45 @@ def chara_fs_image(model_idx):
 
 
 # ---------------------------------------------------------------------------
-# The draw simulation: resolve every primitive corner's WRITER model
-# (func_8005A900 + func_8005AC50 semantics — the shared scratch model).
+# The draw simulation: resolve every primitive corner's WRITER (the shared
+# GTE scratch model — func_8005A900 for vertices, func_8005AA08 for the
+# normal/color scratch, both read back by func_8005AC50 by absolute slot).
 # ---------------------------------------------------------------------------
 def simulate_draw(ilm):
-    """Yield (order_pos, model_idx, mesh, prim, writers) per primitive, in
-    the engine's draw order (modelOrder via func_80045258).  writers[k] =
-    (writer_model_idx, writer_local_vert_idx) for the scratch slot the
-    corner k resolves to (prim.faces[k], with the POLY_GT3 0xFF marker's
-    corner 3 resolving to slot f2 — v3:=f2, the ipd2gltf degenerate-pair
-    emission contract), as of this draw.  The scratch persists across
-    models within the draw — func_8005A900 only ever writes
-    [vertexOffset..+vertexCount) of the model being drawn; func_8005AC50
-    reads ANY slot by absolute index."""
+    """Yield (order_pos, model_idx, mesh_i, mesh, prim, writers, nwriters)
+    per primitive, in the engine's draw order (modelOrder via func_80045258).
+
+    writers[k] = (writer_model_idx, writer_mesh_idx, writer_local_vert_idx)
+    for the VERTEX scratch slot prim.faces[k] resolves to (with the POLY_GT3
+    0xFF marker's corner 3 resolving to slot f2 — v3:=f2, the ipd2gltf
+    degenerate-pair emission contract), as of this draw.
+
+    nwriters[k] = (writer_model_idx, writer_mesh_idx, writer_local_normal_idx)
+    for the NORMAL/COLOR scratch slot prim.field_10[k] resolves to.
+    func_8005AA08 (bodyprog_80056D8C.c:1825-1894) writes the gte_nct color
+    of normal j of the drawn mesh to field_21C[normalOffset + j] (the
+    strgb3_vec triple-store at points=&field_21C[arg1], points++ per 3 —
+    s_GteScratchData2, bodyprog_80056D8C.h:54); func_8005AC50:1964-1969
+    reads field_21C[prim->field_10[k]].  unkPtr_14/unkCount_3 (the PLM
+    A/B-group slot table, ALL 89 fetched chara meshes carry unkCount_3==0)
+    is NOT involved in this path.
+
+    Both scratches persist across models within the draw — func_8005A900 /
+    func_8005AA08 only ever write [vertexOffset..+vertexCount) /
+    [normalOffset..+normalCount) of the mesh being drawn; func_8005AC50 reads
+    ANY slot by absolute index.  The writes and the prim emissions interleave
+    PER MESH (func_8005A21C:1618-1631: verts, then normals if a light mode is
+    active, then prims), so a slot holds the LAST mesh drawn covering it."""
     vert_writer = {}
     nrm_writer = {}
     for order_pos, model_idx in enumerate(ilm.model_order):
         model = ilm.models[model_idx]
-        for mesh in model.meshes:
-            vo, no = model.vertex_offset, model.normal_offset
+        vo, no = model.vertex_offset, model.normal_offset
+        for mesh_i, mesh in enumerate(model.meshes):
             for k in range(mesh.vertex_count):
-                vert_writer[vo + k] = (model_idx, k)
-            for k in range(mesh.unk_count_3):
-                nrm_writer[no + k] = (model_idx, mesh.slot_table[k])
+                vert_writer[vo + k] = (model_idx, mesh_i, k)
+            for j in range(mesh.normal_count):
+                nrm_writer[no + j] = (model_idx, mesh_i, j)
             for prim in mesh.prim_list:
                 writers = []
                 for k in range(4):
@@ -412,7 +428,15 @@ def simulate_draw(ilm):
                             writers.append(None)
                             continue
                     writers.append(vert_writer.get(slot))
-                yield (order_pos, model_idx, mesh, prim, writers)
+                nwriters = []
+                for k in range(4):
+                    nslot = prim.normal_slots[k]
+                    if nslot == 0xFF:
+                        nwriters.append(None)
+                        continue
+                    nwriters.append(nrm_writer.get(nslot))
+                yield (order_pos, model_idx, mesh_i, mesh, prim,
+                       writers, nwriters)
 
 
 # ---------------------------------------------------------------------------
@@ -422,12 +446,21 @@ def bind_world_translations(anm):
     """World offset (raw Q8, engine axes y-down) of every bone at the
     identity-rotation bind: the parent-chain sum of the bind local
     translations (the GsCOORDINATE2 super-chain, anim.c:46; all local
-    rotations identity at bind so no rotation composition is involved)."""
+    rotations identity at bind so no rotation composition is involved).
+    Bone 0 is the game-driven actor root and stays IDENTITY — Anim_BonesInit
+    (anim.c:36, GsInitCoordinate2(NULL, boneCoords)) zeroes it and
+    Anim_BonesUpdate (anim.c:105-106 'Skip root bone (index 0)') NEVER writes
+    it: the slot-0 root-motion channel is applied to the ROOT CHILDREN
+    (bones with translationDataIdx==0 — Torso/Hips for AR/HERO/SRL, Head+/
+    Chest for COC), not to bone 0 itself."""
     out = [None] * anm.bone_count
     for i in range(anm.bone_count):
+        if i == 0:
+            out[i] = np.zeros(3, dtype=np.float64)   # bone 0: identity
+            continue
         t = np.array(anm.bind_local_translation(i), dtype=np.float64)
         p = anm.bind_poses[i]["parent"]
-        if i == 0 or p < 0:
+        if p < 0:
             out[i] = t
         else:
             out[i] = out[p] + t
@@ -473,15 +506,17 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
     page_y = img_v + ((t_page << 4) & 0x100)        # fs_queue.c:660
     coeff = {0: 4, 1: 2, 2: 1}[tim.bpp]             # Material_FsImageApply:135-148
     live_field_14 = (img_u * coeff, img_v)          # materials.c:150-151
+    live_field_14_u16 = (live_field_14[1] << 8) | live_field_14[0]
     live_field_10 = (clut_y << 6) | ((clut_x >> 4) & 0x3F)  # materials.c:158-159
     tex_w, tex_h = tim.width, tim.height
 
-    def remap_uv(u, v):
-        """Model_MaterialFlagsApply:299-306, verbatim per-component u8 math:
-        uv' = field_14 + (uv - field_16) (the live base cancels the stored)."""
-        u2 = (live_field_14[0] + ((u - (mat.field_16 & 0xFF)) & 0xFF)) & 0xFF
-        v2 = (live_field_14[1] + ((v - ((mat.field_16 >> 8) & 0xFF)) & 0xFF)) & 0xFF
-        return u2, v2
+    def remap_uv(uv_u16):
+        """Model_MaterialFlagsApply:299-306, VERBATIM — the rebase is a single
+        u16 add on the packed (u | v<<8) pair, NOT per-component u8 math
+        (a low-byte under/overflow carries into v in the engine's form;
+        identical for this corpus where field_16==0 and live u==0, but kept
+        exact): *(u16*)&prim->uK = field_14 + (uv - field_16)."""
+        return (live_field_14_u16 + (uv_u16 - mat.field_16)) & 0xFFFF
 
     def cba_block(bits0):
         """The BLOCK-RELATIVE clut id: bits0' = field_10 + (bits0 - field_12)
@@ -500,15 +535,18 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                              f"boneCount {anm.bone_count}")
 
     # ---- corner resolution (the scratch writer mechanism)
-    resolved = []      # per pack: (order_pos, model_idx, mesh, prim, writers)
+    resolved = []      # per pack: (order_pos, model_idx, mesh_i, mesh, prim,
+                      #              writers, nwriters)
     unresolved = 0
     packs = 0
-    for (order_pos, model_idx, mesh, prim, writers) in simulate_draw(ilm):
+    for (order_pos, model_idx, mesh_i, mesh, prim, writers,
+         nwriters) in simulate_draw(ilm):
         packs += 1
         for w in writers:
             if w is None:
                 unresolved += 1
-        resolved.append((order_pos, model_idx, mesh, prim, writers))
+        resolved.append((order_pos, model_idx, mesh_i, mesh, prim, writers,
+                         nwriters))
     report["packs"] = packs
     report["unresolvedCorners"] = unresolved   # includes the 0xFF markers;
     # the real check is below (a non-0xFF face with no writer)
@@ -523,23 +561,12 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
             pal, _row = tim.palette(cb)
             variants[key] = tim.decode(pal, prim.is_transparent)
         return key
-    # normal-slot lookup: the slot table scratch as of a draw (the same
-    # last-writer mechanism on the normal scratch, func_8005759C:323-328)
-    def normal_lookup(order_pos, slot):
-        best = None
-        for pos, m_idx in enumerate(ilm.model_order[:order_pos + 1]):
-            m = ilm.models[m_idx]
-            no = m.normal_offset
-            for mesh in m.meshes:
-                if no <= slot < no + mesh.unk_count_3:
-                    best = (m_idx, mesh.slot_table[slot - no])
-        return best
-
     # ---- build the skinned primitives, grouped by texture variant
     prim_groups = {}
     fallback_normals = 0
     used_corners = 0
-    for (order_pos, model_idx, mesh, prim, writers) in resolved:
+    for (order_pos, model_idx, mesh_i, mesh, prim, writers,
+         nwriters) in resolved:
         if prim.material_idx >= len(ilm.materials):
             raise ValueError(f"prim materialIdx {prim.material_idx} invalid")
         mat_i = prim.material_idx if prim.material_idx != 0x7F else 0
@@ -549,7 +576,7 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
         uvs = []
         for (uu, vv) in ((prim.u0, prim.v0), (prim.u1, prim.v1),
                          (prim.u2, prim.v2), (prim.u3, prim.v3)):
-            pu, pv = remap_uv(uu, vv)
+            pu, pv = remap_uv(uu | (vv << 8)) & 0xFF, remap_uv(uu | (vv << 8)) >> 8
             uvs.append(((pu - img_u * coeff) / tex_w,
                         (pv - img_v) / tex_h))
         gk = (mat_i, varkey)
@@ -571,12 +598,13 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                 ok = False
                 corners.append(None)
                 continue
-            w_model, w_local = w
+            w_model, w_mesh, w_local = w
             wm = ilm.models[w_model]
-            if w_local >= len(wm.meshes[0].verts):
+            if w_local >= len(wm.meshes[w_mesh].verts):
                 ok = False
                 break
-            v_raw = np.array(wm.meshes[0].verts[w_local], dtype=np.float64)
+            v_raw = np.array(wm.meshes[w_mesh].verts[w_local],
+                             dtype=np.float64)
             pos = engine_to_gltf(bind_w[wm.bone] + v_raw)
             corners.append((pos, wm.bone))
         if not ok:
@@ -586,18 +614,13 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                 f"model {ilm.models[model_idx].name!r} prim faces "
                 f"{prim.faces}: a slot has no writer at draw time "
                 f"(order pos {order_pos})")
-        # the two GT4 triangles reversed to glTF CCW; the 0xFF marker case
+        # the two GT4 triangles reversed to glTF CCW (the PS1 quad split is
+        # (v0,v1,v2)+(v2,v1,v3), swanstation gpu_sw_backend.cpp:36-38 —
+        # cyclically (v1,v3,v2), the same triangle); the 0xFF marker case
         # degenerates exactly like the hardware's second GT4 triangle
         for tri_k in (0, 1):
             tri = [(f0, 0, 0), (f2, 2, 2), (f1, 1, 1)] if tri_k == 0 else \
-                  [(f2, 2, 2), (v3, 3, 3), (f1, 1, 1)]
-            if tri_k == 1 and f3 == 0xFF:
-                v3_slot, _, _ = tri[1]
-                if writers[3] is None:
-                    # degenerate second triangle (v3:=v2): emitted with the
-                    # repeated corner, zero area, like the GT4 — but only if
-                    # the corner actually resolved
-                    pass
+                  [(f2, 2, 2), (f3, 3, 3), (f1, 1, 1)]
             ids = []
             tri_ok = True
             for (slot, ui, ci) in tri:
@@ -607,16 +630,16 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                     break
                 pos, bone = c
                 joint = bone      # node index == bone index (see below)
-                # the normal: the writer's A-group via the normal slot table
-                # (engine: the drawn mesh's own normals under its matrix —
-                # func_8005AA08:1847; here resolved through the same shared
-                # slot-table scratch the engine reads via field_2B8)
+                # the normal: the shared normal/color scratch writer of slot
+                # field_10[ci] (func_8005AA08 writes, func_8005AC50:1964-69
+                # reads) — the WRITER mesh's engine-local direction, under
+                # the WRITER's bone frame, mapped (x,-y,-z) and normalized
                 nrm = None
-                nw = normal_lookup(order_pos, prim.normal_slots[ci])
+                nw = nwriters[ci]
                 if nw is not None:
-                    wmn, gidx = nw
-                    a = ilm.models[wmn].meshes[0].normals_a[gidx]
-                    nrm = np.array([a[0], -a[1], -a[2]], dtype=np.float64) / 128.0
+                    wmn, wmesh, gidx = nw
+                    a = ilm.models[wmn].meshes[wmesh].normals_a[gidx]
+                    nrm = np.array([a[0], -a[1], -a[2]], dtype=np.float64)
                     nl = np.linalg.norm(nrm)
                     if nl < 1e-9:
                         nrm = None
@@ -626,18 +649,19 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                     nrm = "FLAT"    # resolved after the tri's positions
                 ids.append((pos, uvs[ui], joint, nrm))
             if not tri_ok:
-                if tri_k == 1 and f3 == 0xFF:
-                    continue        # degenerate triangle, dropped corners
                 continue
-            # flat-normal fallback (the ipd2gltf documented convention)
-            if any(e[3] == "FLAT" for e in ids):
+            # flat-normal fallback (the ipd2gltf documented convention):
+            # FLAT is the string sentinel; real normals are np arrays
+            is_flat = lambda d: isinstance(d, str) and d == "FLAT"
+            if any(is_flat(e[3]) for e in ids):
                 p = [e[0] for e in ids]
                 fn = np.cross(p[1] - p[0], p[2] - p[0])
                 nl = np.linalg.norm(fn)
                 if nl < 1e-9:
                     continue
                 fn = fn / nl
-                ids = [(a, b, c, fn if d == "FLAT" else d) for (a, b, c, d) in ids]
+                ids = [(a, b, c, fn if is_flat(d) else d)
+                       for (a, b, c, d) in ids]
                 fallback_normals += 1
             for (pos, uv, joint, nrm) in ids:
                 ck = (tuple(pos), tuple(nrm), uv, joint)
@@ -674,8 +698,10 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
             nm = (f"BONE{bi:02d}" if not mods
                   else ilm.models[mods[0]].name[2:].rstrip("_"))
         node = {"name": nm,
-                "translation": [float(x) for x in engine_to_gltf(
-                    np.array(anm.bind_local_translation(bi), dtype=np.float64))],
+                "translation": ([0.0, 0.0, 0.0] if bi == 0 else
+                                [float(x) for x in engine_to_gltf(
+                                    np.array(anm.bind_local_translation(bi),
+                                             dtype=np.float64))]),
                 "extras": {"sh1xAnmBone": bi}}
         b.json["nodes"].append(node)
         node_of_bone[bi] = len(b.json["nodes"]) - 1

@@ -135,9 +135,19 @@ def fresh_anm(path):
 
 
 def fresh_bind_locals(anm):
-    """anim.c:124-146 verbatim (fresh implementation)."""
+    """The per-bone local bind translation (fresh implementation).
+    Bone 0 = the game-driven actor root and is NEVER written by the ANM
+    (Anim_BonesInit anim.c:36 GsInitCoordinate2(NULL,..) zeroes it;
+    Anim_BonesUpdate anim.c:105-106 'Skip root bone (index 0)' — its loop
+    starts at boneIdx 1), so it stays identity.  Bones 1..N: the
+    anim.c:124-146 rule — translationDataIdx >= 0 -> keyframe-0 slot data
+    << scaleLog2 (idx 0 additionally t[1] -= rootYOffset, anim.c:142-145);
+    translationDataIdx < 0 -> translationInitial << scaleLog2."""
     out = []
-    for bp in anm["bps"]:
+    for i, bp in enumerate(anm["bps"]):
+        if i == 0:
+            out.append([0, 0, 0])   # bone 0: identity (never written)
+            continue
         if bp["t"] >= 0:
             tv = [anm["kf0t"][bp["t"] * 3 + i] << anm["scaleLog2"] for i in range(3)]
             if bp["t"] == 0:
@@ -152,7 +162,9 @@ def fresh_bind_worlds(anm):
     loc = fresh_bind_locals(anm)
     out = []
     for i, bp in enumerate(anm["bps"]):
-        if i == 0 or bp["p"] < 0:
+        if i == 0:
+            out.append(np.zeros(3, dtype=float))
+        elif bp["p"] < 0:
             out.append(np.array(loc[i], dtype=float))
         else:
             out.append(out[bp["p"]] + np.array(loc[i], dtype=float))
@@ -160,31 +172,56 @@ def fresh_bind_worlds(anm):
 
 
 def fresh_sim_corners(ilm, anm):
-    """Re-derive every pack's corner (position-in-writer-frame, writer bone)
-    with a fresh implementation of the scratch model.  Returns a list of
-    packs in draw order: {model_idx, writer_bones[4], writer_verts[4]}."""
+    """Re-derive every pack's corner (position-in-writer-frame, writer bone,
+    writer VERTEX and NORMAL slots) with a fresh implementation of the
+    scratch model.  Returns a list of packs in draw order: {model_idx,
+    writer_bones[4], writer_verts[4], writer_normals[4]} — the normal of a
+    corner is the direction of the normal at scratch slot field_10[k]
+    (func_8005AA08 writes field_21C[normalOffset+j] = the lighted color of
+    normal j; func_8005AC50:1964-1969 reads field_21C[field_10[k]]), mapped
+    (x,-y,-z) and normalized."""
     bindw = fresh_bind_worlds(anm)
     scratch = {}
+    nscratch = {}
     out = []
     for model_idx in ilm.order:
         md = ilm.models[model_idx]
-        for mesh in md["meshes"]:
+        for mesh_i, mesh in enumerate(md["meshes"]):
             for k, vert in enumerate(mesh["verts"]):
-                scratch[md["vOff"] + k] = (model_idx, k)
+                scratch[md["vOff"] + k] = (model_idx, mesh_i, k)
+            for j, nrm in enumerate(mesh["nrms"]):
+                nscratch[md["nOff"] + j] = (model_idx, mesh_i, j)
             for pk in mesh["packs"]:
-                wb, wv = [], []
-                for f in pk["faces"]:
+                wb, wv, wn = [], [], []
+                for k, f in enumerate(pk["faces"]):
                     if f == 0xFF:
-                        wb.append(None); wv.append(None); continue
+                        if k == 3:
+                            f = pk["faces"][2]   # v3 := f2 (the GT3 marker)
+                        else:
+                            wb.append(None); wv.append(None); wn.append(None)
+                            continue
                     w = scratch.get(f)
                     if w is None:
-                        wb.append(None); wv.append(None); continue
+                        wb.append(None); wv.append(None); wn.append(None)
+                        continue
                     wm = ilm.models[w[0]]
                     wb.append(wm["bone"])
                     wv.append(bindw[wm["bone"]] +
-                              np.array(wm["meshes"][0]["verts"][w[1]], dtype=float))
+                              np.array(wm["meshes"][w[1]]["verts"][w[2]],
+                                       dtype=float))
+                    # the normal slot of THIS corner (None if 0xFF marker)
+                    ns = pk["nslots"][k]
+                    nw = nscratch.get(ns) if ns != 0xFF else None
+                    if nw is None:
+                        wn.append(None)
+                    else:
+                        nm = ilm.models[nw[0]]["meshes"][nw[1]]["nrms"][nw[2]]
+                        v = np.array([nm[0], -nm[1], -nm[2]], dtype=float)
+                        nl = np.linalg.norm(v)
+                        wn.append(v / nl if nl > 1e-9 else None)
                 out.append({"model_idx": model_idx, "pack": pk,
-                            "writer_bones": wb, "writer_verts": wv})
+                            "writer_bones": wb, "writer_verts": wv,
+                            "writer_normals": wn})
     return out
 
 
@@ -303,10 +340,12 @@ def audit_one(glb_path, ilm_path, tim_path, anm_path, outdir, render=True):
             f"{ibm[bi]} vs {want}")
 
     # ---- E: every POSITION vertex == a re-simulated corner; every pack's
-    # 6 indices point at corners of this pack (the reconstruction contract)
+    # 6 indices point at corners of this pack (the reconstruction contract).
+    # E2: every NORMAL vertex == the re-simulated scratch-writer direction.
     sim = fresh_sim_corners(ilm, anm)
     # expected corner multiset (position, joint) — engine frame Q8 + bone
     exp_corners = set()
+    exp_corners_n = set()
     for pk in sim:
         for k in range(4):
             if pk["writer_verts"][k] is None:
@@ -315,19 +354,27 @@ def audit_one(glb_path, ilm_path, tim_path, anm_path, outdir, render=True):
             g = (round(float(v[0]) / 256.0, 9), round(-float(v[1]) / 256.0, 9),
                  round(-float(v[2]) / 256.0, 9), pk["writer_bones"][k])
             exp_corners.add(g)
+            n = pk["writer_normals"][k]
+            if n is not None:
+                exp_corners_n.add(g + (round(float(n[0]), 9),
+                                       round(float(n[1]), 9),
+                                       round(float(n[2]), 9)))
     mesh_node = next(n for n in js["nodes"] if "mesh" in n)
     mesh = js["meshes"][mesh_node["mesh"]]
     all_pos = []
     all_joint = []
     all_uv = []
+    all_nrm = []
     tri_idx_lists = []
     for prim in mesh["primitives"]:
         pos = acc_data(js, bin_, prim["attributes"]["POSITION"])
         jnt = acc_data(js, bin_, prim["attributes"]["JOINTS_0"])
         wgt = acc_data(js, bin_, prim["attributes"]["WEIGHTS_0"])
         uv = acc_data(js, bin_, prim["attributes"]["TEXCOORD_0"])
+        nrm = acc_data(js, bin_, prim["attributes"]["NORMAL"])
         idx = acc_data(js, bin_, prim["indices"])
         all_pos.append(pos); all_joint.append(jnt); all_uv.append(uv)
+        all_nrm.append(nrm)
         tri_idx_lists.append(idx)
         # F: joints/weights
         chk("JOINTS_0 in range", int(jnt.max()) < anm["boneN"], f"max {jnt.max()}")
@@ -352,6 +399,19 @@ def audit_one(glb_path, ilm_path, tim_path, anm_path, outdir, render=True):
             if d.min() > 1e-9:
                 bad += 1
         chk(f"prim{pi} (pos,joint) pairs all expected", bad == 0, f"{bad} unmatched")
+    # E2: every (pos, joint, NORMAL) == an expected scratch-writer corner
+    # (the emitted normal of the normal-slot writer, mapped (x,-y,-z))
+    if exp_corners_n:
+        exp_n_arr = np.array(sorted(exp_corners_n))
+        for pi, (pos, jnt, nrm) in enumerate(zip(all_pos, all_joint, all_nrm)):
+            bad = 0
+            for v, j, n in zip(pos, jnt, nrm):
+                t = np.append(np.append(v, j), n)
+                d = np.abs(exp_n_arr - t).sum(axis=1)
+                if d.min() > 1e-6:
+                    bad += 1
+            chk(f"prim{pi} (pos,joint,normal) all expected", bad == 0,
+                f"{bad} unmatched")
 
     # ---- G: the quad pair pattern (consumer reconstruction contract) —
     # every pack must be 6 indices with idx[k+3]==idx[k+1] &&
@@ -374,6 +434,26 @@ def audit_one(glb_path, ilm_path, tim_path, anm_path, outdir, render=True):
         pattern_ok == pack_count and pat_bad == 0,
         f"{pattern_ok} patterns over {pack_count} packs, {pat_bad} unmatched")
 
+    # ---- I: textures — every embedded PNG must equal a FRESH TIM decode
+    # of its palette row (material extras sh1xPalRow/sh1xPalX/sh1xStp)
+    if tim_path and os.path.exists(tim_path):
+        from PIL import Image
+        _tW, _tH, tdecode = fresh_tim(tim_path)
+        for mi, m in enumerate(js["materials"]):
+            exm = m.get("extras", {})
+            pal_row, pal_x, stp = (exm["sh1xPalRow"], exm["sh1xPalX"],
+                                   exm["sh1xStp"])
+            cba = (pal_row << 6) | ((pal_x >> 4) & 0x3F)
+            fresh = tdecode(cba, stp)
+            tex_idx = m["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+            img_idx = js["textures"][tex_idx]["source"]
+            view = js["bufferViews"][js["images"][img_idx]["bufferView"]]
+            png = bin_[view["byteOffset"]:view["byteOffset"] + view["byteLength"]]
+            im = np.array(Image.open(io.BytesIO(png)))
+            chk(f"material{mi} texture == fresh TIM decode",
+                im.shape == fresh.shape and bool(np.array_equal(im, fresh)),
+                f"shape {im.shape} vs {fresh.shape}")
+
     # ---- H: bind-pose render (front + side), texture-mapped
     if render:
         os.makedirs(outdir, exist_ok=True)
@@ -391,15 +471,6 @@ def audit_one(glb_path, ilm_path, tim_path, anm_path, outdir, render=True):
         allpos = np.vstack([p[0] for p in prims_data])
         ctr = (allpos.min(axis=0) + allpos.max(axis=0)) / 2
         span = (allpos.max(axis=0) - allpos.min(axis=0)).max()
-        # decode each material's texture (its extras carry the palette row)
-        mats = {}
-        for prim in mesh["primitives"]:
-            mi = prim["material"]
-            if mi not in mats:
-                m = js["materials"][mi]
-                px = (js["textures"][m["pbrMetallicRoughness"]
-                     ["baseColorTexture"]["index"]])
-                mats[mi] = None
         texcache = {}
         for mi, m in enumerate(js["materials"]):
             exm = m.get("extras", {})
