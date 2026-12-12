@@ -35,10 +35,25 @@ VER_USA branch, `text` = the raw C string literal as written); and the
 header.c BGM/ambience fields (`.bgmEvent/.bgmCmd/.ambienceIdx`,
 map.h:439-441 — DATA ONLY, no audio work).
 """
-import json, os, re, sys
+import json, os, re, struct, sys
 
 DECOMP = sys.argv[1] if len(sys.argv) > 1 else "/tmp/sh1_decomp"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "map_data_table.json")
+
+
+def f32(x):
+    """Round a Python double to the float32 value the C float literal has
+    (the tables write Q12(<lit>f) — float literals)."""
+    return struct.unpack("<f", struct.pack("<f", x))[0]
+
+
+def q12_word(lit):
+    """The decomp word for Q12(<lit>f): TO_FIXED (fixed_point.h:30-31)
+    computes (s32)((x) * (1 << (shift))) with x a FLOAT literal — the
+    multiply is SINGLE precision (float * int -> float, per the usual
+    arithmetic conversions), the cast truncates toward 0. The engine's
+    sh1x_q12f mirrors this exactly (src/sh1_mapdata.c)."""
+    return int(f32(f32(lit) * 4096.0))
 
 # ---- the VER_USA census (include/decomp/version.h:47-53, 60-64) ----------
 USA_DATE = 990210
@@ -160,9 +175,23 @@ def parse_map_points(path):
             continue
         d = {}
         for k in ("positionX", "positionZ"):
-            m = re.search(r"\." + k + r"\s*=\s*Q12\((-?[\d.]+)f?\)", body)
+            # the full initializer expression: Q12(<lit>f) plus the
+            # optional integer tail of the two @hack records
+            # (map2_s00/map_points.h:820 Q12(345.26f) - 1 and :827
+            # Q12(299.51f) - 1, "@hack Needs -1 to match" — the decomp's
+            # own words are q12_word(lit) - 1, so the bare source decimal
+            # would repack 1 q12 unit high in the engine; W94-D fix).
+            m = re.search(r"\." + k + r"\s*=\s*Q12\(\s*(-?[\d.]+)f?\s*\)"
+                          r"\s*(?:([-+])\s*(\d+)\s*)?", body)
             if m:
-                d[k] = float(m.group(1))
+                lit = float(m.group(1))
+                if m.group(2):
+                    delta = int(m.group(3)) * (1 if m.group(2) == "+" else -1)
+                    d[k] = (q12_word(lit) + delta) / 4096.0
+                    d[k + "Expr"] = "Q12(%sf) %s %s" % (
+                        m.group(1), m.group(2), m.group(3))
+                else:
+                    d[k] = lit
         m = re.search(r"\.paperMapIdx\s*=\s*PaperMapIdx_(\w+)", body)
         if m:
             d["paperMapIdx"] = m.group(1)
@@ -482,7 +511,11 @@ FIELDS = {
     "mapPoints": "s_MapPoint2d (include/bodyprog/map/map.h:365-376; the mapN_sMM "
                  "map_points.{h,inc} tables, g_MapOverlayHdr.mapPoints map.h:444): one "
                  "record per table row in order. positionX/positionZ = the Q12(...) meters "
-                 "literals (q19_12); paperMapIdx (e_PaperMapIdx); field_4_5 = the 0x4+5:4 id "
+                 "literals (q19_12); the two map2_s00 @hack records whose initializer "
+                 "carries an integer tail (map_points.h:820 Q12(345.26f) - 1, :827 "
+                 "Q12(299.51f) - 1) carry the resulting meters value (the decomp word "
+                 "/ 4096) with the source expression in positionXExpr/positionZExpr; "
+                 "paperMapIdx (e_PaperMapIdx); field_4_5 = the 0x4+5:4 id "
                  "bitfield (map.h:369 carries no comment beyond the bitfield — the decomp "
                  "does not document its semantics; 31 uses / 8 overlays, emitted verbatim, "
                  "no interpretation); loadingScreenId (e_LoadingScreenId, map.h:370; 1 use: "
