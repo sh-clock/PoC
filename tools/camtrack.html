@@ -8520,6 +8520,41 @@ function sh1xEnvDefaults(env) {
   };
 }
 
+/* W94-H: the ROOM-GEOMETRY box — Box3.setFromObject MINUS the staged
+ * propAnims instances. The ripper stages the OVERLAY-level propAnims
+ * rows at their WORLD positions in EVERY room of the overlay (the
+ * verbatim decomp data — the consumer's own contract: APU00FF carries
+ * the map6_s04_2.c umbrella cluster, the 10 WorldObjects_Add poses of
+ * func_800E02E0's ring around D_800ED740 = Q12(20.0f, 0, 100.0f)
+ * (map6_s04_2.c:3420/:3614-3643), whose home chunk is 3 cells south;
+ * in-game they ride the chunk/visibility gate, but the editor's
+ * Box3.setFromObject ballooned to 147 m of z (APU00FF: -106.3..41.6 for
+ * a 40 m room; APUFFFE: -146.3..72), so the v41 dark-room framing
+ * parked the orbit eye ~88 m OUTSIDE the room in the 14-15 m night fog
+ * — the owner's "APU00FF/APUFFFE do not work on camtrack" (the room
+ * rendered as pure fog; 9 of the 60 served rooms are polluted this way).
+ * The staged groups carry userData.animInst (the ripper's node extras —
+ * the SAME field applySh1xPropAnims reads at the item build), so the
+ * walk skips exactly those subtrees; the room's static BIN geometry and
+ * every in-room prop (posed instances included — they sit inside the
+ * static extent) still frame the view, the ground, and the gizmos. */
+function shRoomBox(root) {
+  const bb = new THREE.Box3();
+  root.updateMatrixWorld(true);
+  const mb = new THREE.Box3();
+  (function walk(o) {
+    if (o.userData && o.userData.animInst != null) return; /* a staged subtree */
+    if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
+      if (o.geometry.boundingBox === null) o.geometry.computeBoundingBox();
+      mb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      bb.union(mb);
+    }
+    const ch = o.children;
+    for (let i = 0; i < ch.length; i++) walk(ch[i]);
+  })(root);
+  return bb;
+}
+
 function registerModel(name, gltf) {
   const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
   if (!root) { toast('That file has no scene', 'err'); return; }
@@ -8530,7 +8565,7 @@ function registerModel(name, gltf) {
    * preview tick (applySh1xPropAnims) consumes it per frame.        */
   const sh1x = gltf._sh1x || (root.userData && root.userData.SH1X) || null;
   const propAnims = sh1x && Array.isArray(sh1x.propAnims) ? sh1x.propAnims : null;
-  const bb = new THREE.Box3().setFromObject(root);
+  const bb = shRoomBox(root);
   if (bb.isEmpty()) bb.set(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
   const box = { min: [bb.min.x, bb.min.y, bb.min.z], max: [bb.max.x, bb.max.y, bb.max.z] };
   const diag = Math.hypot(box.max[0] - box.min[0], box.max[1] - box.min[1], box.max[2] - box.min[2]) || 1;
