@@ -73,8 +73,46 @@ function ensureCamdat() {
 
 /* regenerate a missing reference log by RUNNING THE ENGINE (the shot path,
  * fog_poc.c:14801-14891: whole 1/30 ticks from t=0 + the final render that
- * prints [animstate]/[animbind]/APPLY/RWDBG/TVDBG to stderr) */
+ * prints [animstate]/[animbind]/APPLY/RWDBG/TVDBG to stderr)
+ *
+ * W93-primary: the STALE-REF GUARD. The logs used to be reused whenever
+ * present — but a GLB corpus refresh (extras/propAnims re-emission) changes
+ * the engine output while the cached log keeps the OLD output, so the
+ * harness fails with engine-vs-port count/bind/order mismatches that look
+ * like real regressions (bit W92-c on 2026-12-11 with a stale t2_ref from
+ * a pre-regen run; bit the W93 primary the same day after the W93-G2
+ * corpus propAnims merge: 3267/0/14 -> clean-tree re-run 3294/0/0). The
+ * guard: a manifest of (engine binary size+mtime, camtrack.html size+mtime,
+ * every room GLB size+mtime) — ANY drift wipes the .log files and
+ * regenerates. The engine + the page are part of the same contract: an
+ * engine change can alter [animstate] exactly like a GLB change can. */
+const T2_ROOMS2 = ['APU00FF', 'APUFFFE', 'APU0002'];
+const T2_ROOMS5 = ['SPU0401', 'APU00FF', 'APUFFFE', 'APU0002', 'SU00FF', 'SPU0100', 'DRU0100',
+  'ER02FC', 'ER01FC', 'SUFE00', 'THRF9FD', 'THRF906', 'ER01FE', 'ER0201',
+  'ERFDFE', 'SPU03FD', 'ER03FD', 'SU0203', 'SCFE00', 'DRFD00', 'SUFFFE'];
+const T2_ROOMS12 = ['SCFE00', 'SUFE00', 'DRU0100', 'APU00FF'];   /* RNG-branch depth */
+function refManifest() {
+  const parts = [];
+  const st = fs.statSync(ENGINE);
+  parts.push('engine=' + st.size + ':' + Math.floor(st.mtimeMs));
+  const h = fs.statSync(HTML);
+  parts.push('html=' + h.size + ':' + Math.floor(h.mtimeMs));
+  for (const room of [...new Set([...T2_ROOMS2, ...T2_ROOMS5, ...T2_ROOMS12])]) {
+    const s = fs.statSync(path.join(ROOMS, room + '.glb'));
+    parts.push(room + '=' + s.size + ':' + Math.floor(s.mtimeMs));
+  }
+  return parts.join('\n');
+}
 function ensureRef(room, t) {
+  const man = path.join(REF, 'manifest.txt');
+  let manOk = false;
+  try { manOk = fs.readFileSync(man, 'utf8') === refManifest(); } catch {}
+  if (!manOk) {
+    fs.mkdirSync(REF, { recursive: true });
+    for (const f of fs.readdirSync(REF))
+      if (f.endsWith('.log')) fs.rmSync(path.join(REF, f));
+    fs.writeFileSync(man, refManifest());
+  }
   const log = path.join(REF, room + '_t' + t + '.log');
   if (fs.existsSync(log)) return;
   if (!fs.existsSync(ENGINE)) throw new Error('engine not found: ' + ENGINE);
@@ -391,7 +429,7 @@ function testRoom(room, t) {
 function pad8(v) { return (v >>> 0).toString(16).padStart(8, '0'); }
 
 /* ---- run -------------------------------------------------------------- */
-const rooms2 = ['APU00FF', 'APUFFFE', 'APU0002'];
+const rooms2 = T2_ROOMS2;
 /* W89-h: SPU0401 FIRST — the ONLY tvNoise room in glbs_v33; the harness's
  * TVDBG comparison code was dead coverage before (no room in the set
  * carried driver 2, so the whole 10-screen TV state machine + the 3
@@ -399,10 +437,8 @@ const rooms2 = ['APU00FF', 'APUFFFE', 'APU0002'];
  * 3450 checks / 0 warns / 0 FAILS with the room added (the SPU0401 TVDBG
  * trace — ch/sub/t/dur/slot/u/v/pat/patT/done/lcg per fired tick — matches
  * the engine bit-exactly). */
-const rooms5 = ['SPU0401', 'APU00FF', 'APUFFFE', 'APU0002', 'SU00FF', 'SPU0100', 'DRU0100',
-  'ER02FC', 'ER01FC', 'SUFE00', 'THRF9FD', 'THRF906', 'ER01FE', 'ER0201',
-  'ERFDFE', 'SPU03FD', 'ER03FD', 'SU0203', 'SCFE00', 'DRFD00', 'SUFFFE'];
-const rooms12 = ['SCFE00', 'SUFE00', 'DRU0100', 'APU00FF'];   /* RNG-branch depth */
+const rooms5 = T2_ROOMS5;
+const rooms12 = T2_ROOMS12;   /* RNG-branch depth */
 console.log('T2 tick-match: block extracted from ' + HTML + ' (' + block.length + ' bytes)');
 const summary = [];
 for (const r of rooms2) { console.log('== ' + r + ' t=2'); summary.push([r, '2', testRoom(r, 2)]); }
