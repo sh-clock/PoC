@@ -5091,8 +5091,18 @@ window.SHUI = (function () {
         <option value="4">Preset3 (-20, 15)</option>
         <option value="5">Preset4 (-20, 105)</option>
       </select></div>
+    <!-- W94-E: the ZONE-DRIVEN LENS FLARE DEFAULT — the read-only derived
+         default from the room's own camera zone records (SH1X.cameras.zones,
+         the decomp camera_paths tables; the engine's per-tick tier consumes
+         the same table when nothing authored a flare). The select above
+         stays the authored override (models[].env.lensFlare). -->
+    <div class="wrow"><label>Zone default</label>
+      <span id="zone-flare-default" class="sub" style="flex:1;font-size:12px;color:var(--text);user-select:text">&mdash;</span></div>
     <div class="wlegend">The enum-2 directional light source (func_8003F4DC) — active on preset 2
-      ({2,2} interior day) and enum-2 blends.</div>
+      ({2,2} interior day) and enum-2 blends. <b>Zone default</b> (W94-E): the
+      lens flare index of the room's camera zone under the track camera
+      (read-only; the engine follows it per tick when nothing authored a flare
+      &mdash; the decomp's per-zone <code>lens_flare</code>, structs.h:61).</div>
   </div>
 </div>
 <div class="wgroup" id="wg-render">
@@ -5829,6 +5839,9 @@ window.SHUI = (function () {
     syncTrackFlareUI();   /* W89-f: the per-track flare select rides the same
                              * sync sites as the weather grid (the selection,
                              * the URL boot, the model registration) */
+    syncZoneFlareUI();    /* W94-E: the zone-driven default display rides the
+                             * same sync sites (the selected track / the model
+                             * may have changed) */
     /* v13: the phase lens re-resolves on track changes (per-track
      * overrides may change the resolved phase env) — re-applied ONLY
      * when the resolved preset actually changed (instant, editor rule) */
@@ -5854,6 +5867,29 @@ window.SHUI = (function () {
     const tr = selTrackObj();
     sel.value = String(tr && tr.lensFlare != null ? (tr.lensFlare | 0) : -1);
     sel.style.opacity = tr ? '' : '.45';
+  }
+  /* W94-E: the ZONE-DRIVEN LENS FLARE DEFAULT display — the read-only
+   * derived default in the Atmosphere panel (the user's Lens flare select
+   * above stays the authored override; the EXTRAs data is verbatim room
+   * data, the app derives the default — the boot weather recipe's policy).
+   * The engine consumes the same zone table at playback (fog_poc's
+   * vcam_zone_flare_follow tier) when nothing authored a flare.   */
+  function syncZoneFlareUI() {
+    const el = document.querySelector('#zone-flare-default');
+    if (!el) return;
+    const info = bridge && bridge.getZoneFlareDefault
+      ? bridge.getZoneFlareDefault() : null;
+    if (!info) { el.textContent = '\u2014'; return; }
+    if (info.src === 'fixCam') {
+      el.textContent = `${info.idx} \u00b7 ${lensFlareName(info.idx)} \u2014 zone ${info.zone} ` +
+        '(the fixCam\u2019s own record; the engine boots it in the W76 tier)';
+    } else if (info.idx != null) {
+      el.textContent = `${info.idx} \u00b7 ${lensFlareName(info.idx)} \u2014 zone ${info.zone} ` +
+        'under the track camera (read-only derived default; the select stays the authored override)';
+    } else {
+      el.textContent = 'none \u2014 the track camera is outside every zone ' +
+        '(the engine\u2019s null-road fallback = Custom)';
+    }
   }
   function syncModel() {
     if (!bridge || !SV.V.env) return;
@@ -5951,6 +5987,9 @@ window.SHUI = (function () {
       (U.effectsOff ? `\nsaved    pair {${U.fxOffPair ? U.fxOffPair.join(',') : '?'}} (shadowed — never altered)` : '');
     /* command line */
     if (U.cmdEl) U.cmdEl.textContent = cliCommand();
+    /* W94-E: the zone default follows the LIVE camera during playback
+     * (the engine re-reads the zone every tick; refresh runs at ~10 Hz) */
+    syncZoneFlareUI();
   }
 
   /* ------------------------------------------------------------------ */
@@ -6499,7 +6538,7 @@ window.SHUI = (function () {
    ovals, fixed + rotating) for glTF rooms and writes them as camdat.json.
    Standalone authoring tool for the es-fca glTF room-viewer project.
    ========================================================================== */
-const APP_VERSION = '1.4.5';   /* v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
+const APP_VERSION = '1.4.6';   /* v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
  gsScreenHeight=224 NTSC progressive) fov: 2*atan(112/224) NTSC /
  2*atan(120/240) PAL = 53.1301 deg (screen/data.h:43-50; the number is
  mode-independent in every mode)) AND carries fixCam = the fixedAngles index, which the engine (PoC v50 / wallpaper twin --fixcam N / camdat_resolve_fixcams) re-resolves from the booted GLB's own table on playback; the exported camdat carries BOTH the concrete camera AND the fixCam reference (portable + GLB-native). v39 = THE SCHOOL WATERFALL (water.c VERBATIM, the fog_poc.c v39 port mirrored in-page): the SH1X propAnims driver "particles" (<waterfall>) ticks + draws the map1_s02 ditch stream — the PLAYER_IN_MAP_CHUNK(-1,-2) camera-proxy gate, the water.c:20-107 spawn / 154-180 / 326-340 droplet advance / 702-707 surface scroll, the water.c:109-443 droplet FT4s + 446-711 stream GT4s (the Q24 cross/elongation fields, the DuckStation 0/0=-1 division, the sliding leading v-window, the Gouraud corners, the culls) emitted as additive GPU quads through the viewer's own RT camera, WATER.TIM embedded as the base64 default sheet + the SH1X.waterTex EXTRAs override, the true-depth FrontSide reference pass (the C's fb->z culled-draw semantics — v39.2), __camtrack.setWaterOn/waterQuads/sh1xDebugState + ?water=0. v13.5 = v13.4 + THE ROOM-ORIGINAL ENV DERIVATION (T7 — the rain-indoors fix): a newly added GLB (or a legacy un-authored entry) gets its World & Weather defaults DERIVED from the GLB's UNBIASED SH1X.env (the verbatim map-overlay pair + the field_17 weather recipe) instead of the generic app day defaults — the nightmare school no longer boots in broad daylight with snow, indoor sequences no longer rain; the day/night Auto-Mode fields follow the room's own map family (town: day 1 / night 6; day-lit interiors: 2 / 7; night-only locations — amusement park, alt sewers, resort: 6 / 6; dark nightmare-only interiors — school/hospital/Nowhere: 7 / 7; Nowhere fog: 9 / 9), the weather = field_17 VERBATIM, the flashlight = the preset-0 Dark+FlashlightAllowed signature; a "use original" button re-authors the ACTIVE model from the same derivation. v13.4 (T2) = all SH1X driver families in the preview + animsDemo retired; v13.3 = the S20 env surfacing; v13 = DAY/NIGHT ENVIRONMENTS + the EMBED bridge + offline three.js; v12 = PER-TRACK WEATHER; v10 = lazyRateDegS default; v9 = fog-mode render fix, 30Hz tick grid, lookMode lazy */
@@ -6522,7 +6561,7 @@ const DOC_STRING =
   'GAME FIXED CAMERAS (v14): fixed-type tracks may carry fixCam = an integer index into the booted GLB\u2019s SH1X.cameras list — the concatenation [fixedAngles..., zoneCameras...] (the game\u2019s own room cameras, the decomp g_MapOverlayHdr.cameraPaths tables; W79: fixedAngles = ONLY the true VC_MV_FIX_ANG fixed angles, zoneCameras = the chase/rail family; W89b: each zoneCameras zone emits its settled BRANCHES — the two road-long-axis facings x the two ±12-deg lock sides, deduped, the zone\u2019s default first, every entry labeled branch {facing, side}) — the engine re-resolves position/lookAt/fovDeg from the GLB\u2019s own table at playback (camdat_resolve_fixcams); the authored position/lookAt are the portable fallback for GLBs without the block. The Game cameras panel authors both (the fixed angles AND the MOVING-camera previews — a preview track is named "(moving preview)" pre-W89b / "(moving preview · −z/+1)" with its branch on W89b GLBs: the game\u2019s chase/rail camera at a representative spot, NOT a fixed angle). ' +
   'durationSec is informational (one playback cycle). ' +
   'PER-TRACK WEATHER (v12): models[].tracks[].weatherTarget (optional, 0..8, strict number) is the weather THE TRACK carries — the sharedFunc_800D0B18 argument, resolved track > models[].env.weatherTarget when present. Consumers apply it through the engine\u2019s own 512-tick sine cross-fade (the authentic runtime transition); the CamTrack v12 EDITOR previews it instantly (no cross-fade). ' +
-  'PER-TRACK LENS FLARE (W89-f): models[].tracks[].lensFlare (optional, 0..5, strict number — the e_LensFlareType domain, view/enums.h:6-13: 0 Default, 1 Custom, 2..5 Preset1..4) is the lens flare THE TRACK carries. Absent = the existing inheritance (NO implicit change to any saved camdat). The ENGINE resolves a strict tier ladder, highest first: the CLI --lensflare > the per-track lensFlare > the model env lensFlare > the PR#328 fixCam inheritance (the ACTIVE track\u2019s resolved fixCam carries its room camera\u2019s own flare, sh1_main.c:3553-3555) > the --vcam per-frame road read (Vc_LensFlareTypeGet) > the engine default 0 (Default = ambient-only). The wallpaper/lively twins mirror the parse with the same clamp (CamtrackDoc.java / sh1_camdat.c, the :553-557 env parse\u2019s form). ' +
+  'PER-TRACK LENS FLARE (W89-f): models[].tracks[].lensFlare (optional, 0..5, strict number — the e_LensFlareType domain, view/enums.h:6-13: 0 Default, 1 Custom, 2..5 Preset1..4) is the lens flare THE TRACK carries. Absent = the existing inheritance (NO implicit change to any saved camdat). The ENGINE resolves a strict tier ladder, highest first: the CLI --lensflare > the per-track lensFlare > the model env lensFlare > the PR#328 fixCam inheritance (the ACTIVE track\u2019s resolved fixCam carries its room camera\u2019s own flare, sh1_main.c:3553-3555) > the --vcam per-frame road read (Vc_LensFlareTypeGet) > the engine default 0 (Default = ambient-only). W94-E: below the --vcam road read, a new ZONE-DRIVEN DEFAULT tier — when NOTHING authored a flare the engine reads the zone under the playback subject EVERY TICK (the verbatim Vc_LensFlareTypeGet chain: vcSetNearRoadAryByCharaPos + vcSetCurNearRoadInVC_WORK, vc_main.c:965-1046 / 1066-1185, over the GLB\u2019s SH1X.cameras.zones; zones with Default resolve 0 == the old default, out-of-zone resolves the null road\u2019s Custom, screen/data.c:29) — the editor\u2019s Atmosphere panel surfaces the same zone as the read-only "Zone default". The wallpaper/lively twins mirror the parse with the same clamp (CamtrackDoc.java / sh1_camdat.c, the :553-557 env parse\u2019s form). ' +
   'CUSTOM FLARE PATH (unmodeled, W89-f): LensFlareType_Custom (1) is in-game the CUTSCENE-driven flare — func_8003F4DC (effects.c:493-570) takes the light DIRECTION from g_SysWork.lightRotation and the light POSITION from a BONE (`*lightBoneCoord = sysWork->lensFlareBoneCoord;` :516; game.h:391, GsCOORDINATE2*), set by the flashlight/cutscene setup to Harry\u2019s bone (Game_FlashlightAttribsSet effects.c:211-219: lensFlareBoneCoord = playerBoneCoords[HarryBone_Root], lightRotation = (-15 deg, 0, 0)) and NULL/redirected by event scripts at runtime (e.g. the Ouroboros stand map7_s02_2.c:1841-1842; the NULL-road fallback screen/data.c:29). The bone path is UNMODELED here — it rides the cutscene/CHARA loader work; the --userlight free-world light (camdat light.rot / CLI --userlightrot) is the CURRENT STAND-IN and authors the Custom direction today (the verbatim -15 deg,0,0 default). Do NOT expect a bone-following Custom from the schema: a per-track lensFlare 1 resolves to the same Custom stand-in the model env field does. ' +
   'ROOM-ORIGINAL ENV DERIVATION (v13.5): when a GLB is added, models[].env is AUTHORED from the GLB\u2019s UNBIASED SH1X.env (the verbatim map-overlay WorldEnv pair, effects.c:220-267) — pair = the room\u2019s original pair VERBATIM; dayEnv/nightEnv follow the room\u2019s map family (the town {1,1}/{6,3} streets: day 1 / night 6; day-lit interiors {2,2}: day 2 / night 7; night-only locations — the amusement park, alt sewers, resort, the night town SPU, the flooded streets DR: both 6; dark nightmare-only interiors {7,4} — the school/hospital/Nowhere: both 7; Nowhere fog {9,9}: both 9); weatherTarget = field_17 VERBATIM (the map-load Particle_EnvironmentSet recipe — the ORIGINAL weather, rain only where the original map data says so); flashlightOn = the preset-0 Dark+FlashlightAllowed signature. The SH1X extras themselves stay UNBIASED — the derivation is an EDITOR-side authored default, and the \u201cuse original\u201d button re-applies it to the active model on request. ' +
   'USER PROGRAMMABLE LIGHT (v41 fix 4 — SPHERE AUTHORING): models[].light { on, follow "camera"|"world", mode "fixed"|"rotate"|"line", pos[3] m (world), rot[3] deg (pitch,yaw,roll — the AIM; the verbatim default -15,0,0 = Harry\u2019s lightRotation; roll has no engine term), start[3]/end[3] m + speedMS + loopMode "loop"|"pingPong"|"once" (the LINE mode — the light travels start→end), offset[3] m (camera-local; the verbatim Game_FlashlightAttribsSet anchor -0.08,-0.28,0.12) + ahead m (the LEGACY camera anchor — mapped, never dropped; tv_camdat.json\u2019s ahead:1.2 is the CI regression surface) } — authored EXACTLY LIKE THE CAMERA PATH SPHERES: fixed = ONE gold draggable sphere; static rotation = gold source + amber AIM sphere (the dragged aim rewrites the pitch/yaw); line = two endpoint gold spheres (the light travels start→end at speedMS with the loop mode). The dragged positions write back to the camdat light fields (engine mode 1 — the NULL-bone world light; the faithful preview lights the geometry from the light\u2019s OWN position, ShEnv.updatePose honoring the authored pos/rot — fog_poc.c:5698-5758). NEVER fires in day modes (the verbatim lightMode-None + identical-pair auto-off gates — never a forced Spot). Resolution: CLI --userlight/--userlightrot > camdat light > the GLB\u2019s unbiased userLight EXTRAs > the verbatim constants. ' +
@@ -16035,6 +16074,74 @@ const HELP_HTML = [
 ].join('');
 
 /* ================================================================== boot */
+/* W94-E (the W93 queue item 3 / W93-I): THE ZONE-DRIVEN LENS FLARE DEFAULT.
+ * The decomp's camera zone records (VC_ROAD_DATA, include/bodyprog/view/
+ * structs.h:61) carry a per-zone lens flare index — e_LensFlareType
+ * (view/enums.h:7-13: 0 Default, 1 Custom, 2..5 Preset1..4, the light
+ * direction presets func_8003F4DC feeds the enum-2 light, effects.c:528-
+ * 563). The ripper ships them per room as SH1X.cameras.zones (the
+ * verbatim camera_paths records, W93-B3: 43 overlays / 2355 records,
+ * 0 diffs); the ENGINE now consumes them on zone/camera change (the
+ * verbatim Vc_LensFlareTypeGet chain — vcSetNearRoadAryByCharaPos +
+ * vcSetCurNearRoadInVC_WORK, vc_main.c:965-1046 / 1066-1185 — at the
+ * playback subject, the tier below every authored flare; fog_poc's
+ * vcam_zone_flare_follow). This editor derivation surfaces the same
+ * room data as a READ-ONLY derived default next to the authored
+ * Atmosphere select (the boot weather recipe's policy: the EXTRAs stays
+ * verbatim/unbiased, the app derives defaults, the user's selection
+ * stays the authored override). */
+const ZONE_LENS_FLARE_IDX = {
+  LensFlareType_Default: 0, LensFlareType_Custom: 1,
+  LensFlareType_Preset1: 2, LensFlareType_Preset2: 3,
+  LensFlareType_Preset3: 4, LensFlareType_Preset4: 5
+};
+/* the zone record whose lim_sw contains the point (the lim_rd fallback —
+ * the same sw-then-rd precedence the game's own near-road test uses,
+ * vc_main.c:585-586); among multiple containing zones the LAST in table
+ * order wins (the engine's `min_sum_dist >= dist` tie-break keeps the
+ * last of equal-distance candidates, vc_main.c:646). This is the
+ * CONTAINMENT read, not the full ±20 m window + priority + hysteresis
+ * arbitration the engine runs per tick — the engine is the authority. */
+function zoneFlareAt(cams, x, z) {
+  if (!cams || !Array.isArray(cams.zones)) return null;
+  let best = null;
+  for (const zn of cams.zones) {
+    if (!zn || zn.end) continue;
+    const sw = zn.sw, rd = zn.rd;
+    if (!Array.isArray(sw) || sw.length < 4 || !Array.isArray(rd) || rd.length < 4) continue;
+    const inSw = x >= sw[0] && x <= sw[1] && z >= sw[2] && z <= sw[3];
+    const inRd = x >= rd[0] && x <= rd[1] && z >= rd[2] && z <= rd[3];
+    if (!inSw && !inRd) continue;
+    if (!best || (inSw && !best.inSw) || (inSw === best.inSw)) best = { zn, inSw };
+  }
+  return best ? best.zn : null;
+}
+/* the derived default for the ACTIVE camera: a fixCam track carries its
+ * own zone record's flare (the engine's PR#328/W76 boot tier — the
+ * concatenated [fixedAngles..., zoneCameras...] list), any other track
+ * resolves the zone under its CURRENT playback position (evalTrack at
+ * state.t — live during playback). null = no cameras block / no track /
+ * the camera outside every zone. */
+function zoneFlareDefaultInfo() {
+  const cams = three.loaded.get(state.activeFile);
+  const sh1xCams = cams && cams.sh1xCameras ? cams.sh1xCameras : null;
+  if (!sh1xCams) return null;
+  const tr = selTrack();
+  if (!tr) return null;
+  if (tr.fixCam != null && tr.fixCam >= 0) {
+    const list = (sh1xCams.fixedAngles || []).concat(sh1xCams.zoneCameras || []);
+    const c = list[tr.fixCam];
+    if (c && typeof c.lensFlareIdx === 'number')
+      return { src: 'fixCam', zone: c.zone, idx: c.lensFlareIdx | 0 };
+  }
+  const ev = evalTrack(tr, state.t);
+  if (!ev || !ev.pos) return null;
+  const zn = zoneFlareAt(sh1xCams, ev.pos[0], ev.pos[2]);
+  if (!zn) return { src: 'pos', zone: null, idx: null, pos: [ev.pos[0], ev.pos[2]] };
+  return { src: 'pos', zone: zn.idx,
+           idx: ZONE_LENS_FLARE_IDX[zn.lens_flare] != null ? ZONE_LENS_FLARE_IDX[zn.lens_flare] : 0,
+           pos: [ev.pos[0], ev.pos[2]] };
+}
 window.__camtrack = {
   ready: false,
   version: APP_VERSION,
@@ -16058,6 +16165,17 @@ window.__camtrack = {
     const rec = three.loaded.get(file || state.activeFile);
     return rec && rec.sh1xCameras ? rec.sh1xCameras : null;
   },
+  /* W94-E: the zone-driven lens flare default (read-only derivation) —
+   * the zone record under a point (the active camera's when omitted),
+   * for the Atmosphere panel display + audits. Returns the zone record
+   * (the verbatim SH1X.cameras.zones entry) or null. */
+  zoneFlareAt(x, z, file) {
+    const rec = three.loaded.get(file || state.activeFile);
+    return zoneFlareAt(rec && rec.sh1xCameras ? rec.sh1xCameras : null, x, z);
+  },
+  /* W94-E: the derived default for the ACTIVE camera (the whole display
+   * info: {src, zone, idx, pos} or null — see zoneFlareDefaultInfo). */
+  zoneFlareDefault() { return zoneFlareDefaultInfo(); },
   addGameCam(i) { addGameCamTrack(i); },
   get selection() { return state.selection; },
   get playing() { return state.playing; },
@@ -16508,6 +16626,11 @@ const EMBED = {
     window.SHView.setTvPaintFx(tvSlotMeshes, sh1xTvPaintUpdate);
     window.SHUI.init({
       getActiveModel: () => activeModel(),
+      /* W94-E: the zone-driven lens flare default — the read-only derived
+       * default for the Atmosphere panel (the active camera's zone record;
+       * the bridge carries it like the weather panel's track access — the
+       * SHUI module cannot see the main script's bindings). */
+      getZoneFlareDefault: () => zoneFlareDefaultInfo(),
       /* v13.5 (T7): the room-original env derivation for the ACTIVE model
        * (the "use original" button — re-authors models[].env from the
        * GLB's unbiased SH1X.env). */
