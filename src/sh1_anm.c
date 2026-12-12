@@ -970,11 +970,18 @@ static void anm_inst_skin_write(const AnmCharaInst *inst) {
     for (int v = 0; v < c->vertCount; v++) {
         int b = c->joint[v];
         if (b < 0 || b >= remaining || !have[b]) continue;
+        /* the IBM bytes as EMITTED (F1b's ilm2gltf.py :760-766: numpy
+         * eye(4) + m[:3,3] = -t, flattened C-order = ROW-major): the
+         * translation sits at flat[3],[7],[11]. A glTF-spec column-major
+         * read would find flat[12..14] (zeros) - the emitted layout is the
+         * de-facto contract of the committed, 778/778-audited GLBs (the
+         * F1b audit D reads it the same row-major way); read as emitted.
+         * (A future emitter should write the spec's column-major form.) */
         const float *ib = &c->ibm[b * 16];
         const float *pv = &c->bindPos[v * 3];
-        float lx = ib[0] * pv[0] + ib[4] * pv[1] + ib[8] * pv[2] + ib[12];
-        float ly = ib[1] * pv[0] + ib[5] * pv[1] + ib[9] * pv[2] + ib[13];
-        float lz = ib[2] * pv[0] + ib[6] * pv[1] + ib[10] * pv[2] + ib[14];
+        float lx = ib[0] * pv[0] + ib[1] * pv[1] + ib[2] * pv[2] + ib[3];
+        float ly = ib[4] * pv[0] + ib[5] * pv[1] + ib[6] * pv[2] + ib[7];
+        float lz = ib[8] * pv[0] + ib[9] * pv[1] + ib[10] * pv[2] + ib[11];
         const float *R = wRgl[b];
         float *dst = inst->sceneVerts + (size_t)(inst->sceneVertBase + v) * 8;
         dst[0] = R[0] * lx + R[3] * ly + R[6] * lz + wTgl[b][0];
@@ -1104,8 +1111,8 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
             char *slash = strrchr(dir, '/');
             if (slash) *slash = 0;
             else snprintf(dir, sizeof(dir), ".");
-            const char *cands[2] = { "input", dir };
-            for (int pc = 0; pc < 2 && !anmPathBuf[0]; pc++) {
+            const char *cands[3] = { "input/anim", "input", dir };
+            for (int pc = 0; pc < 3 && !anmPathBuf[0]; pc++) {
                 snprintf(anmPathBuf, sizeof(anmPathBuf), "%s/%s",
                          cands[pc], c->anmFile);
                 FILE *f = fopen(anmPathBuf, "rb");
@@ -1252,7 +1259,17 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
         if (ref) {
             memcpy(ref, dst->verts + (size_t)base * 8,
                    (size_t)n * 8 * sizeof(float));
-            /* the boot TRS is zero (the memset above): the bind world */
+            /* The bind pose here is the F1B BIND (the GLB's own node
+             * skeleton): static bones at translationInitial<<scaleLog2,
+             * the animated-translation bones at the KEYFRAME-0 slot data
+             * (slot 0 minus rootYOffset), identity rotations - the
+             * emitter's documented rest pose (ilm2gltf.py
+             * bind_local_translation: anim.c:124-146), which is what the
+             * GLB's own vertices + IBM encode. The ENGINE's Anim_BonesInit
+             * instead leaves the animated-translation bones at zero (the
+             * kf-0 Anim_BonesUpdate writes them), so the check composes
+             * the GLB bind, then restores the engine's own init state. */
+            anm_bones_init_glb(c, inst->bones);
             anm_inst_skin_write(inst);
             double maxdev = 0.0;
             for (int v = 0; v < n; v++)
@@ -1264,7 +1281,11 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
             printf("[anm-chara] %s: bind invariant max |dev| %.6g m over %d "
                    "verts%s\n", glbPath, maxdev, n,
                    maxdev < 1e-4 ? " (PASS)" : " (CHECK)");
-            /* the bind write IS the correct standing pose — leave it */
+            /* restore the ENGINE's own init state (Anim_BonesInit: the
+             * animated-translation bones return to zero until the first
+             * Anim_BonesUpdate writes the kf-0 pose; the !hasAnm bind
+             * path keeps the GLB skeleton — it IS its render pose) */
+            if (c->hasAnm) anm_bones_init(&c->anm, inst->bones);
             free(ref);
         }
     }
