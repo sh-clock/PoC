@@ -5,7 +5,7 @@
  * replication of the engine discipline had gone STALE on three engine
  * changes and reported 954 FALSE FAILS against current main. Updated to
  * the CURRENT --shot contract (all verified against sh1_main.c and
- * re-proven: 2845 checks, 0 FAILS, 0 warns over the 27 room x t combos):
+ * re-proven: 3294 checks, 0 FAILS, 0 warns over the 28 room x t combos):
  *   1. v43 (E-19/20-1): the shot path is now M = floor(t*30) REAL
  *      dt=1/30 ticks, POST-advance, + ONE final dt=0 hold call — the old
  *      "dt=0 init + (M-1) real + dt=0" left every accumulator one tick
@@ -16,7 +16,7 @@
  *      port without the cam argument ticked rides the engine freezes
  *      (APUFFFE diverged by up to 7.9 m).
  *   3. v39: sh1x_waterfall_tick runs next to every FIRED tick
- *      (sh1_main.c:4399) and draws from the SHARED rng seed when the cam
+ *      (sh1_main.c:5419 window path / :5650 shot path) and draws from the SHARED rng seed when the cam
  *      is in the stream's chunk — skipping it desynced every other RNG
  *      consumer in waterfall rooms (SUFE00 doorRattle, SU0203 spinRng).
  * Runs from anywhere; defaults resolve inside THIS repo checkout.
@@ -29,8 +29,8 @@
  *      glb_walk_node item build (per-primitive items, node names, node
  *      extras animInst, composed world matrices, vertex centroids),
  *   3. replicates the ENGINE'S deterministic-shot tick discipline exactly
- *      (fog_poc.c:14852-14881): one dt=0 init tick, floor(t*30)-1 real
- *      ticks of dt=1/30, one final dt=0 tick,
+ *      (src/sh1_main.c:5605-5653): M = floor(t*30) real dt=1/30 ticks,
+ *      post-advance, + ONE final dt=0 hold call,
  *   4. compares, per room: [animstate] cur/fanAng/master/pend/vel/rawVy,
  *      [animbind] (item->anim assignment), APPLY rotQ12/t per item, the
  *      rngWalk RWDBG trace per tick call, and the tvNoise TVDBG trace.
@@ -72,7 +72,7 @@ function ensureCamdat() {
 }
 
 /* regenerate a missing reference log by RUNNING THE ENGINE (the shot path,
- * fog_poc.c:14801-14891: whole 1/30 ticks from t=0 + the final render that
+ * src/sh1_main.c:5550-5700: whole 1/30 ticks from t=0 + the final render that
  * prints [animstate]/[animbind]/APPLY/RWDBG/TVDBG to stderr)
  *
  * W93-primary: the STALE-REF GUARD. The logs used to be reused whenever
@@ -143,7 +143,7 @@ const D = factory();
 fs.writeFileSync(path.join(REF, 't2_extracted_block.js'), block);
 
 /* ---- 2. the mini GLB reader (mirrors fog_poc.c glb_walk_node) --------- */
-function mat4Mul(a, b) {  /* column-major a*b (fog_poc.c:939) */
+function mat4Mul(a, b) {  /* column-major a*b (src/sh1_math.c:30 mat4_mul) */
   const r = new Float64Array(16);
   for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) {
     let s = 0;
@@ -152,7 +152,7 @@ function mat4Mul(a, b) {  /* column-major a*b (fog_poc.c:939) */
   }
   return r;
 }
-function nodeMatrix(node) {  /* fog_poc.c:2006 */
+function nodeMatrix(node) {  /* src/sh1_sh1x_ot.c:53 glb_walk_node */
   if (Array.isArray(node.matrix) && node.matrix.length >= 16)
     return Float64Array.from(node.matrix);
   const t = Array.isArray(node.translation) ? node.translation : [0, 0, 0];
@@ -219,14 +219,14 @@ function readGlb(file) {
         const uv = accView(attrs.TEXCOORD_0);
         if (pv.acc.componentType !== 5126) continue;
         if (pv.acc.count !== uv.acc.count) continue;
-        /* vertex centroid (fog_poc.c:7974-7980) */
+        /* vertex centroid (src/sh1_render.c:2008-2013) */
         let cx = 0, cy = 0, cz = 0;
         const n = pv.acc.count;
         for (let i = 0; i < n; i++) {
           cx += accGet(pv, i, 0); cy += accGet(pv, i, 1); cz += accGet(pv, i, 2);
         }
         cx /= n; cy /= n; cz /= n;
-        /* M * c (fog_poc.c:7981-7990) */
+        /* M * c (src/sh1_render.c:2014-2020) */
         const wx = world[0] * cx + world[4] * cy + world[8] * cz + world[12];
         const wy = world[1] * cx + world[5] * cy + world[9] * cz + world[13];
         const wz = world[2] * cx + world[6] * cy + world[10] * cz + world[14];
@@ -296,7 +296,7 @@ function testRoom(room, t) {
   ensureRef(room, t);
   const ref = parseRef(fs.readFileSync(path.join(REF, room + '_t' + t + '.log'), 'utf8'));
   const glb = readGlb(path.join(ROOMS, room + '.glb'));
-  /* the engine's DETERMINISTIC-SHOT order (fog_poc.c:14852-14882): the tick
+  /* the engine's DETERMINISTIC-SHOT order (src/sh1_main.c:5605-5653): the tick
    * sequence runs FIRST; sh1x_anims_bind fires inside the first
    * render_frame's sh1x_anims_draw_apply — i.e. AFTER all the ticks (the
    * gravityScatter seeding therefore happens post-ticks in this path; the
@@ -309,8 +309,8 @@ function testRoom(room, t) {
   const hasTv = S.anims.some(a => a.driver === 2);
   const rwTrace = [], tvTrace = [];
   /* afterCall(dt): the engine's per-tick debug prints — RWDBG prints after
-   * EVERY tick() call (incl. the dt=0 ones, fog_poc.c:9164 sits inside the
-   * case body which runs unconditionally); TVDBG prints only when
+   * EVERY tick() call (incl. the dt=0 ones, src/sh1_tvnoise.c:965-967 sits
+   * inside the case body which runs unconditionally); TVDBG prints only when
    * dtRaw != 0 (the dt==0 break at the top of case 2 precedes it). */
   const afterCall = (dt) => {
     if (hasRw) {
@@ -331,14 +331,15 @@ function testRoom(room, t) {
   for (let i = 0; i < M; i++) {
     D.sh1xDriverTick(S, 1 / 30, HARNESS_CAM); afterCall(1 / 30);
     /* v39: the engine calls sh1x_waterfall_tick next to every FIRED tick
-     * (sh1_main.c:4399) — it draws from the SHARED rng seed when the cam
-     * is in the stream's chunk (the WFDBG in=1 case), so skipping it here
-     * desynced every other RNG consumer in waterfall rooms (SUFE00/SU0203).
-     * The hold call (dt=0) does NOT run it (sh1_main.c:4416 area). */
+     * (sh1_main.c:5419 window path / :5650 shot path) — it draws from the
+     * SHARED rng seed when the cam is in the stream's chunk (the WFDBG in=1
+     * case), so skipping it here desynced every other RNG consumer in
+     * waterfall rooms (SUFE00/SU0203). The hold call (dt=0) does NOT run it
+     * (sh1_main.c:5655-5667 — the post-loop hold block). */
     D.sh1xWaterfallTick(S, HARNESS_CAM, (i + 1) / 30);
   }
   D.sh1xDriverTick(S, 0.0, HARNESS_CAM); afterCall(0.0);
-  D.sh1xDriverBind(S, glb.items);   /* fog_poc.c:10483 — bind at the first render */
+  D.sh1xDriverBind(S, glb.items);   /* src/sh1_render.c:2581 — bind at the first render */
 
   /* the bind check: the engine's item->anim assignment (order-sensitive) */
   if (ref.bind.length !== glb.items.filter(i => i.animIdx >= 0).length) {
@@ -433,10 +434,12 @@ const rooms2 = T2_ROOMS2;
 /* W89-h: SPU0401 FIRST — the ONLY tvNoise room in glbs_v33; the harness's
  * TVDBG comparison code was dead coverage before (no room in the set
  * carried driver 2, so the whole 10-screen TV state machine + the 3
- * per-screen paint LCG draws were never exercised). Verified green:
- * 3450 checks / 0 warns / 0 FAILS with the room added (the SPU0401 TVDBG
- * trace — ch/sub/t/dur/slot/u/v/pat/patT/done/lcg per fired tick — matches
- * the engine bit-exactly). */
+ * per-screen paint LCG draws were never exercised). Verified green at
+ * W89-h (era count: 3450 checks / 0 warns / 0 FAILS with the room added;
+ * the W93-G2 corpus refresh later moved the clean-tree tally to 3294 —
+ * see the W93 stale-ref note above) — the SPU0401 TVDBG trace —
+ * ch/sub/t/dur/slot/u/v/pat/patT/done/lcg per fired tick — matches
+ * the engine bit-exactly. */
 const rooms5 = T2_ROOMS5;
 const rooms12 = T2_ROOMS12;   /* RNG-branch depth */
 console.log('T2 tick-match: block extracted from ' + HTML + ' (' + block.length + ' bytes)');

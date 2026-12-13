@@ -177,7 +177,6 @@ def audit_env_dump(path):
     """Verify the per-tick env dump against the blend reference."""
     fails = 0
     total = 0
-    fi_prev = None
     for line in open(path):
         if not line.startswith('env tick='):
             continue
@@ -187,11 +186,6 @@ def audit_env_dump(path):
                 k, v = kv.split('=', 1)
                 f[k] = v
         fi = int(f['fi'])
-        if fi_prev is not None and fi < 4096 and fi != 0:
-            if fi - fi_prev != 544:  # dt(136) * 4.0 >> 12
-                pass  # (off->on ramp step; only checked when toggling)
-        fi_prev = fi
-        on = int(f['on'])
         total += 1
         field_e, fd, wli, tint, spot, fogc = blend_tick(fi)
         is_fog = int(f['fog'])
@@ -214,8 +208,6 @@ def audit_env_dump(path):
             fails += 1
             print(f"MISMATCH tick {f['tick']}: tint ref={ref_tint} "
                   f"poc={poc_tint}")
-        if on and fi < 4096 and fi == 0 and total > 1:
-            pass
     print(f"env blend audit: {total} ticks, {fails} mismatches")
     return fails
 

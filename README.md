@@ -103,7 +103,8 @@ fixed angles (its zone table has no `VC_MV_FIX_ANG` record for the
 chunk — e.g. `DR01FE`, `APU00FF`): there, `--fixcam 0` boots a preview.
 The camtrack editor's **Game cameras** panel labels the two classes in
 separate groups (v1.4.4), and its preview-authored tracks are named
-`"(moving preview)"`.
+`"(moving preview)"` (pre-W89b GLBs) / `"(moving preview · −z/+1)"` —
+their branch — on the current W89b corpus (glbs_v33).
 
 ### v33: the room's ORIGINAL environment + animations ON by default
 
@@ -182,7 +183,7 @@ running renderer.
 | Path | What it is |
 |---|---|
 | `src/fog_poc.c` | the engine — the unity-build stub: the single C99 translation unit that `#include`s the `sh1_*.c` components |
-| `src/sh1_*.c` | the 24 engine components (the W66 core separation of the former monolith) |
+| `src/sh1_*.c` | the 34 engine components (the W66 core separation of the former monolith) |
 | `src/*.h` | embedded engine data (snow/rain TIM sprites, font, sine table) |
 | `input/` | sample base rip files (IPD/TIM/PLM) + camdat tracks the converter turns into the shipped GLBs |
 | `tools/` | `ipd2gltf.py`, `camtrack.html` + asset-prep utilities |

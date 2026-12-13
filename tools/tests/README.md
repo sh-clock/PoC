@@ -7,7 +7,7 @@ needed to build or run the renderer.
 | Harness | What it proves |
 |---|---|
 | `sh1x_roundtrip.py` | GLB → IPD rebuild is **byte-identical** to the source `.IPD` (usage: `python3 sh1x_roundtrip.py <room.glb> <orig.IPD>`) |
-| `camtrack_audit.js` | extracts the camtrack.html playback math and dumps per-track CSV ground truth (Node.js; `node camtrack_audit.js ../camtrack.html camtest_tracks.json /tmp/js_` — writes `/tmp/js_<i>.csv`; `camera_audit_run.sh` consumes them as `/tmp/camaudit/js_${i}.csv`) |
+| `camtrack_audit.js` | extracts the camtrack.html playback math and dumps per-track CSV ground truth (Node.js; `mkdir -p /tmp/camaudit && node camtrack_audit.js ../camtrack.html camtest_tracks.json /tmp/camaudit/js` — writes `/tmp/camaudit/js_<i>.csv`, exactly the paths `camera_audit_run.sh` reads) |
 | `camera_audit_run.sh` | the C-side of the same audit: `fog_poc --cam-dump` CSVs vs the JS ground truth, numerically compared (30 tracks × 401 samples) |
 | `v10_stress_test.py` | infinite mode-cycling + post-wrap flashlight ramp stress (240 mode changes, 4 wraps) |
 | `v10_bug_repro.py` | minimal reproductions for the v10 bug class (env freeze at wrap) |
@@ -23,8 +23,11 @@ needed to build or run the renderer.
 | `special_case_gifs.py` | v32 special-case motion evidence: deterministic shot replays → palette GIFs + numpy frame diffs (motion proof, no VLM) |
 | `audit_camera_verbatim.py` | the camera-zone verbatim audit (the W74 reconstruction of the W73 session-local phantom): every decomp camera_paths record matched against `camera_paths_table.json` — binary Q4/Q8_ANGLE values, flags verbatim |
 | `weather_gate_audit.py` | W95-C1b: the weather compile-gate audit — every corpus GLB's `SH1X.env.particleCompile` vs the decomp `particle.c:64-76` lists parsed LIVE (`--decomp`), room-by-room across glbs_all/glbs_v33/glbs/glbs_anim, plus the W88 Nowhere class (MAP7_S00/S01/S02 + field17=6 → "none") + the documented 16-room shipped enumeration; exits non-zero on any mismatch |
-| `camtrack_audio_audit.mjs` | W95-P2: the camtrack ambient bed audio gate — the editor's Web Audio player of `SH1X.audio` (the fourth player of the `src/sh1_audio.c` contract): THRF905 (bed rows=1, playable=1, rate 9819Hz, sustain loop [112,12768), gain 0.96142), the mute toggle (the AUDIO button stops/re-starts the sources), the boot-weather gate (synthetic weatherDependent variants of the real THRF905 bytes — no-rain boot silent / rain boot plays), SC00FF (2 rows, both bootPlay false — silent), DR01FE (bed [] — silent), APU0002 (data-only), the scene switch stop/re-start, 0 page/console errors. `node camtrack_audio_audit.mjs [camtrack.html] [--glbs-dir DIR] [--riptest DIR]` — fixtures resolve corpus-first (`--glbs-dir`, default `../../glbs_v33`) with the W95-A reference dir (`/home/z/riptest`) as the fallback for GLBs the corpus does not carry audio for yet, so the gate runs on the corpus unchanged once it re-rips with the audio stack |
+| `camtrack_audio_audit.mjs` | W95-P2: the camtrack ambient bed audio gate — the editor's Web Audio player of `SH1X.audio` (the fourth player of the `src/sh1_audio.c` contract): THRF905 (bed rows=1, playable=1, rate 9819Hz, sustain loop [112,12768), gain 0.96142), the mute toggle (the AUDIO button stops/re-starts the sources), the boot-weather gate (synthetic weatherDependent variants of the real THRF905 bytes — no-rain boot silent / rain boot plays), SC00FF (2 rows, both bootPlay false — silent), DR01FE (bed [] — silent), APU0002 (data-only), the scene switch stop/re-start, 0 page/console errors. `node camtrack_audio_audit.mjs [camtrack.html] [--glbs-dir DIR] [--riptest DIR]` — FRESH-CHECKOUT CAVEAT: glbs_v33 does not carry `SH1X.audio` yet and the W95-A reference dir (`/home/z/riptest`) exists only on the authoring machine, so the DEFAULT run fails at fixture resolution (SC00FF is not in glbs_v33 — the 60-room curated dir never carried it); run the gate as `node camtrack_audio_audit.mjs --glbs-dir glbs_all` (25/25 PASS — WORKLOG:9793). Fixtures resolve corpus-first (`--glbs-dir`, default `../../glbs_v33`) with `--riptest` as the fallback, so the default run works unchanged once the corpus re-rips with the audio stack |
 
 The engine's own deterministic self-test is simply running the binary:
-`./fog_poc --shot t=0` must produce a byte-identical PNG across runs —
-that is what CI checks on every push.
+`./fog_poc --shot t=0` must produce a byte-identical PNG across runs (a
+true property, re-verified by the V45 audit — but NOT what CI compares:
+on every push the workflow asserts the shot PNG renders NON-EMPTY
+(`test -s shots/shot_00000.00.png`) plus the anim-motion diffs
+FAN/LIVE/SEWER/TV; there is no cross-run byte-identity cmp step).

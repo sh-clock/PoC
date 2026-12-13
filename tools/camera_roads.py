@@ -62,8 +62,8 @@ raster height and the vertical FOV = 2*atan(112/224) = 2*atan(0.5) =
 53.130102...° in every mode — the game's own half-fov math is
 ratan2(gsScreenHeight/2, geom_screen_dist) (vc_main.c:1823) = atan(112/224).
 The PoC fovDeg is a three.js-style VERTICAL fov (fog_poc mat4_perspective,
-sh1_math.c:198) on the same 320x224 raster (sh1_main.c:1317), so the
-game-exact spec is fovDeg 53.1301.
+sh1_math.c:198) on the same 320x224 raster (sh1_main.c:1982 — the default
+w=320/h=224), so the game-exact spec is fovDeg 53.1301.
 """
 import argparse
 import math
@@ -1344,7 +1344,7 @@ def dms_fov_deg(proj):
     """The DMS projection distance -> the PoC vertical fovDeg.
 
     SetGeomScreen(proj) on the ENGINE-NATIVE NTSC progressive mode — the
-    PoC's default 320x224 --res (sh1_main.c:1317): the drawing area is
+    PoC's default 320x224 --res (sh1_main.c:1982): the drawing area is
     FRAMEBUFFER_HEIGHT_PROGRESSIVE = 224 lines (GsDRAWENV.clip.h,
     draw.c:42-43), so the GTE screen half-height is 224/2 = 112 (the engine's
     own half-angle math uses gsScreenHeight/2 — vc_main.c:1823):
@@ -1354,7 +1354,7 @@ def dms_fov_deg(proj):
     gives 2*atan(112/224) = 53.1301 deg — the SAME 53.1301 the generic
     cameras emit. (120/240 — the 240-line SCREEN_HEIGHT raster — is the
     PAL branch of SCREEN_GEOM_DIST, screen/data.h:47; the PoC already
-    rejected the stale PAL constant 120 — sh1_env.c:685, sh1_water.c:88.)"""
+    rejected the stale PAL constant 120 — sh1_env.c:685, sh1_water.c:124.)"""
     return math.degrees(2.0 * math.atan(112.0 / proj)) if proj > 0 else 53.1301
 
 

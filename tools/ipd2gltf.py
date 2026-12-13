@@ -1096,7 +1096,7 @@ _PROP_ANIMS = {
         # ufo.c:40+ — the ENBAN.TIM sprite + the arg3&1 full-screen
         # beam variant). Driver "ufo" is catalog-only: NO current
         # consumer implements the family (sh1_scene.c:1694 skips
-        # unknown drivers; camtrack.html:9523 likewise) — the entries
+        # unknown drivers; camtrack.html:10254 likewise) — the entries
         # document the constants for the future player.
         {"object": "<ufo>", "pos": None,
          "driver": "ufo", "cutsceneOnly": True,

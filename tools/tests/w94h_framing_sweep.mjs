@@ -10,7 +10,7 @@
  * 14-15 m night fog (the owner's "APU00FF/APUFFFE do not work on
  * camtrack"). The fix (shRoomBox) skips the staged subtrees
  * (userData.animInst — the same field applySh1xPropAnims reads,
- * camtrack.html:12459). This sweep proves, per polluted room:
+ * camtrack.html:14962). This sweep proves, per polluted room:
  *   1. the GLB's ALL-mesh box IS polluted (balloon > 5 m vs the static box
  *      computed independently here from the GLB JSON, skipping every node
  *      that carries extras.animInst or descends from one);
@@ -19,7 +19,7 @@
  *   3. for a DARK boot preset (envPairIsDark — the page's own
  *      SH_MAP_EFFECTS_INFOS table read back through window.SHCore), the
  *      fixed-frame eye derived from the recorded box
- *      (camtrack.html:8819-8823: min+sz*0.12 / min+min(sz.y*0.25,1.8))
+ *      (camtrack.html:9182-9188: min+sz*0.12 / min+min(sz.y*0.25,1.8))
  *      sits INSIDE the static-geometry box.
  * The room set = the census of glbs_v33 (60 served rooms): every room
  * whose all-mesh box balloons > 5 m over the static box (11 rooms; the

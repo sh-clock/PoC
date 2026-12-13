@@ -101,6 +101,7 @@ parts.push(extractFunction('pick'));
 parts.push(extractFunction('sanitizeTrack'));
 
 const libSrc = parts.join('\n');
+fs.mkdirSync(require('path').dirname(outPrefix), { recursive: true }); /* the outPrefix dir may not exist yet (ENOENT at the write below otherwise) */
 fs.writeFileSync(outPrefix + '_extracted.js', libSrc);
 const lib = new Function(libSrc + '\nreturn { evalTrack, cycleDuration, sanitizeTrack, DEG };')();
 const { evalTrack, cycleDuration, sanitizeTrack } = lib;

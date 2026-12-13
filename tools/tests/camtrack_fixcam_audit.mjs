@@ -131,7 +131,7 @@ check('export carries lookMode point', exp.lookMode === 'point', `lookMode ${exp
 check('export carries the game-angle euler (the portable aim)',
   Math.abs(exp.yawDeg - added.yawDeg) < 1e-9 && Math.abs(exp.pitchDeg - added.pitchDeg) < 1e-9,
   `yawDeg ${exp.yawDeg} pitchDeg ${exp.pitchDeg}`);
-check('export lookAt field', 'lookAt' in exp ? `present ${JSON.stringify(exp.lookAt)}` : 'ABSENT (dropped by trackToJSON for fixed — the documented v45 F-1 contract; the aim rides the euler)', 'lookAt' in exp ? 'present' : 'ABSENT');
+check('export lookAt field', !('lookAt' in exp), 'lookAt' in exp ? `UNEXPECTED present ${JSON.stringify(exp.lookAt)} — trackToJSON drops lookAt for fixed (the v45 F-1 contract; the aim rides the euler)` : 'ABSENT (dropped by trackToJSON for fixed — the documented v45 F-1 contract; the aim rides the euler)');
 
 /* --- 4. re-import keeps fixCam + the aim (through the REAL import: #file-json) --- */
 const exported = JSON.parse(JSON.stringify(doc));
