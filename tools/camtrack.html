@@ -4517,11 +4517,23 @@ window.SHView = (function () {
     V.envPair0 = a; V.envPair1 = b;
     V.env.setPair(a, b);
     V.env.tick(0, V.camPos, V.camAxes);   /* refresh derived state now */
-    V.env.ticksDone = 0;   /* w10: the prime's dt=0 side effects stay, but it must not consume a
-                            * 30Hz grid slot (the C's v43 E-07-1 form, fog_poc.c:20168-20178 —
-                            * the first dt=136 tick fires at t=1/30 exactly like the snow
-                            * grid; each prime otherwise lags the env ramp/light-pose grid
-                            * one slot permanently, accumulating per model load/pair change) */
+    /* V45 (G3-F2): the mid-session pair change must NOT rewind the env
+     * 30 Hz grid. The C's mid-session form (the K_N night cycle,
+     * sh1_main.c:402-408 -> sh_env_set_pair, sh1_env.c:471-477) touches
+     * only env84/env1C/isFlashlightUnavailable — no prime, no ticksDone
+     * reset; the grid continues at the natural cadence (sh_env_sync_live,
+     * sh1_billboard.c:836-842). The C's tick(0) + ticksDone = 0 prime is
+     * the BOOT/restart-only form (sh1_main.c:340-341/4266-4276) where
+     * ticksDone is 0 anyway. The old re-zero here: a mid-session setPair
+     * at t=10 s (ticksDone 300 -> 0) made the next frame fire 301 dt=136
+     * ticks in ONE frame — the 8-tick flashlight fade slammed shut in a
+     * single frame (the engine decays it over ~0.27 s), every pair change
+     * / cycleNight / phase-lens re-resolve / Effects-Off writeEnvToModel
+     * re-derive hit it, and the burst itself hitched the frame. The
+     * un-consume form (the w10 intent preserved: the prime's dt=0 side
+     * effects stay, its grid slot is returned): net grid unchanged,
+     * derived state refreshed, no burst, no permanent lag. */
+    V.env.ticksDone = Math.max(0, V.env.ticksDone - 1);
   }
   function setFlashlight(on) {
     if (on && !V.env.flashlightAllowed()) return false;
