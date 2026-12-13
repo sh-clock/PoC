@@ -9299,7 +9299,7 @@ function buildVisual(tr) {
   line.userData.trackId = tr.id;
   paths.add(line);
   let ghost = null;
-  if (tr.type === 'circle' && tr.arcBounds && tr.arcMaxDeg > tr.arcMinDeg) {
+  if (tr.type === 'circle') {          /* create unconditionally; visibility-only gating below */
     const pts = [];
     for (let i = 0; i <= 128; i++) {
       const th = i / 128 * Math.PI * 2;
@@ -9307,6 +9307,7 @@ function buildVisual(tr) {
     }
     ghost = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat(color, 0.16));
     ghost.renderOrder = 9;
+    ghost.visible = tr.arcBounds && tr.arcMaxDeg > tr.arcMinDeg;
     paths.add(ghost);
   }
   buildHandles(tr, handles, color);
@@ -9393,7 +9394,18 @@ function updateTrackVisual(tr) {
   if (!v) { rebuildVisuals(); return; }
   v.line.geometry.dispose();
   v.line.geometry = makePathGeometry(tr);
-  if (v.ghost) { v.ghost.geometry.dispose(); v.ghost.visible = tr.type === 'circle' && tr.arcBounds && tr.arcMaxDeg > tr.arcMinDeg; }
+  if (v.ghost) {
+    if (tr.type === 'circle') {        /* rebuild the full-circle reference from the CURRENT radii */
+      const gp = [];
+      for (let i = 0; i <= 128; i++) {
+        const th = i / 128 * Math.PI * 2;
+        gp.push(new THREE.Vector3(tr.center[0] + tr.radiusX * Math.cos(th), tr.center[1], tr.center[2] + tr.radiusZ * Math.sin(th)));
+      }
+      v.ghost.geometry.dispose();
+      v.ghost.geometry = new THREE.BufferGeometry().setFromPoints(gp);
+    }
+    v.ghost.visible = tr.type === 'circle' && tr.arcBounds && tr.arcMaxDeg > tr.arcMinDeg;
+  }
   const R = handleR(), off = railOff();
   for (const m of v.handles.children) {
     const role = m.userData.role;
@@ -9406,7 +9418,7 @@ function updateTrackVisual(tr) {
     if (role === 'sz') { if (m.isMesh) { m.scale.setScalar(R); m.userData.baseScale = R; } m.position.set(tr.center[0], tr.center[1], tr.center[2] + tr.sizeZ / 2); continue; }
     if (role === 'fx') { if (m.isMesh) { m.scale.setScalar(R); m.userData.baseScale = R; } m.position.set(tr.center[0] + tr.semiX, tr.center[1], tr.center[2]); continue; }
     if (role === 'fz') { if (m.isMesh) { m.scale.setScalar(R); m.userData.baseScale = R; } m.position.set(tr.center[0], tr.center[1], tr.center[2] + tr.semiZ); continue; }
-    const mm = /^(start|end|center|pos|p\d+)(Y)?$/.exec(role);
+    const mm = /^(start|end|center|pos|p\d+)(Y|Rail)?$/.exec(role);
     if (!mm) continue;
     const tgt = pointTargetRef(tr, mm[1]);
     if (!tgt) continue;
