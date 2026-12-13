@@ -138,8 +138,16 @@ then renders, so it is byte-identical to the realtime benchmark path:
 ```
 
 Rendering is fully deterministic: two runs with the same arguments produce
-byte-identical PNGs, and `--benchmark --save-final` is bit-identical to
-`--shot` at the same track time.
+byte-identical PNGs, and `--benchmark --save-final` is bit-identical to the
+benchmark loop's own last presented frame. Versus `--shot` at the same track
+time it is bit-identical EXCEPT on lens-flare-active rooms mid-transient: the
+deterministic shot path walks the flare rate on the documented
+bounds-visible approximation (the engine's steady state for a static light
+once the VRAM readback stabilises), while the live paths ease the rate per
+tick against the actual occlusion — an occluded or off-screen light DECAYS
+(lens_flare.c:182-192) — so the two paths' flare state diverges through the
+transient (measured: ~3-4% of channel bytes on THRF9FD at t=1/3/6; converged
+steady states and flare-off rooms — e.g. HP0003 — are byte-identical).
 
 ## Tools
 
