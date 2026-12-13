@@ -361,10 +361,11 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
 /*      handheld wobble — vy: w2 [cos(40deg/s)+cos(-160deg/s)]/2,        */
 /*      vx: w4 [cos(50deg/s)+cos(80deg/s)]/2 on vcSelfViewTimer (the     */
 /*      angle terms are implemented verbatim; the engine's six w12       */
-/*      matrix-element shear terms are applied to the camera right/up    */
-/*      basis rows before orthonormalization — the rotational content    */
-/*      is preserved, the pure-shear part is beneath the GTE integer     */
-/*      snap at 320x224 and has no quaternion equivalent).              */
+/*      matrix-element terms are applied to the camera right/up basis    */
+/*      rows and carried into the SUBMITTED basis (V46 K1-F3): both     */
+/*      noised rows survive the Gram-Schmidt re-orthonormalization      */
+/*      and reach the pose via the Shepperd basis->quat conversion      */
+/*      (the pure-shear part is beneath the GTE snap at 320x224).       */
 /*  - extraViewCtrl Normal/Reverse (savegame.h:100): Normal = self view  */
 /*      while the button is held; Reverse = self view unless held.       */
 /*  - Vc_IsInSelfViewRestrictedZone 0x8008150C: THR x[201.8,230.0]       */
@@ -914,27 +915,41 @@ static CamPose r2view_pose(const R2View *V, const CamPose *body) {
         up[0]    += (double)m10 / 4096.0;
         up[1]    += (double)m11 / 4096.0;
         up[2]    += (double)m12 / 4096.0;
-        /* re-orthonormalize (Gram-Schmidt from F) */
+        /* re-orthonormalize (Gram-Schmidt from F) — keep BOTH noised
+         * rows (V46 K1-F3: the old code recomputed up = right x f,
+         * wiping the m10..m12 additions before anything consumed them) */
         rl = sqrt(right[0] * right[0] + right[1] * right[1] +
                   right[2] * right[2]);
         if (rl > 1e-12) { right[0] /= rl; right[1] /= rl; right[2] /= rl; }
-        up[0] = right[1] * f[2] - right[2] * f[1];
-        up[1] = right[2] * f[0] - right[0] * f[2];
-        up[2] = right[0] * f[1] - right[1] * f[0];
+        double dr = right[0]*f[0] + right[1]*f[1] + right[2]*f[2];
+        right[0] -= dr * f[0]; right[1] -= dr * f[1]; right[2] -= dr * f[2];
+        rl = sqrt(right[0] * right[0] + right[1] * right[1] +
+                  right[2] * right[2]);
+        if (rl > 1e-12) { right[0] /= rl; right[1] /= rl; right[2] /= rl; }
+        double du = up[0]*f[0] + up[1]*f[1] + up[2]*f[2];
+        up[0] -= du * f[0]; up[1] -= du * f[1]; up[2] -= du * f[2];
+        double du2 = up[0]*right[0] + up[1]*right[1] + up[2]*right[2];
+        up[0] -= du2 * right[0]; up[1] -= du2 * right[1]; up[2] -= du2 * right[2];
+        double ul = sqrt(up[0] * up[0] + up[1] * up[1] + up[2] * up[2]);
+        if (ul > 1e-12) { up[0] /= ul; up[1] /= ul; up[2] /= ul; }
     }
 
-    /* position + look point (10m along the noisy forward)               */
+    /* position + the model quaternion from the NOISED basis              */
     cp.pos.x = (float)((double)V->camPos[0] / 4096.0);
     cp.pos.y = (float)((double)V->camPos[1] / 4096.0);
     cp.pos.z = (float)((double)V->camPos[2] / 4096.0);
-    v3 tgt = { cp.pos.x + (float)f[0] * 10.0f,
-               cp.pos.y + (float)f[1] * 10.0f,
-               cp.pos.z + (float)f[2] * 10.0f };
-    cp.q = quat_from_lookat(cp.pos, tgt);
+    /* V46 (K1-F3): the model quaternion from the NOISED basis — the
+     * engine submits cam_mat*noise_mat as the view matrix (vc_main.c:
+     * 2921-2926); the noised right/up/f rows carry the m-terms'
+     * rotational content into the render (the pure-shear part is
+     * dropped — sub-GTE-pixel at 12/4096 per element). */
+    cp.q = quat_from_basis(
+        (v3){ (float)right[0], (float)right[1], (float)right[2] },
+        (v3){ (float)up[0],    (float)up[1],    (float)up[2] },
+        (v3){ (float)-f[0],    (float)-f[1],    (float)-f[2] });
     v3 X, Y, Z;
     quat_axes(cp.q, &X, &Y, &Z);
     cp.forward = v3_scale(Z, -1.0f);
-    (void)up;
     return cp;
 }
 
