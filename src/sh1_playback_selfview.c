@@ -760,8 +760,8 @@ static void r2view_tick(R2View *V, const CamPose *body) {
                                                  (double)dz * dz));
             int32_t max_rate;
             if (dist >= R2_DIST_ZERO)        max_rate = 0;
-            else if (dist >= R2_DIST_FULL)   max_rate = R2_MUL(R2_EFF_MAX,
-                        ((int32_t)R2_DIST_ZERO - dist) /
+            else if (dist >= R2_DIST_FULL)   max_rate = (int32_t)(
+                        ((int64_t)R2_EFF_MAX * ((int64_t)R2_DIST_ZERO - dist)) /
                         (R2_DIST_ZERO - R2_DIST_FULL));
             else                             max_rate = R2_EFF_MAX;
             V->effRate = max_rate < R2_EFF_MAX ? max_rate : R2_EFF_MAX;
