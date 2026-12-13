@@ -9742,3 +9742,67 @@ recorded PASS stands (needs /home/z/sndfull — the VAB bank dir).
 4. The camtrack dms-track letterbox preview (the camtrack's dms track
    is CSV-preview-only by design — the frame chrome is the engine's).
 5. The audio corpus audit's /home/z/sndfull (the VAB banks on the CDN).
+
+---
+
+# SESSION W97 — THE NOODLE ARMS ROOT-CAUSED: THE glTF SPEC NON-COMPLIANCE; THE CUTSCENE LAUNCHABLE IN ONE FLAG (4 fleet agents + the primary's own core + PR #348 merged)
+
+**The user's two complaints, both resolved at the root:**
+
+## W97-A: THE NOODLE ARMS — the emitted chara GLBs were glTF-spec NON-COMPLIANT (the primary's own core, driven by the A1/A2 fleet)
+
+**The investigation (all evidence in /home/z/my-project/w97/ + this session's renders):**
+1. MY OWN REPRO FIRST: `--cutscene OPEN.DMS --chara HERO.glb` at t=2/4/8/12 rendered + VLM'd — the figure showed the reported symptoms (t=4: one arm missing + a giant hand; t=8: detached forearms). A2 (the oracle agent, resumed evidence: w97/A2_findings.md) had ALREADY proven the mechanism — but its VLM pass on its own (byte-identical, md5-proven) render said "no noodles": the numeric seam metric was right, the VLM was lenient. The PRIMARY re-derived everything itself instead of trusting either.
+2. THE NUMERIC ANATOMY (the primary's own, scripts/w97_anatomy.py + the new --chara-vert-dump): the ENGINE's animated poses are ANATOMICALLY CORRECT — at every tick 0..119 the arms are separated ±0.13..0.37 m, hands at y 0.81..1.00 m, feet striding, per-joint bounds sane. The bind pose legitimately carries the game's pre-Anim_BonesUpdate state (arms modeled forward in the ILM, the identity-rotation bind — Anim_BonesInit anim.c:41-56 verbatim; the game NEVER draws it: the first Anim_BonesUpdate runs before the first draw, and the status-4 blend's first write lands at tick 0 in-engine too — measured).
+3. **THE ROOT CAUSE (A2's oracle, re-verified by the primary's w97_spec_proof.py)**: the emitted GLBs were spec-INVALID — inverseBindMatrices ROW-major bytes (the translation at flat[3,7,11]; the spec's 5.24.3 column-major reads zeros there and treats the bottom row as a PROJECTIVE transform — maxDev 2.482 m, "exploded mesh") + JOINTS_0/WEIGHTS_0 SCALAR (the spec's VEC4 contract). ANY spec-compliant consumer (three.js/camtrack/Blender/every viewer) renders exactly the reported "noodle arms". The PoC engine read the same row-major bytes, so ITS renders were fine — the user saw the chara in a spec consumer.
+
+**THE FIX (all three layers, byte-identical in-engine renders by construction):**
+- tools/ilm2gltf.py: JOINTS_0 VEC4/UBYTE (j,0,0,0) + WEIGHTS_0 VEC4/FLOAT (1,0,0,0) (the spec 5.24.3 contract; rigid 1-influence ILM skinning) + the IBM transposed per 4x4 before tobytes = the spec column-major element order.
+- src/sh1_scene.c: glb_accessor accepts UNSIGNED_BYTE (5121) componentType (the spec's JOINTS_0 form).
+- src/sh1_anm.c: the skin write reads the SPEC layout (translation at flat[12..14]); the LEGACY pre-W97 files are DETECTED (the pure-translation bind invariant — exactly one of the two translation slots is non-zero) and TRANSPOSED IN PLACE at parse, so one canonical in-memory layout; JOINTS_0 accepts comps 1 (legacy) or 4 (spec).
+- The 4 chara GLBs re-emitted from the CDN's /sh1/CHARA sources (HERO/AR/SRL/COC + their TIM/ANM).
+- tools/tests/ilm_chara_audit.py updated to the spec contract (ibm[bi].T == want — the spec consumer's view; the VEC4 joints/weights checks).
+
+**THE PROOFS:**
+- The strict spec-consumer oracle (scripts/w97_spec_proof.py — a from-scratch spec reader, zero PoC code): ALL 4 GLBs bind max|dev| **0.00000000 m** (was 2.482 m). PASS.
+- The engine's t=4 cutscene render with the NEW GLB: **md5-identical** to the pre-change render (1ca9217c...) — a pure re-encoding, nothing moved in-engine.
+- The legacy file path: the old HERO.glb (git HEAD) loads with the normalization note + the SAME md5 render.
+- The bind invariant: 0 m over 1079 verts (PASS) on the new files.
+- ilm_chara_audit: 809/809 (AR 218, HERO 187, SRL 208, COC 196).
+
+## W97-B: THE CUTSCENE LAUNCHABLE — "there is no way of launching this in the PoC" (A3's fleet findings, implemented by the primary)
+
+A3 (w97/A3_findings.md) mapped every entry point + 8 discoverability gaps; the machinery existed but was INVISIBLE. Implemented:
+1. **THE 44-FILE DMS CORPUS STAGED** into input/anim (all 44 CDN .DMS parse — A3 validated 44/44; 9,127 playback frames ≈ 304 s; highlights: LAST4 1123 fr, LAST3 731 fr/10 actors, HIDDEN1 a valid 2-frame stub).
+2. **THE DMS-ROSTER AUTO-ACTOR LOAD** — the game's own cutscene behavior (map0_s00_2.c:121's Chara_Load; the new sh1_dms_chara_roster + the boot block): a --cutscene/--cutscene-mode boot with NO --chara auto-loads the DMS's named actors from glbs_chara/<NAME>.glb (HERO for OPEN; the light entries L_IN/LIGH and the unripped charas (MSB/ICU...) are graceful no-ops with a note). `--cutscene-mode OPEN` now renders BYTE-IDENTICAL to the full `--cutscene OPEN.DMS --chara glbs_chara/HERO.glb` (md5-proven) — THE ONE-FLAG CUTSCENE.
+3. **--cutscene-mode game names**: "OPEN"/"amuse1" resolve (the .DMS-suffixed + upper-cased forms; sh1_cutscene_name_resolve, memcpy joins, 0 warnings).
+4. **The browser cap raised 32 -> 64** (the old cap TRUNCATED at NURSE1 and silently moved the Z default off OPEN.DMS — A3 G5, verified).
+5. **The discoverability surface**: the boot log line ("[cutscene] 44 cutscene(s) staged — Z arms..."), the window title's Z hint (armed/staged/none), the HUD's "Z cut <N>" hint.
+6. The standing gate tools/tests/cutscene_mode_test.py: ALL PASS (incl. the armed-differs + the negative no-op).
+
+## W97-C: THE AUDIT FACILITIES (the primary's own, kept: env/CLI-gated like the FOGPOC_GTECMP precedent)
+- **--chara-vert-dump F**: the post-skin WORLD vertex audit CSV (one row per tick×chara×vert: the engine-frame world position + the joint index) — the A2-style replica cross-check input (any independent compose of the same dumped LOCALS must reproduce these to float rounding).
+- FOGPOC_ANM_TRACE: the two-pass anim state trace (status/time/kf/alpha/row/kf-range per tick — how the noodle investigation found the status-105 map anim).
+- FOGPOC_CHARA_TRACE: the [chara-item] merge table + the [hero-xf] transform trace (the item's raw verts, the model T, the camera eye — the "is the camera even looking at it" instrument).
+
+## PR #348 MERGED (V45 N1-F1: lens-flare rate easing per game tick)
+A4's evidence (w97/A4_findings.md + A4_pr348.diff): bug-id CORRECT (decomp lens_flare.c:190-197 eases once per MainLoop iteration == one 30 Hz tick; the PoC eased per rendered frame — N+1 eases per --shot, 2× at --fps 60), fix CORRECT (arms the ease on fired ticks, restores F(2k)==F(2k+1) and save-final==shot-t=D determinism; --fps 30 bit-identical; 30 fps behavior preserved). MERGED as-is via the API (squash, b1d19b0). One follow-up nit noted: g_fxEasePending not in the interactive-restart reset list.
+
+## THE BATTERY (all green, this session, this tree)
+- make -j2: **0 warnings**.
+- t2 3294/0/0; fixcam 30/30; modelswitch 11/11; camtrack dms 14/14; cutscene_mode ALL PASS; corpus_coverage 20/20; audio_corpus PASS (52 bed rooms); weather_gate 11/11; camtrack_audio 25/25 (--glbs-dir glbs_all: SC00FF is not in glbs_v33 — the 60-room curated dir never carried it); zone_flare 33723/0; apu_dom 15/15; framing 11/11; dms_crosscheck PASS (open+amuse1+park, 0 mismatches); ilm_chara 809/809.
+- ASAN (address+undefined): 0 errors across the cutscene t=0/2/4/6 sweep + the standalone bind boot + the AMUSE1 auto-actor boot (5 roster actors).
+- The sandbox's wiped gate fixtures restored: /home/z/repos/silent-hill-decomp -> the fresh clone; /home/z/sndfull <- the 90 CDN VABs (11 MB).
+
+## THE FLEET (the parallel-agent pattern, proven again)
+A1 (decomp-law): the VERBATIM ANM/ILM deformation law (w97/A1_findings.md) — the rigid per-part skinning (NO weights, verts pre-bone-local, the part name's first two ASCII digits -> boneCoords[modelIdx]), the 9-element Q0.7 matrix lerp, the lazy flg/workm compose, Harry's two-pass masks + the post-ANM Bone_ExtraRotationSet tweaks (player_control.c:7644-7677) — the top-3 re-implementation traps, all cited.
+A2 (oracle-isolation): the spec-oracle that found the emission non-compliance + proved the engine's own compose/skin correct.
+A3 (dms-corpus): the 44-file corpus + the launch-surface map + the gap list.
+A4 (pr348): the merge verdict with built + A/B'd evidence.
+(The primary re-verified every agent claim itself: A2's "no noodles" VLM verdict was WRONG — its numeric evidence was right; the primary's own anatomy dump + the spec proof made the final call.)
+
+## REMAINS (the open tail, next session)
+1. The map-ANM driver scripts for the other 43 DMS files (each its own map overlay — OPEN was the template; the AMUSE1-class multi-actor cutscenes need their own SetState chains).
+2. The unripped charas (MSB/ICU...): the CDN's /sh1/CHARA carries ~40 more ILM+TIM pairs (BAR, BFLU, BIRD, CAT... — ilm2gltf --all-chara needs only the CHARA_FILE_INFOS rows from the decomp's chara_file_infos.c).
+3. The cutscene browser's section ordering (G7: the CUTSCENES rows sit ~3 scroll screens deep; a section jump key would help).
+4. The FOGPOC_CHARA_TRACE's hero-xf camera-eye print could join the standing audit docs.

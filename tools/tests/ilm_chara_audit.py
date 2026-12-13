@@ -330,14 +330,19 @@ def audit_one(glb_path, ilm_path, tim_path, anm_path, outdir, render=True):
             f"{want} vs {got}")
 
     # ---- D: inverse bind matrices == inverse(bind world)
+    # W97: the bytes are now SPEC column-major — acc_data returns the flat
+    # 16 floats in storage order, so reshape(-1,4,4) yields the TRANSPOSE
+    # of the mathematical matrix (the translation lands in row 3); want is
+    # built row-major math, so the comparison reads ibm[bi].T == want —
+    # exactly the matrix a spec consumer (three.js/Blender) assembles.
     bindw = fresh_bind_worlds(anm)
     ibm = acc_data(js, bin_, skin["inverseBindMatrices"]).reshape(-1, 4, 4)
     for bi in range(anm["boneN"]):
         t = np.array([bindw[bi][0], -bindw[bi][1], -bindw[bi][2]]) / 256.0
         want = np.eye(4)
         want[:3, 3] = -t
-        chk(f"ibm[{bi}]", np.allclose(ibm[bi], want, atol=1e-7),
-            f"{ibm[bi]} vs {want}")
+        chk(f"ibm[{bi}]", np.allclose(ibm[bi].T, want, atol=1e-7),
+            f"{ibm[bi].T} vs {want}")
 
     # ---- E: every POSITION vertex == a re-simulated corner; every pack's
     # 6 indices point at corners of this pack (the reconstruction contract).
@@ -368,17 +373,23 @@ def audit_one(glb_path, ilm_path, tim_path, anm_path, outdir, render=True):
     tri_idx_lists = []
     for prim in mesh["primitives"]:
         pos = acc_data(js, bin_, prim["attributes"]["POSITION"])
-        jnt = acc_data(js, bin_, prim["attributes"]["JOINTS_0"])
+        jnt4 = acc_data(js, bin_, prim["attributes"]["JOINTS_0"])
         wgt = acc_data(js, bin_, prim["attributes"]["WEIGHTS_0"])
         uv = acc_data(js, bin_, prim["attributes"]["TEXCOORD_0"])
         nrm = acc_data(js, bin_, prim["attributes"]["NORMAL"])
         idx = acc_data(js, bin_, prim["indices"])
+        # W97: the SPEC VEC4 contract — the audit walks influence 0 (the
+        # rigid ILM skinning's only influence) */
+        jnt = jnt4.reshape(len(pos), -1)[:, 0]
         all_pos.append(pos); all_joint.append(jnt); all_uv.append(uv)
         all_nrm.append(nrm)
         tri_idx_lists.append(idx)
-        # F: joints/weights
+        # F: joints/weights — W97: the SPEC contract (JOINTS_0/WEIGHTS_0
+        # VEC4; rigid ILM skinning = 1 influence: (j,0,0,0)/(1,0,0,0))
+        wgt = wgt.reshape(len(pos), -1)
         chk("JOINTS_0 in range", int(jnt.max()) < anm["boneN"], f"max {jnt.max()}")
-        chk("WEIGHTS_0 == 1.0", np.allclose(wgt, 1.0))
+        chk("WEIGHTS_0 influence0 == 1.0", np.allclose(wgt[:, 0], 1.0))
+        chk("WEIGHTS_0 influences 1..3 == 0", np.allclose(wgt[:, 1:], 0.0))
         chk("UVs in [0,1]", float(uv.min()) >= -1e-9 and float(uv.max()) <= 1 + 1e-9,
             f"min {uv.min()} max {uv.max()}")
         chk("indices in range", int(idx.max()) < len(pos))

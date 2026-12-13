@@ -737,10 +737,18 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
         pos_acc = b.add_positions(grp["pos"])
         nrm_acc = b.add_normals(grp["nrm"])
         uv_acc = b.add_uvs(grp["uv"])
-        joint_arr = np.asarray(grp["joint"], dtype="<u2")
-        joint_acc = b._accessor(joint_arr, 5123, "SCALAR", joint_arr.shape[0])
-        weight_arr = np.full((len(grp["pos"]), 1), 1.0, dtype="<f4")
-        weight_acc = b._accessor(weight_arr, 5126, "SCALAR", len(grp["pos"]))
+        # W97: glTF 2.0 spec compliance — JOINTS_0/WEIGHTS_0 MUST be VEC4
+        # (spec 5.24.3: "JOINTS_0 ... vec4"; the old SCALAR emission forced
+        # every spec-compliant consumer (three.js/Blender/glTF validators)
+        # onto a garbage attribute path — the "noodle arms" class). Rigid
+        # ILM skinning = 1 influence: (j,0,0,0)/(1,0,0,0), UBYTE joints
+        # (max joint index 17 << 255).
+        joint_arr = np.zeros((len(grp["pos"]), 4), dtype="<u1")
+        joint_arr[:, 0] = np.asarray(grp["joint"], dtype="<u1")
+        joint_acc = b._accessor(joint_arr, 5121, "VEC4", joint_arr.shape[0])
+        weight_arr = np.zeros((len(grp["pos"]), 4), dtype="<f4")
+        weight_arr[:, 0] = 1.0
+        weight_acc = b._accessor(weight_arr, 5126, "VEC4", len(grp["pos"]))
         prims.append({
             "attributes": {"POSITION": pos_acc, "NORMAL": nrm_acc,
                            "TEXCOORD_0": uv_acc, "JOINTS_0": joint_acc,
@@ -754,13 +762,23 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
     # inverse bind matrices = inverse(bind world) per joint.  At the bind all
     # local rotations are identity (Anim_BonesInit), so the bind world
     # matrix is a pure translation and the inverse is exact in float.
+    # W97: the BYTES are COLUMN-MAJOR per the glTF 2.0 spec (accessor
+    # matrices are column-major — spec 5.24.3 "data... in column-major
+    # order"; numpy's C-order .tobytes() of a transposed matrix emits
+    # m00 m10 m20 m30 | m01 ..., the translation at flat[12..14]). The
+    # old row-major bytes put the translation at flat[3,7,11] — a
+    # spec-compliant consumer read zeros there and produced the exact
+    # "exploded mesh / noodle arms" symptom (the W97-A2 oracle measured
+    # maxDev 2.482 m reading the old files per spec).
     ibm = []
     for bi in range(anm.bone_count):
         t = engine_to_gltf(bind_w[bi])
         m = np.eye(4)
         m[:3, 3] = -t
         ibm.append(m)
-    ibm_arr = np.asarray(ibm, dtype="<f4")
+    # each 4x4 transposed, then C-order .tobytes() == the spec's
+    # column-major element order (translation in the 4th column)
+    ibm_arr = np.asarray(ibm, dtype="<f4").transpose(0, 2, 1).copy()
     ibm_acc = b._accessor(ibm_arr, 5126, "MAT4", ibm_arr.shape[0])
     joints = [node_of_bone[bi] for bi in range(anm.bone_count)]
     b.json["skins"].append({
