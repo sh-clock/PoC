@@ -230,6 +230,13 @@ static CamPose live_advance(LiveApp *A, double dt) {
         }
         fired = 1;
         A->tickPending -= stepT;
+        /* v45 (N1-F1): this output frame actually advanced a game tick —
+         * arm the flare-rate easing gate (the engine eases once per
+         * MainLoop iteration, game_main.c:222; fx_pass consumes and
+         * clears the flag, so a 2-tick stall frame eases ONCE like the
+         * engine's single stall iteration, and a between-tick render
+         * at --fps 60 / live_render's save-final paint holds the rate). */
+        g_fxEasePending = 1;
         cp = playback_step(&A->play, A->track, stepT,
                            A->sc->bounds.diag, &A->ovr);
         /* v23: the engine SELF_VIEW tick (vcExecCamera discipline — one
