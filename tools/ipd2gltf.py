@@ -2531,6 +2531,18 @@ def _room_water_tex(room_name, resolver, report):
                 f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — unexpected "
                 f"layout, waterTex extras omitted")
         return None
+    # V45 R1-F1 (the _tim4_parts v48 RIP-2 contract): TimFile does NOT
+    # raise on truncated data — it records "CLUT truncated" / "image
+    # data truncated" and leaves clut_data/img_data SHORT. The header-only
+    # gate above passes, so the 2-row CLUT unpack below raised
+    # struct.error (the whole-room-export kill class) and the pixels
+    # slice emitted silently-short pixels. None instead.
+    if tim.problems:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: waterTex: WATER.TIM truncated "
+                f"({'; '.join(tim.problems)}) — extras omitted")
+        return None
     clut_rows = []
     for r in range(2):
         row = struct.unpack_from("<16H", tim.clut_data, r * 32)
@@ -2627,6 +2639,18 @@ def _room_fire_tex(room_name, resolver, report):
                 f"{room_name}: fireTex: FIRE.TIM is {tim.width}x"
                 f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — smaller "
                 f"than the addressed 128x136 sheet, fireTex extras omitted")
+        return None
+    # V45 R1-F1 (the _tim4_parts v48 RIP-2 contract): TimFile does NOT
+    # raise on truncated data — it records "CLUT truncated" / "image
+    # data truncated" and leaves clut_data/img_data SHORT. The header-only
+    # gate above passes, so the 2-row CLUT unpack below raised
+    # struct.error (the whole-room-export kill class) and the pixels
+    # slice emitted silently-short pixels. None instead.
+    if tim.problems:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: fireTex: FIRE.TIM truncated "
+                f"({'; '.join(tim.problems)}) — extras omitted")
         return None
     clut_rows = []
     for r in range(min(2, tim.clut_h)):
@@ -2736,6 +2760,19 @@ def _room_glass_tex(room_name, resolver, report):
                 f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — smaller "
                 f"than the addressed 64x64 sheet, glassTex extras omitted")
         return None
+    # V45 R1-F1 (the _tim4_parts v48 RIP-2 contract): TimFile does NOT
+    # raise on truncated data — it records "CLUT truncated" / "image
+    # data truncated" and leaves clut_data/img_data SHORT. The header-only
+    # gate above passes, so the CLUT-row unpack below raised
+    # struct.error (the whole-room-export kill class) and — the audit's
+    # silent-data-loss half — the pixels slice emitted a SHORT payload for
+    # the declared sheet. None instead.
+    if tim.problems:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: glassTex: GLASS.TIM truncated "
+                f"({'; '.join(tim.problems)}) — extras omitted")
+        return None
     # the ONE CLUT row the prim's clut 0x000E addresses ((224,0))
     row = struct.unpack_from("<16H", tim.clut_data, 0)
     return {
@@ -2818,6 +2855,18 @@ def _room_acid_tex(room_name, resolver, report):
                 f"{room_name}: acidTex: BLOOD.TIM is {tim.width}x"
                 f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — smaller "
                 f"than the addressed 128x128 sheet, acidTex extras omitted")
+        return None
+    # V45 R1-F1 (the _tim4_parts v48 RIP-2 contract): TimFile does NOT
+    # raise on truncated data — it records "CLUT truncated" / "image
+    # data truncated" and leaves clut_data/img_data SHORT. The header-only
+    # gate above passes, so the 2-row CLUT unpack below raised
+    # struct.error (the whole-room-export kill class) and the pixels
+    # slice emitted silently-short pixels. None instead.
+    if tim.problems:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: acidTex: BLOOD.TIM truncated "
+                f"({'; '.join(tim.problems)}) — extras omitted")
         return None
     clut_rows = []
     for r in range(2):
@@ -2904,6 +2953,18 @@ def _room_smoke_tex(room_name, resolver, report):
                 f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — does not "
                 f"cover the addressed u 224..255 v 160..255 region, "
                 f"smokeTex extras omitted")
+        return None
+    # V45 R1-F1 (the _tim4_parts v48 RIP-2 contract): TimFile does NOT
+    # raise on truncated data — it records "CLUT truncated" / "image
+    # data truncated" and leaves clut_data/img_data SHORT. The header-only
+    # gate above passes, so the row-4 CLUT unpack below raised
+    # struct.error (the whole-room-export kill class) and the region
+    # slice emitted silently-short pixels. None instead.
+    if tim.problems:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: smokeTex: BLD.TIM truncated "
+                f"({'; '.join(tim.problems)}) — extras omitted")
         return None
     row_w = tim.img_w * 2                  # bytes per sheet row (4bpp)
     reg = bytearray()
