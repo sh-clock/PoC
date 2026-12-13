@@ -88,10 +88,19 @@ install -m 644 "$ROOT/input/tv_camdat.json" "$TMP/input/"
 # animation suite, despite the v43 commit message claiming "The
 # package_release.sh copies glbs_anim/ + RUN_ANIMS.{sh,bat} + ANIMS.md
 # into both zips". Stage them for real: the .sh targets ./fog_poc (the
-# linux zip's binary); the win zip rewrites it for the exe below. ---
-install -m 755 "$ROOT/animtests/RUN_ANIMS.sh" "$TMP/RUN_ANIMS.sh"
-install -m 644 "$ROOT/animtests/RUN_ANIMS.bat" "$TMP/RUN_ANIMS.bat"
-install -m 644 "$ROOT/animtests/ANIMS.md" "$TMP/ANIMS.md"
+# linux zip's binary); the win zip rewrites it for the exe below.
+# W99 fix: f704ada deleted animtests/ from the repo (the user's own
+# deletion) — the UNCONDITIONAL installs here are what killed EVERY CI
+# release after v33.187 ("install: cannot stat 'animtests/RUN_ANIMS.sh'"
+# -> exit 1 -> the W98-b cutscene suite NEVER shipped). Stage the
+# launchers ONLY when the directory exists; zip -q skips the unstaged
+# names silently (proven exit 0), so the zip lists degrade gracefully
+# and animtests can return without touching this script again. ---
+if [ -f "$ROOT/animtests/RUN_ANIMS.sh" ]; then
+    install -m 755 "$ROOT/animtests/RUN_ANIMS.sh" "$TMP/RUN_ANIMS.sh"
+    install -m 644 "$ROOT/animtests/RUN_ANIMS.bat" "$TMP/RUN_ANIMS.bat"
+    install -m 644 "$ROOT/animtests/ANIMS.md" "$TMP/ANIMS.md"
+fi
 cp -R "$ROOT/glbs_anim" "$TMP/glbs_anim"
 
 # --- W98: the CUTSCENE suite — the OPENING one-click (the authored room
@@ -397,9 +406,13 @@ EOF
     chmod 755 "$TMP/RUN_SPU0401.sh"
     # W68-a4: the win zip's RUN_ANIMS.sh for Git-Bash/WSL users — point the
     # staged linux runner at the exe (same treatment as RUN_THR.sh above)
-    sed 's|\./fog_poc |./fog_poc.exe |g' "$ROOT/animtests/RUN_ANIMS.sh" \
-        > "$TMP/RUN_ANIMS.sh"
-    chmod 755 "$TMP/RUN_ANIMS.sh"
+    # W99 fix: guarded the same way as the staging block — an unguarded sed
+    # on the deleted animtests/ source would emit an EMPTY (broken) runner.
+    if [ -f "$ROOT/animtests/RUN_ANIMS.sh" ]; then
+        sed 's|\./fog_poc |./fog_poc.exe |g' "$ROOT/animtests/RUN_ANIMS.sh" \
+            > "$TMP/RUN_ANIMS.sh"
+        chmod 755 "$TMP/RUN_ANIMS.sh"
+    fi
     # W98: the win zip's RUN_CUTSCENE.sh (Git-Bash/WSL) — the exe form
     cat > "$TMP/RUN_CUTSCENE.sh" <<'EOF'
 #!/bin/sh

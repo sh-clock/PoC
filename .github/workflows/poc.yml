@@ -232,12 +232,14 @@ jobs:
           ./RUN_SU0203.sh --test
           ./RUN_DRU0100.sh --test
           ./RUN_SPU0401.sh --test
+          ./RUN_CUTSCENE.sh --test
           test -s shots/SELFTEST_THR.png
           test -s shots/SELFTEST_HP0003.png
           test -s shots/SELFTEST_SU0203.png
           test -s shots/SELFTEST_DRU0100.png
           test -s shots/SELFTEST_SPU0401.png
-          echo "one-click zip verified: all five self-tests rendered"
+          test -s shots/SELFTEST_CUTSCENE.png
+          echo "one-click zip verified: all six self-tests rendered (incl. the OPENING cutscene)"
           # v40: the SEWER water-animation regression (the DR_WAVE scroll +
           # glints MOVE: fixed camera, t=3 vs t=6 must differ — the water
           # tile advances + the glint pattern shimmers)
