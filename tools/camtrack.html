@@ -15222,9 +15222,21 @@ function startRenderLoop() {
      * the boot recipe the V53 boot sites just applied (e.g. the street's
      * snow) on the first effective-track change. Keep the -1 (clamp
      * -1..8) and skip the application entirely — setWeatherTarget(-1)
-     * is the engine-true no-op. */
+     * is the engine-true no-op.
+     * V45 (G8-F1): the MISSING-ENV fallback was still the pre-V53 `: 2` —
+     * an active model with env null (any non-SH1 glTF) or an imported env
+     * without weatherTarget made mw=2, and every effective-track change
+     * (selection click, Play-All advance, URL ?track boot, model switch)
+     * fired setWeatherTarget(2) = the instant D0B18 snow-wind-1 — clobbering
+     * the room's boot recipe exactly the class V53 stopped, while the C
+     * engine fed the same camdat arms NO transition (env absent ->
+     * envWeatherTarget -1 -> no D0B18; sh1_camdat.c:513 + the sh1_main.c
+     * boot fold's >= 0 gates). The `: -1` matches the in-file twins
+     * (renderTrackList's `... : -1`, SHUI applyModelEnv's resolvedWeather,
+     * urlParams' resolvedWeather() >= 0 emission) and the existing
+     * `if (w >= 0)` gate already skips the application for -1. */
     const mw = (m && m.env && m.env.weatherTarget != null)
-        ? Math.max(-1, Math.min(8, m.env.weatherTarget | 0)) : 2;
+        ? Math.max(-1, Math.min(8, m.env.weatherTarget | 0)) : -1;
     const w = tr && tr.weatherTarget != null
         ? Math.max(-1, Math.min(8, tr.weatherTarget | 0)) : mw;
     if (w >= 0) window.SHView.setWeatherTarget(w);   /* INSTANT (v12 editor rule) */
