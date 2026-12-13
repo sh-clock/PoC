@@ -799,6 +799,24 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
                                           * six-globals list also resets
                                           * the flare easing accumulator
                                           * (restart == fresh session) */
+        g_fxEasePending = 0;              /* V46 (A3 §6.2): the PR #348
+                                          * tick-ease gate restarts too.
+                                          * The flag is armed by EVERY
+                                          * tick-fired live frame
+                                          * (live_advance, sh1_preview.c)
+                                          * and consumed only when the
+                                          * flare actually draws (fx_pass
+                                          * sits behind the syncDrawExecF
+                                          * / flareInhibit early-outs), so
+                                          * a session whose flare gate
+                                          * was off carried a stale armed
+                                          * 1 ACROSS the restart: the
+                                          * first post-restart flare
+                                          * frame consumed it and fired
+                                          * ONE ease no tick paid for —
+                                          * the rate one halving-step
+                                          * ahead of the fresh session
+                                          * this restart must equal.   */
         /* V45 audit (E-9): the R2 (self) view RUNTIME state — the restart
          * == fresh-session contract extends to the R2 feature (the engine
          * has no R key; the PoC's R models the v38/v41-E2/E3 contract, see
