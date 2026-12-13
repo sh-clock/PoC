@@ -6026,7 +6026,13 @@ window.SHUI = (function () {
     if (U.lensFlare !== 0) parts.push(`--lensflare ${U.lensFlare}`);
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) parts.push('--flashlight');
     if (!V.psxWobble) parts.push('--modern');
-    if (V.dither) parts.push('--dither');
+    /* V45 (G3-F3): emit the NON-DEFAULT like every sibling toggle above —
+     * the C boots dither ON (sh1_main.c:1533 --dither default 1; the CLI
+     * opt-out is --no-dither), so a dither-OFF session must emit the
+     * opt-out. The old `if (V.dither) push('--dither')` emitted the
+     * DEFAULT state and dropped the non-default: a dither-OFF session
+     * copied to the CLI booted dither ON. */
+    if (!V.dither) parts.push('--no-dither');
     if (!V.particlesOn) parts.push('--nosnow');
     if (!V.enabled) parts.push('--nofog');
     return parts.join(' ');
@@ -6056,7 +6062,13 @@ window.SHUI = (function () {
     if (U.lensFlare !== 0) q.set('lensflare', String(U.lensFlare));
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) q.set('flashlight', '1');
     if (!V.psxWobble) q.set('ps1', '0');
-    if (V.dither) q.set('dither', '1');
+    /* V45 (G3-F3): the non-default emission, the CLI twin above — the
+     * old `if (V.dither) q.set('dither','1')` emitted the DEFAULT state
+     * and dropped the non-default: a dither-OFF session's copied URL
+     * (no dither param -> default ON at reload) silently re-enabled it.
+     * ?dither=0 is applyUrlParams' own accepted opt-out (6189-6190/
+     * :6247 q.has('dither') -> !== '0'). */
+    if (!V.dither) q.set('dither', '0');
     if (!V.particlesOn) q.set('snow', '0');
     if (!V.enabled) q.set('fog', '0');
     return location.origin + location.pathname + '?' + q.toString();
