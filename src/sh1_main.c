@@ -4149,16 +4149,27 @@ int main(int argc, char **argv) {
          * tools/tests/cutscene_mode_test.py. */
         cutscene_arm_loaded(&ovr, cutRate, cutDynamics);
     }
-    /* W97: the cutscene's own ACTOR auto-load — the game's Chara_Load in
-     * the cutscene drivers (map0_s00_2.c:121 loads Cheryl for the OPENING
-     * after the DMS read; every driver loads the charas its DMS names).
-     * A --cutscene/--cutscene-mode boot that passed NO --chara gets the
-     * DMS's named actors from the staged chara corpus (glbs_chara/
-     * <NAME>.glb — the 4-char DMS name == the ILM stem for HERO/AR/SRL/
-     * COC); a name with no staged GLB (LIGH/L_IN/MSB... the light/helper
-     * entries and the unripped charas) is a graceful no-op with a note
-     * (the game's own unshipped chara class). Explicit --chara wins: the
-     * user's cast is authoritative. */
+    /* W97: the cutscene's own ACTOR auto-load — a PoC-side HEURISTIC,
+     * not the engine's own law (V46-V, per A2 M-3): the drivers'
+     * Chara_Load casts are HARD-CODED per-map e_CharaIds — the opening's
+     * Chara_Load(0, Chara_Cheryl, ...) at map0_s00_2.c:129 loads a chara
+     * the DMS does not even name (OPEN.DMS's roster is just HERO, the
+     * already-live player the driver never loads), and every other
+     * driver is the same hard-coded form (map5_s02_2.c:535 Kaufmann,
+     * map7_s02_2.c:523 Lisa, map3_s06_2.c:165 Dahlia). With no per-map
+     * overlay port, the PoC loads the DMS's OWN named actors from the
+     * staged chara corpus: glbs_chara/<NAME>.glb by the DIRECT name (the
+     * DMS name IS the ILM stem for HERO), then through the ANM_DMS_NAMES
+     * map (ALES -> Alessa -> glbs_chara/AR.glb; the corpus rosters spell
+     * Alessa ARSI/ARIS/ALES and never use the AR stem itself).
+     * DOCUMENTED LIMITATION: the opening's own Cheryl — hard-coded in the
+     * driver, named by no corpus roster (CHRY/SRL appear in none of the
+     * 44 staged files) — is not covered by this DMS-name heuristic; her
+     * staged glbs_chara/SRL.glb stays reachable through explicit
+     * --chara only. A name with no staged GLB (LIGH/L_IN/MSB... the
+     * light/helper entries and the unripped charas) is a graceful no-op
+     * with a note (the game's own unshipped chara class). Explicit
+     * --chara wins: the user's cast is authoritative. */
     if (cutPath && anmCharaCount == 0 && g_cutPlayer.dms.buf) {
         char roster[16][5];
         int n = sh1_dms_chara_roster(&g_cutPlayer, roster, 16);
@@ -4182,11 +4193,23 @@ int main(int argc, char **argv) {
                                    g_cutGlbDir[0] ? g_cutGlbDir : NULL, NULL };
             char cand[600];
             int found = 0;
-            for (int d = 0; dirs[d] && !found; d++) {
-                snprintf(cand, sizeof(cand), "%s/%s.glb", dirs[d], roster[a]);
-                FILE *f = fopen(cand, "rb");
-                if (f) { fclose(f); found = 1; }
-            }
+            /* V46-V (A1 F4): the DIRECT name first, then the
+             * ANM_DMS_NAMES-mapped stem — the direct probe alone
+             * silently skipped HALLWAY.DMS's "ALES" (Alessa's staged
+             * GLB is AR.glb, and the corpus rosters never use the
+             * AR/SRL/COC stems themselves) */
+            const char *stem = sh1_anm_dms_glb_stem(roster[a]);
+            const char *probe[3] = { roster[a], NULL, NULL };
+            const char *via = roster[a];
+            if (stem && strcmp(stem, roster[a]))
+                probe[1] = stem;
+            for (int t = 0; probe[t] && !found; t++)
+                for (int d = 0; dirs[d] && !found; d++) {
+                    snprintf(cand, sizeof(cand), "%s/%s.glb",
+                             dirs[d], probe[t]);
+                    FILE *f = fopen(cand, "rb");
+                    if (f) { fclose(f); found = 1; via = probe[t]; }
+                }
             if (found) {
                 snprintf(anmCharaGlbs[anmCharaCount],
                          sizeof(anmCharaGlbs[0]), "%.511s", cand);
@@ -4198,13 +4221,21 @@ int main(int argc, char **argv) {
                     anmCharaCounts[anmCharaCount] = -1;
                 anmCharaCount++;
                 printf("[cutscene] auto-actor %s -> %s (the DMS roster's "
-                       "own chara load)%s\n", roster[a], cand,
+                       "own chara load%s)%s\n", roster[a], cand,
+                       strcmp(via, roster[a]) ? ", via the ANM_DMS_NAMES map"
+                                             : "",
                        anmCharaCountSet ? " [--chara-count kept]" : "");
             } else if (strcmp(roster[a], "L_IN") && strcmp(roster[a], "LIGH")) {
                 /* the light entries are EXPECTED (every lit cutscene has
                  * them); anything else is worth a note */
-                printf("[cutscene] actor %s: no staged chara GLB (glbs_chara/"
-                       "%s.glb) — skipped\n", roster[a], roster[a]);
+                if (stem)
+                    printf("[cutscene] actor %s: no staged chara GLB "
+                           "(glbs_chara/%s.glb or the mapped stem %s.glb)"
+                           " — skipped\n", roster[a], roster[a], stem);
+                else
+                    printf("[cutscene] actor %s: no staged chara GLB "
+                           "(glbs_chara/%s.glb) — skipped\n",
+                           roster[a], roster[a]);
             }
         }
     }
