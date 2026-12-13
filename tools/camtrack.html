@@ -13633,8 +13633,14 @@ function sh1xWaterFxUpdate() {
         mvpE: _wfMvp.elements, viewE: rtCam.matrixWorldInverse.elements,
         fbW: SV.V.RT_W, fbH: SV.V.RT_H,
         /* the vertical branch's vwGetViewAngle analog (cam_yaw_deg,
-         * fog_poc.c:11365-11371: atan2(fwd.x, fwd.z) in degrees) */
-        camYawDeg: Math.atan2(_wfFwdV.x, _wfFwdV.z) * (180 / Math.PI),
+         * sh1_water.c:654-661: the ENGINE-frame yaw θ =
+         * atan2(fwd.x, -fwd.z) in degrees — engine z = -glTF z, the
+         * same convention as the DR cone yaw below (the glTF
+         * atan2(dir.x, -dir.z) form). V46-B4-F1: the old +z form
+         * returned the glTF-frame yaw ψ = 180°−θ (the
+         * retired monolith form, fog_poc.c:11365-11371), flipping both
+         * cross-banks' x-offsets at the consumers (strips + droplets). */
+        camYawDeg: Math.atan2(_wfFwdV.x, -_wfFwdV.z) * (180 / Math.PI),
         /* the ShEnv light subset (pos/dir in glTF Q12 = the C's ENGINE frame;
          * intensity = the blended spot) */
         env: {
