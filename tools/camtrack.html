@@ -11278,8 +11278,17 @@ function sh1xDriverTick(S, dt, cam) {
         const speedQ = Math.trunc(a.rate * 4096);
         a.slideVelRaw += sh1xMulSh(dtRaw, accelQ, 12);
         if (a.slideVelRaw > speedQ) a.slideVelRaw = speedQ;
-        const add = sh1xMulSh(dtRaw, a.slideVelRaw, 12);
-        a.cur[2] += ((a.slideIdx & 1) ? add : -add) / 4096;
+        /* V45 (E1-F1): floor the NEGATED product for the even-parity
+         * door — the engine evaluates Q12_MULT_PRECISE(dt, -vx) =
+         * floor(dt*(-vx)/4096) directly (sharedFunc_800D15F0_3_s01.h:336,
+         * the i&1==0 branch); the old `-add` form is -floor(dt*vx/4096)
+         * — one raw Q12 count (0.24 mm) short per tick whenever the
+         * product is not an exact multiple of 4096. The C twin's same
+         * fix (sh1_tvnoise.c case 16) keeps t2 C/JS parity. */
+        const step = (a.slideIdx & 1)
+          ? sh1xMulSh(dtRaw, a.slideVelRaw, 12)
+          : sh1xMulSh(dtRaw, -a.slideVelRaw, 12);
+        a.cur[2] += step / 4096;
       }
       break;
     }
