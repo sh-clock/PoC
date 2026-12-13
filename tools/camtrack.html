@@ -2665,7 +2665,16 @@ function sh1xBootRecipeGated(env) {
     : (f17 >= 5 && f17 <= 8) ? 'rain' : 'none';
   const ok = family === 'none' || compile === family ||
     compile === 'snow+rain';
-  return { boot: ok ? Math.max(0, Math.min(6, f17)) : 0, raw: f17 };
+  /* V46 (B1-F4): NO Math.min(6) clamp — the C passes the raw recipe
+   * through the compile gate with no clamp (sh1_main.c:5146-5154) and
+   * the engine's boot dispatcher boots NONE for field_17 outside its
+   * switch cases 0/1/2/5/6 (particle.c:3758-3808 default -> all enables
+   * 0): the old clamp silently remapped 7/8 (and 9+) to recipe 6 =
+   * rain+wind, a state the engine can never produce from a map header.
+   * The raw value flows; particleEnvironmentSet's default branch gives
+   * the engine's none. Math.max(0) stays: engine case 0 == default for
+   * negatives.                                                            */
+  return { boot: ok ? Math.max(0, f17) : 0, raw: f17 };
 }
 
 /* ============================================================================
@@ -8782,7 +8791,11 @@ function sh1xAudioSetRoom(name) {
    * the map0-default recipe 2 = snow, class 1)                           */
   const env = rec.sh1xEnv;
   const g = sh1xBootRecipeGated(env);
-  if (g) sh1xAudio.rainNow = g.boot >= 5;   /* recipes 5/6 = the rain class (E0CB0>>14 & 2) */
+  /* V46 (B1-F4): the class test, not >= 5 — with the raw recipe flowing
+   * (no Math.min(6) clamp) boot can be 7/8/9+, and the engine's
+   * E0CB0>>14 & 2 rain class is set ONLY by recipes 5/6 (particle.c:
+   * 3758-3808; every other recipe incl. the default zeros the bits). */
+  if (g) sh1xAudio.rainNow = (g.boot === 5 || g.boot === 6);
   else {
     const compile = String((env && env.particleCompile) || '');
     sh1xAudio.rainNow = compile === 'rain' || compile === 'snow+rain';
@@ -10135,6 +10148,14 @@ function sh1xJib(e, k, d) {
   return d;
 }
 function sh1xJs(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 'string') ? v : d; }
+/* V46 (B3-F4): the C's ARRAY-ELEMENT read — `(float)jat(p, i)->num`
+ * (sh1_scene.c:1715/1726/1945/1967). jnew is calloc (sh1_json.c:26-30),
+ * so a JV_STR element reads 0 and only `true` ever sets num = 1
+ * (sh1_json.c:162); booleans/null already coincide. The old `+el`
+ * coerced numeric strings ("5" -> 5) and NaN'd on plain strings — the
+ * tvEl/paletteStrip class (v44 F-3 / v4b B5-5), at the element sites
+ * those fixes missed. */
+function sh1xJel(v) { return (typeof v === 'number') ? v : (v === true ? 1 : 0); }
 
 const SH1X_DRIVER_IDS = {
   spin: 0, spinRng: 0, spinConst: 0, fanArray: 1, tvNoise: 2, translate: 3,
@@ -10255,10 +10276,12 @@ function sh1xDriverInit(propAnims, header, opts) {
     a.jsonIdx = k;    /* v43 (E-02-2): the source JSON entry index (the
                         anims array is compacted by the skips above) */
     const p = Array.isArray(e.pos) && e.pos.length >= 3 ? e.pos : null;
-    if (p) { a.pos = [+p[0], +p[1], +p[2]]; }
+    /* V46 (B3-F4): sh1xJel = the C's calloc-0 `->num` element read
+     * ((float)jat(p,i)->num, sh1_scene.c:1715-1717/1726-1728)          */
+    if (p) { a.pos = [sh1xJel(p[0]), sh1xJel(p[1]), sh1xJel(p[2])]; }
     a.manifestLevel = p ? 0 : 1;             /* non-numeric pos = overlay manifest */
     const r0 = Array.isArray(e.rot0) && e.rot0.length >= 3 ? e.rot0 : null;
-    if (r0) { a.rot0 = [+r0[0], +r0[1], +r0[2]]; }
+    if (r0) { a.rot0 = [sh1xJel(r0[0]), sh1xJel(r0[1]), sh1xJel(r0[2])]; }
     /* v39: the particles/<waterfall> stream block — the VERBATIM
      * s_MapOverlayHdr_94 emitter table (the v39 ripper's
      * propAnims[].stream; map1_s02.c:1488-1522, fog_poc.c:1961-2027).
@@ -10373,11 +10396,15 @@ function sh1xDriverInit(propAnims, header, opts) {
     a.eventGateOrN = 0;
     a.eventGate2 = sh1xJi(e, 'eventGate2', 0);
     a.eventGate2Pol = 0;
-    if (typeof e.eventGate === 'string' && e.eventGate.indexOf('|') >= 0) {
-      /* v43 (CT-4-1): strtol-equivalent tokens (fog_poc.c:2246-2256) —
-         * the first 4 numeric tokens, KEEPING 0/negative flags, stopping
-         * at the first non-numeric one (the old .map(Number).filter
-         * (n => n > 0) silently DROPPED 0/negative list entries). */
+    if (typeof e.eventGate === 'string') {
+      /* V46 (B3-F5): the C parses ANY string eventGate (sh1_scene.c:1988-
+         * 2002 runs the strtol loop whenever egv->type == JV_STR) — a
+         * plain numeric string "265" gates in the C (eventGateOrN=1
+         * overwrites eventGate=265) where the old `indexOf('|') >= 0`
+         * gate kept the sh1xJi default 0 (ungated). The tokenizer itself
+         * (strtol-equivalent, fog_poc.c:2246-2256) is unchanged: the
+         * first 4 numeric tokens, KEEPING 0/negative flags, stopping at
+         * the first non-numeric one. */
       const parts = [];
       let egp = e.eventGate;
       for (let q = 0; q < 4; q++) {
@@ -10460,7 +10487,17 @@ function sh1xDriverInit(propAnims, header, opts) {
     a.instBase = 0;
     {
       const ir = Array.isArray(e.instRange) ? e.instRange : null;
-      if (ir && ir.length >= 1) { const n0 = +ir[0]; if (isFinite(n0)) a.instBase = Math.trunc(n0); }
+      /* V46 (B3-F4): the C's `(int)jat(ir, 0)->num` (sh1_scene.c:1938) —
+       * JV_STR reads the calloc 0, `true` reads 1, and a NUMBER takes the
+       * x86-64 cvttsd2si int32 result (trunc in range, INT_MIN outside —
+       * the W63 jd2i doctrine, sh1_json.c:232-235). The old `+ir[0]`
+       * coerced numeric strings and silently skipped NaN.             */
+      if (ir && ir.length >= 1) {
+        const n0 = ir[0];
+        a.instBase = (typeof n0 === 'number')
+          ? ((n0 > -2147483649 && n0 < 2147483648) ? Math.trunc(n0) | 0 : -2147483648)
+          : (n0 === true ? 1 : 0);
+      }
     }
     a.rot0PerInstN = 0;
     {
@@ -10468,7 +10505,9 @@ function sh1xDriverInit(propAnims, header, opts) {
       for (let q = 0; q < rpi.length && q < 16; q++) {
         const rp = rpi[q];
         if (Array.isArray(rp) && rp.length >= 3) {
-          a.rot0PerInst[q] = [+rp[0], +rp[1], +rp[2]];
+          /* V46 (B3-F4): sh1xJel = the calloc-0 ->num element read
+           * (sh1_scene.c:1945-1947)                                      */
+          a.rot0PerInst[q] = [sh1xJel(rp[0]), sh1xJel(rp[1]), sh1xJel(rp[2])];
           a.rot0PerInstN++;
         }
       }
@@ -10478,7 +10517,9 @@ function sh1xDriverInit(propAnims, header, opts) {
       for (let q = 0; q < ppi.length && q < 16; q++) {
         const pp = ppi[q];
         if (Array.isArray(pp) && pp.length >= 3) {
-          a.posPerInst[q] = [+pp[0], +pp[1], +pp[2]];
+          /* V46 (B3-F4): sh1xJel = the calloc-0 ->num element read
+           * (sh1_scene.c:1967-1969)                                      */
+          a.posPerInst[q] = [sh1xJel(pp[0]), sh1xJel(pp[1]), sh1xJel(pp[2])];
           a.posPerInstN++;
         }
       }
@@ -13732,7 +13773,11 @@ function sh1xWaterZonesFromExtras(zs) {
   if (!Array.isArray(zs) || !zs.length) return null;
   const out = [];
   for (const z of zs) {
-    const enabled = !!(z && z.enabled === true);
+    /* V46 (B8-F5): the C reads jintb(z, "enabled", 0) (sh1_scene.c:1144)
+     * — numbers count too (sh1_json.c:267-273); the old strict-boolean
+     * read treated a hostile "enabled": 1 as OFF and BROKE the list there
+     * (the engine search terminates at the first disabled entry).      */
+    const enabled = !!sh1xJib(z, 'enabled', 0);
     const illumM = (z && typeof z.illuminationMeters === 'number') ? z.illuminationMeters
                  : ((z && z.illumination || 0) / 16);
     out.push({ enabled, illumM,
