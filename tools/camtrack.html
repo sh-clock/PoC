@@ -7970,8 +7970,62 @@ function restoreAutosave() {
 /* ------------------------------------------------------ import / export */
 /* v13: the import core takes raw JSON TEXT — shared by the file picker
  * (importCamdat) and the in-app bridge (EMBED.loadCamdat). */
+/* V45 (G4-F2 / H1-F3): duplicate-key parity with the C engine. The C
+ * mini parser keeps every member in document order (sh1_json.c:122-131,
+ * jpush appends without de-dup) and every accessor returns the FIRST
+ * match (jget, sh1_json.c:199-204) — FIRST-wins. ECMAScript JSON.parse
+ * is LAST-wins (verified: JSON.parse('{"a":1,"a":2}') -> {a:2}): a
+ * hand-edited camdat with a duplicated key ({"type":"fixed",...,
+ * "type":"line"}) silently booted a DIFFERENT track in the engine than
+ * the editor previewed — no error on either side, the silent class.
+ * Well-formed camdats (the editor's own JSON.stringify) never carry
+ * duplicates. The scanner is textual (escape-aware strings; per-object
+ * scopes; a string is a KEY iff the next non-ws char is ':'); on a
+ * duplicate the import is REFUSED naming the key — the file still
+ * loads in the C (first-wins), but the editor refuses to silently
+ * preview the WRONG parse instead of showing something the engine
+ * does not boot. */
+function jsonDuplicateKey(text) {
+  const scopes = [];
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1, s = '';
+      while (j < n && text[j] !== '"') {
+        if (text[j] === '\\' && j + 1 < n) { s += text[j] + text[j + 1]; j += 2; }
+        else { s += text[j]; j++; }
+      }
+      i = j + 1;                             /* past the closing quote */
+      let k = i;
+      while (k < n && (text[k] === ' ' || text[k] === '\t' ||
+                       text[k] === '\n' || text[k] === '\r')) k++;
+      if (text[k] === ':') {                  /* it's a KEY */
+        const top = scopes[scopes.length - 1];
+        if (top) {
+          if (top.has(s)) return s;           /* duplicate at this scope */
+          top.add(s);
+        }
+        i = k;
+      }
+      continue;
+    }
+    if (c === '{') { scopes.push(new Set()); i++; continue; }
+    if (c === '}') { scopes.pop(); i++; continue; }
+    i++;
+  }
+  return null;
+}
 async function importCamdatText(text, opts) {
   opts = opts || {};
+  const dupKey = jsonDuplicateKey(text);
+  if (dupKey) {
+    toast('Duplicate JSON key "' + dupKey + '" — the C engine reads the FIRST '
+        + 'occurrence, JSON.parse the last: de-duplicate the file (silent '
+        + 'engine/preview divergence refused)', 'err');
+    return false;
+  }
   let parsed;
   try { parsed = JSON.parse(text); }
   catch (e) { toast('Not valid JSON: ' + e.message, 'err'); return false; }
