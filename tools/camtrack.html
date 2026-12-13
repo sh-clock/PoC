@@ -4023,7 +4023,20 @@ window.SHView = (function () {
           } else {          /* non-indexed fallback: consecutive triples */
             vi0 = k; vi1 = k + 1; vi2 = k + 2;
           }
-          if (vi0 >= n || vi1 >= n || vi2 >= n || vi3 >= n) break;
+          if (vi0 >= n || vi1 >= n || vi2 >= n || vi3 >= n) {
+            /* V45 (G2-F2): a hostile out-of-range index mid-buffer —
+             * the C marks the SINGLE quad bad and the walk ALWAYS
+             * advances past it (sh1_water.c:3529-3531 `bad = 1` skips
+             * only this quad's nclip/bucket; :3717 `k += isQuad ? 6 :
+             * 3`). The old `break` aborted the whole cull walk for the
+             * mesh — every subsequent quad kept qcull = 0 from the
+             * initial fill: never backface- nor far-culled (back-facing
+             * / far quads rendered) with a stale vQcull verdict.
+             * Hostile-input robustness parity: skip the quad, continue
+             * the walk.                                                        */
+            k += vi3 >= 0 ? 6 : 3;
+            continue;
+          }
           const nv = vi3 >= 0 ? 4 : 3;
           let drop = 0;
           /* v43 (CT-2#4): the engine's per-QUAD far cull — computed only
