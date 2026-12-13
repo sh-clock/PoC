@@ -4044,11 +4044,35 @@ window.SHView = (function () {
            * near-plane-clip discipline keeps behind-camera quads)       */
           if (qok[vi0] && qok[vi1] && qok[vi2] && (nv === 3 || qok[vi3])) {
             if (a.isMaskBB) {
-              /* MASK: the quad CENTER depth, STRICT '<', low 2 bits
-               * cleared (billboard.c:263-266; C twin fog_poc.c:14835)  */
-              let cz = depths[vi0] + depths[vi1] + depths[vi2];
-              if (nv === 4) cz += depths[vi3];
-              cz /= nv;
+              /* MASK: the ANCHOR-vertex depth, STRICT '<', low 2 bits
+               * cleared (billboard.c:263-266). V45 (G2-F1): the depth
+               * SOURCE is the C twin's post-W77/W89 rule (sh1_water.c
+               * :3636-3655) — for a billboard-CLUSTER MASK item (vcount
+               * 48/20, the 12/5-ring leaf clusters) the quad's corner-3
+               * ANCHOR (the first quad corner vi with (vi & 3) === 3,
+               * the ring-position vertex billboard.c:263 projects); for
+               * every other MASK quad the MAX corner SZ (W89 item 4,
+               * Gfx_MeshDraw's per-quad rule) — NEVER the corner MEAN
+               * the old form used (the pre-W77 C form, landed here in
+               * e903af4 transcribing it; the C's own W77 fix note: for
+               * a canopy quad the mean sits up to half the diamond
+               * height (1.5 m) BEHIND the anchor — MASK quads near the
+               * 0.5 m / far-cull boundaries flipped drop verdicts in
+               * both directions vs the engine).                       */
+              let cz;
+              if (n === 48 || n === 20) {
+                let viA = -1;
+                if ((vi0 & 3) === 3) viA = vi0;
+                else if ((vi1 & 3) === 3) viA = vi1;
+                else if ((vi2 & 3) === 3) viA = vi2;
+                else if (nv === 4 && (vi3 & 3) === 3) viA = vi3;
+                if (viA >= 0) cz = depths[viA];
+                else cz = Math.max(depths[vi0], depths[vi1], depths[vi2],
+                                   nv === 4 ? depths[vi3] : depths[vi2]);
+              } else {
+                cz = Math.max(depths[vi0], depths[vi1], depths[vi2],
+                              nv === 4 ? depths[vi3] : depths[vi2]);
+              }
               const cq8 = Math.floor(cz * 256) | 0;   /* truncating (V44 D-3) */
               const cq6 = cq8 >> 2;
               if (!(cq6 > 32 && (cq8 & ~3) < farCullQ8)) drop = 1;
