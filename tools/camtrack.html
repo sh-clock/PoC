@@ -8585,48 +8585,78 @@ const sh1xAudio = {
                      /* invalidates the in-flight (async) starts        */
 };
 
-/* the parse (the C sh1_audio_parse law): every row object, every voice
- * carrying a non-empty wav — rows/voices keep the verbatim metadata the
- * status line + the automation surface expose; `bytes` holds the b64-
- * decoded RIFF payload (decoded to AudioBuffers lazily, once, at the
- * first start — the decode is per-voice and cached on the voice).      */
+/* the parse (the C sh1_audio_parse law): the first 16 bed-row objects and
+ * the first 16 voices per row (B3-F3), each voice carrying a non-empty
+ * wav whose RIFF payload passes the C's wav_parse (B3-F2 — rate/frames/
+ * loop points come from the payload, gain verbatim from the JSON per
+ * B3-F1); `bytes` holds the b64-decoded RIFF payload (decoded to
+ * AudioBuffers lazily, once, at the first start — the decode is
+ * per-voice and cached on the voice).                                */
 function sh1xAudioFromExtras(aud) {
   if (!aud || typeof aud !== 'object' || !Array.isArray(aud.bed)) return null;
   const rows = [];
-  for (const row of aud.bed) {
-    if (!row || typeof row !== 'object') continue;
+  /* B3-F3 (SH1_AUDIO_MAX_BED, sh1_audio.c:63-64/:181): bed rows beyond 16
+   * are dropped before the parse — the C's `if (nBed > SH1_AUDIO_MAX_BED)
+   * nBed = SH1_AUDIO_MAX_BED`. (The C's separate 16-TOTAL-voice g_voices
+   * array with an unguarded g_voiceCount++ is a latent C OOB — noted for
+   * the C owner, NOT a rule to mirror.)                               */
+  const nBed = Math.min(aud.bed.length, 16);
+  for (let i = 0; i < nBed; i++) {
+    const row = aud.bed[i];
+    /* B3-F2: the C's row gate is `row->type != JV_OBJ` (sh1_audio.c:184)
+     * — a JSON array is JV_ARR, not JV_OBJ: dropped. The old
+     * `typeof row !== 'object'` passed arrays as voice-less bed rows.  */
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
     const r = {
       sfx: typeof row.sfx === 'string' ? row.sfx : '',
-      sfxId: row.sfxId | 0,
-      bootPlay: row.bootPlay === true,
-      weatherDependent: row.weatherDependent === true,
+      /* B3-F2: jint is STRICT JV_NUM (sh1_json.c:236-239) — the old
+       * `row.sfxId | 0` coerced numeric strings ("5" -> 5); the C takes
+       * the default. sh1xJi is the file's jint mirror (v4b B5-4).      */
+      sfxId: sh1xJi(row, 'sfxId', 0),
+      /* B3-F2: jintb takes JV_NUM *and* JV_BOOL (sh1_json.c:267-273) —
+       * the old `=== true` was bool-only (an authored 1 took the default
+       * instead of the value). sh1xJib is the file's jintb mirror.     */
+      bootPlay: sh1xJib(row, 'bootPlay', 0),
+      weatherDependent: sh1xJib(row, 'weatherDependent', 0),
       voices: []
     };
-    if (Array.isArray(row.voices))
-      for (const vj of row.voices) {
-        if (!vj || typeof vj !== 'object') continue;
+    if (Array.isArray(row.voices)) {
+      /* B3-F3 (SH1_AUDIO_MAX_VOICES, sh1_audio.c:193): at most 16 voices
+       * per row — the C's `k < nv && k < SH1_AUDIO_MAX_VOICES`.         */
+      const nv = Math.min(row.voices.length, 16);
+      for (let k = 0; k < nv; k++) {
+        const vj = row.voices[k];
+        if (!vj || typeof vj !== 'object' || Array.isArray(vj)) continue;
         const b64 = typeof vj.wav === 'string' ? vj.wav : '';
         if (!b64) continue;                       /* data-only voice */
-        const loop = (vj.loop && typeof vj.loop === 'object') ? vj.loop : null;
-        const frames = vj.frames | 0;
-        /* the C's wav_parse loop validation: a sustain loop outside the
-         * data (or inverted) falls back to a ONE-SHOT                        */
-        const sustain = !!(loop && loop.sustain === true &&
-                          (loop.start | 0) >= 0 && (loop.end | 0) <= frames &&
-                          (loop.start | 0) < (loop.end | 0));
+        const bytes = sh1xAudioB64Bytes(b64);
+        /* B3-F2: the C's wav_parse (sh1_audio.c:106-151) is the ONLY
+         * metadata source: rate/frames/loop points come from the RIFF
+         * payload itself; the JSON sampleRate/frames/loop fields are
+         * ripper conveniences the C never reads (a lying `frames` field
+         * diverged the old sustain validation). A payload that fails
+         * the parse drops the voice (the C's else-branch free,
+         * sh1_audio.c:208-211).                                      */
+        const w = bytes ? sh1xWavParse(bytes) : null;
+        if (!w) continue;
         r.voices.push({
-          vag: vj.vag | 0,
-          gain: (typeof vj.gain === 'number' && isFinite(vj.gain))
-            ? Math.max(0, Math.min(1, vj.gain)) : 1,   /* 0..1 loudness law */
-          rate: vj.sampleRate | 0,                     /* the SPU rate     */
-          frames,
-          loopStart: sustain ? (loop.start | 0) : 0,
-          loopEnd: sustain ? (loop.end | 0) : frames,
-          sustain,
-          bytes: sh1xAudioB64Bytes(b64),
+          vag: vj.vag | 0,    /* no C counterpart — editor-only metadata */
+          /* B3-F1: the C applies the RAW jnum gain (sh1_audio.c:204) with
+           * no clamp — the mixer multiplies it directly (:322). The old
+           * [0,1] clamp played a hand-edited 1.5 at 1.0 and silenced a
+           * negative (phase-inverting) gain. jnum is JV_NUM-only, so the
+           * verbatim number (JSON cannot carry non-finite literals).  */
+          gain: typeof vj.gain === 'number' ? vj.gain : 1,
+          rate: w.rate,                            /* the fmt chunk      */
+          frames: w.frames,                        /* dataLen/2          */
+          loopStart: w.loopStart,                  /* the smpl chunk     */
+          loopEnd: w.loopEnd,
+          sustain: !!w.looping,
+          bytes,
           buf: null                                    /* the AudioBuffer   */
         });
       }
+    }
     rows.push(r);
   }
   return {
@@ -8645,6 +8675,58 @@ function sh1xAudioB64Bytes(b64) {
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     return u8.buffer;
   } catch (e) { return null; }
+}
+
+/* B3-F2: the C's wav_parse (sh1_audio.c:106-151) — the RIFF payload is
+ * the metadata source of truth: "fmt " -> rate/ch/bits, "data" -> frames,
+ * the "smpl" chunk -> the SPU loop points (dwStart/dwEnd of the loop
+ * record at body+44/+48). PCM16 MONO RIFF only; a payload that fails the
+ * parse drops the voice (the C's else-branch free). Divergence notes for
+ * HOSTILE payloads only: the C reads chunk bodies past the buffer end
+ * (UB there); the JS reads 0 for out-of-range bytes, caps a truncated
+ * data chunk at the bytes present, and stops the walk on a non-advancing
+ * (negative) chunk size — deterministic, never throws.                */
+function sh1xWavParse(buf) {
+  const d = new DataView(buf);
+  const n = d.byteLength;
+  if (n < 44 || d.getUint8(0) !== 0x52 || d.getUint8(1) !== 0x49 ||
+      d.getUint8(2) !== 0x46 || d.getUint8(3) !== 0x46) return null; /* RIFF */
+  const u32 = (o) => (o >= 0 && o + 4 <= n) ? (d.getUint32(o, true) | 0) : 0;
+  const u16 = (o) => (o >= 0 && o + 2 <= n) ? d.getUint16(o, true) : 0;
+  let fmtRate = 0, bits = 0, ch = 0;
+  let dataOff = -1, dataLen = 0;
+  let loopStart = 0, loopEnd = 0, looping = 0;
+  let off = 12;
+  while (off + 8 <= n) {
+    const cid = u32(off);
+    const sz = u32(off + 4);                       /* (int) chunk size    */
+    const body = off + 8;
+    if (cid === 0x20746D66 && sz >= 16) {          /* "fmt "              */
+      ch = u16(body + 2);
+      fmtRate = u32(body + 4);
+      bits = u16(body + 14);
+    } else if (cid === 0x61746164) {               /* "data" (last wins)  */
+      dataOff = body; dataLen = sz;
+    } else if (cid === 0x6C706D73 && sz >= 60) {   /* "smpl"              */
+      loopStart = u32(body + 44);                  /* dwStart (inclusive) */
+      loopEnd = u32(body + 48);                    /* dwEnd (exclusive)   */
+      looping = 1;
+    }
+    const next = off + 8 + sz + (sz & 1);
+    if (next <= off) break;  /* hostile negative sz: the C would walk OOB */
+    off = next;
+  }
+  if (dataOff < 0 || !fmtRate || bits !== 16 || ch !== 1 || dataLen <= 0)
+    return null;
+  if (dataOff + dataLen > n) dataLen = n - dataOff;   /* truncated chunk  */
+  const frames = (dataLen / 2) | 0;
+  if (frames <= 0) return null;
+  /* the C's loop validation (sh1_audio.c:147-149): a sustain loop outside
+   * the data (or inverted) falls back to a ONE-SHOT — loopStart/loopEnd
+   * keep the raw smpl values either way (the C only zeroes `looping`).  */
+  if (looping && (loopStart < 0 || loopEnd > frames || loopStart >= loopEnd))
+    looping = 0;
+  return { rate: fmtRate, frames, loopStart, loopEnd, looping };
 }
 
 /* the AudioContext (lazy, with the autoplay-policy handling: resume on
@@ -8777,16 +8859,17 @@ function sh1xAudioSetRoom(name) {
   sh1xAudio.room = name;   /* the state follows the room even when the
                             * bed is [] (the C parses it the same way)  */
   /* the boot-weather gate — the SAME derivation the render boot applies
-   * for env.particleCompile (the W88 gate + the C's class test); no env
-   * -> the brief's particleCompile fallback, then no rain (the C boots
-   * the map0-default recipe 2 = snow, class 1)                           */
+   * for env.particleCompile (the W88 gate + the C's class test). B3-F6:
+   * the C defaults field17 to 0 (sh1_scene.c:1088 `jint(envarr, "field17",
+   * 0)`) — an env with a missing/invalid field17 boots recipe 0 -> boot
+   * class 0 -> NO rain (sh1_main.c:5061-5062 `bclass & 2`); a fully
+   * missing env boots the map0-default recipe 2 (snow) -> no rain too.
+   * The old particleCompile fallback armed rain for a compile-only env
+   * the engine boots dry.                                                 */
   const env = rec.sh1xEnv;
   const g = sh1xBootRecipeGated(env);
   if (g) sh1xAudio.rainNow = g.boot >= 5;   /* recipes 5/6 = the rain class (E0CB0>>14 & 2) */
-  else {
-    const compile = String((env && env.particleCompile) || '');
-    sh1xAudio.rainNow = compile === 'rain' || compile === 'snow+rain';
-  }
+  else sh1xAudio.rainNow = false;           /* field17 jint-default 0 -> recipe 0 -> no rain */
   const rows = sh1xAudioPlayableRows(rec);
   const n = rows.reduce((a, r) => a + r.voices.length, 0);
   if (n <= 0) return;         /* data-only at boot: nothing armed        */
