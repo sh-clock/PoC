@@ -223,17 +223,37 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
     /* re-arm mid-cutscene keeps the original pre-arm camera)             */
     if (!ovr->cut) g_cutPrevUseFixed = ovr->useFixed;
     sh1_dms_player_init(&g_cutPlayer, rate);
+    sh1_dms_driver_attach(&g_cutPlayer);
     sh1_cutscene_ui_reset();
-    sh1_cutscene_event_fade_cmd(1, 1, 3 /*CutsceneBorders*/, 0);
-    sh1_screen_fade_start(1, 1, 0);
+    sh1_cutscene_anim_script_reset();
+    /* W96: the map0_s00 case-0 boot VERBATIM (MapEvent_CutsceneOpening,
+     * map0_s00_2.c:108-131): CutsceneBorder_ForceShow() — the letterbox
+     * SNAPS to full shade (pitch-black bars at once, color0=color1=255;
+     * the OLD CutsceneBorders FadeInStart armed the WRONG variant: a 1.0 s
+     * bar fade the opening never runs) + Screen_FadeTimestepReset() +
+     * SysFlag_CutsceneActive, then step 2's Event_ScreenFadeCmd(Start,
+     * fadeOut=false, ScreenFadeType_Black, Q12(3.0)) — the black fade-in
+     * at timestep 3.0 (full reveal in 1/3 s at the empty file queue). */
+    sh1_cutscene_border_force_show();
+    sh1_screen_fade_timestep_reset();
+    /* the engine's own load gap: the driver sits in ResetTimestep for the
+     * async Fs_QueueStartRead ticks and Screen_FadeUpdate runs each one —
+     * the FIRST tick clears the timestep and parks the fade at FULL
+     * (progress 1.0, FadeInStart's fallthrough, fade.c:111-115). The PoC
+     * boot is synchronous, so the ONE tick is taken here (idempotent —
+     * further ticks hold at FadeOutComplete). Without it the fade-in
+     * would decrement from progress 0 and never darken the boot. */
+    sh1_screen_fade_tick(0, 0);
+    sh1_cutscene_event_fade_cmd(1, 0, 0 /*Black*/, 3 * 4096 /*Q12(3.0)*/);
     if (ovr->useFixed)
         printf("note: --cutscene overrides --cam/--fixcam\n");
     ovr->cutDynamics = dynamics;
     ovr->useFixed = 1;
     ovr->cut = &g_cutPlayer;
     printf("cutscene: camera track active, rate %.6g playback frames / s "
-            "(total %.2f s wall)%s\n", rate,
-            g_cutPlayer.dms.totalFrames / 30.0 / rate,
+            "(total %.2f s wall)%s%s\n", rate,
+            sh1_dms_player_wall_total(&g_cutPlayer),
+            g_cutPlayer.driver ? " [driver script: the per-step rates]" : "",
             dynamics ? ", dynamics (cam_mv_prm_user/deflt_watch, "
             "warp first tick only)" : "");
 }
@@ -268,6 +288,12 @@ static int live_cutscene_arm(LiveApp *A, const char *path, const char *name) {
  * read is gated on the cut pointer, sh1_chara_tick).                      */
 static void live_cutscene_disarm(LiveApp *A) {
     sh1_cutscene_ui_reset();
+    sh1_cutscene_anim_script_reset();
+    /* W96: the player's anim status returns to the standing default
+     * (the --chara boot's own: the sharedFunc's PlayerState_WalkForward
+     * entry status 4 — the disarm is the map driver's release back to
+     * gameplay) */
+    sh1_anm_player_set_status(4);
     A->ovr.cut = NULL;
     A->ovr.useFixed = g_cutPrevUseFixed;
     printf("[cutscene] disarmed — camera back to %s\n",
