@@ -10115,7 +10115,7 @@ function sh1xRngNext(S) {
 }
 
 /* ---- tiny JSON accessors mirroring the engine's jint/jnum/jbool/jstr ---- */
-function sh1xJn(e, k, d) { const v = e ? e[k] : undefined; const n = +v; return (v !== undefined && isFinite(n)) ? n : d; }
+function sh1xJn(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 'number' && isFinite(v)) ? v : d; }
 /* v4b (B5-4): the C's jint is STRICT (fog_poc.c:555-558 — `v->type ==
  * JV_NUM ? (int)v->num : def`): strings/booleans/null take the DEFAULT
  * (the parser stores num=1 for `true` but its TYPE is JV_BOOL — jint
@@ -10302,7 +10302,7 @@ function sh1xDriverInit(propAnims, header, opts) {
           w.y = Math.trunc(sh1xJn(s, 'y', w.y / 4096) * 4096);
           w.z = Math.trunc(sh1xJn(s, 'z', w.z / 4096) * 4096);
           w.len = Math.trunc(sh1xJn(s, 'len', w.len / 4096) * 4096);
-          w.horiz = sh1xJb(s, 'horizontal', w.horiz !== 0) ? 1 : 0;
+          w.horiz = sh1xJib(s, 'horizontal', w.horiz) ? 1 : 0;
           w.heading = Math.trunc(sh1xJn(s, 'heading', w.heading * 360 / 4096) * 4096 / 360);
           w.width = Math.trunc(sh1xJn(s, 'width', w.width / 4096) * 4096);
           w.tileLen = Math.trunc(sh1xJn(s, 'tileLen', w.tileLen / 4096) * 4096);
@@ -10367,7 +10367,7 @@ function sh1xDriverInit(propAnims, header, opts) {
      * OR-STRING as a number (NaN -> 0) and clobbered the B-F6 OR fix
      * back to 0, so OR-list statics were ungated when animsDemo is off. */
     a.eventGate = sh1xJi(e, 'eventGate', 0);
-    a.cutsceneOnly = sh1xJb(e, 'cutsceneOnly', false);
+    a.cutsceneOnly = sh1xJib(e, 'cutsceneOnly', 0);
     /* v40 (statics): the eventGate OR-string + the AND second flag */
     a.eventGateOr = [0, 0, 0, 0];
     a.eventGateOrN = 0;
@@ -10445,7 +10445,7 @@ function sh1xDriverInit(propAnims, header, opts) {
     a.rwVzBaseQ12 = Math.trunc(sh1xJn(e, 'vzBase', 19.7) * 4096);
     a.rwMask = sh1xJi(e, 'dirMask', 0x1F);
     a.rwBias = sh1xJi(e, 'dirBias', 0x20);
-    a.isCabin = sh1xJb(e, 'cabin', false) ? 1 : 0;
+    a.isCabin = sh1xJib(e, 'cabin', 0);
     /* V44 (C-2): rotStepDeg — the per-instance yaw step (SAK_POL_ 45 deg
      * x7 fence sectors / MGR_DRL_ + DRL2_ILI 90 deg x4 dolls; the ripper
      * writes NO node rotation for posed emissions, so it is the ONLY
@@ -10485,7 +10485,7 @@ function sh1xDriverInit(propAnims, header, opts) {
       if (a.driver === 1 && !a.posPerInstN && ppi.length > 0) a.driver = 7;
     }
     a.bladeCount = sh1xJi(e, 'bladeCount', 16);
-    a.alternate = sh1xJb(e, 'alternate', false) ? 1 : 0;
+    a.alternate = sh1xJib(e, 'alternate', 0);
     a.lcgA = sh1xJi(e, 'lcgA', 0x7169AC35) >>> 0;
     a.lcgXorA = sh1xJi(e, 'lcgXorA', 0xA547B39E) >>> 0;
     a.lcgB = sh1xJi(e, 'lcgB', 0x892D719C) >>> 0;
@@ -12012,7 +12012,10 @@ function sh1xTvPaintFromExtras(tvp) {
    * already implement (booleans coincide: true|0 === 1). Latent in the
    * shipped corpus (the ripper emits JSON numbers — ipd2gltf.py's
    * tvPaint literals) — only a hand-edited/hashed GLB triggers it. */
-  const tvEl = (x) => (typeof x === 'number' ? x : x === true ? 1 : 0) | 0;
+  const tvEl = (x) => {
+    if (typeof x !== 'number') return (x === true ? 1 : 0) | 0;
+    return (x > -2147483649 && x < 2147483648) ? Math.trunc(x) | 0 : -2147483648;
+  };
   for (let k = 0; k < scr.length && k < TV_SCREENS; k++) {
     const s = scr[k];
     if (!s) continue;
@@ -12045,7 +12048,7 @@ function sh1xTvPaintFromExtras(tvp) {
      * ((int)-1 -> 65535). The old `(row[c] & 0xFFFF) | 0` coerced a
      * numeric string ("5") to 5 instead of the C's 0. */
     for (let c = 0; c < row.length && c < 256; c++)
-      rr[c] = ((typeof row[c] === 'number' ? row[c] : row[c] === true ? 1 : 0) & 0xFFFF) >>> 0;
+      rr[c] = (tvEl(row[c]) & 0xFFFF) >>> 0;
     out.strip.push(rr);
   }
   while (out.strip.length < 12) out.strip.push(new Uint16Array(256));
@@ -12820,8 +12823,7 @@ function sh1xBuildMeshRecords(rec) {
     if (!o.isMesh) return;
     const owner = sh1xOwnerNode(o);
     const name = (owner.userData && owner.userData.name) || owner.name || '';
-    const posedInst = (owner.userData && owner.userData.animInst != null)
-      ? +owner.userData.animInst : -1;
+    const posedInst = sh1xJi(owner.userData, 'animInst', -1);
     const mw = o.matrixWorld, el = mw.elements;
     let cx = el[12], cy = el[13], cz = el[14];
     const pos = o.geometry && o.geometry.attributes && o.geometry.attributes.position;
