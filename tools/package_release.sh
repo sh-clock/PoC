@@ -6,12 +6,21 @@
 #     RUN_THR.sh / RUN_THR.bat      — one-click: the THR street demo
 #     RUN_HP0003.sh / RUN_HP0003.bat — one-click: the hospital corridor demo
 #     RUN_SU0203.sh / RUN_SU0203.bat — one-click: the nightmare-school FAN demo
+#     RUN_CUTSCENE.sh / RUN_CUTSCENE.bat — one-click: the OPENING cutscene
+#                                       (OPEN.DMS + the auto-actor Harry,
+#                                       the letterbox frame, the driver
+#                                       script; Z browses the 44-scene
+#                                       corpus, Tab picks another)
 #     fog_poc / fog_poc.exe         — the engine binary
 #     input/THRF9FD.glb + camdat.json   (GLBs are REGENERATED from the
 #     input/HP0003.glb + hp_camdat.json  repo's base IPD/TIM/PLM files by
 #     input/SU0203.glb + fan_camdat.json CURRENT tools/ipd2gltf.py, so
-#                                        the release always matches the
-#                                        converter in the repo)
+#     input/THRFF03.glb                the release always matches the
+#                                        converter in the repo; THRFF03
+#                                        ships as the staged GLB — the
+#                                        OPENING's authored room)
+#     input/anim/ (44 .DMS + the base/map/chara ANMs) + glbs_chara/ (the
+#     4 chara GLBs: HERO/AR/SRL/COC) — the cutscene corpus
 #     README.txt TESTING.md ACKNOWLEDGEMENTS.md (from the repo, if present)
 #
 # Base files required in input/ (the ONLY game data the repo tracks):
@@ -84,6 +93,29 @@ install -m 755 "$ROOT/animtests/RUN_ANIMS.sh" "$TMP/RUN_ANIMS.sh"
 install -m 644 "$ROOT/animtests/RUN_ANIMS.bat" "$TMP/RUN_ANIMS.bat"
 install -m 644 "$ROOT/animtests/ANIMS.md" "$TMP/ANIMS.md"
 cp -R "$ROOT/glbs_anim" "$TMP/glbs_anim"
+
+# --- W98: the CUTSCENE suite — the OPENING one-click (the authored room
+# THRFF03 + OPEN.DMS + the auto-actor Harry: the letterbox frame, the
+# driver script's per-step rate schedule, the map ANM) + the full 44-file
+# DMS corpus + the 4 chara GLBs so the Z browser / Tab rows can arm any
+# staged scene (the same files the repo boots with). ---
+if [ ! -f "$ROOT/input/anim/OPEN.DMS" ]; then
+    echo "package_release.sh: input/anim/OPEN.DMS missing — cannot stage the cutscene suite" >&2
+    exit 1
+fi
+mkdir -p "$TMP/input/anim" "$TMP/glbs_chara"
+install -m 644 "$ROOT"/input/anim/*.DMS "$TMP/input/anim/"
+for f in HB_BASE.ANM HB_M0S00.ANM AR.ANM COC.ANM SRL.ANM; do
+    [ -f "$ROOT/input/anim/$f" ] && install -m 644 "$ROOT/input/anim/$f" "$TMP/input/anim/"
+done
+install -m 644 "$ROOT"/glbs_chara/*.glb "$TMP/glbs_chara/"
+[ -f "$ROOT/glbs_all/THRFF03.glb" ] || [ -f "$ROOT/glbs/THRFF03.glb" ] || {
+    echo "package_release.sh: THRFF03.glb (the OPENING's authored room) not found" >&2
+    exit 1
+}
+THRFF03_SRC="$ROOT/glbs_all/THRFF03.glb"
+[ -f "$THRFF03_SRC" ] || THRFF03_SRC="$ROOT/glbs/THRFF03.glb"
+install -m 644 "$THRFF03_SRC" "$TMP/input/THRFF03.glb"
 
 # --- the engine ---
 if [ "$LINUX_BIN" = "NONE" ] || [ ! -f "$LINUX_BIN" ]; then
@@ -227,17 +259,56 @@ fog_poc.exe --glb input\SPU0401.glb --camdat input\tv_camdat.json --input input 
 EOF
 }
 
+write_run_cutscene_sh() {
+cat > "$TMP/RUN_CUTSCENE.sh" <<'EOF'
+#!/bin/sh
+# One-click: the OPENING cutscene (OPEN.DMS on the authored room THRFF03 —
+# the DMS camera track + the auto-actor Harry walking + the letterbox frame
+# + the driver script's rate schedule + the fade-in; the map ANM plays at
+# the 26->72 phase). Z disarms/re-arms, Tab opens the scene browser (the
+# 44-file corpus is staged), Left/Right scrub, Up/Down rate.
+# Deterministic self-test:  ./RUN_CUTSCENE.sh --test  (writes shots/SELFTEST_CUTSCENE.png)
+cd "$(dirname "$0")"
+if [ "${1:-}" = "--test" ]; then
+    exec ./fog_poc --glb input/THRFF03.glb --cutscene-mode OPEN --input input \
+        --shot t=4,file=SELFTEST_CUTSCENE.png
+fi
+exec ./fog_poc --glb input/THRFF03.glb --cutscene-mode OPEN --input input
+EOF
+chmod 755 "$TMP/RUN_CUTSCENE.sh"
+}
+write_run_cutscene_bat() {
+cat > "$TMP/RUN_CUTSCENE.bat" <<'EOF'
+@echo off
+rem One-click: the OPENING cutscene (OPEN.DMS on the authored room THRFF03).
+rem Z disarms/re-arms, Tab opens the scene browser (44 scenes staged),
+rem Left/Right scrub, Up/Down rate.
+rem Deterministic self-test:  RUN_CUTSCENE.bat --test  (writes shots\SELFTEST_CUTSCENE.png)
+cd /d "%~dp0"
+if "%1"=="--test" goto test
+fog_poc.exe --glb input\THRFF03.glb --cutscene-mode OPEN --input input
+goto :eof
+:test
+fog_poc.exe --glb input\THRFF03.glb --cutscene-mode OPEN --input input --shot t=4,file=SELFTEST_CUTSCENE.png
+EOF
+}
+
 cat > "$TMP/README.txt" <<'EOF'
 Silent Hill 1 PoC — one-click test build (see TESTING.md).
   Linux/macOS :  ./RUN_THR.sh        (street demo)   ./RUN_HP0003.sh
                  ./RUN_SU0203.sh    (nightmare-school FAN demo)
                  ./RUN_DRU0100.sh   (SEWER water + the flashlight demo)
                  ./RUN_SPU0401.sh   (town-center TV wall demo)
+                 ./RUN_CUTSCENE.sh  (the OPENING cutscene — Harry walks,
+                 the letterbox frame, the camera track; Z disarms, Tab
+                 browses the 44 staged scenes, Left/Right scrub)
   Windows     :  RUN_THR.bat                          RUN_HP0003.bat
                  RUN_SU0203.bat    RUN_DRU0100.bat    RUN_SPU0401.bat
+                 RUN_CUTSCENE.bat
 Deterministic self-test (renders a PNG, no window):
   ./RUN_THR.sh --test ; ./RUN_HP0003.sh --test ; ./RUN_SU0203.sh --test
   ./RUN_DRU0100.sh --test ; ./RUN_SPU0401.sh --test
+  ./RUN_CUTSCENE.sh --test
 This project is 100% AI Slop / Vibe Coded and is non-commercial.
 CODE is GPL; included assets are NOT — they are copyrighted by Konami,
 non-commercial use only. See ACKNOWLEDGEMENTS.md.
@@ -252,7 +323,9 @@ write_run_hp_sh
 write_run_fan_sh
 write_run_dr_sh
 write_run_tv_sh
+write_run_cutscene_sh
 write_run_bats
+write_run_cutscene_bat
 
 # --- the Linux zip (sh runners + binary + docs; .bat dropped) ---
 if [ "$LINUX_BIN" != "NONE" ] && [ -f "$LINUX_BIN" ]; then
@@ -260,11 +333,12 @@ if [ "$LINUX_BIN" != "NONE" ] && [ -f "$LINUX_BIN" ]; then
     ( cd "$TMP" && zip -q -r "$OUT/sh1x-poc-$TAG-linux.zip" \
         README.txt TESTING.md ACKNOWLEDGEMENTS.md TOOLS.md \
         RUN_THR.sh RUN_HP0003.sh RUN_SU0203.sh RUN_DRU0100.sh RUN_SPU0401.sh \
-        RUN_ANIMS.sh ANIMS.md glbs_anim \
+        RUN_CUTSCENE.sh \
+        RUN_ANIMS.sh ANIMS.md glbs_anim glbs_chara \
         fog_poc input )
 fi
 rm -f "$TMP/RUN_THR.sh" "$TMP/RUN_HP0003.sh" "$TMP/RUN_SU0203.sh" \
-      "$TMP/RUN_DRU0100.sh" "$TMP/RUN_SPU0401.sh"
+      "$TMP/RUN_DRU0100.sh" "$TMP/RUN_SPU0401.sh" "$TMP/RUN_CUTSCENE.sh"
 
 if [ -n "$WIN_BIN" ] && [ -f "$WIN_BIN" ]; then
     install -m 755 "$WIN_BIN" "$TMP/fog_poc.exe"
@@ -326,11 +400,24 @@ EOF
     sed 's|\./fog_poc |./fog_poc.exe |g' "$ROOT/animtests/RUN_ANIMS.sh" \
         > "$TMP/RUN_ANIMS.sh"
     chmod 755 "$TMP/RUN_ANIMS.sh"
+    # W98: the win zip's RUN_CUTSCENE.sh (Git-Bash/WSL) — the exe form
+    cat > "$TMP/RUN_CUTSCENE.sh" <<'EOF'
+#!/bin/sh
+# Git-Bash/WSL runner for the Windows build (the OPENING cutscene).
+cd "$(dirname "$0")"
+if [ "${1:-}" = "--test" ]; then
+    exec ./fog_poc.exe --glb input/THRFF03.glb --cutscene-mode OPEN --input input --shot t=4,file=SELFTEST_CUTSCENE.png
+fi
+exec ./fog_poc.exe --glb input/THRFF03.glb --cutscene-mode OPEN --input input
+EOF
+    chmod 755 "$TMP/RUN_CUTSCENE.sh"
     ( cd "$TMP" && zip -q -r "$OUT/sh1x-poc-$TAG-win.zip" \
         README.txt TESTING.md ACKNOWLEDGEMENTS.md TOOLS.md \
         RUN_THR.bat RUN_HP0003.bat RUN_SU0203.bat RUN_DRU0100.bat RUN_SPU0401.bat \
+        RUN_CUTSCENE.bat \
         RUN_THR.sh RUN_HP0003.sh RUN_SU0203.sh RUN_DRU0100.sh RUN_SPU0401.sh \
-        RUN_ANIMS.bat RUN_ANIMS.sh ANIMS.md glbs_anim \
+        RUN_CUTSCENE.sh \
+        RUN_ANIMS.bat RUN_ANIMS.sh ANIMS.md glbs_anim glbs_chara \
         fog_poc.exe input )
 fi
 
