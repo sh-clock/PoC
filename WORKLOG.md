@@ -9621,3 +9621,124 @@ everything + preserving dead agents' work on branches. PR wave: 0 open before AN
 4. The audio focus/ducking on Android (documented; the platform ducking chosen).
 5. The remaining §7 items of CUTSCENE_LOADER_DESIGN.md (the per-step rate
    schedules, the NPC tables — decomp-blocked).
+
+# SESSION W96 — THE CUTSCENE FRAME FIXED: THE LETTERBOX, THE BOOT VARIANT, THE DRIVER SCRIPT (3 fleet agents + the primary's own core)
+(Sandbox rebuilt; repos re-cloned. PR wave: 0 open before AND after.)
+
+## THE USER'S COMPLAINT: "the cutscenes are still weird"
+Three REAL bugs, all found by pixel-measurement + VLM + fleet research:
+1. THE LETTERBOX SPAN BUG (sh1_raster.c cut_border_row): the bottom-bar
+   call passes the edges DESCENDING (y0=224 outer, y1=208 inner); the
+   `span < 1 -> 1` guard forced span -16 to 1, t went negative->0 for
+   every row, and the WHOLE bottom bar rendered at the outer color0 —
+   no G4 gradient, pitch-black from the first shade step while the top
+   bar faded properly (measured: bottom solid 0 from t=0.35; top a
+   gradient 11->62 at t=0.5). Only span == 0 needs the guard.
+2. THE WRONG BOOT VARIANT (cutscene_arm_loaded): the old arm used
+   Event_ScreenFadeCmd(Start, fadeOut=true, CutsceneBorders) =
+   CutsceneBorder_FadeInStart — a 1.0 s BAR fade the opening NEVER
+   runs. The real driver (map0_s00_2.c:108-131) is
+   CutsceneBorder_ForceShow() (the bars SNAP to full black at once) +
+   Screen_FadeTimestepReset() + step 2's Event_ScreenFadeCmd(Start,
+   false, ScreenFadeType_Black, Q12(3.0)) — the black fade-in at
+   timestep 3.0. PLUS the one ResetTimestep tick the engine's own
+   async-load gap takes (fade.c:111-115 — without it the fade-in
+   decremented from progress 0 and never darkened; measured meanlum
+   77 at t=0.05 = no fade at all before this sub-fix; after: 0/0/2/8/
+   60/75 across 0.02..0.5 s).
+3. THE GLACIAL PLAYBACK: the default rate 1 playback frame/s ran the
+   73-frame opening over 73 s. The driver's own law (map0_s00_2.c:142-
+   177) is the per-step schedule 10/8/4 with caps 22/26/72 = 14.2 s.
+   ALSO the wall-total print was a misprint (totalFrames/30/rate).
+
+## THE DRIVER SCRIPT (sh1_dms.c, the §7 "per-step rate schedules" remain)
+- Sh1DmsDriver tables: the OPEN rows verbatim — rates {0-22 @10, 22-26
+  @8, 26-72 @4}, anims {0: SetState 53, 22: SetState 74}. The timer law
+  is the driver's own MIN(timer + dt*Q12(rate), cap); the row re-derives
+  from the timer every tick (scrub-safe).
+- The SetState chain RESOLVED by the fleet (agent 965e8e56, cited):
+  53 = PlayerState_WalkForward -> sharedFunc_800CDAA8_0_s02 -> anim
+  status 4 (HARRY_BASE rows 4->5, the base walk kf 1-23 @22 kf/s);
+  74 = PlayerState_Unk74 -> func_8007FB94's g_MapHeaderTable_38 row 14
+  {0x6968, 0x15E, 0x39E, 0x3CC} -> status 0x68=104 — HARRY_M0S00 rows
+  28->29: the map anim 52 blend (2.0) -> PlayOnce kf 926-972 @4.0
+  kf/s, the self-link HOLDS the final frame. The 46-kf one-shot
+  exactly fills the 26->72 rate-4 span (the driver's lockstep).
+- HARRY_M0S00_ANIM_INFOS[34] copied at table indices 76-109 (the
+  func_8007E8C0 boot patch, player_control.c:8193-8205; the 56-row
+  base table + the 20-slot weapon gap 57-75 zero — the engine's own
+  uncopied slots) + the headerless HB_M0S00.ANM block at global kf
+  676 (Sh1Anm.mapBuf — FS_BUFFER_4's raw 156-B/kf block, 351 kf =
+  the map rows' 676-1026) + the unified frame addressing
+  (anm_frame_data: kf < 568 base file, kf >= 676 map block).
+- The tick (sh1_playback_selfview.c): the anim script is EDGE-TRIGGERED
+  (the state changes fire the status write; the machinery's own blend
+  continues undisturbed while the state holds — Model_AnimStatusSet
+  writes the status only); a backward scrub re-fires the earlier row;
+  the map ANM loads lazily at the first map row (the boot arms the
+  cutscene BEFORE the --chara block exists — resolved from the DMS's
+  own dir, the engine's ANIM-folder contract).
+
+## THE CRASHES THE WORK UNEARTHED (both fixed)
+- sh1_chara_dms_pairs: a PRE-EXISTING heap-use-after-free — the jstr
+  name was read AFTER glb_close freed the JSON tree (latent: the freed
+  block stayed intact until the map-ANM malloc shifted the heap).
+  ASAN-caught; fixed by copying the name before the close.
+- The table-gap miscount (first 19, then found the base table is 56
+  rows + the old sentinel — the correct gap is 20): status 104 landed
+  in zero rows -> NULL playbackFunc -> SEGV. The dumped-rows probe
+  found the off-by-one; the [110] table now fills exactly.
+
+## THE FLEET (3 parallel agents)
+1. The anim-status research (opus): the Player_AnimStateSet
+   implementation + the exact 53/74 chains + mapAnimStatusStart 76 +
+   the FS_BUFFER_4 unified-kf-space proof + the pre-SetState idle.
+2. The map-messages research: MAP_MSG(15/16/19) verbatim + the
+   Gfx_MapMsg state machine (2-glyph/tick rollout, the ~J0 timer,
+   ~E terminate, 16 auto-advances to 17->18, bucket 6, FONT16 12x16).
+   NOT YET PORTED (FONT16.TIM is not on the CDN — needs the upload).
+3. The battery run: 7/10 gates PASS live; the 3 blocked ones needed
+   /home/z/repos/silent-hill-decomp + /home/z/sndfull.
+
+## THE TWIN SYNCS (both pushed)
+- lively @ a216ec7 (core-separation): the 4 no-graft TUs byte-copied +
+  the sh1_main.c 3-way (19 LIVELY_PLAYER regions untouched) + the 2.zip
+  repack (74->75: HB_M0S00.ANM bundled). PARITY md5
+  185a892342b73c74fe9a9b547adfdd67 == the PoC 3129ef9 build (0 warnings
+  both); nested-props/type16/ipc16 PASS (ipc16 with a gcc shim for the
+  absent zig cc — the gate's own env-var hook).
+- wallpaper @ 83b062e (main, 1.57.0 -> 1.58.0, code 66 -> 67): the same
+  engine delta + HB_M0S00.ANM bundled beside OPEN.DMS (the Android
+  runtime resolves it from the DMS's own dir). Host build OK; the
+  cutscene boots the driver script + loads the map ANM from the assets
+  dir; the anim suite 0 FAILURES / 25 families.
+
+## THE BATTERY (all gates re-run after the changes; the decomp checkout
+restored at /home/z/repos/silent-hill-decomp for the live parses)
+t2 3294/0/0; fixcam 30/30; dms 14/14; modelswitch 11/11;
+cutscene_mode 5/5 (on the NEW arm); weather gate 11/11 LIVE;
+triggers 93347/93347 LIVE; env 539/0; anim suite 25/25 (twin);
+camera audit ALL 30 TRACKS MATCH (12,030 rows, worst rel err
+8.41e-07 — the standing "check the fixed camera angles" ask);
+ASAN sweep 6 cutscene t-samples 0 errors; audio corpus: the last
+recorded PASS stands (needs /home/z/sndfull — the VAB bank dir).
+
+## THE VERIFIES (pixel + VLM)
+- The bars: 16px symmetric at EVERY sampled t (0.05..14.2 s).
+- The fade-in: black -> reveal over 1/3 s (meanlum 0/0/2/8/60/75).
+- VLM (glm-5.3-flash): the full-figure check at the transition and
+  map-anim phases (both legs/feet present — the "missing legs" claim
+  at full-frame was fog misread; the crops verified complete anatomy).
+- The map anim plays: the 926-972 kf from HB_M0S00.ANM at 4 kf/s.
+
+## THE REMAINS (for the next session)
+1. The subtitles (the MAP_MSG port — needs FONT16.TIM on the CDN;
+   the data + the state machine are fully researched and recorded
+   above; the opening's three messages + the 16->17->18 chain).
+2. The KDT BGM renderer (extras.audio.bgm — the R2 kdt_parse.py +
+   the VAG decoder are 80% of it).
+3. The other DMS files' driver scripts (each is its own map overlay
+   function — the OPEN rows are the template; 43 more in the rip).
+4. The camtrack dms-track letterbox preview (the camtrack's dms track
+   is CSV-preview-only by design — the frame chrome is the engine's).
+5. The audio corpus audit's /home/z/sndfull (the VAB banks on the CDN).
