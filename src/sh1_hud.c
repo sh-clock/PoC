@@ -517,7 +517,14 @@ static void live_draw_overlay(LiveApp *A) {
             char zh[8];
             if (A->ovr.cut) snprintf(zh, sizeof(zh), "ON");
             else if (A->cutDmsCount > 0)
-                snprintf(zh, sizeof(zh), "%d", (unsigned)(A->cutDmsCount & 63));
+                /* V46-F2/C (A2 m-1): print the TRUE count — the old & 63
+                 * mask rendered the legitimate cap value 64 as "Z cut 0"
+                 * (the "--" branch's reserved zero). cutDmsCount is
+                 * structurally <= 64 (live_cutscene_add's array cap), so
+                 * the clamp is belt-and-braces and the %d prints at most
+                 * two digits, like every other count on this HUD */
+                snprintf(zh, sizeof(zh), "%d",
+                         A->cutDmsCount > 64 ? 64 : A->cutDmsCount);
             else snprintf(zh, sizeof(zh), "--");
             snprintf(c5, sizeof(c5), "TAB menu H hud Y r2 %c Z cut %s + arrows",
                      A->r2.viewKey, zh);

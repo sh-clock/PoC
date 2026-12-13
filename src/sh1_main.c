@@ -344,9 +344,10 @@ static void live_cutscene_disarm(LiveApp *A) {
 }
 
 /* the Z key: toggle the cutscene mode on the CURRENT room — arm the      */
-/* selected .DMS of the browser list (the default 0 = OPEN.DMS, the boot  */
-/* cutscene; the camera override is absolute, a mismatched room still     */
-/* flies the authored path), or disarm.                                    */
+/* selected .DMS of the browser list (the boot default is OPEN.DMS BY     */
+/* NAME, V46-F2/C — not entry 0, which is whichever name sorts first;     */
+/* the camera override is absolute, a mismatched room still flies the     */
+/* authored path), or disarm.                                              */
 static void live_cutscene_toggle(LiveApp *A) {
     if (A->ovr.cut) { live_cutscene_disarm(A); return; }
     if (A->cutDmsCount <= 0) {
@@ -4836,19 +4837,30 @@ int main(int argc, char **argv) {
         /* W95-P4b: the CUTSCENES browser list — the .DMS inventory of the
          * --cutscene search paths (input/anim, input, the booted GLB's
          * dir), enumerated once here (deduped, sorted; the Z key + the
-         * Tab browser's CUTSCENES rows arm from it). The default
-         * selection is entry 0 — OPEN.DMS, the boot cutscene (the
-         * THRFF03 opening). */
+         * Tab browser's CUTSCENES rows arm from it). V46-F2/C (A2 M-2 /
+         * A3 MEDIUM-4): the default selection is OPEN.DMS BY NAME — a
+         * scan of the sorted list (fallback: entry 0 when OPEN.DMS is
+         * not staged). Entry 0 itself is whichever name sorts FIRST —
+         * with the staged 44-file corpus that is AMUSE1.DMS (OPEN.DMS
+         * is index 33), so the old hard 0 armed the amusement-park
+         * intro on a fresh Z press, not the THRFF03 boot cutscene the
+         * comments claimed. */
         live_cutscene_scan(&A);
         A.cutDmsSel = 0;
+        for (int i = 0; i < A.cutDmsCount; i++)
+            if (!sh1_cut_cicmp(A.cutDmsNames[i], "OPEN.DMS")) {
+                A.cutDmsSel = i;
+                break;
+            }
         /* W97: the boot log discoverability line — the cutscene corpus
          * scan result (the user's "no way of launching this in the PoC":
          * the surface existed but the boot log never said Z existed) */
         if (A.cutDmsCount > 0) {
             printf("[cutscene] %d cutscene(s) staged (input/anim, input, the "
-                   "GLB dir) — Z arms the browser selection, Tab's CUTSCENES "
-                   "rows pick another, --cutscene-mode NAME boots one "
-                   "directly (e.g. OPEN)\n", A.cutDmsCount);
+                   "GLB dir) — Z arms the browser selection (default %s), "
+                   "Tab's CUTSCENES rows pick another, --cutscene-mode NAME "
+                   "boots one directly (e.g. OPEN)\n",
+                   A.cutDmsCount, A.cutDmsNames[A.cutDmsSel]);
         }
         /* v8: --lightning arms the func_8003EDA8 one-shot                */
         if (armLightning) A.env.flashEffect = 1;

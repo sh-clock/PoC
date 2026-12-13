@@ -61,14 +61,23 @@ typedef struct {
      * the --cutscene boot sets. */
     char cutDmsNames[64][24];   /* "OPEN.DMS" (the file NAME only) — W97:
                                  * 64 (the staged 44-file DMS corpus fits;
-                                 * the old 32 cap TRUNCATED the list at
-                                 * NURSE1 and silently moved the Z default
-                                 * off OPEN.DMS) */
+                                 * the old 32 cap kept only 32 of the 44
+                                 * — the first-32-in-readdir-order rule,
+                                 * NOT the alphabetically-first 32 — and
+                                 * silently moved the Z default off
+                                 * OPEN.DMS: the sorted corpus runs
+                                 * AMUSE1..UFO5 with OPEN.DMS at index 33,
+                                 * past even the alphabetical first 32
+                                 * (AMUSE1..NURSE1; V46-F2/C verified the
+                                 * enumeration) */
     char cutDmsPaths[64][600];  /* the resolved path (the arm's input)      */
     int  cutDmsCount;           /* <= 64 (the staged corpus: 44)            */
     int  cutDmsSel;            /* the Z-key/browser selection within the
-                                 * list (default 0 — OPEN.DMS, the boot
-                                 * cutscene)                               */
+                                 * list (the boot default is OPEN.DMS BY
+                                 * NAME — V46-F2/C: entry 0 is whichever
+                                 * name sorts first (AMUSE1.DMS on the
+                                 * staged corpus); fallback 0 when OPEN
+                                 * is not staged)                          */
 } LiveApp;
 
 /* W82 (camsys): the per-tick camera runtime (sh1_vcam.c, included after
