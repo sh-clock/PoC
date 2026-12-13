@@ -6110,8 +6110,25 @@ window.SHUI = (function () {
       }
     }
     if (q.has('envpair')) {
-      const m = q.get('envpair').split(',').map(Number);
-      if (m.length === 2 && m.every(isFinite)) { a = m[0]; b = m[1]; }
+      /* V46-R1a (V45 A2/G3-F4): the C parses --envpair with
+       * sscanf("%d,%d") + a HARD 0..20 refusal (sh1_main.c:2251-2267:
+       * "bad --envpair (use e.g. 2,2 or 6,5)" / "--envpair: presets %d,%d
+       * out of range 0..20" + return 1; the domain is sh_preset_local_
+       * from_decomp = identity 0..20, sh1_env.c:206-208). The old
+       * split/Number + silent clamp APPLIED ?envpair=25,25 as {20,20},
+       * ?envpair=-5,3 as {0,3} and ?envpair=5.5,3 as {5,3} where the C
+       * refuses to boot. The worldstage treatment (:6090-6111): two
+       * strict integers (the %d acceptance — leading ws + sign; floats
+       * and trailing text are not C values), 0..20, the C's own messages
+       * as toasts, NOTHING applied on failure. */
+      const mE = q.get('envpair').split(',');
+      if (mE.length !== 2 || !mE.every(fl => /^\s*[+-]?\d+$/.test(fl)))
+        toast2('bad envpair (use e.g. 2,2 or 6,5) — ignored', 'err');
+      else {
+        const p0 = parseInt(mE[0], 10), p1 = parseInt(mE[1], 10);
+        if (p0 >= 0 && p0 <= 20 && p1 >= 0 && p1 <= 20) { a = p0; b = p1; }
+        else toast2('envpair: presets ' + p0 + ',' + p1 + ' out of range 0..20 — ignored', 'err');
+      }
     }
     if (q.has('preset')) {
       /* W68-a6 (the W66 V289 class, the remaining value params): the C
@@ -6135,8 +6152,27 @@ window.SHUI = (function () {
       SV.setPair(a, b);
     }
     /* v13: the day/night env session fields + the phase lens */
-    if (q.has('dayenv')) U.dayEnv = Math.max(0, Math.min(20, num('dayenv', 1)));
-    if (q.has('nightenv')) U.nightEnv = Math.max(0, Math.min(20, num('nightenv', 3)));
+    /* V46-R1a (V45 A2/G3-F5): the C's day/night pair authoring
+     * (--nightpair, sh1_main.c:2228-2250) is strict-int with a HARD 0..20
+     * refusal — the old +'' coercion authored NaN for ?dayenv=abc (the
+     * poisoned dayEnv:null export), 0 for a bare ?dayenv= (the W66
+     * bare-param class), clamped ?dayenv=25 to 20 and kept ?dayenv=2.5
+     * fractional. The worldstage treatment: strict integer, 0..20, the
+     * C's message, nothing applied. */
+    if (q.has('dayenv')) {
+      const rawD = q.get('dayenv');
+      const dn = /^\s*[+-]?\d+$/.test(rawD) ? parseInt(rawD, 10) : NaN;
+      if (!(dn >= 0 && dn <= 20))
+        toast2('bad dayenv=' + rawD + ' (presets 0..20) — ignored', 'err');
+      else U.dayEnv = dn;
+    }
+    if (q.has('nightenv')) {
+      const rawN = q.get('nightenv');
+      const nn = /^\s*[+-]?\d+$/.test(rawN) ? parseInt(rawN, 10) : NaN;
+      if (!(nn >= 0 && nn <= 20))
+        toast2('bad nightenv=' + rawN + ' (presets 0..20) — ignored', 'err');
+      else U.nightEnv = nn;
+    }
     if (q.has('phase') && (q.get('phase') === 'day' || q.get('phase') === 'night')) {
       U.phasePair = [SV.V.envPair0 | 0, SV.V.envPair1 | 0];
       U.phaseFlash = SV.V.env.isFlashlightOn === 1;
@@ -15325,14 +15361,34 @@ function importDmsCsv(file) {
       if (Math.round(f) !== lastFrame) {
         lastFrame = Math.round(f);
         /* engine Y-down meters -> GLB (x, -y, -z) */
+        /* V46-R1a (the V45 A2 fov-domain item): the C's own dump writer
+         * bounds the fov column to (0, 180) with a 53.1301 fallback
+         * (sh1_dms.c:708-709), and every C loader gates fov on the way in
+         * (sh1_scene.c:1534-1536 degenerate->default, sh1_camdat.c:238-240
+         * clamp 5..140) — as does every other camtrack inlet
+         * (sanitizeTrack :7610, gameFovOf :15438-15442, the FOV numRow
+         * :15800). This inlet alone accepted 0/neg/>=180 (a hand-edited
+         * cell) into the preview camera — a degenerate three.js
+         * projection. (0,180) mirrors the writer's own domain — NOT the
+         * scene/camdat domains: a legit super-wide dump camera (proj <
+         * 4.9, fov up to ~179) previews faithfully; the fallback stays
+         * this import's own default (60, the missing-cell value). */
+        const fv = gi('fovDeg');
         frames.push({
           pos: [gi('cam_px'), -gi('cam_py'), -gi('cam_pz')],
           look: [gi('cam_lx'), -gi('cam_ly'), -gi('cam_lz')],
-          fovDeg: isFinite(gi('fovDeg')) ? gi('fovDeg') : 60
+          fovDeg: (isFinite(fv) && fv > 0 && fv < 180) ? fv : 60
         });
       }
     }
-    if (frames.length < 2 || !frames.every(s => isFinite(s.pos[0]) && isFinite(s.look[0]))) {
+    /* V46-R1a (the V45 A2 cli_xyz item): the C's camera-triple parses gate
+     * EVERY element (cli_xyz sh1_main.c:1946-1964 — per-value strtod end +
+     * isfinite; the scene camera entry sh1_scene.c:1528-1531 — per-element
+     * isfinite). This gate checked only pos[0]/look[0], so a CSV missing
+     * the cam_py/cam_pz/cam_ly/cam_lz COLUMN (or a bad cell) passed with
+     * NaN coordinates into every lerped preview frame. */
+    if (frames.length < 2 ||
+        !frames.every(s => s.pos.every(x => isFinite(x)) && s.look.every(x => isFinite(x)))) {
       toast('Not a --cutscene-dump CSV (need cam_px../cam_lx../fovDeg columns, >=2 frames)', 'err');
       return;
     }
