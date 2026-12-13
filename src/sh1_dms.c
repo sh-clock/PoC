@@ -500,8 +500,9 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
  *            676+ = the headerless HB_M0S00.ANM block, FS_BUFFER_4)
  *   step 6:  MIN(timer + dt*Q12(8.0),  Q12(26.0))
  *   steps 7-10: MIN(timer + dt*Q12(4.0), Q12(72.0))
- * (the timer law and the caps are map0_s00_2.c:142-177 VERBATIM; the
- * 926-972 one-shot is 46 kf @ 4 kf/s = 11.5 s == the 26->72 rate-4
+ * (the timer law and the caps are map0_s00_2.c:142-177 VERBATIM — each
+ * rate row clamps the timer at ITS OWN cap, the per-step MIN, V46-F2/B;
+ * the 926-972 one-shot is 46 kf @ 4 kf/s = 11.5 s == the 26->72 rate-4
  * span — the driver's own lockstep).
  * Other .DMS files keep the single-rate fallback until their map
  * drivers are ported (each is its own overlay function). */
@@ -629,11 +630,19 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
          * per-step law (e.g. map0_s00_2.c:142 `MIN(timer + dt*Q12(10.0),
          * Q12(22.0))`): the row is re-derived from the timer every tick
          * (scrub-safe, monotone forward), the rate is the row's own, and
-         * the cap is the LAST row's (the script's final MIN cap). */
+         * — V46-F2/B (A2 M-1) — the cap is the ROW'S OWN capQ12 (the
+         * engine clamps each step at ITS OWN end: map0_s00_2.c:142/154/
+         * 162-178 `MIN(timer + dt*rate, cap)` per step, so the timer
+         * PARKS exactly at each boundary and the next row takes over,
+         * exactly the step advance of the state machine). The old
+         * last-row-only cap let the timer overshoot the 22.0/26.0
+         * boundaries by up to ~0.25 playback frames (simulated at
+         * dt=Q12(1/30): 22.2461/26.2305) and reach the final cap 3
+         * ticks early. */
         int row = sh1_dms_driver_row(p, p->timerQ12);
         if (row >= 0) {
             rate = p->driver->rates[row].rateQ12;
-            cap  = p->driver->rates[p->driver->rateCount - 1].capQ12;
+            cap  = p->driver->rates[row].capQ12;
             if (cap > end) cap = end;
             p->driverRow = row;
         }
