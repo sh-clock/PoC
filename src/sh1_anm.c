@@ -1115,10 +1115,13 @@ static void anm_inst_skin_write(const AnmCharaInst *inst) {
      * (spec 5.24.3), translation at flat[12],[13],[14], row r at
      * flat[r], flat[r+4], flat[r+8], flat[r+12]. The emitted GLBs are
      * re-encoded to this layout (ilm2gltf.py W97); the legacy pre-W97
-     * row-major files (translation at flat[3,7,11]) are detected by the
-     * pure-translation bind invariant below and read the old way for
-     * one release (the committed corpus is re-emitted with this change,
-     * the tolerance only covers user-held old files). */
+     * row-major files (translation at flat[3,7,11]) are detected at
+     * PARSE time — the pure-translation bind invariant in
+     * sh1anm_skin_parse above — and their bytes transposed IN PLACE to
+     * this spec layout there, so this write reads ONE layout for every
+     * file, old or new (the committed corpus is re-emitted with this
+     * change; the parse-time tolerance only covers user-held old
+     * files). */
     for (int v = 0; v < c->vertCount; v++) {
         int b = c->joint[v];
         if (b < 0 || b >= remaining || !have[b]) continue;
@@ -1421,9 +1424,12 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
     if (getenv("FOGPOC_CHARA_TRACE")) {
         for (int i = dst->itemCount - 8; i < dst->itemCount; i++) {
             DrawItem *it = &dst->item[i];
+            /* v46 (A1-F5): the last field prints sizeof(it->model) (the
+             * mat4 byte size, a constant 64) — DrawItem has no 'mode'
+             * field; the old 'mode %d' label was a leftover. */
             fprintf(stderr, "[chara-item] %d '%s' vbase %d vcount %d ibase %d "
                     "icount %d matIdx %d buffer %d nbMerged %d bb %d "
-                    "mode %d\n",
+                    "modelBytes %d\n",
                     i, it->name[0] ? it->name : "?", it->vbase, it->vcount,
                     it->ibase, it->icount, it->matIdx, it->buffer,
                     it->nbMerged, it->isBillboard, (int)sizeof(it->model));
