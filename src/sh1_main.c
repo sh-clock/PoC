@@ -366,9 +366,12 @@ static void live_cutscene_toggle(LiveApp *A) {
 /* sh1_dms_player_step's DMS_Q12_MULT_PRECISE(dt, rate)). Clamped to      */
 /* [0, end] with the end flag re-derived — the boot's own MIN(timer, end) */
 /* clamp; a backward scrub clears it (the letterbox retract re-arms if    */
-/* the end is reached again).                                             */
+/* the end is reached again). V46-F2 (A2 H-1): the end is the PLAYER's    */
+/* own (sh1_dms_player_end — the driver's last cap when a script is       */
+/* attached), the same target the step parks at, so the scrub and the     */
+/* natural playback agree on where the cutscene ends.                     */
 static void sh1_dms_scrub(Sh1DmsPlayer *p, double dirS) {
-    int32_t end = DMS_Q12(p->dms.totalFrames);
+    int32_t end = sh1_dms_player_end(p);
     p->timerQ12 += (int32_t)(dirS * (double)p->rateQ12);
     if (p->timerQ12 >= end) { p->timerQ12 = end; p->ended = 1; }
     if (p->timerQ12 < 0) p->timerQ12 = 0;

@@ -454,7 +454,8 @@ typedef struct Sh1DmsPlayer {
     Sh1Dms   dms;
     int32_t  timerQ12;      /* g_Cutscene_Timer (playback frames, Q19.12) */
     int32_t  rateQ12;       /* Q12(rate) — playback frames per second     */
-    int      ended;         /* timer >= the last segment's end           */
+    int      ended;         /* timer reached the schedule's end (the last
+                             * driver row's cap, else totalFrames)        */
     /* W96: the ported map-driver script (the per-step rate schedule +
      * the anim-state rows), NULL = the single-rate fallback (--cutscene-
      * rate / the runtime UP/DOWN rate) */
@@ -617,19 +618,45 @@ int sh1_dms_chara_roster(const Sh1DmsPlayer *p, char names[][5], int cap) {
     return n;
 }
 
+/* V46-F2 (A2 H-1): the player's END — the timer's own clamp target.
+ * With a driver attached the end is the LAST rate row's cap (the engine's
+ * per-step MIN law ENDS the sequence when the last step's cap is reached:
+ * map0_s00_2.c:162-178 park at Q12(72.0), then the wait steps 11-13 hold
+ * and the default case ends the cutscene with the type-2 border fade at
+ * :217), NOT the DMS totalFrames — the driver caps are 0-based frame
+ * INDICES while totalFrames is a segment COUNT (OPEN's one segment
+ * {start 0, count 73} vs the driver's final cap 72: the parked 72*4096 <
+ * 73*4096 left `ended` unreachable in natural playback, so the
+ * end-of-cutscene border fade and the DMS-light restore never fired —
+ * the scrub was the only path that could cross 73). totalFrames stays
+ * the UPPER bound (a driver row must never run past the file's own
+ * keyframe data). PUBLIC: the runtime scrub (sh1_main.c sh1_dms_scrub)
+ * clamps to the SAME end. */
+int32_t sh1_dms_player_end(const Sh1DmsPlayer *p) {
+    int32_t end = DMS_Q12(p->dms.totalFrames);
+    if (p->driver && p->driver->rateCount > 0) {
+        int32_t cap = p->driver->rates[p->driver->rateCount - 1].capQ12;
+        if (cap < end) end = cap;
+    }
+    return end;
+}
+
 /* one game tick (dt seconds — 1/30 in lockstep; 0 = hold, the paused/scrub
  * path): the engine's own accumulation + the MIN(timer, end) clamp. */
 static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
     if (dt <= 0.0) return;                 /* Anim_TimestepGet: unlocked only */
     int32_t dtQ12 = DMS_DT_Q12(dt);
-    int32_t end = DMS_Q12(p->dms.totalFrames);
+    int32_t end = sh1_dms_player_end(p);
     int32_t rate = p->rateQ12, cap = end;
     if (p->driver) {
         /* W96: the ported event-step rate schedule — the driver's own
          * per-step law (e.g. map0_s00_2.c:142 `MIN(timer + dt*Q12(10.0),
          * Q12(22.0))`): the row is re-derived from the timer every tick
          * (scrub-safe, monotone forward), the rate is the row's own, and
-         * the cap is the LAST row's (the script's final MIN cap). */
+         * the cap is the LAST row's (the script's final MIN cap). V46-F2
+         * (A2 H-1): the END is that same last cap (sh1_dms_player_end
+         * above) — parking there sets `ended`, mirroring the engine's
+         * step-10 park -> wait steps -> default-case end sequence. */
         int row = sh1_dms_driver_row(p, p->timerQ12);
         if (row >= 0) {
             rate = p->driver->rates[row].rateQ12;
