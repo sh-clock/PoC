@@ -4023,7 +4023,20 @@ window.SHView = (function () {
           } else {          /* non-indexed fallback: consecutive triples */
             vi0 = k; vi1 = k + 1; vi2 = k + 2;
           }
-          if (vi0 >= n || vi1 >= n || vi2 >= n || vi3 >= n) break;
+          if (vi0 >= n || vi1 >= n || vi2 >= n || vi3 >= n) {
+            /* V45 (G2-F2): a hostile out-of-range index mid-buffer —
+             * the C marks the SINGLE quad bad and the walk ALWAYS
+             * advances past it (sh1_water.c:3529-3531 `bad = 1` skips
+             * only this quad's nclip/bucket; :3717 `k += isQuad ? 6 :
+             * 3`). The old `break` aborted the whole cull walk for the
+             * mesh — every subsequent quad kept qcull = 0 from the
+             * initial fill: never backface- nor far-culled (back-facing
+             * / far quads rendered) with a stale vQcull verdict.
+             * Hostile-input robustness parity: skip the quad, continue
+             * the walk.                                                        */
+            k += vi3 >= 0 ? 6 : 3;
+            continue;
+          }
           const nv = vi3 >= 0 ? 4 : 3;
           let drop = 0;
           /* v43 (CT-2#4): the engine's per-QUAD far cull — computed only
@@ -4031,11 +4044,35 @@ window.SHView = (function () {
            * near-plane-clip discipline keeps behind-camera quads)       */
           if (qok[vi0] && qok[vi1] && qok[vi2] && (nv === 3 || qok[vi3])) {
             if (a.isMaskBB) {
-              /* MASK: the quad CENTER depth, STRICT '<', low 2 bits
-               * cleared (billboard.c:263-266; C twin fog_poc.c:14835)  */
-              let cz = depths[vi0] + depths[vi1] + depths[vi2];
-              if (nv === 4) cz += depths[vi3];
-              cz /= nv;
+              /* MASK: the ANCHOR-vertex depth, STRICT '<', low 2 bits
+               * cleared (billboard.c:263-266). V45 (G2-F1): the depth
+               * SOURCE is the C twin's post-W77/W89 rule (sh1_water.c
+               * :3636-3655) — for a billboard-CLUSTER MASK item (vcount
+               * 48/20, the 12/5-ring leaf clusters) the quad's corner-3
+               * ANCHOR (the first quad corner vi with (vi & 3) === 3,
+               * the ring-position vertex billboard.c:263 projects); for
+               * every other MASK quad the MAX corner SZ (W89 item 4,
+               * Gfx_MeshDraw's per-quad rule) — NEVER the corner MEAN
+               * the old form used (the pre-W77 C form, landed here in
+               * e903af4 transcribing it; the C's own W77 fix note: for
+               * a canopy quad the mean sits up to half the diamond
+               * height (1.5 m) BEHIND the anchor — MASK quads near the
+               * 0.5 m / far-cull boundaries flipped drop verdicts in
+               * both directions vs the engine).                       */
+              let cz;
+              if (n === 48 || n === 20) {
+                let viA = -1;
+                if ((vi0 & 3) === 3) viA = vi0;
+                else if ((vi1 & 3) === 3) viA = vi1;
+                else if ((vi2 & 3) === 3) viA = vi2;
+                else if (nv === 4 && (vi3 & 3) === 3) viA = vi3;
+                if (viA >= 0) cz = depths[viA];
+                else cz = Math.max(depths[vi0], depths[vi1], depths[vi2],
+                                   nv === 4 ? depths[vi3] : depths[vi2]);
+              } else {
+                cz = Math.max(depths[vi0], depths[vi1], depths[vi2],
+                              nv === 4 ? depths[vi3] : depths[vi2]);
+              }
               const cq8 = Math.floor(cz * 256) | 0;   /* truncating (V44 D-3) */
               const cq6 = cq8 >> 2;
               if (!(cq6 > 32 && (cq8 & ~3) < farCullQ8)) drop = 1;
@@ -4517,11 +4554,23 @@ window.SHView = (function () {
     V.envPair0 = a; V.envPair1 = b;
     V.env.setPair(a, b);
     V.env.tick(0, V.camPos, V.camAxes);   /* refresh derived state now */
-    V.env.ticksDone = 0;   /* w10: the prime's dt=0 side effects stay, but it must not consume a
-                            * 30Hz grid slot (the C's v43 E-07-1 form, fog_poc.c:20168-20178 —
-                            * the first dt=136 tick fires at t=1/30 exactly like the snow
-                            * grid; each prime otherwise lags the env ramp/light-pose grid
-                            * one slot permanently, accumulating per model load/pair change) */
+    /* V45 (G3-F2): the mid-session pair change must NOT rewind the env
+     * 30 Hz grid. The C's mid-session form (the K_N night cycle,
+     * sh1_main.c:402-408 -> sh_env_set_pair, sh1_env.c:471-477) touches
+     * only env84/env1C/isFlashlightUnavailable — no prime, no ticksDone
+     * reset; the grid continues at the natural cadence (sh_env_sync_live,
+     * sh1_billboard.c:836-842). The C's tick(0) + ticksDone = 0 prime is
+     * the BOOT/restart-only form (sh1_main.c:340-341/4266-4276) where
+     * ticksDone is 0 anyway. The old re-zero here: a mid-session setPair
+     * at t=10 s (ticksDone 300 -> 0) made the next frame fire 301 dt=136
+     * ticks in ONE frame — the 8-tick flashlight fade slammed shut in a
+     * single frame (the engine decays it over ~0.27 s), every pair change
+     * / cycleNight / phase-lens re-resolve / Effects-Off writeEnvToModel
+     * re-derive hit it, and the burst itself hitched the frame. The
+     * un-consume form (the w10 intent preserved: the prime's dt=0 side
+     * effects stay, its grid slot is returned): net grid unchanged,
+     * derived state refreshed, no burst, no permanent lag. */
+    V.env.ticksDone = Math.max(0, V.env.ticksDone - 1);
   }
   function setFlashlight(on) {
     if (on && !V.env.flashlightAllowed()) return false;
@@ -6026,7 +6075,13 @@ window.SHUI = (function () {
     if (U.lensFlare !== 0) parts.push(`--lensflare ${U.lensFlare}`);
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) parts.push('--flashlight');
     if (!V.psxWobble) parts.push('--modern');
-    if (V.dither) parts.push('--dither');
+    /* V45 (G3-F3): emit the NON-DEFAULT like every sibling toggle above —
+     * the C boots dither ON (sh1_main.c:1533 --dither default 1; the CLI
+     * opt-out is --no-dither), so a dither-OFF session must emit the
+     * opt-out. The old `if (V.dither) push('--dither')` emitted the
+     * DEFAULT state and dropped the non-default: a dither-OFF session
+     * copied to the CLI booted dither ON. */
+    if (!V.dither) parts.push('--no-dither');
     if (!V.particlesOn) parts.push('--nosnow');
     if (!V.enabled) parts.push('--nofog');
     return parts.join(' ');
@@ -6056,7 +6111,13 @@ window.SHUI = (function () {
     if (U.lensFlare !== 0) q.set('lensflare', String(U.lensFlare));
     if (fx ? U.fxOffFlash : V.env.isFlashlightOn) q.set('flashlight', '1');
     if (!V.psxWobble) q.set('ps1', '0');
-    if (V.dither) q.set('dither', '1');
+    /* V45 (G3-F3): the non-default emission, the CLI twin above — the
+     * old `if (V.dither) q.set('dither','1')` emitted the DEFAULT state
+     * and dropped the non-default: a dither-OFF session's copied URL
+     * (no dither param -> default ON at reload) silently re-enabled it.
+     * ?dither=0 is applyUrlParams' own accepted opt-out (6189-6190/
+     * :6247 q.has('dither') -> !== '0'). */
+    if (!V.dither) q.set('dither', '0');
     if (!V.particlesOn) q.set('snow', '0');
     if (!V.enabled) q.set('fog', '0');
     return location.origin + location.pathname + '?' + q.toString();
@@ -7909,8 +7970,62 @@ function restoreAutosave() {
 /* ------------------------------------------------------ import / export */
 /* v13: the import core takes raw JSON TEXT — shared by the file picker
  * (importCamdat) and the in-app bridge (EMBED.loadCamdat). */
+/* V45 (G4-F2 / H1-F3): duplicate-key parity with the C engine. The C
+ * mini parser keeps every member in document order (sh1_json.c:122-131,
+ * jpush appends without de-dup) and every accessor returns the FIRST
+ * match (jget, sh1_json.c:199-204) — FIRST-wins. ECMAScript JSON.parse
+ * is LAST-wins (verified: JSON.parse('{"a":1,"a":2}') -> {a:2}): a
+ * hand-edited camdat with a duplicated key ({"type":"fixed",...,
+ * "type":"line"}) silently booted a DIFFERENT track in the engine than
+ * the editor previewed — no error on either side, the silent class.
+ * Well-formed camdats (the editor's own JSON.stringify) never carry
+ * duplicates. The scanner is textual (escape-aware strings; per-object
+ * scopes; a string is a KEY iff the next non-ws char is ':'); on a
+ * duplicate the import is REFUSED naming the key — the file still
+ * loads in the C (first-wins), but the editor refuses to silently
+ * preview the WRONG parse instead of showing something the engine
+ * does not boot. */
+function jsonDuplicateKey(text) {
+  const scopes = [];
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1, s = '';
+      while (j < n && text[j] !== '"') {
+        if (text[j] === '\\' && j + 1 < n) { s += text[j] + text[j + 1]; j += 2; }
+        else { s += text[j]; j++; }
+      }
+      i = j + 1;                             /* past the closing quote */
+      let k = i;
+      while (k < n && (text[k] === ' ' || text[k] === '\t' ||
+                       text[k] === '\n' || text[k] === '\r')) k++;
+      if (text[k] === ':') {                  /* it's a KEY */
+        const top = scopes[scopes.length - 1];
+        if (top) {
+          if (top.has(s)) return s;           /* duplicate at this scope */
+          top.add(s);
+        }
+        i = k;
+      }
+      continue;
+    }
+    if (c === '{') { scopes.push(new Set()); i++; continue; }
+    if (c === '}') { scopes.pop(); i++; continue; }
+    i++;
+  }
+  return null;
+}
 async function importCamdatText(text, opts) {
   opts = opts || {};
+  const dupKey = jsonDuplicateKey(text);
+  if (dupKey) {
+    toast('Duplicate JSON key "' + dupKey + '" — the C engine reads the FIRST '
+        + 'occurrence, JSON.parse the last: de-duplicate the file (silent '
+        + 'engine/preview divergence refused)', 'err');
+    return false;
+  }
   let parsed;
   try { parsed = JSON.parse(text); }
   catch (e) { toast('Not valid JSON: ' + e.message, 'err'); return false; }
@@ -8933,8 +9048,18 @@ function registerModel(name, gltf) {
      * (fog_poc.c:1940 `ee && ee->type == JV_OBJ && sx->envFlagIsWaterRefract`,
      * the flag from envEffects.effectTexFlag, :1815) — the payload alone
      * must not arm the feature under a different effect flag.           */
-    sh1xDrWave: (sh1x && sh1x.envEffects && sh1x.envEffects.effectTexFlag === 'WaterRefract')
-      ? sh1xDrWaveFromExtras(sh1x.envEffects.waterRefract) : null,
+    /* V45 G7-F2: the compiled-in DR_WAVE default stands when the payload
+     * is absent/malformed OR the WaterRefract flag is off (older GLBs /
+     * zone-bearing rooms) — the C's sheet is the compiled-in
+     * g_drWaveIdx/g_drWaveClut until a VALID payload overrides it
+     * (sh1_scene.c:1390-1438: absence or a bad decode just logs, "the
+     * compiled-in DR_WAVE default stands"); a present VALID payload still
+     * wins (the || short-circuits on the truthy parse). The F14 flag
+     * gate above keeps its original meaning — it gates only the
+     * OVERRIDE; the family itself is zones-gated (:14314, the C's
+     * fx_water_zone_collect).                                        */
+    sh1xDrWave: ((sh1x && sh1x.envEffects && sh1x.envEffects.effectTexFlag === 'WaterRefract')
+      ? sh1xDrWaveFromExtras(sh1x.envEffects.waterRefract) : null) || sh1xDrWaveDefault(),
     sh1xWaterZones: sh1xWaterZonesFromExtras(sh1x && sh1x.waterZones),
     /* v39: the school-water sheet — the SH1X.waterTex EXTRAs decoded at
      * load (the waterTex branch of sh1x_load, sh1_scene.c:794-825;
@@ -11217,8 +11342,17 @@ function sh1xDriverTick(S, dt, cam) {
         const speedQ = Math.trunc(a.rate * 4096);
         a.slideVelRaw += sh1xMulSh(dtRaw, accelQ, 12);
         if (a.slideVelRaw > speedQ) a.slideVelRaw = speedQ;
-        const add = sh1xMulSh(dtRaw, a.slideVelRaw, 12);
-        a.cur[2] += ((a.slideIdx & 1) ? add : -add) / 4096;
+        /* V45 (E1-F1): floor the NEGATED product for the even-parity
+         * door — the engine evaluates Q12_MULT_PRECISE(dt, -vx) =
+         * floor(dt*(-vx)/4096) directly (sharedFunc_800D15F0_3_s01.h:336,
+         * the i&1==0 branch); the old `-add` form is -floor(dt*vx/4096)
+         * — one raw Q12 count (0.24 mm) short per tick whenever the
+         * product is not an exact multiple of 4096. The C twin's same
+         * fix (sh1_tvnoise.c case 16) keeps t2 C/JS parity. */
+        const step = (a.slideIdx & 1)
+          ? sh1xMulSh(dtRaw, a.slideVelRaw, 12)
+          : sh1xMulSh(dtRaw, -a.slideVelRaw, 12);
+        a.cur[2] += step / 4096;
       }
       break;
     }
@@ -13719,6 +13853,46 @@ function sh1xDrWaveFromExtras(wr) {
     return { idx, clut };
   } catch (e) { return null; }
 }
+/* DR_WAVE.TIM (gamefiles/TIM — the sewer water tile): the compiled-in
+ * DEFAULT sheet, VERBATIM — the V45 G7-F2 twin of the school-water
+ * SH1X_WATER_TIM_B64/sh1xWaterTexDefault() pair (:11806/:11880).
+ * The constant is the authentic TIM's 4096 img_data bytes (128x64 4bpp,
+ * LOW nibble = even u — the TimFile layout, the SAME form the v45 ripper
+ * emits into SH1X.envEffects.waterRefract.pixels and the C decodes,
+ * sh1_scene.c:1404-1418), GENERATED from PoC src/dr_wave_data.h by
+ * RE-PACKING the C's compiled-in g_drWaveIdx[64][128] byte-per-texel
+ * table with the exact inverse of the C's payload unpack
+ * (byte[v*64+ub] = idx[v][ub*2] | (idx[v][ub*2+1] << 4)) — the header's
+ * "the same bytes for the authentic TIM" claim, made byte-testable.
+ * GENERATED BY scripts/g7_drwave_b64.py (under /home/z/my-project/
+ * scripts/) — DO NOT hand-edit; regenerate.                          */
+const SH1X_DR_WAVE_B64 = 'ECIRM0QRACIzMyIiIiIiIhAiETNEEQAiMzMiIiIiIiIAAAAREREREREREREBAAAAAAAAAAAAAAAAAAAAAAAAACIAEREREREzMyIiIiIiIiIiABERERERMzMiIiIiIiIiAAAAERERERERERERAQAAAAAAAAAAAAAAAAAAAAAAAAAiEREAACJEMzMiIiIiIiIiIhERAAAiRDMzIiIiIiIiIgARERERERERERERERERAQAAAAAAAAAAAAAAAAAAAAAAEQAAAAAQIiIBAAARMyMiEREAAAAAECIiAQAAETMjIhEAEREREREhESEREREREQEAAAAAAAAAAAAAAAAAAAAAACIiIhERESIzMwAAAABARDMiIiIREREiMzMAAAAAQEQzABARESEiIRIhERERIhEAAAAAAAAAAAAAAAAAAAAAAAAjMyIiIiIiIiIRAAABREQzIzMiIiIiIiIiEQAAAUREMxAREREiIiIiIhIRISIRAAAAAAAAAAAAAAAAAAAAAAAAETMzMzMzMzMiMzMjQ1RVIhEzMzMzMzMzIjMzI0NUVSIQERESIiIiIiIiEiIiEQEAAAAQEQAAAAAAAAAAAAAAACJEMzMzMzMzI0QzIiJERBEiRDMzMzMzMyNEMyIiREQREBEiIiIiIiIiIiIiIhIBAAAAEBEAAAAAAAAAAAAAAAAiMzMzMyIzNCMzEQEAAAAyIjMzMzMiMzQjMxEBAAAAMhEiIiIiIjMiIiIiIiISAQACERAREQAAAAAAAAAAAAAAIjMzMzNERENEMyMiAAAAECIzMzMzRERDRDMjIgAAABARIiIjMiMzIzIiIyIiEhEhIhAREREAAAAAAAAAAAAAACIzMzMzMzNEJCIAADEzIhEiMzMzMzMzRCQiAAAxMyIRESIiMzIzQzQzMiMyIiICISISESESAQAAAAAAAAAAAAAzIhEAACFENDMRAQARIjMzMyIRAAAhRDQzEQEAESIzMyEiIjMzNFQ0QzMzMyIiIiEiIhEhIhEAAAAAEAEAAAAAEREAABEhMkREIhEiM0QzMxERAAARITJERCIRIjNEMzMhIiIzMzRUNEMzMzMiIiIhIiIBISIRAAAAEBEBAAAAAAAAAAAgIiJDIhEyMzMzREQAAAAAICIiQyIRMjMzM0REISIyQ0NFVEVEMzQ0IiMiIiIjIiEiEREBABARAQAAAAARAAAAAAARITMzEhEiIhEREQAAAAAAESEzMxIRIiIRESEiM0NEVVVVREM0NDMzIjMyIyIiIiIREREREREAAAAAEREBAAAAEBERIhEAAAARERERAQAAABARESIRAAAAEREhIjNDVFVVVUVDREQzMzIzMzMiIiIiEhERERERERERADMiIjMzERERASIiIgAAESIzIiIzMxEREQEiIiIAABEiISIzM1RVVVVFRDREMzMzMzMzMyIzIiIiEhEREREREQAzMzMzMzMzEREREQAAESIiMzMzMzMzMxEREREAABEiIiEiMjNUVEVVRUQ0QzMzMzMzMzMzMyIiIhIREREREREAMzMzMzMzMzMiERERABEiMjMzMzMzMzMzIhEREQARIjIhIjIjQ1RFVEREMzMzMjMyMzMiIiIiERERERERERERADMzIiIiIiIzMyIzIyIzMzMzMyIiIiIiMzMiMyMiMzMzISIyI0NURVRERDMzMzIzMjMzIiIiIhEREREREREREQAzRDMzEQAREREzREQzRDMiM0QzMxEAERERM0REM0QzIhEhMiJDQ0VDNEMzMyMyMyIiIiIhIhIRERERERERAAAAMxERERERAAARIjMzE0REMzMREREREQAAESIzMxNERDMRISIiM0MzMzMzIzMiIiMiIiIRISISEBEREQEAAAAAADMSEQAAAAAAACAyMzMzM0QzEhEAAAAAAAAgMjMzMzNEEREiIjNDIzIzMiMiIiIiIiISEREiEQAQEREBAAAAAAAzI0QiAAAAAAAyMzMzMzNEMyNEIgAAAAAAMjMzMzMzRBARISIiMiMyIjIiIhEiIiIiEhEREgEAABEAAAAAAAAAMzMzISICESEiMjMiIiIiMzMzMyEiAhEhIjIzIiIiIjMAECERIjIjIiIiIhIREREiIhEBEREBAAAAAAAAAAAAADNERDMzMzMzMzMiIiIiMzMzREQzMzMzMzMzIiIiIjMzAAAhESEiIiEhIiIRERERESIBABEQAQAAAAAAAAAAAAAzEREzMzMzMyMiIiIiIjMiMxERMzMzMzMjIiIiIiIzIgAAEBERIiIRESIiEQARERERAQAAEAEAAAAAAAAAAAAAEQARIjMzM0NERDMiIgIQEREAESIzMzNDREQzIiICEBEAAAARESIiEREiIgEAABERAQAAAAAAAAAAAAAAAAAAAAAQERFBNCIiM0QzMwMAAAAAEBERQTQiIjNEMzMDAAAAAAAAEBEiEhERIhIBAAAAAQAAAAAAAAAAAAAAAAAAAAAQARAREREAERERMzNEMxEAEAEQERERABERETMzRDMRAAAAAAAQIREREBIRAQAAAAAAAAAAAAAAAAAAAAAAAAAAIjMzExEAEQARETNEIiIzIiIzMxMRABEAEREzRCIiMyIAAAAAABERABAREQEAAAAAAAAAAAAAAAAAAAAAAAAAADMzMzMiAAAREREzMyIRABEzMzMzIgAAERERMzMiEQARAAAAAAARAAAQEREBAAAAAAAAAAAAAAAAAAAAAAAAAAAQIhEzRBEAIjMzIiIiIiIiECIRM0QRACIzMyIiIiIiIgAAAAAAAQAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIgARERERETMzIiIiIiIiIiIAEREREREzMyIiIiIiIiIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACIREQAAIkQzMyIiIiIiIiIiEREAACJEMzMiIiIiIiIiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARAAAAABAiIgEAABEzIyIREQAAAAAQIiIBAAARMyMiEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIiIiERERIjMzAAAAAEBEMyIiIhERESIzMwAAAABARDMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACMzIiIiIiIiIhEAAAFERDMjMyIiIiIiIiIRAAABREQzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARMzMzMzMzMyIzMyNDVFUiETMzMzMzMzMiMzMjQ1RVIgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIkQzMzMzMzMjRDMiIkREESJEMzMzMzMzI0QzIiJERBEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACIzMzMzIjM0IzMRAQAAADIiMzMzMyIzNCMzEQEAAAAyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAiMzMzM0REQ0QzIyIAAAAQIjMzMzNERENEMyMiAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIjMzMzMzM0QkIgAAMTMiESIzMzMzMzNEJCIAADEzIhEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADMiEQAAIUQ0MxEBABEiMzMzIhEAACFENDMRAQARIjMzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAREQAAESEyREQiESIzRDMzEREAABEhMkREIhEiM0QzMwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAiIkMiETIzMzNERAAAAAAgIiJDIhEyMzMzREQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABEAAAAAABEhMzMSESIiERERAAAAAAARITMzEhEiIhERAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAREQEAAAAQEREiEQAAABEREREBAAAAEBERIhEAAAAREQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMyIiMzMREREBIiIiAAARIjMiIjMzERERASIiIgAAESIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADMzMzMzMzMRERERAAARIiIzMzMzMzMzEREREQAAESIiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzMzMzMzMzMyIREREAESIyMzMzMzMzMzMiERERABEiMgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMzMiIiIiIjMzIjMjIjMzMzMzIiIiIiIzMyIzIyIzMzMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADNEMzMRABERETNERDNEMyIzRDMzEQAREREzREQzRDMiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzEREREREAABEiMzMTREQzMxERERERAAARIjMzE0REMwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMxIRAAAAAAAAIDIzMzMzRDMSEQAAAAAAACAyMzMzM0QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADMjRCIAAAAAADIzMzMzM0QzI0QiAAAAAAAyMzMzMzNEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzMzMhIgIRISIyMyIiIiIzMzMzISICESEiMjMiIiIiMwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM0REMzMzMzMzMyIiIiIzMzNERDMzMzMzMzMiIiIiMzMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADMRETMzMzMzIyIiIiIiMyIzEREzMzMzMyMiIiIiIjMiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARABEiMzMzQ0REMyIiAhAREQARIjMzM0NERDMiIgIQEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAREUE0IiIzRDMzAwAAAAAQERFBNCIiM0QzMwMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABABEBEREQAREREzM0QzEQAQARAREREAERERMzNEMxEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAiMzMTEQARABERM0QiIjMiIjMzExEAEQARETNEIiIzIgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMzMzMyIAABERETMzIhEAETMzMzMiAAAREREzMyIRABEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
+/* the 2 CLUT rows, u16 5:5:5(+STP) — dr_wave_data.h g_drWaveClut[2][16]
+ * (row 0 = the WATER_CLUT (224,0) grayscale ramp the two scroll polys
+ * composite off; row 1 = the glint's atlas palette).                */
+const SH1X_DR_WAVE_CLUT = [
+  [0x8000, 0x94a5, 0xa108, 0xad6b, 0xb18c, 0xb9ce, 0x8000, 0x8000,
+   0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+  [0x8000, 0x9844, 0x94a5, 0x9ce7, 0xa94a, 0xb18c, 0x8000, 0x8000,
+   0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000]
+];
+let _sh1xDrWaveDef = null;
+/* V45 G7-F2: the compiled-in DR_WAVE default — the sh1xWaterTexDefault()
+ * twin. The C engine treats the waterRefract payload as an OVERRIDE of
+ * this compiled-in sheet: absent/malformed (older GLBs, a wrong byte
+ * count, a short clut) merely LOGS and keeps the default
+ * (sh1_scene.c:1432-1438 — "the compiled-in DR_WAVE default stands"),
+ * so the tile/glint/cone/floor family keeps running off
+ * g_drWaveIdx/g_drWaveClut for any zone-bearing GLB (fx_water_zone_
+ * collect, sh1_tvnoise.c:1629 — zones only, NOT hasDrWave). Decoded ONCE
+ * through the SAME parse as a payload (4096 exact bytes + 2 clut rows —
+ * never null; the record is form-identical: {idx, clut}).           */
+function sh1xDrWaveDefault() {
+  if (_sh1xDrWaveDef) return _sh1xDrWaveDef;
+  _sh1xDrWaveDef = sh1xDrWaveFromExtras({ pixels: SH1X_DR_WAVE_B64,
+                                          clut: SH1X_DR_WAVE_CLUT });
+  return _sh1xDrWaveDef;
+}
 /* the SH1X.waterZones decode (map_info.c:389-402 verbatim — the engine
  * bounds are ENGINE meters; illumination raw q11_4 -> meters /16).
  * v4b (F6): disabled entries are KEPT — the engine's zone search
@@ -14032,8 +14206,14 @@ function sh1xDrWaterFloorSwap(name, sh1xMats, wr) {
    * the payload override on envFlagIsWaterRefract, fog_poc.c:1953/:1828;
    * a non-null rec parse implies a usable wr — it requires wr.pixels). */
   const lrec = three.loaded.get(name);
-  const payload = (lrec && lrec.sh1xDrWave) ? lrec.sh1xDrWave : null;
-  if (!payload) return;
+  /* V45 G7-F2: the compiled-in DR_WAVE default stands when the parsed
+   * payload is absent/malformed — the old `if (!payload) return;` killed
+   * the whole floor swap (no live-tile material, no tile seeding), while
+   * the C keeps the floor family on the compiled-in sheet
+   * (sh1_scene.c:1432-1438 — the bad decode merely logs; the floor's
+   * fx_water_live_rgba re-seeds from the default). A present VALID
+   * payload still wins (the || short-circuits on the truthy field). */
+  const payload = (lrec && lrec.sh1xDrWave) || sh1xDrWaveDefault();
   let liveMat = null;
   for (let i = 0; i < rec.meshes.length; i++) {
     const o = rec.meshes[i];
@@ -14311,7 +14491,16 @@ function sh1xDrWaterFxUpdate() {
             m.uniforms.uRoomDepth.value = dref;
       }
     }
-    if (rec && rec.sh1xDrWave && rec.sh1xWaterZones && rec.sh1xWaterZones.length) {
+    /* V45 G7-F2: the compiled-in default stands when the payload is
+     * absent/malformed — the C's family gate is zones-ONLY (fx_water_
+     * zone_collect, sh1_tvnoise.c:1629: nWaterZones > 0 — NOT hasDrWave;
+     * the glint/tile/cone draw off the compiled-in g_drWaveIdx/
+     * g_drWaveClut regardless of the payload). The record field is
+     * already payload-or-default after the G7-F2 construction site; the
+     * || keeps the gate engine-true for any zone-bearing record, and the
+     * block's own rec.sh1xDrWave uses below (drTileRegen/sh1xDrWave
+     * Atlas) carry the same fallback so they can never see a null.  */
+    if (rec && (rec.sh1xDrWave || sh1xDrWaveDefault()) && rec.sh1xWaterZones && rec.sh1xWaterZones.length) {
       const V = SV.V;
       const env = V.env;
       /* V53: the water plane height for the default-light anchor (the
@@ -14478,7 +14667,7 @@ function sh1xDrWaterFxUpdate() {
              * frame-level and unchanged). */
             /* the live-tile rewrite (func_8008E5B4 — every in-zone frame;
                out of zone the tile keeps the last state, frozen ✓)     */
-            drTileRegen(rec.sh1xDrWave);
+            drTileRegen(rec.sh1xDrWave || sh1xDrWaveDefault());
             /* ---- the LENS GLINT (func_8008E794) ---- the mirrored light
              * 2*waterY - lightY (the reflection ACROSS the water plane) */
             const posY = -zone.illumM;
@@ -14531,7 +14720,7 @@ function sh1xDrWaterFxUpdate() {
                 let sinA = sh1xSinQ12(ang0);
                 if (sinA < 0) sinA = 0;
                 drGlintMat.uniforms.uPrim.value.set(sinA >> 6, (sinA * 7) >> 9, (sinA * 5) >> 9);
-                const atlas = sh1xDrWaveAtlas(rec.sh1xDrWave);
+                const atlas = sh1xDrWaveAtlas(rec.sh1xDrWave || sh1xDrWaveDefault());
                 if (drGlintMat.uniforms.map.value !== atlas) drGlintMat.uniforms.map.value = atlas;
                 drGlintGeo.attributes.position.needsUpdate = true;
                 drGlintMesh.visible = true;
@@ -15098,9 +15287,21 @@ function startRenderLoop() {
      * the boot recipe the V53 boot sites just applied (e.g. the street's
      * snow) on the first effective-track change. Keep the -1 (clamp
      * -1..8) and skip the application entirely — setWeatherTarget(-1)
-     * is the engine-true no-op. */
+     * is the engine-true no-op.
+     * V45 (G8-F1): the MISSING-ENV fallback was still the pre-V53 `: 2` —
+     * an active model with env null (any non-SH1 glTF) or an imported env
+     * without weatherTarget made mw=2, and every effective-track change
+     * (selection click, Play-All advance, URL ?track boot, model switch)
+     * fired setWeatherTarget(2) = the instant D0B18 snow-wind-1 — clobbering
+     * the room's boot recipe exactly the class V53 stopped, while the C
+     * engine fed the same camdat arms NO transition (env absent ->
+     * envWeatherTarget -1 -> no D0B18; sh1_camdat.c:513 + the sh1_main.c
+     * boot fold's >= 0 gates). The `: -1` matches the in-file twins
+     * (renderTrackList's `... : -1`, SHUI applyModelEnv's resolvedWeather,
+     * urlParams' resolvedWeather() >= 0 emission) and the existing
+     * `if (w >= 0)` gate already skips the application for -1. */
     const mw = (m && m.env && m.env.weatherTarget != null)
-        ? Math.max(-1, Math.min(8, m.env.weatherTarget | 0)) : 2;
+        ? Math.max(-1, Math.min(8, m.env.weatherTarget | 0)) : -1;
     const w = tr && tr.weatherTarget != null
         ? Math.max(-1, Math.min(8, tr.weatherTarget | 0)) : mw;
     if (w >= 0) window.SHView.setWeatherTarget(w);   /* INSTANT (v12 editor rule) */

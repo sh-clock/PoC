@@ -1370,8 +1370,16 @@ AREA_TAG_TO_OVERLAY = {  # ipd2gltf.py _OVERLAY_TO_TAG, inverted
     "SC": ["MAP1_S00", "MAP1_S01", "MAP1_S06"],
     "SU": ["MAP1_S02", "MAP1_S03", "MAP1_S04", "MAP1_S05"],
     "SPR": ["MAP2_S02", "MAP4_S00", "MAP4_S06"],
-    "HP": ["MAP3_S00", "MAP3_S01", "MAP3_S06", "MAP4_S04"],
-    "HU": ["MAP3_S02", "MAP3_S03", "MAP3_S04", "MAP3_S05"],
+    "HP": ["MAP3_S00", "MAP3_S01", "MAP3_S06"],
+    # V45 S1-F1: MAP4_S04 was filed under "HP" — a typo against the
+    # table's own source of truth (ipd2gltf.py _OVERLAY_TO_TAG :441
+    # "MAP4_S04": "HU") and the decomp ground truth (map4_s04/header.c:30
+    # .mapInfo = &MAP_INFOS[MapType_HU]; every MAP4_S04-bound room in
+    # room_env_table.json carries tag "HU"). Effect: --area HU scanned
+    # only MAP3_S02..S05 and OMITTED MAP4_S04 — a --harry position
+    # inside a MAP4_S04-only zone answered "no camera zone"; --area HP
+    # wrongly scanned it.
+    "HU": ["MAP3_S02", "MAP3_S03", "MAP3_S04", "MAP3_S05", "MAP4_S04"],
     "SPU": ["MAP4_S02", "MAP4_S03", "MAP4_S05"],
     "DR": ["MAP5_S00"], "RSR": ["MAP5_S01"], "RSU": ["MAP6_S00", "MAP6_S02"],
     "DRU": ["MAP6_S03"], "APU": ["MAP6_S04", "MAP6_S05"],
