@@ -138,8 +138,23 @@ then renders, so it is byte-identical to the realtime benchmark path:
 ```
 
 Rendering is fully deterministic: two runs with the same arguments produce
-byte-identical PNGs, and `--benchmark --save-final` is bit-identical to
-`--shot` at the same track time.
+byte-identical PNGs, and `--benchmark --save-final` is bit-identical to the
+benchmark loop's own last presented frame. Versus `--shot` at the same track
+time it is bit-identical **whenever the two paths' lens-flare state agrees**:
+flare-off rooms (e.g. HP0003) and flare-active poses whose light the live
+occlusion probe actually sees (both paths then converge to the same target
+rate). It **diverges — through the transient, and permanently — on
+flare-active rooms whenever the live probe's verdict is "not visible"**: the
+live paths ease the rate per tick against the actual occlusion probe — an
+occluded, off-screen, or under-the-75°-seed light DECAYS to zero
+(lens_flare.c:182-192; the seed is only drawn when check_screen_bounds
+passes, lens_flare.c:104-109) — while the deterministic shot path walks the
+rate on the bounds-visible assumption (rate eases toward the target
+unconditionally). Measured on THRF9FD's default track: ~4.9% of channel
+bytes differ at t=1/3/6 and still at t=10/20 (the default pose never passes
+the seed gate — live steady rate 0 vs shot steady rate 2290); with a
+probe-visible light pose (t7_light_world camdat) the same room is
+byte-identical at t=4/8/12.
 
 ## Tools
 
