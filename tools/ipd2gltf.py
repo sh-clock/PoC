@@ -3424,13 +3424,36 @@ def _room_audio(room_name, resolver, report):
         "events": [],
     }
     bed_rows = rec.get("bed", [])
-    bank = _vab_for(resolver, ov.get("vab"))
+    # v46 (B9-1): a FOUND-but-corrupt/truncated VAB must not kill the room
+    # export — _VabBank.__init__ deliberately raises (bad magic :3033-3035,
+    # short header struct.error :3038+, size-table mismatch :3077-3080) and
+    # the exception used to propagate build_sh1x -> export_room's re-raise
+    # (:8865-8867), so ONE bad file under the auto-detected <rip>/SND root
+    # failed EVERY room of that overlay (the v48 RIP-1/RIP-2 TIM class).
+    # The _tim4_parts contract: unreadable -> no payload + a loud report/
+    # stderr warning, the room still exports (bed data rows ride without
+    # their wav payloads, exactly like the not-found path below).
+    _vab_err = None
+    try:
+        bank = _vab_for(resolver, ov.get("vab"))
+    except Exception as _e:
+        bank = None
+        _vab_err = _e
+        print(f"WARNING {ov.get('vab')}: unreadable ({_e}) — SH1X.audio "
+              f"emitted WITHOUT wav payloads (corrupt/truncated VAB)",
+              file=sys.stderr)
     if bank is None:
         if report is not None:
-            report.setdefault("problems", []).append(
-                f"{room_name}: audio: {ov.get('vab')} not found under the "
-                f"search roots — bed emitted WITHOUT wav payloads "
-                f"(add the rip's SND dir to --search-roots)")
+            if _vab_err is not None:
+                report.setdefault("problems", []).append(
+                    f"{room_name}: audio: {ov.get('vab')} unreadable "
+                    f"({_vab_err}) — bed emitted WITHOUT wav payloads "
+                    f"(corrupt/truncated VAB; re-rip the SND dir)")
+            else:
+                report.setdefault("problems", []).append(
+                    f"{room_name}: audio: {ov.get('vab')} not found under the "
+                    f"search roots — bed emitted WITHOUT wav payloads "
+                    f"(add the rip's SND dir to --search-roots)")
         # still emit the data rows (no wav) so consumers keep the config
         out["bed"] = [dict(b, voices=[], wav=None) for b in bed_rows]
         out["events"] = list(rec.get("events", []))
@@ -7945,11 +7968,23 @@ _MAP_DATA_TABLE = None
 
 
 def _map_data_table():
+    """tools/map_data_table.json (gen_map_data.py output). Unreadable
+    table -> no SH1X.mapData emission (the graceful no-op contract, the
+    room_env_table precedent — v46 B9-2: this was the only one of the
+    four table loaders without the guard; a missing/corrupt file raised
+    inside _room_mapdata -> build_sh1x -> the export_room re-raise and
+    killed EVERY room of EVERY map)."""
     global _MAP_DATA_TABLE
     if _MAP_DATA_TABLE is None:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "map_data_table.json")
-        _MAP_DATA_TABLE = json.load(open(path))
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         "map_data_table.json")
+        try:
+            _MAP_DATA_TABLE = json.load(open(p))
+        except Exception as _e:
+            _MAP_DATA_TABLE = {}
+            print(f"WARNING map_data_table.json: {p} unreadable ({_e}) — "
+                  "SH1X.mapData will NOT be emitted (re-run "
+                  "tools/gen_map_data.py)", file=sys.stderr)
     return _MAP_DATA_TABLE
 
 
