@@ -111,7 +111,15 @@ if [ -f "$ROOT/animtests/RUN_ANIMS.sh" ]; then
     install -m 644 "$ROOT/animtests/RUN_ANIMS.bat" "$TMP/RUN_ANIMS.bat"
     install -m 644 "$ROOT/animtests/ANIMS.md" "$TMP/ANIMS.md"
 fi
-cp -R "$ROOT/glbs_anim" "$TMP/glbs_anim"
+# V47 audit (W10-A INFO-2 hardening): glbs_anim is the anim-suite corpus —
+# the same optional class as animtests above (the two dir deletions that
+# actually happened both hit this class). Guard the copy so a future
+# deletion degrades gracefully through the zip lists (zip -q skips the
+# unstaged name, exit 0 — the W99-a-proven behavior) instead of killing
+# CI with a bare "cp: cannot stat" under set -e.
+if [ -d "$ROOT/glbs_anim" ]; then
+    cp -R "$ROOT/glbs_anim" "$TMP/glbs_anim"
+fi
 
 # --- W98: the CUTSCENE suite — the OPENING one-click (the authored room
 # THRFF03 + OPEN.DMS + the auto-actor Harry: the letterbox frame, the
@@ -127,6 +135,15 @@ install -m 644 "$ROOT"/input/anim/*.DMS "$TMP/input/anim/"
 for f in HB_BASE.ANM HB_M0S00.ANM AR.ANM COC.ANM SRL.ANM; do
     [ -f "$ROOT/input/anim/$f" ] && install -m 644 "$ROOT/input/anim/$f" "$TMP/input/anim/"
 done
+# V47 audit (W10-A INFO-2 hardening): the cutscene suite is REQUIRED (the
+# OPEN.DMS check above hard-exits) — a missing chara corpus must fail
+# LOUDLY with intent, not as a bare "install: cannot stat
+# 'glbs_chara/*.glb'" under set -e (the same failure signature that hid
+# the W99-a breakage for five releases).
+ls "$ROOT"/glbs_chara/*.glb >/dev/null 2>&1 || {
+    echo "package_release.sh: glbs_chara/*.glb missing — the cutscene suite needs the 4 chara GLBs (the Z browser / Tab rows arm them)" >&2
+    exit 1
+}
 install -m 644 "$ROOT"/glbs_chara/*.glb "$TMP/glbs_chara/"
 [ -f "$ROOT/glbs_all/THRFF03.glb" ] || [ -f "$ROOT/glbs/THRFF03.glb" ] || {
     echo "package_release.sh: THRFF03.glb (the OPENING's authored room) not found" >&2
