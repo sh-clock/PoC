@@ -81,6 +81,16 @@ install -m 644 "$ROOT/input/sewer_camdat.json" "$TMP/input/"
 install -m 644 "$GLB_DIR/SPU0401.glb" "$TMP/input/"
 install -m 644 "$ROOT/input/tv_camdat.json" "$TMP/input/"
 
+# --- W99: the map-message FONT16 atlas (the cutscene subtitles render —
+# the OPENING's terminal messages). Missing here = the CI one-click
+# cutscene test renders without glyphs AND the package differs from the
+# repo boot (input/FONT16.TIM is a tracked asset). ---
+if [ -f "$ROOT/input/FONT16.TIM" ]; then
+    install -m 644 "$ROOT/input/FONT16.TIM" "$TMP/input/"
+else
+    echo "package_release.sh: input/FONT16.TIM missing — the map messages render without glyphs (timing still exact)" >&2
+fi
+
 # --- W68-a4 fix: the anim testbed. v43 (507d27e) added RUN_ANIMS.sh /
 # RUN_ANIMS.bat / ANIMS.md / glbs_anim to BOTH zip lists below but never
 # staged them into the packaging dir — zip -q silently skips unmatched

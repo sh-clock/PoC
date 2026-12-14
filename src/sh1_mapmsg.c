@@ -328,10 +328,18 @@ void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb)
     if (!m || !m->active || !m->text) return;
     char lines[MAPMSG_MAX_LINES][MAPMSG_LINE_MAX];
     int glyphs = 0, color = MAPMSG_COLOR_WHITE;
-    mapmsg_walk(m, lines, MAPMSG_MAX_LINES, &glyphs, &color);
+    /* W99-PR391: the walk's RETURN is the loop bound — rows >= nlines
+     * are UNINITIALIZED stack (the old `lines[i][0]` scan read garbage
+     * rows as glyph lines: two identical solo runs differed by 1020 px,
+     * and a garbage row could reach the glyph walk — the CI segfault
+     * class; it also stopped at the first legitimately-EMPTY row, hiding
+     * every line after it). Rows < nlines are all initialized (an empty
+     * row draws nothing, the budget passes through). */
+    int nlines = mapmsg_walk(m, lines, MAPMSG_MAX_LINES,
+                             &glyphs, &color);
     sh1_glyph_target_set(w, h, rgb);   /* bind the glyph raster        */
     int budget = m->displayLength;
-    for (int i = 0; i < MAPMSG_MAX_LINES && lines[i][0]; i++) {
+    for (int i = 0; i < nlines; i++) {
         /* this line's own budget-consuming glyph count — '_' is the 6px
          * space: pen advance but NO consume (text_draw.c:241-243)     */
         int lineGlyphs = 0;
