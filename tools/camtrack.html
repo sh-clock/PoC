@@ -5711,6 +5711,21 @@ window.SHUI = (function () {
      * engine with an UNCHECKED toggle, the CLI mirror line emitted
      * --dither against it, and turning dither off took two clicks. */
     if (SV) host.querySelector('#tgl-dither').checked = SV.V.dither;
+    /* v46 (registry G4-F3): the same engine-state truth for the remaining
+     * four World&Weather controls. The URL gates (applyUrlParams ?lensflare /
+     * ?ps1=0|?modern / ?snow=0|?nosnow / ?fog=0|?nofog) set the ENGINE only,
+     * and a URL session skips applyModelEnv at the registration
+     * (hadUrlParams -> reapplyBootSelection :9055-9056), so #lensflare-sel
+     * showed "Default (ambient only)" while the engine rendered Preset2 and
+     * the CLI mirror emitted --lensflare 3 — the F-7 dither class for the
+     * four controls the F-7 fix left out. Sources = the applyModelEnv tail's
+     * own (:6368-6372). init runs this AFTER applyUrlParams (:6514). */
+    if (SV) {
+      host.querySelector('#lensflare-sel').value = String(U.lensFlare);
+      host.querySelector('#tgl-psx').checked = SV.V.psxWobble;
+      host.querySelector('#tgl-snow').checked = SV.V.particlesOn;
+      host.querySelector('#tgl-engine').checked = SV.V.enabled;
+    }
   }
 
   /* ------------------------------------------------------------------ */
