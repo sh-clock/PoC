@@ -180,8 +180,12 @@
 /*              S06 strand samples whatever stale VRAM page 13 holds.    */
 /*              The compiled-in sheets are the VERBATIM regions           */
 /*              (drool_tim_data.h, tools/extract_drool_tim.py on         */
-/*              input/EF.TIM + input/BLD.TIM); a SH1X.droolTex EXTRAs    */
-/*              block overrides them at load (the fireTex contract).     */
+/*              input/EF.TIM + input/BLD.TIM). W102 A1 (F3): there is NO  */
+/*              SH1X.droolTex EXTRAs contract — ipd2gltf.py emits none    */
+/*              and sh1x_load parses none (the compiled-in VERBATIM       */
+/*              sheets ARE the engine content; the fireTex/glassTex/      */
+/*              acidTex/smokeTex/waterTex override blocks were not        */
+/*              extended to this family).                                */
 /*   event      the drip + the strand window are SPLIT-HEAD-AI-driven    */
 /*              (the PoC has no chara AI): the debug force-enable drips   */
 /*              from the --drool-at origin with the engine's own generic */
@@ -264,6 +268,9 @@
 #define DROOL_Q12_FRACT(x)     ((x) & 0xFFF) /* the heading wrap at the call   */
 #define DROOL_MIN(a, b)        (((a) < (b)) ? (a) : (b))
 #define DROOL_MAX(a, b)        (((a) > (b)) ? (a) : (b))
+#define DROOL_ABS(x)           (((x) < 0) ? -(x) : (x))   /* W102 A1-F2: the
+                                             * player-distance Manhattan cull's
+                                             * ABS (drool.c:85-86/:179-180) */
 #define DROOL_CLAMP_LOW(x, lo) (((x) < (lo)) ? (lo) : (x))
 #define DROOL_CLAMP_HIGH(x, hi) (((x) > (hi)) ? (hi) : (x))
 #define DROOL_Q12_ANGLE_180    2048 /* Q12_ANGLE(180.0f) = (q3_12)Q12(0.5f)  */
@@ -536,8 +543,15 @@ static void drool_emit(Drool *D, int32_t dt) {
     if (D->ticksDone >= D->strandOpenTick && D->ticksDone < D->strandCloseTick) {
         D->strandAlpha = DROOL_MAX(D->strandAlpha - DROOL_STRAND_DECAY, 0);
         /* the stand-in strand: the mouth origin -> the same point + 0.35 m
-         * along the heading + 0.1 m down (Y-DOWN), Q12 -> Q23.8 */
-        int32_t ax = D->originX, ay = D->originY, az = D->originZ;
+         * along the heading + 0.1 m down (Y-DOWN). W102 A1-F1: the
+         * endpoints are Q8 — the caller passes Q12_TO_Q8(bonePos) at
+         * split_head.c:1744-1746 (`droolPos[0].vx = Q12_TO_Q8(bonePos.vx)`)
+         * and sharedFunc_800CCE2C_1_s05 stores them RAW (drool.c:395-401);
+         * the old form passed the origin Q12 unconverted, so endpoint A sat
+         * 16x its true magnitude and the 0.35 m offset (Q8) drowned in it. */
+        int32_t ax = DROOL_Q12_TO_Q8(D->originX);
+        int32_t ay = DROOL_Q12_TO_Q8(D->originY);
+        int32_t az = DROOL_Q12_TO_Q8(D->originZ);
         int32_t bx = ax + DROOL_Q12_TO_Q8(DROOL_Q12_MULT(DROOL_Q12F(0.35f), sh_math_sin(g_droolHeading)));
         int32_t by = ay + DROOL_Q12_TO_Q8(DROOL_Q12F(0.10f));
         int32_t bz = az + DROOL_Q12_TO_Q8(DROOL_Q12_MULT(DROOL_Q12F(0.35f), sh_math_cos(g_droolHeading)));
