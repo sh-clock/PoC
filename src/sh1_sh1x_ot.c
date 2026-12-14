@@ -263,6 +263,83 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
              * relative flag stays a waterLive-only contract. */
             s->mat[i].waterLiveUvTile = !s->mat[i].waterAdd &&
                                         jget(sx, "floor") != NULL;
+            /* W103: SH1X.rawTex — the raw engine texture payload (the
+             * converter's ADDITIVE per-material emission: the 4bpp/8bpp
+             * sheet + the packet's own CLUT row + the GPU texture
+             * window). Parsed here, consumed by the mesh raster as the
+             * GPU's own texel source (sh1_raster.c rawtex_entry — the
+             * runtime nibble/byte -> CLUT lookup + the TWIN mask law,
+             * replacing the converter's offline RGBA8 pre-expansion for
+             * mesh quads). Any malformed block (wrong bpp, a short
+             * sheet, a missing clut row) is a LOUD no-op: the material
+             * keeps the RGBA8 fallback path — the graceful contract for
+             * the GLBs predating W103. */
+            const JValue *rtx = jget(sx, "rawTex");
+            if (rtx && rtx->type == JV_OBJ) {
+                int rw = jint(rtx, "width", 0), rh = jint(rtx, "height", 0);
+                int bpp = jint(rtx, "bpp", 0);
+                const JValue *cl = jarr(rtx, "clut");
+                int clN = jcount(cl);
+                int stride = (bpp == 8) ? rw : (bpp == 4) ? rw / 2 : 0;
+                size_t expect = stride > 0 && rh > 0
+                                ? (size_t)stride * (size_t)rh : 0;
+                if (bpp != 4 && bpp != 8) {
+                    if (!quiet)
+                        fprintf(stderr, "sh1x: rawTex: bpp %d (expect 4 "
+                                        "or 8) — RGBA8 fallback\n", bpp);
+                } else if (rw <= 0 || rw > 256 || rh <= 0 || rh > 256 ||
+                           (rw & 1)) {
+                    if (!quiet)
+                        fprintf(stderr, "sh1x: rawTex: %dx%d out of range "
+                                        "— RGBA8 fallback\n", rw, rh);
+                } else if (clN < (bpp == 4 ? 16 : 1)) {
+                    if (!quiet)
+                        fprintf(stderr, "sh1x: rawTex: clut row has %d "
+                                        "entries — RGBA8 fallback\n", clN);
+                } else {
+                    if (clN > 256) clN = 256;
+                    uint8_t *sheet = (uint8_t *)malloc(expect);
+                    uint16_t *clut =
+                        (uint16_t *)calloc((size_t)256, sizeof(uint16_t));
+                    const char *b64 = jstr(rtx, "pixels", "");
+                    int nb = sheet ? sh_b64_decode(b64, sheet,
+                                                  (int)expect) : -1;
+                    if (!sheet || !clut || nb != (int)expect) {
+                        if (!quiet)
+                            fprintf(stderr, "sh1x: rawTex: decoded %d of "
+                                            "%d sheet bytes — RGBA8 "
+                                            "fallback\n", nb, (int)expect);
+                        free(sheet); free(clut);
+                    } else {
+                        for (int k = 0; k < clN; k++) {
+                            const JValue *cv = jat(cl, k);
+                            if (cv)
+                                clut[k] = (uint16_t)((int)cv->num & 0xFFFF);
+                        }
+                        /* the 4bpp nibble read masks to the row's own 16;
+                         * an 8bpp index beyond a short row reads the
+                         * 0x0000 pad (the stale-VRAM-as-0 convention)   */
+                        const JValue *tw = jget(rtx, "twin");
+                        RawTexInfo *rt = &s->mat[i].rawTex;
+                        rt->sheet = sheet;
+                        rt->sheetW = rw; rt->sheetH = rh;
+                        rt->bpp = bpp;
+                        rt->clut = clut;
+                        rt->clutN = clN;
+                        rt->stp = jint(rtx, "stp", 0);
+                        /* the GPU texture-window mask: the extras carry
+                         * the engine's own register state (the power-on
+                         * default identity 255/0); absent fields keep
+                         * the same default — a hand-trimmed block cannot
+                         * smuggle in a different wrap law unnoticed   */
+                        rt->andX = (uint8_t)jint(tw, "andX", 255);
+                        rt->orX  = (uint8_t)jint(tw, "orX", 0);
+                        rt->andY = (uint8_t)jint(tw, "andY", 255);
+                        rt->orY  = (uint8_t)jint(tw, "orY", 0);
+                        s->mat[i].hasRawTex = 1;
+                    }
+                }
+            }
         }
     }
 
@@ -396,6 +473,14 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
 }
 
 static void scene_free(Scene *s) {
+    /* W103: the per-material raw payload (SH1X.rawTex) is owned by the
+     * material array — release the sheets/rows before the array itself */
+    for (int i = 0; i < s->matCount; i++) {
+        if (s->mat[i].hasRawTex) {
+            free(s->mat[i].rawTex.sheet);
+            free(s->mat[i].rawTex.clut);
+        }
+    }
     free(s->tex); free(s->mat); free(s->item);
     free(s->verts); free(s->idxs); free(s->texBlob);
     sh1x_free(&s->sh1x);

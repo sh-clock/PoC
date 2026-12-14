@@ -482,3 +482,61 @@ Engine-true nuance: MAP7_S01 rooms carry NO `envEffects` block
 cutscene's own `Fs_QueueStartReadTim`), so their glass family is
 consumer-FORCED (`--glass`); the `glassTex` block still supplies the
 authentic sheet for the override.
+
+## W103 additions (the CLUT/4-8bpp/texture-window pipeline)
+
+### material `extras.SH1X.rawTex` — the raw engine texture payload
+
+The MESH material now ALSO carries the raw engine texture data (the
+converter's RGBA8 image stays the DEFAULT — stock viewers and every
+legacy consumer are untouched; the extras are ADDITIVE JSON-only, the
+BIN chunk byte-identical, the corpus contract). Emitter:
+`ipd2gltf._material_for`'s standard TEX path (every TIM-resolved room
+mesh material; NOT the leaf billboards, NOT the waterLive/waterAdd
+families — those keep their own contracts). Consumer:
+`sh1_sh1x_ot.c`'s material parse (the malformed-block loud fallback
+RGBA8 rule), fed to `sh1_raster.c`'s `rawtex_entry`/`rawtex_unpack` —
+the mesh raster's OWN texel decode:
+
+```
+materials[i].extras.SH1X.rawTex = {
+  width, height        // texel dims (4bpp: img_w * 4)
+  bpp: 4 | 8          // the TIM's own depth (the 8bpp payload law)
+  pixels: "<b64>"     // the TIM img_data bytes verbatim (4bpp: 2
+                      //   texels/byte, LOW nibble = even u; 8bpp: 1
+                      //   texel/byte, low byte = even texel)
+  clut: [16|256 u16]  // the pack cba's block row — the FIXED row the
+                      //   GPU looks up (swanstation gpu_sw_backend.cpp:96/:111)
+  cba, stp            // the packet's own clut word + the material's
+                      //   STP variant key (provenance)
+  twin: { andX, orX, andY, orY, reg }   // the GPU texture window
+}
+```
+
+THE RUNTIME LAW (the survey's missed-decomp-additions item, now closed):
+the mesh raster samples through the GPU's own texel pipeline —
+`texcoord = (u8 & twin.andX) | twin.orX` (gpu_sw_backend.cpp:87-88),
+the 4bpp nibble / 8bpp byte fetch, the CLUT row lookup, the 0x0000
+hole skip + the STP bit alpha — REPLACING the converter's offline
+RGBA8 pre-expansion for mesh quads. The TWIN values emitted are the
+ENGINE's own register state: the game NEVER queues a DR_TWIN (no
+SetTexWindow call anywhere in the decomp src; the mesh packets of
+func_8005AC50 bodyprog_80056D8C.c:1923-1931 carry only their own
+cba/tpage words), so the register holds the power-on default —
+mask 0 → and 255 / or 0, the IDENTITY on the u8 texel coordinate
+(gpu.cpp:121 SetTextureWindow(0), gpu.cpp:1493-1495). The old
+`iu %= tw` wrap is GONE: a coordinate that steps outside the sheet
+(possible only for TIMs narrower than the u8 texel range) reads the
+REST of the tpage on hardware — modeled as the established
+stale-VRAM-as-0x0000 hole. GLBs predating W103 (no rawTex block) take
+the RGBA8 fallback — the graceful no-op, byte-identical.
+
+Verification (the A/B gates, this branch): BIN-chunk md5 identical
+before/after the emission change on THRF9FD + DR01FE (fcc90cc4 /
+9bae8441, the pristine-converter baseline); the runtime A/B — the
+same binary over the rawTex GLB vs its rawTex-stripped twin (same
+BIN) — renders BYTE-IDENTICAL on THRF9FD (e80af94f), DR01FE
+(9282938f, the water room) and HP0003 (a655363e, the 128-wide
+half-page TIM room), with FOGPOC_RAWTEXDBG proving the LIVE CLUT
+samples ran; the t2 drivers suite 3294 checks / 0 FAILS / 0 warns;
+VLM-compare of the A/B pair: functionally identical, no corruption.
