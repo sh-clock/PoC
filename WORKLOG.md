@@ -10943,3 +10943,38 @@ the per-fix commit split was intended but the bulk `git add -A` folded
 them; the branch was already pushed so the history stands un-rewritten
 (no force-push). Each fix's evidence + gates are in AUDIT.md "V49 A7".
 
+
+## W104 — THE MASTER RECORD (audio live everywhere + the halo + the mapLink proof + the PR wave)
+USER REPORTS ADDRESSED: (1) "I cannot play the audio on Windows, nothing comes out" — W104-A (the win32
+call-site hole + the absent SDL2.dll → the winmm waveOut fallback; the exe now carries the full audio
+path — the dead-strip proof). (2) "The trees look really bad (there is a white halo around it)" — W104-B
+(the veil-over-holes fix; VLM-verified gone on the final tree). (3) The related-maps graceful no-op —
+TESTED PASS (the w104c agent: missing-neighbor runs byte-identical to the pre-feature render, 0 stderr,
+0 errors, ASAN-clean, across the PoC/wallpaper/lively engines; present-file runs merge + render the
+cliff continuation; the wallpaper host-engine harness included).
+THE AUDIO FULL STACK LANDED: batch3 (PR #409 — 493/493 rooms re-emitted with the full BG+TIM+SND roots:
+bed 52 rooms/67 rows/72 voices, bgm 324 resolved + 169 data-only, vagBytes 72/72 byte-exact, rawTex
+11,446 materials; the independent spu.cpp decode sweep PCM-byte-identical; CONVERTER-STABLE; + the
+scene_merge rawTex ownership fix + the ripper default-dir law --input <rip-ROOT> auto-descends, zero
+IPDs = loud exit, 15/15 gates). The PLAYERS: camtrack BGM K_X mute law + raw hostile values (PR #408);
+the wallpaper Java all-voices law + raw gain + the wav_parse loop law (PR #113, stub-compiled EXIT 0);
+the wallpaper ASSET STAGING (2cb08c0 — the 62 room GLBs replaced with the audio-complete corpus: the
+Android ambient + BGM go LIVE). The corpus gate: audio_corpus_audit --snd-root sh1_assets/SND PASS.
+THE TWIN SYNCS: lively PR #44 (19 byte-copies + 2 three-ways; the parity build md5 3f5a4bb7... ==
+PoC main; gates 0.2892/38790/1014; ipc16 PASS; the cutscene smoke + bind invariant 0 m); wallpaper
+PR #112 (21/21 TUs; render parity 6/6 md5-identical vs the PoC main binary; the W104-B halo fix live
+in the twin (34.19% day-frame A/B); the drool wiring live).
+THE PR WAVE: PoC #401-#404/#406/#407 merged (the Makefile UNION + the WORKLOG keep-both resolutions;
+the AUDIT.md layered markers housekept); #405 closed superseded (W103-C landed the same law); wallpaper
+#110 merged; lively #40/#42 closed superseded; the stale twin syncs #111/#43 closed superseded by
+#44/#112. 12 open PRs → 0.
+RE-VERIFICATION (the standing demand): the camera audit C-dump 30 tracks byte-identical
+(68d2ea3f...) pre/post ALL W104 changes; fixcam 30/30; the camera verbatim audit 43 tables/2355
+records/0 mismatches; t2 3294/0/0; the fan 30.56%; the benchmark 39.87%; the audio-dump md5
+db6a99be... unchanged through every wave; the corpus audit PASS; the camtrack audio audit 25/25.
+FRESH EVIDENCE: w104/tree_final.png (VLM: no halo), school_final.png, cutscene frames (letterboxed).
+REMAINS (honest): the demo dirs glbs_v33/glbs_anim lack audio (the release zip regenerates glbs/ from
+input/ WITH SND at package time — the shipped zips carry audio); the renderer survey's 3 precision
+refinements (the NCLIP f32 cross at high res; the camera view-rotation float-quat vs the ratan2/LUT
+chain; DQA/DQB verified N/A); A2-F1 one-tick-early latch (cosmetic); 3 no-rates drivers
+(HIDDEN1/KITCHEN1/LAST12); 113 anim-status rows (map tables unreconstructed upstream).
