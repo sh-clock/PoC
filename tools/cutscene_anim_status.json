@@ -1,0 +1,3256 @@
+{
+ "AMUSE1": {
+  "overlay": "MAP6_S04",
+  "driver": "func_800E3244",
+  "file": "map6_s04_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 170,
+    "status": -1,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2487",
+     "state 170 = PlayerState_Unk170 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1722",
+     "func_8007FB94(player, extra, ANIM_STATUS(222, true)): sharedFunc_800CDAA8_0_s02.h:1722",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 24.0,
+    "state": 185,
+    "status": -1,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2500",
+     "state 185 = PlayerState_Unk185 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1713",
+     "func_8007FC48(player, extra, ANIM_STATUS(230, false)): sharedFunc_800CDAA8_0_s02.h:1713",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 59.0,
+    "state": 160,
+    "status": -1,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2511",
+     "state 160 = PlayerState_Unk160 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1432",
+     "func_8007FC48(player, extra, ANIM_STATUS(217, true)): sharedFunc_800CDAA8_0_s02.h:1432",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 186.0,
+    "state": 163,
+    "status": -1,
+    "form": "fc48",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2542",
+     "state 163 = PlayerState_Unk163 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1562",
+     "func_8007FC48(player, extra, ANIM_STATUS(219, false)): sharedFunc_800CDAA8_0_s02.h:1562",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 195.0,
+    "state": 151,
+    "status": -1,
+    "form": "fb94",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2555",
+     "state 151 = PlayerState_Unk151 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1315",
+     "func_8007FB94(player, extra, ANIM_STATUS(213, false)): sharedFunc_800CDAA8_0_s02.h:1333",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 216.0,
+    "state": 161,
+    "status": -1,
+    "form": "fc48",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2575",
+     "state 161 = PlayerState_Unk161 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1441",
+     "func_8007FC48(player, extra, ANIM_STATUS(218, false)): sharedFunc_800CDAA8_0_s02.h:1441",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "1",
+    "line": 2488,
+    "chara": "&NPC_CHARA(0)",
+    "state": 8
+   },
+   {
+    "case": "6",
+    "line": 2512,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "18",
+    "line": 2599,
+    "chara": "&NPC_CHARA(0)",
+    "state": 6
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "AMUSE2": {
+  "overlay": "MAP6_S04",
+  "driver": "func_800E3EF4",
+  "file": "map6_s04_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2783",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 30.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 8,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:3065",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 39.0,
+    "state": 149,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2812",
+     "state 149 = PlayerState_Unk149 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1295",
+     "func_8007FB94(player, extra, ANIM_STATUS(212, false)): sharedFunc_800CDAA8_0_s02.h:1295",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 104.0,
+    "state": 150,
+    "status": -1,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2848",
+     "state 150 = PlayerState_Unk150 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1304",
+     "func_8007FC48(player, extra, ANIM_STATUS(212, true)): sharedFunc_800CDAA8_0_s02.h:1304",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 110.0,
+    "state": 123,
+    "status": -1,
+    "form": "fb94",
+    "order": 9,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:3109",
+     "state 123 = PlayerState_Unk123 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1097",
+     "func_8007FB94(player, extra, ANIM_STATUS(199, true)): sharedFunc_800CDAA8_0_s02.h:1097",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 162.0,
+    "state": 152,
+    "status": -1,
+    "form": "fc48",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2869",
+     "state 152 = PlayerState_Unk152 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1341",
+     "func_8007FC48(player, extra, ANIM_STATUS(213, true)): sharedFunc_800CDAA8_0_s02.h:1341",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 199.0,
+    "state": 188,
+    "status": -1,
+    "form": "fb94",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2889",
+     "state 188 = PlayerState_Unk188 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1741",
+     "func_8007FB94(player, extra, ANIM_STATUS(231, true)): sharedFunc_800CDAA8_0_s02.h:1741",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 310.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2933",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 431.0,
+    "state": 53,
+    "status": 4,
+    "form": "direct",
+    "order": 6,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2987",
+     "state 53 = PlayerState_WalkForward (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
+     "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
+     "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
+    ]
+   },
+   {
+    "at": 454.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 7,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2997",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "2",
+    "line": 2784,
+    "chara": "&NPC_CHARA(0)",
+    "state": 1
+   },
+   {
+    "case": "5",
+    "line": 2799,
+    "chara": "&NPC_CHARA(0)",
+    "state": 4
+   },
+   {
+    "case": "12",
+    "line": 2834,
+    "chara": "&NPC_CHARA(0)",
+    "state": 8
+   },
+   {
+    "case": "27",
+    "line": 2925,
+    "chara": "&NPC_CHARA(0)",
+    "state": 3
+   },
+   {
+    "case": "46",
+    "line": 3046,
+    "chara": "&NPC_CHARA(1)",
+    "state": 14
+   },
+   {
+    "case": "48",
+    "line": 3056,
+    "chara": "&NPC_CHARA(0)",
+    "state": 6
+   },
+   {
+    "case": "50",
+    "line": 3066,
+    "chara": "&NPC_CHARA(0)",
+    "state": 9
+   },
+   {
+    "case": "50",
+    "line": 3067,
+    "chara": "&NPC_CHARA(1)",
+    "state": 12
+   },
+   {
+    "case": "54",
+    "line": 3086,
+    "chara": "&NPC_CHARA(1)",
+    "state": 13
+   },
+   {
+    "case": "56",
+    "line": 3096,
+    "chara": "&NPC_CHARA(0)",
+    "state": 7
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "AMUSE2B": {
+  "overlay": "MAP6_S04",
+  "driver": "func_800E3EF4",
+  "file": "map6_s04_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2783",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 30.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 8,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:3065",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 39.0,
+    "state": 149,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2812",
+     "state 149 = PlayerState_Unk149 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1295",
+     "func_8007FB94(player, extra, ANIM_STATUS(212, false)): sharedFunc_800CDAA8_0_s02.h:1295",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 104.0,
+    "state": 150,
+    "status": -1,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2848",
+     "state 150 = PlayerState_Unk150 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1304",
+     "func_8007FC48(player, extra, ANIM_STATUS(212, true)): sharedFunc_800CDAA8_0_s02.h:1304",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 110.0,
+    "state": 123,
+    "status": -1,
+    "form": "fb94",
+    "order": 9,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:3109",
+     "state 123 = PlayerState_Unk123 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1097",
+     "func_8007FB94(player, extra, ANIM_STATUS(199, true)): sharedFunc_800CDAA8_0_s02.h:1097",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 162.0,
+    "state": 152,
+    "status": -1,
+    "form": "fc48",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2869",
+     "state 152 = PlayerState_Unk152 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1341",
+     "func_8007FC48(player, extra, ANIM_STATUS(213, true)): sharedFunc_800CDAA8_0_s02.h:1341",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 199.0,
+    "state": 188,
+    "status": -1,
+    "form": "fb94",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2889",
+     "state 188 = PlayerState_Unk188 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1741",
+     "func_8007FB94(player, extra, ANIM_STATUS(231, true)): sharedFunc_800CDAA8_0_s02.h:1741",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 310.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2933",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 431.0,
+    "state": 53,
+    "status": 4,
+    "form": "direct",
+    "order": 6,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2987",
+     "state 53 = PlayerState_WalkForward (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
+     "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
+     "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
+    ]
+   },
+   {
+    "at": 454.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 7,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2997",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "2",
+    "line": 2784,
+    "chara": "&NPC_CHARA(0)",
+    "state": 1
+   },
+   {
+    "case": "5",
+    "line": 2799,
+    "chara": "&NPC_CHARA(0)",
+    "state": 4
+   },
+   {
+    "case": "12",
+    "line": 2834,
+    "chara": "&NPC_CHARA(0)",
+    "state": 8
+   },
+   {
+    "case": "27",
+    "line": 2925,
+    "chara": "&NPC_CHARA(0)",
+    "state": 3
+   },
+   {
+    "case": "46",
+    "line": 3046,
+    "chara": "&NPC_CHARA(1)",
+    "state": 14
+   },
+   {
+    "case": "48",
+    "line": 3056,
+    "chara": "&NPC_CHARA(0)",
+    "state": 6
+   },
+   {
+    "case": "50",
+    "line": 3066,
+    "chara": "&NPC_CHARA(0)",
+    "state": 9
+   },
+   {
+    "case": "50",
+    "line": 3067,
+    "chara": "&NPC_CHARA(1)",
+    "state": 12
+   },
+   {
+    "case": "54",
+    "line": 3086,
+    "chara": "&NPC_CHARA(1)",
+    "state": 13
+   },
+   {
+    "case": "56",
+    "line": 3096,
+    "chara": "&NPC_CHARA(0)",
+    "state": 7
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "AQRM": {
+  "overlay": "MAP4_S01",
+  "driver": "func_800D2F74",
+  "file": "map4_s01_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 121,
+    "status": -1,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:703",
+     "state 121 = PlayerState_Unk121 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:908",
+     "func_8007FB94(player, extra, ANIM_STATUS(198, true)): sharedFunc_800CDAA8_0_s02.h:908",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 71.0,
+    "state": 53,
+    "status": 4,
+    "form": "direct",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:730",
+     "state 53 = PlayerState_WalkForward (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
+     "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
+     "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
+    ]
+   },
+   {
+    "at": 93.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:742",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "AQSH1": {
+  "overlay": "MAP4_S01",
+  "driver": "func_800D2408",
+  "file": "map4_s01_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:382",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 0.0,
+    "state": 118,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:416",
+     "state 118 = PlayerState_Unk118 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:882",
+     "func_8007FB94(player, extra, ANIM_STATUS(197, false)): sharedFunc_800CDAA8_0_s02.h:882",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 28.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:447",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 56.0,
+    "state": 72,
+    "status": -1,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:513",
+     "state 72 = PlayerState_Unk72 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:768",
+     "func_8007FB94(player, extra, ANIM_STATUS(170, false)): sharedFunc_800CDAA8_0_s02.h:768",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 83.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:528",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 83.0,
+    "state": 140,
+    "status": -1,
+    "form": "fc48",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:541",
+     "state 140 = PlayerState_Unk140 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1204",
+     "func_8007FC48(player, extra, ANIM_STATUS(207, true)): sharedFunc_800CDAA8_0_s02.h:1204",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 121.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 6,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:568",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 121.0,
+    "state": 130,
+    "status": -1,
+    "form": "fc48",
+    "order": 7,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:580",
+     "state 130 = PlayerState_Unk130 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:965",
+     "func_8007FC48(player, extra, ANIM_STATUS(203, true)): sharedFunc_800CDAA8_0_s02.h:965",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "8",
+    "line": 428,
+    "chara": "cybilChara",
+    "state": 5
+   },
+   {
+    "case": "12",
+    "line": 448,
+    "chara": "cybilChara",
+    "state": 1
+   },
+   {
+    "case": "14",
+    "line": 459,
+    "chara": "cybilChara",
+    "state": 5
+   },
+   {
+    "case": "25",
+    "line": 514,
+    "chara": "cybilChara",
+    "state": 1
+   },
+   {
+    "case": "28",
+    "line": 529,
+    "chara": "cybilChara",
+    "state": 5
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "CAFE": {
+  "overlay": "MAP0_S01",
+  "driver": "MapEvent_CafeCutscene",
+  "file": "map0_s01_events.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 77,
+    "status": 97,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:189",
+     "state 77 = PlayerState_Unk77 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1001",
+     "func_8007FC48(player, extra, 352): sharedFunc_800CDAA8_0_s02.h:1001",
+     "map-table row {status 0x6160, status_2 352}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x60 + 1 (func_8007FC48) = 97 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 26.0,
+    "state": 78,
+    "status": 99,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:221",
+     "state 78 = PlayerState_Unk78 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1009",
+     "func_8007FC48(player, extra, 353): sharedFunc_800CDAA8_0_s02.h:1009",
+     "map-table row {status 0x6362, status_2 353}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x62 + 1 (func_8007FC48) = 99 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 38.0,
+    "state": 110,
+    "status": 110,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:256",
+     "state 110 = PlayerState_Unk110 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1062",
+     "func_8007FB94(player, extra, 386): sharedFunc_800CDAA8_0_s02.h:1062",
+     "map-table row {status 0x6F6E, status_2 386}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x6E = 110 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 140.0,
+    "state": 93,
+    "status": 108,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:287",
+     "state 93 = PlayerState_Unk93 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1053",
+     "func_8007FB94(player, extra, 367): sharedFunc_800CDAA8_0_s02.h:1053",
+     "map-table row {status 0x6D6C, status_2 367}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x6C = 108 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 152.0,
+    "state": 53,
+    "status": 4,
+    "form": "direct",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:295",
+     "state 53 = PlayerState_WalkForward (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
+     "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
+     "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
+    ]
+   },
+   {
+    "at": 173.0,
+    "state": 71,
+    "status": 93,
+    "form": "fc48",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:315",
+     "state 71 = PlayerState_Unk71 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:580",
+     "func_8007FC48(player, extra, ANIM_STATUS(171, true)): sharedFunc_800CDAA8_0_s02.h:580",
+     "map-table row {status 0x5D5C, status_2 343}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x5C + 1 (func_8007FC48) = 93 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 184.0,
+    "state": 51,
+    "status": 113,
+    "form": "fc48",
+    "order": 6,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:324",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "map-table row {status 0x7170, status_2 400}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x70 + 1 (func_8007FC48) = 113 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 251.0,
+    "state": 76,
+    "status": 95,
+    "form": "fc48",
+    "order": 7,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:380",
+     "state 76 = PlayerState_Unk76 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:982",
+     "func_8007FC48(player, extra, 351): sharedFunc_800CDAA8_0_s02.h:982",
+     "map-table row {status 0x5F5E, status_2 351}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x5E + 1 (func_8007FC48) = 95 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 296.0,
+    "state": 51,
+    "status": 113,
+    "form": "fc48",
+    "order": 8,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:401",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "map-table row {status 0x7170, status_2 400}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x70 + 1 (func_8007FC48) = 113 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 297.0,
+    "state": 90,
+    "status": 115,
+    "form": "fc48",
+    "order": 9,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:410",
+     "state 90 = PlayerState_Unk90 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1026",
+     "func_8007FC48(player, extra, 344): sharedFunc_800CDAA8_0_s02.h:1026",
+     "map-table row {status 0x7372, status_2 344}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x72 + 1 (func_8007FC48) = 115 (player_control.c:8828-8848)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "13",
+    "line": 255,
+    "chara": "&cybilChara",
+    "state": 10
+   },
+   {
+    "case": "13",
+    "line": 264,
+    "chara": "&cybilChara",
+    "state": 11
+   },
+   {
+    "case": "22",
+    "line": 304,
+    "chara": "&cybilChara",
+    "state": 7
+   },
+   {
+    "case": "26",
+    "line": 325,
+    "chara": "&cybilChara",
+    "state": 8
+   },
+   {
+    "case": "28",
+    "line": 336,
+    "chara": "&cybilChara",
+    "state": 5
+   },
+   {
+    "case": "32",
+    "line": 352,
+    "chara": "&cybilChara",
+    "state": 1
+   },
+   {
+    "case": "34",
+    "line": 360,
+    "chara": "&cybilChara",
+    "state": 6
+   },
+   {
+    "case": "38",
+    "line": 379,
+    "chara": "&cybilChara",
+    "state": 9
+   },
+   {
+    "case": "41",
+    "line": 393,
+    "chara": "g_SysWork.npcs",
+    "state": 5
+   },
+   {
+    "case": "45",
+    "line": 411,
+    "chara": "&cybilChara",
+    "state": 1
+   }
+  ],
+  "notes": [],
+  "mapAnm": {
+   "name": "HB_M0S01.ANM",
+   "baseKf": 676
+  }
+ },
+ "CAFE2": {
+  "overlay": "MAP0_S01",
+  "driver": "MapEvent_AirScreamerIntroCutscene",
+  "file": "map0_s01_events.c",
+  "rows": [
+   {
+    "at": 26.0,
+    "state": 91,
+    "status": 104,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:615",
+     "state 91 = PlayerState_Unk91 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1036",
+     "func_8007FB94(player, extra, 365): sharedFunc_800CDAA8_0_s02.h:1036",
+     "map-table row {status 0x6968, status_2 365}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x68 = 104 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 37.0,
+    "state": 92,
+    "status": 106,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:639",
+     "state 92 = PlayerState_Unk92 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1045",
+     "func_8007FB94(player, extra, 366): sharedFunc_800CDAA8_0_s02.h:1045",
+     "map-table row {status 0x6B6A, status_2 366}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x6A = 106 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 52.0,
+    "state": 53,
+    "status": 4,
+    "form": "direct",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:659",
+     "state 53 = PlayerState_WalkForward (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
+     "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
+     "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
+    ]
+   },
+   {
+    "at": 75.0,
+    "state": 89,
+    "status": 103,
+    "form": "fc48",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map0_s01/map0_s01_events.c:671",
+     "state 89 = PlayerState_Unk89 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1017",
+     "func_8007FC48(player, extra, 363): sharedFunc_800CDAA8_0_s02.h:1017",
+     "map-table row {status 0x6766, status_2 363}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x66 + 1 (func_8007FC48) = 103 (player_control.c:8828-8848)"
+    ]
+   }
+  ],
+  "npcSetStates": [],
+  "notes": [],
+  "mapAnm": {
+   "name": "HB_M0S01.ANM",
+   "baseKf": 676
+  }
+ },
+ "CHRC": {
+  "overlay": "MAP2_S01",
+  "driver": "func_800CED88",
+  "file": "map2_s01_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": 83,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map2_s01/map2_s01_2.c:232",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "map-table row {status 0x5352, status_2 400}: src/maps/map2_s01/map2_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x52 + 1 (func_8007FC48) = 83 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 0.0,
+    "state": 113,
+    "status": 80,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map2_s01/map2_s01_2.c:259",
+     "state 113 = PlayerState_Unk113 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1079",
+     "func_8007FB94(player, extra, ANIM_STATUS(194, true)): sharedFunc_800CDAA8_0_s02.h:1079",
+     "map-table row {status 0x5150, status_2 389}: src/maps/map2_s01/map2_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x50 = 80 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 180.0,
+    "state": 111,
+    "status": 78,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map2_s01/map2_s01_2.c:394",
+     "state 111 = PlayerState_Unk111 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1070",
+     "func_8007FB94(player, extra, ANIM_STATUS(193, true)): sharedFunc_800CDAA8_0_s02.h:1070",
+     "map-table row {status 0x4F4E, status_2 387}: src/maps/map2_s01/map2_s01_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x4E = 78 (player_control.c:8828-8848)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "0",
+    "line": 233,
+    "chara": "&dahliaChara",
+    "state": 0
+   },
+   {
+    "case": "10",
+    "line": 304,
+    "chara": "&dahliaChara",
+    "state": 9
+   },
+   {
+    "case": "14",
+    "line": 322,
+    "chara": "&dahliaChara",
+    "state": 10
+   },
+   {
+    "case": "18",
+    "line": 336,
+    "chara": "&dahliaChara",
+    "state": 8
+   },
+   {
+    "case": "21",
+    "line": 373,
+    "chara": "&dahliaChara",
+    "state": 1
+   }
+  ],
+  "notes": [],
+  "mapAnm": {
+   "name": "HB_M2S01.ANM",
+   "baseKf": 676
+  }
+ },
+ "DRIVR": {
+  "overlay": "MAP7_S01",
+  "driver": "func_800DAE00",
+  "file": "map7_s01_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 148,
+    "status": -1,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s01/map7_s01_2.c:1679",
+     "state 148 = PlayerState_Unk148 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1285",
+     "func_8007FB94(player, extra, ANIM_STATUS(211, true)): sharedFunc_800CDAA8_0_s02.h:1285",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "DWSTWY": {
+  "overlay": "MAP3_S02",
+  "driver": "func_800D0608",
+  "file": "map3_s02_2.c",
+  "rows": [],
+  "npcSetStates": [
+   {
+    "case": "1",
+    "line": 337,
+    "chara": "&NPC_CHARA(0)",
+    "state": 2
+   }
+  ],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "ENDAA": {
+  "overlay": "MAP7_S03",
+  "driver": "func_800E62CC",
+  "file": "map7_s03_3.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 182,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6621",
+     "state 182 = PlayerState_Unk182 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1696",
+     "func_8007FC48(player, extra, ANIM_STATUS(228, true)): sharedFunc_800CDAA8_0_s02.h:1696",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 175.0,
+    "state": 183,
+    "status": -1,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6656",
+     "state 183 = PlayerState_Unk183 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1704",
+     "func_8007FC48(player, extra, ANIM_STATUS(229, false)): sharedFunc_800CDAA8_0_s02.h:1704",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 314.0,
+    "state": 174,
+    "status": -1,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6712",
+     "state 174 = PlayerState_Unk174 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1614",
+     "func_8007FC48(player, extra, ANIM_STATUS(224, true)): sharedFunc_800CDAA8_0_s02.h:1614",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 600.0,
+    "state": 179,
+    "status": -1,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6760",
+     "state 179 = PlayerState_Unk179 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1659",
+     "func_8007FB94(player, extra, ANIM_STATUS(227, false)): sharedFunc_800CDAA8_0_s02.h:1670",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 653.0,
+    "state": 180,
+    "status": -1,
+    "form": "fb94",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6791",
+     "state 180 = PlayerState_Unk180 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1678",
+     "func_8007FB94(player, extra, ANIM_STATUS(227, true)): sharedFunc_800CDAA8_0_s02.h:1679",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 752.0,
+    "state": 180,
+    "status": -1,
+    "form": "fb94",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6820",
+     "state 180 = PlayerState_Unk180 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1678",
+     "func_8007FB94(player, extra, ANIM_STATUS(227, true)): sharedFunc_800CDAA8_0_s02.h:1679",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 843.0,
+    "state": 181,
+    "status": -1,
+    "form": "fc48",
+    "order": 6,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6831",
+     "state 181 = PlayerState_Unk181 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1687",
+     "func_8007FC48(player, extra, ANIM_STATUS(228, false)): sharedFunc_800CDAA8_0_s02.h:1688",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "9",
+    "line": 6685,
+    "chara": "&NPC_CHARA(5)",
+    "state": 6
+   },
+   {
+    "case": "11",
+    "line": 6713,
+    "chara": "&NPC_CHARA(5)",
+    "state": 7
+   },
+   {
+    "case": "13",
+    "line": 6727,
+    "chara": "&NPC_CHARA(5)",
+    "state": 2
+   },
+   {
+    "case": "17",
+    "line": 6746,
+    "chara": "&NPC_CHARA(5)",
+    "state": 3
+   },
+   {
+    "case": "21",
+    "line": 6774,
+    "chara": "&NPC_CHARA(5)",
+    "state": 4
+   },
+   {
+    "case": "27",
+    "line": 6799,
+    "chara": "&NPC_CHARA(5)",
+    "state": 8
+   },
+   {
+    "case": "29",
+    "line": 6821,
+    "chara": "&NPC_CHARA(5)",
+    "state": 9
+   },
+   {
+    "case": "34",
+    "line": 6859,
+    "chara": "g_SysWork.npcs",
+    "state": 26
+   },
+   {
+    "case": "36",
+    "line": 6877,
+    "chara": "g_SysWork.npcs",
+    "state": 25
+   },
+   {
+    "case": "39",
+    "line": 6910,
+    "chara": "&NPC_CHARA(3)",
+    "state": 21
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "ENDAB": {
+  "overlay": "MAP7_S03",
+  "driver": "func_800E787C",
+  "file": "map7_s03_3.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "ENDBA": {
+  "overlay": "MAP7_S03",
+  "driver": "func_800E62CC",
+  "file": "map7_s03_3.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 182,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6621",
+     "state 182 = PlayerState_Unk182 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1696",
+     "func_8007FC48(player, extra, ANIM_STATUS(228, true)): sharedFunc_800CDAA8_0_s02.h:1696",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 175.0,
+    "state": 183,
+    "status": -1,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6656",
+     "state 183 = PlayerState_Unk183 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1704",
+     "func_8007FC48(player, extra, ANIM_STATUS(229, false)): sharedFunc_800CDAA8_0_s02.h:1704",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 314.0,
+    "state": 174,
+    "status": -1,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6712",
+     "state 174 = PlayerState_Unk174 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1614",
+     "func_8007FC48(player, extra, ANIM_STATUS(224, true)): sharedFunc_800CDAA8_0_s02.h:1614",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 600.0,
+    "state": 179,
+    "status": -1,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6760",
+     "state 179 = PlayerState_Unk179 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1659",
+     "func_8007FB94(player, extra, ANIM_STATUS(227, false)): sharedFunc_800CDAA8_0_s02.h:1670",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 653.0,
+    "state": 180,
+    "status": -1,
+    "form": "fb94",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6791",
+     "state 180 = PlayerState_Unk180 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1678",
+     "func_8007FB94(player, extra, ANIM_STATUS(227, true)): sharedFunc_800CDAA8_0_s02.h:1679",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 752.0,
+    "state": 180,
+    "status": -1,
+    "form": "fb94",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6820",
+     "state 180 = PlayerState_Unk180 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1678",
+     "func_8007FB94(player, extra, ANIM_STATUS(227, true)): sharedFunc_800CDAA8_0_s02.h:1679",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 843.0,
+    "state": 181,
+    "status": -1,
+    "form": "fc48",
+    "order": 6,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:6831",
+     "state 181 = PlayerState_Unk181 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1687",
+     "func_8007FC48(player, extra, ANIM_STATUS(228, false)): sharedFunc_800CDAA8_0_s02.h:1688",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "9",
+    "line": 6685,
+    "chara": "&NPC_CHARA(5)",
+    "state": 6
+   },
+   {
+    "case": "11",
+    "line": 6713,
+    "chara": "&NPC_CHARA(5)",
+    "state": 7
+   },
+   {
+    "case": "13",
+    "line": 6727,
+    "chara": "&NPC_CHARA(5)",
+    "state": 2
+   },
+   {
+    "case": "17",
+    "line": 6746,
+    "chara": "&NPC_CHARA(5)",
+    "state": 3
+   },
+   {
+    "case": "21",
+    "line": 6774,
+    "chara": "&NPC_CHARA(5)",
+    "state": 4
+   },
+   {
+    "case": "27",
+    "line": 6799,
+    "chara": "&NPC_CHARA(5)",
+    "state": 8
+   },
+   {
+    "case": "29",
+    "line": 6821,
+    "chara": "&NPC_CHARA(5)",
+    "state": 9
+   },
+   {
+    "case": "34",
+    "line": 6859,
+    "chara": "g_SysWork.npcs",
+    "state": 26
+   },
+   {
+    "case": "36",
+    "line": 6877,
+    "chara": "g_SysWork.npcs",
+    "state": 25
+   },
+   {
+    "case": "39",
+    "line": 6910,
+    "chara": "&NPC_CHARA(3)",
+    "state": 21
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "ENDBB": {
+  "overlay": "MAP7_S03",
+  "driver": "func_800E86BC",
+  "file": "map7_s03_3.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 176,
+    "status": -1,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:7687",
+     "state 176 = PlayerState_Unk176 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1622",
+     "func_8007FB94(player, extra, ANIM_STATUS(225, true)): sharedFunc_800CDAA8_0_s02.h:1624",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:7729",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 161.0,
+    "state": 176,
+    "status": -1,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:7764",
+     "state 176 = PlayerState_Unk176 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1622",
+     "func_8007FB94(player, extra, ANIM_STATUS(225, true)): sharedFunc_800CDAA8_0_s02.h:1624",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "4",
+    "line": 7732,
+    "chara": "&NPC_CHARA(5)",
+    "state": 11
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "ENDC": {
+  "overlay": "MAP7_S03",
+  "driver": "func_800E7380",
+  "file": "map7_s03_3.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "GARAGE1": {
+  "overlay": "MAP5_S03",
+  "driver": "func_800D1AF8",
+  "file": "map5_s03_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 159,
+    "status": 99,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map5_s03/map5_s03_2.c:414",
+     "state 159 = PlayerState_Unk159 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1423",
+     "func_8007FC48(player, extra, ANIM_STATUS(217, false)): sharedFunc_800CDAA8_0_s02.h:1423",
+     "map-table row {status 0x6362, status_2 434}: src/maps/map5_s03/map5_s03_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x62 + 1 (func_8007FC48) = 99 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 38.0,
+    "state": 169,
+    "status": 100,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map5_s03/map5_s03_2.c:451",
+     "state 169 = PlayerState_Unk169 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1455",
+     "func_8007FB94(player, extra, ANIM_STATUS(222, false)): sharedFunc_800CDAA8_0_s02.h:1466",
+     "map-table row {status 0x6564, status_2 444}: src/maps/map5_s03/map5_s03_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x64 = 100 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 75.0,
+    "state": 51,
+    "status": 97,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map5_s03/map5_s03_2.c:460",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "map-table row {status 0x6160, status_2 400}: src/maps/map5_s03/map5_s03_anim_info.c (g_MapHeaderTable_38)",
+     "anim.status (u8) = 0x60 + 1 (func_8007FC48) = 97 (player_control.c:8828-8848)"
+    ]
+   },
+   {
+    "at": 78.0,
+    "state": 72,
+    "status": -1,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map5_s03/map5_s03_2.c:483",
+     "state 72 = PlayerState_Unk72 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:768",
+     "func_8007FB94(player, extra, ANIM_STATUS(170, false)): sharedFunc_800CDAA8_0_s02.h:768",
+     "UNRESOLVED: no row with status_2 == 340 in the map table (the engine's no-match: NO write)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "17",
+    "line": 452,
+    "chara": "&NPC_CHARA(0)",
+    "state": 15
+   },
+   {
+    "case": "19",
+    "line": 461,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "25",
+    "line": 491,
+    "chara": "&NPC_CHARA(0)",
+    "state": 1
+   }
+  ],
+  "notes": [],
+  "mapAnm": {
+   "name": "HB_M5S03.ANM",
+   "baseKf": 676
+  }
+ },
+ "HALLWAY": {
+  "overlay": "MAP7_S02",
+  "driver": "func_800DF21C",
+  "file": "map7_s02_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s02/map7_s02_2.c:2143",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "1",
+    "line": 2141,
+    "chara": "&NPC_CHARA(0)",
+    "state": 6
+   },
+   {
+    "case": "1",
+    "line": 2142,
+    "chara": "&NPC_CHARA(1)",
+    "state": 25
+   },
+   {
+    "case": "4",
+    "line": 2161,
+    "chara": "&NPC_CHARA(0)",
+    "state": 8
+   },
+   {
+    "case": "4",
+    "line": 2162,
+    "chara": "&NPC_CHARA(1)",
+    "state": 27
+   },
+   {
+    "case": "7",
+    "line": 2176,
+    "chara": "&NPC_CHARA(0)",
+    "state": 10
+   },
+   {
+    "case": "7",
+    "line": 2177,
+    "chara": "&NPC_CHARA(1)",
+    "state": 12
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "HIDDEN1": {
+  "overlay": "MAP7_S02",
+  "driver": "func_800DE1FC",
+  "file": "map7_s02_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s02/map7_s02_2.c:1855",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "1",
+    "line": 1850,
+    "chara": "&NPC_CHARA(1)",
+    "state": 5
+   },
+   {
+    "case": "1",
+    "line": 1851,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "1",
+    "line": 1852,
+    "chara": "&NPC_CHARA(2)",
+    "state": 0
+   },
+   {
+    "case": "1",
+    "line": 1853,
+    "chara": "&NPC_CHARA(3)",
+    "state": 0
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "HP1F03": {
+  "overlay": "MAP3_S00",
+  "driver": "func_800D0CF8",
+  "file": "map3_s00_2.c",
+  "rows": [
+   {
+    "at": 25.0,
+    "state": 115,
+    "status": -1,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map3_s00/map3_s00_2.c:215",
+     "state 115 = PlayerState_Unk115 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:865",
+     "func_8007FB94(player, extra, ANIM_STATUS(195, true)): sharedFunc_800CDAA8_0_s02.h:865",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 110.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map3_s00/map3_s00_2.c:284",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 182.0,
+    "state": 72,
+    "status": -1,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map3_s00/map3_s00_2.c:361",
+     "state 72 = PlayerState_Unk72 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:768",
+     "func_8007FB94(player, extra, ANIM_STATUS(170, false)): sharedFunc_800CDAA8_0_s02.h:768",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 220.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map3_s00/map3_s00_2.c:382",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "1",
+    "line": 172,
+    "chara": "g_SysWork.npcs",
+    "state": 6
+   },
+   {
+    "case": "6",
+    "line": 214,
+    "chara": "&NPC_CHARA(0)",
+    "state": 7
+   },
+   {
+    "case": "12",
+    "line": 264,
+    "chara": "&NPC_CHARA(0)",
+    "state": 8
+   },
+   {
+    "case": "15",
+    "line": 285,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "21",
+    "line": 310,
+    "chara": "g_SysWork.npcs",
+    "state": 9
+   },
+   {
+    "case": "24",
+    "line": 341,
+    "chara": "&NPC_CHARA(0)",
+    "state": 1
+   },
+   {
+    "case": "28",
+    "line": 381,
+    "chara": "&NPC_CHARA(0)",
+    "state": 10
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "HSPTL2": {
+  "overlay": "MAP3_S06",
+  "driver": "func_800D0C14",
+  "file": "map3_s06_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 117,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map3_s06/map3_s06_2.c:166",
+     "state 117 = PlayerState_Unk117 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1088",
+     "func_8007FC48(player, extra, ANIM_STATUS(196, true)): sharedFunc_800CDAA8_0_s02.h:1088",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 60.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map3_s06/map3_s06_2.c:256",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 194.0,
+    "state": 111,
+    "status": -1,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map3_s06/map3_s06_2.c:318",
+     "state 111 = PlayerState_Unk111 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1070",
+     "func_8007FB94(player, extra, ANIM_STATUS(193, true)): sharedFunc_800CDAA8_0_s02.h:1070",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "11",
+    "line": 239,
+    "chara": "&NPC_CHARA(0)",
+    "state": 11
+   },
+   {
+    "case": "15",
+    "line": 257,
+    "chara": "&NPC_CHARA(0)",
+    "state": 0
+   },
+   {
+    "case": "19",
+    "line": 275,
+    "chara": "&NPC_CHARA(0)",
+    "state": 9
+   },
+   {
+    "case": "21",
+    "line": 289,
+    "chara": "&NPC_CHARA(0)",
+    "state": 10
+   },
+   {
+    "case": "23",
+    "line": 300,
+    "chara": "&NPC_CHARA(0)",
+    "state": 0
+   },
+   {
+    "case": "25",
+    "line": 310,
+    "chara": "&NPC_CHARA(0)",
+    "state": 11
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "HSPTL3": {
+  "overlay": "MAP3_S04",
+  "driver": "func_800D2668",
+  "file": "map3_s04_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map3_s04/map3_s04_2.c:312",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 22.0,
+    "state": 125,
+    "status": -1,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map3_s04/map3_s04_2.c:379",
+     "state 125 = PlayerState_Unk125 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:939",
+     "func_8007FC48(player, extra, ANIM_STATUS(201, false)): sharedFunc_800CDAA8_0_s02.h:939",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "1",
+    "line": 311,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "4",
+    "line": 324,
+    "chara": "g_SysWork.npcs",
+    "state": 6
+   },
+   {
+    "case": "6",
+    "line": 335,
+    "chara": "&NPC_CHARA(0)",
+    "state": 7
+   },
+   {
+    "case": "17",
+    "line": 380,
+    "chara": "&NPC_CHARA(0)",
+    "state": 8
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "HSPTL4": {
+  "overlay": "MAP4_S04",
+  "driver": "func_800D1910",
+  "file": "map4_s04_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 117,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map4_s04/map4_s04_2.c:332",
+     "state 117 = PlayerState_Unk117 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1088",
+     "func_8007FC48(player, extra, ANIM_STATUS(196, true)): sharedFunc_800CDAA8_0_s02.h:1088",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 24.0,
+    "state": 135,
+    "status": -1,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map4_s04/map4_s04_2.c:371",
+     "state 135 = PlayerState_Unk135 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1153",
+     "func_8007FC48(player, extra, ANIM_STATUS(205, false)): sharedFunc_800CDAA8_0_s02.h:1153",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "1",
+    "line": 342,
+    "chara": "&NPC_CHARA(0)",
+    "state": 9
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "HSPTL5": {
+  "overlay": "MAP4_S04",
+  "driver": "func_800D23E4",
+  "file": "map4_s04_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map4_s04/map4_s04_2.c:493",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 32.0,
+    "state": 134,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map4_s04/map4_s04_2.c:526",
+     "state 134 = PlayerState_Unk134 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1131",
+     "func_8007FB94(player, extra, ANIM_STATUS(204, true)): sharedFunc_800CDAA8_0_s02.h:1131",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 32.0,
+    "state": 134,
+    "status": -1,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map4_s04/map4_s04_2.c:536",
+     "state 134 = PlayerState_Unk134 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1131",
+     "func_8007FB94(player, extra, ANIM_STATUS(204, true)): sharedFunc_800CDAA8_0_s02.h:1131",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 54.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map4_s04/map4_s04_2.c:542",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 126.0,
+    "state": 53,
+    "status": 4,
+    "form": "direct",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map4_s04/map4_s04_2.c:596",
+     "state 53 = PlayerState_WalkForward (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
+     "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
+     "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
+    ]
+   },
+   {
+    "at": 151.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map4_s04/map4_s04_2.c:606",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "1",
+    "line": 492,
+    "chara": "&NPC_CHARA(0)",
+    "state": 11
+   },
+   {
+    "case": "6",
+    "line": 516,
+    "chara": "&NPC_CHARA(0)",
+    "state": 12
+   },
+   {
+    "case": "9",
+    "line": 543,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "17",
+    "line": 581,
+    "chara": "&NPC_CHARA(0)",
+    "state": 13
+   },
+   {
+    "case": "20",
+    "line": 597,
+    "chara": "&NPC_CHARA(0)",
+    "state": 21
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "HSPTL6": {
+  "overlay": "MAP7_S00",
+  "driver": "func_800D0B64",
+  "file": "map7_s00_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 135,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s00/map7_s00_2.c:179",
+     "state 135 = PlayerState_Unk135 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1153",
+     "func_8007FC48(player, extra, ANIM_STATUS(205, false)): sharedFunc_800CDAA8_0_s02.h:1153",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 44.0,
+    "state": 136,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map7_s00/map7_s00_2.c:201",
+     "state 136 = PlayerState_Unk136 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1163",
+     "func_8007FB94(player, extra, ANIM_STATUS(205, true)): sharedFunc_800CDAA8_0_s02.h:1163",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 65.0,
+    "state": 137,
+    "status": -1,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map7_s00/map7_s00_2.c:226",
+     "state 137 = PlayerState_Unk137 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1173",
+     "func_8007FB94(player, extra, ANIM_STATUS(206, false)): sharedFunc_800CDAA8_0_s02.h:1173",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 65.0,
+    "state": 138,
+    "status": -1,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map7_s00/map7_s00_2.c:238",
+     "state 138 = PlayerState_Unk138 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1183",
+     "func_8007FB94(player, extra, ANIM_STATUS(206, true)): sharedFunc_800CDAA8_0_s02.h:1183",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 81.0,
+    "state": 139,
+    "status": -1,
+    "form": "fc48",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map7_s00/map7_s00_2.c:249",
+     "state 139 = PlayerState_Unk139 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1194",
+     "func_8007FC48(player, extra, ANIM_STATUS(207, false)): sharedFunc_800CDAA8_0_s02.h:1194",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 105.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map7_s00/map7_s00_2.c:280",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "3",
+    "line": 180,
+    "chara": "&lisaChara",
+    "state": 9
+   },
+   {
+    "case": "6",
+    "line": 192,
+    "chara": "&lisaChara",
+    "state": 14
+   },
+   {
+    "case": "11",
+    "line": 215,
+    "chara": "&lisaChara",
+    "state": 15
+   },
+   {
+    "case": "16",
+    "line": 239,
+    "chara": "&lisaChara",
+    "state": 16
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "KITCHEN1": {
+  "overlay": "MAP7_S02",
+  "driver": "func_800DD2D4",
+  "file": "map7_s02_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 144,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s02/map7_s02_2.c:1480",
+     "state 144 = PlayerState_Unk144 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1246",
+     "func_8007FC48(player, extra, ANIM_STATUS(209, true)): sharedFunc_800CDAA8_0_s02.h:1246",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "LAST12": {
+  "overlay": "MAP7_S03",
+  "driver": "func_800E3390",
+  "file": "map7_s03_3.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "LAST3": {
+  "overlay": "MAP7_S03",
+  "driver": "func_800E4714",
+  "file": "map7_s03_3.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "LAST4": {
+  "overlay": "MAP7_S03",
+  "driver": "func_800E514C",
+  "file": "map7_s03_3.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "LAST5": {
+  "overlay": "MAP7_S03",
+  "driver": "func_800E4714",
+  "file": "map7_s03_3.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "LOCKER": {
+  "overlay": "MAP1_S01",
+  "driver": "func_800D87C0",
+  "file": "map1_s01.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 85,
+    "status": -1,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map1_s01/map1_s01.c:871",
+     "state 85 = PlayerState_Unk85 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:633",
+     "func_8007FB94(player, extra, ANIM_STATUS(180, true)): sharedFunc_800CDAA8_0_s02.h:633",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 8.0,
+    "state": 122,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map1_s01/map1_s01.c:899",
+     "state 122 = PlayerState_Unk122 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:917",
+     "func_8007FB94(player, extra, ANIM_STATUS(199, false)): sharedFunc_800CDAA8_0_s02.h:918",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "LOOKAR": {
+  "overlay": "MAP6_S04",
+  "driver": "func_800E558C",
+  "file": "map6_s04_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 53,
+    "status": 4,
+    "form": "direct",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:3312",
+     "state 53 = PlayerState_WalkForward (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
+     "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
+     "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
+    ]
+   },
+   {
+    "at": 22.0,
+    "state": 70,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:3324",
+     "state 70 = PlayerState_Unk70 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:569",
+     "func_8007FB94(player, extra, ANIM_STATUS(171, false)): sharedFunc_800CDAA8_0_s02.h:569",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "NURSE1": {
+  "overlay": "MAP7_S01",
+  "driver": "func_800D725C",
+  "file": "map7_s01_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s01/map7_s01_2.c:254",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 20.0,
+    "state": 72,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map7_s01/map7_s01_2.c:280",
+     "state 72 = PlayerState_Unk72 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:768",
+     "func_8007FB94(player, extra, ANIM_STATUS(170, false)): sharedFunc_800CDAA8_0_s02.h:768",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 20.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map7_s01/map7_s01_2.c:294",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 97.0,
+    "state": 155,
+    "status": -1,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map7_s01/map7_s01_2.c:325",
+     "state 155 = PlayerState_Unk155 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1379",
+     "func_8007FB94(player, extra, ANIM_STATUS(215, false)): sharedFunc_800CDAA8_0_s02.h:1379",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "8",
+    "line": 293,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "11",
+    "line": 309,
+    "chara": "&NPC_CHARA(0)",
+    "state": 17
+   },
+   {
+    "case": "17",
+    "line": 334,
+    "chara": "&NPC_CHARA(0)",
+    "state": 18
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "NURSE2": {
+  "overlay": "MAP7_S01",
+  "driver": "func_800D7A60",
+  "file": "map7_s01_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 156,
+    "status": -1,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s01/map7_s01_2.c:425",
+     "state 156 = PlayerState_Unk156 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1390",
+     "func_8007FB94(player, extra, ANIM_STATUS(215, true)): sharedFunc_800CDAA8_0_s02.h:1390",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 59.0,
+    "state": 157,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map7_s01/map7_s01_2.c:439",
+     "state 157 = PlayerState_Unk157 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1401",
+     "func_8007FB94(player, extra, ANIM_STATUS(216, false)): sharedFunc_800CDAA8_0_s02.h:1401",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 100.0,
+    "state": 158,
+    "status": -1,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map7_s01/map7_s01_2.c:473",
+     "state 158 = PlayerState_Unk158 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1412",
+     "func_8007FB94(player, extra, ANIM_STATUS(216, true)): sharedFunc_800CDAA8_0_s02.h:1412",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "1",
+    "line": 426,
+    "chara": "&NPC_CHARA(0)",
+    "state": 6
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "PARK": {
+  "overlay": "MAP6_S04",
+  "driver": "func_800E1D50",
+  "file": "map6_s04_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:1972",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 0.0,
+    "state": 113,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:1976",
+     "state 113 = PlayerState_Unk113 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1079",
+     "func_8007FB94(player, extra, ANIM_STATUS(194, true)): sharedFunc_800CDAA8_0_s02.h:1079",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "POOL1": {
+  "overlay": "MAP5_S02",
+  "driver": "MapEvent_KaufmannBarFightCutscene",
+  "file": "map5_s02_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 153,
+    "status": -1,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map5_s02/map5_s02_2.c:545",
+     "state 153 = PlayerState_Unk153 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1351",
+     "func_8007FB94(player, extra, ANIM_STATUS(214, false)): sharedFunc_800CDAA8_0_s02.h:1351",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 20.0,
+    "state": 70,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map5_s02/map5_s02_2.c:565",
+     "state 70 = PlayerState_Unk70 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:569",
+     "func_8007FB94(player, extra, ANIM_STATUS(171, false)): sharedFunc_800CDAA8_0_s02.h:569",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 43.0,
+    "state": 186,
+    "status": -1,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map5_s02/map5_s02_2.c:591",
+     "state 186 = PlayerState_Unk186 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1482",
+     "func_8007FB94(player, extra, ANIM_STATUS(230, true)): sharedFunc_800CDAA8_0_s02.h:1482",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 56.0,
+    "state": 164,
+    "status": -1,
+    "form": "fc48",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map5_s02/map5_s02_2.c:603",
+     "state 164 = PlayerState_Unk164 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1492",
+     "func_8007FC48(player, extra, ANIM_STATUS(219, true)): sharedFunc_800CDAA8_0_s02.h:1492",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 150.0,
+    "state": 166,
+    "status": -1,
+    "form": "fb94",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map5_s02/map5_s02_2.c:619",
+     "state 166 = PlayerState_Unk166 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1525",
+     "func_8007FB94(player, extra, ANIM_STATUS(220, true)): sharedFunc_800CDAA8_0_s02.h:1525",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 206.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map5_s02/map5_s02_2.c:648",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 294.0,
+    "state": 73,
+    "status": -1,
+    "form": "fb94",
+    "order": 6,
+    "cites": [
+     "driver SetState: src/maps/map5_s02/map5_s02_2.c:703",
+     "state 73 = PlayerState_Unk73 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:588",
+     "func_8007FB94(player, extra, ANIM_STATUS(170, true)): sharedFunc_800CDAA8_0_s02.h:588",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 315.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 7,
+    "cites": [
+     "driver SetState: src/maps/map5_s02/map5_s02_2.c:716",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "7",
+    "line": 583,
+    "chara": "&NPC_CHARA(0)",
+    "state": 12
+   },
+   {
+    "case": "12",
+    "line": 604,
+    "chara": "&NPC_CHARA(0)",
+    "state": 11
+   },
+   {
+    "case": "17",
+    "line": 627,
+    "chara": "&NPC_CHARA(0)",
+    "state": 14
+   },
+   {
+    "case": "19",
+    "line": 635,
+    "chara": "&NPC_CHARA(0)",
+    "state": 13
+   },
+   {
+    "case": "21",
+    "line": 649,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "23",
+    "line": 662,
+    "chara": "&NPC_CHARA(0)",
+    "state": 10
+   },
+   {
+    "case": "25",
+    "line": 671,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "27",
+    "line": 680,
+    "chara": "&NPC_CHARA(0)",
+    "state": 9
+   },
+   {
+    "case": "32",
+    "line": 702,
+    "chara": "&NPC_CHARA(0)",
+    "state": 1
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "RSU": {
+  "overlay": "MAP6_S00",
+  "driver": "func_800EB11C",
+  "file": "map6_s00.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 53,
+    "status": 4,
+    "form": "direct",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map6_s00/map6_s00.c:181",
+     "state 53 = PlayerState_WalkForward (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
+     "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
+     "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
+    ]
+   },
+   {
+    "at": 23.0,
+    "state": 52,
+    "status": 52,
+    "form": "direct",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map6_s00/map6_s00.c:204",
+     "state 52 = PlayerState_Reset (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:292",
+     "Model_AnimStatusSet(HarryAnim_Idle, false): sharedFunc_800CDAA8_0_s02.h:305",
+     "status = ANIM_STATUS(26, false) = 52 (anim.h:50)"
+    ]
+   },
+   {
+    "at": 23.0,
+    "state": 126,
+    "status": -1,
+    "form": "fc48",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map6_s00/map6_s00.c:212",
+     "state 126 = PlayerState_Unk126 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:947",
+     "func_8007FC48(player, extra, ANIM_STATUS(201, true)): sharedFunc_800CDAA8_0_s02.h:947",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 43.0,
+    "state": 133,
+    "status": -1,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map6_s00/map6_s00.c:226",
+     "state 133 = PlayerState_Unk133 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1122",
+     "func_8007FB94(player, extra, ANIM_STATUS(204, false)): sharedFunc_800CDAA8_0_s02.h:1122",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 47.0,
+    "state": 114,
+    "status": -1,
+    "form": "fb94",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map6_s00/map6_s00.c:234",
+     "state 114 = PlayerState_Unk114 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:856",
+     "func_8007FB94(player, extra, ANIM_STATUS(195, false)): sharedFunc_800CDAA8_0_s02.h:856",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 67.0,
+    "state": 127,
+    "status": -1,
+    "form": "fc48",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map6_s00/map6_s00.c:268",
+     "state 127 = PlayerState_Unk127 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:956",
+     "func_8007FC48(player, extra, ANIM_STATUS(202, false)): sharedFunc_800CDAA8_0_s02.h:956",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "SIP": {
+  "overlay": "MAP6_S01",
+  "driver": "func_800D13D8",
+  "file": "map6_s01_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 113,
+    "status": -1,
+    "form": "fb94",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:277",
+     "state 113 = PlayerState_Unk113 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1079",
+     "func_8007FB94(player, extra, ANIM_STATUS(194, true)): sharedFunc_800CDAA8_0_s02.h:1079",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 21.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:291",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 24.0,
+    "state": 70,
+    "status": -1,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:348",
+     "state 70 = PlayerState_Unk70 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:569",
+     "func_8007FB94(player, extra, ANIM_STATUS(171, false)): sharedFunc_800CDAA8_0_s02.h:569",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 34.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:362",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 36.0,
+    "state": 113,
+    "status": -1,
+    "form": "fb94",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:381",
+     "state 113 = PlayerState_Unk113 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1079",
+     "func_8007FB94(player, extra, ANIM_STATUS(194, true)): sharedFunc_800CDAA8_0_s02.h:1079",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 49.0,
+    "state": 131,
+    "status": -1,
+    "form": "fb94",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:391",
+     "state 131 = PlayerState_Unk131 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:255",
+     "func_8007FB94(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:266",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 50.0,
+    "state": 71,
+    "status": -1,
+    "form": "fc48",
+    "order": 6,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:414",
+     "state 71 = PlayerState_Unk71 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:580",
+     "func_8007FC48(player, extra, ANIM_STATUS(171, true)): sharedFunc_800CDAA8_0_s02.h:580",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 60.0,
+    "state": 51,
+    "status": -1,
+    "form": "fc48",
+    "order": 7,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:434",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 97.0,
+    "state": 113,
+    "status": -1,
+    "form": "fb94",
+    "order": 8,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:449",
+     "state 113 = PlayerState_Unk113 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1079",
+     "func_8007FB94(player, extra, ANIM_STATUS(194, true)): sharedFunc_800CDAA8_0_s02.h:1079",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 121.0,
+    "state": 131,
+    "status": -1,
+    "form": "fb94",
+    "order": 9,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:470",
+     "state 131 = PlayerState_Unk131 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:255",
+     "func_8007FB94(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:266",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 121.0,
+    "state": 132,
+    "status": -1,
+    "form": "fb94",
+    "order": 10,
+    "cites": [
+     "driver SetState: src/maps/map6_s01/map6_s01_2.c:480",
+     "state 132 = PlayerState_Unk132 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:974",
+     "func_8007FB94(player, extra, 343): sharedFunc_800CDAA8_0_s02.h:974",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [
+   {
+    "case": "2",
+    "line": 278,
+    "chara": "&NPC_CHARA(0)",
+    "state": 14
+   },
+   {
+    "case": "5",
+    "line": 292,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "17",
+    "line": 349,
+    "chara": "&NPC_CHARA(0)",
+    "state": 17
+   },
+   {
+    "case": "19",
+    "line": 363,
+    "chara": "&NPC_CHARA(0)",
+    "state": 5
+   },
+   {
+    "case": "19",
+    "line": 364,
+    "chara": "&NPC_CHARA(1)",
+    "state": 5
+   },
+   {
+    "case": "26",
+    "line": 400,
+    "chara": "&NPC_CHARA(0)",
+    "state": 16
+   },
+   {
+    "case": "30",
+    "line": 422,
+    "chara": "&NPC_CHARA(0)",
+    "state": 13
+   },
+   {
+    "case": "42",
+    "line": 489,
+    "chara": "&NPC_CHARA(1)",
+    "state": 8
+   }
+  ],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "SQSU": {
+  "overlay": "MAP4_S01",
+  "driver": "func_800D4410",
+  "file": "map4_s01_2.c",
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 124,
+    "status": -1,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:1171",
+     "state 124 = PlayerState_Unk124 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:930",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, true)): sharedFunc_800CDAA8_0_s02.h:930",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   },
+   {
+    "at": 106.0,
+    "state": 153,
+    "status": -1,
+    "form": "fb94",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:1215",
+     "state 153 = PlayerState_Unk153 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1351",
+     "func_8007FB94(player, extra, ANIM_STATUS(214, false)): sharedFunc_800CDAA8_0_s02.h:1351",
+     "UNRESOLVED: map table unreconstructed (no g_MapHeaderTable_38 data in decomp)"
+    ]
+   }
+  ],
+  "npcSetStates": [],
+  "notes": [
+   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
+  ]
+ },
+ "UFO1": {
+  "overlay": "MAP1_S03",
+  "driver": "func_800DCDDC",
+  "file": "map1_s03.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "UFO2": {
+  "overlay": "MAP4_S05",
+  "driver": "func_800D6BC0",
+  "file": "map4_s05.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "UFO3": {
+  "overlay": "MAP5_S01",
+  "driver": "func_800EC42C",
+  "file": "map5_s01.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "UFO4": {
+  "overlay": "MAP6_S01",
+  "driver": "func_800D2658",
+  "file": "map6_s01_2.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ },
+ "UFO5": {
+  "overlay": "MAP6_S02",
+  "driver": "func_800CFC34",
+  "file": "map6_s02_2.c",
+  "rows": [],
+  "npcSetStates": [],
+  "notes": [
+   "no PLAYER SetState commands in the driver (DMS TRS only)"
+  ]
+ }
+}

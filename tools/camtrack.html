@@ -9349,8 +9349,16 @@ function sh1xBgmDecodeVag(bytes) {
   const sustain = !!(leF & 0x02);
   const loopStart = ls >= 0 ? 28 * ls : 0;
   const loopEnd = le >= 0 ? 28 * (le + 1) : frames;
+  /* V48 (A2-F2): no loop-START marker (ls < 0) => NO sustain loop — the
+   * C twin's guard (sh1_bgm.c:284-286: sustain && loopStart < 0 -> 0) and
+   * the Python playback guard (kdt_bgm.py:1065). The JS defaulted
+   * loopStart to 0, so an end marker carrying 0x02 with no 0x04 anywhere
+   * sustain-looped [0, loopEnd) in JS while the C/Python one-shot — the
+   * only twin disagreement in the three-decoder battery (latent on the
+   * shipped corpus: all 16 payloads carry a 0x04; proven on the
+   * flags-[0,0,0,3] synthetic — C one-shot vs JS loop-from-0). */
   return { pcm, frames, loopStart, loopEnd,
-           sustain: sustain && loopEnd > loopStart };
+           sustain: sustain && ls >= 0 && loopEnd > loopStart };
 }
 
 /* the playable-voice resolution: the VAG decoded once per vag (the

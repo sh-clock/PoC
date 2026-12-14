@@ -303,7 +303,15 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
         if (!s_font16Tried) {
             s_font16Tried = 1;
             char cand[512];
-            const char *dir[4] = { "input/anim", "input", ".", NULL };
+            /* V48 (D-F2): the array was dir[4] with NULL at [3] — the
+             * dir[3] = dmsDir assignment OVERWROTE the sentinel, so when
+             * all 4 candidates failed the search loop read dir[4]... past
+             * the 32-byte array (ASAN stack-buffer-overflow READ, the
+             * uncontrolled stack scan -> SEGV rc=139 — the TRUE root
+             * cause of the CI v33.197 RUN_CUTSCENE crash; staging
+             * FONT16.TIM only cured it by the early ok=1 exit). The 5th
+             * slot keeps the NULL sentinel alive after the assignment. */
+            const char *dir[5] = { "input/anim", "input", ".", NULL, NULL };
             char dmsDir[512] = ".";
             if (g_cutPlayer.dms.path[0]) {
                 snprintf(dmsDir, sizeof(dmsDir), "%s", g_cutPlayer.dms.path);

@@ -581,7 +581,16 @@ typedef struct Sh1DmsDriver {
  * law covers them). The generic walk in sh1_dms_player_step replays each
  * file's OWN rate schedule: the engine's Event_CutsceneTimerAdvance /
  * inline MIN / add idioms, one row per distinct timer law in
- * state-machine order (consecutive duplicates collapsed). */
+ * state-machine order (consecutive duplicates collapsed).
+ * W102: the table now ALSO carries each file's PLAYER anim-status
+ * schedule (k_dmsTabAnims — the SetState rows from tools/cutscene_anim
+ * _status.json, timer-sorted {atQ12, status}) + the map-ANM name/base
+ * for the files whose resolved statuses are >= the map range 76. The
+ * anim application rides the SAME edge-triggered law the OPEN driver's
+ * Sh1DmsDriverAnim rows use (the selfview call site, unchanged); the
+ * APIs below grew the table branch only. status -1 = UNRESOLVED (the
+ * map's g_MapHeaderTable_38 unreconstructed in the decomp — the
+ * engine's own no-row-matching write-nothing law). */
 #include "sh1_dms_dr_tab.h"
 
 /* the OPEN.DMS script (MapEvent_CutsceneOpening, VERBATIM rows) */
@@ -653,26 +662,68 @@ static int sh1_dms_driver_row(const Sh1DmsPlayer *p, int32_t timerQ12) {
 
 /* the anim row active at a timer (the LAST atQ12 <= timer; -1 = before
  * the first row — the pre-step-3 idle), for the tick's edge-triggered
- * SetState application */
+ * SetState application. W102: the TABLE files (the 40 non-OPEN drivers)
+ * consult their OWN k_dmsTabAnims span — the SAME last-row-wins law
+ * (the rows are timer-sorted at generation), returning the row index
+ * within the file's span. The UNRESOLVED rows (status -1 — the map's
+ * g_MapHeaderTable_38 unreconstructed) NEVER become the active row: the
+ * engine's own no-row-matching law writes NOTHING (func_8007FB94's loop
+ * finds no row and returns), so the PREVIOUS status stands — a -1 row
+ * between two resolved rows (RSU: Idle 52 @23 then Unk126's unresolved
+ * write @23) does not displace the earlier row's standing status. */
 int sh1_dms_driver_anim_state(const Sh1DmsPlayer *p, int32_t timerQ12) {
-    if (!p->driver) return -1;
+    if (!p->driver) {
+        if (p->tabIdx >= 0 && k_dmsTabFiles[p->tabIdx].animCount > 0) {
+            const Sh1DmsTabFile *tf = &k_dmsTabFiles[p->tabIdx];
+            int state = -1;
+            for (int i = 0; i < tf->animCount; i++)
+                if (timerQ12 >= k_dmsTabAnims[tf->animFirst + i].atQ12 &&
+                    k_dmsTabAnims[tf->animFirst + i].status >= 0)
+                    state = i;
+            return state;
+        }
+        return -1;
+    }
     int state = -1;
     for (int i = 0; i < p->driver->animCount; i++)
         if (timerQ12 >= p->driver->anims[i].atQ12) state = i;
     return state;
 }
 
-/* the anim row's resolved packed status (4 / 104 for the opening) */
+/* the anim row's resolved packed status (4 / 104 for the opening);
+ * W102: the TABLE row's status — -1 = UNRESOLVED (the write is skipped:
+ * sh1_anm_player_set_status guards it; the engine's no-row-matching
+ * write-nothing law). */
 int sh1_dms_driver_anim_status(const Sh1DmsPlayer *p, int row) {
-    if (!p->driver || row < 0 || row >= p->driver->animCount) return -1;
+    if (!p->driver) {
+        if (p->tabIdx >= 0) {
+            const Sh1DmsTabFile *tf = &k_dmsTabFiles[p->tabIdx];
+            if (row < 0 || row >= tf->animCount) return -1;
+            return k_dmsTabAnims[tf->animFirst + row].status;
+        }
+        return -1;
+    }
+    if (row < 0 || row >= p->driver->animCount) return -1;
     return p->driver->anims[row].status;
 }
 
 /* the driver's map-ANM needs (NULL/0 = none) — the tick loads it lazily
  * (the boot arms the cutscene BEFORE the --chara block creates the
- * player instance; sh1_main.c:3956 precedes the anmCharaCount loop) */
+ * player instance; sh1_main.c:3956 precedes the anmCharaCount loop).
+ * W102: the TABLE file's own map-ANM name/base (the files whose resolved
+ * statuses are >= the map range 76; NULL = base-only statuses). */
 const char *sh1_dms_driver_map_anm(const Sh1DmsPlayer *p, int *baseKf) {
-    if (!p->driver || !p->driver->mapAnmName) { if (baseKf) *baseKf = 0; return NULL; }
+    if (!p->driver) {
+        if (p->tabIdx >= 0) {
+            const Sh1DmsTabFile *tf = &k_dmsTabFiles[p->tabIdx];
+            if (!tf->mapAnmName) { if (baseKf) *baseKf = 0; return NULL; }
+            if (baseKf) *baseKf = tf->mapAnmBaseKf;
+            return tf->mapAnmName;
+        }
+        if (baseKf) *baseKf = 0;
+        return NULL;
+    }
+    if (!p->driver->mapAnmName) { if (baseKf) *baseKf = 0; return NULL; }
     if (baseKf) *baseKf = p->driver->mapAnmBaseKf;
     return p->driver->mapAnmName;
 }
