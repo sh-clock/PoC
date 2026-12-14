@@ -10278,3 +10278,89 @@ anatomically normal, no exploded meshes at the end frame.
 3. The A2-F1 one-tick-early latch (cosmetic ~33 ms; the engine re-dispatches the
    next tick).
 4. The corpus re-emit harvest (PID 8193) + the wallpaper staging.
+---
+
+# SESSION W102 — THE PER-FILE CUTSCENE ANIM-STATUS SCHEDULES (the 43 non-OPEN drivers' SetState chains, decomp-proven) — branch w102-animstatus
+
+## W102-a — THE EXTRACTION (tools/cutscene_anim_status.json, 142 rows / 43 files)
+Every PLAYER `Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &PLAYER_CHARA(), N)`
+in the 43 non-OPEN drivers, each with the timer value the case runs at (the linear
+state-machine walk: the preceding law's cap / the explicit set / the pre-timer 0 —
+intra-case order honored: NURSE1 case 8's SetState runs BEFORE its own `timer = 21`
+line; CAFE case 43's BEFORE its `= 297`; mid-case timer guards kept: CAFE case 13's
+SetState(110) at `timer > 38` -> t=38, HSPTL5 case 7/8's SetState(134) at `>= 32`)
+and the FULL resolution chain, per row, with file:line cites in the json:
+- direct states (the shared case's own Model_AnimStatusSet): RSU's SetState(53)
+  map6_s00.c:181 -> sharedFunc_800CDAA8_0_s02.h:331 -> HarryAnim_WalkForward
+  ANIM_STATUS(2,false)=4; RSU's SetState(52) :204 -> :292 -> HarryAnim_Idle = 52.
+- scan states (func_8007FB94 / func_8007FC48 with the ANIM_STATUS key from the shared
+  case): the map's g_MapHeaderTable_38 row with status_2 == key -> anim.status =
+  row.status (u8-truncated; fc48 writes status+1 AND anim.time — the +1 only here;
+  player_control.c:8828-8848). The ROW ORDINAL LAW proven on map0_s00 (OPEN's
+  0x6968 low byte 0x68=104 = ANIM_STATUS(52,false) = anim 38+row14) and verified
+  on map0_s01/map2_s01/map5_s03: every row's low byte = ANIM_STATUS(38+rowIdx,false).
+- RESOLVED where the decomp carries the map table: CAFE/CAFE2 (map0_s01), CHRC
+  (map2_s01), GARAGE1 (map5_s03) — 27 rows of 142 (e.g. CAFE SetState(77)
+  map0_s01_events.c:189 -> sharedFunc :1001 fc48(352) -> map0_s01 row10 {0x6160,
+  0x160} -> 0x60+1 = 97; CHRC SetState(113) map2_s01_2.c:259 -> :1079 fb94(389)
+  -> map2_s01 row2 -> 0x50 = 80). GARAGE1's SetState(72) is the engine's OWN
+  no-match: map5_s03's table has no status_2 == 340 row — no write, honestly -1.
+- UNRESOLVED (-1) for the other 19 driver maps: their g_MapHeaderTable_38 is
+  unreconstructed in the decomp (extern-only — only 7 of 44 maps carry the data;
+  no ROM/overlay BIN exists in this workspace to extract it). The rows keep the
+  proven state+key+case+timer; at runtime they NEVER become the active row (the
+  engine's no-row law writes nothing — the previous status stands; RSU: the Idle
+  52 write is not displaced by the later unresolved Unk126 write).
+- The NPC SetStates (Chara_AnimStateSet -> the chara's own control fn; NO driver
+  calls Chara_AnimSet directly — the creeper.c:69 form is spawn-side only) are
+  recorded per file in the json (npcSetStates) but NOT wired: the chara ANIM_INFOS
+  tables are extern-only and the PoC's NPC model is the documented synthetic
+  kf-range — no invented statuses.
+- The no-SetState files (DMS TRS only): DWSTWY, ENDAB, ENDC, LAST3/4/5, UFO1-5 +
+  the no-rates fallbacks HIDDEN1/KITCHEN1/LAST12 (the latter two carry one
+  unresolved row each in the json, not emitted — the table only carries files
+  with timer rows; both rows are no-writes anyway).
+
+## W102-b — THE WIRING (the same generator/table/selfview pattern)
+tools/gen_cutscene_drivers.py also reads the json and emits k_dmsTabAnims (the flat
+timer-sorted {atQ12, status} pool) + Sh1DmsTabFile gains animFirst/animCount and
+mapAnmName/mapAnmBaseKf (HB_M0S01/HB_M2S01/HB_M5S03.ANM @ 676 — the engine's own
+GameFs_PlayerMapAnimLoad file per map, file_enum.USA.inc:63/73/94; base = each
+map's HARRY table first map-row kf). sh1_dms.c: sh1_dms_driver_anim_state/
+anim_status/map_anm grew the TABLE branch (the driver branch byte-identical);
+sh1_playback_selfview.c's edge-triggered block is UNCHANGED except a FOGPOC_
+CUTTRACE row-fire print (one line per write: "[cuttrace] anim row N fires at
+timer=X -> status S"). The map-range statuses >= 76 load the file's own map ANM;
+missing files (the rip carries only HB_M0S00) keep the documented skip-and-latch
+law (OPEN's own behavior).
+
+## W102-c — THE ONE MODEL LAW (the unresolved rows)
+The ACTIVE row = the LAST timer-sorted row with atQ12 <= timer AND status != -1:
+the engine's SetState either writes a NEW status or (no map row) writes NOTHING,
+so an unresolved row never displaces the standing status. Files with no resolved
+rows (LOCKER/NURSE1/HSPTL3/...) idle at the default — the engine's own no-write
+shape for the data we cannot prove.
+
+## THE BATTERY (this tree)
+make 0 warnings; OPEN t=4 BYTE-IDENTICAL pre/post (md5 f87cc4c1f74bbc71de952a71bf
+1740d6, the driver path untouched); cutscene_mode_test ALL PASS (incl. the OPEN
+identity rows); lazy_playback_audit 8/8; the 9-file trace battery
+(download/w102evidence/cuttrace_9files.log): RSU 4@0.42 then **52@23.00 (the Idle
+write — STANDING Harry)**, CAFE 97/99/110/108/4/93/113/95 (all its rows), CAFE2
+104/106/4/103, CHRC 80@1/78@180.44 (+ the replay re-fire), GARAGE1 99/100/97;
+NURSE1/LOCKER/HSPTL3/UFO1 no fires (all rows unresolved — engine-parity).
+THE VISIBLE PROOF (A/B, same t=4, same room/camera): the pre-change RSU render
+shows the WalkForward blend forever (VLM: "walking stride — legs apart,
+mid-step"); with the anim rows the Idle 52 write lands at wall t=2.3 (VLM:
+"standing — legs together") — download/w102evidence/RSU_t4_before_walk.png vs
+RSU_t4_after_idle.png. CAFE t=45: rows 0-5 fired, the 4@152 write lands (the
+only base-range write — the rest skip on the missing HB_M0S01.ANM, console-proven).
+
+## REMAINS
+1. The 19 no-table maps' g_MapHeaderTable_38 (the overlay .data — recoverable only
+   from the disc's MAPN_SMM.BIN; 115 rows stay -1 until then; the day a map ANM
+   lands in the rip, per-map HARRY_MxSy_ANIM_INFOS tables are the matching need).
+2. The NPC SetState resolution (per-chara control functions + the extern-only
+   chara ANIM_INFOS — recorded, unwired).
+3. func_8007FC48's anim.time seed (the +1 status is ported; the row's time write
+   is the fc48 refinement — the PoC's blend-in reads the live pose, documented).

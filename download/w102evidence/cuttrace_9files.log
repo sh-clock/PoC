@@ -1,0 +1,47 @@
+=== CHRC
+[cuttrace] anim row 1 fires at timer=1.00 -> status 80
+[cutscene] map ANM HB_M2S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 2 fires at timer=180.44 -> status 78
+[cutscene] map ANM HB_M2S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 1 fires at timer=24.00 -> status 80
+[cutscene] map ANM HB_M2S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+=== NURSE1
+=== CAFE
+[cuttrace] anim row 0 fires at timer=0.26 -> status 97
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 1 fires at timer=27.00 -> status 99
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 2 fires at timer=38.02 -> status 110
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 3 fires at timer=141.00 -> status 108
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 4 fires at timer=152.29 -> status 4
+[cuttrace] anim row 5 fires at timer=174.00 -> status 93
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 6 fires at timer=185.00 -> status 113
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 7 fires at timer=252.00 -> status 95
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 9 fires at timer=298.00 -> status 115
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+=== LOCKER
+=== HSPTL3
+=== UFO1
+=== RSU
+[cuttrace] anim row 0 fires at timer=0.42 -> status 4
+[cuttrace] anim row 1 fires at timer=23.00 -> status 52
+=== CAFE2
+[cuttrace] anim row 0 fires at timer=26.00 -> status 104
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 1 fires at timer=37.00 -> status 106
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 2 fires at timer=53.00 -> status 4
+[cuttrace] anim row 3 fires at timer=76.00 -> status 103
+[cutscene] map ANM HB_M0S01.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+=== GARAGE1
+[cuttrace] anim row 0 fires at timer=0.33 -> status 99
+[cutscene] map ANM HB_M5S03.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 1 fires at timer=39.00 -> status 100
+[cutscene] map ANM HB_M5S03.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] anim row 2 fires at timer=78.00 -> status 97
+[cutscene] map ANM HB_M5S03.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
