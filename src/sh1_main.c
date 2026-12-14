@@ -134,11 +134,37 @@ static void present_argb_nearest(const Frame *fb, const uint32_t *argb,
 }
 #endif
 
-static void user_light_aim(int axis, float d) {
+static void user_light_aim(LiveApp *A, int axis, float d) {
     g_userLightHasRot = 1;           /* the first press AUTHORS the aim      */
+    /* W102 A3-F1b: a user keypress IS a creative authoring — the W54
+     * g_userLightRotGlbDefault flag ("the rot is ONLY the GLB's unbiased
+     * SH1X userLightRot copy, NOT a creative authoring") was NEVER
+     * cleared here, so sh_env_update_pose's rotIsAuthored test
+     * (g_userLightHasRot && !g_userLightRotGlbDefault, sh1_billboard.c:437)
+     * kept the beam at the fixed SH_LIGHT_DIR_CAM_Q12 -15deg constant
+     * on every room whose GLB carries the userLight EXTRAs (ALL of
+     * them — ipd2gltf.py:7293 emits the verbatim attribs in every
+     * room): the runtime aim keys (T/G/A/E) were dead both paused and
+     * live. Clear the flag with the same press that authors the rot. */
+    g_userLightRotGlbDefault = 0;
     g_userLightRot[axis] += d;       /* pitch deg (0) / yaw deg (1)          */
     printf("[userlight] rot now pitch %.1f, yaw %.1f\n",
            g_userLightRot[0], g_userLightRot[1]);
+    /* W102 A3-F1 (the v49-audit A3-4 class, missed for the AIM keys): while
+     * PAUSED no tick fires, so the light pose (env.light.dir/pos/field_28 —
+     * the beam BOTH the mesh per-vertex path and fx_lens_exec's direction
+     * read) stays latched at the pre-aim pose until unpause.
+     * user_light_nudge (sh1_hud.c:594-626) refreshes the pose for the MOVE
+     * keys (its A3-4 note); the aim pair (T/G pitch, A/E yaw) needs the
+     * identical refresh from the same held-tick camera — the R2 self-view
+     * pose when engaged, the vcam hold via playback_current_pose. */
+    if (A && A->play.paused) {
+        CamPose cp = playback_current_pose(&A->play, A->track, &A->ovr);
+        if (A->r2.active || A->r2.returning)
+            cp = r2view_pose(&A->r2, &cp);
+        sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
+        sh_env_update_pose(&A->env, cp.pos, cp.q);
+    }
 }
 
 #ifndef _WIN32
@@ -636,15 +662,15 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
     case K_LRIGHT: user_light_nudge(A, 0, +1.0f); break;
     case K_LUP:    user_light_nudge(A, 1, +1.0f); break;
     case K_LDOWN:  user_light_nudge(A, 1, -1.0f); break;
-    case K_LPITUP: user_light_aim(0, +5.0f); break;
-    case K_LPITDN: user_light_aim(0, -5.0f); break;
+    case K_LPITUP: user_light_aim(A, 0, +5.0f); break;
+    case K_LPITDN: user_light_aim(A, 0, -5.0f); break;
     /* v49-audit (A3-1): the engine rot math (func_8003F4DC, the
      * verbatim sh_light_dir_from_rot) maps +yaw to engine +x = the
      * camera's RIGHT — 'yaw left' must SUBTRACT (the pitch pair and the
      * J/O movement pair are label=visual; the shipped signs contradicted
      * the labels and the three key-map comments). */
-    case K_LYAWL:  user_light_aim(1, -5.0f); break;
-    case K_LYAWR:  user_light_aim(1, +5.0f); break;
+    case K_LYAWL:  user_light_aim(A, 1, -5.0f); break;
+    case K_LYAWR:  user_light_aim(A, 1, +5.0f); break;
     case K_QUIT: return 1;
     case K_ESC:
         /* v9: when the mode browser is open, ESC closes it (the classic
@@ -1663,6 +1689,16 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
      * engine math touched. Pair with FOGPOC_HUDSNAP for the HUD/browser
      * captures (the HUD line + the CUTSCENES rows).                     */
     int cutTest = getenv("FOGPOC_CUTTEST") ? 1 : 0;
+    /* W102 A3 test facility (FOGPOC_LIGHTTEST=1): the scripted key
+     * sequence SPACE pause @10, T aim-up @13, held-check @16 — drives the
+     * REAL live_action path (the same code the window key events take)
+     * and prints the env light pose around the PAUSED aim press: the
+     * A3-F1 gate (user_light_aim must refresh the mesh-light pose while
+     * paused, the user_light_nudge A3-4 discipline). Deterministic
+     * integration test of the interactive feature; no engine math
+     * touched. */
+    int ltTest = getenv("FOGPOC_LIGHTTEST") ? 1 : 0;
+    int ltAim[3] = {0,0,0};
     while (!quit) {
         sh1_audio_tick();      /* W95: the ambient bed top-up (150 ms) */
         if (cutTest) {
@@ -1728,6 +1764,77 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
                 printf("[cuttest] frame 85: junk arm refused, cut=%s "
                        "(still the OPEN cutscene, no crash)\n",
                        A->ovr.cut ? "ON" : "OFF");
+            }
+        }
+        if (ltTest) {
+            if (r2testN == 10 && !A->play.paused) {
+                live_action(A, K_SPACE, 1); live_action(A, K_SPACE, 0);
+                printf("[lighttest] frame 10: SPACE -> paused=%d; light "
+                       "dir=(%d,%d,%d) pos=(%d,%d,%d)\n", A->play.paused,
+                       A->env.light.dir[0], A->env.light.dir[1],
+                       A->env.light.dir[2], A->env.light.pos[0],
+                       A->env.light.pos[1], A->env.light.pos[2]);
+            }
+            if (r2testN == 13) {
+                ltAim[0] = A->env.light.dir[0];
+                ltAim[1] = A->env.light.dir[1];
+                ltAim[2] = A->env.light.dir[2];
+                live_action(A, K_LPITUP, 1); live_action(A, K_LPITUP, 0);
+                printf("[lighttest] frame 13: T (paused=%d) rot=(%.1f,%.1f) "
+                       "dir %d,%d,%d -> %d,%d,%d %s\n", A->play.paused,
+                       (double)g_userLightRot[0], (double)g_userLightRot[1],
+                       ltAim[0], ltAim[1], ltAim[2],
+                       A->env.light.dir[0], A->env.light.dir[1],
+                       A->env.light.dir[2],
+                       (A->env.light.dir[0] != ltAim[0] ||
+                        A->env.light.dir[1] != ltAim[1] ||
+                        A->env.light.dir[2] != ltAim[2])
+                           ? "[REFRESHED — A3-F1 PASS]"
+                           : "[STALE — A3-F1 FAIL]");
+            }
+            if (r2testN == 16) {
+                printf("[lighttest] frame 16 (held, paused=%d): dir=(%d,%d,%d)"
+                       " %s\n", A->play.paused,
+                       A->env.light.dir[0], A->env.light.dir[1],
+                       A->env.light.dir[2],
+                       (A->env.light.dir[0] != ltAim[0] ||
+                        A->env.light.dir[1] != ltAim[1] ||
+                        A->env.light.dir[2] != ltAim[2])
+                           ? "[still the refreshed pose]" : "[REVERTED — FAIL]");
+                live_action(A, K_SPACE, 1); live_action(A, K_SPACE, 0);
+                printf("[lighttest] frame 16: SPACE -> paused=%d (resume)\n",
+                       A->play.paused);
+            }
+            if (r2testN == 18) {
+                /* LIVE aim (unpaused): the per-tick sh_env_update_pose must
+                 * consume the now-authored rot (A3-F1b: the GLB-default
+                 * flag was the live-path kill). */
+                ltAim[0] = A->env.light.dir[0];
+                ltAim[1] = A->env.light.dir[1];
+                ltAim[2] = A->env.light.dir[2];
+                live_action(A, K_LPITDN, 1); live_action(A, K_LPITDN, 0);
+                printf("[lighttest] frame 18: G live (paused=%d) "
+                       "rot=(%.1f,%.1f) dir %d,%d,%d -> %d,%d,%d %s\n",
+                       A->play.paused,
+                       (double)g_userLightRot[0], (double)g_userLightRot[1],
+                       ltAim[0], ltAim[1], ltAim[2],
+                       A->env.light.dir[0], A->env.light.dir[1],
+                       A->env.light.dir[2],
+                       (A->env.light.dir[0] != ltAim[0] ||
+                        A->env.light.dir[1] != ltAim[1] ||
+                        A->env.light.dir[2] != ltAim[2])
+                           ? "[LIVE-AIM PASS]"
+                           : "[STALE — ticks will catch up; see frame 21]");
+            }
+            if (r2testN == 21) {
+                printf("[lighttest] frame 21: dir=(%d,%d,%d) %s\n",
+                       A->env.light.dir[0], A->env.light.dir[1],
+                       A->env.light.dir[2],
+                       (A->env.light.dir[0] != ltAim[0] ||
+                        A->env.light.dir[1] != ltAim[1] ||
+                        A->env.light.dir[2] != ltAim[2])
+                           ? "[LIVE-AIM PASS (post-tick)]" : "[LIVE-AIM FAIL]");
+                quit = 1;
             }
         }
         if (rtTest && !rtFired && r2testN == 60) {
@@ -1817,7 +1924,7 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
         live_pace(t0, A->maxFps > 0 ? 1.0 / A->maxFps : 0.0);
         double t1 = now_sec();
         frames++; statT += t1 - t0;
-        if (r2test || rtTest || cutTest) r2testN++;
+        if (r2test || rtTest || cutTest || ltTest) r2testN++;
         if (statT >= 0.25) {
             A->play.fps = (double)frames / statT;
             frames = 0; statT = 0;
@@ -5932,7 +6039,11 @@ int main(int argc, char **argv) {
         snow_reset_seed(&Ss, snowSeed);
         ShEnv Es = A.env;
         sh_env_reset(&Es, 0.0);
-        Es.envDump = NULL;
+        /* W102 A3-F2 (the audit surface): the same --env-dump routing as the
+         * --shot loop below — the r2shot path ticks THIS Es too. */
+        Es.envDump = A.env.envDump;
+        if (Es.envDump)
+            fprintf(Es.envDump, "# r2shot t=%f\n", r2Shot.t);
         Renderer R = A.R;
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
@@ -6181,7 +6292,17 @@ int main(int argc, char **argv) {
         snow_reset_seed(&Ss, snowSeed);
         ShEnv Es = A.env;                 /* fresh env simulation (v4)     */
         sh_env_reset(&Es, 0.0);
-        Es.envDump = NULL;                /* per-shot dump not supported   */
+        /* W102 A3-F2 (the audit surface): the --env-dump CLI was
+         * benchmark/live-only — the deterministic --shot path (the one the
+         * A3 flashlight gates actually use) NULLed its dump copy, so
+         * `--shot + --env-dump` wrote only the boot dt=0 prime line. The
+         * shot's Es is the env that really ticks here (A.env never advances
+         * past boot in a --shot-only run), so route the dump into it and
+         * mark each shot's tick-grid restart (sh_env_reset zeroes
+         * ticksDone per shot, the fresh-session sim). */
+        Es.envDump = A.env.envDump;
+        if (Es.envDump)
+            fprintf(Es.envDump, "# shot %d t=%f\n", i, shots[i].t);
         Renderer R = A.R;
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
