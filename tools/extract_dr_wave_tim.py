@@ -68,11 +68,11 @@ for r in range(2):
 out.append('};')
 
 open(OUT, 'w').write('\n'.join(out) + '\n')
-print('wrote', OUT, '—', len(out), 'lines')
+print('wrote', OUT, '—', len(out), 'lines', file=sys.stderr)
 # sanity: periodicity check of the left scroll source. The claim (the
 # docstring, lines 7-9) is about the LEFT 64 columns ONLY (u 0..63, the
 # func_8008E5B4 windows) — the right half (u 64..127, the glint tiles) is
 # NOT periodic, so the old full-width compare always printed False even
 # on the authentic TIM. W89-a: compare the left half.
 same = all(px[y][:64] == px[y + 32][:64] for y in range(32))
-print('left-half 32-row periodicity:', same)
+print('left-half 32-row periodicity:', same, file=sys.stderr)

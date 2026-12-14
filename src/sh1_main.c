@@ -833,6 +833,10 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         /* W83: the acid + smoke families restart engine-fresh too */
         acid_reset(&A->acid);
         smoke_reset(&A->smoke);
+        /* W102 A1-F2: the drool family restarts engine-fresh too (the
+         * stand-in emitter + the strand window re-fire on the
+         * re-simulated 30 Hz grid from tick 0) */
+        drool_reset(&A->drool);
         /* v41-ENGFX bug 3b: the fresh-session flashlight fade + the boot
          * dt=0 prime. The restart had been carrying the env's converged
          * flashlightIntensity (4096) while a fresh session ramps 0->4096
@@ -2261,6 +2265,19 @@ int main(int argc, char **argv) {
     unsigned smokeSeed = SMOKE_SEED_DEFAULT; /* --smoke-seed               */
     int smokeAtSet = 0;                      /* --smoke-at X,Y,Z (glTF m)  */
     float smokeAt[3] = { 0.0f, 0.0f, 0.0f };
+    /* W102 A1-F2: the drool family's debug staging — the flags sh1_drool.c's
+     * header documents (lines 161-199: --drool-seed, --drool-at, the strand
+     * window --drool-strand/--drool-strand-close/--drool-strand-width, and
+     * the verbatim idle drip's speed/heading --drool-speed/--drool-heading). */
+    int droolForced = -1;               /* -1 CLI-silent (--drool / --no-drool) */
+    unsigned droolSeed = DROOL_SEED_DEFAULT;   /* --drool-seed             */
+    int droolAtSet = 0;                 /* --drool-at X,Y,Z (glTF m)     */
+    float droolAt[3] = { 0.0f, 0.0f, 0.0f };
+    double droolStrandT = 0.0;          /* --drool-strand (s; the window opens) */
+    double droolStrandCloseT = 3.0;     /* --drool-strand-close (s)         */
+    int droolStrandWidth = 0;           /* --drool-strand-width (0..3)      */
+    long droolSpeedL = 0;               /* --drool-speed (Q12, raw)          */
+    long droolHeadingL = DROOL_Q12_ANGLE_180; /* --drool-heading (Q12, raw) */
     unsigned glassSeed = GLASS_SEED_DEFAULT;   /* W82: --glass-seed       */
     double glassBreakT = 0.0;          /* W82: --glass-break (seconds on the tick grid) */
     int glassAtSet = 0;                /* W82: --glass-at X,Y,Z (glTF metres, debug) */
@@ -2917,6 +2934,80 @@ int main(int argc, char **argv) {
                 return 1;
             }
             smokeAtSet = 1;
+        }
+        /* W102 A1-F2: the drool debug surfaces — VERBATIM the flags
+         * sh1_drool.c's header documents (the --acid/--smoke discipline:
+         * the seed/seconds/number validation forms; the triple takes the
+         * --glass-at cli_xyz form). */
+        else if (!strcmp(a, "--no-drool")) { droolForced = 0; }
+        else if (!strcmp(a, "--drool")) { droolForced = 1; }
+        else if (!strcmp(a, "--drool-seed") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            unsigned long n = strtoul(v, &end, 0);
+            if (*v == '-' || end == v || *end != '\0') {
+                fprintf(stderr, "bad --drool-seed (not a number: '%s')\n", v);
+                return 1;
+            }
+            droolSeed = (unsigned)n;
+        }
+        else if (!strcmp(a, "--drool-at") && i + 1 < argc) {
+            i++;                               /* the triple's first argument */
+            if (!cli_xyz(argc, argv, &i, droolAt)) {
+                fprintf(stderr, "bad --drool-at (expect X,Y,Z glTF metres)\n");
+                return 1;
+            }
+            droolAtSet = 1;
+        }
+        else if (!strcmp(a, "--drool-strand") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            double d = strtod(v, &end);
+            if (*v == '-' || end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
+                fprintf(stderr, "bad --drool-strand (must be a finite >= 0 number of seconds: '%s')\n", v);
+                return 1;
+            }
+            droolStrandT = d;
+        }
+        else if (!strcmp(a, "--drool-strand-close") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            double d = strtod(v, &end);
+            if (*v == '-' || end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
+                fprintf(stderr, "bad --drool-strand-close (must be a finite >= 0 number of seconds: '%s')\n", v);
+                return 1;
+            }
+            droolStrandCloseT = d;
+        }
+        else if (!strcmp(a, "--drool-strand-width") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            long n = strtol(v, &end, 0);
+            if (end == v || *end != '\0' || n < 0 || n > 3) {
+                fprintf(stderr, "bad --drool-strand-width (expect 0..3: '%s')\n", v);
+                return 1;
+            }
+            droolStrandWidth = (int)n;
+        }
+        else if (!strcmp(a, "--drool-speed") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            long n = strtol(v, &end, 0);
+            if (end == v || *end != '\0') {
+                fprintf(stderr, "bad --drool-speed (not a Q12 number: '%s')\n", v);
+                return 1;
+            }
+            droolSpeedL = n;
+        }
+        else if (!strcmp(a, "--drool-heading") && i + 1 < argc) {
+            const char *v = argv[++i];
+            char *end = NULL;
+            long n = strtol(v, &end, 0);
+            if (end == v || *end != '\0') {
+                fprintf(stderr, "bad --drool-heading (not a Q12 angle: '%s')\n", v);
+                return 1;
+            }
+            droolHeadingL = n;
         }
         else if (!strcmp(a, "--glass-seed") && i + 1 < argc) {
             const char *v = argv[++i];
@@ -5636,6 +5727,37 @@ int main(int argc, char **argv) {
            g_smokeAtSet ? smokeAt[1] : (float)(-(double)A.smoke.cfg.field_8 / 4096.0),
            g_smokeAtSet ? smokeAt[2] : (float)(-(double)A.smoke.cfg.field_18 / 4096.0),
            g_smokeAtSet ? " (debug --smoke-at origin)" : " (the verbatim emitter origin)");
+    /* ---- W102 A1-F2: the DROOL particle family (drool.c — MAP1_S05 the
+     * Balkan classroom + MAP1_S06 the boiler basement, the Split Head's
+     * drool; the W84 module's render wiring). Gated on the overlay binding
+     * (SH1X.env.overlay -> sh1_scene.c's droolOverlay); --drool forces it
+     * on for the overlay (the test-render switch), --no-drool forces it
+     * off. The debug staging globals (the module's own defaults verbatim:
+     * the strand window [0, 3) s, width class 0, the stationary speed /
+     * heading 180 deg — the module header's documented stand-in) are set
+     * BEFORE the init (the --glass seed discipline, v41-ENGFX bug 2). */
+    g_droolSeed = droolSeed;
+    g_droolAtSet = droolAtSet;
+    for (int c = 0; c < 3; c++) g_droolAt[c] = droolAt[c];
+    g_droolStrandT = droolStrandT;
+    g_droolStrandCloseT = droolStrandCloseT;
+    g_droolStrandWidth = droolStrandWidth;
+    g_droolSpeed = (int32_t)droolSpeedL;
+    g_droolHeading = (int32_t)droolHeadingL;
+    drool_init(&A.drool, sc.sh1x.droolOverlay);
+    A.drool.enabled = sc.sh1x.droolOverlay >= 0;
+    if (droolForced >= 0) A.drool.enabled = droolForced && sc.sh1x.droolOverlay >= 0;
+    printf("[drool] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, at=(%.2f,%.2f,%.2f), "
+           "strand=[%.3g,%.3g) s width=%d, speed=%d heading=%d)\n",
+           A.drool.enabled ? "enabled" : "disabled",
+           sc.sh1x.droolOverlay == 0 ? "MAP1_S05" : sc.sh1x.droolOverlay == 1 ? "MAP1_S06" : "none",
+           A.drool.count, "drool_tim_data.h (EF.TIM + BLD.TIM, verbatim)",
+           g_droolSeed,
+           g_droolAtSet ? droolAt[0] : 0.0f,
+           g_droolAtSet ? droolAt[1] : 1.5f,
+           g_droolAtSet ? droolAt[2] : 0.0f,
+           g_droolStrandT, g_droolStrandCloseT, g_droolStrandWidth,
+           g_droolSpeed, g_droolHeading);
     /* the env light anchors to the virtual camera (HERO, per the task
      * spec); establish the initial env state (the engine runs
      * Gfx_EffectsUpdate on the first frame; dt = 0 keeps the flashlight
@@ -5746,6 +5868,7 @@ int main(int argc, char **argv) {
     A.R.snow = A.snow.enabled ? &A.snow : NULL;
     A.R.fire = A.fire.enabled ? &A.fire : NULL;
     A.R.glass = A.glass.enabled ? &A.glass : NULL;
+    A.R.drool = A.drool.enabled ? &A.drool : NULL;   /* W102 A1-F2 */
     frame_alloc(&A.fb, w, h);
     A.argb = (uint32_t *)malloc((size_t)w * h * 4);
     A.play.t = tStart; A.play.speed = 1.0;
@@ -5795,6 +5918,10 @@ int main(int argc, char **argv) {
         Smoke Sm = A.smoke;
         Sm.ticksDone = 0; Sm.lastTickT = 0;
         smoke_reset(&Sm);
+        /* W102 A1-F2: the drool copy for the deterministic shot */
+        Drool Dd = A.drool;
+        Dd.ticksDone = 0; Dd.lastTickT = 0;
+        drool_reset(&Dd);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -5807,6 +5934,7 @@ int main(int argc, char **argv) {
         R.glass = Gs.enabled ? &Gs : NULL;
         R.acid = As.enabled ? &As : NULL;     /* W83 */
         R.smoke = Sm.enabled ? &Sm : NULL;    /* W83 */
+        R.drool = Dd.enabled ? &Dd : NULL;    /* W102 A1-F2 */
         R.env = &Es;
         R.fog = &Es.fog;
         R2View Vr = A.r2;
@@ -5847,6 +5975,7 @@ int main(int argc, char **argv) {
             if (Gs.enabled) glass_sync_live(&Gs, P.t);   /* W82 */
             if (As.enabled) acid_sync_live(&As, P.t);     /* W83 */
             if (Sm.enabled) smoke_sync_live(&Sm, P.t);    /* W83 */
+            if (Dd.enabled) drool_sync_live(&Dd, P.t);    /* W102 A1-F2 */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
@@ -6034,6 +6163,10 @@ int main(int argc, char **argv) {
         Smoke Sm = A.smoke;
         Sm.ticksDone = 0; Sm.lastTickT = 0;
         smoke_reset(&Sm);
+        /* W102 A1-F2: the drool copy for the deterministic shot */
+        Drool Dd = A.drool;
+        Dd.ticksDone = 0; Dd.lastTickT = 0;
+        drool_reset(&Dd);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -6046,6 +6179,7 @@ int main(int argc, char **argv) {
         R.glass = Gs.enabled ? &Gs : NULL;
         R.acid = As.enabled ? &As : NULL;     /* W83 */
         R.smoke = Sm.enabled ? &Sm : NULL;    /* W83 */
+        R.drool = Dd.enabled ? &Dd : NULL;    /* W102 A1-F2 */
         R.env = &Es;
         /* v8 FIX (latent v7 shot-path bug): R.fog must follow the SIMULATED
          * env (Es), not the boot-state A.env.fog. For every v7-reachable
@@ -6109,6 +6243,7 @@ int main(int argc, char **argv) {
             if (Gs.enabled) glass_sync_live(&Gs, P.t);   /* W82 */
             if (As.enabled) acid_sync_live(&As, P.t);     /* W83 */
             if (Sm.enabled) smoke_sync_live(&Sm, P.t);    /* W83 */
+            if (Dd.enabled) drool_sync_live(&Dd, P.t);    /* W102 A1-F2 */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
