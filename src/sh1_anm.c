@@ -790,10 +790,14 @@ static FILE        *g_anmDump = NULL;
 
 /* the drivers' own 4-char DMS names (Dms_CharacterTransformGet callers,
  * map0_s00_2.c:229 "HERO" etc.) -> the CHARA_FILE_INFOS chara names
- * (chara_file_infos.c:9/:19/:34/:36/:42) */
+ * (chara_file_infos.c:9/:19/:34/:36/:42). V46-V: the corpus's own
+ * Alessa spellings join the map — the 44 staged rosters name her
+ * ARSI (AMUSE2/AMUSE2B/LAST12/LOOKAR), ARIS (DWSTWY) and ALES
+ * (HALLWAY) and NEVER use the "AR" ILM stem itself. */
 static const struct { const char *dms; const char *chara; } ANM_DMS_NAMES[] = {
     { "HERO", "Harry" }, { "CHRY", "Cheryl" }, { "SRL",  "Cheryl" },
     { "CYBL", "Cybil" }, { "ALES", "Alessa" }, { "AR",   "Alessa" },
+    { "ARSI", "Alessa" }, { "ARIS", "Alessa" },
     { "LISA", "Lisa" },
     { NULL, NULL }
 };
@@ -802,6 +806,33 @@ static const struct { const char *name; int id; } ANM_CHARA_IDS[] = {
     { "Harry", 1 }, { "Creeper", 11 }, { "Cheryl", 28 }, { "Alessa", 34 },
     { NULL, 0 }
 };
+/* the staged chara-GLB ILM STEMS (chara_file_infos.c:9 Harry
+ * FILE_CHARA_HERO_ILM, :19 Creeper FILE_CHARA_COC_ILM, :34 Cheryl
+ * FILE_CHARA_SRL_ILM, :42 Alessa FILE_CHARA_AR_ILM) — the fetched-GLB
+ * subset's glbs_chara/<STEM>.glb file names */
+static const struct { const char *chara; const char *stem; } ANM_CHARA_STEMS[] = {
+    { "Harry", "HERO" }, { "Creeper", "COC" }, { "Cheryl", "SRL" },
+    { "Alessa", "AR" }, { NULL, NULL }
+};
+
+/* V46-V (A2 M-3 / A1 F4): the DMS-roster auto-actor's name resolution —
+ * the drivers' own 4-char DMS name -> the STAGED chara-GLB stem.
+ * ANM_DMS_NAMES pairs the DMS name to the chara, ANM_CHARA_STEMS to the
+ * ILM stem; the corpus rosters never use the stems themselves for the
+ * non-Harry charas (Alessa is ARSI/ARIS/ALES, never "AR"), so probing
+ * glbs_chara/<DMS-NAME>.glb by direct name alone left AR/SRL/COC
+ * unreachable (HALLWAY.DMS's ALES was silently skipped). Returns NULL
+ * when the DMS name has no map entry or the chara has no staged stem
+ * (the light/helper names, the unripped charas — Lisa, Cybil...). */
+const char *sh1_anm_dms_glb_stem(const char *dmsName) {
+    for (int t = 0; ANM_DMS_NAMES[t].dms; t++)
+        if (!strncmp(dmsName, ANM_DMS_NAMES[t].dms, 4))
+            for (int s = 0; ANM_CHARA_STEMS[s].chara; s++)
+                if (!strcmp(ANM_DMS_NAMES[t].chara,
+                            ANM_CHARA_STEMS[s].chara))
+                    return ANM_CHARA_STEMS[s].stem;
+    return NULL;
+}
 
 /* ==================================================================== */
 /* the chara GLB skin parse — a parallel walk of the SAME node graph the  */
