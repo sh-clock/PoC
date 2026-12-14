@@ -298,8 +298,14 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
 
     /* the rollout completion (menuSelection != None && < YesOrNo ->
      * rolloutState = NO_VALUE, map_msg.c:262-267) — latched one tick
-     * late exactly like the engine's NEXT-tick curRolloutState read    */
-    if (m->displayLength >= glyphs) m->rolloutDone = 1;
+     * late exactly like the engine's NEXT-tick curRolloutState read.
+     * V47 (W10-E F-N6): the latch needs budget STRICTLY GREATER than
+     * the glyph count — the engine's walk early-returns when
+     * displayLength <= 0 AFTER drawing a glyph (text_draw.c:964-975),
+     * so the ~E/'\0' returnCode (-> rolloutState = NO_VALUE) fires only
+     * when the budget survives the LAST glyph with a unit to spare.
+     * The old >= form latched one budget unit (1/15 s) early.           */
+    if (m->displayLength > glyphs) m->rolloutDone = 1;
     (void)nlines; (void)color;
 
     /* the FINISH (map_msg.c:163-184): rolloutState == NO_VALUE (set by
