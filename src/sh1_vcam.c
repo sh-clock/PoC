@@ -2224,6 +2224,20 @@ Sh1Vcam *vcam_global(void) { return &g_vcam; }
 
 int vcam_lens_flare(Sh1Vcam *V) { return V ? V->lensFlare : 0; }
 
+/* W102 A2 — the shLensFlareDraw chase-kill read (lens_flare.c:199-203):
+ * `if (vcRetCamMvSmoothF() == VC_MV_CHASE) { now = 0; center = false; }`
+ * — while the camera is IN MOTION this frame (vcRetSmoothCamMvF,
+ * vc_main.c:398-445: the per-tick position jump > Q12(0.0125) of the Q8
+ * length / a >20/30-deg rotation snap; e.g. the FIRST road-camera tick's
+ * ~1.4 m settle jump, zone-cut warps, door rails) the engine zeroes the
+ * eased rate AND the center visibility. Modeled in --vcam — the one mode
+ * that runs the engine's own road cameras; the authored-camera playback
+ * (the W94-E zone tier) has no engine road camera to read, so the kill
+ * stays N/A there exactly as the pre-W102 note documented. */
+int vcam_flare_chase_kill(void) {
+    return (g_vcam.on && g_vcam.smoothF == VC_MV_CHASE) ? 1 : 0;
+}
+
 /* ====================================================================
  * W94-E — THE ZONE-DRIVEN LENS FLARE READ for the DEFAULT playback
  * (the W93 queue item 3 / W93-I: the unconsumed per-zone flare —
