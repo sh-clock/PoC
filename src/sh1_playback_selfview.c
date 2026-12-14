@@ -632,9 +632,16 @@ static int r2_in_restricted_zone(const v3 *eye) {
 static void r2view_tick(R2View *V, const CamPose *body) {
     /* v43 (E18-5): the anchor's chara_mv_spd (engine vcSetSubjChara passes
      * the PLAYER's moveSpeed, vc_util.c:144-147; the PoC anchor is the
-     * track pose): the per-tick Q12 displacement magnitude * 30 (one
-     * tick = 1/30 s), tracked EVERY tick so the speed is current when
-     * the view engages.                                                */
+     * track pose): the per-tick Q12 displacement rescaled to m/s, tracked
+     * EVERY tick so the speed is current when the view engages.
+     * V46 (B6-F3): one r2view tick advances the ENGINE clock by
+     * g_DeltaTime = 136 Q12 (R2_DT_Q12; game_main.c:292, 526*1063>>12),
+     * i.e. 4096/136 = 30.1176 ticks/s, NOT 30 — the m/s implied by a
+     * per-tick displacement is dist*4096/136 (the same form the vcam
+     * runtime already uses, sh1_vcam.c:2058 `dist*4096/g_vc_delta_time`);
+     * the old `dist*30` read the speed 0.39% low whenever the anchor
+     * moved (the vcGetUseWatchAndCamMvParam yaw-accel add, vc_main.c:
+     * 2550-2553, ported at the R2_WA_Y blend below).                   */
     {
         int32_t hx = R2_Q12((double)body->pos.x),
                 hy = R2_Q12((double)body->pos.y),
@@ -646,7 +653,7 @@ static void r2view_tick(R2View *V, const CamPose *body) {
             int32_t dist = (int32_t)llround(sqrt((double)dx * dx +
                                                  (double)dy * dy +
                                                  (double)dz * dz));
-            V->mvSpd = R2_MUL(dist, R2_Q12(30.0));
+            V->mvSpd = (int32_t)((int64_t)dist * 4096 / R2_DT_Q12);
         }
         V->prevHead[0] = hx; V->prevHead[1] = hy; V->prevHead[2] = hz;
         V->hasPrevHead = 1;
