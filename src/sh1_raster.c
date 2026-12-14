@@ -1627,4 +1627,8 @@ void sh1_cutscene_ui_draw(Frame *fb)
             }
         }
     }
+    /* W99 (mapmsg): the map message — the engine draws border UNDER fade
+     * UNDER TEXT, after the 3D OT walk (text_draw.c:1154's own layering
+     * note); the glyph pass writes the FONT16 atlas over everything. */
+    sh1_mapmsg_draw_fb(fb->w, fb->h, fb->rgb);
 }

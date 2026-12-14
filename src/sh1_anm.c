@@ -531,9 +531,12 @@ static void anm_blend_ease_out(AnmModel *model, const Sh1Anm *anmHdr,
 /* Player_VariableAnimDurationGet (player_control.c:344-483) — the PoC   */
 /* has no controller/savegame, so duration holds that function's own      */
 /* NEUTRAL branch (no stick, no grab, full health): WalkForward          */
-/* Q12(22.0f) (player_control.c:427), RunForward Q12(32.0f) (:451),       */
+/* Q12(22.0f) (player_control.c:427), RunForward Q12(30.0f) (:450),      */
 /* WalkBackward Q12(23.0f) (:465), IdleExhausted the fresh exhaustion    */
 /* timer, engine 30 kf/s — the documented substitution, values cited.    */
+/* W99 re-audit F3: RunForward's neutral is 30.0 (the :449-450 no-stick  */
+/* branch), not 32.0 (:441 is the stick-HELD branch) — corrected with    */
+/* the citation.                                                          */
 /* ==================================================================== */
 #define HA_Still 0
 #define HA_TransitionToStill 1
@@ -577,7 +580,7 @@ static AnmInfo HARRY_BASE_ANIM_INFOS[110] = {
     { anm_blend_linear, ANIM_STATUS(HA_WalkForward,             false), 0, ANIM_STATUS(HA_WalkForward,             true),  ANM_Q12(50.0f), ANM_NO_VALUE, 1   },
     { anm_play_loop,    ANIM_STATUS(HA_WalkForward,             true),  1, ANM_NO_VALUE,                                      ANM_Q12(22.0f), 1,           23  },
     { anm_blend_linear, ANIM_STATUS(HA_RunForward,              false), 0, ANIM_STATUS(HA_RunForward,              true),  ANM_Q12(20.0f), ANM_NO_VALUE, 26  },
-    { anm_play_loop,    ANIM_STATUS(HA_RunForward,              true),  1, ANM_NO_VALUE,                                      ANM_Q12(32.0f), 26,          45  },
+    { anm_play_loop,    ANIM_STATUS(HA_RunForward,              true),  1, ANM_NO_VALUE,                                      ANM_Q12(30.0f), 26,          45  },
     { anm_blend_linear, ANIM_STATUS(HA_WalkBackward,            false), 0, ANIM_STATUS(HA_WalkBackward,            true),  ANM_Q12(20.0f), ANM_NO_VALUE, 46  },
     { anm_play_loop,    ANIM_STATUS(HA_WalkBackward,            true),  1, ANM_NO_VALUE,                                      ANM_Q12(23.0f), 46,          69  },
     { anm_blend_linear, ANIM_STATUS(HA_SidestepLeft,            false), 0, ANIM_STATUS(HA_SidestepLeft,            true),  ANM_Q12(50.0f), ANM_NO_VALUE, 70  },
@@ -1448,10 +1451,28 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
         c->kfInfo.endKeyframeIdx = (int16_t)c->kfEnd;
     }
 
-    /* the per-instance setup + the merges */
+    /* the per-instance setup + the merges
+     *
+     * W99 re-audit F1 (CRITICAL): the cap clamp can yield instances == 0
+     * when all ANM_MAX_INSTANCES slots are full (e.g. --chara-count 16
+     * then a second --chara, or the spawn census filling 16 then one
+     * more auto-actor). The old form continued into the merge/bind code
+     * with firstInst == ANM_MAX_INSTANCES — g_anmInsts[16] is one PAST
+     * the array, and the sanity reads inst->c from that garbage slot
+     * (a wild pointer). Refuse the add BEFORE firstInst is ever used:
+     * the engine's own actor slots are structurally bounded the same
+     * way, so an exhaustion refusal (not a silent skip, not a wild
+     * deref) is the faithful shape. */
     if (instances < 1) instances = 1;
     if (instances > ANM_MAX_INSTANCES - g_anmInstCount)
         instances = ANM_MAX_INSTANCES - g_anmInstCount;
+    if (instances < 1) {
+        fprintf(stderr, "chara %s: the %d instance slots are all in use — "
+                "refusing the add (the engine's own actor slots are "
+                "bounded the same way; drop a --chara-count or a chara)\n",
+                glbPath, ANM_MAX_INSTANCES);
+        return -1;
+    }
     int firstInst = g_anmInstCount;
     for (int i = 0; i < instances; i++) {
         AnmCharaInst *inst = &g_anmInsts[g_anmInstCount++];

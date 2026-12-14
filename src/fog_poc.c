@@ -37,6 +37,15 @@
 #include "sh1_billboard.c"
 #include "sh1_snow.c"
 #include "sh1_rain.c"
+#include "sh1_glyph.c"     /* W99 (mapmsg): the FONT16.TIM glyph renderer
+                            * (text_draw.c's 12x16 atlas port) — the
+                            * sh1_mapmsg.c draw backend; standalone-safe
+                            * (no Frame dependency) */
+#include "sh1_mapmsg.c"    /* W99 (mapmsg): the map-message state machine
+                            * (map_msg.c's Gfx_MapMsg_Draw port — the ~J
+                            * timer law + the rollout budget) — BEFORE
+                            * sh1_dms.c (the Sh1DmsPlayer embeds Sh1MapMsg
+                            * for the driver terminal states) */
 #include "sh1_dms.c"
 #include "sh1_fire.c"
 #include "sh1_glass.c"     /* W82 (glass): the GLASS particle family (glass.c) — after the fire

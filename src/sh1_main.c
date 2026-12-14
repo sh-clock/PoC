@@ -292,6 +292,35 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
     sh1_dms_driver_attach(&g_cutPlayer);
     sh1_cutscene_ui_reset();
     sh1_cutscene_anim_script_reset();
+    /* W99 (mapmsg): the FONT16 atlas for the driver messages (the engine
+     * loads FILE_TIM_FONT16_TIM at boot, fs_queue.c:643-681; the PoC
+     * loads lazily at the FIRST cutscene arm, once — the loader is
+     * idempotent + a missing TIM is the graceful no-text warning the
+     * glyph module itself reports once). Searched beside the DMS's own
+     * dir (the rip's ANIM/1ST folders) and the standard input roots. */
+    {
+        static int s_font16Tried = 0;
+        if (!s_font16Tried) {
+            s_font16Tried = 1;
+            char cand[512];
+            const char *dir[4] = { "input/anim", "input", ".", NULL };
+            char dmsDir[512] = ".";
+            if (g_cutPlayer.dms.path[0]) {
+                snprintf(dmsDir, sizeof(dmsDir), "%s", g_cutPlayer.dms.path);
+                char *slash = strrchr(dmsDir, '/');
+                if (slash) *slash = 0; else snprintf(dmsDir, sizeof(dmsDir), ".");
+            }
+            dir[3] = dmsDir;
+            int ok = 0;
+            for (int i = 0; dir[i] && !ok; i++) {
+                snprintf(cand, sizeof(cand), "%s/FONT16.TIM", dir[i]);
+                ok = (sh1_glyph_font16_load(cand) == 0);
+            }
+            printf("[cutscene] FONT16.TIM %s (the map messages %s)\n",
+                   ok ? "loaded" : "not found",
+                   ok ? "render" : "skip the glyph pass (timing exact)");
+        }
+    }
     /* W96: the map0_s00 case-0 boot VERBATIM (MapEvent_CutsceneOpening,
      * map0_s00_2.c:108-131): CutsceneBorder_ForceShow() — the letterbox
      * SNAPS to full shade (pitch-black bars at once, color0=color1=255;
@@ -430,9 +459,28 @@ static void sh1_dms_scrub(Sh1DmsPlayer *p, double dirS) {
         if (row >= 0) rate = p->driver->rates[row].rateQ12;
     }
     p->timerQ12 += (int32_t)(dirS * (double)rate);
-    if (p->timerQ12 >= end) { p->timerQ12 = end; p->ended = 1; }
+    if (p->timerQ12 >= end) { p->timerQ12 = end; }
     if (p->timerQ12 < 0) p->timerQ12 = 0;
     if (p->timerQ12 < end) p->ended = 0;
+    /* W99-F2: the sub-machine drivers — the walk owns `ended` (states
+     * 11-13 gate it); a forward scrub to the end enters the terminal
+     * chain (the next step tick walks state 10 -> 11); a backward scrub
+     * re-derives the phase from the timer (the engine is linear — no
+     * scrub — this is the PoC viewer's documented semantics: the mid-
+     * run message windows are skipped by a scrub, the timer law holds) */
+    if (p->driver && p->driver->msgState7) {
+        if (p->timerQ12 >= end) {
+            if (p->drvPhase < 10) { p->drvPhase = 10; p->phaseWait = 0.0; }
+        } else if (p->timerQ12 >= (26 << 12)) {
+            if (p->drvPhase < 10) { p->drvPhase = 10; p->phaseWait = 0.0; }
+        } else {
+            p->drvPhase = 0;
+            p->phaseWait = 0.0;
+            sh1_mapmsg_clear();
+        }
+    } else if (p->timerQ12 >= end) {
+        p->ended = 1;
+    }
 }
 
 /* ---- the CUTSCENES list (the search paths' .DMS inventory) ------------ */
