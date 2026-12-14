@@ -5950,6 +5950,14 @@ class CollisionData:
     shape_pass_counter: int = 0
     stamp_buffer: tuple = ()        # u8 x 256
     header_raw: bytes = b""        # 0x54..0x88 verbatim
+    problems: list = field(default_factory=list)
+    # W102 A6-F2 (hostile-input audit): every array the bounds guards
+    # below DROP (an out-of-file offset — a corrupt/hand-edited IPD) is
+    # recorded here; parse_ipd forwards the list into room.problems so a
+    # hostile file can never export with silently-empty decoded tables
+    # (the counts stay verbatim — the roundtrip contract survives, but
+    # the DECODED fields are then NOT pure functions of the raws and
+    # consumers like the W77 D1 camera gate would read empties).
 
 
 def parse_collision(data):
@@ -5957,7 +5965,16 @@ def parse_collision(data):
     position; ipd.ksy collision_offset).  Offsets are collision-relative."""
     co = 0x54
     if len(data) < co + 0x34:
-        return None
+        # W102 A6-F2: a too-small file has NO collision block at all.
+        # The old silent None return (SH1X.collision = null) becomes a
+        # LOUD problems-carrying empty CollisionData — the caller's
+        # verbatim raw capture is empty either way, but the report now
+        # says why (a hostile/truncated IPD can no longer pass silently).
+        c = CollisionData()
+        c.problems.append(
+            f"collision: file is {len(data)}B — smaller than the 0x88-byte "
+            f"s_IpdCollisionData header position; no collision parsed")
+        return c
     c = CollisionData()
     c.position_x, c.position_z = s32(data, co), s32(data, co + 4)
     c.n_split_v, c.n_surface, c.n_polygon, c.n_cylinder = (
@@ -5985,6 +6002,11 @@ def parse_collision(data):
         c.split_vertices = tuple(
             struct.unpack_from("<3h", data, sv_off + 6 * i)
             for i in range(c.n_split_v))
+    elif c.n_split_v:
+        c.problems.append(
+            f"collision: splitVertices table at 0x{sv_off:X} "
+            f"({c.n_split_v} x 6B) out of file bounds — DECODED FIELD "
+            f"EMPTIED (the verbatim blockRaw keeps the source bytes)")
     if ok(su_off, c.n_surface * 12) and c.n_surface:
         surfs = []
         for i in range(c.n_surface):
@@ -6001,6 +6023,11 @@ def parse_collision(data):
                 "raw": bytes(data[o:o + 12]),
             })
         c.surfaces = tuple(surfs)
+    elif c.n_surface:
+        c.problems.append(
+            f"collision: surfaces table at 0x{su_off:X} "
+            f"({c.n_surface} x 12B) out of file bounds — DECODED FIELD "
+            f"EMPTIED (the verbatim blockRaw keeps the source bytes)")
     if ok(pg_off, c.n_polygon * 10) and c.n_polygon:
         polys = []
         for i in range(c.n_polygon):
@@ -6026,6 +6053,11 @@ def parse_collision(data):
                 "raw": bytes(data[o:o + 10]),
             })
         c.polygons = tuple(polys)
+    elif c.n_polygon:
+        c.problems.append(
+            f"collision: polygons table at 0x{pg_off:X} "
+            f"({c.n_polygon} x 10B) out of file bounds — DECODED FIELD "
+            f"EMPTIED (the verbatim blockRaw keeps the source bytes)")
     if ok(cy_off, c.n_cylinder * 10) and c.n_cylinder:
         cyls = []
         for i in range(c.n_cylinder):
@@ -6044,15 +6076,33 @@ def parse_collision(data):
                 "raw": bytes(data[o:o + 10]),
             })
         c.cylinders = tuple(cyls)
+    elif c.n_cylinder:
+        c.problems.append(
+            f"collision: cylinders table at 0x{cy_off:X} "
+            f"({c.n_cylinder} x 10B) out of file bounds — DECODED FIELD "
+            f"EMPTIED (the verbatim blockRaw keeps the source bytes)")
     n_alloc = (c.cell_count_x * c.cell_count_z) + 1
     if ok(sa_off, n_alloc * 4) and n_alloc > 1:
         c.shape_allocs = tuple(
             struct.unpack_from("<2h", data, sa_off + 4 * i)
             for i in range(n_alloc))
+    elif n_alloc > 1:
+        c.problems.append(
+            f"collision: shapeAllocs table at 0x{sa_off:X} "
+            f"({n_alloc} x 4B) out of file bounds — DECODED FIELD EMPTIED "
+            f"(the verbatim blockRaw keeps the source bytes)")
     if ok(shl_off, c.shape_lut_size) and c.shape_lut_size:
         c.shape_lut = tuple(data[shl_off:shl_off + c.shape_lut_size])
+    elif c.shape_lut_size:
+        c.problems.append(
+            f"collision: shapeLut at 0x{shl_off:X} ({c.shape_lut_size}B) "
+            f"out of file bounds — DECODED FIELD EMPTIED")
     if ok(sul_off, c.surface_lut_size) and c.surface_lut_size:
         c.surface_lut = tuple(data[sul_off:sul_off + c.surface_lut_size])
+    elif c.surface_lut_size:
+        c.problems.append(
+            f"collision: surfaceLut at 0x{sul_off:X} ({c.surface_lut_size}B) "
+            f"out of file bounds — DECODED FIELD EMPTIED")
     return c
 
 
@@ -6125,8 +6175,23 @@ def parse_ipd(path, resolver):
     room.file_sha256 = hashlib.sha256(data).hexdigest()
     room.header_raw = bytes(data[0:0x54])
     room.collision = parse_collision(data)
+    # W102 A6-F2: forward the collision parse's dropped-array problems
+    # into the room's loud report channel (a corrupt/hand-edited IPD used
+    # to export with silently-empty decoded collision tables).
+    if room.collision is not None and getattr(room.collision, "problems", None):
+        room.problems.extend(
+            f"{stem}: {p}" for p in room.collision.problems)
     if u8(data, 0) != 0x14:
         raise ValueError(f"{stem}: bad IPD id 0x{u8(data, 0):02X}")
+    # W102 A6-F3 (hostile-input audit): the s_IpdHeader is 84 bytes; a
+    # shorter file used to crash at the u32(data, 80) modelOrderOff read /
+    # the subcell-table reads (raw struct.error; the PLM parse above
+    # succeeds for a tiny embedded PLM) instead of the loud parse-fail
+    # convention.  Fail with a readable message instead.
+    if len(data) < 0x54:
+        raise ValueError(
+            f"{stem}: IPD is {len(data)}B — smaller than the 84-byte "
+            f"s_IpdHeader (formats/ipd.h); refusing to parse")
     plm_off = u32(data, 4)
     obj_num, pos_num = u8(data, 8), u8(data, 9)
     room.order_count = u8(data, 10)          # [modelOrderCount]
