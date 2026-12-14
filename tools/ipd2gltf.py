@@ -1241,9 +1241,15 @@ _PROP_ANIMS = {
          "accel": 0.8, "resetZ": 19.1, "chunkGate": [1, 0],
          "sound": "Sfx_Unk1499-1502",
          "src": "sharedFunc_800D15F0_3_s01.h:331-365"},
+        # W102 A4-F1: the dead legacy "dir": -1 field is REMOVED (all 5
+        # DR1R_HID entries). No consumer ever read it (fog_poc.c, camtrack
+        # .html and the wallpaper twin all gate the sign on slideIdx&1 —
+        # sharedFunc_800D15F0_3_s01.h:336/:349 `(i & 1) ? vx : -vx`), and
+        # it CONTRADICTED the engine: i=1 is ODD -> +vx (the door slides
+        # +vz), the field said -1. The parity is carried by slideIdx.
         {"object": "DR1R_HID", "pos": [59.1, 0.0, 19.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 1, "axis": "z", "speed": 0.35, "accel": 0.8,
-         "resetZ": 19.1, "chunkGate": [1, 0], "dir": -1,
+         "resetZ": 19.1, "chunkGate": [1, 0],
          "src": "sharedFunc_800D15F0_3_s01.h:331-365"},
         {"object": "DR3L_HID", "pos": [59.1, 0.0, 19.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 2, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1290,7 +1296,7 @@ _PROP_ANIMS = {
          "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s03.c:892 (init), 934-948 (add+reset chunk 0,1)"},
         {"object": "DR1R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 1, "axis": "z", "speed": 0.35, "accel": 0.8,
-         "resetZ": 59.1, "chunkGate": [0, 1], "dir": -1,
+         "resetZ": 59.1, "chunkGate": [0, 1],
          "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s03.c:893 (init), 934-948"},
         {"object": "DR3L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 2, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1336,7 +1342,7 @@ _PROP_ANIMS = {
          "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s04_2.c:501 (init), 530-545 (add+reset chunk 0,1)"},
         {"object": "DR1R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 1, "axis": "z", "speed": 0.35, "accel": 0.8,
-         "resetZ": 59.1, "chunkGate": [0, 1], "dir": -1,
+         "resetZ": 59.1, "chunkGate": [0, 1],
          "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s04_2.c:502 (init), 530-545"},
         {"object": "DR3L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 2, "axis": "z", "speed": 0.35, "accel": 0.8,
@@ -1395,7 +1401,7 @@ _PROP_ANIMS = {
                 "1056-1070 (add+reset chunk 0,1)"},
         {"object": "DR1R_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
          "driver": "slideDoor", "slideIdx": 1, "axis": "z", "speed": 0.35, "accel": 0.8,
-         "resetZ": 59.1, "chunkGate": [0, 1], "dir": -1,
+         "resetZ": 59.1, "chunkGate": [0, 1],
          "src": "sharedFunc_800D15F0_3_s01.h:331-365 + map3_s05.c:948, "
                 "1056-1070"},
         {"object": "DR3L_HID", "pos": [19.1, 0.0, 59.1], "rot0": [0, 0, 0],
@@ -2065,7 +2071,7 @@ _PROP_ANIMS = {
         {"object": "DR1R_HID", "pos": [-100.9, 0.0, -60.9],
          "rot0": [0, 0, 0], "driver": "slideDoor", "slideIdx": 1, "axis": "z",
          "speed": 0.1, "accel": 0.25, "resetZ": -60.9,
-         "chunkCells": [[-3, -2], [-1, -1]], "dir": -1,
+         "chunkCells": [[-3, -2], [-1, -1]],
          "cutscene": "levitating-door cutscene (local, "
                 "map7_s01_2.c:2039-2063) — outer set i<4, slideSign +vz "
                 "(i odd, :2044/:2062)",
