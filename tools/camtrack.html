@@ -6678,7 +6678,7 @@ window.SHUI = (function () {
    ovals, fixed + rotating) for glTF rooms and writes them as camdat.json.
    Standalone authoring tool for the es-fca glTF room-viewer project.
    ========================================================================== */
-const APP_VERSION = '1.4.7';   /* v1.4.7 (W95-P2) = THE AMBIENT BED AUDIO — the editor PLAYS the GLB's scenes[0].extras.SH1X.audio (the W95 ripper's ambient bed) with the Web Audio API: the fourth player of the same playback contract as the engine C (src/sh1_audio.c — the parse, the bootPlay default set, the weatherDependent rain gate via the SAME boot-weather derivation the render boot applies for env.particleCompile (sh1xBootRecipeGated; recipes 5/6 = the rain class E0CB0>>14 & 2), the all-voices-per-row SdVoKeyOn law, the sustain loop [loop.start, loop.end) at playbackRate 1 (the WAV rate IS the SPU play rate — decodeAudioData resamples natively), per-voice GainNode at the SdUtKeyOnV gain with a hard-clip WaveShaper clamping the summed bed bus like the C mixer, the scene switch stopping the previous bed, and the K_X mute semantics: the sources stop while muted and RESUME at the frozen position). UI: an AUDIO toolbar toggle (default unmuted) + the audio status riding the room info line ("audio: bed 1x 9819Hz" / "audio: none"). New __camtrack APIs: audioState() + setAudioMuted(). Gate: tools/tests/camtrack_audio_audit.mjs (THRF905 1 row/1 playable voice @9819Hz loop [112,12768) gain 0.96142; the mute stop/re-start; the synthetic weather-gate variants; SC00FF/DR01FE/APU0002 data-only; 0 page/console errors). v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
+const APP_VERSION = '1.4.8';   /* v1.4.8 (w104 D5+D6, the audio parity audit) = THE BGM K_X MUTE LAW + THE HOSTILE-CLAMP ALIGNMENT — the KDT BGM walk now follows the engine's own mute semantics exactly: K_X gates only the OUTPUT (the C: mix_frame_at skips BOTH the bed mix and sh1_bgm_mix under g_muted — every live voice's PCM cursor FREEZES — while sh1_bgm_tick keeps firing from the frame loop, sh1_main.c:1521/:1889/:2123): the sounding sources stop frozen at their played positions (frozenOff), the walk KEEPS RUNNING — the song's event clock advances silently, the key-ons under the mute parking as null-source ledger entries at position 0 (the C's cursor=0 voices), the note-offs still releasing through the ledger — and the unmute restarts the still-live voices at their frozen offsets with the walk at its ADVANCED clock, never rewound (the OLD JS froze the whole walk and resumed at the frozen phase — the cross-player divergence the w104f audit's D6 flagged; the bed's own freeze law is UNCHANGED — it matches the C's frozen bed cursors). ALSO D5: the bgm event parse keeps the RAW values like the C's jnum/jint (time/channel/note/vel via sh1xJn/sh1xJi, toneVol via sh1xJi with the 127 default — sh1_bgm.c:576-605/:619) instead of the old [0,127] range clamps + `|0` coercions that capped a hostile vel/toneVol the C multiplies raw and zeroed a negative time. Gate: tools/tests/camtrack_audio_audit.mjs 25/25 + tools/tests/t2_camtrack_drivers_test.mjs 3294/0/0 unchanged. v1.4.7 (W95-P2) = THE AMBIENT BED AUDIO — the editor PLAYS the GLB's scenes[0].extras.SH1X.audio (the W95 ripper's ambient bed) with the Web Audio API: the fourth player of the same playback contract as the engine C (src/sh1_audio.c — the parse, the bootPlay default set, the weatherDependent rain gate via the SAME boot-weather derivation the render boot applies for env.particleCompile (sh1xBootRecipeGated; recipes 5/6 = the rain class E0CB0>>14 & 2), the all-voices-per-row SdVoKeyOn law, the sustain loop [loop.start, loop.end) at playbackRate 1 (the WAV rate IS the SPU play rate — decodeAudioData resamples natively), per-voice GainNode at the SdUtKeyOnV gain with a hard-clip WaveShaper clamping the summed bed bus like the C mixer, the scene switch stopping the previous bed, and the K_X mute semantics: the sources stop while muted and RESUME at the frozen position). UI: an AUDIO toolbar toggle (default unmuted) + the audio status riding the room info line ("audio: bed 1x 9819Hz" / "audio: none"). New __camtrack APIs: audioState() + setAudioMuted(). Gate: tools/tests/camtrack_audio_audit.mjs (THRF905 1 row/1 playable voice @9819Hz loop [112,12768) gain 0.96142; the mute stop/re-start; the synthetic weather-gate variants; SC00FF/DR01FE/APU0002 data-only; 0 page/console errors). v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
  gsScreenHeight=224 NTSC progressive) fov: 2*atan(112/224) NTSC /
  2*atan(120/240) PAL = 53.1301 deg (screen/data.h:43-50; the number is
  mode-independent in every mode)) AND carries fixCam = the fixedAngles index, which the engine (PoC v50 / wallpaper twin --fixcam N / camdat_resolve_fixcams) re-resolves from the booted GLB's own table on playback; the exported camdat carries BOTH the concrete camera AND the fixCam reference (portable + GLB-native). v39 = THE SCHOOL WATERFALL (water.c VERBATIM, the fog_poc.c v39 port mirrored in-page): the SH1X propAnims driver "particles" (<waterfall>) ticks + draws the map1_s02 ditch stream — the PLAYER_IN_MAP_CHUNK(-1,-2) camera-proxy gate, the water.c:20-107 spawn / 154-180 / 326-340 droplet advance / 702-707 surface scroll, the water.c:109-443 droplet FT4s + 446-711 stream GT4s (the Q24 cross/elongation fields, the DuckStation 0/0=-1 division, the sliding leading v-window, the Gouraud corners, the culls) emitted as additive GPU quads through the viewer's own RT camera, WATER.TIM embedded as the base64 default sheet + the SH1X.waterTex EXTRAs override, the true-depth FrontSide reference pass (the C's fb->z culled-draw semantics — v39.2), __camtrack.setWaterOn/waterQuads/sh1xDebugState + ?water=0. v13.5 = v13.4 + THE ROOM-ORIGINAL ENV DERIVATION (T7 — the rain-indoors fix): a newly added GLB (or a legacy un-authored entry) gets its World & Weather defaults DERIVED from the GLB's UNBIASED SH1X.env (the verbatim map-overlay pair + the field_17 weather recipe) instead of the generic app day defaults — the nightmare school no longer boots in broad daylight with snow, indoor sequences no longer rain; the day/night Auto-Mode fields follow the room's own map family (town: day 1 / night 6; day-lit interiors: 2 / 7; night-only locations — amusement park, alt sewers, resort: 6 / 6; dark nightmare-only interiors — school/hospital/Nowhere: 7 / 7; Nowhere fog: 9 / 9), the weather = field_17 VERBATIM, the flashlight = the preset-0 Dark+FlashlightAllowed signature; a "use original" button re-authors the ACTIVE model from the same derivation. v13.4 (T2) = all SH1X driver families in the preview + animsDemo retired; v13.3 = the S20 env surfacing; v13 = DAY/NIGHT ENVIRONMENTS + the EMBED bridge + offline three.js; v12 = PER-TRACK WEATHER; v10 = lazyRateDegS default; v9 = fog-mode render fix, 30Hz tick grid, lookMode lazy */
@@ -9101,7 +9101,10 @@ function sh1xAudioSetMuted(m) {
   if (btn) btn.classList.toggle('on', !m);
   if (m) {
     sh1xAudio.pending = sh1xAudioFreeze();
-    sh1xBgmPause();   /* W99: the BGM walk freezes with the bed (the K_X clock) */
+    sh1xBgmPause();   /* w104 D6 (the C's K_X law): the BGM sources freeze with
+                       * the bed's — the walk itself KEEPS RUNNING (the engine's
+                       * sh1_bgm_tick fires unconditionally; only mix_frame_at is
+                       * gated under g_muted — the song advances silently) */
   } else if (sh1xAudio.armed) {
     /* resume the frozen positions; a mute that raced the (async) start
      * left pending empty (the aborted start never reached live) — the
@@ -9117,7 +9120,9 @@ function sh1xAudioSetMuted(m) {
       sh1xAudio.pending = [];
     }
   }
-  if (!m) sh1xBgmResume();   /* W99: the walk resumes at the frozen song phase */
+  if (!m) sh1xBgmResume();   /* w104 D6: the frozen voices restart at their frozen
+                              * positions; the walk NEVER rewound — it advanced
+                              * through the mute (the C's clock law) */
   updateModelNote();
   return m;
 }
@@ -9209,26 +9214,40 @@ function sh1xAudioNoteText() {
  * beside sh1xAudioFromExtras; the scene switch (sh1xAudioSetRoom's
  * sh1xBgmSetRoom call) stops the old song and starts the new room's;
  * the AUDIO toggle's K_X (sh1xAudioSetMuted -> sh1xBgmPause/Resume)
- * freezes the walk — the song clock and the held voices hold — and the
- * unmute resumes at the frozen phase, the held voices at their frozen
- * positions (the bed's sh1xAudioFreeze/Start pending pattern). The bus
- * is the bed's own master/clipper chain (sh1xAudioCtx). A room with no
- * bgm block — or the pre-W99 GLBs whose voices carry the vagBytes byte
- * COUNT instead of the base64 payload — no-ops gracefully (armed
- * false, silence, never an error: the 0-console-errors contract).
+ * gates only the OUTPUT — the C's own mute law (w104 D6: the engine's
+ * sh1_audio_mute sets g_muted, mix_frame_at skips BOTH the bed mix and
+ * sh1_bgm_mix — every live voice's PCM cursor FREEZES — while
+ * sh1_bgm_tick(dt) keeps firing from the frame loop, sh1_main.c:1521/
+ * :1889/:2123: the song's EVENT CLOCK advances silently): the sounding
+ * sources stop frozen at their played positions and the walk's key-ons
+ * park silently (ledger entries with null sources at position 0 — the
+ * C's cursor=0 voices that never advance under the gated mix); the
+ * unmute restarts the still-live voices at their frozen positions with
+ * the walk at its ADVANCED clock — never rewound (the bed's
+ * sh1xAudioFreeze/Start pattern freezes its own cursors the same way).
+ * The bus is the bed's own master/clipper chain (sh1xAudioCtx). A room
+ * with no bgm block — or the pre-W99 GLBs whose voices carry the
+ * vagBytes byte COUNT instead of the base64 payload — no-ops gracefully
+ * (armed false, silence, never an error: the 0-console-errors contract).
  * ========================================================================== */
 const sh1xBgm = {
   data: null,        /* the parsed bgm record (the walk state)            */
   room: null,        /* the room file whose bgm is armed                   */
   armed: false,      /* the room has a PLAYABLE bgm (the C g_active)      */
-  on: false,         /* the walk is running (started + not muted)         */
-  paused: false,     /* K_X: frozen — resume at .phase (0 at a muted boot) */
-  phase: 0,          /* the frozen song position (seconds, in-cycle)      */
+  on: false,         /* the walk is running — INCLUDING while K_X-muted
+                        (the C law: sh1_bgm_tick fires unconditionally;
+                        only the mix is gated under g_muted)             */
+  paused: false,     /* K_X: the audible output gated — the sources frozen
+                        at their positions; the walk keeps advancing      */
   cycleT0: 0,        /* ctx time of the current cycle's time-0            */
   cursor: 0,         /* the next event index to schedule (this cycle)     */
   nextScan: 0,       /* ctx time of the next 250ms scheduler scan         */
-  live: [],          /* [{src,gainNode,key,tAbs,stopT,pv}] the voices     */
-  pending: []        /* [{pv,off,key}] the K_X frozen held voices          */
+  /* the live ledger: {src, gainNode, key, tAbs, off0, stopT, pv,
+   * frozenOff} — src/gainNode null while K_X-muted (the frozen voice:
+   * a pre-mute voice parks at its played offset, a muted key-on at 0 —
+   * the C's cursor freeze); the unmute re-creates each still-live
+   * source at frozenOff and rebases tAbs/off0 onto the resume         */
+  live: []
 };
 
 const SH1X_BGM_SCAN = 0.25;                  /* the scan grid (s)          */
@@ -9253,10 +9272,18 @@ function sh1xBgmFromExtras(aud) {
     if (!e || typeof e !== 'object' || typeof e.type !== 'string') continue;
     evs.push({
       type: e.type,
-      time: Math.max(0, +e.time || 0),        /* the ripper's tick_time    */
-      channel: (e.channel | 0),               /* hostile-GLB guards       */
-      note: (e.note | 0),
-      vel: Math.max(0, Math.min(127, e.vel | 0)),
+      /* w104 (D5, the C law): the parse keeps the RAW values — the C
+       * reads every event field with jnum/jint (sh1_bgm.c:576-605) and
+       * the gain law consumes them verbatim (:624-625). The old range
+       * clamps diverged the hostile class (a vel>127 scaled the C's
+       * gain, the JS capped it at 127; a negative time kept its place
+       * in the C's sort, the JS zeroed it). sh1xJn/sh1xJi are this
+       * file's jnum/jint mirrors (JV_NUM-only + the default — the junk
+       * path the C guards too; the `|0` coercion accepted strings).  */
+      time: sh1xJn(e, 'time', 0),           /* the ripper's tick_time    */
+      channel: sh1xJi(e, 'channel', 0),
+      note: sh1xJi(e, 'note', 0),
+      vel: sh1xJi(e, 'vel', 0),
       voices: Array.isArray(e.voices) ? e.voices : null,
       loopMarker: (e.loopMarker === 'start' || e.loopMarker === 'end')
         ? e.loopMarker : null
@@ -9387,24 +9414,34 @@ function sh1xBgmVoicePv(data, ev, v) {
     data.bufCache.set(key, buf);
   }
   const rate = +v.sampleRate > 0 ? (+v.sampleRate | 0) : 44100;
-  const toneVol = Math.max(0, Math.min(127, v.toneVol | 0));
+  /* w104 (D5, the C law): the toneVol rides the gain verbatim — the
+   * C's `int toneVol = jint(vj, "toneVol", 127)` (sh1_bgm.c:619) with
+   * no clamp; the old [0,127] clamp capped a hostile toneVol the C
+   * would have multiplied raw. sh1xJi = this file's jint mirror.    */
+  const toneVol = sh1xJi(v, 'toneVol', 127);
   return { buf, dec, rate, gain: (ev.vel / 127) * (toneVol / 127) / 32 };
 }
 
 /* the earliest-stop law: a voice's ledger stop only moves EARLIER (a
- * later stop request is a no-op — the source is already ending)       */
+ * later stop request is a no-op — the source is already ending). w104
+ * D6: a K_X-frozen voice has no source (null) — the ledger stop alone
+ * moves (the C's bgm_release still fires while the mix is gated)      */
 function sh1xBgmStopAt(l, t) {
   if (t >= l.stopT) return;
   l.stopT = t;
+  if (!l.src) return;          /* frozen: the ledger stop only */
   try { l.src.stop(t); } catch (e) { }
 }
 
 /* a live voice's current buffer position (frames) — the SPU loop law
  * (the bed's sh1xAudioPos twin: the first pass plays [0, loopEnd), the
- * wrap into [loopStart, loopEnd))                                      */
+ * wrap into [loopStart, loopEnd)). off0 is the position base at tAbs (0
+ * at a fresh key-on, the frozen offset at a K_X resume — w104 D6: the
+ * old form lost the base and a re-frozen resumed voice measured from
+ * 0, re-freezing it at the wrong position)                            */
 function sh1xBgmPos(l, now) {
   const dec = l.pv.dec;
-  const played = (now - l.tAbs) * l.pv.rate;
+  const played = l.off0 + (now - l.tAbs) * l.pv.rate;
   if (!dec.sustain) return played;
   if (played < dec.loopEnd) return played;
   const len = dec.loopEnd - dec.loopStart;
@@ -9436,28 +9473,54 @@ function sh1xBgmEvent(data, ev, tAbs) {
         sh1xBgmStopAt(old, tAbs);
       }
       let src = null, gn = null;
-      try {
-        src = ctx.createBufferSource();
-        src.buffer = pv.buf;
-        src.playbackRate.value = pv.rate / 44100;   /* the SPU rate law  */
-        if (pv.dec.sustain) {
-          src.loop = true;
-          src.loopStart = pv.dec.loopStart / 44100; /* frames -> seconds */
-          src.loopEnd = pv.dec.loopEnd / 44100;
+      /* w104 D6 (the C's K_X law): the walk fires while the OUTPUT is
+       * gated — a key-on under mute parks in the ledger with a null
+       * source at position 0 (the C's cursor=0 voice that never
+       * advances under the gated mix, sh1_audio.c:354 `if (!g_muted)`);
+       * the unmute starts the still-live ones at their frozen offsets  */
+      if (!sh1xAudio.muted) {
+        try {
+          src = ctx.createBufferSource();
+          src.buffer = pv.buf;
+          src.playbackRate.value = pv.rate / 44100;   /* the SPU rate law  */
+          if (pv.dec.sustain) {
+            src.loop = true;
+            src.loopStart = pv.dec.loopStart / 44100; /* frames -> seconds */
+            src.loopEnd = pv.dec.loopEnd / 44100;
+          }
+          gn = ctx.createGain();
+          gn.gain.value = pv.gain;
+          src.connect(gn).connect(sh1xAudio.master);
+          src.start(tAbs);
+        } catch (e) {
+          try { if (src) src.stop(); } catch (e2) { }
+          try { if (src) src.disconnect(); } catch (e2) { }
+          try { if (gn) gn.disconnect(); } catch (e2) { }
+          src = null;               /* a failed key-on: dropped */
+          gn = null;
         }
-        gn = ctx.createGain();
-        gn.gain.value = pv.gain;
-        src.connect(gn).connect(sh1xAudio.master);
-        src.start(tAbs);
+      }
+      if (src) {
         sh1xBgm.live.push({
           src, gainNode: gn, key: ev.channel + '|' + ev.note, tAbs,
+          off0: 0, frozenOff: 0,
           stopT: pv.dec.sustain ? Infinity : tAbs + pv.dec.frames / pv.rate,
           pv
         });
-      } catch (e) {
-        try { if (src) src.stop(); } catch (e2) { }
-        try { if (src) src.disconnect(); } catch (e2) { }
-        try { if (gn) gn.disconnect(); } catch (e2) { }
+      } else if (sh1xAudio.muted) {
+        /* the C's silent key-on: PARKED — stopT rides Infinity (the C's
+         * cursor=0 voice can neither reach its natural end nor keep a
+         * scheduled stop while the mix is gated; the tick's prune must
+         * not drop it) with the remaining span in stopAfter, restored
+         * at the unmute; the event stream's own stops still land on the
+         * ledger (earlier) through sh1xBgmStopAt                    */
+        sh1xBgm.live.push({
+          src: null, gainNode: null, key: ev.channel + '|' + ev.note, tAbs,
+          off0: 0, frozenOff: 0,
+          stopT: Infinity,
+          stopAfter: pv.dec.sustain ? undefined : pv.dec.frames / pv.rate,
+          pv
+        });
       }
     }
   } else if (ev.type === 'noteOff' || ev.type === 'keyOff') {
@@ -9518,8 +9581,11 @@ function sh1xBgmTick() {
 
 /* THE START (the C's SdSeqPlay): arm the parsed record and run the walk
  * from time 0. All synchronous (the ADPCM decode is JS-side — no
- * decodeAudioData, no async races). A muted boot arms but stays frozen
- * at phase 0 (the bed's pending-at-0 pattern).                          */
+ * decodeAudioData, no async races). w104 D6 — the C's K_X law: a muted
+ * boot still RUNS the walk (the engine starts the sequencer regardless
+ * of mute — sh1_bgm_start has no mute gate, sh1_bgm_tick keeps firing
+ * from the frame loop); the key-ons park silently at position 0 (the
+ * frozen-cursor law) and the unmute starts the still-live ones there.  */
 function sh1xBgmStart(bgm) {
   sh1xBgmStop();
   if (!bgm || !(bgm.period > 0) || bgm.playableVoices <= 0) return;
@@ -9528,19 +9594,11 @@ function sh1xBgmStart(bgm) {
   const b = sh1xBgm;
   b.data = bgm;
   b.armed = true;
-  b.phase = 0;
   b.cursor = 0;
   b.cycleT0 = ctx.currentTime;
   b.nextScan = 0;
-  if (sh1xAudio.muted) {
-    /* the C's mixer gate: the song is ARMED but silent; the clock sits
-     * at 0 and the unmute starts it there (cursor 0, phase 0)        */
-    b.on = false;
-    b.paused = true;
-    return;
-  }
-  b.on = true;
-  b.paused = false;
+  b.on = true;                    /* the walk runs — muted or not (D6) */
+  b.paused = sh1xAudio.muted;      /* only the OUTPUT is gated         */
   sh1xBgmTick();
 }
 
@@ -9551,15 +9609,13 @@ function sh1xBgmStop() {
   b.paused = false;
   b.armed = false;
   b.data = null;
-  b.phase = 0;
   b.cycleT0 = 0;
   b.cursor = 0;
   b.nextScan = 0;
-  b.pending = [];
   for (const l of b.live) {
-    try { l.src.stop(); } catch (e) { }
-    try { l.src.disconnect(); } catch (e) { }
-    try { l.gainNode.disconnect(); } catch (e) { }
+    try { if (l.src) l.src.stop(); } catch (e) { }
+    try { if (l.src) l.src.disconnect(); } catch (e) { }
+    try { if (l.gainNode) l.gainNode.disconnect(); } catch (e) { }
   }
   b.live = [];
 }
@@ -9578,44 +9634,64 @@ function sh1xBgmSetRoom(name) {
   sh1xBgmStart(bgm);
 }
 
-/* THE K_X FREEZE (the bed's sh1xAudioFreeze twin): stop every source,
- * freezing the walk position (the song clock holds) and each sounding
- * voice's buffer position (the held-voice pending list)                */
+/* THE K_X FREEZE (w104 D6 — the C's mute law, the bed's sh1xAudioFreeze
+ * twin for the SOURCES only): the engine's mute gates the MIX, not the
+ * sequencer — sh1_audio.c:354 `if (!g_muted)` wraps the bed walk AND
+ * sh1_bgm_mix (every live voice's PCM cursor FREEZES at its played
+ * position) while sh1_bgm_tick(dt) keeps firing from the frame loop
+ * (sh1_main.c:1521/:1889/:2123 — unconditional): the song's EVENT CLOCK
+ * advances silently, key-ons park their cursors at 0, note-offs still
+ * release. THE JS MIRROR: every sounding source stops frozen at its
+ * played offset (the ledger entry keeps frozenOff — the C's frozen
+ * cursor); the walk KEEPS RUNNING (b.on — the scan keeps firing events,
+ * their key-ons parking as null-source ledger entries); the unmute
+ * restarts the still-live voices at their frozen offsets. A frozen voice
+ * parks its stopT on Infinity with the remaining span in stopAfter (the
+ * C's frozen cursor can never reach its natural end — and the tick's
+ * prune must not drop the entry mid-mute); the event stream's own stops
+ * still fire — earlier — through the ledger, and the unmute re-delivers
+ * them to the restarted source.                                    */
 function sh1xBgmPause() {
   const b = sh1xBgm;
   if (!b.on || !b.data || !(b.data.period > 0)) return;
   const ctx = sh1xAudio.ctx;
   const now = ctx ? ctx.currentTime : b.cycleT0;
-  const d = b.data;
-  /* the frozen song position: the raw cycle offset, normalized into
-   * [0, dur) — the wrap bookkeeping can lead the true wrap by up to
-   * one horizon, and a starved scan can trail it                          */
-  let p = now - b.cycleT0;
-  while (p < 0) p += d.period;
-  while (p >= d.dur) p -= d.period;
-  b.phase = p;
-  b.pending = [];
   for (const l of b.live) {
-    /* freeze the SOUNDING voices (the pending list); a future-scheduled
-     * source is simply cancelled (the walk's cursor rewind re-creates
-     * it on the resume — the bed's aborted-start twin)                 */
-    if (now >= l.tAbs && l.stopT > now) {
-      const off = sh1xBgmPos(l, now);
-      if (l.pv.dec.sustain || off < l.pv.dec.frames)
-        b.pending.push({ pv: l.pv, off, key: l.key });
+    if (!l.src) continue;   /* already parked (a key-on under the mute) */
+    const started = now >= l.tAbs;
+    const off = started ? sh1xBgmPos(l, now) : 0;
+    if (started && (l.stopT <= now ||
+        (!l.pv.dec.sustain && off >= l.pv.dec.frames))) {
+      l.stopT = Math.min(l.stopT, now); /* finished/expired: the prune */
+    } else {
+      l.frozenOff = off;               /* parked; the resume starts here */
+      /* the frozen voice can neither reach its natural end nor keep a
+       * scheduled stop while the mix is gated (the C's cursor never
+       * advances): park stopT on Infinity (the tick's prune must not
+       * drop it) with the remaining span in stopAfter, measured from
+       * the played moment (started) or the key moment (a not-yet-due
+       * key-on the freeze cancelled) — the resume restores it           */
+      l.stopAfter = isFinite(l.stopT)
+        ? l.stopT - (started ? now : l.tAbs) : undefined;
+      l.stopT = Infinity;
     }
     try { l.src.stop(); } catch (e) { }     /* K_X: every source stops   */
     try { l.src.disconnect(); } catch (e) { }
     try { l.gainNode.disconnect(); } catch (e) { }
+    l.src = null;              /* the frozen voice: ledger-only */
+    l.gainNode = null;
   }
-  b.live = [];
-  b.on = false;
-  b.paused = true;
+  b.paused = true;   /* the audible gate — the walk (b.on) KEEPS RUNNING */
 }
 
-/* THE K_X RESUME (the bed's sh1xAudioStart(list) twin): the held voices
- * restart at their frozen buffer positions, the walk re-arms at the
- * frozen song phase (cycleT0 = now - phase, the cursor past it)        */
+/* THE K_X RESUME (w104 D6 — the bed's sh1xAudioStart(list) twin): the
+ * still-live frozen voices restart at their frozen buffer positions,
+ * rebased onto the resume moment (tAbs/off0 — the position math stays
+ * exact across repeated freezes); the walk NEVER rewound — the song
+ * clock advanced through the mute (the C's sh1_bgm_tick law), so
+ * cycleT0/cursor/live stay as the running walk left them. A frozen
+ * one-shot's audible end is recomputed from its frozen offset (the
+ * C: the cursor resumes advancing at the unmute).                     */
 function sh1xBgmResume() {
   const b = sh1xBgm;
   if (!b.armed || !b.paused || !b.data || !(b.data.period > 0)) return;
@@ -9623,9 +9699,16 @@ function sh1xBgmResume() {
   const ctx = sh1xAudioCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
-  const evs = b.data.events;
-  for (const p of b.pending) {
-    const pv = p.pv;
+  for (const l of b.live) {
+    if (l.src) continue;               /* already live (a raced resume) */
+    if (l.stopT <= now) continue;      /* its stop fired while frozen   */
+    const pv = l.pv;
+    const off = Math.max(0, l.frozenOff | 0);
+    if (!pv.dec.sustain && off >= pv.dec.frames) continue;  /* finished */
+    /* the start moment: the scheduled key time while it is still ahead
+     * (a not-yet-due key-on the freeze cancelled), else now (the C's
+     * frozen voice resumes advancing at the unmute)                     */
+    const when = Math.max(now, l.tAbs);
     let src = null, gn = null;
     try {
       src = ctx.createBufferSource();
@@ -9639,27 +9722,27 @@ function sh1xBgmResume() {
       gn = ctx.createGain();
       gn.gain.value = pv.gain;
       src.connect(gn).connect(sh1xAudio.master);
-      src.start(now, p.off / 44100);      /* the frozen position (frames) */
-      b.live.push({
-        src, gainNode: gn, key: p.key, tAbs: now,
-        stopT: pv.dec.sustain ? Infinity : now + (pv.dec.frames - p.off) / pv.rate,
-        pv
-      });
+      src.start(when, off / 44100);   /* the frozen position (frames) */
+      /* the parked stop restores onto the start moment (the remaining
+       * span of the natural end or a stop scheduled before the freeze);
+       * a stop that fired THROUGH the ledger during the mute (a note-
+       * off/wrap — stopT already finite) is kept and re-delivered       */
+      if (l.stopT === Infinity && l.stopAfter !== undefined)
+        l.stopT = when + Math.max(0, l.stopAfter);
+      if (isFinite(l.stopT) && l.stopT > now)
+        src.stop(l.stopT);             /* the re-delivered scheduled stop */
+      l.src = src;
+      l.gainNode = gn;
+      l.tAbs = when;                  /* the resume's time base ...  */
+      l.off0 = off;                  /* ... at the frozen offset    */
     } catch (e) {
       try { if (src) src.stop(); } catch (e2) { }
       try { if (src) src.disconnect(); } catch (e2) { }
       try { if (gn) gn.disconnect(); } catch (e2) { }
     }
   }
-  b.pending = [];
-  b.cycleT0 = now - b.phase;
-  let cur = 0;                       /* the walk resumes past the phase  */
-  while (cur < evs.length && evs[cur].time <= b.phase) cur++;
-  b.cursor = cur;
-  b.nextScan = 0;
-  b.on = true;
   b.paused = false;
-  sh1xBgmTick();
+  b.nextScan = 0;       /* the next rAF frame scans immediately */
 }
 
 /* W94-H: the ROOM-GEOMETRY box — Box3.setFromObject MINUS the staged
