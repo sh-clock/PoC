@@ -664,7 +664,14 @@ static void r2view_tick(R2View *V, const CamPose *body) {
     V->restricted = r2_in_restricted_zone(&body->pos);
     int want = V->featureOn && !V->restricted &&
                (V->viewCtrl ? !V->held : V->held);
-    int edge = want && !V->active;      /* the entry transition           */
+    /* V46 (K1-F4): the engine's WARP_WATCH arm is a BUTTON-edge test
+     * (VC_PRS_F_VIEW_F vs VC_OLD_PRS_F_VIEW_F, vc_main.c:763-786, the
+     * flags maintained every tick by vcPreSetDataInVC_WORK :802-821).
+     * A zone exit or featureOn flicker while the button stays engaged
+     * does NOT re-arm the entry snap — the engine keeps integrating
+     * ofs_cam_ang through the rate limiter (vc_main.c:2627-2631).    */
+    int btnPrevEngaged = V->viewCtrl ? !V->prevHeld : V->prevHeld;
+    int edge = want && !btnPrevEngaged;
     V->active = want;
     if (!want && V->returning) V->returning = 0;
     /* RELEASE = vcReturnPreAutoCamWork(true) (vc_main.c:254): the engine's
