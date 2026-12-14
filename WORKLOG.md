@@ -10364,3 +10364,40 @@ only base-range write — the rest skip on the missing HB_M0S01.ANM, console-pro
    chara ANIM_INFOS — recorded, unwired).
 3. func_8007FC48's anim.time seed (the +1 status is ported; the row's time write
    is the fc48 refinement — the PoC's blend-in reads the live pose, documented).
+
+---
+
+## W102 — THE NOODLE-ARMS ROOT CAUSE FOUND AND FIXED (the skin write's rotation TRANSPOSE)
+
+W102-C (the skin-math audit) proved anm_inst_skin_write applied the TRANSPOSED world
+rotation to skinned vertices: the loop consumed wRgl COLUMN-dot (R[0]*lx + R[3]*ly +
+R[6]*lz) while the same function's translation compose row-dots pr[i*3+j]*lt[j] — the
+engine's gte_rtir MAC law (vw_calc.c:264-280: ldclmv loads the child COLUMN, rtir
+row-dots). For a rotation matrix R^T = R^-1: every animated limb's world rotation was
+applied INVERTED — "the arms and movement are completely disjointed, most go the
+OPPOSITE way". Numeric proof on the t=8 OPEN pose: the engine-dst (-0.1705, 1.3676,
+-0.4743) vs the old code (0.1795, 1.1359, -0.9933) = 0.668 m deviation; the row-dot
+form reproduces the engine dst to 0.000 m. WHY IT SURVIVED EVERY PRIOR AUDIT: at the
+bind every local rotation is identity (symmetric — the transpose is invisible, the
+bind invariant stays 0.000 m PASS both ways), and the walk cycle's counter-phase limb
+swings mirror bilaterally under a frontal camera — a VLM cannot discriminate. FIXED
+(sh1_anm.c:1280-1303, the positions AND the skinned normals row-dotted). Verified:
+bind invariant still 0 m PASS; the t=4/8/22/40 OPEN series renders a coherent figure
+with a natural walk-to-stop transition (VLM-verified).
+
+## W102-B — THE CAMERA RE-VERIFICATION (the user's standing demand)
+fixcam 71/71 clean boots (57 fc0 + 14 fc1 + 3 clean refusals), camtrack_fixcam_audit
+30/30, the camera verbatim audit 43 tables / 2355 records PASS, camera_audit 30/30
+(12,030 rows, worst rel err 8.41e-07 — byte-identical to the pre-wave record), the DMS
+crosscheck PASS on fresh dumps, the W101 timer wave PROVABLY touched zero camera paths
+(pre-merge binary A/B: 3 fixcam shots + 3 DMS dumps byte-identical), the additions
+alive (--cutscene-dynamics changes the camera 8.0% of px; vcam 21/21 incl. the
+far-watch). The reference-image check is an honest content-class match only.
+
+## W102-D — THE PR TRIAGE (19 PRs, evidence-gathered, primary merges next)
+17 MERGE-AS-IS (PoC #396-#400 — #398 needs the sh1_dms_dr_tab.h Makefile supplement;
+wallpaper #98-#109 — #109 FIRST, main's CI is red; lively #41), 1 REIMPLEMENT (lively
+#40 — re-graft the silencer onto the current fog_poc.c after the W101 twin sync lands),
+0 REJECT. Flag: the 493-room re-emit batch is DEGRADED (missing WATER/GLASS/BLD/
+BG_ETC TIM search roots — SU0203/SU0300 lost waterTex, THRF9FD BIN drifts) —
+reconcile before replacing glbs/.
