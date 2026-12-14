@@ -601,11 +601,21 @@ static int sh1x_load_neighbors(Scene *sc, const char *glbPath) {
             }
             if (same) bad = 1;
         }
-        if (!bad) {                                      /* duplicates  */
-            for (int p = 0; p < n; p++)
-                if (!strcmp(sc->sh1x.mapLink.nbs[p].room, nb->room)) {
-                    bad = 1; break;
+        if (!bad) {                                      /* duplicates   */
+            /* W102 V5: case-blind like the self check — a case-variant
+             * duplicate ([SU0203, su0203]) still merged twice pre-fix,
+             * and on the case-insensitive Windows/mingw twin both probe
+             * the same file anyway. */
+            for (int p = 0; p < n; p++) {
+                int k, same = 1;
+                for (k = 0; sc->sh1x.mapLink.nbs[p].room[k] || nb->room[k]; k++) {
+                    char a = sc->sh1x.mapLink.nbs[p].room[k], b = nb->room[k];
+                    if (a >= 'a' && a <= 'z') a -= 32;  /* case-blind   */
+                    if (b >= 'a' && b <= 'z') b -= 32;
+                    if (a != b) { same = 0; break; }
                 }
+                if (same) { bad = 1; break; }
+            }
         }
         if (bad) continue;
         char p[1024];
