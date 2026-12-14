@@ -1457,6 +1457,17 @@ static int run_window_win32(LiveApp *A, int winW, int winH) {
     }
     printf("realtime: Win32 window %dx%d (render %dx%d, engine fog+snow, camtrack camera)\n",
            winW, winH, A->fb.w, A->fb.h);
+    /* W104-A: THE WINDOWS AUDIO ROOT CAUSE — this backend never opened
+     * any audio device (sh1_audio_device_open lived only in the SDL
+     * path below), so "nothing comes out on Windows" even with SDL2
+     * present. Open it HERE with the same contract: the sh1_audio.c
+     * W104 fallback resolves SDL2.dll first, then the Windows-native
+     * winmm waveOut (needs nothing shipped). Absent both = a silent
+     * no-op, never an error — the run_window_sdl contract.          */
+    if (sh1_audio_device_open(44100))
+        printf("realtime: ambient bed audio ON (M mutes)\n");
+    else
+        printf("realtime: audio unavailable (no SDL2, no waveOut device) — silent\n");
 
     MSG msg;
     double prev = now_sec(), statT = 0;
@@ -1473,6 +1484,7 @@ static int run_window_win32(LiveApp *A, int winW, int winH) {
         double dt = t0 - prev;
         prev = t0;
         sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock (the frame delta) */
+        sh1_audio_tick();   /* W104-A: the device top-up on the Windows path */
         /* v20: whole-tick 30 Hz lockstep (see live_advance) — the camera,
          * light pose and snow advance together on the engine tick grid,
          * and the between-tick output frames duplicate the tick state. */
@@ -1502,6 +1514,7 @@ static int run_window_win32(LiveApp *A, int winW, int winH) {
     if (IsWindow(hwnd)) DestroyWindow(hwnd);
     while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE))
         if (msg.message == WM_QUIT) break;
+    sh1_audio_device_close();   /* W104-A: the Windows path closes too */
     g_win32_app = NULL;
     if (tep) tep(1u);
     live_save_final(A);

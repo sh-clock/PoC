@@ -10480,3 +10480,31 @@ roots, then the audio_corpus bgm parity + the wallpaper asset staging (the Andro
 goes live)); (2) the A2-F1 one-tick-early latch (cosmetic); (3) the 3 no-rates drivers
 (HIDDEN1/KITCHEN1/LAST12); (4) the unresolved anim-status rows (113 of 140 — the map
 tables unreconstructed in the decomp).
+
+## W104-A — THE WINDOWS AUDIO FIXED (the two stacked root causes)
+User report: "I cannot play the audio on Windows, nothing comes out." TWO stacked causes, both
+found and fixed:
+(1) THE CALL-SITE HOLE (the deeper one): the Windows build runs run_window_win32 (the GDI
+    backend — Makefile.mingw's -luser32 -lgdi32), but sh1_audio_device_open(44100) lived ONLY
+    in run_window_sdl (the Linux path) — on Windows NO device was EVER opened, even with
+    SDL2.dll present. LLVM proved it: the win32 build dead-stripped run_window_sdl's whole
+    audio call chain (SDL2.dll/waveOut strings absent from the exe). FIXED: run_window_win32
+    now opens the device (the same silent no-op contract), ticks sh1_audio_tick() beside
+    sh1_bgm_tick, and closes on exit (sh1_main.c:1460-1470/:1498/:1528).
+(2) THE MISSING SDL2.dll: even reached, the SDL path dlopens "SDL2.dll" — stock Windows
+    machines DO NOT HAVE it and the release zips bundle NO dll → the open silently failed.
+    FIXED: the Windows-native winmm waveOut FALLBACK in sh1_audio.c (winmm.dll ships WITH
+    Windows; loaded dynamically via LoadLibraryA/GetProcAddress — no import lib, no bundled
+    DLL, no new Makefile link flags). Queue law mirrors the SDL top-up: a fixed ring of 8
+    x 2048-frame WAVEHDRs; each tick reclaims WHDR_DONE headers and keeps up to 6 in
+    flight (~278 ms at 44.1 kHz, CALLBACK_NULL polling). SDL2 stays preferred when present;
+    the audio status line now names the backend (sdl2 / waveOut / none).
+ALSO W104-F (the audio-stack audit's latent OOB): g_voices was a 16-entry pool indexed with
+    NO total bound (a room whose bed rows sum >16 voices overwrote the pool — heap
+    corruption). Now SH1_AUDIO_VOICE_POOL=256 with a loud one-time drop note.
+VERIFIED: the Linux build 0 warnings; the audio-dump md5 gate BYTE-IDENTICAL pre/post
+    (THRF905 db6a99be8f4c8cffb557151337091f2d, 220500 frames); the fan anim check 30.56%,
+    the benchmark anim check 39.87%, the t2 drivers suite 3294/0/0; the zig cc
+    x86_64-windows-gnu cross-build (the CI's own command) compiles clean AND the exe now
+    carries the full audio path (waveOutOpen/waveOutWrite/SDL2.dll/ambient bed audio ON
+    strings present; before the call-site fix they were dead-stripped out of the binary).
