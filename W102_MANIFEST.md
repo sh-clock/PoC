@@ -100,11 +100,47 @@ RUN_CUTSCENES packaging, the renderer CLUT/TWIN/480i runtime survey.
 - [x] Clones: PoC (main, 33.203), wallpaper (main, 1.63.0/code72), lively
       (core-separation), refs: silent-hill-decomp, swanstation (shallow)
 - [x] Worktrees created for A1–A9 + this manifest
-- [x] Wave 1 COMPLETE (9/9 sections; A1+A2 relaunched after launch-timeout, both
-      recovered fully)
-- [ ] Wave 2 verification launched (V1–V6)
-- [ ] PR wave opened (audit-v49/* branches → PRs, main-agent verified)
-- [ ] WORKLOG.md W102 record (via PR)
+- [x] Wave 1 COMPLETE (9/9 sections; A1+A2 relaunched after launch-timeout,
+      both recovered fully)
+- [x] Wave 2 verification COMPLETE (V1–V6; every finding CONFIRMED, zero
+      false positives; V1 caught the fu1 polarity defect in the new drool
+      code — fixed + gated; 5 verifier hardenings applied to the branches:
+      fu1 flip 23f1f1f, chaseKill reset 75cf071, cite fix c2982e6, IPD guard
+      hoist 3d4fea4, case-blind dup d22afd8)
+- [x] audit-v49/integration @ 48ddb3b (all 7 branches merged, union driver on
+      the logs; gates: make 0-warn, THRF9FD md5 == main, fixcam 30/30,
+      drool staged 381db2a3, hostile maplink 1-merged)
+- [x] Twin ports COMPLETE: wallpaper twin (TW1, retry after an environment
+      outage; 14 byte-copies + 2 three-ways, graft md5s pre==post, the
+      hostile/drool gates re-proven on the twin) and lively twin (TW2;
+      byte-copies + sh1_main.c 3-way, parity md5 99bfc9e2 == the integration
+      build, the animstatus-vintage decomposition documented)
+- [x] PR WAVE OPENED (11/11): PoC #401-#407, wallpaper #110-#111,
+      lively #42-#43 — all for main-agent verification
+- [ ] Main-agent merge verdicts (third-party; not this wave's scope)
+
+## The PR wave (2026-12-14)
+
+| PR | repo | branch | content |
+|---|---|---|---|
+| #401 | PoC | water-family-logic | drool render emit (remains #2 closed) + fu1 + LOWs |
+| #402 | PoC | lens-flare-logic | the chase-kill port + census closure |
+| #403 | PoC | flashlight-logic | aim keys un-deadened + env-dump + the aim-3 battery |
+| #404 | PoC | billboard-tv-logic | the census + the dead dir field |
+| #405 | PoC | camtrack-cam-logic | the 273 stall law (remains #5c) + the remains verdicts |
+| #406 | PoC | ripper-extras-logic | hostile-input hardening + schema docs |
+| #407 | PoC | maplink-mapmsg-logic | hostile guard + ~L4 rows + aim-6 battery |
+| #110 | wallpaper | wallpaper-app-logic | restartEngine guard + AFD leak (aim-7 verified) |
+| #111 | wallpaper | twin-sync-wallpaper | the integration delta ported to the twin |
+| #42 | lively | lively-twin-parity | zero-drift record + SH1_PORT.md |
+| #43 | lively | twin-sync-lively | the integration delta ported (contains #42) |
+
+Known merge notes for the primary: PoC main advanced to 507cd26 (v33.207,
+the W103 wave) after this wave's base — #405's sh1_vcam.c will conflict
+with W103's camera additions (TW2 proved the conflict-free resolution
+shape); the wallpaper #111 is based on 79ddf76 (1.65.0, #98-#109 already
+merged beneath it). The WORKLOG/AUDIT appends across the 7 PoC branches
+are union-class (both-keep).
 
 ## Wave-1 results (branch tips, 2026-12-14)
 
