@@ -25,7 +25,16 @@ SH1X = { ...,                    # v2 fields unchanged
   "envEffects": {                 # Map_EffectTexturesLoad (env_effects.c:104-169)
     "effectTexFlag": "Water" | "WaterRefract" | "Glass" | "Fire" | "Ef"
                     | "Blood" | "Fire|Ef" | null,   # per-map flag, null=None
-    "tim": "WATER.TIM" | "DR_WAVE.TIM" | ...     # file to load (only when flag)
+    "tim": "WATER.TIM" | "DR_WAVE.TIM" | ...     # file(s) to load (only when
+                                                 # flag; a LIST when the row
+                                                 # loads several TIMs — the
+                                                 # Fire|Ef family carries
+                                                 # ["FIRE.TIM","EF.TIM"],
+                                                 # env_effects.c:142-144/209-
+                                                 # 218; W102 A6-F4 note: the
+                                                 # C consumer gates on
+                                                 # effectTexFlag only,
+                                                 # sh1_scene.c:1026-1039)
   },
   "waterZones": [                  # s_WaterZone (map.h:271-281) — ONLY DR/DRU
     {"enabled": true, "illumination": 8,           # RAW q11_4/Q4 (all 4 rows = 8,

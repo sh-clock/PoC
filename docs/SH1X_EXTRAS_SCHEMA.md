@@ -31,14 +31,23 @@ We use:
   file identity). **Byte-identical** reconstruction is possible from this
   node alone.
 - `nodes[i].extras.SH1X` — per-instance references for renderer convenience:
-  `{ room: <room name>, buffer: <idx>, instance: <idx>, object: <name>,
-     plm_object: <idx into SH1X.plm.objects>, ot_base: <int>,
-     field_B_1: <int> }`.
+  `{ room: <room name>, buffer: <idx>, object: <name>,
+     plm_object: <idx into SH1X.plm.objects>, objIdx: <int — the IPD
+     modelInfos index, the engine's obj_id> }`, plus the SIBLING keys
+  `ot_base: <int>` and `field_B_1: <int>` at the `extras` top level
+  (NOT inside SH1X) on every instance node and its `_mN` mesh children.
   (Derived data, *redundant* by design: every value is derivable from the
   scene-level container; the C engine's loader is simpler this way.
-  v48 RIP-8: `add_seq` dropped — the consumer parsed but never read it.)
-- `meshes[i].extras.SH1X` — per-mesh engine view: `{ plm_object, plm_mesh,
-     vertexOffset, normalOffset, flagsByte }` + `packs` array (see below).
+  v48 RIP-8: `add_seq` dropped — the consumer parsed but never read it.
+  W102 A6-F4 doc fix: the key is `objIdx`, emitted since v14 — the old
+  `instance: <idx>` spelling in this doc never matched the emitter.)
+- `meshes[i].extras.SH1X` — per-mesh engine view — **NOT EMITTED** (W102
+  A6-F4): no ripper vintage ever wrote a mesh-level extras block, and the
+  C engine walks NODE extras only (`sh_node_ot_base`/`SH1X.buffer`,
+  sh1_sh1x_ot.c:40-97) — the per-mesh data rides the scene-level
+  `SH1X.plm.objects[].meshes[]` verbatim container instead. The node
+  extras' `ot_base`/`field_B_1` (on every `_mN` child) is the per-mesh
+  contract that survives.
 
 ## Scene-level container (the verbatim payload)
 
@@ -126,9 +135,12 @@ SH1X = {
         vertsXY: [ [s16,s16] xN ], vertsZ: [ s16 xN ],
         normals: [ {nx,ny,nz,slotCount} xN ],
         slots: [ u8 xN ],
-        raw: "<base64 24B>"
+        headerRaw: "<base64 24B>"
       } ],
-      raw: "<base64 16B>"
+      // W102 A6-F4 doc fix: the verbatim 16B blob key is `headerRaw`
+      // (the emitter's name since v14; the old `raw` spelling here never
+      // matched the emission). Same for meshes[].headerRaw above.
+      headerRaw: "<base64 16B>"
     } ]
   },
 
