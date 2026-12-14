@@ -849,6 +849,11 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
                                           * six-globals list also resets
                                           * the flare easing accumulator
                                           * (restart == fresh session) */
+        g_flaresys.chaseKill = 0;         /* W102 A2: the chase-kill carry
+                                          * restarts with it (a stale 1
+                                          * from a pre-restart --vcam walk
+                                          * would zero the first post-
+                                          * restart paint's flare) */
         g_fxEasePending = 0;              /* V46 (A3 §6.2): the PR #348
                                           * tick-ease gate restarts too.
                                           * The flag is armed by EVERY
