@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""ripper_dir_contract_test.py — W104-f the ripper directory contract gate.
+
+The user demand: "The ripper should be optimized to run in the default game
+rip directory."  The W104-F audio-stack audit verified the canonical
+`--input <rip>/BG` invocation worked (W95: <rip>/SND + <rip>/TIM
+auto-discovered) but `--input <rip>` (the rip ROOT itself — the other
+natural "cd into the rip and run it" invocation) was a SILENT NO-OP:
+os.listdir(<rip>) finds no .IPD (they live in BG/), "processing 0 IPD
+files", exit 0, no GLB, no error.
+
+This test gates the W104-f fix (both laws, as shipped on w104/batch3-corpus):
+
+  T1  RIP-ROOT DESCENT — `--input <rip>` (a dir with BG/ carrying the
+      IPDs, plus sibling SND/ + TIM/) descends into <rip>/BG, the W95
+      sibling auto-detect still fires (3 roots: BG + TIM + SND), and the
+      room actually converts (exit 0, "processing 1 IPD files from
+      <rip>/BG").
+  T2  ZERO-IPD LOUD EXIT — `--input <empty dir>` exits NON-ZERO with the
+      "no .IPD room files under ..." message (never a silent 0-room
+      success).
+  T3  --ROOMS LOUD EXIT — a dir WITH IPDs but --rooms names none of them
+      exits NON-ZERO ("--rooms filtered out every .IPD") and first
+      WARNS with the unmatched name(s).
+  T4  NON-BG DIRECT INPUT — a dir whose IPDs sit DIRECTLY inside (the
+      per-room input/ case, name != "BG") is used verbatim — NO descent
+      (the regression guard: descent must never hijack a normal input).
+  T5  BG SUBDIR CANONICAL (W95 regression) — `--input <rip>/BG` still
+      works unchanged: no descent message, 3 roots, exit 0.
+  T6  NONEXISTENT INPUT — `--input <nowhere>` exits non-zero (ap.error,
+      "is not a directory").
+
+Usage: ripper_dir_contract_test.py [sh1_assets_dir]
+       (default: ../../sh1_assets relative to this file, else
+        /home/z/my-project/sh1_assets — needs BG/THR0001.IPD, a real
+        room IPD, as the probe)
+Exit 0 = all gates pass; 1 = any failure (a message names the gate).
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+RIPPER = os.path.join(REPO, "tools", "ipd2gltf.py")
+
+GATES = []
+
+
+def gate(name, ok, detail=""):
+    GATES.append((name, ok, detail))
+    print(f"  {'PASS' if ok else 'FAIL'}  {name}" + (f" — {detail}" if detail else ""))
+    return ok
+
+
+def run(args):
+    """Run the ripper CLI, returning (exit_code, combined output)."""
+    p = subprocess.run([sys.executable, RIPPER] + args,
+                       capture_output=True, text=True)
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+def main():
+    assets = sys.argv[1] if len(sys.argv) > 1 else ""
+    if not assets:
+        here = os.path.join(REPO, "..", "sh1_assets")
+        assets = here if os.path.isdir(here) else "/home/z/my-project/sh1_assets"
+    probe_ipd = os.path.join(assets, "BG", "THR0001.IPD")
+    if not os.path.isfile(probe_ipd):
+        print(f"SKIP: probe IPD {probe_ipd} not found (assets dir {assets})")
+        return 0                      # the environment lacks the assets
+    print("=" * 72)
+    print("W104-f RIPPER DIRECTORY CONTRACT TEST")
+    print("=" * 72)
+
+    tmp = tempfile.mkdtemp(prefix="w104f_rip_contract_")
+    try:
+        # ---- the fake rip: <rip>/{BG,SND,TIM}, one real room IPD ----
+        rip = os.path.join(tmp, "myrip")
+        for sub in ("BG", "SND", "TIM"):
+            os.makedirs(os.path.join(rip, sub))
+        shutil.copy(probe_ipd, os.path.join(rip, "BG", "THR0001.IPD"))
+
+        # T1 — the rip root itself descends into BG/
+        out1 = os.path.join(tmp, "out_root")
+        rc, out = run(["--input", rip, "--output", out1, "--rooms", "THR0001",
+                       "--dry-run"])
+        gate("T1 rip-root descent: exit 0", rc == 0, f"rc={rc}")
+        gate("T1 descent logged",
+             "rip root detected: the IPD input is" in out and
+             os.path.join(rip, "BG") in out)
+        gate("T1 processing from the descended BG dir",
+             "processing 1 IPD files from" in out and
+             f"processing 1 IPD files from {os.path.join(rip, 'BG')}" in out)
+        gate("T1 W95 sibling roots still auto-discovered (BG+TIM+SND)",
+             "discovery: 3 roots" in out)
+        gate("T1 the room parsed", "THR0001: grid=(" in out)
+
+        # T2 — a dir with NO .IPD at all: loud non-zero exit
+        empty = os.path.join(tmp, "not_a_rip")
+        os.makedirs(empty)
+        rc, out = run(["--input", empty, "--output", os.path.join(tmp, "o2")])
+        gate("T2 zero-IPD exit non-zero", rc != 0, f"rc={rc}")
+        gate("T2 zero-IPD loud message",
+             "no .IPD room files under" in out and empty in out)
+
+        # T3 — IPDs present but --rooms matches none: loud non-zero exit
+        rc, out = run(["--input", os.path.join(rip, "BG"),
+                       "--output", os.path.join(tmp, "o3"),
+                       "--rooms", "NOSUCHROOM"])
+        gate("T3 rooms-filter-empty exit non-zero", rc != 0, f"rc={rc}")
+        gate("T3 rooms-filter loud message",
+              "--rooms filtered out every .IPD" in out)
+        gate("T3 unmatched names warned",
+             "match no .IPD" in out and "NOSUCHROOM" in out)
+
+        # T4 — IPDs directly in a NON-BG dir: NO descent (verbatim input)
+        direct = os.path.join(tmp, "direct_rooms")
+        os.makedirs(direct)
+        shutil.copy(probe_ipd, os.path.join(direct, "THR0001.IPD"))
+        rc, out = run(["--input", direct, "--output", os.path.join(tmp, "o4"),
+                       "--rooms", "THR0001", "--dry-run"])
+        gate("T4 direct-IPD dir: exit 0, no descent",
+             rc == 0 and "rip root detected" not in out and
+             f"processing 1 IPD files from {direct}" in out)
+
+        # T5 — the canonical <rip>/BG invocation unchanged (W95 regression)
+        rc, out = run(["--input", os.path.join(rip, "BG"),
+                       "--output", os.path.join(tmp, "o5"),
+                       "--rooms", "THR0001", "--dry-run"])
+        gate("T5 <rip>/BG canonical: exit 0, no descent message",
+             rc == 0 and "rip root detected" not in out)
+        gate("T5 W95 sibling roots (3) still discovered",
+             "discovery: 3 roots" in out)
+
+        # T6 — nonexistent --input: loud non-zero (argparse error exit 2)
+        rc, out = run(["--input", os.path.join(tmp, "nowhere"),
+                       "--output", os.path.join(tmp, "o6")])
+        gate("T6 nonexistent input exit non-zero", rc != 0, f"rc={rc}")
+        gate("T6 nonexistent input message",
+             "is not a directory" in out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    print("=" * 72)
+    bad = [g for g in GATES if not g[1]]
+    if bad:
+        print(f"FAIL ({len(bad)}/{len(GATES)} gates):")
+        for name, _, detail in bad:
+            print(f"  FAIL {name}" + (f" — {detail}" if detail else ""))
+        return 1
+    print(f"RIPPER DIRECTORY CONTRACT: PASS ({len(GATES)}/{len(GATES)} gates)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

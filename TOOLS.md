@@ -82,6 +82,15 @@ extracted/BG/HP1F031.TIM ...  ← textures, also under BG/ (embedded into the GL
 python3 tools/ipd2gltf.py --input ./extracted/BG --output ./glbs --rooms THRF9FD,HP0003
 ```
 
+You can also point `--input` at the extracted rip **root** itself
+(`--input ./extracted`) — the tool auto-descends into its `BG/` subdir,
+and when the input **is** a `<rip>/BG` directory the sibling `<rip>/SND`
+(the `.VAB` sound banks + `.KDT` music) and `<rip>/TIM` are added to the
+search roots automatically (W95), so the emitted GLBs carry the ambient
+audio bed + the BGM with no extra flags. A run that finds **zero** `.IPD`
+rooms (or an `--rooms` filter that matches none) exits **non-zero with a
+message** (W104-f) — never a silent 0-room success.
+
 Never set `--output` to the same folder as the input: the converter always
 excludes the output directory from texture scanning, so an in-place
 conversion silently drops every texture reference (degraded, textureless

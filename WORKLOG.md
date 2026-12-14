@@ -10536,6 +10536,69 @@ IDENTICAL (db6a99be...); the t2 drivers suite 3294/0/0; the fan check 30.56%; th
 audit C-dump 30 tracks byte-identical pre/post (68d2ea3f... — the raster fix touches no
 camera math). Twin-sync of this fix to wallpaper + lively follows (the w104b surfaces list).
 
+## W104-G — THE BATCH3 CORPUS RE-EMIT (glbs_all REPLACED: the full-roots, audio-complete 493)
+
+The W104-F audio-stack audit's action item, CLOSED: the tracked glbs_all was degraded
+(0/493 bgm blocks, 0/72 bed vagBytes — the W101-4/W103 background re-emit was never
+harvested). ALL 493 rooms re-emitted in ONE wave on branch w104/batch3-corpus (the
+driver, per-room logs, reports, and every verification script under
+/home/z/my-project/w104/w104g): the corpus_recipe.md §1 canonical command
+(`--input sh1_assets/BG --search-roots sh1_assets/TIM`; the W95 sibling auto-detect
+adds ../SND — logged `discovery: 3 roots, 3 folders, 1537 disk files` = BG 1200 +
+TIM 207 + SND 130), 3 parallel workers (the briefing's 8-way adapted to the 2-CPU/
+4-GB box — each emission process peaks ~566 MB RSS, 8 would thrash), 493/493 rooms,
+exit 0; ER0200's lone-triangle the only ERROR line (the documented batch-3 anomaly).
+THE NEW CORPUS: SH1X.audio 493/493; bed 52 rooms / 67 rows / 72 voices (decomp-exact,
+the W104-F table); vagBytes 72/72 (the W101 archival law — the byte-exact VAG slices
+BESIDE the lossless WAVs); bgm 324 resolved + 169 data-only (the decomp expectation
+EXACT — 36 overlays static-song, 7 .bgmEvent runtime-selected; 0 absent); rawTex
+11,446 materials over 474 rooms (the W103 emission rides along); 258 rooms with fx
+texture keys; 1467.6 MB (the tracked vintage was 796.1).
+VERIFIED (the W104-F method, no ripper imports — w104g/fidelity_batch3.py): every
+bed vagBytes == the byte-exact on-disc VAB slice; every bed WAV's PCM == the
+independent spu.cpp:1211-1250 decode; 1,661 bgm vags byte-exact vs the rooms' own
+BGM VAB slices; 324 KDT rooms' first vag re-decoded decodable-ADPCM. (The sweep's
+first run tripped its OWN [:44] header compare — the RIFF size field legitimately
+differs by the smpl sustain-loop chunk's 68 bytes; the PCM data was byte-identical
+all along: 0/72 data-chunk diffs — the check fixed to fmt+data, FIDELITY: PASS.)
+BYTE STABILITY (3 rooms: THRF9FD/DR01FE/HP0003): the W80 converter (55044b7,
+corpus_recipe's own tool) re-emits all three from the SAME assets with BIN chunks
+byte-identical to the replaced corpus (75f4847c / 04494aa8 / 664d9656) — the tracked
+corpus is CONVERTER-STABLE, provenance-locked; the new emission keeps DR01FE +
+HP0003 BINs byte-identical, THRF9FD drifts (+8 BRK_BLD1/BRK_GLS1/BRK_GLS2/IN1_HIDE
+×2/IN_BLD1/OUT1_HID/OUT_BLD meshes + 11 per-CLUT-row materials/images — the
+documented W80→W95 converter evolution), corpus-wide 339 BINs identical / 154
+drifted; the current converter is DETERMINISTIC (two independent runs byte-identical,
+THRF9FD md5 eb0689eab04b full-file).
+THE REPLACEMENT GATES: audio_corpus_audit.py --snd-root sh1_assets/SND --dirs
+glbs_all — PASS (493 audio blocks, 52 bed rooms, 5 seeded re-decodes PCM
+byte-identical; the pre-refresh md5 manifest REGENERATED for the new baseline —
+the three untouched demo dirs' BINs verified byte-identical to the old manifest);
+corpus_coverage_audit.py 20/20 (glbs_all roster-exact 493/493, M1-M5 mapLink pass);
+the loader smoke 6 rooms exit 0 (THRF9FD with 5 batch3 neighbors MERGED — the
+W104-b3 path below; SC00FF bed rows=2 voices=2 parsed by the engine; ER0200;
+APU0002 the degraded=YES class).
+W104-b3 (FOUND BY THIS BATCH — the first real mapLink-with-rawTex defect, fixed in
+src/sh1_sh1x_ot.c): scene_merge's shallow material copy made dst+src SHARE the
+W103 rawTex sheet/clut OWNED pointers — scene_free(src) freed them while dst still
+held the aliases, so the destination's own scene_free DOUBLE-FREED ("double free
+or corruption (out)" at exit; reproduced 5/5 loading any batch3 room next to a
+batch3 neighbor; the pre-W103 corpus never hit it — hasRawTex was always 0). Fix:
+ownership TRANSFER (src forgets them, dst owns; the merge-then-load smoke is the
+gate above).
+W104-f (the ripper default-dir law, tools/ipd2gltf.py): --input <rip-ROOT> now
+auto-descends into BG/ (logged) so the "cd into the rip and run it" invocation
+works; ZERO .IPDs under --input, or an --rooms filter matching none, exits
+NON-ZERO with a loud message (the silent 0-room success class is gone); the
+--input is not a directory = argparse error. The contract gate
+tools/tests/ripper_dir_contract_test.py (T1 descent + W95 sibling roots, T2
+zero-IPD loud exit, T3 --rooms loud exit, T4 direct-IPD dir no descent, T5
+<rip>/BG canonical regression, T6 nonexistent input): 15/15 PASS. TOOLS.md
+documents the law.
+REMAINS: the demo dirs (glbs 4 / glbs_v33 60 / glbs_anim 28) still carry the
+W95-C2-injected audio without bgm/vagBytes/rawTex (the next batch's re-emit);
+the wallpaper Android BGM asset staging (the W100-f remains).
+
 ---
 
 # SESSION W102-A1 — THE WATER FAMILY LOGIC AUDIT (the drool render wiring landed + the acid landing truth)
