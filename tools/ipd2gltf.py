@@ -4299,10 +4299,16 @@ def _anim_initial_poses(e, rng_seed="sh1x-v27"):
         out = []
         for i in range(int(e.get("count", 12))):
             # engine (map6_s04_2.c:3856-3860): aq = Math_Sin(0 + i<<10)/30
-            # and ryCnt = (i<<12)/12 — INTEGER DIVISION (trunc toward 0,
-            # C semantics; all operands positive here so // is exact)
+            # and ryCnt = (i<<12)/12 — INTEGER DIVISION, C semantics:
+            # TRUNCATION TOWARD ZERO. v46 (B9-3): the old comment claimed
+            # "all operands positive here so // is exact" — FALSE for
+            # i in {3,7,11}: Math_Sin(3<<10) = sin(270 deg) = -4096, and
+            # the C computes -4096/30 = -136 while Python's // floors to
+            # -137 (a 6 mm y error + a temp/xz error on those seats'
+            # t=0 poses; the live driver sh1_render.c:2345 truncs
+            # correctly, only the static emission was wrong).
             sin_v = int(math.sin((i << 10) * (2.0 * math.pi / 4096.0)) * 4096.0)
-            aq = sin_v // 30                      # int div, verbatim
+            aq = -(-sin_v // 30) if sin_v < 0 else sin_v // 30   # C trunc
             vy = math.sin(aq * math.pi / 2048.0) * 4.0 - 1.5
             temp = math.cos(aq * math.pi / 2048.0) * 4.0
             ry_cnt = (i << 12) // 12             # int div, verbatim
