@@ -9959,3 +9959,107 @@ corpus; zone_flare 33723/0; apu 15/15; ASAN clean (the cutscene t=4/16.5/20 samp
    head-bone self-view mix + the variable g_DeltaTime.
 9. The KDT BGM event-stream consumer in the wallpaper (Android) once the twin sync
    lands.
+
+---
+
+# SESSION W100 — THE V47 PR WAVE + THE STASH RECOVERY (an honest catch) + BOTH TWIN SYNCS + THE ANDROID BGM CONSUMER + #367 RE-ANCHORED + THE CORPUS RE-EMIT LAUNCHED
+
+## W100-0 — THE V47 PR WAVE #389-#395 (two fleet audits, every diff read vs main + the decomp)
+- #389 (WARP_WATCH the BUTTON edge not the want edge — vc_main.c:763-786/:802-821; the
+  already-maintained V->prevHeld read for the first time): MERGED as-is.
+- #390 (the two remaining unguarded staging sites — glbs_anim degrades, glbs_chara fails
+  loud): MERGED as-is.
+- #392 (the per-shot reset omitted the CUTSCENE subsystem — multi-shot runs rendered the
+  ENDED state at t=16.5; the fix is cutscene_arm_loaded's own tail, idempotent at shot 0):
+  MERGED as-is.
+- #391 (the mapmsg uninitialized-stack draw read): already fixed on main by W99-J
+  (ce2c4cd — the CI v33.197 segfault root cause) — the PR auto-closed by reachability.
+- #393 (the map-message LAYOUT LAWS — the engine's OWN default layout: positionIdx 1's
+  vy = 76-((n-1)*16) BOTTOM-anchored at screen 188, vx = -(longestW>>1) CENTERED, NO
+  21-glyph wrap in the USA walk, the 9-line cap): MERGED locally (the stacked-#391 hunk
+  conflict resolved keeping main's comment lineage). The body's 'no ~L exists' claim
+  corrected: ~L4 exists in 7 rooms' riddle rows (NOT in map0_s00's — the rendered corpus).
+- #394 (the rollout latch needs STRICTLY greater — the engine's walk early-returns after
+  the last glyph consumes the last unit): MERGED (auto-merged after #393's resolution).
+- #395 (the room_cutscene_table CHRC/DWSTWY cite drift +16/+11): **REJECTED with
+  counter-evidence posted + closed** — every existing cite lands EXACTLY on its token in
+  the current decomp (map2_s01_2.c:220/:222/:197/the 8 rate lines; map3_s02_2.c:317/
+  :319/:342/:347/:378-383/:190); the PR's new numbers land on WRONG content (:236 =
+  Savegame_EventFlagSet, :238 blank...) — its machine verification ran against a stale
+  checkout. Merging would corrupt 27 exactly-correct citations.
+
+## W100-a — THE STASH RECOVERY (the honest catch)
+The W99 session's final flow stashed mid-PR379 and the WORKLOG described work that was
+NOT committed: the camtrack KDT BGM player (the whole +505-line WebAudio block), the
+29-row weather resolution, and the drool scene binding were all in the stash. RECOVERED
+(git stash apply — clean, module syntax OK), RE-PROVEN on the post-26-PR tree (audio
+gate 25/25, weather gate 11/11, the LIVE browser proof: 'audio: none · bgm C2.KDT
+244 notes' with zero console errors), and committed (7ccee1f). The W99 record's claims
+were true of the working tree but false of the pushed repo — this session closes that
+gap.
+
+## W100-b — THE LIVELY TWIN SYNC (PoC 7d77b2e..3228925, the W99 delta)
+18 byte-copies + the sh1_main.c 3-way (1 comment conflict, not a seam region; all 19
+LIVELY_PLAYER seams byte-untouched). **PARITY md5 67e8474323457a3f17ba48483f7d6514 ==
+the PoC main build (0 warnings both).** The 3 CI regression gates PASS on the plain
+Linux binary against the shipped bundle. Pushed @ 56b35875.
+
+## W100-c — THE WALLPAPER TWIN SYNC (the same delta + FONT16 staged, 1.61.0 -> 1.62.0)
+12 no-graft byte-copies + the 6 new TUs + fog_poc.c/sh1_main.c 3-ways (the 4 __ANDROID__
+graft regions byte-untouched; sh1_billboard/env/hud NOT touched — they carry the v33.8-WP
+grafts). assets/sh1/FONT16.TIM staged (the cutscene subtitles render on the twin —
+msg 19's glyph bbox pixel-proven at t=16.5, bars 16). VERIFIED: the host build 0
+warnings; THE ANDROID GRAFT GATE PASS; the cutscene smoke green. Pushed @ 29a792b.
+
+## W100-d — THE ANDROID BGM CONSUMER (the fleet agent, re-verified by the primary)
+The 7 C getters (bounds-guarded) + the 7 nativeBgm* JNI bridges + the Sh1Native
+declarations + the Sh1AudioPlayer scheduler (the Handler pass cadence, the wall-time
+AudioTrack starts, the noteOff stops, the loop wrap, the 24-track pool, the mute/
+setActive interplay, the boot-generation cancel). PROOFS: the AUDIO JNI GATE now ALL
+6 GREEN (the mini-unity extended with sh1_bgm.c; the W95 bed reference md5 intact);
+the graft gate 7/7+7/7+36 Java_; **the primary's own runtime probe**: HP0003 ->
+388 events/I.KDT/loop [0,37.227]/154 noteOns/154 payload voices; THRF9FD -> 565/
+C2.KDT/[0,80.281]/244/244 — exactly the FOGPOC_BGMDUMP numbers; the no-bgm GLB -> the
+graceful no-op. The scheduler walk simulated 1:1 in Python: 3 iterations, zero drift
+(the sim caught the agent's cursor-starvation bug pre-delivery — fixed). Pushed @ 46fad37.
+REMAINS: the assets' GLBs carry no bgm blocks yet (the corpus re-emit below stages them).
+
+## W100-e — #367 RE-ANCHORED + MERGED (the held PR's substance was right, cites stale)
+The fleet agent rebased the branch onto current main (CLEAN — the hunks were disjoint),
+re-anchored 36 stale cite values (42 occurrences; e.g. sh1_main.c:1988 -> :2178 proven
+at the token, camtrack :10254 -> :11066, the 34 -> 37 components count), ran the gates
+green (fixcam 30/30 with the real #15 assertion, env 539/0, the camera-audit runbook
+end-to-end ALL 30 MATCH, t2 3294/0/0), force-pushed the PR branch (the one sanctioned
+force-push), and the primary merged it. The PR queue is now EMPTY.
+
+## W100-f — THE CORPUS RE-FETCH + THE 493-ROOM BGM RE-EMIT LAUNCHED
+The CDN BG corpus re-fetched (1200 files: 493 IPD + 694 TIM + 11 PLM + 2 BIN — the
+sandbox wipe's loss restored). The 493-room re-emit LAUNCHED IN THE BACKGROUND:
+`ipd2gltf.py --input sh1_assets/BG --search-roots sh1_assets/BG --snd-root /home/z/sndfull
+--output /tmp/glbs_bgmbatch --report /tmp/bgm_corpus_report.json` (all 493 rooms, the
+BGM block + the resolved weather table). Running clean at session end (~8 rooms in).
+THE NEXT SESSION'S FIRST JOB: check /tmp/bgmbatch.log + /tmp/glbs_bgmbatch (493 files
++ the report), verify the BGM parity (audio_corpus's bgm checks), then stage the
+bgm-carrying corpus wave into the wallpaper assets (the Android BGM goes live) + the
+PoC's glbs_all (the standing corpus re-emit remain, done).
+
+## THE BATTERY (the merged tree, this session)
+make 0 warnings; t2 3294/0/0; fixcam 30/30; camera audit ALL 30 TRACKS MATCH (12,030
+rows, worst rel err 8.41e-07); cutscene_mode ALL PASS; dms 14/14; modelswitch 11/11;
+weather 11/11; camtrack_audio 25/25; ilm_chara 871/871; the cutscene t-series: msg 15
+renders at t=3.5 (783 glyph px), msg 19 at 16.5 (207 px), gone at 19.0 (the ~J0 timer
+law), bars 16 throughout.
+
+## THE REMAINS (the next session's order)
+1. THE CORPUS RE-EMIT HARVEST (W100-f's background job) + the audio_corpus bgm parity +
+   the wallpaper asset staging (the Android BGM goes LIVE).
+2. The drool RENDER wiring (the family's blit pass into sh1_water.c pass 2 — the module
+   + EF.TIM + the scene binding are committed; the render emit remains).
+3. The room->cutscene auto-boot runtime wiring (the staged room_cutscene_table drives
+   the existing sh1_dms.c player).
+4. The renderer's runtime CLUT/4-8bpp/texture-window raster path (the one PARTIAL item
+   from the renderer survey).
+5. The camera fleet's remains (the far-watch enemy branch + the head-bone self-view mix
+   + the variable g_DeltaTime).
+6. The KDT BGM's dynamic-layer laws (the bgmEvent runtime song switching — data-only in
+   the extras today, the verbatim law recorded).
