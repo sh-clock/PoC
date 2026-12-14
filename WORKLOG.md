@@ -10217,3 +10217,64 @@ the fake-rip auto-detect PASS; the corpus job alive at handoff.
    consumer goes LIVE) — the W100-f remains, unchanged.
 3. The vagBytes CONSUMER (optional): a player-side raw-ADPCM decode path (the DuckStation
    law in JS/Java) if the owners want the SPU-exact walk instead of the wav.
+---
+
+# SESSION W101 — THE CUTSCENE RATE-FIDELITY WAVE (the "disjointed arms and movement" root-caused) + THE RUN_CUTSCENES PACKAGING + THE AUDIO BED LAW
+
+## W101-a — THE ROOT CAUSE (A1's fleet audit, mechanically proven)
+The user's "arms and movement completely disjointed, most go the opposite way" on the
+cutscene corpus was TWO timer-law defects, both in the generic (non-OPEN) playback path:
+1. **A1-F1 (MAJOR): the fallback end cap was totalFrames, not totalFrames-1** — the
+   final window (end-1, end) lived in the sampler's Ending state whose alpha law is
+   Q12_FRACT(time)+Q12(1.0) (dms.c:247) = up to 2.0: every bone matrix extrapolated a
+   FULL keyframe-step PAST the final keyframe (limbs overshooting opposite the final
+   pose) then SNAPPED BACK at the ended tick. Engine law: the drivers cap the timer at
+   the last index (map0_s00_2.c:162 Q12(72) on 73 frames; CAFE's last table row 308 =
+   309-1). FIXED in sh1_dms_player_step + the scrub + wall_total.
+2. **A1-F2: the fallback rate was 1.0 pf/s** (4-12x slower than any engine driver) —
+   the ANM legs walked at their own 30 kf/s cadence while the DMS actor TRS crawled:
+   THE disjointed movement. FIXED: 10.0 default + (the real fix) the per-file
+   schedules (below).
+
+## W101-b — THE PER-FILE RATE SCHEDULES (40/43 files, decomp-proven)
+tools/gen_cutscene_drivers.py emits src/sh1_dms_dr_tab.h from room_cutscene_table
+.json's rates (one row per distinct timer law in state-machine order, consecutive
+duplicates collapsed). The generic walk in sh1_dms_player_step = the engine's own
+Event_CutsceneTimerAdvance/inline MIN/add laws: floor clamp-up, dt*rate advance, cap
+clamp + the autoAdvance with the timer RESET to the next row's from (CAFE 194->207
+skips frames; CHRC 253->24 REPLAYS a segment — the engine's multi-pass camera-cut
+editing). CAFE now runs its own 18-row schedule (57.0 s wall, was 309 s at rate 1).
+HIDDEN1/KITCHEN1/LAST12 have no extracted rows yet (the fallback covers them). The
+OPEN driver (full sub-machine) is unchanged — t=4/t=16 renders BYTE-IDENTICAL
+pre/post. A2-F2: the LIGH drive now stops at ended (was pinned forever on the 26 lit
+files); A2-F4: the fadeType-3 timestep write restored; A2-F5: msg15 same-tick
+start+tick folded to the engine's next-tick law; A1-F3/A2-F3: the UP/DOWN rate ladder
+is now a real SCALE (rateScaleQ12) on the active law (was a silent no-op under every
+attached driver).
+
+## W101-c — THE FLEET (all re-verified by the primary)
+- B1: RUN_CUTSCENES.sh/.bat (the 44-file corpus launchers + the 28 authored-room GLB
+  staging + the CI --test + the menu/all/direct modes) on branch w101-run-cutscenes.
+- C1: the ambient-audio bed law (bed voices now carry vagBytes = base64 RAW 4-bit
+  SPU-ADPCM, the bgm.vags convention, byte-exact) + the SND re-fetch (130 files) +
+  the fake-rip <rip>/SND auto-detect PASS + the 493-room re-emit RUNNING (PID 8193)
+  on branch w101-audio.
+- D1: the renderer status table — items 1-6+8 IMPLEMENTED and re-verified (the UNR
+  table re-diffed 257/257, the fill-rule + blitter proofs re-run 0 failures); item 7
+  (the runtime mesh CLUT/4-8bpp/TWIN path) is the sole PARTIAL.
+- A2: the playback driver + anim-status chain VERBATIM-verified (statuses 4/104 at
+  t=0/t=22 correct; the 0x6968->104 truncation chain proven end-to-end).
+
+## THE BATTERY (this tree)
+make 0 warnings; dms_crosscheck PASS (open 73 + amuse1 1220 + park 784 rows, 0
+mismatches); OPEN renders byte-identical pre/post (t=4/t=16); CAFE/KITCHEN1/
+NURSE1 boot their own schedules (console-proven); VLM: NURSE1 t=16 figure
+anatomically normal, no exploded meshes at the end frame.
+
+## REMAINS
+1. The per-file ANIM-STATUS schedules for the 43 non-OPEN drivers (the decomp's
+   SetState chains — an agent fleet task; today only OPEN drives statuses).
+2. The 3 no-rates files' driver extraction (HIDDEN1/KITCHEN1/LAST12).
+3. The A2-F1 one-tick-early latch (cosmetic ~33 ms; the engine re-dispatches the
+   next tick).
+4. The corpus re-emit harvest (PID 8193) + the wallpaper staging.
