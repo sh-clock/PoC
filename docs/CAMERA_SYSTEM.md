@@ -66,7 +66,7 @@ so on NTSC the projection distance always EQUALS the raster height →
 vertical FOV = `2*atan(112/224)` = **53.1301°** (the game's own half-fov
 math: `ratan2(gsScreenHeight/2, geom_screen_dist)`, vc_main.c:1823;
 the PoC `fovDeg` is a three.js-style vertical FOV on the same 320x224
-raster, sh1_main.c:1317).
+raster — sh1_math.c:210 `mat4_perspective(fovYDeg, …)`).
 
 **Validated** on the water reference 16-09-32: Harry at GLB (49.2, 0, 50)
 facing the beam landing → the game camera eye (53.0, 4.3, 53.2) watch
@@ -148,7 +148,7 @@ direction (effects.c:493-571: Default = light weight 0, Custom = the
 dynamic flashlight, Preset1-4 = fixed (-20°, 195/-75/15/105°) rotations).
 `camera_roads.py` prints it with every camera spec so the lens-flare port
 (the PoC/camtrack lens systems — the PoC's `--lensflare N` IS this enum,
-0..5, sh1_main.c:1536-1550) can be driven by the game's own data instead of
+0..5, sh1_main.c:2598-2612) can be driven by the game's own data instead of
 hand-tuning.
 
 ## 5. W70 — the EXTRAs pipeline (the fixed angles IN the GLBs + all four programs)
@@ -226,11 +226,14 @@ decomp tables" — end to end:
   SETTLE reverse lerp, the SELF_VIEW band clamp, or the CHASE
   chara_top window; never the band midpoint).
   Through-door zones are skipped (the live rail; `--dms` for those).
-  The DR01FE zone-13 camera this produces (eye 53.0, 4.25, 53.1875 —
-  the Q4 grid: Q4(-4.3f) = -4.25 — watch y 0.6875) is the W69-verified
-  water-dock camera (the reference photo's elevated view down at the
-  walkway + water; the pre-Q4 value 4.3/53.2 was 5 cm off the game's
-  Q4(-4.3f) = -4.25).
+  The DR01FE zone-13 camera this produces (the zone's DEFAULT/first
+  entry: eye (55.5073, 4.25, 53.1875), watch (52.9541, 1.1937, 52.8122)
+  — the Q4 grid: Q4(4.3) = 4.25 on the eye height) is the
+  reference-verified water-dock camera (the elevated view down at the
+  walkway + water; the same constants tools/tests/camtrack_fixcam_audit.mjs
+  asserts). The W69 `camera_roads --harry 49.2 0 50` hand derivation
+  (eye 53.0, 4.25, 53.1875 / watch y 0.6875) survives on the W89b corpus
+  only as the zone's −x-branch eye (watch y 1.2928).
 
 * **The engine** (all three players — the same TU): `Sh1x.camFixed[32]`
   (sh1_scene.c parse; malformed entries skipped, the engine domain
@@ -251,7 +254,7 @@ decomp tables" — end to end:
   entry is not a `VC_MV_FIX_ANG` record (W86-d; the booted camera itself
   is unchanged).
 
-* **The camtrack editor** (v1.4.4): the **Game cameras** panel — the
+* **The camtrack editor** (v1.4.7): the **Game cameras** panel — the
   loaded GLB's room cameras listed in TWO visually separate groups:
   **FIXED ANGLES** (the game's fixed cameras) and **MOVING-CAMERA
   PREVIEWS** (the game's chase/rail cameras at a representative spot —

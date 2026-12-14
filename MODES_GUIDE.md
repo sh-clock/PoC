@@ -704,7 +704,9 @@ semantics:
   (`CamtrackDoc.Track.fixCam`, `optionalClamp(-1, 999)`).
 - The camtrack editor's **Game cameras** panel (v1.4.4) lists the two
   classes in SEPARATE GROUPS (headers + distinct row styling), and a
-  preview-authored track is NAMED `"(moving preview)"`.
+  preview-authored track is NAMED `"(moving preview)"` (pre-W89b GLBs) /
+  `"(moving preview · −z/+1)"` (its branch) on the current W89b corpus
+  (glbs_v33).
 
 ## 12. W95-P4b — THE CUTSCENE MODE (keys + browser + CLI)
 

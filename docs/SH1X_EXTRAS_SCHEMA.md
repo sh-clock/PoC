@@ -359,7 +359,8 @@ viewers now show the dark dapple at the subtract-term brightness with
 texel-1:1 sampling instead of a smeared bright-gray plane. The PNG
 stays the documented ctr=0 composite; the extras contract is
 unchanged; the PoC ignores baseColorFactor for textured materials
-(sh1_sh1x_ot.c:292-318 — untextured-only) so its engine-exact water path is
+(sh1_sh1x_ot.c:304-330 — untextured-only; the baseColorFactor read itself
+at :322) so its engine-exact water path is
 untouched (A/B-verified: DR01FE renders byte-identical).
 
 ### the billboard leaf punch-through (comment + rule fix)
@@ -434,7 +435,9 @@ pitch, reproducing `quat_from_lookat(eye, watch)` exactly); the
 camtrack Game cameras panel suggests them in two visually separate
 groups — FIXED ANGLES vs MOVING-CAMERA PREVIEWS (one click authors the
 concrete camera + `fixCam`; the preview tracks are named
-`"(moving preview)"`; see `tools/tests/camtrack_fixcam_audit.mjs`).
+`"(moving preview)"` (pre-W89b GLBs) / `"(moving preview · −z/+1)"`
+(their branch) on the current W89b corpus; see
+`tools/tests/camtrack_fixcam_audit.mjs`).
 
 ## W87-G additions (the effect-texture blocks)
 

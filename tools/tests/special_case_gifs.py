@@ -50,7 +50,7 @@ CASES = {
     #   waterfall: re-placed to the measured stream-level view — the
     #     engine's own OT far-shift (decomp water.c:439/:698, every water
     #     prim inserts at org[(z + 0x100) >> 3] = 32 OT buckets ~1.03 m
-    #     behind true depth; the same gate in camtrack.html:12158-62)
+    #     behind true depth; the same gate in camtrack.html:13551-13559)
     #     legitimately occludes the paint behind any room mesh within that
     #     window, which covers the wall base at the old steep vantage
     #     (-15.5 1.8 48.6: 0px motion — engine-true). The stream-level

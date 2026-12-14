@@ -1095,8 +1095,8 @@ _PROP_ANIMS = {
         # ParticleType_Ufo slot; the draw is sharedFunc_800CE688_1_s03,
         # ufo.c:40+ — the ENBAN.TIM sprite + the arg3&1 full-screen
         # beam variant). Driver "ufo" is catalog-only: NO current
-        # consumer implements the family (sh1_scene.c:1694 skips
-        # unknown drivers; camtrack.html:9523 likewise) — the entries
+        # consumer implements the family (sh1_scene.c:1721 skips
+        # unknown drivers; camtrack.html:11066 likewise) — the entries
         # document the constants for the future player.
         {"object": "<ufo>", "pos": None,
          "driver": "ufo", "cutsceneOnly": True,

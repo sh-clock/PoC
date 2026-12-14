@@ -154,7 +154,7 @@ exact-orientation references (no rotation in progress there).
 
 | PoC | reference |
 |---|---|
-| the per-vertex RTPS (the W80-b TU `sh1_gte.c` + the W80-c wiring, 267388c671/d53d912c33) when `--ps1` — DEFAULT ON since v7 (`opts.ps1 = 1`, sh1_main.c:1466; `--ps1`/`--wobble` + `--modern`/`--no-wobble` force it, :1647-1657; P toggles the whole pipeline) | PS1 GTE RTPS/RTPT: the fixed-point projection Sx = UNR(H,SZ3)·IR1 + OFX is stored TRUNCATING — `(int32_t)(sx >> 16)`, an arithmetic shift with NO +0x8000 rounding (sh1_gte.c:200-207, the swanstation gte.cpp:632-698 verbatim port) — then PushSXY-clamped to [-1024,1023] (sh1_gte.c:140-145), computed on the console's OWN 320x224 lattice (H = geomScreenH = 112·proj[1][1] engine px, sh1_render.c:340-349); enginePixScale = fb_w/320 + enginePixScaleY = fb_h/224 (sh1_render.c:12-14) map SXY2 onto --res AFTER the transform. Wobble = vertices snapping between integer lattice pixels as the camera moves. The old `gte_snap_screen` (float floorf snap + the w9 absolute saturation window x [-864,1183]/y [-912,1135], sh1_render.c:89-108) now runs ONLY on the --modern float path (:1030). [W87-g: this row's W8-era text — "round-to-nearest via the +0x8000 pre-shift", "default OFF" — was stale vs the W80 path; corrected per the W81-a7 finding] |
+| the per-vertex RTPS (the W80-b TU `sh1_gte.c` + the W80-c wiring, 267388c671/d53d912c33) when `--ps1` — DEFAULT ON since v7 (`opts.ps1 = 1`, sh1_main.c:2178; `--ps1`/`--wobble` + `--modern`/`--no-wobble` force it, :2404-2414; P toggles the whole pipeline) | PS1 GTE RTPS/RTPT: the fixed-point projection Sx = UNR(H,SZ3)·IR1 + OFX is stored TRUNCATING — `(int32_t)(sx >> 16)`, an arithmetic shift with NO +0x8000 rounding (sh1_gte.c:200-207, the swanstation gte.cpp:632-698 verbatim port) — then PushSXY-clamped to [-1024,1023] (sh1_gte.c:140-145), computed on the console's OWN 320x224 lattice (H = geomScreenH = 112·proj[1][1] engine px, sh1_render.c:340-349); enginePixScale = fb_w/320 + enginePixScaleY = fb_h/224 (sh1_render.c:12-14) map SXY2 onto --res AFTER the transform. Wobble = vertices snapping between integer lattice pixels as the camera moves. The old `gte_snap_screen` (float floorf snap + the w9 absolute saturation window x [-864,1183]/y [-912,1135], sh1_render.c:89-108) now runs ONLY on the --modern float path (:1030). [W87-g: this row's W8-era text — "round-to-nearest via the +0x8000 pre-shift", "default OFF" — was stale vs the W80 path; corrected per the W81-a7 finding] |
 | affine UV + 15-bit + `(texel*color)>>7` | PS1 GPU: no perspective divide for UVs, 5-5-5 framebuffer, texture modulation 128=neutral (bundled as one authentic GTE/GPU package riding `opts.ps1` — DEFAULT ON since v7; P / `--ps1` / `--modern` toggle the whole package, the W80-c semantics) |
 
 ## 5. GLTF pipeline (new — replaces the old pre-extracted scene.bin)
@@ -805,9 +805,12 @@ wallpaper#6 index fix). Wallpaper: #2-#6 all verified faithful and merged.
    since v26 — the PoC flare has been streaks-only; this is why C-2 is
    inert. Fix spec: the fx_blit_gouraud_tri edge-function convention; then
    re-land #34; then re-shoot the flare goldens.
-2. **--snow-seed is dead** (snow_reset at fog_poc.c:6914 clobbers
-   S->rngSeed = SNOW_SEED_DEFAULT after all 3 CLI sites assign it —
-   probed: --snow-seed 999999 renders byte-identical to default).
+2. **--snow-seed is dead** (snow_reset at src/sh1_rain.c:508 clobbered
+   S->rngSeed = SNOW_SEED_DEFAULT after all 3 CLI sites assigned it —
+   probed: --snow-seed 999999 rendered byte-identical to default) —
+   RESOLVED in main (the V45 audit W7 fix: `g_bootSnowSeed`,
+   sh1_rain.c:186-190 + snow_reset_seed :388-392 — the boot now seeds
+   snow_reset_seed(&A.snow, snowSeed) at sh1_main.c:5388/:5403).
 3. **R-restart weather-transition carry** (snow_reset never resets
    weatherCurrent/Target/weatherTick — post-restart renders differ from
    fresh on DRU0100; probed via the --nosnow asymmetry).

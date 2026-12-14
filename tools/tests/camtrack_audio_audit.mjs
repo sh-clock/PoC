@@ -24,8 +24,10 @@
  *     weatherDependent flag + env.field17 flipped in the JSON chunk; the
  *     BIN chunk and the WAV payload byte-identical): a weatherDependent
  *     row does NOT play at a no-rain boot (f17=2 snow) and PLAYS at a rain
- *     boot (f17=5, compile snow+rain) — the C's gate at sh1_main.c:4547
- *     (`bclass & 2` on the boot Particle_EnvironmentSet bits);
+ *     boot (f17=5, compile snow+rain) — the C's gate at sh1_main.c:5413
+ *     (`sh1_audio_bed_start(bclass & 2 ? 1 : 0)` on the boot
+ *     Particle_EnvironmentSet bits — the [audio] boot status print at
+ *     :5418);
  *   - SC00FF: 2 bed rows, both bootPlay false — data-only at boot, silent;
  *   - DR01FE: bed [] — no audio at all, silent, no errors;
  *   - APU0002: the data-only carousel bed (bootPlay false) — silent at boot;

@@ -39,7 +39,7 @@ for y in range(H):
 
 # v45 contract: the arrays are the compiled-in DEFAULTS that the
 # SH1X.envEffects.waterRefract extras block OVERRIDES AT LOAD
-# (src/sh1_scene.c:1408-1417 writes g_drWaveIdx/g_drWaveClut) — they
+# (src/sh1_scene.c:1408-1426 writes g_drWaveIdx/g_drWaveClut) — they
 # must stay NON-const.  The old generator emitted `static const` (the
 # v32 form), so a regen broke the build and reverted the v45 header;
 # the emitted header now matches the committed src/dr_wave_data.h

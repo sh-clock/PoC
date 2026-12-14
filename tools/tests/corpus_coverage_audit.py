@@ -20,7 +20,7 @@ TWO questions, both answered by DERIVATION (never by quoting a number):
       reference must resolve to a GLB that exists in the corpus (the
       WorldMap_MakeGrid contract: the disc carries every room of the tag;
       the corpus union covers all of them).  PLUS the roster rule
-      (ipd2gltf.py:8290-8302/:8359-8361/:9634-9637): neighbors = the
+      (ipd2gltf.py:9046-9058/:9115-9117/:10437/:3645-3685): neighbors = the
       INPUT-DIR ROSTER at emission time — glbs_all was emitted with the
       full-BG input (corpus_recipe.md §1/§3), so its neighbor lists must
       equal the full grid-adjacency; a neighbor NOT in the roster must NOT

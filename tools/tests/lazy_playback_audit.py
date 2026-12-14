@@ -8,7 +8,7 @@ which treats lazy exactly like 'path' — so the INNER rate-limited
 orientation filter in cam_update_track never ran under any test). This
 gate drives the REAL playback loop (the --shot driver + FOGPOC_LAZYDBG)
 and asserts the twin's documented semantics (camtrack.html
-updateTrackCam :7907-7931, turnStepLimited :7892-7899):
+updateTrackCam :8407-8469, turnStepLimited :8400-8406):
 
   * HOLD   — while the path direction is constant the angle to the
              target stays 0 (the fixed-mode character)
@@ -22,7 +22,7 @@ updateTrackCam :7907-7931, turnStepLimited :7892-7899):
              relative to the camera's forward vector" contract)
   * PARSE  — lazyRateDegS absent -> 25 (the v9.1 makeTrack default),
              0 -> 1, 1000 -> 720 (the sanitizeTrack clamp [1, 720],
-             camtrack.html:7339 / sh1_camdat.c:230-232)
+             camtrack.html:7792 / sh1_camdat.c:281-285)
 
 usage: python3 tools/tests/lazy_playback_audit.py [--bin PATH] [--glb PATH]
 exit:  0 all PASS, 1 any FAIL
@@ -130,7 +130,7 @@ def main():
     over = sum(1 for a, s in steps if s > RATE * DT + 0.01)
     reached = any(a < 0.01 for a in ang)
     check('rate: the re-align steps are EXACTLY lazyRateDegS*dt (the '
-          'angle-linear slerp, camtrack.html:7892-7899)',
+          'angle-linear slerp, camtrack.html:8434-8435)',
           over == 0 and worst < 0.02,
           f'worst |step-{RATE * DT:.4f}| = {worst:.4f} deg, {over} over-limit')
     check('re-align: the heading returns to the target (180 deg @ 25 deg/s '

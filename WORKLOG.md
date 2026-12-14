@@ -9108,10 +9108,12 @@ THE NEXT SESSION'S PROCEDURE:
 1. Poll the board (GET https://agent-updates.sh-clock.workers.dev/api/state) + git fetch; if the
    agents finished (their 'complete' posts / new commits on e3), verify each pile per its report.
 2. Merge the e3 pile into main (ONE merge — it chains all three tasks); run the battery: make;
-   node tools/tests/t2_camtrack_drivers_test.mjs (mkdir -p tools/tests/t2_ref first; expect 3450+);
+   node tools/tests/t2_camtrack_drivers_test.mjs (expect 3294 over the 28 room×t combos;
+   t2_ref self-bootstraps since W93 — the mkdir is no longer needed);
    node tools/tests/camtrack_fixcam_audit.mjs (30/30) + camtrack_modelswitch_audit.mjs (11/11);
-   animtests/RUN_ANIMS.sh 25/25 (the animtests symlinks: fog_poc/glbs_anim/input -> ../*); loader
-   smoke 60/60.
+   loader smoke 60/60 (ad-hoc — no committed harness: for g in glbs_v33/*.glb; do
+   ./fog_poc --glb "$g" --input input --shot t=0,file=/dev/null || break; done, exit 0 per
+   room; the old animtests/RUN_ANIMS.sh step is gone — animtests/ was deleted @ f704ada/W97).
 3. THE CORPUS REGEN (carrying the w89c4 mapData into the shipped GLBs — the WorldObj4 contract):
    python3 tools/glbs_extras_refresh.py glbs_all/*.glb --w70-cams --map-data --write (then
    glbs_anim/*.glb + the gitignored glbs/ 4) — BIN byte-identical by construction.

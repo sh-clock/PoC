@@ -28,12 +28,12 @@ HISTORY (why this gate exists):
     rooms (MAP7_S00/S01/S02, field_17=6 = the heavy-rain recipe,
     particleCompile "none" because those overlays compile NEITHER family)
     booted HEAVY RAIN INDOORS. Fixed by sh1xBootRecipeGated() +
-    PARTICLE_SNOW/RAIN_OVERLAYS (tools/camtrack.html:2643-2668) and the
-    engine's camdat env arm (src/sh1_main.c:4401-4411); verified "15/15
+    PARTICLE_SNOW/RAIN_OVERLAYS (tools/camtrack.html:2629-2663) and the
+    engine's camdat env arm (src/sh1_main.c:5283-5316); verified "15/15
     boot 0". The engine parses the field at src/sh1_scene.c:1095-1109
     (bit1 snow / bit2 rain / "none" -> 0 / absent -> -1 = a pre-W76 GLB)
     and gates BOTH boot arms — the camdat env row AND the GLB room-original
-    field_17 arm (src/sh1_main.c:4449-4458); the explicit --weather CLI
+    field_17 arm (src/sh1_main.c:5317-5368); the explicit --weather CLI
     stays raw (a deliberate user override).
   - W95-R4 (Area 4): a fresh ad-hoc re-derivation over the then-524-file
     corpus (glbs_all 432 + glbs_v33 60 + glbs_anim 28 + glbs 4): 0
