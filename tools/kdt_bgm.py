@@ -494,9 +494,17 @@ class KdtBank:
         self.magic = magic.decode("ascii")
         self.size_4, self.division, ntracks = struct.unpack_from("<III", d, 4)
         if magic == b"KDT1":
-            self.tracks = ntracks
-            self.tr_sizes = list(struct.unpack_from("<%dH" % ntracks, d, 16))
-            self.data_start = 16 + ntracks * 2        # smf_mid.c:809-811
+            # V47 (W10-F F1): the 32-track cap applies to ALL KDT modes —
+            # the engine stores seqh->tracks_C then clamps (smf_mid.c:271-274:
+            # mf_tracks_526 = seqh->tracks_C; if (mf_tracks_526 > 32)
+            # mf_tracks_526 = 32) BEFORE the track walk, and the walk itself
+            # reads the CAPPED table prefix with loc = capped*2 + 0x10
+            # (smf_mid.c:809-811, :815-820) — tracks past 32 are entirely
+            # ignored. The docstring above claimed the cap; the KDT1 branch
+            # never enforced it.
+            self.tracks = min(ntracks, 32)
+            self.tr_sizes = list(struct.unpack_from("<%dH" % self.tracks, d, 16))
+            self.data_start = 16 + self.tracks * 2        # smf_mid.c:809-811
         else:
             self.tracks = min(ntracks, 32)
             self.tr_sizes = list(struct.unpack_from("<32H", d, 16))
