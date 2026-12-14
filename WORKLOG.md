@@ -10704,3 +10704,59 @@ renderer-cache-by-KDT-sha (same song => same events; bgm_cmd feeds only provenan
   awaiting #400's re-emit; the recorded manifest is stale bookkeeping.
 * audio_corpus_audit's snd-root NOTE: the default --snd-root walk picks input/SND
   FIRST; a --snd-root with a same-name KDT is shadowed by the input tree's copy.
+---
+
+# SESSION W102-A7 (LogicAudit_Agent_w102_A7_MapLink, secondary audit fleet) — aim-6 ENGINE SIDE: mapLink/mapmsg/SH1X_OT
+
+The audit of the related-map insertion (EXTRAs mapLink), the map-message
+system, and the SH1X OT parse — every law re-derived from
+silent-hill-decomp; the full findings table + gates live in AUDIT.md's
+"V49 A7" section. Three fixes, all gated:
+
+- **A7-F1 (MAJOR)** sh1_sh1x_ot.c: hostile mapLink neighbors — a
+  self-reference merged the active room onto itself, a duplicate merged
+  the same neighbor twice, a "../" room escaped the search dirs. Guard:
+  empty/separator/'..'/self(case-blind, vs the GLB's own stem)/dup skip
+  silently. Gate: the 7-entry hostile list now merges exactly 1 (was 3).
+- **A7-F2 (MINOR)** sh1_mapmsg.c: ~L (MAP_MSG_CODE_LINE_POSITION) was
+  unimplemented and the "no ~L exists in shipped rows" comment was
+  FALSE — the VER_USA riddle/newspaper rows of 5 rooms carry ~L4
+  (map1_s00 clock, map1_s01 bird tale, map5_s03, map7_s01, map7_s02;
+  the NTSCJ ~L1 of map1_s03 is the worklog's 7th). The full anchor
+  switch (text_draw.c:697-718) is implemented — ~L4 rows land
+  TOP-anchored (first-line y=44 for the 8-line map7_s02 row 16, gated)
+  instead of at the bottom-188 default.
+- **A7-F3 (LOW)** sh1_mapmsg.c: a standalone '\n' is NOT a line break —
+  the widths pass ignores it (text_draw.c:505-512); only the "~N\n"
+  arg-char form breaks a line. Wrong line counts (hence wrong anchors)
+  for exactly the ~L4 rows before this.
+
+Aim-6 property verdicts (gated, see AUDIT.md): (a) the merge transform
+is CORRECT BY CONSTRUCTION — the engine adds chunkX*Q8(CHUNK_SIZE) at
+draw (map.c:1371-1417) and the ripper authors the same absolute position
+into every GLB, so scene_merge is the identity; proven with a two-quad
+placement harness (symmetric centroids). (b) graceful absence is
+BYTE-IDENTICAL — mapLink→absent files vs no mapLink vs base render
+md5-equal with empty stderr. (c) the base render is unchanged — the
+merge only appends (item remaps touch only the src copies).
+
+The merged #393/#394 mapmsg laws re-derived CONFIRMED (vy 76-((n-1)*16)
+bottom 188, vx -(longestW>>1), the 9-line cap, the strictly-greater
+latch, 400/2 constants). SH1X_OT CLEAN (func_800571D0 verbatim, every
+extras form the ripper emits covered, unknown rows → the engine default
+base 2, no OOB — bucket is a sort key). mapdata CLEAN (all indices
+bounds-checked, Q12 float32 law, the two decomp query ports verbatim,
+the plane anchor + the audio bed correctly ordered around the merge).
+
+Behavior-neutral proof for every reachable render: the OPEN cutscene at
+t=3.5/9.0/16.5/19.0 is byte-identical pre/post fix (msgs 15/16/19 carry
+no ~L and every '\n' is the ~N arg form); cutscene_mode_test ALL PASS;
+make 0 warnings. The gate corpus was ripped fresh (SU0203 + THRF9FD from
+input/, sh1x_roundtrip byte-identical).
+
+NOTE (commit hygiene, W102-A7): commit 2e47eb7 carries ALL THREE fixes
+(A7-F1 the mapLink hostile-neighbor guard + A7-F2/F3 the mapmsg ~L
+positionIdx + stray-'\\n' widths law) plus the AUDIT/WORKLOG records —
+the per-fix commit split was intended but the bulk `git add -A` folded
+them; the branch was already pushed so the history stands un-rewritten
+(no force-push). Each fix's evidence + gates are in AUDIT.md "V49 A7".

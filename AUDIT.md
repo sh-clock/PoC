@@ -1044,3 +1044,134 @@ consumer (the engine drives them from the map4_s03 intro cutscene's
 SetState chain — the room->cutscene auto-boot remain); the `<ufo>` family
 is catalog-only by design (the UFO ending, no player); the TV paint
 flicker cadence is exact only at the 30 fps presentation lock (V45 D-4).
+## V49 A7 (W102, LogicAudit_Agent_w102_A7_MapLink) — aim-6 ENGINE SIDE: mapLink + mapmsg + SH1X_OT
+
+Scope: src/sh1_mapdata.c (1050), src/sh1_mapmsg.c (390→412), src/sh1_sh1x_ot.c
+(575→636); ground truth /home/z/my-project/refs/silent-hill-decomp. Read
+COMPLETELY + every law re-derived from the decomp (cites below).
+
+### Findings + fixes
+
+| ID | sev | where | what | decomp evidence | fix |
+|---|---|---|---|---|---|
+| A7-F1 | MAJOR | sh1_sh1x_ot.c sh1x_load_neighbors | hostile mapLink data: a SELF-REFERENCE merged the active room onto itself, a DUPLICATE entry merged the same neighbor twice (both: doubled items, double draw, z-fighting on the alpha prims), and a PATH-TRAVERSAL room ("../dir/x") probed outside the search dirs. Repro: a 3-entry [legit,dup,self] list printed "3 neighbor room(s) merged"; the guard now skips all three shapes silently (empty name, '/'/'\\', "..", self case-blind vs the GLB's own stem, already-seen rooms). | the engine's own form is tag + 4 hex (WorldMap_MakeGrid map.c:405-422 `strncmp(filename, terrain->mapTag, terrain->mapTagSize)`, ConvertHexToS8 :415-416) — no separators, no self cell; the ripper emits the same grid form (ipd2gltf.py:_room_maplink, dx==0&&dz==0 skipped) | W102 A7-F1 (gate: hostile 7-entry list → "1 neighbor room(s) merged", stdout-only, rc 0) |
+| A7-F2 | MINOR | sh1_mapmsg.c walk+draw | ~L (MAP_MSG_CODE_LINE_POSITION) was unimplemented (the default skip-3) and the comment claimed "no ~L code exists in any shipped map_msgs row" — WRONG: the VER_USA riddle/newspaper rows carry ~L4 in map1_s00 (clock 22-24), map1_s01 (bird tale 23-25), map5_s03 (48), map7_s01 (31-47), map7_s02 (16-31,146) — 5 rooms + the NTSCJ ~L1 of map1_s03 (the worklog's "7 rooms" counts region blocks). Those rows anchor TOP-anchored, not at the bottom 188. Implemented the full positionIdx switch (0..4 + default-leave). | text_draw.c:697-718 the switch (`case 4: g_StringPosition.vy = ((FONT_12X16_LINE_COUNT_MAX - g_MapMsg_WidthIdx) * 8) - 76;`), :539-541 widths-pass `g_MapMsg_ActiveLine.positionIdx = posIdx;`, :992-997 Gfx_MapMsg_Reset arms 1; the shipped ~L4 rows quoted in the file list above | W102 A7-F2 (gate: mapmsg_gate 10/10 — the verbatim map7_s02 row 16 lands first-line y=44 vs 76 without ~L) |
+| A7-F3 | LOW | sh1_mapmsg.c walk | a STANDALONE '\n' was treated as a line break — the engine's widths pass IGNORES '\n' (no line count, no width, no budget); a '\n' only ever breaks a line as the ~N ARG CHAR (the "~N\n" triple is consumed by the ~N case in BOTH engine passes). Wrong line count → wrong vy anchor for exactly the ~L4 rows. | text_draw.c:505-512 `case '\t': case '\n': case ' ': mapMsg++; break;` ("Ignore tabs, newlines, and spaces") vs :530-533 (~N increments WidthIdx); the draw pass's own switch has NO '\n' case (:749-760 — a stray '\n' is the default-glyph quirk, garbage atlas idx −29 — NOT replicated, documented) | W102 A7-F3 (gate: "~C3\n\tHELLO" renders ONE line at 188) |
+
+Behavior-neutral for every currently-reachable render: the only wired
+messages are the OPEN driver's msgs 15/16/19 (map0_s00 rows — no ~L, every
+'\n' is the "~N\n" arg form). Proof: the OPEN cutscene at t=3.5/9.0/16.5/19.0
+is byte-identical pre-fix vs post-fix (md5 pairs match).
+
+### Aim-6 property verdicts (each gated)
+
+- **(a) insertion transform — CORRECT BY CONSTRUCTION + gate.** The
+  engine places each streamed chunk at its map-grid origin:
+  WorldMap_Draw map.c:1371-1372 `chunkEdgeX = ipdHdr->chunkX * Q8(CHUNK_SIZE)`
+  then :1416-1417 `modelCoord.workm.t[0] += chunkEdgeX; ...t[2] += chunkEdgeZ;`
+  (billboards too :1432-1434). The ripper authors the SAME absolute
+  position into the GLB (ipd2gltf.py:6516 `mx = MAP_CELL * room.x_pos`,
+  MAP_CELL=10240=Q8(CHUNK_SIZE 40.0)) — so the merge is correctly an
+  IDENTITY transform (scene_merge copies verts verbatim). Gate: a
+  hand-authored neighbor quad at cell (3,3) world x=+40m renders from a
+  main at cell (2,3): merged ("1 neighbor room(s) merged"), red/blue
+  centroids SYMMETRIC about the screen center (midpoint x 159.45 vs 160,
+  y-centroids equal to 0.005px) — the merged geometry lands at its
+  authored absolute map position.
+- **(b) graceful absence — BYTE-IDENTICAL, gated.** A GLB with mapLink
+  pointing at 4 ABSENT neighbor files vs the same GLB with the mapLink
+  block STRIPPED vs the as-ripped base: all three renders md5-identical
+  (cfbb0d39fc95ded577c45dac963c57cd), stderr 0 bytes, rc 0 — no load,
+  no error, no log spam (fopen probe + scene_load_glb_q quiet variant:
+  every stderr site gated on !quiet — sh1_sh1x_ot.c:189/209/220/291,
+  sh1_scene.c:1078-1080).
+- **(c) no edge-illusion regression — VERIFIED.** scene_merge only
+  APPENDS (tex/mat/verts/idxs/items; the dst's own items' matIdx/vbase/
+  ibase untouched; the -1 material sentinel survives the remap — E-03-4;
+  neighbor items ride buffer -1 always-drawn + nbMerged=1 so they never
+  bind the main room's windows/anims). Gate: with a neighbor present the
+  main room's blue quad renders the IDENTICAL 707px at the identical
+  centroid as the no-neighbor boot.
+
+### mapmsg layout laws — all re-derived VERBATIM (merged #393/#394 CONFIRMED)
+
+- vy=76-((n-1)*16) bottom-anchored → screen 188: text_draw.c:703-705
+  `g_StringPosition.vy = 76 - ((g_MapMsg_WidthIdx - 1) * FONT_12X16_GLYPH_SIZE_Y);`
+  with GLYPH_SIZE_Y=16 (text_draw.h:24) and the center offset 112
+  (text_draw.c:145 OFFSET_FROM_CENTER_Y — Gfx_StringPositionSet :142-156).
+- vx=-(longestW>>1) centered → 160-(longestW>>1): text_draw.c:720-729
+  (the longestLineWidth loop + `g_StringPosition.vx = -(longestLineWidth >> 1);`);
+  widths per glyph = FONT_12X16_GLYPH_WIDTHS + 6 per '_' (:252-255/:514-517).
+- 9-line cap: text_draw.h:30 `FONT_12X16_LINE_COUNT_MAX 9` (NTSC), the
+  draw loop :735 `for (lineIdx = 0; lineIdx < FONT_12X16_LINE_COUNT_MAX;)`
+  (~E :870-873 and '\0' :889-892 set lineIdx=MAX); the widths pass's ~N
+  is the only line counter (:530-533).
+- rollout latch STRICTLY greater: the draw's default case :896
+  `displayLength--` then :951-958 early-return when `displayLength <= 0`
+  — the ~E/'\0' returnCode (→ rolloutState=NO_VALUE, map_msg.c:297-300)
+  fires only when the budget survives the LAST glyph with a unit to
+  spare (displayLength > glyphCount).
+- ~J timer: :796-848 (arm only when mapMsgTimer==NO_VALUE; the decimal
+  parse `digit -= '0' - c` then Q12 + /10 per fraction digit); the
+  countdown map_msg.c:159-163 (`g_SysWork.mapMsgTimer -= g_DeltaTimeRaw`
+  clamped >= 0, only when audioType != None && > 0); FINISH :176-188 +
+  :268-277 (return selectedEntryIdx+1 = 1).
+- MAP_MESSAGE_DISPLAY_ALL_LENGTH 400 / ROLLOUT_ADVANCE 2 (map_msg.h:8,
+  map_msg.c:46) ✓; StringColorId_White=7 (text_draw.h:48) ✓.
+
+### SH1X_OT — CLEAN (no defect)
+
+- sh_ot_base_of_field == func_800571D0 VERBATIM (bodyprog_80056D8C.c:
+  167-189: 0→2, 1→0, 2→4, 3→33, 4→66, 5→99, default→2).
+- The parse covers every extras form the ripper emits (ipd2gltf.py:8691
+  + 8812: node extras carry ot_base + field_B_1 at the TOP level of
+  extras, SH1X sub-object for buffer/room refs): ot_base first (>=0),
+  then field_B_1 through the base table, then the engine default 2.
+- Unknown/absent rows → base 2 exactly like the engine's default case;
+  negative ot_base falls back (jint -1 sentinel); a huge ot_base is only
+  a SORT key at render (the post[] capacity guard drops overflow —
+  sh1_water.c:3778-3799) — no OOB.
+- The quiet contract for the neighbor probe path holds (cycle guard
+  W55/W65, chunk-length validation v27.2 C-D2 :2287-2295, self-clean
+  C-D3 :2307-2314, E-03-3 gated messages).
+
+### mapdata — CLEAN (no defect found)
+
+All table indices bounds-checked (jat NULL-safe, per-array caps
+SH1X_MAX_*; the W89-e negative-group guard; event mapPointIdx >= nPoints
+guarded at the overlay draw sh1_mapdata.c:940; eventFuncs eventParam <
+nEventFuncs :471; the floors arrays sized to their loop caps); Q12 repack
+float32-exact (sh1x_q12f, the W94-D law); the nearby-collect + speed-zone
+ports verbatim (collision.c:44-81 / draw.c:146-175 — re-read, no drift);
+g_mapdataPlaneY captured BEFORE the neighbor merge (sh1_main.c:4130 vs
+:4133 — the "must not replace the bed" ordering class: the AUDIO bed is
+the quiet==0-only sh1_audio_parse, sh1_sh1x_ot.c:381-382 — verified, and
+the mapLink probe never replaces it).
+
+### Gates (exact commands + results)
+
+- make (0 warnings; -Wall -Wextra).
+- A/B determinism: ./fog_poc --glb <SU0203 variants> --camdat
+  input/camdat_SU0203.json --shot t=0.5 → 3-way md5-identical,
+  stderr 0B, rc 0 (gA = 4 absent neighbors, gB = mapLink stripped,
+  gBase = as-ripped).
+- Insertion/transform: --nofog --shot on the two-quad harness → merged=1,
+  centroids symmetric (midpoint 159.45 ≈ 160).
+- Hostile mapLink: [legit, dup, self, self-case-variant, ../traversal,
+  empty, backslash] → "1 neighbor room(s) merged" (was 3 pre-fix), rc 0,
+  stderr 0B.
+- mapmsg law gate (/tmp/a7map/mapmsg_gate.c, standalone unity-include
+  harness): 10/10 PASS (~L4 y=44, default y=76, stray-'\n' one line at
+  188, +2/tick rollout, ~J0(0.1) finish tick 5, 9-line cap 60/199).
+- OPEN cutscene regression: t=3.5/9.0/16.5/19.0 byte-identical vs the
+  pre-fix binary.
+- python3 -I tools/tests/cutscene_mode_test.py ./fog_poc <THRF9FD rip> →
+  ALL PASS; sh1x_roundtrip.py on the THRF9FD rip → byte-identical.
+
+Gaps (honest): t2_camtrack_drivers_test.mjs + the corpus suites need the
+glbs_v33/glbs_all corpora (absent from this sparse worktree); run on the
+full checkout at merge time. The engine's already-armed ~J walk skips to
+' '/'\t' while the PoC skips to ')' — output-identical for every shipped
+row (the char after ')' is always ' ' or '\t' in map0_s00's rows); noted,
+not replicated (the engine's loop has no terminator check — an OOB walk
+on malformed input we do not mirror).
