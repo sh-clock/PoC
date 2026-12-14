@@ -6167,6 +6167,15 @@ def parse_ipd(path, resolver):
     """Parse one IPD file into a Room (instances referencing PLM libraries)."""
     data = open(path, "rb").read()
     stem = os.path.splitext(os.path.basename(path))[0]
+    # W102 A6-F3 (hostile-input audit, W102 V4 hoisted): the s_IpdHeader is
+    # 84 bytes; a shorter file used to crash at the Room constructor's own
+    # s8/s8/u8 reads (5B/0B files — raw struct.error) and, past those, at the
+    # u32(data, 80) modelOrderOff read / the subcell-table reads.  Fail with
+    # a readable message instead, BEFORE any struct is touched.
+    if len(data) < 0x54:
+        raise ValueError(
+            f"{stem}: IPD is {len(data)}B — smaller than the 84-byte "
+            f"s_IpdHeader (formats/ipd.h); refusing to parse")
     room = Room(stem, path, s8(data, 2), s8(data, 0 + 3), pos_num=u8(data, 9))
     room.file_size = len(data)
     room.file_sha256 = hashlib.sha256(data).hexdigest()
@@ -6180,15 +6189,6 @@ def parse_ipd(path, resolver):
             f"{stem}: {p}" for p in room.collision.problems)
     if u8(data, 0) != 0x14:
         raise ValueError(f"{stem}: bad IPD id 0x{u8(data, 0):02X}")
-    # W102 A6-F3 (hostile-input audit): the s_IpdHeader is 84 bytes; a
-    # shorter file used to crash at the u32(data, 80) modelOrderOff read /
-    # the subcell-table reads (raw struct.error; the PLM parse above
-    # succeeds for a tiny embedded PLM) instead of the loud parse-fail
-    # convention.  Fail with a readable message instead.
-    if len(data) < 0x54:
-        raise ValueError(
-            f"{stem}: IPD is {len(data)}B — smaller than the 84-byte "
-            f"s_IpdHeader (formats/ipd.h); refusing to parse")
     plm_off = u32(data, 4)
     obj_num, pos_num = u8(data, 8), u8(data, 9)
     room.order_count = u8(data, 10)          # [modelOrderCount]
