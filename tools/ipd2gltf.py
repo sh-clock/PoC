@@ -3457,6 +3457,12 @@ def _room_audio(room_name, resolver, report):
         # still emit the data rows (no wav) so consumers keep the config
         out["bed"] = [dict(b, voices=[], wav=None) for b in bed_rows]
         out["events"] = list(rec.get("events", []))
+        # W99-G: the KDT BGM rides this path too — it depends on the
+        # MusicKeys VAB, not the ambient bank (a room with a missing
+        # ambient bank still carries its BGM song data)
+        bgm = _room_bgm(room_name, resolver, report)
+        if bgm is not None:
+            out["bgm"] = bgm
         return out
     tbl = table.get("pitchTbl")
     out["bed"] = _audio_voices(bank, tbl, [dict(b) for b in bed_rows],
@@ -3477,6 +3483,162 @@ def _room_audio(room_name, resolver, report):
                 "+ ProgAtr[128] + VagAtr[16*ps] + u16 vag_size[256]; "
                 "smf_snd.c:558/624/680/1428)",
     }
+    # W99-G: the KDT BGM (w99-bgm-1) rides INSIDE the audio dict — the
+    # bed's own schema conventions. Emitted for every room with a table
+    # row; absent only when the table/kdt_bgm is missing or --bgm none.
+    bgm = _room_bgm(room_name, resolver, report)
+    if bgm is not None:
+        out["bgm"] = bgm
+    return out
+
+
+def _kdt_index(resolver):
+    """All .KDT files under the search roots (the _snd_index precedent,
+    mirrored for the MusicSheet side). Cached on the resolver."""
+    idx = getattr(resolver, "_kdt_index_cache", None)
+    if idx is not None:
+        return idx
+    idx = {}
+    excl = getattr(resolver, "_audio_excludes", ())
+    for root in resolver.roots:
+        for dirpath, dirnames, filenames in os.walk(root):
+            if os.path.abspath(dirpath) in excl:
+                dirnames[:] = []
+                continue
+            dirnames[:] = [d for d in dirnames
+                          if os.path.join(dirpath, d) not in excl]
+            for fn in filenames:
+                if fn.upper().endswith(".KDT"):
+                    idx.setdefault(fn[:-4].upper(), os.path.join(dirpath, fn))
+    resolver._kdt_index_cache = idx
+    return idx
+
+
+def _room_bgm(room_name, resolver, report):
+    """SH1X.audio.bgm — the room's KDT background music (w99-bgm-1).
+
+    The static header.c .bgmCmd resolved through song_control.c's
+    g_BgmTaskLoad indexing to the KDT + paired MusicKeys VAB, with the
+    full timed event stream (the ripper-side twin of the bed: the walk,
+    the tick law, the NRPN loop markers, the per-note resolved VAG
+    voices). UpdateLayers/UpdateTrack rooms ride data-only (the
+    .bgmEvent routine owns the song choice at runtime — the env/weather
+    contract: emit the UNBIASED static default + the verbatim dynamic
+    law).
+    """
+    if getattr(resolver, "audio_mode", "bed") == "none":
+        return None
+    mode = getattr(resolver, "bgm_mode", "events")
+    if mode == "none":
+        return None
+    table = _audio_table()
+    if not table or not table.get("rooms"):
+        return None
+    rec = table["rooms"].get(room_name)
+    if rec is None:
+        return None
+    ov = table["overlays"].get(rec["overlay"]) or {}
+    bgm_event, bgm_cmd = ov.get("bgmEvent"), ov.get("bgmCmd")
+    try:
+        try:
+            import kdt_bgm as _kdt_mod  # tools/kdt_bgm.py (the script's own dir
+        except ImportError:            # — a caller with a different cwd/module
+            sys.path.insert(0, os.path.dirname(  # path still finds it)
+                os.path.abspath(__file__)))
+            import kdt_bgm as _kdt_mod
+    except ImportError as e:
+        report.setdefault("problems", []).append(
+            f"{room_name}: bgm: tools/kdt_bgm.py not importable ({e}) — "
+            "the w99-bgm-1 block is skipped")
+        return None
+    info = _kdt_mod.room_bgm_info(bgm_event, bgm_cmd)
+    src = {
+        "bgmEvent": bgm_event,          # header.c .bgmEvent (map.h:439-441)
+        "bgmCmd": bgm_cmd,              # header.c .bgmCmd
+        "bgmIdx": info["bgmIdx"],       # e_BgmCmd (bgm_update.h:65-109)
+        "task": info.get("task"),       # g_BgmTaskLoad[bgmIdx] (song_control.c:14-20,119)
+        "kdt": info.get("kdt"), "vab": info.get("vab"),
+        "kdtRow": info.get("kdtRow"), "vabRow": info.get("vabRow"),
+        "chain": ("header.c .bgmCmd -> e_BgmCmd (bgm_update.h:65-109) -> "
+                  "g_BgmTaskLoad[bgmIdx] (song_control.c:14-20, Sd_BgmSet "
+                  ":106-120) -> SD task 32..71 (sd_call.c:259-262) -> KDT "
+                  "g_AudioData[54+task] (sd_call.c:1580) + MusicKeys VAB "
+                  "g_AudioData[task+13] (Sd_KdtLoad_TaskAdd SD_Call(task+173) "
+                  "sd_call.c:1567 -> Sd_VabLoad row task-160 sd_call.c:1296) "
+                  "-> SdSeqOpen(kdt, vab_id 3) (sd_call.c:1653) -> "
+                  "SdSeqPlay(0,1,0) (sd_call.c:724)"),
+        "bgmEventLaw": ("Bgm_Update runs .bgmEvent(updateSong) "
+                        "(bgm_update.c:40-52); Bgm_SongChange rewrites "
+                        "g_MapOverlayHdr.bgmCmd (bgm_update.c:361-365) — "
+                        "e.g. bgm_THR.c:87-108 (MAP0_S01 Track9/30/6), "
+                        "bgm_HP.c:13-16 (hospital Track25/16); the static "
+                        "header value is the unbiased default (the "
+                        "env/weather contract)"),
+        "citations": info.get("citations", []),
+    }
+    if not info.get("kdt"):
+        return {"schema": "w99-bgm-1", "src": src, "events": [],
+                "note": ("bgmCmd UpdateLayers/UpdateTrack — no static song; "
+                         "the .bgmEvent routine selects it at runtime "
+                         "(see src.bgmEventLaw)")}
+    kpath = _kdt_index(resolver).get(info["kdt"][:-4])
+    vpath = _snd_index(resolver).get(info["vab"][:-4])
+    if kpath is None:
+        report.setdefault("problems", []).append(
+            f"{room_name}: bgm: {info['kdt']} not found under the search "
+            f"roots — bgm emitted WITHOUT events (add the rip's SND dir "
+            f"to --search-roots)")
+        return {"schema": "w99-bgm-1", "src": src, "events": [],
+                "note": f"{info['kdt']} not found under the search roots "
+                        "(data-only)"}
+    # renderer cache by KDT content (the _vab_for sha1 precedent):
+    # 493 rooms share ~40 songs -> ~40 walks total.
+    cache = getattr(resolver, "_bgm_render_cache", None)
+    if cache is None:
+        cache = {}
+        resolver._bgm_render_cache = cache
+    ksha = hashlib.sha1(open(kpath, "rb").read()).hexdigest()
+    if ksha not in cache:
+        cache[ksha] = _kdt_mod.KdtRenderer(
+            kpath, {info["vab"]: vpath} if vpath else {}, bgm_cmd)
+    r = cache[ksha]
+    src["kdtFile"] = {"size": info.get("kdtFileSize"),
+                      "offset": info.get("kdtFileOffset")}
+    if vpath is not None:
+        src["vabFile"] = {"size": info.get("vabFileSize"),
+                          "offset": info.get("vabFileOffset")}
+    if r.vab is not None:
+        src["division"] = r.kdt.division
+        src["tracks"] = r.kdt.tracks
+        lp = r.kdt.loop()
+        if lp:
+            src["loop"] = lp
+        src["tickLaw"] = ("internal tick = raw delta/4 (division 480; "
+                           "delta_time_conv smf_mid.c:730-735); tick rate = "
+                           "60*10*tempo2/256 Hz (smf_main.c:131-157 runs "
+                           "midi_smf_main 10x per vsync; a tick fires when "
+                           "tempo_14 — += tempo2 per call — wraps 256, "
+                           "smf_mid.c:873-887); default tempo2 = 104 = "
+                           "243.75 Hz (smf_mid.c:827)")
+    out = {"schema": "w99-bgm-1", "src": src, "events": r.render_events()}
+    # W99-G1: the per-song VAG payload table (each referenced VAG once —
+    # the notes' voices reference them by number; byte-exact raw 4-bit
+    # SPU-ADPCM, base64 — the closest-to-original payload contract)
+    if getattr(r, "last_vags", None):
+        out["vags"] = r.last_vags
+    if mode == "wav" and r.vab is not None:
+        try:
+            wav = r.render_wav()
+            if wav:
+                out["wav"] = _b64(wav)
+                out["wavNote"] = ("the one-loop-cycle pre-render (mono PCM16, "
+                                  "kdt_bgm.py render_wav): the 24-voice cap "
+                                  "law + the documented gain simplification "
+                                  "(smf_io.c:14 smf_port[24]; bgm_update.c:"
+                                  "260-264)")
+        except Exception as e:            # noqa: BLE001 — the ripper never dies on audio
+            report.setdefault("problems", []).append(
+                f"{room_name}: bgm: render_wav failed: {e}")
     return out
 
 
@@ -10060,6 +10222,15 @@ def main(argv=None):
                     help="W95: explicit directory holding the ripped .VAB "
                          "sound banks (default: auto-detect <rip>/SND as a "
                          "sibling of --input's BG dir)")
+    ap.add_argument("--bgm", choices=("events", "wav", "none"), default="events",
+                    metavar="MODE",
+                    help="W99-G: emit SH1X.audio.bgm (the KDT background "
+                         "music): events = the resolved song + the timed "
+                         "event stream (the tick law + the NRPN loop "
+                         "markers + the per-note resolved VAG voices); "
+                         "wav = also the one-loop-cycle pre-rendered PCM16 "
+                         "WAV (b64, heavy); none = omit. The KDT+MusicKeys "
+                         "files ride the same <rip>/SND root the VABs do.")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
@@ -10098,6 +10269,8 @@ def main(argv=None):
         roots.append(_snd_root)
     if _snd_root and not os.path.isdir(_snd_root):
         _snd_root = ""
+    # W99-G: the KDT BGM emission mode (the audio_mode twin)
+    resolver_bgm_mode = getattr(args, "bgm", "events")
     roots = list(dict.fromkeys(os.path.abspath(r) for r in roots if r))
     excludes = list(dict.fromkeys(
         [out_dir] + [os.path.abspath(e) for e in args.exclude if e]))
@@ -10108,6 +10281,7 @@ def main(argv=None):
                  tree.path, tree.lines, len(tree.files))
     resolver = TextureResolver(roots, tree=tree, exclude_prefixes=excludes)
     resolver.audio_mode = getattr(args, "audio", "bed")
+    resolver.bgm_mode = resolver_bgm_mode     # W99-G (the KDT emission)
     resolver.audio_snd_root = _snd_root
     resolver._audio_excludes = tuple(excludes)
     if getattr(args, "leaf_texture", ""):

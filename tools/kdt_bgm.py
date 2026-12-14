@@ -916,9 +916,18 @@ class KdtRenderer:
         """The timed event stream: every KDT event with absolute tick,
         seconds (the 60*10*tempo2/256 Hz law), the channel's program and,
         when the VAB is present, the resolved VAG tones per note-on
-        (key_on smf_io.c:918-933 + Note2Pitch smf_io.c:27-57)."""
+        (key_on smf_io.c:918-933 + Note2Pitch smf_io.c:27-57).
+
+        W99-G1: the RAW 4-bit ADPCM VAG payloads ride a per-song `vags`
+        table (each referenced VAG emitted ONCE — the notes share them),
+        byte-exact game data, base64. The address law is key_on's own
+        (smf_io.c:1057-1062: VAG address = sum(size_tab[0..vag)) * 8);
+        the decode law for players: DuckStation SPU::Voice::DecodeBlock
+        (16-byte block = 28 samples; the block flags carry the SPU loop
+        points 0x04/0x01/0x02)."""
         bank = self.vab
         out = []
+        vag_table = {}        # vag number -> emitted row (the dedupe)     
         for ev in self.kdt.events:
             row = {
                 "track": ev["track"], "tick": ev["tick"],
@@ -935,6 +944,24 @@ class KdtRenderer:
                     pitch = _note2_pitch(ev["note"], 0, atr["center"],
                                           atr["shift"], PITCH_TBL)
                     rate = (44100 * pitch + 0x800) // 0x1000
+                    # W99-G1: the payload rides the per-song vags table
+                    # (emitted once per VAG — the notes reference it)     
+                    import base64 as _b64mod
+                    vag_no = atr["vag"]
+                    if vag_no not in vag_table:
+                        _off = bank.body_off + 8 * sum(bank.size_tab[0:vag_no])
+                        _size = 8 * bank.size_tab[vag_no]
+                        vag_table[vag_no] = {
+                            "vag": vag_no,
+                            "bytes": _b64mod.b64encode(
+                                bank.data[_off:_off + _size]).decode("ascii"),
+                            "size": _size,
+                            "note": ("raw 4-bit SPU-ADPCM blocks, base64 — "
+                                     "the byte-exact game payload; decode "
+                                     "law: DuckStation SPU::Voice::"
+                                     "DecodeBlock (16 B block = 28 samples, "
+                                     "the flags carry the SPU loop points)"),
+                        }
                     voices.append({
                         "vag": atr["vag"], "tone": atr["tone"],
                         "center": atr["center"], "shift": atr["shift"],
@@ -943,10 +970,13 @@ class KdtRenderer:
                         "adsr": [atr["adsr1"], atr["adsr2"]],
                         "pitch": pitch, "sampleRate": rate,
                         "rateLaw": "44100*pitch/0x1000",
-                        "vagBytes": 8 * bank.size_tab[atr["vag"]],
                     })
                 row["voices"] = voices
             out.append(row)
+        if vag_table:
+            self.last_vags = [vag_table[k] for k in sorted(vag_table)]
+        else:
+            self.last_vags = []
         return out
 
     # -- the optional pre-render -------------------------------------

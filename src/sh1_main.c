@@ -681,8 +681,10 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         A->snow.weatherTick = 0;
         A->snow.transitionLock = 1;
         /* W95: the ambient bed re-starts with the BOOT weather too (the
-         * fresh-session contract of the K_R restart). */
+         * fresh-session contract of the K_R restart). W99-G: the BGM
+         * re-arms with it (the song restarts from its own clock 0). */
         sh1_audio_bed_start(((g_bootWeatherBits >> 14) & 3u) & 2 ? 1 : 0);
+        sh1_bgm_start();
         A->snow.weatherBits = g_bootWeatherBits;
         A->snow.weatherCurrent = A->snow.weatherBits;
         A->snow.weatherTarget = A->snow.weatherBits;
@@ -1440,6 +1442,7 @@ static int run_window_win32(LiveApp *A, int winW, int winH) {
         double t0 = now_sec();
         double dt = t0 - prev;
         prev = t0;
+        sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock (the frame delta) */
         /* v20: whole-tick 30 Hz lockstep (see live_advance) — the camera,
          * light pose and snow advance together on the engine tick grid,
          * and the between-tick output frames duplicate the tick state. */
@@ -1724,6 +1727,7 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
         double t0 = now_sec();
         double dt = t0 - prev;
         prev = t0;
+        sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock (the frame delta) */
         /* v20: whole-tick 30 Hz lockstep — same as the Win32 loop above */
         CamPose cp = live_advance(A, dt);
         if (live_done(A)) break;
@@ -1957,6 +1961,7 @@ static int run_window_x11(LiveApp *A) {
         double t0 = now_sec();
         double dt = t0 - prev;
         prev = t0;
+        sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock (the frame delta) */
         /* v20: whole-tick 30 Hz lockstep — same as the Win32 loop above */
         CamPose cp = live_advance(A, dt);
         if (live_done(A)) break;
@@ -5406,6 +5411,7 @@ int main(int argc, char **argv) {
     {
         int bclass = (int)((g_bootWeatherBits >> 14) & 3u);
         sh1_audio_bed_start(bclass & 2 ? 1 : 0);
+        sh1_bgm_start();    /* W99-G: the KDT BGM arms with the bed     */
         if (audioMute) sh1_audio_mute(1);
         char astat[128];
         sh1_audio_status(astat, (int)sizeof(astat));
