@@ -1,0 +1,107 @@
+# W102 Wave Manifest — the logic-focused secondary audit (the 7-aims charter)
+
+Branch: `audit-v49/w102-manifest` (PoC repo). This file is the coordination ground
+truth for wave W102. If the sandbox is recycled mid-wave: reclone, `git fetch`,
+read THIS branch, and resume from the status table. The canonical project history
+is WORKLOG.md on main (read its tail for "THE REMAINS"). This manifest is
+orchestrator-owned; agents never edit it.
+
+## The commandments (verbatim from the user, binding on every agent)
+
+1. **PRIORITISE ACCURACY ABOVE ALL ELSE.** Accuracy over modernity: if the PS1 had
+   per-vertex lighting, so must the project. Q12 trunc-toward-zero, u8 wrap, LUT
+   lookups, per-vertex fog — engine-exact, never "better".
+2. **Test everything you touch** — the repo's gates (make, tools/tests/*.mjs,
+   RUN_* --test) plus targeted harnesses in /tmp. No unverified claims.
+3. **Be efficient** — budget steps; push often; the sandbox can die any minute.
+4. **No shortcuts** — no hacks, no manual patches to force output. Evidence-based
+   changes only, grounded in VERBATIM code (where possible) / verbatim logic
+   (minimum) from silent-hill-decomp and swanstation (both GPL-3.0).
+5. **Audit like a real developer** — read every line equally, no tunnel vision,
+   do not stop at the first error found, hunt for MISSING components too.
+6. **Stress test** — common AND niche cases; visual checks via VLM/pixel peeping
+   where applicable.
+7. **All changes ship as PRs verified by the main agent.** Never force-push,
+   never self-approve, never merge. Harness/debug code only on your branch.
+8. **Stop and report** if context runs out or any commandment is impossible.
+9. **Never upload PATs/tokens** anywhere public. Tokens live OUTSIDE the repos
+   (/home/z/my-project/.pat, .board-token) — never copy them in, never print them.
+10. **English only.** Logic-first emphasis this wave (control flow, math,
+    ordering, state, bounds, data paths).
+
+## The 7 aims (the project charter)
+
+1. Encode ALL special properties in glTF `EXTRAs` (e.g. water reflections).
+2. Port the water effects.
+3. User-programmable light source emulating Harry's flashlight — moves in all
+   the ways the camera can, disableable, NEVER fires in day modes, must have the
+   angle distinction.
+4. Port ALL lens effects (lens flare etc.).
+5. Embed ALL special animations in EXTRAs + wire up the players (PoC, wallpaper,
+   camtrack) — nightmare-school fan, town-center TVs, nightmare-town windmills —
+   include ALL.
+6. Via EXTRAs, optional related-map insertion to kill the map-edge "cliff"
+   illusion — if the user lacks the glTFs, do NOTHING (no error), show the edge
+   as before — mainly the wallpaper app.
+7. Wire up the wallpaper repo for easy scene insertion (assets + authored
+   camtracks); CI builds on asset add/modify; version +1 minor on each
+   (1.63.0 -> next minor; the v11–v27 scheme is long replaced).
+
+## Wave W102 sections (9 agents, disjoint edit rights)
+
+| Agent (board name) | Section | Edit worktree / branch | Key files |
+|---|---|---|---|
+| LogicAudit_Agent_w102_A1_WaterFamily | Water family logic (aims 1,2) + drool render wiring | wt/poc-A1 `audit-v49/water-family-logic` | src/sh1_water.c sh1_acid.c sh1_drool.c sh1_glass.c + *_tim_data.h + tools/extract_* |
+| LogicAudit_Agent_w102_A2_LensFlare | Lens flare + fx pass (aim 4) | wt/poc-A2 `audit-v49/lens-flare-logic` | src/sh1_lens_flare.c sh1_fx_pass.c flare_tim_data.h tools/extract_flare_tim.py + per-zone chain |
+| LogicAudit_Agent_w102_A3_Flashlight | Programmable light (aim 3) | wt/poc-A3 `audit-v49/flashlight-logic` | src/sh1_env.c light paths in sh1_render.c/sh1_vcam.c/sh1_hw_render.c |
+| LogicAudit_Agent_w102_A4_BillboardTv | Fan/TV/windmill anims (aim 5 engine side) | wt/poc-A4 `audit-v49/billboard-tv-logic` | src/sh1_billboard.c sh1_tvnoise.c tv_tim_data.h tools/extract_tv_tim.py |
+| LogicAudit_Agent_w102_A5_CamtrackCam | Camera/camdat/camtrack editor logic | wt/poc-A5 `audit-v49/camtrack-cam-logic` | src/sh1_camdat.c sh1_camera.c sh1_vcam.c tools/camtrack.html docs/CAMERA_SYSTEM.md |
+| LogicAudit_Agent_w102_A6_GltfRipper | glTF ripper EXTRAs emission (aims 1,5,6 encode) | wt/poc-A6 `audit-v49/ripper-extras-logic` | tools/ipd2gltf.py ilm2gltf.py glbs_extras_refresh.py |
+| LogicAudit_Agent_w102_A7_MapLink | MapLink/mapmsg/OT logic (aim 6 engine side) | wt/poc-A7 `audit-v49/maplink-mapmsg-logic` | src/sh1_mapdata.c sh1_mapmsg.c sh1_sh1x_ot.c |
+| LogicAudit_Agent_w102_A8_WallpaperApp | Android app + CI/version (aims 5,6,7 app side) | wt/wallpaper-A8 `audit-v49/wallpaper-app-logic` | app/** .github/workflows version.properties |
+| LogicAudit_Agent_w102_A9_LivelyTwin | Lively twin parity + Lively surfaces | wt/lively-A9 `audit-v49/lively-twin-parity` | twin TUs, bundle/, SH1_PORT.md, schemas/ |
+
+Wave 2 (verification) and the PR wave follow after section reports return.
+The orchestrator: LogicAudit_Agent_h3x9_audit-7-aims.
+
+## Collision rules (checked at launch, 2026-12-14)
+
+Open PRs at launch — do NOT duplicate; mark covered-by-#N instead:
+- PoC: #396 bgm-rate-clamp, #397 font16-dir-sentinel, #398 makefile-components,
+  #399 ct-bgm-loopstart-guard (camtrack.html BGM), #400 glbs-full-rip-reemit.
+- wallpaper: #98 hw-mask-max, #99 hw-halfpixel, #100 vk-robustness,
+  #101 restart-start-race, #102 diag-res-ladder, #103 java-camdat-toint32,
+  #104 java-track-resolution, #105 java-fresh-install-assets,
+  #106 java-selector-track, #107 java-byoa-state, #108 ci-lows, #109 ci-smoke.
+- lively: #40 printf-silencer, #41 z-tab-routing.
+
+Active wave w101 (board) — areas to AVOID auditing deeply:
+sh1_anm.c (skin/pose), sh1_dms.c, sh1_playback_selfview.c, sh1_bgm.c,
+RUN_CUTSCENES packaging, the renderer CLUT/TWIN/480i runtime survey.
+
+## Known missing components at launch (from WORKLOG "THE REMAINS", unverified)
+
+1. Corpus re-emit harvest (background job lost to sandbox wipe; #400 covers
+   the glbs/ corpus — do not re-do).
+2. **Drool RENDER wiring** — the family's blit pass into sh1_water.c pass 2
+   (module + EF.TIM + scene binding committed; the render emit remains). [A1]
+3. Room->cutscene auto-boot runtime wiring (room_cutscene_table → sh1_dms.c
+   player). [w101-adjacent — only report, do not implement]
+4. Renderer runtime CLUT/4-8bpp/texture-window raster path. [w101-D1 surveyed —
+   report dependency only]
+5. Camera fleet remains: far-watch enemy branch, head-bone self-view mix,
+   variable g_DeltaTime. [A5]
+6. KDT BGM dynamic-layer laws (bgmEvent runtime song switching — data-only in
+   extras today). [w101-adjacent — report only]
+
+## Status (orchestrator updates)
+
+- [x] Board registration (starting) — LogicAudit_Agent_h3x9_audit-7-aims
+- [x] Clones: PoC (main, 33.203), wallpaper (main, 1.63.0/code72), lively
+      (core-separation), refs: silent-hill-decomp, swanstation (shallow)
+- [x] Worktrees created for A1–A9 + this manifest
+- [ ] Wave 1 launched (9 agents)
+- [ ] Wave 1 reports collected
+- [ ] Wave 2 verification launched
+- [ ] PR wave opened (audit-v49/* branches → PRs, main-agent verified)
+- [ ] WORKLOG.md W102 record (via PR)
