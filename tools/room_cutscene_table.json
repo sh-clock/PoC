@@ -670,7 +670,7 @@
     "boot": {
      "file": "map2_s01_2.c",
      "fn": "func_800CED88",
-     "line": 220,
+     "line": 236,
      "site": "src/maps/map2_s01/map2_s01_2.c:220 Fs_QueueStartRead(FILE_ANIM_CHRC_DMS, FS_BUFFER_15)"
     },
     "driver": "map2_s01_2.c:func_800CED88",
@@ -696,7 +696,7 @@
       "op": "add",
       "step": 6,
       "timer": "g_Cutscene_Timer",
-      "line": 271
+      "line": 287
      },
      {
       "from": 1.0,
@@ -705,7 +705,7 @@
       "op": "add",
       "step": 7,
       "timer": "g_Cutscene_Timer",
-      "line": 287
+      "line": 303
      },
      {
       "from": 23.0,
@@ -714,7 +714,7 @@
       "op": "add",
       "step": 19,
       "timer": "g_Cutscene_Timer",
-      "line": 344
+      "line": 360
      },
      {
       "from": 142.0,
@@ -723,7 +723,7 @@
       "op": "add",
       "step": 20,
       "timer": "g_Cutscene_Timer",
-      "line": 365
+      "line": 381
      },
      {
       "from": 165.0,
@@ -732,7 +732,7 @@
       "op": "add",
       "step": 22,
       "timer": "g_Cutscene_Timer",
-      "line": 381
+      "line": 397
      },
      {
       "from": 166.0,
@@ -741,7 +741,7 @@
       "op": "add",
       "step": 24,
       "timer": "g_Cutscene_Timer",
-      "line": 406
+      "line": 422
      },
      {
       "from": 166.0,
@@ -750,7 +750,7 @@
       "op": "add",
       "step": 25,
       "timer": "g_Cutscene_Timer",
-      "line": 420
+      "line": 436
      },
      {
       "from": 24.0,
@@ -759,18 +759,18 @@
       "op": "add",
       "step": 31,
       "timer": "g_Cutscene_Timer",
-      "line": 490
+      "line": 506
      }
     ],
     "citations": [
-     "src/maps/map2_s01/map2_s01_2.c:220 (Fs_QueueStartRead(FILE_ANIM_CHRC_DMS, FS_BUFFER_15))",
-     "src/maps/map2_s01/map2_s01_2.c:222 (Dms_HeaderFixOffsets(FS_BUFFER_15))",
-     "src/maps/map2_s01/map2_s01_2.c:265-275 (the floor/advance/clamp idiom)",
-     "src/maps/map2_s01/map2_s01_2.c:197 (driver func_800CED88)",
-     "src/maps/map2_s01/map2_s01_2.c:222 (Dms_HeaderFixOffsets(FS_BUFFER_15))"
+     "src/maps/map2_s01/map2_s01_2.c:236 (Fs_QueueStartRead(FILE_ANIM_CHRC_DMS, FS_BUFFER_15))",
+     "src/maps/map2_s01/map2_s01_2.c:238 (Dms_HeaderFixOffsets(FS_BUFFER_15))",
+     "src/maps/map2_s01/map2_s01_2.c:281-291 (the floor/advance/clamp idiom)",
+     "src/maps/map2_s01/map2_s01_2.c:213 (driver func_800CED88)",
+     "src/maps/map2_s01/map2_s01_2.c:238 (Dms_HeaderFixOffsets(FS_BUFFER_15))"
     ],
     "proven": true,
-    "notes": "Chara_Dahlia loaded at map2_s01_2.c:221+; the timer laws are floor-guarded `timer += dt*rate` with explicit clamps (e.g. map2_s01_2.c:265-275: floor 1.0, rate 5x, clamp 23.0) \u2014 op 'add' rows carry the floor as `from` and the clamp as `cap`."
+    "notes": "Chara_Dahlia loaded at map2_s01_2.c:237+; the timer laws are floor-guarded `timer += dt*rate` with explicit clamps (e.g. map2_s01_2.c:281-291: floor 1.0, rate 5x, clamp 23.0) \u2014 op 'add' rows carry the floor as `from` and the clamp as `cap`."
    }
   ],
   "MAP3_S00": [
@@ -930,7 +930,7 @@
     "boot": {
      "file": "map3_s02_2.c",
      "fn": "func_800D0608",
-     "line": 317,
+     "line": 328,
      "site": "src/maps/map3_s02/map3_s02_2.c:317 Fs_QueueStartRead(FILE_ANIM_DWSTWY_DMS, FS_BUFFER_24)"
     },
     "driver": "map3_s02_2.c:func_800D0608",
@@ -953,7 +953,7 @@
       "op": "Event_CutsceneTimerAdvance",
       "step": 2,
       "timer": "D_800D1FEC",
-      "line": 342
+      "line": 353
      },
      {
       "from": 0.0,
@@ -962,19 +962,19 @@
       "op": "Event_CutsceneTimerAdvance",
       "step": 3,
       "timer": "D_800D1FEC",
-      "line": 347
+      "line": 358
      }
     ],
     "citations": [
-     "src/maps/map3_s02/map3_s02_2.c:317 (Fs_QueueStartRead(FILE_ANIM_DWSTWY_DMS, FS_BUFFER_24))",
-     "src/maps/map3_s02/map3_s02_2.c:319 (Dms_HeaderFixOffsets(FS_BUFFER_24))",
-     "src/maps/map3_s02/map3_s02_2.c:342 (Event_CutsceneTimerAdvance(&D_800D1FEC, Q12(12.0f), Q12(0.0f), Q12(60.0f), false, true))",
-     "src/maps/map3_s02/map3_s02_2.c:378-383 (Dms_CharacterTransformGet 'ARISA'/'LIGHT'/'L_INT' on FS_BUFFER_24)",
-     "src/maps/map3_s02/map3_s02_2.c:181 (driver func_800D0608)",
-     "src/maps/map3_s02/map3_s02_2.c:319 (Dms_HeaderFixOffsets(FS_BUFFER_24))"
+     "src/maps/map3_s02/map3_s02_2.c:328 (Fs_QueueStartRead(FILE_ANIM_DWSTWY_DMS, FS_BUFFER_24))",
+     "src/maps/map3_s02/map3_s02_2.c:330 (Dms_HeaderFixOffsets(FS_BUFFER_24))",
+     "src/maps/map3_s02/map3_s02_2.c:353 (Event_CutsceneTimerAdvance(&D_800D1FEC, Q12(12.0f), Q12(0.0f), Q12(60.0f), false, true))",
+     "src/maps/map3_s02/map3_s02_2.c:389-394 (Dms_CharacterTransformGet 'ARISA'/'LIGHT'/'L_INT' on FS_BUFFER_24)",
+     "src/maps/map3_s02/map3_s02_2.c:192 (driver func_800D0608)",
+     "src/maps/map3_s02/map3_s02_2.c:330 (Dms_HeaderFixOffsets(FS_BUFFER_24))"
     ],
     "proven": true,
-    "notes": "LOCAL TIMER: D_800D1FEC (not g_Cutscene_Timer) is driven by Event_CutsceneTimerAdvance (map3_s02_2.c:342/347); g_DeltaTime is scaled by 4/5 (map3_s02_2.c:190 \u2014 the decomp's own '50Hz/60Hz conversion' note); Alessa is Chara_Spawn'ed (map3_s02_2.c:321)."
+    "notes": "LOCAL TIMER: D_800D1FEC (not g_Cutscene_Timer) is driven by Event_CutsceneTimerAdvance (map3_s02_2.c:353/347); g_DeltaTime is scaled by 4/5 (map3_s02_2.c:201 \u2014 the decomp's own '50Hz/60Hz conversion' note); Alessa is Chara_Spawn'ed (map3_s02_2.c:332)."
    }
   ],
   "MAP3_S04": [
