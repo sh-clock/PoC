@@ -3543,8 +3543,17 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
      * phase as the fire/glass/acid/smoke collects above, env_effects.c:559-
      * 654 — case 7 -> func_70 the droplet/splat, case 5 -> func_78 the
      * strand), so the seq order is TV -> flakes -> water -> fire -> glass
-     * -> acid -> smoke -> drool -> mesh; no corpus room carries two
-     * particle families, so the interleave never ties in practice. */
+     * -> acid -> smoke -> drool -> mesh. W102 A1-F7 (the correction): the
+     * earlier 'no corpus room carries two particle families' claim was
+     * WRONG for THIS family's own room — MAP1_S05 compiles BOTH fire.c and
+     * drool.c into one overlay (map1_s05.c:61/:63) and binds them in the
+     * same header (the fire func_60/64/68 vs the drool func_6C/70/74/78,
+     * map1_s05/header.c:56-63), so the two SHARE the particle buffer and
+     * the slot loop interleaves them BY SLOT INDEX; the PoC's fixed
+     * fire->drool collect order approximates that interleave on same-
+     * bucket OT ties (the fire family's own documented deviation class —
+     * both families are event-driven and never co-live in the staged
+     * demos). */
     if (R->drool && R->drool->enabled && R->dbgItem < 0) {
         nPost = sh1x_drool_fx_collect(R, cam, &viewProj, &view, gteViewP,
                                       fb, post, nPost, nPostCap, &seq);
