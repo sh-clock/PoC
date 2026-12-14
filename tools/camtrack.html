@@ -839,7 +839,15 @@ const SHCore = (function () {
     const amari = (inX - minX) % kukanW;
     const kukanNo = Math.trunc((inX - minX) / kukanW);
     if (kukanNo >= (ySuu - 1)) return yAry[ySuu - 1];
-    return yAry[kukanNo] + Math.trunc((yAry[kukanNo + 1] - yAry[kukanNo]) * amari / kukanW);
+    if (kukanNo < 0) return yAry[0];   /* the C's dead guard, kept verbatim */
+    /* v31.1 / B1-F5: the EXACT engine expression (sh1_env.c:446) —
+     * (y[k]*(w-amari) + y[k+1]*amari) / w, ONE truncating division at the
+     * end. The old y[k] + trunc((y[k+1]-y[k])*amari/w) form divided the
+     * DELTA first — identical for the ascending positive SH_Y_ARRAY but
+     * 1-off for descending/negative tables (y=200,100, amari=1, w=3:
+     * engine 166, old form 167).                                       */
+    return Math.trunc((yAry[kukanNo] * (kukanW - amari) +
+                       yAry[kukanNo + 1] * amari) / kukanW);
   }
 
   /* ====================================================================
@@ -2883,7 +2891,12 @@ window.SHView = (function () {
     const l2 = ((bx-ax)*(pz-az) - (bz-az)*(px-ax)) / den;
     const l3 = 1.0 - l1 - l2;
     if (l1 < -0.001 || l2 < -0.001 || l3 < -0.001) return -1e9;
-    return l1*ay + l2*by + l3*cy;
+    /* V45 M1-F1 / B1-F1: the barycentric pairing. l1 is the weight of B
+     * (u), l2 the weight of C (v), l3 the weight of A (1-u-v) — the C
+     * twin snow_gnd_tri_at (sh1_snow.c:178-184) returns l3*ay + l1*by +
+     * l2*cy; the old l1*ay+l2*by+l3*cy here paired the weights with the
+     * WRONG vertices (a cyclic permutation: at P=B it returned ay).     */
+    return l3*ay + l1*by + l2*cy;
   }
   function snowGndAt(tris, px, pz, lo, hi) {
     let best = -1e9;
@@ -14856,7 +14869,14 @@ function sh1xDrWaterFxUpdate() {
             const gy = posY * 2 - ly;
             const mv = new THREE.Vector3(lx, gy, lz).applyMatrix4(rtCam.matrixWorldInverse);
             const md = -mv.z;
-            if (md > 0.5) {
+            /* w55 e5r2 / B4-F2: the engine near-gate is (RotTransPers()*4)
+             * >= 128 (func_8008E794, lens_flare.c:640) — RotTransPers
+             * returns SZ3>>2, so the gate is the inclusive Q8 lattice
+             * (int)(d*256) >= 128, i.e. the MIRRORED point >= 0.5 m ahead
+             * INCLUSIVE (the C twin sh1_tvnoise.c:1710). The old float
+             * form `md > 0.5` failed only at exactly md == 0.5 — the same
+             * trunc-lattice form the GATE-2 sites above already use.    */
+            if (Math.trunc(md * 256) >= 128) {
               /* the engine's screen projection (LightScreenPositionGet:
                  H=224, center-relative) — three.js projects y-UP NDC, the
                  engine screen y is y-DOWN: px = ndc.x*160, py = -ndc.y*112 */
