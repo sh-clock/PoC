@@ -98,6 +98,18 @@ void sh1_glyph_string_draw(const char *text, int displayChars, int colorId,
  * stride basis) for external layout arithmetic. */
 int sh1_glyph_char_width(void);
 
+/* V47 (W10-E F-N3): the engine's per-glyph PEN ADVANCE for layout
+ * arithmetic — the widths-table law the draw walk itself uses
+ * (text_draw.c:755-765 maps '!'->'\\' and '&'->'^' BEFORE the table
+ * lookup; posX += widths[idx] per drawn glyph + 6 per '_',
+ * text_draw.c:270-276 + :241-243). '_' returns FONT_12X16_SPACE_SIZE
+ * (6 — the message space advances the pen without a glyph); a char
+ * outside the atlas range returns the fixed 12px cell (never hit by
+ * walked message lines — the walk emits only table-mapped chars and
+ * '_'). This is what g_MapMsg_Widths accumulates per line in the
+ * engine, and what the map-message position law centers on. */
+int sh1_glyph_char_advance(int c);
+
 /* Env-gated (FOGPOC_GLYPH_TEST) selftest — see the banner comment.  Returns
  * 0 when the gate is off, 0 on success, nonzero on failure. */
 int sh1_glyph_selftest(void);

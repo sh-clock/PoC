@@ -96,7 +96,11 @@
 #define MAPMSG_POS_Y                160       /* (SCREEN_HEIGHT/3)*2     */
 #define MAPMSG_LINE_PITCH           16        /* text_draw.c:312-315     */
 #define MAPMSG_LINE_MAX             96       /* a message line's cap    */
-#define MAPMSG_MAX_LINES            8        /* the engine's line cap   */
+/* V47 (W10-E F-N5): the engine's line cap is 9, not 8 — the draw walk
+ * 'for (lineIdx = 0; lineIdx < FONT_12X16_LINE_COUNT_MAX;)' with
+ * FONT_12X16_LINE_COUNT_MAX 9 (text_draw.h:30, NTSC). An 8-line cap
+ * silently dropped a 9th line.                                       */
+#define MAPMSG_MAX_LINES            9        /* FONT_12X16_LINE_COUNT_MAX */
 #define MAPMSG_Q12(x)               ((int32_t)((x) * 4096.0 + 0.5))
 
 /* the message instance state (the engine's statics, per active draw) */
@@ -129,7 +133,6 @@ static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
                        int linemax, int *glyphCountOut, int *colorIdOut)
 {
     int nlines = 0, glyphs = 0, color = MAPMSG_COLOR_WHITE;
-    int lineGlyphs = 0;                 /* the 21-glyph hard wrap's count */
     char *out = linebuf[0];
     size_t cap = MAPMSG_LINE_MAX - 1;
     linebuf[0][0] = 0;
@@ -154,8 +157,9 @@ static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
                 nlines++;                     /*  line (glyphIdx = 21 ->   */
                 out = linebuf[nlines];        /*  new line, :878-882)      */
                 *out = 0;
-                lineGlyphs = 0;
-            }
+            } else {
+                goto done;   /* the 9-line cap: the engine's walk ends  */
+            }                /* (lineIdx == FONT_12X16_LINE_COUNT_MAX)  */
             s++;
             continue;
         }
@@ -197,7 +201,8 @@ static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
                 if (nlines + 1 < linemax) {    /* .c:878-882: glyphIdx=21, */
                     *out = 0;                 /*  posY += 16)              */
                     nlines++; out = linebuf[nlines]; *out = 0;
-                    lineGlyphs = 0;
+                } else {
+                    goto done;   /* the 9-line cap: the walk ends here    */
                 }
                 s += 3;
                 break;
@@ -219,22 +224,16 @@ static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
             }
             continue;
         }
-        /* a drawn glyph: consumes 1 budget (text_draw.c:883-890); the
-         * 21-glyph hard wrap (text_draw.c:1609 `for (glyphIdx = 0;
-         * glyphIdx < 21;)` — glyphIdx++ per drawn glyph only) */
-        if (lineGlyphs >= 21) {
-            if (nlines + 1 < linemax) {
-                *out = 0;
-                nlines++;
-                out = linebuf[nlines];
-                *out = 0;
-                lineGlyphs = 0;
-            } else {
-                goto done;   /* the engine's lineIdx<9 cap (the walk ends) */
-            }
-        }
+        /* a drawn glyph: consumes 1 budget (text_draw.c:883-890).
+         * V47 (W10-E F-N4): NO hard glyph-count wrap on the NTSC path —
+         * the 21-glyph wrap the old comment cited (text_draw.c:1609)
+         * lives in Gfx_StringDraw_JP inside #if VERSION_REGION_IS(NTSCJ)
+         * (text_draw.c:1196+, the wrap at :1625). The NTSC
+         * Gfx_MapMsg_StringDraw advances a line ONLY at ~N (text_draw
+         * .c:788-810) / '\n', with the 9-line cap; a long line simply
+         * runs wide (msg 15 renders ONE centered line in the engine,
+         * not the 2-line split the JPN wrap made).                        */
         glyphs++;
-        lineGlyphs++;
         if ((size_t)(out - linebuf[nlines]) < cap) *out++ = (char)c;
         s++;
     }
@@ -328,16 +327,40 @@ void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb)
     if (!m || !m->active || !m->text) return;
     char lines[MAPMSG_MAX_LINES][MAPMSG_LINE_MAX];
     int glyphs = 0, color = MAPMSG_COLOR_WHITE;
-    /* W99-PR391: the walk's RETURN is the loop bound — rows >= nlines
-     * are UNINITIALIZED stack (the old `lines[i][0]` scan read garbage
-     * rows as glyph lines: two identical solo runs differed by 1020 px,
-     * and a garbage row could reach the glyph walk — the CI segfault
-     * class; it also stopped at the first legitimately-EMPTY row, hiding
-     * every line after it). Rows < nlines are all initialized (an empty
-     * row draws nothing, the budget passes through). */
+    /* W99-PR391 / V47 W10-E F-N1: the walk's RETURN is the loop bound —
+     * rows >= nlines are UNINITIALIZED stack (the old `lines[i][0]` scan
+     * read garbage rows as glyph lines: two identical solo runs differed
+     * by 1020 px, and a garbage row could reach the glyph walk — the CI
+     * segfault class; it also stopped at the first legitimately-EMPTY
+     * row, hiding every line after it). Rows < nlines are all initialized
+     * (an empty row draws nothing, the budget passes through). */
     int nlines = mapmsg_walk(m, lines, MAPMSG_MAX_LINES,
                              &glyphs, &color);
     sh1_glyph_target_set(w, h, rgb);   /* bind the glyph raster        */
+    /* V47 (W10-E F-N3): the engine's POSITION LAW. The (40,160) the
+     * driver passes (Gfx_StringPositionSet(SCREEN_WIDTH/8,
+     * (SCREEN_HEIGHT/3)*2), map_msg.c:143) is OVERWRITTEN before any
+     * glyph is drawn (text_draw.c): the default map-message position
+     * (positionIdx 1, armed by Gfx_MapMsg_Reset — no ~L code exists in
+     * any shipped map_msgs row) is
+     *   vy = 76 - ((lineCount - 1) * 16)      (text_draw.c:719-721)
+     * i.e. BOTTOM-ANCHORED at center-relative y=76 (screen 112+76=188,
+     * the block stacking UP as lines are added), and
+     *   vx = -(longestLineWidth >> 1)          (text_draw.c:745-748)
+     * i.e. HORIZONTALLY CENTERED on the longest walked line's width
+     * (the g_MapMsg_Widths accumulation: widths[] per glyph + 6 per
+     * '_', text_draw.c:270-276 + :241-243). The old fixed (40,160)
+     * top-left form put msg 15's y 28 px high and msg 16's x at 40 vs
+     * the engine's ~105.                                                 */
+    int longestW = 0;
+    for (int i = 0; i < nlines; i++) {
+        int wpx = 0;
+        for (const char *p = lines[i]; *p; p++)
+            wpx += sh1_glyph_char_advance((unsigned char)*p);
+        if (wpx > longestW) longestW = wpx;
+    }
+    const int posX = 160 - (longestW >> 1);
+    const int posY = 188 - (nlines - 1) * MAPMSG_LINE_PITCH;
     int budget = m->displayLength;
     for (int i = 0; i < nlines; i++) {
         /* this line's own budget-consuming glyph count — '_' is the 6px
@@ -348,8 +371,8 @@ void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb)
         int draw = budget < 0 ? 0 : budget;
         if (lineGlyphs > 0 && draw > 0)
             sh1_glyph_string_draw(lines[i], draw, color,
-                                  MAPMSG_POS_X,
-                                  MAPMSG_POS_Y + i * MAPMSG_LINE_PITCH, 0);
+                                  posX,
+                                  posY + i * MAPMSG_LINE_PITCH, 0);
         budget -= lineGlyphs;
         if (budget < 0 && draw <= 0) break;
     }

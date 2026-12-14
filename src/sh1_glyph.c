@@ -484,6 +484,22 @@ int sh1_glyph_char_width(void)
     return FONT_12X16_SIZE_X; /* 12 — FONT_12X16_GLYPH_SIZE_X, text_draw.h:23 */
 }
 
+/* V47 (W10-E F-N3): the per-glyph pen advance — the widths-table law the
+ * engine's draw walk uses (the '!'/'&' mapping at text_draw.c:755-765
+ * precedes the table lookup; posX += widths[idx] per drawn glyph,
+ * text_draw.c:270-276; '_' advances 6 with no glyph, :241-243). */
+int sh1_glyph_char_advance(int c)
+{
+    unsigned char ch = (unsigned char)c;
+    if (ch == '_') return FONT_12X16_SPACE_SIZE; /* 6 — the message space */
+    if (ch == '!') ch = '\\';   /* the engine's own atlas mapping  */
+    else if (ch == '&') ch = '^';
+    if (ch < GLYPH_TABLE_ASCII_OFFSET ||
+        ch - GLYPH_TABLE_ASCII_OFFSET >= FONT_12X16_GLYPH_COUNT)
+        return FONT_12X16_SIZE_X; /* the fixed cell — never hit by walked lines */
+    return FONT_12X16_GLYPH_WIDTHS[ch - GLYPH_TABLE_ASCII_OFFSET];
+}
+
 /* ==================================================================== */
 /* SELFTEST (env-gated FOGPOC_GLYPH_TEST) — see sh1_glyph.h for the docs  */
 /* ==================================================================== */
