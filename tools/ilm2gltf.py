@@ -742,7 +742,8 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
         # every spec-compliant consumer (three.js/Blender/glTF validators)
         # onto a garbage attribute path — the "noodle arms" class). Rigid
         # ILM skinning = 1 influence: (j,0,0,0)/(1,0,0,0), UBYTE joints
-        # (max joint index 17 << 255).
+        # (max joint index 25 << 255 — COC's 26 bones hold the corpus
+        # max; the old '17' was Harry's 18-bone maximum only).
         joint_arr = np.zeros((len(grp["pos"]), 4), dtype="<u1")
         joint_arr[:, 0] = np.asarray(grp["joint"], dtype="<u1")
         joint_acc = b._accessor(joint_arr, 5121, "VEC4", joint_arr.shape[0])

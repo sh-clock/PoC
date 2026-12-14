@@ -15,7 +15,10 @@
 #   D. inverseBindMatrices == inverse(bind world) recomputed fresh.
 #   E. Every POSITION vertex == an independently re-simulated draw corner
 #      (the shared-scratch writer mechanism re-derived from scratch).
-#   F. JOINTS_0 < boneCount everywhere, WEIGHTS_0 == 1.0, UVs within [0,1].
+#   F. JOINTS_0/WEIGHTS_0 pinned to the W97 SPEC emission contract
+#      (JOINTS_0 VEC4/5121, WEIGHTS_0 VEC4/5126, count == POSITION count),
+#      joint indices < boneCount, the rigid influence (j,0,0,0)/(1,0,0,0),
+#      UVs within [0,1].
 #   G. The quad pair pattern (idx[k+3]==idx[k+1] && idx[k+5]==idx[k+2]) —
 #      the consumer reconstruction contract.
 #   H. A bind-pose software render (z-buffered, texture-mapped with a
@@ -386,6 +389,36 @@ def audit_one(glb_path, ilm_path, tim_path, anm_path, outdir, render=True):
         tri_idx_lists.append(idx)
         # F: joints/weights — W97: the SPEC contract (JOINTS_0/WEIGHTS_0
         # VEC4; rigid ILM skinning = 1 influence: (j,0,0,0)/(1,0,0,0))
+        # v46 (A3-M1): pin the SPEC ACCESSOR contract itself. The reads
+        # below are layout-agnostic (reshape(len(pos), -1)), so the exact
+        # pre-W97 SCALAR emission (JOINTS_0 SCALAR/5123, WEIGHTS_0
+        # SCALAR/5126) reshaped to (len(pos), 1) and passed everything —
+        # A3 ran that legacy GLB through this battery: 216/216 minus the
+        # D/IBM checks only. type/componentType/count are now asserted
+        # per primitive so that regression is LOUD.
+        _ja = js["accessors"][prim["attributes"]["JOINTS_0"]]
+        _wa = js["accessors"][prim["attributes"]["WEIGHTS_0"]]
+        _pa = js["accessors"][prim["attributes"]["POSITION"]]
+        _jbad = []
+        if _ja["type"] != "VEC4":
+            _jbad.append(f"type {_ja['type']} != VEC4")
+        if _ja["componentType"] != 5121:
+            _jbad.append(f"componentType {_ja['componentType']} != 5121 (UBYTE)")
+        if _ja["count"] != _pa["count"]:
+            _jbad.append(f"count {_ja['count']} != POSITION count {_pa['count']}")
+        chk("JOINTS_0 spec VEC4/5121/count==POSITION", not _jbad,
+            "; ".join(_jbad) if _jbad else
+            f"VEC4/5121, count {_ja['count']} == POSITION")
+        _wbad = []
+        if _wa["type"] != "VEC4":
+            _wbad.append(f"type {_wa['type']} != VEC4")
+        if _wa["componentType"] != 5126:
+            _wbad.append(f"componentType {_wa['componentType']} != 5126 (FLOAT)")
+        if _wa["count"] != _pa["count"]:
+            _wbad.append(f"count {_wa['count']} != POSITION count {_pa['count']}")
+        chk("WEIGHTS_0 spec VEC4/5126/count==POSITION", not _wbad,
+            "; ".join(_wbad) if _wbad else
+            f"VEC4/5126, count {_wa['count']} == POSITION")
         wgt = wgt.reshape(len(pos), -1)
         chk("JOINTS_0 in range", int(jnt.max()) < anm["boneN"], f"max {jnt.max()}")
         chk("WEIGHTS_0 influence0 == 1.0", np.allclose(wgt[:, 0], 1.0))
