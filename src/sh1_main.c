@@ -2318,6 +2318,12 @@ int main(int argc, char **argv) {
      * straight on from the door at V m/s).                                 */
     int farWatchOn = 0, farWatchHeld = 0, doorRailOn = 0, doorRailIdx = 0, doorRailWalkMps = 0;
     double farWatchAt = 0.0;
+    /* W103-A: --far-chara X,Y,Z — force ONE far chara (GLB metres) into the
+     * camera's nearest-enemy scan (vcSetNearestEnemyDataInVC_WORK's analog),
+     * the debug proof of the far-watch enemy branch; pairs with --far-watch 1
+     * (the look button) to shift the watch target                              */
+    int farCharaSet = 0;
+    double farCharaX = 0, farCharaY = 0, farCharaZ = 0;
     /* v23: the R2 (self) view boot state (--r2view default ON: the feature
      * the user asked to see = the options-screen "Extra View Mode:
      * Self_View" ON; --no-r2view reverts to the engine's Normal)      */
@@ -3331,6 +3337,33 @@ int main(int argc, char **argv) {
             }
             farWatchAt = v;
         }
+        else if (!strcmp(a, "--far-chara") && i + 3 < argc) {
+            /* W103-A: force ONE far chara (GLB metres, y-up) into the vcam's
+             * nearest-enemy scan — the vcMakeFarWatchTgtPos enemy branch
+             * fires on it (use_dist shrinks toward it, the watch y anchors
+             * to its CHARA_FILE_INFOS offset); the scan's window law is the
+             * engine's (15 m)                                     */
+            double x, y, z;
+            if (!cli_dbl(argv[++i], &x) || !cli_dbl(argv[++i], &y) || !cli_dbl(argv[++i], &z) ||
+                fabs(x) > 1e5 || fabs(y) > 1e5 || fabs(z) > 1e5) {
+                fprintf(stderr, "bad --far-chara (three finite GLB metres, e.g. --far-chara 4 1.5 0)\n");
+                return 1;
+            }
+            farCharaX = x; farCharaY = y; farCharaZ = z;
+            farCharaSet = 1;
+        }
+        else if (!strncmp(a, "--far-chara,", 12)) {
+            /* the comma form: --far-chara X,Y,Z in ONE argv token        */
+            double x, y, z;
+            char tail[2];
+            if (sscanf(a + 12, "%lf,%lf,%lf%1s", &x, &y, &z, tail) != 3 ||
+                fabs(x) > 1e5 || fabs(y) > 1e5 || fabs(z) > 1e5) {
+                fprintf(stderr, "bad --far-chara (three finite GLB metres, e.g. --far-chara 4,1.5,0)\n");
+                return 1;
+            }
+            farCharaX = x; farCharaY = y; farCharaZ = z;
+            farCharaSet = 1;
+        }
         else if (!strcmp(a, "--door-rail")) {
             /* W84: arm the THROUGH-DOOR rail at the boot — the room event's
              * setCameraRail (game_sys_states.c:646-653 -> SysFlag_SetCameraRail
@@ -3745,6 +3778,14 @@ int main(int argc, char **argv) {
                    "                     warped every held tick, the character-in-screen\n"
                    "                     bias off; THROUGH_DOOR -> 1 held, else the 0.9->0\n"
                    "                     fall-off with the distance from the rail start\n"
+                   "  --far-chara X,Y,Z  W103: force ONE far chara (GLB metres; also the\n"
+                   "                     three-arg form --far-chara X Y Z) into the nearest-\n"
+                   "                     enemy scan (vcSetNearestEnemyDataInVC_WORK): with\n"
+                   "                     --far-watch the ENEMY branch of the far-watch target\n"
+                   "                     runs (use_dist pulls toward it within the 15 m\n"
+                   "                     window, the watch y anchors to its cameraOffsetY)\n"
+                   "                     — the debug proof; --chara instances feed the same\n"
+                   "                     scan when staged\n"
                    "  --door-rail [N]    W84: arm the THROUGH-DOOR rail at the boot (the room\n"
                    "                     event's setCameraRail -> SysFlag_SetCameraRail ->\n"
                    "                     vcSetFirstCamWork). N = the Nth setCameraRail map\n"
@@ -4667,18 +4708,24 @@ int main(int argc, char **argv) {
         V->viewHeld         = farWatchHeld;
         V->viewHeldFromTick = farWatchOn ? (int)(farWatchAt * 30.0 + 0.5) : 0;
         V->doorRailWalk     = doorRailWalkMps;
+        /* W103-A: the forced far chara (the debug proof of the enemy branch).
+         * With --chara staged instances the scan keys off those too — the
+         * forced one is the no-chara-GLB proof path                          */
+        if (farCharaSet)
+            vcam_set_far_chara((float)farCharaX, (float)farCharaY, (float)farCharaZ);
         if (ovr.useFixed || ovr.cut)
             printf("note: --vcam overrides --cam/--fixcam/--cutscene (the per-tick "
                    "game camera renders)\n");
         ovr.useFixed = 0;
         ovr.cut = NULL;
-        printf("vcam: %d camera zones (%s), Harry %s (%.3f,%.3f,%.3f) facing (%.3f,%.3f)%s%s%s\n",
+        printf("vcam: %d camera zones (%s), Harry %s (%.3f,%.3f,%.3f) facing (%.3f,%.3f)%s%s%s%s\n",
                V->roadCount, sc.sh1x.hasCameras ? "SH1X.cameras.zones" : "-",
                vcamHarrySet ? "static" : "on the camdat track",
                harry.x, harry.y, harry.z, fwd.x, fwd.z,
                useRail ? ", the through-door rail ARMED" : "",
                farWatchOn ? (farWatchHeld ? (farWatchAt > 0.0 ? ", the look button held from the press time" : ", the look button HELD") :
                                          ", the look button released") : "",
+               farCharaSet ? ", a forced far chara in the enemy scan" : "",
                doorRailWalkMps ? ", walking on from the door" : "");
     }
     /* v13: report the v2 env object when present */
@@ -6025,7 +6072,10 @@ int main(int argc, char **argv) {
             /* W82: --vcam — the per-tick game camera on the same whole-tick
              * grid (vcExecCamera once per game tick, exactly live_advance) */
             if (vcamOn) {
-                cp = vcam_tick(vcam_global(), track, P.t);
+                /* W103-C: tickDt is this tick's step (the nominal whole
+                 * 1/30 tick — the engine's g_DeltaTime law reads 136, the
+                 * pre-W103 constant; the deterministic paths identical) */
+                cp = vcam_tick(vcam_global(), track, P.t, tickDt);
                 if (lensFlareFollowRoad) Es.lensFlareType = vcam_lens_flare(vcam_global());
             } else if (lensFlareFollowZone) {
                 /* W94-E: the zone-driven default — the verbatim zone resolve
