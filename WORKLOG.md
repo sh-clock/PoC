@@ -10401,3 +10401,39 @@ wallpaper #98-#109 — #109 FIRST, main's CI is red; lively #41), 1 REIMPLEMENT 
 0 REJECT. Flag: the 493-room re-emit batch is DEGRADED (missing WATER/GLASS/BLD/
 BG_ETC TIM search roots — SU0203/SU0300 lost waterTex, THRF9FD BIN drifts) —
 reconcile before replacing glbs/.
+
+## W103-A — THE RUNTIME MESH CLUT/4-8bpp/TWIN PATH (the survey's sole PARTIAL item)
+The renderer survey's missed-decomp-additions item, closed: "the CLUT/4-8bpp/
+texture-window pipeline (the runtime raster path)". The PoC's MESH quads rasterized
+pre-expanded RGBA8 (the converter applied CLUT+TWIN offline); the runtime 4bpp CLUT
+decode existed only for the particle/fx sheets, 8bpp NOWHERE, and the texture window
+was folded as `iu %= tw` (not the GPU's mask semantics).
+THE PORT: the mesh raster now samples through the GPU's OWN texel pipeline —
+swanstation gpu_sw_backend.cpp:87-124 (ShadePixel's texture step): the TWIN mask
+`(u & and_x) | or_x` (the engine's never-written register = the power-on identity
+255/0 — the game NEVER queues a DR_TWIN; the mesh packets of func_8005AC50
+bodyprog_80056D8C.c:1923-1931 carry only their own cba/tpage words), the 4bpp
+nibble / 8bpp byte fetch (low nibble/byte = the even texel, the TimFile layout),
+the FIXED CLUT row lookup (the packet's own cba row), the 0x0000 hole skip + the
+STP-bit alpha — driven by NEW per-material raw payloads. THE EMISSION
+(tools/ipd2gltf.py `_material_for`): every TIM-resolved room mesh material ALSO
+carries `extras.SH1X.rawTex` (width/height/bpp/pixels-b64/clut-row/cba/stp/twin)
+— JSON-only, additive; the RGBA8 image stays the glTF DEFAULT (stock viewers +
+legacy consumers untouched); NOT the leaf billboards / waterLive / waterAdd
+families (their own contracts). THE RUNTIME: sh1_scene.c RawTexInfo +
+MaterialInfo.rawTex, the sh1_sh1x_ot.c parse (malformed block = the loud RGBA8
+fallback — old GLBs render byte-identical), raster_tri's rt branch + sh1_water.c
+feeding `m->hasRawTex` at the standard mesh call (the special families pass NULL).
+The out-of-sheet coordinate (only reachable on TIMs narrower than the u8 range)
+reads the REST of the tpage on hardware — modeled as the stale-VRAM-as-0x0000
+hole (the TV-paint/TimFile.palette convention); the `iu %= tw` bend is GONE.
+VERIFIED: build clean (0 new warnings); BIN md5 identity before/after the
+converter change on THRF9FD + DR01FE (fcc90cc4.../9bae8441... vs the pristine
+HEAD converter emission — the glbs_extras_refresh precedent, JSON-only); the
+runtime A/B (the same binary, the rawTex GLB vs its rawTex-stripped twin — same
+BIN, name-matched dirs): THRF9FD e80af94f, DR01FE 9282938f (the WATER room — the
+waterLive/waterAdd + particle CLUT families untouched), HP0003 a655363e (the
+128-wide half-page TIM room) — ALL byte-identical, FOGPOC_RAWTEXDBG proving the
+live CLUT samples ran (uv/rgba dumps); the t2 drivers suite 3294 checks / 0
+FAILS / 0 warns; VLM A/B: functionally identical, no corruption. Docs:
+SH1X_EXTRAS_SCHEMA.md's W103 section.

@@ -7442,8 +7442,66 @@ def _material_for(builder, gk, report):
     img_idx = builder.add_image(png, iname)
     tex_idx = builder.add_texture(img_idx)
     mname = f"{tex_name}_pal{pal_y}" + ("_STP" if stp else "")
+    # W103 (the CLUT/4-8bpp/TWIN pipeline item): the material ALSO carries
+    # the RAW engine texture payload so the runtime mesh raster can decode
+    # through the GPU's own texel pipeline instead of this pre-expanded
+    # RGBA8 view. The RGBA8 image above stays the DEFAULT (stock glTF
+    # viewers + every legacy consumer); the rawTex extras are ADDITIVE
+    # JSON-only data (the BIN chunk — images + geometry buffers — is
+    # untouched, the corpus byte-identity contract).
+    extras = None
+    rtim = report["tim_cache"].get(tex_name)
+    if rtim is not None and rtim.bpp in (0, 1):
+        try:
+            pal_row, _py = rtim.palette(cba)
+        except ValueError:
+            pal_row = None
+        if pal_row is not None:
+            sheet = bytes(rtim.img_data[:rtim.img_w * 2 * rtim.img_h])
+            extras = {"SH1X": {"rawTex": {
+                "content": "the raw engine texture payload — the 4bpp/8bpp "
+                           "sheet + the packet's own CLUT row + the GPU "
+                           "texture window; the runtime raster decodes the "
+                           "texel through the GPU's own pipeline (tpage-"
+                           "local nibble/byte -> CLUT row + the TWIN mask) "
+                           "instead of the pre-expanded RGBA8 view",
+                "width": int(rtim.width), "height": int(rtim.height),
+                "bpp": 4 if rtim.bpp == 0 else 8,
+                "pixels": _b64(sheet),
+                "pixelsNote": "the TIM img_data bytes verbatim (4bpp: 2 "
+                              "texels/byte, LOW nibble = even u — the "
+                              "TimFile layout; 8bpp: 1 texel/byte, low "
+                              "byte = even texel; same encoding as "
+                              "SH1X.waterTex/fireTex)",
+                "clut": [int(c) & 0xFFFF for c in pal_row],
+                "clutNote": "the pack cba's block row (the packet clut "
+                            "word the engine writes verbatim — prim->u0 + "
+                            "clutY<<16 with clutY=0 for room meshes, "
+                            "func_8005AC50 :1926; the 16/256-entry FIXED "
+                            "row the GPU looks up, swanstation "
+                            "gpu_sw_backend.cpp:96/:111)",
+                "cba": int(cba),
+                "stp": bool(stp),
+                "twin": {"andX": 255, "orX": 0, "andY": 255, "orY": 0,
+                         "reg": 0},
+                "twinNote": "the GPU texture-window register state the "
+                            "mesh path runs with: the game NEVER queues a "
+                            "DR_TWIN (no SetTexWindow call anywhere in the "
+                            "decomp src — the register holds the power-on "
+                            "default, gpu.cpp:121 SetTextureWindow(0) -> "
+                            "mask_x=0 -> and_x=~0=0xFF, or_x=0 — the "
+                            "IDENTITY on the u8 texel coordinate; the "
+                            "runtime law is (u & andX) | orX, "
+                            "swanstation gpu_sw_backend.cpp:87-88)",
+                "src": "swanstation gpu_sw_backend.cpp:87-124 (the "
+                       "Palette4Bit/Palette8Bit fetch + the window mask) "
+                       "+ gpu.cpp:1480-1497 (SetTextureWindow) + the "
+                       "decomp's mesh packet build (func_8005AC50 "
+                       "bodyprog_80056D8C.c:1923-1931: the prim's own "
+                       "cba/tpage words, no TWIN)",
+            }}}
     return builder.add_material(key, mname, tex_idx=tex_idx,
-                                has_alpha=has_alpha, extras=None)
+                                has_alpha=has_alpha, extras=extras)
 
 
 def _instance_marker_matrix(room, inst):

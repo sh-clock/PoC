@@ -1992,10 +1992,10 @@ static void sh_tvpaint_draw_quad(Frame *fb, const Renderer *R,
      * 'triangles' on the right hand side of the TV — only a partial view
      * of the TV is shown", the owner's report). The same bug class the
      * 461d0bd flare fix (fsq streaks) corrected for fx_blit_sprite_quad. */
-    raster_tri(fb, &q->v[0], &q->v[1], &q->v[2], q->tex, 256, 256,
+    raster_tri(fb, &q->v[0], &q->v[1], &q->v[2], q->tex, 256, 256, NULL,
                RP_OPAQUE, &R->opts, R->opts.ps1, R->dither,
                R->enginePixScale, R->enginePixScaleY);
-    raster_tri(fb, &q->v[2], &q->v[1], &q->v[3], q->tex, 256, 256,
+    raster_tri(fb, &q->v[2], &q->v[1], &q->v[3], q->tex, 256, 256, NULL,
                RP_OPAQUE, &R->opts, R->opts.ps1, R->dither,
                R->enginePixScale, R->enginePixScaleY);
 }
@@ -4092,7 +4092,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 ra.ocol[0] = ra.ocol[1] = ra.ocol[2] = 0;
                 rb.ocol[0] = rb.ocol[1] = rb.ocol[2] = 0;
                 rc.ocol[0] = rc.ocol[1] = rc.ocol[2] = 0;
-                raster_tri(fb, &ra, &rb, &rc, tex, tw, th, quadPass,
+                raster_tri(fb, &ra, &rb, &rc, tex, tw, th, NULL, quadPass,
                            &R->opts, R->opts.ps1, R->dither,
                            R->enginePixScale, R->enginePixScaleY);
             } else if (waterAddEngine) {
@@ -4112,13 +4112,20 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 ra.ocol[0] = ra.ocol[1] = ra.ocol[2] = 0;
                 rb.ocol[0] = rb.ocol[1] = rb.ocol[2] = 0;
                 rc.ocol[0] = rc.ocol[1] = rc.ocol[2] = 0;
-                raster_tri(fb, &ra, &rb, &rc, tex, tw, th, quadPass,
+                raster_tri(fb, &ra, &rb, &rc, tex, tw, th, NULL, quadPass,
                            &R->opts, R->opts.ps1, R->dither,
                            R->enginePixScale, R->enginePixScaleY);
             } else {
-                raster_tri(fb, a, b, c, tex, tw, th, quadPass, &R->opts,
-                           R->opts.ps1, R->dither, R->enginePixScale,
-                           R->enginePixScaleY);
+                /* W103: the material's raw payload — the GPU's own texel
+                 * pipeline (the LIVE CLUT lookup + the TWIN mask law,
+                 * raster_tri's rt branch); NULL for the materials without
+                 * the payload (the legacy GLBs, the leaf billboards, the
+                 * waterLive/waterAdd families above — the RGBA8 blob
+                 * fallback, byte-identical to the pre-W103 render). */
+                const RawTexInfo *rt = m->hasRawTex ? &m->rawTex : NULL;
+                raster_tri(fb, a, b, c, tex, tw, th, rt, quadPass,
+                           &R->opts, R->opts.ps1, R->dither,
+                           R->enginePixScale, R->enginePixScaleY);
             }
         }
     }
