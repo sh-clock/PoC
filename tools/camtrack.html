@@ -1421,6 +1421,30 @@ const SHCore = (function () {
       this.lastTickT = -1;
       this.flashEffect = 0;
       this.lensFlareType = 0;
+      /* V46 (B1-F3): the g_poseLookAt/g_waterPlaneY twins (sh1_env.c:788-789
+       * zeros + invalid; :799 -1e9 = no water zone) — the W59 mode-0 light
+       * anchor below reads both.                                          */
+      this.poseLookAt = [0, 0, 0];
+      this.poseLookAtValid = 0;
+      this.waterPlaneY = -1e9;
+    }
+
+    /* V46 (B1-F3): the sh_pose_lookat_set twin (sh1_env.c:800-808) — the
+     * frame's LOOK-AT target (the world point the current camera shot
+     * FRAMES = the Harry-torso stand-in), set fresh from the live track's
+     * frame right before the env sync (the module's frame loop, the
+     * sh1_main.c:5553-5554 ordering: sh_pose_lookat_set(&cp.ev) then
+     * sh_env_sync_live). No look-at (free debug cams / boot primes) ->
+     * invalid, the camera-Harry fallback anchor.                         */
+    poseLookAtSet(ev) {
+      if (ev && ev.lookAt != null) {
+        this.poseLookAt[0] = ev.lookAt[0];
+        this.poseLookAt[1] = ev.lookAt[1];
+        this.poseLookAt[2] = ev.lookAt[2];
+        this.poseLookAtValid = 1;
+      } else {
+        this.poseLookAtValid = 0;
+      }
     }
 
     /* Gfx_MapEnvSet / Gfx_MapEnvStepUpdate (fog_poc.c:3085) */
@@ -1529,35 +1553,28 @@ const SHCore = (function () {
         const ahead = (ULp && ULp.ahead != null && isFinite(+ULp.ahead))
           ? Math.max(0, +ULp.ahead)
           : (ULp ? 0 : 2.5);   /* authored explicit; no light = the engine TRAIL */
-        /* V53 (the water-light fix): with NO authored light the default
-         * anchor parks the light where the camera's view ray meets the
-         * WATER PLANE (+1.0 m — the Harry-torso stand-in above the
-         * surface; the engine's light rides playerBoneCoords[HarryBone_
-         * Torso], Game_FlashlightAttribsSet effects.c:210-218, and the
-         * engine cameras FRAME Harry — the ray's water hit is where the
-         * shot frames the flooded street). The shimmer then sits ON THE
-         * FRAMED WATER SPOT instead of gliding 2.5 m ahead of the flying
-         * camera (the owner's report: the water effects follow the
-         * player, not the light). Falls through to the trailing anchor
-         * when there is no water / the ray misses the plane.           */
-        let wx, wy, wz, rayHit = false;
-        if (!ULp) {
-          const wp = this.waterPlaneY;
-          if (wp !== undefined && wp > -1e8) {
-            const Zr = camAxes[2];
-            const fx2 = -Zr[0], fy2 = -Zr[1], fz2 = -Zr[2];
-            if (fy2 < -1e-4 && camPos[1] > wp + 1.0) {
-              const t = (camPos[1] - (wp + 1.0)) / (-fy2);
-              if (t > 0.5 && t < 60) {
-                wx = camPos[0] + fx2 * t;
-                wy = wp + 1.0;
-                wz = camPos[2] + fz2 * t;
-                rayHit = true;   /* falls through to the common Q8 store */
-              }
-            }
-          }
-        }
-        if (!rayHit) {
+        /* V46 (B1-F3): the V53 water-plane PARKING is RETIRED — ported
+         * from the C twin's W59 form (sh1_env.c:854-891, sh_user_light_
+         * world_pos). Mode 0 (no authored light) anchors at the frame's
+         * LOOK-AT TARGET when one exists (the framed subject = the
+         * Harry-torso stand-in, the g_poseLookAt twin set fresh per frame
+         * by poseLookAtSet) — but a WATER-SURFACE look-at is NOT a
+         * plausible Harry stand (W59, sh1_env.c:860-869): Harry walks the
+         * walkway, never the water, so framing the water keeps the light
+         * on the SHORE anchor and only a look-at above the water band
+         * (+0.5 m) anchors at the framed subject. NO ray-plane parking
+         * exists in the C — the mode-0 fallback (no look-at: free debug
+         * cams / boot primes) is the camera + the verbatim Harry offset +
+         * the engine TRAIL (ahead, 2.5 m); mode 2 keeps the authored
+         * camera-relative form (sh1_env.c:878-891).                        */
+        let wx, wy, wz;
+        if (!ULp && this.poseLookAtValid &&
+            !(this.waterPlaneY > -1e8 &&
+              this.poseLookAt[1] < this.waterPlaneY + 0.5)) {
+          wx = this.poseLookAt[0];
+          wy = this.poseLookAt[1];
+          wz = this.poseLookAt[2];
+        } else {
         const X = camAxes[0], Y = camAxes[1], Z = camAxes[2];
         wx = X[0] * off[0] + Y[0] * off[1] + Z[0] * off[2] + camPos[0];
         wy = X[1] * off[0] + Y[1] * off[1] + Z[1] * off[2] + camPos[1];
@@ -1585,60 +1602,20 @@ const SHCore = (function () {
         const flickerQ12 = Math.trunc(sh1xLightFlicker * 4096);
         this.light.intensity = shR(this.light.intensity * flickerQ12, 12);
       }
-      /* W54: the WATER-FRAMING default beam (the PoC twin's
-         beamTowardViewer, fog_poc.c sh_env_update_pose). When the mode-0
-         anchor parks the light AT the water plane (the V53 look-at or
-         ray-plane anchor) and no aim is authored, aim the beam from the
-         light down toward the viewer across the water — the engine's
-         angle-gated water reflection (func_8008E794:
-         sin(clamp(angZ-40deg,<=90deg)); scr_l_ang_z = the angle between
-         the eye->light ray and the BEAM, light_overlap.c:178-234) only
-         fires when the beam faces back toward the camera; a camera-
-         forward beam at a look-down camera keeps angZ ~20-35deg and the
-         glint stays black (the dapple tiles then subtract over nothing
-         — the owner's 'missing underwater ripple texture' report). The
-         beam target = the midpoint between the light and the viewer's
-         shore position, just above the surface (a straight-at-camera
-         aim over-drives the flare rate at angZ~165deg). */
-      /* W64-s3 (cross-block binding fix #2, same family as the
-       * sh1xLightFlicker one below): the W54 beam gate (d72cdfa) read the
-       * v41 CT-IMPL carrier as `UL` — but that `const UL` (:1422) is
-       * BLOCK-scoped inside the authored-light else-branch above and is NOT
-       * in scope at this line (a ReferenceError at EVERY updatePose call —
-       * the same SHView.init boot-prime throw, masked only by the w10
-       * flicker break that throws one statement earlier). The updatePose-
-       * scope twin is ULp (:1457) — the SAME `this.userLight || null`
-       * object the W54 form meant. */
-      /* W68-a6 (the W59 band + mode-gate re-sync vs the C): the engine twin
-       * (sh1_billboard.c:428-457) aims this default beam ONLY for the
-       * NO-authored-light mode-0 anchor (`!rotIsAuthored &&
-       * g_userLightMode == 0`): an AUTHORED follow:'camera' light boots
-       * mode 2 (sh1_main.c:2590-2591, v40 A-F3) and a follow:'world' light
-       * mode 1 — neither takes the beam. The old `!ULp.hasRot &&
-       * ULp.mode !== 1` form armed it for authored camera-follow lights
-       * too (the W54 JS gate was copied from the W54 C band, but the C's
-       * mode-2 exclusion predates it). W59 band: dy in (0.05, 6.0) — the
-       * SHORE anchor up to 6 m above the water (the walkway rail,
-       * sh1_billboard.c:437), superseding the pre-W59 -0.05..1.6 band. */
-      if (!ULp && this.waterPlaneY > -1e8) {
-        const wy2 = L.pos[1] / 4096;             /* the anchor Y (m)    */
-        const dy2 = wy2 - this.waterPlaneY;
-        if (dy2 > 0.05 && dy2 < 6.0) {
-          const lx2 = L.pos[0] / 4096, lz2 = L.pos[2] / 4096;
-          const tx2 = (lx2 + camPos[0]) * 0.5, tz2 = (lz2 + camPos[2]) * 0.5;
-          const ty2 = this.waterPlaneY + 0.3;
-          let bx = tx2 - lx2, by = ty2 - wy2, bz = tz2 - lz2;
-          const bl = Math.sqrt(bx * bx + by * by + bz * bz);
-          if (bl > 1e-3) {
-            bx /= bl; by /= bl; bz /= bl;
-            if (by > -0.95) {
-              L.dir[0] = Math.trunc(bx * 4096);
-              L.dir[1] = Math.trunc(by * 4096);
-              L.dir[2] = Math.trunc(bz * 4096);
-            }
-          }
-        }
-      }
+      /* V46 (B1-F2): the W54/W59 water-framing BACK-AIM beam is REMOVED —
+       * ported from the C twin's W90c2 removal (sh1_billboard.c:411-440:
+       * the block comment + `int beamTowardViewer = 0;` + "the W54/W59
+       * water-framing back-aim computation is REMOVED ... the mode-0
+       * default is the verbatim camera-forward beam below"). The back-aim
+       * was an INVENTED aim (the beam from the light toward the viewer's
+       * shore), not the verbatim engine behavior: the real game's
+       * flashlight is camera-mounted — Gfx_FlashlightPositionUpdate
+       * (0x800554C4) sets direction = the camera/bone frame * beamCamLocal
+       * (the lightRotation -15deg pitch verbatim), i.e. the beam points
+       * where the CAMERA FACES, pitched down 15deg. The mode branch above
+       * (SH_LIGHT_DIR_CAM_Q12 rotated by the camera basis; the authored
+       * rot; world-fixed for mode 1) IS that verbatim default — nothing
+       * overwrites L.dir here anymore.                                     */
       /* WorldEnv_LightTransform: field_28 = clamp16(dir)*intensity>>12 (s16),
          field_30 = light position Q8 */
       const intensity = this.light.intensity;
@@ -14780,26 +14757,17 @@ function sh1xDrWaterFxUpdate() {
           } else if (ULw) {
             px = ULw[0]; py = ULw[1]; pz = ULw[2];
           } else if (ev && ev.pos && ev.lookAt &&
-                     !(lm && lm.light && lm.light.on !== false)) {
-            /* V53: NO authored light — the track's LOOK-AT target (the
-               framed subject = the Harry-torso stand-in; the PoC twin's
-               g_poseLookAt anchor)                                     */
+                     !(lm && lm.light && lm.light.on !== false) &&
+                     !(env.waterPlaneY > -1e8 &&
+                       ev.lookAt[1] < env.waterPlaneY + 0.5)) {
+            /* V53/W59 (V46 B4-F3): NO authored light — the tick's LOOK-AT
+               target (the framed subject = the Harry-torso stand-in), but
+               ONLY above the water band (+0.5 m): a WATER-SURFACE look-at
+               is NOT a plausible Harry stand — Harry walks the walkway,
+               never the water — so a water framing falls through to the
+               camera-Harry SHORE anchor below (the C twin
+               sh_user_light_world_pos, sh1_env.c:859-869).                  */
             px = ev.lookAt[0]; py = ev.lookAt[1]; pz = ev.lookAt[2];
-          } else if (ev && ev.pos && !(lm && lm.light && lm.light.on !== false) &&
-                     env.waterPlaneY > -1e8) {
-            /* V53: NO authored light, no look-at (FIXED yaw/pitch cams):
-               the view ray's water-plane hit + 1.0 m (the PoC twin's
-               ray-plane anchor)                                       */
-            const q0 = evTargetQuat(ev);
-            const z0 = new THREE.Vector3(0, 0, 1).applyQuaternion(q0);
-            if (z0.y > 1e-4 && ev.pos[1] > env.waterPlaneY + 1.0) {
-              const t0 = (ev.pos[1] - (env.waterPlaneY + 1.0)) / z0.y;
-              if (t0 > 0.5 && t0 < 60) {
-                px = ev.pos[0] - z0.x * t0;
-                py = env.waterPlaneY + 1.0;
-                pz = ev.pos[2] - z0.z * t0;
-              } else { px = lx; py = ly; pz = lz; }
-            } else { px = lx; py = ly; pz = lz; }
           } else if (ev && ev.pos) {
             /* F11b: the camera-follow light at the tick = the ANCHOR
                (the SHCore V49 math: the offset in the camera frame +
@@ -15559,6 +15527,12 @@ function startRenderLoop() {
        * an old frame (the reported "RT render issues during seeks"). The
        * PiP panel remains a pure display element; the RT is the app's
        * ground-truth render and follows the active track unconditionally. */
+      /* V46 (B1-F3): the frame's look-at — the sh_pose_lookat_set twin
+       * (sh1_env.c:800-808), set fresh from the live track's frame right
+       * before the env sync (the sh1_main.c:5553-5554 ordering:
+       * sh_pose_lookat_set(&cp.ev) then sh_env_sync_live); the W59 mode-0
+       * light anchor in ShEnv.updatePose reads it. */
+      window.SHView.V.env.poseLookAtSet(tr ? evalTrack(tr, state.t) : null);
       window.SHView.syncAndDraw(state.t, !!tr);
     }
     render();
