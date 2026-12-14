@@ -1046,6 +1046,26 @@ static int sh1anm_skin_parse(Glb *g, AnmChara *c, const char *path) {
                 }
             }
         }
+        /* V46-F1 (A1-F2): the count-mismatch gate — the vertex loop below
+         * reads acc_get(&jv, i, 0) at every POSITION index, but
+         * glb_accessor's bounds formula (V45 B-2, sh1_scene.c:2383-2389)
+         * only validates the accessor's OWN count: a JOINTS_0 count <
+         * POSITION count reads past the accessor span (and past the
+         * whole heap buffer when the bufferView sits at the BIN tail —
+         * the pre-fix ASAN heap-buffer-overflow at the old sh1_anm.c:995
+         * <- sh1_scene.c:2407). The pv/uv count gate one block up is the
+         * mirror; a mismatch skips the primitive (reject/fallback, never
+         * a crash). V46-V-anm (the W98 merge): kept as the branch's own
+         * skip form — REFUSE (W98-B's B2-F12 discipline for the
+         * missing-attribute case) would trip sh1_main's fatal
+         * ci < 0 exit 1 at boot; the skip keeps the chara's remaining
+         * primitives parsing/binding/rendering (RC=0, the graceful
+         * gate). */
+        if (jv.count != pv.count) {
+            fprintf(stderr, "chara %s: primitive %d JOINTS_0 count %d != "
+                    "POSITION count %d\n", path, p, jv.count, pv.count);
+            continue;
+        }
         int haveNrm = (nrmAcc >= 0 && glb_accessor(g, nrmAcc, &nv) &&
                        nv.count == pv.count && nv.comps == 3);
         if ((size_t)(n + pv.count) > cap) {
@@ -1550,7 +1570,12 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
         inst->sceneVerts = dst->verts;
     }
     if (getenv("FOGPOC_CHARA_TRACE")) {
-        for (int i = dst->itemCount - 8; i < dst->itemCount; i++) {
+        /* V46-F1 (A1-F3): a merged scene with fewer than 8 items made
+         * itemCount-8 NEGATIVE — dst->item[negative] read BEFORE the
+         * array (ASAN SEGV at the it->name fetch, the old :1424).
+         * Clamp the window start at 0 (the last-8 intent unchanged). */
+        int traceFirst = dst->itemCount > 8 ? dst->itemCount - 8 : 0;
+        for (int i = traceFirst; i < dst->itemCount; i++) {
             DrawItem *it = &dst->item[i];
             fprintf(stderr, "[chara-item] %d '%s' vbase %d vcount %d ibase %d "
                     "icount %d matIdx %d buffer %d nbMerged %d bb %d "
