@@ -10508,3 +10508,25 @@ VERIFIED: the Linux build 0 warnings; the audio-dump md5 gate BYTE-IDENTICAL pre
     x86_64-windows-gnu cross-build (the CI's own command) compiles clean AND the exe now
     carries the full audio path (waveOutOpen/waveOutWrite/SDL2.dll/ambient bed audio ON
     strings present; before the call-site fix they were dead-stripped out of the binary).
+
+## W104-B — THE TREE WHITE HALO FIXED (the veil over the 0x0000 holes)
+User report: "The trees look really bad (there is a white halo around it)." Root cause (the
+w104b audit, primary-verified): the texel alpha rule was engine-exact all along (converter keys
+the FULL 16-bit CLUT color — ipd2gltf.py:4692-4697; runtime rawtex keys entry==0x0000 — the
+swanstation gpu_sw_backend.cpp:124-125 law); THE HALO WAS THE FOG VEIL G4 PAINTED OVER THE
+0x0000 HOLES. The engine's own DR_PRIO ladder was missed: the fog wall G4 draws with SET-MASK
+ON (WorldGfx_2dEffectsDraw bodyprog_80055028.c:134-165 — SetPriority(prio1,0,1) marks every
+background pixel, VRAM bit 15), and the STP veil draws with CHECK-MASK ON (Gfx_MeshDraw
+bodyprog_80056D8C.c:1153-1166 + Gfx_BillboardDraw billboard.c:303-335 — SetPriority(1,1)):
+the veil is REJECTED at every hole (swanstation gpu_sw_backend.cpp:212-216 — a destination
+pixel carrying bit 15 is not drawn), so on hardware a hole shows the PURE fog-wall color —
+never background+veil. SetPriority = GP0 0xE6, disassembled from the retail Psy-Q libgpu
+sys.o (word = 0xE6000000|(pbc?2:0)|(pbw?1:0); swanstation gpu_commands.cpp:316-325).
+FIX (sh1_raster.c raster_tri ta==0): the hole takes NOTHING (continue); the W79/W93-A
+composite (bg+veil) moves behind FOGPOC_STPVEILON=1 as the A/B gate. VERIFIED (primary):
+build 0 warnings; THRF9FD --day before/after = 20,134 px (28.09%) changed; VLM A/B on the
+canopy crops — before "opaque whitish rectangles framing the foliage... white cutouts", after
+"the white fringes are gone... trees composite properly against the fog"; the audio-dump md5
+IDENTICAL (db6a99be...); the t2 drivers suite 3294/0/0; the fan check 30.56%; the camera
+audit C-dump 30 tracks byte-identical pre/post (68d2ea3f... — the raster fix touches no
+camera math). Twin-sync of this fix to wallpaper + lively follows (the w104b surfaces list).

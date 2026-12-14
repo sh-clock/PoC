@@ -918,23 +918,55 @@ static void raster_tri(Frame *fb, const RVert *vA, const RVert *vB, const RVert 
              *      hole = min(31, B5 + V5), the SAME per-pixel veil value
              *      (dither LUT quantize8(ocol)) the texels take.
              * The billboard MASK class gets the identical treatment
-             * (Gfx_BillboardDraw billboard.c:303-335: the semi-trans veil
-             * G4 addPrim'd after the leaf GT4 = drawn ON TOP over the
-             * whole diamond incl. its ~67.6% 0x0000 holes). The water
+             * (Gfx_BillboardDraw billboard.c:303-335: the fog G4 rides the
+             * same DR_PRIO mask ladder as Gfx_MeshDraw's STP branch —
+             * see the ta == 0 block below). The water
              * family is exempt (func_80059E34 replaces the veil draw —
              * ocol = 0 there, so the zero-veil test below skips them). */
             if (ta == 0) {
-                /* PSX 0x0000 hole (DuckStation: `texture_color == 0 ->
-                 * return`) — plus the fog G4 veil over it when the fog
-                 * branch emitted one (veil != 0), the engine's OT order:
-                 * the GT4 first, then the veil G4 on top of the hole.
-                 * W93-A evidence toggle (FOGPOC_STPVEILOFF=1, A/B proof
-                 * only): the PRE-W79 behavior — holes take NOTHING (the
-                 * veil skipped), so the veil-over-hole delta can be
-                 * measured pixel-exact. Default OFF = engine-verbatim
-                 * (bodyprog_80056D8C.c:851-869/1153-1166: the veil G4
-                 * addPrim'd after the GT4 = drawn on top of the holes). */
-                if ((orr | og | ob) && !getenv("FOGPOC_STPVEILOFF")) {
+                /* W104b — THE TREE-WHITE-HALO FIX. PSX 0x0000 hole
+                 * (DuckStation: `texture_color == 0 -> return`,
+                 * gpu_sw_backend.cpp:124). The hole takes NOTHING: the
+                 * engine's fog-veil G4 is DR_PRIO-MASK-GATED away from
+                 * the holes, so on hardware a hole shows the pure fog-wall
+                 * background — never background + veil (the white halo).
+                 *
+                 * The engine ladder (decomp verbatim):
+                 *   fog wall: WorldGfx_2dEffectsDraw
+                 *     bodyprog_80055028.c:134-165 — the bucket chain is
+                 *     DR_MODE -> SetPriority(prio1, 0, 1) -> the fog-wall
+                 *     G4 -> SetPriority(prio0, 0, 0); the wall is drawn
+                 *     with the prio1 state = SET-MASK ON, so the
+                 *     full-screen fog wall MARKS every background pixel
+                 *     (VRAM bit 15).
+                 *   STP mesh quads: Gfx_MeshDraw
+                 *     bodyprog_80056D8C.c:1153-1166 — chain: textured GT4
+                 *     -> SetPriority(1,1) -> fog G4 -> SetPriority(0,0);
+                 *     the veil draws with CHECK-MASK ON.
+                 *   leaf billboards: Gfx_BillboardDraw billboard.c:303-335
+                 *     — the identical GT4 -> prio(1,1) -> veil -> prio0
+                 *     ladder.
+                 * SetPriority(p, pbc, pbw) IS GP0 0xE6 (the old-SDK DR_PRIO;
+                 * disassembled from the retail Psy-Q libgpu sys.o:0x1200-
+                 * 0x1224: word = 0xE6000000 | (pbc?2:0) | (pbw?1:0)):
+                 * pbc = bit 1 = CHECK mask before draw, pbw = bit 0 = SET
+                 * mask while drawing (swanstation gpu_commands.cpp:316-325
+                 * -> GPUSTAT bits 12/11; gpu_sw_backend.cpp:212-216:
+                 * `if ((bg_color.bits & mask_and) != 0) return;` — a
+                 * pixel whose DESTINATION carries bit 15 is NOT drawn).
+                 * So the veil can never paint the marked background under
+                 * a hole: it lands on the quad's own drawn texels only
+                 * (check-gated to the unmarked pixels the GT4 just wrote);
+                 * every 0x0000 hole stays the exact fog-wall color.
+                 * W79/W93-A's "veil over the whole quad incl. the holes"
+                 * reading missed the DR_PRIO packets of this very ladder
+                 * and brightened the hole pixels background+veil — the
+                 * reported white halo / pale billboard diamonds around the
+                 * trees.
+                 *
+                 * FOGPOC_STPVEILON=1 restores the W79/W93-A composite for
+                 * A/B proof (holes take background + veil). */
+                if ((orr | og | ob) && getenv("FOGPOC_STPVEILON")) {
                     if (quantize) {
                         /* the veil G4's own two-step form: the gouraud
                          * color through the dither LUT
