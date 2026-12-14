@@ -10113,3 +10113,10 @@ t=3.5/9.0/16.5/19.0 is byte-identical pre/post fix (msgs 15/16/19 carry
 no ~L and every '\n' is the ~N arg form); cutscene_mode_test ALL PASS;
 make 0 warnings. The gate corpus was ripped fresh (SU0203 + THRF9FD from
 input/, sh1x_roundtrip byte-identical).
+
+NOTE (commit hygiene, W102-A7): commit 2e47eb7 carries ALL THREE fixes
+(A7-F1 the mapLink hostile-neighbor guard + A7-F2/F3 the mapmsg ~L
+positionIdx + stray-'\\n' widths law) plus the AUDIT/WORKLOG records —
+the per-fix commit split was intended but the bulk `git add -A` folded
+them; the branch was already pushed so the history stands un-rewritten
+(no force-push). Each fix's evidence + gates are in AUDIT.md "V49 A7".
