@@ -88,8 +88,8 @@ for r in range(2):
 out.append('};')
 
 open(OUT, 'w').write('\n'.join(out) + '\n')
-print('wrote', OUT, '—', len(out), 'lines')
+print('wrote', OUT, '—', len(out), 'lines', file=sys.stderr)
 # sanity: the sheet's nonzero nibble population (the stream/droplet/spray
 # windows live in u 0..127; an all-zero sheet means a wrong source file)
 nz = sum(1 for y in range(H) for x in range(W) if px[y][x])
-print('nonzero texels: %d of %d' % (nz, W * H))
+print('nonzero texels: %d of %d' % (nz, W * H), file=sys.stderr)

@@ -76,8 +76,9 @@ Modes:
      with the same layout (the 2x8 drying splat frames + the dense droplet
      cell; four strand strips fading with the width class), so the drool
      driver's motion and blending can be exercised before a real rip is
-     available. It is NOT the game art; a SH1X.droolTex EXTRAs block can
-     OVERRIDE the compiled-in sheets at load (the fireTex contract).
+     available. It is NOT the game art (W102 A1 F3: there is no SH1X.droolTex
+     EXTRAs override — no emitter, no parser; the compiled-in VERBATIM
+     sheets are the engine content).
 
 Output safety (W89-b, the smoke extractor's discipline): with NO explicit out
 path, the FALLBACK sheet goes to stdout — it must NEVER overwrite the
@@ -149,8 +150,10 @@ def emit(bld_idx, bld_clut, bld_verbatim, ef_idx, ef_clut, ef_verbatim, note, ou
     lines.append(" * g_droolEfIdx[v][u] = the nibble at EF-sheet texel (u, v) = (prim u, prim v -")
     lines.append(" * 64) — the EF.TIM upload origin VRAM (832, 64) tpage 13; g_droolEfClut[k] =")
     lines.append(" * its CLUT row (224, 4) = clut 0x010E. The STRAND = the 128x12 strip at sheet")
-    lines.append(" * row field_B 0..3 (drool.c:493-496). A SH1X.droolTex EXTRAs block can")
-    lines.append(" * OVERRIDE these at load. */")
+    lines.append(" * row field_B 0..3 (drool.c:493-496). W102 A1-F6: there is NO SH1X.droolTex")
+    lines.append(" * EXTRAs override — ipd2gltf.py emits none and sh1x_load parses none (the")
+    lines.append(" * compiled-in VERBATIM sheets ARE the engine content; the fireTex/glassTex/")
+    lines.append(" * acidTex/smokeTex/waterTex override blocks were not extended to this family). */")
     lines.append("#define DROOL_TIM_DROPLET_W  32")
     lines.append("#define DROOL_TIM_DROPLET_H  32")
     lines.append("#define DROOL_TIM_SPLAT_W   %d" % BLD_W)
