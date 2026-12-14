@@ -233,13 +233,22 @@ jobs:
           ./RUN_DRU0100.sh --test
           ./RUN_SPU0401.sh --test
           ./RUN_CUTSCENE.sh --test
+          ./RUN_CUTSCENES.sh --test
           test -s shots/SELFTEST_THR.png
           test -s shots/SELFTEST_HP0003.png
           test -s shots/SELFTEST_SU0203.png
           test -s shots/SELFTEST_DRU0100.png
           test -s shots/SELFTEST_SPU0401.png
           test -s shots/SELFTEST_CUTSCENE.png
-          echo "one-click zip verified: all six self-tests rendered (incl. the OPENING cutscene)"
+          test -s shots/SELFTEST_CUTSCENES.png
+          # W102: the corpus launcher's dry proofs — --help without a
+          # boot, and the MENU itself (a piped 'q'): all 44 .DMS rows,
+          # each resolving to its authored room staged in input/ (every
+          # row carries '(room ...' — a missing room would print
+          # '(room GLB not in this package)' and fail the count).
+          ./RUN_CUTSCENES.sh --help | head -1 | grep -q 'usage:'
+          echo q | ./RUN_CUTSCENES.sh | grep -c '(room ' | grep -qx 44
+          echo "one-click zip verified: all seven self-tests rendered (incl. the OPENING cutscene + the 44-file corpus launcher)"
           # v40: the SEWER water-animation regression (the DR_WAVE scroll +
           # glints MOVE: fixed camera, t=3 vs t=6 must differ — the water
           # tile advances + the glint pattern shimmers)

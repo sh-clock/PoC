@@ -11,6 +11,14 @@
 #                                       the letterbox frame, the driver
 #                                       script; Z browses the 44-scene
 #                                       corpus, Tab picks another)
+#     RUN_CUTSCENES.sh / RUN_CUTSCENES.bat — one-click: the WHOLE 44-file
+#                                       DMS corpus (W102 — the PLURAL of
+#                                       RUN_CUTSCENE: the menu / the NAME
+#                                       arg / 'all'; each cutscene on
+#                                       its AUTHORED room, derived from
+#                                       tools/room_cutscene_table.json
+#                                       + the DMS camera-track cell —
+#                                       the W93-D OPEN.DMS->THRFF03 rule)
 #     fog_poc / fog_poc.exe         — the engine binary
 #     input/THRF9FD.glb + camdat.json   (GLBs are REGENERATED from the
 #     input/HP0003.glb + hp_camdat.json  repo's base IPD/TIM/PLM files by
@@ -21,6 +29,10 @@
 #                                        OPENING's authored room)
 #     input/anim/ (44 .DMS + the base/map/chara ANMs) + glbs_chara/ (the
 #     4 chara GLBs: HERO/AR/SRL/COC) — the cutscene corpus
+#     input/<ROOM>.glb x27 (W102)   — the corpus's authored rooms (the
+#                                       derived DMS->room map above; a
+#                                       cutscene whose room GLB is absent
+#                                       is listed + skipped at run time)
 #     README.txt TESTING.md ACKNOWLEDGEMENTS.md (from the repo, if present)
 #
 # Base files required in input/ (the ONLY game data the repo tracks):
@@ -152,6 +164,99 @@ install -m 644 "$ROOT"/glbs_chara/*.glb "$TMP/glbs_chara/"
 THRFF03_SRC="$ROOT/glbs_all/THRFF03.glb"
 [ -f "$THRFF03_SRC" ] || THRFF03_SRC="$ROOT/glbs/THRFF03.glb"
 install -m 644 "$THRFF03_SRC" "$TMP/input/THRFF03.glb"
+
+# --- W102: the CUTSCENE CORPUS launchers (RUN_CUTSCENES.sh/.bat — the
+# PLURAL of RUN_CUTSCENE: the whole 44-file DMS corpus, each cutscene
+# booted on its AUTHORED room). The DMS -> room mapping is DERIVED here,
+# at package time, by the rule that proved OPEN.DMS -> THRFF03 (W93-D:
+# the DMS camera-track POSITION extent -> the 40 m cell -> the room whose
+# name encodes the cell; the area tag from the cutscene's overlay binding
+# in tools/room_cutscene_table.json + tools/room_env_table.json). The
+# derived rooms are STAGED into the zip's input/ so the corpus is actually
+# testable from the package; a room whose GLB is missing degrades at BOTH
+# ends (stage: not copied + a note; run: the launcher lists the cutscene
+# as '(room GLB not in this package)' and skips it — NO error, NO crash). ---
+CUTSCENE_MAP="$TMP/cutscene_map.txt"
+if python3 - "$ROOT" > "$CUTSCENE_MAP" <<'PY'
+import collections, json, math, os, struct, sys
+root = sys.argv[1]
+anim = os.path.join(root, 'input', 'anim')
+try:
+    cut = json.load(open(os.path.join(root, 'tools', 'room_cutscene_table.json')))
+    env = json.load(open(os.path.join(root, 'tools', 'room_env_table.json')))
+except Exception:
+    sys.exit(1)
+if not os.path.isdir(anim):
+    sys.exit(1)
+# overlay -> the dominant area tag of its bound rooms (room_env_table)
+ov_tags = collections.defaultdict(collections.Counter)
+for room, row in env.items():
+    if isinstance(row, dict) and 'overlay' in row and len(room) >= 6:
+        ov_tags[row['overlay']][room[:-4]] += 1
+# DMS -> overlay (tools/room_cutscene_table.json; first row wins — the boot site)
+dms_ov = {}
+for ov, rows in cut.get('overlays', {}).items():
+    for row in rows:
+        key = str(row.get('dms', '')).upper()
+        if key.endswith('.DMS'):
+            key = key[:-4]          # the map + launchers key on the bare name
+        dms_ov.setdefault(key, ov)
+# the rooms that actually exist (the env census + any staged GLB corpus)
+real = set(env.keys())
+for d in ('glbs_all', 'glbs'):
+    p = os.path.join(root, d)
+    if os.path.isdir(p):
+        real |= {f[:-4] for f in os.listdir(p) if f.endswith('.glb')}
+for f in sorted(os.listdir(anim)):
+    name = f.upper()
+    if not name.endswith('.DMS'):
+        continue
+    name = name[:-4]
+    ov = dms_ov.get(name)
+    tags = ov_tags.get(ov)
+    if not ov or not tags:
+        continue          # not a tabled cutscene — no authored room on record
+    try:
+        d = open(os.path.join(anim, f), 'rb').read()
+        ox, oy, oz = struct.unpack_from('<iii', d, 12)      # s_DmsHeader.origin
+        k, = struct.unpack_from('<h', d, 28)                # cameraEntry.kfCount
+        ko, = struct.unpack_from('<I', d, 40)               # cameraEntry.kfOffset
+        xs, zs = [], []
+        for i in range(k):                                  # 8 x Q8 fields/row
+            kf = struct.unpack_from('<8h', d, ko + 16 * i)
+            xs.append((kf[0] + ox) / 256.0)                # pos x, Q8 -> m
+            zs.append((kf[2] + oz) / 256.0)                # pos z, Q8 -> m
+    except Exception:
+        continue
+    # the W93-D cell law: the midpoint of the camera POSITION extent,
+# 40 m per cell (terrain.h CHUNK_SIZE; world_map.c ConvertHexToS8)
+    cx = math.floor((min(xs) + max(xs)) / 2 / 40.0)
+    cz = math.floor((min(zs) + max(zs)) / 2 / 40.0)
+    tag = tags.most_common(1)[0][0]
+    room = '%s%02X%02X' % (tag, cx & 0xFF, cz & 0xFF)
+    if room not in real:
+        continue          # not a room the game/census knows — degrade
+    print(name, room)
+PY
+then
+    :
+else
+    echo "package_release.sh: cutscene-map derivation failed — RUN_CUTSCENES degrades to 'authored room unknown'" >&2
+    : > "$CUTSCENE_MAP"
+fi
+# stage the corpus's authored rooms (guarded, exactly the THRFF03 class:
+# a missing GLB is SKIPPED with a note, the launcher degrades at run time)
+for room in $(sed -n 's/^\S* //p' "$CUTSCENE_MAP" | sort -u); do
+    [ -n "$room" ] || continue
+    [ -f "$TMP/input/$room.glb" ] && continue
+    if [ -f "$ROOT/glbs_all/$room.glb" ]; then
+        install -m 644 "$ROOT/glbs_all/$room.glb" "$TMP/input/"
+    elif [ -f "$ROOT/glbs/$room.glb" ]; then
+        install -m 644 "$ROOT/glbs/$room.glb" "$TMP/input/"
+    else
+        echo "package_release.sh: $room.glb (a cutscene corpus authored room) not found — RUN_CUTSCENES lists its cutscene(s) as '(room GLB not in this package)'" >&2
+    fi
+done
 
 # --- the engine ---
 if [ "$LINUX_BIN" = "NONE" ] || [ ! -f "$LINUX_BIN" ]; then
@@ -329,6 +434,239 @@ fog_poc.exe --glb input\THRFF03.glb --cutscene-mode OPEN --input input --shot t=
 EOF
 }
 
+# W102: the CORPUS launchers (the PLURAL of RUN_CUTSCENE) — RUN_CUTSCENES.sh
+# + RUN_CUTSCENES.bat. The DMS -> authored-room case/if tables are generated
+# from $CUTSCENE_MAP (derived above); the RUNTIME room check degrades a
+# cutscene whose room GLB is not in the package to a printed note + skip
+# (NO error, NO crash — the 'all' run keeps going). Every engine reference is
+# literally `./fog_poc ` (trailing space) so the win zip's Git-Bash sed
+# rewrite s|\./fog_poc |./fog_poc.exe |g catches ALL of them.
+write_run_cutscenes_sh() {
+cat > "$TMP/RUN_CUTSCENES.sh" <<'EOF'
+#!/bin/sh
+# One-click: the WHOLE cutscene corpus — the 44 .DMS files, each booted on
+# its AUTHORED room (the DMS camera-track position extent -> the 40 m cell
+# -> the room whose name encodes the cell — the W93-D rule that proved
+# OPEN.DMS -> THRFF03; derived from tools/room_cutscene_table.json at
+# package time).
+#   ./RUN_CUTSCENES.sh            interactive menu (pick by number or name)
+#   ./RUN_CUTSCENES.sh OPEN       boot one cutscene directly by name
+#   ./RUN_CUTSCENES.sh all        play every staged cutscene in order
+#   ./RUN_CUTSCENES.sh --test     deterministic self-test (CI): OPEN on
+#                                 THRFF03 -> shots/SELFTEST_CUTSCENES.png
+# In-session keys: Z disarms/re-arms, Tab opens the scene browser,
+# Left/Right scrub 1 s, Up/Down rate, SPACE pause, ESC quits a scene
+# (the 'all' run advances to the next one).
+cd "$(dirname "$0")"
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+    echo "usage: RUN_CUTSCENES.sh [NAME | all | --test]"
+    echo "  (no argument: the interactive corpus menu — number or name)"
+    exit 0
+fi
+if [ ! -x ./fog_poc ]; then
+    echo "RUN_CUTSCENES: ./fog_poc not found (run from the extracted zip root)" >&2
+    exit 0
+fi
+if [ "${1:-}" = "--test" ]; then
+    exec ./fog_poc --glb input/THRFF03.glb --cutscene-mode OPEN --input input \
+        --shot t=4,file=SELFTEST_CUTSCENES.png
+fi
+
+# the corpus: every staged input/anim/*.DMS (the release ships all 44)
+CUTSCENES=""
+for f in input/anim/*.DMS; do
+    [ -f "$f" ] || continue
+    n=${f##*/}
+    CUTSCENES="$CUTSCENES ${n%.DMS}"
+done
+
+# the authored room of a cutscene (empty = not on record; a room whose GLB
+# is absent from the package is reported and skipped at run time)
+room_of() {
+    case "$1" in
+EOF
+    while read -r dms room; do
+        [ -n "$dms" ] || continue
+        printf '    %s) echo %s ;;\n' "$dms" "$room" >> "$TMP/RUN_CUTSCENES.sh"
+    done < "$CUTSCENE_MAP"
+cat >> "$TMP/RUN_CUTSCENES.sh" <<'EOF'
+    esac
+}
+
+run_one() {
+    room=$(room_of "$1")
+    if [ -z "$room" ]; then
+        echo "RUN_CUTSCENES: $1 — authored room not on record (skipped; Tab can still arm it on any booted room)"
+        return 0
+    fi
+    if [ ! -f "input/$room.glb" ]; then
+        echo "RUN_CUTSCENES: $1 — room GLB not in this package ($room) — skipped"
+        return 0
+    fi
+    echo "=== $1 on its authored room $room ==="
+    ./fog_poc --glb "input/$room.glb" --cutscene-mode "$1" --input input
+}
+
+sel="${1:-}"
+if [ -z "$sel" ]; then
+    n_total=0
+    for n in $CUTSCENES; do n_total=$((n_total+1)); done
+    echo "Silent Hill 1 PoC — the cutscene corpus ($n_total file(s), each on its authored room)"
+    i=0
+    for n in $CUTSCENES; do
+        i=$((i+1))
+        room=$(room_of "$n")
+        if [ -z "$room" ]; then
+            printf '  %2d) %-12s (authored room unknown)\n' "$i" "$n"
+        elif [ -f "input/$room.glb" ]; then
+            printf '  %2d) %-12s (room %s)\n' "$i" "$n" "$room"
+        else
+            printf '  %2d) %-12s (room GLB not in this package: %s)\n' "$i" "$n" "$room"
+        fi
+    done
+    echo "   a) ALL — play every staged cutscene in order"
+    echo "   q) quit"
+    printf 'Pick a cutscene (number or name): '
+    read sel || { echo; exit 0; }
+fi
+sel=$(printf '%s' "$sel" | tr '[:lower:]' '[:upper:]')
+[ -n "$sel" ] || exit 0
+[ "$sel" = "Q" ] && exit 0
+if [ "$sel" = "A" ] || [ "$sel" = "ALL" ]; then
+    for n in $CUTSCENES; do
+        run_one "$n"
+    done
+    exit 0
+fi
+picked=""
+case "$sel" in
+*[!0-9]*)
+    for n in $CUTSCENES; do
+        u=$(printf '%s' "$n" | tr '[:lower:]' '[:upper:]')
+        [ "$u" = "$sel" ] && { picked="$n"; break; }
+    done
+    ;;
+*)
+    i=0
+    for n in $CUTSCENES; do
+        i=$((i+1))
+        [ "$i" = "$sel" ] && { picked="$n"; break; }
+    done
+    ;;
+esac
+if [ -z "$picked" ]; then
+    echo "RUN_CUTSCENES: '$sel' is not a cutscene in this package (see the menu: ./RUN_CUTSCENES.sh)" >&2
+    exit 0
+fi
+run_one "$picked"
+EOF
+chmod 755 "$TMP/RUN_CUTSCENES.sh"
+}
+write_run_cutscenes_bat() {
+cat > "$TMP/RUN_CUTSCENES.bat" <<'EOF'
+@echo off
+rem One-click: the WHOLE cutscene corpus — the 44 .DMS files, each booted
+rem on its AUTHORED room (the camera-track cell -> the room name; the rule
+rem that proved OPEN.DMS -> THRFF03).
+rem   RUN_CUTSCENES.bat            interactive menu (number or name)
+rem   RUN_CUTSCENES.bat OPEN       boot one cutscene directly by name
+rem   RUN_CUTSCENES.bat all        play every staged cutscene in order
+rem   RUN_CUTSCENES.bat --test     deterministic self-test (OPEN on THRFF03)
+rem In-session keys: Z disarm/re-arm, Tab scene browser, Left/Right scrub,
+rem Up/Down rate, SPACE pause, ESC quits a scene ('all' advances).
+cd /d "%~dp0"
+setlocal enabledelayedexpansion
+if /i "%~1"=="--test" goto test
+if /i "%~1"=="--help" goto help
+if /i "%~1"=="-h" goto help
+if not exist "input\anim\*.DMS" (
+    echo RUN_CUTSCENES: no .DMS files in input\anim ^(nothing to play^)
+    exit /b 0
+)
+set "SEL=%~1"
+if not "%~1"=="" goto resolve
+
+:menu
+set "IDX=0"
+echo Silent Hill 1 PoC - the cutscene corpus (each .DMS on its authored room)
+for %%F in ("input\anim\*.DMS") do (
+    set /a IDX+=1
+    call :roomof %%~nF
+    if exist "input\!ROOM!.glb" (
+        echo   !IDX!^) %%~nF  (room !ROOM!)
+    ) else if not "!ROOM!"=="" (
+        echo   !IDX!^) %%~nF  (room GLB not in this package: !ROOM!)
+    ) else (
+        echo   !IDX!^) %%~nF  (authored room unknown)
+    )
+)
+echo   a^) ALL - play every staged cutscene in order
+echo   q^) quit
+set "SEL="
+set /p SEL=Pick a cutscene (number or name): 
+if not defined SEL exit /b 0
+
+:resolve
+if /i "!SEL!"=="a" goto all
+if /i "!SEL!"=="all" goto all
+if /i "!SEL!"=="q" exit /b 0
+set "PICK="
+set "IDX=0"
+for %%F in ("input\anim\*.DMS") do (
+    set /a IDX+=1
+    if /i "!SEL!"=="%%~nF" set "PICK=%%~nF"
+    if "!SEL!"=="!IDX!" set "PICK=%%~nF"
+)
+if not defined PICK (
+    echo RUN_CUTSCENES: '!SEL!' is not a cutscene in this package
+    exit /b 0
+)
+call :run !PICK!
+exit /b 0
+
+:all
+for %%F in ("input\anim\*.DMS") do call :run %%~nF
+exit /b 0
+
+:run
+call :roomof %~1
+if "!ROOM!"=="" (
+    echo RUN_CUTSCENES: %~1 - authored room not on record ^(skipped^)
+    goto :eof
+)
+if not exist "input\!ROOM!.glb" (
+    echo RUN_CUTSCENES: %~1 - room GLB not in this package ^(!ROOM!^) - skipped
+    goto :eof
+)
+echo === %~1 on its authored room !ROOM! ===
+fog_poc.exe --glb "input\!ROOM!.glb" --cutscene-mode %~1 --input input
+goto :eof
+
+:roomof
+set "ROOM="
+EOF
+    while read -r dms room; do
+        [ -n "$dms" ] || continue
+        printf 'if /i "%%~1"=="%s" set "ROOM=%s"\n' "$dms" "$room" >> "$TMP/RUN_CUTSCENES.bat"
+    done < "$CUTSCENE_MAP"
+cat >> "$TMP/RUN_CUTSCENES.bat" <<'EOF'
+goto :eof
+
+:test
+if not exist "input\THRFF03.glb" (
+    echo RUN_CUTSCENES: input\THRFF03.glb ^(the --test authored room^) not found
+    exit /b 0
+)
+fog_poc.exe --glb input\THRFF03.glb --cutscene-mode OPEN --input input --shot t=4,file=SELFTEST_CUTSCENES.png
+exit /b 0
+
+:help
+echo usage: RUN_CUTSCENES.bat [NAME ^| all ^| --test]
+echo   (no argument: the interactive corpus menu - number or name)
+exit /b 0
+EOF
+}
+
 cat > "$TMP/README.txt" <<'EOF'
 Silent Hill 1 PoC — one-click test build (see TESTING.md).
   Linux/macOS :  ./RUN_THR.sh        (street demo)   ./RUN_HP0003.sh
@@ -338,13 +676,16 @@ Silent Hill 1 PoC — one-click test build (see TESTING.md).
                  ./RUN_CUTSCENE.sh  (the OPENING cutscene — Harry walks,
                  the letterbox frame, the camera track; Z disarms, Tab
                  browses the 44 staged scenes, Left/Right scrub)
+                 ./RUN_CUTSCENES.sh (the WHOLE 44-file cutscene corpus,
+                 each .DMS booted on its authored room — the interactive
+                 menu, a direct NAME, or 'all' for the sequential run)
   Windows     :  RUN_THR.bat                          RUN_HP0003.bat
                  RUN_SU0203.bat    RUN_DRU0100.bat    RUN_SPU0401.bat
-                 RUN_CUTSCENE.bat
+                 RUN_CUTSCENE.bat  RUN_CUTSCENES.bat
 Deterministic self-test (renders a PNG, no window):
   ./RUN_THR.sh --test ; ./RUN_HP0003.sh --test ; ./RUN_SU0203.sh --test
   ./RUN_DRU0100.sh --test ; ./RUN_SPU0401.sh --test
-  ./RUN_CUTSCENE.sh --test
+  ./RUN_CUTSCENE.sh --test ; ./RUN_CUTSCENES.sh --test
 This project is 100% AI Slop / Vibe Coded and is non-commercial.
 CODE is GPL; included assets are NOT — they are copyrighted by Konami,
 non-commercial use only. See ACKNOWLEDGEMENTS.md.
@@ -360,8 +701,10 @@ write_run_fan_sh
 write_run_dr_sh
 write_run_tv_sh
 write_run_cutscene_sh
+write_run_cutscenes_sh
 write_run_bats
 write_run_cutscene_bat
+write_run_cutscenes_bat
 
 # --- the Linux zip (sh runners + binary + docs; .bat dropped) ---
 if [ "$LINUX_BIN" != "NONE" ] && [ -f "$LINUX_BIN" ]; then
@@ -369,10 +712,13 @@ if [ "$LINUX_BIN" != "NONE" ] && [ -f "$LINUX_BIN" ]; then
     ( cd "$TMP" && zip -q -r "$OUT/sh1x-poc-$TAG-linux.zip" \
         README.txt TESTING.md ACKNOWLEDGEMENTS.md TOOLS.md \
         RUN_THR.sh RUN_HP0003.sh RUN_SU0203.sh RUN_DRU0100.sh RUN_SPU0401.sh \
-        RUN_CUTSCENE.sh \
+        RUN_CUTSCENE.sh RUN_CUTSCENES.sh \
         RUN_ANIMS.sh ANIMS.md glbs_anim glbs_chara \
         fog_poc input )
 fi
+# RUN_CUTSCENES.sh is deliberately NOT removed here — the win zip step
+# below rewrites ITSELF (the .exe sed) instead of re-catting it, so the
+# linux-zip copy must survive until then.
 rm -f "$TMP/RUN_THR.sh" "$TMP/RUN_HP0003.sh" "$TMP/RUN_SU0203.sh" \
       "$TMP/RUN_DRU0100.sh" "$TMP/RUN_SPU0401.sh" "$TMP/RUN_CUTSCENE.sh"
 
@@ -451,12 +797,24 @@ fi
 exec ./fog_poc.exe --glb input/THRFF03.glb --cutscene-mode OPEN --input input
 EOF
     chmod 755 "$TMP/RUN_CUTSCENE.sh"
+    # W102: the win zip's RUN_CUTSCENES.sh (Git-Bash/WSL) — the .exe sed
+    # rewrite, the RUN_ANIMS treatment (every engine reference in the
+    # generated launcher is literally `./fog_poc ` with a trailing space,
+    # so the one sed catches them all; guarded so a missing staged copy
+    # degrades to 'not shipped' instead of an empty runner — the W99
+    # lesson — though write_run_cutscenes_sh() always creates it).
+    if [ -f "$TMP/RUN_CUTSCENES.sh" ]; then
+        sed 's|\./fog_poc |./fog_poc.exe |g' "$TMP/RUN_CUTSCENES.sh" \
+            > "$TMP/RUN_CUTSCENES.exe.sh"
+        mv "$TMP/RUN_CUTSCENES.exe.sh" "$TMP/RUN_CUTSCENES.sh"
+        chmod 755 "$TMP/RUN_CUTSCENES.sh"
+    fi
     ( cd "$TMP" && zip -q -r "$OUT/sh1x-poc-$TAG-win.zip" \
         README.txt TESTING.md ACKNOWLEDGEMENTS.md TOOLS.md \
         RUN_THR.bat RUN_HP0003.bat RUN_SU0203.bat RUN_DRU0100.bat RUN_SPU0401.bat \
-        RUN_CUTSCENE.bat \
+        RUN_CUTSCENE.bat RUN_CUTSCENES.bat \
         RUN_THR.sh RUN_HP0003.sh RUN_SU0203.sh RUN_DRU0100.sh RUN_SPU0401.sh \
-        RUN_CUTSCENE.sh \
+        RUN_CUTSCENE.sh RUN_CUTSCENES.sh \
         RUN_ANIMS.bat RUN_ANIMS.sh ANIMS.md glbs_anim glbs_chara \
         fog_poc.exe input )
 fi
