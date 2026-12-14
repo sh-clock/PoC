@@ -85,7 +85,7 @@ already-shipped rooms.
 ## 3. mapLink COVERAGE (the neighbor-IPD cliff)
 
 `SH1X.mapLink.neighbors` is built from the INPUT-DIR ROSTER (all 493 IPD
-stems — `ipd2gltf.py:10161` `input_room_names`, `_room_maplink` :3399): the
+stems — `ipd2gltf.py:10437` `input_room_names`, `_room_maplink` :3645): the
 full-corpus input gives every room its maximal neighbor list. A neighbor
 cell counts as a MAPLINK GAP when the adjacent grid cell `(chunkX+dx,
 chunkZ+dz)` (same map tag, 8-neighborhood) has NO `.IPD` in the rip —

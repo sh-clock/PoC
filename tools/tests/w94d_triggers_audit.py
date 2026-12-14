@@ -15,7 +15,7 @@ map_data_table.json read by the derivation side), then compared against:
         room_env_table.overlay == the GLB mapData.overlay)
   (C) the ENGINE's own boot parse         — fog_poc <room>.glb --benchmark 1
         prints "mapData: <ov> [<tag>] N pts, M ct, K ev, S spawns (I inst),
-        Z zones" (sh1_main.c:3868-3871); every room's line is checked
+        Z zones" (sh1_main.c:4156-4159); every room's line is checked
   (D) the ENGINE's numeric consumption     — the packed forms the engine
         builds (sh1x_ct_pack / the s_EventData w8/w4 words / the map point
         @4 u32 / Q8_ANGLE / the q11_4 zones; src/sh1_mapdata.c) mirrored in
@@ -826,7 +826,7 @@ def audit_glbs(poc, table, der, sz_tables, sz_binding):
 
 def audit_engine_boot(poc, rooms, der, sz_tables, sz_binding):
     """(C) the ENGINE's own parse — fog_poc <room>.glb --benchmark 1
-    prints its mapData boot line (sh1_main.c:3868-3871); every room's
+    prints its mapData boot line (sh1_main.c:4156-4159); every room's
     line is compared with the derivation (overlay, tag, pts, ct, ev,
     spawns, inst, zones — inst = the live slots: flags != 0,
     npc_main.c:102)."""

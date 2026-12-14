@@ -183,7 +183,7 @@ running renderer.
 | Path | What it is |
 |---|---|
 | `src/fog_poc.c` | the engine — the unity-build stub: the single C99 translation unit that `#include`s the `sh1_*.c` components |
-| `src/sh1_*.c` | the 34 engine components (the W66 core separation of the former monolith) |
+| `src/sh1_*.c` | the 37 engine components in fog_poc.c's unity build (the W66 core separation of the former monolith; the 38th file, `sh1_drool.c`, is the committed-but-unwired W99-c fleet artifact — its blit wiring is the W100 remain) |
 | `src/*.h` | embedded engine data (snow/rain TIM sprites, font, sine table) |
 | `input/` | sample base rip files (IPD/TIM/PLM) + camdat tracks the converter turns into the shipped GLBs |
 | `tools/` | `ipd2gltf.py`, `camtrack.html` + asset-prep utilities |

@@ -16,7 +16,7 @@
  *      port without the cam argument ticked rides the engine freezes
  *      (APUFFFE diverged by up to 7.9 m).
  *   3. v39: sh1x_waterfall_tick runs next to every FIRED tick
- *      (sh1_main.c:5419 window path / :5650 shot path) and draws from the SHARED rng seed when the cam
+ *      (sh1_preview.c:326 window path / sh1_main.c:6029 shot path) and draws from the SHARED rng seed when the cam
  *      is in the stream's chunk — skipping it desynced every other RNG
  *      consumer in waterfall rooms (SUFE00 doorRattle, SU0203 spinRng).
  * Runs from anywhere; defaults resolve inside THIS repo checkout.
@@ -29,7 +29,7 @@
  *      glb_walk_node item build (per-primitive items, node names, node
  *      extras animInst, composed world matrices, vertex centroids),
  *   3. replicates the ENGINE'S deterministic-shot tick discipline exactly
- *      (src/sh1_main.c:5605-5653): M = floor(t*30) real dt=1/30 ticks,
+ *      (src/sh1_main.c:5984-6032): M = floor(t*30) real dt=1/30 ticks,
  *      post-advance, + ONE final dt=0 hold call,
  *   4. compares, per room: [animstate] cur/fanAng/master/pend/vel/rawVy,
  *      [animbind] (item->anim assignment), APPLY rotQ12/t per item, the
@@ -72,7 +72,7 @@ function ensureCamdat() {
 }
 
 /* regenerate a missing reference log by RUNNING THE ENGINE (the shot path,
- * src/sh1_main.c:5550-5700: whole 1/30 ticks from t=0 + the final render that
+ * src/sh1_main.c:5929-6079: whole 1/30 ticks from t=0 + the final render that
  * prints [animstate]/[animbind]/APPLY/RWDBG/TVDBG to stderr)
  *
  * W93-primary: the STALE-REF GUARD. The logs used to be reused whenever
@@ -219,14 +219,14 @@ function readGlb(file) {
         const uv = accView(attrs.TEXCOORD_0);
         if (pv.acc.componentType !== 5126) continue;
         if (pv.acc.count !== uv.acc.count) continue;
-        /* vertex centroid (src/sh1_render.c:2008-2013) */
+        /* vertex centroid (src/sh1_render.c:2048-2053) */
         let cx = 0, cy = 0, cz = 0;
         const n = pv.acc.count;
         for (let i = 0; i < n; i++) {
           cx += accGet(pv, i, 0); cy += accGet(pv, i, 1); cz += accGet(pv, i, 2);
         }
         cx /= n; cy /= n; cz /= n;
-        /* M * c (src/sh1_render.c:2014-2020) */
+        /* M * c (src/sh1_render.c:2054-2063) */
         const wx = world[0] * cx + world[4] * cy + world[8] * cz + world[12];
         const wy = world[1] * cx + world[5] * cy + world[9] * cz + world[13];
         const wz = world[2] * cx + world[6] * cy + world[10] * cz + world[14];
@@ -296,7 +296,7 @@ function testRoom(room, t) {
   ensureRef(room, t);
   const ref = parseRef(fs.readFileSync(path.join(REF, room + '_t' + t + '.log'), 'utf8'));
   const glb = readGlb(path.join(ROOMS, room + '.glb'));
-  /* the engine's DETERMINISTIC-SHOT order (src/sh1_main.c:5605-5653): the tick
+  /* the engine's DETERMINISTIC-SHOT order (src/sh1_main.c:5984-6032): the tick
    * sequence runs FIRST; sh1x_anims_bind fires inside the first
    * render_frame's sh1x_anims_draw_apply — i.e. AFTER all the ticks (the
    * gravityScatter seeding therefore happens post-ticks in this path; the
@@ -331,15 +331,15 @@ function testRoom(room, t) {
   for (let i = 0; i < M; i++) {
     D.sh1xDriverTick(S, 1 / 30, HARNESS_CAM); afterCall(1 / 30);
     /* v39: the engine calls sh1x_waterfall_tick next to every FIRED tick
-     * (sh1_main.c:5419 window path / :5650 shot path) — it draws from the
+     * (sh1_preview.c:326 window path / sh1_main.c:6029 shot path) — it draws from the
      * SHARED rng seed when the cam is in the stream's chunk (the WFDBG in=1
      * case), so skipping it here desynced every other RNG consumer in
      * waterfall rooms (SUFE00/SU0203). The hold call (dt=0) does NOT run it
-     * (sh1_main.c:5655-5667 — the post-loop hold block). */
+     * (sh1_main.c:6032-6046 — the post-loop hold block). */
     D.sh1xWaterfallTick(S, HARNESS_CAM, (i + 1) / 30);
   }
   D.sh1xDriverTick(S, 0.0, HARNESS_CAM); afterCall(0.0);
-  D.sh1xDriverBind(S, glb.items);   /* src/sh1_render.c:2581 — bind at the first render */
+  D.sh1xDriverBind(S, glb.items);   /* src/sh1_render.c:2621 — bind at the first render */
 
   /* the bind check: the engine's item->anim assignment (order-sensitive) */
   if (ref.bind.length !== glb.items.filter(i => i.animIdx >= 0).length) {

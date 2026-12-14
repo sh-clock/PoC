@@ -66,7 +66,7 @@ so on NTSC the projection distance always EQUALS the raster height →
 vertical FOV = `2*atan(112/224)` = **53.1301°** (the game's own half-fov
 math: `ratan2(gsScreenHeight/2, geom_screen_dist)`, vc_main.c:1823;
 the PoC `fovDeg` is a three.js-style vertical FOV on the same 320x224
-raster — sh1_math.c:198 `mat4_perspective(fovYDeg, …)`).
+raster — sh1_math.c:210 `mat4_perspective(fovYDeg, …)`).
 
 **Validated** on the water reference 16-09-32: Harry at GLB (49.2, 0, 50)
 facing the beam landing → the game camera eye (53.0, 4.3, 53.2) watch
@@ -148,7 +148,7 @@ direction (effects.c:493-571: Default = light weight 0, Custom = the
 dynamic flashlight, Preset1-4 = fixed (-20°, 195/-75/15/105°) rotations).
 `camera_roads.py` prints it with every camera spec so the lens-flare port
 (the PoC/camtrack lens systems — the PoC's `--lensflare N` IS this enum,
-0..5, sh1_main.c:2391-2405) can be driven by the game's own data instead of
+0..5, sh1_main.c:2598-2612) can be driven by the game's own data instead of
 hand-tuning.
 
 ## 5. W70 — the EXTRAs pipeline (the fixed angles IN the GLBs + all four programs)
