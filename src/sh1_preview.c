@@ -78,7 +78,7 @@ typedef struct {
  * vcExecCamera once with Harry resolved from the track pose / the static
  * --vcam-harry spot and returns the new pose.                      */
 int vcam_held(Sh1Vcam *V, CamPose *cp);
-CamPose vcam_tick(Sh1Vcam *V, const CamTrack *track, double t);
+CamPose vcam_tick(Sh1Vcam *V, const CamTrack *track, double t, double stepSec);
 Sh1Vcam *vcam_global(void);
 int vcam_lens_flare(Sh1Vcam *V);   /* Vc_LensFlareTypeGet() of the last tick */
 
@@ -258,7 +258,11 @@ static CamPose live_advance(LiveApp *A, double dt) {
          * like the engine (Gfx_EffectsUpdate reads the active view). The
          * off path is untouched — bit-identical to the pre-W82 engine. */
         if (A->vcam) {
-            cp = vcam_tick(A->vcam, A->track, A->play.t);
+            /* W103-C: stepT is THIS tick's step — the nominal whole tick or
+             * the 2-tick stall frame — feeding the engine's own g_DeltaTime
+             * law (vcam_set_step_dt): the stall frame's camera runs dt 273
+             * exactly like the particle path (the v43 E-09-4 discipline)  */
+            cp = vcam_tick(A->vcam, A->track, A->play.t, stepT);
             if (A->vcamFlareFollow) A->env.lensFlareType = vcam_lens_flare(A->vcam);
         } else if (A->zoneFlareFollow) {
             /* W94-E: the zone-driven default — the verbatim zone resolve
