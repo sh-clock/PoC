@@ -10063,3 +10063,46 @@ law), bars 16 throughout.
    + the variable g_DeltaTime).
 6. The KDT BGM's dynamic-layer laws (the bgmEvent runtime song switching — data-only in
    the extras today, the verbatim law recorded).
+
+---
+
+# SESSION W102-A1 — THE WATER FAMILY LOGIC AUDIT (the drool render wiring landed + the acid landing truth)
+
+## W102-A1 — THE DROOL RENDER WIRING (THE REMAINS #2/#5 CLOSED) + THE AUDIT
+The full read of the four family modules (sh1_water.c 4515 / sh1_acid.c 502 /
+sh1_drool.c 651 / sh1_glass.c 573 lines) against the decomp ground truth
+(particles/drool.c, acid.c, water.c, map5_s00.c, split_head.c read in full)
++ the six extractors re-run for provenance. THE REMAINS #2 (W99-c/W100) was
+TRUE: the module + EF.TIM + the scene binding were committed, the render
+emit was NOT — implemented as A1-F2 (sh1x_drool_fx_collect in sh1_water.c,
+fire-blit sheets 4/5, the CLI/lives/reset wiring; the three prim forms
+verified VERBATIM vs drool.c:85-129/:179-358/:434-519 incl. the strand's
+draw-flag dispatch — drool.c frees BOTH slots BEFORE the emit :431-432).
+- A1-F1: the stand-in strand's endpoints are Q8 (split_head.c:1744-1746
+  'droolPos[0].vx = Q12_TO_Q8(bonePos.vx)', stored RAW drool.c:395-401) —
+  the old form fed the origin Q12 unconverted (16x).
+- A1-F3/F6: there is NO SH1X.droolTex contract (no ipd2gltf emitter, no
+  parser) — the generated header + the extractor template still claimed an
+  override; corrected + the header regenerated (data byte-identical).
+- A1-F4: the Makefile header-prereq list missed acid/smoke/bld_ripple/drool.
+- A1-F5: the ACID landing test is STRICT — acid.c:204 'surface.floorHeight
+  < vy_8' with the floor-plane stand-in is vy > 0; the PoC's >= landed a
+  glob resting exactly ON the plane one tick early (the drool twin was
+  already strict).
+- A1-F7: the F2 comment's 'no corpus room carries two particle families'
+  was WRONG for MAP1_S05 — fire.c + drool.c share the one overlay + buffer
+  (map1_s05.c:61/:63, header func_60-68 vs func_6C-78); the fixed
+  fire->drool collect order is the documented approximation on OT ties.
+THE BATTERY (this session): make -B 0 warnings; SU00FF (MAP1_S05, the Split
+Head arena): --drool vs --no-drool renders DIFFER, FOGPOC_DROOLDBG proves
+drop + splat + strand emits (sane uv rows/buckets); drool renders
+byte-identical across the doc edits; the staged MAP4_S03 acid renders
+byte-identical across A1-F5 (the corner is measure-zero on the staged
+config); THRF9FD t=1/5 byte-identical. Extractors: dr_wave + bld_ripple
+regenerate BYTE-IDENTICALLY from input/; acid/drool identical modulo the
+provenance path string; WATER/GLASS TIMs not local (the documented CDN
+provenance). THE EXTRAs PATH (aim 1): waterTex/waterRefract/waterLive/
+waterAdd/fireTex/glassTex/acidTex/smokeTex all emitted+consumed;
+waterFloor emitted+parsed RECORD-ONLY (the documented v44 state);
+droolTex correctly nonexistent (F3/F6); there is NO fxTex field anywhere
+(the A4 sibling note's name was stale — fireTex is the real field).
