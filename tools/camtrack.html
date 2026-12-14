@@ -9061,20 +9061,16 @@ function sh1xAudioSetRoom(name) {
    * the engine boots dry.                                                 */
   const env = rec.sh1xEnv;
   const g = sh1xBootRecipeGated(env);
-<<<<<<< HEAD
-  if (g) sh1xAudio.rainNow = g.boot >= 5;   /* recipes 5/6 = the rain class (E0CB0>>14 & 2) */
-  else sh1xAudio.rainNow = false;           /* field17 jint-default 0 -> recipe 0 -> no rain */
-=======
   /* V46 (B1-F4): the class test, not >= 5 — with the raw recipe flowing
    * (no Math.min(6) clamp) boot can be 7/8/9+, and the engine's
    * E0CB0>>14 & 2 rain class is set ONLY by recipes 5/6 (particle.c:
    * 3758-3808; every other recipe incl. the default zeros the bits). */
   if (g) sh1xAudio.rainNow = (g.boot === 5 || g.boot === 6);
-  else {
-    const compile = String((env && env.particleCompile) || '');
-    sh1xAudio.rainNow = compile === 'rain' || compile === 'snow+rain';
-  }
->>>>>>> origin/audit-v46/ct-scene-coercions
+  else sh1xAudio.rainNow = false;           /* B3-F6 stands: field17 jint-default 0
+                                            * -> recipe 0 -> no rain (the old
+                                            * particleCompile fallback armed rain
+                                            * for a compile-only env the engine
+                                            * boots dry) */
   const rows = sh1xAudioPlayableRows(rec);
   const n = rows.reduce((a, r) => a + r.voices.length, 0);
   if (n <= 0) return;         /* data-only at boot: nothing armed        */
