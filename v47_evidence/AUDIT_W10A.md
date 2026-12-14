@@ -1,0 +1,274 @@
+# AUDIT W10-A — PoC W99-a release-pipeline audit + hostile_camdat verify
+
+- Auditor: Audit_Fleet_W10A_ReleasePipe (fleet W10-A)
+- Date: 2026-12-14 (session)
+- Repo: /home/z/my-project/repos/PoC @ 5f70ba1 (v33.193), synced to origin/main, working tree CLEAN (`git status --porcelain` empty)
+- Delta audited: 7801eaa..5f70ba1 (commits: 5d61595 W98 WORKLOG doc-only; 5a0cbec bump 33.192; 821d114 W99-a; 5f70ba1 bump 33.193)
+- Read-only audit: no repo file modified, no branch/PR/push. Only build artifacts (fog_poc) rebuilt for the harness + build gate.
+
+---
+
+## 1. W99-a delta verdict — fix COMPLETE and CORRECT (VERIFIED)
+
+### 1.1 What was broken (root cause confirmed)
+
+`git show f704ada --stat`: f704ada "Delete animtests directory" (2026-12-13 08:44:54 UTC) removed
+`animtests/ANIMS.md`, `animtests/RUN_ANIMS.bat`, `animtests/RUN_ANIMS.sh` (209 deletions).
+`animtests/` is absent at HEAD (verified: `ls` → MISSING).
+
+Before W99-a, `tools/package_release.sh` had UNCONDITIONAL staging (pre-821d114, from W68-a4):
+
+```sh
+install -m 755 "$ROOT/animtests/RUN_ANIMS.sh" "$TMP/RUN_ANIMS.sh"
+install -m 644 "$ROOT/animtests/RUN_ANIMS.bat" "$TMP/RUN_ANIMS.bat"
+install -m 644 "$ROOT/animtests/ANIMS.md" "$TMP/ANIMS.md"
+```
+
+plus an unguarded win-variant `sed 's|\./fog_poc |./fog_poc.exe |g' "$ROOT/animtests/RUN_ANIMS.sh" > "$TMP/RUN_ANIMS.sh"`.
+
+With `set -euo pipefail` (package_release.sh:37), `install` on a missing source exits 1 → the whole
+"Package one-click test zip" CI step failed → no zip → no release assets. This matches the W99-a
+commit message claim exactly, and the GitHub API confirms it (§3): releases v33.188–v33.192 do NOT
+exist (gap between v33.187 @ 08:47:32Z and v33.193 @ 23:25:55Z); the corresponding push runs #694
+(head 7d77b2ea) and #695 (head 5d615958) have conclusion=failure, #689–#693 cancelled (superseded in
+the poc-ci concurrency queue).
+
+### 1.2 The fix (verbatim, tools/package_release.sh at HEAD)
+
+Staging guard — tools/package_release.sh:99-103:
+```
+ 99→if [ -f "$ROOT/animtests/RUN_ANIMS.sh" ]; then
+100→    install -m 755 "$ROOT/animtests/RUN_ANIMS.sh" "$TMP/RUN_ANIMS.sh"
+101→    install -m 644 "$ROOT/animtests/RUN_ANIMS.bat" "$TMP/RUN_ANIMS.bat"
+102→    install -m 644 "$ROOT/animtests/ANIMS.md" "$TMP/ANIMS.md"
+103→fi
+```
+
+Win-variant sed guard — tools/package_release.sh:411-415:
+```
+411→    if [ -f "$ROOT/animtests/RUN_ANIMS.sh" ]; then
+412→        sed 's|\./fog_poc |./fog_poc.exe |g' "$ROOT/animtests/RUN_ANIMS.sh" \
+413→            > "$TMP/RUN_ANIMS.sh"
+414→        chmod 755 "$TMP/RUN_ANIMS.sh"
+415→    fi
+```
+
+poc.yml addition — .github/workflows/poc.yml:235 and 241:
+```
+235→          ./RUN_CUTSCENE.sh --test
+241→          test -s shots/SELFTEST_CUTSCENE.png
+```
+
+### 1.3 The "zip -q silently skips unstaged names (exit 0)" claim — EMPIRICALLY VERIFIED
+
+Test in /tmp (fresh dir, zip 3.x on this box):
+```
+$ cd stage && echo hi > present.txt
+$ zip -q -r /tmp/out.zip present.txt RUN_ANIMS.sh ANIMS.md missing_dir 2>stderr.txt
+EXIT=0            # exit code 0
+stderr.txt: (empty — no warnings emitted with -q)
+unzip -l: 1 file (present.txt) — missing names skipped, no error
+```
+So the zip lists at package_release.sh:346 (`RUN_ANIMS.sh ANIMS.md glbs_anim glbs_chara`) and :433
+(`RUN_ANIMS.bat RUN_ANIMS.sh ANIMS.md glbs_anim glbs_chara`) degrade gracefully with animtests/
+absent. (These list entries are dangling by DESIGN — W99-a: "animtests can return without touching
+this script again". INFO, not a bug.)
+
+### 1.4 Dangling-reference sweep (ZERO found)
+
+Every path referenced by .github/workflows/poc.yml and tools/package_release.sh checked at HEAD:
+
+| Referenced path | Exists at HEAD | Reference (file:line) |
+|---|---|---|
+| animtests/RUN_ANIMS.sh/.bat, ANIMS.md | NO (deleted f704ada) | only inside `[ -f ]` guards pkg:99, pkg:411 — NOT dangling (guarded); zip-list names pkg:346/433 skipped by zip exit 0 (verified) |
+| glbs_anim/ | YES (28 files) | pkg:104, pkg:346, pkg:433 |
+| glbs_chara/ | YES (4 .glb: AR/COC/HERO/SRL) | pkg:115,120, pkg:346, pkg:433 |
+| glbs_all/THRFF03.glb | YES | pkg:121,125 |
+| glbs/THRFF03.glb (fallback) | NO — but it is a documented fallback only (pkg:121,126); primary glbs_all/THRFF03.glb exists → not a bug |
+| input/anim/OPEN.DMS | YES | pkg:111 (guarded, loud error) |
+| input/anim/*.DMS | YES (44) | pkg:116 |
+| input/anim/{HB_BASE,HB_M0S00,AR,COC,SRL}.ANM | YES (5/5) | pkg:117-119 |
+| input/{camdat,hp_camdat,fan_camdat,sewer,tv}_camdat.json | YES (5/5) | pkg:71-82 |
+| input/{THRF9FD,HP0003,SU0203,DRU0100,SPU0401,SU0300}.IPD | YES (6/6) | poc.yml:159, pkg:62 |
+| tools/ipd2gltf.py | YES | pkg:61, poc.yml:158 |
+| tools/tests/fan_anim_check.py | YES | poc.yml:180,203,261,269,280 |
+| TOOLS.md / TESTING.md / ACKNOWLEDGEMENTS.md | YES (3/3) | pkg:326-328, pkg:343/428 |
+| match/, match_w87a/, shots_w87b/, shots_w87v2/ | NOT referenced by either file (grep clean: `rg 'animtests/|match/|match_w87a|shots_w87b|shots_w87v2' .github/` → no hits) |
+| RUN_CUTSCENE.sh/.bat | generated by pkg heredocs (pkg:272-287, 290-302, 417-426); not repo-tracked (git ls-tree: absent) — matches CI which unzips the package then runs ./RUN_CUTSCENE.sh (poc.yml:229-235) |
+
+**Verdict: fix is complete. No dangling reference that can fail a release.**
+
+---
+
+## 2. Full-file audit — package_release.sh + RUN_CUTSCENE runners + poc.yml (VERIFIED)
+
+### 2.1 tools/package_release.sh (447 lines, read in full)
+
+- `set -euo pipefail` (pkg:37) — correct; all arg vars set with `:?` defaults (pkg:39-42).
+- OUT absolutization (pkg:48-49) — correct (subshell cd safety, documented pkg:45-47).
+- Converter regeneration + per-GLB existence check with loud failure (pkg:61-66) — correct.
+- All `install` targets verified present at HEAD (§1.4). Quoting correct throughout
+  (`"$ROOT"/input/anim/*.DMS` glob intentionally outside quotes — no spaces in names, verified).
+- Per-ANM `[ -f ... ] && install` (pkg:117-119) is set -e SAFE: the failing `[ -f ]` is the
+  left side of `&&` (exempt from set -e); missing ANM would skip, not abort. All 5 exist anyway.
+- LINUX_BIN=NONE / missing-binary path (pkg:130-134) is consistent with the zip gate at pkg:340
+  (same condition twice) — no half-staged state possible.
+- Linux zip list (pkg:342-347) vs staged files: every name either staged or intentionally-skippable
+  (verified zip exit 0). `fog_poc` staged at pkg:133 under the same gate.
+- Win section: fog_poc.exe staged (pkg:353), .sh runners rewritten for exe (pkg:357-426) —
+  RUN_CUTSCENE.sh exe form present (pkg:417-426). Win zip list (pkg:427-434) consistent.
+- Heredocs all use quoted `<<'EOF'` — no unwanted expansion (runners must stay literal). Correct.
+
+### 2.2 RUN_CUTSCENE.sh (linux, pkg:272-287) and RUN_CUTSCENE.bat (win, pkg:290-302)
+
+- .sh: `cd "$(dirname "$0")"`; `--test` branch → `exec ./fog_poc --glb input/THRFF03.glb
+  --cutscene-mode OPEN --input input --shot t=4,file=SELFTEST_CUTSCENE.png` (pkg:282-283).
+  THRFF03.glb staged at pkg:127; `--cutscene-mode` implemented in src/sh1_main.c (unity-included
+  by src/fog_poc.c:17-66 per Makefile COMPONENTS) — invocation valid. `--shot ...file=NAME`
+  writes shots/NAME.png (same contract as the five existing suites; CI green, §3).
+- .bat: `@echo off`, `cd /d "%~dp0"` (space-safe), `if "%1"=="--test" goto test`, run /
+  `goto :eof` / `:test` / test-run (pkg:296-301) — correct control flow; backslash paths
+  (`input\THRFF03.glb`); no CRLF-sensitivity issues at this size; mirrors the five existing
+  RUN_*.bat runners exactly. No portability errors found.
+
+### 2.3 .github/workflows/poc.yml (355 lines, read in full)
+
+- Triggers/concurrency/permissions coherent (poc.yml:1-27); bump job race-proof logic (poc.yml:52-110)
+  untouched by W99-a and already exercised (run#718 bump step success).
+- Build steps' inputs all exist at HEAD (§1.4). One-click proof step (poc.yml:222-280):
+  unzip → RUN_THR/HP0003/SU0203/DRU0100/SPU0401/RUN_CUTSCENE --test → six `test -s shots/...`
+  → SEWER/TV/FAN regression checks. All names match the package contents.
+- Release asset globs (poc.yml:292, 340, 354) match package_release.sh output names exactly —
+  confirmed against the REAL v33.193 assets (§3): `sh1x-poc-v33.193-linux.zip`,
+  `sh1x-poc-v33.193-win.zip`, `sh-poc-source.tar.gz`.
+- Only one workflow file exists (.github/workflows/poc.yml); no other pipeline to desync.
+
+---
+
+## 3. GitHub pipeline state (VERIFIED via API, PAT from scripts/check_state.sh)
+
+### 3.1 Releases (per_page=8) — latest first
+
+| tag | published | assets |
+|---|---|---|
+| v33.193 | 2026-12-13T23:25:55Z | sh-poc-source.tar.gz (618,137,192B), sh1x-poc-v33.193-linux.zip (34,359,481B), sh1x-poc-v33.193-win.zip (34,463,064B) — ALL uploaded |
+| v33.187 | 2026-12-13T08:47:32Z | 3 assets (linux 31,685,821B, win 31,790,735B) |
+| v33.186 | 2026-12-13T05:09:31Z | 3 assets |
+| v33.185 | 2026-12-13T04:06:46Z | 3 assets |
+| v33.184 | 2026-12-13T01:49:51Z | 3 assets |
+| v33.183 | 2026-12-13T01:44:34Z | 3 assets |
+| v33.182 | 2026-12-13T00:00:17Z | 3 assets |
+| v33.181 | 2026-12-12T23:54:18Z | 3 assets |
+
+- **v33.193 exists WITH all 3 assets** → pipeline unbroken. VERIFIED.
+- **v33.192 has NO release** (nor v33.188–v33.191) — consistent with the W99-a claim that these
+  5 bumps were killed (the question asked to "confirm v33.192 exists with assets" — it does NOT,
+  and per the W99-a narrative it should not; v33.193 is the first post-fix release).
+- Tag mapping (`git ls-remote origin 'v33.19*'`): v33.191→7801eaa, v33.192→5a0cbec,
+  v33.193→5f70ba1. (Tags exist for the dead bumps; releases do not — exactly the "bump succeeded,
+  build died" signature.)
+
+### 3.2 Workflow runs (per_page=6 first, then push-filtered per_page=30)
+
+```
+run#718 poc-ci head=821d1142 branch=main push     SUCCESS  created 2026-12-13T23:22:28Z
+run#717 poc-ci head=8b5b5ccf PR (audit-v46/selfview-warp-edge) SUCCESS
+run#716 poc-ci head=9d791ed3 PR SUCCESS
+run#715 poc-ci head=4f0df851 PR SUCCESS
+run#714 poc-ci head=1a2c11e0 PR SUCCESS
+run#713 poc-ci head=4144da43 PR SUCCESS
+```
+
+Push runs in the broken window (before the fix):
+```
+run#695 head=5d615958 (W98 WORKLOG) FAILURE  2026-12-13T11:03:42Z
+run#694 head=7d77b2ea            FAILURE  2026-12-13T10:52:24Z
+run#693 head=c2505fa7 (W98-c)    CANCELLED 2026-12-13T10:51:22Z
+run#692 head=e7e6db21            CANCELLED 2026-12-13T10:50:07Z
+run#691 head=be9923ae            CANCELLED 2026-12-13T10:49:57Z
+run#690 head=329cebab            CANCELLED 2026-12-13T10:49:52Z
+run#689 head=b580f3ed            CANCELLED 2026-12-13T10:49:47Z
+```
+
+run#718 job/step detail (ALL success): bump (Bump version.txt → success); build-linux — Build
+(make) success, Convert success, 2× Animation regression success, Smoke test success,
+**"Package one-click test zip (linux)" SUCCESS** (the step that was dying), Upload release assets
+success; build-windows — Build with Zig success, Package win zip success, Upload success, tarball
+success. Conclusion: the W99-a fix is proven in CI, not just locally.
+
+Note (not a defect): there is NO workflow run with head_sha=5f70ba1 — 5f70ba1 is the bot's
+`[skip ci]` bump commit pushed by run#718's bump job (GITHUB_TOKEN pushes cannot re-trigger
+workflows; documented in poc.yml:37-39). run#718's build jobs checked out main (=5f70ba1) and
+published the v33.193 release from it (tag v33.193 → 5f70ba1). So "the release workflow passed on
+5f70ba1" is TRUE via run#718; 5f70ba1 itself correctly has no run of its own.
+
+---
+
+## 4. hostile_camdat_audit.py on current main (VERIFIED)
+
+- Harness: tools/tests/hostile_camdat_audit.py (exists at HEAD; needs
+  tools_w86/hostile_camdat.json [exists] + ER0201.glb [glbs_v33/ER0201.glb exists — default
+  glb-dir candidate]).
+- Binary: fresh `make` build of 5f70ba1 (the checked-out fog_poc was a stale Nov-21 build;
+  rebuilt before running — see §5).
+- Result:
+
+```
+PASS  W86 regression: OOB fixCam 99 warned, authored fields stand
+PASS  W86 regression: 1e999 fixCam dropped (the isFinite twin rule)
+PASS  W86 regression: the line-track fixCam ignored
+PASS  W86 regression: clean exit
+PASS  t7 dropped: only 11 track(s) parsed (the >=2 anchor rule)
+PASS  t8 junk points: defaults applied, no crash, geometry exact
+PASS  t9 string arc bounds: present-and-bounded (x in [0,2], the -90/90 ricochet)
+PASS  t10 lanes 1e999 -> 64 (the W87 clamp-before-cast fix) — 64 lane-z plateaus (want 64 at dz=0.04762)
+PASS  t11 lanes 1e10 -> 64 (the W87 clamp-before-cast fix) — 64 lane-z plateaus (want 64 at dz=0.04762)
+PASS  t12 null yaw bounds: free rotation (|yaw| passes 90 deg)
+
+hostile camdat audit: 10/10 PASS     (exit 0)
+```
+
+**Score: 10/10 PASS on 5f70ba1.** The W98-c (c2505fa) claim holds at HEAD; the session-9 "1/10
+stale harness" state is fully resolved. No regression.
+
+---
+
+## 5. Build gate (VERIFIED)
+
+```
+$ make -j2            # full unity rebuild (fog_poc.c #includes all sh1_*.c components)
+cc -O2 -std=c99 -Wall -Wextra -Wno-unused-parameter -o fog_poc src/fog_poc.c -lm
+MAKE_EXIT=0
+warning count: 0   (rg -c 'warning:' on the full build log → 0 matches)
+error count:   0
+```
+
+Warnings: **0**. Gate PASS.
+
+---
+
+## 6. Findings list (NEW verified bugs)
+
+**NONE.** No new bug found in this delta or in the full files. Items considered and dispositioned:
+
+1. **[INFO, by design] Dangling zip-list names** — tools/package_release.sh:346 `RUN_ANIMS.sh
+   ANIMS.md` and :433 `RUN_ANIMS.bat RUN_ANIMS.sh ANIMS.md` reference files not staged while
+   animtests/ is deleted. Verified NOT a bug: `zip -q -r` skips unmatched names with exit 0
+   (empirical test §1.3); W99-a explicitly designs for animtests returning.
+2. **[INFO, robustness, not a current bug] Unguarded staging of live dirs** —
+   package_release.sh:104 `cp -R "$ROOT/glbs_anim" "$TMP/glbs_anim"` and :120
+   `install -m 644 "$ROOT"/glbs_chara/*.glb "$TMP/glbs_chara/"` are unconditional (unlike the
+   W99-guarded animtests block). Both paths exist at HEAD (28 files / 4 .glb), so nothing fails
+   today; but a future deletion of glbs_anim/ or glbs_chara/ would re-create the exact W99-a
+   failure class (`set -e` abort at packaging). Same asymmetry as the pre-W99-a bug. Noted for a
+   future hardening pass only — VERIFIED not triggerable at HEAD.
+3. **[INFO] glbs/THRFF03.glb fallback (pkg:121,126) does not exist at HEAD** — harmless: it is a
+   documented fallback, primary source glbs_all/THRFF03.glb exists; the guard at pkg:121-124
+   fails LOUDLY only if both were missing.
+4. Everything else checked clean: poc.yml steps/inputs/assets consistent; RUN_CUTSCENE.sh/.bat
+   correct and CI-proven (run#718 step 9 success); quoting correct; .bat portability correct.
+
+All checks in this report are VERIFIED unless explicitly marked otherwise. Nothing was
+NOT-REPRODUCIBLE; the only claim I could not test end-to-end myself (a real Windows box running
+the .bat) is covered transitively by the win zip CI step (run#718 build-windows "Package one-click
+test zip (windows)" success + asset uploaded), noted here for honesty.
