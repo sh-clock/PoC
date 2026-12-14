@@ -353,28 +353,25 @@ s32 = lambda b, o: struct.unpack_from("<i", b, o)[0]
 # MapIdx values from include/bodyprog/map/map.h:26-70. Flag names from
 # include/bodyprog/gfx/env_effects.h:4-14 (EffectTextureFlag_* enum).
 # EventFlag conditions (47/284/306) are story flags; the engine loads the
-# effect only while the flag is UNSET (checked at map load). The flag-
-# dependent entries are recorded for completeness; room GLBs only carry
-# AREA-CONSTANT FX (the sewers — see _room_env_fx).
-_ENV_EFFECT_TEX = {
-    # mapIdx: (flag name, TIM file, event flag or None)
-    1:  ("Glass",        "GLASS.TIM",   47),   # MAP0_S01 (cafe glass)
-    5:  ("Water",        "WATER.TIM",   None), # MAP1_S02 nightmare school
-    6:  ("Water",        "WATER.TIM",   None), # MAP1_S03
-    8:  ("Fire|Ef", ["FIRE.TIM", "EF.TIM"], None), # MAP1_S05 (fire + ef; env_effects.c:142-144,209-218)
-    20: ("Fire",         "FIRE.TIM",   284),  # MAP3_S05
-    23: ("Fire",         "FIRE.TIM",   306),  # MAP4_S01
-    27: ("Blood",        "BLOOD.TIM",   None), # MAP4_S05
-    29: ("WaterRefract", "DR_WAVE.TIM", None), # MAP5_S00 real sewers (DR)
-    36: ("WaterRefract", "DR_WAVE.TIM", None), # MAP6_S03 alt sewers (DRU)
-    44: ("WaterRefract", "DR_WAVE.TIM", None), # MAPX_S00 @unused
-}
+# effect only while the flag is UNSET (checked at map load).
+#
+# W102 A6-F4: the mapIdx-keyed table below is REMOVED as dead code — it
+# was superseded by the OVERLAY-keyed _OVERLAY_ENV_FX (W76) at the last
+# emission site (_room_env_fx binds by the room's SH1X.env overlay, never
+# by mapIdx) and had zero remaining references. Its content survives in
+# the overlay table below (the mapIdx comments ride there): 1 Glass, 5/6
+# Water, 8 Fire|Ef, 20/23 Fire, 27 Blood, 29/36 WaterRefract.
 
 # W76: the OVERLAY-bound effect textures the v3 emission skipped (the
-# fire/glass/blood families). The mapIdx keys of _ENV_EFFECT_TEX map to the
+# fire/glass/blood families). The engine's mapIdx rows map to the
 # overlays per the decomp comments; a room GLB resolves its overlay via the
 # SH1X.env binding (room_env_table.json), so these are now emitted per room
 # (the unbiased data — the players' particle systems are the follow-up).
+# NOTE the "tim" value is the LIST of TIMs the engine loads for the overlay
+# (env_effects.c:142-144,209-218): the Fire|Ef row loads BOTH FIRE.TIM and
+# EF.TIM, so the emitted envEffects.tim is a list there and a 1-element
+# list for every other family (the C consumer gates on effectTexFlag only,
+# sh1_scene.c:1026-1039).
 _OVERLAY_ENV_FX = {
     "MAP0_S01": ("Glass", ["GLASS.TIM"], 47),
     "MAP1_S05": ("Fire|Ef", ["FIRE.TIM", "EF.TIM"], None),
