@@ -103,7 +103,12 @@ static void sh1_cutscene_light_tick(Sh1DmsPlayer *p)
 {
     int32_t lp[3], lr[3], li[3], aim[3];
     int have = sh1_dms_light_sample(p, lp, lr, li);
-    if (have & 1) {
+    /* A2-F2: the scripted beam must STOP driving at `ended` — the
+     * old unconditional (have & 1) kept the LIGH carrier pinned
+     * forever after the driver returned (26 lit corpus files); the
+     * engine's drivers stop writing the light when the driver returns
+     * and WorldEnv_Update resumes. */
+    if ((have & 1) && !p->ended) {
         if (!s_cutLightBoot.armed) {
             s_cutLightBoot.armed  = 1;
             s_cutLightBoot.mode    = g_userLightMode;
