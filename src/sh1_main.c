@@ -5812,7 +5812,11 @@ int main(int argc, char **argv) {
         snow_reset_seed(&Ss, snowSeed);
         ShEnv Es = A.env;
         sh_env_reset(&Es, 0.0);
-        Es.envDump = NULL;
+        /* W102 A3-F2 (the audit surface): the same --env-dump routing as the
+         * --shot loop below — the r2shot path ticks THIS Es too. */
+        Es.envDump = A.env.envDump;
+        if (Es.envDump)
+            fprintf(Es.envDump, "# r2shot t=%f\n", r2Shot.t);
         Renderer R = A.R;
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
@@ -6051,7 +6055,17 @@ int main(int argc, char **argv) {
         snow_reset_seed(&Ss, snowSeed);
         ShEnv Es = A.env;                 /* fresh env simulation (v4)     */
         sh_env_reset(&Es, 0.0);
-        Es.envDump = NULL;                /* per-shot dump not supported   */
+        /* W102 A3-F2 (the audit surface): the --env-dump CLI was
+         * benchmark/live-only — the deterministic --shot path (the one the
+         * A3 flashlight gates actually use) NULLed its dump copy, so
+         * `--shot + --env-dump` wrote only the boot dt=0 prime line. The
+         * shot's Es is the env that really ticks here (A.env never advances
+         * past boot in a --shot-only run), so route the dump into it and
+         * mark each shot's tick-grid restart (sh_env_reset zeroes
+         * ticksDone per shot, the fresh-session sim). */
+        Es.envDump = A.env.envDump;
+        if (Es.envDump)
+            fprintf(Es.envDump, "# shot %d t=%f\n", i, shots[i].t);
         Renderer R = A.R;
         R.snow = Ss.enabled ? &Ss : NULL;
         R.fire = Fs.enabled ? &Fs : NULL;
