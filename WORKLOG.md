@@ -10063,3 +10063,81 @@ law), bars 16 throughout.
    + the variable g_DeltaTime).
 6. The KDT BGM's dynamic-layer laws (the bgmEvent runtime song switching — data-only in
    the extras today, the verbatim law recorded).
+
+---
+
+# SESSION W102 A4 — THE SPECIAL-ANIMATIONS ENGINE-SIDE AUDIT (aim 5: the nightmare-school fans, the town-center TVs, the "windmills" + the full census)
+
+The W102 secondary-audit fleet, this agent: sh1_billboard.c (the MASK leaf
+Gfx_BillboardDraw color path + the env tick, 863 lines) and sh1_tvnoise.c
+(the WHOLE sh1x_anims driver player + the TV LCG/state machine + the water
+glint/ring + the light overlap, 2340 lines) read COMPLETELY against the
+decomp map overlays; the ripper catalog cross-read; the census re-run.
+
+## THE THREE NAMED FAMILIES — re-derived law-for-law, ALL VERBATIM-CORRECT
+- **The nightmare-school fans (FAN_HIDE x2, map1_s02.c:1561-1569)**: rate =
+  Q12_ANGLE(-180|-205) - (Rng_Rand16()&0x1FF) per tick, vz += floor(136*
+  rate/4096) (Q12_MULT_PRECISE); BOTH fans in the catalog (rngBase -180/
+  -205), chunkGate (2,3) grid-space == the IPD header grid (the
+  PLAYER_IN_MAP_CHUNK script literals are grid values — anim_gate_on's
+  direct compare is correct); SU0203.glb carries both entries + the posed
+  nodes (animInst 0/1, flat extras, the E-12-2 per-object base bind).
+  The s16 vz wrap is mod-4096-neutral (2^15 = 8 circles). PIXEL-PROVEN:
+  the fan gate (fixed --cam, one tick apart) 365 px >= 200.
+- **The town-center TVs (REF_NEAR 10 screens, map4_s03.c)**: the LCG
+  (func_800D7394) matches law-for-law incl. the dt!=0 gate + the (u16)s1&
+  0x7FFF return; states 1/2/3 (funcs 800D78F4/7AE0/7F1C) + all 9 segment
+  helpers (81FC/8230/826C/8354/84C0/85E4/8620/87AC/8874) verbatim (every
+  case/arg/var_s0-vs-var_s2 assignment re-checked line-by-line); the
+  paint (800D88C8) 3 LCG draws/screen/frame, the small-screen setUV4
+  corner law, the 3x3 near-screen midpoint grid, the 188/164/(pad&0xB)
+  SVECTOR-.pad flicker (s16 wrap modeled), the (SZ3&~3)>>3 mesh-space
+  bucket, the VIN-decoded screen/style tables + TV1/2/3.TIM (regenerated
+  BYTE-IDENTICAL by tools/extract_tv_tim.py). Both rooms wired (SPU0401
+  cell (4,1) + the SPU0301 attach, chunkGate "3|4",1). RENDER-PROVEN: the
+  aimed render shows the paint (688 colors, the wall textured); TVDBG
+  ticks ch=3 sub=10 t+=136/tick.
+- **The "windmills"**: ZERO decomp hits re-verified (byte-searched; the
+  only rotating-blade models are the two FAN families). The memory traces
+  to the THRF906 Balkan wheelchair's spoked wheels (WHEEL1/2_H spinRng,
+  map0_s00_2.c:1232-1240) — catalogued, wired, and the SHARED-accumulator
+  + sharedRot follower verified (ONE RNG draw per tick, engine-true).
+- **PR #360 slideDoor even-parity floor — RE-DERIVED, CORRECT as merged**:
+  sharedFunc_800D15F0_3_s01.h:331-337 `vz += Q12_MULT_PRECISE(dt, (i&1) ?
+  vx : -vx)` — the even branch floors the NEGATED product; the PoC's
+  `((int64_t)dtRaw * -(int64_t)vx) >> 12` is exactly that. The synthetic
+  harness shows the engine's own ~1 raw-count/tick even/odd asymmetry.
+
+## THE FINDING (the only one) — A4-F1 MINOR, catalog data hygiene
+The 5 DR1R_HID slideDoor entries (map3_s01/s03/s04/s05 + map7's
+chunkCells pair) carried a dead legacy `"dir": -1` field that CONTRADICTED
+the engine parity (i=1 ODD -> +vx; the field said -1). No consumer reads
+"dir" (PoC C, camtrack JS, wallpaper C+Java — all verified dead);
+removed from the catalog. GATES: catalog loads (48 slideDoor entries
+post-expansion, 0 dir); the synthetic-EXTRAs harness (SPU0401 host + the
+fixed MAP3_S01 entries, gate patched to the host cell) — DR1L slides
+-0.269 m while DR1R slides +0.262 m over 1 s (the ± parity + the floor
+asymmetry, engine-true); SPU0401/HP0003 re-emit propAnims blocks
+identical to the corpus (only audio/mapLink differ — the --audio none +
+single-room-run expected deltas).
+
+## THE FULL SPECIAL-ANIMATION CENSUS (the missing-component hunt)
+w93g_worldobj_census.py vs the decomp: UNCATALOGUED LIVE TYPES: 0. All 23
+driver families have: a catalog emission, a PoC tick case (or a pure
+render-time function — sineBob case 12 rides the carousel master), a draw
+case, the camtrack JS twin (the full parse/tick/draw/tvPaint chain), and
+the wallpaper twin (sh1_tvnoise.c/sh1_render.c/sh1_scene.c/sh1_water.c
+BYTE-IDENTICAL to PoC main; sh1_billboard.c differs only by the
+documented v33.8-WP Android grafts). Gaps (documented, by design): the
+TV master channels 1/2 are cutscene-driven (unreachable until the
+room->cutscene auto-boot remain lands — the state walkers are ported +
+t2-covered but nothing sets the master); the <ufo> family is catalog-only
+(the UFO ending); the TV paint flicker cadence is 30 fps-lock-exact.
+
+## THE BATTERY
+make 0 warnings; fan_anim_check 365 px >= 200 PASS; t2_camtrack_drivers
+3294/0/0 (camtrack twin vs the engine, incl. the SPU0401 TV state
+trace + the SU0203 fans); w93g census 0 uncatalogued; corpus audit 19/20
+against the main corpus (the C6 "glbs_all" miss is the sparse worktree's
+absent glbs_all dir — pre-existing, unrelated); the TV/fan/door renders
+in /tmp/a4audit (t-series + the aimed wall + the synthetic harness).

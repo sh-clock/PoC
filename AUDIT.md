@@ -984,3 +984,38 @@ Follow-ups registered by the gate: the camdat/GLB light-field isfinite
 gates (file domain, the #65 sibling); the caustic-ring screen-point
 scaling at --res != 320x224 (the #54 sibling); the PR #32 A-6 re-shoot
 (its baseline was measured against the #52-broken strips).
+
+## W102 A4 (LogicAudit_Agent_w102_A4_BillboardTv) — the special-animations
+## engine-side audit (aim 5: fan/TVs/windmills + the full census)
+
+Scope: src/sh1_billboard.c + src/sh1_tvnoise.c (the whole sh1x_anims
+player) + the ripper catalog (tools/ipd2gltf.py _PROP_ANIMS/_TV_PAINT_*)
+vs the decomp map overlays, READ completely; the three named families
+re-derived law-for-law; the full animated-WorldObject census re-run
+(w93g: UNCATALOGUED 0). Result: the current main state of the named
+families is engine-verbatim — the fan spinRng rate law (map1_s02.c:1561-
+1567 `g_ObjRotC[i].vz += Q12_MULT_PRECISE(g_DeltaTime, Q12_ANGLE(-180|
+-205) - (Rng_Rand16()&0x1FF))`, both fans catalogued, chunkGate (2,3),
+SU0203 carries both entries + posed nodes with animInst 0/1), the TV
+noise LCG + master/channel state machine (map4_s03.c:405-413/561-578/
+608-958/1218-1230 + the paint 1284-1286: 3 draws/screen/frame, the
+188/164/(pad&0xB) SVECTOR-pad flicker, the W55 Q8 bucket, the VIN-decoded
+D_800DB7D4/E4/874 tables, TV1/2/3.TIM regen byte-identical), the
+slideDoor even-parity floor (PR #360 re-derived from
+sharedFunc_800D15F0_3_s01.h:331-337 — CORRECT as merged: the even branch
+floors the NEGATED product; the synthetic harness shows the engine's own
+~1 raw-count/tick asymmetry between the even/odd doors), and the
+"windmills" resolved (zero decomp hits; the memory = the THRF906 Balkan
+wheelchair's WHEEL1/2_H spoked wheels, map0_s00_2.c:1232-1240 —
+catalogued + wired). NO new engine-side bug in the three families.
+
+| ID | severity | file:line | description | decomp evidence | fix status |
+|---|---|---|---|---|---|
+| A4-F1 | MINOR (data hygiene) | tools/ipd2gltf.py:1246/1293/1339/1398/2068 (pre-fix lines) | the 5 DR1R_HID slideDoor catalog entries carried a dead legacy `"dir": -1` field that CONTRADICTED the engine parity (i=1 is ODD → +vx, the field said -1); no consumer ever read it (PoC/camtrack/wallpaper all gate the sign on slideIdx&1) — a future consumer would have inverted the door | sharedFunc_800D15F0_3_s01.h:336/:349 `position.vz += Q12_MULT_PRECISE(g_DeltaTime, (i & 1) ? vx : -vx)`; map7_s01_2.c:2044/:2062 same `(i & 1)` form | FIXED (W102 A4-F1): field removed; gates: the catalog loads (48 slideDoor entries post-expansion, 0 dir fields), the synthetic-EXTRAs harness (SPU0401 + the fixed MAP3_S01 entries) proves DR1L -0.269 m vs DR1R +0.262 m over 1 s — the ± parity + the engine's own floor asymmetry, fan gate 365 px >= 200 (fan_anim_check), t2 3294/0/0 |
+
+Gaps recorded (NOT bugs, the documented design limits): the TV master
+channels 1 (attract) and 2 (channel-change) are unreachable in every
+consumer (the engine drives them from the map4_s03 intro cutscene's
+SetState chain — the room->cutscene auto-boot remain); the `<ufo>` family
+is catalog-only by design (the UFO ending, no player); the TV paint
+flicker cadence is exact only at the 30 fps presentation lock (V45 D-4).
