@@ -9413,6 +9413,15 @@ function sh1xBgmVoicePv(data, ev, v) {
     for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
     data.bufCache.set(key, buf);
   }
+  /* w104 (D5, the guarded-path note): the sampleRate guard STAYS - it
+   * guards a path the C ALSO guards (sh1_bgm.c:630-651: `int sr = jint
+   * (vj, "sampleRate", 0)`; sr <= 0 -> the pitch-derived fallback
+   * (44100*pitch+0x800)>>12, and a fallback still <= 0 DROPS the voice
+   * as payload-less - the reject-not-crash law; a negative rate would
+   * read pcm[negative] in the mix walk). The JS's flat 44100 (the SPU
+   * nominal rate) is this player's own standing fallback for the same
+   * guarded path - a non-positive rate never rides the mix on either
+   * side; the RAW positive values pass verbatim (no clamp).           */
   const rate = +v.sampleRate > 0 ? (+v.sampleRate | 0) : 44100;
   /* w104 (D5, the C law): the toneVol rides the gain verbatim — the
    * C's `int toneVol = jint(vj, "toneVol", 127)` (sh1_bgm.c:619) with
