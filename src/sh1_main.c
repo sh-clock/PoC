@@ -5729,6 +5729,33 @@ int main(int argc, char **argv) {
         g_tvpaint_pad = 0;
         g_userLightLineT = 0.0;   /* v49-audit (A2-4): the LINE travel clock
                                      — shot i must match a fresh --shot run */
+        /* V47 (W10-E F-N2): the per-shot CUTSCENE fresh state. The loop
+         * reuses g_cutPlayer + the cutscene UI statics + the mapmsg
+         * singleton across shots (the driver ticks ride sh1x_anims_sync,
+         * the UI advances in render_frame), so shot i>0 rendered shot
+         * i-1's accumulated cutscene: a multi-shot t=16.5 showed the
+         * ended state (msg 19 gone, the bars already retracted) — NOT
+         * the solo t=16.5 frame. Each shot now re-enters the ARMED
+         * state exactly like the boot arm (cutscene_arm_loaded's own
+         * tail): the LIGH boot restore, the player init at the session
+         * rate, the driver re-attach, the UI + anim-script resets, and
+         * the map0_s00 case-0 boot chain (ForceShow + TimestepReset +
+         * the one park tick + the Q12(3.0) black fade-in). Shot 0 is
+         * already in this state — every call is idempotent at the armed
+         * point, so the single-shot goldens stay byte-identical.       */
+        if (ovr.cut) {
+            double cutRate = g_cutPlayer.rateQ12 > 0
+                ? (double)g_cutPlayer.rateQ12 / 4096.0 : 1.0;
+            sh1_cutscene_light_restore();
+            sh1_dms_player_init(&g_cutPlayer, cutRate);
+            sh1_dms_driver_attach(&g_cutPlayer);
+            sh1_cutscene_ui_reset();
+            sh1_cutscene_anim_script_reset();
+            sh1_cutscene_border_force_show();
+            sh1_screen_fade_timestep_reset();
+            sh1_screen_fade_tick(0, 0);
+            sh1_cutscene_event_fade_cmd(1, 0, 0 /*Black*/, 3 * 4096 /*Q12(3.0)*/);
+        }
         /* v41 (audit A-3): re-run the map-load ripple spawn AFTER the
          * seed reset — a fresh process consumed the 49 draws at scene
          * load (the Map_WorldObjectsInit stand-in above), so shot i's
