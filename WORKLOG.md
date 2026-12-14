@@ -10065,6 +10065,7 @@ law), bars 16 throughout.
    the extras today, the verbatim law recorded).
 
 
+
 # SESSION W102 — RUN_CUTSCENES (the PLURAL launcher): the 44-file DMS corpus in the release package
 The user's complaint, verbatim: "I need to see proof that the cutscenes work properly, add them to
 the PoC output package (a .bat and .sh like the other examples are currently). You still haven't
@@ -10590,4 +10591,75 @@ implementation blits sheets 4 (BLD droplet/splat) / 5 (EF strand);
 corrected (sheet 3 is the smoke family's BLD). Post-fix battery: make -B
 0 warnings; the staged A/B DIFFERS; FOGPOC_DROOLDBG emits sane; THRF9FD
 byte-identical to main.
+
+## W102 A2 — LENS FLARE + FX PASS LOGIC AUDIT (aim 4: port ALL lens effects)
+Scope: src/sh1_lens_flare.c + sh1_fx_pass.c + flare_tim_data.h +
+tools/extract_flare_tim.py read COMPLETELY; the consumption chain
+(extras.SH1X.cameras.zones[].lens_flare -> sh1_scene parse -> the sh1_main
+tier ladder CLI>track>env>fixCam>road/zone-follow -> sh1_billboard enum-2
+-> fx_lens_exec -> fx_pass) + the camtrack JS twin; sh1_env.c read at the
+flare sites only (the rest is A3's, untouched).
+
+VERBATIM RE-VERIFIED (no drift found; AUDIT v8's flare rows hold):
+- The rate tables + ranges: pow {0,1}, dist {4,1.3,.9,.7,.5,.35,.2} over
+  [204,3328], ang_z {.15,.2,.25,.3,.35,.5,1.3} over
+  [Q12_ANGLE(75),Q12_ANGLE(167)], MIN 1.5 — lens_flare.c:230-254; all 16
+  Q12 constants bit-exact incl. the 0.3f/0.35f truncation pairs.
+- vwOresenHokan branch-for-branch (vw_calc.c:878-911); the 16 streak
+  ang_dat + add_flare_ang/add_mask_ang laws + the (cos+1.7)*((cos+1)>>1)
+  rate + MIN 1.5 + the >>18 grey; the 3 core quads' greys/halves/offsets
+  (the +5k and the FP_MULTIPLY 9>>11 = +18k offsets); the 3 ghosts'
+  colors/scales (+.2/-.3/center, halves 16/28/10); Q12_ANGLE = (s32)
+  trunc-toward-zero re-derived from fixed_point.h:30/450; the sine LUT
+  re-extracted from libkmath.s — 5120/5120 entries IDENTICAL, and
+  SH_SIN_M15/-1056, SH_COS_M15/3958 land bit-exact on kSineTable[3926]/
+  [4950] (Q12_ANGLE(-15)=-170 -> the index pair 3926/4950; W102 V2
+  corrected the [854] typo) — v8's beam-constants row confirmed.
+- The ABR decode RE-DERIVED from swanstation gpu_types.h:158-169
+  (x=bits0-3<<6, y=bit4<<8, ABR=bits5-6): tpage 44/45 = (768,0)/(832,0)
+  ABR-1 additive; tpage 76 = (768,0) ABR-2 — the flare TIM extractor's
+  BG_ETC (768,0) mapping + windows + clut rows 5/6/7 and the ghost-3
+  same-page/different-ABR model (AUDIT D-7) all CONFIRMED (an early
+  misread of bit 4 as y=256 for 44/76 was refuted by the water-tiles
+  cross-check — tpage 45 must sample the (832,0) DR_WAVE upload).
+- The 5 preset dirs + Default weight-0 + coord0==NULL world-fixed law
+  (world/effects.c:493-571 — the v8 row's 'world_effects.c:468-546'
+  citation is line/file stale, substance correct); the enum-2 branch in
+  sh1_billboard.c:350-402 + the camtrack twin verbatim.
+- Gate 1/2 + the probe (A3's Spot && lensFlareIntensity!=0 re-confirmed),
+  the per-tick ease order (PR #348), the skipWater law, the V53
+  carrier-body occluded-branch no-op, the W89 no-depth-gate discipline.
+- MISSING-COMPONENT HUNT: the decomp lens family is lens_flare.c ONLY —
+  Exec/SetLightSeed/Draw/LightCenterIsVisible/MakeEffectTargetRate/
+  Effect_Draw/WaterZoneGet/func_8008E5B4/E794/EA68 + func_8008E4EC (the
+  chunk-material -> effect-page binding; behavior covered by the water
+  floor port) + the empty func_8008EF18 stub; the light overlay
+  (light_overlap.c) is ported (fx_light_overlap_*). ONE flare TIM family
+  (BG_ETC windows); the 5 'variants' are direction presets, no sun/moon
+  sprite variants exist in the decomp. NOTHING MISSING in the family.
+
+THE FIX (A2-F1, MAJOR): the shLensFlareDraw chase-kill was absent —
+lens_flare.c:199-203 `if (vcRetCamMvSmoothF() == VC_MV_CHASE) { now = 0;
+center_visible_f = false; }` AFTER the ease. The pre-W102 fx_pass note
+claimed chase-kill N/A ('the PoC is never VC_MV_CHASE') — wrong for
+--vcam, which runs the engine's own road cameras (vc_ret_smooth_cam_mv_f
+ported verbatim, sh1_vcam.c:1802-1826; g_vcam.smoothF = the vcExecCamera
+verdict per tick, :2140). Modeled: the W60 walk twin stores the per-tick
+verdict in g_flaresys.chaseKill AFTER its ease (the engine order), fx_pass
+consumes + clears it and ORs the live same-paint read
+(vcam_flare_chase_kill, sh1_vcam.c) — the authored-camera playback (no
+engine road camera) stays N/A exactly as before. Plus the restart reset of
+the carry (sh1_main.c live_action, the E-2 six-globals class).
+
+GATES (all run this session):
+- make 0 warnings; the 5-scene regression battery (THR street preset-3
+  no-vcam/vcam, HP0003 preset-4, SU0203 sewer vcam, the street default
+  boot) PRE-FIX vs POST-FIX: 5/5 BYTE-IDENTICAL (the kill is a no-op on
+  every settle/no-vcam path).
+- The positive kill proof (a temp env-gated forced-verdict harness build,
+  never committed): FOGPOC_TEST_CHASE=1 -> [fx] nowRate 2290 -> 0 at paint
+  (the engine's zeroed state) and 10639 differing bytes = ~3546 px of
+  flare suppressed on the street vcam shot; all 3 scenes differ.
+- node tools/tests/w94e_zone_flare_audit.mjs vs the 493-GLB corpus:
+  PASS 33723 / FAIL 0 (A 8, B 31076 centers, C 2639 records).
 

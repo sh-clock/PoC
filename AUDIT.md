@@ -984,3 +984,29 @@ Follow-ups registered by the gate: the camdat/GLB light-field isfinite
 gates (file domain, the #65 sibling); the caustic-ring screen-point
 scaling at --res != 320x224 (the #54 sibling); the PR #32 A-6 re-shoot
 (its baseline was measured against the #52-broken strips).
+
+## W102 A2 audit round (lens flare + fx pass, aim 4 — all lens effects)
+
+| ID | severity | file:line | description | decomp evidence | status |
+|---|---|---|---|---|---|
+| A2-F1 | MAJOR | src/sh1_fx_pass.c (fx_pass ease block) | the shLensFlareDraw chase-kill absent: during camera motion the PoC kept painting the eased flare (now up to tgt) where the engine zeroes the rate AND the center flag; the pre-W102 note's 'chase-kill N/A' was wrong for --vcam (the one mode running the engine's own road cameras) | lens_flare.c:199-203 `if (vcRetCamMvSmoothF() == VC_MV_CHASE) { g_LensFlareWork.now_l_eff_rate = Q12(0.0f); center_visible_f = false; }` (AFTER `now += DIV_FAST(add_rate, 2)` :197); vcRetCamMvSmoothF = the per-tick vcExecCamera verdict (vc_util.c:58-60/:149), vcRetSmoothCamMvF thresholds Q12(0.0125)/20/30-deg (vc_main.c:398-445) | FIXED (the twin carries the per-tick verdict, fx_pass consumes + ORs the live read, the restart resets the carry) — gates: 5/5 regression byte-identity, the forced-verdict kill proof (nowRate 2290->0, ~3546 px), zone audit 33723/0 |
+
+Verified-correct (no action): every rate/angle/blend constant and table
+re-derived bit-exact vs lens_flare.c (incl. the LUT 5120/5120, SH_SIN_M15/
+SH_COS_M15, the streak/ghost color laws, Q12_ANGLE truncation); the tpage
+44/45/76 VRAM/ABR decode re-derived from swanstation (the flare TIM
+extraction window/CLUT mapping CONFIRMED — an early y=256 misread refuted
+via the water-tiles cross-check); the enum-2 preset dirs (world/effects.c:
+493-571; the v8 row's cite 'world_effects.c:468-546' is stale in path/
+lines, substance correct); Gate 1 (A3's Spot && lensFlareIntensity!=0
+re-confirmed), Gate 2, the probe model, the PR #348 tick-ease, skipWater,
+the V53 carrier-body no-op, the per-zone chain (audit 33723/0). Missing-
+component hunt CLOSED: the decomp lens family = lens_flare.c only (Exec/
+SetLightSeed/Draw/CenterIsVisible/TargetRate/Effect_Draw/WaterZoneGet/
+8008E5B4/E794/EA68 + the 8008E4EC material binding, behavior covered, +
+the empty 8008EF18 stub); one flare TIM family, no sun/moon variants.
+Remain (documented decisions, not defects): the F-5 camtrack preview does
+not paint flare sprites/shimmer; the Custom (1) position half (the
+bone-following cutscene light) stays the documented W89-f stand-in; the
+#361 live-vs-shot rate divergence for probe-invisible lights (the W60
+twin cannot probe mid-walk) — all pre-existing, unchanged by W102.
