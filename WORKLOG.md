@@ -10106,3 +10106,20 @@ waterAdd/fireTex/glassTex/acidTex/smokeTex all emitted+consumed;
 waterFloor emitted+parsed RECORD-ONLY (the documented v44 state);
 droolTex correctly nonexistent (F3/F6); there is NO fxTex field anywhere
 (the A4 sibling note's name was stale — fireTex is the real field).
+W102 V1 (the verification pass): every A1 finding CONFIRMED by independent
+re-derivation + one real defect FOUND IN THE NEW CODE — the splat fu1
+orientation ternary (sh1_water.c, the :269-277 block) was polarity-INVERTED
+vs drool.c (cond→0 / else 0x1F; the PoC wrote cond→0x1F / else 0; a
+16-orientation harness mismatched 16/16 pre-fix). FIXED: the ternary now
+matches the decomp verbatim (fu2/fv1 lookalikes were correct and untouched).
+GATE CORRECTION: plain `--drool` on SU00FF renders IDENTICAL to --no-drool
+(the default mouth origin sits 42 m from the camera path — the 20 m
+Manhattan cull kills drop+splat; the dark-corner strand emits at br=0):
+the REAL A/B gate is the staged form `--drool-at 20.0,1.0,21.5` (and
+19.5,1.0,19.5), which renders DIFFER vs --no-drool and is deterministic
+on rerun. Also: the sh1_drool.c W84 header said 'sheet 3' — the
+implementation blits sheets 4 (BLD droplet/splat) / 5 (EF strand);
+corrected (sheet 3 is the smoke family's BLD). Post-fix battery: make -B
+0 warnings; the staged A/B DIFFERS; FOGPOC_DROOLDBG emits sane; THRF9FD
+byte-identical to main.
+

@@ -216,9 +216,10 @@
 /* pair — the engine's own one-shot draw); the RENDER (sh1_water.c   */
 /* pass 2 — the integrator's) projects, sizes, culls, light-queries      */
 /* (func_80055D78 = sh_light_query_pos, the exact port) and emits the     */
-/* quads into the fire blit (sh1_render.c fire_blit_quad, sheet 3 = the  */
-/* BLD region for the droplet / splat and the EF sheet for the strand,   */
-/* both ABR-3 = B + F/4). The engine projects from the PLAYER's integer  */
+/* quads into the fire blit (sh1_render.c fire_blit_quad, sheet 4 = the  */
+/* BLD region for the droplet / splat and sheet 5 = the EF sheet for the */
+/* strand, both ABR-3 = B + F/4; sheet 3 is the smoke family's BLD).    */
+/* The engine projects from the PLAYER's integer                        */
 /* position (func_8005E89C posX/Y/Z env_effects.c:399-406); the PoC      */
 /* projects from the real camera like every other particle family (the   */
 /* fire's documented deviation).                                         */

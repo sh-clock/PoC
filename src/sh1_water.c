@@ -2347,7 +2347,7 @@ static int sh1x_drool_fx_collect(const Renderer *R, const CamPose *cam,
             fv0 = (temp_a0_3 >= 4) ? 0x1F : 0;                /* :257-264 */
             temp_v1_8 = temp_a0_3 ^ 0x1; temp_v1_8 &= 0x1;    /* :266-267 */
             var_v0_4 = ((!(temp_a0_3 & 4) && ((temp_v1_8 ^ 1) != 0)) ||
-                        ((temp_a0_3 & 4) && temp_v1_8 != 0)) ? 0x1F : 0;
+                        ((temp_a0_3 & 4) && temp_v1_8 != 0)) ? 0 : 0x1F;
             fu1 = var_v0_4;                                   /* :269-277 */
             temp_v1_8 = (int)((unsigned)temp_a0_3 >> 1);
             temp_v1_8 ^= 0x1; temp_v1_8 &= 0x1;               /* :279-281 */
