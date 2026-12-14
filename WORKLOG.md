@@ -10278,3 +10278,62 @@ anatomically normal, no exploded meshes at the end frame.
 3. The A2-F1 one-tick-early latch (cosmetic ~33 ms; the engine re-dispatches the
    next tick).
 4. The corpus re-emit harvest (PID 8193) + the wallpaper staging.
+---
+
+# SESSION W102-A1 — THE WATER FAMILY LOGIC AUDIT (the drool render wiring landed + the acid landing truth)
+
+## W102-A1 — THE DROOL RENDER WIRING (THE REMAINS #2/#5 CLOSED) + THE AUDIT
+The full read of the four family modules (sh1_water.c 4515 / sh1_acid.c 502 /
+sh1_drool.c 651 / sh1_glass.c 573 lines) against the decomp ground truth
+(particles/drool.c, acid.c, water.c, map5_s00.c, split_head.c read in full)
++ the six extractors re-run for provenance. THE REMAINS #2 (W99-c/W100) was
+TRUE: the module + EF.TIM + the scene binding were committed, the render
+emit was NOT — implemented as A1-F2 (sh1x_drool_fx_collect in sh1_water.c,
+fire-blit sheets 4/5, the CLI/lives/reset wiring; the three prim forms
+verified VERBATIM vs drool.c:85-129/:179-358/:434-519 incl. the strand's
+draw-flag dispatch — drool.c frees BOTH slots BEFORE the emit :431-432).
+- A1-F1: the stand-in strand's endpoints are Q8 (split_head.c:1744-1746
+  'droolPos[0].vx = Q12_TO_Q8(bonePos.vx)', stored RAW drool.c:395-401) —
+  the old form fed the origin Q12 unconverted (16x).
+- A1-F3/F6: there is NO SH1X.droolTex contract (no ipd2gltf emitter, no
+  parser) — the generated header + the extractor template still claimed an
+  override; corrected + the header regenerated (data byte-identical).
+- A1-F4: the Makefile header-prereq list missed acid/smoke/bld_ripple/drool.
+- A1-F5: the ACID landing test is STRICT — acid.c:204 'surface.floorHeight
+  < vy_8' with the floor-plane stand-in is vy > 0; the PoC's >= landed a
+  glob resting exactly ON the plane one tick early (the drool twin was
+  already strict).
+- A1-F7: the F2 comment's 'no corpus room carries two particle families'
+  was WRONG for MAP1_S05 — fire.c + drool.c share the one overlay + buffer
+  (map1_s05.c:61/:63, header func_60-68 vs func_6C-78); the fixed
+  fire->drool collect order is the documented approximation on OT ties.
+THE BATTERY (this session): make -B 0 warnings; SU00FF (MAP1_S05, the Split
+Head arena): --drool vs --no-drool renders DIFFER, FOGPOC_DROOLDBG proves
+drop + splat + strand emits (sane uv rows/buckets); drool renders
+byte-identical across the doc edits; the staged MAP4_S03 acid renders
+byte-identical across A1-F5 (the corner is measure-zero on the staged
+config); THRF9FD t=1/5 byte-identical. Extractors: dr_wave + bld_ripple
+regenerate BYTE-IDENTICALLY from input/; acid/drool identical modulo the
+provenance path string; WATER/GLASS TIMs not local (the documented CDN
+provenance). THE EXTRAs PATH (aim 1): waterTex/waterRefract/waterLive/
+waterAdd/fireTex/glassTex/acidTex/smokeTex all emitted+consumed;
+waterFloor emitted+parsed RECORD-ONLY (the documented v44 state);
+droolTex correctly nonexistent (F3/F6); there is NO fxTex field anywhere
+(the A4 sibling note's name was stale — fireTex is the real field).
+W102 V1 (the verification pass): every A1 finding CONFIRMED by independent
+re-derivation + one real defect FOUND IN THE NEW CODE — the splat fu1
+orientation ternary (sh1_water.c, the :269-277 block) was polarity-INVERTED
+vs drool.c (cond→0 / else 0x1F; the PoC wrote cond→0x1F / else 0; a
+16-orientation harness mismatched 16/16 pre-fix). FIXED: the ternary now
+matches the decomp verbatim (fu2/fv1 lookalikes were correct and untouched).
+GATE CORRECTION: plain `--drool` on SU00FF renders IDENTICAL to --no-drool
+(the default mouth origin sits 42 m from the camera path — the 20 m
+Manhattan cull kills drop+splat; the dark-corner strand emits at br=0):
+the REAL A/B gate is the staged form `--drool-at 20.0,1.0,21.5` (and
+19.5,1.0,19.5), which renders DIFFER vs --no-drool and is deterministic
+on rerun. Also: the sh1_drool.c W84 header said 'sheet 3' — the
+implementation blits sheets 4 (BLD droplet/splat) / 5 (EF strand);
+corrected (sheet 3 is the smoke family's BLD). Post-fix battery: make -B
+0 warnings; the staged A/B DIFFERS; FOGPOC_DROOLDBG emits sane; THRF9FD
+byte-identical to main.
+

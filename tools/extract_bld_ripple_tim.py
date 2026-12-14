@@ -101,6 +101,6 @@ for r in range(2):
 out.append('};')
 
 open(OUT, 'w').write('\n'.join(out) + '\n')
-print('wrote', OUT, '—', len(out), 'lines')
+print('wrote', OUT, '—', len(out), 'lines', file=sys.stderr)
 nz = sum(1 for y in range(ROWS) for x in range(COLS) if px[y][x])
-print('nonzero texels: %d of %d' % (nz, ROWS * COLS))
+print('nonzero texels: %d of %d' % (nz, ROWS * COLS), file=sys.stderr)
