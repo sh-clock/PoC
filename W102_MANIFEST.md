@@ -100,8 +100,29 @@ RUN_CUTSCENES packaging, the renderer CLUT/TWIN/480i runtime survey.
 - [x] Clones: PoC (main, 33.203), wallpaper (main, 1.63.0/code72), lively
       (core-separation), refs: silent-hill-decomp, swanstation (shallow)
 - [x] Worktrees created for A1–A9 + this manifest
-- [ ] Wave 1 launched (9 agents)
-- [ ] Wave 1 reports collected
-- [ ] Wave 2 verification launched
+- [x] Wave 1 COMPLETE (9/9 sections; A1+A2 relaunched after launch-timeout, both
+      recovered fully)
+- [ ] Wave 2 verification launched (V1–V6)
 - [ ] PR wave opened (audit-v49/* branches → PRs, main-agent verified)
 - [ ] WORKLOG.md W102 record (via PR)
+
+## Wave-1 results (branch tips, 2026-12-14)
+
+| Agent | Branch tip | Findings |
+|---|---|---|
+| A1 WaterFamily | audit-v49/water-family-logic @ 28a64ac | F1+F2 HIGH: REMAINS #2 drool render emit CONFIRMED missing → implemented (draw halves + dispatch + Q6 magnitude, decomp drool.c verbatim); F1 strand Q12-unconverted endpoints; F3-F7 LOW (doc/Makefile/acid strict-compare/comment). waterFloor record-only documented; "fxTex" does not exist (A4 note stale) |
+| A2 LensFlare | audit-v49/lens-flare-logic @ d3f54aa | F1 MAJOR: missing chase-kill (lens_flare.c:199-203) → ported w/ per-tick verdict twin + carry; flare family census CLOSED (1 TIM family, 5 dir presets, shimmer trio ported); gates 5/5 byte-identical + 33723/0 zone audit |
+| A3 Flashlight | audit-v49/flashlight-logic @ 5133ec5 | F1a+F1b: runtime aim keys T/G/A/E dead on GLB-default rooms (g_userLightRotGlbDefault never cleared) + paused aim latch → fixed; F2 env-dump on shot path → fixed. Aim-3 (a)-(e) ALL PASS post-fix; intensity/color user surface intentionally absent (engine-faithful) |
+| A4 BillboardTv | audit-v49/billboard-tv-logic @ 6a7edce | F1 MINOR: dead "dir":-1 slideDoor field removed (6 entries, no consumer). Census: 0 uncatalogued families; fans/TVs verbatim-verified (windmills = THRF906 wheelchair wheels memory, 0 decomp hits); PR #360 re-derived CORRECT; TV channels 1/2 need room→cutscene auto-boot (remain #3) |
+| A5 CamtrackCam | audit-v49/camtrack-cam-logic @ c562f31 | F1 HIGH: --vcam fixed dt=136 vs variable g_DeltaTime + stall law 273 (game_main.c:291) → fixed (REMAINS #5c CLOSED); far-watch NOT PORTABLE (needs NPC subsystem); head-bone = documented delta; all camera gates green post-fix |
+| A6 GltfRipper | audit-v49/ripper-extras-logic @ ba77bf2 | F1 MAJOR: hostile KDT/VAB killed whole room export → data-only block; F2 MODERATE: silent collision-table emptying → loud problems; F3 LOW <84B IPD; F4 DOC schema drift. EXTRAs emission completeness PASS; good-path regen byte-identical |
+| A7 MapLink | audit-v49/maplink-mapmsg-logic @ e9169ec | F1 MAJOR: hostile mapLink self/dup/../-traversal merged → guarded; F2 MINOR: ~L4 top-anchor rows unimplemented (+false comment) → verbatim positionIdx switch; F3 LOW standalone \n. Aim-6 (a) transform correct-by-construction, (b) absence byte-identical, (c) no regression — 3/3 PASS |
+| A8 WallpaperApp | audit-v49/wallpaper-app-logic @ 75ab4f6 | F1 MEDIUM: restartEngine headless boot on 0 consumers → guarded (merge-clean vs #101); F2 LOW AFD leak. Aim-7: BYOA VERIFIED, CI triggers YES (pipeline red since e020283 = covered-by-#109), version automation PRESENT (manual twin-sync bumps are the exception, fleet-discipline fix); aims 5/6 app-side VERIFIED |
+| A9 LivelyTwin | audit-v49/lively-twin-parity @ 50236ece | ZERO drift (PoC 3228925..0e14f03 src/ delta EMPTY; 55/56 TUs byte-identical, sh1_main.c seam-verified via plain-eval line-identity); SH1_PORT.md vintage record appended; E-7 118/0; gates 0.2892/38790/1014 PASS; Lively surfaces: aim-3 exposed, aim-5 default-ON by design, aim-6 wired-not-exposed (intentional) |
+
+Cross-cutting for wave 3: the twins (wallpaper cpp + lively) BYTE-COPY the TUs my
+PoC fixes touched (sh1_sh1x_ot.c, sh1_mapmsg.c, sh1_vcam.c, sh1_fx_pass.c,
+sh1_lens_flare.c, sh1_water.c, sh1_drool.c, sh1_scene.c) and 3-way sh1_main.c /
+sh1_env.c — the wave-1 fixes must be ported to both twins at PR time (V6 census
+is authoritative). ipd2gltf.py touched by BOTH A4 (catalog dir field) and A6
+(parse fixes) — order A6 after A4 or merge both.
