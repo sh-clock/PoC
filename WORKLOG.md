@@ -10063,3 +10063,68 @@ law), bars 16 throughout.
    + the variable g_DeltaTime).
 6. The KDT BGM's dynamic-layer laws (the bgmEvent runtime song switching — data-only in
    the extras today, the verbatim law recorded).
+
+# SESSION W102 — RUN_CUTSCENES (the PLURAL launcher): the 44-file DMS corpus in the release package
+The user's complaint, verbatim: "I need to see proof that the cutscenes work properly, add them to
+the PoC output package (a .bat and .sh like the other examples are currently). You still haven't
+added the RUN_CUTSCENES.bat/.sh to the PoC release package so how can I test it?" — the release
+shipped only the SINGULAR one-click (RUN_CUTSCENE.sh/.bat = the OPENING alone).
+
+## W102-1 — THE DMS -> AUTHORED-ROOM MAP (the W93-D law, corpus-wide)
+The launcher needs the room GLB each cutscene boots on. The engine's own table knows ONE row
+(OPEN.DMS -> THRFF03, sh1_hud.c SH_CUTSCENE_ROOMS). The corpus-wide derivation reuses the SAME
+law that proved that row: parse the DMS camera POSITION keyframes (s_DmsHeader.cameraEntry —
+kfCount at +0x1C, kfOffset at +0x2C — the dms_crosscheck.py layout; the FIRST draft of this parse
+read the holds offset (+0x24) as the kf table and 31/44 files carry cam holds, so the correct
++0x2C offset matters), extent -> midpoint -> the 40 m cell (terrain.h CHUNK_SIZE) -> the room
+whose name encodes the cell (ConvertHexToS8); the AREA TAG from the cutscene's overlay
+(tools/room_cutscene_table.json) via the overlay->rooms binding (tools/room_env_table.json).
+Result: 44/44 resolve, 28 distinct rooms, all present in glbs_all; 13/13 agreements with the
+table's own trigger mapPoint cells where both are known (CAFE2->THR0006, SIP/UFO4->ERFF01,
+LOCKER->SCFE00, GARAGE1->ER0200, UFO1..5, KITCHEN1->ER00FE, DRIVR->ERFEFC, CAFE->THR0006);
+OPEN reproduces the engine's own THRFF03 row exactly. The map is DERIVED AT PACKAGE TIME by
+tools/package_release.sh (a python heredoc -> cutscene_map.txt in the staging dir; the release
+zip never carries the map — the launchers embed the finished table).
+
+## W102-2 — THE PACKAGING (tools/package_release.sh)
+* The 28 authored-room GLBs staged into the zip's input/ (guarded installs from glbs_all/
+  with glbs/ fallback — a missing room is SKIPPED with a note, never a set -e death; the W99
+  lesson). THRFF03 stays the W98 hard requirement (the --test anchor).
+* write_run_cutscenes_sh()/write_run_cutscenes_bat() generate RUN_CUTSCENES.sh + .bat: the
+  numbered 44-entry menu (dynamic — enumerated from input/anim/*.DMS so the list self-maintains),
+  a direct NAME arg (case-insensitive), 'all' (the sequential playback; missing rooms print
+  "(room GLB not in this package)" and are SKIPPED — no error, no crash), --help (works without
+  the engine present), --test = the EXACT RUN_CUTSCENE.sh --test boot (OPEN on THRFF03,
+  shots/SELFTEST_CUTSCENES.png — CI stays green). The .bat is cmd-builtins-only
+  (setlocal enabledelayedexpansion + set /p + if /i chains — no external tools).
+* The win zip's RUN_CUTSCENES.sh gets the RUN_ANIMS .exe sed rewrite
+  (s|\./fog_poc |./fog_poc.exe |g — every engine reference in the generated launcher is
+  literally `./fog_poc ` with a trailing space so the ONE sed catches all four).
+* README.txt + the top-of-file layout comment + BOTH zip lists updated; RUN_CUTSCENES.sh is
+  deliberately NOT in the post-linux-zip rm -f list (the sed needs the staged copy).
+* .github/workflows/poc.yml: ./RUN_CUTSCENES.sh --test + the SELFTEST_CUTSCENES.png check +
+  the menu dry-proof (echo q | ./RUN_CUTSCENES.sh | grep -c '(room ' == 44) + --help.
+
+## W102-3 — THE PROOF (all local, real binary)
+* bash -n + the full package run (both zips: linux 61.3 MB / win, 136 files vs the old 109);
+  RUN_CUTSCENES.{sh,bat} in BOTH listings, the 33-room input/ (28 authored + 5 demo rooms).
+* The sandbox battery: --help without fog_poc (exit 0); menu piped q/34/2 (staged, missing
+  room — the skip note); lowercase 'open'; bogus name (exit 0 + message); 'all' with a stub
+  engine (10 boots + 34 skip notes when only 3 rooms staged; 44/44 on the real package);
+  the no-fog_poc degradation; the sed rewrite verified on the extracted win zip.
+* THE REAL RUNS: ./RUN_CUTSCENES.sh --test from the EXTRACTED linux zip — OPEN.DMS on THRFF03,
+  the map ANM at global 676, shots/SELFTEST_CUTSCENES.png (320x224, md5 f14e73ee…, BYTE-IDENTICAL
+  to the repo-root invocation on a FRESHLY GENERATED THRFF03.glb — the deterministic emission
+  holding). Corpus samples beyond OPEN: KITCHEN1 on ER00FE (t=3, 22.0 KB), NURSE1 on ERFBFC
+  (t=2, 16.3 KB), PARK on APU0002 (t=5 — near-black: the park intro's own night fade, mean
+  20.6 vs AMUSE1's 34.8 on the SAME room: the room resolution is right, the darkness is the
+  cutscene's authored fade), CAFE2 -> THR0006 via the win-zip runner.
+
+## THE REMAINS (the next session's order)
+1. The AQRM cell-span: its camera crosses cells 4/0-4/1 (the aquarium wall pan); the midpoint
+   picks ER0401 while the trigger mapPoint sits in ER0400 — either renders the wall, the
+   launcher documents the midpoint rule.
+2. The .bat needs a REAL Windows box run (verified by eye + the house cmd idioms only).
+3. The per-DMS rate schedules (the room_cutscene_table 'rates' rows) still feed nothing in the
+   launcher — the engine's --cutscene-rate default is 1x; a faithful per-cutscene rate map is
+   the follow-up if the user asks for the authored pacing.
