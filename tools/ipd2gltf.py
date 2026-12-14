@@ -10330,7 +10330,12 @@ def main(argv=None):
                     "recursively scanning the --input directory and every "
                     "--search-roots directory (case-insensitive, including "
                     "inside ZIP archives, nested zips included).")
-    ap.add_argument("--input", required=True, help="directory containing .IPD files")
+    ap.add_argument("--input", required=True,
+                    help="directory containing .IPD files — the game rip "
+                         "root itself also works (a <rip>/BG subdir with the "
+                         "IPDs is auto-descended into; W104-f), and a "
+                         "--input <rip>/BG auto-adds the sibling <rip>/SND "
+                         "+ <rip>/TIM roots (W95)")
     ap.add_argument("--output", required=True, help="output directory for GLB files")
     ap.add_argument("--search-roots", action="append", default=[], metavar="DIR",
                     help="additional directory root scanned RECURSIVELY for TIM "
@@ -10432,8 +10437,27 @@ def main(argv=None):
             "untextured polys placeholder color overridden: %s", h.upper())
 
     in_dir = os.path.abspath(args.input)
+    if not os.path.isdir(in_dir):
+        ap.error(f"--input {args.input!r} is not a directory")
     out_dir = os.path.abspath(args.output)
     os.makedirs(out_dir, exist_ok=True)
+    # W104-f: the rip-root convenience — when --input IS the game rip root
+    # (extract.py's output: <rip>/BG/SND/TIM/...), the .IPD rooms live in
+    # <rip>/BG.  Descend so BOTH canonical invocations work:
+    #   ipd2gltf.py --input <rip>/BG ...   (today's law, unchanged)
+    #   ipd2gltf.py --input <rip>    ...   (the same corpus, one dir up)
+    # No .IPD directly under --input and a BG/ subdir carrying them ->
+    # descend; otherwise the input dir is used verbatim (the per-room
+    # input/ case).  The descent runs BEFORE the W95 BG-root auto-detect
+    # below, so <rip>/SND + <rip>/TIM keep auto-discovering either way.
+    if not any(f.upper().endswith(".IPD") for f in os.listdir(in_dir)):
+        _bg = next((os.path.join(in_dir, s) for s in sorted(os.listdir(in_dir))
+                    if s.upper() == "BG" and
+                    any(x.upper().endswith(".IPD")
+                        for x in os.listdir(os.path.join(in_dir, s)))), None)
+        if _bg:
+            log.info("rip root detected: the IPD input is %s (BG/)", _bg)
+            in_dir = _bg
     roots = [in_dir] + list(args.search_roots) + list(args.textures)
     # W95: the rip-root auto-detection — when --input IS the rip's BG
     # directory, its parent is the game rip root: <rip>/SND (the .VAB
@@ -10497,9 +10521,27 @@ def main(argv=None):
                                {frozenset(v) for v in tex_aliases.values()})))
     ipd_files = sorted(f for f in os.listdir(in_dir)
                        if f.upper().endswith(".IPD"))
+    if not ipd_files:
+        # W104-f: the silent no-op class is loud now — a run that finds
+        # ZERO .IPD rooms must exit non-zero with a message, never a
+        # quiet "0 rooms converted" success.
+        log.error("no .IPD room files under %s — a game rip root? pass the "
+                  "BG directory (or the rip root itself; it auto-descends "
+                  "into BG/ above), or see corpus_recipe.md / TOOLS.md "
+                  "step 2", in_dir)
+        sys.exit(1)
     if args.rooms:
         want = {r.strip().upper() for r in args.rooms.split(",")}
         ipd_files = [f for f in ipd_files if f[:-4].upper() in want]
+        _missed = want - {f[:-4].upper() for f in ipd_files}
+        if _missed:
+            log.warning("--rooms: %d name(s) match no .IPD under %s: %s",
+                        len(_missed), in_dir, ", ".join(sorted(_missed)))
+        if not ipd_files:
+            log.error("--rooms filtered out every .IPD under %s (0 of the "
+                      "%d room names matched) — nothing to convert",
+                      in_dir, len(want))
+            sys.exit(1)
 
     # ---- global PLM archive index over the WHOLE discovered tree ----
     # (every .PLM file and every PLM-magic file regardless of extension,

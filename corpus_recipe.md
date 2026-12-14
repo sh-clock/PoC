@@ -482,3 +482,39 @@ verified: loader smoke OK; glass render A/B on the real room (the round
   (the burst at the window), 378 px @t=1.0 (mid-flight), 0 px @t>=1.4 (every
   shard dead — the y>0 floor rule); corpus census 18/18 (counts unchanged
   432/60/28/4 — ERFFFE was already in glbs_all); fixcam 30/30.
+
+### Batch3 — the FULL 493-room re-emit (W104-G, 2026-12-14) — the audio-complete corpus
+
+ALL 493 rooms re-emitted in ONE wave (branch w104/batch3-corpus; driver +
+per-room logs + reports under /home/z/my-project/w104/w104g): the §1
+canonical command (`--input sh1_assets/BG --search-roots sh1_assets/TIM`,
+the W95 sibling auto-detect adds ../SND — logged `discovery: 3 roots, 3
+folders, 1537 disk files` = 1200 BG + 207 TIM + 130 SND), 3 parallel
+workers (the briefing's 8-way adapted to the 2-CPU/4-GB box; each emission
+process peaks ~566 MB RSS), 493/493 rooms, exit 0. THE PAYLOAD GAINS vs the
+degraded tracked vintage (0 bgm / 0 vagBytes — the W104-F audit's finding):
+SH1X.audio.bgm 324 resolved + 169 data-only (the decomp expectation exact),
+72/72 bed voices carry vagBytes, 11,446 rawTex materials over 474 rooms
+(the W103 emission), 258 rooms with fx texture keys; 1467.6 MB (was 796.1).
+VERIFIED: bed 52 rooms / 67 rows / 72 voices (decomp-exact);
+fidelity_batch3.py (no ripper imports — the W104-F method): 72 vagBytes ==
+the on-disc VAB slices, 72 bed WAVs == the independent spu.cpp:1211-1250
+decode, 1661 bgm vags byte-exact, 324 KDT first-vags decodable; byte
+stability (THRF9FD/DR01FE/HP0003): the W80 converter (55044b7) reproduces
+all three tracked BINs from the same assets (75f4847c/04494aa8/664d9656) —
+converter-stable; the new emission: DR01FE + HP0003 BINs byte-identical,
+THRF9FD drifted by the documented W80→W95 evolution (+8 BRK/IN/OUT meshes,
++11 per-CLUT-row materials), corpus-wide 339 BINs identical / 154 drifted;
+the current converter deterministic (two runs byte-identical). GATES AFTER
+THE REPLACEMENT: audio_corpus_audit --snd-root sh1_assets/SND --dirs
+glbs_all PASS (52 bed rooms, 5 seeded re-decodes PCM byte-identical; the
+pre-refresh md5 manifest REGENERATED — the untouched demo dirs' BINs
+verified identical); corpus_coverage_audit 20/20 (mapLink roster-exact
+493/493); loader smoke 6 rooms exit 0 (THRF9FD + 5 batch3 neighbors merged
+— the W104-b3 rawTex ownership fix in scene_merge, the double-free class).
+ALSO LANDED (the same wave): W104-f the ripper default-dir law (--input
+<rip-ROOT> auto-descends into BG/; zero IPDs / a --rooms filter that
+matches none exits NON-ZERO with a loud message —
+tools/tests/ripper_dir_contract_test.py, 15 gates, PASS) + the TOOLS.md
+note. REMAINS: the demo dirs (glbs 4 / glbs_v33 60 / glbs_anim 28) still
+carry the W95-C2-injected audio (no bgm/vagBytes/rawTex) — the next batch.
