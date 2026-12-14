@@ -82,7 +82,9 @@ static Quat quat_slerp(Quat a, Quat b, float t) {
     }
     if (cosHalf >= 1.0) return a; /* identical */
     double sqrSinHalf = 1.0 - cosHalf * cosHalf;
-    if (sqrSinHalf <= 1e-12) {   /* three.js Number.EPSILON branch: lerp */
+    /* three.js r170: the lerp branch fires at o <= Number.EPSILON
+     * (= DBL_EPSILON = 2.220446049250313e-16), not 1e-12 (V46 O1-a) */
+    if (sqrSinHalf <= 2.2204460492503131e-16) {
         Quat r;
         float s = 1.0f - t;
         r.x = s * a.x + t * target.x;
