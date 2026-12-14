@@ -3598,10 +3598,34 @@ def _room_bgm(room_name, resolver, report):
         cache = {}
         resolver._bgm_render_cache = cache
     ksha = hashlib.sha1(open(kpath, "rb").read()).hexdigest()
-    if ksha not in cache:
-        cache[ksha] = _kdt_mod.KdtRenderer(
-            kpath, {info["vab"]: vpath} if vpath else {}, bgm_cmd)
-    r = cache[ksha]
+    # W102 A6-F1 (hostile-input audit, the v48 RIP-1/RIP-2 class): a
+    # FOUND-but-corrupt KDT (a track-size table claiming past EOF -> the
+    # readtrack2 walk reads d[off] out of the buffer; a <16-byte blob ->
+    # struct.error in the header unpack) or a corrupt paired MusicKeys VAB
+    # (KdtVab raises: bad magic / short header / size-table mismatch) used
+    # to propagate _room_bgm -> build_sh1x -> export_room's re-raise and
+    # kill the ENTIRE room export (repro: a C2.KDT with tr_sizes[3]=0xFFFF
+    # under the rip's SND dir -> "export failed: index out of range", NO
+    # GLB written) — while the documented contract (v46 B9-1, v48 RIP-1/2)
+    # is a LOUD report + the room still exports with its BGM data rows.
+    # Same guard shape as the ambient bank in _room_audio.
+    try:
+        if ksha not in cache:
+            cache[ksha] = _kdt_mod.KdtRenderer(
+                kpath, {info["vab"]: vpath} if vpath else {}, bgm_cmd)
+        r = cache[ksha]
+        events = r.render_events()
+    except Exception as e:             # noqa: BLE001 — the ripper never dies on audio
+        print(f"WARNING {info['kdt']}: unreadable ({e}) — SH1X.audio.bgm "
+              f"emitted WITHOUT the event stream (corrupt/truncated KDT or "
+              f"MusicKeys VAB)", file=sys.stderr)
+        report.setdefault("problems", []).append(
+            f"{room_name}: bgm: {info['kdt']} unreadable ({e}) — bgm "
+            f"emitted WITHOUT events (corrupt/truncated KDT or MusicKeys "
+            f"VAB; re-rip the SND dir)")
+        return {"schema": "w99-bgm-1", "src": src, "events": [],
+                "note": f"{info['kdt']} unreadable ({e}) — data-only "
+                        f"(corrupt/truncated KDT or MusicKeys VAB)"}
     src["kdtFile"] = {"size": info.get("kdtFileSize"),
                       "offset": info.get("kdtFileOffset")}
     if vpath is not None:
@@ -3620,7 +3644,7 @@ def _room_bgm(room_name, resolver, report):
                            "tempo_14 — += tempo2 per call — wraps 256, "
                            "smf_mid.c:873-887); default tempo2 = 104 = "
                            "243.75 Hz (smf_mid.c:827)")
-    out = {"schema": "w99-bgm-1", "src": src, "events": r.render_events()}
+    out = {"schema": "w99-bgm-1", "src": src, "events": events}
     # W99-G1: the per-song VAG payload table (each referenced VAG once —
     # the notes' voices reference them by number; byte-exact raw 4-bit
     # SPU-ADPCM, base64 — the closest-to-original payload contract)
