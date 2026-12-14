@@ -140,7 +140,7 @@ static void user_light_aim(LiveApp *A, int axis, float d) {
      * g_userLightRotGlbDefault flag ("the rot is ONLY the GLB's unbiased
      * SH1X userLightRot copy, NOT a creative authoring") was NEVER
      * cleared here, so sh_env_update_pose's rotIsAuthored test
-     * (g_userLightHasRot && !g_userLightRotGlbDefault, sh1_env.c:437)
+     * (g_userLightHasRot && !g_userLightRotGlbDefault, sh1_billboard.c:437)
      * kept the beam at the fixed SH_LIGHT_DIR_CAM_Q12 -15deg constant
      * on every room whose GLB carries the userLight EXTRAs (ALL of
      * them — ipd2gltf.py:7293 emits the verbatim attribs in every
