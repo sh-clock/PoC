@@ -985,8 +985,6 @@ gates (file domain, the #65 sibling); the caustic-ring screen-point
 scaling at --res != 320x224 (the #54 sibling); the PR #32 A-6 re-shoot
 (its baseline was measured against the #52-broken strips).
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 ## W102 A2 audit round (lens flare + fx pass, aim 4 — all lens effects)
 
 | ID | severity | file:line | description | decomp evidence | status |
@@ -1012,7 +1010,6 @@ not paint flare sprites/shimmer; the Custom (1) position half (the
 bone-following cutscene light) stays the documented W89-f stand-in; the
 #361 live-vs-shot rate divergence for probe-invisible lights (the W60
 twin cannot probe mid-walk) — all pre-existing, unchanged by W102.
-=======
 ## W102 A4 (LogicAudit_Agent_w102_A4_BillboardTv) — the special-animations
 ## engine-side audit (aim 5: fan/TVs/windmills + the full census)
 
@@ -1047,8 +1044,6 @@ consumer (the engine drives them from the map4_s03 intro cutscene's
 SetState chain — the room->cutscene auto-boot remain); the `<ufo>` family
 is catalog-only by design (the UFO ending, no player); the TV paint
 flicker cadence is exact only at the 30 fps presentation lock (V45 D-4).
->>>>>>> pr404
-=======
 ## V49 A7 (W102, LogicAudit_Agent_w102_A7_MapLink) — aim-6 ENGINE SIDE: mapLink + mapmsg + SH1X_OT
 
 Scope: src/sh1_mapdata.c (1050), src/sh1_mapmsg.c (390→412), src/sh1_sh1x_ot.c
@@ -1180,4 +1175,3 @@ full checkout at merge time. The engine's already-armed ~J walk skips to
 row (the char after ')' is always ' ' or '\t' in map0_s00's rows); noted,
 not replicated (the engine's loop has no terminator check — an OOB walk
 on malformed input we do not mirror).
->>>>>>> pr407
