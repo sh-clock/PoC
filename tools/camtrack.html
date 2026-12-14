@@ -9044,6 +9044,9 @@ function sh1xAudioPlayableRows(rec) {
  * state is) and newDoc (no room = silence).                              */
 function sh1xAudioSetRoom(name) {
   sh1xAudioFreeze();                    /* stop everything (bed_stop)     */
+  /* W99: the KDT BGM follows the same scene switch — stop the old song,
+   * start the new room's (the bed's own law, one call)                 */
+  sh1xBgmSetRoom(name);
   sh1xAudio.pending = [];
   sh1xAudio.room = null;
   sh1xAudio.armed = false;
@@ -9098,6 +9101,7 @@ function sh1xAudioSetMuted(m) {
   if (btn) btn.classList.toggle('on', !m);
   if (m) {
     sh1xAudio.pending = sh1xAudioFreeze();
+    sh1xBgmPause();   /* W99: the BGM walk freezes with the bed (the K_X clock) */
   } else if (sh1xAudio.armed) {
     /* resume the frozen positions; a mute that raced the (async) start
      * left pending empty (the aborted start never reached live) — the
@@ -9113,6 +9117,7 @@ function sh1xAudioSetMuted(m) {
       sh1xAudio.pending = [];
     }
   }
+  if (!m) sh1xBgmResume();   /* W99: the walk resumes at the frozen song phase */
   updateModelNote();
   return m;
 }
@@ -9148,7 +9153,15 @@ function sh1xAudioState() {
 function sh1xAudioNoteText() {
   const rec = sh1xAudio.room ? three.loaded.get(sh1xAudio.room) : null;
   const bed = rec && rec.sh1xAudio;
-  if (!bed || !bed.rows.length) return 'audio: none';
+  /* W99: the bgm segment rides the same status line ("bgm C2.KDT 244
+   * notes"; a block whose voices carry no payloads reads "(data-only)") */
+  const recB = sh1xBgm.room ? three.loaded.get(sh1xBgm.room) : null;
+  const bgm = recB && recB.sh1xBgm;
+  const bgmS = (bgm && bgm.notes > 0)
+    ? ' \u00b7 bgm ' + (bgm.kdt || '?') + ' ' + bgm.notes +
+      ' note' + (bgm.notes === 1 ? '' : 's') +
+      (bgm.playableVoices > 0 ? '' : ' (data-only)') : '';
+  if (!bed || !bed.rows.length) return 'audio: none' + bgmS;
   const pv = sh1xAudioPlayableRows(rec).reduce((a, r) => a.concat(r.voices), []);
   let s;
   if (!pv.length) s = 'audio: ' + bed.rows.length + ' bed' + (bed.rows.length === 1 ? '' : 's') + ', none at boot';
@@ -9156,7 +9169,489 @@ function sh1xAudioNoteText() {
     const rates = [...new Set(pv.map(v => v.rate))];
     s = 'audio: bed ' + pv.length + 'x ' + rates.join('/') + 'Hz';
   }
-  return s + (sh1xAudio.muted ? ' \u00b7 muted' : '');
+  return s + bgmS + (sh1xAudio.muted ? ' \u00b7 muted' : '');
+}
+
+/* ==========================================================================
+ * W99 (KDT BGM PLAYBACK) — the w99-bgm-1 sequencer, the bed player's
+ * twin for the ripper's SECOND audio block (extras.SH1X.audio.bgm: the
+ * room's KDT song resolved bgmCmd -> g_BgmTaskLoad -> KDT + MusicKeys
+ * VAB, emitted as the timed event stream with the per-note RESOLVED
+ * voices — the ripper already ran key_on's tone selection + Note2Pitch,
+ * so the player needs no VAB tables of its own).
+ *
+ * The walk: the events are time-sorted once at the parse (the ripper
+ * emits per-track; the engine fires by tick — a stable sort keeps the
+ * track order at equal times), then a lookahead scheduler (the rAF
+ * render loop calls sh1xBgmTick every frame; the scan grid is 250 ms,
+ * the horizon 1 s) starts each noteOn's voices as BufferSources at the
+ * event's ABSOLUTE time (cycleT0 + ev.time), playbackRate =
+ * sampleRate/44100 (the SPU rate law 44100*pitch/0x1000 the ripper
+ * baked into voice.sampleRate), gain = vel/127 * toneVol/127 / 32 (the
+ * layer-volume cap Q12(0.0312), bgm_update.c:260-264 — the same
+ * documented simplification the ripper's render_wav uses), looping the
+ * SPU sustain region [loopStart, loopEnd) the ADPCM block flags carry.
+ * noteOff/keyOff stops the matching (channel,note) sources at their
+ * time; at most 24 voices sound at once (smf_io.c:14 smf_port[24]; the
+ * OLDEST is stolen, voice_check :849-879); when the horizon reaches
+ * the endTick's time the walk re-arms at the startTick forever
+ * (loop_count 127, smf_mid.c:939-953) and the cycle's still-held
+ * voices stop at that wrap time (the render_wav one-cycle model). The
+ * ADPCM decode is the DuckStation SPU::Voice::DecodeBlock port
+ * (swanstation spu.cpp:1211-1250 — the ipd2gltf.py
+ * _vadpcm_decode_block twin: the filter taps pos/neg, the shift>12->9
+ * and filter>4->4 clamps, the low nibble first, the wrapping 32-bit
+ * accumulator, the int16 clamp; 16-byte block = 28 samples), decoded
+ * once per VAG and cached on the parsed record, the AudioBuffer cached
+ * per (vag,pitch) — the same (vag,pitch) repeats across notes.
+ *
+ * The wiring mirrors the bed exactly: the parse at registerModel
+ * beside sh1xAudioFromExtras; the scene switch (sh1xAudioSetRoom's
+ * sh1xBgmSetRoom call) stops the old song and starts the new room's;
+ * the AUDIO toggle's K_X (sh1xAudioSetMuted -> sh1xBgmPause/Resume)
+ * freezes the walk — the song clock and the held voices hold — and the
+ * unmute resumes at the frozen phase, the held voices at their frozen
+ * positions (the bed's sh1xAudioFreeze/Start pending pattern). The bus
+ * is the bed's own master/clipper chain (sh1xAudioCtx). A room with no
+ * bgm block — or the pre-W99 GLBs whose voices carry the vagBytes byte
+ * COUNT instead of the base64 payload — no-ops gracefully (armed
+ * false, silence, never an error: the 0-console-errors contract).
+ * ========================================================================== */
+const sh1xBgm = {
+  data: null,        /* the parsed bgm record (the walk state)            */
+  room: null,        /* the room file whose bgm is armed                   */
+  armed: false,      /* the room has a PLAYABLE bgm (the C g_active)      */
+  on: false,         /* the walk is running (started + not muted)         */
+  paused: false,     /* K_X: frozen — resume at .phase (0 at a muted boot) */
+  phase: 0,          /* the frozen song position (seconds, in-cycle)      */
+  cycleT0: 0,        /* ctx time of the current cycle's time-0            */
+  cursor: 0,         /* the next event index to schedule (this cycle)     */
+  nextScan: 0,       /* ctx time of the next 250ms scheduler scan         */
+  live: [],          /* [{src,gainNode,key,tAbs,stopT,pv}] the voices     */
+  pending: []        /* [{pv,off,key}] the K_X frozen held voices          */
+};
+
+const SH1X_BGM_SCAN = 0.25;                  /* the scan grid (s)          */
+const SH1X_BGM_HORIZON = 1.0;                /* the lookahead (s)         */
+const SH1X_BGM_FPOS = [0, 60, 115, 98, 122]; /* the SPU filter taps (pos) */
+const SH1X_BGM_FNEG = [0, 0, -52, -55, -60];/* ... (neg) — spu.cpp:1221  */
+
+/* THE PARSE (the bed's sh1xAudioFromExtras twin): the bgm block of the
+ * SH1X.audio dict -> the walk record. Returns null when the block is
+ * absent (the graceful no-op); a block whose noteOns carry no playable
+ * voices (the pre-W99 byte-count vagBytes) parses DATA-ONLY — armed
+ * stays false at the room switch and the status line shows the
+ * "(data-only)" suffix. The loop bounds come from the NRPN markers the
+ * ripper emits as controlChange rows carrying loopMarker start/end.   */
+function sh1xBgmFromExtras(aud) {
+  const b = (aud && typeof aud === 'object' && aud.bgm &&
+             typeof aud.bgm === 'object') ? aud.bgm : null;
+  if (!b) return null;
+  const raw = Array.isArray(b.events) ? b.events : [];
+  const evs = [];
+  for (const e of raw) {
+    if (!e || typeof e !== 'object' || typeof e.type !== 'string') continue;
+    evs.push({
+      type: e.type,
+      time: Math.max(0, +e.time || 0),        /* the ripper's tick_time    */
+      channel: (e.channel | 0),               /* hostile-GLB guards       */
+      note: (e.note | 0),
+      vel: Math.max(0, Math.min(127, e.vel | 0)),
+      voices: Array.isArray(e.voices) ? e.voices : null,
+      loopMarker: (e.loopMarker === 'start' || e.loopMarker === 'end')
+        ? e.loopMarker : null
+    });
+  }
+  evs.sort((a, c) => a.time - c.time);   /* stable: the track order at ties */
+  const src = (b.src && typeof b.src === 'object') ? b.src : {};
+  /* the cycle: the loop markers' own times (the end marker IS the wrap
+   * moment — the ripper computed them with the full tempo timeline);
+   * no markers -> the whole song (the render_wav no-loop fallback)    */
+  let loopStartT = null, loopEndT = null;
+  for (const e of evs) if (e.loopMarker === 'start') { loopStartT = e.time; break; }
+  for (const e of evs) if (e.loopMarker === 'end') loopEndT = e.time;
+  if (loopEndT == null)
+    loopEndT = evs.length ? evs[evs.length - 1].time + 1e-6 : 0;  /* the wrap sits past the tail */
+  if (loopStartT == null) loopStartT = 0;
+  let wrapIdx = evs.findIndex(e => e.time >= loopStartT);
+  if (wrapIdx < 0) wrapIdx = 0;
+  /* W99-G1: the per-song VAG payload table (bgm.vags[]) — each
+   * referenced VAG emitted ONCE (the ripper's dedupe); resolve the
+   * payload onto each note voice here so the rest of the walk (and the
+   * per-voice vagBytes form) work uniformly */
+  const vags = Array.isArray(b.vags) ? b.vags : null;
+  const vagBytes = new Map();
+  if (vags)
+    for (const vr of vags)
+      if (vr && typeof vr === 'object' && typeof vr.bytes === 'string')
+        vagBytes.set(vr.vag | 0, vr.bytes);
+  let notes = 0, playableVoices = 0;
+  for (const e of evs) {
+    if (e.type !== 'noteOn') continue;
+    notes++;
+    if (e.voices)
+      for (const v of e.voices) {
+        if (!v || typeof v !== 'object') continue;
+        if (typeof v.vagBytes !== 'string' || !v.vagBytes)
+          v.vagBytes = vagBytes.get(v.vag | 0) || '';
+        if (v.vagBytes) playableVoices++;
+      }
+  }
+  return {
+    events: evs, notes, playableVoices,
+    dur: loopEndT,                    /* the endTick's time (the wrap)    */
+    loopStartT,                       /* the startTick's time (the re-arm) */
+    period: loopEndT - loopStartT,    /* the cycle length                 */
+    wrapIdx,
+    kdt: typeof src.kdt === 'string' ? src.kdt : '',
+    vab: typeof src.vab === 'string' ? src.vab : '',
+    bgmIdx: src.bgmIdx | 0,
+    vagPcm: new Map(),     /* vag -> the decoded VAG (per-song: ids collide across songs) */
+    bufCache: new Map()    /* 'vag|pitch' -> the 44100-Hz AudioBuffer                */
+  };
+}
+
+/* the RAW 4-bit ADPCM VAG decode: the DuckStation SPU::Voice::DecodeBlock
+ * port — the ipd2gltf.py _vadpcm_decode_block twin (spu.cpp:1211-1250).
+ * 16-byte block -> 28 samples; the header byte: shift (low nibble, >12
+ * acts as 9) + filter (next 3 bits, clamped to 4); nibbles LOW first;
+ * the 32-bit accumulator wraps (|0) and clamps to int16. The block
+ * flags byte records the SPU loop points: 0x04 = loop start, 0x01 =
+ * loop end, 0x02 = the sustain-loop end.                                      */
+function sh1xBgmDecodeVag(bytes) {
+  const u8 = new Uint8Array(bytes);
+  const nBlk = u8.length >> 4;
+  const pcm = new Int16Array(nBlk * 28);
+  let s1 = 0, s2 = 0, ls = -1, le = -1, leF = 0;
+  for (let bi = 0; bi < nBlk; bi++) {
+    const o = bi << 4;
+    const f = u8[o + 1];
+    if (f & 0x04) ls = bi;                  /* loop start (repeat addr) */
+    if (f & 0x01) { le = bi; leF = f; }     /* loop end (jump after)     */
+    let shift = u8[o] & 0x0F, fidx = (u8[o] >> 4) & 0x07;
+    if (shift > 12) shift = 9;              /* the SPU shift clamp       */
+    if (fidx > 4) fidx = 4;                 /* the filter clamp          */
+    const fp = SH1X_BGM_FPOS[fidx], fn = SH1X_BGM_FNEG[fidx];
+    let w = bi * 28;
+    for (let i = 0; i < 14; i++) {
+      const by = u8[o + 2 + i];
+      for (let n = 0; n < 2; n++) {         /* low nibble first          */
+        const nib = n === 0 ? (by & 0x0F) : (by >> 4);
+        let s = (nib < 8 ? (nib << 12) : ((nib << 12) - 0x10000)) >> shift;
+        s = (s + ((s1 * fp) >> 6) + ((s2 * fn) >> 6)) | 0;
+        if (s < -32768) s = -32768; else if (s > 32767) s = 32767;
+        pcm[w++] = s;
+        s2 = s1; s1 = s;
+      }
+    }
+  }
+  const frames = nBlk * 28;
+  const sustain = !!(leF & 0x02);
+  const loopStart = ls >= 0 ? 28 * ls : 0;
+  const loopEnd = le >= 0 ? 28 * (le + 1) : frames;
+  return { pcm, frames, loopStart, loopEnd,
+           sustain: sustain && loopEnd > loopStart };
+}
+
+/* the playable-voice resolution: the VAG decoded once per vag (the
+ * ADPCM walk — the cost), the AudioBuffer cached per (vag,pitch) — the
+ * same (vag,pitch) repeats across notes; the SPU rate + the layer-cap
+ * gain ride the returned pv (vel is the EVENT's). Returns null when the
+ * voice carries no payload (the pre-W99 byte count) or fails to decode. */
+function sh1xBgmVoicePv(data, ev, v) {
+  const vag = v.vag | 0;
+  let dec = data.vagPcm.get(vag);
+  if (dec === undefined) {
+    const bytes = sh1xAudioB64Bytes(typeof v.vagBytes === 'string' ? v.vagBytes : '');
+    dec = bytes ? sh1xBgmDecodeVag(bytes) : null;
+    data.vagPcm.set(vag, dec);
+  }
+  if (!dec || !dec.frames) return null;
+  const pitch = v.pitch | 0;
+  const key = vag + '|' + pitch;
+  let buf = data.bufCache.get(key);
+  if (!buf) {
+    const ctx = sh1xAudio.ctx;
+    if (!ctx) return null;
+    buf = ctx.createBuffer(1, dec.frames, 44100);   /* the SPU nominal rate */
+    const ch = buf.getChannelData(0), pcm = dec.pcm;
+    for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+    data.bufCache.set(key, buf);
+  }
+  const rate = +v.sampleRate > 0 ? (+v.sampleRate | 0) : 44100;
+  const toneVol = Math.max(0, Math.min(127, v.toneVol | 0));
+  return { buf, dec, rate, gain: (ev.vel / 127) * (toneVol / 127) / 32 };
+}
+
+/* the earliest-stop law: a voice's ledger stop only moves EARLIER (a
+ * later stop request is a no-op — the source is already ending)       */
+function sh1xBgmStopAt(l, t) {
+  if (t >= l.stopT) return;
+  l.stopT = t;
+  try { l.src.stop(t); } catch (e) { }
+}
+
+/* a live voice's current buffer position (frames) — the SPU loop law
+ * (the bed's sh1xAudioPos twin: the first pass plays [0, loopEnd), the
+ * wrap into [loopStart, loopEnd))                                      */
+function sh1xBgmPos(l, now) {
+  const dec = l.pv.dec;
+  const played = (now - l.tAbs) * l.pv.rate;
+  if (!dec.sustain) return played;
+  if (played < dec.loopEnd) return played;
+  const len = dec.loopEnd - dec.loopStart;
+  return dec.loopStart + ((played - dec.loopEnd) % len);
+}
+
+/* THE EVENT DISPATCH — the walk's one event: noteOn keys its voices,
+ * noteOff/keyOff stops the matching (channel,note) sources at that time
+ * (every other type is data: the volume law deliberately ignores the
+ * runtime layer/channel volumes — the same documented simplification
+ * the ripper's render_wav carries, bgm_update.c:260-264).             */
+function sh1xBgmEvent(data, ev, tAbs) {
+  if (ev.type === 'noteOn') {
+    if (!ev.voices) return;
+    const ctx = sh1xAudio.ctx;
+    if (!ctx) return;
+    for (const v of ev.voices) {
+      if (!v || typeof v !== 'object' ||
+          typeof v.vagBytes !== 'string' || !v.vagBytes) continue;
+      const pv = sh1xBgmVoicePv(data, ev, v);
+      if (!pv) continue;
+      /* the 24-voice cap (smf_io.c:14 smf_port[24]): a slot freed by
+       * this time is reused; when all 24 ring the OLDEST-started is
+       * stolen (voice_check :849-879), stopped AT this key's time      */
+      const sounding = sh1xBgm.live.filter(l => l.stopT > tAbs);
+      if (sounding.length >= 24) {
+        let old = sounding[0];
+        for (const l of sounding) if (l.tAbs < old.tAbs) old = l;
+        sh1xBgmStopAt(old, tAbs);
+      }
+      let src = null, gn = null;
+      try {
+        src = ctx.createBufferSource();
+        src.buffer = pv.buf;
+        src.playbackRate.value = pv.rate / 44100;   /* the SPU rate law  */
+        if (pv.dec.sustain) {
+          src.loop = true;
+          src.loopStart = pv.dec.loopStart / 44100; /* frames -> seconds */
+          src.loopEnd = pv.dec.loopEnd / 44100;
+        }
+        gn = ctx.createGain();
+        gn.gain.value = pv.gain;
+        src.connect(gn).connect(sh1xAudio.master);
+        src.start(tAbs);
+        sh1xBgm.live.push({
+          src, gainNode: gn, key: ev.channel + '|' + ev.note, tAbs,
+          stopT: pv.dec.sustain ? Infinity : tAbs + pv.dec.frames / pv.rate,
+          pv
+        });
+      } catch (e) {
+        try { if (src) src.stop(); } catch (e2) { }
+        try { if (src) src.disconnect(); } catch (e2) { }
+        try { if (gn) gn.disconnect(); } catch (e2) { }
+      }
+    }
+  } else if (ev.type === 'noteOff' || ev.type === 'keyOff') {
+    /* key_off: stop EVERY matching (channel,note) source at this time */
+    const key = ev.channel + '|' + ev.note;
+    for (const l of sh1xBgm.live)
+      if (l.key === key && l.stopT > tAbs && tAbs >= l.tAbs)
+        sh1xBgmStopAt(l, tAbs);
+  }
+}
+
+/* THE LOOKAHEAD SCHEDULER (the rAF loop's sh1xBgmTick call): every 250
+ * ms scan the walk, scheduling 1 s ahead — every noteOn's source starts
+ * at its absolute time (exact WebAudio scheduling, no drift); when the
+ * horizon reaches the endTick's time the walk re-arms at the startTick
+ * (the NRPN jump, loop_count 127 = the infinite sentinel), the cycle's
+ * still-held voices stopping at that wrap time. The ledger prunes the
+ * entries whose stop time passed (the walk is unbounded across the
+ * infinite loop; the ledger is not).                                  */
+function sh1xBgmTick() {
+  const b = sh1xBgm;
+  if (!b.on || !b.data) return;
+  const ctx = sh1xAudio.ctx;
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (now < b.nextScan) return;
+  b.nextScan = now + SH1X_BGM_SCAN;
+  const data = b.data, evs = data.events;
+  if (!(data.period > 0)) return;
+  const horizon = now + SH1X_BGM_HORIZON;
+  let guard = 0;
+  while (b.on && guard++ < 10000) {
+    const ev = b.cursor < evs.length ? evs[b.cursor] : null;
+    if (ev && ev.time < data.dur) {
+      /* an in-cycle event: schedule it if the horizon covers it (the
+       * in-range tail of a cycle schedules BEFORE the wrap fires — the
+       * wrap moment is past every in-cycle event by construction)      */
+      const tAbs = b.cycleT0 + ev.time;
+      if (tAbs > horizon) break;
+      sh1xBgmEvent(data, ev, tAbs);
+      b.cursor++;
+      continue;
+    }
+    /* the in-cycle events are exhausted (or only the trailing
+     * bookkeeping at/past the endTick remains): wrap when the horizon
+     * has REACHED the endTick's time, else wait for a later scan      */
+    if (b.cycleT0 + data.dur > horizon) break;
+    /* THE LOOP WRAP: at the endTick's time, re-walk from the startTick
+     * (a phase offset of one period); the events at/past the endTick
+     * (the endOfTrack/loop markers) are bookkeeping, never scheduled */
+    const tWrap = b.cycleT0 + data.dur;
+    for (const l of b.live) if (l.stopT > tWrap) sh1xBgmStopAt(l, tWrap);
+    b.cycleT0 = tWrap - data.loopStartT;
+    b.cursor = data.wrapIdx;
+  }
+  b.live = b.live.filter(l => l.stopT > now);
+}
+
+/* THE START (the C's SdSeqPlay): arm the parsed record and run the walk
+ * from time 0. All synchronous (the ADPCM decode is JS-side — no
+ * decodeAudioData, no async races). A muted boot arms but stays frozen
+ * at phase 0 (the bed's pending-at-0 pattern).                          */
+function sh1xBgmStart(bgm) {
+  sh1xBgmStop();
+  if (!bgm || !(bgm.period > 0) || bgm.playableVoices <= 0) return;
+  const ctx = sh1xAudioCtx();
+  if (!ctx) return;
+  const b = sh1xBgm;
+  b.data = bgm;
+  b.armed = true;
+  b.phase = 0;
+  b.cursor = 0;
+  b.cycleT0 = ctx.currentTime;
+  b.nextScan = 0;
+  if (sh1xAudio.muted) {
+    /* the C's mixer gate: the song is ARMED but silent; the clock sits
+     * at 0 and the unmute starts it there (cursor 0, phase 0)        */
+    b.on = false;
+    b.paused = true;
+    return;
+  }
+  b.on = true;
+  b.paused = false;
+  sh1xBgmTick();
+}
+
+/* THE STOP (the C's bed_stop twin — the room switch / teardown path)   */
+function sh1xBgmStop() {
+  const b = sh1xBgm;
+  b.on = false;
+  b.paused = false;
+  b.armed = false;
+  b.data = null;
+  b.phase = 0;
+  b.cycleT0 = 0;
+  b.cursor = 0;
+  b.nextScan = 0;
+  b.pending = [];
+  for (const l of b.live) {
+    try { l.src.stop(); } catch (e) { }
+    try { l.src.disconnect(); } catch (e) { }
+    try { l.gainNode.disconnect(); } catch (e) { }
+  }
+  b.live = [];
+}
+
+/* THE ROOM SWITCH (the bed's sh1xAudioSetRoom twin — called from it):
+ * stop the old song, start the new room's; a room with no bgm block (or
+ * the data-only pre-W99 payloads) is silence, never an error            */
+function sh1xBgmSetRoom(name) {
+  sh1xBgmStop();
+  sh1xBgm.room = null;    /* the state follows the room (silence when absent) */
+  const rec = name ? three.loaded.get(name) : null;
+  const bgm = rec && rec.sh1xBgm;
+  if (!bgm) return;
+  sh1xBgm.room = name;   /* the state follows the room even when data-only */
+  if (bgm.playableVoices <= 0 || !(bgm.period > 0)) return;
+  sh1xBgmStart(bgm);
+}
+
+/* THE K_X FREEZE (the bed's sh1xAudioFreeze twin): stop every source,
+ * freezing the walk position (the song clock holds) and each sounding
+ * voice's buffer position (the held-voice pending list)                */
+function sh1xBgmPause() {
+  const b = sh1xBgm;
+  if (!b.on || !b.data || !(b.data.period > 0)) return;
+  const ctx = sh1xAudio.ctx;
+  const now = ctx ? ctx.currentTime : b.cycleT0;
+  const d = b.data;
+  /* the frozen song position: the raw cycle offset, normalized into
+   * [0, dur) — the wrap bookkeeping can lead the true wrap by up to
+   * one horizon, and a starved scan can trail it                          */
+  let p = now - b.cycleT0;
+  while (p < 0) p += d.period;
+  while (p >= d.dur) p -= d.period;
+  b.phase = p;
+  b.pending = [];
+  for (const l of b.live) {
+    /* freeze the SOUNDING voices (the pending list); a future-scheduled
+     * source is simply cancelled (the walk's cursor rewind re-creates
+     * it on the resume — the bed's aborted-start twin)                 */
+    if (now >= l.tAbs && l.stopT > now) {
+      const off = sh1xBgmPos(l, now);
+      if (l.pv.dec.sustain || off < l.pv.dec.frames)
+        b.pending.push({ pv: l.pv, off, key: l.key });
+    }
+    try { l.src.stop(); } catch (e) { }     /* K_X: every source stops   */
+    try { l.src.disconnect(); } catch (e) { }
+    try { l.gainNode.disconnect(); } catch (e) { }
+  }
+  b.live = [];
+  b.on = false;
+  b.paused = true;
+}
+
+/* THE K_X RESUME (the bed's sh1xAudioStart(list) twin): the held voices
+ * restart at their frozen buffer positions, the walk re-arms at the
+ * frozen song phase (cycleT0 = now - phase, the cursor past it)        */
+function sh1xBgmResume() {
+  const b = sh1xBgm;
+  if (!b.armed || !b.paused || !b.data || !(b.data.period > 0)) return;
+  if (sh1xAudio.muted) return;
+  const ctx = sh1xAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const evs = b.data.events;
+  for (const p of b.pending) {
+    const pv = p.pv;
+    let src = null, gn = null;
+    try {
+      src = ctx.createBufferSource();
+      src.buffer = pv.buf;
+      src.playbackRate.value = pv.rate / 44100;
+      if (pv.dec.sustain) {
+        src.loop = true;
+        src.loopStart = pv.dec.loopStart / 44100;
+        src.loopEnd = pv.dec.loopEnd / 44100;
+      }
+      gn = ctx.createGain();
+      gn.gain.value = pv.gain;
+      src.connect(gn).connect(sh1xAudio.master);
+      src.start(now, p.off / 44100);      /* the frozen position (frames) */
+      b.live.push({
+        src, gainNode: gn, key: p.key, tAbs: now,
+        stopT: pv.dec.sustain ? Infinity : now + (pv.dec.frames - p.off) / pv.rate,
+        pv
+      });
+    } catch (e) {
+      try { if (src) src.stop(); } catch (e2) { }
+      try { if (src) src.disconnect(); } catch (e2) { }
+      try { if (gn) gn.disconnect(); } catch (e2) { }
+    }
+  }
+  b.pending = [];
+  b.cycleT0 = now - b.phase;
+  let cur = 0;                       /* the walk resumes past the phase  */
+  while (cur < evs.length && evs[cur].time <= b.phase) cur++;
+  b.cursor = cur;
+  b.nextScan = 0;
+  b.on = true;
+  b.paused = false;
+  sh1xBgmTick();
 }
 
 /* W94-H: the ROOM-GEOMETRY box — Box3.setFromObject MINUS the staged
@@ -9260,7 +9755,10 @@ function registerModel(name, gltf) {
     /* W95-P2: the SH1X.audio ambient bed (the parsed rows + voice payloads;
      * the playback itself starts at the setActiveModel switch below — the
      * parse here mirrors the C's scene-load parse in sh1_audio_parse)     */
-    sh1xAudio: sh1xAudioFromExtras(sh1x && sh1x.audio) });
+    sh1xAudio: sh1xAudioFromExtras(sh1x && sh1x.audio),
+    /* W99: the KDT BGM block (audio.bgm) parsed beside the bed — the
+     * playback starts at the same sh1xAudioSetRoom switch (sh1xBgmSetRoom) */
+    sh1xBgm: sh1xBgmFromExtras(sh1x && sh1x.audio) });
   /* v33 (S20): surface the room's ORIGINAL environment (SH1X.env — the
    * v33 GLBs carry it; the PoC/wallpaper boot it by default when the
    * exported camdat leaves the World & Weather pair unselected). */
@@ -15545,6 +16043,7 @@ function startRenderLoop() {
     tickFly(dt);
     controls.update();
     tickPlayback(dt);
+    sh1xBgmTick();   /* W99: the BGM lookahead scheduler (250ms scans, 1s horizon — the rAF is the app's timer) */
     /* v45 audit (F-5): the SH1X prop-anim grid keys on the SESSION clock
      * (state.sessionT — monotonic, never wraps/clamps), mirroring the C's
      * sh1x_anims_sync(A->play.sessionT) (fog_poc.c:14909) — at a static or

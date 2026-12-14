@@ -171,7 +171,7 @@
  "DR0101": {
   "field16": 2,
   "field17": 5,
-  "inferredOverlay": true,
+  "inferredOverlay": false,
   "mapFlags": "FourActiveChunks",
   "overlay": "MAP5_S00",
   "particleCompile": "rain",
@@ -179,7 +179,8 @@
   "presetIdx1": 3,
   "src": "MAP5_S00/header.c field_16=2 + MAP_INFOS[DR] exterior -> D_800A9F.. = {6,3} (effects.c:220-267)",
   "tag": "DR",
-  "weather": "rain"
+  "weather": "rain",
+  "_resolveSrc": "MAP5_S00/header.c field_16=2 + MAP_INFOS[DR] exterior -> D_800A9F.. = {6,3} (effects.c:220-267); serving (W96-resolve): map2_s00/map_events.c:1258-1276 evt[138]-[141] (mapPointIdx 62/63 = the town sewer trapdoors @ map2_s00/map_points.h pts (216.9,217.3)) SysState_LoadOverlay mapIdx=MapIdx_MAP5_S00 eventParam=66 -> mapPoints[66]=(56.8,60.0) paperMapIdx=FogSewer1F = cell (1,1); the only DR-tag over"
  },
  "DR01FE": {
   "field16": 2,
@@ -314,7 +315,7 @@
  "DRFF01": {
   "field16": 2,
   "field17": 5,
-  "inferredOverlay": true,
+  "inferredOverlay": false,
   "mapFlags": "FourActiveChunks",
   "overlay": "MAP5_S00",
   "particleCompile": "rain",
@@ -322,7 +323,8 @@
   "presetIdx1": 3,
   "src": "MAP5_S00/header.c field_16=2 + MAP_INFOS[DR] exterior -> D_800A9F.. = {6,3} (effects.c:220-267)",
   "tag": "DR",
-  "weather": "rain"
+  "weather": "rain",
+  "_resolveSrc": "MAP5_S00/header.c field_16=2 + MAP_INFOS[DR] exterior -> D_800A9F.. = {6,3} (effects.c:220-267); serving (W96-resolve): map5_s01/map_events.c:90-110 evt[9]/[10] (mapPointIdx 2/3, the resort sewer trapdoors) SysState_LoadOverlay mapIdx=MapIdx_MAP5_S00 eventParam=6 -> mapPoints[6]=(-22.0,60.0) paperMapIdx=FogSewer2F = cell (-1,1) (game_sys_states.c:618-631)"
  },
  "DRFFFF": {
   "field16": 2,
@@ -608,7 +610,8 @@
   "presetIdx1": 4,
   "src": "MAP7_S02/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); field_17=6 not compiled for MAP7_S02 (particle.c:64-73 MAP_PARTICLE_HAS_*) \u2014 no particles in-game",
   "tag": "ER",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP7_S02/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); field_17=6 not compiled for MAP7_S02 (particle.c:64-73 MAP_PARTICLE_HAS_*) \u2014 no particles in-game; unproven serving (W96-resolve): no event in ANY overlay triggers or lands in (2,-4) and the cell is outside the shared MAP7 camera_paths.h 37-cell table (z=-4 covered only for x=-5..1) \u2014 an o"
  },
  "ER02FD": {
   "alternates": [
@@ -640,7 +643,8 @@
   "presetIdx1": 4,
   "src": "MAP7_S02/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); field_17=6 not compiled for MAP7_S02 (particle.c:64-73 MAP_PARTICLE_HAS_*) - no particles in-game; serving (W76-a1): map7_s02/map_events.c:962-980 events[102]/[103] (requiredFlag EventFlag_545) LoadRoom eventParam=87 -> mapPoints[87]=(97.6,-98.6) cell (2,-3); the old MAP0_S02 primary never serves the cell (its point[14] there is an exit into MAP2_S00)",
   "tag": "ER",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP7_S02/header.c field_16=2 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); field_17=6 not compiled for MAP7_S02 (particle.c:64-73 MAP_PARTICLE_HAS_*) - no particles in-game; serving (W76-a1): map7_s02/map_events.c:962-980 events[102]/[103] (requiredFlag EventFlag_545) LoadRoom eventParam=87 -> mapPoints[87]=(97.6,-98.6) cell (2,-3); the old MAP0_S02 primary never"
  },
  "ER02FE": {
   "field16": 2,
@@ -724,7 +728,8 @@
   "presetIdx1": 9,
   "src": "MAP7_S03/header.c field_16=3 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {9,9} (effects.c:220-267)",
   "tag": "ER",
-  "weather": "snow+"
+  "weather": "snow+",
+  "_resolveSrc": "MAP7_S03/header.c field_16=3 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {9,9} (effects.c:220-267); serving (W93-E2 + W96-resolve): map7_s02/map_events.c:1056-1064 evt[111] (mapPointIdx=88 (93.7,-100.4)=cell(2,-3)) SysState_LoadOverlay mapIdx=MapIdx_MAP7_S03 eventParam=91 -> map7_s02 mapPoints[91]=(139.7,-101.1)=cell(3,-3) (game_sys_states.c:618-631); map7_s03's only map point (139.7,-10"
  },
  "ER03FE": {
   "field16": 2,
@@ -917,7 +922,8 @@
   "presetIdx1": 2,
   "src": "MAP0_S02/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
   "tag": "ER",
-  "weather": "snow+"
+  "weather": "snow+",
+  "_resolveSrc": "MAP0_S02/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267); serving (W96-resolve): map2_s00/map_events.c:1612-1620 evt[181] (mapPointIdx=103 (30.1,154.0)=cell(0,3)) SysState_LoadOverlay mapIdx=MapIdx_MAP0_S02 eventParam=104 -> map2_s00 mapPoints[104]=(-144.0,16.0)=cell(-4,0); reverse map0_s02/map_events.c:140 evt[15]; alternate MAP6_S01 refuted: it"
  },
  "ERFC01": {
   "field16": 1,
@@ -1065,7 +1071,7 @@
  "ERFE00": {
   "field16": 1,
   "field17": 0,
-  "inferredOverlay": true,
+  "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
   "overlay": "MAP2_S04",
   "particleCompile": "none",
@@ -1073,7 +1079,8 @@
   "presetIdx1": 2,
   "src": "MAP2_S04/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267); W81-a4: walk-streamed \u2014 NO LoadRoom/LoadOverlay event of any of the 43 overlays lands a town-family overlay in chunk (-2,0) (event-less like ER02FC, which carries inferredOverlay true; the TOWN choice follows the clean z-split: every event landing with z>=0 is town-served; the actual walk-streamed overlay varies by entry side (map0_s02 via ERFD00 / map2_s04 via ERFF00 / map6_s01 via ERFE01) \u2014 ERFE00 unshipped, no emission impact)",
   "tag": "ER",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP2_S04/header.c field_16=1 + MAP_INFOS[ER] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267); W81-a4: walk-streamed \u2014 NO LoadRoom/LoadOverlay event of any of the 43 overlays lands a town-family overlay in chunk (-2,0) (event-less like ER02FC, which carries inferredOverlay true; the TOWN choice follows the clean z-split: every event landing with z>=0 is town-served; the actual walk-"
  },
  "ERFE01": {
   "field16": 2,
@@ -1981,7 +1988,8 @@
   "presetIdx1": 4,
   "src": "MAP3_S03/header.c field_16=2 + MAP_INFOS[HU] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W76-a1): map3_s02/map_events.h:155-162 event[17] TouchAabb mapPointIdx 14 -> LoadOverlay eventParam=15 mapIdx=MAP3_S03 -> map3_s02 mapPoints[15]=(-138.2,-61.2) cell (-4,-2); the old MAP3_S02 primary point there is the load destination for the S03 overlay, not an S02 serving",
   "tag": "HU",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP3_S03/header.c field_16=2 + MAP_INFOS[HU] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W76-a1): map3_s02/map_events.h:155-162 event[17] TouchAabb mapPointIdx 14 -> LoadOverlay eventParam=15 mapIdx=MAP3_S03 -> map3_s02 mapPoints[15]=(-138.2,-61.2) cell (-4,-2); the old MAP3_S02 primary point there is the load destination for the S03 overlay, not an S02 serving; servi"
  },
  "HUFCFF": {
   "field16": 2,
@@ -2402,7 +2410,7 @@
  "RSRFD03": {
   "field16": 2,
   "field17": 2,
-  "inferredOverlay": true,
+  "inferredOverlay": false,
   "mapFlags": "FourActiveChunks",
   "overlay": "MAP5_S01",
   "particleCompile": "snow",
@@ -2410,7 +2418,8 @@
   "presetIdx1": 3,
   "src": "MAP5_S01/header.c field_16=2 + MAP_INFOS[RSR] exterior -> D_800A9F.. = {6,3} (effects.c:220-267)",
   "tag": "RSR",
-  "weather": "snow+"
+  "weather": "snow+",
+  "_resolveSrc": "MAP5_S01/header.c field_16=2 + MAP_INFOS[RSR] exterior -> D_800A9F.. = {6,3} (effects.c:220-267); binding forced (W96-resolve): MAP5_S01 is the ONLY RSR-tag overlay (map_info.c:521, MapType_RSR=5; header.c .mapInfo=&MAP_INFOS[MapType_RSR]) \u2014 an RSR room can only be served by an overlay whose mapInfo tag is RSR (the active tag's PLM chunk grid loads the room); the cell itself carries no live event "
  },
  "RSRFDFB": {
   "field16": 2,
@@ -2865,7 +2874,8 @@
   "presetIdx1": 3,
   "src": "MAP6_S00/header.c field_16=2 + MAP_INFOS[RSU] exterior -> D_800A9F.. = {6,3} (effects.c:220-267)",
   "tag": "RSU",
-  "weather": "rain+"
+  "weather": "rain+",
+  "_resolveSrc": "MAP6_S00/header.c field_16=2 + MAP_INFOS[RSU] exterior -> D_800A9F.. = {6,3} (effects.c:220-267); unproven serving (W96-resolve): no event/camera coverage (the shared map6_s00/s02 camera_paths.h 16-cell table ends at z=3; the x=-1 column has a missing-cell gap at (-1,4) \u2014 RSUFF04 does not exist in the rip) \u2014 orphan cells 2 north of the region; region fallback MAP6_S00 (the owner of the x=-1 column"
  },
  "RSUFF06": {
   "field16": 2,
@@ -2878,7 +2888,8 @@
   "presetIdx1": 3,
   "src": "MAP6_S00/header.c field_16=2 + MAP_INFOS[RSU] exterior -> D_800A9F.. = {6,3} (effects.c:220-267)",
   "tag": "RSU",
-  "weather": "rain+"
+  "weather": "rain+",
+  "_resolveSrc": "MAP6_S00/header.c field_16=2 + MAP_INFOS[RSU] exterior -> D_800A9F.. = {6,3} (effects.c:220-267); unproven serving (W96-resolve): same as RSUFF05 \u2014 orphan cell, region fallback MAP6_S00"
  },
  "RSUFFFF": {
   "field16": 2,
@@ -2957,41 +2968,43 @@
    }
   ],
   "contested": true,
-  "field16": 1,
-  "field17": 2,
-  "inferredOverlay": false,
+  "field16": 2,
+  "field17": 0,
+  "inferredOverlay": true,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP1_S06",
+  "overlay": "MAP1_S00",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
+  "presetIdx0": 7,
+  "presetIdx1": 4,
   "src": "MAP1_S06/header.c field_16=1 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "snow+"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); orphan cell (W96-resolve): no live event in (0,-2) under any school overlay (map1_s00 pt[84] & map1_s06 pt[36], both at (22.8,-57.8), unreferenced) and (0,-2) is outside the shared SC 36-cell camera table; region fallback = the 1F/BF block owner (the boiler arrows at (0,-1)/(1,-1) are map1"
  },
  "SC00FF": {
   "alternates": [
    {
-    "field16": 2,
-    "overlay": "MAP1_S00",
+    "overlay": "MAP1_S06",
+    "field16": 1,
     "pair": [
-     7,
-     4
+     2,
+     2
     ]
    }
   ],
   "contested": true,
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 0,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP1_S06",
+  "overlay": "MAP1_S00",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
+  "presetIdx0": 7,
+  "presetIdx1": 4,
   "src": "MAP1_S06/header.c field_16=1 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "snow+"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); dual-served (W96-resolve): the fog-school chapter evt[88]/[89] @864-884 boiler-arrow doors (1,-1)<->(0,-1) AND the return visit (wake-up warp map1_s06.c:98-99 (21.55,-14.6)=cell(0,-1); evt[41] @383; the entry from map1_s05 evt[2]); primary = the fog-school chapter; the return visit's actua"
  },
  "SC0100": {
   "alternates": [
@@ -3015,7 +3028,8 @@
   "presetIdx1": 4,
   "src": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W96-resolve): map1_s00/map_events.c:521-540 evt[54]/[55] reception-arrow door pair (3,0)<->(1,0) (LoadRoom, FogSchool1F_ReceptionArrows marks); the alternate MAP1_S06 refuted (its pt[20] (57.2,21.3) in (1,0) is unreferenced \u2014 the return visit never enters (1,0))"
  },
  "SC0101": {
   "alternates": [
@@ -3047,26 +3061,28 @@
   "presetIdx1": 4,
   "src": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W96-resolve): map1_s00 evt[48]/[49]/[60]/[61]/[79]-[82] corridor/bathroom-arrow door pairs landing in (1,1); evt[93] @907 = the 1F->2F stair door (mapPointIdx 81 (56.0,74.0)=cell(1,1) -> MAP1_S01); alternates refuted (map1_s01 pt[6] is the evt[72] landing marker serving (1,1) unde"
  },
  "SC0102": {
   "field16": 2,
   "field17": 0,
   "inferredOverlay": true,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP1_S01",
-  "particleCompile": "none",
+  "overlay": "MAP1_S00",
+  "particleCompile": "snow",
   "presetIdx0": 7,
   "presetIdx1": 4,
   "src": "MAP1_S01/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); orphan cell (W96-resolve): no live event in (1,2) under any school overlay and outside the shared SC camera table; the old MAP1_S01 binding was regionally wrong \u2014 (1,2) is in the 1F block (x 0..3; the 2F block is x -4..-1) -> MAP1_S00 (also particleCompile: MAP1_S00 is in the particle.c:64"
  },
  "SC0103": {
   "alternates": [
    {
-    "field16": 1,
     "overlay": "MAP1_S06",
+    "field16": 1,
     "pair": [
      2,
      2
@@ -3084,87 +3100,83 @@
   "presetIdx1": 4,
   "src": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); dual-served (W96-resolve): the fog-school chapter evt[52]/[53] @500-519 infirmary arrows (3,0)<->(1,3) AND the return visit evt[24]/[25] @226-246; primary = the fog-school 1F chapter (the school's main visit)"
  },
  "SC01FF": {
   "alternates": [
    {
-    "field16": 2,
-    "overlay": "MAP1_S00",
+    "overlay": "MAP1_S06",
+    "field16": 1,
     "pair": [
-     7,
-     4
+     2,
+     2
     ]
    }
   ],
   "contested": true,
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 0,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP1_S06",
+  "overlay": "MAP1_S00",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
+  "presetIdx0": 7,
+  "presetIdx1": 4,
   "src": "MAP1_S06/header.c field_16=1 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "snow+"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); dual-served (W96-resolve): the fog-school chapter evt[88] (boiler arrows) + evt[91]/[92] @893-906 (2,1)<->(1,-1) doors AND the return visit evt[40]/[43]/[45] @373-425 + the special dark env map1_s06.c:538-545 (PLAYER_IN_MAP_CHUNK(1,-1) -> WorldEnv_PresetsSet(2,2) + flashlight OFF \u2014 the ONE"
  },
  "SC0200": {
   "alternates": [
    {
-    "field16": 2,
-    "overlay": "MAP1_S00",
+    "overlay": "MAP1_S06",
+    "field16": 1,
     "pair": [
-     7,
-     4
+     2,
+     2
     ]
    }
   ],
   "contested": true,
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 0,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP1_S06",
+  "overlay": "MAP1_S00",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
+  "presetIdx0": 7,
+  "presetIdx1": 4,
   "src": "MAP1_S06/header.c field_16=1 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "snow+"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); dual-served (W96-resolve): the fog-school chapter evt[39]/[40] @364-385 lobby-arrow doors (2,0)<->(3,0) + the school ENTRY (map2_s00/map_events.c:1026-1066 evt[113]/[116]: the town school-front doors pts (99.1/100.9,16.7) LoadOverlay MapIdx_MAP1_S00 -> cell (2,0)) AND the return visit evt["
  },
  "SC0201": {
   "alternates": [
    {
-    "field16": 2,
-    "overlay": "MAP1_S00",
+    "overlay": "MAP1_S06",
+    "field16": 1,
     "pair": [
-     7,
-     4
-    ]
-   },
-   {
-    "field16": 2,
-    "overlay": "MAP1_S01",
-    "pair": [
-     7,
-     4
+     2,
+     2
     ]
    }
   ],
   "contested": true,
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 0,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP1_S06",
+  "overlay": "MAP1_S00",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
+  "presetIdx0": 7,
+  "presetIdx1": 4,
   "src": "MAP1_S06/header.c field_16=1 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "snow+"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); dual-served (W96-resolve): the fog-school chapter evt[44]-[75] corridor/classroom-arrow doors + 3 chara spawns (map1_s00/chara_spawns.h) AND the return visit evt[19]/[20]/[42]/[43]/[46]; primary = the fog-school chapter"
  },
  "SC0202": {
   "field16": 2,
@@ -3195,26 +3207,27 @@
  "SC0300": {
   "alternates": [
    {
-    "field16": 2,
-    "overlay": "MAP1_S00",
+    "overlay": "MAP1_S06",
+    "field16": 1,
     "pair": [
-     7,
-     4
+     2,
+     2
     ]
    }
   ],
   "contested": true,
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 0,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP1_S06",
+  "overlay": "MAP1_S00",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
+  "presetIdx0": 7,
+  "presetIdx1": 4,
   "src": "MAP1_S06/header.c field_16=1 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "snow+"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); dual-served (W96-resolve): the fog-school chapter evt[39]-[55] the lobby-hub door set + 2 chara spawns AND the return visit evt[15]/[16]/[19]/[24]/[25]; primary = the fog-school chapter"
  },
  "SC0301": {
   "field16": 2,
@@ -3254,17 +3267,18 @@
    }
   ],
   "contested": true,
-  "field16": 1,
-  "field17": 2,
-  "inferredOverlay": false,
+  "field16": 2,
+  "field17": 0,
+  "inferredOverlay": true,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP1_S06",
+  "overlay": "MAP1_S00",
   "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
+  "presetIdx0": 7,
+  "presetIdx1": 4,
   "src": "MAP1_S06/header.c field_16=1 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "snow+"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S00/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); orphan cell (W96-resolve): no live event in (3,3) (map1_s00 pts 57/58 + map1_s06 pts 29/30 all unreferenced) and outside the shared SC 36-cell camera table; region fallback = the 1F block owner MAP1_S00 (the 2F block is x -4..-1)"
  },
  "SC0304": {
   "field16": 2,
@@ -3387,7 +3401,8 @@
   "presetIdx1": 4,
   "src": "MAP1_S01/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S01/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); serving (W96-resolve): map1_s01 evt[38]-[55] @~370-560 2F classroom-arrow door pairs in (-3,1) + 1 chara spawn (map1_s01/chara_spawns.h); the 1F->2F stair (map1_s00 evt[93] @907) lands at map1_s00 pt[12]=(-101.0,77.3)=cell(-3,1) under MAP1_S01; both alternates refuted (map1_s00 pt[12] IS t"
  },
  "SCFD02": {
   "field16": 2,
@@ -3444,34 +3459,27 @@
  "SCFE01": {
   "alternates": [
    {
-    "field16": 2,
-    "overlay": "MAP1_S00",
+    "overlay": "MAP1_S06",
+    "field16": 1,
     "pair": [
-     7,
-     4
-    ]
-   },
-   {
-    "field16": 2,
-    "overlay": "MAP1_S01",
-    "pair": [
-     7,
-     4
+     2,
+     2
     ]
    }
   ],
   "contested": true,
-  "field16": 1,
-  "field17": 2,
+  "field16": 2,
+  "field17": 0,
   "inferredOverlay": false,
   "mapFlags": "TwoActiveChunks|Interior",
-  "overlay": "MAP1_S06",
-  "particleCompile": "snow",
-  "presetIdx0": 2,
-  "presetIdx1": 2,
+  "overlay": "MAP1_S01",
+  "particleCompile": "none",
+  "presetIdx0": 7,
+  "presetIdx1": 4,
   "src": "MAP1_S06/header.c field_16=1 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {2,2} (effects.c:220-267)",
   "tag": "SC",
-  "weather": "snow+"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S01/header.c field_16=2 + MAP_INFOS[SC] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); dual-served (W96-resolve): the 2F chapter evt[18]-[31] @171-310 the 2F classroom-arrow doors + 3 chara spawns (map1_s01/chara_spawns.h) AND the return visit evt[46]/[47] @425-440 ((2,1)<->(-2,1) teleport); primary = the 2F chapter (the 2F block x -4..-1)"
  },
  "SCFE02": {
   "field16": 2,
@@ -4535,7 +4543,8 @@
   "presetIdx1": 9,
   "src": "MAP1_S05/header.c field_16=3 + MAP_INFOS[SU] interior+activeChunks -> D_800A9F.. = {9,9} (effects.c:220-267)",
   "tag": "SU",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S05/header.c field_16=3 + MAP_INFOS[SU] interior+activeChunks -> D_800A9F.. = {9,9} (effects.c:220-267); serving (W93-E2 + W96-resolve): map1_s02/map_events.c:174 evt[19] (requiredFlag EventFlag_120, LoadOverlay MapIdx_MAP1_S05 eventParam=18 -> map1_s02 mapPoints[18]=(19.72,-23.1)=cell(0,-1)); the fire family (map1_s05.c:61 #include fire.c; env_effects.c:142-144 MapIdx_MAP1_S05 -> Fire|Ef); t"
  },
  "SU0100": {
   "field16": 2,
@@ -4574,7 +4583,8 @@
   "presetIdx1": 4,
   "src": "MAP1_S02/header.c field_16=2 + MAP_INFOS[SU] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267)",
   "tag": "SU",
-  "weather": "none"
+  "weather": "none",
+  "_resolveSrc": "MAP1_S02/header.c field_16=2 + MAP_INFOS[SU] interior+activeChunks -> D_800A9F.. = {7,4} (effects.c:220-267); no live event in the cell under any SU overlay (the shared map1_s02/s03/s04/s05 camera_paths.h 42-cell table covers the SU school except (1,2) \u2014 an orphan spare cell); region fallback: (1,2) is in the SU 1F block (x 0..3; the 2F block is x -4..-1, map1_s03) -> MAP1_S02"
  },
  "SU0103": {
   "field16": 2,
@@ -5593,15 +5603,16 @@
  "THRF8FB": {
   "field16": 1,
   "field17": 2,
-  "inferredOverlay": true,
+  "inferredOverlay": false,
   "mapFlags": "FourActiveChunks",
-  "overlay": "MAP0_S01",
+  "overlay": "MAP2_S00",
   "particleCompile": "snow",
   "presetIdx0": 1,
   "presetIdx1": 1,
   "src": "MAP0_S01/header.c field_16=1 + MAP_INFOS[THR] exterior -> D_800A9F.. = {1,1} (effects.c:220-267)",
   "tag": "THR",
-  "weather": "snow+"
+  "weather": "snow+",
+  "_resolveSrc": "MAP2_S00/header.c field_16=1 + MAP_INFOS[THR] exterior -> D_800A9F.. = {1,1} (effects.c:220-267); serving (W96-resolve, supersedes the MAP0_S01 inference): map2_s00/map_events.c:994-1066 evt[110]/[112]/[115] (requiredFlag EventFlag_134) + evt[113]/[116] \u2014 the school-front doors at map2_s00 mapPoints[45]/[46]=(-287.0,-179.2/-180.8)=cell(-8,-5) LoadOverlay MapIdx_MAP1_S06/MAP1_S00; the school EXIT m"
  },
  "THRF900": {
   "field16": 1,
@@ -5692,7 +5703,8 @@
   "presetIdx1": 1,
   "src": "MAP0_S01/header.c field_16=1 + MAP_INFOS[THR] exterior -> D_800A9F.. = {1,1} (effects.c:220-267)",
   "tag": "THR",
-  "weather": "snow+"
+  "weather": "snow+",
+  "_resolveSrc": "MAP0_S01/header.c field_16=1 + MAP_INFOS[THR] exterior -> D_800A9F.. = {1,1} (effects.c:220-267); unproven serving (W96-resolve): no event in any THR overlay triggers/lands in (-7,8), the cell is outside the shared THR camera_paths.h 59-cell table, and all 4 neighbors ((-7,7)/(-6,8)/(-8,8)/(-7,9)) are missing IPDs \u2014 an isolated orphan 2 cells north of the intro alley end ((-7,6)=THRF906, MAP0_S00)"
  },
  "THRF9FA": {
   "field16": 1,
@@ -6576,7 +6588,8 @@
   "presetIdx1": 1,
   "src": "MAP0_S01/header.c field_16=1 + MAP_INFOS[THR] exterior -> D_800A9F.. = {1,1} (effects.c:220-267)",
   "tag": "THR",
-  "weather": "snow+"
+  "weather": "snow+",
+  "_resolveSrc": "MAP0_S01/header.c field_16=1 + MAP_INFOS[THR] exterior -> D_800A9F.. = {1,1} (effects.c:220-267); unproven serving (W96-resolve): no event/camera coverage for (-1,6) (the shared 59-cell THR camera table has (0,6) but not (-1,6)); neighbors (-1,7)/(-2,6) are missing IPDs \u2014 an orphan street cell west of the Balkan cafe ((0,6)=THR0006, MAP0_S01's interior); the env is invariant ({1,2}->{1,1}, snow+);"
  },
  "THRFFFA": {
   "field16": 1,
