@@ -15063,6 +15063,19 @@ function tvEmitQuad(k, wx, wy, wz, u0, u1, v0, v1, tex, vcol, depthM) {
   tvQuads = k + 1;
 }
 
+/* v46 (registry G8-F6): the w64-s2 twin of sh_f2i_sat (sh1_water.c:2061) —
+ * the C's defined saturated float->int32. JS >>'s ToInt32 WRAPS where the
+ * MIPS cvt.w.s saturates: a hostile tvPaint corner depth (zm*256 past 2^32)
+ * wrapped to a small positive bucket and PASSED the OT gate while the C's
+ * saturated 2147483647>>3 = 268435455 fails `bucket < 2047` (the exact
+ * hostile class the C hardened, sh1_water.c:1907-1912). NaN -> INT_MAX
+ * (the MIPS FPU) — verdict-identical (bucket 0 vs 268435455 both cull). */
+function shF2iSat(v) {
+  if (!(v >= -2147483648 && v <= 2147483647))
+    return v < -2147483648 ? -2147483648 : 2147483647;
+  return v;
+}
+
 /* THE per-frame collect — the SHView.syncAndDraw TV hook (the engine's
  * sh_tvpaint_collect, fog_poc.c:12422-12619 VERBATIM over the driver
  * state + the tvPaint table; the RT camera's own projection). */
@@ -15143,7 +15156,7 @@ function sh1xTvPaintUpdate() {
       /* the OT bucket bound: 0 < (maxZ*256)>>3 < 2047 — the whole quad
        * (both the small POLY_FT4 and each big sub-quad uses its own max) */
       const zm = Math.max(depth[0], depth[1], depth[2], depth[3]);
-      const bucket = Math.floor(zm * 256) >> 3;   /* V44 D-3: corner SZ truncates */
+      const bucket = shF2iSat(Math.floor(zm * 256)) >> 3;   /* V44 D-3: corner SZ truncates; w64-s2: sat */
       if (!(bucket > 0 && bucket < 2047)) continue;
       if (tv.big[si]) {
         /* the 3x3 subdivided near screen (sp10 -> sp30 midpoints,
@@ -15177,7 +15190,7 @@ function sh1xTvPaintUpdate() {
             if (tvQuads >= TV_MAX_QUADS) continue;
             const q = [gi(jj, kk), gi(jj, kk + 1), gi(jj + 1, kk), gi(jj + 1, kk + 1)];
             const subZm = Math.max(md[q[0]], md[q[1]], md[q[2]], md[q[3]]);
-            const subBucket = Math.floor(subZm * 256) >> 3;  /* V44 D-3 */
+            const subBucket = shF2iSat(Math.floor(subZm * 256)) >> 3;  /* V44 D-3; w64-s2 sat */
             if (!(subBucket > 0 && subBucket < 2047)) continue;
             tvEmitQuad(tvQuads,
               [mx[q[0]], mx[q[1]], mx[q[2]], mx[q[3]]],
@@ -15695,7 +15708,13 @@ function gameCamList() {
       typeof f.eye[a] === 'number' && isFinite(f.eye[a]) &&
       typeof f.watch[a] === 'number' && isFinite(f.watch[a]) &&
       Math.abs(f.eye[a]) <= 1e5 && Math.abs(f.watch[a]) <= 1e5);
-  const list = fa.concat(zc).filter(camOk);
+  /* v46 (registry G8-F4): the C's SH1X_MAX_FIXED_CAMS = 32 cap
+   * (sh1_scene.c:129, the loop guard :1504 — over BOTH passes, after the
+   * per-entry skip rules): the engine's camFixed holds the first 32 VALID
+   * entries in concatenated order; entries 33+ are listed/indexed here but
+   * warned-and-dropped by the resolve (sh1_camdat.c:780-790), so the panel
+   * must truncate identically to keep the "engine's own indices" contract. */
+  const list = fa.concat(zc).filter(camOk).slice(0, 32);
   /* the C's degenerate-fov fallback (fov 0/neg/inf/>175 -> the block
    * default 53.1301 — the PS1 value); the entry itself stays bootable */
   const nFix = list.filter(f => f.camMvType === 'VC_MV_FIX_ANG').length;
@@ -15706,10 +15725,16 @@ function gameCamList() {
  * (fovDeg 0/neg/inf/>175 -> the block default 53.1301; sh1_scene.c's
  * per-entry fallback). The old add path used `+fa.fovDeg > 0` alone:
  * Infinity passed it and rode the export as JSON null. */
+/* v46 (registry G8-F5): jnum is STRICT (JV_NUM only, sh1_json.c:217-220) —
+ * the old `+`/isFinite coercions took "70" -> 70, true -> 1 (per-entry) and
+ * returned a string block fov verbatim (which then crashed .toFixed at the
+ * tooltip). Both fields gate on typeof number; non-numbers fall to the
+ * block default / 53.1301 exactly like the C (sh1_scene.c:1487/:1533). */
 function gameFovOf(fa, blockFov) {
-  const v = +fa.fovDeg;
+  const v = typeof fa.fovDeg === 'number' ? fa.fovDeg : NaN;
+  const bf = typeof blockFov === 'number' ? blockFov : NaN;
   return (isFinite(v) && v > 1e-3 && v <= 175) ? v
-    : (isFinite(blockFov) && blockFov > 1e-3 && blockFov <= 175 ? blockFov : 53.1301);
+    : (isFinite(bf) && bf > 1e-3 && bf <= 175 ? bf : 53.1301);
 }
 /* W89b (audit F-B): the branch suffix of a game-camera record — the
  * moving-camera previews now ship ALL settled branches (the two road-
@@ -15763,7 +15788,11 @@ function addGameCamTrack(i) {
     tr.pitchDeg = r4(Math.atan2(dy, Math.hypot(tr.lookAt[0] - tr.position[0],
                                                tr.lookAt[2] - tr.position[2])) / DEG);
   }
-  tr.fovDeg = r4(gameFovOf(fa, c.fovDeg));
+  /* v46 (registry G8-F2): the C resolve's loader clamp kept —
+   * camdat_resolve_fixcams clamps the resolved game fov 5..140
+   * (sh1_camdat.c:819-821); the authored/exported fov must match what the
+   * engine and the editor's own re-import (:7610) will both clamp to. */
+  tr.fovDeg = r4(clamp(gameFovOf(fa, c.fovDeg), 5, 140));
   tr.yawSpeedDegS = 0; tr.pitchSpeedDegS = 0;  /* the game camera is a still */
   tr.fixCam = i;   /* the GLB-native reference (the engine re-resolves it) */
   m.tracks.push(tr);
@@ -15838,8 +15867,12 @@ function renderGameCamMenu() {
      * each zone is the pre-W89b DEFAULT (the emission order declares
      * it — index 0 per zone), marked so the user can pick the branch
      * knowingly. */
+    /* v46 (registry G8-F3): track the zone over PREVIEW rows only — the
+     * old unconditional `lastZoneRow = fa.zone` let a FIX row carrying the
+     * same zone number (hostile/hand-edited GLB; the ripper's lists are
+     * zone-disjoint) eat the zone's "default" mark. */
     const isDefaultBranch = !isFix && fa.zone != null && fa.zone !== lastZoneRow;
-    lastZoneRow = fa.zone;
+    if (!isFix) lastZoneRow = fa.zone;
     const brLbl = (!isFix && fa.branch) ?
       ' \u00b7 ' + fa.branch.facing + '/' +
       (fa.branch.side > 0 ? '+1' : '\u22121') +
