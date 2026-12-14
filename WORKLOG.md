@@ -10085,7 +10085,8 @@ VERBATIM RE-VERIFIED (no drift found; AUDIT v8's flare rows hold):
   trunc-toward-zero re-derived from fixed_point.h:30/450; the sine LUT
   re-extracted from libkmath.s — 5120/5120 entries IDENTICAL, and
   SH_SIN_M15/-1056, SH_COS_M15/3958 land bit-exact on kSineTable[3926]/
-  [854] (Q12_ANGLE(-15)=-170 -> 3926) — v8's beam-constants row confirmed.
+  [4950] (Q12_ANGLE(-15)=-170 -> the index pair 3926/4950; W102 V2
+  corrected the [854] typo) — v8's beam-constants row confirmed.
 - The ABR decode RE-DERIVED from swanstation gpu_types.h:158-169
   (x=bits0-3<<6, y=bit4<<8, ABR=bits5-6): tpage 44/45 = (768,0)/(832,0)
   ABR-1 additive; tpage 76 = (768,0) ABR-2 — the flare TIM extractor's

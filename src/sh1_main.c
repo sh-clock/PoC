@@ -5883,6 +5883,10 @@ int main(int argc, char **argv) {
         g_propRngSeed = 1u;
         g_flaresys.counter = 0;
         g_flaresys.nowEffRate = 0;
+        g_flaresys.chaseKill = 0;   /* W102 V2: the carry joins the per-shot
+                                       reset — defense-in-depth (every consuming
+                                       paint already clears it; residue cannot
+                                       reach a later paint — belt and braces) */
         g_waterTileEverUpdated = 0;
         g_sh1xBeltScroll = 0;
         g_tvpaint_pad = 0;
