@@ -1430,7 +1430,17 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
      * stateStep-3+ leader form): the Idle anim plays FROM keyframe 94,
      * i.e. kfStart 94 .. the file's keyframeCount-1 (the Idle range's
      * end is not in the rip's data; 30 kf/s = the common Still/Idle
-     * rate, HARRY_BASE_ANIM_INFOS rows 1/11-14). Override: --anm-kf. */
+     * rate, HARRY_BASE_ANIM_INFOS rows 1/11-14). V46-F1: the seed is
+     * only legal when the file HAS keyframes past it - the engine's
+     * own law never drives PlayLoop with start > end (Chara_Load sets
+     * NO range at all, spawn.c:13-21 - every range is the chara's own
+     * s_AnimInfo table row; the one recovered count-bound is
+     * CLAMP(keyframeIdx, 0, keyframeCount-1), dms.c:316), so an ANM
+     * shorter than the seed (SRL.ANM, 56 kf) falls back to the
+     * count-derived full range 0..keyframeCount-1 instead of the
+     * inverted 94..55 (negative duration -> the PlayLoop wrap loops
+     * overflow int32 -> garbage kf -> anm_frame_data OOB -> SEGV).
+     * Override: --anm-kf. */
     c->lowerStatus = c->isPlayer
         ? ANIM_STATUS(HA_WalkForward, false) : -1;
     c->upperStatus = c->lowerStatus;
@@ -1445,8 +1455,18 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
     c->kfInfo.startKeyframeIdx = 0;
     c->kfInfo.endKeyframeIdx = 0;
     if (c->hasAnm && !c->isPlayer) {
-        c->kfStart = 94;
         c->kfEnd = c->anm.keyframeCount - 1;
+        if (c->kfEnd >= 94) {
+            c->kfStart = 94;    /* the Creeper Idle seed (creeper.c:69) */
+        } else {
+            /* shorter than the seed: the count-derived full range (the
+             * engine's own kf bound, dms.c:316) - never an inverted
+             * start > end range */
+            c->kfStart = 0;
+            printf("[anm-chara] %s: %d kf < the Creeper Idle seed 94 - "
+                   "defaulting the NPC range to 0..%d (the ANM's own "
+                   "count)\n", glbPath, c->anm.keyframeCount, c->kfEnd);
+        }
         c->kfInfo.startKeyframeIdx = (int16_t)c->kfStart;
         c->kfInfo.endKeyframeIdx = (int16_t)c->kfEnd;
     }
