@@ -10437,3 +10437,46 @@ waterLive/waterAdd + particle CLUT families untouched), HP0003 a655363e (the
 live CLUT samples ran (uv/rgba dumps); the t2 drivers suite 3294 checks / 0
 FAILS / 0 warns; VLM A/B: functionally identical, no corruption. Docs:
 SH1X_EXTRAS_SCHEMA.md's W103 section.
+
+---
+
+## W103 — THE RENDERER CLUT PATH + THE CAMERA ADDITIONS + THE CONTENT SURVEY VERDICT
+
+W103-A (branch w103-clut, merged aa05b49): the runtime mesh CLUT/4-8bpp/TWIN path — the
+renderer survey's sole PARTIAL item, CLOSED. Every TIM-resolved room mesh material now
+also carries extras.SH1X.rawTex (the verbatim TIM sheet b64 + the CLUT row + the twin
+reg); the runtime raster implements swanstation gpu_sw_backend.cpp:87-124 verbatim (the
+TWIN mask (u&and)|or, the 4bpp nibble/8bpp byte fetch, the CLUT row lookup, the 0x0000
+hole skip + STP alpha). ENGINE FINDING: the game never queues a DR_TWIN (SetTexWindow
+unreferenced) — the mesh packets run the GPU's power-on default window; the emitted
+twin carries exactly that. BIN identity proven (2 rooms byte-identical); runtime A/B
+byte-identical (THRF9FD/DR01FE/HP0003 — no room uses a non-default TWIN); t2 3294/0/0;
+the 8bpp decode test PASS. Old GLBs take the graceful RGBA8 fallback.
+
+W103-B (branch w103-cam, merged 35e0bd0): the three camera decomp additions — the
+far-watch enemy branch (vc_ret_far_watch_rate, the verbatim 0.9/2.3/0.1945 law, the
+nearest-enemy scan off the ANM chara instances), the head-bone self-view mix
+(vcMakeIdealCamPosByHeadPos, vc_main.c:1925-1950), the variable g_DeltaTime
+(vcam_set_step_dt, the engine's vCount*1063>>12 law). Camera audit ALL 30 TRACKS MATCH
+(12,030 rows, 8.41e-07) on the merged tree; the vcam console reads far_watch/enemy/
+dist/head live.
+
+W103-C (the content survey): ALL FIVE content clusters VERIFIED IMPLEMENTED and gated:
+triggers 93347/93347, speed zones 48 records, map points/events, worldobj census 0
+uncatalogued, per-zone lens flare 33723/0, corpus 20/20 + mapLink 2672 refs (the full
+disc graph, 0 dangling), the weather gate 11/11 (the 15 Nowhere rooms barebones =
+0 particles, exactly particle.c:64-76). The user's content list is LANDED.
+
+THE RELEASE: v33.206 live — RUN_CUTSCENES.sh/.bat + the 44-file corpus + 33 room GLBs
+staged; CI ITSELF proves the launchers in the release job log (the --test SELFTEST_
+CUTSCENES.png, the --help check, the 44-row menu check). The transpose-fix A/B on the
+wallpaper twin: the pre-sync binary's shot DIFFERS (f14e73ee) vs the new (3bb7081f) —
+the fix is LIVE on all four programs.
+
+REMAINS (next session): (1) the batch2 harvest — the 493-room re-emit at ~426/493
+(NOTE: it still lacks the fx TIM root; the full 207-file CDN /sh1/TIM dir is NOW
+fetched to sh1_assets/TIM — re-emit the fx-affected rooms as batch3 with the full
+roots, then the audio_corpus bgm parity + the wallpaper asset staging (the Android BGM
+goes live)); (2) the A2-F1 one-tick-early latch (cosmetic); (3) the 3 no-rates drivers
+(HIDDEN1/KITCHEN1/LAST12); (4) the unresolved anim-status rows (113 of 140 — the map
+tables unreconstructed in the decomp).
