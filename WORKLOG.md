@@ -10063,3 +10063,146 @@ law), bars 16 throughout.
    + the variable g_DeltaTime).
 6. The KDT BGM's dynamic-layer laws (the bgmEvent runtime song switching — data-only in
    the extras today, the verbatim law recorded).
+
+# SESSION W102-A5 (branch audit-v49/camtrack-cam-logic, agent LogicAudit_Agent_w102_A5_CamtrackCam) — THE CAMERA/CAMDAT/CAMTRACK LOGIC AUDIT + THE REMAINS #5 VERDICTS + THE VARIABLE-dt FIX
+
+Scope: the camera section (src/sh1_camdat.c 899 ln + src/sh1_camera.c 781 ln +
+src/sh1_vcam.c 2457 ln read COMPLETELY; tools/camtrack.html's math/data-path core
+read fully — the parse/sanitize block (makeTrack :6851-6978, sanitizeTrack/sanitizeEnv/
+sanitizeLight/vec3/num/fin/pick :7606-8003), the playback math (tri01/phase01/angleAt
+:6984-7001, the Catmull-Rom + LUT family :7015-7232, evalTrack :7234-7421, cycleDuration
+:7423-7476), serialization (trackToJSON/docToJSON :7481-7626), the turn filter + the
+playback simulator (evTargetQuat/turnStepLimited/updateTrackCam :8371-8479, playTarget/
+setPlaying/tickPlayback :10640-10735, updatePipCam/render :10756-10808, the rAF frame
+loop :16040-16095, the scrub/play wiring :17140-17184); SKIPPED (documented): the HTML/
+CSS head + the early UI utils :1-6680 (the pure math the gates extract is verified by
+camtrack_audit.js), the SH1X drivers preview + three.js scene internals :8546-10639, the
+panels/UI wiring :10812-16039 + :16102-17139, the audio bed + KDT BGM player :8762-9300
+(PR #399's block — untouched), the event wiring tail :17185-18117).
+
+## 0. THE BASELINE GATES (all green, pre + post fix)
+- make -j4: 0 warnings.
+- node tools/tests/camtrack_fixcam_audit.mjs (tools/camtrack.html +
+  repos/PoC/glbs_v33/DR01FE.glb): 30/30 PASS (the fixCam index/euler/export round-trip,
+  the hostile sanitize probes: null/str/true/inf dropped, -1..999 clamp, non-fixed drop).
+- node tools/tests/t2_camtrack_drivers_test.mjs: 3294 checks, 0 warns, 0 FAILS.
+- bash tools/tests/camera_audit_run.sh (the runbook): 30 tracks x 401 rows, ALL MATCH
+  (worst rel err 8.41e-07 <= 3e-05) — the JS CSVs need the /tmp/camaudit/js outPrefix
+  form (camtrack_audit.js appends _<idx>.csv itself).
+- python3 tools/tests/hostile_camdat_audit.py --glb-dir repos/PoC/glbs_v33: 10/10 PASS
+  (NOTE: needs tools_w86/ — NOT in the sparse checkout; symlink the pristine
+  repos/PoC/tools_w86 in, then REMOVE it before committing: a symlink at that path
+  poisons git status with D entries through the sparse index).
+- python3 tools/tests/vcam_convergence.py --glb-dir repos/PoC/glbs_v33: 21/21 PASS.
+- python3 tools/tests/audit_camera_verbatim.py --decomp refs/silent-hill-decomp: PASS
+  (43 tables, 2355 records, 2312 zones, 591 FIX_ANG, 0 mismatches).
+- node tools/tests/camtrack_modelswitch_audit.mjs: 11/11 PASS.
+
+## 1. THE FIX — V49 A5-F1 (HIGH): the variable g_DeltaTime (THE REMAINS #5c)
+THE LAW: game_main.c:287 `vCount = MIN(GsGetVcount(), H_BLANKS_PER_FRAME_MIN)` (1052),
+:291 `g_DeltaTime = Q12_MULT(vCount, H_BLANKS_Q12_TO_SEC_SCALE)` (1063) — 136 on a whole
+interval-2 tick, 1052*1063>>12 = 273 on the V_BLANKS_MAX stall frame, 0 when paused
+(game_sys_states.c:118). The PoC's --vcam used the FIXED 136 on every tick — including
+the 2-tick stall frames live_advance already models for every particle family (the v43
+E-09-4 law, snow_sync_live_stall dt 273, sh1_rain.c:800-801; fire/smoke/acid/glass/drool
+TS30_STALL 273 the same). On a stall frame the track advanced a full 2/30 s and the
+particles one dt=273 update, but vcExecCamera integrated HALF the engine's dt, and the
+--door-rail-walk formula (ticks * g_DeltaTime) scaled its whole history by the CURRENT
+dt (one stall frame doubled every earlier tick's walked distance).
+
+FIX: vcam_tick(…, dtQ12) — the caller passes the frame's own g_DeltaTime (live_advance:
+VCAM_DT_Q12_STALL on the v43 stall frame, VCAM_DT_Q12_TICK otherwise; the --shot path:
+the tick constant; vcam_boot re-arms 136); the walk accumulates the per-tick dts in the
+integer railWalkT (the engine's per-update position += moveSpeed*dt law,
+player_control.c:6887 — identical on the uniform lockstep, each stall tick adds its own
+full 273, and the first tick moves speed*dt like the engine: the old form read the
+pre-increment tick count and was one tick behind).
+
+GATE (harness /home/z/my-project/w102/w102_vcam_stall_gate.sh — --fps 15 forces a stall
+frame on every output frame; the 15 x dt-273 ticks must land the same camera as
+30 x dt-136 at the same session time): pre-fix FAIL (campos/tgt/watch up to 5692 Q12 =
+1.39 m short — the walk/angle chains at half rate), post-fix PASS (all within 614 Q12 =
+0.15 m, observed <= ~100 Q12). DETERMINISM: --shot renders (default + --vcam, THRF9FD
+t=10.5, 320x224) BYTE-IDENTICAL pre/post (md5 ee7cc312 / 7488e52a); the fps-30
+FOGPOC_VCAMDBG traces identical per tick. The full §0 suite re-run green on the new
+binary.
+
+## 2. THE REMAINS #5 VERDICTS (the other two)
+(a) THE FAR-WATCH ENEMY BRANCH — NOT PORTABLE, THE STUB IS THE ENGINE'S EXACT
+NO-ENEMY STATE. The engine's enemy camera law needs THREE pieces the PoC has no source
+for: vcSetNearestEnemyDataInVC_WORK (vc_main.c:871-963 — the live s_SubCharacter NPC
+scan: the charaId range + deathTimer/health + CharaFlag filters, the active-min vs
+all-min selection), the road scan's near_enemy_f (vc_main.c:833 — the
+VC_RD_USE_NO/NEAR_ENEMY flag gate), and vcMakeFarWatchTgtPos's enemy branch
+(vc_main.c:1718-1777 — the far watch AIMS AT the enemy: dist + the -0.7/d<1.7 pull-in,
+the CHARA_FILE_INFOS cameraOffsetY/anchor watch_y, the (dist>>1)-0.5 lim_y cap — all
+keyed on w_p->nearest_enemy != NULL). The PoC pins nearest_enemy_xz_dist = Q12(15) =
+ENEMY_DIST_MAX — exactly what the engine leaves when the scan finds no NPC (both
+minima stay ENEMY_DIST_MAX, nearest_enemy NULL), and the enemy branch is
+`if (nearest_enemy != NULL)` — dead. The port (vc_ret_far_watch_rate :854-901,
+vc_make_far_watch_tgt_pos :1463-1472) matches the no-enemy engine paths verbatim
+(the far-watch rate itself verified line-by-line vs vc_main.c:561-648 incl. the
+through-door 0.9/d and 0.1945/70-deg fall-offs and the bit-11 sign test at :874).
+VERDICT: faithful; implementable only after an NPC subsystem exists (wave-2 note).
+(b) THE HEAD-BONE SELF-VIEW MIX — THE DOCUMENTED MODELLING DELTA STANDS (quantified).
+vcMixSelfViewEffectToWatchTgtPos (vc_main.c:1490-1693) derives cam_ang from the HEAD
+BONE matrix (vwMatrixToAngleYXZ(head_mat)) then re-shapes it through four anim-status
+switches (the IDLE yaw soft-correct :1566-1582, the vx -8deg + vertical/2 :1654-1665,
+the default vx = vertical*252 :1663). The PoC's THROUGH_DOOR model = the default
+branches (verbatim); its road-SELF_VIEW = the centered-head standing-IDLE no-op
+(the block comment sh1_vcam.c:1473-1507). Quantified vs the engine for the vcam's
+synthetic standing Harry (head +1.75 m, far watch at feet-0.8 over use_dist
+2.8/5.5/10): the idle head-look aim lands ~0.1-0.2 m from the far-watch point (the
+-8deg pitch + vertical/2 nearly cancels the 1.02 m cam-to-watch drop over 2.8-10 m)
+— the no-op model's error bound; the full chain additionally needs the live head
+bone for the WALK/RUN/TURN/LookAround statuses. The R2 self-view path
+(sh1_playback_selfview.c — w101's file) implements the full IDLE chain where a
+skeleton exists; the vcam_convergence SELF_VIEW case (ER01FC z64, watch_tgt d=0.0003)
+and the whole camera_roads/gen_camera_table settled toolchain encode the centered-head
+model consistently. VERDICT: keep (documented at the site); the cross-cutting note for
+w101 is below.
+(c) THE VARIABLE g_DeltaTime — FOUND AND FIXED (§1): the vcam was the one tick consumer
+still on a fixed dt; every particle family already carried the 273 stall law.
+
+## 3. THE PARITY AUDIT (no divergence found)
+- camdat_load_track (C) vs sanitizeTrack (JS) read line-by-line in lockstep: the
+  jnumfin non-finite gates (speedMS/speedDegS/radii/angles/sizes/semis/turns*, yaws/
+  pitches, the vec3 element rule), the W98-c/#349 turns-on-clamp exception (jnum +
+  0.05..20 — the hostile 1e999 falls to the 20 cap on BOTH twins), the A18-1 null
+  gates (arcBounds/yawBounds/pitchBounds `!= null` + JV_NULL), the W87-E2 lanes
+  clamp-before-cast, the strict pair length===2, the lookMode pick lists per type,
+  the fixed {1,1,0} position default, the name 60-vs-63-char documented divergence.
+- evalTrack/phase01/angleAt/tri01/catmullRom(+Tangent)/curveLUT/curveParamAt/poly*/
+  zigzag/normalFromTangent/cycleDuration/turnStepLimited/updateTrackCam/tickPlayback
+  C-vs-JS: matched (the 30x401 grid gate numerically confirms; the 273-class k-parity
+  pure-double fmod fix W89-C verified present in both).
+- The turn filter 160 deg/s law: turn.rateDegS 160 default both sides (the editor's
+  localStorage override is editor-only, never serialized; the C is the fixed 160 —
+  the camdat contract). The scrub handler (state.t = v/1000*T; updateTrackCam(tr, 0))
+  = the C's paused/exact branch — the seek snap parity.
+- Matrix conventions: mat4_view_from_quat (sh1_math.c:198-209) stores R^T (rows =
+  the camera basis axes, translation -axis·pos) — the v2 transpose bug stays fixed;
+  verified against the AUDIT v2 row's hand-computed view_z check.
+- RTPS snap (swanstation gte.cpp:691/695/698 `Sx = result*IR1 + OFX` …
+  `PushSXY(int32_t(Sx >> 16), int32_t(Sy >> 16))`): the PoC port (sh1_gte.c:190-215)
+  is the verbatim arithmetic-shift truncation + the [-1024,1023] PushSXY clamp —
+  verified current (the W81-a7 correction stands).
+- The fixcam chain: the JS Game-cameras panel sanitize (isFinite + clamp -1..999 +
+  non-fixed drop) == the C camdat_load_track fixCam gate == camdat_resolve_fixcams;
+  the W86-d concatenated-index contract unchanged.
+
+## 4. JS↔C DIVERGENCES FOR A8 (the Android CamtrackMath.java parity owner)
+None NEW. The standing documented ones re-verified in this pass: (1) the track name
+cap (editor 60 / C 63 — display-only, the Java twin clips 60); (2) the editor's
+look-mode 'blend' (the paused 800 ms smoothstep slerp, camtrack.html:8448-8457) is
+editor-preview-only and absent from BOTH the C and the camdat format (never
+serialized); (3) the editor's turn-rate localStorage override (10..720) never
+round-trips — the C hard-codes 160. Everything else on the measurement path maps
+1:1 (the fin/vec3/num rules, the turns-on-clamp exception, the lanes round+clamp).
+
+## 5. THE REMAINS (this fold)
+- The far-watch enemy branch stays open behind the NPC subsystem (§2a).
+- The vcam road-SELF_VIEW head-bone mix stays the documented modelling delta (§2b);
+  the R2 path (w101) owns the full IDLE-chain port.
+- tools_w86 is not in the sparse checkout: the hostile gate needs it symlinked from
+  the pristine repo (and the symlink removed before any commit — §0 note).
