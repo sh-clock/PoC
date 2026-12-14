@@ -10063,3 +10063,93 @@ law), bars 16 throughout.
    + the variable g_DeltaTime).
 6. The KDT BGM's dynamic-layer laws (the bgmEvent runtime song switching — data-only in
    the extras today, the verbatim law recorded).
+
+# SESSION W101 — THE AMBIENT-AUDIO STACK VERIFY + THE SND CORPUS + THE RAW-ADPCM BED LAW (the fresh-emission "MAP001.VAB not found" warning's root cause + fix)
+
+## The trigger + the root cause
+A fresh THRFF03 emission warned `audio: MAP001.VAB not found under the search roots —
+bed emitted WITHOUT wav payloads`. ROOT CAUSE: the sandbox /tmp wipe took W100-f's
+`/home/z/sndfull` (the 90-VAB bank dir) with it — the briefing's suggested command also
+pointed `--search-roots` at `sh1_assets/TIM`, which the current rip layout does not carry
+(the 1200-file BG re-fetch of W100-f holds the TIMs INSIDE BG/). The audio stack itself
+(44-code) was never broken: `_room_audio` -> `_vab_for` simply had no VAB under any root.
+
+## W101-1 — the SND corpus re-fetched (the full 130-file CDN mirror)
+`/home/z/sndfull/SND/` = the WHOLE CDN `/sh1/SND` dir (130 files: 90 .VAB banks + 40 .KDT
+sheets, resumable 8-way curl, 0 fetch errors) + `/home/z/sndfull/1ST/` (14 files, the BASE/
+COATION banks + fonts). Size-vs-listing sanity: every file within the listing's 0.05K
+display rounding; every VAB magic `pVAB`/`pBAV` (the LE form); ALL 34 overlay-referenced
+ambient VABs pass the strict `fsize`-closure parse (the `body = sum(size_tab[1:vs+1])*8`
+law). The decomp ground truth re-verified live: THRFF03 -> overlay MAP0_S01 -> header.c
+`.ambienceIdx` 3 -> `g_AmbienceTaskLoad[3]`=171 (song_control.c:38-44) ->
+`g_AudioData[171-160=11]` = `MAP001.VAB` 203024 B (audio_data.USA.inc row 12) — exactly
+the fetched file, and `g_Sd_ReverbDepths[171-170=1]`=10 = the emitted reverbDepth.
+VH/VB semantics confirmed: a disc .VAB = the VH header + the VB body CONCATENATED
+(no separate .VH/.VB files exist in SH1); the driver's body_off = 0xA20 + ps*0x200.
+
+## W101-2 — THE RAW-ADPCM BED LAW (the "closest to the original" ask)
+The user's directive: the embedded audio should be "as close to the original PS1 format
+as possible, yet still modern enough to be played properly". The BGM resolved this in
+W99-G1 with `bgm.vags[]` = BASE64 RAW 4-BIT SPU-ADPCM (byte-exact game data). The bed
+now follows the SAME LAW: every bed voice carries `vagBytes` — the byte-exact raw VAG
+payload slice of the bank (the address law smf_io.c:1057-1062) — BESIDE the lossless
+PCM16 WAV the four players consume. Proof (THRF905, MEP000.VAB): the 7296-B payload is
+byte-identical to the on-disc VAG slice [114960:122256]; the wav decode (25648 B) stays
+byte-identical to the shipped corpus vintage (the --audio-dump md5 db6a99be8f4c... EQUAL
+on both GLBs — the addition is purely additive, zero decode drift). The W100-f
+re-emission convention (bed wav + bgm events + vags) rides unchanged.
+
+## W101-3 — the verification battery (all green)
+- THRFF03 fresh emission: NO VAB warning; `SH1X.audio.src.vab` = MAP001.VAB + the
+  `vab` identity block (sha256 c1ca4a16..., ps/ts/vs/mvol/fileSize 203024) + the
+  data-only bgm note (bgmCmd UpdateTrack — the .bgmEvent routine owns the song).
+- fog_poc boot lines (the C player): THRF905 `audio: PLAYING bed rows=1 voices=1
+  playable=1 (vab MEP000.VAB, reverb 20)`; THRFF03 `idle ... vab MAP001.VAB, reverb 10`;
+  DR01FE `MAP500.VAB, reverb 120`; SC00FF 2 rows data-only; APU0002 1 row data-only.
+  --audio-dump (the deterministic md5 gate) 220500 frames, md5 db6a99be... == the
+  shipped corpus emission (byte-identical decode).
+- camtrack_audio_audit 25/25 PASS on BOTH the shipped glbs_all (the vintage bed) AND
+  the fresh /tmp/w101_audio emission (bed + vagBytes + bgm blocks): the room info line
+  now reads "audio: bed 1x 9819Hz · bgm D2.KDT 66 notes" — the editor's player
+  recognizes the bgm block of the new emission.
+- audio_corpus_audit on the fresh emission: emission-identity + WAV payload checks +
+  the 3-room sample-decode (byte-identical) ALL PASS (the only FAILs are the
+  pre-refresh md5 manifest's vintage — expected, the manifest predates the re-emit).
+- THE FAKE-RIP AUTO-DETECT VERIFIED: /tmp/fake_rip/{BG,SND,TIM} (2 IPDs + 4 SND files),
+  `--input /tmp/fake_rip/BG` with NO snd flags -> MEP000.VAB resolved, the bed voice
+  + the bgm vags emitted (the W95 `<rip>/SND` sibling auto-detection WORKS).
+- THE PLAYERS' RECOGNITION CENSUS: (a) PoC fog_poc — bed + bgm, the [audio] boot print
+  + the K_X mute + the dump path; (b) camtrack.html — bed + bgm (the WebAudio player
+  + the JS KDT sequencer, 25/25); (c) the wallpaper twin — bed via the vendored
+  sh1_audio.c + the Sh1AudioPlayer AudioTrack path + bgm via the W100-b scheduler
+  (sh1_audio.c SAME, sh1_bgm.c carries the twin's Java bridge — ahead of PoC there by
+  design); (d) the lively twin — sh1_audio.c/sh1_bgm.c byte-identical to PoC. GAP
+  (documented, not a break): NO player decodes `vagBytes` yet (it is the archival
+  byte-exact form; the wav carries the identical information losslessly decoded) — a
+  future player may decode the raw ADPCM directly with the DuckStation law.
+
+## W101-4 — THE 493-ROOM CORPUS RE-EMIT RELAUNCHED (background)
+W100-f's /tmp wipe took the previous emission with it; relaunched IN THE BACKGROUND:
+`python3 tools/ipd2gltf.py --input /home/z/my-project/sh1_assets/BG --search-roots
+/home/z/sndfull --output /tmp/glbs_bgmbatch --report /tmp/bgm_corpus_report.json`
+(PID 8193, all 493 rooms — the bed payloads + the BGM blocks + the new vagBytes law;
+the briefing's TIM-root variant of the command pointed at a dir the current rip layout
+does not carry — the BG root itself holds the TIMs). Running clean at session end
+(~7 rooms in, APU wave). NOT claimed complete: the next session harvests it (493 files
++ the report), regenerates the audio_corpus pre-refresh md5 manifest, then stages the
+bgm-carrying corpus into glbs_all + the wallpaper assets (the Android BGM goes live).
+
+## THE BATTERY (this session)
+make 0 warnings (the sh1_audio.c comment rides the comment-only rebuild); fog_poc
+audio-status 5/5 rooms verified; camtrack_audio 25/25 x2 (shipped + fresh);
+audio_corpus_audit emission-identity + sample-decode PASS on the fresh 5-room set;
+the fake-rip auto-detect PASS; the corpus job alive at handoff.
+
+## THE REMAINS (the next session's order)
+1. THE CORPUS HARVEST: /tmp/glbs_bgmbatch (493 files) + /tmp/bgm_corpus_report.json —
+   verify bed coverage (52 bed rooms) + bgm coverage (~40 songs), regenerate the
+   pre-refresh md5 manifest, then audio_corpus_audit --dirs /tmp/glbs_bgmbatch.
+2. Stage the bgm-carrying corpus into glbs_all + the wallpaper assets (the Android BGM
+   consumer goes LIVE) — the W100-f remains, unchanged.
+3. The vagBytes CONSUMER (optional): a player-side raw-ADPCM decode path (the DuckStation
+   law in JS/Java) if the owners want the SPU-exact walk instead of the wav.

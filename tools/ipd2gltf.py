@@ -3186,6 +3186,20 @@ class _VabBank:
         sustain = bool(le_flags & 0x02)
         return samples, loop_start, loop_end, sustain
 
+    def vag_bytes(self, vag_no):
+        """The RAW byte-exact VAG #vag_no payload — the 4-bit SPU-ADPCM
+        blocks exactly as they ride on the disc's VB half of the .VAB
+        (the address law is key_on's own, smf_io.c:1057-1062: VAG
+        address = sum(size_tab[0..vag)) * 8). W101: the ambient bed's
+        twin of the bgm.vags payload law — the "closest to the original"
+        archival form (byte-exact game data, zero re-encode), riding
+        BESIDE the lossless PCM16 WAV decode the players consume."""
+        if not (1 <= vag_no <= 255):
+            raise ValueError(f"vag #{vag_no} out of range")
+        off = self.body_off + 8 * sum(self.size_tab[0:vag_no])
+        size = 8 * self.size_tab[vag_no]
+        return self.data[off:off + size]
+
 
 def _snd_index(resolver):
     """All .VAB files under the search roots (the rip's SND dir rides the
@@ -3342,6 +3356,18 @@ def _audio_voices(bank, tbl, rows, room_name, report):
                 rate = (44100 * pitch + 0x800) // 0x1000
                 wav = _vag_wav_bytes(samples, rate, ls if sustain else None,
                                      le if sustain else None)
+                # W101: the raw byte-exact 4-bit SPU-ADPCM payload rides
+                # beside the WAV — the SAME law the KDT BGM's vags table
+                # established in W99-G1 (kdt_bgm.py render_events): the
+                # ambient bed is PS1 data first, "modern enough to play"
+                # second. The wav stays the players' playback payload (all
+                # four consumers parse it — src/sh1_audio.c wav_parse, the
+                # camtrack WebAudio decodeAudioData, the wallpaper JNI
+                # per-voice AudioTrack path); vagBytes is the archival +
+                # re-decode form (a player that wants the SPU-exact walk
+                # decodes it with the same DuckStation
+                # SPU::Voice::DecodeBlock law the wav was decoded with).
+                raw = bank.vag_bytes(atr["vag"])
                 waves.append({
                     "vag": atr["vag"], "tone": atr["tone"],
                     "center": atr["center"], "shift": atr["shift"],
@@ -3365,6 +3391,14 @@ def _audio_voices(bank, tbl, rows, room_name, report):
                     "frames": len(samples),
                     "loop": {"start": ls, "end": le, "sustain": sustain},
                     "wav": _b64(wav),
+                    "vagBytes": _b64(raw),
+                    "vagBytesSize": len(raw),
+                    "vagBytesLaw": ("raw 4-bit SPU-ADPCM blocks, base64 — "
+                                    "the byte-exact game payload (the "
+                                    "bgm.vags W99-G1 law); decode law: "
+                                    "DuckStation SPU::Voice::DecodeBlock "
+                                    "(16 B block = 28 samples, the block "
+                                    "flags carry the SPU loop points)"),
                 })
             row["voices"] = waves
             if not waves and report is not None:
