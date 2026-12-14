@@ -10067,6 +10067,7 @@ law), bars 16 throughout.
 
 
 
+
 # SESSION W102 — RUN_CUTSCENES (the PLURAL launcher): the 44-file DMS corpus in the release package
 The user's complaint, verbatim: "I need to see proof that the cutscenes work properly, add them to
 the PoC output package (a .bat and .sh like the other examples are currently). You still haven't
@@ -10741,4 +10742,83 @@ trace + the SU0203 fans); w93g census 0 uncatalogued; corpus audit 19/20
 against the main corpus (the C6 "glbs_all" miss is the sparse worktree's
 absent glbs_all dir — pre-existing, unrelated); the TV/fan/door renders
 in /tmp/a4audit (t-series + the aimed wall + the synthetic harness).
+
+---
+
+# SESSION W102 (A6 audit fleet) — THE GLTF RIPPER LOGIC AUDIT (aims 1/5/6 encode side)
+
+Branch `audit-v49/ripper-extras-logic` (this worktree). Full read of tools/ipd2gltf.py
+(10,779 lines post-edit), tools/ilm2gltf.py (955), tools/glbs_extras_refresh.py (1235)
+vs docs/SH1X_EXTRAS_SCHEMA.md + docs/SH1X_EXTRAS_V3_FX.md + the decomp ground truth
+(WorldMap_MakeGrid map.c:386-419 + ConvertHexToS8 :426-462, Game_FlashlightAttribsSet
+effects.c:211-218, WorldEnv_Update :419-427, the C consumers sh1_sh1x_ot.c/sh1_scene.c).
+
+## THE VERIFICATION BATTERY (all in /tmp — NO corpus re-emit, glbs*/ untouched)
+* Demo regen: THRF9FD + HP0003 BIN **and** JSON chunks BYTE-IDENTICAL to glbs/ (the
+  shipped demo corpus is current, not stale); all four glbs_chara regenerate
+  byte-identical (ilm2gltf --all-chara input).
+* Schema field-by-field harness (95 PASS/0 FAIL THRF9FD, 72/0 HP0003): every
+  schema-doc field group verified present + correctly typed (the 3 initial FAILs were
+  harness artifacts that exposed the F4 doc drift below).
+* Aim-6 mapLink: solo-room regen -> `neighbors: []`, validator clean, no broken refs;
+  ENGINE A/B (built fog_poc): solo-default == neighbor-REFERENCED-but-ABSENT ==
+  neighbor-present-with---maplink-0 renders (md5 a7c01e3e… byte-identical); the
+  neighbor-present default run merges (log line) and differs — presence is the only
+  delta. The name law verified against ConvertHexToS8 (sign-extend) + MakeGrid's
+  filename-suffix decode — `(cx+dx)&0xFF` hex naming is exactly the engine's inverse.
+* Hostile inputs: truncated IPD (60%) -> loud "table out of file bounds" (PLM guards
+  work); hostile KDT -> F1 below; garbage collision offsets -> F2 below; 60B IPD -> F3.
+* IBM/JP/WEIGHTS conformance (all 4 glbs_chara): IBM MAT4/5126 column-major
+  (flat[3,7,11]=0, flat[15]=1, flat[12..14] == -bindWorld — the W97 fix confirmed in
+  the SHIPPED bytes), JOINTS_0 VEC4/UBYTE-5121, WEIGHTS_0 VEC4/FLOAT rigid
+  (1,0,0,0). (An initial inverted harness read produced a false FAIL — withdrawn.)
+* BGM parity: THRF9FD -> 565 events / C2.KDT — exactly the W100 record; the no-KDT
+  path emits the clean data-only block + WARNING.
+
+## THE FINDINGS (all fixed + re-verified)
+- **A6-F1 (MAJOR)**: a FOUND-but-corrupt KDT (tr_sizes entry past EOF) or MusicKeys VAB
+  under the rip's SND dir KILLED the whole room export (`export failed: index out of
+  range`, NO GLB) — the v48 RIP-1/RIP-2 policy class missed on the W99-G BGM path
+  (repro: C2.KDT tr_sizes[3]=0xFFFF). FIXED: _room_bgm guards the renderer +
+  render_events; corrupt audio -> data-only block + WARNING + report problem (the
+  ambient-bank B9-1 shape). Verified: the hostile-KDT room now EXPORTS with a
+  data-only bgm block.
+- **A6-F2 (MODERATE)**: parse_collision silently EMPTIED every out-of-bounds array
+  (garbage offsets -> splitVertices/surfaces/polygons/cylinders/shapeAllocs/LUTs = []
+  while counts stayed non-zero, problems=0, validator clean) — a corrupt IPD exported
+  plausibly-looking but empty decoded collision (blockRaw stayed verbatim; the W77 D1
+  camera gate would read empties). FIXED: every dropped table records a loud problem
+  (room.problems -> report/log), incl. the <0x88B no-header case.
+- **A6-F3 (LOW)**: a <84-byte IPD with a valid tiny embedded PLM crashed at the
+  unguarded u32(data,80)/subcell reads (raw struct.error; contained by main's
+  per-room handler but off-convention). FIXED: explicit "smaller than the 84-byte
+  s_IpdHeader" parse-fail.
+- **A6-F4 (DOC)**: schema-doc drift, never matching the emitter since v14: node extras
+  `instance` -> actually `objIdx`; plm objects/meshes `raw` -> actually `headerRaw`;
+  the `meshes[i].extras.SH1X` per-mesh block was NEVER emitted by any vintage (the C
+  engine walks NODE extras only — sh1_sh1x_ot.c:40-97) — doc now marks it NOT
+  EMITTED; `envEffects.tim` documented as string but the Fire|Ef family emits
+  ["FIRE.TIM","EF.TIM"] (engine-faithful, env_effects.c:142-144/209-218; the C
+  consumer gates on effectTexFlag only) — doc updated. Also removed the dead
+  `_ENV_EFFECT_TEX` mapIdx table (zero references since the W76 overlay switch).
+
+## VERIFIED-CLEAN (no action): the mapLink neighbor law + absent-neighbor no-op (above);
+the water/flare/anim Q-law encodings (waterZones illumination RAW Q4 + meters = raw/16
+per lens_flare.c:88; propAnims pos on the WorldObjects_Add Q8 grid + rot0 x/z on the
+Q10 grid — _wo_q8_pos/_wo_q10_rot; userLight = Game_FlashlightAttribsSet verbatim,
+intensityDefault 1.0 = g_SysWork.lightIntensity + ramp 4.0/s Q12[0,4096] per
+effects.c:419-427 — the V3 doc's "1.3" was the preset's spotLightIntensity, not this
+constant); the W97 IBM column-major emission; the JOINTS_0 1-or-4 gate (VEC4 rigid);
+GL_UNSIGNED_BYTE 5121; the KDT tick law + NRPN loop emission (data-only per the
+WORKLOG record); _audio_boot_play's weather verdict (True,True) — correct against
+the C consumer's `bootPlay && (!weatherDependent || rainNow)` gate; the
+renderer-cache-by-KDT-sha (same song => same events; bgm_cmd feeds only provenance).
+
+## PRE-EXISTING (NOT this branch's to fix; wave-2 notes)
+* The shipped glbs/ corpus fails tools/tests/audio_corpus_audit.py on PRISTINE MAIN
+  too (identical 3 FAILs: HP0003/SU0203 "BIN DRIFT vs pre-refresh manifest" +
+  SU0300 audio block not emission-identical) — the demo corpus is a mixed vintage
+  awaiting #400's re-emit; the recorded manifest is stale bookkeeping.
+* audio_corpus_audit's snd-root NOTE: the default --snd-root walk picks input/SND
+  FIRST; a --snd-root with a same-name KDT is shadowed by the input tree's copy.
 

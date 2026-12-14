@@ -353,28 +353,25 @@ s32 = lambda b, o: struct.unpack_from("<i", b, o)[0]
 # MapIdx values from include/bodyprog/map/map.h:26-70. Flag names from
 # include/bodyprog/gfx/env_effects.h:4-14 (EffectTextureFlag_* enum).
 # EventFlag conditions (47/284/306) are story flags; the engine loads the
-# effect only while the flag is UNSET (checked at map load). The flag-
-# dependent entries are recorded for completeness; room GLBs only carry
-# AREA-CONSTANT FX (the sewers — see _room_env_fx).
-_ENV_EFFECT_TEX = {
-    # mapIdx: (flag name, TIM file, event flag or None)
-    1:  ("Glass",        "GLASS.TIM",   47),   # MAP0_S01 (cafe glass)
-    5:  ("Water",        "WATER.TIM",   None), # MAP1_S02 nightmare school
-    6:  ("Water",        "WATER.TIM",   None), # MAP1_S03
-    8:  ("Fire|Ef", ["FIRE.TIM", "EF.TIM"], None), # MAP1_S05 (fire + ef; env_effects.c:142-144,209-218)
-    20: ("Fire",         "FIRE.TIM",   284),  # MAP3_S05
-    23: ("Fire",         "FIRE.TIM",   306),  # MAP4_S01
-    27: ("Blood",        "BLOOD.TIM",   None), # MAP4_S05
-    29: ("WaterRefract", "DR_WAVE.TIM", None), # MAP5_S00 real sewers (DR)
-    36: ("WaterRefract", "DR_WAVE.TIM", None), # MAP6_S03 alt sewers (DRU)
-    44: ("WaterRefract", "DR_WAVE.TIM", None), # MAPX_S00 @unused
-}
+# effect only while the flag is UNSET (checked at map load).
+#
+# W102 A6-F4: the mapIdx-keyed table below is REMOVED as dead code — it
+# was superseded by the OVERLAY-keyed _OVERLAY_ENV_FX (W76) at the last
+# emission site (_room_env_fx binds by the room's SH1X.env overlay, never
+# by mapIdx) and had zero remaining references. Its content survives in
+# the overlay table below (the mapIdx comments ride there): 1 Glass, 5/6
+# Water, 8 Fire|Ef, 20/23 Fire, 27 Blood, 29/36 WaterRefract.
 
 # W76: the OVERLAY-bound effect textures the v3 emission skipped (the
-# fire/glass/blood families). The mapIdx keys of _ENV_EFFECT_TEX map to the
+# fire/glass/blood families). The engine's mapIdx rows map to the
 # overlays per the decomp comments; a room GLB resolves its overlay via the
 # SH1X.env binding (room_env_table.json), so these are now emitted per room
 # (the unbiased data — the players' particle systems are the follow-up).
+# NOTE the "tim" value is the LIST of TIMs the engine loads for the overlay
+# (env_effects.c:142-144,209-218): the Fire|Ef row loads BOTH FIRE.TIM and
+# EF.TIM, so the emitted envEffects.tim is a list there and a 1-element
+# list for every other family (the C consumer gates on effectTexFlag only,
+# sh1_scene.c:1026-1039).
 _OVERLAY_ENV_FX = {
     "MAP0_S01": ("Glass", ["GLASS.TIM"], 47),
     "MAP1_S05": ("Fire|Ef", ["FIRE.TIM", "EF.TIM"], None),
@@ -3638,10 +3635,34 @@ def _room_bgm(room_name, resolver, report):
         cache = {}
         resolver._bgm_render_cache = cache
     ksha = hashlib.sha1(open(kpath, "rb").read()).hexdigest()
-    if ksha not in cache:
-        cache[ksha] = _kdt_mod.KdtRenderer(
-            kpath, {info["vab"]: vpath} if vpath else {}, bgm_cmd)
-    r = cache[ksha]
+    # W102 A6-F1 (hostile-input audit, the v48 RIP-1/RIP-2 class): a
+    # FOUND-but-corrupt KDT (a track-size table claiming past EOF -> the
+    # readtrack2 walk reads d[off] out of the buffer; a <16-byte blob ->
+    # struct.error in the header unpack) or a corrupt paired MusicKeys VAB
+    # (KdtVab raises: bad magic / short header / size-table mismatch) used
+    # to propagate _room_bgm -> build_sh1x -> export_room's re-raise and
+    # kill the ENTIRE room export (repro: a C2.KDT with tr_sizes[3]=0xFFFF
+    # under the rip's SND dir -> "export failed: index out of range", NO
+    # GLB written) — while the documented contract (v46 B9-1, v48 RIP-1/2)
+    # is a LOUD report + the room still exports with its BGM data rows.
+    # Same guard shape as the ambient bank in _room_audio.
+    try:
+        if ksha not in cache:
+            cache[ksha] = _kdt_mod.KdtRenderer(
+                kpath, {info["vab"]: vpath} if vpath else {}, bgm_cmd)
+        r = cache[ksha]
+        events = r.render_events()
+    except Exception as e:             # noqa: BLE001 — the ripper never dies on audio
+        print(f"WARNING {info['kdt']}: unreadable ({e}) — SH1X.audio.bgm "
+              f"emitted WITHOUT the event stream (corrupt/truncated KDT or "
+              f"MusicKeys VAB)", file=sys.stderr)
+        report.setdefault("problems", []).append(
+            f"{room_name}: bgm: {info['kdt']} unreadable ({e}) — bgm "
+            f"emitted WITHOUT events (corrupt/truncated KDT or MusicKeys "
+            f"VAB; re-rip the SND dir)")
+        return {"schema": "w99-bgm-1", "src": src, "events": [],
+                "note": f"{info['kdt']} unreadable ({e}) — data-only "
+                        f"(corrupt/truncated KDT or MusicKeys VAB)"}
     src["kdtFile"] = {"size": info.get("kdtFileSize"),
                       "offset": info.get("kdtFileOffset")}
     if vpath is not None:
@@ -3660,7 +3681,7 @@ def _room_bgm(room_name, resolver, report):
                            "tempo_14 — += tempo2 per call — wraps 256, "
                            "smf_mid.c:873-887); default tempo2 = 104 = "
                            "243.75 Hz (smf_mid.c:827)")
-    out = {"schema": "w99-bgm-1", "src": src, "events": r.render_events()}
+    out = {"schema": "w99-bgm-1", "src": src, "events": events}
     # W99-G1: the per-song VAG payload table (each referenced VAG once —
     # the notes' voices reference them by number; byte-exact raw 4-bit
     # SPU-ADPCM, base64 — the closest-to-original payload contract)
@@ -5966,6 +5987,14 @@ class CollisionData:
     shape_pass_counter: int = 0
     stamp_buffer: tuple = ()        # u8 x 256
     header_raw: bytes = b""        # 0x54..0x88 verbatim
+    problems: list = field(default_factory=list)
+    # W102 A6-F2 (hostile-input audit): every array the bounds guards
+    # below DROP (an out-of-file offset — a corrupt/hand-edited IPD) is
+    # recorded here; parse_ipd forwards the list into room.problems so a
+    # hostile file can never export with silently-empty decoded tables
+    # (the counts stay verbatim — the roundtrip contract survives, but
+    # the DECODED fields are then NOT pure functions of the raws and
+    # consumers like the W77 D1 camera gate would read empties).
 
 
 def parse_collision(data):
@@ -5973,7 +6002,16 @@ def parse_collision(data):
     position; ipd.ksy collision_offset).  Offsets are collision-relative."""
     co = 0x54
     if len(data) < co + 0x34:
-        return None
+        # W102 A6-F2: a too-small file has NO collision block at all.
+        # The old silent None return (SH1X.collision = null) becomes a
+        # LOUD problems-carrying empty CollisionData — the caller's
+        # verbatim raw capture is empty either way, but the report now
+        # says why (a hostile/truncated IPD can no longer pass silently).
+        c = CollisionData()
+        c.problems.append(
+            f"collision: file is {len(data)}B — smaller than the 0x88-byte "
+            f"s_IpdCollisionData header position; no collision parsed")
+        return c
     c = CollisionData()
     c.position_x, c.position_z = s32(data, co), s32(data, co + 4)
     c.n_split_v, c.n_surface, c.n_polygon, c.n_cylinder = (
@@ -6001,6 +6039,11 @@ def parse_collision(data):
         c.split_vertices = tuple(
             struct.unpack_from("<3h", data, sv_off + 6 * i)
             for i in range(c.n_split_v))
+    elif c.n_split_v:
+        c.problems.append(
+            f"collision: splitVertices table at 0x{sv_off:X} "
+            f"({c.n_split_v} x 6B) out of file bounds — DECODED FIELD "
+            f"EMPTIED (the verbatim blockRaw keeps the source bytes)")
     if ok(su_off, c.n_surface * 12) and c.n_surface:
         surfs = []
         for i in range(c.n_surface):
@@ -6017,6 +6060,11 @@ def parse_collision(data):
                 "raw": bytes(data[o:o + 12]),
             })
         c.surfaces = tuple(surfs)
+    elif c.n_surface:
+        c.problems.append(
+            f"collision: surfaces table at 0x{su_off:X} "
+            f"({c.n_surface} x 12B) out of file bounds — DECODED FIELD "
+            f"EMPTIED (the verbatim blockRaw keeps the source bytes)")
     if ok(pg_off, c.n_polygon * 10) and c.n_polygon:
         polys = []
         for i in range(c.n_polygon):
@@ -6042,6 +6090,11 @@ def parse_collision(data):
                 "raw": bytes(data[o:o + 10]),
             })
         c.polygons = tuple(polys)
+    elif c.n_polygon:
+        c.problems.append(
+            f"collision: polygons table at 0x{pg_off:X} "
+            f"({c.n_polygon} x 10B) out of file bounds — DECODED FIELD "
+            f"EMPTIED (the verbatim blockRaw keeps the source bytes)")
     if ok(cy_off, c.n_cylinder * 10) and c.n_cylinder:
         cyls = []
         for i in range(c.n_cylinder):
@@ -6060,15 +6113,33 @@ def parse_collision(data):
                 "raw": bytes(data[o:o + 10]),
             })
         c.cylinders = tuple(cyls)
+    elif c.n_cylinder:
+        c.problems.append(
+            f"collision: cylinders table at 0x{cy_off:X} "
+            f"({c.n_cylinder} x 10B) out of file bounds — DECODED FIELD "
+            f"EMPTIED (the verbatim blockRaw keeps the source bytes)")
     n_alloc = (c.cell_count_x * c.cell_count_z) + 1
     if ok(sa_off, n_alloc * 4) and n_alloc > 1:
         c.shape_allocs = tuple(
             struct.unpack_from("<2h", data, sa_off + 4 * i)
             for i in range(n_alloc))
+    elif n_alloc > 1:
+        c.problems.append(
+            f"collision: shapeAllocs table at 0x{sa_off:X} "
+            f"({n_alloc} x 4B) out of file bounds — DECODED FIELD EMPTIED "
+            f"(the verbatim blockRaw keeps the source bytes)")
     if ok(shl_off, c.shape_lut_size) and c.shape_lut_size:
         c.shape_lut = tuple(data[shl_off:shl_off + c.shape_lut_size])
+    elif c.shape_lut_size:
+        c.problems.append(
+            f"collision: shapeLut at 0x{shl_off:X} ({c.shape_lut_size}B) "
+            f"out of file bounds — DECODED FIELD EMPTIED")
     if ok(sul_off, c.surface_lut_size) and c.surface_lut_size:
         c.surface_lut = tuple(data[sul_off:sul_off + c.surface_lut_size])
+    elif c.surface_lut_size:
+        c.problems.append(
+            f"collision: surfaceLut at 0x{sul_off:X} ({c.surface_lut_size}B) "
+            f"out of file bounds — DECODED FIELD EMPTIED")
     return c
 
 
@@ -6136,11 +6207,26 @@ def parse_ipd(path, resolver):
     """Parse one IPD file into a Room (instances referencing PLM libraries)."""
     data = open(path, "rb").read()
     stem = os.path.splitext(os.path.basename(path))[0]
+    # W102 A6-F3 (hostile-input audit, W102 V4 hoisted): the s_IpdHeader is
+    # 84 bytes; a shorter file used to crash at the Room constructor's own
+    # s8/s8/u8 reads (5B/0B files — raw struct.error) and, past those, at the
+    # u32(data, 80) modelOrderOff read / the subcell-table reads.  Fail with
+    # a readable message instead, BEFORE any struct is touched.
+    if len(data) < 0x54:
+        raise ValueError(
+            f"{stem}: IPD is {len(data)}B — smaller than the 84-byte "
+            f"s_IpdHeader (formats/ipd.h); refusing to parse")
     room = Room(stem, path, s8(data, 2), s8(data, 0 + 3), pos_num=u8(data, 9))
     room.file_size = len(data)
     room.file_sha256 = hashlib.sha256(data).hexdigest()
     room.header_raw = bytes(data[0:0x54])
     room.collision = parse_collision(data)
+    # W102 A6-F2: forward the collision parse's dropped-array problems
+    # into the room's loud report channel (a corrupt/hand-edited IPD used
+    # to export with silently-empty decoded collision tables).
+    if room.collision is not None and getattr(room.collision, "problems", None):
+        room.problems.extend(
+            f"{stem}: {p}" for p in room.collision.problems)
     if u8(data, 0) != 0x14:
         raise ValueError(f"{stem}: bad IPD id 0x{u8(data, 0):02X}")
     plm_off = u32(data, 4)
