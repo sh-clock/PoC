@@ -9851,3 +9851,109 @@ audio_corpus PASS (52 bed rooms, /home/z/sndfull restored from the CDN), camtrac
 5. The KDT BGM renderer (extras.audio.bgm).
 6. The registerModel grid-rewind one-liner (the #356 follow-up).
 7. The wallpaper HW tail's sh1_cutscene_ui_draw + sh1_mapdata_debug_draw (flagged by the #97 agent).
+
+---
+
+# SESSION W99 — THE RELEASE UNBLOCKED + THE CUTSCENE RE-AUDIT + THE MAP-MESSAGE SYSTEM + THE FULL AUDIO STACK (KDT BGM) + THE WEATHER RESOLUTION + THE PR WAVE (26 MERGED)
+
+## W99-a — THE RELEASE PIPELINE UNBROKEN (the user's "You still haven't added the RUN_CUTSCENES.bat/.sh" ask — root-caused and fixed)
+v33.187 (the last release) was cut 08:44 UTC, BEFORE W98-b (09:17) added the cutscene
+suite to package_release.sh — and the user deleted animtests/ from the repo (f704ada,
+08:44:54) which the W68-a4 staging lines required UNCONDITIONALLY: every CI run since
+W98-b FAILED at 'install: cannot stat animtests/RUN_ANIMS.sh' -> 5 version bumps
+(33.188..33.192) built NO releases -> RUN_CUTSCENE never shipped. FIXED: both staging
+sites guarded on the directory's presence (zip -q skips unstaged names, proven exit 0)
++ the CI one-click proof now runs ./RUN_CUTSCENE.sh --test + SELFTEST_CUTSCENE.png.
+**v33.193 IS LIVE with RUN_CUTSCENE.sh/.bat + the 49-file DMS corpus + glbs_chara —
+CI itself proves the cutscene self-test in the release log.**
+
+## W99-b — THE CUTSCENE LOADER RE-AUDIT (the fresh-eyes fleet found 6 MORE defects; all fixed)
+- F1 CRITICAL (sh1_anm.c): the instance-cap clamp could yield instances==0 (all 16
+  slots full) then dereference g_anmInsts[16] + its garbage ->c — REFUSAL guard now.
+- F2 MAJOR (sh1_dms.c): the OPEN driver's TERMINAL STATES 11-13 (map0_s00_2.c:184-193)
+  were unported — 'ended' fired at the 72 clamp, retracting the letterbox ~2.5-3 s
+  EARLY. NOW the full EventStates 7..13 sub-state machine (the map-message gating +
+  the holds): trace-proven (msg15 76 ticks = 2.53 s, wait .83, msg16 1.57, timer 72,
+  state 11 1.5 s, msg19 3.07 s, ended at 19.97 s — the engine's own walk).
+- F3: RunForward's neutral duration Q12(30.0) not 32.0 (the stick-HELD branch).
+- F4: both dump printfs' totalFrames+1 leftovers.
+- THE MAP-MESSAGE SYSTEM (the W96 remain, unblocked by FONT16.TIM on the CDN /sh1/1ST):
+  src/sh1_glyph.c (the 12x16 FONT16 atlas port — selftest byte-verified vs an
+  independent Python decode) + src/sh1_mapmsg.c (Gfx_MapMsg_Draw's plain-message
+  state machine: the ~J0 timer law — the '(' parse off-by-one CAUGHT here —, the
+  2-per-tick rollout, the FINISH at rolloutDone && timer<=0, the 21-glyph hard wrap,
+  WHITE at (40,160) 16 px pitch, drawn over border+fade). The messages VISIBLY render
+  (t-series pixel-proven: msg 15 at 3.5/5.0, msg 19 at 16.5, bars 16 through 19.0,
+  retracting 20.5, gone 21.5).
+
+## W99-c — THE FLEET ARTIFACTS (all re-verified by the primary)
+tools/room_cutscene_table.json (the 23-overlay room->cutscene auto-boot table — 51
+rows, 44 distinct DMS = the corpus, every row proven with trigger+driver+rates) +
+tools/kdt_bgm.py (the KDT BGM module) + the drool family (src/sh1_drool.c + EF.TIM +
+the extractor — compiles clean; the render-side blit wiring is the W100 remain).
+
+## W99-G — THE FULL AUDIO STACK COMPLETED (the user's directive)
+The ripper: SH1X.audio.bgm (w99-bgm-1) — the room's .bgmCmd resolved through
+song_control.c's g_BgmTaskLoad indexing to the KDT + MusicKeys VAB + the timed event
+stream (the 60*10*tempo2/256 tick law + the NRPN loop) + **bgm.vags[] — each VAG
+emitted ONCE as BASE64 RAW 4-BIT SPU-ADPCM (the format as close to the original PS1
+format as possible; byte-exact game data)**. input/SND staged in-repo (130 files,
+11 MB) so CI releases carry real payloads; the default-rip-dir optimization stands
+(--input <rip>/BG auto-detects <rip>/SND).
+The players: the PoC engine (src/sh1_bgm.c — the sequencer: the event clock, the
+24-voice cap with oldest-steal, noteOff releases, the loop wrap; the ADPCM decode
+byte-equivalent to the ripper's, proven by a 560,000-sample differential) + camtrack
+(the WebAudio lookahead scheduler — LIVE-BROWSER-PROVEN: 'audio: none · bgm C2.KDT
+244 notes' with ZERO console errors). The 5 base rooms re-emitted with their correct
+songs (C2/I/F/F2/W2). The wallpaper twin + the JNI getters = the twin-sync remain.
+
+## W99-H — THE WEATHER RESOLUTION (the 29 uncertain rows, the fleet's decomp-proven set)
+14 proven outright + 7 dual-proven (primary chapter chosen) + 8 region-fallback/
+unproven (orphans with env values invariant under every candidate — honestly marked).
+THE SHIPPED CORPUS WAS ALREADY CORRECT on every shipped row; the corrections land
+in glbs_all (the school's contested rows were biased to the restored-school epilogue
+instead of the fog-school chapters {7,4} — SC00FE/SC00FF/SC01FF/SC0200/SC0201/SC0300/
+SC0303/SCFE01 + THRF8FB->MAP2_S00 + SC0102's 2F misplacement).
+
+## W99-I — THE PR WAVE: 26 MERGED (all verified by the fleets; #379 conflict-resolved)
+#362-#366, #368-#375, #376-#388 all MERGE-AS-IS (two fleet audits, every diff read
+against current main + the decomp). #379's conflict resolved: the PR's class test
+boot===5||6 (true rain class, particle.c:3758-3808) + OUR B3-F6 else kept (the PR's
+stale else re-armed the particleCompile fallback the W98 B3-F6 removed). **#367 HELD
+for REIMPLEMENT: the substance is right but its own cites are stale vs current main
+(re-anchor the numeric cites + 34->38 components).** A marker-leak slip in the first
+#379 resolution was fixed-forward (8c5d7cf) — no force-push.
+
+## THE BATTERY (the merged tree, this session)
+make 0 warnings; t2 3294/0/0; fixcam 30/30; camera audit ALL 30 TRACKS MATCH (12,030
+rows, worst rel err 8.41e-07); cutscene_mode ALL PASS; dms 14/14; dms_crosscheck PASS;
+modelswitch 11/11; corpus 20/20; env 539/0; weather 11/11; ilm_chara 871/871 (the #387
+spec pins added 62 checks); camtrack_audio 25/25; audio_corpus PASS on the shipped
+corpus; zone_flare 33723/0; apu 15/15; ASAN clean (the cutscene t=4/16.5/20 samples).
+
+## THE REMAINS (the next session's order)
+1. **The V47 PR wave #389-#395 (ARRIVED MID-SESSION, UNVERIFIED)** — they audit THIS
+   session's work (the mapmsg layout laws #393, the uninitialized-row draw read #391,
+   the per-shot reset #392, the rollout latch #394, the room_cutscene_table cites
+   #395, the glbs_anim staging guards #390, the WARP_WATCH edge #389). Verify + merge
+   or reimplement — FIRST.
+2. #367's re-anchor (the docs cites vs current main).
+3. **THE TWIN SYNC (lively + wallpaper)** — the W99 delta is large (sh1_bgm.c +
+   sh1_glyph.c + sh1_mapmsg.c + the sh1_dms/anm/main/audio/raster/scene deltas + the
+   26 PRs). The wallpaper also needs the BGM JNI getters (the Android AudioTrack
+   path) + input/SND staging.
+4. The glbs_all corpus re-emit with the BGM block (the ~600 MB BG re-fetch — the
+   sandbox wipe took sh1_assets/BG; the corpus_recipe.md batch + the SND root) —
+   turns audio_corpus's BGM parity green corpus-wide + applies the 29-row weather
+   resolution to the emitted envs.
+5. The drool RENDER wiring (the family's blit pass into sh1_water.c pass 2 — the
+   call-site plan is in the W99-c fleet report; the module + EF.TIM are committed).
+6. The room->cutscene auto-boot runtime wiring (the table is staged; drive the
+   existing sh1_dms.c player from the room's rows — the auto-arm + the drivers'
+   rate schedules).
+7. The renderer's runtime CLUT/4-8bpp/texture-window raster path (the one PARTIAL
+   item from the renderer survey — the survey's top fix).
+8. The camera fleet's remains: the far-watch enemy branch (needs NPCs) + the
+   head-bone self-view mix + the variable g_DeltaTime.
+9. The KDT BGM event-stream consumer in the wallpaper (Android) once the twin sync
+   lands.
