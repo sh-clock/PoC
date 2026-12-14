@@ -328,10 +328,22 @@ void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb)
     if (!m || !m->active || !m->text) return;
     char lines[MAPMSG_MAX_LINES][MAPMSG_LINE_MAX];
     int glyphs = 0, color = MAPMSG_COLOR_WHITE;
-    mapmsg_walk(m, lines, MAPMSG_MAX_LINES, &glyphs, &color);
+    /* V47 (W10-E F-N1): bound the draw loop by the walk's OWN line
+     * count. The old form (`i < MAPMSG_MAX_LINES && lines[i][0]`) read
+     * rows the walk never initialized — mapmsg_walk writes only rows
+     * 0..nlines-1, so rows nlines..7 were UNINITIALIZED stack and any
+     * nonzero garbage first byte drew garbage glyphs (two identical
+     * solo --shot t=3.5 runs differed by 1020 px, one garbage glyph
+     * decoding as 'J' at (40,192)-(65,223); ASAN-invisible). It also
+     * STOPPED at the first legitimately-empty row (the walk CAN emit
+     * one — "A~N~NB" — hiding every line after it). The walk's return
+     * is the bound: rows < nlines are all initialized (empty rows draw
+     * nothing, the budget passes through), rows >= nlines are never
+     * touched.                                                            */
+    int nlines = mapmsg_walk(m, lines, MAPMSG_MAX_LINES, &glyphs, &color);
     sh1_glyph_target_set(w, h, rgb);   /* bind the glyph raster        */
     int budget = m->displayLength;
-    for (int i = 0; i < MAPMSG_MAX_LINES && lines[i][0]; i++) {
+    for (int i = 0; i < nlines; i++) {
         /* this line's own budget-consuming glyph count — '_' is the 6px
          * space: pen advance but NO consume (text_draw.c:241-243)     */
         int lineGlyphs = 0;
