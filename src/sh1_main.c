@@ -5988,9 +5988,11 @@ int main(int argc, char **argv) {
             cp = playback_step(&P, track, tickDt, sc.bounds.diag,
                                ovr.useFixed ? &ovr : NULL);
             /* W82: --vcam — the per-tick game camera on the same whole-tick
-             * grid (vcExecCamera once per game tick, exactly live_advance) */
+             * grid (vcExecCamera once per game tick, exactly live_advance).
+             * W102 A5: the whole-tick dt (the deterministic path never
+             * stalls — every fired tick is a full 1/30 s). */
             if (vcamOn) {
-                cp = vcam_tick(vcam_global(), track, P.t);
+                cp = vcam_tick(vcam_global(), track, P.t, VCAM_DT_Q12_TICK);
                 if (lensFlareFollowRoad) Es.lensFlareType = vcam_lens_flare(vcam_global());
             } else if (lensFlareFollowZone) {
                 /* W94-E: the zone-driven default — the verbatim zone resolve

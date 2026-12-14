@@ -76,9 +76,12 @@ typedef struct {
  * pose — the between-tick frames hold it exactly like the engine holds a
  * game frame for 2 VBlanks (the v20 lockstep contract); vcam_tick runs
  * vcExecCamera once with Harry resolved from the track pose / the static
- * --vcam-harry spot and returns the new pose.                      */
+ * --vcam-harry spot and returns the new pose. W102 A5: dtQ12 is the
+ * frame's g_DeltaTime (game_main.c:291) — VCAM_DT_Q12_TICK on a whole
+ * tick, VCAM_DT_Q12_STALL on the v43 E-09-4 stall frame (the single
+ * 2-tick catch-up update every particle family already models).      */
 int vcam_held(Sh1Vcam *V, CamPose *cp);
-CamPose vcam_tick(Sh1Vcam *V, const CamTrack *track, double t);
+CamPose vcam_tick(Sh1Vcam *V, const CamTrack *track, double t, int32_t dtQ12);
 Sh1Vcam *vcam_global(void);
 int vcam_lens_flare(Sh1Vcam *V);   /* Vc_LensFlareTypeGet() of the last tick */
 
@@ -258,7 +261,11 @@ static CamPose live_advance(LiveApp *A, double dt) {
          * like the engine (Gfx_EffectsUpdate reads the active view). The
          * off path is untouched — bit-identical to the pre-W82 engine. */
         if (A->vcam) {
-            cp = vcam_tick(A->vcam, A->track, A->play.t);
+            /* W102 A5: the frame's g_DeltaTime — 273 on the stall frame
+             * (ONE vcExecCamera with the doubled dt, the engine's own
+             * single stall update; game_main.c:287/291), 136 otherwise */
+            cp = vcam_tick(A->vcam, A->track, A->play.t,
+                           stall ? VCAM_DT_Q12_STALL : VCAM_DT_Q12_TICK);
             if (A->vcamFlareFollow) A->env.lensFlareType = vcam_lens_flare(A->vcam);
         } else if (A->zoneFlareFollow) {
             /* W94-E: the zone-driven default — the verbatim zone resolve
