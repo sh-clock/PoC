@@ -1,0 +1,4 @@
+[sh1x] chunk-stream: cam Q8 (-65625,-28391) activeChunks 4 — cell(-7,-4) distQ8 2329 (9.10 m) ACTIVE cell(-7,-2) distQ8 7911 (30.90 m) cell(-6,-4) distQ8 4789 (18.71 m) cell(-6,-3) distQ8 4185 (16.35 m) cell(-6,-2) distQ8 8949 (34.96 m)
+[sh1x] chunk-stream: cam Q8 (-65606,-26213) activeChunks 4 — cell(-7,-4) distQ8 4507 (17.61 m) cell(-7,-2) distQ8 5733 (22.39 m) cell(-6,-4) distQ8 6137 (23.97 m) cell(-6,-3) distQ8 4166 (16.27 m) cell(-6,-2) distQ8 7086 (27.68 m)
+[sh1x] chunk-stream: cam Q8 (-65592,-24472) activeChunks 4 — cell(-7,-4) distQ8 6248 (24.41 m) cell(-7,-2) distQ8 3992 (15.59 m) ACTIVE cell(-6,-4) distQ8 7501 (29.30 m) cell(-6,-3) distQ8 4152 (16.22 m) cell(-6,-2) distQ8 5759 (22.50 m)
+[sh1x] chunk-stream: cam Q8 (-65586,-23818) activeChunks 4 — cell(-7,-4) distQ8 6902 (26.96 m) cell(-7,-2) distQ8 3338 (13.04 m) ACTIVE cell(-6,-4) distQ8 8051 (31.45 m) cell(-6,-3) distQ8 4146 (16.20 m) cell(-6,-2) distQ8 5322 (20.79 m)
