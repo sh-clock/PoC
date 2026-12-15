@@ -286,15 +286,6 @@ def neighbors_of(path):
     except Exception:
         return []
 staged = {f for f in os.listdir(os.path.join(tmp, 'input')) if f.endswith('.glb')}
-        # W106-b: the glbs_anim demo corpus rides the same one-ring law
-        # (the anims dir is user-runnable: RUN_ANIMS boots its rooms — a
-        # room's edge shows the same cliff without its neighbors staged
-        # next to it; the input/ staging law above already covers input).
-        for d in ('glbs_anim',):
-            dp = os.path.join(tmp, d)
-            if os.path.isdir(dp):
-                staged.update(f for f in os.listdir(dp)
-                             if f.endswith('.glb'))
 seen, added = set(staged), 0
 # ONE RING ONLY (the engine's 3x3 chunk set — WorldMap_MakeGrid's 8
 # grid neighbors of the ACTIVE room; the merge never loads level 2, so
@@ -315,6 +306,35 @@ for cur in sorted(staged):
                   'graceful no-op at run time' % nb, file=sys.stderr)
 print('package_release.sh: staged %d mapLink neighbor rooms (+%d authored)'
       % (added, len(staged)))
+# W106-b: the glbs_anim demo corpus rides the SAME one-ring law — the
+# runtime neighbor probe (sh1x_load_neighbors, sh1_sh1x_ot.c) searches
+# the BOOTED GLB's OWN directory first, so a room booted from
+# glbs_anim/ needs its neighbors staged NEXT TO IT in glbs_anim/
+# (RUN_ANIMS boots these rooms; without them the anims demo shows the
+# map edge as a cliff — the same class the input/ law above fixed for
+# the authored corpus). staged-in-input neighbors don't help the
+# glbs_anim probe (its own dir is probed first, input is never in the
+# search set unless --maplink-dir says so).
+anim_added = 0
+if os.path.isdir(os.path.join(tmp, 'glbs_anim')):
+    for cur in sorted(f for f in os.listdir(os.path.join(tmp, 'glbs_anim'))
+                      if f.endswith('.glb')):
+        for nb in neighbors_of(os.path.join(root, 'glbs_all', cur)):
+            if not nb.endswith('.glb'):
+                continue
+            dst = os.path.join(tmp, 'glbs_anim', nb)
+            if os.path.isfile(dst):
+                continue
+            srcf = os.path.join(root, 'glbs_all', nb)
+            if os.path.isfile(srcf):
+                shutil.copy2(srcf, dst)
+                os.chmod(dst, 0o644)
+                anim_added += 1
+            else:
+                print('package_release.sh: anim neighbor %s not in glbs_all '
+                      '— graceful no-op at run time' % nb, file=sys.stderr)
+print('package_release.sh: staged %d glbs_anim mapLink neighbor rooms'
+      % anim_added)
 PY
 
 # --- the engine ---
