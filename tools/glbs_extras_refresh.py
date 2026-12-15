@@ -470,7 +470,7 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
             do_env_fx=False, do_fx_tex=False, fx_tim_dir=None,
             do_fire_tex=False, fire_resolver=None,
             do_tv_paint=False, tv_resolver=None, do_w93e_env=False,
-            do_audio=False, audio_resolver=None):
+            do_audio=False, audio_resolver=None, do_cs_audio=False):
     js_b, bin_b = read_glb(path)
     js = json.loads(js_b.rstrip(b" "))
     # sanity: reserializing the UNTOUCHED document must be byte-identical
@@ -998,6 +998,45 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                                 f"rows / {voices} voices)")
                 sh1x["audio"] = fresh
 
+    # ---- W106: SH1X.audio.cutscenes ADD/refresh (the cutscene-audio
+    # blocks — the ripper's own _cutscene_audio with the same SND-root
+    # resolver; rides INSIDE the existing audio dict; every block rides
+    # for the DMS corpus's AUTHORED rooms) ----
+    if do_cs_audio:
+        if audio_resolver is None:
+            raise SystemExit(f"{path}: --cutscene-audio needs --snd-root DIR "
+                             "(the rip's SND dir with the .VAB banks)")
+        cs_report = {}
+        fresh = ipd2gltf._cutscene_audio(room, audio_resolver, cs_report)
+        for p in cs_report.get("problems", []):
+            print(f"   PROBLEM {p}")
+        old = (sh1x.get("audio") or {}).get("cutscenes")
+        if fresh is None:
+            if old is not None:
+                raise SystemExit(f"{path}: has SH1X.audio.cutscenes but the "
+                                 f"current cutscene_audio_table emits none "
+                                 f"for {room} — vintage drift; re-emit")
+        else:
+            nb = len(fresh)
+            nv = sum(len(b.get("voices") or [])
+                     for c in fresh.values() for b in c.get("bed") or [])
+            ns = sum(1 for c in fresh.values() if c.get("bgm"))
+            changed = old is None or json.dumps(old, sort_keys=True) != \
+                json.dumps(fresh, sort_keys=True)
+            if old is None:
+                intended.append(
+                    f"audio.cutscenes + {nb} block(s) ({nv} bed voices, "
+                    f"{ns} with the overlay song)")
+            elif changed:
+                intended.append(f"audio.cutscenes refresh (vintage drift -> "
+                                f"{nb} blocks / {nv} voices)")
+            if changed:
+                if "audio" not in sh1x:
+                    raise SystemExit(
+                        f"{path}: no SH1X.audio block to carry cutscenes — "
+                        "run --audio first (the W95 emission)")
+                sh1x["audio"]["cutscenes"] = fresh
+
     if not intended:
         print(f"{room}: nothing stale - no change")
         return False
@@ -1078,11 +1117,12 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         # the BIN-coupled texture lists — refuses the write below.
         allowed += [x for x in d if x[0] == TV_PAINT_PATH or
                     x[0].startswith(TV_PAINT_PATH + "/")]
-    if do_audio:
+    if do_audio or do_cs_audio:
         # W95-C2: the ONLY permitted delta is the SH1X.audio block itself
         # (the ADD) or something inside it (a refresh); anything else — in
         # particular any BIN-coupled field or another extras block —
-        # refuses the write below.
+        # refuses the write below. W106: --cutscene-audio rides the SAME
+        # allowance (its blocks live at audio.cutscenes[...]).
         allowed += [x for x in d if x[0] == AUDIO_PATH or
                     x[0].startswith(AUDIO_PATH + "/")]
     bad = [x for x in d if x not in allowed]
@@ -1190,12 +1230,20 @@ def main():
                          "sound banks (repeatable; e.g. the game rip's SND/ "
                          "dir — the 34 ambient banks audio_bed_table's "
                          "overlays reference)")
+    ap.add_argument("--cutscene-audio", action="store_true",
+                    help="W106: ADD/refresh SH1X.audio.cutscenes (the "
+                         "cutscene-audio blocks — every DMS whose authored "
+                         "room is this GLB: the ACTIVE overlay's song + the "
+                         "driver SFX timeline, through the ripper's own "
+                         "_cutscene_audio; the bed voices from the cutscene "
+                         "overlay's VAB + BASE.VAB); requires --snd-root")
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
     if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
             args.w70_cams or args.map_data or args.env_fx or args.fx_tex or
-            args.fire_tex or args.tv_paint or args.w93e_env or args.audio):
+            args.fire_tex or args.tv_paint or args.w93e_env or args.audio or
+            args.cutscene_audio):
         ap.error("need --env and/or --anims and/or --plm and/or --v48 "
                  "and/or --w59 and/or --w70-cams and/or --map-data "
                  "and/or --env-fx and/or --fx-tex and/or --fire-tex "
@@ -1211,10 +1259,10 @@ def main():
             [os.path.abspath(r) for r in args.tim_root], log=logging.getLogger("refresh"))
         tv_resolver = fire_resolver
     audio_resolver = None
-    if args.audio:
+    if args.audio or args.cutscene_audio:
         if not args.snd_root:
-            ap.error("--audio needs --snd-root DIR (the SND root with the "
-                     "ambient .VAB banks)")
+            ap.error("--audio/--cutscene-audio need --snd-root DIR (the SND "
+                     "root with the ambient .VAB banks)")
         audio_resolver = _audio_resolver(args.snd_root)
     changed = 0
     for p in args.glb:
@@ -1225,7 +1273,8 @@ def main():
                    do_fire_tex=args.fire_tex,
                    fire_resolver=fire_resolver, do_tv_paint=args.tv_paint,
                    tv_resolver=tv_resolver, do_w93e_env=args.w93e_env,
-                   do_audio=args.audio, audio_resolver=audio_resolver):
+                   do_audio=args.audio, audio_resolver=audio_resolver,
+                   do_cs_audio=args.cutscene_audio):
             changed += 1
     print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
     return 0

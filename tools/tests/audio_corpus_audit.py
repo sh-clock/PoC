@@ -232,10 +232,36 @@ def main():
                 continue
             census["audio_blocks"] += 1
             dstat["audio"] += 1
-            if json.dumps(aud, sort_keys=True) != json.dumps(fresh,
-                                                             sort_keys=True):
+            # W106: the W106 cutscene-audio blocks ride INSIDE the audio
+            # dict (audio.cutscenes) — compared separately below against
+            # the ripper's own _cutscene_audio output; the room-audio
+            # identity check excludes the key.
+            cs_blk = aud.get("cutscenes")
+            aud_cmp = {k: v for k, v in aud.items() if k != "cutscenes"}
+            if json.dumps(aud_cmp, sort_keys=True) != json.dumps(fresh,
+                                                                 sort_keys=True):
                 fails.append(f"{rel}: SH1X.audio is NOT emission-identical "
                              "to the current _room_audio output")
+            # (2b) the cutscene blocks: emission identity vs _cutscene_audio
+            cs_fresh = ipd2gltf._cutscene_audio(room, resolver, rep)
+            for p in rep.get("problems", []):
+                fails.append(f"{rel}: {p}")
+            if cs_fresh is None:
+                if cs_blk is not None:
+                    fails.append(f"{rel}: the table emits no cutscene blocks "
+                                 "but the GLB carries audio.cutscenes")
+            else:
+                if cs_blk is None:
+                    fails.append(f"{rel}: MISSING SH1X.audio.cutscenes "
+                                 f"(the table emits blocks for {room})")
+                elif json.dumps(cs_blk, sort_keys=True) != \
+                        json.dumps(cs_fresh, sort_keys=True):
+                    fails.append(f"{rel}: audio.cutscenes is NOT emission-"
+                                 "identical to the current _cutscene_audio "
+                                 "output")
+                else:
+                    census["cutscene_blocks"] = census.get(
+                        "cutscene_blocks", 0) + len(cs_blk)
             # (3) the WAV payloads
             bed = aud.get("bed") or []
             tbed = table["rooms"][room].get("bed") or []

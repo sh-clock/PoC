@@ -1,0 +1,3277 @@
+{
+ "schema": "w106-cutscene-audio-1",
+ "generated": "gen_cutscene_audio.py (the decomp-live overlay headers + g_Vab_InfoTable cross-checked against download/w106evidence/cutscene_audio_rows.json)",
+ "cutscenes": {
+  "OPEN": {
+   "dms": "OPEN.DMS",
+   "overlay": "MAP0_S00",
+   "driver": "MapEvent_CutsceneOpening",
+   "file": "src/maps/map0_s00/map0_s00_2.c",
+   "rooms": [
+    "THRFF03"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track3",
+    "source": "overlay header (map0_s00/header.c:48) - plays throughout; no cutscene Bgm_* command",
+    "overlayBgmCmd": "BgmCmd_Track3",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 2,
+    "vab": "MEP000.VAB",
+    "task": 170,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1361",
+     "sfxId": 1361,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "Q8(9.0f/16.0f)",
+     "volume": 0.5625,
+     "stopAt": null,
+     "stoppedBy": "past the cutscene (map0_s00_2.c:1176 func_800DBE00 / :1249 WorldObjectsUpdate)",
+     "cites": [
+      "src/maps/map0_s00/map0_s00_2.c:116 Sd_SfxPlay(Sfx_Unk1361, Q7(0.0f), Q8(9.0f/16.0f)) at EventState_Initialize"
+     ],
+     "tone": 13,
+     "prog": 0,
+     "note": 61,
+     "volumeMin": -20,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    }
+   ],
+   "events": [],
+   "notes": "g_Cutscene_Timer = the DMS playback clock (reset Q12(0) at EventState_2 :132; state ramps 22/26/72s). Messages are silent Event_DisplayMapMsg (no XA) - :163/:173/:189.",
+   "citations": []
+  },
+  "CAFE": {
+   "dms": "CAFE.DMS",
+   "overlay": "MAP0_S01",
+   "driver": "MapEvent_CafeCutscene",
+   "file": "src/maps/map0_s01/map0_s01_events.c",
+   "rooms": [
+    "THR0006"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track9",
+    "source": "Bgm_CrossfadeToTrack(BgmCmd_Track9) at state 1 (t=0, map0_s01_events.c:185; the header's UpdateTrack song-select also lands Track9 while !EventFlag_49 - bgm_THR.c:87-108)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 3,
+    "vab": "MAP001.VAB",
+    "task": 171,
+    "reverbDepth": 10,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1357",
+     "sfxId": 1357,
+     "at": 308.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:421 Sfx_WithFlagsPlay(Sfx_Unk1357, &Q12_VECTOR3(0.8f,-1.2f,269.5f), Q8(0.5f), SfxFlag_None) at state 47 (timer Q12(308.0f))"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "Sfx_XaAudio12",
+     "sfxId": 4108,
+     "at": 159.5,
+     "kind": "xa",
+     "note": "the coffee-refill XA beat (pre-load state 21 :300, play state 22 :305, timer ~Q12(159.0))",
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:300",
+      "src/maps/map0_s01/map0_s01_events.c:305",
+      "include/bodyprog/sound/sfx_ids.h:396"
+     ]
+    },
+    {
+     "sfx": "Sfx_Unk1354-mapmsgs",
+     "sfxId": null,
+     "at": "per message page",
+     "kind": "xa-voice",
+     "note": "14 Event_DisplayMapMsgWithAudio pages -> SD_Call(g_Cutscene_MapMsgAudioCmds[idx]) (table 0x800DE0CC raw data); XA default vol 84",
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:170/:213/:232/:236/:247/:271/:279/:320/:330/:340/:348/:365/:375/:385/:406",
+      "src/bodyprog/events/events_util.c:564-580"
+     ]
+    }
+   ],
+   "notes": "Radio forced OFF at state 0 (:168). Exit SD_Call(23) fade (:459) + SD_Call(19) XA stop.",
+   "citations": []
+  },
+  "CAFE2": {
+   "dms": "CAFE2.DMS",
+   "overlay": "MAP0_S01",
+   "driver": "MapEvent_AirScreamerIntroCutscene (+ the 0-25s WorldObjects segment)",
+   "file": "src/maps/map0_s01/map0_s01_events.c",
+   "rooms": [
+    "THR0006"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track9",
+    "source": "Track9 continues from CAFE; Bgm_CrossfadeToTrack(BgmCmd_Track30) at t=26 (state 1 of the escape segment, :607; bgm_THR.c:87-108 Track30 after EventFlag_49)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 3,
+    "vab": "MAP001.VAB",
+    "task": 171,
+    "reverbDepth": 10,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_RadioInterferenceLoop",
+     "sfxId": 1321,
+     "at": 26.0,
+     "loop": true,
+     "volumeArg": "SD_Call default (centered)",
+     "volume": 1.0,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:589 SD_Call(Sfx_RadioInterferenceLoop) at state 0 (timer Q12(26.0f) :599)",
+      "src/bodyprog/sound/sd_call.c:455-462"
+     ],
+     "tone": 3,
+     "prog": 1,
+     "note": 51,
+     "volumeMin": -100,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_RadioStaticLoop",
+     "sfxId": 1322,
+     "at": 26.0,
+     "loop": true,
+     "volumeArg": "SD_Call default (centered)",
+     "volume": 1.0,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:590 SD_Call(Sfx_RadioStaticLoop)",
+      "src/bodyprog/sound/sd_call.c:463-470"
+     ],
+     "tone": 4,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -80,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1373",
+     "sfxId": 1373,
+     "at": 115.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:689 (glass break, state 15, timer Q12(115.0f))"
+     ],
+     "tone": 8,
+     "prog": 0,
+     "note": 56,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1374",
+     "sfxId": 1374,
+     "at": 146.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:702 (state 17, timer Q12(146.0f))"
+     ],
+     "tone": 11,
+     "prog": 0,
+     "note": 59,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1375",
+     "sfxId": 1375,
+     "at": 146.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:703 (state 17, timer Q12(146.0f))"
+     ],
+     "tone": 14,
+     "prog": 0,
+     "note": 62,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page",
+     "kind": "xa-voice",
+     "note": "msgs 62/63/68 via D_800DE124/128 tables (raw data)",
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:627/:635/:929"
+     ]
+    }
+   ],
+   "notes": "Radio loops stop on bird death (:921-922). The 0-25s segment has no DMS-gated SFX (the bird's flaps are AI-driven).",
+   "citations": []
+  },
+  "LOCKER": {
+   "dms": "LOCKER.DMS",
+   "overlay": "MAP1_S01",
+   "driver": "func_800D87C0",
+   "file": "src/maps/map1_s01/map1_s01.c",
+   "rooms": [
+    "SCFE00"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track18",
+    "source": "overlay header (map1_s01/header.c:46) - no cutscene Bgm_* command",
+    "overlayBgmCmd": "BgmCmd_Track18",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 6,
+    "vab": "MEP101.VAB",
+    "task": 173,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1437",
+     "sfxId": 1437,
+     "at": 8.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:901 (step 8; step 5 ramps 0->8.0s)"
+     ],
+     "tone": 15,
+     "prog": 0,
+     "note": 72,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1436",
+     "sfxId": 1436,
+     "at": 8.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:902 (the locker opens)"
+     ],
+     "tone": 9,
+     "prog": 0,
+     "note": 57,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1448",
+     "sfxId": 1448,
+     "at": 121.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:949 (step 14; timer gate Q12(121.0f))"
+     ],
+     "tone": 9,
+     "prog": 1,
+     "note": 63,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1449",
+     "sfxId": 1449,
+     "at": 122.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:958 (step 16; wait 1.0s)"
+     ],
+     "tone": 10,
+     "prog": 1,
+     "note": 64,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1446",
+     "sfxId": 1446,
+     "at": 124.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:966 (step 18; wait 2.0s)"
+     ],
+     "tone": 8,
+     "prog": 1,
+     "note": 62,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1364",
+     "sfxId": 1364,
+     "at": 124.0,
+     "loop": false,
+     "volumeArg": "Q8(0.25f)",
+     "volume": 0.25,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:967 (the cat, quarter volume)"
+     ],
+     "tone": 2,
+     "prog": 3,
+     "note": 50,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [],
+   "notes": "Ambience idx 6 (task 173) continues. Pre-DMS locker rattles Sfx_Unk1435 stop when the DMS sets EventFlag_76 (step 8).",
+   "citations": []
+  },
+  "UFO1": {
+   "dms": "UFO1.DMS",
+   "overlay": "MAP1_S03",
+   "driver": "func_800DCDDC",
+   "file": "src/maps/map1_s03/map1_s03.c",
+   "rooms": [
+    "SUFFFF"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track11",
+    "source": "overlay header (map1_s03/header.c:49) - no cutscene Bgm_* command",
+    "overlayBgmCmd": "BgmCmd_Track11",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 8,
+    "vab": "MEP103.VAB",
+    "task": 175,
+    "reverbDepth": 60,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "fade-in: Sd_SfxAttributesUpdate ~4s (muted->full), fade-out ~2s from step 10",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "default exit (map1_s03.c:1573 Sd_SfxStop(Sfx_Unk1467))",
+     "cites": [
+      "src/maps/map1_s03/map1_s03.c:1485 SD_Call(Sfx_Unk1467)",
+      "src/maps/map1_s03/map1_s03.c:1462-1471 the per-frame swell",
+      "src/maps/map1_s03/map1_s03.c:1573 the stop"
+     ],
+     "tone": 15,
+     "prog": 1,
+     "note": 84,
+     "volumeMin": -110,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg15-voice",
+     "sfxId": null,
+     "at": "~t0 (step 5)",
+     "kind": "xa-voice",
+     "cites": [
+      "src/maps/map1_s03/map1_s03.c:1518"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 8 (task 175) continues.",
+   "citations": []
+  },
+  "CHRC": {
+   "dms": "CHRC.DMS",
+   "overlay": "MAP2_S01",
+   "driver": "func_800CED88",
+   "file": "src/maps/map2_s01/map2_s01_2.c",
+   "rooms": [
+    "ER0000"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track27",
+    "source": "overlay header (map2_s01/header.c:38) - no cutscene Bgm_* command",
+    "overlayBgmCmd": "BgmCmd_Track27",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 12,
+    "vab": "MAP201.VAB",
+    "task": 179,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_DoorOpenM2S01",
+     "sfxId": 1323,
+     "at": 253.4,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:434 (step 27 after step 26 wait 0.8s; the prior timer window ends Q12(253.0f))"
+     ],
+     "tone": 6,
+     "prog": 1,
+     "note": 54,
+     "volumeMin": -70,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorCloseM2S01",
+     "sfxId": 1324,
+     "at": 254.6,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:442 (step 29 after wait 1.2s)"
+     ],
+     "tone": 7,
+     "prog": 1,
+     "note": 55,
+     "volumeMin": -70,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (12 lines)",
+     "kind": "xa-voice",
+     "note": "g_Cutscene_MapMsgAudioCmds = {0x104E,0x1039,0x1051,0x104C,0x1047,0x1055,0x1050,0x1046,0x1049,0x1052,0x103E,0x104B,...} (u16[20] raw data, map2_s01_2.c:171-174)",
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:246/:250/:254/:263/:279/:300/:313/:318/:327/:333/:340/:398"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 12 (task 179) continues. SD_Call(19) at end (:475).",
+   "citations": []
+  },
+  "HP1F03": {
+   "dms": "HP1F03.DMS",
+   "overlay": "MAP3_S00",
+   "driver": "func_800D0CF8",
+   "file": "src/maps/map3_s00/map3_s00_2.c",
+   "rooms": [
+    "HP0202"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track16",
+    "source": "overlay header (map3_s00/header.c:36) - no cutscene Bgm_* command",
+    "overlayBgmCmd": "BgmCmd_Track16",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 15,
+    "vab": "MAP300.VAB",
+    "task": 180,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "at": 0.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map3_s00/map3_s00_2.c:149 (step 0, with the DMS load :152)"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "at": 243.2,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map3_s00/map3_s00_2.c:412 (step 32; step 30 sets timer Q12(243.0f) :404)"
+     ],
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "at": 244.4,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map3_s00/map3_s00_2.c:420 (step 34 after wait 1.2s :416)"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (11 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800D24F0 (raw data)",
+     "cites": [
+      "src/maps/map3_s00/map3_s00_2.c:210/:219/:233/:243/:253/:268/:293/:298/:306/:331/:399"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 15 (task 180) continues. SD_Call(19) at end (:444).",
+   "citations": []
+  },
+  "DWSTWY": {
+   "dms": "DWSTWY.DMS",
+   "overlay": "MAP3_S02",
+   "driver": "func_800D0608",
+   "file": "src/maps/map3_s02/map3_s02_2.c",
+   "rooms": [
+    "HU0303"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track8",
+    "source": "header bgmCmd UpdateTrack; the bgmEvent Map_RoomBgmInit selects Track8 on first visit (!EventFlag_237; bgm_HU.c:15) - Track2 after",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 17,
+    "vab": "MAP302.VAB",
+    "task": 182,
+    "reverbDepth": 60,
+    "citations": [
+     "src/maps/common/bgm/bgm_HU.c:15",
+     "src/maps/map3_s02/header.c:37"
+    ]
+   },
+   "bed": [],
+   "events": [],
+   "notes": "The driver has NO audio commands. Ambience idx 17 (task 182) continues.",
+   "citations": []
+  },
+  "HSPTL3": {
+   "dms": "HSPTL3.DMS",
+   "overlay": "MAP3_S04",
+   "driver": "func_800D2668",
+   "file": "src/maps/map3_s04/map3_s04_2.c",
+   "rooms": [
+    "HU0103"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track2",
+    "source": "overlay header (map3_s04/header.c:37)",
+    "overlayBgmCmd": "BgmCmd_Track2",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 19,
+    "vab": "MAP304.VAB",
+    "task": 184,
+    "reverbDepth": 60,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1522",
+     "sfxId": 1522,
+     "at": 21.0,
+     "loop": true,
+     "volumeArg": "per-frame swell Sd_SfxAttributesUpdate(1522, 0, -(D_800D5A4E>>4), 0) from step 17",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "HSPTL2's driver step 0 (map3_s06_2.c:143)",
+     "cites": [
+      "src/maps/map3_s04/map3_s04_2.c:381 SD_Call(Sfx_Unk1522) (step 17)",
+      "src/maps/map3_s04/map3_s04_2.c:446-454 the per-frame volume swell",
+      "src/maps/map3_s06/map3_s06_2.c:143 the later stop"
+     ],
+     "tone": 14,
+     "prog": 0,
+     "note": 68,
+     "volumeMin": -110,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (13 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800D599C (raw data)",
+     "cites": [
+      "src/maps/map3_s04/map3_s04_2.c:320/:328/:333/:351/:359/:367/:372/:388/:394/:403/:414/:419"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 19 (task 187?) continues; the 1522 headache loop carries into the HSPTL2 map.",
+   "citations": []
+  },
+  "HSPTL2": {
+   "dms": "HSPTL2.DMS",
+   "overlay": "MAP3_S06",
+   "driver": "func_800D0C14",
+   "file": "src/maps/map3_s06/map3_s06_2.c",
+   "rooms": [
+    "HP0202"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track25",
+    "source": "header bgmCmd UpdateTrack; bgmEvent Map_RoomBgmInit -> bgm_HP.c:8-15 selects Track25/Track16 by EventFlag_295 (this scene follows the first Kaufmann meeting, flag 197/198 set) - the per-room dynamic law (data-only)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 21,
+    "vab": "MAP306.VAB",
+    "task": 186,
+    "reverbDepth": 40,
+    "citations": [
+     "src/maps/common/bgm/bgm_HP.c:8-15",
+     "src/maps/map3_s06/header.c:37"
+    ]
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "at": 0.3,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map3_s06/map3_s06_2.c:197-205 (0.3s into step 6; timer 0->39)"
+     ],
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "at": 1.6,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map3_s06/map3_s06_2.c:206-210 (1.6s into step 6)"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "at": 199.6,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map3_s06/map3_s06_2.c:324-336 (0.6s into step 28; timer 199->244)"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (11 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800D26D0 (raw data)",
+     "cites": [
+      "src/maps/map3_s06/map3_s06_2.c:184/:194/:222/:243/:262/:279/:294/:304/:324"
+     ]
+    }
+   ],
+   "notes": "Stops the carried Sfx_Unk1522 at step 0 (:143). Ambience idx 21 (task 189?) with Sd_AmbienceControl re-gates at steps 7/32 (:214-218, :353-361).",
+   "citations": []
+  },
+  "AQRM": {
+   "dms": "AQRM.DMS",
+   "overlay": "MAP4_S01",
+   "driver": "func_800D2F74 (+ the func_800D3420 continuation, same DMS buffer, timer 96->260)",
+   "file": "src/maps/map4_s01/map4_s01_2.c",
+   "rooms": [
+    "ER0401"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track24",
+    "source": "overlay header (map4_s01/header.c:39) - no cutscene Bgm_* command",
+    "overlayBgmCmd": "BgmCmd_Track24",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 22,
+    "vab": "MAP401.VAB",
+    "task": 187,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1540",
+     "sfxId": 1540,
+     "at": 96.0,
+     "loop": true,
+     "volumeArg": "Q8(0.5f)-growth per-frame Sfx_WithFalloffAndPitchPlay (map4_s01_2.c:1080-1083)",
+     "volume": 0.5,
+     "stopAt": 140.0,
+     "stoppedBy": "func_800D3420 step 9 (map4_s01_2.c:933-942)",
+     "cites": [
+      "src/maps/map4_s01/map4_s01_2.c:863 SD_Call(Sfx_Unk1540) (the otherworld fall)",
+      "src/maps/map4_s01/map4_s01_2.c:1080-1083 the per-frame update",
+      "src/maps/map4_s01/map4_s01_2.c:933-942 the stop"
+     ],
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (95/97/98/99 + 91)",
+     "kind": "xa-voice",
+     "note": "tables g_Cutscene_MapMsgAudioCmds0/2 (raw data)",
+     "cites": [
+      "src/maps/map4_s01/map4_s01_2.c:744-750/:883/:977-980/:991-992/:1032-1035"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 22 (task 192?) continues.",
+   "citations": []
+  },
+  "AQSH1": {
+   "dms": "AQSH1.DMS",
+   "overlay": "MAP4_S01",
+   "driver": "func_800D2408",
+   "file": "src/maps/map4_s01/map4_s01_2.c",
+   "rooms": [
+    "ER0401"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track24",
+    "source": "overlay header (map4_s01/header.c:39)",
+    "overlayBgmCmd": "BgmCmd_Track24",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 22,
+    "vab": "MAP401.VAB",
+    "task": 187,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "at": 0.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map4_s01/map4_s01_2.c:407-409 (step 4)"
+     ],
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "at": 0.5,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map4_s01/map4_s01_2.c:415-418 (step 6; step 5 waits 0.5s :412)"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (18 lines)",
+     "kind": "xa-voice",
+     "note": "table g_Cutscene_MapMsgAudioCmds[84] (raw data)",
+     "cites": [
+      "src/maps/map4_s01/map4_s01_2.c:403-405/:437-439/:453-456/:459-468/:470-472/:474-476/:478-483/:485-487/:493-495/:497-502/:504-506/:536-538/:545-548/:554-557/:564/:571-573/:575-577/:587-590"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 22 continues.",
+   "citations": []
+  },
+  "SQSU": {
+   "dms": "SQSU.DMS",
+   "overlay": "MAP4_S01",
+   "driver": "func_800D4410",
+   "file": "src/maps/map4_s01/map4_s01_2.c",
+   "rooms": [
+    "ER0001"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track24",
+    "source": "overlay header (map4_s01/header.c:39)",
+    "overlayBgmCmd": "BgmCmd_Track24",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 22,
+    "vab": "MAP401.VAB",
+    "task": 187,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (102/103)",
+     "kind": "xa-voice",
+     "note": "table g_Cutscene_MapMsgAudioCmds1[2] (raw data)",
+     "cites": [
+      "src/maps/map4_s01/map4_s01_2.c:1194-1198/:1205-1208"
+     ]
+    }
+   ],
+   "notes": "No SFX; ambience 22 continues. WorldEnv presets are visual.",
+   "citations": []
+  },
+  "HSPTL4": {
+   "dms": "HSPTL4.DMS",
+   "overlay": "MAP4_S04",
+   "driver": "func_800D1910",
+   "file": "src/maps/map4_s04/map4_s04_2.c",
+   "rooms": [
+    "HU0103"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track32",
+    "source": "overlay header (map4_s04/header.c:34)",
+    "overlayBgmCmd": "BgmCmd_Track32",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 25,
+    "vab": "MAP304.VAB",
+    "task": 184,
+    "reverbDepth": 60,
+    "citations": []
+   },
+   "bed": [],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (7 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800D3734 (raw data)",
+     "cites": [
+      "src/maps/map4_s04/map4_s04_2.c:357-365/:374-376/:378-380/:382-384/:386-388/:390-393"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 25 (task 195?) continues.",
+   "citations": []
+  },
+  "HSPTL5": {
+   "dms": "HSPTL5.DMS",
+   "overlay": "MAP4_S04",
+   "driver": "func_800D23E4",
+   "file": "src/maps/map4_s04/map4_s04_2.c",
+   "rooms": [
+    "HU0103"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track32",
+    "source": "overlay header (map4_s04/header.c:34)",
+    "overlayBgmCmd": "BgmCmd_Track32",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 25,
+    "vab": "MAP304.VAB",
+    "task": 184,
+    "reverbDepth": 60,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "at": 0.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map4_s04/map4_s04_2.c:485-488 (step 0, with the DMS load)"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "at": 151.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map4_s04/map4_s04_2.c:604-607 (step 22 after the 127->151 window)"
+     ],
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "at": 160.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map4_s04/map4_s04_2.c:613-615 (step 24)"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (9 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800D3778 (raw data)",
+     "cites": [
+      "src/maps/map4_s04/map4_s04_2.c:506-509/:520-528/:550-552/:558-560/:566-568/:570-572/:574-578/:585-588"
+     ]
+    }
+   ],
+   "notes": "Ambience 25 continues.",
+   "citations": []
+  },
+  "UFO2": {
+   "dms": "UFO2.DMS",
+   "overlay": "MAP4_S05",
+   "driver": "func_800D6BC0",
+   "file": "src/maps/map4_s05/map4_s05.c",
+   "rooms": [
+    "SPU03FF"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track13",
+    "source": "overlay header (map4_s05/header.c:35)",
+    "overlayBgmCmd": "BgmCmd_Track13",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 26,
+    "vab": "MAP405.VAB",
+    "task": 190,
+    "reverbDepth": 60,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "fade-in ~4s (steps 1-9), fade-out ~2s from step 10 - NOT stopped (continues past the end)",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "never in-driver",
+     "cites": [
+      "src/maps/map4_s05/map4_s05.c:366 SD_Call(Sfx_Unk1467)",
+      "src/maps/map4_s05/map4_s05.c:324-341 the per-frame fades"
+     ],
+     "tone": 15,
+     "prog": 1,
+     "note": 84,
+     "volumeMin": -110,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg15-voice",
+     "sfxId": null,
+     "at": "~t0 (step 5)",
+     "kind": "xa-voice",
+     "note": "table D_800D7D74 (raw data)",
+     "cites": [
+      "src/maps/map4_s05/map4_s05.c:405-406"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 26 (task 196?) continues.",
+   "citations": []
+  },
+  "UFO3": {
+   "dms": "UFO3.DMS",
+   "overlay": "MAP5_S01",
+   "driver": "func_800EC42C",
+   "file": "src/maps/map5_s01/map5_s01.c",
+   "rooms": [
+    "RSRFCFF"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track7",
+    "source": "overlay header (map5_s01/header.c:40)",
+    "overlayBgmCmd": "BgmCmd_Track7",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 28,
+    "vab": "MAP501.VAB",
+    "task": 192,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "fade-in ~4s (steps 1-9), fade-out from step 10",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "default exit (map5_s01.c:1036)",
+     "cites": [
+      "src/maps/map5_s01/map5_s01.c:836 SD_Call(Sfx_Unk1467)",
+      "src/maps/map5_s01/map5_s01.c:813/:823 the per-frame fades",
+      "src/maps/map5_s01/map5_s01.c:1036 the stop"
+     ],
+     "tone": 15,
+     "prog": 1,
+     "note": 84,
+     "volumeMin": -110,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg18-voice",
+     "sfxId": null,
+     "at": "~t0 (case 5)",
+     "kind": "xa-voice",
+     "note": "table D_800F0174 (raw data)",
+     "cites": [
+      "src/maps/map5_s01/map5_s01.c:874"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 28 (task 198?) continues.",
+   "citations": []
+  },
+  "POOL1": {
+   "dms": "POOL1.DMS",
+   "overlay": "MAP5_S02",
+   "driver": "MapEvent_KaufmannBarFightCutscene",
+   "file": "src/maps/map5_s02/map5_s02_2.c",
+   "rooms": [
+    "ER0300"
+   ],
+   "bgm": {
+    "track": "BgmCmd_UpdateTrack",
+    "source": "header bgmCmd UpdateTrack (the per-room bgmEvent song - data-only)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 29,
+    "vab": "MEP502.VAB",
+    "task": 193,
+    "reverbDepth": 10,
+    "citations": [
+     "src/maps/map5_s02/header.c:43"
+    ]
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "at": 316.5,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map5_s02/map5_s02_2.c:730 (case 37 after wait 0.5s; timer region Q12(316.0f))"
+     ],
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "at": 317.5,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map5_s02/map5_s02_2.c:738 (case 39 after wait 1.0s)"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (5 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800D947C (raw data)",
+     "cites": [
+      "src/maps/map5_s02/map5_s02_2.c:658/:666/:676/:690/:708"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 29 (task 199?) continues.",
+   "citations": []
+  },
+  "GARAGE1": {
+   "dms": "GARAGE1.DMS",
+   "overlay": "MAP5_S03",
+   "driver": "func_800D1AF8",
+   "file": "src/maps/map5_s03/map5_s03_2.c",
+   "rooms": [
+    "ER0200"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track34",
+    "source": "Bgm_CrossfadeToTrack(BgmCmd_Track34) at case 10 (map5_s03_2.c:399) - fired BEFORE the DMS playback starts (case 11 t=0); the header's Track7 is replaced",
+    "overlayBgmCmd": "BgmCmd_Track7",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 30,
+    "vab": "MAP503.VAB",
+    "task": 194,
+    "reverbDepth": 20,
+    "citations": [
+     "src/bodyprog/events/bgm_utils.c:24-49",
+     "src/maps/map5_s03/map5_s03_2.c:399"
+    ]
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1595",
+     "sfxId": 1595,
+     "at": 0.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map5_s03/map5_s03_2.c:427 (case 13; the DMS timeline starts case 11 t=0)"
+     ],
+     "tone": 2,
+     "prog": 0,
+     "note": 50,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1595",
+     "sfxId": 1595,
+     "at": 122.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map5_s03/map5_s03_2.c:503 (case 27; timer Q12(122.0f) :507)"
+     ],
+     "tone": 2,
+     "prog": 0,
+     "note": 50,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "Sfx_Unk1597",
+     "sfxId": 1597,
+     "at": -1.0,
+     "kind": "pre-dms",
+     "note": "fired at case 0 (before the DMS playback; the vial/key slot)",
+     "cites": [
+      "src/maps/map5_s03/map5_s03_2.c:343"
+     ]
+    },
+    {
+     "sfx": "Sfx_Unk1596",
+     "sfxId": 1596,
+     "at": -1.0,
+     "kind": "pre-dms",
+     "note": "case 3 (before the DMS playback)",
+     "cites": [
+      "src/maps/map5_s03/map5_s03_2.c:356"
+     ]
+    },
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (27/29/32/36)",
+     "kind": "xa-voice",
+     "note": "table D_800D3BDC (raw data)",
+     "cites": [
+      "src/maps/map5_s03/map5_s03_2.c:446/:469/:473/:479"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 30 (task 200?) continues.",
+   "citations": []
+  },
+  "RSU": {
+   "dms": "RSU.DMS",
+   "overlay": "MAP6_S00",
+   "driver": "func_800EB11C",
+   "file": "src/maps/map6_s00/map6_s00.c",
+   "rooms": [
+    "RSUFF05"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track20",
+    "source": "overlay header (map6_s00/header.c:36)",
+    "overlayBgmCmd": "BgmCmd_Track20",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 31,
+    "vab": "MAP600.VAB",
+    "task": 195,
+    "reverbDepth": 60,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1522",
+     "sfxId": 1522,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "per-frame swell (map6_s00.c:310-327); fade at steps 17-19 (:336-349)",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "default exit (map6_s00.c:301)",
+     "cites": [
+      "src/maps/map6_s00/map6_s00.c:188 SD_Call(Sfx_Unk1522) (case 0)",
+      "src/maps/map6_s00/map6_s00.c:301 the stop"
+     ],
+     "tone": 14,
+     "prog": 0,
+     "note": 68,
+     "volumeMin": -110,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1599",
+     "sfxId": 1599,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "per-frame swell (map6_s00.c:329-334); fade at steps 17-19 (:351-356)",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "default exit (map6_s00.c:302)",
+     "cites": [
+      "src/maps/map6_s00/map6_s00.c:189 SD_Call(Sfx_Unk1599)",
+      "src/maps/map6_s00/map6_s00.c:302 the stop"
+     ],
+     "tone": 2,
+     "prog": 0,
+     "note": 50,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (15/16/17/18)",
+     "kind": "xa-voice",
+     "note": "table D_800F0038 (raw data)",
+     "cites": [
+      "src/maps/map6_s00/map6_s00.c:208/:217/:243/:255"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 31 (task 201) continues.",
+   "citations": []
+  },
+  "SIP": {
+   "dms": "SIP.DMS",
+   "overlay": "MAP6_S01",
+   "driver": "func_800D13D8",
+   "file": "src/maps/map6_s01/map6_s01_2.c",
+   "rooms": [
+    "ERFF01"
+   ],
+   "bgm": {
+    "track": "BgmCmd_UpdateTrack",
+    "source": "header bgmCmd UpdateTrack (the per-room bgmEvent song - data-only)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 32,
+    "vab": "MAP601.VAB",
+    "task": 196,
+    "reverbDepth": 20,
+    "citations": [
+     "src/maps/map6_s01/header.c:37"
+    ]
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1604",
+     "sfxId": 1604,
+     "at": 24.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:340 (case 15; the 0->21 window at 9.5/s then 22-23 steps)"
+     ],
+     "tone": 12,
+     "prog": 0,
+     "note": 82,
+     "volumeMin": -40,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1605",
+     "sfxId": 1605,
+     "at": 24.5,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:350 (case 17 after case 16 wait 0.5s)"
+     ],
+     "tone": 13,
+     "prog": 0,
+     "note": 83,
+     "volumeMin": -40,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1609",
+     "sfxId": 1609,
+     "at": 97.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:448 (case 35; timer hits Q12(97.0f))"
+     ],
+     "tone": 14,
+     "prog": 0,
+     "note": 84,
+     "volumeMin": -20,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1610",
+     "sfxId": 1610,
+     "at": 97.3,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:457 (case 36 after wait 0.3s)"
+     ],
+     "tone": 15,
+     "prog": 0,
+     "note": 85,
+     "volumeMin": -20,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1604",
+     "sfxId": 1604,
+     "at": 157.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:508 (case 46)"
+     ],
+     "tone": 12,
+     "prog": 0,
+     "note": 82,
+     "volumeMin": -40,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1605",
+     "sfxId": 1605,
+     "at": 157.3,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:516 (case 48 after wait 0.3s :512)"
+     ],
+     "tone": 13,
+     "prog": 0,
+     "note": 83,
+     "volumeMin": -40,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (18 lines)",
+     "kind": "xa-voice",
+     "note": "table g_Cutscene_MapMsgAudioCmds0 (raw data)",
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:282/:298/:302/:307/:311/:316/:336/:372/:377/:385/:395/:409/:418/:438/:474/:484/:494/:502"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 32 (task 202) continues.",
+   "citations": []
+  },
+  "UFO4": {
+   "dms": "UFO4.DMS",
+   "overlay": "MAP6_S01",
+   "driver": "func_800D2658",
+   "file": "src/maps/map6_s01/map6_s01_2.c",
+   "rooms": [
+    "ERFF01"
+   ],
+   "bgm": {
+    "track": "BgmCmd_UpdateTrack",
+    "source": "header bgmCmd UpdateTrack (per-room bgmEvent song - data-only)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 32,
+    "vab": "MAP601.VAB",
+    "task": 196,
+    "reverbDepth": 20,
+    "citations": [
+     "src/maps/map6_s01/header.c:37"
+    ]
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "fade-in ~4s (steps 1-9), fade-out from step 10 (pitch fixed 0)",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "default exit (map6_s01_2.c:849)",
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:729 SD_Call(Sfx_Unk1467)",
+      "src/maps/map6_s01/map6_s01_2.c:849 the stop"
+     ],
+     "tone": 15,
+     "prog": 1,
+     "note": 84,
+     "volumeMin": -110,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg89-voice",
+     "sfxId": null,
+     "at": "~t0 (case 5)",
+     "kind": "xa-voice",
+     "note": "table D_800D4108 (raw data)",
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:769"
+     ]
+    }
+   ],
+   "notes": "Ambience 32 continues.",
+   "citations": []
+  },
+  "UFO5": {
+   "dms": "UFO5.DMS",
+   "overlay": "MAP6_S02",
+   "driver": "func_800CFC34",
+   "file": "src/maps/map6_s02/map6_s02_2.c",
+   "rooms": [
+    "RSU01FF"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track21",
+    "source": "overlay header (map6_s02/header.c:37)",
+    "overlayBgmCmd": "BgmCmd_Track21",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 33,
+    "vab": "MAP602.VAB",
+    "task": 197,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "init vol 255; per-frame fades (:383-408)",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "default exit when !EventFlag_469 (map6_s02_2.c:567)",
+     "cites": [
+      "src/maps/map6_s02/map6_s02_2.c:430 SD_Call(Sfx_Unk1467)",
+      "src/maps/map6_s02/map6_s02_2.c:567 the stop"
+     ],
+     "tone": 15,
+     "prog": 1,
+     "note": 84,
+     "volumeMin": -110,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg23-voice",
+     "sfxId": null,
+     "at": "~t0 (case 5)",
+     "kind": "xa-voice",
+     "note": "table D_800D3B6C (raw data)",
+     "cites": [
+      "src/maps/map6_s02/map6_s02_2.c:465"
+     ]
+    }
+   ],
+   "notes": "Stops the pre-existing gameplay rumble Sfx_Unk1611 at 0 (:414), restarts at exit (:566). Ambience idx 33 continues.",
+   "citations": []
+  },
+  "PARK": {
+   "dms": "PARK.DMS",
+   "overlay": "MAP6_S04",
+   "driver": "func_800E1D50",
+   "file": "src/maps/map6_s04/map6_s04_2.c",
+   "rooms": [
+    "APU0002"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track37",
+    "source": "overlay header (map6_s04/header.c:47); bgm_APU.c:15 swaps to Track39 when EventFlag_440",
+    "overlayBgmCmd": "BgmCmd_Track37",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 35,
+    "vab": "MEP604.VAB",
+    "task": 199,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [],
+   "events": [],
+   "notes": "The driver (1924-2014) contains ZERO audio commands. Ambience idx 35 (task 199) continues.",
+   "citations": []
+  },
+  "AMUSE1": {
+   "dms": "AMUSE1.DMS",
+   "overlay": "MAP6_S04",
+   "driver": "func_800E3244",
+   "file": "src/maps/map6_s04/map6_s04_2.c",
+   "rooms": [
+    "APU0002"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track37",
+    "source": "overlay header (map6_s04/header.c:47)",
+    "overlayBgmCmd": "BgmCmd_Track37",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 35,
+    "vab": "MEP604.VAB",
+    "task": 199,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1625",
+     "sfxId": 1625,
+     "at": 79.0,
+     "loop": true,
+     "volumeArg": "32 (Q23_8) = 0.125",
+     "volume": 0.125,
+     "stopAt": null,
+     "stoppedBy": "default cleanup (map6_s04_2.c:2679)",
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2526 (step 8, after the 0->79 window)"
+     ],
+     "tone": 10,
+     "prog": 0,
+     "note": 58,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1624",
+     "sfxId": 1624,
+     "at": 79.0,
+     "loop": true,
+     "volumeArg": "32 (Q23_8) = 0.125",
+     "volume": 0.125,
+     "stopAt": 202.0,
+     "stoppedBy": "step 13 Sd_SfxStop when timer >= Q12(202.0f) (map6_s04_2.c:2568)",
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2527 (step 8)",
+      "src/maps/map6_s04/map6_s04_2.c:2568 the stop"
+     ],
+     "tone": 9,
+     "prog": 0,
+     "note": 57,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "stop-Sfx_Unk1617",
+     "sfxId": 1617,
+     "at": 0.0,
+     "kind": "stop",
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2456 (the ride loop stops at cutscene start)"
+     ]
+    },
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (8 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800EBA34 (raw data)",
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2516/:2581/:2591/:2595/:2604/:2631/:2635/:2639"
+     ]
+    }
+   ],
+   "notes": "The carousel loops Sfx_Unk1616/1615 (WorldObjectsUpdate) continue.",
+   "citations": []
+  },
+  "AMUSE2": {
+   "dms": "AMUSE2.DMS",
+   "overlay": "MAP6_S04",
+   "driver": "func_800E3EF4",
+   "file": "src/maps/map6_s04/map6_s04_2.c",
+   "rooms": [
+    "APUFFFF"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track36",
+    "source": "Bgm_CrossfadeToTrack(BgmCmd_Track36) at step 1 (t=0, map6_s04_2.c:2779) - replaces the header Track37",
+    "overlayBgmCmd": "BgmCmd_Track37",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 35,
+    "vab": "MEP604.VAB",
+    "task": 199,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1635",
+     "sfxId": 1635,
+     "at": 229.0,
+     "loop": true,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "stopAt": 310.0,
+     "stoppedBy": "step 31 (map6_s04_2.c:2946)",
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2894 (step 22; the 200->229 window precedes)"
+     ],
+     "tone": 5,
+     "prog": 1,
+     "note": 53,
+     "volumeMin": -60,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1636",
+     "sfxId": 1636,
+     "at": 200.0,
+     "loop": true,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "stopAt": 310.0,
+     "stoppedBy": "step 31 (map6_s04_2.c:2945)",
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2911 (step 23/25)"
+     ],
+     "tone": 6,
+     "prog": 1,
+     "note": 54,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1634",
+     "sfxId": 1634,
+     "at": 310.0,
+     "loop": false,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2947 (step 31)"
+     ],
+     "tone": 4,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1633",
+     "sfxId": 1633,
+     "at": 357.2,
+     "loop": false,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2970 (step 35 after wait 0.2s)"
+     ],
+     "tone": 3,
+     "prog": 1,
+     "note": 51,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1637",
+     "sfxId": 1637,
+     "at": 118.0,
+     "loop": false,
+     "volumeArg": "0xFF",
+     "volume": 1.0,
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:894-896 (the Flauros blast; fires when timer > Q12(118.0f))"
+     ],
+     "tone": 7,
+     "prog": 1,
+     "note": 55,
+     "volumeMin": -20,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (8 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800EBA64 (raw data)",
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2795/:2807/:2820/:2860/:2880/:2898/:2955/:3002"
+     ]
+    }
+   ],
+   "notes": "The AMUSE2 timeline runs 0-455s; AMUSE2B continues at step 43 with a fresh 0-145s timeline.",
+   "citations": []
+  },
+  "AMUSE2B": {
+   "dms": "AMUSE2B.DMS",
+   "overlay": "MAP6_S04",
+   "driver": "func_800E3EF4 (steps 43-66, the same driver as AMUSE2)",
+   "file": "src/maps/map6_s04/map6_s04_2.c",
+   "rooms": [
+    "APUFFFF"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track36",
+    "source": "the AMUSE2 crossfade persists (map6_s04_2.c:2779)",
+    "overlayBgmCmd": "BgmCmd_Track37",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 35,
+    "vab": "MEP604.VAB",
+    "task": 199,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1636",
+     "sfxId": 1636,
+     "at": 100.0,
+     "loop": true,
+     "volumeArg": "0xFF",
+     "volume": 1.0,
+     "stopAt": 145.0,
+     "stoppedBy": "step 63 (map6_s04_2.c:3128-3131)",
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:1546-1557 (func_800E0FAC fires once when timer > Q12(100.0f))"
+     ],
+     "tone": 6,
+     "prog": 1,
+     "note": 54,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (9 lines)",
+     "kind": "xa-voice",
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:3051/:3060/:3074/:3078/:3082/:3091/:3100/:3114/:3124"
+     ]
+    }
+   ],
+   "notes": "The AMUSE2B timeline is fresh 0-145s.",
+   "citations": []
+  },
+  "LOOKAR": {
+   "dms": "LOOKAR.DMS",
+   "overlay": "MAP6_S04",
+   "driver": "func_800E558C",
+   "file": "src/maps/map6_s04/map6_s04_2.c",
+   "rooms": [
+    "APUFFFF"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track37",
+    "source": "overlay header (map6_s04/header.c:47)",
+    "overlayBgmCmd": "BgmCmd_Track37",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 35,
+    "vab": "MEP604.VAB",
+    "task": 199,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [],
+   "events": [],
+   "notes": "ZERO audio commands in the driver (3254-3411). The carousel loops 1616/1615 continue (data note).",
+   "citations": []
+  },
+  "HSPTL6": {
+   "dms": "HSPTL6.DMS",
+   "overlay": "MAP7_S00",
+   "driver": "func_800D0B64",
+   "file": "src/maps/map7_s00/map7_s00_2.c",
+   "rooms": [
+    "ER00FC"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track10",
+    "source": "overlay header (map7_s00/header.c:34); layers retune via EventFlags 476/474/471 (bgm_ER2.c:196-211)",
+    "overlayBgmCmd": "BgmCmd_Track10",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 36,
+    "vab": "MAP700.VAB",
+    "task": 200,
+    "reverbDepth": 20,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1640",
+     "sfxId": 1640,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "per-frame vol D_800D4362 ramp 0->0.25->1.0 (map7_s00_2.c:343-359), falloff Q12(32.0f), random pitch",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "never in-driver (no Sd_SfxStop)",
+     "cites": [
+      "src/maps/map7_s00/map7_s00_2.c:162 SD_Call(Sfx_Unk1640) (step 0)",
+      "src/maps/map7_s00/map7_s00_2.c:361 the per-frame modulation"
+     ],
+     "tone": 14,
+     "prog": 0,
+     "note": 72,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "at": 81.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map7_s00/map7_s00_2.c:255 (step 18; timer Q12(81.0f))"
+     ],
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "at": 105.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map7_s00/map7_s00_2.c:264 (step 20; timer clamp Q12(105.0f))"
+     ],
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (8 lines)",
+     "kind": "xa-voice",
+     "note": "table g_Cutscene_MapMsgAudioCmds[24] @0x800D3194 (raw data)",
+     "cites": [
+      "src/maps/map7_s00/map7_s00_2.c:171/:188/:196/:205/:220/:230/:244/:259"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 36 (task 200) continues.",
+   "citations": []
+  },
+  "NURSE1@MAP7_S01": {
+   "dms": "NURSE1.DMS",
+   "overlay": "MAP7_S01",
+   "driver": "func_800D725C",
+   "file": "src/maps/map7_s01/map7_s01_2.c",
+   "rooms": [
+    "ERFBFC"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track4",
+    "source": "Bgm_SongChange(BgmCmd_Track4) + Bgm_CrossfadeToTrack(BgmCmd_Track4) at case 0/1 (t=0, map7_s01_2.c:257/:261)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 37,
+    "vab": "MAP701.VAB",
+    "task": 201,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [],
+   "events": [
+    {
+     "sfx": "Sfx_XaAudio568",
+     "sfxId": 4664,
+     "at": 97.0,
+     "kind": "xa",
+     "note": "XA/35_26008 chan 6, ~5.3s",
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:326",
+      "include/bodyprog/sound/sfx_ids.h:407"
+     ]
+    },
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (5 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800E14E8 (raw data)",
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 37 (task 201, MAP701.VAB) continues.",
+   "citations": []
+  },
+  "NURSE2@MAP7_S01": {
+   "dms": "NURSE2.DMS",
+   "overlay": "MAP7_S01",
+   "driver": "func_800D7A60",
+   "file": "src/maps/map7_s01/map7_s01_2.c",
+   "rooms": [
+    "ER04FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track4",
+    "source": "the NURSE1 crossfade persists (no new command)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 37,
+    "vab": "MAP701.VAB",
+    "task": 201,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_DoorOpenM7S01",
+     "sfxId": 1336,
+     "at": 76.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:465 (case 6; timer window 60->76)"
+     ],
+     "tone": 0,
+     "prog": 2,
+     "note": 48,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorCloseM7S01",
+     "sfxId": 1337,
+     "at": 100.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:475 (case 8; window 77->100)"
+     ],
+     "tone": 1,
+     "prog": 2,
+     "note": 49,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "Sd_XaAudio4662",
+     "sfxId": 4662,
+     "at": 101.3,
+     "kind": "xa",
+     "note": "XA/35_26008 chan 4, ~7.8s",
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:484"
+     ]
+    }
+   ],
+   "notes": "Ambience 37 continues.",
+   "citations": []
+  },
+  "DRIVR@MAP7_S01": {
+   "dms": "DRIVR.DMS",
+   "overlay": "MAP7_S01",
+   "driver": "func_800DAE00",
+   "file": "src/maps/map7_s01/map7_s01_2.c",
+   "rooms": [
+    "ERFEFC"
+   ],
+   "bgm": {
+    "track": "BgmCmd_UpdateTrack",
+    "source": "header bgmCmd UpdateTrack (per-room bgmEvent - data-only)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 37,
+    "vab": "MAP701.VAB",
+    "task": 201,
+    "reverbDepth": 40,
+    "citations": [
+     "src/maps/map7_s01/header.c:80"
+    ]
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "at": 0.3,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "repeat": {
+      "every": 1.2
+     },
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:1694 (the 0.3s countdown, re-armed every 1.2s; cases 1-2, window 0->32)"
+     ],
+     "tone": 10,
+     "prog": 1,
+     "note": 58,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1655",
+     "sfxId": 1655,
+     "at": 32.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:1729 (case 3)"
+     ],
+     "tone": 9,
+     "prog": 1,
+     "note": 57,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [],
+   "notes": "Purely diegetic VAB SFX. Ambience 37 continues.",
+   "citations": []
+  },
+  "HALLWAY": {
+   "dms": "HALLWAY.DMS",
+   "overlay": "MAP7_S02",
+   "driver": "func_800DF21C",
+   "file": "src/maps/map7_s02/map7_s02_2.c",
+   "rooms": [
+    "ER02FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_UpdateTrack",
+    "source": "header bgmCmd UpdateTrack (per-room - data-only)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 38,
+    "vab": "MAP702.VAB",
+    "task": 202,
+    "reverbDepth": 40,
+    "citations": [
+     "src/maps/map7_s02/header.c:83"
+    ]
+   },
+   "bed": [],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (6 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800E9D50 (raw data)",
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:2136/:2147/:2156/:2167/:2179/:2189"
+     ]
+    }
+   ],
+   "notes": "Ambience idx 38 (task 202) continues.",
+   "citations": []
+  },
+  "HIDDEN1": {
+   "dms": "HIDDEN1.DMS",
+   "overlay": "MAP7_S02",
+   "driver": "func_800DE1FC",
+   "file": "src/maps/map7_s02/map7_s02_2.c",
+   "rooms": [
+    "ER03FE"
+   ],
+   "bgm": {
+    "track": "BgmCmd_UpdateTrack",
+    "source": "header (per-room - data-only)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 38,
+    "vab": "MAP702.VAB",
+    "task": 202,
+    "reverbDepth": 40,
+    "citations": [
+     "src/maps/map7_s02/header.c:83"
+    ]
+   },
+   "bed": [],
+   "events": [
+    {
+     "sfx": "msg47-voice",
+     "sfxId": null,
+     "at": 0.0,
+     "kind": "xa-voice",
+     "note": "table D_800E9D30 (raw data)",
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:1866"
+     ]
+    }
+   ],
+   "notes": "The hidden-room heartbeat loops Sfx_Unk1495/1503 continue (WorldObjectsUpdate).",
+   "citations": []
+  },
+  "KITCHEN1": {
+   "dms": "KITCHEN1.DMS",
+   "overlay": "MAP7_S02",
+   "driver": "func_800DD2D4",
+   "file": "src/maps/map7_s02/map7_s02_2.c",
+   "rooms": [
+    "ER00FE"
+   ],
+   "bgm": {
+    "track": "BgmCmd_UpdateTrack",
+    "source": "header (per-room - data-only)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 38,
+    "vab": "MAP702.VAB",
+    "task": 202,
+    "reverbDepth": 40,
+    "citations": [
+     "src/maps/map7_s02/header.c:83"
+    ]
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1667",
+     "sfxId": 1667,
+     "at": 0.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:1453-1455 (case 0, before the DMS load)"
+     ],
+     "tone": 13,
+     "prog": 1,
+     "note": 61,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1668",
+     "sfxId": 1668,
+     "at": 29.0,
+     "loop": false,
+     "volumeArg": "SD_Call default",
+     "volume": 1.0,
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:1489-1501 (case 5; anim timer > Q12(29.0f))"
+     ],
+     "tone": 14,
+     "prog": 1,
+     "note": 62,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "Sfx_XaAudio635",
+     "sfxId": 4731,
+     "at": 96.0,
+     "kind": "xa",
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:1551-1555"
+     ]
+    }
+   ],
+   "notes": "Death cutscene. Ambience 38 continues.",
+   "citations": []
+  },
+  "DRIVR@MAP7_S02": {
+   "dms": "DRIVR.DMS",
+   "overlay": "MAP7_S02",
+   "driver": "func_800E0CB4",
+   "file": "src/maps/map7_s02/map7_s02_2.c",
+   "rooms": [
+    "ERFEFC"
+   ],
+   "bgm": {
+    "track": "BgmCmd_UpdateTrack",
+    "source": "header (per-room - data-only)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 38,
+    "vab": "MAP702.VAB",
+    "task": 202,
+    "reverbDepth": 40,
+    "citations": [
+     "src/maps/map7_s02/header.c:83"
+    ]
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "at": 0.3,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "repeat": {
+      "every": 1.2
+     },
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:2774-2811 (the same periodic scrape)"
+     ],
+     "tone": 10,
+     "prog": 1,
+     "note": 58,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1655",
+     "sfxId": 1655,
+     "at": 32.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:2815 (case 3)"
+     ],
+     "tone": 9,
+     "prog": 1,
+     "note": 57,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [],
+   "notes": "Same cutscene, the map7_s02 load site.",
+   "citations": []
+  },
+  "NURSE1@MAP7_S02": {
+   "dms": "NURSE1.DMS",
+   "overlay": "MAP7_S02",
+   "driver": "func_800DA248",
+   "file": "src/maps/map7_s02/map7_s02_2.c",
+   "rooms": [
+    "ERFBFC"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track4",
+    "source": "Bgm_SongChange(BgmCmd_Track4) + crossfade at case 0/1 (t=0, map7_s02_2.c:393/:397)",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 38,
+    "vab": "MAP702.VAB",
+    "task": 202,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [],
+   "events": [
+    {
+     "sfx": "Sfx_XaAudio568",
+     "sfxId": 4664,
+     "at": 97.0,
+     "kind": "xa",
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:455-461"
+     ]
+    },
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (5 lines)",
+     "kind": "xa-voice",
+     "note": "table D_800E9CE4 (raw data)",
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:431/:439/:447-448"
+     ]
+    }
+   ],
+   "notes": "Ambience 38 continues.",
+   "citations": []
+  },
+  "NURSE2@MAP7_S02": {
+   "dms": "NURSE2.DMS",
+   "overlay": "MAP7_S02",
+   "driver": "func_800DAA4C",
+   "file": "src/maps/map7_s02/map7_s02_2.c",
+   "rooms": [
+    "ER04FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track4",
+    "source": "the NURSE1 crossfade persists",
+    "overlayBgmCmd": "BgmCmd_UpdateTrack",
+    "bgmEvent": "Map_RoomBgmInit",
+    "ambienceIdx": 38,
+    "vab": "MAP702.VAB",
+    "task": 202,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_DoorOpenM7S01",
+     "sfxId": 1336,
+     "at": 76.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:583 (case 6; window 60->76)"
+     ],
+     "tone": 0,
+     "prog": 2,
+     "note": 48,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_DoorCloseM7S01",
+     "sfxId": 1337,
+     "at": 100.0,
+     "loop": false,
+     "volumeArg": "Q8(0.5f)",
+     "volume": 0.5,
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:604 (case 8; window 77->100)"
+     ],
+     "tone": 1,
+     "prog": 2,
+     "note": 49,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "Sd_XaAudio4662",
+     "sfxId": 4662,
+     "at": 101.3,
+     "kind": "xa",
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:614-619"
+     ]
+    }
+   ],
+   "notes": "Ambience 38 continues.",
+   "citations": []
+  },
+  "ENDAA": {
+   "dms": "ENDAA.DMS",
+   "overlay": "MAP7_S03",
+   "driver": "func_800E787C (D_800F4806=1)",
+   "file": "src/maps/map7_s03/map7_s03_3.c",
+   "rooms": [
+    "ER02FC"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track35",
+    "source": "Bgm_CrossfadeToTrack(BgmCmd_Track35) at case 0 (t=0, map7_s03_3.c:7276); map-entry Track40-if-vial else Track35 (bgm_ER2.c:46-49)",
+    "overlayBgmCmd": "BgmCmd_Track35",
+    "bgmEvent": "Map_FinalBossBgmInit",
+    "ambienceIdx": 39,
+    "vab": "MAP703.VAB",
+    "task": 203,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1688",
+     "sfxId": 1688,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "stopAt": 99.0,
+     "stoppedBy": "case 12 (map7_s03_3.c:7359)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7304 (case 1)"
+     ],
+     "tone": 4,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1689",
+     "sfxId": 1689,
+     "at": 99.0,
+     "loop": true,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "stopAt": 61.0,
+     "stoppedBy": "case 27 during the ENDAB stretch (map7_s03_3.c:7521)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7360 (case 12)"
+     ],
+     "tone": 5,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1690",
+     "sfxId": 1690,
+     "at": 225.0,
+     "loop": true,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "case 31 (map7_s03_3.c:7542)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7522 (case 27, the ENDAB t=61 window / ENDAA resume)"
+     ],
+     "tone": 6,
+     "prog": 1,
+     "note": 53,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1694",
+     "sfxId": 1694,
+     "at": 64.0,
+     "loop": false,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7318/:7328 (cases 4/6)"
+     ],
+     "tone": 2,
+     "prog": 2,
+     "note": 50,
+     "volumeMin": -60,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1695",
+     "sfxId": 1695,
+     "at": 64.0,
+     "loop": false,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7319 (case 4)"
+     ],
+     "tone": 3,
+     "prog": 2,
+     "note": 51,
+     "volumeMin": -60,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "Sfx_XaAudio612",
+     "sfxId": 4708,
+     "at": 69.0,
+     "kind": "xa",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7330"
+     ]
+    },
+    {
+     "sfx": "Sfx_Unk1694-flutter",
+     "sfxId": 1694,
+     "at": "per-frame random",
+     "kind": "random-retrigger",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7605-7618"
+     ]
+    }
+   ],
+   "notes": "The ENDAA timeline 0-154 + 155-224 + 225-340 (the ENDAB stretch interleaves at steps 17-30 with its own 0-121 timeline).",
+   "citations": []
+  },
+  "ENDAB": {
+   "dms": "ENDAB.DMS",
+   "overlay": "MAP7_S03",
+   "driver": "func_800E787C (D_800F4806=0, steps 17-30)",
+   "file": "src/maps/map7_s03/map7_s03_3.c",
+   "rooms": [
+    "ER03FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track35",
+    "source": "persists from ENDAA case 0 (no new command)",
+    "overlayBgmCmd": "BgmCmd_Track35",
+    "bgmEvent": "Map_FinalBossBgmInit",
+    "ambienceIdx": 39,
+    "vab": "MAP703.VAB",
+    "task": 203,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1689",
+     "sfxId": 1689,
+     "at": 0.0,
+     "loop": true,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "stopAt": 95.0,
+     "stoppedBy": "case 27 (map7_s03_3.c:7521) - the loop carried from ENDAA case 12",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7360/:7521"
+     ],
+     "tone": 5,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1690",
+     "sfxId": 1690,
+     "at": 61.0,
+     "loop": true,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "case 31 (map7_s03_3.c:7542)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7522"
+     ],
+     "tone": 6,
+     "prog": 1,
+     "note": 53,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [],
+   "notes": "ENDAB plays 0-60 + 61-121; the steps 17-19 are load-only.",
+   "citations": []
+  },
+  "ENDBA": {
+   "dms": "ENDBA.DMS",
+   "overlay": "MAP7_S03",
+   "driver": "func_800E86BC (D_800F4806=1)",
+   "file": "src/maps/map7_s03/map7_s03_3.c",
+   "rooms": [
+    "ER02FC"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track35",
+    "source": "Bgm_CrossfadeToTrack(BgmCmd_Track35) at case 0 (t=0, map7_s03_3.c:7683)",
+    "overlayBgmCmd": "BgmCmd_Track35",
+    "bgmEvent": "Map_FinalBossBgmInit",
+    "ambienceIdx": 39,
+    "vab": "MAP703.VAB",
+    "task": 203,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1694-flutter",
+     "sfxId": 1694,
+     "at": "per-frame random",
+     "kind": "random-retrigger",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7825-7834"
+     ],
+     "tone": 2,
+     "prog": 2,
+     "note": 50,
+     "volumeMin": -60,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [],
+   "notes": "ENDBA plays 0-160 + 161-291; no messages/XA. Defensive Sd_SfxStop 1688/1689/1690 at the default end (:7811-7813).",
+   "citations": []
+  },
+  "ENDBB": {
+   "dms": "ENDBB.DMS",
+   "overlay": "MAP7_S03",
+   "driver": "func_800E86BC (D_800F4806=0, steps 4-7)",
+   "file": "src/maps/map7_s03/map7_s03_3.c",
+   "rooms": [
+    "ER03FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track35",
+    "source": "persists",
+    "overlayBgmCmd": "BgmCmd_Track35",
+    "bgmEvent": "Map_FinalBossBgmInit",
+    "ambienceIdx": 39,
+    "vab": "MAP703.VAB",
+    "task": 203,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [],
+   "events": [],
+   "notes": "ENDBB plays 0-60; no direct audio commands.",
+   "citations": []
+  },
+  "ENDC": {
+   "dms": "ENDC.DMS",
+   "overlay": "MAP7_S03",
+   "driver": "func_800E8D20",
+   "file": "src/maps/map7_s03/map7_s03_3.c",
+   "rooms": [
+    "ER03FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track35",
+    "source": "persists (map entry)",
+    "overlayBgmCmd": "BgmCmd_Track35",
+    "bgmEvent": "Map_FinalBossBgmInit",
+    "ambienceIdx": 39,
+    "vab": "MAP703.VAB",
+    "task": 203,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1694-flutter",
+     "sfxId": 1694,
+     "at": "per-frame random",
+     "kind": "random-retrigger",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7989-7998"
+     ],
+     "tone": 2,
+     "prog": 2,
+     "note": 50,
+     "volumeMin": -60,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg98-voice",
+     "sfxId": null,
+     "at": 124.0,
+     "kind": "xa-voice",
+     "note": "table D_800ED9B4 (raw data)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7956"
+     ]
+    },
+    {
+     "sfx": "pre-ENDC audio (in func_800E7380 while LAST5 active)",
+     "sfxId": null,
+     "at": "LAST5 t=69..301",
+     "kind": "xa-voice",
+     "note": "XA602 + msgs 82/84/86/87/90 via D_800ED898 (raw data)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7104/:7126/:7130/:7162/:7167/:7172"
+     ]
+    }
+   ],
+   "notes": "ENDC plays 0-400.",
+   "citations": []
+  },
+  "LAST12": {
+   "dms": "LAST12.DMS",
+   "overlay": "MAP7_S03",
+   "driver": "func_800E3390 (+ func_800E3F30 / func_800E4714 branches)",
+   "file": "src/maps/map7_s03/map7_s03_3.c",
+   "rooms": [
+    "ER03FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track35",
+    "source": "map entry (bgm_ER2.c:46-49); Bgm_CrossfadeToTrack(BgmCmd_Track40) fires at case 6 AFTER the cutscene (the boss hand-off, map7_s03_3.c:5364-5371)",
+    "overlayBgmCmd": "BgmCmd_Track35",
+    "bgmEvent": "Map_FinalBossBgmInit",
+    "ambienceIdx": 39,
+    "vab": "MAP703.VAB",
+    "task": 203,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (15/21/22/23 + 24/30/31/35/44/49)",
+     "kind": "xa-voice",
+     "note": "tables D_800ED768 + g_Cutscene_MapMsgAudioCmds (raw data)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5765/:5773/:5795/:5812/:5886/:5903/:5935/:5940/:5945/:5954"
+     ]
+    },
+    {
+     "sfx": "Sfx_XaAudio600",
+     "sfxId": 4696,
+     "at": 207.0,
+     "kind": "xa",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5968"
+     ]
+    }
+   ],
+   "notes": "The LAST12 timeline 0-341 (the Dahlia argument), then the boss DMS loads.",
+   "citations": []
+  },
+  "LAST3": {
+   "dms": "LAST3.DMS",
+   "overlay": "MAP7_S03",
+   "driver": "func_800E514C",
+   "file": "src/maps/map7_s03/map7_s03_3.c",
+   "rooms": [
+    "ER03FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track29",
+    "source": "Bgm_CrossfadeToTrack(BgmCmd_Track29) at case 1 (t=0, map7_s03_3.c:6148); Bgm_NewSongPlay(BgmCmd_Track40) at case 21 (t~157-193, :6262)",
+    "overlayBgmCmd": "BgmCmd_Track35",
+    "bgmEvent": "Map_FinalBossBgmInit",
+    "ambienceIdx": 39,
+    "vab": "MAP703.VAB",
+    "task": 203,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1670",
+     "sfxId": 1670,
+     "at": 0.0,
+     "loop": false,
+     "volumeArg": "Q8_CLAMPED(0.785f)",
+     "volume": 0.785,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6132 (case 0)"
+     ],
+     "tone": 1,
+     "prog": 0,
+     "note": 49,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (51/57/61/66/68/70/71)",
+     "kind": "xa-voice",
+     "note": "table D_800ED7B4 (raw data)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6188/:6201/:6216/:6226/:6389/:6409/:6422"
+     ]
+    },
+    {
+     "sfx": "Sfx_XaAudio606",
+     "sfxId": 4702,
+     "at": 281.0,
+     "kind": "xa",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6300/:6314"
+     ]
+    }
+   ],
+   "notes": "The LAST3 timeline 0-630.",
+   "citations": []
+  },
+  "LAST4": {
+   "dms": "LAST4.DMS",
+   "overlay": "MAP7_S03",
+   "driver": "func_800E62CC",
+   "file": "src/maps/map7_s03/map7_s03_3.c",
+   "rooms": [
+    "ER03FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track40",
+    "source": "persists from the boss battle; no new command in-driver",
+    "overlayBgmCmd": "BgmCmd_Track35",
+    "bgmEvent": "Map_FinalBossBgmInit",
+    "ambienceIdx": 39,
+    "vab": "MAP703.VAB",
+    "task": 203,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [
+    {
+     "sfx": "Sfx_Unk1689",
+     "sfxId": 1689,
+     "at": 537.0,
+     "loop": true,
+     "volumeArg": "CHARA_FORCE_FREE_ALL (0xFF)",
+     "volume": 1.0,
+     "stopAt": 722.0,
+     "stoppedBy": "case 27 (map7_s03_3.c:6810)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6750 (case 17)"
+     ],
+     "tone": 5,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1688",
+     "sfxId": 1688,
+     "at": 722.0,
+     "loop": true,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "volume": 1.0,
+     "stopAt": null,
+     "stoppedBy": "default (map7_s03_3.c:6929)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6811 (case 27)"
+     ],
+     "tone": 4,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false
+    },
+    {
+     "sfx": "Sfx_Unk1694-flutter",
+     "sfxId": 1694,
+     "at": "per-frame random",
+     "kind": "random-retrigger",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6935-6965"
+     ],
+     "tone": 2,
+     "prog": 2,
+     "note": 50,
+     "volumeMin": -60,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false
+    }
+   ],
+   "events": [
+    {
+     "sfx": "Sfx_XaAudio596",
+     "sfxId": 4692,
+     "at": 25.0,
+     "kind": "xa",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6642/:6647"
+     ]
+    },
+    {
+     "sfx": "Sfx_XaAudio657",
+     "sfxId": 4753,
+     "at": 976.0,
+     "kind": "xa",
+     "note": "Cybil-alive path",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6863/:6878"
+     ]
+    }
+   ],
+   "notes": "The LAST4 timeline 0-1122.",
+   "citations": []
+  },
+  "LAST5": {
+   "dms": "LAST5.DMS",
+   "overlay": "MAP7_S03",
+   "driver": "func_800E70F0 (+ func_800E7380)",
+   "file": "src/maps/map7_s03/map7_s03_3.c",
+   "rooms": [
+    "ER03FD"
+   ],
+   "bgm": {
+    "track": "BgmCmd_Track35",
+    "source": "map entry (no-vial path); persists",
+    "overlayBgmCmd": "BgmCmd_Track35",
+    "bgmEvent": "Map_FinalBossBgmInit",
+    "ambienceIdx": 39,
+    "vab": "MAP703.VAB",
+    "task": 203,
+    "reverbDepth": 40,
+    "citations": []
+   },
+   "bed": [],
+   "events": [
+    {
+     "sfx": "msg-voice-pages",
+     "sfxId": null,
+     "at": "per message page (74/76/78/80 + 82/84/86/87/90)",
+     "kind": "xa-voice",
+     "note": "tables D_800ED88C + D_800ED898 (raw data)",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7029/:7033/:7038/:7044/:7126/:7130/:7162/:7167/:7172"
+     ]
+    },
+    {
+     "sfx": "Sfx_XaAudio602",
+     "sfxId": 4698,
+     "at": 69.0,
+     "kind": "xa",
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7104"
+     ]
+    }
+   ],
+   "notes": "The LAST5 timeline 0-68 + 69-341.",
+   "citations": []
+  }
+ }
+}

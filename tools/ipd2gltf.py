@@ -3027,6 +3027,7 @@ def _room_smoke_tex(room_name, resolver, report):
 # smpl chunk and plain JSON frame indices.
 
 _AUDIO_TABLE = None
+_CUTSCENE_TABLE = None
 
 
 def _audio_table():
@@ -3551,7 +3552,7 @@ def _kdt_index(resolver):
     return idx
 
 
-def _room_bgm(room_name, resolver, report):
+def _room_bgm(room_name, resolver, report, cutscene=None):
     """SH1X.audio.bgm — the room's KDT background music (w99-bgm-1).
 
     The static header.c .bgmCmd resolved through song_control.c's
@@ -3562,6 +3563,11 @@ def _room_bgm(room_name, resolver, report):
     .bgmEvent routine owns the song choice at runtime — the env/weather
     contract: emit the UNBIASED static default + the verbatim dynamic
     law).
+
+    W106: `cutscene` overrides the (bgmEvent, bgmCmd) pair — the CUTSCENE
+    audio stack's own song (e.g. OPEN.DMS under map0_s00 boots
+    BgmCmd_Track3 even though the authored room THRFF03's own overlay
+    is UpdateTrack data-only). The src gains the cutscene provenance.
     """
     if getattr(resolver, "audio_mode", "bed") == "none":
         return None
@@ -3571,11 +3577,15 @@ def _room_bgm(room_name, resolver, report):
     table = _audio_table()
     if not table or not table.get("rooms"):
         return None
-    rec = table["rooms"].get(room_name)
-    if rec is None:
-        return None
-    ov = table["overlays"].get(rec["overlay"]) or {}
-    bgm_event, bgm_cmd = ov.get("bgmEvent"), ov.get("bgmCmd")
+    if cutscene is None:
+        rec = table["rooms"].get(room_name)
+        if rec is None:
+            return None
+        ov = table["overlays"].get(rec["overlay"]) or {}
+        bgm_event, bgm_cmd = ov.get("bgmEvent"), ov.get("bgmCmd")
+    else:
+        bgm_event = cutscene.get("bgmEvent") or "Map_RoomBgmInit"
+        bgm_cmd = cutscene.get("bgmCmd")
     try:
         try:
             import kdt_bgm as _kdt_mod  # tools/kdt_bgm.py (the script's own dir
@@ -3613,6 +3623,8 @@ def _room_bgm(room_name, resolver, report):
                         "env/weather contract)"),
         "citations": info.get("citations", []),
     }
+    if cutscene is not None:
+        src["cutscene"] = cutscene.get("provenance")
     if not info.get("kdt"):
         return {"schema": "w99-bgm-1", "src": src, "events": [],
                 "note": ("bgmCmd UpdateLayers/UpdateTrack — no static song; "
@@ -3701,6 +3713,142 @@ def _room_bgm(room_name, resolver, report):
             report.setdefault("problems", []).append(
                 f"{room_name}: bgm: render_wav failed: {e}")
     return out
+
+
+def _cutscene_table():
+    """tools/cutscene_audio_table.json (gen_cutscene_audio.py output —
+    the W106 table: every DMS cutscene's audio, the decomp-traced overlay
+    + driver SFX timeline). Unreadable table -> no SH1X.audio.cutscenes
+    emission (the graceful no-op contract, the audio_bed_table precedent)."""
+    global _CUTSCENE_TABLE
+    if _CUTSCENE_TABLE is None:
+        import os as _os
+        p = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                          "cutscene_audio_table.json")
+        try:
+            _CUTSCENE_TABLE = json.load(open(p))
+        except Exception as _e:
+            _CUTSCENE_TABLE = {}
+            print(f"WARNING cutscene_audio_table.json: {p} unreadable "
+                  f"({_e}) — SH1X.audio.cutscenes will NOT be emitted "
+                  f"(re-run tools/gen_cutscene_audio.py)", file=sys.stderr)
+    return _CUTSCENE_TABLE
+
+
+def _cutscene_audio(room_name, resolver, report):
+    """SH1X.audio.cutscenes — the W106 cutscene-audio stack.
+
+    For every DMS whose AUTHORED ROOM is this GLB's room (the W102
+    RUN_CUTSCENES authored-room law — the DMS camera-track cell -> the
+    room name; OPEN.DMS -> THRFF03): the cutscene's own audio program,
+    the decomp truth (a DMS plays under ONE map overlay's event state
+    machine):
+      * the ACTIVE overlay's .bgmCmd song + .ambienceIdx ambient VAB
+        (the cutscene's overlay — NOT necessarily the room's own: OPEN
+        plays under map0_s00 while its authored room THRFF03 rides the
+        map0_s01 overlay in free-roam — game_boot.c:84 boots
+        MapIdx_MAP0_S00, title.c:310);
+      * the driver's own SFX bed (Sd_SfxPlay loops/one-shots with their
+        DMS-timeline seconds — 'at' fields), rendered through the SAME
+        _audio_voices law (the SdVoKeyOn tone-key covering law, the
+        lossless PCM16 WAV decode) but against the CUTSCENE overlay's
+        ambient VAB;
+      * the cutscene's Bgm_* commands as data + the effective start song
+        resolved through the SAME _room_bgm KDT machinery (the full
+        timed event stream + raw vags);
+      * the XA voice lines as DATA-ONLY rows (CD-XA streams are not in
+        any VAB — gSDXATable/sd_call.c:828-844; a future XA consumer
+        reads them from the disc files).
+    A cutscene block rides in the room's audio dict as
+    audio.cutscenes[NAME]; players with no such block stay silent (the
+    graceful no-op contract)."""
+    if getattr(resolver, "audio_mode", "bed") == "none":
+        return None
+    table = _cutscene_table()
+    cutscenes = table.get("cutscenes")
+    if not cutscenes:
+        return None
+    atable = _audio_table()
+    pitch_tbl = atable.get("pitchTbl") if atable else None
+    out = {}
+    for name, rec in cutscenes.items():
+        if room_name not in rec.get("rooms", []):
+            continue
+        bgmf = rec.get("bgm") or {}
+        track = bgmf.get("track")
+        src = {
+            "dms": rec.get("dms"), "overlay": rec.get("overlay"),
+            "driver": rec.get("driver"), "driverFile": rec.get("file"),
+            "track": track, "trackSource": bgmf.get("source"),
+            "overlayBgmCmd": bgmf.get("overlayBgmCmd"),
+            "ambienceIdx": bgmf.get("ambienceIdx"),
+            "vab": bgmf.get("vab"), "task": bgmf.get("task"),
+            "reverbDepth": bgmf.get("reverbDepth"),
+            "chain": ("the DMS plays under the overlay's event state "
+                      "machine (room_cutscene_table.json — every "
+                      "Fs_QueueStartRead(FILE_ANIM_*_DMS) site); audio = "
+                      "the ACTIVE overlay's .bgmCmd song + .ambienceIdx "
+                      "VAB (map.h:439-441) + the driver's own "
+                      "Sd_SfxPlay/Sd_SfxStop/Bgm_*/XA commands "
+                      "(download/w106evidence/cutscene_audio_rows.json — "
+                      "the 10-pass verbatim trace, citations per row)"),
+            "citations": bgmf.get("citations") or [],
+        }
+        bed_rows = [dict(b) for b in rec.get("bed", [])]
+        # the VAB slot law (sd_call.c:423-424 typeIdx = vabProgIdx>>8 ->
+        # vab_h[type] — smf_snd.c:8): AudioType_Ambient tones live in the
+        # ACTIVE overlay's per-map VAB, AudioType_BaseAudio tones in
+        # BASE.VAB (the boot SE bank — the doors/radio class). Group the
+        # rows by their bank and render each group through the SAME
+        # _audio_voices law, merging back in row order.
+        groups = {}
+        for i, b in enumerate(bed_rows):
+            groups.setdefault(b.get("type") or "Ambient", []).append(i)
+        bed = list(bed_rows)
+        amb_bank = _vab_for(resolver, bgmf.get("vab"))
+        base_bank = _vab_for(resolver, "BASE.VAB")
+        for typ, idxs in groups.items():
+            if typ == "Ambient":
+                bank, bankname = amb_bank, bgmf.get("vab")
+            elif typ == "BaseAudio":
+                bank, bankname = base_bank, "BASE.VAB"
+            else:
+                report.setdefault("problems", []).append(
+                    f"{room_name}: cutscene {name}: row type {typ} has no "
+                    f"VAB in the corpus (Weapon/MusicKeys bank absent) — "
+                    f"rows emitted WITHOUT wav payloads")
+                bank = None
+                bankname = f"<{typ}>"
+            if bank is not None and pitch_tbl:
+                rendered = _audio_voices(bank, pitch_tbl,
+                                         [bed[i] for i in idxs], room_name,
+                                         report)
+                for i, row in zip(idxs, rendered):
+                    bed[i] = row
+            else:
+                report.setdefault("problems", []).append(
+                    f"{room_name}: cutscene {name}: {bankname} not found "
+                    f"under the search roots — {typ} rows emitted WITHOUT "
+                    f"wav payloads (add the rip's SND dir to "
+                    f"--search-roots)")
+        # the cutscene's own song: the effective track at t=0 resolved
+        # through the SAME KDT machinery (the full event stream + vags)
+        cs_bgm = None
+        if track and not str(track).startswith("BgmCmd_Update"):
+            cs_bgm = _room_bgm(room_name, resolver, report, cutscene={
+                "bgmEvent": bgmf.get("bgmEvent") or "Map_RoomBgmInit",
+                "bgmCmd": track,
+                "provenance": (f"{rec.get('dms')}: the cutscene's "
+                               f"effective song ({track}) — {bgmf.get('source')}"),
+            })
+        out[name] = {
+            "schema": "w106-cutscene-audio-1", "src": src, "bed": bed,
+            "events": [dict(e) for e in rec.get("events", [])],
+            "notes": rec.get("notes"),
+        }
+        if cs_bgm is not None:
+            out[name]["bgm"] = cs_bgm
+    return out or None
 
 
 def _room_maplink(room_name, known_rooms):
@@ -8547,6 +8695,17 @@ def build_sh1x(room, resolver, report, known_rooms=None, render_bounds=None):
     # bed may be an empty list — a valid, important answer); absent only
     # when the table is missing or --audio none.
     aud = _room_audio(room.name, resolver, report)
+    # W106: the cutscene-audio blocks ride INSIDE the audio dict
+    # (audio.cutscenes[NAME] — the DMS corpus whose authored room is this
+    # room; the decomp truth: the cutscene's own overlay song + driver
+    # SFX timeline). Emitted through the ripper's own voice/bg machinery.
+    cs = _cutscene_audio(room.name, resolver, report)
+    if cs is not None:
+        if aud is None:
+            aud = {"bed": [], "events": [],
+                   "src": "cutscene-audio only (the ambient table row is "
+                          "absent — see gen_audio_table.py)"}
+        aud["cutscenes"] = cs
     if aud is not None:
         sh1x["audio"] = aud
     # userLight defaults: the engine's flashlight attribs (Game_Flashlight
