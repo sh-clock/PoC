@@ -326,7 +326,15 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
                         rt->bpp = bpp;
                         rt->clut = clut;
                         rt->clutN = clN;
-                        rt->stp = jint(rtx, "stp", 0);
+                        /* v50 (B1-F1): the ripper emits stp as a JSON
+                         * bool (ipd2gltf.py "stp": bool(stp)) — jint's
+                         * strict JV_NUM test silently took the default
+                         * 0 for every block, leaving the STP-alpha law
+                         * (sh1_raster.c: ta=127 for bit15-set texels of
+                         * semi-trans prims, swanstation gpu_sw_backend
+                         * .cpp:156) dead on the raw path; jintb accepts
+                         * the bool (the v27 waterLive/waterAdd class) */
+                        rt->stp = jintb(rtx, "stp", 0);
                         /* the GPU texture-window mask: the extras carry
                          * the engine's own register state (the power-on
                          * default identity 255/0); absent fields keep
