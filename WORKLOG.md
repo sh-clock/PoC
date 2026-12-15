@@ -11225,3 +11225,60 @@ quat_from_lookat (a separate, smaller surface); the wallpaper's volume SETTINGS 
 key + the player path are wired, the UI panel is not); camtrack.html's audio.cutscenes parse (the
 one player-side gap); 115 anim-status rows (upstream-blocked); the 3 no-rates drivers; the A2-F1
 latch.
+
+## W109 — THE BGM LAYER LAW: the owner's "two overlapped tracks" root-caused and closed (2026-12-16)
+
+OWNER REPORT driving this wave: "the audio is still incorrect, TWO tracks are overlapped across each
+other. I think the issue stems from both tracks being used in the same cutscene (the opening despite
+being able to walk inbetween may be considered the same cutscene)" + "the map issue has been fixed
+(OPEN.dms DOES show neighbours)".
+
+THE ROOT CAUSE (the decomp's own law, previously unimplemented): the game NEVER plays a KDT's full
+channel arrangement at once. Bgm_LayersUpdate (bgm_update.c:120-262) drives 8 layer volumes toward
+the overlay's flag targets; Sd_MidiChannelsVolumeSet (sd_call.c:795-820) routes slot 0 as the
+whole-BGM master (volumeBgm=(v*40)/127) and slots 1..7 as the per-MIDI-channel CC7 through
+g_Sd_SongLayerChannels (sd_dat.c:39-81) — CC7=0 = SILENT (smf_io.c:1549 control_change into
+volume_calc's mvol_3 chain, smf_io.c:310); a row slot of 0 = UNMANAGED (the default CC7=127,
+smf_io.c:700). The OPEN cutscene's B.KDT (Track3 -> channel-set row 2) carries EVERY noteOn on
+managed slots 1..6 — ALL muted at fresh boot: THE GAME'S INTRO PLAYS NO MUSIC, only the
+Sfx_Unk1361 wind loop. The owner's "one used in the NEXT cutscene" = the fuller arrangement the
+later game arms once its event flags light layers 2+ — exactly their hypothesis ("both tracks
+used in the same cutscene" = the same KDT's layers). The old player fired all 2982 noteOns at full
+gain. The turn-ON fade is 2x the turn-OFF (bgm_update.c:211's @hack FP_MULTIPLY >>11).
+
+THE EVIDENCE (5 parallel agents, primary-verified): W109-A the 43-overlay fresh-boot layer-flag
+survey (download/w109evidence/layer_flag_survey.json — every Map_RoomBgmInit traced, the per-room
+data-table overlays marked null); W109-G1/G2/G3 the per-CUTSCENE contextual layer states
+(cutscene_layer_states.json — 39 song-bearing records; CAFE = [0,1]@240 instant (the FmvStarted
+branch, NOT the fresh-boot hard-mute); the PARK/AMUSE1/LOOKAR premise correction — the gate's
+Bgm_SongChange(39) fires BEFORE the cutscene: the effective song is Track39, not the header's
+Track37); W109-F the hostile code audit (3 majors: the CAFE emission, the 2x fade, the corpus
+gate — all fixed; the state-clearing + the muted-running-voice cursor + comment fixes carried).
+
+THE DELIVERY: src/sh1_bgm.c (the layer state + parse + fade + the master x slot-factor mix); the
+ripper emission (kdt_bgm.py + ipd2gltf.py — layerChannels/layerFlags/fadeSpeed on every room +
+cutscene bgm block; the cutscene CONTEXT overrides the overlay's fresh-boot form; the explicit-null
+data-table rooms SUPPRESS the flags — the legacy all-audible form, never under-mute); the corpus
+493/493 refreshed (BIN chunks byte-identical; audio_corpus_audit PASS); bgm_layer_test.py (OPEN
+peak 0 / CAFE 1900 / UFO1 2232); the glbs_extras_refresh already-current clean-skip (the old
+refusing guard killed the batch mid-corpus).
+
+THE TWINS (agents W109-L/W109-W/W109-C/W109-J/W109-V, primary-verified): lively 99db40ef (the
+byte-carry, gates 0.2892/38790/1014 + ipc16 + cmd_volume, md5 parity on the window, the OPEN walk
+byte-identical); wallpaper aa86e32 (the 8-hunk GRAFT onto the JNI-bridged TU + 188/188 GLBs
+refreshed byte-identical, CI green v1.73.0) + 6089a6c (W109-J the ON-DEVICE close: the
+nativeBgmLayerRow/Flags/Fade JNI getters + the Java scheduler's own fade (2x-ON/1x-OFF) + the
+retrigger gains x master x slotFactor + the live re-apply — the AudioTrack path was the last
+surface playing the full arrangement) + ed5f541 (W109-V the Settings AUDIO VOLUME slider — the
+W107 bus seam's UI, live-apply, CI green v1.74.0); camtrack a4ad7bd (the JS layer law in the
+sh1xBgm sequencer + the audio.cutscenes status surface — the W108 REMAIN closed, 30/30 + 3368/0/0).
+
+GATES: t2 3368/0/0; cutscene_mode ALL PASS; corpus 20/20; ripper_dir 15/15; camera_audit 30/30
+(worst rel err 8.41e-07 unchanged); vcam 21/21; audio_corpus_audit PASS; bgm_layer_test ALL PASS;
+the t-series A/B: the OPEN dump = the wind loop only (the BGM mix peak 0/32767 — the game's own
+intro silence); CAFE peak 1900 (the cafe music). 0 open PRs across all repos.
+
+REMAINS: the W108-a/W108-b twin carry to lively (the chunk-stream + ratan2 window — the lively's
+full-HEAD parity gap, 5 TUs, next wave); the --cam override float lookAt; 115 anim-status rows
+(upstream-blocked); the 3 no-rates drivers; the A2-F1 latch; the JS editor's bgm release-tail
+simplification notes.
