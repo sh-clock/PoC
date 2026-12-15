@@ -286,6 +286,15 @@ def neighbors_of(path):
     except Exception:
         return []
 staged = {f for f in os.listdir(os.path.join(tmp, 'input')) if f.endswith('.glb')}
+        # W106-b: the glbs_anim demo corpus rides the same one-ring law
+        # (the anims dir is user-runnable: RUN_ANIMS boots its rooms — a
+        # room's edge shows the same cliff without its neighbors staged
+        # next to it; the input/ staging law above already covers input).
+        for d in ('glbs_anim',):
+            dp = os.path.join(tmp, d)
+            if os.path.isdir(dp):
+                staged.update(f for f in os.listdir(dp)
+                             if f.endswith('.glb'))
 seen, added = set(staged), 0
 # ONE RING ONLY (the engine's 3x3 chunk set — WorldMap_MakeGrid's 8
 # grid neighbors of the ACTIVE room; the merge never loads level 2, so
