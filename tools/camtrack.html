@@ -6678,7 +6678,7 @@ window.SHUI = (function () {
    ovals, fixed + rotating) for glTF rooms and writes them as camdat.json.
    Standalone authoring tool for the es-fca glTF room-viewer project.
    ========================================================================== */
-const APP_VERSION = '1.4.9';   /* v1.4.9 (v50 F-F1) = THE BGM KEY-OFF RELEASE LAW — the noteOff/keyOff is the C's bgm_release (sh1_bgm.c:357-364), NOT an immediate stop: a SUSTAIN voice's loop releases and the tail plays to the VAG's natural end (`end = frames` in the mix walk — "an immediate stop is NOT the law", the C's own comment), a ONE-SHOT is a no-op (already headed to its end — v->looping is already 0). The old form stopped every matching source dead at the noteOff time, cutting the tail the engine plays (103,288 noteOff events across the corpus). Implementation: WebAudio cannot schedule a loop-flip on a running source, so the release is a head/tail handoff — the looping head stops AT the noteOff time, a second unlooped source starts at the release position (sh1xBgmPos) and plays [pos, frames); the parked (muted) form parks the release (released + stopAfter = the natural span, the resume starts unlooped); sh1xBgmPos runs LINEARLY for a released voice (no wrap); the freeze/resume (K_X) preserves the tail (off0/tAbs rebased at the release). New __camtrack API: bgmState() (the ledger introspection — the audioState precedent). Gate: tools/tests/camtrack_audio_audit.mjs 25/25 unchanged. v1.4.8 (w104 D5+D6, the audio parity audit) = THE BGM K_X MUTE LAW + THE HOSTILE-CLAMP ALIGNMENT — the KDT BGM walk now follows the engine's own mute semantics exactly: K_X gates only the OUTPUT (the C: mix_frame_at skips BOTH the bed mix and sh1_bgm_mix under g_muted — every live voice's PCM cursor FREEZES — while sh1_bgm_tick keeps firing from the frame loop, sh1_main.c:1521/:1889/:2123): the sounding sources stop frozen at their played positions (frozenOff), the walk KEEPS RUNNING — the song's event clock advances silently, the key-ons under the mute parking as null-source ledger entries at position 0 (the C's cursor=0 voices), the note-offs still releasing through the ledger — and the unmute restarts the still-live voices at their frozen offsets with the walk at its ADVANCED clock, never rewound (the OLD JS froze the whole walk and resumed at the frozen phase — the cross-player divergence the w104f audit's D6 flagged; the bed's own freeze law is UNCHANGED — it matches the C's frozen bed cursors). ALSO D5: the bgm event parse keeps the RAW values like the C's jnum/jint (time/channel/note/vel via sh1xJn/sh1xJi, toneVol via sh1xJi with the 127 default — sh1_bgm.c:576-605/:619) instead of the old [0,127] range clamps + `|0` coercions that capped a hostile vel/toneVol the C multiplies raw and zeroed a negative time. Gate: tools/tests/camtrack_audio_audit.mjs 25/25 + tools/tests/t2_camtrack_drivers_test.mjs 3294/0/0 unchanged. v1.4.7 (W95-P2) = THE AMBIENT BED AUDIO — the editor PLAYS the GLB's scenes[0].extras.SH1X.audio (the W95 ripper's ambient bed) with the Web Audio API: the fourth player of the same playback contract as the engine C (src/sh1_audio.c — the parse, the bootPlay default set, the weatherDependent rain gate via the SAME boot-weather derivation the render boot applies for env.particleCompile (sh1xBootRecipeGated; recipes 5/6 = the rain class E0CB0>>14 & 2), the all-voices-per-row SdVoKeyOn law, the sustain loop [loop.start, loop.end) at playbackRate 1 (the WAV rate IS the SPU play rate — decodeAudioData resamples natively), per-voice GainNode at the SdUtKeyOnV gain with a hard-clip WaveShaper clamping the summed bed bus like the C mixer, the scene switch stopping the previous bed, and the K_X mute semantics: the sources stop while muted and RESUME at the frozen position). UI: an AUDIO toolbar toggle (default unmuted) + the audio status riding the room info line ("audio: bed 1x 9819Hz" / "audio: none"). New __camtrack APIs: audioState() + setAudioMuted(). Gate: tools/tests/camtrack_audio_audit.mjs (THRF905 1 row/1 playable voice @9819Hz loop [112,12768) gain 0.96142; the mute stop/re-start; the synthetic weather-gate variants; SC00FF/DR01FE/APU0002 data-only; 0 page/console errors). v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
+const APP_VERSION = '1.4.10';   /* v1.4.10 (W109-C) = THE BGM LAYER LAW — the game NEVER plays a KDT's full channel arrangement at once: per-frame the 8 layer volumes fade toward the song's armed flag bits (Bgm_LayersUpdate, bgm_update.c:120-262 — the turn-ON advance 2*dt*fadeSpeed, the @hack FP_MULTIPLY >>11 doubling :211; the turn-OFF dt*fadeSpeed :217; from 0 at every arm, Bgm_LayerGlobalVariablesMute :74-82) and every live note's gain multiplies by masterLayer(slot 0's volume — the volumeBgm law, sd_call.c:804, EVERY voice) * slotFactor(the channel's slot in the emitted 16-entry layerChannels row: slot 0/>7 = UNMANAGED, the CC7 default 127 -> 1.0, smf_io.c:700; slots 1..7 = the CURRENT slot volume, 0 = SILENT — the CC7 route sd_call.c:795-820 + sd_dat.c:39-81). The law arms ONLY when BOTH layerChannels AND layerFlags are present (null flags = the legacy all-audible form — never under-mute; an EMPTY flags array = the known hard-mute). THE IMPLEMENTED JS FORM (documented per the contract): the parse (sh1xBgmFromExtras — the row/targets/fadeSpeed off bgm.src, the C's sh1_bgm.c:663-697 twin) + the fade and the LIVE gain re-apply in the rAF walk (sh1xBgmLayersTick: every frame the 8 vols advance AND every live gain node re-applies gain*master*slotFactor — the fire/release/resume sites all through sh1xBgmMixGain — so early notes RAMP with the master fade like the C's per-frame sh1_bgm_mix; a muted slot's voice keeps RUNNING at gain 0, the C's cursor-advancing CC7-muted SPU voice). W108 REMAINS: the audio.cutscenes blocks recognized DATA-ONLY (sh1xCutsceneNames — the names ride the audio status line "cutscenes: OPEN"; the camtrack has no DMS playback, the W93-D surface imports the camera CSV only — the graceful no-op IS the contract). bgmState() carries the layer observable (law/row/targets/vols/fadeSpeed + per-voice channel/gain/rawGain). Gate: tools/tests/camtrack_audio_audit.mjs 30/30 (the W109 law section: the THRFF03 cutscene OPEN block mounted as the room bgm renders its BGM SILENT-while-running — every managed channel at slot volume 0 — the same block with the layer fields deleted plays at full note gain, the master fade rises at 2*dt*fade, the cutscenes status surface; the 25 bed/mute/weather checks unchanged) + t2_camtrack_drivers_test.mjs 3368/0/0 unchanged. v1.4.9 (v50 F-F1) = THE BGM KEY-OFF RELEASE LAW — the noteOff/keyOff is the C's bgm_release (sh1_bgm.c:357-364), NOT an immediate stop: a SUSTAIN voice's loop releases and the tail plays to the VAG's natural end (`end = frames` in the mix walk — "an immediate stop is NOT the law", the C's own comment), a ONE-SHOT is a no-op (already headed to its end — v->looping is already 0). The old form stopped every matching source dead at the noteOff time, cutting the tail the engine plays (103,288 noteOff events across the corpus). Implementation: WebAudio cannot schedule a loop-flip on a running source, so the release is a head/tail handoff — the looping head stops AT the noteOff time, a second unlooped source starts at the release position (sh1xBgmPos) and plays [pos, frames); the parked (muted) form parks the release (released + stopAfter = the natural span, the resume starts unlooped); sh1xBgmPos runs LINEARLY for a released voice (no wrap); the freeze/resume (K_X) preserves the tail (off0/tAbs rebased at the release). New __camtrack API: bgmState() (the ledger introspection — the audioState precedent). Gate: tools/tests/camtrack_audio_audit.mjs 25/25 unchanged. v1.4.8 (w104 D5+D6, the audio parity audit) = THE BGM K_X MUTE LAW + THE HOSTILE-CLAMP ALIGNMENT — the KDT BGM walk now follows the engine's own mute semantics exactly: K_X gates only the OUTPUT (the C: mix_frame_at skips BOTH the bed mix and sh1_bgm_mix under g_muted — every live voice's PCM cursor FREEZES — while sh1_bgm_tick keeps firing from the frame loop, sh1_main.c:1521/:1889/:2123): the sounding sources stop frozen at their played positions (frozenOff), the walk KEEPS RUNNING — the song's event clock advances silently, the key-ons under the mute parking as null-source ledger entries at position 0 (the C's cursor=0 voices), the note-offs still releasing through the ledger — and the unmute restarts the still-live voices at their frozen offsets with the walk at its ADVANCED clock, never rewound (the OLD JS froze the whole walk and resumed at the frozen phase — the cross-player divergence the w104f audit's D6 flagged; the bed's own freeze law is UNCHANGED — it matches the C's frozen bed cursors). ALSO D5: the bgm event parse keeps the RAW values like the C's jnum/jint (time/channel/note/vel via sh1xJn/sh1xJi, toneVol via sh1xJi with the 127 default — sh1_bgm.c:576-605/:619) instead of the old [0,127] range clamps + `|0` coercions that capped a hostile vel/toneVol the C multiplies raw and zeroed a negative time. Gate: tools/tests/camtrack_audio_audit.mjs 25/25 + tools/tests/t2_camtrack_drivers_test.mjs 3294/0/0 unchanged. v1.4.7 (W95-P2) = THE AMBIENT BED AUDIO — the editor PLAYS the GLB's scenes[0].extras.SH1X.audio (the W95 ripper's ambient bed) with the Web Audio API: the fourth player of the same playback contract as the engine C (src/sh1_audio.c — the parse, the bootPlay default set, the weatherDependent rain gate via the SAME boot-weather derivation the render boot applies for env.particleCompile (sh1xBootRecipeGated; recipes 5/6 = the rain class E0CB0>>14 & 2), the all-voices-per-row SdVoKeyOn law, the sustain loop [loop.start, loop.end) at playbackRate 1 (the WAV rate IS the SPU play rate — decodeAudioData resamples natively), per-voice GainNode at the SdUtKeyOnV gain with a hard-clip WaveShaper clamping the summed bed bus like the C mixer, the scene switch stopping the previous bed, and the K_X mute semantics: the sources stop while muted and RESUME at the frozen position). UI: an AUDIO toolbar toggle (default unmuted) + the audio status riding the room info line ("audio: bed 1x 9819Hz" / "audio: none"). New __camtrack APIs: audioState() + setAudioMuted(). Gate: tools/tests/camtrack_audio_audit.mjs (THRF905 1 row/1 playable voice @9819Hz loop [112,12768) gain 0.96142; the mute stop/re-start; the synthetic weather-gate variants; SC00FF/DR01FE/APU0002 data-only; 0 page/console errors). v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
  gsScreenHeight=224 NTSC progressive) fov: 2*atan(112/224) NTSC /
  2*atan(120/240) PAL = 53.1301 deg (screen/data.h:43-50; the number is
  mode-independent in every mode)) AND carries fixCam = the fixedAngles index, which the engine (PoC v50 / wallpaper twin --fixcam N / camdat_resolve_fixcams) re-resolves from the booted GLB's own table on playback; the exported camdat carries BOTH the concrete camera AND the fixCam reference (portable + GLB-native). v39 = THE SCHOOL WATERFALL (water.c VERBATIM, the fog_poc.c v39 port mirrored in-page): the SH1X propAnims driver "particles" (<waterfall>) ticks + draws the map1_s02 ditch stream — the PLAYER_IN_MAP_CHUNK(-1,-2) camera-proxy gate, the water.c:20-107 spawn / 154-180 / 326-340 droplet advance / 702-707 surface scroll, the water.c:109-443 droplet FT4s + 446-711 stream GT4s (the Q24 cross/elongation fields, the DuckStation 0/0=-1 division, the sliding leading v-window, the Gouraud corners, the culls) emitted as additive GPU quads through the viewer's own RT camera, WATER.TIM embedded as the base64 default sheet + the SH1X.waterTex EXTRAs override, the true-depth FrontSide reference pass (the C's fb->z culled-draw semantics — v39.2), __camtrack.setWaterOn/waterQuads/sh1xDebugState + ?water=0. v13.5 = v13.4 + THE ROOM-ORIGINAL ENV DERIVATION (T7 — the rain-indoors fix): a newly added GLB (or a legacy un-authored entry) gets its World & Weather defaults DERIVED from the GLB's UNBIASED SH1X.env (the verbatim map-overlay pair + the field_17 weather recipe) instead of the generic app day defaults — the nightmare school no longer boots in broad daylight with snow, indoor sequences no longer rain; the day/night Auto-Mode fields follow the room's own map family (town: day 1 / night 6; day-lit interiors: 2 / 7; night-only locations — amusement park, alt sewers, resort: 6 / 6; dark nightmare-only interiors — school/hospital/Nowhere: 7 / 7; Nowhere fog: 9 / 9), the weather = field_17 VERBATIM, the flashlight = the preset-0 Dark+FlashlightAllowed signature; a "use original" button re-authors the ACTIVE model from the same derivation. v13.4 (T2) = all SH1X driver families in the preview + animsDemo retired; v13.3 = the S20 env surfacing; v13 = DAY/NIGHT ENVIRONMENTS + the EMBED bridge + offline three.js; v12 = PER-TRACK WEATHER; v10 = lazyRateDegS default; v9 = fog-mode render fix, 30Hz tick grid, lookMode lazy */
@@ -9321,7 +9321,13 @@ function sh1xAudioNoteText() {
     ? ' \u00b7 bgm ' + (bgm.kdt || '?') + ' ' + bgm.notes +
       ' note' + (bgm.notes === 1 ? '' : 's') +
       (bgm.playableVoices > 0 ? '' : ' (data-only)') : '';
-  if (!bed || !bed.rows.length) return 'audio: none' + bgmS;
+  /* W109 (the W108 REMAINS item): the CUTSCENE audio blocks recognized
+   * DATA-ONLY — the block names ride the same status line (the bed and
+   * the bgm rooms are the one GLB; either record carries the names)    */
+  const recC = rec || recB;
+  const cutS = (recC && recC.sh1xCutscenes)
+    ? ' \u00b7 cutscenes: ' + recC.sh1xCutscenes.join(' ') : '';
+  if (!bed || !bed.rows.length) return 'audio: none' + bgmS + cutS;
   const pv = sh1xAudioPlayableRows(rec).reduce((a, r) => a.concat(r.voices), []);
   let s;
   if (!pv.length) s = 'audio: ' + bed.rows.length + ' bed' + (bed.rows.length === 1 ? '' : 's') + ', none at boot';
@@ -9329,7 +9335,30 @@ function sh1xAudioNoteText() {
     const rates = [...new Set(pv.map(v => v.rate))];
     s = 'audio: bed ' + pv.length + 'x ' + rates.join('/') + 'Hz';
   }
-  return s + bgmS + (sh1xAudio.muted ? ' \u00b7 muted' : '');
+  return s + bgmS + cutS + (sh1xAudio.muted ? ' \u00b7 muted' : '');
+}
+
+/* W109 (the W108 REMAINS item): the CUTSCENE audio blocks recognized
+ * DATA-ONLY — audio.cutscenes[NAME].bgm rides the SAME bgm form (the
+ * timed event stream + the layer-law fields in src) at the STORY POINT
+ * the cutscene runs (the W109-G surveys). The camtrack has NO DMS
+ * cutscene playback (the W93-D surface imports the --cutscene-dump
+ * CAMERA csv only), so the recognition is the block NAMES: parsed at
+ * the model registration and surfaced on the audio status line
+ * ("cutscenes: OPEN CAFE2") — the graceful no-op IS the contract
+ * (data-only, never playback, never an error). Returns null when the
+ * dict is absent/malformed. */
+function sh1xCutsceneNames(aud) {
+  const cs = (aud && typeof aud === 'object' && !Array.isArray(aud) &&
+              aud.cutscenes && typeof aud.cutscenes === 'object' &&
+              !Array.isArray(aud.cutscenes)) ? aud.cutscenes : null;
+  if (!cs) return null;
+  const names = [];
+  for (const k of Object.keys(cs)) {
+    const v = cs[k];
+    if (v && typeof v === 'object' && !Array.isArray(v)) names.push(k);
+  }
+  return names.length ? names : null;
 }
 
 /* ==========================================================================
@@ -9384,6 +9413,24 @@ function sh1xAudioNoteText() {
  * with no bgm block — or the pre-W99 GLBs whose voices carry the
  * vagBytes byte COUNT instead of the base64 payload — no-ops gracefully
  * (armed false, silence, never an error: the 0-console-errors contract).
+ *
+ * W109 (the LAYER LAW, bgm_update.c:120-262 + sd_call.c:795-820 +
+ * sd_dat.c:39-81): the game NEVER plays a KDT's full channel
+ * arrangement at once — the walk drives 8 layer volumes toward the
+ * song's armed flag bits and every live note's gain multiplies by
+ * masterLayer(slot 0's volume — the volumeBgm law, sd_call.c:804) *
+ * slotFactor(the channel's slot in the emitted 16-entry row: slot
+ * 0/>7 = UNMANAGED -> CC7 default 127 -> 1.0, slots 1..7 = the
+ * CURRENT slot volume, 0 = SILENT). The parse reads layerChannels/
+ * layerFlags/fadeSpeed off bgm.src (sh1xBgmFromExtras — the law arms
+ * only when BOTH the row and the flags are present; layerFlags null =
+ * the legacy all-audible form, an EMPTY flags array = the known
+ * hard-mute); the rAF walk advances the vols every frame (turn-ON
+ * 2*dt*fadeSpeed — the @hack FP_MULTIPLY >>11 doubling, :211 — turn-
+ * OFF dt*fadeSpeed, :217; from 0 at every arm) and re-applies every
+ * live gain node live, so early notes RAMP with the master fade; a
+ * muted slot's voice keeps RUNNING at gain 0 (the C's cursor-
+ * advancing CC7-muted SPU voice). See sh1xBgmMixGain/sh1xBgmLayersTick.
  * ========================================================================== */
 const sh1xBgm = {
   data: null,        /* the parsed bgm record (the walk state)            */
@@ -9404,7 +9451,14 @@ const sh1xBgm = {
    * a pre-mute voice parks at its played offset, a muted key-on at 0 —
    * the C's cursor freeze); the unmute re-creates each still-live
    * source at frozenOff and rebases tAbs/off0 onto the resume         */
-  live: []
+  live: [],
+  /* W109 (the BGM LAYER LAW): the 8 live layer volumes + the fade clock —
+   * the per-RUN state (zeroed at every sh1xBgmStart: the fresh-boot
+   * Bgm_LayerGlobalVariablesMute, bgm_update.c:74-82), advanced every
+   * rAF frame (sh1xBgmLayersTick — the C's sh1_bgm_tick walk) and read
+   * by sh1xBgmMixGain at every gain site (fire/release/resume/live)   */
+  layerVol: null,
+  fadeT: 0
 };
 
 const SH1X_BGM_SCAN = 0.25;                  /* the scan grid (s)          */
@@ -9419,6 +9473,14 @@ const SH1X_BGM_FNEG = [0, 0, -52, -55, -60];/* ... (neg) — spu.cpp:1221  */
  * stays false at the room switch and the status line shows the
  * "(data-only)" suffix. The loop bounds come from the NRPN markers the
  * ripper emits as controlChange rows carrying loopMarker start/end.   */
+/* W109: the defined double->int element read — the C's bgm_jd2i
+ * (sh1_bgm.c:278-281; the sh1_json.c jd2i law the unity carries as a
+ * static): a hostile magnitude (1e999 / out of int32) reads INT_MIN,
+ * rejected by the range gates at every caller (the flags' 0..7 test;
+ * the row's slot tests at the lookup). */
+function sh1xBgmJd2i(v) {
+  return (v > -2147483649.0 && v < 2147483648.0) ? (Math.trunc(v) | 0) : -2147483648;
+}
 function sh1xBgmFromExtras(aud) {
   const b = (aud && typeof aud === 'object' && aud.bgm &&
              typeof aud.bgm === 'object') ? aud.bgm : null;
@@ -9448,6 +9510,37 @@ function sh1xBgmFromExtras(aud) {
   }
   evs.sort((a, c) => a.time - c.time);   /* stable: the track order at ties */
   const src = (b.src && typeof b.src === 'object') ? b.src : {};
+  /* W109 (the C's sh1_bgm.c:663-697 twin): the LAYER LAW inputs — the
+   * emitted 16-entry song row (the g_Sd_SongLayerChannels row the
+   * ripper carries in src.layerChannels) + the fresh-boot armed flag
+   * bits (src.layerFlags) + the fade speed (src.fadeSpeed). The law arms
+   * ONLY when BOTH the row and the flags are present: layerFlags null
+   * (the per-room data-table overlays — the W109-A null rows) keeps the
+   * legacy all-audible form (never under-muting what the game plays),
+   * while an EMPTY flags array is a KNOWN hard-mute (all targets 0).
+   * The element reads mirror the C's JV_NUM tests + bgm_jd2i; the LIVE
+   * volumes do NOT live here — the parsed record is per-GLB (reused
+   * across restarts), the run state rides sh1xBgm (zeroed per arm). */
+  const layerCh = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const layerTargets = [0, 0, 0, 0, 0, 0, 0, 0];   /* the 8 flag-bit slots */
+  let hasLayerLaw = false;
+  const lc = Array.isArray(src.layerChannels) ? src.layerChannels : null;
+  const lf = Array.isArray(src.layerFlags) ? src.layerFlags : null;
+  if (lc && lc.length > 0 && lf) {
+    hasLayerLaw = true;
+    for (let c = 0; c < 16; c++) {
+      const el = c < lc.length ? lc[c] : null;
+      layerCh[c] = (typeof el === 'number' && isFinite(el)) ? sh1xBgmJd2i(el) : 0;
+    }
+    for (let k = 0; k < lf.length; k++) {
+      const el = lf[k];
+      if (typeof el !== 'number' || !isFinite(el)) continue;
+      const bit = sh1xBgmJd2i(el);
+      if (bit >= 0 && bit < 8) layerTargets[bit] = 1;
+    }
+  }
+  let fadeSpeed = sh1xJn(src, 'fadeSpeed', 0.1);
+  if (!(fadeSpeed > 0)) fadeSpeed = 0.1;   /* the C's non-positive guard */
   /* the cycle: the loop markers' own times (the end marker IS the wrap
    * moment — the ripper computed them with the full tempo timeline);
    * no markers -> the whole song (the render_wav no-loop fallback)    */
@@ -9490,6 +9583,9 @@ function sh1xBgmFromExtras(aud) {
     kdt: typeof src.kdt === 'string' ? src.kdt : '',
     vab: typeof src.vab === 'string' ? src.vab : '',
     bgmIdx: src.bgmIdx | 0,
+    /* W109: the layer-law record (the C's g_bgmLayerCh/g_bgmLayerTarget/
+     * g_bgmFadeSpeed parse) — the live volumes ride the sh1xBgm run state */
+    hasLayerLaw, layerCh, layerTargets, fadeSpeed,
     vagPcm: new Map(),     /* vag -> the decoded VAG (per-song: ids collide across songs) */
     bufCache: new Map()    /* 'vag|pitch' -> the 44100-Hz AudioBuffer                */
   };
@@ -9679,7 +9775,7 @@ function sh1xBgmEvent(data, ev, tAbs) {
             src.loopEnd = pv.dec.loopEnd / 44100;
           }
           gn = ctx.createGain();
-          gn.gain.value = pv.gain;
+          gn.gain.value = sh1xBgmMixGain(data, ev.channel, pv.gain);   /* W109: the layer factors */
           src.connect(gn).connect(sh1xAudio.master);
           src.start(tAbs);
         } catch (e) {
@@ -9692,7 +9788,7 @@ function sh1xBgmEvent(data, ev, tAbs) {
       }
       if (src) {
         sh1xBgm.live.push({
-          src, gainNode: gn, key, tAbs,
+          src, gainNode: gn, key, tAbs, channel: ev.channel,
           evSeq: keyOnSeq,
           off0: 0, frozenOff: 0,
           stopT: pv.dec.sustain ? Infinity : tAbs + pv.dec.frames / pv.rate,
@@ -9706,7 +9802,7 @@ function sh1xBgmEvent(data, ev, tAbs) {
          * at the unmute; the event stream's own stops still land on the
          * ledger (earlier) through sh1xBgmStopAt                    */
         sh1xBgm.live.push({
-          src: null, gainNode: null, key, tAbs,
+          src: null, gainNode: null, key, tAbs, channel: ev.channel,
           evSeq: keyOnSeq,
           off0: 0, frozenOff: 0,
           stopT: Infinity,
@@ -9757,7 +9853,7 @@ function sh1xBgmEvent(data, ev, tAbs) {
           src.buffer = l.pv.buf;
           src.playbackRate.value = l.pv.rate / 44100;
           gn = ctx.createGain();
-          gn.gain.value = l.pv.gain;
+          gn.gain.value = sh1xBgmMixGain(data, l.channel, l.pv.gain);   /* W109: the layer factors */
           src.connect(gn).connect(sh1xAudio.master);
           src.start(tAbs, pos / 44100);   /* the release position (frames -> buffer s) */
           src.stop(tAbs + tailDur);       /* the natural end                        */
@@ -9791,6 +9887,12 @@ function sh1xBgmTick() {
   const ctx = sh1xAudio.ctx;
   if (!ctx) return;
   const now = ctx.currentTime;
+  /* W109: the layer fade + the live gain re-apply run on EVERY rAF call
+   * (the 250 ms scan grid below gates only the event lookahead) — the
+   * C's per-frame Bgm_LayersUpdate walk; the fade keeps advancing
+   * under K_X (sh1_bgm_tick fires unconditionally — only the mix is
+   * gated) */
+  sh1xBgmLayersTick(now);
   if (now < b.nextScan) return;
   b.nextScan = now + SH1X_BGM_SCAN;
   const data = b.data, evs = data.events;
@@ -9831,6 +9933,58 @@ function sh1xBgmTick() {
   b.live = b.live.filter(l => l.stopT > now);
 }
 
+/* W109: THE LAYER MIX GAIN — the note's own gain * masterLayer * the
+ * channel's slot factor (the C's sh1_bgm_mix line `vgain = v->gain *
+ * master * bgm_layer_factor(v->channel)`): masterLayer = slot 0's
+ * volume (the volumeBgm law, sd_call.c:804 — multiplies EVERY voice);
+ * slotFactor = the row slot's CURRENT volume for slots 1..7 (the CC7
+ * route, sd_call.c:795-820), a row slot of 0/>7 = UNMANAGED (the CC7
+ * default 127 -> factor 1.0, smf_io.c:700). The legacy block (no law)
+ * passes the note's own gain through verbatim. */
+function sh1xBgmMixGain(data, channel, gain) {
+  if (!data.hasLayerLaw) return gain;
+  const vols = sh1xBgm.layerVol;
+  if (!vols) return gain;          /* the run state cleared (not armed) */
+  const slot = data.layerCh[channel & 15];
+  return gain * vols[0] * ((slot > 0 && slot < 8) ? vols[slot] : 1);
+}
+
+/* W109: THE LAYER FADE + THE LIVE GAIN RE-APPLY (the C's sh1_bgm_tick
+ * layer walk + sh1_bgm_mix pair — the per-frame Bgm_LayersUpdate,
+ * bgm_update.c:120-262): every rAF call advances the 8 layer volumes
+ * toward the parsed flag targets — the turn-ON at 2*dt*fadeSpeed (the
+ * @hack FP_MULTIPLY >>11 doubling, bgm_update.c:211 — TWICE the
+ * turn-OFF's dt*fadeSpeed, :217), from 0 at every arm — and re-applies
+ * every live voice's gain node = the note's own gain * masterLayer *
+ * slotFactor so the fade tracks the clock LIVE (the C re-evaluates the
+ * mix per frame; the gain.value write is the Web Audio analog — the
+ * IMPLEMENTED form: the factors apply at fire/release/resume AND live
+ * per tick, so early notes RAMP with the master fade). A muted slot's
+ * voice keeps RUNNING at gain 0 — the C's cursor-advancing CC7-muted
+ * SPU voice (sh1_bgm.c:594-599). The fade advances under K_X too (the
+ * C's tick fires unconditionally — only the mix is gated; the parked
+ * voices take the CURRENT volumes at the resume). */
+function sh1xBgmLayersTick(now) {
+  const b = sh1xBgm;
+  const data = b.data;
+  if (!data || !data.hasLayerLaw || !b.layerVol) return;
+  const dt = now - b.fadeT;
+  b.fadeT = now;
+  if (dt > 0) {
+    let adv = dt * data.fadeSpeed;
+    if (adv > 1) adv = 1;                   /* the C's huge-dt clamp */
+    const tg = data.layerTargets, v = b.layerVol;
+    for (let s = 0; s < 8; s++) {
+      if (v[s] < tg[s]) { const nv = v[s] + 2 * adv; v[s] = nv > tg[s] ? tg[s] : nv; }
+      else if (v[s] > tg[s]) { const nv = v[s] - adv; v[s] = nv < tg[s] ? tg[s] : nv; }
+    }
+  }
+  for (const l of b.live) {
+    if (!l.gainNode) continue;   /* parked (K_X) or a failed key-on */
+    try { l.gainNode.gain.value = sh1xBgmMixGain(data, l.channel, l.pv.gain); } catch (e) { }
+  }
+}
+
 /* THE START (the C's SdSeqPlay): arm the parsed record and run the walk
  * from time 0. All synchronous (the ADPCM decode is JS-side — no
  * decodeAudioData, no async races). w104 D6 — the C's K_X law: a muted
@@ -9849,6 +10003,12 @@ function sh1xBgmStart(bgm) {
   b.cursor = 0;
   b.cycleT0 = ctx.currentTime;
   b.nextScan = 0;
+  /* W109: the fresh-boot layer state — Bgm_LayerGlobalVariablesMute
+   * (bgm_update.c:74-82; the song-change case Sd_BgmControl:62-66)
+   * zeroes every layer volume before the fade-in; every sh1xBgmStart is
+   * a fresh session (the C's sh1_bgm_start law) — the fade runs from 0 */
+  b.layerVol = [0, 0, 0, 0, 0, 0, 0, 0];
+  b.fadeT = ctx.currentTime;
   b.on = true;                    /* the walk runs — muted or not (D6) */
   b.paused = sh1xAudio.muted;      /* only the OUTPUT is gated         */
   sh1xBgmTick();
@@ -9864,6 +10024,8 @@ function sh1xBgmStop() {
   b.cycleT0 = 0;
   b.cursor = 0;
   b.nextScan = 0;
+  b.layerVol = null;   /* W109: the run layer state dies with the walk */
+  b.fadeT = 0;
   for (const l of b.live) {
     try { if (l.src) l.src.stop(); } catch (e) { }
     try { if (l.src) l.src.disconnect(); } catch (e) { }
@@ -9975,7 +10137,7 @@ function sh1xBgmResume() {
         src.loopEnd = pv.dec.loopEnd / 44100;
       }
       gn = ctx.createGain();
-      gn.gain.value = pv.gain;
+      gn.gain.value = sh1xBgmMixGain(b.data, l.channel, pv.gain);   /* W109: the CURRENT layer factors */
       src.connect(gn).connect(sh1xAudio.master);
       src.start(when, off / 44100);   /* the frozen position (frames) */
       /* the parked stop restores onto the start moment (the remaining
@@ -10104,7 +10266,10 @@ function registerModel(name, gltf) {
     sh1xAudio: sh1xAudioFromExtras(sh1x && sh1x.audio),
     /* W99: the KDT BGM block (audio.bgm) parsed beside the bed — the
      * playback starts at the same sh1xAudioSetRoom switch (sh1xBgmSetRoom) */
-    sh1xBgm: sh1xBgmFromExtras(sh1x && sh1x.audio) });
+    sh1xBgm: sh1xBgmFromExtras(sh1x && sh1x.audio),
+    /* W109 (the W108 REMAINS item): the cutscene audio block names —
+     * DATA-ONLY recognition (the status-line surface; no DMS playback) */
+    sh1xCutscenes: sh1xCutsceneNames(sh1x && sh1x.audio) });
   /* v33 (S20): surface the room's ORIGINAL environment (SH1X.env — the
    * v33 GLBs carry it; the PoC/wallpaper boot it by default when the
    * exported camdat leaves the World & Weather pair unselected). */
@@ -17958,13 +18123,27 @@ window.__camtrack = {
   /* v1.4.9 (v50 F-F1): the BGM ledger introspection — the release-law
    * observable (the audioState precedent; the gate's probe surface) */
   bgmState() {
+    const d = sh1xBgm.data;
+    const law = !!(d && d.hasLayerLaw);
     return {
       on: sh1xBgm.on, paused: sh1xBgm.paused,
+      /* W109: the layer-law observable — the parsed row/targets/fade +
+       * the LIVE fade volumes (the law gate's probe surface)          */
+      layer: d ? {
+        law,
+        row: law ? d.layerCh.slice(0, 16) : null,
+        targets: law ? d.layerTargets.slice(0, 8) : null,
+        vols: (law && sh1xBgm.layerVol) ? sh1xBgm.layerVol.slice(0, 8) : null,
+        fadeSpeed: d.fadeSpeed
+      } : null,
       live: sh1xBgm.live.map(l => ({
-        key: l.key, released: !!l.released, sustain: !!l.pv.dec.sustain,
+        key: l.key, channel: l.channel, released: !!l.released,
+        sustain: !!l.pv.dec.sustain,
         stopT: isFinite(l.stopT) ? l.stopT : null,
         loop: !!(l.src && l.src.loop),
-        hasSrc: !!l.src
+        hasSrc: !!l.src,
+        gain: l.gainNode ? l.gainNode.gain.value : null,  /* the APPLIED layer mix */
+        rawGain: l.pv.gain    /* the note's own (vel/127 * toneVol/127 / 32)      */
       }))
     };
   },

@@ -33,6 +33,16 @@
  *   - APU0002: the data-only carousel bed (bootPlay false) — silent at boot;
  *   - the scene switch stops the previous bed (load DR01FE after THRF905,
  *     then switch back via the Models panel — the bed re-starts);
+ *   - THRFF03 (the W109 BGM LAYER LAW gate): the cutscene OPEN block
+ *     mounted as the ROOM bgm (a JSON-chunk variant — layerFlags [0] +
+ *     the emitted 16-entry layerChannels row) renders its BGM SILENT
+ *     while the walk RUNS (every noteOn channel on a managed slot 1..7
+ *     at volume 0 — the game's intro-has-no-music law) and the MASTER
+ *     fade rises at 2*dt*fadeSpeed (the @hack FP_MULTIPLY >>11
+ *     doubling); the SAME block with the layer fields deleted (the
+ *     legacy all-audible form) plays at full note gain; the plain GLB
+ *     surfaces the cutscene audio blocks on the status line
+ *     ("cutscenes: OPEN" — the data-only recognition contract);
  *   - 0 page errors / 0 console errors everywhere.
  *
  * usage: node camtrack_audio_audit.mjs [camtrack.html] [--glbs-dir DIR] [--riptest DIR]
@@ -124,6 +134,43 @@ function weatherVariant(srcPath, field17) {
   return out;
 }
 
+/* ---- the W109 layer-law variants: the REAL THRFF03 GLB with the JSON
+ *      chunk's audio.bgm REPLACED by the cutscene OPEN block — the LAW
+ *      form (layerChannels + layerFlags [0] verbatim, the block the C
+ *      gate proves silent) or the LEGACY form (the same block with the
+ *      layer fields deleted); the BIN chunk and the VAG payloads stay
+ *      byte-identical (the same voices the cutscene block carries) ----- */
+function bgmVariant(srcPath, legacy) {
+  const d = readFileSync(srcPath);
+  const jlen = d.readUInt32LE(12);
+  const json = JSON.parse(d.toString('utf8', 20, 20 + jlen));
+  const aud = json.scenes[0].extras.SH1X.audio;
+  const open = aud.cutscenes.OPEN.bgm;
+  const b = JSON.parse(JSON.stringify(open));
+  if (legacy) { delete b.src.layerChannels; delete b.src.layerFlags; }
+  aud.bgm = b;
+  const jsonEnd = 20 + jlen;
+  const jsonPad = (4 - (jsonEnd % 4)) % 4;
+  const binAt = jsonEnd + jsonPad;
+  const binLen = d.readUInt32LE(binAt);
+  const bin = d.slice(binAt + 8, binAt + 8 + binLen);
+  let body = Buffer.from(JSON.stringify(json), 'utf8');
+  const pad = (4 - (body.length % 4)) % 4;
+  if (pad) body = Buffer.concat([body, Buffer.alloc(pad, 0x20)]);
+  const out = Buffer.alloc(12 + 8 + body.length + 8 + bin.length);
+  out.write('glTF', 0, 'latin1');
+  out.writeUInt32LE(2, 4);
+  out.writeUInt32LE(out.length, 8);
+  out.writeUInt32LE(body.length, 12);
+  out.write('JSON', 16, 'latin1');
+  body.copy(out, 20);
+  const binHdr = 20 + body.length;
+  out.writeUInt32LE(bin.length, binHdr);
+  out.write('BIN\0', binHdr + 4, 'latin1');
+  bin.copy(out, binHdr + 8);
+  return out;
+}
+
 /* ------------------------------------------------------------------ run */
 const results = [];
 function check(name, ok, detail = '') {
@@ -136,8 +183,9 @@ const F_THR = fixture('THRF905');
 const F_SC = fixture('SC00FF');
 const F_DR = fixture('DR01FE');
 const F_APU = fixture('APU0002');
+const F_THR3 = fixture('THRFF03');
 console.log(`camtrack.html: ${HTML}\nfixtures: glbs-dir ${GLBS_DIR} · riptest ${RIPTEST}` +
-  `\n  THRF905 ${F_THR}\n  SC00FF  ${F_SC}\n  DR01FE  ${F_DR}\n  APU0002 ${F_APU}`);
+  `\n  THRF905 ${F_THR}\n  SC00FF  ${F_SC}\n  DR01FE  ${F_DR}\n  APU0002 ${F_APU}\n  THRFF03 ${F_THR3}`);
 
 const tmp = join(here, '.w95p2_tmp');
 rmSync(tmp, { recursive: true, force: true });
@@ -146,6 +194,10 @@ const F_WNORAIN = join(tmp, 'THRF905_weather_norain.glb');
 const F_WRAIN = join(tmp, 'THRF905_weather_rain.glb');
 writeFileSync(F_WNORAIN, weatherVariant(F_THR, null));   /* f17=2 snow — no rain */
 writeFileSync(F_WRAIN, weatherVariant(F_THR, 5));        /* f17=5 — the rain class */
+const F_OPEN = join(tmp, 'THRFF03_open_law.glb');
+const F_LEGACY = join(tmp, 'THRFF03_open_legacy.glb');
+writeFileSync(F_OPEN, bgmVariant(F_THR3, false));       /* the layer LAW form   */
+writeFileSync(F_LEGACY, bgmVariant(F_THR3, true));     /* the legacy no-fields */
 
 const browser = await chromium.launch();
 async function freshPage(tag) {
@@ -314,6 +366,74 @@ check('APU0002: the carousel bed is data-only at boot (bootPlay false — the fr
   st.rows === 1 && st.voices === 1 && st.playable === 0 && st.playing === false && st.liveSources === 0,
   `rows ${st.rows} playable ${st.playable} liveSources ${st.liveSources}`);
 await p4.close();
+
+/* ===== 7. THRFF03 — the W109 BGM LAYER LAW: the cutscene OPEN block
+ *          mounted as the room bgm (layerFlags [0] + the managed row)
+ *          renders its BGM SILENT while the walk RUNS; the master fade
+ *          rises; the legacy form (the layer fields deleted) plays ==== */
+const p5 = await freshPage('THRFF03-open-law');
+await loadGlb(p5, F_OPEN, 1);
+await p5.waitForFunction(() => {
+  const s = window.__camtrack.bgmState();
+  return s.on === true && s.live.length > 0 && s.live.some(l => l.hasSrc);
+});
+let bs = await p5.evaluate(() => window.__camtrack.bgmState());
+console.log('THRFF03 OPEN-law bgmState:', JSON.stringify({
+  on: bs.on, layer: bs.layer, live: bs.live.length,
+  channels: [...new Set(bs.live.map(l => l.channel))].sort((a, b) => a - b)
+}));
+check('layer law: the emitted row + the [0] fresh-boot flags ARM the law (targets [1,0,..], fade 0.1)',
+  bs.layer.law === true &&
+  JSON.stringify(bs.layer.row) === JSON.stringify([0, 2, 2, 2, 0, 4, 3, 6, 6, 5, 6, 1, 1, 1, 0, 0]) &&
+  JSON.stringify(bs.layer.targets) === JSON.stringify([1, 0, 0, 0, 0, 0, 0, 0]) &&
+  bs.layer.fadeSpeed === 0.1,
+  `law ${bs.layer.law} row ${JSON.stringify(bs.layer.row)} targets ${JSON.stringify(bs.layer.targets)}`);
+check('layer law: every live voice is SILENT (its managed slot at volume 0) while the walk RUNS (gain 0, sources live)',
+  bs.live.length > 0 && bs.live.every(l => l.hasSrc && l.gain === 0),
+  `live ${bs.live.length} gains ${[...new Set(bs.live.map(l => l.gain))]}`);
+const v0a = bs.layer.vols[0];
+await p5.waitForTimeout(1500);
+bs = await p5.evaluate(() => window.__camtrack.bgmState());
+const v0b = bs.layer.vols[0];
+check('master fade: slot 0 RISES (2*dt*fadeSpeed — the @hack FP_MULTIPLY >>11 doubling) while slots 1..7 stay 0',
+  v0a > 0 && v0b > v0a && v0b < 1 && bs.layer.vols.slice(1).every(v => v === 0),
+  `vols[0] ${v0a.toFixed(4)} -> ${v0b.toFixed(4)}`);
+await p5.close();
+
+/* ===== 7b. the LEGACY form — the same OPEN block with the layer fields
+ *           deleted: the all-audible contract ============================== */
+const p6 = await freshPage('THRFF03-open-legacy');
+await loadGlb(p6, F_LEGACY, 1);
+await p6.waitForFunction(() => {
+  const s = window.__camtrack.bgmState();
+  return s.on === true && s.live.length > 0 && s.live.some(l => l.hasSrc);
+});
+bs = await p6.evaluate(() => window.__camtrack.bgmState());
+console.log('THRFF03 OPEN-legacy bgmState:', JSON.stringify({
+  layer: bs.layer, live: bs.live.length,
+  gainEq: bs.live.filter(l => Math.abs(l.gain - l.rawGain) <= Math.abs(l.rawGain) * 1e-6).length
+}));
+/* the gainNode AudioParam stores its value as FLOAT32 — the note's own
+ * double gain rounds at the ~1.2e-7 relative epsilon; the comparison uses
+ * that tolerance (a real layer factor is 0/0.2/0.4 — orders larger)     */
+check('legacy form: no layer fields -> the law ABSENT, every voice at its own note gain (all-audible)',
+  bs.layer.law === false && bs.layer.row === null && bs.live.length > 0 &&
+  bs.live.every(l => l.hasSrc && l.gain != null &&
+    Math.abs(l.gain - l.rawGain) <= Math.abs(l.rawGain || 1e-9) * 1e-6) &&
+  bs.live.some(l => l.gain > 0),
+  `law ${bs.layer.law} live ${bs.live.length} gains ${[...new Set(bs.live.map(l => l.gain))].slice(0, 3)}`);
+await p6.close();
+
+/* ===== 7c. the plain THRFF03 — the cutscene audio blocks surface
+ *           (the W108 REMAINS: data-only recognition, the status line) ==== */
+const p7 = await freshPage('THRFF03-plain');
+await loadGlb(p7, F_THR3, 1);
+await p7.waitForTimeout(400);
+const note7 = await p7.evaluate(() => document.getElementById('model-note').textContent);
+console.log('THRFF03 note line:', JSON.stringify(note7));
+check('cutscenes surface: the room info line carries the block names ("cutscenes: OPEN" — data-only)',
+  /cutscenes: OPEN\b/.test(note7), JSON.stringify(note7));
+await p7.close();
 
 await browser.close();
 rmSync(tmp, { recursive: true, force: true });
