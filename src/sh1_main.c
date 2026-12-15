@@ -5439,16 +5439,28 @@ int main(int argc, char **argv) {
         if (!fp) { fprintf(stderr, "cannot write %s\n", camDumpPath); return 1; }
         double T = camtrack_cycle_duration(track);
         if (!isfinite(T) || T <= 0) T = 8.0;      /* static: 8 s window */
-        fprintf(fp, "idx,t,px,py,pz,hasLook,lx,ly,lz,yaw,pitch,fov\n");
+        /* FLEET-6 parity aid (not a gate): FOGPOC_QUATDBG=1 appends the
+         * exact look-at target quat (cam_ev_target_quat — the engine
+         * ratan2/LUT chain, sh1_camera.c) as 4 extra columns; the plain
+         * 12-column format every other consumer reads is unchanged.       */
+        int quatDbg = getenv("FOGPOC_QUATDBG") != NULL;
+        fprintf(fp, "idx,t,px,py,pz,hasLook,lx,ly,lz,yaw,pitch,fov%s\n",
+                quatDbg ? ",qx,qy,qz,qw" : "");
         for (int k = 0; k <= camDumpSteps; k++) {
             double t = (double)k / (double)camDumpSteps * T;
             TrackEv ev = camtrack_eval(track, t);
             fprintf(fp, "%d,%.17g,%.17g,%.17g,%.17g,%d,%.17g,%.17g,%.17g,"
-                        "%.17g,%.17g,%.17g\n",
+                        "%.17g,%.17g,%.17g",
                     k, t, (double)ev.pos.x, (double)ev.pos.y, (double)ev.pos.z,
                     ev.hasLookAt,
                     (double)ev.lookAt.x, (double)ev.lookAt.y, (double)ev.lookAt.z,
                     ev.yaw, ev.pitch, (double)ev.fovDeg);
+            if (quatDbg) {
+                Quat q = cam_ev_target_quat(&ev, ev.pos);
+                fprintf(fp, ",%.9g,%.9g,%.9g,%.9g",
+                        (double)q.x, (double)q.y, (double)q.z, (double)q.w);
+            }
+            fputc('\n', fp);
         }
         fclose(fp);
         printf("cam-dump: %d evalTrack samples over [0,%.6f]s -> %s\n",
