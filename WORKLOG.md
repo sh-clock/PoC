@@ -11013,3 +11013,58 @@ Windows exes all zig-build clean.
 REMAINS: the 2 renderer precision refinements (NCLIP f32, camera rot float-quat); A2-F1 latch;
 3 no-rates drivers; 113 anim-status rows; the wallpaper APK is now ~460 MB in assets (sideload-grade;
 Play delivery would need PAD) — the owner should decide if a per-scene ring trim is wanted.
+
+## W106 — the CUTSCENE-AUDIO stack + the mapLink release verification (2026-12-15)
+OWNER REPORT driving this wave: "--audio-test works but the outputted audio is incorrect (it launches the street) —
+nothing comes out for the cutscene: either the player is broken or the audio is not stored properly within the glb"
++ "(You haven't done this yet) [related maps] there is still the sharp cutoff of the map's edge in the cutscene".
+
+RELATED-MAPS RESOLUTION (the item-6 verification demand): the W105-B merge verified LIVE on this host —
+`--glb glbs_all/THRFF03.glb --cutscene OPEN.DMS` merges 7 neighbors (A/B: t=3/6/9/13 differ in the horizon
+band; VLM t=9 verdict: WITH-neighbors = "no hard cutoff, fades naturally", WITHOUT = "an abrupt cutoff, upper-
+middle"), and the PUBLISHED v33.215 win zip verified carrying input/THRFF03.glb + its 7 neighbors + all 44 DMS
++ RUN_CUTSCENE(S). The owner's zip was v33.212 (77 MB, pre-staging — the 221 MB neighbor staging is v33.214+):
+the fix was already shipped; the owner needs the new zip. W106-b: package_release.sh now stages one ring for
+glbs_anim INTO glbs_anim (the runtime probes the BOOTED GLB's own dir first — the input/ staging never helped
+a glbs_anim boot; 5f74f35+f6ce8f3).
+
+THE W106 CUTSCENE-AUDIO STACK (the session's main build — 10 parallel decomp research passes over the map event
+state machines, download/w106evidence/cutscene_audio_rows.json): the decomp truth is that a DMS cutscene plays
+under ONE map overlay's event machine, and the audio during it = the ACTIVE overlay's .bgmCmd song +
+.ambienceIdx VAB + the driver's own Sd_SfxPlay/Bgm_* timeline (OPEN under map0_s00: Track3/B.KDT + MEP000.VAB
++ the Sfx_Unk1361 loop at map0_s00_2.c:116 — game_boot.c:84 boots MapIdx_MAP0_S00; the authored room THRFF03's
+own overlay map0_s01 is UpdateTrack data-only, which is exactly why the owner heard NOTHING). Delivered:
+- tools/gen_cutscene_audio.py + cutscene_audio_table.json (47 records / 79 playable bed rows / 28 authored
+  rooms; the live decomp overlay headers + g_Vab_InfoTable cross-checked against the evidence — mismatch is a
+  HARD error);
+- ipd2gltf._cutscene_audio: SH1X.audio.cutscenes[NAME] — the bed voices through the SAME _audio_voices law
+  against the CUTSCENE overlay's VAB + BASE.VAB by row type (the vab_h[type] slot law, sd_call.c:423-424;
+  BASE.VAB pulled from the CDN 1ST dir), the effective song through the SAME _room_bgm KDT machinery
+  (cutscene= overrides the header pair), XA voice lines data-only (CD-XA, not in any VAB);
+- the player: sh1_audio_cutscene_arm/tick/disarm (the ONE arm sequence at cutscene_arm_loaded, the tick beside
+  the DMS step at timerQ12/4096, the disarm restores the ROOM program — the SysState_Gameplay form); the row
+  volume multiplier (the Sd_SfxPlay Q8 vol arg); the one-shot/repeat/stopAt timeline;
+- glbs_extras_refresh --cutscene-audio; the 28 authored rooms refreshed in glbs_all + the demo mirrors
+  (v33 8 + anim 5); audio_corpus_audit carries the W106 identity gate (PASS; census 79 blocks);
+- A/B: the pre-W106 THRFF03 dump = "nothing to dump" (the owner's bug reproduced) / the W106 GLB = the 1361
+  loop + Track3 music (rms 2800); CAFE: Track9 + rms 13028. Windows: the same winmm path the W104-A fix built.
+- twins: lively a8201ebe (byte-copies + the seam grafts; plain-build parity md5 cf8f2d25... == the PoC build;
+  the W105-B rawTex ownership fix carried), wallpaper ce3386e (the 10 authored-room GLBs).
+
+W106-a: the NCLIP INTEGER-LATTICE refinement (the renderer survey's last precision item): gte_nclip reads the
+i16 SXY FIFO — the backface cull now crosses the recovered packet ints (lrintf of the snap's own sx/scale),
+bit-exact with the FIFO at every resolution. Native-lattice render byte-identical (OPEN t=6: 0/71680 px);
+640x448 healthy; camera gates re-verified ALL PASS (camera_audit 30/30 worst rel err 8.41e-07, fixcam 30/30,
+t2 3368/0/0, corpus 20/20, cutscene_mode ALL PASS, ripper_dir 15/15).
+
+PR TRIAGE (the audit-v50 fleet, 18 open at the wave's end): MERGED 12 (PoC #411/#412/#413/#414/#415 — the
+rawTex stp bool, the vcam player-filter, the mute-key hint, the dump-comment room, the X11 device open;
+lively #45/#46/#47/#48 — the seam audio close/switch/X11 twins + the hint; wallpaper #114/#115/#116 — the
+BGM pool leak, the playable==0 bed re-assert, the es locale plurals) — each verified by diff inspection +
+evidence before merging; the post-merge build + t2 re-run green. PENDING (need the full battery, next wave):
+PoC #410 (the DMS timer rewind law), #416 (CHRC row data), #417/#418/#419 (the camtrack BGM noteOff/loop-wrap/
+sampleRate family), #420 (the fleet record doc).
+
+REMAINS: the camera view-rotation float-quat -> the ratan2/LUT chain (the vcam already runs it; the camtrack
+look-at quat path is the remaining float approximation); the 6 pending PRs above; A2-F1 latch; 3 no-rates
+drivers; 113 anim-status rows.
