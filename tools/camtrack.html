@@ -9413,16 +9413,22 @@ function sh1xBgmVoicePv(data, ev, v) {
     for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
     data.bufCache.set(key, buf);
   }
-  /* w104 (D5, the guarded-path note): the sampleRate guard STAYS - it
-   * guards a path the C ALSO guards (sh1_bgm.c:630-651: `int sr = jint
-   * (vj, "sampleRate", 0)`; sr <= 0 -> the pitch-derived fallback
-   * (44100*pitch+0x800)>>12, and a fallback still <= 0 DROPS the voice
-   * as payload-less - the reject-not-crash law; a negative rate would
-   * read pcm[negative] in the mix walk). The JS's flat 44100 (the SPU
-   * nominal rate) is this player's own standing fallback for the same
-   * guarded path - a non-positive rate never rides the mix on either
-   * side; the RAW positive values pass verbatim (no clamp).           */
-  const rate = +v.sampleRate > 0 ? (+v.sampleRate | 0) : 44100;
+  /* v50 (F-F3): the sampleRate ladder is the C's VERBATIM chain
+   * (sh1_bgm.c:630-651) — sh1xJi (the JV_NUM-strict jint mirror: a
+   * numeric STRING "22050" takes the default, exactly like the C);
+   * sr <= 0 -> the pitch-derived fallback (44100*pitch+0x800)>>12:
+   * Math.floor == the arithmetic shift's floor-division (negatives
+   * included) and |0 == the (int) cast's int32 wrap (a hostile pitch
+   * >= ~199.8M wraps NEGATIVE on both sides, the V48 C-F1 class); a
+   * fallback still <= 0 DROPS the voice as payload-less (return null
+   * -> the noteOn loop's !pv continue — the C's cacheIdx=-1 drop);
+   * RAW positives pass verbatim (no clamp, no flat fallback). The old
+   * flat-44100 fallback was this player's own invention — it masked
+   * the pitch fallback and the drop class.                             */
+  let rate = sh1xJi(v, 'sampleRate', 0);
+  if (rate <= 0)
+    rate = Math.floor((44100 * sh1xJi(v, 'pitch', 0) + 0x800) / 4096) | 0;
+  if (rate <= 0) return null;   /* the payload-less drop, sh1_bgm.c:634-651 */
   /* w104 (D5, the C law): the toneVol rides the gain verbatim — the
    * C's `int toneVol = jint(vj, "toneVol", 127)` (sh1_bgm.c:619) with
    * no clamp; the old [0,127] clamp capped a hostile toneVol the C
