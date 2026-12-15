@@ -1126,10 +1126,21 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         allowed += [x for x in d if x[0] == AUDIO_PATH or
                     x[0].startswith(AUDIO_PATH + "/")]
     bad = [x for x in d if x not in allowed]
-    if bad or not d:
+    if bad:
         for x in d:
             print("   DIFF", x[0], x[1], str(x[2])[:40], "->", str(x[3])[:40])
         raise SystemExit(f"{path}: UNEXPECTED differences - refusing to write")
+    if not d and not intended:
+        print(f"{room}: nothing stale - no change")
+        return False
+    if not d:
+        # W109: an intended refresh that serializes IDENTICALLY (the block
+        # was already refreshed by an earlier pass in this same wave —
+        # e.g. the THRFF03/THR0006 two-step) — a clean no-op skip, not a
+        # refusal: the refusing form killed the batch mid-corpus.
+        print(f"{room}: already current (the intended refresh serializes "
+              f"identically - no change)")
+        return False
     for line in intended:
         print(f"  {room}: {line}")
     if write:

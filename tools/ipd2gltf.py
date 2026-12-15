@@ -3583,9 +3583,23 @@ def _room_bgm(room_name, resolver, report, cutscene=None):
             return None
         ov = table["overlays"].get(rec["overlay"]) or {}
         bgm_event, bgm_cmd = ov.get("bgmEvent"), ov.get("bgmCmd")
+        overlay_name = rec.get("overlay")
+        cs_layer_flags = cs_fade = None
+        cs_layer_known = True
     else:
         bgm_event = cutscene.get("bgmEvent") or "Map_RoomBgmInit"
         bgm_cmd = cutscene.get("bgmCmd")
+        overlay_name = cutscene.get("overlay")
+        # W109: the cutscene's OWN contextual layer state (the G1/G2/G3
+        # surveys — the overlay's law at the story point the cutscene
+        # runs) overrides the overlay's fresh-boot form; None = the
+        # data-table overlays (no flags — the legacy form).
+        cs_layer_flags = cutscene.get("layerFlags")
+        cs_fade = cutscene.get("fadeSpeed")
+        # layerKnown False = the survey's EXPLICIT null — the room's cell
+        # in the per-room data table is unknowable: suppress the overlay's
+        # fresh-boot default entirely (the legacy all-audible form).
+        cs_layer_known = cutscene.get("layerKnown", True)
     try:
         try:
             import kdt_bgm as _kdt_mod  # tools/kdt_bgm.py (the script's own dir
@@ -3598,7 +3612,27 @@ def _room_bgm(room_name, resolver, report, cutscene=None):
             f"{room_name}: bgm: tools/kdt_bgm.py not importable ({e}) — "
             "the w99-bgm-1 block is skipped")
         return None
-    info = _kdt_mod.room_bgm_info(bgm_event, bgm_cmd)
+    info = _kdt_mod.room_bgm_info(bgm_event, bgm_cmd, map_type=overlay_name)
+    if not cs_layer_known:
+        # the explicit-null contract: no layerFlags at all (the legacy
+        # form) — the overlay default would be the WRONG room's cell
+        info = dict(info)
+        info["layerFlags"] = None
+        info["layerFlagsNote"] = (
+            "suppressed — the cutscene's room cell rides a per-room data "
+            "table absent from the decomp sources (the W109 surveys' "
+            "explicit null); the players keep the legacy all-audible form")
+    elif cs_layer_flags is not None or cs_fade is not None:
+        # the cutscene context overrides the overlay's fresh-boot law
+        info = dict(info)
+        if cs_layer_flags is not None:
+            info["layerFlags"] = cs_layer_flags
+            info["layerFlagsNote"] = (
+                "the cutscene's own contextual state (the W109 G1/G2/G3 "
+                "surveys — the overlay's Map_RoomBgmInit flags at the "
+                "story point this cutscene runs)")
+        if cs_fade is not None:
+            info["fadeSpeed"] = cs_fade
     src = {
         "bgmEvent": bgm_event,          # header.c .bgmEvent (map.h:439-441)
         "bgmCmd": bgm_cmd,              # header.c .bgmCmd
@@ -3606,6 +3640,29 @@ def _room_bgm(room_name, resolver, report, cutscene=None):
         "task": info.get("task"),       # g_BgmTaskLoad[bgmIdx] (song_control.c:14-20,119)
         "kdt": info.get("kdt"), "vab": info.get("vab"),
         "kdtRow": info.get("kdtRow"), "vabRow": info.get("vabRow"),
+        # W109: the LAYER LAW inputs — the verbatim song row
+        # (g_Sd_SongLayerChannels[41][16], sd_dat.c:39-81 — which SEQ
+        # channels ride which layer slot) + the fresh-boot layer flags
+        # (the overlay's Map_RoomBgmInit boot form — MAP0_S00's KeepAlive
+        # XOR = {Layer1}, bgm_THR.c:22-40 + bgm_update.c:170-176) + the
+        # Q12(0.1)/s fade speed. The PLAYERS drive the 8 layer volumes
+        # toward these targets and mute every channel whose slot's
+        # volume is 0 (CC7 = 0, smf_io.c:1549) — the game NEVER plays
+        # the full arrangement at once.
+        "layerChannels": info.get("layerChannels"),
+        "layerFlags": info.get("layerFlags"),
+        "fadeSpeed": info.get("fadeSpeed", 0.1),
+        "channelSetIdx": info.get("channelSetIdx"),
+        "layerLaw": ("bgm_update.c:120-262 (Bgm_LayersUpdate: the flag-"
+                     "bit targets, the Q12 fade, bgmChannelVols) + "
+                     "sd_call.c:795-820 (Sd_MidiChannelsVolumeSet: slot 0 "
+                     "= the volumeBgm master (v*40)/127, slots 1..7 = the "
+                     "per-channel CC7) + sd_dat.c:39-81 (the song row) + "
+                     "smf_io.c:1549 (control_change ch,7) + smf_io.c:700 "
+                     "(the unmanaged default CC7 = 127). layerFlags ABSENT "
+                     "(the per-room data-table overlays — the W109-A null "
+                     "rows) = the law unknowable: the legacy all-audible "
+                     "form"),
         "chain": ("header.c .bgmCmd -> e_BgmCmd (bgm_update.h:65-109) -> "
                   "g_BgmTaskLoad[bgmIdx] (song_control.c:14-20, Sd_BgmSet "
                   ":106-120) -> SD task 32..71 (sd_call.c:259-262) -> KDT "
@@ -3838,6 +3895,10 @@ def _cutscene_audio(room_name, resolver, report):
             cs_bgm = _room_bgm(room_name, resolver, report, cutscene={
                 "bgmEvent": bgmf.get("bgmEvent") or "Map_RoomBgmInit",
                 "bgmCmd": track,
+                "overlay": rec.get("overlay"),
+                "layerFlags": bgmf.get("layerFlags"),
+                "fadeSpeed": bgmf.get("fadeSpeed"),
+                "layerKnown": bgmf.get("layerKnown", True),
                 "provenance": (f"{rec.get('dms')}: the cutscene's "
                                f"effective song ({track}) — {bgmf.get('source')}"),
             })

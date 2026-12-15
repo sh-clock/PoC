@@ -1,0 +1,811 @@
+{
+ "schema": "w109-cutscene-layers-1",
+ "source": "W109-G1/G2/G3 parallel surveys (the per-cutscene contextual layer states)",
+ "cutscenes": {
+  "OPEN": {
+   "overlay": "MAP0_S00",
+   "driver": "src/maps/map0_s00/map0_s00_2.c:72 MapEvent_CutsceneOpening (FILE_ANIM_OPEN_DMS :109)",
+   "flagsAtCutscene": [
+    0
+   ],
+   "fadeSpeed": 0.1,
+   "song": "BgmCmd_Track3",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_THR.c:13-40 (MAP0_S00 branch: fadeSpeed=0.1 :21, bgmFlags=KeepAlive :22, D_800DF300[i] flag loop :26-33)",
+    "src/maps/map0_s00/header.c:48 (.bgmCmd = BgmCmd_Track3)",
+    "src/maps/map0_s00/map0_s00_2.c:72,109 (MapEvent_CutsceneOpening, FILE_ANIM_OPEN_DMS)",
+    "src/maps/map0_s00/map_events.c:13-18 (event[0] Tick, completeFlag EventFlag_1)",
+    "src/bodyprog/events/bgm_update.c:174-181 (Layer1 XOR)"
+   ],
+   "notes": "VERIFIED vs known answer. Fresh boot: all event flags clear, health full -> PLAYER health>0 and !(EventFlag_23 && !EventFlag_20) true, so the D_800DF300[1..6] loop adds nothing; bgmFlags = BgmFlag_KeepAlive only (bgm_THR.c:22). XOR adds Layer1 (caller did not pass it) -> post-XOR {Layer1|KeepAlive} -> layer bits [0]; fade 0.1. Track3 plays as the whole-BGM master fades in. Cutscene body (map0_s00_2.c:72-235) writes no Bgm_* / bgmStatusFlags. Alternative: if the player were dead the game over-ride at bgm_update.c:151-157 would force KeepAlive|Layer1 with fade 0.2 (not a first-visit case)."
+  },
+  "LOCKER": {
+   "overlay": "MAP1_S01",
+   "driver": "src/maps/map1_s01/map1_s01.c:176 func_800D7308 (chemical-on-hand-statue cutscene in the Otherworld school 1F locker room; sets EventFlag_74 at :289)",
+   "flagsAtCutscene": null,
+   "fadeSpeed": 0.1,
+   "song": "BgmCmd_Track18",
+   "midCutsceneBgmCommands": [
+    "map1_s01.c:185 g_SysWork.bgmStatusFlags |= BgmStatusFlag_ApplyMute (cutscene start) -> in Bgm_LayersUpdate (bgm_update.c:168-172) forces flagsCpy = Layer1|MuteAll -> Layer1 stripped -> full BGM mute for the duration of the cutscene"
+   ],
+   "citations": [
+    "src/maps/common/bgm/bgm_SC.c:12-38 (MAP1_S01 compiles the #else branch; mapRoomIdx!=23 -> bgmFlags = sharedData_800DCC54_1_s00[mapRoomIdx] :34; fade Q12(0.1f) :37)",
+    "src/maps/common/bgm/bgm_SC.c:10 (extern u16 sharedData_800DCC54_1_s00[42] - extern-only for this overlay)",
+    "src/maps/map1_s04/header.c:26-34 (the only in-source definition of that table - belongs to the MAP1_S04 overlay, not usable as MAP1_S01 data)",
+    "src/maps/map1_s01/header.c:46 (.bgmCmd = BgmCmd_Track18)",
+    "src/maps/map1_s01/map_events.c:124-133 (event[13]: ActivationType_Item, requiredItemId InvItemId_Chemical, mapPointIdx 12, completeFlag EventFlag_74 -> func_800D7308)",
+    "src/maps/map1_s01/map1_s01.c:176-292 (cutscene), :185 (ApplyMute), :211-212 (player warped to (-59.2, 98.9)), :289 (EventFlag_74 at end)",
+    "src/maps/common/map_util.c:167,348 (mapRoomIdx from extern u8 MAP_ROOM_IDXS[] grid - raw data for this overlay)",
+    "include/maps/map1/map1_s01.h:13-16 (grid bounds) + include/bodyprog/formats/ipd.h:19 (CHUNK_SIZE 40.0f)"
+   ],
+   "notes": "PER-ROOM DATA TABLE LAW -> null. bgm_SC.c has no #if defined(MAP1_S01) branch (only MAP1_S06 at :14); MAP1_S01 uses the generic table lookup sharedData_800DCC54_1_s00[mapRoomIdx]. Both the flag table and MAP_ROOM_IDXS are extern-only/raw in the MAP1_S01 overlay, so the room's flag word is unrecoverable from source. Player is warped to (-59.2, 98.9) (locker-room chunk (-2,2)) -> grid cell (x=2,z=4), index 2*7+4 = 18 (stride 7 = (200-(-80))/40). The mapRoomIdx==23 special case (EventFlag_71/72 -> Layers 2-8|KeepAlive, bgm_SC.c:22-31) only applies if that cell maps to room 23. Fade is unconditionally 0.1 in this branch. Note the cutscene itself force-mutes the BGM (ApplyMute) regardless of layer state, and the Layer1 XOR would be applied to whatever table word the room yields."
+  },
+  "UFO1": {
+   "overlay": "MAP1_S03",
+   "driver": "src/maps/map1_s03/map1_s03.c:1438 func_800DCDDC (FILE_ANIM_UFO1_DMS :1480; rooftop UFO sighting with Channeling Stone; sets EventFlag_456 and returns the stone at :1566-1567)",
+   "flagsAtCutscene": null,
+   "fadeSpeed": null,
+   "song": "BgmCmd_Track11",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_SU.c:34-96 (MAP1_S03 compiles the #else branch: bgmFlags = sharedData_800DCC54_1_s00[roomIdx] :40, fade 0.1 :41, room switch cases 23/38/5/11/7 :43-94)",
+    "src/maps/common/bgm/bgm_SU.c:10 (extern u16 sharedData_800DCC54_1_s00[42] - extern-only for this overlay)",
+    "src/maps/map1_s03/header.c:49 (.bgmCmd = BgmCmd_Track11)",
+    "src/maps/map1_s03/map_events.c:987-996 (event[101]: TouchAabb, requiredItemId InvItemId_ChannelingStone, mapPointIdx 83, completeFlag EventFlag_456 -> func_800DCDDC)",
+    "src/maps/map1_s03/map1_s03.c:1438-1585 (cutscene; no Bgm_*/bgmStatusFlags writes)",
+    "src/maps/map1_s03/map_points.h:583-588 (map point 83 at (-20, -13))",
+    "include/maps/map1/map1_s03.h:18-21 (grid bounds X[-160,160] Z[-80,200])"
+   ],
+   "notes": "PER-ROOM DATA TABLE LAW -> null. bgm_SU.c has no #if defined(MAP1_S03) branch (only MAP1_S05 at :14); law = sharedData_800DCC54_1_s00[roomIdx] with special cases for roomIdx 23 (needs EventFlag_MapMark_AltSchool1F_CourtyardQuestion), 38 (EventFlag_100&&!107 -> Layer1 fade 0.3), 5 (EventFlag_121 -> fade 240 + Layer4/Layer1 by EventFlag_96), 7 (EventFlag_98&&122 -> Layer1 fade 240), 11 (clears 121). Trigger spot (-20,-13) -> grid cell (3,1) index 3*7+1 = 22; the room number that cell yields is raw data (MAP1_S03's MAP_ROOM_IDXS is extern-only), so neither the table word nor which special case applies is recoverable. Default fade 0.1; special rooms give 0.3 or 240. This cutscene needs the Channeling Stone (Next Fear item) - 'first visit' here = the first time the event fires on a playthrough carrying the stone; its event-flag state at that point is savegame-dependent (roof roomIdx law dominates anyway)."
+  },
+  "HP1F03": {
+   "overlay": "MAP3_S00",
+   "driver": "src/maps/map3_s00/map3_s00_2.c:124 func_800D0CF8 (FILE_ANIM_HP1F03_DMS :152; the Kaufmann meet cutscene in the fog hospital 1F doctor's staff room; completes EventFlag_197/198 at :448-449)",
+   "flagsAtCutscene": null,
+   "fadeSpeed": 0.15,
+   "song": "BgmCmd_Track16",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_HP.c:29-65 (BgmCmd_Track16 branch: bgmFlags = sharedData_800D21E8_3_s00[mapRoomIdx] :30, fade Q12(0.15f) :25, roomIdx==1 special :35-48, rooms 17/20 generator :50-56, AltHospital2F MapMark OR :59-64)",
+    "src/maps/common/bgm/bgm_HP.c:30 (sharedData_800D21E8_3_s00 - extern-only symbol, no definition anywhere in src/)",
+    "src/maps/map3_s00/header.c:36 (.bgmCmd = BgmCmd_Track16)",
+    "src/maps/map3_s00/map_events.c:22-29 (event[2]: requiredFlag EvnetFlag_196 (sic), completeFlag EventFlag_197 -> func_800D0CF8)",
+    "src/maps/map3_s00/map3_s00_2.c:124-463 (cutscene), :150 (sets EventFlag_MapMark_FogHospital1F_StairsLocked at start - only consumed by the Track34 branch bgm_HP.c:67-72), :448-449 (197/198 at end)",
+    "src/maps/map3_s00_2.c:149 (door SFX at (94.6, 101.5)), :155 (Kaufmann spawned at (100, 100))",
+    "include/maps/map3/map3_s00.h:16-19 (grid bounds X[-40,160] Z[-80,160], stride 6)"
+   ],
+   "notes": "PER-ROOM DATA TABLE LAW -> null. Track16 branch primary law = sharedData_800D21E8_3_s00[mapRoomIdx] (extern-only). Cutscene position (Kaufmann at (100,100), door SFX (94.6,101.5)) -> grid cell (x=3,z=4) index 3*6+4 = 22; the room word is raw data. Flag facts that WOULD apply: EventFlag_197 clear at cutscene start (set by this cutscene's end, map3_s00_2.c:448); if the room were roomIdx 1 the law is explicit: !197 -> (player z > 143.2 ? Layer2|Layer3 : Layer2|Layer3|Layer4) with fade 0.15 (bgm_HP.c:35-48) -> post-XOR [0,1,2] or [0,1,2,3]; rooms 17/20 need EventFlag_M3S01_GeneratorOn (clear on first visit); the AltHospital2F MapMark OR-block (bgm_HP.c:59-64) is clear on a first fog-hospital visit. Fade is 0.15 for the whole Track16 branch."
+  },
+  "HSPTL3": {
+   "overlay": "MAP3_S04",
+   "driver": "src/maps/map3_s04/map3_s04_2.c:251 func_800D2668 (FILE_ANIM_HSPTL3_DMS :277; the Lisa-in-the-elevator/reception cutscene of the alternate hospital; Lisa spawned at (4.4, 269.9) :280)",
+   "flagsAtCutscene": null,
+   "fadeSpeed": 0.15,
+   "song": "BgmCmd_Track2",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_HU.c:56-181 (Track8/Track32 are special-cased; Track2 falls into the else branch: bgmFlags = sharedData_800D1D1C_3_s02[roomIdx] :58, fade Q12(0.15f) :59, room switch :61-181)",
+    "src/maps/common/bgm/bgm_HU.c:58 + include/maps/common/shared.h:256 (sharedData_800D1D1C_3_s02[60] - extern-only symbol, no definition in src/)",
+    "src/maps/map3_s04/header.c:38 (.bgmCmd = BgmCmd_Track2 - concrete, so Map_BgmSongChange (bgm_HU.c:15, !237 -> Track8) is never consulted; Sd_BgmSet loads Track2 directly, song_control.c:106-120)",
+    "src/maps/map3_s04/map_events.c:49-65 (event[5]: requiredFlag 292 -> FMV, completes 293; event[6]: requiredFlag 293, completeFlag 294 -> func_800D2668)",
+    "src/maps/map3_s04/map3_s04_2.c:251-485 (cutscene; no Bgm_*/bgmStatusFlags writes), :296 (cutscene light at (58.34, -1.93, 141.8))",
+    "include/maps/map3/map3_s04.h:16-19 (grid bounds X[-160,160] Z[-160,160], stride 8)"
+   ],
+   "notes": "PER-ROOM DATA TABLE LAW -> null. The else-branch law = sharedData_800D1D1C_3_s02[roomIdx] (extern-only) + special rooms: 23/26/38/45 -> 0x1E unless EventFlag_285/286 (bgm_HU.c:63-75); 5/25/37 -> 0x1FE / 0x13E by 285/286 (:77-95); 4 -> Layer1 if the ExaminationRoomKey removal fails (:97-101); the long list 6,7,10..15,21,22,24,27..32,34..36,39..44,46,47 just sets EventFlag_286 (:103-132); 3 with Track31 gives flag chains (293/298/299/294) (:134-168) but with Track2 room 3 is forced Layer1|MuteAll (:169-172); 58 -> Layer1 if !EventFlag_260 (:175-180). Cutscene area ~(56,143) -> grid cell (5,7) index 47; room word is raw data (MAP3_S04's MAP_ROOM_IDXS extern-only). At cutscene start EventFlag_293 is set (arrival FMV done) and 294 clear (this cutscene completes it). fadeSpeed is 0.15 in every sub-case reachable with Track2."
+  },
+  "HSPTL2": {
+   "overlay": "MAP3_S06",
+   "driver": "src/maps/map3_s06/map3_s06_2.c func_800D0C14 (FILE_ANIM_HSPTL2_DMS @:145; Harry wakes up, Dahlia appears)",
+   "flagsAtCutscene": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "keepAlive": true,
+   "muteAll": false,
+   "fadeSpeed": 240.0,
+   "song": "Track25",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map3_s06/map3_s06_2.c:135-160 (case 0: HSPTL2 DMS load, no flag set at start), :309 (set 297 mid), :377 (set 295 at the cutscene's END)",
+    "src/maps/map3_s06/map_events.c:52-58 (event [4]: no requiredFlag -> func_800D0C14 fires immediately on map entry; completeFlag 295)",
+    "src/maps/common/bgm/bgm_HP.c:86-98 (Track25: !295 -> Layer2..8|KeepAlive fade Q12(240) @:87-92; 295 -> Layer1|KeepAlive|MuteAll fade 0.2 @:93-97)",
+    "src/maps/common/bgm/bgm_HP.c:13-16 (Map_BgmSongChange: !295 -> Bgm_SongChange(Track25)) + src/bodyprog/sound/song_control.c:139-143 (bgmCmd UpdateTrack -> Bgm_Update(true) on entry -> Map_BgmSongChange) + src/maps/map3_s06/header.c:37-38 (.bgmEvent=Map_RoomBgmInit, .bgmCmd=UpdateTrack)",
+    "src/bodyprog/events/bgm_update.c:174-181 (Layer1 XOR)"
+   ],
+   "notes": "CROSS-CHECK RECORD (independent value for consistency with the other agent). At the cutscene start 295=0 (295 is set only by this cutscene's END @map3_s06_2.c:377) -> Track25 !295 branch: Layer2|3|4|5|6|7|8|KeepAlive, fade 240 -> +Layer1 = all 8 slots + KeepAlive. Track25 has no mapRoomIdx dependence (no per-room data table needed - bgm_HP.c:86-98 switches only on flag 295). AFTER the cutscene: 295 set -> Layer1|KeepAlive|MuteAll fade 0.2 -> post-XOR [] + MuteAll + KeepAlive (music stops). No Bgm_* command during the cutscene; 297 (set mid @:309) is not read by the Track25 branch."
+  },
+  "AQRM": {
+   "overlay": "MAP4_S01",
+   "driver": "src/maps/map4_s01/map4_s01_2.c:673 func_800D2F74 (FILE_ANIM_AQRM_DMS :691; the altar / 'other church' cutscene in the antique-shop back room ~(20,60); completes EventFlag_305 at :767)",
+   "flagsAtCutscene": null,
+   "fadeSpeed": null,
+   "song": "BgmCmd_Track24",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_ER.c:44-205 (Map_BgmLayersUpdate switch on mapRoomIdx; rooms 10/12/13 = :69-96; default = Layers2-8 :199-201)",
+    "src/maps/map4_s01/header.c:40 (.bgmCmd = BgmCmd_Track24)",
+    "src/maps/map4_s01/map_events.c:107-124 (event[12]: LoadRoom into the back room, completes 304; event[13]: requiredFlag 304, completeFlag 305 -> func_800D2F74)",
+    "src/maps/map4_s01/map4_s01_2.c:673-785 (cutscene; no Bgm_*/bgmStatusFlags writes), :767 (EventFlag_305)",
+    "src/maps/map4_s01_2.c:868 (EventFlag_312 set by func_800D3420, the cabinet/dark-flip event), :639 (EventFlag_303 set at end of the Cybil cutscene)",
+    "src/maps/common/map_util.c:167,348 (mapRoomIdx from extern u8 MAP_ROOM_IDXS[] - raw data for this overlay)",
+    "include/maps/map4/map4_s01.h:28-31 (grid X[-200,200] Z[0,120], stride 3)"
+   ],
+   "notes": "ROOM-SWITCH LAW, ROOM UNRESOLVABLE (extern MAP_ROOM_IDXS) -> null. bgm_ER.c keys everything on mapRoomIdx. Strong circumstantial evidence that the antique-shop rooms are 10/12/13: those are the only rooms whose law consults EventFlag_312/303/311 (bgm_ER.c:75-95), and those flags are set exclusively by this overlay's shop story (map4_s01_2.c:450, 868, 639; no other map in src/maps references them). IF the altar-room roomIdx is in {10,12,13}: at AQRM time (natural first-visit path) 312 CLEAR (cabinet event runs later), 303+311 SET (Cybil talk done) -> bgmFlags = Layer4, fade 0.25 (bgm_ER.c:92-95) -> post-XOR [0,3]. The back room sits at ~(20,60) (map_points.h [1] :8-11, SQSU light at map4_s01_2.c:1176-1178) = grid cell (5,1) index 16; the shop-main-room cell (182,61) = (9,1) index 28 - both cells' room numbers are raw data. If the room instead hits e.g. case 4 (flashlight rooms) or the default, the word differs; default case = Layer2..8 fade 0.1 -> post-XOR [0..7]."
+  },
+  "AQSH1": {
+   "overlay": "MAP4_S01",
+   "driver": "src/maps/map4_s01/map4_s01_2.c:349 func_800D2408 (FILE_ANIM_AQSH1_DMS :376; the Cybil conversation cutscene in the antique-shop main room ~(182,61); Cybil spawned at (183,61) :425)",
+   "flagsAtCutscene": null,
+   "fadeSpeed": null,
+   "song": "BgmCmd_Track24",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_ER.c:69-96 (rooms 10/12/13 law: 312 -> Layer3|Layer4; else !303 -> (311 ? Layer2 fade 0.125 : Layer1|MuteAll fade 240); else -> Layer4; base fade 0.25 :72)",
+    "src/maps/map4_s01/header.c:40 (.bgmCmd = BgmCmd_Track24)",
+    "src/maps/map4_s01/map_events.c:75-89 (event[8]: entering the shop completes 302; event[9]: requiredFlag 302, completeFlag 303 -> func_800D2408)",
+    "src/maps/map4_s01/map4_s01_2.c:349-672 (cutscene; no Bgm_*/bgmStatusFlags writes), :450 (Savegame_EventFlagSet(EventFlag_311) mid-cutscene at step 12), :639 (EventFlag_303 at end)",
+    "src/maps/map4_s01/map4_s01_2.c:425 (Cybil spawn (183,0,61)) + map4_s01/map_points.h:2-14 (shop points around (182,61))",
+    "src/maps/common/map_util.c:167,348 (mapRoomIdx from extern MAP_ROOM_IDXS)"
+   ],
+   "notes": "ROOM-SWITCH LAW, ROOM UNRESOLVABLE -> null. Same extern MAP_ROOM_IDXS blocker as AQRM (shop-main-room cell (9,1) index 28). IF the main-shop roomIdx is in {10,12,13}: at cutscene start (fresh visit) 312/303/311 all CLEAR -> bgmFlags = Layer1|MuteAll, fade Q12(240.0f) (bgm_ER.c:87-90) -> post-XOR MuteAll only (no layer bits) = BGM silent; mid-cutscene 311 is set (map4_s01_2.c:450) so from that step the law yields Layer2 with fade 0.125 -> post-XOR [0,1]. If the room is not in {10,12,13} (e.g. case 11 -> Layer1|MuteAll fade 0.1, or the default -> Layers2-8 fade 0.1 -> [0..7]) the result differs. Track24 itself has no special-casing in bgm_ER.c (only Track34/Track7/Track23 branches exist at :142, :108, :173)."
+  },
+  "SQSU": {
+   "overlay": "MAP4_S01",
+   "driver": "src/maps/map4_s01/map4_s01_2.c:1140 func_800D4410 (FILE_ANIM_SQSU_DMS :1164; the 'Was that another dream?' wake-up cutscene in the antique-shop back room after returning from the hospital; completes EventFlag_309 at :1258)",
+   "flagsAtCutscene": null,
+   "fadeSpeed": null,
+   "song": "BgmCmd_Track24",
+   "midCutsceneBgmCommands": [
+    "map4_s01_2.c:1185 WorldEnv_PresetsSet(14,14) (visual dark-world preset at cutscene start; not a Bgm_ command, listed for completeness)",
+    "map4_s01_2.c:1263 WorldEnv_PresetsSet(7,4) (world env restored at cutscene end)"
+   ],
+   "citations": [
+    "src/maps/common/bgm/bgm_ER.c:69-96 (rooms 10/12/13 law, same as AQSH1/AQRM)",
+    "src/maps/map4_s01/header.c:40 (.bgmCmd = BgmCmd_Track24)",
+    "src/maps/map4_s01/map_events.c:163-180 (event[17]: func_800D3420 cabinet/dark-flip, completes 306 and sets 312 at map4_s01_2.c:868; event[18]: requiredFlag 306 -> LoadOverlay MAP4_S04 (hospital); event[19]: requiredFlag 308, completeFlag 309 -> func_800D4410)",
+    "src/maps/map4_s04/map_events.c:13-20 (event[1]: requiredFlag 338 -> LoadOverlay MAP4_S01, completes 308 - the return trip that gates SQSU)",
+    "src/maps/map4_s01/map4_s01_2.c:1140-1285 (cutscene; no Bgm_*/bgmStatusFlags writes), :1258 (EventFlag_309)",
+    "src/maps/common/map_util.c:167,348 (mapRoomIdx from extern MAP_ROOM_IDXS)"
+   ],
+   "notes": "ROOM-SWITCH LAW, ROOM UNRESOLVABLE -> null. Natural first-visit order: AQSH1 (303/311) -> cabinet/dark-flip func_800D3420 (312, 306, map4_s01_2.c:868) -> MAP4_S04 (HSPTL4 sets 338) -> return to MAP4_S01 (308) -> SQSU. At SQSU start all of 303/311/312 are SET. IF the back-room roomIdx is in {10,12,13}: 312 set -> bgmFlags = Layer3|Layer4, fade 0.25 (bgm_ER.c:75-78) -> post-XOR [0,2,3]. Same extern-table caveat as AQRM/AQSH1; default case would be Layers2-8 fade 0.1 -> [0..7]."
+  },
+  "HSPTL4": {
+   "overlay": "MAP4_S04",
+   "driver": "src/maps/map4_s04/map4_s04_2.c:179 func_800D1910 (FILE_ANIM_HSPTL4_DMS :304; 'Where am I?... Then I'm in the hospital.' - Harry wakes up with Lisa; completes EventFlag_338 at :417)",
+   "flagsAtCutscene": [],
+   "fadeSpeed": 0.15,
+   "song": "BgmCmd_Track32",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_HU.c:36-55 (BgmCmd_Track32 branch: fade Q12(0.15f) :38; !EventFlag_338 -> bgmFlags = 1 (Layer1) :53; 338&&!340&&!339 -> 0xE :42-49)",
+    "src/maps/map4_s04/header.c:35 (.bgmCmd = BgmCmd_Track32 - concrete, so g_GameWork.bgmIdx == Track32 via Sd_BgmSet, song_control.c:106-120)",
+    "src/maps/map4_s04/map_events.c:5-11 (event[0]: requiredFlag 337 (set by the antique-shop collapse chain, map4_s01/map_events.c:163-172), completeFlag 338 -> func_800D1910)",
+    "src/maps/map4_s04/map4_s04_2.c:179-440 (cutscene; no Bgm_*/bgmStatusFlags writes), :417 (Savegame_EventFlagSet(EventFlag_338) at end - the only setter)",
+    "src/bodyprog/events/bgm_update.c:174-181 (Layer1 XOR: caller passes Layer1 -> stripped)"
+   ],
+   "notes": "FULLY EVALUATED (Track32 branch ignores roomIdx). On the first visit EventFlag_338 is CLEAR (it is set at the END of this very cutscene, map4_s04_2.c:417) and 339/340 are also clear -> bgmFlags = BgmFlag_Layer1 (bgm_HU.c:53). Layer1 XOR: the caller PASSES Layer1 -> it is STRIPPED -> post-XOR = {} (no layer bits) -> every layer volume, including the master Layer1/whole-BGM channel, fades out at 0.15 - the wake-up scene plays over fading-out/silent Track32. After the cutscene 338 is set -> the following frames switch the law to Layer3 (bgmFlags=4, :41) -> post-XOR [0,2] (music fades in)."
+  },
+  "HSPTL5": {
+   "overlay": "MAP4_S04",
+   "driver": "src/maps/map4_s04/map4_s04_2.c:442 func_800D23E4 (FILE_ANIM_HSPTL5_DMS :460; the second Lisa conversation in the alternate hospital; completes EventFlag_340 at :637)",
+   "flagsAtCutscene": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fadeSpeed": 0.15,
+   "song": "BgmCmd_Track32",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_HU.c:36-55 (Track32 branch: 338 set -> bgmFlags=4 (:41); !340 -> 2 (:42-44); 339 set -> 0xE (:45-49); fade 0.15 :38)",
+    "src/maps/map4_s04/map_events.c:74-83 (event[8]: LoadRoom at mapPoint 1 completes EventFlag_339 - entering the doctor's room), :21-28 (event[2]: requiredFlag 339, completeFlag 340 -> func_800D23E4)",
+    "src/maps/map4_s04/map4_s04_2.c:442-696 (cutscene; no Bgm_*/bgmStatusFlags writes), :637 (Savegame_EventFlagSet(EventFlag_340) at end - the only setter)",
+    "src/maps/map4_s04/map4_s04_2.c:417 (338 set by HSPTL4's end)",
+    "src/bodyprog/events/bgm_update.c:174-181 (Layer1 XOR: no Layer1 passed -> ADDED)"
+   ],
+   "notes": "FULLY EVALUATED (Track32 branch ignores roomIdx). On the natural first-visit path at HSPTL5 start: 338 SET (by HSPTL4), 339 SET (requiredFlag, set by entering the doctor's room, event[8]), 340 CLEAR (set at this cutscene's end, map4_s04_2.c:637) -> bgmFlags = 0xE = Layer2|Layer3|Layer4 (bgm_HU.c:45-49). XOR: Layer1 not passed -> ADDED -> post-XOR bits [0,1,2,3] -> Track32's Layer1(master)+Layers2-4 on, fade 0.15. Alternatives: before 338 exists the law is Layer1-only -> post-XOR [] (see HSPTL4); after 340 is set (later revisits) the law is Layer3 only -> post-XOR [0,2]."
+  },
+  "UFO2": {
+   "overlay": "MAP4_S05",
+   "driver": "src/maps/map4_s05/map4_s05.c:316 func_800D6BC0 (FILE_ANIM_UFO2_DMS :361; the lakeside UFO sighting with the Channeling Stone; completes EventFlag_457 at :470)",
+   "flagsAtCutscene": null,
+   "fadeSpeed": null,
+   "song": "BgmCmd_Track13",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_SPU.c:18-82 (BgmCmd_Track13 branch: room 15 -> Layer3 (:24-26), room 16 -> Layer2|Layer3 (:28-30), room 14 -> EventFlag_352/350/348 chains (:32-77), default -> bgmFlags = BgmFlag_Layer1 (:79-81))",
+    "src/maps/map4_s05/header.c:36 (.bgmCmd = BgmCmd_Track13)",
+    "src/maps/map4_s05/map_events.c:142-151 (event[16]: TouchAabb, requiredItemId InvItemId_ChannelingStone, mapPointIdx 17, completeFlag EventFlag_457 -> func_800D6BC0)",
+    "src/maps/map4_s05/map_points.h:118-123 (map point 17 at (144, -18))",
+    "src/maps/common/map_util.c:190-227 (MAP4_S05 is in the special Map_RoomIdxGet branch: res = sharedData_800ED430_2_s02[(xIdx*3)+yIdx]) + include/maps/common/shared.h:260 (extern u8 sharedData_800ED430_2_s02[] - extern-only)",
+    "src/maps/map4_s05/map4_s05.c:316-487 (cutscene; no Bgm_*/bgmStatusFlags writes)"
+   ],
+   "notes": "PER-ROOM DATA TABLE LAW -> null. Track13 branch switches on mapRoomIdx; the trigger spot (144,-18) resolves through map_util.c:190-227 to sharedData_800ED430_2_s02[(0*3)+0] (xIdx=0: none of the three x-ranges match x=144; yIdx=0 because posX+40=184 is outside [-120,120]) - an extern-only table, so the room number is unrecoverable. IF that cell is NOT one of rooms 14/15/16, the default gives bgmFlags = BgmFlag_Layer1, fade 0.1 (bgm_SPU.c:16,79-81) -> post-XOR {} (Layer1 stripped - BGM fades to silence); room 15 -> Layer3 -> [0,2]; room 16 -> Layer2|3 -> [0,1,2]; room 14 has the EventFlag_348/350/352 + NPC-health branches (fade 1.0 / 0.125 / 10). Like UFO1, this needs the Channeling Stone (Next Fear), so 'first visit' = first firing of the event with the stone in hand."
+  },
+  "UFO3": {
+   "overlay": "MAP5_S01",
+   "driver": "src/maps/map5_s01/map5_s01.c:788 func_800EC42C (FILE_ANIM_UFO3_DMS :831; the final UFO event with the Channeling Stone; completes EventFlag_458 at :1029)",
+   "flagsAtCutscene": null,
+   "fadeSpeed": 0.2,
+   "song": "BgmCmd_Track7",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/common/bgm/bgm_RSR.c:8-90 (bgmFlags = D_800EFC80[g_SavegamePtr->mapRoomIdx] :19 - extern-only table; fade Q12(0.2f) :89; also computes a positional Layer5 volume limit :17-88)",
+    "src/maps/map5_s01/header.c:40 (.bgmCmd = BgmCmd_Track7)",
+    "src/maps/map5_s01/map_events.c:383-391 (event[42]: TouchAabb, requiredItemId InvItemId_ChannelingStone, mapPointIdx 39, completeFlag EventFlag_458 -> func_800EC42C)",
+    "src/maps/map5_s01/map_points.h:270-275 (map point 39 at (-160, -16))",
+    "src/maps/common/map_util.c:269-293 (MAP5_S01 uses its own branch: res = sharedData_800ED430_2_s02[(xIdx*3)+yIdx] - extern-only)",
+    "src/maps/map5_s01/map5_s01.c:788-1135 (cutscene; no Bgm_*/bgmStatusFlags writes - the BgmStatusFlag_Pause writes at :726-757 belong to func_800EBF70, a different cutscene in this file)"
+   ],
+   "notes": "PER-ROOM DATA TABLE LAW -> null. bgm_RSR.c has no #if overlay branches and no room switch - the entire law is D_800EFC80[mapRoomIdx] (extern-only, no definition anywhere in src/). fadeSpeed is unconditionally Q12(0.2f); the per-frame Layer5 limit (g_BgmRSR_LayerLimits0.limits[4]) is modulated by the player's position (:21-88), which does not affect the flag word. Trigger spot (-160,-16). Like the other UFO records, requires the Channeling Stone (Next Fear item)."
+  },
+  "CAFE": {
+   "overlay": "MAP0_S01",
+   "driverFunction": "MapEvent_CafeCutscene (src/maps/map0_s01/map0_s01_events.c:140)",
+   "flagsAtCutscene": [
+    0,
+    1
+   ],
+   "callerFlags": "BgmFlag_Layer2 (Layer1 added by XOR)",
+   "fadeSpeed": "Q12(240.0f)",
+   "song": "Track9",
+   "midCutsceneBgmCommands": [
+    "Bgm_CrossfadeToTrack(BgmCmd_Track9) at case 1 - src/maps/map0_s01/map0_s01_events.c:185"
+   ],
+   "citations": [
+    "src/maps/map0_s01/map_events.c:33-40 (event[2] FMV sets EventFlag_M0S01_FmvStarted)",
+    "src/maps/map0_s01/map_events.c:42-49 (event[3]: requiredFlag FmvStarted -> MapEvent_CafeCutscene)",
+    "src/maps/map0_s01/map0_s01_events.c:174 (FILE_ANIM_CAFE_DMS)",
+    "src/maps/map0_s01/map0_s01_events.c:461 (EventFlag_49 set only at cutscene END -> FALSE during)",
+    "src/maps/common/bgm/bgm_THR.c:110-160 (Map_BgmLayersUpdate for MAP0_S01)",
+    "src/maps/common/bgm/bgm_THR.c:117 (EventFlag_146=FALSE; set later by map2_s00 CutsceneExitCafe - src/maps/map2_s00/map_events.c:421-428)",
+    "src/maps/common/bgm/bgm_THR.c:120-133 (!(AirScreamerDied||49) branch, FmvStarted && bgmIdx==Track9 -> bgmFlags=BgmFlag_Layer2, fade Q12(240.0f))"
+   ],
+   "notes": "VERIFIED TEMPLATE re-verified: FmvStarted TRUE (FMV event precedes, map_events.c:33-40), EventFlag_49 FALSE during the cutscene (set at end, events.c:461), AirScreamerDied FALSE, EventFlag_146 FALSE. Map_BgmSongChange picked Track9 on map load (bgm_THR.c:91-100, !AirScreamerDied && !49), so the case-1 crossfade is a no-op (Sd_ActiveBgmCheck false). Result: caller passes Layer2 -> XOR adds Layer1 -> bits [0,1] at fade 240 (instant)."
+  },
+  "CAFE2": {
+   "overlay": "MAP0_S01",
+   "driverFunction": "MapEvent_MapItemTake (src/maps/map0_s01/map0_s01_events.c:776)",
+   "flagsAtCutscene": [],
+   "callerFlags": "BgmFlag_Layer1 (stripped by XOR -> all layers off, master fades out)",
+   "fadeSpeed": "Q12(0.333f)",
+   "song": "Track9",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map0_s01/map_events.c:125-133 (event[12]: mapPointIdx 3 -> MapEvent_MapItemTake, no requiredFlag)",
+    "src/maps/map0_s01/map0_s01_events.c:825 (FILE_ANIM_CAFE2_DMS)",
+    "src/maps/map0_s01/map0_s01_events.c:461 (EventFlag_49 set at end of CAFE which always precedes)",
+    "src/maps/map0_s01/map_events.c:51-59 (event[4] AirScreamerIntro requires PickedUpKnifeAndMap, i.e. AFTER the map take -> EventFlag_47 still FALSE)",
+    "src/maps/map0_s01/map0_s01_events.c:727 (EventFlag_47 set inside AirScreamerIntroCutscene - later)",
+    "src/maps/common/bgm/bgm_THR.c:117 (146 FALSE), :120 (49 TRUE -> first branch skipped), :136 (47 FALSE -> skipped), :149-151 (else -> bgmFlags=BgmFlag_Layer1)",
+    "src/maps/common/bgm/bgm_THR.c:115 (fadeSpeed Q12(0.333f) default)"
+   ],
+   "notes": "CAFE always precedes CAFE2 (CAFE auto-triggers on Tick right after the FMV; player cannot take the map first). At the map-pickup cutscene: FmvStarted T, 49 T, AirScreamerDied F, 47 F, 146 F -> bgm_THR.c else-branch Layer1 -> XOR strips -> empty set: whole BGM (already silent since CAFE ended) stays off at fade 0.333. Song slot still Track9 (no crossfade since CAFE). Alternative (impossible on a fresh run): if 49 were FALSE the first branch would give [0,1] at 240."
+  },
+  "CHRC": {
+   "overlay": "MAP2_S01",
+   "driverFunction": "func_800CED88 (src/maps/map2_s01/map2_s01_2.c:197)",
+   "flagsAtCutscene": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "callerFlags": "BgmFlag_Layer2..Layer8 (Layer1 added by XOR)",
+   "fadeSpeed": "Q12(240.0f)",
+   "song": "Track27",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map2_s01/map_events.h:12-17 (event[1] FMV sets EventFlag_181)",
+    "src/maps/map2_s01/map_events.h:18-25 (event[2]: requiredFlag 181 -> func_800CED88, completeFlag 179)",
+    "src/maps/map2_s01/map2_s01_2.c:220 (FILE_ANIM_CHRC_DMS)",
+    "src/maps/map2_s01/map2_s01_2.c:236 (EventFlag_182 set at case 0, first cutscene frame)",
+    "src/maps/map2_s01/header.c:38 (.bgmCmd = BgmCmd_Track27; no LoadRoom events with mapIdx in map_events.h -> song stays Track27)",
+    "src/maps/common/bgm/bgm_ER.c:53-59 (mapRoomIdx case 1: EventFlag_182 TRUE -> Layer2|3|4|5|6|7|8, fade Q12(240.0f) at :56)"
+   ],
+   "notes": "Dahlia-at-the-church cutscene. EventFlag_182 is set by the cutscene itself at case 0 (map2_s01_2.c:236) BEFORE any audio-relevant state, so from frame 1 the law is the 182-TRUE arm. mapRoomIdx==1 (the church interior) is inferred: bgm_ER.c:57 case 1 is the ONLY consumer of EventFlag_182 and map2_s01_2.c:236 is its only setter; MAP_ROOM_IDXS for the generic room grid is an extern-only table (configs/USA/maps/sym.map2_s01.txt:97, size 0x1E - bytes not in source), but the 182 coupling pins the church room to case 1. Before the cutscene (182 FALSE) the same room law gives Layer1|MuteAll (silence); the cutscene switches it to full BGM instantly."
+  },
+  "DWSTWY": {
+   "overlay": "MAP3_S02",
+   "driverFunction": "func_800D0608 (src/maps/map3_s02/map3_s02_2.c:181)",
+   "flagsAtCutscene": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "callerFlags": "0xFE = BgmFlag_Layer2..Layer8 (Layer1 added by XOR)",
+   "fadeSpeed": "Q12(240.0f)",
+   "song": "Track8",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map3_s02/map_events.h:3-6 (event[0]: Tick, completeFlag 237 -> func_800D0608 - fires on first map entry)",
+    "src/maps/map3_s02/map3_s02_2.c:317 (FILE_ANIM_DWSTWY_DMS)",
+    "src/maps/map3_s02/map3_s02_2.c:367 (EventFlag_237 set at cutscene END -> FALSE during)",
+    "src/maps/map3_s02/header.c:37 (.bgmCmd = BgmCmd_UpdateTrack -> song chosen by Map_BgmSongChange)",
+    "src/maps/common/bgm/bgm_HU.c:13-16 (Map_BgmSongChange: !237 -> Bgm_SongChange(Track8))",
+    "src/maps/common/bgm/bgm_HU.c:31-35 (bgmIdx==Track8 -> fadeSpeed Q12(240.0f), bgmFlags=0xFE)"
+   ],
+   "notes": "Alessa drawbridge-way cutscene, triggers on Tick immediately at first entry of MAP3_S02. EventFlag_237 is set only at the cutscene's end (map3_s02_2.c:367), so during playback bgmIdx==Track8 and the Track8 arm applies regardless of room. 0xFE passes no Layer1 -> XOR adds it -> all 8 bits at instant fade. No Bgm_* calls anywhere in map3_s02_2.c."
+  },
+  "UFO5": {
+   "overlay": "MAP6_S02",
+   "driverFunction": "func_800CFC34 (src/maps/map6_s02/map6_s02_2.c:376)",
+   "flagsAtCutscene": [],
+   "callerFlags": "BgmFlag_Layer1|BgmFlag_KeepAlive (Layer1 stripped by XOR -> all layers fade out, song kept alive)",
+   "fadeSpeed": "Q12(0.2f)",
+   "song": "Track21",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map6_s02/map_events.c:84-92 (event[9]: TouchAabb + Item(InvItemId_ChannelingStone) at mapPoint 8 -> func_800CFC34)",
+    "src/maps/map6_s02/map6_s02_2.c:424 (FILE_ANIM_UFO5_DMS)",
+    "src/maps/map6_s02/map6_s02_2.c:416-420 (EventFlag_469 set only if 456&&457&&458&&459 - all extra-ending clears; FALSE on fresh run)",
+    "src/maps/map6_s02/map6_s02_2.c:435 (EventFlag_417 set at case 0, first cutscene frame)",
+    "src/maps/map6_s02/map6_s02_2.c:547 (EventFlag_460 set at cutscene END -> FALSE during)",
+    "src/maps/map6_s02/header.c:37 (.bgmCmd = BgmCmd_Track21; the lighthouse LoadRoom events carry no mapIdx -> song stays Track21)",
+    "src/maps/common/bgm/bgm_RSU.c:91-104 (Track21 case), :94-103 (!469 -> Layer2..8|KeepAlive; 417 && !460 -> BgmFlag_Layer1|BgmFlag_KeepAlive at :101)",
+    "src/maps/common/bgm/bgm_RSU.c:18 (fadeSpeed Q12(0.2f))"
+   ],
+   "notes": "UFO-abduction cutscene on the lighthouse deck; player-dependent trigger (needs ChannelingStone item used at mapPoint 8). 417 is set at case 0 (first frame) so the nested 417&&!460 arm is active from frame 1: caller passes Layer1 -> stripped -> empty layer set, BGM fades out at 0.2 while KeepAlive holds the track. Player-dependent alternative: with 469 TRUE (NG+ all clears) bgmFlags stays Layer1|KeepAlive|MuteAll (bgm_RSU.c:92) - identical post-XOR result []. The Track41 crossfade (map6_s02_2.c:620, func_800D0500) requires 469 and the Track5 crossfade (:1797, func_800D32D0) requires EventFlag_588 (endgame flag) - neither runs on a first visit, so the song is still Track21."
+  },
+  "RSU": {
+   "overlay": "MAP6_S00",
+   "driverFunction": "func_800EB11C (src/maps/map6_s00/map6_s00.c:101)",
+   "flagsAtCutscene": [
+    0,
+    1,
+    2
+   ],
+   "callerFlags": "BgmFlag_Layer2|BgmFlag_Layer3 (Layer1 added by XOR)",
+   "fadeSpeed": "Q12(0.2f)",
+   "song": "Track20",
+   "midCutsceneBgmCommands": [
+    "Savegame_EventFlagSet(EventFlag_402) at case 10 - src/maps/map6_s00/map6_s00.c:235 (not a Bgm_* call, but flips the layer law mid-cutscene)"
+   ],
+   "citations": [
+    "src/maps/map6_s00/map_events.c:31-38 (event[3]: Tick, completeFlag 402 -> func_800EB11C; fires on first map entry)",
+    "src/maps/map6_s00/map6_s00.c:170 (FILE_ANIM_RSU_DMS)",
+    "src/maps/map6_s00/header.c:36 (.bgmCmd = BgmCmd_Track20)",
+    "src/maps/common/bgm/bgm_RSU.c:106-124 (Track20/default case)",
+    "src/maps/common/bgm/bgm_RSU.c:108 (EventFlag_410 FALSE - lighthouse flag, set later in map6_s02), :116 (402 FALSE at cutscene start), :120-123 (else -> BgmFlag_Layer2|BgmFlag_Layer3), :18 (fade Q12(0.2f))"
+   ],
+   "notes": "Arrival-at-the-resort cutscene (first entry of MAP6_S00). At the start 410 and 402 are both FALSE -> deterministic [0,1,2] at fade 0.2. MID-CUTSCENE (case 10, map6_s00.c:235) the driver sets EventFlag_402; from then on the law is bgmFlags = sharedData_800EFD34_6_s00[mapRoomIdx] (bgm_RSU.c:116-119) - an extern-only per-room DATA table (bytes not in source, symbol listed in configs/USA/maps/sym.map6_s00.txt) -> flagsAtCutscene for the post-case-10 portion is NOT derivable from source (null). The pre-402 entry state [0,1,2] is the answer for the moment the cutscene starts."
+  },
+  "PARK": {
+   "overlay": "MAP6_S04",
+   "driverFunction": "func_800E1D50 (src/maps/map6_s04/map6_s04_2.c:1924)",
+   "flagsAtCutscene": [],
+   "callerFlags": "BgmFlag_Layer1|BgmFlag_KeepAlive|BgmFlag_MuteAll (Layer1 stripped by XOR -> instant all-off)",
+   "fadeSpeed": "Q12(240.0f)",
+   "song": "Track39",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map6_s04/map_events.c:13-35 (events[1]/[2]: TouchObbFacing+Button at mapPoints 9/10, SysState_LoadRoom, .mapIdx = MapIdx_MAP7_S00(=39), completeFlag 440 - the ONLY setters of 440)",
+    "src/maps/map6_s04/map_events.c:44-51 (event[4]: requiredFlag 440 -> func_800E1D50 = PARK)",
+    "src/bodyprog/events/game_sys_states.c:636 (LoadRoom passes .mapIdx to Bgm_SongChange -> bgmCmd=39=Track39; enum values: include/bodyprog/map/map.h:65, include/bodyprog/events/bgm_update.h:106)",
+    "src/bodyprog/game_boot/game_boot.c:168 + src/bodyprog/sound/song_control.c:106-120 (load screen waits for the switch; g_GameWork.bgmIdx becomes 39 BEFORE the Tick cutscene can fire)",
+    "src/maps/map6_s04/map6_s04_2.c:1954 (FILE_ANIM_PARK_DMS), :1966 (Chara_MonsterCybil loaded), :1995-1997 (Cybil spawn (26.5,108.5) + 441 at end)",
+    "src/maps/common/bgm/bgm_APU.c:49-135 (Track39 case), :53 (445 FALSE - set later at map6_s04_2.c:2288), :104 (443 FALSE - set later at map6_s04_2.c:2109), :121-132 (else->else: fadeSpeed Q12(240.0f), 461 FALSE -> BgmFlag_Layer1|KeepAlive|MuteAll)",
+    "src/maps/map6_s04/map_points.h:48-52 (mapPoint 7 = (22.6,96.6) - LoadRoom spawn), :58-71 (mapPoints 9/10 = gate)",
+    "src/maps/common/map_util.c:112-114 (posZ>80 -> roomIdx 5 at the spawn)"
+   ],
+   "notes": "PREMISE CORRECTION: the parent table said Track37, but the PARK cutscene cannot run before the inner-park gate: its requiredFlag 440 is set only by the gate room transition (map_events.c:13-35), and that LoadRoom calls Bgm_SongChange(39) (game_sys_states.c:636) switching the song from the map default Track37 (header.c:47) to Track39 during the load screen. RoomIdx at the gate spawn (22.6,96.6) is 5 (z>80), but the Track39 arm ignores roomIdx. Flags 445/443/461 are all FALSE (they are set by later chain events: map6_s04_2.c:2288/2109/2034) -> Layer1|KeepAlive|MuteAll at instant fade -> post-XOR empty set: the possessed-Cybil park cutscene plays with BGM fully muted."
+  },
+  "AMUSE1": {
+   "overlay": "MAP6_S04",
+   "driverFunction": "func_800E3244 (src/maps/map6_s04/map6_s04_2.c:2427)",
+   "flagsAtCutscene": [
+    0
+   ],
+   "callerFlags": "BgmFlag_KeepAlive (Layer1 added by XOR -> master on, all other layers off)",
+   "fadeSpeed": "Q12(0.2f)",
+   "song": "Track39",
+   "midCutsceneBgmCommands": [
+    "Savegame_EventFlagSet(EventFlag_462) at case 6 - src/maps/map6_s04/map6_s04_2.c:2513 (not a Bgm_* call; flips the layer law mid-cutscene: 462 TRUE -> Layer5|KeepAlive -> [0,4] at Q12(0.2f))"
+   ],
+   "citations": [
+    "src/maps/map6_s04/map_events.c:102-109 (event[11]: requiredFlag 448 -> func_800E3244, completeFlag 449)",
+    "src/bodyprog/items/item_screens_2.c:1174-1187 (448 set by using UnknownLiquid/Aglaophotis on MonsterCybil in MAP6_S04)",
+    "src/maps/map6_s04/map6_s04_2.c:2467 (FILE_ANIM_AMUSE1_DMS)",
+    "src/maps/map6_s04/map6_s04_2.c:2288 (EventFlag_445 set earlier by func_800E2950 during the Cybil fight chain -> TRUE)",
+    "src/maps/common/bgm/bgm_APU.c:53 (445 TRUE), :55 (448 TRUE), :57-63 (462 FALSE at start -> bgmFlags = BgmFlag_KeepAlive), :27 (fadeSpeed Q12(0.2f))"
+   ],
+   "notes": "Parasite-burst cutscene (Aglaophotis used on possessed Cybil). PREMISE CORRECTION: song is Track39, not Track37 - the gate room transition already switched to Track39 (see PARK record) and nothing crossfades before AMUSE1. Entry state [0] (master on, other layers off) at 0.2; mid-cutscene at case 6 (line 2513) 462 is set -> Layer5|KeepAlive -> [0,4] at 0.2 for the rest of the cutscene. Player-dependent: the 448 path itself IS the good/first-visit path; on the bad path (killing Cybil) AMUSE1 never runs (the CybilDeath chain runs instead)."
+  },
+  "AMUSE2": {
+   "overlay": "MAP6_S04",
+   "driverFunction": "func_800E3EF4 (src/maps/map6_s04/map6_s04_2.c:2719)",
+   "flagsAtCutscene": [
+    0,
+    1
+   ],
+   "callerFlags": "BgmFlag_Layer2 (Layer1 added by XOR)",
+   "fadeSpeed": "Q12(240.0f)",
+   "song": "Track36",
+   "midCutsceneBgmCommands": [
+    "Bgm_CrossfadeToTrack(BgmCmd_Track36) at case 1 - src/maps/map6_s04/map6_s04_2.c:2779",
+    "Savegame_EventFlagSet(EventFlag_464) at case 19 - src/maps/map6_s04/map6_s04_2.c:2874 (flips law mid-cutscene: 464 TRUE -> Layer5 -> [0,4] at Q12(0.1f))"
+   ],
+   "citations": [
+    "src/maps/map6_s04/map_events.c:118-125 (event[13]: requiredFlag 468 -> func_800E3EF4, completeFlag 451)",
+    "src/maps/map6_s04/map6_s04_2.c:3354 (468 set at the END of the LOOKAR cutscene which precedes AMUSE2)",
+    "src/maps/map6_s04/map6_s04_2.c:2754 (FILE_ANIM_AMUSE2_DMS)",
+    "src/bodyprog/events/bgm_utils.c:24-65 (Bgm_CrossfadeToTrack: RequestMute -> Sd_BgmSet(36) -> g_GameWork.bgmIdx=36)",
+    "src/maps/common/bgm/bgm_APU.c:30-48 (Track36 case), :35 (465 FALSE - set later at :3038 in the AMUSE2B part), :39-43 (!464 -> fadeSpeed Q12(240.0f), bgmFlags = BgmFlag_Layer2)",
+    "src/bodyprog/events/game_main.c:196 + src/bodyprog/events/bgm_update.c:168-172 (RequestMute is per-frame only - clears after the crossfade completes)"
+   ],
+   "notes": "Carousel/Dahlia scene. Entry frames: song still Track39 gives [0,4] at 0.2 (Track39 arm: 445 T, 448 T, 462 T from the AMUSE1 chain), then the case-1 crossfade mutes all layers and switches to Track36; once Track36 is active the body state is [0,1] at instant fade 240 - reported as the cutscene's layer state. At case 19 (line 2874) 464 is set -> [0,4] at 0.1 for the remainder. Track36 arm ignores roomIdx."
+  },
+  "AMUSE2B": {
+   "overlay": "MAP6_S04",
+   "driverFunction": "func_800E3EF4 cases 43+ (same function; src/maps/map6_s04/map6_s04_2.c:2719)",
+   "flagsAtCutscene": [
+    0,
+    5
+   ],
+   "callerFlags": "BgmFlag_Layer6 (Layer1 added by XOR)",
+   "fadeSpeed": "Q12(0.1f)",
+   "song": "Track36",
+   "midCutsceneBgmCommands": [
+    "Savegame_EventFlagSet(EventFlag_465) at case 45 - src/maps/map6_s04/map6_s04_2.c:3038 (the first content step of the AMUSE2B part; switches law from [0,4] to [0,5])"
+   ],
+   "citations": [
+    "src/maps/map6_s04/map6_s04_2.c:3018 (FILE_ANIM_AMUSE2B_DMS at case 43), :3026-3031 (case 44 load wait)",
+    "src/maps/map6_s04/map6_s04_2.c:3036-3038 (case 45: Dahlia spawn + EventFlag_465 set)",
+    "src/maps/map6_s04/map6_s04_2.c:2874 (EventFlag_464 already TRUE - set during AMUSE2 case 19)",
+    "src/maps/common/bgm/bgm_APU.c:30-48 (Track36 case), :33 (fadeSpeed Q12(0.1f)), :35-38 (465 TRUE -> bgmFlags = BgmFlag_Layer6), :39-47 (fallback arms: !464 -> [0,1]@240 / 464&&!465 -> Layer5 [0,4])"
+   ],
+   "notes": "Continuation of the AMUSE2 event callback (the same func_800E3EF4 state machine; AMUSE2B_DMS loads at case 43). At the loading steps (43-44) 465 is still FALSE -> [0,4] at 0.1 (the 464 arm, bgm_APU.c:44-47); at case 45 - the first visible content frame - 465 is set -> [0,5] at fade 0.1, which is the state during AMUSE2B playback. Song Track36 inherited from the AMUSE2 crossfade (line 2779). No new Bgm_* command in the AMUSE2B section."
+  },
+  "LOOKAR": {
+   "overlay": "MAP6_S04",
+   "driverFunction": "func_800E558C (src/maps/map6_s04/map6_s04_2.c:3254)",
+   "flagsAtCutscene": [
+    0,
+    4
+   ],
+   "callerFlags": "BgmFlag_Layer5|BgmFlag_KeepAlive (Layer1 added by XOR)",
+   "fadeSpeed": "Q12(0.2f)",
+   "song": "Track39",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map6_s04/map_events.c:111-117 (event[12]: requiredFlag 450 -> func_800E558C, completeFlag 468)",
+    "src/maps/map6_s04/map6_s04_2.c:2673-2674 (450 set at the END of AMUSE1 - the preceding good-path event)",
+    "src/maps/map6_s04/map6_s04_2.c:3290 (FILE_ANIM_LOOKAR_DMS), :3304 (Chara_Alessa loaded)",
+    "src/maps/common/bgm/bgm_APU.c:53 (445 TRUE - set during the Cybil fight at map6_s04_2.c:2288), :55 (448 TRUE - Aglaophotis used), :57-59 (462 TRUE - set during AMUSE1 at map6_s04_2.c:2513 -> bgmFlags = BgmFlag_Layer5|BgmFlag_KeepAlive), :27 (fadeSpeed Q12(0.2f))"
+   ],
+   "notes": "Harry-turns-and-sees-Alessa cutscene, fires on Tick right after AMUSE1 completes (450). PREMISE CORRECTION: song is Track39, not Track37 (see PARK record - the gate room transition set Track39; the Track36 crossfade happens later inside AMUSE2). Good/first-visit path (Aglaophotis): 445 T, 448 T, 462 T -> [0,4] at 0.2. Player-dependent alternative (bad path - killed Cybil, 448 F): the Track39 arm goes 470 TRUE (FMV chain) with 447 TRUE (CybilDeath end, map6_s04_2.c:2390) -> bgm_APU.c:82-86 -> Layer1|KeepAlive at fade 240 -> [] (all off). The Track39 arm ignores roomIdx."
+  },
+  "GARAGE1": {
+   "overlay": "MAP5_S03",
+   "driverFunction": "func_800D1AF8 (src/maps/map5_s03/map5_s03_2.c:315)",
+   "flagsAtCutscene": [],
+   "callerFlags": "BgmFlag_Layer1|BgmFlag_MuteAll (Layer1 stripped by XOR -> all layers off, master fades out)",
+   "fadeSpeed": "Q12(0.1f)",
+   "song": "Track34",
+   "midCutsceneBgmCommands": [
+    "Bgm_CrossfadeToTrack(BgmCmd_Track34) at case 10 - src/maps/map5_s03/map5_s03_2.c:399",
+    "Savegame_EventFlagSet(EventFlag_395) at case 13 - src/maps/map5_s03/map5_s03_2.c:431 (Kaufmann spawns; flips law: 395 TRUE -> Layer2..Layer8 at Q12(240.0f) -> [0,1,2,3,4,5,6,7])"
+   ],
+   "citations": [
+    "src/maps/map5_s03/map_events.c:183-212 (events[20]-[22]: TouchObbFacing + Item(InvItemId_MotorcycleKey) at mapPoints 16/17/18 -> func_800D1AF8)",
+    "src/maps/map5_s03/map5_s03_2.c:340 (FILE_ANIM_GARAGE1_DMS)",
+    "src/maps/common/bgm/bgm_ER.c:138-165 (mapRoomIdx case 6/7/8/9 with bgmIdx==Track34 arm)",
+    "src/maps/common/bgm/bgm_ER.c:144 (M5S03_KaufmannHasMotorcycleVial FALSE - set only later at map5_s03_2.c:573), :149 (395 FALSE at start), :155-158 (else -> BgmFlag_Layer1|BgmFlag_MuteAll), :50 (fadeSpeed Q12(0.1f))"
+   ],
+   "notes": "Kaufmann-motorcycle garage cutscene. Cases 0-9 are the item-inspection UI (previous song carried over: map5_s03 header bgmCmd=BgmCmd_UpdateTrack (header.c:42) and bgm_ER Map_BgmSongChange has no case for the garage room, so the song carries over from the previous map - not derivable and irrelevant). Case 10 crossfades to Track34, then the DMS body starts at case 11: with 395 still FALSE the room law gives [] at fade 0.1 (silence). At case 13 (line 431) Kaufmann spawns and 395 is set -> bgm_ER.c:149-153 -> Layer2..Layer8 at fade 240 -> [0..7] (full BGM slams in instantly) for the rest of the scene. Garage mapRoomIdx in {6,7,8,9} is inferred: bgm_ER.c:144/149 are the only consumers of the map5_s03-specific flags 395/KaufmannHasMotorcycleVial, both set by this cutscene/vial pickup (map5_s03_2.c:431/573); MAP_ROOM_IDXS is an extern-only table (bytes not in source). Track34 arm roomIdx-independent within 6-9."
+  },
+  "HSPTL6": {
+   "overlay": "MAP7_S00",
+   "driver": "src/maps/map7_s00/map7_s00_2.c func_800D0B64 (Lisa farewell cutscene; FILE_ANIM_HSPTL6_DMS @ :140)",
+   "flagsAtCutscene": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "keepAlive": false,
+   "muteAll": false,
+   "fadeSpeed": 240.0,
+   "song": "Track10",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map7_s00/map7_s00_2.c:131-168 (case 0: clear+set 476 @:133/:139, HSPTL6 DMS @:140; no Bgm_* call)",
+    "src/maps/map7_s00/map_events.c:4-11 (entry FMV completeFlag 476), :13-19 (requiredFlag 476 -> func_800D0B64 = HSPTL6)",
+    "src/maps/common/bgm/bgm_ER2.c:181-211 (Track10/Track15 switch on mapRoomIdx; case 1: !476/471/474 else-branch Layer2..Layer8 fade 240 @:209-210)",
+    "src/maps/common/bgm/bgm_ER2.c:61-62 (defaults bgmFlags=1<<0, fadeSpeed Q12(0.1))",
+    "src/maps/map7_s00/header.c:34-35 (.bgmEvent=Map_RoomBgmInit, .bgmCmd=Track10)",
+    "src/bodyprog/events/bgm_update.c:174-181 (Layer1 XOR -> Layer1 added)"
+   ],
+   "notes": "mapRoomIdx is position-derived from extern-only u8 MAP_ROOM_IDXS[] (src/maps/common/map_util.c:167,328-360; symbol @0x800D2EF0 per configs/USA/maps/sym.map7_s00.txt:100 - binary data NOT in repo). Value INFERRED = 1: Track10's case-1 branch (bgm_ER2.c:191-211) checks exactly the flags this driver sets (476 @map7_s00_2.c:139, 474 @:216, 471 @:314), so the HSPTL6 room must be roomIdx 1. At cutscene start 476=1, 471=0, 474=0 -> Layer2|3|4|5|6|7|8 fade 240 (bgm_ER2.c:209-210) -> +Layer1 = all 8 slots, fade 240. ALTERNATIVES if the extern table gave another roomIdx: default room -> Layer1|MuteAll fade 0.1 (bgm_ER2.c:187-189) -> post-XOR []+MuteAll; room 2 (!475) -> Layer1|MuteAll fade 0.25 (:223-225); room 3 -> Layer1|MuteAll fade 0.15 (:228-231). MID-CUTSCENE evolution (deterministic): case 11 sets 474 (map7_s00_2.c:216) -> bgmFlags=1<<0 fade 0.1 (bgm_ER2.c:201-205) -> post-XOR [] (master stripped, BGM fades out mid-cutscene); cutscene end sets 471 (:314) -> Layer1|MuteAll fade 240 (bgm_ER2.c:196-200) -> [] + MuteAll (music stays off after the scene). No Bgm_* command issued by the driver during the cutscene."
+  },
+  "NURSE1@MAP7_S01": {
+   "overlay": "MAP7_S01",
+   "driver": "src/maps/map7_s01/map7_s01_2.c func_800D725C (FILE_ANIM_NURSE1_DMS @:236; Lisa turns away)",
+   "flagsAtCutscene": [
+    0,
+    1
+   ],
+   "keepAlive": false,
+   "muteAll": false,
+   "fadeSpeed": 0.1,
+   "song": "Track4",
+   "midCutsceneBgmCommands": [
+    "Bgm_SongChange(BgmCmd_Track4) @ src/maps/map7_s01/map7_s01_2.c:257 (case 0, cutscene start)",
+    "Bgm_CrossfadeToTrack(BgmCmd_Track4) @ src/maps/map7_s01/map7_s01_2.c:261 (case 1)"
+   ],
+   "citations": [
+    "src/maps/map7_s01/map7_s01_2.c:229-262 (case 0/1: NURSE1 DMS, Bgm_SongChange(Track4) @:257, crossfade @:261)",
+    "src/maps/map7_s01/map7_s01_2.c:335 (set 570 @case 17), :365 (set 571 @case 23 - skip path only), :380 (set 482 @default)",
+    "src/maps/map7_s01/map_events.c:492-498 (event [52]: requiredFlag 481 -> func_800D725C, completeFlag 482), :500-516 ([53] FMV -> 483; [54] 483 -> NURSE2)",
+    "src/maps/common/bgm/bgm_ER2.c:122-172 (Track4 rooms 20/21/23/24 branch: 482||483 -> Layer3 fade 240 @:131-135; 571/572; 570 -> Layer1|MuteAll fade 1.0 @:159-168; else Layer2 @:171)",
+    "src/maps/common/bgm/bgm_ER2.c:61-62 (fadeSpeed default Q12(0.1))"
+   ],
+   "notes": "Fresh chain state at start: 482=0, 483=0, 571=0 (571 only set on skip path), 572=0, 570=0 -> else branch -> Layer2, fade 0.1 -> +Layer1 = [0,1]. mapRoomIdx: Track4's special rooms {20,21,23,24} (bgm_ER2.c:127-129) share one branch body; the cutscene must be in one of them because the flags set by this very cutscene (482/483/570/571 + bgm-set 572) are read ONLY in that branch (dead otherwise). Exact room number is extern-only data (MAP_ROOM_IDXS @0x800E0020 per sym.map7_s01.txt:185) but does not change the evaluation. MID-CUTSCENE: case 17 sets 570 (map7_s01_2.c:335) -> Layer1|MuteAll fade 1.0 (bgm_ER2.c:159-168) -> post-XOR [] + MuteAll (BGM fades to silence for the Lisa-death part; 572 may then be set by bgm_ER2.c:164-167). At the end 482 is set (:380) -> next frame Track4: 482||483 -> Layer3 fade 240 -> [0,2]."
+  },
+  "NURSE2@MAP7_S01": {
+   "overlay": "MAP7_S01",
+   "driver": "src/maps/map7_s01/map7_s01_2.c func_800D7A60 (FILE_ANIM_NURSE2_DMS @:412; BloodyLisa attacks)",
+   "flagsAtCutscene": [
+    0,
+    2
+   ],
+   "keepAlive": false,
+   "muteAll": false,
+   "fadeSpeed": 240.0,
+   "song": "Track4",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map7_s01/map7_s01_2.c:409-421 (case 0: NURSE2 DMS load; no Bgm_* call)",
+    "src/maps/map7_s01/map7_s01_2.c:537 (set 484 @default end)",
+    "src/maps/map7_s01/map_events.c:509-516 (event [54]: requiredFlag 483 -> func_800D7A60, completeFlag 484), :500-508 ([53]: 482 -> FMV -> 483)",
+    "src/maps/common/bgm/bgm_ER2.c:131-135 (rooms 20/21/23/24: 482||483 -> Layer3, fadeSpeed Q12(240))"
+   ],
+   "notes": "At start: 482=1 (NURSE1 completed), 483=1 (interlude FMV completed) -> first branch wins regardless of 570/571/572 -> Layer3 fade 240 -> +Layer1 = [0,2]. Track4 was started by NURSE1's Bgm_SongChange and persists. Song Track4 = task's value, confirmed by map7_s01_2.c:257. No driver Bgm_* commands during NURSE2."
+  },
+  "NURSE1@MAP7_S02": {
+   "overlay": "MAP7_S02",
+   "driver": "src/maps/map7_s02/map7_s02_2.c func_800DA248 (FILE_ANIM_NURSE1_DMS @:373; same Lisa cutscene, second hospital wing)",
+   "flagsAtCutscene": [
+    0,
+    1
+   ],
+   "keepAlive": false,
+   "muteAll": false,
+   "fadeSpeed": 0.1,
+   "song": "Track4",
+   "midCutsceneBgmCommands": [
+    "Bgm_SongChange(BgmCmd_Track4) @ src/maps/map7_s02/map7_s02_2.c:393 (case 0, cutscene start)",
+    "Bgm_CrossfadeToTrack(BgmCmd_Track4) @ src/maps/map7_s02/map7_s02_2.c:397 (case 1)"
+   ],
+   "citations": [
+    "src/maps/map7_s02/map7_s02_2.c:368-398 (case 0/1: NURSE1 DMS, Bgm_SongChange(Track4) @:393, crossfade @:397)",
+    "src/maps/map7_s02/map7_s02_2.c:469 (set 570), :499 (set 571 - skip path), :514 (set 482)",
+    "src/maps/map7_s02/map_events.c:1164-1170 (event [123]: requiredFlag 481 -> func_800DA248, completeFlag 482), :1172-1188 ([124] FMV -> 483; [125] 483 -> NURSE2)",
+    "src/maps/common/bgm/bgm_ER2.c:131-172 (same Track4 rooms 20/21/23/24 branch; else -> Layer2 @:171)",
+    "src/maps/map7_s02/header.c:82-83 (.bgmEvent=Map_RoomBgmInit, .bgmCmd=UpdateTrack)"
+   ],
+   "notes": "Identical driver structure/flags to NURSE1@MAP7_S01. IF this instance runs in this map (481 set there, 482/483/570/571/572 still clear): Layer2 fade 0.1 -> [0,1]; mid-cutscene 570 (map7_s02_2.c:469) -> [] + MuteAll fade 1.0; end 482 (:514) -> [0,2] fade 240. IMPORTANT fresh-path caveat: the 481->482->483->484 chain is global (shared flags). The natural Nowhere route is linear s00->s01->s02->s03 (map7_s00/map_events.c:74-80; map7_s01/map_events.c:1085-1096; map7_s02/map_events.c:1059-1064) and the Amulet+door that sets 481 exists in both maps (map7_s01/map_events.c:1413-1425, map7_s02/map_events.c:649-663), so the chain normally completes in MAP7_S01 and the MAP7_S02 instance is SKIPPED (events_main.c:85-93 skips an event whose completeFlag is already set). If it somehow ran second, start flags would instead be 482=1,483=1 -> [0,2] fade 240 (bgm_ER2.c:131-135)."
+  },
+  "NURSE2@MAP7_S02": {
+   "overlay": "MAP7_S02",
+   "driver": "src/maps/map7_s02/map7_s02_2.c func_800DAA4C (FILE_ANIM_NURSE2_DMS @:546; BloodyLisa attacks)",
+   "flagsAtCutscene": [
+    0,
+    2
+   ],
+   "keepAlive": false,
+   "muteAll": false,
+   "fadeSpeed": 240.0,
+   "song": "Track4",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map7_s02/map7_s02_2.c:545-556 (case 0: NURSE2 DMS; no Bgm_* call), :672 (set 484 @default end)",
+    "src/maps/map7_s02/map_events.c:1181-1188 (event [125]: requiredFlag 483 -> func_800DAA4C, completeFlag 484), :1172-1180 ([124]: 482 -> FMV -> 483)",
+    "src/maps/common/bgm/bgm_ER2.c:131-135 (482||483 -> Layer3 fade 240)"
+   ],
+   "notes": "Same evaluation as NURSE2@MAP7_S01 (482=1, 483=1 at start -> Layer3 fade 240 -> [0,2]). Same fresh-path caveat: if the chain ran in MAP7_S01 first, the MAP7_S02 NURSE2 event (completeFlag 484 already set) is skipped (events_main.c:85-93); if it ran in this map, the values above hold."
+  },
+  "ENDAA": {
+   "overlay": "MAP7_S03",
+   "driver": "src/maps/map7_s03/map7_s03_3.c func_800E787C (ENDAA DMS preloaded into FS_BUFFER_18 by func_800E62CC case 38 @:6897-6904 when 449; played via D_800F4806=1 @:7283)",
+   "flagsAtCutscene": [
+    0,
+    6
+   ],
+   "keepAlive": true,
+   "muteAll": false,
+   "fadeSpeed": 240.0,
+   "song": "Track35",
+   "midCutsceneBgmCommands": [
+    "Bgm_CrossfadeToTrack(BgmCmd_Track35) @ src/maps/map7_s03/map7_s03_3.c:7276 (func_800E787C case 0, cutscene start - replaces the muted-out Track40)"
+   ],
+   "citations": [
+    "src/maps/map7_s03/map7_s03_3.c:7273-7306 (func_800E787C case 0 crossfade @:7276; case 1 @:7279-7306 plays ENDAA, ENDAB preloaded @:7289)",
+    "src/maps/map7_s03/map7_s03_3.c:6897-6904 (func_800E62CC case 38: 449 -> ENDAA_DMS else ENDBA_DMS)",
+    "src/maps/map7_s03/map_events.c:86-91 (event [10]: requiredFlag 580 -> func_800E3C48 -> 449? func_800E787C : func_800E86BC @map7_s03_3.c:5569-5580), :77-85 ([9]: 579 -> ending FMV -> 580)",
+    "src/maps/common/bgm/bgm_ER2.c:400-413 (Track35: 580 set && !575 -> Layer6|KeepAlive, fade Q12(240))"
+   ],
+   "notes": "Vial+449 (Cybil saved) ending path. Flags at ENDAA start: 580=1 (set by the ending FMV completeFlag), 575=0 (only set mid-func_800E787C @:7364), 582=0 -> Track35 580-branch -> Layer6|KeepAlive fade 240 -> +Layer1 = [0,6]+KeepAlive. MID-CUTSCENE: case 13 sets 575 (map7_s03_3.c:7364) -> 580&&575 -> Layer1|KeepAlive|MuteAll fade 0.5 (bgm_ER2.c:407-412) -> post-XOR [] + MuteAll+KeepAlive: BGM fades out for the rest of ENDAA and all of ENDAB."
+  },
+  "ENDAB": {
+   "overlay": "MAP7_S03",
+   "driver": "src/maps/map7_s03/map7_s03_3.c func_800E787C (ENDAB_DMS loaded into FS_BUFFER_20 @:7289; activated case 17 @:7396-7399, segments timer 0-60 @:7429-7431 and 61-95 @:7500-7510)",
+   "flagsAtCutscene": [],
+   "keepAlive": true,
+   "muteAll": true,
+   "fadeSpeed": 0.5,
+   "song": "Track35",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map7_s03/map7_s03_3.c:7289 (Fs_QueueStartRead(FILE_ANIM_ENDAB_DMS, FS_BUFFER_20)), :7396-7399 (D_800F4806=0 + Dms_HeaderFixOffsets(FS_BUFFER_20) -> switch to ENDAB), :7438-7431/:7500-7510 (ENDAB timer segments)",
+    "src/maps/map7_s03/map7_s03_3.c:7364 (575 set at case 13, BEFORE the ENDAB segments)",
+    "src/maps/common/bgm/bgm_ER2.c:407-412 (Track35: 580 && 575 -> Layer1|KeepAlive|MuteAll, fade Q12(0.5))"
+   ],
+   "notes": "Vial+449 path; second half of func_800E787C. By the time ENDAB's DMS is active, 575=1 (set @:7364 during ENDAA) and 580=1 -> Layer1|KeepAlive|MuteAll fade 0.5 -> post-XOR [] + MuteAll + KeepAlive: music already faded out, Track35 remains the active (silent) track. ENDAA and ENDAB interleave in this function (D_800F4806 toggles between the two DMS buffers @:7283/:7396/:7438/:7538)."
+  },
+  "ENDBA": {
+   "overlay": "MAP7_S03",
+   "driver": "src/maps/map7_s03/map7_s03_3.c func_800E86BC (ENDBA DMS preloaded into FS_BUFFER_18 by func_800E62CC case 38 !449 @:6903; played via D_800F4806=1 @:7692)",
+   "flagsAtCutscene": [
+    0,
+    6
+   ],
+   "keepAlive": true,
+   "muteAll": false,
+   "fadeSpeed": 240.0,
+   "song": "Track35",
+   "midCutsceneBgmCommands": [
+    "Bgm_CrossfadeToTrack(BgmCmd_Track35) @ src/maps/map7_s03/map7_s03_3.c:7683 (func_800E86BC case 0, cutscene start)"
+   ],
+   "citations": [
+    "src/maps/map7_s03/map7_s03_3.c:7681-7707 (func_800E86BC case 0 crossfade @:7683; case 1 @:7686-7707 plays ENDBA via Dms_HeaderFixOffsets(FS_BUFFER_18) @:7689, D_800F4806=1 @:7692)",
+    "src/maps/map7_s03/map7_s03_3.c:6901-6904 (func_800E62CC case 38 !449 -> ENDBA_DMS)",
+    "src/maps/map7_s03/map_events.c:86-91 (event [10]: 580 -> func_800E3C48 -> !449 -> func_800E86BC, map7_s03_3.c:5575-5580)",
+    "src/maps/common/bgm/bgm_ER2.c:400-406 (Track35: 580 && !575 -> Layer6|KeepAlive fade 240)"
+   ],
+   "notes": "Vial+!449 (Cybil dead) ending path. Same entry flags as ENDAA (580=1, 575=0, 582=0) -> Layer6|KeepAlive fade 240 -> [0,6]+KeepAlive. MID-CUTSCENE: case 4 sets 575 (map7_s03_3.c:7738) at the transition to the ENDBB part -> 580&&575 -> Layer1|KeepAlive|MuteAll fade 0.5 -> [] + MuteAll (music out)."
+  },
+  "ENDBB": {
+   "overlay": "MAP7_S03",
+   "driver": "src/maps/map7_s03/map7_s03_3.c func_800E86BC (ENDBB_DMS loaded into FS_BUFFER_20 @:7690; activated case 4 @:7719-7721, timer 0-60 @:7744-7746)",
+   "flagsAtCutscene": [],
+   "keepAlive": true,
+   "muteAll": true,
+   "fadeSpeed": 0.5,
+   "song": "Track35",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map7_s03/map7_s03_3.c:7690 (Fs_QueueStartRead(FILE_ANIM_ENDBB_DMS, FS_BUFFER_20)), :7718-7725 (case 4: Dms_HeaderFixOffsets(FS_BUFFER_20), D_800F4806=0 -> switch to ENDBB)",
+    "src/maps/map7_s03/map7_s03_3.c:7738 (575 set at case 4, same step as the ENDBB activation)",
+    "src/maps/common/bgm/bgm_ER2.c:407-412 (Track35: 580 && 575 -> Layer1|KeepAlive|MuteAll fade 0.5)"
+   ],
+   "notes": "Vial+!449 path; ENDBB's DMS segments start at the same case that sets 575, so ENDBB plays muted: post-XOR [] + MuteAll + KeepAlive, fade 0.5, Track35 still the active (silent) track. func_800E86BC then returns to ENDBA DMS @:7760 (timer 161-291) - also muted."
+  },
+  "ENDC": {
+   "overlay": "MAP7_S03",
+   "driver": "src/maps/map7_s03/map7_s03_3.c func_800E8D20 (ENDC DMS preloaded into FS_BUFFER_20 by func_800E7380 case 11 if 449 @:7177-7182; played via Dms_HeaderFixOffsets(FS_BUFFER_20)+D_800F4806=0 @:7891-7893)",
+   "flagsAtCutscene": [],
+   "keepAlive": true,
+   "muteAll": true,
+   "fadeSpeed": 0.1,
+   "song": "Track35",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map7_s03/map7_s03_3.c:7889-7911 (func_800E8D20 case 0: Dms_HeaderFixOffsets(FS_BUFFER_20)=ENDC, D_800F4806=0, Chara_EndingCybil)",
+    "src/maps/map7_s03/map7_s03_3.c:7176-7182 (func_800E7380 case 11: if 449 -> Fs_QueueStartRead(FILE_ANIM_ENDC_DMS, FS_BUFFER_20))",
+    "src/maps/map7_s03/map_events.c:92-99 (event [11]: requiredFlag 582 -> func_800E3D18), :22-28 (event [2]: requiredFlag 584 -> func_800E3E84 -> func_800E8D20 @map7_s03_3.c:5612/5654)",
+    "src/maps/map7_s03/map7_s03_3.c:5616-5625 (func_800E3D18 case 2: if 449 -> set 584)",
+    "src/maps/common/characters/monster_incubator.c:514 (582 set on Monster Incubator death)",
+    "src/maps/common/bgm/bgm_ER2.c:393-398 (Track35: 582 -> Layer1|KeepAlive|MuteAll, fade default Q12(0.1))"
+   ],
+   "notes": "No-vial+449 path (after the Incubator fight). At ENDC start 582=1 (Incubator dead), so Track35 takes the 582 branch FIRST -> Layer1|KeepAlive|MuteAll fade 0.1 -> post-XOR [] + MuteAll + KeepAlive: BGM muted out (scene plays with voice XA only). No Bgm_* command from the driver. Other flags at start (591=592=593=575=1 from LAST12, 577=1) are irrelevant - the 582 check precedes them."
+  },
+  "LAST12": {
+   "overlay": "MAP7_S03",
+   "driver": "src/maps/map7_s03/map7_s03_3.c func_800E3390 (+func_800E3F30 if 449 / func_800E4714) (FILE_ANIM_LAST12_DMS @:5307)",
+   "flagsAtCutscene": [
+    0,
+    1
+   ],
+   "keepAlive": true,
+   "muteAll": false,
+   "fadeSpeed": 240.0,
+   "song": "Track35",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map7_s03/map7_s03_3.c:5256-5322 (func_800E3390 case 0: LAST12 DMS @:5307, set 576 @:5320, set 591 @:5321)",
+    "src/maps/map7_s03/map7_s03_3.c:5839-5868 (func_800E4714 case 0: set 592 @:5866), :5953-5959 (case 15: clear 576 @:5957, set 593 @:5958, set 575 @:5959)",
+    "src/maps/map7_s03/map7_s03_3.c:5508 (577 set only when the whole sequence returns to gameplay), :5365 (Bgm_CrossfadeToTrack(Track40) - SKIP path only, vial only, case 6)",
+    "src/maps/map7_s03/map_events.c:62-68 (event [7]: no requiredFlag -> func_800E3390 fires on map entry; completeFlag 577)",
+    "src/maps/map7_s03/header.c:47-48 (.bgmEvent=Map_FinalBossBgmInit, .bgmCmd=Track35 - Track35 loads on map entry via song_control.c:46-89)",
+    "src/maps/common/bgm/bgm_ER2.c:429-431 (Track35: 591 -> Layer2|KeepAlive), :448-456 (575/576: 576 -> fadeSpeed Q12(240))"
+   ],
+   "notes": "Fresh entry to the final room: flags 575-593 are all clear (only map7_s03_3.c sets them; verified repo-wide). At the cutscene's first frame the driver sets 576+591 -> Track35: 591 -> Layer2|KeepAlive, 576 -> fade 240 -> post-XOR [0,1]+KeepAlive. MID-CUTSCENE evolution: func_800E4714 case 0 sets 592 -> [0,1,2]+KeepAlive; its case 15 clears 576 and sets 593+575 -> Layer2|3|4|5|KeepAlive, fade back to default 0.1 -> [0,1,2,3,4]+KeepAlive. 449 variant (func_800E3F30) additionally clears 576 earlier (:5790) - same end state. vial path: identical layer flags and Track35 song (Track40 only starts later via the driver, or on the skip path @:5365). Skip path only: Bgm_CrossfadeToTrack(Track40) @:5365."
+  },
+  "LAST3": {
+   "overlay": "MAP7_S03",
+   "driver": "src/maps/map7_s03/map7_s03_3.c func_800E514C (FILE_ANIM_LAST3_DMS preloaded by func_800E4714 case 29 @:6082-6085, played with D_800F4806=1 @:6125)",
+   "flagsAtCutscene": [
+    0
+   ],
+   "keepAlive": true,
+   "muteAll": false,
+   "fadeSpeed": 240.0,
+   "song": "Track29",
+   "midCutsceneBgmCommands": [
+    "Bgm_CrossfadeToTrack(BgmCmd_Track29) @ src/maps/map7_s03/map7_s03_3.c:6148 (case 1, cutscene start)",
+    "Bgm_NewSongPlay(BgmCmd_Track40) @ src/maps/map7_s03/map7_s03_3.c:6262 (case 21, mid-cutscene @timer~157)"
+   ],
+   "citations": [
+    "src/maps/map7_s03/map7_s03_3.c:6118-6148 (case 0: clear 591/592/593/575 @:6138-6141, set 576 @:6142, D_800F4806=1 @:6125; case 1: crossfade Track29 @:6148)",
+    "src/maps/map7_s03/map7_s03_3.c:6184 (set 591 @case 8), :6222 (clear 591 @case 16), :6259-6262 (case 21: clear 576 (if steps!=18) + Bgm_NewSongPlay(Track40))",
+    "src/maps/map7_s03/map7_s03_3.c:5341-5348 (func_800E3390 case 3: vial -> func_800E514C)",
+    "src/maps/common/bgm/bgm_ER2.c:464-481 (Track29: fade Q12(240) @:466; !576 -> Layer1|KeepAlive @:468-471; 576 -> KeepAlive (+radio if 591) @:473-480)"
+   ],
+   "notes": "Vial path only (Kaufmann appears). At start the driver has cleared 591/592/593/575 and set 576, and crossfaded to Track29: 576 set -> bgmFlags = KeepAlive only, fade 240 -> post-XOR +Layer1 = [0]+KeepAlive (master only). MID-CUTSCENE: case 8 sets 591 (radio-status flag on Track29, layers unchanged), case 16 clears it; case 21 clears 576 and starts Track40 - with 575/577/578/580/591 all clear at that point Track40 takes the else branch Layer1|KeepAlive|MuteAll fade 0.1 (bgm_ER2.c:597-600) -> post-XOR [] + MuteAll: the music is silent for the rest of the DMS sequence. Track40 becomes the Incubus fight theme once gameplay resumes and 577 is set (bgm_ER2.c:525-596 volume/boss-hit-dependent layers)."
+  },
+  "LAST4": {
+   "overlay": "MAP7_S03",
+   "driver": "src/maps/map7_s03/map7_s03_3.c func_800E62CC (FILE_ANIM_LAST4_DMS loaded by func_800E514C case 56 @:6533; played via Dms_HeaderFixOffsets(FS_BUFFER_20)+D_800F4806=0 @:6615-6617)",
+   "flagsAtCutscene": [],
+   "keepAlive": true,
+   "muteAll": false,
+   "fadeSpeed": 240.0,
+   "song": "Track40",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map7_s03/map7_s03_3.c:6614-6630 (func_800E62CC case 0: LAST4 DMS fix @:6615, D_800F4806=0 @:6617)",
+    "src/maps/map7_s03/map7_s03_3.c:6698 (set 592 @case 9), :6720 (set 593 @case 11), :6823 (set 593 @case 29)",
+    "src/maps/map7_s03/map_events.c:69-76 (event [8]: requiredFlag 578 -> func_800E3B6C -> func_800E62CC @map7_s03_3.c:5550-5552)",
+    "src/maps/common/characters/incubus.c:833 (578 set on Incubus death)",
+    "src/maps/common/bgm/bgm_ER2.c:499-523 (Track40: 578 -> if !593: Layer1|KeepAlive fade 240; 592 -> |= Layer7)"
+   ],
+   "notes": "Vial path; triggers on Incubus death (578). At start: 577=1, 578=1, 591=1, 576=1 (last two set at func_800E514C :6390/:6448), 592=0, 593=0, 575=0 -> Track40 578-branch: !593 -> Layer1|KeepAlive fade 240 -> post-XOR Layer1 STRIPPED -> [] + KeepAlive: the BGM fades out when the Incubus dies and LAST4 plays in silence (Track40 remains the active track - matches task's 'effective song Track40'). MID-CUTSCENE: case 9 sets 592 -> Layer1|Layer7|KeepAlive -> post-XOR [6]+KeepAlive; case 11 (and 29) set 593 -> Layer6|KeepAlive + 592 -> Layer7|Layer8 -> post-XOR [5,6,7]+KeepAlive, fade 240."
+  },
+  "LAST5": {
+   "overlay": "MAP7_S03",
+   "driver": "src/maps/map7_s03/map7_s03_3.c func_800E70F0 (segment 1, FILE_ANIM_LAST5_DMS preloaded by func_800E4714 case 29 @:6087-6091, played @:7015-7017) + func_800E7380 (segment 2 after the Incubator fight, same DMS continued @:7095, timer 69-301)",
+   "flagsAtCutscene": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "keepAlive": true,
+   "muteAll": false,
+   "fadeSpeed": 0.1,
+   "song": "Track35",
+   "midCutsceneBgmCommands": [],
+   "citations": [
+    "src/maps/map7_s03/map7_s03_3.c:7009-7026 (func_800E70F0 case 0: Dms_HeaderFixOffsets(FS_BUFFER_18)=LAST5, D_800F4806=1 @:7017; no flag sets)",
+    "src/maps/map7_s03/map7_s03_3.c:5345-5348 (func_800E3390 case 3: !vial -> func_800E70F0)",
+    "src/maps/map7_s03/map7_s03_3.c:7082-7108 (func_800E7380 case 0: D_800F4806=1 @:7095, timer=69 @:7102 - continues LAST5 DMS; triggered by 582 via map_events.c:92-99 -> func_800E3D18 @:5612)",
+    "src/maps/common/characters/monster_incubator.c:514 (582 set on Incubator death)",
+    "src/maps/common/bgm/bgm_ER2.c:429-451 (Track35: 591 -> Layer2|KeepAlive; 592 -> |=Layer3; 593 -> |=Layer4; 575 -> |=Layer5)"
+   ],
+   "notes": "No-vial path. Segment 1 (Incubator appears, timer 0-68) starts right after LAST12's tail flags are set (func_800E4714 case 15: 591/592/593/575 set, 576 cleared) with 577=0, 582=0 -> Track35 accumulates Layer2|Layer3|Layer4|Layer5|KeepAlive, fade default 0.1 -> post-XOR [0,1,2,3,4]+KeepAlive. The Monster Incubator fight happens between segments (582 set on its death). Segment 2 (func_800E7380, timer 69-301, the post-fight ending scene) then plays with 582=1 -> Layer1|KeepAlive|MuteAll fade 0.1 (bgm_ER2.c:393-398) -> post-XOR [] + MuteAll + KeepAlive (muted). Reported value = segment 1 (the cutscene's start). No Bgm_* commands in either driver."
+  }
+ }
+}

@@ -1,0 +1,1121 @@
+{
+  "schema": "w109-layer-survey-1",
+  "freshBoot": "no savegame event flags; player HP > 0 (the dead-player branch documented per-overlay under deadPlayer); mapRoomIdx assumed 0 / switch-default room for room-dependent overlays (room laws enumerated in notes); g_GameWork.bgmIdx taken from the overlay header .bgmCmd at boot (UpdateTrack headers select their fresh song via Map_BgmSongChange); world-env preset from the overlay's .field_16 + mapInfo flags (effects.c:221-268)",
+  "overlays": {
+    "MAP0_S00": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_THR.c (the #if defined(MAP0_S00) branch, lines 13-40)",
+      "freshFlags": [
+        0
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.3,
+        "flags": [
+          0
+        ]
+      },
+      "citations": [
+        "bgm_THR.c:20-22 'saveByte; fadeSpeed = Q12(0.1f); bgmFlags = BgmFlag_KeepAlive'",
+        "bgm_THR.c:24-33 'health > 0 && (!(EF23 && !EF20))' -> for(i=1..6) EF(D_800DF300[i]) ORs bits",
+        "bgm_THR.c:34-38 else: EventFlag_20 cleared; fadeSpeed = Q12(0.3f)",
+        "bgm_THR.c:40 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, &g_BgmTHR_LayerLimits0)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map0_s00/header.c:47-48 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track3'"
+      ],
+      "notes": "Fresh-boot line-by-line: PLAYER_CHARA().health>0 and EF_23=false, so the healthy branch runs; the D_800DF300[1..6] event-flag loop adds nothing (all savegame flags false), so bgmFlags stays BgmFlag_KeepAlive (0x100) and fadeSpeed stays Q12(0.1f). XOR: caller passes NO Layer1 -> Layer1 ADDED -> {Layer1} = slot 0 only. deadPlayer: the map's own else branch (HP<=0 OR EF23&&!EF20) passes KeepAlive @ Q12(0.3f) -> post-XOR [0]; NOTE the engine dead-branch (bgm_update.c:152-157) then forces fadeSpeed Q12(0.2f) and (flags&KeepAlive)|Layer1 -> post-XOR KeepAlive only -> every layer fades out, so the map's 0.3 is only observable for an ALIVE player in the EF23&&!EF20 state. D_800DF300's contents are irrelevant at fresh boot (all flags false)."
+    },
+    "MAP0_S01": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_THR.c (the #if defined(MAP0_S01) branch, lines 11-12 + 86-161)",
+      "freshFlags": [],
+      "fadeSpeed": 240.0,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_THR.c:11-12 'updateSong ? Map_BgmSongChange() : Map_BgmLayersUpdate()'",
+        "bgm_THR.c:115-122 'fadeSpeed=Q12(0.333f); if(!EF146) { if(!(EF(M0S01_AirScreamerDied)||EF(49))) { fadeSpeed=Q12(240.0f)'",
+        "bgm_THR.c:125-133 'if(EF(M0S01_FmvStarted) && bgmIdx==Track9) Layer2; else bgmFlags = BgmFlag_Layer1|BgmFlag_MuteAll'",
+        "bgm_THR.c:159 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, NULL)'",
+        "bgm_THR.c:91-99 SongChange fresh: !EF(M0S01_AirScreamerDied) && !EF(49) -> BgmCmd_Track9",
+        "map0_s01/header.c:43-44 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_UpdateTrack'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "song_control.c:137-143 'Sd_BgmUpdate: if bgmCmd==UpdateTrack -> Bgm_Update(true)'"
+      ],
+      "notes": "MUTE-ALL form: fresh passes BgmFlag_Layer1|BgmFlag_MuteAll @ Q12(240.0f) (Air Screamer not dead AND Cybil cutscene not started). XOR: Layer1 PRESENT -> STRIPPED; MuteAll kept -> NO layer bits: all 8 slots target 0.0 and Bgm_LayersUpdate stops the song (bgm_update.c:322-328). Fresh boot song: .bgmCmd=UpdateTrack -> Map_BgmSongChange -> Track9 (g_GameWork.bgmIdx=9). Adjacent non-fresh forms: EF(M0S01_FmvStarted)&&bgmIdx==Track9 -> Layer2 -> [0,1]; EF(47)&&!AirScreamerDied -> KeepAlive @240 -> [0]; EF(146) -> Layer1 -> []. deadPlayer = generic engine branch only (bgm_update.c:152-157)."
+    },
+    "MAP0_S02": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER.c (generic Map_BgmLayersUpdate, lines 44-206)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER.c:9-12 'Map_RoomBgmInit: updateSong ? Map_BgmSongChange() : Map_BgmLayersUpdate()'",
+        "bgm_ER.c:50-53 'fadeSpeed=Q12(0.1f); layerLimits=&g_BgmER_LayerLimits0; switch (mapRoomIdx)'",
+        "bgm_ER.c:199-202 default: 'bgmFlags = BgmFlag_Layer2|Layer3|Layer4|Layer5|Layer6|Layer7|Layer8'",
+        "bgm_ER.c:205 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map0_s02/header.c:35-36 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track6'",
+        "bgm_ER.c:27-40 generic SongChange room switch (5/18/17) - no song change at fresh (fixed Track6)"
+      ],
+      "notes": "Fresh boot (mapRoomIdx=0 -> the switch default): bgmFlags = 0xFE (Layer2..Layer8, no KeepAlive) @ Q12(0.1f) -> XOR adds Layer1 -> all 8 slots [0..7].  FLASHLIGHT (rooms 2/3/4 only, bgm_ER.c:62-67): allowed -> BgmFlag_Layer2 -> [0,1]; disallowed -> BgmFlag_Layer1 -> [] (Layer1 stripped). Flashlight permission per overlay field_16: field_16=1 + MapType_ER is Interior|TwoActiveChunks (map_info.c:525) -> presets {2,2} (effects.c:24-25,247-255) -> WorldEnvFlag_None -> DISALLOWED at fresh. Room law at fresh (all EF false): room 1 -> Layer1|MuteAll @240 -> [] (MuteAll stop); rooms 10/12/13 -> EF312/303/311 false -> Layer1|MuteAll @240 -> []; rooms 6-9 (bgmIdx!=Track34) -> Layer1 -> []; room 5 -> Layer1 -> []; rooms 19/20 (bgmIdx!=Track23) -> Layer2|Layer3|Layer5 -> [0,1,2,4]. deadPlayer = generic engine branch."
+    },
+    "MAP1_S00": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SC.c (the generic #else branch, lines 19-38)",
+      "freshFlags": [
+        0
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SC.c:22-24 'if (mapRoomIdx==23) bgmFlags=Layer6' else",
+        "bgm_SC.c:34 'bgmFlags = sharedData_800DCC54_1_s00[g_SavegamePtr->mapRoomIdx]'",
+        "bgm_SC.c:37 'Bgm_LayersUpdate(bgmFlags, Q12(0.1f), &g_BgmSC_LayerLimits1)'",
+        "map1_s04/header.c:26-34 'u16 sharedData_800DCC54_1_s00[] = { 0, Layer3, Layer1, ... }' (shared table copy; entry[0]=0)",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map1_s00/header.c:54-55 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track18'"
+      ],
+      "notes": "Fresh boot: mapRoomIdx != 23 -> bgmFlags = sharedData_800DCC54_1_s00[room]; at the assumed fresh room 0 the table entry is 0 -> XOR adds Layer1 -> [0]. The 42-entry school table is defined in C only in map1_s04/header.c:26-34 (the other school overlays link their own copies of this sharedData symbol - same content per decomp shared-data convention; addresses differ per overlay per configs/USA/maps/sym.mapX.txt). Room law fresh: room 23 -> Layer6 -> [0,5]; per-table rooms e.g. idx1->Layer3->[0,2], idx2->Layer1->[], idx3->Layer2->[0,1] (map1_s04/header.c:27-33). EF71/EF72 adds require both set - false at fresh. deadPlayer = generic engine branch."
+    },
+    "MAP1_S01": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SC.c (the generic #else branch, lines 19-38)",
+      "freshFlags": [
+        0
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SC.c:22-24 'if (mapRoomIdx==23) bgmFlags=Layer6' else",
+        "bgm_SC.c:34 'bgmFlags = sharedData_800DCC54_1_s00[g_SavegamePtr->mapRoomIdx]'",
+        "bgm_SC.c:37 'Bgm_LayersUpdate(bgmFlags, Q12(0.1f), &g_BgmSC_LayerLimits1)'",
+        "map1_s04/header.c:26-34 'u16 sharedData_800DCC54_1_s00[] = { 0, Layer3, Layer1, ... }' (shared table copy; entry[0]=0)",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map1_s01/header.c:45-46 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track18'"
+      ],
+      "notes": "Fresh boot: mapRoomIdx != 23 -> bgmFlags = sharedData_800DCC54_1_s00[room]; at the assumed fresh room 0 the table entry is 0 -> XOR adds Layer1 -> [0]. The 42-entry school table is defined in C only in map1_s04/header.c:26-34 (the other school overlays link their own copies of this sharedData symbol - same content per decomp shared-data convention; addresses differ per overlay per configs/USA/maps/sym.mapX.txt). Room law fresh: room 23 -> Layer6 -> [0,5]; per-table rooms e.g. idx1->Layer3->[0,2], idx2->Layer1->[], idx3->Layer2->[0,1] (map1_s04/header.c:27-33). EF71/EF72 adds require both set - false at fresh. deadPlayer = generic engine branch."
+    },
+    "MAP1_S02": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SU.c (the generic #else branch, lines 34-96)",
+      "freshFlags": [
+        0
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SU.c:39-41 'roomIdx; bgmFlags = sharedData_800DCC54_1_s00[roomIdx]; fadeSpeed = Q12(0.1f)'",
+        "bgm_SU.c:43-94 room switch (23/38/5/11/7) - none match room 0",
+        "bgm_SU.c:96 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, &g_BgmSC_LayerLimits1)'",
+        "map1_s04/header.c:26-34 the shared 42-entry table (entry[0] = 0)",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map1_s02/header.c:52-53 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track11'"
+      ],
+      "notes": "Fresh boot (room 0): the room switch cases (23/38/5/11/7) need event flags (all false) so none trigger; bgmFlags = table[0] = 0 -> XOR adds Layer1 -> [0]. Table verified in this overlay's own header.c for MAP1_S04 (lines 26-34); MAP1_S02/MAP1_S03 link the same sharedData_800DCC54_1_s00 copies (shared content; only map1_s04's copy is migrated to C in this checkout). Room law fresh: room 23 -> Layer1 -> []; room 38 -> needs EF100&&!EF107 (false) -> table value; room 5/7 -> EF121/EF122 false -> table value. deadPlayer = generic engine branch."
+    },
+    "MAP1_S03": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SU.c (the generic #else branch, lines 34-96)",
+      "freshFlags": [
+        0
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SU.c:39-41 'roomIdx; bgmFlags = sharedData_800DCC54_1_s00[roomIdx]; fadeSpeed = Q12(0.1f)'",
+        "bgm_SU.c:43-94 room switch (23/38/5/11/7) - none match room 0",
+        "bgm_SU.c:96 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, &g_BgmSC_LayerLimits1)'",
+        "map1_s04/header.c:26-34 the shared 42-entry table (entry[0] = 0)",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map1_s03/header.c:48-49 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track11'"
+      ],
+      "notes": "Fresh boot (room 0): the room switch cases (23/38/5/11/7) need event flags (all false) so none trigger; bgmFlags = table[0] = 0 -> XOR adds Layer1 -> [0]. Table verified in this overlay's own header.c for MAP1_S04 (lines 26-34); MAP1_S02/MAP1_S03 link the same sharedData_800DCC54_1_s00 copies (shared content; only map1_s04's copy is migrated to C in this checkout). Room law fresh: room 23 -> Layer1 -> []; room 38 -> needs EF100&&!EF107 (false) -> table value; room 5/7 -> EF121/EF122 false -> table value. deadPlayer = generic engine branch."
+    },
+    "MAP1_S04": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SU.c (the generic #else branch, lines 34-96)",
+      "freshFlags": [
+        0
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SU.c:39-41 'roomIdx; bgmFlags = sharedData_800DCC54_1_s00[roomIdx]; fadeSpeed = Q12(0.1f)'",
+        "bgm_SU.c:43-94 room switch (23/38/5/11/7) - none match room 0",
+        "bgm_SU.c:96 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, &g_BgmSC_LayerLimits1)'",
+        "map1_s04/header.c:26-34 the shared 42-entry table (entry[0] = 0)",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map1_s04/header.c:57-58 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track3'"
+      ],
+      "notes": "Fresh boot (room 0): the room switch cases (23/38/5/11/7) need event flags (all false) so none trigger; bgmFlags = table[0] = 0 -> XOR adds Layer1 -> [0]. Table verified in this overlay's own header.c for MAP1_S04 (lines 26-34); MAP1_S02/MAP1_S03 link the same sharedData_800DCC54_1_s00 copies (shared content; only map1_s04's copy is migrated to C in this checkout). Room law fresh: room 23 -> Layer1 -> []; room 38 -> needs EF100&&!EF107 (false) -> table value; room 5/7 -> EF121/EF122 false -> table value. deadPlayer = generic engine branch."
+    },
+    "MAP1_S05": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SU.c (the #if defined(MAP1_S05) branch, lines 14-33)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SU.c:17-26 'if (NPC_CHARA(0).health > 0) { if (flags & SplitHeadFlag_4) L2|L3; else L2 } else L1'",
+        "bgm_SU.c:33 'Bgm_LayersUpdate(bgmFlags, Q12(0.1f), &g_BgmSU_LayerLimits0)'",
+        "map1_s05/header.c:33-34 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track26'",
+        "map1_s05/header.c:133-136 charaUpdateFuncs[13]=SplitHead_Update; charaGroupIds={Chara_SplitHead}",
+        "split_head.c:57 'splitHeadProps.flags = SplitHeadFlag_None' (init)",
+        "split_head.c:242-245 SplitHeadFlag_4 set only when health < 24000",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "NPC-STATE-DEPENDENT (not player HP): NPC_CHARA(0) is the courtyard Split Head (chara slot 0, chara_spawns.h). Fresh boot: Split Head alive at full HP, SplitHeadFlag_4 clear (only set once its health drops below 24000) -> bgmFlags = BgmFlag_Layer2 -> XOR adds Layer1 -> [0,1]. Alternative NPC states: SplitHeadFlag_4 set (wounded boss) -> Layer2|Layer3 -> [0,1,2]; Split Head dead (health<=0) -> Layer1 -> STRIPPED -> [] (all layers fade out). deadPlayer (player HP<=0) = generic engine branch."
+    },
+    "MAP1_S06": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SC.c (the #if defined(MAP1_S06) branch, lines 14-18)",
+      "freshFlags": [],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SC.c:14-18 'Bgm_LayersUpdate(EF133 ? (Layer2|..|Layer8) : BgmFlag_Layer1, Q12(0.1f), &g_BgmSC_LayerLimits0)'",
+        "map1_s06/header.c:38-39 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track8'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: EF(133)=false -> caller passes BgmFlag_Layer1 alone. XOR: Layer1 PRESENT -> STRIPPED -> NO layer bits (no MuteAll) -> all 8 layers fade OUT at Q12(0.1f) (soft fade, not the MuteAll hard-stop). If EF(133) were set: Layer2..Layer8 -> [0..7]. deadPlayer = generic engine branch."
+    },
+    "MAP2_S00": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_THR.c (the generic #else branch, lines 41-83)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": true,
+      "flagsAllowed": [
+        0,
+        2
+      ],
+      "flagsDisallowed": [
+        0,
+        1
+      ],
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_THR.c:47 'bgmFlags = WorldEnv_IsFlashlightAllowed() ? BgmFlag_Layer3 : BgmFlag_Layer2'",
+        "bgm_THR.c:49-74 room switch (33/37&38/27&30/35) - no match for room 0",
+        "bgm_THR.c:82 'Bgm_LayersUpdate(bgmFlags, Q12(0.1f), &g_BgmTHR_LayerLimits1)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "effects.c:23-29 'D_800A9F80 = {1,1}; D_800A9F84 = {2,2}' + effects.c:234-245 'field_16==1 && !hasActiveChunk -> {1,1}'",
+        "map_info.c:516 'THR ... MapFlag_FourActiveChunks' (not Interior -> hasActiveChunk=false)",
+        "map_info.c:27-44 WORLD_ENV_PRESETS[1].flags = WorldEnvFlag_None (no flashlight)",
+        "map2_s00/header.c:60-61 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track6'"
+      ],
+      "notes": "FLASHLIGHT BRANCH: field_16=1 and MapType_THR is not Interior (map_info.c:516) so WorldEnv_MapPresetSet picks presets {1,1} -> WORLD_ENV_PRESETS[1].flags = WorldEnvFlag_None -> WorldEnv_IsFlashlightAllowed()=FALSE at fresh boot -> bgmFlags=Layer2 -> XOR adds Layer1 -> [0,1]. flagsAllowed (if flashlight allowed): Layer3 -> [0,2]. Room law at fresh (all EF false): rooms 27/30 -> |= Layer2 -> allowed [0,1,2] / disallowed [0,1]; room 35 -> Layer2|Layer3 fixed -> [0,1,2]; rooms 37/38 -> allowed Layer2/[0,1], disallowed Layer1/[]; room 33 -> no change (EF165 false). Headline assumes mapRoomIdx=0 (position-derived; bgm_update.c:369-388). deadPlayer = generic engine branch."
+    },
+    "MAP2_S01": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER.c (generic Map_BgmLayersUpdate, lines 44-206)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER.c:9-12 'Map_RoomBgmInit: updateSong ? Map_BgmSongChange() : Map_BgmLayersUpdate()'",
+        "bgm_ER.c:50-53 'fadeSpeed=Q12(0.1f); layerLimits=&g_BgmER_LayerLimits0; switch (mapRoomIdx)'",
+        "bgm_ER.c:199-202 default: 'bgmFlags = BgmFlag_Layer2|Layer3|Layer4|Layer5|Layer6|Layer7|Layer8'",
+        "bgm_ER.c:205 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map2_s01/header.c:37-38 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track27'",
+        "bgm_ER.c:27-40 generic SongChange room switch - fixed .bgmCmd Track27, no song change at fresh"
+      ],
+      "notes": "Fresh boot (mapRoomIdx=0 -> the switch default): bgmFlags = 0xFE (Layer2..Layer8, no KeepAlive) @ Q12(0.1f) -> XOR adds Layer1 -> all 8 slots [0..7].  FLASHLIGHT (rooms 2/3/4 only, bgm_ER.c:62-67): allowed -> BgmFlag_Layer2 -> [0,1]; disallowed -> BgmFlag_Layer1 -> [] (Layer1 stripped). Flashlight permission per overlay field_16: field_16=1 + Interior -> presets {2,2} -> DISALLOWED at fresh (rooms 2/3/4 -> []). Room law at fresh (all EF false): room 1 -> Layer1|MuteAll @240 -> [] (MuteAll stop); rooms 10/12/13 -> EF312/303/311 false -> Layer1|MuteAll @240 -> []; rooms 6-9 (bgmIdx!=Track34) -> Layer1 -> []; room 5 -> Layer1 -> []; rooms 19/20 (bgmIdx!=Track23) -> Layer2|Layer3|Layer5 -> [0,1,2,4]. deadPlayer = generic engine branch."
+    },
+    "MAP2_S02": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SPR.c (lines 8-46)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SPR.c:12 'bgmFlags = BgmFlag_Layer2'",
+        "bgm_SPR.c:14-29 room switch (17/12) - no match at room 0",
+        "bgm_SPR.c:31-37 'if (EF(M3S06_PickupAntiqueShopKey)) if (!EF(M2S02_AntiqueShopOpen)) |= Layer4' - both false at fresh",
+        "bgm_SPR.c:45 'Bgm_LayersUpdate(bgmFlags, Q12(0.1f), &g_BgmSPR_LayerLimits0)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map2_s02/header.c:37-38 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track6'"
+      ],
+      "notes": "Fresh boot: bgmFlags starts at Layer2 (line 12); the room-17/12 cases and the antique-shop key flags all gate on false event flags; no Layer4 -> XOR adds Layer1 -> [0,1] @ Q12(0.1f). Room law at fresh: room 12 -> !EF(295) true -> Layer2|Layer5 -> [0,1,4]; room 17 -> stays Layer2 -> [0,1]. Fresh room is position-derived (map_util.c:190-227 grid via sharedData_800ED430_2_s02) - headline assumes room 0. deadPlayer = generic engine branch."
+    },
+    "MAP2_S03": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_THR.c (the generic #else branch, lines 41-83)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": true,
+      "flagsAllowed": [
+        0,
+        2
+      ],
+      "flagsDisallowed": [
+        0,
+        1
+      ],
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_THR.c:47 'bgmFlags = WorldEnv_IsFlashlightAllowed() ? BgmFlag_Layer3 : BgmFlag_Layer2'",
+        "bgm_THR.c:49-74 room switch (33/37&38/27&30/35) - no match for room 0",
+        "bgm_THR.c:82 'Bgm_LayersUpdate(bgmFlags, Q12(0.1f), &g_BgmTHR_LayerLimits1)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "effects.c:23-29 'D_800A9F80 = {1,1}; D_800A9F84 = {2,2}' + effects.c:234-245 'field_16==1 && !hasActiveChunk -> {1,1}'",
+        "map_info.c:516 'THR ... MapFlag_FourActiveChunks' (not Interior -> hasActiveChunk=false)",
+        "map_info.c:27-44 WORLD_ENV_PRESETS[1].flags = WorldEnvFlag_None (no flashlight)",
+        "map2_s03/header.c:29-30 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track3'"
+      ],
+      "notes": "FLASHLIGHT BRANCH: field_16=1 and MapType_THR is not Interior (map_info.c:516) so WorldEnv_MapPresetSet picks presets {1,1} -> WORLD_ENV_PRESETS[1].flags = WorldEnvFlag_None -> WorldEnv_IsFlashlightAllowed()=FALSE at fresh boot -> bgmFlags=Layer2 -> XOR adds Layer1 -> [0,1]. flagsAllowed (if flashlight allowed): Layer3 -> [0,2]. Room law at fresh (all EF false): rooms 27/30 -> |= Layer2 -> allowed [0,1,2] / disallowed [0,1]; room 35 -> Layer2|Layer3 fixed -> [0,1,2]; rooms 37/38 -> allowed Layer2/[0,1], disallowed Layer1/[]; room 33 -> no change (EF165 false). Headline assumes mapRoomIdx=0 (position-derived; bgm_update.c:369-388). deadPlayer = generic engine branch."
+    },
+    "MAP2_S04": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER.c (generic Map_BgmLayersUpdate, lines 44-206)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER.c:9-12 'Map_RoomBgmInit: updateSong ? Map_BgmSongChange() : Map_BgmLayersUpdate()'",
+        "bgm_ER.c:50-53 'fadeSpeed=Q12(0.1f); layerLimits=&g_BgmER_LayerLimits0; switch (mapRoomIdx)'",
+        "bgm_ER.c:199-202 default: 'bgmFlags = BgmFlag_Layer2|Layer3|Layer4|Layer5|Layer6|Layer7|Layer8'",
+        "bgm_ER.c:205 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map2_s04/header.c:35-36 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track38'",
+        "bgm_ER.c:27-40 generic SongChange room switch - fixed .bgmCmd Track38"
+      ],
+      "notes": "Fresh boot (mapRoomIdx=0 -> the switch default): bgmFlags = 0xFE (Layer2..Layer8, no KeepAlive) @ Q12(0.1f) -> XOR adds Layer1 -> all 8 slots [0..7].  FLASHLIGHT (rooms 2/3/4 only, bgm_ER.c:62-67): allowed -> BgmFlag_Layer2 -> [0,1]; disallowed -> BgmFlag_Layer1 -> [] (Layer1 stripped). Flashlight permission per overlay field_16: field_16=1 + Interior -> presets {2,2} -> DISALLOWED at fresh (rooms 2/3/4 -> []). Room law at fresh (all EF false): room 1 -> Layer1|MuteAll @240 -> [] (MuteAll stop); rooms 10/12/13 -> EF312/303/311 false -> Layer1|MuteAll @240 -> []; rooms 6-9 (bgmIdx!=Track34) -> Layer1 -> []; room 5 -> Layer1 -> []; rooms 19/20 (bgmIdx!=Track23) -> Layer2|Layer3|Layer5 -> [0,1,2,4]. deadPlayer = generic engine branch."
+    },
+    "MAP3_S00": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_HP.c (Map_BgmLayersUpdate, lines 18-106; the BgmCmd_Track16 case at fresh boot)",
+      "freshFlags": null,
+      "fadeSpeed": 0.15,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_HP.c:24-25 'mapRoomIdx; fadeSpeed = Q12(0.15f)'",
+        "bgm_HP.c:29-30 'case BgmCmd_Track16: bgmFlags = sharedData_800D21E8_3_s00[mapRoomIdx]'",
+        "bgm_HP.c:36-47 room-1 sub-branch (EF197/position) - no match at room 0",
+        "bgm_HP.c:59-64 AltHospital2F arrow flags - false at fresh",
+        "bgm_HP.c:105 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, NULL)'",
+        "include/maps/common/shared.h:198 'extern u16 sharedData_800D21E8_3_s00[]' (data lives in overlay .data)",
+        "map3_s00/header.c:35-36 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track16' -> g_GameWork.bgmIdx=16 at boot (song_control.c:106-120)",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "AMBIGUOUS (table): fresh boot has bgmIdx=Track16 (header .bgmCmd) so the case-Track16 branch runs and bgmFlags = sharedData_800D21E8_3_s00[mapRoomIdx]. That 42-entry u16 room-flag table is extern-only in the C sources (its bytes are in the overlay's unmigrated .data, absent from this checkout) so the fresh value at room 0 CANNOT be quoted from source -> freshFlags=null. fadeSpeed is determinable: Q12(0.15f). Room law at fresh: room 1 -> EF197 false -> position ternary Layer2|Layer3 (vz>143.2) or Layer2|Layer3|Layer4; rooms 17/20 -> EF(M3S01_GeneratorOn) false -> no change. deadPlayer = generic engine branch."
+    },
+    "MAP3_S01": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_HP.c (Map_BgmLayersUpdate, lines 18-106; the BgmCmd_Track16 case at fresh boot)",
+      "freshFlags": null,
+      "fadeSpeed": 0.15,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_HP.c:29-30 'case BgmCmd_Track16: bgmFlags = sharedData_800D21E8_3_s00[mapRoomIdx]'",
+        "bgm_HP.c:25 'fadeSpeed = Q12(0.15f)'",
+        "include/maps/common/shared.h:198 extern table (overlay .data, not in C checkout)",
+        "map3_s01/header.c:44-45 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track16'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "AMBIGUOUS (table): identical law to MAP3_S00 - bgmIdx=Track16 at boot -> bgmFlags = sharedData_800D21E8_3_s00[room]; table bytes not present in this C checkout -> freshFlags=null @ Q12(0.15f). Room 1's EF197/position branch and rooms 17/20 generator ORs are all flag-gated (false). deadPlayer = generic engine branch."
+    },
+    "MAP3_S02": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_HU.c (Map_BgmLayersUpdate, lines 18-185; the BgmCmd_Track8 case at fresh boot)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 240.0,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_HU.c:13-16 'Map_BgmSongChange: !EF(237) ? BgmCmd_Track8 : BgmCmd_Track2'",
+        "bgm_HU.c:31-35 'if (bgmIdx == BgmCmd_Track8) { fadeSpeed = Q12(240.0f); bgmFlags = 0xFE; }'",
+        "bgm_HU.c:184 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, dataPtr)' (dataPtr=&g_BgmHU_LayerLimits0)",
+        "map3_s02/header.c:36-37 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_UpdateTrack'",
+        "song_control.c:137-143 UpdateTrack boot song selection",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot song: .bgmCmd=UpdateTrack -> Map_BgmSongChange -> !EF(237) -> Track8 -> g_GameWork.bgmIdx=8. LayersUpdate case Track8: bgmFlags = 0xFE = Layer2..Layer8 (literal, no KeepAlive) @ Q12(240.0f) -> XOR adds Layer1 -> [0..7] (instant arm of all 8 slots). deadPlayer = generic engine branch."
+    },
+    "MAP3_S03": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_HU.c (Map_BgmLayersUpdate, lines 18-185; the else (non-Track8/32) branch at fresh boot)",
+      "freshFlags": null,
+      "fadeSpeed": 0.15,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_HU.c:56-59 'else { bgmFlags = sharedData_800D1D1C_3_s02[roomIdx]; fadeSpeed = Q12(0.15f); }'",
+        "bgm_HU.c:61-181 room switch (23/26/38/45, 5/25/37, 4, 6-47, 3, 58) - no match at room 0",
+        "bgm_HU.c:184 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, dataPtr)'",
+        "include/maps/common/shared.h:256 'extern u16 sharedData_800D1D1C_3_s02[60]' (overlay .data, not in C checkout)",
+        "map3_s03/header.c:51-52 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track2'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "AMBIGUOUS (table): fresh bgmIdx is neither Track8 nor Track32 -> the else branch reads bgmFlags = sharedData_800D1D1C_3_s02[room]. The 60-entry u16 room-flag table is extern-only (bytes in the overlay's unmigrated .data, absent here) -> freshFlags=null @ Q12(0.15f). Room law at fresh (all EF false): rooms 23/26/38/45 -> !(EF285||EF286) true -> bgmFlags=0x1E -> [0,1,2,3,4]; rooms 5/25/37 -> !EF285 -> 0x1FE -> [0..7]; room 4 -> Player_ItemRemove fails (no ExaminationRoomKey) -> Layer1 -> []; room 3 with bgmIdx!=Track31 -> Layer1|MuteAll -> []. deadPlayer = generic engine branch."
+    },
+    "MAP3_S04": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_HU.c (Map_BgmLayersUpdate, lines 18-185; the else (non-Track8/32) branch at fresh boot)",
+      "freshFlags": null,
+      "fadeSpeed": 0.15,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_HU.c:56-59 'else { bgmFlags = sharedData_800D1D1C_3_s02[roomIdx]; fadeSpeed = Q12(0.15f); }'",
+        "bgm_HU.c:61-181 room switch (23/26/38/45, 5/25/37, 4, 6-47, 3, 58) - no match at room 0",
+        "bgm_HU.c:184 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, dataPtr)'",
+        "include/maps/common/shared.h:256 'extern u16 sharedData_800D1D1C_3_s02[60]' (overlay .data, not in C checkout)",
+        "map3_s04/header.c:37-38 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track2'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "AMBIGUOUS (table): fresh bgmIdx is neither Track8 nor Track32 -> the else branch reads bgmFlags = sharedData_800D1D1C_3_s02[room]. The 60-entry u16 room-flag table is extern-only (bytes in the overlay's unmigrated .data, absent here) -> freshFlags=null @ Q12(0.15f). Room law at fresh (all EF false): rooms 23/26/38/45 -> !(EF285||EF286) true -> bgmFlags=0x1E -> [0,1,2,3,4]; rooms 5/25/37 -> !EF285 -> 0x1FE -> [0..7]; room 4 -> Player_ItemRemove fails (no ExaminationRoomKey) -> Layer1 -> []; room 3 with bgmIdx!=Track31 -> Layer1|MuteAll -> []. deadPlayer = generic engine branch."
+    },
+    "MAP3_S05": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_HU.c (Map_BgmLayersUpdate, lines 18-185; the else (non-Track8/32) branch at fresh boot)",
+      "freshFlags": null,
+      "fadeSpeed": 0.15,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_HU.c:56-59 'else { bgmFlags = sharedData_800D1D1C_3_s02[roomIdx]; fadeSpeed = Q12(0.15f); }'",
+        "bgm_HU.c:61-181 room switch (23/26/38/45, 5/25/37, 4, 6-47, 3, 58) - no match at room 0",
+        "bgm_HU.c:184 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, dataPtr)'",
+        "include/maps/common/shared.h:256 'extern u16 sharedData_800D1D1C_3_s02[60]' (overlay .data, not in C checkout)",
+        "map3_s05/header.c:47-48 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track19'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "AMBIGUOUS (table): fresh bgmIdx is neither Track8 nor Track32 -> the else branch reads bgmFlags = sharedData_800D1D1C_3_s02[room]. The 60-entry u16 room-flag table is extern-only (bytes in the overlay's unmigrated .data, absent here) -> freshFlags=null @ Q12(0.15f). Room law at fresh (all EF false): rooms 23/26/38/45 -> !(EF285||EF286) true -> bgmFlags=0x1E -> [0,1,2,3,4]; rooms 5/25/37 -> !EF285 -> 0x1FE -> [0..7]; room 4 -> Player_ItemRemove fails (no ExaminationRoomKey) -> Layer1 -> []; room 3 with bgmIdx!=Track31 -> Layer1|MuteAll -> []. deadPlayer = generic engine branch."
+    },
+    "MAP3_S06": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_HP.c (Map_BgmLayersUpdate, lines 18-106; the BgmCmd_Track25 case at fresh boot)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 240.0,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_HP.c:13-16 'Map_BgmSongChange: !EF(295) ? BgmCmd_Track25 : BgmCmd_Track16'",
+        "bgm_HP.c:86-92 'case BgmCmd_Track25: if (!EF(295)) { fadeSpeed=Q12(240.0f); bgmFlags = Layer2|..|Layer8|KeepAlive }'",
+        "bgm_HP.c:105 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, NULL)'",
+        "map3_s06/header.c:37-38 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_UpdateTrack'",
+        "song_control.c:137-143 'Sd_BgmUpdate: UpdateTrack -> Bgm_Update(true)' (song chosen at boot)",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot song: .bgmCmd=UpdateTrack -> Map_BgmSongChange -> !EF(295) -> Track25 -> g_GameWork.bgmIdx=25. LayersUpdate case Track25: !EF(295) true -> fadeSpeed Q12(240.0f), bgmFlags = Layer2|Layer3|Layer4|Layer5|Layer6|Layer7|Layer8|KeepAlive (0x1FE) -> XOR adds Layer1 -> [0..7] (instant arm). deadPlayer = generic engine branch."
+    },
+    "MAP4_S00": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SPR.c (lines 8-46)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SPR.c:12 'bgmFlags = BgmFlag_Layer2'",
+        "bgm_SPR.c:14-29 room switch (17/12) - no match at room 0",
+        "bgm_SPR.c:31-37 'if (EF(M3S06_PickupAntiqueShopKey)) if (!EF(M2S02_AntiqueShopOpen)) |= Layer4' - both false at fresh",
+        "bgm_SPR.c:45 'Bgm_LayersUpdate(bgmFlags, Q12(0.1f), &g_BgmSPR_LayerLimits0)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map4_s00/header.c:29-30 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track3'"
+      ],
+      "notes": "Fresh boot: bgmFlags starts at Layer2 (line 12); the room-17/12 cases and the antique-shop key flags all gate on false event flags; no Layer4 -> XOR adds Layer1 -> [0,1] @ Q12(0.1f). Room law at fresh: room 12 -> !EF(295) true -> Layer2|Layer5 -> [0,1,4]; room 17 -> stays Layer2 -> [0,1]. Fresh room is position-derived (map_util.c:190-227 grid via sharedData_800ED430_2_s02) - headline assumes room 0. deadPlayer = generic engine branch."
+    },
+    "MAP4_S01": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER.c (generic Map_BgmLayersUpdate, lines 44-206)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER.c:9-12 'Map_RoomBgmInit: updateSong ? Map_BgmSongChange() : Map_BgmLayersUpdate()'",
+        "bgm_ER.c:50-53 'fadeSpeed=Q12(0.1f); layerLimits=&g_BgmER_LayerLimits0; switch (mapRoomIdx)'",
+        "bgm_ER.c:199-202 default: 'bgmFlags = BgmFlag_Layer2|Layer3|Layer4|Layer5|Layer6|Layer7|Layer8'",
+        "bgm_ER.c:205 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map4_s01/header.c:39-40 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track24'",
+        "bgm_ER.c:27-40 generic SongChange room switch - fixed .bgmCmd Track24"
+      ],
+      "notes": "Fresh boot (mapRoomIdx=0 -> the switch default): bgmFlags = 0xFE (Layer2..Layer8, no KeepAlive) @ Q12(0.1f) -> XOR adds Layer1 -> all 8 slots [0..7].  FLASHLIGHT (rooms 2/3/4 only, bgm_ER.c:62-67): allowed -> BgmFlag_Layer2 -> [0,1]; disallowed -> BgmFlag_Layer1 -> [] (Layer1 stripped). Flashlight permission per overlay field_16: field_16=2, not Interior -> presets {6,3} (effects.c:247-255 -> D_800A9F94 {6,5}? no: field_16==2 & !active -> D_800A9F88 {6,3}) -> both FlashlightAllowed -> ALLOWED at fresh (rooms 2/3/4 -> [0,1]). Room law at fresh (all EF false): room 1 -> Layer1|MuteAll @240 -> [] (MuteAll stop); rooms 10/12/13 -> EF312/303/311 false -> Layer1|MuteAll @240 -> []; rooms 6-9 (bgmIdx!=Track34) -> Layer1 -> []; room 5 -> Layer1 -> []; rooms 19/20 (bgmIdx!=Track23) -> Layer2|Layer3|Layer5 -> [0,1,2,4]. deadPlayer = generic engine branch."
+    },
+    "MAP4_S02": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SPU.c (lines 8-177; the else (non-Track13/33) branch at fresh boot)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SPU.c:157-174 'else { var_a2=&g_BgmSPU_LayerLimits2; if (!EF(314)) { ... bgmFlags = BgmFlag_Layer2; } }'",
+        "bgm_SPU.c:163-167 positional side effect: vz < Q12(CHUNK_SIZE) sets EventFlag_314",
+        "bgm_SPU.c:176 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, var_a2)'",
+        "bgm_SPU.c:16 'fadeSpeed = Q12(0.1f)'",
+        "map4_s02/header.c:34-35 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track17'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track17 (header .bgmCmd) -> neither Track13 nor Track33 -> else branch; !EF(314) true -> bgmFlags = BgmFlag_Layer2 -> XOR adds Layer1 -> [0,1] @ Q12(0.1f) with g_BgmSPU_LayerLimits2. SIDE EFFECT: if the player's vz < Q12(CHUNK_SIZE)=8.0 the code SETS EF(314) (room-position history; afterwards flags come from sharedData_800ED42C_4_s02[room] - an extern table not in this C checkout). deadPlayer = generic engine branch."
+    },
+    "MAP4_S03": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SPU.c (lines 8-177; the BgmCmd_Track33 case at fresh boot)",
+      "freshFlags": [],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SPU.c:84-86 'else if (bgmIdx == BgmCmd_Track33) { var_a2 = &g_BgmSPU_LayerLimits1; }'",
+        "bgm_SPU.c:88-155 switch(mapRoomIdx); 152-154 'default: bgmFlags = BgmFlag_Layer1 | BgmFlag_KeepAlive'",
+        "bgm_SPU.c:176 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, var_a2)'",
+        "map4_s03/header.c:38-39 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track33'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track33 (header .bgmCmd) -> case Track33; room 0 -> the switch default -> bgmFlags = Layer1|KeepAlive. XOR: Layer1 PRESENT -> STRIPPED -> KeepAlive only -> NO layer bits -> all 8 layers fade OUT @ Q12(0.1f) (no MuteAll). Room law at fresh: room 18 -> !EF333 -> Layer2 -> [0,1]; room 19 -> EF320 false -> Layer3|KeepAlive -> [0,2]; room 21 -> 8 (Layer4) -> [0,3]; room 20 -> EF327/324/329 false -> Layer5|KeepAlive -> [0,4]. deadPlayer = generic engine branch."
+    },
+    "MAP4_S04": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_HU.c (Map_BgmLayersUpdate, lines 18-185; the BgmCmd_Track32 case at fresh boot)",
+      "freshFlags": [],
+      "fadeSpeed": 0.15,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_HU.c:36-38 'else if (bgmIdx == BgmCmd_Track32) { fadeSpeed = Q12(0.15f); }'",
+        "bgm_HU.c:39-54 'EF338 false -> bgmFlags = 1' (BgmFlag_Layer1)",
+        "bgm_HU.c:184 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, dataPtr)'",
+        "map4_s04/header.c:34-35 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track32'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track32 (header .bgmCmd) -> case Track32; EF(338) false -> bgmFlags = 1 = BgmFlag_Layer1 alone. XOR: Layer1 PRESENT -> STRIPPED -> NO layer bits (no MuteAll) -> all 8 layers fade OUT at Q12(0.15f). deadPlayer = generic engine branch."
+    },
+    "MAP4_S05": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SPU.c (lines 8-177; the BgmCmd_Track13 case at fresh boot)",
+      "freshFlags": [],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SPU.c:18-20 'if (bgmIdx == BgmCmd_Track13) { var_a2 = &g_BgmSPU_LayerLimits0; }'",
+        "bgm_SPU.c:22-82 switch(mapRoomIdx); 79-81 'default: bgmFlags = BgmFlag_Layer1'",
+        "bgm_SPU.c:176 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, var_a2)'",
+        "bgm_SPU.c:16 'fadeSpeed = Q12(0.1f)'",
+        "map4_s05/header.c:35-36 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track13'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track13 (header .bgmCmd) -> case Track13; room 0 -> default -> bgmFlags = BgmFlag_Layer1 alone. XOR: Layer1 PRESENT -> STRIPPED -> NO layer bits -> all 8 layers fade OUT @ Q12(0.1f). Room law at fresh: room 15 -> Layer3 -> [0,2]; room 16 -> Layer2|Layer3 -> [0,1,2]; room 14 -> EF352/350/348 all false -> else -> fadeSpeed Q12(1.0f), Layer1|KeepAlive -> []. deadPlayer = generic engine branch."
+    },
+    "MAP4_S06": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_SPR.c (lines 8-46)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_SPR.c:12 'bgmFlags = BgmFlag_Layer2'",
+        "bgm_SPR.c:14-29 room switch (17/12) - no match at room 0",
+        "bgm_SPR.c:31-37 'if (EF(M3S06_PickupAntiqueShopKey)) if (!EF(M2S02_AntiqueShopOpen)) |= Layer4' - both false at fresh",
+        "bgm_SPR.c:45 'Bgm_LayersUpdate(bgmFlags, Q12(0.1f), &g_BgmSPR_LayerLimits0)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map4_s06/header.c:29-30 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track3'"
+      ],
+      "notes": "Fresh boot: bgmFlags starts at Layer2 (line 12); the room-17/12 cases and the antique-shop key flags all gate on false event flags; no Layer4 -> XOR adds Layer1 -> [0,1] @ Q12(0.1f). Room law at fresh: room 12 -> !EF(295) true -> Layer2|Layer5 -> [0,1,4]; room 17 -> stays Layer2 -> [0,1]. Fresh room is position-derived (map_util.c:190-227 grid via sharedData_800ED430_2_s02) - headline assumes room 0. deadPlayer = generic engine branch."
+    },
+    "MAP5_S00": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_DR.c (lines 8-18)",
+      "freshFlags": null,
+      "fadeSpeed": 0.25,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_DR.c:10 'u32 bgmFlags = D_800DA578[g_SavegamePtr->mapRoomIdx]'",
+        "bgm_DR.c:12-15 'if (EF(354)) bgmFlags |= Layer6|Layer4|Layer2' - false at fresh",
+        "bgm_DR.c:17 'Bgm_LayersUpdate(bgmFlags, Q12(0.25f), &g_BgmDR_LayerLimits0)'",
+        "include/maps/map5/map5_s00.h extern D_800DA578 (data lives in overlay .data)",
+        "map5_s00/header.c:42-43 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track28'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "AMBIGUOUS (table): fresh flags come straight from the D_800DA578[mapRoomIdx] room table; it is extern-only in the C sources (bytes in the overlay's unmigrated .data, absent from this checkout) -> freshFlags=null. fadeSpeed is determinable: Q12(0.25f); EF(354) false so no Layer6|Layer4|Layer2 ORs. deadPlayer = generic engine branch."
+    },
+    "MAP5_S01": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_RSR.c (lines 8-90)",
+      "freshFlags": null,
+      "fadeSpeed": 0.2,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_RSR.c:19 'bgmFlags = D_800EFC80[g_SavegamePtr->mapRoomIdx]'",
+        "bgm_RSR.c:75-88 position/time-driven g_BgmRSR_LayerLimits0.limits[4] (a LIMIT, not flags)",
+        "bgm_RSR.c:89 'Bgm_LayersUpdate(bgmFlags, Q12(0.2f), &g_BgmRSR_LayerLimits0)'",
+        "include/maps/map5/map5_s01.h extern D_800EFC80 (data lives in overlay .data)",
+        "map5_s01/header.c:39-40 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track7'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "AMBIGUOUS (table): fresh flags come straight from the D_800EFC80[mapRoomIdx] room table; extern-only (bytes in the overlay's unmigrated .data, absent from this checkout) -> freshFlags=null. fadeSpeed Q12(0.2f); limits[4] is a dynamic position- and sin-modulated layer LIMIT (bgm_RSR.c:75-88), which does not change the flag bits. deadPlayer = generic engine branch."
+    },
+    "MAP5_S02": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER.c (generic Map_BgmLayersUpdate, lines 44-206)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER.c:9-12 'Map_RoomBgmInit: updateSong ? Map_BgmSongChange() : Map_BgmLayersUpdate()'",
+        "bgm_ER.c:50-53 'fadeSpeed=Q12(0.1f); layerLimits=&g_BgmER_LayerLimits0; switch (mapRoomIdx)'",
+        "bgm_ER.c:199-202 default: 'bgmFlags = BgmFlag_Layer2|Layer3|Layer4|Layer5|Layer6|Layer7|Layer8'",
+        "bgm_ER.c:205 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map5_s02/header.c:42-43 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_UpdateTrack'",
+        "bgm_ER.c:27-40 generic SongChange: room 0 matches no case -> .bgmCmd stays UpdateTrack, g_GameWork.bgmIdx unchanged",
+        "song_control.c:137-143 'Sd_BgmUpdate: if (bgmCmd == BgmCmd_UpdateTrack) Bgm_Update(true)'"
+      ],
+      "notes": "Fresh boot (mapRoomIdx=0 -> the switch default): bgmFlags = 0xFE (Layer2..Layer8, no KeepAlive) @ Q12(0.1f) -> XOR adds Layer1 -> all 8 slots [0..7].  FLASHLIGHT (rooms 2/3/4 only, bgm_ER.c:62-67): allowed -> BgmFlag_Layer2 -> [0,1]; disallowed -> BgmFlag_Layer1 -> [] (Layer1 stripped). Flashlight permission per overlay field_16: field_16=2 + Interior -> presets {7,4} -> both FlashlightAllowed -> ALLOWED at fresh (rooms 2/3/4 -> [0,1]). Room law at fresh (all EF false): room 1 -> Layer1|MuteAll @240 -> [] (MuteAll stop); rooms 10/12/13 -> EF312/303/311 false -> Layer1|MuteAll @240 -> []; rooms 6-9 (bgmIdx!=Track34) -> Layer1 -> []; room 5 -> Layer1 -> []; rooms 19/20 (bgmIdx!=Track23) -> Layer2|Layer3|Layer5 -> [0,1,2,4]. deadPlayer = generic engine branch."
+    },
+    "MAP5_S03": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER.c (generic Map_BgmLayersUpdate, lines 44-206)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER.c:9-12 'Map_RoomBgmInit: updateSong ? Map_BgmSongChange() : Map_BgmLayersUpdate()'",
+        "bgm_ER.c:50-53 'fadeSpeed=Q12(0.1f); layerLimits=&g_BgmER_LayerLimits0; switch (mapRoomIdx)'",
+        "bgm_ER.c:199-202 default: 'bgmFlags = BgmFlag_Layer2|Layer3|Layer4|Layer5|Layer6|Layer7|Layer8'",
+        "bgm_ER.c:205 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map5_s03/header.c:41-42 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track7'",
+        "bgm_ER.c:27-40 generic SongChange room switch - fixed .bgmCmd Track7"
+      ],
+      "notes": "Fresh boot (mapRoomIdx=0 -> the switch default): bgmFlags = 0xFE (Layer2..Layer8, no KeepAlive) @ Q12(0.1f) -> XOR adds Layer1 -> all 8 slots [0..7].  FLASHLIGHT (rooms 2/3/4 only, bgm_ER.c:62-67): allowed -> BgmFlag_Layer2 -> [0,1]; disallowed -> BgmFlag_Layer1 -> [] (Layer1 stripped). Flashlight permission per overlay field_16: field_16=2 + Interior -> presets {7,4} -> ALLOWED at fresh (rooms 2/3/4 -> [0,1]). Room law at fresh (all EF false): room 1 -> Layer1|MuteAll @240 -> [] (MuteAll stop); rooms 10/12/13 -> EF312/303/311 false -> Layer1|MuteAll @240 -> []; rooms 6-9 (bgmIdx!=Track34) -> Layer1 -> []; room 5 -> Layer1 -> []; rooms 19/20 (bgmIdx!=Track23) -> Layer2|Layer3|Layer5 -> [0,1,2,4]. deadPlayer = generic engine branch."
+    },
+    "MAP6_S00": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_RSU.c (lines 8-140; case BgmCmd_Track20/default at fresh boot)",
+      "freshFlags": [
+        0,
+        1,
+        2
+      ],
+      "fadeSpeed": 0.2,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_RSU.c:16-18 'layerLimits=&g_BgmRSU_LayerLimits0; fadeSpeed = Q12(0.2f)'",
+        "bgm_RSU.c:106-124 'case BgmCmd_Track20: default: EF410/EF402 else bgmFlags = BgmFlag_Layer2|BgmFlag_Layer3'",
+        "bgm_RSU.c:139 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "map6_s00/header.c:35-36 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track20'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track20 (header .bgmCmd) -> the Track20/default case; EF(410) and EF(402) false -> bgmFlags = Layer2|Layer3 -> XOR adds Layer1 -> [0,1,2] @ Q12(0.2f). Note g_BgmRSU_LayerLimits0.limits[2] is sin-modulated per frame (bgm_RSU.c:127-137) - a LIMIT, not flags. deadPlayer = generic engine branch."
+    },
+    "MAP6_S01": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER.c (generic Map_BgmLayersUpdate, lines 44-206)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER.c:9-12 'Map_RoomBgmInit: updateSong ? Map_BgmSongChange() : Map_BgmLayersUpdate()'",
+        "bgm_ER.c:50-53 'fadeSpeed=Q12(0.1f); layerLimits=&g_BgmER_LayerLimits0; switch (mapRoomIdx)'",
+        "bgm_ER.c:199-202 default: 'bgmFlags = BgmFlag_Layer2|Layer3|Layer4|Layer5|Layer6|Layer7|Layer8'",
+        "bgm_ER.c:205 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map6_s01/header.c:36-37 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_UpdateTrack'",
+        "bgm_ER.c:16-25 '#if defined(MAP6_S01) SongChange: !EF(424) -> BgmCmd_Track23' (fresh song Track23 -> g_GameWork.bgmIdx=23)",
+        "song_control.c:137-143 UpdateTrack boot song selection"
+      ],
+      "notes": "Fresh boot (mapRoomIdx=0 -> the switch default): bgmFlags = 0xFE (Layer2..Layer8, no KeepAlive) @ Q12(0.1f) -> XOR adds Layer1 -> all 8 slots [0..7]. Fresh song: Track23 (selected at boot since .bgmCmd=UpdateTrack); with bgmIdx=Track23 the rooms-19/20 branch reads EF423/424/425/426 (all false) -> Layer2 -> [0,1] @ Q12(0.25f).  FLASHLIGHT (rooms 2/3/4 only, bgm_ER.c:62-67): allowed -> BgmFlag_Layer2 -> [0,1]; disallowed -> BgmFlag_Layer1 -> [] (Layer1 stripped). Flashlight permission per overlay field_16: field_16=2 + Interior -> presets {7,4} -> ALLOWED at fresh (rooms 2/3/4 -> [0,1]). Room law at fresh (all EF false): room 1 -> Layer1|MuteAll @240 -> [] (MuteAll stop); rooms 10/12/13 -> EF312/303/311 false -> Layer1|MuteAll @240 -> []; rooms 6-9 (bgmIdx!=Track34) -> Layer1 -> []; room 5 -> Layer1 -> []; rooms 19/20 (bgmIdx!=Track23) -> Layer2|Layer3|Layer5 -> [0,1,2,4]. deadPlayer = generic engine branch."
+    },
+    "MAP6_S02": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_RSU.c (lines 8-140; case BgmCmd_Track21 at fresh boot)",
+      "freshFlags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fadeSpeed": 0.2,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_RSU.c:91-97 'case BgmCmd_Track21: bgmFlags=Layer1|KeepAlive|MuteAll; if (!EF(469)) bgmFlags = Layer2|..|Layer8|KeepAlive'",
+        "bgm_RSU.c:99-103 'if (EF(417) && !EF(460)) Layer1|KeepAlive' - false at fresh",
+        "bgm_RSU.c:139 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)' (fadeSpeed Q12(0.2f), line 18)",
+        "map6_s02/header.c:36-37 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track21'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track21 (header .bgmCmd) -> case Track21; !EF(469) true -> bgmFlags = Layer2|Layer3|Layer4|Layer5|Layer6|Layer7|Layer8|KeepAlive (0x1FE); the EF(417)&&!EF(460) sub-branch is false -> stays. XOR adds Layer1 -> [0..7] @ Q12(0.2f). deadPlayer = generic engine branch."
+    },
+    "MAP6_S03": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_DRU.c (lines 8-116)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.33,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_DRU.c:20-21 'if (EF(435))' - false at fresh",
+        "bgm_DRU.c:102-112 'else { if (EF(431)) L2|L3; else { fadeSpeed=Q12(0.33f); bgmFlags = BgmFlag_Layer2; } }'",
+        "bgm_DRU.c:115 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, &g_BgmDRU_LayerLimits0)'",
+        "map6_s03/header.c:36-37 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track12'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: EF(435) false -> else; EF(431) false -> fadeSpeed Q12(0.33f), bgmFlags = BgmFlag_Layer2 -> XOR adds Layer1 -> [0,1]. Room-dependent code (rooms 15-20) only tunes layerLimits; the D_800DBCE4 room table is only read in the EF(435)&&!EF(437) branch - unreachable at fresh. deadPlayer = generic engine branch."
+    },
+    "MAP6_S04": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_APU.c (Map_BgmLayersUpdate, lines 18-177; else branch at fresh boot)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.2,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_APU.c:27 'fadeSpeed = Q12(0.2f)'",
+        "bgm_APU.c:136-174 'else' branch (bgmIdx neither Track36 nor Track39)",
+        "bgm_APU.c:141-171 switch(mapRoomIdx): case 3 -> Layer3; cases 1/2/4/5 -> Layer2; default -> Layer1",
+        "bgm_APU.c:176 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "map_util.c:109-133 MAP6_S04/MAP6_S05 room fn returns only {1,2,3,4,5}",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map6_s04/header.c:46-47 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track37'"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track37 (header .bgmCmd) -> neither Track36 nor Track39 -> the else branch; fadeSpeed stays Q12(0.2f). Room law: rooms 1/2/4/5 -> BgmFlag_Layer2 -> [0,1]; room 3 -> BgmFlag_Layer3 -> [0,2] (plus a player-distance-driven limits[2], bgm_APU.c:146-158); the switch default (Layer1 -> []) is UNREACHABLE here because the map's room fn only returns 1-5 (map_util.c:109-133). Headline assumes the room fn's fallback room 1 -> [0,1]; the actual fresh room is spawn-position-dependent. deadPlayer = generic engine branch."
+    },
+    "MAP6_S05": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_APU.c (Map_BgmLayersUpdate, lines 18-177; else branch at fresh boot)",
+      "freshFlags": [
+        0,
+        1
+      ],
+      "fadeSpeed": 0.2,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_APU.c:27 'fadeSpeed = Q12(0.2f)'",
+        "bgm_APU.c:136-174 'else' branch (bgmIdx neither Track36 nor Track39)",
+        "bgm_APU.c:141-171 switch(mapRoomIdx): case 3 -> Layer3; cases 1/2/4/5 -> Layer2; default -> Layer1",
+        "bgm_APU.c:176 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, layerLimits)'",
+        "map_util.c:109-133 MAP6_S04/MAP6_S05 room fn returns only {1,2,3,4,5}",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)",
+        "map6_s05/header.c:29-30 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track3'"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track3 (header .bgmCmd) -> neither Track36 nor Track39 -> the else branch; fadeSpeed stays Q12(0.2f). Room law: rooms 1/2/4/5 -> BgmFlag_Layer2 -> [0,1]; room 3 -> BgmFlag_Layer3 -> [0,2] (plus a player-distance-driven limits[2], bgm_APU.c:146-158); the switch default (Layer1 -> []) is UNREACHABLE here because the map's room fn only returns 1-5 (map_util.c:109-133). Headline assumes the room fn's fallback room 1 -> [0,1]; the actual fresh room is spawn-position-dependent. deadPlayer = generic engine branch."
+    },
+    "MAP7_S00": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER2.c (Map_BgmLayersUpdate, lines 51-605; case BgmCmd_Track10 at fresh boot)",
+      "freshFlags": [],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER2.c:61-64 'bgmFlags = 1<<0; fadeSpeed = Q12(0.1f)'",
+        "bgm_ER2.c:181-183 'case BgmCmd_Track10/15: bgmLayerLimit=&g_BgmER2_LayerLimits1'",
+        "bgm_ER2.c:185-189 'switch(mapRoomIdx) default: bgmFlags = BgmFlag_Layer1'",
+        "bgm_ER2.c:604 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, bgmLayerLimit)'",
+        "map7_s00/header.c:34-35 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_Track10'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track10 (header .bgmCmd) -> case Track10/Track15; room 0 -> switch default -> bgmFlags = BgmFlag_Layer1 -> XOR STRIPS Layer1 -> NO layer bits -> all 8 layers fade OUT @ Q12(0.1f). ROOM-INDEPENDENT at fresh: room 1 (!EF476) -> Layer1 -> []; room 2 (!EF475) -> Layer1|MuteAll @0.25 -> [] (MuteAll stop); room 3 -> Layer1|MuteAll @0.15 -> [] - every room yields the empty set at fresh (only MuteAll/fadeSpeed differ). deadPlayer = generic engine branch."
+    },
+    "MAP7_S01": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER2.c (Map_BgmLayersUpdate, lines 51-605; case BgmCmd_Track14 at fresh boot)",
+      "freshFlags": null,
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER2.c:26-41 SongChange: room!=3, EF(481) false -> 'bgmIdx = BgmCmd_Track14'",
+        "bgm_ER2.c:235-238 'case BgmCmd_Track14/22: bgmFlags = sharedData_800D2F28_7_s00[mapRoomIdx]'",
+        "bgm_ER2.c:62 'fadeSpeed = Q12(0.1f)' (not overridden at room 0)",
+        "bgm_ER2.c:240-382 room switch (36/21/4/7/22/17/25/29/31/32/33) - no match at room 0",
+        "bgm_ER2.c:384-390 Track22-only XOR swap - not applied (fresh bgmIdx=Track14)",
+        "include/maps/common/shared.h:278 'extern u16 sharedData_800D2F28_7_s00[38]' (overlay .data, not in C checkout)",
+        "map7_s01/header.c:79-80 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_UpdateTrack'",
+        "song_control.c:137-143 'Sd_BgmUpdate: UpdateTrack -> Bgm_Update(true)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "AMBIGUOUS (table): fresh boot: .bgmCmd=UpdateTrack -> Bgm_Update(true) at load -> Map_BgmSongChange (mapRoomIdx!=3, EF(481) false) -> Track14 -> g_GameWork.bgmIdx=14. LayersUpdate case Track14/Track22 then reads bgmFlags = sharedData_800D2F28_7_s00[mapRoomIdx] - a 38-entry u16 table that is extern-only (bytes in the overlay's unmigrated .data, absent from this checkout) -> freshFlags=null @ Q12(0.1f). Room law at fresh: room 4 (!EF485) -> Layer1 -> []; room 7 (!EF(KeyOfPhaleg)) -> Layer1 -> []; room 31 (!EF548) -> Layer1 -> []; room 32 (!EF551) -> Layer1 @240 -> []; room 33 (!EF560) -> loop i=540..544 all false -> bgmFlags=0 -> [0]. deadPlayer = generic engine branch."
+    },
+    "MAP7_S02": {
+      "bgmEvent": "Map_RoomBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER2.c (Map_BgmLayersUpdate, lines 51-605; case BgmCmd_Track14 at fresh boot)",
+      "freshFlags": null,
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER2.c:26-41 SongChange: room!=3, EF(481) false -> 'bgmIdx = BgmCmd_Track14'",
+        "bgm_ER2.c:235-238 'case BgmCmd_Track14/22: bgmFlags = sharedData_800D2F28_7_s00[mapRoomIdx]'",
+        "bgm_ER2.c:62 'fadeSpeed = Q12(0.1f)' (not overridden at room 0)",
+        "bgm_ER2.c:240-382 room switch (36/21/4/7/22/17/25/29/31/32/33) - no match at room 0",
+        "bgm_ER2.c:384-390 Track22-only XOR swap - not applied (fresh bgmIdx=Track14)",
+        "include/maps/common/shared.h:278 'extern u16 sharedData_800D2F28_7_s00[38]' (overlay .data, not in C checkout)",
+        "map7_s02/header.c:82-83 '.bgmEvent = Map_RoomBgmInit; .bgmCmd = BgmCmd_UpdateTrack'",
+        "song_control.c:137-143 'Sd_BgmUpdate: UpdateTrack -> Bgm_Update(true)'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "AMBIGUOUS (table): fresh boot: .bgmCmd=UpdateTrack -> Bgm_Update(true) at load -> Map_BgmSongChange (mapRoomIdx!=3, EF(481) false) -> Track14 -> g_GameWork.bgmIdx=14. LayersUpdate case Track14/Track22 then reads bgmFlags = sharedData_800D2F28_7_s00[mapRoomIdx] - a 38-entry u16 table that is extern-only (bytes in the overlay's unmigrated .data, absent from this checkout) -> freshFlags=null @ Q12(0.1f). Room law at fresh: room 4 (!EF485) -> Layer1 -> []; room 7 (!EF(KeyOfPhaleg)) -> Layer1 -> []; room 31 (!EF548) -> Layer1 -> []; room 32 (!EF551) -> Layer1 @240 -> []; room 33 (!EF560) -> loop i=540..544 all false -> bgmFlags=0 -> [0]. deadPlayer = generic engine branch."
+    },
+    "MAP7_S03": {
+      "bgmEvent": "Map_FinalBossBgmInit",
+      "bgmFile": "src/maps/common/bgm/bgm_ER2.c (Map_FinalBossBgmInit, lines 13-16 -> Map_BgmLayersUpdate; case BgmCmd_Track35, lines 393-462)",
+      "freshFlags": [],
+      "fadeSpeed": 0.1,
+      "flashlightBranch": false,
+      "flagsAllowed": null,
+      "flagsDisallowed": null,
+      "deadPlayer": {
+        "fadeSpeed": 0.2,
+        "flags": []
+      },
+      "citations": [
+        "bgm_ER2.c:13-16 'Map_FinalBossBgmInit: updateSong ? Map_FinalBossBgmSongChange() : Map_BgmLayersUpdate()'",
+        "bgm_ER2.c:393-398 'case BgmCmd_Track35: if (EF(582))...' - false at fresh",
+        "bgm_ER2.c:400-427 EF(580)/EF(577) branches - false at fresh",
+        "bgm_ER2.c:429-456 'EF(591) false -> bgmFlags = BgmFlag_KeepAlive; EF(592/593/575/576) false'",
+        "bgm_ER2.c:458-461 'if (bgmFlags == BgmFlag_KeepAlive) bgmFlags = BgmFlag_Layer1|BgmFlag_KeepAlive|BgmFlag_MuteAll'",
+        "bgm_ER2.c:604 'Bgm_LayersUpdate(bgmFlags, fadeSpeed, bgmLayerLimit)' (bgmLayerLimit=NULL, fadeSpeed Q12(0.1f) line 62)",
+        "map7_s03/header.c:47-48 '.bgmEvent = Map_FinalBossBgmInit; .bgmCmd = BgmCmd_Track35'",
+        "bgm_update.c:174-181 (Layer1 XOR law: absent -> ADDED, present -> STRIPPED to KeepAlive|MuteAll)"
+      ],
+      "notes": "Fresh boot: bgmIdx=Track35 (header .bgmCmd) -> case Track35; every event flag false -> bgmFlags ends as BgmFlag_KeepAlive -> the final guard converts it to Layer1|KeepAlive|MuteAll. XOR: Layer1 PRESENT -> STRIPPED -> KeepAlive|MuteAll -> NO layer bits + MuteAll: all layers fade OUT and the song is stopped (bgm_update.c:322-328) @ Q12(0.1f). deadPlayer = generic engine branch (this overlay is the final boss room; at any real fresh state the music is fully muted)."
+    }
+  }
+}

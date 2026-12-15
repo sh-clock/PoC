@@ -78,6 +78,11 @@ def main():
                                          "cutscene_audio_rows.json"))
     ap.add_argument("--audio-table",
                     default=os.path.join(HERE, "audio_bed_table.json"))
+    ap.add_argument("--layer-states",
+                    default=os.path.join(HERE, "../download/w109evidence/"
+                                         "cutscene_layer_states.json"),
+                    help="the W109 per-cutscene contextual layer states "
+                         "(the G1/G2/G3 surveys)")
     ap.add_argument("--out", default=os.path.join(HERE,
                                                    "cutscene_audio_table.json"))
     args = ap.parse_args()
@@ -86,6 +91,9 @@ def main():
     atable = json.load(open(args.audio_table))
     vab_info = parse_vab_info_table(args.decomp)
     overlays = atable["overlays"]
+    layer_states = {}
+    if os.path.exists(args.layer_states):
+        layer_states = json.load(open(args.layer_states))["cutscenes"]
 
     out = {"schema": "w106-cutscene-audio-1",
            "generated": "gen_cutscene_audio.py (the decomp-live overlay "
@@ -124,6 +132,37 @@ def main():
                 (src_bgm.get("citations") or []) +
                 (src_bgm.get("cites") or []))),
         }
+        # W109: the cutscene's own contextual LAYER state (the G1/G2/G3
+        # surveys — the overlay's Map_RoomBgmInit flags AT THE MOMENT the
+        # cutscene runs, post-XOR slot bits + the fade). null = the law
+        # rides a per-room data table absent from the decomp sources —
+        # layerFlags is then NOT emitted and the players keep the legacy
+        # all-audible form.
+        ls = layer_states.get(name) or layer_states.get(base) or {}
+        fl = ls.get("flagsAtCutscene")
+        if fl is not None:
+            bgm_out["layerFlags"] = fl
+            bgm_out["layerFlagsSource"] = (
+                "the W109 per-cutscene contextual survey (the overlay's "
+                "Map_RoomBgmInit flags at the story-point the cutscene "
+                "runs — the post-XOR slot bits)")
+            bgm_out["layerCitations"] = ls.get("citations", [])
+        elif "flagsAtCutscene" in ls:
+            # the survey carries an explicit null — the law rides a
+            # per-room data table absent from the decomp sources. This
+            # MUST suppress the overlay's fresh-boot default (the room's
+            # cell differs from the table's row-0): no layerFlags, the
+            # players' legacy all-audible form.
+            bgm_out["layerKnown"] = False
+        fs = ls.get("fadeSpeed")
+        if fs is not None:
+            if isinstance(fs, str):
+                m = re.match(r"Q12\(([0-9.]+)f?\)", fs)
+                fs = float(m.group(1)) if m else None
+            if fs is not None:
+                bgm_out["fadeSpeed"] = fs
+        if ls.get("midCutsceneBgmCommands"):
+            bgm_out["midCutsceneBgmCommands"] = ls["midCutsceneBgmCommands"]
         bed = []
         for b in rec.get("bed", []):
             sid = b["sfxId"]

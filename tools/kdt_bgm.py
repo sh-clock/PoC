@@ -262,6 +262,80 @@ SONG_LAYER_CHANNELS = [
 ]
 assert len(SONG_LAYER_CHANNELS) == 41
 
+# ============================================================
+# W109: the fresh-boot LAYER FLAGS per map overlay — the W109-A
+# survey (download/w109evidence/layer_flag_survey.json, every
+# overlay's Map_RoomBgmInit traced at fresh boot: no savegame
+# event flags, HP > 0; the flags are the POST-XOR slot-target bits
+# a player arms — bit 0 = Layer1/slot 0 (the master), bit n =
+# Layer(n+1)). The layer law (bgm_update.c:120-262):
+# Bgm_LayersUpdate(fadeSpeed, limits) drives the 8 layer volumes
+# toward the flag targets; the slot volumes land as the SEQ
+# channels' CC7 (Sd_MidiChannelsVolumeSet, sd_call.c:795-820 —
+# slot 0 = the volumeBgm master (v*40)/127, slots 1..7 = the
+# per-channel CC7 through g_Sd_SongLayerChannels) — a slot volume
+# of 0 MUTES its channels. THE OWNER'S "TWO OVERLAPPED TRACKS"
+# REPORT: the OPEN cutscene's B.KDT (Track3 -> row 2) carries
+# EVERY noteOn on slots 1..6 — ALL muted at fresh boot: the
+# game's intro has NO music, only the Sfx_Unk1361 wind loop.
+#   flags None = the overlay's fresh value rides a per-room DATA
+#   TABLE (extern-only symbols in the decomp — the bytes live in
+#   the unmigrated .data): the law is UNKNOWABLE from source, so
+#   layerFlags is NOT emitted and the players fall back to the
+#   documented legacy form (all channels audible — never under-
+#   muting what the game plays).
+# fadeSpeed per overlay (the healthy-player value at the fresh
+# path; 240.0 = the engine's effectively-instant form).
+# ============================================================
+BGM_BOOT_LAYER_FLAGS = {
+    # overlay: (post-XOR fresh flag bits, fadeSpeed)  [W109-A survey]
+    "MAP0_S00": ([0], 0.1),        # KeepAlive -> XOR {Layer1} (bgm_THR.c:15-40)
+    "MAP0_S01": ([], 240.0),       # L1|MuteAll instant hard-mute (bgm_THR.c:115-133 fresh)
+    "MAP0_S02": ([0, 1, 2, 3, 4, 5, 6, 7], 0.1),  # ER default 0xFE
+    "MAP1_S00": ([0], 0.1),        # SC table[0]
+    "MAP1_S01": ([0], 0.1),
+    "MAP1_S02": ([0], 0.1),        # SU table[0]
+    "MAP1_S03": ([0], 0.1),
+    "MAP1_S04": ([0], 0.1),        # SU; the school's own table (header.c:26-34)
+    "MAP1_S05": ([0, 1], 0.1),     # Split Head alive, flag4 clear
+    "MAP1_S06": ([], 0.1),         # EF133 false -> L1 alone -> XOR strips -> none
+    "MAP2_S00": ([0, 1], 0.1),     # THR generic; flashlight DISALLOWED at the
+    #                                fresh preset (the allowed branch = [0, 2])
+    "MAP2_S01": ([0, 1, 2, 3, 4, 5, 6, 7], 0.1),  # ER default
+    "MAP2_S02": ([0, 1], 0.1),     # SPR L2
+    "MAP2_S03": ([0, 1], 0.1),     # THR flashlight pair, fresh disallowed
+    "MAP2_S04": ([0, 1, 2, 3, 4, 5, 6, 7], 0.1),  # ER default
+    "MAP3_S00": (None, 0.15),      # HP per-room data table (extern-only)
+    "MAP3_S01": (None, 0.15),
+    "MAP3_S02": ([0, 1, 2, 3, 4, 5, 6, 7], 240.0),  # HU Track8 literal 0xFE
+    "MAP3_S03": (None, 0.15),      # HU per-room table
+    "MAP3_S04": (None, 0.15),
+    "MAP3_S05": (None, 0.15),
+    "MAP3_S06": ([0, 1, 2, 3, 4, 5, 6, 7], 240.0), # HP Track25 L2-8|KeepAlive
+    "MAP4_S00": ([0, 1], 0.1),     # SPR L2
+    "MAP4_S01": ([0, 1, 2, 3, 4, 5, 6, 7], 0.1),  # ER default
+    "MAP4_S02": ([0, 1], 0.1),     # SPU Track17 L2
+    "MAP4_S03": ([], 0.1),         # SPU Track33 default L1|KeepAlive -> XOR -> {}
+    "MAP4_S04": ([], 0.15),        # HU Track32 L1
+    "MAP4_S05": ([], 0.1),         # SPU Track13 default L1
+    "MAP4_S06": ([0, 1], 0.1),     # SPR L2
+    "MAP5_S00": (None, 0.25),      # DR per-room table
+    "MAP5_S01": (None, 0.2),       # RSR per-room table
+    "MAP5_S02": ([0, 1, 2, 3, 4, 5, 6, 7], 0.1),  # ER default
+    "MAP5_S03": ([0, 1, 2, 3, 4, 5, 6, 7], 0.1),  # ER default
+    "MAP6_S00": ([0, 1, 2], 0.2),  # RSU Track20 L2|L3
+    "MAP6_S01": ([0, 1, 2, 3, 4, 5, 6, 7], 0.1),  # ER default; fresh song Track23
+    "MAP6_S02": ([0, 1, 2, 3, 4, 5, 6, 7], 0.2),  # RSU Track21 !EF469 -> 0x1FE
+    "MAP6_S03": ([0, 1], 0.33),    # DRU L2
+    "MAP6_S04": ([0, 1], 0.2),     # APU else L2 (rooms 1/2/4/5)
+    "MAP6_S05": ([0, 1], 0.2),
+    "MAP7_S00": ([], 0.1),         # ER2 Track10 default L1 -> XOR -> {}
+    "MAP7_S01": (None, 0.1),       # ER2 per-room table
+    "MAP7_S02": (None, 0.1),
+    "MAP7_S03": ([], 0.1),         # ER2 Track35 KeepAlive|MuteAll
+}
+BGM_BOOT_LAYER_DEFAULT = (None, 0.1)
+
 # PitchTbl[12][128] (smf_tables.h:31) packed as hex, 1536 u16 LE - the
 # verbatim table Note2Pitch indexes (smf_io.c:27-57). Do NOT regenerate it
 # with 0x1000*2^((n+c/128)/12): 775/1536 entries differ by 1 from that
@@ -841,6 +915,8 @@ def room_bgm_info(bgm_event, bgm_cmd, map_type=None):
     vrow = task + 13
     kdt = _AUDIO_DATA_USA[krow]
     vab = _AUDIO_DATA_USA[vrow]
+    flags, fade = BGM_BOOT_LAYER_FLAGS.get(
+        (map_type or ""), BGM_BOOT_LAYER_DEFAULT)
     out.update({
         "task": task,
         "kdtRow": krow, "vabRow": vrow,
@@ -854,6 +930,16 @@ def room_bgm_info(bgm_event, bgm_cmd, map_type=None):
             "indexed by the u8 cast of the channel-set task (sd_call.c:785/"
             ":813), i.e. g_BgmChannelSetTask[bgmIdx] & 0xFF = task-31 "
             "(song_control.c:23-35, sd_call.h:81-82)",
+        "layerFlags": flags,
+        "layerFlagsNote":
+            ("the fresh-boot layer set the players arm (the post-XOR "
+             "slot-target bits, bgm_update.c:174-181 — the W109-A "
+             "per-overlay survey of every Map_RoomBgmInit fresh-boot "
+             "form); null = the overlay's fresh value rides a per-room "
+             "data table absent from the decomp sources — the law is "
+             "unknowable, NOT emitted, and the players keep the "
+             "documented legacy all-audible form"),
+        "fadeSpeed": fade,
         "vabId": 3,   # AudioType_MusicKeys (sd_call.h:96-103; sd_call.c:1653)
     })
     return out
