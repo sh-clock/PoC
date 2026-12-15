@@ -825,8 +825,12 @@ int sh1_audio_dump(const char *path, float seconds) {
     /* W105: the DEVICE mix renders the bed AND the KDT BGM — most of
      * the corpus (bed rows are event-triggered, not bootPlay) is a
      * BGM-ONLY room, audible in every window backend but undumpable
-     * under the old g_active gate (the audit blind spot: THRFF03 bed
-     * rows=0 yet its song sounds). Render when EITHER source lives. */
+     * under the old g_active gate (the audit blind spot: DR0000 bed
+     * rows=0 voices=0 yet its F.KDT song sounds — dumps rms 475 /
+     * sustained max 2027 at 8 s, the 0-s key-on transient peaks 15.3k.
+     * THRFF03, the W105 note's own example, is actually DATA-ONLY in
+     * the shipped corpus: bed [] AND bgm.events 0 — the room is silent
+     * in every player; v50 C-F5). Render when EITHER source lives. */
     if (!g_active && !sh1_bgm_playing()) return 0;
     int nOut = (int)((double)g_audioRate * (double)seconds);
     if (nOut <= 0) nOut = g_audioRate * 5;
