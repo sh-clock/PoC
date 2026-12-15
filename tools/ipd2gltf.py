@@ -3851,14 +3851,57 @@ def _cutscene_audio(room_name, resolver, report):
     return out or None
 
 
+def _room_census():
+    """W107: the game's IPD inventory (tools/room_census.json — generated
+    by tools/gen_room_census.py from the decomp's file_table.USA.inc).
+    THE LAW: WorldMap_MakeGrid (map.c:386-419) iterates the WHOLE
+    g_FileTable for FileType_Ipd rows — the grid is the DISC's own IPD
+    census, NOT the rooms of the current conversion/load. Loaded lazily
+    and cached; a repo without the table returns None (the caller then
+    falls back to the input-dir roster — the pre-W107 form)."""
+    global _CENSUS_CACHE
+    if _CENSUS_CACHE is not None:
+        return _CENSUS_CACHE
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "room_census.json")
+    data = None
+    try:
+        with open(path, "r") as f:
+            data = json.load(f)
+        if not isinstance(data, dict) or not isinstance(data.get("tags"), dict):
+            data = None
+    except Exception:
+        data = None
+    if data is not None:
+        rooms = set()
+        for rooms_list in data["tags"].values():
+            rooms.update(rooms_list)
+        _CENSUS_CACHE = rooms
+    else:
+        _CENSUS_CACHE = set()
+    return _CENSUS_CACHE
+
+
+_CENSUS_CACHE = None
+
+
 def _room_maplink(room_name, known_rooms):
     """v3 mapLink — the WorldMap_MakeGrid contract (map.c:386-419): one
     combined world per area tag; a room's grid neighbors are the rooms at
     (chunkX+dx, chunkZ+dz), cells decoded from the 4 hex filename digits
-    (ConvertHexToS8). `known_rooms` = the room names the CURRENT conversion
-    actually emits (caller-built); neighbors absent from it are omitted —
-    consumers ALSO probe filenames at runtime so a missing neighbor GLB is
-    a silent no-op (task 6's requirement)."""
+    (ConvertHexToS8).
+    W107 (the RUN_THR map-edge fix): the neighbor census is the DISC's
+    own IPD inventory — tools/room_census.json (the g_FileTable law,
+    map.c:400-417) — UNION the caller's `known_rooms` roster (the input
+    dir's IPDs; a custom rip may hold rooms beyond the USA table). The
+    OLD form (the current conversion's emitted rooms only) wrote an
+    EMPTY list for every subset conversion — the release regeneration
+    converts 5 demo rooms, so the zip's THRF9FD carried neighbors == []
+    and the runtime merge (sh1x_load_neighbors probes exactly the
+    declared list) merged NOTHING — the owner's RUN_THR map-edge cliff.
+    A neighbor still absent from the set is omitted; consumers ALSO
+    probe filenames at runtime so a missing neighbor GLB is a silent
+    no-op (task 6's requirement)."""
     tag = _room_tag(room_name)
     if len(room_name) != len(tag) + 4 or len(tag) == 0:
         return None
@@ -3876,12 +3919,14 @@ def _room_maplink(room_name, known_rooms):
     if info is None:
         return None
     neighbors = []
+    census = _room_census()
+    grid_rooms = census | set(known_rooms or ())
     for dx in (-1, 0, 1):
         for dz in (-1, 0, 1):
             if dx == 0 and dz == 0:
                 continue
             nb = f"{tag}{(cx + dx) & 0xFF:02X}{(cz + dz) & 0xFF:02X}"
-            if nb in known_rooms:
+            if nb in grid_rooms:
                 neighbors.append({"dx": dx, "dz": dz, "room": nb,
                                   "file": nb + ".glb"})
     return {
@@ -10816,9 +10861,17 @@ def main(argv=None):
         for e in rep["validation"]["errors"]:
             log.error("  %s VALIDATION: %s", stemx, e)
 
-    # v3 (mapLink): the input-dir room roster — every IPD stem present (the
-    # full grid THIS conversion can see; neighbors outside it are simply
-    # omitted from mapLink.neighbors, consumers probe at runtime anyway).
+    # v3 (mapLink) + W107: the input-dir room roster — every IPD stem
+    # present. The mapLink neighbor CENSUS is the disc's own IPD inventory
+    # (tools/room_census.json, the WorldMap_MakeGrid g_FileTable law,
+    # map.c:400-417) UNION this roster (a custom rip may hold rooms
+    # beyond the USA table); the OLD input-dir-only form wrote an EMPTY
+    # neighbors list for every subset conversion — the release
+    # regeneration converts 5 demo rooms, so the zip's THRF9FD shipped
+    # mapLink.neighbors == [] and RUN_THR showed the map-edge cliff
+    # (the runtime merge probes exactly the declared list). A neighbor
+    # still absent from the union is omitted; consumers probe filenames
+    # at runtime so a missing neighbor GLB stays a silent no-op.
     input_room_names = {f[:-4].upper() for f in all_ipds}
 
     for f in selected:

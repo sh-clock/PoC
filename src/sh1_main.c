@@ -403,6 +403,20 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
                 printf("[audio] cutscene program armed: %s "
                        "(the overlay song + the driver SFX timeline)\n",
                        dmsPath);
+            else
+                /* W107: the arm refusal was SILENT — a pre-W106 corpus GLB
+                 * (no SH1X.audio.cutscenes block) is indistinguishable at
+                 * the console from "the player is broken", exactly the
+                 * owner's bisection dilemma. The W105 discipline: data
+                 * failures are loud. */
+                fprintf(stderr, "[audio] NO cutscene program for %s — this "
+                        "GLB carries no SH1X.audio.cutscenes block (a "
+                        "pre-v33.216 corpus?); the cutscene plays with the "
+                        "ROOM program only\n", dmsPath);
+        } else {
+            fprintf(stderr, "[audio] the cutscene arm re-read of %s failed "
+                    "(glb_open) — the room program stands\n",
+                    g_audioRoomGlb);
         }
     }
     printf("cutscene: camera track active, rate %.6g playback frames / s "
@@ -5802,7 +5816,18 @@ int main(int argc, char **argv) {
          * the device path (driver, volume, FOGPOC_AUDIO=0).            */
         if (audioTest) {
             sh1_audio_beep_start(2.0);
-            printf("[audio] test beep armed: 440 Hz, 2 s, 0.25 FS\n");
+            /* W107: the beep rides the ARMED program — the cutscene's when
+             * a --cutscene/--cutscene-mode boot armed one (the arm REPLACED
+             * the room program at the same mix), the ROOM's otherwise (a
+             * bare --audio-test run boots the default THRF9FD street demo
+             * — the owner read that as "the street" instead of the tested
+             * program; say which program is actually under test). */
+            printf("[audio] test beep armed: 440 Hz, 2 s, 0.25 FS — riding "
+                   "the %s program (%d bed voices%s%s)\n",
+                   sh1_audio_cutscene_active() ? "CUTSCENE" : "ROOM",
+                   sh1_audio_voice_count(),
+                   sh1_bgm_playing() ? " + the BGM song" : "",
+                   sh1_audio_cutscene_active() ? ", swapped at the arm" : "");
         }
     }
     /* W95: --audio-dump FILE — the DETERMINISTIC bed render (the same
