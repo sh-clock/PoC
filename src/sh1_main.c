@@ -2851,6 +2851,20 @@ int main(int argc, char **argv) {
             }
             g_mapLinkLoad = ml != 0;
         }
+        else if (!strcmp(a, "--chunk-stream") && i + 1 < argc) {
+            /* FLEET-5 (W108-a): 1 = the engine's own per-frame neighbour
+             * proximity law (WorldMap_ChunkLoad, world/map.c:740-807 — the
+             * neighbours merged at boot get a per-frame 'active chunk'
+             * draw flag from the camera's position; DEFAULT), 0 = the
+             * v27 static merge (regression A/B: every merged neighbour
+             * always draws). The merge itself is unchanged either way. */
+            int cs = 0;    /* V46-F12 class: cli_int rejects "1abc" */
+            if (!cli_int(argv[++i], &cs)) {
+                fprintf(stderr, "bad --chunk-stream (0 or 1: '%s')\n", argv[i]);
+                return 1;
+            }
+            g_chunkStream = cs != 0;
+        }
         else if (!strcmp(a, "--maplink-dir") && i + 1 < argc) {
             /* W90c (the 4-chunk composite): an EXTRA search dir for the
              * mapLink neighbor probe (repeatable, max 8; probed in order
@@ -4111,6 +4125,15 @@ int main(int argc, char **argv) {
                    "                   held from t=0, pan to (Y,P) deg at the engine\n"
                    "                   rate; prints the restriction proof)\n"
                    "  --day            start in the day fog env (pair {1,1}, default)\n"
+                   "  --chunk-stream 0/1  FLEET-5 (W108-a, default 1): the engine's own\n"
+                   "                   per-frame neighbour streaming — the mapLink\n"
+                   "                   neighbours (still merged at boot) draw ONLY when\n"
+                   "                   WorldMap_ChunkLoad's admission passes at the live\n"
+                   "                   camera (PaddedDistanceToChunkEdgeGet <= 0,\n"
+                   "                   map.c:780-781; exterior pad 4096 Q8, map.c:711;\n"
+                   "                   the 4-closest active-chunk cap, terrain.h:8) —\n"
+                   "                   the authentic PS1 pop-in. 0 = the v27 static\n"
+                   "                   always-drawn merge (regression A/B)\n"
                    "  --flashlight     flashlight ON at start (engine auto-off\n"
                    "                   applies on identical pairs — the day street\n"
                    "                   {1,1} turns it off at the first tick)\n"
@@ -4596,6 +4619,25 @@ int main(int argc, char **argv) {
             printf("mapLink: %d neighbor room(s) merged (cliff continuation)\n",
                    nb);
     }
+    /* FLEET-5 (W108-a): the boot line — the streaming law is ACTIVE. The
+     * merged neighbours are NOT drawn statically any more (exterior
+     * rooms): per frame, WorldMap_ChunkLoad's own admission
+     * (WorldMap_PaddedDistanceToChunkEdgeGet <= 0, world/map.c:780-781)
+     * with the live camera decides which merged neighbour cells draw —
+     * the authentic PS1 pop-in (the engine's own 4096-Q8 exterior pad,
+     * map.c:711; the authentic behavior the owner demanded: the real
+     * game's pop-in IS this late). --chunk-stream 0 restores the v27
+     * static always-drawn merge (the A/B). Interior rooms keep the boot
+     * Fs_QueueChunksLoad stand-in (the engine's interior ring never
+     * admits neighbour cells, map.c:774). */
+    if (g_chunkStream)
+        printf("chunk-stream: ACTIVE — WorldMap_ChunkLoad law (map.c:740-807):"
+               " %d merged neighbour cell(s)%s gated per-frame by camera"
+               " proximity (exterior pad 4096 Q8, keep %d closest);"
+               " --chunk-stream 0 = static merge\n",
+               sc.nbChunkCount,
+               sc.sh1x.mapLink.isExterior ? "" : " [interior: boot set, no ring law]",
+               sc.sh1x.hasMapLink ? sc.sh1x.mapLink.activeChunks : 4);
     /* v41 (audit A-3): the map-load WorldObjectsInit stand-in — the
      * engine's Map_WorldObjectsInit (map5_s00.c:1247-1250) calls
      * func_800CB0D8 (the water-ripple spawn: 49 shared-RNG draws)
