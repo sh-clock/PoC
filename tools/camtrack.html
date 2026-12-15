@@ -9234,6 +9234,8 @@ const sh1xBgm = {
   data: null,        /* the parsed bgm record (the walk state)            */
   room: null,        /* the room file whose bgm is armed                   */
   armed: false,      /* the room has a PLAYABLE bgm (the C g_active)      */
+  keyOnSeq: 0,       /* v50 F-F1b (W107): the monotone noteOn ordinal — the
+                        same-key re-key guard (the C's g_bgmKeyOnSeq)   */
   on: false,         /* the walk is running — INCLUDING while K_X-muted
                         (the C law: sh1_bgm_tick fires unconditionally;
                         only the mix is gated under g_muted)             */
@@ -9476,11 +9478,26 @@ function sh1xBgmEvent(data, ev, tAbs) {
     if (!ev.voices) return;
     const ctx = sh1xAudio.ctx;
     if (!ctx) return;
+    const keyOnSeq = ++sh1xBgm.keyOnSeq;
+    const key = ev.channel + '|' + ev.note;
     for (const v of ev.voices) {
       if (!v || typeof v !== 'object' ||
           typeof v.vagBytes !== 'string' || !v.vagBytes) continue;
       const pv = sh1xBgmVoicePv(data, ev, v);
       if (!pv) continue;
+      /* v50 F-F1b (W107): the same-key re-key law — the C's voice_alloc
+       * pass 1 (sh1_bgm.c:337-342 / smf_io.c:849-856): a HELD (channel,
+       * note) voice is RE-KEYED at a new noteOn — the C's slot is
+       * REPROGRAMMED (bgm_fire: cursor 0, the new pcm/rate/gain — the
+       * g_bgmStatRekeys stat); the old wave stops AT the key time (an
+       * immediate stop: the slot's wave is REPLACED, not bgm_release'd).
+       * Voices of the SAME key-on take distinct slots (the every-tone
+       * law, smf_snd.c:1250-1257) — the evSeq guard; the OLD JS gap
+       * double-sounded a held note at every retrigger.               */
+      for (const l of sh1xBgm.live) {
+        if (l.evSeq !== keyOnSeq && l.key === key && l.stopT > tAbs)
+          sh1xBgmStopAt(l, tAbs);
+      }
       /* the 24-voice cap (smf_io.c:14 smf_port[24]): a slot freed by
        * this time is reused; when all 24 ring the OLDEST-started is
        * stolen (voice_check :849-879), stopped AT this key's time      */
@@ -9520,7 +9537,8 @@ function sh1xBgmEvent(data, ev, tAbs) {
       }
       if (src) {
         sh1xBgm.live.push({
-          src, gainNode: gn, key: ev.channel + '|' + ev.note, tAbs,
+          src, gainNode: gn, key, tAbs,
+          evSeq: keyOnSeq,
           off0: 0, frozenOff: 0,
           stopT: pv.dec.sustain ? Infinity : tAbs + pv.dec.frames / pv.rate,
           pv
@@ -9533,7 +9551,8 @@ function sh1xBgmEvent(data, ev, tAbs) {
          * at the unmute; the event stream's own stops still land on the
          * ledger (earlier) through sh1xBgmStopAt                    */
         sh1xBgm.live.push({
-          src: null, gainNode: null, key: ev.channel + '|' + ev.note, tAbs,
+          src: null, gainNode: null, key, tAbs,
+          evSeq: keyOnSeq,
           off0: 0, frozenOff: 0,
           stopT: Infinity,
           stopAfter: pv.dec.sustain ? undefined : pv.dec.frames / pv.rate,
