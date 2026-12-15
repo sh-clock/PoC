@@ -696,7 +696,7 @@
       "op": "add",
       "step": 6,
       "timer": "g_Cutscene_Timer",
-      "line": 271
+      "line": 278
      },
      {
       "from": 1.0,
@@ -705,16 +705,26 @@
       "op": "add",
       "step": 7,
       "timer": "g_Cutscene_Timer",
-      "line": 287
+      "line": 294
      },
      {
-      "from": 23.0,
+      "from": 24.0,
+      "rate": 10.0,
+      "cap": 141.0,
+      "op": "add",
+      "step": 10,
+      "timer": "g_Cutscene_Timer",
+      "line": 496,
+      "note": "the trailing step-gated block (map2_s01_2.c:496-511: 'if (step < 15) { if (step >= 10) floor 24 / rate 10 / clamp 141 }') - active during steps 10-14, i.e. TEMPORALLY BETWEEN the steps-6/7 law and the step-19 law; v50 D-F3: was mislabeled 'step 31' and placed last, which with the old rewind walk replayed 24..141 at the end and exited CHRC at 141 instead of the engine's 253"
+     },
+     {
+      "from": 142.0,
       "rate": 10.0,
       "cap": 165.0,
       "op": "add",
       "step": 19,
       "timer": "g_Cutscene_Timer",
-      "line": 344
+      "line": 355
      },
      {
       "from": 142.0,
@@ -723,16 +733,16 @@
       "op": "add",
       "step": 20,
       "timer": "g_Cutscene_Timer",
-      "line": 365
+      "line": 372
      },
      {
-      "from": 165.0,
+      "from": 166.0,
       "rate": 15.0,
       "cap": 180.0,
       "op": "add",
       "step": 22,
       "timer": "g_Cutscene_Timer",
-      "line": 381
+      "line": 392
      },
      {
       "from": 166.0,
@@ -741,7 +751,7 @@
       "op": "add",
       "step": 24,
       "timer": "g_Cutscene_Timer",
-      "line": 406
+      "line": 413
      },
      {
       "from": 166.0,
@@ -750,16 +760,7 @@
       "op": "add",
       "step": 25,
       "timer": "g_Cutscene_Timer",
-      "line": 420
-     },
-     {
-      "from": 24.0,
-      "rate": 10.0,
-      "cap": 141.0,
-      "op": "add",
-      "step": 31,
-      "timer": "g_Cutscene_Timer",
-      "line": 490
+      "line": 429
      }
     ],
     "citations": [
