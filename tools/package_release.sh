@@ -305,7 +305,7 @@ for cur in sorted(staged):
             print('package_release.sh: neighbor %s not in glbs_all — '
                   'graceful no-op at run time' % nb, file=sys.stderr)
 print('package_release.sh: staged %d mapLink neighbor rooms (+%d authored)'
-      % (added, len(staged) - added))
+      % (added, len(staged)))
 PY
 
 # --- the engine ---
