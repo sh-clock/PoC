@@ -11068,3 +11068,65 @@ sampleRate family), #420 (the fleet record doc).
 REMAINS: the camera view-rotation float-quat -> the ratan2/LUT chain (the vcam already runs it; the camtrack
 look-at quat path is the remaining float approximation); the 6 pending PRs above; A2-F1 latch; 3 no-rates
 drivers; 113 anim-status rows.
+
+## W108 (FLEET-6) — the camtrack look-at quat on the ENGINE's own ratan2/LUT chain (2026-12-15, RatAn2_Agent_w108)
+
+THE WORKLOG:11068 REMAIN CLEARED: "the camera view-rotation float-quat -> the ratan2/LUT chain (the vcam already
+runs it; the camtrack look-at quat path is the remaining float approximation)" — the camtrack lookAt orientation
+(the last camera precision deviation) now runs the engine's own fixed-point chain on BOTH sides (C + the editor
+JS), replacing the three.js float lookAt (quat_from_lookat).
+
+THE ENGINE LAW (read verbatim from the decomp; the PoC's verified ports in sh1_vcam.c:414-431 confirm the forms):
+- Vw_SetLookAtMatrix (vw_main.c:39-63, 0x80048AF4) — the engine's OWN lookAt builder:
+  delta = Q12_TO_Q8(lookAt - pos) (the Q8 grid, meters*256); rot.vy = ratan2(deltaX, deltaZ);
+  rot.vx = ratan2(-deltaY, Math_Vector2MagCalc(deltaX, deltaZ)) == ratan2(-y, SquareRoot0(SQUARE(x)+SQUARE(z)))
+  (math.h:174-175); rot.vz = 0; Math_RotMatrixZxyNeg(&rot, &viewMat) — the camera WORLD matrix.
+- vwVectorToAngle (vw_calc.c:861-876, 0x8004A714) — the same law in vector form; every engine look offset feeds
+  it Q8 ints (vcMakeOfsTgtAngByBaseMatT, vc_main.c:2765-2775). vbSetRefView (vw_calc.c:311-328) is the consumer
+  that builds the view matrix from the look direction this way.
+- The ratan2 grid: atan2 truncated onto the 4096/turn circle, SIGNED [-2048,2047] (the PoC policy — vc_ratan2
+  sh1_vcam.c:133-157, r2_ratan2 sh1_playback_selfview.c:533-546). 1 q3_12 = 0.088 deg; the GTE RotMatrix
+  consumes exactly these s16 angles — THE AUTHENTIC quantization.
+
+C SIDE (src/sh1_camera.c): cam_ev_target_quat's lookAt branch -> clk_engine_lookat_quat: (1) pos/lookAt to the
+ENGINE frame on the Q12 grid (glTF (x,y,z) -> engine (x,-y,-z) — the ripper's axis map, S = diag(1,-1,-1), the
+same flip every vcam/camdat/r2view site uses; TO_FIXED trunc, saturated for the hostile domain); (2) delta =
+Q12_TO_Q8(target - eye) (>>4, the Vw_SetLookAtMatrix feed, the s32 wrap idiom); (3) vwVectorToAngle:
+vx = ratan2(-dy, floor-sqrt(dx^2+dz^2)), vy = ratan2(dx, dz), vz = 0; (4) the register-exact
+Math_RotMatrixZxyNegGte port (the sh1x_rot_matrix_zxy_neg twin re-implemented locally with the clk_ prefix — the
+vc_/r2_/sh1x_ statics live AFTER sh1_camera.c in the unity TU, fog_poc.c include order #38 vs #72/#87/#93, so the
+law is re-implemented with citations); (5) the engine camera world matrix columns X (right) | Y (DOWN) | Z
+(forward) -> the glTF camera model quat via right = S*X, up = -(S*Y), back = -(S*Z), Shepperd (quat_from_basis) +
+quat_norm — exactly vcam_pose_from_matrix's route (sh1_vcam.c:2388-2433). The NON-lookAt euler branch stays the
+float quat_from_euler_yxz twin of the editor's THREE.Euler('YXZ') (an authored euler — the engine has no camtrack
+euler to quantize); quat_from_lookat stays for its other callers (the fixed-cam --cam override paths,
+sh1_preview.c:164 / sh1_playback_selfview.c:388).
+
+JS SIDE (tools/camtrack.html): evTargetQuat's lookAt branch -> engineLookAtQuat() — the SAME integer law step for
+step (the byte-exact g_SineTable via the page's own sh1xSineTable(), the JS >>12/|0/ToInt32 ops mirroring the C's
+int64 arithmetic-shift/mask semantics, Math.fround reproducing the C's float32 TrackEv stores), self-contained so
+function-extracting consumers keep working. The JS and C produce IDENTICAL quats by construction.
+
+PARITY EVIDENCE (the new tools/tests/camtrack_quat_parity.mjs — the C quat dumped by --cam-dump under
+FOGPOC_QUATDBG=1 as 4 extra columns; the plain 12-column format every other consumer reads is unchanged):
+- LAW-ONLY (the C's own pos/lookAt columns fed to BOTH laws): worst component diff 1.165e-7 over 10,426 lookAt
+  samples — the C's float32 quat print itself; the two implementations are identical.
+- End-to-end (JS float64 eval vs C float32 eval): 27 discrete grid-bin jumps of 10,426 samples, worst 0.27 deg —
+  the camera audit's own documented "float32 storage vs float64 ground truth" class (camera_audit_run.sh:23-28),
+  discretely amplified at Q8/ratan2 truncation-boundary samples.
+- OLD-vs-NEW (the float lookAt vs the engine law, same inputs): median 0.04 deg (half a ratan2 grid step),
+  p95 0.19 deg (the Q8 direction feed grid — the engine's own look-direction quantization at 1-5 m watch
+  distances), worst 2.01 deg at the 0.105-0.42 m lookAt approach (the Q8 grid at sub-0.5 m); the hostile-bounds
+  corpus corner (track 28's +-1e9 spiral, 399 samples) diverges up to 180 deg — the Q12 saturation law, counted
+  separately.
+- Render A/B (THRF9FD track 0 t=2.5, 320x224): old vs new differ in 13.7% of pixel bytes — the ~0.05 deg camera
+  re-aim shifting the dither lattice (the authentic engine-camera aim on its own grids).
+
+GATES: t2_camtrack_drivers 3368/0/0; camera_audit 30/30 (12,030 rows, worst rel err 8.41e-07 <= 3e-5 — UNCHANGED,
+the audit compares the eval columns which this port does not touch; no tolerance adjustment needed);
+cutscene_mode_test ALL PASS; make 0 warnings; hostile_camdat_audit 10/10 (the lookAt render path, extra).
+
+REMAINS: the --cam fixed-camera OVERRIDE paths (sh1_preview.c:164, sh1_playback_selfview.c:388 — the direct
+eye/target lookAt of the --cam/--usercam tables) still run the float quat_from_lookat — a separate, smaller
+surface (the game's own fixed cameras, not the camtrack); the 6 pending PRs; A2-F1 latch; 3 no-rates drivers;
+113 anim-status rows.

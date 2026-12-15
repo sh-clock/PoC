@@ -8367,15 +8367,170 @@ function placePointerPoint(e) {
   } else toast('Could not place a point there', 'warn');
 }
 
+/* ==== FLEET-6 (W108): the lookAt orientation on the ENGINE's own ratan2/LUT chain ====
+ * The last remaining camera precision deviation (WORKLOG:11068: "the camera
+ * view-rotation float-quat -> the ratan2/LUT chain (the vcam already runs
+ * it; the camtrack look-at quat path is the remaining float approximation)").
+ * The C twin is src/sh1_camera.c's clk_engine_lookat_quat — the SAME integer
+ * law, step for step (the two sides produce identical quats by construction):
+ *
+ * THE ENGINE LAW (silent-hill-decomp, read verbatim):
+ *   Vw_SetLookAtMatrix (vw_main.c:39-63, 0x80048AF4) — the engine's OWN
+ *   lookAt(pos, lookAt): delta = Q12_TO_Q8(lookAt - pos) (the Q8 grid,
+ *   meters*256); rot.vy = ratan2(deltaX, deltaZ); rot.vx = ratan2(-deltaY,
+ *   Math_Vector2MagCalc(deltaX, deltaZ)) == ratan2(-y, SquareRoot0(x^2+z^2))
+ *   (math.h:174-175); rot.vz = 0; Math_RotMatrixZxyNeg(&rot, &viewMat) —
+ *   the camera WORLD matrix. vwVectorToAngle (vw_calc.c:861-876, 0x8004A714)
+ *   is the same law in vector form; every engine look offset feeds it Q8 ints
+ *   (vcMakeOfsTgtAngByBaseMatT, vc_main.c:2765-2775).
+ * THE ANGLE GRID: ratan2 truncates atan2 onto the 4096/turn circle (1 q3_12
+ * = 0.088 deg; the PoC policy — vc_ratan2 sh1_vcam.c:133-157, r2_ratan2
+ * sh1_playback_selfview.c:533-546 — the SIGNED [-2048,2047] wrap). The GTE
+ * RotMatrix consumes exactly these s16 angles, so the editor camera differs
+ * from the old THREE.Matrix4.lookAt float form by at most ~one grid step
+ * (0.088 deg incl. the s16 sine-LUT noise) — the AUTHENTIC quantization.
+ * THE FRAME MAP: the engine frame is glTF (x,y,z) -> engine (x,-y,-z) (the
+ * ripper's axis map, S = diag(1,-1,-1) — the same flip every vcam/camdat/
+ * r2view site uses); the rotation comes back as the glTF camera MODEL quat
+ * like vcam_pose_from_matrix (sh1_vcam.c:2388-2433): the engine camera
+ * world matrix columns are X (right), Y (DOWN), Z (forward), and the glTF
+ * camera axes are right = S*X, up = -(S*Y), back = -(S*Z) — Shepperd + norm.
+ *
+ * Self-contained (no THREE / no SHCore globals), so function-extracting
+ * consumers keep working unchanged. The sine LUT is the page's own
+ * byte-exact g_SineTable (sh1xSineTable — SH1X-DRIVERS, same module scope).
+ */
+function sh1LookSqrt0(a) {              /* SquareRoot0 — the GTE floor sqrt */
+  if (!(a > 0)) return 0;               /* a is an integer-valued double >= 0 */
+  let r = Math.floor(Math.sqrt(a));
+  while (r > 0 && r * r > a) r--;
+  while ((r + 1) * (r + 1) <= a) r++;
+  return r;
+}
+function sh1LookRatan2(y, x) {          /* ratan2 on the 4096 circle (Q12) */
+  if (x === 0 && y === 0) return 0;
+  const r = Math.trunc(Math.atan2(y, x) / (Math.PI * 2) * 4096);
+  return (r << 20) >> 20;               /* the signed 12-bit wrap (Q12_ANGLE_NORM_S) */
+}
+function sh1LookQ12(v) {                /* TO_FIXED(x,12) trunc; v is float32 (fround'ed) */
+  const p = v * 4096;                   /* exact — a power-of-two multiply */
+  if (!(p >= -2147483648 && p <= 2147483647))
+    return p > 0 ? 2147483647 : (p < 0 ? -2147483648 : 0);
+  return Math.trunc(p);
+}
+/* Math_RotMatrixZxyNegGte / Math_RotMatrixZxyNeg (libkmath.s:360-384) — the
+ * register-exact build (the fog_poc sh1x_rot_matrix_zxy_neg twin, sh1_render.c:
+ * 2505-2539): row-major Ry(vy)*Rx(vx)*Rz(vz) from the g_SineTable lookups.
+ * The >>12 products are the engine's int64 arithmetic shifts (floor); the /2
+ * sums are the C integer division (trunc toward 0) — each site mirrors its
+ * own C semantics. */
+function sh1LookRotZxyNeg(rot, m9) {
+  const T = sh1xSineTable();
+  const nA = -rot[0], nB = -rot[1], nC = -rot[2];
+  /* ---- Math_RotMatrix0 ---- */
+  const aMask = nA & 0xFFF;
+  const S0 = T[aMask];
+  const idx1 = (nC + nB) & 0xFFF;
+  const S1 = T[idx1], C1 = T[idx1 + 0x400];
+  const idx2 = (nC - nB) & 0xFFF;
+  const S2 = T[idx2], C2 = T[idx2 + 0x400];
+  const P1 = (S1 * (S0 + 4096)) >> 12;
+  const P2 = (C1 * (S0 + 4096)) >> 12;
+  const P3 = (-C2 * (S0 - 4096)) >> 12;
+  const P4 = (S2 * (S0 - 4096)) >> 12;
+  const r0_t0 = S0;
+  const r0_t1 = Math.trunc((P1 + P4) / 2);
+  const r0_t2 = Math.trunc((P3 + P2) / 2);
+  const r0_t3 = Math.trunc((P3 - P2) / 2);
+  const r0_t4 = Math.trunc((P1 - P4) / 2);
+  /* ---- Math_RotMatrix1 ---- */
+  const cA = T[aMask + 0x400];          /* cos(vx)  */
+  const cC = T[(nC & 0xFFF) + 0x400];   /* cos(vz)  */
+  const sC = T[nC & 0xFFF];             /* sin(-vz) */
+  const cB = T[(nB & 0xFFF) + 0x400];   /* cos(vy)  */
+  const sB = T[nB & 0xFFF];             /* sin(-vy) */
+  const r1_t0 = (cB * cA) >> 12;
+  const r1_t1 = (-sB * cA) >> 12;
+  const r1_t2 = (-sC * cA) >> 12;
+  const r1_t3 = (cC * cA) >> 12;
+  /* ---- store map (row-major M, v' = M*v) ---- */
+  m9[0] = r0_t2; m9[1] = r0_t4; m9[2] = r1_t1;
+  m9[3] = r1_t2; m9[4] = r1_t3; m9[5] = r0_t0;
+  m9[6] = r0_t1; m9[7] = r0_t3; m9[8] = r1_t0;
+}
+/* engineLookAtQuat(pos, lookAt) -> [x, y, z, w] — the ENGINE chain for one
+ * (pos, lookAt) pair (the C twin: clk_engine_lookat_quat, sh1_camera.c):
+ *   1. pos/lookAt -> the ENGINE frame on the Q12 grid (TO_FIXED trunc) —
+ *      Math.fround first: the C's TrackEv pos/lookAt are float32 stores, the
+ *      JS eval is float64; fround reproduces the C's values.
+ *   2. delta = Q12_TO_Q8(target - eye)  (>>4, the Vw_SetLookAtMatrix feed).
+ *   3. vwVectorToAngle: vx = ratan2(-dy, sqrt0(dx^2+dz^2)), vy = ratan2(dx,dz),
+ *      vz = 0.
+ *   4. Math_RotMatrixZxyNegGte -> the camera world matrix (Q12 entries, the
+ *      s16 stores like the engine's MATRIX).
+ *   5. the glTF camera model quat: columns right|up|back =
+ *      (S*X | -(S*Y) | -(S*Z))/4096 -> Shepperd -> norm (the
+ *      vcam_pose_from_matrix route, sh1_vcam.c:2388-2433).               */
+function engineLookAtQuat(pos, lookAt) {
+  const f32 = Math.fround;
+  const pQ12 = [sh1LookQ12(f32(pos[0])), sh1LookQ12(f32(-pos[1])), sh1LookQ12(f32(-pos[2]))];
+  const tQ12 = [sh1LookQ12(f32(lookAt[0])), sh1LookQ12(f32(-lookAt[1])), sh1LookQ12(f32(-lookAt[2]))];
+  const dQ8 = [];
+  for (let i = 0; i < 3; i++) {
+    /* Q12_TO_Q8(delta) = the s32 difference >> 4 (the engine's own wrap
+     * bit pattern — |0 is the ToInt32 wrap the C mirrors with the mask) */
+    const d12 = (tQ12[i] - pQ12[i]) | 0;
+    dQ8.push(d12 >> 4);
+  }
+  /* vwVectorToAngle (vw_calc.c:861-876) */
+  const mag = sh1LookSqrt0(dQ8[0] * dQ8[0] + dQ8[2] * dQ8[2]);
+  const rot = [sh1LookRatan2(-dQ8[1], mag), sh1LookRatan2(dQ8[0], dQ8[2]), 0];
+  const m9 = [];
+  sh1LookRotZxyNeg(rot, m9);
+  for (let i = 0; i < 9; i++) m9[i] = (m9[i] << 16) >> 16;   /* the MATRIX s16 stores */
+  /* the camera world matrix columns X|Y|Z (row-major m9) -> the glTF camera
+   * axes right|up|back (vcam_pose_from_matrix:2404-2412) */
+  const ax = [ m9[0] / 4096, -m9[3] / 4096, -m9[6] / 4096];
+  const ay = [-m9[1] / 4096,  m9[4] / 4096,  m9[7] / 4096];
+  const az = [-m9[2] / 4096,  m9[5] / 4096,  m9[8] / 4096];
+  /* rotation matrix with columns ax|ay|az -> quaternion (the Shepperd
+   * extraction of quat_from_lookat, sh1_math.c:126-157 — same branches) */
+  const m00 = ax[0], m10 = ax[1], m20 = ax[2];
+  const m01 = ay[0], m11 = ay[1], m21 = ay[2];
+  const m02 = az[0], m12 = az[1], m22 = az[2];
+  const tr = m00 + m11 + m22;
+  let q;
+  if (tr > 0) {
+    const s = Math.sqrt(tr + 1) * 2;
+    q = [(m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, 0.25 * s];
+  } else if (m00 > m11 && m00 > m22) {
+    const s = Math.sqrt(1 + m00 - m11 - m22) * 2;
+    q = [0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s];
+  } else if (m11 > m22) {
+    const s = Math.sqrt(1 + m11 - m00 - m22) * 2;
+    q = [(m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s];
+  } else {
+    const s = Math.sqrt(1 + m22 - m00 - m11) * 2;
+    q = [(m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s];
+  }
+  /* quat_norm (sh1_math.c:51-55) — the LUT basis is only approximately
+   * orthonormal (the engine's own camera-matrix error); the norm carries
+   * exactly that rotation. */
+  const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+  if (l > 1e-12) { q[0] /= l; q[1] /= l; q[2] /= l; q[3] /= l; }
+  return q;
+}
+
 /* Exact orientation the track defines for ev (smoother target). */
 function evTargetQuat(ev) {
   const q = new THREE.Quaternion();
   if (ev.lookAt) {
-    const m = new THREE.Matrix4().lookAt(
-      new THREE.Vector3(ev.pos[0], ev.pos[1], ev.pos[2]),
-      new THREE.Vector3(ev.lookAt[0], ev.lookAt[1], ev.lookAt[2]),
-      new THREE.Vector3(0, 1, 0));
-    q.setFromRotationMatrix(m);
+    /* FLEET-6: the engine's ratan2/LUT chain (see the block comment above)
+     * — identical to the C twin clk_engine_lookat_quat (sh1_camera.c) by
+     * construction. The non-lookAt euler branch below stays the float
+     * THREE.Euler('YXZ') twin of the C's quat_from_euler_yxz. */
+    const e = engineLookAtQuat(ev.pos, ev.lookAt);
+    q.set(e[0], e[1], e[2], e[3]);
   } else {
     q.setFromEuler(new THREE.Euler(ev.pitch * DEG, ev.yaw * DEG, 0, 'YXZ'));
   }
