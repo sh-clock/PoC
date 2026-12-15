@@ -6678,7 +6678,7 @@ window.SHUI = (function () {
    ovals, fixed + rotating) for glTF rooms and writes them as camdat.json.
    Standalone authoring tool for the es-fca glTF room-viewer project.
    ========================================================================== */
-const APP_VERSION = '1.4.8';   /* v1.4.8 (w104 D5+D6, the audio parity audit) = THE BGM K_X MUTE LAW + THE HOSTILE-CLAMP ALIGNMENT — the KDT BGM walk now follows the engine's own mute semantics exactly: K_X gates only the OUTPUT (the C: mix_frame_at skips BOTH the bed mix and sh1_bgm_mix under g_muted — every live voice's PCM cursor FREEZES — while sh1_bgm_tick keeps firing from the frame loop, sh1_main.c:1521/:1889/:2123): the sounding sources stop frozen at their played positions (frozenOff), the walk KEEPS RUNNING — the song's event clock advances silently, the key-ons under the mute parking as null-source ledger entries at position 0 (the C's cursor=0 voices), the note-offs still releasing through the ledger — and the unmute restarts the still-live voices at their frozen offsets with the walk at its ADVANCED clock, never rewound (the OLD JS froze the whole walk and resumed at the frozen phase — the cross-player divergence the w104f audit's D6 flagged; the bed's own freeze law is UNCHANGED — it matches the C's frozen bed cursors). ALSO D5: the bgm event parse keeps the RAW values like the C's jnum/jint (time/channel/note/vel via sh1xJn/sh1xJi, toneVol via sh1xJi with the 127 default — sh1_bgm.c:576-605/:619) instead of the old [0,127] range clamps + `|0` coercions that capped a hostile vel/toneVol the C multiplies raw and zeroed a negative time. Gate: tools/tests/camtrack_audio_audit.mjs 25/25 + tools/tests/t2_camtrack_drivers_test.mjs 3294/0/0 unchanged. v1.4.7 (W95-P2) = THE AMBIENT BED AUDIO — the editor PLAYS the GLB's scenes[0].extras.SH1X.audio (the W95 ripper's ambient bed) with the Web Audio API: the fourth player of the same playback contract as the engine C (src/sh1_audio.c — the parse, the bootPlay default set, the weatherDependent rain gate via the SAME boot-weather derivation the render boot applies for env.particleCompile (sh1xBootRecipeGated; recipes 5/6 = the rain class E0CB0>>14 & 2), the all-voices-per-row SdVoKeyOn law, the sustain loop [loop.start, loop.end) at playbackRate 1 (the WAV rate IS the SPU play rate — decodeAudioData resamples natively), per-voice GainNode at the SdUtKeyOnV gain with a hard-clip WaveShaper clamping the summed bed bus like the C mixer, the scene switch stopping the previous bed, and the K_X mute semantics: the sources stop while muted and RESUME at the frozen position). UI: an AUDIO toolbar toggle (default unmuted) + the audio status riding the room info line ("audio: bed 1x 9819Hz" / "audio: none"). New __camtrack APIs: audioState() + setAudioMuted(). Gate: tools/tests/camtrack_audio_audit.mjs (THRF905 1 row/1 playable voice @9819Hz loop [112,12768) gain 0.96142; the mute stop/re-start; the synthetic weather-gate variants; SC00FF/DR01FE/APU0002 data-only; 0 page/console errors). v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
+const APP_VERSION = '1.4.9';   /* v1.4.9 (v50 F-F1) = THE BGM KEY-OFF RELEASE LAW — the noteOff/keyOff is the C's bgm_release (sh1_bgm.c:357-364), NOT an immediate stop: a SUSTAIN voice's loop releases and the tail plays to the VAG's natural end (`end = frames` in the mix walk — "an immediate stop is NOT the law", the C's own comment), a ONE-SHOT is a no-op (already headed to its end — v->looping is already 0). The old form stopped every matching source dead at the noteOff time, cutting the tail the engine plays (103,288 noteOff events across the corpus). Implementation: WebAudio cannot schedule a loop-flip on a running source, so the release is a head/tail handoff — the looping head stops AT the noteOff time, a second unlooped source starts at the release position (sh1xBgmPos) and plays [pos, frames); the parked (muted) form parks the release (released + stopAfter = the natural span, the resume starts unlooped); sh1xBgmPos runs LINEARLY for a released voice (no wrap); the freeze/resume (K_X) preserves the tail (off0/tAbs rebased at the release). New __camtrack API: bgmState() (the ledger introspection — the audioState precedent). Gate: tools/tests/camtrack_audio_audit.mjs 25/25 unchanged. v1.4.8 (w104 D5+D6, the audio parity audit) = THE BGM K_X MUTE LAW + THE HOSTILE-CLAMP ALIGNMENT — the KDT BGM walk now follows the engine's own mute semantics exactly: K_X gates only the OUTPUT (the C: mix_frame_at skips BOTH the bed mix and sh1_bgm_mix under g_muted — every live voice's PCM cursor FREEZES — while sh1_bgm_tick keeps firing from the frame loop, sh1_main.c:1521/:1889/:2123): the sounding sources stop frozen at their played positions (frozenOff), the walk KEEPS RUNNING — the song's event clock advances silently, the key-ons under the mute parking as null-source ledger entries at position 0 (the C's cursor=0 voices), the note-offs still releasing through the ledger — and the unmute restarts the still-live voices at their frozen offsets with the walk at its ADVANCED clock, never rewound (the OLD JS froze the whole walk and resumed at the frozen phase — the cross-player divergence the w104f audit's D6 flagged; the bed's own freeze law is UNCHANGED — it matches the C's frozen bed cursors). ALSO D5: the bgm event parse keeps the RAW values like the C's jnum/jint (time/channel/note/vel via sh1xJn/sh1xJi, toneVol via sh1xJi with the 127 default — sh1_bgm.c:576-605/:619) instead of the old [0,127] range clamps + `|0` coercions that capped a hostile vel/toneVol the C multiplies raw and zeroed a negative time. Gate: tools/tests/camtrack_audio_audit.mjs 25/25 + tools/tests/t2_camtrack_drivers_test.mjs 3294/0/0 unchanged. v1.4.7 (W95-P2) = THE AMBIENT BED AUDIO — the editor PLAYS the GLB's scenes[0].extras.SH1X.audio (the W95 ripper's ambient bed) with the Web Audio API: the fourth player of the same playback contract as the engine C (src/sh1_audio.c — the parse, the bootPlay default set, the weatherDependent rain gate via the SAME boot-weather derivation the render boot applies for env.particleCompile (sh1xBootRecipeGated; recipes 5/6 = the rain class E0CB0>>14 & 2), the all-voices-per-row SdVoKeyOn law, the sustain loop [loop.start, loop.end) at playbackRate 1 (the WAV rate IS the SPU play rate — decodeAudioData resamples natively), per-voice GainNode at the SdUtKeyOnV gain with a hard-clip WaveShaper clamping the summed bed bus like the C mixer, the scene switch stopping the previous bed, and the K_X mute semantics: the sources stop while muted and RESUME at the frozen position). UI: an AUDIO toolbar toggle (default unmuted) + the audio status riding the room info line ("audio: bed 1x 9819Hz" / "audio: none"). New __camtrack APIs: audioState() + setAudioMuted(). Gate: tools/tests/camtrack_audio_audit.mjs (THRF905 1 row/1 playable voice @9819Hz loop [112,12768) gain 0.96142; the mute stop/re-start; the synthetic weather-gate variants; SC00FF/DR01FE/APU0002 data-only; 0 page/console errors). v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
  gsScreenHeight=224 NTSC progressive) fov: 2*atan(112/224) NTSC /
  2*atan(120/240) PAL = 53.1301 deg (screen/data.h:43-50; the number is
  mode-independent in every mode)) AND carries fixCam = the fixedAngles index, which the engine (PoC v50 / wallpaper twin --fixcam N / camdat_resolve_fixcams) re-resolves from the booted GLB's own table on playback; the exported camdat carries BOTH the concrete camera AND the fixCam reference (portable + GLB-native). v39 = THE SCHOOL WATERFALL (water.c VERBATIM, the fog_poc.c v39 port mirrored in-page): the SH1X propAnims driver "particles" (<waterfall>) ticks + draws the map1_s02 ditch stream — the PLAYER_IN_MAP_CHUNK(-1,-2) camera-proxy gate, the water.c:20-107 spawn / 154-180 / 326-340 droplet advance / 702-707 surface scroll, the water.c:109-443 droplet FT4s + 446-711 stream GT4s (the Q24 cross/elongation fields, the DuckStation 0/0=-1 division, the sliding leading v-window, the Gouraud corners, the culls) emitted as additive GPU quads through the viewer's own RT camera, WATER.TIM embedded as the base64 default sheet + the SH1X.waterTex EXTRAs override, the true-depth FrontSide reference pass (the C's fb->z culled-draw semantics — v39.2), __camtrack.setWaterOn/waterQuads/sh1xDebugState + ?water=0. v13.5 = v13.4 + THE ROOM-ORIGINAL ENV DERIVATION (T7 — the rain-indoors fix): a newly added GLB (or a legacy un-authored entry) gets its World & Weather defaults DERIVED from the GLB's UNBIASED SH1X.env (the verbatim map-overlay pair + the field_17 weather recipe) instead of the generic app day defaults — the nightmare school no longer boots in broad daylight with snow, indoor sequences no longer rain; the day/night Auto-Mode fields follow the room's own map family (town: day 1 / night 6; day-lit interiors: 2 / 7; night-only locations — amusement park, alt sewers, resort: 6 / 6; dark nightmare-only interiors — school/hospital/Nowhere: 7 / 7; Nowhere fog: 9 / 9), the weather = field_17 VERBATIM, the flashlight = the preset-0 Dark+FlashlightAllowed signature; a "use original" button re-authors the ACTIVE model from the same derivation. v13.4 (T2) = all SH1X driver families in the preview + animsDemo retired; v13.3 = the S20 env surfacing; v13 = DAY/NIGHT ENVIRONMENTS + the EMBED bridge + offline three.js; v12 = PER-TRACK WEATHER; v10 = lazyRateDegS default; v9 = fog-mode render fix, 30Hz tick grid, lookMode lazy */
@@ -9451,14 +9451,17 @@ function sh1xBgmStopAt(l, t) {
 function sh1xBgmPos(l, now) {
   const dec = l.pv.dec;
   const played = l.off0 + (now - l.tAbs) * l.pv.rate;
-  if (!dec.sustain) return played;
+  if (!dec.sustain || l.released) return played;  /* v50 F-F1: a released
+   * voice's tail runs LINEARLY to the natural end (the C's `end =
+   * frames` walk) — no loop wrap */
   if (played < dec.loopEnd) return played;
   const len = dec.loopEnd - dec.loopStart;
   return dec.loopStart + ((played - dec.loopEnd) % len);
 }
 
 /* THE EVENT DISPATCH — the walk's one event: noteOn keys its voices,
- * noteOff/keyOff stops the matching (channel,note) sources at that time
+ * noteOff/keyOff RELEASES the matching (channel,note) voices (the C's
+ * bgm_release — the sustain loop off, the tail to the natural end)
  * (every other type is data: the volume law deliberately ignores the
  * runtime layer/channel volumes — the same documented simplification
  * the ripper's render_wav carries, bgm_update.c:260-264).             */
@@ -9533,11 +9536,64 @@ function sh1xBgmEvent(data, ev, tAbs) {
       }
     }
   } else if (ev.type === 'noteOff' || ev.type === 'keyOff') {
-    /* key_off: stop EVERY matching (channel,note) source at this time */
+    /* v50 F-F1: the C's key_off is bgm_release (sh1_bgm.c:357-364) — the
+     * sustain loop RELEASES (looping = 0) and the voice plays its tail to
+     * the VAG's NATURAL END ("an immediate stop is NOT the law" — the C's
+     * own comment; the mix walk's `end = v->looping ? loopEnd : frames`);
+     * a one-shot is ALREADY headed to its natural end — the release is a
+     * NO-OP for it (v->looping is already 0). The old form stopped every
+     * matching source dead at the noteOff time — cutting the tail the
+     * engine plays (103,288 noteOff events across the corpus).          */
     const key = ev.channel + '|' + ev.note;
-    for (const l of sh1xBgm.live)
-      if (l.key === key && l.stopT > tAbs && tAbs >= l.tAbs)
-        sh1xBgmStopAt(l, tAbs);
+    for (const l of sh1xBgm.live) {
+      if (l.key !== key || l.stopT <= tAbs || tAbs < l.tAbs) continue;
+      if (!l.pv.dec.sustain) continue;   /* a one-shot: the engine's no-op */
+      if (l.released) continue;          /* a second release clears nothing */
+      if (!l.src) {
+        /* the parked (muted) form: the C's bgm_release fires while the mix
+         * is gated — the parked voice's loop is OFF, the cursor stays 0,
+         * and the unmute plays [0, frames) UNLOOPED. The ledger keeps
+         * stopT = Infinity so the resume's stopAfter restore lands the
+         * natural end (stopAfter = the whole buffer span).              */
+        l.released = true;
+        l.stopAfter = l.pv.dec.frames / l.pv.rate;
+        continue;
+      }
+      /* the live sustain release: WebAudio cannot schedule a loop-flip on
+       * a running source, so the release is a head/tail handoff — the
+       * looping head stops AT the noteOff time; a second unlooped source
+       * starts at the release POSITION (sh1xBgmPos, the wrap arithmetic)
+       * and plays [pos, frames) at the voice's rate: the C's tail, to the
+       * natural end.                                                     */
+      const ctx = sh1xAudio.ctx;
+      if (!ctx) { sh1xBgmStopAt(l, tAbs); continue; }
+      const pos = sh1xBgmPos(l, tAbs);
+      const tailDur = (l.pv.dec.frames - pos) / l.pv.rate;
+      const oldSrc = l.src;
+      let src = null, gn = null;
+      try {
+        if (tailDur > 0) {
+          src = ctx.createBufferSource();
+          src.buffer = l.pv.buf;
+          src.playbackRate.value = l.pv.rate / 44100;
+          gn = ctx.createGain();
+          gn.gain.value = l.pv.gain;
+          src.connect(gn).connect(sh1xAudio.master);
+          src.start(tAbs, pos / 44100);   /* the release position (frames -> buffer s) */
+          src.stop(tAbs + tailDur);       /* the natural end                        */
+        }
+        oldSrc.stop(tAbs);                /* the looping head ends here             */
+        l.src = src; l.gainNode = gn;     /* src may be null (an empty tail)        */
+        l.tAbs = tAbs; l.off0 = pos;      /* the new position base (freeze-safe)    */
+        l.stopT = tAbs + tailDur;         /* the natural end                        */
+        l.released = true;
+      } catch (e) {
+        try { if (src) src.stop(); } catch (e2) { }
+        try { if (src) src.disconnect(); } catch (e2) { }
+        try { if (gn) gn.disconnect(); } catch (e2) { }
+        sh1xBgmStopAt(l, tAbs);           /* degraded: the old immediate stop       */
+      }
+    }
   }
 }
 
@@ -9723,7 +9779,10 @@ function sh1xBgmResume() {
       src = ctx.createBufferSource();
       src.buffer = pv.buf;
       src.playbackRate.value = pv.rate / 44100;
-      if (pv.dec.sustain) {
+      if (pv.dec.sustain && !l.released) {
+        /* v50 F-F1: a RELEASED voice resumes UNLOOPED — the noteOff's
+         * bgm_release cleared its loop (sh1_bgm.c:357-364); the resume
+         * plays the remaining tail to the natural end (`end = frames`) */
         src.loop = true;
         src.loopStart = pv.dec.loopStart / 44100;
         src.loopEnd = pv.dec.loopEnd / 44100;
@@ -17709,6 +17768,19 @@ window.__camtrack = {
    * setter (the toolbar AUDIO button's twin — the gate drives both) */
   audioState() { return sh1xAudioState(); },
   setAudioMuted(m) { return sh1xAudioSetMuted(m); },
+  /* v1.4.9 (v50 F-F1): the BGM ledger introspection — the release-law
+   * observable (the audioState precedent; the gate's probe surface) */
+  bgmState() {
+    return {
+      on: sh1xBgm.on, paused: sh1xBgm.paused,
+      live: sh1xBgm.live.map(l => ({
+        key: l.key, released: !!l.released, sustain: !!l.pv.dec.sustain,
+        stopT: isFinite(l.stopT) ? l.stopT : null,
+        loop: !!(l.src && l.src.loop),
+        hasSrc: !!l.src
+      }))
+    };
+  },
   /* v39: the live school-water draw counter (the observable for the
    * verification — the quad count the last faithful frame drew) */
   get waterQuads() { return wfQuads; },
