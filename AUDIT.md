@@ -1175,3 +1175,75 @@ full checkout at merge time. The engine's already-armed ~J walk skips to
 row (the char after ')' is always ' ' or '\t' in map0_s00's rows); noted,
 not replicated (the engine's loop has no terminator check — an OOB walk
 on malformed input we do not mirror).
+
+## V50 fleet audit (2026-12-15) — the W101-W105 ground, all four programs
+
+The wave audited the primary's W101 (cutscene rate fidelity), W102 (skin transpose +
+anim-status), W103 (CLUT/TWIN raster + camera additions), W104 (Windows audio, tree halo,
+batch3 corpus, camtrack v1.4.8), W105 (audio-user-visibility + related-maps) waves across
+PoC main 6462af4, Wallpaper b84072b, lively core-separation 54bab42c. 7 agent chunks
+(B1/B2/C/D/E/F/G), every finding coordinator-verified line-by-line before any PR.
+
+### DELIVERED (17 PRs, one per issue, all fresh branches, no force-push)
+PoC: #410 (D-F1 MAJOR: the W101 table walk REWINDS the timer on cap cross — the engine
+Event_CutsceneTimerAdvance is FLOOR-CLAMP-ONLY, ~45 engine-never-replays in 22/40 files;
+HSPTL6 ran the opening 3x), #411 (B1-F1: rawTex stp emitted as JSON bool, parsed with
+JV_NUM-strict jint — the STP-alpha law dead on the raw path; latent, 0/1729 stp blocks
+carry bit15 entries), #412 (G-F1: the far-watch enemy scan included the PLAYER instance —
+the engine walks only g_SysWork.npcs), #413 (C-F4: the audio boot line names the wrong
+mute key), #414 (C-F5: the dump comment's BGM-only example THRFF03 is data-only; DR0000
+re-measured rms 475.91), #415 (C-F3: the X11 fallback never OPENED a device — the W105
+tick was dead code), #416 (D-F3 MAJOR: CHRC's two wrong froms + the trailing block
+mislabeled 'step 31' and placed last — the file exited at 141 instead of the engine's
+253=tf-1; wall 39.40→25.13s), #417 (F-F1: camtrack v1.4.9 — the noteOff is the C's
+bgm_release, NOT a stop: the head/tail handoff, __camtrack.bgmState(), Playwright-proven),
+#418 (F-F2: the camtrack loop wrap stopped every held voice — the C's wrap stops NOTHING,
+smf_mid.c has no all-notes-off), #419 (F-F3: the sampleRate flat-4410 0 fallback → the C's
+verbatim ladder incl. the payload-less drop; a 12-case BigInt differential, the
+trunc-vs-floor negative class caught at review).
+lively: #45 (C-F1 HIGH: a scene switch permanently killed the seam audio — scene_load_glb
+frees the old bed/BGM and nothing re-armed; the fix re-arms with the NEW room's weather
+class; ipc16 PASS + the wire proof 'audio re-armed: PLAYING (vab MEP102.VAB)'), #46 (C-F2:
+the seam never closed the device), #47 (C-F3: the X11 twin, byte-identical hunk to PoC
+#415), #48 (C-F4: the mute-key text twin).
+Wallpaper: #114 (E-F1: scheduleBgm leaked its built AudioTrack pool on every non-arm exit
+— the scene-switch race; the finally guard), #115 (E-F2: playable==0 never released the
+old rain loops — the C STOPS every old voice on bed_start; buildTracks unconditionally),
+#116 (E-F4: the Spanish _days plural, the 16-locale set's one gap).
+
+### CONFIRMED GREEN (the waves' own claims, re-verified)
+The winmm queue law (8x2048 ring / 6-in-flight 278.6ms / CALLBACK_NULL / paired prepare),
+the voice-pool bound on every write path, the db6a99be md5 gate REPRODUCED, --audio-test
+(440.0Hz/0.25FS/2.000s/peak 8191) + --audio-dump device mix (DR0000 rms 475, deterministic),
+409/411 W101 rate rows correct, the W102 transpose IS the engine's row-dot law
+(vw_calc.c:264-280), the anim-status extraction (28+/142 rows end-to-end), the W103 camera
+additions bit-exact + camera_audit 30/30 @ 8.41e-07 reproduced + vcam_convergence 21/21 +
+NO stash-sweep merge fallout, the W103 CLUT/TWIN fetch law bit-exact in-range + zero
+SetTexWindow call sites in the decomp, the W104-B mask-law reading (fog wall SET-mark /
+veil CHECK-gated, 0xE6 bit0=SET/bit1=CHECK) + the fix default + the STPVEILON gate clean,
+audio_corpus_audit 585/585 + corpus_coverage 20/20 + ripper_dir_contract 15/15 + converter
+stability (all four BIN md5s incl. the W80 reproduction), the camtrack D6 mute law and D5
+raw law, the Wallpaper D2/D3/D4 parity (raw gain incl. the mvol-twice quirk, the
+malformed-loop degradation == C), 188/188 staged GLBs md5 == glbs_all, the rawTex ownership
+port byte-identical, the JNI 15/15 signatures.
+
+### FLAGGED (found, not fixed — the primary's call)
+D-F2 MAJOR (the finale chain rows are attributed to the wrong DMS files — the drivers read
+D_800ED230[D_800F4806], a runtime-selected buffer; 8/40 files wrong, ENDAA plays 114.8s on
+a 341-frame file, LAST12's 'no rows' remain was THIS bug; the full derivation with
+queue-site cites is in the V50-D fleet report), D-F4 (the generator keeps only the FIRST
+schedule per file — PARK 1.9s/196f, AQRM 8.4s/260f, AMUSE2 ends 145/455), B2-F1/F2 (the
+W104-B veil rejection is texel-keyed not destination-keyed — exact for the reported halo
+class, second-order for holes over unmarked mid-scene geometry; a 1-bit mask plane would be
+pixel-exact), E-F3 (the Android BGM key-off cuts the release tail — now a REAL twin
+divergence after camtrack #417; implementable by clearing loop points at noteOff), A1-F1
+(the V48 BGM voice-allocation divergence — still open, untouched by W104/W105), C-F6/C-F7
+(the lively suspend comment misstates the PoC law; the seam's K_X hint unreachable; the
+volume IPC a silent no-op; the INFO set), F-F4/F-F5 (sh1xJn/sh1xJi extreme-numeric domain;
+no-marker songs loop forever; no rekey pass; no 10-min session cap), D-F5-F8 (JSON cite
+drift; the header rows carry no cites; the light-restore gate timing; no per-tick tf-1
+clamp for table files), B1-F2-F4 (the 0x0000-hole VRAM-wrap convention disclosed; "verbatim
+:87-124" overstates — the STP law is :139/:156; a duplicated RAWTEXDBG comment), E-INFO
+(the W105 smoke NEIGHBOR assertion tests orphans==0, not "never picker-visible" — 59/188
+GLBs are both neighbor-referenced AND legitimately picker-visible; the per-voice-AudioTrack
+architecture note).
