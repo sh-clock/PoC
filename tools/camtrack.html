@@ -9635,9 +9635,16 @@ function sh1xBgmTick() {
     if (b.cycleT0 + data.dur > horizon) break;
     /* THE LOOP WRAP: at the endTick's time, re-walk from the startTick
      * (a phase offset of one period); the events at/past the endTick
-     * (the endOfTrack/loop markers) are bookkeeping, never scheduled */
+     * (the endOfTrack/loop markers) are bookkeeping, never scheduled.
+     * v50 F-F2: the wrap stops NOTHING — the C's wrap (sh1_bgm.c:423-430)
+     * jumps ONLY g_bgmClock to g_bgmLoopStartTime and rewinds the event
+     * cursor; held voices keep sounding into the next cycle (the engine's
+     * NRPN loop jump rewinds the track pointers, smf_mid.c:931-973 — no
+     * all-notes-off exists in the law). The old stopAt loop cut every
+     * held voice at the seam (the render_wav one-cycle model leaking
+     * into the live player); each voice's own noteOff/stop still bounds
+     * the ledger, and the 24-voice cap still applies at every key-on. */
     const tWrap = b.cycleT0 + data.dur;
-    for (const l of b.live) if (l.stopT > tWrap) sh1xBgmStopAt(l, tWrap);
     b.cycleT0 = tWrap - data.loopStartT;
     b.cursor = data.wrapIdx;
   }
