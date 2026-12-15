@@ -10978,3 +10978,38 @@ input/ WITH SND at package time — the shipped zips carry audio); the renderer 
 refinements (the NCLIP f32 cross at high res; the camera view-rotation float-quat vs the ratan2/LUT
 chain; DQA/DQB verified N/A); A2-F1 one-tick-early latch (cosmetic); 3 no-rates drivers
 (HIDDEN1/KITCHEN1/LAST12); 113 anim-status rows (map tables unreconstructed upstream).
+
+## W105 — the audio-user-visibility wave + the related-maps release staging (2026-12-15)
+OWNER REPORT driving this wave: "still no audio on Windows — nothing comes out" + "the related-maps
+EXTRAs test: add surrounding maps — the cutscene still shows the map edge as a sharp cutoff".
+ROOT-CAUSE ANALYSIS (6 parallel agents + the primary): (1) the shipped v33.212 exe VERIFIED carrying
+the W104-A winmm path (strings: waveOutOpen/ambient-bed-audio-ON) — no code bug on the fog_poc.exe
+path (audit: every winmm call law-verified OK); (2) the user's audible-content odds: only 11/200
+sampled rooms carry a bootPlay bed row — the BGM is the audible surface, and the DEMO dirs
+(glbs_v33/glbs_anim/glbs) still carried the PRE-audio corpus (bgm=0!) — running those rooms in ANY
+player = true silence (data, not device); (3) the Lively player seam (run_window_lively) NEVER
+opened/ticked a device — a REAL bug (the W104-A call-site hole re-introduced one seam over); (4) the
+X11 fallback loop ticked bgm but not the device top-up.
+FIXES LANDED (PoC e5a3637 + 2cf8381): --audio-test (the 2 s 440 Hz 0.25 FS beep through the SAME
+device mix — the bisection tool: beep audible + no room audio = data path; inaudible = device path);
+--audio-dump now renders the DEVICE mix (bed + BGM; BGM-only rooms were undumpable — DR0000 now
+dumps rms 475/max 2027; the beep rides the dump path too, verified max 9855); device-open failures
+LOUD (stderr + backend in the status line); the win32/SDL loops re-print the full status after
+open; the X11 loop ticks the device; the demo dirs restaged to the batch3 audio-complete corpus
+(60+28+4 GLBs, BIN == glbs_all mirrors verified; the corpus manifest records the intentional
+restage). RELEASE: package_release.sh stages ONE RING of mapLink neighbors per staged room —
+v33.214 shipped 89 neighbors + 33 authored (zip 79→227 MB) — the OPEN-cutscene A/B proof: 7
+neighbors merged, 8,794 bytes differ, VLM verdict PASS (soft fog continuation at the horizon, no
+artifacts, diff localized at the map edge).
+TWINS: wallpaper 3547c00 (the agent's 126-neighbor asset staging +304 MB → assets/sh1 192 GLBs; the
+W104-b3 rawTex ownership port — the twin's scene_merge double-freed on ANY batch3 neighbor merge;
+host battery 192 rooms/908 merges/ASAN 0; the W105 audio hunks twin-synced; lint fix f248289 — the
+crowdin plurals without base declarations killed every android-ci since 2cb08c0) + lively 54bab42c
+(the seam's device open + BOTH clocks per ACTIVE frame; suspend = frozen; zig cross-compile clean).
+RE-VERIFICATION: camera_audit 30/30 (worst rel err 8.41e-07); fixcam 30/30; vcam_convergence 21/21;
+t2 drivers 3368/0/0; corpus_coverage 20/20; ripper_dir_contract 15/15; audio_corpus_audit PASS
+(585/585 blocks after the manifest update); cutscene_mode_test PASS; the Lively+wallpaper+PoC
+Windows exes all zig-build clean.
+REMAINS: the 2 renderer precision refinements (NCLIP f32, camera rot float-quat); A2-F1 latch;
+3 no-rates drivers; 113 anim-status rows; the wallpaper APK is now ~460 MB in assets (sideload-grade;
+Play delivery would need PAD) — the owner should decide if a per-scene ring trim is wanted.
