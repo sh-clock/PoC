@@ -258,6 +258,56 @@ for room in $(sed -n 's/^\S* //p' "$CUTSCENE_MAP" | sort -u); do
     fi
 done
 
+# --- W105: the mapLink NEIGHBOR staging (the related-maps test) ----------
+# The engine's mapLink merge (sh1x_load_neighbors, src/sh1_sh1x_ot.c) loads
+# every <room>.glb sitting NEXT TO the active room's GLB — the 8 grid
+# neighbors the SH1X.mapLink EXTRAs declare (the ripper's
+# WorldMap_MakeGrid derivation, ipd2gltf.py:_room_maplink). The release
+# used to stage ONLY the authored rooms, so every open-area cutscene
+# showed the map EDGE as a sharp cliff — the owner's report. Stage one
+# ring of neighbors for EVERY staged room so the camera looking toward
+# the edge sees the continuation. A neighbor missing from glbs_all is a
+# guarded skip (the engine's own graceful no-op contract holds — a
+# missing neighbor file at run time renders nothing extra, no error).
+python3 - "$ROOT" "$TMP" <<'PY'
+import json, os, shutil, struct, sys
+root, tmp = sys.argv[1], sys.argv[2]
+def neighbors_of(path):
+    try:
+        with open(path, 'rb') as f:
+            data = f.read()
+        jlen = struct.unpack('<I', data[12:16])[0]
+        js = json.loads(data[20:20 + jlen])
+        ml = (js.get('scenes') or [{}])[0].get('extras', {}).get('SH1X', {}).get('mapLink')
+        if not isinstance(ml, dict):
+            return []
+        return [nb['file'] for nb in (ml.get('neighbors') or [])
+                if isinstance(nb, dict) and nb.get('file')]
+    except Exception:
+        return []
+staged = {f for f in os.listdir(os.path.join(tmp, 'input')) if f.endswith('.glb')}
+seen, added = set(staged), 0
+# ONE RING ONLY (the engine's 3x3 chunk set — WorldMap_MakeGrid's 8
+# grid neighbors of the ACTIVE room; the merge never loads level 2, so
+# staging it would only bloat the zip). The fog hides a neighbor's own
+# far edge — the game's own streaming loads exactly this ring.
+for cur in sorted(staged):
+    for nb in neighbors_of(os.path.join(root, 'glbs_all', cur)):
+        if nb in seen or not nb.endswith('.glb'):
+            continue
+        seen.add(nb)
+        src = os.path.join(root, 'glbs_all', nb)
+        if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(tmp, 'input', nb))
+            os.chmod(os.path.join(tmp, 'input', nb), 0o644)
+            added += 1
+        else:
+            print('package_release.sh: neighbor %s not in glbs_all — '
+                  'graceful no-op at run time' % nb, file=sys.stderr)
+print('package_release.sh: staged %d mapLink neighbor rooms (+%d authored)'
+      % (added, len(staged) - added))
+PY
+
 # --- the engine ---
 if [ "$LINUX_BIN" = "NONE" ] || [ ! -f "$LINUX_BIN" ]; then
     :   # windows-only packaging: no linux binary/zip
