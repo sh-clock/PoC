@@ -18,11 +18,15 @@ the inline MIN/add idioms):
   else { timer += dt*row.rate;
          if (timer > row.cap) { timer = row.cap; cursor++ (the autoAdvance,
                                  timer = nextRow.from on the jump) } }
-The cursor's advance RESETS the timer to the next row's from — the table's
-from is "derived from the preceding reset/hold value" (the fields doc):
-a forward gap (CAFE 194 -> 207) skips frames; a backward gap (CHRC 253 ->
-24) replays a segment — both are the engine's own multi-pass editing.
-The LAST row's cap is the driver's own exit point (CAFE 308 = 73-1 law).
+W107/PR#410 — the walk NEVER rewinds: a cap-cross advances the cursor
+and clamps the timer to the cap (floor-clamp only — Event_CutsceneTimer-
+Advance.h:21-25,31-41 clampToEnd/autoAdvance; zero downward g_Cutscene_
+Timer writes exist in all 24 driver files). A next row's from ABOVE the
+running timer is a floor clamp-up on the next tick; a from BELOW it is a
+no-op (the timer keeps its value). The table's from is each state's OWN
+floor literal (never "derived from the preceding reset" — the fields doc
+synced W107). The LAST row's cap is the driver's own exit point (CAFE
+308 = 73-1 law; CHRC 253 = totalFrames-1 — PR#416).
 
 W102 — the generator ALSO emits each file's PLAYER anim-status schedule
 (the Event_CharaAnimCmdExecute(SetState, &PLAYER_CHARA(), N) rows from
