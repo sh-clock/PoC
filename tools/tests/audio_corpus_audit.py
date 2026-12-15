@@ -147,11 +147,23 @@ def gate_decode_vag(bank, vag_no):
     return samples
 
 
+# W108: the default SND root walks the DEFAULT GAME RIP DIRECTORY
+# (/home/z/my-project/sh1_assets — BG/SND/TIM, the mirrors-the-disc layout)
+# FIRST, the legacy W95-C2 working dir second: the standing gate runs bare
+# on a box that carries the project's rip, exactly like the ripper's own
+# --input <rip> auto-discovery (ipd2gltf.py main:10671-10683). An explicit
+# --snd-root always overrides both.
+_DEFAULT_SND_ROOTS = ("/home/z/my-project/sh1_assets/SND",
+                      "/home/z/sndfull")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--snd-root", default="/home/z/sndfull", metavar="DIR",
+    ap.add_argument("--snd-root", default="", metavar="DIR",
                     help="the rip's SND dir with the ambient .VAB banks "
-                         "(default: /home/z/sndfull — the W95-C2 working "
+                         "(default: the DEFAULT GAME RIP DIRECTORY's SND "
+                         "/home/z/my-project/sh1_assets/SND when present, "
+                         "else the legacy /home/z/sndfull W95-C2 working "
                          "dir; the 34 ambient banks audio_bed_table's "
                          "overlays reference)")
     ap.add_argument("--dirs", nargs="+",
@@ -163,6 +175,10 @@ def main():
     ap.add_argument("--rooms", type=int, default=DECODE_SAMPLE,
                     help="the sample-decode pick size (default 5)")
     args = ap.parse_args()
+    if not args.snd_root:
+        args.snd_root = next((d for d in _DEFAULT_SND_ROOTS
+                              if os.path.isdir(d)),
+                             _DEFAULT_SND_ROOTS[-1])
 
     if not os.path.isdir(args.snd_root):
         ap.error(f"--snd-root {args.snd_root!r} is not a directory — the "
