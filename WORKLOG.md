@@ -11130,3 +11130,98 @@ REMAINS: the --cam fixed-camera OVERRIDE paths (sh1_preview.c:164, sh1_playback_
 eye/target lookAt of the --cam/--usercam tables) still run the float quat_from_lookat — a separate, smaller
 surface (the game's own fixed cameras, not the camtrack); the 6 pending PRs; A2-F1 latch; 3 no-rates drivers;
 113 anim-status rows.
+
+## W108 — the two owner-reported blockers + the authentic chunk streaming + the ratan2 look-at (2026-12-15)
+
+OWNER REPORT driving this wave: "The exact same issues are still present. You haven't fixed anything!
+The intro cutscene plays two related audio tracks together (one is used in the NEXT cutscene) while the
+other is correct... the map cutoff is still present (with regards to open.dms), I tested RUN_THR, it does
+NOT load the neighbours when the camera gets close!"
+
+THE RUN_THR NEIGHBOUR ROOT CAUSE (found by primary inspection, not reported): sh1x_load_neighbors
+computed the neighbour probe dir with strrchr(dir,'/') ONLY — RUN_THR.bat passes
+'--glb input\THRF9FD.glb' (BACKSLASH separators) so the dir fell back to '.' (the zip root, where no
+neighbour GLB sits) and EVERY probed neighbour missed ON WINDOWS while the same build on POSIX (forward
+slashes) merged the full ring — the entire v33.214+ neighbour staging never reached a Windows boot; the
+codebase's own Windows idiom (sh1_main.c:225-229, sh1_platform.c:244-247, sh1_camdat.c:584-588) takes
+the LAST separator of EITHER kind; this TU was simply missed. Unit-tested for both separator forms
+(dir/selfName extraction, 4 path shapes).
+
+THE CUTSCENE-AUDIO LIFECYCLE (the "two related audio tracks together / one used in the NEXT cutscene"
++ "many audio tracks playing at once"): (a) the ARM REFUSAL now delivers its own printed contract — the
+old form printed "the cutscene plays with the ROOM program only" but left the PREVIOUS cutscene's
+program sounding (the early return in sh1_audio_cutscene_arm stops nothing), so browsing OPEN -> a
+block-less cutscene kept the OPENING's bed loop + Track3 running through the next scene; (b) the
+CUTSCENE END runs the engine's exit law (the driver's terminal state: Sd_SfxStop of the cutscene loops
+— map0_s00_2.c:1176 func_800DBE00 / :1249 WorldObjectsUpdate stop Sfx_Unk1361 "past the cutscene" +
+SysState_Gameplay's map song return) — the ended EDGE restores the room program, a backward scrub
+re-arms through the same EventState_Initialize form the fresh boot runs; (c) the K_R restart re-arms
+( fresh-session contract); (d) the restore factored into cutscene_audio_room_restore() (the ONE law
+serves the Z disarm, the refusal, the END, the restart). Proofs: OPEN end-restore verified live
+("[audio] the room's own program restored" at the ended edge); the arm refusal verified; OPEN's bed
+VAG decode re-verified against the decomp truth by hand (g_Vab_InfoTable[81] -> {tone 13, prog 0,
+note 61, volumeMin -20} -> MEP000.VAB prog-0 covering law -> VAG 5, the ripper's emission matches
+byte-for-byte).
+
+W108-a THE AUTHENTIC WorldMap_ChunkLoad STREAMING (the owner's "it does NOT load the neighbours when
+the camera gets close!"): the per-frame proximity gate — the engine's own law (map.c:740-807): a 3x3-
+ring neighbour cell admits ONLY when WorldMap_PaddedDistanceToChunkEdgeGet <= 0 (:780-781); the pad
+(:704-719) subtracts Q12(1.0f)=4096 from the Q8-grid distance (256/m) — the camera within 16 m
+OUTSIDE the cell admits it (the decomp's own arithmetic; the same family's Q8-typed pad Q8(4.5f) at
+map.c:1073 cross-evidences the grid); ACTIVE_CHUNK_COUNT_MAX=4 (terrain.h:8), the room's own cell
+never evicted (map.c:971-974), eviction ranked closest-first (FreeChunkGet :917-987). The port: the
+boot merge machinery UNCHANGED (no alloc churn) — each merged neighbour's DrawItem range recorded at
+load (Scene.nbChunk) and gated PER FRAME in render_frame with the live camera's engine Q8 position;
+--chunk-stream 0/1 (default 1) is the regression A/B; interior rooms keep the boot
+Fs_QueueChunksLoad stand-in (the engine's interior ring never admits neighbours, map.c:774). PROOFS:
+cam (-244,-100) [4 m from cell (-6,-3)'s edge]: distQ8 1024 -> ACTIVE; cam (-270,-100) [30 m]:
+distQ8 7680 -> masked; A/B at the FAR camera: gated render == the no-neighbour boot, 0 px differ;
+at the NEAR camera: 5058 px differ — the pop-in appears exactly at the engine's 16 m threshold;
+the default RUN_THR camdat view byte-identical to the static merge.
+
+W108-b THE RATAN2/LUT LOOK-AT CHAIN (FLEET-6, the last camera precision deviation — WORKLOG:11068
+REMAIN): the camtrack look-at quat on the ENGINE'S OWN Vw_SetLookAtMatrix law (vw_main.c:39-63): Q8
+direction feed (Q12_TO_Q8), ratan2 4096-grid angles (vx = ratan2(-dy, Vec2Mag(dx,dz)), vy =
+ratan2(dx,dz), vz=0), Math_RotMatrixZxyNegGte register-exact, the vcam_pose_from_matrix route back to
+the glTF quat; the JS editor (camtrack.html) carries the same INTEGER law step-for-step (the sh1xSineTable
+byte-exact, Math.fround float32 stores) — LAW-ONLY parity 1.165e-7 over 10,426 samples; the authentic
+quantization: old-vs-new median 0.04 deg (half a ratan2 grid step), p95 0.19 deg (the Q8 direction-feed
+grid — the engine's own look-direction quantization at 1-5 m watch distances). Gates: t2 3368/0/0,
+cutscene_mode ALL PASS, camera_audit UNCHANGED (8.41e-07 — the audit compares the eval columns, not the
+final quat), the new camtrack_quat_parity.mjs harness, hostile_camdat 10/10.
+
+THE FLEET (6 parallel agents, all checked by the primary): FLEET-1 lively twin-sync/w108 (the W105-W107
+engine window closed: the W107-b HOST volume bus byte-copy + the seam's cmd_volume WIRED to
+sh1_audio_master_volume — THE DE-STACKING PREREQUISITE (Lively's SetVolume/SetMute were documented
+no-ops so N multi-instance players each played at FULL gain); the NCLIP/D-F1/G-F1/CHRC deltas; the
+plain-build md5 == the PoC build; gates 0.2892/38790/1014 + ipc16 + cmd_volume round-trip) — MERGED to
+core-separation (4d14ee34). FLEET-2 wallpaper twin-sync/w108 (the W106 cutscene-audio stack + W107
+volume + W108 lifecycle ported to the Android twin; the nativeAudioMasterVolume JNI +
+Sh1AudioPlayer.setMasterVolume + PREF.SH1_AUDIO_VOLUME seam; the android graft gate PASS 38 Java_
+bridges) — MERGED to wallpaper main (d000c5b). FLEET-3 the audio-stack audit
+(download/w108_audio_stack_report.md): the ripper ALREADY runs in the default game rip dir (three
+stacked auto-discovery nets; --input <full rip root> emits THRF9FD byte-identical to glbs_all); the
+audio coverage census ZERO gaps (493/493 rooms carry SH1X.audio; 52 bed rooms/67 rows/72 voices with
+BOTH the WAV + the raw VAG bytes; 324 resolved BGMs; 167 legitimately-silent rooms all UpdateTrack
+data-only, 43/43 overlay headers cross-checked); the ADPCM decoder verified a verbatim SwanStation
+port (0 reserved headers across 670,205 blocks; 72 bed WAVs + 1,661 bgm vags re-decoded byte-exact);
+the one player-side gap: camtrack.html does not parse audio.cutscenes (flagged, not a safe auto-fix);
+the one safe fix (audio-stack/w108: the audit tool's stale --snd-root default now walks the DEFAULT
+GAME RIP DIRECTORY) — MERGED via the main fast-forward. FLEET-4 the status census
+(download/w108_status_census.md): ALL 21 owner items verified DONE with file:line evidence (the
+renderer 8/8, the content 8/8, the camera 5/5) — the genuine REMAINS list is compact: the camtrack
+look-at chain (DONE this wave), 115 anim-status rows (upstream-blocked: 19 maps' g_MapHeaderTable_38
+unreconstructed), the 3 no-rates drivers (HIDDEN1/KITCHEN1/LAST12), the A2-F1 one-tick-early latch
+(cosmetic ~33 ms). FLEET-5 the chunk streaming (partial on context exhaustion — COMPLETED + verified
+by the primary: the law review corrected the brief's "1m pad" to the Q8-grid arithmetic's 16 m) —
+MERGED (193b471). FLEET-6 the ratan2 look-at — MERGED (855c8d5).
+
+PR TRIAGE: 0 open PRs across all four repos (the audit-v50 fleet fully merged through W106-W107).
+
+REMAINS: the W108-a chunk-stream + W108-b ratan2 + the sh1_water/sh1_audio twin carry to the lively +
+wallpaper twins (the twin syncs landed BEFORE those two waves — next wave's carry); the --cam fixed-
+camera OVERRIDE paths (sh1_preview.c:164, sh1_playback_selfview.c:388) still run the float
+quat_from_lookat (a separate, smaller surface); the wallpaper's volume SETTINGS SLIDER UI (the pref
+key + the player path are wired, the UI panel is not); camtrack.html's audio.cutscenes parse (the
+one player-side gap); 115 anim-status rows (upstream-blocked); the 3 no-rates drivers; the A2-F1
+latch.
