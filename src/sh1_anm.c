@@ -1848,10 +1848,20 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
     }
     /* bind the render target AFTER the last merge (per instance: every
      * instance owns its own slice base — a shared per-chara base would
-     * collapse all instances onto the last slice) */
-    for (int i = 0; i < instances; i++) {
-        AnmCharaInst *inst = &g_anmInsts[firstInst + i];
-        inst->sceneVerts = dst->verts;
+     * collapse all instances onto the last slice).
+     * W112 (the AMUSE1 heap-use-after-free): EVERY scene_merge call in
+     * this add realloc()s dst->verts (src/sh1_sh1x_ot.c:610) — so a
+     * SECOND chara add (the DMS roster's multi-actor auto-bind: the first
+     * add's HERO, then the roster chara) moves the buffer under the
+     * FIRST add's already-bound instances: their cached sceneVerts
+     * points into the freed block and the very next anm_inst_skin_write
+     * writes to freed memory (ASan: heap-use-after-free at :1395 via
+     * sh1_chara_tick -> playback_step). Rebind EVERY live instance here,
+     * not just this add's own: the per-instance slice base
+     * (sceneVertBase, recorded pre-merge) is an INDEX into the array —
+     * realloc preserves the contents — only the raw pointer goes stale. */
+    for (int i = 0; i < g_anmInstCount; i++) {
+        g_anmInsts[i].sceneVerts = dst->verts;
     }
     if (getenv("FOGPOC_CHARA_TRACE")) {
         /* V46-F1 (A1-F3): a merged scene with fewer than 8 items made
