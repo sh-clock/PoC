@@ -12021,3 +12021,115 @@ sh1_anm.c AMUSE1 rebind fix (its commit message described it but the
 diff never landed — rebind ALL live instances after the last
 scene_merge, not just the add's own; see the next entry) — committed
 verbatim with the battery green.
+
+# SESSION W112-F (2026-12-16, branch w112-bb-ot-fog) — THE BILLBOARD/OT/FOG-G4/GPU-LIMITS/480i AUDIT: ALL FIVE OWNER ITEMS VERIFIED IN PLACE + THE MISSING LAW GATE LANDED
+
+The owner's list item ("screen-aligned billboard/foliage sprites and
+anchor-depth OT bucketing; the fog G4 blending over STP holes; the GPU
+1024x512 primitive limits; interlaced 480i") was AUDITED end-to-end this
+session against both authorities, code read in full (no skimming):
+sh1_billboard.c + sh1_sh1x_ot.c + sh1_fog.c + sh1_raster.c + sh1_render.c
++ sh1_water.c's render_frame/PostEnt OT walk on the PoC side; the decomp's
+billboard.c (Gfx_BillboardDraw verbatim, incl. the g_BillboardInfos ring
+table and the DR_PRIO ladder), bodyprog_80056D8C.c (Gfx_MeshDraw's four fog/
+enum branches + the MAX-SZ OTZ + the STP ladder), bodyprog_80055028.c
+(WorldGfx_2dEffectsDraw + WorldEnvRender_FogDistanceSet + func_800559A8),
+map.c WorldMap_Draw (the billboard call + the subcell window),
+screen/data.h + data.c (ORDERING_TABLE_SIZE 2048, GsOT length 11 =
+log2(2048), g_OtTags1[2][2048], g_OtTags0[2][16]); swanstation's
+gpu_sw_backend.cpp (ShadePixel's blend table :154-204, the 0x0000 texel
+cutout :124-125, the untextured-always-blends law :147/156, the drawing-
+area + interlace line skip :230-241/:363/:687-689, the 1024x512
+rejection :452-455, the check-mask block :212-216), gpu_commands.cpp
+(the 0xE6 mask-bit command :316-331, the drawing-area VRAM masks
+:258-295), gpu_types.h (:7 VRAM 1024x512, :16 MAX_PRIMITIVE 1024/512,
+:129-134 the 11-bit GPUVertexPosition load) and gte.cpp (DPCS
+:1030-1043 + gte.cpp:21-22 the IR0 window).
+
+VERDICT, item by item (the full per-item evidence is in the gate's
+header): (a) screen-alignment — the ENGINE'S OWN LAW: per-sprite anchor
+RotTransPers (billboard.c:263) + the screen-space diamond with 1/(OTZ<<2)
+half-sizes (:274/:294-301) — implemented verbatim as the w77 rebuild
+(sh1_render.c transform_item2 :1278-1330); NOT a look-at-camera. The
+OT bucket = the anchor's own OTZ>>otShift (:329-332, otShift=1 from
+WorldGfx_Draw(1) via WorldMap_Draw map.c:1431-1443) — bucket = Q8>>3
+with NO base (billboards + flakes ride the base-0 section), mesh quads
+at func_800571D0's per-model base + MAX-vertex-SZ>>3
+(bodyprog_80056D8C.c:707-734 + sh1_water.c:4176); OT = 2048 entries,
+GsDrawOt far->near + LIFO in-bucket = the PoC's postent_cmp walk.
+(b) The fog G4 over STP holes — the W104b law: the veil G4 rides the
+STP branch ladder GT4 -> SetPriority(1,1) -> semi-trans G4 ->
+SetPriority(0,0) (bodyprog_80056D8C.c:1153-1166, the billboard twin
+billboard.c:303-335) at the standing ABR-1 dtd=1 draw mode (the
+bucket-2047 DR_MODE, bodyprog_80055028.c:130-131/164-165), gouraud
+corners = dpcs(fog.color, 4096-min(ramp*16+intensity,4096))
+(:1090-1143); the DR_PRIO check-mask (0xE6, gpu_commands.cpp:316-331;
+gpu_sw_backend.cpp:212-216) keeps the veil off the fog-wall-marked
+background under a 0x0000 hole — the hole takes NOTHING (the tree-white-
+halo law), raster_tri's ta==0 block verbatim. (c) The GPU limits — the
+1024x512 primitive DROP (gpu_sw_backend.cpp:452-455) = raster_tri
+:563-585 + the 11-bit packet wrap (:517-531); the drawing-area clamp =
+the FB clamp (the PoC's drawing area IS the engine screen); the VRAM
+1024x512 masks of the 0xE3/E4 commands are unreachable in the PoC's
+framebuffer model (documented, not a divergence). (d) 480i — the W80/W89
+presentation (dfe=0 draw-to-hidden-field + the field scanout + the
+448-row weave) verified live. NOTHING in src/ was changed — all five
+items were already landed (w77/W93-A/W104b/W80/W90e); the owner's
+"reported, not implemented" was stale for this corpus.
+
+THE GAP THIS SESSION CLOSED (the W112-E pattern: the law was live, the
+VERIFICATION was not reproducible): none of the five laws had a gate —
+a regression in any would land silently. Landed
+tools/tests/w112_billboard_ot_gate.sh (+ README row): five assertions,
+each via the existing W93-A evidence toggles so the DEFAULT render is
+the law under test:
+  1. default != FOGPOC_BBOLD=2 — the screen-aligned diamond rebuild is
+     LIVE (the static world quad is the A/B, not the default).
+  2. default != FOGPOC_BBOLD=1 at a cluster-aimed --cam
+     (-265,1.8,104 -> -268.6,5.3,102.5) — the ANCHOR-depth bucket is
+     LIVE (the corner-mean rule layers the leaves a bucket+ too far
+     back; at the default camdat camera the two fall in the same
+     buckets, so the gate aims a camera AT a cluster).
+  3. default != FOGPOC_STPVEILON=1 at --envpair 2,2 — the hole law is
+     LIVE. CAVEAT found by this audit: the default THRF9FD pair has
+     fogColor (0,0,0) (env dump fc=(0,0,0), fog=1) — the veil is
+     identically zero, so the toggle is a NO-OP on the black-fog pair
+     (measured byte-identical at t=0..12); the gate uses the THR
+     outdoor preset (--envpair 2,2, fc=(108,100,116)) where the
+     difference is pixel-visible.
+  4. FOGPOC_LIMITDBG=1 reports the rejected oversized prims (12 at the
+     t=5 camdat pose — the near-camera stretch prims beyond 512 rows).
+  5. --interlace writes its field PNG.
+GATE RESULT: 5/5 PASS (bash tools/tests/w112_billboard_ot_gate.sh).
+
+GATES RUN THIS SESSION (all green): w112_billboard_ot_gate.sh 5/5;
+gte_rtps_verbatim.py 3,103,020/0; clut_8bpp_decode_test.py PASS (3/3);
+env_audit.py 539/0; fan_anim_check.py t5-vs-t6 19.14% diff (the FAN_HIDE
+anim); render md5s before/after BYTE-IDENTICAL on the three mission
+rooms — SU0203 (fan) 8c37085764690e97f4d75cb6ec4dc41b, DRU0100 (sewer)
+df8422be90fef42fab9ccedc099c81bb, THRF9FD (street fog)
+9c7f8e5e5ec245ab8072bd3bcf51ee8e — no rendering code touched. VLM
+verdicts: the day-preset billboard A/B (default vs BBOLD=2) — image 1
+(the default) "shows the flat, camera-facing diamond/oval sprite cards",
+image 2 (static) "foliage skewed edge-on as thin slivers" (the dark night
+pair is below the VLM's discrimination floor — verdicts flip on noise;
+the day pair is the reliable evidence); the veil A/B (default vs
+STPVEILON=1 at envpair 2,2) — image 2 shows "a bright whitish veil —
+the leaf sprites glow pale lavender-white" (the W79 white-halo class),
+image 1 (default) "keeps the holes dark and fog-muted" = the engine law.
+
+DOCUMENTED RESIDUALS, deliberately left alone (each measured invisible
+on the shipped corpus): (1) the fog-wall clear color is written raw 8-bit
+(render_frame's fb clear) while the hardware wall G4 draws dithered
+through the 5-bit LUT (dtd=1, the bucket-2047 DR_MODE) — computed
+no-op: every shipped preset's fog color channels are all == 4 mod 8
+({60,60,68} {108,100,116} {100,92,108} {68,60,76} {92,84,100}
+{108,100,100} {0,0,0}), for which (c+D)>>3 is flat over the whole
+dither matrix — zero pixels differ on the corpus, cosmetic-only for
+hostile presets; (2) the 480i screens of the game itself (the item/
+credits/logo UI, 320x448..640x448) are presentation-level in the PoC
+(rooms are progressive 320x224 engine-side — the W80 documentation
+covers the whole class); (3) the raster's per-pixel interlace line skip
+(gpu_sw_backend.cpp:230-233) is modeled at the presentation (the rooms
+never draw interlaced on hardware; the dfe=0 hidden-field law is the
+engine's own room behavior).
