@@ -253,6 +253,10 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                             char dir[512];
                             snprintf(dir, sizeof(dir), "%s", dp && dp[0] ? dp : ".");
                             char *slash = strrchr(dir, '/');
+                            /* V51 B-F4: the W108 both-separator companion */
+#ifdef _WIN32
+                            { char *bs = strrchr(dir, '\\'); if (bs && (!slash || bs > slash)) slash = bs; }
+#endif
                             if (slash) *slash = 0; else snprintf(dir, sizeof(dir), ".");
                             const char *dirs[3] = { dir, "input/anim", "input" };
                             int ok = 0;
