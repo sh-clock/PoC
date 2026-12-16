@@ -216,7 +216,7 @@ def main():
             elif isinstance(vol, (int, float)) and vol > 0:
                 row["volumeLaw"] = ("unclassified-raw (no call form in the "
                                     "cite; the <=0.4% class, V51-B F2 scope)")
-        bed.append(row)
+            bed.append(row)
         events = [dict(e) for e in rec.get("events", [])]
         out["cutscenes"][name] = {
             "dms": base + ".DMS",

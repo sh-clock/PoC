@@ -43,6 +43,28 @@
     {
      "at": 79.0,
      "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2526 (step 8, after the 0->79 window)"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1625",
+     "sfxId": 1625,
+     "stopAt": null,
+     "stoppedBy": "default cleanup (map6_s04_2.c:2679)",
+     "volume": 0.125,
+     "volumeArg": "32 (Q23_8) = 0.125",
+     "tone": 10,
+     "prog": 0,
+     "note": 58,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 79.0,
+     "cites": [
       "src/maps/map6_s04/map6_s04_2.c:2527 (step 8)",
       "src/maps/map6_s04/map6_s04_2.c:2568 the stop"
      ],
@@ -126,6 +148,90 @@
     ]
    },
    "bed": [
+    {
+     "at": 229.0,
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2894 (step 22; the 200->229 window precedes)"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1635",
+     "sfxId": 1635,
+     "stopAt": 310.0,
+     "stoppedBy": "step 31 (map6_s04_2.c:2946)",
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 5,
+     "prog": 1,
+     "note": 53,
+     "volumeMin": -60,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 200.0,
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2911 (step 23/25)"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1636",
+     "sfxId": 1636,
+     "stopAt": 310.0,
+     "stoppedBy": "step 31 (map6_s04_2.c:2945)",
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 6,
+     "prog": 1,
+     "note": 54,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 310.0,
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2947 (step 31)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1634",
+     "sfxId": 1634,
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 4,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 357.2,
+     "cites": [
+      "src/maps/map6_s04/map6_s04_2.c:2970 (step 35 after wait 0.2s)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1633",
+     "sfxId": 1633,
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 3,
+     "prog": 1,
+     "note": 51,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 118.0,
      "cites": [
@@ -317,6 +423,26 @@
    },
    "bed": [
     {
+     "at": 0.0,
+     "cites": [
+      "src/maps/map4_s01/map4_s01_2.c:407-409 (step 4)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
      "at": 0.5,
      "cites": [
       "src/maps/map4_s01/map4_s01_2.c:415-418 (step 6; step 5 waits 0.5s :412)"
@@ -472,6 +598,88 @@
    },
    "bed": [
     {
+     "at": 26.0,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:589 SD_Call(Sfx_RadioInterferenceLoop) at state 0 (timer Q12(26.0f) :599)",
+      "src/bodyprog/sound/sd_call.c:455-462"
+     ],
+     "loop": true,
+     "sfx": "Sfx_RadioInterferenceLoop",
+     "sfxId": 1321,
+     "volume": 1.0,
+     "volumeArg": "SD_Call default (centered)",
+     "tone": 3,
+     "prog": 1,
+     "note": 51,
+     "volumeMin": -100,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 26.0,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:590 SD_Call(Sfx_RadioStaticLoop)",
+      "src/bodyprog/sound/sd_call.c:463-470"
+     ],
+     "loop": true,
+     "sfx": "Sfx_RadioStaticLoop",
+     "sfxId": 1322,
+     "volume": 1.0,
+     "volumeArg": "SD_Call default (centered)",
+     "tone": 4,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -80,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 115.0,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:689 (glass break, state 15, timer Q12(115.0f))"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1373",
+     "sfxId": 1373,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 8,
+     "prog": 0,
+     "note": 56,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 146.0,
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:702 (state 17, timer Q12(146.0f))"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1374",
+     "sfxId": 1374,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 11,
+     "prog": 0,
+     "note": 59,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
      "at": 146.0,
      "cites": [
       "src/maps/map0_s01/map0_s01_events.c:703 (state 17, timer Q12(146.0f))"
@@ -548,6 +756,26 @@
    },
    "bed": [
     {
+     "at": 253.4,
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:434 (step 27 after step 26 wait 0.8s; the prior timer window ends Q12(253.0f))"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorOpenM2S01",
+     "sfxId": 1323,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 6,
+     "prog": 1,
+     "note": 54,
+     "volumeMin": -70,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
      "at": 254.6,
      "cites": [
       "src/maps/map2_s01/map2_s01_2.c:442 (step 29 after wait 1.2s)"
@@ -606,6 +834,29 @@
    },
    "bed": [
     {
+     "at": 0.3,
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:1694 (the 0.3s countdown, re-armed every 1.2s; cases 1-2, window 0->32)"
+     ],
+     "loop": false,
+     "repeat": {
+      "every": 1.2
+     },
+     "sfx": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 10,
+     "prog": 1,
+     "note": 58,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
      "at": 32.0,
      "cites": [
       "src/maps/map7_s01/map7_s01_2.c:1729 (case 3)"
@@ -652,6 +903,29 @@
     ]
    },
    "bed": [
+    {
+     "at": 0.3,
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:2774-2811 (the same periodic scrape)"
+     ],
+     "loop": false,
+     "repeat": {
+      "every": 1.2
+     },
+     "sfx": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 10,
+     "prog": 1,
+     "note": 58,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 32.0,
      "cites": [
@@ -719,28 +993,7 @@
     ],
     "fadeSpeed": 240.0
    },
-   "bed": [
-    {
-     "at": 32.0,
-     "cites": [
-      "src/maps/map7_s02/map7_s02_2.c:2815 (case 3)"
-     ],
-     "loop": false,
-     "sfx": "Sfx_Unk1655",
-     "sfxId": 1655,
-     "volume": 0.5,
-     "volumeArg": "Q8(0.5f)",
-     "tone": 9,
-     "prog": 1,
-     "note": 57,
-     "volumeMin": 0,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false,
-     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
-    }
-   ],
+   "bed": [],
    "events": [],
    "notes": "The driver has NO audio commands. Ambience idx 17 (task 182) continues.",
    "citations": []
@@ -780,6 +1033,92 @@
     ]
    },
    "bed": [
+    {
+     "at": 0.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7304 (case 1)"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1688",
+     "sfxId": 1688,
+     "stopAt": 99.0,
+     "stoppedBy": "case 12 (map7_s03_3.c:7359)",
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 4,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 99.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7360 (case 12)"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1689",
+     "sfxId": 1689,
+     "stopAt": 61.0,
+     "stoppedBy": "case 27 during the ENDAB stretch (map7_s03_3.c:7521)",
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 5,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 225.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7522 (case 27, the ENDAB t=61 window / ENDAA resume)"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1690",
+     "sfxId": 1690,
+     "stopAt": null,
+     "stoppedBy": "case 31 (map7_s03_3.c:7542)",
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 6,
+     "prog": 1,
+     "note": 53,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 64.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7318/:7328 (cases 4/6)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1694",
+     "sfxId": 1694,
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 2,
+     "prog": 2,
+     "note": 50,
+     "volumeMin": -60,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 64.0,
      "cites": [
@@ -852,6 +1191,28 @@
     "fadeSpeed": 0.5
    },
    "bed": [
+    {
+     "at": 0.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7360/:7521"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1689",
+     "sfxId": 1689,
+     "stopAt": 95.0,
+     "stoppedBy": "case 27 (map7_s03_3.c:7521) - the loop carried from ENDAA case 12",
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 5,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 61.0,
      "cites": [
@@ -963,25 +1324,7 @@
     ],
     "fadeSpeed": 0.5
    },
-   "bed": [
-    {
-     "at": "per-frame random",
-     "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:7825-7834"
-     ],
-     "kind": "random-retrigger",
-     "sfx": "Sfx_Unk1694-flutter",
-     "sfxId": 1694,
-     "tone": 2,
-     "prog": 2,
-     "note": 50,
-     "volumeMin": -60,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false
-    }
-   ],
+   "bed": [],
    "events": [],
    "notes": "ENDBB plays 0-60; no direct audio commands.",
    "citations": []
@@ -1097,6 +1440,26 @@
    },
    "bed": [
     {
+     "at": 0.0,
+     "cites": [
+      "src/maps/map5_s03/map5_s03_2.c:427 (case 13; the DMS timeline starts case 11 t=0)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1595",
+     "sfxId": 1595,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 2,
+     "prog": 0,
+     "note": 50,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
      "at": 122.0,
      "cites": [
       "src/maps/map5_s03/map5_s03_2.c:503 (case 27; timer Q12(122.0f) :507)"
@@ -1173,28 +1536,7 @@
      "src/maps/map7_s02/header.c:83"
     ]
    },
-   "bed": [
-    {
-     "at": 122.0,
-     "cites": [
-      "src/maps/map5_s03/map5_s03_2.c:503 (case 27; timer Q12(122.0f) :507)"
-     ],
-     "loop": false,
-     "sfx": "Sfx_Unk1595",
-     "sfxId": 1595,
-     "volume": 0.5,
-     "volumeArg": "Q8(0.5f)",
-     "tone": 2,
-     "prog": 0,
-     "note": 50,
-     "volumeMin": 0,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false,
-     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
-    }
-   ],
+   "bed": [],
    "events": [
     {
      "at": "per message page (6 lines)",
@@ -1231,28 +1573,7 @@
      "src/maps/map7_s02/header.c:83"
     ]
    },
-   "bed": [
-    {
-     "at": 122.0,
-     "cites": [
-      "src/maps/map5_s03/map5_s03_2.c:503 (case 27; timer Q12(122.0f) :507)"
-     ],
-     "loop": false,
-     "sfx": "Sfx_Unk1595",
-     "sfxId": 1595,
-     "volume": 0.5,
-     "volumeArg": "Q8(0.5f)",
-     "tone": 2,
-     "prog": 0,
-     "note": 50,
-     "volumeMin": 0,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false,
-     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
-    }
-   ],
+   "bed": [],
    "events": [
     {
      "at": 0.0,
@@ -1290,6 +1611,46 @@
     "fadeSpeed": 0.15
    },
    "bed": [
+    {
+     "at": 0.0,
+     "cites": [
+      "src/maps/map3_s00/map3_s00_2.c:149 (step 0, with the DMS load :152)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 243.2,
+     "cites": [
+      "src/maps/map3_s00/map3_s00_2.c:412 (step 32; step 30 sets timer Q12(243.0f) :404)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 244.4,
      "cites": [
@@ -1368,6 +1729,46 @@
     "fadeSpeed": 240.0
    },
    "bed": [
+    {
+     "at": 0.3,
+     "cites": [
+      "src/maps/map3_s06/map3_s06_2.c:197-205 (0.3s into step 6; timer 0->39)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 1.6,
+     "cites": [
+      "src/maps/map3_s06/map3_s06_2.c:206-210 (1.6s into step 6)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 199.6,
      "cites": [
@@ -1495,32 +1896,7 @@
     ],
     "fadeSpeed": 0.15
    },
-   "bed": [
-    {
-     "at": 21.0,
-     "cites": [
-      "src/maps/map3_s04/map3_s04_2.c:381 SD_Call(Sfx_Unk1522) (step 17)",
-      "src/maps/map3_s04/map3_s04_2.c:446-454 the per-frame volume swell",
-      "src/maps/map3_s06/map3_s06_2.c:143 the later stop"
-     ],
-     "loop": true,
-     "sfx": "Sfx_Unk1522",
-     "sfxId": 1522,
-     "stopAt": null,
-     "stoppedBy": "HSPTL2's driver step 0 (map3_s06_2.c:143)",
-     "volume": 1.0,
-     "volumeArg": "per-frame swell Sd_SfxAttributesUpdate(1522, 0, -(D_800D5A4E>>4), 0) from step 17",
-     "tone": 14,
-     "prog": 0,
-     "note": 68,
-     "volumeMin": -110,
-     "type": "Ambient",
-     "classification": "CUTSCENE-LOOP",
-     "bootPlay": false,
-     "weatherDependent": false,
-     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
-    }
-   ],
+   "bed": [],
    "events": [
     {
      "at": "per message page (7 lines)",
@@ -1571,6 +1947,46 @@
     "fadeSpeed": 0.15
    },
    "bed": [
+    {
+     "at": 0.0,
+     "cites": [
+      "src/maps/map4_s04/map4_s04_2.c:485-488 (step 0, with the DMS load)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 6,
+     "prog": 0,
+     "note": 54,
+     "volumeMin": -20,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 151.0,
+     "cites": [
+      "src/maps/map4_s04/map4_s04_2.c:604-607 (step 22 after the 127->151 window)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 160.0,
      "cites": [
@@ -1648,6 +2064,49 @@
    },
    "bed": [
     {
+     "at": 0.0,
+     "cites": [
+      "src/maps/map7_s00/map7_s00_2.c:162 SD_Call(Sfx_Unk1640) (step 0)",
+      "src/maps/map7_s00/map7_s00_2.c:361 the per-frame modulation"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1640",
+     "sfxId": 1640,
+     "stopAt": null,
+     "stoppedBy": "never in-driver (no Sd_SfxStop)",
+     "volume": 1.0,
+     "volumeArg": "per-frame vol D_800D4362 ramp 0->0.25->1.0 (map7_s00_2.c:343-359), falloff Q12(32.0f), random pitch",
+     "tone": 14,
+     "prog": 0,
+     "note": 72,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 81.0,
+     "cites": [
+      "src/maps/map7_s00/map7_s00_2.c:255 (step 18; timer Q12(81.0f))"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
      "at": 105.0,
      "cites": [
       "src/maps/map7_s00/map7_s00_2.c:264 (step 20; timer clamp Q12(105.0f))"
@@ -1705,6 +2164,26 @@
     ]
    },
    "bed": [
+    {
+     "at": 0.0,
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:1453-1455 (case 0, before the DMS load)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1667",
+     "sfxId": 1667,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 13,
+     "prog": 1,
+     "note": 61,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": true,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 29.0,
      "cites": [
@@ -1773,28 +2252,7 @@
     ],
     "fadeSpeed": 240.0
    },
-   "bed": [
-    {
-     "at": 29.0,
-     "cites": [
-      "src/maps/map7_s02/map7_s02_2.c:1489-1501 (case 5; anim timer > Q12(29.0f))"
-     ],
-     "loop": false,
-     "sfx": "Sfx_Unk1668",
-     "sfxId": 1668,
-     "volume": 1.0,
-     "volumeArg": "SD_Call default",
-     "tone": 14,
-     "prog": 1,
-     "note": 62,
-     "volumeMin": 0,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false,
-     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
-    }
-   ],
+   "bed": [],
    "events": [
     {
      "at": "per message page (15/21/22/23 + 24/30/31/35/44/49)",
@@ -1930,6 +2388,50 @@
    },
    "bed": [
     {
+     "at": 537.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6750 (case 17)"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1689",
+     "sfxId": 1689,
+     "stopAt": 722.0,
+     "stoppedBy": "case 27 (map7_s03_3.c:6810)",
+     "volume": 1.0,
+     "volumeArg": "CHARA_FORCE_FREE_ALL (0xFF)",
+     "tone": 5,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 722.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6811 (case 27)"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1688",
+     "sfxId": 1688,
+     "stopAt": null,
+     "stoppedBy": "default (map7_s03_3.c:6929)",
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)",
+     "tone": 4,
+     "prog": 1,
+     "note": 52,
+     "volumeMin": -50,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
      "at": "per-frame random",
      "cites": [
       "src/maps/map7_s03/map7_s03_3.c:6935-6965"
@@ -2006,25 +2508,7 @@
     ],
     "fadeSpeed": 0.1
    },
-   "bed": [
-    {
-     "at": "per-frame random",
-     "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:6935-6965"
-     ],
-     "kind": "random-retrigger",
-     "sfx": "Sfx_Unk1694-flutter",
-     "sfxId": 1694,
-     "tone": 2,
-     "prog": 2,
-     "note": 50,
-     "volumeMin": -60,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false
-    }
-   ],
+   "bed": [],
    "events": [
     {
      "at": "per message page (74/76/78/80 + 82/84/86/87/90)",
@@ -2074,6 +2558,106 @@
     ]
    },
    "bed": [
+    {
+     "at": 8.0,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:901 (step 8; step 5 ramps 0->8.0s)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1437",
+     "sfxId": 1437,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 15,
+     "prog": 0,
+     "note": 72,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 8.0,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:902 (the locker opens)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1436",
+     "sfxId": 1436,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 9,
+     "prog": 0,
+     "note": 57,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 121.0,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:949 (step 14; timer gate Q12(121.0f))"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1448",
+     "sfxId": 1448,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 9,
+     "prog": 1,
+     "note": 63,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 122.0,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:958 (step 16; wait 1.0s)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1449",
+     "sfxId": 1449,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 10,
+     "prog": 1,
+     "note": 64,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 124.0,
+     "cites": [
+      "src/maps/map1_s01/map1_s01.c:966 (step 18; wait 2.0s)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1446",
+     "sfxId": 1446,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 8,
+     "prog": 1,
+     "note": 62,
+     "volumeMin": 0,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 124.0,
      "cites": [
@@ -2133,28 +2717,7 @@
     ],
     "fadeSpeed": 0.2
    },
-   "bed": [
-    {
-     "at": 124.0,
-     "cites": [
-      "src/maps/map1_s01/map1_s01.c:967 (the cat, quarter volume)"
-     ],
-     "loop": false,
-     "sfx": "Sfx_Unk1364",
-     "sfxId": 1364,
-     "volume": 0.25,
-     "volumeArg": "Q8(0.25f)",
-     "tone": 2,
-     "prog": 3,
-     "note": 50,
-     "volumeMin": 0,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false,
-     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
-    }
-   ],
+   "bed": [],
    "events": [],
    "notes": "ZERO audio commands in the driver (3254-3411). The carousel loops 1616/1615 continue (data note).",
    "citations": []
@@ -2195,28 +2758,7 @@
      "Bgm_CrossfadeToTrack(BgmCmd_Track4) @ src/maps/map7_s01/map7_s01_2.c:261 (case 1)"
     ]
    },
-   "bed": [
-    {
-     "at": 124.0,
-     "cites": [
-      "src/maps/map1_s01/map1_s01.c:967 (the cat, quarter volume)"
-     ],
-     "loop": false,
-     "sfx": "Sfx_Unk1364",
-     "sfxId": 1364,
-     "volume": 0.25,
-     "volumeArg": "Q8(0.25f)",
-     "tone": 2,
-     "prog": 3,
-     "note": 50,
-     "volumeMin": 0,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false,
-     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
-    }
-   ],
+   "bed": [],
    "events": [
     {
      "at": 97.0,
@@ -2279,28 +2821,7 @@
      "Bgm_CrossfadeToTrack(BgmCmd_Track4) @ src/maps/map7_s02/map7_s02_2.c:397 (case 1)"
     ]
    },
-   "bed": [
-    {
-     "at": 124.0,
-     "cites": [
-      "src/maps/map1_s01/map1_s01.c:967 (the cat, quarter volume)"
-     ],
-     "loop": false,
-     "sfx": "Sfx_Unk1364",
-     "sfxId": 1364,
-     "volume": 0.25,
-     "volumeArg": "Q8(0.25f)",
-     "tone": 2,
-     "prog": 3,
-     "note": 50,
-     "volumeMin": 0,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false,
-     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
-    }
-   ],
+   "bed": [],
    "events": [
     {
      "at": 97.0,
@@ -2357,6 +2878,26 @@
     "fadeSpeed": 240.0
    },
    "bed": [
+    {
+     "at": 76.0,
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:465 (case 6; timer window 60->76)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorOpenM7S01",
+     "sfxId": 1336,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 0,
+     "prog": 2,
+     "note": 48,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 100.0,
      "cites": [
@@ -2424,6 +2965,26 @@
     "fadeSpeed": 240.0
    },
    "bed": [
+    {
+     "at": 76.0,
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:583 (case 6; window 60->76)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorOpenM7S01",
+     "sfxId": 1336,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 0,
+     "prog": 2,
+     "note": 48,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 100.0,
      "cites": [
@@ -2553,30 +3114,7 @@
     ],
     "fadeSpeed": 240.0
    },
-   "bed": [
-    {
-     "at": 0.0,
-     "cites": [
-      "src/maps/map0_s00/map0_s00_2.c:116 Sd_SfxPlay(Sfx_Unk1361, Q7(0.0f), Q8(9.0f/16.0f)) at EventState_Initialize"
-     ],
-     "loop": true,
-     "sfx": "Sfx_Unk1361",
-     "sfxId": 1361,
-     "stopAt": null,
-     "stoppedBy": "past the cutscene (map0_s00_2.c:1176 func_800DBE00 / :1249 WorldObjectsUpdate)",
-     "volume": 0.435294,
-     "volumeArg": "Q8(9.0f/16.0f)",
-     "tone": 13,
-     "prog": 0,
-     "note": 61,
-     "volumeMin": -20,
-     "type": "Ambient",
-     "classification": "CUTSCENE-LOOP",
-     "bootPlay": true,
-     "weatherDependent": false,
-     "volumeLaw": "direct-sd-sfx-play-complement (1-volQ8/255, sd_call.c:432-433)"
-    }
-   ],
+   "bed": [],
    "events": [],
    "notes": "The driver (1924-2014) contains ZERO audio commands. Ambience idx 35 (task 199) continues.",
    "citations": []
@@ -2603,6 +3141,26 @@
     ]
    },
    "bed": [
+    {
+     "at": 316.5,
+     "cites": [
+      "src/maps/map5_s02/map5_s02_2.c:730 (case 37 after wait 0.5s; timer region Q12(316.0f))"
+     ],
+     "loop": false,
+     "sfx": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 5,
+     "prog": 0,
+     "note": 53,
+     "volumeMin": 0,
+     "type": "BaseAudio",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 317.5,
      "cites": [
@@ -2679,6 +3237,29 @@
     {
      "at": 0.0,
      "cites": [
+      "src/maps/map6_s00/map6_s00.c:188 SD_Call(Sfx_Unk1522) (case 0)",
+      "src/maps/map6_s00/map6_s00.c:301 the stop"
+     ],
+     "loop": true,
+     "sfx": "Sfx_Unk1522",
+     "sfxId": 1522,
+     "stopAt": null,
+     "stoppedBy": "default exit (map6_s00.c:301)",
+     "volume": 1.0,
+     "volumeArg": "per-frame swell (map6_s00.c:310-327); fade at steps 17-19 (:336-349)",
+     "tone": 14,
+     "prog": 0,
+     "note": 68,
+     "volumeMin": -110,
+     "type": "Ambient",
+     "classification": "CUTSCENE-LOOP",
+     "bootPlay": true,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 0.0,
+     "cites": [
       "src/maps/map6_s00/map6_s00.c:189 SD_Call(Sfx_Unk1599)",
       "src/maps/map6_s00/map6_s00.c:302 the stop"
      ],
@@ -2737,6 +3318,106 @@
     ]
    },
    "bed": [
+    {
+     "at": 24.0,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:340 (case 15; the 0->21 window at 9.5/s then 22-23 steps)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1604",
+     "sfxId": 1604,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 12,
+     "prog": 0,
+     "note": 82,
+     "volumeMin": -40,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 24.5,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:350 (case 17 after case 16 wait 0.5s)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1605",
+     "sfxId": 1605,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 13,
+     "prog": 0,
+     "note": 83,
+     "volumeMin": -40,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 97.0,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:448 (case 35; timer hits Q12(97.0f))"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1609",
+     "sfxId": 1609,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 14,
+     "prog": 0,
+     "note": 84,
+     "volumeMin": -20,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 97.3,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:457 (case 36 after wait 0.3s)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1610",
+     "sfxId": 1610,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 15,
+     "prog": 0,
+     "note": 85,
+     "volumeMin": -20,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
+    {
+     "at": 157.0,
+     "cites": [
+      "src/maps/map6_s01/map6_s01_2.c:508 (case 46)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1604",
+     "sfxId": 1604,
+     "volume": 0.5,
+     "volumeArg": "Q8(0.5f)",
+     "tone": 12,
+     "prog": 0,
+     "note": 82,
+     "volumeMin": -40,
+     "type": "Ambient",
+     "classification": "CUTSCENE-ONE-SHOT",
+     "bootPlay": false,
+     "weatherDependent": false,
+     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
+    },
     {
      "at": 157.3,
      "cites": [
@@ -2797,28 +3478,7 @@
      "map4_s01_2.c:1263 WorldEnv_PresetsSet(7,4) (world env restored at cutscene end)"
     ]
    },
-   "bed": [
-    {
-     "at": 157.3,
-     "cites": [
-      "src/maps/map6_s01/map6_s01_2.c:516 (case 48 after wait 0.3s :512)"
-     ],
-     "loop": false,
-     "sfx": "Sfx_Unk1605",
-     "sfxId": 1605,
-     "volume": 0.5,
-     "volumeArg": "Q8(0.5f)",
-     "tone": 13,
-     "prog": 0,
-     "note": 83,
-     "volumeMin": -40,
-     "type": "Ambient",
-     "classification": "CUTSCENE-ONE-SHOT",
-     "bootPlay": false,
-     "weatherDependent": false,
-     "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
-    }
-   ],
+   "bed": [],
    "events": [
     {
      "at": "per message page (102/103)",
