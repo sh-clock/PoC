@@ -361,3 +361,33 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.rel.outputs.tag }}
           generate_release_notes: true
           files: ${{ env.TARBALL }}
+
+  # ---- release hygiene (W111): every push prunes the releases list to the
+  # newest 3 — the owner's "23 pages of releases" complaint stays fixed
+  # forever (releases are a distribution channel, not an archive; tags remain
+  # in git). Runs after the uploads so the fresh release is never the one
+  # pruned; `if: always()` keeps the list bounded even when a build fails.
+  release-hygiene:
+    needs: build-windows
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Prune old releases (keep newest 3)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          KEEP=3
+          gh api --paginate "/repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '.[] | [.id, .tag_name] | @tsv' | sort -n > /tmp/rel.tsv
+          mapfile -t rows < /tmp/rel.tsv
+          total=${#rows[@]}
+          echo "releases: $total (keep newest $KEEP)"
+          if [ "$total" -le "$KEEP" ]; then echo "nothing to prune"; exit 0; fi
+          for r in "${rows[@]:0:$((total-KEEP))}"; do
+            id=$(cut -f1 <<<"$r"); tag=$(cut -f2 <<<"$r")
+            echo "pruning $tag (id $id)"
+            gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/releases/$id"
+          done
+          echo "kept newest $KEEP of $total"
