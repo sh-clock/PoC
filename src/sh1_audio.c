@@ -1661,7 +1661,11 @@ static sdl_closedev_t p_CloseAudioDevice;
 /* 44.1 kHz). CALLBACK_NULL polling — no callbacks, no threads.        */
 /* ------------------------------------------------------------------ */
 #if defined(_WIN32)
-#define WO_NBUF 8
+/* W112-H: 16 (was 8) — the in-flight cushion (WO_NBUF-2 headers)
+ * rises 278 ms -> ~650 ms: a single mid-cutscene stall (the synchronous
+ * map-ANM/chara GLB load class) no longer runs the device dry into a
+ * pop; the ring stays a static array (16 x 4 KB = 64 KB, BSS). */
+#define WO_NBUF 16
 #define WO_FRAMES 2048
 static void *g_mmsys = NULL;         /* winmm.dll module handle            */
 static void *g_waveout = NULL;      /* the HWAVEOUT                       */
@@ -1836,14 +1840,26 @@ int sh1_audio_device_open(int rate) {
  * path needs no callback). The winmm path mirrors the law.           */
 void sh1_audio_tick(void) {
     if (g_audiodev && p_GetQueuedAudioSize && p_QueueAudio) {
+        /* W112-H (the starvation cliff): the old form queued at most ONE
+         * 2048-frame (46.4 ms) chunk per render frame — a hard
+         * production ceiling of 44100/2048 = 21.5 fps. Any sustained
+         * frame period above that (a slow box's software render + GDI
+         * present) drained the 150 ms queue to zero: 46 ms of voice,
+         * a gap, 46 ms… — the chopped/garbled "heavily distorted
+         * voices" the owner reported. The loop form refills the whole
+         * deficit in 2048-frame chunks (the mix_frame_at chunk cap —
+         * the W110 accumulator contract), so the production keeps up at
+         * ANY frame rate; the queue law (the 150 ms jitter cushion, the
+         * W104 comment) is unchanged. */
         unsigned have = p_GetQueuedAudioSize(g_audiodev);
         unsigned wantBytes = (unsigned)(g_audioRate * 2 * 0.15);
-        if (have < wantBytes) {
+        while (have + 4096 < wantBytes) {
             short buf[2048];
             int n = (int)((wantBytes - have) / 2);
             if (n > 2048) n = 2048;
             mix_frame_at(buf, n);
             p_QueueAudio(g_audiodev, buf, (unsigned)(n * 2));
+            have = p_GetQueuedAudioSize(g_audiodev);
         }
         return;
     }

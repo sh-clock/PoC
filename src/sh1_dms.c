@@ -853,13 +853,19 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                 p->timerQ12 = r->capQ12;
                 if (p->tabRow + 1 < tf->count) {
                     p->tabRow++;
-                    /* the engine NEVER rewinds on the step advance —
-                     * the next row's own floor clamp-up (the tick
-                     * AFTER this one) is the only jump; a next row
-                     * whose cap < the held timer clamps on its first
-                     * advance tick (the engine's instant camera CUT) */
-                    if (rows[p->tabRow].fromQ12 > p->timerQ12)
-                        p->timerQ12 = rows[p->tabRow].fromQ12;
+                    /* W112-C: the next row's floor clamp-up happens on
+                     * the NEXT tick, NOT here — the engine's own law
+                     * (Event_CutsceneTimerAdvance.h: the capping call
+                     * only clamps + increments the state STEP; the NEXT
+                     * row's own call runs its `if (timer < startTime)
+                     * { timer = startTime; return; }` on the NEXT
+                     * frame). The old immediate clamp-up here applied
+                     * the next row's floor ONE TICK EARLY — every row
+                     * gap (NURSE2's 43->44, 59->60, 76->77, 100->101,
+                     * including the 4.15 m camera cut at 100->101)
+                     * fired a tick ahead of the engine. A next row whose
+                     * cap < the held timer still clamps on its own
+                     * first advance tick (the instant CUT, unchanged) */
                 } else {
                     p->tabRow = tf->count - 1;  /* the latch holds */
                 }

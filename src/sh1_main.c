@@ -1707,7 +1707,14 @@ static int run_window_win32(LiveApp *A, int winW, int winH) {
         double t0 = now_sec();
         double dt = t0 - prev;
         prev = t0;
-        sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock (the frame delta) */
+        /* W112-H: the BGM event clock HOLDS on pause — the cutscene
+         * clock holds (playback_step at dt=0) and the Android twin
+         * freezes the BGM on pause too (Sh1AudioPlayer.java:505); the
+         * old raw-wall-dt form let the song outrun the held cutscene
+         * (a growing song-vs-voiceline skew, total under a long pause).
+         * The device top-up below KEEPS running (the queue must not
+         * drain — the unpause pop class). */
+        if (!A->play.paused) sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock */
         sh1_audio_tick();   /* W104-A: the device top-up on the Windows path */
         /* v20: whole-tick 30 Hz lockstep (see live_advance) — the camera,
          * light pose and snow advance together on the engine tick grid,
@@ -2079,7 +2086,14 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
         double t0 = now_sec();
         double dt = t0 - prev;
         prev = t0;
-        sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock (the frame delta) */
+        /* W112-H: the BGM event clock HOLDS on pause — the cutscene
+         * clock holds (playback_step at dt=0) and the Android twin
+         * freezes the BGM on pause too (Sh1AudioPlayer.java:505); the
+         * old raw-wall-dt form let the song outrun the held cutscene
+         * (a growing song-vs-voiceline skew, total under a long pause).
+         * The device top-up below KEEPS running (the queue must not
+         * drain — the unpause pop class). */
+        if (!A->play.paused) sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock */
         /* v20: whole-tick 30 Hz lockstep — same as the Win32 loop above */
         CamPose cp = live_advance(A, dt);
         if (live_done(A)) break;
@@ -2328,7 +2342,14 @@ static int run_window_x11(LiveApp *A) {
         double t0 = now_sec();
         double dt = t0 - prev;
         prev = t0;
-        sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock (the frame delta) */
+        /* W112-H: the BGM event clock HOLDS on pause — the cutscene
+         * clock holds (playback_step at dt=0) and the Android twin
+         * freezes the BGM on pause too (Sh1AudioPlayer.java:505); the
+         * old raw-wall-dt form let the song outrun the held cutscene
+         * (a growing song-vs-voiceline skew, total under a long pause).
+         * The device top-up below KEEPS running (the queue must not
+         * drain — the unpause pop class). */
+        if (!A->play.paused) sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock */
         sh1_audio_tick();   /* W105: the device top-up on the X11 path — the
                             * W104-audit finding: bgm_tick without the device
                             * top-up starves the queue on the no-SDL2 loop */
