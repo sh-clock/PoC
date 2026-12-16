@@ -11730,3 +11730,78 @@ decays the looping tail on the real hardware); the tone's ADSR1/2 fields are alr
 the wallpaper's chara corpus refresh (43 GLBs with embedded voicelines — an APK-size decision
 for the owner); a real-Windows RUN_CUTSCENES.bat run; the msg-voice-page tables (raw data the
 decomp never reconstructed); 115 anim-status rows (upstream-blocked); 3 no-rates drivers.
+
+---
+
+# SESSION W111 RECORD (2026-12-16) — THE REAL-WINDOWS GATE + THE AUDIO FIDELITY CLOSE-OUT
+
+OWNER REPORT: "the audio... distorted and clipping" (W110 closed the mixer; W111 closed the
+resampler class), "RUN_CUTSCENES.bat fails instantly — This still fails, it doesn't work at
+all", "You haven't cleaned the releases (there are 23 pages of them)", "conduct an
+optimizing wave", "Stop waiting for me to find the issues, you should be realising the
+issues yourself", "closely check the fixed camera angles".
+
+1. THE RELEASES (223/83/7 -> 3/3/3): every repo's release list pruned to the newest 3
+   (release_cleanup.py) + the release-hygiene CI job on every future release (tags remain
+   in git). The 23-page complaint stays fixed forever.
+2. RUN_CUTSCENES.bat — THE TRUE ROOT CAUSE (the battery found it on a REAL windows-latest
+   cmd.exe): the menu's echo lines carried UNESCAPED parens INSIDE the parenthesized
+   for-block — "(room !ROOM!)"'s trailing ) CLOSED THE BLOCK so the following else hit
+   "else was unexpected at this time" + exit 255. --test/--help/degrade all PASSED (why it
+   survived every prior gate — the no-arg menu the owner double-clicks was the ONLY dead
+   path). Fixed (^-escaped); the windows-bat-test battery (tools/tests/windows_bat_battery
+   .ps1) now EXECUTES every .bat in the packaged zip on windows-latest (spaces in path,
+   piped menu stdin, PNG asserts) BEFORE the win release asset publishes — the class is
+   unshippable now. PLUS: the Linux build's OPEN t=4 render md5 == the Windows battery's
+   SELFTEST_CUTSCENE.png md5 (BYTE-IDENTICAL cross-platform render parity, the zig
+   cross-build's first real execution).
+3. THE SPU ADSR ENVELOPE (the W110 REMAIN, agent-drafted + primary-verified line-by-line
+   vs swanstation): the register pair decode (spu.h:106-125), ComputeADSRTableEntries
+   (:1042-1072), VolumeEnvelope::Tick (:1102-1135), the phases/KeyOn/KeyOff/ForceOff
+   (:972-1209), SampleVoice's order (:1377-1396) — on BOTH voice families (bed/SFX +
+   BGM event voices; the sustain loop KEEPS LOOPING through the release). Gate
+   adsr_test.py: the C self-check vs an independent Python port — 8388 checkpoints 0
+   mismatches; the no-ADSR render BYTE-IDENTICAL to pre-W111; KITCHEN1 one-shots
+   hard-stop WITH the envelope (the W110-B interop intact).
+4. THE XA SERIAL-INPUT LAW (the hostile audit's MAJOR — proactively found): the
+   voiceline was routed through the SPU Gaussian interpolator under a FALSE "pitch 0x1000
+   = identity" premise (the ii=0 kernel is a fixed FIR, DC gain 0.826 — every line ~17%
+   quiet + low-passed). THE LAW (spu.cpp:1699-1707): the CD/XA serial input sums per
+   frame STRAIGHT into the mix. serialXa implemented; the Lisa line's A/B delta peak
+   19764 -> 21503 (full fidelity). Also xa_adpcm.py's mono-law latent closed (the
+   codinginfo stereo flag propagates; the player's parse already handles ch=1).
+5. THE DMS ROSTER AUTO-BIND GAP (the content punch list's #1 find — proactively found):
+   6 LIVE roster spellings were unmapped — 20 principal instances over 16 cutscenes
+   bound NOTHING (Cybil invisible in 8, Dahlia in 9, the twin GhostDoctors in HIDDEN1,
+   the Flauros in AMUSE2). Grounded: strncmp(call, entry, 4) (dms.c:79-93) +
+   CHARA_FILE_INFOS stems (:34/:38/:48/:50) + HIDDEN1's own Chara_Loads
+   (map7_s02_2.c:1824-1828). The ANM cap raised 4->6 at the ENGINE'S OWN NPC_COUNT_MAX
+   (chara.h:14). VERIFIED: HIDDEN1 boots 5/5 principals (bind invariants PASS), AQRM
+   binds SIBY->SIBYL; the VLM audit SEES the newly-bound cast (Kaufmann's white coat,
+   Dahlia's silhouette, the room's table/props).
+6. THE OPTIMIZING WAVE (agent-drafted, primary parity-verified): inflate fast-peek table
+   (68M inf_bits calls/boot eliminated), the JSON escape-free run fast path, the base64
+   reverse LUT, the blob-dead image skip (-73MB dead decode+copy per boot — the Android
+   heap). 8-scene parity battery: ALL BIT-IDENTICAL; wall-clock noise-level (the render
+   dominates); gates ALL PASS.
+7. THE TWINS: wallpaper (agent: the chara corpus staged + the Java XA consumer + the
+   grafts; primary: re-synced to the final PoC HEAD — audio byte-identical + seam, anm
+   byte-copied, main 6-cap graft; gates: graft/XA/anim-suite/adsr-on-twin ALL PASS);
+   lively (agent: full carry — twin build md5 == the PoC clean-archive build; adsr +
+   chara_voices on the twin binary ALL PASS; the serial law's 21503 peak measured on the
+   twin). The wallpaper sizing decision (the owner's): 6 staged chara GLBs +31.9MB ->
+   ~302MB APK; (b+) the 9 remaining bind targets +45.5MB; all-43 +69.2MB.
+8. THE CONTENT PUNCH LIST (w111/content_punch_list.md): WorldObjects 0 uncatalogued
+   (closed); lens flare 2,355 zone records exact; rooms 493/493; DMS 44/44. PARTIAL:
+   speed zones/collision triggers (data complete, no gameplay consumer — needs the
+   controller), mapmsg beyond OPEN, the 115 anim-status rows (upstream-blocked), the 43
+   HB_M* map ANMs not embedded, 25/29 XA rips unstaged.
+
+GATES AT THE FINAL HEAD: t2 3368/0/0; camera audit 30/30 (8.41e-07); cutscene_mode,
+bgm_layer, chara_voices, adsr, audio_corpus ALL PASS; the windows battery PASS (the
+release gated on it). 0 open PRs. All four repos pushed.
+
+REMAINS: the wallpaper (b+) staging decision (the owner's call); the speed-zone/collision
+consumers (need the player controller); the mapmsg drivers beyond OPEN; the 115
+anim-status rows (upstream-blocked); the HB_M* embedding + the 25/29 XA staging; the
+84/128-vs-83/128 cold-boot XA gain nuance (sd_call.c:317) — 1.2%, documented.
