@@ -544,9 +544,15 @@ static int bed_rows_parse(const JValue *bed) {
             memset(v, 0, sizeof(*v));
             v->gain = (float)jnum(vj, "gain", 1.0);
             if (nb > 0 && wav_parse(raw, nb, v)) {
-                /* W106: the row's own volume multiplier (Sd_SfxPlay's Q8
-                 * vol arg — sd_call.c:427-431: targetVol -=
-                 * (targetVol*vol)/255; a fraction on our linear gain) */
+                /* W106: the row's own volume multiplier — the RESOLVED
+                 * fraction the ripper emits (gen_cutscene_audio.py:205-
+                 * 215): the direct Sd_SfxPlay family carries the
+                 * COMPLEMENT 1-volQ8/255 (sd_call.c:432-433's
+                 * targetVol -= (targetVol*vol)/255 applied at emit time),
+                 * the flags family the plain volQ8/255 (sfx.c:202's
+                 * ~adjVol double complement) — either way `volume` is
+                 * already the linear fraction applied here, NOT the raw
+                 * Q8 arg (applying the raw arg would invert the law). */
                 v->gain *= (float)jnum(row, "volume", 1.0);
                 /* W110: the SPU pitch register — the emitted Note2Pitch
                  * value (ipd2gltf.py:3394); a legacy/hostile block

@@ -214,7 +214,9 @@ static double g_bgmSession = 0.0;    /* the wall-clock session cap       */
 
 static int g_bgmMixRate = 44100;     /* the device rate — the engine opens
                                       * its audio device at 44100
-                                      * (sh1_main.c:1559)                 */
+                                      * (sh1_main.c:1687/1847/2299 — the
+                                      * old :1559 cite went stale when the
+                                      * live loops grew)                 */
 static char g_bgmKdt[24], g_bgmVab[24], g_bgmCmd[48];
 static int g_bgmTask;                    /* the SD task number (an int)    */
 static int g_bgmDivision, g_bgmTracks;
@@ -589,8 +591,9 @@ void sh1_bgm_start(void) {
     g_bgmSession = 0.0;
     g_bgmLoops = 0;
     /* W109: the fresh-boot layer state — Bgm_LayerGlobalVariablesMute
-     * (bgm_update.c:74-82; the song-change case Sd_BgmControl:62-66)
-     * zeroes every layer volume before the fade-in; the targets are
+     * (events/bgm_update.c:54-63; the song-change case Sd_BgmControl
+     * song_control.c:68-70) zeroes every layer volume before the
+     * fade-in; the targets are
      * the parsed fresh-boot layer flags. Each sh1_bgm_start is a fresh
      * session (the arm / the room restore) — the fade runs from 0.   */
     for (int s = 0; s < BGM_LAYER_SLOTS; s++) g_bgmLayerVol[s] = 0.0;
