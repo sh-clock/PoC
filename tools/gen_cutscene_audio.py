@@ -181,7 +181,42 @@ def main():
                         "bootPlay": b.get("at", 0) == 0,
                         "weatherDependent": False,
                         "at": b.get("at", 0)})
-            bed.append(row)
+            # V51 B-F2: the per-family volume law. The evidence rows
+            # carry volume = the RAW Q8 call fraction (volQ8/256) and
+            # the call form in cites. The engine:
+            #   * a DIRECT Sd_SfxPlay applies the COMPLEMENT —
+            #     sd_call.c:432-433: targetVol -= (targetVol*vol)/255,
+            #     i.e. the effective multiplier is (1 - volQ8/255);
+            #   * an Sfx_WithFlagsPlay double-complements (sfx.c:202
+            #     passes ~adjVol into Sd_SfxPlay) — the effective
+            #     multiplier is the caller's fraction volQ8/255.
+            # The player (sh1_audio.c:274) multiplies the row's volume
+            # into the gain directly, so the TABLE must carry the
+            # RESOLVED multiplier (OPEN's Sfx_Unk1361: direct, volQ8=144,
+            # engine 1-144/255 = 0.435294 — was emitted 0.5625 = +29% loud).
+            vol = b.get("volume")
+            cit = " ".join(b.get("cites") or [])
+            fam = None
+            if ("Sfx_WithFlagsPlay(" in cit or "Sfx_WithPitchPlay(" in cit
+                    or "Sfx_WithFalloff" in cit or "Sfx_WithFlagsAndPitch" in cit):
+                fam = "flags"
+            elif "Sd_SfxPlay(" in cit:
+                fam = "direct"
+            if fam and isinstance(vol, (int, float)) and vol > 0:
+                volq8 = min(255, round(vol * 256))  # Q8_CLAMPED cap (fixed_point.h:303)
+                if fam == "direct":
+                    row["volume"] = round(1.0 - volq8 / 255.0, 6)
+                    row["volumeLaw"] = ("direct-sd-sfx-play-complement "
+                                        "(1-volQ8/255, sd_call.c:432-433)")
+                else:
+                    row["volume"] = round(volq8 / 255.0, 6)
+                    row["volumeLaw"] = ("sfx-with-flags-fraction "
+                                        "(volQ8/255, sfx.c:202 the ~adjVol "
+                                        "double complement)")
+            elif isinstance(vol, (int, float)) and vol > 0:
+                row["volumeLaw"] = ("unclassified-raw (no call form in the "
+                                    "cite; the <=0.4% class, V51-B F2 scope)")
+        bed.append(row)
         events = [dict(e) for e in rec.get("events", [])]
         out["cutscenes"][name] = {
             "dms": base + ".DMS",
