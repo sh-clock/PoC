@@ -11444,15 +11444,46 @@ function sh1xRngNext(S) {
 }
 
 /* ---- tiny JSON accessors mirroring the engine's jint/jnum/jbool/jstr ---- */
-function sh1xJn(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 'number' && isFinite(v)) ? v : d; }
-/* v4b (B5-4): the C's jint is STRICT (fog_poc.c:555-558 — `v->type ==
- * JV_NUM ? (int)v->num : def`): strings/booleans/null take the DEFAULT
- * (the parser stores num=1 for `true` but its TYPE is JV_BOOL — jint
- * never reads it; fog_poc.c:496). The old `+v` coercion accepted "5"->5,
- * true->1, null->0 across all 41 call sites. Math.trunc(v)|0 == the C's
- * (int) trunc-toward-zero incl. the int32 wrap. */
-function sh1xJi(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 'number' && isFinite(v)) ? Math.trunc(v) | 0 : d; }
+/* V54: the TRUE C semantics (the v4b B5-4 comment below cited the
+ * pre-W63 raw-cast form). The C's jnum (sh1_json.c:217-220) returns
+ * v->num VERBATIM for every JV_NUM — including 1e999 -> inf (the mini
+ * parser's strtod keeps e/E): the old isFinite gate here took the
+ * DEFAULT instead (a "time": 1e999 event fired at t=0 in the JS while
+ * the C sorts inf last and never fires it). typeof 'number' is the
+ * exact JV_NUM membership test for JSON.parse output. */
+function sh1xJn(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 'number') ? v : d; }
+/* V54: the C's jint is jd2i-based (sh1_json.c:236-239 + :232-235, the
+ * W63 defined-behavior law): JV_NUM-only, then INT_MIN ("integer
+ * indefinite") for EVERY non-fitting magnitude (|v| >= 2^31, 1e999,
+ * NaN) and trunc-toward-zero in range. The old Math.trunc(v)|0 wrapped
+ * finite out-of-range values through ToInt32 (a "vel": 5e9 read
+ * 705032704 in the JS, INT_MIN in the C — silent-but-running vs the
+ * write guard's mute; a "sampleRate": 4295009396 wrapped to 42100 and
+ * played verbatim where the C drops the voice) and the isFinite gate
+ * took the default for non-finite. Inlined (the sh1xBgmJd2i twin at
+ * :9479 — the harness-extracted blocks must stay self-contained).
+ * Strings/booleans/null keep taking the DEFAULT (JV_NUM strictness,
+ * the v4b B5-4 law). */
+function sh1xJi(e, k, d) {
+  const v = e ? e[k] : undefined;
+  if (typeof v !== 'number') return d;
+  return (v > -2147483649.0 && v < 2147483648.0) ? (Math.trunc(v) | 0) : -2147483648;
+}
 function sh1xJb(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 'boolean') ? v : d; }
+/* V54: the C's juint (sh1_json.c:240-266) — the u32 fields (the tvNoise
+ * LCG constants 0xA547B39E/0xC65A4B97 exceed INT_MAX; the v31.4 C bug
+ * was exactly this read degenerating the LCG to the 70000000/80000000
+ * fixed point). ToUint32 for the in-i64 range, 0 for the i64 hole
+ * (|v| >= 2^63 — the x86 cvttsd2si low-32), the default for
+ * non-numbers. The OLD `sh1xJi(...) >>> 0` was bit-equivalent only
+ * under the pre-V54 ToInt32 wrap — jd2i's INT_MIN would degenerate
+ * the LCG again (the t2 TVDBG gate catches it). */
+function sh1xJu(e, k, d) {
+  const v = e ? e[k] : undefined;
+  if (typeof v !== 'number') return d;
+  if (!(v >= -9223372036854775808.0 && v < 9223372036854775808.0)) return 0;
+  return Math.trunc(v) >>> 0;
+}
 /* v41 (CT-IMPL fix 3): the C's jintb (fog_poc.c:573-578) — SH1X fields
  * accept JSON booleans TOO (and the tvPaint "big" flags are emitted as
  * NUMBERS 0/1 by the ripper — jintb takes both, jint's strict JV_NUM
@@ -11843,10 +11874,10 @@ function sh1xDriverInit(propAnims, header, opts) {
     }
     a.bladeCount = sh1xJi(e, 'bladeCount', 16);
     a.alternate = sh1xJib(e, 'alternate', 0);
-    a.lcgA = sh1xJi(e, 'lcgA', 0x7169AC35) >>> 0;
-    a.lcgXorA = sh1xJi(e, 'lcgXorA', 0xA547B39E) >>> 0;
-    a.lcgB = sh1xJi(e, 'lcgB', 0x892D719C) >>> 0;
-    a.lcgXorB = sh1xJi(e, 'lcgXorB', 0xC65A4B97) >>> 0;
+    a.lcgA = sh1xJu(e, 'lcgA', 0x7169AC35);
+    a.lcgXorA = sh1xJu(e, 'lcgXorA', 0xA547B39E);
+    a.lcgB = sh1xJu(e, 'lcgB', 0x892D719C);
+    a.lcgXorB = sh1xJu(e, 'lcgXorB', 0xC65A4B97);
     a.durationShift = sh1xJi(e, 'durationShift', 5);
     a.durationBase = sh1xJi(e, 'durationBase', 0x555);
     {
