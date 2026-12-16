@@ -8072,7 +8072,28 @@ function jsonDuplicateKey(text) {
     if (c === '"') {
       let j = i + 1, s = '';
       while (j < n && text[j] !== '"') {
-        if (text[j] === '\\' && j + 1 < n) { s += text[j] + text[j + 1]; j += 2; }
+        if (text[j] === '\\' && j + 1 < n) {
+          /* W2-E F2: DECODE the escape before accumulating — the C's
+           * jget and JSON.parse both decode \uXXXX (last-wins), so a
+           * hostile "sp\u0065edMS" IS the same key as "speedMS"; the
+           * raw-escape accumulation compared the ENCODED forms, saw no
+           * duplicate, and let the silent first/last-wins divergence
+           * through — the exact class this guard exists to refuse. */
+          const esc = text[j + 1];
+          if (esc === 'u' && j + 5 < n) {
+            const hex = text.substr(j + 2, 4);
+            if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+              s += String.fromCharCode(parseInt(hex, 16));
+              j += 6;
+              continue;
+            }
+          }
+          const escMap = { '"': '"', '\\': '\\', '/': '/', 'b': '\b',
+                           'f': '\f', 'n': '\n', 'r': '\r', 't': '\t' };
+          if (escMap[esc] !== undefined) s += escMap[esc];
+          else s += esc;   /* invalid escape: JSON.parse throws later anyway */
+          j += 2;
+        }
         else { s += text[j]; j++; }
       }
       i = j + 1;                             /* past the closing quote */
