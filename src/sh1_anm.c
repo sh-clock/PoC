@@ -1386,9 +1386,24 @@ static void sh1_anm_vert_dump_rows(const AnmChara *c, int instIdx,
 
 static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
     if (g_anmInstCount == 0) return;
-    int32_t dtQ12 = dt > 0.0 ? (int32_t)(dt * 4096.0) : 0;
-    /* B2-F14: the old `> 0 && < 1` guard on an int32 could never fire
+    /* V54: the engine's own dt law (game_main.c:287-292) — vCount =
+     * MIN(GsGetVcount(), H_BLANKS_PER_FRAME_MIN 1052), then
+     * g_DeltaTime = Q12_MULT(vCount, H_BLANKS_Q12_TO_SEC_SCALE 1063).
+     * The SAME chain the W103-C vcam path runs (vcam_set_step_dt,
+     * sh1_vcam.c:287-291 — the engine has ONE g_DeltaTime for both the
+     * camera and Anim_TimestepGet, anim.c:25). The old direct
+     * (int32_t)(dt*4096.0) form matched this only ON the deterministic
+     * tick grid (1/30 -> vCount 526 -> 136 both; 1/60 -> 68); a live
+     * variable step above 1/15 s read UNCAPPED (dt 0.1 -> 409 vs the
+     * engine's hard 273 ceiling) and off-grid steps drifted a Q12 LSB.
+     * B2-F14: the old `> 0 && < 1` guard on an int32 could never fire
      * (dt*4096 is 0 or >= 1 whenever dt > 0); removed */
+    int32_t dtQ12 = 0;
+    if (dt > 0.0) {
+        int32_t vCount = (int32_t)(dt * 15780.0 + 0.5);   /* H_BLANKS_PER_SECOND */
+        if (vCount > 1052) vCount = 1052;                 /* H_BLANKS_PER_FRAME_MIN */
+        dtQ12 = (int32_t)((uint32_t)vCount * 1063u) >> 12; /* Q12_MULT(_, 1063) */
+    }
     for (int i = 0; i < g_anmInstCount; i++) {
         AnmCharaInst *inst = &g_anmInsts[i];
         AnmChara *c = inst->c;
