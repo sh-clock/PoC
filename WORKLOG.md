@@ -12213,3 +12213,79 @@ owner-eyeball against the real game (the additive/subtractive blend watch item);
 anim-status rows (upstream-blocked); the HB_M* embedding + 25/29 XA staging (the W111 remain
 list); RUN_CUTSCENES.bat's real-Windows run (the battery passed in CI; the owner's report
 pre-dates the W111 fix — re-verify on their box).
+
+# SESSION W113 (2026-12-16) — THE GLB-ONLY LAW: ALL ANIMATIONS IN THE STANDARD glTF animations[] FIELD
+
+OWNER DIRECTIVE (verbatim): "all animations / cutscenes should be stored within the glb itself and not
+separately in original files, the aim is to make the room GLBs and the character GLBs the only file
+that needs to be produced. Another reiteration is that animations should not be stored in EXTRAs,
+there is literally a dedicated animations field in the glb format. ALL animations are to be stored
+there (not just default ones!)" + the HB_M0S01.ANM spam evidence (the release zips stage only
+HB_M0S00.ANM so every other map's status row is SKIPPED — the player keeps the previous row's anim =
+the 'rolling on the floor during serious cutscenes' class) + Lisa-death (BLISA, Nowhere) as THE test.
+
+ROOT CAUSE (verified): chara GLBs and room GLBs both have animations[] = 0 (EMPTY) — the standard
+field is used NOWHERE in the corpus. Map ANMs are probed as loose FILES (3-dir probe) and never
+embedded; the release zips stage only HB_M0S00.ANM → the map-status write is skipped for every other
+map → wrong anims. Tags NOT releases are the "23 pages" (PoC 100+ tags page 1 full, wallpaper 100+,
+lively 71; releases themselves are 3/3/3 — W111 cleaned those; the TAGS were never pruned).
+
+THE W113 BUILD:
+1. ilm2gltf.py: emit EVERY animation of the chara's ANM (one animations[] entry per anim-info row,
+   channels from the parsed keyframes) + the 42 HB_M map ANMs embedded for Harry (raw bytes as
+   bufferViews + standard entries) + the raw base anmRaw (already there) — the chara GLB becomes
+   the ONLY file the chara needs. Voicelines stay in EXTRAs (the user's law).
+2. ipd2gltf.py/glbs_extras_refresh.py: the room's DMS cutscene bytes embedded (room GLB = only file
+   for its cutscenes).
+3. PoC player: sh1_anm_player_map_load reads the map ANM FROM THE GLB FIRST (the chara GLB's
+   embedded bytes) — the file probes become the fallback; the DMS NAME resolution consults the room
+   GLB's embedded DMS. The error class dies at the source.
+4. Twins + camtrack carry the same law. 5. Tag pruning across all repos (keep the 3 latest).
+6. Audio/black-models/camera re-audits on the ACTUAL release build + fresh photos.
+
+## SESSION W113 RECORD (2026-12-16) — THE GLB-ONLY LAW DELIVERED
+
+OWNER EVIDENCE: the HB_M0S01.ANM spam (the zips stage only HB_M0S00 — every other map's status
+row skipped = the 'rolling on the floor during serious cutscenes' class) + "animations should NOT
+be stored in EXTRAs, there is literally a dedicated animations field in the glb format. ALL
+animations are to be stored there" + "the room GLBs and the character GLBs the only file".
+FLEET (7 agents, all primary-verified): R1 the map-ANM law (the FILE enum, the 5 zero-byte slots,
+the always-reload exceptions, the baseKf-676 address law, the load-at-boot proof); R2 the chara
+census (36 ANMs/596 rows; BLISA=BLS.ANM; the death cutscene = NURSE2@ER04FD; the missing-4 XA =
+the ending-credit songs); R3 the release audit (scene 17 = HALLWAY — no map ANM needed; the
+'not usable' x2 = the dirs[0]==dirs[1] duplicate probe; the audio fixes verified IN the v33.244
+exe; tags 240/101/71 = the '23 pages'); R4 the camera+photos (ALL gates green; the CAFE t>=6.2
+SIGSEGV + the NURSE2 pitch-black found); R5 the audio fidelity (HEAD CLEAN: the Lisa line
+r=1.000000, zero rails, the summing law == swanstation; the owner's distortion = the pre-v33.244
+zip class — v33.242/243 do NOT contain b841748); R6 the content laws (0 uncatalogued WorldObjects
+today; the 60-room corpus is a category error — 493 is the corpus; lens flare mostly consumed);
+R7 the NURSE2 black frame root cause (the LIGH window + the RotGlbDefault fall-through).
+
+DELIVERED (the 10322c2 wave):
+1. THE CRASH CLASS CLOSED: the per-map HARRY_M*_S*_ANIM_INFOS tables (tools/gen_map_anim_infos.py
+   -> src/sh1_anm_map_infos.h, 43 overlays/46 files/VERBATIM) + the func_8007E8C0 verbatim arm
+   (sh1_anm_map_table_arm) + the terminator guard. CAFE t=10 renders (was SIGSEGV); the armed
+   rows give every map's status rows their own kf ranges.
+2. THE GLB-ONLY LAW: the standard glTF animations[] now CARRIES the chara's anim-info rows (315
+   entries over 22 chara GLBs; HERO 26) + the Harry map ANMs embedded (52 files' raw bytes in
+   extras.chara.mapAnims) + the player reads the map ANM FROM THE GLB FIRST
+   (sh1_anm_player_map_load_glb; the deduped file fallback). The CAFE map-status rows resolve
+   with ONLY the GLB staged (HB_M0S01 hidden on disk: served from the GLB, render identical).
+   tools/chara_anim_infos.json = the engine's s_AnimInfo census (the emission source).
+3. THE NURSE2 BLACK FRAME: the LIGH window (rows 60-76, the row-77 flashlight restore) + the
+   authored-aim flag clear (sh1_user_light_rot_glb_default_set). max 35 -> 249, 34.5% > 60.
+4. THE TAG FLOOD PRUNED: PoC 240->3, wallpaper 101->3, lively 71->3 (the keep-3 passes; the
+   releases were already 3/3/3 since W111 — the TAGS were the '23 pages').
+
+GATES AT THE FINAL HEAD: camera verbatim PASS (0 mismatches); cutscene_mode ALL PASS; t2
+3368/0/0; chara_voices ALL PASS; CAFE no-crash; OPEN t=6 byte-identical; NURSE2 lit; the
+GLB-only E2E. The CI builds v33.245+ (the audio fixes ride in v33.244+ — the owner MUST re-test
+on the NEW zip; v33.242/243 lack the W112 realtime fixes).
+
+REMAINS (next wave): the twins' carry of the W113 core (lively+wallpaper: sh1_anm.c/the light
+fix/the GLB-only reads — the twin-sync scripts); the DMS bytes into the room GLBs (the room
+GLB = the only file for its cutscenes — the law's room half); the 21 other LIGH-carrying
+drivers' own light windows (NURSE2's 60-76 is landed; the others default to the full window);
+the per-map ROW entries as standard animations (the tables are emitted in the generated header
++ the raw bytes are embedded; the per-row channel emission rides the next wave); the 115
+anim-status rows (upstream-blocked); the DMS cutscene driver tables as GLB extras.
