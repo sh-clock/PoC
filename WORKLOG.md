@@ -12289,3 +12289,339 @@ drivers' own light windows (NURSE2's 60-76 is landed; the others default to the 
 the per-map ROW entries as standard animations (the tables are emitted in the generated header
 + the raw bytes are embedded; the per-row channel emission rides the next wave); the 115
 anim-status rows (upstream-blocked); the DMS cutscene driver tables as GLB extras.
+
+---
+
+# W114 — THE GLB FACTORY WAVE (CI builds the GLBs; voicelines all-fire; DMS+rows into the room GLBs; the twins carried)
+
+STATE AT OPEN (recon, primary-agent verified against HEAD a9d474c / v33.246):
+- Sandbox was WIPED at session start; all repos recloned from the remotes (the push mandate proved).
+- W113 is LIVE at HEAD: 10322c2 (the GLB-only law: animations[] 315 rows/22 GLBs + 52 mapAnims in HERO extras + GLB-first map ANM read; the per-map anim-info tables; the NURSE2 LIGH window) + tags pruned 240/101/71 -> 3/3/3.
+- VERIFIED at HEAD: glbs_chara 43/43 carry chara.voices (BLISA 7.6MB, HERO 40MB); HERO carries mapAnims(52)+anmRaw; room GLBs carry the full SH1X set (audio.bed, bgm, cutscene audio, cameras, collision, env presets/weather, envEffects, mapData, mapLink, userLight...). glbs_all 493 rooms, 1.4G.
+- THE OWNER'S 'KEY PROBLEM' CONFIRMED: the release zip regenerates only the 4 demo GLBs + 27-room corpus fresh (package_release.sh); glbs_all/glbs_chara (PoC), wallpaper assets/sh1 (194 GLBs), lively bundle (65 GLBs) are ALL prebuilt-in-sandbox artifacts. CDN verified to hold the FULL rip: BG 1200 files (493 IPDs + PLMs + TIMs), ANIM 81, CHARA 95, SND 130, XA 30, TIM 207, VIN 47, ITEM 127, 1ST 14 + SLUS_007.07.
+- 'Most voicelines missing' hypothesis: voices are EMBEDDED in all 43 GLBs but suspected embedded-but-never-triggered in DMS playback (only some sites fire). P1 owns the firing audit.
+
+THE W114 LAWS (the owner's message, anchored):
+1. THE GLB FACTORY: the GitHub worker builds the GLBs into the zip with the LATEST tools from the ORIGINAL files — never the sandbox-prebuilt set. The ripper runs in the DEFAULT GAME RIP DIRECTORY (the disc layout: BG/ ANIM/ CHARA/ SND/ XA/ TIM/ ITEM/ 1ST/).
+2. ALL animations in the standard glTF animations[] field (rooms too — the per-map ROW entries); animations NEVER in EXTRAs. Voicelines/audio stay in EXTRAs.
+3. DMS bytes + driver tables INTO the room GLBs (the room GLB = the only file needed for its cutscenes).
+4. The 21 other LIGH-carrying drivers get their own verbatim light windows (NURSE2's 60-76 law generalized).
+5. Ambient audio: extraction at IPD conversion, PS1-close format, embedded in room GLB EXTRAs, recognized by ALL players.
+6. The twins (lively + wallpaper) carry the W113 core + consume the factory output (no prebuilt GLB commits).
+7. Camera angles re-checked closely; renderer decomp-addition gap matrix; fresh photos + VLM (GLM-5.4 traits).
+8. Room GLB + character GLB = the ONLY artifacts. NO runtime loose-file dependencies (map ANMs, DMS, audio all from the GLB).
+
+FLEET (8 focused parallel agents + primary; FILE OWNERSHIP STRICT — one editor per file this wave):
+- P1 player-side (src/sh1_audio.c, sh1_playback_selfview.c, sh1_env.c, tools/tests/chara_voices_test.py): the voiceline FIRING audit (every XA site fires at its decomp-cited tick in DMS playback) + the 21 LIGH windows.
+- R1 ripper-side factory (tools/ipd2gltf.py SOLE EDITOR + .github/workflows/poc.yml + tools/package_release.sh): rip-root mode + the CI GLB factory job + full-corpus release asset.
+- R2 (tools/glb_dms_embed.py NEW + src/sh1_dms.c): DMS bytes + driver tables into room GLBs + the GLB-first DMS read.
+- R3 (tools/glb_rowanims_embed.py NEW + validation tests): per-map ROW entries as standard animations in the ROOM GLBs.
+- T1 lively twin carry; T2 wallpaper twin carry (their repos, their workflows -> factory-fed).
+- AU1 audit: camera verbatim re-check + renderer gap matrix + fresh photos (worktree-isolated reads + shots only).
+- AU2 audit: ambient audio E2E (bed format PS1-closeness, all-player recognition, missing-bed census) — read-only + test scripts under tools/tests/.
+Primary agent integrates, compiles, runs all gates, commits, pushes, releases; WORKLOG appends via flock at EOF only; agents DO NOT git commit/push (the primary does, centrally).
+
+---
+
+## W114-AU1 — CAMERA/RENDERER AUDIT + FRESH PHOTOS (agent AU1, HEAD a9d474c, isolated /tmp/au1 build)
+
+BUILD: /tmp/au1 (src+Makefile copied, data dirs symlinked) — make clean PASS (one -Waddress warning, pre-existing sh1_playback_selfview.c:128).
+
+CAMERA GATE (re-proven, not trusted): tools/tests/audit_camera_verbatim.py --decomp repos/silent-hill-decomp: VERDICT PASS — 43 tables / 2355 records (2312 zones, 591 FIX_ANG) / 0 missing / 0 extra / 0 non-flags / 0 flags / 0 idx; exit 0. INDEPENDENT hand spot-check (6 FIX_ANG records hand-transcribed from the decomp C, /tmp/au1/handcam_check.py): map1_s02/camera_paths.h:701-725 and :726-750, map2_s02:331-355, map3_s05:276-300, map6_s00:251-275, map7_s00:1-25 — ALL 6/6 PASS incl. Q8_ANGLE quantized fix_ang values (345->344.53125 etc.).
+
+RENDERER GAP MATRIX (the owner's 8 items; PoC file:line + ref file:line, verified by CODE READ not comments):
+1. GTE fixed-point transform — IMPLEMENTED. sh1_gte.c:25-83 UNR table (byte-diff vs swanstation: 257/257 identical) + UNRDivide (0x1FFFF saturation :68-69, min :82); :104-110 44-bit-wrap dot3; :149-210 RTPS (sz3=z>>12 truncation :183-184; SXY >>16 truncation :206-207); s16 matrix compose sh1_render.c:274-302 (clamp16 >>12); wiring default-on sh1_render.c:941-977 (sh1_main.c:2570 opts.ps1=1). Refs: swanstation gte.cpp:414-460/:632-698. Gate re-run: gte_rtps_verbatim.py PASS — [UNR] 524,288 / [RTPS] 378,732 / [MVMVA] 100,000 cases, 0 mismatches. NOT float division — the UNR table path is the only divide.
+2. No-near-clip stretched polygons — IMPLEMENTED. GTE path inherent (SZ3=0 sh1_gte.c:129-134 -> UNR 0x1FFFF -> PushSXY [-1024,1023] :140-145); float-path twin w77 sh1_render.c:1036-1073; raster behind-corner depth substitution sh1_raster.c:598-613; partially-behind quad keeps front-corner bucket sh1_water.c:4133-4165. Refs: swanstation gte.cpp:382-399/:416-420/:353-380.
+3. Screen-aligned billboard sprites + anchor-depth OT bucketing — IMPLEMENTED. Diamond rebuild sh1_render.c:1249-1330 (half-sizes Q12(H)/(OTZ<<2), OTZ>32 cull) = decomp billboard.c:263-301 (verified lines); anchor bucket sh1_water.c:4128-4132 (cq8 floor, cq6=cq8>>2, >32, bucket=cq6>>1) = billboard.c:266-268; mesh MAX-vertex-SZ bucket sh1_water.c:4133-4176 = bodyprog_80056D8C.c:700-717/:856-875 (verified); PostEnt far->near LIFO sh1_render.c:1983-1989.
+4. Fog G4 over STP holes — IMPLEMENTED (W104b DR_PRIO-mask form). Hole takes nothing (raster.c:954-1025, FOGPOC_STPVEILON A/B); two-prim two-step dither+5-bit add :1059-1082; veil colors sh1_render.c:1234-1240. Refs: bodyprog_80055028.c:125-160 + gfx/billboard.c:296-335 + bodyprog_80056D8C.c:1153-1174 (all verified in decomp); swanstation gpu_sw_backend.cpp:212-216 mask_and (verified).
+5. GPU 1024x512 primitive limits — IMPLEMENTED. Constants sh1_raster.c:267-268; enforcement :563-586 (3 pairwise |dx|>=1024 + y-span>=512, engine lattice, DROP); fire blitter same test sh1_render.c ~1800. Ref: swanstation gpu_sw_backend.cpp:452-455 (verified byte-for-byte law), gpu_types.h:16.
+6. Interlaced 480i — IMPLEMENTED as opt-in --interlace (rooms stay 240p — engine-true, the game's 3D rooms never ship 480i). Model sh1_raster.c:62-201 (field parity toggle gpu.cpp:933-937, hidden-field dfe=0 skip gpu_sw_backend.cpp:230-233, weave/scanout); write path sh1_main.c:64-117. WRINKLE (verified): a headless --shot/--save-final does exactly ONE field blit -> only <base>_odd.png is written; the <base>_480i.png weave needs a second write in the SAME session (realtime S-key x2) and is UNREACHABLE from the deterministic CLI; the "wrote <base>.png" message names a file never written in interlace mode.
+7. CLUT/4-8bpp/texture-window — IMPLEMENTED (W103). Parse sh1_sh1x_ot.c:266-349 (bpp 4/8 sheet + CLUT row + twin andX/orX/andY/orY, default identity 255/0 = the engine's never-written register); live lookup sh1_raster.c:444-457 (TWIN mask law, 4bpp nibble/8bpp byte, out-of-sheet 0x0000 hole) + :466-477 (STP bit15 alpha law); raster_tri rt branch :837-876. Ref: swanstation gpu_sw_backend.cpp:87-124. Liveness: FOGPOC_RAWTEXDBG on THRF9FD printed 8 live 4bpp samples; corpus probe: SU0203 13/14 mats, THRFF03 40/41, THRF9FD 39/40, DR01FE 24/26, HP00FF 9/9 carry rawTex (all 4bpp+twin in these rooms; the 8bpp branch exists but no probed room exercises it live).
+8. Particle blitters' GPU semantics — IMPLEMENTED. Top-left rule fx_tri_covers_px sh1_raster.c:294-339 (shared by flare/ghost/gouraud/water/wsheet blitters; mesh form :732-735; fire/rain forms sh1_render.c:1542+/1760+) = swanstation gpu_sw_backend.cpp:260-263/:281-284/:360-402; dither LUT quantize8+DITHER4 sh1_raster.c:280-292 (= gpu_types.h:207 matrix) applied in every blitter (snow sh1_render.c:1373+, flare sh1_lens_flare.c:299-302); NO per-pixel depth for draw order — painter via OT bucket alone, fb->z only the flake/flare occlusion reference (W89 retired the flare zGate, sh1_lens_flare.c:176-188).
+
+PHOTO VERDICTS (VLM, /tmp/au1/shots/w114_*.png):
+- w114_day_THRF9FD (day street, camdat, t=10.5): OK — foggy street/trees/snow, no anomalies.
+- w114_night_HP00FF (night hospital, --fixcam 0, t=8): OK — dark stepped corridor, geometry coherent.
+- w114_nightmare_SU0203 (nightmare school, --fixcam 0, t=8): OK — otherworld corridor, red-cross floor motif, dim light, ordered-dither banding stylistic.
+- w114_water_DR01FE (sewer water map, --fixcam 0, t=9): OK — sewer channel/walkway/dark water; no banding/striping visible (water nearly black under sewer night env; 0 true fixed angles in this GLB — fixcam 0 booted a moving preview, README-consistent).
+- w114_fixcam_THRF9FD_0 (fixed game camera, t=6): OK — fenced night walkway, sign, fog; true fixed-angle boot (no preview note).
+- w114_cut_OPEN (OPEN cutscene on THRFF03, t=9): OK — Harry visible mid-fog, letterbox + subtitle + ash; no anomalies.
+- w114_cut_NURSE2 (NURSE2 on ER04FD, t=20): OK — lit room + character visible (NOT the W113 black frame; the LIGH window fix holds); minor: actor static at the clamped end pose (DMS ends 5.1s; t=20 is past-end — expected).
+- w114_interlace_THRF9FD_odd (480i odd field): OK — scene intact, faint field line texture.
+- TRAP FOUND (not a renderer defect): rendering any room GLB without --camdat/--fixcam auto-loads input/camdat.json (authored for THRF9FD world coords) -> the camera sits OUTSIDE every other room: my first HP00FF/SU0203/DR01FE attempts were black voids with a lone flare dot. Worth a loud warning or a fixcam fallback.
+
+FIX ORDER (next wave): (1) the --interlace deterministic output surface (write the weave headless or fix the message + document odd-only); (2) the default-camdat black-frame trap (warn or boot fixcam 0 when SH1X.cameras exists and no camdat given); (3) one 8bpp rawTex room into the live-render probe set; (4) no renderer-item triage needed — all 8 items stand IMPLEMENTED modulo these two wrinkles.
+
+---
+
+## W114-AU2 — AMBIENT AUDIO E2E AUDIT (agent AU2, HEAD a9d474c, read-only; new tools/tests/audio_bed_corpus_audit.py + audio_bed_corpus_audit_report.json)
+
+CENSUS (the new gate re-runs it: `python3 tools/tests/audio_bed_corpus_audit.py`): glbs_all 493/493 carry SH1X.audio; 52 rooms carry a non-empty `bed` (67 rows / 72 voices — ALL with both `vagBytes` (raw 4-bit SPU-ADPCM, base64, byte-exact) and `wav` (decoded PCM16 mono, base64) + replay metadata: sampleRate 44100*pitch/0x1000, adsr, loop, mode, pan, gain); 493/493 carry `vab` METADATA ONLY (name/sha256/ps/ts/vs/mvol/fileSize — payload bytes NEVER embedded, 0/493); 20 rooms carry data-only `events` rows; 28 rooms carry cutscene blocks (47 DMS blocks, 89 bed voices w/ wav); 493/493 carry bgm (w99-bgm-1). LAW CROSS-CHECK: 493/493 match header.c .ambienceIdx -> g_AmbienceTaskLoad (song_control.c:38-44) -> g_AudioData[task-160] (sd_call.c:1296) vab name+fileSize; one divergence class noted: 38 GLBs (MAP1_S02/S03) where the VAB file's OWN header ps=5 (body 0x1420) disagrees with g_AudioData vagDataOffset 5664 (implied ps=6) — the ripper follows the file; the game's upload-side offset needs a decomp look (Sd_VabLoad_OffVagDataSet).
+
+FORMAT VERDICT: PS1-CLOSE. bed voices ride the dual law — `vagBytes` = the byte-exact game payload (VERIFIED: HU03FF's voice vag=28 re-read from input/SND/MAP304.VAB at the engine's own law vh=0xA20+ps*0x200, addr=vh+sum(sizes[:vag])*8, len=sizes[vag]*8 — BYTE-IDENTICAL; the gate's spot check re-proves it each run) + `wav` = the decoded convenience (the players' interop payload, all four consumers parse it) + the replay metadata. Deviation vs the user's demand: the per-map ambience VAB itself (the ~200KB bank src.vab references) is NOT embedded anywhere — only its sha256; rooms with no bed rows (441/493) embed NO audio at all. The chara voices law is the same shape: xaBytes (raw sound-group bytes, byte-exact — Lisa 568's embedded xaBytes md5 e7bbd8f6... == the rip's raw extraction) + wav (37800 native) + wav44 (the 44100 zigzag output-stage form, byte-identical to tools/xa_adpcm.py's own decode).
+
+BED GAP SWEEP (AU2's independent re-derivation, loop-evidence law: SD_Call/Sd_SfxPlay of an AudioType_Ambient sfx with Sd_SfxStop/Sd_SfxAttributesUpdate/Sfx_WithFalloff* evidence, resolved via g_Vab_InfoTable sd_dat.c:815, sfxId-1280): 16 overlays / 258 room-level gaps — the game plays a looping ambient source there that NO GLB bed row covers: MAP0_S00 (1359,1361), MAP1_S00 (1430: map1_s00.c:909 — verified the EventFlag_72 latch + per-frame Sfx_WithFalloffAndPitchPlay :932 pattern), MAP1_S02 (1451,1453), MAP1_S03 (1465,1467), MAP1_S05 (1359), MAP2_S00 (1484), MAP3_S04 (1522), MAP3_S05 (1503,1533,1535), MAP4_S01 (1538,1540), MAP4_S05 (1467,1522), MAP5_S01 (1467 — 27 rooms), MAP5_S03 (1520), MAP6_S00 (1522,1599), MAP6_S01 (1467), MAP6_S02 (1467,1613), MAP7_S02 (1664). The W95-R5 beds derivation (audio_bed_table.json) misses these; full room lists + citations in tools/tests/audio_bed_corpus_audit_report.json. Also ~45 play-only (one-shot) ambient sfx ids ride nowhere (bed nor events): the 20-row events sweep covers only some.
+
+ALL-PLAYERS MATRIX (code-read): PoC engine (sh1_audio.c:521-546 wav parse, :737 bed arm w/ bootPlay/weather gates, :1497-1635 the W110 wide-accumulator+Clamp16 DAC mix, :921-1120 the W111 XA serial-input law at spu.cpp:1699-1707; sh1_bgm.c w99-bgm-1; sh1_main.c:306-330 registers chara.voices wav44): bed YES / bgm YES / cutscene bed timeline YES / chara voicelines YES (wav44 preferred) — consumes DECODED PCM, vagBytes/xaBytes archival only. Wallpaper app (repos/wallpaper app/src/main/cpp = the same fork, ~2 waves stale: no W112-H pause-hold/starvation fixes; + Sh1AudioPlayer.java W111 XA AudioTrack path): code reads everything, but the SHIPPED ASSETS are STALE: 194 GLBs, 24 beds/40 voices, only 9/18 chara voicelines (BLISA 2/HERO 6/LISA 1 — SIBYL/TAR/MAR/BAR/Incubator/EndingCybil GLBs absent or pre-W110). Lively (repos/lively/src/Lively/Lively.Player.Sh1 = the same fork, same read paths): SHIPPED BUNDLE STALE: 65 GLBs, 12 beds/21 voices, 0/18 chara voicelines (HERO.glb present but pre-W110 — the player registers NOTHING). camtrack.html v1.4.11: bed YES (WebAudio, weather gate, K_X mute) + bgm w/ the layer law; cutscenes DATA-ONLY (no DMS playback) and chara.voices NOT read (no chara GLB surface). THE VOICELINE GAP IS THE ASSETS, NOT THE CODE: 18/18 embedded in PoC glbs_chara (17 payloads + row 562 the ending-credits song data-only BY DESIGN); lively 0/18, wallpaper 9/18.
+
+VOICELINE COMPLETENESS + THE DISTORTION CHECK (tools/xa_adpcm.py, the SwanStation verbatim port): all 43 glbs_chara parsed; 18 lines embedded, none missing vs tools/chara_voice_table.json (21-site sweep), none silent (every wav44 RMS 5240-7993). Lisa Sfx_XaAudio568 decoded independently: 115 sectors, rms 5869.3, peak 32768 (0.87% full-scale samples, longest run 88 — mastered full-scale content, NOT a decode runaway); wav44 md5 d4fe32498ff661ec0c63e951682d11ac == the embedded payload (BYTE-IDENTICAL); xaBytes md5 e7bbd8f6... == the rip's raw bytes. BLISA SD_Call(4662): 173 sectors, rms 4129.3, peak 32768, wav44 5 full-scale samples of 813792 (0.0006%). MIX LAW: sh1_audio.c:1615-1619 saturates the wide accumulator at the DAC (spu.cpp:1726 Clamp16) — no wrap can occur at HEAD; the pre-W110 int16-wrap bug class (ER04FE 1.186x FS) is fixed and the W2-D XA volume switch runs on the & 0xFFF table domain (sd_call.c:830). No clipping bug found.
+
+THE FIX LIST (for the primary, prioritized): (1) P0 RE-SHIP the lively bundle + wallpaper assets from the current corpus (the 18 voicelines + 52 beds exist in PoC HEAD; lively/wallpaper ship 0/18 and 9/18 — the direct cause of the owner's "most voicelines missing"); (2) P1 re-run the W95-R5 beds derivation with the AU2 gap evidence (16 overlays / 258 room-gaps, citations in the report JSON) then the corpus refresh + glbs_extras_refresh; (3) P1 decide the VAB-payload law (embed the per-overlay ambience VAB bytes or keep sha256-only + document — the current bed law already satisfies "PS1-close" for every audible bed voice); (4) P2 the events payload mode (--audio all) for the 20 data-only rooms if one-shot ambience should sound; (5) P2 extend the voiceline sweep beyond the 18 chara rows (gSDXATable has 727 XA rows — the corpus carries 18 + the 12 cutscene events refs); (6) P3 the MEP102/MEP103 vagDataOffset divergence (38 GLBs) — check Sd_VabLoad_OffVagDataSet before adding MAP1_S02/S03 beds. Gate: tools/tests/audio_bed_corpus_audit.py exit 0 (problems: 0); report tools/tests/audio_bed_corpus_audit_report.json.
+
+
+---
+
+## SESSION W114-T1 RECORD (2026-12-16) — THE LIVELY TWIN'S W113 CARRY (agent T1_Agent_z8c_LivelyTwinCarry)
+
+SCOPE: carry the PoC W113 core (10322c2) into the lively wallpaper player + the W114 factory feed. The lively
+twin = the C# Lively Wallpaper app with the NATIVE C engine at src/Lively/Lively.Player.Sh1/ (fog_poc.c is the
+unity-build stub that #includes the sh1_*.c components — the same TU set as the PoC; NO JS/WASM anywhere in the
+player; audio = the full SPU/BGM stack incl. the chara.voices embed, parsed at the twin's own sh1_main.c:312).
+
+DELIVERED (all in /home/z/my-project/repos/lively, working tree only — no commit/push, per the mandate):
+1. THE W113 ENGINE CARRY, byte-copied PoC-identical from HEAD a9d474c: sh1_anm.c, sh1_env.c,
+   sh1_playback_selfview.c + the NEW sh1_anm_map_infos.h (all three TUs also carried the in-file W112-B
+   roster / W112 AMUSE1 rebind / v8 IR0-correction hunks the twin had never synced — md5-verified identical
+   to the PoC files; the W113 laws inside: sh1_anm_map_table_arm's func_8007E8C0 copy law
+   (player_control.c:8193-8205) arming the CURRENT map's rows at [76+i] per map load, the boot map0_s00 arm
+   at the player chara add, the terminator guard, HARRY_BASE_ANIM_INFOS grown [110]->[156] with 80 runtime
+   map slots, sh1_anm_player_map_load_glb reading extras.chara.mapAnims FIRST (the GLB-only law; the deduped
+   3-dir file probe is the fallback), and the NURSE2 LIGH window (map7_s01_2.c:441-463 rows 60..76 + row 77
+   Game_FlashlightAttribsSet restore) + sh1_user_light_rot_glb_default_set(0) on the authored aim in
+   sh1_cutscene_light_tick — the sh1_env.c:724 setter + the effects.c:211-219 authored-rotation class).
+2. THE JSON TWIN DATA: scripts/w113_map_anim_infos_json.py -> bundle/wallpapers/sh1-wallpaper/sh1/
+   mapAnimInfos.json (a mechanical re-transcription of the PoC's generated src/sh1_anm_map_infos.h — 43
+   overlays / 46 registry files / 1194 unique rows (1390 file-keyed rows incl. the 3 shared-table specials);
+   every row the exact evaluated C values; law citations in the JSON head). The C player's own wiring is the
+   byte-copied header; the JSON rides for any non-C twin. 2.zip repacked via scripts/w70_zip_update.py
+   --sync-root --in-place (119 entries, +1) with the E-7 --check 0 drift.
+3. THE FACTORY FEED (.github/workflows/sh1-app.yml, before any bundle-consuming step): when secrets.POC_PAT
+   is set, download the PoC release asset sh1-glbs-full-<tag>.zip (Bearer POC_PAT, X-GitHub-Api-Version
+   2022-11-28), select the wallpaper's own subset by basename (every bundle sh1/*.glb — the 61 rooms +
+   ERFFFE + the 4 chara GLBs; missing ones keep committed bytes with a loud note), refresh the source dir,
+   repack 2.zip via w70_zip_update --sync-root --in-place + the E-7 check. GRACEFUL SKIP when the secret is
+   absent (loud 5-line note) / no release carries the asset yet / the download fails — the committed prebuilt
+   GLBs ship, NEVER a build failure. The gate steps are threshold-based so the fresh set cannot redden them.
+
+VERIFIED (twin binaries built from the carried tree; PoC repo read-only; no /PoC or /wallpaper mutation):
+- plain gcc -O2 -std=c99 -Wall -Wextra -Wno-unused-parameter: builds, 1 warning (the PoC HEAD's own
+  -Waddress on the W113 `p->dms.path &&` — present in both sides); LP_POSIX_STUB seam builds.
+- cutscene_mode ALL PASS (PoC's own gate, twin binary: OPEN t=9 identity md5 fcd206e90fd457f94d85ef3a9737c744).
+- CAFE t=10 on THR0006 renders rc=0 (the pre-W113 class was SIGSEGV at t>=6.2); FOGPOC_ANM_TRACE=1 shows
+  "map table HB_M0S00.ANM armed: 34 rows" at boot + "glb map probe 'HB_M0S01.ANM' ... mapCount=52" ->
+  "map table HB_M0S01.ANM armed: 40 rows" — the per-map table law live in the twin.
+- THE GLB-ONLY E2E: input tree copied with EVERY HB_M*.ANM + HB_BASE.ANM deleted -> "[anm-chara] map ANM
+  HB_M0S01.ANM: 410 kf at global 676 (chara 'Harry')" served FROM THE GLB embed; render md5 IDENTICAL to the
+  disk-file boot (cb8183470cec69a6fe9322fb8fed0dbc both).
+- NURSE2 t=14.75 on ER04FD: pre-carry twin max=35 mean=20.6 0.0% >60 (the pitch-black frame, exactly the
+  PoC's recorded pre-fix max) -> carried twin max=238 mean=47.1 25.7% >60 — Lisa VISIBLE.
+- chara_voices ALL PASS on the twin binary (the Lisa line A/B delta peak 21503 — the W111 record).
+- regression gates on the shipped bundle: 0.2866 / 38790 / 971 — EXACTLY the recorded W110/W111 values
+  (the W113 delta is render-neutral on rooms); ipc16 end-to-end PASS (gcc zig-shim, the W104 method;
+  3 switches 0 errors clean exit); type16-logic + nested-props PASS; yaml check PASS.
+- OPEN t=9 byte-identical pre/post carry (pre-carry twin rebuilt from git HEAD's TUs: md5 fcd206e9... ==
+  fcd206e9...) — the table re-architecture is render-neutral twin-side too.
+
+REMAINS (for the primary):
+- The twin's plain-build md5 is NOT the PoC HEAD's binary: the W111-perf wave (93d4f1d: sh1_inflate/json/
+  scene/sh1x_ot) + the W112 wave (sh1_dms.c W112-C row-clamp, sh1_audio.c W106 hunks, sh1_bgm/camdat/
+  raster deltas) live in TUs this carry did not touch — the full parity re-sync is its own wave (the W112
+  twin-carry only did the XA-volume law). The PoC-HEAD binary's OPEN t=9 md5 (54c31a64...) differs from the
+  twin's (fcd206e9...) for exactly this reason (the W112-C DMS row-gap timing law).
+- The PoC CI does not yet BUILD the sh1-glbs-full-<tag>.zip asset (poc.yml carries no such step at HEAD) —
+  the lively feed step will take its fallback path until the primary lands the asset (by design).
+- The shipped committed bundle's chara GLBs are pre-anmRaw vintage (no extras.chara at all) — the W113
+  GLB-only law rides the FILE fallback there (verified: shipped-bundle OPEN --cutscene boots, HB_M0S00.ANM
+  served from disk, map table armed); the factory feed refreshes them in CI once the asset exists.
+- The workflow's feed writes the bundle dir IN CI ONLY (the working tree is not committed — the factory's
+  "no prebuilt GLB commits" law).
+## W114-R3 — THE PER-MAP ROW ENTRIES AS STANDARD ANIMATIONS INSIDE THE ROOM GLBs (agent R3_Agent_q4n_RowAnimsRoomGLBs, HEAD a9d474c; new tools/glb_rowanims_embed.py + tools/tests/rowanims_test.py; glbs_all 493 GLBs re-written in place)
+
+THE LAW (W113's "the per-row channel emission rides the next wave" — THIS wave): every map-status ROW of the room's map is now a standard glTF animation inside that ROOM GLB (glbs_all/<ROOM>.glb), in the DEDICATED top-level animations[] field (never EXTRAs; the verbatim row rides per-animation extras.SH1X.mapRow as METADATA only — the owner's law split). The room->map association is the PoC's own: the room GLB's SH1X.env.overlay (fallback mapData.overlay) -> the overlay's OWN map ANM file through the e_MapIdx/FILE-enum law (overlay at enum position i loads FILE enum 60+i — gen_map_anim_infos.py:31-65, include/bodyprog/map/map.h + include/main/file_enum.USA.inc), the same binding sh1_anm_map_table_arm keys on (sh1_anm.c:681-699, the func_8007E8C0 copy law player_control.c:8193-8205). The map ANM bytes come from HERO.glb's extras.chara.mapAnims embed (the GLB-only source) with input/anim as fallback. The kf decode is the unified keyframe space law (Anim_BonesUpdate anim.c:71-179; the PoC's own port sh1_anm.c:322-351 + :349-394): kf<676 -> HB_BASE.ANM clamped to its last kf; kf>=676 -> the map block (local kf-676, clamped to its last); the 5 zero-byte map slots (HB_M1S04/M2S03/M4S00/M4S06/M6S05) are never loaded (sh1_anm.c:2228-2231) so those overlays' rows ride the base clamp — 4 rooms (SU0000/THR0000/SPR0000/APU0000) emitted that way.
+
+EMISSION SCHEMA: per room, per kf-ranged row of its overlay's table (597 of the 1194 total rows have a range; 583 have range+rate>0 — the emittable class; the kfStart-less blend rows and the 14 rate-0 static rows carry no samples of their own, the W113 chara law, all REPORTED by the tool): animation "<OV>_st<status>_<once|loop>" (e.g. MAP0_S01_st38_once — the status number IS the row's engine identity, the per-map statuses 38..75 have no decomp enum names, harry.h:44-46; unique per overlay, asserted); channels = 19 per row (translation on bones 1+11 — the base bind poses' traIdx==0 pair, both reading channel 0 with the rootYOffset law anim.c:142-145 — plus rotation on bones 1..17, int8<<5 -> the S M S-conjugated quaternion); times = (kf-kfStart)/rate (the duration law: duration = keyframes/second, Anim_TimestepGet anim.c:17-29); the frame is the SAME (x,-y,-z)*SCALE=1/256 the chara GLBs use (tools/ilm2gltf.py engine_to_gltf + _quat_from_conjugated IMPORTED, not re-implemented — bit-identical to the W113 chara emission). Room GLBs have no Harry skeleton: each row gets a minimal null rig mirroring the ANM parent chain (Anim_BonesInit anim.c:31-69) — the rig root "<OV>_rig_<row>" (bone 0, identity, no channel) + "<OV>_rig_<row>_b<i>" for bones 1..17 (the channel targets), rig roots appended to scenes[0].nodes. accessors named "<OV>_<row>_t"/"_b<i>_t"/"_b<i>_r", one shared times accessor per row (the chara idiom).
+
+PRESERVATION (the W-tools discipline): the pre-existing BIN bytes byte-exact (new blobs APPENDED at the chunk tail, 4-aligned; buffers[0].byteLength grown; the 2 BIN-less rooms RSUFF05/RSUFF06 gain their first BIN chunk + buffers[0]); the JSON re-serialized in the file's OWN dialect (separators (",",":"), ensure_ascii=False — 488 rooms — or ensure_ascii=True, the 5 ER/HU vintages that escape non-ASCII; each file asserted round-trip byte-identical BEFORE modification); a pre-write self-check strips the additions and must re-serialize the original JSON byte-identically; top-level "animations" inserted after "buffers" (the chara GLB's own key order); write via temp+os.replace (atomic) + re-parse after write; an idempotence guard refuses to double-emit any room that already carries animations. Independent proof after the fact: tools/tests/sh1x_roundtrip.py exit 0 on 6 modified rooms (THRF9FD/DRU0100/HP0003/SPU0401/SU0203/SU0300 — the SH1X extras -> IPD byte-identical reconstruction still holds).
+
+SIZE (measured 3-room pilot THR0307/APUFF00/SU0000 = 0.76 MB, extrapolated ~106 MB < the 600 MB budget -> full corpus): 493/493 rooms, 8679 animations, 177,727 kf samples; +53.32 MB BIN + +52.61 MB JSON = +105.93 MB total (glbs_all 1.4G -> 1.5G). Per-overlay counts: MAP0_S01 dominates (119 rooms x 20 rows = 2380 anims); MAP7_S01 24x22, MAP2_S02 31x14, MAP3_S03 26x16, MAP6_S04 8x36 (the largest table).
+
+TEST (tools/tests/rowanims_test.py — an INDEPENDENT second implementation: its own header parse, its own ANM decode transcribed from the cited law, its own GLB reader): for EVERY room GLB asserts the animation set == the overlay table's kf-ranged rows (count/names/unique), mapRow == the header row VERBATIM, 19 channels per row with the right (bone,path) set, rig root in scenes[0].nodes + the parent chain == the base bind poses, EVERY sample 0..N of EVERY channel decoded from the GLB's own accessors and compared BIT-EXACT in float32 against the independently decoded values (times/translations/rotations; quat norms 1), container invariants (chunk lengths+4-alignment, buffers[0]==BIN, views inside the appended tail), and one pre-existing POSITION accessor still decoding with its declared min/max (the pre-existing BIN region preserved). FULL CORPUS PASS: 493/493 rooms, 8679 animations, 164,901 channels, 3,554,540 samples decoded bit-exact (exit 0; per-room one-liners without --quiet). Reproduce: python3 tools/glb_rowanims_embed.py --write glbs_all (re-emission is guard-skipped) / python3 tools/tests/rowanims_test.py.
+
+REMAINS (the primary agent's follow-ups): (1) the PoC player-side consumption — src/sh1_playback_selfview.c's map-status drive can now resolve the CURRENT room's rows from its own room GLB (the mapRow extras carry the engine row verbatim: status/playback/rate/kfStart/kfEnd/file); the DMS cutscene specials (HBM6_S4B/S4C/HBM7_SLS — the drivers' direct FS_BUFFER_4 loads, sh1_playback_selfview.c:267-293) still ride the HERO embed only; (2) the rate-0 static rows (14, e.g. map2_s00 st47/49) and the pure blend rows (597) have no samples of their own — if the player ever needs them they are in the header + HERO embed, not in animations[]; (3) a glTF-validator run over the grown GLBs is still pending (the emission is spec-shaped: unique (node,path) channel targets, LINEAR samplers, accessor/view alignment all asserted by the test, but no external validator has been run).
+
+## SESSION W114-T2 RECORD (2026-12-16) — THE WALLPAPER TWIN'S W113 CARRY (agent T2_Agent_f3h_WallpaperTwinCarry)
+
+SCOPE: carry the PoC W113 core (10322c2) into the ANDROID wallpaper twin (/home/z/my-project/repos/wallpaper,
+working tree only — no commit/push, per the mandate) + the W114 factory feed in .github/workflows/android.yml.
+The twin's engine = the SAME C unity TU (app/src/main/cpp/fog_poc.c #includes the sh1_*.c components; the JNI
+bootstrap sh1_jni.c; the Vulkan/GLES hw backends; audio = the native W95 stack + the Java AudioTrack bridge).
+
+DELIVERED (surgical, NOT byte-copy: this twin's sh1_anm.c/sh1_env.c carry wallpaper-only grafts — the v33.8-WP
+gradual-transition state, the v43 WA1-1 instant-preset clear, the W95-P3 JNI paths — a whole-file copy from
+the PoC would erase them; only the W113 hunks were ported, PoC-verbatim):
+1. app/src/main/cpp/sh1_anm.c: HARRY_BASE_ANIM_INFOS [110]->[156] (56 base + 20 gap + 80 runtime map slots);
+   #include "sh1_anm_map_infos.h" + sh1_anm_map_table_arm() (the VERBATIM func_8007E8C0 copy law,
+   player_control.c:8193-8205: the CURRENT map's rows at [76+i]); the boot default arms map0_s00 at the first
+   player chara add; the terminator guard in anm_playback_exec (the pre-W113 CAFE SIGSEGV class); the AnmChara
+   mapFiles[64]/mapBytes[64]/mapSizes[64]/mapCount fields; the extras.chara.mapAnims {files:[{file,bytes,size}]}
+   base64 parse in sh1anm_skin_parse (the pre-W113 GLB's name-list-only block quietly skips — the disk stays
+   the fallback); sh1_anm_player_map_assign (the shared form) + the reworked sh1_anm_player_map_load (arms the
+   map table off the FILE's own name) + sh1_anm_player_map_load_glb (the GLB-ONLY source, no file access).
+2. app/src/main/cpp/sh1_anm_map_infos.h: GENERATED by the twin's own tools/gen_map_anim_infos.py (the PoC
+   generator copied + OUT re-pointed at app/src/main/cpp/) — byte-IDENTICAL to the PoC's generated
+   src/sh1_anm_map_infos.h (cmp PASS: 43 overlays, 46 registry files, VERBATIM decomp rows).
+3. app/src/main/cpp/sh1_playback_selfview.c: the NURSE2 LIGH window law (map7_s01_2.c:441-463 rows 60..76,
+   case 5 Event_CutsceneTimerAdvance(Q12(10),Q12(60),Q12(76)); row 77's case-6 Game_FlashlightAttribsSet
+   restore; the other 21 LIGH drivers keep the full-window default) + the GLB-FIRST map ANM read in
+   playback_step (sh1_anm_player_map_load_glb FIRST; the deduped 3-dir probe is the fallback).
+4. app/src/main/cpp/sh1_env.c: sh1_user_light_rot_glb_default_set(0) on the authored L_IN aim (R7 fix A — the
+   driver WRITES lightRotation, effects.c:211-219; without the clear the beam fell to the fixed
+   SH_LIGHT_DIR_CAM_Q12 -15deg constant = the pitch-black NURSE2 frame).
+5. THE FACTORY FEED: tools/fetch_poc_glbs.sh + .github/workflows/android.yml (the anim-gate AND build jobs,
+   after Checkout, before the engine build/gradle): pulls sh1-glbs-full-<tag>.zip from the PoC repo's newest
+   carrying release (auth secrets.POC_PAT via GH_TOKEN; POC_REPO=sh-clock/PoC default; a POC_GLBS_TAG pin is
+   optional), unzip + OVERWRITE-ONLY refresh into app/src/main/assets/sh1 (never adds/deletes — the corpus
+   shape stays curated, the smoke check's GLB<->models[] 1:1 keeps its meaning); POC_PAT absent = LOUD note +
+   exit 0 (the committed-assets fallback; the step is env-gated so CI never blocks on an unset secret);
+   401/403 = HARD FAIL; no-release/no-asset-yet = warning + fallback (the factory lands with the PoC's next
+   release). The bump job (version.properties asset=PATCH/code=MINOR) is UNTOUCHED — the feed never commits,
+   and the APK converges on device via the versionCode-keyed copyAssetsIfNeeded refresh. Staging choice: the
+   committed HERO.glb stays the pre-W113 vintage (41,467,464 B, mapAnims name-list only) as the fallback —
+   NO 45 MB binary commit; CI refreshes it from the factory asset (the W113 HERO.glb = 45,243,756 B, verified
+   in the renders below).
+6. tools/gen_map_anim_infos.py (the twin's generator copy — see 2) staged for future regenerations.
+
+VERIFICATION (host gcc — no Android SDK/gradle/JDK compiler in this sandbox; NO Java files touched, so no Java
+static check was possible or needed):
+- bench/build_host_engine.sh (gcc -O2 -std=c99 -Wall -Wextra, the FULL unity TU): BUILD OK; the one new
+  warning is the PoC's own -Waddress on `p->dms.path &&` (present in the PoC at HEAD; kept verbatim).
+- THE GLB-ONLY E2E (scratch input: the W113 HERO.glb + ZERO disk ANMs): CAFE t=10 rc=0 (the pre-W113 class
+  was the t>=6.2 SIGSEGV); FOGPOC_ANM_TRACE shows the boot "map table HB_M0S00.ANM armed: 34 rows" +
+  "glb map probe 'HB_M0S01.ANM' ... mapCount=52" -> "map table HB_M0S01.ANM armed: 40 rows" -> "[anm-chara]
+  map ANM HB_M0S01.ANM: 410 kf at global 676 (chara 'Harry')" served FROM THE GLB embed.
+- OPEN t=6 byte-identity (the PoC's own gate): the pre-carry twin rebuilt from git HEAD vs the carried twin,
+  HB_M0S00.ANM on disk: md5 dcb876f2eaf6a962ec5fb414ef2c0e35 IDENTICAL; with the disk ANM removed the
+  carried twin renders the map anim (3.76% of pixels) where the old one could not — the GLB-only law's
+  exact benefit, and via the GLB the SAME md5 (dcb876f2...).
+- NURSE2 t=14.75 A/B (an ER00FE backdrop): pre-carry max=33/255, 0.0% >60 (the pitch-black frame) ->
+  carried max=255/255, 2.4% >60 — Lisa VISIBLE (the PoC's authored-room numbers were 35 -> 249/34.5%).
+- THE APP'S OWN GATE: bench/anim_suite.py on the COMMITTED corpus = 25/25 PASS, 0 failures.
+- .github/workflows/android.yml parses (yaml.safe_load); both jobs carry the env-gated feed step.
+- tools/fetch_poc_glbs.sh exercised against a stub gh: the success path (2 refreshed, 1 not-staged skipped,
+  loud), no-PAT (loud, rc=0), no-asset (loud, rc=0), bad-tag (loud, rc=0), 401 (FATAL, rc=1).
+
+REMAINS (for the primary):
+- The wallpaper twin's sh1_anm.c still lacks the W112-B roster rows (KAU/MSB/ICU/ARSIA/SFLAU/BIRD/CAT) and
+  the W112 AMUSE1 sceneVerts rebind — pre-W113 drift this W113-only carry did not touch (a whole-file
+  byte-copy was NOT applicable: the wallpaper-only grafts above); their carry is its own wave (the lively
+  twin got them in W114-T1's byte-copy).
+- The PoC CI does not yet BUILD the sh1-glbs-full-<tag>.zip asset (poc.yml at HEAD carries no such step) —
+  the feed takes its fallback path (committed assets + the loud note) until the primary lands the asset and
+  sets the POC_PAT secret; the feed step is ready for both states.
+- The committed HERO.glb (mapAnims name-list only) means a LOCAL no-secret build serves map ANMs from the
+  staged disk ANMs (only HB_M0S00.ANM + HB_BASE.ANM are staged) — every other map's cutscene map-rows skip
+  (the pre-W113 behavior) until the factory feed refreshes HERO.glb in CI. The primary may also deliberately
+  drop the W113 HERO.glb into assets/sh1 (a 3.8 MB growth) to make local builds GLB-only too.
+- s_mapTableArmedDefault and the ANM statics persist across the JNI stop/start engine re-boots in one process
+  (the twin's pre-existing design — g_anmCharaCount is never reset); the armed-table law stays correct in
+  the reachable paths (a status>=76 write requires the map ANM load that re-arms the table) but a
+  cross-reboot chara re-add hits the ANM_MAX_CHARAS=6 cap — pre-existing, unchanged by this carry.
+
+## W114-R2 — THE DMS BYTES + DRIVER TABLES INTO THE ROOM GLBs, AND THE GLB-FIRST DMS READ (agent R2_Agent_m7d_DMSIntoRoomGLBs, HEAD a9d474c; new tools/glb_dms_embed.py + tools/tests/dms_glb_test.py; src/sh1_dms.c reworked; glbs_all 28 room GLBs carry the embed)
+
+THE LAW (the owner's message, verbatim): "the DMS bytes into the room GLBs (the room GLB = the only file for its cutscenes — the law's room half)" + "The DMS cutscene driver tables as GLB extras." The precedent mirrored exactly: W113's sh1_anm_player_map_load_glb (src/sh1_anm.c:2257 — the chara GLB's extras FIRST, disk fallback); here the ROOM GLB's scenes[0].extras.SH1X.cutscenes.<NAME> is the FIRST source of both the bytes and the driver rows, the compiled k_dmsTabFiles + the loose input/anim file are the fallbacks.
+
+EMBED (tools/glb_dms_embed.py — the glbs_extras_refresh.py + glb_rowanims_embed.py idiom): for every room owning DMS cutscenes (the 44-file input/anim/*.DMS corpus -> the W93-D derivation: room_cutscene_table.json's overlay -> room_env_table.json's dominant area tag + the DMS camera POSITION extent midpoint -> the 40 m cell (terrain.h CHUNK_SIZE / world_map.c ConvertHexToS8); 44 files -> 28 rooms) the tool embeds per cutscene, in scenes[0].extras.SH1X.cutscenes.<NAME>: dmsBytes = base64 of the byte-exact rip copy, dmsSize, dmsSha256, law = the decomp citation of the engine's OWN load path (the file's boot site: Fs_QueueStartRead(FILE_ANIM_<NAME>_DMS, FS_BUFFER_n) — e.g. map0_s00_2.c:109 for OPEN, map7_s01_2.c:412 for NURSE2, both verified; the file index include/main/file_enum.USA.inc:149 FILE_ANIM_OPEN_DMS = 147; then Dms_HeaderFixOffsets src/bodyprog/chara/dms.c:16) + driver = the gen_cutscene_drivers output's rows for that file (the EXACT k_dmsTabRows/k_dmsTabAnims/k_dmsTabFiles spans of src/sh1_dms_dr_tab.h: rows[{fromQ12,rateQ12,capQ12}] 288 rows, anims[{atQ12,status}] 142 rows, mapAnm{name,baseKf} 5 files — so a fresh consumer drives the cutscene from the GLB alone; the 3 not-yet-extracted files (HIDDEN1/KITCHEN1/LAST12) carry the empty schedule = the generator's own fallback law; OPEN carries the s_openDriver table form (3 rows + 2 anims + HB_M0S00.ANM/676)). PRESERVATION: BIN chunk byte-identical (md5 re-verified after the write), the JSON re-serialized in the file's own dialect with key order preserved, chunk lengths/padding recomputed, temp+os.replace, re-parse + payload round-trip + walk-diff gate AFTER the swap (ONLY /scenes[0]/extras/SH1X/cutscenes paths may differ — everything else, incl. R3's animations[]/mapRow/rig nodes, untouched). IDEMPOTENT: a second run re-embeds nothing (the test's EMBED run reports delta +0 B). Corpus: 28 rooms, 44 nodes, 197,376 B raw DMS bytes, +347,128 B JSON (glbs_all 1.5G post-R3 -> +0.34 MB).
+
+PLAYER (src/sh1_dms.c): (1) sh1_dms_load = the GLB-FIRST law — dms_base_name (the W95-P4b upper-cased stem of ANY path form) -> sh1_dms_load_glb: k_dmsRoom (the compiled 44-file W93-D map, the drift-gated twin of the derivation) -> the room GLB probe (glbs_all/glbs/input/.) -> scenes[0].extras.SH1X.cutscenes.<NAME>.dmsBytes decoded (sh_b64_decode, dmsSize-cross-checked, every refusal LOUD + the loose file stands) -> sh1_dms_parse_buf (the same shared validate as the loose path; d->path labeled "<roomglb>/<NAME>" so the base-name law keys the driver attach + the audio arm off it); the loose input/anim file stays the fallback — W113's exact structure. (2) the driver attach: sh1_dms_driver_attach re-arms the GLB tab FIRST — dms_glb_label_split routes the .glb-labeled load into sh1_dms_glb_tab_load (the embed's rows/anims/mapAnm -> the player's malloc'd glb* arrays, defensive caps 1024), walked in sh1_dms_player_step by the IDENTICAL law of the compiled branch (floor clamp-up / advance / cap / W112-C next-tick floor / the latch; wall_total the same sum); anim_state/anim_status/map_anm read the GLB arrays FIRST with the compiled table the fallback. OPEN keeps its compiled FULL driver (the W99 map-message sub-machine is the driver's own CODE, not table data); the GLB's OPEN rows serve a fresh consumer. (3) #include sh1_dms_dr_tab.h moved above the player struct (the player's GLB-schedule fields use the row types); the player init/attach free the prior embed's arrays (no leak on re-arm/disarm).
+
+TEST (tools/tests/dms_glb_test.py — the cutscene_mode_test.py + W113 GLB-only-law gate forms): BUILD; EMBED (the tool run + 28/28 rooms carry their exact cutscene set, 44/44 dmsBytes+dmsSize+dmsSha256 byte-exact vs the rip files, 44/44 .driver nodes); TABLE (40/40 files' GLB rows/anims/mapAnm == src/sh1_dms_dr_tab.h; OPEN == the s_openDriver table twin); ROOMMAP (the compiled k_dmsRoom == the fresh W93-D derivation — no drift); RENDER (3 cutscenes end-to-end with the built binary, RUN_CUTSCENE.sh's own flags — OPEN@THRFF03, CAFE@THR0006, NURSE2@ER04FD, t=4 shots): with input/anim RENAMED AWAY every boot serves the bytes + the driver table from the ROOM GLB embed ("served from the ROOM GLB embed" / "driver table from the ROOM GLB embed" in the log) and the PNG is md5-IDENTICAL to the loose-file run — OPEN 7f09d18ea55850ede829382b3c1688b0, CAFE ac5b9a15caac783f894c0c515d6e8cf1, NURSE2 6fb7e39b39a4a79a18d703863400dce0 (identical pairs); + the RUN_CUTSCENE.sh --test FORM (--cutscene-mode OPEN, corpus present) == the --cutscene boot md5 (7f09d18e...). input/anim always restored (finally). ALL PASS, exit 0.
+
+REGRESSIONS (all re-run after the change, PASS): tools/tests/cutscene_mode_test.py (the W95-P4b mode boot byte-identity + the negative no-op); tools/tests/dms_crosscheck.py (the 3-file --cutscene-dump sampling crosscheck, 73/1220/784 rows 0 mismatches — the embed serves the bytes, the port unchanged); tools/tests/rowanims_test.py (R3's 493/493 — the embed coexists with R3's animations[]/mapRow/rig nodes, byte-preserving); make warning-clean for sh1_dms.c (the one -Wformat-truncation fixed: the GLB label buffer 600->672).
+
+REMAINS (for the primary — none of them in R2's ownership):
+- --cutscene-mode's OWN name resolver (sh1_main.c:4835, W95-P4b's sh1_cutscene_name_resolve) probes DISK only; with input/anim hidden, `--cutscene-mode OPEN` degrades to the graceful no-op (the room renders without the cutscene; empirically md5 8790ddab... != 7f09d18e...). The fix is a sh1_main.c-side room-GLB embed probe at that ONE call site (sh1_dms.c already serves ANY raw path GLB-first — `--cutscene OPEN` boots the embed either way, which is why the test's hidden runs pass; the Tab browser's corpus listing (live_cutscene_scan_dir) is disk-only in the same class). package_release.sh's RUN_CUTSCENE.sh --test should switch its gate to this fix when landed.
+- The 3 not-yet-extracted drivers (HIDDEN1/KITCHEN1/LAST12) ride the single-rate fallback on BOTH sides (no compiled rows, empty GLB rows) — the W102 extraction wave owns them.
+- FONT16.TIM (the mapmsg atlas) + the XA voiceline files are still loose-file loads of their own waves (W99/P1) — outside the DMS room-half law (the DMS bytes + driver tables themselves have NO loose dependency).
+## W114-P1 — PLAYER VOICELINE FIRING + THE OTHER LIGH WINDOWS (agent P1_Agent_v83_PlayerVoicesLIGH, HEAD a9d474c; src/sh1_audio.c, src/sh1_playback_selfview.c, tools/tests/chara_voices_test.py)
+
+SCOPE: TASK-1 the 21-site voiceline firing audit (every SD_Call(Sfx_XaAudio*)/raw XA site of tools/chara_voice_table.json vs the decomp case blocks) + the runtime serial-XA/volume laws + audible-output evidence; TASK-2 the per-driver LIGH window table (the decomp sweep of every Dms_CharacterTransformGet(...,"LIGHT") site); TASK-3 the test battery.
+
+WHAT CHANGED (the working tree carried an in-flight W114-P1 draft; this session VERIFIED every line of it against the decomp, CORRECTED 3 windows + 2 citations, and completed the test surface):
+1. src/sh1_audio.c — (a) the SPEAKER-STAGING corpus scan (cs_xa_corpus_register/scan + the cs_xa_resolve pre-bind hook): the engine's own law is that the cutscene driver stages the SPEAKER hard-coded (func_800E9260(Chara_Incubator,1) at the 4696 site map7_s03_3.c:5968, func_800E9260(Chara_EndingCybil,5) at the 4698 site :7104, func_800E9260(Chara_BloodyIncubator,5) at the 4708 site :7330, Chara_Spawn(Chara_Cybil) at the 4108 site map0_s01_events.c:40) — NOT through the DMS roster, so LAST12/LAST3/LAST5/ENDAA/CAFE's speaker GLBs never auto-bound under the roster-only auto-actor law and 5 sites sat data-only ("most voicelines missing" family). A one-shot scan of glbs_chara (wav44-preferred) registers every corpus voiceline by sfxId; (b) SH1_AUDIO_MAX_XA 16 -> 32 (the corpus's 18 unique sfxIds; the W110 cap of 16 would drop lines once the scan registers them all); (c) the comment cleanup (no "/*" inside comments — the two -Wcomment warnings gone).
+2. src/sh1_playback_selfview.c — the per-driver LIGH WINDOW table (s_cutLightWins + cutlight_win_for + the inWin check in sh1_cutscene_light_tick + the FOGPOC_LIGHTTRACE transition trace). THE DECOMP SWEEP (re-done this session, 17 LIGHT sites across src/maps; 26 of 44 rip DMS files carry LIGH): NURSE2 {60,76} (map7_s01_2.c:449-455; row 77 restores :457-463; twin map7_s02_2.c:584-601); AQRM {217,259} (map4_s01_2.c:1013 Timer3=Q12(217), :1034/:1038 the 217->259 advance, the steps>=21 gate :1097-1103); PARK 3 phases (map6_s04_2.c) — CORRECTED this session: phase 2 is rows 21..95 (case 7's 81->95 advance :2072 rides the same `>= Q12(0.0f)` guard :2119 — the draft's {21,80} wrongly dropped rows 81..95, a 1.5 s un-lit gap) and phase 3 is {96,195} (the guard is the STRICT `> Q12(96.0f)` :2402-2424 — writes from row 96.0x, integer floor 96; the draft's {97,195} lost the first row); the 10 whole-timeline drivers (HIDDEN1 map7_s02_2.c:2064-2080, HALLWAY :2237-2249, DWSTWY map3_s02_2.c:376-387, AQSH1 map4_s01_2.c:650-667, HSPTL5 map4_s04_2.c:654-671, POOL1 map5_s02_2.c:832-851, GARAGE1 map5_s03_2.c:590-607, SIP map6_s01_2.c:580-602, AMUSE2/2B map6_s04_2.c:3204-3219, the finale chain's shared Map_CutsceneObjectsUpdate map7_s03_3.c:5187-5254 called at :5478/:5525 by func_800E3390 — LAST12/LAST3/LAST4/LAST5 whole-timeline); AMUSE1 CORRECTED to {0,INF} (the guard is the STRICT `> Q12(0.0f)` map6_s04_2.c:2700-2715 — writes from row 0.0x; the draft's {1,INF} lost the whole first row); the 8 never-arm files (NURSE1, KITCHEN1, LOOKAR, ENDAA, ENDBA, ENDBB, ENDAB, ENDC — their drivers write only lightIntensity constants, e.g. LOOKAR's func_800E558C map6_s04_2.c:3254+, KITCHEN1's func_800DD2D4; the END* drivers never call the shared updater — its only callers are func_800E3390 + the 4 one-line wrappers at map7_s03_3.c:5561/5591/5640/5663).
+3. tools/tests/chara_voices_test.py — the FIRING MATRIX (9 DMS-bearing sites assert the fire line at the engine's own row: CAFE 4108@159.5, KITCHEN1 4731@96, NURSE1 4664@97, NURSE2 4662@101.3, LAST12 4696@207, LAST3 4702@281, LAST4 4692@25, LAST5 4698@69, ENDAA 4708@69) + the 4753 bind-only verdict + the 7 state-machine sites' registration census + the 4658 data-only row + the serial-input peak law (the A/B delta peak = the payload's own peak * 84/128 EXACTLY) + the LIGH WINDOWS (NURSE2 3 rows: ~50 no / ~65 armed / ~82 exited-at-77; KITCHEN1 + NURSE1 never; LAST5 + HIDDEN1 whole; NEW this session: AMUSE1 @row ~0.33 armed (the strict->0 integer-floor law), AQRM @row ~15 NOT armed (its window is 217..259 — the old whole-window default wrongly armed it), PARK @row ~15 armed (phase 1)).
+
+THE FIRING MATRIX (21 sites, all audited against the decomp case blocks):
+- FIRES (9): CAFE 4108 (map0_s01_events.c:303-305, case 22 at the case-21 clamp 159), KITCHEN1 4731 (map7_s02_2.c:1550-1556, the player anim-time >96 gate), NURSE1 4664 (map7_s01_2.c:321-326, case 15 at the case-14 clamp 97), NURSE2 4662 (map7_s01_2.c:479-485, case 10), LAST12 4696 (map7_s03_3.c:5967-5969, case 16), LAST3 4702 (:6303-6315, case 30), LAST4 4692 (:6641-6649, case 3), LAST5 4698 (:7101-7104, case 0 sets timer Q12(69) + fires), ENDAA 4708 (:7326-7332, case 6). The five finale/CAFE payloads bind through the corpus scan (the speaker is staged hard-coded, not via the roster).
+- BIND-ONLY (1): LAST4's 4753 (map7_s03_3.c:6878, func_800E62CC case 36) — the payload resolves but the emitted at=976 row lies past the PoC's LAST4 schedule (the chain-continuation rows are attributed to the ENDAA key by the ripper's table).
+- REGISTERED-ONLY (7, no DMS exists — the engine fires them inside SysWork state machines the PoC does not port): 4149/4150/4152 (map1_s02.c:706/:800/:938), 4661 (map6_s02_2.c:691), 4665 (map7_s01_2.c:2244), 4699 (map7_s02_2.c:957), 4731's player-death twin (player_control.c:2374).
+- DATA-ONLY (1): 4658 (the UFO credits song, map6_s02_2.c:773 — HERO.glb carries the row but no payload; the ripper's one unpayloaded line).
+
+RUNTIME LAWS VERIFIED (not trusted from comments):
+- SERIAL-XA: the runtime mixer mix_frame_at (sh1_audio.c:1631-1643) sums the wav44 payload straight into the wide accumulator per output frame — no Gaussian interpolator, no ADSR, exactly swanstation spu.cpp:1699-1707 (the CD frame -> ApplyVolume -> left_sum += ). ALL THREE output paths (the SDL queue :1967, waveOut :1847, the dump :2061) route through the one mixer. The A/B delta test proves the gain: measured peak 21503 vs predicted 21503.3 (payload mono peak 32767 * 84/128) — an interpolator route would be ~17 percent low.
+- VOLUME: the &0xFFF-domain switch (sh1_audio.c:1202-1213) = sd_call.c:830/:868-898 verbatim (723/725->50, 724->40, the 53/56/596..657 family -> Sd_SeVolumeGet(84) = Q7_MULT(84,127) = 83, sd_call.c:315/:1175-1178; default 84). The CAFE audible evidence: the line fires at row 159.5 (wall 42.4 s under CAFE's mixed rate schedule — case 14's rate 3 at map0_s01_events.c:270) and the dump's loudest 0.1 s window peaks 21615 = the payload's 19888 + the ambience bed on top.
+- TIMING SKEWS FOUND (rip-side data, NOT player bugs — the events[] `at` values live in the room GLBs/download evidence, outside this ownership): NURSE2 4662 emitted at=101.3 vs the engine ~104 (map7_s01_2.c:479-481: the case-9 Event_WaitTimer(Q12(0.3f)) is 0.3 SECONDS = +3 rows at 10 rows/s past the 101 clamp — the evidence pass added it as 0.3 rows); LAST3 4702 emitted 281 vs engine ~313 (map7_s03_3.c:6304-6314: case 27 advances 281->313 THEN case 30 fires — the evidence recorded the advance start); LAST4 4692 emitted 25 vs engine 24 (:6633-6647, the case-1 clamp end held through case 2's 0.3 s wait); ENDAA 4708 emitted 69 vs engine 68 (:7323-7330, the case-5 clamp end); CAFE 4108 emitted 159.5 vs engine 159 (the +0.5 half-row convention). Biggest: LAST3's 3.2 s early fire. The ripper agent should re-derive these five `at` rows from the case blocks.
+
+VERIFICATION (all from the PoC root, the rebuilt binary):
+- make: BUILD OK, ZERO new warnings (the two -Wcomment warnings in my files fixed; sh1_dms.c:412 -Wformat-truncation is R2's in-flight file, reported not touched).
+- python3 tools/tests/chara_voices_test.py: ALL PASS (every section incl. the 10 LIGH assertions).
+- python3 tools/tests/adsr_test.py: ALL PASS. python3 tools/tests/bgm_layer_test.py: ALL PASS. python3 tools/tests/cutscene_mode_test.py: ALL PASS. python3 tools/tests/dms_glb_test.py: ALL PASS (md5 pairs OPEN/CAFE/NURSE2 unchanged).
+- CAFE audible evidence: ./fog_poc --glb glbs_all/THR0006.glb --cutscene CAFE --audio-dump X --audio-seconds 45 -> "[audio] cutscene XA sfxId 4108 fires at t=159.5 (3.25 s line, gain 0.656)"; the loudest 0.1 s window at 42.40 s peaks 21615 (the payload's own 19888 + the bed).
+- FOGPOC_LIGHTTRACE smoke boots: AQRM t=1.5 no [light] line (un-armed, correct); PARK t=1.5 armed row 0; AMUSE1 t=0.05 armed row 0 (the {0,INF} correction — the old {1,INF} stayed dark for the whole first row).
+
+REMAINS (for the primary / other agents):
+- The rip-side `at` skews above (NURSE2/LAST3/LAST4/ENDAA/CAFE) — the events[] rows need re-derivation from the decomp case blocks (the evidence pass treated WaitTimer seconds as rows and advance-window starts as fire rows).
+- R2's emitted driver tables carry only phase 1 for the multi-phase files: PARK (rows 0..19 of the engine's 0..195 — phases 2/3 are separate drivers in room_cutscene_table.json with their own continuation rows; gen_cutscene_drivers.py collapses to the first), AQRM (0..93 of 0..259). My corrected window rows 21..95/96..195 and 217..259 are law-correct but INERT until the continuation phases land in the tables.
+- 4658's payload embed (the 173.4 s UFO credits song) is the ripper's one data-only line.
+- tools/tests/audio_corpus_audit.py now FAILs BIN-DRIFT vs tools/tests/audio_corpus_pre_refresh_md5.json — that is R3's in-flight glbs_all row-animations rewrite (expected; the snapshot needs a refresh by the corpus owner, not an audio regression).
+
+
+## W114-R1 — rip-root mode + the CI GLB factory (agent R1_Agent_k29_RipRootCIFactory)
+
+WHAT CHANGED (the working tree carried the prior attempt's in-flight draft; this session VERIFIED every claim against the decomp + the live CDN, fixed 2 factory-fatal bugs, and completed the local proof):
+1. tools/ipd2gltf.py — RIP-ROOT MODE (W114-R1): --input at the DEFAULT GAME RIP DIRECTORY (disc layout) works directly; the pre-existing W104-f descent (BG/), W95 sibling roots (SND/ + TIM/) now joined by the _rip_root_census(): a per-dir enumeration of the staged rip against the decomp file table — g_FilePaths src/main/file_info.c:25-43, g_FileExts :45-61, g_FileXaLoc :63-76, FS_FILE_COUNT 2074 include/main/file_info.h:25, table include/main/file_table.USA.inc:1 ("Generated from SLUS-00707 (NTAC 1.1)"). Every per-dir count in RIP_DISC_DIRS re-derived this session from the table itself (awk) AND from the live CDN listings: 1ST 14 (10 TIM+2 VAB+2 BIN), ANIM 157 rows = 152 files (113 ANM rows, 5 ZERO-SIZE slots: HB_M1S04/M2S03/M4S00/M4S06/M6S05 at table rows 67/73/82/88/98 -> 108 ANM + 44 DMS), BG 1200 (493 IPD + 694 TIM + 11 PLM + 2 BIN — the CDN listing counts EXACTLY 493/694/11/2), CHARA 95 (49 ILM + 46 TIM), ITEM 127, SND 130 (90 VAB + 40 KDT), TIM 207, VIN 49, XA 30. INFORMATIONAL ONLY by design (a partial rip is legal input; the hard 493/43 gates live in CI); the census rides the JSON report key "rip_root_census". The task brief's "ANIM 81" is STALE — the CDN carries the full 152.
+2. tools/stage_game_rip.sh (new) — the CDN stager: listing-parse manifest (suffix-complete B/K/M/G regex; the naive [KMGT] regex would drop plain-B rows), parallel curl xargs -P16, retry x3, size>0 verified per manifest entry, LOUD abort with the full missing list (exit 1 — both failure paths locally exercised: bad dir -> "cannot fetch the CDN listing", exit 1). END-TO-END PROOF: staged the whole ANIM dir from the live CDN — 152/152 files, 5.5MB.
+3. .github/workflows/poc.yml — the glb-factory job (needs: [bump, build-linux]): stage decomp (pinned ae9ba34) -> stage_game_rip.sh (full rip) -> DRIFT AUDIT (tracked input/ vs the staged disc, sha256 by filename, fatal on drift) -> ipd2gltf.py rip-root --audio all (4-way shard, 493 gate) -> ilm2gltf adapter (cp HB*.ANM into input/anim) -> ilm2gltf --all-chara (43 gate) -> glb_rowanims_embed.py + glb_dms_embed.py -> HARD VALIDATION (493 rooms with SH1X.audio+cameras+env + animations[]; 43 charas with chara.voices + animations[]; HERO mapAnims==51 — see below) -> rowanims regression gate -> engine build -> package_release.sh GLB_FACTORY_OUT (linux + win zips from the FRESH payload) -> one-click self-tests -> sh1-glbs-full-<tag>.zip (the twins' CONTRACT name) as a release asset. TWO FATAL BUGS FIXED this session: (a) the job's if lacked always() — a TAG push skips bump (main-only if), and GitHub skips dependents of a SKIPPED job unless if carries always() — every manual/backfill tag would have shipped NO glbs zip; now `always() && !cancelled() && needs.build-linux.result == 'success' && (...)`; (b) ilm2gltf does NOT create --outdir (locally verified FileNotFoundError) — mkdir -p out/glbs_chara added. The old build-linux packaging moved here (one asset, one producer); build-windows keeps the PR zig cross-compile + tarball; windows-bat-test now chains bump -> build-linux -> glb-factory (needs [bump, glb-factory]).
+4. tools/package_release.sh — GLB_FACTORY_OUT env (default: tracked files, back-compat): every glbs_all/glbs_chara reference resolves through GLB_ALL_SRC/GLB_CHARA_SRC; guards are LOUD (missing glbs_all/ fatal; a missing demo room fatal — verified locally: "factory payload missing SU0203.glb"); the 5 demo rooms, the chara corpus, THRFF03, the cutscene map + neighbor ring all resolve factory-first, tracked-fallback.
+5. HERO mapAnims==51, NOT the task's 52: the tracked HERO.glb embeds a PHANTOM HB_WEP54.ANM — a 145-byte CDN error-JSON blob (b64-decoded from the GLB: {"error":"Failed to get temporary link...) — not a disc file (the file enum lists WEP1/2/3/4/51/52/53/6/8/9/AL only, file_enum.USA.inc:105-117). Disc-true: 40 nonzero HB_M* + MTS00 + MXS00 + 3 HBM specials + HB_DUMMY + 7 WEP = 51; the CDN ANIM listing carries exactly those (no WEP54). The CI gate asserts 51 + zero-size-entry check so the phantom can never return.
+
+LOCAL PROOF (3 rooms + 2 chara from the CDN, 9.8MB mini-rip):
+- rip-root: "rip root detected: the IPD input is /tmp/sh1_rip/BG"; census logged (BG 205/1200 etc., absent dirs listed, partial rip LEGAL); APU0000/THRF9FD/HP0003 all SH1X.audio+cameras+env, 0 validation errors, textures resolved FROM THE RIP (exact_filename hits in the rip's BG/), BG_ETC.TIM resolved from rip TIM/ (27 billboards, 247 quads), KDT bgm events after staging B/I/C2.KDT.
+- Structural vs tracked: fresh carries rig nodes (MAP*_rig_*), tracked carries the post-processors' animations[] — after running glb_rowanims_embed.py locally the fresh GLBs carry animations[] and rowanims_test.py PASSES 3/3 (24 animations, kf samples bit-exact); per-room animation counts match the tracked exactly (APU 2, HP 5, THR 17).
+- glb_dms_embed.py on the subset: graceful skip (rooms missing -> degradation contract), exit 0.
+- AR.glb converted from the CDN rip is BYTE-IDENTICAL to the tracked AR.glb (md5 7c8069f7daf7b3da4501ad6113d5104b) — CDN bytes == tracked input == converter output. HERO.glb: mapAnims 51 vs tracked 52 (the phantom), voices 6/6, animations 26/26, nodes/meshes/skins identical.
+- tools/tests/ripper_dir_contract_test.py: PASS 15/15 (room-dir + rip-root back-compat intact). Workflow YAML parses (6 jobs).
+
+ILM2GLTF / POST-PROCESSOR CLI FINDINGS (for the primary):
+- ilm2gltf.py --all-chara <rip> walks the rip recursively per CHARA_FILE_INFOS trio — works standalone. Three gaps: (1) _load_map_anm_embed() (ilm2gltf.py:1506-1521) reads HB_* map ANMs from REPO-RELATIVE input/anim, not the rip root — the factory bridges with the cp adapter; making ilm2gltf rip-root-aware kills the adapter. (2) --outdir is not created (the workflow now mkdir -p's). (3) the map-ANM roster (ilm2gltf.py:1514-1517) lists HB_WEP54 (phantom) and OMITS the real disc files HB_WEP6/8/9/WEPAL — fixing the roster moves HERO mapAnims to 55 and the CI gate with it.
+- glb_rowanims_embed.py: positional GLB(s)/dir + --hero/--base/--anim-dir/--decomp/--write/--rooms/--json-out — the factory invocation verified locally. glb_dms_embed.py: no argparse; --dry-run/--rooms/--glb-dir (ROOT-relative join, absolute passes); DMS bytes from repo input/anim (drift-audited vs the disc in CI).
+
+REMAINS/RISKS:
+- THE FACTORY DEPENDS ON UNTRACKED FILES — tools/stage_game_rip.sh, tools/glb_rowanims_embed.py, tools/glb_dms_embed.py, tools/tests/rowanims_test.py MUST be committed by the primary before the next main push or the CI checkout will not carry them and glb-factory dies at the first reference (I am forbidden to commit).
+- The drift audit is fatal-on-difference: if ANY tracked rip-native input/ file drifted from the disc, the first CI run fails there (intended; no local full-rip verification possible under the 40MB budget).
+- Factory runtime: 493 rooms 4-way sharded + 43 charas + post-processors inside a 180-min timeout — plausible but not yet measured at full scale; the runner disk (rip ~1.1G + out/ + zips) has headroom, rip+decomp freed before zipping.
+- The DMS embedder reads input/anim (tracked bytes, drift-audited) rather than the staged rip — byte-identical by the audit's own law, but a future --rip mode would be cleaner.
+
+## W114 — THE COMPLETION RECORD (primary-agent integration, all gates re-run at the final head)
+
+THE FLEET (8/8 returned, all primary-verified):
+- R3: glbs_all 493/493 rewritten — EVERY per-map status ROW as a STANDARD glTF animations[] entry (8,679 animations / 164,901 channels / 3,554,540 kf samples decoded bit-exact vs the header tables + ANM bytes; rowanims_test 493/493 PASS; +105.93 MB; mapRow extras = the verbatim row metadata — EXTRAs NEVER carry animation samples, the owner's law).
+- R2: the DMS bytes + driver tables INTO the room GLBs (28 rooms / 44 cutscene nodes; SH1X.cutscenes.<NAME>.{dmsBytes,dmsSize,dmsSha256,driver}); sh1_dms_load is GLB-FIRST (loose file fallback); dms_glb_test: hidden-corpus boots md5-IDENTICAL (OPEN=7f09d18e…, CAFE=ac5b9a15…, NURSE2=6fb7e39b…).
+- R1: THE GLB FACTORY — poc.yml 'glb-factory' job (needs bump+build-linux): stage_game_rip.sh (CDN full-rip staging, xargs -P16, retry x3, size>0, loud abort) → rip-root conversion (--audio all, 4 shards) → ilm2gltf --all-chara → rowanims+dms post-processors → HARD VALIDATION → sh1-glbs-full-<tag>.zip RELEASE ASSET (the twins' CI contract name) + GLB_FACTORY_OUT in package_release.sh (the one-click zip's GLBs = CI-BUILT FROM ORIGINALS). ipd2gltf.py rip-root mode; local proof: AR.glb md5 byte-identical to tracked.
+- P1: the voiceline FIRING matrix — 9 sites fire (incl. the finale/CAFE five via the new cs_xa corpus scan); 7 registered-only (phone/UFO/ghost-child — no DMS, state machines unported); 1 bind-only (at=976 past schedule); 1 data-only (4658). THE LIGH WINDOW TABLE (s_cutLightWins) — 18 windowed + 8 never-arm, 3 draft windows CORRECTED to the guards' verbatim bounds (PARK {21,80}->{21,95}, {97,195}->{96,195}, AMUSE1 {1,INF}->{0,INF}); chara_voices_test 77 checks ALL PASS.
+- T1 lively + T2 wallpaper: the W113 core carried into BOTH twin engines (sh1_anm.c + map_infos tables + LIGH window + GLB-first reads, md5-verified vs PoC; lively: OPEN t=9 byte-identical, CAFE t=10 no-crash, NURSE2 lit; wallpaper: unity-TU BUILD OK, anim_suite 25/25, CAFE GLB-only rc=0) + the FACTORY FEED in both twins' CI (secrets.POC_PAT, graceful skip, sh1-glbs-full-*.zip pull, overwrite-only asset refresh).
+- AU1: camera verbatim PASS re-proven (43 tables/2355 records/0 mismatches + 6 hand-checked FIX_ANGs); THE RENDERER GAP MATRIX — ALL 8 items IMPLEMENTED with PoC:line == decomp/swanstation:line (GTE fixed-point + UNR saturation, no-near-clip stretch, billboards + anchor OT bucketing, fog G4, 1024x512 limits, 480i, CLUT/4-8bpp/tex-win, particle top-left/dither/no-depth); 8 fresh photos VLM'd OK; the two runtime traps found (default-camdat black void; 480i weave unreachable in stills) — BOTH FIXED by the primary (below).
+- AU2: ambient census — 493/493 SH1X.audio; 52 beds (PS1-CLOSE: vagBytes raw VAG-ADPCM byte-exact + decoded wav + replay metadata, all law-verified); 258-room/16-overlay ambient GAP LIST filed for the next ripper wave; ALL-PLAYERS matrix (PoC all-YES; wallpaper/lively assets STALE — the factory feed fixes; camtrack bed+bgm YES, chara.voices NOT read); 'most voicelines missing' ROOT CAUSE = the twins' shipped pre-W110 GLBs (lively 0/18, wallpaper 9/18) — the factory + feed resolves it; NO mixing bug (mix law == spu.cpp:1726, no clipping).
+
+THE PRIMARY'S OWN PASSES (this entry):
+1. HERO.glb REGENERATED with the FIXED WEP roster (the phantom HB_WEP54.ANM CDN-error blob OUT; the real HB_WEP6/8/9/AL IN): mapAnims 52->55 (the disc-true count: 38 live HB_M + MTS00 + MXS00 + 3 HBM specials + DUMMY + 11 WEP); BIN chunk byte-identical; all 6 voicelines wav44 byte-identical; the 3 HBM specials extracted from the embed into tracked input/anim (CDN lacks them; sha-exact). ilm2gltf.py roster + poc.yml gate 51->55 (R1's 51 was wrong — the intersection math is the proof).
+2. The --cutscene-mode GLB fallback (sh1_dms_glb_has + the resolver's embed probe — R2's REMAIN): --cutscene-mode OPEN with the corpus HIDDEN now serves from the ROOM GLB (verified: 'served from the ROOM GLB embed', render mean 60.4).
+3. THE AU1 TRAP 1: the auto-camdat black-void — WARNING + auto-fixcam (the room's own camera 0) when the auto camdat flies the wrong world (HP00FF smoke: mean 43.9 / 14.3%>60 — was the black void; suppressed under cutscenes, no md5 drift).
+4. THE AU1 TRAP 2: interlace stills now write the DETERMINISTIC pair + weave (_odd + _even + _480i 320x448, message names them).
+5. Deleted the stray 0-byte '9' junk file.
+
+GATES AT THE FINAL HEAD: make 0 errors; chara_voices 77 PASS; adsr PASS; bgm_layer PASS; cutscene_mode PASS; dms_glb PASS (md5 pairs stable across ALL of today's edits); rowanims 493/493; camera verbatim PASS; audio_bed_corpus 0 problems; corpus_coverage 20/20; the W114 smokes (trap/interlace/glbmode) pixel-verified.
+
+THE LAW NOW STANDING: the CI FACTORY builds the GLBs from the ORIGINAL FILES on every release (v33.247+ carries sh1-glbs-full-<tag>.zip); the twins' CI pulls it (POC_PAT secret set by the primary); no more sandbox-prebuilt GLB shipping.
+REMAINS (W115 candidates): the rip-side 'at' skews (P1's events[] re-derivation); the 258-room ambient bed sweep (AU2's gap list); the 7 registered-only voicelines (state machines unported); the wallpaper twin's W112 drift; camtrack chara.voices read; the VAB-bytes embed law decision; the 480i realtime weave parity audit.

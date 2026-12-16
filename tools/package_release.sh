@@ -64,6 +64,30 @@ TMP="$OUT/pkg"
 rm -rf "$TMP"
 mkdir -p "$TMP/input"
 
+# ---- W114-R1: GLB_FACTORY_OUT — the CI GLB factory's fresh payload --------
+# THE USER LAW: "You need to make the github worker build the glbs into the
+# zip with the latest tools from the original files rather than just
+# inputting them in yourself!"  When the factory (poc.yml :: glb-factory)
+# runs this script, GLB_FACTORY_OUT points at the factory's out/ tree —
+# out/glbs_all (the 493 rooms, converted from the staged CDN rip by THIS
+# commit's tools/ipd2gltf.py) + out/glbs_chara (the 43 charas, converted by
+# THIS commit's tools/ilm2gltf.py).  Every $ROOT/glbs_all + $ROOT/glbs_chara
+# reference below resolves through GLB_ALL_SRC/GLB_CHARA_SRC so
+# the one-click zip's room/chara payload is the FRESH conversion, never a
+# prebuilt tracked file.  Default (env unset): the tracked glbs_all/ +
+# glbs_chara/ — local runs keep working exactly as before.
+GLB_ALL_SRC="$ROOT/glbs_all"
+GLB_CHARA_SRC="$ROOT/glbs_chara"
+if [ -n "${GLB_FACTORY_OUT:-}" ]; then
+    [ -d "$GLB_FACTORY_OUT/glbs_all" ] || {
+        echo "package_release.sh: GLB_FACTORY_OUT=$GLB_FACTORY_OUT has no glbs_all/ — the factory's room payload is missing" >&2; exit 1; }
+    [ -d "$GLB_FACTORY_OUT/glbs_chara" ] || {
+        echo "package_release.sh: GLB_FACTORY_OUT=$GLB_FACTORY_OUT has no glbs_chara/ — the factory's chara payload is missing" >&2; exit 1; }
+    GLB_ALL_SRC="$GLB_FACTORY_OUT/glbs_all"
+    GLB_CHARA_SRC="$GLB_FACTORY_OUT/glbs_chara"
+    echo "package_release.sh: GLB factory payload ACTIVE — rooms from $GLB_ALL_SRC, charas from $GLB_CHARA_SRC (fresh conversions from the staged game rip)"
+fi
+
 # W110: the .bat emission contract — CRLF line endings + ASCII-only text.
 # cmd.exe's batch parser is specified for CRLF-terminated lines; the zip's
 # .bat files were emitted LF-only (the cat > heredoc) with UTF-8 em dashes
@@ -164,16 +188,28 @@ PY
 
 # --- regenerate the GLBs from the repo's BASE files with the CURRENT
 # converter (deterministic emission; roundtrip-proven byte-identity to the
-# source IPDs). Working copies go to a scratch dir, never into input/. ---
+# source IPDs). Working copies go to a scratch dir, never into input/.
+# W114-R1: with GLB_FACTORY_OUT the FIVE DEMO ROOMS come from the factory's
+# fresh out/glbs_all (converted from the staged rip with the same CURRENT
+# converter) — the worker builds them, nothing prebuilt is reused. ---
 GLB_DIR="$OUT/glbs"
 rm -rf "$GLB_DIR"
 mkdir -p "$GLB_DIR"
-python3 "$ROOT/tools/ipd2gltf.py" --input "$ROOT/input" \
-    --output "$GLB_DIR" --rooms THRF9FD,HP0003,SU0203,DRU0100,SPU0401 >/dev/null
-for r in THRF9FD HP0003 SU0203 DRU0100 SPU0401; do
-    [ -f "$GLB_DIR/$r.glb" ] || {
-        echo "package_release.sh: converter produced no $r.glb" >&2; exit 1; }
-done
+if [ -n "${GLB_FACTORY_OUT:-}" ]; then
+    for r in THRF9FD HP0003 SU0203 DRU0100 SPU0401; do
+        [ -f "$GLB_ALL_SRC/$r.glb" ] || {
+            echo "package_release.sh: factory payload missing $r.glb (GLB_ALL_SRC=$GLB_ALL_SRC)" >&2; exit 1; }
+        install -m 644 "$GLB_ALL_SRC/$r.glb" "$GLB_DIR/"
+    done
+    echo "package_release.sh: the 5 demo rooms staged from the GLB factory payload"
+else
+    python3 "$ROOT/tools/ipd2gltf.py" --input "$ROOT/input" \
+        --output "$GLB_DIR" --rooms THRF9FD,HP0003,SU0203,DRU0100,SPU0401 >/dev/null
+    for r in THRF9FD HP0003 SU0203 DRU0100 SPU0401; do
+        [ -f "$GLB_DIR/$r.glb" ] || {
+            echo "package_release.sh: converter produced no $r.glb" >&2; exit 1; }
+    done
+fi
 
 # --- batteries: the three sample scenes (THR street + HP0003 hospital
 # + SU0203 nightmare-school fan room) ---
@@ -253,16 +289,19 @@ done
 # LOUDLY with intent, not as a bare "install: cannot stat
 # 'glbs_chara/*.glb'" under set -e (the same failure signature that hid
 # the W99-a breakage for five releases).
-ls "$ROOT"/glbs_chara/*.glb >/dev/null 2>&1 || {
+# W114-R1: the chara corpus stages from GLB_CHARA_SRC — the GLB factory's
+# fresh 43-chara conversion when GLB_FACTORY_OUT is set, the tracked
+# glbs_chara/ by default.
+ls "$GLB_CHARA_SRC"/*.glb >/dev/null 2>&1 || {
     echo "package_release.sh: glbs_chara/*.glb missing — the cutscene suite needs the 4 chara GLBs (the Z browser / Tab rows arm them)" >&2
     exit 1
 }
-install -m 644 "$ROOT"/glbs_chara/*.glb "$TMP/glbs_chara/"
-[ -f "$ROOT/glbs_all/THRFF03.glb" ] || [ -f "$ROOT/glbs/THRFF03.glb" ] || {
+install -m 644 "$GLB_CHARA_SRC"/*.glb "$TMP/glbs_chara/"
+[ -f "$GLB_ALL_SRC/THRFF03.glb" ] || [ -f "$ROOT/glbs/THRFF03.glb" ] || {
     echo "package_release.sh: THRFF03.glb (the OPENING's authored room) not found" >&2
     exit 1
 }
-THRFF03_SRC="$ROOT/glbs_all/THRFF03.glb"
+THRFF03_SRC="$GLB_ALL_SRC/THRFF03.glb"
 [ -f "$THRFF03_SRC" ] || THRFF03_SRC="$ROOT/glbs/THRFF03.glb"
 install -m 644 "$THRFF03_SRC" "$TMP/input/THRFF03.glb"
 
@@ -278,9 +317,9 @@ install -m 644 "$THRFF03_SRC" "$TMP/input/THRFF03.glb"
 # ends (stage: not copied + a note; run: the launcher lists the cutscene
 # as '(room GLB not in this package)' and skips it — NO error, NO crash). ---
 CUTSCENE_MAP="$TMP/cutscene_map.txt"
-if python3 - "$ROOT" > "$CUTSCENE_MAP" <<'PY'
+if python3 - "$ROOT" "$GLB_ALL_SRC" > "$CUTSCENE_MAP" <<'PY'
 import collections, json, math, os, struct, sys
-root = sys.argv[1]
+root, glb_all_src = sys.argv[1], sys.argv[2]
 anim = os.path.join(root, 'input', 'anim')
 try:
     cut = json.load(open(os.path.join(root, 'tools', 'room_cutscene_table.json')))
@@ -302,12 +341,12 @@ for ov, rows in cut.get('overlays', {}).items():
         if key.endswith('.DMS'):
             key = key[:-4]          # the map + launchers key on the bare name
         dms_ov.setdefault(key, ov)
-# the rooms that actually exist (the env census + any staged GLB corpus)
+# the rooms that actually exist (the env census + any staged GLB corpus;
+# W114-R1: glbs_all resolves through the factory payload first)
 real = set(env.keys())
-for d in ('glbs_all', 'glbs'):
-    p = os.path.join(root, d)
-    if os.path.isdir(p):
-        real |= {f[:-4] for f in os.listdir(p) if f.endswith('.glb')}
+for d in (glb_all_src, os.path.join(root, 'glbs')):
+    if os.path.isdir(d):
+        real |= {f[:-4] for f in os.listdir(d) if f.endswith('.glb')}
 for f in sorted(os.listdir(anim)):
     name = f.upper()
     if not name.endswith('.DMS'):
@@ -359,7 +398,16 @@ fi
 for room in $(sed -n 's/^\S* //p' "$CUTSCENE_MAP" | sort -u); do
     [ -n "$room" ] || continue
     [ -f "$TMP/input/$room.glb" ] && continue
-    if [ -f "$ROOT/glbs_all/$room.glb" ]; then
+    # W114-R1: GLB_ALL_SRC (the factory payload when GLB_FACTORY_OUT is
+    # set) is searched FIRST; the tracked glbs_all/ + glbs/ stay the
+    # fallback so the degradation contract never changes.
+    if [ -f "$GLB_ALL_SRC/$room.glb" ]; then
+        if [ "$room" = "THRFF03" ] || glb_has_drawable_meshes "$GLB_ALL_SRC/$room.glb"; then
+            install -m 644 "$GLB_ALL_SRC/$room.glb" "$TMP/input/"
+        else
+            echo "package_release.sh: $room.glb (a cutscene corpus authored room) has no drawable meshes — not staged; RUN_CUTSCENES lists its cutscene(s) as '(room GLB not in this package: $room)'" >&2
+        fi
+    elif [ -f "$ROOT/glbs_all/$room.glb" ]; then
         if [ "$room" = "THRFF03" ] || glb_has_drawable_meshes "$ROOT/glbs_all/$room.glb"; then
             install -m 644 "$ROOT/glbs_all/$room.glb" "$TMP/input/"
         else
@@ -383,9 +431,9 @@ done
 # the edge sees the continuation. A neighbor missing from glbs_all is a
 # guarded skip (the engine's own graceful no-op contract holds — a
 # missing neighbor file at run time renders nothing extra, no error).
-python3 - "$ROOT" "$TMP" <<'PY'
+python3 - "$ROOT" "$TMP" "$GLB_ALL_SRC" <<'PY'
 import json, os, shutil, struct, sys
-root, tmp = sys.argv[1], sys.argv[2]
+root, tmp, glb_all_src = sys.argv[1], sys.argv[2], sys.argv[3]
 def neighbors_of(path):
     try:
         with open(path, 'rb') as f:
@@ -406,11 +454,11 @@ seen, added = set(staged), 0
 # staging it would only bloat the zip). The fog hides a neighbor's own
 # far edge — the game's own streaming loads exactly this ring.
 for cur in sorted(staged):
-    for nb in neighbors_of(os.path.join(root, 'glbs_all', cur)):
+    for nb in neighbors_of(os.path.join(glb_all_src, cur)):
         if nb in seen or not nb.endswith('.glb'):
             continue
         seen.add(nb)
-        src = os.path.join(root, 'glbs_all', nb)
+        src = os.path.join(glb_all_src, nb)
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(tmp, 'input', nb))
             os.chmod(os.path.join(tmp, 'input', nb), 0o644)
@@ -433,13 +481,13 @@ anim_added = 0
 if os.path.isdir(os.path.join(tmp, 'glbs_anim')):
     for cur in sorted(f for f in os.listdir(os.path.join(tmp, 'glbs_anim'))
                       if f.endswith('.glb')):
-        for nb in neighbors_of(os.path.join(root, 'glbs_all', cur)):
+        for nb in neighbors_of(os.path.join(glb_all_src, cur)):
             if not nb.endswith('.glb'):
                 continue
             dst = os.path.join(tmp, 'glbs_anim', nb)
             if os.path.isfile(dst):
                 continue
-            srcf = os.path.join(root, 'glbs_all', nb)
+            srcf = os.path.join(glb_all_src, nb)
             if os.path.isfile(srcf):
                 shutil.copy2(srcf, dst)
                 os.chmod(dst, 0o644)

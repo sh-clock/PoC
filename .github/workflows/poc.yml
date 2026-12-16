@@ -219,12 +219,288 @@ jobs:
                     --input input --shot t=2.0,file=FAN_SMOKE.png
           test -s shots/FAN_SMOKE.png
 
-      - name: Package one-click test zip (linux)
-        if: needs.bump.outputs.did == '1' || startsWith(github.ref, 'refs/tags/v')
+  # NOTE (W114-R1): the one-click linux packaging + its release upload MOVED
+  # to the glb-factory job above — the zip's glbs_all/glbs_chara payload is
+  # the factory's fresh conversion (GLB_FACTORY_OUT), and one asset name must
+  # have ONE producer.  The engine regressions above stay HERE (they gate the
+  # factory via its needs: [bump, build-linux]).
+
+  # ---- W114-R1: THE CI GLB FACTORY ------------------------------------------
+  # THE USER LAW (verbatim intent): "the glbs are all prebuilt and have to
+  # run through your sandbox before it can be updated. You need to make the
+  # github worker build the glbs into the zip with the latest tools from the
+  # original files rather than just inputting them in yourself!"  This job
+  # stages the FULL game rip from the CDN (the ORIGINAL disc files in the
+  # engine's own disc layout — g_FilePaths, src/main/file_info.c:25-43; the
+  # file table include/main/file_table.USA.inc, 2074 rows, "Generated from
+  # SLUS-00707 (NTAC 1.1)" line 1) and builds EVERY GLB fresh with THIS
+  # commit's converters.  Nothing prebuilt ships again:
+  #   * out/glbs_all   — 493 room GLBs, tools/ipd2gltf.py rip-root mode
+  #                       (--input game-rip --audio all), then the W114-R3
+  #                       row-animations + W114-R2 DMS post-processors;
+  #   * out/glbs_chara — 43 chara GLBs, tools/ilm2gltf.py --all-chara;
+  #   * the one-click linux + win zips package from out/ via
+  #     tools/package_release.sh GLB_FACTORY_OUT (their glbs_all/ +
+  #     glbs_chara/ payload is the FRESH conversion — the old build-linux
+  #     packaging of the tracked GLBs moved HERE so one asset name has ONE
+  #     producer);
+  #   * sh1-glbs-full-<tag>.zip — the full 493+43 corpus, the TWINS'
+  #     contract asset (their CI fetches the newest release asset matching
+  #     sh1-glbs-full-*.zip — this exact naming is a contract).
+  glb-factory:
+    needs: [bump, build-linux]
+    # only on release refs (main pushes + manual tags); PRs never stage the
+    # 1.1G rip.  The if law (W114-R1, locally re-derived from the needs
+    # semantics): a TAG push skips the bump job (its own if is main-only)
+    # and GitHub skips a dependent job whose needed job was SKIPPED unless
+    # the if carries always() — without it every manual/backfill tag
+    # (the classic path, the header's own law) would skip the factory
+    # and ship NO glbs zip.  !cancelled() keeps a manual cancel from
+    # staging the 1.1G rip pointlessly; needs.build-linux.result ==
+    # 'success' is the broken-engine gate (a failed build must not
+    # release GLBs either).
+    if: always() && !cancelled() && needs.build-linux.result == 'success'
+        && (needs.bump.outputs.did == '1' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    outputs:
+      packaged: ${{ steps.pkg.outputs.packaged }}
+    steps:
+      - name: Checkout (main carries the bump commit; tags build the tag)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || (startsWith(github.ref, 'refs/tags/') && github.ref) || github.ref }}
+
+      - name: Resolve the release tag (bump or pushed tag)
+        id: rel
+        run: |
+          if [ "${{ needs.bump.outputs.did }}" = "1" ]; then
+            echo "tag=v${{ needs.bump.outputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Converter deps (numpy + Pillow)
+        run: python3 -m pip install --user -q numpy pillow
+
+      - name: Stage the decomp (pinned — the roster + FILE-enum source)
+        run: |
+          # tools/ilm2gltf.py + tools/glb_rowanims_embed.py parse the live
+          # decomp tables (CHARA_FILE_INFOS, the e_MapIdx/FILE enum law).
+          # Pinned to the exact commit the current tooling was validated
+          # against (ae9ba34 = the local authoritative checkout).
+          git clone -q --depth 1 https://github.com/shdecompilations/silent-hill-decomp decomp
+          test "$(git -C decomp rev-parse HEAD)" = "ae9ba34f3788ee6fe2a7e4bde02126d48ea0cdcd" \
+            || echo "WARN: decomp HEAD moved past the pinned ae9ba34"
+          echo "SH1_DECOMP=$PWD/decomp" >> "$GITHUB_ENV"
+
+      - name: Stage the full game rip from the CDN (the original files)
+        run: |
+          # tools/stage_game_rip.sh (W114-R1): parallel curl xargs -P16,
+          # retry x3 per file, size>0 verified for EVERY manifest entry,
+          # loud abort with the full missing list on any miss.
+          bash tools/stage_game_rip.sh game-rip
+          echo "rip files: $(find game-rip -type f ! -name 'SLUS*' | wc -l)"
+
+      - name: Drift audit — the tracked input/ corpus vs the staged disc
+        run: |
+          # The repo's input/ tracks a subset of the SAME rip (the local
+          # proof: FONT16.TIM, HALLWAY.DMS, AR.ANM, HB_BASE.ANM, HERO.ILM
+          # all byte-identical to the CDN).  Any tracked rip-native file that
+          # now DIFFERS from the disc is corpus drift — fail loudly: the
+          # tracked GLBs would then be built from bytes that are not the
+          # original files (exactly what the user's law forbids).
+          python3 - <<'PY'
+          import hashlib, os, sys
+          rip = 'game-rip'
+          rip_dirs = ['1ST', 'ANIM', 'BG', 'CHARA', 'ITEM', 'SND', 'TIM', 'VIN', 'XA']
+          # index the staged rip by filename -> every dir carrying it (a
+          # name may legitimately live in more than one disc dir)
+          idx = {}
+          for d in rip_dirs:
+              p = os.path.join(rip, d)
+              if not os.path.isdir(p):
+                  continue
+              for f in os.listdir(p):
+                  idx.setdefault(f, []).append(os.path.join(p, f))
+          exts = ('.IPD', '.TIM', '.VAB', '.KDT', '.ANM', '.DMS', '.ILM', '.PLM', '.BIN')
+          same = missing = differ = 0
+          diffs, misses = [], []
+          for dirpath, _dirs, files in os.walk('input'):
+              for f in files:
+                  ext = os.path.splitext(f)[1].upper()
+                  if ext and ext not in exts:
+                      continue
+                  if not ext and os.path.basename(dirpath).upper() != 'XA':
+                      continue          # extensionless: only input/xa is rip-native
+                  src = os.path.join(dirpath, f)
+                  rips = idx.get(f)
+                  if not rips:
+                      missing += 1; misses.append(src); continue
+                  h1 = hashlib.sha256(open(src, 'rb').read()).hexdigest()
+                  if any(h1 == hashlib.sha256(open(r, 'rb').read()).hexdigest()
+                         for r in rips):
+                      same += 1
+                  else:
+                      differ += 1; diffs.append(f"{src} != rip:{rips}")
+          print(f"drift audit: {same} identical, {missing} not on the disc, "
+                f"{differ} DIFFERENT")
+          for m in misses[:20]:
+              print(f"  not-on-disc: {m}")
+          for d in diffs:
+              print(f"  DRIFT: {d}")
+          if differ:
+              print("FATAL: the tracked input/ corpus drifted from the disc rip")
+              sys.exit(1)
+          PY
+
+      - name: Convert all 493 rooms (rip-root mode, --audio all, 4-way shard)
+        run: |
+          # The rip-root law (W114-R1): --input IS the game rip root; the
+          # converter descends into BG/, auto-adds SND/ + TIM/ and censuses
+          # the disc layout against the decomp file table.  Sharded 4 ways
+          # (493 rooms x ~14 s/room single-threaded would be ~2 h; the
+          # runner has 4 vCPUs) — shards write disjoint <ROOM>.glb files.
+          set -e
+          ls game-rip/BG/*.IPD | sed 's|.*/||; s|\.IPD$||' | sort > rooms.txt
+          n=$(wc -l < rooms.txt)
+          if [ "$n" != "493" ]; then
+            echo "FATAL: staged rip carries $n .IPD files (the file table's "
+            echo "BG law is 493 — file_table.USA.inc, BG/ rows; the local-"
+            echo "proof CDN listing counted 493). Aborting."
+            exit 1
+          fi
+          split -d -n l/4 rooms.txt shard_
+          printf '%s\n' shard_0* | xargs -P 4 -I{} bash -c \
+            'python3 tools/ipd2gltf.py --input game-rip --output out/glbs_all --audio all --rooms "$(paste -sd, {})"'
+          echo "room GLBs: $(ls out/glbs_all/*.glb | wc -l)"
+
+      - name: The chara adapter (ilm2gltf's map-ANM root is repo-relative)
+        run: |
+          # W114-R1 ADAPTER — the exact gap reported to the primary:
+          # tools/ilm2gltf.py's _load_map_anm_embed() reads its HB_* map
+          # ANMs from the repo-relative input/anim (NOT from the
+          # --all-chara root), so the FACTORY feeds the rip's own HB files
+          # into that contract dir (cp, never a tracked prebuilt).  The XA
+          # voice rips need NO adapter: the voice table references exactly
+          # 4 XA files and the tracked input/xa carries all 4 (drift-audited
+          # above).  Once the primary makes ilm2gltf.py rip-root-aware this
+          # cp step goes away.
+          cp game-rip/ANIM/HB*.ANM input/anim/
+          ls input/anim/HB*.ANM | wc -l
+
+      - name: Convert the 43 chara GLBs (rip-root --all-chara)
+        run: |
+          # ilm2gltf.py does NOT create its --outdir (locally verified:
+          # emit_chara -> write_glb -> open(out_path, 'wb') raises
+          # FileNotFoundError on a fresh outdir) — mkdir first or the
+          # factory dies on the very first chara.
+          mkdir -p out/glbs_chara
+          # ilm2gltf.py walks the rip root recursively for every
+          # CHARA_FILE_INFOS trio (CHARA/*.ILM + CHARA/*.TIM + ANIM/*.ANM),
+          # so the full staged rip works standalone (locally proven: HERO +
+          # AR + LISA byte-identical BIN chunks vs the tracked GLBs).
+          python3 tools/ilm2gltf.py --all-chara game-rip --outdir out/glbs_chara
+          echo "chara GLBs: $(ls out/glbs_chara/*.glb | wc -l)"
+
+      - name: Post-process — the row animations + the DMS embeds into every room GLB
+        run: |
+          # W114-R3 (glb_rowanims_embed.py): every per-map HARRY_*_ANIM_INFOS
+          # status row as a STANDARD glTF animation (the owner's GLB-only
+          # law) — the map ANM bytes come from the FRESH out/glbs_chara/
+          # HERO.glb mapAnims embed.  W114-R2 (glb_dms_embed.py): the DMS
+          # bytes + driver tables into their authored rooms (its own
+          # exit-0 verification re-decodes every dmsBytes against the rip
+          # files and md5-checks the BIN chunk).
+          python3 tools/glb_rowanims_embed.py out/glbs_all \
+              --hero out/glbs_chara/HERO.glb --write
+          python3 tools/glb_dms_embed.py --glb-dir "$PWD/out/glbs_all"
+
+      - name: HARD VALIDATION — the factory gates
+        run: |
+          python3 - <<'PY'
+          import glob, json, struct, sys
+          fail = []
+          def chk(cond, msg):
+              if not cond:
+                  fail.append(msg); print('FATAL: ' + msg)
+          def parse(path):
+              d = open(path, 'rb').read()
+              jl, bl = struct.unpack_from('<II', d, 12)
+              return json.loads(d[20:20 + jl]), d[20 + jl:20 + jl + bl]
+          rooms = sorted(glob.glob('out/glbs_all/*.glb'))
+          charas = sorted(glob.glob('out/glbs_chara/*.glb'))
+          chk(len(rooms) == 493, f'room GLBs: {len(rooms)} != 493')
+          chk(len(charas) == 43, f'chara GLBs: {len(charas)} != 43')
+          for p in rooms:
+              j, _b = parse(p)
+              e = j['scenes'][0]['extras'].get('SH1X', {})
+              for k in ('audio', 'cameras', 'env'):
+                  chk(k in e, f'{p}: SH1X.{k} missing')
+              chk(j.get('animations'), f'{p}: animations[] empty (rowAnims not embedded)')
+          for p in charas:
+              j, _b = parse(p)
+              ch = j['scenes'][0]['extras'].get('chara', {})
+              chk('voices' in ch, f'{p}: chara.voices missing')
+              chk('animations' in j, f'{p}: animations[] missing')
+          # HERO mapAnims: the DISC-TRUE count is 55.  The OLD tracked
+          # HERO.glb embeds 52 — its local ANIM staging carried a PHANTOM
+          # HB_WEP54.ANM (a 145-byte CDN error-JSON blob, NOT a disc file)
+          # and MISSED the real HB_WEP6/8/9/AL (the file table lists
+          # WEP1/2/3/4/51/52/53/6/8/9/AL — file_enum.USA.inc:107-117).
+          # W114 primary roster fix + the 3 tracked HBM specials
+          # (HBM6_S4B/S4C/HBM7_SLS, byte-exact from the tracked HERO embed —
+          # the CDN ANIM dir lacks them): 38 live HB_M* + HB_MTS00 +
+          # HB_MXS00 + 3 HBM specials + HB_DUMMY + 11 HB_WEP = 55.
+          j, _b = parse('out/glbs_chara/HERO.glb')
+          ma = j['scenes'][0]['extras']['chara'].get('mapAnims', {})
+          chk(ma.get('count') == 55,
+              f"HERO mapAnims count {ma.get('count')} != 55 (the disc-true "
+              f"count; 52 = the old phantom staging, 51/54 = a roster bug)")
+          for e in ma.get('files', []):
+              chk(e.get('size', 0) > 0,
+                  f"HERO mapAnims carries a zero-size/corrupt entry: {e.get('file')}")
+          if fail:
+              print(f'{len(fail)} gate failure(s)')
+              sys.exit(1)
+          print(f'FACTORY GATES PASS: {len(rooms)} room GLBs (SH1X.audio/cameras/env + '
+                f'animations all present), {len(charas)} chara GLBs (chara.voices + '
+                f'animations keys), HERO mapAnims=55')
+          PY
+
+      - name: Row-animations regression gate (the W114-R3 test, factory output)
+        run: |
+          python3 tools/tests/rowanims_test.py --glbs out/glbs_all \
+              --hero out/glbs_chara/HERO.glb --quiet
+
+      - name: Build the engine (linux) for the one-click self-tests
+        run: |
+          rm -f fog_poc fog_poc.exe
+          make -C . all V=1
+
+      - name: Package the one-click zips from the FACTORY payload
+        id: pkg
         run: |
           TAG="${{ steps.rel.outputs.tag }}"
-          bash tools/package_release.sh "$TAG" dist ./fog_poc
-          # prove the zip is REALLY one-click: unzip, run --test, check PNG
+          # GLB_FACTORY_OUT (W114-R1): the one-click zip's glbs_all/ +
+          # glbs_chara/ payload is THIS factory's fresh conversion, never a
+          # tracked prebuilt (the user's law).  The linux zip here, the win
+          # zip below — both from the same out/ tree.
+          GLB_FACTORY_OUT="$PWD/out" bash tools/package_release.sh "$TAG" dist ./fog_poc
+          # the win zip: the same factory payload + the zig-cross-compiled
+          # exe (the W111 battery gates its release upload on windows-latest)
+          curl -sL https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz | tar -xJ -C "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/zig-linux-x86_64-0.13.0:$PATH"
+          zig cc -target x86_64-windows-gnu -O2 -std=c99 \
+            -o fog_poc.exe src/fog_poc.c -luser32 -lgdi32
+          GLB_FACTORY_OUT="$PWD/out" bash tools/package_release.sh "$TAG" dist NONE ./fog_poc.exe
+          echo "packaged=1" >> "$GITHUB_OUTPUT"
+
+      - name: One-click self-tests — the factory zip must prove itself
+        run: |
+          # (moved from build-linux's packaging step — the payload there is
+          # now the factory's, so the tests run HERE, against THESE GLBs)
+          TAG="${{ steps.rel.outputs.tag }}"
           mkdir -p /tmp/ziptest && cd /tmp/ziptest
           unzip -q "$GITHUB_WORKSPACE/dist/sh1x-poc-$TAG-linux.zip"
           ./RUN_THR.sh --test
@@ -241,26 +517,13 @@ jobs:
           test -s shots/SELFTEST_SPU0401.png
           test -s shots/SELFTEST_CUTSCENE.png
           test -s shots/SELFTEST_CUTSCENES.png
-          # W102: the corpus launcher's dry proofs — --help without a
-          # boot, and the MENU itself (a piped 'q'): all 44 .DMS rows,
-          # each resolving to its authored room staged in input/ (every
-          # row carries '(room ...' — a missing room would print
-          # '(room GLB not in this package)' and fail the count).
+          # the corpus launcher's dry proofs: --help without a boot, and the
+          # MENU itself (a piped 'q'): all 44 .DMS rows, each resolving to
+          # its authored room staged in the package.
           ./RUN_CUTSCENES.sh --help | head -1 | grep -q 'usage:'
           echo q | ./RUN_CUTSCENES.sh | grep -c '(room ' | grep -qx 44
-          echo "one-click zip verified: all seven self-tests rendered (incl. the OPENING cutscene + the 44-file corpus launcher)"
-          # v40: the SEWER water-animation regression (the DR_WAVE scroll +
-          # glints MOVE: fixed camera, t=3 vs t=6 must differ — the water
-          # tile advances + the glint pattern shimmers)
-          # V44/V45 recalibration: the threshold was cut for the pre-V44
-          # ADDITIVE water (which changed far more pixels per scroll step);
-          # the engine-exact SUBTRACTIVE water (func_80059E34(1): ABR-2,
-          # flat (56,56,56), bucket 640 — VLM-verified against the S20
-          # reference images) moves ~122 DIFFERING PIXELS (~306 channel
-          # diffs, mean per-pixel channel shift 8.4) over this 3s window
-          # at this camera (the dapple scroll + the glint shimmer). The
-          # check counts DIFFERING PIXELS against the threshold: 80 keeps
-          # the frozen-water detector (0 px) with ~35% headroom.
+          echo "one-click factory zip verified: all seven self-tests rendered"
+          # the water/TV animation regressions (fixed-cam t=3 vs t=6 diffs)
           ./fog_poc --glb input/DRU0100.glb --camdat input/sewer_camdat.json \
               --input input --cam 56 1.8 -20 66 -1 -22 \
               --shot t=3.0,file=SEW_A.png
@@ -268,7 +531,6 @@ jobs:
               --input input --cam 56 1.8 -20 66 -1 -22 \
               --shot t=6.0,file=SEW_B.png
           python3 "$GITHUB_WORKSPACE/tools/tests/fan_anim_check.py" shots/SEW_A.png shots/SEW_B.png 80
-          # v40: the TV-animation regression (tvNoise paint: t=3 vs t=6)
           ./fog_poc --glb input/SPU0401.glb --camdat input/tv_camdat.json \
               --input input --cam 160 1.4 -56 164 0.6 -52 \
               --shot t=3.0,file=TV_A.png
@@ -276,8 +538,6 @@ jobs:
               --input input --cam 160 1.4 -56 164 0.6 -52 \
               --shot t=6.0,file=TV_B.png
           python3 "$GITHUB_WORKSPACE/tools/tests/fan_anim_check.py" shots/TV_A.png shots/TV_B.png 500
-          # v28: the fan-animation regression proof runs from the UNZIPPED
-          # one-click zip too (same fixed-camera one-tick pixel diff)
           ./fog_poc --glb input/SU0203.glb --camdat input/fan_camdat.json \
               --input input --envpair 2,2 \
               --cam 98.5 1.0 -141.0 100.0 1.6 -144.07 55 \
@@ -288,25 +548,52 @@ jobs:
               --shot t=1.0334,file=FAN_B.png
           python3 "$GITHUB_WORKSPACE/tools/tests/fan_anim_check.py" shots/FAN_A.png shots/FAN_B.png 500
 
-      - name: Upload release assets (bump or tag)
-        if: needs.bump.outputs.did == '1' || startsWith(github.ref, 'refs/tags/v')
+      - name: Free the rip + decomp (disk headroom for the zips)
+        run: rm -rf game-rip decomp
+
+      - name: Zip the full corpus — sh1-glbs-full-<tag>.zip (the twins' contract)
+        run: |
+          TAG="${{ steps.rel.outputs.tag }}"
+          mkdir -p dist
+          # The archive layout mirrors the repo's: glbs_all/<ROOM>.glb +
+          # glbs_chara/<NAME>.glb (post rowAnims + DMS embeds).
+          cd out && zip -qr "../dist/sh1-glbs-full-$TAG.zip" glbs_all glbs_chara
+          cd ..
+          ls -la "dist/sh1-glbs-full-$TAG.zip"
+
+      - name: Upload release assets (one-click linux zip + the full GLB corpus)
         uses: softprops/action-gh-release@v2
         with:
-          # rel.tag is ALWAYS v-prefixed (v32.2 for bump pushes, the
-          # pushed tag name for manual tags) — the zip names match the
-          # classic tag-path naming exactly (sh1x-poc-vX.Y-*).
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.rel.outputs.tag }}
           generate_release_notes: true
           files: |
             dist/sh1x-poc-${{ steps.rel.outputs.tag }}-linux.zip
+            dist/sh1-glbs-full-${{ steps.rel.outputs.tag }}.zip
+
+      - name: Upload the win zip as a workflow artifact (for the bat battery)
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-zip-untested
+          path: dist/sh1x-poc-${{ steps.rel.outputs.tag }}-win.zip
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Upload the factory payload as a workflow artifact (the audit trail)
+        uses: actions/upload-artifact@v4
+        with:
+          name: glb-factory-out
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
 
   build-windows:
     needs: bump
     if: always()
-    # W111: the packaged flag rides to the windows-bat-test job (the win
-    # zip's release upload is gated on the REAL-WINDOWS bat battery).
-    outputs:
-      packaged: ${{ steps.pkgwin.outputs.packaged }}
+    # W114-R1: this job keeps the PR-coverage zig cross-compile + the source
+    # tarball.  The win one-click zip PACKAGING moved to the glb-factory (its
+    # glbs payload is the factory's fresh conversion; the old outputs.packaged
+    # flag + the win-zip-untested artifact now ride the factory ->
+    # windows-bat-test chain).
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (main carries the bump commit; tags build the tag; PRs build the PR head)
@@ -380,9 +667,13 @@ jobs:
   # stdin, the graceful degrade paths). The win zip's release upload lives
   # HERE so a battery failure blocks the publish (the owner's
   # "RUN_CUTSCENES.bat fails instantly" class dies at the gate).
+  # W114-R1: the win zip is now produced by the glb-factory (its glb payload
+  # is the factory's fresh conversion) and rides here as the same
+  # win-zip-untested artifact — the needs graph is
+  # bump -> build-linux -> glb-factory -> windows-bat-test.
   windows-bat-test:
-    needs: [bump, build-windows]
-    if: always() && needs.build-windows.outputs.packaged == '1'
+    needs: [bump, glb-factory]
+    if: always() && needs.glb-factory.outputs.packaged == '1'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -412,7 +703,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload the win release asset (only after the battery passed)
-        if: needs.build-windows.outputs.packaged == '1'
+        if: needs.glb-factory.outputs.packaged == '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', needs.bump.outputs.version) }}

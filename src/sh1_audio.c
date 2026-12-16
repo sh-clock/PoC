@@ -413,6 +413,7 @@ static const char *g_backend = "none";   /* W104: sdl2 | waveOut | none */
 #define SYS_DLSYM(h, n) (void *)GetProcAddress((HMODULE)(h), n)
 #else
 #include <dlfcn.h>
+#include <dirent.h>    /* W114 (TASK-1): the chara-GLB corpus scan    */
 #define SYS_DLOPEN(n) dlopen(n, RTLD_NOW | RTLD_LOCAL)
 #define SYS_DLSYM(h, n) dlsym((h), (n))
 #endif
@@ -942,7 +943,14 @@ static void cs_fire_row(int i) {
 /* mono downmix of the stereo stream (the player-side mono collapse of  */
 /* the SPU's own left/right output sums).                                */
 /* ==================================================================== */
-#define SH1_AUDIO_MAX_XA 16
+/* W114 (TASK-1): the registry cap — 32. The corpus's own voiceline set
+ * is 18 unique sfxIds (HERO 6, BLISA 2, LISA 1, SIBYL 1, BAR 2, TAR 2,
+ * EndingCybil 2, Incubator 2); the W110 cap of 16 predated the
+ * speaker-staging corpus scan below, which can register every one of
+ * them in one session (the pool voice is created per arm; the REGISTRY
+ * is session-scoped and idempotent by sfxId).
+ * ==================================================================== */
+#define SH1_AUDIO_MAX_XA 32
 
 typedef struct {
     int    sfxId;          /* the SD_Call task id (row & 0xFFF) */
@@ -1055,10 +1063,109 @@ int sh1_audio_xa_info(int i, int *sfxId, int *frames, int *rate) {
     return 1;
 }
 
+/* ==================================================================== */
+/* W114 (TASK-1): the SPEAKER-STAGING corpus scan — the payload-gap fix.  */
+/*                                                                        */
+/* THE ENGINE'S OWN LAW: a cutscene driver stages the SPEAKER chara by   */
+/* its own hard-coded call, NOT through the DMS's chara roster —         */
+/* func_800E9260(Chara_Incubator, 1) in func_800E4714's block           */
+/* (map7_s03_3.c:5968's 4696 site), func_800E9260(Chara_EndingCybil, 5)  */
+/* (the ENDC driver's 4698 site, map7_s03_3.c:7104), func_800E9260(      */
+/* Chara_BloodyIncubator, 5) at the ENDAB scene head (the 4708 site,     */
+/* map7_s03_3.c:7330), Chara_Spawn(Chara_Cybil...) (the CAFE 4108 site, */
+/* map0_s01_events.c:40). The PoC's auto-actor law loads ONLY the DMS   */
+/* roster's own entries (LAST5 = HERO/MAR/DARI/LIGH/L_IN — no SIBYL for  */
+/* the EndingCybil speaker; LAST12/LAST3 stage MAR.glb, which carries    */
+/* NO voices; ENDAA's roster has no BAR), so five sites' payloads never  */
+/* registered and the rows sat data-only — the "most voicelines are      */
+/* missing" family. The AUDIO side now stages the payload itself: a      */
+/* one-time scan of the staged chara corpus (every .glb under            */
+/* glbs_chara — the owner's embed law: every line's WAV payload lives    */
+/* in the chara's own GLB extras) registers EVERY corpus voiceline; the  */
+/* resolve then binds by sfxId exactly as the staged path does. A user's */
+/* explicit --chara staging still wins (the register is idempotent,      */
+/* first-come).                                                          */
+/* ==================================================================== */
+static int s_xaCorpusScanned = 0;
+
+static void cs_xa_corpus_register(const char *path) {
+    Glb g;
+    if (!glb_open(&g, path)) return;
+    const JValue *scenes = jarr(g.json, "scenes");
+    const JValue *sceneDef = jat(scenes, jint(g.json, "scene", 0));
+    const JValue *chInfo = jget(jget(sceneDef, "extras"), "chara");
+    const JValue *voices = jarr(chInfo, "voices");
+    int n = jcount(voices);
+    for (int i = 0; i < n; i++) {
+        const JValue *v = jat(voices, i);
+        if (!v || v->type != JV_OBJ) continue;
+        const JValue *p = jget(v, "payload");
+        if (!p || p->type != JV_OBJ) continue;    /* the data-only line */
+        const char *b64 = jstr(p, "wav44", NULL);
+        if (!b64) b64 = jstr(p, "wav", NULL);
+        if (!b64 || !b64[0]) continue;
+        int sfxId = jint(v, "sfxId", 0);
+        if (sfxId <= 0) continue;
+        if (sh1_audio_xa_register(sfxId, b64))
+            printf("[audio] chara voiceline registered from %s: sfxId %d "
+                   "(%s, %s, %.1f s) [the corpus scan — the driver stages "
+                   "the speaker hard-coded; the DMS roster does not carry "
+                   "it]\n", path, sfxId, jstr(v, "sfxEnum", "?"),
+                   jstr(v, "speaker", "?"), jnum(v, "durationSec", 0.0));
+    }
+    glb_close(&g);
+}
+
+static void cs_xa_corpus_scan(void) {
+    if (s_xaCorpusScanned) return;
+    s_xaCorpusScanned = 1;
+    /* the staged chara corpus dir (the same first search dir the
+     * --cutscene auto-actor probes, sh1_main.c:4940) */
+    static const char *dirs[] = { "glbs_chara", NULL };
+    for (int d = 0; dirs[d]; d++) {
+#ifndef _WIN32
+        DIR *dp = opendir(dirs[d]);
+        if (!dp) continue;
+        struct dirent *e;
+        while ((e = readdir(dp)) != NULL) {
+            size_t nl = strlen(e->d_name);
+            if (nl < 5 || strcmp(e->d_name + nl - 4, ".glb")) continue;
+            char cand[600];
+            snprintf(cand, sizeof(cand), "%s/%s", dirs[d], e->d_name);
+            cs_xa_corpus_register(cand);
+        }
+        closedir(dp);
+#else
+        char pat[600];
+        snprintf(pat, sizeof(pat), "%s/*.glb", dirs[d]);
+        WIN32_FIND_DATAA fd;
+        HANDLE h = FindFirstFileA(pat, &fd);
+        if (h == INVALID_HANDLE_VALUE) continue;
+        do {
+            char cand[600];
+            snprintf(cand, sizeof(cand), "%s/%s", dirs[d], fd.cFileName);
+            cs_xa_corpus_register(cand);
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+#endif
+    }
+}
+
 /* bind the pending cutscene events rows to the registered payloads (the
  * pool voice is created per arm — the registry survives arms; rows with
  * no payload stay data-only exactly like the ripper's contract) */
 static void cs_xa_resolve(void) {
+    /* W114 (TASK-1): a row with no staged payload pulls the corpus scan
+     * (the speaker-staging law above) BEFORE the bind loop — the scan is
+     * one-shot and idempotent, so an already-scanned corpus costs
+     * nothing and a genuinely-absent payload stays data-only (the
+     * ripper's data-only row contract) */
+    for (int i = 0; i < g_csXaCount; i++) {
+        int have = 0;
+        for (int k = 0; k < g_xaCount; k++)
+            if (g_xa[k].sfxId == g_csXa[i].sfxId) { have = 1; break; }
+        if (!have) { cs_xa_corpus_scan(); break; }
+    }
     for (int i = 0; i < g_csXaCount; i++) {
         if (g_csXa[i].voiceIdx >= 0) continue;
         int x = -1;

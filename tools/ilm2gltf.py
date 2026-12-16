@@ -1514,7 +1514,7 @@ def _load_map_anm_embed():
     stems = [f"HB_M{m}S{ss:02d}" for m in range(8)
              for ss in range(8)] + ["HB_MTS00", "HB_MXS00"] + [
         "HBM6_S4B", "HBM6_S4C", "HBM7_SLS", "HB_DUMMY"] + [
-        f"HB_WEP{i}" for i in (1, 2, 3, 4, 51, 52, 53, 54)]
+        f"HB_WEP{i}" for i in (1, 2, 3, 4, 6, 8, 9, 51, 52, 53, "AL")]
     for stem in stems:
         fn = stem + ".ANM"
         cands = [os.path.join(d, fn) for d in

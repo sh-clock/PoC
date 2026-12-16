@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chara_voices_test.py — the W110 chara GLB voicelines + animations gate.
+"""chara_voices_test.py — the W110/W114 chara GLB voicelines + animations gate.
 
 THE LAW (the owner task, verbatim): "Port over and play all voicelines,
 embed them in the EXTRAs field of the character's GLB, and at the same
@@ -41,7 +41,56 @@ CHECKS (all must pass):
                       the voiceline's own presence is PROVEN by the A/B
                       delta: the boot WITH the BLISA GLB minus the boot
                       WITHOUT it is silent everywhere except one
-                      contiguous ~9.2 s window — the line itself.
+                      contiguous ~9.2 s window — the line itself.  The
+                      delta peak equals the payload's own (L+R)/2 peak
+                      scaled by 84/128 EXACTLY (the W111 serial-input
+                      law: swanstation spu.cpp:1699-1707 sums the CD
+                      frame straight into the mix — a Gaussian-inter-
+                      polator route would come out ~17% low and low-
+                      passed, the distortion family).
+  5. THE FIRING    — W114 (TASK-1) MATRIX: every DMS-bearing SD_Call
+                      (Sfx_XaAudio*) site of tools/chara_voice_table.json
+                      (the 21-site decomp sweep) FIRES at the engine's
+                      own DMS row when its cutscene boots: CAFE 4108@159.5
+                      (map0_s01_events.c:305), KITCHEN1 4731@96 (map7_s02_
+                      2.c:1554), NURSE1 4664@97 (map7_s01_2.c:326 + the
+                      map7_s02_2.c:460 twin), NURSE2 4662@101.3 (map7_s01_
+                      2.c:484 + the :619 twin), LAST12 4696@207, LAST3
+                      4702@281, LAST4 4692@25, LAST5 4698@69, ENDAA
+                      4708@69.  The five finale sites (LAST12/LAST3/LAST5/
+                      ENDAA + LAST4's second row) landed through the
+                      W114 speaker-staging corpus scan: the drivers stage
+                      the SPEAKER hard-coded (func_800E9260(Chara_Incubator)
+                      map7_s03_3.c:5968, func_800E9260(Chara_EndingCybil)
+                      :7104, func_800E9260(Chara_BloodyIncubator) :7330) —
+                      NOT through the DMS roster, so their payloads never
+                      registered under the roster-only auto-actor law and
+                      the rows sat data-only (the "most voicelines are
+                      missing" family).  LAST4's 4753@976 row binds (the
+                      payload resolves) but its FIRE stays outside the
+                      PoC's LAST4 schedule (the func_800E62CC chain-con-
+                      tinuation rows 753..1122 are attributed to the
+                      ENDAA key by the ripper's table — the PoC's LAST4
+                      timer caps at 730); asserted bound-only.  The seven
+                      STATE-MACHINE sites (4149/4150/4152 the map1_s02
+                      phone calls, 4661/4658 the UFO-ending machine, 4665
+                      the ghost-child world-object spawn, 4699 the
+                      map7_s02 func_800DBB34 machine, 4731's player-death
+                      twin) have NO DMS — the engine fires them inside
+                      SysWork state-step machines the PoC does not port;
+                      their payloads are asserted REGISTERED (the corpus
+                      scan) so any future state-machine playback inherits
+                      them.
+  6. THE LIGH      — W114 (TASK-2) WINDOWS: the per-driver takeover law
+                      (FOGPOC_LIGHTTRACE): NURSE2 arms ONLY inside rows
+                      60..76 and restores at row 77 (map7_s01_2.c:441-463;
+                      the map7_s02_2.c:585-601 twin); KITCHEN1 + NURSE1
+                      NEVER arm (their drivers never write the DMS light
+                      — the old whole-window default wrongly armed both);
+                      LAST5 arms the whole timeline (the finale chain's
+                      Map_CutsceneObjectsUpdate, map7_s03_3.c:5187-5250
+                      called at :5525); HIDDEN1 arms the whole timeline
+                      (its own `timer >= 0` guard, map7_s02_2.c:2064-2079).
 
 Usage: python3 tools/tests/chara_voices_test.py [BIN]
        BIN defaults to the repo's ./fog_poc.  The decomp root is
@@ -295,6 +344,33 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
            "the A/B delta IS the voiceline (non-silent, loud)",
            f"delta peak {pkD} rms {rmsD:.1f} over "
            f"[{t0:.3f}, {t1:.3f}] wall s")
+        # W114 (the distortion check): the SERIAL-INPUT law — swanstation
+        # spu.cpp:1699-1707 sums the CD frame straight into the mix with
+        # ApplyVolume(cd, vol) and NO voice interpolator; the measured
+        # delta peak must equal the payload's own (L+R)/2 peak scaled by
+        # 84/128 (sd_call.c:896/:900-901, the default volumeXaToSet).
+        # A Gaussian-interpolator route (the old W110 bug, DC gain 0.826
+        # at ii=0 + the low-pass) would come out ~17% low here.
+        b44 = base64.b64decode(voices[4662]["payload"]["wav44"])
+        _off, _data = 12, None
+        while _off + 8 <= len(b44):
+            _cid = b44[_off:_off + 4]
+            _sz = struct.unpack("<I", b44[_off + 4:_off + 8])[0]
+            if _cid == b"data":
+                _data = b44[_off + 8:_off + 8 + _sz]
+            _off += 8 + _sz + (_sz & 1)
+        _mono_pk = 0
+        for _i in range(0, len(_data) - 3, 4):
+            _l, _r = struct.unpack_from("<hh", _data, _i)
+            _m = (_l + _r) // 2
+            if abs(_m) > _mono_pk:
+                _mono_pk = abs(_m)
+        _predicted = _mono_pk * 84 / 128
+        ok(abs(pkD - _predicted) <= 2.0,
+           "the delta peak = the payload's own peak * 84/128 (the "
+           "serial-input law, no interpolator)",
+           f"measured {pkD} vs predicted {_predicted:.1f} "
+           f"(payload mono peak {_mono_pk})")
         ok(abs(span - SPEAK_LINE) < 1.2,
            "the delta spans exactly the 4662 line's own duration",
            f"{span:.3f} s vs the line's {SPEAK_LINE:.2f} s")
@@ -307,6 +383,213 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
         if os.path.exists(off):
             os.rename(off, BLISA)
     ok(os.path.isfile(BLISA), "the corpus BLISA.glb restored")
+
+# ------------------------------------------------- 5. THE FIRING MATRIX --
+print("== 5. THE VOICELINE FIRING MATRIX (every DMS-bearing site fires) ==")
+# the decomp sweep (tools/chara_voice_table.json, schema SH1X-CHARAVOICE):
+# every SD_Call(Sfx_XaAudio*) site whose driver plays a DMS — the room
+# GLB's audio.cutscenes[NAME].events[] {kind:"xa"} row is the ripper's own
+# sweep of the same case block; the FIRE line is the PoC's runtime proof.
+# (cutscene, authored room, sfxId, the engine's own fire row, the dump
+# length that crosses it, the decomp cite)
+MATRIX = [
+    ("CAFE",     "THR0006", 4108, 159.5, 161.0,
+     "map0_s01_events.c:305 (MapEvent_CafeCutscene case 22)"),
+    ("KITCHEN1", "ER00FE",   4731,  96.0,  97.0,
+     "map7_s02_2.c:1554 (func_800DD2D4 case 7)"),
+    ("NURSE1",   "ERFBFC",   4664,  97.0,  98.0,
+     "map7_s01_2.c:326 (func_800D725C case 15) + map7_s02_2.c:460"),
+    ("NURSE2",   "ER04FD",   4662, 101.3, 102.0,
+     "map7_s01_2.c:484 (func_800D7A60 case 10) + map7_s02_2.c:619"),
+    ("LAST12",   "ER03FD",   4696, 207.0, 209.0,
+     "map7_s03_3.c:5968 (func_800E4714 case 16)"),
+    ("LAST3",    "ER03FD",   4702, 281.0, 283.0,
+     "map7_s03_3.c:6314 (func_800E514C case 30)"),
+    ("LAST4",    "ER03FD",   4692,  25.0,  30.0,
+     "map7_s03_3.c:6647 (func_800E62CC case 3)"),
+    ("LAST5",    "ER03FD",   4698,  69.0,  71.0,
+     "map7_s03_3.c:7104 (func_800E7380, the ENDC scene head)"),
+    ("ENDAA",    "ER02FC",   4708,  69.0,  71.0,
+     "map7_s03_3.c:7330 (func_800E787C case 6)"),
+]
+
+
+def boot_cs(room, cut, secs, wav):
+    p = subprocess.run(
+        [BIN, "--glb", os.path.join(REPO, "glbs_all", room + ".glb"),
+         "--cutscene", cut, "--audio-dump", wav,
+         "--audio-seconds", str(secs)],
+        cwd=REPO, capture_output=True, text=True, timeout=900)
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+with tempfile.TemporaryDirectory(prefix="w114m_") as tmp:
+    cafe_log = None
+    for cut, room, sfx, at, secs, cite in MATRIX:
+        wav = os.path.join(tmp, f"{cut}_{sfx}.wav")
+        rc, log = boot_cs(room, cut, secs, wav)
+        if cut == "CAFE":
+            cafe_log = log
+        ok(rc == 0, f"{cut}: the boot (rc=0)")
+        want = f"[audio] cutscene XA sfxId {sfx} fires at t={at}"
+        ok(want in log,
+           f"{cut}: sfxId {sfx} fires at the engine's own row "
+           f"t={at} ({cite})",
+           "" if want in log else f"missing: {want!r}")
+    # LAST4's second row — the 4753 site (func_800E62CC case 36,
+    # map7_s03_3.c:6878): the payload BINDS (the corpus scan resolves
+    # EndingCybil's line) but the fire row 976 lies past the PoC's LAST4
+    # schedule (the chain-continuation rows 753..1122 are attributed to
+    # the ENDAA key by the ripper; the PoC's LAST4 timer caps at 730).
+    # The re-boot of the matrix's LAST4 entry asserted 4692; re-use its
+    # log is not possible (new process), so re-boot cheaply and assert
+    # the BIND.
+    wav = os.path.join(tmp, "last4_bind.wav")
+    rc, log4 = boot_cs("ER03FD", "LAST4", 30, wav)
+    ok(rc == 0 and "[audio] cutscene XA sfxId 4753 bound" in log4,
+       "LAST4: the 4753 site's payload BINDS (EndingCybil's line via "
+       "the corpus scan; the fire row 976 is past the PoC's LAST4 "
+       "schedule — the func_800E62CC chain rows live under the ENDAA "
+       "key)",
+       "the documented REMAINS (rate-schedule attribution), the "
+       "payload itself is resolved")
+    # the STATE-MACHINE sites: no DMS exists — the engine fires them
+    # inside SysWork state-step machines the PoC does not port. Their
+    # payloads are carried by the chara GLBs (the owner's embed law);
+    # the corpus scan registers them in every boot — the CAFE matrix
+    # boot's log carries the full census. One boot proves all seven.
+    def scan_line(log, sfx):
+        for ln in (log or "").splitlines():
+            if f"sfxId {sfx} " in ln and "the corpus scan" in ln:
+                return ln
+        return None
+    sm_sites = [
+        (4149, "map1_s02.c:706 (MapEvent_CutscenePhoneCall case 0)"),
+        (4150, "map1_s02.c:800 (the phone call case 14)"),
+        (4152, "map1_s02.c:938 (func_800DBB7C case 0)"),
+        (4661, "map6_s02_2.c:691 (func_800D0500 case 6, the UFO end)"),
+        (4665, "map7_s01_2.c:2244 (the ghost-child world-object spawn)"),
+        (4699, "map7_s02_2.c:957 (func_800DBB34 case 6)"),
+    ]
+    for sfx, cite in sm_sites:
+        ln = scan_line(cafe_log, sfx)
+        ok(ln is not None,
+           f"the state-machine site {sfx}'s payload is REGISTERED "
+           f"(the corpus scan; {cite}) — no DMS exists, the firing "
+           f"needs the state-machine playback (the documented REMAINS)",
+           ("the scan line: " + ln[:100]) if ln else
+           f"no '[the corpus scan' registration line for sfxId {sfx}")
+    # 4658 (the UFO credits song, map6_s02_2.c:773) is DATA-ONLY in the
+    # corpus: HERO.glb carries the LINE (sfxId/sfxEnum/gSDXATable row)
+    # but NO payload — the 173.4 s / 10404-tick song never got the
+    # wav/wav44/xaBytes embed (the ripper's one unpayloaded line).  The
+    # line row itself is asserted here (the site's own GLB presence).
+    hv = {v["sfxId"]: v for v in glb_json(os.path.join(
+        REPO, "glbs_chara", "HERO.glb"))["scenes"][0]
+        ["extras"]["chara"]["voices"]}
+    ok(4658 in hv and hv[4658].get("payload") is None
+       and hv[4658]["sfxEnum"] == "Sfx_XaAudio562",
+       "the state-machine site 4658's row exists in HERO.glb but carries "
+       "NO payload (the corpus's one data-only line — the credits song, "
+       "map6_s02_2.c:773; the payload embed is the ripper's REMAINS)",
+       f"sfxEnum {hv.get(4658, {}).get('sfxEnum')}")
+
+# ---------------------------------------------------- 6. THE LIGH WINDOWS --
+print("== 6. THE LIGH WINDOWS (the per-driver takeover law) ==")
+
+
+def light_boot(room, cut, t, tmp):
+    env = dict(os.environ)
+    env["FOGPOC_LIGHTTRACE"] = "1"
+    png = os.path.join(tmp, f"lig_{cut}_{t}.png".replace(".", "_"))
+    p = subprocess.run(
+        [BIN, "--glb", os.path.join(REPO, "glbs_all", room + ".glb"),
+         "--cutscene", cut, "--shot", f"t={t},file={png}", "--out", tmp],
+        cwd=REPO, capture_output=True, text=True, env=env, timeout=900)
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+with tempfile.TemporaryDirectory(prefix="w114l_") as tmp:
+    # NURSE2 — the verbatim window rows 60..76 + the row-77 restore
+    # (map7_s01_2.c:441-463 / map7_s02_2.c:585-601).  The playback rate
+    # is 10 (k_dmsTabRows), so --shot t=6.5 lands the timer at row ~65
+    # (inside), t=8.2 at ~82 (past the 77 restore), t=5 at ~50 (before
+    # the 60 arm).
+    rc, log = light_boot("ER04FD", "NURSE2", 5.0, tmp)
+    ok(rc == 0 and "drives the light" not in log
+       and "never armed" not in log,
+       "NURSE2 @row ~50 (t=5): NOT armed — rows 0..59 keep the boot "
+       "flashlight (map7_s01_2.c:431-436, cases 2/3)")
+    rc, log = light_boot("ER04FD", "NURSE2", 6.5, tmp)
+    ok(rc == 0 and "drives the light" in log,
+       "NURSE2 @row ~65 (t=6.5): ARMED inside the 60..76 window "
+       "(map7_s01_2.c:449-455, case 5)",
+       log.strip().splitlines()[-1][:90] if "drives the light" not in log
+       else "")
+    rc, log = light_boot("ER04FD", "NURSE2", 8.2, tmp)
+    ok(rc == 0 and "drives the light" in log and "window exit" in log,
+       "NURSE2 @row ~82 (t=8.2): the window EXITED at row 77 — the "
+       "boot light restored (Game_FlashlightAttribsSet, "
+       "map7_s01_2.c:457-463, case 6)")
+    # KITCHEN1 + NURSE1 — NEVER armed: their drivers never sample the
+    # DMS light (the decomp sweep: func_800DD2D4 and func_800D725C/
+    # func_800DA248 carry no Dms_CharacterTransformGet("LIGHT") — the
+    # old whole-window default wrongly armed both).
+    rc, log = light_boot("ER00FE", "KITCHEN1", 3.0, tmp)
+    ok(rc == 0 and "never armed" in log and "drives the light" not in log,
+       "KITCHEN1: NEVER armed (its driver writes only lightIntensity "
+       "constants — map7_s02_2.c func_800DD2D4)")
+    rc, log = light_boot("ERFBFC", "NURSE1", 3.0, tmp)
+    ok(rc == 0 and "never armed" in log and "drives the light" not in log,
+       "NURSE1: NEVER armed (the LIGH entry is dormant — func_800D725C/"
+       "func_800DA248 never sample it)")
+    # LAST5 — the finale chain: Map_CutsceneObjectsUpdate drives the
+    # light the whole timeline (map7_s03_3.c:5187-5250 called at :5525).
+    # A whole-window driver never takes the ROW exit; its only exit is
+    # the ended edge (the A2-F2 law — the driver's return).
+    rc, log = light_boot("ER03FD", "LAST5", 7.0, tmp)
+    ok(rc == 0 and "drives the light" in log
+       and "the driver's own restore row" not in log,
+       "LAST5: armed the WHOLE timeline (the finale chain's "
+       "Map_CutsceneObjectsUpdate law)")
+    # HIDDEN1 — its own `g_Cutscene_Timer >= 0` guard (map7_s02_2.c:
+    # 2064-2079): whole timeline (the DMS itself is 2 frames — the
+    # arm + the ended restore).
+    rc, log = light_boot("ER03FE", "HIDDEN1", 3.0, tmp)
+    ok(rc == 0 and "drives the light" in log
+       and "the driver's own restore row" not in log,
+       "HIDDEN1: armed the WHOLE timeline (its own timer>=0 guard)")
+    # AMUSE1 — the STRICT `g_Cutscene_Timer > Q12(0.0f)` guard
+    # (map6_s04_2.c:2700-2715, func_800E3244): the writes run from row
+    # 0.0x, so the integer-floor window is 0 — t=0.05 (row ~0.33) ARMS.
+    # The pre-verification window {1,INF} missed the whole first row
+    # (the guard's `>` is one FRAME, not one ROW).
+    rc, log = light_boot("APU0002", "AMUSE1", 0.05, tmp)
+    ok(rc == 0 and "drives the light" in log,
+       "AMUSE1 @row ~0.33 (t=0.05): ARMED — the strict `>0` guard's "
+       "first write is one frame past the boot, so the integer window "
+       "starts at row 0 (map6_s04_2.c:2700-2715)")
+    # AQRM — phase 2's tail ONLY: the write block gated `sysStateSteps[0]
+    # >= 21` with the timer in rows 217..259 (map4_s01_2.c:1013 set
+    # Q12(217), :1034/:1038 the 217..259 advance, the gate :1097-1103).
+    # The PoC's driver table carries phase 1 only (rows 0..93 — the
+    # R2-side REMAINS), so row 15 NEVER arms: the phase-1/2 FIXED light
+    # (Math_Vector3Set :1009, Math_SetSVectorFast :1010) stands.
+    rc, log = light_boot("ER0401", "AQRM", 1.5, tmp)
+    ok(rc == 0 and "drives the light" not in log and "never armed" not in log,
+       "AQRM @row ~15 (t=1.5): NOT armed — the DMS light is sampled only "
+       "in phase 2's rows 217..259 (map4_s01_2.c:1097-1103); rows 0..93 "
+       "keep the driver's FIXED light (:1009-1010)")
+    # PARK — phase 1 rows 0..19 (func_800E1D50: case 0 timer 0 :1947,
+    # case 2 advance 0->19 :1981, the `>= 0` guard :2001-2013): row 15
+    # ARMS.  (Phases 2 (21..95, func_800E219C :2035/:2049/:2058/:2072)
+    # and 3 (96..195, MapEvent_CutsceneCybilDeath :2320/:2345/:2371) are
+    # the R2-side driver-table REMAINS — the PoC's table carries phase 1
+    # only; the window rows are law-correct for when the table lands.)
+    rc, log = light_boot("APU0002", "PARK", 1.5, tmp)
+    ok(rc == 0 and "drives the light" in log,
+       "PARK @row ~15 (t=1.5): ARMED — phase 1's whole-timeline `>= 0` "
+       "guard (map6_s04_2.c:2001-2013)")
 
 print()
 if fails:

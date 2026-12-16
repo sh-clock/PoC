@@ -10601,6 +10601,150 @@ def validate_glb(path, tex_aliases=None):
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+# ---- W114-R1: the DEFAULT GAME RIP DIRECTORY census -----------------------
+# The user law: "The ripper should be optimized to run in the default game
+# rip directory."  The disc layout is ENGINE LAW, not a convention — the
+# decomp's own file table spells it:
+#   * g_FilePaths (src/main/file_info.c:25-43) — the eleven roots the
+#     engine's FS knows: \1ST\ \ANIM\ \BG\ \CHARA\ \ITEM\ \MISC\ \SND\
+#     \TEST\ \TIM\ \VIN\ \XA\  (PAL adds VIN2..VIN5).
+#   * g_FileExts (src/main/file_info.c:45-61) — .TIM .VAB .BIN .DMS .ANM
+#     .PLM .IPD .ILM .TMD .DAT .KDT .CMP.
+#   * the table itself (include/main/file_table.USA.inc, 2074 rows,
+#     "Generated from SLUS-00707 (NTAC 1.1)" line 1; FS_FILE_COUNT
+#     include/main/file_info.h:25).  USA per-dir law (rows counted from
+#     that file): 1ST 14 (10 TIM + 2 VAB + 2 BIN), ANIM 157 (113 ANM + 44
+#     DMS; 5 ANM rows are ZERO-SIZE — the slots ship no file:
+#     HB_M1S04/HB_M2S03/HB_M4S00/HB_M4S06/HB_M6S05), BG 1200 (493 IPD +
+#     694 TIM + 11 PLM + 2 BIN), CHARA 95 (49 ILM + 46 TIM), ITEM 127
+#     (87 TMD + 23 TIM + 17 PLM), SND 130 (90 VAB + 40 KDT), TIM 207 (all
+#     TIM, incl. BG_ETC.TIM = filetable row 1799, the leaf-billboard
+#     sheet loaded at boot by GameFs_BgEtcGfxLoad), VIN 49 .BIN (the map
+#     overlay scripts), XA 30 (the CD-XA streams; g_FileXaLoc
+#     src/main/file_info.c:63-76).  MISC (32 .DAT) and TEST (33) are dev
+#     files the published rip does not carry.
+# The ROOM converter's consumption law (why the rip-root discovery adds
+# ONLY <rip>/BG + <rip>/TIM + <rip>/SND as roots — W95, unchanged): the
+# room GLB's textures resolve from BG/*.TIM + TIM/*.TIM (the table's
+# TIM-carrying dirs that rooms reference; BG_ETC.TIM lives in TIM/), the
+# audio block resolves from SND/*.VAB + *.KDT, and the room geometry is
+# BG/*.IPD + the *_GLB.PLM libraries in BG/.  CHARA/ANIM are the CHARA-
+# MODEL domain (tools/ilm2gltf.py --all-chara <rip>: CHARA/*.ILM +
+# CHARA/*.TIM + ANIM/*.ANM, the CHARA_FILE_INFOS roster), XA is the
+# voice/cutscene decode domain (tools/xa_adpcm.py); adding them as ROOM
+# texture roots would change nothing for rooms and only bloat the scan.
+RIP_DISC_DIRS = {
+    # dir -> (file-table row count, per-ext law, consumer)  [USA table]
+    "1ST":   (14,  {"TIM": 10, "VAB": 2, "BIN": 2},
+               "boot assets (FONT16, KONAMI screens, BASE/COATION VABs) - "
+               "not consumed by the room GLB emission"),
+    "ANIM":  (152, {"ANM": 108, "DMS": 44},
+               "character .ANM + cutscene .DMS - tools/ilm2gltf.py domain "
+               "(--all-chara <rip>)"),
+    "BG":    (1200, {"IPD": 493, "TIM": 694, "PLM": 11, "BIN": 2},
+               "ROOMS (BG/*.IPD, 493 = the whole-game room corpus) + their "
+               "TIMs + the *_GLB.PLM object libraries - THIS tool's input"),
+    "CHARA": (95,  {"ILM": 49, "TIM": 46},
+               "character models (tools/ilm2gltf.py --all-chara <rip>)"),
+    "ITEM":  (127, {"TMD": 87, "TIM": 23, "PLM": 17},
+               "inventory item models - not consumed by the room GLB "
+               "emission"),
+    "SND":   (130, {"VAB": 90, "KDT": 40},
+               "the .VAB sound banks + .KDT BGM programs - the SH1X.audio "
+               "emission root (W95)"),
+    "TIM":   (207, {"TIM": 207},
+               "engine-common TIMs (BG_ETC.TIM filetable 1799, DR_WAVE, TV, "
+               "FIRE...) - texture search root (W95)"),
+    "VIN":   (49,  {"BIN": 49},
+               "the map overlay scripts - not consumed by the room GLB "
+               "emission"),
+    "XA":    (30,  {},
+               "CD-XA streams (g_FileXaLoc, file_info.c:63-76) - the "
+               "voice/cutscene decode domain (tools/xa_adpcm.py); NOT the "
+               "room GLB converter's input"),
+}
+
+
+def _rip_root_census(rip_root):
+    """W114-R1: enumerate the staged game rip against the disc-layout law
+    (g_FilePaths / the file table — see the RIP_DISC_DIRS citations above).
+    Returns a dict for the audit report; logs the census.  INFORMATIONAL
+    ONLY by design: a partial rip stays a legal input (the W104-f contract
+    test's fake {BG,SND,TIM} rip must keep converting), so no hard gate
+    lives here — the hard 493-room / 43-chara gates live in the CI GLB
+    factory (.github/workflows/poc.yml, the glb-factory job).
+    """
+    log = logging.getLogger("ipd2gltf")
+    census = {"rip_root": rip_root, "dirs": {}, "missing_dirs": [],
+              "notes": []}
+    try:
+        entries = sorted(os.listdir(rip_root))
+    except OSError as e:
+        census["notes"].append(f"cannot list rip root: {e}")
+        return census
+    have = {e.upper(): e for e in entries if os.path.isdir(
+        os.path.join(rip_root, e))}
+    for d, (want, exts, consumer) in RIP_DISC_DIRS.items():
+        if d not in have:
+            census["missing_dirs"].append(d)
+            continue
+        sub = os.path.join(rip_root, have[d])
+        files = [f for f in os.listdir(sub)
+                 if os.path.isfile(os.path.join(sub, f))]
+        got = {}
+        for f in files:
+            ext = os.path.splitext(f)[1].upper().lstrip(".")
+            if not ext:                      # XA streams carry no extension
+                got[""] = got.get("", 0) + 1
+            else:
+                got[ext] = got.get(ext, 0) + 1
+        row = {"files": len(files), "per_ext": got,
+               "expected_files": want, "expected_per_ext": exts,
+               "consumer": consumer}
+        # the file-table deltas, per-dir, computed (never guessed):
+        d_ext = {e: got.get(e, 0) - exts.get(e, 0) for e in
+                 sorted(set(got) | set(exts)) if e}
+        d_ext = {e: v for e, v in d_ext.items() if v}
+        if d_ext:
+            row["delta_vs_file_table"] = d_ext
+        census["dirs"][d] = row
+    # the boot executable: the file table is generated FROM it
+    # ("Generated from SLUS-00707", file_table.USA.inc:1).
+    if any(e.upper().startswith("SLUS_") for e in entries):
+        census["slus"] = next(e for e in entries if e.upper().startswith("SLUS_"))
+    # consumption warnings for the dirs THIS converter reads
+    for d in ("TIM", "SND"):
+        if d in census["missing_dirs"]:
+            census["notes"].append(
+                f"{d}/ absent from the rip root: "
+                + ("TIM-resident engine textures (BG_ETC.TIM, DR_WAVE...) "
+                   "will not resolve — degraded room GLBs"
+                   if d == "TIM" else
+                   "the .VAB/.KDT banks are absent — SH1X.audio will be "
+                   "omitted/degraded"))
+    if census["missing_dirs"]:
+        census["notes"].append(
+            "disc dirs absent from this rip: " + ", ".join(
+                census["missing_dirs"])
+            + "  (the engine's own layout law: g_FilePaths, "
+              "src/main/file_info.c:25-43; a partial rip is a legal input)")
+    log.info(
+        "rip-root census (the disc layout law — g_FilePaths "
+        "file_info.c:25-43, file table file_table.USA.inc, "
+        "\"Generated from SLUS-00707\" line 1): %s",
+        "; ".join(
+            f"{d}: {census['dirs'][d]['files']} files"
+            + (f" (file table: {census['dirs'][d]['expected_files']})"
+               if census['dirs'][d]['files'] != census['dirs'][d][
+                   'expected_files'] else "")
+            for d in sorted(census["dirs"]))
+        + ("; absent: " + ", ".join(census["missing_dirs"])
+           if census["missing_dirs"] else ""))
+    for n in census["notes"]:
+        log.warning("rip-root census: %s", n)
+    return census
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description="Convert Silent Hill 1 .IPD room files to per-room glTF/GLB "
@@ -10609,11 +10753,15 @@ def main(argv=None):
                     "--search-roots directory (case-insensitive, including "
                     "inside ZIP archives, nested zips included).")
     ap.add_argument("--input", required=True,
-                    help="directory containing .IPD files — the game rip "
-                         "root itself also works (a <rip>/BG subdir with the "
-                         "IPDs is auto-descended into; W104-f), and a "
-                         "--input <rip>/BG auto-adds the sibling <rip>/SND "
-                         "+ <rip>/TIM roots (W95)")
+                    help="directory containing .IPD files — the DEFAULT GAME "
+                         "RIP DIRECTORY (the disc layout 1ST/ BG/ ANIM/ "
+                         "CHARA/ ITEM/ SND/ TIM/ VIN/ XA/ + SLUS_007.07) "
+                         "works directly: the rip root is detected, the "
+                         "IPDs are read from <rip>/BG and the <rip>/SND + "
+                         "<rip>/TIM roots auto-added, with a per-dir census "
+                         "against the decomp file table (W114-R1); a plain "
+                         "room dir (IPDs directly inside) is used verbatim; "
+                         "--input <rip>/BG keeps its W95 auto-detect")
     ap.add_argument("--output", required=True, help="output directory for GLB files")
     ap.add_argument("--search-roots", action="append", default=[], metavar="DIR",
                     help="additional directory root scanned RECURSIVELY for TIM "
@@ -10750,6 +10898,19 @@ def main(argv=None):
             if os.path.isdir(_d):
                 roots.append(_d)
         _snd_root = os.path.join(_rip, "SND")
+        # W114-R1: the rip-root census — the parent of a BG input dir is
+        # the game rip root (either the descended <rip> case above or the
+        # canonical --input <rip>/BG).  Enumerate the staged rip against
+        # the disc-layout law (g_FilePaths + the file table — citations
+        # in RIP_DISC_DIRS above).  Informational only: a partial rip
+        # stays a legal input; the hard 493/43 gates live in CI.
+        _census = _rip_root_census(_rip)
+        if _census.get("slus"):
+            log.info("rip root carries %s — the file table's own source "
+                     "(\"Generated from SLUS-00707\", "
+                     "file_table.USA.inc:1)", _census["slus"])
+    else:
+        _census = None
     if getattr(args, "snd_root", ""):
         _snd_root = os.path.abspath(args.snd_root)
         roots.append(_snd_root)
@@ -11241,6 +11402,7 @@ def main(argv=None):
         "rooms_with_validation_errors": [r["room"] for r in reports
                                          if r["validation"]["errors"]],
         "resolver_stats": resolver.stats,
+        "rip_root_census": _census,
         "reports": reports,
     }
     if args.report:
