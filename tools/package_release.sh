@@ -64,6 +64,104 @@ TMP="$OUT/pkg"
 rm -rf "$TMP"
 mkdir -p "$TMP/input"
 
+# W110: the .bat emission contract — CRLF line endings + ASCII-only text.
+# cmd.exe's batch parser is specified for CRLF-terminated lines; the zip's
+# .bat files were emitted LF-only (the cat > heredoc) with UTF-8 em dashes
+# in the rem comments, and RUN_CUTSCENES.bat — the ONLY bat in the package
+# with multi-line parenthesized blocks + call :subroutines + set /p — was
+# never once executed on a real cmd.exe (the W102 remain "the .bat needs a
+# REAL Windows box run", never cleared; the win-zip CI step only ran
+# `unzip -l`). The owner's "RUN_CUTSCENES.bat fails instantly" report is
+# that untested surface shipping. Every .bat write now goes through
+# bat_text: the em/en dashes + ellipsis fold to ASCII, any other non-ASCII
+# byte degrades to '-', and every line ends \r\n. The self-assert at the
+# end of the script FAILS the packaging if any staged .bat regresses.
+bat_text() {  # $1 = dst, $2 = mode (w|a); stdin = the LF heredoc text
+    # the text is consumed FIRST (cat): the python step below feeds its own
+    # heredoc on stdin, so the caller's stream must be drained up front —
+    # both the `bat_text ... <<'EOF'` and the `bat_text ... < FILE` forms.
+    local _bt_tmp
+    _bt_tmp=$(mktemp) || return 1
+    cat > "$_bt_tmp"
+    python3 - "$1" "$2" "$_bt_tmp" <<'PY'
+import sys
+dst, mode, src = sys.argv[1], sys.argv[2], sys.argv[3]
+raw = open(src, 'rb').read().decode('utf-8', 'replace')
+for a, b in (('\u2014', '-'), ('\u2013', '-'),
+              ('\u2026', '...'), ('\u00b7', '.')):
+    raw = raw.replace(a, b)
+raw = ''.join(c if ord(c) < 128 else '-' for c in raw)  # ASCII, hard
+lines = raw.replace('\r\n', '\n').split('\n')
+body = '\r\n'.join(lines)
+with open(dst, 'a' if mode == 'a' else 'w', newline='') as f:
+    f.write(body)
+PY
+    local _bt_rc=$?
+    rm -f "$_bt_tmp"
+    return $_bt_rc
+}
+
+# the self-assert: every staged .bat is CRLF-terminated + pure ASCII (the
+# W99 discipline — a regression fails the packaging LOUDLY, not in the
+# owner's cmd.exe window)
+assert_bats_crlf_ascii() {
+    python3 - "$1" <<'PY'
+import glob, sys
+bad = []
+for p in sorted(glob.glob(sys.argv[1] + '/*.bat')):
+    b = open(p, 'rb').read()
+    if not b:
+        bad.append((p, 'empty file')); continue
+    if b.count(b'\n') != b.count(b'\r\n'):
+        bad.append((p, 'a LF-only line (no CR)'))
+    if not b.endswith(b'\r\n'):
+        bad.append((p, 'the last line lacks the CRLF terminator'))
+    try:
+        b.decode('ascii')
+    except UnicodeDecodeError as e:
+        bad.append((p, 'non-ASCII byte at %d' % e.start))
+if bad:
+    for p, why in bad:
+        print('package_release.sh: %s is not a well-formed cmd.exe batch: %s'
+              % (p, why), file=sys.stderr)
+    sys.exit(1)
+PY
+}
+
+# W110: does a room GLB actually carry drawable content? The engine's own
+# refusal criterion (scene_load_glb -> glb_walk_node -> sb.itn == 0 ->
+# "GLB has no drawable meshes") for the staged corpus: at least one node in
+# the default scene's node graph must reference a mesh with primitives.
+# (RSUFF05.glb — the RSU row's derived room — parses fine but has
+# meshes=0: a void cell.) Exit 0 = drawable, 1 = not.
+glb_has_drawable_meshes() {  # $1 = the .glb path
+    python3 - "$1" <<'PY'
+import json, struct, sys
+try:
+    d = open(sys.argv[1], 'rb').read()
+    jlen = struct.unpack('<I', d[12:16])[0]
+    js = json.loads(d[20:20 + jlen])
+    nodes = js.get('nodes') or []
+    roots = (js.get('scenes') or [{}])[js.get('scene', 0)].get('nodes') or []
+    meshes = js.get('meshes') or []
+    def walk(ni):
+        if not isinstance(ni, int) or ni < 0 or ni >= len(nodes):
+            return False
+        n = nodes[ni] or {}
+        if 'mesh' in n:
+            m = meshes[n['mesh']] if n['mesh'] < len(meshes) else {}
+            if m.get('primitives'):
+                return True
+        for c in (n.get('children') or []):
+            if walk(c):
+                return True
+        return False
+    sys.exit(0 if any(walk(r) for r in roots) else 1)
+except Exception:
+    sys.exit(1)   # unreadable/invalid GLB: not drawable (the guarded skip)
+PY
+}
+
 # --- regenerate the GLBs from the repo's BASE files with the CURRENT
 # converter (deterministic emission; roundtrip-proven byte-identity to the
 # source IPDs). Working copies go to a scratch dir, never into input/. ---
@@ -120,7 +218,10 @@ fi
 # and animtests can return without touching this script again. ---
 if [ -f "$ROOT/animtests/RUN_ANIMS.sh" ]; then
     install -m 755 "$ROOT/animtests/RUN_ANIMS.sh" "$TMP/RUN_ANIMS.sh"
-    install -m 644 "$ROOT/animtests/RUN_ANIMS.bat" "$TMP/RUN_ANIMS.bat"
+    # W110: the repo-side .bat rides the same CRLF+ASCII emission contract
+    # (a future animtests/ return with an LF-only bat would otherwise trip
+    # the self-assert below; convert instead of failing the packaging).
+    bat_text "$TMP/RUN_ANIMS.bat" w < "$ROOT/animtests/RUN_ANIMS.bat"
     install -m 644 "$ROOT/animtests/ANIMS.md" "$TMP/ANIMS.md"
 fi
 # V47 audit (W10-A INFO-2 hardening): glbs_anim is the anim-suite corpus —
@@ -245,12 +346,25 @@ else
     : > "$CUTSCENE_MAP"
 fi
 # stage the corpus's authored rooms (guarded, exactly the THRFF03 class:
-# a missing GLB is SKIPPED with a note, the launcher degrades at run time)
+# a missing GLB is SKIPPED with a note, the launcher degrades at run time).
+# W110: the guard now ALSO covers the PRESENT-BUT-EMPTY room GLB — the
+# derived room whose GLB parses but carries no drawable meshes (the
+# RSU -> RSUFF05 case: a void cell with 0 meshes). The old form staged
+# RSUFF05.glb, the launcher booted it, and the engine's scene_load_glb
+# refused ("GLB has no drawable meshes" -> exit 1) — the menu row died
+# INSTANTLY with the console window closing. A room GLB with no drawable
+# content is treated exactly like a missing one: not staged + a note, the
+# launcher lists the cutscene as '(room GLB not in this package)' and
+# skips it — the W102 degradation contract, now honored for empty rooms.
 for room in $(sed -n 's/^\S* //p' "$CUTSCENE_MAP" | sort -u); do
     [ -n "$room" ] || continue
     [ -f "$TMP/input/$room.glb" ] && continue
     if [ -f "$ROOT/glbs_all/$room.glb" ]; then
-        install -m 644 "$ROOT/glbs_all/$room.glb" "$TMP/input/"
+        if [ "$room" = "THRFF03" ] || glb_has_drawable_meshes "$ROOT/glbs_all/$room.glb"; then
+            install -m 644 "$ROOT/glbs_all/$room.glb" "$TMP/input/"
+        else
+            echo "package_release.sh: $room.glb (a cutscene corpus authored room) has no drawable meshes — not staged; RUN_CUTSCENES lists its cutscene(s) as '(room GLB not in this package: $room)'" >&2
+        fi
     elif [ -f "$ROOT/glbs/$room.glb" ]; then
         install -m 644 "$ROOT/glbs/$room.glb" "$TMP/input/"
     else
@@ -421,7 +535,7 @@ EOF
 chmod 755 "$TMP/RUN_SPU0401.sh"
 }
 write_run_bats() {
-cat > "$TMP/RUN_THR.bat" <<'EOF'
+bat_text "$TMP/RUN_THR.bat" w <<'EOF'
 @echo off
 rem One-click: the outdoor street scene (fog/snow/night/flashlight demo).
 rem Deterministic self-test:  RUN_THR.bat --test  (writes shots\SELFTEST_THR.png)
@@ -432,7 +546,7 @@ goto :eof
 :test
 fog_poc.exe --glb input\THRF9FD.glb --camdat input\camdat.json --input input --shot t=10.5,file=SELFTEST_THR.png
 EOF
-cat > "$TMP/RUN_HP0003.bat" <<'EOF'
+bat_text "$TMP/RUN_HP0003.bat" w <<'EOF'
 @echo off
 rem One-click: the hospital corridor (interior day env, light snow — the map's
 rem own field_17=1 boot recipe; MAP3_S00 is snow-compiled, particle.c:64-68).
@@ -444,7 +558,7 @@ goto :eof
 :test
 fog_poc.exe --glb input\HP0003.glb --camdat input\hp_camdat.json --input input --shot t=6,file=SELFTEST_HP0003.png
 EOF
-cat > "$TMP/RUN_SU0203.bat" <<'EOF'
+bat_text "$TMP/RUN_SU0203.bat" w <<'EOF'
 @echo off
 rem One-click: the nightmare-school FAN room (the FAN_HIDE spinRng propAnims).
 rem Deterministic self-test:  RUN_SU0203.bat --test  (writes shots\SELFTEST_SU0203.png)
@@ -455,7 +569,7 @@ goto :eof
 :test
 fog_poc.exe --glb input\SU0203.glb --camdat input\fan_camdat.json --input input --shot t=2.0,file=SELFTEST_SU0203.png
 EOF
-cat > "$TMP/RUN_DRU0100.bat" <<'EOF'
+bat_text "$TMP/RUN_DRU0100.bat" w <<'EOF'
 @echo off
 rem One-click: the SEWER water pier (DRU0100 — the flashlight water demo).
 rem Deterministic self-test:  RUN_DRU0100.bat --test  (writes shots\SELFTEST_DRU0100.png)
@@ -466,7 +580,7 @@ goto :eof
 :test
 fog_poc.exe --glb input\DRU0100.glb --camdat input\sewer_camdat.json --input input --shot t=6,file=SELFTEST_DRU0100.png
 EOF
-cat > "$TMP/RUN_SPU0401.bat" <<'EOF'
+bat_text "$TMP/RUN_SPU0401.bat" w <<'EOF'
 @echo off
 rem One-click: the TOWN-CENTER TV wall (SPU0401 — the tvNoise paint).
 rem Deterministic self-test:  RUN_SPU0401.bat --test  (writes shots\SELFTEST_SPU0401.png)
@@ -498,7 +612,7 @@ EOF
 chmod 755 "$TMP/RUN_CUTSCENE.sh"
 }
 write_run_cutscene_bat() {
-cat > "$TMP/RUN_CUTSCENE.bat" <<'EOF'
+bat_text "$TMP/RUN_CUTSCENE.bat" w <<'EOF'
 @echo off
 rem One-click: the OPENING cutscene (OPEN.DMS on the authored room THRFF03).
 rem Z disarms/re-arms, Tab opens the scene browser (44 scenes staged),
@@ -507,9 +621,11 @@ rem Deterministic self-test:  RUN_CUTSCENE.bat --test  (writes shots\SELFTEST_CU
 cd /d "%~dp0"
 if "%1"=="--test" goto test
 fog_poc.exe --glb input\THRFF03.glb --cutscene-mode OPEN --input input
+if errorlevel 1 pause
 goto :eof
 :test
 fog_poc.exe --glb input\THRFF03.glb --cutscene-mode OPEN --input input --shot t=4,file=SELFTEST_CUTSCENE.png
+if errorlevel 1 pause
 EOF
 }
 
@@ -642,9 +758,9 @@ EOF
 chmod 755 "$TMP/RUN_CUTSCENES.sh"
 }
 write_run_cutscenes_bat() {
-cat > "$TMP/RUN_CUTSCENES.bat" <<'EOF'
+bat_text "$TMP/RUN_CUTSCENES.bat" w <<'EOF'
 @echo off
-rem One-click: the WHOLE cutscene corpus — the 44 .DMS files, each booted
+rem One-click: the WHOLE cutscene corpus - the 44 .DMS files, each booted
 rem on its AUTHORED room (the camera-track cell -> the room name; the rule
 rem that proved OPEN.DMS -> THRFF03).
 rem   RUN_CUTSCENES.bat            interactive menu (number or name)
@@ -658,6 +774,10 @@ setlocal enabledelayedexpansion
 if /i "%~1"=="--test" goto test
 if /i "%~1"=="--help" goto help
 if /i "%~1"=="-h" goto help
+if not exist fog_poc.exe (
+    echo RUN_CUTSCENES: fog_poc.exe not found ^(run from the extracted zip root^)
+    exit /b 0
+)
 if not exist "input\anim\*.DMS" (
     echo RUN_CUTSCENES: no .DMS files in input\anim ^(nothing to play^)
     exit /b 0
@@ -719,6 +839,7 @@ if not exist "input\!ROOM!.glb" (
 )
 echo === %~1 on its authored room !ROOM! ===
 fog_poc.exe --glb "input\!ROOM!.glb" --cutscene-mode %~1 --input input
+if errorlevel 1 pause
 goto :eof
 
 :roomof
@@ -726,9 +847,9 @@ set "ROOM="
 EOF
     while read -r dms room; do
         [ -n "$dms" ] || continue
-        printf 'if /i "%%~1"=="%s" set "ROOM=%s"\n' "$dms" "$room" >> "$TMP/RUN_CUTSCENES.bat"
+        printf 'if /i "%%~1"=="%s" set "ROOM=%s"\r\n' "$dms" "$room" >> "$TMP/RUN_CUTSCENES.bat"
     done < "$CUTSCENE_MAP"
-cat >> "$TMP/RUN_CUTSCENES.bat" <<'EOF'
+    bat_text "$TMP/RUN_CUTSCENES.bat" a <<'EOF'
 goto :eof
 
 :test
@@ -737,6 +858,7 @@ if not exist "input\THRFF03.glb" (
     exit /b 0
 )
 fog_poc.exe --glb input\THRFF03.glb --cutscene-mode OPEN --input input --shot t=4,file=SELFTEST_CUTSCENES.png
+if errorlevel 1 pause
 exit /b 0
 
 :help
@@ -784,6 +906,10 @@ write_run_cutscenes_sh
 write_run_bats
 write_run_cutscene_bat
 write_run_cutscenes_bat
+
+# W110: the ship gate — no .bat leaves this script unless it is a
+# well-formed cmd.exe batch file (CRLF-terminated lines, ASCII-only).
+assert_bats_crlf_ascii "$TMP"
 
 # --- the Linux zip (sh runners + binary + docs; .bat dropped) ---
 if [ "$LINUX_BIN" != "NONE" ] && [ -f "$LINUX_BIN" ]; then
