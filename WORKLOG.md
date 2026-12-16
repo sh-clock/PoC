@@ -11483,3 +11483,164 @@ the decomp never reconstructed — the cutscene_audio_table rows record
 them honestly; the 612/614/620/657/606 volume class (Sd_SeVolumeGet(84)
 vs the default 84) is noted in the decoder header, not yet split in the
 player's gain law (no fired row in the corpus rides it).
+---
+---
+
+# SESSION V54 (2026-12-16) — THE RINSE-AND-REPEAT FULL AUDIT WAVE (fleet: 10 parallel finders + coordinator verification)
+
+The user's directive: a NEW full general-audit wave (logic, code, stress), line-by-line vs
+silent-hill-decomp + swanstation, all constants/math/transforms EXACT, leave no stone unturned,
+one PR per verified issue, zero false positives. Targets: PoC v33.230 (30313fc), Wallpaper v1.75.0
+(524e905), lively W109 (99db40e), decomp ae9ba34f3, swanstation c79458a. 10 finder agents
+(GTE/math/sine, rasterizer, render pipeline, water, camera/vcam/anm, audio/bgm/dms, scene/parse/OT,
+particles/fx/TV, camtrack.html, ripper tools, twins/seams, stress) + the coordinator re-verifying
+every shipped fix by direct read + A/B.
+
+## THE 9 LANDED PRs (each coordinator-verified before opening; all A/B'd)
+
+| PR | finding | verification |
+|---|---|---|
+| #425 | hostile-GLB SEGV: rot0PerInst/posPerInst object elements passed the bare count test (JV_OBJ count = member count), jat() NULL -> NULL->num (the V45 subcellTable class, 2 missed sites) | ASan repro renders clean; THRF9FD md5 identical pre/post |
+| #426 | cutscene repeat rows anchored at t=0 — every repeat after the first fired `every` after BOOT not after the first fire (DRIVR: 1.2/2.4/3.6 vs the engine's 1.5/2.7/3.9, map7_s01_2.c:1682-1704) | exact-logic simulation (at+k·every); OPEN/CAFE/UFO1 dumps byte-identical |
+| #427 | the multi-overlay @-keys never armed — the bare-name jget missed DRIVR@MAP7_S01/S02 + NURSE1/NURSE2 (6 blocks, beds dead: rows=0) | DRIVR arms (rows=2, MAP701.VAB); the 41 bare keys byte-identical |
+| #428 | weatherCurrent/Target u32 vs the engine's u16 E0CB4/E0CB6 — the draw-case merge bits polluted the class read (>>14 = 64 not 0); the snow-spawn-type guard never fired on the 28 merge-bit rooms | RSR00FB 0→snow A/B: 375 px/0.52% at 22 s; THRF9FD + no-transition identical |
+| #429 | DROOL_GRAVITY_STALL 2676 → 2675 ((1052·10419)>>12; the glass twin already correct) | arithmetic re-derived; nil corpus impact (no drool room shipped) |
+| #430 | sh1_chara_tick dt uncapped vs the engine's MIN(vCount,1052)·1063 chain (game_main.c:287-292; the vcam path already ran it) | OPEN cutscene md5 identical (grid-neutral); t2 3368/0/0 |
+| #431 | the mapmsg '\0' (Terminate) CHAIN — the engine chains Terminate-formed messages to the next overlay row (map_msg.c:229-283); the PoC finished both forms: the OPEN cutscene showed only msg 16 and advanced ~5 s early, msgs 17/18 never displayed | CUTTRACE: state 9 spans timer 39.68→66.24 (the engine's 6.5 s); render A/B t=8/10/12: 693/585/1281 px; VLM reads "It's quiet. Too qui…"/"This place is like a ghost town."; t=6 identical |
+| #432 | cut_border_row's gouraud gradient missed the GPU's +0.5 bias (floor(plane+0.5), the +2048 Q12 init) — the project's one outlier gouraud path | formula-exact vs gpu_sw_backend.cpp:495-497; siblings all carry it |
+| #433 | camtrack sh1xJn/sh1xJi did not carry the true C jnum/jd2i laws (the documented parity claim was false; hostile class: time=1e999 fired at t=0, vel=5e9 wrapped loud, sampleRate wrap played) + the 4 tvNoise LCG u32 sites moved to a new sh1xJu (juint law) — the t2 TVDBG gate CAUGHT the intermediate LCG degeneration (150 fails → 0) | t2 3368/0/0, quat parity 1.292e-7 unchanged, dms audit 14/14 |
+
+## REJECTED BY COORDINATOR VERIFICATION (the zero-false-positive discipline)
+
+- **The enum-0 black-fog veil gate** (render agent's MEDIUM): the claim was that the engine emits an
+  OPAQUE black fog G4 base under every fogged quad and the PoC's `fogColNZ` skip loses the occlusion.
+  FALSE POSITIVE: the PoC's fused composite (sh1_raster.c:1038-1044) REPLACES the framebuffer
+  (`dst = F+V`), which already encodes the opaque base veil's occlusion — with fogColor=0 the skipped
+  ocol would be 0·fq12 = 0 either way, so the gate is a true no-op in the PoC's model. The engine's
+  literal two-quad structure and the PoC's fused form are result-identical here.
+
+## THE REMAINING VERIFIED/AGENT-DERIVED FINDINGS (registered for the next wave; evidence in the fleet reports)
+
+**Engine (PoC src/):**
+1. **bgm_voice_alloc pass ORDER inverted vs voice_check** (sh1_bgm.c:402-424 vs smf_io.c:818-879):
+   the engine runs same-key re-key THIRD (after the SPU_OFF free passes); the PoC runs it FIRST —
+   a legato same-key retrigger with free polyphony cuts the held voice where the engine keys a free
+   slot. The oldest-steal-vs-drop difference is the registered documented simplification. [agent-derived,
+   detailed; coordinator fix pending — needs the pass-order rewrite + corpus legato census]
+2. **fx_blit_water_quad single-plane UV solve** (sh1_water.c:291-298): the GPU solves UVs
+   PER TRIANGLE (CalcIDeltas on (v0,v1,v2)+(v2,v1,v3)); the water-quad blitter solves one affine map
+   across both — the E-15-1 class the wsheet blitter already fixed (per-triangle, "~2 GTE px
+   far-edge error"); the ripple mesh/sprite quads are 4-independent-projection trapezoids. [agent,
+   HIGH confidence; fix = the fx_blit_wsheet_q4 structure]
+3. **Per-vertex light in world space with identity-rotation transform** (sh1_render.c:1125-1153):
+   the engine rotates the light per MODEL (WorldEnvRender_LightTransform per instance, R·dir, local
+   deltas — bodyprog_80056D8C.c:150-153/331-463); the PoC's world-fixed beam/delta diverge for every
+   ROTATED instance (posed fans/doors/wheel). Identity-rotation instances identical (verified
+   algebraically). [agent, HIGH; fix needs the per-item transform — design decision]
+4. **restart≠fresh on SU0203 + benchmark≠shot** (stress agent, empirically PROVEN): the window loop
+   fresh != restart (1683 px, the fan) — restart restores the bench@30 lattice not the window@30 one;
+   THRF9FD bench != shot (4526 px, 6.3%, screen-fixed region — a per-render-frame accumulated eased
+   state, probable: the flare `now += DIV_FAST(add,2)` advancing per render/sync call not per tick);
+   SU0203 three-way split (bench@30 ≠ bench@60 ≠ shot). Repros in stress_v54/. [fix = move the
+   accumulation into the 30 Hz tick — the primary's call]
+5. **mapmsg ~C mid-line color switches** (sh1_mapmsg.c:229-231 + the draw): the engine switches
+   STRING_COLORS[arg] MID-STRING (text_draw.c:861-864); the PoC takes the last ~C for the whole line —
+   100+ VER_USA rows carry 2+ ~C (e.g. map5_s00.c:643 the Sewer key highlight). Fix = per-glyph color
+   runs through the glyph walk. [agent, HIGH; outside the OPEN corpus]
+6. **mapmsg ~M per-line centering / ~H half-height / ~D permanence** (text_draw.c:778-779 etc.):
+   ~M centers each line on its own width (17 rows); the PoC left-aligns at the longest-line center.
+   [agent, HIGH; low impact]
+7. **Effect-texture EXTRAs write process-globals on neighbor (quiet) loads** (sh1_scene.c:1225-1480,
+   sh1_sh1x_ot.c:460): the waterTex/fireTex/... globals are written for every mapLink neighbor GLB,
+   overriding the ACTIVE room's sheets — the singleton-pollution class the audio gate exists to
+   prevent. Benign on authentic corpora (byte-identical neighbors). [agent, HIGH mechanics]
+8. **sh1_div_ds inconsistency in the school water strip loop** (sh1_water.c:870-878): two divisions
+   of the DuckStation div-by-zero class guarded to 0 while the sibling end-taper uses sh_div_ds (-1);
+   nil shipped reachability (no tileLen-0 segment). [agent, LOW]
+9. **acid dying stream's final advance dropped** (sh1_acid.c:421-424 vs acid.c:134-228): the engine
+   runs the full advance after the dark-kill (incl. the landing spray); the PoC's killNext retires
+   before it. [agent, MEDIUM reachability]
+10. **the 0x8000 hole test masks bit 15** (sh1_water.c:304/473): swanstation's punch-through is on
+    the full 16 bits (0x8000 = drawn-blend, not hole); pixel-neutral for the current ABR-1/2 callers.
+    [agent, HIGH law-level]
+11. **camtrack minors** (all agent-verified LOW, hostile/latent class): no bgm schema gate in the JS
+    parse; the bed row volume multiplier never applied JS-side; the no-marker fallback loops forever
+    vs the C's play-once; `ev.time < dur` strict vs the C's `<=`; the JS steals by rebased tAbs vs the
+    C's allocation ordinal; zoneFlareAt strict containment vs the engine's ±20 m windowed nearest-road
+    match (vc_set_near_road_ary_by_chara_pos); jsonDuplicateKey stores escaped keys (\u0065 bypass);
+    the muted suffix dropped in sh1xAudioNoteText's early return; the JS marker detection reads only
+    the emitted loopMarker field (the C also accepts raw NRPN 0x63+0x14/0x1E); tvPaint.anchor honored
+    preview-only. The r4/Infinity + B-4 + F-5 + B-I1 items stay registered as before.
+12. **tools**: gen_cutscene_audio.py's DRIVR rows classify "unclassified-raw" (0.5) — the decomp
+    calls are Sfx_WithFlagsPlay (both rows should resolve 0.501961, the flags-family volQ8/255 law);
+    kdt_bgm.py:221-223 layerChannelsNote inverts the row orientation in prose (the data + C consumer
+    are correct).
+13. **hostile-data hardening batch** (all agent-verified, LOW): the cutscene arm indexes the RAW bed
+    array with the parsed g_bed index (misaligned when bed_rows_parse skips a row); the layer-row read
+    is 16-wide (the engine consults 0..14 only, sd_call.c:811); post-loop-end events fire once on a
+    clock-overshooting tick; the direct-deref `(int)jat(...)->num` sites bypass jd2i (the W63 UB
+    class, ~14 sites); mapdata's atoi on GLB flag tokens; tex_sample_engine's legacy %tw bend vs
+    rawtex_entry's hole convention (latent, unreachable); the decompression-bomb OOM class; glTF
+    sparse/normalized/POSITION-type tolerance gaps (outside the ripper's emission domain).
+14. **comment batch** (trivial): sh1_camera.c:810 ZxyNegGte→ZxyNeg (the V51 fix missed this line);
+    sh1_anm.c:44/:1187 stale sh1_render.c:2409 refs (now :2505); the dead ANM_DT_Q12 macro.
+
+**Twins/seams (the primary's domain — registry-critical):**
+15. **THE WALLPAPER TWIN MISSED THE ENTIRE W108-a/W108-b WINDOW** (byte-proven: wallpaper's
+    sh1_camera/scene/sh1x_ot/water/main are md5-equal to PoC@90c9e36 — no chunk-stream table, no
+    chunkstream gate (166 lines), no --chunk-stream CLI, no clk_ ratan2 lookAt chain, still the float
+    quat_from_lookat) **AND the W109 REMAINS list dropped the carry** (it lists only lively — the
+    W108 WORKLOG entry registered BOTH twins). The V51 src hunks (the 5 both-separator companions +
+    the C-F1 engine lookAt in sh1_math/playback/preview) lag in BOTH twins. [byte-verified, HIGH]
+16. **The Wallpaper twin-only v33.8-WP env-transition graft** (sh1_env.c/ShEnv fields + the ungated
+    sh_env_tick blend + sh1_hud's live_apply_env_transition): unregistered reverse-divergence from
+    the source of truth — upstream to PoC or add to the documented seam list. [byte-verified]
+17. **The lively bundle corpus is 3 generations stale** (61/61 room GLBs = PoC@93966bb glbs_v33):
+    the W109 layer law is DORMANT on the shipped bundle (legacy all-audible form), and the W104-G
+    re-emit + B-F1 timeline + W110-A audio repair don't ship. Refresh via w70_zip_update --sync-root.
+    The chara GLBs are HEAD-fresh; camdat == the wallpaper twin's. [byte-verified]
+18. **lively sh1_main.c comment drift** outside the W108 window (the W96 7-line comment absent,
+    renumbered refs) — cosmetic, re-baselines with the carry.
+19. **E-5 CLOSED as filed** (the GPU backends no longer walk a stale render_frame — the v43 re-port
+    is present); the ONE open item: sh1_cutscene_ui_draw missing from the HW tail (the file's own
+    admission — cutscene letterbox/fade never paints on GLES/Vulkan).
+20. **Java/C# observations**: Sh1AudioPlayer's 24-cap is per-distinct-(vag,pitch)-AudioTrack (the
+    one-AudioTrack-per-pair share law, documented) not 24 live voices; the JNI getters read engine
+    parse state from Java threads while the engine thread may re-parse (a parse-epoch counter would
+    close it); SH1_PORT.md says "74 entries" (now 118). The W109-J/V laws themselves verified EXACT
+    (fade walk, master×slot, retrigger gains — all ≡ the C).
+
+## VERIFIED CLEAN (the fleet's coverage — no findings)
+
+- **The sine LUT: 5120/5120 entries bit-identical** to the decomp's g_SineTable AND to
+  floor(sin(2πi/4096)·4096+0.5) (triple-verified); the GTE TU (UNR table 257/257, rtps/dot3/sext44/
+  ir_clamp/push_sz/push_sxy line-for-line vs gte.cpp; the instruction encodings bit-decoded);
+  sh1_math.c (three.js host math, no console surface).
+- **The rasterizer core**: the dither table byte-for-byte; the dither application point (pre-blend);
+  ABR-1/2 formulas; CLUT 4/8bpp fetch; TWIN mask; the +0.5 DDA bias family; the fill rule; the
+  1024×512 size drop; the 11-bit vertex wrap; 5↔8-bit replication; the STP/semi rules.
+- **The render pipeline**: RTPS/RTPT verbatim; the bucket/OT forms; NCLIP dual-test incl. the W106-a
+  integer lattice; the per-vertex light arithmetic (func_80057658 constants); sh1x_rot_matrix_zxy_neg
+  register-exact vs libkmath.s; the billboard diamond; the fog ramps; the 21-preset env table (all
+  27 fields × 21 presets vs map_info.c); the dpcl/dpcs color chains.
+- **The water family** (4612 lines): func_8008E5B4/E794/EA68 all 18 color literals + radii + the
+  shift-10 quirk bit-exact; map5_s00 ripple spawn/mesh/sprite laws; the school strips/droplets; the
+  drool splat's 8 orientation flags; BLD ripple palettes; the ABR-3 = B+F/4 reading confirmed.
+- **The camera/vcam/anm family**: vc_main/vw_calc/vw_main verbatim (60+ functions entry-checked);
+  the W108-b lookAt chain; Math_RotMatrixZxyNegGte ≡ ZxyNeg value-for-value (proven via GPL/GPF);
+  HARRY_BASE_ANIM_INFOS all 56 rows + the 34 map rows; the mode-split Q8-grid store.
+- **The audio/bgm/dms stack**: the ADPCM decode vs spu.cpp (filters/shift/nibble order); the SPU
+  loop law; the W109 layer law (fresh-boot zeroing, 2×ON fade, master×slot, muted-running cursor);
+  the sampleRate ladder; the DMS timer floor-clamp; the bed volume law; the cutscene lifecycle
+  (arm/ended/scrub/K_R/K_X); the W107-b volume bus.
+- **The scene/parse/OT core**: sh1_json accessors; the GLB accessor path (D-5 guards, interleaved
+  bounds); the glyph module (atlas + colors byte-identical); mapdata bitfields; the OT base table;
+  PR #421's 5 path splits landed correct.
+- **The particles/fx/TV**: the weather core (RNG, spawn, movement, the sine cross-fade, D0B18, the
+  K_R arm); fire/glass/acid/smoke/drool configs + advances; the lens flare tables; TV static's
+  full 14-sub table; billboard's func_8005A478; the Q8-grid light store.
+- **Stress**: determinism 12/12 + 12-room sweep; multi-shot==solo 5/5; resolutions incl. odd/portrait;
+  170 hostile-input runs clean (except the #425 SEGV); CLI fuzz 114 cases (the D-3 gates hold);
+  the CI gates 3/3; bgm_layer_test, cutscene_mode, dms_crosscheck 2077 rows PASS.
+
+The commandments remain embedded at the head of this file (PRIORITISE ACCURACY ABOVE ALL ELSE).
