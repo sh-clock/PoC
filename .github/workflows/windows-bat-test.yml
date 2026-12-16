@@ -1,0 +1,43 @@
+name: windows-bat-test
+# W111: on-demand REAL-WINDOWS execution of the NEWEST PUBLISHED release
+# zip — the exact artifact the owner downloads. Proves cmd.exe parses every
+# .bat, fog_poc.exe runs on Windows, the --test renders land, the menu
+# degrades gracefully. The shots upload as an artifact for the visual audit.
+on:
+  workflow_dispatch:
+
+jobs:
+  battery:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout (the battery script)
+        uses: actions/checkout@v4
+
+      - name: Download the newest published win zip
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name
+          if (-not $tag) { throw 'no published release found' }
+          Write-Host "testing the published release: $tag"
+          gh release download $tag --repo "${{ github.repository }}" --pattern 'sh1x-poc-*-win.zip'
+
+      - name: Run the .bat battery on the published zip
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Filter 'sh1x-poc-*-win.zip' | Select-Object -First 1
+          if (-not $zip) { throw 'published win zip not found' }
+          pwsh tools/tests/windows_bat_battery.ps1 -ZipPath $zip.FullName
+
+      - name: Collect the battery shots (visual audit artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-bat-shots-published
+          path: 'D:\sh1x bat test\battery_shots\*.png'
+          retention-days: 3
+          if-no-files-found: ignore

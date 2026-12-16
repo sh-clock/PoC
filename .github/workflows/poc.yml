@@ -303,6 +303,10 @@ jobs:
   build-windows:
     needs: bump
     if: always()
+    # W111: the packaged flag rides to the windows-bat-test job (the win
+    # zip's release upload is gated on the REAL-WINDOWS bat battery).
+    outputs:
+      packaged: ${{ steps.pkgwin.outputs.packaged }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (main carries the bump commit; tags build the tag; PRs build the PR head)
@@ -330,6 +334,7 @@ jobs:
           file fog_poc.exe
 
       - name: Package one-click test zip (windows)
+        id: pkgwin
         if: needs.bump.outputs.did == '1' || startsWith(github.ref, 'refs/tags/v')
         run: |
           # the packaging script regenerates the GLBs with the repo converter
@@ -339,14 +344,21 @@ jobs:
           # NONE skips the linux binary/zip; only the -win zip is produced.
           bash tools/package_release.sh "$TAG" dist NONE ./fog_poc.exe
           unzip -l "dist/sh1x-poc-$TAG-win.zip"
+          echo "packaged=1" >> "$GITHUB_OUTPUT"
 
-      - name: Upload release assets (bump or tag)
+      # W111: the zip rides to the windows-bat-test job as an artifact —
+      # the REAL-WINDOWS battery (tools/tests/windows_bat_battery.ps1)
+      # EXECUTES every .bat on windows-latest BEFORE the release upload
+      # (moved into that job: a bat that "fails instantly" can never ship
+      # again — the W110 record's own REMAIN closed with a gate).
+      - name: Upload the win zip as a workflow artifact (for the bat battery)
         if: needs.bump.outputs.did == '1' || startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.rel.outputs.tag }}
-          generate_release_notes: true
-          files: dist/sh1x-poc-${{ steps.rel.outputs.tag }}-win.zip
+          name: win-zip-untested
+          path: dist/sh1x-poc-${{ steps.rel.outputs.tag }}-win.zip
+          retention-days: 3
+          if-no-files-found: error
 
       - name: Build source tarball (any release ref)
         if: needs.bump.outputs.did == '1' || startsWith(github.ref, 'refs/tags/v')
@@ -361,6 +373,51 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.rel.outputs.tag }}
           generate_release_notes: true
           files: ${{ env.TARBALL }}
+
+  # ---- W111: the REAL-WINDOWS bat battery gates the win release asset ----
+  # Every .bat in the packaged zip is EXECUTED on windows-latest (cmd.exe
+  # parsing, spaces-in-path, the --test renders + their PNGs, the menu
+  # stdin, the graceful degrade paths). The win zip's release upload lives
+  # HERE so a battery failure blocks the publish (the owner's
+  # "RUN_CUTSCENES.bat fails instantly" class dies at the gate).
+  windows-bat-test:
+    needs: [bump, build-windows]
+    if: always() && needs.build-windows.outputs.packaged == '1'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (the battery script)
+        uses: actions/checkout@v4
+
+      - name: Download the packaged win zip
+        uses: actions/download-artifact@v4
+        with:
+          name: win-zip-untested
+          path: dist
+
+      - name: Run the .bat battery (real cmd.exe, spaces in path)
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Path dist -Filter 'sh1x-poc-*-win.zip' | Select-Object -First 1
+          if (-not $zip) { throw 'win zip artifact not found' }
+          pwsh tools/tests/windows_bat_battery.ps1 -ZipPath $zip.FullName
+
+      - name: Collect the battery shots (visual audit artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-bat-shots
+          path: 'D:\sh1x bat test\battery_shots\*.png'
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Upload the win release asset (only after the battery passed)
+        if: needs.build-windows.outputs.packaged == '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', needs.bump.outputs.version) }}
+          generate_release_notes: true
+          files: dist/sh1x-poc-*.zip
 
   # ---- release hygiene (W111): every push prunes the releases list to the
   # newest 3 — the owner's "23 pages of releases" complaint stays fixed
