@@ -11805,3 +11805,127 @@ REMAINS: the wallpaper (b+) staging decision (the owner's call); the speed-zone/
 consumers (need the player controller); the mapmsg drivers beyond OPEN; the 115
 anim-status rows (upstream-blocked); the HB_M* embedding + the 25/29 XA staging; the
 84/128-vs-83/128 cold-boot XA gain nuance (sd_call.c:317) — 1.2%, documented.
+
+---
+
+## Session W2 (2026-12-16) — AUDIT WAVE 2: the full general re-audit (camtrack + PoC + Wallpaper + lively vs decomp + swanstation)
+
+The second full-coverage wave (the user directive: general audits — logic, code,
+stress — not just shortlisted candidates; line-by-line against the ground truths;
+every constant/math/transform EXACT; leave no stone unturned; report ALL errors).
+Trees at wave start: PoC e9bb848 (v33.238), Wallpaper f445dd7 (v1.79.0), lively
+61894b69 (W111), decomp ae9ba34f3, swanstation c79458a. All five repos were
+re-fetched MID-WAVE after a sandbox recycle rolled them to Nov-21 snapshots —
+the W2-B1 agent's first three "MAJOR" findings (gte_ll buggy form, DPCS/DPCL
+unsigned, snap_screen missing saturation in "Wallpaper+PoC") were STALE-TREE
+artifacts of that recycle: all three are FIXED in the true current trees (the
+V45/W80-b/W9-era fixes). Zero false positives maintained by parent re-verification
+against the current state — the wave's own method lesson: VERIFY THE TREE FIRST.
+
+### The verified data (all re-verified by the parent against current trees)
+- SINE TABLE: regenerated from the current decomp libkmath.s via
+  tools/extract_sine_table.py — BYTE-IDENTICAL to src/sh_sine_table.h and the
+  twins; sh_math_sin/cos index semantics match the Math_Sin/Cos asm exactly.
+- ALL 10 TIM DATA HEADERS: regenerated from the local originals via the repo's
+  own extractors — flare/rain/snow (BG_ETC.TIM), acid (BLOOD.TIM), smoke/
+  bld_ripple (BLD.TIM), drool (EF.TIM+BLD.TIM), dr_wave (DR_WAVE.TIM), water
+  (WATER.TIM), tv (TV1/2/3.TIM) — ALL BYTE-IDENTICAL (fire/glass are the
+  documented procedural stand-ins; no original in the corpus).
+- W2-C (water/weather/env/fog vs decomp particle.c/effects.c/map_info.c/
+  bodyprog_80055028.c): ZERO constant/math/ordering defects. All 21
+  WORLD_ENV_PRESETS field-for-field exact; the rain/snow spawn/movement/draw
+  laws byte-exact (streak UV (10,112)-(13,128), sp64 tiers, >>5 rain vs >>2
+  snow fog fade, clut rows, the D0B18 packing); the fog D_800AE1C0 curve
+  byte-identical; the water/glint/ring/ripple/school-water laws all verbatim.
+  3 informational notes only (dead engine code correctly omitted; the map5_s00
+  stack-overrun quirk unmodelable; per-map rain variants out of corpus scope).
+- W2-G (lighting/billboard/lens flare/fx_pass vs decomp light tables/
+  lens_flare.c/billboard.c): NO findings. Every constant verified (D_800AE1B4
+  {0,204,-311}, Q12(1.3)/Q12(2.3) ramps, the >>10 FP_MULTIPLY, the flashlight
+  offset Q8 (-21,+72,-30), the tgtEffRate tables, the chase-kill, the ease,
+  all sprite geometry/UVs/CLUTs, the W104b hole law). The flare TIM re-extract
+  byte-identical. 2 INFO notes (the 1-px inclusive-edge probe boundary; the
+  documented V53 occluded-branch no-op).
+- W2-B1 (GTE vs swanstation gte.cpp): the UNR divide byte-faithful (all
+  257-entry tables byte-identical programmatically), the 44-bit MAC wrap, the
+  IR saturations, SZ3, screen coords, H=224, OFX/OFY=0 on the world path, the
+  depth-cue tail — all exact. One stale doc comment (PR #434, merged).
+- W2-B2 (raster vs swanstation gpu_sw_backend.cpp): the dither matrix exact,
+  the fill rule exact, the blend order/ABR-1/2 laws exact, the STP semantics
+  exact, the primitive limits exact, the 11-bit wrap exact. One MINOR: the UV
+  DDA anchored at V0 instead of DuckStation's core vertex (PR #435).
+- W2-D (audio vs decomp sd_call.c/song_control.c/smf_* + swanstation spu.cpp):
+  the ADPCM predictor tables + block decode differential-tested (20000 random
+  blocks, 0 mismatches), the W111 ADSR differential-tested (400 register pairs
+  x 1s walks, 0 mismatches), the Gaussian table byte-identical, the W109 layer
+  law end-to-end exact. Three real findings (PRs #436/#437/#438).
+- W2-E (camtrack.html logic/stress): the round-trip field coverage COMPLETE,
+  the track evaluation math twins the engine branch-for-branch, NaN/Inf cannot
+  enter the live model, the V41/V42 UI fixes all present. Four findings
+  (PRs #439/#440/#441/#442).
+- W2-H (build + stress): gcc build clean; the driver battery 3368/0/0; quat
+  parity PASS; fixcam audit 30/30; the CI fan check 30.81%; hostile inputs
+  (1e308 coords/speeds, empty tracks, duplicate keys) all graceful.
+
+### The PRs (one per verified issue)
+- lively #49 (MERGED): lp_vcam_reinit X-mirrored yaw — the V45 F1 fix missed
+  the seam site (MAJOR; 45/69 shipped bundle tracks are fixed-type).
+- lively #50 (MERGED): the live scene switch omits the g_fxEasePending restart
+  reset (the K_R V46 A3 law).
+- lively #51 (MERGED): a live scene switch leaves a Z-armed cutscene driving
+  the NEW room through the OLD room's DMS camera.
+- lively #52 (MERGED): a switch-while-suspended renders un-primed driver gate
+  state (the suspend branch never calls live_advance's prime).
+- lively #53 (MERGED): case 16 lp_button treated every button as Restore-default
+  (the Form1.cs IsDefault contract; latent — the bundle has no buttons).
+- lively #54 (MERGED): the seam advertised K_X mutes but never routed X; the
+  audio status line logged at error severity.
+- PoC #434 (MERGED): the stale IR0 0x7FFF doc comment (the code carries the
+  v8 [0,0x1000] correction).
+- PoC #435 (OPEN): the UV DDA core-vertex anchor — DuckStation anchors at the
+  x-min vertex (the cvtemp network decodes to it; differential-tested 46656
+  orderings vs the full pointer-swap port, 0 mismatches); A/B 0.52%/0.41%/0%
+  pixel deltas — the expected offset-removal signature.
+- PoC #436 (OPEN): the BGM stop fade — Sd_BgmStop ramps the ABSOLUTE master
+  down by Q7(1/32) per 60 Hz update (10 updates = 0.167 s from the 0.3125
+  default) before the hard stop; the PoC cut instantly. Rate differential
+  10==10, 32==32 updates.
+- PoC #437 (OPEN): the XA serial volume law — the engine's sfx-index switch
+  has three tiers (723/725->50, 724->40, the 53/56/596..606 family->
+  Sd_SeVolumeGet(84)=83, default 84); the PoC hardcoded the default branch
+  (723/725 played 1.68x, 724 2.1x too loud).
+- PoC #438 (OPEN): the three stale audio law comments (the W106 volume-field
+  law read as the raw Q8 arg; two stale line cites).
+- PoC #439 (OPEN): the V42 AUD-FX follow-up — the house-wide key-modifier sweep
+  (g/l/c/t/p/x/y/z/v/h + the fly keys fired on every Ctrl/Alt combo and
+  key-repeat).
+- PoC #440 (OPEN): jsonDuplicateKey missed escape-encoded duplicates (the
+  raw-escape accumulation defeated the V45 first-wins guard; \uXXXX now
+  decoded; 9-case functional battery).
+- PoC #441 (OPEN): syncLightModel baked a boolean `on` into hand-authored
+  lights — the engine's jbool(on,-1) defer-to-env resolution was silently
+  flipped on export (U.lightOnAuthored now gates the write).
+- PoC #442 (OPEN): the stale camtrack/camdat comments and line cites (the
+  pre-W59 night-only doc form; the W87-H stale-divergence notes; 13 stale
+  camtrack.html cites incl. the impossible :1564526).
+
+### Open follow-ups (honest, for the next wave / the maintainer)
+- LIVELY TWIN LAG: lively's sh1_audio.c/sh1_bgm.c are pre-W111 (1449/992 lines
+  vs the PoC's 1933/1056) — the W111 ADSR envelope + the serial-XA fixes are
+  NOT in the lively twin (all tones flat-gain; the XA ~17% quiet + low-passed
+  under the false "0x1000 = identity" premise). NOT PRd here — the twin carry
+  is the main agent's active merge lane; flagged for the next carry.
+- The camtrack import path has no count caps on models[]/tracks[] (a hostile
+  ~1e5-track file freezes the tab rather than degrading) — hardening decision
+  for the maintainer (a cap changes behavior on hostile files).
+- B-4 (Infinity round-trip) remains deferred exactly as V42 left it — verified
+  UNREACHABLE today (every inlet gated); the guard is not structural.
+- The camtrack preview shows a hand-authored light ON when `on` is absent (the
+  engine defers to env) — the export now preserves absence (PR #441); the
+  preview-side env-defer modeling is a feature decision.
+- The W2-D XA volume tiers use the boot-default globalVolumeSe=127; the engine
+  has a runtime SE-volume setter the PoC does not surface (no divergence at
+  boot; noted for completeness).
+- The map5_s00 water mesh stack-overrun quirk (the engine's own 27-stores-into-
+  25-slots corner clobber) — unmodelable without the original asm's stack
+  layout; the PoC computes the nominal semantics (recorded in the W2-C ledger).
