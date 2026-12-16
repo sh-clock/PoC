@@ -11282,3 +11282,57 @@ REMAINS: the W108-a/W108-b twin carry to lively (the chunk-stream + ratan2 windo
 full-HEAD parity gap, 5 TUs, next wave); the --cam override float lookAt; 115 anim-status rows
 (upstream-blocked); the 3 no-rates drivers; the A2-F1 latch; the JS editor's bgm release-tail
 simplification notes.
+
+# SESSION W110 — RUN_CUTSCENES.bat "fails instantly" (branch audit/w110-run-cutscenes)
+OWNER REPORT: "Fix 'RUN_CUTSCENES.bat' — this fails instantly" (the Windows zip release, a
+pre-V51 build: the zip predates 4fd1b90 = v33.229 or older).
+
+THE VERDICT (hostile, evidence-first):
+1. The V51 B-F3/B-F4 "5 one-sided path splits" class is REAL but NOT this bat's trigger: a
+   full sweep of src/ found ZERO one-sided strrchr(path,'/') splits left at HEAD (the 5 V51
+   sites + W108's sh1_sh1x_ot.c:803/829 + W95's sh1_cutscene_dir_of:289 + sh1_hud.c:450 +
+   sh1_audio.c:462 + sh1_camdat.c:584 + sh1_main.c:4566/4985/4990 + sh1_platform.c:244 all
+   carry the both-separator companion). The RUN_CUTSCENES.bat invocation set NEVER feeds a
+   backslash path into those splits: `--cutscene-mode NAME` resolves to the C-BUILT
+   forward-slash "input/anim/NAME.DMS" (sh1_cutscene_name_resolve:341-361 builds cand[dl]='/'),
+   the FONT16/map-ANM/chara/audio probes are forward-slash literals, and the backslash
+   `--glb input\ROOM.glb` flows only into splits that already carry the companion. PROOF: the
+   v33.229 exe (= the owner's vintage, built from tag v33.229) ran the bat's full 44-row
+   invocation set on the current zip layout — 43/44 booted rc=0 + PNG.
+2. The ACTUAL reproducible instant failure at every vintage incl. HEAD: the RSU row — its
+   W93-D-derived room RSUFF05.glb is a VOID cell (meshes=0; the engine's scene_load_glb
+   refuses "GLB has no drawable meshes" -> exit 1) — the menu row died INSTANTLY, console
+   closing with the error unreadable.
+3. The .bat itself was never once executed on a real cmd.exe (the W102 remain #2, never
+   cleared; CI only ran `unzip -l` on the win zip) and it shipped byte-ILL-FORMED: LF-only
+   line endings + UTF-8 em dashes (file(1): "Unicode text, UTF-8") — a multi-line-block +
+   call :sub + set /p bat in that byte form is exactly the "fails instantly" surface.
+
+THE FIXES (tools/package_release.sh):
+- bat_text(): EVERY .bat emission now CRLF-terminated + ASCII-only (em/en dash + ellipsis
+  folded; any other non-ASCII byte degrades to '-'); the RUN_CUTSCENES.bat map printf rows
+  emit \r\n; a future animtests/ return converts too.
+- assert_bats_crlf_ascii(): a packaging SELF-ASSERT — the script FAILS if any staged .bat
+  is not a well-formed cmd.exe batch (the W99 loud-failure discipline).
+- RUN_CUTSCENES.bat: a fog_poc.exe presence guard (the .sh's own contract, mirrored) +
+  `if errorlevel 1 pause` after each engine boot (:run/:test) — a failing boot no longer
+  closes the console instantly; the error stays readable.
+- RUN_CUTSCENE.bat: the same pause guard (the sibling cutscene launcher).
+- The empty-room staging guard: glb_has_drawable_meshes() (the engine's own sb.itn==0
+  criterion, node-graph probe) — RSUFF05.glb is NOT staged; RUN_CUTSCENES lists RSU as
+  "(room GLB not in this package: RSUFF05)" + skips — the W102 degradation contract finally
+  honored for present-but-empty rooms (the 969 KB dead GLB also stops shipping).
+- tools/tests/w110_backslash_battery.sh: the lasting POSIX simulation battery — A: the six
+  split idioms compiled with the Windows branch forced (21 path rows: input\anim\OPEN.DMS,
+  .\input\..., C:\dir\f, mixed separators, bare names); B: the engine's clean refusals
+  (rc=1, no signal) on the backslash argv forms POSIX cannot open; C (W110_STAGING=...):
+  the staged-zip 44-row boot exactly as the launcher's :run does.
+
+GATES: make green; cutscene_mode_test ALL PASS; w110_backslash_battery PASS=4/0
+(43 boots + 1 contract-skip); RUN_CUTSCENES.sh --test from the regenerated package rc=0 +
+SELFTEST_CUTSCENES.png; the CI menu dry-proof intact (`(room ` count == 44 — RSU now the
+"not in this package" form); the win zip's .bat bytes verified CRLF+ASCII IN the zip.
+
+REMAINS: a real-Windows run of RUN_CUTSCENES.bat (the W102 remain stands until a box exists
+— now at least byte-well-formed + failure-paused); the RSU authored room could be re-derived
+to a neighboring content cell instead of the skip (data-side work in room_cutscene_table).
