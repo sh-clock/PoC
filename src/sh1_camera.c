@@ -674,7 +674,8 @@ static double camtrack_cycle_duration(const CamTrack *tr) {
 /*   vwVectorToAngle (vw_calc.c:861-876, 0x8004A714) — the same law in    */
 /*   vector form: ang->vx = ratan2(-vec->vy, SquareRoot0(x^2+z^2)),     */
 /*   ang->vy = ratan2(vec->vx, vec->vz), ang->vz = 0; every engine look-  */
-/*   offset feeds it Q8 ints (vcMakeOfsTgtAngByBaseMatT, vc_main.c:      */
+/*   offset feeds it Q8 ints (vcMakeOfsCamTgtAng, vc_main.c:2764-2775 —  */
+/*   V51 C-F3: the decomp's actual name; the Q8 feed is real)           */
 /*   2765-2775: offset = Q12_TO_Q8(watch_tgt - cam_pos)). The PoC's      */
 /*   verbatim ports are sh1_vcam.c:414-431 (vw_angle_to_vector /         */
 /*   vw_vector_to_angle) + vc_ratan2 (:157) — the latter two live AFTER   */
@@ -689,7 +690,7 @@ static double camtrack_cycle_duration(const CamTrack *tr) {
 /* and r2_ratan2, sh1_playback_selfview.c:533-546: the signed [-2048,    */
 /* 2047] wrap). The GTE RotMatrix consumes exactly these s16 angles, so */
 /* the rendered camera differs from the old three.js float form          */
-/* (quat_from_lookat, sh1_math.c:116-133) by at most ~one grid step      */
+/* (removed V51 C-F1) by at most ~one grid step                          */
 /* (0.088 deg incl. the s16 sine-LUT noise) — the AUTHENTIC quantization */
 /* the real game's cameras live on.                                      */
 /*                                                                       */
@@ -752,12 +753,14 @@ static int32_t clk_q12(float v) {
         return p > 0.0 ? 2147483647 : (p < 0.0 ? (int32_t)-2147483648 : 0);
     return (int32_t)p;
 }
-/* Math_RotMatrixZxyNegGte / Math_RotMatrixZxyNeg (libkmath.s:360-384) —
- * the register-exact port (the PoC's verified sh1x_rot_matrix_zxy_neg,
- * sh1_render.c:2505-2539, which builds Ry(vy)*Rx(vx)*Rz(vz) row-major
- * from the verbatim g_SineTable lookups; re-implemented here because
- * sh1_render.c is included AFTER this file in the unity TU). The
- * kSineTable is the one extracted from the decomp's libkmath.s
+/* Math_RotMatrixZxyNeg (libkmath.s:360-382) — V51 C-F4: the port is     *
+ * register-exact vs ZxyNeg, the function Vw_SetLookAtMatrix actually    *
+ * calls (vw_main.c:39-63); ZxyNegGte is a different routine at :490-511.*
+ * The port follows the PoC's verified sh1x_rot_matrix_zxy_neg,          *
+ * sh1_render.c:2505-2539, which builds Ry(vy)*Rx(vx)*Rz(vz) row-major   *
+ * from the verbatim g_SineTable lookups; re-implemented here because    *
+ * sh1_render.c is included AFTER this file in the unity TU). The        *
+ * kSineTable is the one extracted from the decomp's libkmath.s          *
  * (src/sh_sine_table.h, included first via sh1_platform.c:182). */
 static void clk_rot_matrix_zxy_neg(const int rotQ12[3], int m9[9]) {
     const int nA = -rotQ12[0], nB = -rotQ12[1], nC = -rotQ12[2];
@@ -841,7 +844,7 @@ static Quat clk_engine_lookat_quat(v3 pos, v3 lookAt) {
     /* the Q12 sine-LUT basis is only approximately orthonormal (the s16
      * table rounding, the engine's own camera-matrix error) — the
      * Shepperd extract + quat_norm carries exactly that rotation. */
-    return quat_norm(quat_from_basis(ax, ay, az));
+    return quat_from_basis(ax, ay, az); /* V51 C-F2: quat_from_basis already norms */
 }
 
 /* evTargetQuat(ev) — exact orientation the track defines */
