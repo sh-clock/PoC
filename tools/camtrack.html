@@ -4769,6 +4769,11 @@ window.SHUI = (function () {
      * editing (tv_camdat.json's ahead:1.2 is the CI regression surface —
      * legacy fields are MAPPED, never dropped). */
     lightOn: true,       /* the authored on/off (light.on)                 */
+    lightOnAuthored: true, /* W2-E F4: false while a hand-authored light's
+                          * ABSENT `on` is being preserved (the engine's
+                          * jbool(on,-1) defer-to-env semantics) — true when
+                          * the model's light carried a boolean, the panel
+                          * checkbox was touched, or a NEW light is authored */
     lightFollow: 'camera',
     lightMode: 'fixed',   /* fixed | rotate | line (follow world)           */
     lightPos: [0, 1, 0],       /* m, world (follow world)                */
@@ -5267,6 +5272,7 @@ window.SHUI = (function () {
       const onEl = host.querySelector('#tgl-lighton');
       if (onEl) onEl.addEventListener('change', e => {
         U.lightOn = e.target.checked === true;
+        U.lightOnAuthored = true;  /* W2-E F4: an explicit toggle is authoring */
         SV.setFlashlight(U.lightOn);   /* the preview env follows the toggle */
         syncLightModel(); syncEnvUI();
       });
@@ -6524,6 +6530,13 @@ window.SHUI = (function () {
   function applyModelLight(m) {
     if (m && m.light) {
       const l = m.light;
+      /* W2-E F4: track whether `on` was AUTHORED — the engine's parse
+       * keeps an absent `on` as -1 (sh1_camdat.c:690 jbool(lt,"on",-1))
+       * and DEFERS the flashlight resolution to the env (a night room
+       * boots per its own flashlight state). An absent `on` must survive
+       * the round-trip: baking a boolean on the first syncLightModel
+       * silently flipped hand-authored files' flashlight resolution. */
+      U.lightOnAuthored = (typeof l.on === 'boolean');
       if (typeof l.on === 'boolean') U.lightOn = l.on;
       if (l.follow === 'world' || l.follow === 'camera') U.lightFollow = l.follow;
       /* the v41 modes: explicit light.mode, else derived (line when the
@@ -6557,6 +6570,7 @@ window.SHUI = (function () {
        * position to respond to; the legacy camera-follow remains an
        * explicit choice). */
       U.lightOn = true; U.lightFollow = 'world'; U.lightMode = 'fixed';
+      U.lightOnAuthored = true;   /* a NEW light is an authoring — write `on` */
       U.lightPos = [0, 1, 0]; U.lightRot = [-15, 0, 0]; U.lightRotAuthored = false;
       U.lightStart = [0, 1, 0]; U.lightEnd = [2, 1, 0];
       U.lightSpeedMS = 1.0; U.lightLoopMode = 'loop';
@@ -6610,7 +6624,13 @@ window.SHUI = (function () {
     const m = bridge.getActiveModel();
     if (!m) return;
     const l = {};
-    l.on = U.lightOn === true;
+    /* W2-E F4: write `on` only when it was authored (a boolean came in,
+     * the checkbox was toggled, or this is a new light) — a hand-authored
+     * light WITHOUT `on` keeps the absence: the engine's jbool(on,-1)
+     * defer-to-env resolution survives the round-trip instead of being
+     * silently baked to the panel state. (The editor's own exports have
+     * always written `on` — this only changes the hand-authored class.) */
+    if (U.lightOnAuthored) l.on = U.lightOn === true;
     if (U.lightFollow === 'camera') {
       /* the LEGACY camera anchor — mapped, never dropped: offset/ahead
        * + the authored aim when one came in (tv_camdat.json's ahead:1.2
