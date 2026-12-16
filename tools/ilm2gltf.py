@@ -282,19 +282,20 @@ def decode_voice_line(line, xa_root=XA_RIP_ROOT):
     from xa_adpcm import XaRip
     rip = XaRip(rip_path)
     row = line["row"]
-    pcm, frames, rate, payload, nsec = rip.decode_stream(
+    pcm, frames, rate, payload, nsec, stereo = rip.decode_stream(
         row["field_8_24_file"], row["field_4_24_chan"],
         sector_start=row["sector"], audio_length=row["audioLength"])
     from xa_adpcm import wav_bytes, resample_44100
-    wav = wav_bytes(pcm, rate, 2)
+    wav = wav_bytes(pcm, rate, 2 if stereo else 1)
     # THE PLAYER FORM — SwanStation's own XA output stage (cdrom.cpp:2192-
     # 2237 ResampleXAADPCM: every 6 input frames -> 7 output at 44100 Hz
     # through the 32-entry ring + the 7 zigzag taps, cdrom.cpp:2160-2190).
     # This is the byte stream the CD drive hands the SPU serial input; the
-    # PoC's cutscene player consumes EXACTLY this form (pitch 0x1000 = the
-    # identity — the XA path never passes an SPU voice's interpolator).
-    wav44 = wav_bytes(resample_44100(pcm, frames, True, rate == 18900),
-                      44100, 2)
+    # PoC's cutscene player consumes EXACTLY this form (W111: the 44100
+    # payload rides the SERIAL-INPUT law — summed per frame straight into
+    # the mix, never an SPU voice's interpolator, spu.cpp:1699-1707).
+    wav44 = wav_bytes(resample_44100(pcm, frames, stereo, rate == 18900),
+                      44100, 2 if stereo else 1)
     out.update({
         "payload": {
             "wav": _b64(wav),
