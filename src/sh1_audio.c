@@ -303,6 +303,26 @@ static int bed_rows_parse(const JValue *bed) {
                 if (pitch < 0) pitch = 0;
                 if (pitch > 0x3FFF) pitch = 0x3FFF;
                 v->pitch = (unsigned)pitch;
+                /* W110-B: the ONE-SHOT law — the row's own verdict (the
+                 * table's loop:false + the CUTSCENE-ONE-SHOT class, the
+                 * W106 decomp-derived stop evidence) OVERRIDES the VAG's
+                 * smpl sustain tail. The engine's own SFX VAGs carry the
+                 * standard 28-frame tail loop; on the real SPU the tone's
+                 * ADSR envelope (the VAB ADSR1/2, e.g. the door tones'
+                 * [33023,57323]) decays the looping tail to silence —
+                 * the driver never sends a key-off for these one-shots.
+                 * The player had NO envelope: the tail looped at CONSTANT
+                 * gain FOREVER (a 2.5 ms buzz wall at ~84% FS measured on
+                 * NURSE2's door rows — sustained rms 27456 for 100+ s,
+                 * drowning the whole cutscene). The full ADSR envelope is
+                 * a REMAIN; the one-shot verdict is the corpus' own
+                 * decomp-derived classification.                              */
+                {
+                    const char *cls = jstr(row, "classification", "");
+                    int rowLoop = jint(row, "loop", -1);
+                    if (rowLoop == 0 || strstr(cls, "ONE-SHOT"))
+                        v->looping = 0;
+                }
                 r->voiceIdx[r->voiceCount++] = g_voiceCount;
                 g_voiceCount++;
             } else {
