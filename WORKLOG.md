@@ -11644,3 +11644,89 @@ every shipped fix by direct read + A/B.
   the CI gates 3/3; bgm_layer_test, cutscene_mode, dms_crosscheck 2077 rows PASS.
 
 The commandments remain embedded at the head of this file (PRIORITISE ACCURACY ABOVE ALL ELSE).
+
+---
+
+# SESSION W110 RECORD (2026-12-16) — THE AUDIO FIDELITY WAVE + THE BLISA CORPUS
+
+OWNER REPORT: "the audio sounds distorted and clipping — check if it is being passed through
+without loss" + "fix RUN_CUTSCENES.bat (fails instantly)" + "port over and play all voicelines,
+embed them in the EXTRAs field of the character's GLB, add ALL animations to the character GLBs;
+test with the Lisa death cutscene (BLISA)" + "do a repo cleanup".
+
+1. THE V51 PR WAVE (4 PRs, all verified vs the decomp before merge): #423 the CUTSCENE BED
+VOLUME LAW — direct Sd_SfxPlay applies the complement (1-volQ8/255, sd_call.c:432-433);
+Sfx_WithFlagsPlay passes ~adjVol which the u8 q0_8 parameter TRUNCATES to 255-volQ8 → the
+effective multiplier volQ8/255 (sfx.c:202 + types.h:29 q0_8=unsigned char — the primary
+agent verified the truncation semantics before merging; OPEN's wind was +29% loud).
+#424 the bed timeline passthrough (at/stopAt/repeat + bootPlay — all 79 cutscene bed rows
+fired at ARM before; the cites/citations key mismatch). #421 the 5 one-sided path splits.
+#422 the --cam/--fixcam lookAt on the engine chain (the W108-b REMAIN closed).
+2. THE PR #424 CORPUS REPAIR (the primary agent's own find): 22 of the 28 refreshed GLBs were
+MALFORMED — the PR's ad-hoc writer emitted the pad-UNCOUNTED chunk layout + ensure_ascii=True
+JSON escapes. w110_fix_glb_chunks.py + w110_canon_json.py repaired them content byte-identical
+(493/493 strict chunk walk clean), then glbs_extras_refresh carried the whole corpus (glbs_all
++ v33 + anim + glbs) to the CURRENT emission: audio_corpus_audit PASS (585 GLBs).
+3. THE AUDIO FIDELITY END-TO-END (the owner's clipping): the ROOT CAUSE = the old mixer summed
+voices with (short)(out[f]+(short)(s*gain)) — over-FS sums WRAPPED mod 2^16 into sign-inverted
+garbage (ER04FE's 2-voice bed: true peak 1.186x FS → 1198 wrap transitions in 12 s). THE FIX
+(SwanStation verbatim): the wide int32 accumulator + the DAC Clamp16 saturation (spu.cpp:1669-
+1684/:1726 ApplyVolume(Clamp16(sum), main_volume) — clamp BEFORE the main volume); the SPU
+4-tap Gaussian resampler (spu.cpp:1252-1329, the 0x200-entry table cross-checked entry-for-
+entry IDENTICAL to swanstation master) on the hardware pitch counter (:1400-1410); sh1_bgm_mix
+into the SAME accumulator (one saturation point). Measured: 0 wraps + 1.359% clean rail
+saturation (the hardware's own behavior on the same content); the OPEN cutscene peak 28006
+under FS. The audio agent timed out mid-flight; the primary agent finished + verified the work.
+4. W110-B THE ONE-SHOT LAW (the primary agent's own find during the Lisa test): the SFX VAGs'
+28-frame sustain tail looped at CONSTANT gain FOREVER (a 2.5 ms buzz wall at ~84% FS —
+sustained rms 27456 for 100+ s on NURSE2, drowning the whole cutscene). The row's own verdict
+(loop:false + CUTSCENE-ONE-SHOT — the W106 decomp-derived stop evidence) now overrides the smpl
+tail; the tone-ADSR envelope stays a documented REMAIN. AFTER: door transients + the voiceline
+at its 0.656 serial gain + the ambience settles to rms ~550.
+5. W110-4 THE BLISA CORPUS (the owner's task, end-to-end): tools/xa_adpcm.py — the CD-XA
+decoder ported VERBATIM from SwanStation (the 4 filter tables + the subheader codinginfo law
++ the 37800 Hz decode + the 44100 zigzag output stage); tools/chara_voice_table.json — 18
+voicelines over 7 chara stems from every decomp SD_Call(Sfx_XaAudio*) site (file:line cites);
+ilm2gltf.py extended: 43 chara GLBs (every CHARA_FILE_INFOS row; Padlock the honest placeholder
+skip) each carrying the verbatim infos row + the EMBEDDED ANM (anmRaw byte-exact + the parsed
+keyframes — the needs-only-the-GLB law) + the EMBEDDED voicelines (the 37800 wav + the 44100
+wav44 + the raw xaBytes); the player: sh1_anm.c plays the chara animation FROM THE GLB's own
+anmRaw, sh1_audio.c fires the XA lines at the engine's own cutscene times (the 84/128 serial
+gain law). THE LISA DEATH CUTSCENE (NURSE2.DMS on ER04FD, map7_s01_2.c:412 func_800D7A60):
+the boot arms NURSE2@MAP7_S01 (the @-suffixed twin-row fallback), BLISA auto-bound from the
+DMS roster (5 actors: BLS 93 kf / HERO 83 / LIGH / L_IN / ADOO), the XA lines 4662 (9.2 s) +
+4664 (6.2 s) fire at the engine's own times — the A/B delta is exactly the line (VLM-verified
+coherent PS1 render: the dark Nowhere corridor, Harry centered, the fade-in authentic).
+chara_voices_test.py ALL PASS. NOTE: the NURSE2 run needs the PoC repo CWD (the DMS name
+resolver probes relative input/anim).
+6. THE V54 PR WAVE (9 PRs, concurrent fleet — primary-verified individually): MERGED 8
+(#425 the JV_ARR hostile-GLB SEGV gate, #426 the cutscene repeat anchor (at-anchored, verified
+map7_s01_2.c:1682-1704), #428 the weather u16 trunc (verified particle.h:122-123), #429 the
+drool gravity stall 2675, #430 the chara dt capped-vCount chain (verified game_main.c:287-292),
+#431 the mapmsg '\0' Terminate chain (verified map_msg.c:229-283 + the msg 17/18 strings
+verbatim from map_msgs.inc), #432 the border gouraud +0.5 bias, #433 the camtrack jint
+jd2i parity (verified sh1_json.c:232-239)). #427 CLOSED AS DUPLICATE with evidence (the
+@-suffixed fallback already landed in W110-4 — identical semantics, src/sh1_audio.c:715-737).
+7. THE REPO CLEANUP (merged): 210 stale files swept (~23.3 MiB — the w93/w102/w108 evidence
+dirs, the regenerable hostile GLBs, superseded photo sets, one dead proof script); the
+download/ evidence dirs that live code cites (w94/w106/w109) KEPT (grep-verified).
+8. RUN_CUTSCENES.bat (merged): the root cause = the .bat emission was LF-only + UTF-8 em
+dashes (never once executed on a real cmd.exe — the W102 stand) + the RSU row's RSUFF05 void
+cell (0 meshes → the engine's own refusal → instant exit). The fix: bat_text (CRLF+ASCII for
+every .bat), assert_bats_crlf_ascii (the packaging self-assert), the empty-room skip (the
+W102 degradation contract), the errorlevel pauses + the exe guard; the POSIX backslash
+battery + the in-zip byte verification (144/144 CRLF rows, pure ASCII).
+9. THE TWIN CARRIES: lively cf5b335f (the FULL-HEAD parity to PoC 3ffb175: 9 zero-seam byte-
+copies + the sh1_main 3-way seam graft, 0 conflicts; plain-build md5 0b2dfe1044d73dc3b1fcdcee
+607a050c == the PoC HEAD build; ER04FE 0 wraps, OPEN peak 28006 on the twin itself);
+wallpaper 010d7e5 (8 byte-copies + 5 seam grafts; the unity TU compiles clean; the JNI/HW
+surface 44/44 resolved) + the CI version bump 1.76.0.
+GATES AT THE FINAL HEAD: t2-camera 30/30 (8.41e-07), cutscene_mode ALL PASS, bgm_layer ALL
+PASS (OPEN 0 / CAFE 1898 / UFO1 2185), audio_corpus PASS, chara_voices ALL PASS, weather 11/11,
+corpus 20/20, ripper_dir 15/15, env PASS. 0 open PRs.
+
+REMAINS: the full SPU ADSR envelope (the one-shot law's documented refinement — the tone ADSR
+decays the looping tail on the real hardware); the tone's ADSR1/2 fields are already emitted;
+the wallpaper's chara corpus refresh (43 GLBs with embedded voicelines — an APK-size decision
+for the owner); a real-Windows RUN_CUTSCENES.bat run; the msg-voice-page tables (raw data the
+decomp never reconstructed); 115 anim-status rows (upstream-blocked); 3 no-rates drivers.
