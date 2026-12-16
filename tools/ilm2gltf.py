@@ -90,6 +90,7 @@
 # ============================================================================
 
 import argparse
+import re
 import io
 import json
 import os
@@ -1288,54 +1289,17 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                     # the per-channel twin + the Anim_BonesUpdate law
                     "keyframeChannels": keyframe_channels,
                 },
-                # W110-C (the brief's HB_M law): the MAP-specific Harry
-                # ANMs the game loads per mapIdx — GameFs_PlayerMapAnimLoad
-                # (player_control.c:8290-8300:
-                # Fs_QueueStartRead(FILE_ANIM_HB_M0S00_ANM + mapIdx,
-                # FS_BUFFER_4)) — recorded but NOT embedded: the chara's
-                # own CHARA_FILE_INFOS row owns HB_BASE.ANM only (the
-                # engine's own load law: the map ANM is the player
-                # system's per-map overlay, never the chara's asset)
-                **({"mapAnims": {
-                        "law": ("GameFs_PlayerMapAnimLoad "
-                                "(player_control.c:8290-8300): "
-                                "Fs_QueueStartRead(FILE_ANIM_HB_M0S00_ANM "
-                                "+ mapIdx, FS_BUFFER_4) — loaded per MAP "
-                                "by the player system; NOT the chara's "
-                                "own file (CHARA_FILE_INFOS[Harry]."
-                                "animFileIdx = HB_BASE.ANM, "
-                                "chara_file_infos.c:9)"),
-                        "enumRun": ("FILE_ANIM_HB_M0S00_ANM = 60 .. "
-                                    "FILE_ANIM_HB_M7S03_ANM = 102 "
-                                    "(file_enum.USA.inc:62-104)"),
-                        "files": ["HB_M0S00.ANM", "HB_M0S01.ANM",
-                                  "HB_M0S02.ANM", "HB_M1S00.ANM",
-                                  "HB_M1S01.ANM", "HB_M1S02.ANM",
-                                  "HB_M1S03.ANM", "HB_M1S04.ANM",
-                                  "HB_M1S05.ANM", "HB_M1S06.ANM",
-                                  "HB_M2S00.ANM", "HB_M2S01.ANM",
-                                  "HB_M2S02.ANM", "HB_M2S03.ANM",
-                                  "HB_M2S04.ANM", "HB_M3S00.ANM",
-                                  "HB_M3S01.ANM", "HB_M3S02.ANM",
-                                  "HB_M3S03.ANM", "HB_M3S04.ANM",
-                                  "HB_M3S05.ANM", "HB_M3S06.ANM",
-                                  "HB_M4S00.ANM", "HB_M4S01.ANM",
-                                  "HB_M4S02.ANM", "HB_M4S03.ANM",
-                                  "HB_M4S04.ANM", "HB_M4S05.ANM",
-                                  "HB_M4S06.ANM", "HB_M5S00.ANM",
-                                  "HB_M5S01.ANM", "HB_M5S02.ANM",
-                                  "HB_M5S03.ANM", "HB_M6S00.ANM",
-                                  "HB_M6S01.ANM", "HB_M6S02.ANM",
-                                  "HB_M6S03.ANM", "HB_M6S04.ANM",
-                                  "HB_M6S05.ANM", "HB_M7S00.ANM",
-                                  "HB_M7S01.ANM", "HB_M7S02.ANM",
-                                  "HB_M7S03.ANM"],
-                        "notEmbeddedReason": (
-                            "the game's load law: the chara itself does "
-                            "NOT own the map ANMs (player_control.c:8290-"
-                            "8300); embedding them would claim an "
-                            "ownership the engine never grants"),
-                    }} if chara_name == "Harry" else {}),
+                # W113: the GLB-ONLY law (the owner's directive) — the 38
+                # live HB_M slots + the HBM6_S4B/S4C/HBM7_SLS specials +
+                # the HB_WEP weapon files, RAW BYTES embedded in the chara
+                # GLB (the engine's own Fs_QueueStartRead payload of
+                # GameFs_PlayerMapAnimLoad, player_control.c:8290-8304 —
+                # loaded per MAP by the player system at every boot/overlay
+                # transition; the player reads them FIRST, the disk files
+                # are the fallback). The per-map anim-info ROWS live in the
+                # generated src/sh1_anm_map_infos.h (tools/gen_map_anim_
+                # infos.py, the func_8007E8C0 copy law).
+                **({"mapAnims": MAP_ANM_EMBED} if chara_name == "Harry" else {}),
                 # W110-C: the chara's XA voicelines (the lossless PCM16
                 # stereo WAV + the raw XA payload + the timeline context;
                 # tools/chara_voice_table.json is the citation source)
@@ -1367,10 +1331,25 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
             },
         }
     }
+
+    # W113: the standard glTF animations[] — the owner's law (ALL the
+    # chara's animations in the DEDICATED field). The raw anmRaw stays
+    # the byte-exact PoC payload; these entries are the interop surface.
+    std_anims = _emit_standard_animations(b, anm, keyframe_channels,
+                                          node_of_bone,
+                                          os.path.basename(anm_path))
     if chara_name == "Harry":
         extras["SH1X"]["chara"]["meshSwap"] = HARRY_MESH_SWAP
+        _load_map_anm_embed()
+        # (the dict literal captures the module global at build time —
+        # populate AFTER the load; the raw bytes + the enum law)
+        if MAP_ANM_EMBED:
+            extras["SH1X"]["chara"]["mapAnims"] = MAP_ANM_EMBED
     b.json["scenes"][0]["extras"] = extras["SH1X"]
     total = b.write_glb(out_path)
+    report["standardAnimations"] = std_anims
+    report["mapAnimsEmbedded"] = (MAP_ANM_EMBED["count"]
+                                  if MAP_ANM_EMBED else 0)
 
     n_pos = sum(len(g["pos"]) for g in prim_groups.values())
     n_idx = sum(len(g["idx"]) for g in prim_groups.values())
@@ -1384,6 +1363,181 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                    "voiceLines": len(voices),
                    "voicePayloads": sum(1 for v in voices if v.get("payload"))})
     return report
+
+
+# ---------------------------------------------------------------------------
+# W113 — the standard glTF animations[] emission (the owner's law: ALL
+# animations in the DEDICATED field, not EXTRAs) + the Harry map-ANM embed
+# ---------------------------------------------------------------------------
+CHARA_ANIM_INFOS = None
+def _load_chara_anim_infos():
+    """tools/chara_anim_infos.json — the per-ANM anim-info rows (the
+    engine's own s_AnimInfo tables, transcribed from the decomp: the
+    PoC's header census; rows carry {name, playback, rate, kfStart,
+    kfEnd}). Rows with a kf RANGE are the emittable clips."""
+    global CHARA_ANIM_INFOS
+    import json as _j
+    path = os.path.join(os.path.dirname(__file__), "chara_anim_infos.json")
+    try:
+        d = _j.load(open(path))
+        CHARA_ANIM_INFOS = d.get("anims", {})
+    except Exception as e:
+        print(f"[ilm2gltf] WARN: chara_anim_infos.json unreadable ({e}); "
+              "no standard animations[] emission")
+        CHARA_ANIM_INFOS = {}
+
+def _quat_from_conjugated(m9):
+    """engine 3x3 Q12 (row-major, y-down) -> glTF quaternion (S M S,
+    S = diag(1,-1,-1) — the same conjugation the node emission uses).
+    The standard branch-first trace/axis construction."""
+    import numpy as np
+    m = np.array(m9, dtype=np.float64).reshape(3, 3) / 4096.0
+    S = np.diag([1.0, -1.0, -1.0])
+    m = S @ m @ S
+    tr = m[0, 0] + m[1, 1] + m[2, 2]
+    if tr > 0:
+        s4 = np.sqrt(tr + 1.0) * 2.0
+        q = np.array([(m[2, 1] - m[1, 2]) / s4,
+                      (m[0, 2] - m[2, 0]) / s4,
+                      (m[1, 0] - m[0, 1]) / s4,
+                      0.5 * s4])
+    else:
+        i = int(np.argmax(np.diag(m)))
+        j, k = (i + 1) % 3, (i + 2) % 3
+        s4 = np.sqrt(max(1e-12, 1.0 + m[i, i] - m[j, j] - m[k, k])) * 2.0
+        q = np.zeros(4)
+        q[i] = 0.25 * s4
+        q[3] = (m[k, j] - m[j, k]) / s4
+        q[j] = (m[j, i] + m[i, j]) / s4
+        q[k] = (m[k, i] + m[i, k]) / s4
+    q = q / np.linalg.norm(q)
+    return q  # [x, y, z, w]
+
+def _emit_standard_animations(b, anm, keyframe_channels, node_of_bone,
+                               anm_file):
+    """Emit every anim-info row of the chara's ANM as a standard glTF
+    animations[] entry: per-bone translation+rotation channels sampled at
+    the row's keyframes, times = (kf - kfStart)/rate (the engine's own
+    duration law: duration = keyframes/second, anim.c:17-29 + the PoC's
+    sh1_anm.c:288-291). Rows without a kf range (pure blend/link rows)
+    carry no samples of their own — they remain in extras.chara.anm. The
+    raw bytes (anmRaw) stay the PoC's byte-exact payload; these entries
+    are the interop surface for every glTF-conformant player."""
+    _load_chara_anim_infos()
+    entry = CHARA_ANIM_INFOS.get(anm_file) or {}
+    def _rate(r):
+        v = r.get("rate")
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return float(v)
+        try:
+            return float(str(v).rstrip("f"))
+        except Exception:
+            return None
+    rows = []
+    for r in (entry.get("subAnims") or []):
+        rt = _rate(r)
+        if (r.get("kfStart") is not None and r.get("kfEnd") is not None
+                and rt and rt > 0
+                and isinstance(r.get("kfStart"), (int, float))
+                and isinstance(r.get("kfEnd"), (int, float))
+                and r["kfEnd"] > r["kfStart"]):
+            r = dict(r); r["rate"] = rt
+            rows.append(r)
+    if not rows:
+        return 0
+    bmap = keyframe_channels["bindPoseChannelMap"]
+    tra_ch = keyframe_channels["translations"]
+    rot_ch = keyframe_channels["rotations"]
+    sc = 1 << anm.scale_log2
+    emitted = 0
+    for row in rows:
+        ks, ke, rate = row["kfStart"], row["kfEnd"], row["rate"]
+        if ks < 0 or ke >= anm.keyframe_count:
+            continue
+        name = re.sub(r"[^A-Za-z0-9_.-]+", "_",
+                      row.get("name") or f"anim_{row.get('idx', emitted)}")
+        times = np.array([(kf - ks) / rate
+                          for kf in range(ks, ke + 1)], dtype=np.float32)
+        t_acc = b._accessor(times, 5126, "SCALAR", len(times),
+                            name=f"{name}_t")
+        channels = []
+        for bp in bmap:
+            bn = bp["bone"]
+            if bn <= 0 or bn not in node_of_bone:
+                continue
+            tgt = {"node": node_of_bone[bn]}
+            ti, ri = bp["translationDataIdx"], bp["rotationDataIdx"]
+            if ti is not None and ti >= 0 and ti < len(tra_ch):
+                frames = tra_ch[ti]["frames"]
+                outs = []
+                for kf in range(ks, ke + 1):
+                    tv = [frames[kf][i] << anm.scale_log2 for i in range(3)]
+                    if ti == 0:
+                        tv[1] -= anm.root_y_offset
+                    v = engine_to_gltf(np.array(tv, dtype=np.float64))
+                    outs.append([float(x) for x in v])
+                arr = np.array(outs, dtype=np.float32)
+                o_acc = b._accessor(arr, 5126, "VEC3", len(outs),
+                                    name=f"{name}_b{bn}_t")
+                channels.append({"sampler": {"input": t_acc, "output": o_acc,
+                                             "interpolation": "LINEAR"},
+                                 "target": {**tgt, "path": "translation"}})
+            if ri is not None and ri >= 0 and ri < len(rot_ch):
+                frames = rot_ch[ri]["frames"]
+                outs = []
+                for kf in range(ks, ke + 1):
+                    m9 = [v << 5 for v in frames[kf]]
+                    q = _quat_from_conjugated(m9)
+                    outs.append([float(x) for x in q])
+                arr = np.array(outs, dtype=np.float32)
+                o_acc = b._accessor(arr, 5126, "VEC4", len(outs),
+                                    name=f"{name}_b{bn}_r")
+                channels.append({"sampler": {"input": t_acc, "output": o_acc,
+                                             "interpolation": "LINEAR"},
+                                 "target": {**tgt, "path": "rotation"}})
+        if channels:
+            b.json.setdefault("animations", []).append(
+                {"name": name, "channels": channels})
+            emitted += 1
+    return emitted
+
+# the Harry map-ANM embed (the raw bytes of every staged map ANM file)
+MAP_ANM_EMBED = None
+def _load_map_anm_embed():
+    """Every staged HB_M*/HBM*/HB_WEP*/HB_DUMMY map ANM found beside the
+    rip inputs — the raw Fs_QueueStartRead payloads, base64. The player
+    (sh1_anm_player_map_load_glb) reads them FIRST; the disk files become
+    the fallback. Missing files are listed, not silently dropped."""
+    global MAP_ANM_EMBED
+    import base64, glob as _glob
+    rows, missing = [], []
+    stems = [f"HB_M{m}S{ss:02d}" for m in range(8)
+             for ss in range(8)] + ["HB_MTS00", "HB_MXS00"] + [
+        "HBM6_S4B", "HBM6_S4C", "HBM7_SLS", "HB_DUMMY"] + [
+        f"HB_WEP{i}" for i in (1, 2, 3, 4, 51, 52, 53, 54)]
+    for stem in stems:
+        fn = stem + ".ANM"
+        cands = [os.path.join(d, fn) for d in
+                 ("input/anim", "input", os.path.dirname(__file__) + "/../input/anim")]
+        src = next((c for c in cands if os.path.isfile(c)), None)
+        if not src:
+            missing.append(fn)
+            continue
+        data = open(src, "rb").read()
+        rows.append({"file": fn,
+                     "bytes": base64.b64encode(data).decode(),
+                     "size": len(data)})
+    law = ("GameFs_PlayerMapAnimLoad (player_control.c:8290-8304): "
+           "Fs_QueueStartRead(FILE_ANIM_HB_M0S00_ANM + mapIdx, "
+           "FS_BUFFER_4) — loaded per MAP at every boot/overlay "
+           "transition; the 5 zero-byte slots ship no file "
+           "(HB_M1S04/HB_M2S03/HB_M4S00/HB_M4S06/HB_M6S05); the specials "
+           "HBM6_S4B/S4C/HBM7_SLS are the drivers' direct loads into the "
+           "same FS_BUFFER_4 (map6_s04_2.c:1953/2157/3289, "
+           "map7_s01_2.c:235); the per-map anim-info rows: "
+           "src/sh1_anm_map_infos.h (tools/gen_map_anim_infos.py)")
+    MAP_ANM_EMBED = {"law": law, "files": rows, "count": len(rows),
+                     "notStaged": missing}
 
 
 def _find(root, name):
