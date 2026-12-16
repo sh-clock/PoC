@@ -3339,10 +3339,23 @@ def _audio_voices(bank, tbl, rows, room_name, report):
             "condition": b.get("condition"), "guard": b.get("guard"),
             "pos": b.get("pos"), "volume": b.get("volume"),
             "loopEvidence": b.get("loopEvidence"),
-            "citations": b.get("citations", []),
+            "citations": b.get("citations") or b.get("cites") or [],
         }
         row["bootPlay"], row["weatherDependent"] = _audio_boot_play(
             b.get("classification"), b.get("condition"))
+        # V51 B-F1: carry the row's OWN timeline. The table rows
+        # (gen_cutscene_audio.py:181-183) carry at/stopAt/repeat +
+        # bootPlay=(at==0); the old rebuild DROPPED them and re-derived
+        # bootPlay — every cutscene SFX fired at ARM (measured: at in
+        # 0/79 rows, bootPlay=true 79/79; 59 rows in 25/47 cutscenes
+        # mistimed; 9 stopAt rows never stopped).
+        if "bootPlay" in b:
+            row["bootPlay"] = bool(b["bootPlay"])
+        if "weatherDependent" in b:
+            row["weatherDependent"] = bool(b["weatherDependent"])
+        for _k in ("at", "stopAt", "repeat"):
+            if b.get(_k) is not None:
+                row[_k] = b[_k]
         try:
             atrs = bank.tones_for_note(b["prog"], b["note"])
             if not atrs:
