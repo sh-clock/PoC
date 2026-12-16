@@ -499,6 +499,18 @@ int sh1_audio_cutscene_arm(const JValue *aud, const char *csName) {
             cs_fire_row(i);
             if (g_csRepeat[i] > 0.0)
                 g_csNext[i] = g_csAt[i] + g_csRepeat[i];
+        } else if (g_csRepeat[i] > 0.0) {
+            /* V54: anchor the repeat schedule at the row's own `at`. The
+             * engine's countdown starts at Q12(at) and re-arms Q12(every)
+             * on each expiry (map7_s01_2.c:1682-1704: D_800E1690.field_2
+             * = Q12(0.3) at state 0; case 1 fires Sfx_WithFlagsPlay and
+             * resets to Q12(1.2)) — the fires land at at, at+every,
+             * at+2*every... The old 0.0 anchor advanced from zero, so the
+             * repeats fired at every, 2*every... (the DRIVR rows
+             * at=0.3/every=1.2: 1.2, 2.4, 3.6 instead of 1.5, 2.7, 3.9 —
+             * every repeat after the first 0.3 s early, the periodic
+             * car-pass cadence wrong for the whole cutscene). */
+            g_csNext[i] = g_csAt[i];
         }
     }
     /* the cutscene's song: the SAME w99-bgm-1 schema (node->bgm) */
