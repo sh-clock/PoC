@@ -1,0 +1,669 @@
+{
+ "schema": "SH1X-CHARAVOICE",
+ "version": 1,
+ "source": "silent-hill-decomp: every SD_Call(Sfx_XaAudio*) and raw-number XA SD_Call site (21 total; Sd_XaPreLoadAudioPreTaskAdd preloads noted as the paired call's own), the gSDXATable/g_FileXaLoc/file_table law (sd_call.c:828-844, sd_dat.c:83+, file_info.c:63-74), the speaker attribution = the chara staged in the call's own case block (cited per line).  The XA decode law = tools/xa_adpcm.py (SwanStation cd_xa.cpp verbatim)",
+ "speakerLaw": "the chara staged in the call's case block (Chara_Spawn/Chara_Load/func_800E9260(Chara_X)); the player when only PLAYER_CHARA animates; the finale rows carry 'attribution: the staged chara' in their basis strings",
+ "charas": {
+  "SIBYL": {
+   "chara": "Cybil",
+   "enum": "Chara_Cybil",
+   "lines": [
+    {
+     "sfxId": 4108,
+     "sfxEnum": "Sfx_XaAudio12",
+     "gSDXATableRow": 12,
+     "row": {
+      "xaFileIdx": 1,
+      "sector": 613,
+      "field_4_24_chan": 5,
+      "audioLength": 196,
+      "field_8_24_file": 2
+     },
+     "xaFile": "05_02152",
+     "xaFileLba": "0x99BF",
+     "durationSec": 3.267,
+     "engineTicks": 196,
+     "speaker": "Cybil",
+     "speakerEnum": "Chara_Cybil",
+     "sites": [
+      {
+       "cite": "src/maps/map0_s01/map0_s01_events.c:305",
+       "driver": "MapEvent_CafeCutscene case 22: the call follows Event_CharaAnimCmdExecute(&cybilChara, 7) at :304; Cybil spawned at :40 (Chara_Spawn(Chara_Cybil, ...))",
+       "dms": "CAFE.DMS",
+       "cutscene": "CAFE",
+       "at": 159.5
+      }
+     ],
+     "cites": [
+      "src/maps/map0_s01/map0_s01_events.c:305",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[12])",
+      "sd_dat.c:96 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=2, chan=5",
+      "sd_call.c:939 length = audioLength(196) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4753,
+     "sfxEnum": "Sfx_XaAudio657",
+     "gSDXATableRow": 657,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 7152,
+      "field_4_24_chan": 0,
+      "audioLength": 228,
+      "field_8_24_file": 15
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 3.8,
+     "engineTicks": 228,
+     "speaker": "EndingCybil",
+     "speakerEnum": "Chara_EndingCybil",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:6878",
+       "driver": "func_800E62CC case 36: the block stages func_800E9260(Chara_EndingCybil, 4) / func_800E9444(Chara_EndingCybil, g_SysWork.npcs) (attribution: the staged chara)",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6878",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[657])",
+      "sd_dat.c:741 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=15, chan=0",
+      "sd_call.c:939 length = audioLength(228) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4698,
+     "sfxEnum": "Sfx_XaAudio602",
+     "gSDXATableRow": 602,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 6,
+      "field_4_24_chan": 6,
+      "audioLength": 615,
+      "field_8_24_file": 10
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 10.25,
+     "engineTicks": 615,
+     "speaker": "EndingCybil",
+     "speakerEnum": "Chara_EndingCybil",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:7104",
+       "driver": "func_800E7380 (ENDC.DMS scene): the driver stages func_800E9260(Chara_EndingCybil, 5) (attribution: the staged chara; the ENDC cutscene's own actor)",
+       "dms": "ENDC.DMS",
+       "cutscene": "LAST5",
+       "at": 69.0
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7104",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[602])",
+      "sd_dat.c:686 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=6",
+      "sd_call.c:939 length = audioLength(615) + 32 ticks"
+     ]
+    }
+   ]
+  },
+  "HERO": {
+   "chara": "Harry",
+   "enum": "Chara_Harry",
+   "lines": [
+    {
+     "sfxId": 4149,
+     "sfxEnum": "Sfx_XaAudio53",
+     "gSDXATableRow": 53,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 0,
+      "field_4_24_chan": 0,
+      "audioLength": 1773,
+      "field_8_24_file": 10
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 29.55,
+     "engineTicks": 1773,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [
+      {
+       "cite": "src/maps/map1_s02/map1_s02.c:706",
+       "driver": "MapEvent_CutscenePhoneCall case 0: the player's phone line; the driver stages no NPC",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map1_s02/map1_s02.c:706",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[53])",
+      "sd_dat.c:137 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=0",
+      "sd_call.c:939 length = audioLength(1773) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4150,
+     "sfxEnum": "Sfx_XaAudio54",
+     "gSDXATableRow": 54,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1,
+      "field_4_24_chan": 1,
+      "audioLength": 1479,
+      "field_8_24_file": 10
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 24.65,
+     "engineTicks": 1479,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [
+      {
+       "cite": "src/maps/map1_s02/map1_s02.c:800",
+       "driver": "MapEvent_CutscenePhoneCall case 14 (the second phone call; Sd_XaPreLoadAudioPreTaskAdd(Sfx_XaAudio54) at :796)",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map1_s02/map1_s02.c:800",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[54])",
+      "sd_dat.c:138 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=1",
+      "sd_call.c:939 length = audioLength(1479) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4152,
+     "sfxEnum": "Sfx_XaAudio56",
+     "gSDXATableRow": 56,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 3,
+      "field_4_24_chan": 3,
+      "audioLength": 461,
+      "field_8_24_file": 10
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 7.683,
+     "engineTicks": 461,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [
+      {
+       "cite": "src/maps/map1_s02/map1_s02.c:938",
+       "driver": "func_800DBB7C case 0: the player's line; no NPC staged",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map1_s02/map1_s02.c:938",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[56])",
+      "sd_dat.c:140 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=3",
+      "sd_call.c:939 length = audioLength(461) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4661,
+     "sfxEnum": "Sfx_XaAudio565",
+     "gSDXATableRow": 565,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 3,
+      "field_4_24_chan": 3,
+      "audioLength": 938,
+      "field_8_24_file": 1
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 15.633,
+     "engineTicks": 938,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [
+      {
+       "cite": "src/maps/map6_s02/map6_s02_2.c:691",
+       "driver": "func_800D0500 case 6 (the UFO ending; Sd_XaPreLoadAudioPreTaskAdd at :684); no NPC staged",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map6_s02/map6_s02_2.c:691",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[565])",
+      "sd_dat.c:649 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=1, chan=3",
+      "sd_call.c:939 length = audioLength(938) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4658,
+     "sfxEnum": "Sfx_XaAudio562",
+     "gSDXATableRow": 562,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 0,
+      "field_4_24_chan": 0,
+      "audioLength": 10404,
+      "field_8_24_file": 1
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 173.4,
+     "engineTicks": 10404,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [
+      {
+       "cite": "src/maps/map6_s02/map6_s02_2.c:773",
+       "driver": "func_800D0500 case 17 (the UFO ending credits song, audioLength 10404 ticks ~= 173 s)",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map6_s02/map6_s02_2.c:773",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[562])",
+      "sd_dat.c:646 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=1, chan=0",
+      "sd_call.c:939 length = audioLength(10404) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4731,
+     "sfxEnum": "Sfx_XaAudio635",
+     "gSDXATableRow": 635,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 5405,
+      "field_4_24_chan": 5,
+      "audioLength": 273,
+      "field_8_24_file": 15
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 4.55,
+     "engineTicks": 273,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:1554",
+       "driver": "func_800DD2D4 case 7: the player's scream (anim time >96); no NPC staged",
+       "dms": null
+      },
+      {
+       "cite": "src/bodyprog/player/player_control.c:2374",
+       "driver": "Player_LogicUpdate case PlayerState_InstantDeath controlState 0: the player's death scream",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:1554",
+      "src/bodyprog/player/player_control.c:2374",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[635])",
+      "sd_dat.c:719 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=15, chan=5",
+      "sd_call.c:939 length = audioLength(273) + 32 ticks"
+     ]
+    }
+   ]
+  },
+  "LISA": {
+   "chara": "Lisa",
+   "enum": "Chara_Lisa",
+   "lines": [
+    {
+     "sfxId": 4664,
+     "sfxEnum": "Sfx_XaAudio568",
+     "gSDXATableRow": 568,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 6,
+      "field_4_24_chan": 6,
+      "audioLength": 369,
+      "field_8_24_file": 1
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 6.15,
+     "engineTicks": 369,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:326",
+       "driver": "func_800D725C (NURSE1) case 15; Chara_Spawn(Chara_Lisa) at :270; the Chara_BloodyLisa load that follows (:343, case 19) is the model swap AFTER the speech",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": 97.0
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:460",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) case 15; Chara_Lisa staged by the driver",
+       "dms": "NURSE1.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:326",
+      "src/maps/map7_s02/map7_s02_2.c:460",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[568])",
+      "sd_dat.c:652 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=1, chan=6",
+      "sd_call.c:939 length = audioLength(369) + 32 ticks"
+     ]
+    }
+   ]
+  },
+  "BLISA": {
+   "chara": "BloodyLisa",
+   "enum": "Chara_BloodyLisa",
+   "lines": [
+    {
+     "sfxId": 4662,
+     "sfxEnum": "SD_Call(4662) [raw]",
+     "gSDXATableRow": 566,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 4,
+      "field_4_24_chan": 4,
+      "audioLength": 554,
+      "field_8_24_file": 1
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 9.233,
+     "engineTicks": 554,
+     "speaker": "BloodyLisa",
+     "speakerEnum": "Chara_BloodyLisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:484",
+       "driver": "func_800D7A60 (NURSE2, the Lisa death cutscene) case 10; Chara_Spawn(Chara_BloodyLisa) at :415; the DMS actor roster is HERO+BLS (:554-555)",
+       "dms": "NURSE2.DMS",
+       "cutscene": "NURSE2@MAP7_S01",
+       "at": 101.3
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:619",
+       "driver": "func_800DAA4C (NURSE2@MAP7_S02) case 10; Chara_Spawn(Chara_BloodyLisa) at :558",
+       "dms": "NURSE2.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:484",
+      "src/maps/map7_s02/map7_s02_2.c:619",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[566])",
+      "sd_dat.c:650 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=1, chan=4",
+      "sd_call.c:939 length = audioLength(554) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4664,
+     "sfxEnum": "Sfx_XaAudio568",
+     "gSDXATableRow": 568,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 6,
+      "field_4_24_chan": 6,
+      "audioLength": 369,
+      "field_8_24_file": 1
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 6.15,
+     "engineTicks": 369,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:326",
+       "driver": "func_800D725C (NURSE1) case 15; Chara_Spawn(Chara_Lisa) at :270; the Chara_BloodyLisa load that follows (:343, case 19) is the model swap AFTER the speech",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": 97.0
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:460",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) case 15; Chara_Lisa staged by the driver",
+       "dms": "NURSE1.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:326",
+      "src/maps/map7_s02/map7_s02_2.c:460",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[568])",
+      "sd_dat.c:652 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=1, chan=6",
+      "sd_call.c:939 length = audioLength(369) + 32 ticks"
+     ],
+     "pairedAlsoOn": "the transformation cutscene (map7_s01_2.c func_800D725C case 19) swaps the speaking Lisa to Chara_BloodyLisa right after this line; carried on both stems"
+    }
+   ]
+  },
+  "TAR": {
+   "chara": "GhostChildAlessa",
+   "enum": "Chara_GhostChildAlessa",
+   "lines": [
+    {
+     "sfxId": 4665,
+     "sfxEnum": "Sfx_XaAudio569",
+     "gSDXATableRow": 569,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 7,
+      "field_4_24_chan": 7,
+      "audioLength": 359,
+      "field_8_24_file": 1
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 5.983,
+     "engineTicks": 359,
+     "speaker": "GhostChildAlessa",
+     "speakerEnum": "Chara_GhostChildAlessa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:2244",
+       "driver": "Map_WorldObjectsUpdate MAP_CHUNK_CELL(-2,-1): the call follows Chara_Spawn(Chara_GhostChildAlessa) at :2236 (the preload rode the same spawn at :2237)",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:2244",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[569])",
+      "sd_dat.c:653 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=1, chan=7",
+      "sd_call.c:939 length = audioLength(359) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4699,
+     "sfxEnum": "Sfx_XaAudio603",
+     "gSDXATableRow": 603,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 7,
+      "field_4_24_chan": 7,
+      "audioLength": 599,
+      "field_8_24_file": 10
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 9.983,
+     "engineTicks": 599,
+     "speaker": "GhostChildAlessa",
+     "speakerEnum": "Chara_GhostChildAlessa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:957",
+       "driver": "func_800DBB34 case 6: the call follows Event_CharaAnimCmdExecute(&NPC_CHARA(0), 11) at :956; Chara_Spawn(Chara_GhostChildAlessa) at :951",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:957",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[603])",
+      "sd_dat.c:687 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=7",
+      "sd_call.c:939 length = audioLength(599) + 32 ticks"
+     ]
+    }
+   ]
+  },
+  "MAR": {
+   "chara": "Incubator",
+   "enum": "Chara_Incubator",
+   "lines": [
+    {
+     "sfxId": 4696,
+     "sfxEnum": "Sfx_XaAudio600",
+     "gSDXATableRow": 600,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 4,
+      "field_4_24_chan": 4,
+      "audioLength": 769,
+      "field_8_24_file": 10
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 12.817,
+     "engineTicks": 769,
+     "speaker": "Incubator",
+     "speakerEnum": "Chara_Incubator",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:5968",
+       "driver": "func_800E4714 case 16: the call block follows func_800E9260(Chara_Incubator, 1) staging and the NPC_CHARA(1) anims (attribution: the staged chara)",
+       "dms": null,
+       "cutscene": "LAST12",
+       "at": 207.0
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5968",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[600])",
+      "sd_dat.c:684 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=4",
+      "sd_call.c:939 length = audioLength(769) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4702,
+     "sfxEnum": "Sfx_XaAudio606",
+     "gSDXATableRow": 606,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 1542,
+      "field_4_24_chan": 6,
+      "audioLength": 477,
+      "field_8_24_file": 11
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 7.95,
+     "engineTicks": 477,
+     "speaker": "Incubator",
+     "speakerEnum": "Chara_Incubator",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:6314",
+       "driver": "func_800E514C case 30: the call block stages func_800E9260(Chara_Incubator, 3) + func_800E9444(Chara_Incubator, &NPC_CHARA(4)) (attribution: the staged chara)",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6314",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[606])",
+      "sd_dat.c:690 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=11, chan=6",
+      "sd_call.c:939 length = audioLength(477) + 32 ticks"
+     ]
+    }
+   ]
+  },
+  "BAR": {
+   "chara": "BloodyIncubator",
+   "enum": "Chara_BloodyIncubator",
+   "lines": [
+    {
+     "sfxId": 4692,
+     "sfxEnum": "Sfx_XaAudio596",
+     "gSDXATableRow": 596,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 0,
+      "field_4_24_chan": 0,
+      "audioLength": 1770,
+      "field_8_24_file": 10
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 29.5,
+     "engineTicks": 1770,
+     "speaker": "BloodyIncubator",
+     "speakerEnum": "Chara_BloodyIncubator",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:6647",
+       "driver": "func_800E62CC case 3: the preload (:6642) follows func_800E9260(Chara_BloodyIncubator, 5) (attribution: the staged chara)",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:6647",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[596])",
+      "sd_dat.c:680 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=0",
+      "sd_call.c:939 length = audioLength(1770) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4708,
+     "sfxEnum": "Sfx_XaAudio612",
+     "gSDXATableRow": 612,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 2734,
+      "field_4_24_chan": 6,
+      "audioLength": 401,
+      "field_8_24_file": 12
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 6.683,
+     "engineTicks": 401,
+     "speaker": "BloodyIncubator",
+     "speakerEnum": "Chara_BloodyIncubator",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:7330",
+       "driver": "func_800E787C (ENDAB.DMS scene) case 6: func_800E9260(Chara_BloodyIncubator, 5) at the scene head (attribution: the staged chara)",
+       "dms": "ENDAB.DMS",
+       "cutscene": "ENDAA",
+       "at": 69.0
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7330",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[612])",
+      "sd_dat.c:696 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=12, chan=6",
+      "sd_call.c:939 length = audioLength(401) + 32 ticks"
+     ]
+    }
+   ]
+  }
+ },
+ "counts": {
+  "charas": 7,
+  "lines": 18
+ }
+}

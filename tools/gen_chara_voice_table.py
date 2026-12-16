@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+"""gen_chara_voice_table.py — build tools/chara_voice_table.json (W110-B:
+the chara -> voiceline table).
+
+THE LAW (silent-hill-decomp, every claim cited):
+  * XA law: SD_Call(task) with task in [4096,5887] lands in
+    Sd_XaAudioPlayTaskAdd (sd_call.c:828-844), xaAudioIdx = task & 0xFFF
+    indexes gSDXATable (sd_dat.c:83+); the row's xaFileIdx -> g_FileXaLoc
+    (file_info.c:63-74) -> the disc XA file (file_table.USA.inc:2046-2075);
+    the drive filter = cdlFilter.file = field_8_24, chan = field_4_24
+    (sd_call.c:919-922); the play length = audioLength + 32 VSync ticks
+    (sd_call.c:939).
+  * Speaker law: the chara the enclosing driver stages — Chara_Spawn/
+    Chara_Load/func_800E9260(Chara_X, n) in the same case block (or the
+    player when the driver animates only PLAYER_CHARA).  The attribution
+    basis is cited per line; the Lisa/BloodyLisa/GhostChildAlessa/Harry/
+    Cybil rows are exact (the call site sits in the staged chara's own
+    case block).
+
+Every call site below was read in the decomp source today (the survey:
+grep -rn 'SD_Call(Sfx_XaAudio' + 'SD_Call(4[0-9]{3}|5[0-8]{3})' over
+src/ — 21 sites total; sites that only PRELOAD
+(Sd_XaPreLoadAudioPreTaskAdd, e.g. map7_s01_2.c:2237) are noted as the
+preload of the paired SD_Call site).
+
+Output: tools/chara_voice_table.json —
+  {schema, charas: {ILM-STEM: {chara, enum, lines: [{sfxId, sfxName,
+   row{...}, xaFile, lba, duration..., timeline[], cites[], attribution,
+   wavFile}]}}} consumed by ilm2gltf.py (the chara GLB extras' voices
+   block) and the corpus tests.
+
+Usage: python3 tools/gen_chara_voice_table.py [--decomp DIR] [--out FILE]
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from xa_adpcm import (parse_gsd_xa_table, parse_file_xa_loc,
+                      parse_xa_file_table)
+
+DECOMP_DEFAULT = "/home/z/my-project/repos/silent-hill-decomp"
+
+# ---------------------------------------------------------------------------
+# The surveyed call sites — every row hand-verified in the decomp source.
+# (file, line, sfxId, sfxEnum-or-raw, speaker chara enum, attribution
+# basis, timeline DMS/driver note)
+# ---------------------------------------------------------------------------
+SITES = [
+    # --- Cybil: the cafe intro (CAFE.DMS cutscene, Chara_Cybil spawned at
+    # map0_s01_events.c:40; the call sits in cybilChara's own case block,
+    # right after Event_CharaAnimCmdExecute(&cybilChara, 7) at :304).
+    dict(file="src/maps/map0_s01/map0_s01_events.c", line=305,
+         sfxId=4108, sfxEnum="Sfx_XaAudio12", speaker="Chara_Cybil",
+         basis="MapEvent_CafeCutscene case 22: the call follows "
+               "Event_CharaAnimCmdExecute(&cybilChara, 7) at :304; Cybil "
+               "spawned at :40 (Chara_Spawn(Chara_Cybil, ...))",
+         dms="CAFE.DMS"),
+    # --- Harry: the phone-call cutscenes (map1_s02, the player's own XA
+    # lines; no NPC staged - the drivers animate PLAYER_CHARA only).
+    dict(file="src/maps/map1_s02/map1_s02.c", line=706,
+         sfxId=4149, sfxEnum="Sfx_XaAudio53", speaker="Chara_Harry",
+         basis="MapEvent_CutscenePhoneCall case 0: the player's phone "
+               "line; the driver stages no NPC",
+         dms=None),
+    dict(file="src/maps/map1_s02/map1_s02.c", line=800,
+         sfxId=4150, sfxEnum="Sfx_XaAudio54", speaker="Chara_Harry",
+         basis="MapEvent_CutscenePhoneCall case 14 (the second phone "
+               "call; Sd_XaPreLoadAudioPreTaskAdd(Sfx_XaAudio54) at :796)",
+         dms=None),
+    dict(file="src/maps/map1_s02/map1_s02.c", line=938,
+         sfxId=4152, sfxEnum="Sfx_XaAudio56", speaker="Chara_Harry",
+         basis="func_800DBB7C case 0: the player's line; no NPC staged",
+         dms=None),
+    # --- Harry: the UFO ending (map6_s02 func_800D0500 - the UFO4/UFO5
+    # TIM sequence; the player is the only staged chara).
+    dict(file="src/maps/map6_s02/map6_s02_2.c", line=691,
+         sfxId=4661, sfxEnum="Sfx_XaAudio565", speaker="Chara_Harry",
+         basis="func_800D0500 case 6 (the UFO ending; "
+               "Sd_XaPreLoadAudioPreTaskAdd at :684); no NPC staged",
+         dms=None),
+    dict(file="src/maps/map6_s02/map6_s02_2.c", line=773,
+         sfxId=4658, sfxEnum="Sfx_XaAudio562", speaker="Chara_Harry",
+         basis="func_800D0500 case 17 (the UFO ending credits song, "
+               "audioLength 10404 ticks ~= 173 s)",
+         dms=None),
+    # --- Lisa: the final monologue (NURSE1.DMS, Chara_Lisa spawned at
+    # map7_s01_2.c:270; the call at case 15 is Lisa's speech, BEFORE the
+    # case-19 Chara_BloodyLisa load that swaps her model).
+    dict(file="src/maps/map7_s01/map7_s01_2.c", line=326,
+         sfxId=4664, sfxEnum="Sfx_XaAudio568", speaker="Chara_Lisa",
+         basis="func_800D725C (NURSE1) case 15; Chara_Spawn(Chara_Lisa) "
+               "at :270; the Chara_BloodyLisa load that follows (:343, "
+               "case 19) is the model swap AFTER the speech",
+         dms="NURSE1.DMS"),
+    # --- BloodyLisa: the death cutscene (NURSE2.DMS, Chara_BloodyLisa
+    # spawned at map7_s01_2.c:415 — the only instance the BLISA model is
+    # used in a cutscene; the raw-number call SD_Call(4662) at case 10).
+    dict(file="src/maps/map7_s01/map7_s01_2.c", line=484,
+         sfxId=4662, sfxEnum=None, speaker="Chara_BloodyLisa",
+         basis="func_800D7A60 (NURSE2, the Lisa death cutscene) case 10; "
+               "Chara_Spawn(Chara_BloodyLisa) at :415; the DMS actor "
+               "roster is HERO+BLS (:554-555)",
+         dms="NURSE2.DMS"),
+    # --- GhostChildAlessa: the nowhere hallway spawn (the ghost child
+    # screams as she appears; spawned at map7_s01_2.c:2236).
+    dict(file="src/maps/map7_s01/map7_s01_2.c", line=2244,
+         sfxId=4665, sfxEnum="Sfx_XaAudio569",
+         speaker="Chara_GhostChildAlessa",
+         basis="Map_WorldObjectsUpdate MAP_CHUNK_CELL(-2,-1): the call "
+               "follows Chara_Spawn(Chara_GhostChildAlessa) at :2236 "
+               "(the preload rode the same spawn at :2237)",
+         dms=None),
+    # --- the map7_s02 twins (the same two cutscenes in the second Nowhere
+    # school overlay).
+    dict(file="src/maps/map7_s02/map7_s02_2.c", line=460,
+         sfxId=4664, sfxEnum="Sfx_XaAudio568", speaker="Chara_Lisa",
+         basis="func_800DA248 (NURSE1@MAP7_S02) case 15; Chara_Lisa "
+               "staged by the driver",
+         dms="NURSE1.DMS"),
+    dict(file="src/maps/map7_s02/map7_s02_2.c", line=619,
+         sfxId=4662, sfxEnum=None, speaker="Chara_BloodyLisa",
+         basis="func_800DAA4C (NURSE2@MAP7_S02) case 10; "
+               "Chara_Spawn(Chara_BloodyLisa) at :558",
+         dms="NURSE2.DMS"),
+    dict(file="src/maps/map7_s02/map7_s02_2.c", line=957,
+         sfxId=4699, sfxEnum="Sfx_XaAudio603",
+         speaker="Chara_GhostChildAlessa",
+         basis="func_800DBB34 case 6: the call follows "
+               "Event_CharaAnimCmdExecute(&NPC_CHARA(0), 11) at :956; "
+               "Chara_Spawn(Chara_GhostChildAlessa) at :951",
+         dms=None),
+    # --- Harry: the scripted scream (func_800DD2D4 case 7, the player's
+    # anim-time-gated scream; the SAME XA row the instant-death state
+    # plays below).
+    dict(file="src/maps/map7_s02/map7_s02_2.c", line=1554,
+         sfxId=4731, sfxEnum="Sfx_XaAudio635", speaker="Chara_Harry",
+         basis="func_800DD2D4 case 7: the player's scream (anim time "
+               ">96); no NPC staged",
+         dms=None),
+    # --- the finale (map7_s03_3.c): the ending cast.  596/612 ride the
+    # BloodyIncubator staging, 600/606 the Incubator staging, 602 the
+    # EndingCybil scene (ENDC.DMS), 657 the final EndingCybil exchange.
+    dict(file="src/maps/map7_s03/map7_s03_3.c", line=5968,
+         sfxId=4696, sfxEnum="Sfx_XaAudio600", speaker="Chara_Incubator",
+         basis="func_800E4714 case 16: the call block follows "
+               "func_800E9260(Chara_Incubator, 1) staging and the "
+               "NPC_CHARA(1) anims (attribution: the staged chara)",
+         dms=None),
+    dict(file="src/maps/map7_s03/map7_s03_3.c", line=6314,
+         sfxId=4702, sfxEnum="Sfx_XaAudio606", speaker="Chara_Incubator",
+         basis="func_800E514C case 30: the call block stages "
+               "func_800E9260(Chara_Incubator, 3) + "
+               "func_800E9444(Chara_Incubator, &NPC_CHARA(4)) "
+               "(attribution: the staged chara)",
+         dms=None),
+    dict(file="src/maps/map7_s03/map7_s03_3.c", line=6647,
+         sfxId=4692, sfxEnum="Sfx_XaAudio596",
+         speaker="Chara_BloodyIncubator",
+         basis="func_800E62CC case 3: the preload (:6642) follows "
+               "func_800E9260(Chara_BloodyIncubator, 5) (attribution: "
+               "the staged chara)",
+         dms=None),
+    dict(file="src/maps/map7_s03/map7_s03_3.c", line=6878,
+         sfxId=4753, sfxEnum="Sfx_XaAudio657",
+         speaker="Chara_EndingCybil",
+         basis="func_800E62CC case 36: the block stages "
+               "func_800E9260(Chara_EndingCybil, 4) / "
+               "func_800E9444(Chara_EndingCybil, g_SysWork.npcs) "
+               "(attribution: the staged chara)",
+         dms=None),
+    dict(file="src/maps/map7_s03/map7_s03_3.c", line=7104,
+         sfxId=4698, sfxEnum="Sfx_XaAudio602",
+         speaker="Chara_EndingCybil",
+         basis="func_800E7380 (ENDC.DMS scene): the driver stages "
+               "func_800E9260(Chara_EndingCybil, 5) (attribution: the "
+               "staged chara; the ENDC cutscene's own actor)",
+         dms="ENDC.DMS"),
+    dict(file="src/maps/map7_s03/map7_s03_3.c", line=7330,
+         sfxId=4708, sfxEnum="Sfx_XaAudio612",
+         speaker="Chara_BloodyIncubator",
+         basis="func_800E787C (ENDAB.DMS scene) case 6: "
+               "func_800E9260(Chara_BloodyIncubator, 5) at the scene "
+               "head (attribution: the staged chara)",
+         dms="ENDAB.DMS"),
+    # --- Harry: the instant-death scream (Player_LogicUpdate's
+    # PlayerState_InstantDeath — the player's own XA line, raw number).
+    dict(file="src/bodyprog/player/player_control.c", line=2374,
+         sfxId=4731, sfxEnum=None, speaker="Chara_Harry",
+         basis="Player_LogicUpdate case PlayerState_InstantDeath "
+               "controlState 0: the player's death scream",
+         dms=None),
+]
+
+# Chara enum -> the CHARA_FILE_INFOS row (chara_file_infos.c:8-52, the
+# e_CharaId order — chara.h:69-125) -> the GLB stem = the modelFile ILM
+# stem.  Parsed live below; only the enum -> row name needs this map.
+CHARA_ROW_NAMES = {
+    "Chara_Harry": "Harry", "Chara_AirScreamer": "AirScreamer",
+    "Chara_NightFlutter": "NightFlutter", "Chara_Groaner": "Groaner",
+    "Chara_Wormhead": "Wormhead", "Chara_LarvalStalker": "LarvalStalker",
+    "Chara_Stalker": "Stalker", "Chara_GreyChild": "GreyChild",
+    "Chara_Mumbler": "Mumbler", "Chara_HangedScratcher": "HangedScratcher",
+    "Chara_Creeper": "Creeper", "Chara_Romper": "Romper",
+    "Chara_Chicken": "Chicken", "Chara_SplitHead": "SplitHead",
+    "Chara_Floatstinger": "Floatstinger", "Chara_PuppetNurse": "PuppetNurse",
+    "Chara_DummyNurse": "DummyNurse", "Chara_PuppetDoctor": "PuppetDoctor",
+    "Chara_DummyDoctor": "DummyDoctor", "Chara_Twinfeeler": "Twinfeeler",
+    "Chara_Bloodsucker": "Bloodsucker", "Chara_Incubus": "Incubus",
+    "Chara_MonsterIncubator": "MonsterIncubator",
+    "Chara_MonsterCybil": "MonsterCybil", "Chara_LockerDeadBody":
+    "LockerDeadBody", "Chara_Cybil": "Cybil", "Chara_EndingCybil":
+    "EndingCybil", "Chara_Cheryl": "Cheryl", "Chara_Cat": "Cat",
+    "Chara_Dahlia": "Dahlia", "Chara_EndingDahlia": "EndingDahlia",
+    "Chara_Lisa": "Lisa", "Chara_BloodyLisa": "BloodyLisa",
+    "Chara_Alessa": "Alessa", "Chara_GhostChildAlessa": "GhostChildAlessa",
+    "Chara_Incubator": "Incubator", "Chara_BloodyIncubator":
+    "BloodyIncubator", "Chara_Kaufmann": "Kaufmann",
+    "Chara_EndingKaufmann": "EndingKaufmann", "Chara_Flauros": "Flauros",
+    "Chara_LittleIncubus": "LittleIncubus", "Chara_GhostDoctor":
+    "GhostDoctor", "Chara_Parasite": "Parasite", "Chara_Padlock": "Padlock",
+}
+
+# The Lisa/BloodyLisa pairing: the 568 monologue belongs to the Lisa
+# cutscene whose END loads the BloodyLisa model (the transformation), so
+# the owner's E-gate pairing (BLISA.glb carries the 568 WAV) attaches the
+# line to BOTH stems; the attribution cites make the direction explicit.
+LISA_568_ALSO_ON = "Chara_BloodyLisa"
+
+
+def parse_chara_file_infos(decomp):
+    """The live CHARA_FILE_INFOS parse (chara_file_infos.c:6-53): per row
+    the anim/model/texture file ids (names resolved through
+    file_enum.USA.inc + file_table.USA.inc), field_6, blend mode, camera
+    fields.  The row order == the e_CharaId order (chara.h:69-125)."""
+    src = open(os.path.join(decomp, "src/bodyprog/sys/chara_file_infos.c"),
+               encoding="utf-8", errors="replace").read()
+    enum_txt = open(os.path.join(decomp, "include/main/file_enum.USA.inc"),
+                    encoding="utf-8", errors="replace").read()
+    id2enum = {}
+    for m in re.finditer(r"(FILE_[A-Z0-9_]+)\s*=\s*(\d+)", enum_txt):
+        id2enum[int(m.group(2))] = m.group(1)
+    # file_table.USA.inc: idx -> the disc name ("CHARA/BLISA.ILM")
+    idx2file = {}
+    for line in open(os.path.join(decomp,
+                                  "include/main/file_table.USA.inc"),
+                     encoding="utf-8", errors="replace"):
+        if "{" not in line or "//" not in line:
+            continue
+        try:
+            idx = int(line.split("/*")[1].split("*/")[0].strip())
+            idx2file[idx] = line.split("//")[1].strip()
+        except (ValueError, IndexError):
+            continue
+    rows = []
+    body = src[src.index("s_CharaFileInfo CHARA_FILE_INFOS[] = {"):]
+    body = body[body.index("{") + 1:]
+    for chunk in body.split("/* ")[1:]:
+        rowname = chunk.split("*/")[0].strip()
+        rowtxt = chunk.split("*/")[1]
+        rec = {"row": rowname}
+        toks = re.findall(r"(FILE_[A-Z0-9_]+|NO_VALUE)", rowtxt)
+        for field, tok in zip(("animFileIdx", "modelFileIdx",
+                               "textureFileIdx"), toks[:3]):
+            rec[field] = tok
+            if tok.startswith("FILE_"):
+                idx = next((i for i, e in id2enum.items() if e == tok), None)
+                disc = idx2file.get(idx) if idx is not None else None
+                rec[field + "Disc"] = disc
+                rec[field + "Name"] = (disc.split("/")[-1] if disc else None)
+        m = re.search(r"BlendMode_(\w+)", rowtxt)
+        rec["materialBlendMode"] = "BlendMode_" + (m.group(1) if m else "?")
+        # field_8 (the 7th column): the camera-anchor work pointer — NULL
+        # or &D_800A90B4/&D_800A90A4 (chara_file_infos.c:10-11/:20 — the
+        # AirScreamer/NightFlutter/Romper rows carry one)
+        m = re.search(r"(NULL|&D_[0-9A-Fa-f]+)\s*,\s*CameraAnchor", rowtxt)
+        rec["field_8"] = (m.group(1) if m else None)
+        # the Q8 tokens in row order: [0] = field_6 (the 4th column),
+        # [-1] = cameraOffsetY (the last column) - verbatim chara_file_
+        # infos.c:8-52 layout
+        q8s = re.findall(r"Q8\((-?[\d.]+)f?\)", rowtxt)
+        rec["field_6"] = ("Q8(%s)" % q8s[0]) if q8s else None
+        rec["cameraOffsetY"] = ("Q8(%s)" % q8s[-1]) if q8s else None
+        m = re.search(r"CameraAnchor_(\w+)", rowtxt)
+        rec["cameraAnchor"] = "CameraAnchor_" + (m.group(1) if m else "?")
+        rows.append(rec)
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--decomp", default=DECOMP_DEFAULT)
+    ap.add_argument("--out", default=os.path.join(HERE,
+                                                  "chara_voice_table.json"))
+    args = ap.parse_args()
+
+    rows = parse_gsd_xa_table(os.path.join(
+        args.decomp, "src/bodyprog/sound/sd_dat.c"))
+    locs = parse_file_xa_loc(os.path.join(
+        args.decomp, "src/main/file_info.c"))
+    ft = parse_xa_file_table(os.path.join(
+        args.decomp, "include/main/file_table.USA.inc"))
+    by_lba = {r["lba"]: r["file"] for r in ft}
+    chara_infos = parse_chara_file_infos(args.decomp)
+    row_by_name = {r["row"]: r for r in chara_infos}
+
+    # the at-times from the cutscene audio table (the already-measured
+    # cutscene timelines; keyed by the call-site cite)
+    at_by_cite = {}
+    try:
+        cs_table = json.load(open(os.path.join(HERE,
+                                               "cutscene_audio_table.json")))
+        for name, cs in cs_table.get("cutscenes", {}).items():
+            for ev in cs.get("events", []):
+                for c in ev.get("cites", []):
+                    at_by_cite[c] = (name, ev.get("at"))
+    except (OSError, ValueError):
+        pass
+
+    # one LINE per (chara, sfxId): the same XA row called at several
+    # call sites (the map7_s01/map7_s02 twins, the player scream's two
+    # states) merges into ONE line whose sites[] carry every context
+    charas = {}
+    for s in SITES:
+        idx = s["sfxId"] & 0xFFF
+        row = rows[idx]
+        lba = locs[row["xaFileIdx"]]
+        xa_file = by_lba.get(lba)
+        speaker_enum = s["speaker"]
+        rowname = CHARA_ROW_NAMES[speaker_enum]
+        info = row_by_name[rowname]
+        stem = info.get("modelFileIdxName", "").replace(".ILM", "") \
+            if info.get("modelFileIdxName") else None
+        cite = "%s:%d" % (s["file"], s["line"])
+        site = {
+            "cite": cite,
+            "driver": s["basis"],
+            "dms": s.get("dms"),
+        }
+        at = at_by_cite.get(cite)
+        if at:
+            site["cutscene"] = at[0]
+            site["at"] = at[1]
+        rec = charas.setdefault(
+            stem, {"chara": rowname, "enum": speaker_enum, "lines": []})
+        line = next((l for l in rec["lines"]
+                     if l["sfxId"] == s["sfxId"]), None)
+        if line is None:
+            line = {
+                "sfxId": s["sfxId"],
+                "sfxEnum": s["sfxEnum"] or
+                           ("SD_Call(%d) [raw]" % s["sfxId"]),
+                "gSDXATableRow": idx,
+                "row": {"xaFileIdx": row["xaFileIdx"],
+                        "sector": row["sector"],
+                        "field_4_24_chan": row["field_4_24_chan"],
+                        "audioLength": row["audioLength"],
+                        "field_8_24_file": row["field_8_24_file"]},
+                "xaFile": xa_file,
+                "xaFileLba": "0x%X" % lba,
+                "durationSec": round(row["audioLength"] / 60.0, 3),
+                "engineTicks": row["audioLength"],
+                "speaker": rowname,
+                "speakerEnum": speaker_enum,
+                "sites": [],
+                "cites": ["sd_call.c:828-844 Sd_XaAudioPlayTaskAdd "
+                          "(task & 0xFFF -> gSDXATable[%d])" % idx,
+                          "sd_dat.c:%d (the row)" % (84 + idx),
+                          "sd_call.c:919-922 cdlFilter.file=%d, chan=%d" % (
+                              row["field_8_24_file"],
+                              row["field_4_24_chan"]),
+                          "sd_call.c:939 length = audioLength(%d) + 32 "
+                          "ticks" % row["audioLength"]],
+            }
+            rec["lines"].append(line)
+        line["sites"].append(site)
+        line["cites"].insert(len(line["cites"]) - 4, cite)
+
+    # the owner's E-gate pairing: BLISA also carries the Lisa monologue
+    # (the transformation cutscene's own voice — see LISA_568_ALSO_ON).
+    if LISA_568_ALSO_ON in CHARA_ROW_NAMES:
+        bl = CHARA_ROW_NAMES[LISA_568_ALSO_ON]
+        blstem = row_by_name[bl].get("modelFileIdxName", "") \
+            .replace(".ILM", "")
+        lisastem = row_by_name["Lisa"].get("modelFileIdxName", "") \
+            .replace(".ILM", "")
+        for ln in charas.get(lisastem, {}).get("lines", []):
+            if ln["sfxId"] == 4664:
+                cp = json.loads(json.dumps(ln))
+                cp["pairedAlsoOn"] = (
+                    "the transformation cutscene (map7_s01_2.c func_800D725C "
+                    "case 19) swaps the speaking Lisa to Chara_BloodyLisa "
+                    "right after this line; carried on both stems")
+                charas.setdefault(blstem, {"chara": bl,
+                                          "enum": "Chara_BloodyLisa",
+                                          "lines": []})["lines"].append(cp)
+
+    out = {
+        "schema": "SH1X-CHARAVOICE",
+        "version": 1,
+        "source": ("silent-hill-decomp: every SD_Call(Sfx_XaAudio*) and "
+                   "raw-number XA SD_Call site (21 total; "
+                   "Sd_XaPreLoadAudioPreTaskAdd preloads noted as the "
+                   "paired call's own), the gSDXATable/g_FileXaLoc/"
+                   "file_table law (sd_call.c:828-844, sd_dat.c:83+, "
+                   "file_info.c:63-74), the speaker attribution = the "
+                   "chara staged in the call's own case block (cited per "
+                   "line).  The XA decode law = tools/xa_adpcm.py "
+                   "(SwanStation cd_xa.cpp verbatim)"),
+        "speakerLaw": ("the chara staged in the call's case block "
+                       "(Chara_Spawn/Chara_Load/func_800E9260(Chara_X)); "
+                       "the player when only PLAYER_CHARA animates; the "
+                       "finale rows carry 'attribution: the staged chara' "
+                       "in their basis strings"),
+        "charas": charas,
+        "counts": {"charas": len(charas),
+                   "lines": sum(len(c["lines"]) for c in charas.values())},
+    }
+    with open(args.out, "w") as f:
+        json.dump(out, f, indent=1)
+    print("wrote %s: %d charas, %d lines" %
+          (args.out, out["counts"]["charas"], out["counts"]["lines"]))
+    for stem, c in sorted(charas.items()):
+        print("  %-8s %s: %s" % (stem, c["chara"],
+                                 [l["sfxId"] for l in c["lines"]]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

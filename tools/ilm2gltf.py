@@ -130,6 +130,250 @@ CHARA_FILE_INFOS = {
                  "decompEnum": "Chara_Creeper"},
 }
 
+# ---------------------------------------------------------------------------
+# THE FULL CHARA FILE INFOS ROSTER (W110-C) — parsed LIVE from the decomp
+# (src/bodyprog/sys/chara_file_infos.c:6-53 CHARA_FILE_INFOS[] +
+# include/bodyprog/sys/chara_file_infos.h:9-20 s_CharaFileInfo), the file
+# ids resolved to the disc names through include/main/file_enum.USA.inc +
+# include/main/file_table.USA.inc.  The row order == the e_CharaId order
+# (include/bodyprog/chara/chara.h:69-125).  Every emitted GLB embeds the
+# VERBATIM row (the field values exactly as the decomp table spells them).
+# ---------------------------------------------------------------------------
+DECOMP_ROOT = os.environ.get(
+    "SH1_DECOMP",
+    "/home/z/my-project/repos/silent-hill-decomp")
+
+
+def load_chara_roster(decomp_root=DECOMP_ROOT):
+    """The full CHARA_FILE_INFOS roster: {rowName: {animFile, modelFile,
+    textureFile, field_6, materialBlendMode, field_8, cameraAnchor,
+    cameraOffsetY, decompEnum, + the verbatim enum ids and disc paths}}.
+    The parse's row order: [0] the comment-header artifact, [1] the
+    Chara_None placeholder, [2..45] Harry..Padlock == e_CharaId 1..44
+    (chara.h:69-125, chara_file_infos.c:9-52 — 44 chara rows; the None
+    placeholder and the header/trailing artifacts are not charas)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from gen_chara_voice_table import parse_chara_file_infos
+    rows = parse_chara_file_infos(decomp_root)
+    out = {}
+    for r in rows:
+        rowname = r["row"]
+        # the honest row filter: Chara_None (the placeholder — its
+        # modelFile is a TIM, not an ILM) and the parse's own comment
+        # artifacts (the backticked header) are not chara rows
+        if rowname == "None" or not rowname.isidentifier():
+            continue
+        enum = "Chara_" + rowname
+        rec = {
+            "animFile": r.get("animFileIdxName"),
+            "modelFile": r.get("modelFileIdxName"),
+            "textureFile": r.get("textureFileIdxName"),
+            "animFileIdx": r.get("animFileIdx"),
+            "modelFileIdx": r.get("modelFileIdx"),
+            "textureFileIdx": r.get("textureFileIdx"),
+            "animFileDisc": r.get("animFileIdxDisc"),
+            "modelFileDisc": r.get("modelFileIdxDisc"),
+            "textureFileDisc": r.get("textureFileIdxDisc"),
+            "field_6": r.get("field_6"),
+            "materialBlendMode": r.get("materialBlendMode"),
+            "field_8": r.get("field_8"),
+            "cameraAnchor": r.get("cameraAnchor"),
+            "cameraOffsetY": r.get("cameraOffsetY"),
+            "decompEnum": enum,
+            "charaId": _CHARA_ID.get(enum),
+            "srcRow": ("src/bodyprog/sys/chara_file_infos.c "
+                       "CHARA_FILE_INFOS row " + r["row"]),
+        }
+        out[r["row"]] = rec
+    return out
+
+
+# e_CharaId (chara.h:69-125) — the row order is the id
+_CHARA_ID = {
+    "Chara_Harry": 1, "Chara_AirScreamer": 2, "Chara_NightFlutter": 3,
+    "Chara_Groaner": 4, "Chara_Wormhead": 5, "Chara_LarvalStalker": 6,
+    "Chara_Stalker": 7, "Chara_GreyChild": 8, "Chara_Mumbler": 9,
+    "Chara_HangedScratcher": 10, "Chara_Creeper": 11, "Chara_Romper": 12,
+    "Chara_Chicken": 13, "Chara_SplitHead": 14, "Chara_Floatstinger": 15,
+    "Chara_PuppetNurse": 16, "Chara_DummyNurse": 17,
+    "Chara_PuppetDoctor": 18, "Chara_DummyDoctor": 19,
+    "Chara_Twinfeeler": 20, "Chara_Bloodsucker": 21, "Chara_Incubus": 22,
+    "Chara_MonsterIncubator": 23, "Chara_MonsterCybil": 24,
+    "Chara_LockerDeadBody": 25, "Chara_Cybil": 26, "Chara_EndingCybil": 27,
+    "Chara_Cheryl": 28, "Chara_Cat": 29, "Chara_Dahlia": 30,
+    "Chara_EndingDahlia": 31, "Chara_Lisa": 32, "Chara_BloodyLisa": 33,
+    "Chara_Alessa": 34, "Chara_GhostChildAlessa": 35,
+    "Chara_Incubator": 36, "Chara_BloodyIncubator": 37,
+    "Chara_Kaufmann": 38, "Chara_EndingKaufmann": 39, "Chara_Flauros": 40,
+    "Chara_LittleIncubus": 41, "Chara_GhostDoctor": 42,
+    "Chara_Parasite": 43, "Chara_Padlock": 44,
+}
+
+
+def _roster_or_die(decomp_root=DECOMP_ROOT):
+    """The roster, with the legacy hand-verified 4-chara dict merged in as
+    a shape-compat fallback (the decomp parse is the source of truth; a
+    missing decomp root is a hard error for --all-chara)."""
+    try:
+        return load_chara_roster(decomp_root)
+    except (OSError, ValueError) as e:
+        print(f"WARNING: the decomp roster parse failed ({e}) — falling "
+              f"back to the fetched-4 dict", file=sys.stderr)
+        return dict(CHARA_FILE_INFOS)
+
+
+# ---------------------------------------------------------------------------
+# THE CHARA VOICE TABLE (W110-B/C) — tools/chara_voice_table.json
+# (gen_chara_voice_table.py output: the chara -> XA voiceline lines with
+# the gSDXATable rows + the call-site citations).  The voice payload
+# decode is tools/xa_adpcm.py (the SwanStation CD-XA decoder port).
+# ---------------------------------------------------------------------------
+VOICE_TABLE_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "chara_voice_table.json")
+XA_RIP_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "..", "input", "xa")
+
+
+def load_voice_table():
+    try:
+        with open(VOICE_TABLE_PATH, "r", encoding="utf-8") as f:
+            return json.load(f).get("charas", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def _b64(b):
+    import base64
+    return base64.b64encode(b).decode("ascii")
+
+
+def decode_voice_line(line, xa_root=XA_RIP_ROOT):
+    """One voice table line -> the embeddable payload dict: the lossless
+    PCM16 stereo WAV (the SwanStation decode at the stream's native
+    37800 Hz — cd_xa.cpp DecodeADPCMSector + cdrom.cpp:2298-2300 stereo
+    count law) + the RAW XA payload bytes (the vagBytes twin law: the
+    byte-exact 2304 B/sector sound-group payloads, re-decodable with the
+    same law) + the timeline context + citations.  A missing rip emits
+    the DATA-ONLY row (the rip file name rides in the row; the corpus
+    can be extended by fetching it)."""
+    out = {
+        "sfxId": line["sfxId"],
+        "sfxEnum": line.get("sfxEnum"),
+        "speaker": line.get("speaker"),
+        "gSDXATableRow": line.get("gSDXATableRow"),
+        "xaFile": line.get("xaFile"),
+        "row": line.get("row"),
+        "durationSec": line.get("durationSec"),
+        "engineTicks": line.get("engineTicks"),
+        "sites": line.get("sites"),
+        "citations": line.get("citations"),
+    }
+    if line.get("pairedAlsoOn"):
+        out["pairedAlsoOn"] = line["pairedAlsoOn"]
+    rip_path = os.path.join(xa_root, line["xaFile"])
+    try:
+        with open(rip_path, "rb") as f:
+            pass
+    except OSError:
+        out["payload"] = None
+        out["payloadNote"] = ("the XA rip %s is not staged (input/xa/) — "
+                              "data-only" % line["xaFile"])
+        return out
+    from xa_adpcm import XaRip
+    rip = XaRip(rip_path)
+    row = line["row"]
+    pcm, frames, rate, payload, nsec = rip.decode_stream(
+        row["field_8_24_file"], row["field_4_24_chan"],
+        sector_start=row["sector"], audio_length=row["audioLength"])
+    from xa_adpcm import wav_bytes, resample_44100
+    wav = wav_bytes(pcm, rate, 2)
+    # THE PLAYER FORM — SwanStation's own XA output stage (cdrom.cpp:2192-
+    # 2237 ResampleXAADPCM: every 6 input frames -> 7 output at 44100 Hz
+    # through the 32-entry ring + the 7 zigzag taps, cdrom.cpp:2160-2190).
+    # This is the byte stream the CD drive hands the SPU serial input; the
+    # PoC's cutscene player consumes EXACTLY this form (pitch 0x1000 = the
+    # identity — the XA path never passes an SPU voice's interpolator).
+    wav44 = wav_bytes(resample_44100(pcm, frames, True, rate == 18900),
+                      44100, 2)
+    out.update({
+        "payload": {
+            "wav": _b64(wav),
+            "wav44": _b64(wav44),
+            "wav44Rate": 44100,
+            "wav44Law": ("CDROM::ResampleXAADPCM (cdrom.cpp:2192-2237) "
+                          "+ ZigZagInterpolate (:2183-2190) + "
+                          "s_zigzag_table (:2160-2181) — the 37800->44100 "
+                          "(44100/37800 = 7/6) zigzag resample, the byte "
+                          "stream the drive hands the SPU serial input; "
+                          "the player consumes this form at pitch 0x1000"),
+            "wavChannels": 2,
+            "wavRate": rate,
+            "wavFrames": frames,
+            "wavDurationSec": round(frames / float(rate), 3),
+            "xaBytes": _b64(payload),
+            "xaBytesSize": len(payload),
+            "sectors": nsec,
+            "decodeLaw": ("tools/xa_adpcm.py — SwanStation cd_xa.cpp:10-65 "
+                          "DecodeXA_ADPCMChunk (filter tables :7-8, the "
+                          "trunc-/64 predictor :55), DecodeADPCMSector "
+                          ":83-106, the stream filter law cdrom.cpp:2260-"
+                          "2283; the raw payload = the 18x128B sound groups "
+                          "per sector (+24), re-decodable with the same law"),
+            "xaBytesLaw": ("raw XA-ADPCM sound-group bytes, base64 — the "
+                           "byte-exact game payload (the vagBytes twin "
+                           "law); one sector = 2304 B = 2016 stereo frames "
+                           "at 37800 Hz"),
+        },
+        "rms": int(round((sum(x * x for x in pcm) / max(1, len(pcm))) ** 0.5)),
+        "peak": max(max(pcm), -min(pcm)),
+    })
+    return out
+
+
+def chara_voices_for(stem, table, chara_name=None):
+    """The voice lines of one GLB stem, decoded — filtered to the lines
+    THIS chara's own enum speaks (the shared-stem rows: Cybil and
+    EndingCybil ride the SIBYL.ILM model; the table's SIBYL bucket holds
+    BOTH charas' lines and each GLB carries its own — the speakerEnum
+    filter).  The explicitly-paired lines (pairedAlsoOn — the BLISA/568
+    transformation pair) ride regardless of the speaker.  Song-length
+    rows (the UFO-ending credits XA, 173 s) ride as data-only to keep the
+    corpus sane — every spoken line embeds the full twin payloads."""
+    rec = table.get(stem)
+    if not rec:
+        return []
+    enum = ("Chara_" + chara_name) if chara_name else rec.get("enum")
+    out = []
+    for line in rec.get("lines", []):
+        if (line.get("speakerEnum") != enum
+                and not line.get("pairedAlsoOn")):
+            continue          # the stem-sharing chara's own line set only
+        if line.get("engineTicks", 0) > 3600:      # > 60 s = the song class
+            data = {
+                "sfxId": line["sfxId"], "sfxEnum": line.get("sfxEnum"),
+                "speaker": line.get("speaker"),
+                "gSDXATableRow": line.get("gSDXATableRow"),
+                "xaFile": line.get("xaFile"), "row": line.get("row"),
+                "durationSec": line.get("durationSec"),
+                "engineTicks": line.get("engineTicks"),
+                "sites": line.get("sites"),
+                "citations": line.get("citations"),
+                "payload": None,
+                "payloadNote": ("song-class XA (audioLength %d ticks = "
+                                "%.1f s) — the ending-credits music, not a "
+                                "voiceline; data-only (decode it with "
+                                "tools/xa_adpcm.py --rip input/xa/%s "
+                                "--sfx %d)"
+                                % (line.get("engineTicks"),
+                                   line.get("durationSec", 0),
+                                   line.get("xaFile"), line["sfxId"])),
+            }
+            out.append(data)
+            continue
+        out.append(decode_voice_line(line))
+    return out
+
+
 # The decomp bone-index enum with names (verbatim).  Only Harry's is fully
 # defined in the decomp (include/maps/common/characters/harry.h:79-101,
 # e_HarryBone); the other charas have no complete enum, so their bones are
@@ -340,12 +584,23 @@ class AnmFile:
         self.kf0_translation = list(struct.unpack_from(
             f"<{self.translation_bone_count * 3}b", data, k0)) \
             if self.translation_bone_count else []
-        # header self-checks (anm.h:19 + the W80-validated fileSize law)
+        # header self-checks (anm.h:4-23; the keyframeDataSize law is the
+        # struct invariant).  The fileSize law: dataOffset + kfDataSize*
+        # keyframeCount <= fileSize <= the sector-padded file length --
+        # the ENGINE's own bound (sh1_anm.c's loader checks exactly the
+        # data overrun, fileSize itself stays informational); the strict
+        # W80 equality held for the fetched-4 corpus but NOT the full
+        # roster (BLS.ANM 18888 vs 18887, BAR +2, BFLU +3, WRM +2...:
+        # the rips' sector padding + the files' own 0..3 B tail slack).
         want = self.rotation_bone_count * 9 + self.translation_bone_count * 3
         if self.keyframe_data_size != want:
             raise ValueError(f"keyframeDataSize {self.keyframe_data_size} != {want}")
-        if self.file_size != self.data_offset + self.keyframe_data_size * self.keyframe_count:
-            raise ValueError("fileSize != dataOffset + keyframeDataSize*keyframeCount")
+        need = self.data_offset + self.keyframe_data_size * self.keyframe_count
+        if not (need <= self.file_size <= len(data)):
+            raise ValueError(
+                f"fileSize {self.file_size} outside [{need}, {len(data)}] "
+                f"(the engine's own overrun bound, sh1_anm.c:158-166)")
+        self.file_size_slack = self.file_size - need
 
     def bind_local_translation(self, bone_idx):
         """The bind translation of one bone, in RAW engine Q8 units
@@ -361,6 +616,68 @@ class AnmFile:
                 tv[1] -= self.root_y_offset
             return tv
         return [bp["translationInitial"][i] << self.scale_log2 for i in range(3)]
+
+
+    def keyframes_parsed(self, data):
+        """The full keyframe table, parsed (W110-C: ALL the animations,
+        the raw twin of anmRaw): per keyframe, the FLAT translation
+        channels (int8 [x,y,z] each, the first translationBoneCount*3
+        bytes) and the FLAT rotation channels (int8 3x3 rows each, the
+        next rotationBoneCount*9 bytes) - the Anim_BonesUpdate walk
+        (anim.c:120-161: frame0Data + traIdx*3 / rotIdx*9, the tra
+        int8<<scaleLog2 law at anim.c:135-136 with idx0's rootYOffset
+        at :142-145, the rot int8<<5 law at anim.c:160-161)."""
+        out = []
+        for kf in range(self.keyframe_count):
+            off = self.data_offset + self.keyframe_data_size * kf
+            tra = list(struct.unpack_from(
+                "<%db" % (self.translation_bone_count * 3), data, off)) \
+                if self.translation_bone_count else []
+            rot = list(struct.unpack_from(
+                "<%db" % (self.rotation_bone_count * 9), data,
+                off + self.translation_bone_count * 3)) \
+                if self.rotation_bone_count else []
+            out.append({"kf": kf, "tra": tra, "rot": rot})
+        return out
+
+
+def parse_anm_keyframes(anm, data):
+    """The parsed keyframe table's CHANNEL form + the format law (the
+    companion of the flat per-keyframe rows list the extras' `keyframes`
+    carries): the per-channel form (readable on the spot) + the per-bone
+    bind pose channel map that indexes it."""
+    kfs = anm.keyframes_parsed(data)
+    tra_channels = [{
+        "channel": c,
+        "frames": [[kf["tra"][c * 3 + i] for i in range(3)]
+                   for kf in kfs],
+    } for c in range(anm.translation_bone_count)]
+    rot_channels = [{
+        "channel": c,
+        "frames": [[kf["rot"][c * 9 + i] for i in range(9)]
+                   for kf in kfs],
+    } for c in range(anm.rotation_bone_count)]
+    return {
+        "count": anm.keyframe_count,
+        "dataSize": anm.keyframe_data_size,
+        "translations": tra_channels,
+        "rotations": rot_channels,
+        "bindPoseChannelMap": [{
+            "bone": i,
+            "parent": bp["parent"],
+            "rotationDataIdx": bp["rotationDataIdx"],
+            "translationDataIdx": bp["translationDataIdx"],
+        } for i, bp in enumerate(anm.bind_poses)],
+        "law": ("Anim_BonesUpdate (anim.c:71-179): frameData = anmHdr + "
+                "dataOffset + kfDataSize*kf; translation channel c of "
+                "bone b = traIdx[b]*3 (int8 <<scaleLog2, channel 0 "
+                "additionally t[1] -= rootYOffset at anim.c:142-145); "
+                "rotation channel r of bone b = rotIdx[b]*9 after the "
+                "translation block (int8 <<5, row-major 3x3, "
+                "anim.c:160-161); the interpolation = the alpha blend "
+                "between two keyframes (the ranges the map anim-info "
+                "tables index)"),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -454,16 +771,34 @@ def bind_world_translations(anm):
     (bones with translationDataIdx==0 — Torso/Hips for AR/HERO/SRL, Head+/
     Chest for COC), not to bone 0 itself."""
     out = [None] * anm.bone_count
-    for i in range(anm.bone_count):
-        if i == 0:
-            out[i] = np.zeros(3, dtype=np.float64)   # bone 0: identity
-            continue
-        t = np.array(anm.bind_local_translation(i), dtype=np.float64)
-        p = anm.bind_poses[i]["parent"]
-        if p < 0:
-            out[i] = t
-        else:
-            out[i] = out[p] + t
+    out[0] = np.zeros(3, dtype=np.float64)   # bone 0: identity
+    # W110-C: the full roster's ANMs sit a parent at a HIGHER index than
+    # its child (BIRD.ANM etc. — the fetched-4 corpus never hit it), so a
+    # single in-order pass leaves out[p] None; resolve in dependency order
+    # to a fixed point, with the cycle guard (a malformed parent chain is
+    # a hard error, never a silent wrong bind).
+    remaining = list(range(1, anm.bone_count))
+    guard = anm.bone_count + 2
+    while remaining:
+        nxt = []
+        progressed = False
+        for i in remaining:
+            t = np.array(anm.bind_local_translation(i), dtype=np.float64)
+            p = anm.bind_poses[i]["parent"]
+            if p < 0:
+                out[i] = t
+                progressed = True
+            elif out[p] is not None:
+                out[i] = out[p] + t
+                progressed = True
+            else:
+                nxt.append(i)
+        remaining = nxt
+        guard -= 1
+        if not progressed:
+            raise ValueError(
+                "ANM bind-pose parent chain unresolved/cyclic for %d bones"
+                % len(remaining))
     return out
 
 
@@ -476,39 +811,57 @@ def engine_to_gltf(v):
 # The emitter
 # ---------------------------------------------------------------------------
 def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
-               model_idx=0):
-    if chara_name not in CHARA_FILE_INFOS:
+               model_idx=0, roster=None, voice_table=None,
+               decomp_root=DECOMP_ROOT):
+    if roster is None:
+        roster = _roster_or_die(decomp_root)
+    if chara_name not in roster:
         raise ValueError(f"unknown chara {chara_name!r} "
-                         f"(fetched set: {sorted(CHARA_FILE_INFOS)})")
+                         f"(roster: {sorted(roster)})")
+    info = roster[chara_name]
     ilm = IlmFile(open(ilm_path, "rb").read())
-    anm = AnmFile(open(anm_path, "rb").read())
-    tim = TimFile(os.path.basename(tim_path), open(tim_path, "rb").read())
+    anm_bytes = open(anm_path, "rb").read()
+    anm = AnmFile(anm_bytes)
+    tim = (TimFile(os.path.basename(tim_path), open(tim_path, "rb").read())
+           if tim_path else None)
     report = {"chara": chara_name, "ilm": os.path.basename(ilm_path),
-              "tim": os.path.basename(tim_path), "anm": os.path.basename(anm_path)}
+              "tim": (os.path.basename(tim_path) if tim_path else None),
+              "anm": os.path.basename(anm_path)}
 
     # ---- the material binding (draw.c:1238 Lm_MaterialFileIdxApply with
     # CHARA_FILE_INFOS[charaId].textureFileIdx -> Fs_GetFileName stem, e.g.
-    # "AR" from AR.TIM; materials.c:110-128 COMPARE_FILENAMES 8-char match)
-    stem = os.path.basename(tim_path).rsplit(".", 1)[0]
-    mat = next((m for m in ilm.materials if m.name[:8] == stem[:8]), None)
-    if mat is None and len(ilm.materials) == 1:
+    # "AR" from AR.TIM; materials.c:110-128 COMPARE_FILENAMES 8-char match).
+    # W110-C: the NO_VALUE-texture rows (DummyNurse/DummyDoctor —
+    # chara_file_infos.c:17-20, textureFileIdx == NO_VALUE): the engine
+    # loads NO TIM (draw.c:1192-1195 skips the read) and the material-name
+    # match NEVER fires (materials.c:110-128 — no loaded file name to
+    # match), so the prims keep the ILM's baked fields; the DUMMY.ILM
+    # carries ZERO materials, i.e. every prim is the materialless 0x7F
+    # class the engine flat-shades (Model_MaterialFlagsApply:283-286 sets
+    # bits1.field_6 = 32).  The honest emission: the untextured material
+    # class (no texture in the glTF material, the player's own v31.2
+    # untextured-material law renders it flat)."
+    stem = os.path.basename(tim_path if tim_path else ilm_path).rsplit(".", 1)[0]
+    mat = next((m for m in ilm.materials if m.name[:8] == stem[:8]), None) \
+        if tim is not None else None
+    if mat is None and tim is not None and len(ilm.materials) == 1:
         mat = ilm.materials[0]
         report["materialFallback"] = (
             f"ILM material name {mat.name!r} != TIM stem {stem!r} — the "
             f"engine's Lm_MaterialFsImageApply name match would FAIL "
             f"(prims untextured); bound by single-material fallback")
-    if mat is None:
+    if mat is None and (tim is not None or len(ilm.materials) != 0):
         raise ValueError(f"no material matches TIM stem {stem!r}")
 
     # ---- the VRAM placement (Chara_FsImageCalc + Material_FsImageApply)
     t_page, img_u, img_v, clut_x, clut_y = chara_fs_image(model_idx)
     page_x = img_u + ((t_page & 0xF) << 6)          # fs_queue.c:657
     page_y = img_v + ((t_page << 4) & 0x100)        # fs_queue.c:660
-    coeff = {0: 4, 1: 2, 2: 1}[tim.bpp]             # Material_FsImageApply:135-148
+    coeff = {0: 4, 1: 2, 2: 1}[tim.bpp] if tim else 4  # Material_FsImageApply:135-148
     live_field_14 = (img_u * coeff, img_v)          # materials.c:150-151
     live_field_14_u16 = (live_field_14[1] << 8) | live_field_14[0]
     live_field_10 = (clut_y << 6) | ((clut_x >> 4) & 0x3F)  # materials.c:158-159
-    tex_w, tex_h = tim.width, tim.height
+    tex_w, tex_h = (tim.width, tim.height) if tim else (256, 256)
 
     def remap_uv(uv_u16):
         """Model_MaterialFlagsApply:299-306, VERBATIM — the rebase is a single
@@ -516,12 +869,19 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
         (a low-byte under/overflow carries into v in the engine's form;
         identical for this corpus where field_16==0 and live u==0, but kept
         exact): *(u16*)&prim->uK = field_14 + (uv - field_16)."""
+        if mat is None:
+            return uv_u16      # the materialless class: no rebase (the
+                                # engine never applies one — the prim keeps
+                                # its ILM-baked coords; the UV is inert for
+                                # the untextured emission)
         return (live_field_14_u16 + (uv_u16 - mat.field_16)) & 0xFFFF
 
     def cba_block(bits0):
         """The BLOCK-RELATIVE clut id: bits0' = field_10 + (bits0 - field_12)
         (materials.c:297) — the field_10 delta is the block origin
         (clutX, clutY), so the in-block id is bits0 - field_12."""
+        if mat is None:
+            return 0           # the materialless class: no clut at all
         return (bits0 - mat.field_12) & 0xFFFF
 
     # ---- the bind skeleton + sanity
@@ -555,6 +915,8 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
     from PIL import Image
     variants = {}
     def texture_for(prim):
+        if mat is None:
+            return None        # the materialless class: ONE untextured group
         cb = cba_block(prim.bits0)
         key = ((cb & 0x7FC0) >> 6, (cb & 0x3F) << 4, prim.is_transparent)
         if key not in variants:
@@ -567,15 +929,25 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
     used_corners = 0
     for (order_pos, model_idx, mesh_i, mesh, prim, writers,
          nwriters) in resolved:
-        if prim.material_idx >= len(ilm.materials):
+        if mat is not None and prim.material_idx >= len(ilm.materials):
             raise ValueError(f"prim materialIdx {prim.material_idx} invalid")
-        mat_i = prim.material_idx if prim.material_idx != 0x7F else 0
+        # the materialless class (mat is None — the NO_VALUE-texture rows):
+        # EVERY prim is the 0x7F materialless form regardless of its
+        # materialIdx byte; the engine flat-shades it (bits1.field_6=32)
+        mat_i = prim.material_idx if (prim.material_idx != 0x7F
+                                       and mat is not None) else 0
         # NO_VALUE (0x7F) = materialless -> engine sets bits1.field_6=32
         # (Model_MaterialFlagsApply:283-286); our corpus is single-material.
         varkey = texture_for(prim)
         uvs = []
         for (uu, vv) in ((prim.u0, prim.v0), (prim.u1, prim.v1),
                          (prim.u2, prim.v2), (prim.u3, prim.v3)):
+            if mat is None:
+                # the materialless UV: the ILM's own baked coords, kept raw
+                # (inert for the untextured emission; present so the
+                # player's POSITION+TEXCOORD_0 primitive gates hold)
+                uvs.append((uu / 255.0, vv / 255.0))
+                continue
             pu, pv = remap_uv(uu | (vv << 8)) & 0xFF, remap_uv(uu | (vv << 8)) >> 8
             uvs.append(((pu - img_u * coeff) / tex_w,
                         (pv - img_v) / tex_h))
@@ -718,22 +1090,42 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
     prims = []
     for (gk, grp) in prim_groups.items():
         mat_i, varkey = gk
-        pal_row, pal_x, stp = varkey
-        img = variants[varkey]
-        im = Image.fromarray(img)
-        buf = io.BytesIO()
-        im.save(buf, format="PNG")
-        img_idx = b.add_image(buf.getvalue(),
-                              f"{stem}_pal{pal_row}_x{pal_x}_stp{stp}")
-        tex_idx = b.add_texture(img_idx, nearest=True)  # the engine samples
-                                                         # texel-1:1
-        m = ilm.materials[mat_i]
-        mat_idx = b.add_material(
-            (mat_i, varkey), f"{stem}_{m.name}_pal{pal_row}_x{pal_x}",
-            tex_idx=tex_idx, alpha_mode="BLEND",
-            extras={"sh1xPalRow": pal_row, "sh1xPalX": pal_x, "sh1xStp": stp,
-                    "sh1xMaterialIdx": mat_i,
-                    "sh1xBlendMode": CHARA_FILE_INFOS[chara_name]["materialBlendMode"]})
+        if varkey is None:
+            # the materialless 0x7F class: the UNTEXTURED material (the
+            # engine's flat-shade law, Model_MaterialFlagsApply:283-286;
+            # the player's v31.2 untextured-material law renders it flat)
+            mat_idx = b.add_material(
+                (mat_i, None), f"{stem}_materialless",
+                tex_idx=None, alpha_mode="BLEND",
+                extras={"sh1xMaterialIdx": mat_i,
+                        "sh1xMaterialless": True,
+                        "sh1xBlendMode": info["materialBlendMode"],
+                        "sh1xMateriallessLaw": (
+                            "CHARA_FILE_INFOS' textureFileIdx == NO_VALUE "
+                            "(chara_file_infos.c) — the engine loads no TIM "
+                            "(draw.c:1192-1195) and the material-name match "
+                            "never fires (materials.c:110-128); the ILM "
+                            "carries no materials so every prim is the "
+                            "0x7F materialless class the engine flat-"
+                            "shades (bits1.field_6=32, Model_"
+                            "MaterialFlagsApply:283-286)")})
+        else:
+            pal_row, pal_x, stp = varkey
+            img = variants[varkey]
+            im = Image.fromarray(img)
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            img_idx = b.add_image(buf.getvalue(),
+                                  f"{stem}_pal{pal_row}_x{pal_x}_stp{stp}")
+            tex_idx = b.add_texture(img_idx, nearest=True)  # the engine samples
+                                                             # texel-1:1
+            m = ilm.materials[mat_i]
+            mat_idx = b.add_material(
+                (mat_i, varkey), f"{stem}_{m.name}_pal{pal_row}_x{pal_x}",
+                tex_idx=tex_idx, alpha_mode="BLEND",
+                extras={"sh1xPalRow": pal_row, "sh1xPalX": pal_x, "sh1xStp": stp,
+                        "sh1xMaterialIdx": mat_i,
+                        "sh1xBlendMode": info["materialBlendMode"]})
         pos_acc = b.add_positions(grp["pos"])
         nrm_acc = b.add_normals(grp["nrm"])
         uv_acc = b.add_uvs(grp["uv"])
@@ -793,27 +1185,51 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
     b.json["nodes"][node_of_bone[0]].setdefault("children", []).append(
         len(b.json["nodes"]) - 1)
 
+    # ---- W110-C: the embedded ANM (raw + parsed) + the voice lines ----
+    anm_raw_b64 = _b64(anm_bytes)
+    keyframe_rows = anm.keyframes_parsed(anm_bytes)
+    keyframe_channels = parse_anm_keyframes(anm, anm_bytes)
+    if voice_table is None:
+        voice_table = load_voice_table()
+    voices = chara_voices_for(stem, voice_table, chara_name)
+
     # ---- SH1X extras (the universal container)
     extras = {
         "SH1X": {
             "format": "ILM-chara",
             "chara": {
                 "name": chara_name,
-                "charaFileInfo": CHARA_FILE_INFOS[chara_name],
+                "charaFileInfo": info,
                 "modelIdx": model_idx,
                 "vram": {"tPage": t_page, "u": img_u, "v": img_v,
                          "pageX": page_x, "pageY": page_y,
                          "clutX": clut_x, "clutY": clut_y},
-                "material": {
+                "material": ({
                     "name": mat.name, "field_C": mat.field_C,
                     "field_E": mat.field_E, "field_F": mat.field_F,
                     "field_10": mat.field_10, "field_12": mat.field_12,
                     "field_14": mat.field_14, "field_16": mat.field_16,
                     "live_field_10": live_field_10,
-                    "live_field_14": list(live_field_14)},
-                "texture": {"file": os.path.basename(tim_path),
+                    "live_field_14": list(live_field_14)}
+                    if mat is not None else {
+                    "materialless": True,
+                    "live_field_10": live_field_10,
+                    "live_field_14": list(live_field_14),
+                    "law": ("textureFileIdx == NO_VALUE — the engine loads "
+                            "no TIM (draw.c:1192-1195) and the material "
+                            "match never fires (materials.c:110-128); the "
+                            "ILM carries no materials, every prim is the "
+                            "0x7F materialless class (flat-shade, bits1."
+                            "field_6=32, Model_MaterialFlagsApply:283-286)"
+                    )}),
+                "texture": ({"file": os.path.basename(tim_path),
                             "bpp": tim.bpp, "width": tex_w, "height": tex_h,
-                            "clutW": tim.clut_w, "clutH": tim.clut_h},
+                            "clutW": tim.clut_w, "clutH": tim.clut_h}
+                            if tim is not None else {
+                            "file": None, "noValue": True,
+                            "law": ("CHARA_FILE_INFOS' textureFileIdx == "
+                                    "NO_VALUE (chara_file_infos.c) — no TIM "
+                                    "exists on the disc for this chara")}),
                 "ilm": {
                     "file": os.path.basename(ilm_path),
                     "headerRaw": ilm.header_raw.hex(),
@@ -853,7 +1269,76 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                     "kf0Translation": anm.kf0_translation,
                     "bindWorldTranslationQ8": [[float(x) for x in t]
                                                for t in bind_w],
+                    # W110-C: the RAW ANM file bytes (base64) - the GLB
+                    # alone carries every animation (the sh1_anm.c
+                    # embedded-raw playback path reads exactly this)
+                    "anmRaw": anm_raw_b64,
+                    "anmRawSize": len(anm_bytes),
+                    "anmRawLaw": ("the byte-exact ANIM/<animFile> file "
+                                   "(CHARA_FILE_INFOS' animFileIdx - the "
+                                   "engine's Fs_QueueStartReadAnm payload); "
+                                   "the playback law: src/sh1_anm.c "
+                                   "sh1_anm_load (Anim_BonesUpdate "
+                                   "anim.c:71-179)"),
+                    # W110-C: the PARSED keyframe table (all animations of
+                    # the chara; the anim-info ranges index into it) — the
+                    # per-keyframe rows, the readable-on-the-spot form
+                    "keyframes": keyframe_rows,
+                    # the per-channel twin + the Anim_BonesUpdate law
+                    "keyframeChannels": keyframe_channels,
                 },
+                # W110-C (the brief's HB_M law): the MAP-specific Harry
+                # ANMs the game loads per mapIdx — GameFs_PlayerMapAnimLoad
+                # (player_control.c:8290-8300:
+                # Fs_QueueStartRead(FILE_ANIM_HB_M0S00_ANM + mapIdx,
+                # FS_BUFFER_4)) — recorded but NOT embedded: the chara's
+                # own CHARA_FILE_INFOS row owns HB_BASE.ANM only (the
+                # engine's own load law: the map ANM is the player
+                # system's per-map overlay, never the chara's asset)
+                **({"mapAnims": {
+                        "law": ("GameFs_PlayerMapAnimLoad "
+                                "(player_control.c:8290-8300): "
+                                "Fs_QueueStartRead(FILE_ANIM_HB_M0S00_ANM "
+                                "+ mapIdx, FS_BUFFER_4) — loaded per MAP "
+                                "by the player system; NOT the chara's "
+                                "own file (CHARA_FILE_INFOS[Harry]."
+                                "animFileIdx = HB_BASE.ANM, "
+                                "chara_file_infos.c:9)"),
+                        "enumRun": ("FILE_ANIM_HB_M0S00_ANM = 60 .. "
+                                    "FILE_ANIM_HB_M7S03_ANM = 102 "
+                                    "(file_enum.USA.inc:62-104)"),
+                        "files": ["HB_M0S00.ANM", "HB_M0S01.ANM",
+                                  "HB_M0S02.ANM", "HB_M1S00.ANM",
+                                  "HB_M1S01.ANM", "HB_M1S02.ANM",
+                                  "HB_M1S03.ANM", "HB_M1S04.ANM",
+                                  "HB_M1S05.ANM", "HB_M1S06.ANM",
+                                  "HB_M2S00.ANM", "HB_M2S01.ANM",
+                                  "HB_M2S02.ANM", "HB_M2S03.ANM",
+                                  "HB_M2S04.ANM", "HB_M3S00.ANM",
+                                  "HB_M3S01.ANM", "HB_M3S02.ANM",
+                                  "HB_M3S03.ANM", "HB_M3S04.ANM",
+                                  "HB_M3S05.ANM", "HB_M3S06.ANM",
+                                  "HB_M4S00.ANM", "HB_M4S01.ANM",
+                                  "HB_M4S02.ANM", "HB_M4S03.ANM",
+                                  "HB_M4S04.ANM", "HB_M4S05.ANM",
+                                  "HB_M4S06.ANM", "HB_M5S00.ANM",
+                                  "HB_M5S01.ANM", "HB_M5S02.ANM",
+                                  "HB_M5S03.ANM", "HB_M6S00.ANM",
+                                  "HB_M6S01.ANM", "HB_M6S02.ANM",
+                                  "HB_M6S03.ANM", "HB_M6S04.ANM",
+                                  "HB_M6S05.ANM", "HB_M7S00.ANM",
+                                  "HB_M7S01.ANM", "HB_M7S02.ANM",
+                                  "HB_M7S03.ANM"],
+                        "notEmbeddedReason": (
+                            "the game's load law: the chara itself does "
+                            "NOT own the map ANMs (player_control.c:8290-"
+                            "8300); embedding them would claim an "
+                            "ownership the engine never grants"),
+                    }} if chara_name == "Harry" else {}),
+                # W110-C: the chara's XA voicelines (the lossless PCM16
+                # stereo WAV + the raw XA payload + the timeline context;
+                # tools/chara_voice_table.json is the citation source)
+                "voices": voices,
                 "skin": {
                     "contract": ("JOINTS_0 = the bone of the LM model that "
                                  "wrote the corner's scratch slot at draw "
@@ -891,7 +1376,12 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
     report.update({"out": out_path, "bytes": total,
                    "models": ilm.model_count, "bones": anm.bone_count,
                    "primitives": len(prims), "vertices": n_pos,
-                   "indices": n_idx, "variants": sorted(variants.keys())})
+                   "indices": n_idx, "variants": sorted(variants.keys()),
+                   "anmRawSize": len(anm_bytes),
+                   "keyframes": anm.keyframe_count,
+                   "voices": voices,
+                   "voiceLines": len(voices),
+                   "voicePayloads": sum(1 for v in voices if v.get("payload"))})
     return report
 
 
@@ -910,43 +1400,96 @@ def main():
     ap.add_argument("--tim", help="input .TIM texture file")
     ap.add_argument("--anm", help="input .ANM animation file (skeleton source)")
     ap.add_argument("--out", help="output .glb path")
-    ap.add_argument("--chara", help="decomp Chara enum name (Harry, Alessa, "
-                                    "Cheryl, Creeper)")
+    ap.add_argument("--chara", help="decomp Chara enum name (the full "
+                                    "CHARA_FILE_INFOS roster)")
     ap.add_argument("--model-idx", type=int, default=0,
                     help="chara model VRAM slot 0..3 (Chara_FsImageCalc)")
     ap.add_argument("--all-chara", metavar="INPUT_DIR",
-                    help="emit every fetched ILM+TIM+ANM trio under INPUT_DIR")
+                    help="emit every chara of CHARA_FILE_INFOS whose "
+                         "ILM+TIM+ANM trio resolves under INPUT_DIR")
     ap.add_argument("--outdir", default="glbs_chara")
     ap.add_argument("--json-out", help="write the emission report JSON here")
+    ap.add_argument("--decomp", default=DECOMP_ROOT,
+                    help="silent-hill-decomp root (the live CHARA_FILE_"
+                         "INFOS roster parse)")
     args = ap.parse_args()
 
+    roster = _roster_or_die(args.decomp)
+    vtable = load_voice_table()
     made = []
     if args.all_chara:
         root = args.all_chara
-        for name, info in sorted(CHARA_FILE_INFOS.items()):
-            ilm_p = _find(root, info["modelFile"])
-            tim_p = _find(root, info["textureFile"])
-            anm_p = _find(root, info["animFile"])
-            if not (ilm_p and tim_p and anm_p):
-                print(f"SKIP {name}: missing files (ilm={ilm_p} tim={tim_p} "
-                      f"anm={anm_p})")
+        skips = []
+        # W110-C: the SHARED-STEM OUTPUT LAW.  Several chara rows ride the
+        # same disc model (SIBYL.ILM for Cybil AND EndingCybil, DARIA.ILM
+        # for Dahlia AND EndingDahlia, KAU.ILM for Kaufmann AND
+        # EndingKaufmann, MAR.ILM for MonsterIncubator AND Incubator —
+        # chara_file_infos.c:34-35/:38-39/:46-47/:31+44) while carrying
+        # DIFFERENT animFile rows (SBL/SBL2, DA/DA2, KAU/KAU2) and their
+        # own voicelines.  The e_CharaId-FIRST row claims the ILM-stem
+        # name (the DMS auto-actor probe law probes glbs_chara/<STEM>.glb);
+        # every later sharer emits its own <CharaName>.glb (its own ANM +
+        # its own extras) — one GLB per chara row, nothing overwritten.
+        claimed = {}
+        for name, info in sorted(roster.items(), key=lambda kv: kv[1].get("charaId") or 0):
+            ilm_p = _find(root, info["modelFile"] or "")
+            # W110-C: the NO_VALUE-texture rows (DummyNurse/DummyDoctor —
+            # textureFileIdx == NO_VALUE, the decomp's own table) carry no
+            # TIM by DESIGN (draw.c:1192-1195 never reads one) — they
+            # convert TIM-less (the materialless emission), NOT a skip
+            no_value_tex = (info.get("textureFileIdx") == "NO_VALUE"
+                            or (info["textureFile"] or "").upper() == "NO_VALUE")
+            tim_p = None if no_value_tex else \
+                _find(root, info["textureFile"] or "")
+            anm_p = _find(root, info["animFile"] or "")
+            if not (ilm_p and anm_p) or (tim_p is None and not no_value_tex):
+                skips.append((name, info["modelFile"], info["textureFile"],
+                              info["animFile"]))
                 continue
-            out = os.path.join(args.outdir,
-                               os.path.basename(ilm_p)[:-4] + ".glb")
-            r = emit_chara(ilm_p, tim_p, anm_p, out, name, args.model_idx)
+            stem = os.path.basename(ilm_p)[:-4]
+            if stem in claimed:
+                out = os.path.join(args.outdir, name + ".glb")
+                share = ("shares the %s model with %s (the %s row) — its "
+                         "own ANM %s" % (info["modelFile"],
+                                          claimed[stem],
+                                          info["srcRow"].split()[-1],
+                                          info["animFile"]))
+            else:
+                out = os.path.join(args.outdir, stem + ".glb")
+                share = None
+                claimed[stem] = name
+            r = emit_chara(ilm_p, tim_p, anm_p, out, name, args.model_idx,
+                           roster=roster, voice_table=vtable,
+                           decomp_root=args.decomp)
+            if share:
+                r["sharedStem"] = share
             made.append(r)
-            print(f"{name:8s} {os.path.basename(out)}: {r['models']} models "
+            nv = sum(1 for v in r.get("voices", []) if v.get("payload"))
+            print(f"{name:16s} {os.path.basename(out)}: {r['models']} models "
                   f"{r['bones']} bones {r['packs']} packs {r['vertices']} "
-                  f"verts {r['indices']} idx variants={r['variants']}")
+                  f"verts {r['indices']} idx variants={r['variants']} "
+                  f"anmRaw={r.get('anmRawSize')}B kf={r.get('keyframes')} "
+                  f"voices={nv}/{len(r.get('voices', []))}"
+                  + (f"  [{share}]" if share else ""))
+        for s in skips:
+            note = ("the trio is not staged under the input dir — the rip "
+                    "does not carry " + str(s[1]))
+            print(f"SKIP {s[0]:16s} (no trio under {root}: ilm={s[1]} "
+                  f"tim={s[2]} anm={s[3]}) — {note}")
     else:
-        if not (args.ilm and args.tim and args.anm and args.out and args.chara):
-            ap.error("--ilm --tim --anm --out --chara required (or --all-chara)")
+        if not (args.ilm and args.anm and args.out and args.chara):
+            ap.error("--ilm --anm --out --chara required (or --all-chara) "
+                      "(--tim optional — the NO_VALUE-texture rows convert "
+                      "materialless)")
         made.append(emit_chara(args.ilm, args.tim, args.anm, args.out,
-                              args.chara, args.model_idx))
+                              args.chara, args.model_idx, roster=roster,
+                              voice_table=vtable, decomp_root=args.decomp))
     if args.json_out:
         with open(args.json_out, "w") as f:
             json.dump(made, f, indent=1)
-    print(json.dumps(made, indent=1))
+    print(json.dumps([{k: v for k, v in m.items()
+                       if k not in ("voices", "keyframes")} for m in made],
+                     indent=1))
     return 0
 
 

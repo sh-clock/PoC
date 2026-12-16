@@ -11336,3 +11336,150 @@ SELFTEST_CUTSCENES.png; the CI menu dry-proof intact (`(room ` count == 44 — R
 REMAINS: a real-Windows run of RUN_CUTSCENES.bat (the W102 remain stands until a box exists
 — now at least byte-well-formed + failure-paused); the RSU authored room could be re-derived
 to a neighboring content cell instead of the skip (data-side work in room_cutscene_table).
+
+# SESSION W110-4 — chara GLBs + voicelines + ALL animations (branch chara/w110-voices)
+
+OWNER TASK (verbatim): "Port over and play all voicelines, embed them in the
+EXTRAs field of the character's GLB, and at the same time add ALL animations
+to the character GLBs so that they can be easily read on the spot with only
+the glb necessary. To test, I want you to chose the cutscene where lisa dies
+(in nowhere, the only instance BLISA model is used as opposed to her normal
+LISA)."
+
+## A. THE XA-ADPCM DECODER (tools/xa_adpcm.py, 619 lines) — SwanStation
+VERBATIM (libretro/swanstation @ c79458aa0b1ec2b19705e4d1f2a9971db9b2590e,
+the audio stack this SPU output stage is already grounded in; every cited
+line re-fetched + re-diffed against the upstream blob this session):
+  * cd_xa.cpp:7-8 the shared filter tables (0,60,115,98 / 0,0,-52,-55);
+    :10-65 DecodeXA_ADPCMChunk<STEREO,8BIT> (NUM_BLOCKS 4|8 :15,
+    WORDS_PER_BLOCK 28 :16, headers_ptr +4 :18, words_ptr +16 :19, the
+    stereo write pointer :29-31, the 4-byte LE word build :43-47, the
+    nibble extract :50, the (int16)(uint16)(nibble<<12)>>shift sample :51,
+    the /64 predictor :54-55 — C++ TRUNCATED division, preserved via
+    ctrunc_div (NOT Python floor), the prev update :58-59, the
+    std::clamp write :61); :67-81 DecodeXA_ADPCMChunks (18 chunks x 128 B,
+    SAMPLES_PER_CHUNK = 28*(8|4)); :83-106 DecodeADPCMSector (the
+    subheader at sync(12)+header(4), the chunk_ptr at +24, the 4-path
+    dispatch).
+  * cd_xa.h:7-9 (XA_SUBHEADER_SIZE 4; 4032/2016 samples-per-sector),
+    :15-26 the submode bits, :36-43 Codinginfo (IsStereo/IsHalfSampleRate/
+    GetSampleRate 18900|37800/GetBitsPerSample), :51-62 the block header
+    (shift 13..15 act as 9).
+  * cdrom.cpp:2160-2181 s_zigzag_table — MECHANICALLY VERIFIED identical
+    (203 int16 tokens, 7x29); :2183-2190 ZigZagInterpolate (the /0x8000
+    truncated division); :2192-2237 ResampleXAADPCM (every 6 input frames
+    -> 7 output at 44100, the 32-entry ring + 7 taps, the half-rate dup
+    :2214); :2246-2258 ResetAudioDecoder (the predictor persists ACROSS
+    sectors of one stream, reset once); :2260-2312 ProcessXAADPCMSector
+    (the CdlSetfilter file+chan match :2263-2265, the channel-255 junk
+    skip :2274, the current-file tracking, the EOF reset :2286, the
+    stereo out-count 2016 / mono 4030 :2298-2312).
+  THE RATE LAW (the brief's open question): XA = 37800 Hz stereo
+  interleaved (left first — cd_xa.h's own contract comment), NOT 18900
+  per channel (18900 is the half-rate codinginfo option); the SPU-side
+  output = the 44100 Hz zigzag resample (44100/37800 = 7/6, cdrom.cpp:
+  2192-2237) — the wav44 twin the player consumes at pitch 0x1000.
+  THE ENGINE LAW: sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task&0xFFF ->
+  gSDXATable), :846-850 the length law (audioLength+32), :895-901 the
+  volume law (the default volumeXaToSet 84 — rows 612/614/620/657/606 ride
+  Sd_SeVolumeGet(84) = Q7_MULT(84, globalVolumeSe) instead, sd_call.c:
+  1175-1177), :919-922 cdlFilter.file/chan, :933-943 the LBA law
+  (g_FileXaLoc[xaFileIdx] + PREGAP + sector).  THE XA FILE NAME LAW
+  (verified): the rip suffix IS the file's sector count (35_26008:
+  0x16F07-0x1096F = 26008) — every row checks; the rips carry a short
+  junk prefix before the first sync grid.  LENGTH<->SECTOR law (verified
+  against the disc): audioLength ~= nsec*3.2 VSync ticks (row 566: 173
+  sectors -> 554; row 568: 115 -> 369).
+
+## B. THE VOICELINE TABLE (tools/chara_voice_table.json +
+tools/gen_chara_voice_table.py): the FULL decomp sweep — 17
+SD_Call(Sfx_XaAudio*) enum sites + 3 raw-number sites (4662x2, 4731) = 21
+call sites, every one read in the source (map0_s01_events.c:305,
+map1_s02.c:706/:800/:938, map6_s02_2.c:691/:773, map7_s01_2.c:326/:484/
+:2244, map7_s02_2.c:460/:619/:957/:1554, map7_s03_3.c:5968/:6314/:6647/
+:6878/:7104/:7330, player_control.c:2374) -> 18 lines over 7 chara stems
+(Cybil 4108+4753+4698, Harry 4149/4150/4152/4661/4658/4731, Lisa 4664,
+BloodyLisa 4662+the 4664 transformation pair, GhostChildAlessa 4665+4699,
+Incubator 4696+4702, BloodyIncubator 4692+4708).  FIXED THIS SESSION: the
+EndingCybil row was 4757 (an arithmetic slip, 4663+94) — the call at
+map7_s03_3.c:6878 is SD_Call(Sfx_XaAudio657) = 4753 (sfx_ids.h:424) ->
+gSDXATable[657] {8, 7152, chan 0, 228, file 15} -> XA/40_10384.  The
+speaker attribution = the chara staged in the call's own case block (the
+cited basis per line; the finale rows say 'attribution: the staged chara'
+honestly).  The Lisa death line: map7_s01_2.c:484 SD_Call(4662) at case 10
+of func_800D7A60 (NURSE2 — THE cutscene; the brief's 4664/:326 sits in
+func_800D725C = NURSE1, the final monologue whose case 19 swaps the model
+to Chara_BloodyLisa) — both staged on BLISA.
+
+## C. THE CHARA CORPUS (tools/ilm2gltf.py +628 lines; glbs_chara/ 43 GLBs):
+EVERY row of CHARA_FILE_INFOS (the roster parsed LIVE from the decomp,
+chara_file_infos.c:6-53; the ids chara.h:69-125) converts: the model
+(ILM+TIM -> GLB) + SH1X extras carrying (i) the verbatim infos row (blend
+mode, camera anchor/offset, field_6, the disc file names), (ii) the ANM
+EMBEDDED — anmRaw (the byte-exact ANIM/<animFile>, base64) + the parsed
+keyframe rows + the per-channel twin (a player needs ONLY the GLB; the
+dual raw+parsed law), (iii) the voicelines (the 37800 Hz stereo WAV +
+the 44100 Hz wav44 output-stage form + the raw xaBytes sound-group bytes +
+the timeline context, all base64 — the vagBytes twin law), (iv) the file
+names.  Shared-stem rows (SIBYL/DARIA/KAU/MAR) emit their own
+<CharaName>.glb with their own ANM; the e_CharaId-FIRST row claims the
+stem.  DummyNurse/DummyDoctor (textureFileIdx == NO_VALUE — draw.c:1192-
+1195 loads no TIM) convert TIM-less (the materialless 0x7F flat-shade
+class, Model_MaterialFlagsApply:283-286).  THE ONE HONEST SKIP: Padlock
+(all three fields 2ZANKO80.TIM placeholders).  The map-specific HB_M*
+ANMs (43 files, the FILE_ANIM_HB_M0S00_ANM=60..M7S03=102 run) are
+RECORDED in HERO's extras (mapAnims) but NOT embedded — the game's own
+load law is GameFs_PlayerMapAnimLoad (player_control.c:8290-8300:
+Fs_QueueStartRead(BASE+mapIdx, FS_BUFFER_4)), a per-map player overlay
+the chara itself never owns.  Harry's UFO-ending credits song (4658, 173
+s) rides data-only (song class, not a voiceline).
+
+## D. THE PLAYER (src/sh1_anm.c, sh1_audio.c, sh1_main.c):
+  * sh1_anm.c: the ANM resolution precedence — (1) explicit --chara-anm,
+    (2) THE GLB'S OWN anmRaw extras (sh1_anm_load_buf — the same parse
+    core; the GLB-alone law), (3) the legacy input/ probe; the DMS
+    auto-actor map gains BLS->BloodyLisa (map7_s01_2.c:555 — the NURSE2
+    roster name) and the full e_CharaId roster.
+  * sh1_audio.c: the XA voiceline program — sh1_audio_xa_register (the
+    chara GLBs' wav44 payloads, the (L+R)/2 mono downmix onto the SAME
+    wide-accumulator+Clamp16 bus), the cutscene events[] xa rows
+    (the ripper's data-only rows — {kind:"xa", at, sfxId}) resolved to
+    the registered payloads, fired on the DMS timeline at the engine's
+    own cutscene time; the @-suffixed twin row fallback (NURSE2@MAP7_S01);
+    the dump's cutscene clock hook (the DMS player advances at the dump's
+    device cadence — the rows fire exactly where the engine plays them);
+    gain 84/128 (the default volumeXaToSet law), pitch 0x1000 (the wav44
+    form is the drive's own output stream).
+  * sh1_main.c: every staged chara GLB's voices[] register at boot; the
+    dump tick drives the cutscene clock.
+
+## E. THE TEST (tools/tests/chara_voices_test.py — 40 checks, ALL PASS):
+BLISA.glb's anmRaw == BLS.ANM byte-identical; the parsed rows (101 kf, 21
+bones; kf row 0's channels == the disc bytes at dataOffset); both Lisa
+lines' gSDXATable rows == the decomp's own (parsed LIVE, never hardcoded);
+the XA file law (g_FileXaLoc[7] = 0x1096F -> XA/35_26008); the twin
+payloads (37800 + 44100 WAVs, 2304 B/sector xaBytes, durations within the
+engine's own budget); the 43-GLB corpus census; THE CUTSCENE: --cutscene
+NURSE2 on ER04FD (its authored room), the BLISA actor auto-bound from the
+DMS roster, the animation FROM the embedded ANM, the bind invariant
+(0 m dev over 1004 verts), THE VOICELINE at t=101.3 — the dump measured
+(115 s, peak 32767, rms 26298.8) and the A/B delta proof: with vs without
+the BLISA GLB the two dumps are byte-identical EVERYWHERE except one
+contiguous 9.184 s window (delta peak 19764, rms 1914.8) — the line
+itself (9.23 s), the ambience bed + the door rows cancelling exactly.
+
+GATES: make green; cutscene_mode_test ALL PASS; bgm_layer_test ALL PASS;
+audio_corpus_audit PASS; ilm_chara_audit 871/871 (the 4 legacy charas
+re-audited fresh); chara_voices_test ALL PASS (the E gate).  The corpus
+regenerates with: python3 tools/ilm2gltf.py --all-chara input.
+
+REMAINS: 25 of the disc's 29 XA rips are not staged under input/xa (the 4
+staged cover every line the chara corpus embeds; the unstaged rips'
+lines ride data-only rows in the voice table — fetch + re-run
+--all-chara to embed them); the msg-voice-page tables (Event_DisplayMap-
+WithAudio's D_800E14E8-class u16 arrays, events_util.c:564-580
+SD_Call(audioCmds[audioIdx++]) per finished message page) are raw data
+the decomp never reconstructed — the cutscene_audio_table rows record
+them honestly; the 612/614/620/657/606 volume class (Sd_SeVolumeGet(84)
+vs the default 84) is noted in the decoder header, not yet split in the
+player's gain law (no fired row in the corpus rides it).
