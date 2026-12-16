@@ -469,6 +469,29 @@ int sh1_audio_cutscene_arm(const JValue *aud, const char *csName) {
             if (*c >= 'a' && *c <= 'z') *c -= 'a' - 'A';
     }
     const JValue *node = jget(cs, want);
+    if (!node || node->type != JV_OBJ) {
+        /* V54: the multi-overlay @-keys. The ripper emits one block per
+         * (DMS, overlay) pair — "DRIVR@MAP7_S01", "DRIVR@MAP7_S02",
+         * "NURSE1@MAP7_S01"... — because the engine plays the same DMS
+         * under either overlay's event machine with that overlay's own
+         * VAB/ambience (the block's own contract, W106). The bare-name
+         * jget above misses every @-key, so the DRIVR/NURSE1/NURSE2
+         * cutscene beds NEVER armed (bed rows=0, the periodic car-pass
+         * Sfx_Unk1656 and the nurse ambience dead). The player models
+         * one booted room and no overlay state; the deterministic
+         * stand-in for the engine's active-overlay pick is the FIRST
+         * "NAME@" entry in emission order (the ripper emits the
+         * overlays in the decomp's own enumeration order). */
+        size_t nwant = strlen(want);
+        for (int i = 0; i < cs->count; i++) {
+            const char *k = cs->items[i]->key ? cs->items[i]->key : "";
+            if (strlen(k) > nwant && strncmp(k, want, nwant) == 0 &&
+                k[nwant] == '@' && cs->items[i]->type == JV_OBJ) {
+                node = cs->items[i];
+                break;
+            }
+        }
+    }
     if (!node || node->type != JV_OBJ) return 0;
     /* the cutscene's own VAB identity (the ACTIVE overlay's bank —
      * e.g. OPEN under map0_s00 rides MEP000.VAB, not the authored
