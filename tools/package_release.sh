@@ -792,17 +792,17 @@ for %%F in ("input\anim\*.DMS") do (
     set /a IDX+=1
     call :roomof %%~nF
     if exist "input\!ROOM!.glb" (
-        echo   !IDX!^) %%~nF  (room !ROOM!)
+        echo   !IDX!^) %%~nF  ^(room !ROOM!^)
     ) else if not "!ROOM!"=="" (
-        echo   !IDX!^) %%~nF  (room GLB not in this package: !ROOM!)
+        echo   !IDX!^) %%~nF  ^(room GLB not in this package: !ROOM!^)
     ) else (
-        echo   !IDX!^) %%~nF  (authored room unknown)
+        echo   !IDX!^) %%~nF  ^(authored room unknown^)
     )
 )
 echo   a^) ALL - play every staged cutscene in order
 echo   q^) quit
 set "SEL="
-set /p SEL=Pick a cutscene (number or name): 
+set /p SEL=Pick a cutscene ^(number or name^): 
 if not defined SEL exit /b 0
 
 :resolve
