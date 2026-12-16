@@ -12133,3 +12133,83 @@ covers the whole class); (3) the raster's per-pixel interlace line skip
 (gpu_sw_backend.cpp:230-233) is modeled at the presentation (the rooms
 never draw interlaced on hardware; the dfe=0 hidden-field law is the
 engine's own room behavior).
+
+---
+
+# SESSION W112 RECORD (2026-12-16) — THE OWNER'S TOP-PRIORITY REPORTS CLOSED AT ROOT CAUSE
+
+OWNER REPORTS: "the voices are heavily distorted — definitely a program problem", "severe lighting
+issues, ALL character models black, camera angle issues, severe animation issues, crashes on random
+scenes (e.g. scene 17 in the batch script)".
+
+1. THE CRASH CLASS (scene 17 et al) — ROOT CAUSE: the multi-chara heap-use-after-free. Every
+   scene_merge in a chara add realloc()s dst->verts (sh1_sh1x_ot.c:610); a SECOND chara add (the DMS
+   roster auto-bind: HERO then the roster chara) moved the buffer under the FIRST add's instances
+   — anm_inst_skin_write then wrote SKINNED VERTS+NORMALS into the freed block. On Linux glibc the
+   freed block often stays mapped (silent corruption — broken animation, black models, "random"
+   behavior per scene); on Windows the heap decommits/reuses differently (ACCESS VIOLATION — the
+   random crashes). ONE root cause, four symptoms. FIX: rebind ALL live instances after the last
+   merge (the a4fa3f0 message described it; the W112-B agent proved the diff NEVER LANDED — the
+   known meta-bug class; landed for real via 361744b/2053cd7). GATE: the 44-scene x 3-time ASan
+   corpus sweep — 0 errors (RSU's exit-1 is the documented empty-room refusal).
+2. THE AUDIO DISTORTION — three real defects closed:
+   (a) THE XA VOLUME LAW's full sfx-index switch (sd_call.c:867-898 on xaAudioIdxCheck = sfx &
+   0xFFF, sd_call.c:830 — the TABLE INDEX): 723/725->50, 724->40, the 53/56/596..606 family->83,
+   default 84. The old hardcoded 84/128 played the 723/724/725-class lines 1.68x/2.1x TOO LOUD —
+   over-full-scale sums saturating the DAC = the owner's "distorted and clipping". The W2-D PR
+   #437 had the right diagnosis on the WRONG domain (raw enum — no case ever matched); closed
+   + reimplemented (a4fa3f0).
+   (b) THE SDL STARVATION CLIFF: one 2048-frame chunk per render frame = a 21.5 fps production
+   ceiling — any slower box drained the queue (46 ms voice, gap, 46 ms — chopped audio). The loop
+   form refills the whole deficit at any frame rate (b841748). + the waveOut cushion 8->16
+   headers (278->650 ms). + the BGM event clock HOLDS on pause (the growing song-vs-cutscene skew;
+   matches the Android twin's own law).
+   (c) THE LISA-DEATH AUDIO verified END-TO-END FAITHFUL: the BLISA payload byte-identical to an
+   independent fresh decode of the disc XA; the line fires at the engine's own time (DMS timer
+   101.3 @ rate 10 = wall 10.13 s, correlation 0.9557 in the dump); zero clipping; the dump path
+   needs NO further fix.
+   THE TWINS carry the volume law now (both hardcoded the old 84/128 — the same 1.68-2.1x loud
+   class ON THE TWINS): lively core-separation + wallpaper main pushed.
+3. THE BLACK CHARACTER MODELS — the deterministic class: EIGHT more DMS roster names the drivers
+   query were unmapped (KAU->Kaufmann, MSB->MonsterCybil, ICU->Parasite, ARSIA->Alessa,
+   SFLAU->Flauros, BIRD->AirScreamer, CAT->Cat — each grounded in its own
+   Dms_CharacterTransformGet call + CHARA_FILE_INFOS row): unbound instances sat at the world
+   origin ~100 m off-room as invisible black specks. NOW BOUND (GARAGE1 boots KAU; AMUSE1 boots
+   MSB+ICU — VLM-verified visible). Residual: the dark-scene silhouette matches the engine's own
+   additive/subtractive chara blend modes under weak light (Kaufmann Additive, MonsterCybil
+   Subtractive — CHARA_FILE_INFOS) — an owner-eyeball watch item, not classed a defect.
+4. THE CAMERA ANGLES — the W112-C agent's independent bit-level DMS parser: 7,714 fields across
+   6 cutscenes, worst deviation 5e-07 m (the CSV print quantum). The core math is FAITHFUL. Two
+   real fixes: the table-schedule row transition clamped the next row's floor ONE TICK EARLY
+   (Event_CutsceneTimerAdvance.h's own law — landed b841748; NURSE2's 4.15 m authored cut now
+   fires on the engine tick), and the --cutscene-dynamics opt-in path smears authored hard cuts
+   (documented; the default path is faithful).
+5. THE FLEET (6 agents, primary-verified): W112-B the lighting audit (19 scenes; the corpus
+   table + the three-cause analysis); W112-C the camera audit (the gates' real coverage exposed —
+   the runtime camera was ungated; now the 7,714-field comparison exists); W112-D failed (turns —
+   the sweep ran primary-side instead); W112-E the GTE audit: ALL THREE owner items (UNR
+   saturation, s16 matrix, >>12 truncation) ALREADY bit-exact — landed the reproducible gate:
+   3,103,020 differential cases vs swanstation, 0 mismatches; W112-F the billboard/OT/fog/
+   GPU-limits/480i audit: ALL FIVE items verified already-landed — landed the 5/5 law gate;
+   W112-H the Windows realtime audio audit (the starvation law, the clock decoupling, the twins'
+   volume gap — all closed above).
+6. PRs: 9 open triaged — 8 MERGED (#435-#443: the UV DDA core-vertex anchor, the BGM stop fade,
+   the jsonDuplicateKey escape fix, the key-modifier sweep, the light-on absence round-trip, the
+   stale-doc refreshes x2, the W2 WORKLOG); #437 CLOSED + reimplemented on the engine's own
+   domain.
+7. REPOS: releases verified CLEAN (3/3/3 per repo — landed in W111; the owner's re-report was
+   stale). The wallpaper CI auto-bumps on the push (v1.79.x line continues).
+
+GATES AT THE FINAL HEAD: the 44x3 ASan corpus sweep 0 errors; dms_crosscheck PASS; camera 30/30
+(8.41e-07) + the verbatim table 43/2355/0; t2 3368/0/0; cutscene_mode ALL PASS; chara_voices
+ALL PASS (the BLISA payload byte-law); the GTE gate 3,103,020/0; the billboard/OT/fog gate 5/5;
+the NURSE2 t=20 render byte-identical across the wave. All four repos pushed (PoC b841748+,
+lively, wallpaper).
+
+REMAINS: the cutscene-dynamics warp-on-every-tick (the opt-in path, W112-C fix #1 — not landed);
+the --shot cutcam: observability line; the unbound-actor-with-no-spawn placement (the data-gap
+class — the engine keeps the MAP position; the PoC lacks the spawn row); the flat-black chara
+owner-eyeball against the real game (the additive/subtractive blend watch item); the 115
+anim-status rows (upstream-blocked); the HB_M* embedding + 25/29 XA staging (the W111 remain
+list); RUN_CUTSCENES.bat's real-Windows run (the battery passed in CI; the owner's report
+pre-dates the W111 fix — re-verify on their box).
