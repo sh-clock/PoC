@@ -594,6 +594,11 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
         const JValue *m = jat(models, i);
         const char *f = jstr(m, "file", "");
         const char *fb = strrchr(f, '/');
+        /* V51 B-F5: the W108 both-separator companion (latent: hand-edited
+         * camdat.json backslash file values) */
+#ifdef _WIN32
+        { const char *bs = strrchr(f, '\\'); if (bs && (!fb || bs > fb)) fb = bs; }
+#endif
         if (!fb) fb = f; else fb++;
         if (!strcmp(fb, baseName)) { model = m; break; }
         if (!model) model = m;                     /* fallback: first model */

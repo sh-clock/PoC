@@ -413,6 +413,10 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
             if (g_cutPlayer.dms.path[0]) {
                 snprintf(dmsDir, sizeof(dmsDir), "%s", g_cutPlayer.dms.path);
                 char *slash = strrchr(dmsDir, '/');
+                /* V51 B-F4: the W108 both-separator companion */
+#ifdef _WIN32
+                { char *bs = strrchr(dmsDir, '\\'); if (bs && (!slash || bs > slash)) slash = bs; }
+#endif
                 if (slash) *slash = 0; else snprintf(dmsDir, sizeof(dmsDir), ".");
             }
             dir[3] = dmsDir;
