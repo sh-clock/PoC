@@ -11123,7 +11123,10 @@ window.addEventListener('keydown', e => {
   if (e.target && e.target.matches && e.target.matches('input, select, textarea')) return;
   if ($('#modal-root').classList.contains('show')) return;
   const k = e.key.toLowerCase();
-  if (['w', 'a', 's', 'd', 'q', 'e'].includes(k)) fly.keys.add(k);
+  /* W2-E F1: the same modifier sweep — Ctrl+S (save page) / Alt+D etc.
+   * must not steer the fly camera; plain letters only. */
+  if (!e.ctrlKey && !e.metaKey && !e.altKey &&
+      ['w', 'a', 's', 'd', 'q', 'e'].includes(k)) fly.keys.add(k);
 });
 window.addEventListener('keyup', e => fly.keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => fly.keys.clear());
@@ -17786,16 +17789,41 @@ window.addEventListener('keydown', e => {
        * the browser). */
       if (!e.shiftKey && !e.ctrlKey && !e.metaKey) frameModel();
       break;
-    case 'g': $('#btn-grid').click(); break;
-    case 'l': $('#btn-paths').click(); break;      /* paths overlay (was P — P is Pointer now) */
-    case 'c': $('#btn-pip').click(); break;
-    case 't': $('#btn-smooth').click(); break;     /* smooth turns (was S — S is fly-back now) */
-    case 'p': setPointerMode(!pointer.on); break;
-    case 'x': setLockAxis(state.lockAxis === 'x' ? null : 'x'); break;
-    case 'y': setLockAxis(state.lockAxis === 'y' ? null : 'y'); break;
-    case 'z': setLockAxis(state.lockAxis === 'z' ? null : 'z'); break;
-    case 'v': if ($('#pip-box').classList.contains('show')) setPipExpanded(!pipBig); break;
-    case 'h': showHelp(); break;
+    /* W2-E F1 — the V42 AUD-FX follow-up, the house-wide sweep: the
+     * plain-letter toggles below (g/l/c/t/p/x/y/z/v/h) fired on EVERY
+     * modifier combination — Ctrl+L ALSO toggled the paths overlay while
+     * the browser opened the address bar, Ctrl+P entered pointer mode
+     * while the print dialog opened, Ctrl+G/T/H/X/Y/Z/V the same class,
+     * Alt+letter fired on Windows menu accessors, and an unguarded
+     * e.repeat strobed the toggle for as long as the key was held. The
+     * B-9/'d'/'f' precedent applied to the whole family: PLAIN letters
+     * only (no Ctrl/Cmd/Alt, no key-repeat); combos fall through to the
+     * browser/default. ('d' keeps its Ctrl/Cmd=duplicate feature above;
+     * 'f' keeps its own guard; space/delete/escape are not letters.) */
+    case 'g':
+    case 'l':
+    case 'c':
+    case 't':
+    case 'p':
+    case 'x':
+    case 'y':
+    case 'z':
+    case 'v':
+    case 'h':
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) break;
+      switch (e.key.toLowerCase()) {
+        case 'g': $('#btn-grid').click(); break;
+        case 'l': $('#btn-paths').click(); break;      /* paths overlay (was P — P is Pointer now) */
+        case 'c': $('#btn-pip').click(); break;
+        case 't': $('#btn-smooth').click(); break;     /* smooth turns (was S — S is fly-back now) */
+        case 'p': setPointerMode(!pointer.on); break;
+        case 'x': setLockAxis(state.lockAxis === 'x' ? null : 'x'); break;
+        case 'y': setLockAxis(state.lockAxis === 'y' ? null : 'y'); break;
+        case 'z': setLockAxis(state.lockAxis === 'z' ? null : 'z'); break;
+        case 'v': if ($('#pip-box').classList.contains('show')) setPipExpanded(!pipBig); break;
+        case 'h': showHelp(); break;
+      }
+      break;
     case 'escape':
       if (pointer.on) setPointerMode(false);
       else selectTrack(null);
