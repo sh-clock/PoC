@@ -389,7 +389,8 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
         CamPose cp;
         memset(&cp, 0, sizeof(cp));
         cp.pos = ovr->eye;
-        cp.q = quat_from_lookat(ovr->eye, ovr->target);
+        /* V51 C-F1: the engine's own chain (was the float quat_from_lookat) */
+        cp.q = clk_engine_lookat_quat(ovr->eye, ovr->target);
         cp.fovDeg = ovr->fovDeg;
         v3 X, Y, Z;
         quat_axes(cp.q, &X, &Y, &Z);
