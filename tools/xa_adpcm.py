@@ -425,13 +425,18 @@ class XaRip(object):
         round(audioLength*2016*60/37800) = round(audioLength*0.3125)
         sectors (the verified length<->sector-count law).
 
-        Returns (pcm stereo-interleaved int16 list, frames, rate,
-        payload bytes, nsec)."""
+        Returns (pcm interleaved int16 list, frames, rate,
+        payload bytes, nsec, stereo)."""
         last = [0, 0, 0, 0]          # m_xa_last_samples (cdrom.h:357)
         pcm = []
         payload = bytearray()
         rate = 37800
         nsec = 0
+        stereo = 1                     # the stream's codinginfo law: every
+                                       # subheader carries the same
+                                       # mono_stereo bit (cd_xa.h:31-33; a
+                                       # mixed stream cannot exist on a real
+                                       # disc — the last sector's bit wins)
         max_sec = None
         if audio_length is not None:
             max_sec = int(round(audio_length * 2016 * 60 / 37800))
@@ -445,8 +450,8 @@ class XaRip(object):
             pcm.extend(samples)
             payload.extend(xa_payload_bytes(sec))
             nsec += 1
-        frames = len(pcm) // 2
-        return pcm, frames, rate, bytes(payload), nsec
+        frames = (len(pcm) // 2) if stereo else len(pcm)
+        return pcm, frames, rate, bytes(payload), nsec, bool(stereo)
 
 
 # ---------------------------------------------------------------------------
@@ -579,7 +584,7 @@ def main():
     if row is None:
         return 0
 
-    pcm, frames, rate, payload, nsec = rip.decode_stream(
+    pcm, frames, rate, payload, nsec, stereo = rip.decode_stream(
         row["field_8_24_file"], row["field_4_24_chan"],
         sector_start=row["sector"], audio_length=row["audioLength"])
     dur = frames / float(rate)
@@ -590,19 +595,21 @@ def main():
     lmax = max(max(l), -min(l)) if l else 0
     rmax = max(max(r), -min(r)) if r else 0
     same = sum(1 for a, b in zip(l, r) if a == b)
-    print("decoded %d sectors: %d stereo frames @ %d Hz = %.3f s "
+    print("decoded %d sectors: %d %s frames @ %d Hz = %.3f s "
           "(engine length %d+32 ticks = %.3f s)  rms %.1f peak %d "
           "peakL %d peakR %d L==R %d/%d" %
-          (nsec, frames, rate, dur, row["audioLength"],
+          (nsec, frames, "stereo" if stereo else "mono", rate, dur,
+           row["audioLength"],
            (row["audioLength"] + 32) / 60.0, rms, peak, lmax, rmax,
            same, len(l)))
     if args.out:
-        blob = wav_bytes(pcm, rate, 2)
+        blob = wav_bytes(pcm, rate, 2 if stereo else 1)
         open(args.out, "wb").write(blob)
-        print("wrote %s (%d bytes, stereo)" % (args.out, len(blob)))
+        print("wrote %s (%d bytes, %s)" %
+              (args.out, len(blob), "stereo" if stereo else "mono"))
     if args.resample and args.out:
-        res = resample_44100(pcm, frames, True, rate == 18900)
-        blob = wav_bytes(res, 44100, 2)
+        res = resample_44100(pcm, frames, stereo, rate == 18900)
+        blob = wav_bytes(res, 44100, 2 if stereo else 1)
         p44 = args.out[:-4] if args.out.endswith(".wav") else args.out
         open(p44 + ".44100.wav", "wb").write(blob)
         print("wrote %s (%d bytes, 44100 Hz zigzag)" %
