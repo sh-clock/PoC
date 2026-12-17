@@ -1880,7 +1880,7 @@ const SHCore = (function () {
   }
 
   /* Particle_MovementUpdate case 0 (fog_poc.c:4236) */
-  function snowMovementUpdate(S, p, randvRef, deltaX, deltaZ) {
+  function snowMovementUpdate(S, p, randvRef, deltaX, deltaZ, dtQ12) {
     if (p.type === 0) {
       p.mv[0] = (p.mv[0] + SNOW_GEN(randvRef.v, -7, 7)) | 0;
       randvRef.v = snowRand16(S) & 0xFFFF;
@@ -1898,9 +1898,11 @@ const SHCore = (function () {
       p.mv[1] = vy | 0;
     }
 
-    p.pos[0] = (p.pos[0] + ((p.mv[0] << 2) + S.windX + deltaX)) | 0;
-    p.pos[1] = (p.pos[1] + ((p.mv[1] >> 1) << 2)) | 0;
-    p.pos[2] = (p.pos[2] + ((p.mv[2] << 2) + S.windZ + deltaZ)) | 0;
+    /* W117: the C's TS30(dt, ·) factors (sh1_snow.c:568-570) — the whole
+     * step sum scaled by dtQ12/SNOW_TS30 with C trunc-toward-zero       */
+    p.pos[0] = (p.pos[0] + Math.trunc((((p.mv[0] << 2) + S.windX + deltaX) * dtQ12) / SNOW_TS30)) | 0;
+    p.pos[1] = (p.pos[1] + Math.trunc((((p.mv[1] >> 1) << 2) * dtQ12) / SNOW_TS30)) | 0;
+    p.pos[2] = (p.pos[2] + Math.trunc((((p.mv[2] << 2) + S.windZ + deltaZ) * dtQ12) / SNOW_TS30)) | 0;
 
     const ax = p.pos[0] < 0 ? -p.pos[0] : p.pos[0];
     const az = p.pos[2] < 0 ? -p.pos[2] : p.pos[2];
@@ -1948,14 +1950,16 @@ const SHCore = (function () {
   }
 
   /* Particle_MovementUpdate case 1 (fog_poc.c:4350) */
-  function rainMovementUpdate(S, p, randvRef, deltaX, deltaZ) {
+  function rainMovementUpdate(S, p, randvRef, deltaX, deltaZ, dtQ12) {
+    /* W117: the C's TS30(dt, ·) factors (sh1_rain.c:52-55, the v43 E-09-4
+     * law — engine particle.c:3281-3289: vx/vy/vz all TS30(dt, ·))      */
     p.pos1[0] = p.pos[0];
     p.pos1[2] = p.pos[2];
     p.pos1[1] = p.pos[1] - p.mv[1];
-    p.pos[0] = (p.pos[0] + S.windX + deltaX) | 0;
+    p.pos[0] = (p.pos[0] + Math.trunc(((S.windX + deltaX) * dtQ12) / SNOW_TS30)) | 0;
     p.mv[1] = (p.mv[1] + S.rainGravity) | 0;
-    p.pos[1] = (p.pos[1] + (p.mv[1] << 2)) | 0;
-    p.pos[2] = (p.pos[2] + S.windZ + deltaZ) | 0;
+    p.pos[1] = (p.pos[1] + Math.trunc(((p.mv[1] << 2) * dtQ12) / SNOW_TS30)) | 0;
+    p.pos[2] = (p.pos[2] + Math.trunc(((S.windZ + deltaZ) * dtQ12) / SNOW_TS30)) | 0;
     if (S.camMoved) {
       p.pos1[0] = p.pos[0];
       p.pos1[2] = p.pos[2];
@@ -2292,8 +2296,15 @@ const SHCore = (function () {
     return shR2Ratan2(y, x);
   }
 
-  /* Particle_Update — the full two-bank steady-state tick (fog_poc.c:4757) */
-  function snowTick(S, camPos, camFwd) {
+  /* Particle_Update — the full two-bank steady-state tick (fog_poc.c:4757).
+   * W117: dtQ12 threads g_DeltaTime through the TS30 movement factors —
+   * the C's snow_tick(…, dtQ12) twin (sh1_rain.c:547, the v43 E-09-4 law):
+   * the V_BLANKS_MAX stall frame (>= 2 tick-times) runs ONE update at
+   * dt 273 (g_DeltaTime = Q12_MULT(1052, 1063), game_main.c:287-292),
+   * not two 136 ticks — the RNG stream, spawn gates and state cadence
+   * stay per-UPDATE. Default 136 (the steady 30 Hz grid). */
+  function snowTick(S, camPos, camFwd, dtQ12) {
+    if (dtQ12 === undefined) dtQ12 = SNOW_TS30;
     shParticleWeatherTick(S);
     /* v43 (E-09-3), ported v48 CAM2-3: the sp64 snapshot at the HEAD of
        WeatherParticle_Update (particle.c:839-854, fog_poc.c:7541-7543) —
@@ -2377,7 +2388,7 @@ const SHCore = (function () {
           }
           break;
         case 1:
-          snowMovementUpdate(S, p, randvRef, deltaX, deltaZ);
+          snowMovementUpdate(S, p, randvRef, deltaX, deltaZ, dtQ12);
           if (p.type >= 240) p.hide = 1;
           break;
         default:
@@ -2411,7 +2422,7 @@ const SHCore = (function () {
           }
           break;
         case 1:
-          rainMovementUpdate(S, p, randvRef, deltaX1, deltaZ1);
+          rainMovementUpdate(S, p, randvRef, deltaX1, deltaZ1, dtQ12);
           break;
         default:
           p.state++;
@@ -4353,7 +4364,21 @@ window.SHView = (function () {
           done++;
         }
       } else {
-        while (snow.ticksDone < target) SC.snowTick(snow, V.camPos, V.camFwd);
+        /* W117: the V_BLANKS_MAX stall law (the C's snow_sync_live_stall,
+         * sh1_rain.c:789-804): a frame spanning >= 2 tick-times runs ONE
+         * update at dt 273 (ticksDone += 2) — the engine's
+         * WeatherParticle_Update with g_DeltaTime = Q12_MULT(1052, 1063),
+         * game_main.c:133-136/:287-292 — not two 136 ticks. The RNG
+         * stream, spawn gating, stateStep cadence, weatherTick and the
+         * camera sample stay per-UPDATE. */
+        while (snow.ticksDone < target) {
+          if (target - snow.ticksDone >= 2) {
+            SC.snowTick(snow, V.camPos, V.camFwd, 273);
+            snow.ticksDone++;   /* +2 total: one for the stall frame */
+          } else {
+            SC.snowTick(snow, V.camPos, V.camFwd);   /* 136, ++ inside */
+          }
+        }
       }
       snow.lastTickT = t;
     }
