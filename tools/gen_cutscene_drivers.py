@@ -59,9 +59,17 @@ def main():
             rows = []
             for r in rates:
                 fr, rt, cp = q12(r["from"]), q12(r["rate"]), q12(r["cap"])
-                if rows and rows[-1] == (fr, rt, cp):
+                # W117: the per-row law modifiers — noClamp (the engine's
+                # clampToEnd=false: the timer passes THROUGH the cap
+                # unclamped) and exitTimer (a WaitTimer early exit at an
+                # exact timer value, before the cap). Defaults: no clamp
+                # change, no early exit.
+                nc = 1 if r.get("noClamp") else 0
+                ex = q12(r["exitTimer"]) if r.get("exitTimer") is not None else -1
+                key = (fr, rt, cp, nc, ex)
+                if rows and rows[-1][0:3] == key[0:3] and rows[-1][3:] == key[3:]:
                     continue  # the same law across consecutive steps
-                rows.append((fr, rt, cp))
+                rows.append(key)
             if not rows:
                 continue
             if base in files:
@@ -90,11 +98,16 @@ def main():
     out.append(" * — do not edit by hand; regenerate instead.")
     out.append(" * W101: the 43 non-OPEN DMS drivers' timer schedules.")
     out.append(" * Each file's rows are in state-machine order, duplicates")
-    out.append(" * collapsed (one row = one distinct timer law). */")
+    out.append(" * collapsed (one row = one distinct timer law).")
+    out.append(" * W117: exitQ12 (-1 = none) = a WaitTimer early exit at an")
+    out.append(" * exact timer value (the row advances when the timer crosses")
+    out.append(" * it, unclamped — the engine's concurrent-wait law); noClamp")
+    out.append(" * = the engine's clampToEnd=false (the timer passes THROUGH")
+    out.append(" * the cap; Event_CutsceneTimerAdvance.h:36-41). */")
     out.append("#ifndef SH1_DMS_DR_TAB_H")
     out.append("#define SH1_DMS_DR_TAB_H")
     out.append("")
-    out.append("typedef struct { int32_t fromQ12, rateQ12, capQ12; } Sh1DmsTabRow;")
+    out.append("typedef struct { int32_t fromQ12, rateQ12, capQ12; int32_t exitQ12; uint8_t noClamp; } Sh1DmsTabRow;")
     out.append("/* W102: the file's PLAYER anim-status rows — the SetState")
     out.append(" * schedule, timer-sorted (the LAST atQ12 <= timer wins —")
     out.append(" * the same edge-triggered law OPEN's Sh1DmsDriverAnim uses).")
@@ -107,10 +120,10 @@ def main():
     for name in names:
         starts[name] = len(all_rows)
         all_rows.extend(files[name])
-        all_rows.append((0, 0, -1))  # the terminator (capQ12 -1)
+        all_rows.append((0, 0, -1, 0, -1))  # the terminator (capQ12 -1)
     out.append("static const Sh1DmsTabRow k_dmsTabRows[] = {")
-    for fr, rt, cp in all_rows:
-        out.append("    { %d, %d, %d }," % (fr, rt, cp))
+    for fr, rt, cp, nc, ex in [r if len(r) == 5 else (r + (0, -1)) for r in all_rows]:
+        out.append("    { %d, %d, %d, %d, %d }," % (fr, rt, cp, ex, nc))
     out.append("};")
     out.append("")
     # W102: the flat anim-row pool + the per-file anim spans

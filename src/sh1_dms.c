@@ -970,6 +970,10 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     rows[i].fromQ12 = jint(r, "fromQ12", 0);
                     rows[i].rateQ12 = jint(r, "rateQ12", 0);
                     rows[i].capQ12 = jint(r, "capQ12", -1);
+                    /* W117: the per-row law modifiers (absent on every
+                     * shipped embed — the defaults keep the legacy law) */
+                    rows[i].exitQ12 = jint(r, "exitQ12", -1);
+                    rows[i].noClamp = (uint8_t)jint(r, "noClamp", 0);
                 }
                 for (int i = 0; i < nAnim; i++) {
                     const JValue *a = jat(animJ, i);
@@ -1237,8 +1241,17 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
         } else {
             int32_t trate = DMS_Q12_MULT_PRECISE(r->rateQ12, p->rateScaleQ12);
             p->timerQ12 += DMS_Q12_MULT_PRECISE(dtQ12, trate);
-            if (p->timerQ12 > r->capQ12) {
-                p->timerQ12 = r->capQ12;
+            /* W117: the row's own transition value + clamp law —
+             * exitQ12 >= 0 is a WaitTimer early exit (the row advances
+             * when the timer crosses it, UNCLAMPED — the engine's
+             * concurrent-wait law, e.g. NURSE2 case 9's 0.3 s); noClamp
+             * is the engine's clampToEnd=false (the timer passes
+             * THROUGH the cap, Event_CutsceneTimerAdvance.h:36-41). */
+            int32_t exitAt = (r->exitQ12 >= 0 && r->exitQ12 < r->capQ12)
+                             ? r->exitQ12 : r->capQ12;
+            if (p->timerQ12 > exitAt) {
+                if (exitAt == r->capQ12 && !r->noClamp)
+                    p->timerQ12 = r->capQ12;    /* clampToEnd: the cap write */
                 if (p->glbRow + 1 < p->glbRowCount) {
                     p->glbRow++;   /* the autoAdvance; the next row's floor
                                      clamps on its OWN next tick (W112-C) */
@@ -1283,8 +1296,13 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
         } else {
             int32_t trate = DMS_Q12_MULT_PRECISE(r->rateQ12, p->rateScaleQ12);
             p->timerQ12 += DMS_Q12_MULT_PRECISE(dtQ12, trate);
-            if (p->timerQ12 > r->capQ12) {
-                p->timerQ12 = r->capQ12;
+            /* W117: exitQ12/noClamp — the GLB branch's own comment (the
+             * WaitTimer early exit + the engine's clampToEnd=false). */
+            int32_t exitAt = (r->exitQ12 >= 0 && r->exitQ12 < r->capQ12)
+                             ? r->exitQ12 : r->capQ12;
+            if (p->timerQ12 > exitAt) {
+                if (exitAt == r->capQ12 && !r->noClamp)
+                    p->timerQ12 = r->capQ12;    /* clampToEnd: the cap write */
                 if (p->tabRow + 1 < tf->count) {
                     p->tabRow++;
                     /* W112-C: the next row's floor clamp-up happens on

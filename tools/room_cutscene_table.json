@@ -10,7 +10,7 @@
   "driver": "'<file>:<function>' \u2014 the SysWork state machine (switch on g_SysWork.sysStateSteps[0], or the finale's internal D_800F4805 switch) that plays the DMS (Dms_HeaderFixOffsets + Dms_CharacterTransformGet/Dms_CameraTargetsGet on the same buffer).",
   "trigger": "the MAP_EVENTS[] row (same fields as map_data_table.json mapEvents) that enters SysState_EventCallback with eventParam -> g_MapEventFuncs[] -> the driver, plus the map point (mapPointIdx -> mapPoints[] positionX/positionZ from map_data_table.json) and a prose condition ('condition'). The row's own file:line range is in 'mapEventsSrc'.",
   "charaLoads": "the Chara_Load(...) character names inside the driver (the cutscene actors).",
-  "rates": "the driver's per-step cutscene-timer schedule, one row per timer law, in state-machine order: {from, rate, cap} are the timer floor / advance-rate / cap in DMS frames (the q19_12 source literals; 'from' is the state's own floor literal (W107/PR#410: the walk NEVER rewinds — a from below the running timer is a no-op floor)); op names the source law \u2014 'min' = the inline MIN(timer+dt*rate,cap), 'Event_CutsceneTimerAdvance' = Event_CutsceneTimerAdvance(&timer,rate,from,cap,...) (include/maps/common/shared/Event_CutsceneTimerAdvance.h: the same law with an explicit floor and auto-advance), 'add' = the floor-guarded 'timer += dt*rate' + explicit clamp idiom (from = the floor, cap = the clamp). 'step' is the sysStateSteps case, 'timer' names the variable (g_Cutscene_Timer, the per-scene g_Cutscene_Timer0..3 of map4_s01, or a local like D_800D1FEC of map3_s02).",
+  "rates": "the driver's per-step cutscene-timer schedule, one row per timer law, in state-machine order: {from, rate, cap} are the timer floor / advance-rate / cap in DMS frames (the q19_12 source literals; 'from' is the state's own floor literal (W107/PR#410: the walk NEVER rewinds \u2014 a from below the running timer is a no-op floor)); op names the source law \u2014 'min' = the inline MIN(timer+dt*rate,cap), 'Event_CutsceneTimerAdvance' = Event_CutsceneTimerAdvance(&timer,rate,from,cap,...) (include/maps/common/shared/Event_CutsceneTimerAdvance.h: the same law with an explicit floor and auto-advance), 'add' = the floor-guarded 'timer += dt*rate' + explicit clamp idiom (from = the floor, cap = the clamp). 'step' is the sysStateSteps case, 'timer' names the variable (g_Cutscene_Timer, the per-scene g_Cutscene_Timer0..3 of map4_s01, or a local like D_800D1FEC of map3_s02).",
   "citations": "decomp file:line references proving the row (queue site, header fix, driver head, map event row, chara loads).",
   "proven": "true when the whole chain (trigger row -> driver -> queue site -> buffer -> Dms playback reads) is directly readable in the decomp."
  },
@@ -5199,7 +5199,9 @@
       "op": "Event_CutsceneTimerAdvance",
       "step": 9,
       "timer": "g_Cutscene_Timer",
-      "line": 479
+      "line": 479,
+      "exitTimer": 104.3203125,
+      "note": "W117: case 9 exits via Event_WaitTimer(Q12(0.3), false) (map7_s01_2.c:480), not the 152 cap \u2014 the wait runs CONCURRENT with the (10,101,152,true,false) advance and fires after 10 ticks (accum 10*136=1360 > Q12(0.3)=1228.8): the timer exits at 101 + 10*((136*Q12(10))>>12) = 101 Q12 + 13600 = Q12(104.3203125) = 427296 (10 ticks x the 1360/tick advance). The 2-tick case-10 gap (SD_Call 4662 + increment) rides the walk's > operator (the row advances one tick after the exit value is crossed, then row 1 advances on ITS next tick \u2014 the engine's case-11 law first runs 2 ticks after the wait fires)."
      },
      {
       "from": 101.0,
@@ -5208,7 +5210,9 @@
       "op": "Event_CutsceneTimerAdvance",
       "step": 11,
       "timer": "g_Cutscene_Timer",
-      "line": 488
+      "line": 488,
+      "noClamp": true,
+      "note": "W117: case 11 is Event_CutsceneTimerAdvance(10, 101, 142, clampToEnd=FALSE, autoAdvance=true) (map7_s01_2.c:487) \u2014 the timer passes THROUGH 142 unclamped (Event_CutsceneTimerAdvance.h:36-41: only autoAdvance increments the step; the clamp write is gated by clampToEnd). The old schema clamped the timer BACK to 142 (a visible 10-frame backward jump) and replayed [142,152]."
      },
      {
       "from": 101.0,
@@ -5297,7 +5301,8 @@
      "src/maps/map7_s01/map7_s01_2.c:414 (Dms_HeaderFixOffsets(FS_BUFFER_11))",
      "src/maps/map7_s01/map_events.c:510-516"
     ],
-    "proven": true
+    "proven": true,
+    "notes": " W117: the schema gains per-row noClamp (clampToEnd=false) + exitTimer (a WaitTimer early exit) \u2014 NURSE2's case 9/11 pair is the visible-artifact case (the regressive 152->142 clamp + the 2 s overrun); other files' no-clamp rows differ only at the sub-tick level and stay 3-field (a future data pass can encode them)."
    },
    {
     "overlay": "MAP7_S01",
@@ -6055,7 +6060,7 @@
    }
   ],
   "MAP7_S03": [
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "LAST12.DMS",
     "fileIdx": 131,
@@ -6238,7 +6243,7 @@
     "proven": true,
     "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row carried NO rates (the PoC rode the single-rate fallback). LAST12's PLAYER is func_800E4714 - the dispatcher func_800E3390 case 0 queues+fixes it (:5307-5309) and calls func_800E4714 (:5332/:5337); the rates below are func_800E4714's own case rows (they had been recorded under the LAST3/LAST5 keys)."
    },
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "LAST3.DMS",
     "fileIdx": 132,
@@ -6510,7 +6515,7 @@
     "proven": true,
     "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E4714's - LAST12's law, 92..341), so the PoC walked LAST3 on the wrong clock and the 4702 event fired 3.2 s early. The PLAYER is func_800E514C (case 0 fixes the FS_BUFFER_18 the queue loaded, timer=0); the rates below are func_800E514C's own case rows (previously recorded under the LAST4 key)."
    },
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "LAST5.DMS",
     "fileIdx": 134,
@@ -6603,7 +6608,7 @@
     "proven": true,
     "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E4714's - LAST12's law, 92..341), so the PoC's LAST5 timer floor-clamped to 92 at boot and the 4698@69 event fired at dump t~0. The true law: the PRIMARY func_800E70F0 (timer 0..68) then the CONTINUATION func_800E7380 (its case 0 writes timer=69 and fires the line; then 69..301 at 6.8/12/6.5 rows/s). The rates below are func_800E70F0's cases 3/5/6 (:7039/:7051/:7055) followed by func_800E7380's cases 1/6/8 (:7111/:7145/:7163)."
    },
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "LAST4.DMS",
     "fileIdx": 133,
@@ -6831,7 +6836,7 @@
     "proven": true,
     "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E514C's - LAST3's law, 0..730), capping the PoC's LAST4 timer at 730 and leaving the 4753 row (then at=976) past the schedule. The PLAYER is func_800E62CC (case 0 fixes the FS_BUFFER_20 the queue loaded, timer=0); the rates below are func_800E62CC's own case rows (previously recorded under the ENDAA key) - the timer now caps at 1122 and the 4753 row lies inside the schedule (the row's at corrected 976.0 -> 975.0 in the W116 audit: the fire is case 36 :6878 at the case-35 clamp end 975, not case 37's from 976)."
    },
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "ENDAA.DMS",
     "fileIdx": 46,
