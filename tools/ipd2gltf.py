@@ -3530,6 +3530,30 @@ def _room_audio(room_name, resolver, report):
         "name": bank.name, "sha256": getattr(bank, "sha256", None),
         "ps": bank.ps, "ts": bank.ts, "vs": bank.vs, "mvol": bank.mvol,
         "fileSize": bank.fsize,
+        # W118: the RAW VAB PAYLOAD — the byte-exact .VAB bank the engine
+        # loads for this room's overlay (the SFX bank: every sfxId of the
+        # map resolves inside it, sfxId-1280 -> g_Vab_InfoTable -> the
+        # program/tone the driver keys on). The owner's law: "The audio
+        # should be stored in a format that is as close to the original
+        # ps1 format as possible" — the .VAB IS the original PS1 form
+        # (pVAB magic + VabHdr + ProgAtr/VagAtr headers + the 4-bit
+        # SPU-ADPCM VB half, fsize bytes = g_AudioData[task-160].fileSize
+        # — the engine's own file-size law, the bed voice payload's
+        # byte-exactness twin). All players recognize it GLB-alone: the
+        # bed rows already carry their per-VAG vagBytes + the lossless
+        # WAV decode; this is the WHOLE bank (the "some sound effects
+        # are missing" class — every other SFX of the map is playable
+        # from it), the anmRaw precedent's audio twin (sh1_anm.c:845+:
+        # the GLB's own embedded bytes are the payload of record).
+        "vabBytes": _b64(bank.data),
+        "vabBytesSize": len(bank.data),
+        "vabBytesLaw": ("raw .VAB bank bytes, base64 — byte-exact the disc "
+                        "file's first fsize bytes (header pVAB+VabHdr 32 B "
+                        "+ ProgAtr[128] + VagAtr[16*ps] + u16 vag_size[256]"
+                        " + the ADPCM body; the size table closes it: "
+                        "sum(size[1..vs])*8 == fsize - vh — smf_snd.c:"
+                        "1428-33); decode law: the same DuckStation "
+                        "SPU::Voice::DecodeBlock the wav/vagBytes use"),
         "note": "the SH1 VAB layout: vh = 0xA20 + ps*0x200 (VabHdr 32 B "
                 "+ ProgAtr[128] + VagAtr[16*ps] + u16 vag_size[256]; "
                 "smf_snd.c:558/624/680/1428)",

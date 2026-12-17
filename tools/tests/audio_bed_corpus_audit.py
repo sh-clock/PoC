@@ -10,8 +10,11 @@ WHAT IT DOES (run from the PoC root):
   1. THE BED CENSUS (glbs_all/*.glb, JSON chunk only): which rooms carry
      SH1X.audio, which carry a non-empty SH1X.audio.bed (with voices: the
      byte-exact raw vagBytes + the decoded wav + the replay metadata), which
-     carry SH1X.audio.vab (and whether that block is metadata-only — it
-     always is: name/sha256/ps/ts/vs/mvol/fileSize, NO payload bytes), the
+     carry SH1X.audio.vab — and since W118 whether that block carries the
+     RAW PAYLOAD (vabBytes: the byte-exact .VAB bank, base64 — the whole
+     SFX bank the engine loads for the room's overlay) or is metadata-only
+     (name/sha256/ps/ts/vs/mvol/fileSize, NO payload bytes — the pre-W118
+     form, now only when the rip's SND dir was absent at rip time), the
      events rows (data-only under the default --audio bed conversion) and
      the cutscene blocks.
 
@@ -270,7 +273,10 @@ def main(argv=None):
                         "ps": vab.get("ps"), "ts": vab.get("ts"),
                         "vs": vab.get("vs"), "mvol": vab.get("mvol"),
                         "fileSize": vab.get("fileSize"),
-                        "payload": None},   # never embedded — metadata only
+                        # W118: the RAW PAYLOAD (vabBytes — the byte-exact
+                        # .VAB bank) vs the pre-W118 metadata-only form
+                        "payload": base64.b64decode(vab["vabBytes"])
+                        if vab.get("vabBytes") else None},
                 "bedRows": len(bed), "bedVoices": 0,
                 "eventsRows": len(ev), "cutsceneBlocks": len(cs),
                 "bgm": 1 if aud.get("bgm") else 0}
@@ -290,7 +296,18 @@ def main(argv=None):
             bed_rooms.append(name)
         if vab:
             vab_meta_rooms.append(name)
-            if "bytes" in vab or "payload" in vab:
+            if vab.get("vabBytes"):
+                vab_payload_rooms += 1
+                vb = base64.b64decode(vab["vabBytes"])
+                # W118: the payload must be the whole bank — the fsize law
+                # (g_AudioData[task-160].fileSize, the header's own size)
+                if vb[:4] not in (b"pVAB", bytes((0x70, 0x42, 0x41, 0x56))):
+                    problems.append(f"{name}: vab.vabBytes bad magic")
+                elif len(vb) != vab.get("fileSize"):
+                    problems.append(
+                        f"{name}: vab.vabBytes {len(vb)} != fileSize "
+                        f"{vab.get('fileSize')} — a truncated bank")
+            elif "vabBytes" in vab or "payload" in vab:
                 vab_payload_rooms += 1
         if ev:
             events_rooms.append(name)
@@ -537,6 +554,19 @@ def main(argv=None):
                         f"FAILED ({vab['name']} vag {v['vag']}: {n} vs {len(raw)})"
             if byteexact != "OK":
                 problems.append(f"{name}: bed vagBytes byte check {byteexact}")
+            # W118: the RAW VAB PAYLOAD check — the embedded vabBytes must
+            # be the disc file's first fsize bytes (the engine's own
+            # file-size law: g_AudioData[task-160].fileSize; the disc image
+            # pads past it) — the whole-bank twin of the vagBytes check.
+            vabexact = "absent (no vabBytes — pre-W118 metadata-only)"
+            if vab.get("vabBytes"):
+                vb = base64.b64decode(vab["vabBytes"])
+                fs = vab.get("fileSize")
+                vabexact = "OK" if (vb == f[:fs] and fs == len(vb)) else \
+                    f"FAILED ({vab['name']}: {len(vb)} vs {fs})"
+                if vabexact != "OK":
+                    problems.append(
+                        f"{name}: vab.vabBytes whole-bank byte check {vabexact}")
         except Exception as e:
             byteexact = f"failed: {e}"
     if byteexact != "OK" and byteexact != "skipped (SND root absent)":
@@ -544,11 +574,18 @@ def main(argv=None):
     report["sections"]["byteExact"] = {
         "sample": name if bed_rooms_sorted else None,
         "vagBytesVsVabFile": byteexact,
+        # W118: the whole-bank check rides the same sample room
+        "vabBytesVsVabFile": vabexact if bed_rooms_sorted and
+        os.path.isdir(args.snd_root) else "skipped (SND root absent)",
         "law": ("vh = 0xA20 + ps*0x200; addr = vh + sum(sizes[:vag])*8; "
                 "len = sizes[vag]*8 (the engine's own size table at "
-                "0x820+ps*0x200)"),
+                "0x820+ps*0x200); the W118 whole-bank law: vabBytes == "
+                "the disc .VAB's first fileSize bytes "
+                "(g_AudioData[task-160].fileSize)"),
     }
     print(f"== BED vagBytes BYTE-EXACTNESS (sample {name}): {byteexact} ==")
+    print(f"== VAB PAYLOAD BYTE-EXACTNESS (the whole-bank law, sample "
+          f"{name}): {report['sections']['byteExact']['vabBytesVsVabFile']} ==")
 
     report["problems"] = problems
     with open(args.out, "w") as fh:

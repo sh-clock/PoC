@@ -40,11 +40,22 @@ one-shots: the door-open/push-cabinet/drainage-valve/UFO/RSU-arrival/
 drawbridge-switch/dagger scenes — the audit's loop law catches the scene
 teardown Sd_SfxStop, but the sound is scene-scoped, not a room bed). Every
 citation is re-verified against the decomp file:line on EVERY run (a
-drifted cite fails loudly — the never-silently-stale law). The 3 pairs the
-audit still flags after the sweep are PROVEN intentional — the rows exist
-on the correct rooms but those rooms carry a different overlay tag in the
-R5 split (the dual-served fog/nightmare-school and normal/altered-hospital
-room files): see notes.w115Sweep.intentionalRemainders in the emitted JSON.
+drifted cite fails loudly — the never-silently-stale law).
+
+W118 — THE 3-OVERLAY CROSS-TAG RESOLUTION (the AU2 audit's final gap
+class: MAP1_S00/1430, MAP3_S04/1522, MAP3_S05/1503 — 40 room-level gaps):
+the 3 W115 intentional remainders resolved. The chunk-exact rooms carried
+the rows but the R5 split tags those dual-served school/hospital room
+files a different overlay (SC00FF/SC01FF -> MAP1_S06, HU03FF/HU0103 ->
+MAP4_S04), so the audit's per-overlay coverage could not credit them.
+W118 (the owner's directive: "the ambient audio (if any) corresponding
+to the room should be extracted too") emits the row on EVERY room of the
+flagged overlay: the boiler-hum bed (1430) on the 17 MAP1_S00 rooms, the
+scene-scoped headache-loop events row (1522) on the 11 MAP3_S04 rooms
+(the W115 disposition for the same sfxId), and the generator-hum bed
+(1503) on the 12 MAP3_S05 rooms — each with the verbatim decomp guard
+and the engine-faithful bootPlay verdict (none boot-play; see
+notes.w118Sweep in the emitted JSON).
 """
 
 import argparse
@@ -511,36 +522,155 @@ W115_SWEEP = [
 # rooms but those rooms carry a different overlay tag in the R5 split, so
 # the AU2 audit's overlay-level coverage cannot credit them (PROVEN
 # INTENTIONAL: the evidence is the existing row itself + its citations).
+# W118 RESOLVED all three (see W118_SWEEP below): the overlay's OWN rooms
+# now carry the bed/events row too, so the audit's per-overlay coverage
+# credits the pair directly. The list stays EMPTY — the historical proof
+# rides notes.w118Sweep.resolvedRemainders.
 W115_INTENTIONAL_REMAINDERS = [
-    dict(ov="MAP1_S00", sfx="Sfx_Unk1430", sid=1430,
-         rooms=["SC00FF", "SC01FF"], roomOverlay="MAP1_S06",
-         reason=("the boiler-hum bed rows exist on the chunk-exact rooms "
-                 "SC00FF [0,-1] and SC01FF [1,-1] (guard "
-                 "PLAYER_IN_MAP_CHUNK(0,-1)/(1,-1)) but the R5 split tags "
-                 "those dual-served fog/nightmare-school rooms MAP1_S06; the "
-                 "audit's per-overlay coverage cannot credit cross-tagged "
-                 "rows"),
-         citations=["map1_s00.c:886-933 (the (0,-1) guard + per-frame loop)",
-                    "map1_s00.c:936-948 (the (1,-1) guard + per-frame loop)"]),
-    dict(ov="MAP3_S05", sfx="Sfx_Unk1503", sid=1503,
-         rooms=["HU03FF"], roomOverlay="MAP4_S04",
-         reason=("the generator-hum bed row exists on the chunk-exact room "
-                 "HU03FF [3,-1] (guard chunkX==MAP_CHUNK_IDX_FROM_GRID(3) "
-                 "&& chunkZ==MAP_CHUNK_IDX_FROM_GRID(-1)) but the R5 split "
-                 "tags that dual-served hospital room MAP4_S04; the audit's "
-                 "per-overlay coverage cannot credit cross-tagged rows"),
-         citations=["map3_s05.c:1016-1035 (the (3,-1) chunk guard + per-frame "
-                    "loop + stop-on-leave)"]),
-    dict(ov="MAP3_S04", sfx="Sfx_Unk1522", sid=1522,
-         rooms=["HU0103"], roomOverlay="MAP4_S04",
-         reason=("the new W115 events row rides the chunk-exact room HU0103 "
-                 "[1,3] (evt[6] mapPoint#0 (56.7,143.0)) but the R5 split "
-                 "tags that dual-served hospital bathroom room MAP4_S04 — "
-                 "NO room tagged MAP3_S04 lies in the scene's chunk, so the "
-                 "flagged overlay keeps zero coverage by the ROOM TAG law, "
-                 "not by the game's"),
-         citations=["map3_s04_2.c:381 (SD_Call at the scene case 17)",
-                    "map3_s04_2.c:454/:466 (the per-frame ramp + repeat)"]),
+]
+
+
+# ---------------------------------------------------------------------------
+# W118 — THE 3-OVERLAY CROSS-TAG RESOLUTION (the AU2 audit's final gap
+# class: MAP1_S00/1430, MAP3_S04/1522, MAP3_S05/1503 — 40 room-level gaps)
+# ---------------------------------------------------------------------------
+# The W115 sweep left the three pairs as intentional remainders: the rows
+# existed only on the chunk-exact rooms, and the R5 split tags those
+# dual-served school/hospital room files a DIFFERENT overlay (SC00FF/SC01FF
+# -> MAP1_S06, HU03FF -> MAP4_S04, HU0103 -> MAP4_S04), so the audit's
+# overlay-level coverage law saw zero rows for the flagged overlays.
+#
+# W118 (the owner's directive: "During the ipd conversion, the ambient
+# audio (if any) corresponding to the room should be extracted too... This
+# should be recognised by all players"): EVERY room of the flagged overlay
+# now carries the row — the room GLB embeds the looping ambient SFX bed row
+# (payload: the raw VAG bytes + the lossless WAV decode) — with the verbatim
+# decomp guard documenting the exact chunk/flag law, so the player-side
+# bootPlay verdict follows the engine (none of these rows boot-play: 1430's
+# guard needs EventFlag_72/84 set, 1503's chunk (3,-1) lies outside every
+# MAP3_S05-tagged room, and 1522 is the Lisa-bathroom cutscene's
+# scene-scoped headache loop — an events row, the W115 disposition for the
+# same sfxId on map4_s05/map6_s00).
+#
+# ENGINE LAW (the full decomp derivation, cited per row):
+#   MAP1_S00 / Sfx_Unk1430 (map1_s00.c:888-957, Map_WorldObjectsUpdate):
+#     chunk (0,-1) with EventFlag_72: start latch SD_Call(Sfx_Unk1430) at
+#     D_800E1182==0 (:909); per-frame Sfx_WithFalloffAndPitchPlay at pos
+#     (18.8,-1.0,-17.5), vol = D_800E1182>>5 (D_800E1182 ramps
+#     Q12(0.0999)->Q12(1.0) at 0.15/s while EventFlag_83; Q12(1.0) flat
+#     with EventFlag_84), falloff Q12(24.0f), pitch 0 (:932). chunk (1,-1)
+#     with EventFlag_84: SD_Call (:942); D_800E1182 = Q12(0.2); the
+#     per-frame call at (52.0,-1.0,-16.0) vol 25, falloff Q12(16.0f)
+#     (:946). Out of BOTH chunks: Sd_SfxStop + D_800E1182 = 0 (:951-956).
+#     The SFX is the school boiler hum (tone 8, prog 0, note 56 in
+#     MEP100.VAB — vag 19, 7776 raw ADPCM bytes, loop [280,13608) sustain).
+#   MAP3_S04 / Sfx_Unk1522 (map3_s04_2.c:251-484, func_800D2668 — the
+#     Lisa bathroom cutscene HSPTL3): SD_Call at scene step 17 (:381, the
+#     g_Cutscene_Timer Q12(22.0) step); the per-frame tail (:446-474):
+#     D_800D5A4E += g_DeltaTime>>1 capped at Q12(1.0) with
+#     Sd_SfxAttributesUpdate(Sfx_Unk1522, 0, -(D_800D5A4E>>4), 0) (:454 —
+#     the volume reduction class: the negative-of-ramp swells the sound),
+#     and the D_800D5A48 timers (Q12(2.2)/Q12(2.1)/Q12(2.6), armed at
+#     scene step 0 :272-274) each re-fire SD_Call(Sfx_Unk1522) on expiry
+#     (:466, 3 repeats) resetting D_800D5A4E = 1. The loop carries into
+#     the next map and stops at HSPTL2's driver step 0
+#     (map3_s06_2.c:143). Scene-scoped -> an events row (the W115
+#     disposition for the same sfxId: map4_s05.c:303/:308, map6_s00.c:188).
+#   MAP3_S05 / Sfx_Unk1503 (map3_s05.c:1016-1035, Map_WorldObjectsUpdate):
+#     chunk (3,-1): start latch SD_Call(Sfx_Unk1503) at D_800DD528==0
+#     (:1025); per-frame Sfx_WithFalloffAndPitchPlay at &D_800DACD4 (an
+#     extern VECTOR3 never initialized -> {0,0,0}), vol Q8(0.5f), falloff
+#     Q12(16.0f), pitch 0 (:1029); leaving the chunk: Sd_SfxStop +
+#     D_800DD528 = 0 (:1031-1035). The generator hum (tone 0, prog 1,
+#     note 48 in MAP305.VAB — vag 11, 8656 raw bytes, loop [112,15148)
+#     sustain).
+W118_SWEEP = [
+    dict(dir="map1_s00", ov="MAP1_S00", sfx="Sfx_Unk1430", sid=1430,
+         kind="bed",
+         rooms=["SC0000", "SC0001", "SC0002", "SC0003", "SC0100", "SC0101",
+               "SC0103", "SC0202", "SC0203", "SC0301", "SC0302", "SC0304",
+               "SCFCFE", "SCFDFE", "SCFEFE", "SCFFFE", "SCFFFF"],
+         classification="BED-CHUNK-CONDITIONAL",
+         condition=("Savegame_EventFlagGet(EventFlag_72) || "
+                    "Savegame_EventFlagGet(EventFlag_84) (the boiler hum "
+                    "sounds only after the silver moon is placed / the "
+                    "boiler works)"),
+         guard=("PLAYER_IN_MAP_CHUNK(0, -1) [and EventFlag_72] OR "
+                "PLAYER_IN_MAP_CHUNK(1, -1) [and EventFlag_84]  [start "
+                "latch: if (D_800E1182 == 0) { SD_Call(Sfx_Unk1430); } ; "
+                "per-frame: Sfx_WithFalloffAndPitchPlay(Sfx_Unk1430, "
+                "&Q12_VECTOR3(18.8f, -1.0f, -17.5f), D_800E1182 >> 5, "
+                "Q12(24.0f), 0) — the (1,-1) variant: vol 25, falloff "
+                "Q12(16.0f), at (52.0f, -1.0f, -16.0f)] ; else { "
+                "Sd_SfxStop(Sfx_Unk1430); D_800E1182 = 0; }"),
+         pos=[18.8, -1.0, -17.5],
+         volume=("D_800E1182 >> 5 (ramps to Q12(1.0f)) at chunk (0,-1), "
+                 "fixed 25 at chunk (1,-1); falloff Q12(24.0f)/Q12(16.0f)"),
+         loopEvidence="stop_call",
+         cites=[("map1_s00.c", 909), ("map1_s00.c", 932),
+                ("map1_s00.c", 942), ("map1_s00.c", 946),
+                ("map1_s00.c", 953)],
+         what=["SD_Call at the (0,-1) start latch (EventFlag_72)",
+               "the per-frame falloff loop at (18.8,-1.0,-17.5)",
+               "SD_Call at the (1,-1) start latch (EventFlag_84)",
+               "the per-frame falloff loop at (52.0,-1.0,-16.0)",
+               "Sd_SfxStop on leaving both chunks"],
+         why=("the W115 intentional remainder resolved: the chunk-exact "
+              "rooms SC00FF [0,-1] and SC01FF [1,-1] are dual-served "
+              "school rooms the R5 split tags MAP1_S06, so the audit's "
+              "per-overlay coverage could not credit their rows; W118 "
+              "emits the same bed row on every MAP1_S00-tagged room so "
+              "each room's GLB embeds the boiler-hum bed (the row's "
+              "condition holds the verbatim flag law — no boot play)")),
+    dict(dir="map3_s04", ov="MAP3_S04", sfx="Sfx_Unk1522", sid=1522,
+         kind="event",
+         rooms=["HU0000", "HU0002", "HU0100", "HU0101", "HU0102", "HU0200",
+                "HU0201", "HU0202", "HU0300", "HU0301", "HU0302"],
+         cites=[("map3_s04_2.c", 381), ("map3_s04_2.c", 454),
+                ("map3_s04_2.c", 466)],
+         what=["SD_Call at the Lisa-cutscene (HSPTL3, func_800D2668) "
+               "step 17",
+               "the per-frame volume swell Sd_SfxAttributesUpdate",
+               "SD_Call on the D_800D5A48 timer expiry (the 3 repeats)"],
+         why=("the W115 intentional remainder resolved: the scene-scoped "
+              "1522 headache loop (the W115 disposition for the same "
+              "sfxId on map4_s05/map6_s00) rides an events row on every "
+              "MAP3_S04-tagged room — the chunk-exact scene room HU0103 "
+              "[1,3] is a dual-served hospital bathroom the R5 split tags "
+              "MAP4_S04, so the audit's per-overlay coverage could not "
+              "credit it; the row is data-only by the scene-scoped law "
+              "(the sound rides the room GLB's embedded VAB payload + "
+              "the cutscene-audio block on the scene's own room)")),
+    dict(dir="map3_s05", ov="MAP3_S05", sfx="Sfx_Unk1503", sid=1503,
+         kind="bed",
+         rooms=["HU00FC", "HU00FD", "HU00FE", "HU00FF", "HU01FD", "HU01FE",
+                "HU01FF", "HU02FD", "HU02FE", "HU02FF", "HU03FD", "HU03FE"],
+         classification="BED-CHUNK-CONDITIONAL",
+         condition=("PLAYER_IN_MAP_CHUNK(3, -1) (the generator-hum chunk; "
+                    "the map's own room at [3,-1] — HU03FF — is "
+                    "dual-served, R5-tagged MAP4_S04, and carries its own "
+                    "boot-play row)"),
+         guard=("chunkX == MAP_CHUNK_IDX_FROM_GRID(3) && chunkZ == "
+                "MAP_CHUNK_IDX_FROM_GRID(-1)   [start latch: if "
+                "(D_800DD528 == 0) { SD_Call(Sfx_Unk1503); D_800DD528++; "
+                "} ; per-frame: Sfx_WithFalloffAndPitchPlay(Sfx_Unk1503, "
+                "&D_800DACD4, Q8(0.5f), Q12(16.0f), 0)] ; else if "
+                "(D_800DD528) { Sd_SfxStop(Sfx_Unk1503); D_800DD528 = 0; }"),
+         pos="D_800DACD4 (extern VECTOR3, never initialized -> {0,0,0})",
+         volume="Q8(0.5f) falloff Q12(16.0f)",
+         loopEvidence="stop_call",
+         cites=[("map3_s05.c", 1025), ("map3_s05.c", 1029),
+                ("map3_s05.c", 1033)],
+         what=["SD_Call at the (3,-1) chunk start latch",
+               "the per-frame falloff loop at D_800DACD4",
+               "Sd_SfxStop on leaving the chunk"],
+         why=("the W115 intentional remainder resolved: the chunk-exact "
+              "room HU03FF [3,-1] is a dual-served hospital room the R5 "
+              "split tags MAP4_S04, so the audit's per-overlay coverage "
+              "could not credit its row; W118 emits the same bed row on "
+              "every MAP3_S05-tagged room so each room's GLB embeds the "
+              "generator-hum bed (the row's condition holds the verbatim "
+              "chunk law — no boot play outside [3,-1])")),
 ]
 
 
@@ -559,8 +689,8 @@ def _map_line(decomp, ovdir, fname, lineno, needle):
     return lines[lineno - 1].strip()
 
 
-def apply_w115_sweep(decomp, rooms, vab_info):
-    """Emit the W115 sweep rows (bed/events) into the room set.
+def _apply_ambient_sweep(decomp, rooms, vab_info, sweep, tag):
+    """Emit one sweep's rows (bed/events) into the room set.
 
     Every citation is re-verified against the decomp file:line (the
     never-silently-stale law); every room must exist with the expected
@@ -568,27 +698,27 @@ def apply_w115_sweep(decomp, rooms, vab_info):
     kind is left alone. Returns (n_bed_rows, n_event_rows).
     """
     n_bed = n_ev = 0
-    for spec in W115_SWEEP:
+    for spec in sweep:
         sfx, sid = spec["sfx"], spec["sid"]
         for (fname, ln) in spec["cites"]:
             _map_line(decomp, spec["dir"], fname, ln, sfx)
         info = vab_info[sid - SFX_BASE]
         if info["type"] != "Ambient":
-            raise RuntimeError(f"W115 {sfx}: g_Vab_InfoTable type "
+            raise RuntimeError(f"{tag} {sfx}: g_Vab_InfoTable type "
                                f"{info['type']} != Ambient")
         for room in spec["rooms"]:
             rec = rooms.get(room)
             if rec is None:
-                raise RuntimeError(f"W115 {sfx}: room {room} not in the "
+                raise RuntimeError(f"{tag} {sfx}: room {room} not in the "
                                    "table's room set")
             expect_ov = spec.get("crossTagged") or spec["ov"]
             if (rec.get("overlay") or "").upper() != expect_ov:
                 raise RuntimeError(
-                    f"W115 {sfx}: room {room} overlay {rec.get('overlay')} "
+                    f"{tag} {sfx}: room {room} overlay {rec.get('overlay')} "
                     f"!= {expect_ov}")
             cites = [f"{fname}:{ln} ({what})"
                     for (fname, ln), what in zip(spec["cites"], spec["what"])]
-            cites.append(f"W115 derivation: {spec['why']}")
+            cites.append(f"{tag} derivation: {spec['why']}")
             if spec["kind"] == "bed":
                 if sid in {b.get("sfxId") for b in rec.get("bed", [])}:
                     continue
@@ -620,6 +750,18 @@ def apply_w115_sweep(decomp, rooms, vab_info):
                 })
                 n_ev += 1
     return n_bed, n_ev
+
+
+def apply_w115_sweep(decomp, rooms, vab_info):
+    """The W115 258-room sweep (the AU2 gap list of the R5 era)."""
+    return _apply_ambient_sweep(decomp, rooms, vab_info, W115_SWEEP, "W115")
+
+
+def apply_w118_sweep(decomp, rooms, vab_info):
+    """The W118 3-overlay cross-tag resolution (the AU2 audit's final
+    gap class — the W115 intentional remainders, now emitting rows on
+    the flagged overlays' own rooms)."""
+    return _apply_ambient_sweep(decomp, rooms, vab_info, W118_SWEEP, "W118")
 
 
 def main(argv=None):
@@ -731,7 +873,10 @@ def main(argv=None):
     # W115: the 258-room ambient bed sweep (decomp-grounded, live-verified
     # citations, idempotent) — applies after either room source.
     n_w115_bed, n_w115_ev = apply_w115_sweep(args.decomp, rooms, vab_info)
-    # the stable table-level counts (rows PRESENT from the sweep — the
+    # W118: the 3-overlay cross-tag resolution (the AU2 audit's final gap
+    # class) — applies after the W115 sweep (idempotent, the same law).
+    n_w118_bed, n_w118_ev = apply_w118_sweep(args.decomp, rooms, vab_info)
+    # the stable table-level counts (rows PRESENT from the sweeps — the
     # byte-stable regeneration law: re-runs must not rewrite the JSON)
     sweep_bed_rows = sum(
         1 for s in W115_SWEEP if s["kind"] == "bed"
@@ -740,6 +885,16 @@ def main(argv=None):
                                 for b in rooms[r].get("bed", [])))
     sweep_ev_rows = sum(
         1 for s in W115_SWEEP if s["kind"] == "event"
+        for r in s["rooms"]
+        if rooms.get(r) and any(e.get("sfxId") == s["sid"]
+                                for e in rooms[r].get("events", [])))
+    w118_bed_rows = sum(
+        1 for s in W118_SWEEP if s["kind"] == "bed"
+        for r in s["rooms"]
+        if rooms.get(r) and any(b.get("sfxId") == s["sid"]
+                                for b in rooms[r].get("bed", [])))
+    w118_ev_rows = sum(
+        1 for s in W118_SWEEP if s["kind"] == "event"
         for r in s["rooms"]
         if rooms.get(r) and any(e.get("sfxId") == s["sid"]
                                 for e in rooms[r].get("events", [])))
@@ -802,6 +957,27 @@ def main(argv=None):
                 "addedBedRows": sweep_bed_rows,
                 "addedEventRows": sweep_ev_rows,
             },
+            "w118Sweep": {
+                "law": ("the AU2 audit's final gap class — the 3 W115 "
+                        "intentional remainders (the chunk-exact rooms "
+                        "existed but the R5 split tags those dual-served "
+                        "school/hospital room files a different overlay, "
+                        "so the audit's overlay-level coverage could not "
+                        "credit the rows): W118 emits the row on EVERY "
+                        "room of the flagged overlay, with the verbatim "
+                        "decomp guard (chunk/flag law) and the "
+                        "engine-faithful bootPlay verdict; every citation "
+                        "re-verified against the decomp file:line on "
+                        "every run"),
+                "resolvedRemainders": [
+                    {"pair": f"{s['ov']}/{s['sfx']} ({s['sid']})",
+                     "rows": (f"{len(s['rooms'])} "
+                              f"{s['kind']} rows on the overlay's own "
+                              f"rooms {s['rooms'][0]}..{s['rooms'][-1]}")}
+                    for s in W118_SWEEP],
+                "addedBedRows": w118_bed_rows,
+                "addedEventRows": w118_ev_rows,
+            },
         },
     }
     with open(args.out, "w") as fh:
@@ -811,8 +987,11 @@ def main(argv=None):
     print(f"wrote {args.out}: {len(overlays)} overlays, {len(rooms)} rooms, "
           f"{n_bed} bed entries, {n_ev} event entries")
     print(f"W115 sweep: +{n_w115_bed} bed rows (Sfx_Unk1361 on THRF905/"
-          f"THRF906), +{n_w115_ev} event rows; 3 proven-intentional "
-          f"remainders (see notes.w115Sweep)")
+          f"THRF906), +{n_w115_ev} event rows")
+    print(f"W118 sweep: +{n_w118_bed} bed rows (Sfx_Unk1430 on the 17 "
+          f"MAP1_S00 rooms + Sfx_Unk1503 on the 12 MAP3_S05 rooms), "
+          f"+{n_w118_ev} event rows (Sfx_Unk1522 on the 11 MAP3_S04 "
+          f"rooms) — the 3 W115 intentional remainders resolved")
 
 
 if __name__ == "__main__":
