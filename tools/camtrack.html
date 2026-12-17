@@ -7423,7 +7423,8 @@ function evalTrack(tr, time) {
      * pair and within half a frame of the corner at a kf-pair boundary).
      * fovDeg comes per sample (projDist = 2*atan(112/proj) — the DMS FOV
      * ramp), NOT from tr.fovDeg. */
-    const fr = dmsSample(tr, time * Math.max(tr.rate || 1, 1e-6));
+    const dmsF = dmsTrackFrame(tr, time);   /* W117: the pingPong mirror */
+    const fr = dmsSample(tr, dmsF);
     pos = fr.pos;
     lookAt = fr.look;
   } else {
@@ -7435,7 +7436,28 @@ function evalTrack(tr, time) {
     pitch = angleAt(time, tr.pitchDeg, Math.abs(tr.pitchSpeedDegS) || 0, Math.sign(tr.pitchSpeedDegS || 1),
       pb ? tr.pitchMinDeg : null, pb ? tr.pitchMaxDeg : null, tr.loopMode);
   }
-  return { pos, lookAt, yaw, pitch, fovDeg: (tr.type === 'dms') ? dmsSample(tr, time * Math.max(tr.rate || 1, 1e-6)).fovDeg : tr.fovDeg };
+  return { pos, lookAt, yaw, pitch, fovDeg: (tr.type === 'dms') ? dmsSample(tr, dmsTrackFrame(tr, time)).fovDeg : tr.fovDeg };
+}
+
+/* W117: the 'dms' track's playback frame — the pingPong MIRROR. The
+ * playbar wraps state.t mod the cycle (cycleDuration doubles T for
+ * pingPong, the loop-mode UI offers "mirror at the ends" for dms tracks
+ * too), but the old form fed the raw time*rate to dmsSample whose clamp
+ * pinned the whole second half of the cycle at the FINAL frame (a
+ * 5-frame track froze for its entire 2nd half instead of playing back
+ * to frame 0). Mirror with the same tri01 the other types use:
+ * f = tri01(time/T) * (n-1) — identical to time*rate on the forward
+ * leg, the reflection on the return leg. loop/once keep the raw form
+ * (the DMS's own data rate; once holds the end). */
+function dmsTrackFrame(tr, time) {
+  const rate = Math.max(tr.rate || 1, 1e-6);
+  let f = time * rate;
+  if (tr.loopMode === 'pingPong') {
+    const n = tr.frames.length;
+    const T = n > 1 ? (n - 1) / rate : 0;
+    if (T > 0) f = tri01(time / T) * (n - 1);
+  }
+  return f;
 }
 
 /* W93-D: the per-frame sample of a 'dms' track at fractional playback
