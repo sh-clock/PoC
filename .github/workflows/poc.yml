@@ -243,9 +243,17 @@ jobs:
   #     glbs_chara/ payload is the FRESH conversion — the old build-linux
   #     packaging of the tracked GLBs moved HERE so one asset name has ONE
   #     producer);
-  #   * sh1-glbs-full-<tag>.zip — the full 493+43 corpus, the TWINS'
-  #     contract asset (their CI fetches the newest release asset matching
-  #     sh1-glbs-full-*.zip — this exact naming is a contract).
+  #   * W116 THE GLB TOOLCHAIN CACHE: the full 493+43 corpus is built
+  #     ONLY when the toolchain fingerprint moves (the user law: "the glb
+  #     factory is really long ... regenerate them only when the tools
+  #     version increases"); a cache release glbc-<fp12> carries
+  #     sh1-glbs-full-<fp12>.zip (the twins' contract asset — the exact
+  #     sh1-glbs-full-*.zip naming IS the contract) and every later release
+  #     downloads it (a ~2-min hop vs the 54-min conversion) and still
+  #     runs the FULL validation + self-test battery against the cached
+  #     bytes.  The version releases carry the source + the one-click zips
+  #     (which embed the corpus); the corpus zip itself lives ONLY on the
+  #     glbc-<fp> cache release — no more 957MB duplication per release.
   glb-factory:
     needs: [bump, build-linux]
     # only on release refs (main pushes + manual tags); PRs never stage the
@@ -279,10 +287,71 @@ jobs:
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: "W116: the toolchain fingerprint + the cache probe"
+        id: fp
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # THE USER LAW (W116, verbatim intent): "the glb factory is really
+          # long, can we precache these glbs and regenerate them only when
+          # the tools version increases? (it takes over 50 mins to generate
+          # a set on github actions) - maybe the github actions makes a glb
+          # release per ipd2gltf (or any other tool version increase) release
+          # and uses that for cache, when ipd2gltf updates *then* the glb
+          # factory can spend 50 mins building."
+          #
+          # The FINGERPRINT = sha256 over every byte that PRODUCES the
+          # corpus: the 6 producer scripts (ipd2gltf, ilm2gltf, xa_adpcm —
+          # ilm2gltf imports it for the XA voice decode —, the rowAnims
+          # embed, the DMS embed, the rip stager) + every tools/*.json
+          # data table the producers read (audio_bed/cutscene_audio/
+          # chara_voice/room_cutscene/room_env/...) + the generated
+          # src/sh1_anm_map_infos.h (parsed by the rowAnims embed) + the
+          # pinned decomp SHA + the tracked input/ tree (the HERO HBM
+          # specials + the XA voice rips feed the corpus; the drift audit
+          # proves it stays disc-identical).  A tools/test edit does NOT
+          # move the fingerprint; ANY converter or table edit DOES.
+          FP=$(python3 - <<'PY'
+          import hashlib, os
+          h = hashlib.sha256()
+          h.update(b"decomp=ae9ba34f3788ee6fe2a7e4bde02126d48ea0cdcd")
+          producers = ["tools/ipd2gltf.py", "tools/ilm2gltf.py",
+                       "tools/xa_adpcm.py", "tools/glb_rowanims_embed.py",
+                       "tools/glb_dms_embed.py", "tools/stage_game_rip.sh"]
+          for t in sorted(producers) + ["src/sh1_anm_map_infos.h"]:
+              h.update(t.encode()); h.update(open(t, "rb").read())
+          for f in sorted(f for f in os.listdir("tools")
+                         if f.endswith(".json") and os.path.isfile("tools/" + f)):
+              h.update(b"tools/" + f.encode()); h.update(open("tools/" + f, "rb").read())
+          for root, dirs, files in os.walk("input"):
+              dirs.sort()
+              for f in sorted(files):
+                  p = os.path.join(root, f)
+                  h.update(p.encode()); h.update(open(p, "rb").read())
+          print(h.hexdigest()[:12])
+          PY
+          )
+          echo "fp=$FP" >> "$GITHUB_OUTPUT"
+          echo "toolchain fingerprint: $FP"
+          if gh release view "glbc-$FP" -R "$GITHUB_REPOSITORY" \
+             --json assets --jq '.assets[].name' 2>/dev/null \
+             | grep -q '^sh1-glbs-full-'; then
+            echo "hit=1" >> "$GITHUB_OUTPUT"
+            echo "CACHE HIT: release glbc-$FP carries the corpus — the 54-min"
+            echo "conversion is SKIPPED; the cached GLBs ride this release"
+            echo "through the FULL validation + self-test battery below."
+          else
+            echo "hit=0" >> "$GITHUB_OUTPUT"
+            echo "CACHE MISS: no glbc-$FP release (a tool version increased) —"
+            echo "the full factory conversion runs NOW and publishes the"
+            echo "cache release so every later build reuses it."
+          fi
+
       - name: Converter deps (numpy + Pillow)
         run: python3 -m pip install --user -q numpy pillow
 
       - name: Stage the decomp (pinned — the roster + FILE-enum source)
+        if: steps.fp.outputs.hit != '1'
         run: |
           # tools/ilm2gltf.py + tools/glb_rowanims_embed.py parse the live
           # decomp tables (CHARA_FILE_INFOS, the e_MapIdx/FILE enum law).
@@ -294,6 +363,7 @@ jobs:
           echo "SH1_DECOMP=$PWD/decomp" >> "$GITHUB_ENV"
 
       - name: Stage the full game rip from the CDN (the original files)
+        if: steps.fp.outputs.hit != '1'
         run: |
           # tools/stage_game_rip.sh (W114-R1): parallel curl xargs -P16,
           # retry x3 per file, size>0 verified for EVERY manifest entry,
@@ -302,6 +372,7 @@ jobs:
           echo "rip files: $(find game-rip -type f ! -name 'SLUS*' | wc -l)"
 
       - name: Drift audit — the tracked input/ corpus vs the staged disc
+        if: steps.fp.outputs.hit != '1'
         run: |
           # The repo's input/ tracks a subset of the SAME rip (the local
           # proof: FONT16.TIM, HALLWAY.DMS, AR.ANM, HB_BASE.ANM, HERO.ILM
@@ -354,6 +425,7 @@ jobs:
           PY
 
       - name: Convert all 493 rooms (rip-root mode, --audio all, 4-way shard)
+        if: steps.fp.outputs.hit != '1'
         run: |
           # The rip-root law (W114-R1): --input IS the game rip root; the
           # converter descends into BG/, auto-adds SND/ + TIM/ and censuses
@@ -375,6 +447,7 @@ jobs:
           echo "room GLBs: $(ls out/glbs_all/*.glb | wc -l)"
 
       - name: The chara adapter (ilm2gltf's map-ANM root is repo-relative)
+        if: steps.fp.outputs.hit != '1'
         run: |
           # W114-R1 ADAPTER — the exact gap reported to the primary:
           # tools/ilm2gltf.py's _load_map_anm_embed() reads its HB_* map
@@ -389,6 +462,7 @@ jobs:
           ls input/anim/HB*.ANM | wc -l
 
       - name: Convert the 43 chara GLBs (rip-root --all-chara)
+        if: steps.fp.outputs.hit != '1'
         run: |
           # W115 regression gate FIRST: the full rip STAGES 1ST/2ZANKO80.TIM,
           # which the Padlock roster row (chara_file_infos.c:53 — its
@@ -411,6 +485,7 @@ jobs:
           echo "chara GLBs: $(ls out/glbs_chara/*.glb | wc -l)"
 
       - name: Post-process — the row animations + the DMS embeds into every room GLB
+        if: steps.fp.outputs.hit != '1'
         run: |
           # W114-R3 (glb_rowanims_embed.py): every per-map HARRY_*_ANIM_INFOS
           # status row as a STANDARD glTF animation (the owner's GLB-only
@@ -422,6 +497,61 @@ jobs:
           python3 tools/glb_rowanims_embed.py out/glbs_all \
               --hero out/glbs_chara/HERO.glb --write
           python3 tools/glb_dms_embed.py --glb-dir "$PWD/out/glbs_all"
+
+      - name: "W116: publish the corpus to the glbc-<fp> cache release (the miss path)"
+        if: steps.fp.outputs.hit != '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # THE CACHE RELEASE (the user law): one release per TOOLCHAIN
+          # version, asset sh1-glbs-full-<fp12>.zip — the twins' contract
+          # naming kept exactly.  NOT the repo's latest release
+          # (--latest=false), and race-proof: a concurrent run that lost
+          # the build race uploads its identical bytes into the winner's
+          # release (--clobber) instead of failing the build.
+          FP="${{ steps.fp.outputs.fp }}"
+          mkdir -p dist
+          cd out && zip -qr "../dist/sh1-glbs-full-$FP.zip" glbs_all glbs_chara
+          cd ..
+          ls -la "dist/sh1-glbs-full-$FP.zip"
+          NOTES="GLB toolchain cache $FP — the 493 room + 43 chara corpus\n
+          built by this run's converters (fingerprint = the 6 producer\n
+          scripts + tools/*.json tables + src/sh1_anm_map_infos.h + the\n
+          pinned decomp ae9ba34 + the tracked input/ tree). Regenerated\n
+          ONLY when that fingerprint moves; every other release consumes\n
+          this zip. The naming sh1-glbs-full-*.zip is the twins' contract."
+          if gh release view "glbc-$FP" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "glbc-$FP" -R "$GITHUB_REPOSITORY" \
+                "dist/sh1-glbs-full-$FP.zip" --clobber
+          else
+            gh release create "glbc-$FP" -R "$GITHUB_REPOSITORY" \
+                --title "GLB toolchain cache $FP" --latest=false \
+                --notes "$NOTES" \
+                "dist/sh1-glbs-full-$FP.zip" \
+              || gh release upload "glbc-$FP" -R "$GITHUB_REPOSITORY" \
+                "dist/sh1-glbs-full-$FP.zip" --clobber
+          fi
+          echo "cache release glbc-$FP published with sh1-glbs-full-$FP.zip"
+
+      - name: "W116: unpack the cached corpus (the hit path)"
+        if: steps.fp.outputs.hit == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The ~2-minute hop that replaces the 54-minute conversion: the
+          # cached corpus zip -> out/glbs_all + out/glbs_chara (the exact
+          # layout the packaging + the one-click zips consume).  The HARD
+          # VALIDATION gates below still gate EVERY byte of it (counts,
+          # SH1X keys, animations, HERO mapAnims=55) — a corrupt cache is
+          # a loud build failure, never a silent ship.
+          FP="${{ steps.fp.outputs.fp }}"
+          gh release download "glbc-$FP" -R "$GITHUB_REPOSITORY" \
+              -p "sh1-glbs-full-*.zip" -O /tmp/corpus.zip
+          test -s /tmp/corpus.zip
+          mkdir -p out
+          unzip -q /tmp/corpus.zip -d out
+          echo "cached corpus unpacked: $(ls out/glbs_all/*.glb | wc -l) rooms,"
+          echo "$(ls out/glbs_chara/*.glb | wc -l) charas (fingerprint $FP)"
 
       - name: HARD VALIDATION — the factory gates
         run: |
@@ -558,24 +688,13 @@ jobs:
       - name: Free the rip + decomp (disk headroom for the zips)
         run: rm -rf game-rip decomp
 
-      - name: Zip the full corpus — sh1-glbs-full-<tag>.zip (the twins' contract)
-        run: |
-          TAG="${{ steps.rel.outputs.tag }}"
-          mkdir -p dist
-          # The archive layout mirrors the repo's: glbs_all/<ROOM>.glb +
-          # glbs_chara/<NAME>.glb (post rowAnims + DMS embeds).
-          cd out && zip -qr "../dist/sh1-glbs-full-$TAG.zip" glbs_all glbs_chara
-          cd ..
-          ls -la "dist/sh1-glbs-full-$TAG.zip"
-
-      - name: Upload release assets (one-click linux zip + the full GLB corpus)
+      - name: "Upload release assets (one-click linux zip; W116 — corpus only on glbc cache release)"
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.rel.outputs.tag }}
           generate_release_notes: true
           files: |
             dist/sh1x-poc-${{ steps.rel.outputs.tag }}-linux.zip
-            dist/sh1-glbs-full-${{ steps.rel.outputs.tag }}.zip
 
       - name: Upload the win zip as a workflow artifact (for the bat battery)
         uses: actions/upload-artifact@v4
@@ -720,16 +839,34 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          KEEP=3
+          KEEP=3          # version releases (non-cache)
+          CKEEP=2         # glbc- toolchain-cache releases
+          # W116: the glbc-* cache releases are EXCLUDED from the version
+          # prune (they ARE the corpus source for every later build —
+          # deleting the live one breaks the whole factory) and pruned in
+          # their OWN pass (keep the newest $CKEEP; delete the release AND
+          # its tag so glbc- tags never accumulate into tag-spam).
           gh api --paginate "/repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
-            --jq '.[] | [.id, .tag_name] | @tsv' | sort -n > /tmp/rel.tsv
-          mapfile -t rows < /tmp/rel.tsv
-          total=${#rows[@]}
-          echo "releases: $total (keep newest $KEEP)"
-          if [ "$total" -le "$KEEP" ]; then echo "nothing to prune"; exit 0; fi
-          for r in "${rows[@]:0:$((total-KEEP))}"; do
-            id=$(cut -f1 <<<"$r"); tag=$(cut -f2 <<<"$r")
-            echo "pruning $tag (id $id)"
-            gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/releases/$id"
-          done
-          echo "kept newest $KEEP of $total"
+            --jq '.[] | [.id, .tag_name] | @tsv' > /tmp/rel.tsv
+          grep -v $'\tglbc-' /tmp/rel.tsv | sort -n > /tmp/ver.tsv || true
+          grep    $'\tglbc-' /tmp/rel.tsv | sort -n > /tmp/cache.tsv || true
+          mapfile -t vrows < /tmp/ver.tsv
+          mapfile -t crows < /tmp/cache.tsv
+          vtotal=${#vrows[@]}; ctotal=${#crows[@]}
+          echo "releases: $vtotal version (keep newest $KEEP), $ctotal cache (keep newest $CKEEP)"
+          if [ "$vtotal" -gt "$KEEP" ]; then
+            for r in "${vrows[@]:0:$((vtotal-KEEP))}"; do
+              id=$(cut -f1 <<<"$r"); tag=$(cut -f2 <<<"$r")
+              echo "pruning version release $tag (id $id)"
+              gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/releases/$id"
+            done
+          fi
+          if [ "$ctotal" -gt "$CKEEP" ]; then
+            for r in "${crows[@]:0:$((ctotal-CKEEP))}"; do
+              id=$(cut -f1 <<<"$r"); tag=$(cut -f2 <<<"$r")
+              echo "pruning cache release $tag (id $id) + its tag"
+              gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/releases/$id"
+              gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/git/refs/tags/$tag" 2>/dev/null || true
+            done
+          fi
+          echo "kept newest $KEEP of $vtotal version releases + $CKEEP of $ctotal cache releases"
