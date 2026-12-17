@@ -7294,16 +7294,30 @@ function evalTrack(tr, time) {
       bounded ? tr.arcMinDeg : null, bounded ? tr.arcMaxDeg : null, tr.loopMode);
     const rad = th * DEG;
     pos = [tr.center[0] + tr.radiusX * Math.cos(rad), tr.center[1], tr.center[2] + tr.radiusZ * Math.sin(rad)];
+    /* W117: the bounded pingPong RETURN leg — angleAt reflects the sweep
+     * on odd k (max->min), so the travel direction flips and the tangent
+     * must flip with it (the same `returning` law every other type
+     * carries; the Help contract states it: "reversed on the pingPong
+     * return leg, same rule as path"). A free (unbounded) circle never
+     * reverses. */
+    let tdir = dir;
+    if (bounded && tr.loopMode === 'pingPong') {
+      const a0c = clamp(tr.startAngleDeg, tr.arcMinDeg, tr.arcMaxDeg);
+      const xw = (a0c + dir * (Math.abs(tr.speedDegS) || 0) * time) - tr.arcMinDeg;
+      const spanw = tr.arcMaxDeg - tr.arcMinDeg;
+      const uw = spanw > 0 ? xw / spanw : 0;
+      if ((((uw % 2) + 2) % 2) >= 1) tdir = -dir;
+    }
     if (tr.lookMode === 'center') lookAt = tr.center.slice();
     else if (tr.lookMode === 'point') lookAt = tr.lookAt.slice();
     else if (tr.lookMode === 'path' || tr.lookMode === 'lazy') {
       const tx = -tr.radiusX * Math.sin(rad), tz = tr.radiusZ * Math.cos(rad);
       const L = Math.hypot(tx, tz) || 1;
-      lookAt = add3(pos, [dir * tx / L, 0, dir * tz / L]);
+      lookAt = add3(pos, [tdir * tx / L, 0, tdir * tz / L]);
     } else if (tr.lookMode === 'normal') {
       const tx = -tr.radiusX * Math.sin(rad), tz = tr.radiusZ * Math.cos(rad);
       const L = Math.hypot(tx, tz) || 1;
-      lookAt = add3(pos, normalFromTangent([dir * tx / L, 0, dir * tz / L], tr.normalDirection === 'backward'));
+      lookAt = add3(pos, normalFromTangent([tdir * tx / L, 0, tdir * tz / L], tr.normalDirection === 'backward'));
     } else { yaw = tr.yawDeg; pitch = tr.pitchDeg; }
   } else if (tr.type === 'curve') {
     const lut = curveLUT(tr);
