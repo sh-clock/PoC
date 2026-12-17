@@ -10477,6 +10477,17 @@ function sh1xBgmVoicePv(data, ev, v) {
   if (rate <= 0)
     rate = Math.floor((44100 * sh1xJi(v, 'pitch', 0) + 0x800) / 4096) | 0;
   if (rate <= 0) return null;   /* the payload-less drop, sh1_bgm.c:634-651 */
+  /* W117: the SPU pitch register cap — the counter advance is
+   * step = min(pitch, 0x3FFF) (spu.cpp:1405; the C's v->pitch,
+   * sh1_bgm.c:498-502), so the HARDWARE playback rate tops out at
+   * 44100 * 0x3FFF / 4096 = 176389.23 Hz (~4.0x overspeed). The C's
+   * mix walks the capped pitch (ctr += pitch); the emitted sampleRate
+   * is provenance only. Cap the effective rate the same way (a
+   * hostile sampleRate/pitch above the cap plays at the cap, not the
+   * raw value). Normal corpus pitches (~0x1000 = 44100 Hz) are far
+   * below the cap and unaffected. */
+  const SPU_RATE_CAP = 44100 * 0x3FFF / 4096;   /* 176389.23 Hz */
+  if (rate > SPU_RATE_CAP) rate = SPU_RATE_CAP;
   /* w104 (D5, the C law): the toneVol rides the gain verbatim — the
    * C's `int toneVol = jint(vj, "toneVol", 127)` (sh1_bgm.c:619) with
    * no clamp; the old [0,127] clamp capped a hostile toneVol the C
