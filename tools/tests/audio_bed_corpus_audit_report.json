@@ -3,138 +3,33 @@
  "schema": "w114-au2-audio-bed-audit-1",
  "sections": {
   "bedGap": {
-   "gapRoomEntries": 40,
+   "gapRoomEntries": 0,
    "law": "SD_Call/Sd_SfxPlay of an AudioType_Ambient sfx with Sd_SfxStop / Sd_SfxAttributesUpdate / Sfx_WithFalloff* per-frame evidence (a looping ambient source) that is in neither the table's bed nor its event rows",
-   "overlays": {
-    "MAP1_S00": {
-     "missingSfx": [
-      {
-       "citations": [
-        "map1_s00.c:909",
-        "map1_s00.c:932",
-        "map1_s00.c:942"
-       ],
-       "evidence": [
-        "SD_Call",
-        "Sd_SfxStop",
-        "Sfx_WithFalloffAndPitchPlay"
-       ],
-       "rooms": [
-        "SC0000",
-        "SC0001",
-        "SC0002",
-        "SC0003",
-        "SC0100",
-        "SC0101",
-        "SC0103",
-        "SC0202",
-        "SC0203",
-        "SC0301",
-        "SC0302",
-        "SC0304",
-        "SCFCFE",
-        "SCFDFE",
-        "SCFEFE",
-        "SCFFFE",
-        "SCFFFF"
-       ],
-       "roomsWithoutIt": 17,
-       "sfx": "Sfx_Unk1430",
-       "sfxId": 1430
-      }
-     ],
-     "roomsInOverlay": 17
-    },
-    "MAP3_S04": {
-     "missingSfx": [
-      {
-       "citations": [
-        "map3_s04_2.c:381",
-        "map3_s04_2.c:454",
-        "map3_s04_2.c:466"
-       ],
-       "evidence": [
-        "SD_Call",
-        "Sd_SfxAttributesUpdate"
-       ],
-       "rooms": [
-        "HU0000",
-        "HU0002",
-        "HU0100",
-        "HU0101",
-        "HU0102",
-        "HU0200",
-        "HU0201",
-        "HU0202",
-        "HU0300",
-        "HU0301",
-        "HU0302"
-       ],
-       "roomsWithoutIt": 11,
-       "sfx": "Sfx_Unk1522",
-       "sfxId": 1522
-      }
-     ],
-     "roomsInOverlay": 11
-    },
-    "MAP3_S05": {
-     "missingSfx": [
-      {
-       "citations": [
-        "map3_s05.c:1025",
-        "map3_s05.c:1029",
-        "map3_s05.c:1033"
-       ],
-       "evidence": [
-        "SD_Call",
-        "Sd_SfxStop",
-        "Sfx_WithFalloffAndPitchPlay"
-       ],
-       "rooms": [
-        "HU00FC",
-        "HU00FD",
-        "HU00FE",
-        "HU00FF",
-        "HU01FD",
-        "HU01FE",
-        "HU01FF",
-        "HU02FD",
-        "HU02FE",
-        "HU02FF",
-        "HU03FD",
-        "HU03FE"
-       ],
-       "roomsWithoutIt": 12,
-       "sfx": "Sfx_Unk1503",
-       "sfxId": 1503
-      }
-     ],
-     "roomsInOverlay": 12
-    }
-   }
+   "overlays": {}
   },
   "byteExact": {
-   "law": "vh = 0xA20 + ps*0x200; addr = vh + sum(sizes[:vag])*8; len = sizes[vag]*8 (the engine's own size table at 0x820+ps*0x200)",
-   "sample": "SU0203.glb",
+   "law": "vh = 0xA20 + ps*0x200; addr = vh + sum(sizes[:vag])*8; len = sizes[vag]*8 (the engine's own size table at 0x820+ps*0x200); the W118 whole-bank law: vabBytes == the disc .VAB's first fileSize bytes (g_AudioData[task-160].fileSize)",
+   "sample": "SC0000.glb",
+   "vabBytesVsVabFile": "OK",
    "vagBytesVsVabFile": "OK"
   },
   "census": {
    "bedFormat": "dual law: vagBytes = raw 4-bit SPU-ADPCM blocks base64 (byte-exact game payload) + wav = decoded PCM16 mono WAV base64 + the replay metadata (sampleRate 44100*pitch/0x1000, adsr, loop, mode, pan, gain)",
-   "bedRows": 1,
-   "bedVoices": 1,
-   "glbs": 4,
-   "overlays": 4,
-   "withAudioBlock": 4,
-   "withBed": 1,
-   "withBgm": 4,
-   "withCutsceneBlocks": 1,
-   "withEventsRows": 0,
-   "withVabMeta": 4,
-   "withVabPayload": 0
+   "bedRows": 9,
+   "bedVoices": 10,
+   "glbs": 19,
+   "overlays": 12,
+   "withAudioBlock": 19,
+   "withBed": 8,
+   "withBgm": 19,
+   "withCutsceneBlocks": 10,
+   "withEventsRows": 6,
+   "withVabMeta": 19,
+   "withVabPayload": 19
   },
   "charaVoices": {
    "dataOnly": 0,
-   "glbs": 43,
+   "glbs": 38,
    "linesExtraInGLBs": [],
    "linesMissingFromGLBs": [],
    "note": "row 562 (Sfx_XaAudio562) rides data-only BY DESIGN \u2014 the ending-credits song (payloadNote in HERO.glb); wav44 is the player-consumed 44100 Hz zigzag form (cdrom.cpp:2192-2237), xaBytes the raw sound-group bytes (the vagBytes twin law)",
@@ -164,8 +59,8 @@
    "withPayload": 38
   },
   "law": {
-   "checked": 4,
-   "match": 4,
+   "checked": 19,
+   "match": 19,
    "mismatch": 0,
    "mismatchFields": {},
    "note": "the ripper follows the VAB file's OWN header ps (the bank law) for the bed payload extraction; the g_AudioData vagDataOffset divergence is informational (the game's own table vs the file header)",
