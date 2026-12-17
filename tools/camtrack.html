@@ -19099,10 +19099,23 @@ function zoneFlareDefaultInfo() {
   const tr = selTrack();
   if (!tr) return null;
   if (tr.fixCam != null && tr.fixCam >= 0) {
-    const list = (sh1xCams.fixedAngles || []).concat(sh1xCams.zoneCameras || []);
-    const c = list[tr.fixCam];
-    if (c && typeof c.lensFlareIdx === 'number')
-      return { src: 'fixCam', zone: c.zone, idx: c.lensFlareIdx | 0 };
+    /* W119 (the fixCam index-space audit): tr.fixCam is written by
+     * addGameCamTrack as the FILTERED, 32-capped index (gameCamList's
+     * _list — the engine's own camFixed space: the C parse skips invalid
+     * entries and caps at SH1X_MAX_FIXED_CAMS=32, sh1_scene.c:1561-1564,
+     * and camdat_resolve_fixcams reads camFixed[t->fixCam],
+     * sh1_camdat.c:861). The OLD raw concat list indexed a DIFFERENT
+     * space — any skipped entry (or the 32 cap) shifted it: the derived
+     * default reported the wrong zone/idx on hostile/hand-edited GLBs.
+     * The lensFlareIdx fold is the C's own parse law (sh1_scene.c:1601-
+     * 1603: <0 or >5 -> 0 — a FOLD, not a clamp). */
+    const gc = gameCamList();
+    const c = gc ? gc._list[tr.fixCam] : null;
+    if (c && typeof c.lensFlareIdx === 'number') {
+      let idx = c.lensFlareIdx | 0;
+      if (idx < 0 || idx > 5) idx = 0;
+      return { src: 'fixCam', zone: c.zone, idx };
+    }
   }
   const ev = evalTrack(tr, state.t);
   if (!ev || !ev.pos) return null;
