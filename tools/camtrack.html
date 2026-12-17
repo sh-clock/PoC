@@ -10540,9 +10540,22 @@ function sh1xBgmEvent(data, ev, tAbs) {
        * Voices of the SAME key-on take distinct slots (the every-tone
        * law, smf_snd.c:1250-1257) — the evSeq guard; the OLD JS gap
        * double-sounded a held note at every retrigger.               */
+      /* W117: the C's voice_alloc pass 1 re-keys ONE held (channel,note)
+       * slot per NEW voice (sh1_bgm.c:435-441 returns a single slot;
+       * the reprogrammed slot carries keyOnSeq, so the next voice of the
+       * same key-on takes the NEXT held slot). A retrigger of a held
+       * multi-tone key with FEWER new tones leaves the surplus held
+       * voices SOUNDING (the every-tone law, smf_snd.c:1250-1257). The
+       * old form stopped EVERY held voice of the key at the first new
+       * voice's iteration — cutting the surplus the engine keeps. The
+       * stop sets stopT = tAbs, so the entry no longer matches the
+       * stopT > tAbs test on the later voices' passes (one per voice,
+       * in key-on order). */
       for (const l of sh1xBgm.live) {
-        if (l.evSeq !== keyOnSeq && l.key === key && l.stopT > tAbs)
+        if (l.evSeq !== keyOnSeq && l.key === key && l.stopT > tAbs) {
           sh1xBgmStopAt(l, tAbs);
+          break;   /* ONE slot per new voice — the C's single-slot alloc */
+        }
       }
       /* the 24-voice cap (smf_io.c:14 smf_port[24]): a slot freed by
        * this time is reused; when all 24 ring the OLDEST-started is
