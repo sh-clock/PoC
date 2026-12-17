@@ -537,9 +537,9 @@ static void sh1_worldobj_mapdata_tick(Scene *sc) {
         /* AABB_BUFFER collect at the subject (the port:                 */
         /* sh1_mapdata.c:550-568). Logged on the count change.           */
         static int lastNearby = -1;
-        int near[16];
+        int nearTrig[16];
         int n = sh1x_collision_triggers_nearby(md, (int)posX, (int)posZ,
-                                               near, 16);
+                                               nearTrig, 16);
         if (n != lastNearby) {
             lastNearby = n;
             printf("[worldobj] collision triggers nearby: %d of %d "
@@ -547,15 +547,15 @@ static void sh1_worldobj_mapdata_tick(Scene *sc) {
                    n, md->nCollTriggers);
             if (n > 0) {
                 printf("[worldobj]   trigger idx:");
-                for (int q = 0; q < n; q++) printf(" %d", near[q]);
+                for (int q = 0; q < n; q++) printf(" %d", nearTrig[q]);
                 printf(" (x %d..%d z %d..%d h %.2f)\n",
-                       sh1x_ct_x(md->collTriggers[near[0]].raw),
-                       sh1x_ct_x(md->collTriggers[near[0]].raw) +
-                           sh1x_ct_size_x(md->collTriggers[near[0]].raw),
-                       sh1x_ct_z(md->collTriggers[near[0]].raw),
-                       sh1x_ct_z(md->collTriggers[near[0]].raw) +
-                           sh1x_ct_size_z(md->collTriggers[near[0]].raw),
-                       sh1x_ct_ceiling_m(md->collTriggers[near[0]].raw));
+                       sh1x_ct_x(md->collTriggers[nearTrig[0]].raw),
+                       sh1x_ct_x(md->collTriggers[nearTrig[0]].raw) +
+                           sh1x_ct_size_x(md->collTriggers[nearTrig[0]].raw),
+                       sh1x_ct_z(md->collTriggers[nearTrig[0]].raw),
+                       sh1x_ct_z(md->collTriggers[nearTrig[0]].raw) +
+                           sh1x_ct_size_z(md->collTriggers[nearTrig[0]].raw),
+                       sh1x_ct_ceiling_m(md->collTriggers[nearTrig[0]].raw));
             }
         }
     }
