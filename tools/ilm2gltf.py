@@ -83,6 +83,18 @@
 #   * Units/axes: engine Q8 units, y-down -> glTF meters via the
 #     project-wide map (x,-y,-z) * (1/256) (ipd2gltf SCALE).
 #
+# W118 THE NAMING LAW (the owner's directive, verbatim): "you must ensure
+# the glbs outputted by the scripts are named correctly according to decomp
+# (i.e DummyDoctor.glb is made up and should be named appropriately)".  A
+# chara GLB is named by its source .ILM file basename — the room-GLB law
+# (ER04FD.glb from ER04FD.IPD) applied to CHARA/.  CHARA_FILE_INFOS rows
+# sharing a modelFileIdx (chara_file_infos.c: DummyNurse+DummyDoctor ->
+# DUMMY.ILM, Cybil+EndingCybil -> SIBYL.ILM, Dahlia+EndingDahlia ->
+# DARIA.ILM, Kaufmann+EndingKaufmann -> KAU.ILM, MonsterIncubator+Incubator
+# -> MAR.ILM) emit ONE <ILM-stem>.glb with every sharer's content folded
+# in (its own ANM set in animations[] + aliasAnms, its voicelines, its
+# charaId row in charaIds); no made-up <CharaName>.glb exists.
+#
 # Usage:
 #   python3 tools/ilm2gltf.py --ilm input/chara/AR.ILM --tim input/chara/AR.TIM \
 #       --anm input/anim/AR.ANM --out glbs_chara/AR.glb --chara Alessa
@@ -795,13 +807,29 @@ def engine_to_gltf(v):
 # ---------------------------------------------------------------------------
 def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                model_idx=0, roster=None, voice_table=None,
-               decomp_root=DECOMP_ROOT):
+               decomp_root=DECOMP_ROOT, fold=None):
+    """Emit one chara GLB.  W118 THE NAMING LAW: the GLB is named by its
+    source .ILM basename (out_path is the CALLER's law — <STEM>.glb; the
+    room-GLB law's chara twin).  `fold` = the ALIAS chara rows that share
+    this .ILM in CHARA_FILE_INFOS (chara_file_infos.c): each entry
+    {name, info, anm_path} folds its own content into this one GLB —
+    its own ANM set (glTF animations[], namespaced "<ANM-STEM>_" + the
+    extras.chara.aliasAnms raw payload), its own XA voicelines (the
+    voices list, speakerEnum-filtered per alias), and its charaId row
+    (extras.chara.charaIds).  anm_path is None when the alias's animFile
+    IS the primary's (DUMMY.ANM/MAR.ANM class — no second payload) or
+    when its ANM is not staged under the rip (a loud metadata-only fold)."""
     if roster is None:
         roster = _roster_or_die(decomp_root)
     if chara_name not in roster:
         raise ValueError(f"unknown chara {chara_name!r} "
                          f"(roster: {sorted(roster)})")
     info = roster[chara_name]
+    fold = list(fold or [])
+    for fent in fold:
+        if fent["name"] not in roster:
+            raise ValueError(f"unknown fold alias {fent['name']!r} "
+                             f"(roster: {sorted(roster)})")
     ilm = IlmFile(open(ilm_path, "rb").read())
     anm_bytes = open(anm_path, "rb").read()
     anm = AnmFile(anm_bytes)
@@ -1176,6 +1204,56 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
         voice_table = load_voice_table()
     voices = chara_voices_for(stem, voice_table, chara_name)
 
+    # ---- W118: the FOLD — every shared-stem alias row's own content ----
+    # The owner's directive (verbatim): "you must ensure the glbs outputted
+    # by the scripts are named correctly according to decomp (i.e
+    # DummyDoctor.glb is made up and should be named appropriately)".  The
+    # LAW: a chara GLB is named by its source .ILM file basename — the
+    # room-GLB law (ER04FD.glb from ER04FD.IPD) applied to CHARA.  The
+    # decomp's CHARA_FILE_INFOS maps 44 e_CharaId rows onto (ANM, ILM,
+    # TIM) triples in which SEVERAL rows share ONE modelFileIdx:
+    #   chara_file_infos.c:25 DummyNurse  + :27 DummyDoctor  -> DUMMY.ILM
+    #   chara_file_infos.c:34 Cybil       + :35 EndingCybil  -> SIBYL.ILM
+    #   chara_file_infos.c:38 Dahlia      + :39 EndingDahlia -> DARIA.ILM
+    #   chara_file_infos.c:46 Kaufmann    + :47 EndingKaufmann -> KAU.ILM
+    #   chara_file_infos.c:31 MonsterIncubator + :44 Incubator -> MAR.ILM
+    # (the SBL/SBL2, DA/DA2, KAU/KAU2 animFileIdx pairs are the rows' OWN
+    # anims — map7_s03_3.c func_800E94F4 swaps EndingCybil's animFileIdx
+    # between SBL/SBL2 at runtime).  ONE <ILM-stem>.glb per stem: the
+    # primary (the e_CharaId-first row whose trio resolves) builds it; the
+    # aliases FOLD their content into it — their ANM sets (glTF
+    # animations[], the owner's law: ALL model-controlling animations in
+    # the DEDICATED field) + their raw anm payload (extras aliasAnms) +
+    # their XA voicelines (the voices list) + their charaId rows (the
+    # charaIds metadata, so players still resolve spawns by e_CharaId).
+    # NO made-up <CharaName>.glb is ever emitted.
+    folds = []          # the parsed fold: alias ANMs + the alias voices
+    alias_voices = {}
+    for fent in fold:
+        entry = dict(fent)
+        entry["anm"] = entry["anm_bytes"] = entry["kfr"] = entry["kfc"] = None
+        entry["anm_folded"] = False
+        if fent.get("anm_path"):
+            fb = open(fent["anm_path"], "rb").read()
+            fa = AnmFile(fb)
+            if fa.bone_count != anm.bone_count:
+                raise ValueError(
+                    f"fold alias {fent['name']!r} ANM "
+                    f"{os.path.basename(fent['anm_path'])} boneCount "
+                    f"{fa.bone_count} != the host {anm.bone_count} ("
+                    f"{os.path.basename(ilm_path)} rides one skeleton — "
+                    f"chara_file_infos.c's sharer rows share the ILM, a "
+                    f"bone-count split means a WRONG fold)")
+            entry["anm"] = fa
+            entry["anm_bytes"] = fb
+            entry["kfr"] = fa.keyframes_parsed(fb)
+            entry["kfc"] = parse_anm_keyframes(fa, fb)
+            entry["anm_folded"] = True
+        folds.append(entry)
+        alias_voices[fent["name"]] = chara_voices_for(
+            stem, voice_table, fent["name"])
+    voices += [v for fent in fold for v in alias_voices[fent["name"]]]
+
     # ---- SH1X extras (the universal container)
     extras = {
         "SH1X": {
@@ -1270,6 +1348,102 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                     # the per-channel twin + the Anim_BonesUpdate law
                     "keyframeChannels": keyframe_channels,
                 },
+                # W118 THE NAMING LAW's metadata: every e_CharaId row that
+                # rides this ILM (the fold's charaId map — the players'
+                # spawn resolver: Chara_Spawn casts e_CharaId, the GLB
+                # answers by charaIds.rows[]).  Present ONLY on the folded
+                # (shared-stem) GLBs; the 33 single-tenant stems carry one
+                # row and stay exactly as before.
+                **({"charaIds": {
+                    "law": ("the W118 naming law: a chara GLB is named by "
+                            "its source .ILM file basename (the room-GLB "
+                            "law's chara twin); CHARA_FILE_INFOS rows "
+                            "sharing a modelFileIdx emit ONE <ILM-stem>.glb "
+                            "— the e_CharaId-first row is the primary (name/"
+                            "charaFileInfo/anm), every later sharer an alias "
+                            "row here whose own ANM rides aliasAnms and "
+                            "whose voicelines ride the voices list"),
+                    "rows": ([{
+                        "name": chara_name, "charaId": info.get("charaId"),
+                        "enum": info.get("decompEnum"),
+                        "animFile": info.get("animFile"),
+                        "modelFile": info.get("modelFile"),
+                        "textureFile": info.get("textureFile"),
+                        "srcRow": info.get("srcRow"), "primary": True,
+                    }] + [{
+                        "name": fent["name"],
+                        "charaId": fent["info"].get("charaId"),
+                        "enum": fent["info"].get("decompEnum"),
+                        "animFile": fent["info"].get("animFile"),
+                        "modelFile": fent["info"].get("modelFile"),
+                        "textureFile": fent["info"].get("textureFile"),
+                        "srcRow": fent["info"].get("srcRow"),
+                        "primary": False,
+                        "anmIn": ("aliasAnms" if entry["anm_folded"]
+                                  else (None if fent.get("anm_missing")
+                                        else "anm")),
+                        **({"anmInNote": (
+                                "the alias row's animFileIdx IS the "
+                                "primary's ANM file (DUMMY.ANM for "
+                                "DummyDoctor, chara_file_infos.c:27; "
+                                "MAR.ANM for Incubator, :44) — the "
+                                "primary's anm block is its payload "
+                                "verbatim, no second copy")}
+                           if (not entry["anm_folded"]
+                               and not fent.get("anm_missing")) else {}),
+                        **({"anmMissing": fent["anm_missing"],
+                            "anmMissingLaw": (
+                                "the alias row's own ANIM/<animFile> is not "
+                                "staged under the rip — the charaId metadata "
+                                "folds (the roster row is the decomp table "
+                                "itself), the ANM payload does not (a loud "
+                                "SKIP, never a silent loss)")}
+                           if fent.get("anm_missing") else {}),
+                    } for fent, entry in zip(fold, folds)]),
+                }} if fold else {}),
+                # W118: the folded alias ANMs — the same shape as the
+                # primary "anm" block (the players' one reader, keyed by
+                # chara/charaId/enum), one entry per alias row whose
+                # animFileIdx is its OWN file (SBL2/DA2/KAU2; the DUMMY.ANM
+                # /MAR.ANM sharers read the primary's anm block).  Absent
+                # when no alias ANM folded (byte-stable DUMMY/MAR class).
+                **({"aliasAnms": [{
+                        "chara": fent["name"],
+                        "charaId": fent["info"].get("charaId"),
+                        "enum": fent["info"].get("decompEnum"),
+                        "charaFileInfo": fent["info"],
+                        "file": os.path.basename(entry["anm_path"]),
+                        "dataOffset": entry["anm"].data_offset,
+                        "rotationBoneCount": entry["anm"].rotation_bone_count,
+                        "translationBoneCount": entry["anm"].translation_bone_count,
+                        "keyframeDataSize": entry["anm"].keyframe_data_size,
+                        "boneCount": entry["anm"].bone_count,
+                        "activeBoneFlags":
+                            f"0x{entry['anm'].active_bone_flags:08X}",
+                        "fileSize": entry["anm"].file_size,
+                        "keyframeCount": entry["anm"].keyframe_count,
+                        "scaleLog2": entry["anm"].scale_log2,
+                        "rootYOffset": entry["anm"].root_y_offset,
+                        "bindPoses": entry["anm"].bind_poses,
+                        "kf0Translation": entry["anm"].kf0_translation,
+                        "bindWorldTranslationQ8": [
+                            [float(x) for x in t]
+                            for t in bind_world_translations(entry["anm"])],
+                        "anmRaw": _b64(entry["anm_bytes"]),
+                        "anmRawSize": len(entry["anm_bytes"]),
+                        "anmRawLaw": ("the byte-exact ANIM/<animFile> of the "
+                                       "FOLDED alias row (CHARA_FILE_INFOS' "
+                                       "animFileIdx — e.g. EndingCybil's "
+                                       "FILE_ANIM_SBL2_ANM, "
+                                       "chara_file_infos.c:35); the "
+                                       "engine's Fs_QueueStartReadAnm payload, "
+                                       "folded into the ILM-stem GLB by the "
+                                       "W118 naming law"),
+                        "keyframes": entry["kfr"],
+                        "keyframeChannels": entry["kfc"],
+                    } for fent, entry in zip(fold, folds)
+                      if entry["anm_folded"]]}
+                   if any(e["anm_folded"] for e in folds) else {}),
                 # W113: the GLB-ONLY law (the owner's directive) — the 38
                 # live HB_M slots + the HBM6_S4B/S4C/HBM7_SLS specials +
                 # the HB_WEP weapon files, RAW BYTES embedded in the chara
@@ -1319,6 +1493,22 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
     std_anims = _emit_standard_animations(b, anm, keyframe_channels,
                                           node_of_bone,
                                           os.path.basename(anm_path))
+    # W118: the FOLDED alias ANMs' standard animations[] — the owner's law
+    # applied to the fold: the host GLB carries EVERY chara row's anim set
+    # that rides its ILM (SIBYL.glb: the SBL set AND the SBL2 set; the
+    # clip names carry the alias ANM's own disc stem as the namespace —
+    # "SBL2_CybilAnim_Still_false" vs the primary's
+    # "CybilAnim_Still_false").  The same node_of_bone (one skeleton per
+    # ILM — the fold's bone-count gate above proved it).
+    alias_anims = {}
+    for fent, entry in zip(fold, folds):
+        if not entry["anm_folded"]:
+            continue
+        anm_fn = os.path.basename(entry["anm_path"])
+        prefix = anm_fn[:-4].upper() + "_"      # "SBL2_" — the disc stem
+        alias_anims[fent["name"]] = _emit_standard_animations(
+            b, entry["anm"], entry["kfc"], node_of_bone, anm_fn,
+            name_prefix=prefix)
     if chara_name == "Harry":
         extras["SH1X"]["chara"]["meshSwap"] = HARRY_MESH_SWAP
         _load_map_anm_embed()
@@ -1329,6 +1519,14 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
     b.json["scenes"][0]["extras"] = extras["SH1X"]
     total = b.write_glb(out_path)
     report["standardAnimations"] = std_anims
+    report["aliasAnimations"] = alias_anims
+    report["fold"] = [{"name": fent["name"],
+                       "charaId": fent["info"].get("charaId"),
+                       "animFile": fent["info"].get("animFile"),
+                       "anmFolded": entry["anm_folded"],
+                       "animations": alias_anims.get(fent["name"]),
+                       "voiceLines": len(alias_voices.get(fent["name"], []))}
+                      for fent, entry in zip(fold, folds)]
     report["mapAnimsEmbedded"] = (MAP_ANM_EMBED["count"]
                                   if MAP_ANM_EMBED else 0)
 
@@ -1395,7 +1593,7 @@ def _quat_from_conjugated(m9):
     return q  # [x, y, z, w]
 
 def _emit_standard_animations(b, anm, keyframe_channels, node_of_bone,
-                               anm_file):
+                               anm_file, name_prefix=""):
     """Emit every anim-info row of the chara's ANM as a standard glTF
     animations[] entry: per-bone translation+rotation channels sampled at
     the row's keyframes, times = (kf - kfStart)/rate (the engine's own
@@ -1403,7 +1601,11 @@ def _emit_standard_animations(b, anm, keyframe_channels, node_of_bone,
     sh1_anm.c:288-291). Rows without a kf range (pure blend/link rows)
     carry no samples of their own — they remain in extras.chara.anm. The
     raw bytes (anmRaw) stay the PoC's byte-exact payload; these entries
-    are the interop surface for every glTF-conformant player."""
+    are the interop surface for every glTF-conformant player.
+    W118: name_prefix namespaces a FOLDED alias ANM's clips ("<STEM>_") so
+    the host GLB's animations[] carries both sets without name collisions
+    (SBL's and SBL2's rows share the row names — CybilAnim_Still/false
+    rides both tables); the host-primary set keeps the unprefixed names."""
     _load_chara_anim_infos()
     entry = CHARA_ANIM_INFOS.get(anm_file) or {}
     def _rate(r):
@@ -1442,7 +1644,8 @@ def _emit_standard_animations(b, anm, keyframe_channels, node_of_bone,
         if ks < 0 or ke >= anm.keyframe_count:
             continue
         name = re.sub(r"[^A-Za-z0-9_.-]+", "_",
-                      row.get("name") or f"anim_{row.get('idx', emitted)}")
+                      name_prefix + (row.get("name")
+                                      or f"anim_{row.get('idx', emitted)}"))
         times = np.array([(kf - ks) / rate
                           for kf in range(ks, ke + 1)], dtype=np.float32)
         t_acc = b._accessor(times, 5126, "SCALAR", len(times),
@@ -1562,17 +1765,30 @@ def main():
     if args.all_chara:
         root = args.all_chara
         skips = []
-        # W110-C: the SHARED-STEM OUTPUT LAW.  Several chara rows ride the
-        # same disc model (SIBYL.ILM for Cybil AND EndingCybil, DARIA.ILM
-        # for Dahlia AND EndingDahlia, KAU.ILM for Kaufmann AND
-        # EndingKaufmann, MAR.ILM for MonsterIncubator AND Incubator —
-        # chara_file_infos.c:34-35/:38-39/:46-47/:31+44) while carrying
-        # DIFFERENT animFile rows (SBL/SBL2, DA/DA2, KAU/KAU2) and their
-        # own voicelines.  The e_CharaId-FIRST row claims the ILM-stem
-        # name (the DMS auto-actor probe law probes glbs_chara/<STEM>.glb);
-        # every later sharer emits its own <CharaName>.glb (its own ANM +
-        # its own extras) — one GLB per chara row, nothing overwritten.
-        claimed = {}
+        # W118: THE CHARA-GLB NAMING LAW (the owner's directive, verbatim:
+        # "you must ensure the glbs outputted by the scripts are named
+        # correctly according to decomp (i.e DummyDoctor.glb is made up
+        # and should be named appropriately)").  A chara GLB is named by
+        # its source .ILM file basename — the SAME law the room GLBs
+        # follow (ER04FD.glb from ER04FD.IPD, ipd2gltf's --input rip-root
+        # mode).  CHARA_FILE_INFOS maps 44 e_CharaId rows onto (ANM, ILM,
+        # TIM) triples in which five pairs SHARE one modelFileIdx
+        # (chara_file_infos.c): DummyNurse :25 + DummyDoctor :27 ->
+        # DUMMY.ILM, Cybil :34 + EndingCybil :35 -> SIBYL.ILM, Dahlia :38
+        # + EndingDahlia :39 -> DARIA.ILM, Kaufmann :46 + EndingKaufmann
+        # :47 -> KAU.ILM, MonsterIncubator :31 + Incubator :44 ->
+        # MAR.ILM.  The roster rows sharing an ILM emit exactly ONE
+        # <ILM-stem>.glb: the e_CharaId-first row with a resolving trio is
+        # the PRIMARY (its ILM/TIM/ANM build the GLB), every other sharer
+        # FOLDS INTO IT (emit_chara's fold=): its own ANM set (the glTF
+        # animations[] + the aliasAnms raw payload — SBL2/DA2/KAU2 are the
+        # sharers' own animFileIdx files), its own XA voicelines and its
+        # charaId row (the charaIds metadata — the players resolve spawns
+        # by e_CharaId through it).  NO made-up <CharaName>.glb is ever
+        # emitted — DummyDoctor.glb / EndingCybil.glb / EndingDahlia.glb /
+        # EndingKaufmann.glb / Incubator.glb are retired (the 43-GLB
+        # corpus becomes the 38 disc-true one).
+        trios = []       # (name, info, ilm_p, tim_p, anm_p) in charaId order
         for name, info in sorted(roster.items(), key=lambda kv: kv[1].get("charaId") or 0):
             # W115: the TIM-model row class.  The None placeholder (:9)
             # and Padlock (:53) rows carry FILE_1ST_2ZANKO80_TIM as their
@@ -1601,35 +1817,87 @@ def main():
             tim_p = None if no_value_tex else \
                 _find(root, info["textureFile"] or "")
             anm_p = _find(root, info["animFile"] or "")
-            if not (ilm_p and anm_p) or (tim_p is None and not no_value_tex):
+            if not ilm_p:
                 skips.append((name, info["modelFile"], info["textureFile"],
                               info["animFile"]))
                 continue
-            stem = os.path.basename(ilm_p)[:-4]
-            if stem in claimed:
-                out = os.path.join(args.outdir, name + ".glb")
-                share = ("shares the %s model with %s (the %s row) — its "
-                         "own ANM %s" % (info["modelFile"],
-                                          claimed[stem],
-                                          info["srcRow"].split()[-1],
-                                          info["animFile"]))
-            else:
-                out = os.path.join(args.outdir, stem + ".glb")
-                share = None
-                claimed[stem] = name
+            trios.append((name, info, ilm_p, tim_p, anm_p,
+                          bool(anm_p), tim_p is not None or no_value_tex))
+        # group the rows by their ILM stem (the shared-model sets)
+        groups = {}
+        for t in trios:
+            stem = os.path.basename(t[2])[:-4]
+            groups.setdefault(stem, []).append(t)
+        for stem, rows in sorted(
+                groups.items(),
+                key=lambda kv: kv[1][0][1].get("charaId") or 0):
+            # the PRIMARY: the e_CharaId-first row whose full trio
+            # resolves (charaId order is the roster's own — Cybil claims
+            # SIBYL.ILM before EndingCybil, MonsterIncubator claims
+            # MAR.ILM before Incubator, exactly the disc's load order)
+            primary = next((t for t in rows if t[5] and t[6]), None)
+            if primary is None:
+                for t in rows:
+                    skips.append((t[0], t[1]["modelFile"],
+                                  t[1]["textureFile"], t[1]["animFile"]))
+                continue
+            name, info, ilm_p, tim_p, anm_p = primary[:5]
+            fold = []
+            for t in rows:
+                if t is primary:
+                    continue
+                aname, ainfo = t[0], t[1]
+                # the same-model guard: the sharer rows share the ILM and
+                # (per chara_file_infos.c) the TIM too — a differing
+                # modelFile/textureFile is a roster bug, never a fold
+                if ((ainfo["modelFile"] or "").upper()
+                        != (info["modelFile"] or "").upper()
+                        or (ainfo["textureFile"] or "").upper()
+                        != (info["textureFile"] or "").upper()):
+                    raise ValueError(
+                        f"fold {aname} on {stem}: modelFile/textureFile "
+                        f"{ainfo['modelFile']}/{ainfo['textureFile']} != "
+                        f"the primary's {info['modelFile']}/"
+                        f"{info['textureFile']} (chara_file_infos.c's "
+                        f"sharer rows share both)")
+                same_anm = ((ainfo["animFile"] or "").upper()
+                            == (info["animFile"] or "").upper())
+                # t = (name, info, ilm_p, tim_p, anm_p, has_anm, has_tim):
+                # the alias's OWN ANM is t[4] (t[3] is its TIM — the
+                # identical trio layout caught by the full-rip run: the
+                # fold opened SIBYL.TIM as an ANM)
+                fent = {"name": aname, "info": ainfo,
+                        "anm_path": (None if same_anm else t[4]),
+                        "same_anm": same_anm}
+                if not same_anm and not t[4]:
+                    # the alias's OWN ANM is not staged under the rip:
+                    # the charaId row still folds (the metadata law), the
+                    # ANM payload is a LOUD skip — never a silent loss
+                    fent["anm_missing"] = True
+                    print(f"FOLD-SKIP {aname:16s} on {stem} (its own ANM "
+                          f"{ainfo['animFile']} is not staged under {root} "
+                          "— the charaId row folds, the ANM payload does "
+                          "not)")
+                fold.append(fent)
+            out = os.path.join(args.outdir, stem + ".glb")
             r = emit_chara(ilm_p, tim_p, anm_p, out, name, args.model_idx,
                            roster=roster, voice_table=vtable,
-                           decomp_root=args.decomp)
-            if share:
-                r["sharedStem"] = share
+                           decomp_root=args.decomp, fold=fold)
             made.append(r)
             nv = sum(1 for v in r.get("voices", []) if v.get("payload"))
-            print(f"{name:16s} {os.path.basename(out)}: {r['models']} models "
+            foldnote = "".join(
+                f"+{f2['name']}({f2['info']['animFile']}"
+                f"{', same ANM' if f2.get('same_anm') else ''}"
+                f"{', ANM MISSING' if f2.get('anm_missing') else ''})"
+                for f2 in fold)
+            print(f"{name:16s} {stem}.glb: {r['models']} models "
                   f"{r['bones']} bones {r['packs']} packs {r['vertices']} "
                   f"verts {r['indices']} idx variants={r['variants']} "
                   f"anmRaw={r.get('anmRawSize')}B kf={r.get('keyframes')} "
+                  f"anims={r.get('standardAnimations')}"
+                  f"+{r.get('aliasAnimations') or {}} "
                   f"voices={nv}/{len(r.get('voices', []))}"
-                  + (f"  [{share}]" if share else ""))
+                  + (f"  [fold: {foldnote}]" if fold else ""))
         for s in skips:
             note = ("the trio is not staged under the input dir — the rip "
                     "does not carry " + str(s[1]))

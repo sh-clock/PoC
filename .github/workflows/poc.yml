@@ -237,13 +237,16 @@ jobs:
   #   * out/glbs_all   — 493 room GLBs, tools/ipd2gltf.py rip-root mode
   #                       (--input game-rip --audio all), then the W114-R3
   #                       row-animations + W114-R2 DMS post-processors;
-  #   * out/glbs_chara — 43 chara GLBs, tools/ilm2gltf.py --all-chara;
+  #   * out/glbs_chara — 38 chara GLBs, tools/ilm2gltf.py --all-chara
+  #                       (the W118 naming law: a chara GLB is named by
+  #                       its source .ILM file basename — the room-GLB law's
+  #                       chara twin; the 5 shared-ILM alias rows fold in);
   #   * the one-click linux + win zips package from out/ via
   #     tools/package_release.sh GLB_FACTORY_OUT (their glbs_all/ +
   #     glbs_chara/ payload is the FRESH conversion — the old build-linux
   #     packaging of the tracked GLBs moved HERE so one asset name has ONE
   #     producer);
-  #   * W116 THE GLB TOOLCHAIN CACHE: the full 493+43 corpus is built
+  #   * W116 THE GLB TOOLCHAIN CACHE: the full 493+38 corpus is built
   #     ONLY when the toolchain fingerprint moves (the user law: "the glb
   #     factory is really long ... regenerate them only when the tools
   #     version increases"); a cache release glbc-<fp12> carries
@@ -461,14 +464,15 @@ jobs:
           cp game-rip/ANIM/HB*.ANM input/anim/
           ls input/anim/HB*.ANM | wc -l
 
-      - name: Convert the 43 chara GLBs (rip-root --all-chara)
+      - name: Convert the 38 chara GLBs (rip-root --all-chara, the W118 ILM-basename naming law)
         if: steps.fp.outputs.hit != '1'
         run: |
           # W115 regression gate FIRST: the full rip STAGES 1ST/2ZANKO80.TIM,
           # which the Padlock roster row (chara_file_infos.c:53 — its
           # animFileIdx AND modelFileIdx AND textureFileIdx are ALL that TIM)
           # would "resolve" as a trio — run #875 crashed there
-          # ("bad LM magic 0x10") after 43 good conversions.  The gate proves
+          # ("bad LM magic 0x10") after 43 good conversions (the
+          # pre-W118 43-GLB corpus).  The gate proves
           # the loud-SKIP law on a synthetic 1ST-only rip before the 20-min
           # conversion starts.
           python3 tools/tests/ilm_padlock_row_test.py
@@ -482,6 +486,11 @@ jobs:
           # so the full staged rip works standalone (locally proven: HERO +
           # AR + LISA byte-identical BIN chunks vs the tracked GLBs).
           python3 tools/ilm2gltf.py --all-chara game-rip --outdir out/glbs_chara
+          # W118: the output is the 38 ILM-stem GLBs — the shared-ILM rows
+          # (DummyDoctor/EndingCybil/EndingDahlia/EndingKaufmann/Incubator)
+          # FOLD into their hosts (DUMMY/SIBYL/DARIA/KAU/MAR: animations[]
+          # + aliasAnms + charaIds + the folded voicelines); no
+          # <CharaName>.glb alias file is emitted.
           echo "chara GLBs: $(ls out/glbs_chara/*.glb | wc -l)"
 
       - name: Post-process — the row animations + the DMS embeds into every room GLB
@@ -514,7 +523,7 @@ jobs:
           cd out && zip -qr "../dist/sh1-glbs-full-$FP.zip" glbs_all glbs_chara
           cd ..
           ls -la "dist/sh1-glbs-full-$FP.zip"
-          NOTES="GLB toolchain cache $FP — the 493 room + 43 chara corpus\n
+          NOTES="GLB toolchain cache $FP — the 493 room + 38 chara corpus\n
           built by this run's converters (fingerprint = the 6 producer\n
           scripts + tools/*.json tables + src/sh1_anm_map_infos.h + the\n
           pinned decomp ae9ba34 + the tracked input/ tree). Regenerated\n
@@ -556,7 +565,7 @@ jobs:
       - name: HARD VALIDATION — the factory gates
         run: |
           python3 - <<'PY'
-          import glob, json, struct, sys
+          import glob, json, os, struct, sys
           fail = []
           def chk(cond, msg):
               if not cond:
@@ -568,7 +577,23 @@ jobs:
           rooms = sorted(glob.glob('out/glbs_all/*.glb'))
           charas = sorted(glob.glob('out/glbs_chara/*.glb'))
           chk(len(rooms) == 493, f'room GLBs: {len(rooms)} != 493')
-          chk(len(charas) == 43, f'chara GLBs: {len(charas)} != 43')
+          # W118 THE CHARA-GLB NAMING LAW (the owner's directive,
+          # verbatim: "you must ensure the glbs outputted by the scripts
+          # are named correctly according to decomp (i.e DummyDoctor.glb
+          # is made up and should be named appropriately)").  A chara GLB
+          # is named by its source .ILM file basename - the corpus is the
+          # 38 ILM stems, NOT the pre-W118 43 (38 stems + 5 made-up
+          # <CharaName>.glb aliases: DummyDoctor/EndingCybil/
+          # EndingDahlia/EndingKaufmann/Incubator, all folded into
+          # DUMMY/SIBYL/DARIA/KAU/MAR per chara_file_infos.c's shared
+          # modelFileIdx rows).
+          chk(len(charas) == 38, f'chara GLBs: {len(charas)} != 38')
+          RETIRED = {'DummyDoctor.glb', 'EndingCybil.glb',
+                    'EndingDahlia.glb', 'EndingKaufmann.glb',
+                    'Incubator.glb'}
+          have = {os.path.basename(p) for p in charas}
+          chk(not (RETIRED & have),
+              f'retired alias GLBs present: {sorted(RETIRED & have)}')
           for p in rooms:
               j, _b = parse(p)
               e = j['scenes'][0]['extras'].get('SH1X', {})
@@ -580,6 +605,48 @@ jobs:
               ch = j['scenes'][0]['extras'].get('chara', {})
               chk('voices' in ch, f'{p}: chara.voices missing')
               chk('animations' in j, f'{p}: animations[] missing')
+          # W118: the FOLD gates - the five shared-ILM hosts must carry
+          # BOTH sharers' content (the alias's own ANM set rides
+          # animations[] under the "<ANM-STEM>_" namespace +
+          # extras.chara.aliasAnms.anmRaw; the shared-ANM hosts
+          # DUMMY/MAR ride the one anm payload; the charaIds rows
+          # resolve spawns by e_CharaId; the alias voicelines ride the
+          # voices list - SIBYL.glb = Cybil 4108 + EndingCybil 4753/4698).
+          FOLDS = {
+              'DUMMY': [('DummyNurse', 17), ('DummyDoctor', 19)],
+              'SIBYL': [('Cybil', 26), ('EndingCybil', 27)],
+              'DARIA': [('Dahlia', 30), ('EndingDahlia', 31)],
+              'KAU':   [('Kaufmann', 38), ('EndingKaufmann', 39)],
+              'MAR':   [('MonsterIncubator', 23), ('Incubator', 36)],
+          }
+          for stem, want_rows in FOLDS.items():
+              j, _b = parse('out/glbs_chara/%s.glb' % stem)
+              ch = j['scenes'][0]['extras']['chara']
+              got = [(r['name'], r['charaId'])
+                     for r in ch['charaIds']['rows']]
+              chk(got == want_rows, f'{stem}.glb charaIds {got} != {want_rows}')
+              anims = [a['name'] for a in j.get('animations', [])]
+              if stem in ('SIBYL', 'DARIA', 'KAU'):
+                  aa = ch.get('aliasAnms', [])
+                  chk(len(aa) == 1,
+                      f'{stem}.glb aliasAnms rows {len(aa)} != 1')
+                  pref = aa[0]['file'][:-4] + '_'
+                  n_alias = sum(1 for n in anims if n.startswith(pref))
+                  chk(n_alias > 0,
+                      f"{stem}.glb carries 0 '{pref}*' animations")
+              else:
+                  chk('aliasAnms' not in ch,
+                      f'{stem}.glb must not carry aliasAnms (shared ANM)')
+          j, _b = parse('out/glbs_chara/SIBYL.glb')
+          sp = [v.get('speaker')
+                for v in j['scenes'][0]['extras']['chara']['voices']]
+          chk(sp.count('EndingCybil') == 2 and sp.count('Cybil') == 1,
+              f'SIBYL.glb folded voices {sp}')
+          j, _b = parse('out/glbs_chara/MAR.glb')
+          sp = [v.get('speaker')
+                for v in j['scenes'][0]['extras']['chara']['voices']]
+          chk(sp.count('Incubator') == 2,
+              f'MAR.glb folded voices {sp}')
           # HERO mapAnims: the DISC-TRUE count is 55.  The OLD tracked
           # HERO.glb embeds 52 — its local ANIM staging carried a PHANTOM
           # HB_WEP54.ANM (a 145-byte CDN error-JSON blob, NOT a disc file)
@@ -602,7 +669,8 @@ jobs:
               sys.exit(1)
           print(f'FACTORY GATES PASS: {len(rooms)} room GLBs (SH1X.audio/cameras/env + '
                 f'animations all present), {len(charas)} chara GLBs (chara.voices + '
-                f'animations keys), HERO mapAnims=55')
+                f'animations keys; the W118 ILM-basename law - the 5 shared-stem '
+                f'folds verified), HERO mapAnims=55')
           PY
 
       - name: Row-animations regression gate (the W114-R3 test, factory output)

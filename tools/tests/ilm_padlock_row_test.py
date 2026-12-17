@@ -15,13 +15,20 @@
 #   P1 ROSTER LAW — load_chara_roster on the decomp: 44 rows; 'None'
 #      filtered; exactly 43 rows whose modelFile ends .ILM; the
 #      non-ILM rows are the None/Padlock placeholder class (modelFile
-#      '2ZANKO80.TIM').
+#      '2ZANKO80.TIM').  W118: those 43 ILM rows collapse onto exactly 38
+#      DISTINCT .ILM stems (the 5 shared-modelFileIdx pairs —
+#      chara_file_infos.c: DummyNurse+DummyDoctor->DUMMY, Cybil+
+#      EndingCybil->SIBYL, Dahlia+EndingDahlia->DARIA, Kaufmann+
+#      EndingKaufmann->KAU, MonsterIncubator+Incubator->MAR) — the
+#      naming law's own arithmetic.
 #   P2 THE CRASH REPRO — a synthetic rip carrying ONLY 1ST/2ZANKO80.TIM:
 #      --all-chara exits 0, prints the loud Padlock SKIP (the TIM wording),
 #      emits NO "bad LM magic"/Traceback, and produces 0 GLBs.  Pre-W115
 #      this run crashed with the exact CI traceback.
 #   P3 FULL-RIP LAW (optional, only when SH1_FULL_RIP points at a real
-#      staged rip): --all-chara emits exactly 43 GLBs + the Padlock skip.
+#      staged rip): --all-chara emits exactly 38 GLBs (the W118 ILM-
+#      basename naming law: one <ILM-stem>.glb per ILM; no alias
+#      <CharaName>.glb) + the Padlock skip.
 #
 # Usage: ilm_padlock_row_test.py [--decomp DIR] [--full-rip DIR]
 # Exit 0 = all gates pass; 1 = any failure (the failing gate is named).
@@ -72,6 +79,15 @@ def main():
         fails.append("P1 'None' row not filtered")
     if len(ilm_rows) != 43:
         fails.append(f"P1 ILM-model rows {len(ilm_rows)} != 43")
+    stems = {i["modelFile"][:-4].upper() for i in ilm_rows.values()}
+    if len(stems) != 38:
+        fails.append(f"P1 ILM-model rows collapse onto {len(stems)} distinct "
+                     f"stems != 38 (the W118 naming law's own arithmetic: "
+                     "43 rows - 5 shared-modelFileIdx pairs)")
+    else:
+        print(f"P1 PASS extra: the 43 ILM rows collapse onto 38 distinct "
+              f"stems (the W118 naming law) — "
+              f"{sorted(n for n, i in roster.items() if (i['modelFile'] or '').upper().endswith('.ILM') and sum(1 for j in roster.values() if (j['modelFile'] or '').upper() == (i['modelFile'] or '').upper()) > 1)}")
     if set(tim_rows) != {"Padlock"}:
         fails.append(f"P1 TIM-model rows {sorted(tim_rows)} != ['Padlock']")
     for n, i in roster.items():
@@ -111,7 +127,7 @@ def main():
     finally:
         shutil.rmtree(rip, ignore_errors=True)
 
-    # ---- P3 (optional): the full-rip 43-GLB law ----------------------------
+    # ---- P3 (optional): the full-rip 38-GLB naming law -----------------------
     if args.full_rip and os.path.isdir(args.full_rip):
         out = tempfile.mkdtemp(prefix="sh1_full_rip_out_")
         try:
@@ -120,11 +136,18 @@ def main():
                  "--all-chara", args.full_rip, "--outdir", out,
                  "--decomp", args.decomp],
                 capture_output=True, text=True)
-            n = len([f for f in os.listdir(out) if f.endswith(".glb")])
-            if r.returncode != 0 or n != 43 or "SKIP Padlock" not in r.stdout:
-                fails.append(f"P3 full rip: exit {r.returncode}, {n} GLBs (want 43)")
+            glbs = sorted(f for f in os.listdir(out) if f.endswith(".glb"))
+            n = len(glbs)
+            retired = {"DummyDoctor.glb", "EndingCybil.glb", "EndingDahlia.glb",
+                       "EndingKaufmann.glb", "Incubator.glb"}
+            if (r.returncode != 0 or n != 38 or "SKIP Padlock" not in r.stdout
+                    or retired & set(glbs)):
+                fails.append(f"P3 full rip: exit {r.returncode}, {n} GLBs "
+                             f"(want 38 — the W118 ILM-basename naming law; "
+                             f"retired aliases present: {sorted(retired & set(glbs))})")
             else:
-                print("P3 PASS: full rip -> 43 chara GLBs + the Padlock skip")
+                print("P3 PASS: full rip -> 38 ILM-stem chara GLBs (no alias "
+                      "<CharaName>.glb) + the Padlock skip")
         finally:
             shutil.rmtree(out, ignore_errors=True)
 

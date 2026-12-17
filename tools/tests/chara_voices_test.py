@@ -27,9 +27,17 @@ CHECKS (all must pass):
                       XA/35_26008 (file_table.USA.inc).
   3. CORPUS         — every staged glbs_chara/*.glb embeds anmRaw (the
                       ALL-animations law) + the verbatim charaFileInfo
-                      row; the roster coverage is 43/44 chara rows
-                      (Padlock — a 2ZANKO80.TIM placeholder row, not an
-                      ILM model — is the one honest skip).
+                      row; the corpus is the 38 ILM-stem GLBs of the W118
+                      naming law (a chara GLB is named by its source .ILM
+                      file basename) covering ALL 43 ILM-model rows (Padlock
+                      — a 2ZANKO80.TIM placeholder row, not an ILM model —
+                      is the one honest skip; the 5 shared-modelFileIdx
+                      alias rows ride their hosts' charaIds metadata:
+                      DummyNurse+DummyDoctor -> DUMMY, Cybil+EndingCybil ->
+                      SIBYL, Dahlia+EndingDahlia -> DARIA, Kaufmann+
+                      EndingKaufmann -> KAU, MonsterIncubator+Incubator ->
+                      MAR, chara_file_infos.c:25/:27/:34/:35/:38/:39/:46/:47/
+                      :31/:44).
   4. THE CUTSCENE   — the Lisa DEATH cutscene boots end-to-end on its
                       authored room (ER04FD — the NURSE2@MAP7_S01 row,
                       tools/cutscene_audio_table.json): the BLISA actor
@@ -270,9 +278,28 @@ ok(not bad_anm, f"every one of {len(glbs)} chara GLBs embeds anmRaw",
    "the ALL-animations law (the owner's own words)")
 ok(not bad_fi, "every GLB carries the verbatim CHARA_FILE_INFOS row",
    ("missing: " + ",".join(bad_fi)) if bad_fi else "")
+# W118 the naming law: a chara GLB is named by its source .ILM file
+# basename — the room-GLB law (ER04FD.glb from ER04FD.IPD) applied to
+# CHARA/.  The 43 ILM-model roster rows collapse onto exactly 38 distinct
+# stems (5 pairs share one modelFileIdx, chara_file_infos.c:25/:27/:34/
+# :35/:38/:39/:46/:47/:31/:44); every row rides the corpus through either
+# its own GLB (the 33 single-tenant stems) or its host's charaIds rows (the
+# 5 folds) — the coverage count below sums BOTH forms.
+rows_covered = 0
+for g in glbs:
+    jc = glb_json(os.path.join(REPO, "glbs_chara", g))
+    c = jc["scenes"][0].get("extras", {}).get("chara", {})
+    rows_covered += len(c.get("charaIds", {}).get("rows", [])) or 1
 roster_n = 44            # the e_CharaId rows (chara.h:69-125)
-ok(len(glbs) == roster_n - 1,
-   f"the corpus covers {len(glbs)}/{roster_n} chara rows",
+roster_ilm = roster_n - 1    # minus Padlock (row 45, the 2ZANKO80.TIM
+                             # placeholder — not an ILM model): 43 ILM rows
+ok(len(glbs) == 38,
+   f"the corpus is the 38 ILM-stem GLBs (the W118 naming law)",
+   f"got {len(glbs)}: {','.join(g[:-4] for g in glbs)}")
+ok(rows_covered == roster_ilm,
+   f"the {len(glbs)} GLBs cover all {roster_ilm} ILM-model chara rows "
+   f"({rows_covered} counted: 33 single-tenant GLBs + the 5 folds' "
+   f"charaIds rows)",
    "the one honest skip: Padlock — its row is a 2ZANKO80.TIM "
    "placeholder in all three fields (chara_file_infos.c row 45), "
    "not an ILM model")
