@@ -12736,3 +12736,79 @@ overstated her visibility; this record corrects it).
 
 ALL DIAG CODE REVERTED (the tree back to clean at the W115 record head; the probes' exact code quoted in this record for the
 re-add). No engine behavior changed by this addendum.
+
+## W116 — THE TOOLCHAIN CACHE + THE DISTORTION ROOT CAUSE + THE VOICELINE CORPUS + THE LISA-DEATH RESOLUTION (primary + a 14-agent fleet)
+
+THE SESSION'S LAWS (the owner, verbatim intent): "the glb factory is really long, can we precache these glbs and
+regenerate them only when the tools version increases? ... maybe the github actions makes a glb release per
+ipd2gltf (or any other tool version increase) release and uses that for cache, when ipd2gltf updates *then* the
+glb factory can spend 50 mins building" + "clean the repo of remaining historical artifacts (hardcoded glbs,
+assets, etc.)" + "While you are doing this do another audit through the codebase and find bugs relating to the
+current bugset and fix them."
+
+1. THE GLB TOOLCHAIN CACHE (W116, poc.yml): the toolchain FINGERPRINT = sha256 over the 6 producer scripts
+   (ipd2gltf, ilm2gltf, xa_adpcm, rowAnims embed, DMS embed, rip stager) + every tools/*.json table +
+   src/sh1_anm_map_infos.h + the pinned decomp ae9ba34 + the tracked input/ tree. CACHE HIT: the glbc-<fp>
+   release carries sh1-glbs-full-<fp>.zip (the twins' exact naming contract kept) -> download (~2 min) ->
+   the FULL validation + self-test battery against the cached bytes. CACHE MISS (a tool version increased):
+   the 54-min conversion + the cache release published (--latest=false, race-proof via --clobber). The
+   per-version releases STOP attaching the 957MB corpus zip (no more duplication); release-hygiene prunes
+   glbc-* separately (keep newest 2, tag deleted with the release). SEEDED: glbc-d136bf604cde (run
+   49973996916 green; v33.253 carries only source + one-clicks). The twins' factory feeds now PREFER glbc-
+   releases (wallpaper fetch_poc_glbs.sh + lively sh1-app.yml, both pushed).
+2. THE DISTORTION ROOT CAUSE (the owner's #1): tools/xa_adpcm.py chunk_base was 28 (SYNC 12 + header 4 +
+   '8 + 4') vs swanstation cd_xa.cpp DecodeADPCMSector's 24 (SYNC 12 + header 4 + subheader 4 + repeat 4) —
+   EVERY sound group parsed 4 bytes past its true base: every block header/word wrong = the 'heavily
+   distorted voicelines'. Plus the nibble sign law: (nibble<<12)&0xFFFF then int16 sign-extend then >>shift
+   (swanstation: (int16_t)(uint16_t)(nibble<<12)) >> shift). Primary-verified verbatim vs the swanstation
+   source lines; decode proof: BLISA 4662 peak 28949 (no clipping), RMS 3038, 7575 zero-crossings/s.
+3. THE MISSING VOICELINES (the owner's #2): +20 map2_s01 dialog lines (g_Cutscene_MapMsgAudioCmds,
+   map2_s01_2.c:171, gSDXATable rows 57-85, XA/10_04432) — DARIA 14 + HERO +7; every DARIA row field-exact
+   vs the decomp gSDXATable (primary-verified row-by-row). chara_voice_table = 38 rows / 37 payloads;
+   SH1_AUDIO_MAX_XA 32->64. Verified: DARIA 14/14, HERO 12, BLISA 2/2 payloads embed; the NURSE2 E2E A/B
+   delta == the 4662 line itself (peak 18997).
+4. THE DMS AT-SKEWS (the W115 REMAINS, dead-agent work completed + verified by DMSv_Agent_h2): the
+   Event_WaitTimer law (events_util.c:88-95 accumulates g_DeltaTimeRaw SECONDS while the timer advances at
+   10 rows/s; the old rows read the 0.3s wait as 0.3 rows): NURSE2 4662 101.3->104.0 (primary re-derived
+   from the decomp case 9/10 + the engine's own fire line), CAFE 4108 159.5->159.0, ENDAA 4708 69->68,
+   LAST3 4702 281->313, LAST4 4692 25->24, LAST4 4753 976->975 (adjacent fix). 116/116 k_dmsTabRows rate
+   rows verified vs the decomp switch cases; the LAST5 re-attribution verified (timer=69 written by
+   func_800E7380 case 0, map7_s03_3.c:7102/7104). dms_crosscheck + cutscene_mode_test PASS.
+5. THE BLISA ZERO-PIXEL (the owner's named Lisa-death test): RESOLVED — the W115-B 0-pixel bug rode the
+   STALE tracked corpus; with the factory-fresh conversion she renders 8222 px (11.5% of frame, full-height
+   silhouette) at t=20 and 8335 at t=60 (A/B render diff, primary-measured). The W115-B-mandated render
+   A/B gate now rides the NURSE2 battery (chara_voices_test.py 4b). Cull audit: 269/474 quads pass (43%
+   backface — healthy), buckets 157/158 sane.
+6. THE R2 GTE AUDIT (oracle-compiled vs the ACTUAL swanstation gte.cpp): all four laws VERBATIM (UNR
+   saturation incl. the 20000h quirk pair, the IR-window s16 clamp, the SAR/floor >>12/>>16 law, the
+   PushSXY [-1024,1023]/PushSZ [0,0xFFFF] windows): 589,824 UNR cases + 400,000 RTPS fuzz — 0 mismatches.
+7. THE R3/R4 RENDERER AUDITS: fog G4-over-STP, the 1024x512 drawing-area limits, 480i (SH1 rooms are 240p
+   progressive — 480i is UI/FMV-only, evidence-cited), the CLUT/4-8bpp/texture-window pipeline, the
+   billboard anchor-depth OT bucketing + the particle blitters' GPU semantics: ALL ALREADY FAITHFUL (the
+   w77-w104 waves had landed them); gates re-run green.
+8. THE AMBIENT SWEEP (258-room gaps -> 3 proven-intentional): audio_bed_table regenerated with the one
+   true looping bed (Sfx_Unk1361, THRF905/906, map0_s00_2.c:116) + 23 cutscene one-shots + 22 event rows;
+   every row cites its decomp line; the 3 remainders are dual-served-room tagging artifacts (documented).
+9. THE CAMERA AUDIT (591 fixed angles re-derived in fixed point): eye worst dev 0.54mm, watch worst 8.14mm
+   (the documented LUT-vs-float class); audit_camera_verbatim PASS; the vcam far-watch expectation now
+   carries the LIM_UP law (settled far-watch y = -1.0 exact, engine -0.9978); the t7_*.json SU0203
+   copy-paste cameras re-camerad to THRF9FD's own zone-53 (euler -61.875/0, fov 53.1301). vcam 3/3 PASS.
+10. CAMTRACK (CT_Agent_n3): chara.voices read + play (the XA-ADPCM JS port verbatim from cd_xa.cpp + the
+    zigzag resampler + the inline-samplers GLB loader normalization — the corpus's 537 animations carry
+    inline samplers that broke every GLTFLoader chara load); 27/27 audit PASS; the volume law exact.
+11. THE REPO CLEANUP: Tier A purged (17 zero-ref dead-fixture tools — their glbs_v33/w94evidence fixtures
+    were deleted by W115); 8 orphan tags deleted (PoC v33.245-250, wallpaper v10.12, lively v2.2.1.0 — all
+    release-less). The CLN_Agent_m2's full Tier B/D list rides the WORKLOG for the next wave.
+12. THE LIVELY TWIN's W115 AUDIO CARRY (L_Agent_f3): byte-copied sh1_audio.c + sh1_bgm.c + the
+    sh1_main_glb_dir() graft + the 18/18 voice corpus (7 speaker chara GLBs staged) + 2.zip repacked;
+    sh1_audio_carry_test.py 31/31. BLOCKED: the lively repo's pre-receive hook DECLINES every push (even
+    an empty-commit probe to a fresh branch — the same PAT pushes PoC fine), so the carry is committed
+    locally (390b245) + preserved as scripts/lively-w116-audio-carry.bundle — the owner should check the
+    lively repo's server-side hook / protection (it began declining between 05:00 and 06:20 UTC).
+
+GATES AT THE FINAL HEAD (c9c42c8): make -B 0 errors; dms_crosscheck PASS; cutscene_mode ALL PASS; NURSE2
+E2E: bind invariant 0m + 4662 fires at t=104.0 + the A/B audio delta exact; vcam 3/3; chara_voices_test
+sections 1-3 + 4/4b PASS (the matrix's non-local rooms need the release zip). CI: run 49973996916 green
+(the cache seeded; the corpus dedup law landed). REMAINS: the state-machine voicelines (7 sites — need the
+state-machine playback port), the 4658 credits-song payload, the download/w106evidence generator input
+sync, the CLN Tier B/D, the wallpaper twin's sh1_bgm.c pre-W2-D drift, both twins' W112-H/W114 pairs.
