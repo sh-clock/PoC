@@ -1440,7 +1440,13 @@ def _emit_standard_animations(b, anm, keyframe_channels, node_of_bone,
                 and rt and rt > 0
                 and isinstance(r.get("kfStart"), (int, float))
                 and isinstance(r.get("kfEnd"), (int, float))
-                and r["kfEnd"] > r["kfStart"]):
+                and r["kfEnd"] >= r["kfStart"]):  # W115: a SINGLE-keyframe
+            # row (kfEnd == kfStart) is a real engine hold-status row — a
+            # 1-sample glTF clip (the static pose), legal in the format and
+            # required by the owner's law that EVERY chara's animations[]
+            # carries its rows (DUMMY.ANM is the 1-kf stub: its whole-file
+            # clip [0..0] is exactly this class).  kfEnd < kfStart never
+            # occurs in the decoded tables.
             r = dict(r); r["rate"] = rt
             rows.append(r)
     if not rows:
