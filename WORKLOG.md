@@ -12830,3 +12830,72 @@ FLEET (7+3 agents; several died at the context deadline mid-flight — their par
 GATES AT THE FINAL HEAD (be081aa, CI run #903 building): make 0 errors; cutscene_mode ALL PASS; chara_voices sections 1-4b PASS (the light-window section 6 = the known 21-driver REMAINS; the firing-matrix rooms need the CI corpus — locally only 4 rooms staged); weather 25/25; envfx 29/29; camdat 7/7; dms_timer ALL PASS; passthrough PASS; mapevent PASS; padlock PASS; audio_bed_corpus 0 problems; the NURSE2 A/B + the VLM photos (Lisa visible at t=8; the street shot's fog/snow/hedge coherent).
 
 REMAINS: the wallpaper's full W117 twin carry (9 TUs + sh1_worldobj.c + the sh1_main.c seam); the rip-side collision-trigger ct emission; the 21 LIGH drivers' own windows; the firing-matrix rooms' CI run; the camtrack twin; the state-machine voicelines' runtime E2E beyond the data gates; the 115 anim-status rows (upstream-blocked).
+
+## SESSION W118 RECORD (2026-12-17) — THE PR WAVE + THE NAMING/SPEC/AUDIO LAWS (the owner's "none fixed" message answered at root)
+
+THE OWNER'S REPORT: "None of the issues are fixed. All issues still stand." + the directives: the GLB naming law
+(DummyDoctor.glb "is made up"), standard-viewer loadability, ALL animations in the glTF `animations` field,
+the voicelines embedded + the Lisa-death test, the full audio stack (ambient during ipd conversion, PS1-closest
+format), the missed decomp additions, PR review/merge.
+
+WAVE 1 — THE PR TRIAGE (3 parallel review agents; every verdict re-verified by the primary before acting):
+- PoC #444-#463 (19): MERGED 17 (#444-#461) — merged locally in order (the mapmsg trio #450->#449->#451 composed
+  by the primary: rolloutDonePrev head-latch + the ==Q12(0) gate), pushed as ONE batch (one CI run). CLOSED 3 with
+  evidence: #447 INVALID (the acid same-call advance already equals the tick-lag verdict — an extra advance would
+  run RNG the engine never runs), #462 INVALID (the competing w117s/nurse2-noclamp implementation; the be081aa
+  k_dmsTabLawFiles overlay IS the landed law — re-run dms_timer_law_test ALL PASS), #463 closed (record content
+  superseded by this W118 record).
+- lively #55 REJECTED->REPAIRED->MERGED: the twins' sh1_dms.c+sh1_dms_dr_tab.h were byte-copies of the ABANDONED
+  side branch b15495d (NOT PoC main) — the NURSE2 P0 would have stayed live on the twin. TwinFixL replaced them
+  with the PoC-main law + sh1_anm.c (the link dependency) + the verbatim comment fixes; LivelyCarry then carried
+  the remaining 16 TUs + sh1_worldobj.c: FINAL PARITY 57 byte-equal + 2 seam-only of 59 TUs vs e42133f, the twin
+  build md5 == the PoC build. MERGED.
+- wallpaper #117 (same side-branch disease) REPAIRED (23 TUs + sh1_worldobj.c re-carried; billboard false-alarm
+  resolved) -> MERGED; #118 (the Java BGM fade law Q7 1/32@60Hz) MERGED; #119 (changelog) REPAIRED (internal-note
+  leaks + the off-by-one release grouping) -> MERGED; #120 (DARIA/HERO staging) MERGED. 0 open PRs on all repos
+  at the wave's end.
+
+WAVE 2 — THE DECOMP ADDITIONS CENSUS (Census agent, live-verified at HEAD): 19 IMPLEMENTED / 2 PARTIAL / 0
+MISSING of the owner's 21-item list. The 2 partials: the camera representative spot/facing policy (exact live
+--vcam exists; the derived residuals documented) + DMS/ANIM (the 115 anim-status rows upstream-blocked). FINDINGS:
+the W117 "rip-side ct emission" REMAINS was a mis-cite (the decomp's collision_triggers.h is EMPTY; the PoC's
+973 ct rows match row-for-row); vcam_convergence.py's far-watch LIM_UP hardcodes y=-1.0 (a test bug false-failing
+DRU0100 z5); the e2e fog_poc fixture was pre-W117.
+
+WAVE 3 — THE GLB NAMING LAW (PR #464 MERGED): a chara GLB is named by its source .ILM basename (the room-GLB
+law applied to CHARA/; the disc's own 4-6 letter codes). The 5 made-up alias GLBs (DummyDoctor/EndingCybil/
+EndingDahlia/EndingKaufmann/Incubator — decomp enum long-names that exist nowhere on the disc) FOLD into DUMMY/
+SIBYL/DARIA/KAU/MAR: each fold carries the alias's own ANM set as standard glTF animations[] (namespaced
+<ANM-STEM>_, e.g. SIBYL: 33 SBL + 30 SBL2_ clips), the raw anm payload (extras.chara.aliasAnms, byte-exact), its
+XA voicelines (extras.chara.voices), and its charaId rows (extras.chara.charaIds: 17+19, 26+27, 30+31, 38+39,
+23+36). Corpus: 43 -> 38 chara GLBs. VERIFIED by the primary: the SIBYL fold build (63 anims, the fold metadata,
+byte-stable md5s) + ilm_padlock_row_test P1/P3 PASS.
+
+WAVE 4 — THE SPEC/AUDIO LAWS (PR #465 MERGED, both authored on the dead agents' verified partials + the primary's
+completion):
+- THE glTF ANIMATIONS SPEC LAW: the emitted animations violated glTF 2.0 5.23 (channel.sampler was an INLINE
+  OBJECT; the required samplers[] array MISSING) — three.js GLTFLoader rejected EVERY animation-bearing GLB (the
+  owner's "viewable through a standard gltf viewer without modification" broken). Fixed both writers
+  (ilm2gltf.py + glb_rowanims_embed.py): samplers ride the animation's own samplers[]; channel.sampler is the
+  INTEGER index; identical triples dedup. VERIFIED: three.js loads SIBYL (63 anims/10 skins, 75 ms) + the room
+  APU0000 (2 anims/154 meshes); rowanims_test PASS (fresh conversions; the old staged e2e rooms were pre-anim
+  artifacts — the LAST3/LAST4/ENDAA chara_voices failures were STALE-ROOM artifacts, not code bugs).
+- THE RAW VAB PAYLOAD: the room GLB's SH1X vab block carries vabBytes — the byte-exact .VAB bank (pVAB magic,
+  the size-table closure law smf_snd.c:1428-33). The player (sh1_audio.c) retains the embed as the SFX bank of
+  record (the anmRaw precedent's audio twin; FOGPOC_VABDUMP=1: ER04FD boots MAP701.VAB 207024 B from the GLB,
+  closure OK) — every map SFX resolves from the GLB alone ("some sound effects are missing" closes).
+- THE 3-OVERLAY AMBIENT BED SWEEP: the 40 room-level gaps (MAP1_S00/1430 boiler-hum, MAP3_S04/1522 headache,
+  MAP3_S05/1503) emitted with the verbatim decomp guards (gen_audio_table.py W118 cross-tag resolution).
+- GATES: chara_voices_test ALL PASS (sections 1-6: the BLISA anmRaw byte-exact, the 4662 Lisa line at 104.0,
+  LAST3 4702@281, LAST4 4692@25, ENDAA 4708@69, the LIGH windows); audio_bed_corpus_audit 0 problems (38/38
+  voicelines, vabBytes+vagBytes byte-exact); dms_timer_law ALL PASS; weather 25/25; envfx 29/29.
+
+THE FACTORY: the toolchain fingerprint moved twice (#464, #465) — v33.259 rebuilt the corpus under the naming
+law; v33.260 (in flight) rebuilds it with the naming + spec + VAB + bed laws (the final 493+38 corpus).
+
+REMAINS: the wallpaper/lively naming-branch asset refresh (the branches are LOCAL: wallpaper w118/naming-law
+5ab5c86 + lively ed7e70e7/6cbf4437 — their staged GLBs predate the spec law; rebuild them from the v33.260
+factory release, then push + PR); the camtrack audio-law twin (the JS BGM/loop laws landed via #454-#457; the
+voices surface rides the next carry); the state-machine voicelines' runtime E2E beyond the data gates; the 115
+anim-status rows (upstream-blocked); the vcam_convergence LIM_UP test fix; the XA cold-boot 83/128 nuance; HB_M*
+embedding completeness beyond the staged set; the wallpaper 9-GLB staging decision (+45.5MB).
