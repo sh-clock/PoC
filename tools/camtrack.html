@@ -16553,7 +16553,16 @@ function sh1xDrWaveFromExtras(wr) {
     const bytes = sh1xB64Bytes(wr.pixels);
     if (!bytes || bytes.length !== 4096) return null;
     const clut = wr.clut;
-    if (!Array.isArray(clut) || clut.length < 2 || !Array.isArray(clut[0])) return null;
+    /* W119 (the hostile-input audit): BOTH rows must be arrays — the C
+     * twin's parse (sh1_scene.c:1476-1483) jat()s each row and skips a
+     * non-array (the compiled-in default stands); the JS consumer indexes
+     * clut[1] at :16241, so an unvalidated null row 1 threw TypeError on
+     * EVERY in-zone frame (the per-frame hook at :4419 aborts syncAndDraw
+     * before the RT render — a persistent pipeline kill). The whole
+     * payload rejects -> sh1xDrWaveDefault(), the file's own hostile
+     * rule (w64-s2/W86-d/G8-F4). */
+    if (!Array.isArray(clut) || clut.length < 2 ||
+        !Array.isArray(clut[0]) || !Array.isArray(clut[1])) return null;
     const idx = new Uint8Array(128 * 64);      /* one palette index per texel */
     for (let v = 0; v < 64; v++)
       for (let u = 0; u < 128; u++) {
