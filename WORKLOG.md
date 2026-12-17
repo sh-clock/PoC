@@ -12706,3 +12706,33 @@ carry (the same W115 wallpaper treatment — sh1_audio.c + sh1_main_glb_dir() + 
 rip-side events[] 'at' skews (5 rows); the 258-room ambient bed sweep; the 7 registered-only voicelines (phone/UFO/ghost
 state machines); the wallpaper twin's W112 drift audit; camtrack's chara.voices read; the twins' factory-feed refresh
 (the first sh1-glbs-full zip lands with run #878's release; the next twin builds pull it).
+
+## W115-B — THE BLISA ZERO-PIXEL DIAGNOSIS (primary; the BLISAVis_Agent died mid-flight — its instrumentation salvaged + re-driven by the primary)
+
+The BLISAVis_Agent died at 01:33 without returning (its last write; no live process). Its instrumentation (env-gated, marked
+"revert before handoff") was salvaged and re-driven by the primary — with ONE fix the agent never got to make: its render probes
+matched strstr(it->name, "BLISA") — WRONG for the merged chara items (named 'BLISA_mesh' via the F1b merge — actually that one
+DOES match; the initial confusion was the [items] census showing the room items 'NULL_BAC_m0' first). THE EVIDENCE (all t=20,
+ER04FD + BLISA.glb, FOGPOC probes):
+
+1. SHE RASTERIZES: BLISA_ONLY render (her quads alone + the background) vs the no-BLISA.glb background: 1267 pixels changed
+   >8, bbox x158-188 / y55-165 (a narrow ~30px-wide sliver of a 1.64m body that should span ~60-80px at her 4.9m depth).
+2. THE COLLAPSE (FOGPOC_BLISA_TRACE per-quad): her quads sit z=4.83..4.98m from the camera; the NOT-culled quads bunch in a
+   ~31x10px cluster (x158-189, y94-104) — the whole body's screen extent collapses to a horizontal band; MOST quads are
+   culled bad=1 -> bucket=-1 (never OT-bucketed, never rastered). The room then overdraws the surviving sliver to ~0 visible
+   pixels (the W114-AU1 full-render A/B: 0.00% at t>=8).
+3. THE TRS IS CORRECT: the [skin] probe — posQ12=(767600,0,-436848) -> GLB world (187.402, 0, -106.652), exactly beside the
+   DMS origin (183.30, 0, -106.60); anm frozen at kf=94 (the DMS hold range). The placement is NOT the bug.
+4. THE t=6 vs t=20 DELTA: at t=6 she renders at 22.9% of pixels (A/B) — the collapse begins t~7.2-8 (the decaying footprint
+   21.6% -> 5.9% -> 0%) — the SAME window as the DMS's BLS hold + the camera's approach.
+
+THE W116 TARGET (bounded): find why the skinned verts collapse to a ~10px band + why most quads go bad=1 as the camera closes
+to ~5m — the per-quad 'bad' computation (the nclip/backface cull at close range — the no-near-clip stretch class? the
+degenerate-quad cull?) + the vertical collapse (the skin write's Q8 quantization at close range? the GTE RTPS saturation?).
+The probes live in this session's git stash of the tree (reverted post-diagnosis); re-add per the trace code quoted in this
+record. The A/B-render gate (with/without BLISA.glb, diff the PNGs) must ride every future NURSE2 battery — it is cheap and
+catches exactly this class (W114-AU1's "character visible at t=20" verdict was HARRY, not BLISA — the prior verification
+overstated her visibility; this record corrects it).
+
+ALL DIAG CODE REVERTED (the tree back to clean at the W115 record head; the probes' exact code quoted in this record for the
+re-add). No engine behavior changed by this addendum.
