@@ -37,7 +37,7 @@ CHECKS (all must pass):
                       playing FROM THE GLB's embedded ANM, the bind
                       invariant PASS, and THE VOICELINE firing at the
                       cutscene time the engine plays it (the 4662 row at
-                      DMS t=101.3).  The dump is measured (peak/rms) and
+                      DMS t=104.0).  The dump is measured (peak/rms) and
                       the voiceline's own presence is PROVEN by the A/B
                       delta: the boot WITH the BLISA GLB minus the boot
                       WITHOUT it is silent everywhere except one
@@ -54,7 +54,7 @@ CHECKS (all must pass):
                       own DMS row when its cutscene boots: CAFE 4108@159.5
                       (map0_s01_events.c:305), KITCHEN1 4731@96 (map7_s02_
                       2.c:1554), NURSE1 4664@97 (map7_s01_2.c:326 + the
-                      map7_s02_2.c:460 twin), NURSE2 4662@101.3 (map7_s01_
+                      map7_s02_2.c:460 twin), NURSE2 4662@104.0 (map7_s01_
                       2.c:484 + the :619 twin), LAST12 4696@207, LAST3
                       4702@281, LAST4 4692@25, LAST5 4698@69, ENDAA
                       4708@69.  The five finale sites (LAST12/LAST3/LAST5/
@@ -114,7 +114,7 @@ DECOMP = os.environ.get(
 BLISA = os.path.join(REPO, "glbs_chara", "BLISA.glb")
 BLS_ANM = os.path.join(REPO, "input", "anim", "BLS.ANM")
 ROOM = os.path.join(REPO, "glbs_all", "ER04FD.glb")  # NURSE2's authored room
-DUMP_SEC = 115.0            # past the fire (DMS t=101.3) + the line end
+DUMP_SEC = 115.0            # past the fire (DMS t=104.0) + the line end
 SPEAK_LINE = 9.23           # 4662's own duration (s)
 
 fails = 0
@@ -300,7 +300,13 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
              "the chara animation plays FROM THE GLB's embedded ANM"),
             ("bind invariant max |dev| 0 m over 1004 verts (PASS)",
              "the GLB-alone skin binding invariant"),
-            ("cutscene XA sfxId 4662 fires at t=101.3",
+            # W116: 104.0 = the decomp-true fire time (case 9's
+            # Event_WaitTimer(Q12(0.3f)) accumulates SECONDS while
+            # Event_CutsceneTimerAdvance keeps advancing at 10 rows/s —
+            # 101 floor + 0.3s*10 = 3 rows -> the case-10 fire at 104;
+            # events_util.c:88-95; the old 101.3 mis-read the wait as
+            # 0.3 rows).
+            ("cutscene XA sfxId 4662 fires at t=104.0",
              "THE VOICELINE fires at the engine's own cutscene time"),
             ("chara voiceline registered from glbs_chara/BLISA.glb: "
              "sfxId 4662",
@@ -325,7 +331,7 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
         os.rename(BLISA, off)
         rcB, logB = boot(wavB)
         ok(rcB == 0, "the no-BLISA control boot (rc=0)")
-        ok("fires at t=101.3" not in logB
+        ok("fires at t=104.0" not in logB
            and "no chara-GLB voice payload staged" in logB,
            "the control boot's row is data-only (nothing fires)")
         B = pcm_of(wavB)
@@ -384,6 +390,42 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
             os.rename(off, BLISA)
     ok(os.path.isfile(BLISA), "the corpus BLISA.glb restored")
 
+    # W116: THE RENDER A/B GATE (the W115-B law — "the A/B-render gate
+    # (with/without BLISA.glb, diff the PNGs) must ride every future
+    # NURSE2 battery — it is cheap and catches exactly this class").
+    # The W115-B zero-pixel bug (her body contributed 0 visible px from
+    # t=8..150 on the STALE tracked corpus) resolved with the factory-
+    # fresh conversion; this gate holds it there.
+    print("== 4b. THE RENDER A/B (BLISA must be VISIBLE at t=20) ==")
+    try:
+        os.rename(BLISA, off)
+        pngs = []
+        for tag in ("with", "without"):
+            f = os.path.join(tmp, f"blisa_{tag}.png")
+            subprocess.run(
+                [BIN, "--glb", ROOM, "--cutscene", "NURSE2",
+                 *(["--chara", BLISA] if tag == "with" else []),
+                 "--shot", "t=20.0,file=" + f],
+                cwd=REPO, capture_output=True, text=True, timeout=900)
+            pngs.append(f)
+        from PIL import Image, ImageChops
+        a = Image.open(pngs[0]).convert("RGB")
+        b = Image.open(pngs[1]).convert("RGB")
+        d = ImageChops.difference(a, b)
+        changed = sum(1 for p in d.getdata() if sum(p) > 8)
+        bbox = d.getbbox()
+        ok(changed > 500,
+           "BLISA renders (the with/without render diff > 500 px)",
+           f"{changed} px differ, bbox {bbox}")
+        ok(bbox is not None and (bbox[2] - bbox[0]) >= 20
+           and (bbox[3] - bbox[1]) >= 40,
+           "her silhouette spans a body-sized region (not a 10px sliver)",
+           f"bbox {bbox}")
+    finally:
+        if os.path.exists(off):
+            os.rename(off, BLISA)
+    ok(os.path.isfile(BLISA), "the corpus BLISA.glb restored (render gate)")
+
 # ------------------------------------------------- 5. THE FIRING MATRIX --
 print("== 5. THE VOICELINE FIRING MATRIX (every DMS-bearing site fires) ==")
 # the decomp sweep (tools/chara_voice_table.json, schema SH1X-CHARAVOICE):
@@ -399,7 +441,7 @@ MATRIX = [
      "map7_s02_2.c:1554 (func_800DD2D4 case 7)"),
     ("NURSE1",   "ERFBFC",   4664,  97.0,  98.0,
      "map7_s01_2.c:326 (func_800D725C case 15) + map7_s02_2.c:460"),
-    ("NURSE2",   "ER04FD",   4662, 101.3, 102.0,
+    ("NURSE2",   "ER04FD",   4662, 104.0, 105.0,
      "map7_s01_2.c:484 (func_800D7A60 case 10) + map7_s02_2.c:619"),
     ("LAST12",   "ER03FD",   4696, 207.0, 209.0,
      "map7_s03_3.c:5968 (func_800E4714 case 16)"),

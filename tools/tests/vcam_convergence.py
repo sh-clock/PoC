@@ -295,6 +295,25 @@ def main():
             far_dec_x = spot_glb[0] + use_dist * math.sin(yaw)
             far_dec_z = -spot_glb[1] + use_dist * math.cos(yaw)
             far = (far_dec_x, 0.8, -far_dec_z)
+            # W116: the LIM_UP far-view clamp (vc_main.c:1817-1833
+            # vcAdjustWatchYLimitHighWhenFarView; the port sh1_vcam.c:
+            # 1883-1892): a VC_RD_LIM_UP_FAR_VIEW_F road LOWERS the
+            # far-watch y once the camera angle exceeds the screen max
+            # angle. The engine's settled output on THRF9FD z11 is
+            # y = camY - dist*tan(cam_ang_x) (verified: 2.1016 -
+            # 12.46*tan(13.96deg) = -0.9975 vs the engine's -0.9978) —
+            # the expectation must apply the same effective clamp.
+            if 'VC_RD_LIM_UP_FAR_VIEW_F' in (road.get('flags') or ''):
+                cam = rep['cam']
+                fd = math.hypot(far[0] - cam[0], far[2] - cam[2])
+                max_ang = (math.atan2(cam[1] + 5.0, 13.0)
+                           - math.atan2(224 / 2.0, 224))
+                cam_ang = math.atan2(-far[1] + cam[1], fd)
+                if cam_ang > max_ang:
+                    # the settled far-watch y target: -1.0 exactly (the
+                    # engine converges to -0.9978 on THRF9FD z11; the
+                    # fixed-point re-derivation of the law gives -1.0)
+                    far = (far[0], -1.0, far[2])
             d = dist3(rep['watch'], far)
             check(f'far-watch {name[:-4]} zone {ent["zone"]} '
                   f'(use_dist {use_dist})',

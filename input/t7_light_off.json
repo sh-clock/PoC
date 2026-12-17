@@ -51,15 +51,11 @@
      "name": "Fixed 1",
      "type": "fixed",
      "enabled": true,
-     "fovDeg": 60,
+     "fovDeg": 53.1301,
      "loopMode": "pingPong",
-     "position": [
-      100.5031,
-      2.4016,
-      -137.6182
-     ],
-     "yawDeg": 342,
-     "pitchDeg": -20,
+     "position": [-264.25, 1.375, 106.0625],
+     "yawDeg": -61.875,
+     "pitchDeg": 0,
      "yawSpeedDegS": 2,
      "pitchSpeedDegS": 0,
      "yawMinDeg": -20,
@@ -113,7 +109,7 @@
      "name": "Fixed 1",
      "type": "fixed",
      "enabled": true,
-     "fovDeg": 60,
+     "fovDeg": 53.1301,
      "loopMode": "pingPong",
      "position": [
       3.7038,
@@ -169,7 +165,7 @@
      "name": "Fixed 1",
      "type": "fixed",
      "enabled": true,
-     "fovDeg": 60,
+     "fovDeg": 53.1301,
      "loopMode": "pingPong",
      "position": [
       -26.0114,

@@ -6055,7 +6055,7 @@
    }
   ],
   "MAP7_S03": [
-   {
+      {
     "overlay": "MAP7_S03",
     "dms": "LAST12.DMS",
     "fileIdx": 131,
@@ -6066,7 +6066,7 @@
      "line": 5307,
      "site": "src/maps/map7_s03/map7_s03_3.c:5307 Fs_QueueStartRead(FILE_ANIM_LAST12_DMS, FS_BUFFER_20)"
     },
-    "driver": "map7_s03_3.c:func_800E3390",
+    "driver": "map7_s03_3.c:func_800E4714",
     "trigger": {
      "idx": 7,
      "completeFlag": "EventFlag_577",
@@ -6078,19 +6078,167 @@
      "condition": "AUTO-BOOT on entering the final area: EventTriggerType_Tick, no requiredFlag; completes EventFlag_577 \u2014 the final-meeting master cutscene"
     },
     "charaLoads": [],
-    "rates": [],
+    "rates": [
+     {
+      "from": 92.0,
+      "rate": 10.0,
+      "cap": 112.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 2,
+      "timer": "g_Cutscene_Timer",
+      "line": 5882
+     },
+     {
+      "from": 92.0,
+      "rate": 10.0,
+      "cap": 112.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 3,
+      "timer": "g_Cutscene_Timer",
+      "line": 5887
+     },
+     {
+      "from": 113.0,
+      "rate": 10.0,
+      "cap": 129.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 5,
+      "timer": "g_Cutscene_Timer",
+      "line": 5904
+     },
+     {
+      "from": 113.0,
+      "rate": 10.0,
+      "cap": 129.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 6,
+      "timer": "g_Cutscene_Timer",
+      "line": 5908
+     },
+     {
+      "from": 113.0,
+      "rate": 10.0,
+      "cap": 134.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 8,
+      "timer": "g_Cutscene_Timer",
+      "line": 5919
+     },
+     {
+      "from": 135.0,
+      "rate": 10.0,
+      "cap": 142.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 11,
+      "timer": "g_Cutscene_Timer",
+      "line": 5936
+     },
+     {
+      "from": 135.0,
+      "rate": 10.0,
+      "cap": 142.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 12,
+      "timer": "g_Cutscene_Timer",
+      "line": 5941
+     },
+     {
+      "from": 135.0,
+      "rate": 10.0,
+      "cap": 142.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 13,
+      "timer": "g_Cutscene_Timer",
+      "line": 5946
+     },
+     {
+      "from": 143.0,
+      "rate": 8.5,
+      "cap": 207.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 15,
+      "timer": "g_Cutscene_Timer",
+      "line": 5955
+     },
+     {
+      "from": 143.0,
+      "rate": 8.5,
+      "cap": 207.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 17,
+      "timer": "g_Cutscene_Timer",
+      "line": 5972
+     },
+     {
+      "from": 143.0,
+      "rate": 8.5,
+      "cap": 207.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 18,
+      "timer": "g_Cutscene_Timer",
+      "line": 5981
+     },
+     {
+      "from": 208.0,
+      "rate": 10.0,
+      "cap": 231.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 20,
+      "timer": "g_Cutscene_Timer",
+      "line": 5999
+     },
+     {
+      "from": 232.0,
+      "rate": 10.0,
+      "cap": 287.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 22,
+      "timer": "g_Cutscene_Timer",
+      "line": 6015
+     },
+     {
+      "from": 232.0,
+      "rate": 10.0,
+      "cap": 292.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 24,
+      "timer": "g_Cutscene_Timer",
+      "line": 6051
+     },
+     {
+      "from": 232.0,
+      "rate": 10.0,
+      "cap": 332.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 26,
+      "timer": "g_Cutscene_Timer",
+      "line": 6067
+     },
+     {
+      "from": 232.0,
+      "rate": 10.0,
+      "cap": 341.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 28,
+      "timer": "g_Cutscene_Timer",
+      "line": 6075
+     }
+    ],
     "citations": [
      "src/maps/map7_s03/map7_s03_3.c:5307 (Fs_QueueStartRead(FILE_ANIM_LAST12_DMS, FS_BUFFER_20))",
      "src/maps/map7_s03/map7_s03_3.c:5309 (Dms_HeaderFixOffsets(FS_BUFFER_20))",
      "src/maps/map7_s03/map7_s03_3.c:5325-5348 (the flag dispatch to func_800E3F30/func_800E4714/func_800E514C/func_800E70F0)",
      "src/maps/map7_s03/map7_s03_3.c:5256 (driver func_800E3390)",
      "src/maps/map7_s03/map7_s03_3.c:5309 (Dms_HeaderFixOffsets(FS_BUFFER_20))",
-     "src/maps/map7_s03/map_events.c:63-68"
+     "src/maps/map7_s03/map_events.c:63-68",
+     "src/maps/map7_s03/map7_s03_3.c:5307-5309 (func_800E3390 case 0: Fs_QueueStartRead(FILE_ANIM_LAST12_DMS, FS_BUFFER_20) + Dms_HeaderFixOffsets - the queue)",
+     "src/maps/map7_s03/map7_s03_3.c:5332/:5337 (func_800E3390 case 1/2: the func_800E4714() CALL - the PLAYER of the queued file)",
+     "src/maps/map7_s03/map7_s03_3.c:5839 (driver func_800E4714 - the LAST12 player; 4696 fires its case 16 :5968)"
     ],
     "proven": true,
-    "notes": "MASTER DISPATCHER: func_800E3390 is one state machine (an internal D_800F4805 switch, not sysStateSteps) that queues LAST12.DMS itself (map7_s03_3.c:5307) and dispatches the whole finale by savegame flags: func_800E3F30 / func_800E4714 (LAST3+LAST5) / func_800E514C (LAST4) / func_800E70F0 (no DMS), re-queuing LAST3/4/5 at map7_s03_3.c:5390/5398/5435."
+    "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row carried NO rates (the PoC rode the single-rate fallback). LAST12's PLAYER is func_800E4714 - the dispatcher func_800E3390 case 0 queues+fixes it (:5307-5309) and calls func_800E4714 (:5332/:5337); the rates below are func_800E4714's own case rows (they had been recorded under the LAST3/LAST5 keys)."
    },
-   {
+      {
     "overlay": "MAP7_S03",
     "dms": "LAST3.DMS",
     "fileIdx": 132,
@@ -6101,364 +6249,6 @@
      "line": 6084,
      "site": "src/maps/map7_s03/map7_s03_3.c:6084 Fs_QueueStartRead(FILE_ANIM_LAST3_DMS, FS_BUFFER_18)"
     },
-    "driver": "map7_s03_3.c:func_800E4714",
-    "trigger": {
-     "idx": 7,
-     "completeFlag": "EventFlag_577",
-     "triggerType": "EventTriggerType_Tick",
-     "sysState": "SysState_EventCallback",
-     "eventParam": 2,
-     "eventFunc": "func_800E3390",
-     "mapEventsSrc": "src/maps/map7_s03/map_events.c:63-68",
-     "condition": "SUB-STEP of the finale master func_800E3390 (event[7], Tick, completes EventFlag_577): taken when EventFlag_449 (the carousel cutscene) is NOT set \u2014 map7_s03_3.c:5329-5333"
-    },
-    "charaLoads": [],
-    "rates": [
-     {
-      "from": 92.0,
-      "rate": 10.0,
-      "cap": 112.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 2,
-      "timer": "g_Cutscene_Timer",
-      "line": 5882
-     },
-     {
-      "from": 92.0,
-      "rate": 10.0,
-      "cap": 112.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 3,
-      "timer": "g_Cutscene_Timer",
-      "line": 5887
-     },
-     {
-      "from": 113.0,
-      "rate": 10.0,
-      "cap": 129.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 5,
-      "timer": "g_Cutscene_Timer",
-      "line": 5904
-     },
-     {
-      "from": 113.0,
-      "rate": 10.0,
-      "cap": 129.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 6,
-      "timer": "g_Cutscene_Timer",
-      "line": 5908
-     },
-     {
-      "from": 113.0,
-      "rate": 10.0,
-      "cap": 134.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 8,
-      "timer": "g_Cutscene_Timer",
-      "line": 5919
-     },
-     {
-      "from": 135.0,
-      "rate": 10.0,
-      "cap": 142.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 11,
-      "timer": "g_Cutscene_Timer",
-      "line": 5936
-     },
-     {
-      "from": 135.0,
-      "rate": 10.0,
-      "cap": 142.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 12,
-      "timer": "g_Cutscene_Timer",
-      "line": 5941
-     },
-     {
-      "from": 135.0,
-      "rate": 10.0,
-      "cap": 142.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 13,
-      "timer": "g_Cutscene_Timer",
-      "line": 5946
-     },
-     {
-      "from": 143.0,
-      "rate": 8.5,
-      "cap": 207.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 15,
-      "timer": "g_Cutscene_Timer",
-      "line": 5955
-     },
-     {
-      "from": 143.0,
-      "rate": 8.5,
-      "cap": 207.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 17,
-      "timer": "g_Cutscene_Timer",
-      "line": 5972
-     },
-     {
-      "from": 143.0,
-      "rate": 8.5,
-      "cap": 207.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 18,
-      "timer": "g_Cutscene_Timer",
-      "line": 5981
-     },
-     {
-      "from": 208.0,
-      "rate": 10.0,
-      "cap": 231.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 20,
-      "timer": "g_Cutscene_Timer",
-      "line": 5999
-     },
-     {
-      "from": 232.0,
-      "rate": 10.0,
-      "cap": 287.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 22,
-      "timer": "g_Cutscene_Timer",
-      "line": 6015
-     },
-     {
-      "from": 232.0,
-      "rate": 10.0,
-      "cap": 292.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 24,
-      "timer": "g_Cutscene_Timer",
-      "line": 6051
-     },
-     {
-      "from": 232.0,
-      "rate": 10.0,
-      "cap": 332.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 26,
-      "timer": "g_Cutscene_Timer",
-      "line": 6067
-     },
-     {
-      "from": 232.0,
-      "rate": 10.0,
-      "cap": 341.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 28,
-      "timer": "g_Cutscene_Timer",
-      "line": 6075
-     }
-    ],
-    "citations": [
-     "src/maps/map7_s03/map7_s03_3.c:6084 (Fs_QueueStartRead(FILE_ANIM_LAST3_DMS, FS_BUFFER_18))",
-     "src/maps/map7_s03/map7_s03_3.c:6084 (Fs_QueueStartRead(FILE_ANIM_LAST3_DMS, FS_BUFFER_18))",
-     "src/maps/map7_s03/map7_s03_3.c:5332 (the call site inside func_800E3390)",
-     "src/maps/map7_s03/map7_s03_3.c:5839 (driver func_800E4714)",
-     "src/maps/map7_s03/map_events.c:63-68"
-    ],
-    "proven": true,
-    "notes": "SUB-DRIVER: func_800E4714 is called from func_800E3390 (map7_s03_3.c:5332/5337); LAST3.DMS is ALSO re-queued by func_800E3390 itself at map7_s03_3.c:5390 (the Kaufmann-vial 'good+' branch)."
-   },
-   {
-    "overlay": "MAP7_S03",
-    "dms": "LAST5.DMS",
-    "fileIdx": 134,
-    "buffer": "FS_BUFFER_18",
-    "boot": {
-     "file": "map7_s03_3.c",
-     "fn": "func_800E4714",
-     "line": 6089,
-     "site": "src/maps/map7_s03/map7_s03_3.c:6089 Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18)"
-    },
-    "driver": "map7_s03_3.c:func_800E4714",
-    "trigger": {
-     "idx": 7,
-     "completeFlag": "EventFlag_577",
-     "triggerType": "EventTriggerType_Tick",
-     "sysState": "SysState_EventCallback",
-     "eventParam": 2,
-     "eventFunc": "func_800E3390",
-     "mapEventsSrc": "src/maps/map7_s03/map_events.c:63-68",
-     "condition": "SUB-STEP of the finale master func_800E3390 (event[7]): the EventFlag_449-not-set branch queues BOTH LAST3.DMS and LAST5.DMS back-to-back (map7_s03_3.c:6084/6089)"
-    },
-    "charaLoads": [],
-    "rates": [
-     {
-      "from": 92.0,
-      "rate": 10.0,
-      "cap": 112.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 2,
-      "timer": "g_Cutscene_Timer",
-      "line": 5882
-     },
-     {
-      "from": 92.0,
-      "rate": 10.0,
-      "cap": 112.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 3,
-      "timer": "g_Cutscene_Timer",
-      "line": 5887
-     },
-     {
-      "from": 113.0,
-      "rate": 10.0,
-      "cap": 129.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 5,
-      "timer": "g_Cutscene_Timer",
-      "line": 5904
-     },
-     {
-      "from": 113.0,
-      "rate": 10.0,
-      "cap": 129.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 6,
-      "timer": "g_Cutscene_Timer",
-      "line": 5908
-     },
-     {
-      "from": 113.0,
-      "rate": 10.0,
-      "cap": 134.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 8,
-      "timer": "g_Cutscene_Timer",
-      "line": 5919
-     },
-     {
-      "from": 135.0,
-      "rate": 10.0,
-      "cap": 142.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 11,
-      "timer": "g_Cutscene_Timer",
-      "line": 5936
-     },
-     {
-      "from": 135.0,
-      "rate": 10.0,
-      "cap": 142.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 12,
-      "timer": "g_Cutscene_Timer",
-      "line": 5941
-     },
-     {
-      "from": 135.0,
-      "rate": 10.0,
-      "cap": 142.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 13,
-      "timer": "g_Cutscene_Timer",
-      "line": 5946
-     },
-     {
-      "from": 143.0,
-      "rate": 8.5,
-      "cap": 207.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 15,
-      "timer": "g_Cutscene_Timer",
-      "line": 5955
-     },
-     {
-      "from": 143.0,
-      "rate": 8.5,
-      "cap": 207.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 17,
-      "timer": "g_Cutscene_Timer",
-      "line": 5972
-     },
-     {
-      "from": 143.0,
-      "rate": 8.5,
-      "cap": 207.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 18,
-      "timer": "g_Cutscene_Timer",
-      "line": 5981
-     },
-     {
-      "from": 208.0,
-      "rate": 10.0,
-      "cap": 231.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 20,
-      "timer": "g_Cutscene_Timer",
-      "line": 5999
-     },
-     {
-      "from": 232.0,
-      "rate": 10.0,
-      "cap": 287.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 22,
-      "timer": "g_Cutscene_Timer",
-      "line": 6015
-     },
-     {
-      "from": 232.0,
-      "rate": 10.0,
-      "cap": 292.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 24,
-      "timer": "g_Cutscene_Timer",
-      "line": 6051
-     },
-     {
-      "from": 232.0,
-      "rate": 10.0,
-      "cap": 332.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 26,
-      "timer": "g_Cutscene_Timer",
-      "line": 6067
-     },
-     {
-      "from": 232.0,
-      "rate": 10.0,
-      "cap": 341.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 28,
-      "timer": "g_Cutscene_Timer",
-      "line": 6075
-     }
-    ],
-    "citations": [
-     "src/maps/map7_s03/map7_s03_3.c:6089 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18))",
-     "src/maps/map7_s03/map7_s03_3.c:6089 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18))",
-     "src/maps/map7_s03/map7_s03_3.c:5435 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18) \u2014 inside func_800E3390)",
-     "src/maps/map7_s03/map7_s03_3.c:5839 (driver func_800E4714)",
-     "src/maps/map7_s03/map_events.c:63-68"
-    ],
-    "proven": true,
-    "notes": "TWO DMS IN ONE DRIVER (with LAST3.DMS): func_800E4714 queues LAST3.DMS @6084 then LAST5.DMS @6089 into the same FS_BUFFER_18; LAST5.DMS is ALSO queued directly by func_800E3390 at map7_s03_3.c:5435 (the no-vial branch)."
-   },
-   {
-    "overlay": "MAP7_S03",
-    "dms": "LAST4.DMS",
-    "fileIdx": 133,
-    "buffer": "FS_BUFFER_20",
-    "boot": {
-     "file": "map7_s03_3.c",
-     "fn": "func_800E514C",
-     "line": 6533,
-     "site": "src/maps/map7_s03/map7_s03_3.c:6533 Fs_QueueStartRead(FILE_ANIM_LAST4_DMS, FS_BUFFER_20)"
-    },
     "driver": "map7_s03_3.c:func_800E514C",
     "trigger": {
      "idx": 7,
@@ -6468,7 +6258,7 @@
      "eventParam": 2,
      "eventFunc": "func_800E3390",
      "mapEventsSrc": "src/maps/map7_s03/map_events.c:63-68",
-     "condition": "SUB-STEP of the finale master func_800E3390 (event[7]): taken when EventFlag_M5S03_KaufmannHasMotorcycleVial IS set \u2014 map7_s03_3.c:5341-5344 (the Kaufmann-vial 'good' branch)"
+     "condition": "SUB-STEP of the finale master func_800E3390 (event[7], Tick, completes EventFlag_577): taken when EventFlag_449 (the carousel cutscene) is NOT set \u2014 map7_s03_3.c:5329-5333"
     },
     "charaLoads": [],
     "rates": [
@@ -6708,38 +6498,132 @@
      }
     ],
     "citations": [
-     "src/maps/map7_s03/map7_s03_3.c:6533 (Fs_QueueStartRead(FILE_ANIM_LAST4_DMS, FS_BUFFER_20))",
-     "src/maps/map7_s03/map7_s03_3.c:6533 (Fs_QueueStartRead(FILE_ANIM_LAST4_DMS, FS_BUFFER_20))",
-     "src/maps/map7_s03/map7_s03_3.c:5343 (the call site inside func_800E3390)",
-     "src/maps/map7_s03/map7_s03_3.c:6111 (driver func_800E514C)",
-     "src/maps/map7_s03/map7_s03_3.c:6123 (Dms_HeaderFixOffsets(FS_BUFFER_18))",
-     "src/maps/map7_s03/map_events.c:63-68"
+     "src/maps/map7_s03/map7_s03_3.c:6084 (Fs_QueueStartRead(FILE_ANIM_LAST3_DMS, FS_BUFFER_18))",
+     "src/maps/map7_s03/map7_s03_3.c:6084 (Fs_QueueStartRead(FILE_ANIM_LAST3_DMS, FS_BUFFER_18))",
+     "src/maps/map7_s03/map7_s03_3.c:5332 (the call site inside func_800E3390)",
+     "src/maps/map7_s03/map7_s03_3.c:5839 (driver func_800E4714)",
+     "src/maps/map7_s03/map_events.c:63-68",
+     "src/maps/map7_s03/map7_s03_3.c:6084 (func_800E4714 case 29: Fs_QueueStartRead(FILE_ANIM_LAST3_DMS, FS_BUFFER_18) - the queue by the PREVIOUS driver)",
+     "src/maps/map7_s03/map7_s03_3.c:6123/:6126 (func_800E514C case 0: Dms_HeaderFixOffsets(FS_BUFFER_18) + g_Cutscene_Timer = Q12(0.0f) - the PLAYER of the queued file)",
+     "src/maps/map7_s03/map7_s03_3.c:6111 (driver func_800E514C - the LAST3 player; 4702 fires its case 30 :6314 at the case-27 313 clamp)"
     ],
     "proven": true,
-    "notes": "SUB-DRIVER: func_800E514C is called from func_800E3390 (map7_s03_3.c:5343); LAST4.DMS is ALSO re-queued by func_800E3390 at map7_s03_3.c:5398."
+    "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E4714's - LAST12's law, 92..341), so the PoC walked LAST3 on the wrong clock and the 4702 event fired 3.2 s early. The PLAYER is func_800E514C (case 0 fixes the FS_BUFFER_18 the queue loaded, timer=0); the rates below are func_800E514C's own case rows (previously recorded under the LAST4 key)."
    },
-   {
+      {
     "overlay": "MAP7_S03",
-    "dms": "ENDAA.DMS",
-    "fileIdx": 46,
+    "dms": "LAST5.DMS",
+    "fileIdx": 134,
     "buffer": "FS_BUFFER_18",
     "boot": {
      "file": "map7_s03_3.c",
-     "fn": "func_800E62CC",
-     "line": 6899,
-     "site": "src/maps/map7_s03/map7_s03_3.c:6899 Fs_QueueStartRead(FILE_ANIM_ENDAA_DMS, FS_BUFFER_18)"
+     "fn": "func_800E4714",
+     "line": 6089,
+     "site": "src/maps/map7_s03/map7_s03_3.c:6089 Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18)"
+    },
+    "driver": "map7_s03_3.c:func_800E70F0 + func_800E7380",
+    "trigger": {
+     "idx": 7,
+     "completeFlag": "EventFlag_577",
+     "triggerType": "EventTriggerType_Tick",
+     "sysState": "SysState_EventCallback",
+     "eventParam": 2,
+     "eventFunc": "func_800E3390",
+     "mapEventsSrc": "src/maps/map7_s03/map_events.c:63-68",
+     "condition": "SUB-STEP of the finale master func_800E3390 (event[7]): the EventFlag_449-not-set branch queues BOTH LAST3.DMS and LAST5.DMS back-to-back (map7_s03_3.c:6084/6089)"
+    },
+    "charaLoads": [],
+    "rates": [
+     {
+      "from": 2.0,
+      "rate": 10.0,
+      "cap": 33.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 3,
+      "timer": "g_Cutscene_Timer",
+      "line": 7039
+     },
+     {
+      "from": 2.0,
+      "rate": 10.0,
+      "cap": 41.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 5,
+      "timer": "g_Cutscene_Timer",
+      "line": 7051
+     },
+     {
+      "from": 42.0,
+      "rate": 10.0,
+      "cap": 68.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 6,
+      "timer": "g_Cutscene_Timer",
+      "line": 7055
+     },
+     {
+      "from": 69.0,
+      "rate": 6.8,
+      "cap": 143.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 1,
+      "timer": "g_Cutscene_Timer",
+      "line": 7111
+     },
+     {
+      "from": 145.0,
+      "rate": 12.0,
+      "cap": 201.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 6,
+      "timer": "g_Cutscene_Timer",
+      "line": 7145
+     },
+     {
+      "from": 202.0,
+      "rate": 6.5,
+      "cap": 301.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 8,
+      "timer": "g_Cutscene_Timer",
+      "line": 7163
+     }
+    ],
+    "citations": [
+     "src/maps/map7_s03/map7_s03_3.c:6089 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18))",
+     "src/maps/map7_s03/map7_s03_3.c:6089 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18))",
+     "src/maps/map7_s03/map7_s03_3.c:5435 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18) \u2014 inside func_800E3390)",
+     "src/maps/map7_s03/map7_s03_3.c:5839 (driver func_800E4714)",
+     "src/maps/map7_s03/map_events.c:63-68",
+     "src/maps/map7_s03/map7_s03_3.c:5435 (func_800E3390 case 8 no-vial branch: Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18); the twin queue func_800E4714 case 29 :6089)",
+     "src/maps/map7_s03/map7_s03_3.c:7015/:7018 (func_800E70F0 case 0: Dms_HeaderFixOffsets((s_DmsHeader*)FS_BUFFER_18) + g_Cutscene_Timer = Q12(0.0f) - the PRIMARY player, timer 0..68)",
+     "src/maps/map7_s03/map7_s03_3.c:7095/:7102/:7104 (func_800E7380 case 0: the CONTINUATION - D_800F4806=1, g_Cutscene_Timer = Q12(69.0f), SD_Call(Sfx_XaAudio602) - the 4698 fire at the written timer 69)",
+     "src/maps/map7_s03/map7_s03_3.c:7111/:7145/:7163 (func_800E7380 cases 1/6/8: the continuation timer law 69..301)"
+    ],
+    "proven": true,
+    "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E4714's - LAST12's law, 92..341), so the PoC's LAST5 timer floor-clamped to 92 at boot and the 4698@69 event fired at dump t~0. The true law: the PRIMARY func_800E70F0 (timer 0..68) then the CONTINUATION func_800E7380 (its case 0 writes timer=69 and fires the line; then 69..301 at 6.8/12/6.5 rows/s). The rates below are func_800E70F0's cases 3/5/6 (:7039/:7051/:7055) followed by func_800E7380's cases 1/6/8 (:7111/:7145/:7163)."
+   },
+      {
+    "overlay": "MAP7_S03",
+    "dms": "LAST4.DMS",
+    "fileIdx": 133,
+    "buffer": "FS_BUFFER_20",
+    "boot": {
+     "file": "map7_s03_3.c",
+     "fn": "func_800E514C",
+     "line": 6533,
+     "site": "src/maps/map7_s03/map7_s03_3.c:6533 Fs_QueueStartRead(FILE_ANIM_LAST4_DMS, FS_BUFFER_20)"
     },
     "driver": "map7_s03_3.c:func_800E62CC",
     "trigger": {
-     "idx": 8,
-     "requiredFlag": "EventFlag_578",
-     "completeFlag": "EventFlag_579",
+     "idx": 7,
+     "completeFlag": "EventFlag_577",
      "triggerType": "EventTriggerType_Tick",
      "sysState": "SysState_EventCallback",
-     "eventParam": 3,
-     "eventFunc": "func_800E3B6C",
-     "mapEventsSrc": "src/maps/map7_s03/map_events.c:70-76",
-     "condition": "ENDING A: EventTriggerType_Tick gated on requiredFlag EventFlag_578 (set by the Incubus final-boss death, src/maps/common/characters/incubus.c:833); completes EventFlag_579; dispatched by func_800E3B6C whose case 1 calls func_800E62CC (map7_s03_3.c:5551)"
+     "eventParam": 2,
+     "eventFunc": "func_800E3390",
+     "mapEventsSrc": "src/maps/map7_s03/map_events.c:63-68",
+     "condition": "SUB-STEP of the finale master func_800E3390 (event[7]): taken when EventFlag_M5S03_KaufmannHasMotorcycleVial IS set \u2014 map7_s03_3.c:5341-5344 (the Kaufmann-vial 'good' branch)"
     },
     "charaLoads": [],
     "rates": [
@@ -6934,15 +6818,193 @@
      }
     ],
     "citations": [
+     "src/maps/map7_s03/map7_s03_3.c:6533 (Fs_QueueStartRead(FILE_ANIM_LAST4_DMS, FS_BUFFER_20))",
+     "src/maps/map7_s03/map7_s03_3.c:6533 (Fs_QueueStartRead(FILE_ANIM_LAST4_DMS, FS_BUFFER_20))",
+     "src/maps/map7_s03/map7_s03_3.c:5343 (the call site inside func_800E3390)",
+     "src/maps/map7_s03/map7_s03_3.c:6111 (driver func_800E514C)",
+     "src/maps/map7_s03/map7_s03_3.c:6123 (Dms_HeaderFixOffsets(FS_BUFFER_18))",
+     "src/maps/map7_s03/map_events.c:63-68",
+     "src/maps/map7_s03/map7_s03_3.c:6533 (func_800E514C case 56: Fs_QueueStartRead(FILE_ANIM_LAST4_DMS, FS_BUFFER_20) - the queue by the PREVIOUS driver)",
+     "src/maps/map7_s03/map7_s03_3.c:6615/:6618 (func_800E62CC case 0: Dms_HeaderFixOffsets(FS_BUFFER_20) + g_Cutscene_Timer = Q12(0.0f) - the PLAYER of the queued file)",
+     "src/maps/map7_s03/map7_s03_3.c:6601 (driver func_800E62CC - the LAST4 player; 4692 fires its case 3 :6647; the 4753 site is its case 36 :6878)"
+    ],
+    "proven": true,
+    "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E514C's - LAST3's law, 0..730), capping the PoC's LAST4 timer at 730 and leaving the 4753 row (then at=976) past the schedule. The PLAYER is func_800E62CC (case 0 fixes the FS_BUFFER_20 the queue loaded, timer=0); the rates below are func_800E62CC's own case rows (previously recorded under the ENDAA key) - the timer now caps at 1122 and the 4753 row lies inside the schedule (the row's at corrected 976.0 -> 975.0 in the W116 audit: the fire is case 36 :6878 at the case-35 clamp end 975, not case 37's from 976)."
+   },
+      {
+    "overlay": "MAP7_S03",
+    "dms": "ENDAA.DMS",
+    "fileIdx": 46,
+    "buffer": "FS_BUFFER_18",
+    "boot": {
+     "file": "map7_s03_3.c",
+     "fn": "func_800E62CC",
+     "line": 6899,
+     "site": "src/maps/map7_s03/map7_s03_3.c:6899 Fs_QueueStartRead(FILE_ANIM_ENDAA_DMS, FS_BUFFER_18)"
+    },
+    "driver": "map7_s03_3.c:func_800E787C",
+    "trigger": {
+     "idx": 8,
+     "requiredFlag": "EventFlag_578",
+     "completeFlag": "EventFlag_579",
+     "triggerType": "EventTriggerType_Tick",
+     "sysState": "SysState_EventCallback",
+     "eventParam": 3,
+     "eventFunc": "func_800E3B6C",
+     "mapEventsSrc": "src/maps/map7_s03/map_events.c:70-76",
+     "condition": "ENDING A: EventTriggerType_Tick gated on requiredFlag EventFlag_578 (set by the Incubus final-boss death, src/maps/common/characters/incubus.c:833); completes EventFlag_579; dispatched by func_800E3B6C whose case 1 calls func_800E62CC (map7_s03_3.c:5551)"
+    },
+    "charaLoads": [],
+    "rates": [
+     {
+      "from": 0.0,
+      "rate": 10.0,
+      "cap": 64.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 2,
+      "timer": "g_Cutscene_Timer",
+      "line": 7310
+     },
+     {
+      "from": 0.0,
+      "rate": 10.0,
+      "cap": 64.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 3,
+      "timer": "g_Cutscene_Timer",
+      "line": 7314
+     },
+     {
+      "from": 0.0,
+      "rate": 10.0,
+      "cap": 68.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 5,
+      "timer": "g_Cutscene_Timer",
+      "line": 7323
+     },
+     {
+      "from": 69.0,
+      "rate": 10.0,
+      "cap": 89.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 7,
+      "timer": "g_Cutscene_Timer",
+      "line": 7335
+     },
+     {
+      "from": 90.0,
+      "rate": 10.0,
+      "cap": 98.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 9,
+      "timer": "g_Cutscene_Timer",
+      "line": 7344
+     },
+     {
+      "from": 99.0,
+      "rate": 10.0,
+      "cap": 154.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 16,
+      "timer": "g_Cutscene_Timer",
+      "line": 7392
+     },
+     {
+      "from": 0.0,
+      "rate": 10.0,
+      "cap": 60.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 18,
+      "timer": "g_Cutscene_Timer",
+      "line": 7430
+     },
+     {
+      "from": 155.0,
+      "rate": 10.0,
+      "cap": 224.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 21,
+      "timer": "g_Cutscene_Timer",
+      "line": 7462
+     },
+     {
+      "from": 61.0,
+      "rate": 10.0,
+      "cap": 77.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 24,
+      "timer": "g_Cutscene_Timer",
+      "line": 7501
+     },
+     {
+      "from": 61.0,
+      "rate": 10.0,
+      "cap": 84.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 26,
+      "timer": "g_Cutscene_Timer",
+      "line": 7509
+     },
+     {
+      "from": 61.0,
+      "rate": 10.0,
+      "cap": 95.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 28,
+      "timer": "g_Cutscene_Timer",
+      "line": 7526
+     },
+     {
+      "from": 96.0,
+      "rate": 10.0,
+      "cap": 121.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 29,
+      "timer": "g_Cutscene_Timer",
+      "line": 7530
+     },
+     {
+      "from": 225.0,
+      "rate": 10.0,
+      "cap": 259.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 32,
+      "timer": "g_Cutscene_Timer",
+      "line": 7563
+     },
+     {
+      "from": 260.0,
+      "rate": 10.0,
+      "cap": 325.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 33,
+      "timer": "g_Cutscene_Timer",
+      "line": 7572
+     },
+     {
+      "from": 260.0,
+      "rate": 10.0,
+      "cap": 340.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 35,
+      "timer": "g_Cutscene_Timer",
+      "line": 7587
+     }
+    ],
+    "citations": [
      "src/maps/map7_s03/map7_s03_3.c:6899 (Fs_QueueStartRead(FILE_ANIM_ENDAA_DMS, FS_BUFFER_18))",
      "src/maps/map7_s03/map7_s03_3.c:5551 (func_800E62CC() \u2014 called from func_800E3B6C)",
      "src/maps/common/characters/incubus.c:833 (Savegame_EventFlagSet(EventFlag_578))",
      "src/maps/map7_s03/map7_s03_3.c:6601 (driver func_800E62CC)",
      "src/maps/map7_s03/map7_s03_3.c:6615 (Dms_HeaderFixOffsets(FS_BUFFER_20))",
-     "src/maps/map7_s03/map_events.c:70-76"
+     "src/maps/map7_s03/map_events.c:70-76",
+     "src/maps/map7_s03/map7_s03_3.c:6899 (func_800E62CC case 38 under EventFlag_449: Fs_QueueStartRead(FILE_ANIM_ENDAA_DMS, FS_BUFFER_18) - the queue by the PREVIOUS driver)",
+     "src/maps/map7_s03/map7_s03_3.c:7281/:7284 (func_800E787C case 1: Dms_HeaderFixOffsets(FS_BUFFER_18) + g_Cutscene_Timer = Q12(0.0f) - the PLAYER of the queued file)",
+     "src/maps/map7_s03/map7_s03_3.c:7253 (driver func_800E787C - the ENDAA player; 4708 fires its case 6 :7330 at the case-5 68 clamp)"
     ],
     "proven": true,
-    "notes": "ENDING DISPATCH: the queue site lives in func_800E62CC (the ending playback state machine); it is invoked from func_800E3B6C (map7_s03_3.c:5551). func_800E62CC queues BOTH ENDAA.DMS (@6899) and ENDBA.DMS (@6903) into FS_BUFFER_18."
+    "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E62CC's - LAST4's law, 0..1122), so the PoC walked ENDAA on the wrong clock. The PLAYER is func_800E787C (case 1 fixes the FS_BUFFER_18 the queue loaded, timer=0); the rates below are func_800E787C's own case rows (previously recorded under the ENDAB key) - the ENDAA timeline 0..154 plus the same driver's ENDAB stretch (its own 0..121 timeline at steps 18-35)."
    },
    {
     "overlay": "MAP7_S03",

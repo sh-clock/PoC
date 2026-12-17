@@ -222,7 +222,10 @@ def _decode_chunk(sector, chunk_off, samples, smp_base, is_stereo, is_8bit,
             else:
                 nibble = (word_data >> (block * 4)) & 0x0F
             # cd_xa.cpp:51 — (int16_t)(uint16_t)(nibble << 12) >> shift
-            s = nibble << 12
+            # (the uint16_t cast MASKS to 16 bits FIRST, then int16_t sign-
+            # extends: for 8-bit ADPCM a 0xFF nibble gives 0xFF000 ->
+            # uint16 0xF000 -> int16 -0x1000, NOT 0xFF000-0x10000)
+            s = (nibble << 12) & 0xFFFF
             if s >= 0x8000:
                 s -= 0x10000
             sample = s >> shift
@@ -247,7 +250,16 @@ def xa_decode_sector(sector, last_samples):
     _f, _c, _submode, cod = subheader_of(sector)
     stereo, half_rate, bits8, rate = coding_info(cod)
     samples = [0] * XA_ADPCM_SAMPLES_PER_SECTOR_4BIT   # cdrom.cpp:2289
-    chunk_base = SECTOR_SYNC_SIZE + SECTOR_HEADER_SIZE + 8 + 4  # = 24
+    # cd_xa.cpp:88-90 — chunk_ptr = data + SECTOR_SYNC_SIZE(12) +
+    # sizeof(SectorHeader)(4) + sizeof(XASubHeader)(4) + 4 = +24
+    # (the sync 12 + header 4 + subheader 4 + its 4-byte repeat; the 18
+    # 128-byte sound groups start at byte 24 of the raw sector)
+    chunk_base = SECTOR_SYNC_SIZE + SECTOR_HEADER_SIZE + 4 + 4  # = 24
+    # W115-audit FIX: this was `+ 8 + 4` == 28, off by FOUR bytes — every
+    # sound group was parsed from 4 bytes past its true base, so EVERY
+    # block header/word landed on the wrong bytes (4030/4032 samples wrong
+    # on the first 35_26008 sector; the "heavily distorted voicelines"
+    # defect).  24 is byte-exact vs the compiled SwanStation decoder.
     # DecodeXA_ADPCMChunks (cd_xa.cpp:67-81): 18 chunks, the samples walk
     # SAMPLES_PER_CHUNK = WORDS_PER_CHUNK * (8 if 4bit else 4)  (:73)
     samples_per_chunk = WORDS_PER_CHUNK * (4 if bits8 else 8)

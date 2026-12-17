@@ -539,14 +539,14 @@
    ],
    "events": [
     {
-     "at": 159.5,
+     "at": 159.0,
      "cites": [
-      "src/maps/map0_s01/map0_s01_events.c:300",
-      "src/maps/map0_s01/map0_s01_events.c:305",
+      "src/maps/map0_s01/map0_s01_events.c:299 (case 21 Event_CutsceneTimerAdvance(Q12(10.0f), Q12(141.0f), Q12(159.0f), true, true) - the timer clamps AT Q12(159))",
+      "src/maps/map0_s01/map0_s01_events.c:305 (case 22 SD_Call(Sfx_XaAudio12) - the fire at the case-21 clamp end timer=159)",
       "include/bodyprog/sound/sfx_ids.h:396"
      ],
      "kind": "xa",
-     "note": "the coffee-refill XA beat (pre-load state 21 :300, play state 22 :305, timer ~Q12(159.0))",
+     "note": "the coffee-refill XA beat (pre-load state 21 :300, play state 22 :305): the fire row is the clamp end 159 exactly - the old 159.5 half-row was UNFIREABLE under the PoC's own 159 cap (Event_CutsceneTimerAdvance.h:31-41 clamps to endTime)",
      "sfx": "Sfx_XaAudio12",
      "sfxId": 4108
     },
@@ -1142,9 +1142,11 @@
    ],
    "events": [
     {
-     "at": 69.0,
+     "at": 68.0,
      "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:7330"
+      "src/maps/map7_s03/map7_s03_3.c:7323 (case 5 Event_CutsceneTimerAdvance(Q12(10.0f), Q12(0.0f), Q12(68.0f), true, true) - clamps at 68, autoAdvances)",
+      "src/maps/map7_s03/map7_s03_3.c:7330 (case 6 SD_Call(Sfx_XaAudio612) - the fire at the case-5 clamp end timer=68)",
+      "src/maps/map7_s03/map7_s03_3.c:7335 (case 7 Event_CutsceneTimerAdvance(Q12(10.0f), Q12(69.0f), ...) - 69 is the NEXT advance-window start, NOT the fire row)"
      ],
      "kind": "xa",
      "sfx": "Sfx_XaAudio612",
@@ -2345,16 +2347,17 @@
      "sfxId": null
     },
     {
-     "at": 281.0,
+     "at": 313.0,
      "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:6300/:6314"
+      "src/maps/map7_s03/map7_s03_3.c:6304 (case 27 Event_CutsceneTimerAdvance(Q12(10.0f), Q12(281.0f), Q12(313.0f), false, true) - the 281->313 advance, autoAdvance on the 313 crossing)",
+      "src/maps/map7_s03/map7_s03_3.c:6314 (case 30 SD_Call(Sfx_XaAudio606) - the fire at timer=313)"
      ],
      "kind": "xa",
      "sfx": "Sfx_XaAudio606",
      "sfxId": 4702
     }
    ],
-   "notes": "The LAST3 timeline 0-630.",
+   "notes": "The LAST3 timeline 0-730 (func_800E514C; the old 0-630 note measured the pre-re-attribution chain).",
    "citations": []
   },
   "LAST4": {
@@ -2451,21 +2454,24 @@
    ],
    "events": [
     {
-     "at": 25.0,
+     "at": 24.0,
      "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:6642/:6647"
+      "src/maps/map7_s03/map7_s03_3.c:6633 (case 1 Event_CutsceneTimerAdvance(Q12(10.0f), Q12(0.0f), Q12(24.0f), true, true) - clamps at 24, autoAdvances)",
+      "src/maps/map7_s03/map7_s03_3.c:6643 (case 2 Event_WaitTimer(Q12(0.3f)) - NO timer-advance call in the wait, the timer HOLDS at the 24 clamp end)",
+      "src/maps/map7_s03/map7_s03_3.c:6647 (case 3 SD_Call(Sfx_XaAudio596) - the fire at timer=24)"
      ],
      "kind": "xa",
      "sfx": "Sfx_XaAudio596",
      "sfxId": 4692
     },
     {
-     "at": 976.0,
+     "at": 975.0,
      "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:6863/:6878"
+      "src/maps/map7_s03/map7_s03_3.c:6870 (case 35 Event_CutsceneTimerAdvance(Q12(10.0f), Q12(936.0f), Q12(975.0f), true, true) - the timer clamps AT Q12(975))",
+      "src/maps/map7_s03/map7_s03_3.c:6878 (case 36 SD_Call(Sfx_XaAudio657) - the fire at the case-35 clamp end timer=975; the old 976.0 was case 37's Q12(976.0f) from, the NEXT advance-window start, NOT the fire row)"
      ],
      "kind": "xa",
-     "note": "Cybil-alive path",
+     "note": "Cybil-alive path (W116 audit fix: 976.0 -> 975.0, the case-35 clamp end; pre-existing row, corrected during the LAST4 re-attribution verification)",
      "sfx": "Sfx_XaAudio657",
      "sfxId": 4753
     }
@@ -2523,7 +2529,8 @@
     {
      "at": 69.0,
      "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:7104"
+      "src/maps/map7_s03/map7_s03_3.c:7102 (func_800E7380 case 0 g_Cutscene_Timer = Q12(69.0f) - the CONTINUATION boot writes the timer to 69)",
+      "src/maps/map7_s03/map7_s03_3.c:7104 (func_800E7380 case 0 SD_Call(Sfx_XaAudio602) - the fire at the written timer=69: at=69 is decomp-TRUE, unchanged)"
      ],
      "kind": "xa",
      "sfx": "Sfx_XaAudio602",
@@ -2921,12 +2928,14 @@
    ],
    "events": [
     {
-     "at": 101.3,
+     "at": 104.0,
      "cites": [
-      "src/maps/map7_s01/map7_s01_2.c:484"
+      "src/maps/map7_s01/map7_s01_2.c:479 (case 9 Event_CutsceneTimerAdvance(Q12(10.0f), Q12(101.0f), Q12(152.0f), true, false) - the 101 floor clamp)",
+      "src/maps/map7_s01/map7_s01_2.c:480 (case 9 Event_WaitTimer(Q12(0.3f)) - 0.3 SECONDS of clock, the timer STILL advancing at 10 rows/s = +3 rows past the 101 clamp)",
+      "src/maps/map7_s01/map7_s01_2.c:484 (case 10 SD_Call(4662) - the fire at timer=104)"
      ],
      "kind": "xa",
-     "note": "XA/35_26008 chan 4, ~7.8s",
+     "note": "XA/35_26008 chan 4, ~7.8s (the old 101.3 had added the 0.3s WaitTimer as 0.3 ROWS; events_util.c:90-95 accumulates g_DeltaTimeRaw SECONDS, so the wait is 0.3s*10rows/s = 3 rows: 101+3 = 104)",
      "sfx": "Sd_XaAudio4662",
      "sfxId": 4662
     }
@@ -3008,9 +3017,11 @@
    ],
    "events": [
     {
-     "at": 101.3,
+     "at": 104.0,
      "cites": [
-      "src/maps/map7_s02/map7_s02_2.c:614-619"
+      "src/maps/map7_s02/map7_s02_2.c:614 (case 9 Event_CutsceneTimerAdvance(Q12(10.0f), Q12(101.0f), Q12(152.0f), true, false) - the 101 floor clamp)",
+      "src/maps/map7_s02/map7_s02_2.c:615 (case 9 Event_WaitTimer(Q12(0.3f)) - 0.3 SECONDS at 10 rows/s = +3 rows)",
+      "src/maps/map7_s02/map7_s02_2.c:619 (case 10 SD_Call(4662) - the fire at timer=104)"
      ],
      "kind": "xa",
      "sfx": "Sd_XaAudio4662",

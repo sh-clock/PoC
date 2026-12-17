@@ -1,7 +1,7 @@
 {
  "schema": "SH1X-CHARAVOICE",
  "version": 1,
- "source": "silent-hill-decomp: every SD_Call(Sfx_XaAudio*) and raw-number XA SD_Call site (21 total; Sd_XaPreLoadAudioPreTaskAdd preloads noted as the paired call's own), the gSDXATable/g_FileXaLoc/file_table law (sd_call.c:828-844, sd_dat.c:83+, file_info.c:63-74), the speaker attribution = the chara staged in the call's own case block (cited per line).  The XA decode law = tools/xa_adpcm.py (SwanStation cd_xa.cpp verbatim)",
+ "source": "silent-hill-decomp: every SD_Call(Sfx_XaAudio*) and raw-number XA SD_Call site (21 total; Sd_XaPreLoadAudioPreTaskAdd preloads noted as the paired call's own), the gSDXATable/g_FileXaLoc/file_table law (sd_call.c:828-844, sd_dat.c:83+, file_info.c:63-74), the speaker attribution = the chara staged in the call's own case block (cited per line).  The XA decode law = tools/xa_adpcm.py (SwanStation cd_xa.cpp verbatim)  W115-audit (TASK-6): + the 20 map2_s01 dialog voicelines (the decomp's own g_Cutscene_MapMsgAudioCmds playlist, map2_s01_2.c:171 \u2014 the Harry/Dahlia hospital conversation; rows 57-85 of gSDXATable, all in XA/10_04432; the Event_DisplayMapMsgWithAudio sequential consumption law, events_util.c:564-578; the ~J duration tags of MAP_MESSAGES match the rows' audioLength; the W115-audit re-verification corrected msg 24 ''Stay back!'' to Dahlia (the JPN \u8fd1\u3065\u304b\u306a\u3044\u3067\uff01 feminine request form + the PLAYER anim-113 approach staging + the audio MFCC/F0 profile) \u2014 the split is DARIA 14 + HERO 6).",
  "speakerLaw": "the chara staged in the call's case block (Chara_Spawn/Chara_Load/func_800E9260(Chara_X)); the player when only PLAYER_CHARA animates; the finale rows carry 'attribution: the staged chara' in their basis strings",
  "charas": {
   "SIBYL": {
@@ -311,6 +311,209 @@
       "sd_call.c:919-922 cdlFilter.file=15, chan=5",
       "sd_call.c:939 length = audioLength(273) + 32 ticks"
      ]
+    },
+    {
+     "sfxId": 4177,
+     "sfxEnum": "Sfx_XaAudio81",
+     "gSDXATableRow": 81,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1942,
+      "field_4_24_chan": 6,
+      "audioLength": 87,
+      "field_8_24_file": 14
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 1.45,
+     "engineTicks": 87,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[2] = 0x1051 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[17] (the game's own dialog text \"What are you talking about?\"; the ~J duration tag 1.8 s matches the row's audioLength 87 ticks = 1.45 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[81])",
+      "sd_dat.c:165 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=14, chan=6",
+      "sd_call.c:939 length = audioLength(87) + 32 ticks"
+     ],
+     "dialogMsgIdx": 17,
+     "dialogText": "What are you talking about?",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[17] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4181,
+     "sfxEnum": "Sfx_XaAudio85",
+     "gSDXATableRow": 85,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 2157,
+      "field_4_24_chan": 5,
+      "audioLength": 52,
+      "field_8_24_file": 15
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 0.867,
+     "engineTicks": 52,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[5] = 0x1055 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[20] (the game's own dialog text \"The girl?\"; the ~J duration tag 0.9 s matches the row's audioLength 52 ticks = 0.87 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[85])",
+      "sd_dat.c:169 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=15, chan=5",
+      "sd_call.c:939 length = audioLength(52) + 32 ticks"
+     ],
+     "dialogMsgIdx": 20,
+     "dialogText": "The girl?",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[20] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4176,
+     "sfxEnum": "Sfx_XaAudio80",
+     "gSDXATableRow": 80,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1919,
+      "field_4_24_chan": 7,
+      "audioLength": 93,
+      "field_8_24_file": 14
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 1.55,
+     "engineTicks": 93,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[6] = 0x1050 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[21] (the game's own dialog text \"You're talking about Cheryl?\"; the ~J duration tag 1.7 s matches the row's audioLength 93 ticks = 1.55 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[80])",
+      "sd_dat.c:164 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=14, chan=7",
+      "sd_call.c:939 length = audioLength(93) + 32 ticks"
+     ],
+     "dialogMsgIdx": 21,
+     "dialogText": "You're talking about Cheryl?",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[21] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4169,
+     "sfxEnum": "Sfx_XaAudio73",
+     "gSDXATableRow": 73,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1565,
+      "field_4_24_chan": 5,
+      "audioLength": 132,
+      "field_8_24_file": 13
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 2.2,
+     "engineTicks": 132,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:254",
+       "driver": "Event_DisplayMapMsgWithAudio(23, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      },
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:263",
+       "driver": "Event_DisplayMapMsgWithAudio(23, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[8] = 0x1049 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[23] (the game's own dialog text \"You know something!? Tell me!\"; the ~J duration tag 2.1 s matches the row's audioLength 132 ticks = 2.20 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[73])",
+      "sd_dat.c:157 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=13, chan=5",
+      "sd_call.c:939 length = audioLength(132) + 32 ticks"
+     ],
+     "dialogMsgIdx": 23,
+     "dialogText": "You know something!? Tell me!",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[23] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4162,
+     "sfxEnum": "Sfx_XaAudio66",
+     "gSDXATableRow": 66,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1135,
+      "field_4_24_chan": 7,
+      "audioLength": 196,
+      "field_8_24_file": 12
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 3.267,
+     "engineTicks": 196,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[13] = 0x1042 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[28] (the game's own dialog text \"What? What are you talking about?\"; the ~J duration tag 3.6 s matches the row's audioLength 196 ticks = 3.27 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[66])",
+      "sd_dat.c:150 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=12, chan=7",
+      "sd_call.c:939 length = audioLength(196) + 32 ticks"
+     ],
+     "dialogMsgIdx": 28,
+     "dialogText": "What? What are you talking about?",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[28] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4170,
+     "sfxEnum": "Sfx_XaAudio74",
+     "gSDXATableRow": 74,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1623,
+      "field_4_24_chan": 7,
+      "audioLength": 119,
+      "field_8_24_file": 13
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 1.983,
+     "engineTicks": 119,
+     "speaker": "Harry",
+     "speakerEnum": "Chara_Harry",
+     "sites": [
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:398",
+       "driver": "Event_DisplayMapMsgWithAudio(34, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[19] = 0x104A \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[34] (the game's own dialog text \"Wait! Don't go yet!\"; the ~J duration tag 2.4 s matches the row's audioLength 119 ticks = 1.98 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[74])",
+      "sd_dat.c:158 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=13, chan=7",
+      "sd_call.c:939 length = audioLength(119) + 32 ticks"
+     ],
+     "dialogMsgIdx": 34,
+     "dialogText": "Wait! Don't go yet!",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[34] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
     }
    ]
   },
@@ -660,10 +863,501 @@
      ]
     }
    ]
+  },
+  "DARIA": {
+   "chara": "Dahlia",
+   "enum": "Chara_Dahlia",
+   "lines": [
+    {
+     "sfxId": 4174,
+     "sfxEnum": "Sfx_XaAudio78",
+     "gSDXATableRow": 78,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1893,
+      "field_4_24_chan": 5,
+      "audioLength": 106,
+      "field_8_24_file": 14
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 1.767,
+     "engineTicks": 106,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:246",
+       "driver": "Event_DisplayMapMsgWithAudio(15, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[0] = 0x104E \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[15] (the game's own dialog text \"Were you ringing that bell?\"; the ~J duration tag 1.9 s matches the row's audioLength 106 ticks = 1.77 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[78])",
+      "sd_dat.c:162 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=14, chan=5",
+      "sd_call.c:939 length = audioLength(106) + 32 ticks"
+     ],
+     "dialogMsgIdx": 15,
+     "dialogText": "Were you ringing that bell?",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[15] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4153,
+     "sfxEnum": "Sfx_XaAudio57",
+     "gSDXATableRow": 57,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 4,
+      "field_4_24_chan": 4,
+      "audioLength": 314,
+      "field_8_24_file": 10
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 5.233,
+     "engineTicks": 314,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[1] = 0x1039 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[16] (the game's own dialog text \"I've been expecting you. It was foretold by Gyromancy.\"; the ~J duration tag 5.3 s matches the row's audioLength 314 ticks = 5.23 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[57])",
+      "sd_dat.c:141 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=4",
+      "sd_call.c:939 length = audioLength(314) + 32 ticks"
+     ],
+     "dialogMsgIdx": 16,
+     "dialogText": "I've been expecting you. It was foretold by Gyromancy.",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[16] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4172,
+     "sfxEnum": "Sfx_XaAudio76",
+     "gSDXATableRow": 76,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1684,
+      "field_4_24_chan": 4,
+      "audioLength": 116,
+      "field_8_24_file": 13
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 1.933,
+     "engineTicks": 116,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:250",
+       "driver": "Event_DisplayMapMsgWithAudio(18, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[3] = 0x104C \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[18] (the game's own dialog text \"I knew you'd come.\"; the ~J duration tag 2.2 s matches the row's audioLength 116 ticks = 1.93 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[76])",
+      "sd_dat.c:160 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=13, chan=4",
+      "sd_call.c:939 length = audioLength(116) + 32 ticks"
+     ],
+     "dialogMsgIdx": 18,
+     "dialogText": "I knew you'd come.",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[18] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4167,
+     "sfxEnum": "Sfx_XaAudio71",
+     "gSDXATableRow": 71,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1546,
+      "field_4_24_chan": 2,
+      "audioLength": 141,
+      "field_8_24_file": 12
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 2.35,
+     "engineTicks": 141,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[4] = 0x1047 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[19] (the game's own dialog text \"You want the girl, right?\"; the ~J duration tag 2.4 s matches the row's audioLength 141 ticks = 2.35 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[71])",
+      "sd_dat.c:155 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=12, chan=2",
+      "sd_call.c:939 length = audioLength(141) + 32 ticks"
+     ],
+     "dialogMsgIdx": 19,
+     "dialogText": "You want the girl, right?",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[19] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4166,
+     "sfxEnum": "Sfx_XaAudio70",
+     "gSDXATableRow": 70,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1308,
+      "field_4_24_chan": 4,
+      "audioLength": 151,
+      "field_8_24_file": 12
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 2.517,
+     "engineTicks": 151,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[7] = 0x1046 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[22] (the game's own dialog text \"I see everything.\"; the ~J duration tag 2.8 s matches the row's audioLength 151 ticks = 2.52 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[70])",
+      "sd_dat.c:154 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=12, chan=4",
+      "sd_call.c:939 length = audioLength(151) + 32 ticks"
+     ],
+     "dialogMsgIdx": 22,
+     "dialogText": "I see everything.",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[22] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4178,
+     "sfxEnum": "Sfx_XaAudio82",
+     "gSDXATableRow": 82,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1972,
+      "field_4_24_chan": 4,
+      "audioLength": 68,
+      "field_8_24_file": 14
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 1.133,
+     "engineTicks": 68,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:279",
+       "driver": "Event_DisplayMapMsgWithAudio(24, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[9] = 0x1052 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[24] (the game's own dialog text \"Stay back!\"; the ~J duration tag 1.1 s matches the row's audioLength 68 ticks = 1.13 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[82])",
+      "sd_dat.c:166 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=14, chan=4",
+      "sd_call.c:939 length = audioLength(68) + 32 ticks"
+     ],
+     "dialogMsgIdx": 24,
+     "dialogText": "Stay back!",
+     "attributionBasis": "W115-audit re-verification: DAHLIA (not Harry) \u2014 the JAP0/NTSCJ own text is \u8fd1\u3065\u304b\u306a\u3044\u3067\uff01 (the soft ~-\u306a\u3044\u3067 request \u2014 the warned-off party speaks, every certain-Harry line is masculine plain form); the staging runs PLAYER_CHARA anim 113 (Harry stepping TOWARD the stationary dahliaChara) across the 23/24 window, map2_s01_2.c:259-279, so the approached speaker is Dahlia; the decoded audio's MFCC-timbre/F0 profile sides with the Dahlia cluster"
+    },
+    {
+     "sfxId": 4158,
+     "sfxEnum": "Sfx_XaAudio62",
+     "gSDXATableRow": 62,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 613,
+      "field_4_24_chan": 5,
+      "audioLength": 212,
+      "field_8_24_file": 11
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 3.533,
+     "engineTicks": 212,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:300",
+       "driver": "Event_DisplayMapMsgWithAudio(25, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[10] = 0x103E \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[25] (the game's own dialog text \"Nothing is to be gained from floundering about at random.\"; the ~J duration tag 4.0 s matches the row's audioLength 212 ticks = 3.53 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[62])",
+      "sd_dat.c:146 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=11, chan=5",
+      "sd_call.c:939 length = audioLength(212) + 32 ticks"
+     ],
+     "dialogMsgIdx": 25,
+     "dialogText": "Nothing is to be gained from floundering about at random.",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[25] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4171,
+     "sfxEnum": "Sfx_XaAudio75",
+     "gSDXATableRow": 75,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1646,
+      "field_4_24_chan": 6,
+      "audioLength": 119,
+      "field_8_24_file": 13
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 1.983,
+     "engineTicks": 119,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[11] = 0x104B \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[26] (the game's own dialog text \"You must follow the path.\"; the ~J duration tag 2.3 s matches the row's audioLength 119 ticks = 1.98 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[75])",
+      "sd_dat.c:159 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=13, chan=6",
+      "sd_call.c:939 length = audioLength(119) + 32 ticks"
+     ],
+     "dialogMsgIdx": 26,
+     "dialogText": "You must follow the path.",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[26] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4156,
+     "sfxEnum": "Sfx_XaAudio60",
+     "gSDXATableRow": 60,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 7,
+      "field_4_24_chan": 7,
+      "audioLength": 237,
+      "field_8_24_file": 10
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 3.95,
+     "engineTicks": 237,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[12] = 0x103C \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[27] (the game's own dialog text \"The path of the hermit, concealed by Flauros...\"; the ~J duration tag 4.0 s matches the row's audioLength 237 ticks = 3.95 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[60])",
+      "sd_dat.c:144 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=7",
+      "sd_call.c:939 length = audioLength(237) + 32 ticks"
+     ],
+     "dialogMsgIdx": 27,
+     "dialogText": "The path of the hermit, concealed by Flauros...",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[27] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4160,
+     "sfxEnum": "Sfx_XaAudio64",
+     "gSDXATableRow": 64,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 788,
+      "field_4_24_chan": 4,
+      "audioLength": 209,
+      "field_8_24_file": 11
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 3.483,
+     "engineTicks": 209,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:313",
+       "driver": "Event_DisplayMapMsgWithAudio(29, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      },
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:318",
+       "driver": "Event_DisplayMapMsgWithAudio(29, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      },
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:327",
+       "driver": "Event_DisplayMapMsgWithAudio(29, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      },
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:333",
+       "driver": "Event_DisplayMapMsgWithAudio(29, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[14] = 0x1040 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[29] (the game's own dialog text \"Here, the Flauros, a cage of peace.\"; the ~J duration tag 4.0 s matches the row's audioLength 209 ticks = 3.48 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[64])",
+      "sd_dat.c:148 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=11, chan=4",
+      "sd_call.c:939 length = audioLength(209) + 32 ticks"
+     ],
+     "dialogMsgIdx": 29,
+     "dialogText": "Here, the Flauros, a cage of peace.",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[29] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4163,
+     "sfxEnum": "Sfx_XaAudio67",
+     "gSDXATableRow": 67,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1141,
+      "field_4_24_chan": 5,
+      "audioLength": 170,
+      "field_8_24_file": 12
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 2.833,
+     "engineTicks": 170,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[15] = 0x1043 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[30] (the game's own dialog text \"It can break through the walls of darkness,\"; the ~J duration tag 3.3 s matches the row's audioLength 170 ticks = 2.83 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[67])",
+      "sd_dat.c:151 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=12, chan=5",
+      "sd_call.c:939 length = audioLength(170) + 32 ticks"
+     ],
+     "dialogMsgIdx": 30,
+     "dialogText": "It can break through the walls of darkness,",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[30] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4159,
+     "sfxEnum": "Sfx_XaAudio63",
+     "gSDXATableRow": 63,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 614,
+      "field_4_24_chan": 6,
+      "audioLength": 209,
+      "field_8_24_file": 11
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 3.483,
+     "engineTicks": 209,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[16] = 0x103F \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[31] (the game's own dialog text \"and counteract the wrath of the underworld.\"; the ~J duration tag 3.8 s matches the row's audioLength 209 ticks = 3.48 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[63])",
+      "sd_dat.c:147 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=11, chan=6",
+      "sd_call.c:939 length = audioLength(209) + 32 ticks"
+     ],
+     "dialogMsgIdx": 31,
+     "dialogText": "and counteract the wrath of the underworld.",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[31] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4164,
+     "sfxEnum": "Sfx_XaAudio68",
+     "gSDXATableRow": 68,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 1155,
+      "field_4_24_chan": 3,
+      "audioLength": 161,
+      "field_8_24_file": 11
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 2.683,
+     "engineTicks": 161,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[17] = 0x1044 \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[32] (the game's own dialog text \"These will help you.\"; the ~J duration tag 3.0 s matches the row's audioLength 161 ticks = 2.68 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[68])",
+      "sd_dat.c:152 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=11, chan=3",
+      "sd_call.c:939 length = audioLength(161) + 32 ticks"
+     ],
+     "dialogMsgIdx": 32,
+     "dialogText": "These will help you.",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[32] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    },
+    {
+     "sfxId": 4154,
+     "sfxEnum": "Sfx_XaAudio58",
+     "gSDXATableRow": 58,
+     "row": {
+      "xaFileIdx": 2,
+      "sector": 5,
+      "field_4_24_chan": 5,
+      "audioLength": 244,
+      "field_8_24_file": 10
+     },
+     "xaFile": "10_04432",
+     "xaFileLba": "0xA227",
+     "durationSec": 4.067,
+     "engineTicks": 244,
+     "speaker": "Dahlia",
+     "speakerEnum": "Chara_Dahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map2_s01/map2_s01_2.c:340",
+       "driver": "Event_DisplayMapMsgWithAudio(33, &g_Cutscene_MapMsgAudioIdx, g_Cutscene_MapMsgAudioCmds) \u2014 the map2_s01 hospital/Dahlia dialog cutscene (CHRC, the staged dahliaChara scene)",
+       "dms": "CHRC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map2_s01/map2_s01_2.c:171 (g_Cutscene_MapMsgAudioCmds[18] = 0x103A \u2014 the decomp's own visible dialog audio playlist, 20 entries)",
+      "src/bodyprog/events/events_util.c:564-578 Event_DisplayMapMsgWithAudio \u2014 SD_Call(audioCmds[*audioIdx]) on the message's MapMsgState_Finish, *audioIdx += 1 (the sequential consumption law; g_Cutscene_MapMsgAudioIdx = 0 at the scene head, map0_s00_2.c:488 the same reset law)",
+      "src/maps/map2_s01/map2_s01_2.c:104-149 MAP_MESSAGES[33] (the game's own dialog text \"Make haste to the hospital before it's too late.\"; the ~J duration tag 4.2 s matches the row's audioLength 244 ticks = 4.07 s)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[58])",
+      "sd_dat.c:142 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=10, chan=5",
+      "sd_call.c:939 length = audioLength(244) + 32 ticks"
+     ],
+     "dialogMsgIdx": 33,
+     "dialogText": "Make haste to the hospital before it's too late.",
+     "attributionBasis": "the decomp's own MAP_MESSAGES[33] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+    }
+   ]
   }
  },
  "counts": {
-  "charas": 7,
-  "lines": 18
+  "charas": 8,
+  "lines": 38
  }
 }
