@@ -12625,3 +12625,84 @@ GATES AT THE FINAL HEAD: make 0 errors; chara_voices 77 PASS; adsr PASS; bgm_lay
 
 THE LAW NOW STANDING: the CI FACTORY builds the GLBs from the ORIGINAL FILES on every release (v33.247+ carries sh1-glbs-full-<tag>.zip); the twins' CI pulls it (POC_PAT secret set by the primary); no more sandbox-prebuilt GLB shipping.
 REMAINS (W115 candidates): the rip-side 'at' skews (P1's events[] re-derivation); the 258-room ambient bed sweep (AU2's gap list); the 7 registered-only voicelines (state machines unported); the wallpaper twin's W112 drift; camtrack chara.voices read; the VAB-bytes embed law decision; the 480i realtime weave parity audit.
+
+## W115 — THE CI FACTORY UNBLOCK + THE REPO CLEANUP + THE ANIMATIONS[] COMPLETENESS WAVE (primary + 6-agent fleet)
+
+THE TRIGGER (the owner): "There are CI issues, the build failed due to the new glb factory addition. Further, I want you
+to clean the repo of remaining historical artifacts (hardcoded glbs, assets, etc.)... You need to make the github worker
+build the glbs into the zip with the latest tools from the original files rather than just inputting them in yourself!"
+
+1. THE RUN #875 CRASH ROOT-CAUSED + FIXED (the primary): the glb-factory's --all-chara died at the 44th roster row —
+   Chara_Padlock's animFileIdx AND modelFileIdx AND textureFileIdx are ALL FILE_1ST_2ZANKO80_TIM (chara_file_infos.c:53,
+   the None-placeholder row class :9) — a TIM (magic 0x10) can never be an s_LmHeader ('0', lm.h:7). The mini-rip proof
+   never staged 1ST/ so the trio never resolved; the full CI rip DID -> emit_chara opened a TIM as an ILM. FIX: the loud
+   TIM-model-row SKIP (tools/ilm2gltf.py, the --all-chara walk) + tools/tests/ilm_padlock_row_test.py (P1 roster law 44
+   rows / 43 ILM-model / TIM-rows==[Padlock]; P2 the exact crash repro on a synthetic 1ST/2ZANKO80.TIM-only rip) wired
+   into poc.yml BEFORE the 20-min conversion.
+2. THE LATENT RUN-#876 COLLISION DELETED (the primary, found reading the workflow end-to-end): build-windows' W114-R1
+   leftover 'Package one-click test zip' + 'Upload the win zip' steps upload the SAME artifact name 'win-zip-untested' the
+   glb-factory uploads at its end — upload-artifact@v4 fails the second upload in a run (409). A green factory would have
+   gone red exactly there (run #875 never saw it only because glb-factory died first). The leftover also packaged the
+   TRACKED prebuilt GLBs — the exact thing the owner's factory law forbids. Steps deleted (run #876 cancelled in favor of
+   the fix landing; build-windows keeps the zig cross-compile + the source tarball).
+3. THE REPO CLEANUP (the owner's order, the Census_Agent_r08 plan primary-verified): 748 files removed (~1.9 GiB tracked
+   tree, 1369->621 files): glbs_all/ 493 + glbs_v33/ 60 + glbs_chara/ 43 + glbs_anim/ 28 + glbs/ 4 (EVERY tracked prebuilt
+   GLB — the factory is the only producer), input/w86/ + w87a (52 render-evidence files), download/w94evidence/ (62), the
+   .pr_body_* + tools_w86 stray reports. package_release.sh: the GLB payload resolves FACTORY-FIRST (GLB_FACTORY_OUT),
+   then the release-zip-restored glbs_all/ + glbs_chara/ at the repo root (sh1-glbs-full-<tag>.zip unzipped in place
+   restores the exact paths every engine probe + test default reads), else a LOUD die with the remedy. The anim-suite
+   optional block (RUN_ANIMS launchers + glbs_anim staging + zip-list names) retired with the corpus. .git history kept
+   (no rewrite — the twins' pulls + the release tags stand).
+4. THE RUN #877 FACTORY GATE FAILURE — the HARD VALIDATION correctly REFUSED the release: 21 chara GLBs carried NO
+   animations[] at all (PRS/PRSD, SRL, WRM, MSB, BIRD/BD2, CLD1, COC, ICU, DEAD, DUMMY/DummyDoctor, BOS, CKN, LITL, BFLU,
+   ROD, EndingCybil/Dahlia/Kaufmann) — the owner's law violated. THE ROOT CAUSE: tools/chara_anim_infos.json's 17 ANM
+   entries were "UPSTREAM-BLOCKED" (the per-chara s_AnimInfo tables are extern-only in the decomp — cheryl.h:32 et al.).
+5. THE ANIMDECODE WAVE (AnimDecode_Agent_q3v, primary-verified): the table bytes live in the 47 VIN MAP OVERLAYS on the
+   CDN (sha1-exact vs the decomp configs/USA yamls; the boot EXE carries none — verified by scanning both). All 17 blocked
+   tables decoded + cross-validated row-for-row (playbackFunc pointers into the Anim_* code at their VAs — Anim_PlayOnce
+   0x800449F0 etc. from anim.c; status/hasVarDur/linkStatus/Q12-duration/kfStart-kfEnd within each ANM's keyframeCount;
+   row counts doubly proven by the decomp's sym.map*.txt symbol gaps + independent Anim-pointer runs). chara_anim_infos.json
+   596 -> 1,078 subAnim rows; every UPSTREAM-BLOCKED marker cleared. THE EMITTER: a single-keyframe row (kfEnd == kfStart)
+   now emits as a 1-sample glTF clip (a real engine hold-status row). CKN (@unused) + DUMMY/DummyDoctor (1-kf stub ANMs)
+   carry documented SYNTHETIC whole-file clips. RESULT: 315 -> 537 animations[] across all 43 chara GLBs, ZERO charas
+   without animations[], HERO 26 / LISA 17 / SIBYL 33 / BLISA 1 unchanged; ilm_chara_audit 871/871 on the fresh regen
+   (SRL + COC newly covered); two independent regens byte-identical (md5).
+6. THE CORPUS SCAN'S ANDROID PATH (the primary, the Audio_Agent_m42 finding): cs_xa_corpus_scan probed ONLY the
+   CWD-relative glbs_chara/ — dead on the ANDROID twin (the JNI passes --input <filesDir>/sh1 but never chdir's): every
+   voiceline sat data-only ON-DEVICE (the "most voicelines missing" family). FIX: the scan also probes the BOOTED GLB's
+   own dir (sh1_main_glb_dir() — the same third dir the --cutscene auto-actor already probes). Verified BOTH layouts: the
+   flat twin-shape boot (11 GLBs flat, no glbs_chara/) registers all 15 corpus voicelines from the booted dir; the desktop
+   layout registers 17 from glbs_chara/ first.
+7. THE WALLPAPER TWIN CARRY (the primary): sh1_audio.c = the PoC HEAD byte-carry + the 31-line Java seam re-appended
+   verbatim (the diff vs the PoC file is EXACTLY the seam) — the W114 speaker-staging corpus scan, SH1_AUDIO_MAX_XA
+   16->32, WO_NBUF 8->16 + the waveOut starvation hunk; sh1_main.c grafted sh1_main_glb_dir(); the 5 MISSING SPEAKER
+   GLBs staged into app/src/main/assets/sh1 (SIBYL, EndingCybil, BAR, TAR, Incubator — the corpus had HERO/BLISA/LISA/AR/
+   COC/SRL = 8/18 payloads; now 18/18 rows, 17/18 payloads). WALLPAPER RUN #328 ALL-GREEN -> RELEASE v1.82.0.
+   The Audio_Agent's losslessness verdict: every hop at HEAD is byte-exact (rip/embed -> GLB -> engine decode -> ADSR/mix
+   -> output; the 21503 == 32767 x 84/128 peak proof at the mix hop) — the distortion+missing was the STALE SHIPPED ASSETS
+   (wallpaper 8/18, lively 0/18), not a HEAD code defect.
+8. THE BLISA/LISA-DEATH E2E (BLISA_Agent_w71, the owner's named test): NURSE2@ER04FD (the Nowhere Lisa-death cutscene,
+   map7_s01_2.c:412-415/484/555 — the only BLISA instance). ALL GATES PASS with the corpus HIDDEN (the GLB-only E2E: the
+   DMS + driver table + BLS.ANM served from the ROOM GLB embed, BLISA auto-bound, bind invariant 0m over 1004 verts,
+   upright + per-vertex animated — the "rolling on the floor" latch DOES NOT REPRODUCE at HEAD; the 4662 line fires at
+   t=101.3 with the exact predicted peak). NEW BUG FILED: BLISA contributes ZERO visible pixels from t=8 to t=150 (A/B
+   render diff 0.00%; visible only t=1..7.9) — two live suspects (the DMS-TRS placement vs render frame; the
+   BlendMode_Subtractive near-invisible path). The BLISAVis_Agent diagnosis wave launched (in flight at record time).
+9. TAGS + ZOMBIE DRAFTS (Tags_Agent_k53 plan, primary-executed): 7 stale tags deleted (PoC v33.242-244, wallpaper v10.9/
+   v10.10, lively v2.1.0.0/v2.2.0.0) + 4 zombie DRAFT releases deleted (wallpaper v1.80.0, lively v1.0.4/5/6-sh1 — no git
+   tags, superseded). Remaining: PoC 5 / wallpaper 3 / lively 1, all live-release-backed. PR triage: ZERO open PRs across
+   all three repos (4-way verified).
+
+THE LAW NOW STANDING: the CI factory builds room + chara GLBs from the CDN originals on every release (v33.250+ carries
+sh1-glbs-full-<tag>.zip as its release asset); the repo tree carries NO prebuilt GLBs — local dev = download the zip,
+unzip at the repo root.
+
+GATES AT THE FINAL HEAD (15f363b): make 0 errors; ilm_padlock_row_test ALL PASS; ilm_chara_audit 871/871; the flat +
+desktop corpus-scan boots both verified; YAML parses. Run #878 (the first full green factory candidate) in flight at
+record time.
+
+REMAINS (W116 candidates): the BLISA zero-pixel renderer fix (the BLISAVis diagnosis in flight); the lively twin's audio
+carry (the same W115 wallpaper treatment — sh1_audio.c + sh1_main_glb_dir() + speaker staging; its corpus is 0/18); the
+rip-side events[] 'at' skews (5 rows); the 258-room ambient bed sweep; the 7 registered-only voicelines (phone/UFO/ghost
+state machines); the wallpaper twin's W112 drift audit; camtrack's chara.voices read; the twins' factory-feed refresh
+(the first sh1-glbs-full zip lands with run #878's release; the next twin builds pull it).
