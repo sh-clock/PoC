@@ -418,6 +418,12 @@ static const char *g_backend = "none";   /* W104: sdl2 | waveOut | none */
 #define SYS_DLSYM(h, n) dlsym((h), (n))
 #endif
 
+/* W115: the booted-GLB dir accessor (sh1_main.c — the auto-actor's own
+ * third search dir): the audio corpus scan probes the chara GLBs BESIDE
+ * the booted room GLB when the CWD has no glbs_chara/ (the Android twin's
+ * flat assets staging; the desktop zip layout is unaffected). */
+const char *sh1_main_glb_dir(void);
+
 /* ------------------------------------------------------------------ */
 /* the WAV payload parse (RIFF PCM16 mono + the smpl loop chunk)       */
 /* ------------------------------------------------------------------ */
@@ -1120,9 +1126,25 @@ static void cs_xa_corpus_scan(void) {
     if (s_xaCorpusScanned) return;
     s_xaCorpusScanned = 1;
     /* the staged chara corpus dir (the same first search dir the
-     * --cutscene auto-actor probes, sh1_main.c:4940) */
-    static const char *dirs[] = { "glbs_chara", NULL };
-    for (int d = 0; dirs[d]; d++) {
+     * --cutscene auto-actor probes, sh1_main.c:4940).
+     * W115: + the BOOTED GLB's own dir (sh1_main_glb_dir()) — the
+     * auto-actor's own third dir (sh1_main.c:4972's dirs[] law).  On the
+     * ANDROID twin the chara GLBs sit BESIDE the booted room GLB (the
+     * flat assets staging; the JNI passes --input <filesDir>/sh1 but
+     * never chdir's, so a CWD-relative "glbs_chara" can never resolve
+     * on-device) — without this dir the speaker corpus scan finds
+     * nothing on-device and EVERY voiceline sits data-only (the
+     * "most voicelines missing" family).  Desktop boots: the booted
+     * GLB's dir is the repo/zip root — the same place glbs_chara
+     * already lives, a harmless duplicate probe. */
+    const char *dirs[3];
+    int nd = 0;
+    dirs[nd++] = "glbs_chara";
+    {
+        const char *boot = sh1_main_glb_dir();
+        if (boot) dirs[nd++] = boot;
+    }
+    for (int d = 0; d < nd; d++) {
 #ifndef _WIN32
         DIR *dp = opendir(dirs[d]);
         if (!dp) continue;

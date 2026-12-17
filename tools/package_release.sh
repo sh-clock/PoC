@@ -64,7 +64,7 @@ TMP="$OUT/pkg"
 rm -rf "$TMP"
 mkdir -p "$TMP/input"
 
-# ---- W114-R1: GLB_FACTORY_OUT — the CI GLB factory's fresh payload --------
+# ---- W114-R1/W115: GLB_FACTORY_OUT — the CI GLB factory's fresh payload --------
 # THE USER LAW: "You need to make the github worker build the glbs into the
 # zip with the latest tools from the original files rather than just
 # inputting them in yourself!"  When the factory (poc.yml :: glb-factory)
@@ -74,8 +74,13 @@ mkdir -p "$TMP/input"
 # THIS commit's tools/ilm2gltf.py).  Every $ROOT/glbs_all + $ROOT/glbs_chara
 # reference below resolves through GLB_ALL_SRC/GLB_CHARA_SRC so
 # the one-click zip's room/chara payload is the FRESH conversion, never a
-# prebuilt tracked file.  Default (env unset): the tracked glbs_all/ +
-# glbs_chara/ — local runs keep working exactly as before.
+# prebuilt tracked file.
+# W115: the tracked prebuilt glbs_all/ + glbs_chara/ are DELETED from the
+# repo (the owner's cleanup order — the factory is the ONLY producer).
+# The DEFAULT resolution now expects the release zip's payload unzipped at
+# the repo root (sh1-glbs-full-<tag>.zip carries exactly glbs_all/ +
+# glbs_chara/, restoring the paths the engine + every test default
+# probes).  Neither source present = a LOUD die with the exact remedy.
 GLB_ALL_SRC="$ROOT/glbs_all"
 GLB_CHARA_SRC="$ROOT/glbs_chara"
 if [ -n "${GLB_FACTORY_OUT:-}" ]; then
@@ -86,6 +91,13 @@ if [ -n "${GLB_FACTORY_OUT:-}" ]; then
     GLB_ALL_SRC="$GLB_FACTORY_OUT/glbs_all"
     GLB_CHARA_SRC="$GLB_FACTORY_OUT/glbs_chara"
     echo "package_release.sh: GLB factory payload ACTIVE — rooms from $GLB_ALL_SRC, charas from $GLB_CHARA_SRC (fresh conversions from the staged game rip)"
+elif [ ! -d "$ROOT/glbs_all" ] || [ ! -d "$ROOT/glbs_chara" ]; then
+    echo "package_release.sh: no GLB payload — the tracked prebuilt GLBs are gone (W115, the owner's" >&2
+    echo "  cleanup law: the CI factory is the only producer).  REMEDY: download" >&2
+    echo "  sh1-glbs-full-<tag>.zip from the newest sh-clock/PoC release and unzip" >&2
+    echo "  it at the repo root (it restores glbs_all/ + glbs_chara/ exactly)," >&2
+    echo "  or export GLB_FACTORY_OUT=<dir> with the factory's own out/ tree." >&2
+    exit 1
 fi
 
 # W110: the .bat emission contract — CRLF line endings + ASCII-only text.
@@ -241,34 +253,13 @@ fi
 # RUN_ANIMS.bat / ANIMS.md / glbs_anim to BOTH zip lists below but never
 # staged them into the packaging dir — zip -q silently skips unmatched
 # names (exit 0), so every release zip since v43 shipped WITHOUT the
-# animation suite, despite the v43 commit message claiming "The
-# package_release.sh copies glbs_anim/ + RUN_ANIMS.{sh,bat} + ANIMS.md
-# into both zips". Stage them for real: the .sh targets ./fog_poc (the
-# linux zip's binary); the win zip rewrites it for the exe below.
-# W99 fix: f704ada deleted animtests/ from the repo (the user's own
-# deletion) — the UNCONDITIONAL installs here are what killed EVERY CI
-# release after v33.187 ("install: cannot stat 'animtests/RUN_ANIMS.sh'"
-# -> exit 1 -> the W98-b cutscene suite NEVER shipped). Stage the
-# launchers ONLY when the directory exists; zip -q skips the unstaged
-# names silently (proven exit 0), so the zip lists degrade gracefully
-# and animtests can return without touching this script again. ---
-if [ -f "$ROOT/animtests/RUN_ANIMS.sh" ]; then
-    install -m 755 "$ROOT/animtests/RUN_ANIMS.sh" "$TMP/RUN_ANIMS.sh"
-    # W110: the repo-side .bat rides the same CRLF+ASCII emission contract
-    # (a future animtests/ return with an LF-only bat would otherwise trip
-    # the self-assert below; convert instead of failing the packaging).
-    bat_text "$TMP/RUN_ANIMS.bat" w < "$ROOT/animtests/RUN_ANIMS.bat"
-    install -m 644 "$ROOT/animtests/ANIMS.md" "$TMP/ANIMS.md"
-fi
-# V47 audit (W10-A INFO-2 hardening): glbs_anim is the anim-suite corpus —
-# the same optional class as animtests above (the two dir deletions that
-# actually happened both hit this class). Guard the copy so a future
-# deletion degrades gracefully through the zip lists (zip -q skips the
-# unstaged name, exit 0 — the W99-a-proven behavior) instead of killing
-# CI with a bare "cp: cannot stat" under set -e.
-if [ -d "$ROOT/glbs_anim" ]; then
-    cp -R "$ROOT/glbs_anim" "$TMP/glbs_anim"
-fi
+# animation suite.  W99-a: f704ada deleted animtests/; W115: glbs_anim
+# (the stale prebuilt anim-suite corpus) is DELETED with the rest of the
+# tracked prebuilt GLBs — the anim suite now runs against the FACTORY
+# payload in CI (poc.yml) and the sh1-glbs-full zip carries the corpus.
+# The whole optional block (RUN_ANIMS launchers + glbs_anim) is RETIRED;
+# zip-list names removed below so the zip never references a corpus it
+# cannot carry. ---
 
 # --- W98: the CUTSCENE suite — the OPENING one-click (the authored room
 # THRFF03 + OPEN.DMS + the auto-actor Harry: the letterbox frame, the
@@ -468,15 +459,11 @@ for cur in sorted(staged):
                   'graceful no-op at run time' % nb, file=sys.stderr)
 print('package_release.sh: staged %d mapLink neighbor rooms (+%d authored)'
       % (added, len(staged)))
-# W106-b: the glbs_anim demo corpus rides the SAME one-ring law — the
-# runtime neighbor probe (sh1x_load_neighbors, sh1_sh1x_ot.c) searches
-# the BOOTED GLB's OWN directory first, so a room booted from
-# glbs_anim/ needs its neighbors staged NEXT TO IT in glbs_anim/
-# (RUN_ANIMS boots these rooms; without them the anims demo shows the
-# map edge as a cliff — the same class the input/ law above fixed for
-# the authored corpus). staged-in-input neighbors don't help the
-# glbs_anim probe (its own dir is probed first, input is never in the
-# search set unless --maplink-dir says so).
+# W106-b note (W115): the glbs_anim demo-corpus neighbor law is retired
+# with the corpus itself — the isdir guard below now sees no glbs_anim/ in
+# the packaging dir (the W115 deletion), so the loop is a no-op.  Kept as a
+# guarded no-op for one release window in case a staged glbs_anim reappears
+# (the map-edge-cliff law it implements is still the runtime's own).
 anim_added = 0
 if os.path.isdir(os.path.join(tmp, 'glbs_anim')):
     for cur in sorted(f for f in os.listdir(os.path.join(tmp, 'glbs_anim'))
@@ -966,7 +953,7 @@ if [ "$LINUX_BIN" != "NONE" ] && [ -f "$LINUX_BIN" ]; then
         README.txt TESTING.md ACKNOWLEDGEMENTS.md TOOLS.md \
         RUN_THR.sh RUN_HP0003.sh RUN_SU0203.sh RUN_DRU0100.sh RUN_SPU0401.sh \
         RUN_CUTSCENE.sh RUN_CUTSCENES.sh \
-        RUN_ANIMS.sh ANIMS.md glbs_anim glbs_chara \
+        glbs_chara \
         fog_poc input )
 fi
 # RUN_CUTSCENES.sh is deliberately NOT removed here — the win zip step
@@ -1030,15 +1017,9 @@ fi
 exec ./fog_poc.exe --glb input/SPU0401.glb --camdat input/tv_camdat.json --input input
 EOF
     chmod 755 "$TMP/RUN_SPU0401.sh"
-    # W68-a4: the win zip's RUN_ANIMS.sh for Git-Bash/WSL users — point the
-    # staged linux runner at the exe (same treatment as RUN_THR.sh above)
-    # W99 fix: guarded the same way as the staging block — an unguarded sed
-    # on the deleted animtests/ source would emit an EMPTY (broken) runner.
-    if [ -f "$ROOT/animtests/RUN_ANIMS.sh" ]; then
-        sed 's|\./fog_poc |./fog_poc.exe |g' "$ROOT/animtests/RUN_ANIMS.sh" \
-            > "$TMP/RUN_ANIMS.sh"
-        chmod 755 "$TMP/RUN_ANIMS.sh"
-    fi
+    # W115: the win zip's RUN_ANIMS.sh sed block is retired with the anim
+    # corpus (animtests/ deleted at f704ada; glbs_anim deleted W115) — the
+    # runner never staged, the name is out of the zip list below.
     # W98: the win zip's RUN_CUTSCENE.sh (Git-Bash/WSL) — the exe form
     cat > "$TMP/RUN_CUTSCENE.sh" <<'EOF'
 #!/bin/sh
@@ -1068,7 +1049,7 @@ EOF
         RUN_CUTSCENE.bat RUN_CUTSCENES.bat \
         RUN_THR.sh RUN_HP0003.sh RUN_SU0203.sh RUN_DRU0100.sh RUN_SPU0401.sh \
         RUN_CUTSCENE.sh RUN_CUTSCENES.sh \
-        RUN_ANIMS.bat RUN_ANIMS.sh ANIMS.md glbs_anim glbs_chara \
+        glbs_chara \
         fog_poc.exe input )
 fi
 
