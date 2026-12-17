@@ -365,6 +365,14 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
         if (m->timerQ12 < 0) m->timerQ12 = 0;
     }
 
+    /* W117: the engine's curRolloutState = rolloutState read happens at
+     * the TICK HEAD (map_msg.c:165), BEFORE this tick's draw sets
+     * rolloutState = NO_VALUE (:294-300) — the finish/chain check below
+     * consumes the PREVIOUS tick's completion state, one tick after the
+     * budget survived the last glyph. The old same-tick form fired the
+     * finish on the completing tick itself. */
+    const int rolloutDonePrev = m->rolloutDone;
+
     /* the walk: one shared re-parse per tick (the engine's StringDraw is
      * per-tick too — it re-reads the string every call)               */
     char lines[MAPMSG_MAX_LINES][MAPMSG_LINE_MAX];
@@ -381,7 +389,7 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
      * so the ~E/'\0' returnCode (-> rolloutState = NO_VALUE) fires only
      * when the budget survives the LAST glyph with a unit to spare.
      * The old >= form latched one budget unit (1/15 s) early.           */
-    if (m->displayLength > glyphs) m->rolloutDone = 1;
+    if (m->displayLength > glyphs) m->rolloutDone = 1;   /* rolloutState = NO_VALUE */
     (void)nlines; (void)color;
 
     /* the FINISH (map_msg.c:163-184): rolloutState == NO_VALUE (set by
@@ -394,7 +402,7 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
      * on a ~J-less successor NEVER satisfies == 0 — the engine displays
      * it forever (its own quirk). The old <= 0 form treated NO_VALUE as
      * expired and finished/chained after the rollout. */
-    if (m->rolloutDone && m->audioType != 0 && m->timerQ12 == 0) {
+    if (rolloutDonePrev && m->audioType != 0 && m->timerQ12 == 0) {
         /* V54: the '\0' (Terminate) CHAIN — map_msg.c:229-283. The walk's
          * end form discriminates: the ~E form (menuSelection NO_VALUE)
          * takes the curMenuSelection == curRolloutState branch (:174)
@@ -417,7 +425,9 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
             m->text = m->chain[m->chainIdx++];
             m->timerQ12  = MAPMSG_NO_VALUE;
             m->displayLength = 0;
-            m->rolloutDone   = 0;
+            m->rolloutDone   = 0;  /* rolloutState = 0 (map_msg.c:269) —
+                                    * the successor's head-latch reads it
+                                    * (the engine's same-tick reset)     */
             return 0;              /* MapMsgState_Finish (-1): no advance */
         }
         m->finished = 1;                       /* FINISH_MAP_MSG          */
