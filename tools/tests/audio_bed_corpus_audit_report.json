@@ -115,43 +115,43 @@
   },
   "byteExact": {
    "law": "vh = 0xA20 + ps*0x200; addr = vh + sum(sizes[:vag])*8; len = sizes[vag]*8 (the engine's own size table at 0x820+ps*0x200)",
-   "sample": null,
-   "vagBytesVsVabFile": "skipped (SND root absent)"
+   "sample": "SU0203.glb",
+   "vagBytesVsVabFile": "OK"
   },
   "census": {
    "bedFormat": "dual law: vagBytes = raw 4-bit SPU-ADPCM blocks base64 (byte-exact game payload) + wav = decoded PCM16 mono WAV base64 + the replay metadata (sampleRate 44100*pitch/0x1000, adsr, loop, mode, pan, gain)",
-   "bedRows": 0,
-   "bedVoices": 0,
-   "glbs": 2,
-   "overlays": 2,
-   "withAudioBlock": 2,
-   "withBed": 0,
-   "withBgm": 2,
+   "bedRows": 1,
+   "bedVoices": 1,
+   "glbs": 4,
+   "overlays": 4,
+   "withAudioBlock": 4,
+   "withBed": 1,
+   "withBgm": 4,
    "withCutsceneBlocks": 1,
    "withEventsRows": 0,
-   "withVabMeta": 2,
+   "withVabMeta": 4,
    "withVabPayload": 0
   },
   "charaVoices": {
-   "dataOnly": 1,
+   "dataOnly": 0,
    "glbs": 43,
    "linesExtraInGLBs": [],
    "linesMissingFromGLBs": [],
    "note": "row 562 (Sfx_XaAudio562) rides data-only BY DESIGN \u2014 the ending-credits song (payloadNote in HERO.glb); wav44 is the player-consumed 44100 Hz zigzag form (cdrom.cpp:2192-2237), xaBytes the raw sound-group bytes (the vagBytes twin law)",
    "payloadFields": {
-    "wav": 37,
-    "wav44": 37,
-    "xaBytes": 37
+    "wav": 38,
+    "wav44": 38,
+    "xaBytes": 38
    },
    "silentPayloads": [],
    "speakers": {
     "BloodyIncubator": 2,
     "BloodyLisa": 1,
     "Cybil": 1,
-    "Dahlia": 13,
+    "Dahlia": 14,
     "EndingCybil": 2,
     "GhostChildAlessa": 2,
-    "Harry": 13,
+    "Harry": 12,
     "Incubator": 2,
     "Lisa": 2
    },
@@ -161,15 +161,24 @@
     "sites": 32
    },
    "voicesEmbedded": 38,
-   "withPayload": 37
+   "withPayload": 38
   },
   "law": {
-   "checked": 2,
-   "match": 2,
+   "checked": 4,
+   "match": 4,
    "mismatch": 0,
    "mismatchFields": {},
    "note": "the ripper follows the VAB file's OWN header ps (the bank law) for the bed payload extraction; the g_AudioData vagDataOffset divergence is informational (the game's own table vs the file header)",
-   "vabHeaderVsVagDataOffsetDivergence": []
+   "vabHeaderVsVagDataOffsetDivergence": [
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0203.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    }
+   ]
   }
  }
 }

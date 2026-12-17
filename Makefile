@@ -23,7 +23,8 @@ COMPONENTS = src/sh1_platform.c src/sh1_json.c src/sh1_inflate.c \
     src/sh1_render.c src/sh1_anm.c src/sh1_tvnoise.c src/sh1_fx_pass.c src/sh1_audio.c src/sh1_water.c \
     src/sh1_tim_viewer.c src/sh1_playback_selfview.c src/sh1_preview.c \
     src/sh1_hud.c src/sh1_mapdata.c src/sh1_vcam.c src/sh1_main.c \
-    src/sh1_bgm.c src/sh1_glyph.c src/sh1_mapmsg.c
+    src/sh1_bgm.c src/sh1_glyph.c src/sh1_mapmsg.c \
+    src/sh1_worldobj.c
 BIN = fog_poc
 
 all: $(BIN)

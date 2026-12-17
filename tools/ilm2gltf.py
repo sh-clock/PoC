@@ -338,9 +338,12 @@ def chara_voices_for(stem, table, chara_name=None):
     EndingCybil ride the SIBYL.ILM model; the table's SIBYL bucket holds
     BOTH charas' lines and each GLB carries its own — the speakerEnum
     filter).  The explicitly-paired lines (pairedAlsoOn — the BLISA/568
-    transformation pair) ride regardless of the speaker.  Song-length
-    rows (the UFO-ending credits XA, 173 s) ride as data-only to keep the
-    corpus sane — every spoken line embeds the full twin payloads."""
+    transformation pair) ride regardless of the speaker.  W117: the
+    song-length row (the UFO-ending credits XA, 173 s) ALSO embeds its
+    full twin payloads — the owner's law "port over and play ALL
+    voicelines, embed them in the EXTRAs field" (the 4658 row fires via
+    the W117 map-event machine at its own case-17 time; the size cost
+    ~30 MB on HERO.glb is accepted)."""
     rec = table.get(stem)
     if not rec:
         return []
@@ -350,28 +353,6 @@ def chara_voices_for(stem, table, chara_name=None):
         if (line.get("speakerEnum") != enum
                 and not line.get("pairedAlsoOn")):
             continue          # the stem-sharing chara's own line set only
-        if line.get("engineTicks", 0) > 3600:      # > 60 s = the song class
-            data = {
-                "sfxId": line["sfxId"], "sfxEnum": line.get("sfxEnum"),
-                "speaker": line.get("speaker"),
-                "gSDXATableRow": line.get("gSDXATableRow"),
-                "xaFile": line.get("xaFile"), "row": line.get("row"),
-                "durationSec": line.get("durationSec"),
-                "engineTicks": line.get("engineTicks"),
-                "sites": line.get("sites"),
-                "citations": line.get("citations"),
-                "payload": None,
-                "payloadNote": ("song-class XA (audioLength %d ticks = "
-                                "%.1f s) — the ending-credits music, not a "
-                                "voiceline; data-only (decode it with "
-                                "tools/xa_adpcm.py --rip input/xa/%s "
-                                "--sfx %d)"
-                                % (line.get("engineTicks"),
-                                   line.get("durationSec", 0),
-                                   line.get("xaFile"), line["sfxId"])),
-            }
-            out.append(data)
-            continue
         out.append(decode_voice_line(line))
     return out
 

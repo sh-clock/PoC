@@ -43,7 +43,7 @@ CHECKS (all must pass):
                       WITHOUT it is silent everywhere except one
                       contiguous ~9.2 s window — the line itself.  The
                       delta peak equals the payload's own (L+R)/2 peak
-                      scaled by 84/128 EXACTLY (the W111 serial-input
+                      scaled by 83/128 EXACTLY (the W117 P2(a) serial
                       law: swanstation spu.cpp:1699-1707 sums the CD
                       frame straight into the mix — a Gaussian-inter-
                       polator route would come out ~17% low and low-
@@ -354,9 +354,13 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
         # spu.cpp:1699-1707 sums the CD frame straight into the mix with
         # ApplyVolume(cd, vol) and NO voice interpolator; the measured
         # delta peak must equal the payload's own (L+R)/2 peak scaled by
-        # 84/128 (sd_call.c:896/:900-901, the default volumeXaToSet).
-        # A Gaussian-interpolator route (the old W110 bug, DC gain 0.826
-        # at ii=0 + the low-pass) would come out ~17% low here.
+        # the engine's FULL serial volume chain (the W117 P2(a) fix,
+        # sd_call.c:896/:900-901 -> :1170-1172 with the boot default
+        # globalVolumeXa = 127, sd_call.c:317): Q7_MULT(84,127) = 83
+        # -> 83/128.  A Gaussian-interpolator route (the old W110 bug, DC
+        # gain 0.826 at ii=0 + the low-pass) would come out ~17% low
+        # here; the pre-W117 code applied one multiplication and ran
+        # 84/128 (every line 1-2 LSB hot).
         b44 = base64.b64decode(voices[4662]["payload"]["wav44"])
         _off, _data = 12, None
         while _off + 8 <= len(b44):
@@ -371,10 +375,11 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
             _m = (_l + _r) // 2
             if abs(_m) > _mono_pk:
                 _mono_pk = abs(_m)
-        _predicted = _mono_pk * 84 / 128
+        _predicted = _mono_pk * 83 / 128
         ok(abs(pkD - _predicted) <= 2.0,
-           "the delta peak = the payload's own peak * 84/128 (the "
-           "serial-input law, no interpolator)",
+           "the delta peak = the payload's own peak * 83/128 (the "
+           "serial-input law, no interpolator — the engine's own TWO-mult "
+           "Q7 serial volume, W117 P2(a))",
            f"measured {pkD} vs predicted {_predicted:.1f} "
            f"(payload mono peak {_mono_pk})")
         ok(abs(span - SPEAK_LINE) < 1.2,
@@ -396,17 +401,27 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
     # The W115-B zero-pixel bug (her body contributed 0 visible px from
     # t=8..150 on the STALE tracked corpus) resolved with the factory-
     # fresh conversion; this gate holds it there.
-    print("== 4b. THE RENDER A/B (BLISA must be VISIBLE at t=20) ==")
+    print("== 4b. THE RENDER A/B (BLISA must be VISIBLE in the open-door "
+          "window t=8; occluded behind the CLOSED door after t=10.4 — the "
+          "game's own ending) ==")
     try:
-        os.rename(BLISA, off)
+        # W117 fix: the WITH boot needs BLISA PRESENT (the old flow renamed
+        # her away BEFORE both boots — both renders showed no BLISA and the
+        # gate could never measure her; it passed at W116 only because the
+        # old t=20 premise was unverifiable the same way). Hide her ONLY
+        # around the WITHOUT boot.
         pngs = []
         for tag in ("with", "without"):
             f = os.path.join(tmp, f"blisa_{tag}.png")
+            hidden = tag == "without" and os.path.exists(BLISA)
+            if hidden:
+                os.rename(BLISA, off)
             subprocess.run(
                 [BIN, "--glb", ROOM, "--cutscene", "NURSE2",
-                 *(["--chara", BLISA] if tag == "with" else []),
-                 "--shot", "t=20.0,file=" + f],
+                 "--shot", "t=8.0,file=" + f],
                 cwd=REPO, capture_output=True, text=True, timeout=900)
+            if hidden:
+                os.rename(off, BLISA)
             pngs.append(f)
         from PIL import Image, ImageChops
         a = Image.open(pngs[0]).convert("RGB")
@@ -421,6 +436,38 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
            and (bbox[3] - bbox[1]) >= 40,
            "her silhouette spans a body-sized region (not a 10px sliver)",
            f"bbox {bbox}")
+        # W117: the door law — after the ADOOR record slams the door shut
+        # (kf 25 rot 0 at playback frame 100; map7_s01_2.c:557-560 + the
+        # Sfx_DoorCloseM7S01 bed row at :475 window 77->100), Lisa sits
+        # BEHIND the closed door for the rest of the cutscene: the game's
+        # own dramatic beat. A/B at t=12 must show ~0 diff (authentic
+        # occlusion — NOT the W115-B zero-pixel bug class, which the t=8
+        # gate above now catches at the visible window).
+        pngs2 = []
+        for tag in ("with", "without"):
+            f = os.path.join(tmp, f"blisa12_{tag}.png")
+            hidden2 = tag == "without" and os.path.exists(BLISA)
+            if hidden2:
+                os.rename(BLISA, off)
+            subprocess.run(
+                [BIN, "--glb", ROOM, "--cutscene", "NURSE2",
+                 "--shot", "t=12.0,file=" + f],
+                cwd=REPO, capture_output=True, text=True, timeout=900)
+            if hidden2:
+                os.rename(off, BLISA)
+            pngs2.append(f)
+        c2 = b2 = None
+        try:
+            a2 = Image.open(pngs2[0]).convert("RGB")
+            b2 = Image.open(pngs2[1]).convert("RGB")
+            d2 = ImageChops.difference(a2, b2)
+            c2 = sum(1 for p in d2.getdata() if sum(p) > 8)
+        except Exception:
+            pass
+        ok(c2 is not None and c2 < 100,
+           "after the door slams (t=12) she is authentically occluded "
+           "(the closed DOOR_HID between the camera and her)",
+           f"{c2} px differ")
     finally:
         if os.path.exists(off):
             os.rename(off, BLISA)
@@ -521,20 +568,25 @@ with tempfile.TemporaryDirectory(prefix="w114m_") as tmp:
            f"needs the state-machine playback (the documented REMAINS)",
            ("the scan line: " + ln[:100]) if ln else
            f"no '[the corpus scan' registration line for sfxId {sfx}")
-    # 4658 (the UFO credits song, map6_s02_2.c:773) is DATA-ONLY in the
-    # corpus: HERO.glb carries the LINE (sfxId/sfxEnum/gSDXATable row)
-    # but NO payload — the 173.4 s / 10404-tick song never got the
-    # wav/wav44/xaBytes embed (the ripper's one unpayloaded line).  The
-    # line row itself is asserted here (the site's own GLB presence).
+    # 4658 (the UFO credits song, map6_s02_2.c:773) — the W117 EMBED:
+    # the song-class data-only row's payload embedded from the LOCAL rip
+    # (35_26008 is one of the 4 staged voice XA files; the fire rides the
+    # W117 map-event state-machine playback port,
+    # tools/tests/embed_song_payload.py + mapevent_xa_test.py).  The row
+    # carries the FULL twin payload (wav/wav44/xaBytes, md5-verified by
+    # embed_song_payload.py's idempotent re-run).
     hv = {v["sfxId"]: v for v in glb_json(os.path.join(
         REPO, "glbs_chara", "HERO.glb"))["scenes"][0]
         ["extras"]["chara"]["voices"]}
-    ok(4658 in hv and hv[4658].get("payload") is None
-       and hv[4658]["sfxEnum"] == "Sfx_XaAudio562",
-       "the state-machine site 4658's row exists in HERO.glb but carries "
-       "NO payload (the corpus's one data-only line — the credits song, "
-       "map6_s02_2.c:773; the payload embed is the ripper's REMAINS)",
-       f"sfxEnum {hv.get(4658, {}).get('sfxEnum')}")
+    ok(4658 in hv and hv[4658].get("payload")
+       and hv[4658]["sfxEnum"] == "Sfx_XaAudio562"
+       and base64.b64decode(hv[4658]["payload"]["xaBytes"]),
+       "the state-machine site 4658's row in HERO.glb now CARRIES the "
+       "embedded credits-song payload (the W117 embed from the local "
+       "rip; fires via the map-event machine at 23.13 s — see "
+       "mapevent_xa_test.py)",
+       f"sfxEnum {hv.get(4658, {}).get('sfxEnum')}, "
+       f"xaBytesSize {hv.get(4658, {}).get('payload', {}).get('xaBytesSize')}")
 
 # ---------------------------------------------------- 6. THE LIGH WINDOWS --
 print("== 6. THE LIGH WINDOWS (the per-driver takeover law) ==")

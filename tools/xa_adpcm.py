@@ -434,8 +434,10 @@ class XaRip(object):
         the filter only delivers matching sectors from that point on.
         audio_length = the row's audioLength (the engine's tracking
         budget, audioLength+32 VSync ticks): the stream's window =
-        round(audioLength*2016*60/37800) = round(audioLength*0.3125)
-        sectors (the verified length<->sector-count law).
+        round(audioLength / (2016*60/37800)) = round(audioLength*0.3125)
+        sectors (the verified length<->sector-count law: audioLength =
+        nsec*2016*60/37800 = nsec*3.2 ticks — sd_call.c:1734's per-tick
+        counter; row 568: 115 sectors -> 369, row 566: 173 -> 554).
 
         Returns (pcm interleaved int16 list, frames, rate,
         payload bytes, nsec, stereo)."""
@@ -451,7 +453,18 @@ class XaRip(object):
                                        # disc — the last sector's bit wins)
         max_sec = None
         if audio_length is not None:
-            max_sec = int(round(audio_length * 2016 * 60 / 37800))
+            # W117 FIX: this was `audio_length * 2016 * 60 / 37800` — the
+            # law INVERTED (that product is ticks-per-sector, 3.2: it
+            # computed ticks*3.2 = a 10.24x-overlarge sector budget; the
+            # docstring's own verified examples — row 568: 115 sectors <-
+            # 369 ticks — are audioLength/3.2 = audioLength*0.3125).
+            # Latent, not yet biting: every shipped payload's stream is
+            # bounded by its own EOF (4662: chan-4 stream = 173 sectors
+            # < the 1773 the bad cap allowed), so no emitted payload was
+            # wrong — but 4658 (10404 ticks -> true 3251 sectors; the
+            # chan-0 stream carries 3205) would have decoded past its EOF
+            # window whenever a longer chan-0 stream rides the disc.
+            max_sec = int(round(audio_length / (2016 * 60 / 37800)))
         for k in self.stream_sectors(fnum, chnum):
             if k < sector_start:      # the engine's seek skips earlier runs
                 continue
