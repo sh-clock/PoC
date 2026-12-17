@@ -12736,3 +12736,146 @@ overstated her visibility; this record corrects it).
 
 ALL DIAG CODE REVERTED (the tree back to clean at the W115 record head; the probes' exact code quoted in this record for the
 re-add). No engine behavior changed by this addendum.
+
+## W117 — THE FULL GENERAL AUDIT WAVE (the second post-clearing wave: line-by-line vs decomp + swanstation, all four programs)
+
+THE COMMANDMENTS (standing, re-embedded per the owner's law): accuracy over modernity — every PS1
+quirk preserved (per-vertex lighting, fixed point, 15-bit color, trunc-toward-zero, LIFO OT); ZERO
+false positives — every finding verified against the quoted reference lines before reporting; one
+PR per verified issue, never force-push, existing PRs checked first (the parallel agents run
+concurrently); fixes are accurate and minimal, the primary reviews; no new features, no new logic
+beyond exactness; if context runs low, stop and report. Scope: camtrack, PoC, the Android Wallpaper
+twin, the lively twin (the primary actively merging on master — the finale/DMS and BLISA areas
+handled with care).
+
+THE WAVE: 10 parallel audit agents (camtrack math / camtrack audio / camtrack drivers / GTE /
+raster-geometry / raster-texture-blend-OT / particles-env / camera / DMS-ANM-mapdata / the two twin
+drift audits) + primary verification of every reported finding against silent-hill-decomp,
+swanstation, and the C twins. The GTE core audited CLEAN (a 5,012,562-case differential fuzz
+against a verbatim-extracted swanstation oracle — 0 mismatches; the UNR table byte-identical; the
+caller wiring proven incl. an InitGeom disassembly). The dither matrix, the blend modes (26.2M
+combinations), the edge-walk/fill rule (137,649 triangles both windings), the sine tables, the
+Q12/fixed-point layer, MAP_EFFECTS_INFOS (21 presets x 14 fields), the OT law, the DMS sampler, the
+ANM playback chain, the mapmsg widths/positions, the RNG discipline at every spawn site — all
+verified exact.
+
+THE 19 PoC PRs (all verified line-by-line, gates: make 0 errors/0 warnings; the JS blocks node
+--check clean):
+- #444 the rain-bank view anchor at reset — the map-load case-0 SystemUpdate tail writes
+  Vectors1 = the PLACED boot camera (game_boot.c:283-291, particle.c:638), not BSS 0; the v48
+  A3-1 BSS-zero model teleported the whole bank by the full view position on every reset with a
+  live bank (now armed pending via prevViewArmed).
+- #445 the fire field_B RNG draws sequenced explicitly (the engine's left-to-right order was
+  unspecified C — a right-to-left compiler diverges the whole stream).
+- #446 the waterfall vertical fall's gravity follows the frame class (1337/2675, the glass/drool
+  law; the hard-coded 1337 halved the stall frame's acceleration).
+- #447 the acid kill's final advance — acid.c kills MID-DRAW and still advances/lands that same
+  call (the landing spray was lost).
+- #448 vcMakeNewBaseCamAng's pitch magnitude = the engine's shift-scaled vwRet3DLength (the
+  sibling :2267 call's own form; the direct 2D mag diverged past 64 m).
+- #449 the mapmsg finish gate == 0 (the engine's NO_VALUE hangs a ~J-less chained successor —
+  the PoC's <= 0 finished it).
+- #450 mapmsg positionIdx is engine STATE (a chained successor inherits the predecessor's ~L
+  anchor; Gfx_MapMsg_Reset runs only at init).
+- #451 the mapmsg finish consumes the PREVIOUS tick's rollout state (the curRolloutState
+  head-latch; the same-tick form fired 33 ms early).
+- #452 the cutscene UI draw order text[6] -> fade[5] -> border[4] (GsDrawOt walks DESC;
+  text_draw.h:34's own "unaffected by the fade" comment is the proof — the fade washes the
+  subtitles and the border paints over the faded image; the old border->fade->text re-brightened
+  the bars under a white fade).
+- #453 fx_blit_sprite_quad's ROTATED branch samples floor(u+0.5) (the GPU half-texel DDA bias
+  the v46-B5-F1 sweep missed; the A2c axis variant stays byte-frozen).
+- #454 the camtrack BGM loop-marker law (haveLoop gates the wrap; the dual loopMarker/NRPN
+  scan, earliest-start/latest-end; a marker-less block plays ONCE like the C; the inverted case
+  starts instead of refusing).
+- #455 the camtrack BGM re-key consumes ONE held voice per new voice (the C's single-slot
+  voice_alloc pass 1; the surplus of a multi-tone retrigger keeps sounding).
+- #456 the camtrack BGM playback rate carries the SPU pitch cap min(pitch, 0x3FFF) —
+  44100*0x3FFF/4096 = 176,389.23 Hz (the agent's original 44,090 figure was WRONG — the cap is
+  ~4x overspeed, not 1x; hostile-data-only, corrected in the PR).
+- #457 the camtrack BGM schema gate (w99-bgm-1).
+- #458 the circle track's pingPong return leg reverses the tangent (the camera faced 180 deg
+  from its travel; shared JS<->C, both fixed with angleAt's own k-parity).
+- #459 the DMS track's pingPong MIRRORS (the old clamp froze the whole 2nd half at the final
+  frame).
+- #460 the camtrack weather tick carries the V_BLANKS_MAX stall law (dtQ12 threaded through
+  snowTick/rainMovementUpdate/snowMovementUpdate — the TS30(dt,.) factors — and the live
+  catch-up driver runs ONE 273 update per >=2-tick stall frame).
+- #461 the multi-DMS driver schedules SPLIT at the buffer swaps — AMUSE2/AMUSE2B (the case-43
+  swap, map6_s04_2.c:3016-3018) and ENDBB (the case-4 offsets fix, func_800E86BC :7719): the
+  merged schedules replayed the wrong file's timeline (~13.5 s / ~45 s of wrong footage; ENDBB's
+  pre-swap rows showed frames the engine never displays + a backward jump). The schedules
+  verified against the files' own frame counts (456/146/61).
+- #462 NURSE2's timer rows carry clampToEnd=false + the WaitTimer exit (the schema gains
+  exitQ12/noClamp; the walk's timeline is now the engine's exact monotonic
+  101 -> 104.32 -> 142(unclamped) -> 152 = 5.1 s — was 6.1 s + a 10-frame backward jump).
+
+THE TWIN PRs: Wallpaper #117 (the engine sync — 12 zero-seam byte-copies + 6 seam-preserving
+3-ways: the 64-cap audio + seam, the W2-D bgm fade + seam, the W112-A/B anm, the W114-P1 LIGH
+table, the main 4 hunks, the env comment), #118 (the Java BGM stop fade — the W2-D Q7(1/32)
+master ramp on the on-device audible path), #119 (the changelog — 98 1.x entries generated from
+the git history), #120 (DARIA.glb staged + HERO refreshed from the factory release — 14/12 wav44
+rows). lively #55 (15 byte-copies + the main graft + the 9 missing speakers staged as
+payload-stripped stubs — the committed-zip-under-100MB pattern the AR/COC/HERO/SRL stubs already
+use; the CI factory feed fills the payloads at build time; the lively corpus was 0/38).
+
+THE REMAINS (verified, fixes designed but NOT landed — the next wave's shortlist, in value order):
+1. THE FINALE PHASE SPLIT (the #461 class, needs the primary's D_800F48xx pipeline model):
+   func_800E787C swaps FS_BUFFER_18 -> FS_BUFFER_20 at cases 16-17 (map7_s03_3.c:7397-7399,
+   timer=0 + HeaderFixOffsets) — ENDAA/ENDBA's schedules should end at step 16 (the FS_BUFFER_18
+   laws: 0->64, 0->68, 69->89, 90->98, 99->154) and ENDAB's should start at step 18 (0->60,
+   155->224, 61->77/84/95, 96->121, 225->259, 260->325/340); the ENDBA ENTRY ITSELF is
+   misattributed (its rates carry func_800E62CC's FS_BUFFER_20/LAST4 laws — its real player is
+   the FS_BUFFER_18 sub-machine at :7013-7092, laws timer=0, 1, 2->33, 2->41, 42->68, or
+   func_800E787C's cases 1-17). LAST3/LAST5/LAST12/ENDC ride the same multi-phase pipeline
+   (LAST5's driver is "func_800E70F0 + func_800E7380" and ENDC's entry carries func_800E7380's
+   laws — which address FS_BUFFER_18's content in its early cases).
+2. THE GOURAUD COLOR DDA (B2a-F1, verified with an exact port of both sides): the GPU's color at
+   a pixel is floor((r_c+0.5) + trunc(dr/dx)*dx + trunc(dr/dy)*dy) — each step truncated once in
+   Q12; the PoC evaluates the exact float plane + round-half-up (divergent on 0.30% of pixels at
+   <=60-px triangles, 2.15% at <=500-px, max |diff| = 1/255). Fix: run r/g/b/ocol through the
+   same Q24 DDA as the UV (anchored at the same core vertex).
+3. THE VRAM MASK PLANE (B2b-F1): the W104b "holes take NOTHING" over-corrected — on hardware a
+   check-gated veil paints any pixel whose destination bit 15 is CLEAR; through a hole over
+   ordinary (unmarked) geometry hardware shows farther_content + V5 while the PoC shows the bare
+   content (the fog wall is the only marked writer modeled). Fix: add a 1-bit MSB plane to Frame
+   (opaque textured writes store the texel STP; the wall sets it; check-masked prims test it).
+   Reachable: 325 _STP BLEND classes + BILLBOARD_LEAF in fogged rooms.
+4. THE CAMTRACK WATER OT LAW (A3-F1): the JS still uses the retired V44 per-pixel far-edge gate
+   (shWaterOtGate + the WATER_FRAG discard); the C twin moved to the W89 whole-prim OT-bucket
+   order (bucket ((zQ8+0x100)>>3)) in W89 — port the bucket-order composite.
+5. THE RATAN2 LUT (A1-F1, verified by disassembling lib/libgte/ratan.o): the engine's ratan2 is
+   a 1024-entry s16 atan LUT (no interpolation, the |y|<|x| index (y<<10)/x form, the 0x800/-y
+   mirrors); the float atan2 policy (both the camtrack's sh1LookRatan2 and the PoC's clk_ratan2,
+   self-documented as "the PoC policy") deviates +-1 q3_12 on ~50% of (y,x) pairs — max 0.152 deg
+   end-to-end on the lookAt chain. Port the LUT (the table extractable verbatim from ratan.o) or
+   reword the FLEET-6 "the ENGINE's own ratan2/LUT chain" claim.
+6. THE CAMTRACK ADSR PORT (A2-F4) + the stop fade (A2-NV1) + the bed-parse one-shot/volume gaps
+   (A2-NV2, corpus no-op): the C twin models all three; the camtrack players don't.
+7. THE WEATHER PAUSE GATE (A3-NV2, shared C+JS gap vs the decomp): particle.c:437-440 freezes
+   the 512-tick cross-fade counter when g_DeltaTime == 0 (a pause frame); both twins advance it
+   unconditionally (sh1_rain.c:279 / camtrack's shParticleWeatherTick).
+8. SMALL/INFORMATIONAL: the OPEN anim at=22 one-tick-early application (B6-F6, caller-order
+   dependent); the mapmsg tail-clearing vs the engine's stale rows (B6-F7, defensive); the
+   IdleExhausted 30.0 neutral is a guess (B6-F8 — trace exhaustionTimer); the fire boot mode
+   stand-ins (MAP1_S05 mode 2 / MAP3_S05+MAP4_S01 mode 3 — documented); the fog consumer's s16
+   read quirk (B1-NV1 — the decomp's own OOB read past 128 m; the PoC's 255 is the sane form);
+   the near_road 10-entry cap vs the engine's unbounded write (B4-NV1 — the engine's own
+   corruption; needs a runtime trace of the opening street); the ScreenBorders projection zoom
+   modeled but unconsumed (B4-NV5); the UV-DDA anchor tie-break on tied-x negative-area triangles
+   (B2a/B2b-NV, epsilon); the latent STP gates in the fire/lens/water blitters (value-neutral on
+   the shipped tables — a custom CLUT override would blend where hardware writes opaque); the
+   blob-path sheet wrap vs rawtex hole (B2b-NV4).
+9. PoC-SIDE HYGIENE (flagged for the primary, NOT touched — active WIP suspected): the W116/W117
+   TEMP diagnostics are committed at HEAD (sh1_render.c's FOGPOC_BLISA_TRACE/[BLISA-T]/[ITEM-*]
+   + the TEMP EXP FOGPOC_DOORHACK rotator; sh1_water.c's TEMP W117 DIAG FOGPOC_QUADDIAG/QNC
+   (the skipCull EXPERIMENT changes culling when env-set)/RASDBG/TRIDBG/COVDBG) — the W115-B
+   record's "ALL DIAG CODE REVERTED" law predates them; the twins now carry them via the sync
+   (env-gated OFF by default; strip before the next render/water carry or exclude explicitly).
+10. TWIN FOLLOW-UPS: the lively corpus fills at the next CI build (the stub pattern) — verify the
+    feed's glbc- cache release actually attaches sh1-glbs-full-*.zip (run #878+); the Wallpaper
+    feed refreshes DARIA/HERO the same way; the lively AssemblyVersion 2.2.1.5 vs the live tag
+    could not be verified from the shallow clone.
+
+THE AGENT BOARD: FA_Agent_w7_FullAuditWave ran the wave (starting -> running -> complete); the
+findings inventory preserved at the audit workspace (FINDINGS_W117.md).
