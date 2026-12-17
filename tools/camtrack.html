@@ -10255,6 +10255,13 @@ function sh1xBgmFromExtras(aud) {
   const b = (aud && typeof aud === 'object' && aud.bgm &&
              typeof aud.bgm === 'object') ? aud.bgm : null;
   if (!b) return null;
+  /* W117: the C's schema gate (sh1_bgm.c:768-769) — a bgm block whose
+   * schema field is present and anything other than 'w99-bgm-1' is
+   * REJECTED (no BGM, silence); absent/empty passes. The camtrack
+   * parsed and played any schema — a future/hand-edited schema
+   * revision played here while the C refuses it. */
+  if (typeof b.schema === 'string' && b.schema !== '' &&
+      b.schema !== 'w99-bgm-1') return null;
   const raw = Array.isArray(b.events) ? b.events : [];
   const evs = [];
   for (const e of raw) {
