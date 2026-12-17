@@ -70,8 +70,10 @@ mkdir -p "$TMP/input"
 # inputting them in yourself!"  When the factory (poc.yml :: glb-factory)
 # runs this script, GLB_FACTORY_OUT points at the factory's out/ tree —
 # out/glbs_all (the 493 rooms, converted from the staged CDN rip by THIS
-# commit's tools/ipd2gltf.py) + out/glbs_chara (the 43 charas, converted by
-# THIS commit's tools/ilm2gltf.py).  Every $ROOT/glbs_all + $ROOT/glbs_chara
+# commit's tools/ipd2gltf.py) + out/glbs_chara (the 38 charas, converted by
+# THIS commit's tools/ilm2gltf.py — the W118 ILM-basename naming law: a
+# chara GLB is named by its source .ILM file basename; the 5 shared-ILM
+# alias rows fold into their hosts).  Every $ROOT/glbs_all + $ROOT/glbs_chara
 # reference below resolves through GLB_ALL_SRC/GLB_CHARA_SRC so
 # the one-click zip's room/chara payload is the FRESH conversion, never a
 # prebuilt tracked file.
@@ -281,7 +283,8 @@ done
 # 'glbs_chara/*.glb'" under set -e (the same failure signature that hid
 # the W99-a breakage for five releases).
 # W114-R1: the chara corpus stages from GLB_CHARA_SRC — the GLB factory's
-# fresh 43-chara conversion when GLB_FACTORY_OUT is set, the tracked
+# fresh 38-chara conversion when GLB_FACTORY_OUT is set (the W118 naming
+# law: one <ILM-stem>.glb per ILM; the shared-ILM rows fold in), the tracked
 # glbs_chara/ by default.
 ls "$GLB_CHARA_SRC"/*.glb >/dev/null 2>&1 || {
     echo "package_release.sh: glbs_chara/*.glb missing — the cutscene suite needs the 4 chara GLBs (the Z browser / Tab rows arm them)" >&2
