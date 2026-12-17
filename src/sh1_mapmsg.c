@@ -387,7 +387,14 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
     /* the FINISH (map_msg.c:163-184): rolloutState == NO_VALUE (set by
      * the PREVIOUS tick — the latch above), maxIdx == NO_VALUE == the
      * selection, and the ~J timer counted down to zero                */
-    if (m->rolloutDone && m->audioType != 0 && m->timerQ12 <= 0) {
+    /* W117: the engine's gate is mapMsgTimer == Q12(0.0f) (map_msg.c:179,
+     * :230) — the decrement CLAMPs at 0 (:161-164, `CLAMP(mapMsgTimer,
+     * Q12(0.0f), INT_MAX)` after the -= while > 0), so an ARMED timer
+     * reaches exactly 0 and stays; the NO_VALUE (-1) a V54 chain leaves
+     * on a ~J-less successor NEVER satisfies == 0 — the engine displays
+     * it forever (its own quirk). The old <= 0 form treated NO_VALUE as
+     * expired and finished/chained after the rollout. */
+    if (m->rolloutDone && m->audioType != 0 && m->timerQ12 == 0) {
         /* V54: the '\0' (Terminate) CHAIN — map_msg.c:229-283. The walk's
          * end form discriminates: the ~E form (menuSelection NO_VALUE)
          * takes the curMenuSelection == curRolloutState branch (:174)
