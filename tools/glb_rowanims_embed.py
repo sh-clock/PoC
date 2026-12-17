@@ -60,9 +60,13 @@ _TOOL_DESC = __doc__ or ("glb_rowanims_embed.py — W114-R3: emit every "
 #     (e.g. "HB_M0S01.ANM") select the table rows (every row with a kf
 #     RANGE and rate > 0; the kfStart-less blend rows and the rate-0
 #     static rows carry no samples of their own — the W113 chara law).
-#   * Per row R: animation {"name": "<O>_<rowname>", "channels": [...]}
-#     appended to the top-level "animations" array (inserted after
-#     "buffers" in the key order — the chara GLB's own order).
+#   * Per row R: animation {"name": "<O>_<rowname>", "samplers": [...],
+#     "channels": [...]} appended to the top-level "animations" array
+#     (inserted after "buffers" in the key order — the chara GLB's own
+#     order). W118 anim-spec: the samplers ride the animation's own
+#     samplers[] array and channel.sampler is the INTEGER index into it
+#     (glTF 2.0 §5.23 — the standard-viewer law; an inline-object
+#     channel.sampler makes three.js GLTFLoader reject the whole GLB).
 #     rowname = "st<status>_<playback>" (the status number IS the row's
 #     engine identity — the per-map statuses 38..75 have no decomp enum
 #     names, harry.h:44-46; playback = once|loop; unique per overlay:
@@ -586,24 +590,37 @@ def emit_room(path, js, bin_b, dialect, overlay, map_file, map_bytes,
         scene_nodes.append(rig_root)
 
         # the samplers (the chara idiom: one times accessor per row, shared
-        # by every channel; per-bone translation then rotation)
+        # by every channel; per-bone translation then rotation). W118
+        # anim-spec: the glTF 2.0 §5.23 law — the samplers ride the
+        # animation's OWN samplers[] array, channel.sampler is the INTEGER
+        # index into it (the owner's directive: "the glbs should be viewable
+        # through a standard gltf viewer without modification" — an
+        # inline-object channel.sampler is NOT spec form and three.js
+        # GLTFLoader rejects the whole GLB on it); identical
+        # (input, output, interpolation) triples dedup to ONE sampler entry.
         t_acc = add_acc(d["times"], "SCALAR", "%s_t" % aname)
-        channels = []
+        channels, samplers, smp_of = [], [], {}
+        def _sampler(inp, out):
+            key = (inp, out, "LINEAR")
+            if key not in smp_of:
+                smp_of[key] = len(samplers)
+                samplers.append({"input": inp, "output": out,
+                                 "interpolation": "LINEAR"})
+            return smp_of[key]
         for b in range(1, base.bone_count):
             if b in d["tra"]:
                 o_acc = add_acc(d["tra"][b], "VEC3", "%s_b%d_t" % (aname, b))
-                channels.append({"sampler": {"input": t_acc, "output": o_acc,
-                                            "interpolation": "LINEAR"},
+                channels.append({"sampler": _sampler(t_acc, o_acc),
                                  "target": {"node": bone_node[b],
                                             "path": "translation"}})
             if b in d["rot"]:
                 o_acc = add_acc(d["rot"][b], "VEC4", "%s_b%d_r" % (aname, b))
-                channels.append({"sampler": {"input": t_acc, "output": o_acc,
-                                            "interpolation": "LINEAR"},
+                channels.append({"sampler": _sampler(t_acc, o_acc),
                                  "target": {"node": bone_node[b],
                                             "path": "rotation"}})
         animations.append({
             "name": aname,
+            "samplers": samplers,
             "channels": channels,
             "extras": {"SH1X": {"mapRow": {
                 "file": map_file,

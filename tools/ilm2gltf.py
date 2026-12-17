@@ -1605,7 +1605,15 @@ def _emit_standard_animations(b, anm, keyframe_channels, node_of_bone,
     W118: name_prefix namespaces a FOLDED alias ANM's clips ("<STEM>_") so
     the host GLB's animations[] carries both sets without name collisions
     (SBL's and SBL2's rows share the row names — CybilAnim_Still/false
-    rides both tables); the host-primary set keeps the unprefixed names."""
+    rides both tables); the host-primary set keeps the unprefixed names.
+    W118 anim-spec: the emitted animation is glTF 2.0 §5.23 CORRECT — the
+    samplers ride the animation's OWN samplers[] array and channel.sampler
+    is the INTEGER index into it. An inline-object channel.sampler makes
+    three.js GLTFLoader reject the whole GLB ("Cannot read properties of
+    undefined") — the owner's directive: "the glbs should be viewable
+    through a standard gltf viewer without modification". Identical
+    (input, output, interpolation) triples dedup to ONE sampler entry
+    (the glb_rowanims_embed.py law's twin)."""
     _load_chara_anim_infos()
     entry = CHARA_ANIM_INFOS.get(anm_file) or {}
     def _rate(r):
@@ -1650,7 +1658,18 @@ def _emit_standard_animations(b, anm, keyframe_channels, node_of_bone,
                           for kf in range(ks, ke + 1)], dtype=np.float32)
         t_acc = b._accessor(times, 5126, "SCALAR", len(times),
                             name=f"{name}_t")
+        # W118 anim-spec: the samplers[] array + INTEGER channel.sampler
+        # (glTF 2.0 §5.23; the standard-viewer law — see the docstring).
         channels = []
+        samplers = []
+        smp_of = {}
+        def _sampler(inp, out):
+            key = (inp, out, "LINEAR")
+            if key not in smp_of:
+                smp_of[key] = len(samplers)
+                samplers.append({"input": inp, "output": out,
+                                 "interpolation": "LINEAR"})
+            return smp_of[key]
         for bp in bmap:
             bn = bp["bone"]
             if bn <= 0 or bn not in node_of_bone:
@@ -1669,8 +1688,7 @@ def _emit_standard_animations(b, anm, keyframe_channels, node_of_bone,
                 arr = np.array(outs, dtype=np.float32)
                 o_acc = b._accessor(arr, 5126, "VEC3", len(outs),
                                     name=f"{name}_b{bn}_t")
-                channels.append({"sampler": {"input": t_acc, "output": o_acc,
-                                             "interpolation": "LINEAR"},
+                channels.append({"sampler": _sampler(t_acc, o_acc),
                                  "target": {**tgt, "path": "translation"}})
             if ri is not None and ri >= 0 and ri < len(rot_ch):
                 frames = rot_ch[ri]["frames"]
@@ -1682,12 +1700,11 @@ def _emit_standard_animations(b, anm, keyframe_channels, node_of_bone,
                 arr = np.array(outs, dtype=np.float32)
                 o_acc = b._accessor(arr, 5126, "VEC4", len(outs),
                                     name=f"{name}_b{bn}_r")
-                channels.append({"sampler": {"input": t_acc, "output": o_acc,
-                                             "interpolation": "LINEAR"},
+                channels.append({"sampler": _sampler(t_acc, o_acc),
                                  "target": {**tgt, "path": "rotation"}})
         if channels:
             b.json.setdefault("animations", []).append(
-                {"name": name, "channels": channels})
+                {"name": name, "channels": channels, "samplers": samplers})
             emitted += 1
     return emitted
 

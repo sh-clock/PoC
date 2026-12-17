@@ -418,10 +418,27 @@ def check_room(path, room, tables, registry, base, map_bytes):
             assert got_t == want_t and got_r == want_r, \
                 "bone %d channels t=%d/%d r=%d/%d" % (b, got_t, want_t,
                                                       got_r, want_r)
+        # the glTF 2.0 §5.23 SPEC form (W118 anim-spec): the samplers ride
+        # the animation's OWN samplers[] array and channel.sampler is the
+        # INTEGER index into it — the inline-object form (an embedded
+        # sampler dict per channel, no samplers[] array) was the violation
+        # three.js GLTFLoader rejected every animation-bearing GLB on.
+        assert isinstance(a.get("samplers"), list) and a["samplers"], \
+            "animation carries no samplers[] array (glTF 2.0 §5.23)"
+        for smp in a["samplers"]:
+            assert smp["interpolation"] == "LINEAR"
+            assert smp["input"] < len(js["accessors"]) and \
+                smp["output"] < len(js["accessors"]), \
+                "sampler accessor index out of range"
+        for ch in a["channels"]:
+            assert isinstance(ch["sampler"], int), \
+                "channel.sampler must be an INTEGER index, not an object"
+            assert 0 <= ch["sampler"] < len(a["samplers"]), \
+                "channel.sampler index out of range"
         # the times accessor shared by every channel of the row
         t_accs = set()
         for ch in a["channels"]:
-            smp = ch["sampler"]
+            smp = a["samplers"][ch["sampler"]]
             assert smp["interpolation"] == "LINEAR"
             t_accs.add(smp["input"])
         assert len(t_accs) == 1, "row must share one times accessor"
@@ -436,7 +453,8 @@ def check_room(path, room, tables, registry, base, map_bytes):
         samples_n += int(times.shape[0])
         for (b, p), chs in by_path.items():
             assert len(chs) == 1, "duplicate (bone,path) channel"
-            out = decode_accessor(js, bin_b, chs[0]["sampler"]["output"])
+            out = decode_accessor(js, bin_b,
+                                  a["samplers"][chs[0]["sampler"]]["output"])
             exp = tra[b] if p == "translation" else rot[b]
             assert np.array_equal(out, exp), \
                 "%s bone %d %s mismatch (row st%d sample %d): %r vs %r" % \
