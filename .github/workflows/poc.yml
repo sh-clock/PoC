@@ -628,32 +628,19 @@ jobs:
             -o fog_poc.exe src/fog_poc.c -luser32 -lgdi32
           file fog_poc.exe
 
-      - name: Package one-click test zip (windows)
-        id: pkgwin
-        if: needs.bump.outputs.did == '1' || startsWith(github.ref, 'refs/tags/v')
-        run: |
-          # the packaging script regenerates the GLBs with the repo converter
-          # (numpy + Pillow needed for texture embedding)
-          python3 -m pip install --user -q numpy pillow
-          TAG="${{ steps.rel.outputs.tag }}"
-          # NONE skips the linux binary/zip; only the -win zip is produced.
-          bash tools/package_release.sh "$TAG" dist NONE ./fog_poc.exe
-          unzip -l "dist/sh1x-poc-$TAG-win.zip"
-          echo "packaged=1" >> "$GITHUB_OUTPUT"
-
-      # W111: the zip rides to the windows-bat-test job as an artifact —
-      # the REAL-WINDOWS battery (tools/tests/windows_bat_battery.ps1)
-      # EXECUTES every .bat on windows-latest BEFORE the release upload
-      # (moved into that job: a bat that "fails instantly" can never ship
-      # again — the W110 record's own REMAIN closed with a gate).
-      - name: Upload the win zip as a workflow artifact (for the bat battery)
-        if: needs.bump.outputs.did == '1' || startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@v4
-        with:
-          name: win-zip-untested
-          path: dist/sh1x-poc-${{ steps.rel.outputs.tag }}-win.zip
-          retention-days: 3
-          if-no-files-found: error
+      # W115: the packaging + win-zip-untested artifact upload steps were
+      # DELETED here — they are the W114-R1 leftovers the job header already
+      # documented as "moved to the glb-factory" (the factory's win zip is
+      # built from the FRESH rip conversion, not the tracked prebuilts) but
+      # the old steps were left behind.  TWO fatal consequences: (1) the
+      # tracked-prebuilt zip raced the factory's artifact name
+      # 'win-zip-untested' — upload-artifact@v4 fails the SECOND upload
+      # with a 409 in the same run (run #876 would have gone red exactly
+      # there after a green factory); (2) it packaged the repo's stale
+      # prebuilt GLBs, the very thing the owner's factory law forbids.
+      # build-windows keeps: the PR-coverage zig cross-compile + the source
+      # tarball.  The win zip + the battery + the win release asset ride
+      # the glb-factory -> windows-bat-test chain alone.
 
       - name: Build source tarball (any release ref)
         if: needs.bump.outputs.did == '1' || startsWith(github.ref, 'refs/tags/v')
