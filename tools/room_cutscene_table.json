@@ -4257,69 +4257,6 @@
       "step": 42,
       "timer": "g_Cutscene_Timer",
       "line": 3003
-     },
-     {
-      "from": 0.0,
-      "rate": 10.0,
-      "cap": 10.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 47,
-      "timer": "g_Cutscene_Timer",
-      "line": 3052
-     },
-     {
-      "from": 0.0,
-      "rate": 10.0,
-      "cap": 30.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 49,
-      "timer": "g_Cutscene_Timer",
-      "line": 3061
-     },
-     {
-      "from": 32.0,
-      "rate": 10.0,
-      "cap": 80.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 55,
-      "timer": "g_Cutscene_Timer",
-      "line": 3092
-     },
-     {
-      "from": 32.0,
-      "rate": 10.0,
-      "cap": 110.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 57,
-      "timer": "g_Cutscene_Timer",
-      "line": 3101
-     },
-     {
-      "from": 32.0,
-      "rate": 10.0,
-      "cap": 110.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 58,
-      "timer": "g_Cutscene_Timer",
-      "line": 3105
-     },
-     {
-      "from": 111.0,
-      "rate": 10.0,
-      "cap": 145.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 60,
-      "timer": "g_Cutscene_Timer",
-      "line": 3115
-     },
-     {
-      "from": 111.0,
-      "rate": 10.0,
-      "cap": 145.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 62,
-      "timer": "g_Cutscene_Timer",
-      "line": 3125
      }
     ],
     "citations": [
@@ -4331,7 +4268,7 @@
      "src/maps/map6_s04/map_events.c:119-125"
     ],
     "proven": true,
-    "notes": "TWO DMS IN ONE DRIVER: func_800E3EF4 queues AMUSE2.DMS at step 0 (map6_s04_2.c:2754) and AMUSE2B.DMS at a later step (map6_s04_2.c:3018, same FS_BUFFER_14) \u2014 one state machine plays both halves. Chara_Flauros + Chara_Dahlia are loaded in the driver."
+    "notes": "TWO DMS IN ONE DRIVER: func_800E3EF4 queues AMUSE2.DMS at step 0 (map6_s04_2.c:2754) and AMUSE2B.DMS at a later step (map6_s04_2.c:3018, same FS_BUFFER_14) \u2014 one state machine plays both halves. Chara_Flauros + Chara_Dahlia are loaded in the driver. W117: the schedule is SPLIT at the case-43 DMS-buffer swap (map6_s04_2.c:3016-3018 queues AMUSE2B into FS_BUFFER_14 at state 43): rows for steps <= 42 drive AMUSE2.DMS (the timer's own 1->455 hold, cap [455,455]); the steps 47-62 laws belong to the AMUSE2B phase and live on the AMUSE2B row. The old merged form replayed AMUSE2 at the AMUSE2B timeline (10->145) after the 455 hold."
    },
    {
     "overlay": "MAP6_S04",
@@ -4361,195 +4298,6 @@
      "Chara_Dahlia"
     ],
     "rates": [
-     {
-      "from": 1.0,
-      "rate": 10.0,
-      "cap": 24.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 6,
-      "timer": "g_Cutscene_Timer",
-      "line": 2803
-     },
-     {
-      "from": 1.0,
-      "rate": 10.0,
-      "cap": 39.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 7,
-      "timer": "g_Cutscene_Timer",
-      "line": 2808
-     },
-     {
-      "from": 1.0,
-      "rate": 10.0,
-      "cap": 59.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 9,
-      "timer": "g_Cutscene_Timer",
-      "line": 2821
-     },
-     {
-      "from": 1.0,
-      "rate": 10.0,
-      "cap": 59.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 11,
-      "timer": "g_Cutscene_Timer",
-      "line": 2830
-     },
-     {
-      "from": 1.0,
-      "rate": 10.0,
-      "cap": 79.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 13,
-      "timer": "g_Cutscene_Timer",
-      "line": 2838
-     },
-     {
-      "from": 80.0,
-      "rate": 10.0,
-      "cap": 104.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 14,
-      "timer": "g_Cutscene_Timer",
-      "line": 2842
-     },
-     {
-      "from": 105.0,
-      "rate": 10.0,
-      "cap": 114.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 16,
-      "timer": "g_Cutscene_Timer",
-      "line": 2856
-     },
-     {
-      "from": 105.0,
-      "rate": 10.0,
-      "cap": 162.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 17,
-      "timer": "g_Cutscene_Timer",
-      "line": 2861
-     },
-     {
-      "from": 105.0,
-      "rate": 10.0,
-      "cap": 162.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 18,
-      "timer": "g_Cutscene_Timer",
-      "line": 2865
-     },
-     {
-      "from": 163.0,
-      "rate": 10.0,
-      "cap": 199.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 20,
-      "timer": "g_Cutscene_Timer",
-      "line": 2881
-     },
-     {
-      "from": 163.0,
-      "rate": 10.0,
-      "cap": 199.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 21,
-      "timer": "g_Cutscene_Timer",
-      "line": 2885
-     },
-     {
-      "from": 200.0,
-      "rate": 10.0,
-      "cap": 229.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 23,
-      "timer": "g_Cutscene_Timer",
-      "line": 2899
-     },
-     {
-      "from": 200.0,
-      "rate": 10.0,
-      "cap": 229.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 24,
-      "timer": "g_Cutscene_Timer",
-      "line": 2903
-     },
-     {
-      "from": 230.0,
-      "rate": 10.0,
-      "cap": 299.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 26,
-      "timer": "g_Cutscene_Timer",
-      "line": 2921
-     },
-     {
-      "from": 300.0,
-      "rate": 10.0,
-      "cap": 310.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 28,
-      "timer": "g_Cutscene_Timer",
-      "line": 2929
-     },
-     {
-      "from": 311.0,
-      "rate": 10.0,
-      "cap": 357.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 30,
-      "timer": "g_Cutscene_Timer",
-      "line": 2941
-     },
-     {
-      "from": 311.0,
-      "rate": 10.0,
-      "cap": 365.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 32,
-      "timer": "g_Cutscene_Timer",
-      "line": 2951
-     },
-     {
-      "from": 311.0,
-      "rate": 10.0,
-      "cap": 386.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 36,
-      "timer": "g_Cutscene_Timer",
-      "line": 2975
-     },
-     {
-      "from": 387.0,
-      "rate": 10.0,
-      "cap": 431.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 38,
-      "timer": "g_Cutscene_Timer",
-      "line": 2983
-     },
-     {
-      "from": 432.0,
-      "rate": 10.0,
-      "cap": 454.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 40,
-      "timer": "g_Cutscene_Timer",
-      "line": 2993
-     },
-     {
-      "from": 455.0,
-      "rate": 10.0,
-      "cap": 455.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 42,
-      "timer": "g_Cutscene_Timer",
-      "line": 3003
-     },
      {
       "from": 0.0,
       "rate": 10.0,
@@ -4623,7 +4371,7 @@
      "src/maps/map6_s04/map_events.c:119-125"
     ],
     "proven": true,
-    "notes": "See the AMUSE2.DMS row \u2014 one driver (func_800E3EF4), two DMS files (AMUSE2.DMS @map6_s04_2.c:2754 then AMUSE2B.DMS @:3018) in the same FS_BUFFER_14."
+    "notes": "See the AMUSE2.DMS row \u2014 one driver (func_800E3EF4), two DMS files (AMUSE2.DMS @map6_s04_2.c:2754 then AMUSE2B.DMS @:3018) in the same FS_BUFFER_14. W117: the schedule is SPLIT at the case-43 swap (its boot site, map6_s04_2.c:3018): only the steps >= 47 laws drive AMUSE2B.DMS (the post-swap phases: (10,0,10) then (10,0,30), the case-50 reset g_Cutscene_Timer = Q12(31.0f), then (32,80)/(32,110)/(111,145)). The engine enters at the reset (timer ~31); the walk's first-row floor (0) is a no-op below the running value per W107. The old merged form ran AMUSE2's whole 1->455 law set against the AMUSE2B file first (~45 s of wrong footage)."
    },
    {
     "overlay": "MAP6_S04",
@@ -6055,7 +5803,7 @@
    }
   ],
   "MAP7_S03": [
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "LAST12.DMS",
     "fileIdx": 131,
@@ -6238,7 +5986,7 @@
     "proven": true,
     "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row carried NO rates (the PoC rode the single-rate fallback). LAST12's PLAYER is func_800E4714 - the dispatcher func_800E3390 case 0 queues+fixes it (:5307-5309) and calls func_800E4714 (:5332/:5337); the rates below are func_800E4714's own case rows (they had been recorded under the LAST3/LAST5 keys)."
    },
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "LAST3.DMS",
     "fileIdx": 132,
@@ -6510,7 +6258,7 @@
     "proven": true,
     "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E4714's - LAST12's law, 92..341), so the PoC walked LAST3 on the wrong clock and the 4702 event fired 3.2 s early. The PLAYER is func_800E514C (case 0 fixes the FS_BUFFER_18 the queue loaded, timer=0); the rates below are func_800E514C's own case rows (previously recorded under the LAST4 key)."
    },
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "LAST5.DMS",
     "fileIdx": 134,
@@ -6603,7 +6351,7 @@
     "proven": true,
     "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E4714's - LAST12's law, 92..341), so the PoC's LAST5 timer floor-clamped to 92 at boot and the 4698@69 event fired at dump t~0. The true law: the PRIMARY func_800E70F0 (timer 0..68) then the CONTINUATION func_800E7380 (its case 0 writes timer=69 and fires the line; then 69..301 at 6.8/12/6.5 rows/s). The rates below are func_800E70F0's cases 3/5/6 (:7039/:7051/:7055) followed by func_800E7380's cases 1/6/8 (:7111/:7145/:7163)."
    },
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "LAST4.DMS",
     "fileIdx": 133,
@@ -6831,7 +6579,7 @@
     "proven": true,
     "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E514C's - LAST3's law, 0..730), capping the PoC's LAST4 timer at 730 and leaving the 4753 row (then at=976) past the schedule. The PLAYER is func_800E62CC (case 0 fixes the FS_BUFFER_20 the queue loaded, timer=0); the rates below are func_800E62CC's own case rows (previously recorded under the ENDAA key) - the timer now caps at 1122 and the 4753 row lies inside the schedule (the row's at corrected 976.0 -> 975.0 in the W116 audit: the fire is case 36 :6878 at the case-35 clamp end 975, not case 37's from 976)."
    },
-      {
+   {
     "overlay": "MAP7_S03",
     "dms": "ENDAA.DMS",
     "fileIdx": 46,
@@ -7518,24 +7266,6 @@
      {
       "from": 0.0,
       "rate": 10.0,
-      "cap": 89.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 2,
-      "timer": "g_Cutscene_Timer",
-      "line": 7710
-     },
-     {
-      "from": 90.0,
-      "rate": 10.0,
-      "cap": 160.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 3,
-      "timer": "g_Cutscene_Timer",
-      "line": 7714
-     },
-     {
-      "from": 0.0,
-      "rate": 10.0,
       "cap": 60.0,
       "op": "Event_CutsceneTimerAdvance",
       "step": 5,
@@ -7560,7 +7290,8 @@
      "src/maps/map7_s03/map7_s03_3.c:7689 (Dms_HeaderFixOffsets(FS_BUFFER_18))",
      "src/maps/map7_s03/map_events.c:87-92"
     ],
-    "proven": true
+    "proven": true,
+    "notes": " W117: the schedule is TRIMMED at the case-4 buffer swap (func_800E86BC case 1 queues ENDBB at map7_s03_3.c:7690; case 4 fixes the offsets (Dms_HeaderFixOffsets(FS_BUFFER_20), :7719) and resets g_Cutscene_Timer = Q12(0.0f), :7722): only the steps >= 5 laws drive ENDBB.DMS ((0,10,60), then the case-8 reset 161 and (161,10,291)). The old form's leading (0,10,89)/(90,10,160) rows belong to the PRE-SWAP phase driving the PREVIOUS file's buffer tail \u2014 against ENDBB they showed frames 60-160 the engine never displays from this file, plus a backward jump at the (0,10,60) cap clamp."
    },
    {
     "overlay": "MAP7_S03",
