@@ -113,6 +113,14 @@ typedef struct Sh1MapMsg {
     int         audioType;   /* g_MapMsg_AudioType (0 = None)           */
     int         displayLength; /* the rollout glyph budget              */
     int         rolloutDone;  /* the prior tick's walk completed        */
+    int         posIdx;       /* W117: g_MapMsg_ActiveLine.positionIdx —
+                               * 1 at Gfx_MapMsg_Reset (text_draw.c:992-
+                               * 997, called ONLY at init — map_msg.c:93,
+                               * NOT on the V54 chain advance); a ~L
+                               * write persists across chained messages
+                               * (a ~J-less, ~L-less successor INHERITS
+                               * the predecessor's anchor; the old per-
+                               * walk reset-to-1 diverged)              */
     int         active;       /* isMsgStringSet                          */
     int         finished;     /* the FINISH latch                        */
     int         endForm;      /* V54: how the LAST walk ended — 0 = ~E
@@ -151,10 +159,14 @@ static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
                        int *posIdxOut)
 {
     int nlines = 0, glyphs = 0, color = MAPMSG_COLOR_WHITE;
-    /* the engine's armed default: Gfx_MapMsg_Reset sets
-     * g_MapMsg_ActiveLine.positionIdx = 1 (text_draw.c:992-997); the
-     * widths pass re-reads ~L per compute (text_draw.c:539-541) */
-    int posIdx = 1;
+    /* W117: the engine's g_MapMsg_ActiveLine.positionIdx is STATE —
+     * 1 only at Gfx_MapMsg_Reset (the INIT case, map_msg.c:93 /
+     * text_draw.c:992-997; the V54 chain advance never resets it); the
+     * widths pass re-reads ~L per compute (text_draw.c:539-541) and a
+     * write persists until the next INIT. Start from the state and
+     * store back (the old per-walk reset-to-1 dropped a chained
+     * successor's inherited anchor). */
+    int posIdx = m->posIdx;
     char *out = linebuf[0];
     size_t cap = MAPMSG_LINE_MAX - 1;
     linebuf[0][0] = 0;
@@ -284,6 +296,7 @@ done:
     if (!*s) m->endForm = 1;
     if (glyphCountOut) *glyphCountOut = glyphs;
     if (colorIdOut)    *colorIdOut = color;
+    m->posIdx = posIdx;          /* the ~L writes persist (W117)      */
     if (posIdxOut)     *posIdxOut = posIdx;
     return nlines + 1;
 }
@@ -310,6 +323,7 @@ void sh1_mapmsg_start(Sh1MapMsg *m, const char *text)
     m->endForm = 0;
     m->chainN = 0;
     m->chainIdx = 0;
+    m->posIdx = 1;           /* Gfx_MapMsg_Reset's positionIdx = 1     */
     g_mapMsg = m;
 }
 
