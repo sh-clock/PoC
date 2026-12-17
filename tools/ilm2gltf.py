@@ -1587,6 +1587,23 @@ def main():
         # its own extras) — one GLB per chara row, nothing overwritten.
         claimed = {}
         for name, info in sorted(roster.items(), key=lambda kv: kv[1].get("charaId") or 0):
+            # W115: the TIM-model row class.  The None placeholder (:9)
+            # and Padlock (:53) rows carry FILE_1ST_2ZANKO80_TIM as their
+            # animFileIdx AND modelFileIdx AND textureFileIdx
+            # (chara_file_infos.c) — a TIM (magic 0x10, tim.h) can never
+            # be an s_LmHeader (magic '0', lm.h:7).  The game itself never
+            # IlmFile-loads these rows (player.c:926 just sets the id for
+            # the knife-break padlock; the 1ST TIM rides its own overlay
+            # path).  A full rip STAGES 1ST/2ZANKO80.TIM, so the trio
+            # resolves and emit_chara would open a TIM as an ILM — the CI
+            # glb-factory crash (run #875).  SKIP loudly, do not convert.
+            if (info["modelFile"] or "").upper().endswith(".TIM"):
+                print(f"SKIP {name:16s} (modelFile {info['modelFile']} is a "
+                      f"TIM, not an ILM — the None/Padlock placeholder row "
+                      "class, chara_file_infos.c:9/:53; the engine loads "
+                      "these rows through the 1ST TIM overlay, never "
+                      "IlmFile)")
+                continue
             ilm_p = _find(root, info["modelFile"] or "")
             # W110-C: the NO_VALUE-texture rows (DummyNurse/DummyDoctor —
             # textureFileIdx == NO_VALUE, the decomp's own table) carry no

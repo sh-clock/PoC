@@ -391,6 +391,14 @@ jobs:
 
       - name: Convert the 43 chara GLBs (rip-root --all-chara)
         run: |
+          # W115 regression gate FIRST: the full rip STAGES 1ST/2ZANKO80.TIM,
+          # which the Padlock roster row (chara_file_infos.c:53 — its
+          # animFileIdx AND modelFileIdx AND textureFileIdx are ALL that TIM)
+          # would "resolve" as a trio — run #875 crashed there
+          # ("bad LM magic 0x10") after 43 good conversions.  The gate proves
+          # the loud-SKIP law on a synthetic 1ST-only rip before the 20-min
+          # conversion starts.
+          python3 tools/tests/ilm_padlock_row_test.py
           # ilm2gltf.py does NOT create its --outdir (locally verified:
           # emit_chara -> write_glb -> open(out_path, 'wb') raises
           # FileNotFoundError on a fresh outdir) — mkdir first or the
