@@ -10275,7 +10275,13 @@ function sh1xBgmFromExtras(aud) {
       vel: sh1xJi(e, 'vel', 0),
       voices: Array.isArray(e.voices) ? e.voices : null,
       loopMarker: (e.loopMarker === 'start' || e.loopMarker === 'end')
-        ? e.loopMarker : null
+        ? e.loopMarker : null,
+      /* W117: the C's dual marker form also reads the raw NRPN pair
+       * (sh1_bgm.c:861-866: ctrl 0x63 + value 0x14 start / 0x1E end —
+       * smf_mid.c:438-476; the ripper's loopMarker field mirrors them,
+       * but a hand-authored block may carry only the NRPN form)      */
+      ctrl: sh1xJi(e, 'ctrl', -1),
+      value: sh1xJi(e, 'value', -1)
     });
   }
   evs.sort((a, c) => a.time - c.time);   /* stable: the track order at ties */
@@ -10311,16 +10317,34 @@ function sh1xBgmFromExtras(aud) {
   }
   let fadeSpeed = sh1xJn(src, 'fadeSpeed', 0.1);
   if (!(fadeSpeed > 0)) fadeSpeed = 0.1;   /* the C's non-positive guard */
-  /* the cycle: the loop markers' own times (the end marker IS the wrap
-   * moment — the ripper computed them with the full tempo timeline);
-   * no markers -> the whole song (the render_wav no-loop fallback)    */
+  /* W117: the C's own marker law (sh1_bgm.c:845-866 + 1000-1002) — the
+   * markers come from the loopMarker field OR the raw NRPN pair (ctrl
+   * 0x63 + value 0x14 start / 0x1E end); the EARLIEST start and the
+   * LATEST end win; the wrap arms ONLY when BOTH exist and end > start
+   * (g_bgmHaveLoop). A marker-less (single-marker, or inverted) block
+   * plays ONCE — the C's no-loop exhaustion (sh1_bgm.c:594-599) stops
+   * the walk when the cursor exhausts and nothing is sounding. The old
+   * form synthesized the missing markers (last+1e-6 / 0) and wrapped
+   * EVERY song forever — a marker-less block looped endlessly in the
+   * camtrack where the C/engine plays it once.                     */
   let loopStartT = null, loopEndT = null;
-  for (const e of evs) if (e.loopMarker === 'start') { loopStartT = e.time; break; }
-  for (const e of evs) if (e.loopMarker === 'end') loopEndT = e.time;
-  if (loopEndT == null)
-    loopEndT = evs.length ? evs[evs.length - 1].time + 1e-6 : 0;  /* the wrap sits past the tail */
-  if (loopStartT == null) loopStartT = 0;
-  let wrapIdx = evs.findIndex(e => e.time >= loopStartT);
+  for (const e of evs) {
+    const isStart = e.loopMarker === 'start' ||
+                    (e.ctrl === 0x63 && e.value === 0x14);
+    const isEnd = e.loopMarker === 'end' ||
+                  (e.ctrl === 0x63 && e.value === 0x1E);
+    if (isStart && (loopStartT === null || e.time < loopStartT)) loopStartT = e.time;
+    if (isEnd && (loopEndT === null || e.time > loopEndT)) loopEndT = e.time;
+  }
+  const haveLoop = loopStartT !== null && loopEndT !== null &&
+                   loopEndT > loopStartT;
+  const lastT = evs.length ? evs[evs.length - 1].time : 0;
+  /* the one-shot walks EVERY event (dur sits past the tail); the loop
+   * form's dur is the end marker's own time (the wrap moment — the
+   * ripper computed the marker times with the full tempo timeline)   */
+  const durT = haveLoop ? loopEndT : (evs.length ? lastT + 1e-6 : 0);
+  const startT = haveLoop ? loopStartT : 0;
+  let wrapIdx = evs.findIndex(e => e.time >= startT);
   if (wrapIdx < 0) wrapIdx = 0;
   /* W99-G1: the per-song VAG payload table (bgm.vags[]) — each
    * referenced VAG emitted ONCE (the ripper's dedupe); resolve the
@@ -10346,9 +10370,10 @@ function sh1xBgmFromExtras(aud) {
   }
   return {
     events: evs, notes, playableVoices,
-    dur: loopEndT,                    /* the endTick's time (the wrap)    */
-    loopStartT,                       /* the startTick's time (the re-arm) */
-    period: loopEndT - loopStartT,    /* the cycle length                 */
+    haveLoop,                         /* W117: g_bgmHaveLoop (the wrap gate) */
+    dur: durT,                        /* the endTick's time (the wrap / one-shot tail) */
+    loopStartT: startT,               /* the startTick's time (the re-arm) */
+    period: durT - startT,            /* the cycle length (> 0 iff events exist) */
     wrapIdx,
     kdt: typeof src.kdt === 'string' ? src.kdt : '',
     vab: typeof src.vab === 'string' ? src.vab : '',
@@ -10685,6 +10710,12 @@ function sh1xBgmTick() {
      * bookkeeping at/past the endTick remains): wrap when the horizon
      * has REACHED the endTick's time, else wait for a later scan      */
     if (b.cycleT0 + data.dur > horizon) break;
+    /* W117: the ONE-SHOT (g_bgmHaveLoop == 0, sh1_bgm.c:594-599): no
+     * wrap ever fires — the C's cursor exhausts and g_bgmPlaying = 0
+     * once nothing is sounding; the live voices drain to their own
+     * stopT (the C's mix keeps sounding them). Stop the WALK here (the
+     * scan/goal keeper idles; the ledger below keeps pruning).        */
+    if (!data.haveLoop) { b.on = false; break; }
     /* THE LOOP WRAP: at the endTick's time, re-walk from the startTick
      * (a phase offset of one period); the events at/past the endTick
      * (the endOfTrack/loop markers) are bookkeeping, never scheduled.
