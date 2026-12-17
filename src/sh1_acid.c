@@ -419,6 +419,19 @@ static void acid_tick(Acid *A, int32_t dt) {
         p->draw = 0;
         if (p->type == 0) continue;
         if (p->killNext) {                        /* the collect's c == 0 verdict */
+            /* W117: the engine's kill (field_15C == 0 -> field_A = 0,
+             * acid.c:134-137) fires MID-DRAW, AFTER the quad emission —
+             * and the SAME call still runs the position advance, the
+             * timer decrement and the landing test (:164-228): a kill
+             * coinciding with the floor crossing still lands
+             * (field_B++) and spawns the 12-particle spray
+             * (sharedFunc_800CBE54_4_s03). The old form retired the
+             * slot BEFORE the advance, losing that final step (and the
+             * spray). The slot is freed AFTER the advance; the next
+             * collect's type == 0 walk skips it (no extra draw). */
+            if (p->type == ACID_TYPE) acid_stream_advance(A, i, dt);
+            else                      acid_spray_advance(A, i, dt);
+            p->draw = 0;   /* the emission already ran (the c == 0 frame) */
             p->type = 0;
             p->killNext = 0;
             continue;
