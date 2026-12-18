@@ -16173,10 +16173,17 @@ const WATER_FRAG = `
     /* the setRGB0 modulation (water.c:436/688-691): F5 = min(31, texel5*prim>>7);
        the ABR-1 additive output repl5(F5) — the blend adds it (ONE/ONE).
        t5 recovery is TRUNCATION — floor(c/8) inverts repl5 exactly (fog_poc.c
-       reads the RAW 5-bit CLUT entry; round would give T5+1 for T5 in [16,31]) */
+       reads the RAW 5-bit CLUT entry; round would give T5+1 for T5 in [16,31]).
+       W122: the emit is the repl5 form (v<<3)|(v>>2) = v*8+floor(v/4) — the
+       file's own v43 CT-2#9 law (POST_FRAG's repl5, fog_poc.c:7410
+       rgb_to_15bit_expand) and the C twin's FB write (sh1_water.c:503-505
+       p[0] = (orr<<3)|(orr>>2) — the FB holds repl5 values); NOT
+       round(v*255/31), which is off by 1 for v = 3, 7, 24, 28 — the old
+       emit claimed repl5 but rounded, so eight stacked F5=3 quads over
+       repl5(2) re-quantized to 27 vs the engine's per-prim 26 */
     vec3 t5 = floor(texel.rgb * (255.0 / 8.0));
     vec3 f5 = min(vec3(31.0), floor(t5 * primf / 128.0));
-    gl_FragColor = vec4(floor(f5 * 255.0 / 31.0 + 0.5) / 255.0, 1.0);
+    gl_FragColor = vec4(vec3(f5 * 8.0 + floor(f5 / 4.0)) / 255.0, 1.0);
   }`;
 
 /* the preallocated quad buffers (WF_MAX_QUADS covers the worst case:
