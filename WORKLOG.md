@@ -13136,3 +13136,66 @@ the water len clamp ride the twin carry after the PRs merge — the drift scan s
 byte-equal to PoC pre-merge, so the carries are mechanical); the lively twin untouched this wave
 (the known lively carries stand); the wallpaper GLB asset refresh (the recorded naming-branch wave —
 code carried this wave, assets remain).
+
+## W120-A1 — THE ALL-127 ANIM-STATUS RESOLUTION (the map BIN .data wave; AnimStatus_Agent_w120a1)
+
+THE LAW (the primary's W118 extraction law, validated byte-exact here on all 7 decomp-reconstructed maps):
+every map overlay BIN carries the map's own Harry anim-status table at `g_MapHeaderTable_38` — the symbol
+address in <decomp>/configs/USA/maps/sym.mapN_SMM.txt, BIN offset = addr - 0x800C9578 (the overlay load base);
+the rows are s_UnkStruct3_Mo (include/bodyprog/map/map.h:399-405: 4x s16 LE {status, status_2, time,
+keyframeIdx_6}), terminated by the {} zero row, capped at 40 (the engine's own scan loop,
+player_control.c:8817-8895). THE PAIR LAW holds on every row: status packs one anim index twice — low byte =
+ANIM_STATUS(idx,false) = idx*2, high = idx*2+1 (the 4 gapped tables — map2_s03/map4_s00/map4_s06/map6_s05,
+the {38,47} shape — are proven genuine by their reconstructed map2_s03 twin, byte-exact).
+
+THE SCAN LAW (verbatim player_control.c:8817-8895): func_8007FB94(player, extra, key) walks rows 0..39, the
+FIRST row with status_2 == key wins (i = 41), anim.status = u8(row.status low byte); func_8007FC48 the same
+but writes row.status + 1 AND seeds anim.time = Q12(row.time). The key = ANIM_STATUS(N, active) = N*2+active
+(include/bodyprog/chara/anim.h:50-51). No row matches -> NOTHING is written (the honest no-match law).
+
+THE RESOLUTION: tools/dump_map_tables.py dumps all 44 overlay tables from the genuine BINs, gates itself
+(reconstructed 7/7 byte-exact incl. the {} terminator; the W119 regression MAP7_S01 @0x15CA0 -> 400->103
+fc48, 340->100 fb94, 430->110 fb94; every row's pair law), then resolves tools/cutscene_anim_status.json
+--resolve: 125 of the 127 UNRESOLVED rows now carry their TRUE statuses (cited row + BIN offset + symbol line
++ the u8-truncate/+1 arithmetic), 2 stay -1 as DOCUMENTED honest no-matches — GARAGE1/MAP5_S03 state 72
+(fb94, key 340: MAP5_S03's status_2 set {0,200,202,210-213,300,301,331,400,434,444,462,500} has no 340) and
+HSPTL6/MAP7_S00 state 51 (fc48, key 400: MAP7_S00's set {0,410-414,430,500} has no 400). The 2 keys' cites
+re-verified verbatim in sharedFunc_800CDAA8_0_s02.h:768/:229. Per overlay (resolved rows): MAP1_S01 2
+(LOCKER), MAP3_S00 4 (HP1F03), MAP3_S04 2 (HSPTL3), MAP3_S06 3 (HSPTL2), MAP4_S01 12 (AQRM/AQSH1/CAFE/
+CHRC...), MAP4_S04 7 (HSPTL4/HSPTL5), MAP5_S02 8 (POOL1), MAP6_S00 4 (RSU), MAP6_S01 11 (SIP), MAP6_S04 27
+(AMUSE1/2/2B/PARK/LOOKAR...), MAP7_S00 5 (HSPTL6), MAP7_S01 4 (DRIVR/NURSE2), MAP7_S02 3 (HALLWAY/HIDDEN1/
+KITCHEN1), MAP7_S03 33 (ENDAA-ENDBB/LAST*/UFO...). THE MAP ANM LAW: every resolved status >= 76 (anim idx
+>= 38) needs the map ANM — the 3 cutscene-specific swaps (the decomp Fs_QueueStartRead sweep: NURSE1
+HBM7_SLS.ANM map7_s01_2.c:235, PARK HBM6_S4B.ANM map6_s04_2.c:1953/:2157, LOOKAR HBM6_S4C.ANM
+map6_s04_2.c:3289) + the map default (GameFs_PlayerMapAnimLoad player_control.c:8290-8304) for the other
+32 — a mapAnm record on all 35 map-range cutscenes; the evidence "mapTables" block carries all 23 named
+overlays' raw rows + BIN offsets + symbol cites.
+
+THE GATE: tools/tests/cutscene_animstatus_gate_test.py — A: no row may regress to a bare -1 (a -1 is legal
+ONLY as the documented no-match); B: re-derived from the genuine assets, JSON never trusted alone — B1 the
+7-map reconstructed gate, B2 the W119 regression, B3 ALL 156 resolved rows re-derived (cite key -> table walk
+-> u8 arithmetic), B4 the 2 no-match claims re-proven true against the re-dump, B5 the mapTables block ==
+fresh dump, B6 mapAnm coverage, B7 the compiled src/sh1_dms_dr_tab.h k_dmsTabAnims spans == the JSON rows
+(atQ12 = at*4096) — negative-tested (a bare -1 and a wrong status both FAIL, exit 1).
+
+THE REGEN: gen_cutscene_drivers.py (156 anim rows + 35 mapAnm names into k_dmsTabFiles/k_dmsTabAnims) +
+glb_dms_embed.py re-embed the room GLBs (the runtime's GLB-first law, W114-R2; the compiled table is the
+fallback) — both reproducible byte-identical from the JSON.
+
+THE E2E PROOF (4 previously-broken cutscenes, --shot t=<past the last row> with FOGPOC_CUTTRACE=1; BEFORE =
+pristine main binary + main-embedded GLBs: ZERO anim rows fire; AFTER = this branch: every row fires at the
+right timer with the resolved status):
+  HSPTL6@ER00FC (MAP7_S00): 4 rows — 79@1, 80@44, 84@65, 87@81; the state-51 fc48 row (key 400) NEVER
+    fires (the honest no-match — the engine writes nothing, the running anim stands);
+  POOL1@ER0300 (MAP5_S02): 8 rows — 102@0.27, 98@20, 110@43, 105@56, 108@150, 101@206, 96@294, 101@315;
+  SIP@ERFF01 (MAP6_S01): 10 rows — 82, 85, 78, 85, 82, 84, 81, 85, 82, 80 (timers 0.32..121);
+  HSPTL2@HP0202 (MAP3_S06): 3 rows — 81@0.2, 83@60, 78@194.
+The [anm-chara] lines show the map ANM serving the statuses (e.g. SIP's HB_M6S01.ANM: 50 kf + the overlay
+retain; POOL1's HB_M5S02.ANM: 333 kf). Traces + PNGs under evidence/ (before/after pairs).
+
+TESTS: make 0 errors/0 warnings; cutscene_mode_test ALL PASS; dms_timer_law_test ALL PASS (the W118 timer
+law still green); dms_glb_test ALL PASS; the new gate ALL PASS; chara_voices_test 80/81 (the 1 FAIL is the
+pre-existing local 43-GLB corpus count — byte-identical on pristine main, unrelated); rowanims_test 31
+FAILs byte-identical on pristine main with the same local glbs_all (the local GLBs' missing row-anim embeds —
+a different wave's asset refresh, untouched by this branch); camtrack_dms_audit.mjs blocked (playwright not
+installed in this env — pre-existing).

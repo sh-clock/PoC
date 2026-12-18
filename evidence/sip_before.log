@@ -1,0 +1,100 @@
+mapLink: 3 neighbor room(s) merged (cliff continuation)
+chunk-stream: ACTIVE — WorldMap_ChunkLoad law (map.c:740-807): 3 merged neighbour cell(s) [interior: boot set, no ring law] gated per-frame by camera proximity (exterior pad 4096 Q8, keep 2 closest); --chunk-stream 0 = static merge
+mapData: MAP6_S01 [ER] 16 pts, 0 ct, 17 ev, 0 spawns (0 inst), 5 zones
+[cutscene] glbs_all/ERFF01.glb/SIP: 15 segments, 170 playback frames (5.67 s @30), origin (-20.00, 0.00, 60.60) m (engine Y-down), camera 145 kf / 10 holds, 5 actors: SIBY(37 kf/5 holds) DARI(32 kf/30 holds) HERO(76 kf/6 holds) LIGH(61 kf/7 holds) L_IN(50 kf/8 holds)
+[cutscene] SIP: served from the ROOM GLB embed (scenes[0].extras.SH1X.cutscenes.SIP: 6144 B, dmsSha256-verified at embed time) — the law's room half (W114-R2)
+[cutscene] driver table from the ROOM GLB embed (SIP: 9 row(s), 11 anim row(s)) — the GLB-first law (W114-R2; the compiled table is the fallback)
+glyph16: FONT16.TIM loaded from input/FONT16.TIM (8448 bytes)
+[cutscene] FONT16.TIM loaded (the map messages render)
+[audio] cutscene program armed: input/anim/SIP.DMS (the overlay song + the driver SFX timeline)
+cutscene: camera track active, rate 10 playback frames / s (total 18.61 s wall)
+[cutscene] auto-actor SIBY -> glbs_chara/SIBYL.glb (the DMS roster's own chara load, via the ANM_DMS_NAMES map)
+[cutscene] auto-actor DARI -> glbs_chara/DARIA.glb (the DMS roster's own chara load, via the ANM_DMS_NAMES map)
+[cutscene] auto-actor HERO -> glbs_chara/HERO.glb (the DMS roster's own chara load)
+[anm-chara] glbs_chara/SIBYL.glb: 'Cybil' (charaId 26), 18 joints, bones 0..17
+[anm] SBL.ANM (the GLB's own anmRaw extras, 63488 B): 18 bones (17 rot + 1 tra channels), 404 keyframes, kfDataSize 156, scaleLog2 2, rootYOffset 255, activeBoneFlags 0xFFFFFFFF
+[anm-chara] glbs_chara/SIBYL.glb: ANM from the GLB's own anmRaw extras (the GLB-alone law — only the GLB is necessary)
+[anm-chara] glbs_chara/SIBYL.glb: bind invariant max |dev| 0 m over 1045 verts (PASS)
+[anm-chara] glbs_chara/SIBYL.glb: 1 instance(s) merged at vertex 16081 (1045 verts)
+[anm-chara] glbs_chara/DARIA.glb: 'Dahlia' (charaId 30), 18 joints, bones 0..17
+[anm] DA.ANM (the GLB's own anmRaw extras, 62208 B): 18 bones (17 rot + 1 tra channels), 396 keyframes, kfDataSize 156, scaleLog2 2, rootYOffset 255, activeBoneFlags 0xFFFFFFFF
+[anm-chara] glbs_chara/DARIA.glb: ANM from the GLB's own anmRaw extras (the GLB-alone law — only the GLB is necessary)
+[anm-chara] glbs_chara/DARIA.glb: bind invariant max |dev| 0 m over 915 verts (PASS)
+[anm-chara] glbs_chara/DARIA.glb: 1 instance(s) merged at vertex 17126 (915 verts)
+[anm-chara] glbs_chara/HERO.glb: 'Harry' (charaId 1), 18 joints, bones 0..17
+[anm] HB_BASE.ANM (the GLB's own anmRaw extras, 89088 B): 18 bones (17 rot + 1 tra channels), 568 keyframes, kfDataSize 156, scaleLog2 2, rootYOffset 255, activeBoneFlags 0xFFFFFFFF
+[anm-chara] glbs_chara/HERO.glb: ANM from the GLB's own anmRaw extras (the GLB-alone law — only the GLB is necessary)
+[anm-chara] glbs_chara/HERO.glb: bind invariant max |dev| 0 m over 1079 verts (PASS)
+[anm-chara] glbs_chara/HERO.glb: 1 instance(s) merged at vertex 18041 (1079 verts)
+[anm-chara] DMS entry 'SIBY' -> chara 'Cybil'
+[anm-chara] DMS entry 'DARI' -> chara 'Dahlia'
+[anm-chara] DMS entry 'HERO' -> chara 'Harry'
+[audio] chara voiceline registered from glbs_chara/SIBYL.glb: sfxId 4108 (Sfx_XaAudio12, Cybil, 3.3 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4174 (Sfx_XaAudio78, Dahlia, 1.8 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4153 (Sfx_XaAudio57, Dahlia, 5.2 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4172 (Sfx_XaAudio76, Dahlia, 1.9 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4167 (Sfx_XaAudio71, Dahlia, 2.4 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4166 (Sfx_XaAudio70, Dahlia, 2.5 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4178 (Sfx_XaAudio82, Dahlia, 1.1 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4158 (Sfx_XaAudio62, Dahlia, 3.5 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4171 (Sfx_XaAudio75, Dahlia, 2.0 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4156 (Sfx_XaAudio60, Dahlia, 4.0 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4160 (Sfx_XaAudio64, Dahlia, 3.5 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4163 (Sfx_XaAudio67, Dahlia, 2.8 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4159 (Sfx_XaAudio63, Dahlia, 3.5 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4164 (Sfx_XaAudio68, Dahlia, 2.7 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4154 (Sfx_XaAudio58, Dahlia, 4.1 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4149 (Sfx_XaAudio53, Harry, 29.6 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4150 (Sfx_XaAudio54, Harry, 24.6 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4152 (Sfx_XaAudio56, Harry, 7.7 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4661 (Sfx_XaAudio565, Harry, 15.6 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4658 (Sfx_XaAudio562, Harry, 173.4 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4731 (Sfx_XaAudio635, Harry, 4.5 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4177 (Sfx_XaAudio81, Harry, 1.4 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4181 (Sfx_XaAudio85, Harry, 0.9 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4176 (Sfx_XaAudio80, Harry, 1.6 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4169 (Sfx_XaAudio73, Harry, 2.2 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4162 (Sfx_XaAudio66, Harry, 3.3 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4170 (Sfx_XaAudio74, Harry, 2.0 s)
+[anm-chara] map ANM HB_M6S01.ANM: 50 kf at global 676 (chara 'Harry')
+GLB glbs_all/ERFF01.glb: 322 draw items, 19120 verts, 47058 indices, 118 textures, bounds (-60.8..27.2, -3.2..6.7, -64.4..0.2) diag 109.63 m
+note: the auto-discovered camdat is authored for THRF9FD.glb, not ERFF01.glb — REFUSED (a camera track authored for another world is never flown); the CUTSCENE camera owns the view (the driver's Dms_CameraTargetsGet -> vcUserCamTarget form, map5_s03_2.c:594-595; VC_USER_CAM_F: vcExecCamera skips the auto renewal, vc_main.c:337-340)
+camdat input/camdat.json: REFUSED (model THRF9FD.glb is not this GLB) — the refusal placeholder track holds the fallback view
+track 0 'REFUSED (wrong-world camdat)' (fixed, look point, once, fov 53)
+  track lensFlare: -1 (inherit)
+camera: camtrack.html reference — evalTrack + turn filter (160 deg/s slerp, snap on seek/jump/pause), t wraps at 0.0000 s
+[cutscene] 44 cutscene(s) staged (input/anim, input, the GLB dir) — Z arms the browser selection, Tab's CUTSCENES rows pick another, --cutscene-mode NAME boots one directly (e.g. OPEN)
+[weather] boot Particle_EnvironmentSet(0) — the room's map-load recipe (SH1X.env.field17=0, compile=0)
+[audio] audio: idle bed rows=6 voices=6 playable=0 (vab MAP601.VAB +rawBank(GLB), reverb 20, backend none, vol 100%)
+[fire] disabled (SH1X.envEffects.effectTexFlag=absent, overlay=none, buffer=450, boot field_1=0, seed=1, sheet=SH1X.fireTex)
+[glass] disabled (SH1X.envEffects.effectTexFlag=absent, overlay=none, buffer=300, seed=1, breaks=2 @tick 258, sheet=glass_tim_data.h)
+[acid] disabled (overlay=none, buffer=250, sheet=acid_tim_data.h, seed=1, throw t=0 s, every=0 s, at=(0.00,1.50,0.00), to=(0.00,0.50,-3.00))
+[smoke] disabled (overlay=none, buffer=300, sheet=smoke_tim_data.h, seed=1, at=(-59.20,1.00,-99.50) (the verbatim emitter origin))
+[drool] disabled (overlay=none, buffer=500, sheet=drool_tim_data.h (EF.TIM + BLD.TIM, verbatim), seed=1, at=(0.00,1.50,0.00), strand=[0,3) s width=0, speed=0 heading=2048)
+engine env: pair {7,4} lensFlare=0 (zone-follow: the per-tick read owns it)
+  fogColor=(0,0,0) fogDistance=9.3m tintEff=(22,39,56) wLI=0.44
+  depthShift=12 nearQ8=2380 farQ8=2636 intensity=26/4096
+  flashlight=ON (fade 0/4096)  lighting enum=1  brightness=28
+  light anchor: HERO == the virtual camera (offsets verbatim)
+  v8 env modes: --envpair A,B (any of 21 presets) --worldstage N
+               --lensflare N (enum-2) --lightning  --listmodes
+  N cycles: day {1,1} -> night {6,3} -> nightmare {7,4} -> day
+user light (T7 v35): CAMERA anchor (offsets/pos relative to the camera frame) rot (-15.0, 0.0) deg
+v13 mode selection: ALL 21 presets + 24 authentic pairs interactive —
+  Tab on-screen browser (Up/Down + Enter, 0-9 jump) · [ ] cycle presets
+  · , . cycle authentic pairs · H HUD toggle · --preset N boot · --menu
+  · --no-hud  (every change = the verbatim Gfx_MapEnvSet path)
+engine weather: maps/particle.c (map0_s00 THR outdoor street)
+  snow: 300 flakes, SnowType_Heavy, density 3/tick, box +-5m L1 @ cam+3m fwd,
+  spawn y=-6m, 30Hz ticks, additive tpage-44 flakes from the EMBEDDED
+  BG_ETC CLUTs (768,96..103) + sprite (u0..7, v112..116), seed=1
+  v8 RAIN (Particle_RainDraw): streak/splash/drip prims from the
+  EMBEDDED BG_ETC rain sprite (u10..13, v112..128) + splash (u16..31)
+  + CLUTs (768,104..111); W cycles snow(2)->rain(6)->none(0) via
+  sharedFunc_800D0B18 + the 512-tick sine cross-fade; --weather N boots
+  the map-load recipe instantly
+  ground: Collision_SurfaceGet-equivalent probe (render mesh,
+  datum=0.000m, 0.25m grid) -> flakes rest ON the surface (+2cm)
+[cutscene] driver table from the ROOM GLB embed (SIP: 9 row(s), 11 anim row(s)) — the GLB-first law (W114-R2; the compiled table is the fallback)
+[audio] the room's own program restored
+wrote shots/evidence/sip_t130_BEFORE.png (t=130.000 fixed-cam)
