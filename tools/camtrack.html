@@ -12345,10 +12345,10 @@ function updateDragHint(e, tr, role) {
     if (which === 'aim') {
       txt = 'light aim  pitch ' + (l.rot ? l.rot[0].toFixed(1) : '0') + '\u00b0  yaw ' + (l.rot ? l.rot[1].toFixed(1) : '0') + '\u00b0';
     } else if (which === 'start' || which === 'end') {
-      const v = vec3(l[which], vec3(l.pos, [0, 1, 0]));
+      const v = vec3(l[which], vec3(l.pos, [0, 0, 0]));
       txt = 'light ' + which + '  x ' + v[0].toFixed(3) + '  y ' + v[1].toFixed(3) + '  z ' + v[2].toFixed(3) + ' m';
     } else {
-      const v = vec3(l.pos, [0, 1, 0]);
+      const v = vec3(l.pos, [0, 0, 0]);
       txt = 'light pos  x ' + v[0].toFixed(3) + '  y ' + v[1].toFixed(3) + '  z ' + v[2].toFixed(3) + ' m';
     }
   } else if (role === 'rx') txt = 'radiusX ' + tr.radiusX.toFixed(3) + ' m';
@@ -15757,7 +15757,16 @@ function lightModeOf(l) {
  * start -> end at speedMS with the loop mode (loop | pingPong | once,
  * the tracks' own naming); a degenerate/absent line = the static pos. */
 function lightWorldPos(l, t) {
-  const A = vec3(l.pos, [0, 1, 0]);
+  /* W122: a missing world-light pos defaults to the ORIGIN — the C twin's
+   * calloc zero law (sh1_camdat.c:560 memset + :686-709 every light field
+   * optional, pos only when authored -> cd.lightPos stays {0,0,0}; the boot
+   * fold sh1_main.c:5863-5867 copies it verbatim into g_userLightWorld and
+   * sh1_env.c:848-850 returns it verbatim). [0,1,0] is the CAMERA-TRACK
+   * field default (jvec3fin def3, sh1_camdat.c:367) — wrongly reused here.
+   * The gizmo/drag/hint sites below (updateLightHandles /
+   * applyLightHandleDrag / the light drag hint) mirror the same zero —
+   * the display and the carrier must not disagree. */
+  const A = vec3(l.pos, [0, 0, 0]);
   if (Array.isArray(l.start) && Array.isArray(l.end) && +l.speedMS > 0) {
     const B = vec3(l.end, A);
     const a = vec3(l.start, A);
@@ -15930,9 +15939,9 @@ function updateLightHandles() {
     H[rk].visible = true;
   };
   if (mode === 'fixed') {
-    place(H.pos, vec3(l.pos, [0, 1, 0]));
+    place(H.pos, vec3(l.pos, [0, 0, 0]));   /* W122: the zero default (lightWorldPos) */
   } else if (mode === 'rotate') {
-    const P = vec3(l.pos, [0, 1, 0]);
+    const P = vec3(l.pos, [0, 0, 0]);
     const pitch = (Array.isArray(l.rot) && isFinite(+l.rot[0])) ? +l.rot[0] : -15;
     const yaw = (Array.isArray(l.rot) && isFinite(+l.rot[1])) ? +l.rot[1] : 0;
     const D2R = Math.PI / 180;
@@ -15941,7 +15950,7 @@ function updateLightHandles() {
     place(H.pos, P);
     place(H.aim, [P[0] + d[0] * LIGHT_AIM_LEN, P[1] + d[1] * LIGHT_AIM_LEN, P[2] + d[2] * LIGHT_AIM_LEN]);
   } else if (mode === 'line') {
-    const A = vec3(l.start, vec3(l.pos, [0, 1, 0]));
+    const A = vec3(l.start, vec3(l.pos, [0, 0, 0]));
     const B = vec3(l.end, A);
     place(H.start, A);
     place(H.end, B);
@@ -15952,7 +15961,7 @@ function updateLightHandles() {
     H.rail.geometry = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(A[0], A[1], A[2]), new THREE.Vector3(B[0], B[1], B[2])]);
   }
-  placeY('pos', 'ypos', 'railPos', vec3(l && l.pos, [0, 1, 0]));
+  placeY('pos', 'ypos', 'railPos', vec3(l && l.pos, [0, 0, 0]));
 }
 /* the dragged sphere's write-back (the camdat light fields, engine mode 1) */
 function applyLightHandleDrag(which, p, vertical) {
@@ -15974,10 +15983,10 @@ function applyLightHandleDrag(which, p, vertical) {
   if (which === 'posY' || which === 'startY' || which === 'endY') {
     if (state.lockAxis && state.lockAxis !== 'y') return;   /* rail inert when X/Z locked */
     const base = which.slice(0, -1);          /* pos / start / end        */
-    const cur = which === 'pos' ? vec3(l.pos, [0, 1, 0])
-      : which === 'posY' ? vec3(l.pos, [0, 1, 0])
-      : (which === 'startY' ? vec3(l.start, vec3(l.pos, [0, 1, 0]))
-                            : vec3(l.end, vec3(l.start, vec3(l.pos, [0, 1, 0]))));
+    const cur = which === 'pos' ? vec3(l.pos, [0, 0, 0])
+      : which === 'posY' ? vec3(l.pos, [0, 0, 0])
+      : (which === 'startY' ? vec3(l.start, vec3(l.pos, [0, 0, 0]))
+                            : vec3(l.end, vec3(l.start, vec3(l.pos, [0, 0, 0]))));
     const nv = applyLockedMove(cur, p, true);  /* writes ONLY the y term   */
     if (which === 'posY') {
       l.pos = [r4(nv[0]), r4(nv[1]), r4(nv[2])];
@@ -15986,10 +15995,10 @@ function applyLightHandleDrag(which, p, vertical) {
       if (which === 'startY') l.pos = l.start.slice();  /* the mode-1 snapshot */
     }
   } else if (which === 'pos') {
-    const nv = applyLockedMove(vec3(l.pos, [0, 1, 0]), p, vertical);
+    const nv = applyLockedMove(vec3(l.pos, [0, 0, 0]), p, vertical);
     l.pos = [r4(nv[0]), r4(nv[1]), r4(nv[2])];
   } else if (which === 'aim') {
-    const P = vec3(l.pos, [0, 1, 0]);
+    const P = vec3(l.pos, [0, 0, 0]);
     const dx = p.x - P[0], dy = p.y - P[1], dz = p.z - P[2];
     const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (len > 1e-4) {
@@ -16002,7 +16011,7 @@ function applyLightHandleDrag(which, p, vertical) {
       if (l.mode !== 'rotate') l.mode = 'rotate';
     }
   } else if (which === 'start' || which === 'end') {
-    const cur = which === 'start' ? vec3(l.start, vec3(l.pos, [0, 1, 0])) : vec3(l.end, vec3(l.pos, [0, 1, 0]));
+    const cur = which === 'start' ? vec3(l.start, vec3(l.pos, [0, 0, 0])) : vec3(l.end, vec3(l.pos, [0, 0, 0]));
     const nv = applyLockedMove(cur, p, vertical);
     l[which] = [r4(nv[0]), r4(nv[1]), r4(nv[2])];
     if (which === 'start') l.pos = l.start.slice();   /* the mode-1 snapshot */
