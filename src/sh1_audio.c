@@ -546,14 +546,21 @@ static void vab_payload_dump(void) {
     }
     int vh = 0xA20 + g_vabPs * 0x200;
     const unsigned char *sz = g_vabRaw + 0x820 + g_vabPs * 0x200;
-    int vag0 = sz[2] | (sz[3] << 8);        /* the size table's first entry */
+    /* W122: VAG 1's address accumulates from entry 0 — smf_snd.c:1430-
+     * 1433 sums size[0..vag-1] before the *8 (smf_snd.c:1439), so VAG 1
+     * sits at size[0]*8 (0 on every bank in input/SND: entry 0 is the
+     * dummy the closure law starts at 1); size[1] is VAG 1's own SIZE
+     * (== VAG 2's address term), NOT VAG 1's address — the old print
+     * showed size[1]*8 as "VAG1 @" (A2.VAB: 18528 = VAG 2's offset). */
+    int vag0 = sz[0] | (sz[1] << 8);        /* size[0] — the VAG 1 address term */
+    int vag1 = sz[2] | (sz[3] << 8);        /* size[1] — VAG 1's own size */
     long long off0 = (long long)vag0 * 8;    /* VAG 1 address (from vh) */
     printf("[vab] dump: %s %d B (%s) ps=%d ts=%d vs=%d mvol=%d fsize=%d "
-           "vh=0x%X closure=OK size[1]=%d (VAG1 @ vh+%lld) — the %s law "
-           "(magic %c%c%c%c)\n",
+           "vh=0x%X closure=OK size[0]=%d size[1]=%d (VAG1 @ vh+%lld) — "
+           "the %s law (magic %c%c%c%c)\n",
            g_vabName, g_vabRawSize, g_vabFromGlb ? "GLB embed" : "disk",
            g_vabPs, g_vabTs, g_vabVs, g_vabMvol, g_vabFsize, vh, vag0,
-           off0, "sum(size[1..vs])*8 == fsize - vh (smf_snd.c:1428-33)",
+           vag1, off0, "sum(size[1..vs])*8 == fsize - vh (smf_snd.c:1428-33)",
            g_vabRaw[0], g_vabRaw[1], g_vabRaw[2], g_vabRaw[3]);
 }
 
