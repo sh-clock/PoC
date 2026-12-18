@@ -12975,3 +12975,36 @@ the lively bundle — the T10 carry plan is in the session record; PR #121 super
 lively first release (the v* tag + the layout-audit EXPECTED_GLBS fix + the 2.zip repack); the wallpaper v1.83.0
 (code+asset push = the MINOR bump); the state-machine voicelines' runtime E2E; the 115 anim-status rows
 (upstream-blocked); the map7_s02 155->114 variant; the XA cold-boot 83/128 nuance.
+
+## W119 ADDENDUM — THE PR WAVE (9 MERGED) + THE CAMERA TRIAGE + THE TWIN CARRIES
+
+THE PR WAVE (the owner's "new PRs" directive — 9 hostile-audit fixes, each verified against the decomp VERBATIM by
+3 parallel review agents before merge; all merged at 1247a0c as ONE rebase train, gates re-run green):
+#466 vc_div_fast verbatim DIV_FAST (arithmetic.h:168-178: all 8 rows + the shift-0 IDENTITY default — the old
+b?a/b:0 was non-verbatim on 3 axes) + the W119 repo-wide follow-up (fx_div_fast's default in sh1_lens_flare.c, the
+same identity law); #467 the bgm voices malloc NULL gate (the events sibling had one; the fix also frees the sibling);
+#468 the camdat tracks calloc gate; #469 the DR-water clut row-1 guard (the row-1 TypeError reproduced pre-fix);
+#470 zoneFlareDefaultInfo's filtered-list index space (the raw-concat desync + the C's fold); #471 the TouchObbFacing
+raw-product law; #472 the TouchObb summed-FP_FROM + u32 temp (48,917,760/48,917,760 numerical match — 100%);
+#473 the raw SQUARE law; #474 the raw-'\n' budget (CORRECT-BUT-INCOMPLETE: the law is verbatim but the impact claim
+was wrong — every shipped NTSC raw newline is a ~N marker arg char, consumed by the marker case: the fix is
+behaviorally inert today; the reveal-side lineGlyphs follow-up filed in REMAINS).
+
+THE CAMERA TRIAGE (the owner's "closely check the fixed camera angles"): audit_camera_verbatim PASS (43 tables,
+2355 records, 591 FIX_ANG, 0 mismatches — the FIXED angles are byte-verbatim). vcam_convergence --all: the 17
+look4 residuals triaged (T17): NONE are engine bugs — Class A 13/17 = the missing LIM_UP watch-y clamp in the
+MODEL (tools/camera_roads.py — the engine applies vcAdjustWatchYLimitHighWhenFarView on every
+VC_RD_LIM_UP_FAR_VIEW_F chase tick; watch_y = cam_y - dist*tan(atan2(cam_y+5,13) - atan2(112,224)); the model emits
+the unclamped aim); Class B 4/17 = the documented push-iterate class (KNOWN_MODEL_GAP extended: DR0100 z10,
+SC0203 z14 + the full-pose bounds SU01FF z65, RSUFC01 z5); Class C HU03FD z73 = the engine-legit spring dead-zone.
+The test's own far-watch y=-1.0 THRF9FD-z11 hardcode replaced by the derived clamp-law formula. The Class-A fix
+(the camera_roads.py LIM_UP port + the ~13-room re-emission) is the W120 candidate — REAL-BUT-UNFIXED (the
+cross-cutting re-emission constraint, the same class as SU0203-z17).
+
+THE TWIN CARRIES: lively core-separation 19be47c (27 TUs byte-copied from PoC HEAD + sh1_main.c from master
+(the LIVELY seam) + sh1_worldobj.c NEW + the retired-name GLBs removed + the layout audit's expected-set fix +
+2.zip repacked) + 4a833b1 (the W119 boot-time map-ANM graft, byte-identical to PoC's block — the W117-era master
+snapshot predates it). REMAINING lively blockers: 2.zip >100 MB (the GitHub blob limit — the CI-side feed re-sync
+covers the normal path; the committed seed zip stays 53.6 MB) + the sh1_audio_carry_test staged-list still asserts
+the retired names (must land WITH the staged refresh) + MAR.glb never stages via the overwrite-only feed. The
+wallpaper sh1_audio.c carry sits on w119/audio-carry (dd2cbf4, verified = PoC HEAD + the 31-line Java-bridge tail).

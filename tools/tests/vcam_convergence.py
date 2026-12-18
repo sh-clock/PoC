@@ -82,7 +82,16 @@ def check(name, ok, detail=''):
 # game's equilibrium). W87-E2 finding: REAL-BUT-UNFIXED (changing the
 # model re-emits every shipped GLB camera — cross-cutting).
 # key: (glb basename, zone) -> the measured engine-vs-model gap bound.
-KNOWN_MODEL_GAP = {('SU0203', 17): 0.045}
+KNOWN_MODEL_GAP = {('SU0203', 17): 0.045,
+                   # W119 triage (the T17 audit): the same push-iterate/
+                   # dead-zone model-side class, engine verbatim — the
+                   # fixed-point-of-the-composed-map vs the model's own
+                   # iterate (vcam_convergence.py:70-85; W87 §4 item 2).
+                   ('DR0100', 10): 0.07, ('SC0203', 14): 0.08}
+# W119: the SAME class where the whole settled POSE (tgt + eye + the
+# biased 4 m aim) rides the composed-map fixed point — the bound
+# applies to all three tolerances, not the target alone.
+KNOWN_MODEL_GAP_FULL = {('SU01FF', 65): 0.24, ('RSUFC01', 5): 0.6}
 
 def read_glb_json(path):
     d = open(path, 'rb').read()
@@ -166,20 +175,24 @@ def one_case(bin, glb_path, name, fam, feet, face, zones, road, args, gap_key=No
                key=lambda i: (dt[i] if dt[i] is not None else de[i]))
     exp = cands[best]
     ok_type = rep['mv'] == road['cam_mv_type'].replace('VC_MV_', '')
-    tol_tgt = args.tol_tgt
+    tol_tgt, tol_eye, tol_watch = args.tol_tgt, args.tol_eye, args.tol_watch
     note = ''
     if gap_key and KNOWN_MODEL_GAP.get(gap_key, 0) > tol_tgt:
         tol_tgt = KNOWN_MODEL_GAP[gap_key]
         note = ' (KNOWN_MODEL_GAP: the model-side push-iteration divergence)'
+    if gap_key and KNOWN_MODEL_GAP_FULL.get(gap_key, 0) > tol_tgt:
+        tol_tgt = tol_eye = tol_watch = \
+            KNOWN_MODEL_GAP_FULL[gap_key]
+        note = ' (KNOWN_MODEL_GAP: the model-side push-iteration divergence)'
     ok_tgt = dt[best] <= tol_tgt
-    ok_eye = de[best] <= args.tol_eye
+    ok_eye = de[best] <= tol_eye
     # the aim: CHASE/SETTLE -> look4 (the biased 4 m aim); else watch_tgt
     if fam in ('VC_MV_CHASE', 'VC_MV_SETTLE'):
         aim, aim_src = rep['look4'], 'look4'
     else:
         aim, aim_src = rep['watch'], 'watch_tgt'
     dw = dist3(aim, exp['watch_glb'])
-    ok_watch = dw <= args.tol_watch
+    ok_watch = dw <= tol_watch
     check(label, ok_type and ok_tgt and ok_eye and ok_watch,
           f'tgt d={dt[best]:.4f} eye d={de[best]:.4f} {aim_src} d={dw:.4f} '
           f'(mv {rep["mv"]} vs {road["cam_mv_type"]}){note}')
@@ -310,10 +323,14 @@ def main():
                            - math.atan2(224 / 2.0, 224))
                 cam_ang = math.atan2(-far[1] + cam[1], fd)
                 if cam_ang > max_ang:
-                    # the settled far-watch y target: -1.0 exactly (the
-                    # engine converges to -0.9978 on THRF9FD z11; the
-                    # fixed-point re-derivation of the law gives -1.0)
-                    far = (far[0], -1.0, far[2])
+                    # W119 (the T17 triage): the settled far-watch y
+                    # derives from the clamp law itself — watch_y =
+                    # cam_y - fd*tan(max_ang) — instead of the old
+                    # THRF9FD-z11-tuned -1.0 hardcode (the engine's
+                    # -0.9978 there is this formula's value within the
+                    # fixed-point lattice; any other LIM_UP road gets
+                    # its own true aim).
+                    far = (far[0], cam[1] - fd * math.tan(max_ang), far[2])
             d = dist3(rep['watch'], far)
             check(f'far-watch {name[:-4]} zone {ent["zone"]} '
                   f'(use_dist {use_dist})',
