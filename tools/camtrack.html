@@ -19724,7 +19724,16 @@ function zoneFlareAt(cams, x, z) {
                       Math.min(b[2], b[3]), Math.max(b[2], b[3])];
   let best = null;
   for (const zn of cams.zones) {
-    if (!zn || zn.end) continue;
+    if (!zn) continue;
+    /* W122: the engine's near-road zone scan TERMINATES at the first END
+     * record (vc_main.c:993 `while (!(road_data_ptr->flags & VC_RD_END_DATA_F))`
+     * — the C port sh1_vcam.c:620; the ripper's own twins break the same,
+     * camera_roads.py:427/:582, and the water-zone twin breaks at its own
+     * terminator law, sh1xWaterZonesFromExtras above) — a zone listed AFTER
+     * the END sentinel is unreachable on hardware; the old `continue` scanned
+     * past it. The shipped corpus is hostile-class only (2355 records, every
+     * END last). */
+    if (zn.end) break;
     const sw = zn.sw, rd = zn.rd;
     if (!Array.isArray(sw) || sw.length < 4 || !Array.isArray(rd) || rd.length < 4) continue;
     const s = seg(sw), r = seg(rd);
