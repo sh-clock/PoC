@@ -2269,11 +2269,17 @@ const SHCore = (function () {
     S.prevYawQ12 = 0;                 /* PrevRotationY (BSS 0 at load) */
     S.boxX = 0; S.boxZ = 0;
     S.camMoved = 0;
-    S.prevViewX = 0; S.prevViewZ = 0;   /* w10: the C twin's snow_reset_seed
-                                         * zeroing (fog_poc.c:7840) — g_Weather
-                                         * Particle_Vectors1 is BSS 0 at a
-                                         * fresh boot; every re-seed gets the
-                                         * zero first tick                  */
+    /* W119 (the W117 carry audit): the C twin arms the view anchor at
+     * the NEXT tick (sh1_rain.c:483-504 snow_reset_seed: 'S->prevViewArmed
+     * = 0' — the case-0 tail write pending; sh1_rain.c:634-638 guards
+     * 'if (!S->prevViewArmed) { S->prevViewX = curViewX; ... }' so the
+     * first steady tick's deltaX1 = 0). The old JS zeroed prevViewX/Z
+     * with a comment citing the PRE-W117 monolith (fog_poc.c:7840 — the
+     * exact BSS-zero model the C's W117 note names as the bug: 'the old
+     * BSS-zero model teleported the whole rain bank by the full view
+     * position — one frame of 6 m boundary-mirror hides on any reset
+     * with a live bank: seek, K_R, K_B, the W switch'). Now verbatim. */
+    S.prevViewArmed = 0;
   }
 
   /* g_Particle_Position = viewPos + horizontal-forward*3m (fog_poc.c:4740) */
@@ -2387,6 +2393,14 @@ const SHCore = (function () {
     const deltaZ = (S.prevZ - S.boxZ) | 0;
     const curViewX = Math.floor(camPos[0] * 4096 + 0.5) | 0;
     const curViewZ = Math.floor(camPos[2] * 4096 + 0.5) | 0;
+    /* W119: the C's armed guard (sh1_rain.c:634-638) — the first tick
+     * after a reset takes its own camera position as the anchor
+     * (deltaX1 = 0), never the BSS-zero teleport. */
+    if (!S.prevViewArmed) {
+      S.prevViewX = curViewX;
+      S.prevViewZ = curViewZ;
+      S.prevViewArmed = 1;
+    }
     const deltaX1 = (S.prevViewX - curViewX) | 0;
     const deltaZ1 = (S.prevViewZ - curViewZ) | 0;
 
@@ -2493,7 +2507,7 @@ const SHCore = (function () {
          reset); init = tier(0) = 3 until the boot recipe sets it       */
       sp64: 3,
       snowTypeEnable: 0, snowEnable: 0, rainEnable: 0,
-      windX: 0, windZ: 0, prevViewX: 0, prevViewZ: 0,
+      windX: 0, windZ: 0, prevViewX: 0, prevViewZ: 0, prevViewArmed: 0,
       nextWeather: 2,
       /* snow_init defaults (fog_poc.c:5035-5037): the transition lock is
          ARMED at map load; the density selector is the BSS value 0 */
