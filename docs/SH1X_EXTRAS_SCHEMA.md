@@ -552,3 +552,15 @@ BIN) — renders BYTE-IDENTICAL on THRF9FD (e80af94f), DR01FE
 half-page TIM room), with FOGPOC_RAWTEXDBG proving the LIVE CLUT
 samples ran; the t2 drivers suite 3294 checks / 0 FAILS / 0 warns;
 VLM-compare of the A/B pair: functionally identical, no corruption.
+
+## W122 additions (A3 — the DMS cutscene driver-semantics data)
+
+`scenes[0].extras.SH1X.cutscenes.<NAME>.driver` gains the pinned
+extension `msgs[]` / `charaStates[]` / `spawns[]` / `waits[]` (+ the
+documented additive `sfxCalls[]`, `audioArrays{}`, `msgTexts{}`,
+`gaps[]`, `semanticsLaw`) — `rows[]`/`anims[]`/`mapAnm` stay exactly
+as-is.  The full field law, the BIN extraction laws and the 44-driver
+census: **docs/DRIVER_SEMANTICS_CENSUS.md**; the extractor:
+`tools/gen_driver_semantics.py` -> `tools/driver_semantics.json`; the
+emitter: `tools/glb_dms_embed.py`; the gate:
+`tools/tests/driver_semantics_test.py`.
