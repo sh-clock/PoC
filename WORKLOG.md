@@ -12899,3 +12899,95 @@ factory release, then push + PR); the camtrack audio-law twin (the JS BGM/loop l
 voices surface rides the next carry); the state-machine voicelines' runtime E2E beyond the data gates; the 115
 anim-status rows (upstream-blocked); the vcam_convergence LIM_UP test fix; the XA cold-boot 83/128 nuance; HB_M*
 embedding completeness beyond the staged set; the wallpaper 9-GLB staging decision (+45.5MB).
+
+## SESSION W119 RECORD (2026-12-18) — THE SECONDARY-AUDITOR WAVE (the hostile line-by-line audit: camtrack + PoC + the wallpaper twin)
+
+THE MANDATE: the automated auditing secondary agent — sequential random-order chunk audits, one PR PER issue,
+no false positives, every fix verified against the decomp/swanstation verbatim BEFORE the PR. The random
+chunk order drawn this session: vcam -> raster/bgm/env/mapdata/camera/camdat -> the wallpaper drift -> camtrack
+16001-19720 -> the 17 small TUs -> tvnoise -> camtrack 1-4000. 7 chunks, 12 PRs (11 PoC + 1 wallpaper), every
+gate re-run locally (make 0 errors; camtrack_audit 30 tracks; fixcam 30/30; t2 drivers 3368 checks 0 FAILS;
+cutscene_mode ALL PASS; dms_glb ALL PASS — the corpus staged from glbc-c990a6a4594e, glbs_all 493 + glbs_chara
+38; dms_crosscheck/dms_timer_law need the external sh1_assets dir, environmental).
+
+THE FINDINGS LANDED (all PRs OPEN for review, one issue per PR):
+- PoC #466 (P2, vcam): vc_div_fast was NOT DIV_FAST verbatim — the {16..256} rows missing + a C-division
+  default (a/b, 0 for b==0) where the engine shifts by 0 (identity, arithmetic.h:168-178). Zero behavior
+  change today (every call site passes literal 2); the class is removed.
+- PoC #467/#468 (P2, OOM): the bgm voices-array malloc (sh1_bgm.c:870) and the camdat tracks calloc
+  (sh1_camdat.c:788) had NO NULL gates — allocation failure wrote through NULL (pass 2's
+  &g_bgmEventVoices[nextVoice++], the tracks[trackCount++] walk). The reject-not-crash law, the sibling
+  gates' own pattern.
+- wallpaper #122 (P2, the W118 AUDIO-LAW CARRY): the twin's sh1_audio.c was the full pre-W118 copy —
+  BOTH W118 laws missing (the raw VAB bank + the vagBytes dual payload, 279 lines): post-W118 GLBs' raw-VAG
+  voices were SILENT on Android. Carried byte-for-byte + the twin-only cutscene_xa getters preserved verbatim
+  (the seam: they sit strictly after sh1_audio_status which ends both files). Host unity build 0 errors.
+- PoC #469 (P2, camtrack): the DR-water clut row-1 guard — sh1xDrWaveFromExtras validated clut[0] only but
+  the atlas indexes BOTH rows; a hostile waterRefract.clut[1]=null threw TypeError on EVERY in-zone frame
+  (the per-frame hook aborts syncAndDraw before the RT render — a persistent pipeline kill). Node-proven;
+  the C twin jat()-skips the row. Both rows now validated; hostile payloads reject to the default.
+- PoC #470 (P2, camtrack): zoneFlareDefaultInfo indexed the RAW camera list with the FILTERED fixCam index
+  (addGameCamTrack's filter(camOk).slice(0,32) space — the engine's own camFixed space, sh1_scene.c:1561-64
+  + sh1_camdat.c:861) + passed lensFlareIdx through unfolded. Now resolves through gameCamList()._list +
+  the C's fold (<0 or >5 -> 0 — the audit's proposed clamp was corrected to the engine's FOLD).
+- PoC #471 (P1! worldobj): the TouchObbFacing extents — the port pre-shifted the scaledCos/SinRotY products
+  >>12 where the engine multiplies RAW and reduces ONCE by DIV_FAST(x,16) (events_main.c:283-288): the
+  extents came out ~4096x too small and the WHOLE TouchObbFacing trigger class (walk case 3) was dead
+  outside a ~0.5 mm window. The raw 32-bit product restored (|cos*tp1| <= 1,044,480 — the MIPS mult exact).
+- PoC #472 (P2, worldobj): the TouchObb shift law — the engine SUMS the two raw products and shifts the SUM
+  once (FP_FROM, events_main.c:377/384); the port shifted each product then summed (floor-of-parts vs
+  floor-of-sum — verdict flips on the Q12(4)/shift8 boundaries). Plus temp is u32 in the engine (:356): a
+  NEGATIVE sum wraps huge and the engine rejects; the signed int let negatives pass. Both verbatim now.
+- PoC #473 (P2, worldobj): the TouchFacing square — the engine's SQUARE is the RAW x*x (arithmetic.h:9-11,
+  events_main.c:246 compares raw Q24 both sides); the port's (x*x)>>12 floored each square (verdict flips at
+  the 0.8 m boundary: dx=3276,dz=1 the engine rejects, the floored form passed). RAW now; the old
+  WOBJ_Q12_MULT helper deleted (SQUARE was its only user).
+- PoC #474 (P2, mapmsg): the raw '\n' BUDGET — the W102 A7-F3 walk applied the WIDTHS pass's skip set
+  (' ','\t','\n' free — text_draw.c:505-512) to the ROLLOUT BUDGET, but the budget derives from the DRAW
+  pass (0x8004AF18, the NTSC #else branch) whose switch has NO '\n' case — default: displayLength--
+  (text_draw.c:896). The rollout latched ONE TICK EARLY for every message with a raw '\n' (the corpus
+  carries them widely: map_msgs.inc #18/#21/#25/#26/#30...). '\n' now consumes a budget glyph, draws
+  nothing (the garbage atlas sprite stays suppressed); ' '/'\t' stay free (the draw pass's own skip set).
+- PoC #475 (P2, scene/tvnoise): the water-segment len zero-clamp — the parse wrote w->len with no lower
+  clamp while its two siblings clamp (tileLen B-B9, wfSegCount A5): an authored len:0 reached
+  sh_rng_next() % wfSeg[i].len (sh1_tvnoise.c:338, the water.c:31 %field_28 port) -> %0 SIGFPE. The A5
+  clamp pattern applied at the parse.
+- PoC #476 (P2, camtrack): the JS rain-bank view anchor — snowReset zeroed prevViewX/Z citing the
+  PRE-W117 monolith (fog_poc.c:7840): the exact BSS-zero model the C's W117 note names as the bug it
+  fixed (the full-bank teleport, one frame of 6 m boundary-mirror hides per reset/seek/W-switch with a
+  live bank). The prevViewArmed three-site law carried verbatim (sh1_rain.c:483-504/:634-638).
+- PoC #477 (P2, camtrack): the JS rain-streak row law — STREAK_FRAG's floor((16s+8)/len) is the OLD
+  pixel-center form (v43 E-11-5); the C's v46-B7-2 law is (s*32+len)/(2*len) (sh1_render.c:1560 — its own
+  comment names the pixel-center form as the corrected-away bug). One sprite row off the 16-step CLUT ramp
+  for every projected length != 16. Node-proven (len=8: {1,3,..,15} vs {0,2,..,14}). Carried verbatim.
+
+THE CHUNK CLEAN BILLS (no P0/P1 anywhere; the auditors read every line of their slices): sh1_vcam.c
+(2899 lines — 0 findings beyond the #466 P2; the whole vcExecCamera reach verified), sh1_raster.c /
+sh1_env.c / sh1_mapdata.c / sh1_camera.c (0 findings; the 21 env presets + the 257-entry UNR table
+byte-verified), sh1_gte.c (RTPS bit-faithful to swanstation gte.cpp incl. the UNR law), sh1_math.c,
+sh1_fog.c, sh1_fx_pass.c, sh1_fire.c, sh1_glass.c, sh1_acid.c, sh1_smoke.c, sh1_inflate.c, sh1_json.c,
+sh1_platform.c, sh1_tim_viewer.c, sh1_playback_selfview.c, sh1_preview.c, sh1_tvnoise.c's core TV
+family (the LCG + all states + the waterfall/glint/cone verbatim), camtrack 1-4000's SHCore port (the
+fog/env/snow/rain/GTE laws all byte-identical to the C twin) + camtrack 16001-19720's DR-water/TV/prop
+blocks. The wallpaper's billboard/env/hud/bgm/main seams: ALL intentional (the Auto-Mode S32 blend
+verified verbatim vs WorldEnv_Update/func_8003F6F0; the restart-parity clear; the Java-bridge getters
+all bounds-guarded).
+
+THE P3 NOT-PR'd (documented, sub-visible or comment-only — the next wave's polish list): the tvnoise
+citations cite a nonexistent lighting.c (the true source is light_overlap.c:178-273 — the CODE matches);
+the map5_s03_2.c MOVACHES crawl uses float 0.14f vs the engine's Q12(0.14)=573 raw rate (0.08%, demo-only);
+the camtrack glint/cone shaders carry the RETIRED per-pixel 20.0625 depth-gate form + skip the DTE dither
+(the C retired that exact form in W89 — the JS's own comment cites the pre-W89 monolith); the wallpaper
+sh1_bgm.c/sh1_audio.c citations cite the pre-W118 line numbers. The vcam_convergence LIM_UP y=-1.0 test
+bug (W118's known REMAINS) NOT re-reported. The environmental test failures (camtrack_quat_parity 'track
+0 dump failed', the audio_audit/dms_audit browser timeouts, dms_crosscheck/dms_timer_law's external asset
+dirs) verified PRE-EXISTING at HEAD via stash — not regressions of this wave.
+
+REMAINS (the audit's open tail): the remaining unaudited chunks (the random order's tail — PoC
+sh1x_ot+rain+billboard+glyph+drool+hud+glass+snow, sh1_scene.c, sh1_render.c, sh1_dms.c, sh1_anm.c,
+sh1_audio.c, sh1_vcam's water/main, camtrack 4001-16000, the wallpaper's hw_render/jni/vk + the Java
+surfaces); the wallpaper twin's re-sync of the W119 PoC fixes ABOVE (the worldobj P1 + the OOM gates +
+the water len clamp ride the twin carry after the PRs merge — the drift scan showed those TUs
+byte-equal to PoC pre-merge, so the carries are mechanical); the lively twin untouched this wave
+(the known lively carries stand); the wallpaper GLB asset refresh (the recorded naming-branch wave —
+code carried this wave, assets remain).
