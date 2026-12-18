@@ -3356,11 +3356,16 @@ window.SHView = (function () {
     varying float vProf; varying float vLenS; varying float vDepth;
     void main() {
       if (vDepth <= 0.05) discard;
-      /* the C's per-pixel walk (v43 E-11-5): s = 0..len-1, texel row at
-         the pixel center v = (16s+8)/len — NOT the head-inclusive
-         (16s)/(len+1) form                                        */
+      /* the C's per-pixel walk (the v46-B7-2 law, sh1_render.c:1560):
+         int v = (s * 32 + len) / (2 * len) — the +len accumulator bias
+         (the v21 DDA's own +2048 Q12 init bias rule), NOT the old
+         v43 pixel-center form (s*32+16)/(2*len) = floor(16s/len + 8/len)
+         which matched ONLY at len=16 (8/len == 0.5) and sat one sprite
+         row further down the 16-step CLUT gradient for every other
+         projected length (len=8: JS rows {1,3,..,15} vs the GPU's
+         {0,2,..,14})                                        */
       float sIdx = floor(vProf * vLenS);
-      float vF = floor((sIdx * 16.0 + 8.0) / vLenS);
+      float vF = floor((sIdx * 32.0 + vLenS) / (2.0 * vLenS));
       if (vF < 0.0) vF = 0.0;
       if (vF > 15.0) vF = 15.0;
       vec4 texel = texture2D(map, vec2(0.5, (vClut + (vF + 0.5) / 16.0) / 8.0));
