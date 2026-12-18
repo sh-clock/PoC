@@ -1,7 +1,7 @@
 {
  "schema": "SH1X-CHARAVOICE",
  "version": 1,
- "source": "silent-hill-decomp: every SD_Call(Sfx_XaAudio*) and raw-number XA SD_Call site (21 total; Sd_XaPreLoadAudioPreTaskAdd preloads noted as the paired call's own), the gSDXATable/g_FileXaLoc/file_table law (sd_call.c:828-844, sd_dat.c:83+, file_info.c:63-74), the speaker attribution = the chara staged in the call's own case block (cited per line).  The XA decode law = tools/xa_adpcm.py (SwanStation cd_xa.cpp verbatim)  W115-audit (TASK-6): + the 20 map2_s01 dialog voicelines (the decomp's own g_Cutscene_MapMsgAudioCmds playlist, map2_s01_2.c:171 \u2014 the Harry/Dahlia hospital conversation; rows 57-85 of gSDXATable, all in XA/10_04432; the Event_DisplayMapMsgWithAudio sequential consumption law, events_util.c:564-578; the ~J duration tags of MAP_MESSAGES match the rows' audioLength; the W115-audit re-verification corrected msg 24 ''Stay back!'' to Dahlia (the JPN \u8fd1\u3065\u304b\u306a\u3044\u3067\uff01 feminine request form + the PLAYER anim-113 approach staging + the audio MFCC/F0 profile) \u2014 the split is DARIA 14 + HERO 6).",
+ "source": "silent-hill-decomp: every SD_Call(Sfx_XaAudio*) and raw-number XA SD_Call site (21 total; Sd_XaPreLoadAudioPreTaskAdd preloads noted as the paired call's own) + the T8 mapmsg monologue pages (Event_DisplayMapMsgWithAudio's finished pages fire SD_Call(audioCmds[i]), events_util.c:564-580; the D_800E14E8/D_800E1500/D_800E9CE4 playlists from the w118 mapmsg_playlists.json ground truth \u2014 15 unique Lisa ids), the gSDXATable/g_FileXaLoc/file_table law (sd_call.c:828-844, sd_dat.c:83+, file_info.c:63-74), the speaker attribution = the chara staged in the call's own case block (cited per line; the monologue pages = the driver's own staged Chara_Lisa).  The XA decode law = tools/xa_adpcm.py (SwanStation cd_xa.cpp verbatim)",
  "speakerLaw": "the chara staged in the call's case block (Chara_Spawn/Chara_Load/func_800E9260(Chara_X)); the player when only PLAYER_CHARA animates; the finale rows carry 'attribution: the staged chara' in their basis strings",
  "charas": {
   "SIBYL": {
@@ -560,6 +560,668 @@
       "sd_call.c:919-922 cdlFilter.file=1, chan=6",
       "sd_call.c:939 length = audioLength(369) + 32 ticks"
      ]
+    },
+    {
+     "sfxId": 4690,
+     "sfxEnum": "SD_Call(4690) [raw]",
+     "gSDXATableRow": 594,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 3141,
+      "field_4_24_chan": 5,
+      "audioLength": 55,
+      "field_8_24_file": 7
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 0.917,
+     "engineTicks": 55,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[0] = 4690 (audioIdx counter value 0 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[0] = 4690 (audioIdx counter value 0 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[594])",
+      "sd_dat.c:678 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=7, chan=5",
+      "sd_call.c:939 length = audioLength(55) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4677,
+     "sfxEnum": "SD_Call(4677) [raw]",
+     "gSDXATableRow": 581,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 2347,
+      "field_4_24_chan": 3,
+      "audioLength": 145,
+      "field_8_24_file": 2
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 2.417,
+     "engineTicks": 145,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[1] = 4677 (audioIdx counter value 1 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[1] = 4677 (audioIdx counter value 1 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[581])",
+      "sd_dat.c:665 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=2, chan=3",
+      "sd_call.c:939 length = audioLength(145) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4686,
+     "sfxEnum": "SD_Call(4686) [raw]",
+     "gSDXATableRow": 590,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 2919,
+      "field_4_24_chan": 7,
+      "audioLength": 77,
+      "field_8_24_file": 6
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 1.283,
+     "engineTicks": 77,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[2] = 4686 (audioIdx counter value 2 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[2] = 4686 (audioIdx counter value 2 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[590])",
+      "sd_dat.c:674 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=6, chan=7",
+      "sd_call.c:939 length = audioLength(77) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4670,
+     "sfxEnum": "SD_Call(4670) [raw]",
+     "gSDXATableRow": 574,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 1639,
+      "field_4_24_chan": 7,
+      "audioLength": 209,
+      "field_8_24_file": 3
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 3.483,
+     "engineTicks": 209,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[3] = 4670 (audioIdx counter value 3 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[3] = 4670 (audioIdx counter value 3 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[574])",
+      "sd_dat.c:658 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=3, chan=7",
+      "sd_call.c:939 length = audioLength(209) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4669,
+     "sfxEnum": "SD_Call(4669) [raw]",
+     "gSDXATableRow": 573,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 1388,
+      "field_4_24_chan": 4,
+      "audioLength": 212,
+      "field_8_24_file": 2
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 3.533,
+     "engineTicks": 212,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[4] = 4669 (audioIdx counter value 4 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[4] = 4669 (audioIdx counter value 4 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[573])",
+      "sd_dat.c:657 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=2, chan=4",
+      "sd_call.c:939 length = audioLength(212) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4685,
+     "sfxEnum": "SD_Call(4685) [raw]",
+     "gSDXATableRow": 589,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 2918,
+      "field_4_24_chan": 6,
+      "audioLength": 93,
+      "field_8_24_file": 6
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 1.55,
+     "engineTicks": 93,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[5] = 4685 (audioIdx counter value 5 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[5] = 4685 (audioIdx counter value 5 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[589])",
+      "sd_dat.c:673 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=6, chan=6",
+      "sd_call.c:939 length = audioLength(93) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4679,
+     "sfxEnum": "SD_Call(4679) [raw]",
+     "gSDXATableRow": 583,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 2541,
+      "field_4_24_chan": 5,
+      "audioLength": 141,
+      "field_8_24_file": 5
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 2.35,
+     "engineTicks": 141,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[6] = 4679 (audioIdx counter value 6 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[6] = 4679 (audioIdx counter value 6 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[583])",
+      "sd_dat.c:667 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=5, chan=5",
+      "sd_call.c:939 length = audioLength(141) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4689,
+     "sfxEnum": "SD_Call(4689) [raw]",
+     "gSDXATableRow": 593,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 3111,
+      "field_4_24_chan": 7,
+      "audioLength": 55,
+      "field_8_24_file": 7
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 0.917,
+     "engineTicks": 55,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[7] = 4689 (audioIdx counter value 7 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[7] = 4689 (audioIdx counter value 7 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[593])",
+      "sd_dat.c:677 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=7, chan=7",
+      "sd_call.c:939 length = audioLength(55) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4672,
+     "sfxEnum": "SD_Call(4672) [raw]",
+     "gSDXATableRow": 576,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 1662,
+      "field_4_24_chan": 6,
+      "audioLength": 202,
+      "field_8_24_file": 3
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 3.367,
+     "engineTicks": 202,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[8] = 4672 (audioIdx counter value 8 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[8] = 4672 (audioIdx counter value 8 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[576])",
+      "sd_dat.c:660 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=3, chan=6",
+      "sd_call.c:939 length = audioLength(202) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4673,
+     "sfxEnum": "SD_Call(4673) [raw]",
+     "gSDXATableRow": 577,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 1916,
+      "field_4_24_chan": 4,
+      "audioLength": 180,
+      "field_8_24_file": 3
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 3.0,
+     "engineTicks": 180,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[9] = 4673 (audioIdx counter value 9 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[9] = 4673 (audioIdx counter value 9 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[577])",
+      "sd_dat.c:661 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=3, chan=4",
+      "sd_call.c:939 length = audioLength(180) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4682,
+     "sfxEnum": "SD_Call(4682) [raw]",
+     "gSDXATableRow": 586,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 2707,
+      "field_4_24_chan": 3,
+      "audioLength": 129,
+      "field_8_24_file": 3
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 2.15,
+     "engineTicks": 129,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[10] = 4682 (audioIdx counter value 10 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[10] = 4682 (audioIdx counter value 10 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[586])",
+      "sd_dat.c:670 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=3, chan=3",
+      "sd_call.c:939 length = audioLength(129) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4671,
+     "sfxEnum": "SD_Call(4671) [raw]",
+     "gSDXATableRow": 575,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 1661,
+      "field_4_24_chan": 5,
+      "audioLength": 205,
+      "field_8_24_file": 3
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 3.417,
+     "engineTicks": 205,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[11] = 4671 (audioIdx counter value 11 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[11] = 4671 (audioIdx counter value 11 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[575])",
+      "sd_dat.c:659 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=3, chan=5",
+      "sd_call.c:939 length = audioLength(205) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4665,
+     "sfxEnum": "SD_Call(4665) [raw]",
+     "gSDXATableRow": 569,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 7,
+      "field_4_24_chan": 7,
+      "audioLength": 359,
+      "field_8_24_file": 1
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 5.983,
+     "engineTicks": 359,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[12] = 4665 (audioIdx counter value 12 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:701",
+       "driver": "func_800D889C case 1: Event_DisplayMapMsgWithAudio(15, &D_800E2C64, &D_800E1500) at :701 \u2014 the second Lisa dialog (its two pages close the NURSE1 monologue's own playlist ids); every finished page fires SD_Call(D_800E1500[*D_800E2C64]) (events_util.c:564-580). NOTE the driver carries no EventCallback row in map7_s01/map_events.c (g_MapEventFuncs[10], unbound \u2014 header.c:35); the speaker attribution rides the D_800E14E8 rows (the same ids close Lisa's NURSE1 monologue playlist); this page's cmd = D_800E1500[0] = 4665 (audioIdx counter value 0 of 2)",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s01/map7_s01_2.c:701",
+      "map7_s01_2.c:701 \u2014 the &D_800E1500 operand (the raw map-overlay audio cmd table, 2 entries [4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[569])",
+      "sd_dat.c:653 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=1, chan=7",
+      "sd_call.c:939 length = audioLength(359) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4683,
+     "sfxEnum": "SD_Call(4683) [raw]",
+     "gSDXATableRow": 587,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 2716,
+      "field_4_24_chan": 4,
+      "audioLength": 116,
+      "field_8_24_file": 5
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 1.933,
+     "engineTicks": 116,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+       "driver": "func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, &D_800E14E8) at :274/:284/:301/:305/:313 \u2014 every finished message page fires SD_Call(D_800E14E8[*D_800E2C64]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s01_2.c:233); the staged speaker is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E14E8[13] = 4683 (audioIdx counter value 13 of 14)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S01",
+       "at": "per message page (5 lines)"
+      },
+      {
+       "cite": "src/maps/map7_s01/map7_s01_2.c:701",
+       "driver": "func_800D889C case 1: Event_DisplayMapMsgWithAudio(15, &D_800E2C64, &D_800E1500) at :701 \u2014 the second Lisa dialog (its two pages close the NURSE1 monologue's own playlist ids); every finished page fires SD_Call(D_800E1500[*D_800E2C64]) (events_util.c:564-580). NOTE the driver carries no EventCallback row in map7_s01/map_events.c (g_MapEventFuncs[10], unbound \u2014 header.c:35); the speaker attribution rides the D_800E14E8 rows (the same ids close Lisa's NURSE1 monologue playlist); this page's cmd = D_800E1500[1] = 4683 (audioIdx counter value 1 of 2)",
+       "dms": null
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s01_2.c:274 \u2014 the &D_800E14E8 operand (the raw map-overlay audio cmd table, 14 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "src/maps/map7_s01/map7_s01_2.c:701",
+      "map7_s01_2.c:701 \u2014 the &D_800E1500 operand (the raw map-overlay audio cmd table, 2 entries [4665,4683] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[587])",
+      "sd_dat.c:671 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=5, chan=4",
+      "sd_call.c:939 length = audioLength(116) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4660,
+     "sfxEnum": "SD_Call(4660) [raw]",
+     "gSDXATableRow": 564,
+     "row": {
+      "xaFileIdx": 7,
+      "sector": 2,
+      "field_4_24_chan": 2,
+      "audioLength": 2100,
+      "field_8_24_file": 1
+     },
+     "xaFile": "35_26008",
+     "xaFileLba": "0x1096F",
+     "durationSec": 35.0,
+     "engineTicks": 2100,
+     "speaker": "Lisa",
+     "speakerEnum": "Chara_Lisa",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+       "driver": "func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, &D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 \u2014 every finished message page fires SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 (events_util.c:564-580; the page counter resets at case 0, map7_s02_2.c:370); the staged speaker is Chara_Lisa (Chara_Load at :380, Chara_Spawn at :406 \u2014 the same case chain that later fires the case-15 SD_Call(Sfx_XaAudio568)); this page's cmd = D_800E9CE4[12] = 4660 (audioIdx counter value 12 of 13)",
+       "dms": "NURSE1.DMS",
+       "cutscene": "NURSE1@MAP7_S02",
+       "at": "per message page (5 lines)"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "map7_s02_2.c:410 \u2014 the &D_800E9CE4 operand (the raw map-overlay audio cmd table, 13 entries; values [4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671,4660] per the w118 mapmsg_playlists.json ground truth)",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[564])",
+      "sd_dat.c:648 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=1, chan=2",
+      "sd_call.c:939 length = audioLength(2100) + 32 ticks"
+     ]
     }
    ]
   },
@@ -594,7 +1256,7 @@
       },
       {
        "cite": "src/maps/map7_s02/map7_s02_2.c:619",
-       "driver": "func_800DAA4C (NURSE2@MAP7_S02) case 10; Chara_Spawn(Chara_BloodyLisa) at :558",
+       "driver": "func_800DAA4C (NURSE2@MAP7_S02) case 10; Chara_Spawn(Chara_BloodyLisa) at :549",
        "dms": "NURSE2.DMS"
       }
      ],
@@ -1358,6 +2020,6 @@
  },
  "counts": {
   "charas": 8,
-  "lines": 38
+  "lines": 53
  }
 }

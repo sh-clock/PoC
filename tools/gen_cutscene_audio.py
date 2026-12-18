@@ -95,6 +95,22 @@ def main():
     if os.path.exists(args.layer_states):
         layer_states = json.load(open(args.layer_states))["cutscenes"]
 
+    # the curated overlay (T8): the shipped table carries post-gen hand
+    # corrections the evidence file never learned (the W116 at-time
+    # re-derivations — CAFE 4108 159.5->159.0, ENDAA 4708 69->68, LAST3
+    # 4702 281->313, LAST4 4692 25->24 / 4753 976->975, NURSE2 4662
+    # 101.3->104.0 + the richer WaitTimer-law cites — WORKLOG W116 item
+    # 4).  A regen from the evidence alone would REVERT them; the
+    # previous output's hand-curated events/notes win over the evidence
+    # rebuild wherever they differ (the T8 fixes below then apply on
+    # top, so the named drifts still land).
+    prev = {}
+    try:
+        with open(args.out, "r", encoding="utf-8") as f:
+            prev = json.load(f).get("cutscenes", {})
+    except (OSError, ValueError):
+        pass
+
     out = {"schema": "w106-cutscene-audio-1",
            "generated": "gen_cutscene_audio.py (the decomp-live overlay "
                          "headers + g_Vab_InfoTable cross-checked against "
@@ -218,16 +234,101 @@ def main():
                                     "cite; the <=0.4% class, V51-B F2 scope)")
             bed.append(row)
         events = [dict(e) for e in rec.get("events", [])]
+        for e in events:                    # own the mutable lists (T8)
+            if isinstance(e.get("cites"), list):
+                e["cites"] = list(e["cites"])
+        rooms_out = ev["rooms"].get(base, [])
+        notes = rec.get("notes")
+        rooms_note = None
+        # the curated overlay: the previous output's hand-corrected rows
+        # win over the evidence rebuild POSITIONALLY (same index + same
+        # (kind, sfxId) identity — ENDC carries two rows with the SAME
+        # identity, so identity-only matching would cross-match them);
+        # hand rows absent from the evidence rebuild are appended.
+        pc = prev.get(name)
+        if pc is not None:
+            pevents = pc.get("events") or []
+            for i, e in enumerate(events):
+                if i < len(pevents):
+                    pm = pevents[i]
+                    if ((pm.get("kind"), pm.get("sfxId"))
+                            == (e.get("kind"), e.get("sfxId"))
+                            and pm != e):
+                        events[i] = dict(pm)
+                        if isinstance(pm.get("cites"), list):
+                            events[i]["cites"] = list(pm["cites"])
+            for pm in pevents:
+                if pm not in events:
+                    events.append(dict(pm))
+            notes = pc.get("notes", notes)
+        # ---- T8 drift fixes (verified against the decomp; the evidence
+        # rows carry the map7_s01 twins' data for BOTH overlays):
+        # (a) NURSE1@MAP7_S02 rooms ["ERFBFC"] — ERFBFC is a MAP7_S01
+        #     room (tools/room_env_table.json: ERFBFC.overlay = MAP7_S01);
+        #     the trigger is EventTriggerType_Tick (map7_s02/map_events.c:
+        #     1165-1171, event [123]) with no room row of its own, and the
+        #     flag-481 door (map7_s02/map_events.c:650-660, LoadRoom 92)
+        #     resolves to the shared room file ERFBFC.IPD
+        #     (file_table.USA.inc:321) — cleared, with the note.
+        # (b) both NURSE1 entries: the exit note — the driver's default
+        #     case fires SD_Call(19) = Sd_XaAudioStopTaskAdd
+        #     (sd_call.c:194-216, case 19 — the XA stop command) at
+        #     map7_s01_2.c:383 / map7_s02_2.c:517.
+        # (c) NURSE1@MAP7_S02's third message-page cite :431 -> :435 (the
+        #     Event_DisplayMapMsgWithAudio calls are :410/:420/:435/:439/
+        #     :447, map7_s02_2.c cases 4/6/9/10/12).
+        # (e) NURSE1@MAP7_S01's 4664 note "~5.3s" -> the engine's own
+        #     length law: 369 ticks at 60 Hz = 6.15 s (gSDXATable row 568,
+        #     sd_dat.c:652; sd_call.c:939 plays audioLength + 32 ticks)
+        #     — the same 369-ticks/6.15s the chara voice table states.
+        if name == "NURSE1@MAP7_S01":
+            for e in events:
+                if e.get("sfxId") == 4664 and e.get("note"):
+                    e["note"] = ("XA/35_26008 chan 6, 369 engine ticks = "
+                                 "6.15 s (gSDXATable row 568, sd_dat.c:652; "
+                                 "audioLength 369 at 60 Hz — sd_call.c:939 "
+                                 "plays audioLength + 32 ticks)")
+            notes = (notes or "")
+            if "SD_Call(19)" not in notes:
+                notes += (" Exit (default case): SD_Call(19) = "
+                          "Sd_XaAudioStopTaskAdd (sd_call.c:194-216, "
+                          "case 19 — the XA stop command) at "
+                          "map7_s01_2.c:383.")
+        elif name == "NURSE1@MAP7_S02":
+            rooms_out = []
+            rooms_note = (
+                "the ERFBFC binding was the map7_s01 room (room_env_table."
+                "json: ERFBFC.overlay = MAP7_S01) leaking through the per-"
+                "BASE rooms map — cleared: the trigger is a Tick event "
+                "(map7_s02/map_events.c:1165-1171, event [123]: requiredFlag "
+                "481 -> func_800DA248) with no room row of its own; the "
+                "flag-481 door (map7_s02/map_events.c:650-660, LoadRoom 92) "
+                "resolves to the shared room file ERFBFC.IPD "
+                "(file_table.USA.inc:321), which room_env_table.json binds "
+                "to MAP7_S01 — no map7_s02-exclusive room binding is "
+                "claimed")
+            notes = (notes or "")
+            if "SD_Call(19)" not in notes:
+                notes += (" Exit (default case): SD_Call(19) = "
+                          "Sd_XaAudioStopTaskAdd (sd_call.c:194-216, "
+                          "case 19 — the XA stop command) at "
+                          "map7_s02_2.c:517.")
+            for e in events:
+                if e.get("kind") == "xa-voice":
+                    for i, c in enumerate(e.get("cites", [])):
+                        e["cites"][i] = c.replace(":431/", ":435/")
         out["cutscenes"][name] = {
             "dms": base + ".DMS",
             "overlay": ov_name,
             "driver": rec.get("driver"), "file": rec.get("file"),
-            "rooms": ev["rooms"].get(base, []),
+            "rooms": rooms_out,
             "bgm": bgm_out,
             "bed": bed, "events": events,
-            "notes": rec.get("notes"),
+            "notes": notes,
             "citations": rec.get("cites", []),
         }
+        if rooms_note:
+            out["cutscenes"][name]["roomsNote"] = rooms_note
     # rooms coverage: every authored room must appear exactly once
     have = {}
     for name, rec in out["cutscenes"].items():

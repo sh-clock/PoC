@@ -12899,3 +12899,79 @@ factory release, then push + PR); the camtrack audio-law twin (the JS BGM/loop l
 voices surface rides the next carry); the state-machine voicelines' runtime E2E beyond the data gates; the 115
 anim-status rows (upstream-blocked); the vcam_convergence LIM_UP test fix; the XA cold-boot 83/128 nuance; HB_M*
 embedding completeness beyond the staged set; the wallpaper 9-GLB staging decision (+45.5MB).
+
+## SESSION W119 RECORD (2026-12-18) — THE OWNER'S "NONE FIXED" VERDICT ANSWERED: THE DELIVERY GAP + THE NURSE1 ENGINE LAWS
+
+THE OWNER'S REPORT: "None of the issues are fixed. All issues still stand. Most voicelines are missing... The wrong
+animations are playing everywhere. It looks as if the characters DEFAULT set of animations are playing instead of
+their specific cutscene ones... the length and speed of the cutscene is incorrect... Check if the audio is being
+passed through without loss... To test, I want you to chose the cutscene NURSE1."
+
+THE PRIMARY'S FIRST ACT — THE DELIVERY-CHAIN AUDIT (the verdict's root):
+1. THE STALE TWIN ASSETS (the smoking gun): wallpaper main's staged GLBs are PRE-W118 relics — HERO/DARIA carry the
+   INLINE-SAMPLER animations (the glTF 2.0 5.23 violation three.js rejects), BLISA carries ZERO animations, and NO
+   chara voices in the half of them the first probe mis-read; the wallpaper v1.82.0 APK (2026-12-17T01:19Z) predates
+   EVERY W118 law. PR #121 (w118/naming-squash) stages the SAME stale bytes (the probe: BLISA 1 anim inline-sampler,
+   HERO 0 anims) — REJECTED as-is, superseded by the fresh-corpus rebuild (below). The lively twin: NO RELEASES AT
+   ALL (no v* tag ever pushed), the CI builds core-separation (7aca5d7 — the OLD carry), while the W118 parity went
+   to master (30e19949) which the CI NEVER builds; the committed 2.zip is 12-items stale vs its own source dir and
+   the layout audit hardcodes EXPECTED_GLBS=65 vs 72 staged (both feed paths RED at HEAD).
+2. THE FACTORY CORPUS IS LAW-CONFORMANT (the fresh glbc-51a00c57acc3 verified: HERO 26 spec-law anims + 12 voices +
+   55 mapAnims; BLISA/LISA/DARIA/SIBYL spec-law + voices; ERFBFC carries the NURSE1 embed + audio.src vab). The
+   defect was DELIVERY (the twins' staged bytes) + the NURSE1-specific engine gaps below — not the factory.
+3. THE CAMTRACK GAP: glTF animations[] were PARSED but NEVER PLAYED (no AnimationMixer anywhere — every chara GLB a
+   frozen statue; the owner's "wrong animations everywhere" on camtrack).
+
+THE W119 ENGINE LAWS (all landed + gated at HEAD):
+- THE NURSE1 DRIVER WIRING (the owner's named test): the anim statuses RESOLVED from the genuine overlay BINs
+  (w118/vin/MAP7_S01.BIN's g_MapHeaderTable_38 raw .data at 0x15CA0 — the decomp leaves it unreconstructed; the dump
+  cross-verified against every reconstructed twin's key-400 PlayLoop law + the sharedFunc keyframeIdx literals +
+  GARAGE1's fc48 +1 precedent): state 51 -> status 103 (fc48, kfs 975-978 PlayLoop), 72 -> 100 (fb94, 954-974),
+  155 -> 110 (fb94, 678-732 rate 10); row 1's at moved 20.0 -> 8.0 (case 4's Event_WaitTimer(0.8) — the census's
+  20.0 made the row SHADOWED by case 8's same-at SetState 51 row, status 100 never became active — the literal
+  "default animations playing" bug). k_dmsTabLawFiles + k_dmsNpcSetStateFiles NURSE1 rows (Lisa 5/17/18 -> packed
+  3/29/31, LISA_ANIM_INFOS lisa.h:63-100 VERBATIM as NPC_LISA_ANIM_INFOS in ANM_CHARA_NPC_INFOS).
+- THE MAP-ANM PARTIAL-OVERWRITE LAW (sh1_anm_player_map_assign): the old "if (a->mapBuf) continue" guard made a
+  loaded map block FINAL — the cutscene ANM could NEVER take over. The engine reads the new file into the SAME
+  FS_BUFFER_4: only the read bytes overwrite, the tail is RETAINED (HBM7_SLS = 210 kf of the 410-kf block; NURSE1's
+  states 51/72 at kfs 954-978 read the RETAINED HB_M7S01 bytes — the game's own design). The composite assign
+  reproduces the buffer byte-for-byte: "map ANM HBM7_SLS.ANM overlays the block: 210 new kf + 410 retained".
+- THE BOOT-TIME MAP-ANM LOAD (sh1_main.c): GameFs_PlayerMapAnimLoad's own law — the map's ANM is read into
+  FS_BUFFER_4 at EVERY map boot BEFORE any cutscene (the boot now derives HB_M7S01.ANM from the booted room's
+  env.overlay MAP7_S01 and loads it from the HERO GLB's mapAnims embed — the GLB-alone law).
+- THE LISA MONOLOGUE VOICELINES (the owner's "port over and play ALL voicelines"): the 15 extracted mapmsg page-audio
+  ids (w118/mapmsg_playlists.json: map7_s01 D_800E14E8/D_800E1500 + map7_s02 D_800E9CE4 — 4690,4677,4686,4670,4669,
+  4685,4679,4689,4672,4673,4682,4671,4665,4683,4660) now ride as LISA voice rows (gen_chara_voice_table.py; all
+  resolve gSDXATable rows + decode non-silent from XA/35_26008, durations within 0.02 s of engineTicks/60); LISA
+  carries 16 lines (4664 + the 15). chara_voice_table 38 -> 53 lines.
+- THE CAMTRACK PLAYER (v1.4.13, the T7 agent's completed work verified 22/22 by tools/tests/camtrack_t7_clips
+  _audit.mjs): the glTF animations[] Clips panel (one AnimationMixer per model, session-clock discipline, skinned
+  charas POSE through the mixer — pixel-proven), the DMS timeline voice firing (the room GLB's audio.cutscenes
+  events + the chara voices' sites[].at merged + deduped; the frame crossing 97 fires LISA's 4664 through the real
+  player), the raw-XA fallback (xaBytes-only rows decode through the JS port — 270480 frames, exactly the wav44
+  twin), and the .gltf inline-sampler normalization.
+- THE 6 TABLE DRIFTS fixed (NURSE1@MAP7_S02 rooms, the SD_Call(19) exit notes, the :435/:549 cites, the 4664-length
+  consistency) + the chara_voices_test matrix's STALE at-times (CAFE 159.5->159.0, LAST3 281->313, LAST4 25->24,
+  ENDAA 69->68 — the W116 at-skews the matrix never carried; all four re-verified at HEAD by the engine's own fire
+  lines) + the two harness defects (ilm_chara_audit's empty-corpus false-PASS; audio_bed_corpus_audit's empty-corpus
+  UnboundLocalError — both now FATAL non-zero).
+
+THE NURSE1 E2E AT THE FINAL HEAD (the owner's named test, fresh corpus + the re-embedded driver): the driver table
+from the ROOM GLB embed (4 rows, 4 anim rows, mapAnm); the boot loads HB_M7S01 (410 kf at global 676) then HBM7_SLS
+overlays it (210 new + 410 retained — the engine-exact composite); Harry's rows fire 103@0.33/100@8.30/103@20.00/
+110@97; Lisa's NPC rows fire 3@20/29@22/31@132; the 4664 line fires at t=97.0 (6.13 s, gain 0.648); the VLM visual
+audit: Lisa standing upright at t=5, BOTH characters standing facing each other in conversation poses at t=10/t=14
+("No one is contorted or lying down") — the "rolling on the floor" class is dead at HEAD.
+
+GATES AT THE FINAL HEAD: make 0 errors; dms_timer_law ALL PASS; cutscene_mode ALL PASS; chara_voices ALL PASS (the
+matrix fix); rowanims 493/493; weather 25/25; envfx 29/29; camdat 7/7; mapevent PASS; ilm_chara 871/871;
+audio_bed 0 problems; dms_crosscheck 3/3 (2087 rows 0 mismatches); camtrack_t7_clips 22/22.
+
+THE FACTORY: the tool fingerprint moves (the anim-status table + the voice table + the drivers) — the next release
+rebuilds the corpus with the LISA monologue lines embedded + the NURSE1 driver rows baked into the room GLB embeds.
+
+REMAINS (W119 continuation): the twins' asset refresh from the NEXT factory corpus (wallpaper's 200 staged GLBs +
+the lively bundle — the T10 carry plan is in the session record; PR #121 superseded by the fresh rebuild); the
+lively first release (the v* tag + the layout-audit EXPECTED_GLBS fix + the 2.zip repack); the wallpaper v1.83.0
+(code+asset push = the MINOR bump); the state-machine voicelines' runtime E2E; the 115 anim-status rows
+(upstream-blocked); the map7_s02 155->114 variant; the XA cold-boot 83/128 nuance.

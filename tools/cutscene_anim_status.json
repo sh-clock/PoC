@@ -2953,7 +2953,7 @@
    {
     "at": 0.0,
     "state": 51,
-    "status": -1,
+    "status": 103,
     "form": "fc48",
     "order": 0,
     "cites": [
@@ -2965,9 +2965,9 @@
     ]
    },
    {
-    "at": 20.0,
+    "at": 8.0,
     "state": 72,
-    "status": -1,
+    "status": 100,
     "form": "fb94",
     "order": 1,
     "cites": [
@@ -2981,7 +2981,7 @@
    {
     "at": 20.0,
     "state": 51,
-    "status": -1,
+    "status": 103,
     "form": "fc48",
     "order": 2,
     "cites": [
@@ -2995,7 +2995,7 @@
    {
     "at": 97.0,
     "state": 155,
-    "status": -1,
+    "status": 110,
     "form": "fb94",
     "order": 3,
     "cites": [
@@ -3027,9 +3027,12 @@
     "state": 18
    }
   ],
-  "notes": [
-   "the map's g_MapHeaderTable_38 is unreconstructed in the decomp \u2014 scan-form rows carry status -1 (no write; the PoC keeps the running anim)"
-  ]
+  "notes": "RESOLVED (W119): the g_MapHeaderTable_38 raw .data dumped from the genuine overlay BINs (map7_s01.yaml [0x15CA0 data] -> w118/vin/MAP7_S01.BIN; map7_s02 at 0x1C4C8 -> MAP7_S02.BIN): state 51 -> key ANIM_STATUS(200,false)=400 -> row 13 pair 0x6766 -> fc48(+1,time 975) -> status 103 (ANIM_STATUS(51,true), PlayLoop kfs 975-978); state 72 -> key 340 -> row 12 pair 0x6564 -> fb94 -> status 100 (ANIM_STATUS(50,false), blend->PlayOnce kfs 954-974); state 155 -> key 430 -> row 17 pair 0x6F6E -> fb94 -> status 110 (ANIM_STATUS(55,false), blend->PlayOnce kfs 678-732 rate 10). Cross-verified: the 4-kf PlayLoop-at-key-400 law in every reconstructed twin (map0_s01/map2_s01/map5_s03), the sharedFunc keyframeIdx literals 678/733/793/834 = map7-local anim starts, GARAGE1 state 51->97 confirming the fc48 +1 law. Row 1's at moved 20.0 -> 8.0: case 4's Event_WaitTimer(Q12(0.8f)) (map7_s01_2.c:276) exits the state at t=0.8 s -> SetState 72 fires at timer ~8 (the 20.0 census value made the row SHADOWED by case 8's same-at SetState 51 row \u2014 status 100 never became active). map7_s02's state 155 -> 114 (pair 0x7372, anim 57) renders identically (same kf range 678-732, same playback rows) \u2014 the s01 statuses serve both boots.",
+  "mapAnm": {
+   "name": "HBM7_SLS.ANM",
+   "baseKf": 676,
+   "site": "src/maps/map7_s01/map7_s01_2.c:235 Fs_QueueStartRead(FILE_ANIM_HBM7_SLS_ANM, FS_BUFFER_4) (the twin map7_s02_2.c:372); the cutscene-specific Harry map ANM that REPLACES the map default HB_M7S01.ANM in FS_BUFFER_4 (partial overwrite: 210 kf of the 410-kf block \u2014 the 954-978 states read the RETAINED HB_M7S01 tail, engine law)"
+  }
  },
  "NURSE2": {
   "overlay": "MAP7_S01",

@@ -59,13 +59,17 @@ CHECKS (all must pass):
   5. THE FIRING    — W114 (TASK-1) MATRIX: every DMS-bearing SD_Call
                       (Sfx_XaAudio*) site of tools/chara_voice_table.json
                       (the 21-site decomp sweep) FIRES at the engine's
-                      own DMS row when its cutscene boots: CAFE 4108@159.5
-                      (map0_s01_events.c:305), KITCHEN1 4731@96 (map7_s02_
-                      2.c:1554), NURSE1 4664@97 (map7_s01_2.c:326 + the
-                      map7_s02_2.c:460 twin), NURSE2 4662@104.0 (map7_s01_
-                      2.c:484 + the :619 twin), LAST12 4696@207, LAST3
-                      4702@281, LAST4 4692@25, LAST5 4698@69, ENDAA
-                      4708@69.  The five finale sites (LAST12/LAST3/LAST5/
+                      own DMS row when its cutscene boots: CAFE 4108@159.0
+                      (map0_s01_events.c:305; the W116 at-skew — the
+                      pre-W116 census wrote 159.5), KITCHEN1 4731@96
+                      (map7_s02_2.c:1554), NURSE1 4664@97 (map7_s01_2.
+                      c:326 + the map7_s02_2.c:460 twin), NURSE2 4662@104.0
+                      (map7_s01_2.c:484 + the :619 twin), LAST12 4696@207,
+                      LAST3 4702@313, LAST4 4692@24, LAST5 4698@69,
+                      ENDAA 4708@68 (the W116 at-skews: LAST3 281->313,
+                      LAST4 25->24, ENDAA 69->68 — the Event_WaitTimer
+                      accumulator law, events_util.c:88-95; the matrix
+                      below carried the stale pre-W116 times until W119).  The five finale sites (LAST12/LAST3/LAST5/
                       ENDAA + LAST4's second row) landed through the
                       W114 speaker-staging corpus scan: the drivers stage
                       the SPEAKER hard-coded (func_800E9260(Chara_Incubator)
@@ -509,8 +513,9 @@ print("== 5. THE VOICELINE FIRING MATRIX (every DMS-bearing site fires) ==")
 # (cutscene, authored room, sfxId, the engine's own fire row, the dump
 # length that crosses it, the decomp cite)
 MATRIX = [
-    ("CAFE",     "THR0006", 4108, 159.5, 161.0,
-     "map0_s01_events.c:305 (MapEvent_CafeCutscene case 22)"),
+    ("CAFE",     "THR0006", 4108, 159.0, 161.0,
+     "map0_s01_events.c:305 (MapEvent_CafeCutscene case 22; the W116 "
+     "at-skew 159.5 -> 159.0)"),
     ("KITCHEN1", "ER00FE",   4731,  96.0,  97.0,
      "map7_s02_2.c:1554 (func_800DD2D4 case 7)"),
     ("NURSE1",   "ERFBFC",   4664,  97.0,  98.0,
@@ -519,14 +524,17 @@ MATRIX = [
      "map7_s01_2.c:484 (func_800D7A60 case 10) + map7_s02_2.c:619"),
     ("LAST12",   "ER03FD",   4696, 207.0, 209.0,
      "map7_s03_3.c:5968 (func_800E4714 case 16)"),
-    ("LAST3",    "ER03FD",   4702, 281.0, 283.0,
-     "map7_s03_3.c:6314 (func_800E514C case 30)"),
-    ("LAST4",    "ER03FD",   4692,  25.0,  30.0,
-     "map7_s03_3.c:6647 (func_800E62CC case 3)"),
+    ("LAST3",    "ER03FD",   4702, 313.0, 315.0,
+     "map7_s03_3.c:6314 (func_800E514C case 30; the W116 at-skew "
+     "281 -> 313 — the timer rows advance past the fire row)"),
+    ("LAST4",    "ER03FD",   4692,  24.0,  30.0,
+     "map7_s03_3.c:6647 (func_800E62CC case 3; the W116 at-skew "
+     "25 -> 24)"),
     ("LAST5",    "ER03FD",   4698,  69.0,  71.0,
      "map7_s03_3.c:7104 (func_800E7380, the ENDC scene head)"),
-    ("ENDAA",    "ER02FC",   4708,  69.0,  71.0,
-     "map7_s03_3.c:7330 (func_800E787C case 6)"),
+    ("ENDAA",    "ER02FC",   4708,  68.0,  70.0,
+     "map7_s03_3.c:7330 (func_800E787C case 6; the W116 at-skew "
+     "69 -> 68)"),
 ]
 
 

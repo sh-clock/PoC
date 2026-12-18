@@ -2774,7 +2774,7 @@
       "include/bodyprog/sound/sfx_ids.h:407"
      ],
      "kind": "xa",
-     "note": "XA/35_26008 chan 6, ~5.3s",
+     "note": "XA/35_26008 chan 6, 369 engine ticks = 6.15 s (gSDXATable row 568, sd_dat.c:652; audioLength 369 at 60 Hz \u2014 sd_call.c:939 plays audioLength + 32 ticks)",
      "sfx": "Sfx_XaAudio568",
      "sfxId": 4664
     },
@@ -2789,7 +2789,7 @@
      "sfxId": null
     }
    ],
-   "notes": "Ambience idx 37 (task 201, MAP701.VAB) continues.",
+   "notes": "Ambience idx 37 (task 201, MAP701.VAB) continues. Exit (default case): SD_Call(19) = Sd_XaAudioStopTaskAdd (sd_call.c:194-216, case 19 \u2014 the XA stop command) at map7_s01_2.c:383.",
    "citations": []
   },
   "NURSE1@MAP7_S02": {
@@ -2797,9 +2797,7 @@
    "overlay": "MAP7_S02",
    "driver": "func_800DA248",
    "file": "src/maps/map7_s02/map7_s02_2.c",
-   "rooms": [
-    "ERFBFC"
-   ],
+   "rooms": [],
    "bgm": {
     "track": "BgmCmd_Track4",
     "source": "Bgm_SongChange(BgmCmd_Track4) + crossfade at case 0/1 (t=0, map7_s02_2.c:393/:397)",
@@ -2842,7 +2840,7 @@
     {
      "at": "per message page (5 lines)",
      "cites": [
-      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:431/:439/:447-448"
+      "src/maps/map7_s02/map7_s02_2.c:410-412/:420-421/:435/:439/:447-448"
      ],
      "kind": "xa-voice",
      "note": "table D_800E9CE4 (raw data)",
@@ -2850,8 +2848,9 @@
      "sfxId": null
     }
    ],
-   "notes": "Ambience 38 continues.",
-   "citations": []
+   "notes": "Ambience 38 continues. Exit (default case): SD_Call(19) = Sd_XaAudioStopTaskAdd (sd_call.c:194-216, case 19 \u2014 the XA stop command) at map7_s02_2.c:517.",
+   "citations": [],
+   "roomsNote": "the ERFBFC binding was the map7_s01 room (room_env_table.json: ERFBFC.overlay = MAP7_S01) leaking through the per-BASE rooms map \u2014 cleared: the trigger is a Tick event (map7_s02/map_events.c:1165-1171, event [123]: requiredFlag 481 -> func_800DA248) with no room row of its own; the flag-481 door (map7_s02/map_events.c:650-660, LoadRoom 92) resolves to the shared room file ERFBFC.IPD (file_table.USA.inc:321), which room_env_table.json binds to MAP7_S01 \u2014 no map7_s02-exclusive room binding is claimed"
   },
   "NURSE2@MAP7_S01": {
    "dms": "NURSE2.DMS",

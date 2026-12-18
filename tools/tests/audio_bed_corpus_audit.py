@@ -244,12 +244,23 @@ def main(argv=None):
     problems = []
 
     # ---- 1. THE BED CENSUS -------------------------------------------------
+    # empty-corpus FATAL: with glbs_all absent/empty the census (and every
+    # downstream section) is vacuous, and the old control flow ran on to
+    # the spot check, which deref'd `name` unassigned — the ~line-586
+    # UnboundLocalError.  Bail out loudly instead (cf. rowanims_test's
+    # "FATAL: no GLBs").
+    glb_paths = sorted(glob.glob(os.path.join(ROOT, "glbs_all", "*.glb")))
+    if not glb_paths:
+        print(f"FATAL: empty corpus — no *.glb under "
+              f"{os.path.join(ROOT, 'glbs_all')}; the bed census is vacuous "
+              "without it")
+        return 1
     rooms = {}
     bed_rooms, bed_rows_total, bed_voices_total = [], 0, 0
     vab_meta_rooms, vab_payload_rooms = [], 0
     events_rooms, cutscene_rooms, bgm_rooms = [], [], []
     overlay_rooms = collections.defaultdict(list)
-    for path in sorted(glob.glob(os.path.join(ROOT, "glbs_all", "*.glb"))):
+    for path in glb_paths:
         name = os.path.basename(path)
         try:
             aud, j = room_audio(path)
@@ -535,6 +546,12 @@ def main(argv=None):
     # ---- 5. THE BYTE-EXACTNESS SPOT CHECK ----------------------------------
     byteexact = "skipped (SND root absent)"
     bed_rooms_sorted = sorted(bed_rooms)
+    # empty-corpus FATAL hardening: `name` binds only inside the sample
+    # branch below; with no bed rooms (or no SND root) the trailing prints
+    # used to deref it unassigned — the ~line-586 UnboundLocalError — or
+    # silently pick up section 4's stale chara-voiceline `name`.  Bind it
+    # None and skip the sample prints instead.
+    name = None
     if bed_rooms_sorted and os.path.isdir(args.snd_root):
         name = bed_rooms_sorted[len(bed_rooms_sorted) // 2]
         try:
@@ -583,9 +600,14 @@ def main(argv=None):
                 "the disc .VAB's first fileSize bytes "
                 "(g_AudioData[task-160].fileSize)"),
     }
-    print(f"== BED vagBytes BYTE-EXACTNESS (sample {name}): {byteexact} ==")
-    print(f"== VAB PAYLOAD BYTE-EXACTNESS (the whole-bank law, sample "
-          f"{name}): {report['sections']['byteExact']['vabBytesVsVabFile']} ==")
+    if name:
+        print(f"== BED vagBytes BYTE-EXACTNESS (sample {name}): {byteexact} ==")
+        print(f"== VAB PAYLOAD BYTE-EXACTNESS (the whole-bank law, sample "
+              f"{name}): "
+              f"{report['sections']['byteExact']['vabBytesVsVabFile']} ==")
+    else:
+        print("== BED vagBytes BYTE-EXACTNESS: SKIPPED (no bed-room sample "
+              "to spot-check) ==")
 
     report["problems"] = problems
     with open(args.out, "w") as fh:

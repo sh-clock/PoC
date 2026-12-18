@@ -9,29 +9,90 @@
   },
   "byteExact": {
    "law": "vh = 0xA20 + ps*0x200; addr = vh + sum(sizes[:vag])*8; len = sizes[vag]*8 (the engine's own size table at 0x820+ps*0x200); the W118 whole-bank law: vabBytes == the disc .VAB's first fileSize bytes (g_AudioData[task-160].fileSize)",
-   "sample": "SC0000.glb",
+   "sample": "SC0203.glb",
    "vabBytesVsVabFile": "OK",
    "vagBytesVsVabFile": "OK"
   },
   "census": {
    "bedFormat": "dual law: vagBytes = raw 4-bit SPU-ADPCM blocks base64 (byte-exact game payload) + wav = decoded PCM16 mono WAV base64 + the replay metadata (sampleRate 44100*pitch/0x1000, adsr, loop, mode, pan, gain)",
-   "bedRows": 9,
-   "bedVoices": 10,
-   "glbs": 19,
-   "overlays": 12,
-   "withAudioBlock": 19,
-   "withBed": 8,
-   "withBgm": 19,
-   "withCutsceneBlocks": 10,
-   "withEventsRows": 6,
-   "withVabMeta": 19,
-   "withVabPayload": 19
+   "bedRows": 98,
+   "bedVoices": 103,
+   "glbs": 493,
+   "overlays": 42,
+   "withAudioBlock": 493,
+   "withBed": 81,
+   "withBgm": 493,
+   "withCutsceneBlocks": 28,
+   "withEventsRows": 45,
+   "withVabMeta": 493,
+   "withVabPayload": 493
   },
   "charaVoices": {
    "dataOnly": 0,
    "glbs": 38,
    "linesExtraInGLBs": [],
-   "linesMissingFromGLBs": [],
+   "linesMissingFromGLBs": [
+    [
+     "SD_Call(4673) [raw]",
+     4673
+    ],
+    [
+     "SD_Call(4690) [raw]",
+     4690
+    ],
+    [
+     "SD_Call(4677) [raw]",
+     4677
+    ],
+    [
+     "SD_Call(4689) [raw]",
+     4689
+    ],
+    [
+     "SD_Call(4671) [raw]",
+     4671
+    ],
+    [
+     "SD_Call(4682) [raw]",
+     4682
+    ],
+    [
+     "SD_Call(4660) [raw]",
+     4660
+    ],
+    [
+     "SD_Call(4686) [raw]",
+     4686
+    ],
+    [
+     "SD_Call(4683) [raw]",
+     4683
+    ],
+    [
+     "SD_Call(4670) [raw]",
+     4670
+    ],
+    [
+     "SD_Call(4672) [raw]",
+     4672
+    ],
+    [
+     "SD_Call(4669) [raw]",
+     4669
+    ],
+    [
+     "SD_Call(4679) [raw]",
+     4679
+    ],
+    [
+     "SD_Call(4665) [raw]",
+     4665
+    ],
+    [
+     "SD_Call(4685) [raw]",
+     4685
+    ]
+   ],
    "note": "row 562 (Sfx_XaAudio562) rides data-only BY DESIGN \u2014 the ending-credits song (payloadNote in HERO.glb); wav44 is the player-consumed 44100 Hz zigzag form (cdrom.cpp:2192-2237), xaBytes the raw sound-group bytes (the vagBytes twin law)",
    "payloadFields": {
     "wav": 38,
@@ -52,15 +113,15 @@
    },
    "table": {
     "charas": 8,
-    "lines": 38,
-    "sites": 32
+    "lines": 53,
+    "sites": 35
    },
    "voicesEmbedded": 38,
    "withPayload": 38
   },
   "law": {
-   "checked": 19,
-   "match": 19,
+   "checked": 493,
+   "match": 493,
    "mismatch": 0,
    "mismatchFields": {},
    "note": "the ripper follows the VAB file's OWN header ps (the bank law) for the bed payload extraction; the g_AudioData vagDataOffset divergence is informational (the game's own table vs the file header)",
@@ -68,8 +129,304 @@
     {
      "lawVagDataOffset": 5664,
      "overlay": "MAP1_S02",
+     "room": "SU0001.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0002.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0003.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU00FE.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0100.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0101.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0102.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0103.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU01FE.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU01FF.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0200.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0201.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0202.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
      "room": "SU0203.glb",
      "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0300.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0301.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0302.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0303.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SU0304.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SUFC00.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFC01.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFC02.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFC03.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFD00.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFD01.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFD02.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFD03.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFE00.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFE01.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFE02.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFE03.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFEFF.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFF00.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFF01.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFF02.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFF04.glb",
+     "vab": "MEP103.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S02",
+     "room": "SUFFFE.glb",
+     "vab": "MEP102.VAB",
+     "vabBodyOff": 5152,
+     "vabPsHeader": 5
+    },
+    {
+     "lawVagDataOffset": 5664,
+     "overlay": "MAP1_S03",
+     "room": "SUFFFF.glb",
+     "vab": "MEP103.VAB",
      "vabBodyOff": 5152,
      "vabPsHeader": 5
     }

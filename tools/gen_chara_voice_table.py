@@ -18,10 +18,21 @@ THE LAW (silent-hill-decomp, every claim cited):
     case block).
 
 Every call site below was read in the decomp source today (the survey:
-grep -rn 'SD_Call(Sfx_XaAudio' + 'SD_Call(4[0-9]{3}|5[0-8]{3})' over
+g  grep -rn 'SD_Call(Sfx_XaAudio' + 'SD_Call(4[0-9]{3}|5[0-8]{3})' over
 src/ — 21 sites total; sites that only PRELOAD
 (Sd_XaPreLoadAudioPreTaskAdd, e.g. map7_s01_2.c:2237) are noted as the
 preload of the paired SD_Call site).
+
+T8 (the Lisa monologue pages): the NURSE1 Lisa monologue voicelines are
+the finished-message-page SD_Call(audioCmds[i]) rows — the mapmsg law
+(events_util.c:564-580, Event_DisplayMapMsgWithAudio): every page that
+reaches MapMsgState_Finish fires the map overlay's own audio cmd table
+at the running page index.  Those tables (D_800E14E8 / D_800E1500 /
+D_800E9CE4) are raw overlay .BIN data (NOT decomp source); the ground
+truth is /home/z/my-project/w118/mapmsg_playlists.json.  The 15 unique
+ids are expanded into speaker "Lisa" rows below (LISA_MONOLOGUE_DRIVERS).
+All 15 resolve to gSDXATable rows on XA/35_26008 (xaFileIdx 7 — the
+same rip the 4664/4662 rows decode from, staged at input/xa/).
 
 Output: tools/chara_voice_table.json —
   {schema, charas: {ILM-STEM: {chara, enum, lines: [{sfxId, sfxName,
@@ -125,7 +136,7 @@ SITES = [
     dict(file="src/maps/map7_s02/map7_s02_2.c", line=619,
          sfxId=4662, sfxEnum=None, speaker="Chara_BloodyLisa",
          basis="func_800DAA4C (NURSE2@MAP7_S02) case 10; "
-               "Chara_Spawn(Chara_BloodyLisa) at :558",
+               "Chara_Spawn(Chara_BloodyLisa) at :549",
          dms="NURSE2.DMS"),
     dict(file="src/maps/map7_s02/map7_s02_2.c", line=957,
          sfxId=4699, sfxEnum="Sfx_XaAudio603",
@@ -195,6 +206,128 @@ SITES = [
                "controlState 0: the player's death scream",
          dms=None),
 ]
+
+# ---------------------------------------------------------------------------
+# T8: the NURSE1 Lisa monologue message-page voicelines.  The dialog driver
+# (Event_DisplayMapMsgWithAudio) fires one SD_Call(audioCmds[i]) per
+# FINISHED message page (events_util.c:564-580: MapMsgState_Finish ->
+# SD_Call(audioCmds[*audioIdx]); *audioIdx += 1), so the monologue's
+# voicelines ride the map overlay's own audio cmd tables — raw u16 data
+# symbols, NOT decomp source (the decomp only shows the &table operand at
+# the call site).  Ground truth: /home/z/my-project/w118/mapmsg_playlists
+# .json (the extracted per-page audio cmd tables).  Every one of the 15
+# unique ids was verified to resolve a live gSDXATable row on xaFileIdx 7
+# = XA/35_26008 (g_FileXaLoc[7] = 0x1096F) — the same rip the existing
+# 4664/4662 Lisa rows decode from (staged locally at input/xa/35_26008,
+# the stage_game_rip.sh CDN law), so the GLB factory resolves every
+# payload.  No Sfx_XaAudio* enum exists for these ids in sfx_ids.h (the
+# playlists carry raw ids) — the rows carry the raw-call convention, the
+# same law as the 4662 row.
+# ---------------------------------------------------------------------------
+# the shared consumption law (verbatim events_util.c:564-580) — cited in
+# every monologue row's cites[]
+_EVENTS_UTIL_LAW = (
+    "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio"
+    " — the finished page fires SD_Call(audioCmds[*audioIdx]) at "
+    "MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the "
+    "page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0:"
+    " map7_s01_2.c:233 / map7_s02_2.c:370)")
+
+LISA_MONOLOGUE_DRIVERS = [
+    # NURSE1@MAP7_S01 — func_800D725C (map7_s01_2.c): the 5 dialog calls
+    # consume D_800E14E8 (14 cmds) in order; the staged speaker is the
+    # driver's own Chara_Lisa (:243 Chara_Load, :270 Chara_Spawn).
+    dict(
+        file="src/maps/map7_s01/map7_s01_2.c", line=274,
+        cite="src/maps/map7_s01/map7_s01_2.c:274/:284/:301/:305/:313",
+        dms="NURSE1.DMS", table="D_800E14E8",
+        ids=[4690, 4677, 4686, 4670, 4669, 4685, 4679, 4689, 4672, 4673,
+             4682, 4671, 4665, 4683],
+        basis=("func_800D725C (NURSE1@MAP7_S01) cases 4/6/9/10/12: "
+               "Event_DisplayMapMsgWithAudio(17/17/18/24/27, &D_800E2C64, "
+               "&D_800E14E8) at :274/:284/:301/:305/:313 — every finished "
+               "message page fires SD_Call(D_800E14E8[*D_800E2C64]), "
+               "*audioIdx += 1 (events_util.c:564-580; the page counter "
+               "resets at case 0, map7_s01_2.c:233); the staged speaker "
+               "is Chara_Lisa (Chara_Load at :243, Chara_Spawn at :270 — "
+               "the same case chain that later fires the case-15 "
+               "SD_Call(Sfx_XaAudio568))"),
+        tailCite=("map7_s01_2.c:274 — the &D_800E14E8 operand (the raw "
+                  "map-overlay audio cmd table, 14 entries; values "
+                  "[4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,"
+                  "4682,4671,4665,4683] per the w118 mapmsg_playlists.json "
+                  "ground truth)"),
+    ),
+    # map7_s01 func_800D889C: the second Lisa dialog — D_800E1500 =
+    # [4665, 4683] (both ids already ride D_800E14E8's tail).  The driver
+    # has NO EventCallback row in map7_s01/map_events.c
+    # (g_MapEventFuncs[10] = func_800D889C, header.c:35 — eventParam 10
+    # is bound only to a SysState_LoadRoom row) — the honest note.
+    dict(
+        file="src/maps/map7_s01/map7_s01_2.c", line=701,
+        cite="src/maps/map7_s01/map7_s01_2.c:701",
+        dms=None, table="D_800E1500",
+        ids=[4665, 4683],
+        basis=("func_800D889C case 1: Event_DisplayMapMsgWithAudio(15, "
+               "&D_800E2C64, &D_800E1500) at :701 — the second Lisa "
+               "dialog (its two pages close the NURSE1 monologue's own "
+               "playlist ids); every finished page fires "
+               "SD_Call(D_800E1500[*D_800E2C64]) (events_util.c:564-580). "
+               "NOTE the driver carries no EventCallback row in map7_s01/"
+               "map_events.c (g_MapEventFuncs[10], unbound — header.c:35); "
+               "the speaker attribution rides the D_800E14E8 rows (the "
+               "same ids close Lisa's NURSE1 monologue playlist)"),
+        tailCite=("map7_s01_2.c:701 — the &D_800E1500 operand (the raw "
+                  "map-overlay audio cmd table, 2 entries [4665,4683] per "
+                  "the w118 mapmsg_playlists.json ground truth)"),
+    ),
+    # NURSE1@MAP7_S02 — func_800DA248 (map7_s02_2.c): the 5 dialog calls
+    # consume D_800E9CE4 (13 cmds) in order; the staged speaker is the
+    # driver's own Chara_Lisa (:380 Chara_Load, :406 Chara_Spawn).
+    dict(
+        file="src/maps/map7_s02/map7_s02_2.c", line=410,
+        cite=("src/maps/map7_s02/map7_s02_2.c:"
+               "410-412/:420-421/:435/:439/:447-448"),
+        dms="NURSE1.DMS", table="D_800E9CE4",
+        ids=[4690, 4677, 4686, 4670, 4669, 4685, 4679, 4689, 4672, 4673,
+             4682, 4671, 4660],
+        basis=("func_800DA248 (NURSE1@MAP7_S02) cases 4/6/9/10/12: "
+               "Event_DisplayMapMsgWithAudio(MAP_MSG(111)/111/112/118/121, "
+               "&D_800EB6B0, &D_800E9CE4) at :410/:420/:435/:439/:447 — "
+               "every finished message page fires "
+               "SD_Call(D_800E9CE4[*D_800EB6B0]), *audioIdx += 1 "
+               "(events_util.c:564-580; the page counter resets at case 0, "
+               "map7_s02_2.c:370); the staged speaker is Chara_Lisa "
+               "(Chara_Load at :380, Chara_Spawn at :406 — the same case "
+               "chain that later fires the case-15 SD_Call(Sfx_XaAudio568))"),
+        tailCite=("map7_s02_2.c:410 — the &D_800E9CE4 operand (the raw "
+                  "map-overlay audio cmd table, 13 entries; values "
+                  "[4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,"
+                  "4682,4671,4660] per the w118 mapmsg_playlists.json "
+                  "ground truth)"),
+    ),
+]
+
+# expand the monologue pages into SITES rows (one site per (id, driver);
+# the first driver seen per id also carries the shared consumption-law
+# cite; the per-id playlist position rides the basis string)
+_LISA_SEEN = set()
+for _drv in LISA_MONOLOGUE_DRIVERS:
+    for _pos, _sid in enumerate(_drv["ids"]):
+        _first = _sid not in _LISA_SEEN
+        _LISA_SEEN.add(_sid)
+        _tails = [_drv["tailCite"]]
+        if _first:
+            _tails.insert(0, _EVENTS_UTIL_LAW)
+        SITES.append(dict(
+            file=_drv["file"], line=_drv["line"],
+            sfxId=_sid, sfxEnum=None, speaker="Chara_Lisa",
+            basis=_drv["basis"] + ("; this page's cmd = %s[%d] = %d "
+                                   "(audioIdx counter value %d of %d)"
+                                   % (_drv["table"], _pos, _sid, _pos,
+                                      len(_drv["ids"]))),
+            dms=_drv["dms"], cite=_drv["cite"], tailCites=_tails))
+del _LISA_SEEN, _drv, _pos, _sid, _first, _tails
 
 # Chara enum -> the CHARA_FILE_INFOS row (chara_file_infos.c:8-52, the
 # e_CharaId order — chara.h:69-125) -> the GLB stem = the modelFile ILM
@@ -335,7 +468,7 @@ def main():
         info = row_by_name[rowname]
         stem = info.get("modelFileIdxName", "").replace(".ILM", "") \
             if info.get("modelFileIdxName") else None
-        cite = "%s:%d" % (s["file"], s["line"])
+        cite = s.get("cite") or "%s:%d" % (s["file"], s["line"])
         site = {
             "cite": cite,
             "driver": s["basis"],
@@ -379,6 +512,11 @@ def main():
             rec["lines"].append(line)
         line["sites"].append(site)
         line["cites"].insert(len(line["cites"]) - 4, cite)
+        # the site's own extra citations (the mapmsg law + the playlist
+        # data source — T8), inserted just before the trailing XA-law
+        # block so the cites read [sites..., law tails..., the 4 XA laws]
+        for tc in s.get("tailCites", []):
+            line["cites"].insert(len(line["cites"]) - 4, tc)
 
     # the owner's E-gate pairing: BLISA also carries the Lisa monologue
     # (the transformation cutscene's own voice — see LISA_568_ALSO_ON).
@@ -399,18 +537,77 @@ def main():
                                           "enum": "Chara_BloodyLisa",
                                           "lines": []})["lines"].append(cp)
 
+    # T8: the regen-preserve law — the hand-curated rows the SITES sweep
+    # cannot rebuild ride the PREVIOUS output verbatim.  The W116 map2_s01
+    # dialog set (g_Cutscene_MapMsgAudioCmds, map2_s01_2.c:171 — 20 rows:
+    # DARIA 14 + HERO 7 extra, with the dialogMsgIdx/dialogText/
+    # attributionBasis fields) was authored straight into the table; the
+    # sweep here rebuilds every SITES-driven line from the LIVE decomp
+    # data and carries the hand-curated rows through untouched, so a
+    # regen is always a superset (no existing row is ever dropped).
+    prev = {}
+    try:
+        with open(args.out, "r", encoding="utf-8") as f:
+            prev = json.load(f).get("charas", {})
+    except (OSError, ValueError):
+        pass
+    # the curated site-enrichment overlay: the previous rows carry
+    # cutscene/at annotations on their sites that the fresh rebuild can
+    # no longer re-derive (the W116 session enriched cutscene_audio_
+    # table.json's event cites into rich notes — the bare call-site
+    # cites no longer key at_by_cite); restore them per site cite so no
+    # existing row loses its timeline context.
+    for stem, pc in prev.items():
+        pnc = charas.get(stem)
+        if not pnc:
+            continue
+        for pln in pc.get("lines", []):
+            ln = next((x for x in pnc.get("lines", [])
+                       if x["sfxId"] == pln["sfxId"]), None)
+            if ln is None:
+                continue
+            for psite in pln.get("sites", []):
+                if "cutscene" not in psite:
+                    continue
+                site = next((x for x in ln.get("sites", [])
+                             if x.get("cite") == psite.get("cite")), None)
+                if site is not None and "cutscene" not in site:
+                    site["cutscene"] = psite["cutscene"]
+                    if "at" in psite:
+                        site["at"] = psite["at"]
+    fresh_keys = {(stem, ln["sfxId"])
+                  for stem, c in charas.items() for ln in c["lines"]}
+    preserved = []
+    for stem, pc in prev.items():
+        rec = charas.setdefault(stem, {"chara": pc.get("chara"),
+                                        "enum": pc.get("enum"),
+                                        "lines": []})
+        for ln in pc.get("lines", []):
+            if (stem, ln["sfxId"]) not in fresh_keys:
+                rec["lines"].append(ln)
+                preserved.append("%s:%d" % (stem, ln["sfxId"]))
+    if preserved:
+        print("  preserved %d hand-curated rows (not SITES-driven): %s"
+              % (len(preserved), ",".join(preserved)))
+
     out = {
         "schema": "SH1X-CHARAVOICE",
         "version": 1,
         "source": ("silent-hill-decomp: every SD_Call(Sfx_XaAudio*) and "
                    "raw-number XA SD_Call site (21 total; "
                    "Sd_XaPreLoadAudioPreTaskAdd preloads noted as the "
-                   "paired call's own), the gSDXATable/g_FileXaLoc/"
-                   "file_table law (sd_call.c:828-844, sd_dat.c:83+, "
-                   "file_info.c:63-74), the speaker attribution = the "
-                   "chara staged in the call's own case block (cited per "
-                   "line).  The XA decode law = tools/xa_adpcm.py "
-                   "(SwanStation cd_xa.cpp verbatim)"),
+                   "paired call's own) + the T8 mapmsg monologue pages "
+                   "(Event_DisplayMapMsgWithAudio's finished pages fire "
+                   "SD_Call(audioCmds[i]), events_util.c:564-580; the "
+                   "D_800E14E8/D_800E1500/D_800E9CE4 playlists from the "
+                   "w118 mapmsg_playlists.json ground truth — 15 unique "
+                   "Lisa ids), the gSDXATable/g_FileXaLoc/file_table law "
+                   "(sd_call.c:828-844, sd_dat.c:83+, file_info.c:63-74), "
+                   "the speaker attribution = the chara staged in the "
+                   "call's own case block (cited per line; the monologue "
+                   "pages = the driver's own staged Chara_Lisa).  The XA "
+                   "decode law = tools/xa_adpcm.py (SwanStation cd_xa.cpp "
+                   "verbatim)"),
         "speakerLaw": ("the chara staged in the call's case block "
                        "(Chara_Spawn/Chara_Load/func_800E9260(Chara_X)); "
                        "the player when only PLAYER_CHARA animates; the "

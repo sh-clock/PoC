@@ -597,13 +597,14 @@ def main():
         "SRL.glb": ("input/chara/SRL.ILM", "input/chara/SRL.TIM", "input/anim/SRL.ANM"),
         "COC.glb": ("input/chara/COC.ILM", "input/chara/COC.TIM", "input/anim/COC.ANM"),
     }
-    total_ok = total = 0
+    total_ok = total = audited = 0
     all_problems = []
     for glb, (ilm_p, tim_p, anm_p) in pairs.items():
         glb_path = os.path.join(args.glbs_dir, glb)
         if not os.path.exists(glb_path):
             print(f"MISSING {glb_path}")
             continue
+        audited += 1
         if not os.path.exists(ilm_p):
             # fall back to a search
             for root in (args.chara_input,):
@@ -621,6 +622,14 @@ def main():
         total += n
         all_problems += [f"{glb}: {p}" for p in r["problems"]]
         print(f"{glb}: {ok}/{n} checks pass, {len(r['problems'])} problems")
+    # false-PASS hazard (empty corpus): with glbs_chara entirely absent every
+    # pair above prints MISSING, nothing is audited, and the old flow fell
+    # through to "TOTAL: 0/0" + exit 0 — a vacuous PASS.  The corpus must
+    # exist for the audit to mean anything, so fail loudly instead.
+    if audited == 0:
+        print(f"FATAL: empty corpus — 0 of {len(pairs)} expected chara GLBs "
+              f"found under {args.glbs_dir}; refusing the vacuous 0/0 pass")
+        return 1
     print(f"TOTAL: {total_ok}/{total}")
     if all_problems:
         print("PROBLEMS:")

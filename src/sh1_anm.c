@@ -730,16 +730,101 @@ static const AnmInfo NPC_BLOODY_LISA_ANIM_INFOS[] = {
     { anm_play_once,   ANIM_STATUS(1, 1), 0, ANIM_STATUS(1, 1),
       ANM_Q12(10.0f), 0,          100 },
 };
+/* LISA_ANIM_INFOS (lisa.h:63-100 VERBATIM, the commented
+ * reconstruction — 36 statuses, LisaAnim_0..17 x false/true;
+ * lisa.c:48 Chara_AnimUpdate passes it). The three NURSE1 rows the
+ * driver writes: [3] LisaAnim_1/true PlayLoop rate 5 kf 0-9 (case 8,
+ * map7_s01_2.c:293), [29] LisaAnim_14/true PlayOnce rate 10 kf
+ * 437-547 (case 11, :309), [31] LisaAnim_15/true PlayOnce rate 10
+ * kf 548-572 (case 17, :334) — cross-checked against the census's
+ * LS.ANM subAnims idx 3/29/31 kfEnds 9/547/572. */
+static const AnmInfo NPC_LISA_ANIM_INFOS[] = {
+    { anm_blend_linear, ANIM_STATUS(0, 0),  0, ANIM_STATUS(0, 1),
+      ANM_Q12(0.0f),   ANM_NO_VALUE, 0 },
+    { anm_play_loop,    ANIM_STATUS(0, 1),  0, ANM_NO_VALUE,
+      ANM_Q12(30.0f),  ANM_NO_VALUE, 1 },
+    { anm_blend_linear, ANIM_STATUS(1, 0),  0, ANIM_STATUS(1, 1),
+      ANM_Q12(2.0f),   ANM_NO_VALUE, 0 },
+    { anm_play_loop,    ANIM_STATUS(1, 1),  0, ANM_NO_VALUE,
+      ANM_Q12(5.0f),   0,            9 },
+    { anm_blend_linear, ANIM_STATUS(2, 0),  0, ANIM_STATUS(2, 1),
+      ANM_Q12(5.0f),   ANM_NO_VALUE, 10 },
+    { anm_play_loop,    ANIM_STATUS(2, 1),  0, ANM_NO_VALUE,
+      ANM_Q12(20.0f),  10,           37 },
+    { anm_blend_linear, ANIM_STATUS(3, 0),  0, ANIM_STATUS(3, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 38 },
+    { anm_play_once,    ANIM_STATUS(3, 1),  0, ANIM_STATUS(3, 1),
+      ANM_Q12(1.5f),   38,           58 },
+    { anm_blend_linear, ANIM_STATUS(4, 0),  0, ANIM_STATUS(4, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 59 },
+    { anm_play_once,    ANIM_STATUS(4, 1),  0, ANIM_STATUS(4, 1),
+      ANM_Q12(5.0f),   59,           72 },
+    { anm_blend_linear, ANIM_STATUS(5, 0),  0, ANIM_STATUS(5, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 73 },
+    { anm_play_once,    ANIM_STATUS(5, 1),  0, ANIM_STATUS(5, 1),
+      ANM_Q12(9.0f),   73,           189 },
+    { anm_blend_linear, ANIM_STATUS(6, 0),  0, ANIM_STATUS(6, 1),
+      ANM_Q12(5.0f),   ANM_NO_VALUE, 190 },
+    { anm_play_loop,    ANIM_STATUS(6, 1),  0, ANM_NO_VALUE,
+      ANM_Q12(5.0f),   190,          205 },
+    { anm_blend_linear, ANIM_STATUS(7, 0),  0, ANIM_STATUS(7, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 206 },
+    { anm_play_once,    ANIM_STATUS(7, 1),  0, ANIM_STATUS(7, 1),
+      ANM_Q12(10.0f),  206,          227 },
+    { anm_blend_linear, ANIM_STATUS(8, 0),  0, ANIM_STATUS(8, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 228 },
+    { anm_play_once,    ANIM_STATUS(8, 1),  0, ANIM_STATUS(8, 1),
+      ANM_Q12(10.0f),  228,          248 },
+    { anm_blend_linear, ANIM_STATUS(9, 0),  0, ANIM_STATUS(9, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 249 },
+    { anm_play_once,    ANIM_STATUS(9, 1),  0, ANIM_STATUS(9, 1),
+      ANM_Q12(8.0f),   249,          283 },
+    { anm_blend_linear, ANIM_STATUS(10, 0), 0, ANIM_STATUS(10, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 284 },
+    { anm_play_once,    ANIM_STATUS(10, 1), 0, ANIM_STATUS(10, 1),
+      ANM_Q12(10.0f),  284,          353 },
+    { anm_blend_linear, ANIM_STATUS(11, 0), 0, ANIM_STATUS(11, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 354 },
+    { anm_play_once,    ANIM_STATUS(11, 1), 0, ANIM_STATUS(11, 1),
+      ANM_Q12(3.5f),   354,          403 },
+    { anm_blend_linear, ANIM_STATUS(12, 0), 0, ANIM_STATUS(12, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 404 },
+    { anm_play_once,    ANIM_STATUS(12, 1), 0, ANIM_STATUS(12, 1),
+      ANM_Q12(8.0f),   404,          415 },
+    { anm_blend_linear, ANIM_STATUS(13, 0), 0, ANIM_STATUS(13, 1),
+      ANM_Q12(8.0f),   ANM_NO_VALUE, 416 },
+    { anm_play_once,    ANIM_STATUS(13, 1), 0, ANIM_STATUS(13, 1),
+      ANM_Q12(7.5f),   416,          436 },
+    { anm_blend_linear, ANIM_STATUS(14, 0), 0, ANIM_STATUS(14, 1),
+      ANM_Q12(8.0f),   ANM_NO_VALUE, 437 },
+    { anm_play_once,    ANIM_STATUS(14, 1), 0, ANIM_STATUS(14, 1),
+      ANM_Q12(10.0f),  437,          547 },
+    { anm_blend_linear, ANIM_STATUS(15, 0), 0, ANIM_STATUS(15, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 548 },
+    { anm_play_once,    ANIM_STATUS(15, 1), 0, ANIM_STATUS(15, 1),
+      ANM_Q12(10.0f),  548,          572 },
+    { anm_blend_linear, ANIM_STATUS(16, 0), 0, ANIM_STATUS(16, 1),
+      ANM_Q12(10.0f),  ANM_NO_VALUE, 573 },
+    { anm_play_once,    ANIM_STATUS(16, 1), 0, ANIM_STATUS(16, 1),
+      ANM_Q12(10.0f),  573,          602 },
+    { anm_blend_linear, ANIM_STATUS(17, 0), 0, ANIM_STATUS(17, 1),
+      ANM_Q12(2.0f),   ANM_NO_VALUE, 603 },
+    { anm_play_loop,    ANIM_STATUS(17, 1), 0, ANM_NO_VALUE,
+      ANM_Q12(5.0f),   603,          618 },
+};
 /* the registry: the chara name (the GLB extras' scene name) -> the
  * table. More of the cutscene roster drops in row-for-row (the census
- * carries KAU.ANM/AR.ANM/DOC.ANM; LISA/SIBYL/DARIA's headers carry the
- * commented tables but their ANMs are not in the staged census). */
+ * carries KAU.ANM/AR.ANM/DOC.ANM; LISA is now carried (W119: the
+ * NURSE1 driver's NPC rows write Lisa's cutscene states); SIBYL/
+ * DARIA's headers carry the commented tables but their ANMs are not
+ * in the staged census). */
 static const struct {
     const char   *chara;
     const AnmInfo *infos;
     int           count;
 } ANM_CHARA_NPC_INFOS[] = {
     { "BloodyLisa", NPC_BLOODY_LISA_ANIM_INFOS, 4 },
+    { "Lisa",      NPC_LISA_ANIM_INFOS,        36 },
     { NULL, NULL, 0 }
 };
 
@@ -2302,7 +2387,21 @@ static void sh1_chara_bind_dms(const Sh1Dms *dms) {
  * base file's bone tables apply). Returns 1 = loaded (or already was),
  * 0 = no player chara / unreadable file. */
 /* the shared per-chara assignment (the file form and the GLB form both
- * land here — a private copy per player chara, each frees its own) */
+ * land here — a private copy per player chara, each frees its own).
+ * W119: the ENGINE's partial-overwrite law. The old code treated a
+ * loaded map block as final ("if (a->mapBuf) continue") — the cutscene
+ * map-ANM swap (Fs_QueueStartRead(FILE_ANIM_HBM7_SLS_ANM, FS_BUFFER_4),
+ * map7_s01_2.c:235 — NURSE1's Harry set) could never take over: the
+ * DEFAULT map ANM kept playing, the owner's reported bug class. The
+ * engine reads the new file into the SAME FS_BUFFER_4: only the bytes
+ * actually read are overwritten, the TAIL of the previous block
+ * REMAINS (the hardware truth — and NURSE1 depends on it
+ * deliberately: HBM7_SLS.ANM is 32,768 B = 210 kf (676-885), while
+ * states 51/72 resolve to kfs 954-978, which the engine serves from
+ * the RETAINED HB_M7S01.ANM bytes still in the buffer past kf 885
+ * — only anim 17's 678-732 range is re-authored). The composite
+ * below reproduces the buffer byte-for-byte: keep the previous
+ * block, overlay the new file's bytes. */
 static int sh1_anm_player_map_assign(const uint8_t *src, size_t len,
                                      const char *label, int baseKf) {
     int serviced = 0;
@@ -2310,8 +2409,34 @@ static int sh1_anm_player_map_assign(const uint8_t *src, size_t len,
         AnmChara *c = &g_anmCharas[i];
         if (!c->name[0] || !c->isPlayer || !c->hasAnm) continue;
         Sh1Anm *a = &c->anm;
-        if (a->mapBuf) { serviced = 1; continue; }
         if ((size_t)len < (size_t)a->keyframeDataSize) return 0;
+        if (a->mapBuf) {
+            /* the re-read: the FS_BUFFER_4 overlay law (see the block
+             * comment). prevLen is the previously ASSIGNED length — the
+             * retained tail is the old file's own bytes; the composite
+             * length is the max of the two, exactly the buffer's live
+             * extent. */
+            size_t prevLen = (size_t)a->mapKfCount *
+                             (size_t)a->keyframeDataSize;
+            size_t big = prevLen > len ? prevLen : len;
+            uint8_t *own = (uint8_t *)malloc(big);
+            if (!own) return 0;
+            memcpy(own, a->mapBuf, prevLen);
+            memcpy(own, src, len);
+            free(a->mapBuf);
+            a->mapBuf     = own;
+            a->mapSize    = big;
+            a->mapKfBase  = baseKf;
+            a->mapKfCount = (int32_t)(big / (size_t)a->keyframeDataSize);
+            snprintf(a->mapPath, sizeof(a->mapPath), "%s", label);
+            serviced = 1;
+            printf("[anm-chara] map ANM %s overlays the block: %d new kf "
+                   "+ %d retained (global %d, chara '%s')\n",
+                   label, (int)(len / (size_t)a->keyframeDataSize),
+                   (int)(prevLen / (size_t)a->keyframeDataSize),
+                   a->mapKfBase, c->name);
+            continue;
+        }
         uint8_t *own = (uint8_t *)malloc(len);
         if (!own) return 0;
         memcpy(own, src, len);
