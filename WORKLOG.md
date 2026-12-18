@@ -13008,3 +13008,39 @@ snapshot predates it). REMAINING lively blockers: 2.zip >100 MB (the GitHub blob
 covers the normal path; the committed seed zip stays 53.6 MB) + the sh1_audio_carry_test staged-list still asserts
 the retired names (must land WITH the staged refresh) + MAR.glb never stages via the overwrite-only feed. The
 wallpaper sh1_audio.c carry sits on w119/audio-carry (dd2cbf4, verified = PoC HEAD + the 31-line Java-bridge tail).
+
+## W119 FINAL RECORD — THE TWIN RELEASES (the delivery closes)
+
+THE NEW FACTORY CORPUS: glbc-3e560bf09152 (the fingerprint the W119 tool laws moved) — verified: LISA.glb carries
+16 voices (4664 + the 15 monologue ids); ERFBFC's NURSE1 driver embed carries the W119 rows (103/{8.0}100/103/110
++ mapAnm HBM7_SLS.ANM/676); all chara GLBs spec-law. The NATIVE-corpus NURSE1 E2E re-run (no local re-embed): the
+boot loads HB_M7S01 (410 kf) -> HBM7_SLS overlays (210 new + 410 retained); Harry's rows 103@0.33/100@8.30/103@20;
+Lisa's NPC rows 3@20/29@22; the 4664 line fires at t=97.0; chara_voices ALL PASS against the factory bytes.
+
+THE WALLPAPER RELEASE v1.83.0 (published 2026-12-18T02:04:24Z, both APKs): main 745ea48 — the w119/audio-carry
+merge (sh1_audio.c = PoC HEAD + the 31-line Java-bridge tail) + 188 room + 10 chara staged GLBs refreshed from
+glbc-3e560bf09152 + MAR.glb staged (the Incubator fold) + the retired-name relics removed. CI GREEN (anim-gate,
+unit-tests, bump MINOR, build, verify-release). THE GH001 LAW: the factory HERO.glb (129.4 MB, the 4658 credits-song
+payload) exceeds GitHub's 100 MB blob limit — the committed seed HERO (41 MB) ships in git, the CI factory feed
+(fetch_poc_glbs.sh -> the newest glbc- release) overwrites it in every build workspace (LFS rejected: 5 checkouts x
+135 MB would burn the free LFS bandwidth in ~2 runs). PR #121 closed with the evidence + the supersession comment.
+
+THE LIVELY FIRST RELEASE: core-separation 83dee85 (the 27-TU W119 carry + the W119 boot-time map-ANM graft + the
+71-GLB staged refresh incl. MAR + the audio-carry gate on the W118 naming law, 29/29 PASS locally with the
+4698 A/B peak 17462 == the predicted payload peak x 82/128) + the seed-HERO feed law in the gate (the GH001 class:
+the committed 41 MB seed HERO carries 33 rows; the gate accepts the seed state + documents the build-time feed) —
+tagged v1.0.0 (the tag run in flight at record time; the .NET/zig Windows build is the twin's first ever release
+attempt). THE 2.zip LAW: the repacked bundle (249 MB) exceeds the blob limit — the committed seed zip stays;
+the CI feed re-syncs at build time (the no-feed fallback path fails the E-7 audit loudly by design).
+
+GATES AT THE FINAL HEAD (b7b8d5d): make 0 errors; dms_timer/cutscene_mode/chara_voices/rowanims 493/493/weather
+25/25/envfx 29/29/camdat 7/7/mapevent/ilm 871/871/audio_bed 0 problems/dms_crosscheck 3/3/camtrack_t7 22/22/
+vcam 540/553 (the 13 LIM_UP model-side residuals documented); audit_camera_verbatim PASS (2355 records, 0
+mismatches — the FIXED angles are byte-verbatim).
+
+REMAINS (W120 candidates): the camera_roads.py LIM_UP watch-y clamp port + the ~13-room camera re-emission (Class
+A, the mechanism fully derived); the state-machine voicelines' runtime E2E; the 115 anim-status rows
+(upstream-blocked); the map7_s02 state-155 variant (114); the XA cold-boot 83/128 nuance; the HB_M* embedding
+completeness beyond the staged set; the lively 2.zip/HERO structural fix (the >100MB law's final resolution —
+LFS with a bigger budget, a trim, or an external store); the NURSE1@MAP7_S02 rooms binding (the empty-list fix
+landed; the s02 twin's own room set remains to be authored when the decomp reconstructs it).
