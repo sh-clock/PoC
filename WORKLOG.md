@@ -13199,3 +13199,74 @@ pre-existing local 43-GLB corpus count — byte-identical on pristine main, unre
 FAILs byte-identical on pristine main with the same local glbs_all (the local GLBs' missing row-anim embeds —
 a different wave's asset refresh, untouched by this branch); camtrack_dms_audit.mjs blocked (playwright not
 installed in this env — pre-existing).
+
+## SESSION W121 RECORD (2026-12-18) — THE SECONDARY-AUDITOR WAVE: THE SERVICE-CHUNK CLOSURE (3 PRs) + THE BLOCKED JAVA LEADING-ZERO CARRY
+
+THE MANDATE: the owner's standing directive — the bug-tester/stress-tester/accuracy-auditor role, one PR per
+issue, no false positives, cite the decomp verbatim, sequential chunks in a RANDOMIZED order (fresh seed).
+The W121 draw (after the W120-recorded carry): the wallpaper service chunk (the W120 "Filed for the service
+chunk" item) FIRST as the mandated carry, then the fresh-seed shuffle: sh1_water.c -> sh1_sh1x_ot.c ->
+sh1_billboard.c -> sh1_snow.c -> the Java trio (CamtrackDoc/Math/Json) -> sh1_hud.c -> camtrack 16001-19720
+-> the Java surfaces -> sh1_audio.c -> CamtrackEditorActivity -> hw_render/jni/vk -> sh1_raster.c ->
+sh1_worldobj.c -> sh1_rain.c -> Sh1AudioPlayer -> sh1_dms.c -> sh1_scene.c -> sh1_render.c ->
+camtrack 4001-16000 -> sh1_main.c -> sh1_glyph.c -> OtherFragment -> sh1_anm.c.
+
+THE CARRY-1 VERDICT (CamtrackJson's leading-zero lenience, the W120 remains item): BLOCKED, NOT CARRIED —
+the strict law ordering. CamtrackJson's own header contract: "parsing accepts exactly the grammar the
+engine's own MINI JSON PARSER (cpp/fog_poc.c) accepts". PoC main's mini parser is STILL the charset walk +
+strtod PREFIX (accepts '01'); the strict ECMA JSONNumber production lives only in OPEN PR #482. The twin-sync
+law (the W120 #475 precedent, this worklog): the wallpaper syncs MERGED laws only. Until #482 merges, the
+Java lenience MATCHES the merged C — carrying now would CREATE the divergence. The carry is DUE the moment
+#482 merges (the fix: the number() scanner's integer part takes '0' only alone — '-'? (0 | [1-9][0-9]*),
+the editor twin of sh1_json.c's post-#482 JSONNumber production).
+
+THE SERVICE-CHUNK AUDIT (wallpaper Sh1WallpaperService, the parallel lenient camdat reader — 3 stacked PRs,
+all harness-proven):
+- The audit surface: getCamdatEnv/sceneTrackWeather/modelEnvWeather — the three org.json walks that feed
+  the boot argv (--preset via getEffectiveEnv, --weather-target via getUserWeather; sh1_jni.c's argv
+  builder + useWeather/usePreset gates verified: a scene-default weather passes NO --weather-target, so
+  the ENGINE's own camdat fold (sh1_main.c:5505-5509) is live) and the W95-P3 audio rain gate.
+- #138 (w121/service-strict-reads): the #135 strict-read law family carried to every read site —
+  jstr/jbool (sh1_json.c:325-331) on file/id/enabled, the track-level isfinite gates + the clamp-not-drop
+  law (sh1_camdat.c:316-327 + camtrack.html:7889-7904), the env-level typeof-number clamps
+  (sh1_camdat.c:629-636 + camtrack.html:7773-7798). 12 value-law harness cases, all RED on main.
+- #139 (w121/service-kept-index): the W5-2 kept-space law — SH1_TRACK/SH1_SCENE are written in Sh1Camdat's
+  KEPT space (every writer verified: AppearanceFragment w.trackIndex/w.modelIndex, OtherFragment
+  firstEnabledTrack, the scene dialogs, the watchdog/randomizer pools); the engine compacts the same way
+  (camdat_load_track's drop rules sh1_camdat.c:271-272/:424-426, the cd->tracks[] fill :790-796,
+  playTarget :728-732). The raw-array reads were one off the engine's list on every hand-edited camdat.
+  6 kept-space cases + the reset-to-0 bounds law (resolveBootScene's own rule vs the old clamp).
+- #140 (w121/service-running-model): getSceneWeather resolves the RUNNING boot like the engine's own fold —
+  camdat_load's basename match (strrchr, sh1_camdat.c:591-605 — the _WIN32 backslash companion is a
+  PC-only law) + the FIRST-MODEL fallback (:604-606: the engine really folds the FIRST camdat model's
+  weather for the bundled-default/cutscene GLB while the old code resolved the prefs selection) + the
+  boot's --track N (sAppliedTrackIdx, the new field written at both wallpaper boot sites; the editor
+  preview sessions never touch it). getCamdatEnv keeps its no-fallback env semantics — verified the app
+  ALWAYS passes --preset (the CLI envPair wins over the engine's camdat env pair, sh1_main.c:5846), so the
+  engine's env fold never runs in the app; the weather fold is the live one. 4 model-match cases.
+- THE HARNESS (scripts/w121_service_harness, the W121 methodology addition): the REAL service + real
+  Sh1Camdat/Sh1Storage/Sh1Native/Sh1AudioPlayer/Constants/Sh1Solar compiled against the OFFICIAL
+  android-35 android.jar (dl.google.com platform-35_r01.zip — no mock classes in the compile), run on
+  Temurin-21 with behavioral JVM stubs + -Xverify:none (only the audited static readers ever execute;
+  the deprecated flag is documented in the harness header). The WAJ-11 camdat cache + sPrefsCache seeded
+  via reflection; the running-state (sAppliedScene/sAppliedTrackIdx) seeded per case. The 22-case hostile
+  battery: 21 RED on main (1 baseline control parity-checked) -> ALL 22 PASS on the #140 stack. Every
+  case's law value carries its verbatim citation (the harness header enumerates them).
+- FALSE-POSITIVE CHECKS that REFUTED two would-be findings along the way (the commandments' pause-and-check
+  law): (a) the service's out-of-range env weatherTarget 12 -> MAP0 2 was NOT a plain "wrong" value — the
+  fix is the CLAMP to 8 (the engine's own law), not the drop it appeared to need; (b) the first-model
+  fallback does NOT apply to the env layer (the engine's env fold is dead under the always---preset boot —
+  carrying it would have been a false positive of the "mirror everything" kind).
+
+THE NEW FINDING FILED FOR ITS OWN CHUNK (OtherFragment, the W121 remains): the BYOA import gate
+(isUsableCamdat :1101-1119 + buildValidationReport :1023-1088) does NOT apply the engine's drop rules —
+isUsableCamdat accepts a camdat whose only tracks are unknown-type (the ENGINE drops them all ->
+camdat_load returns 0 -> no camdat at all), and buildValidationReport's drop counter misses the
+curve/polyline <2-points rule entirely (a model with only 1-point curves reports "accepted" while the
+engine keeps zero of its tracks). The same W5-2 class as #139; not fixed this wave (OtherFragment is its
+own chunk in the draw).
+
+REMAINS (W122 candidates): the W121 draw's unaudited chunks (the full list above, from sh1_water.c on —
+none started before the context budget closed); the CamtrackJson leading-zero carry (BLOCKED on PoC #482
+merging); the OtherFragment import-gate fix (the finding above); the wallpaper #122 stale-close (the
+primary's); the asset refresh from the next factory corpus (the W119 T10 plan).
