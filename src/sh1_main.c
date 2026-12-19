@@ -307,7 +307,7 @@ void sh1_cutscene_audio_rearm(const char *dmsPath) {
         return;
     }
     const JValue *aud = sh1_audio_node(g.json);
-    int armed = sh1_audio_cutscene_arm(aud, dmsPath);
+    int armed = sh1_audio_cutscene_arm(aud, g.json, dmsPath);
     glb_close(&g);
     if (armed)
         printf("[audio] cutscene program re-armed: %s (the replay's own "
@@ -544,7 +544,7 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
         Glb g;
         if (glb_open(&g, g_audioRoomGlb)) {
             const JValue *aud = sh1_audio_node(g.json);
-            int armed = sh1_audio_cutscene_arm(aud, dmsPath);
+            int armed = sh1_audio_cutscene_arm(aud, g.json, dmsPath);
             glb_close(&g);
             if (armed)
                 printf("[audio] cutscene program armed: %s "
@@ -6267,17 +6267,27 @@ int main(int argc, char **argv) {
          * rows fire at the dump's own device cadence) so the dump
          * carries exactly what the engine plays at each cutscene time
          * (the bed SFX + the XA voicelines at their `at` seconds). */
-        int armed = sh1_audio_cutscene_active();
-        if (armed)
+        /* W123/E1-c: the tick keys on the CUTSCENE PLAYER, not the
+         * audio arm — a cutscene WITHOUT an audio program (PARK: one
+         * of the zero-message drivers whose room GLB carries no
+         * audio.cutscenes block) still walks its driver (the W122
+         * semantics walk: the charaStates/sfxCalls at their steps —
+         * the old form never registered the tick and the walk never
+         * ticked once for the whole dump). dump_cs_tick guards on
+         * dms.buf itself; the audio rows' tick is the no-op when no
+         * program armed (sh1_audio_cutscene_tick's own g_csArmed
+         * gate). */
+        int cutsceneTick = (g_cutPlayer.dms.buf != NULL);
+        if (cutsceneTick)
             sh1_audio_dump_tick_set(dump_cs_tick, NULL);
         int n = sh1_audio_dump(audioDumpPath, (float)audioDumpSec);
-        if (armed)
+        if (cutsceneTick)
             sh1_audio_dump_tick_set(NULL, NULL);
         if (n > 0)
             printf("[audio] dumped %d frames (%.2f s) to %s%s\n", n,
                    (float)n / 44100.0f, audioDumpPath,
-                   armed ? " (the cutscene timeline drove the rows)"
-                         : "");
+                   cutsceneTick ? " (the cutscene timeline drove the rows)"
+                                : "");
         else
             printf("[audio] nothing to dump (no playable bed AND no BGM "
                    "song AND no cutscene program)\n");
