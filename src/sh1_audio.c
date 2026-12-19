@@ -1973,6 +1973,32 @@ int sh1_audio_cutscene_arm(const JValue *aud, const JValue *rootJson,
         }
         const JValue *drv = dnode ? jget(dnode, "driver") : NULL;
         if (drv && drv->type == JV_OBJ) {
+            /* W123-b: THE WALK-ARMED GATE — the suppression is lawful
+             * ONLY when the walk ACTUALLY arms for this cutscene.
+             * sh1_dms_glb_tab_load REFUSES the driver block when its
+             * rows[] is empty (the not-yet-extracted files:
+             * HIDDEN1/KITCHEN1/LAST12 — the same refusal law the
+             * compiled fallback names) — a refused block leaves the
+             * legacy rows the ONLY firing surface (KITCHEN1's 4731:
+             * the arm-only suppression would have deleted the line
+             * outright — the missing-dialogue family). The walk arms
+             * iff rows[] is in [1,1024] AND any of msgs/timerSteps/
+             * charaStates is present (the sem-armed condition,
+             * sh1_dms.c: the `semMsgsN>0 || semTimersN>0 ||
+             * semStatesN>0` law). */
+            int nRows = jcount(jarr(drv, "rows"));
+            int semAny = jcount(jarr(drv, "msgs")) > 0 ||
+                         jcount(jarr(drv, "timerSteps")) > 0 ||
+                         jcount(jarr(drv, "charaStates")) > 0;
+            int walkArmed = (nRows >= 1 && nRows <= 1024) && semAny;
+            if (!walkArmed) {
+                /* the walk stands down — collect NOTHING; the legacy
+                 * rows keep firing (KITCHEN1's 4731 rides the events[]
+                 * row alone) */
+                drv = NULL;
+            }
+        }
+        if (drv && drv->type == JV_OBJ) {
             const JValue *msgsJ = jarr(drv, "msgs");
             for (int i = 0; i < jcount(msgsJ); i++) {
                 const JValue *mv = jat(msgsJ, i);
