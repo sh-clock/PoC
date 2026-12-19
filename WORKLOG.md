@@ -13745,3 +13745,69 @@ audio_corpus_audit manifest regeneration (malformed merged structure); the map-l
 extraction (26 sites); the conditional-set row approximation; the spawns' model swap; lively's mapmsg
 divergence class; the wallpaper v1.85.0/v1.86.0 release-tag gap; the W120-W123 render A/B re-run list
 (D's corpus-blocked gates).
+
+## SESSION W124 RECORD (2026-12-19) — THE PR BACKLOG WAVE + THE FULL VOICE CORPUS + THE DEFAULT-SEQUENCE ROOT CAUSE
+
+THE OPENER (the W123 closeout's designated first item): the hostile review wave over the 27-PR backlog — ALL MERGED:
+  PoC #480-#487, #489-#502 (the fleet-verified families: water/drool/billboard/glyph/audio/JSON/camtrack — the
+  R1 agent independently re-derived the JSON family vs the Java twin + ECMA-262 with a 102-case battery, ASAN,
+  110-file corpus, md5-identical render checks; the primary spot-verified 6 PRs' decomp cites verbatim incl.
+  sd_call.c:427-428 volumeMin + vc_main.c:993 END-break); #487's worklog conflict rebased (b3ecb48); #500's
+  GLINT_FRAG amendment carried with the W103-E branch.
+THE W103 BRANCH MERGES: #512 (a: the INPUT-GATED page law — a ~J-less page never arms mapMsgTimer so the
+  auto-finish can never fire; the headless replay takes the engine's skip transition via sh1_mapmsg_input_advance;
+  GARAGE1 froze at step 1 without it; + the dump-tick gate + the g_SysWork.npcs sweep — 9 recovered SetState
+  rows, map7_s02_2.c:468), #513 (b: the LAST4 4753 needle re-baseline), #514 (c: the ~C mid-string color law
+  + the ~H half-height latch — text_draw.c:318-321/:861-863/:880-881, map_msg.c:141/:308-310), #515 (e: the
+  camtrack marker-level else-if + the GLINT_FRAG repl5), #516 (g: the W120-A1 resolve pass's three data defects
+  — the notes str-char-split, the stale cites re-derived, the conflict hard-fails).
+THE TWINS: wallpaper #138-#142 rebased onto the recreated main + #150 (the f-wp fixes: the dms_dr_tab 127-row
+  carry + the #511 cutsceneTick re-key) + #151 (the W124 B4/A5 carry); lively #60 (the 58-file re-carry, the
+  seam grafts) + #61 (the B4/A5 carry).
+
+THE B4 FULL VOICE CORPUS (PR #518 — the owner's "most voicelines are missing" closure): the demand set — every
+XA voiceline (range [4096,5887], sd_call.c:139) demanded by the 44 DMS drivers via driver_semantics.json —
+595 unique ids -> the 606-row chara_voice_table.json over 10 speaker GLBs (LISA 136, SIBYL 198, HERO 132, KAU 63,
+DARIA 33, ICU 22, TAR 16, BLISA/MAR/BAR 2 each; 0 missing — gate A). The speaker law: the staged non-PLAYER
+chara of the demanding driver (the intersection; the disjoint sets -> the dominant driver's first staged chara;
+no staging = HERO). THE PLAYER SIDE: sh1_audio.c gains the C XA-ADPCM decode (the SwanStation cd_xa.cpp:10-106
++ cdrom.cpp:2160-2237 port — the filter tables, the trunc-/64 predictor, the 6->7 zigzag resample, the (L+R)/2
+downmix — SAMPLE-EXACT vs tools/xa_adpcm.py on 30/30 lines) + sh1_audio_xa_register_raw + the cap 64->640 + the
+corpus scan's raw path. THE PAYLOAD FORM: the new rows carry the RAW XA sound-group bytes only (the
+PS1-faithful 2304B/sector form — the owner's "as close to the original PS1 format as possible"; no wav44
+duplication). THE E2E (NURSE1): 581 unique lines registered from the 10-GLB corpus, ALL 13 Lisa monologue
+lines fire IN ORDER, the 45s dump carries 0 clipped samples (peak 18169) + 34s of voiced dialogue. The 23
+un-registered rows are the documented class (the fold-voice curated rows + the unresolvable rip streams).
+
+THE A5 AUDIT + THE F1 FIX (PR #519 — the owner's "the models play their default animations in sequence"): the
+audit PROVED the GLB animation samplers byte-faithful (0.0/3e-8/4e-7 drift over 13,618 samples, all 17 LISA
+clips) — the values were never wrong; THE SELECTION WAS: sh1_anm.c's ANM_CHARA_NPC_INFOS registered only
+BloodyLisa+Lisa, so every other staged NPC took the synthetic PlayLoop [94..N-1] loop. THE FIX: tools/
+gen_npc_anim_infos.py generates src/sh1_anm_npc_infos.h (42 charas, from the same chara_anim_infos.json rows
+the ripper consumes — the Anim_InfoGet law anim.c:181-203); the registry covers every staged chara; Lisa/
+BloodyLisa keep the W119 hand tables. The A5 audit's F2 (the map-ANM clips into HERO.glb's animations[] — the
+owner's dedicated-field law for HBM7_SLS/HBM6_S4B/S4C) + F3 (the staged corpus rebuild) + F4 (the sampler
+battery) ride the next wave.
+
+THE C2 CAMERA RE-AUDIT (the owner's "closely check the fixed camera angles"): the LAW IS FAITHFUL — the
+zone-scan/spot/facing/feet-height/bounds chain verbatim vs vc_main.c (the audit's 15-law table); LIM_UP
+RESOLVED PORTED (vc_main.c:348-352 == sh1_vcam.c:2206-2208 + :1817-1833 == :1890-1899); the camtrack JS == the
+C on 4 representative tracks x 401 samples (0 diffs). Findings: F1 the JS zoneFlareAt approximation (LOW,
+display-only), F2 the near-road array guard (documented), F3 a stale comment. IF THE OWNER STILL SEES WRONG
+ANGLES: hunt the CONTENT side (the GLB fixedAngles/zoneCameras emission for the named rooms) or the render
+quat/fov path — the law ports clean.
+
+THE D3 CLIPPING AUDIT (the owner's "they are clipping everywhere"): the twin's OT emulation exists (the
+per-vertex bucket slab, the section bases, the water gates, the fixed FX buckets) but TWO real divergences
+remain: F1 (HIGH) the near-plane clip — WebGL tears at 0.05m what the PS1 stretches (the w77 law: gte.cpp
+:382-399/:414-420 saturates; the C twin stretches at sh1_render.c:1075-1112; the JS falls to the raw clip path
+at :3126) and F2 (HIGH) the per-vertex interpolated depth vs the PER-QUAD MAX-vertex OTZ bucket (the engine
+paints the whole quad at its bucket; the JS interpolates within the quad). F4 (the one-line OTZ & ~3 veil law)
+LANDED (#520); F1/F2/F3 carry the audit's precise fix sketch (the flat per-quad slab attribute in the
+perVertexPass + the w77 saturate branch in SH_VERT + the sprite bucket depth) — the next renderer wave.
+
+REMAINS (the honest tail): the D3 F1/F2/F3 renderer changes; the A5 F2 (HERO's map-ANM clips) + F3 (the
+corpus rebuild); the NURSE2 walk state-step jump law (Lisa cut 2.2s — LogicB's REAL-BUT-UNFIXED); the enemy
+controllers' state maps; the spawns' runtime model swap; the ~M/~T mapmsg codes; the CI glb-factory corpus
+rebuild (the fingerprint moved with the B4/A5 tool changes); the wallpaper/lively corpus regeneration with the
+new chara GLBs (the 10 speaker GLBs with the voice embeds — the factory feed).
