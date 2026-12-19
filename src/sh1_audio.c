@@ -2858,7 +2858,22 @@ int sh1_audio_dump(const char *path, float seconds) {
      * fire on the machine clock; an armed machine has something to dump
      * even when the room bed is idle (the bed_start above resets
      * g_active; the machine rows carry the program). */
-    if (!g_active && !sh1_bgm_playing() && !g_csArmed && !g_meArmed)
+    /* W103-A: the registered DUMP TICK is its own surface — the W123/E1-c
+     * law (9e9b96e: "a cutscene WITHOUT an audio program still walks its
+     * driver ... the walk never ticked once for the whole dump") keys
+     * the tick on the CUTSCENE PLAYER (g_cutPlayer.dms.buf, sh1_main.c's
+     * cutsceneTick), but THIS gate still early-returned when the room
+     * itself carries no audio (a silent-room corpus: bed [] AND no BGM
+     * song AND no SH1X.audio.cutscenes block — the PARK-on-ER03FD E2E
+     * class) — the tick was registered yet never invoked, the W122 walk
+     * never ticked, its sfxCalls XA sites never fired, and the dump
+     * printed "nothing to dump" with the cutscene striding nowhere. The
+     * engine's own law: the game loop runs unconditionally — the driver
+     * walks whether or not the room sounds; silence renders as silence.
+     * A registered tick (only the --audio-dump cutscene path sets one)
+     * must run the loop. */
+    if (!g_active && !sh1_bgm_playing() && !g_csArmed && !g_meArmed
+        && !g_dumpTick)
         return 0;
     int nOut = (int)((double)g_audioRate * (double)seconds);
     if (nOut <= 0) nOut = g_audioRate * 5;

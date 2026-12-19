@@ -101,7 +101,8 @@ CALL_PATTERNS = {
         r"\bEvent_DisplayMapMsg\(\s*(\w+)\s*,\s*([^,]+?)\s*,"),
     "setstate": re.compile(
         r"Event_CharaAnimCmdExecute\(\s*CharaAnimCmd_SetState\s*,\s*"
-        r"&(PLAYER_CHARA\(\)|NPC_CHARA\(\s*\d+\s*\))\s*,\s*(-?\w+)\s*,"),
+        r"&?(PLAYER_CHARA\(\)|NPC_CHARA\(\s*\d+\s*\)|"
+        r"g_SysWork\.npcs(?:\[\s*\d*\s*\])?)\s*,\s*(-?\w+)\s*,"),
     "spawn": re.compile(r"Chara_Spawn\(([^;]*?)\)\s*;"),
     "load": re.compile(r"Chara_Load\(([^;]*?)\)\s*;"),
     "fsimg": re.compile(r"Chara_FsImageCalc\(([^;]*?)\)\s*;"),
@@ -535,12 +536,21 @@ class Overlay(object):
 
 
 def parse_target(t):
-    """'PLAYER_CHARA()' -> ('PLAYER', 0); 'NPC_CHARA(3)' -> ('NPC3', 3)."""
+    """'PLAYER_CHARA()' -> ('PLAYER', 0); 'NPC_CHARA(3)' -> ('NPC3', 3).
+    W103-A: the storage form too — `g_SysWork.npcs` IS &NPC_CHARA(0)
+    (the npcs array's base, npc.h's own typedef; the driver sites use it
+    un-ref'd: map7_s02_2.c:468 `g_SysWork.npcs`, map0_s01_events.c:393
+    — the sweep dropped those rows whole: NURSE1's s02 twin lost its
+    NPC0 18@17, CAFE lost the Cybil NPC0 5@41)."""
     if t.startswith("PLAYER"):
         return "PLAYER", 0
     m = re.match(r"NPC_CHARA\(\s*(\d+)\s*\)", t)
     if m:
         n = int(m.group(1))
+        return "NPC%d" % n, n
+    m = re.match(r"g_SysWork\.npcs(?:\[\s*(\d*)\s*\])?$", t)
+    if m:
+        n = int(m.group(1)) if m.group(1) else 0
         return "NPC%d" % n, n
     return t, -1
 
