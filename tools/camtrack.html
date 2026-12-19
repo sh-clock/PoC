@@ -3871,7 +3871,7 @@ window.SHView = (function () {
             const qz = me[2]*bx + me[6]*by + me[10]*bz + me[14];
             const qd = -(viewE[2]*qx + viewE[6]*qy + viewE[10]*qz
                          + viewE[14]);
-            const zq8 = Math.floor(qd * 256) | 0;   /* V44 D-3: SZ truncates */
+            const zq8 = (Math.floor(qd * 256) | 0) & ~3;   /* V44 D-3: SZ truncates + the W122 OTZ & ~3 veil law (sh1_render.c:712: zq8 = sh_f2i_sat(floorf(qd*256)) & ~3 — the W124-D3 audit F4) */
             const ramp = fog.fogVertex(zq8);
             let fq12 = ramp * 16 + fogIntensity;
             if (fq12 > 4096) fq12 = 4096;
