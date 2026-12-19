@@ -12953,7 +12953,16 @@ function sh1xJu(e, k, d) {
 function sh1xJib(e, k, d) {
   const v = e ? e[k] : undefined;
   if (typeof v === 'boolean') return v ? 1 : 0;
-  if (typeof v === 'number' && isFinite(v)) return Math.trunc(v) | 0;
+  /* V54/W123: the C's jintb is jd2i-based (sh1_json.c:287-292 +
+   * :232-235) — JV_NUM-or-JV_BOOL, then INT_MIN for every non-fitting
+   * magnitude (|v| >= 2^31, 1e999, NaN) and trunc-toward-zero in range.
+   * The old `isFinite(v) && Math.trunc(v)|0` wrapped finite out-of-range
+   * values through ToInt32 (a "cutsceneOnly": 4294967296 read 0 in the
+   * JS, INT_MIN in the C — the flag silently disarmed where the C arms
+   * it) and took the DEFAULT for non-finite values. Inlined like
+   * sh1xJi (:12929). */
+  if (typeof v === 'number')
+    return (v > -2147483649.0 && v < 2147483648.0) ? (Math.trunc(v) | 0) : -2147483648;
   return d;
 }
 function sh1xJs(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 'string') ? v : d; }
