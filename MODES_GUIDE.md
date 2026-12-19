@@ -430,9 +430,9 @@ ambient 0.15, tint (1,.7,.7), fog OFF (40 m). Pair {18,18}
 saturated blue tint (.5,.88,1.25 — B above 1.0!), fog ON at 15 m black.
 Slot-0 of pair {19,4} (map1_s06.c:68).
 
-**[20] map1_s06 flashlight.** FL+BRIGHT+LF, beam 0.8, ambient 0.2,
+**[20] map4_s03 flashlight.** FL+BRIGHT+LF, beam 0.8, ambient 0.2,
 tint (.95,1,1.08), fog OFF (40 m). Slot-1 of pair {6,20}
-(map4_s03.c:1830) and of {19,4}.
+(map4_s03.c:1830) — its ONLY call site in the tree.
 
 --------------------------------------------------------------------------------
 ## 4. THE 24 AUTHENTIC PAIRS (every real call site)
@@ -464,7 +464,7 @@ Q12(1.0) (world_effects.c:412-428).
 | {6,12} | night + interior flashlight | map4_s05.c:511 | 1 |
 | {15,15} | dark red flashlight | map4_s04_2.c:262 | 1 |
 | {19,4} | blue night + nightmare flashlight | map1_s06.c:68 | 1 |
-| {6,20} | night + s06 flashlight | map4_s03.c:1830 | 1 |
+| {6,20} | night + map4_s03 fl | map4_s03.c:1830 | 1 |
 | {14,14} | rust/brown flashlight | map4_s01_2.c:1077 | 1 |
 | {11,11} | red darkness | map4_s01_2.c:744 (blend, Q12(100) progress) | 2 |
 | {17,17} | THICK fog room | map7_s03_3.c:3083/3185/3395 (blend, Q12(100)) | 2 |
@@ -586,7 +586,7 @@ v9 with byte-level proofs:
 2. **Entries 16-20 were ROTATED one slot.** v8's [16..20] read THICK,
    spotlight, blue-night, s06, dim; the decomp's raw table order
    (map_info.c lines 262-341) is [16]=dim(1.4) [17]=THICK(6.5 m)
-   [18]=spotlight(2.5) [19]=blue-night(15 m) [20]=s06(0.8). Proven by
+   [18]=spotlight(2.5) [19]=blue-night(15 m) [20]=map4_s03(0.8). Proven by
    the call-site literals: {16,16}@map3_s02_2.c:267 + map6_s01_2.c:190,
    {18,18}@map7_s03_3.c:953, {17,17} blends@map7_s03_3.c:3083/3185/3395,
    {19,4}@map1_s06.c:68, {6,20}@map4_s03.c:1830.
