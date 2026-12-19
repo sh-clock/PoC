@@ -298,8 +298,14 @@ static void live_draw_overlay(LiveApp *A) {
                 int k = r - 1;
                 const ShEffectsInfo *p = &SH_MAP_EFFECTS_INFOS[k];
                 if (native) {
-                    /* <= 37 cols: idx + name + the two key numbers    */
-                    snprintf(line, sizeof(line), "%s%2d %-13s %5.1fm %4.2f",
+                    /* <= 37 cols: idx + name + the two key numbers.
+                     * W126-A: %-21.21s TRUNCATES — the old %-13s padded
+                     * but never truncated, so the 30/25/32-char names
+                     * (k=2/3/5) ran 46/41/48 cols and the fog/spot
+                     * numbers clipped off the 320-px grid (x=12 + 38.5
+                     * drawable cols) — the exact defect this v23 comment
+                     * claims was fixed.  1+2+1+21+1+6+1+4 = 37 cols.    */
+                    snprintf(line, sizeof(line), "%s%2d %-21.21s %5.1fm %4.2f",
                              isSel ? ">" : " ", k, SH_MODE_NAMES[k],
                              p->fogDistance / 4096.0,
                              p->spotLightIntensity / 4096.0);
