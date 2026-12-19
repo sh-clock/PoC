@@ -370,13 +370,6 @@ typedef struct {
     unsigned long long counter;  /* the pitch counter (12-bit fraction) */
     unsigned pitch;               /* the pitch register (capped 0x3FFF)    */
     int playing;
-    int xaStream;                 /* W103-B: this voice IS the CD-XA
-                                   * serial stream (bound from the XA
-                                   * registry by xa_pool_bind — the
-                                   * dialogue walk's, the cutscene-events
-                                   * timeline's and the map-event
-                                   * machine's rows all ride the ONE
-                                   * hardware stream)                    */
     int serialXa;                 /* W111: the CD-XA serial-input voice —
                                    * the hardware law (spu.cpp:1699-1707:
                                    * the CD audio sums per frame straight
@@ -1529,7 +1522,6 @@ static int xa_pool_bind(int sfxId) {
     }
     Sh1AudioVoice *v = &g_voices[g_voiceCount];
     memset(v, 0, sizeof(*v));
-    v->xaStream = 1;              /* W103-B: the ONE-STREAM law's mark    */
     v->pcm = (short *)malloc((size_t)g_xa[x].frames * sizeof(short));
     if (!v->pcm) return -1;
     memcpy(v->pcm, g_xa[x].pcm, (size_t)g_xa[x].frames * sizeof(short));
@@ -2137,32 +2129,19 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
 }
 
 /* the page-advance STOP — SD_Call(19) (map_msg.c:236/:178): the XA stop
- * task releases the CURRENT dialogue line before the next fires.
- * W103-B: THE ONE-STREAM LAW — the engine's CD-XA channel is a SINGLE
- * stream shared by every port that issues SD_Call(Sfx_XaAudio*)/
- * SD_Call(19): the driver-walk dialogue rows (this port), the ripper's
- * audio.cutscenes events {kind:"xa"} timeline rows AND the map-event
- * state-machine rows are the SAME decomp call sites extracted into
- * PARALLEL ports — at merged main the W122 walk fired sfxId 4664 at
- * NURSE1 step 15 (map7_s01_2.c:326, func_800D725C case 15) and the W110
- * timeline fired the SAME site's row at t=97 one call later: BOTH pool
- * voices played at once, the summed line peaked at ~2x FS and the DAC
- * clamped (the owner's "the voices are heavily distorted", NURSE1's
- * tail clip t=37-41).  The engine's own law: ANY new play task REPLACES
- * the playing stream (sd_call.c:828-860, the XaLoadState_Initialize
- * re-issue) and the stop task (SD_Call(19) -> Sd_XaAudioStop, sd_call.
- * c:1081-1142) kills whatever stream plays — so the stop walks the
- * WHOLE pool's xaStream voices, not just this port's bound slots.  A
- * registry payload voice never carries an ADSR pair (xa_pool_bind's
- * memset) — the flat stop is the whole law; the engine's ~4-tick stop
- * fade is cut short by the re-fire's own volume reset (sd_call.c:
- * 900-901), so the flat form loses at most a few ticks of a dying
- * line.                                                           */
+ * task releases the CURRENT dialogue line before the next fires        */
 void sh1_audio_dialogue_xa_stop(void) {
-    for (int i = 0; i < g_voiceCount; i++) {
-        Sh1AudioVoice *v = &g_voices[i];
-        if (!v->xaStream || !v->playing) continue;
-        v->playing = 0;   /* the stream ends; a re-fire re-keys-on */
+    for (int i = 0; i < g_dlgBindCount; i++) {
+        int vi = g_dlgBind[i].voiceIdx;
+        if (vi < 0 || vi >= g_voiceCount) continue;
+        Sh1AudioVoice *v = &g_voices[vi];
+        if (!v->playing) continue;
+        if (v->adsr.on && v->adsr.phase != SH1_ADSR_OFF) {
+            sh1_adsr_key_off(&v->adsr);
+            if (v->adsr.phase == SH1_ADSR_OFF) v->playing = 0;
+        } else {
+            v->playing = 0;
+        }
     }
 }
 
@@ -2214,17 +2193,6 @@ void sh1_audio_cutscene_tick(double t) {
     for (int i = 0; i < g_csXaCount; i++) {
         if (g_csXa[i].voiceIdx < 0 || g_csXa[i].fired) continue;
         if (t >= g_csXa[i].at) {
-            /* W103-B: THE ONE-STREAM LAW — the engine's CD-XA channel is
-             * a single stream: a new Sd_XaAudioPlayTaskAdd REPLACES the
-             * currently playing line (sd_call.c:828-860 — the XaLoad-
-             * State_Initialize re-issue re-targets the drive filter, the
-             * prior task's stream ends).  The timeline's row and the
-             * driver-walk's sfxCalls row are the SAME decomp call site
-             * extracted into two ports (W110 events vs W122 semantics)
-             * — without the stop both fired and the summed voices
-             * saturated the DAC (NURSE1's 4664: ~2x FS, the owner's
-             * "heavily distorted" tail clip).                      */
-            sh1_audio_dialogue_xa_stop();   /* the full one-stream stop */
             Sh1AudioVoice *v = &g_voices[g_csXa[i].voiceIdx];
             v->counter = 0;      /* the SPU key-on reset (spu.cpp:975) */
             v->playing = 1;
@@ -2426,10 +2394,6 @@ static void mix_frame_at(short *out, int nOut) {
                     || r->voiceIdx >= g_voiceCount)
                     continue;
                 if (g_meT >= r->at) {
-                    /* W103-B: the ONE-STREAM law (sd_call.c:828-860 —
-                     * the machine's SD_Call(Sfx_XaAudio*) replaces the
-                     * playing CD-XA stream, whoever fired it)          */
-                    sh1_audio_dialogue_xa_stop();
                     Sh1AudioVoice *v = &g_voices[r->voiceIdx];
                     v->counter = 0;   /* the SPU key-on reset */
                     v->playing = 1;
