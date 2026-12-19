@@ -78,12 +78,15 @@ CHECKS (all must pass):
                       NOT through the DMS roster, so their payloads never
                       registered under the roster-only auto-actor law and
                       the rows sat data-only (the "most voicelines are
-                      missing" family).  LAST4's 4753@976 row binds (the
-                      payload resolves) but its FIRE stays outside the
+                      missing" family).  LAST4's 4753@976 row's payload
+                      resolves (the corpus scan registers it) and the row
+                      is #510-suppressed (the walk's sfxCalls carry the
+                      site) but its FIRE stays outside the
                       PoC's LAST4 schedule (the func_800E62CC chain-con-
                       tinuation rows 753..1122 are attributed to the
                       ENDAA key by the ripper's table — the PoC's LAST4
-                      timer caps at 730); asserted bound-only.  The seven
+                      timer caps at 730); asserted via the suppression +
+                      registration lines.  The seven
                       STATE-MACHINE sites (4149/4150/4152 the map1_s02
                       phone calls, 4661/4658 the UFO-ending machine, 4665
                       the ghost-child world-object spawn, 4699 the
@@ -584,20 +587,26 @@ with tempfile.TemporaryDirectory(prefix="w114m_") as tmp:
                "" if (want_leg in log and "suppressed" not in log) else
                f"missing: {want_leg!r}")
     # LAST4's second row — the 4753 site (func_800E62CC case 36,
-    # map7_s03_3.c:6878): the payload BINDS (the corpus scan resolves
-    # EndingCybil's line) but the fire row 976 lies past the PoC's LAST4
-    # schedule (the chain-continuation rows 753..1122 are attributed to
-    # the ENDAA key by the ripper; the PoC's LAST4 timer caps at 730).
-    # The re-boot of the matrix's LAST4 entry asserted 4692; re-use its
-    # log is not possible (new process), so re-boot cheaply and assert
-    # the BIND.
+    # map7_s03_3.c:6878): the walk's sfxCalls CARRY 4753 (step 36, the
+    # LAST4 driver block — the same func_800E62CC chain), so the W123
+    # double-fire law (#510) SUPPRESSES the legacy events[] row at arm —
+    # the old bind line ("cutscene XA sfxId 4753 bound") no longer prints
+    # (it was the pre-#510 needle; verified FAILING at 251f80c with the
+    # suppression live). The payload's own resolution is still proven by
+    # the corpus-scan registration (EndingCybil's line from SIBYL.glb);
+    # the fire itself (the events row 976 / the walk's step 36) lies past
+    # the PoC's LAST4 schedule either way (the chain-continuation rows
+    # 753..1122 are attributed to the ENDAA key by the ripper; the PoC's
+    # LAST4 timer caps at 730) — asserted via the suppression line.
     wav = os.path.join(tmp, "last4_bind.wav")
     rc, log4 = boot_cs("ER03FD", "LAST4", 30, wav)
-    ok(rc == 0 and "[audio] cutscene XA sfxId 4753 bound" in log4,
-       "LAST4: the 4753 site's payload BINDS (EndingCybil's line via "
-       "the corpus scan; the fire row 976 is past the PoC's LAST4 "
-       "schedule — the func_800E62CC chain rows live under the ENDAA "
-       "key)",
+    want_sup4753 = "[audio] cutscene XA row sfxId 4753 suppressed"
+    ok(rc == 0 and want_sup4753 in log4
+       and "[audio] chara voiceline registered from glbs_chara/SIBYL.glb: "
+           "sfxId 4753" in log4,
+       "LAST4: the 4753 site's payload RESOLVES (the corpus scan registers "
+       "EndingCybil's line) and its legacy events[] row is suppressed (#510 "
+       "sole-authority — the walk's sfxCalls carry the site)",
        "the documented REMAINS (rate-schedule attribution), the "
        "payload itself is resolved")
     # the STATE-MACHINE sites: no DMS exists — the engine fires them
