@@ -13660,3 +13660,88 @@ REMAINS (the honest tail): B4 the full voice corpus (the 672-entry demand set; L
 
 ## W123 CLOSEOUT NOTE — THE DISCOVERED PR BACKLOG (the next session's first item)
 The W120-W122 audit-fix PRs were never merged — their D4 review agent failed to launch (the W122 backend degradation): PoC #480-#487, #489-#502 (the drool/JSON/water/glyph/billboard/VABDUMP/volumeMin/zoneFlare/WATER_FRAG/W121-water/glyph-train laws — each documented in the W120/W121/W122 records above) + wallpaper #138-#142 (the service strict-reads/KEPT-index/running-model/cities/Locale.ROOT laws) stand OPEN at this closeout. The next session: the hostile review wave over these 27 PRs (cite checks vs the decomp + the WORKLOG's own recorded laws, then merge/fix), then the REMAINS list (B4 voice corpus, A5 chara GLB anims audit, C2 camera, D3 camtrack OT, the enemy controllers' state maps, the spawns' model swap, renderer/content).
+
+---
+
+## SESSION W103 RECORD (2026-12-19) — THE SECONDARY-AUDITOR LOGIC WAVE (the merged W118-W122 delta hostile-audited; the open PR wave cross-checked)
+
+Wave: 8 sectioned agents (A dms-walk, B audio, C glyph/text, D water-family PRs, E camtrack PRs, F twins,
+G map-data, H regression/aims) + wave-2 verification (branch fixes independently re-derived + gates re-run;
+report in the wave's verify/wave2.md — all four fix branches VERIFIED, zero refutations). The W123 merges
+(#503/#505-#508/#510/#511) landed DURING the wave; branches merged to the moving mains (merge commits, no
+rebases, no force).
+
+### THE MERGED-MAIN AUDIT (the delta 0e14f03..251f80c+ — nobody had audited it)
+- **A (the dialogue systemic law, merged unreviewed as #504/#509)**: the walk VERIFIED against the decomp
+  chain EXCEPT two REAL defects, both fixed on w103-audit/a (wave-2 VERIFIED): (1) the INPUT-GATED page law —
+  a ~J-less page never arms mapMsgTimer (text_draw.c:796-848 is the ONLY arm site), so the auto-finish
+  (map_msg.c:159-187) can NEVER fire; GARAGE1 msgs 54/24/26 (map5_s03_2.c:348/:374/:385) FROZE the walk at
+  step 1 — the replay now performs the engine's own skip transition (sh1_mapmsg_input_advance); (2) the
+  dump-tick gate — sh1_audio_dump early-returned "nothing to dump" for SILENT rooms even with a registered
+  tick (the PARK-on-ER03FD class: 0 vs 8623 steptrace lines post-fix); (3) the g_SysWork.npcs sweep dropped
+  SetState rows in storage form — 9 REAL rows recovered (CAFE's Cybil NPC0 5@41 never fired); all 8
+  re-derived drivers' semantics data verified byte-exact vs the BINs otherwise.
+- **B (audio)**: the owner's NURSE1 t=37-41 distortion CONFIRMED FIXED by the primary's #510 (0 clipped
+  samples, max peak 18169, post-fix dump md5-identical to the rejected exclusivity approach); the W103-B
+  exclusivity fix correctly REVERTED (adjudicated: #510 + ed7f6a9's fire-head stop cover every corpus path).
+  REAL-BUT-UNFIXED: the walk lacks the state-step jump law (NURSE2 case 16->19, map7_s01_2.c:517/:519) —
+  Lisa's line cut 2.195 s early (9.23-7.035). PR verdicts: #498 volumeMin CONFIRMED (the ENDAA bed
+  saturates the DAC at main — reproduced; rms 9741->5625 on pr498), #499 VAG1-addr CONFIRMED (90-bank scan).
+- **C (glyph/text)**: two REAL defects fixed on w103-audit/c (wave-2 VERIFIED): the ~C mid-string color
+  ("Used_the_ ~C2 Motorcycle_key" rendered ALL-WHITE — green_px 0->247) + the ~H half-height latch. PR
+  verdicts #494-497 ALL CONFIRMED (the modulate-full8 184->192, CLUT hole value, v-DDA half-height gates).
+- **H (regression)**: build 0/0 at 251f80c; the ONLY true battery FAILs are two documented STALE-GATE
+  classes: camtrack_chara_voices_audit.mjs (W116 gate vs the W117 owner-law emission — gate-side debt,
+  3 checks to amend) + audio_corpus_audit (the pre-refresh snapshot, WORKLOG:12577; PLUS its manifest file
+  carries a malformed merged structure — 93 stale top-level entries beside the live rooms dict, inert but
+  needs a corpus-owner regeneration). Determinism 12/12 md5s; gte 3.07M cases 0 mismatches; ilm_chara 863/863.
+  THE 7 AIMS: ALL LANDED (aim 5 windmills CONFIRMED N/A — zero decomp hits; documented local-corpus gaps
+  only). Missing-component hunt: CLEAN.
+- **G (map-data)**: the W120-A1 resolution + the W122 driver-data foundation VERIFIED SOUND (156/156
+  resolved rows re-derived; both no-matches re-proved; NURSE1's 12-entry D_800E14E8 byte-exact). 4 data-side
+  defects fixed on w103-audit/g (the NURSE1 notes CHAR-SPLIT — iterating the W119-era STRING note yielded
+  1219 single-char strings; 4 stale cites; 2 idempotence/KeyError crashes). Old-findings census: pickups,
+  collision-trigger flag gating, drool render emit, G3 cutscene light ALL RESOLVED at main; ufo.c stays
+  catalog-only (documented); map-events flag-domain stays known-open.
+
+### THE OPEN-PR CROSS-CHECK (the wave's PR verdicts; the primary's D5 reviewed the same wave — independent double coverage)
+- **D (water family, refines the secondary's own W102 ports)**: #480/#481/#489/#490/#491/#492/#493 ALL
+  CONFIRMED — every law re-derived verbatim (drool dispatch-at-entry + strand dt/68; the SZ3&~3 lattices;
+  ripple Q12 floor; the full-16 hole test; the STP-gated ABR; the fog-veil OTZ). Render A/B gates not re-run
+  locally (corpus/disk) — analytical preservation documented + a wave-2 re-run list.
+- **E (camtrack)**: #501/#502/#505/#507/#508 CONFIRMED. **#506 NEEDS-AMENDMENT — and the primary merged
+  the FLAWED form unamended (4be9190)**: the else-if binds at the UPDATE level, not the MARKER level; the
+  hostile case [start@1, end-marker + ctrl 0x63/0x14@5] wraps forever where the C plays once. THE CORRECT
+  FORM landed on w103-audit/e (node-verified on the extracted block; audit 30/30 byte-identical).
+  **#500 NEEDS-AMENDMENT**: the WATER_FRAG repl5 law is right but the same file's GLINT_FRAG (the same
+  tpage-45 ABR-1 additive surface; the C twin sh1_tvnoise.c:1325-1331 emits repl5 verbatim) kept the round
+  form — fixed on w103-audit/e.
+- **F (twins)**: merged #143-#149 all CONFIRMED (laws re-derived). TWO REAL twin drifts found + fixed on
+  w103-audit/f-wp: wallpaper's sh1_dms_dr_tab.h was pre-W120-A1 (127 unresolved rows) + #149 dropped #511's
+  cutsceneTick re-key. Open PRs #138-#142 ALL CONFIRMED but ROOTLESS (the wallpaper main history was
+  RECREATED — PR #148's merge commit is GONE from main's history; v1.85.0/v1.86.0 tags carry no releases:
+  build-job failures in the #143-#149 window). Lively #58 NEEDS-AMENDMENT (stale vs PoC main — missing
+  #510/#511; the re-carry list proven sufficient, overlay build md5-identical).
+
+### THE WAVE'S PRs (all main-agent-verified merges; no force pushes; harness evidence in the agents' findings)
+- PoC **#512** (w124/w103a-fixes): A's walk fixes — the input-gated page law + the dump-tick gate + the
+  g_SysWork.npcs sweep (9 rows). MERGED.
+- PoC **#513** (w124/w103b-needle): B's LAST4 4753 needle re-baseline (the #510 sole-authority law).
+  MERGED.
+- PoC **#514** (w124/w103c-glyph): C's ~C mid-string color + ~H half-height latch. MERGED.
+- PoC **#515** (w124/w103e-camtrack): E's GLINT_FRAG repl5 + the BGM marker-level else-if (the correct
+  form of #506, whose merged form 4be9190 carried the update-level flaw). MERGED.
+- PoC **#516** (w124/w103g-data): G's W120-A1 resolve-pass data defects (the NURSE1 notes char-split +
+  stale cites + the two KeyErrors). MERGED.
+- wallpaper **#150** (w124/twin-fixes): F's dms_dr_tab 127-row carry + the dropped cutsceneTick re-key.
+  MERGED.
+- The primary's W124 session carried all five PoC branches itself (w124/w103x-* off the wave's pushed
+  w103-audit/* branches) — the wave's verification record (all branches VERIFIED, zero refutations,
+  report w103/verify/wave2.md) stands behind those merges.
+
+REMAINS (handed to the primary's backlog): the walk's state-step jump law (NURSE2 case 16->19 — Lisa's
+line cut 2.195 s early); the camtrack_chara_voices_audit.mjs W117-stale gate (3 checks); the
+audio_corpus_audit manifest regeneration (malformed merged structure); the map-local actor->NPC-slot
+extraction (26 sites); the conditional-set row approximation; the spawns' model swap; lively's mapmsg
+divergence class; the wallpaper v1.85.0/v1.86.0 release-tag gap; the W120-W123 render A/B re-run list
+(D's corpus-blocked gates).
