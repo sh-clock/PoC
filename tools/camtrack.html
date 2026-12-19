@@ -10804,8 +10804,22 @@ function sh1xBgmFromExtras(aud) {
                     (e.ctrl === 0x63 && e.value === 0x14);
     const isEnd = e.loopMarker === 'end' ||
                   (e.ctrl === 0x63 && e.value === 0x1E);
-    if (isStart && (loopStartT === null || e.time < loopStartT)) loopStartT = e.time;
-    if (isEnd && (loopEndT === null || e.time > loopEndT)) loopEndT = e.time;
+    /* the C's marker read is an ELSE-IF AT THE MARKER LEVEL
+     * (sh1_bgm.c:860-867, decomp smf_mid.c:440-486): an event matching
+     * the START test never contributes to loopEnd even when its
+     * min-update fails — the min/max update belongs INSIDE the branch,
+     * not in the branch condition. (W103-E follow-up: the merged
+     * 4be9190/PR#506 form attached the else-if to the combined
+     * isStart && min-update condition — a START-matching event whose
+     * time fails the min test then fell through to the END half:
+     * [start@1, end-marker + ctrl 0x63/0x14@5] wrapped forever where
+     * the C plays once; the 0x14-pair@9/0x1E-pair@5 case read loopEnd 9
+     * vs the C's 5. Node-verified on this block.) */
+    if (isStart) {
+      if (loopStartT === null || e.time < loopStartT) loopStartT = e.time;
+    } else if (isEnd) {
+      if (loopEndT === null || e.time > loopEndT) loopEndT = e.time;
+    }
   }
   const haveLoop = loopStartT !== null && loopEndT !== null &&
                    loopEndT > loopStartT;
