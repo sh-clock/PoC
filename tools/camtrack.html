@@ -14175,7 +14175,7 @@ function sh1xDriverTick(S, dt, cam) {
           break;
         }
         case 2: {
-          a.stoneVel += 1336 >> 1;                /* D_800E168E += g>>1 */
+          a.stoneVel += 1337 >> 1;                /* D_800E168E += g_GravitySpeed>>1 (1337>>1=668 — the same 668 the old '1336>>1' text computed; aligned to the C twin's corrected literal, sh1_tvnoise.c:1104) */
           let vyQ = Math.trunc(a.cur[1] * 4096);
           if (vyQ < -4300) {          /* vy < Q12(-1.05): the stone RISES */
             vyQ += sh1xMulSh(dtRaw, a.stoneVel, 12);
