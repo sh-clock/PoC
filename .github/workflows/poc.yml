@@ -637,16 +637,41 @@ jobs:
               else:
                   chk('aliasAnms' not in ch,
                       f'{stem}.glb must not carry aliasAnms (shared ANM)')
+          # W127 (the B4 corpus law): the 10 speaker GLBs' voices must
+          # match tools/chara_voice_table.json EXACTLY — the shipped
+          # table IS the law (W124 PR #518: the 595-id demand set over
+          # the 44 DMS drivers -> 606 rows). The old hand-counted W118
+          # fold check (SIBYL == 1 Cybil + 2 EndingCybil) predates the
+          # corpus and FROZE every factory release after it — v33.279+
+          # shipped source-only, no one-click zips (the owner's
+          # "no binaries were generated" report). Table-driven so the
+          # gate can never drift from the embed tooling again.
+          vt = json.load(open('tools/chara_voice_table.json'))
+          for vstem, ventry in vt['charas'].items():
+              j, _b = parse('out/glbs_chara/%s.glb' % vstem)
+              vsp = [v.get('speaker')
+                     for v in j['scenes'][0]['extras']['chara']['voices']]
+              want = {}
+              for line in ventry['lines']:
+                  want[line['speaker']] = want.get(line['speaker'], 0) + 1
+              got = {}
+              for s in vsp:
+                  got[s] = got.get(s, 0) + 1
+              chk(got == want,
+                  f'{vstem}.glb voices {got} != the shipped table {want}')
+          # the W118 fold essentials (subsumed by the table above, kept
+          # as the loud readable invariant): EndingCybil rides SIBYL,
+          # Incubator rides MAR.
           j, _b = parse('out/glbs_chara/SIBYL.glb')
           sp = [v.get('speaker')
                 for v in j['scenes'][0]['extras']['chara']['voices']]
-          chk(sp.count('EndingCybil') == 2 and sp.count('Cybil') == 1,
-              f'SIBYL.glb folded voices {sp}')
+          chk(sp.count('EndingCybil') >= 2,
+              f'SIBYL.glb lost its EndingCybil fold rows: {sp}')
           j, _b = parse('out/glbs_chara/MAR.glb')
           sp = [v.get('speaker')
                 for v in j['scenes'][0]['extras']['chara']['voices']]
-          chk(sp.count('Incubator') == 2,
-              f'MAR.glb folded voices {sp}')
+          chk(sp.count('Incubator') >= 2,
+              f'MAR.glb lost its Incubator fold rows: {sp}')
           # HERO mapAnims: the DISC-TRUE count is 55.  The OLD tracked
           # HERO.glb embeds 52 — its local ANIM staging carried a PHANTOM
           # HB_WEP54.ANM (a 145-byte CDN error-JSON blob, NOT a disc file)
