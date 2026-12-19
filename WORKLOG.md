@@ -13870,3 +13870,98 @@ and byte-identical; the wallpaper C seam host graft gate 8/8; the new `tools/tes
   app-feature/plumbing questions, not verbatim-law violations, and a fix would add new data plumbing. Left open.
 - The BGM stop-rate fix assumes the gameplay 30 Hz task cadence (`g_IntervalVBlanks=2`); a 60 Hz menu-state stop
   would be 6.0/s — the engine's law is per task update, and the PoC's BGM tick is wall-time based.
+
+
+## SESSION W126 RECORD (2026-12-20) — THE SECONDARY ACCURACY AUDIT: THE TWIN-DRIFT WAVE (18 carries) + THE RANDOMIZED POC/CAMTRACK CHUNKS
+
+THE METHOD: the commandments, the worklog tail (the W124 record at main, the W125 record riding #526) and the open-PR
+set read first (PoC #522-#526, wallpaper #152-#155 — all current W125 PRs, NONE stale; the audit deliberately
+avoided their files); the chunk order RANDOMISED (hud, gte, camdat, smoke, glass, camtrack-tail, ...); every reported
+bug re-verified line-by-line against the decomp/swanstation by the coordinator before any fix; one PR per issue;
+no force pushes; the closed-PR branch cleanup run at the close.
+
+### THE TWIN-DRIFT PRE-PASS (the wallpaper cpp vs PoC src mechanical diff) — 18 REAL missed carries, all shipped
+The 13 diverging twin files classified: 5 legitimate wallpaper-only graft surfaces (sh1_bgm.c's Java bridge getters,
+sh1_billboard/sh1_env/sh1_hud's v33.8-WP env-transition grafts, sh1_main.c's __ANDROID__/SH1_HW_RENDER glue) — and
+7 files carrying REAL DRIFT: the wallpaper twin had missed ENTIRE law families merged on PoC main (the last twin
+carries #148-#151 predated them). Every original PoC PR patch fetched and applied as its OWN commit (stacked where
+the PoC branches themselves stacked; 3-way composed with git merge-file where the PoC merge had done the same, base
+= the shared pre-wave blob — proven by every patch applying clean on the twin's base):
+- **wallpaper #156-#160** (PoC #482-#486, W120): the sh1_json.c ECMA-262 strictness family — the JSONNumber
+  grammar, the unbounded token, the trailing-content reject, the raw control bytes, the \u0000 char*-model reject
+  (the Java twin CamtrackJson.java already rejected — the C twin now aligns).
+- **wallpaper #161-#164** (PoC #489-#492, W121): sh1_water.c — the TV-paint SZ3 & ~3 lattice (map4_s03.c:1292
+  `RotTransPers(...)*4`), the ripple Q12 floor (map5_s00.c:100 Q12_MULT_PRECISE(t, Q12(1.5f))), the full-16-bit
+  hole test (gpu_sw_backend.cpp:124-125 `texture_color.bits == 0`), the texel-STP-gated ABR (:139/:154-156).
+- **wallpaper #165-#166** (PoC #480/#481, W120): the drool dispatch-at-entry law (env_effects.c:595-609 reads
+  field_A/B ONCE; drool.c:67-80 the landing still draws the droplet, :173-177 the death still draws) + the strand
+  alpha dt/68 decay (split_head.c:1786, TIMESTEP_60_FPS=68 data.h:64). The HW seam inherits the corrected collect
+  dispatch automatically (it calls the same sh1x_drool_fx_collect).
+- **wallpaper #167** (PoC #493, W122): sh1_render.c's billboard veil OTZ & ~3 (billboard.c:312 func_80055A50(otz
+  <<6) — net SZ3 & ~3).
+- **wallpaper #168-#171** (PoC #494-#497, W122): the glyph family — the mod5 FULL 8-bit packet color (out5 =
+  clamp((T5*C8)>>7); gpu_sw_backend.cpp:224/:246-247/:136-138 + the 512-wide LUT proof), the FONT16 file-first
+  probe, the CLUT VALUE hole (not the nibble index), the half-height v-DDA ty=(r+1)/2 (DrawTriangle :491-492's
+  +0.5-texel bias, CalcIDeltas :315-316's exact 2048-Q12 step).
+- **wallpaper #172** (PoC #512, W103-A): sh1_dms.c's INPUT-GATED page law + sh1_mapmsg_input_advance (the ~J-less
+  page never arms mapMsgTimer — text_draw.c:802-841; the auto-finish map_msg.c:163-184 can never fire; GARAGE1's
+  plain texts froze the walk at step 1 on-device too).
+- **wallpaper #173** (PoC #514, W103-C): the ~C mid-string color (text_draw.c:861-863 + the 1..7 in-line bytes
+  :318-321), the ~N color persistence, the ~H half-height latch + its FINISH clear (map_msg.c:308-310).
+VERIFICATION: every chain-final file BYTE-IDENTICAL to PoC main (the acceptance gate); the android host graft
+gates 1-3 clean on all 18 branches; the gate-4 failure on the branches is the PRE-EXISTING W125-A gap (open #152)
+— proven by running the gate on plain main; the scratch end-state (main + #152 + all four chain tips) passes the
+FULL gate 4/4 (ANDROID GRAFT GATE: PASS). File-disjoint from the open W125 PRs #152-#155.
+
+### THE RANDOMIZED POC CHUNKS (parallel hostile agents, every finding coordinator-verified before the fix)
+- **chunk 1 sh1_hud.c (agent A)** — 4 real defects, all fixed: **#527** the preset comparator collapsed 6/7
+  (identical except fogDistance 57344/38092; the skip is now gated on field_E==3 — the FollowLight rewrite class),
+  **#528** the native preset rows' %-13s never truncated (k=2/3/5 ran 46/41/48 cols on the 38.5-col grid, clipping
+  the fog/spot numbers — the exact defect the v23 comment claims was fixed; now %-21.21s = 37 cols), **#529**
+  preset 20's name misattributed map1_s06 (its ONLY call site is map4_s03.c:1830; map1_s06 boots {19,4}/{7,4}/
+  {2,2}; renamed across hud/env/main/camtrack/guide + the {6,20} pair name), **#530** the SH_PAIR_LIST provenance
+  cites — 18 stale line numbers re-derived against the current decomp master (each re-grepped; {6,20}'s cite was
+  already exact) + the legend's pre-rename Gfx_* names.
+- **chunk 2 sh1_gte.c/.h (agent B)** — the TU itself VERIFIED FAITHFUL (the agent's own 41,048,598-case
+  differential vs a fresh swanstation oracle: 0 mismatches, full SZ3/H domains). ONE contract-level finding:
+  **#531** (doc): sh1_gte.h's SZ3 note claimed the u16 value "is what the game's fog feed consumes" — the game's
+  gte_stsz3 stores SWC2 into the scratch MATRIX's SHORT slots (bodyprog_80056D8C.c:538; field_18C is s16[99],
+  .h:12), so a >=128 m SZ3 reaches the fog (:565-567, an OOB fogRamp read on console) and the :707-718 OTZ MAX
+  SIGN-WRAPPED. The note now documents the boundary; NO behavioral change (replicating the OOB garbage read or
+  flipping the >=67 m-spanning-quad cull is the owner's call; shipped chunks are 40 m-local — exposure ~nil).
+- **chunk 3 sh1_camdat.c (agent C)** — CLEAN: zero findings, full function-by-function pass (every sanitize
+  field/allow-list/default/32-cap/53.1301-fov/Q4-Q8 grid/euler convention verified against the twin + the decomp
+  camera chain; the only divergences are the documented name-cap-63 and first-wins JSON classes).
+- **chunk 6 camtrack.html:14000-20466 (agent D)** — the chunk's engine-law sections verified VERBATIM (driver
+  tick, poses, apply/bind, WATER/TV TIMs byte-exact, tvpaint, waterfall, school water, DR water, glint/cone,
+  TV-paint update); 3 fixes: **#532** stoneChoreo's duplicate bare `case 1:` label (an A16-1 back-port artifact;
+  the C carries one), **#533** the 1336>>1 -> 1337>>1 literal alignment (the same 668; g_GravitySpeed=1337),
+  **#534** (doc) the water-sink gate banners re-framed: they claimed the RETIRED V44 far-edge form was "the C's
+  law VERBATIM" while the C retired it in W89 for the whole-prim bucket emit (sh1_water.c:950-962). COORDINATOR
+  RE-DERIVATION: the JS's per-pixel gate is the EXACT per-pixel translation of the C's whole-prim bucket rule
+  (mesh paints over water iff meshBucket <= waterBucket ⟺ roomZQ8 >= (waterBucket+1)*8 = the gate's far edge) —
+  the agent's "never ported" behavioral claim REFUTED; the residual divergence is the documented D3-F2 class
+  (room prims' pixels span buckets). The behavioral downgrade is why #534 is doc-only.
+
+### REMAINS (the honest tail)
+- camtrack's chunk-tail stale-cite rot: every `fog_poc.c:NNNN` cite now points into the 98-line post-W66-split
+  stub — dozens of sites (the verified mappings: the light table sh1_env.c:948-1002, the water buckets
+  sh1_water.c:950-962/:1204/:1724, the pose sh1_render.c:2343/2626, the tvpaint plane sh1_scene.c:603, the driver
+  tick sh1_tvnoise.c:944-1214). The #534 re-frame fixed the three water-gate banners; the REST need a per-cite
+  verification pass (the next wave's first item — mechanical, but every mapping must be content-verified).
+- MODES_GUIDE.md's pair table carries the same cite rot on rows with extra sites (map1_s06.c:520,
+  map2_s00.c:1388/2317/... — each needs its own verification); only the preset-20 lines were corrected (#529).
+- The W126-D F5 latent note: camtrack's waterfall tick hard-codes gravity 1337 with an unconditional comment;
+  the C's W117 frame-class law (dtRaw > 204 -> 2675) is unreachable under the JS's own 1/30 call grid — if a
+  stall-dt call path ever appears, port the branch.
+- The GTE >=128 m s16-wrap boundary (#531 documents it) — the owner decides whether the edge is ever worth
+  emulating.
+- UNCHANGED from W125's tail: the D3 F1/F2/F3 renderer backlog, the A2c lens-flare freeze, the wallpaper service
+  F1-F4, the BGM 60 Hz menu-state question, the NURSE2 state-step jump law, the enemy controllers' state maps,
+  the spawns' model swap, the CI glb-factory corpus rebuild, the wallpaper/lively corpus regeneration.
+
+### THE CLOSE
+Branch cleanup run on BOTH repos: all closed/merged-PR branches deleted (the w120/* + w121/* + w122/* + w123/* +
+w124/* + w103/worklog-record leftovers on PoC; the w121-w124 set on wallpaper — every delete state-checked first,
+the open W125/W126 PR branches untouched). Open PRs at the close: PoC #522-#526 (W125) + #527-#534 (W126);
+wallpaper #152-#155 (W125) + #156-#173 (W126).
