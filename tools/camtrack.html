@@ -11196,7 +11196,11 @@ function sh1xBgmTick() {
   let guard = 0;
   while (b.on && guard++ < 10000) {
     const ev = b.cursor < evs.length ? evs[b.cursor] : null;
-    if (ev && ev.time < data.dur) {
+    /* the C fires every event with time <= clock BEFORE the wrap
+     * (sh1_bgm.c:571-573), so an event exactly at the loop-end time
+     * fires on the tick the clock reaches it; the old strict < skipped
+     * it forever (the cursor rewinds past it at the wrap). */
+    if (ev && ev.time <= data.dur) {
       /* an in-cycle event: schedule it if the horizon covers it (the
        * in-range tail of a cycle schedules BEFORE the wrap fires — the
        * wrap moment is past every in-cycle event by construction)      */
