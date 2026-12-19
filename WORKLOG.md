@@ -13200,6 +13200,292 @@ FAILs byte-identical on pristine main with the same local glbs_all (the local GL
 a different wave's asset refresh, untouched by this branch); camtrack_dms_audit.mjs blocked (playwright not
 installed in this env — pre-existing).
 
+## SESSION W121 RECORD (2026-12-18) — THE SECONDARY-AUDITOR WAVE: THE SERVICE-CHUNK CLOSURE (3 PRs) + THE BLOCKED JAVA LEADING-ZERO CARRY
+
+THE MANDATE: the owner's standing directive — the bug-tester/stress-tester/accuracy-auditor role, one PR per
+issue, no false positives, cite the decomp verbatim, sequential chunks in a RANDOMIZED order (fresh seed).
+The W121 draw (after the W120-recorded carry): the wallpaper service chunk (the W120 "Filed for the service
+chunk" item) FIRST as the mandated carry, then the fresh-seed shuffle: sh1_water.c -> sh1_sh1x_ot.c ->
+sh1_billboard.c -> sh1_snow.c -> the Java trio (CamtrackDoc/Math/Json) -> sh1_hud.c -> camtrack 16001-19720
+-> the Java surfaces -> sh1_audio.c -> CamtrackEditorActivity -> hw_render/jni/vk -> sh1_raster.c ->
+sh1_worldobj.c -> sh1_rain.c -> Sh1AudioPlayer -> sh1_dms.c -> sh1_scene.c -> sh1_render.c ->
+camtrack 4001-16000 -> sh1_main.c -> sh1_glyph.c -> OtherFragment -> sh1_anm.c.
+
+THE CARRY-1 VERDICT (CamtrackJson's leading-zero lenience, the W120 remains item): BLOCKED, NOT CARRIED —
+the strict law ordering. CamtrackJson's own header contract: "parsing accepts exactly the grammar the
+engine's own MINI JSON PARSER (cpp/fog_poc.c) accepts". PoC main's mini parser is STILL the charset walk +
+strtod PREFIX (accepts '01'); the strict ECMA JSONNumber production lives only in OPEN PR #482. The twin-sync
+law (the W120 #475 precedent, this worklog): the wallpaper syncs MERGED laws only. Until #482 merges, the
+Java lenience MATCHES the merged C — carrying now would CREATE the divergence. The carry is DUE the moment
+#482 merges (the fix: the number() scanner's integer part takes '0' only alone — '-'? (0 | [1-9][0-9]*),
+the editor twin of sh1_json.c's post-#482 JSONNumber production).
+
+THE SERVICE-CHUNK AUDIT (wallpaper Sh1WallpaperService, the parallel lenient camdat reader — 3 stacked PRs,
+all harness-proven):
+- The audit surface: getCamdatEnv/sceneTrackWeather/modelEnvWeather — the three org.json walks that feed
+  the boot argv (--preset via getEffectiveEnv, --weather-target via getUserWeather; sh1_jni.c's argv
+  builder + useWeather/usePreset gates verified: a scene-default weather passes NO --weather-target, so
+  the ENGINE's own camdat fold (sh1_main.c:5505-5509) is live) and the W95-P3 audio rain gate.
+- #138 (w121/service-strict-reads): the #135 strict-read law family carried to every read site —
+  jstr/jbool (sh1_json.c:325-331) on file/id/enabled, the track-level isfinite gates + the clamp-not-drop
+  law (sh1_camdat.c:316-327 + camtrack.html:7889-7904), the env-level typeof-number clamps
+  (sh1_camdat.c:629-636 + camtrack.html:7773-7798). 12 value-law harness cases, all RED on main.
+- #139 (w121/service-kept-index): the W5-2 kept-space law — SH1_TRACK/SH1_SCENE are written in Sh1Camdat's
+  KEPT space (every writer verified: AppearanceFragment w.trackIndex/w.modelIndex, OtherFragment
+  firstEnabledTrack, the scene dialogs, the watchdog/randomizer pools); the engine compacts the same way
+  (camdat_load_track's drop rules sh1_camdat.c:271-272/:424-426, the cd->tracks[] fill :790-796,
+  playTarget :728-732). The raw-array reads were one off the engine's list on every hand-edited camdat.
+  6 kept-space cases + the reset-to-0 bounds law (resolveBootScene's own rule vs the old clamp).
+- #140 (w121/service-running-model): getSceneWeather resolves the RUNNING boot like the engine's own fold —
+  camdat_load's basename match (strrchr, sh1_camdat.c:591-605 — the _WIN32 backslash companion is a
+  PC-only law) + the FIRST-MODEL fallback (:604-606: the engine really folds the FIRST camdat model's
+  weather for the bundled-default/cutscene GLB while the old code resolved the prefs selection) + the
+  boot's --track N (sAppliedTrackIdx, the new field written at both wallpaper boot sites; the editor
+  preview sessions never touch it). getCamdatEnv keeps its no-fallback env semantics — verified the app
+  ALWAYS passes --preset (the CLI envPair wins over the engine's camdat env pair, sh1_main.c:5846), so the
+  engine's env fold never runs in the app; the weather fold is the live one. 4 model-match cases.
+- THE HARNESS (scripts/w121_service_harness, the W121 methodology addition): the REAL service + real
+  Sh1Camdat/Sh1Storage/Sh1Native/Sh1AudioPlayer/Constants/Sh1Solar compiled against the OFFICIAL
+  android-35 android.jar (dl.google.com platform-35_r01.zip — no mock classes in the compile), run on
+  Temurin-21 with behavioral JVM stubs + -Xverify:none (only the audited static readers ever execute;
+  the deprecated flag is documented in the harness header). The WAJ-11 camdat cache + sPrefsCache seeded
+  via reflection; the running-state (sAppliedScene/sAppliedTrackIdx) seeded per case. The 22-case hostile
+  battery: 21 RED on main (1 baseline control parity-checked) -> ALL 22 PASS on the #140 stack. Every
+  case's law value carries its verbatim citation (the harness header enumerates them).
+- FALSE-POSITIVE CHECKS that REFUTED two would-be findings along the way (the commandments' pause-and-check
+  law): (a) the service's out-of-range env weatherTarget 12 -> MAP0 2 was NOT a plain "wrong" value — the
+  fix is the CLAMP to 8 (the engine's own law), not the drop it appeared to need; (b) the first-model
+  fallback does NOT apply to the env layer (the engine's env fold is dead under the always---preset boot —
+  carrying it would have been a false positive of the "mirror everything" kind).
+
+THE NEW FINDING FILED FOR ITS OWN CHUNK (OtherFragment, the W121 remains): the BYOA import gate
+(isUsableCamdat :1101-1119 + buildValidationReport :1023-1088) does NOT apply the engine's drop rules —
+isUsableCamdat accepts a camdat whose only tracks are unknown-type (the ENGINE drops them all ->
+camdat_load returns 0 -> no camdat at all), and buildValidationReport's drop counter misses the
+curve/polyline <2-points rule entirely (a model with only 1-point curves reports "accepted" while the
+engine keeps zero of its tracks). The same W5-2 class as #139; not fixed this wave (OtherFragment is its
+own chunk in the draw).
+
+THE sh1_water.c CHUNK (the draw's first slot — the parallel-agent audit + the verification agent + 4 PRs):
+the full 4688-line line-by-line (the water family vs the decomp's water.c/map5_s00.c/map4_s03.c/
+lens_flare.c + the collect halves vs drool/acid/smoke/fire/glass.c + the render core's cited laws
+re-derived), the data tables regenerated byte-identical from the disc TIMs, the SwanStation GPU laws
+(modulate/dither/STP/hole/ABR) re-derived. NO P0/P1/P2. FOUR P3s — all CONFIRMED by the independent
+verification agent (the RotTransPers=SZ3>>2 law re-derived from the decomp's own PSY-Q headers,
+gtemac.h:7-13 + inline_c.h:1082-1089) and shipped one per PR:
+- #489: the TV-paint sub-quad lattice carries the engine's SZ3 & ~3 (map4_s03.c:1292's *4 = the Q6->Q8
+  OTZ restore; the midpoints interpolate the truncated values :1348-1372 — the W55 max-commute proof
+  never covered the midpoints; a one-bucket 8 Q8 mis-sort on straddles, sub-visible);
+- #490: the ripple sprite's half-size is the Q12 FLOOR (Q12_MULT_PRECISE(t, Q12(1.5)) = (s32)((s64)t*6144)>>12,
+  map5_s00.c:100 + fixed_point.h:95-96/:196-197 — 0.5 Q12 off on every odd t, sub-visible);
+- #491: the water blitters' hole test is the FULL 16 bits (swanstation gpu_sw_backend.cpp:124 — 0x8000
+  modulates+blends, only 0x0000 is the hole; latent: both feeding CLUT tables enumerated, no 0x8000);
+- #492: the ABR blend gated on the TEXEL's STP bit (gpu_sw_backend.cpp:139/:154-156/:207-216 — the
+  STP-clear texel writes OPAQUE; the _WADD raster path already carried the law, the two direct blitters
+  didn't; latent: every non-hole entry of both feeding tables is STP-set).
+ONE UNVERIFIED P3 documented-not-PR'd: the live-tile's pre-first-update content (fx_water_live_rgba's
+ctr-0 composite vs the engine's stale VRAM at (832,224) — depends on the room TIM upload; the DR sewer
+is essentially always inside the zone at entry, so the window is likely zero frames).
+THE CLEAN BILL (zero divergence, verified line-by-line — the next wave should not redo): fx_water_tile_update
+vs func_8008E5B4, fx_water_scroll_sync vs shLensFlareExec, the ripple spawn/tick vs func_800CB0D8, the
+ripple collect vs func_800CB25C (the 5x5 mesh lattice + the 12 sprites), the school-water draw vs
+water.c:109-711 (the segment walk, both neighbor tapers, the vertical branch, the strip ladder), the two
+blitters' geometry/DDA/5-bit expansion math, the drool collect's 8-block UV ladder (character-for-character),
+the acid/smoke/fire/glass collect halves, the render-core laws the TU carries (the OT buckets, nclip,
+otShift-1, the fog/snow/rain tier laws), the RNG call shapes, and BOTH data tables (DR_WAVE + BLD regenerated
+byte-identical from input/DR_WAVE.TIM + input/BLD.TIM). FALSE POSITIVES RULED OUT (documented, so the next
+wave does not re-litigate): the strip-brightness u8 store and the droplet field_180 truncation (clamp ==
+store on every reachable input), the quantize8 form (provably equivalent to SwanStation's s_dither_lut),
+the RNG ranges (all reproduce rng.h verbatim), the W55 corner-max &~3 identity (holds for all z>=0).
+
+REMAINS (W122 candidates): the W121 draw's unaudited chunks (from sh1_sh1x_ot.c on — sh1_water.c CLOSED this
+wave); the CamtrackJson leading-zero carry (BLOCKED on PoC #482 merging); the OtherFragment import-gate fix
+(the finding above); the wallpaper #122 stale-close (the primary's); the asset refresh from the next factory
+corpus (the W119 T10 plan); the water hostile-TIM validation gates (the #491/#492 law notes — if a future
+wave adds extras-override validation, those are the two laws to gate).
+
+## SESSION W122 RECORD (2026-12-19) — THE SECONDARY-AUDITOR WAVE: 5 CHUNKS, 13 PRs (10 PoC + 3 wallpaper), THE P1 AUDIO GAIN LAW, 200 STALE BRANCHES CLEANED
+
+THE MANDATE: the owner's standing directive — the bug-tester/stress-tester/accuracy-auditor role, one PR per
+issue, no false positives, cite the decomp/swanstation verbatim, sequential chunks in a RANDOMIZED order
+(fresh seed), parallel audit agent -> independent verification/fix agent -> PR, no force-push, no new
+features/logic, accuracy over everything (PS1 quirks included).
+
+THE DRAW (fresh seed over the 22 remaining chunks): sh1_render.c -> sh1_glyph.c -> wallpaper other Java
+surfaces -> sh1_audio.c -> camtrack 16001-19720 (the remainder) -> [NOT REACHED this wave: sh1_main.c,
+sh1_hud.c, sh1_snow.c, sh1_lens_flare.c, sh1_scene.c, OtherFragment (the W121-filed BYOA finding),
+CamtrackEditorActivity, Sh1AudioPlayer, the Java trio CamtrackDoc/Math/Json, sh1_vcam's water/main,
+hw_render/jni/vk, sh1_sh1x_ot.c, sh1_billboard.c, camtrack 4001-16000, sh1_rain.c, sh1_dms.c, sh1_anm.c].
+
+CHUNK 1 — PoC sh1_render.c (2908 lines, the render pipeline): the full line-by-line vs the decomp's
+billboard/effects/draw/map/vw_calc/particle twins + swanstation gte/gpu_sw_backend + the shipped libgs/libkmath
+(the agent DISASSEMBLED libgs to settle the OFX/OFY=0-with-DRAWENV-center structural claim, and decoded
+libkmath's Math_RotMatrix ZxyNeg instruction-by-instruction, 5120/5120 sine-table entries 0 mismatches).
+ONE P3 -> #493 (w122/billboard-veil-otz-mask): the billboard per-quad fog VEIL's ramp input rides the OTZ —
+billboard.c:312 feeds func_80055A50(RotTransPers's return << 6) and func_80055A50 opens >>4: net input =
+OTZ<<2 = SZ3 & ~3 — the same law the sibling diamond block carries at its own zq8; the veil passed the raw
+Q8 depth. Latent on shipped presets (the ramp index moves only at depthShift <= 8, i.e. fog < ~1 m; every
+shipped fogDistance >= 9.3 m -> ds >= 12). The DPCS polarity (fogColor * min(ramp*16+int,4096) >> 12 with
+FC=0) re-derived and left untouched. CLEAN BILL: the whole GTE pipeline (snap/compose/rtps/build/world), the
+snow/rain/splash/fire/glass blitters (the #477 v-law still present), the ABR family, postent_cmp, sh_rng_next,
+the sh1x anim system (bind/pose/apply/draw_apply/gate — every driver re-derived: sineBob, carouselSpin,
+ferrisWheel, lissajousOrbit, fanArray, gravityScatter, rngWalk, stoneChoreo, binSpin, scrollBelt, fallOnce,
+the door family, sharedLeader), the W117 ADOOR override.
+
+CHUNK 2 — PoC sh1_glyph.c (764 lines, the Gfx_StringDraw glyph port + FONT16.TIM atlas): 4 PRs.
+- #494 (P2, w122/glyph-modulate-full8): glyph_mod5 pre-truncated the primitive color to 5 bits
+  (k5 = color8>>3) — the hardware modulate rides the FULL 8-bit packet color: out5 = clamp((T5*C8)>>7, 0, 31)
+  (swanstation gpu_sw_backend.cpp:224 UnpackColorRGB24 -> :246-247 rects dither=false -> :136-138 the
+  (T5*C8)>>4 LUT index -> ComputeDitherLUT's (v+d)>>3; the 512-wide LUT sized for (31*255)>>4=494 is the
+  proof the color is not pre-truncated). LightGrey (100,100,100 — text_draw.c:65): engine (31*100)>>7=24 ->
+  192; old (31*12)>>4=23 -> 184 (8 of the 15 non-zero FONT16 ramp levels one step dark; all other
+  STRING_COLORS channels are multiples of 8, identical under both laws; White 128 identity).
+- #495 (P2, w122/glyph-test-path-file): the documented FOGPOC_GLYPH_TEST=<path.TIM> contract (sh1_glyph.h) was
+  broken — glyph_tim_find appended /FONT16.TIM to the caller's full FILE path and silently loaded
+  input/FONT16.TIM instead (reproduced with a patched copy: entry 15 0x001f printed as the default's 0xffff);
+  the given value is now stat'd as a file first; the sh1_main boot probe-loop verified byte-identical.
+- #496 (P3, w122/glyph-clut-hole-value): the CLUT transparency hole is the fetched VALUE 0x0000
+  (gpu_sw_backend.cpp:124-125), not the nibble index — latent for FONT16 (only entry 0 is 0x0000, selftest
+  PNG pixel-identical), discriminated with a patched CLUT (old painted 21 black texels, new skips them).
+- #497 (P3, w122/glyph-halfheight-vdda): the half-height branch's v-mapping is the GPU polygon DDA — a
+  verbatim integer harness of swanstation's Mednafen port for this exact quad derives ty = trunc(0.5+0.5r) =
+  (r+1)/2 (both split triangles seed at the BL core vertex v=0xFF with the +0.5-texel Q12 bias :491-492,
+  dv_dy = 2048 Q12 exact, DrawSpan truncates >>24 :392-393). NEITHER the old nearest (r*16+15)/30 (one row
+  high at r=16,18,..,28) NOR the pixel-center (r*16+8)/30 (wrong at r=1,3,5,22,24,26,28 — the #477-class
+  pixel-center assumption does NOT hold for a DDA seeding from the BL core) is the law. THE FALSE-POSITIVE
+  SAVE OF THE WAVE: shipping the "obvious" pixel-center form would have been a wrong-law fix.
+CLEAN BILL: the Gfx_StringDraw walk (branch order, '\n'/'_'/'\v'/codes 1-7), the 84 widths, STRING_COLORS,
+CLUT 0x7FD3 = getClut(304,511), the atlas geometry ((idx/21)*256+(idx%21)*12, the (0,496) load, 21*12+4=256),
+the 4bpp decode, the SPRT 0x64 semantics, the position law, the W117 path law, the PNG writer.
+
+CHUNK 3 — wallpaper other Java surfaces (Sh1Native/Sh1Storage/Sh1Solar/Sh1Cities/Constants/PrefsUtil, the 7
+SH1 dialogs, Appearance/Overview/Parallax, the tiles): 3 PRs (all in the wallpaper repo).
+- #141 (P2, w122/cities-missing-capitals): Sh1Cities omitted Israel AND Palestine entirely — root-caused
+  against the cited GeoNames cities15000 dump: the dump itself carries no PPLC for exactly 3 codes (EH, IL,
+  PS) and the generator's PPLC-driven selection structurally skipped both UN member/observer states (every
+  other capital present incl. Adamstown pop 46). Jerusalem|Israel|31.7690|35.2163 + Ramallah|Palestine|
+  31.8996|35.2042 added (GeoNames ids 281184/282239, the file's exact conventions, 715 -> 717, validated by
+  script + the real class compiled and run).
+- #142 (P3, w122/cities-search-locale-root): default-locale toLowerCase() made every I-initial city and
+  "India" unsearchable on tr/az devices ("Istanbul".toLowerCase(tr) -> "ıstanbul"); Locale.ROOT at all three
+  fold sites. Three other display-only locale sites documented below.
+- #143 (P3, w122/scene-row-weather-nopair): the scene row hid an authored weatherTarget when the env pair is
+  absent — weatherTarget is a SIBLING of the pair (sh1_camdat.c:642) and the boot fold is gated on cd.hasEnv,
+  not the pair (sh1_main.c:6330/:6351-6352); the no-pair row now shows the same weather segment the pair
+  branch shows.
+CLEAN BILL (the whole JNI bridge + the value spaces): all 34 native declarations map 1:1 to sh1_jni.c; the
+argv builder twin exact (--preset 0..20, --weather-target 0..8, --track, --res 16..4096, --fps <=0||>240->30,
+--ps1/--modern, --no-dither, --hw, --cutscene/--chara joins + traversal validation); Constants' ENV_MODES/
+SUMMARY/WEATHERS verbatim vs SH_MODE_NAMES/WNAMES; the NOAA solar math re-derived term-by-term and proven to
+1e-9 deg against an independent implementation + published civil-twilight anchors (Greenwich/NYC/Sydney/
+Tokyo/Tromso polar cases); 50+ city coordinates spot-checked; the tiles/storage/prefs/policy (DE storage,
+CE->DE migration, device-clock rendering); the dialogs' kept-space writes; the randomizer keys.
+
+CHUNK 4 — PoC sh1_audio.c (2716 lines, the ambient bed player): the wave's P1.
+- #498 (P1!, w122/audio-volumemin-gain): the bed/cutscene voice gain OMITS the engine's volumeMin base —
+  every SFX play family derives the caller volume as targetVol = volumeSe(127) + g_Vab_InfoTable[id].
+  volumeMin, minus (targetVol*volCpy)/255, then Sd_SeVolumeGet(x) = (x*127)>>7 into SdVoKeyOn -> SdUtKeyOnV's
+  (l_vol*voll)>>7 (sd_call.c:427-428/:517/:620-622/:473-474/:1175-1178 + smf_snd.c:1498 — all verified
+  verbatim by three agents). The ripper's emitted gain baked the voll side as full-scale; the GLB rows carry
+  the raw volumeMin (ipd2gltf.py:3336) but sh1_audio.c never read it. 43 cutscene bed rows (vmin -20..-110)
+  + the room beds played 1.20x..2.76x (+1.6..+8.8 dB) too loud and the 4-voice APU form CLIPPED THE DAC
+  (peak 32768 saturated). The fix: gain *= ((base*127)>>7)/127 in bed_rows_parse (the single site feeding
+  played voices; the events/XA path correctly untouched — the serial law has no volumeMin term). End-to-end
+  A/B on a factory-ripped SPU0401 GLB: rms ratio 0.362135 vs the expected 46/127 = 0.362205; fixed peak 8162.
+- #499 (P3, w122/audio-vabdump-vag1-addr): FOGPOC_VABDUMP printed VAG1's address from size[1] — the engine
+  accumulates from entry 0 (smf_snd.c:1430-1433), so VAG1 @ size[0]*8; all 90 input/SND banks have
+  size[0]==0, wrong on every print (diagnostic-only).
+- THE P2 DOCUMENTED-NOT-PR'd (the subsystem port is the primary's call — the mandate forbids adding new
+  logic): the SPU REVERB stage is entirely absent — the engine boots reverb ON (SD_InitStruct sd_call.c:
+  327-329 SdUtReverbOn), every VAB load sets the map's depth (sd_call.c:1313-1321, depths 10..120 ->
+  15.6%..93.8% wet), SdUtKeyOnV flags the voice when VagAtr.mode & 4 (smf_snd.c:1520-1527), and 101/101
+  corpus bed row-tones carry mode & 4 — the PoC output is 100% dry. The accurate port is swanstation's
+  ProcessReverb + the work-area registers (spu.cpp:1467+), gated per-voice on mode & 4 and per-room on
+  src.reverbDepth (both already in the payload). The XA/CD path is correctly dry (Sd_SetReverbEnable(0) —
+  verified, not a bug).
+CLEAN BILL: the W118 VAB payload law (header/closure/live A2.VAB verification), the VAG ADPCM decode (the
+swanstation verbatim port), the loop points/ring law, the Gaussian resampler (512/512 table entries
+identical), the full ADSR port (the a_mode red herring resolved by DISASSEMBLING the shipped libspu s_sva.o
+— the raw ADSR1/ADSR2 writes win, the engine's masks never carry AR, the W111 raw-pair model is correct),
+the mix law, SdVoKeyOn's key-range law, the bed/event row model, the XA volume/mix chain (the task 869-898
+case list exact), the map-event sites, the wav/vagBytes parse, sfxId-1280 = Sfx_Base.
+
+CHUNK 5 — camtrack 16001-19720, the remainder (the light system, the school-water WebGL family, the game-cam
+menu, the props panel, the wiring, the help, zoneFlareAt — the DR-water/TV/prop blocks are W119-clean and
+were excluded): 3 PRs.
+- #500 (P3, w122/ct-waterfrag-repl5): WATER_FRAG claimed repl5(F5) but emitted round(f5*255/31) — the exact
+  form the file's own v43 CT-2#9 law (POST_FRAG :3197-3200) established as WRONG (off by 1 at v=3,7,24,28;
+  eight stacked F5=3 quads over repl5(2) re-quantize 27 vs the engine's 26). Now the repl5 form
+  v*8+floor(v/4); WATERLIVE_FRAG's round form untouched (its documented RT-accumulate architecture makes no
+  repl5 claim). Verified with a real WebGL1 compile in headless Chromium + boot smoke + camtrack_audit 30/30
+  byte-identical.
+- #501 (P3, w122/ct-zoneflare-end-break): zoneFlareAt scanned PAST end records — the engine's near-road scan
+  TERMINATES at the first END (vc_main.c:993, sh1_vcam.c:620, the ripper's camera_roads.py:427/:582, the
+  file's own :16661 twin all break). Hostile-class only (2355 zone records, 0 mid-list ENDs).
+- #502 (P3, w122/ct-lightpos-default-zero): a missing world-light pos defaulted to [0,1,0] — the CAMERA-TRACK
+  jvec3fin def3 wrongly reused; the C twin's calloc zero law is {0,0,0} (sh1_camdat.c:560/:686-709, the boot
+  fold sh1_main.c:5863-5867, sh1_env.c:848-850). The carrier + the 11 gizmo/drag/hint mirror sites now
+  agree on the origin; hand-authored camdats only (the editor always writes pos).
+CLEAN BILL: the light system (applyLightHandleDrag, the aim inverse, the mode-1 snapshot, the Q8 Harry
+offset, the A5-5 default-follow, the line-travel math statement-for-statement), the school-water WebGL
+family (the GTE snap, the painter gate + the biased-bucket OT window re-derived at 5 test depths, the
+modulation, the 0x7FFF hole, the 16-bit depth pack, the atlas 2-bank decode, the camYaw law), the game-cam
+menu (camOk filter, slice(0,32), gameFovOf, the #470 fix verified in place), the props panel clamps/option
+spaces, the wiring, EVERY help formula (tri01/phase01/angleAt/LINE/CIRCLE/FIXED/CURVE incl. the dead
+bottom-clamp proof/POLYLINE/ZIGZAG/SPIRAL/FIGURE8), zoneFlareAt's dz map + tie-break + containment read.
+
+THE NOT-PR'd (comment/doc-only — the next wave's polish list, per the W119 precedent):
+- sh1_glyph.c: the trailing-TIM comment counts 196 (actual 192); the '!'/'&' mapping cite is
+  text_draw.c:737-746 not 755-765; sh1_audio.c:425 -> :439 for the glb-dir extern; the --res cite
+  sh1_main.c:2097 -> 4122; the overlay-chain cites sh1_main.c:1384/1666/1899 stale; the standalone-driver
+  javadoc no longer links (the W117 extern).
+- wallpaper: Sh1Native.setTilt's javadoc says "1-3 deg" (the v9.1 Fix 3 law is 1..20, default 3 —
+  Constants.java:184, ParallaxFragment 1..20); Constants' SH1 javadoc says "Auto Mode night = 6" (v9 F27
+  made it ENV_NIGHT=3); the display-only locale sites EditorTrackAdapter.java:165 toUpperCase,
+  Language.java:37/:54.
+- sh1_audio.c: the W114 banner's corpus counts (38 sfxIds -> the current table carries 53 lines / 51 unique)
+  and the CAFE 4108 cite (map0_s01_events.c:40 -> :179).
+- camtrack zoneFlareAt's inverted-pair comment claims the engine test is order-INSENSITIVE ("regardless of
+  order") — the engine compares by NAME (sum >= min && max >= diff, vc_main.c:1018-1019): for an inverted
+  pair the engine window is [min-W, max+W], NOT the normalized [max-W, min+W]; the JS's containment read is
+  still a valid subset for every corpus gap (<= W; 21 inverted boxes, gaps 2..10) so behavior is correct —
+  only the law statement is false. The example room is MAP6_S04/MAP6_S05 zone 7, not "APU0000". Plus two P4
+  authoring nits: the props panel's circle-Radius min 0.02 and Speed min 0.01 are stricter than the data
+  laws (0.01 / 0.001 — files load unchanged, the panel just can't type them); gameCamList's _fixCount counts
+  FIX_ANG across both passes where the C counts pass-0 only (tooltip text only).
+
+FALSE-POSITIVE DISCIPLINE THIS WAVE: (a) the glyph half-height fix almost shipped as the pixel-center form —
+the verification agent's exact DDA derivation proved BOTH candidate forms wrong and found (r+1)/2 (the
+worked example in #497); (b) the wallpaper audit's "harness absent" would-be finding was recognized as the
+branches-not-merged fact (the W121 harness rode the #140 stack), not a bug; (c) the acid-kill-class
+per-tick verdict idea (W120's documented class) was NOT re-litigated; (d) every P3 shipped this wave was
+confirmed latent-or-hostile-class by corpus enumeration before the PR (the veil mask ds>=12 proof, the CLUT
+hole 16-entry decode, the END-record census, the FONT16 ramp walk); (e) the W121 four water laws'
+JS/wallpaper twin gaps were excluded as the known twin-carry class (due after #489-492 merge), not reported
+as new findings.
+
+THE TWIN-CARRY LEDGER (due when their PoC PRs merge): #493 (the veil & ~3) and #498 (the volumeMin gain)
+-> the wallpaper cpp twin; #494/#496/#497 (the glyph laws) -> the wallpaper twin's sh1_glyph.c; the W121
+four water laws -> camtrack.html's WATER_FRAG family + the wallpaper twin; the CamtrackJson leading-zero
+carry still BLOCKED on #482 (the W121 strict-ordering verdict stands).
+
+THE BRANCH CLEANUP (the session's closing mandate): 200 closed-PR branches deleted via the GitHub API —
+156 in PoC (audit-v45 through w120/animstatus-all, the merged w117-w120 trains) + 44 in wallpaper (the
+audit-v45 through w120 trains) — 0 failures; every open-PR branch (13 pre-existing + 10 new w122 PoC + 3
+new w122 wallpaper) and every no-PR branch (59 PoC / 10 wallpaper, old work branches outside the mandate's
+"from closed PRs" scope) kept. The commits of deleted branches remain reachable through their PR refs.
+
+GATES: make 0 errors/0 warnings on every branch; camtrack_audit.js 30/30 byte-identical on all three
+camtrack branches (plus the WebGL compile + boot-smoke harnesses); the audio corpus suites blocked by the
+absent glbs_all staging (the W119/W120-documented environmental gap — the equivalent evidence: live VAB
+parses 90/90, a fresh 6-room factory rip, the deterministic --audio-dump A/B, the numeric worked-example
+tables); the Sh1Cities/Sh1Solar verifications compiled and run on OpenJDK 21; the wallpaper gradle build not
+run (no Android SDK in this sandbox — the javadoc/javalang/single-file-source-launcher evidence stands in).
+
+REMAINS (the audit's open tail): the 17 unaudited draw slots above; the P2 reverb port decision (the full
+citation set is in this record); the OtherFragment BYOA import-gate finding (W121-filed, same W5-2 class as
+#139); the lively twin (out of the mandate's scope); the wallpaper GLB asset refresh (the recorded
+naming-branch wave).
 ---
 ## W122-A3 (agent A3_DriverData) — the DMS cutscene driver-semantics DATA (the 44-driver corpus)
 
