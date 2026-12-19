@@ -34,16 +34,20 @@
  *                    decimal parse of the parenthesized seconds, value
  *                    -= '0' - digit, Q12 at the decimal count);
  *      ~E            END — returnCode NO_VALUE, line walk stops
- *                    (text_draw.c:878-880);
+ *                    (text_draw.c:870-873);
  *      '\0'          Terminate (text_draw.c:887-889);
- *      ~N            newline (posY += 16, text_draw.c:312-315);
+ *      ~N            newline (glyphPosY += 16, the walk's ~N case,
+ *                    text_draw.c:772-794 — :793 the pitch law);
  *      ~L<n>         MAP_MSG_CODE_LINE_POSITION — positionIdx = n
  *                    (text_draw.c:539-541 widths / :763-765 draw — the
  *                    anchor switch at :697-718; 4 = the riddle rows);
- *      ~D            display-all (displayLength = 400, :867);
- *      ~C<n>         color switch (STRING_COLORS[n], :866);
- *      ~M/~T         align modes (visual only, handled by the glyph
- *                    module's caller);
+ *      ~D            display-all (displayLength = 400, :866-868);
+ *      ~C<n>         color switch (STRING_COLORS[n], :861-863 — the
+ *                    W103-C mid-walk PEN switch, W103-C re-cited);
+ *      ~M/~T         align modes — NOT PORTED (W103-C REAL-BUT-
+ *                    UNFIXED: no shipped driver row carries either;
+ *                    the MAP corpus's 8 ~M rows are never rendered by
+ *                    a PoC path — see the walk's own case comment);
  *    every drawn glyph consumes 1 of displayLength; spaces/'_'/'\t' do
  *    NOT consume (text_draw.c:241-258). The walk reaching ~E or '\0'
  *    with the budget still >= the glyph count = the rollout complete;
@@ -251,9 +255,9 @@ static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
             }
             case 'E':                          /* END: the walk stops here  */
                 s += 2; goto done;
-            case 'N': {                        /* the ~N newline (text_draw */
-                if (nlines + 1 < linemax) {    /* .c:878-882: glyphIdx=21, */
-                    *out = 0;                 /*  posY += 16)              */
+            case 'N': {                        /* the ~N newline — the walk's */
+                if (nlines + 1 < linemax) {    /* glyphPosY += 16, text_draw  */
+                    *out = 0;                 /* .c:772-794 (the :793 law)  */
                     nlines++; out = linebuf[nlines]; *out = 0;
                     /* W103-C: the walk color PERSISTS across the ~N (the
                      * engine's local `color` var — text_draw.c:772-794 has

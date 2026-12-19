@@ -105,7 +105,7 @@ int sh1_glyph_char_width(void);
 
 /* V47 (W10-E F-N3): the engine's per-glyph PEN ADVANCE for layout
  * arithmetic — the widths-table law the draw walk itself uses
- * (text_draw.c:755-765 maps '!'->'\\' and '&'->'^' BEFORE the table
+ * (text_draw.c:737-746 maps '!'->'\\' and '&'->'^' BEFORE the table
  * lookup; posX += widths[idx] per drawn glyph + 6 per '_',
  * text_draw.c:270-276 + :241-243). '_' returns FONT_12X16_SPACE_SIZE
  * (6 — the message space advances the pen without a glyph); a char
