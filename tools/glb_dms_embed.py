@@ -77,6 +77,7 @@ ANIM = os.path.join(ROOT, "input", "anim")
 CUT_TABLE = os.path.join(ROOT, "tools", "room_cutscene_table.json")
 ENV_TABLE = os.path.join(ROOT, "tools", "room_env_table.json")
 DR_TAB_H = os.path.join(ROOT, "src", "sh1_dms_dr_tab.h")
+SEM_JSON = os.path.join(ROOT, "tools", "driver_semantics.json")
 
 GLTF_MAGIC = 0x46546C67           # b'glTF'
 CHUNK_JSON = 0x4E4F534A           # b'JSON'
@@ -111,6 +112,36 @@ OPEN_DRIVER_LAW = DRIVER_LAW + (" OPEN keeps the PoC player's own "
                                 "driver's own CODE, not table data); the "
                                 "rows embedded here are the same rate "
                                 "law for a fresh consumer.")
+
+# W122-A3: the driver-SEMANTICS law text (the pinned schema extension's
+# provenance — carried into every GLB so a fresh consumer knows exactly
+# what each row means and where it came from).
+SEM_LAW = ("the W122 driver-semantics data (tools/gen_driver_semantics."
+            "py -> tools/driver_semantics.json; the decomp sweep of this "
+            "file's driver function(s) + the overlay-BIN reads). LAW: "
+            "Event_DisplayMapMsgWithAudio(msgIdx, &audioIdx, audioCmds) "
+            "displays the message and BLOCKS the state step (events_util."
+            "c:564-580); every FINISHED message page fires the NEXT "
+            "audioCmds[] XA voice-line (SD_Call(audioCmds[audioIdx]), "
+            "audioIdx += 1) and the audioIdx starts at 0 (the driver's "
+            "case-0 reset — e.g. map7_s01_2.c:233); a SelectEntry0 "
+            "advances the step. audioCmds = the overlay BIN's u16 array "
+            "at (symbol VA - 0x800C9578) (the W120 overlay-base law; the "
+            "length by the precedence law: in-source literal > USA sym "
+            "size > JAP sym gap > the gSDXATable range). msg text = the "
+            "overlay's MAP_MESSAGES table read from the same BIN. "
+            "charaStates = Event_CharaAnimCmdExecute(SetState, ...). "
+            "spawns = Chara_Spawn/Chara_Load/Chara_FsImageCalc rows "
+            "(x/z/angle in q19_12/q3_12 ints, C-faithful Q12). waits = "
+            "Event_WaitTimer rows (seconds = the raw Q12 int; secondsF = "
+            "the float twin). EMISSION CHOICE for the direct SD_Call "
+            "sites: they are the dedicated sfxCalls[] rows (step/sfxId/"
+            "sfxEnum/cite) — NOT msgs[] rows — so msgs[] stays strictly "
+            "the Event_DisplayMapMsgWithAudio sites (a sfxCall is a ONE-"
+            "shot at that step, not a message-gated audioCmds walk). "
+            "steps: the driver case number; -1 = the default clause; -2 = "
+            "before the switch. The plain Event_DisplayMapMsg sites (no "
+            "audio) ride as msgs[] rows with audioCmds: [] + plain: true.")
 
 # OPEN's driver rows: the compiled Sh1DmsDriver literals (sh1_dms.c
 # s_openDriver — the table form). The rates are the same rows tools/
@@ -318,11 +349,107 @@ def boot_sites():
 
 
 # ------------------------------------------------------------ embed --
+def load_driver_semantics():
+    """tools/driver_semantics.json — the gen_driver_semantics.py output
+    (absent => the empty corpus: the embed degrades to the W114-R2 shape
+    and says so in each driver node's gaps note)."""
+    if not os.path.isfile(SEM_JSON):
+        return {"drivers": {}}
+    return json.load(open(SEM_JSON))
+
+
+def semantics_fields(name, sem):
+    """the W122 pinned-schema extension fields for one DMS: msgs[],
+    charaStates[], spawns[], waits[] (+ sfxCalls[], audioArrays[],
+    msgTexts{}, gaps[] — the documented additive provenance).
+
+    The PINNED SHAPE (AGENT_CONTEXT.md):
+      msgs[]        : { "step", "msgIdx", "audioCmds": [...],
+                        "audioArr": "D_800E14E8", "text": "...",
+                        "cite": "...", "fn": "...", "overlay": "...",
+                        "audioIdxVar": "...", "audioIdxReset": "...",
+                        "plain": true }   (plain = the audio-less
+                        Event_DisplayMapMsg gate; audioCmds: [])
+      charaStates[] : { "step", "target": "PLAYER"|"NPC0"|...,
+                        "state": <s16>, "cite" }
+      spawns[]      : { "step", "chara", "x": Q12m, "z": Q12m,
+                        "angle", "cite", "kind" }
+      waits[]       : { "step", "seconds": Q12 }
+    plus the additive: sfxCalls[] (the direct SD_Call sites — the
+    documented emission choice), audioArrays{} (the per-symbol BIN
+    provenance: va/count/how/cite), msgTexts{} (the raw MAP_MESSAGES
+    strings + the table rows) and gaps[] (the honest extraction gaps).
+    """
+    entry = (sem.get("drivers") or {}).get(name)
+    if not entry:
+        return None
+    msgs = []
+    for m in entry.get("msgs", []):
+        row = {
+            "step": m["step"],
+            "msgIdx": m.get("msgIdx"),
+            "audioCmds": list(m.get("audioCmds") or []),
+            "audioArr": m.get("audioArr"),
+            "cite": m["cite"],
+            "fn": m["fn"],
+            "overlay": m["overlay"],
+        }
+        if m.get("audioIdxVar"):
+            row["audioIdxVar"] = m["audioIdxVar"]
+        if m.get("audioIdxReset"):
+            row["audioIdxReset"] = m["audioIdxReset"]
+        if m.get("plain"):
+            row["plain"] = True
+            row["audioArr"] = None
+        # the message TEXT (bytes verbatim from the overlay BIN's
+        # MAP_MESSAGES table, JSON-escaped — the ~J/~N/~E language)
+        text = entry.get("texts", {}).get(
+            "%s|%s" % (m["overlay"], m.get("msgIdx")))
+        if text is not None and not isinstance(text, dict):
+            row["text"] = text
+        msgs.append(row)
+    fields = {
+        "msgs": msgs,
+        "charaStates": [{"step": c["step"], "target": c["target"],
+                         "state": c["state"], "cite": c["cite"],
+                         "fn": c["fn"], "overlay": c["overlay"]}
+                        for c in entry.get("charaStates", [])],
+        "spawns": [dict(s) for s in entry.get("spawns", [])],
+        "waits": [{"step": w["step"], "seconds": w["seconds"],
+                   "secondsF": w.get("secondsF"),
+                   "incSubStep": w.get("incSubStep"),
+                   "raw": w.get("raw"), "cite": w["cite"],
+                   "fn": w["fn"], "overlay": w["overlay"]}
+                  for w in entry.get("waits", [])],
+        "sfxCalls": [dict(s) for s in entry.get("sfxCalls", [])],
+        "audioArrays": {k: dict(v) for k, v in
+                        entry.get("arrays", {}).items()},
+        "msgTexts": {k: (v if isinstance(v, str) else dict(v))
+                    for k, v in entry.get("texts", {}).items()},
+        "gaps": list(entry.get("gaps", [])),
+        "driverFns": list(entry.get("driverFns", [])),
+        "overlays": list(entry.get("overlays", [])),
+        "semanticsLaw": SEM_LAW,
+    }
+    if not entry.get("gaps"):
+        fields["gaps"] = []
+    if name == "OPEN":
+        fields["gaps"] = fields["gaps"] + [
+            "OPEN: the driver fn (MapEvent_CutsceneOpening, map0_s00_2.c:"
+            "72-234) is the DMS boot + walk only — the intro's message/"
+            "audio sites live in the FOLLOW-ON map-event fns (MapEvent_"
+            "CutsceneCherylSpotted etc., map0_s00_2.c:409-1170), outside "
+            "the table's driver corpus; the PoC player's compiled s_openDriver "
+            "(sh1_dms.c) walks them (the OPEN_DRIVER_LAW)."]
+    return fields
+
+
 def build_cutscenes_block(by_room_subset):
     """the SH1X.cutscenes object for the given rooms' DMS files."""
     drtab = parse_dr_tab_h()
     opens = open_driver_rows()
     boots = boot_sites()
+    sem = load_driver_semantics()
     block = {}
     for room in sorted(by_room_subset):
         for name in sorted(by_room_subset[room]):
@@ -373,6 +500,17 @@ def build_cutscenes_block(by_room_subset):
                                    if d["mapAnm"] else None),
                         "law": DRIVER_LAW,
                     }
+            # W122-A3: the pinned driver-semantics extension — msgs[]/
+            # charaStates[]/spawns[]/waits[] (+ sfxCalls[] and the
+            # provenance) merge into the SAME driver node; rows[]/anims[]/
+            # mapAnm stay exactly as-is above.
+            semf = semantics_fields(name, sem)
+            if semf is not None:
+                node["driver"].update(semf)
+            else:
+                node["driver"]["semanticsGaps"] = [
+                    "no tools/driver_semantics.json entry for %s (the "
+                    "gen_driver_semantics sweep did not cover it)" % name]
             block[name] = node
     return block
 

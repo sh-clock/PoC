@@ -13199,3 +13199,67 @@ pre-existing local 43-GLB corpus count — byte-identical on pristine main, unre
 FAILs byte-identical on pristine main with the same local glbs_all (the local GLBs' missing row-anim embeds —
 a different wave's asset refresh, untouched by this branch); camtrack_dms_audit.mjs blocked (playwright not
 installed in this env — pre-existing).
+
+---
+## W122-A3 (agent A3_DriverData) — the DMS cutscene driver-semantics DATA (the 44-driver corpus)
+
+THE WAVE: the owner's diagnosis listed NURSE1 "way too short with no dialogue" — the engine's message
+law (Event_DisplayMapMsgWithAudio, events_util.c:564-580) blocks the driver's step per message and every
+FINISHED page fires the NEXT audioCmds[] XA voiceline; the player's embed carried only rows[]/anims[]/
+mapAnm. THIS wave lands the DATA side for ALL 44 DMS drivers (no C code touched — the player-side walk is
+the consumer's port).
+
+THE TOOL: tools/gen_driver_semantics.py — the decomp sweep of the 52 driver functions (the 51 rows of
+tools/room_cutscene_table.json; LAST5 two fns, AQRM two, PARK four) + the overlay-BIN reads:
+- msgs[]: every Event_DisplayMapMsgWithAudio site (step = the driver case; -1 = default, -2 = pre-switch)
+  with audioCmds (the BIN u16 array), audioArr symbol, audioIdxVar + the case-0 `= 0` reset cite, and the
+  verbatim MAP_MESSAGES text (~J0(1.2)/~N/~E language, bytes verbatim);
+- charaStates[] (Event_CharaAnimCmdExecute SetState rows), spawns[] (Chara_Spawn/Chara_Load/
+  Chara_FsImageCalc; x/z/angle as the C-faithful Q12 ints — fixed_point.h:30 TO_FIXED truncation),
+  waits[] (Event_WaitTimer; seconds = the raw Q12 int), sfxCalls[] (every direct SD_Call site — the
+  DEDICATED emission choice, documented in the embed's law text, so msgs[] stays strictly the
+  message-gated sites).
+
+THE BIN LAWS (all proven this session):
+- data at (symbol VA - 0x800C9578) in sh1_assets/VIN/MAP*.BIN (the W120 overlay base; the same law reads
+  the MAP_MESSAGES pointer table AND the .rodata strings);
+- array LENGTH by precedence: in-source u16[] literal (map2_s01_2.c:171) > the USA sym's own size (the
+  regions differ: map4_s01's main array 0xA8/84 USA vs 0x52/41 JAP) > the JAP0/JAP1/JAP2 symbol-run gap
+  (the D_XXXXXXXX auto-names are the USA VAs; PROVEN map7_s01: D_800E14E8 -> D_800E1500 = +0x18 = 12
+  entries, the exact map7_s01.h:52-57 declaration order) > the first u16 outside [4096,4822] (the weakest
+  — it under-reads trailing 0/padding entries: map0_s01's array ends with a 0 entry, so the naive range
+  scan reads 43 where the truth is 44);
+- MAP_MSG(idx) is the identity for USA.
+
+THE NURSE1 CORRECTION (the honest discrepancy): AGENT_CONTEXT's "proven" 14-value note for D_800E14E8 is
+wrong twice — its positions 8-10 (4656,4657,4666) are a mis-transcription (the BIN and LISA.glb's own
+voices embed both read 4672,4673,4682), and its 14th/15th values (4665,4683) are the FIRST TWO ENTRIES OF
+THE NEXT ARRAY D_800E1500 (func_800D889C's in-game msg-15 array) — the naive plausible-scan over-read.
+The true NURSE1 array is the 12 entries 4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,4682,4671
+(pinned by the symbol-run gap + the header declaration order). The gate asserts the BIN's true bytes.
+
+THE EMBED: tools/glb_dms_embed.py merges the pinned extension into every authored room GLB's
+SH1X.cutscenes.<NAME>.driver — msgs[]/charaStates[]/spawns[]/waits[] (+ sfxCalls[], audioArrays{},
+msgTexts{}, gaps[], semanticsLaw) — rows[]/anims[]/mapAnm untouched, the BIN chunk byte-identical
+(md5-verified), idempotent (the second run is byte-identical), walk-gated (only
+/scenes[0]/extras/SH1X/cutscenes may diff).
+
+THE GATE: tools/tests/driver_semantics_test.py — 18 checks: (1) NURSE1's audioCmds re-derived from the BIN
+(0x17F70: the 12 + the adjacent 2 asserted, the mis-transcription called out); (2) the 12-entry law in
+driver_semantics.json (msgs[17,17,18,24,27] @ steps [4,6,9,10,12], the texts, the charaStates, the
+Q12(0.8)->3276 truncation law); (3) every driver with WithAudio sites carries the same count of msgs[]
+rows (an independent raw re-walk of the driver fns); (4) the frozen 44-row census; (5) the embed round-trip
+(BIN md5 pre/post, the pinned fields in the GLB, idempotence).
+
+THE E2E: /home/z/my-project/nurse1e2e/ERFBFC.glb regenerated (the original backed up as
+ERFBFC.glb.w114r2-orig.bak; 2278488 B -> 2291212 B, delta +12724 B): the NURSE1 driver block now carries
+msgs[17,17,18,24,27] + the 12-entry audioCmds + the Lisa monologue texts + charaStates (Harry 51/72/155,
+Lisa NPC0 5/17/18) + waits + sfxCalls; rows[]/anims[]/mapAnm untouched; the player boots it unchanged
+(the smoke run: the cutscene table loads GLB-first, XA 4664 fires at t=97).
+
+THE CENSUS (the 44-driver totals; docs/DRIVER_SEMANTICS_CENSUS.md carries the full table): 229
+WithAudio msg sites + 22 plain gates; 34 audioCmds arrays / 672 u16 entries; 66 SD_Call sites; 335
+charaStates; 82 spawns; 94 waits; 0 gaps. The 13 drivers with zero message sites (DRIVR, DWSTWY, ENDAA,
+ENDAB, ENDBA, ENDBB, KITCHEN1, LAST4, LOCKER, LOOKAR, NURSE2, OPEN, PARK) are the decomp's own truth
+(verified by the independent re-walk); OPEN's message/audio sites live in the follow-on map-event fns
+(map0_s00_2.c:409-1170), outside the table's driver corpus — documented in driver.gaps, not fabricated.
