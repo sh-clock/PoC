@@ -1,0 +1,38 @@
+W103-A step 1 — the dump-tick gate E2E (PARK on ER03FD, the silent-room class)
+==============================================================================
+Binary: PoC-w103-a @ 9bbb36a + the uncommitted src/sh1_audio.c fix (rebuilt,
+make -j2, 0 warnings). Files: park_er03fd_prefix.log / park_er03fd_postfix.log.gz.
+
+Command (both runs, from the worktree root):
+  FOGPOC_STEPTRACE=1 ./fog_poc --glb glbs_all/ER03FD.glb --input glbs_all \
+      --cutscene PARK --audio-dump <out.wav> --audio-seconds 200
+
+Class: ER03FD boots SILENT (audio: idle bed rows=0 voices=0 playable=0, no BGM
+song) and neither the boot GLB nor PARK's own embed arms a cutscene audio
+program (boot log: "[audio] NO cutscene program for input/anim/PARK.DMS —
+this GLB carries no SH1X.audio.cutscenes block") — yet the DMS player IS
+armed (PARK served from glbs_all/APU0002.glb/PARK, driver table 1 row,
+W122 semantics: 1 msgs / 9 charaStates / 3 sfxCalls), so sh1_main.c:6280
+registers the dump tick (cutsceneTick = dms.buf != NULL).
+
+PRE-FIX (stash of the fix, rebuilt):
+  [audio] nothing to dump (no playable bed AND no BGM song AND no cutscene program)
+  -> return 0 BEFORE the mix loop; g_dumpTick never invoked; NO wav written;
+     ZERO [steptrace] lines — the W122 walk never ticked once, no charaState,
+     no SD_Call, no END. (park_er03fd_prefix.log, 49 lines total, exit 0.)
+
+POST-FIX (the `&& !g_dumpTick` bypass):
+  8623 [steptrace] lines — the walk strides steps 0..9:
+    [cutscene] step 1/3/6: NPC0 (MonsterCybil) SetState 9/10+7/11 (print-only law)
+    [cutscene] step 3: SD_Call(16)      <- sfxCall row fires
+    [cutscene] step 3: SD_Call(19)      <- sfxCall row fires
+    [cutscene] msg 41 starts at step 7 (1 page(s), 0 line(s) left)
+    [cutscene] driver walk: the DEFAULT clause — the cutscene END (step 9)
+    [audio] dumped 8820000 frames (200.00 s) to ... (the cutscene timeline drove the rows)
+  The 3rd PARK sfxCall row (sfxId 19, step -1 — the default clause exit,
+  map6_s04_2.c:2397) is the walk's sem_end xa_stop, not a print: expected.
+  park_post.wav = 17,640,044 B (200.00 s, full write).
+
+Engine law (decomp): the game loop runs unconditionally — the driver walk
+rides the DMS timer whether or not the room sounds; silence renders as
+silence. The registered tick is the walk's only clock under --audio-dump.

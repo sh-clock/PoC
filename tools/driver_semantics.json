@@ -7936,6 +7936,15 @@
      "target": "PLAYER"
     },
     {
+     "cite": "src/maps/map0_s01/map0_s01_events.c:393 (MapEvent_CafeCutscene, case 41)",
+     "fn": "MapEvent_CafeCutscene",
+     "kind": "charaState",
+     "overlay": "MAP0_S01",
+     "state": 5,
+     "step": 41,
+     "target": "NPC0"
+    },
+    {
      "cite": "src/maps/map0_s01/map0_s01_events.c:401 (MapEvent_CafeCutscene, case 43)",
      "fn": "MapEvent_CafeCutscene",
      "kind": "charaState",
@@ -12425,6 +12434,24 @@
      "target": "PLAYER"
     },
     {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6859 (func_800E62CC, case 34)",
+     "fn": "func_800E62CC",
+     "kind": "charaState",
+     "overlay": "MAP7_S03",
+     "state": 26,
+     "step": 34,
+     "target": "NPC0"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6877 (func_800E62CC, case 36)",
+     "fn": "func_800E62CC",
+     "kind": "charaState",
+     "overlay": "MAP7_S03",
+     "state": 25,
+     "step": 36,
+     "target": "NPC0"
+    },
+    {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6910 (func_800E62CC, case 39)",
      "fn": "func_800E62CC",
      "kind": "charaState",
@@ -15255,6 +15282,15 @@
    },
    "charaStates": [
     {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:172 (func_800D0CF8, case 1)",
+     "fn": "func_800D0CF8",
+     "kind": "charaState",
+     "overlay": "MAP3_S00",
+     "state": 6,
+     "step": 1,
+     "target": "NPC0"
+    },
+    {
      "cite": "src/maps/map3_s00/map3_s00_2.c:214 (func_800D0CF8, case 6)",
      "fn": "func_800D0CF8",
      "kind": "charaState",
@@ -15297,6 +15333,15 @@
      "overlay": "MAP3_S00",
      "state": 5,
      "step": 15,
+     "target": "NPC0"
+    },
+    {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:310 (func_800D0CF8, case 21)",
+     "fn": "func_800D0CF8",
+     "kind": "charaState",
+     "overlay": "MAP3_S00",
+     "state": 9,
+     "step": 21,
      "target": "NPC0"
     },
     {
@@ -17214,6 +17259,15 @@
      "state": 51,
      "step": 1,
      "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map3_s04/map3_s04_2.c:324 (func_800D2668, case 4)",
+     "fn": "func_800D2668",
+     "kind": "charaState",
+     "overlay": "MAP3_S04",
+     "state": 6,
+     "step": 4,
+     "target": "NPC0"
     },
     {
      "cite": "src/maps/map3_s04/map3_s04_2.c:335 (func_800D2668, case 6)",
@@ -22966,6 +23020,24 @@
      "target": "PLAYER"
     },
     {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6859 (func_800E62CC, case 34)",
+     "fn": "func_800E62CC",
+     "kind": "charaState",
+     "overlay": "MAP7_S03",
+     "state": 26,
+     "step": 34,
+     "target": "NPC0"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6877 (func_800E62CC, case 36)",
+     "fn": "func_800E62CC",
+     "kind": "charaState",
+     "overlay": "MAP7_S03",
+     "state": 25,
+     "step": 36,
+     "target": "NPC0"
+    },
+    {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6910 (func_800E62CC, case 39)",
      "fn": "func_800E62CC",
      "kind": "charaState",
@@ -24748,6 +24820,15 @@
      "state": 155,
      "step": 15,
      "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:468 (func_800DA248, case 17)",
+     "fn": "func_800DA248",
+     "kind": "charaState",
+     "overlay": "MAP7_S02",
+     "state": 18,
+     "step": 17,
+     "target": "NPC0"
     }
    ],
    "crossfades": [
