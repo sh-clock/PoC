@@ -811,6 +811,39 @@ static int bed_rows_parse(const JValue *bed) {
                     int sr = jint(vj, "sampleRate", 0);
                     if (sr > 0) v->rate = sr;
                 }
+                /* W122: the volumeMin BASE-VOLUME term the emitted gain
+                 * omits.  The engine's caller-side volume is built BEFORE
+                 * the key-on: sd_call.c:427-428 targetVol = volumeSe(127,
+                 * Q7_CLAMPED(1.0f) — sd_call.c:284/:300) +
+                 * g_Vab_InfoTable[].volumeMin (the row's own emitted
+                 * field, ipd2gltf.py:3336), minus the reduction; the
+                 * key-on then passes Sd_SeVolumeGet(targetVol) (sd_call.c
+                 * :473-474) = Q7_MULT(targetVol, globalVolumeSe=127) —
+                 * sd_call.c:1175-1178, :315 — which enters SdUtKeyOnV's
+                 * (l_vol*voll)>>7 (smf_snd.c:1498).  The emitted `gain`
+                 * bakes ONLY the tone-side l_vol chain with voll assumed
+                 * full-scale 127 (ipd2gltf.py:3404-3407), so the base
+                 * term rides here: factor = ((base*127)>>7)/127.  The
+                 * payload carries the reduction (`volume`) and the base
+                 * (`volumeMin`) as SEPARATE factors — the split reproduces
+                 * the engine's ((127+vmin) - reduction, then *127>>7) to
+                 * <=1 LSB (OPEN's Sfx_Unk1361 vmin -20 vol 144: engine
+                 * voll 46, the split 106*0.435294 = 46.14).  Absent/zero
+                 * volumeMin (jint default 0) takes base 127 — factor
+                 * 126/127 (the engine's OWN voll for a full row is
+                 * Sd_SeVolumeGet(127) = 126; the emitted gain had assumed
+                 * 127, so even these rows trim 0.8% toward the engine);
+                 * a hostile vmin outside the q0_7 s8 field domain
+                 * (sd_call.h:258) clamps to it, and base < 0 clamps to
+                 * the engine's own >= 0 output law (sd_call.c:446-453).  */
+                {
+                    int vmin = jint(row, "volumeMin", 0);
+                    if (vmin < -128) vmin = -128;
+                    if (vmin > 127) vmin = 127;
+                    int base = 127 + vmin;
+                    if (base < 0) base = 0;
+                    v->gain *= (float)(((base * 127) >> 7) / 127.0);
+                }
                 /* W106: the row's own volume multiplier — the RESOLVED
                  * fraction the ripper emits (gen_cutscene_audio.py:205-
                  * 215): the direct Sd_SfxPlay family carries the
