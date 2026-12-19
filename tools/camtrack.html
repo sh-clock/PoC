@@ -10804,8 +10804,11 @@ function sh1xBgmFromExtras(aud) {
                     (e.ctrl === 0x63 && e.value === 0x14);
     const isEnd = e.loopMarker === 'end' ||
                   (e.ctrl === 0x63 && e.value === 0x1E);
+    /* the C's marker read is an ELSE-IF (sh1_bgm.c:860-867): an event
+     * matching the START test never contributes to loopEnd, even if it
+     * also carries the end marker / NRPN pair. */
     if (isStart && (loopStartT === null || e.time < loopStartT)) loopStartT = e.time;
-    if (isEnd && (loopEndT === null || e.time > loopEndT)) loopEndT = e.time;
+    else if (isEnd && (loopEndT === null || e.time > loopEndT)) loopEndT = e.time;
   }
   const haveLoop = loopStartT !== null && loopEndT !== null &&
                    loopEndT > loopStartT;
