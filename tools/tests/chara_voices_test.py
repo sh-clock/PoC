@@ -337,8 +337,13 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
             # 101 floor + 0.3s*10 = 3 rows -> the case-10 fire at 104;
             # events_util.c:88-95; the old 101.3 mis-read the wait as
             # 0.3 rows).
-            ("cutscene XA sfxId 4662 fires at t=104.0",
-             "THE VOICELINE fires at the engine's own cutscene time"),
+            ("[audio] cutscene XA row sfxId 4662 suppressed (the W122 "
+             "walk fires it",
+             "the W123 double-fire law: the walk is the SOLE authority — "
+             "the legacy events[] row suppressed"),
+            ("[audio] dialogue XA fires: sfxId 4662",
+             "THE VOICELINE fires via the walk (once — the sole fire, "
+             "not double-fired)"),
             ("chara voiceline registered from glbs_chara/BLISA.glb: "
              "sfxId 4662",
              "the voiceline payload registered from the chara GLB")):
@@ -362,9 +367,10 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
         os.rename(BLISA, off)
         rcB, logB = boot(wavB)
         ok(rcB == 0, "the no-BLISA control boot (rc=0)")
-        ok("fires at t=104.0" not in logB
-           and "no chara-GLB voice payload staged" in logB,
-           "the control boot's row is data-only (nothing fires)")
+        ok("dialogue XA fires: sfxId 4662" not in logB
+           and "dialogue XA sfxId 4662: no payload staged" in logB,
+           "the control boot's row is data-only (nothing fires — the "
+           "W123 walk form)")
         B = pcm_of(wavB)
         n = min(len(A), len(B))
         D = [a - b for a, b in zip(A[:n], B[:n])]
@@ -511,30 +517,34 @@ print("== 5. THE VOICELINE FIRING MATRIX (every DMS-bearing site fires) ==")
 # GLB's audio.cutscenes[NAME].events[] {kind:"xa"} row is the ripper's own
 # sweep of the same case block; the FIRE line is the PoC's runtime proof.
 # (cutscene, authored room, sfxId, the engine's own fire row, the dump
-# length that crosses it, the decomp cite)
+# length that crosses it, the decomp cite, walk-armed: True = the W122
+# walk owns the site (the fire + the suppressed legacy row); False =
+# the driver's rows[] is empty in that room's embed — the attach refuses
+# (the not-yet-extracted class, sh1_dms.c) and the LEGACY events[] row
+# is the only firing surface — the W123 walk-armed gate law)
 MATRIX = [
     ("CAFE",     "THR0006", 4108, 159.0, 161.0,
      "map0_s01_events.c:305 (MapEvent_CafeCutscene case 22; the W116 "
-     "at-skew 159.5 -> 159.0)"),
+     "at-skew 159.5 -> 159.0)", True),
     ("KITCHEN1", "ER00FE",   4731,  96.0,  97.0,
-     "map7_s02_2.c:1554 (func_800DD2D4 case 7)"),
+     "map7_s02_2.c:1554 (func_800DD2D4 case 7)", False),
     ("NURSE1",   "ERFBFC",   4664,  97.0,  98.0,
-     "map7_s01_2.c:326 (func_800D725C case 15) + map7_s02_2.c:460"),
+     "map7_s01_2.c:326 (func_800D725C case 15) + map7_s02_2.c:460", True),
     ("NURSE2",   "ER04FD",   4662, 104.0, 105.0,
-     "map7_s01_2.c:484 (func_800D7A60 case 10) + map7_s02_2.c:619"),
+     "map7_s01_2.c:484 (func_800D7A60 case 10) + map7_s02_2.c:619", True),
     ("LAST12",   "ER03FD",   4696, 207.0, 209.0,
-     "map7_s03_3.c:5968 (func_800E4714 case 16)"),
+     "map7_s03_3.c:5968 (func_800E4714 case 16)", True),
     ("LAST3",    "ER03FD",   4702, 313.0, 315.0,
      "map7_s03_3.c:6314 (func_800E514C case 30; the W116 at-skew "
-     "281 -> 313 — the timer rows advance past the fire row)"),
+     "281 -> 313 — the timer rows advance past the fire row)", True),
     ("LAST4",    "ER03FD",   4692,  24.0,  30.0,
      "map7_s03_3.c:6647 (func_800E62CC case 3; the W116 at-skew "
-     "25 -> 24)"),
+     "25 -> 24)", True),
     ("LAST5",    "ER03FD",   4698,  69.0,  71.0,
-     "map7_s03_3.c:7104 (func_800E7380, the ENDC scene head)"),
+     "map7_s03_3.c:7104 (func_800E7380, the ENDC scene head)", True),
     ("ENDAA",    "ER02FC",   4708,  68.0,  70.0,
      "map7_s03_3.c:7330 (func_800E787C case 6; the W116 at-skew "
-     "69 -> 68)"),
+     "69 -> 68)", True),
 ]
 
 
@@ -549,17 +559,30 @@ def boot_cs(room, cut, secs, wav):
 
 with tempfile.TemporaryDirectory(prefix="w114m_") as tmp:
     cafe_log = None
-    for cut, room, sfx, at, secs, cite in MATRIX:
+    for cut, room, sfx, at, secs, cite, walk in MATRIX:
         wav = os.path.join(tmp, f"{cut}_{sfx}.wav")
         rc, log = boot_cs(room, cut, secs, wav)
         if cut == "CAFE":
             cafe_log = log
         ok(rc == 0, f"{cut}: the boot (rc=0)")
-        want = f"[audio] cutscene XA sfxId {sfx} fires at t={at}"
-        ok(want in log,
-           f"{cut}: sfxId {sfx} fires at the engine's own row "
-           f"t={at} ({cite})",
-           "" if want in log else f"missing: {want!r}")
+        want_fire = f"[audio] dialogue XA fires: sfxId {sfx}"
+        want_sup = f"[audio] cutscene XA row sfxId {sfx} suppressed"
+        want_leg = f"[audio] cutscene XA sfxId {sfx} fires at t={at}"
+        if walk:
+            ok(want_fire in log and want_sup in log,
+               f"{cut}: sfxId {sfx} fires ONCE via the W122 walk (the "
+               f"engine's own site {cite}; the legacy events[] row "
+               f"suppressed — the W123 double-fire law)",
+               "" if (want_fire in log and want_sup in log) else
+               f"missing: {want_fire!r} / {want_sup!r}")
+        else:
+            ok(want_leg in log and "suppressed" not in log,
+               f"{cut}: sfxId {sfx} fires via the LEGACY events[] row "
+               f"(the driver's rows[] is empty in this room's embed — "
+               f"the attach refuses, the walk stands down, the row is "
+               f"the ONLY surface — {cite})",
+               "" if (want_leg in log and "suppressed" not in log) else
+               f"missing: {want_leg!r}")
     # LAST4's second row — the 4753 site (func_800E62CC case 36,
     # map7_s03_3.c:6878): the payload BINDS (the corpus scan resolves
     # EndingCybil's line) but the fire row 976 lies past the PoC's LAST4
