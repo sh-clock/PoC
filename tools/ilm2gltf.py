@@ -298,6 +298,35 @@ def decode_voice_line(line, xa_root=XA_RIP_ROOT):
     pcm, frames, rate, payload, nsec, stereo = rip.decode_stream(
         row["field_8_24_file"], row["field_4_24_chan"],
         sector_start=row["sector"], audio_length=row["audioLength"])
+    # W124-B4: the RAW-XA-ONLY form for the b4-corpus rows — the owner's
+    # law ("as close to the original PS1 format as possible"): the payload
+    # carries ONLY the byte-exact XA-ADPCM sound-group bytes (the 4:1
+    # compressed disc form); the PLAYER decodes via the SwanStation cd_xa
+    # law (sh1_audio.c's xa lazy decode).  The wav/wav44 duplication of
+    # the full 595-line corpus would add ~1 GB of base64 to the GLBs; the
+    # raw form is 228 MB total across the speaker GLBs.
+    if line.get("source") == "b4-corpus":
+        out.update({
+            "payload": {
+                "xaBytes": _b64(payload),
+                "xaBytesSize": len(payload),
+                "sectors": nsec,
+                "form": "raw-xa-only",
+                "decodeLaw": ("tools/xa_adpcm.py — SwanStation cd_xa.cpp:10-65 "
+                              "DecodeXA_ADPCMChunk (filter tables :7-8, the "
+                              "trunc-/64 predictor :55), DecodeADPCMSector "
+                              ":83-106, the stream filter law cdrom.cpp:2260-"
+                              "2283; the raw payload = the 18x128B sound groups "
+                              "per sector (+24), re-decodable with the same law "
+                              "— the PLAYER's lazy XA decode (sh1_audio.c) "
+                              "consumes this form"),
+                "xaBytesLaw": ("raw XA-ADPCM sound-group bytes, base64 — the "
+                               "byte-exact game payload (the vagBytes twin "
+                               "law); one sector = 2304 B = 2016 stereo frames "
+                               "at 37800 Hz"),
+            },
+        })
+        return out
     from xa_adpcm import wav_bytes, resample_44100
     wav = wav_bytes(pcm, rate, 2 if stereo else 1)
     # THE PLAYER FORM — SwanStation's own XA output stage (cdrom.cpp:2192-
