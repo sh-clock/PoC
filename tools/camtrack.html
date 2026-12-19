@@ -10804,11 +10804,22 @@ function sh1xBgmFromExtras(aud) {
                     (e.ctrl === 0x63 && e.value === 0x14);
     const isEnd = e.loopMarker === 'end' ||
                   (e.ctrl === 0x63 && e.value === 0x1E);
-    /* the C's marker read is an ELSE-IF (sh1_bgm.c:860-867): an event
-     * matching the START test never contributes to loopEnd, even if it
-     * also carries the end marker / NRPN pair. */
-    if (isStart && (loopStartT === null || e.time < loopStartT)) loopStartT = e.time;
-    else if (isEnd && (loopEndT === null || e.time > loopEndT)) loopEndT = e.time;
+    /* the C's marker read is an ELSE-IF AT THE MARKER LEVEL
+     * (sh1_bgm.c:860-867, decomp smf_mid.c:440-486): an event matching
+     * the START test never contributes to loopEnd even when its
+     * min-update fails — the min/max update belongs INSIDE the branch,
+     * not in the branch condition. (W103-E follow-up: the merged
+     * 4be9190/PR#506 form attached the else-if to the combined
+     * isStart && min-update condition — a START-matching event whose
+     * time fails the min test then fell through to the END half:
+     * [start@1, end-marker + ctrl 0x63/0x14@5] wrapped forever where
+     * the C plays once; the 0x14-pair@9/0x1E-pair@5 case read loopEnd 9
+     * vs the C's 5. Node-verified on this block.) */
+    if (isStart) {
+      if (loopStartT === null || e.time < loopStartT) loopStartT = e.time;
+    } else if (isEnd) {
+      if (loopEndT === null || e.time > loopEndT) loopEndT = e.time;
+    }
   }
   /* the C requires loopStart >= 0.0 (sh1_bgm.c:1018): a negative start
    * marker time is the no-loop sentinel, not a loop point. */
@@ -17074,10 +17085,17 @@ const GLINT_FRAG = `
     vec4 texel = texture2D(map, vGuv);
     if (texel.a < 0.5) discard;
     /* the tpage-45 ABR-1 ADDITIVE output: F5 = (T5 * P8) >> 7 (the
-       (128,128,128)-less prim colors are the sin terms themselves)   */
+       (128,128,128)-less prim colors are the sin terms themselves).
+       W103-E: the emit is the repl5 form (v<<3)|(v>>2) = v*8+floor(v/4)
+       — the C twin's glint composite (sh1_tvnoise.c:1325-1331:
+       rr5 = (p[0]>>3)+Fr clamp 31; p[0] = (rr5<<3)|(rr5>>2)) and the
+       file's own v43 CT-2#9 law (POST_FRAG's repl5, fog_poc.c:7410 —
+       the sibling CONE_FRAG below already emits repl5). NOT
+       round(v*255/31), which is off by 1 for v = 3, 7, 24, 28 —
+       the same additive-fill divergence WATER_FRAG's W122 fix carries. */
     vec3 t5 = floor(texel.rgb * (255.0 / 8.0));
     vec3 f5 = min(vec3(31.0), floor(t5 * uPrim / 128.0));
-    gl_FragColor = vec4(floor(f5 * 255.0 / 31.0 + 0.5) / 255.0, 1.0);
+    gl_FragColor = vec4(vec3(f5 * 8.0 + floor(f5 / 4.0)) / 255.0, 1.0);
   }`;
 const CONE_VERT = `
   attribute vec3 aCol;
