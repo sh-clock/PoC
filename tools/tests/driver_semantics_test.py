@@ -153,13 +153,28 @@ def read_u16s(path, va, count):
 
 
 def find_room_glb():
+    """the E2E corpus ERFBFC.glb — the W114-R2 embedded pipeline artifact.
+    A candidate WITHOUT the SH1X.cutscenes embed (a bare room-GLB rip)
+    is NOT the E2E corpus: probe it, else check 5's strip harness would
+    KeyError on the missing block (a freshly ripped-but-unembedded
+    glbs_all/ERFBFC.glb crashed the test before this guard)."""
     for p in (os.path.join(REPO, "out", "glbs_all", "ERFBFC.glb"),
               os.path.join(REPO, "glbs_all", "ERFBFC.glb"),
               os.path.join(os.environ.get("NURSE1E2E", ""),
                            "ERFBFC.glb"),
               "/home/z/my-project/nurse1e2e/ERFBFC.glb"):
-        if p and os.path.isfile(p):
-            return p
+        if not (p and os.path.isfile(p)):
+            continue
+        try:
+            d = open(p, "rb").read()
+            clen, ctype = struct.unpack_from("<II", d, 12)
+            sh = (json.loads(d[20:20 + clen]).get("scenes")
+                  or [{}])[0].get("extras", {}).get("SH1X", {})
+            if not isinstance(sh.get("cutscenes"), dict):
+                continue      # a rip without the DMS embed — not the corpus
+        except (struct.error, ValueError, OSError):
+            continue
+        return p
     return None
 
 
