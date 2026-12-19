@@ -831,7 +831,7 @@ typedef struct Sh1DmsPlayer {
     unsigned char   semEntered[SH1_DMS_SEM_STEPS];
     int             semMsgIdx;
     int             semAudioIdx;
-    double          semWaitAcc, semFadeAcc, semCrossAcc;
+    double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
 } Sh1DmsPlayer;
 
 /* the singleton --cutscene player (sh1_main.c boots it; the LiveApp copies
@@ -876,7 +876,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     memset(p->semEntered, 0, sizeof(p->semEntered));
     p->semMsgIdx = -1;
     p->semAudioIdx = 0;
-    p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
+    p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
     sh1_mapmsg_clear();
     p->rateQ12 = (int32_t)(rate * (double)(1 << DMS_Q12_SHIFT));
     if (p->rateQ12 < 1) p->rateQ12 = 1;    /* 0 would freeze the cutscene */
@@ -1917,7 +1917,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 sh1_audio_dialogue_xa_stop();
                 p->semMsgIdx = -1;
                 p->semStep = step + 1;
-                p->semWaitAcc = p->semFadeAcc = 0.0;
+                p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
                 continue;
             }
             /* the message still displaying: the step HOLDS (the case's
@@ -1942,9 +1942,32 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     if (t->clamp) p->timerQ12 = t->capQ12;
                     if (t->autoAdv) {
                         p->semStep = step + 1;
-                        p->semWaitAcc = p->semFadeAcc = 0.0;
+                        p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
                         continue;
                     }
+                }
+            }
+        }
+        /* (b2) the CAPPED-NON-AUTO TIMER fallback — the engine's own
+         * await-anim gates (Event_CharaAnimPlayToEnd — events_util.c:
+         * 110-128: the step advances when the chara's anim playback
+         * reaches End; LAST3's case 10/13 form: PlayToEnd + a non-auto
+         * timer row): the extraction does not yet carry the await-anim
+         * rows (the W123 follow-up). When the ONLY gate at the step is a
+         * non-auto timer row that has CAPPED (timer == cap, held) and no
+         * message/wait/fade can still fire, advance after the nominal
+         * hold — the walk never stalls. */
+        if (t && !t->autoAdv && p->timerQ12 >= t->capQ12) {
+            int otherGate = 0;
+            if (sem_msg_at(p, step) || sem_wait_at(p, step) ||
+                sem_fade_at(p, step))
+                otherGate = 1;
+            if (!otherGate) {
+                p->semHoldAcc += dt;
+                if (p->semHoldAcc >= 1.0) {
+                    p->semHoldAcc = 0.0;
+                    p->semStep = step + 1;
+                    continue;
                 }
             }
         }
@@ -1956,7 +1979,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             p->semWaitAcc += dt;
             if (p->semWaitAcc > w->seconds) {
                 p->semStep = step + 1;
-                p->semWaitAcc = 0.0; p->semFadeAcc = 0.0;
+                p->semWaitAcc = 0.0; p->semFadeAcc = p->semHoldAcc = 0.0;
                 continue;
             }
         }
@@ -1969,7 +1992,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             p->semFadeAcc += dt;
             if (p->semFadeAcc >= f->timestepF) {
                 p->semStep = step + 1;
-                p->semWaitAcc = 0.0; p->semFadeAcc = 0.0;
+                p->semWaitAcc = 0.0; p->semFadeAcc = p->semHoldAcc = 0.0;
                 continue;
             }
         }
@@ -1980,11 +2003,47 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             p->semCrossAcc += dt;
             if (p->semCrossAcc >= 1.0) {
                 p->semStep = step + 1;
-                p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
+                p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
                 continue;
             }
         }
-        /* (f) no gate completed this tick — the step HOLDS (the engine's
+        /* (f) the ROWLESS step — no gate of any extracted kind: the
+         * engine's own bespoke condition (CAFE's case 12 `if (timer ==
+         * Q12(48.0f) && D_800DE251 == 2) StateStepSet(0, 13)` — a
+         * conditional jump on an UN-EXTRACTED flag) advances it; the
+         * extraction carries no row for it (the W123 follow-up: the
+         * conditional-set + the shared-body row attribution — the CAFE
+         * 11/12/13 shared timer row currently attributes to 13 only).
+         * The documented fallback: a nominal 1.0 s hold then the
+         * advance — the walk never stalls (the old form held forever:
+         * CAFE/LAST3's rowsless steps froze the timeline and the XA
+         * rows past them never fired). */
+        {
+            int anyRow = 0;
+            for (int i = 0; i < p->semMsgsN && !anyRow; i++)
+                if (p->semMsgs[i].step == step) anyRow = 1;
+            for (int i = 0; i < p->semTimersN && !anyRow; i++)
+                if (p->semTimers[i].step == step) anyRow = 1;
+            for (int i = 0; i < p->semWaitsN && !anyRow; i++)
+                if (p->semWaits[i].step == step) anyRow = 1;
+            for (int i = 0; i < p->semFadesN && !anyRow; i++)
+                if (p->semFades[i].step == step) anyRow = 1;
+            for (int i = 0; i < p->semStatesN && !anyRow; i++)
+                if (p->semStates[i].step == step) anyRow = 1;
+            for (int i = 0; i < p->semSpawnsN && !anyRow; i++)
+                if (p->semSpawns[i].step == step) anyRow = 1;
+            for (int i = 0; i < p->semSfxN && !anyRow; i++)
+                if (p->semSfx[i].step == step) anyRow = 1;
+            if (!anyRow && !sem_in_list(p->semCross, p->semCrossN, step)) {
+                p->semHoldAcc += dt;
+                if (p->semHoldAcc >= 1.0) {
+                    p->semHoldAcc = 0.0;
+                    p->semStep = step + 1;
+                    continue;
+                }
+            }
+        }
+        /* no gate completed this tick — the step HOLDS (the engine's
          * steady state: the case runs its per-tick effects)            */
         return;
     }
