@@ -337,8 +337,13 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
             # 101 floor + 0.3s*10 = 3 rows -> the case-10 fire at 104;
             # events_util.c:88-95; the old 101.3 mis-read the wait as
             # 0.3 rows).
-            ("cutscene XA sfxId 4662 fires at t=104.0",
-             "THE VOICELINE fires at the engine's own cutscene time"),
+            ("[audio] cutscene XA row sfxId 4662 suppressed (the W122 "
+             "walk fires it",
+             "the W123 double-fire law: the walk is the SOLE authority — "
+             "the legacy events[] row suppressed"),
+            ("[audio] dialogue XA fires: sfxId 4662",
+             "THE VOICELINE fires via the walk (once — the sole fire, "
+             "not double-fired)"),
             ("chara voiceline registered from glbs_chara/BLISA.glb: "
              "sfxId 4662",
              "the voiceline payload registered from the chara GLB")):
@@ -362,9 +367,10 @@ with tempfile.TemporaryDirectory(prefix="w110_") as tmp:
         os.rename(BLISA, off)
         rcB, logB = boot(wavB)
         ok(rcB == 0, "the no-BLISA control boot (rc=0)")
-        ok("fires at t=104.0" not in logB
-           and "no chara-GLB voice payload staged" in logB,
-           "the control boot's row is data-only (nothing fires)")
+        ok("dialogue XA fires: sfxId 4662" not in logB
+           and "dialogue XA sfxId 4662: no payload staged" in logB,
+           "the control boot's row is data-only (nothing fires — the "
+           "W123 walk form)")
         B = pcm_of(wavB)
         n = min(len(A), len(B))
         D = [a - b for a, b in zip(A[:n], B[:n])]
@@ -555,11 +561,14 @@ with tempfile.TemporaryDirectory(prefix="w114m_") as tmp:
         if cut == "CAFE":
             cafe_log = log
         ok(rc == 0, f"{cut}: the boot (rc=0)")
-        want = f"[audio] cutscene XA sfxId {sfx} fires at t={at}"
-        ok(want in log,
-           f"{cut}: sfxId {sfx} fires at the engine's own row "
-           f"t={at} ({cite})",
-           "" if want in log else f"missing: {want!r}")
+        want_fire = f"[audio] dialogue XA fires: sfxId {sfx}"
+        want_sup = f"[audio] cutscene XA row sfxId {sfx} suppressed"
+        ok(want_fire in log and want_sup in log,
+           f"{cut}: sfxId {sfx} fires ONCE via the W122 walk (the "
+           f"engine's own site {cite}; the legacy events[] row "
+           f"suppressed — the W123 double-fire law)",
+           "" if (want_fire in log and want_sup in log) else
+           f"missing: {want_fire!r} / {want_sup!r}")
     # LAST4's second row — the 4753 site (func_800E62CC case 36,
     # map7_s03_3.c:6878): the payload BINDS (the corpus scan resolves
     # EndingCybil's line) but the fire row 976 lies past the PoC's LAST4
