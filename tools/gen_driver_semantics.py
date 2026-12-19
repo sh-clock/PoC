@@ -108,6 +108,27 @@ CALL_PATTERNS = {
     "wait": re.compile(
         r"Event_WaitTimer\(\s*([^,]+?),\s*(\w+)\s*\)"),
     "sd": re.compile(r"\bSD_Call\(\s*([A-Za-z_]\w*|\d+)\s*\)"),
+    # W122-A4: the timer/step/fade/crossfade gates the PLAYER walk needs —
+    # every Event_CutsceneTimerAdvance call with its OWN verbatim bools
+    # (events_util.h:31-43: clampToEnd, autoAdvance), the immediate
+    # SysWork_StateStepIncrement(0) fall-through markers, the
+    # Event_ScreenFadeCmd gates (events_util.c:215-291 — the Wait
+    # branch advances the MAIN step when incSubStep=FALSE,
+    # Event_SysStateStepIncrement :55-64) and the Bgm_CrossfadeToTrack
+    # gates (bgm_utils.c:24-58 — the sub-machine's case 3 advances the
+    # MAIN step).
+    "timer": re.compile(
+        r"Event_CutsceneTimerAdvance\(\s*&?\w+\s*,\s*([^,]+),\s*([^,]+),\s*"
+        r"([^,]+),\s*(\w+)\s*,\s*(\w+)\s*\)"),
+    "inc": re.compile(r"\bSysWork_StateStepIncrement\(\s*0\s*\)"),
+    "fade": re.compile(
+        r"Event_ScreenFadeCmd\(\s*([\w]+)\s*,\s*(\w+)\s*,\s*([^,]*),\s*([^,]*),\s*"
+        r"(\w+)\s*\)"),
+    "crossfade": re.compile(r"\bBgm_CrossfadeToTrack\(\s*([\w]+)\s*\)"),
+    # W122-A4: the END marker — SysWork_StateStepReset() sets
+    # sysStateSteps[0] = NO_VALUE (game.h:506-514) so the next tick
+    # runs the switch's DEFAULT clause (the cutscene exit).
+    "stepReset": re.compile(r"\bSysWork_StateStepReset\(\s*\)"),
 }
 
 CASE_LABEL = re.compile(r"(?:case\s+([-\w]+)|default)\s*:")
@@ -671,6 +692,63 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum):
             rows.append({"kind": "sfxCall", "step": step, "sfxId": sfx,
                          "sfxEnum": enum, "cite": cite, "fn": fn})
             continue
+        # W122-A4: the timer row — Event_CutsceneTimerAdvance(&timer,
+        # rate, from, cap, clampToEnd, autoAdvance) with the verbatim
+        # bools (Event_CutsceneTimerAdvance.h:17-43). rate/from/cap are
+        # Q12 literals; the bools are the C literals.
+        m = CALL_PATTERNS["timer"].search(line)
+        if m:
+            v1, q1, r1 = parse_lit(m.group(1))
+            v2, q2, r2 = parse_lit(m.group(2))
+            v3, q3, r3 = parse_lit(m.group(3))
+            rows.append({"kind": "timer", "step": step,
+                         "rateQ12": q1 if q1 is not None else r1,
+                         "rateF": v1,
+                         "fromQ12": q2 if q2 is not None else r2,
+                         "fromF": v2,
+                         "capQ12": q3 if q3 is not None else r3,
+                         "capF": v3,
+                         "clampToEnd": m.group(4) == "true",
+                         "autoAdvance": m.group(5) == "true",
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["inc"].search(line)
+        if m and case is not None:
+            # the immediate fall-through marker (SysWork_StateStep_
+            # Increment(0) — the case ends with the increment and the
+            # switch falls into the next case within the same tick).
+            rows.append({"kind": "stepInc", "step": step,
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["fade"].search(line)
+        if m:
+            v4, q4, r4 = parse_lit(m.group(4))
+            try:
+                ftype = int(m.group(3).strip(), 0)
+            except ValueError:
+                ftype = None
+            rows.append({"kind": "fade", "step": step,
+                         "cmd": m.group(1),
+                         "fadeOut": m.group(2) == "true",
+                         "fadeType": ftype,
+                         "fadeTimestepQ12": q4 if q4 is not None else r4,
+                         "fadeTimestepF": v4,
+                         "incSubStep": m.group(5) == "true",
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["crossfade"].search(line)
+        if m:
+            # the BGM crossfade gate — the sub-machine advances the MAIN
+            # step at its case-3 (bgm_utils.c:49-57); the practical
+            # duration is the crossfade fade itself.
+            rows.append({"kind": "crossfade", "step": step,
+                         "bgm": m.group(1), "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["stepReset"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "stepReset", "step": step,
+                         "cite": cite, "fn": fn})
+            continue
         # the audioIdx reset (the driver's `VAR = 0;` write — the audio
         # walk starts at 0 for each cutscene, e.g. map7_s01_2.c:233)
         m = re.match(r"^(\w+)\s*=\s*0\s*;\s*$", line)
@@ -764,7 +842,8 @@ def main():
                                drivers[base]["fns"]],
                  "msgs": [], "sfxCalls": [], "charaStates": [],
                  "spawns": [], "waits": [], "arrays": {}, "texts": {},
-                 "gaps": []}
+                 "timerSteps": [], "stepInc": [], "fades": [],
+                 "crossfades": [], "stepReset": [], "gaps": []}
         for okey, fname, fn in drivers[base]["fns"]:
             ov = overlays[okey]
             rows, resets, err = sweep_driver(
@@ -813,7 +892,21 @@ def main():
                     entry["spawns"].append(r)
                 elif k == "wait":
                     entry["waits"].append(r)
-        # message texts for the referenced indices (per overlay)
+                elif k == "timer":
+                    entry["timerSteps"].append(r)
+                elif k == "stepInc":
+                    entry["stepInc"].append(r)
+                elif k == "fade":
+                    entry["fades"].append(r)
+                elif k == "crossfade":
+                    entry["crossfades"].append(r)
+                elif k == "stepReset":
+                    entry["stepReset"].append(r)
+        # message texts for the referenced indices (per overlay) + the
+        # FULL page lists (the message = consecutive strings until the
+        # ~E page; map_msg.c's g_MapMsg_CurrentIdx++ walk, text_draw.h's
+        # MAP_MSG_CODE_END 'E' law) — the pages fire one audioCmd each
+        # (Event_DisplayMapMsgWithAudio's Finish return per page).
         need = {}
         for r in entry["msgs"]:
             if r.get("msgIdx") is not None:
@@ -838,6 +931,34 @@ def main():
                                           % (okey, i))
                     continue
                 entry["texts"]["%s|%d" % (okey, i)] = s
+        # the pages[] per msg row: walk from msgIdx until the ~E page
+        # (inclusive; a missing ~E caps at 8 pages — the honest bound,
+        # a gap is recorded)
+        for r in entry["msgs"]:
+            r["pages"] = []
+            i = r.get("msgIdx")
+            ov = overlays.get(r["overlay"])
+            if i is None or ov is None:
+                continue
+            mm = map_messages(ov)
+            if mm is None:
+                continue
+            _, ptrs, _ = mm
+            n = 0
+            while i is not None and 0 <= i < len(ptrs) and n < 8:
+                s = cstring(ov, ptrs[i])
+                if s is None:
+                    break
+                r["pages"].append(s)
+                n += 1
+                if "~E" in s:
+                    break
+                i += 1
+            if n >= 8 and r["pages"] and "~E" not in r["pages"][-1]:
+                entry["gaps"].append(
+                    "%s: msgIdx %d page run hit the 8-page bound with no "
+                    "~E (the walk stopped early)" % (r["overlay"],
+                                                        r.get("msgIdx")))
         sem[base] = entry
         census.append({
             "dms": base, "overlays": entry["overlays"],
@@ -850,6 +971,11 @@ def main():
             "charaStates": len(entry["charaStates"]),
             "spawns": len(entry["spawns"]),
             "waits": len(entry["waits"]),
+            "timerSteps": len(entry["timerSteps"]),
+            "stepInc": len(entry["stepInc"]),
+            "fades": len(entry["fades"]),
+            "crossfades": len(entry["crossfades"]),
+            "stepReset": len(entry["stepReset"]),
             "gaps": len(entry["gaps"]),
         })
     doc = {
@@ -883,11 +1009,14 @@ def main():
     tot = lambda k: sum(c[k] for c in census)
     print("gen_driver_semantics.py: %d DMS files, %d driver fns: "
           "%d msg sites, %d audio arrays (%d cmds), %d sfxCalls, "
-          "%d charaStates, %d spawns, %d waits, %d gaps -> %s"
+          "%d charaStates, %d spawns, %d waits, %d timerSteps, "
+          "%d stepInc, %d fades, %d crossfades, %d gaps -> %s"
           % (len(sem), doc["counts"]["driverFns"], tot("msgs"),
              sum(c["audioArrays"] for c in census),
              tot("audioCmdsUnique"), tot("sfxCalls"), tot("charaStates"),
-             tot("spawns"), tot("waits"), tot("gaps"), args.out))
+             tot("spawns"), tot("waits"), tot("timerSteps"),
+             tot("stepInc"), tot("fades"), tot("crossfades"),
+             tot("gaps"), args.out))
     return 0 if not errors else 1
 
 

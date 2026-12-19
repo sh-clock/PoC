@@ -407,6 +407,14 @@ def semantics_fields(name, sem):
             "%s|%s" % (m["overlay"], m.get("msgIdx")))
         if text is not None and not isinstance(text, dict):
             row["text"] = text
+        # W122-A4: the FULL page list — the message's consecutive
+        # strings until the ~E page (map_msg.c's g_MapMsg_CurrentIdx++
+        # walk; ONE audioCmd fires per page Finish — the monologue law)
+        pages = m.get("pages") or []
+        if pages:
+            row["pages"] = list(pages)
+            if pages and "~E" not in pages[-1] and len(pages) >= 8:
+                row["pagesTruncated"] = True
         msgs.append(row)
     fields = {
         "msgs": msgs,
@@ -422,6 +430,28 @@ def semantics_fields(name, sem):
                    "fn": w["fn"], "overlay": w["overlay"]}
                   for w in entry.get("waits", [])],
         "sfxCalls": [dict(s) for s in entry.get("sfxCalls", [])],
+        # W122-A4: the player-walk gate fields — the timer rows with the
+        # VERBATIM bools, the immediate fall-through markers, the fade /
+        # crossfade gates and the END (stepReset) markers.
+        "timerSteps": [{"step": t["step"], "fromQ12": t["fromQ12"],
+                         "rateQ12": t["rateQ12"], "capQ12": t["capQ12"],
+                         "clampToEnd": t.get("clampToEnd"),
+                         "autoAdvance": t.get("autoAdvance"),
+                         "cite": t["cite"], "fn": t["fn"],
+                         "overlay": t["overlay"]}
+                        for t in entry.get("timerSteps", [])],
+        "stepInc": [s["step"] for s in entry.get("stepInc", [])],
+        "fades": [{"step": f["step"], "cmd": f.get("cmd"),
+                   "fadeOut": f.get("fadeOut"),
+                   "fadeType": f.get("fadeType"),
+                   "fadeTimestepQ12": f.get("fadeTimestepQ12"),
+                   "fadeTimestepF": f.get("fadeTimestepF"),
+                   "incSubStep": f.get("incSubStep"),
+                   "cite": f["cite"], "fn": f["fn"],
+                   "overlay": f["overlay"]}
+                  for f in entry.get("fades", [])],
+        "crossfades": [c["step"] for c in entry.get("crossfades", [])],
+        "stepReset": [s["step"] for s in entry.get("stepReset", [])],
         "audioArrays": {k: dict(v) for k, v in
                         entry.get("arrays", {}).items()},
         "msgTexts": {k: (v if isinstance(v, str) else dict(v))
