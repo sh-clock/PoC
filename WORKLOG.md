@@ -13200,6 +13200,96 @@ FAILs byte-identical on pristine main with the same local glbs_all (the local GL
 a different wave's asset refresh, untouched by this branch); camtrack_dms_audit.mjs blocked (playwright not
 installed in this env — pre-existing).
 
+## SESSION W120 RECORD (2026-12-18) — THE SECONDARY-AUDITOR HOSTILE WAVE: THE TWIN-SYNC CLOSURE + 4 CHUNK AUDITS (camtrack remains / PoC / wallpaper)
+
+THE MANDATE: the owner's standing directive — the bug-tester/stress-tester/accuracy-auditor role, one PR per
+issue, no false positives, no new features, cite the decomp verbatim, sequential chunks in a RANDOMIZED
+order (fresh seed each session). The W120 order drew: wallpaper/Sh1Camdat.java -> sh1_drool.c -> sh1_json.c
+-> sh1_acid.c -> sh1_glyph.c -> sh1_hud.c -> ... (the full 50-chunk shuffle preserved in the session log).
+
+THE TWIN-SYNC AUDIT (the wave's opener — the full byte-diff of every shared TU, PoC main vs the wallpaper
+cpp): the wallpaper was behind PoC HEAD on 11 law families (all verified TRUE by a dedicated verification
+agent against the decomp + the PoC PRs, then byte-grafted one law per PR):
+  #124 vc_div_fast verbatim DIV_FAST (#466 — the 8 rows + the shift-0 identity default);
+  #125 fx_div_fast's default identity (the #466 repo-wide completion);
+  #126 the bgm voices array OOM gate (#467 — free+return 0, the reject-not-crash law);
+  #127 the camdat tracks calloc OOM gate (#468);
+  #128 the raw '\n' budget draw-pass law (#474);
+  #129/#130/#131 the worldobj trigger trio (#473 RAW SQUARE / #472 summed FP_FROM + u32 temp / #471 the
+  raw-product extents — the P1 trigger class that was DEAD on the twin);
+  #132 the boot-time player map-ANM load (GameFs_PlayerMapAnimLoad, player_control.c:8290-8304);
+  #133 the map-ANM partial-overwrite law (the FS_BUFFER_4 overlay composite — the owner's reported
+  "wrong animations" class);
+  #134 the NURSE1 driver wiring (the LISA table + the dms tables + the dr_tab rows);
+  #136 the water-segment len zero-clamp (#475 — merged mid-wave, caught by the re-diff at the worklog step).
+  After the train, the wallpaper cpp = PoC main + the documented Android adaptations only (the residual
+  hunks classified: the Java-bridge getters, the __ANDROID__ seams, the ANativeWindow backend). NOT carried
+  (still-open-PR class): nothing remained at wave end. The stale wallpaper PR #122 (w119/audio-vab-law-carry)
+  predates main's own dd2cbf4 carry — flagged for the primary's close.
+
+CHUNK 1 — wallpaper/Sh1Camdat.java (#135): the track-level reads lacked the isfinite-as-absent gate (a
+hostile "weatherTarget": 1e999 resolved preset 0 instead of the -1 inherit; the C's gate is sh1_camdat.c:
+317-319, the editor twin's isFinite) + optString COERCED numeric id/name (the C's jstr is JV_STR-only).
+Both fixed with strictClampFinite/strictString, harness-proven RED (5 failures: id "5"/name "123"/0/0/0)
+-> GREEN (ALL PASS) on Temurin-21 + the org.json jar, the env-level non-finite->0 parity regression-checked
+(the C has NO isfinite there — a gate would CREATE a divergence). WJ3-1 re-derived at HEAD: FIXED by the
+v46/W5-2 drop rules. Filed for the service chunk: Sh1WallpaperService's parallel lenient raw-tracks parser
+(the same misalignment class).
+
+CHUNK 2 — PoC/sh1_drool.c (#480/#481): TWO P1s + one P3. (a) the landing frame took the splat branch with
+a stale bright=0 — the engine dispatches at entry (env_effects.c:595-609) and the landing flips field_B
+MID-function (drool.c:67-80) while the SAME call still draws the droplet (:85-129): the droplet visibly
+vanished one frame before the splat appeared. (b) the death frame returned before the draw record — the
+engine kills at :173-177 and still draws (:179-358, the PR #447 acid law's twin). Fixed together with the
+drawState record (the drawer the TICK dispatched) + the strand branch's W102 A1-F2 invariant updated.
+(c) the strand alpha decay hardcoded 2 — the law is g_DeltaTime/TIMESTEP_60_FPS (split_head.c:1786, 68 =
+Q12(1/60)): 2 normal / 4 stall. THE PROOF: the C differential (SU00FF, seed 99, the 40-shot timeline): the
+POST-only events are EXACTLY the law's signature (+N landing-frame 'drop emit' lines at the landed
+position, +1 death-frame slot line); the floor-aimed camera shows the landing frames' pixel diffs (5 px @
+t=2.1, 14 px @ t=2.4). FALSE POSITIVE CAUGHT (the verification step's value): the audit's claimed fu2/fu3
+ternary polarity inversion was a MISQUOTE — all 8 UV blocks match the decomp character-for-character; the
+audit's 16-orientation table was built on the fabricated polarity. No fix shipped for it.
+
+CHUNK 3 — PoC/sh1_json.c (#482-#486, the 5-law strict-parse train): (1) the number scanner was a charset
+walk + strtod's PREFIX ('+1'/'-'/'--1'/'.5'/'01'/'1.'/'1e'/'1e+'/'e1' all parsed with fabricated values —
+now the verbatim ECMA-262 JSONNumber production); (2) the 63-char stack buffer silently TRUNCATED longer
+tokens (a 71-digit literal -> 1e+62 at top level, a phantom parse error in-container — now the heap-grown
+token, 1e+70 exact); (3) trailing content after the root was silently IGNORED (a hand-merged camdat booted
+doc A — now pos == len after jskip_ws, the corpus pre-verified whitespace-only: 120 GLBs + 5 jsons);
+(4) raw control bytes U+0000-U+001F accepted in strings (now rejected — only the escaped forms pass);
+(5) \\u0000 decoded to an embedded NUL that truncated every C-string read (a hostile 'f\\u0000x' key
+shadowed the genuine 'f' at jget — now rejected, the char* model law). The Java twin's leading-zero
+lenience ('01') noted for ITS wave. GATES: the 20-case grammar battery + long-token + trailing + control
++ nul all PASS, ASAN/UBSAN clean, the corpus regression 120/120 GLBs + 5/5 camdats, make 0/0.
+
+CHUNK 4 — PoC/sh1_acid.c (CLEAN BILL, 2 documented-not-PR'd): the full line-by-line found NO
+transcription, sign, off-by-one, RNG-order, clamp, UV, bucket, cull or field-index divergence — the #447
+kill law COMPLETE on the acid twin (frame-by-frame verified), the W117-C dt classes, the v46 B7-2 DDA
+bias, the configs and the s_Particle union aliasing all exact. Two latent P3s on the c==0 darkness-kill
+verdict's PLACEMENT, documented-not-PR'd after the coordinator's re-verification REFUTED the audit's
+proposed fixes: the engine's kill check sits AFTER the culls (acid.c:102-110 continue -> :134-137) — the
+verdict is camera-coupled (a culled glob never kills). (a) the verdict is gated on dbgItem < 0 (the PoC's
+--dbg-item render-debug mode skips the whole collect — the kill never fires in that mode); (b) sub-30fps
+catch-up frames can skip a tick's verdict (the tick/collect split). The audit's per-tick verdict fix would
+compute verdicts for CULLED globs — a WORSE divergence than the miss; the accurate path (a per-tick
+camera-coupled verdict pass) is the family's documented tick/collect-split deviation class (the same class
+as the >30fps double-draw). Left to the primary's call with the analysis.
+
+GATES RUN THIS WAVE: make 0 errors/0 warnings on every branch; the host unity gate (the PoC Makefile's
+40-TU build over the wallpaper cpp set) on every wallpaper branch; the Sh1Camdat Temurin-21+org.json
+harness (RED->GREEN); the drool C differential (40-shot timelines + 3 camera geometries + the pixel diffs);
+the json battery + ASAN/UBSAN + the 120-GLB corpus regression; envfx census logic checks PASS (the E3
+staged-GLB fails are the documented sparse-worktree gap — the ripper's e2e staging is absent in this
+sandbox). The corpus suites that need the full glbs_all staging + /tmp/dmsfix binaries: the same
+pre-existing environment gap the W119 record documented (CI covers them on the full checkout).
+
+REMAINS (W121 candidates): the randomized chunk order's 46 unaudited chunks (sh1_glyph.c, sh1_hud.c,
+sh1_dms.c, sh1_raster.c, sh1_render.c, the camtrack.html five-way split, the wallpaper Java service
+trio — Sh1WallpaperService's parallel parser carries the WJ3-1 class, CamtrackMath/CamtrackDoc, ...);
+the wallpaper twin's asset refresh from the NEXT factory corpus (the W119 T10 carry plan); the wallpaper
+PR #122 stale-close; the Java CamtrackJson leading-zero lenience ('01' accepted — the C now rejects per
+ECMA); the lively twin NOT audited this wave (out of the mandate's scope: camtrack/PoC/wallpaper only).
+
 ## SESSION W121 RECORD (2026-12-18) — THE SECONDARY-AUDITOR WAVE: THE SERVICE-CHUNK CLOSURE (3 PRs) + THE BLOCKED JAVA LEADING-ZERO CARRY
 
 THE MANDATE: the owner's standing directive — the bug-tester/stress-tester/accuracy-auditor role, one PR per
