@@ -13724,3 +13724,24 @@ rebases, no force).
   #510/#511; the re-carry list proven sufficient, overlay build md5-identical).
 
 ### THE WAVE'S PRs (all main-agent-verified merges; no force pushes; harness evidence in the agents' findings)
+- PoC **#512** (w124/w103a-fixes): A's walk fixes — the input-gated page law + the dump-tick gate + the
+  g_SysWork.npcs sweep (9 rows). MERGED.
+- PoC **#513** (w124/w103b-needle): B's LAST4 4753 needle re-baseline (the #510 sole-authority law).
+  MERGED.
+- PoC **#514** (w124/w103c-glyph): C's ~C mid-string color + ~H half-height latch. MERGED.
+- PoC **#515** (w124/w103e-camtrack): E's GLINT_FRAG repl5 + the BGM marker-level else-if (the correct
+  form of #506, whose merged form 4be9190 carried the update-level flaw). MERGED.
+- PoC **#516** (w124/w103g-data): G's W120-A1 resolve-pass data defects (the NURSE1 notes char-split +
+  stale cites + the two KeyErrors). MERGED.
+- wallpaper **#150** (w124/twin-fixes): F's dms_dr_tab 127-row carry + the dropped cutsceneTick re-key.
+  MERGED.
+- The primary's W124 session carried all five PoC branches itself (w124/w103x-* off the wave's pushed
+  w103-audit/* branches) — the wave's verification record (all branches VERIFIED, zero refutations,
+  report w103/verify/wave2.md) stands behind those merges.
+
+REMAINS (handed to the primary's backlog): the walk's state-step jump law (NURSE2 case 16->19 — Lisa's
+line cut 2.195 s early); the camtrack_chara_voices_audit.mjs W117-stale gate (3 checks); the
+audio_corpus_audit manifest regeneration (malformed merged structure); the map-local actor->NPC-slot
+extraction (26 sites); the conditional-set row approximation; the spawns' model swap; lively's mapmsg
+divergence class; the wallpaper v1.85.0/v1.86.0 release-tag gap; the W120-W123 render A/B re-run list
+(D's corpus-blocked gates).
