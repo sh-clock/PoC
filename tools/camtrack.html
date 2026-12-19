@@ -10810,8 +10810,10 @@ function sh1xBgmFromExtras(aud) {
     if (isStart && (loopStartT === null || e.time < loopStartT)) loopStartT = e.time;
     else if (isEnd && (loopEndT === null || e.time > loopEndT)) loopEndT = e.time;
   }
+  /* the C requires loopStart >= 0.0 (sh1_bgm.c:1018): a negative start
+   * marker time is the no-loop sentinel, not a loop point. */
   const haveLoop = loopStartT !== null && loopEndT !== null &&
-                   loopEndT > loopStartT;
+                   loopStartT >= 0 && loopEndT > loopStartT;
   const lastT = evs.length ? evs[evs.length - 1].time : 0;
   /* the one-shot walks EVERY event (dur sits past the tail); the loop
    * form's dur is the end marker's own time (the wrap moment — the
