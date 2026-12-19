@@ -330,6 +330,14 @@ def row_key(r, sf):
     return form, key
 
 
+# the W119-era stale cite: the row was resolved from the BIN dump
+# BEFORE the W120-A1 resolve pass existed (NURSE1's 4 rows carry statuses
+# 103/100/103/110 but their last cite still says the table is
+# unreconstructed). The resolve pass re-derives + re-cites them.
+STALE_UNRESOLVED_CITE = ("UNRESOLVED: map table unreconstructed "
+                        "(no g_MapHeaderTable_38 data in decomp)")
+
+
 def resolve(json_path, maps, sf):
     with open(json_path) as f:
         doc = json.load(f)
@@ -344,7 +352,12 @@ def resolve(json_path, maps, sf):
         if table is None:
             fail("%s: overlay %s has no dumped table" % (name, overlay))
         for r in cut["rows"]:
-            if r["status"] != -1:
+            # already-resolved rows stay — UNLESS they still carry the
+            # W119 stale "map table unreconstructed" last-cite (the row
+            # IS resolved; the cite lies): re-derive + re-cite those
+            if (r["status"] != -1 and
+                    not (r["cites"] and r["cites"][-1].startswith(
+                        STALE_UNRESOLVED_CITE))):
                 stats["already"] += 1
                 continue
             form, key = row_key(r, sf)
@@ -355,6 +368,11 @@ def resolve(json_path, maps, sf):
             hit = next((i for i, t in enumerate(table["rows"])
                         if t[1] == key), None)
             if hit is None:
+                if r["status"] != -1:
+                    fail("%s state %d: the W119-resolved status %d does "
+                         "not re-derive (no row with status_2 == %d in "
+                         "%s.BIN) - a W119/W120-A1 conflict"
+                         % (name, r["state"], r["status"], key, overlay))
                 stats["nomatch"].append((name, overlay, r["state"], key,
                                          form))
                 r["cites"][-1] = (
@@ -368,6 +386,11 @@ def resolve(json_path, maps, sf):
             t = table["rows"][hit]
             low = t[0] & 0xFF
             st = (low + 1) & 0xFF if form == "fc48" else low
+            if r["status"] != -1 and r["status"] != st:
+                fail("%s state %d: the W119-resolved status %d != the "
+                     "fresh scan's %d (%s key %d, row %d) - a W119/W120-A1 "
+                     "conflict" % (name, r["state"], r["status"], st,
+                                   form, key, hit))
             r["status"] = st
             r["cites"][-1] = (
                 "map-table row %d {status 0x%04X, status_2 %d, time %d, "
@@ -405,7 +428,10 @@ def resolve(json_path, maps, sf):
             cut["mapAnm"] = {"name": anm, "baseKf": 676, "site": site}
 
         # the stale pre-W120 note (the rows no longer carry -1): rewrite
-        # it to the resolved truth, keep any other note verbatim
+        # it to the resolved truth, keep any other note verbatim. A note
+        # may still be the W119 STRING form (NURSE1) — normalize it to a
+        # 1-element list first (iterating a str would char-split it —
+        # the W120-A1 bug that left NURSE1's note as 1219 single chars)
         STALE_NOTE = ("the map's g_MapHeaderTable_38 is unreconstructed in "
                       "the decomp \u2014 scan-form rows carry status -1 (no "
                       "write; the PoC keeps the running anim)")
@@ -414,12 +440,19 @@ def resolve(json_path, maps, sf):
                          "scan-form rows carry their true statuses (the "
                          "engine's own func_8007FB94/FC48 table walk)"
                          % overlay)
+        notes = cut.get("notes", [])
+        if isinstance(notes, str):
+            notes = [notes]
         cut["notes"] = [RESOLVED_NOTE if s == STALE_NOTE else s
-                        for s in cut.get("notes", [])]
+                        for s in notes]
 
-    # the per-overlay evidence block (every overlay a cutscene names)
+    # the per-overlay evidence block (every overlay a cutscene names).
+    # The doc now ALSO carries the previous run's own "mapTables" block (a
+    # dict with no "overlay" key) — the old `isinstance(cut, dict)` filter
+    # KeyErrored on it: a second --resolve run (the idempotence path)
+    # crashed. Filter on the key itself.
     overlays = sorted({cut["overlay"] for cut in doc.values()
-                       if isinstance(cut, dict)} - {"mapTables"})
+                       if isinstance(cut, dict) and "overlay" in cut})
     block = {}
     for ov in overlays:
         mapn = ov.lower()
