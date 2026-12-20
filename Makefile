@@ -52,7 +52,7 @@ $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/acid_tim_data.h src/smoke_tim_data.h src/bld_ripple_data.h src/drool_tim_data.h \
     src/sh1_gte.h src/sh1_vcam.h src/sh1_glyph.h src/sh1_perf.h \
     src/sh1_anm_map_infos.h src/sh1_anm_npc_infos.h \
-    src/sh1_npc_state_map.h src/sh1_dms_dr_tab.h
+    src/sh1_npc_state_map.h src/sh1_npc_enemy_state_map.h src/sh1_dms_dr_tab.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 
 clean:
