@@ -509,41 +509,6 @@ jobs:
               --hero out/glbs_chara/HERO.glb --write
           python3 tools/glb_dms_embed.py --glb-dir "$PWD/out/glbs_all"
 
-      - name: "W116: publish the corpus to the glbc-<fp> cache release (the miss path)"
-        if: steps.fp.outputs.hit != '1'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # THE CACHE RELEASE (the user law): one release per TOOLCHAIN
-          # version, asset sh1-glbs-full-<fp12>.zip — the twins' contract
-          # naming kept exactly.  NOT the repo's latest release
-          # (--latest=false), and race-proof: a concurrent run that lost
-          # the build race uploads its identical bytes into the winner's
-          # release (--clobber) instead of failing the build.
-          FP="${{ steps.fp.outputs.fp }}"
-          mkdir -p dist
-          cd out && zip -qr "../dist/sh1-glbs-full-$FP.zip" glbs_all glbs_chara
-          cd ..
-          ls -la "dist/sh1-glbs-full-$FP.zip"
-          NOTES="GLB toolchain cache $FP — the 493 room + 38 chara corpus\n
-          built by this run's converters (fingerprint = the 6 producer\n
-          scripts + tools/*.json tables + src/sh1_anm_map_infos.h + the\n
-          pinned decomp ae9ba34 + the tracked input/ tree). Regenerated\n
-          ONLY when that fingerprint moves; every other release consumes\n
-          this zip. The naming sh1-glbs-full-*.zip is the twins' contract."
-          if gh release view "glbc-$FP" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "glbc-$FP" -R "$GITHUB_REPOSITORY" \
-                "dist/sh1-glbs-full-$FP.zip" --clobber
-          else
-            gh release create "glbc-$FP" -R "$GITHUB_REPOSITORY" \
-                --title "GLB toolchain cache $FP" --latest=false \
-                --notes "$NOTES" \
-                "dist/sh1-glbs-full-$FP.zip" \
-              || gh release upload "glbc-$FP" -R "$GITHUB_REPOSITORY" \
-                "dist/sh1-glbs-full-$FP.zip" --clobber
-          fi
-          echo "cache release glbc-$FP published with sh1-glbs-full-$FP.zip"
-
       - name: "W116: unpack the cached corpus (the hit path)"
         if: steps.fp.outputs.hit == '1'
         env:
@@ -661,10 +626,10 @@ jobs:
                   got[s] = got.get(s, 0) + 1
               chk(got == want,
                   f'{vstem}.glb voices {got} != the shipped table {want}')
-          # W128-A1: THE PAYLOAD GATE — every voice row must carry its
-          # payload.xaBytes (the raw XA sound-group bytes).  The shipped
-          # corpus froze 432 of 606 lines DATA-ONLY (the 4 XA files the
-          # tracked input/xa lacks: 15_07496/20_06552/25_03904/30_04056 —
+          # W128-A1 + W130-A2: THE PAYLOAD GATE — every voice row must
+          # carry its payload.xaBytes (the raw XA sound-group bytes).  The
+          # shipped corpus froze 432 of 606 lines DATA-ONLY (the 4 XA files
+          # the tracked input/xa lacks: 15_07496/20_06552/25_03904/30_04056 —
           # KAU 0/63, ICU 0/22, LISA 16/136, SIBYL 46/198, DARIA 14/33,
           # HERO 92/132) — the owner's "most voicelines are STILL missing"
           # family (the console: "dialogue XA sfxId 4485: no payload
@@ -672,21 +637,62 @@ jobs:
           # factory with its sfxId + xaFile.  The fix is W128-A1 in
           # tools/ilm2gltf.py: the voice decode walks the RIP ROOT's own
           # XA/ dir (the staged game rip) ahead of the tracked input/xa.
+          #
+          # W130-A2 — THE MEASURED-SHORT CLASS: the CDN's own XA rips are
+          # TAIL-TRUNCATED vs the engine's g_FileXaLoc law (every voice
+          # file 15-178 sectors short — e.g. 15_07496 carries 7444 of the
+          # true 7496; the missing tails carry the eof-cut streams).  A
+          # data-only row whose GLB carries payloadShort.reason ==
+          # 'cdn-xa-short' (measuredSectors < trueSectors) is the
+          # MEASURED source-data class: the row rides the missing tail,
+          # NO local source carries the bytes, and the owner must
+          # re-upload the complete rip.  These rows are tolerated LOUDLY
+          # (the aggregate below names every file + the exact missing
+          # bytes) — a data-only row WITHOUT the marker (a complete rip,
+          # a zero-sector stream) is a genuine DECODE BUG and still fails
+          # the factory.
           payload_total = 0
+          short_rows = []
           for vstem, ventry in vt['charas'].items():
               j, _b = parse('out/glbs_chara/%s.glb' % vstem)
               vv = j['scenes'][0]['extras']['chara']['voices']
-              empties = [(v.get('sfxId'), v.get('xaFile'))
-                         for v in vv
-                         if not ((v.get('payload') or {})
-                                 .get('xaBytes'))]
-              payload_total += len(vv) - len(empties)
+              empties = []
+              for v in vv:
+                  if (v.get('payload') or {}).get('xaBytes'):
+                      continue
+                  ps = v.get('payloadShort') or {}
+                  if (ps.get('reason') == 'cdn-xa-short'
+                          and ps.get('measuredSectors', 1 << 30)
+                              < ps.get('trueSectors', 0)):
+                      short_rows.append((vstem, v.get('sfxId'),
+                                          v.get('xaFile'),
+                                          ps.get('measuredSectors'),
+                                          ps.get('trueSectors'),
+                                          ps.get('missingBytes')))
+                      continue
+                  empties.append((v.get('sfxId'), v.get('xaFile')))
+              payload_total += (len(vv) - len(empties)
+                                  - len([r for r in short_rows
+                                         if r[0] == vstem]))
               chk(not empties,
                   f'{vstem}.glb: {len(empties)}/{len(vv)} DATA-ONLY voice '
-                  f'rows (no payload.xaBytes — the rip-root XA decode '
-                  f'broke) e.g. {empties[:5]}')
-          print(f'VOICE PAYLOAD GATE: {payload_total}/{sum(len(v["lines"]) for v in vt["charas"].values())} '
-              'voice rows payloaded (0 data-only tolerated)')
+                  f'rows (no payload.xaBytes and no measured-short marker '
+                  f'— the rip-root XA decode broke) e.g. {empties[:5]}')
+          total = sum(len(v["lines"]) for v in vt["charas"].values())
+          print(f'VOICE PAYLOAD GATE: {payload_total}/{total} voice rows '
+              f'payloaded (0 unexplained data-only tolerated)')
+          if short_rows:
+              per_file = {}
+              for (_s, _id, xf, m, t, mb) in short_rows:
+                  per_file.setdefault(xf, [m, t, mb, 0])
+                  per_file[xf][3] += 1
+              print(f'VOICE PAYLOAD GATE: {len(short_rows)}/{total} rows '
+                  'EXPECTED-SHORT — the CDN XA rips are tail-truncated vs '
+                  'the engine g_FileXaLoc law (data unavailable locally):')
+              for xf, (m, t, mb, n) in sorted(per_file.items()):
+                  print(f'   {xf}: staged {m} sectors < the true {t} '
+                      f'({mb} B missing at the tail) — {n} voice lines '
+                      'ride the missing tail; RE-UPLOAD the complete rip')
           # the W118 fold essentials (subsumed by the table above, kept
           # as the loud readable invariant): EndingCybil rides SIBYL,
           # Incubator rides MAR.
@@ -805,6 +811,51 @@ jobs:
               --cam 98.5 1.0 -141.0 100.0 1.6 -144.07 55 \
               --shot t=1.0334,file=FAN_B.png
           python3 "$GITHUB_WORKSPACE/tools/tests/fan_anim_check.py" shots/FAN_A.png shots/FAN_B.png 500
+
+      - name: "W130-A3: publish the corpus to the glbc-<fp> cache release (AFTER every gate — never cache a corpus that fails its own validation)"
+        if: steps.fp.outputs.hit != '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # THE CACHE RELEASE (the user law): one release per TOOLCHAIN
+          # version, asset sh1-glbs-full-<fp12>.zip — the twins' contract
+          # naming kept exactly.  NOT the repo's latest release
+          # (--latest=false), and race-proof: a concurrent run that lost
+          # the build race uploads its identical bytes into the winner's
+          # release (--clobber) instead of failing the build.
+          #
+          # W130-A3 — THE NO-POISON ORDER: this step RUNS ONLY AFTER the
+          # HARD VALIDATION + the row-anim gate + the one-click self-tests
+          # have all passed (it used to sit BEFORE the validation, so a
+          # corpus that failed its own gates was published anyway and
+          # every later run cache-hit the poisoned bytes forever — the
+          # glbc-96cf06a527b5 deadlock: the strict payload gate failed
+          # against the very corpus its own run had just cached).
+          FP="${{ steps.fp.outputs.fp }}"
+          mkdir -p dist
+          cd out && zip -qr "../dist/sh1-glbs-full-$FP.zip" glbs_all glbs_chara
+          cd ..
+          ls -la "dist/sh1-glbs-full-$FP.zip"
+          NOTES="GLB toolchain cache $FP — the 493 room + 38 chara corpus\n
+          built by this run's converters (fingerprint = the 6 producer\n
+          scripts + tools/*.json tables + src/sh1_anm_map_infos.h + the\n
+          pinned decomp ae9ba34 + the tracked input/ tree). Regenerated\n
+          ONLY when that fingerprint moves; every other release consumes\n
+          this zip. Published only after EVERY factory gate passed\n
+          (W130-A3: never cache a corpus that fails its own validation).\n
+          The naming sh1-glbs-full-*.zip is the twins' contract."
+          if gh release view "glbc-$FP" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "glbc-$FP" -R "$GITHUB_REPOSITORY" \
+                "dist/sh1-glbs-full-$FP.zip" --clobber
+          else
+            gh release create "glbc-$FP" -R "$GITHUB_REPOSITORY" \
+                --title "GLB toolchain cache $FP" --latest=false \
+                --notes "$NOTES" \
+                "dist/sh1-glbs-full-$FP.zip" \
+              || gh release upload "glbc-$FP" -R "$GITHUB_REPOSITORY" \
+                "dist/sh1-glbs-full-$FP.zip" --clobber
+          fi
+          echo "cache release glbc-$FP published with sh1-glbs-full-$FP.zip"
 
       - name: Free the rip + decomp (disk headroom for the zips)
         run: rm -rf game-rip decomp
