@@ -3793,6 +3793,79 @@ def _room_bgm(room_name, resolver, report, cutscene=None):
     # SPU-ADPCM, base64 — the closest-to-original payload contract)
     if getattr(r, "last_vags", None):
         out["vags"] = r.last_vags
+    # W127: the RAW PS1 MUSIC FORM — the MusicKeys .VAB bank (the VH+VB
+    # halves in the one disc file) + the MusicSheet .KDT bytes, both
+    # byte-exact the disc files. The owner's law ("The audio should be
+    # stored in a format that is as close to the original ps1 format as
+    # possible") got its ambient-side twin in W118 (SH1X.audio.vab.
+    # vabBytes — the whole per-map SFX bank); the BGM side carried only
+    # the per-VAG dedupe (vags, W99-G1) + the derived event rows. These
+    # two blocks complete the law on the music side: the .KDT IS the
+    # original PS1 form of the track rows (Seqhdr + u16 tr_size[] +
+    # the track event streams the events[] rows decode — the same bytes
+    # g_Sd_KdtBuffer[type] holds, sd_call.c:1580/:1653), the .VAB IS the
+    # original PS1 form of the bank (pVAB + VabHdr + ProgAtr/VagAtr +
+    # the 4-bit ADPCM VB half — the SPU VAB id 3 the MusicKeys load
+    # fills). The players keep consuming events[] + vags[] (all four
+    # already do, byte-identical contracts); these bytes are the
+    # GLB-alone payload of record (the anmRaw precedent's audio twin,
+    # sh1_anm.c:845+ — any player that wants the SPU-exact walk decodes
+    # them with the same laws the derived rows encode).
+    out["kdt"] = {
+        "name": info["kdt"],
+        "sha256": hashlib.sha256(r.kdt.data).hexdigest(),
+        "size": r.kdt.file_size,
+        "magic": r.kdt.magic,
+        "division": r.kdt.division,
+        "tracks": r.kdt.tracks,
+        "trSizes": r.kdt.tr_sizes,
+        "kdtBytes": _b64(r.kdt.data),
+        "kdtBytesSize": len(r.kdt.data),
+        "kdtBytesLaw": ("raw .KDT MusicSheet bytes, base64 — byte-exact "
+                        "the disc file (Seqhdr 'KDT1'/'KDT ' + the u16 "
+                        "tr_size[] table + the track event streams; the "
+                        "engine's own loader: Sd_KdtLoad reads "
+                        "g_AudioData[54+task] (sd_call.c:1580) -> "
+                        "SdSeqOpen(g_Sd_KdtBuffer[type], 3) (sd_call.c:"
+                        "1653); the event walk: readtrack2 smf_mid.c:"
+                        "614-684 + the chain/delta laws smf_mid.c:890-"
+                        "919/:730-735 the events[] rows decode)"),
+        "note": ("the SH1 KDT layout (Seqhdr libsd.h:72-80; KDT1: data "
+                 "starts at 16+tracks*2, 'KDT ': the fixed 0x50 header — "
+                 "smf_mid.c:806-816)"),
+    }
+    if r.vab is not None:
+        out["vab"] = {
+            "name": r.vab.name,
+            "sha256": hashlib.sha256(r.vab.data).hexdigest(),
+            "ps": r.vab.ps, "ts": r.vab.ts, "vs": r.vab.vs,
+            "mvol": r.vab.mvol, "fileSize": r.vab.fsize,
+            "vabBytes": _b64(r.vab.data),
+            "vabBytesSize": len(r.vab.data),
+            "vabBytesLaw": ("raw .VAB MusicKeys bank bytes, base64 — "
+                            "byte-exact the disc file's first fsize bytes "
+                            "(header pVAB+VabHdr 32 B + ProgAtr[128] + "
+                            "VagAtr[16*ps] + u16 vag_size[256] + the "
+                            "ADPCM body; the size table closes it: "
+                            "sum(size[1..vs])*8 == fsize - vh — "
+                            "smf_snd.c:1428-33); loaded by "
+                            "Sd_KdtLoad_TaskAdd's SD_Call(task+173) "
+                            "(sd_call.c:1567 -> Sd_VabLoad :1296) into "
+                            "SPU VAB id 3 (sd_call.c:1653); decode law: "
+                            "the same DuckStation SPU::Voice::"
+                            "DecodeBlock the wav/vagBytes forms use"),
+            "note": ("the SH1 VAB layout: vh = 0xA20 + ps*0x200 (VabHdr "
+                     "32 B + ProgAtr[128] + VagAtr[16*ps] + u16 "
+                     "vag_size[256]; smf_snd.c:558/624/680/1428)"),
+        }
+    else:
+        # the ambient bed's "bank not found" precedent (:3504-3507) — the
+        # room still exports its BGM data rows, loudly
+        report.setdefault("problems", []).append(
+            f"{room_name}: bgm: MusicKeys VAB {info['vab']} not found "
+            f"under the search roots — bgm emitted WITHOUT voice "
+            f"payloads and the raw bank (add the rip's SND dir to "
+            f"--search-roots)")
     if mode == "wav" and r.vab is not None:
         try:
             wav = r.render_wav()
@@ -10776,7 +10849,7 @@ def main(argv=None):
                     "recursively scanning the --input directory and every "
                     "--search-roots directory (case-insensitive, including "
                     "inside ZIP archives, nested zips included).")
-    ap.add_argument("--input", required=True,
+    ap.add_argument("--input", default="", metavar="DIR",
                     help="directory containing .IPD files — the DEFAULT GAME "
                          "RIP DIRECTORY (the disc layout 1ST/ BG/ ANIM/ "
                          "CHARA/ ITEM/ SND/ TIM/ VIN/ XA/ + SLUS_007.07) "
@@ -10785,8 +10858,16 @@ def main(argv=None):
                          "<rip>/TIM roots auto-added, with a per-dir census "
                          "against the decomp file table (W114-R1); a plain "
                          "room dir (IPDs directly inside) is used verbatim; "
-                         "--input <rip>/BG keeps its W95 auto-detect")
-    ap.add_argument("--output", required=True, help="output directory for GLB files")
+                         "--input <rip>/BG keeps its W95 auto-detect. "
+                         "W127: OMITTED -> the STANDARD RIP LAYOUT is "
+                         "auto-detected (the stage_game_rip.sh destination "
+                         "law: the candidates, in order, $SH1_RIP_ROOT, "
+                         "./game-rip, <repo>/game-rip — the first dir that "
+                         "exists wins, loudly logged; none found -> a loud "
+                         "error naming the candidates)")
+    ap.add_argument("--output", default="", help="output directory for GLB "
+                    "files (default out/glbs_all — the CI glb-factory "
+                    "convention)")
     ap.add_argument("--search-roots", action="append", default=[], metavar="DIR",
                     help="additional directory root scanned RECURSIVELY for TIM "
                          "textures (repeatable; every archive found inside is "
@@ -10886,9 +10967,39 @@ def main(argv=None):
         logging.getLogger("ipd2gltf").info(
             "untextured polys placeholder color overridden: %s", h.upper())
 
-    in_dir = os.path.abspath(args.input)
-    if not os.path.isdir(in_dir):
-        ap.error(f"--input {args.input!r} is not a directory")
+    # W127: the default game rip directory — the owner's law "The ripper
+    # should be optimized to run in the default game rip directory." The
+    # W104-f half (both --input <rip> and --input <rip>/BG work) landed;
+    # this is the ZERO-FLAG half: --input omitted -> the STANDARD RIP
+    # LAYOUT (the stage_game_rip.sh destination — the CI glb-factory's
+    # game-rip/) is auto-detected. Candidates, in order: $SH1_RIP_ROOT,
+    # ./game-rip (the CWD — "run it in the rip"), <repo>/game-rip (the
+    # checkout's staged rip). The first EXISTING dir wins (the rip-root
+    # descent + the W95 sibling auto-detect below then handle whatever
+    # layout it carries); none found -> the loud error naming them all.
+    if not args.input:
+        _repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        _cands = [os.environ.get("SH1_RIP_ROOT", ""),
+                  os.path.join(os.getcwd(), "game-rip"),
+                  os.path.join(_repo, "game-rip")]
+        _pick = next((c for c in _cands if c and os.path.isdir(c)), "")
+        if not _pick:
+            ap.error("no --input and no standard game rip directory found "
+                     "(the stage_game_rip.sh layout). Tried: $SH1_RIP_ROOT, "
+                     "./game-rip, " + os.path.join(_repo, "game-rip") +
+                     " — pass --input <rip-dir> (the rip root or its BG/; "
+                     "stage one with tools/stage_game_rip.sh <DEST>)")
+        log.info("W127 default --input: %s (the auto-detected standard "
+                 "game rip directory; override with --input)", _pick)
+        in_dir = os.path.abspath(_pick)
+    else:
+        in_dir = os.path.abspath(args.input)
+        if not os.path.isdir(in_dir):
+            ap.error(f"--input {args.input!r} is not a directory")
+    if not args.output:
+        args.output = os.path.join("out", "glbs_all")
+        log.info("W127 default --output: %s (the CI glb-factory "
+                 "convention; override with --output)", args.output)
     out_dir = os.path.abspath(args.output)
     os.makedirs(out_dir, exist_ok=True)
     # W104-f: the rip-root convenience — when --input IS the game rip root

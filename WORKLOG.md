@@ -13811,3 +13811,64 @@ corpus rebuild); the NURSE2 walk state-step jump law (Lisa cut 2.2s — LogicB's
 controllers' state maps; the spawns' runtime model swap; the ~M/~T mapmsg codes; the CI glb-factory corpus
 rebuild (the fingerprint moved with the B4/A5 tool changes); the wallpaper/lively corpus regeneration with the
 new chara GLBs (the 10 speaker GLBs with the voice embeds — the factory feed).
+
+## SESSION W127-B RECORD (2026-12-20) — THE AMBIENT ROOM-BED AUDIO STACK (the owner's full audio law closed on the music side)
+
+THE OWNER'S LAW (verbatim): "Now I want you to implement the full audio stack. During the ipd conversion, the
+ambient audio (if any) corresponding to the room should be extracted too. The ripper should be optimized to run
+in the default game rip directory. The ipd2gltf ripper should embed this audio into the EXTRAs field of the
+gltf generated. This should be recognised by all players. The audio should be stored in a format that is as
+close to the original ps1 format as possible."
+
+THE AUDIT (what each clause already had vs what this session closed):
+(a) "the ambient audio corresponding to the room extracted during conversion" — WAS COMPLETE: the W95 stack
+    emits SH1X.audio.bed (the per-room looping bed rows, each voice = lossless PCM16 WAV + the raw 4-bit
+    SPU-ADPCM vagBytes, W101) + SH1X.audio.vab.vabBytes (the whole per-map ambient .VAB bank, W118) +
+    SH1X.audio.bgm (the KDT song: events[] timed rows + vags[] per-VAG payloads + the layer law, W99-G/W109).
+(b) "as close to the original ps1 format as possible" — the MUSIC side carried only the per-VAG dedupe (vags)
+    + the DERIVED event rows; the raw PS1 music form (the MusicSheet .KDT track rows + the MusicKeys .VAB
+    bank) was NOT embedded. THIS SESSION CLOSED IT: _room_bgm now emits bgm.kdt {kdtBytes — the whole .KDT
+    file, byte-exact the disc, b64; magic/division/tracks/trSizes verbatim} + bgm.vab {vabBytes — the whole
+    MusicKeys .VAB (VH+VB halves in the one disc file), byte-exact its first fsize bytes} — the same W118
+    "GLB-alone payload of record" law, additive under the SAME w99-bgm-1 schema (the players keep consuming
+    events[]/vags[] byte-identically; the raw bytes are the archival/re-decode form any SPU-exact player
+    decodes with the same DuckStation SPU::Voice::DecodeBlock law). Cites carried in-band (kdtBytesLaw/
+    vabBytesLaw): Sd_KdtLoad reads g_AudioData[54+task] (sd_call.c:1580) -> SdSeqOpen(g_Sd_KdtBuffer[type],3)
+    (sd_call.c:1653); the loader task SD_Call(task+173) (Sd_KdtLoad_TaskAdd sd_call.c:1554/1567) ->
+    Sd_VabLoad g_AudioData[task-160] (sd_call.c:1296); the event walk readtrack2 smf_mid.c:614-684 + the
+    chain/delta laws smf_mid.c:890-919/:730-735; the KDT layout Seqhdr libsd.h:72-80 + the 'KDT '/'KDT1'
+    header law smf_mid.c:806-816; the VAB layout vh = 0xA20 + ps*0x200 (smf_snd.c:558) + the size-table
+    closure sum(size[1..vs])*8 == fsize - vh (smf_snd.c:1428-33). Every line re-verified in the decomp this
+    session.
+(c) "recognised by all players" — verified on the REAL readers: the PoC C (src/sh1_bgm.c sh1_bgm_parse: bgm/
+    schema/src/events/vags known keys only — the additive blocks ride past; the bed fires from audio.vab.
+    vabBytes rawBank(GLB), W118) — 22/22 gate (ambient_roombed_test.py: the fresh conversion, the byte-exact
+    B.KDT/B.VAB/MEP000.VAB embeds, the --audio-dump walk: events=6709 noteOn=2982, 2982/2982 note voices with
+    payload (0 payload-less), bed rows=2 PLAYING, peak 24422); the camtrack JS twin (sh1xAudioFromExtras +
+    sh1xBgmFromExtras — 14/14 NEW gate camtrack_w127_roombed_audit.mjs: the real editor file-input on the
+    fresh W127 GLB — bed 2 rows/2 voices parsed+playing (9819Hz loop [112,12768) gain 0.96142 + the 1680Hz
+    drone), the BGM walk ON (25 live ledger entries), the layer law armed [0], 0 page/console errors); the
+    wallpaper twin (read-only carry — its sh1_bgm.c is the PoC's byte-twin + the Java bridge; the parse reads
+    the same known keys, the W127 blocks are additive, verified by diff); lively carries later (post-merge).
+(d) "optimized to run in the default game rip directory" — the ZERO-FLAG half landed: --input now DEFAULTS
+    to the standard rip layout (the stage_game_rip.sh destination — the CI glb-factory's game-rip/): the
+    candidate walk $SH1_RIP_ROOT -> ./game-rip (the CWD — "cd into the rip and run it") -> <repo>/game-rip,
+    first EXISTING dir wins (the W104-f rip-root descent + the W95 <rip>/SND+TIM sibling auto-detect then
+    handle whatever layout it carries), none found -> the loud argparse error naming every candidate;
+    --output defaults to out/glbs_all (the CI glb-factory convention, loudly logged). The explicit-flag
+    forms are byte-identical in behavior (regression-gated T1-T6).
+
+GATES: make clean+make 0 warnings/0 errors; ambient_roombed_test 22/22; ripper_dir_contract_test 21/21
+  (T7 hardened: $SH1_RIP_ROOT scrubbed so ./game-rip must win on its own); camtrack_w127_roombed_audit 14/14;
+  bgm_layer_test ALL PASS (OPEN silent / CAFE audible — the layer law intact); b4_voice_corpus_test A/B PASS;
+  audio_bed_corpus_audit on a fresh 9-room mini-corpus: 9/9 game-law cross-check matches, 0 problems, the
+  whole-bank + vagBytes byte-exactness OK. Environment-absent (no shipped corpus dirs in this box):
+  audio_corpus_audit (needs glbs_all + the pre-refresh md5 manifest — the standing refresh gate), the
+  camtrack_audio_audit/fixtures family, chara_voices/audio_fidelity (glbs_chara absent); adsr_test check (c)
+  fails IDENTICALLY at HEAD-baseline (the golden md5 is corpus-vintage-bound; verified by stashing this
+  session's diff and re-converting — NOT a W127 regression).
+
+REMAINS: the CI glb-factory corpus rebuild picks the W127 blocks up on the next factory run (the standing
+audio_corpus_audit emission-identity will demand it — expected, the corpus refresh flow); the wallpaper/
+lively twins carry the W127 emission post-merge (their readers already tolerate it); the audio_corpus_audit
+manifest regeneration noted in the W124 remains-list is still open (pre-existing).
