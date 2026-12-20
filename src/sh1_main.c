@@ -766,6 +766,25 @@ static void sh1_dms_scrub(Sh1DmsPlayer *p, double dirS) {
                 p->timerQ12 <= rows[i].capQ12) { cand = i; break; }
         p->tabRow = cand;
     }
+    /* W132-A1 (amended W133): the rate ladder's SCALE on the scrub's
+     * selected rate too (the K_UP/K_DOWN contract above — "the scale
+     * applies in sh1_dms_player_step + the scrub"; the step scales the
+     * row rate in every branch: the driver/fallback at sh1_dms.c's
+     * !tabWalk arm and the table rows inside sh1_dms_tab_row_step).
+     * The old scrub stepped the UNscaled rate: at x2 a +1 s scrub
+     * advanced only 0.5 s of schedule time.
+     * THE GATE (the hostile audit's find, W133): the step stands DOWN
+     * under the semantics walk — sh1_dms.c:2992-2995 semWalk owns the
+     * timer with the row's own verbatim rate (the W122-A4 law: the
+     * walk's per-step Event_CutsceneTimerAdvance law is engine-verbatim
+     * and carries no viewer scale).  The scrub mirrors the SAME gate:
+     * under semWalk the scrub steps the schedule's own seconds, and
+     * the scale must NOT apply or the scrub diverges from the running
+     * walk (the exact class this PR fixes). */
+    int semWalk = (p->semMsgsN > 0 || p->semTimersN > 0 ||
+                   p->semStatesN > 0);
+    if (!semWalk)
+        rate = DMS_Q12_MULT_PRECISE(rate, p->rateScaleQ12);
     p->timerQ12 += (int32_t)(dirS * (double)rate);
     if (p->timerQ12 >= end) { p->timerQ12 = end; }
     if (p->timerQ12 < 0) p->timerQ12 = 0;
