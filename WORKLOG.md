@@ -14024,3 +14024,70 @@ Branch cleanup run on BOTH repos: all closed/merged-PR branches deleted (the w12
 w124/* + w103/worklog-record leftovers on PoC; the w121-w124 set on wallpaper — every delete state-checked first,
 the open W125/W126 PR branches untouched). Open PRs at the close: PoC #522-#526 (W125) + #527-#534 (W126);
 wallpaper #152-#155 (W125) + #156-#173 (W126).
+
+## SESSION W127 RECORD (2026-12-20) — THE DELIVERY-PATH RESTORATION + THE ANIMATIONS-FIELD LAW + THE AMBIENT-AUDIO STACK
+
+THE OPENER (the owner's verdict: "None of the issues are fixed... No binaries were generated in the last CI
+builds!"): the delivery chain itself was broken — the WALLPAPER APK link had been dead since the W124 carry
+(7d59107 dropped the twin-only sh1_audio_cutscene_xa_count/_row EOF seam; every android-ci build failed at
+the debug-APK link) and the POC glb-factory's HARD VALIDATION failed on every main push since v33.279 (the
+stale pre-B4 SIBYL fold gate: 1 Cybil + 2 EndingCybil, vs the corpus's 196 + 2 == the shipped voice table).
+The user's binaries predated ALL of W124's fixes — the B4 voice corpus #518 and the A5 default-anim registry
+#519 were source-only. THE FIXES: wallpaper #152 (the seam restore, primary-verified byte-verbatim) + PoC
+#536 (the table-driven B4-corpus gate — the 10 speaker GLBs must match tools/chara_voice_table.json exactly).
+RESULT: PoC v33.282 ships the linux + win one-click zips again; wallpaper v1.90/v1.91 ship both APKs.
+
+THE PR WAVES (the user's standing order: merge correct, reimplement wrong):
+- WALLPAPER #153-#173 (the W125/W126 twin carries, 21 PRs): the TwinReview hostile agent verified every
+  chain converges BYTE-IDENTICAL to the PoC sources (0 findings; the sh1_audio.c seam never touched by the
+  wave). Landed via the 6 chain-final local merges (c66b8b2/8426558/d6d714a/ac13e9b/05a27c5/c65648f — one
+  push, one release v1.91.0); the 21 PRs closed with supersession comments.
+- POC #522-#535 (the W125/W126 accuracy wave): #522 (the flare UV spans sw-1 — the inclusive setUV4 window
+  + the SwanStation DDA harness, 0/715 differ), #523 (the raster_tri packet-order core vertex), #524 (the
+  gouraud color DDA — bit-exact vs the harness), #525 (the BGM stop fade 3.0/s — decomp-math-verified
+  twice), #527-#534 (the HUD preset/native-row/pair-cite laws + the camtrack doc fixes), #526/#535 (the
+  W125/W126 records, conflict-resolved). #530's cite block re-applied verbatim after the conflict resolution
+  (fea611f's 18 re-verified line numbers, 19/19 substitutions).
+
+THE DREDGE (the owner's "several issues" — the hostile read-only audit): SEVEN root causes behind the six
+symptom families — F1 the deployment freeze (fixed above); F2 the audioCmds[24] truncation (AQSH1 84 rows
+cut to 24); F3 the multi-fn step-space merge (AQRM/PARK/LAST5 frankensteined); F4 the 8-page extraction cap
+(17 msg rows truncated); F5 the NPC-slot roster-order attribution (AMUSE2's 13 SetStates to wrong charas);
+F7 the state-step jump law missing (NURSE2's 16->19); F12 the never-arming HIDDEN1/KITCHEN1 (zero dialogue);
++ F6 controller-map gaps, F8-F11/F13/F14. FALSE ALARMS disproved with evidence: the rollout-cap freeze (68
+glyphs max vs 400), the camera "velocity-chase" (the warp branch is the engine's own law), the mapmsg port
+(clean), the map-ANM graft (verbatim).
+
+THE ANIMATIONS-FIELD LAW (the owner's #1 mandate, PR #539 MERGED): HERO.glb's animations[] now carries ALL
+clips — the chara's own + the map-ANM cutscene set (HBM6_S4B/S4C/HBM7_SLS namespaced <STEM>_st<N>_{once,
+loop} per the W118 alias law) — 693 entries, the 55-file raw mapAnims payload retained in extras (the
+PS1-native form); the engine resolves GLB-first (sh1_anm.c/sh1_playback_selfview.c). Build 0/0.
+
+THE AMBIENT-AUDIO STACK (the owner's full-stack mandate, PR #538 MERGED): during ipd conversion the room's
+BGM now embeds as RAW PS1 FORM — the whole .KDT MusicSheet + the MusicKeys .VAB (VH+VB) bytes with the
+decomp-verbatim cite chain (Sd_KdtLoad/SdSeqOpen/readtrack2/smf_snd.c:558) — plus the pre-existing
+lossless bed/VAG forms; the ripper runs ZERO-FLAG from the default game-rip directory ($SH1_RIP_ROOT ->
+./game-rip -> <repo>/game-rip auto-detect, loud refusal when none); all players read the same SH1X.audio
+contract (the camtrack JS twin verified live, 14/14). Gates: ambient_roombed 22/22, ripper_dir 21/21,
+camtrack roombed 14/14, bgm_layer ALL PASS, b4_voice_corpus ALL PASS.
+
+THE SEMANTICS WAVE (PR #540, OPEN WIP — the honest state): the CutsceneSemantics agent implemented the 12
+dredge findings (F2 cap 96, F4 pages 64, F5 the spawn-order NPC slots, F7 the step jumps, F9 the
+read-past-end, F10 the runtime model re-bind, F11 timerSet, F12 the arming decouple; the extractor +469
+lines re-emits fnGroup-keyed driver_semantics.json +11.6k rows + the new cutscene_clock_gate.py).
+Build 0/0 + the jump topology PASSES (NURSE2's 17/18 never visited) BUT the walk ends early at the
+fnGroup hand-off (B1b/B1c/B1e + the dialogue wall fail — the agent hit its turn limit mid-implementation;
+the primary landed the compile seam fixes). NEXT SESSION: finish the fnGroup step-advance hand-off,
+re-run cutscene_clock_gate to zero, re-embed the rooms, then the twin carries.
+
+THE FLEET: 8 parallel agents launched (2 returned gold: TwinReview + Dredge; 3 succeeded with pushed
+branches: AmbientAudio/AnimField/CutsceneSemantics; 3 hit infrastructure limits — PRReview PoC, Perf,
+ClipRender — their scopes ride the next wave; a revived ClipRender agent pushed PR #537 (the billboard
+diamond half-width fix) — UNREVIEWED, left open for the next wave's review).
+
+REMAINS: #540's fnGroup hand-off (the semantics wave completion); PR #537's hostile review; the Perf
+agent's freeze profiling (the stall table was never measured); the ClipRender D3-F1/F2 renderer changes
+(the near-plane stretch + the per-quad OTZ — the sketch stands, unimplemented); the corpus rebuild rides
+the CI factory (the fingerprint moved with #538/#539 — the fresh glbc- release feeds the wallpaper);
+the wallpaper/lively twins' carry of #538/#539 (the audio + animations emission laws); the W126 camera
+LIM_UP re-emission; the lively 2.zip/HERO >100MB structural fix.
