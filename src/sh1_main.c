@@ -350,13 +350,28 @@ static void cutscene_xa_voices_register(const char *glbPath) {
         if (!p || p->type != JV_OBJ) continue;    /* the data-only line */
         const char *b64 = jstr(p, "wav44", NULL);
         if (!b64) b64 = jstr(p, "wav", NULL);
-        if (!b64 || !b64[0]) continue;
+        /* W124-B4: the raw-xa-only form — the b4-corpus rows carry the
+         * byte-exact XA sound-group payload (the PS1-faithful form; the
+         * C-side SwanStation decode registers it exactly like the wav44
+         * rows). */
+        const char *xab64 = NULL;
+        if (!b64 || !b64[0]) {
+            xab64 = jstr(p, "xaBytes", NULL);
+            if (!xab64 || !xab64[0]) continue;
+        }
         int sfxId = jint(v, "sfxId", 0);
-        if (sh1_audio_xa_register(sfxId, b64))
+        if (sfxId <= 0) continue;
+        int ok = 0;
+        if (xab64)
+            ok = sh1_audio_xa_register_raw(sfxId, xab64);
+        else
+            ok = sh1_audio_xa_register(sfxId, b64);
+        if (ok)
             printf("[audio] chara voiceline registered from %s: sfxId %d "
-                   "(%s, %s, %.1f s)\n", glbPath, sfxId,
+                   "(%s, %s, %.1f s)%s\n", glbPath, sfxId,
                    jstr(v, "sfxEnum", "?"), jstr(v, "speaker", "?"),
-                   jnum(v, "durationSec", 0.0));
+                   jnum(v, "durationSec", 0.0),
+                   xab64 ? " [the raw-xa form]" : "");
     }
     glb_close(&g);
 }
