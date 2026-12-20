@@ -401,7 +401,15 @@ static void live_draw_overlay(LiveApp *A) {
     const ShEffectsInfo *cur = &A->env.cur.effectsInfo;
     /* comparator: all fields EXCEPT fogDistance — the field_E=3 dynamic-fog
      * tick legitimately rewrites env84[slot].fogDistance (= 491), and the
-     * live distance is printed from cur anyway (see l2).                    */
+     * live distance is printed from cur anyway (see l2).
+     * W126-A: the skip is GATED on field_E==3 (the FollowLight rewrite
+     * class — only that tick rewrites env84's fogDistance).  The old
+     * blanket skip collapsed presets 6/7, which are identical in every
+     * compared field and differ ONLY in fogDistance (57344 = 14 m vs
+     * 38092 = 9.29987 m — map_info.c): every preset-7 state reported
+     * "ENV{6,6} pure night" and the {7,4}/{7,7}/{7,9} pairs read as
+     * "mixed".  For field_E!=3 rows fogDistance is a stable preset
+     * field and IS compared.                                            */
     int a = -1, b = -1;
     for (int k = 0; k < SH_PRESET_COUNT; k++) {
         const ShEffectsInfo *p = &SH_MAP_EFFECTS_INFOS[k];
@@ -417,7 +425,9 @@ static void live_draw_overlay(LiveApp *A) {
             p->field_E == A->env.env84[0].effectsInfo.field_E &&
             p->fogColor[0] == A->env.env84[0].effectsInfo.fogColor[0] &&
             p->fogColor[1] == A->env.env84[0].effectsInfo.fogColor[1] &&
-            p->fogColor[2] == A->env.env84[0].effectsInfo.fogColor[2])
+            p->fogColor[2] == A->env.env84[0].effectsInfo.fogColor[2] &&
+            (p->field_E == 3 ||   /* W126-A: the FollowLight rewrite — skip  */
+             p->fogDistance == A->env.env84[0].effectsInfo.fogDistance))
             a = k;
         if (b < 0 &&
             p->flags[0] == A->env.env84[1].effectsInfo.flags[0] &&
@@ -431,7 +441,9 @@ static void live_draw_overlay(LiveApp *A) {
             p->field_E == A->env.env84[1].effectsInfo.field_E &&
             p->fogColor[0] == A->env.env84[1].effectsInfo.fogColor[0] &&
             p->fogColor[1] == A->env.env84[1].effectsInfo.fogColor[1] &&
-            p->fogColor[2] == A->env.env84[1].effectsInfo.fogColor[2])
+            p->fogColor[2] == A->env.env84[1].effectsInfo.fogColor[2] &&
+            (p->field_E == 3 ||   /* W126-A: the FollowLight rewrite — skip  */
+             p->fogDistance == A->env.env84[1].effectsInfo.fogDistance))
             b = k;
     }
     int e0 = (a >= 0 && b >= 0) ? live_pair_entry_of(a, b) : -1;
