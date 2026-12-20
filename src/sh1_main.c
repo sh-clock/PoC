@@ -6814,6 +6814,13 @@ int main(int argc, char **argv) {
             Vr.inD = Vr.headPitch > tgtPitchQ;
             r2view_tick(&Vr, &cp);
             if (Vr.active || Vr.returning) cp = r2view_pose(&Vr, &cp);
+            /* W132-C3: the zone-driven lens flare — the --shot stills loop's
+             * own per-tick resolve (the else-if (lensFlareFollowZone) arm
+             * below, W94-E) on the r2shot walk too: the old loop painted
+             * the boot flare type for the whole walk while --shot resolved
+             * the zone. */
+            if (!vcamOn && lensFlareFollowZone)
+                Es.lensFlareType = vcam_zone_flare_follow(sc.sh1x.camZones, cp.pos);
             if (Ss.enabled) {
                 if (ovr.useFixed)
                     snow_sync_live(&Ss, P.t, ovr.eye,
