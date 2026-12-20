@@ -113,6 +113,68 @@ def main():
           len(cuts) == 43 and n_res + n_neg == 158,
           "%d entries, %d rows" % (len(cuts), n_res + n_neg))
 
+    # A2. the fc48 TIME-SEED invariant (the sh1_anm.c fix's data law):
+    # every fc48 row is the odd active half, and the map anim-info row at
+    # that status starts at the cite's `time` keyframe — the value the
+    # engine's func_8007FC48 writes to anim.time (player_control.c:8877-
+    # 8880) and the PoC seeds in sh1_anm_player_set_status. The map
+    # tables are the generated sh1_anm_map_infos.h rows (the engine's
+    # HARRY_BASE_ANIM_INFOS[76+i] copy law); the statuses are the table
+    # indices, so startKeyframeIdx must equal the cite's time.
+    def map_anim_starts():
+        path = os.path.join(REPO, "src", "sh1_anm_map_infos.h")
+        with open(path) as f:
+            txt = f.read()
+        tables = {}
+        for m in re.finditer(
+                r"static const AnmInfo MI_(\w+)\[\] = \{(.*?)\n\};",
+                txt, re.S):
+            name, body = m.group(1), m.group(2)
+            starts = {}
+            for line in body.splitlines():
+                ms = re.search(r"ANIM_STATUS\((\d+),\s*(true|false)\)",
+                               line)
+                if not ms:
+                    continue
+                st = int(ms.group(1)) * 2 + \
+                    (1 if ms.group(2) == "true" else 0)
+                me = re.search(r",\s*(\d+|ANM_NO_VALUE),\s*(\d+)\s*\}"
+                               r"\s*,?\s*$", line)
+                if me and me.group(1) != "ANM_NO_VALUE":
+                    starts[st] = int(me.group(1))
+            tables[name] = starts
+        return tables
+
+    tables = map_anim_starts()
+    bad = []
+    n_fc48 = 0
+    for name, cut in sorted(cuts.items()):
+        ov = cut.get("overlay")
+        t = tables.get("map" + ov[3:].lower()) if ov else None
+        for r in cut["rows"]:
+            if r.get("form") != "fc48":
+                continue
+            if r["status"] % 2 == 0:
+                bad.append("%s state %d: fc48 status %d is even"
+                           % (name, r["state"], r["status"]))
+                continue
+            mt = re.search(r"time (\d+)", " ".join(r["cites"]))
+            if not mt:
+                continue          # the row carries no time cite (CAFE etc.);
+                                  # the map-table start kf is not in the JSON
+            n_fc48 += 1
+            if t is None:
+                bad.append("%s state %d: no map anim-info table %s"
+                           % (name, r["state"], "map" + ov[3:].lower()))
+                continue
+            want = int(mt.group(1))
+            got = t.get(r["status"])
+            if got != want:
+                bad.append("%s state %d: status %d start kf %s != time %d"
+                           % (name, r["state"], r["status"], got, want))
+    check("A2. the %d fc48 time seeds match the map anim-info start kfs"
+          % n_fc48, not bad, "first: %s" % (bad[:3] or "none"))
+
     if not (os.path.isdir(VIN) and os.path.isdir(DECOMP)):
         print("[SKIP] B. the byte gate (assets absent: %s / %s) — part A "
               "still gated the JSON" % (VIN, DECOMP))
