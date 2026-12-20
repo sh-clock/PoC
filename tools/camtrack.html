@@ -14163,7 +14163,9 @@ function sh1xDriverTick(S, dt, cam) {
            * 1493: case 0 sfx + StateStepIncrement(1) with no break ->
            * case 1 sysStateStepData[0] += g_DeltaTime); the old form
            * started the slide one 30Hz tick late. */
-        case 1:
+        /* W126-D: the duplicate bare `case 1:` label was an A16-1
+         * back-port artifact — the C twin carries ONE label (the
+         * fall-through from case 0 lands here, sh1_tvnoise.c:1094). */
         case 1: {
           a.stoneData += dtRaw;
           if (a.stoneData > 8192) a.stoneData = 8192;  /* Q12(2.0) */
