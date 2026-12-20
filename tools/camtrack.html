@@ -2673,6 +2673,314 @@ if (typeof module !== 'undefined' && module.exports) {
 
 </script>
 <script>
+/* ====================================================================== */
+/* W130 — THE GTE FIXED-POINT VERTEX TRANSFORM (the JS twin of src/sh1_gte.c */
+/* + the sh1_render.c register construction). Everything between the two     */
+/* W130 markers below is SELF-CONTAINED pure arithmetic (no THREE/no SC      */
+/* dependencies) so tools/tests/w130_gte_gate.py can extract + fuzz it       */
+/* against the swanstation-verbatim C oracle.                                */
+/*                                                                          */
+/* THE LAW (the owner's W130 mandate), ported VERBATIM from swanstation      */
+/* (GPL-3; src/core/gte.cpp + gte_types.h + common/bitutils.h — the same     */
+/* authority the C twin src/sh1_gte.c cites, its RTPS already proven         */
+/* bit-exact by tools/tests/gte_rtps_verbatim.py, the W112 gate):            */
+/*  (a) the UNR unsigned-reciprocal division saturation — gte.cpp:414-460   */
+/*      (rhs*2 <= lhs -> 0x1FFFF, the famous PS1 depth warp; the CLZ         */
+/*      normalization; the 1.44-iteration seed + Newton refinement; the     */
+/*      final min(0x1FFFF) — needed for the FE3F/7F20, F015/780B class that   */
+/*      produces 20000h WITHOUT the overflow FLAG, :457-458)                 */
+/*  (b) the s16 matrix-element law + the 1.3.12 fixed-point multiply: the    */
+/*      RT register is int16_t[3][3] (gte_types.h:96); every compose step   */
+/*      stores through the IR window (TruncateAndSetIR gte.cpp:93-126:       */
+/*      clamp(value, lm ? 0 : -0x8000, 0x7FFF)) and the MAC >> 12 is the     */
+/*      SAR of the emulator (`value >>= shift`, gte.cpp:88 — an ARITHMETIC  */
+/*      shift: floor toward -inf on negatives, NOT truncation toward zero     */
+/*      and NOT rounding; the R2 audit's discriminator: -17920 >> 12 floors */
+/*      to -5 where trunc-toward-zero gives -4)                             */
+/*  (c) the screen-space s16 saturation — PushSXY clamps each SXY2 component */
+/*      to [-1024, 1023] (gte.cpp:353-380) centered on OFX/OFY (the SXY      */
+/*      registers are s16, gte_types.h:72-74 — the tighter window is the     */
+/*      law; the [-2048,2047] s16 store never binds) and PushSZ clamps SZ3   */
+/*      to [0, 0xFFFF] (gte.cpp:382-399)                                     */
+/*  (d) the MAC s32 semantics — TruncateAndSetMAC stores (int32)(v >> shift) */
+/*      (gte.cpp:83-91: the 44-bit SignExtendMACResult wrap of the running   */
+/*      sum, gte.cpp:71-80, then the shifted value into the s32 dr32 slot;   */
+/*      a z >> 12 past INT_MAX wraps as C's (int32_t) cast does — the Mac    */
+/*      overflow feeding the depth as a NEGATIVE PushSZ input)               */
+/* The FLAG register is diagnostic on the game's world path (the decomp never */
+/* reads it there — the C twin's sh1_gte.h contract): the flag writes are    */
+/* cited, not carried.                                                       */
+/*                                                                          */
+/* The engine's own call order (decomp vw_calc.c:264-280 + 412-423, verified */
+/* this wave): worldMat.t -= cam -> per COLUMN j: gte_ldclmv(worldMat        */
+/* column j) + gte_rtir (MVMVA mx=RT mv=IR tx=None sf=1 lm=0) + gte_stclmv  */
+/* (the s16 IR store) -> gte_ldlvl(worldMat.t - cam) + gte_rtirtr (tx=TR,    */
+/* the ZEROED VwCrdWsRotMat.t — vw_calc.c:291-293) + gte_stlvnl (the s32     */
+/* MAC). The draw then feeds gte_ldv3c + gte_rtpt per vertex trio           */
+/* (bodyprog_80056D8C.c:518-538: SetRotMatrix/SetTransMatrix :518-519,      */
+/* rtpt :534, stsxy3c/stsz3 :537-538).                                       */
+/* ====================================================================== */
+/* ==== W130 GTE FIXED-POINT LAW (BEGIN) ==== */
+
+/* The 257-entry UNR reciprocal seed table — swanstation gte.cpp:430-448    */
+/* verbatim (the last entry is the "(d-7FC0h)/80h"=100h overflow slot).      */
+const SH_GTE_UNR_TABLE = [
+  0xFF, 0xFD, 0xFB, 0xF9, 0xF7, 0xF5, 0xF3, 0xF1, 0xEF, 0xEE, 0xEC, 0xEA, 0xE8, 0xE6, 0xE4, 0xE3,
+  0xE1, 0xDF, 0xDD, 0xDC, 0xDA, 0xD8, 0xD6, 0xD5, 0xD3, 0xD1, 0xD0, 0xCE, 0xCD, 0xCB, 0xC9, 0xC8,
+  0xC6, 0xC5, 0xC3, 0xC1, 0xC0, 0xBE, 0xBD, 0xBB, 0xBA, 0xB8, 0xB7, 0xB5, 0xB4, 0xB2, 0xB1, 0xB0,
+  0xAE, 0xAD, 0xAB, 0xAA, 0xA9, 0xA7, 0xA6, 0xA4, 0xA3, 0xA2, 0xA0, 0x9F, 0x9E, 0x9C, 0x9B, 0x9A,
+  0x99, 0x97, 0x96, 0x95, 0x94, 0x92, 0x91, 0x90, 0x8F, 0x8D, 0x8C, 0x8B, 0x8A, 0x89, 0x87, 0x86,
+  0x85, 0x84, 0x83, 0x82, 0x81, 0x7F, 0x7E, 0x7D, 0x7C, 0x7B, 0x7A, 0x79, 0x78, 0x77, 0x75, 0x74,
+  0x73, 0x72, 0x71, 0x70, 0x6F, 0x6E, 0x6D, 0x6C, 0x6B, 0x6A, 0x69, 0x68, 0x67, 0x66, 0x65, 0x64,
+  0x63, 0x62, 0x61, 0x60, 0x5F, 0x5E, 0x5D, 0x5D, 0x5C, 0x5B, 0x5A, 0x59, 0x58, 0x57, 0x56, 0x55,
+  0x54, 0x53, 0x53, 0x52, 0x51, 0x50, 0x4F, 0x4E, 0x4D, 0x4D, 0x4C, 0x4B, 0x4A, 0x49, 0x48, 0x48,
+  0x47, 0x46, 0x45, 0x44, 0x43, 0x43, 0x42, 0x41, 0x40, 0x3F, 0x3F, 0x3E, 0x3D, 0x3C, 0x3C, 0x3B,
+  0x3A, 0x39, 0x39, 0x38, 0x37, 0x36, 0x36, 0x35, 0x34, 0x33, 0x33, 0x32, 0x31, 0x31, 0x30, 0x2F,
+  0x2E, 0x2E, 0x2D, 0x2C, 0x2C, 0x2B, 0x2A, 0x2A, 0x29, 0x28, 0x28, 0x27, 0x26, 0x26, 0x25, 0x24,
+  0x24, 0x23, 0x22, 0x22, 0x21, 0x20, 0x20, 0x1F, 0x1E, 0x1E, 0x1D, 0x1D, 0x1C, 0x1B, 0x1B, 0x1A,
+  0x19, 0x19, 0x18, 0x18, 0x17, 0x16, 0x16, 0x15, 0x15, 0x14, 0x14, 0x13, 0x12, 0x12, 0x11, 0x11,
+  0x10, 0x0F, 0x0F, 0x0E, 0x0E, 0x0D, 0x0D, 0x0C, 0x0C, 0x0B, 0x0A, 0x0A, 0x09, 0x09, 0x08, 0x08,
+  0x07, 0x07, 0x06, 0x06, 0x05, 0x05, 0x04, 0x04, 0x03, 0x03, 0x02, 0x02, 0x01, 0x01, 0x00, 0x00,
+  0x00
+];
+
+/* llrint (round-half-to-EVEN) — the C twin's llrintf quantizer (sh1_render.c */
+/* :367/:841: (int16_t)llrintf(v * 4096.0f) / :987-989: (int16_t)llrintf     */
+/* (fx * 256.0f)). JS Math.round is half-UP — wrong on every exact .5 bin    */
+/* edge, so the twin law needs its own.                                       */
+function shGteLlr(v) {
+  const f = Math.floor(v), d = v - f;
+  if (d < 0.5) return f;
+  if (d > 0.5) return f + 1;
+  return (f % 2 === 0) ? f : f + 1;   /* the banker's tie */
+}
+
+/* the saturated float->int conversion — sh_f2i_sat (sh1_water.c:2154-2158, */
+/* the cvt.w.s MIPS semantics): NaN -> INT_MAX, overflow saturates, in-range */
+/* TRUNCATES toward zero (not floor — the callers pass floorf results).       */
+function shGteF2i(v) {
+  if (v !== v) return 2147483647;
+  if (v >= 2147483648) return 2147483647;
+  if (v < -2147483648) return -2147483648;
+  return Math.trunc(v);
+}
+
+/* the s16 wrap of an int — the (int16_t) cast. */
+function shGteI16(v) { return (v | 0) << 16 >> 16; }
+
+/* CountLeadingZeros<uint16_t> — swanstation gte.cpp:422 casts rhs to        */
+/* uint16_t and calls common/bitutils.h:11-28; the sub-32-bit branch is      */
+/* `__builtin_clz(uint32(value)) & (bits-1)`. Math.clz32 on the masked      */
+/* value lands in 16..31, & 15 folds it to the 16-bit CLZ (the v==0 case    */
+/* never reaches it — UNRDivide tests rhs == 0 first).                       */
+function shGteClz16(v) {
+  return Math.clz32(v & 0xFFFF) & 15;
+}
+
+/* UNRDivide(lhs, rhs) — swanstation gte.cpp:414-460 VERBATIM (the FLAG     */
+/* write :418 is diagnostic-only, not carried):                             */
+/*  - rhs*2 <= lhs -> 0x1FFFF (the divide-overflow saturation — the famous   */
+/*    PS1 depth warp: with H = 224 every SZ3 <= 112 Q8 pegs the reciprocal) */
+/*  - the CLZ normalization of rhs (shift 16 only for rhs == 0 — untaken:   */
+/*    the saturation above fires first for every lhs > 0)                    */
+/*  - the 1.44-iteration seed x = 0x101 + table[(d-7FC0h)/80h] + the Newton  */
+/*    refinement d, recip                                                    */
+/*  - result = (lhs * recip + 0x8000) >> 16 (u32 width — `>>> 0` is the     */
+/*    C static_cast<uint32_t> of the u64 product)                            */
+/*  - the final min(0x1FFFF) — FE3Fh/7F20h, F015h/780Bh produce 20000h and  */
+/*    saturate WITHOUT the overflow FLAG (gte.cpp:457-458)                    */
+/* All arithmetic stays exact in float64 (the u64 product <= 2^49 < 2^53).   */
+function shGteUnrDivide(lhs, rhs) {
+  lhs = lhs >>> 0; rhs = rhs >>> 0;
+  if (rhs * 2 <= lhs)                          /* gte.cpp:416 */
+    return 0x1FFFF;                            /* gte.cpp:419 */
+  const shift = (rhs === 0) ? 16 : shGteClz16(rhs);  /* gte.cpp:422 */
+  lhs = (lhs << shift) >>> 0;                   /* gte.cpp:423 (u32 wrap) */
+  rhs = (rhs << shift) >>> 0;                   /* gte.cpp:424 (u32) */
+
+  const divisor = rhs | 0x8000;                 /* gte.cpp:450 */
+  const x = 0x101 + SH_GTE_UNR_TABLE[((divisor & 0x7FFF) + 0x40) >> 7];  /* :451 */
+  const d = ((divisor * -x + 0x80) >> 8) | 0;   /* gte.cpp:452 (int32) */
+  const recip = ((((x * (0x20000 + d)) + 0x80) >> 8) >>> 0);  /* :453 */
+
+  const result = (Math.floor((lhs * recip + 0x8000) / 0x10000)) >>> 0;  /* :455 */
+
+  return result < 0x1FFFF ? result : 0x1FFFF;   /* gte.cpp:459 */
+}
+
+/* SignExtendMACResult<1..3> — swanstation gte.cpp:71-80: sign-extend the    */
+/* low 44 bits of the running sum to int64 (MAC1..3's width; the shift is    */
+/* done in unsigned space to avoid UB — here the float64 mod-2^44 form is   */
+/* exact: every intermediate is an integer < 2^53).                          */
+function shGteSext44(v) {
+  let w = v % 0x100000000000;                  /* 2^44 — the low 44 bits */
+  if (w < 0) w += 0x100000000000;
+  return w >= 0x80000000000 ? w - 0x100000000000 : w;   /* sign bit 43 */
+}
+
+/* One RTPS dot-product row — swanstation gte.cpp:634-637 (the dot3 macro): */
+/*   sext44(sext44((TR[i]<<12) + RT[i][0]*V[0]) + RT[i][1]*V[1])            */
+/*       + RT[i][2]*V[2]                                                     */
+/* The 44-bit wrap bites after the T-term + first product and again after    */
+/* the second; the THIRD product is added unwrapped (its overflow only raises */
+/* the FLAG in CheckMACOverflow<1..3>, gte.cpp:42-69 — value-faithful keep). */
+/* (TR << 12) on a negative value is written as *4096 — bit-identical and     */
+/* defined (the C twin's convention, sh1_gte.c:119-120).                     */
+function shGteDot3(rtRow, tr, vx, vy, vz) {
+  const a = shGteSext44(tr * 4096 + rtRow[0] * vx);
+  const b = shGteSext44(a + rtRow[1] * vy);
+  return b + rtRow[2] * vz;
+}
+
+/* TruncateAndSetMAC<1..3> — gte.cpp:83-91: MAC = (int32)(value >> shift).   */
+/* The >> is the emulator's `value >>= shift` on int64 — ARITHMETIC: floor    */
+/* toward -inf on negatives (NOT truncation toward zero, NOT rounding); the   */
+/* (int32_t) store then wraps the s32 slot — `| 0` is ToInt32, the same law. */
+function shGteMac32(v, shift) {
+  return (Math.floor(v / (shift === 12 ? 4096 : 1)) | 0);
+}
+
+/* TruncateAndSetIR<1..3> — gte.cpp:93-126: IR = clamp(value, lm ? 0 :       */
+/* -0x8000, 0x7FFF) — lm gates ONLY the floor (the ceiling is always the     */
+/* signed 0x7FFF; gte_types.h:126-133 — the shipped game words are lm=0).    */
+function shGteIrClamp(v, lm) {
+  const lo = lm ? 0 : -0x8000;
+  if (v < lo) return lo;
+  if (v > 0x7FFF) return 0x7FFF;
+  return v;
+}
+
+/* clamp16 — the lm=0 IR window (the engine's gte_stclmv s16 store — the      */
+/* compose law, decomp vw_calc.c:264-280 per column).                        */
+function shGteClamp16(v) {
+  if (v < -0x8000) return -0x8000;
+  if (v > 0x7FFF) return 0x7FFF;
+  return v;
+}
+
+/* PushSZ — swanstation gte.cpp:382-399 (the FLAG write :386/:391 is         */
+/* diagnostic): SZ3 = clamp(value, 0, 0xFFFF). (The SZ0..2 FIFO shift only   */
+/* moves the history; the game's gte_stsz3 reads back the three most recent  */
+/* per-vertex pushes = the three consecutive outputs of this function.)      */
+function shGtePushSz(v) {
+  if (v < 0) return 0;
+  if (v > 0xFFFF) return 0xFFFF;
+  return v;
+}
+
+/* PushSXY, one component — swanstation gte.cpp:353-380 (FLAG diagnostic):   */
+/* SXY2 = clamp(value, -1024, 1023) — the screen-space s16 saturation.        */
+function shGtePushSxy(v) {
+  if (v < -1024) return -1024;
+  if (v > 1023) return 1023;
+  return v;
+}
+
+/* RTPS — the perspective transform single vertex, swanstation gte.cpp:      */
+/* 632-698 verbatim, the 4:3 aspect default branch (:687-692 — the           */
+/* 16:9/19:9/20:9/Custom Sx rescales are a HOST display feature; the console */
+/* hardware always runs the 1:1 product). The PGXP block :700-767 and the     */
+/* `last` depth-cue tail :769-775 are not carried (the game's fog feeds off   */
+/* SZ3, bodyprog_80056D8C.c:565-567; the mesh loop reads only gte_stsxy3c/   */
+/* gte_stsz3, :537-538).                                                      */
+/*   out[0] = SX2, out[1] = SY2 (the PushSXY-saturated center-relative s16   */
+/*   ints — world path OFX/OFY = 0), out[2] = SZ3 (u16, the PushSZ Q8 depth). */
+function shGteRtps(vx, vy, vz, rt, tr, h, ofx, ofy, lm, sf, out) {
+  const shift = sf ? 12 : 0;                  /* gte_types.h:133 GetShift */
+
+  /* IR1/IR2 = MAC1/MAC2 = (TR*1000h + RT·V) SAR (sf*12) — gte.cpp:639-649: */
+  /* the three 64-bit dot rows, TruncateAndSetMAC<1..3>(row, shift)          */
+  /* (:645-647 + :83-91), then TruncateAndSetIR<1..2>(MAC1/MAC2, lm)         */
+  /* (:648-649 + :93-126). IR3 (:654-655) feeds neither Sx/Sy nor SZ3 —      */
+  /* cited, not computed (MAC3 likewise: only z>>12 feeds SZ3).             */
+  const x = shGteDot3(rt[0], tr[0], vx, vy, vz);
+  const y = shGteDot3(rt[1], tr[1], vx, vy, vz);
+  const z = shGteDot3(rt[2], tr[2], vx, vy, vz);
+  const mac1 = shGteMac32(x, shift);
+  const mac2 = shGteMac32(y, shift);
+  const ir1 = shGteIrClamp(mac1, lm);
+  const ir2 = shGteIrClamp(mac2, lm);
+
+  /* SZ3 = MAC3 SAR ((1-sf)*12) — gte.cpp:658-659 + PushSZ :382-399: the     */
+  /* PRE-shift z, always >> 12, s32-wrapped, clamped to [0, 0xFFFF] (the     */
+  /* (d) law: a z >> 12 past INT_MAX wraps negative and PushSZ clamps it to  */
+  /* 0 — the behind-camera stretch feed).                                     */
+  const sz3 = shGtePushSz(shGteMac32(z, 12));
+
+  /* MAC0 = ((H*20000h/SZ3)+1)/2 — the UNR reciprocal divide, gte.cpp:      */
+  /* 661-663 (H zext on use — the WriteRegister case 58, gte.cpp:267).      */
+  const result = shGteUnrDivide(h, sz3);
+
+  /* Sx = result*IR1 + OFX; Sy = result*IR2 + OFY — gte.cpp:691/:695         */
+  /* (CheckMACOverflow<0> :696-697 is FLAG-only). The product is exact in    */
+  /* float64 (<= 0x1FFFF * 0x8000 + 2^31 < 2^33).                            */
+  const sx = result * ir1 + ofx;
+  const sy = result * ir2 + ofy;
+
+  /* SX2 = MAC0 SAR 10000h — gte.cpp:698 + PushSXY :353-380: the >> 16 on     */
+  /* the int64 is an ARITHMETIC shift (floor toward -inf on negatives —      */
+  /* the discriminator: -17920 >> 16 floors to -1 where trunc-toward-zero    */
+  /* gives 0; no +0x8000 rounding), then the [-1024,1023] clamp per          */
+  /* component — the (c) law. The s16 store never binds beyond it.            */
+  out[0] = shGteI16(shGtePushSxy(Math.floor(sx / 0x10000) | 0));
+  out[1] = shGteI16(shGtePushSxy(Math.floor(sy / 0x10000) | 0));
+  out[2] = sz3;
+}
+
+/* shGteBuildView — the per-frame view registers, the C twin's gte_build_view */
+/* (sh1_render.c:361-382): rt = the s16 Q12 view ROTATION conjugated to       */
+/* ENGINE axes (S = diag(1,-1,-1): R_ws = S*V_rot*S, the same flip the       */
+/* engine's transpose-conjugate compose runs), camQ8 = the camera position   */
+/* on the engine's own Q12_TO_Q8 grid (floor(m*4096) >> 4 — Vw_SetLookAt     */
+/* Matrix, vw_main.c:59-61), h = the H register (SetGeomScreen; the          */
+/* projection's ENGINE-px focal, 224 at the game fov 53.1301 — clamped into  */
+/* the u16 register). out = { rt: [[...]x3], camQ8: [x,y,z], h }.            */
+function shGteBuildView(viewE, camPos, geomScreenH, out) {
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++) {
+      let v = viewE[j * 4 + i];       /* row i, col j (GLTF axes) */
+      if ((i === 1 || i === 2) !== (j === 1 || j === 2)) v = -v;
+      out.rt[i][j] = shGteI16(shGteLlr(v * 4096));
+    }
+  out.camQ8[0] = shGteF2i(Math.floor(camPos[0] * 4096)) >> 4;
+  out.camQ8[1] = shGteF2i(Math.floor(-camPos[1] * 4096)) >> 4;
+  out.camQ8[2] = shGteF2i(Math.floor(-camPos[2] * 4096)) >> 4;
+  let h = Math.floor(geomScreenH + 0.5);
+  if (h < 0) h = 0;
+  if (h > 0xFFFF) h = 0xFFFF;
+  out.h = h;
+  return out;
+}
+
+/* shGteComposeView — the verbatim model->view compose, the C twin's          */
+/* gte_compose_view (sh1_render.c:274-302 = the engine's Vw_MultiplyAnd     */
+/* TransformMatrix, vw_calc.c:264-280): worldMat.t -= cam -> the s16 IR      */
+/* keep (the gte_ldlvl 16-bit window — the console's 128 m camera-relative   */
+/* wrap) -> per column j: gte_ldclmv(column j) + gte_rtir (MVMVA mx=RT       */
+/* mv=IR tx=None sf=1 lm=0) + gte_stclmv (the s16 store through the IR       */
+/* clamp16 window — the (b) law) -> gte_rtirtr with the ZEROED T (vw_calc.c  */
+/* :291-293) + gte_stlvnl (the s32 MAC >> 12 store, NO saturation).          */
+/* out = { rt: [[...]x3] (s16), tr: [x,y,z] (s32) }.                        */
+function shGteComposeView(g, RmQ12, tmQ8, out) {
+  const tin = [0, 0, 0];
+  for (let i = 0; i < 3; i++)
+    tin[i] = shGteI16(((tmQ8[i] - g.camQ8[i]) | 0));   /* the s16 ldvl keep */
+  for (let j = 0; j < 3; j++) {
+    for (let i = 0; i < 3; i++) {
+      const mac = shGteDot3(g.rt[i], 0,
+                            RmQ12[0][j], RmQ12[1][j], RmQ12[2][j]);
+      out.rt[i][j] = shGteI16(shGteClamp16(shGteMac32(mac, 12)));
+    }
+  }
+  for (let i = 0; i < 3; i++)
+    out.tr[i] = shGteMac32(shGteDot3(g.rt[i], 0,
+                                     tin[0], tin[1], tin[2]), 12);
+  return out;
+}
+
+/* ==== W130 GTE FIXED-POINT LAW (END) ==== */
+</script>
+<script>
 /* W88 (the weather compile gate, shared — CLASSIC scope: the three boot
  * sites below live in this classic script, NOT in the module at the
  * file's tail; a module-scoped helper is invisible here (the W88 first
@@ -3053,6 +3361,11 @@ window.SHView = (function () {
     attribute float shQotz;     /* W128-D (D3-F2): the flat per-QUAD OTZ slab (m) — the
                                    clamped MAX-vertex OTZ the engine buckets the whole
                                    quad by (0 = no slab: the per-vertex grid fallback) */
+    attribute vec3 shGtePos;   /* W130: the per-vertex GTE FIXED-POINT outputs —
+                                   (sx2, sy2, zM): the PushSXY-saturated center-
+                                   relative engine-px SXY2 ints + the exact PushSZ
+                                   Q8 depth (the verbatim RTPS, CPU-side in
+                                   perVertexPass — the C twin's RVert sx/sy/z) */
     varying vec3 vVcol;
     varying vec3 vOcol;
     varying vec2 vUv;
@@ -3066,25 +3379,31 @@ window.SHView = (function () {
       float depth = -mvPosition.z;
       vec4 clip = projectionMatrix * mvPosition;
       vQcull = shQcull;   /* v44 (E-1): the per-quad nclip verdict, CPU-side */
-      if (uPsx > 0.5 && clip.w > 0.0) {
-        /* GTE RTPS: Sx = (ndcX+1)*.5*W; snap floor(Sx/scale)*scale
-           (DuckStation PushSXY s32(Sx>>16) TRUNCATION == floor), then the
-           PushSXY saturation (swanstation gte.cpp:353-380 — the C's
-           gte_snap_screen, fog_poc.c:9190-9201, v43 E-11-2). w9-audit
-           (F16-bounds): this coord is FB-ABSOLUTE (center already in);
-           the engine saturates the CENTER-RELATIVE store to [-1024,1023]
-           per axis (world path OFX=OFY=0) and the center (160,112)
-           enters at raster — so the absolute window is x [-864,1183],
-           y [-912,1135]. A vertex in front of the camera projecting
-           past the window is PINNED there on hardware (the near-edge
-           warp), so a straddling quad's visible edge slopes follow the
-           pinned position, not the raw far projection              */
-        vec2 screen = vec2((clip.x / clip.w + 1.0) * 0.5 * 320.0 * uPixScale.x,
-                           (1.0 - (clip.y / clip.w + 1.0) * 0.5) * 224.0 * uPixScale.y);
-        vec2 eng = floor(screen / uPixScale);   /* engine px (PushSXY floor) */
-        eng = clamp(eng, vec2(-864.0, -912.0), vec2(1183.0, 1135.0));   /* PushSXY saturation, w9: ABSOLUTE coord */
-        vec2 ndc = vec2(eng.x / 320.0 * 2.0 - 1.0,
-                        1.0 - eng.y / 224.0 * 2.0);
+      if (uPsx > 0.5) {
+        /* W130 — THE GTE FIXED-POINT VERTEX TRANSFORM, verbatim (the
+           swanstation gte.cpp RTPS law the perVertexPass runs CPU-side,
+           the C twin's sh1_gte.c/sh1_render.c --ps1 raster path). The
+           shGtePos attribute carries the hardware's own outputs: the
+           PushSXY-saturated center-relative SXY2 ints ([-1024,1023] per
+           axis — swanstation gte.cpp:353-380; the FB-ABSOLUTE window x
+           [-864,1183], y [-912,1135] with the raster center (160,112)
+           entering here, world path OFX=OFY=0) and the exact PushSZ Q8
+           depth (gte.cpp:382-399). The float clip + floor snap +
+           post-hoc saturation approximation it replaces could only
+           APPROXIMATE the integer arithmetic: it divided by the
+           CONTINUOUS z (not the UNR's integer reciprocal of the Q8 SZ3 —
+           the 0.5/sz3 relative quantization, the near-camera wobble), it
+           never produced the UNR's rhs*2 <= lhs 0x1FFFF warp region, and
+           it needed a separate view-space-sign pin for the behind-camera
+           stretch. The GTE path produces ALL of those from the
+           hardware's own numbers: the behind/at-camera corner carries
+           its saturated Sx/Sy (the [-1024,1023] window in the IR1/IR2
+           sign direction, gte.cpp:695-698) + SZ3 = 0 — the w77
+           no-near-clip stretch IS the same arithmetic, no shader branch
+           needed. */
+        vec2 ndc = vec2((160.0 + shGtePos.x) / 320.0 * 2.0 - 1.0,
+                        1.0 - (112.0 + shGtePos.y) / 224.0 * 2.0);
+        float gDepth = shGtePos.z;   /* the exact Q8 SZ3 / 256 (m) */
         /* v5 — THE JS FLICKER FIX (1): the engine's per-quad OT bucket
            depth. The PSX GPU has NO depth buffer (DuckStation
            gpu_sw_rasterizer.inl rasterizes in pure GP0 command order); the
@@ -3111,13 +3430,16 @@ window.SHView = (function () {
            The per-VERTEX bucket grid above let a steep quad's corners
            land in DIFFERENT buckets (a gradient inside one quad the
            engine never expresses — the D3 audit's F2). perVertexPass now
-           feeds the quad's flat OTZ as shQotz; every vertex of the quad
+           feeds the quad's flat OTZ as shQotz (computed from the GTE's
+           own SZ3 depths); every vertex of the quad
            carries it, so the whole quad sits at ONE slab: cross-bucket
            comparisons stay monotonic, same-bucket ties still fall to the
            draw order exactly like the v5 form (the +1/64 slab center is
-           shared by every quad in the bucket).                    */
+           shared by every quad in the bucket). W130: the slab grid now
+           reads the GTE's exact SZ3 (gDepth) in the shQotz==0 fallback —
+           the console's own depth integers, not the float view depth. */
         float bucketDepth = shQotz > 0.0 ? shQotz
-                            : floor(max(depth, 0.0) * 32.0) / 32.0 + (1.0 / 64.0);
+                            : floor(max(gDepth, 0.0) * 32.0) / 32.0 + (1.0 / 64.0);
         float zclip = projectionMatrix[2].z * (-bucketDepth) + projectionMatrix[3].z;
         gl_Position = vec4(ndc * bucketDepth, zclip, bucketDepth);
         /* v5 — THE JS FLICKER FIX (2): the PSX AFFINE varying interpolation
@@ -3137,53 +3459,7 @@ window.SHView = (function () {
         vVcol = shVcol * bucketDepth;
         vOcol = shOcol * bucketDepth;
         vUv = uv * bucketDepth;
-        vDepth = depth * bucketDepth;
-        vW = bucketDepth;
-      } else if (uPsx > 0.5) {
-        /* W128-D (D3-F1) — THE PS1 NO-NEAR-CLIP STRETCH (the w77 law).
-           The GTE RTPS has NO near plane and never clips: a vertex at/
-           behind the camera gets
-             SZ3 = 0             (PushSZ clamps the negative MAC3>>12 to
-                                   0 — swanstation gte.cpp:382-399)
-             UNR  = 0x1FFFF      (UNRDivide(H, 0): rhs*2 <= lhs saturates
-                                   the reciprocal — gte.cpp:414-420)
-             Sx/Sy = UNR*IR1/IR2 + OFX/OFY  (gte.cpp:695-698)
-           so the screen coordinate blows past the screen FIFO and PushSXY
-           SATURATES it to [-1024,1023] CENTER-relative (gte.cpp:353-380)
-           — in the direction of the VIEW-SPACE x/y sign (IR1/IR2; the z
-           sign never enters Sx/Sy). The vertex lands ON the screen edge
-           and every polygon touching it STRETCHES out to that edge
-           instead of vanishing. This is the C twin's own stretch law
-           VERBATIM (fog_poc.c sh1_render.c:1075-1112): the pinned
-           absolute engine-pixel window x [-864,1183], y [-912,1135] with
-           the view-space sign pick (IR1 > 0 -> screen-right = 1183;
-           IR2 is the GTE's DOWN-positive screen y, i.e. -mvY here, so
-           mvY > 0 (above the camera) -> the TOP edge -912). The old form
-           fell through to the raw clip path below — WebGL's own 0.05 m
-           near plane — and TORE the quad there (the D3 audit's F1:
-           "WebGL tears at 0.05m what the PS1 stretches"). The stretched
-           vertex carries the QUAD's flat OTZ slab as its clip w (W128-D
-           D3-F2 — every vertex of the quad sits at the one bucket the
-           engine paints it at) and the saturated SZ3 = 0 as its depth
-           (vDepth; the PushSZ saturation the C twin emits at o->z = 0),
-           so the stretched triangle rasterizes on the slab plane and its
-           color/UV unwrap stays the affine PSX form above. The viewport
-           CLIPS the stretched polygon to the screen exactly like the
-           console's drawing-area span clip.                          */
-        vec2 ndc;
-        ndc.x = mvPosition.x > 0.0 ? (1183.0 / 320.0 * 2.0 - 1.0)
-              : mvPosition.x < 0.0 ? (-864.0 / 320.0 * 2.0 - 1.0)
-              : (160.0 / 320.0 * 2.0 - 1.0);        /* GTE_SAT_X_MAX/MIN/CX */
-        ndc.y = mvPosition.y > 0.0 ? (1.0 - (-912.0) / 224.0 * 2.0)
-              : mvPosition.y < 0.0 ? (1.0 - 1135.0 / 224.0 * 2.0)
-              : 0.0;                                 /* GTE_SAT_Y_MIN/MAX/CY */
-        float bucketDepth = shQotz > 0.0 ? shQotz : 1.0;
-        float zclip = projectionMatrix[2].z * (-bucketDepth) + projectionMatrix[3].z;
-        gl_Position = vec4(ndc * bucketDepth, zclip, bucketDepth);
-        vVcol = shVcol * bucketDepth;
-        vOcol = shOcol * bucketDepth;
-        vUv = uv * bucketDepth;
-        vDepth = 0.0;             /* PushSZ saturation: SZ3 = 0 */
+        vDepth = gDepth * bucketDepth;   /* the PushSZ-saturated SZ3 depth */
         vW = bucketDepth;
       } else {
         gl_Position = clip;
@@ -3676,6 +3952,14 @@ window.SHView = (function () {
       const ocol = new three.BufferAttribute(new Float32Array(n * 3), 3);
       geo.setAttribute('shVcol', vcol);
       geo.setAttribute('shOcol', ocol);
+      /* W130: the per-vertex GTE FIXED-POINT outputs (the verbatim RTPS
+         the perVertexPass computes CPU-side): (sx2, sy2, zMeters) — the
+         PushSXY-saturated center-relative engine-px SXY2 ints + the exact
+         PushSZ Q8 depth. SH_VERT consumes them as the AUTHORITATIVE psx
+         screen position (the C twin's RVert sx/sy/z), replacing the float
+         clip + post-hoc snap approximation. */
+      const shGtePos = new three.BufferAttribute(new Float32Array(n * 3), 3);
+      geo.setAttribute('shGtePos', shGtePos);
       /* v44 (E-1): the per-QUAD backface-cull flag (written per frame by
          perVertexPass' index walk) + the per-vertex GTE screen scratch the
          walk's nclip runs on (post-snap — exactly SH_VERT's coords)      */
@@ -3767,7 +4051,25 @@ window.SHView = (function () {
       }
       rec.meshes.push(o);
       rec.shMats.push(shMat);
+      /* W130: the node's posedInst (the ripper's animInst node extra — the
+       * C twin's DrawItem.posedInst, sh1_sh1x_ot.c:102/:131) resolved by
+       * the sh1xOwnerNode law: the owning glTF NODE carries the extras
+       * (ot_base on every node def; single-prim nodes keep them on the
+       * primitive Mesh itself, multi-prim nodes on the parent Group). */
+      let posedInst = -1;
+      {
+        let p = o;
+        while (p) {
+          if (p.userData && p.userData.ot_base !== undefined) {
+            const ai = p.userData.animInst;
+            if (typeof ai === 'number' && isFinite(ai)) posedInst = ai | 0;
+            break;
+          }
+          p = p.parent;
+        }
+      }
       rec.attrs.set(o, { vcol, ocol, n, isMaskBB, srcMat, qcull, qotz, qsx, qsy, qok,
+                          shGtePos, posedInst,
                           depths: new Float32Array(n) });   /* v43 CT-2#4: per-vertex depth (the far-cull walk) */
     });
 
@@ -3881,6 +4183,20 @@ window.SHView = (function () {
     const gteScaleX = V.RT_W / 320, gteScaleY = V.RT_H / 224;
     const gteSnap = V.psxWobble;
 
+    /* W130 — THE GTE FIXED-POINT VIEW STATE (the C twin's render_frame
+       site: sh1_water.c:2674-2683 builds ShGteView via gte_build_view,
+       sh1_render.c:361-382). Built once per frame under the SAME uPsx
+       (psxWobble) gate the shMat's SH_VERT snap runs; per-mesh compose
+       below. geomScreenH = the projection's ENGINE-px focal (the C:
+       112.0f * proj.m[5] — 224 at the game fov 53.1301; the JS twin's
+       rtCam.projectionMatrix[5] is the same 1/tan(fov/2) factor). */
+    const gteOn = V.psxWobble;
+    const gteV = gteOn ? shGteBuildView(viewE, V.camPos, 112 * projE[5],
+                                        { rt: [[0,0,0],[0,0,0],[0,0,0]],
+                                          camQ8: [0,0,0], h: 224 })
+                       : null;
+    const gteScratch = [0, 0, 0];
+
     let ml = null;
     if (lightMode === 1 || lightMode === 2) {
       ml = {
@@ -3907,6 +4223,110 @@ window.SHView = (function () {
       const pX = [], pY = [], pZ = [];
       for (let i = 0; i < n; i++) {
         pX.push(posA.getX(i)); pY.push(posA.getY(i)); pZ.push(posA.getZ(i));
+      }
+
+      /* W130 — THE PER-MESH GTE REGISTER CONSTRUCTION (the C twin's
+       * transform_item2 GTE preamble, sh1_render.c:730-936). The composed
+       * per-mesh world->view matrix the console feeds SetRotMatrix/
+       * SetTransMatrix (func_80057B7C, bodyprog_80056D8C.c:518-519) + the
+       * W80-a posed/baked emission split + the a2 far pre-cull + the a4
+       * s16 tin window — every step mirrored from the C law. */
+      let gm = null, gteFarItem = false, gteLocalVerts = false;
+      let gteAnchorM = [0, 0, 0];
+      if (gteOn) {
+        /* the item's model rotation on the console's s16 Q12 grid (the
+         * engine-axis conjugation S = diag(1,-1,-1)) + the Q8 translation
+         * (FLOOR — Q12_TO_Q8 of the authored node t, sh1_render.c:835-853) */
+        const RmQ12 = [[0,0,0],[0,0,0],[0,0,0]];
+        for (let r = 0; r < 3; r++)
+          for (let c = 0; c < 3; c++) {
+            let v = me[c * 4 + r];
+            if ((r === 1 || r === 2) !== (c === 1 || c === 2)) v = -v;
+            RmQ12[r][c] = shGteI16(shGteLlr(v * 4096));
+          }
+        const tmQ8 = [shGteF2i(Math.floor(me[12] * 256)),
+                       shGteF2i(Math.floor(-me[13] * 256)),
+                       shGteF2i(Math.floor(-me[14] * 256))];
+        /* W80-a2 — the ITEM-LEVEL FAR PRE-CULL (the hasNear scan,
+         * sh1_render.c:815-834): the console's subchunk window never feeds
+         * a far item to the GTE; without this an item > 128 m out wraps tin
+         * 256 m and the GTE draws a PHANTOM. The scan reads the same VIEW-
+         * space z the float path's own depth uses (the C: vz of mv =
+         * view*model, the zq semantics bit-exact: -vz > 1e-6, zq >= 1,
+         * zq < farCullQ8+1). */
+        let hasNear = false;
+        for (let i = 0; i < n && !hasNear; i++) {
+          const x = pX[i], y = pY[i], z = pZ[i];
+          const wx = me[0]*x + me[4]*y + me[8]*z + me[12];
+          const wy = me[1]*x + me[5]*y + me[9]*z + me[13];
+          const wz = me[2]*x + me[6]*y + me[10]*z + me[14];
+          const vz = viewE[2]*wx + viewE[6]*wy + viewE[10]*wz + viewE[14];
+          const zq = -vz * 256;
+          if (-vz > 1e-6 && zq >= 1 && zq < farCullQ8 + 1) hasNear = true;
+        }
+        gteFarItem = !hasNear;
+        if (!gteFarItem) {
+          const tinW = [0, 0, 0];
+          let posedInst = -1;
+          if (a.posedInst !== undefined) posedInst = a.posedInst;
+          if (posedInst >= 0) {
+            /* (a) the POSED emission: LOCAL verts + the pose node t —
+             * the console's own form (sh1_render.c:854-859) */
+            gteLocalVerts = true;
+            for (let c = 0; c < 3; c++)
+              tinW[c] = ((tmQ8[c] - gteV.camQ8[c]) | 0);
+            gm = shGteComposeView(gteV, RmQ12, tmQ8,
+                                  { rt: [[0,0,0],[0,0,0],[0,0,0]],
+                                    tr: [0,0,0] });
+          } else {
+            /* (b) the BAKED emission: WORLD verts — split at the per-item
+             * Q8-grid anchor (the model-rotation-transformed vert centroid,
+             * sh1_render.c:860-906): the feed = (int16)(Rm*v - A), the
+             * compose IDENTITY (the rotation is float-folded into the
+             * feed), tin = A + t. The anchor shifts the vertex and the
+             * translation by the same integer, reproducing the console MAC
+             * shape while keeping the feed inside the s16 register. */
+            const anchorQ8 = [0, 0, 0];
+            if (n > 0) {
+              const mn = [1e30, 1e30, 1e30], mx = [-1e30, -1e30, -1e30];
+              for (let i = 0; i < n; i++) {
+                const x = pX[i], y = pY[i], z = pZ[i];
+                const p = [me[0]*x + me[4]*y + me[8]*z,
+                           me[1]*x + me[5]*y + me[9]*z,
+                           me[2]*x + me[6]*y + me[10]*z];
+                for (let c = 0; c < 3; c++) {
+                  if (p[c] < mn[c]) mn[c] = p[c];
+                  if (p[c] > mx[c]) mx[c] = p[c];
+                }
+              }
+              for (let c = 0; c < 3; c++)
+                gteAnchorM[c] = Math.floor((mn[c] + mx[c]) * 0.5 * 256) / 256;
+            }
+            anchorQ8[0] = shGteF2i(Math.floor(gteAnchorM[0] * 256 + 0.5));
+            anchorQ8[1] = shGteF2i(Math.floor(-gteAnchorM[1] * 256 + 0.5));
+            anchorQ8[2] = shGteF2i(Math.floor(-gteAnchorM[2] * 256 + 0.5));
+            const tinQ8 = [((anchorQ8[0] + tmQ8[0]) | 0),
+                           ((anchorQ8[1] + tmQ8[1]) | 0),
+                           ((anchorQ8[2] + tmQ8[2]) | 0)];
+            const IDENT = [[4096, 0, 0], [0, 4096, 0], [0, 0, 4096]];
+            for (let c = 0; c < 3; c++)
+              tinW[c] = ((tinQ8[c] - gteV.camQ8[c]) | 0);
+            gm = shGteComposeView(gteV, IDENT, tinQ8,
+                                  { rt: [[0,0,0],[0,0,0],[0,0,0]],
+                                    tr: [0,0,0] });
+          }
+          /* the W80-a4 s16 TIN WINDOW (sh1_render.c:908-935): the console's
+           * never-wraps ldvl contract — an out-of-window item is marked far
+           * (the same a2 sentinel; the float path's own screen coords are
+           * far offscreen there, so both sides draw nothing). */
+          if (!gteFarItem) {
+            for (let c = 0; c < 3; c++)
+              if (tinW[c] < -32768 || tinW[c] > 32767) {
+                gteFarItem = true;
+                break;
+              }
+          }
+        }
       }
 
       /* v17 — THE ENGINE BILLBOARD COLOR PATH (Gfx_BillboardDraw) for the
@@ -3987,10 +4407,69 @@ window.SHView = (function () {
         const wy = me[1]*x + me[5]*y + me[9]*z + me[13];
         const wz = me[2]*x + me[6]*y + me[10]*z + me[14];
         const vz = viewE[2]*wx + viewE[6]*wy + viewE[10]*wz + viewE[14];
-        const depth = -vz;
-        a.depths[i] = depth;   /* v43 (CT-2#4): the per-quad far-cull walk below */
+        let depth = -vz;
         const o3 = i * 3;
 
+        if (gteOn) {
+          /* W130 — THE GTE FIXED-POINT VERTEX TRANSFORM (the C twin's
+           * transform_item2 vertex stage, sh1_render.c:956-992): the
+           * verbatim RTPS on the composed console registers. The feed
+           * vertex: a POSED item feeds the raw LOCAL vert; a BAKED item
+           * feeds the model-rotation-transformed vert minus the anchor —
+           * both conjugated to ENGINE axes (x, -y, -z) and quantized onto
+           * the console's own s16 Q8 grid (llrint; the GLB positions are
+           * exact /256 integers so the quantize round-trips bit-exactly).
+           * The outputs are the SXY2 FIFO ints + the SZ3 Q8 depth, mapped
+           * to the engine's own absolute pixel space (the screen center
+           * (160,112) enters here; the GTE's OFX/OFY are 0 on the world
+           * path) — o->sx = (160+sx2)*enginePixScale in the C. depth
+           * carries the Q8 SZ3 exactly so every downstream consumer (the
+           * fog ramp index, the OT bucket, the far cull — all
+           * floor(depth*256)) reads the console's own depth integers.
+           * The behind-camera corner needs NO separate stretch pin: the
+           * RTPS itself produces it (PushSZ clamps SZ3 to 0, the UNR
+           * saturates 0x1FFFF, PushSXY saturates Sx/Sy to the [-1024,1023]
+           * window in the IR1/IR2 sign direction — swanstation gte.cpp:
+           * 382-399/414-420/353-380), the hardware's own numbers. */
+          let sx2 = 0, sy2 = 0, sz3 = 0;
+          if (gteFarItem) {
+            /* W80-a2 — the pre-culled far item (sh1_render.c:941-955):
+             * every quad's max-vertex SZ exceeds the far cull in BOTH
+             * paths, so the whole item is marked far — the depth sentinel
+             * makes the per-quad cull drop it; the center sx/sy are never
+             * read. */
+            depth = 1e9;
+          } else {
+            let fx = x, fy = y, fz = z;
+            if (!gteLocalVerts) {
+              /* the baked emission: fold the item's model rotation into
+               * the feed (float — the baked verts already carry the
+               * authored static rotation), then split at the anchor */
+              fx = me[0]*x + me[4]*y + me[8]*z - gteAnchorM[0];
+              fy = me[1]*x + me[5]*y + me[9]*z - gteAnchorM[1];
+              fz = me[2]*x + me[6]*y + me[10]*z - gteAnchorM[2];
+            }
+            shGteRtps(shGteI16(shGteLlr(fx * 256)),
+                      shGteI16(shGteLlr(-fy * 256)),
+                      shGteI16(shGteLlr(-fz * 256)),
+                      gm.rt, gm.tr, gteV.h,
+                      0, 0,             /* OFX/OFY — zero on the world path */
+                      0, 1,             /* lm=0 (signed IR window), sf=1     */
+                      gteScratch);
+            sx2 = gteScratch[0];
+            sy2 = gteScratch[1];
+            sz3 = gteScratch[2];
+            depth = sz3 / 256;
+          }
+          a.qsx[i] = (160 + sx2) * gteScaleX;
+          a.qsy[i] = (112 + sy2) * gteScaleY;
+          a.qok[i] = gteFarItem ? 0 : 1;
+          a.depths[i] = depth;   /* v43 (CT-2#4): the per-quad far-cull walk below */
+          const g3 = i * 3;
+          a.shGtePos.array[g3] = sx2;
+          a.shGtePos.array[g3 + 1] = sy2;
+          a.shGtePos.array[g3 + 2] = depth;
+        } else {
         /* v44 (E-1) — the per-vertex GTE screen coords for the cull walk
          * below: the C's RVert sx/sy (transform_item2, fog_poc.c:9346-9350) — the
          * SAME clip projection SH_VERT uses and the SAME floor snap +
@@ -4046,6 +4525,8 @@ window.SHView = (function () {
           a.qsy[i] = (mvy > 0 ? -912 : mvy < 0 ? 1135 : 112) * gteScaleY;
           a.qok[i] = 0;
         }
+        a.depths[i] = depth;   /* v43 (CT-2#4): the per-quad far-cull walk below */
+        }   /* end !gteOn — the legacy float vertex path (psxWobble OFF) */
 
         if (fogEnabled) {
           let ramp = 0, fq12 = 0, Tq12 = 4096;
@@ -4311,6 +4792,7 @@ window.SHView = (function () {
       }
       a.vcol.needsUpdate = true;
       a.ocol.needsUpdate = true;
+      a.shGtePos.needsUpdate = true;   /* W130: the GTE fixed-point outputs */
     }
     /* keep the shMaterial far-cull uniform in sync */
     for (const m of rec.shMats) m.uniforms.uFarCullM.value = V.farCullM;

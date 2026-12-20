@@ -14215,3 +14215,101 @@ GLB ASSET regeneration from the fresh factory corpus (the code carried this wave
 still predate the payload corpus — the CI factory is the producer); the camtrack JS twin's browser smoke test
 for #546 (verified structurally + numerically, never rendered headless); the A5 F2/F3 chara-anim GLB audits;
 the spawns' runtime model swap; the enemy controllers; the lively 2.zip/HERO >100MB structural fix.
+
+## SESSION W130-GTE RECORD (2026-12-20) — THE GTE FIXED-POINT TRANSFORM LAW, BOTH RENDERERS
+
+THE MANDATE (the owner's W130 GTE order): "implement the GTE fixed-point transform law ... in BOTH
+renderers" — (a) the UNR division saturation, (b) the s16 matrix + the 1.3.12 multiply with >>12
+truncation, (c) the s16 vertex saturation on the screen-space output, (d) the MAC s32 overflow
+semantics — grounded VERBATIM in swanstation's gte.cpp, with a bit-exact adversarial gate and a
+visual A/B. THE C RENDERER ALREADY CARRIES THE FULL LAW (the W80-b/W112 landing: src/sh1_gte.c —
+sh1_gte_rtps, the swanstation RTPS/UNRDivide verbatim port — wired as the --ps1 default raster
+path through sh1_render.c transform_item2/gte_build_view/gte_compose_view and sh1_water.c
+render_frame; re-proven THIS session by the W112 gate: 3,103,020 cases, 0 mismatches). THE JS
+TWIN DID NOT: camtrack.html's SH_VERT ran a float-clip + post-hoc floor-snap + PushSXY-clamp
+APPROXIMATION of the integer arithmetic. THIS SESSION landed the verbatim law there and closed
+the twin chain.
+
+THE LANDING (tools/camtrack.html, +624 lines):
+1. THE MARKER-DELIMITATED GTE BLOCK (self-contained pure arithmetic, no THREE/SC deps, between
+   "W130 GTE FIXED-POINT LAW (BEGIN/END)" so the gate can extract + fuzz the EXACT code the
+   browser runs): shGteUnrDivide (swanstation gte.cpp:414-460 verbatim — the rhs*2 <= lhs
+   0x1FFFF divide-overflow saturation :416-420, the CLZ-16 normalization :422 + bitutils.h:11-28,
+   the 1.44-iteration seed x = 0x101 + table[(d-7FC0h)/80h] :450-451, the Newton refinement
+   :452-453, the u64 product >> 16 :455, the final min(0x1FFFF) :459 for the FE3Fh/7F20h +
+   F015h/780Bh class that saturates WITHOUT the overflow FLAG :457-458); shGteSext44 (the
+   44-bit SignExtendMACResult :71-80 — the float64 mod-2^44 form, exact: every intermediate
+   < 2^53); shGteDot3 (the RTPS dot3 :634-637 — the wrap bites after the T-term + first product
+   and again after the second, the THIRD unwrapped); shGteMac32 (TruncateAndSetMAC :83-91 —
+   Math.floor(v/2^shift) | 0: the SAR is FLOOR toward -inf on negatives, NOT trunc-toward-zero,
+   NOT rounding; the | 0 is the s32 dr32 store wrap); shGteIrClamp (TruncateAndSetIR :93-126 —
+   lm gates ONLY the floor [-0x8000 vs 0], the ceiling always 0x7FFF); shGtePushSz (:382-399 —
+   [0,0xFFFF]); shGtePushSxy (:353-380 — [-1024,1023] per component); shGteRtps (the full RTPS
+   :632-698 — the 4:3 default branch :687-692, Sx = UNR*IR1 + OFX :691/:695, the SAR-16 store
+   :698, IR3/MAC3 and the PGXP/depth-cue tails cited not computed); shGteBuildView +
+   shGteComposeView (the C twin's gte_build_view sh1_render.c:361-382 + gte_compose_view
+   :274-302 — the engine's own Vw_MultiplyAndTransformMatrix call order, decomp vw_calc.c:264-280:
+   tin s16 keep, per-column rtir MVMVA >>12 + the clamp16 s16 store, the rtirtr >>12 s32 store
+   NO saturation); the llrint round-half-EVEN quantizer (Math.round is half-UP — wrong on every
+   .5 bin edge) + the sh_f2i_sat saturated cvt.w.s.
+2. THE perVertexPass REGISTER CONSTRUCTION (the C twin's transform_item2 preamble,
+   sh1_render.c:730-936 mirrored): the per-frame view state (gte_build_view: the s16 Q12
+   conjugated rotation, the Q12_TO_Q8 camera grid floor(m*4096)>>4, H = 112*proj[5] clamped u16);
+   the per-mesh RmQ12/tmQ8; the W80-a2 ITEM-LEVEL FAR PRE-CULL (the hasNear scan, the zq
+   semantics bit-exact); the POSED-vs-BAKED emission split (the posedInst resolution by the
+   sh1xOwnerNode law — the node extras' animInst, the C's DrawItem.posedInst,
+   sh1_sh1x_ot.c:102/:131); the BAKED anchor split (the model-rotation-transformed vert centroid
+   on the Q8 grid); the W80-a4 s16 TIN WINDOW (the never-wraps ldvl contract); the per-vertex
+   RTPS feeding (int16)llrint(±f*256) with OFX=OFY=0, lm=0, sf=1 (the game's own 0x4A180001/
+   0x4A280030 words, inline_no_dmpsx.h:8-18).
+3. SH_VERT CONSUMES THE HARDWARE'S OWN OUTPUTS: the new shGtePos attribute (sx2, sy2, zM) is
+   the AUTHORITATIVE psx screen position — the ndc comes from (160+sx2, 112+sy2) (the raster
+   center enters exactly where the C twin puts it, world path OFX/OFY = 0) and vDepth carries
+   the exact PushSZ Q8 SZ3 so every downstream consumer (the fog ramp index, the OT bucket, the
+   far cull — all floor(depth*256)) reads the console's own depth INTEGERS. THE OLD APPROXIMATION
+   IS DELETED: the float clip + floor snap + post-hoc saturation branch AND the dedicated
+   behind-camera stretch branch (W128-D D3-F1) are GONE — the RTPS itself produces the w77
+   no-near-clip stretch (PushSZ clamps SZ3 to 0, the UNR saturates 0x1FFFF, PushSXY saturates
+   Sx/Sy to the window in the IR1/IR2 sign direction — swanstation gte.cpp:382-399/:414-420/
+   :353-380) — no shader branch, no view-space-sign re-derivation. The OTZ slab fallback reads
+   the GTE's own depth (gDepth) in the shQotz==0 case.
+
+THE GATE (tools/tests/w130_gte_gate.py + tools/tests/w130_gte_oracle.c): the oracle is a
+reference transcribed VERBATIM from swanstation (UNRDivide :414-460, RTPS :632-698, the compose
+as MulMatVec :476-490 + TruncateAndSetMACAndIR :129-142, PushSZ/PushSXY, bitutils CLZ) that
+CROSS-RUNS the PoC's own src/sh1_gte.c TU on every vector (its statics #included) — so the gate
+closes the triangle JS == oracle == C TU == swanstation. The node side extracts the W130 marker
+block from the REAL camtrack.html (the exact code the browser runs). THE ADVERSARIAL FAMILIES:
+[U] the full 65536-entry rhs sweep x 8 lhs values + the FE3Fh/7F20h + F015h/780Bh quirk pairs +
+UNRDivide(224, 0) (the behind-camera divide-by-tiny); [R] 300,000 randomized RTPS register sets
+(RT full s16 negative-heavy, TR full s32 incl. the ±2^43-scale 44-bit MAC wrap corners, V full
+s16 with negative components, both sf encodings, both lm encodings) + the saturation-corner
+battery (TR at the s32 extremes 0x7FFFFFFF/INT_MIN, V at the s16 bounds 32767/-32768, H in
+{0,1,16,224,0x8000,0xFFFF}, the PushSXY edges); [C] 60,000 engine-compose cases on randomized
+full-range view/model/cam registers; [V] 4,000 view-register constructions incl. the .5
+banker's-tie edges; [L] the llrint/sh_f2i_sat quantizer edges. RESULT: 891,979 differential
+cases + 48 quantizer edges, 0 MISMATCHES (both ref-vs-JS and ref-vs-C-TU), + 11/11 structural
+wiring checks on the real page text. The W128-D camtrack audit's F1 assertions were SUPERSEDED
+to the new carriers (w128_d3_camtrack_audit.mjs, 21/21 PASS).
+
+THE VISUAL A/B (THRF9FD, the stable-in-session room — the pip render of the same game cam):
+BEFORE (HEAD camtrack.html) vs AFTER — every vertex-level diagnostic shows the GTE output
+matching the old float path to 0-2 px (the UNR's integer reciprocal of the Q8 SZ3 vs the
+continuous divide — the mandated quantization) and the >3 px cases are exactly the PushSXY
+pinning of vertices projecting past ±1023 (the fence geometry running offscreen — the
+genuinely-different fixed-point CLAMPING law, the same pin the C twin emits). The pixel diff:
+14.6% of pixels changed, edge-concentrated (the heat map: thin outlines along the fence rails/
+gate frame/diagonal mesh, the fog interiors near-zero) + the dither-lattice shifts where a ±1
+Q8 fog-ramp step toggles different dither cells. VLM VERDICT (glm-5.3-flash, side-by-side +
+heat map): "decisively edge-concentrated ... no missing polygons, no black holes, no z-fighting
+bands ... Near-identical with sub-pixel fixed-point lattice shifts. Structurally, the two
+renders are the same image." DRU0100/HP0000 render error-free on both sides but carry
+pre-existing in-session animation (UNSTABLE before AND after — the md5 A/B is not attributable
+there). C-side control: make clean-rebuild 0/0; the C PoC --shot renders (unchanged this wave —
+byte-identity by construction, the C law re-proven by the W112 gate re-run).
+
+REMAINS (the honest tail): the JS particle/flake shaders still carry their own snap law (the C
+twin's particle path has its own gte_rtps_world form, W80-a3 — porting the JS flake/splash
+shaders onto the marker block's world-point RTPS is the natural W131 follow-up); the camtrack
+browser smoke coverage of the stretch class (a behind-camera seek) is exercised by the smoke
+toggle matrix (no errors) but not yet pixel-diffed against the C's clipharness quads.
