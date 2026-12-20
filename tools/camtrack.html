@@ -14163,7 +14163,9 @@ function sh1xDriverTick(S, dt, cam) {
            * 1493: case 0 sfx + StateStepIncrement(1) with no break ->
            * case 1 sysStateStepData[0] += g_DeltaTime); the old form
            * started the slide one 30Hz tick late. */
-        case 1:
+        /* W126-D: the duplicate bare `case 1:` label was an A16-1
+         * back-port artifact — the C twin carries ONE label (the
+         * fall-through from case 0 lands here, sh1_tvnoise.c:1094). */
         case 1: {
           a.stoneData += dtRaw;
           if (a.stoneData > 8192) a.stoneData = 8192;  /* Q12(2.0) */
@@ -14173,7 +14175,7 @@ function sh1xDriverTick(S, dt, cam) {
           break;
         }
         case 2: {
-          a.stoneVel += 1336 >> 1;                /* D_800E168E += g>>1 */
+          a.stoneVel += 1337 >> 1;                /* D_800E168E += g_GravitySpeed>>1 (1337>>1=668 — the same 668 the old '1336>>1' text computed; aligned to the C twin's corrected literal, sh1_tvnoise.c:1104) */
           let vyQ = Math.trunc(a.cur[1] * 4096);
           if (vyQ < -4300) {          /* vy < Q12(-1.05): the stone RISES */
             vyQ += sh1xMulSh(dtRaw, a.stoneVel, 12);
@@ -15140,14 +15142,22 @@ function sh1xLightQueryPos(tbl, env, posX, posY, posZ) {
   return var_a3;
 }
 
-/* V44 (A-2) / v48 CAM2-1: the engine water OT bucket's far edge — the C's
- * sh_water_ot_gate (fog_poc.c:12589-12592), VERBATIM. The engine OT-inserts
- * every water prim at the BIASED bucket ((zQ8+0x100)>>3) (water.c:439/698)
- * while the room meshes insert at their plain (SZ>>3) bucket
- * (bodyprog_80056D8C.c:855, otShift=1) — a mesh paints over the water iff
- * meshBucket <= waterBucket, i.e. opaque geometry up to B+8 Q8 (1.03125 m
- * at the 0x100 bias) FARTHER than the water prim still covers it. The
- * gate returns that far edge in metres: (((zQ8+bias)>>3)+1)*8 Q8. */
+/* The engine water OT bucket's far edge — the per-pixel translation of
+ * the C twin's W89 whole-prim bucket law (sh1_water.c:950-962: the strip
+ * rides the OT walk at ((avgZQ8+0x100)>>3), NO per-pixel gate — the
+ * retired V44 far-edge FORM was retired there). The engine OT-inserts
+ * every water prim at the BIASED bucket ((zQ8+0x100)>>3) (water.c:439/
+ * 698) while the room meshes insert at their plain (SZ>>3) bucket
+ * (bodyprog_80056D8C.c:855, otShift=1) — a mesh paints over the water
+ * iff meshBucket <= waterBucket. WebGL has no OT, so this gate applies
+ * that rule per-pixel against the depth RT: keep the water fragment iff
+ * the room pixel's own bucket > waterBucket, i.e. roomD >= the far edge
+ * (((zQ8+bias)>>3)+1)*8 Q8 (in metres). The residual divergence vs the
+ * whole-prim rule is the documented D3-F2 class (a room prim's pixels
+ * span depth buckets; the engine orders the whole quad at ITS bucket).
+ * W126-D: the old banner called this "the V44 (A-2) far-edge form ...
+ * VERBATIM" citing the retired C-side gate (fog_poc.c:12589-12592) —
+ * misstating the C twin's current law. */
 function shWaterOtGate(depthM, biasQ8) {
   const zq8 = Math.trunc(depthM * 256);   /* the C's (int) truncation */
   return ((((zq8 + biasQ8) >> 3) + 1) * 8) / 256;
@@ -15387,12 +15397,13 @@ function sh1xSchoolWaterDraw(S, a, ctx) {
         _wfCr[0] = _wfRowsB[k][0]; _wfCr[1] = _wfRowsB[k][1];
         _wfCr[2] = _wfRowsB[k + 1][0]; _wfCr[3] = _wfRowsB[k + 1][1];
         /* clut ROW 1 (the 0x4E word); strip tile u 64..95; the sliding
-         * leading window v [127-t, 127] (k=0) / body v 64..127; the sink's
-         * depth gate = the V44 (A-2) far-edge form sh_water_ot_gate(avgZ,
-         * 0x100) (fog_poc.c:13155) — the engine OT-inserts the strip quad
-         * at ((avg4zQ8 + 0x100)>>3) (water.c:698), so meshes up to B+8 Q8
-         * (1.03125 m) farther still cover it (the old v37 plain-depth gate
-         * UNDER-occluded: near-side only) */
+         * leading window v [127-t, 127] (k=0) / body v 64..127; the
+         * sink's depth gate = the per-pixel form of the C's W89 bucket
+         * law (sh1_water.c:950-962: the strip rides the OT at
+         * ((avg4zQ8+0x100)>>3), water.c:698 — the whole-prim rule this
+         * gate translates per-pixel; see shWaterOtGate's banner). The
+         * old banner cited the retired V44 form (fog_poc.c:13155).
+         * W126-D. */
         ctx.emitGT4(_wfWX, _wfWY, _wfWZ, 1, 64, vNear, 95, vNear + vSpan,
                    _wfCr, shWaterOtGate(avgZ, 0x100));
       }
@@ -15600,8 +15611,10 @@ function sh1xSchoolWaterDraw(S, a, ctx) {
      * 1.0 m = 32-bucket FAR-SHIFT (one OT slot = 8 Q8 = 3.125 cm,
      * NOT "slot granularity"), so opaque geometry up to B+8 Q8 =
      * 1.03125 m FARTHER than the droplet still paints over it. The
-     * sink gate is the far-edge form sh_water_ot_gate(f160/256, 0x100)
-     * (fog_poc.c:13392) — the old v37 plain-depth gate under-occluded. */
+     * sink gate is the per-pixel form of the C's W89 bucket law
+     * (sh1_water.c:1197-1204: the droplet rides the OT at
+     * ((f160+0x100)>>3)); the old banner cited the retired V44 form
+     * (fog_poc.c:13392). W126-D. */
     ctx.emitFT4(_wfWX, _wfWY, _wfWZ, 0, u0, vv0, u1, vv0 + v17D, br,
                 shWaterOtGate(f160 / 256, 0x100));
   }

@@ -13811,3 +13811,62 @@ corpus rebuild); the NURSE2 walk state-step jump law (Lisa cut 2.2s — LogicB's
 controllers' state maps; the spawns' runtime model swap; the ~M/~T mapmsg codes; the CI glb-factory corpus
 rebuild (the fingerprint moved with the B4/A5 tool changes); the wallpaper/lively corpus regeneration with the
 new chara GLBs (the 10 speaker GLBs with the voice embeds — the factory feed).
+
+
+## SESSION W125 RECORD (2026-12-19) — THE SECONDARY ACCURACY AUDIT: WALLPAPER AUDIO + POC RASTER/LENS-FLARE
+
+THE METHOD: the commandments, the worklog tail and the open-PR set read first (zero open PRs on both repos at
+the start); the chunk order RANDOMISED (wallpaper Java service/audio first, then PoC raster+lens-flare); each
+chunk audited by independent parallel agents, every reported bug re-verified against the decomp/twin before any
+fix, every fix built and (where a harness exists) numerically proven. One PR per issue; no force pushes.
+
+### WALLPAPER (sh-clock/wallpaper) — the Java audio layer + the W124 carry
+- **#152 (W125-A)**: the W124 byte-carry `7d59107` dropped the twin-only EOF seam again — `sh1_jni.c:93-94/
+  945/960` still declare/call `sh1_audio_cutscene_xa_count/_row`, no TU defines them, `CMakeLists.txt` compiles
+  `sh1_jni.c` into `libsh1.so` (the APK link + `bench/android_host_compile.sh` gate 4 fail on main). Restored
+  VERBATIM from `7d59107^` (the pre-#148 block; the restored tail diffs empty); host graft gate 8/8.
+- **#153 (W125-B)**: `XA_MAX_ROWS = 16` was the W111 mirror of the then-`SH1_AUDIO_MAX_XA 16` (`sh1_audio.c:532`);
+  the engine is 640 since `7d59107` (`sh1_audio.c:1316`, PoC `:1316`) and fills `g_csXa` to the cap (`:2280`), so
+  17..640-row cutscenes were refused on-device ("exceeds the engine's own 16 cap"). Mirror -> 640 + the cite.
+- **#154 (W125-C)**: the BGM stop fade armed from the HOST volume (`sBgmFadeMaster0 = sMasterVol`) and applied it
+  as the per-voice master; the C twin arms `g_bgmStopVol = bgm_master_factor()` (the layer slot-0 master,
+  `sh1_bgm.c:653`) and multiplies the host bus after the sum (`sh1_audio.c:2769`). The fade duration followed the
+  user's volume slider instead of the engine master. Fixed to the layer-0 master + the host multiplier.
+- **#155 (W125-D, stacked on #154)**: `BGM_STOP_RATE_PER_S = 1.875` (Q7(1/32)*60Hz) is wrong on both factors:
+  `volumeBgmToSet`'s full scale is 40 (`sd_call.c:375/:804`), not 128, and the task runs once per MainLoop
+  iteration (`game_main.c:214`), 30 Hz in gameplay (`g_IntervalVBlanks=2`, `game_sys_states.c:90`). The engine's
+  10 updates = 0.333 s -> 4/40*30 = 3.0/s. Fixed.
+
+### PoC (sh-clock/PoC) — raster_tri + the lens-flare sprite blitter
+- **#522 (W125-R1)**: `fx_blit_sprite_quad`'s affine branch sampled `u=ua*sw`; the engine's setUV4 windows are
+  INCLUSIVE with u1-u0+1 == sheet width (`lens_flare.c:424` streaks 32..63/64..95; cores 0..63 at
+  `:336/:363/:392`) and SwanStation derives the steps from those corners (`gpu_sw_backend.cpp:287-322`,
+  init `:491-500`, readout `:389-392`) -> the span is sw-1. Numerical harness (SwanStation DrawTriangle port vs
+  the PoC on the 0-degree streak kite): 3216/4418 texel diffs -> 70 (the GPU's own truncated-step residue);
+  window rejects 93 -> 0; visible CLUT diffs 143 -> 8.
+- **#523 (W125-R3)**: `raster_tri` ran the core-vertex chain on the canonicalized V0/V1/V2; SwanStation computes
+  cvtemp on the PACKET order before its y-sort (`gpu_sw_backend.cpp:410-447`). With an x-tie + negative area the
+  two anchor at different x-minimal vertices; the truncated step x lever arm shifts the plane. Harness:
+  70/715 -> 0 texel diffs (and 13 -> 0 on the u=(0,255,128) case).
+- **#524 (W125-R4, stacked on #523)**: the six gouraud planes used exact float barycentrics + 0.5f; the GPU uses
+  the truncated color DDA (`CalcIDeltas` `gpu_sw_backend.cpp:300-307`, +2048 init `:495-500`, `>>24` readout
+  `:389-392`). Harness: 801/873/402 channel flips + 254 final 5-bit diffs -> 0/0/0 and 0 (bit-exact).
+- **#525 (W125-D)**: the PoC side of the same BGM stop-rate law (the `sh1_bgm.c:533` 1.875/s -> 3.0/s; the same
+  40-unit/30 Hz derivation as wallpaper #155).
+
+### VERIFICATION
+`make` 0 warnings on every PoC branch; determinism (THR + HP0003 shots twice) byte-identical; ASAN+UBSAN clean
+and byte-identical; the wallpaper C seam host graft gate 8/8; the new `tools/tests/w125_raster_lens_harness.c`
+(verbatim SwanStation DrawPolygon/DrawTriangle/DrawSpan/CalcIDeltas port) is the numerical proof for R1/R3/R4.
+
+### OPEN / NOT FIXED (the honest tail)
+- The lens-flare A2c axis-aligned CONTROL VARIANT (cores/ghosts) still samples `sw` and omits the +0.5/truncation
+  (236/484 px on the 22-px core quad). It is a DOCUMENTED byte-identity freeze (`sh1_lens_flare.c:237-241`,
+  `AUDIT.md:965`), so it was deliberately NOT changed; closing it needs an owner decision + the integer UV DDA
+  port into `fx_blit_sprite_quad` (which would also remove R1's residual 70/4418).
+- The wallpaper service audit's F1-F4 (runningSceneWeather's first-model fallback vs `camdat_refuse`;
+  MAP0_DEFAULT_WEATHER=2 vs the boot recipe chain; the ambient-bed rain verdict keyed on the runtime target vs
+  the boot bits; the gradual env blend on settings edits) were NOT confirmed as safe engine-law fixes — they are
+  app-feature/plumbing questions, not verbatim-law violations, and a fix would add new data plumbing. Left open.
+- The BGM stop-rate fix assumes the gameplay 30 Hz task cadence (`g_IntervalVBlanks=2`); a 60 Hz menu-state stop
+  would be 6.0/s — the engine's law is per task update, and the PoC's BGM tick is wall-time based.
