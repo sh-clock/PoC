@@ -48,6 +48,49 @@ def row_status(name):
     m2 = re.search(r"_(\d+)$", base)
     return (int(m2.group(1)), 0 if name.endswith("/false") else 1) if m2 else None
 
+def packed_status(row):
+    """The row's own packed status, exactly as the emitter writes it.
+
+    A numeric-suffix name (``LisaAnim_2/true``) carries its anim index; a
+    non-numeric name (``AlessaAnim_Kneel/true``, ``1/true``) falls back to
+    the pair order ``idx // 2``. This is the SAME status the row body gets,
+    so a link resolved through the name map lands on the row the engine's
+    table links to."""
+    st = row_status(row.get("name", ""))
+    if st is not None:
+        return st
+    idx = int(row.get("idx", 0)) // 2
+    active = 0 if str(row.get("name", "")).endswith("/false") else 1
+    return (idx, active)
+
+def link_status(link, name_to_status, anm_name, row_idx):
+    """Resolve a linkStatus token to a packed (animIdx, active) pair.
+
+    The JSON names the target by its own row name; some transcriptions
+    omit the target row (the ``Still`` half of CAT/MTH, the no-value
+    leading row of the numeric-named tables). Those still encode the anim
+    index numerically. Anything unresolvable is a generator ERROR — never
+    a silent self-link (the old ``or st`` fallback produced 480 wrong
+    blend links across 32 tables, freezing the NPC on the blend pose)."""
+    if link in (None, "NO_VALUE", ""):
+        return None
+    if link in name_to_status:
+        return name_to_status[link]
+    m = re.search(r"_(\d+)/(true|false)$", link)
+    if m:
+        return (int(m.group(1)), 1 if m.group(2) == "true" else 0)
+    m = re.match(r"^(\d+)/(true|false)$", link)
+    if m:
+        return (int(m.group(1)), 1 if m.group(2) == "true" else 0)
+    # the Still anim is index 0 by convention in every table that omits
+    # its true half (CAT.ANM, MTH.ANM); the leading no-value row's link.
+    m = re.match(r"^([A-Za-z0-9]+)Anim_Still/(true|false)$", link)
+    if m:
+        return (0, 1 if m.group(2) == "true" else 0)
+    raise ValueError(
+        "%s row %d: linkStatus %r has no row in the table and no "
+        "numeric anim index" % (anm_name, row_idx, link))
+
 def main():
     d = json.load(open(os.path.join(HERE, "chara_anim_infos.json")))
     out = []
@@ -72,12 +115,27 @@ def main():
         rows = entry.get("subAnims") or []
         if not charas or not rows:
             continue
-        # build the name -> packed status map (for linkStatus resolution)
+        # build the name -> packed status map (for linkStatus resolution).
+        # EVERY row contributes — the old map kept only numeric-suffix
+        # names, so a link like 'AlessaAnim_Kneel/true' or '1/true' was
+        # never found and fell back to the row's own status (a blend row
+        # linked to its own FALSE half -> the NPC froze on the blend pose).
         name_to_status = {}
         for r in rows:
-            st = row_status(r.get("name", ""))
-            if st is not None:
-                name_to_status[r["name"]] = st
+            name_to_status[r.get("name", "")] = packed_status(r)
+        # The seven tables CAT/CLD2/DOG/FAT/JACK/MTH/SLT carry a leading
+        # NO_VALUE row and drop the decomp's NULL Still/false spacer row in
+        # the JSON transcription. Their array is one status off at the source,
+        # so the new name map cannot be applied to them; keep their OLD link
+        # behavior verbatim (the old self-link) rather than shifting links to
+        # the wrong rows. A follow-up data restoration owns these seven.
+        has_no_value = any(r.get("name") == "NO_VALUE" for r in rows)
+        old_name_to_status = {}
+        if has_no_value:
+            for r in rows:
+                st = row_status(r.get("name", ""))
+                if st is not None:
+                    old_name_to_status[r.get("name", "")] = st
         for ch in charas:
             # Harry: the hand HARRY table; Lisa/BloodyLisa: the W119 hand
             # tables (the row-0 linkStatus corrections) — referenced in the
@@ -85,30 +143,29 @@ def main():
             if ch in ("Harry", "Lisa", "BloodyLisa"):
                 continue
             tbl = "NPC_%s_ANIM_INFOS" % ch.upper()
+            nrows = len(rows)
             out.append("/* %s — %s, %d statuses (%s) */" %
-                       (tbl, anm_name, len(rows),
+                       (tbl, anm_name, nrows,
                         str(entry.get("animInfoSource"))[:60].replace("\n", " ")))
             out.append("static const AnmInfo %s[] = {" % tbl)
             for r in rows:
+                status = "ANIM_STATUS(%d, %d)" % packed_status(r)
                 pb = PLAYBACK.get(r.get("playback", ""), "anm_play_loop")
-                st = row_status(r.get("name", ""))
-                if st is None:
-                    # non-numeric anim names: the index falls back to the row
-                    # pair order (idx/2 — the /false,/true halves)
-                    idx2 = r.get("idx", 0) // 2
-                    act = 0 if r.get("name", "").endswith("/false") else 1
-                    st = (idx2, act)
-                status = "ANIM_STATUS(%d, %d)" % st
                 hasvar = 0
                 link = r.get("linkStatus", "NO_VALUE")
-                if link in (None, "NO_VALUE", ""):
-                    links = "ANM_NO_VALUE"
-                elif link in name_to_status:
-                    ls = name_to_status[link]
-                    links = "ANIM_STATUS(%d, %d)" % ls
+                if has_no_value:
+                    # verbatim old behavior for the seven dropped-spacer tables
+                    if link in (None, "NO_VALUE", ""):
+                        ls = None
+                    elif link in old_name_to_status:
+                        ls = old_name_to_status[link]
+                    else:
+                        ls = row_status(link) or packed_status(r)
                 else:
-                    ls = row_status(link) or st
-                    links = "ANIM_STATUS(%d, %d)" % ls
+                    ls = link_status(link, name_to_status, anm_name,
+                                     r.get("idx", 0))
+                links = "ANM_NO_VALUE" if ls is None else \
+                    "ANIM_STATUS(%d, %d)" % ls
                 rate = r.get("rate", 0.0) or 0.0
                 try:
                     ratef = float(rate)
@@ -125,7 +182,7 @@ def main():
                            (pb, status, hasvar, links, dur, kf_s, kf_e))
             out.append("};")
             out.append("")
-            registry.append((ch, tbl, len(rows)))
+            registry.append((ch, tbl, nrows))
 
     out.append("/* the registry: every staged cutscene chara (the F1 closure —")
     out.append(" * the A5 audit's finding: only BloodyLisa+Lisa were registered) */")
