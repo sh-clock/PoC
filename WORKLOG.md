@@ -14725,3 +14725,66 @@ THE FLEET (8 agents, 7 delivered + 1 turn-limit overflow primary-finished; every
 THE PR WAVES (the owner's standing order — merge correct, reimplement wrong): the external fixes #559 (the dms_fits 32-bit wrap — verified the canonical overflow-safe form) + #560 (nPostCap de-dup — verified vs the walk's own cap law) + #557 merged; the fleet #561-#567 all merged (the conflicted four union-resolved by the primary, the merged tree battery GREEN: build 0/0, dialogue ALL PASS, mode ALL PASS, clipharness PASS, limup 5/5, pertick 5/5, vcam 7/7, worldobj census ALL PASS); the wallpaper mirror wave #174-#189 (16 mirrors of verified PoC laws, all merged — the wallpaper corpus resolver now picks up glbc-4a91b006420c on its next bump); the lively twin carry #63 merged into core-separation (61/63 byte-copied + 2 seam grafts; the parity build md5 == the PoC HEAD build; the 2.zip/HERO >100MB gate now enforces the 3-layer git path — HEAD, index, untracked).
 
 REMAINS (the honest tail): the CDN XA re-upload (the owner's action — 21 voice lines + the 4658-class truncated tails ride it; the pipeline ships 585/606 + the loud re-upload manifest until then); the wallpaper APK regeneration from glbc-4a91b006420c (in-flight on its CI); the generator fold of the three state-map filter classes + the w130_lens_flare_gate.py (next wave); the emission-side patch payloads from the worldobj census (the producers were frozen mid-CI-run — land when the corpus fingerprint next moves); the 3-random-cutscene E2E battery against the full CI corpus.
+
+
+## SESSION W132 RECORD (2026-12-21) — THE SECONDARY ACCURACY AUDIT: sh1_main.c + WALLPAPER SOLAR/CITIES + CAMTRACK EVALUATOR
+
+THE METHOD: the commandments, the worklog tail and the open-PR set read first (2 PoC + 11 wallpaper open at the
+start — the W131 twin carries); the chunk order RANDOMISED (P13 sh1_main.c first, then W3 wallpaper solar/cities,
+then C1 the camtrack evaluator); each chunk audited by independent parallel agents, every reported bug re-verified
+against the decomp/twin/JS reference before any fix, every fix built and CI-green. One PR per issue; no force
+pushes. REFUTED on verification: the camdat_refuse fixCam sentinel claim (main already sets fixCam/weatherTarget/
+lensFlare = -1 at sh1_camdat.c:927-975); the snow phase-wrap re-seed claim (main already carries g_bootSnowSeed,
+sh1_main.c:1091/6379); the MAP7_S03 tick-only gate (the engine's draw lives INSIDE the skipped
+weatherParticleSystemUpdate, so gating only the tick would freeze flakes on screen — NOT shipped).
+
+### PoC (sh-clock/PoC) — sh1_main.c (7 PRs)
+- **#570 (W132-A1)**: sh1_dms_scrub never applied the runtime rateScaleQ12 — the step scales the row rate in every
+  branch (sh1_dms.c:3125/2132) and the K_UP contract (sh1_main.c:1397-1401) says "step + the scrub". At x2 a +1 s
+  scrub advanced 0.5 s. Fixed: `rate = DMS_Q12_MULT_PRECISE(rate, p->rateScaleQ12)` before the timer advance.
+- **#571 (W132-A2)**: the scrub had no glbRows arm — a GLB-embedded table schedule fell through to the fallback
+  rate/totalFrames end while the step walks p->glbRows (sh1_dms.c:3081-3096). Mirrored the tabIdx arm (last-row
+  cap, current-row rate, cursor re-derived; the count>0 guard covers the W127/F12 empty-rows embed).
+- **#572 (W132-A4)**: cutscene_xa_voices_register read only wav44/wav and registered sfxId unconditionally; the
+  twin's cs_xa_corpus_register (sh1_audio.c:1650-1662) carries the W124-B4 raw xaBytes -> register_raw path and the
+  sfxId<=0 skip. Ported verbatim (the --chara staged-GLB path was silent on raw-only rows).
+- **#573 (W132-B1)**: the camdat T7 light pose folded under `if (cd.hasLight)` with no !camdatAuto/!camdatEnvOff
+  gate, while the sibling env fold (sh1_main.c:5729) and the W73 --no-camdat-env contract (:5965-5970) gate both.
+  Fixed the gate (the refused-camdat case was already covered by camdat_refuse's hasLight=0).
+- **#574 (W132-C3)**: --r2shot had no lensFlareFollowZone arm while --shot resolves the zone per tick
+  (sh1_main.c:7092-7098); a default multi-zone r2shot painted the boot flare for the whole walk. Added the same
+  resolve on the r2shot walk.
+- **#575 (W132-C1)**: the sewer rain values were the MAP0_S00 constants — gravity 30 (sh1_main.c:6270/6303/6354)
+  and warm-up density 10 (sh1_rain.c:414) — while particle.c:384-390 uses E32D4=3 and :705-709 density=1 for
+  MAP5_S00/MAP6_S03. Added Snow.sewerRain keyed on sc.sh1x.envOverlay; the DR*/DRU* rooms (17+6, field17=5) now
+  boot 3/1. KNOWN RESIDUAL: the K_W map6_s00 event arm still writes rainGravity=30 unconditionally (its own
+  overlay-aware pass is owed).
+- **#576 (W132-CAM1)**: the CIRCLE/FIGURE-8 branches cast cos/sin to float BEFORE the product; the JS reference
+  (camtrack.html:7989/:8098-8099) computes in double and rounds once, and the C's own spiral branch
+  (sh1_camera.c:473-482) already keeps that rule. Concrete: circle r=13.75 start 19deg t=0 -> JS rot.vy -808 vs
+  the old C -807 (one 4096-grid yaw step; 58,929/143,600 float-exact inputs differ by 1 ulp). Fixed both sites.
+
+### WALLPAPER (sh-clock/wallpaper) — Sh1Solar/Sh1Cities audit (NO PR — the findings need a generator-level fix)
+- Sh1Solar's NOAA chain is CORRECT (verified vs an independent Meeus implementation and by running the class:
+  JD/T, eq.2-12 constants, eqTime /4 fix, longitude sign, elevation <=0.002 deg, strict > -6 deg). The
+  eventsUtc single-noon solve is the documented NOAA approximation (the comment says "12:00 UTC is a fine
+  reference"), and the caller renders with the DEVICE clock per the file header — the agent's "city date" and
+  "iterate the solve" claims were judged NOT CONFIRMED (design choices, not law violations).
+- Sh1Cities: 26 rows store ISO-3166 codes in the country field and 12 use abbreviations (St Lucia, C. African
+  Rep., Eq. Guinea...), so full-name country searches miss; the table dedupes same-name cities by NAME, so the
+  >=1,000,000-inhabitant Suzhou (Jiangsu)/Fuzhou (Fujian)/Taizhou rows are missing and the minor namesakes stand
+  in (up to ~21 min of twilight error). These need the GENERATOR fixed (key on geonameId/name+admin1, emit full
+  GeoNames country names) and a corpus regeneration — a table-only edit would be overwritten. Documented, not
+  shipped. The v9.0 changelog's "715 cities" is a HISTORICAL release note (the table is 717 now) — not edited.
+
+### CAMTRACK evaluator (C1) — open tail
+- The curve/line/polyline LUT is float32 end-to-end in the C (v3 samples/cum, float v3_dist, a*(1-s)+b*s) while
+  the JS builds it in double (Math.hypot, a+(b-a)*s) and calls it "bit-reproducible": lut.total differs by
+  ~7.8e-9 rel on a concrete 4-anchor curve, shifting curveParamAt's u. Full parity needs a double LUT + double
+  anchors at load — a multi-file refactor, left for an owner decision.
+- The JS look-sqrt feed is IEEE double while the C is exact int64 (the decomp's Square0 is s32 and wraps — neither
+  twin matches); the divergence needs a 4096-grid boundary and none was found in a +-2000 scan. Left open.
+
+VERIFICATION: every PoC branch `make` 0 warnings + CI build-linux/build-windows/release-hygiene GREEN (the
+camtrack branch's CI was in progress at record time); the city/solar audit ran the actual Java class where
+possible. No force pushes; one PR per issue.
