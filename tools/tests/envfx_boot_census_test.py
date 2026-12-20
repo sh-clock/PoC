@@ -235,7 +235,13 @@ def census_state(out, fam):
 # --------------------------------------------------------------------------
 # 3. THE GATE
 # --------------------------------------------------------------------------
-STAGED = ["THRF9FD", "SU0203", "ER04FD", "DR01FE"]
+STAGED = ["THRF9FD", "SU0203", "ER04FD", "DR01FE",
+          # W130: the e2e corpus's OWN acid + second-fire rooms — the
+          # staged set now covers every family the local rooms carry
+          # (SPU0401 = MAP4_S03 the ACID binding; HU00FC = MAP3_S05 the
+          # eventFlag-284 FIRE row — both verified against the LIVE decomp
+          # rows + the player census below, exactly like the four above).
+          "SPU0401", "HU00FC"]
 IDX_TO_OVERLAY = {                      # include/bodyprog/map/map.h:26-68
     "MapIdx_MAP0_S01": "MAP0_S01", "MapIdx_MAP1_S02": "MAP1_S02",
     "MapIdx_MAP1_S03": "MAP1_S03", "MapIdx_MAP1_S05": "MAP1_S05",

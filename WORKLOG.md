@@ -14406,3 +14406,126 @@ twin's particle path has its own gte_rtps_world form, W80-a3 — porting the JS 
 shaders onto the marker block's world-point RTPS is the natural W131 follow-up); the camtrack
 browser smoke coverage of the stretch class (a behind-camera seek) is exercised by the smoke
 toggle matrix (no errors) but not yet pixel-diffed against the C's clipharness quads.
+## SESSION W130 RECORD (Envfx_Agent_w130_particles) — THE WEATHER-GATE / envEffects / FOG-G4 VERIFICATION WAVE
+
+THE MANDATE (the owner's three laws): (1) the per-overlay weather compile gate (particle.c:64-76) —
+"the 15 shipped Nowhere rooms boot rain" — the 15 Nowhere rooms must ACTUALLY boot their overlay
+weather in the PoC engine; (2) the fire/glass/acid/smoke families + envEffects per-room roster with
+the decomp's own parameters; (3) the fog G4 blend over STP holes (swanstation's exact STP/blend
+semantics). VERDICT UP FRONT: all three laws were ALREADY LANDED (the W63/W76/W77/W82/W83/W88/
+W104b/W117 waves); this wave's job was the PROOF pass the owner demanded — every gate re-run on the
+fresh tree, the fog-G4 gate COMMITTED (it was an untracked crash-recovery remnant of the prior run,
+verified + documented + landed), the envfx census extended to the local corpus's own acid + second-
+fire rooms, and the three mandated A/B render pairs (fire / rain / fog) with pixel-diffed, VLM-
+audited explanations of every difference.
+
+0. THE 15 NOWHERE ROOMS — THE TRUTH (re-verified, not re-litigated). The phrase "15 shipped Nowhere
+   rooms boot rain" is the pre-W88 BUG CLASS, not the law. The decomp law: particle.c:64-76's
+   MAP_PARTICLE_HAS_SNOW (14 overlays) / MAP_PARTICLE_HAS_RAIN (10) compile lists; particle.c:75
+   MAP_USE_PARTICLES == 0 -> the BAREBONES system (:100-146) — an overlay in NEITHER list compiles NO
+   particle family and NO particle ever spawns WHATEVER field_17 says. The Nowhere overlays
+   MAP7_S00/S01/S02 carry field_17=6 (the heavy-rain recipe — every header read this session:
+   map7_s00/s01/s02 header.c field_17=6) but compile NEITHER family: the 15+ERFFFE+ER04FD rooms boot
+   Particle_EnvironmentSet(0) — NO RAIN INDOORS. The rooms that DO boot rain by the overlay's own
+   field_17 + compile list: MAP5_S00 (field_17=5, 17 DR* rooms), MAP6_S03 (5, 6 DRU*), MAP6_S00
+   (6, 20 RSU*, snow+rain), MAP4_S02/S03 (6, SPU*/ER0001-family). The full 43-overlay field_16/
+   field_17 table re-extracted from the decomp headers this session (map0_s00(1,2) ... map7_s03
+   (3,2)) and cross-checked against tools/room_env_table.json — the emission's ground truth.
+
+1. THE WEATHER COMPILE GATE — PROVEN (gate re-run: weather_gate_test.py 25/25 on this tree).
+   THE CHAIN (every link cited): the overlay BIN header field_17 (s_MapOverlayHdr map.h:448 "Set
+   weather to play. Rain, heavy rain, or snow") -> the boot GameBoot_InGameInit game_boot.c:291
+   WeatherParticle_SystemUpdate(0, mapOvlId, NO_VALUE) + GameBoot_WorldEnvInit load_screen.c:33-37
+   particleEnviromentSet(field_17, field_16) (UNCONDITIONAL, every map load) + GameBoot_NpcInit
+   game_boot.c:266-270. THE EMISSION already carries it: ipd2gltf.py:8617-8643 _particle_compile
+   (the verbatim 14/10-overlay lists) + _room_env -> SH1X.env {overlay, field16, field17, weather,
+   particleCompile} — W2/W2b prove the GLB block == the decomp header parsed LIVE per room. THE
+   ENGINE already consumes it: sh1_scene.c:1104-1169 (envField16/17 + particleCompile bits, "none"
+   -> 0) and sh1_main.c:6193-6244 the v33 S20 boot arm (recipe = field_17 gated by its family's
+   compile bit, fam 1 = recipes 1-4, fam 2 = 5-8, 0 else) + :6255-6257 the case-0 density selector
+   sync (particle.c:396-400). W3/W4 prove the derived recipe per room (THRF9FD 2 SNOW-HEAVY,
+   SU0203 0, ER04FD 0 NO RAIN INDOORS, DR01FE 5 RAIN); W4 runs the binary per staged room and reads
+   the boot census line. W5 the 15+2 Nowhere rooms ALL boot 0; W6 the decomp-derived rain rooms;
+   W7 the FULL 493-room census vs the LIVE decomp law — none 208 / snow 24 / snow+ 190 / rain 23 /
+   rain+ 48, 0 mismatches. weather_gate_audit.py on the local e2e corpus: 14 GLBs, all compile
+   classes == the decomp (W3b's 16-room enumeration fails ONLY because the local corpus carries 6
+   of the 16 Nowhere rooms — the full-corpus run rides CI; W3a: every MAP7 room present is 'none'
+   + f17=6, the law holds on all present).
+
+2. THE envEffects ROSTER — PROVEN + EXTENDED (envfx_boot_census_test.py 29/29 -> 41/41). THE LAW:
+   Map_EffectTexturesLoad env_effects.c:105-231 — MAP0_S01 Glass (EventFlag_47), MAP1_S02/S03
+   Water, MAP1_S05 Fire|Ef, MAP3_S05 Fire (EventFlag_284), MAP4_S01 Fire (EventFlag_306), MAP4_S05
+   Blood, MAP5_S00/MAP6_S03 WaterRefract; every other overlay NO row. The family compilation is the
+   overlay's own #include (glass.c <- map0_s01_2.c:14 + map7_s01_2.c:23; fire.c <- map1_s05.c:61/
+   map3_s05.c:15/map4_s01_2.c:14; acid.c <- map4_s03.c:18/map4_s05.c:18; smoke.c <- map1_s01.c:19/
+   map6_s04_2.c:27; drool.c <- map1_s05.c:63/map1_s06.c:17). THIS WAVE's ADDITION: the census's
+   STAGED set extended from the 4 canonical rooms to the local e2e corpus's OWN acid + second-fire
+   rooms — SPU0401 (MAP4_S03: acid ENABLED, no envEffects row — the decomp switch has no
+   MAP4_S03 row) and HU00FC (MAP3_S05: fire enabled, envEffects {Fire, FIRE.TIM, eventFlag 284}
+   == the LIVE-parsed decomp row) — every family census state (E4) checked per room exactly like
+   the original four. 41 checks, 41 PASS. The fire TIM chain re-proven byte-faithful:
+   check_firetex_faithful.py --tim sh1_assets/TIM/FIRE.TIM: disc FIRE.TIM == fire_tim_data.h ==
+   ER0001/HU00FC's SH1X.fireTex (8704B sheets identical).
+
+3. THE FOG G4 BLEND OVER STP HOLES — THE GATE COMMITTED (w130_fog_g4_blend_gate.c, 8/8 PASS).
+   The law (the decomp, verified line-by-line this session): Gfx_MeshDraw's STP branch
+   bodyprog_80056D8C.c:851-869 (enum!=0) / :1153-1166 (enum-0) — the addPrim ladder
+   [prio(0,0) ; the semi-trans fog G4 ; prio(1,1) ; the textured GT4] which GsDrawOt executes in
+   REVERSE (addPrim head-insertion): the GT4 writes its texels, then SetPriority(1,1) = GP0 0xE6
+   param 3 (check-mask ON + force-set ON — swanstation gpu_commands.cpp:316-325 HandleSetMaskBit
+   Command, param&3 -> GPUSTAT bits 12/11), then the fog G4 blends ON TOP; the fog WALL
+   (WorldGfx_2dEffectsDraw bodyprog_80055028.c:134-165) paints the full-screen fog-colored G4 at
+   the farthest bucket under SetPriority(0,1) = force-set ON — MARKING every background pixel (VRAM
+   bit 15) — and SetDrawMode(mode,0,dtd=1,tpage 32) = ABR-1 + DITHER ON. The veil's check-mask
+   therefore SKIPS the marked wall under every 0x0000 hole (gpu_sw_backend.cpp:212-216
+   `bg_color.bits & mask_and != 0 -> return`), and a 0x0000 texel is itself never drawn (:124
+   `texture_color.bits == 0 -> return`) — THE HOLE TAKES NOTHING (the W104b tree-white-halo law).
+   The gate compiles src/sh1_raster.c DIRECTLY (the w128_d3_clipharness.c pattern) and proves the
+   raster's own composite against swanstation's formulas transcribed verbatim: G0 the 5-bit
+   expansion, G1 ComputeDitherLUT (gpu_sw_backend.cpp:60-77, DITHER_MATRIX gpu_types.h:207-210) ==
+   quantize8()+>>3 for ALL 512x16, G2 blargg BackgroundPlusForeground (:170-178) == min(31,B5+F5)
+   over all 1024 pairs, G3 THE blend case — a 16x16 STP-class quad (RP_MASK_TEX, both STP classes
+   + the T5=31 saturation) over the marked wall with the THR day veil (108,100,116): every texel
+   pixel == expand(min(31, lut5[(T5*C8)>>4] + lut5[V8])), every 0x0000 hole == the wall UNCHANGED;
+   G4 the RGBA8 blob twin; G5 the A/B discriminator (FOGPOC_STPVEILON=1: holes ==
+   expand(min(31, wall5 + lut5[V8])) — the veil over the UNMARKED wall, texels byte-identical).
+   The w112_billboard_ot_gate.sh re-run on this tree: 5/5 (the STPVEILON render discriminator
+   included).
+
+4. THE THREE A/B RENDER PAIRS (the owner's verification demand — headless --shot, pixel-diffed,
+   every difference accounted for; PNGs committed under evidence/w130/):
+   - FIRE (ER0001, the MAP4_S01 boiler family — SH1X.envEffects Fire row + SH1X.fireTex, the
+     family enabled by the room's OWN data at boot; the emitter close-up camdat at the verbatim
+     Q12 origin 0xB04B0/0x132CE = (176.29, 19.18) map metres, evidence/w130/fire_camdat.json):
+     fire ON vs --no-fire at t=4 — 647/71680 pixels differ (0.90%), max delta 217, ALL inside the
+     23x45 bbox (147,31)-(169,75) — the flame sprite column and nothing else (the VLM read: "one
+     flame sprite column, upper-center, against black; yellow-white hot core, orange/red wispy
+     edges" — the FIRE.TIM 2-tier flame sheet + the ABR-3 B+F/4 blend). The rest of the frame
+     byte-identical.
+   - RAIN (DR01FE, MAP5_S00 field_17=5 — the room's own boot recipe, "Particle_EnvironmentSet(5)"
+     on the console): the room's own --fixcam 0 (zone 11 camera) at t=4, boot rain vs --nosnow —
+     202/71680 pixels differ (0.28%), max delta 36: the rain streak quads (Particle_RainDraw's
+     3x16px STP streaks at tpage 44). VLM: "image 1 shows faint thin 1-px vertical rain streaks
+     image 2 lacks; everything else identical — the glowing orb, the ledge, the corridor walls,
+     the palette". Every diff pixel is a streak quad; no splash/fog side effects.
+   - FOG (THRF9FD --envpair 1,1 the THR DAY preset, fogColor (108,100,116) — a nonzero veil; the
+     staged camdat street track): the shipped W104b law (hole takes NOTHING) vs
+     FOGPOC_STPVEILON=1 (the W79 veil-over-holes composite) at t=4 — 15390/71680 pixels differ
+     (21.47%), ALL brighter (the additive ABR-1 veil), max delta 195, canopy-weighted (26-41% per
+     top row vs 8-14% bottom rows): every diff pixel is a 0x0000 hole texel of an _STP material
+     (THR0004F_pal14_STP / THR7201F/H_STP) gaining the veil in the STPVEILON form. VLM: image 2's
+     "leaf gaps pick up the additive fog value — the foliage breaks into pale diamond chunks
+     (the classic PS1 cutout-foliage glow artifact); image 1 is the correct Silent Hill look".
+     The 78.53% identical rest includes every TEXEL pixel — the two forms differ ONLY in the hole
+     class (the gate's G5b law, at render scale).
+   BUILD: make clean && make -j4 — 0 errors / 0 warnings (-Wall -Wextra). No engine .c changed
+   this wave (the engine side of all three laws was already landed; this wave is proof + gates +
+   census extension + evidence).
+
+5. THE HONEST REMAINS: (a) the smoke family has NO staged room (MAP1_S01/MAP6_S04 — no local
+   GLB); its law is covered by the census's E2 binding parse + the W87-k on/off render proof in
+   the record; a local smoke-room GLB would complete the E4 census row (deferred — the corpus
+   extension is emission-side, next wave's factory run). (b) glbs_all/ (the 5.4MB THRF9FD.glb the
+   w112 gate uses) stays UNTRACKED local fixture, per the corpus policy (the >100MB blob law —
+   CI owns the corpus). (c) weather_gate_audit.py's W3b 16-room Nowhere enumeration needs the
+   full corpus (CI's run; W3a holds on every room the local corpus has).
