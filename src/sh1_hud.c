@@ -34,7 +34,8 @@ static const char *SH_MODE_NAMES[21] = {
     "THICK fog room",                  /* fog 6.5m {108,100,100}        */
     "bright spotlight",                /* spot 2.5                      */
     "blue night",                      /* fog 15m, tint 0.5/0.88/1.25   */
-    "map1_s06 flashlight"             /* spot 0.8                      */
+    "map4_s03 flashlight"             /* spot 0.8 (map_info.c:373; the
+                                     * only call site: map4_s03.c:1830)*/
 };
 
 /* The engine's authentic env PAIRS — every one is a real call site in
@@ -62,7 +63,7 @@ static const ShPairInfo SH_PAIR_LIST[] = {
     { 6, 12, "night + interior fl",     "map4_s05.c:511",                1 },
     { 15, 15, "dark red flashlight",    "map4_s04_2.c:262",              1 },
     { 19,  4, "blue night + nightmare fl","map1_s06.c:68",                 1 },
-    { 6, 20, "night + s06 flashlight",  "map4_s03.c:1830",               1 },
+    { 6, 20, "night + map4_s03 fl",  "map4_s03.c:1830",               1 },
     { 14, 14, "rust/brown flashlight",  "map4_s01_2.c:1077",             1 },
     { 11, 11, "red darkness",           "map4_s01_2.c:744 (blend)",      2 },
     { 17, 17, "THICK fog room",         "map7_s03_3.c:3083 (blend)",     2 },
