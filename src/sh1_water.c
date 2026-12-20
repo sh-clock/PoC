@@ -4762,7 +4762,9 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
      * draw AFTER the whole 3D OT (GsDrawOt, game_main.c:300) and UNDER the
      * bucket-6 text (the PoC's live_draw_overlay). Both are no-ops unless
      * a --cutscene run armed them (the state machines stay None).          */
+    sh1_perf_enter(SH1_PERF_CUT_UI);   /* W128-F: border + fade + mapmsg */
     sh1_cutscene_ui_draw(fb, R->dither);   /* B7-1: the border's DTE gate; the fade TILE never dithers */
+    sh1_perf_exit();
     /* ---- W80 (MapDataRun): the SH1X.mapData debug overlay ----------------
      * ON TOP of everything (a debug layer — the trigger rects / speed
      * zones / map points / spawn instances at the decomp world positions;

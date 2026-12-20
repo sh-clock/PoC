@@ -369,8 +369,12 @@ static void cutscene_xa_voices_register(const char *glbPath) {
 static void dump_cs_tick(double dt, void *ctx) {
     (void)ctx;
     if (!g_cutPlayer.dms.buf) return;
+    sh1_perf_enter(SH1_PERF_DMS_STEP);   /* W128-F: the dump-path DMS walk */
     sh1_dms_player_step(&g_cutPlayer, dt);
+    sh1_perf_exit();
+    sh1_perf_enter(SH1_PERF_CS_AUDIO);   /* W128-F */
     sh1_audio_cutscene_tick((double)g_cutPlayer.timerQ12 / 4096.0);
+    sh1_perf_exit();
 }
 
 /* W95-P4b: the DMS NAME resolution — the --cutscene file search paths,
@@ -2127,10 +2131,18 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
          * drain — the unpause pop class). */
         if (!A->play.paused) sh1_bgm_tick(dt);   /* W99-G: the KDT BGM event clock */
         /* v20: whole-tick 30 Hz lockstep — same as the Win32 loop above */
+        sh1_perf_enter(SH1_PERF_FRAME);   /* W128-F: the frame wall (the freeze meter) */
+        sh1_perf_enter(SH1_PERF_ADVANCE);
         CamPose cp = live_advance(A, dt);
-        if (live_done(A)) break;
+        sh1_perf_exit();
+        if (live_done(A)) {
+            sh1_perf_exit();   /* FRAME (the terminal frame) */
+            break;
+        }
 
+        sh1_perf_enter(SH1_PERF_RENDER);
         render_frame(&A->fb, &A->R, &cp);
+        sh1_perf_exit();
         live_draw_overlay(A);          /* v9: HUD / mode browser (UI only) */
         /* v23 test facility (FOGPOC_HUDSNAP=N): write the Nth presented
          * frame WITH the HUD overlay to shots/hudsnap_N.png — deterministic
@@ -2160,6 +2172,9 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
 
         /* v22: pace FIRST, then measure — true presentation rate (see
          * live_pace): the SDL path reports the same ~30.0 as Win32/X11. */
+        double perfPre = now_sec();
+        sh1_perf_exit();   /* W128-F: FRAME — before the pace sleep */
+        sh1_perf_frame((perfPre - t0) * 1000.0);   /* W128-F: histogram */
         live_pace(t0, A->maxFps > 0 ? 1.0 / A->maxFps : 0.0);
         double t1 = now_sec();
         frames++; statT += t1 - t0;
@@ -2386,10 +2401,18 @@ static int run_window_x11(LiveApp *A) {
                             * W104-audit finding: bgm_tick without the device
                             * top-up starves the queue on the no-SDL2 loop */
         /* v20: whole-tick 30 Hz lockstep — same as the Win32 loop above */
+        sh1_perf_enter(SH1_PERF_FRAME);   /* W128-F: the frame wall (the freeze meter) */
+        sh1_perf_enter(SH1_PERF_ADVANCE);
         CamPose cp = live_advance(A, dt);
-        if (live_done(A)) break;
+        sh1_perf_exit();
+        if (live_done(A)) {
+            sh1_perf_exit();   /* FRAME (the terminal frame) */
+            break;
+        }
 
+        sh1_perf_enter(SH1_PERF_RENDER);
         render_frame(&A->fb, &A->R, &cp);
+        sh1_perf_exit();
         live_draw_overlay(A);          /* v9: HUD / mode browser (UI only) */
         fb_to_argb(&A->fb, A->argb);
         if (pres) present_argb_nearest(&A->fb, A->argb, pw, ph, pres);   /* W78 */
@@ -2397,6 +2420,9 @@ static int run_window_x11(LiveApp *A) {
         pFlush(d);
 
         /* v22: pace FIRST, then measure — true presentation rate. */
+        double perfPre = now_sec();
+        sh1_perf_exit();   /* W128-F: FRAME — before the pace sleep */
+        sh1_perf_frame((perfPre - t0) * 1000.0);   /* W128-F: histogram */
         live_pace(t0, A->maxFps > 0 ? 1.0 / A->maxFps : 0.0);
         double t1 = now_sec();
         frames++; statT += t1 - t0;
@@ -2484,9 +2510,24 @@ static int run_benchmark(LiveApp *A, int frames) {
         if (A->duration > 0 && A->play.sessionT + dt > A->duration)
             dt = A->duration - A->play.sessionT;
         if (dt <= 0) break;
+        /* W128-F: the frame wall + the ADVANCE/RENDER sub-zones (the same
+         * per-frame body the window loops run — the measurement vehicle;
+         * no-op without FOGPOC_STALLTAB) */
+        double perfF0 = now_sec();
+        sh1_perf_enter(SH1_PERF_FRAME);
+        sh1_perf_enter(SH1_PERF_ADVANCE);
         CamPose cp = live_advance(A, dt);
-        if (live_done(A)) break;
+        sh1_perf_exit();
+        if (live_done(A)) {
+            sh1_perf_exit();
+            sh1_perf_frame((now_sec() - perfF0) * 1000.0);
+            break;
+        }
+        sh1_perf_enter(SH1_PERF_RENDER);
         render_frame(&A->fb, &A->R, &cp);
+        sh1_perf_exit();
+        sh1_perf_exit();   /* FRAME */
+        sh1_perf_frame((now_sec() - perfF0) * 1000.0);
     }
     double el = now_sec() - t0;
     printf("benchmark: %d frames @ %.0f steps/s in %.3fs = %.2f ms/frame "
@@ -2578,6 +2619,7 @@ static int cli_xyz(int argc, char **argv, int *i, float v[3]) {
 }
 
 int main(int argc, char **argv) {
+    sh1_perf_init();   /* W128-F: FOGPOC_STALLTAB arms the freeze table */
     const char *glbPath = NULL, *camdatPath = NULL, *inputDir = NULL;
     char *glbPathOwned = NULL;   /* W72: the camdat-discovery strdup
                                     * (freed on every exit after the
