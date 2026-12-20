@@ -56,6 +56,11 @@ static int s_cutDynWarp = 1;
  * load latch. Reset by every arm (cutscene_arm_loaded -> the reset call). */
 static int s_cutAnimState = -1;
 static int s_cutMapAnmLoaded = 0;
+/* W127: the loaded cutscene map ANM's own name (the driver's mapAnm
+ * record — HBM7_SLS.ANM for NURSE1), kept for the per-status clip trace
+ * (sh1_anm_player_map_clip_served — the fired status's animations[]
+ * clip, the dedicated-field proof). Cleared with the latch above. */
+static char s_cutMapAnm[32] = "";
 /* W108: the ended-edge latch for the audio lifecycle above — the tick
  * fires the END restore ONCE (the border FadeOut's own state-stabilized
  * guard pattern) and clears it when the timer rewinds (the re-arm). */
@@ -66,6 +71,7 @@ static int s_csAudioEnded = 0;
 void sh1_cutscene_anim_script_reset(void) {
     s_cutAnimState = -1;
     s_cutMapAnmLoaded = 0;
+    s_cutMapAnm[0] = 0;
     s_csAudioEnded = 0;   /* W108: a fresh arm replays its own audio */
     /* B3-F4: re-arm the --cutscene-dynamics warp too — the one-tick
      * warp spent on the FIRST dynamics tick; a re-arm without this
@@ -448,6 +454,13 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                                 }
                             }
                             s_cutMapAnmLoaded = ok;
+                            /* W127: the loaded map ANM's name for the
+                             * per-status clip trace (the fired status's
+                             * animations[] clip — the dedicated-field
+                             * proof) */
+                            if (ok)
+                                snprintf(s_cutMapAnm, sizeof(s_cutMapAnm),
+                                         "%s", mn);
                             if (!ok)
                                 printf("[cutscene] map ANM %s not found — "
                                        "the map-status write is SKIPPED "
@@ -459,6 +472,14 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                     if (status < 76 || s_cutMapAnmLoaded) {
                         sh1_anm_player_set_status(status);
                         s_cutAnimState = st;
+                        /* W127: the fired map status's clip — resolved from
+                         * the CHARA GLB's OWN animations[] field (GLB-first,
+                         * the owner's dedicated-field law; the armed C
+                         * table + the raw payload remain the runtime decode,
+                         * the W110-C dual law) */
+                        if (status >= 76 && s_cutMapAnm[0])
+                            sh1_anm_player_map_clip_served(s_cutMapAnm,
+                                                           status);
                     } else {
                         s_cutAnimState = st;   /* the row is skipped, not retried */
                     }
