@@ -231,12 +231,13 @@ for d in "${DIRS[@]}"; do
 done
 log "OK: $TOTAL file(s) staged into $DEST${BOOT:+ (+ $BOOT)} — the rip is ready for the converters"
 
-# ---- 5. W130-A2: the XA completeness report (the engine's g_FileXaLoc
-# law vs the staged bytes — REPORT-ONLY; the factory's voice payload gate
-# owns the decision).  Every CDN voice XA rip measured SHORT of the true
-# sector count is named with the exact missing tail so the log carries
-# the data-loss boundary at staging time (the voice lines riding the
-# missing tail decode data-only downstream; the owner must re-upload). --
+# ---- 5. W133: the XA stitch report (REPLACES the W130-A2 completeness
+# report — that law was a MISDIAGNOSIS: the rips are NOT tail-truncated,
+# they are shifted slices of the contiguous XA region, and the STITCH
+# (tools/xa_stitch.py, run inside ilm2gltf's --all-chara) reconstructs
+# every voice file's true range byte-exactly from the neighbors).  This
+# report now names the raw slices' shortfall for the record only — the
+# stitch closes them; nothing needs a re-upload). --------------------
 if [ -f "$REPO/tools/chara_voice_table.json" ]; then
   REPO="$REPO" DEST="$DEST" python3 - <<'PY' 2>/dev/null || true
 import json, os, sys
@@ -257,12 +258,12 @@ for name, t in sorted(truth.items()):
     if got < t["trueSectors"]:
         short.append((name, got, t["trueSectors"]))
 if short:
-    print("stage_game_rip: XA COMPLETENESS REPORT (the engine "
-          "g_FileXaLoc law):")
+    print("stage_game_rip: XA RAW-SLICE REPORT (W133: the rips are "
+          "shifted region slices, NOT truncated — the stitch recovers "
+          "the true ranges; report-only):")
     for name, got, true in short:
-        print("  %s: staged %d sectors < the true %d "
-              "(%d B missing at the tail) — the voice lines riding the "
-              "missing tail will decode data-only; re-upload the "
-              "complete rip" % (name, got, true, (true - got) * 2352))
+        print("  %s: raw slice %d sectors vs the true %d — recovered by "
+              "the stitch (tools/xa_stitch.py via ilm2gltf --all-chara)"
+              % (name, got, true))
 PY
 fi
