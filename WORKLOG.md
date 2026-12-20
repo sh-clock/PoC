@@ -14091,3 +14091,50 @@ agent's freeze profiling (the stall table was never measured); the ClipRender D3
 the CI factory (the fingerprint moved with #538/#539 — the fresh glbc- release feeds the wallpaper);
 the wallpaper/lively twins' carry of #538/#539 (the audio + animations emission laws); the W126 camera
 LIM_UP re-emission; the lively 2.zip/HERO >100MB structural fix.
+
+## SESSION W128-E RECORD (2026-12-20) — THE FIXED-CAMERA-ANGLE CONTENT RE-AUDIT (CameraChk_Agent_w128e)
+
+THE MANDATE: the owner's "the camera angles are also incorrect" re-checked on the CONTENT side (the
+W124 C2 audit had proven the LAW faithful — hunt the emitted data). Four checkpoints, all closed:
+
+1. THE EMISSION (tools/ipd2gltf.py:8211-8615 `_room_cameras`): the emitted SH1X.cameras fields
+   cross-verified against the decomp zone tables for the local corpus — eye/watch re-derived by hand
+   from the decomp's own records: THRF9FD zone 53 (map2_s00/camera_paths.h: the point-rd FIX_ANG —
+   eye pinned to rd (-264.25, -106.0625), y the SELF_VIEW-mv_y band pin -1.375, watch the verbatim
+   4 m ray at Q8_ANGLE-quantized fix_ang_y 61.875 -> (-260.7223, -104.1769) EXACT; fov 53.1301 =
+   2*atan(112/224)); HP0003 zone 2 (map3_s00: the MARGE chase branches at the sw∩chunk-interior
+   spot (20.25, 141.25) — eye (20.0, 139.2937) y -2.0 the CHASE-mv_y band, no LIM_UP flag ->
+   unclamped ✓); the lensFlareIdx table == e_LensFlareType (enums.h:7-12) exact. The verbatim zones
+   ride every GLB (audit_camera_verbatim PASS: 43 tables / 2355 records / 0 mismatches).
+2. THE PLAYER SIDE: sh1_vcam.c:1890-1898 == vc_main.c:1817-1833 and :2206-2208 == :348-352 (the
+   LIM_UP law + gate), the null road sh1_vcam.c:465-476 == screen/data.c:19-40 + vc_main.c:19-28;
+   the GLB parse sh1_scene.c:1545-1626 (fixedAngles+zoneCameras concat, the W79 index law).
+3. THE W126 LIM_UP RE-EMISSION — LANDED (the pending item): tools/camera_roads.py gains
+   `_lim_up_watch` (the verbatim vcAdjustWatchYLimitHighWhenFarView port, the call-site gate
+   road-flags & cam_mv in (CHASE, SELF_VIEW)) inserted at the engine's exact pipeline stage — the
+   CHASE circle watch BEFORE the in-screen bias, the SELF_VIEW far-watch anchor (vc_main.c:348-352
+   sits between vcAutoRenewalWatchTgtPosAndAngZ and vcRenewalCamMatAng). The local corpus
+   re-emitted (6 input rooms; the 493-room corpus rebuild rides the CI factory — the >100MB blob
+   law): SPU0401 zone 20's branches move (the watch y 0.8575 -> 0.8151); 287 zone derivations
+   across the 43 tables clamp (the Class-A set). GATE: tools/tests/camera_limup_gate.py (6/6 —
+   the law verbatim on 453 gated calls, the scope, the engine anchors THRF9FD-z11 -0.9978 /
+   DRU0100-z5 0.0117, the emission E2E; catches the pre-fix emission at 5/6).
+4. THE NAMED ROOMS: THRF9FD (z53 hand-verified verbatim above; z11/z35 engine-verified —
+   vcam_convergence PASS tgt d=0.0022/eye d=0.0042/look4 d=0.0131), DRU0100 (z5: the engine's
+   --far-watch settled watch (65.5, 0.0117, -20) == the model's clamp-law value 0.0164 within the
+   Q4 lattice), ER04FD (the suggested example): ZERO emitted cameras is CORRECT — the decomp's own
+   map7_s01..s03 tables (md5-identical, 66 zones) cover NO zone of ER04FD's chunk (4,-3) or within
+   the ±20 m near-array (the nearest zone 65 sits 20.8 m west; the game itself runs this room on
+   the NULL-ROAD fallback, vc_main.c:1301-1308 + screen/data.c:19-40 — the GLB carries the
+   verbatim zone table and sh1_vcam.c implements the null road, so the runtime matches the game).
+
+A SECOND REAL BUG FOUND+FIXED (test-side): vcam_convergence.py's far-watch expectation transcribed
+the clamp law in the GLB y-up frame (added +5 to the GLB y, clamped cam_y - fd*tan) — the engine
+law is decomp Y-DOWN (cam_pos->vy); on DRU0100 z5 it expected 1.56 where the engine settles 0.01
+(the failure was pre-existing, both pre/post model fix). Frame-corrected
+(-cam[1]+5, cam[1]+fd*tan(max)); the far-watch check now d=0.0008. The W126 "verified" claim for
+the old formula could not have run the far-watch phase on a LIM_UP road (the phase checks only the
+first eligible room).
+
+VERDICT: the emission LAW and content are decomp-faithful (0 content mismatches beyond the LIM_UP
+re-emission now landed); `make` 0/0; vcam_convergence 8/8 on the re-emitted corpus.
