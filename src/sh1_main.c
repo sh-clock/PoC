@@ -727,6 +727,29 @@ static void sh1_dms_scrub(Sh1DmsPlayer *p, double dirS) {
         if (dEnd < end) end = dEnd;
         int row = sh1_dms_driver_row(p, p->timerQ12);
         if (row >= 0) rate = p->driver->rates[row].rateQ12;
+    } else if (p->glbRows && p->glbRowCount > 0) {
+        /* W132-A2: the GLB-EMBEDDED table schedule (W114-R2/W118-P0) — the
+         * step's own glbRows arm (sh1_dms.c: sh1_dms_tab_row_step(p,
+         * p->glbRows, p->glbRowCount, &p->glbRow, ...) + dEnd = the LAST
+         * glb row's cap) mirrored into the scrub: the old scrub fell
+         * through to the fallback rate/totalFrames end for an embed. The
+         * same law as the tabIdx arm below: the last row's cap clamped to
+         * the end, the current cursor's rate, the cursor re-derived as the
+         * first row whose [from, cap] covers the scrubbed timer. (The
+         * count guard: a W127/F12 rows[]-EMPTY embed carries no row to
+         * read — the compiled/legacy arms stand.) */
+        const Sh1DmsTabRow *rows = p->glbRows;
+        int count = p->glbRowCount;
+        int32_t dEnd = rows[count - 1].capQ12;
+        if (dEnd < end) end = dEnd;
+        int row = p->glbRow;
+        if (row >= count) row = count - 1;
+        rate = rows[row].rateQ12;
+        int cand = count - 1;
+        for (int i = 0; i < count; i++)
+            if (p->timerQ12 >= rows[i].fromQ12 &&
+                p->timerQ12 <= rows[i].capQ12) { cand = i; break; }
+        p->glbRow = cand;
     } else if (p->tabIdx >= 0) {
         const Sh1DmsTabFile *tf = &k_dmsTabFiles[p->tabIdx];
         const Sh1DmsTabRow *rows = &k_dmsTabRows[tf->first];
