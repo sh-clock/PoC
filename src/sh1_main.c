@@ -1052,7 +1052,8 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * by construction (low 16 = the recipe packing above, high 16 =
          * the drawCase merge bits, both unchanged since boot) — the
          * re-assert makes the equality hold by assignment. rainGravity
-         * stays as-is (invariant 30 across every PoC writer — benign).  */
+         * stays as-is (the sewer overlays' own E32D4=3 — particle.c:384-
+         * 390 — every writer honors the overlay-true value, W133).  */
         {
             int bclass = (int)((g_bootWeatherBits >> 14) & 3u);
             int bwind  = (int)((g_bootWeatherBits >> 12) & 1u);
@@ -1357,7 +1358,12 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * switching live during the ramps. */
         A->snow.nextWeather = (A->snow.nextWeather + 1) % 9;
         particle_environment_set(&A->snow, 2, 127);   /* map6_s00.c:184   */
-        A->snow.rainGravity = 30;      /* E32D4 (case-0 arm, particle.c:388) */
+        A->snow.rainGravity = A->snow.sewerRain ? 3 : 30;
+        /* W133 (the hostile audit's find): E32D4 is the RAIN-COMPILE
+         * constant (particle.c:384-390: `#if defined(MAP5_S00) ||
+         * defined(MAP6_S03)` -> 3, `#else` -> 30) — the K_W case-0 arm
+         * writes the SAME overlay-true value the boot arms do; the old
+         * hardcoded 30 jumped a sewer room's gravity 3 -> 30. */
         A->snow.snowTypeEnable = 1;    /* DD592 (case-0 arm, particle.c:393) */
         A->snow.weatherTick = 0;       /* DD598 = 0 (particle.c:402)         */
         A->snow.transitionLock = 1;    /* field_234A = true (particle.c:409) */
@@ -6285,6 +6291,14 @@ int main(int argc, char **argv) {
 
     /* ---- engine snow/rain particles (map0_s00 / maps/particle.c 1:1) ---- */
     snow_init(&A.snow, &sc, track);
+    /* W132-C1: the per-overlay SEWER rain compile (particle.c:384-390 —
+     * E32D4 = 3 for the MAP5_S00/MAP6_S03 overlays, 30 for every other;
+     * particle.c:705-709 — the SnowInit density 1 / 10 on the same pair).
+     * The room's overlay is the GLB's SH1X.env.overlay (sc.sh1x.envOverlay);
+     * the DR* sewer rooms (field17=5, the rain compile) are the pair. */
+    const int sewerRain =
+        !strcmp(sc.sh1x.envOverlay, "MAP5_S00") ||
+        !strcmp(sc.sh1x.envOverlay, "MAP6_S03");
     /* v8: --weather N — the map-load recipe (Particle_EnvironmentSet(N,
      * field_16) + the SystemUpdate case-0 sync + SnowInitialize): the
      * INSTANT boot weather. (The W key runs the engine's full runtime
@@ -6309,7 +6323,8 @@ int main(int argc, char **argv) {
         A.snow.weatherSettings = (uint16_t)(A.snow.weatherBits >> 12);
         A.snow.weatherCurrent = A.snow.weatherBits;
         A.snow.weatherTarget = A.snow.weatherBits;
-        A.snow.rainGravity = 30;
+        A.snow.sewerRain = sewerRain;   /* W132-C1 (particle.c:384-390/705-709) */
+        A.snow.rainGravity = sewerRain ? 3 : 30;
         A.snow.snowTypeEnable = 1;
         A.snow.weatherTick = 0;
         snow_reset(&A.snow);
@@ -6342,7 +6357,8 @@ int main(int argc, char **argv) {
         A.snow.weatherSettings = (uint16_t)(A.snow.weatherBits >> 12);
         A.snow.weatherCurrent = A.snow.weatherBits;
         A.snow.weatherTarget = A.snow.weatherBits;
-        A.snow.rainGravity = 30;
+        A.snow.sewerRain = sewerRain;   /* W132-C1 (particle.c:384-390/705-709) */
+        A.snow.rainGravity = sewerRain ? 3 : 30;
         A.snow.snowTypeEnable = 1;
         A.snow.weatherTick = 0;
         A.snow.transitionLock = 1;
@@ -6393,7 +6409,8 @@ int main(int argc, char **argv) {
         A.snow.weatherSettings = (uint16_t)(A.snow.weatherBits >> 12);
         A.snow.weatherCurrent = A.snow.weatherBits;
         A.snow.weatherTarget = A.snow.weatherBits;
-        A.snow.rainGravity = 30;
+        A.snow.sewerRain = sewerRain;   /* W132-C1 (particle.c:384-390/705-709) */
+        A.snow.rainGravity = sewerRain ? 3 : 30;
         A.snow.snowTypeEnable = 1;
         A.snow.weatherTick = 0;
         A.snow.transitionLock = 1;

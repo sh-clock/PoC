@@ -411,7 +411,10 @@ static void snow_reset_seed(Snow *S, unsigned seed) {
          * D0B18(1) switch sets the selector to 1). */
         density = (S->snowDensitySel == 1) ? 1 : 3;
     } else {
-        density = 10;  /* !MAP5_S00 && !MAP6_S03 */
+        /* W132-C1: the per-overlay warm-up density (particle.c:705-709) —
+         * the sewer overlays' rain compile spawns 1 per draw, every other
+         * overlay 10 (the old flat 10 gave the DR* rooms 10x the flakes). */
+        density = S->sewerRain ? 1 : 10;  /* MAP5_S00 / MAP6_S03 : else    */
     }
 
     int dt = 136;                      /* Q12(0.1/3) = Q12(1/30)            */
