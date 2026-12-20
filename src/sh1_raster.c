@@ -481,7 +481,29 @@ static void raster_tri(Frame *fb, const RVert *vA, const RVert *vB, const RVert 
                        const uint8_t *tex, int tw, int th,
                        const RawTexInfo *rt,   /* W103: NULL = the RGBA8 blob */
                        PassMode pass, const RenderOpts *opts, int quantize, int dither,
-                       float engScaleX, float engScaleY) {
+                       float engScaleX, float engScaleY,
+                       float zSlab) {
+    /* W128-D (D3-F2) — THE FLAT PER-QUAD OTZ SLAB. The engine resolves
+     * quad-vs-quad visibility ENTIRELY by the Ordering Table: Gfx_MeshDraw
+     * computes ONE OTZ per quad — the MAX of the 4 vertex SZs (Q8),
+     * `<=0 -> skip', `<=32 -> 32', `> field_1C -> skip' — and addPrim's the
+     * WHOLE quad at tag[(OTZ >> otShift) >> 2] (bodyprog_80056D8C.c:706-738
+     * verbatim: the four keep-the-max ifs, the three culls, the :856/:859/
+     * :874/:993 addPrim sites); GsDrawOt paints far bucket -> near bucket
+     * LIFO, and the GPU has NO per-pixel depth anywhere. The PoC's only
+     * per-pixel depth residue is this fb->z write (the PoC-internal
+     * snow/rain/flare occlusion reference — see the v15 note below): it was
+     * the interpolated per-pixel z (plus the per-TRIANGLE front-depth
+     * substitution for behind corners), i.e. one gradient value per pixel
+     * where the engine orders the quad by ONE flat OTZ. The flat slab makes
+     * the reference read exactly the quad's own OT depth — the same integer
+     * the entry's OT bucket came from (render_frame's creation site) — so
+     * the flare gate's bucket comparison (sh1_fx_pass.c V43 E-14-4: the
+     * occluder covers the tile iff its bucket is <= the flare's) now reads
+     * the engine's own per-quad MAX-corner OT rule (closing that audit's
+     * "per-pixel fb->z cannot model the per-quad MAX-corner OT rule"
+     * residual). zSlab < 0 = the caller has no per-quad OTZ (the 2D fx
+     * families) — the legacy per-pixel reference, unchanged. */
     /* accept BOTH windings (the glTF converter emits either order, matching
      * the engine's dual gte_nclip test which accepts a quad either way)     */
     RVert V0 = *vA, V1 = *vB, V2 = *vC;
@@ -607,9 +629,11 @@ static void raster_tri(Frame *fb, const RVert *vA, const RVert *vB, const RVert 
      * occlusion reference — so the stretched part of the polygon must not
      * reference a depth that dips to 0 at the behind corner (it would
      * occlude every flake in front of the wall): the saturated corner takes
-     * the triangle's FRONT depth, the quad's OT bucket (MAX vertex SZ) the
-     * engine orders the quad by. A front vertex never has z == 0 (cw > 1e-6
-     * -> z > 1e-6), so the substitution is exact for the stretched class. */
+     * the triangle's FRONT depth on the legacy per-pixel path, and the
+     * quad's own flat OTZ slab (the MAX vertex SZ the engine orders the
+     * quad by, W128-D D3-F2) when the caller passes one. A front vertex
+     * never has z == 0 (cw > 1e-6 -> z > 1e-6), so the substitution is
+     * exact for the stretched class. */
     {
         float zmax = fmaxf(z0, fmaxf(z1, z2));
         if (z0 <= 0.0f) z0 = zmax;
@@ -1069,8 +1093,12 @@ static void raster_tri(Frame *fb, const RVert *vA, const RVert *vB, const RVert 
              * (shLensFlareLightCenterIsVisible reads it back non-white).
              * BLEND semi-trans prims still write nothing (white + F
              * saturates at 0x7FFF — they never cover the tile).        */
+            /* W128-D (D3-F2): the flat per-quad OTZ slab — the engine's
+             * ONE depth per quad (see the signature block); zSlab < 0
+             * keeps the legacy interpolated reference for the 2D fx
+             * callers. */
             if (pass == RP_OPAQUE || pass == RP_MASK_TEX)
-                fb->z[pi] = z;   /* flake-occlusion ref */
+                fb->z[pi] = zSlab >= 0.0f ? zSlab : z;
             if (pass == RP_ADD_TEX && ta >= 128) {
                 /* v37/W71: the STP-CLEAR texel of a semi-trans prim — the
                  * PS1 rule (DuckStation gpu_sw_rasterizer): the ABR blend
