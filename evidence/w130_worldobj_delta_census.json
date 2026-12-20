@@ -1,0 +1,371 @@
+{
+ "claim18": [
+  {
+   "catalogRows": 1,
+   "decompCite": "map0_s01_events.c:947",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "IN1_HIDE",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map0_s01_events.c:946",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "IN_BLD1_",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map0_s01_events.c:948",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "BRK_BLD1",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map0_s01_events.c:949",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "BRK_GLS1",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map0_s01_events.c:950",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "BRK_GLS2",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map0_s01_events.c:951",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "OUT1_HID",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map0_s01_events.c:952",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "OUT_BLD_",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map7_s03_3.c:8153",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "NU_HIDE",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map7_s03_3.c:8154",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "BABY_HID",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map4_s01_2.c",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "CUBE9_HI",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 2,
+   "decompCite": "map4_s02.c",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "KIDN04_H",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map4_s05.c",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "KIDN05_H",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map4_s01_2.c",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "06LBAG_H",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map7_s02_2.c",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "COVER_HI",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 2,
+   "decompCite": "map4_s01_2.c:1300",
+   "drivers": {
+    "cutscene": "driver 7 (sh1_scene.c:1772) \u2014 the idle default; the pose is the DMS/chara domain (the W117 ADOOR inline law, sh1_render.c sh1x_anims_draw_apply)",
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "MOV1_HID",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map6_s04_2.c:2757",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "SFLAU_HI",
+   "status": "carried"
+  },
+  {
+   "catalogRows": 0,
+   "decompCite": "map6_s04_2.c:3432",
+   "drivers": {},
+   "name": "ROT_POL2",
+   "status": "dead-data"
+  },
+  {
+   "catalogRows": 1,
+   "decompCite": "map7_s01_2.c:2148",
+   "drivers": {
+    "static": "driver 23 (sh1_scene.c:1773) \u2014 the posed-node hold at the WorldObject_Init pose; drawn by the item walk"
+   },
+   "name": "STONE3_H",
+   "status": "carried"
+  }
+ ],
+ "emissionPatch": [
+  {
+   "also": "the existing silverDrop rest-pose row (_PROP_ANIMS) gains eventGate=70 clear + eventGate2=75 set (the post-puzzle branch :1050-1052; drawn while !70)",
+   "name": "SILVER_H",
+   "overlay": "MAP1_S01",
+   "row": {
+    "chunkGate": [
+     -3,
+     0
+    ],
+    "driver": "static",
+    "eventGate": 70,
+    "eventGate2": 75,
+    "eventGate2Polarity": "clear",
+    "eventGatePolarity": "clear",
+    "object": "SILVER_H",
+    "pos": [
+     -99.0,
+     -2.68,
+     23.73
+    ],
+    "rot0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "src": "map1_s01.c:1047-1049 (the !PianoPuzzleSolved Init), :1111-1113 (the chunk (-3,0) add while !M1S01_PickupSilverMedallion=70 \u2014 the draw gate)"
+   }
+  },
+  {
+   "also": "the 6 existing post-479 slideDoor rows gain eventGate=479 polarity set (the if-branch :2178-2183)",
+   "name": "DR doors (6)",
+   "overlay": "MAP7_S01",
+   "row": {
+    "chunkCells": [
+     [
+      -1,
+      -1
+     ],
+     [
+      -3,
+      -2
+     ]
+    ],
+    "driver": "static",
+    "eventGate": 479,
+    "eventGatePolarity": "clear",
+    "object": "DR{1,2,3}{L,R}_HID",
+    "pos": [
+     -20.9,
+     0.0,
+     -20.9
+    ],
+    "rot0": [
+     0,
+     0,
+     0
+    ],
+    "src": "map7_s01_2.c:2186-2192 (the pre-479 else-branch Inits \u2014 the FIRST Nowhere visit), :2445-2451 (the add cells, ungated by 479)"
+   }
+  }
+ ],
+ "modelNameSetGaps": [
+  {
+   "cite": "map6_s04_2.c:3432",
+   "name": "ROT_POL2",
+   "overlay": "MAP6_S04"
+  },
+  {
+   "cite": "map7_s01_2.c:1478",
+   "name": "STONE2_H",
+   "overlay": "MAP7_S01"
+  },
+  {
+   "cite": "map7_s02_2.c:2639",
+   "name": "STONE3_H",
+   "overlay": "MAP7_S02"
+  }
+ ],
+ "residual": [
+  {
+   "classification": "dead-data (g_WorldObject_Blood1 \u2014 the ONLY reference in the whole decomp is this Init; never WorldObjects_Add'ed. The catalog's BLOOD_HI row is the LIVE g_WorldObject_Blood2 PlacementInit (:913) \u2014 the (-141.7,-0.05,60.2) pose, flag 250 gated \u2014 carried)",
+   "decompCite": "map3_s03.c:912",
+   "name": "BLOOD_HI",
+   "overlay": "MAP3_S03",
+   "pos": [
+    -141.5,
+    0.0,
+    61.4
+   ]
+  },
+  {
+   "classification": "MISSING-engine-fresh (the pre-479 pose (-20.9,0,-20.9), the else branch :2186-2192 \u2014 the FIRST Nowhere visit; the catalog carries only the post-479 (-100.9,0,-60.9) slideDoor rows (:2178-2183). Adds: cells (-1,-1)+(-3,-2) :2445-2451, ungated by 479 \u2014 the PRE-479 pose is the engine-fresh draw)",
+   "decompCite": "map7_s01_2.c:2187",
+   "name": "DR1L_HID",
+   "overlay": "MAP7_S01",
+   "pos": [
+    -20.9,
+    0.0,
+    -20.9
+   ]
+  },
+  {
+   "classification": "MISSING-engine-fresh (see DR1L_HID)",
+   "decompCite": "map7_s01_2.c:2188",
+   "name": "DR1R_HID",
+   "overlay": "MAP7_S01",
+   "pos": [
+    -20.9,
+    0.0,
+    -20.9
+   ]
+  },
+  {
+   "classification": "MISSING-engine-fresh (see DR1L_HID)",
+   "decompCite": "map7_s01_2.c:2191",
+   "name": "DR2L_HID",
+   "overlay": "MAP7_S01",
+   "pos": [
+    -20.9,
+    0.0,
+    -20.9
+   ]
+  },
+  {
+   "classification": "MISSING-engine-fresh (see DR1L_HID)",
+   "decompCite": "map7_s01_2.c:2192",
+   "name": "DR2R_HID",
+   "overlay": "MAP7_S01",
+   "pos": [
+    -20.9,
+    0.0,
+    -20.9
+   ]
+  },
+  {
+   "classification": "MISSING-engine-fresh (see DR1L_HID)",
+   "decompCite": "map7_s01_2.c:2189",
+   "name": "DR3L_HID",
+   "overlay": "MAP7_S01",
+   "pos": [
+    -20.9,
+    0.0,
+    -20.9
+   ]
+  },
+  {
+   "classification": "MISSING-engine-fresh (see DR1L_HID)",
+   "decompCite": "map7_s01_2.c:2190",
+   "name": "DR3R_HID",
+   "overlay": "MAP7_S01",
+   "pos": [
+    -20.9,
+    0.0,
+    -20.9
+   ]
+  },
+  {
+   "classification": "reachable-carried (the PlacementInit pose (57.8,0,0) is pre-cutscene \u2014 the add gate Get(337)&&!Get(338) (:691-697) blocks it engine-fresh; the carried row is the cutscene-warp pose (57.8,0,141) with the vz steps (:337/:369/:393) \u2014 the only state a player ever sees)",
+   "decompCite": "map4_s04_2.c:678",
+   "name": "ISU_HIDE",
+   "overlay": "MAP4_S04",
+   "pos": [
+    57.8,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "classification": "dead-data (g_WorldObject_Mov1 \u2014 the ONLY reference in map7_s02 is this PlacementInit; zero add sites. The map4_s01 MOV1_HID pair IS carried (both D_800D7FF0/D_800D8020 rows))",
+   "decompCite": "map7_s02_2.c:3471",
+   "name": "MOV1_HID",
+   "overlay": "MAP7_S02",
+   "pos": [
+    -21.7317,
+    -0.387,
+    -57.2073
+   ]
+  },
+  {
+   "classification": "MISSING-engine-fresh (the pre-puzzle Init pose (-99,-2.68,23.73) rot (0,0,0), the !PianoPuzzleSolved branch :1047-1049; the catalog carries only the post-puzzle rest pose (-98.8,0,22.8) :1050-1052 as the silverDrop _PROP_ANIMS row \u2014 ungated. The add: chunk (-3,0) while !PickupSilverMedallion=70 (:1111-1113) \u2014 the pre-puzzle pose IS the engine-fresh draw)",
+   "decompCite": "map1_s01.c:1048",
+   "name": "SILVER_H",
+   "overlay": "MAP1_S01",
+   "pos": [
+    -99.0,
+    -2.68,
+    23.73
+   ]
+  }
+ ],
+ "schema": "w130-worldobj-delta-census-1",
+ "src": {
+  "catalogRows": 518,
+  "decomp": "/home/z/my-project/repos/silent-hill-decomp",
+  "law": "the per-room object spawn tables: WorldObject_Init / WorldObject_PoseInit / WorldObject_PlacementInit / WorldObject_PosePositionInit (include/maps/common/shared.h:448-486: Init 6 numeric args, PlacementInit/PosePositionInit 3, PoseInit 6 no-name), WorldObject_ModelNameSet + WorldObjects_CommonAdd; the emission catalogs tools/ipd2gltf.py _PROP_ANIMS (the animated set) + _STATIC_WORLD_OBJECTS (the scenery set)",
+  "sitesByKind": {
+   "CommonAdd": 145,
+   "Init": 138,
+   "ModelNameSet": 105,
+   "PlacementInit": 114,
+   "PoseInit": 20,
+   "PosePositionInit": 6
+  },
+  "sitesTotal": 528
+ }
+}

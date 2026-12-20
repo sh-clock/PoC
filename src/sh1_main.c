@@ -7097,13 +7097,20 @@ int main(int argc, char **argv) {
         sh1x_anims_sync((Sh1x *)&R.sc->sh1x, tSim, &cp.pos); /* v43: hold at the final session time (the in-loop call is post-advance, live parity; the V44 C-6 3rd arg kept) */
         if (getenv("FOGPOC_ENVRENDERDBG"))
             fprintf(stderr, "[envrenderdbg] tSim=%.6f ticksDone=%d fi=%d on=%d spot=%d "
-                    "L28=(%d,%d,%d) Lpos=(%d,%d,%d) DQA=%d lensFlare=%d pairBoot=(%d,%d)\n",
+                    "L28=(%d,%d,%d) Lpos=(%d,%d,%d) DQA=%d lensFlare=%d pairBoot=(%d,%d) "
+                    "Ldir=(%d,%d,%d)\n",
                     tSim, Es.ticksDone, Es.flashlightIntensity, Es.isFlashlightOn,
                     Es.cur.effectsInfo.spotLightIntensity,
                     Es.light.field_28[0], Es.light.field_28[1], Es.light.field_28[2],
                     Es.light.pos[0], Es.light.pos[1], Es.light.pos[2], Es.light.dqa,
                     Es.lensFlareType, Es.env84[0].effectsInfo.spotLightIntensity,
-                    Es.env84[1].effectsInfo.spotLightIntensity);
+                    Es.env84[1].effectsInfo.spotLightIntensity,
+                    /* W130 (the lens-flare gate): the light DIRECTION —
+                     * the func_8003F4DC product the zone's flare type
+                     * drives in Directional rooms (the preset rot math,
+                     * sh1_billboard.c:364-390; asserted verbatim by
+                     * tools/tests/w130_lens_flare_gate.py). */
+                    Es.light.dir[0], Es.light.dir[1], Es.light.dir[2]);
         render_frame(&fb, &R, &cp);
         char out[1024];
         if (cli_path_is_abs(shots[i].file)) snprintf(out, sizeof(out), "%s", shots[i].file);
