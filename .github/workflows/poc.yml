@@ -457,10 +457,12 @@ jobs:
           # ANMs from the repo-relative input/anim (NOT from the
           # --all-chara root), so the FACTORY feeds the rip's own HB files
           # into that contract dir (cp, never a tracked prebuilt).  The XA
-          # voice rips need NO adapter: the voice table references exactly
-          # 4 XA files and the tracked input/xa carries all 4 (drift-audited
-          # above).  Once the primary makes ilm2gltf.py rip-root-aware this
-          # cp step goes away.
+          # voice rips need NO adapter since W128-A1: ilm2gltf.py's voice
+          # decode walks the rip root's own XA/ dir itself (the voice table
+          # references EIGHT XA files; the tracked input/xa carries only
+          # FOUR — the 4 untracked fed 432 data-only lines before W128-A1).
+          # Once the primary makes ilm2gltf.py's map-ANM reader rip-root-
+          # aware too this cp step goes away.
           cp game-rip/ANIM/HB*.ANM input/anim/
           ls input/anim/HB*.ANM | wc -l
 
@@ -659,6 +661,32 @@ jobs:
                   got[s] = got.get(s, 0) + 1
               chk(got == want,
                   f'{vstem}.glb voices {got} != the shipped table {want}')
+          # W128-A1: THE PAYLOAD GATE — every voice row must carry its
+          # payload.xaBytes (the raw XA sound-group bytes).  The shipped
+          # corpus froze 432 of 606 lines DATA-ONLY (the 4 XA files the
+          # tracked input/xa lacks: 15_07496/20_06552/25_03904/30_04056 —
+          # KAU 0/63, ICU 0/22, LISA 16/136, SIBYL 46/198, DARIA 14/33,
+          # HERO 92/132) — the owner's "most voicelines are STILL missing"
+          # family (the console: "dialogue XA sfxId 4485: no payload
+          # staged — data-only").  A single data-only row fails the
+          # factory with its sfxId + xaFile.  The fix is W128-A1 in
+          # tools/ilm2gltf.py: the voice decode walks the RIP ROOT's own
+          # XA/ dir (the staged game rip) ahead of the tracked input/xa.
+          payload_total = 0
+          for vstem, ventry in vt['charas'].items():
+              j, _b = parse('out/glbs_chara/%s.glb' % vstem)
+              vv = j['scenes'][0]['extras']['chara']['voices']
+              empties = [(v.get('sfxId'), v.get('xaFile'))
+                         for v in vv
+                         if not ((v.get('payload') or {})
+                                 .get('xaBytes'))]
+              payload_total += len(vv) - len(empties)
+              chk(not empties,
+                  f'{vstem}.glb: {len(empties)}/{len(vv)} DATA-ONLY voice '
+                  f'rows (no payload.xaBytes — the rip-root XA decode '
+                  f'broke) e.g. {empties[:5]}')
+          print(f'VOICE PAYLOAD GATE: {payload_total}/{sum(len(v["lines"]) for v in vt["charas"].values())} '
+              'voice rows payloaded (0 data-only tolerated)')
           # the W118 fold essentials (subsumed by the table above, kept
           # as the loud readable invariant): EndingCybil rides SIBYL,
           # Incubator rides MAR.

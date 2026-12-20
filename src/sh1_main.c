@@ -4529,7 +4529,7 @@ int main(int argc, char **argv) {
             "THICK fog room (fog 6.5m {108,100,100})",
             "bright spotlight (spot 2.5)",
             "blue night (fog 15m, tint 0.5/0.88/1.25)",
-            "map1_s06 flashlight (spot 0.8)"
+            "map4_s03 flashlight (spot 0.8)"
         };
         printf("MAP_EFFECTS_INFOS — the COMPLETE 21-preset table (map_info.c, verbatim):\n");
         for (int k = 0; k < 21; k++) {
