@@ -39489,6 +39489,7 @@
   },
   "ICU": {
    "chara": "ICU",
+   "enum": "Chara_Parasite",
    "lines": [
     {
      "sfxId": 4567,
@@ -41256,11 +41257,11 @@
      "confidence": "exact",
      "source": "b4-corpus"
     }
-   ],
-   "enum": "Chara_Parasite"
+   ]
   },
   "KAU": {
    "chara": "KAU",
+   "enum": "Chara_Kaufmann",
    "lines": [
     {
      "sfxId": 4188,
@@ -45912,15 +45913,45 @@
      "confidence": "exact",
      "source": "b4-corpus"
     }
-   ],
-   "enum": "Chara_Kaufmann"
+   ]
+  }
+ },
+ "xaFiles": {
+  "05_02152": {
+   "lba": 39359,
+   "trueSectors": 2152
+  },
+  "10_04432": {
+   "lba": 41511,
+   "trueSectors": 4432
+  },
+  "15_07496": {
+   "lba": 45943,
+   "trueSectors": 7496
+  },
+  "20_06552": {
+   "lba": 53439,
+   "trueSectors": 6552
+  },
+  "25_03904": {
+   "lba": 59991,
+   "trueSectors": 3904
+  },
+  "30_04056": {
+   "lba": 63895,
+   "trueSectors": 4056
+  },
+  "35_26008": {
+   "lba": 67951,
+   "trueSectors": 26008
+  },
+  "40_10384": {
+   "lba": 93959,
+   "trueSectors": 10384
   }
  },
  "counts": {
   "charas": 10,
-  "lines": 606,
-  "curated": 604,
-  "b4corpus": 0
- },
- "b4corpusLaw": "W124-B4: the full demand closure \u2014 every XA voiceline (range [4096,5887], sd_call.c:139) demanded by the 44 DMS drivers via driver_semantics.json (arrays.values + msgs.audioCmds + sfxCalls.sfxId) -> gSDXATable (sd_dat.c:83) -> the XA file (g_FileXaLoc, file_info.c:63-74). Speaker: the staged-chara law (the intersection across demanding drivers; the disjoint sets attribute to the dominant demanding driver's first staged chara; no staging anywhere = the player HERO). durationSec = engineTicks/60 (sd_call.c:939's VSync law). The new rows carry the RAW XA payload only (payload.xaBytes \u2014 the PS1-faithful form; the player decodes via the SwanStation cd_xa.cpp law)."
+  "lines": 606
+ }
 }

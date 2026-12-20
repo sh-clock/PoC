@@ -438,6 +438,25 @@ def main():
     ft = parse_xa_file_table(os.path.join(
         args.decomp, "include/main/file_table.USA.inc"))
     by_lba = {r["lba"]: r["file"] for r in ft}
+
+    # W130-A2: THE XA FILE TRUTH MAP — every voice XA file's TRUE sector
+    # count, straight from the engine's own layout table: the file at
+    # g_FileXaLoc[i] runs to g_FileXaLoc[i+1] (the next XA file's LBA),
+    # so trueSectors = locs[i+1] - locs[i] (file_info.c:63-74, USA).
+    # The ripper/stager/factory gates measure the STAGED copy against
+    # this law — a CDN rip that carries fewer sectors is tail-truncated
+    # and the voice streams riding the missing tail decode data-only
+    # (the W129 find: all 8 CDN XA rips 15-178 sectors short; the 21
+    # data-only rows are exactly the missing-tail streams).
+    xa_files = {}
+    for i in range(1, len(locs) - 1):
+        if not locs[i] or not locs[i + 1]:
+            continue
+        nm = by_lba.get(locs[i])
+        if nm and locs[i + 1] > locs[i]:
+            xa_files[nm] = {"lba": locs[i],
+                            "trueSectors": locs[i + 1] - locs[i]}
+
     chara_infos = parse_chara_file_infos(args.decomp)
     row_by_name = {r["row"]: r for r in chara_infos}
 
@@ -614,6 +633,11 @@ def main():
                        "finale rows carry 'attribution: the staged chara' "
                        "in their basis strings"),
         "charas": charas,
+        # W130-A2: the XA file truth map — the engine's g_FileXaLoc law
+        # (the file at locs[i] runs to locs[i+1]); the stager/factory
+        # gates measure the staged rip against trueSectors (a short rip
+        # = the tail-truncated CDN class; the 21 data-only voice rows).
+        "xaFiles": xa_files,
         "counts": {"charas": len(charas),
                    "lines": sum(len(c["lines"]) for c in charas.values())},
     }

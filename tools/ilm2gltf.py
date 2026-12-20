@@ -281,6 +281,25 @@ def load_voice_table():
         return {}
 
 
+_XA_FILE_TRUTH_CACHE = {}
+
+
+def _xa_file_truth(xa_file):
+    """W130-A2: the per-file TRUE sector count from the engine's own
+    g_FileXaLoc layout table (tools/chara_voice_table.json xaFiles, the
+    gen_chara_voice_table law: the file at locs[i] runs to locs[i+1],
+    file_info.c:63-74).  None when the table carries no truth row (the
+    pre-W130 table) — the completeness law then stays inert."""
+    if not _XA_FILE_TRUTH_CACHE:
+        try:
+            with open(VOICE_TABLE_PATH, "r", encoding="utf-8") as f:
+                _XA_FILE_TRUTH_CACHE.update(
+                    json.load(f).get("xaFiles", {}))
+        except (OSError, ValueError):
+            pass
+    return _XA_FILE_TRUTH_CACHE.get(xa_file)
+
+
 def _b64(b):
     import base64
     return base64.b64encode(b).decode("ascii")
@@ -333,6 +352,55 @@ def decode_voice_line(line, xa_root=None):
     pcm, frames, rate, payload, nsec, stereo = rip.decode_stream(
         row["field_8_24_file"], row["field_4_24_chan"],
         sector_start=row["sector"], audio_length=row["audioLength"])
+    # W130-A2: THE COMPLETENESS LAW — the engine's own g_FileXaLoc truth
+    # (tools/chara_voice_table.json xaFiles: the file at locs[i] runs to
+    # locs[i+1], file_info.c:63-74) measured against the STAGED rip.  A
+    # staged file SHORT of the true sector count is a tail-truncated rip
+    # (the W129 find: every CDN voice XA carries 15-178 fewer sectors;
+    # the streams riding the missing tail decode zero sectors).  The
+    # marker rides the GLB so the factory payload gate can tell the
+    # MEASURED-SHORT class (the rip is missing data the owner must
+    # re-upload) from a genuine decode bug (a COMPLETE rip with a
+    # zero-sector stream), and the player can say WHY the line is mute.
+    truth = _xa_file_truth(line["xaFile"])
+    if truth and rip.sector_count < truth.get("trueSectors", 0):
+        out["payloadShort"] = {
+            "reason": "cdn-xa-short",
+            "measuredSectors": rip.sector_count,
+            "trueSectors": truth["trueSectors"],
+            "missingBytes": (truth["trueSectors"] - rip.sector_count) * 2352,
+            "law": ("g_FileXaLoc (file_info.c:63-74, USA) — the file at "
+                    "locs[i] runs to locs[i+1]; the staged rip carries "
+                    "fewer sectors: tail-truncated source data"),
+        }
+        if nsec == 0:
+            # the stream's sectors ride ENTIRELY past the truncated EOF —
+            # the line is genuinely unavailable from this source; emit
+            # the data-only row WITH the measured reason (never silent).
+            out["payload"] = None
+            out["payloadNote"] = (
+                "the stream (file=%d, chan=%d) from sector %d rides the "
+                "MISSING TAIL of %s: the staged rip carries %d sectors vs "
+                "the engine table's %d (g_FileXaLoc law) — re-upload the "
+                "complete rip to recover this line"
+                % (row["field_8_24_file"], row["field_4_24_chan"],
+                   row["sector"], line["xaFile"], rip.sector_count,
+                   truth["trueSectors"]))
+            return out
+    elif nsec == 0:
+        # a COMPLETE rip whose stream still matched ZERO sectors at/after
+        # the seek — that is a DECODE BUG (the filter law or the sector
+        # walk); the row goes out loudly marked so the factory gate
+        # fails on it (never a silent empty payload).
+        out["payload"] = None
+        out["payloadNote"] = (
+            "DECODE BUG: the stream (file=%d, chan=%d) from sector %d "
+            "matched ZERO audio sectors in %s (the complete rip carries "
+            "%d sectors) — the subheader filter law or the seek walk is "
+            "wrong"
+            % (row["field_8_24_file"], row["field_4_24_chan"],
+               row["sector"], line["xaFile"], rip.sector_count))
+        return out
     # W124-B4: the RAW-XA-ONLY form for the b4-corpus rows — the owner's
     # law ("as close to the original PS1 format as possible"): the payload
     # carries ONLY the byte-exact XA-ADPCM sound-group bytes (the 4:1

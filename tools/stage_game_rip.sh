@@ -48,6 +48,9 @@ done
 CDN="${SH1_CDN_BASE:-https://cdn.storage-index.workers.dev}"
 ROOT="${SH1_CDN_ROOT:-sh1}"
 PAR="${SH1_CDN_PAR:-16}"
+# the repo root (the script lives in <repo>/tools/ — the truth table
+# tools/chara_voice_table.json rides the repo; W130-A2's report reads it)
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
 
 log()  { echo "stage_game_rip: $*"; }
 die()  { echo "stage_game_rip: FATAL: $*" >&2; exit 1; }
@@ -227,3 +230,39 @@ for d in "${DIRS[@]}"; do
   log "staged $DEST/$d: $(ls -1 "$DEST/$d" 2>/dev/null | wc -l) file(s)"
 done
 log "OK: $TOTAL file(s) staged into $DEST${BOOT:+ (+ $BOOT)} — the rip is ready for the converters"
+
+# ---- 5. W130-A2: the XA completeness report (the engine's g_FileXaLoc
+# law vs the staged bytes — REPORT-ONLY; the factory's voice payload gate
+# owns the decision).  Every CDN voice XA rip measured SHORT of the true
+# sector count is named with the exact missing tail so the log carries
+# the data-loss boundary at staging time (the voice lines riding the
+# missing tail decode data-only downstream; the owner must re-upload). --
+if [ -f "$REPO/tools/chara_voice_table.json" ]; then
+  REPO="$REPO" DEST="$DEST" python3 - <<'PY' 2>/dev/null || true
+import json, os, sys
+truth = json.load(open(os.path.join(
+    os.environ["REPO"], "tools", "chara_voice_table.json"
+))).get("xaFiles", {})
+if not truth:
+    sys.exit(0)
+SYNC = bytes([0x00] + [0xFF] * 10 + [0x00])
+short = []
+for name, t in sorted(truth.items()):
+    p = os.path.join(os.environ["DEST"], "XA", name)
+    if not os.path.isfile(p):
+        continue
+    d = open(p, "rb").read()
+    off = d.find(SYNC)
+    got = (len(d) - off) // 2352 if off >= 0 else 0
+    if got < t["trueSectors"]:
+        short.append((name, got, t["trueSectors"]))
+if short:
+    print("stage_game_rip: XA COMPLETENESS REPORT (the engine "
+          "g_FileXaLoc law):")
+    for name, got, true in short:
+        print("  %s: staged %d sectors < the true %d "
+              "(%d B missing at the tail) — the voice lines riding the "
+              "missing tail will decode data-only; re-upload the "
+              "complete rip" % (name, got, true, (true - got) * 2352))
+PY
+fi
