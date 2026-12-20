@@ -14725,3 +14725,72 @@ THE FLEET (8 agents, 7 delivered + 1 turn-limit overflow primary-finished; every
 THE PR WAVES (the owner's standing order — merge correct, reimplement wrong): the external fixes #559 (the dms_fits 32-bit wrap — verified the canonical overflow-safe form) + #560 (nPostCap de-dup — verified vs the walk's own cap law) + #557 merged; the fleet #561-#567 all merged (the conflicted four union-resolved by the primary, the merged tree battery GREEN: build 0/0, dialogue ALL PASS, mode ALL PASS, clipharness PASS, limup 5/5, pertick 5/5, vcam 7/7, worldobj census ALL PASS); the wallpaper mirror wave #174-#189 (16 mirrors of verified PoC laws, all merged — the wallpaper corpus resolver now picks up glbc-4a91b006420c on its next bump); the lively twin carry #63 merged into core-separation (61/63 byte-copied + 2 seam grafts; the parity build md5 == the PoC HEAD build; the 2.zip/HERO >100MB gate now enforces the 3-layer git path — HEAD, index, untracked).
 
 REMAINS (the honest tail): the CDN XA re-upload (the owner's action — 21 voice lines + the 4658-class truncated tails ride it; the pipeline ships 585/606 + the loud re-upload manifest until then); the wallpaper APK regeneration from glbc-4a91b006420c (in-flight on its CI); the generator fold of the three state-map filter classes + the w130_lens_flare_gate.py (next wave); the emission-side patch payloads from the worldobj census (the producers were frozen mid-CI-run — land when the corpus fingerprint next moves); the 3-random-cutscene E2E battery against the full CI corpus.
+
+## SESSION W131 RECORD (2026-12-21) — THE UNMIRRORED-W130-WAVE AUDIT (AutomatedAuditAgent, Job 578926)
+
+THE MANDATE: the cron audit loop (randomized chunks, parallel audit agents, hostile
+verification, one PR per bug, no false positives, no force pushes). This session's
+randomized order ran tvnoise -> sh1x_ot -> dms first (all three proved the same root
+cause: THE TWIN FORKED AT v1.89.0 / PoC@74ef815 AND NEVER RECEIVED THE W130 FLEET WAVE
+#561-#567 — the W130 record's "#174-#189 all merged" claim missed that those mirrors
+covered only #522-#560-era laws).
+
+THE POC FIX (PR #568, open): the map-event walk's EventSetFlag fire — the W130 comment
+"BREAKS the switch" misread the decomp brace structure: events_main.c:200's break is
+inside the while (:59), NOT the switch (closed :156) — the walk TERMINATES and falls to
+the :210-212 loop-exit clear. The `continue` let later events falsely fire on the same
+tick. Fix: log the set (edge-gated), stop the walk, report the clear verdict (-1).
+TESTED: make 0/0; a verbatim-extraction harness 9/9 PASS (the set-flag stop+clear, the
+later-event suppression, the re-walk stability, the leave-box release, the generic
+fire/hold/release, the token gate); sensitivity: the old form fails 3/9.
+
+THE WALLPAPER WAVE (PRs #190-#200, all open; the worldobj stack A->B->C->D in merge order):
+- #190 (A) sh1_worldobj.c: the W115 door law RETIRED (the twin carried BOTH the W115
+  76.0-arm door_tick AND the W117 77.0-latch law — the double-write PoC retired in 8b07e3e).
+- #191 (B) the requiredFlag gate: the token form (events_main.c:80-83) — the old
+  `requiredFlagIdx != 0` skipped every zero-init (absent-token) event, the table majority.
+- #192 (C) the EventSetFlag set->break->clear law (mirror of #568) — the twin had NO case
+  at all (the fired set-flag was HELD as the verdict). sh1_worldobj.c now byte-identical
+  to PoC #568.
+- #193 (D) the frame_tick WIRING — the twin compiled the whole worldobj runtime but NEVER
+  CALLED IT (zero call sites; 100% dead code). The verbatim PoC wiring in sh1x_anims_draw_apply.
+- #194 (E) sh1_tvnoise.c: the lens-flare exec->draw pairing law (the freeze-on-no-exec
+  lens_flare.c:174-179 + the decay-on-not-visible :187-197 with the :104-108 bounds gate).
+- #195 (F) the TEXWINDOW register law (sh1_raster.c sh1_gpu_texwindow + sh1_sh1x_ot.c
+  reg-wins decode; swanstation gpu.cpp:1480-1499).
+- #196 (G) the cutscene-finish wave (b65e054): the k_npcEnemyStateMap supplement (alessa.c:155,
+  ghost_doctor.c:36-47, monster_cybil.c:511-646 — the enemy-controller SetStates were
+  print-only) + the load-row staging (sh1_dms_sem_spawn_charas + the main.c block + the
+  ANM_CHARA_STEMS map).
+- #197 (H) the W129-C water drop RE-LANDED: PR #187 was merged into its STACKED BASE
+  (audit/w129-water-quad-uv) AFTER #186 had merged to main — the merge never reached main
+  (26854000 not an ancestor; content absent). Cherry-picked the stranded 28470d0.
+  PROCESS WARNING FOR THE OWNER: the stacked-PR pattern lost this merge — other stacked
+  PRs may share the fate (the pre-rebuild "lost merge" sha lists are content-verified
+  present; only #187 was a true content loss).
+- #198 (I) the blitter 1024x512 DROPS (the OTHER half of 1ea4033 — completes #195):
+  rain_blit_splash_tri (sh1_render.c) + fx_blit_sprite_quad's per-triangle triOver[] +
+  fx_blit_gouraud_tri (sh1_lens_flare.c) — swanstation gpu_sw_backend.cpp:452-458.
+- #199 (J) the HUD W126-A wave (acf4628 the fogDistance comparator gate — presets 6/7
+  collapsed; 2e31869 the %-21.21s truncation; aaf15fa the preset-20 name; 72f8c27 the
+  cites). The Android seam (live_apply_env_transition) kept verbatim.
+- #200 (K) the camera per-tick surface (5c31c9c): --vcam-walk/--vcam-trace + the
+  g_DeltaTime cadence — default-path unchanged; the twin can now run camera_pertick_gate.
+
+EVERY PR: decomp/swanstation lines quoted verbatim in the body; the unity TU (fog_poc.c,
+32 components) compiles 0/0 (-Wall -Wextra -std=c99) on each branch; the mirror files
+cmp-verified byte-identical to PoC main where the drift was a clean stale mirror.
+
+THE REMAINING PARITY DEBT (not bugs — no PRs per the no-false-positive rule):
+fx_pass's 8b07e3e debug-only hunks (env-gated prints, zero behavior); sh1_env.c's 2-line
+aaf15fa comment; sh1_gte.h's a2aeb88 doc comment; the billboard Auto-Mode graft's driver
+curve (0->100 vs the cited map2_s00.c:1441-1443 40->100 — a seam design choice with a
+stale cite, NO engine counterpart exists for the Auto-Mode boundary; documented, not
+fixed). CLEAN: bgm/audio (pure Android seams), perf (PoC-side _WIN32 seam), gte.c (0 drift).
+
+BRANCH HYGIENE: 11 PoC + 16 wallpaper stale branches (closed PRs) deleted; all w131/*
+open-PR branches kept.
+
+THE COMMANDMENTS (re-embedded per agents.md): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
+ALL WORK PRIOR TO SHIPPING; BE CRITICAL AND HARSH; DO NOT ASSUME ANYTHING WITHOUT
+EVIDENCE; READ RELEVANT CODE FULLY; ENGLISH ONLY.
