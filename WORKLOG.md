@@ -14641,3 +14641,66 @@ Harry starting INSIDE zone 36's sw, walking +Z decomp 1.2 m/s x 90 ticks, exits 
 ~tick 31 — the road stays zone 36 all 90 ticks (the +-20 m window + the old-road hysteresis,
 vc_main.c:833/:1083-1181) with the engine and the decomp-integrated reference agreeing
 90/90 bit-exactly (eye/watch/tgt AND the road index).
+## SESSION W130-AUDIT RECORD (2026-12-20) — THE HOSTILE CLAIMS AUDIT (Audit_Agent_w130_claims)
+
+THE MANDATE: hostile read-only verification that the W127/W128 claimed-done work ACTUALLY landed in main
+(6892c76) and is decomp/swanstation-faithful. Every gate RE-RUN (never trusting the WORKLOG's own results);
+every decomp cite OPENED and quoted against the code. main UNTOUCHED (this branch's only write is this
+WORKLOG append). Branch: w130/claims-audit (report-only PR — NOT to be merged).
+
+### THE VERDICT TABLE
+| # | claim | exists? | law faithful? | gate re-run | verdict |
+|---|-------|---------|---------------|-------------|---------|
+| 1 | W127 #538 the ambient-audio stack (raw .KDT+.VAB in SH1X.audio.bgm + zero-flag ripper) | YES (ipd2gltf.py:3796-3860 kdt/vab raw blocks; :10970-10998 the zero-flag --input) | YES (sd_call.c:1580 `g_Sd_KdtTargetLoad = &g_AudioData[54 + g_Sd_TaskPool[0]]`; :1653 `SdSeqOpen(g_Sd_KdtBuffer[g_Sd_AudioType], 3)`; :1567 `SD_Call((u16)(task + 173))`; readtrack2 smf_mid.c:614-684; smf_snd.c:558 `p->vh_size_8 = 0xA20 + (sd_vab_h->ps * 0x200)` — all quoted verbatim from the decomp) | ambient_roombed 22/22 PASS, ripper_dir 21/21 PASS, bgm_layer ALL PASS, camtrack roombed 14/14 PASS | TRUE |
+| 2 | W127 #539 the animations-field law (HERO.glb animations[] = ALL clips, 693; GLB-first resolution) | YES (ilm2gltf.py:1622-1676 + _emit_map_anm_animations :2071-2162; sh1_anm.c:937-953 the mapClip roster parse, :2590-2663 sh1_anm_player_map_load_glb the (1)animations[]→(2)extras payload→(3)disk order; sh1_playback_selfview.c:437-446 the GLB probe BEFORE the 3-dir disk probe) | YES + count REPRODUCED: regenerated HERO.glb from the tracked inputs/code → animations[] = 693 (26 own + 667 map clips: 590 once + 77 loop over 41 stems, the <STEM>_st<N>_{once,loop} namespace) + the 55-file raw mapAnims payload; live E2E prints "map ANM HB_M7S01.ANM: 22 clip(s) in the chara GLB's animations[] (the dedicated field — the GLB-first resolution; W127)" | make 0/0 (recompiled sh1_anm.c clean); E2E run live | TRUE — CAVEAT: NO tracked HERO.glb fixture exists in main (gitignored corpus; the CI glb-factory is the producer), so the 693 count is verified by LOCAL REGENERATION, not by a tracked fixture |
+| 3 | W128 #540 the fnGroup completion (4 laws + clock gate ALL PASS) | YES (interleave attribution in room_cutscene_table.json/driver_semantics.json — AMUSE2+AMUSE2B on func_800E3EF4, ENDAA+ENDAB on func_800E787C, ENDBA+ENDBB on func_800E86BC; the timerGuardQ12 law sh1_dms.c:785-800 + :2753-2771; the 30 Hz accumulator sh1_main.c:364-396 dump_cs_tick; the GLB row cursor sh1_dms.c:2936-2979) | YES (decomp quotes: map7_s03_3.c case 12 `if (g_Cutscene_Timer > Q12(375.0f)) Event_ScreenFadeCmd(...)` — the 7965-7971 site exact; game_main.c:131 `#define H_BLANKS_PER_TICK (15780/60) // 263` + game_sys_states.c:90 `g_IntervalVBlanks = 2` (the in-game 30 Hz); func_800E3EF4 carries BOTH Fs_QueueStartRead(FILE_ANIM_AMUSE2_DMS :2754) AND AMUSE2B (:3018); ENDAB :7289 inside func_800E787C, ENDBB :7690 inside func_800E86BC) | clock gate: A-layer ALL PASS (44 drivers, A1-A6 + B1a/B1d) on the default run; B-layer ALL PASS after re-embedding the local corpus with main's own glb_dms_embed.py (see the finding below); dms_timer_law ALL PASS; cutscene_mode ALL PASS; cutscene_dialogue ALL PASS; driver_semantics CANNOT RUN LOCALLY (needs the full rip's VIN/MAP7_S01.BIN — not staged) | TRUE — with the stale-corpus finding below |
+| 4 | W128 #546 the renderer D3 (near-plane stretch + flat per-quad OTZ slab) | YES (JS: camtrack.html:3142-3187 the SH_VERT w77 branch + :4000-4159 the CPU-side pins/slab; C: sh1_render.c:1083-1128 the w77 stretch + sh1_raster.c:480-506 the zSlab law + :1158-1163 the flat write) | YES (decomp gfx/bodyprog_80056D8C.c:706-738 quoted: field_18 = MAX of the 4 vertex SZs (the four keep-max ifs), `<=0 -> continue`, `<=32 -> 32`, `> field_1C -> continue` — the clamped MAX-vertex SZ law EXACT; swanstation gte.cpp PushSXY saturate [-1024,1023], PushSZ clamp<0->0, UNRDivide rhs*2<=lhs -> 0x1FFFF all quoted) | w128_d3_clipharness.c compiled+run: 10/10 PASS; w128_d3_camtrack_audit.mjs 21/21 PASS | TRUE |
+| 5 | W128 #547/#548 LIM_UP re-emission + perf stall fix | YES (camera_roads.py:663-715 _lim_up_watch, gated + ordered per the decomp; sh1_audio.c:2335-2358 the sweep-on-gap law + src/sh1_perf.c/.h the 16-zone stall table) | YES (decomp vc_main.c:1817-1833 vcAdjustWatchYLimitHighWhenFarView quoted verbatim: max_cam_ang_x = ratan2(cam_vy+Q12(5),Q12(13)) - ratan2(H/2,sy); the :348-352 gate `flags & VC_RD_LIM_UP_FAR_VIEW_F && (road_p->cam_mv_type == VC_MV_CHASE || cur == VC_MV_SELF_VIEW)`; sy = geom_screen_dist = gsScreenHeight 224 per data.h:46-49; the PoC law's atan2(cam_y+5,13) - atan2(112,224) matches term-for-term) | camera_limup_gate 5/5 PASS standalone; 6/6 PASS with the E2E (fresh re-emitted corpus, 287 clamps, anchors -1.0042/0.0109 vs engine -0.9978/0.0117); perf: realtime stall table re-measured — max frame 19.5 ms, CORPUS_SCAN never fires on the first dialogue (the sweep-on-gap law live) | TRUE (the 834.4->15.5 ms A/B numbers not exactly reproducible — the full 38-GLB corpus is not staged; the fix's behavior verified live) |
+| 6 | the camera content audit's "0 mismatches" | YES (tools/tests/audit_camera_verbatim.py) | — | RE-RUN LOCALLY (no CI corpus needed — audits the tracked camera_paths_table.json against the decomp): "TOTAL tables 43 | records 2355 | missing 0 | extra 0 | non-flags 0 | flags 0 | idx 0. VERDICT: PASS — the table is the verbatim C data" | TRUE |
+| 7 | PR #537 the billboard diamond half-width | MERGED (a3261b9; GitHub state: CLOSED, merged_at 2026-12-20T07:02:02Z — NOT "still open") | YES (decomp billboard.c:294-301 setXY4 quoted: `sxy.vx + temp_v1_4, sxy.vy - temp_a0_2 / sxy.vx - temp_v1_4 ...` with temp_v1_4 = Q12_MULT(field_6, dsf) — x±field_6 is the HALF-WIDTH, temp_a0_2 = field_8 the half-height; the PoC's |right-left|/2 recovery at sh1_render.c:1343-1351 is the correct read; the old |right-bottom| diagonal was indeed wrong) | W112 billboard OT gate re-run on a freshly generated THRF9FD.glb: 5/5 PASS | CORRECT MERGE (the field_6 law is decomp-faithful) |
+
+### THE FINDINGS (hostile, all evidence-backed)
+- **F-A (DEGRADED — the B-layer's default invocation):** `cutscene_clock_gate.py` run with its DEFAULT corpus
+  fails 4 checks (B1b the 16->19 transition, B1c step-14's audio gate, B2 the no-payload boot, B3 the
+  silent-program walk): the locally staged /home/z/my-project/riptest/e2e/ER04FD.glb carries an EMPTY
+  SH1X.cutscenes table (a pre-W127 vintage — the sandbox corpus is stale). NOT a main regression: re-embedding
+  that one GLB with main's own `tools/glb_dms_embed.py --glb-dir <dir> --rooms ER04FD` (driver tables +
+  semantics from main's tracked tables) restores ALL PASS (B1b observed, B1c holds 5.23 s, B1e 21.93 s vs the
+  21.40 s reference, B3 246 steptrace lines). WHAT MUST BE RE-LANDED: nothing in main — but the sandbox-side
+  corpus needs the re-embed before any session repeats the W128 record, and the gate's B-layer defaults are
+  hardcoded sandbox paths (/home/z/my-project/nurse1e2e, /home/z/my-project/riptest/e2e) that silently degrade
+  when those dirs carry stale content.
+- **F-B (the W127 #539 fixture):** there is NO tracked HERO.glb in main (git ls-files: 0 .glb files; the
+  corpus is gitignored by design — the CI glb-factory is the producer). The "693" claim is TRUE but only
+  re-derivable by regeneration (done: 693 = 26 own + 667 map clips). Same class: the staged
+  /home/z/my-project/nurse1e2e/glbs_chara/HERO.glb is a pre-W127 vintage (120 animations, NO mapAnims) — any
+  runtime proof against it cannot show the W127 law.
+- **F-C (GATE HYGIENE — W112):** tools/tests/w112_billboard_ot_gate.sh passed 3 of its 5 checks on STALE PNGs
+  (the /tmp/w112_billboard_ot artifacts of a prior session — Dec 20 10:56 — while glbs_all/THRF9FD.glb was
+  missing from this sandbox). The check-1/2/3 `[ -s file ]` guards never prove the render is FRESH. Fix
+  recommendation: `rm` the compare PNGs before each render (as check 5 already does for its field PNGs).
+  With a fresh corpus the gate is 5/5 PASS — the LAW is fine, the gate's hygiene is not.
+- **F-D (not locally runnable):** driver_semantics_test.py needs the full game rip's VIN/ overlay dir
+  (MAP7_S01.BIN under the rip root — /home/z/my-project/sh1_assets carries ANIM/ANIM_FULL/BG/CHARA/SND/TIM/XA
+  but NO VIN). dms_timer_law/cutscene_clock_gate run fine when handed BIN/GLB/CAMDAT args explicitly.
+- **F-E (perf A/B):** the W128-F record's exact numbers (max frame 834.4->15.5 ms, render md5 e7c05e54)
+  could not be re-measured byte-exactly — the full 38-GLB chara corpus is not staged locally. Verified live
+  instead: the stall table runs, CORPUS_SCAN never fires on a payload already registered, the realtime loop's
+  max frame measured 19.5 ms (minimal corpus).
+
+### THE METHOD (for the next auditor)
+Every claim was checked at THREE layers: (1) the code exists in main (exact file:line); (2) the law is
+decomp/swanstation-faithful (the cited lines OPENED and quoted against the implementation); (3) every
+runnable gate re-run from a clean tree (`make` 0/0 recompiled). The stale-sandbox corpora were refreshed
+with main's OWN toolchain (glb_dms_embed.py / ipd2gltf.py) rather than trusting staged binaries. Scratch
+side effects: the untracked glbs_all/ dir (never tracked, never shipped) was used as the gates' working dir —
+main's tracked files untouched (git status: only this WORKLOG append on this branch).
+
+VERDICT COUNT: 7/7 claims TRUE (no FALSE laws found); 4 hostile findings (F-A the stale-corpus degradation,
+F-B the untracked-fixture caveat, F-C the W112 gate's stale-PNG false-pass risk, F-D/E the two
+not-locally-runnable residuals). NOTHING in main needs re-landing for these claims; the re-land list is
+sandbox-side only: refresh riptest/e2e + nurse1e2e corpora (the CI factory output), stage the VIN overlays
+for driver_semantics_test, and harden the W112 gate's artifact freshness.
+
+THE COMMANDMENTS (re-embedded per agents.md): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; BE CRITICAL AND HARSH; DO NOT ASSUME ANYTHING WITHOUT EVIDENCE; READ RELEVANT CODE FULLY; ENGLISH ONLY.
