@@ -1,0 +1,27 @@
+{
+ "format": "camdat",
+ "version": 1,
+ "generatedBy": "W130 envfx A/B (the emitter close-up — the W87 fire discipline)",
+ "units": { "length": "meters", "angle": "degrees", "time": "seconds", "up": "+Y", "handedness": "right-handed (glTF)" },
+ "models": [
+  {
+   "file": "ER0001.glb",
+   "addedAt": 0,
+   "tracks": [
+    {
+     "id": "w130firecam",
+     "name": "Boiler emitter close-up",
+     "type": "line",
+     "enabled": true,
+     "fovDeg": 53.1301,
+     "loopMode": "once",
+     "start": [176.29, 1.6, -13.5],
+     "end":   [176.29, 1.6, -13.55],
+     "speedMS": 0.001,
+     "lookMode": "point",
+     "lookAt":  [176.29, 0.2, -19.16]
+    }
+   ]
+  }
+ ]
+}
