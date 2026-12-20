@@ -40,11 +40,19 @@ all: $(BIN)
 # (acid/smoke/bld_ripple) — the same E-7 stale-binary class the list exists
 # to prevent (editing those headers never triggered a rebuild); + the drool
 # header (this wave).
+# W128-D: the same E-7 class for the generated/component-owned headers that
+# are included by sh1_anm.c and sh1_dms.c, not by the stub: editing
+# sh1_anm_npc_infos.h / sh1_anm_map_infos.h / sh1_npc_state_map.h /
+# sh1_dms_dr_tab.h left `make` serving the stale binary (verified: the
+# W128-C header regeneration made `make` report "Nothing to be done" while
+# the binary predated the header). They are prerequisites now.
 $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/flare_tim_data.h src/dr_wave_data.h src/water_tim_data.h \
     src/tv_tim_data.h src/fire_tim_data.h src/glass_tim_data.h src/sh_sine_table.h src/sh_font8.h \
     src/acid_tim_data.h src/smoke_tim_data.h src/bld_ripple_data.h src/drool_tim_data.h \
-    src/sh1_gte.h src/sh1_vcam.h src/sh1_glyph.h src/sh1_perf.h
+    src/sh1_gte.h src/sh1_vcam.h src/sh1_glyph.h src/sh1_perf.h \
+    src/sh1_anm_map_infos.h src/sh1_anm_npc_infos.h \
+    src/sh1_npc_state_map.h src/sh1_dms_dr_tab.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 
 clean:
