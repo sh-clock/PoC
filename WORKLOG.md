@@ -13811,3 +13811,330 @@ corpus rebuild); the NURSE2 walk state-step jump law (Lisa cut 2.2s — LogicB's
 controllers' state maps; the spawns' runtime model swap; the ~M/~T mapmsg codes; the CI glb-factory corpus
 rebuild (the fingerprint moved with the B4/A5 tool changes); the wallpaper/lively corpus regeneration with the
 new chara GLBs (the 10 speaker GLBs with the voice embeds — the factory feed).
+
+
+## SESSION W125 RECORD (2026-12-19) — THE SECONDARY ACCURACY AUDIT: WALLPAPER AUDIO + POC RASTER/LENS-FLARE
+
+THE METHOD: the commandments, the worklog tail and the open-PR set read first (zero open PRs on both repos at
+the start); the chunk order RANDOMISED (wallpaper Java service/audio first, then PoC raster+lens-flare); each
+chunk audited by independent parallel agents, every reported bug re-verified against the decomp/twin before any
+fix, every fix built and (where a harness exists) numerically proven. One PR per issue; no force pushes.
+
+### WALLPAPER (sh-clock/wallpaper) — the Java audio layer + the W124 carry
+- **#152 (W125-A)**: the W124 byte-carry `7d59107` dropped the twin-only EOF seam again — `sh1_jni.c:93-94/
+  945/960` still declare/call `sh1_audio_cutscene_xa_count/_row`, no TU defines them, `CMakeLists.txt` compiles
+  `sh1_jni.c` into `libsh1.so` (the APK link + `bench/android_host_compile.sh` gate 4 fail on main). Restored
+  VERBATIM from `7d59107^` (the pre-#148 block; the restored tail diffs empty); host graft gate 8/8.
+- **#153 (W125-B)**: `XA_MAX_ROWS = 16` was the W111 mirror of the then-`SH1_AUDIO_MAX_XA 16` (`sh1_audio.c:532`);
+  the engine is 640 since `7d59107` (`sh1_audio.c:1316`, PoC `:1316`) and fills `g_csXa` to the cap (`:2280`), so
+  17..640-row cutscenes were refused on-device ("exceeds the engine's own 16 cap"). Mirror -> 640 + the cite.
+- **#154 (W125-C)**: the BGM stop fade armed from the HOST volume (`sBgmFadeMaster0 = sMasterVol`) and applied it
+  as the per-voice master; the C twin arms `g_bgmStopVol = bgm_master_factor()` (the layer slot-0 master,
+  `sh1_bgm.c:653`) and multiplies the host bus after the sum (`sh1_audio.c:2769`). The fade duration followed the
+  user's volume slider instead of the engine master. Fixed to the layer-0 master + the host multiplier.
+- **#155 (W125-D, stacked on #154)**: `BGM_STOP_RATE_PER_S = 1.875` (Q7(1/32)*60Hz) is wrong on both factors:
+  `volumeBgmToSet`'s full scale is 40 (`sd_call.c:375/:804`), not 128, and the task runs once per MainLoop
+  iteration (`game_main.c:214`), 30 Hz in gameplay (`g_IntervalVBlanks=2`, `game_sys_states.c:90`). The engine's
+  10 updates = 0.333 s -> 4/40*30 = 3.0/s. Fixed.
+
+### PoC (sh-clock/PoC) — raster_tri + the lens-flare sprite blitter
+- **#522 (W125-R1)**: `fx_blit_sprite_quad`'s affine branch sampled `u=ua*sw`; the engine's setUV4 windows are
+  INCLUSIVE with u1-u0+1 == sheet width (`lens_flare.c:424` streaks 32..63/64..95; cores 0..63 at
+  `:336/:363/:392`) and SwanStation derives the steps from those corners (`gpu_sw_backend.cpp:287-322`,
+  init `:491-500`, readout `:389-392`) -> the span is sw-1. Numerical harness (SwanStation DrawTriangle port vs
+  the PoC on the 0-degree streak kite): 3216/4418 texel diffs -> 70 (the GPU's own truncated-step residue);
+  window rejects 93 -> 0; visible CLUT diffs 143 -> 8.
+- **#523 (W125-R3)**: `raster_tri` ran the core-vertex chain on the canonicalized V0/V1/V2; SwanStation computes
+  cvtemp on the PACKET order before its y-sort (`gpu_sw_backend.cpp:410-447`). With an x-tie + negative area the
+  two anchor at different x-minimal vertices; the truncated step x lever arm shifts the plane. Harness:
+  70/715 -> 0 texel diffs (and 13 -> 0 on the u=(0,255,128) case).
+- **#524 (W125-R4, stacked on #523)**: the six gouraud planes used exact float barycentrics + 0.5f; the GPU uses
+  the truncated color DDA (`CalcIDeltas` `gpu_sw_backend.cpp:300-307`, +2048 init `:495-500`, `>>24` readout
+  `:389-392`). Harness: 801/873/402 channel flips + 254 final 5-bit diffs -> 0/0/0 and 0 (bit-exact).
+- **#525 (W125-D)**: the PoC side of the same BGM stop-rate law (the `sh1_bgm.c:533` 1.875/s -> 3.0/s; the same
+  40-unit/30 Hz derivation as wallpaper #155).
+
+### VERIFICATION
+`make` 0 warnings on every PoC branch; determinism (THR + HP0003 shots twice) byte-identical; ASAN+UBSAN clean
+and byte-identical; the wallpaper C seam host graft gate 8/8; the new `tools/tests/w125_raster_lens_harness.c`
+(verbatim SwanStation DrawPolygon/DrawTriangle/DrawSpan/CalcIDeltas port) is the numerical proof for R1/R3/R4.
+
+### OPEN / NOT FIXED (the honest tail)
+- The lens-flare A2c axis-aligned CONTROL VARIANT (cores/ghosts) still samples `sw` and omits the +0.5/truncation
+  (236/484 px on the 22-px core quad). It is a DOCUMENTED byte-identity freeze (`sh1_lens_flare.c:237-241`,
+  `AUDIT.md:965`), so it was deliberately NOT changed; closing it needs an owner decision + the integer UV DDA
+  port into `fx_blit_sprite_quad` (which would also remove R1's residual 70/4418).
+- The wallpaper service audit's F1-F4 (runningSceneWeather's first-model fallback vs `camdat_refuse`;
+  MAP0_DEFAULT_WEATHER=2 vs the boot recipe chain; the ambient-bed rain verdict keyed on the runtime target vs
+  the boot bits; the gradual env blend on settings edits) were NOT confirmed as safe engine-law fixes — they are
+  app-feature/plumbing questions, not verbatim-law violations, and a fix would add new data plumbing. Left open.
+- The BGM stop-rate fix assumes the gameplay 30 Hz task cadence (`g_IntervalVBlanks=2`); a 60 Hz menu-state stop
+  would be 6.0/s — the engine's law is per task update, and the PoC's BGM tick is wall-time based.
+
+
+## SESSION W125 RECORD (2026-12-19) — THE SECONDARY ACCURACY AUDIT: WALLPAPER AUDIO + POC RASTER/LENS-FLARE
+
+THE METHOD: the commandments, the worklog tail and the open-PR set read first (zero open PRs on both repos at
+the start); the chunk order RANDOMISED (wallpaper Java service/audio first, then PoC raster+lens-flare); each
+chunk audited by independent parallel agents, every reported bug re-verified against the decomp/twin before any
+fix, every fix built and (where a harness exists) numerically proven. One PR per issue; no force pushes.
+
+### WALLPAPER (sh-clock/wallpaper) — the Java audio layer + the W124 carry
+- **#152 (W125-A)**: the W124 byte-carry `7d59107` dropped the twin-only EOF seam again — `sh1_jni.c:93-94/
+  945/960` still declare/call `sh1_audio_cutscene_xa_count/_row`, no TU defines them, `CMakeLists.txt` compiles
+  `sh1_jni.c` into `libsh1.so` (the APK link + `bench/android_host_compile.sh` gate 4 fail on main). Restored
+  VERBATIM from `7d59107^` (the pre-#148 block; the restored tail diffs empty); host graft gate 8/8.
+- **#153 (W125-B)**: `XA_MAX_ROWS = 16` was the W111 mirror of the then-`SH1_AUDIO_MAX_XA 16` (`sh1_audio.c:532`);
+  the engine is 640 since `7d59107` (`sh1_audio.c:1316`, PoC `:1316`) and fills `g_csXa` to the cap (`:2280`), so
+  17..640-row cutscenes were refused on-device ("exceeds the engine's own 16 cap"). Mirror -> 640 + the cite.
+- **#154 (W125-C)**: the BGM stop fade armed from the HOST volume (`sBgmFadeMaster0 = sMasterVol`) and applied it
+  as the per-voice master; the C twin arms `g_bgmStopVol = bgm_master_factor()` (the layer slot-0 master,
+  `sh1_bgm.c:653`) and multiplies the host bus after the sum (`sh1_audio.c:2769`). The fade duration followed the
+  user's volume slider instead of the engine master. Fixed to the layer-0 master + the host multiplier.
+- **#155 (W125-D, stacked on #154)**: `BGM_STOP_RATE_PER_S = 1.875` (Q7(1/32)*60Hz) is wrong on both factors:
+  `volumeBgmToSet`'s full scale is 40 (`sd_call.c:375/:804`), not 128, and the task runs once per MainLoop
+  iteration (`game_main.c:214`), 30 Hz in gameplay (`g_IntervalVBlanks=2`, `game_sys_states.c:90`). The engine's
+  10 updates = 0.333 s -> 4/40*30 = 3.0/s. Fixed.
+
+### PoC (sh-clock/PoC) — raster_tri + the lens-flare sprite blitter
+- **#522 (W125-R1)**: `fx_blit_sprite_quad`'s affine branch sampled `u=ua*sw`; the engine's setUV4 windows are
+  INCLUSIVE with u1-u0+1 == sheet width (`lens_flare.c:424` streaks 32..63/64..95; cores 0..63 at
+  `:336/:363/:392`) and SwanStation derives the steps from those corners (`gpu_sw_backend.cpp:287-322`,
+  init `:491-500`, readout `:389-392`) -> the span is sw-1. Numerical harness (SwanStation DrawTriangle port vs
+  the PoC on the 0-degree streak kite): 3216/4418 texel diffs -> 70 (the GPU's own truncated-step residue);
+  window rejects 93 -> 0; visible CLUT diffs 143 -> 8.
+- **#523 (W125-R3)**: `raster_tri` ran the core-vertex chain on the canonicalized V0/V1/V2; SwanStation computes
+  cvtemp on the PACKET order before its y-sort (`gpu_sw_backend.cpp:410-447`). With an x-tie + negative area the
+  two anchor at different x-minimal vertices; the truncated step x lever arm shifts the plane. Harness:
+  70/715 -> 0 texel diffs (and 13 -> 0 on the u=(0,255,128) case).
+- **#524 (W125-R4, stacked on #523)**: the six gouraud planes used exact float barycentrics + 0.5f; the GPU uses
+  the truncated color DDA (`CalcIDeltas` `gpu_sw_backend.cpp:300-307`, +2048 init `:495-500`, `>>24` readout
+  `:389-392`). Harness: 801/873/402 channel flips + 254 final 5-bit diffs -> 0/0/0 and 0 (bit-exact).
+- **#525 (W125-D)**: the PoC side of the same BGM stop-rate law (the `sh1_bgm.c:533` 1.875/s -> 3.0/s; the same
+  40-unit/30 Hz derivation as wallpaper #155).
+
+### VERIFICATION
+`make` 0 warnings on every PoC branch; determinism (THR + HP0003 shots twice) byte-identical; ASAN+UBSAN clean
+and byte-identical; the wallpaper C seam host graft gate 8/8; the new `tools/tests/w125_raster_lens_harness.c`
+(verbatim SwanStation DrawPolygon/DrawTriangle/DrawSpan/CalcIDeltas port) is the numerical proof for R1/R3/R4.
+
+### OPEN / NOT FIXED (the honest tail)
+- The lens-flare A2c axis-aligned CONTROL VARIANT (cores/ghosts) still samples `sw` and omits the +0.5/truncation
+  (236/484 px on the 22-px core quad). It is a DOCUMENTED byte-identity freeze (`sh1_lens_flare.c:237-241`,
+  `AUDIT.md:965`), so it was deliberately NOT changed; closing it needs an owner decision + the integer UV DDA
+  port into `fx_blit_sprite_quad` (which would also remove R1's residual 70/4418).
+- The wallpaper service audit's F1-F4 (runningSceneWeather's first-model fallback vs `camdat_refuse`;
+  MAP0_DEFAULT_WEATHER=2 vs the boot recipe chain; the ambient-bed rain verdict keyed on the runtime target vs
+  the boot bits; the gradual env blend on settings edits) were NOT confirmed as safe engine-law fixes — they are
+  app-feature/plumbing questions, not verbatim-law violations, and a fix would add new data plumbing. Left open.
+- The BGM stop-rate fix assumes the gameplay 30 Hz task cadence (`g_IntervalVBlanks=2`); a 60 Hz menu-state stop
+  would be 6.0/s — the engine's law is per task update, and the PoC's BGM tick is wall-time based.
+
+
+## SESSION W126 RECORD (2026-12-20) — THE SECONDARY ACCURACY AUDIT: THE TWIN-DRIFT WAVE (18 carries) + THE RANDOMIZED POC/CAMTRACK CHUNKS
+
+THE METHOD: the commandments, the worklog tail (the W124 record at main, the W125 record riding #526) and the open-PR
+set read first (PoC #522-#526, wallpaper #152-#155 — all current W125 PRs, NONE stale; the audit deliberately
+avoided their files); the chunk order RANDOMISED (hud, gte, camdat, smoke, glass, camtrack-tail, ...); every reported
+bug re-verified line-by-line against the decomp/swanstation by the coordinator before any fix; one PR per issue;
+no force pushes; the closed-PR branch cleanup run at the close.
+
+### THE TWIN-DRIFT PRE-PASS (the wallpaper cpp vs PoC src mechanical diff) — 18 REAL missed carries, all shipped
+The 13 diverging twin files classified: 5 legitimate wallpaper-only graft surfaces (sh1_bgm.c's Java bridge getters,
+sh1_billboard/sh1_env/sh1_hud's v33.8-WP env-transition grafts, sh1_main.c's __ANDROID__/SH1_HW_RENDER glue) — and
+7 files carrying REAL DRIFT: the wallpaper twin had missed ENTIRE law families merged on PoC main (the last twin
+carries #148-#151 predated them). Every original PoC PR patch fetched and applied as its OWN commit (stacked where
+the PoC branches themselves stacked; 3-way composed with git merge-file where the PoC merge had done the same, base
+= the shared pre-wave blob — proven by every patch applying clean on the twin's base):
+- **wallpaper #156-#160** (PoC #482-#486, W120): the sh1_json.c ECMA-262 strictness family — the JSONNumber
+  grammar, the unbounded token, the trailing-content reject, the raw control bytes, the \u0000 char*-model reject
+  (the Java twin CamtrackJson.java already rejected — the C twin now aligns).
+- **wallpaper #161-#164** (PoC #489-#492, W121): sh1_water.c — the TV-paint SZ3 & ~3 lattice (map4_s03.c:1292
+  `RotTransPers(...)*4`), the ripple Q12 floor (map5_s00.c:100 Q12_MULT_PRECISE(t, Q12(1.5f))), the full-16-bit
+  hole test (gpu_sw_backend.cpp:124-125 `texture_color.bits == 0`), the texel-STP-gated ABR (:139/:154-156).
+- **wallpaper #165-#166** (PoC #480/#481, W120): the drool dispatch-at-entry law (env_effects.c:595-609 reads
+  field_A/B ONCE; drool.c:67-80 the landing still draws the droplet, :173-177 the death still draws) + the strand
+  alpha dt/68 decay (split_head.c:1786, TIMESTEP_60_FPS=68 data.h:64). The HW seam inherits the corrected collect
+  dispatch automatically (it calls the same sh1x_drool_fx_collect).
+- **wallpaper #167** (PoC #493, W122): sh1_render.c's billboard veil OTZ & ~3 (billboard.c:312 func_80055A50(otz
+  <<6) — net SZ3 & ~3).
+- **wallpaper #168-#171** (PoC #494-#497, W122): the glyph family — the mod5 FULL 8-bit packet color (out5 =
+  clamp((T5*C8)>>7); gpu_sw_backend.cpp:224/:246-247/:136-138 + the 512-wide LUT proof), the FONT16 file-first
+  probe, the CLUT VALUE hole (not the nibble index), the half-height v-DDA ty=(r+1)/2 (DrawTriangle :491-492's
+  +0.5-texel bias, CalcIDeltas :315-316's exact 2048-Q12 step).
+- **wallpaper #172** (PoC #512, W103-A): sh1_dms.c's INPUT-GATED page law + sh1_mapmsg_input_advance (the ~J-less
+  page never arms mapMsgTimer — text_draw.c:802-841; the auto-finish map_msg.c:163-184 can never fire; GARAGE1's
+  plain texts froze the walk at step 1 on-device too).
+- **wallpaper #173** (PoC #514, W103-C): the ~C mid-string color (text_draw.c:861-863 + the 1..7 in-line bytes
+  :318-321), the ~N color persistence, the ~H half-height latch + its FINISH clear (map_msg.c:308-310).
+VERIFICATION: every chain-final file BYTE-IDENTICAL to PoC main (the acceptance gate); the android host graft
+gates 1-3 clean on all 18 branches; the gate-4 failure on the branches is the PRE-EXISTING W125-A gap (open #152)
+— proven by running the gate on plain main; the scratch end-state (main + #152 + all four chain tips) passes the
+FULL gate 4/4 (ANDROID GRAFT GATE: PASS). File-disjoint from the open W125 PRs #152-#155.
+
+### THE RANDOMIZED POC CHUNKS (parallel hostile agents, every finding coordinator-verified before the fix)
+- **chunk 1 sh1_hud.c (agent A)** — 4 real defects, all fixed: **#527** the preset comparator collapsed 6/7
+  (identical except fogDistance 57344/38092; the skip is now gated on field_E==3 — the FollowLight rewrite class),
+  **#528** the native preset rows' %-13s never truncated (k=2/3/5 ran 46/41/48 cols on the 38.5-col grid, clipping
+  the fog/spot numbers — the exact defect the v23 comment claims was fixed; now %-21.21s = 37 cols), **#529**
+  preset 20's name misattributed map1_s06 (its ONLY call site is map4_s03.c:1830; map1_s06 boots {19,4}/{7,4}/
+  {2,2}; renamed across hud/env/main/camtrack/guide + the {6,20} pair name), **#530** the SH_PAIR_LIST provenance
+  cites — 18 stale line numbers re-derived against the current decomp master (each re-grepped; {6,20}'s cite was
+  already exact) + the legend's pre-rename Gfx_* names.
+- **chunk 2 sh1_gte.c/.h (agent B)** — the TU itself VERIFIED FAITHFUL (the agent's own 41,048,598-case
+  differential vs a fresh swanstation oracle: 0 mismatches, full SZ3/H domains). ONE contract-level finding:
+  **#531** (doc): sh1_gte.h's SZ3 note claimed the u16 value "is what the game's fog feed consumes" — the game's
+  gte_stsz3 stores SWC2 into the scratch MATRIX's SHORT slots (bodyprog_80056D8C.c:538; field_18C is s16[99],
+  .h:12), so a >=128 m SZ3 reaches the fog (:565-567, an OOB fogRamp read on console) and the :707-718 OTZ MAX
+  SIGN-WRAPPED. The note now documents the boundary; NO behavioral change (replicating the OOB garbage read or
+  flipping the >=67 m-spanning-quad cull is the owner's call; shipped chunks are 40 m-local — exposure ~nil).
+- **chunk 3 sh1_camdat.c (agent C)** — CLEAN: zero findings, full function-by-function pass (every sanitize
+  field/allow-list/default/32-cap/53.1301-fov/Q4-Q8 grid/euler convention verified against the twin + the decomp
+  camera chain; the only divergences are the documented name-cap-63 and first-wins JSON classes).
+- **chunk 6 camtrack.html:14000-20466 (agent D)** — the chunk's engine-law sections verified VERBATIM (driver
+  tick, poses, apply/bind, WATER/TV TIMs byte-exact, tvpaint, waterfall, school water, DR water, glint/cone,
+  TV-paint update); 3 fixes: **#532** stoneChoreo's duplicate bare `case 1:` label (an A16-1 back-port artifact;
+  the C carries one), **#533** the 1336>>1 -> 1337>>1 literal alignment (the same 668; g_GravitySpeed=1337),
+  **#534** (doc) the water-sink gate banners re-framed: they claimed the RETIRED V44 far-edge form was "the C's
+  law VERBATIM" while the C retired it in W89 for the whole-prim bucket emit (sh1_water.c:950-962). COORDINATOR
+  RE-DERIVATION: the JS's per-pixel gate is the EXACT per-pixel translation of the C's whole-prim bucket rule
+  (mesh paints over water iff meshBucket <= waterBucket ⟺ roomZQ8 >= (waterBucket+1)*8 = the gate's far edge) —
+  the agent's "never ported" behavioral claim REFUTED; the residual divergence is the documented D3-F2 class
+  (room prims' pixels span buckets). The behavioral downgrade is why #534 is doc-only.
+
+### REMAINS (the honest tail)
+- camtrack's chunk-tail stale-cite rot: every `fog_poc.c:NNNN` cite now points into the 98-line post-W66-split
+  stub — dozens of sites (the verified mappings: the light table sh1_env.c:948-1002, the water buckets
+  sh1_water.c:950-962/:1204/:1724, the pose sh1_render.c:2343/2626, the tvpaint plane sh1_scene.c:603, the driver
+  tick sh1_tvnoise.c:944-1214). The #534 re-frame fixed the three water-gate banners; the REST need a per-cite
+  verification pass (the next wave's first item — mechanical, but every mapping must be content-verified).
+- MODES_GUIDE.md's pair table carries the same cite rot on rows with extra sites (map1_s06.c:520,
+  map2_s00.c:1388/2317/... — each needs its own verification); only the preset-20 lines were corrected (#529).
+- The W126-D F5 latent note: camtrack's waterfall tick hard-codes gravity 1337 with an unconditional comment;
+  the C's W117 frame-class law (dtRaw > 204 -> 2675) is unreachable under the JS's own 1/30 call grid — if a
+  stall-dt call path ever appears, port the branch.
+- The GTE >=128 m s16-wrap boundary (#531 documents it) — the owner decides whether the edge is ever worth
+  emulating.
+- UNCHANGED from W125's tail: the D3 F1/F2/F3 renderer backlog, the A2c lens-flare freeze, the wallpaper service
+  F1-F4, the BGM 60 Hz menu-state question, the NURSE2 state-step jump law, the enemy controllers' state maps,
+  the spawns' model swap, the CI glb-factory corpus rebuild, the wallpaper/lively corpus regeneration.
+
+### THE CLOSE
+Branch cleanup run on BOTH repos: all closed/merged-PR branches deleted (the w120/* + w121/* + w122/* + w123/* +
+w124/* + w103/worklog-record leftovers on PoC; the w121-w124 set on wallpaper — every delete state-checked first,
+the open W125/W126 PR branches untouched). Open PRs at the close: PoC #522-#526 (W125) + #527-#534 (W126);
+wallpaper #152-#155 (W125) + #156-#173 (W126).
+
+## SESSION W127 RECORD (2026-12-20) — THE DELIVERY-PATH RESTORATION + THE ANIMATIONS-FIELD LAW + THE AMBIENT-AUDIO STACK
+
+THE OPENER (the owner's verdict: "None of the issues are fixed... No binaries were generated in the last CI
+builds!"): the delivery chain itself was broken — the WALLPAPER APK link had been dead since the W124 carry
+(7d59107 dropped the twin-only sh1_audio_cutscene_xa_count/_row EOF seam; every android-ci build failed at
+the debug-APK link) and the POC glb-factory's HARD VALIDATION failed on every main push since v33.279 (the
+stale pre-B4 SIBYL fold gate: 1 Cybil + 2 EndingCybil, vs the corpus's 196 + 2 == the shipped voice table).
+The user's binaries predated ALL of W124's fixes — the B4 voice corpus #518 and the A5 default-anim registry
+#519 were source-only. THE FIXES: wallpaper #152 (the seam restore, primary-verified byte-verbatim) + PoC
+#536 (the table-driven B4-corpus gate — the 10 speaker GLBs must match tools/chara_voice_table.json exactly).
+RESULT: PoC v33.282 ships the linux + win one-click zips again; wallpaper v1.90/v1.91 ship both APKs.
+
+THE PR WAVES (the user's standing order: merge correct, reimplement wrong):
+- WALLPAPER #153-#173 (the W125/W126 twin carries, 21 PRs): the TwinReview hostile agent verified every
+  chain converges BYTE-IDENTICAL to the PoC sources (0 findings; the sh1_audio.c seam never touched by the
+  wave). Landed via the 6 chain-final local merges (c66b8b2/8426558/d6d714a/ac13e9b/05a27c5/c65648f — one
+  push, one release v1.91.0); the 21 PRs closed with supersession comments.
+- POC #522-#535 (the W125/W126 accuracy wave): #522 (the flare UV spans sw-1 — the inclusive setUV4 window
+  + the SwanStation DDA harness, 0/715 differ), #523 (the raster_tri packet-order core vertex), #524 (the
+  gouraud color DDA — bit-exact vs the harness), #525 (the BGM stop fade 3.0/s — decomp-math-verified
+  twice), #527-#534 (the HUD preset/native-row/pair-cite laws + the camtrack doc fixes), #526/#535 (the
+  W125/W126 records, conflict-resolved). #530's cite block re-applied verbatim after the conflict resolution
+  (fea611f's 18 re-verified line numbers, 19/19 substitutions).
+
+THE DREDGE (the owner's "several issues" — the hostile read-only audit): SEVEN root causes behind the six
+symptom families — F1 the deployment freeze (fixed above); F2 the audioCmds[24] truncation (AQSH1 84 rows
+cut to 24); F3 the multi-fn step-space merge (AQRM/PARK/LAST5 frankensteined); F4 the 8-page extraction cap
+(17 msg rows truncated); F5 the NPC-slot roster-order attribution (AMUSE2's 13 SetStates to wrong charas);
+F7 the state-step jump law missing (NURSE2's 16->19); F12 the never-arming HIDDEN1/KITCHEN1 (zero dialogue);
++ F6 controller-map gaps, F8-F11/F13/F14. FALSE ALARMS disproved with evidence: the rollout-cap freeze (68
+glyphs max vs 400), the camera "velocity-chase" (the warp branch is the engine's own law), the mapmsg port
+(clean), the map-ANM graft (verbatim).
+
+THE ANIMATIONS-FIELD LAW (the owner's #1 mandate, PR #539 MERGED): HERO.glb's animations[] now carries ALL
+clips — the chara's own + the map-ANM cutscene set (HBM6_S4B/S4C/HBM7_SLS namespaced <STEM>_st<N>_{once,
+loop} per the W118 alias law) — 693 entries, the 55-file raw mapAnims payload retained in extras (the
+PS1-native form); the engine resolves GLB-first (sh1_anm.c/sh1_playback_selfview.c). Build 0/0.
+
+THE AMBIENT-AUDIO STACK (the owner's full-stack mandate, PR #538 MERGED): during ipd conversion the room's
+BGM now embeds as RAW PS1 FORM — the whole .KDT MusicSheet + the MusicKeys .VAB (VH+VB) bytes with the
+decomp-verbatim cite chain (Sd_KdtLoad/SdSeqOpen/readtrack2/smf_snd.c:558) — plus the pre-existing
+lossless bed/VAG forms; the ripper runs ZERO-FLAG from the default game-rip directory ($SH1_RIP_ROOT ->
+./game-rip -> <repo>/game-rip auto-detect, loud refusal when none); all players read the same SH1X.audio
+contract (the camtrack JS twin verified live, 14/14). Gates: ambient_roombed 22/22, ripper_dir 21/21,
+camtrack roombed 14/14, bgm_layer ALL PASS, b4_voice_corpus ALL PASS.
+
+THE SEMANTICS WAVE (PR #540, OPEN WIP — the honest state): the CutsceneSemantics agent implemented the 12
+dredge findings (F2 cap 96, F4 pages 64, F5 the spawn-order NPC slots, F7 the step jumps, F9 the
+read-past-end, F10 the runtime model re-bind, F11 timerSet, F12 the arming decouple; the extractor +469
+lines re-emits fnGroup-keyed driver_semantics.json +11.6k rows + the new cutscene_clock_gate.py).
+Build 0/0 + the jump topology PASSES (NURSE2's 17/18 never visited) BUT the walk ends early at the
+fnGroup hand-off (B1b/B1c/B1e + the dialogue wall fail — the agent hit its turn limit mid-implementation;
+the primary landed the compile seam fixes). NEXT SESSION: finish the fnGroup step-advance hand-off,
+re-run cutscene_clock_gate to zero, re-embed the rooms, then the twin carries.
+
+THE FLEET: 8 parallel agents launched (2 returned gold: TwinReview + Dredge; 3 succeeded with pushed
+branches: AmbientAudio/AnimField/CutsceneSemantics; 3 hit infrastructure limits — PRReview PoC, Perf,
+ClipRender — their scopes ride the next wave; a revived ClipRender agent pushed PR #537 (the billboard
+diamond half-width fix) — UNREVIEWED, left open for the next wave's review).
+
+REMAINS: #540's fnGroup hand-off (the semantics wave completion); PR #537's hostile review; the Perf
+agent's freeze profiling (the stall table was never measured); the ClipRender D3-F1/F2 renderer changes
+(the near-plane stretch + the per-quad OTZ — the sketch stands, unimplemented); the corpus rebuild rides
+the CI factory (the fingerprint moved with #538/#539 — the fresh glbc- release feeds the wallpaper);
+the wallpaper/lively twins' carry of #538/#539 (the audio + animations emission laws); the W126 camera
+LIM_UP re-emission; the lively 2.zip/HERO >100MB structural fix.
+
+## SESSION W128-E RECORD (2026-12-20) — THE FIXED-CAMERA-ANGLE CONTENT RE-AUDIT (CameraChk_Agent_w128e)
+
+THE MANDATE: the owner's "the camera angles are also incorrect" re-checked on the CONTENT side (the
+W124 C2 audit had proven the LAW faithful — hunt the emitted data). Four checkpoints, all closed:
+
+1. THE EMISSION (tools/ipd2gltf.py:8211-8615 `_room_cameras`): the emitted SH1X.cameras fields
+   cross-verified against the decomp zone tables for the local corpus — eye/watch re-derived by hand
+   from the decomp's own records: THRF9FD zone 53 (map2_s00/camera_paths.h: the point-rd FIX_ANG —
+   eye pinned to rd (-264.25, -106.0625), y the SELF_VIEW-mv_y band pin -1.375, watch the verbatim
+   4 m ray at Q8_ANGLE-quantized fix_ang_y 61.875 -> (-260.7223, -104.1769) EXACT; fov 53.1301 =
+   2*atan(112/224)); HP0003 zone 2 (map3_s00: the MARGE chase branches at the sw∩chunk-interior
+   spot (20.25, 141.25) — eye (20.0, 139.2937) y -2.0 the CHASE-mv_y band, no LIM_UP flag ->
+   unclamped ✓); the lensFlareIdx table == e_LensFlareType (enums.h:7-12) exact. The verbatim zones
+   ride every GLB (audit_camera_verbatim PASS: 43 tables / 2355 records / 0 mismatches).
+2. THE PLAYER SIDE: sh1_vcam.c:1890-1898 == vc_main.c:1817-1833 and :2206-2208 == :348-352 (the
+   LIM_UP law + gate), the null road sh1_vcam.c:465-476 == screen/data.c:19-40 + vc_main.c:19-28;
+   the GLB parse sh1_scene.c:1545-1626 (fixedAngles+zoneCameras concat, the W79 index law).
+3. THE W126 LIM_UP RE-EMISSION — LANDED (the pending item): tools/camera_roads.py gains
+   `_lim_up_watch` (the verbatim vcAdjustWatchYLimitHighWhenFarView port, the call-site gate
+   road-flags & cam_mv in (CHASE, SELF_VIEW)) inserted at the engine's exact pipeline stage — the
+   CHASE circle watch BEFORE the in-screen bias, the SELF_VIEW far-watch anchor (vc_main.c:348-352
+   sits between vcAutoRenewalWatchTgtPosAndAngZ and vcRenewalCamMatAng). The local corpus
+   re-emitted (6 input rooms; the 493-room corpus rebuild rides the CI factory — the >100MB blob
+   law): SPU0401 zone 20's branches move (the watch y 0.8575 -> 0.8151); 287 zone derivations
+   across the 43 tables clamp (the Class-A set). GATE: tools/tests/camera_limup_gate.py (6/6 —
+   the law verbatim on 453 gated calls, the scope, the engine anchors THRF9FD-z11 -0.9978 /
+   DRU0100-z5 0.0117, the emission E2E; catches the pre-fix emission at 5/6).
+4. THE NAMED ROOMS: THRF9FD (z53 hand-verified verbatim above; z11/z35 engine-verified —
+   vcam_convergence PASS tgt d=0.0022/eye d=0.0042/look4 d=0.0131), DRU0100 (z5: the engine's
+   --far-watch settled watch (65.5, 0.0117, -20) == the model's clamp-law value 0.0164 within the
+   Q4 lattice), ER04FD (the suggested example): ZERO emitted cameras is CORRECT — the decomp's own
+   map7_s01..s03 tables (md5-identical, 66 zones) cover NO zone of ER04FD's chunk (4,-3) or within
+   the ±20 m near-array (the nearest zone 65 sits 20.8 m west; the game itself runs this room on
+   the NULL-ROAD fallback, vc_main.c:1301-1308 + screen/data.c:19-40 — the GLB carries the
+   verbatim zone table and sh1_vcam.c implements the null road, so the runtime matches the game).
+
+A SECOND REAL BUG FOUND+FIXED (test-side): vcam_convergence.py's far-watch expectation transcribed
+the clamp law in the GLB y-up frame (added +5 to the GLB y, clamped cam_y - fd*tan) — the engine
+law is decomp Y-DOWN (cam_pos->vy); on DRU0100 z5 it expected 1.56 where the engine settles 0.01
+(the failure was pre-existing, both pre/post model fix). Frame-corrected
+(-cam[1]+5, cam[1]+fd*tan(max)); the far-watch check now d=0.0008. The W126 "verified" claim for
+the old formula could not have run the far-watch phase on a LIM_UP road (the phase checks only the
+first eligible room).
+
+VERDICT: the emission LAW and content are decomp-faithful (0 content mismatches beyond the LIM_UP
+re-emission now landed); `make` 0/0; vcam_convergence 8/8 on the re-emitted corpus.

@@ -246,6 +246,32 @@ VOICE_TABLE_PATH = os.path.join(
 XA_RIP_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                            "..", "input", "xa")
 
+# W128-A1: THE VOICE XA ROOT LIST.  The voice table (W124-B4: 606 lines
+# over 10 speakers) references EIGHT XA rip files — 05_02152, 10_04432,
+# 15_07496, 20_06552, 25_03904, 30_04056, 35_26008, 40_10384 — but the
+# tracked input/xa carries only FOUR (05/02152, 10_04432, 35_26008,
+# 40_10384).  Every line whose xaFile was not staged decoded DATA-ONLY:
+# 432 of 606 rows in the shipped corpus (KAU 0/63, ICU 0/22, LISA 16/136,
+# SIBYL 46/198, DARIA 14/33, HERO 92/132) — the owner's "most voicelines
+# are STILL missing" family (the console: "dialogue XA sfxId 4485: no
+# payload staged — data-only").  THE LAW (the owner's, verbatim): "the
+# ripper should be optimized to run in the default game rip directory" —
+# the --all-chara ROOT is the rip root, and the rip's own XA/ dir is the
+# PRIMARY source for the voice payload decode; the tracked input/xa stays
+# the last-resort fallback (the drift audit proves it disc-identical).
+# Order: <root>/XA, <root>/xa, then the tracked input/xa.
+
+
+VOICE_XA_ROOTS = [XA_RIP_ROOT]
+
+
+def set_voice_xa_roots(roots):
+    """W128-A1: prepend the rip root's XA dirs (the --all-chara root)
+    ahead of the tracked input/xa fallback.  Idempotent per root."""
+    for r in roots:
+        if r and r not in VOICE_XA_ROOTS:
+            VOICE_XA_ROOTS.insert(0, r)
+
 
 def load_voice_table():
     try:
@@ -260,15 +286,18 @@ def _b64(b):
     return base64.b64encode(b).decode("ascii")
 
 
-def decode_voice_line(line, xa_root=XA_RIP_ROOT):
+def decode_voice_line(line, xa_root=None):
     """One voice table line -> the embeddable payload dict: the lossless
     PCM16 stereo WAV (the SwanStation decode at the stream's native
     37800 Hz — cd_xa.cpp DecodeADPCMSector + cdrom.cpp:2298-2300 stereo
     count law) + the RAW XA payload bytes (the vagBytes twin law: the
     byte-exact 2304 B/sector sound-group payloads, re-decodable with the
-    same law) + the timeline context + citations.  A missing rip emits
-    the DATA-ONLY row (the rip file name rides in the row; the corpus
-    can be extended by fetching it)."""
+    same law) + the timeline context + citations.  W128-A1: the search
+    walks EVERY root in VOICE_XA_ROOTS (the rip's XA/ dir first — the
+    owner's default-game-rip-directory law — then the tracked input/xa);
+    a rip file found in ANY root embeds the full payload.  A file found
+    in NO root emits the DATA-ONLY row (every tried root rides in the
+    note; the corpus can be extended by staging the file)."""
     out = {
         "sfxId": line["sfxId"],
         "sfxEnum": line.get("sfxEnum"),
@@ -283,14 +312,20 @@ def decode_voice_line(line, xa_root=XA_RIP_ROOT):
     }
     if line.get("pairedAlsoOn"):
         out["pairedAlsoOn"] = line["pairedAlsoOn"]
-    rip_path = os.path.join(xa_root, line["xaFile"])
-    try:
-        with open(rip_path, "rb") as f:
-            pass
-    except OSError:
+    roots = ([xa_root] if xa_root else []) + VOICE_XA_ROOTS
+    rip_path = None
+    tried = []
+    for r in roots:
+        p = os.path.join(r, line["xaFile"])
+        tried.append(p)
+        if os.path.isfile(p):
+            rip_path = p
+            break
+    if rip_path is None:
         out["payload"] = None
-        out["payloadNote"] = ("the XA rip %s is not staged (input/xa/) — "
-                              "data-only" % line["xaFile"])
+        out["payloadNote"] = ("the XA rip %s is not staged in any root "
+                              "(tried: %s) — data-only"
+                              % (line["xaFile"], "; ".join(tried)))
         return out
     from xa_adpcm import XaRip
     rip = XaRip(rip_path)
@@ -1545,6 +1580,16 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
         # populate AFTER the load; the raw bytes + the enum law)
         if MAP_ANM_EMBED:
             extras["SH1X"]["chara"]["mapAnims"] = MAP_ANM_EMBED
+        # W127: the map ANMs' PARSED keyframes ride the DEDICATED
+        # animations[] field too (the owner's #1 law: ALL animations in
+        # the glTF animations[] field, never EXTRAs-only — the W124
+        # A5-F2 gap). ADDED to the raw payload above, never a
+        # replacement (the payload stays the byte-exact
+        # Fs_QueueStartRead form, the owner's PS1-native law).
+        map_clips, map_clips_rowless = _emit_map_anm_animations(
+            b, anm, anm_bytes, node_of_bone)
+    else:
+        map_clips, map_clips_rowless = {}, []
     b.json["scenes"][0]["extras"] = extras["SH1X"]
     total = b.write_glb(out_path)
     report["standardAnimations"] = std_anims
@@ -1558,6 +1603,9 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
                       for fent, entry in zip(fold, folds)]
     report["mapAnimsEmbedded"] = (MAP_ANM_EMBED["count"]
                                   if MAP_ANM_EMBED else 0)
+    report["mapAnimClips"] = map_clips
+    report["mapAnimClipsTotal"] = sum(map_clips.values())
+    report["mapAnimClipsRowless"] = map_clips_rowless
 
     n_pos = sum(len(g["pos"]) for g in prim_groups.values())
     n_idx = sum(len(g["idx"]) for g in prim_groups.values())
@@ -1776,6 +1824,276 @@ def _load_map_anm_embed():
                      "notStaged": missing}
 
 
+# ---------------------------------------------------------------------------
+# W127 — THE MAP-ANM CLIPS INTO THE CHARA GLB'S OWN animations[] (the
+# owner's #1 law, verbatim: "all animations / cutscenes should be stored
+# within the glb itself ... there is literally a dedicated animations
+# field in the glb format. ALL animations are to be stored there (not
+# just default ones!)").  The W124 A5 audit's F2 gap: HERO.glb carried
+# the map ANMs ONLY as the extras.chara.mapAnims RAW payload (the
+# PS1-native form, KEPT); the parsed clips never reached the dedicated
+# field.  This emission ADDS them — the raw payload stays byte-exact.
+#
+# THE CLIPS: every staged map ANM file's rows are its registry overlay's
+# HARRY_M*_S*_ANIM_INFOS table (src/sh1_anm_map_infos.h, the generated
+# registry — the file at e_MapIdx position i loads FILE enum 60+i; the
+# three specials HBM6_S4B/S4C/HBM7_SLS bind their overlay's table, the
+# drivers' direct FS_BUFFER_4 loads — gen_map_anim_infos.py's SPECIALS
+# law).  Every kf-ranged row (rate > 0 — the W113 chara law: the
+# kfStart-less blend rows and the rate-0 static rows carry no samples of
+# their own) emits ONE animation:
+#   name   = "<FILE-STEM>_st<status>_<once|loop|blend>" — the W118
+#            <ANM-STEM>_ namespace law (the host GLB carries every ANM
+#            set that rides its ILM without name collisions; the same
+#            "<STEM>_" prefix the aliasAnms clips carry) on the W114-R3
+#            rowname idiom (the status number IS the row's engine
+#            identity — the per-map statuses have no decomp enum names,
+#            harry.h:44-46);
+#   chans  = the SAME Harry skeleton nodes the base clips target
+#            (node_of_bone — HERO's own rig; the room GLBs needed null
+#            rigs because they carry no skeleton, HERO does NOT);
+#   extras = SH1X.mapRow {file, overlay, status, playback, rate,
+#            kfStart, kfEnd} — the VERBATIM row as METADATA ONLY (the
+#            owner's law split, the W114-R3 emission's per-animation
+#            form);
+#   samples = the unified keyframe-space decode (Anim_BonesUpdate
+#            anim.c:71-179; the PoC's port sh1_anm.c:322-351 + :349-394):
+#            kf < 676 -> HB_BASE.ANM clamped to its last kf; kf >= 676 ->
+#            the map block (local kf-676, clamped to its last); the
+#            translation int8<<scaleLog2 (channel 0: t[1]-=rootYOffset,
+#            anim.c:142-145), the rotation int8<<5 -> the S M S-conjugated
+#            quaternion; times = (kf-kfStart)/rate (the duration law,
+#            Anim_TimestepGet anim.c:17-29).
+# The table-less staged files (HB_MTS00/HB_MXS00/HB_DUMMY + the 11
+# HB_WEP weapon files) have NO anim-info rows on the disc (the weapon
+# block's rows are the engine's unported slots 57-75 region,
+# weapon_anim_data.c — the W96 law) — they carry no samples of their own
+# and stay raw-payload-only, REPORTED (never silently dropped).
+# ---------------------------------------------------------------------------
+KF_MAP_BASE = 676    # the map ANM block's global kf (FS_BUFFER_4; the
+                     # DMS driver table's own mapAnmBaseKf, sh1_dms.c
+                     # k_dmsTab rows; player_control.c:8290-8304)
+
+MAP_INFOS_HEADER = None
+def _load_map_infos_header():
+    """src/sh1_anm_map_infos.h -> ({overlay: [rows]}, {file: overlay}).
+    The generated per-map HARRY_M*_S*_ANIM_INFOS tables + the
+    file->overlay registry (tools/gen_map_anim_infos.py — the
+    func_8007E8C0 copy law, player_control.c:8193-8205).  The same
+    parse tools/glb_rowanims_embed.py carries (the room emission's own
+    source) — transcribed HERE because glb_rowanims_embed imports FROM
+    this module (the import direction is fixed).  Row fields: playback,
+    status, rate, kfStart, kfEnd (the s_AnimInfo layout, anim.h)."""
+    global MAP_INFOS_HEADER
+    if MAP_INFOS_HEADER is not None:
+        return MAP_INFOS_HEADER
+    path = os.path.join(os.path.dirname(__file__), "..", "src",
+                        "sh1_anm_map_infos.h")
+    txt = open(path, "r", encoding="utf-8").read()
+    tables, registry = {}, {}
+    for m in re.finditer(
+            r"/\* (\w+) \((\w+)\) — (\d+) rows \*/\n"
+            r"static const AnmInfo MI_(\w+)\[\] = \{\n(.*?)\n\};",
+            txt, re.S):
+        overlay, body = m.group(1), m.group(5)
+        rows = []
+        for line in body.splitlines():
+            rm = re.match(r"^\{(.*)\},?$", line.strip())
+            if not rm:
+                continue
+            fs = _split_fields(rm.group(1))
+            if len(fs) != 7:
+                continue
+            st = re.match(r"ANIM_STATUS\((\d+), (\w+)\)", fs[1])
+            rt = re.match(r"ANM_Q12\(([^)]*)\)", fs[4])
+            if not st or not rt:
+                continue          # the {0} zero rows / unparsable line
+            rows.append({"playback": fs[0], "status": int(st.group(1)),
+                         "rate": float(rt.group(1).rstrip("f")),
+                         "kfStart": fs[5], "kfEnd": fs[6]})
+        tables[overlay.lower()] = rows
+    for m in re.finditer(r'\{ "(\w+\.ANM)", MI_(\w+), (\d+) \}', txt):
+        # the registry's MI_<overlay> symbol IS the lowercase overlay
+        # name (gen_map_anim_infos.py emits MI_<ov> with ov lowercase)
+        registry[m.group(1)] = m.group(2).lower()
+    if not tables or not registry:
+        raise SystemExit("FATAL: %s parse failed (no tables/registry)" % path)
+    MAP_INFOS_HEADER = (tables, registry)
+    return MAP_INFOS_HEADER
+
+def _split_fields(src):
+    """Split a row initializer on depth-0 commas (ANIM_STATUS(...) args
+    carry commas) — gen_map_anim_infos.py's own conv_row splitter."""
+    fields, depth, cur = [], 0, ""
+    for ch in src:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            fields.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    fields.append(cur)
+    return [f.strip() for f in fields]
+
+def _map_frame_data(base_anm, base_bytes, map_bytes, kf):
+    """(buffer, byte offset) of one GLOBAL kf — the unified keyframe
+    addressing with the PoC's own clamp discipline (sh1_anm.c:322-351):
+    kf >= 676 -> the map block (local = kf-676; >= usable -> the LAST map
+    kf), when the block is loaded; kf < 676 -> the base file clamped to
+    its last kf (the weapon gap 568..675 rides the same clamp).  The
+    twin of tools/glb_rowanims_embed.py frame_offset."""
+    if (map_bytes is not None and kf >= KF_MAP_BASE
+            and len(map_bytes) >= base_anm.keyframe_data_size):
+        usable = len(map_bytes) // base_anm.keyframe_data_size
+        local = kf - KF_MAP_BASE
+        if local >= usable:
+            local = usable - 1          # the pad-slack read (B2-F1)
+        return map_bytes, base_anm.keyframe_data_size * local
+    kfb = kf
+    if kfb > base_anm.keyframe_count - 1:
+        kfb = base_anm.keyframe_count - 1
+    return base_bytes, (base_anm.data_offset +
+                        base_anm.keyframe_data_size * kfb)
+
+def _decode_map_row(base_anm, base_bytes, map_bytes, ks, ke, rate):
+    """One kf-ranged row -> (times, {bone: tra}, {bone: rot}) — the
+    chara-GLB idiom EXACTLY (tools/ilm2gltf.py _emit_standard_
+    animations: times=(kf-ks)/rate; translation int8<<scaleLog2 with
+    channel 0's t[1]-=rootYOffset then engine_to_gltf (the (x,-y,-z)
+    *SCALE frame); rotation int8<<5 -> the S M S-conjugated quaternion).
+    Bones 1..boneCount-1; traIdx/rotIdx from the BASE bind poses (the map
+    block rides the base file's bone tables — "one skeleton, two
+    buffers", sh1_anm.c:121-127)."""
+    kfs = list(range(ks, ke + 1))
+    times = np.array([(kf - ks) / rate for kf in kfs], dtype=np.float32)
+    tra, rot = {}, {}
+    for b in range(1, base_anm.bone_count):
+        ti = base_anm.bind_poses[b]["translationDataIdx"]
+        ri = base_anm.bind_poses[b]["rotationDataIdx"]
+        if ti >= 0:
+            outs = []
+            for kf in kfs:
+                buf, off = _map_frame_data(base_anm, base_bytes,
+                                           map_bytes, kf)
+                t0 = off + ti * 3
+                tv = [v << base_anm.scale_log2 for v in
+                      struct.unpack_from("<3b", buf, t0)]
+                if ti == 0:
+                    tv[1] -= base_anm.root_y_offset   # anim.c:142-145
+                outs.append([float(x) for x in
+                             engine_to_gltf(np.array(tv,
+                                                     dtype=np.float64))])
+            tra[b] = np.array(outs, dtype=np.float32)
+        if ri >= 0:
+            outs = []
+            for kf in kfs:
+                buf, off = _map_frame_data(base_anm, base_bytes,
+                                           map_bytes, kf)
+                r0 = off + base_anm.translation_bone_count * 3 + ri * 9
+                m9 = [v << 5 for v in
+                      struct.unpack_from("<9b", buf, r0)]
+                q = _quat_from_conjugated(m9)      # anim.c:160-161
+                outs.append([float(x) for x in q])
+            rot[b] = np.array(outs, dtype=np.float32)
+    return times, tra, rot
+
+def _emit_map_anm_animations(b, base_anm, base_bytes, node_of_bone):
+    """Emit every staged map ANM's parsed keyframes as standard glTF
+    animations[] entries on the Harry GLB (the W127 law — see the block
+    comment above).  Returns ({fileName: clipCount}, [row-less files])
+    for the emission report."""
+    import base64
+    _load_map_anm_embed()
+    if not MAP_ANM_EMBED:
+        return {}, []
+    tables, registry = _load_map_infos_header()
+    pb_of = {"anm_play_once": "once", "anm_play_loop": "loop",
+             "anm_blend_linear": "blend"}
+    per_file, rowless, total = {}, [], 0
+    for ent in MAP_ANM_EMBED["files"]:
+        fn = ent["file"]
+        stem = fn[:-4].upper()                 # "HBM7_SLS" — the disc stem
+        mb = base64.b64decode(ent["bytes"])
+        if len(mb) < base_anm.keyframe_data_size:
+            mb = None                          # never loaded (sh1_anm.c's
+                                               # zero-byte class)
+        ov = registry.get(fn)
+        if ov is None or ov not in tables:
+            # the table-less staged class (WEP/DUMMY/MTS00/MXS00): no
+            # anim-info rows exist on the disc for these files — the raw
+            # payload alone carries them (documented, never silent)
+            rowless.append(fn)
+            continue
+        rows = tables[ov]
+        emitted = 0
+        for r in rows:
+            if (r["kfStart"] == "ANM_NO_VALUE"
+                    or r["kfEnd"] == "ANM_NO_VALUE"):
+                continue          # the blend rows carry no own samples
+            ks, ke = int(r["kfStart"]), int(r["kfEnd"])
+            if r["rate"] <= 0 or ke < ks or ks < 0:
+                continue          # the rate-0 static / negative class
+            pb = pb_of.get(r["playback"])
+            if pb is None:
+                continue
+            name = re.sub(r"[^A-Za-z0-9_.-]+", "_",
+                          f"{stem}_st{r['status']}_{pb}")
+            times, tra, rot = _decode_map_row(
+                base_anm, base_bytes, mb, ks, ke, r["rate"])
+            t_acc = b._accessor(times, 5126, "SCALAR", len(times),
+                                name=f"{name}_t")
+            # W118 anim-spec: the samplers ride the animation's OWN
+            # samplers[] array and channel.sampler is the INTEGER index
+            # into it (glTF 2.0 §5.23 — the standard-viewer law; an
+            # inline-object channel.sampler makes three.js GLTFLoader
+            # reject the whole GLB).  Identical (input, output,
+            # interpolation) triples dedup to ONE sampler entry.
+            channels, samplers, smp_of = [], [], {}
+            def _sampler(inp, out):
+                key = (inp, out, "LINEAR")
+                if key not in smp_of:
+                    smp_of[key] = len(samplers)
+                    samplers.append({"input": inp, "output": out,
+                                     "interpolation": "LINEAR"})
+                return smp_of[key]
+            for bn in range(1, base_anm.bone_count):
+                if bn not in node_of_bone:
+                    continue
+                tgt = {"node": node_of_bone[bn]}
+                if bn in tra:
+                    o_acc = b._accessor(tra[bn], 5126, "VEC3",
+                                        len(tra[bn]),
+                                        name=f"{name}_b{bn}_t")
+                    channels.append({"sampler": _sampler(t_acc, o_acc),
+                                     "target": {**tgt,
+                                                "path": "translation"}})
+                if bn in rot:
+                    o_acc = b._accessor(rot[bn], 5126, "VEC4",
+                                        len(rot[bn]),
+                                        name=f"{name}_b{bn}_r")
+                    channels.append({"sampler": _sampler(t_acc, o_acc),
+                                     "target": {**tgt,
+                                                "path": "rotation"}})
+            if channels:
+                b.json.setdefault("animations", []).append({
+                    "name": name, "channels": channels,
+                    "samplers": samplers,
+                    "extras": {"SH1X": {"mapRow": {
+                        "file": fn, "overlay": ov.upper(),
+                        "status": r["status"],
+                        "playback": r["playback"], "rate": r["rate"],
+                        "kfStart": ks, "kfEnd": ke,
+                    }}},
+                })
+                emitted += 1
+        per_file[fn] = emitted
+        total += emitted
+    return per_file, rowless
+
+
 def _find(root, name):
     name_up = name.upper()
     for dirpath, _dirs, files in os.walk(root):
@@ -1810,6 +2128,13 @@ def main():
     made = []
     if args.all_chara:
         root = args.all_chara
+        # W128-A1: the voice payload decode's XA roots — the rip root's
+        # own XA/ dir FIRST (the owner's "optimized to run in the default
+        # game rip directory" law), the tracked input/xa the fallback.
+        # Without this the 4 untracked XA files (15_07496, 20_06552,
+        # 25_03904, 30_04056 — 432 voice lines) embed data-only.
+        for xd in ("XA", "xa"):
+            set_voice_xa_roots([os.path.join(os.path.abspath(root), xd)])
         skips = []
         # W118: THE CHARA-GLB NAMING LAW (the owner's directive, verbatim:
         # "you must ensure the glbs outputted by the scripts are named
@@ -1943,6 +2268,9 @@ def main():
                   f"anims={r.get('standardAnimations')}"
                   f"+{r.get('aliasAnimations') or {}} "
                   f"voices={nv}/{len(r.get('voices', []))}"
+                  + (f" mapAnims={r.get('mapAnimsEmbedded')}"
+                     f" mapClips={r.get('mapAnimClipsTotal')}"
+                     if r.get('mapAnimsEmbedded') else "")
                   + (f"  [fold: {foldnote}]" if fold else ""))
         for s in skips:
             note = ("the trio is not staged under the input dir — the rip "

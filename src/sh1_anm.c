@@ -934,6 +934,23 @@ typedef struct {
     uint8_t *mapBytes[64];
     size_t   mapSizes[64];
     int      mapCount;
+    /* W127: the GLB's OWN map-ANM clips in the DEDICATED animations[]
+     * field (the owner's #1 law: ALL animations in the glTF animations[]
+     * field — the W124 A5-F2 gap closed; tools/ilm2gltf.py's
+     * _emit_map_anm_animations). Parsed once at the skin parse: the
+     * "<STEM>_st<animIdx>_<playback>" clip roster (the W118 <ANM-STEM>_
+     * namespace + the W114-R3 rowname idiom). mapClipPB[s][idx] = the
+     * playback enum of anim idx's clip (0 = no clip); mapClipCount[s] =
+     * the stem's clip total. The runtime's GLB-first resolution reads
+     * THESE before the extras payload (the W114-R2 law's map twin);
+     * the verbatim int8 decode itself rides the raw payload above (the
+     * W110-C dual raw+parsed law — the base ANMs' anmRaw precedent:
+     * a float32 quaternion round-trip can NOT re-quantize the int8
+     * blocks bit-exactly, the raw block is the decode law). */
+    char     mapClipStem[56][24];
+    uint8_t  mapClipPB[56][78];
+    int      mapClipCount[56];
+    int      mapClipN;
     /* W118-P1a: the chara's OWN s_AnimInfo table (the NPC twin of the
      * player's HARRY_BASE_ANIM_INFOS) — the driver's NPC SetState rows
      * (sh1_dms.c's k_dmsNpcSetStateFiles) write the instance's
@@ -1104,6 +1121,38 @@ const char *sh1_anm_dms_glb_stem(const char *dmsName) {
     return NULL;
 }
 
+/* W127: the map-ANM clip name law — "<STEM>_st<animIdx>_<playback>"
+ * (the W118 <ANM-STEM>_ namespace law + the W114-R3 rowname idiom; the
+ * anim idx is the row's engine identity — the per-map anims have no
+ * decomp enum names, harry.h:44 "Anims 38 and above are per-map").
+ * Parses one animations[] entry name into (stemLen, animIdx, pb: 1 once /
+ * 2 loop / 3 blend); returns 0 when the name is not a map clip (the
+ * base/alias clips' own name laws). The playback suffix anchors the
+ * parse (the stems carry no lowercase "_st<digits>_" run — the disc
+ * stems are uppercase; a mis-cut falls out at the strncmp below). */
+static int sh1_anm_map_clip_name_parse(const char *nm, int *stemLen,
+                                       int *animIdx, int *pb) {
+    if (!nm) return 0;
+    size_t len = strlen(nm);
+    int p = 0;
+    if (len >= 5 && !strcmp(nm + len - 5, "_once")) { p = 1; len -= 5; }
+    else if (len >= 5 && !strcmp(nm + len - 5, "_loop")) { p = 2; len -= 5; }
+    else if (len >= 6 && !strcmp(nm + len - 6, "_blend")) { p = 3; len -= 6; }
+    else return 0;
+    /* the anim-idx digits between the "_st" marker and the suffix */
+    size_t d = len;
+    while (d > 0 && nm[d - 1] >= '0' && nm[d - 1] <= '9') d--;
+    if (d == len || d < 4) return 0;      /* no digits / no room for _st */
+    if (strncmp(nm + d - 3, "_st", 3) != 0) return 0;
+    if (d - 3 == 0) return 0;              /* an empty stem */
+    long v = strtol(nm + d, NULL, 10);
+    if (v < 0 || v > 95) return 0;        /* the map anim-idx range */
+    *stemLen = (int)(d - 3);
+    *animIdx = (int)v;
+    *pb = p;
+    return 1;
+}
+
 /* ==================================================================== */
 /* the chara GLB skin parse — a parallel walk of the SAME node graph the  */
 /* scene loader walks (glb_walk_node, sh1_sh1x_ot.c:53-169), with the    */
@@ -1209,6 +1258,51 @@ static int sh1anm_skin_parse(Glb *g, AnmChara *c, const char *path) {
                 }
             } else {
                 free(raw);
+            }
+        }
+    }
+
+    /* W127: the DEDICATED animations[] field's OWN map-ANM clips — the
+     * "<STEM>_st<animIdx>_<playback>" roster (the owner's #1 law: ALL
+     * animations in the glTF animations[] field, the W124 A5-F2 gap
+     * closed; tools/ilm2gltf.py's _emit_map_anm_animations). Indexed
+     * HERE while the GLB is open: the runtime's GLB-first map-ANM
+     * resolution (sh1_anm_player_map_load_glb) reads the roster BEFORE
+     * the extras payload, and the driver-fired status trace resolves the
+     * clip by the anim idx (ANIM_STATUS_IDX_GET, anim.h:53-54).
+     * A pre-W127 vintage GLB carries none — the roster stays empty and
+     * the extras payload/raw file serve (the documented fallback). */
+    {
+        const JValue *anims = jarr(g->json, "animations");
+        int na = jcount(anims);
+        for (int ai = 0; ai < na; ai++) {
+            const JValue *a = jat(anims, ai);
+            const char *nm = jstr(a, "name", "");
+            int stemLen = 0, animIdx = 0, pb = 0;
+            if (!sh1_anm_map_clip_name_parse(nm, &stemLen, &animIdx, &pb))
+                continue;      /* a base/alias clip (its own name law) */
+            int s = -1;
+            for (int t = 0; t < c->mapClipN; t++)
+                if (strncasecmp(c->mapClipStem[t], nm,
+                                (size_t)stemLen) == 0 &&
+                    (int)strlen(c->mapClipStem[t]) == stemLen) {
+                    s = t;
+                    break;
+                }
+            if (s < 0) {
+                if (c->mapClipN >= 56) {
+                    fprintf(stderr, "[anm-chara] map-clip roster full at "
+                            "'%s' (56 stems) — the clip is dropped from the "
+                            "roster (the raw payload still serves)\n", nm);
+                    continue;
+                }
+                s = c->mapClipN++;
+                snprintf(c->mapClipStem[s], sizeof(c->mapClipStem[s]),
+                         "%.*s", stemLen, nm);
+            }
+            if (animIdx < 78 && c->mapClipPB[s][animIdx] == 0) {
+                c->mapClipPB[s][animIdx] = (uint8_t)pb;
+                c->mapClipCount[s]++;
             }
         }
     }
@@ -2497,24 +2591,118 @@ int sh1_anm_player_map_load(const char *path, int baseKf) {
  * GLB's own extras.chara.mapAnims[] embed. No file access at all; the
  * owner's law: "the room GLBs and the character GLBs the only file that
  * needs to be produced". Arms the map's anim-info table on success (the
- * same func_8007E8C0 law as the file form). */
+ * same func_8007E8C0 law as the file form).
+ * W127: THE GLB-FIRST RESOLUTION ORDER (the owner's #1 law + the
+ * runtime's GLB-first law, W114-R2) — when a cutscene driver's mapAnm
+ * record fires (HBM7_SLS for NURSE1, map7_s01_2.c:235), the map ANM
+ * resolves in THIS order:
+ *   (1) HERO.glb's ANIMATIONS[] — the DEDICATED glTF field: the
+ *       "<STEM>_st<animIdx>_<playback>" clip set (the parsed keyframes,
+ *       the W127 emission). The roster resolves the map ANM's rows and
+ *       the driver-fired statuses' clips;
+ *   (2) the SAME GLB's extras.chara.mapAnims payload — the byte-exact
+ *       keyframe block the runtime's own verbatim int8 decode reads
+ *       (anm_frame_data + anm_bones_update, the Anim_BonesUpdate law —
+ *       a float32 quaternion round-trip can NOT re-quantize the int8
+ *       blocks bit-exactly, so the raw block is the decode source: the
+ *       W110-C dual raw+parsed law, the anmRaw precedent's map twin);
+ *   (3) the raw disk file — the caller's 3-dir probe (the legacy
+ *       fallback for a GLB carrying neither).
+ * (1) without (2) (a hand-made GLB) falls through to the disk probe for
+ * the block; (2) without (1) is the pre-W127 vintage — the payload
+ * serves it, loudly noted. */
 int sh1_anm_player_map_load_glb(const char *name, int baseKf) {
     for (int i = 0; i < g_anmCharaCount; i++) {
         AnmChara *c = &g_anmCharas[i];
         if (getenv("FOGPOC_ANM_TRACE"))
             fprintf(stderr, "[anm-trace] glb map probe '%s': chara '%s' "
-                    "player=%d hasAnm=%d mapCount=%d\n",
-                    name, c->name, c->isPlayer, c->hasAnm, c->mapCount);
+                    "player=%d hasAnm=%d mapCount=%d mapClips=%d\n",
+                    name, c->name, c->isPlayer, c->hasAnm, c->mapCount,
+                    c->mapClipN);
         if (!c->name[0] || !c->isPlayer || !c->hasAnm) continue;
-        for (int m = 0; m < c->mapCount; m++) {
-            if (strcasecmp(c->mapFiles[m], name) != 0) continue;
-            if (!sh1_anm_map_table_arm(name)) return 0;
-            return sh1_anm_player_map_assign(c->mapBytes[m], c->mapSizes[m],
-                                             name, baseKf);
+        /* (1) the DEDICATED animations[] field — the clip roster for
+         * this map ANM (the stem of "HBM7_SLS.ANM" == the roster key) */
+        int clips = -1;
+        if (name && strlen(name) > 4) {
+            char stem[24];
+            snprintf(stem, sizeof(stem), "%.*s",
+                     (int)(strlen(name) - 4), name);   /* drop ".ANM" */
+            for (int s = 0; s < c->mapClipN; s++)
+                if (strcasecmp(c->mapClipStem[s], stem) == 0) {
+                    clips = s;
+                    break;
+                }
         }
-        break;   /* the first player chara's embed serves all */
+        /* (2) the raw payload twin */
+        int m = -1;
+        for (int t = 0; t < c->mapCount; t++)
+            if (strcasecmp(c->mapFiles[t], name) == 0) {
+                m = t;
+                break;
+            }
+        if (clips >= 0)
+            printf("[anm-chara] map ANM %s: %d clip(s) in the chara GLB's "
+                   "animations[] (the dedicated field — the GLB-first "
+                   "resolution; W127)%s\n", name, c->mapClipCount[clips],
+                   m >= 0 ? "" : " — NO raw payload in extras.chara."
+                   "mapAnims (the disk probe is the decode source)");
+        else if (m >= 0)
+            printf("[anm-chara] map ANM %s: no animations[] clips (the "
+                   "pre-W127 GLB vintage) — the extras.chara.mapAnims "
+                   "payload serves it\n", name);
+        if (m < 0) {
+            /* clips without a payload: the roster resolved the rows; the
+             * block falls through to the caller's disk probe */
+            break;
+        }
+        if (!sh1_anm_map_table_arm(name)) return 0;
+        return sh1_anm_player_map_assign(c->mapBytes[m], c->mapSizes[m],
+                                         name, baseKf);
     }
     return 0;
+}
+
+/* W127: the driver-fired map status's clip — the [anm-chara] trace line
+ * (the dedicated-field proof the owner's law asks for). The driver's
+ * anim row fired a map-range packed status (>= 76); the row's anim idx
+ * is the packed status's own (ANIM_STATUS_IDX_GET, anim.h:53-54 — the
+ * armed table's slot 76+i IS the row whose ANIM_STATUS wrote that idx),
+ * and the chara GLB's animations[] carries the idx's play-row clip
+ * "<STEM>_st<idx>_<playback>". A blend-row fire (the even statuses)
+ * carries no own samples (the W113 law — the /false rows read the live
+ * pose); the idx's clip is the row the blend links INTO, still resolved
+ * and traced. */
+void sh1_anm_player_map_clip_served(const char *mapAnmFile, int status) {
+    if (!mapAnmFile || !mapAnmFile[0] || status < 0) return;
+    for (int i = 0; i < g_anmCharaCount; i++) {
+        AnmChara *c = &g_anmCharas[i];
+        if (!c->name[0] || !c->isPlayer || !c->hasAnm) continue;
+        if (strlen(mapAnmFile) <= 4) return;
+        char stem[24];
+        snprintf(stem, sizeof(stem), "%.*s",
+                 (int)(strlen(mapAnmFile) - 4), mapAnmFile);
+        for (int s = 0; s < c->mapClipN; s++) {
+            if (strcasecmp(c->mapClipStem[s], stem) != 0) continue;
+            int idx = status >> 1;              /* ANIM_STATUS_IDX_GET */
+            if (idx < 78 && c->mapClipPB[s][idx]) {
+                static const char *pbName[4] = {"", "once", "loop", "blend"};
+                printf("[anm-chara] %s: status %d (anim %d) served by the "
+                       "chara GLB's animations[] clip '%s_st%d_%s' (the "
+                       "dedicated field; %s row)\n",
+                       mapAnmFile, status, idx, c->mapClipStem[s], idx,
+                       pbName[c->mapClipPB[s][idx]],
+                       (status & 1) ? "the play" : "the blend's linked play");
+            } else {
+                printf("[anm-chara] %s: status %d (anim %d) has no "
+                       "animations[] clip (the row carries no own samples "
+                       "— the W113 blend/rate-0 law; the armed C table + "
+                       "the raw payload serve it)\n",
+                       mapAnmFile, status, idx);
+            }
+            return;
+        }
+        return;    /* the first player chara's roster serves all */
+    }
 }
 
 /* the PLAYER instance status write — the engine's own form (Model_
