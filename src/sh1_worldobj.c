@@ -364,19 +364,25 @@ static int wobj_event_walk(const Sh1xMapData *md, int32_t posX,
             continue;
         }
         /* the EventSetFlag fire (events_main.c:197-201): the engine SETS */
-        /* completeFlag and BREAKS the switch — the walk CONTINUES to the */
-        /* next event (a fired set-flag does not hold g_MapEventData).   */
-        /* The render engine LOGS the set (edge-gated; the savegame write */
-        /* is the controller domain) and continues, verbatim.            */
+        /* completeFlag and BREAKS the WHILE LOOP — the trigger switch    */
+        /* closed at :156, so the :200 break is NOT a case break; the     */
+        /* walk TERMINATES and falls to the loop-exit clear (:210-212:    */
+        /* g_MapEventData = NULL, g_MapEventSysState = SysState_Invalid,  */
+        /* eventParam = 0 — the fired set-flag does not hold the event    */
+        /* and no later event is checked this tick, the decomp's own      */
+        /* :95-97 note). The render engine LOGS the set (edge-gated; the  */
+        /* savegame write is the controller domain), stops the walk and   */
+        /* reports the clear verdict (-1), verbatim.                      */
         if (((ev->w8 & 0x1F)) == 11) {   /* SysState_EventSetFlag */
             if (k != wobj_evt_setflag_last) {
                 wobj_evt_setflag_last = k;
                 printf("[worldobj] event fire #%d: EventSetFlag -> set "
-                       "%s (events_main.c:197-201; the savegame write "
-                       "is the controller domain)\n",
+                       "%s (events_main.c:197-201 + the :210-212 loop-exit "
+                       "clear; the savegame write is the controller "
+                       "domain)\n",
                        k, ev->tokCmp[0] ? ev->tokCmp : "EventFlag_None");
             }
-            continue;
+            return -1;   /* the break->clear law: no held event this tick */
         }
         /* the fire (:203-210): g_MapEventData/sysState/eventParam —     */
         /* the render engine logs it; the state change is the           */
