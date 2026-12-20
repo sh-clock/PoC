@@ -101,7 +101,14 @@ for _size, _u, enc, name in rows:
     # W128-A1 voice PAYLOAD GATE names the sfxId + xaFile).
     _bytes = int(round(float(_size) * MULT.get(_u, 1)))
     _frac = len(_size.split(".")[1]) if "." in _size else 0
-    _ulp = (10 ** -_frac) * MULT.get(_u, 1) if _frac else 1
+    # W128-A3: the ulp is the LAST SHOWN DIGIT'S PLACE VALUE, scaled by
+    # the suffix unit — "9M" (no fractional digits) rounds 9.04 MiB to
+    # the INTEGER MiB, so the band is ±0.5 MiB, NOT ±0.5 B (the W128-A2
+    # form forgot the MULT on the integer-displayed rows and rejected
+    # 6 genuine files — 30_04056's 9M vs the real 9474816 B is 37632 B
+    # past a ±512 B band).  "16.7M" -> ±0.05 MiB; "2.3K" -> ±51 B;
+    # "2304" -> ±0.5 B.
+    _ulp = (10.0 ** -_frac) * MULT.get(_u, 1)
     _tol = int(_ulp / 2) + 512
     sys.stdout.write(f"{d}\t{enc}\t{name}\t{_bytes}\t{_tol}\n")
 PY
@@ -120,7 +127,7 @@ fetch_one() {
   local d="$1" enc="$2" name="$3" want="$4" tol="$5" out attempt got
   out="$DEST/$d/$name"
   mkdir -p "$DEST/$d"
-  for attempt in 1 2 3; do
+  for attempt in 1 2 3 4 5; do
     if curl -fsSL --max-time 600 -o "$out.tmp" "$CDN/?path=$enc&download=1"; then
       got=$(stat -c%s "$out.tmp" 2>/dev/null || wc -c < "$out.tmp")
       # W128-A2: the integrity band — the listing's ulp-derived tolerance
@@ -141,7 +148,7 @@ fetch_one() {
       echo "FAIL  $d/$name (attempt $attempt)" >&2
     fi
     rm -f "$out.tmp"
-    [ "$attempt" -lt 3 ] && sleep $((attempt * 2))
+    [ "$attempt" -lt 5 ] && sleep $((attempt * 2))
   done
   echo "MISSING $d/$name" >&2
   return 1
@@ -150,6 +157,35 @@ export -f fetch_one
 export CDN DEST
 xargs -P "$PAR" -n 5 bash -c 'fetch_one "$@"' _ < "$MANIFEST" \
   >/dev/null 2> "$MANIFEST.err" || true
+
+# W128-A3: THE SERIAL RECOVERY SWEEP — the first parallel pass (P16) can
+# flake on the big XA bodies (the CDN sends no Content-Length, so a
+# connection cut = a SHORT body the integrity band refuses; the first
+# post-W128-A2 main runs lost 6 of 2002 files this way — the runners'
+# connections, not the CDN: every one of the 6 re-downloads FULL from a
+# fresh connection).  Up to two SERIAL (P2) sweeps over ONLY the still-
+# short files, longer curl timeouts + deeper backoff — a fresh connection
+# heals the flake; the abort only fires when the serial sweep's retries
+# also fail (a genuine CDN incident).
+for sweep in 1 2; do
+  SHORT=()
+  while IFS=$'\t' read -r d enc name want tol; do
+    out="$DEST/$d/$name"
+    if [ ! -s "$out" ]; then continue; fi
+    got=$(stat -c%s "$out" 2>/dev/null || wc -c < "$out")
+    if [ "${want:-0}" -gt 0 ] && { [ "$got" -lt $((want - tol - 512)) ] ||
+         [ "$got" -gt $((want + tol + 512)) ]; }; then
+      SHORT+=("$d\t$enc\t$name\t$want\t$tol")
+    fi
+  done < "$MANIFEST"
+  [ "${#SHORT[@]}" -eq 0 ] && break
+  log "recovery sweep $sweep: ${#SHORT[@]} short/truncated file(s) — serial re-fetch"
+  printf '%s\n' "${SHORT[@]}" > "$MANIFEST.rs"
+  xargs -P 2 -n 5 bash -c 'fetch_one "$@"' _ < "$MANIFEST.rs" \
+    >/dev/null 2>> "$MANIFEST.err" || true
+  sleep $((sweep * 5))
+done
+rm -f "$MANIFEST.rs"
 
 # ---- 3. verify EVERY manifest entry landed with size>0 -------------------
 MISSING=()
