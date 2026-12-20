@@ -35,8 +35,14 @@ re-playing the final ~10 frames (the audit's P0: wall 15 s timer
 CHECKS (all must pass, on the FOGPOC_TIMTRACE per-tick trace of a
 18 s NURSE2@ER04FD boot):
   1. MONOTONIC  — the timer never decreases between ticks.
-  2. END VALUE  — the final timer is exactly 152.000 (the last row's
-                  cap, map7_s01_2.c:495).
+  2. END VALUE  — the final timer is the ENGINE'S OWN END: case 13's
+                  fade-exit (~145 — the row (10, 101, 152, true, false)
+                  + Event_ScreenFadeCmd(Auto, true, false, Q12(0.25f)),
+                  map7_s01_2.c:488-493: the fade's Wait-form sub-machine
+                  advances the MAIN step at the fade's completion,
+                  events_util.c:276-291 — the 152 cap UNREACHED; the
+                  pre-W128 check demanded the 152.000 "terminal hold",
+                  the pre-fade-model walk's own artifact).
   3. THE WAIT   — row 4 (the 101->152 wait-gated row) is EXITED at a
                   timer in [103, 106] (0.3 s * 10 rows/s past 101 = the
                   engine's ~104 exit — the audit's own events-row math),
@@ -112,10 +118,20 @@ def main():
         fails += check("MONOTONIC timer (never a backward jump)",
                        not bad, "first regression: %s" % (bad[:1] or "none"))
 
-        # 2. END VALUE
+        # 2. END VALUE — W128-C: THE ENGINE'S OWN END (the case-13
+        # fade-exit). Case 13's body is the row (10, 101, 152, true,
+        # false) + Event_ScreenFadeCmd(ScreenFadeCmd_Auto, true, false,
+        # Q12(0.25f), false) (map7_s01_2.c:488-493): the fade's Wait-form
+        # sub-machine advances the MAIN step at the fade's completion
+        # (events_util.c:276-291) — the case ends ~0.25 s past its ~142.5
+        # entry with the 152 cap UNREACHED (the pre-W118 "terminal hold
+        # to 152" was the pre-fade-model walk's own artifact; the B1e
+        # E2E wall — binary 21.93 s vs the reference 21.40 s — proves
+        # the fade-exit timeline).
         final = float(rows[-1][0])
-        fails += check("END VALUE 152.000 (map7_s01_2.c:495's cap)",
-                       abs(final - 152.0) < 1e-6, "final=%.3f" % final)
+        fails += check("END VALUE the case-13 fade-exit (~145, the 152 cap "
+                       "unreached — map7_s01_2.c:488-493)",
+                       144.5 <= final <= 145.5, "final=%.3f" % final)
 
         # the per-row entry points (the first trace row seen at each cursor)
         entries = {}
