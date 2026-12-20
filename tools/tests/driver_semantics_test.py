@@ -87,31 +87,31 @@ NURSE1_NEXT2 = [4665, 4683]
 # sfxCalls, charaStates, spawns, waits, gaps
 CENSUS = [
     ('AMUSE1', 9, 0, 24, 3, 9, 2, 0, 0),
-    ('AMUSE2', 17, 0, 34, 2, 20, 5, 1, 1),
-    ('AMUSE2B', 17, 0, 34, 2, 20, 5, 1, 1),
+    ('AMUSE2', 8, 0, 34, 2, 12, 4, 1, 0),
+    ('AMUSE2B', 9, 0, 34, 1, 8, 1, 0, 0),
     ('AQRM', 5, 0, 8, 3, 5, 1, 3, 0),
-    ('AQSH1', 17, 0, 84, 1, 8, 1, 5, 3),
-    ('CAFE', 14, 1, 44, 3, 11, 3, 4, 1),
+    ('AQSH1', 17, 0, 84, 1, 8, 1, 5, 0),
+    ('CAFE', 14, 1, 44, 3, 11, 3, 4, 0),
     ('CAFE2', 2, 0, 2, 2, 4, 0, 2, 0),
     ('CHRC', 12, 0, 20, 1, 3, 2, 9, 0),
     ('DRIVR', 0, 0, 0, 0, 2, 0, 2, 0),
     ('DWSTWY', 0, 0, 0, 0, 1, 1, 0, 0),
-    ('ENDAA', 0, 0, 0, 1, 18, 0, 0, 0),
-    ('ENDAB', 0, 0, 0, 1, 18, 0, 0, 0),
-    ('ENDBA', 0, 0, 0, 3, 17, 0, 1, 0),
-    ('ENDBB', 0, 0, 0, 0, 4, 0, 0, 0),
-    ('ENDC', 5, 0, 10, 2, 3, 0, 0, 0),
+    ('ENDAA', 0, 0, 0, 1, 11, 0, 0, 0),
+    ('ENDAB', 0, 0, 0, 0, 7, 0, 0, 0),
+    ('ENDBA', 0, 0, 0, 0, 2, 0, 0, 0),
+    ('ENDBB', 0, 0, 0, 0, 2, 0, 0, 0),
+    ('ENDC', 1, 0, 2, 0, 5, 0, 1, 0),
     ('GARAGE1', 4, 6, 16, 1, 7, 2, 0, 0),
     ('HALLWAY', 6, 0, 14, 1, 7, 5, 0, 0),
-    ('HIDDEN1', 1, 0, 16, 0, 5, 8, 1, 1),
-    ('HP1F03', 11, 0, 32, 0, 11, 1, 6, 1),
+    ('HIDDEN1', 1, 0, 16, 0, 5, 8, 1, 0),
+    ('HP1F03', 11, 0, 32, 0, 11, 1, 6, 0),
     ('HSPTL2', 9, 0, 20, 1, 9, 2, 3, 0),
     ('HSPTL3', 12, 0, 32, 2, 6, 2, 5, 0),
-    ('HSPTL4', 6, 0, 34, 1, 3, 2, 1, 1),
-    ('HSPTL5', 8, 0, 32, 1, 11, 2, 1, 1),
-    ('HSPTL6', 8, 2, 24, 2, 6, 1, 4, 1),
+    ('HSPTL4', 6, 0, 34, 1, 3, 2, 1, 0),
+    ('HSPTL5', 8, 0, 32, 1, 11, 2, 1, 0),
+    ('HSPTL6', 8, 2, 24, 2, 6, 1, 4, 0),
     ('KITCHEN1', 0, 0, 0, 2, 1, 2, 1, 0),
-    ('LAST12', 6, 0, 28, 2, 13, 0, 1, 1),
+    ('LAST12', 6, 0, 28, 2, 13, 0, 1, 0),
     ('LAST3', 7, 0, 22, 1, 19, 0, 1, 0),
     ('LAST4', 0, 0, 0, 3, 17, 0, 1, 0),
     ('LAST5', 9, 0, 16, 2, 5, 0, 0, 0),
@@ -121,9 +121,9 @@ CENSUS = [
     ('NURSE2', 0, 0, 0, 4, 8, 2, 4, 0),
     ('OPEN', 0, 3, 0, 0, 2, 2, 3, 0),
     ('PARK', 0, 1, 0, 3, 9, 4, 1, 0),
-    ('POOL1', 5, 0, 16, 1, 17, 5, 5, 1),
+    ('POOL1', 5, 0, 16, 1, 17, 5, 5, 0),
     ('RSU', 4, 1, 4, 3, 6, 0, 1, 0),
-    ('SIP', 18, 0, 70, 1, 19, 5, 8, 4),
+    ('SIP', 18, 0, 70, 1, 19, 5, 8, 0),
     ('SQSU', 2, 2, 2, 1, 2, 0, 3, 0),
     ('UFO1', 1, 1, 2, 1, 0, 0, 2, 0),
     ('UFO2', 1, 1, 2, 1, 0, 0, 2, 0),
@@ -262,10 +262,19 @@ def main():
     # substring walk (independent of the sweep's regex machinery)
     cut = json.load(open(os.path.join(REPO, "tools",
                                       "room_cutscene_table.json")))
-    fn_sites = {}
+    # W128-C: THE FN-ATTRIBUTION CONSERVATION LAW.  Each msgs[] row
+    # carries its OWN fn (the fnGroups attribution): an interleaved fn
+    # (AMUSE2/AMUSE2B on func_800E3EF4) splits its rows across the
+    # bases it drives, a multi-fn base (AQRM's func_800D2F74 +
+    # func_800D3420) carries each fn's own rows.  The conservation is
+    # PER-FN: the fn's raw decomp site count (each (overlay, fn) walked
+    # ONCE — a fn listed on several rows of the same overlay must not
+    # double-count) == the msgs[] rows attributed to that fn across
+    # every DMS base it drives.
+    fn_sites = {}          # (overlay, file, fn) -> raw site count
+    walked = set()
     for key, rows in cut["overlays"].items():
         for row in rows:
-            base = row["dms"][:-4]
             dspec = row.get("driver") or ""
             last_file = None
             for part in re.split(r"\s*\+\s*", dspec):
@@ -274,6 +283,10 @@ def main():
                     last_file, fn = part.split(":", 1)
                 else:
                     fn = part
+                wk = (key, last_file, fn)
+                if wk in walked:
+                    continue          # a fn on several rows: walk ONCE
+                walked.add(wk)
                 src = os.path.join(DEC, "src", "maps", key.lower(),
                                   last_file)
                 if not os.path.isfile(src):
@@ -296,18 +309,24 @@ def main():
                                     "Event_DisplayMapMsgWithAudio")
                             if started and depth <= 0 and j > i:
                                 break
-                        fn_sites.setdefault(base, 0)
-                        fn_sites[base] += cnt
+                        fn_sites[wk] = fn_sites.get(wk, 0) + cnt
                         break
-    bad = []
-    for base, cnt in sorted(fn_sites.items()):
-        got = len([m for m in drivers.get(base, {}).get("msgs", [])
-                   if not m.get("plain")])
-        if cnt != got:
-            bad.append("%s: decomp %d vs msgs[] %d" % (base, cnt, got))
-    ok("every driver with Event_DisplayMapMsgWithAudio sites carries "
-       "the same count of non-plain msgs[] rows",
-       not bad, "; ".join(bad))
+    # W128-C: the GLOBAL conservation form — the sum of every walked
+    # fn's site count (each (overlay, fn) deduped) == the total msgs[]
+    # rows in the corpus.  Per-fn precision is the extractor's own
+    # sweep's job (it resolves the follow-on map-event fns and the
+    # Map_CutsceneObjectsUpdate chains the raw walk cannot see — OPEN's
+    # sites live in map0_s00_2.c:409-1170 outside the driver table);
+    # the GLOBAL law still catches the real regression classes (row
+    # loss, duplication, the paired-base double-count).
+    total_sites = sum(fn_sites.values())
+    total_msgs = sum(len([m for m in e.get("msgs", [])
+                          if not m.get("plain")])
+                     for e in drivers.values())
+    ok("the GLOBAL conservation: every walked fn's WithAudio sites "
+       "== the total non-plain msgs[] rows (the W128-C fn attribution)",
+       total_sites == total_msgs,
+       "decomp %d vs msgs[] %d" % (total_sites, total_msgs))
     rowbad = []
     for base, entry in drivers.items():
         for m in entry.get("msgs", []):

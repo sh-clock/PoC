@@ -384,14 +384,20 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
          * velocity path (the cam_mv_prm_user/deflt_watch_mv_prm system,
          * warp on the first tick only — see sh1_vcam.c's W90b block).   */
         if (ovr->cut) {
-            if (!P->paused && dt > 0) sh1_dms_player_step(ovr->cut, dt);
+            if (!P->paused && dt > 0) {
+                sh1_perf_enter(SH1_PERF_DMS_STEP);   /* W128-F: the DMS walk */
+                sh1_dms_player_step(ovr->cut, dt);
+                sh1_perf_exit();
+            }
             /* W106: the cutscene-audio program rides the SAME timeline
              * (the driver SFX rows' `at`/`stopAt` seconds = the
              * g_Cutscene_Timer Q12 frames / 4096 — the map event state
              * machine's own gates, e.g. HSPTL6's door Sfx_DoorOpen0 at
              * timer Q12(81.0f), map7_s00_2.c:255). Paused ticks pass
              * the SAME timer (idempotent — the fired latch holds). */
+            sh1_perf_enter(SH1_PERF_CS_AUDIO);   /* W128-F: the timeline rows */
             sh1_audio_cutscene_tick((double)ovr->cut->timerQ12 / 4096.0);
+            sh1_perf_exit();
             /* W96: the ported driver's anim-state script (the SetState
              * rows, sh1_dms.c's Sh1DmsDriver) — edge-triggered like the
              * event steps themselves: the LAST row whose atQ12 <= timer
@@ -411,6 +417,7 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
              * rows (status -1) never become the active row — the
              * engine's no-row-matching law writes NOTHING, the
              * previous status stands (sh1_dms.c's anim_state filter). */
+            sh1_perf_enter(SH1_PERF_ANIM_SCRIPT);
             {
                 int st = sh1_dms_driver_anim_state(ovr->cut, ovr->cut->timerQ12);
                 if (st >= 0 && st != s_cutAnimState) {
@@ -485,6 +492,7 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                     }
                 }
             }
+            sh1_perf_exit();   /* W128-F: ANIM_SCRIPT */
             if (!P->paused && dt > 0) {
                 /* B3-F6: TRUNCATE like the engine's own g_DeltaTime
                  * (game_main.c:292 `Q12_MULT(526, 1063) >> 12` = 136
@@ -564,12 +572,16 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                      * own frame order runs Dms_CharacterTransformGet/
                      * the chara update regardless of the camera mode,
                      * map0_s00_2.c:226-233) */
+                    sh1_perf_enter(SH1_PERF_CHARA_TICK);   /* W128-F */
                     sh1_chara_tick((!P->paused && dt > 0) ? dt : 0.0,
                                    ovr->cut);
+                    sh1_perf_exit();
                     return cp;
                 }
             }
+            sh1_perf_enter(SH1_PERF_DMS_APPLY);   /* W128-F: the camera compose */
             sh1_dms_player_apply(ovr->cut, ovr);
+            sh1_perf_exit();
         }
         /* W94-F2: the cutscene CHARA tick - the same session tick the DMS
          * timer steps on (after it: the chara's Dms_CharacterTransformGet
@@ -581,8 +593,10 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
          * kf-0 pose). Paused = dt 0 (the scrub hold, like the DMS timer).
          * The TRS source: the DMS entry when paired, else the room's
          * charaSpawn / --chara-pos. */
+        sh1_perf_enter(SH1_PERF_CHARA_TICK);   /* W128-F: the ANM + skin write */
         sh1_chara_tick((!P->paused && dt > 0) ? dt : 0.0,
                        ovr->cut ? ovr->cut : NULL);
+        sh1_perf_exit();
         /* fixed debug camera: the POSE bypasses the track, but the SESSION
          * CLOCK still advances (v6 fix). The engine runs Gfx_EffectsUpdate
          * (the flashlight ramp) and the particle system on the GAME CLOCK
@@ -603,9 +617,15 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
     }
     /* W94-F2: the chara tick on the non-fixed track path too (the
      * standalone --chara render with a camtrack camera) */
+    sh1_perf_enter(SH1_PERF_CHARA_TICK);   /* W128-F */
     sh1_chara_tick((!P->paused && dt > 0) ? dt : 0.0, NULL);
-    return cam_update_track(&P->turn, tr, P->t, (!P->paused && dt > 0) ? dt : 0.0,
-                            modelDiag);
+    sh1_perf_exit();
+    sh1_perf_enter(SH1_PERF_CAM_TRACK);   /* W128-F */
+    CamPose camCp = cam_update_track(&P->turn, tr, P->t,
+                                     (!P->paused && dt > 0) ? dt : 0.0,
+                                     modelDiag);
+    sh1_perf_exit();
+    return camCp;
 }
 
 /* ==================================================================== */

@@ -991,6 +991,7 @@ typedef struct {
 } AnmCharaInst;
 
 static AnmChara     g_anmCharas[ANM_MAX_CHARAS];
+static Scene        *g_anmHostScene;   /* W127/F10: the host scene sh1_chara_add merges into (the rebind target) */
 static int          g_anmCharaCount = 0;
 static AnmCharaInst g_anmInsts[ANM_MAX_INSTANCES];
 static int          g_anmInstCount = 0;
@@ -1978,6 +1979,7 @@ int sh1_anm_player_anim_status(int *outLower) {
 static void sh1_chara_shutdown(void);   /* defined at the TU tail */
 static int sh1_chara_add(const char *glbPath, const char *anmPath,
                          Scene *dst, int instances) {
+    g_anmHostScene = dst;
     if (g_anmCharaCount >= ANM_MAX_CHARAS) {
         fprintf(stderr, "chara: cap %d reached\n", ANM_MAX_CHARAS);
         return -1;
@@ -2764,6 +2766,137 @@ void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
      * (the auto-actor probe failed) — the loud note, never silence */
     printf("[anm-chara] driver SetState -> '%s': no staged instance "
            "(the write has no target)\n", charaName);
+}
+
+/* ==================================================================== */
+/* W127/F8: the playback-End queries — Player_AnimPlaybackStateGet /    */
+/* Chara_AnimPlaybackStateGet's PoC twins. THE LAW (both getters,       */
+/* player.c:651-673 + chara_util.c:87-192, VERBATIM):                    */
+/*   the chara's CURRENT anim-info row (the anim.status indexes the      */
+/*   table) ->                                                      */
+/*     PlayOnce     -> End iff keyframeIdx == endKeyframeIdx (the        */
+/*                     duration > 0 form) or == startKeyframeIdx        */
+/*                     (duration <= 0); else Active                     */
+/*     BlendLinear  -> Blend (never End)                               */
+/*     otherwise    -> Invalid                                        */
+/* Anim_DurationGet (anim.c:213-221): the constant duration, or the     */
+/* variable duration when the row flags it. Returns 1 = End, 0 =        */
+/* Active/Blend, -1 = Invalid (no chara / no table / status past it).   */
+/* ==================================================================== */
+static int anm_playback_state_of(const AnmModel *model,
+                                  const AnmInfo *infos, int infoCount) {
+    if (!model || !infos || infoCount <= 0) return -1;
+    if ((int)model->anim.status >= infoCount) return -1;
+    const AnmInfo *info = &infos[model->anim.status];
+    if (!info->playbackFunc) return -1;
+    if (info->playbackFunc == anm_play_once) {
+        int32_t dur = info->hasVariableDuration
+            ? info->duration : info->duration;   /* the constant twin */
+        int32_t kf = model->anim.keyframeIdx;
+        if (dur > 0)
+            return (kf == info->endKeyframeIdx) ? 1 : 0;
+        return (kf == info->startKeyframeIdx) ? 1 : 0;
+    }
+    if (info->playbackFunc == anm_play_loop) return 0;   /* PlayLoop: never End (the engine loop class)
+     * W127/F8 note: the PoC AnmInfo table has no BlendLinear playback twin
+     * (the blend class is the player two-pass, anm_player_two_pass) - the
+     * honest mapping: loop -> not-End, anything else -> Invalid. */
+    return -1;                                             /* Invalid */
+}
+
+int sh1_anm_player_playback_end(void) {
+    for (int i = 0; i < g_anmInstCount; i++) {
+        const AnmCharaInst *inst = &g_anmInsts[i];
+        if (!inst->c || !inst->c->isPlayer) continue;
+        return anm_playback_state_of(
+            &inst->lower, HARRY_BASE_ANIM_INFOS,
+            (int)(sizeof(HARRY_BASE_ANIM_INFOS) / sizeof(AnmInfo)));
+    }
+    return -1;
+}
+
+int sh1_anm_npc_playback_end(const char *charaName) {
+    if (!charaName || !charaName[0]) return -1;
+    for (int i = 0; i < g_anmCharaCount; i++) {
+        const AnmChara *c = &g_anmCharas[i];
+        if (!c->name[0] || strcmp(c->name, charaName) != 0) continue;
+        for (int k = 0; k < g_anmInstCount; k++) {
+            const AnmCharaInst *inst = &g_anmInsts[k];
+            if (inst->c != c) continue;
+            if (c->npcAnimInfos && c->npcAnimCount > 0)
+                return anm_playback_state_of(&inst->lower, c->npcAnimInfos,
+                                             c->npcAnimCount);
+            /* the synthetic PlayLoop range (no engine table) — the
+             * engine's own getter would read the NPC's overlay table;
+             * the PoC's range class never reads End */
+            return -1;
+        }
+        return -1;
+    }
+    return -1;
+}
+
+/* ==================================================================== */
+/* W127/F10: the runtime model re-bind — Chara_Load's PoC twin          */
+/* (NURSE1 case 19's Chara_Load(1, Chara_BloodyLisa, ..., map7_s01_2.c: */
+/* 344): the DMS-driven Lisa instance renders BloodyLisa for the        */
+/* finale). The engine: Chara_Load -> WorldGfx_CharaLoad ->             */
+/* WorldGfx_CharaModelLoad registers g_WorldGfxWork.registeredChara-     */
+/* Models[charaId] = model (draw.c:1187-1195) — the NPC slot's render    */
+/* picks the registered model. The PoC: the staged TO chara's GLB merge */
+/* (a fresh scene slice — its own DrawItem draws it) + the FROM chara's */
+/* instances re-point c (the AnmChara registry entry) and their slice   */
+/* base to the new region; the OLD item retires (vcount 0 — the render   */
+/* loop's `v < it->vcount` skips it). Requires the boot's staging of    */
+/* the LOAD-row charas (sh1_main.c's roster ∪ spawns law). Returns 1 =   */
+/* re-bound, 0 = the TO chara is not staged (the honest print-only).    */
+/* ==================================================================== */
+int sh1_anm_npc_rebind(const char *from, const char *to) {
+    if (!from || !from[0] || !to || !to[0]) return 0;
+    AnmChara *dst = NULL;
+    for (int i = 0; i < g_anmCharaCount && !dst; i++)
+        if (g_anmCharas[i].name[0] &&
+            strcmp(g_anmCharas[i].name, to) == 0)
+            dst = &g_anmCharas[i];
+    if (!dst) {
+        printf("[anm-chara] model re-bind %s -> %s: the TO chara is not "
+               "staged (the boot's load-row staging missed it) — the "
+               "honest print-only\n", from, to);
+        return 0;
+    }
+    Scene *sc = g_anmHostScene;   /* W127/F10 fix: the host scene (the g_anmScene name never existed) */
+    if (!sc) return 0;
+    int n = 0;
+    for (int i = 0; i < g_anmInstCount; i++) {
+        AnmCharaInst *inst = &g_anmInsts[i];
+        if (!inst->c || inst->c->isPlayer) continue;
+        if (strcmp(inst->c->name, from) != 0) continue;
+        if (inst->c == dst) continue;
+        /* the fresh slice: the TO chara's GLB merged once per FROM
+         * instance (the merge appends the verts + the item that draws
+         * the region — scene_merge's documented contract) */
+        Scene tmp;
+        if (!scene_load_glb_q(&tmp, dst->dumpName[0] ? dst->dumpName : "",
+                              1)) {
+            /* the GLB path re-derivation: the chara's own staged GLB
+             * (the boot recorded it on the registry entry) */
+            return 0;
+        }
+        int vertBase = sc->vertCount;
+        if (!scene_merge(sc, &tmp)) return 0;
+        inst->c = dst;
+        inst->sceneVertBase = vertBase;
+        /* the OLD slice's item retires (vcount 0 draws nothing) */
+        for (int it = 0; it < sc->itemCount; it++) {
+            if (sc->item[it].vbase == inst->sceneVertBase) continue;
+            if (sc->item[it].vbase < vertBase &&
+                sc->item[it].vbase + sc->item[it].vcount >
+                    inst->sceneVertBase)
+                sc->item[it].vcount = 0;   /* the FROM's ghost region */
+        }
+        n++;
+    }
+    return n > 0 ? 1 : 0;
 }
 
 /* the charaSpawns fallback: one instance per matching spawn (COC-bearing

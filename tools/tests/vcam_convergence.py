@@ -310,27 +310,32 @@ def main():
             far = (far_dec_x, 0.8, -far_dec_z)
             # W116: the LIM_UP far-view clamp (vc_main.c:1817-1833
             # vcAdjustWatchYLimitHighWhenFarView; the port sh1_vcam.c:
-            # 1883-1892): a VC_RD_LIM_UP_FAR_VIEW_F road LOWERS the
+            # 1890-1898): a VC_RD_LIM_UP_FAR_VIEW_F road LOWERS the
             # far-watch y once the camera angle exceeds the screen max
-            # angle. The engine's settled output on THRF9FD z11 is
-            # y = camY - dist*tan(cam_ang_x) (verified: 2.1016 -
-            # 12.46*tan(13.96deg) = -0.9975 vs the engine's -0.9978) —
-            # the expectation must apply the same effective clamp.
+            # angle. W128-E: the law is DECOMP Y-DOWN (the engine's
+            # cam_pos->vy is the Y-DOWN value — NEGATED in the GLB frame
+            # the report prints; the old transcription added +5 to the
+            # GLB y and clamped cam_glb_y - fd*tan(max), flipping the
+            # law's frame — DRU0100 z5 expected 1.56 where the engine
+            # settles 0.01). The GLB transcription of
+            #     max_cam_ang_x = ratan2(cam_dec_y + 5, 13) - ratan2(112, 224)
+            #     cam_ang_x     = ratan2(cam_dec_y - far_dec_y, fd)
+            #     if (cam_ang_x > max_cam_ang_x) far_dec_y = cam_dec_y - fd*tan(max)
+            # with cam_dec_y = -cam_glb_y and far_dec_y = -far_glb_y:
             if 'VC_RD_LIM_UP_FAR_VIEW_F' in (road.get('flags') or ''):
                 cam = rep['cam']
                 fd = math.hypot(far[0] - cam[0], far[2] - cam[2])
-                max_ang = (math.atan2(cam[1] + 5.0, 13.0)
+                max_ang = (math.atan2(-cam[1] + 5.0, 13.0)
                            - math.atan2(224 / 2.0, 224))
-                cam_ang = math.atan2(-far[1] + cam[1], fd)
+                cam_ang = math.atan2(far[1] - cam[1], fd)
                 if cam_ang > max_ang:
                     # W119 (the T17 triage): the settled far-watch y
-                    # derives from the clamp law itself — watch_y =
-                    # cam_y - fd*tan(max_ang) — instead of the old
-                    # THRF9FD-z11-tuned -1.0 hardcode (the engine's
-                    # -0.9978 there is this formula's value within the
-                    # fixed-point lattice; any other LIM_UP road gets
-                    # its own true aim).
-                    far = (far[0], cam[1] - fd * math.tan(max_ang), far[2])
+                    # derives from the clamp law itself (THRF9FD z11:
+                    # 2.1016 + 12.46*tan(-14.0 deg) = -0.994 vs the
+                    # engine's -0.9978 — the Q4 lattice; DRU0100 z5:
+                    # 1.5625 + 7.457*tan(-11.73 deg) = 0.016 vs the
+                    # engine's 0.0117) — not any room-tuned hardcode.
+                    far = (far[0], cam[1] + fd * math.tan(max_ang), far[2])
             d = dist3(rep['watch'], far)
             check(f'far-watch {name[:-4]} zone {ent["zone"]} '
                   f'(use_dist {use_dist})',

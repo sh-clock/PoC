@@ -660,6 +660,61 @@ def _adj_tgt_y(road, tgt_y, d_raw, top_y):
     return lo if tgt_y < lo else (hi if tgt_y > hi else tgt_y)
 
 
+def _lim_up_watch(road, cam_mv, cam, watch):
+    """W128-E (the W126 pending re-emission): vcAdjustWatchYLimitHigh
+    WhenFarView (vc_main.c:1817-1833, 0x800835E0) — the LIM_UP far-view
+    watch-y clamp, gated by its call site (vc_main.c:348-352):
+
+        if ((vcWork.cur_near_road.road_p->flags & VC_RD_LIM_UP_FAR_VIEW_F) &&
+            (vcWork.cur_near_road.road_p->cam_mv_type == VC_MV_CHASE ||
+             cur_cam_mv_type == VC_MV_SELF_VIEW))
+        {
+            vcAdjustWatchYLimitHighWhenFarView(&vcWork.watch_tgt_pos,
+                                              &vcWork.cam_pos,
+                                              vcWork.geom_screen_dist);
+        }
+
+    (cur_cam_mv_type == the road's own cam_mv_type at normal play — the
+    extraViewMode config path, vc_main.c:447-465, is OFF by default — so
+    the model gate is cam_mv in (VC_MV_CHASE, VC_MV_SELF_VIEW); a SETTLE
+    road carrying the flag is NOT clamped, exactly the engine's gate.)
+
+    ORDER (verbatim): the engine clamps watch_tgt_pos.vy AFTER
+    vcAutoRenewalWatchTgtPosAndAngZ (the circle watch + the far blend) and
+    BEFORE vcRenewalCamMatAng — vcMakeOfsCamTgtAng's base aim and
+    vcAdjCamOfsAngByCharaInScreen's in-screen bias (vc_main.c:2611-2617)
+    both derive from the CLAMPED watch — so the clamp runs here BEFORE
+    the model's own bias re-expression. The law, decomp Y-DOWN frame (the
+    Q12 domain as floats — the model's settled form):
+
+        max_cam_ang_x = ratan2(cam_y + 5.0, 13.0) - ratan2(112.0, 224.0)
+        dist          = vwRet3DLength(watch_x - cam_x, 0, watch_z - cam_z)
+        cam_ang_x     = ratan2(cam_y - watch_y, dist)
+        if (cam_ang_x > max_cam_ang_x)
+            watch_y   = cam_y - dist * tan(max_cam_ang_x)   (ofs_y =
+                          Q4(dist*sin(max)/cos(max)) — the engine's 1/16 m
+                          Q4 lattice; the float model lands inside it)
+
+    with gsScreenHeight/2 = 112 and sy = geom_screen_dist =
+    SCREEN_GEOM_DIST = gsScreenHeight = 224 on the NTSC progressive
+    320x224 raster (the module's own fov law, above; screen/data.h:46-49
+    + draw.c:35) — the ~-14 deg camera-pitch ceiling for a 2.1 m camera.
+    Reference measurement (the W126 record): THRF9FD zone 11's far watch
+    settles at this formula's y = -0.994 vs the engine's -0.9978 (the Q4
+    lattice), e.g. the vcam_convergence far-watch phase (vcam_convergence
+    .py:311-333) already derives its expectation from the same law."""
+    if "VC_RD_LIM_UP_FAR_VIEW_F" not in (road.get("flags") or ""):
+        return watch
+    if cam_mv not in ("VC_MV_CHASE", "VC_MV_SELF_VIEW"):
+        return watch
+    max_cam_ang_x = math.atan2(cam[1] + 5.0, 13.0) - math.atan2(112.0, 224.0)
+    dist = math.hypot(watch[0] - cam[0], watch[2] - cam[2])
+    cam_ang_x = math.atan2(cam[1] - watch[1], dist)
+    if cam_ang_x > max_cam_ang_x:
+        return (watch[0], cam[1] - dist * math.tan(max_cam_ang_x), watch[2])
+    return watch
+
+
 def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
                    enemy_near=False, head_h=1.75, side=+1):
     """The settled (converged) game camera for Harry at a spot.
@@ -950,6 +1005,10 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         watch = (hx + use_dist * math.sin(_rad(eye_yaw)),
                  hy - 0.8,
                  hz + use_dist * math.cos(_rad(eye_yaw)))
+        # W128-E: the LIM_UP far-view clamp (the engine gate's second
+        # clause — cur_cam_mv_type == VC_MV_SELF_VIEW passes it even
+        # though the road's own cam_mv_type is not CHASE, vc_main.c:348-352).
+        watch = _lim_up_watch(road, cam_mv, cam, watch)
 
     else:
         # CHASE family circle logic (vc_main.c:1441-1487 + 1788-1805)
@@ -963,6 +1022,12 @@ def settled_camera(entries, pos_glb, face_glb_xz=None, eye_yaw_dec=None,
         wz = (tdist * math.cos(_rad(cam2chr)) + r * math.cos(_rad(eye_yaw)) + hz)
         watch_y = bottom_y + road["ofs_watch_hy"]
         watch = (wx, watch_y, wz)
+        # W128-E: the LIM_UP far-view clamp — BEFORE the in-screen bias
+        # (the engine clamps watch_tgt_pos, then the aim angles derive
+        # from the clamped point; the bias re-expression below consumes
+        # the clamped watch exactly as vcAdjCamOfsAngByCharaInScreen
+        # consumes the post-clamp base aim, vc_main.c:2611-2617).
+        watch = _lim_up_watch(road, cam_mv, cam, watch)
         # W75 (audit F1): the character-in-screen aim bias for the
         # CHASE/SETTLE family (VC_VISIBLE_CHARA_F is set for exactly these
         # two cam_mv_types, vc_main.c:733-743). The biased aim is

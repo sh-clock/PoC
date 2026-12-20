@@ -16,7 +16,7 @@ SRC = src/fog_poc.c
 # sources — the stub itself never changes, so without them as prerequisites
 # NO component edit ever triggered a rebuild: make silently served a stale
 # binary. Same bug class as V41 E-7 below, reintroduced by the split.)
-COMPONENTS = src/sh1_platform.c src/sh1_json.c src/sh1_inflate.c \
+COMPONENTS = src/sh1_platform.c src/sh1_perf.c src/sh1_json.c src/sh1_inflate.c \
     src/sh1_math.c src/sh1_scene.c src/sh1_sh1x_ot.c src/sh1_camdat.c \
     src/sh1_camera.c src/sh1_fog.c src/sh1_env.c src/sh1_gte.c src/sh1_billboard.c \
     src/sh1_snow.c src/sh1_rain.c src/sh1_dms.c src/sh1_fire.c src/sh1_glass.c src/sh1_acid.c src/sh1_smoke.c src/sh1_drool.c src/sh1_raster.c src/sh1_lens_flare.c \
@@ -50,7 +50,7 @@ $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/flare_tim_data.h src/dr_wave_data.h src/water_tim_data.h \
     src/tv_tim_data.h src/fire_tim_data.h src/glass_tim_data.h src/sh_sine_table.h src/sh_font8.h \
     src/acid_tim_data.h src/smoke_tim_data.h src/bld_ripple_data.h src/drool_tim_data.h \
-    src/sh1_gte.h src/sh1_vcam.h src/sh1_glyph.h \
+    src/sh1_gte.h src/sh1_vcam.h src/sh1_glyph.h src/sh1_perf.h \
     src/sh1_anm_map_infos.h src/sh1_anm_npc_infos.h \
     src/sh1_npc_state_map.h src/sh1_dms_dr_tab.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)

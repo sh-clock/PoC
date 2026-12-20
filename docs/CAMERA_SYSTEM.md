@@ -48,7 +48,15 @@ The camera is computed live from Harry's position each tick
 :1418, the FIX_ANG branch aims along `dir(fix_ang)` — `Q12(0.25)` into
 `vwAngleToVector`, then `Q8_TO_Q12` ×16 in the caller = a 4 m offset along
 the same ray, vc_main.c:1436-1440; the CHASE branch uses the circle logic
-+ ofs_watch_hy) → the lens flare
++ ofs_watch_hy) → **the LIM_UP far-view clamp** (W128-E: on
+`VC_RD_LIM_UP_FAR_VIEW_F` roads whose `cam_mv_type` is `VC_MV_CHASE` (or
+the effective type is `VC_MV_SELF_VIEW`), `vcAdjustWatchYLimitHighWhenFarView`
+vc_main.c:348-352 + :1817-1833 caps the aim at
+`ratan2(cam_y+5, 13) − ratan2(112, 224)` ≈ 14° below horizontal — the
+watch y is pulled to `cam_y − dist·tan(max)`; `camera_roads.py
+_lim_up_watch` is the verbatim port, applied to the pre-bias circle watch
+exactly where the engine places it between
+`vcAutoRenewalWatchTgtPosAndAngZ` and `vcRenewalCamMatAng`) → the lens flare
 (`Vc_LensFlareTypeGet` reads the zone's field).
 
 `camera_roads.py` ports the settled (converged) state of exactly this

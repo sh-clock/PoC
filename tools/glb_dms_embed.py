@@ -141,7 +141,20 @@ SEM_LAW = ("the W122 driver-semantics data (tools/gen_driver_semantics."
             "shot at that step, not a message-gated audioCmds walk). "
             "steps: the driver case number; -1 = the default clause; -2 = "
             "before the switch. The plain Event_DisplayMapMsg sites (no "
-            "audio) ride as msgs[] rows with audioCmds: [] + plain: true.")
+            "audio) ride as msgs[] rows with audioCmds: [] + plain: true. "
+            "W127: fnGroups[] = the content-deduped driver-fn groups "
+            "(the sequential sub-drivers AQRM/LAST5/PARK; twin overlays "
+            "collapse) — every row carries fnGroup, the walk keys "
+            "(fnGroup, step). msgs[].audioAdjacent = the u16s past the "
+            "array end (the engine's u8-cursor read-past window, "
+            "events_util.c:577-578). dmsReads[] = the drivers' own "
+            "Dms_CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") "
+            "slot attributions (chara.h:39 + spawn.c:79-101 — the slot "
+            "timeline, NOT the DMS roster order); charaClears[] = the "
+            "ModelCharaIdClear slot frees. awaitAnims[] = the "
+            "PlayToEnd/AwaitAnimEnd gates (events_util.c:110-133). "
+            "timerSets[] = the direct g_Cutscene_Timer = Q12(x) writes. "
+            "stepInc/stepReset/crossfades carry the per-row fnGroup.")
 
 # OPEN's driver rows: the compiled Sh1DmsDriver literals (sh1_dms.c
 # s_openDriver — the table form). The rates are the same rows tools/
@@ -393,6 +406,15 @@ def semantics_fields(name, sem):
             "cite": m["cite"],
             "fn": m["fn"],
             "overlay": m["overlay"],
+            # W127/F3: the row's driver-fn group (the sequential
+            # sub-drivers AQRM/LAST5/PARK — the walk keys (fnGroup,
+            # step), never a flat step space)
+            "fnGroup": m.get("fnGroup", 0),
+            # W127/F9: the READ-PAST TAIL — the u16s past the array's
+            # end in the overlay .data (the engine's u8 audioIdx cursor
+            # keeps reading: NURSE1's 13th page-finish fires 4665 =
+            # D_800E1500's first entry — the adjacent array)
+            "audioAdjacent": list(m.get("audioAdjacent") or []),
         }
         if m.get("audioIdxVar"):
             row["audioIdxVar"] = m["audioIdxVar"]
@@ -409,25 +431,35 @@ def semantics_fields(name, sem):
             row["text"] = text
         # W122-A4: the FULL page list — the message's consecutive
         # strings until the ~E page (map_msg.c's g_MapMsg_CurrentIdx++
-        # walk; ONE audioCmd fires per page Finish — the monologue law)
+        # walk; ONE audioCmd fires per page Finish — the monologue law).
+        # W127/F4: the engine's chain is UNBOUNDED (map_msg.c:229-283) —
+        # the extractor's 64-page honest bound (was 8; 17 rows were
+        # truncated).
         pages = m.get("pages") or []
         if pages:
             row["pages"] = list(pages)
-            if pages and "~E" not in pages[-1] and len(pages) >= 8:
+            if pages and "~E" not in pages[-1] and len(pages) >= 64:
                 row["pagesTruncated"] = True
         msgs.append(row)
     fields = {
+        # W127/F3: THE FN GROUPS — the ordered content-deduped driver-fn
+        # list (the sequential sub-drivers walk fn1's graph then hand off
+        # to fn2's step 0; the twin overlays collapse to one group).
+        "fnGroups": [{"fn": g["fn"], "overlay": g["overlay"]}
+                     for g in entry.get("fnGroups", [])],
         "msgs": msgs,
         "charaStates": [{"step": c["step"], "target": c["target"],
                          "state": c["state"], "cite": c["cite"],
-                         "fn": c["fn"], "overlay": c["overlay"]}
+                         "fn": c["fn"], "overlay": c["overlay"],
+                         "fnGroup": c.get("fnGroup", 0)}
                         for c in entry.get("charaStates", [])],
         "spawns": [dict(s) for s in entry.get("spawns", [])],
         "waits": [{"step": w["step"], "seconds": w["seconds"],
                    "secondsF": w.get("secondsF"),
                    "incSubStep": w.get("incSubStep"),
                    "raw": w.get("raw"), "cite": w["cite"],
-                   "fn": w["fn"], "overlay": w["overlay"]}
+                   "fn": w["fn"], "overlay": w["overlay"],
+                   "fnGroup": w.get("fnGroup", 0)}
                   for w in entry.get("waits", [])],
         "sfxCalls": [dict(s) for s in entry.get("sfxCalls", [])],
         # W122-A4: the player-walk gate fields — the timer rows with the
@@ -438,9 +470,16 @@ def semantics_fields(name, sem):
                          "clampToEnd": t.get("clampToEnd"),
                          "autoAdvance": t.get("autoAdvance"),
                          "cite": t["cite"], "fn": t["fn"],
-                         "overlay": t["overlay"]}
+                         "overlay": t["overlay"],
+                         "fnGroup": t.get("fnGroup", 0)}
                         for t in entry.get("timerSteps", [])],
-        "stepInc": [s["step"] for s in entry.get("stepInc", [])],
+        # W127/F3: the flat step lists carry the fn group per row (the
+        # walk keys (fnGroup, step)); the legacy INT form stays as the
+        # backward-compat twin (a pre-W127 embed reads the same)
+        "stepInc": [{"step": s["step"],
+                     "fnGroup": s.get("fnGroup", 0),
+                     "gated": s.get("gated", False)}
+                    for s in entry.get("stepInc", [])],
         "fades": [{"step": f["step"], "cmd": f.get("cmd"),
                    "fadeOut": f.get("fadeOut"),
                    "fadeType": f.get("fadeType"),
@@ -448,10 +487,68 @@ def semantics_fields(name, sem):
                    "fadeTimestepF": f.get("fadeTimestepF"),
                    "incSubStep": f.get("incSubStep"),
                    "cite": f["cite"], "fn": f["fn"],
-                   "overlay": f["overlay"]}
+                   "overlay": f["overlay"],
+                   "fnGroup": f.get("fnGroup", 0)}
                   for f in entry.get("fades", [])],
-        "crossfades": [c["step"] for c in entry.get("crossfades", [])],
-        "stepReset": [s["step"] for s in entry.get("stepReset", [])],
+        "crossfades": [{"step": c["step"],
+                        "fnGroup": c.get("fnGroup", 0)}
+                       for c in entry.get("crossfades", [])],
+        "stepReset": [{"step": s["step"],
+                       "fnGroup": s.get("fnGroup", 0)}
+                      for s in entry.get("stepReset", [])],
+        # W127: THE JUMP LAW — every SysWork_StateStepSet(0,N) MAIN-step
+        # re-point, `cond`-classed (unconditional/pad-skip/savegame/audio/
+        # timer/counter) + the verbatim guard; target -1/NO_VALUE = the
+        # END. And the AUDIO-STREAMING GATES (class none = the step
+        # advances when no XA line streams; playing = advances when one
+        # does). The walk consults both; the gated stepInc markers carry
+        # `gated` so the gate owns the advance.
+        "stepSet": [{"step": s["step"], "target": s.get("target"),
+                     "cond": s.get("cond"), "guard": s.get("guard"),
+                     "targetRaw": s.get("targetRaw"),
+                     "cite": s["cite"], "fn": s["fn"],
+                     "overlay": s["overlay"],
+                     "fnGroup": s.get("fnGroup", 0)}
+                    for s in entry.get("stepSet", [])],
+        "audioGates": [{"step": g["step"], "class": g.get("class"),
+                        "cmp": g.get("cmp"), "state": g.get("state"),
+                        "cite": g["cite"], "fn": g["fn"],
+                        "overlay": g["overlay"],
+                        "fnGroup": g.get("fnGroup", 0)}
+                       for g in entry.get("audioGates", [])],
+        # W127/F5: THE NPC-SLOT ATTRIBUTION — the drivers' own
+        # Dms_CharacterTransformGet(&NPC_CHARA(n), ..., "NAME") reads
+        # (the engine's own statement of which chara each slot carries)
+        # + the Chara_ModelCharaIdClear slot frees (the spawn timeline).
+        "dmsReads": [{"step": r["step"], "npc": r["npc"],
+                      "name": r["name"], "cite": r["cite"],
+                      "fn": r["fn"], "overlay": r["overlay"],
+                      "fnGroup": r.get("fnGroup", 0)}
+                     for r in entry.get("dmsReads", [])],
+        "charaClears": [{"step": r["step"], "npc": r["npc"],
+                         "cite": r["cite"], "fn": r["fn"],
+                         "overlay": r["overlay"],
+                         "fnGroup": r.get("fnGroup", 0)}
+                        for r in entry.get("charaClears", [])],
+        # W127/F8: THE AWAIT-ANIM GATES — Event_CharaAnimPlayToEnd /
+        # CharaAnimCmd_AwaitAnimEnd (the step holds until the chara's
+        # playback reaches End, events_util.c:110-133/:715-731).
+        "awaitAnims": [{"step": r["step"], "target": r["target"],
+                        "state": r.get("state"), "form": r.get("form"),
+                        "cite": r["cite"], "fn": r["fn"],
+                        "overlay": r["overlay"],
+                        "fnGroup": r.get("fnGroup", 0)}
+                       for r in entry.get("awaitAnims", [])],
+        # W127/F11: THE DIRECT TIMER WRITES — g_Cutscene_Timer = Q12(x)
+        # (the case body's own assignment, map7_s01_2.c:296 NURSE1
+        # case 8's 21.0f).
+        "timerSets": [{"step": r["step"], "var": r["var"],
+                       "valueQ12": r["valueQ12"],
+                       "valueF": r.get("valueF"),
+                       "cite": r["cite"], "fn": r["fn"],
+                       "overlay": r["overlay"],
+                       "fnGroup": r.get("fnGroup", 0)}
+                      for r in entry.get("timerSets", [])],
         "audioArrays": {k: dict(v) for k, v in
                         entry.get("arrays", {}).items()},
         "msgTexts": {k: (v if isinstance(v, str) else dict(v))

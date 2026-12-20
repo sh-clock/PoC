@@ -86,46 +86,113 @@ if not rows:
     sys.stderr.write(f"stage_game_rip: FATAL: the {d}/ listing parsed to "
                      f"ZERO file rows — CDN listing format changed?\n")
     sys.exit(1)
+MULT = {"": 1, "B": 1, "K": 1024, "M": 1024 ** 2, "G": 1024 ** 3,
+        "T": 1024 ** 4}
 for _size, _u, enc, name in rows:
-    sys.stdout.write(f"{d}\t{enc}\t{name}\n")
+    # W128-A2: the listing size + its ROUNDING TOLERANCE ride the
+    # manifest — the download integrity check (the CDN sends NO
+    # Content-Length, so curl exits 0 on a connection-cut TRUNCATED
+    # body; the old [ -s ] only proved non-empty).  The listing shows
+    # 3 significant digits — the place value of the LAST digit is the
+    # rounding ulp (16.7M -> ±0.05 MiB = ±52 KB; 2.3K -> ±51 B — a
+    # flat percent band would reject genuine small files at 2%+).
+    # A gross truncation (a lost tail) fails HERE with a retry; any
+    # subtler tail loss the factory's byte-precise gates catch (the
+    # W128-A1 voice PAYLOAD GATE names the sfxId + xaFile).
+    _bytes = int(round(float(_size) * MULT.get(_u, 1)))
+    _frac = len(_size.split(".")[1]) if "." in _size else 0
+    # W128-A3: the ulp is the LAST SHOWN DIGIT'S PLACE VALUE, scaled by
+    # the suffix unit — "9M" (no fractional digits) rounds 9.04 MiB to
+    # the INTEGER MiB, so the band is ±0.5 MiB, NOT ±0.5 B (the W128-A2
+    # form forgot the MULT on the integer-displayed rows and rejected
+    # 6 genuine files — 30_04056's 9M vs the real 9474816 B is 37632 B
+    # past a ±512 B band).  "16.7M" -> ±0.05 MiB; "2.3K" -> ±51 B;
+    # "2304" -> ±0.5 B.
+    _ulp = (10.0 ** -_frac) * MULT.get(_u, 1)
+    _tol = int(_ulp / 2) + 512
+    sys.stdout.write(f"{d}\t{enc}\t{name}\t{_bytes}\t{_tol}\n")
 PY
   rm -f "$listing"
 done
 TOTAL=$(wc -l < "$MANIFEST")
 log "manifest: $TOTAL file(s) across ${DIRS[*]}"
 
-# ---- 2. parallel fetch: xargs -P$PAR, retry x3 per file, size>0 required --
+# ---- 2. parallel fetch: xargs -P$PAR, retry x3 per file, the size
+# verified against the listing (W128-A2: the CDN sends NO Content-Length —
+# a connection-cut body leaves a TRUNCATED file with curl exit 0; the
+# 16.7 MB XA rips lost their tail sectors exactly this way, killing the
+# end-of-file voice streams in the factory: 21 of 606 rows data-only,
+# caught by the W128-A1 payload gate) ----
 fetch_one() {
-  local d="$1" enc="$2" name="$3" out attempt
+  local d="$1" enc="$2" name="$3" want="$4" tol="$5" out attempt got
   out="$DEST/$d/$name"
   mkdir -p "$DEST/$d"
-  for attempt in 1 2 3; do
+  for attempt in 1 2 3 4 5; do
     if curl -fsSL --max-time 600 -o "$out.tmp" "$CDN/?path=$enc&download=1"; then
-      if [ -s "$out.tmp" ]; then
+      got=$(stat -c%s "$out.tmp" 2>/dev/null || wc -c < "$out.tmp")
+      # W128-A2: the integrity band — the listing's ulp-derived tolerance
+      # (the last-digit rounding, +512 B safety) — a TRUNCATED body fails
+      # here (16.7M minus a lost tail is 100s of KB out of band) and the
+      # retry re-fetches.  want<=0 (the listing parse failed) falls back
+      # to the old non-empty check.
+      if [ -s "$out.tmp" ] && { [ "${want:-0}" -le 0 ] ||
+           [ "$got" -ge $((want - tol - 512)) ] &&
+           [ "$got" -le $((want + tol + 512)) ]; }; then
         mv -f "$out.tmp" "$out"
         return 0
       fi
-      echo "EMPTY $d/$name (attempt $attempt)" >&2
+      echo "SHORT $d/$name (attempt $attempt: $got B vs the listing's "
+           "$want B ±$tol — a truncated body; the CDN sends no "
+           "Content-Length)" >&2
     else
       echo "FAIL  $d/$name (attempt $attempt)" >&2
     fi
     rm -f "$out.tmp"
-    [ "$attempt" -lt 3 ] && sleep $((attempt * 2))
+    [ "$attempt" -lt 5 ] && sleep $((attempt * 2))
   done
   echo "MISSING $d/$name" >&2
   return 1
 }
 export -f fetch_one
 export CDN DEST
-xargs -P "$PAR" -n 3 bash -c 'fetch_one "$@"' _ < "$MANIFEST" \
+xargs -P "$PAR" -n 5 bash -c 'fetch_one "$@"' _ < "$MANIFEST" \
   >/dev/null 2> "$MANIFEST.err" || true
 
-# ---- 3. verify EVERY manifest entry landed with size>0 --------------------
+# W128-A3: THE SERIAL RECOVERY SWEEP — the first parallel pass (P16) can
+# flake on the big XA bodies (the CDN sends no Content-Length, so a
+# connection cut = a SHORT body the integrity band refuses; the first
+# post-W128-A2 main runs lost 6 of 2002 files this way — the runners'
+# connections, not the CDN: every one of the 6 re-downloads FULL from a
+# fresh connection).  Up to two SERIAL (P2) sweeps over ONLY the still-
+# short files, longer curl timeouts + deeper backoff — a fresh connection
+# heals the flake; the abort only fires when the serial sweep's retries
+# also fail (a genuine CDN incident).
+for sweep in 1 2; do
+  SHORT=()
+  while IFS=$'\t' read -r d enc name want tol; do
+    out="$DEST/$d/$name"
+    if [ ! -s "$out" ]; then continue; fi
+    got=$(stat -c%s "$out" 2>/dev/null || wc -c < "$out")
+    if [ "${want:-0}" -gt 0 ] && { [ "$got" -lt $((want - tol - 512)) ] ||
+         [ "$got" -gt $((want + tol + 512)) ]; }; then
+      SHORT+=("$d\t$enc\t$name\t$want\t$tol")
+    fi
+  done < "$MANIFEST"
+  [ "${#SHORT[@]}" -eq 0 ] && break
+  log "recovery sweep $sweep: ${#SHORT[@]} short/truncated file(s) — serial re-fetch"
+  printf '%s\n' "${SHORT[@]}" > "$MANIFEST.rs"
+  xargs -P 2 -n 5 bash -c 'fetch_one "$@"' _ < "$MANIFEST.rs" \
+    >/dev/null 2>> "$MANIFEST.err" || true
+  sleep $((sweep * 5))
+done
+rm -f "$MANIFEST.rs"
+
+# ---- 3. verify EVERY manifest entry landed with size>0 -------------------
 MISSING=()
-while IFS=$'\t' read -r d enc name; do
+while IFS=$'\t' read -r d enc name want tol; do
   [ -s "$DEST/$d/$name" ] || MISSING+=("$d/$name")
 done < "$MANIFEST"
-[ -s "$MANIFEST.err" ] && grep -E '^(MISSING|EMPTY|FAIL)' "$MANIFEST.err" >&2 || true
+[ -s "$MANIFEST.err" ] && grep -E '^(MISSING|EMPTY|SHORT|FAIL)' "$MANIFEST.err" >&2 || true
 
 # the boot image (the file table's own source; the converters never read it,
 # the census does) — a soft attempt: its absence downgrades the census note.

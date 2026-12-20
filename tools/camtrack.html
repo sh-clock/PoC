@@ -3050,6 +3050,9 @@ window.SHView = (function () {
     attribute vec3 shVcol;
     attribute vec3 shOcol;
     attribute float shQcull;   /* v44 (E-1): per-QUAD backface-cull flag (1 = skip) */
+    attribute float shQotz;     /* W128-D (D3-F2): the flat per-QUAD OTZ slab (m) — the
+                                   clamped MAX-vertex OTZ the engine buckets the whole
+                                   quad by (0 = no slab: the per-vertex grid fallback) */
     varying vec3 vVcol;
     varying vec3 vOcol;
     varying vec2 vUv;
@@ -3099,8 +3102,22 @@ window.SHView = (function () {
            stable), exact ties fall to the DRAW ORDER, and depthFunc LESS
            makes the tie winner the FIRST-submitted quad == the engine's
            within-bucket LIFO (earlier-added prim on top; the prim order
-           inside a mesh is the converter's = the engine's add order).     */
-        float bucketDepth = floor(max(depth, 0.0) * 32.0) / 32.0 + (1.0 / 64.0);
+           inside a mesh is the converter's = the engine's add order).
+           W128-D (D3-F2) — THE FLAT PER-QUAD SLAB: the engine computes
+           ONE OTZ per quad — the MAX of the 4 vertex SZs (Q8), 'OTZ <= 32
+           -> 32', 'OTZ > field_1C -> skip' — and paints the WHOLE quad
+           at that bucket (bodyprog_80056D8C.c:706-738 verbatim: the four
+           keep-the-max ifs, the culls, the addPrim at :856/:859/:874/:993).
+           The per-VERTEX bucket grid above let a steep quad's corners
+           land in DIFFERENT buckets (a gradient inside one quad the
+           engine never expresses — the D3 audit's F2). perVertexPass now
+           feeds the quad's flat OTZ as shQotz; every vertex of the quad
+           carries it, so the whole quad sits at ONE slab: cross-bucket
+           comparisons stay monotonic, same-bucket ties still fall to the
+           draw order exactly like the v5 form (the +1/64 slab center is
+           shared by every quad in the bucket).                    */
+        float bucketDepth = shQotz > 0.0 ? shQotz
+                            : floor(max(depth, 0.0) * 32.0) / 32.0 + (1.0 / 64.0);
         float zclip = projectionMatrix[2].z * (-bucketDepth) + projectionMatrix[3].z;
         gl_Position = vec4(ndc * bucketDepth, zclip, bucketDepth);
         /* v5 — THE JS FLICKER FIX (2): the PSX AFFINE varying interpolation
@@ -3122,6 +3139,52 @@ window.SHView = (function () {
         vUv = uv * bucketDepth;
         vDepth = depth * bucketDepth;
         vW = bucketDepth;
+      } else if (uPsx > 0.5) {
+        /* W128-D (D3-F1) — THE PS1 NO-NEAR-CLIP STRETCH (the w77 law).
+           The GTE RTPS has NO near plane and never clips: a vertex at/
+           behind the camera gets
+             SZ3 = 0             (PushSZ clamps the negative MAC3>>12 to
+                                   0 — swanstation gte.cpp:382-399)
+             UNR  = 0x1FFFF      (UNRDivide(H, 0): rhs*2 <= lhs saturates
+                                   the reciprocal — gte.cpp:414-420)
+             Sx/Sy = UNR*IR1/IR2 + OFX/OFY  (gte.cpp:695-698)
+           so the screen coordinate blows past the screen FIFO and PushSXY
+           SATURATES it to [-1024,1023] CENTER-relative (gte.cpp:353-380)
+           — in the direction of the VIEW-SPACE x/y sign (IR1/IR2; the z
+           sign never enters Sx/Sy). The vertex lands ON the screen edge
+           and every polygon touching it STRETCHES out to that edge
+           instead of vanishing. This is the C twin's own stretch law
+           VERBATIM (fog_poc.c sh1_render.c:1075-1112): the pinned
+           absolute engine-pixel window x [-864,1183], y [-912,1135] with
+           the view-space sign pick (IR1 > 0 -> screen-right = 1183;
+           IR2 is the GTE's DOWN-positive screen y, i.e. -mvY here, so
+           mvY > 0 (above the camera) -> the TOP edge -912). The old form
+           fell through to the raw clip path below — WebGL's own 0.05 m
+           near plane — and TORE the quad there (the D3 audit's F1:
+           "WebGL tears at 0.05m what the PS1 stretches"). The stretched
+           vertex carries the QUAD's flat OTZ slab as its clip w (W128-D
+           D3-F2 — every vertex of the quad sits at the one bucket the
+           engine paints it at) and the saturated SZ3 = 0 as its depth
+           (vDepth; the PushSZ saturation the C twin emits at o->z = 0),
+           so the stretched triangle rasterizes on the slab plane and its
+           color/UV unwrap stays the affine PSX form above. The viewport
+           CLIPS the stretched polygon to the screen exactly like the
+           console's drawing-area span clip.                          */
+        vec2 ndc;
+        ndc.x = mvPosition.x > 0.0 ? (1183.0 / 320.0 * 2.0 - 1.0)
+              : mvPosition.x < 0.0 ? (-864.0 / 320.0 * 2.0 - 1.0)
+              : (160.0 / 320.0 * 2.0 - 1.0);        /* GTE_SAT_X_MAX/MIN/CX */
+        ndc.y = mvPosition.y > 0.0 ? (1.0 - (-912.0) / 224.0 * 2.0)
+              : mvPosition.y < 0.0 ? (1.0 - 1135.0 / 224.0 * 2.0)
+              : 0.0;                                 /* GTE_SAT_Y_MIN/MAX/CY */
+        float bucketDepth = shQotz > 0.0 ? shQotz : 1.0;
+        float zclip = projectionMatrix[2].z * (-bucketDepth) + projectionMatrix[3].z;
+        gl_Position = vec4(ndc * bucketDepth, zclip, bucketDepth);
+        vVcol = shVcol * bucketDepth;
+        vOcol = shOcol * bucketDepth;
+        vUv = uv * bucketDepth;
+        vDepth = 0.0;             /* PushSZ saturation: SZ3 = 0 */
+        vW = bucketDepth;
       } else {
         gl_Position = clip;
         vVcol = shVcol; vOcol = shOcol;
@@ -3132,6 +3195,11 @@ window.SHView = (function () {
     uniform sampler2D map;
     uniform float uAlphaTest;   /* STP per-texel punch-through (MASK/BLEND) */
     uniform float uFarCullM;    /* engine field_1C far cull (meters)       */
+    uniform float uPsx;         /* W128-D (D3-F1): the near-discard gate — the
+                                    psx path has NO near plane (see SH_VERT's
+                                    w77 stretch branch); the --modern path
+                                    keeps the C twin's per-tri 'z <= 0.05'
+                                    discard (fog_poc.c sh1_water.c:4557)   */
     varying vec3 vVcol;
     varying vec3 vOcol;
     varying vec2 vUv;
@@ -3144,7 +3212,15 @@ window.SHView = (function () {
       vec2 uvf = vUv * iw;
       vec3 vcolf = vVcol * iw;
       vec3 ocolf = vOcol * iw;
-      if (depth <= 0.05) discard;                 /* engine near discard  */
+      /* W128-D (D3-F1): the per-fragment near discard was a NEAR-PLANE
+         CLIP the PS1 never performs — the engine has no per-pixel depth
+         test at all (the OT resolves visibility per quad; a quad with a
+         behind corner is drawn STRETCHED — Gfx_MeshDraw's only verdicts
+         are the quad-level 'OTZ <= 0 / > field_1C' culls, and those run
+         CPU-side in the shQcull walk). Kept ONLY on the non-psx path,
+         where the C twin's --modern pipeline keeps its own per-tri
+         discard (fog_poc.c sh1_water.c:4557 '!R->opts.ps1 && z <= 0.05'). */
+      if (uPsx < 0.5 && depth <= 0.05) discard;   /* --modern near discard */
       /* v44 (E-1): the engine's per-quad gte_NormalClip verdict. The flag
          is 1 exactly on verts used ONLY by engine-culled quads, so any
          positive interpolation means this fragment's quad was culled —
@@ -3607,6 +3683,13 @@ window.SHView = (function () {
       const qsx = new Float32Array(n), qsy = new Float32Array(n);
       const qok = new Uint8Array(n);
       geo.setAttribute('shQcull', qcull);
+      /* W128-D (D3-F2): the flat per-QUAD OTZ slab (m) — perVertexPass'
+         walk writes the quad's clamped MAX-vertex OTZ onto every corner
+         of each kept quad; SH_VERT reads it as the one bucket depth the
+         engine paints the whole quad at. 0 = no slab (the per-vertex
+         grid fallback — legacy/undrawn corners).                        */
+      const qotz = new three.BufferAttribute(new Float32Array(n), 1);
+      geo.setAttribute('shQotz', qotz);
 
       /* CLONE the texture (read-only asset discipline: the source texture
          and its sRGB decode stay untouched for the editor view; the clone
@@ -3684,7 +3767,7 @@ window.SHView = (function () {
       }
       rec.meshes.push(o);
       rec.shMats.push(shMat);
-      rec.attrs.set(o, { vcol, ocol, n, isMaskBB, srcMat, qcull, qsx, qsy, qok,
+      rec.attrs.set(o, { vcol, ocol, n, isMaskBB, srcMat, qcull, qotz, qsx, qsy, qok,
                           depths: new Float32Array(n) });   /* v43 CT-2#4: per-vertex depth (the far-cull walk) */
     });
 
@@ -3908,8 +3991,9 @@ window.SHView = (function () {
          * PushSXY saturation gte_snap_screen applies when ps1 is on
          * (fog_poc.c:9190-9201); the engine's nclip reads these
          * POST-SNAP, POST-SATURATION coords. A w <= 0 corner (behind the
-         * camera) has no shader snap value — the walk skips such quads
-         * (qok = 0) rather than guess a wrapped projection.             */
+         * camera) takes the w77 SATURATED pin below (W128-D D3-F1) — the
+         * C twin's own behind-corner screen coords, so the walk's nclip
+         * and MAX-OTZ read the engine's SXY/SZ FIFO values.            */
         const mvx = viewE[0]*wx + viewE[4]*wy + viewE[8]*wz + viewE[12];
         const mvy = viewE[1]*wx + viewE[5]*wy + viewE[9]*wz + viewE[13];
         const cw = projE[3]*mvx + projE[7]*mvy + projE[11]*vz + projE[15];
@@ -3938,6 +4022,22 @@ window.SHView = (function () {
           }
           a.qsx[i] = sx; a.qsy[i] = sy; a.qok[i] = 1;
         } else {
+          /* W128-D (D3-F1) — the w77 NO-NEAR-CLIP STRETCH, CPU side (the
+           * C twin's own emission, fog_poc.c sh1_render.c:1075-1112): a
+           * behind-camera corner pins to the PushSXY saturation window
+           * edge in the direction of the VIEW-SPACE x/y sign (IR1/IR2;
+           * swanstation gte.cpp:382-399 PushSZ clamps SZ3 to 0, :414-420
+           * UNR saturates 0x1FFFF, :353-380 PushSXY saturates Sx/Sy).
+           * The nclip walk below reads these saturated coords verbatim —
+           * the engine's own SXY FIFO values for a stretched quad — and
+           * the quad's MAX-vertex OTZ takes the corner's saturated SZ3=0
+           * (it never wins the max; an ALL-behind quad OTZs to 0 and is
+           * dropped by the `mz > 0' cull exactly like Gfx_MeshDraw). The
+           * old form left qsx/qsy STALE here and gated the whole walk on
+           * qok — quads with ONE behind corner kept the GPU's near-plane
+           * clip (the #154 tear) instead of the engine's stretch. */
+          a.qsx[i] = (mvx > 0 ? 1183 : mvx < 0 ? -864 : 160) * gteScaleX;
+          a.qsy[i] = (mvy > 0 ? -912 : mvy < 0 ? 1135 : 112) * gteScaleY;
           a.qok[i] = 0;
         }
 
@@ -4046,8 +4146,13 @@ window.SHView = (function () {
        * case: n2 == 0 -> cull iff n1 >= 0 (the plain front-face rule,
        * engine-identical). MASK (isMaskBB) items are EXEMPT — the engine
        * never nclip-culls the billboard leaf quads (Gfx_BillboardDraw
-       * has no nclip test; the C gate is ams != 1). Quads with a corner
-       * behind the camera (qok=0) keep the GPU's near-plane clip. Corners
+       * has no nclip test; the C gate is ams != 1).
+       * W128-D (D3-F1): the qok near-plane-clip GATES ARE GONE — a corner
+       * behind the camera now carries its w77 SATURATED pin (the vertex
+       * loop above; the C twin runs the same walk on saturated SXY/SZ with
+       * NO near-plane discipline at all), so nclip reads the pinned coords
+       * and the MAX-vertex OTZ takes the saturated SZ3 = 0 (never wins;
+       * an ALL-behind quad OTZs to 0 and is dropped by `mz > 0'). Corners
        * shared between quads (the converter's (pos,nrm,uv) corner cache)
        * resolve KEEP — never drop a quad the engine keeps: a vert ends at
        * 1 exactly when EVERY quad through it was culled, so SH_FRAG's
@@ -4063,16 +4168,30 @@ window.SHView = (function () {
        * when the CENTER depth fails `cq6 > 32 && (cq8 & ~3) <
        * farCullQ8` (billboard.c:263-266 — temp_v0_2 = OTZ, temp_a0 =
        * OTZ<<2 = cq8 & ~3, STRICT '<'; C twin fog_poc.c:14835 with
-       * cq8 = floor(center*256), cq6 = cq8>>2). Corners behind the
-       * camera (qok=0) keep the #154 GPU near-plane-clip discipline
-       * (the far verdict is only computed for quads with every corner
-       * in front).
+       * cq8 = floor(center*256), cq6 = cq8>>2). W128-D (D3-F1): the
+       * verdict is computed for EVERY quad incl. behind corners (the
+       * saturated SZ3 = 0 clamps to a 0 Q8 — PushSZ, gte.cpp:382-399).
+       *
+       * W128-D (D3-F2) — THE FLAT PER-QUAD OTZ SLAB. The engine computes
+       * ONE OTZ per quad — the MAX of the 4 vertex SZs (Q8), `<= 32 ->
+       * 32' — and addPrim's the WHOLE quad at tag[(OTZ >> 1) >> 2] =
+       * the Q8>>3 grid (bodyprog_80056D8C.c:706-738 verbatim). The
+       * walk now writes that ONE depth onto every corner of the kept
+       * quad (a.qotz -> SH_VERT's shQotz — the flat slab; MASK quads
+       * use the ANCHOR OTZ the C twin buckets them by). The old form
+       * let the shader bucket each VERTEX by its own depth (a steep
+       * quad's corners landed in different buckets — a per-vertex
+       * gradient inside one quad where the engine has ONE OTZ; the D3
+       * audit's F2). Residue, same measure-zero class as vQcull: a
+       * corner shared by two kept quads carries the last one's slab.
        */
       {
         const qcull = a.qcull.array;
         qcull.fill(0);
+        const qotz = a.qotz.array;
+        qotz.fill(0);
         const depths = a.depths;
-        const qsx = a.qsx, qsy = a.qsy, qok = a.qok;
+        const qsx = a.qsx, qsy = a.qsy;
         const idxA = geo.index ? geo.index.array : null;
         const ic = idxA ? idxA.length : (n - (n % 3));
         const dropQ = [], keepQ = [];
@@ -4090,7 +4209,7 @@ window.SHView = (function () {
              * the C marks the SINGLE quad bad and the walk ALWAYS
              * advances past it (sh1_water.c:3529-3531 `bad = 1` skips
              * only this quad's nclip/bucket; :3717 `k += isQuad ? 6 :
-             * 3`). The old `break` aborted the whole cull walk for the
+             * 3'). The old `break` aborted the whole cull walk for the
              * mesh — every subsequent quad kept qcull = 0 from the
              * initial fill: never backface- nor far-culled (back-facing
              * / far quads rendered) with a stale vQcull verdict.
@@ -4101,56 +4220,62 @@ window.SHView = (function () {
           }
           const nv = vi3 >= 0 ? 4 : 3;
           let drop = 0;
-          /* v43 (CT-2#4): the engine's per-QUAD far cull — computed only
-           * when every corner is in front of the camera (qok; the #154
-           * near-plane-clip discipline keeps behind-camera quads)       */
-          if (qok[vi0] && qok[vi1] && qok[vi2] && (nv === 3 || qok[vi3])) {
-            if (a.isMaskBB) {
-              /* MASK: the ANCHOR-vertex depth, STRICT '<', low 2 bits
-               * cleared (billboard.c:263-266). V45 (G2-F1): the depth
-               * SOURCE is the C twin's post-W77/W89 rule (sh1_water.c
-               * :3636-3655) — for a billboard-CLUSTER MASK item (vcount
-               * 48/20, the 12/5-ring leaf clusters) the quad's corner-3
-               * ANCHOR (the first quad corner vi with (vi & 3) === 3,
-               * the ring-position vertex billboard.c:263 projects); for
-               * every other MASK quad the MAX corner SZ (W89 item 4,
-               * Gfx_MeshDraw's per-quad rule) — NEVER the corner MEAN
-               * the old form used (the pre-W77 C form, landed here in
-               * e903af4 transcribing it; the C's own W77 fix note: for
-               * a canopy quad the mean sits up to half the diamond
-               * height (1.5 m) BEHIND the anchor — MASK quads near the
-               * 0.5 m / far-cull boundaries flipped drop verdicts in
-               * both directions vs the engine).                       */
-              let cz;
-              if (n === 48 || n === 20) {
-                let viA = -1;
-                if ((vi0 & 3) === 3) viA = vi0;
-                else if ((vi1 & 3) === 3) viA = vi1;
-                else if ((vi2 & 3) === 3) viA = vi2;
-                else if (nv === 4 && (vi3 & 3) === 3) viA = vi3;
-                if (viA >= 0) cz = depths[viA];
-                else cz = Math.max(depths[vi0], depths[vi1], depths[vi2],
-                                   nv === 4 ? depths[vi3] : depths[vi2]);
-              } else {
-                cz = Math.max(depths[vi0], depths[vi1], depths[vi2],
-                              nv === 4 ? depths[vi3] : depths[vi2]);
-              }
-              const cq8 = Math.floor(cz * 256) | 0;   /* truncating (V44 D-3) */
-              const cq6 = cq8 >> 2;
-              if (!(cq6 > 32 && (cq8 & ~3) < farCullQ8)) drop = 1;
+          let slabM = 0;      /* W128-D (D3-F2): the quad's flat OTZ slab */
+          /* v43 (CT-2#4): the engine's per-QUAD far cull + W128-D (D3-F1):
+           * computed for EVERY quad — a behind corner's saturated SZ3 = 0
+           * (PushSZ) clamps to a 0 Q8 and never wins the MAX            */
+          if (a.isMaskBB) {
+            /* MASK: the ANCHOR-vertex depth, STRICT '<', low 2 bits
+             * cleared (billboard.c:263-266). V45 (G2-F1): the depth
+             * SOURCE is the C twin's post-W77/W89 rule (sh1_water.c
+             * :3636-3655) — for a billboard-CLUSTER MASK item (vcount
+             * 48/20, the 12/5-ring leaf clusters) the quad's corner-3
+             * ANCHOR (the first quad corner vi with (vi & 3) === 3,
+             * the ring-position vertex billboard.c:263 projects); for
+             * every other MASK quad the MAX corner SZ (W89 item 4,
+             * Gfx_MeshDraw's per-quad rule) — NEVER the corner MEAN
+             * the old form used (the pre-W77 C form, landed here in
+             * e903af4 transcribing it; the C's own W77 fix note: for
+             * a canopy quad the mean sits up to half the diamond
+             * height (1.5 m) BEHIND the anchor — MASK quads near the
+             * 0.5 m / far-cull boundaries flipped drop verdicts in
+             * both directions vs the engine). W128-D: a behind
+             * anchor saturates to SZ3 = 0 -> cq8 0 -> the `> 32' test
+             * drops the quad exactly like the C twin.                   */
+            let cz;
+            if (n === 48 || n === 20) {
+              let viA = -1;
+              if ((vi0 & 3) === 3) viA = vi0;
+              else if ((vi1 & 3) === 3) viA = vi1;
+              else if ((vi2 & 3) === 3) viA = vi2;
+              else if (nv === 4 && (vi3 & 3) === 3) viA = vi3;
+              if (viA >= 0) cz = depths[viA];
+              else cz = Math.max(depths[vi0], depths[vi1], depths[vi2],
+                                 nv === 4 ? depths[vi3] : depths[vi2]);
             } else {
-              /* OPAQUE+BLEND: the MAX vertex SZ Q8 (Gfx_MeshDraw,
-               * bodyprog_80056D8C.c:720-733; C twin fog_poc.c:14848)   */
-              let mz = 0;
-              for (let q = 0; q < nv; q++) {
-                const viq = q === 0 ? vi0 : (q === 1 ? vi1 : (q === 2 ? vi2 : vi3));
-                const q8 = Math.floor(depths[viq] * 256) | 0;  /* truncating */
-                if (q8 > mz) mz = q8;
-              }
-              if (!(mz > 0 && mz <= farCullQ8)) drop = 1;
+              cz = Math.max(depths[vi0], depths[vi1], depths[vi2],
+                            nv === 4 ? depths[vi3] : depths[vi2]);
+            }
+            const cq8 = Math.max(Math.floor(cz * 256) | 0, 0);  /* truncating (V44 D-3) + PushSZ clamp */
+            const cq6 = cq8 >> 2;
+            if (!(cq6 > 32 && (cq8 & ~3) < farCullQ8)) drop = 1;
+            else slabM = (cq8 >> 3) / 32 + (1.0 / 64.0);  /* the anchor's slab */
+          } else {
+            /* OPAQUE+BLEND: the MAX vertex SZ Q8 (Gfx_MeshDraw,
+             * bodyprog_80056D8C.c:720-733; C twin fog_poc.c:14848)   */
+            let mz = 0;
+            for (let q = 0; q < nv; q++) {
+              const viq = q === 0 ? vi0 : (q === 1 ? vi1 : (q === 2 ? vi2 : vi3));
+              const q8 = Math.max(Math.floor(depths[viq] * 256) | 0, 0);  /* truncating + PushSZ clamp */
+              if (q8 > mz) mz = q8;
+            }
+            if (!(mz > 0 && mz <= farCullQ8)) drop = 1;
+            else {
+              if (mz < 32) mz = 32;        /* engine: OTZ <= 32 -> 32 */
+              slabM = (mz >> 3) / 32 + (1.0 / 64.0);  /* the clamped MAX slab */
             }
           }
-          if (!drop && !a.isMaskBB && nv === 4 && qok[vi0] && qok[vi1] && qok[vi2] && qok[vi3]) {
+          if (!drop && !a.isMaskBB && nv === 4) {
             const Ax = qsx[vi0], Ay = qsy[vi0];
             const Bx = qsx[vi1], By = qsy[vi1];
             const Cx = qsx[vi2], Cy = qsy[vi2];
@@ -4164,11 +4289,19 @@ window.SHView = (function () {
           const out = drop ? dropQ : keepQ;
           out.push(vi0, vi1, vi2);
           if (nv === 4) out.push(vi3);
+          if (!drop && slabM > 0) {
+            /* W128-D (D3-F2): the kept quad's flat OTZ slab onto every
+             * corner — SH_VERT's shQotz (dropped quads leave 0: the
+             * per-vertex grid fallback, irrelevant under vQcull)      */
+            qotz[vi0] = slabM; qotz[vi1] = slabM; qotz[vi2] = slabM;
+            if (nv === 4) qotz[vi3] = slabM;
+          }
           k += nv === 4 ? 6 : 3;
         }
         for (let q = 0; q < dropQ.length; q++) qcull[dropQ[q]] = 1;
         for (let q = 0; q < keepQ.length; q++) qcull[keepQ[q]] = 0;
         a.qcull.needsUpdate = true;
+        a.qotz.needsUpdate = true;
       }
       a.vcol.needsUpdate = true;
       a.ocol.needsUpdate = true;
