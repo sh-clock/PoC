@@ -246,6 +246,32 @@ VOICE_TABLE_PATH = os.path.join(
 XA_RIP_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                            "..", "input", "xa")
 
+# W128-A1: THE VOICE XA ROOT LIST.  The voice table (W124-B4: 606 lines
+# over 10 speakers) references EIGHT XA rip files — 05_02152, 10_04432,
+# 15_07496, 20_06552, 25_03904, 30_04056, 35_26008, 40_10384 — but the
+# tracked input/xa carries only FOUR (05/02152, 10_04432, 35_26008,
+# 40_10384).  Every line whose xaFile was not staged decoded DATA-ONLY:
+# 432 of 606 rows in the shipped corpus (KAU 0/63, ICU 0/22, LISA 16/136,
+# SIBYL 46/198, DARIA 14/33, HERO 92/132) — the owner's "most voicelines
+# are STILL missing" family (the console: "dialogue XA sfxId 4485: no
+# payload staged — data-only").  THE LAW (the owner's, verbatim): "the
+# ripper should be optimized to run in the default game rip directory" —
+# the --all-chara ROOT is the rip root, and the rip's own XA/ dir is the
+# PRIMARY source for the voice payload decode; the tracked input/xa stays
+# the last-resort fallback (the drift audit proves it disc-identical).
+# Order: <root>/XA, <root>/xa, then the tracked input/xa.
+
+
+VOICE_XA_ROOTS = [XA_RIP_ROOT]
+
+
+def set_voice_xa_roots(roots):
+    """W128-A1: prepend the rip root's XA dirs (the --all-chara root)
+    ahead of the tracked input/xa fallback.  Idempotent per root."""
+    for r in roots:
+        if r and r not in VOICE_XA_ROOTS:
+            VOICE_XA_ROOTS.insert(0, r)
+
 
 def load_voice_table():
     try:
@@ -260,15 +286,18 @@ def _b64(b):
     return base64.b64encode(b).decode("ascii")
 
 
-def decode_voice_line(line, xa_root=XA_RIP_ROOT):
+def decode_voice_line(line, xa_root=None):
     """One voice table line -> the embeddable payload dict: the lossless
     PCM16 stereo WAV (the SwanStation decode at the stream's native
     37800 Hz — cd_xa.cpp DecodeADPCMSector + cdrom.cpp:2298-2300 stereo
     count law) + the RAW XA payload bytes (the vagBytes twin law: the
     byte-exact 2304 B/sector sound-group payloads, re-decodable with the
-    same law) + the timeline context + citations.  A missing rip emits
-    the DATA-ONLY row (the rip file name rides in the row; the corpus
-    can be extended by fetching it)."""
+    same law) + the timeline context + citations.  W128-A1: the search
+    walks EVERY root in VOICE_XA_ROOTS (the rip's XA/ dir first — the
+    owner's default-game-rip-directory law — then the tracked input/xa);
+    a rip file found in ANY root embeds the full payload.  A file found
+    in NO root emits the DATA-ONLY row (every tried root rides in the
+    note; the corpus can be extended by staging the file)."""
     out = {
         "sfxId": line["sfxId"],
         "sfxEnum": line.get("sfxEnum"),
@@ -283,14 +312,20 @@ def decode_voice_line(line, xa_root=XA_RIP_ROOT):
     }
     if line.get("pairedAlsoOn"):
         out["pairedAlsoOn"] = line["pairedAlsoOn"]
-    rip_path = os.path.join(xa_root, line["xaFile"])
-    try:
-        with open(rip_path, "rb") as f:
-            pass
-    except OSError:
+    roots = ([xa_root] if xa_root else []) + VOICE_XA_ROOTS
+    rip_path = None
+    tried = []
+    for r in roots:
+        p = os.path.join(r, line["xaFile"])
+        tried.append(p)
+        if os.path.isfile(p):
+            rip_path = p
+            break
+    if rip_path is None:
         out["payload"] = None
-        out["payloadNote"] = ("the XA rip %s is not staged (input/xa/) — "
-                              "data-only" % line["xaFile"])
+        out["payloadNote"] = ("the XA rip %s is not staged in any root "
+                              "(tried: %s) — data-only"
+                              % (line["xaFile"], "; ".join(tried)))
         return out
     from xa_adpcm import XaRip
     rip = XaRip(rip_path)
@@ -2093,6 +2128,13 @@ def main():
     made = []
     if args.all_chara:
         root = args.all_chara
+        # W128-A1: the voice payload decode's XA roots — the rip root's
+        # own XA/ dir FIRST (the owner's "optimized to run in the default
+        # game rip directory" law), the tracked input/xa the fallback.
+        # Without this the 4 untracked XA files (15_07496, 20_06552,
+        # 25_03904, 30_04056 — 432 voice lines) embed data-only.
+        for xd in ("XA", "xa"):
+            set_voice_xa_roots([os.path.join(os.path.abspath(root), xd)])
         skips = []
         # W118: THE CHARA-GLB NAMING LAW (the owner's directive, verbatim:
         # "you must ensure the glbs outputted by the scripts are named
