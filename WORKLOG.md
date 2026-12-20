@@ -14300,3 +14300,31 @@ GATES (all green, this session): make 0/0; camera_pertick_gate 5/5 × 3 rooms; c
 local THR corpus (the pre-existing gates still pass); audit_camera_verbatim 43/2355/0;
 camera_spot_audit_w130 4/4. NO emission-side change — the frozen tools (ipd2gltf.py / camera_roads.py /
 tools/*.json) untouched per the constraint; the branch is engine-side + tests only.
+
+### W130 ADDENDUM (the re-run session, same branch): the evidence file + the re-verification
+
+The door-rail CENSUS evidence the mandate asked for (item 2c) is now in the tree:
+evidence/w130_door_rail_census.md — (1) the NEGATIVE census: VC_MV_THROUGH_DOOR appears ONLY at
+vc_main.c's 7 law sites (:471/:583/:658/:749/:1475/:1852/:1878) + the enums.h:54 definition — 0
+occurrences across src/maps/** (no zone table of the 43 carries a through-door record; the record
+type does not exist as table data); (2) the POSITIVE census: the rails are MAP-EVENT data —
+206 `.setCameraRail = true` events across the 12 map_events.c tables (ERFBFC's own map7_s01: 22,
+matching the PoC's emitted SH1X.mapData 22/203 exactly), with the full arming chain cited
+line-by-line (map7_s01/map_events.c:108 -> game_sys_states.c:646-653 SysFlag_SetCameraRail ->
+vc_util.c:51 -> vc_main.c:145-146/:826-851/:467-475, the END law :537); (3) the engine-side
+proof: --door-rail 0 on ERFBFC picks mapEvent[11]->mapPoints[4] (the decomp's own event [11],
+eventParam 4, map_events.c:107-110), the trace shows mv=4 for exactly 58 ticks then CHASE — the
+2.3 m END law at 2.31 m.
+
+The re-run session RE-VERIFIED every W130 claim from scratch against the authority (the decomp
+re-read: vc_util.c FULL, vc_main.c :1-3040 the law spans, vw_calc.c :17-171, game_main.c:127-312,
+game_sys_states.c:60-160/:633-658; every line cite in the gate checked true): make clean 0/0;
+camera_pertick_gate 5/5 on ERFBFC/THRF9FD/HP0003/ER04FD/DRU0100/SPU0401 (bit-exact 90/90 each);
+camera_limup_gate 5/5; vcam_convergence 7/7; audit_camera_verbatim 43/2355/0;
+camera_spot_audit_w130 4/4. THE SENSITIVITY RE-PROVEN: corrupting the reference's spring accel_xz
+10->11 m/s fails the trajectory gate (worst eye delta 111 Q12 = 2.7 cm, 26/90 exact) — the gate
+detects a single-coefficient deviation. THE sw-EXIT WALK RE-PROVEN (the history-free selection):
+Harry starting INSIDE zone 36's sw, walking +Z decomp 1.2 m/s x 90 ticks, exits the sw at
+~tick 31 — the road stays zone 36 all 90 ticks (the +-20 m window + the old-road hysteresis,
+vc_main.c:833/:1083-1181) with the engine and the decomp-integrated reference agreeing
+90/90 bit-exactly (eye/watch/tgt AND the road index).
