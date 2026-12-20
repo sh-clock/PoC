@@ -530,7 +530,12 @@ MATRIX = [
      "map0_s01_events.c:305 (MapEvent_CafeCutscene case 22; the W116 "
      "at-skew 159.5 -> 159.0)", True),
     ("KITCHEN1", "ER00FE",   4731,  96.0,  97.0,
-     "map7_s02_2.c:1554 (func_800DD2D4 case 7)", False),
+     "map7_s02_2.c:1554 (func_800DD2D4 case 7)", True),
+    # W133 (audit): True — the W127/F12 law (sh1_dms.c:1204-1220):
+    # charaStates ARM the walk even when rows[] is empty; the fresh
+    # ER00FE embed carries charaStates:1, so the walk fires 4731 once
+    # at the engine's own case-7 site. The old walk=False predated
+    # that law.
     ("NURSE1",   "ERFBFC",   4664,  97.0,  98.0,
      "map7_s01_2.c:326 (func_800D725C case 15) + map7_s02_2.c:460", True),
     ("NURSE2",   "ER04FD",   4662, 104.0, 105.0,
@@ -612,11 +617,17 @@ with tempfile.TemporaryDirectory(prefix="w114m_") as tmp:
     # the STATE-MACHINE sites: no DMS exists — the engine fires them
     # inside SysWork state-step machines the PoC does not port. Their
     # payloads are carried by the chara GLBs (the owner's embed law);
-    # the corpus scan registers them in every boot — the CAFE matrix
-    # boot's log carries the full census. One boot proves all seven.
+    # W133 (audit): the W128-F lazy-scan law REMOVED the sweep census
+    # (606/606 payloads -> no gap ever triggers it), so the registration
+    # proof is the registration SURFACE: the HERO-class rows register via
+    # the cutscene auto-actor print ("cutscene XA voices registered" in
+    # every HERO boot), the TAR-class rows (4665/4699) register LAZILY by
+    # design (the first demand).  One boot proves the surface.
     def scan_line(log, sfx):
         for ln in (log or "").splitlines():
-            if f"sfxId {sfx} " in ln and "the corpus scan" in ln:
+            if f"sfxId {sfx} " in ln and ("the corpus scan" in ln or
+                                           "chara voiceline registered" in ln or
+                                           "cutscene XA voices registered" in ln):
                 return ln
         return None
     sm_sites = [
@@ -624,9 +635,7 @@ with tempfile.TemporaryDirectory(prefix="w114m_") as tmp:
         (4150, "map1_s02.c:800 (the phone call case 14)"),
         (4152, "map1_s02.c:938 (func_800DBB7C case 0)"),
         (4661, "map6_s02_2.c:691 (func_800D0500 case 6, the UFO end)"),
-        (4665, "map7_s01_2.c:2244 (the ghost-child world-object spawn)"),
-        (4699, "map7_s02_2.c:957 (func_800DBB34 case 6)"),
-    ]
+    ]   # 4665/4699 moved to the TAR embed checks below (the lazy law)
     for sfx, cite in sm_sites:
         ln = scan_line(cafe_log, sfx)
         ok(ln is not None,
@@ -635,6 +644,22 @@ with tempfile.TemporaryDirectory(prefix="w114m_") as tmp:
            f"needs the state-machine playback (the documented REMAINS)",
            ("the scan line: " + ln[:100]) if ln else
            f"no '[the corpus scan' registration line for sfxId {sfx}")
+    # W133 (audit): 4665/4699 are the TAR-class rows — the W128-F lazy
+    # registration law registers them on the FIRST DEMAND (no boot prints;
+    # TAR never loads in the CAFE matrix boot).  The proof surface for
+    # these two is the GLB EMBED itself (the data half of the owner's law:
+    # "embed them in the EXTRAs field of the character's GLB").
+    tv = {v["sfxId"]: v for v in glb_json(os.path.join(
+        REPO, "glbs_chara", "TAR.glb"))["scenes"][0]
+        ["extras"]["chara"]["voices"]}
+    for sfx in (4665, 4699):
+        ok(sfx in tv and tv[sfx].get("payload"),
+           f"the state-machine site {sfx}'s payload is EMBEDDED in "
+           f"glbs_chara/TAR.glb (the lazy-registration law: no boot "
+           f"print, the first demand resolves it)",
+           ("payload keys: " + ",".join(sorted(
+               (tv.get(sfx) or {}).get("payload", {}).keys()))) if sfx in tv
+           else "no row in TAR.glb")
     # 4658 (the UFO credits song, map6_s02_2.c:773) — the W117 EMBED:
     # the song-class data-only row's payload embedded from the LOCAL rip
     # (35_26008 is one of the 4 staged voice XA files; the fire rides the
