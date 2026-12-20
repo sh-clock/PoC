@@ -3937,6 +3937,12 @@ window.SHView = (function () {
         const anchorQ8 = [Math.floor(ax * 256 + 0.5) | 0,
                           Math.floor(ay * 256 + 0.5) | 0,
                           Math.floor(az * 256 + 0.5) | 0];
+        /* Gfx_BillboardDraw (billboard.c:174-180): the light anchor is
+         * Q12_TO_Q8(posY) + g_BillboardWorks[2].offsetY. The bush work's
+         * offsetY is q7_8 0xFF67 = -153 in the engine's y-down frame; the
+         * anchor here is glTF y-up, so the offset is +153. Canopy works
+         * carry offsetY 0. (The C twin carries the same line.) */
+        if (n === 20) anchorQ8[1] += 153;
         const anchorDepth = -(viewE[2]*ax + viewE[6]*ay + viewE[10]*az
                               + viewE[14]);
         bbColors = SC.shBillboardColors(env, anchorQ8, viewE, fogOn,
