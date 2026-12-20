@@ -29,6 +29,14 @@ This test gates the W104-f fix (both laws, as shipped on w104/batch3-corpus):
       works unchanged: no descent message, 3 roots, exit 0.
   T6  NONEXISTENT INPUT — `--input <nowhere>` exits non-zero (ap.error,
       "is not a directory").
+  T7  (W127) ZERO-FLAG DEFAULT — run with NO --input in a CWD carrying
+      ./game-rip (the stage_game_rip.sh destination law, the CI
+      glb-factory's staged layout): the standard rip dir auto-detects,
+      --output defaults to out/glbs_all (both loudly logged), the rip
+      root descends into BG/ and the room converts.
+  T8  (W127) ZERO-FLAG NO CANDIDATE — no ./game-rip, no $SH1_RIP_ROOT:
+      the loud argparse error names every standard candidate (never a
+      silent run on an unintended directory).
 
 Usage: ripper_dir_contract_test.py [sh1_assets_dir]
        (default: ../../sh1_assets relative to this file, else
@@ -54,10 +62,10 @@ def gate(name, ok, detail=""):
     return ok
 
 
-def run(args):
+def run(args, cwd=None, env=None):
     """Run the ripper CLI, returning (exit_code, combined output)."""
     p = subprocess.run([sys.executable, RIPPER] + args,
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, cwd=cwd, env=env)
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
@@ -140,6 +148,55 @@ def main():
         gate("T6 nonexistent input exit non-zero", rc != 0, f"rc={rc}")
         gate("T6 nonexistent input message",
              "is not a directory" in out)
+
+        # T7 (W127) — ZERO-FLAG run in the default game rip directory: a
+        # CWD carrying ./game-rip (the stage_game_rip.sh destination law —
+        # the CI glb-factory stages game-rip/) auto-detects --input, the
+        # --output defaults to out/glbs_all, the rip root descends into
+        # BG/ and the room converts.  $SH1_RIP_ROOT is scrubbed for the
+        # run (the candidate ORDER test: ./game-rip must win on its own —
+        # an authoring box exporting SH1_RIP_ROOT must not satisfy the
+        # walk before the CWD candidate; the ambient_roombed_test covers
+        # the $SH1_RIP_ROOT-first leg).
+        zcwd = os.path.join(tmp, "zeroflag")
+        os.makedirs(os.path.join(zcwd, "game-rip"))
+        for sub in ("BG", "SND", "TIM"):
+            os.makedirs(os.path.join(zcwd, "game-rip", sub))
+        shutil.copy(probe_ipd,
+                    os.path.join(zcwd, "game-rip", "BG", "THR0001.IPD"))
+        env7 = dict(os.environ)
+        env7.pop("SH1_RIP_ROOT", None)
+        rc, out = run(["--rooms", "THR0001", "--dry-run"], cwd=zcwd, env=env7)
+        gate("T7 zero-flag --input auto-detect: exit 0", rc == 0, f"rc={rc}")
+        gate("T7 the auto-detect logged the standard rip dir",
+             "W127 default --input:" in out and
+             os.path.join(zcwd, "game-rip") in out)
+        gate("T7 the default --output logged (out/glbs_all)",
+             "W127 default --output:" in out and "glbs_all" in out)
+        gate("T7 rip root descended + room parsed",
+             "rip root detected: the IPD input is" in out and
+             "processing 1 IPD files from" in out and
+             "THR0001: grid=(" in out)
+
+        # T8 (W127) — zero-flag run with NO standard rip dir anywhere: the
+        # loud argparse error naming the candidates (never a silent run
+        # on an unintended directory).  $SH1_RIP_ROOT must be scrubbed so
+        # the authoring machine's env cannot satisfy the candidate walk.
+        zempty = os.path.join(tmp, "nozero")
+        os.makedirs(zempty)
+        env_save = os.environ.pop("SH1_RIP_ROOT", None)
+        try:
+            rc, out = run(["--rooms", "THR0001", "--dry-run",
+                           "--output", os.path.join(tmp, "o8")], cwd=zempty)
+        finally:
+            if env_save is not None:
+                os.environ["SH1_RIP_ROOT"] = env_save
+        gate("T8 no candidate: exit non-zero (argparse error 2)", rc == 2,
+             f"rc={rc}")
+        gate("T8 the loud error names the standard candidates",
+             "no --input and no standard game rip directory found" in out and
+             "$SH1_RIP_ROOT" in out and "game-rip" in out and
+             "stage_game_rip.sh" in out)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
