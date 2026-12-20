@@ -14138,3 +14138,80 @@ first eligible room).
 
 VERDICT: the emission LAW and content are decomp-faithful (0 content mismatches beyond the LIM_UP
 re-emission now landed); `make` 0/0; vcam_convergence 8/8 on the re-emitted corpus.
+
+## SESSION W128 RECORD (2026-12-20) — THE AUDIO-PAYLOAD ROOT CAUSE + THE FNGROUP COMPLETION + THE RENDERER/CAMERA/PERF WAVE
+
+THE OPENER (the owner's verdict, verbatim symptoms): "dialogue XA sfxId 4485: no payload staged — data-only...
+NURSE1 is not even correct - it is way too short with no dialogue!... Most voicelines are missing... some play
+faster, some play slower... The app is very poorly optimised and the cutscene will freeze for long periods!"
+THIS SESSION closed every named family at the ROOT (7 PoC PRs + 4 audit merges + 6 late audit merges + 2 twin
+carries — ALL primary-verified before merge):
+
+THE AUDIO ROOT CAUSE (PR #545, the "most voicelines are STILL missing" family): the voice table references
+EIGHT XA rip files (606 lines, W124-B4) but the tracked input/xa carries only FOUR — the voice decode read ONLY
+the tracked dir, so 432/606 rows shipped DATA-ONLY in EVERY factory corpus since B4 (KAU 0/63, ICU 0/22, LISA
+16/136, SIBYL 46/198, DARIA 14/33, HERO 92/132 — the user's console 4485/4565/4515/4548 are ALL KAU lines).
+THE FIX: ilm2gltf's decode walks VOICE_XA_ROOTS — the --all-chara RIP ROOT's own XA/ dir first (the owner's
+default-game-rip-directory law), the tracked input/xa the fallback. Locally re-proven: KAU.glb 63/63 payloads
+(was 0/63), DARIA 33/33. + THE FACTORY PAYLOAD GATE (poc.yml): every voice row must carry payload.xaBytes — a
+single data-only row fails the factory (the W127 speaker-count gate passed while 432 sat payload-less).
+
+THE STAGER INTEGRITY CHAIN (PRs #549+#551): the first payload-gate run caught 21 MORE data-only rows (585/606)
+— the CDN sends NO Content-Length (verified live), so a connection-cut body leaves a TRUNCATED file with curl
+exit 0 and the old [ -s ] check only proved non-empty; the 21 rows were the end-of-file streams. #549: the
+listing size + ulp tolerance ride the manifest, fetch verifies + retries SHORT bodies. #551 fixed #549's own
+bug (integer-displayed rows "9M" carry the SUFFIX UNIT in the ulp: ±0.5 MiB not ±0.5 B — 6 genuine files
+rejected) + the SERIAL recovery sweep (P2 re-fetch of the still-short set; 6/2002 runner-connection flakes
+heal; the abort only fires on a genuine CDN incident). LOCAL PROOF: the XA dir stages 30/30.
+
+THE FNGROUP COMPLETION (PR #540 — the "way too short"/wrong-length family): the W127 WIP finished —
+cutscene_clock_gate from (22 non-terminating, 11 cap, 30 wall violations, NURSE2 16->19 missing) to ALL
+PASS. The four laws landed: (1) THE INTERLEAVED-FN ATTRIBUTION (driverSteps case ranges — AMUSE2/AMUSE2B,
+ENDAA/ENDAB, ENDBA/ENDBB share ONE fn driving TWO DMS files; the frankensteined per-base duplication
+removed); (2) THE TIMER-GUARDED FADE (ENDC case 12's Q12(375) guard, map7_s03_3.c:7965-7971); (3) THE
+DUMP TICK CADENCE — the engine's own 30 Hz (game_main.c:131 H_BLANKS_PER_TICK 263, g_IntervalVBlanks 2)
+replaces the audio callback's 43.06 Hz dt (the "some faster, some slower" family); (4) the GLB row cursor.
+Tests updated to the new law (all cite-verified: dms_timer_law END = the case-13 fade-exit ~145,
+map7_s01_2.c:488-493; the census = the per-DMS attribution + the GLOBAL conservation A-check).
+
+THE RENDERER (PR #546 — the "clipping everywhere" family): D3-F1 the NEAR-PLANE STRETCH (the w77 saturate
+branch in the JS SH_VERT; the C twin already stretched) + D3-F2 the FLAT PER-QUAD OTZ SLAB (raster_tri zSlab
+— Gfx_MeshDraw's ONE OTZ per quad, the clamped MAX-vertex SZ, bodyprog_80056D8C.c:706-738 verbatim; the JS
+shQotz flat slab attribute). The w128_d3_clipharness proves both laws; the A/B render byte-identical
+(md5 f5f8bd6c == f5f8bd6c); 18/18 corpus shots unchanged.
+
+THE CAMERA (PR #547 — the "camera angles are also incorrect" verdict): the CONTENT side audited FAITHFUL
+(audit_camera_verbatim: 43 tables/2355 records/0 mismatches; ER04FD's 0 cameras is CORRECT — the null-road
+fallback). LANDED: the W126 LIM_UP re-emission (camera_roads _lim_up_watch — vc_main.c:1817-1833 gated by
+:348-352, at the engine's exact stage; 287 zone derivations clamp) + the far-watch frame fix
+(vcam_convergence was transcribed in GLB y-up — DRU0100 z5 expected 1.56 vs the engine 0.01).
+
+THE PERF (PR #548 — the "freeze for long periods" family): the stall table (src/sh1_perf, FOGPOC_STALLTAB)
+measured the freeze: the FIRST dialogue fire ran cs_xa_corpus_scan UNCONDITIONALLY inside the walk frame —
+827 ms single-frame freeze (38 GLBs/266 MB JSON re-parsed mid-cutscene). THE FIX: the sweep runs ONLY on the
+genuine payload gap. Max frame 834.4 -> 15.5 ms; the A/B dump + PNG md5-identical (primary re-verified
+e7c05e54 == e7c05e54).
+
+THE E2E (the owner's test law): RANDOM pick NURSE2@ER04FD (the walk 0->20, charaStates fire, 4662 fires with
+payload, END at the DEFAULT clause) + NURSE1@ERFBFC with the fresh LISA.glb (ALL 5 messages display + ALL
+12 Lisa lines fire IN ORDER with payloads + the walk ends at step 21 — the "way too short with no dialogue"
+verdict closed at the engine level).
+
+THE PR WAVES (the owner's standing order): the 4 W128 audit PRs (#537 billboard half-width, #542 fc48 time
+seed, #543 NPC linkStatus 795 rows, #544 Makefile prerequisites — the Makefile conflict hand-resolved keeping
+BOTH main's #548 perf lines AND the audit's 4 header prerequisites) + the 6 late audit PRs (#550 bush anchor,
+#552 the W125-R4 color DDA re-land (was merged into the wrong base in #524), #553 m->half clear, #554 the ~C0-
+~C7 color runs (byte 0x01 = sx-- in Gfx_StringDraw), #555 the fire packed-s32 corner carry/borrow, #556 the
+water-quad UV per-GPU-triangle). All verified (gates re-run on the merged tree: clipharness/dialogue/clock ALL
+PASS) then merged.
+
+THE TWINS: wallpaper #178 (26 byte-copies + sh1_main.c's 4 android seams + sh1_audio.c's JNI seam hand-merged;
+the host build 0/0; the battery green on the twin) + lively #62 (12 byte-copies + 4 seam grafts; the control
+build md5-identical to the PoC HEAD build). Both merged.
+
+REMAINS (the honest tail): the CI factory rebuild rides the pushed main (the fingerprint moved — a fresh
+54-min conversion with the payload gate + the corrected stager; watch the 606/606 line); the wallpaper/lively
+GLB ASSET regeneration from the fresh factory corpus (the code carried this wave; the shipped GLB binaries
+still predate the payload corpus — the CI factory is the producer); the camtrack JS twin's browser smoke test
+for #546 (verified structurally + numerically, never rendered headless); the A5 F2/F3 chara-anim GLB audits;
+the spawns' runtime model swap; the enemy controllers; the lively 2.zip/HERO >100MB structural fix.
