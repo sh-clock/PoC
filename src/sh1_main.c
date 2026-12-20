@@ -365,12 +365,30 @@ static void cutscene_xa_voices_register(const char *glbPath) {
  * dump's device cadence (the same sh1_dms_player_step law the live
  * playback's playback_step runs, sh1_playback_selfview.c:209) and the
  * cutscene audio rows (the bed `at` rows + the XA voicelines) fire on ITS
- * timeline (sh1_audio_cutscene_tick — the timerQ12/4096 DMS seconds). */
+ * timeline (sh1_audio_cutscene_tick — the timerQ12/4096 DMS seconds).
+ * W128-C: THE ENGINE'S OWN TICK CADENCE — the game loop is the vblank
+ * counter (game_main.c:127-136: H_BLANKS_PER_TICK 263 -> 2 vblanks = the
+ * 136-Q12-unit g_DeltaTime = Q12(1/30), game_main.c:292's
+ * `g_DeltaTime = Q12_MULT(vCount, 1063)`), NEVER the audio chunk rate:
+ * the dump's per-1024-sample callback (1024/44100 s = 43.06 Hz) fed the
+ * player a NON-ENGINE dt — every steptrace line stood for 1/43 s, not the
+ * engine's own 1/30 tick. The hook now ACCUMULATES the audio time and
+ * dispatches sh1_dms_player_step(1/30) at the engine's own 30 Hz cadence
+ * (the game-time stays wall-exact; the tick count becomes the engine's
+ * own — the E2E clock gate's per-line DT arithmetic rides it). */
 static void dump_cs_tick(double dt, void *ctx) {
     (void)ctx;
-    if (!g_cutPlayer.dms.buf) return;
-    sh1_dms_player_step(&g_cutPlayer, dt);
-    sh1_audio_cutscene_tick((double)g_cutPlayer.timerQ12 / 4096.0);
+    static double s_tickAcc = 0.0;     /* the engine-tick accumulator */
+    if (!g_cutPlayer.dms.buf) {
+        s_tickAcc = 0.0;
+        return;
+    }
+    s_tickAcc += dt;
+    while (s_tickAcc >= 1.0 / 30.0) {  /* game_main.c's 136-Q12 tick */
+        sh1_dms_player_step(&g_cutPlayer, 1.0 / 30.0);
+        sh1_audio_cutscene_tick((double)g_cutPlayer.timerQ12 / 4096.0);
+        s_tickAcc -= 1.0 / 30.0;
+    }
 }
 
 /* W95-P4b: the DMS NAME resolution — the --cutscene file search paths,

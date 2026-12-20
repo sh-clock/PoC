@@ -1,16 +1,16 @@
 {
  "schema": "SH1X-ROOMCUTSCENE",
  "version": 1,
- "source": "silent-hill-decomp: every Fs_QueueStartRead(FILE_ANIM_*_DMS, ...) site in the 43 map overlays (src/maps/mapN_sMM/*.c \u2014 the *_2.c/*_3.c driver files, the mapN_sMM.c files and the mapN_sMM_events.c files) + the MAP_EVENTS[] rows (map_events.c) and g_MapEventFuncs[] (header.c) that boot each driver (game_sys_states.c:813 g_MapOverlayHdr.mapEventFuncs[g_MapEventParam]()) + the Chara_Load names and the per-step cutscene-timer laws inside each driver. The file indices are include/main/file_enum.USA.inc (VER_USA build census, the same rule as tools/gen_map_data.py). Same overlay key convention as tools/map_data_table.json ('overlays': {'MAPN_SMM': ...}).",
+ "source": "silent-hill-decomp: every Fs_QueueStartRead(FILE_ANIM_*_DMS, ...) site in the 43 map overlays (src/maps/mapN_sMM/*.c — the *_2.c/*_3.c driver files, the mapN_sMM.c files and the mapN_sMM_events.c files) + the MAP_EVENTS[] rows (map_events.c) and g_MapEventFuncs[] (header.c) that boot each driver (game_sys_states.c:813 g_MapOverlayHdr.mapEventFuncs[g_MapEventParam]()) + the Chara_Load names and the per-step cutscene-timer laws inside each driver. The file indices are include/main/file_enum.USA.inc (VER_USA build census, the same rule as tools/gen_map_data.py). Same overlay key convention as tools/map_data_table.json ('overlays': {'MAPN_SMM': ...}).",
  "fields": {
-  "overlay": "the map overlay directory upper-cased \u2014 the SAME key convention as map_data_table.json overlays (MAP0_S00 .. MAP7_S03).",
+  "overlay": "the map overlay directory upper-cased — the SAME key convention as map_data_table.json overlays (MAP0_S00 .. MAP7_S03).",
   "dms": "the ANIM/*.DMS cutscene file booted (FILE_ANIM_*_DMS; fileIdx = the file_enum.USA.inc index).",
-  "buffer": "the FS_BUFFER_N the DMS is queued into \u2014 the Dms_* playback calls address the same buffer.",
+  "buffer": "the FS_BUFFER_N the DMS is queued into — the Dms_* playback calls address the same buffer.",
   "boot": "the function + line that queues the DMS. For CONTINUATION rows the boot site is the ORIGINAL queue that put the DMS in the buffer (the row's own driver does not queue).",
-  "driver": "'<file>:<function>' \u2014 the SysWork state machine (switch on g_SysWork.sysStateSteps[0], or the finale's internal D_800F4805 switch) that plays the DMS (Dms_HeaderFixOffsets + Dms_CharacterTransformGet/Dms_CameraTargetsGet on the same buffer).",
+  "driver": "'<file>:<function>' — the SysWork state machine (switch on g_SysWork.sysStateSteps[0], or the finale's internal D_800F4805 switch) that plays the DMS (Dms_HeaderFixOffsets + Dms_CharacterTransformGet/Dms_CameraTargetsGet on the same buffer).",
   "trigger": "the MAP_EVENTS[] row (same fields as map_data_table.json mapEvents) that enters SysState_EventCallback with eventParam -> g_MapEventFuncs[] -> the driver, plus the map point (mapPointIdx -> mapPoints[] positionX/positionZ from map_data_table.json) and a prose condition ('condition'). The row's own file:line range is in 'mapEventsSrc'.",
   "charaLoads": "the Chara_Load(...) character names inside the driver (the cutscene actors).",
-  "rates": "the driver's per-step cutscene-timer schedule, one row per timer law, in state-machine order: {from, rate, cap} are the timer floor / advance-rate / cap in DMS frames (the q19_12 source literals; 'from' is the state's own floor literal (W107/PR#410: the walk NEVER rewinds — a from below the running timer is a no-op floor)); op names the source law \u2014 'min' = the inline MIN(timer+dt*rate,cap), 'Event_CutsceneTimerAdvance' = Event_CutsceneTimerAdvance(&timer,rate,from,cap,...) (include/maps/common/shared/Event_CutsceneTimerAdvance.h: the same law with an explicit floor and auto-advance), 'add' = the floor-guarded 'timer += dt*rate' + explicit clamp idiom (from = the floor, cap = the clamp). 'step' is the sysStateSteps case, 'timer' names the variable (g_Cutscene_Timer, the per-scene g_Cutscene_Timer0..3 of map4_s01, or a local like D_800D1FEC of map3_s02).",
+  "rates": "the driver's per-step cutscene-timer schedule, one row per timer law, in state-machine order: {from, rate, cap} are the timer floor / advance-rate / cap in DMS frames (the q19_12 source literals; 'from' is the state's own floor literal (W107/PR#410: the walk NEVER rewinds — a from below the running timer is a no-op floor)); op names the source law — 'min' = the inline MIN(timer+dt*rate,cap), 'Event_CutsceneTimerAdvance' = Event_CutsceneTimerAdvance(&timer,rate,from,cap,...) (include/maps/common/shared/Event_CutsceneTimerAdvance.h: the same law with an explicit floor and auto-advance), 'add' = the floor-guarded 'timer += dt*rate' + explicit clamp idiom (from = the floor, cap = the clamp). 'step' is the sysStateSteps case, 'timer' names the variable (g_Cutscene_Timer, the per-scene g_Cutscene_Timer0..3 of map4_s01, or a local like D_800D1FEC of map3_s02).",
   "citations": "decomp file:line references proving the row (queue site, header fix, driver head, map event row, chara loads).",
   "proven": "true when the whole chain (trigger row -> driver -> queue site -> buffer -> Dms playback reads) is directly readable in the decomp."
  },
@@ -37,7 +37,7 @@
      "eventFunc": "MapEvent_CutsceneOpening",
      "transitionFlags": "AreaTransitionFlag_UnfreezeWorld",
      "mapEventsSrc": "src/maps/map0_s00/map_events.c:13-19",
-     "condition": "AUTO-BOOT on room entry: EventTriggerType_Tick (no map point, no button, no required flag) \u2014 the game's opening cutscene; completes EventFlag_1"
+     "condition": "AUTO-BOOT on room entry: EventTriggerType_Tick (no map point, no button, no required flag) — the game's opening cutscene; completes EventFlag_1"
     },
     "charaLoads": [
      "Chara_Cheryl"
@@ -342,7 +342,7 @@
       "z": 269.5
      },
      "mapEventsSrc": "src/maps/map0_s01/map_events.c:51-59",
-     "condition": "PLAYER TRIGGER: examine the cafe table (TouchObbFacing map point 6 + button) gated on EventFlag_M0S01_PickedUpKnifeAndMap; completes EventFlag_M0S01_AirScreamerIntroCutsceneStarted \u2014 the Air Screamer intro"
+     "condition": "PLAYER TRIGGER: examine the cafe table (TouchObbFacing map point 6 + button) gated on EventFlag_M0S01_PickedUpKnifeAndMap; completes EventFlag_M0S01_AirScreamerIntroCutsceneStarted — the Air Screamer intro"
     },
     "charaLoads": [],
     "rates": [
@@ -412,8 +412,8 @@
     ],
     "citations": [
      "src/maps/map0_s01/map0_s01_events.c:825 (Fs_QueueStartRead(FILE_ANIM_CAFE2_DMS, FS_BUFFER_11))",
-     "src/maps/map0_s01/map0_s01_events.c:825 (Fs_QueueStartRead(FILE_ANIM_CAFE2_DMS, FS_BUFFER_11) \u2014 MapEvent_MapItemTake)",
-     "src/maps/map0_s01/map0_s01_events.c:971 (Fs_QueueStartRead(FILE_ANIM_CAFE2_DMS, FS_BUFFER_11) \u2014 Map_WorldObjectsInit room-entry preload)",
+     "src/maps/map0_s01/map0_s01_events.c:825 (Fs_QueueStartRead(FILE_ANIM_CAFE2_DMS, FS_BUFFER_11) — MapEvent_MapItemTake)",
+     "src/maps/map0_s01/map0_s01_events.c:971 (Fs_QueueStartRead(FILE_ANIM_CAFE2_DMS, FS_BUFFER_11) — Map_WorldObjectsInit room-entry preload)",
      "src/maps/map0_s01/map0_s01_events.c:751 (Dms_CharacterTransformGet('BIRD', g_Cutscene_Timer, FS_BUFFER_11))",
      "src/maps/map0_s01/map0_s01_events.c:756 (Dms_CameraTargetsGet(..., g_Cutscene_Timer, FS_BUFFER_11))",
      "src/maps/map0_s01/map0_s01_events.c:577 (driver MapEvent_AirScreamerIntroCutscene)",
@@ -421,7 +421,7 @@
      "src/maps/map0_s01/map_events.c:51-59"
     ],
     "proven": true,
-    "notes": "PRELOAD + LATER PLAYBACK: CAFE2.DMS is QUEUED by MapEvent_MapItemTake (map0_s01_events.c:825 \u2014 event[12], TouchFacing map point 3 + button, the map-item take) and re-QUEUED on every room re-entry by Map_WorldObjectsInit (map0_s01_events.c:971 \u2014 the .initWorldObjects hook, header.c:57); the PLAYBACK driver is MapEvent_AirScreamerIntroCutscene which reads FS_BUFFER_11 (Dms_CharacterTransformGet 'HERO'/'BIRD' at :751/:756) and advances the timer with MIN laws 15x/15x/15x/18x/18x/18x."
+    "notes": "PRELOAD + LATER PLAYBACK: CAFE2.DMS is QUEUED by MapEvent_MapItemTake (map0_s01_events.c:825 — event[12], TouchFacing map point 3 + button, the map-item take) and re-QUEUED on every room re-entry by Map_WorldObjectsInit (map0_s01_events.c:971 — the .initWorldObjects hook, header.c:57); the PLAYBACK driver is MapEvent_AirScreamerIntroCutscene which reads FS_BUFFER_11 (Dms_CharacterTransformGet 'HERO'/'BIRD' at :751/:756) and advances the timer with MIN laws 15x/15x/15x/18x/18x/18x."
    }
   ],
   "MAP1_S01": [
@@ -452,7 +452,7 @@
       "z": 18.3
      },
      "mapEventsSrc": "src/maps/map1_s01/map_events.c:163-170",
-     "condition": "PLAYER TRIGGER: examine the school locker (TouchObbFacing map point 14 + button); completes EventFlag_76 \u2014 the cat-in-the-locker cutscene"
+     "condition": "PLAYER TRIGGER: examine the school locker (TouchObbFacing map point 14 + button); completes EventFlag_76 — the cat-in-the-locker cutscene"
     },
     "charaLoads": [
      "Chara_Cat"
@@ -554,7 +554,7 @@
       "z": -13.0
      },
      "mapEventsSrc": "src/maps/map1_s03/map_events.c:988-996",
-     "condition": "PLAYER TRIGGER (UFO ending, schoolyard): walk into the UFO spot \u2014 TouchAabb map point 83 with activationType EventActivationType_Item and requiredItemId InvItemId_ChannelingStone; completes EventFlag_456"
+     "condition": "PLAYER TRIGGER (UFO ending, schoolyard): walk into the UFO spot — TouchAabb map point 83 with activationType EventActivationType_Item and requiredItemId InvItemId_ChannelingStone; completes EventFlag_456"
     },
     "charaLoads": [],
     "rates": [
@@ -683,7 +683,7 @@
      "eventParam": 3,
      "eventFunc": "func_800CED88",
      "mapEventsSrc": null,
-     "condition": "AUTO-BOOT via flag chain: EventTriggerType_Tick gated on requiredFlag EventFlag_181; completes EventFlag_179 \u2014 the church congregation cutscene"
+     "condition": "AUTO-BOOT via flag chain: EventTriggerType_Tick gated on requiredFlag EventFlag_181; completes EventFlag_179 — the church congregation cutscene"
     },
     "charaLoads": [
      "Chara_Dahlia"
@@ -771,7 +771,7 @@
      "src/maps/map2_s01/map2_s01_2.c:222 (Dms_HeaderFixOffsets(FS_BUFFER_15))"
     ],
     "proven": true,
-    "notes": "Chara_Dahlia loaded at map2_s01_2.c:221+; the timer laws are floor-guarded `timer += dt*rate` with explicit clamps (e.g. map2_s01_2.c:265-275: floor 1.0, rate 5x, clamp 23.0) \u2014 op 'add' rows carry the floor as `from` and the clamp as `cap`."
+    "notes": "Chara_Dahlia loaded at map2_s01_2.c:221+; the timer laws are floor-guarded `timer += dt*rate` with explicit clamps (e.g. map2_s01_2.c:265-275: floor 1.0, rate 5x, clamp 23.0) — op 'add' rows carry the floor as `from` and the clamp as `cap`."
    }
   ],
   "MAP3_S00": [
@@ -796,7 +796,7 @@
      "eventParam": 4,
      "eventFunc": "func_800D0CF8",
      "mapEventsSrc": "src/maps/map3_s00/map_events.c:23-29",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EvnetFlag_196 (the typo is verbatim in map_events.c); completes EventFlag_197 \u2014 the hospital 1F Kaufmann first-meeting cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EvnetFlag_196 (the typo is verbatim in map_events.c); completes EventFlag_197 — the hospital 1F Kaufmann first-meeting cutscene"
     },
     "charaLoads": [],
     "rates": [
@@ -943,7 +943,7 @@
      "eventParam": 5,
      "eventFunc": "func_800D0608",
      "mapEventsSrc": null,
-     "condition": "AUTO-BOOT on first room entry: EventTriggerType_Tick, no requiredFlag; completes EventFlag_237 \u2014 the Alessa-down-the-stairway cutscene"
+     "condition": "AUTO-BOOT on first room entry: EventTriggerType_Tick, no requiredFlag; completes EventFlag_237 — the Alessa-down-the-stairway cutscene"
     },
     "charaLoads": [],
     "rates": [
@@ -975,7 +975,7 @@
      "src/maps/map3_s02/map3_s02_2.c:319 (Dms_HeaderFixOffsets(FS_BUFFER_24))"
     ],
     "proven": true,
-    "notes": "LOCAL TIMER: D_800D1FEC (not g_Cutscene_Timer) is driven by Event_CutsceneTimerAdvance (map3_s02_2.c:342/347); g_DeltaTime is scaled by 4/5 (map3_s02_2.c:190 \u2014 the decomp's own '50Hz/60Hz conversion' note); Alessa is Chara_Spawn'ed (map3_s02_2.c:321)."
+    "notes": "LOCAL TIMER: D_800D1FEC (not g_Cutscene_Timer) is driven by Event_CutsceneTimerAdvance (map3_s02_2.c:342/347); g_DeltaTime is scaled by 4/5 (map3_s02_2.c:190 — the decomp's own '50Hz/60Hz conversion' note); Alessa is Chara_Spawn'ed (map3_s02_2.c:321)."
    }
   ],
   "MAP3_S04": [
@@ -1000,7 +1000,7 @@
      "eventParam": 4,
      "eventFunc": "func_800D2668",
      "mapEventsSrc": "src/maps/map3_s04/map_events.c:59-65",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_293; completes EventFlag_294 \u2014 the hospital 2F Lisa intro cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_293; completes EventFlag_294 — the hospital 2F Lisa intro cutscene"
     },
     "charaLoads": [
      "Chara_Lisa"
@@ -1171,7 +1171,7 @@
      "eventParam": 4,
      "eventFunc": "func_800D0C14",
      "mapEventsSrc": "src/maps/map3_s06/map_events.c:42-47",
-     "condition": "AUTO-BOOT on first room entry: Tick, no requiredFlag; completes EventFlag_295 \u2014 the hospital Dahlia intro cutscene"
+     "condition": "AUTO-BOOT on first room entry: Tick, no requiredFlag; completes EventFlag_295 — the hospital Dahlia intro cutscene"
     },
     "charaLoads": [
      "Chara_Dahlia"
@@ -1388,7 +1388,7 @@
      "eventParam": 3,
      "eventFunc": "func_800D2408",
      "mapEventsSrc": "src/maps/map4_s01/map_events.c:83-89",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_302; completes EventFlag_303 \u2014 the aquarium shark-tank cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_302; completes EventFlag_303 — the aquarium shark-tank cutscene"
     },
     "charaLoads": [],
     "rates": [
@@ -1574,7 +1574,7 @@
      "eventParam": 4,
      "eventFunc": "func_800D2F74",
      "mapEventsSrc": "src/maps/map4_s01/map_events.c:118-124",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_304; completes EventFlag_305 \u2014 the Cybil aquarium-room cutscene (part 1)"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_304; completes EventFlag_305 — the Cybil aquarium-room cutscene (part 1)"
     },
     "charaLoads": [],
     "rates": [
@@ -1713,7 +1713,7 @@
       "z": 23.6
      },
      "mapEventsSrc": "src/maps/map4_s01/map_events.c:154-162",
-     "condition": "PLAYER TRIGGER: examine the aquarium inner door (TouchObbFacing map point 4 + button); completes EventFlag_306 \u2014 CONTINUATION of the SAME AQRM.DMS already in FS_BUFFER_11, played from timer 96 (part 2)"
+     "condition": "PLAYER TRIGGER: examine the aquarium inner door (TouchObbFacing map point 4 + button); completes EventFlag_306 — CONTINUATION of the SAME AQRM.DMS already in FS_BUFFER_11, played from timer 96 (part 2)"
     },
     "charaLoads": [],
     "rates": [
@@ -1799,7 +1799,7 @@
      "src/maps/map4_s01/map_events.c:154-162"
     ],
     "proven": true,
-    "notes": "CONTINUATION DRIVER: func_800D3420 does NOT queue a DMS \u2014 it plays the AQRM.DMS queued into FS_BUFFER_11 by func_800D2F74 (map4_s01_2.c:691), starting at g_Cutscene_Timer3 = 96 (map4_s01_2.c:826) and reading 'HERO'/'SIBYL'/'LIGHT'/'L_INT' at map4_s01_2.c:1087-1100. AQRM.DMS itself carries the entries %CAM/HERO/SIBY/L_IN/LIGHT."
+    "notes": "CONTINUATION DRIVER: func_800D3420 does NOT queue a DMS — it plays the AQRM.DMS queued into FS_BUFFER_11 by func_800D2F74 (map4_s01_2.c:691), starting at g_Cutscene_Timer3 = 96 (map4_s01_2.c:826) and reading 'HERO'/'SIBYL'/'LIGHT'/'L_INT' at map4_s01_2.c:1087-1100. AQRM.DMS itself carries the entries %CAM/HERO/SIBY/L_IN/LIGHT."
    },
    {
     "overlay": "MAP4_S01",
@@ -1822,7 +1822,7 @@
      "eventParam": 7,
      "eventFunc": "func_800D4410",
      "mapEventsSrc": "src/maps/map4_s01/map_events.c:174-180",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_308; completes EventFlag_309 \u2014 the sewer escape cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_308; completes EventFlag_309 — the sewer escape cutscene"
     },
     "charaLoads": [],
     "rates": [
@@ -2020,7 +2020,7 @@
      "eventParam": 3,
      "eventFunc": "func_800D1910",
      "mapEventsSrc": "src/maps/map4_s04/map_events.c:5-11",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_337; completes EventFlag_338 \u2014 the hospital 3F Lisa cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_337; completes EventFlag_338 — the hospital 3F Lisa cutscene"
     },
     "charaLoads": [
      "Chara_Lisa"
@@ -2172,7 +2172,7 @@
      "eventParam": 4,
      "eventFunc": "func_800D23E4",
      "mapEventsSrc": "src/maps/map4_s04/map_events.c:22-28",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_339; completes EventFlag_340 \u2014 the hospital 4F Lisa+Kaufmann cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_339; completes EventFlag_340 — the hospital 4F Lisa+Kaufmann cutscene"
     },
     "charaLoads": [
      "Chara_Lisa"
@@ -2369,7 +2369,7 @@
       "z": -18.0
      },
      "mapEventsSrc": "src/maps/map4_s05/map_events.c:143-151",
-     "condition": "PLAYER TRIGGER (UFO ending, hospital roof): walk into the UFO spot \u2014 TouchAabb map point 17 with EventActivationType_Item + requiredItemId InvItemId_ChannelingStone; completes EventFlag_457"
+     "condition": "PLAYER TRIGGER (UFO ending, hospital roof): walk into the UFO spot — TouchAabb map point 17 with EventActivationType_Item + requiredItemId InvItemId_ChannelingStone; completes EventFlag_457"
     },
     "charaLoads": [],
     "rates": [
@@ -2504,7 +2504,7 @@
       "z": -16.0
      },
      "mapEventsSrc": "src/maps/map5_s01/map_events.c:383-391",
-     "condition": "PLAYER TRIGGER (UFO ending, resort area): walk into the UFO spot \u2014 TouchAabb map point 39 with EventActivationType_Item + requiredItemId InvItemId_ChannelingStone; completes EventFlag_458"
+     "condition": "PLAYER TRIGGER (UFO ending, resort area): walk into the UFO spot — TouchAabb map point 39 with EventActivationType_Item + requiredItemId InvItemId_ChannelingStone; completes EventFlag_458"
     },
     "charaLoads": [],
     "rates": [
@@ -2632,7 +2632,7 @@
      "eventParam": 10,
      "eventFunc": "MapEvent_KaufmannBarFightCutscene",
      "mapEventsSrc": "src/maps/map5_s02/map_events.c:42-48",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_378; completes EventFlag_379 \u2014 the Kaufmann pool-table/bar fight cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_378; completes EventFlag_379 — the Kaufmann pool-table/bar fight cutscene"
     },
     "charaLoads": [
      "Chara_Kaufmann",
@@ -2866,7 +2866,7 @@
       "z": 19.05
      },
      "mapEventsSrc": "src/maps/map5_s03/map_events.c:184-192",
-     "condition": "PLAYER TRIGGER: examine the motel garage motorcycle with the Motorcycle Key \u2014 TouchObbFacing map points 16/17/18 with EventActivationType_Item + requiredItemId InvItemId_MotorcycleKey (THREE trigger rows for the same scene); completes EventFlag_M5S03_KaufmannHasMotorcycleVial \u2014 the Kaufmann garage cutscene"
+     "condition": "PLAYER TRIGGER: examine the motel garage motorcycle with the Motorcycle Key — TouchObbFacing map points 16/17/18 with EventActivationType_Item + requiredItemId InvItemId_MotorcycleKey (THREE trigger rows for the same scene); completes EventFlag_M5S03_KaufmannHasMotorcycleVial — the Kaufmann garage cutscene"
     },
     "charaLoads": [
      "Chara_Kaufmann"
@@ -3029,7 +3029,7 @@
      "eventParam": 3,
      "eventFunc": "func_800EB11C",
      "mapEventsSrc": "src/maps/map6_s00/map_events.c:32-37",
-     "condition": "AUTO-BOOT on first room entry: Tick, no requiredFlag; completes EventFlag_402 \u2014 the resort-area stairs cutscene"
+     "condition": "AUTO-BOOT on first room entry: Tick, no requiredFlag; completes EventFlag_402 — the resort-area stairs cutscene"
     },
     "charaLoads": [],
     "rates": [
@@ -3206,7 +3206,7 @@
      "eventParam": 3,
      "eventFunc": "func_800D13D8",
      "mapEventsSrc": "src/maps/map6_s01/map_events.c:81-87",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_423; completes EventFlag_424 \u2014 the Cybil annex 'SIP' cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_423; completes EventFlag_424 — the Cybil annex 'SIP' cutscene"
     },
     "charaLoads": [
      "Chara_Cybil",
@@ -3447,7 +3447,7 @@
       "z": 59.0
      },
      "mapEventsSrc": "src/maps/map6_s01/map_events.c:136-144",
-     "condition": "PLAYER TRIGGER (UFO ending, boat pier): walk into the UFO spot \u2014 TouchAabb map point 12 with EventActivationType_Item + requiredItemId InvItemId_ChannelingStone; completes EventFlag_459"
+     "condition": "PLAYER TRIGGER (UFO ending, boat pier): walk into the UFO spot — TouchAabb map point 12 with EventActivationType_Item + requiredItemId InvItemId_ChannelingStone; completes EventFlag_459"
     },
     "charaLoads": [],
     "rates": [
@@ -3570,7 +3570,7 @@
       "z": -20.0
      },
      "mapEventsSrc": "src/maps/map6_s02/map_events.c:84-92",
-     "condition": "PLAYER TRIGGER (UFO ending, lighthouse): walk into the UFO spot \u2014 TouchAabb map point 8 with EventActivationType_Item + requiredItemId InvItemId_ChannelingStone; completes EventFlag_460"
+     "condition": "PLAYER TRIGGER (UFO ending, lighthouse): walk into the UFO spot — TouchAabb map point 8 with EventActivationType_Item + requiredItemId InvItemId_ChannelingStone; completes EventFlag_460"
     },
     "charaLoads": [],
     "rates": [
@@ -3686,7 +3686,7 @@
      "eventParam": 3,
      "eventFunc": "func_800E1D50",
      "mapEventsSrc": "src/maps/map6_s04/map_events.c:45-51",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_440; completes EventFlag_441 \u2014 the Cybil-at-the-park cutscene (part 1, timer 0..19)"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_440; completes EventFlag_441 — the Cybil-at-the-park cutscene (part 1, timer 0..19)"
     },
     "charaLoads": [
      "Chara_MonsterCybil"
@@ -3734,7 +3734,7 @@
      "eventParam": 4,
      "eventFunc": "func_800E219C",
      "mapEventsSrc": "src/maps/map6_s04/map_events.c:62-68",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_442; completes EventFlag_443 \u2014 CONTINUATION of the SAME PARK.DMS already in FS_BUFFER_14, played from timer 21 (part 2, timer 21..95)"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_442; completes EventFlag_443 — CONTINUATION of the SAME PARK.DMS already in FS_BUFFER_14, played from timer 21 (part 2, timer 21..95)"
     },
     "charaLoads": [],
     "rates": [
@@ -3798,7 +3798,7 @@
      "eventParam": 7,
      "eventFunc": "MapEvent_CutsceneCybilDeath",
      "mapEventsSrc": "src/maps/map6_s04/map_events.c:95-101",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_470 (the Cybil boss-fight outcome); completes EventFlag_447 \u2014 CONTINUATION of the SAME PARK.DMS already in FS_BUFFER_14, played from timer 96 (part 3, timer 96..195)"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_470 (the Cybil boss-fight outcome); completes EventFlag_447 — CONTINUATION of the SAME PARK.DMS already in FS_BUFFER_14, played from timer 96 (part 3, timer 96..195)"
     },
     "charaLoads": [],
     "rates": [
@@ -3853,7 +3853,7 @@
      "eventParam": 5,
      "eventFunc": "func_800E2724",
      "mapEventsSrc": "src/maps/map6_s04/map_events.c:70-76",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_443; completes EventFlag_467 \u2014 the after-fight park scene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_443; completes EventFlag_467 — the after-fight park scene"
     },
     "charaLoads": [
      "Chara_MonsterCybil"
@@ -3868,7 +3868,7 @@
      "src/maps/map6_s04/map_events.c:70-76"
     ],
     "proven": true,
-    "notes": "JAP1+ BUGFIX RE-QUEUE: the Fs_QueueStartRead(FILE_ANIM_PARK_DMS, FS_BUFFER_14) at map6_s04_2.c:2162 sits inside '#if VERSION_EQUAL_OR_NEWER(JAP1)' (map6_s04_2.c:2161-2165 \u2014 the decomp's own bugfix comment); the VER_USA build relies on the PARK.DMS already in FS_BUFFER_14. This scene's own playback is in-engine (warp + Chara_MonsterCybil reload at map6_s04_2.c:2170); no Dms_* reads."
+    "notes": "JAP1+ BUGFIX RE-QUEUE: the Fs_QueueStartRead(FILE_ANIM_PARK_DMS, FS_BUFFER_14) at map6_s04_2.c:2162 sits inside '#if VERSION_EQUAL_OR_NEWER(JAP1)' (map6_s04_2.c:2161-2165 — the decomp's own bugfix comment); the VER_USA build relies on the PARK.DMS already in FS_BUFFER_14. This scene's own playback is in-engine (warp + Chara_MonsterCybil reload at map6_s04_2.c:2170); no Dms_* reads."
    },
    {
     "overlay": "MAP6_S04",
@@ -3891,7 +3891,7 @@
      "eventParam": 8,
      "eventFunc": "func_800E3244",
      "mapEventsSrc": "src/maps/map6_s04/map_events.c:103-109",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_448; completes EventFlag_449 \u2014 the amusement-park carousel cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_448; completes EventFlag_449 — the amusement-park carousel cutscene"
     },
     "charaLoads": [
      "Chara_Parasite"
@@ -4062,7 +4062,7 @@
      "eventParam": 9,
      "eventFunc": "func_800E3EF4",
      "mapEventsSrc": "src/maps/map6_s04/map_events.c:119-125",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_468; completes EventFlag_451 \u2014 the Flauros/Dahlia amusement-park finale cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_468; completes EventFlag_451 — the Flauros/Dahlia amusement-park finale cutscene"
     },
     "charaLoads": [
      "Chara_Flauros",
@@ -4268,7 +4268,13 @@
      "src/maps/map6_s04/map_events.c:119-125"
     ],
     "proven": true,
-    "notes": "TWO DMS IN ONE DRIVER: func_800E3EF4 queues AMUSE2.DMS at step 0 (map6_s04_2.c:2754) and AMUSE2B.DMS at a later step (map6_s04_2.c:3018, same FS_BUFFER_14) \u2014 one state machine plays both halves. Chara_Flauros + Chara_Dahlia are loaded in the driver. W117: the schedule is SPLIT at the case-43 DMS-buffer swap (map6_s04_2.c:3016-3018 queues AMUSE2B into FS_BUFFER_14 at state 43): rows for steps <= 42 drive AMUSE2.DMS (the timer's own 1->455 hold, cap [455,455]); the steps 47-62 laws belong to the AMUSE2B phase and live on the AMUSE2B row. The old merged form replayed AMUSE2 at the AMUSE2B timeline (10->145) after the 455 hold."
+    "notes": "TWO DMS IN ONE DRIVER: func_800E3EF4 queues AMUSE2.DMS at step 0 (map6_s04_2.c:2754) and AMUSE2B.DMS at a later step (map6_s04_2.c:3018, same FS_BUFFER_14) — one state machine plays both halves. Chara_Flauros + Chara_Dahlia are loaded in the driver. W117: the schedule is SPLIT at the case-43 DMS-buffer swap (map6_s04_2.c:3016-3018 queues AMUSE2B into FS_BUFFER_14 at state 43): rows for steps <= 42 drive AMUSE2.DMS (the timer's own 1->455 hold, cap [455,455]); the steps 47-62 laws belong to the AMUSE2B phase and live on the AMUSE2B row. The old merged form replayed AMUSE2 at the AMUSE2B timeline (10->145) after the 455 hold.",
+    "driverSteps": [
+     [
+      0,
+      44
+     ]
+    ]
    },
    {
     "overlay": "MAP6_S04",
@@ -4291,7 +4297,7 @@
      "eventParam": 9,
      "eventFunc": "func_800E3EF4",
      "mapEventsSrc": "src/maps/map6_s04/map_events.c:119-125",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_468; completes EventFlag_451 \u2014 the SECOND half of the same func_800E3EF4 state machine (queued mid-scene at step 0's later branch)"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_468; completes EventFlag_451 — the SECOND half of the same func_800E3EF4 state machine (queued mid-scene at step 0's later branch)"
     },
     "charaLoads": [
      "Chara_Flauros",
@@ -4371,7 +4377,13 @@
      "src/maps/map6_s04/map_events.c:119-125"
     ],
     "proven": true,
-    "notes": "See the AMUSE2.DMS row \u2014 one driver (func_800E3EF4), two DMS files (AMUSE2.DMS @map6_s04_2.c:2754 then AMUSE2B.DMS @:3018) in the same FS_BUFFER_14. W117: the schedule is SPLIT at the case-43 swap (its boot site, map6_s04_2.c:3018): only the steps >= 47 laws drive AMUSE2B.DMS (the post-swap phases: (10,0,10) then (10,0,30), the case-50 reset g_Cutscene_Timer = Q12(31.0f), then (32,80)/(32,110)/(111,145)). The engine enters at the reset (timer ~31); the walk's first-row floor (0) is a no-op below the running value per W107. The old merged form ran AMUSE2's whole 1->455 law set against the AMUSE2B file first (~45 s of wrong footage)."
+    "notes": "See the AMUSE2.DMS row — one driver (func_800E3EF4), two DMS files (AMUSE2.DMS @map6_s04_2.c:2754 then AMUSE2B.DMS @:3018) in the same FS_BUFFER_14. W117: the schedule is SPLIT at the case-43 swap (its boot site, map6_s04_2.c:3018): only the steps >= 47 laws drive AMUSE2B.DMS (the post-swap phases: (10,0,10) then (10,0,30), the case-50 reset g_Cutscene_Timer = Q12(31.0f), then (32,80)/(32,110)/(111,145)). The engine enters at the reset (timer ~31); the walk's first-row floor (0) is a no-op below the running value per W107. The old merged form ran AMUSE2's whole 1->455 law set against the AMUSE2B file first (~45 s of wrong footage).",
+    "driverSteps": [
+     [
+      45,
+      99
+     ]
+    ]
    },
    {
     "overlay": "MAP6_S04",
@@ -4394,7 +4406,7 @@
      "eventParam": 10,
      "eventFunc": "func_800E558C",
      "mapEventsSrc": "src/maps/map6_s04/map_events.c:111-117",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_450; completes EventFlag_468 \u2014 the Alessa lookaround cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_450; completes EventFlag_468 — the Alessa lookaround cutscene"
     },
     "charaLoads": [
      "Chara_Alessa"
@@ -4522,7 +4534,7 @@
      "eventParam": 3,
      "eventFunc": "func_800D0B64",
      "mapEventsSrc": "src/maps/map7_s00/map_events.c:13-19",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_476; completes EventFlag_471 \u2014 the Nowhere hospital entry cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_476; completes EventFlag_471 — the Nowhere hospital entry cutscene"
     },
     "charaLoads": [],
     "rates": [
@@ -4728,7 +4740,7 @@
      "eventParam": 27,
      "eventFunc": "func_800D725C",
      "mapEventsSrc": "src/maps/map7_s01/map_events.c:493-499",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_481; completes EventFlag_482 \u2014 the Nowhere Lisa/nurse cutscene 1"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_481; completes EventFlag_482 — the Nowhere Lisa/nurse cutscene 1"
     },
     "charaLoads": [
      "Chara_Lisa",
@@ -4900,7 +4912,7 @@
      "eventParam": 28,
      "eventFunc": "func_800D7A60",
      "mapEventsSrc": "src/maps/map7_s01/map_events.c:510-516",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_483; completes EventFlag_484 \u2014 the Nowhere Lisa/nurse cutscene 2"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_483; completes EventFlag_484 — the Nowhere Lisa/nurse cutscene 2"
     },
     "charaLoads": [],
     "rates": [
@@ -5075,7 +5087,7 @@
       "z": -139.2
      },
      "mapEventsSrc": "src/maps/map7_s01/map_events.c:708-716",
-     "condition": "PLAYER TRIGGER: examine the Nowhere door with the Screwdriver \u2014 TouchObbFacing map point 111 with EventActivationType_Item + requiredItemId InvItemId_Screwdriver; completes EventFlag_486 \u2014 the car-drive flashback cutscene"
+     "condition": "PLAYER TRIGGER: examine the Nowhere door with the Screwdriver — TouchObbFacing map point 111 with EventActivationType_Item + requiredItemId InvItemId_Screwdriver; completes EventFlag_486 — the car-drive flashback cutscene"
     },
     "charaLoads": [],
     "rates": [
@@ -5201,7 +5213,7 @@
      "eventParam": 28,
      "eventFunc": "func_800DA248",
      "mapEventsSrc": "src/maps/map7_s02/map_events.c:1165-1171",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_481; completes EventFlag_482 \u2014 the Nowhere Lisa/nurse cutscene 1 (map7_s02 variant)"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_481; completes EventFlag_482 — the Nowhere Lisa/nurse cutscene 1 (map7_s02 variant)"
     },
     "charaLoads": [
      "Chara_Lisa",
@@ -5372,7 +5384,7 @@
      "eventParam": 29,
      "eventFunc": "func_800DAA4C",
      "mapEventsSrc": "src/maps/map7_s02/map_events.c:1182-1188",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_483; completes EventFlag_484 \u2014 the Nowhere Lisa/nurse cutscene 2 (map7_s02 variant)"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_483; completes EventFlag_484 — the Nowhere Lisa/nurse cutscene 2 (map7_s02 variant)"
     },
     "charaLoads": [],
     "rates": [
@@ -5545,7 +5557,7 @@
       "z": -60.75
      },
      "mapEventsSrc": "src/maps/map7_s02/map_events.c:198-204",
-     "condition": "PLAYER TRIGGER: walk into the Nowhere kitchen \u2014 TouchAabb map point 104, gated on requiredFlag EventFlag_553; the driver itself sets EventFlag_557/573 (no completeFlag on the row) \u2014 the kitchen Bloodsucker cutscene"
+     "condition": "PLAYER TRIGGER: walk into the Nowhere kitchen — TouchAabb map point 104, gated on requiredFlag EventFlag_553; the driver itself sets EventFlag_557/573 (no completeFlag on the row) — the kitchen Bloodsucker cutscene"
     },
     "charaLoads": [
      "Chara_Bloodsucker"
@@ -5561,7 +5573,7 @@
      "src/maps/map7_s02/map_events.c:198-204"
     ],
     "proven": true,
-    "notes": "PLAYER-ANIM-SLAVED TIMER (deviates from the MIN law): the DMS clock is g_Cutscene_Timer = PLAYER_CHARA().model.anim.time - Q12(Player_AnimGetSomething()) (map7_s02_2.c:1489/1512/1551) with explicit caps 29/39/96 \u2014 the player's keyframe animation drives the DMS timeline. Chara_Bloodsucker loaded at map7_s02_2.c:1479."
+    "notes": "PLAYER-ANIM-SLAVED TIMER (deviates from the MIN law): the DMS clock is g_Cutscene_Timer = PLAYER_CHARA().model.anim.time - Q12(Player_AnimGetSomething()) (map7_s02_2.c:1489/1512/1551) with explicit caps 29/39/96 — the player's keyframe animation drives the DMS timeline. Chara_Bloodsucker loaded at map7_s02_2.c:1479."
    },
    {
     "overlay": "MAP7_S02",
@@ -5584,7 +5596,7 @@
      "eventParam": 20,
      "eventFunc": "func_800DE1FC",
      "mapEventsSrc": "src/maps/map7_s02/map_events.c:223-229",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_550; completes EventFlag_551 \u2014 the hidden-room ghost cutscene (GhostDoctor/Dahlia/Kaufmann)"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_550; completes EventFlag_551 — the hidden-room ghost cutscene (GhostDoctor/Dahlia/Kaufmann)"
     },
     "charaLoads": [
      "Chara_GhostDoctor",
@@ -5602,7 +5614,7 @@
      "src/maps/map7_s02/map_events.c:223-229"
     ],
     "proven": true,
-    "notes": "STATIC-TIME DMS (deviates from the rate schedule): g_Cutscene_Timer stays Q12(0.0f) (map7_s02_2.c:1821) \u2014 the DMS is queried at t=0 only (map7_s02_2.c:2068-2074: 'HERO'/'DARIA'/'KAU'/'DOC1'/'DOC2'/'LIGHT'/'L_INT'); the actors animate via CharaAnimCmd states and g_DeltaTime is halved inside the playback block (map7_s02_2.c:2066)."
+    "notes": "STATIC-TIME DMS (deviates from the rate schedule): g_Cutscene_Timer stays Q12(0.0f) (map7_s02_2.c:1821) — the DMS is queried at t=0 only (map7_s02_2.c:2068-2074: 'HERO'/'DARIA'/'KAU'/'DOC1'/'DOC2'/'LIGHT'/'L_INT'); the actors animate via CharaAnimCmd states and g_DeltaTime is halved inside the playback block (map7_s02_2.c:2066)."
    },
    {
     "overlay": "MAP7_S02",
@@ -5625,7 +5637,7 @@
      "eventParam": 22,
      "eventFunc": "func_800DF21C",
      "mapEventsSrc": "src/maps/map7_s02/map_events.c:248-254",
-     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_559; completes EventFlag_560 \u2014 the Alessa hallway cutscene"
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_559; completes EventFlag_560 — the Alessa hallway cutscene"
     },
     "charaLoads": [
      "Chara_GhostChildAlessa",
@@ -5698,7 +5710,7 @@
       "z": -139.2
      },
      "mapEventsSrc": "src/maps/map7_s02/map_events.c:1349-1357",
-     "condition": "PLAYER TRIGGER: examine the Nowhere door with the Screwdriver \u2014 TouchObbFacing map point 103 with EventActivationType_Item + requiredItemId InvItemId_Screwdriver; completes EventFlag_486 \u2014 the car-drive flashback cutscene (map7_s02 variant)"
+     "condition": "PLAYER TRIGGER: examine the Nowhere door with the Screwdriver — TouchObbFacing map point 103 with EventActivationType_Item + requiredItemId InvItemId_Screwdriver; completes EventFlag_486 — the car-drive flashback cutscene (map7_s02 variant)"
     },
     "charaLoads": [],
     "rates": [
@@ -5823,7 +5835,7 @@
      "eventParam": 2,
      "eventFunc": "func_800E3390",
      "mapEventsSrc": "src/maps/map7_s03/map_events.c:63-68",
-     "condition": "AUTO-BOOT on entering the final area: EventTriggerType_Tick, no requiredFlag; completes EventFlag_577 \u2014 the final-meeting master cutscene"
+     "condition": "AUTO-BOOT on entering the final area: EventTriggerType_Tick, no requiredFlag; completes EventFlag_577 — the final-meeting master cutscene"
     },
     "charaLoads": [],
     "rates": [
@@ -6006,7 +6018,7 @@
      "eventParam": 2,
      "eventFunc": "func_800E3390",
      "mapEventsSrc": "src/maps/map7_s03/map_events.c:63-68",
-     "condition": "SUB-STEP of the finale master func_800E3390 (event[7], Tick, completes EventFlag_577): taken when EventFlag_449 (the carousel cutscene) is NOT set \u2014 map7_s03_3.c:5329-5333"
+     "condition": "SUB-STEP of the finale master func_800E3390 (event[7], Tick, completes EventFlag_577): taken when EventFlag_449 (the carousel cutscene) is NOT set — map7_s03_3.c:5329-5333"
     },
     "charaLoads": [],
     "rates": [
@@ -6340,7 +6352,7 @@
     "citations": [
      "src/maps/map7_s03/map7_s03_3.c:6089 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18))",
      "src/maps/map7_s03/map7_s03_3.c:6089 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18))",
-     "src/maps/map7_s03/map7_s03_3.c:5435 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18) \u2014 inside func_800E3390)",
+     "src/maps/map7_s03/map7_s03_3.c:5435 (Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18) — inside func_800E3390)",
      "src/maps/map7_s03/map7_s03_3.c:5839 (driver func_800E4714)",
      "src/maps/map7_s03/map_events.c:63-68",
      "src/maps/map7_s03/map7_s03_3.c:5435 (func_800E3390 case 8 no-vial branch: Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18); the twin queue func_800E4714 case 29 :6089)",
@@ -6371,7 +6383,7 @@
      "eventParam": 2,
      "eventFunc": "func_800E3390",
      "mapEventsSrc": "src/maps/map7_s03/map_events.c:63-68",
-     "condition": "SUB-STEP of the finale master func_800E3390 (event[7]): taken when EventFlag_M5S03_KaufmannHasMotorcycleVial IS set \u2014 map7_s03_3.c:5341-5344 (the Kaufmann-vial 'good' branch)"
+     "condition": "SUB-STEP of the finale master func_800E3390 (event[7]): taken when EventFlag_M5S03_KaufmannHasMotorcycleVial IS set — map7_s03_3.c:5341-5344 (the Kaufmann-vial 'good' branch)"
     },
     "charaLoads": [],
     "rates": [
@@ -6659,15 +6671,6 @@
       "line": 7392
      },
      {
-      "from": 0.0,
-      "rate": 10.0,
-      "cap": 60.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 18,
-      "timer": "g_Cutscene_Timer",
-      "line": 7430
-     },
-     {
       "from": 155.0,
       "rate": 10.0,
       "cap": 224.0,
@@ -6675,42 +6678,6 @@
       "step": 21,
       "timer": "g_Cutscene_Timer",
       "line": 7462
-     },
-     {
-      "from": 61.0,
-      "rate": 10.0,
-      "cap": 77.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 24,
-      "timer": "g_Cutscene_Timer",
-      "line": 7501
-     },
-     {
-      "from": 61.0,
-      "rate": 10.0,
-      "cap": 84.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 26,
-      "timer": "g_Cutscene_Timer",
-      "line": 7509
-     },
-     {
-      "from": 61.0,
-      "rate": 10.0,
-      "cap": 95.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 28,
-      "timer": "g_Cutscene_Timer",
-      "line": 7526
-     },
-     {
-      "from": 96.0,
-      "rate": 10.0,
-      "cap": 121.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 29,
-      "timer": "g_Cutscene_Timer",
-      "line": 7530
      },
      {
       "from": 225.0,
@@ -6742,7 +6709,7 @@
     ],
     "citations": [
      "src/maps/map7_s03/map7_s03_3.c:6899 (Fs_QueueStartRead(FILE_ANIM_ENDAA_DMS, FS_BUFFER_18))",
-     "src/maps/map7_s03/map7_s03_3.c:5551 (func_800E62CC() \u2014 called from func_800E3B6C)",
+     "src/maps/map7_s03/map7_s03_3.c:5551 (func_800E62CC() — called from func_800E3B6C)",
      "src/maps/common/characters/incubus.c:833 (Savegame_EventFlagSet(EventFlag_578))",
      "src/maps/map7_s03/map7_s03_3.c:6601 (driver func_800E62CC)",
      "src/maps/map7_s03/map7_s03_3.c:6615 (Dms_HeaderFixOffsets(FS_BUFFER_20))",
@@ -6752,7 +6719,21 @@
      "src/maps/map7_s03/map7_s03_3.c:7253 (driver func_800E787C - the ENDAA player; 4708 fires its case 6 :7330 at the case-5 68 clamp)"
     ],
     "proven": true,
-    "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E62CC's - LAST4's law, 0..1122), so the PoC walked ENDAA on the wrong clock. The PLAYER is func_800E787C (case 1 fixes the FS_BUFFER_18 the queue loaded, timer=0); the rates below are func_800E787C's own case rows (previously recorded under the ENDAB key) - the ENDAA timeline 0..154 plus the same driver's ENDAB stretch (its own 0..121 timeline at steps 18-35)."
+    "notes": "RE-ATTRIBUTED (the W116 event-skew fix): the rip-side row had recorded the QUEUER's rates (func_800E62CC's - LAST4's law, 0..1122), so the PoC walked ENDAA on the wrong clock. The PLAYER is func_800E787C (case 1 fixes the FS_BUFFER_18 the queue loaded, timer=0); the rates below are func_800E787C's own case rows (previously recorded under the ENDAB key) - the ENDAA timeline 0..154 plus the same driver's ENDAB stretch (its own 0..121 timeline at steps 18-35).",
+    "driverSteps": [
+     [
+      0,
+      16
+     ],
+     [
+      20,
+      22
+     ],
+     [
+      31,
+      99
+     ]
+    ]
    },
    {
     "overlay": "MAP7_S03",
@@ -6765,7 +6746,7 @@
      "line": 6903,
      "site": "src/maps/map7_s03/map7_s03_3.c:6903 Fs_QueueStartRead(FILE_ANIM_ENDBA_DMS, FS_BUFFER_18)"
     },
-    "driver": "map7_s03_3.c:func_800E62CC",
+    "driver": "map7_s03_3.c:func_800E86BC",
     "trigger": {
      "idx": 8,
      "requiredFlag": "EventFlag_578",
@@ -6775,298 +6756,59 @@
      "eventParam": 3,
      "eventFunc": "func_800E3B6C",
      "mapEventsSrc": "src/maps/map7_s03/map_events.c:70-76",
-     "condition": "ENDING B-A: same trigger as ENDAA.DMS (event[8], Tick gated on requiredFlag EventFlag_578, dispatched by func_800E3B6C -> func_800E62CC); func_800E62CC's own branch picks ENDBA.DMS for the half of the scene"
+     "condition": "ENDING B-A: same trigger as ENDAA.DMS (event[8], Tick gated on requiredFlag EventFlag_578, dispatched by func_800E3B6C -> func_800E62CC); func_800E62CC's own case-38 else branch queues ENDBA.DMS into FS_BUFFER_18 (map7_s03_3.c:6903) and the NEXT event (func_800E3C48's flag-449-else branch, :5577) runs func_800E86BC whose case 1 fixes FS_BUFFER_18 (map7_s03_3.c:7689) and drives ENDBA"
     },
     "charaLoads": [],
     "rates": [
      {
       "from": 0.0,
       "rate": 10.0,
-      "cap": 24.0,
+      "cap": 89.0,
       "op": "Event_CutsceneTimerAdvance",
-      "step": 1,
+      "step": 2,
       "timer": "g_Cutscene_Timer",
-      "line": 6633
+      "line": 7710
      },
      {
-      "from": 25.0,
+      "from": 90.0,
       "rate": 10.0,
-      "cap": 175.0,
+      "cap": 160.0,
       "op": "Event_CutsceneTimerAdvance",
-      "step": 4,
+      "step": 3,
       "timer": "g_Cutscene_Timer",
-      "line": 6652
+      "line": 7714
      },
      {
-      "from": 176.0,
+      "from": 161.0,
       "rate": 10.0,
-      "cap": 200.0,
+      "cap": 291.0,
       "op": "Event_CutsceneTimerAdvance",
-      "step": 6,
+      "step": 9,
       "timer": "g_Cutscene_Timer",
-      "line": 6662
-     },
-     {
-      "from": 176.0,
-      "rate": 10.0,
-      "cap": 253.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 8,
-      "timer": "g_Cutscene_Timer",
-      "line": 6672
-     },
-     {
-      "from": 254.0,
-      "rate": 10.0,
-      "cap": 314.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 10,
-      "timer": "g_Cutscene_Timer",
-      "line": 6702
-     },
-     {
-      "from": 315.0,
-      "rate": 10.0,
-      "cap": 420.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 12,
-      "timer": "g_Cutscene_Timer",
-      "line": 6723
-     },
-     {
-      "from": 421.0,
-      "rate": 10.0,
-      "cap": 475.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 14,
-      "timer": "g_Cutscene_Timer",
-      "line": 6733
-     },
-     {
-      "from": 476.0,
-      "rate": 10.0,
-      "cap": 536.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 15,
-      "timer": "g_Cutscene_Timer",
-      "line": 6737
-     },
-     {
-      "from": 476.0,
-      "rate": 10.0,
-      "cap": 536.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 16,
-      "timer": "g_Cutscene_Timer",
-      "line": 6742
-     },
-     {
-      "from": 537.0,
-      "rate": 10.0,
-      "cap": 600.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 18,
-      "timer": "g_Cutscene_Timer",
-      "line": 6755
-     },
-     {
-      "from": 601.0,
-      "rate": 10.0,
-      "cap": 619.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 20,
-      "timer": "g_Cutscene_Timer",
-      "line": 6770
-     },
-     {
-      "from": 601.0,
-      "rate": 10.0,
-      "cap": 635.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 22,
-      "timer": "g_Cutscene_Timer",
-      "line": 6778
-     },
-     {
-      "from": 636.0,
-      "rate": 10.0,
-      "cap": 653.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 23,
-      "timer": "g_Cutscene_Timer",
-      "line": 6782
-     },
-     {
-      "from": 636.0,
-      "rate": 10.0,
-      "cap": 653.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 24,
-      "timer": "g_Cutscene_Timer",
-      "line": 6787
-     },
-     {
-      "from": 654.0,
-      "rate": 10.0,
-      "cap": 721.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 26,
-      "timer": "g_Cutscene_Timer",
-      "line": 6795
-     },
-     {
-      "from": 722.0,
-      "rate": 10.0,
-      "cap": 752.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 28,
-      "timer": "g_Cutscene_Timer",
-      "line": 6816
-     },
-     {
-      "from": 753.0,
-      "rate": 10.0,
-      "cap": 843.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 30,
-      "timer": "g_Cutscene_Timer",
-      "line": 6827
-     },
-     {
-      "from": 844.0,
-      "rate": 10.0,
-      "cap": 935.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 32,
-      "timer": "g_Cutscene_Timer",
-      "line": 6835
-     },
-     {
-      "from": 936.0,
-      "rate": 10.0,
-      "cap": 975.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 35,
-      "timer": "g_Cutscene_Timer",
-      "line": 6870
-     },
-     {
-      "from": 976.0,
-      "rate": 10.0,
-      "cap": 1058.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 37,
-      "timer": "g_Cutscene_Timer",
-      "line": 6883
-     },
-     {
-      "from": 1059.0,
-      "rate": 10.0,
-      "cap": 1122.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 40,
-      "timer": "g_Cutscene_Timer",
-      "line": 6916
+      "line": 7792
      }
     ],
     "citations": [
      "src/maps/map7_s03/map7_s03_3.c:6903 (Fs_QueueStartRead(FILE_ANIM_ENDBA_DMS, FS_BUFFER_18))",
-     "s",
-     "r",
-     "c",
-     "/",
-     "m",
-     "a",
-     "p",
-     "s",
-     "/",
-     "m",
-     "a",
-     "p",
-     "7",
-     "_",
-     "s",
-     "0",
-     "3",
-     "/",
-     "m",
-     "a",
-     "p",
-     "7",
-     "_",
-     "s",
-     "0",
-     "3",
-     "_",
-     "3",
-     ".",
-     "c",
-     ":",
-     "6",
-     "9",
-     "0",
-     "3",
-     " ",
-     "(",
-     "F",
-     "s",
-     "_",
-     "Q",
-     "u",
-     "e",
-     "u",
-     "e",
-     "S",
-     "t",
-     "a",
-     "r",
-     "t",
-     "R",
-     "e",
-     "a",
-     "d",
-     "(",
-     "F",
-     "I",
-     "L",
-     "E",
-     "_",
-     "A",
-     "N",
-     "I",
-     "M",
-     "_",
-     "E",
-     "N",
-     "D",
-     "B",
-     "A",
-     "_",
-     "D",
-     "M",
-     "S",
-     ",",
-     " ",
-     "F",
-     "S",
-     "_",
-     "B",
-     "U",
-     "F",
-     "F",
-     "E",
-     "R",
-     "_",
-     "1",
-     "8",
-     ")",
-     ")",
-     "src/maps/map7_s03/map7_s03_3.c:6601 (driver func_800E62CC)",
-     "src/maps/map7_s03/map7_s03_3.c:6615 (Dms_HeaderFixOffsets(FS_BUFFER_20))",
+     "src/maps/map7_s03/map7_s03_3.c:5575-5580 (the else branch calling func_800E86BC)",
+     "src/maps/map7_s03/map7_s03_3.c:7660 (driver func_800E86BC)",
+     "src/maps/map7_s03/map7_s03_3.c:7689 (Dms_HeaderFixOffsets(FS_BUFFER_18) — ENDBA's buffer)",
+     "src/maps/map7_s03/map7_s03_3.c:7721 (case 4: Dms_HeaderFixOffsets(FS_BUFFER_20) + D_800F4806=0 — the ENDBB swap; cases 0-3 + 8-11 ride FS_BUFFER_18=ENDBA, driverSteps)",
+     "src/maps/map7_s03/map7_s03_3.c:7760 (case 8: D_800F4806=1 — back to FS_BUFFER_18=ENDBA, g_Cutscene_Timer=Q12(161.0f))",
      "src/maps/map7_s03/map_events.c:70-76"
     ],
     "proven": true,
-    "notes": "TWO DMS IN ONE DRIVER: func_800E62CC queues ENDAA.DMS @6899 and ENDBA.DMS @6903 into FS_BUFFER_18."
+    "notes": "TWO DMS IN ONE DRIVER: func_800E62CC queues ENDAA.DMS @6899 and ENDBA.DMS @6903 into FS_BUFFER_18.",
+    "driverSteps": [
+     [
+      0,
+      3
+     ],
+     [
+      8,
+      99
+     ]
+    ]
    },
    {
     "overlay": "MAP7_S03",
@@ -7095,74 +6837,11 @@
      {
       "from": 0.0,
       "rate": 10.0,
-      "cap": 64.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 2,
-      "timer": "g_Cutscene_Timer",
-      "line": 7310
-     },
-     {
-      "from": 0.0,
-      "rate": 10.0,
-      "cap": 64.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 3,
-      "timer": "g_Cutscene_Timer",
-      "line": 7314
-     },
-     {
-      "from": 0.0,
-      "rate": 10.0,
-      "cap": 68.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 5,
-      "timer": "g_Cutscene_Timer",
-      "line": 7323
-     },
-     {
-      "from": 69.0,
-      "rate": 10.0,
-      "cap": 89.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 7,
-      "timer": "g_Cutscene_Timer",
-      "line": 7335
-     },
-     {
-      "from": 90.0,
-      "rate": 10.0,
-      "cap": 98.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 9,
-      "timer": "g_Cutscene_Timer",
-      "line": 7344
-     },
-     {
-      "from": 99.0,
-      "rate": 10.0,
-      "cap": 154.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 16,
-      "timer": "g_Cutscene_Timer",
-      "line": 7392
-     },
-     {
-      "from": 0.0,
-      "rate": 10.0,
       "cap": 60.0,
       "op": "Event_CutsceneTimerAdvance",
       "step": 18,
       "timer": "g_Cutscene_Timer",
       "line": 7430
-     },
-     {
-      "from": 155.0,
-      "rate": 10.0,
-      "cap": 224.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 21,
-      "timer": "g_Cutscene_Timer",
-      "line": 7462
      },
      {
       "from": 61.0,
@@ -7199,33 +6878,6 @@
       "step": 29,
       "timer": "g_Cutscene_Timer",
       "line": 7530
-     },
-     {
-      "from": 225.0,
-      "rate": 10.0,
-      "cap": 259.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 32,
-      "timer": "g_Cutscene_Timer",
-      "line": 7563
-     },
-     {
-      "from": 260.0,
-      "rate": 10.0,
-      "cap": 325.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 33,
-      "timer": "g_Cutscene_Timer",
-      "line": 7572
-     },
-     {
-      "from": 260.0,
-      "rate": 10.0,
-      "cap": 340.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 35,
-      "timer": "g_Cutscene_Timer",
-      "line": 7587
      }
     ],
     "citations": [
@@ -7237,7 +6889,17 @@
      "src/maps/map7_s03/map_events.c:87-92"
     ],
     "proven": true,
-    "notes": "ENDING DISPATCH: func_800E3C48 (event[10]) branches on EventFlag_449: true -> func_800E787C (ENDAB.DMS, sets EventFlag_583+587), false -> func_800E86BC (ENDBB.DMS, sets EventFlag_585+587)."
+    "notes": "ENDING DISPATCH: func_800E3C48 (event[10]) branches on EventFlag_449: true -> func_800E787C (ENDAB.DMS, sets EventFlag_583+587), false -> func_800E86BC (ENDBB.DMS, sets EventFlag_585+587).",
+    "driverSteps": [
+     [
+      17,
+      19
+     ],
+     [
+      23,
+      30
+     ]
+    ]
    },
    {
     "overlay": "MAP7_S03",
@@ -7271,27 +6933,23 @@
       "step": 5,
       "timer": "g_Cutscene_Timer",
       "line": 7745
-     },
-     {
-      "from": 161.0,
-      "rate": 10.0,
-      "cap": 291.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 9,
-      "timer": "g_Cutscene_Timer",
-      "line": 7792
      }
     ],
     "citations": [
      "src/maps/map7_s03/map7_s03_3.c:7690 (Fs_QueueStartRead(FILE_ANIM_ENDBB_DMS, FS_BUFFER_20))",
      "src/maps/map7_s03/map7_s03_3.c:5575-5580 (the else branch calling func_800E86BC)",
-     "src/maps/map7_s03/map7_s03_3.c:7690 (Fs_QueueStartRead(FILE_ANIM_ENDBB_DMS, FS_BUFFER_20))",
      "src/maps/map7_s03/map7_s03_3.c:7660 (driver func_800E86BC)",
-     "src/maps/map7_s03/map7_s03_3.c:7689 (Dms_HeaderFixOffsets(FS_BUFFER_18))",
+     "src/maps/map7_s03/map7_s03_3.c:7721 (case 4: Dms_HeaderFixOffsets(FS_BUFFER_20) + D_800F4806=0 — the ENDBB phase; cases 4-7 = ENDBB, driverSteps)",
      "src/maps/map7_s03/map_events.c:87-92"
     ],
     "proven": true,
-    "notes": " W117: the schedule is TRIMMED at the case-4 buffer swap (func_800E86BC case 1 queues ENDBB at map7_s03_3.c:7690; case 4 fixes the offsets (Dms_HeaderFixOffsets(FS_BUFFER_20), :7719) and resets g_Cutscene_Timer = Q12(0.0f), :7722): only the steps >= 5 laws drive ENDBB.DMS ((0,10,60), then the case-8 reset 161 and (161,10,291)). The old form's leading (0,10,89)/(90,10,160) rows belong to the PRE-SWAP phase driving the PREVIOUS file's buffer tail \u2014 against ENDBB they showed frames 60-160 the engine never displays from this file, plus a backward jump at the (0,10,60) cap clamp."
+    "notes": " W117: the schedule is TRIMMED at the case-4 buffer swap (func_800E86BC case 1 queues ENDBB at map7_s03_3.c:7690; case 4 fixes the offsets (Dms_HeaderFixOffsets(FS_BUFFER_20), :7719) and resets g_Cutscene_Timer = Q12(0.0f), :7722): only the steps >= 5 laws drive ENDBB.DMS ((0,10,60), then the case-8 reset 161 and (161,10,291)). The old form's leading (0,10,89)/(90,10,160) rows belong to the PRE-SWAP phase driving the PREVIOUS file's buffer tail — against ENDBB they showed frames 60-160 the engine never displays from this file, plus a backward jump at the (0,10,60) cap clamp.",
+    "driverSteps": [
+     [
+      4,
+      7
+     ]
+    ]
    },
    {
     "overlay": "MAP7_S03",
@@ -7304,7 +6962,7 @@
      "line": 7179,
      "site": "src/maps/map7_s03/map7_s03_3.c:7179 Fs_QueueStartRead(FILE_ANIM_ENDC_DMS, FS_BUFFER_20)"
     },
-    "driver": "map7_s03_3.c:func_800E7380",
+    "driver": "map7_s03_3.c:func_800E8D20",
     "trigger": {
      "idx": 11,
      "requiredFlag": "EventFlag_582",
@@ -7313,79 +6971,79 @@
      "eventParam": 5,
      "eventFunc": "func_800E3D18",
      "mapEventsSrc": "src/maps/map7_s03/map_events.c:94-99",
-     "condition": "ENDING C: EventTriggerType_Tick gated on requiredFlag EventFlag_582 (set by the Incubator final-boss death, src/maps/common/characters/monster_incubator.c:514); dispatched by func_800E3D18 whose case 1 calls func_800E7380 (map7_s03_3.c:5612)"
+     "condition": "ENDING C: EventTriggerType_Tick gated on requiredFlag EventFlag_582 (set by the Incubator final-boss death, src/maps/common/characters/monster_incubator.c:514); dispatched by func_800E3D18 whose case 1 calls func_800E7380 (map7_s03_3.c:5612) — the LAST5 part-2 driver whose case 11 queues ENDC.DMS into FS_BUFFER_20 at flag 449 (:7179); the NEXT event (func_800E3E84's case 1, :5654) runs func_800E8D20 whose case 0 fixes FS_BUFFER_20 (:7891) and drives ENDC to its 400 cap (:7957/:7965)"
     },
     "charaLoads": [],
     "rates": [
      {
-      "from": 69.0,
-      "rate": 6.8,
-      "cap": 143.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 1,
-      "timer": "g_Cutscene_Timer",
-      "line": 7111
-     },
-     {
-      "from": 69.0,
-      "rate": 6.8,
-      "cap": 143.0,
+      "from": 0.0,
+      "rate": 10.0,
+      "cap": 23.0,
       "op": "Event_CutsceneTimerAdvance",
       "step": 2,
       "timer": "g_Cutscene_Timer",
-      "line": 7116
+      "line": 7920
      },
      {
-      "from": 145.0,
-      "rate": 12.0,
-      "cap": 201.0,
+      "from": 24.0,
+      "rate": 10.0,
+      "cap": 39.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 4,
+      "timer": "g_Cutscene_Timer",
+      "line": 7928
+     },
+     {
+      "from": 40.0,
+      "rate": 10.0,
+      "cap": 122.0,
       "op": "Event_CutsceneTimerAdvance",
       "step": 6,
       "timer": "g_Cutscene_Timer",
-      "line": 7145
+      "line": 7937
      },
      {
-      "from": 202.0,
-      "rate": 6.5,
-      "cap": 301.0,
-      "op": "Event_CutsceneTimerAdvance",
-      "step": 8,
-      "timer": "g_Cutscene_Timer",
-      "line": 7163
-     },
-     {
-      "from": 202.0,
-      "rate": 6.5,
-      "cap": 301.0,
+      "from": 124.0,
+      "rate": 10.0,
+      "cap": 162.0,
       "op": "Event_CutsceneTimerAdvance",
       "step": 9,
       "timer": "g_Cutscene_Timer",
-      "line": 7168
+      "line": 7952
      },
      {
-      "from": 202.0,
-      "rate": 6.5,
-      "cap": 301.0,
+      "from": 124.0,
+      "rate": 10.0,
+      "cap": 400.0,
       "op": "Event_CutsceneTimerAdvance",
       "step": 10,
       "timer": "g_Cutscene_Timer",
-      "line": 7173
+      "line": 7957
      },
      {
-      "from": 202.0,
-      "rate": 6.5,
-      "cap": 301.0,
+      "from": 124.0,
+      "rate": 10.0,
+      "cap": 258.0,
+      "op": "Event_CutsceneTimerAdvance",
+      "step": 11,
+      "timer": "g_Cutscene_Timer",
+      "line": 7961
+     },
+     {
+      "from": 124.0,
+      "rate": 10.0,
+      "cap": 400.0,
       "op": "Event_CutsceneTimerAdvance",
       "step": 12,
       "timer": "g_Cutscene_Timer",
-      "line": 7186
+      "line": 7965
      }
     ],
     "citations": [
-     "src/maps/map7_s03/map7_s03_3.c:7179 (Fs_QueueStartRead(FILE_ANIM_ENDC_DMS, FS_BUFFER_20))",
-     "src/maps/map7_s03/map7_s03_3.c:5612 (func_800E7380() \u2014 called from func_800E3D18)",
-     "src/maps/common/characters/monster_incubator.c:514 (Savegame_EventFlagSet(EventFlag_582))",
-     "src/maps/map7_s03/map7_s03_3.c:7082 (driver func_800E7380)",
+     "src/maps/map7_s03/map7_s03_3.c:7179 (Fs_QueueStartRead(FILE_ANIM_ENDC_DMS, FS_BUFFER_20) — queued by func_800E7380 case 11)",
+     "src/maps/map7_s03/map7_s03_3.c:7882 (driver func_800E8D20)",
+     "src/maps/map7_s03/map7_s03_3.c:7891 (Dms_HeaderFixOffsets(FS_BUFFER_20) — ENDC's buffer, case 0)",
+     "src/maps/map7_s03/map7_s03_3.c:7957 (case 10: Event_CutsceneTimerAdvance(... Q12(400.0f) ...))",
      "src/maps/map7_s03/map_events.c:94-99"
     ],
     "proven": true

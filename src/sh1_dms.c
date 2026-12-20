@@ -782,7 +782,12 @@ typedef struct { int step; int fnGroup; int sfxId; } Sh1DmsSemSfx;
 typedef struct {
     int step; int fnGroup; int32_t fromQ12, rateQ12, capQ12; int clamp, autoAdv;
 } Sh1DmsSemTimer;
-typedef struct { int step; int fnGroup; int fadeOut; double timestepF; } Sh1DmsSemFade;
+/* W128-C: timerGuardQ12 — the fade's mid-case arm guard (ENDC case 12,
+ * map7_s03_3.c:7966-7969 `if (g_Cutscene_Timer > Q12(375.0f))` — the
+ * ONLY guarded fade site in the 43 overlays): the fade arms only once
+ * the timeline passes the guard; -1 = unguarded. */
+typedef struct { int step; int fnGroup; int fadeOut; double timestepF;
+                 int32_t timerGuardQ12; } Sh1DmsSemFade;
 /* the W127/F3 flat step lists — a per-row {step, fnGroup} (the legacy
  * embeds' bare ints ride as fnGroup 0) */
 typedef struct { int step; int fnGroup; int gated; } Sh1DmsSemStepRow;
@@ -1488,6 +1493,9 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     int fg = jint(fv, "fnGroup", 0);
                     int out = jintb(fv, "fadeOut", 0);
                     double ts = jnum(fv, "fadeTimestepF", 1.0);
+                    /* W128-C: the TIMER-GUARDED FADE (the extractor's
+                     * timerGuardQ12 — see the struct's note) */
+                    int32_t tg = (int32_t)jint(fv, "timerGuardQ12", -1);
                     int dup = 0;
                     for (int e = 0; e < p->semFadesN && !dup; e++)
                         if (p->semFades[e].fnGroup == fg &&
@@ -1498,6 +1506,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     Sh1DmsSemFade *f = &p->semFades[p->semFadesN++];
                     f->step = step; f->fnGroup = fg;
                     f->fadeOut = out; f->timestepF = ts;
+                    f->timerGuardQ12 = tg;
                 }
                 /* W127/F3: the flat step lists — the per-row {step,
                  * fnGroup, gated} form (the new embeds); the legacy INT
@@ -2484,8 +2493,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (s_stepTraceOn < 0)
                 s_stepTraceOn = getenv("FOGPOC_STEPTRACE") ? 1 : 0;
             if (s_stepTraceOn)
-                fprintf(stderr, "[steptrace] fn=%d step=%d timer=%0.2f "
-                        "msgIdx=%d audioIdx=%d\n", p->semFnIdx, step,
+                /* W128-C: `step=` is the FIRST field — the E2E gates'
+                 * regex (\[steptrace\] step=(\d+), cutscene_clock_gate.py
+                 * :805/:852 + cutscene_dialogue_test.py:142) parses it
+                 * straight off the tag; the fn-group index rides second
+                 * (the W127/F3 field, kept for the multi-fn hand-off
+                 * traces). */
+                fprintf(stderr, "[steptrace] step=%d fn=%d timer=%0.2f "
+                        "msgIdx=%d audioIdx=%d\n", step, p->semFnIdx,
                         (double)p->timerQ12 / 4096.0, p->semMsgIdx,
                         p->semAudioIdx);
         }
@@ -2738,9 +2753,15 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
         /* (d) the FADE (Event_ScreenFadeCmd — events_util.c:215-291: the
          * Wait branch advances the MAIN step at the fade's completion;
          * the fadeTimestep is the fade's own duration — the Q12(0.0)
-         * form is instant) */
+         * form is instant). W128-C: THE TIMER-GUARDED FADE — a row
+         * carrying timerGuardQ12 >= 0 arms only once the timeline passes
+         * the guard (ENDC case 12, map7_s03_3.c:7965-7971: the engine
+         * walks the 124->400 row ~11.7 s BEFORE the 0.3 s fade arms
+         * past Q12(375.0f) — firing the fade at the first tick cut 117
+         * frames of the ending's timeline). */
         const Sh1DmsSemFade *f = sem_fade_at(p, step);
-        if (f) {
+        if (f && (f->timerGuardQ12 < 0 ||
+                  p->timerQ12 > f->timerGuardQ12)) {
             p->semFadeAcc += dt;
             if (p->semFadeAcc >= f->timestepF) {
                 p->semStep = step + 1;
@@ -2912,6 +2933,51 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                    p->semStatesN > 0);
     if (semWalk) {
         sh1_dms_sem_walk(p, dt);
+        /* W128-C: THE GLB ROW CURSOR under the semantics walk — the walk
+         * owns the timer law now, but the [TIM] audit trace's glbRow
+         * (the dms_timer_law gate's row lens) must still name the row the
+         * walk is IN: the semantics row at the CURRENT step (the same
+         * (from, cap, rate) triples the embed's rows[] were generated
+         * from — tools/gen_cutscene_drivers.py's consecutive-duplicates
+         * collapse). The cursor advances MONOTONELY (a backward step —
+         * the viewer's scrub — re-derives it from scratch): the first
+         * embed row at-or-past the cursor matching the walk row's own
+         * triple (NURSE2's three (101,152) twins: the walk's 9/11/13
+         * rows walk the cursor 4 -> 5 -> 6, never back to 4). A step
+         * with no timer row leaves the cursor (the tab walk's own
+         * between-rows hold). */
+        if (p->glbRows && p->glbRowCount > 0) {
+            const Sh1DmsSemTimer *t = NULL;
+            for (int i = 0; i < p->semTimersN; i++)
+                if (p->semTimers[i].fnGroup == p->semFnIdx &&
+                    p->semTimers[i].step == p->semStep) {
+                    t = &p->semTimers[i];
+                    break;
+                }
+            if (t) {
+                int c = p->glbRow;
+                if (c < 0 || c >= p->glbRowCount) c = 0;
+                int found = -1;
+                for (int i = c; i < p->glbRowCount; i++)
+                    if (p->glbRows[i].fromQ12 == t->fromQ12 &&
+                        p->glbRows[i].capQ12 == t->capQ12 &&
+                        p->glbRows[i].rateQ12 == t->rateQ12) {
+                        found = i;
+                        break;
+                    }
+                if (found < 0) {
+                    /* the scrub's backward re-derive (a fresh scan) */
+                    for (int i = 0; i < p->glbRowCount; i++)
+                        if (p->glbRows[i].fromQ12 == t->fromQ12 &&
+                            p->glbRows[i].capQ12 == t->capQ12 &&
+                            p->glbRows[i].rateQ12 == t->rateQ12) {
+                            found = i;
+                            break;
+                        }
+                }
+                if (found >= 0) p->glbRow = found;
+            }
+        }
         /* W123/E1-b: NO totalFrames clamp under the semantics walk —
          * the engine's timer law (Event_CutsceneTimerAdvance.h) has NO
          * DMS-length bound: the driver's own (startTime, endTime) rows

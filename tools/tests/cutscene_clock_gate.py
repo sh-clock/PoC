@@ -46,11 +46,23 @@ every jump/gate site):
       holds + the audioCmd fires, the audio gates, the JUMP law, the END)
       TERMINATES and reaches the DEFAULT clause for every driver with
       extracted rows;
-  A4  the A1-F1 timeline law: the last timer row's cap == the DMS file's
-      totalFrames - 1 (read from sh1_assets/ANIM_FULL/<NAME>.DMS);
-  A5  the timer coverage: the walk's final timer == the last cap, and
-      the wall accounting closes: wall == sum(timer legs) + sum(gate
-      holds) + the documented nominal class (every second attributed);
+  A4  the A1-F1 timeline law: the engine's LAST TIMELINE WRITE (the last
+      timer row's cap OR the direct g_Cutscene_Timer=Q12(x) case-body
+      write — GARAGE1 case 27's 122.0f covering the trailing single-frame
+      hold segment, map5_s03_2.c:464-505) == the DMS file's totalFrames - 1
+      (read from sh1_assets/ANIM_FULL/<NAME>.DMS), with the documented
+      TRUNCATION class pinned (DWSTWY/HSPTL6/ENDAB — the game's own data
+      ends the timeline below the file end, PINNED_TF_TRUNCATION below);
+  A5  the timer coverage: the walk's final timer == the ENGINE'S OWN END —
+      the last write's value when the walk's last row-carrying step is
+      exited by the timer row's own law, or the pinned EARLY-EXIT value
+      when a CONCURRENT gate (the fade/msg/wait that shares the last row's
+      case body, Event_ScreenFadeCmd's Wait-form advancing the MAIN step at
+      the fade's completion, events_util.c:276-291 + game.h:448-458) ends
+      the case first (NURSE2 case 13: the 0.25 s fade exits at 144.67, the
+      152 cap unreached — PINNED_ENGINE_END below) — and the wall
+      accounting closes: wall == sum(timer legs) + sum(gate holds) + the
+      documented nominal class (every second attributed);
   A6  the JUMP topology: at every UNCONDITIONAL in-case jump row the
       reference walk's next step == the target (the skipped cases are
       NEVER visited).
@@ -82,9 +94,18 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-DECOMP = os.environ.get("SH1_DECOMP",
-                        os.path.join(os.path.dirname(ROOT),
-                                     "silent-hill-decomp"))
+# W128-C: the decomp root — the default resolution walks the KNOWN roots
+# in order (the sandbox stages the decomp at /home/z/my-project/repos/decomp;
+# the pre-W128 default pointed at a single nonexistent path, so the A1/A2
+# fresh sweeps found 0 sites and every comparison degenerated to drift).
+def _default_decomp():
+    for p in (os.path.join(os.path.dirname(ROOT), "silent-hill-decomp"),
+              "/home/z/my-project/repos/decomp",
+              "/home/z/my-project/repos/silent-hill-decomp"):
+        if os.path.isdir(os.path.join(p, "src", "maps")):
+            return p
+    return os.path.join(os.path.dirname(ROOT), "silent-hill-decomp")
+DECOMP = os.environ.get("SH1_DECOMP", _default_decomp())
 RIP = os.environ.get("SH1_RIP", "/home/z/my-project/sh1_assets")
 BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "fog_poc")
 E2E = sys.argv[2] if len(sys.argv) > 2 else \
@@ -197,11 +218,23 @@ def sweep_sites(text, fn, enums):
 
 def fresh_sweep(decomp, cut_table):
     """the independent decomp sweep: {(dms): [(step, target, cond, guard),
-    ...]} for the stepSet sites + {(dms): [(step, cls)]} for the gates."""
+    ...]} for the stepSet sites + {(dms): [(step, cls)]} for the gates.
+    W128-C: a table row's driverSteps[] (the interleaved fn chains — one
+    fn driving TWO DMS files) filters the sites the same way the extractor
+    filters its rows: a site at a case outside the entry's ranges belongs
+    to the OTHER file (func_800E787C's case-18 site is ENDAB's, not
+    ENDAA's — map7_s03_3.c:7430's ENDAB-timeline law)."""
+
+    def _in(dsteps, case):
+        if not dsteps or case is None or case < 0:
+            return True          # pre-switch guards + the default clause
+        return any(lo <= case <= hi for lo, hi in dsteps)
+
     jumps, gates = {}, {}
     for okey, rows in cut_table["overlays"].items():
         for row in rows:
             base = row["dms"][:-4]
+            dsteps = row.get("driverSteps")
             last_file = None
             for part in re.split(r"\s*\+\s*", row.get("driver") or ""):
                 m = re.match(r"^([\w.]+):([\w]+)$", part.strip())
@@ -220,7 +253,8 @@ def fresh_sweep(decomp, cut_table):
                 enums = parse_enums(text)
                 for lineno, line, case in sweep_sites(text, fn, enums) or []:
                     ms = STEP_SET_RE.search(line)
-                    if ms and ms.group(1) in ("0", "false"):
+                    if ms and ms.group(1) in ("0", "false") and \
+                            _in(dsteps, case):
                         tgt = ms.group(2).strip()
                         try:
                             target = int(tgt, 0)
@@ -231,7 +265,7 @@ def fresh_sweep(decomp, cut_table):
                             (case if case is not None else -2,
                              target, lineno, fname))
                     ma = AUDIO_RE.search(line)
-                    if ma and case is not None:
+                    if ma and case is not None and _in(dsteps, case):
                         gates.setdefault(base, []).append(
                             (case, ma.group(1) + "=", ma.group(2),
                              lineno, fname))
@@ -268,46 +302,118 @@ def reference_walk(entry, durs):
     """the engine's own state-machine law, re-implemented PER TICK (the C
     walk's independent twin — sh1_dms_sem_walk's law: the timer law
     VERBATIM, the concurrent case-body gates, the audio gates, the JUMP
-    law, the END). Returns a dict:
+    law, the END). W128-C: THE FN GROUP HAND-OFF — the multi-function
+    drivers (AQRM 2 / LAST5 2 / PARK 4 fns on one DMS) share ONE
+    g_SysWork.stateStep counter; the first fn group's past-the-last-step
+    walk is NOT the cutscene END — the switch's DEFAULT clause advanced
+    D_800F4805 to the next driver fn whose OWN case 0 runs on the SAME
+    counter (SysWork_StateStepSet zeroes the sub-steps at a fn boundary,
+    game.h:476-503). The LAST group's END is the cutscene END. The
+    interleaved-fn entries (ENDAA/ENDAB, ENDBA/ENDBB, AMUSE2/AMUSE2B)
+    carry driverSteps/startStep: one fn driving TWO DMS files, the entry
+    starts at its own first attributed case (the counter is NOT reset at
+    a mid-fn DMS swap). Returns a dict:
       steps: the visit sequence; wall: s; timer: the final DMS units;
-      legs: s (the timer-step ticks); holds: s (the message pages +
-      waits + fades); nominal: s (the documented rowless/never-stall
-      class); ended: bool.
+      legs: s (the timer-row ticks); holds: s (the message pages +
+      waits + fades + audio-gate holds); nominal: s (the documented
+      rowless/never-stall class); ended: bool.
+    THE ACCOUNTING LAW: every tick is attributed EXACTLY ONE bucket — a
+    tick at a step with a RUNNING timer row is a LEG (the DMS timeline
+    advancing, Event_CutsceneTimerAdvance.h:20-42 — the concurrent gates
+    ride the same tick, NURSE2 case 9's WaitTimer,
+    map7_s01_2.c:478-481); a tick at a gate-only step is a HOLD; the
+    never-stall approximations + the rowless steps are NOMINAL.
     """
-    timers = {t["step"]: t for t in entry.get("timerSteps", [])}
-    waits = {w["step"]: w for w in entry.get("waits", [])}
-    fades = {f["step"]: f for f in entry.get("fades", [])}
-    msgs = {m["step"]: m for m in entry.get("msgs", [])}
-    inc = set(s["step"] for s in entry.get("stepInc", []))
-    inc_gated = set(s["step"] for s in entry.get("stepInc", [])
-                    if s.get("gated"))
-    resets = set(s["step"] for s in entry.get("stepReset", []))
+    # the row tables, keyed (fnGroup, step) — the fn groups own SEPARATE
+    # switch graphs (fn1's row at step N is NOT fn2's row at step N)
+    def _keyed(rs):
+        return {(r.get("fnGroup", 0), r["step"]): r for r in rs}
+    timers = _keyed(entry.get("timerSteps", []))
+    waits = _keyed(entry.get("waits", []))
+    fades = _keyed(entry.get("fades", []))
+    msgs = _keyed(entry.get("msgs", []))
+    awaits = _keyed(entry.get("awaitAnims", []))
+    tsets = _keyed(entry.get("timerSets", []))
+    agates = {(g.get("fnGroup", 0), g["step"]): g.get("class")
+              for g in entry.get("audioGates", [])}
+    inc = set((s.get("fnGroup", 0), s["step"])
+              for s in entry.get("stepInc", []))
+    inc_gated = set((s.get("fnGroup", 0), s["step"])
+                    for s in entry.get("stepInc", []) if s.get("gated"))
+    resets = set((s.get("fnGroup", 0), s["step"])
+                 for s in entry.get("stepReset", []))
+    crosses = set((r.get("fnGroup", 0), r["step"])
+                  for r in entry.get("crossfades", []))
     jumps = {}
     for j in entry.get("stepSet", []):
         if j.get("cond") == "unconditional" and j["step"] >= 0:
-            jumps[j["step"]] = j["target"]
-    agates = {g["step"]: g.get("class") for g in entry.get("audioGates", [])}
-    allsteps = set(timers) | set(waits) | set(fades) | set(msgs) | inc | \
-        resets | set(jumps) | set(agates) | \
-        set(c["step"] for c in entry.get("charaStates", [])) | \
-        set(s["step"] for s in entry.get("spawns", [])) | \
-        set(s["step"] for s in entry.get("sfxCalls", []))
-    max_step = max(allsteps) if allsteps else 0
+            jumps[(j.get("fnGroup", 0), j["step"])] = j["target"]
+    sfxs = {}
+    for s in entry.get("sfxCalls", []):
+        sfxs.setdefault((s.get("fnGroup", 0), s["step"]), []).append(s)
+    groups = entry.get("fnGroups") or [{"fn": "?"}]
+    ng = len(groups)
+    # W128-C: TWO row sets, mirroring the C loader's own pair —
+    #  ALLPAIRS: the semMaxStep source (sh1_dms.c:1681-1734 — the max
+    #   step over EVERY row kind + the jump targets + the resets).
+    #  GATE_ROWS: the C walk's (f) anyRow source (sh1_dms.c:2822-2852 —
+    #   msgs/timers/waits/fades/awaits/timerSets/sfx/charaStates/spawns
+    #   + the audio gates + the crossfades). NO stepSet rows (a step whose
+    #   ONLY rows are the CONDITIONAL sets — CAFE's case 12
+    #   `if (g_Cutscene_Timer == Q12(48.0f) && D_800DE251 == 2)
+    #   SysWork_StateStepSet(0, 13)` (map0_s01_events.c:240), UFO5's
+    #   case 10 savegame pair (map6_s02_2.c:510-516) — is ROWLESS to the
+    #   (f): the guarded conditions are not headless-replayable, the
+    #   never-stall nominal owns the advance) and NO stepInc rows (the
+    #   fall-through + the gated forms own those steps).
+    _cs = set((c.get("fnGroup", 0), c["step"])
+              for c in entry.get("charaStates", []))
+    _sp = set((s.get("fnGroup", 0), s["step"])
+              for s in entry.get("spawns", []))
+    allpairs = set(timers) | set(waits) | set(fades) | set(msgs) | \
+        set(awaits) | set(tsets) | set(agates) | inc | inc_gated | \
+        resets | set(jumps) | set(sfxs) | _cs | _sp
+    gate_rows = set(timers) | set(waits) | set(fades) | set(msgs) | \
+        set(awaits) | set(tsets) | set(agates) | set(crosses) | \
+        set(sfxs) | _cs | _sp
+    # the jump targets count into the group's bound (the C loader's law)
+    for j in entry.get("stepSet", []):
+        if j.get("cond") == "unconditional" and j["step"] >= 0:
+            allpairs.add((j.get("fnGroup", 0), j["target"]))
+    max_step = [0] * ng
+    for g, s in allpairs:
+        if 0 <= g < ng and s > max_step[g]:
+            max_step[g] = s
+    if not entry.get("stepReset"):
+        for g in range(ng - 1):
+            if not max_step[g + 1]:
+                max_step[g + 1] = max_step[g]
+    global_max = max(max_step) if max_step else 0
     if not (timers or waits or fades or msgs or inc):
         return None     # the no-rows class (the fallback walk)
+    start = entry.get("startStep", 0)
+
+    def _out(ended, loop=None):
+        return {"steps": seq, "wall": wall, "timer": timer, "legs": legs,
+                "holds": holds, "nominal": nominal, "ended": ended,
+                "max_step": global_max, "loop": loop}
 
     timer = 0.0
     wall = 0.0
     legs = holds = nominal = 0.0
-    step = 0
+    fn = 0
+    step = start
     seq = []
     entered = set()
     audio_idx = 0
     xa_end = -1.0        # the active dialogue line's natural end (wall s)
     fired_sfx = set()
-    # the message display state (the engine's Gfx_MapMsg_Draw statics):
-    # None = idle; else {pages, page, left, is_new}
+    # the message display state (the engine's Gfx_MapMsg_Draw statics)
     disp = None
+    # the per-step accumulators (the engine's sysStateStepData[1] — reset
+    # at every step change)
+    wait_acc = fade_acc = cross_acc = hold_acc = 0.0
+    visits = {}
 
     def fire(id_):
         nonlocal xa_end
@@ -315,73 +421,145 @@ def reference_walk(entry, durs):
         if d > 0.0:
             xa_end = wall + d
 
-    for _ in range(60000):
+    def zero_accs():
+        nonlocal wait_acc, fade_acc, cross_acc, hold_acc
+        wait_acc = fade_acc = cross_acc = hold_acc = 0.0
+
+    for _ in range(200000):
         seq.append(step)
-        if step < 0 or step > max_step or step in resets:
-            return {"steps": seq, "wall": wall, "timer": timer,
-                    "legs": legs, "holds": holds, "nominal": nominal,
-                    "ended": True, "max_step": max_step}
-        if seq.count(step) > 30000:
+        # THE TERMINAL CHECK + THE FN GROUP HAND-OFF (W128-C): the step
+        # past the CURRENT group's last known case hands off to the NEXT
+        # group's case 0 (the engine's own D_800F4805++ boot chain);
+        # the LAST group's END is the cutscene END (SysWork_StateStepReset
+        # -> NO_VALUE -> the switch's DEFAULT clause, game.h:506-514).
+        # W128-C: the stepReset rows are NOT an entry-refusal — the reset
+        # is INSIDE the case body (UFO5's case 11: Event_WaitTimer(2.5)
+        # THEN `if (sysStateSteps[0] != 11) SysWork_StateStepReset()`,
+        # map6_s02_2.c:520-526 — the wait's expiry tick advances the
+        # counter THEN the guarded reset fires on the SAME tick): a
+        # reset step runs its gates and its EXIT is the reset (the
+        # advance sites route through _adv(): step+1 normally, -1 =
+        # NO_VALUE at a reset step). Only step < 0 (the NO_VALUE form)
+        # and the past-the-group's-last-step form terminate HERE.
+        if step < 0 or step > max_step[fn]:
+            if fn + 1 < ng:
+                nominal += DT          # the boot's own hand-off tick
+                fn += 1
+                step = 0              # the fn boundary resets the counter
+                entered = set()
+                disp = None
+                audio_idx = 0
+                zero_accs()
+                continue
+            return _out(True)
+        visits[(fn, step)] = visits.get((fn, step), 0) + 1
+        if visits[(fn, step)] > 30000:
             # a stuck hold (no gate ever fires) — the honest halt
-            return {"steps": seq, "wall": wall, "timer": timer,
-                    "legs": legs, "holds": holds, "nominal": nominal,
-                    "ended": False, "max_step": max_step, "loop": step}
-        entered.add(step)
-        # the entry one-shots (the XA sfxCalls at their steps, once each)
-        for s in entry.get("sfxCalls", []):
-            if s["step"] == step and s.get("sfxId", 0) >= 4096 and \
-                    s["step"] not in fired_sfx:
-                fired_sfx.add(s["step"])
+            return _out(False, step)
+        entered.add((fn, step))
+
+        def _adv():
+            """the step's exit — the reset law: a stepReset row makes the
+            completion a SysWork_StateStepReset (NO_VALUE = -1 -> the
+            # terminal check's own hand-off/END branch on the next tick)
+            instead of the plain increment."""
+            nonlocal step
+            step = -1 if (fn, step) in resets else step + 1
+
+        # the entry one-shots: the direct timer writes (W127/F11 —
+        # g_Cutscene_Timer = Q12(x) BEFORE any gate reads it) + the XA
+        # sfxCalls at their steps (SD_Call(19) = the stop)
+        ts = tsets.get((fn, step))
+        if ts is not None:
+            timer = (ts.get("valueQ12") or 0) / 4096.0
+        for s in sfxs.get((fn, step), []):
+            if (fn, step) in fired_sfx:
+                continue
+            fired_sfx.add((fn, step))
+            if s.get("sfxId", 0) == 19:
+                xa_end = -1.0
+            elif s.get("sfxId", 0) >= 4096:
                 fire(s["sfxId"])
         # THE JUMP LAW (the unconditional in-case StateStepSet rows)
-        if step in jumps:
+        if (fn, step) in jumps:
             wall += DT          # the engine's tick ends at the case break
             nominal += DT       # the jump case's own tick (attributed)
-            step = jumps[step]
+            step = jumps[(fn, step)]
+            zero_accs()
             continue
         # the immediate fall-through (the un-GATED stepInc markers only)
-        if step in inc and step not in inc_gated and step not in agates:
+        if (fn, step) in inc and (fn, step) not in inc_gated and \
+                (fn, step) not in agates:
             step += 1
             continue
         # ---- one tick at this step: the case body's gates, in order ----
         wall += DT
+        t = timers.get((fn, step))
+        m = msgs.get((fn, step))
+        # W128-C: THE ONE-BUCKET LAW — every tick is attributed EXACTLY
+        # ONE bucket, decided ONCE at the tick's top (the old form added
+        # legs at (a) AND at (b) for the same msg-display tick — the
+        # accounting drifted by whole seconds). A timer row's tick is a
+        # LEG (the DMS timeline — advancing or capped); an await-anim
+        # step's tick is NOMINAL (the never-stall approximation); a
+        # msg/wait/fade/audio-gate/crossfade tick is a HOLD; a rowless
+        # step's tick is NOMINAL.
+        if t is not None:
+            legs += DT
+        elif awaits.get((fn, step)) is not None:
+            nominal += DT
+        elif ((m and m.get("pages")) or (fn, step) in waits or
+              (fn, step) in fades or (fn, step) in agates or
+              (fn, step) in crosses):
+            holds += DT
+        else:
+            nominal += DT
+        # THE PLAIN END MARKER: a reset step with NO gate rows — the
+        # engine's case body is the bare SysWork_StateStepReset (the
+        # FIRST tick runs it: the walk ends on this very tick)
+        if (fn, step) in resets and (fn, step) not in gate_rows:
+            step = -1              # NO_VALUE -> the default clause
+            zero_accs()
+            continue
         # (a) the MESSAGE (Event_DisplayMapMsgWithAudio — the step blocks
         # per page: each page Finish fires the next audioCmd, the ~E page's
-        # SelectEntry0 advances; a ~J-less page never arms the timer —
-        # the W103-A 1.0 s input-gated nominal)
-        m = msgs.get(step)
+        # SelectEntry0 advances; a ~J-less page never arms the display
+        # timer — the W103-A 1.0 s input-gated class)
         if m and m.get("pages"):
             pages = m["pages"]
             if disp is None or disp["row"] is not m:
+                j0 = j0_seconds(pages[0])
                 disp = {"row": m, "page": 0,
-                        "left": j0_seconds(pages[0]) + 2 * DT}
-                holds += DT                       # the init tick (A2-F5)
+                        "left": (j0 if j0 > 0 else 1.0) + 2 * DT}
                 cmds = m.get("audioCmds") or []
                 if audio_idx < len(cmds):
                     fire(cmds[audio_idx])
                     audio_idx += 1
-                continue                    # the init tick (A2-F5)
+                continue                # the init tick (A2-F5)
             disp["left"] -= DT
-            holds += DT
             if disp["left"] <= 0:
                 disp["page"] += 1
                 if disp["page"] < len(pages):
                     pg = pages[disp["page"]]
-                    disp["left"] = (j0_seconds(pg) if j0_seconds(pg) > 0
-                                    else 1.0) + 2 * DT
+                    j0 = j0_seconds(pg)
+                    disp["left"] = (j0 if j0 > 0 else 1.0) + 2 * DT
                     cmds = m.get("audioCmds") or []
                     if audio_idx < len(cmds):
                         fire(cmds[audio_idx])
                         audio_idx += 1
                     continue
-                disp = None                # SelectEntry0 — the step ends
-                step += 1
+                disp = None            # SelectEntry0 — the step ends
+                _adv()
+                zero_accs()
                 continue
             # the message still displaying: the timer runs CONCURRENTLY
         # (b) the TIMER — the VERBATIM Event_CutsceneTimerAdvance law
-        t = timers.get(step)
+        # (Event_CutsceneTimerAdvance.h:20-42). W128-C: the row's tick is
+        # a LEG and the OTHER gates run CONCURRENTLY on the same tick
+        # (map7_s01_2.c:478-481 — case 9's timer row + Event_WaitTimer):
+        # the autoAdvance exit falls through to them, the non-auto row
+        # falls through too.
         if t:
-            legs += DT
             rate = (t["rateQ12"] or 0) / 4096.0
             frm = (t["fromQ12"] or 0) / 4096.0
             cap = (t["capQ12"] if t["capQ12"] is not None else 0) / 4096.0
@@ -390,63 +568,114 @@ def reference_walk(entry, durs):
             elif rate > 0:
                 timer += min(rate * DT, max(0.0, cap - timer))
             if timer >= cap - 1e-9 and t.get("autoAdvance"):
-                step += 1
+                _adv()
+                zero_accs()
                 continue
-            if timer >= cap - 1e-9 and not t.get("autoAdvance") and \
-                    not (m and m.get("pages")) and step not in waits and \
-                    step not in fades and step not in agates:
-                # (b2) the capped non-auto timer: the await-anim class
-                nominal += DT
+        # (b2) the CAPPED NON-AUTO row with no other gate: the engine's
+        # await-anim class — the walk's nominal 1.0 s hold (the C walk's
+        # (b2), documented)
+        if t and not t.get("autoAdvance") and timer >= \
+                (t["capQ12"] if t["capQ12"] is not None else 0) / 4096.0 - \
+                1e-9 and not (m and m.get("pages")) and \
+                (fn, step) not in waits and (fn, step) not in fades and \
+                (fn, step) not in agates and (fn, step) not in awaits:
+            hold_acc += DT
+            if hold_acc >= 1.0:
+                hold_acc = 0.0
+                _adv()
+                zero_accs()
                 continue
-            continue
-        # (c) the WAIT (Event_WaitTimer — the accumulator per tick)
-        w = waits.get(step)
-        if w:
+        # (b3) the AWAIT-ANIM gate (W127/F8): the headless model carries
+        # no chara playback — the never-stall nominal 1.0 s hold (the C
+        # walk's pb<0 law, the documented approximation)
+        aw = awaits.get((fn, step))
+        if aw is not None:
+            hold_acc += DT
+            if hold_acc >= 1.0:
+                hold_acc = 0.0
+                _adv()
+                zero_accs()
+                continue
+        # (c) the WAIT (Event_WaitTimer — the accumulator + the strict
+        # > test, events_util.c:88-95)
+        w = waits.get((fn, step))
+        if w is not None:
+            wait_acc += DT
             secs = w.get("secondsF")
             if secs is None:
                 secs = (w.get("seconds") or 0) / 4096.0
-            holds += DT
-            if seq.count(step) * DT > secs:
-                step += 1
+            if wait_acc > secs:
+                _adv()
+                zero_accs()
                 continue
             continue
-        # (d) the FADE (Event_ScreenFadeCmd — the timestep is the duration)
-        f = fades.get(step)
-        if f:
+        # (d) the FADE (Event_ScreenFadeCmd — the timestep is the duration).
+        # W128-C: THE TIMER-GUARDED FADE — a fade row carrying timerGuardQ12
+        # arms only once the timeline passes the guard (ENDC case 12,
+        # map7_s03_3.c:7966-7969: the engine runs the 124->400 row for
+        # ~11.7 s of timeline BEFORE the 0.3 s fade arms past Q12(375.0f)
+        # — the pre-W128 walk fired the fade at the case's first tick and
+        # cut 117 frames of the ending's timeline).
+        f = fades.get((fn, step))
+        if f is not None and (
+                f.get("timerGuardQ12") is None or
+                int(round(timer * 4096.0)) > f["timerGuardQ12"]):
+            fade_acc += DT
             secs = f.get("fadeTimestepF")
             if secs is None:
                 secs = (f.get("fadeTimestepQ12") or 0) / 4096.0
-            holds += DT
-            if seq.count(step) * DT >= secs:
-                step += 1
+            if fade_acc >= secs:
+                _adv()
+                zero_accs()
                 continue
             continue
         # (d2) the AUDIO GATE (Sd_AudioStreamingCheck's class pair)
-        ag = agates.get(step)
+        ag = agates.get((fn, step))
         if ag is not None:
             if ag == "none":               # hold while a line streams
                 if wall < xa_end - 1e-9:
                     continue
-                step += 1
+                _adv()
+                zero_accs()
                 continue
             # "playing": the wait-for-start — the PoC's synchronous fire
             # resolves on the fire's own next tick; the never-stall form
             # (a data-only fire never streams) holds a nominal 1.0 s
             if xa_end > wall - 2.0:
-                step += 1
+                _adv()
+                zero_accs()
                 continue
-            nominal += DT
-            if seq.count(step) * DT >= 1.0:
-                step += 1
+            hold_acc += DT
+            if hold_acc >= 1.0:
+                hold_acc = 0.0
+                _adv()
+                zero_accs()
             continue
-        # (f) the ROWLESS step — the nominal 1.0 s class (documented)
-        nominal += DT
-        if seq.count(step) * DT >= 1.0:
-            step += 1
+        # (e) the CROSSFADE (Bgm_CrossfadeToTrack's 3-case sub-machine —
+        # the MAIN step advances at its case 3, ~4 ticks)
+        if (fn, step) in crosses:
+            cross_acc += DT
+            if cross_acc >= 4.0 / 30.0:
+                _adv()
+                zero_accs()
+                continue
+        # (f) the ROWLESS step — the nominal 1.0 s class (documentated);
+        # W128-C: the row test is the C walk's own anyRow law (gate_rows:
+        # NO stepSet/stepInc/stepReset rows — CAFE's case 12 conditional
+        # jump and UFO5's case 10 savegame pair are ROWLESS to this walk,
+        # the never-stall nominal owns the advance; the C walk's (f)
+        # carries the identical list, sh1_dms.c:2822-2852)
+        if (fn, step) not in gate_rows:
+            hold_acc += DT
+            if hold_acc >= 1.0:
+                hold_acc = 0.0
+                _adv()
+                zero_accs()
+            continue
+        # a row exists but no gate completed this tick — the step HOLDS
+        # (the engine's steady state: the case runs its per-tick effects)
         continue
-    return {"steps": seq, "wall": wall, "timer": timer, "legs": legs,
-            "holds": holds, "nominal": nominal, "ended": False,
-            "max_step": max_step}
+    return _out(False)
 
 
 def load_durations():
@@ -550,15 +779,38 @@ def main():
                    "EMPTY schedule"))
             continue
         walkrefs[base] = ref
-        # A4: the A1-F1 timeline law (the drivers with extracted rows)
-        ok4 = last_cap is not None and tf is not None and \
-            abs(last_cap - (tf - 1)) < 1e-9
+        # A4: the A1-F1 timeline law (the drivers with extracted rows) —
+        # W128-C: the ENGINE'S OWN EXIT is the LAST TIMELINE WRITE, not
+        # the last row cap alone: the direct g_Cutscene_Timer=Q12(x)
+        # case-body writes ride the same audit (GARAGE1 case 27's 122.0f
+        # walks the trailing single-frame HOLD segment past the last
+        # animated frame — the engine's own "the last write covers the
+        # file end" form). The three drivers whose own data ends the
+        # timeline BELOW the file end are the pinned TRUNCATION class.
+        writes = [t["capQ12"] for t in entry.get("timerSteps", [])] + \
+            [t.get("valueQ12", 0) for t in entry.get("timerSets", [])
+             if t.get("valueQ12", 0) >= 0]
+        last_write = (max(writes) / 4096.0) if writes else None
+        ok4 = last_write is not None and tf is not None and (
+            abs(last_write - (tf - 1)) < 1e-9 or
+            (base in PINNED_TF_TRUNCATION and
+             abs(last_write - PINNED_TF_TRUNCATION[base]) < 1e-9))
         if entry.get("timerSteps") and not ok4:
             a4 += 1
-        # A5: the timer coverage + the wall accounting
-        final_cap = (caps[-1] / 4096.0) if caps else ref["timer"]
-        ok5 = abs(ref["timer"] - (final_cap if caps else ref["timer"])) \
-            < 1e-6 if caps else True
+        # A5: the timer coverage (the ENGINE'S OWN END) + the wall
+        # accounting. W128-C: the coverage half is NOT "== the last cap"
+        # — a CONCURRENT gate sharing the last row's case body (the fade's
+        # Wait form advancing the MAIN step at the fade's completion,
+        # events_util.c:276-291 + game.h:448-458 — SysWork_StateStep-
+        # Increment(0) is the reset law) ends the case BEFORE the cap:
+        # NURSE2 case 13's 0.25 s fade leaves the timer at 144.67 with the
+        # 152 cap unreached (the engine's own end). The pinned
+        # EARLY-EXIT table freezes those ends as the regression oracle;
+        # every other driver must end exactly at its last write.
+        engine_end = PINNED_ENGINE_END.get(base, last_write)
+        ok5 = True
+        if engine_end is not None:
+            ok5 = abs(ref["timer"] - engine_end) < 1e-6
         accounted = ref["legs"] + ref["holds"] + ref["nominal"]
         if abs(accounted - ref["wall"]) > 0.75:
             ok5 = False
@@ -592,10 +844,12 @@ def main():
     fails += check("A3 the reference walk TERMINATES + reaches the END "
                    "(all drivers with extracted rows)", a3 == 0,
                    "%d non-terminating" % a3)
-    fails += check("A4 the A1-F1 law: the last timer cap == totalFrames-1",
+    fails += check("A4 the A1-F1 law: the engine's last timeline write == "
+                   "totalFrames-1 (the truncation class pinned)",
                    a4 == 0, "%d violations" % a4)
     fails += check("A5 the wall accounting closes (legs+holds+nominal == "
-                   "wall) + the timer covers the last cap", a5 == 0,
+                   "wall) + the walk's final timer == the ENGINE's own end "
+                   "(the pinned early-exit class)", a5 == 0,
                    "%d violations" % a5)
     fails += check("A6 the JUMP topology honored (the skipped cases never "
                    "visited)", a6 == 0, "%d violations" % a6)
@@ -732,14 +986,94 @@ def classify(op, state):
 # the walk class = where the ADVANCE sits — inside the compare's block
 # (fires on the compare TRUE) or after it (the break form — fires on the
 # compare FALSE). This table is the pinned expectation for A2b.
+# W128-C: AMUSE2B/ENDAB REMOVED — the sites the old unfiltered sweep
+# double-claimed belong to the OTHER file's case ranges: the gate at
+# map6_s04_2.c:3012 sits in case 43 = AMUSE2's driverSteps [0,44]
+# (AMUSE2B's own ranges are [45,99] — the Fs_QueueStartRead(
+# FILE_ANIM_AMUSE2B_DMS) it guards is the SWAP this case performs), and
+# the gate at map7_s03_3.c:7366 sits in case 13 = ENDAA's driverSteps
+# [0,16] (ENDAB's own ranges are [17,19]+[23,30]). One site, one file.
 PINNED_GATE_CLASSES = {
     "NURSE2":  {(14, "none")},
     "AMUSE2":  {(43, "none")},
-    "AMUSE2B": {(43, "none")},
     "ENDAA":   {(13, "none")},
-    "ENDAB":   {(13, "none")},
     "LAST12":  {(17, "playing"), (18, "playing")},
     "LAST3":   {(31, "none"), (32, "playing"), (36, "none")},
+}
+
+# W128-C: THE TRUNCATION CLASS — the drivers whose own decomp law ends the
+# timeline BELOW totalFrames-1 (the A1-F1 law is the g_Cutscene_Timer
+# class, verified site by site):
+#   DWSTWY  75  — map3_s02_2.c:342/:347 are the ONLY two TimerAdvance
+#                sites (caps 60 then 75, rate 12, on the overlay-local
+#                D_800D1FEC) and the default clause writes NO_VALUE —
+#                the engine samples frames 0..75 of the 203-frame DMS.
+#   HSPTL6  150 — map7_s00_2.c:286-292 (the last row (6, 106, 150)) and
+#                case 28's direct write Q12(150.0f) at :298; the default
+#                clause writes NO_VALUE — frames 0..150 of the 244-frame
+#                DMS.
+#   ENDAB   121 — map7_s03_3.c:7530 (case 29, (10, 96, 121)) is the last
+#                row inside ENDAB's driverSteps [17,19]+[23,30]; case 30
+#                carries no timer law — frames 0..121 of the 142-frame
+#                DMS (the interleaved fn continues into ENDAA's own
+#                timeline, func_800E787C's case-31 write Q12(225.0f)).
+PINNED_TF_TRUNCATION = {"DWSTWY": 75.0, "HSPTL6": 150.0, "ENDAB": 121.0}
+
+# W128-C: THE PINNED ENGINE-END CLASS — the drivers whose own decomp law
+# ends the walk's timeline BELOW the last write: the LAST timer row's case
+# body carries a CONCURRENT gate that advances the MAIN step before the
+# row's cap (the fade's Wait form completing — events_util.c:276-291 with
+# the increment's sub-step reset, game.h:448-458; the message's
+# SelectEntry0 — events_util.c:185-203/:564-576; the await-anim's
+# never-stall approximation — the documented headless class). Each value
+# below was hand-derived from the decomp's own last case (the row's entry
+# + rate x the gate's engine duration) and is frozen here as the
+# regression oracle for A5's coverage half:
+PINNED_ENGINE_END = {
+    # case 62: (10, 111->145, auto=F) + Event_DisplayMapMsgWithAudio(75)
+    # — the msg's page display ends the case, map6_s04_2.c:3123-3127
+    "AMUSE2B": 140.333333333,
+    # case 40: (10, 140->165, auto=F) + Event_CharaAnimPlayToEnd(0x78)
+    # — the await-anim class' documented never-stall 1.0 s hold,
+    # map4_s01_2.c:592-598
+    "AQSH1": 150.0,
+    # case 2: (10, 0->32, auto=F) + the instant fade Q12(0.0f) — case 1's
+    # 31.0 cap + one tick, map7_s01_2.c:1707-1710
+    "DRIVR": 31.333333333,
+    # case 3: (12, 0->75, auto=F) + the 1.0 s fade — case 2's 60.0 cap +
+    # 31 ticks at rate 12, map3_s02_2.c:341-347
+    "DWSTWY": 72.4,
+    # case 35: (10, 260->340, auto=F) + the 0.4 s fade — case 33's
+    # 325.0 cap + 13 ticks at rate 10, map7_s03_3.c:7581-7584
+    "ENDAA": 329.333333333,
+    # case 12: (10, 124->400, auto=F) + the TIMER-GUARDED 0.3 s fade (the
+    # guard Q12(375.0f), map7_s03_3.c:7965-7971) — case 11's 258.0 cap +
+    # 360 ticks at rate 10: the timeline crosses the guard at tick 352,
+    # the fade completes 9 ticks later (the 378.0 end — the engine walks
+    # the row ~11.7 s PAST the pre-W128 walk's unguarded-fade end of 261)
+    "ENDC": 378.0,
+    # case 23: (9, 23->139, auto=F) + Event_ScreenFadeCmd(Wait) on case
+    # 21's 1.0 s fade-out — the entry 124.4 + 1 tick at rate 9,
+    # map3_s04_2.c:418-422
+    "HSPTL3": 124.7,
+    # fn2 case 12: (6.5, 202->301, auto=F) + the instant fade Q12(0.0f)
+    # — the 281.95 entry + 1 tick, map7_s03_3.c:7184-7187
+    "LAST5": 282.166666667,
+    # case 13: (10, 101->152, auto=F) + Event_ScreenFadeCmd(Auto, true,
+    # 0, Q12(0.25f)) — case 11's 142.0 cap + 8 fade ticks at rate 10 (the
+    # B1e-validated engine end), map7_s01_2.c:488-493
+    "NURSE2": 144.666666667,
+    # CybilDeath case 7: (10, 131->195, auto=F) + Event_DisplayMapMsg(false,
+    # 41) — the msg 41's ~J0(6.0) page ends the case at 131 + 181 ticks,
+    # map6_s04_2.c:2347-2352
+    "PARK": 191.333333333,
+    # case 18: (2.5, 68->143, auto=F) + Event_DisplayMapMsg(false, 19) —
+    # the msg 19's display ends the case at 68 + 159 ticks,
+    # map6_s00.c:272-275
+    "RSU": 81.25,
+    # case 12: (3.8, 129->228, auto=F) + the 1.0 s fade — the 219.18
+    # entry + 31 ticks at rate 3.8, map4_s01_2.c:1242-1245
+    "SQSU": 223.108496094,
 }
 
 

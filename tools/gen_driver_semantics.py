@@ -848,14 +848,32 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum):
                 ftype = int(m.group(3).strip(), 0)
             except ValueError:
                 ftype = None
-            rows.append({"kind": "fade", "step": step,
-                         "cmd": m.group(1),
-                         "fadeOut": m.group(2) == "true",
-                         "fadeType": ftype,
-                         "fadeTimestepQ12": q4 if q4 is not None else r4,
-                         "fadeTimestepF": v4,
-                         "incSubStep": m.group(5) == "true",
-                         "cite": cite, "fn": fn})
+            # W128-C: THE TIMER-GUARDED FADE — ENDC case 12's fade arms
+            # only once the timeline passes Q12(375.0f) (map7_s03_3.c:
+            # 7965-7971 `Event_CutsceneTimerAdvance(... 400.0f); if
+            # (g_Cutscene_Timer > Q12(375.0f)) { Event_ScreenFadeCmd(
+            # ScreenFadeCmd_Auto, true, 0, Q12(0.3f), false); }` — the
+            # ONLY guarded fade site in the 43 overlays): capture the
+            # guard's Q12 so the walks hold the case until the timer
+            # passes it (the engine's own mid-case fade arm — the fade's
+            # Wait completion then advances the MAIN step, events_util.c:
+            # 276-291).
+            tg = None
+            if guard and "g_Cutscene_Timer" in guard:
+                mt = re.search(r"g_Cutscene_Timer\s*>\s*Q12\(([\d.]+)", guard)
+                if mt:
+                    tg = int(round(float(mt.group(1)) * 4096.0))
+            row = {"kind": "fade", "step": step,
+                   "cmd": m.group(1),
+                   "fadeOut": m.group(2) == "true",
+                   "fadeType": ftype,
+                   "fadeTimestepQ12": q4 if q4 is not None else r4,
+                   "fadeTimestepF": v4,
+                   "incSubStep": m.group(5) == "true",
+                   "cite": cite, "fn": fn}
+            if tg is not None:
+                row["timerGuardQ12"] = tg
+            rows.append(row)
             continue
         m = CALL_PATTERNS["crossfade"].search(line)
         if m:
@@ -1057,7 +1075,7 @@ def main():
     sfx_enum = load_sfx_enum(args.decomp)
     file_enums = {}                     # fname -> {NAME: int}
     overlays = {}
-    drivers = {}        # dms base -> {overlays, fns[(key,file,fn)]}
+    drivers = {}   # dms base -> {overlays, fns[(key,file,fn,driverSteps)]}
     errors = []
     for key, rows in table["overlays"].items():
         for row in rows:
@@ -1086,14 +1104,24 @@ def main():
                 d = drivers.setdefault(base, {"overlays": [], "fns": []})
                 if key not in d["overlays"]:
                     d["overlays"].append(key)
-                d["fns"].append((key, fname, fn))
+                # W128-C: the per-DMS step ranges — ONE driver fn can drive
+                # TWO DMS files sequentially (the D_800F4806 interleaved
+                # chains: func_800E787C drives ENDAA steps 0-16/20-22/31-35
+                # then ENDAB steps 17-19/23-30, func_800E86BC drives ENDBA
+                # cases 0-3+8-11 then ENDBB cases 4-7, func_800E3EF4 drives
+                # AMUSE2 cases 0-44 then AMUSE2B cases 45+ — the case-45
+                # Dms_HeaderFixOffsets(FS_BUFFER_14) re-fix,
+                # map6_s04_2.c:3035). room_cutscene_table.json's
+                # driverSteps splits the fn's graph per DMS; the rows at
+                # cases OUTSIDE this DMS's ranges are the OTHER file's.
+                d["fns"].append((key, fname, fn, row.get("driverSteps")))
                 overlays[key].scan_inline_arrays(fname)
 
     sem = {}
     census = []
     for base in sorted(drivers):
         entry = {"overlays": drivers[base]["overlays"],
-                 "driverFns": ["%s:%s" % (f, n) for _, f, n in
+                 "driverFns": ["%s:%s" % (f, n) for _, f, n, _s in
                                drivers[base]["fns"]],
                  "msgs": [], "sfxCalls": [], "charaStates": [],
                  "spawns": [], "waits": [], "arrays": {}, "texts": {},
@@ -1102,6 +1130,16 @@ def main():
                  "stepSet": [], "audioGates": [],
                  "dmsReads": [], "charaClears": [], "awaitAnims": [],
                  "timerSets": [], "fnGroups": []}
+        # W128-C: the per-DMS step ranges (the interleaved fn chains) —
+        # carried verbatim into the JSON (the gate's own sweep reads it;
+        # the first range's low end is the entry's START step: the engine
+        # does NOT reset sysStateSteps[0] at a mid-fn DMS swap — the
+        # counter continues across the swap; SysWork_StateStepSet zeroes
+        # it only at a driver-FN boundary, game.h:476-503).
+        _dsteps = [s for _k, _f, _n, s in drivers[base]["fns"] if s]
+        if _dsteps:
+            entry["driverSteps"] = _dsteps[0]
+            entry["startStep"] = _dsteps[0][0][0]
         # W127/F3: per-fn row groups — the sequential sub-drivers (AQRM
         # 2 fns, LAST5 2, PARK 4) carry SEPARATE switch(sysStateSteps[0])
         # graphs in the same DMS: the flat step space frankensteins them
@@ -1154,7 +1192,7 @@ def main():
             return (k, r["step"])
         fn_sigs = {}          # canonical content sig -> group idx
         fn_twin_sigs = {}     # (overlay, twin sig) -> group idx
-        for okey, fname, fn in drivers[base]["fns"]:
+        for okey, fname, fn, dsteps in drivers[base]["fns"]:
             ov = overlays[okey]
             rows, resets, err = sweep_driver(
                 ov, fname, fn, file_enums.get(fname, {}), sfx_enum)
@@ -1162,6 +1200,13 @@ def main():
                 entry["gaps"].append("%s: %s" % (fn, err))
                 errors.append("%s/%s: %s" % (okey, base, err))
                 continue
+            if dsteps:
+                # W128-C: the interleaved-fn per-DMS attribution — keep
+                # only this DMS's case ranges (step < 0 rows are fn-level:
+                # the pre-switch guards + the default-clause END markers
+                # belong to every file the fn drives).
+                rows = [r for r in rows if r["step"] < 0 or
+                        any(lo <= r["step"] <= hi for lo, hi in dsteps)]
             sig_rows = []
             for r in rows:
                 r2 = {k: v for k, v in r.items()
@@ -1343,7 +1388,7 @@ def main():
         # overlay FILE whose own dmsReads list is empty (the fallback
         # chain: own reads > shared map reads > the DMS roster order).
         if not entry["dmsReads"]:
-            okey0, fname0, _fn0 = drivers[base]["fns"][0]
+            okey0, fname0, _fn0 = drivers[base]["fns"][0][:3]
             ov0 = overlays[okey0]
             text0 = ov0.src(fname0)
             if text0 and "Map_CutsceneObjectsUpdate" in text0:
@@ -1436,7 +1481,15 @@ def main():
                    "audio array carries `adjacent` = the next 16 BIN "
                    "u16s past its end (the engine's u8-cursor read-past "
                    "window). W127/F11: timerSets[] = the direct "
-                   "g_Cutscene_Timer = Q12(x) case-body writes."),
+                   "g_Cutscene_Timer = Q12(x) case-body writes. W128-C: "
+                   "driverSteps[] = the per-DMS case ranges of the "
+                   "INTERLEAVED fn chains (one fn driving TWO DMS files "
+                   "in sequence — the D_800F4806 index flips + the "
+                   "mid-fn Dms_HeaderFixOffsets re-fixes: ENDAA/ENDAB, "
+                   "ENDBA/ENDBB, AMUSE2/AMUSE2B); startStep = the first "
+                   "range's low end (the engine never resets "
+                   "sysStateSteps[0] at a mid-fn swap — game.h:476-503 "
+                   "zeroes it only at a fn boundary)."),
         "decomp": args.decomp,
         "ripRoot": args.rip_root,
         "counts": {
