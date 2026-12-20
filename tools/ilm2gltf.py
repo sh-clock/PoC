@@ -273,6 +273,95 @@ def set_voice_xa_roots(roots):
             VOICE_XA_ROOTS.insert(0, r)
 
 
+# W133: THE XA STITCH LAW.  The CDN XA rips are NOT per-file tail-truncated
+# (the W129/W130 law was a misdiagnosis) — every rip is a CONTIGUOUS SLICE
+# of the disc's XA region, offset on both sides of its file's true range,
+# and the neighboring rips' heads carry exactly the sectors the previous
+# file is missing (the region runs contiguously through the filetable's
+# XA rows: every file's LBA == the previous file's LBA + its sector
+# count).  tools/xa_stitch.py reconstructs every file's TRUE range from
+# the rips (the one-sector-per-boundary gaps are byte-exactly rebuildable
+# from the two rips' prefix/tail fragments — the junction law, proven on
+# 05->10: 848 + 1504 = 2352, sync at [0:12], MSF == the gap LBA).  The
+# ripper runs it HERE (the owner's law: "the ripper should be optimized
+# to run in the default game rip directory") so the default rip root's
+# XA/ dir yields a COMPLETE <root>/XA_stitched/ set before the voice
+# decode — the 21 W130 data-only rows close at the SOURCE (all decode
+# from the stitched files; the lively twin's W115 census returns to
+# 488/488 payloaded once the factory rebuilds on this law).
+_STITCHED_MARK = ".xa_stitch_v1"
+
+
+def ensure_xa_stitched(rip_root):
+    """Run the XA stitch on the rip root's XA/ dir (idempotent, cached by
+    the marker file's completeness fingerprint) and prepend
+    <root>/XA_stitched to VOICE_XA_ROOTS.  Returns the stitched dir or
+    None (no XA dir / no rips / stitch failed loudly — the failure is a
+    hard error, never a silent data-only fallback)."""
+    import glob as _glob
+    xa_dir = os.path.join(rip_root, "XA")
+    if not os.path.isdir(xa_dir):
+        return None
+    rips = [f for f in os.listdir(xa_dir)
+            if os.path.isfile(os.path.join(xa_dir, f))]
+    if not rips:
+        return None
+    out_dir = os.path.join(rip_root, "XA_stitched")
+    # the filetable source: the decomp's own table (the CI pins it), the
+    # tracked input/filetable.c.inc (the genuine CDN upload), then the
+    # CWD-relative repo copies
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [
+        os.environ.get("SH1_DECOMP"),
+        None, None,
+    ]
+    ft = None
+    for c in (
+        [os.path.join(cands[0] or "/", "include", "main",
+                      "file_table.USA.inc")] if cands[0] else []) + [
+        os.path.join(here, "..", "input", "filetable.c.inc"),
+        os.path.join(here, "filetable.c.inc"),
+    ]:
+        if os.path.isfile(c):
+            ft = c
+            break
+    if ft is None:
+        raise SystemExit(
+            "xa_stitch: no file table found (set SH1_DECOMP or track "
+            "input/filetable.c.inc) — the stitch law refuses to guess")
+    # idempotence: the marker carries the input fingerprint (name+size of
+    # every rip + the filetable mtime); a matching marker skips the re-run
+    import hashlib
+    fp = hashlib.sha1()
+    for f in sorted(rips):
+        st = os.stat(os.path.join(xa_dir, f))
+        fp.update(("%s:%d" % (f, st.st_size)).encode())
+    fp.update(str(os.path.getmtime(ft)).encode())
+    mark = os.path.join(out_dir, _STITCHED_MARK)
+    want = fp.hexdigest()
+    if os.path.isfile(mark) and open(mark).read().strip() == want:
+        set_voice_xa_roots([out_dir])
+        return out_dir
+    from xa_stitch import stitch as _stitch
+    report, carved = _stitch(
+        xa_dir, ft, out_dir,
+        names=None)
+    # the loud gate: every VOICE rip file must carve COMPLETE (the voice
+    # table's 8 files; 45's own final tail rides no voice line — the M/Z/C
+    # clusters carve partially and their own agents own the completion)
+    voice_files = {"05_02152", "10_04432", "15_07496", "20_06552",
+                   "25_03904", "30_04056", "35_26008", "40_10384"}
+    for f in report["files"]:
+        if f["name"] in voice_files and f.get("missingCount"):
+            raise SystemExit(
+                "xa_stitch: %s still missing %d sectors after the stitch "
+                "— the rip set is incomplete beyond the junction law"
+                % (f["name"], f["missingCount"]))
+    open(mark, "w").write(want)
+    set_voice_xa_roots([out_dir])
+    return out_dir
+
+
 def load_voice_table():
     try:
         with open(VOICE_TABLE_PATH, "r", encoding="utf-8") as f:
@@ -352,37 +441,40 @@ def decode_voice_line(line, xa_root=None):
     pcm, frames, rate, payload, nsec, stereo = rip.decode_stream(
         row["field_8_24_file"], row["field_4_24_chan"],
         sector_start=row["sector"], audio_length=row["audioLength"])
-    # W130-A2: THE COMPLETENESS LAW — the engine's own g_FileXaLoc truth
-    # (tools/chara_voice_table.json xaFiles: the file at locs[i] runs to
-    # locs[i+1], file_info.c:63-74) measured against the STAGED rip.  A
-    # staged file SHORT of the true sector count is a tail-truncated rip
-    # (the W129 find: every CDN voice XA carries 15-178 fewer sectors;
-    # the streams riding the missing tail decode zero sectors).  The
-    # marker rides the GLB so the factory payload gate can tell the
-    # MEASURED-SHORT class (the rip is missing data the owner must
-    # re-upload) from a genuine decode bug (a COMPLETE rip with a
-    # zero-sector stream), and the player can say WHY the line is mute.
+    # W133: THE COMPLETENESS LAW, REWRITTEN ON THE STITCH.  The W129/W130
+    # "cdn-xa-short tail-truncation" law was a MISDIAGNOSIS (a raw-2352
+    # rip whose byte count is not a 2352 multiple can never be a true
+    # sector count; the W130 measured 2137.36 sectors for 05_02152 —
+    # fractional, impossible).  The truth (proven live, xa_stitch.py):
+    # the rips are shifted slices of the CONTIGUOUS XA region, and the
+    # STITCH reconstructs every voice file's true range byte-exactly.
+    # Post-stitch, a rip that is STILL short of the g_FileXaLoc truth
+    # (file_info.c:63-74, USA) is a genuinely-unrecoverable tail (e.g.
+    # 45's own final 638 sectors ride past the region's last rip) — the
+    # measured-short marker class survives for exactly that case, and
+    # the factory gate keeps tolerating ONLY that class (never an
+    # unexplained data-only row).
     truth = _xa_file_truth(line["xaFile"])
     if truth and rip.sector_count < truth.get("trueSectors", 0):
         out["payloadShort"] = {
-            "reason": "cdn-xa-short",
+            "reason": "stitched-xa-still-short",
             "measuredSectors": rip.sector_count,
             "trueSectors": truth["trueSectors"],
             "missingBytes": (truth["trueSectors"] - rip.sector_count) * 2352,
             "law": ("g_FileXaLoc (file_info.c:63-74, USA) — the file at "
-                    "locs[i] runs to locs[i+1]; the staged rip carries "
-                    "fewer sectors: tail-truncated source data"),
+                    "locs[i] runs to locs[i+1]; the STITCHED rip still "
+                    "carries fewer sectors: an unrecoverable region tail"),
         }
         if nsec == 0:
-            # the stream's sectors ride ENTIRELY past the truncated EOF —
+            # the stream's sectors ride ENTIRELY past the stitched tail —
             # the line is genuinely unavailable from this source; emit
             # the data-only row WITH the measured reason (never silent).
             out["payload"] = None
             out["payloadNote"] = (
                 "the stream (file=%d, chan=%d) from sector %d rides the "
-                "MISSING TAIL of %s: the staged rip carries %d sectors vs "
-                "the engine table's %d (g_FileXaLoc law) — re-upload the "
-                "complete rip to recover this line"
+                "UNRECOVERABLE TAIL of %s: the stitched rip carries %d "
+                "sectors vs the engine table's %d (g_FileXaLoc law) — the "
+                "region's last rip ends before this stream"
                 % (row["field_8_24_file"], row["field_4_24_chan"],
                    row["sector"], line["xaFile"], rip.sector_count,
                    truth["trueSectors"]))
@@ -2201,8 +2293,12 @@ def main():
         # game rip directory" law), the tracked input/xa the fallback.
         # Without this the 4 untracked XA files (15_07496, 20_06552,
         # 25_03904, 30_04056 — 432 voice lines) embed data-only.
+        # W133: the STITCH runs LAST of the root setup so its
+        # <root>/XA_stitched dir lands FIRST in the walk (the
+        # reconstructed complete files shadow the raw shifted slices).
         for xd in ("XA", "xa"):
             set_voice_xa_roots([os.path.join(os.path.abspath(root), xd)])
+        ensure_xa_stitched(os.path.abspath(root))
         skips = []
         # W118: THE CHARA-GLB NAMING LAW (the owner's directive, verbatim:
         # "you must ensure the glbs outputted by the scripts are named
