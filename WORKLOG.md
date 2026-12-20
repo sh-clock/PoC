@@ -14215,3 +14215,88 @@ GLB ASSET regeneration from the fresh factory corpus (the code carried this wave
 still predate the payload corpus — the CI factory is the producer); the camtrack JS twin's browser smoke test
 for #546 (verified structurally + numerically, never rendered headless); the A5 F2/F3 chara-anim GLB audits;
 the spawns' runtime model swap; the enemy controllers; the lively 2.zip/HERO >100MB structural fix.
+
+## SESSION W130 RECORD (2026-12-20) — THE PER-TICK vcExecCamera LAW, PROVEN (Cam_Agent_w130_pertick)
+
+THE MANDATE (the owner's camera additions — the documented approximations to close): the per-tick
+vcExecCamera law, the through-door rail data, the 3-room representative-spot audit, the history-free road
+selection. All four closed; the frozen emission tools untouched (the constraint held: git status shows
+only src/ + tests/).
+
+1. THE PER-TICK LAW (branch w130/camera-pertick): the PoC's --vcam runtime was already per-tick (W82's
+port + W103-C's own g_DeltaTime law); THIS wave PROVED it. THE GATE (tools/tests/camera_pertick_gate.py):
+a scripted walk (--vcam-walk V — the new CLI, the engine's own per-tick position integration without the
+rail) of N=90 steps in a VC_MV_CHASE spring/lag road, asserted against a decomp-integrated reference
+TRANSCRIBED IN THE TEST from the decomp source (not the port): vc_main.c/vw_calc.c/vc_util.c/game_main.c —
+the near-road array build, the best-pick + hysteresis, the ideal pos (the ±12 lock, the blend law, the
+MIN_IN_ROAD_DIST clamps), the target integrator (max_tgt_mv_xz_len, the flip exclusion with the oresen
+hokan radius), the y-clamp by mv_y, THE SPRING (cam_mv_prm_user {accel_xz 10, accel_y 3, max_spd_xz 6,
+max_spd_y 2} — vcRenewalCamData + vwRenewalXZVelocityToTargetPos: tgt_r Q12(0.1), dec 0.4*accel, side
+Q12(12); the y spring vwRetNewVelocityToTargetVal), the watch circle law, the LIM_UP clamp — in the
+EXACT fixed point (the engine's own g_SineTable parsed from src/sh_sine_table.h, the 4096-circle ratan2,
+the truncating shifts, C-division semantics). RESULT: BIT-EXACT — 90/90 ticks, ZERO q19.12 delta on eye/
+watch/target AND the road index, on ERFBFC zone 1 (map7, plain NOFLAG CHASE corridor), THRF9FD zone 4
+(map2, the LIM_UP + MARGE + EFFECT-rd_type road: a point-rd — the eye pins and the lag goes 0), HP0003
+zone 2 (map3, the rd-side x-clamp). The cadence chain cited in the gate: MainLoop game_main.c:127-312 →
+GameState_InGame_Update game_sys_states.c:71 → vcMoveAndSetCamera :151 → vcExecCamera vc_util.c:149;
+g_IntervalVBlanks=2 (game_sys_states.c:90) — the 30 Hz dump tick, g_DeltaTime = (526*1063)>>12 = 136 on
+every trace line (the dt gate). THE LAG QUEUE: the decomp has NO explicit lag queue — the lag is the
+vcWork VELOCITY STATE (cam_velo / cam_tgt_velo / ofs_cam_ang_spd) carried across ticks; the gate's shape
+check shows it live (peak lag 1474 Q12 = 0.36 m at the 1.2 m/s walk — the spring's steady-state response;
+tick 1's eye == tgt = the map-load warp triplet). SENSITIVITY-PROVEN (the anti-vacuous check): corrupting
+the reference's spring accel_xz 10→11 m/s fails the gate at 111 Q12 (2.7 cm) on tick 4 — the gate detects
+a single-coefficient deviation. THE NEW SURFACE: --vcam-trace FILE (one line per vcExecCamera tick: the
+raw q19.12 eye/watch/tgt + road + live mv, flushed per tick) + --vcam-walk V (the walk CLI, the same
+integration form --door-rail-walk runs).
+
+2. THE THROUGH-DOOR RAIL DATA — THE VERDICT: the decomp's "door transition camera rails" are NOT
+camera_paths road data — there is no through-door record in any of the 43 zone tables (grep VC_MV_THROUGH_
+DOOR: only the vc_main.c law sites, :471/:583/:658/:1852; no table carries it). The rail is the
+VC_THROUGH_DOOR_CAM_PARAM state (structs.h:68-77) armed by the room event's setCameraRail →
+SysFlag_SetCameraRail → vcSetCameraUseWarp's use_through_door_cam_f → vcSetFirstCamWork
+(vc_util.c:51, vc_main.c:145-146), with the pose from Harry's door-transition destination (the map point
++ heading + the +0.4 m step-on). THE EMISSION already carries every such record: ERFBFC's SH1X.mapData
+holds 22 setCameraRail events (bit 24 of the event word) + their mapPoints; THE ENGINE consumes them
+(--door-rail [N] arms the rail exactly like the room event, sh1_main.c:5384-5451). Verified END-TO-END on
+the per-tick trace this wave: the rail ran mv=THROUGH_DOOR for 58 ticks then ended — the 2.3 m END law
+(vcRetThroughDoorCamEndF, vc_main.c:537: rail2chara_dist > Q12(2.3) → END) fires at exactly 58 ×
+Q12(163)/4096 = 2.31 m. THE PRECISE GAP (for the next wave): nothing is missing on the emission side
+(camera_roads.py needs no rail records — the rails ride mapData); what does NOT exist is the AUTOMATIC
+rail arming on an actual door transition in the default playback — the PoC renders single rooms (no
+door-walk between rooms), so the rail is armed by the --vcam CLI flag rather than by a mapLink/door
+event; that rides the room-transition runtime (a gameplay feature, not a camera-law gap).
+
+3. THE 3-ROOM SPOT AUDIT (one per mandated family — tools/tests/camera_spot_audit_w130.py, 4/4): the
+emitted SH1X.cameras representative fields re-derived from the DECOMP's own camera_paths.h records
+(a fresh C-initializer parser — the Q4()/Q8_ANGLE() macros are TRUNCATION, the int8 hy low byte):
+  * THRF9FD (MAP2_S00) z53 FIX_ANG: the eye (-264.25, 1.375, 106.0625) GLB == the decomp point-rd
+    Q4(-264.3)→-4228/-4229→(-264.25, -106.0625) EXACT (Δ 0.00000); the y == the mv_y SELF_VIEW hy-band
+    pin Q4(-1.4)→-22→-1.375; the watch == the 4 m ray at the Q8_ANGLE(62°)→44→61.875° quantized angle
+    (within 2.8 mm — the emission's float model vs the engine's q19.12 sine-table ray, the only
+    quantization-class delta). z11 CHASE: the eye == spot + 2.5 m at facing+180+12° (within 2.2 mm,
+    same class); the raw circle watch y = ofs_watch_hy Q4(0.5) + feet = -0.5 GLB (the emitted watch is
+    the final-aim look4 convention — gated by vcam_convergence).
+  * HP0003 (MAP3_S00) z2 CHASE: the eye x == the rd±1 x-clamp (20.0 — the ideal 19.834 clamped to the
+    rd [19,21.5]-band), the z == spot − 1.9563 (2.0 m at 192°) — Δ 0.24 mm; the y == the hy pin -2.0.
+  * ERFBFC (MAP7_S01) z33 CHASE: the eye y EXACT on the Q4(-2.1)→-33→-2.0625 hy lattice (the first case
+    where the hy truncation is visible); the xz within 1.8 mm (same quantization class).
+  audit_camera_verbatim re-run: 43 tables / 2355 records / 0 mismatches (the TABLE content stays
+  verbatim); the 3-room corpus freshly re-emitted from the game-rip (/tmp/w130glbs: THRF9FD, HP0003,
+  ER04FD, ERFBFC — running ipd2gltf.py, not modifying it).
+
+4. THE HISTORY-FREE ROAD SELECTION: verified at BOTH levels. THE CODE: the decomp's pick keys ONLY on
+the character position — vcSetCurNearRoadInVC_WORK's call (vc_main.c:1080) passes &w_p->chara_pos with
+VC_CHK_NEAREST_SWITCH_TYPE (the near array is built from chara_pos ± 20 m, :833); no camera state, no
+camera history enters the PICK (the only history is the decomp's own old-road hysteresis inside the SAME
+function, :1083-1181 — the game's zone-stickiness law). The PoC's port (sh1_vcam.c:760-808,
+vc_set_cur_near_road_in_vc_work) is the same law line-for-line. THE PROOF: the per-tick gate's reference
+(its own transcription of the decomp's full arbitration) agrees with the engine's per-tick road index
+EXACTLY over the 90-tick walks on both geometries — including a sw-EXIT walk (Harry leaving zone 1's sw:
+the road stays zone 1 — the ±20 m window + the hysteresis, the game's own sticky-road behavior, both
+sides agreeing tick-for-tick).
+
+GATES (all green, this session): make 0/0; camera_pertick_gate 5/5 × 3 rooms; camera_limup_gate 5/5
+(453 gated calls, 287 clamps, the anchors); vcam_convergence 7/7 on the fresh 3-room corpus + 5/5 on the
+local THR corpus (the pre-existing gates still pass); audit_camera_verbatim 43/2355/0;
+camera_spot_audit_w130 4/4. NO emission-side change — the frozen tools (ipd2gltf.py / camera_roads.py /
+tools/*.json) untouched per the constraint; the branch is engine-side + tests only.
