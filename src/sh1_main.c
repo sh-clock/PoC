@@ -6032,7 +6032,7 @@ int main(int argc, char **argv) {
          * an ON light in an identical-pair (day) scene is the engine's own
          * auto-off/unavailable state — the blend, the mesh light and the FX
          * pass all refuse per the preset gates, never the user block.   */
-        if (cd.hasLight) {
+        if (cd.hasLight && !camdatAuto && !camdatEnvOff) {
             if (!g_userLightCLI) {
                 g_userLightMode = cd.lightFollow ? 1 : 0;
                 if (cd.lightFollow == 1) {
