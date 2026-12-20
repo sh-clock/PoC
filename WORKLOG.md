@@ -14215,3 +14215,97 @@ GLB ASSET regeneration from the fresh factory corpus (the code carried this wave
 still predate the payload corpus — the CI factory is the producer); the camtrack JS twin's browser smoke test
 for #546 (verified structurally + numerically, never rendered headless); the A5 F2/F3 chara-anim GLB audits;
 the spawns' runtime model swap; the enemy controllers; the lively 2.zip/HERO >100MB structural fix.
+
+## SESSION W130 RECORD (2026-12-20) — THE CLUT/TEXWINDOW PIPELINE + THE GPU LIMITS + 480i VERDICT + THE BLITTER LAWS
+
+THE MANDATE (four renderer additions, branch w130/clut-texwin-gpu): (1) the TEXWINDOW register semantics
++ the CLUT 4bpp/8bpp lookup law, (2) the 1024x512 primitive limits settled against open PR #557,
+(3) the 480i cutscene question, (4) the particle blitters' top-left fill rule + the dither LUT + the
+no-depth-write law. The W125/W128 waves had landed color-DDA + the per-quad OTZ slab; the W103 wave had
+landed rawtex_entry (the TWIN mask + the CLUT lookup for the MESH path); this wave EXTENDS the gaps —
+nothing already proven was redone.
+
+1. THE TEXWINDOW REGISTER SEMANTICS (swanstation gpu.cpp:1480-1499, SetTextureWindow — the port):
+   sh1_gpu_texwindow(value) in src/sh1_raster.c (above rawtex_entry) — VERBATIM: mask_x = value&0x1F,
+   mask_y = (value>>5)&0x1F, offset_x = (value>>10)&0x1F, offset_y = (value>>15)&0x1F; and = ~(mask*8)
+   (u8); or = (offset & mask) * 8 — THE OFFSET IS ANDED WITH THE MASK BEFORE THE 8-TEXEL SHIFT
+   (gpu.cpp:1495 — the task's "mask XOR offset" nuance: the offset's out-of-mask bits DROP, or stays 8-
+   granular). The parse WIRING (sh1_sh1x_ot.c): the rawTex twin block now DECODES from the register word
+   (twin.reg — the converter's field, ipd2gltf.py:7942) through the law; a hand-written and/or pair that
+   disagrees is a hostile/stale field — the REGISTER (the GPU's own state) WINS with a loud stderr note;
+   absent reg keeps the W103 and/or-field contract. THE PROOF (the hostile-twin integration test): a GLB
+   with twin {andX:1} + reg 0 renders 59.08% of pixels WRONG on main (the smuggled window trusted;
+   42,348/71,680 px differ) — on this branch the register law wins and the render is BYTE-IDENTICAL to
+   the pure round-trip control (md5 1b65b340 == 1b65b340; baseline smuggle 9a0ce9b3). JS twin:
+   sh1xTexWindow (camtrack.html, the same verbatim decode) + WATER_FRAG's own sampler fold — the
+   Truncate8 u8 wrap (mod 256) then (u & andX)|orX (gpu_sw_backend.cpp:87-88) in GLSL ES 1.00 arithmetic
+   (twAnd: the per-bit mod/floor AND; the OR is + because and=~(m*8) clears exactly the blocks
+   or=(o&m)*8 sets — disjoint), on the BANK-STRIPPED sheet-local v of the atlas's 2-bank packing, the
+   uniforms wired to WF_TWIN = sh1xTexWindow(0). VALUE-NEUTRAL at the identity window (proven numerically,
+   all 256 coords both axes) — the engine never queues a DR_TWIN (no SetTexWindow anywhere in the decomp
+   — W103's finding), so every shipped GLB carries reg 0 and the render is byte-identical.
+
+2. THE GPU 1024x512 PRIMITIVE LIMITS — THE DROP-VS-CLAMP VERDICT, SETTLED FROM SWANSTATION: the TWO laws
+   are DISTINCT and BOTH already held by raster_tri (w77): (a) an OVERSIZED primitive (any pairwise
+   |dx| >= 1024 or the top-to-bottom span >= 512 ENGINE px — gpu_types.h:16) is DROPPED WHOLE
+   (gpu_sw_backend.cpp:452-458's own `return;'; the same test at command dispatch gpu_sw.cpp:691/:709);
+   (b) a vertex OUTSIDE the drawing area is CLIPPED PER SPAN, never dropped (DrawSpan's x clamp
+   gpu_sw_backend.cpp:370-382, the row skip :563-569). PR #557 (w129-water-prim-limit: fx_tri_gpu_oversize
+   on the water blitters) is CONSISTENT with swanstation's truth — the DROP is the law; the PR is NOT
+   merged (the constraint stands). THIS WAVE extends the drop to the blitters that lacked it:
+   rain_blit_splash_tri (sh1_render.c, W130), fx_blit_gouraud_tri (sh1_lens_flare.c, W130), and
+   fx_blit_sprite_quad (PER-TRIANGLE — the GPU splits the quad (v0,v1,v2)+(v2,v1,v3),
+   gpu_sw_backend.cpp:36-38, and each DrawTriangle runs its own size test: a quad with ONE oversized
+   half still paints the other; triOver[2] + the coverage-loop skip). The fire (W76-a5) + raster_tri
+   (w77) + the water pair (#557) complete the family. The A2c axis-aligned control variant's
+   byte-identity contract is untouched.
+
+3. THE 480i VERDICT — DOCUMENTED WITH EVIDENCE, NO ENGINE CHANGE WARRANTED: the PoC's interlace
+   presentation is W80/W89's OPT-IN --interlace (g_interlace defaults 0 — the room raster stays the
+   engine's own progressive 320x224); the game NEVER enters 480i for the 3D rooms or its cutscenes:
+   SetVideoMode appears ONLY inside the PAL conditional (main.c:86, MODE_PAL — the NTSC target never
+   calls it), the room state boots Screen_Init(SCREEN_WIDTH, false) (game_main.c:81), the actual VIDEO
+   PLAYBACK (the STR/MDEC movie path) runs isinter=FALSE + isrgb24=TRUE (stream.c:138-139 — 24-bit
+   PROGRESSIVE 320x240, NOT interlaced), and the paper-map event RESTORES the progressive framebuffer
+   BEFORE loading the DMS cutscene (map0_s01_events.c:817 -> :825 CAFE2.DMS). The game's real 480i
+   screens are the UI set (title 320x448, the Konami boot 640x448, the paper map, item inspection, the
+   credits 512x448) — the PoC models the class via --interlace + the glyph half-height branch
+   (sh1_glyph.c:469-474). The swanstation interlace laws the W80 model already carries, re-cited:
+   SkipDrawingToActiveField = GPUSTAT bits 19|22|10 == 19|22 (gpu.h:325-330 — 480i && !draw-to-
+   displayed-field; every SH1 DR_MODE passes dfe=0), the active-line skip gpu_sw_backend.cpp:363-364,
+   the field parity derivation gpu.cpp:948-959, the interlaced scanout gpu_sw.cpp:321-389. Verified LIVE:
+   --interlace on THRF9FD writes the odd/even field pair + the 480i weave, byte-identical before/after
+   this wave (md5 e1da16d3 fields / 769c33e9 weave).
+
+4. THE PARTICLE BLITTERS' GPU SEMANTICS — ALL THREE LAWS VERIFIED ON THE REAL SOURCES: (a) THE TOP-LEFT
+   FILL RULE — fx_tri_covers_px (W94-A, the exhaustive 117,649-triangle proof) + the inline tie-break
+   forms in rain_blit_splash_tri/fire_blit_tri (raster_tri's own E-10-1) — VERBATIM swanstation's span
+   rule (MakePolyXFP's (1-2^-21) bias :260-263, GetPolyXFP_Int >>32 :281-284, DrawSpan's half-open
+   [x_start,x_bound) spans :360-402); (b) THE DITHER LUT — the task's "5x4" is the 4x4 DITHER_MATRIX
+   (gpu_types.h:207-210) + the LUT's 512-entry third axis (gpu_sw_backend.h:20-21, ComputeDitherLUT
+   gpu_sw_backend.cpp:60-77): the PoC's quantize8 chain == the LUT formula EXHAUSTIVELY (512 values x 16
+   cells, D1) and the matrix values are verbatim (D3); every blitter routes the modulated foreground
+   through it before the ABR blend (W79/W88-h); (c) NO PER-PIXEL DEPTH WRITES — the blitter sources
+   carry ZERO fb->z writes (the lens-flare/render reads are the debug flake-occlusion helper; sh1_water.c
+   writes fb->z only at the framebuffer CLEAR; raster_tri's write is the documented PoC-internal
+   snow/rain/flare occlusion reference) — the PS1 GPU has no z-buffer (DrawSpan writes color only,
+   gpu_sw_backend.cpp:360-402); the JS twin's water path keeps depthTest/depthWrite OFF (the wfDepthRT
+   is a REFERENCE pass the painter gate reads, not a blit write).
+
+GATES: make 0 err/0 warn; tools/tests/w130_clut_texwin_gate.c 24/24 (the decode battery incl. the
+mask/offset wrap cases + the full-mask window pin; rawtex_entry vs the VRAM-halfword reference on 4bpp
+u/4-stride + 8bpp u/2-stride + the TWIN fold + the idx>=clutN hole; raster_tri's 1024x512 DROP vs the
+area CLIP with the exact 1023-px boundary; the dither-LUT equivalence); tools/tests/w130_texwin_js_gate.mjs
+36/36 (the eval'd shipped sh1xTexWindow vs the independent re-derivation, the WATER_FRAG fold + wiring,
+the blitter structural laws, the 480i decomp evidence — $SH1_DECOMP || /tmp/sh1_decomp ||
+../silent-hill-decomp, skipped loudly if absent); w128_d3_clipharness PASS; w125_raster_lens_harness 0
+diffs; w128_d3_camtrack_audit 21/21; clut_8bpp_decode_test PASS. A/B: 6 room GLBs (THRF9FD/DRU0100/
+ER04FD/ERFBFC/SPU0401/THRFF03) rendered before/after — ALL BYTE-IDENTICAL (the laws are value-neutral
+on the shipped corpus; ER04FD md5 f5f8bd6c == f5f8bd6c, the W128 lineage value). Determinism: two
+identical THRF9FD runs (00445ca7). The W112 live gate's 2 failures (the stretch-pose LIMITDBG + the
+field-PNG) are PRE-EXISTING ENVIRONMENTAL (the glbs_all/ fixture is not staged in this sandbox —
+identical failures on the main baseline binary; the interlace + limit laws verified directly instead).
+t2_camtrack_drivers_test needs the glbs_v33 corpus (not staged — the known sandbox REMAINS).
+REMAINS: the JS mesh walk has no per-triangle 1024x512 drop (WebGL clips at the viewport; an oversized
+quad renders torn where the C drops — the W128 "browser smoke test" class, unreachable on the room
+corpus); PR #557 stays open (consistent, unmerged by constraint).
