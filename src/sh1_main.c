@@ -1547,6 +1547,20 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
                 live_cutscene_arm(A, A->cutDmsPaths[e], A->cutDmsNames[e]);
             }
             /* header rows (0 / 22 / the CUTSCENES header): nothing */
+        } else if (A->ovr.cut) {
+            /* W135-A1: the SKIP bind — the engine's Pad_ButtonClickedBind
+             * (skip) is the START button in ALL THREE default controller
+             * configs (settings_reset.c:46/:62/:78 — .skip =
+             * ControllerFlag_Start); the keyboard's Enter is the START
+             * twin. The cutscene driver's own pre-switch block consumes
+             * the click BEFORE the switch every tick (map7_s01_2.c:223-
+             * 227; sh1_dms.c's sem_skip_gate). Only with the browser
+             * closed + a cutscene armed — the menu's Enter keeps its own
+             * row-apply law above. */
+            sh1_dms_skip_click();
+            printf("[cutscene] the skip bind clicked (the START button — "
+                   "Pad_ButtonClickedBind(skip), joy.h:162-166 + settings_"
+                   "reset.c:46)\n");
         }
         break;
     case K_D0: case K_D1: case K_D2: case K_D3: case K_D4:
