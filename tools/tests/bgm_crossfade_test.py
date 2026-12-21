@@ -34,7 +34,13 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "fog_poc")
 DECOMP = os.environ.get("SH1_DECOMP",
                         "/home/z/my-project/silent-hill-decomp")
-ROOMS = os.environ.get("ROOMS", "/tmp/w135_rooms")
+# W135: the default corpus — the REPO's glbs_all first (a /tmp staging
+# dir is wiped by the sandbox recycling mid-session — the W135 E2E runs
+# passed then failed the SAME tree when /tmp/w135_rooms vanished)
+ROOMS = os.environ.get(
+    "ROOMS",
+    "/tmp/w135_rooms" if os.path.isdir("/tmp/w135_rooms") else
+    os.path.join(REPO, "glbs_all"))
 
 fails = []
 
