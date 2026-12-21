@@ -3036,7 +3036,7 @@ static int sh1_chara_dms_pairs(const Sh1Dms *dms, const char *glbPath) {
  * entry returning the zero TRS is the Text_Debug_Draw debug state,
  * dms.c:85-93). No blind fallback: pairing e.g. a Creeper to a "HERO"
  * entry would teleport it onto Harry's track. */
-static void sh1_chara_bind_dms(const Sh1Dms *dms) {
+void sh1_chara_bind_dms(const Sh1Dms *dms) {
     int paired[ANM_MAX_INSTANCES];
     memset(paired, 0, sizeof(paired));
     /* B4-F5: reset EVERY instance's binding first — a re-arm (browser

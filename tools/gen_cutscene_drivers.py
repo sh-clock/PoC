@@ -36,6 +36,14 @@ the map range 76. status -1 = UNRESOLVED (the map's g_MapHeaderTable_38
 is unreconstructed in the decomp — the engine's own no-row-matching
 write-nothing law; every other status value is resolved through the full
 decomp chain, cites in the json).
+W134-W2a (the walk-A integration): the generator ALSO compiles the
+tools/driver_semantics.json driver-semantics + the A7 chain fields
+into the same header (the compiled driver-semantics tables — the
+GLB-embed fallback for a loose-file boot + the chain/spawns2/dmsLoads/
+machineSets/dispatch/npcSetState data the W127-era embeds do not carry;
+the GLB embed path re-embeds separately — glb_dms_embed.py's parser
+reads ONLY k_dmsTabRows/k_dmsTabAnims/k_dmsTabFiles, which this
+generator keeps byte-compatible).
 """
 import json, sys, os
 
@@ -43,6 +51,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "tools", "room_cutscene_table.json")
 ANIM = os.path.join(ROOT, "tools", "cutscene_anim_status.json")
 DST = os.path.join(ROOT, "src", "sh1_dms_dr_tab.h")
+SEM = os.path.join(ROOT, "tools", "driver_semantics.json")
+NPCSEM = SEM  # the npcSetState block rides the same JSON (W134-W2a/5)
 
 def q12(v):
     # the source literals are q19_12: round(v * 4096) (fixed_point.h Q12())
@@ -143,10 +153,866 @@ def main():
     out.append("    { NULL, 0, 0, 0, 0, NULL, 0 }")
     out.append("};")
     out.append("")
+    emit_w2a(out, t, files, anim)
     out.append("#endif /* SH1_DMS_DR_TAB_H */")
     open(DST, "w").write("\n".join(out) + "\n")
     print("wrote %s: %d files, %d rate rows, %d anim rows"
           % (DST, len(names), len(all_rows), len(all_anims)))
+
+# ---------------------------------------------------------------------
+# W134-W2a: the A7 driver-semantics compiled tables (the walk-A data).
+#
+# THE SOURCES (tools/driver_semantics.json, the gen_driver_semantics.py
+# decomp sweep — the W134-A7 extractor wave landed the fields):
+#   timerSteps[].clampToEnd/autoAdvance  — the VERBATIM
+#       Event_CutsceneTimerAdvance.h:33-41 bools, per case (A2-D2);
+#   timerSets[] with raw "NO_VALUE"      — the DMS-off sentinel (D-10:
+#       the =NO_VALUE writes freeze the DMS body — map0_s00_2.c:197);
+#   spawns2[] — the modelLoad/slotSpawn/slotDespawn/anmRestore rows of
+#       func_800E9260/9444/9490/94C0/94F4 (E10/E11/E12 — the god never
+#       loaded); a modelLoad of an animDataIdx 4/5 row carries
+#       anmSwapDuring{base,last} (the *_LAST animFileIdx window);
+#   dmsLoads[] — the Fs_QueueStartRead(FILE_ANIM_*_DMS) rows (D-1: the
+#       mid-walk DMS container swap AMUSE2->AMUSE2B; the finale's
+#       LAST12/LAST5/ENDC hand-offs);
+#   machineSets[]/dmsIndexWrites[] — the D_800F4805/D_800F4806 writes
+#       (the master's own state);
+#   fnGroups[].dispatch — "event" (a separate g_MapEventFuncs row) vs
+#       "sequential" (a CALLED sub-driver) — A1 §6 D-2a (PARK's 4 fns
+#       are 4 separate map events; the walk must not concatenate);
+#   chain{} — the master chain (func_800E3390's D_800F4805 ending
+#       dispatch, A6 root cause 1: "the majority of the end doesn't
+#       play" = the chain is not mapped);
+#   npcSetState{} — the per-driver NPC-only SetState summary (161 rows/
+#       30 drivers — the hand-written k_dmsNpcSetStateFiles covered
+#       only NURSE1+NURSE2).
+#
+# THE LAW (the emission): every row is emitted verbatim (the values,
+# the fnGroup keying, the step numbers) with the twin overlays deduped
+# by full row content (the D-11 class). The compiled tables feed the
+# sh1_dms.c walk as (a) the loose-file fallback (the no-embed boot arms
+# the semantics walk straight from the compiled data) and (b) THE source
+# for the chain/spawns2/dmsLoads/machineSets/dispatch/npcSetState
+# fields the W127-era GLB embeds do not carry (the GLB embed path
+# re-embeds separately — glb_dms_embed.py is untouched by W2a; its
+# parse_dr_tab_h() reads only k_dmsTabRows/k_dmsTabAnims/k_dmsTabFiles,
+# which the sections above keep byte-compatible).
+# ---------------------------------------------------------------------
+def _dedupe(rows, key):
+    """the twin-overlay dedupe (D-11): rows equal by full content drop."""
+    out_r, seen = [], set()
+    for r in rows:
+        k = key(r)
+        if k in seen:
+            continue
+        seen.add(k)
+        out_r.append(r)
+    return out_r
+
+def _rowkey(r, fields):
+    return tuple(tuple(v) if isinstance(v, list) else v
+                 for v in (r.get(f) for f in fields))
+
+def emit_w2a(out, tab, files, anim):
+    try:
+        sem = json.load(open(SEM))
+    except (OSError, ValueError) as e:
+        raise SystemExit("gen_cutscene_drivers: %s unreadable (%s) — the "
+                         "W2a tables need the driver-semantics JSON" %
+                         (SEM, e))
+    drivers = sem.get("drivers") or {}
+
+    # ---------- 1. THE TIMER BOOLS (k_dmsTabLaws) ----------------------
+    # per generated rate row (the collapsed (from,rate,cap) triple), the
+    # law of the LAST timerSteps row the sweep carries with that triple
+    # in state order (the class's exit row — the same law the hand-
+    # written W118-P0 overlays encoded for NURSE1/NURSE2) + the
+    # concurrent Event_WaitTimer seconds from the waits[] row at a step
+    # the collapsed row covers. A triple with no timerSteps row keeps
+    # the standing (clamp, advance) default — emitted as {1,1} with the
+    # row marker so the walk's law is self-describing.
+    out.append("/* ---- W134-W2a/2: THE TIMER BOOLS — the VERBATIM")
+    out.append(" * Event_CutsceneTimerAdvance clampToEnd/autoAdvance per")
+    out.append(" * collapsed rate row (the class-exit row of the sweep's")
+    out.append(" * timerSteps with that triple; the concurrent WaitTimer's")
+    out.append(" * seconds from the waits[] row at a covered step).")
+    out.append(" * Generated from tools/driver_semantics.json — the")
+    out.append(" * hand-written W118-P0 NURSE1/NURSE2 overlays replaced. */")
+    out.append("typedef struct { int8_t clampToEnd; int8_t autoAdvance;")
+    out.append("                float waitSeconds; int8_t hasRow; } Sh1DmsTabLaw;")
+    all_laws, law_files = [], []
+    # the rates' own consecutive-collapse WITH the step ranges (the same
+    # collapse main() runs — kept here so the waitSeconds attributes to
+    # the row's OWN covered steps, never a same-triple later case:
+    # NURSE2's case-13 (101,152) terminal row must NOT inherit case-9's
+    # 0.3 s wait)
+    def collapsed_rates(name):
+        for k, v in tab["overlays"].items():
+            for row in v:
+                base = row["dms"][:-4] if row["dms"].endswith(".DMS") else row["dms"]
+                if base != name:
+                    continue
+                rates = row.get("rates") or []
+                outv, spans = [], []
+                for r in rates:
+                    fr, rt, cp = q12(r["from"]), q12(r["rate"]), q12(r["cap"])
+                    if outv and outv[-1] == (fr, rt, cp):
+                        spans[-1].append(r.get("step"))
+                        continue
+                    outv.append((fr, rt, cp))
+                    spans.append([r.get("step")])
+                return outv, spans
+        return [], []
+    for name in sorted(files.keys()):
+        e = drivers.get(name) or {}
+        tsteps = e.get("timerSteps") or []
+        waitsr = e.get("waits") or []
+        rrows, rspans = collapsed_rates(name)
+        laws = []
+        for i, (fr, rt, cp) in enumerate(rrows):
+            # the LAST timerSteps row with this triple (the exit row)
+            law = None
+            for t in tsteps:
+                if (t.get("fromQ12") == fr and t.get("rateQ12") == rt
+                        and t.get("capQ12") == cp):
+                    law = t
+            # the concurrent WaitTimer at a step THIS collapsed row
+            # covers (the row's own step range — the first covered
+            # step's wait, the engine's case-body pairing) — EXCEPT the
+            # msg-gated state-exit class: the hand-written W118-P0 note
+            # (NURSE1 case 4's Q12(0.8) is msg 17's gate; encoding it
+            # as the row's wait floor-jumps the timer 8 -> 22 at 0.8 s
+            # — the engine's timer never jumps inside the segment)
+            ws = 0.0
+            msgsteps = set(m.get("step") for m in (e.get("msgs") or []))
+            if law is not None:
+                covered = set(rspans[i])
+                for w in waitsr:
+                    if (w.get("step") in covered
+                            and w.get("step") not in msgsteps):
+                        ws = (w.get("secondsF")
+                              if w.get("secondsF") is not None
+                              else (w.get("seconds") or 0) / 4096.0)
+            if law is None:
+                laws.append((1, 1, ws, 0))   # the standing default
+            else:
+                laws.append((1 if law.get("clampToEnd") else 0,
+                             1 if law.get("autoAdvance") else 0,
+                             ws, 1))
+        law_files.append((name, len(all_laws), len(laws)))
+        all_laws.extend(laws)
+    out.append("static const Sh1DmsTabLaw k_dmsTabRowLaws[] = {")
+    for (cl, aa, ws, hr) in all_laws:
+        out.append("    { %d, %d, %sf, %d }," % (cl, aa, repr(float(ws)), hr))
+    out.append("};")
+    out.append("typedef struct { const char *name; int first; int count; }"
+               " Sh1DmsTabLawFile;")
+    out.append("static const Sh1DmsTabLawFile k_dmsTabLawFiles[] = {")
+    for (name, first, count) in law_files:
+        out.append('    { "%s", %d, %d },' % (name, first, count))
+    out.append("    { NULL, 0, 0 }")
+    out.append("};")
+    out.append("")
+
+    # ---------- 2. THE NPC SetState TABLE (k_dmsNpcSetState*) ----------
+    # the npcSetState block: the per-driver NPC-only SetState rows,
+    # twins deduped, timer-sorted by the AT-THE-STEP-ENTRY derivation
+    # (the standing timer when the case body fires = the prior row's cap
+    # or the earlier timerSet's value — the hand-written table's own
+    # documented class: NURSE1 case 8 @ t=20, case 11 @ t=21 (the case-
+    # 8 timerSet), case 17 @ t=132 (case 16's cap)).
+    ns = (sem.get("npcSetState") or {}).get("drivers") or {}
+    out.append("/* ---- W134-W2a/5: THE NPC SetState TABLE — the")
+    out.append(" * npcSetState block (the NPC-only SetState rows, 161")
+    out.append(" * rows/30 drivers; the twins deduped). atQ12 = the")
+    out.append(" * standing DMS timer at the case entry (the prior cap /")
+    out.append(" * the earlier timerSet — the hand-written table's own")
+    out.append(" * documented approximation class). The consumer maps")
+    out.append(" * the slot through the walk's own slot table (A1 §6")
+    out.append(" * D-9's resolution — the chara + controller status at")
+    out.append(" * the fire, not a baked name). */")
+    out.append("typedef struct { int32_t atQ12; int16_t npc; int16_t state; }"
+               " Sh1DmsNpcSetState;")
+    all_npc, npc_files = [], []
+    for name in sorted(ns.keys()):
+        e = drivers.get(name) or {}
+        tsteps = _dedupe(e.get("timerSteps") or [],
+                        lambda t: _rowkey(t, ["fnGroup", "step", "fromQ12",
+                                              "rateQ12", "capQ12",
+                                              "clampToEnd", "autoAdvance"]))
+        tsets = _dedupe(e.get("timerSets") or [],
+                        lambda t: _rowkey(t, ["fnGroup", "step", "valueQ12"]))
+        rows = _dedupe(ns[name].get("rows") or [],
+                       lambda r: _rowkey(r, ["fnGroup", "step", "target",
+                                             "state"]))
+        rowv = []
+        for r in rows:
+            fg, s = r.get("fnGroup", 0), r.get("step", 0)
+            at = 0
+            for t in tsteps:
+                if t.get("fnGroup", 0) == fg and t.get("step", 0) < s:
+                    at = t.get("capQ12", 0)
+            for t in tsets:
+                if t.get("fnGroup", 0) == fg and t.get("step", 0) < s:
+                    v = t.get("valueQ12", 0)
+                    if v is not None and v >= 0 and v > at:
+                        at = v
+            npc = int(str(r.get("target", "NPC0"))[3:]) \
+                if str(r.get("target", "")).startswith("NPC") else 0
+            rowv.append((at, npc, r.get("state", 0)))
+        rowv.sort()
+        npc_files.append((name, len(all_npc), len(rowv)))
+        all_npc.extend(rowv)
+    out.append("static const Sh1DmsNpcSetState k_dmsNpcSetStateRows[] = {")
+    for (at, npc, st) in all_npc:
+        out.append("    { %d, %d, %d }," % (at, npc, st))
+    out.append("};")
+    out.append("static const struct { const char *file; int first; int count; }"
+               " k_dmsNpcSetStateFiles[] = {")
+    for (name, first, count) in npc_files:
+        out.append('    { "%s", %d, %d },' % (name, first, count))
+    out.append("    { NULL, 0, 0 }")
+    out.append("};")
+    out.append("")
+
+    # ---------- 3. THE COMPILED DRIVER-SEMANTICS TABLES ---------------
+    # the full walk data (the W127 row kinds + the A7 row kinds) — the
+    # loose-file fallback + the chain segments' uniform source.
+    pools = {"cmds": [], "adj": [], "pages": []}
+    def pool_cmd(v):
+        pools["cmds"].append(int(v)); return len(pools["cmds"]) - 1
+    def pool_adj(v):
+        pools["adj"].append(int(v)); return len(pools["adj"]) - 1
+    def pool_page(v):
+        pools["pages"].append(v); return len(pools["pages"]) - 1
+
+    out.append("/* ---- W134-W2a/1+3: THE COMPILED DRIVER-SEMANTICS TABLES")
+    out.append(" * (the walk's own row kinds, verbatim from")
+    out.append(" * tools/driver_semantics.json; the twins deduped by full")
+    out.append(" * row content — the D-11 class). The GLB embed stays")
+    out.append(" * FIRST for the fields it carries; these tables are the")
+    out.append(" * loose-file fallback + the A7-field source. */")
+    out.append("typedef struct { int16_t step, fnGroup; int32_t msgIdx;")
+    out.append("  int16_t nAudio, cmdsFirst, nAdj, adjFirst, nPages,"
+               " pagesFirst;")
+    out.append("  int8_t plain; } Sh1SemCMsg;")
+    out.append("typedef struct { int16_t step, fnGroup, state;"
+               " char target[12]; } Sh1SemCState;")
+    out.append("typedef struct { int16_t step, fnGroup, kind;"
+               " char chara[24]; } Sh1SemCSpawn;")
+    out.append("typedef struct { int16_t step, fnGroup; int8_t kind, slot;"
+               " const char *swapStem; char chara[24]; } Sh1SemCSpawn2;")
+    out.append("typedef struct { int16_t step, fnGroup; double seconds; }"
+               " Sh1SemCWait;")
+    out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId; }"
+               " Sh1SemCSfx;")
+    out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
+               " rateQ12, capQ12; int8_t clamp, autoAdv; } Sh1SemCTimer;")
+    out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
+               " double timestepF; int32_t timerGuardQ12; } Sh1SemCFade;")
+    out.append("typedef struct { int16_t step, fnGroup; int8_t gated; }"
+               " Sh1SemCStepRow;")
+    out.append("typedef struct { int16_t step, target, fnGroup; }"
+               " Sh1SemCJump;")
+    out.append("typedef struct { int16_t step, cls, fnGroup; }"
+               " Sh1SemCAGate;")
+    out.append("typedef struct { int16_t step, fnGroup, npc;"
+               " char name[8]; } Sh1SemCDmsRead;")
+    out.append("typedef struct { int16_t step, fnGroup, npc; }"
+               " Sh1SemCClear;")
+    out.append("typedef struct { int16_t step, fnGroup, state;"
+               " int8_t form; char target[12]; } Sh1SemCAwait;")
+    out.append("typedef struct { int16_t step, fnGroup; int32_t valueQ12; }"
+               " Sh1SemCTimerSet;")
+    out.append("typedef struct { int16_t step, fnGroup; char file[24];"
+               " int8_t guard; } Sh1SemCDmsLoad;")
+    out.append("typedef struct { int16_t step, fnGroup; int8_t write;"
+               " int32_t value; } Sh1SemCMachine;")
+    out.append("typedef struct { int16_t step, fnGroup; int32_t value; }"
+               " Sh1SemCDmsIndex;")
+
+    sem_rows = {}
+    for name in sorted(drivers.keys()):
+        if name == "OPEN":
+            continue   # the compiled full driver + the W99 sub-machine own it
+        e = drivers[name]
+        rows = {}
+        # msgs (the pages/cmds/adjacent pools)
+        msgs = _dedupe(e.get("msgs") or [],
+                       lambda m: _rowkey(m, ["fnGroup", "step", "msgIdx",
+                                             "audioCmds", "audioAdjacent",
+                                             "pages", "plain"]))
+        mrows = []
+        for m in msgs:
+            cmds = list(m.get("audioCmds") or [])
+            adjc = list(m.get("audioAdjacent") or [])
+            pages = list(m.get("pages") or [])
+            c0 = pool_cmd(cmds[0]) if cmds else 0
+            a0 = pool_adj(adjc[0]) if adjc else 0
+            p0 = pool_page(pages[0]) if pages else 0
+            for v in cmds[1:]:
+                pool_cmd(v)
+            for v in adjc[1:]:
+                pool_adj(v)
+            for v in pages[1:]:
+                pool_page(v)
+            mrows.append({
+                "step": m.get("step", 0), "fnGroup": m.get("fnGroup", 0),
+                "msgIdx": m.get("msgIdx", -1),
+                "nAudio": len(cmds), "cmdsFirst": c0,
+                "nAdj": len(adjc), "adjFirst": a0,
+                "nPages": len(pages), "pagesFirst": p0,
+                "plain": 1 if m.get("plain") else 0})
+        rows["msgs"] = mrows
+        rows["states"] = _dedupe(e.get("charaStates") or [],
+                                 lambda r: _rowkey(r, ["fnGroup", "step",
+                                                        "target", "state"]))
+        rows["spawns"] = _dedupe(e.get("spawns") or [],
+                                  lambda r: _rowkey(r, ["fnGroup", "step",
+                                                         "chara", "kind"]))
+        # spawns2 — the A7 rows; the anmSwapDuring's LAST stem for the
+        # row's own charaId rides as swapStem (NULL = the plain load)
+        sp2 = []
+        for s in _dedupe(e.get("spawns2") or [],
+                         lambda r: _rowkey(r, ["fnGroup", "step", "kind",
+                                                "charaId", "slot"])):
+            stem = None
+            sw = s.get("anmSwapDuring") or {}
+            if sw:
+                for pair in (sw.get("last") or []):
+                    if pair.get("chara") == s.get("charaId"):
+                        # FILE_ANIM_MAR_LAST_ANM -> the stem "MAR_LAST"
+                        f = str(pair.get("file", ""))
+                        if f.startswith("FILE_ANIM_"):
+                            f = f[len("FILE_ANIM_"):]
+                        if f.endswith("_ANM"):
+                            f = f[:-4]
+                        stem = f
+            sp2.append({"step": s.get("step", 0),
+                        "fnGroup": s.get("fnGroup", 0),
+                        "kind": s.get("kind", ""),
+                        "slot": s.get("slot", ""),
+                        "chara": s.get("charaId", ""),
+                        "swapStem": stem})
+        rows["spawns2"] = sp2
+        rows["waits"] = _dedupe(e.get("waits") or [],
+                                lambda r: _rowkey(r, ["fnGroup", "step",
+                                                      "seconds"]))
+        rows["sfx"] = _dedupe(e.get("sfxCalls") or [],
+                              lambda r: _rowkey(r, ["fnGroup", "step",
+                                                     "sfxId"]))
+        rows["timers"] = _dedupe(e.get("timerSteps") or [],
+                                 lambda r: _rowkey(r, ["fnGroup", "step",
+                                                        "fromQ12", "rateQ12",
+                                                        "capQ12",
+                                                        "clampToEnd",
+                                                        "autoAdvance"]))
+        rows["fades"] = _dedupe(e.get("fades") or [],
+                                lambda r: _rowkey(r, ["fnGroup", "step",
+                                                      "fadeOut",
+                                                      "fadeTimestepF",
+                                                      "timerGuardQ12"]))
+        rows["stepInc"] = _dedupe(e.get("stepInc") or [],
+                                   lambda r: _rowkey(r, ["fnGroup", "step"]))
+        rows["stepReset"] = _dedupe(e.get("stepReset") or [],
+                                    lambda r: _rowkey(r, ["fnGroup",
+                                                          "step"]))
+        rows["cross"] = _dedupe(e.get("crossfades") or [],
+                                lambda r: _rowkey(r, ["fnGroup", "step"]))
+        rows["jumps"] = [r for r in _dedupe(e.get("stepSet") or [],
+                                            lambda r: _rowkey(
+                                                r, ["fnGroup", "step",
+                                                    "target"]))
+                         if r.get("cond") == "unconditional"
+                         and r.get("step", 0) >= 0]
+        rows["agates"] = _dedupe(e.get("audioGates") or [],
+                                 lambda r: _rowkey(r, ["fnGroup", "step",
+                                                       "class"]))
+        rows["dmsReads"] = _dedupe(e.get("dmsReads") or [],
+                                   lambda r: _rowkey(r, ["fnGroup", "npc"]))
+        rows["clears"] = _dedupe(e.get("charaClears") or [],
+                                 lambda r: _rowkey(r, ["fnGroup", "step",
+                                                        "npc"]))
+        rows["awaits"] = _dedupe(e.get("awaitAnims") or [],
+                                 lambda r: _rowkey(r, ["fnGroup", "step",
+                                                       "state", "form",
+                                                       "target"]))
+        rows["timerSets"] = _dedupe(e.get("timerSets") or [],
+                                    lambda r: _rowkey(r, ["fnGroup", "step",
+                                                          "valueQ12"]))
+        # the A7 driver-level rows (guard class: 0 none; 1 = the
+        # savegame TRUE branch (guard begins "if (Savegame..."); 2 = the
+        # FALSE else-branch (guard begins "else (of if (Savegame...");
+        # 3 = the Sd_AudioStreamingCheck hold; 4 = another guarded form.
+        # The headless default replays every savegame flag FALSE — class 2
+        # fires, class 1 is the loud reject (ENDC's 449-only load never
+        # fires in the no-vial Bad ending, exactly the engine's law)).
+        def guardcls(g):
+            if not g:
+                return 0
+            if "Savegame_EventFlagGet" in g:
+                return 1 if g.startswith("if (") else 2
+            if "Sd_AudioStreamingCheck" in g:
+                return 3
+            return 4
+        rows["dmsLoads"] = [{"step": r.get("step", 0),
+                             "fnGroup": r.get("fnGroup", 0),
+                             "file": str(r.get("file", "")),
+                             "guard": guardcls(r.get("guard"))}
+                            for r in _dedupe(e.get("dmsLoads") or [],
+                                             lambda r: _rowkey(
+                                                 r, ["fnGroup", "step",
+                                                     "file", "guard"]))]
+        def wrval(w):
+            if w == "++":
+                return (0, 0)
+            if w == "= 0":
+                return (1, 0)
+            if w in ("= NO_VALUE", "= NO_VALUE "):
+                return (2, -1)
+            if w.startswith("= "):
+                try:
+                    return (3, int(w[2:]))
+                except ValueError:
+                    return (4, 0)
+            return (4, 0)
+        rows["machineSets"] = [{"step": r.get("step", 0),
+                                "fnGroup": r.get("fnGroup", 0),
+                                "write": wrval(r.get("write", ""))[0],
+                                "value": wrval(r.get("write", ""))[1]}
+                               for r in _dedupe(e.get("machineSets") or [],
+                                                lambda r: _rowkey(
+                                                    r, ["fnGroup", "step",
+                                                        "write"]))]
+        rows["dmsIndexWrites"] = [{"step": r.get("step", 0),
+                                   "fnGroup": r.get("fnGroup", 0),
+                                   "value": r.get("value", 0)}
+                                  for r in _dedupe(
+                                      e.get("dmsIndexWrites") or [],
+                                      lambda r: _rowkey(r, ["fnGroup",
+                                                            "step",
+                                                            "value"]))]
+        rows["fnGroups"] = [g for g in (e.get("fnGroups") or [])]
+        sem_rows[name] = rows
+
+    # the flat row pools (the kinds the walk copies into the player's
+    # fixed arrays at the arm/segment load)
+    out.append("static const int16_t k_semCmdPool[] = {")
+    line = []
+    for v in pools["cmds"]:
+        line.append("%d," % v)
+        if len(line) == 24:
+            out.append("    " + "".join(line)); line = []
+    if line:
+        out.append("    " + "".join(line))
+    out.append("};")
+    out.append("static const int16_t k_semAdjPool[] = {")
+    line = []
+    for v in pools["adj"]:
+        line.append("%d," % v)
+        if len(line) == 24:
+            out.append("    " + "".join(line)); line = []
+    if line:
+        out.append("    " + "".join(line))
+    out.append("};")
+    out.append("static const char * const k_semPagePool[] = {")
+    for v in pools["pages"]:
+        out.append('    %s,' % json.dumps(v))
+    out.append("    NULL")
+    out.append("};")
+    out.append("")
+
+    def emit_rows(ty, name, rows, fmt, f):
+        out.append("static const %s %s[] = {" % (ty, name))
+        for r in rows:
+            out.append("    " + (fmt % f(r)) + ",")
+        out.append("};")
+        out.append("")
+
+    emit_rows("Sh1SemCMsg", "k_semCMsgs", [r for n in sem_rows for r in sem_rows[n]["msgs"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r["step"], r["fnGroup"], r["msgIdx"], r["nAudio"],
+                         r["cmdsFirst"], r["nAdj"], r["adjFirst"],
+                         r["nPages"], r["pagesFirst"], r["plain"]))
+    emit_rows("Sh1SemCState", "k_semCStates",
+              [r for n in sem_rows for r in sem_rows[n]["states"]],
+              '{ %d, %d, %d, "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("state", 0), r.get("target", "PLAYER")))
+    emit_rows("Sh1SemCSpawn", "k_semCSpawns",
+              [r for n in sem_rows for r in sem_rows[n]["spawns"]],
+              '{ %d, %d, %d, "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         {"spawn": 0, "load": 1, "fsimage": 2}.get(
+                             r.get("kind", "spawn"), 0),
+                         r.get("chara", "")))
+    def sp2kind(k):
+        return {"modelLoad": 0, "slotSpawn": 1, "slotDespawn": 2,
+                "anmRestore": 3}.get(k, 4)
+    def sp2slot(s):
+        s = str(s or "")
+        if s == "ALL":
+            return -1
+        return int(s[3:]) if s.startswith("NPC") else -2
+    emit_rows("Sh1SemCSpawn2", "k_semCSpawns2",
+              [r for n in sem_rows for r in sem_rows[n]["spawns2"]],
+              '{ %d, %d, %d, %d, %s, "%s" }',
+              lambda r: (r["step"], r["fnGroup"], sp2kind(r["kind"]),
+                         sp2slot(r["slot"]),
+                         ('"%s"' % r["swapStem"]) if r["swapStem"] else "NULL",
+                         r["chara"]))
+    emit_rows("Sh1SemCWait", "k_semCWaits",
+              [r for n in sem_rows for r in sem_rows[n]["waits"]],
+              "{ %d, %d, %.9g }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         (r.get("secondsF") if r.get("secondsF") is not None
+                          else (r.get("seconds") or 0) / 4096.0)))
+    emit_rows("Sh1SemCSfx", "k_semCSfx",
+              [r for n in sem_rows for r in sem_rows[n]["sfx"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("sfxId", 0)))
+    emit_rows("Sh1SemCTimer", "k_semCTimers",
+              [r for n in sem_rows for r in sem_rows[n]["timers"]],
+              "{ %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("fromQ12", 0), r.get("rateQ12", 0),
+                         r.get("capQ12", -1),
+                         1 if r.get("clampToEnd") else 0,
+                         1 if r.get("autoAdvance") else 0))
+    emit_rows("Sh1SemCFade", "k_semCFades",
+              [r for n in sem_rows for r in sem_rows[n]["fades"]],
+              "{ %d, %d, %d, %.9g, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         1 if r.get("fadeOut") else 0,
+                         (r.get("fadeTimestepF") or 0.0),
+                         (r.get("timerGuardQ12")
+                          if r.get("timerGuardQ12") is not None else -1)))
+    emit_rows("Sh1SemCStepRow", "k_semCStepInc",
+              [r for n in sem_rows for r in sem_rows[n]["stepInc"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         1 if r.get("gated") else 0))
+    emit_rows("Sh1SemCStepRow", "k_semCStepReset",
+              [r for n in sem_rows for r in sem_rows[n]["stepReset"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0), 0))
+    emit_rows("Sh1SemCStepRow", "k_semCCross",
+              [r for n in sem_rows for r in sem_rows[n]["cross"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0), 0))
+    emit_rows("Sh1SemCJump", "k_semCJumps",
+              [r for n in sem_rows for r in sem_rows[n]["jumps"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("target", 0)))
+    emit_rows("Sh1SemCAGate", "k_semCAGates",
+              [r for n in sem_rows for r in sem_rows[n]["agates"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         1 if r.get("class") == "playing" else 0))
+    emit_rows("Sh1SemCDmsRead", "k_semCDmsReads",
+              [r for n in sem_rows for r in sem_rows[n]["dmsReads"]],
+              '{ %d, %d, %d, "%s" }',
+              lambda r: (r.get("step", -2), r.get("fnGroup", 0),
+                         r.get("npc", 0), r.get("name", "")))
+    emit_rows("Sh1SemCClear", "k_semCClears",
+              [r for n in sem_rows for r in sem_rows[n]["clears"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("npc", 0)))
+    emit_rows("Sh1SemCAwait", "k_semCAwaits",
+              [r for n in sem_rows for r in sem_rows[n]["awaits"]],
+              '{ %d, %d, %d, %d, "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("state", 0) or 0,
+                         1 if r.get("form") == "playtoend" else 0,
+                         r.get("target", "PLAYER")))
+    emit_rows("Sh1SemCTimerSet", "k_semCTimerSets",
+              [r for n in sem_rows for r in sem_rows[n]["timerSets"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("valueQ12", 0)))
+    emit_rows("Sh1SemCDmsLoad", "k_semCDmsLoads",
+              [r for n in sem_rows for r in sem_rows[n]["dmsLoads"]],
+              '{ %d, %d, "%s", %d }',
+              lambda r: (r["step"], r["fnGroup"], dms_stem(r["file"]),
+                         r["guard"]))
+    emit_rows("Sh1SemCMachine", "k_semCMachines",
+              [r for n in sem_rows for r in sem_rows[n]["machineSets"]],
+              "{ %d, %d, %d, %d }",
+              lambda r: (r["step"], r["fnGroup"], r["write"], r["value"]))
+    emit_rows("Sh1SemCDmsIndex", "k_semCDmsIndex",
+              [r for n in sem_rows for r in sem_rows[n]["dmsIndexWrites"]],
+              "{ %d, %d, %d }",
+              lambda r: (r["step"], r["fnGroup"], r["value"]))
+
+    # ---------- 4. THE CHAIN TABLES -----------------------------------
+    # the segment order: the master's own call states (the no-flags
+    # default = the FALSE branch — every savegame flag FALSE, the
+    # Bad-ending path), mapped to (driver, fnGroup) by the fn name
+    # across the family's entries; the FINAL segment's driver continues
+    # through its remaining sequential groups (the W127/F3 hand-off law
+    # — the E30 "P" viewer sequencing: the boss fight between
+    # func_800E70F0's END and func_800E7380 is unbounded gameplay, the
+    # viewer hands off directly).
+    def fnshort(fn):
+        return str(fn or "").split(":")[-1]
+    out.append("/* ---- W134-W2a/1: THE CHAIN TABLES — the master")
+    out.append(" * dispatch (func_800E3390's D_800F4805 ending machine,")
+    out.append(" * A6 root cause 1: 'the majority of the end doesn't")
+    out.append(" * play' = the chain is not mapped). The segments: the")
+    out.append(" * no-flags default (all savegame flags FALSE — the Bad")
+    out.append(" * ending path) walks the FALSE-branch callees in")
+    out.append(" * master-state order; the final segment's own fn groups")
+    out.append(" * chain sequentially. The rows: the master's own")
+    out.append(" * one-shots (dmsLoads/timerSets/dmsIndexWrites/")
+    out.append(" * machineSets/spawns2) — the walked states are 0 (the")
+    out.append(" * boot), the FALSE-branch ++ at state 1, and the default")
+    out.append(" * -1 (the restore); the skip-path states 5-8 carry rows")
+    out.append(" * that never fire in the headless default. */")
+    out.append("typedef struct { const char *dms; int16_t fnGroup;"
+               " const char *fn; } Sh1SemCChainSeg;")
+    out.append("typedef struct { int8_t kind; int8_t step; int32_t a;"
+               " const char *s; const char *cite; int8_t guard; }"
+               " Sh1SemCChainRow;")
+    out.append("typedef struct { int8_t state; const char *flag;"
+               " const char *trueFn; const char *falseFn;"
+               " const char *cite; } Sh1SemCChainBranch;")
+    out.append("typedef struct { const char *name; const char *master;"
+               " const char *masterCite; int8_t armed;")
+    out.append("  const Sh1SemCChainSeg *segs; int nSegs;")
+    out.append("  const Sh1SemCChainRow *rows; int nRows;")
+    out.append("  const Sh1SemCChainBranch *branches; int nBranches; }"
+               " Sh1SemCChain;")
+    chains = []
+    seg_pool, br_pool, crow = [], [], []
+    for name in sorted(drivers.keys()):
+        e = drivers[name]
+        ch = e.get("chain") or {}
+        if not ch or not ch.get("master"):
+            continue
+        master = ch.get("master")
+        # fn -> (driver entry, fnGroup index, the fn string) across the
+        # family (the chain's overlay)
+        fn2seg = {}
+        for dn, de in drivers.items():
+            for gi, g in enumerate(de.get("fnGroups") or []):
+                fn2seg.setdefault(fnshort(g.get("fn")),
+                                  (dn, gi, g.get("fn", "")))
+        calls = [c for c in (ch.get("calls") or []) if c.get("fn") == master]
+        segs = []
+        for c in sorted(calls, key=lambda c: c.get("state", 0)):
+            guard = c.get("guard") or ""
+            if "Savegame_EventFlagGet" in guard and "else (of" not in guard:
+                continue   # the TRUE branch — no savegame flags in default
+            seg = fn2seg.get(fnshort(c.get("callee")))
+            if not seg:
+                continue
+            if segs and (segs[-1][0], segs[-1][1]) == (seg[0], seg[1]):
+                continue   # the same fn re-called from the next state
+            segs.append(seg)
+        if segs:
+            fdn, fgi, _ = segs[-1]
+            fgroups = (drivers.get(fdn) or {}).get("fnGroups") or []
+            for gi in range(fgi + 1, len(fgroups)):
+                if fgroups[gi].get("dispatch") == "sequential":
+                    segs.append((fdn, gi, fgroups[gi].get("fn", "")))
+        segFirst = len(seg_pool)
+        for (dn, gi, fnn) in segs:
+            seg_pool.append({"dms": dn, "fnGroup": gi, "fn": fnn})
+        brFirst = len(br_pool)
+        for b in (ch.get("branches") or []):
+            br_pool.append(b)
+        rowFirst = len(crow)
+        for r in (ch.get("dmsLoads") or []):
+            crow.append({"kind": 0, "step": r.get("step", 0), "a": 0,
+                         "s": dms_stem(r.get("file", "")),
+                         "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
+        for r in (ch.get("timerSets") or []):
+            crow.append({"kind": 1, "step": r.get("step", 0),
+                         "a": r.get("valueQ12", 0), "s": None,
+                         "cite": r.get("cite", ""), "guard": 0})
+        for r in (ch.get("dmsIndexWrites") or []):
+            crow.append({"kind": 2, "step": r.get("step", 0),
+                         "a": r.get("value", 0), "s": None,
+                         "cite": r.get("cite", ""), "guard": 0})
+        for r in (ch.get("machineSets") or []):
+            w, v = wrval(r.get("write", ""))
+            # the machineSet kinds: 12 "++" (the default bump), 13 "= 0",
+            # 14 "= NO_VALUE", 15 "= N", 16 another write form; `a` = the
+            # written value (kinds 4-7 stay the spawns2 family's own)
+            crow.append({"kind": 12 + w if w < 5 else 16,
+                         "step": r.get("step", 0), "a": v,
+                         "s": None, "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
+        for r in (ch.get("spawns2") or []):
+            # the row kinds: 4 modelLoad / 5 slotSpawn / 6 slotDespawn /
+            # 7 anmRestore (the master's case-0 restore + the skip-path
+            # case-8 load/spawn rows)
+            k = {"modelLoad": 4, "slotSpawn": 5, "slotDespawn": 6,
+                 "anmRestore": 7}.get(r.get("kind"), 8)
+            stem = None
+            if k == 4:
+                for pair in ((r.get("anmSwapDuring") or {}).get("last")
+                             or []):
+                    stem = dms_stem(pair.get("file", ""))
+            crow.append({"kind": k,
+                         "step": r.get("step", 0),
+                         "a": sp2slot(r.get("slot")),
+                         "s": stem if stem else r.get("charaId", ""),
+                         "cite": r.get("cite", ""), "guard": 0})
+        ownfns = set(fnshort(g.get("fn"))
+                     for g in (e.get("fnGroups") or []))
+        armed = 1 if any(fnshort(s[2]) in ownfns for s in segs) else 0
+        chains.append({"name": name, "master": master,
+                       "masterCite": ch.get("masterCite") or "",
+                       "armed": armed,
+                       "segFirst": segFirst, "nSegs": len(segs),
+                       "rowFirst": rowFirst,
+                       "nRows": len(crow) - rowFirst,
+                       "brFirst": brFirst,
+                       "nBr": len(br_pool) - brFirst})
+    emit_rows("Sh1SemCChainSeg", "k_semCChainSegs", seg_pool,
+              '{ "%s", %d, "%s" }',
+              lambda s: (s["dms"], s["fnGroup"], s["fn"]))
+    emit_rows("Sh1SemCChainBranch", "k_semCChainBranches", br_pool,
+              '{ %d, "%s", "%s", "%s", "%s" }',
+              lambda b: (b.get("state", 0), b.get("flag", ""),
+                         fnshort(b.get("true")), fnshort(b.get("false")),
+                         b.get("cite", "")))
+    emit_rows("Sh1SemCChainRow", "k_semCChainRows", crow,
+              '{ %d, %d, %d, %s, "%s", %d }',
+              lambda r: (r["kind"], r["step"], r["a"],
+                         ('"%s"' % r["s"]) if r["s"] else "NULL",
+                         r["cite"], r["guard"]))
+    out.append("static const Sh1SemCChain k_semCChains[] = {")
+    for c in chains:
+        out.append('    { "%s", "%s", "%s", %d, k_semCChainSegs + %d, %d,'
+                   ' k_semCChainRows + %d, %d, k_semCChainBranches + %d,'
+                   ' %d },'
+                   % (c["name"], c["master"],
+                      (c["masterCite"] or "")[:110],
+                      c["armed"],
+                      c["segFirst"], c["nSegs"],
+                      c["rowFirst"], c["nRows"],
+                      c["brFirst"], c["nBr"]))
+    out.append("    { NULL, NULL, NULL, 0, NULL, 0, NULL, 0, NULL, 0 }")
+    out.append("};")
+    out.append("")
+
+    # ---------- 5. THE DRIVER INDEX (k_semCDrivers) --------------------
+    out.append("/* the per-driver index: the row spans + the fn-group")
+    out.append(" * dispatch classes (0 sequential, 1 event — A1 §6 D-2a). */")
+    out.append("typedef struct { const char *name;")
+    out.append("  const int8_t *disp; int nGroups;")
+    out.append("  const Sh1SemCMsg *msgs; int nMsgs;")
+    out.append("  const Sh1SemCState *states; int nStates;")
+    out.append("  const Sh1SemCSpawn *spawns; int nSpawns;")
+    out.append("  const Sh1SemCSpawn2 *spawns2; int nSpawns2;")
+    out.append("  const Sh1SemCWait *waits; int nWaits;")
+    out.append("  const Sh1SemCSfx *sfx; int nSfx;")
+    out.append("  const Sh1SemCTimer *timers; int nTimers;")
+    out.append("  const Sh1SemCFade *fades; int nFades;")
+    out.append("  const Sh1SemCStepRow *stepInc; int nStepInc;")
+    out.append("  const Sh1SemCStepRow *stepReset; int nStepReset;")
+    out.append("  const Sh1SemCStepRow *cross; int nCross;")
+    out.append("  const Sh1SemCJump *jumps; int nJumps;")
+    out.append("  const Sh1SemCAGate *agates; int nAGates;")
+    out.append("  const Sh1SemCDmsRead *dmsReads; int nDmsReads;")
+    out.append("  const Sh1SemCClear *clears; int nClears;")
+    out.append("  const Sh1SemCAwait *awaits; int nAwaits;")
+    out.append("  const Sh1SemCTimerSet *timerSets; int nTimerSets;")
+    out.append("  const Sh1SemCDmsLoad *dmsLoads; int nDmsLoads;")
+    out.append("  const Sh1SemCMachine *machines; int nMachines;")
+    out.append("  const Sh1SemCDmsIndex *dmsIndex; int nDmsIndex; }"
+               " Sh1SemCDriver;")
+    # the dispatch pools + the row offsets — one flat pass
+    disp_pool = []
+    out.append("static const int8_t k_semCDisp[] = {")
+    line = []
+    for name in sorted(sem_rows.keys()):
+        gs = sem_rows[name]["fnGroups"]
+        for g in gs:
+            line.append("%d," % (1 if g.get("dispatch") == "event" else 0))
+        line.append("-1,")   # the group-list terminator
+        if len(line) >= 30:
+            out.append("    " + "".join(line)); line = []
+    if line:
+        out.append("    " + "".join(line))
+    out.append("};")
+    out.append("")
+    # the row arrays were emitted driver-sorted; compute the spans
+    spans = {}
+    for name in sorted(sem_rows.keys()):
+        r = sem_rows[name]
+        spans[name] = {k: len(r[k]) for k in r if k != "fnGroups"}
+    out.append("static const Sh1SemCDriver k_semCDrivers[] = {")
+    # the offsets accumulate over the SAME iteration order the row arrays
+    # were emitted in (sorted driver names)
+    off = {}
+    for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
+              "timers", "fades", "stepInc", "stepReset", "cross", "jumps",
+              "agates", "dmsReads", "clears", "awaits", "timerSets",
+              "dmsLoads", "machines", "dmsIndex"):
+        off[k] = 0
+        for name in sorted(sem_rows.keys()):
+            n = spans[name].get(k, 0)
+            off[(name, k)] = off[k]
+            off[k] += n
+    dispoff = 0
+    dispoffs = {}
+    for name in sorted(sem_rows.keys()):
+        n = len(sem_rows[name]["fnGroups"])
+        dispoffs[name] = dispoff
+        dispoff += n + 1
+    for name in sorted(sem_rows.keys()):
+        s = spans[name]
+        out.append('    { "%s", k_semCDisp + %d, %d,'
+                   ' k_semCMsgs + %d, %d, k_semCStates + %d, %d,'
+                   ' k_semCSpawns + %d, %d, k_semCSpawns2 + %d, %d,'
+                   ' k_semCWaits + %d, %d, k_semCSfx + %d, %d,'
+                   ' k_semCTimers + %d, %d, k_semCFades + %d, %d,'
+                   ' k_semCStepInc + %d, %d, k_semCStepReset + %d, %d,'
+                   ' k_semCCross + %d, %d, k_semCJumps + %d, %d,'
+                   ' k_semCAGates + %d, %d, k_semCDmsReads + %d, %d,'
+                   ' k_semCClears + %d, %d, k_semCAwaits + %d, %d,'
+                   ' k_semCTimerSets + %d, %d, k_semCDmsLoads + %d, %d,'
+                   ' k_semCMachines + %d, %d, k_semCDmsIndex + %d, %d },'
+                   % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
+                      off[(name, "msgs")], s.get("msgs", 0),
+                      off[(name, "states")], s.get("states", 0),
+                      off[(name, "spawns")], s.get("spawns", 0),
+                      off[(name, "spawns2")], s.get("spawns2", 0),
+                      off[(name, "waits")], s.get("waits", 0),
+                      off[(name, "sfx")], s.get("sfx", 0),
+                      off[(name, "timers")], s.get("timers", 0),
+                      off[(name, "fades")], s.get("fades", 0),
+                      off[(name, "stepInc")], s.get("stepInc", 0),
+                      off[(name, "stepReset")], s.get("stepReset", 0),
+                      off[(name, "cross")], s.get("cross", 0),
+                      off[(name, "jumps")], s.get("jumps", 0),
+                      off[(name, "agates")], s.get("agates", 0),
+                      off[(name, "dmsReads")], s.get("dmsReads", 0),
+                      off[(name, "clears")], s.get("clears", 0),
+                      off[(name, "awaits")], s.get("awaits", 0),
+                      off[(name, "timerSets")], s.get("timerSets", 0),
+                      off[(name, "dmsLoads")], s.get("dmsLoads", 0),
+                      off[(name, "machines")], s.get("machines", 0),
+                      off[(name, "dmsIndex")], s.get("dmsIndex", 0)))
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 20 + " }")
+    out.append("};")
+    out.append("")
+
+def dms_stem(f):
+    """FILE_ANIM_LAST5_DMS -> "LAST5" (the dmsLoads/chain rows' file)."""
+    f = str(f or "")
+    if f.startswith("FILE_ANIM_"):
+        f = f[len("FILE_ANIM_"):]
+    if f.endswith("_DMS"):
+        f = f[:-4]
+    return f
 
 if __name__ == "__main__":
     main()
