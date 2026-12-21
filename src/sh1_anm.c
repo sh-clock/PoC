@@ -79,6 +79,17 @@
 #define ANM_DT_Q12 136   /* g_DeltaTime @ interval 2 (game_main.c:289-292:
                           * 526 hblanks * 1063 >> 12 = 136 per 30 Hz tick) */
 
+/* W135-A3: the WEAPON ANM region's keyframe extent in the unified space —
+ * FS_BUFFER_12 - FS_BUFFER_0 = 89012 = dataOffset + 568*keyframeDataSize
+ * (fs_queue.h:23 "Used for weapon anim" — the first row past HB_BASE.ANM's
+ * own 568 rows); the region ends at FS_BUFFER_4's map boundary 676
+ * (fs_queue.h:24) — 108 rows total. GameFs_WeaponInfoUpdate's
+ * Fs_QueueStartRead(FILE_ANIM_HB_WEP*_ANM, FS_BUFFER_12) sites:
+ * player_control.c:8427-8464. (sh1_anm_map_infos.h's SH1_ANM_WEAPON_KF_*
+ * twins state the same law at the generated table.) */
+#define ANM_WEP_KF_BASE 568
+#define ANM_WEP_KF_END 676
+
 /* HARRY_UPPER_BODY_BONE_MASK = BITMASK_RANGE(HarryBone_Root,
  * HarryBone_RightHand) = bits 0..10 (player.h:23); LOWER = bits 11..17
  * (player.h:24). */
@@ -129,6 +140,20 @@ typedef struct {
     int32_t  mapKfBase;           /* the global kf where the block sits (676) */
     int32_t  mapKfCount;           /* usable kf = size / keyframeDataSize */
     char mapPath[512];
+    /* W135-A3: the headerless WEAPON ANM block (HB_WEP1..53.ANM) — the
+     * engine's FS_BUFFER_12 (fs_queue.h:23 "Used for weapon anim";
+     * GameFs_WeaponInfoUpdate reads the equipped weapon's file there,
+     * player_control.c:8427-8464) = global keyframe 568 in the unified
+     * space (FS_BUFFER_12 - FS_BUFFER_0 = 89012 = dataOffset + 568*
+     * keyframeDataSize — the first row past HB_BASE.ANM's own 568 rows;
+     * the region ends at FS_BUFFER_4's 676). No header, no bind poses —
+     * the BASE file's bone tables apply (one skeleton, three buffers:
+     * base + weapon + map). */
+    uint8_t *wepBuf;              /* NULL = no weapon equipped */
+    size_t   wepSize;
+    int32_t  wepKfBase;           /* 568 (the FS_BUFFER_12 boundary) */
+    int32_t  wepKfCount;           /* usable kf = size / keyframeDataSize */
+    char wepPath[512];
     char path[512];
 } Sh1Anm;
 
@@ -227,11 +252,16 @@ static void sh1_anm_free(Sh1Anm *a) {
     free(a->buf);
     a->buf = NULL;
     /* B2-F2: the map-ANM block is owned here too — the old form leaked
-     * the ~54 KB block per player chara at every free/shutdown */
+     * the ~54 KB block per player chara at every free/shutdown; the
+     * W135-A3 weapon block (FS_BUFFER_12) is the same owned class */
     free(a->mapBuf);
     a->mapBuf = NULL;
     a->mapKfBase = 0;
     a->mapKfCount = 0;
+    free(a->wepBuf);
+    a->wepBuf = NULL;
+    a->wepKfBase = 0;
+    a->wepKfCount = 0;
 }
 
 /* ==================================================================== */
@@ -318,10 +348,12 @@ static void anm_bones_init(const Sh1Anm *a, AnmBoneCoord *bc) {
 
 /* W96: the unified keyframe addressing — the engine's ONE keyframe space
  * (Anim_BonesUpdate: anmHdr + dataOffset + kfDataSize*kf, anim.c:94-96
- * — anmHdr is the base file; the map rows' kf 676+ live in the FS_BUFFER_4
- * map block instead). kf < keyframeCount -> the base file; kf >= mapKfBase
- * -> the map block (the base file's own kf 0-567 + the weapon ANM gap
- * 568-675 stay base-file-only, exactly the engine's own buffers). */
+ * — anmHdr is the base file; the weapon rows' kf 568+ live in the
+ * FS_BUFFER_12 weapon block and the map rows' kf 676+ in the FS_BUFFER_4
+ * map block instead). kf < keyframeCount -> the base file; 568..675 ->
+ * the weapon block (the FS_BUFFER_12 mirror, W135-A3); kf >= mapKfBase
+ * -> the map block (the base file's own kf 0-567 stays base-file-only,
+ * exactly the engine's own buffers). */
 static const uint8_t *anm_frame_data(const Sh1Anm *a, int32_t kf) {
     /* B2-F1: the kf is CLAMPED into the loaded blocks — the engine's
      * own arithmetic is unclamped (anim.c:94-97 `frame0Data = anmHdr +
@@ -331,9 +363,24 @@ static const uint8_t *anm_frame_data(const Sh1Anm *a, int32_t kf) {
      * exact-size heap would over-read ~71 KB on the PlayOnce end+1
      * sample of a map row ending at the block's last kf. The clamp is
      * the engine's own CLAMP discipline (dms.c:316) applied to the
-     * frame index; kfs in the unloaded weapon gap 568..675 clamp to the
-     * base file's last kf. */
+     * frame index; kfs in the UNLOADED weapon gap 568..675 (no weapon
+     * equipped — the engine's own uncopied FS_BUFFER_12 state) clamp to
+     * the base file's last kf. */
     if (kf < 0) kf = 0;
+    /* W135-A3: the weapon region — FS_BUFFER_12's 108-row extent
+     * (kf 568..675, fs_queue.h:23/:24; every weapon row's authored
+     * range lies inside its own file's rows, verified per weapon: the
+     * axe 568..635 = local 0..67 of the 68-row HB_WEP1.ANM, etc.).
+     * (sh1_anm_map_infos.h is included below the playback fn defs —
+     * its SH1_ANM_WEAPON_* twins state the same law at the table.) */
+    if (a->wepBuf && kf >= ANM_WEP_KF_BASE && kf < ANM_WEP_KF_END) {
+        if (kf < a->wepKfBase + a->wepKfCount)
+            return a->wepBuf +
+                (size_t)a->keyframeDataSize * (size_t)(kf - a->wepKfBase);
+        kf = a->wepKfBase + a->wepKfCount - 1;   /* the pad-slack read */
+        return a->wepBuf +
+            (size_t)a->keyframeDataSize * (size_t)(kf - a->wepKfBase);
+    }
     if (a->mapBuf && kf >= a->mapKfBase) {
         if (kf < a->mapKfBase + a->mapKfCount)
             return a->mapBuf +
@@ -583,10 +630,12 @@ static void anm_blend_ease_out(AnmModel *model, const Sh1Anm *anmHdr,
 
 static AnmInfo HARRY_BASE_ANIM_INFOS[156] = {   /* 56 base + 20 weapon-gap + 80 map slots */
     /* rows 0-56: the base table VERBATIM (player_control.c:206-264). The
-     * W96 map rows 76-109 (the func_8007E8C0 copy of the map tables) are
-     * appended at the table tail below; slots 57-75 stay zero-filled
-     * exactly like the engine's own uncopied gap (the weapon ANM rows
-     * 568-675 kf are a separate FS_BUFFER_12 block, not ported). */
+     * W96 map rows 76+ (the func_8007E8C0 copy of the map tables) are
+     * appended at the table tail below; slots 56-75 are RUNTIME-ARMED per
+     * equipped weapon (the W135-A3 GameFs_WeaponInfoUpdate copy law,
+     * player_control.c:8409-8412 — sh1_anm_weapon_table_arm) and stay
+     * zero-filled when no weapon is equipped, exactly the engine's own
+     * uncopied slots for a weaponless Harry. */
     { anm_blend_linear, ANIM_STATUS(HA_Still,                   false), 0, ANIM_STATUS(HA_Still,                   true),  ANM_Q12(10.0f), ANM_NO_VALUE, 0   },
     { anm_play_loop,    ANIM_STATUS(HA_Still,                   true),  0, ANM_NO_VALUE,                                      ANM_Q12(30.0f), ANM_NO_VALUE, 1   },
     { anm_blend_linear, ANIM_STATUS(HA_TransitionToStill,       false), 0, ANIM_STATUS(HA_TransitionToStill,       true),  ANM_Q12(10.0f), ANM_NO_VALUE, 0   },
@@ -643,12 +692,15 @@ static AnmInfo HARRY_BASE_ANIM_INFOS[156] = {   /* 56 base + 20 weapon-gap + 80 
     { anm_play_loop,    ANIM_STATUS(HA_Idle,                    true),  0, ANM_NO_VALUE,                                      ANM_Q12(10.0f), 503,         542 },
     { anm_blend_linear, ANIM_STATUS(HA_IdleExhausted,           false), 0, ANIM_STATUS(HA_IdleExhausted,           true),  ANM_Q12(5.0f),  ANM_NO_VALUE, 543 },
     { anm_play_loop,    ANIM_STATUS(HA_IdleExhausted,           true),  1, ANM_NO_VALUE,                                      ANM_Q12(30.0f), 543,         567 },
-    /* W96: slots 57-75 = the WEAPON-ANM rows' own table region
-     * (weapon_anim_data.c; the weapon ANMs are a separate FS_BUFFER_12
-     * block, statuses the gameplay weapon code drives) — NOT PORTED:
-     * zero rows (the 56-row base table's own old sentinel slot + these), exactly the engine's uncopied slots for a map that
-     * carries no weapon data (nothing valid indexes them; a PlayLoop
-     * stand-in would be INVENTED engine data). */
+    /* W96->W135-A3: slots 56-75 = the WEAPON rows' table region — the
+     * engine's GameFs_WeaponInfoUpdate copies the equipped weapon's 20
+     * HARRY_WEAPON_ANIM_INFOS rows here at every weapon change
+     * (player_control.c:8409-8412; weapon_anim_data.c — the generated
+     * MI_WEAPON_INFOS table). Zero rows = the engine's own uncopied
+     * state for a weaponless Harry (weaponAttack NO_VALUE, :8319-8321 —
+     * the early return leaves whatever the prior state held; nothing
+     * valid indexes them then; a PlayLoop stand-in would be INVENTED
+     * engine data). The W135-A3 arm: sh1_anm_weapon_table_arm(). */
     { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 },
     { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 },
     /* W113: rows 76+ are RUNTIME-ARMED per map — the engine's own law
@@ -702,6 +754,91 @@ static int sh1_anm_map_table_arm(const char *mapAnmFile) {
 static int s_mapTableArmedDefault = 0;
 static int sh1_anm_map_table_armed_default(void) { return s_mapTableArmedDefault; }
 static void sh1_anm_map_table_arm_default_set(void) { s_mapTableArmedDefault = 1; }
+
+/* ==================================================================== */
+/* W135-A3 — THE WEAPON REGION (statuses 56..75, kf 568..675)             */
+/*                                                                        */
+/* THE ENGINE LAW (GameFs_WeaponInfoUpdate, player_control.c:8306-8468):  */
+/* the equipped weapon's switch (:8317-8406) sets relAnimInfoIdx (the     */
+/* weapon's row offset in HARRY_WEAPON_ANIM_INFOS, weapon_anim_data.c:17- */
+/* 189 — the generated MI_WEAPON_INFOS) and the copy loop (:8409-8412)   */
+/* overwrites HARRY_BASE_ANIM_INFOS[56..75] with that weapon's 20 rows   */
+/* (the copy ALWAYS takes 20 rows — the shorter sets bleed into the next  */
+/* weapon's rows, the decomp's own note weapon_anim_data.c:12-14; only   */
+/* the weapon's OWN authored statuses 56..73 are ever driven).  The same  */
+/* switch's Fs_QueueStartRead(FILE_ANIM_HB_WEP*_ANM, FS_BUFFER_12) sites */
+/* (:8427-8464) read the weapon file's raw keyframes into the buffer at  */
+/* global kf 568 (fs_queue.h:23 "Used for weapon anim") — the SECOND ANM */
+/* source the engine keeps alive beside FS_BUFFER_4's map block; the     */
+/* region ends at FS_BUFFER_4's 676 (fs_queue.h:24), 108 rows total.     */
+/* NO CUTSCENE DRIVER FIRES THESE STATUSES (the A3 census: "none known,   */
+/* but gameplay attacks do" — the equip/attack events are gameplay       */
+/* input); the port's arming twin is the CLI --anm-weapon (the same      */
+/* 20-row copy + the same FS_BUFFER_12 assign the engine's equip runs).  */
+/* ==================================================================== */
+
+/* the registry lookup: accepts the AttackType enum name ("Handgun"/
+ * "AttackType_Handgun"), the HB_WEP file name ("HB_WEP4.ANM") or the
+ * bare stem ("HB_WEP4"). HB_WEP2 binds TWO attacks (Hammer rowOffset 10,
+ * SteelPipe 20 — player_control.c:8340-8357's shared case); a file-name
+ * lookup takes the FIRST registry row (Hammer — the engine's own case
+ * order, :8345 checks Hammer before SteelPipe). */
+static const AnmWeaponInfoTable *sh1_anm_weapon_find(const char *name,
+                                                    char *fileOut,
+                                                    size_t fileOutLen) {
+    if (!name || !name[0]) return NULL;
+    char buf[64];
+    snprintf(buf, sizeof(buf), "%s", name);
+    /* the ".ANM" suffix is optional; "AttackType_" too */
+    size_t blen = strlen(buf);
+    if (blen > 4 && strcasecmp(buf + blen - 4, ".ANM") == 0) {
+        buf[blen - 4] = 0;
+        blen -= 4;
+    }
+    char atk[64];
+    snprintf(atk, sizeof(atk), "AttackType_%s", buf);
+    for (int t = 0;
+         t < (int)(sizeof(g_weaponAnimInfoTables) /
+                   sizeof(g_weaponAnimInfoTables[0])); t++) {
+        const AnmWeaponInfoTable *w = &g_weaponAnimInfoTables[t];
+        if (strcasecmp(w->attack, atk) == 0 ||
+            strcasecmp(w->file, buf) == 0) {
+            if (fileOut) snprintf(fileOut, fileOutLen, "%s", w->file);
+            return w;
+        }
+    }
+    return NULL;
+}
+
+/* the copy loop, player_control.c:8409-8412 VERBATIM:
+ *   for (i = 56; i < 76; i++)
+ *       HARRY_BASE_ANIM_INFOS[i] = HARRY_WEAPON_ANIM_INFOS[(i-56) + relAnimInfoIdx];
+ * One engine-side divergence, the decomp's OWN @bug (weapon_anim_data.c:15
+ * "AttackType_HyperBlaster will copy past the end of this array?"):
+ * HyperBlaster's rowOffset 132 + the 20-row copy reads rows 150/151,
+ * past the 150-row table end — the engine reads adjacent .data. The port
+ * stops at the table end (the two tail slots keep their prior rows) with
+ * one loud note — never an OOB read. */
+static int sh1_anm_weapon_table_arm(const AnmWeaponInfoTable *w) {
+    int copied = 0;
+    for (int i = 0; i < 20; i++) {
+        if (w->rowOffset + i >= SH1_ANM_WEAPON_ROWS_MAX) {
+            fprintf(stderr, "[anm-chara] weapon %s: the 20-row copy's row "
+                    "%d reads past HARRY_WEAPON_ANIM_INFOS' %d-row end (the "
+                    "engine's own @bug, weapon_anim_data.c:15 — the slot "
+                    "keeps its prior row)\n", w->attack,
+                    w->rowOffset + i, SH1_ANM_WEAPON_ROWS_MAX);
+            break;
+        }
+        HARRY_BASE_ANIM_INFOS[56 + i] = w->rows[i];
+        copied++;
+    }
+    if (getenv("FOGPOC_ANM_TRACE"))
+        fprintf(stderr, "[anm-trace] weapon table %s (%s) armed: %d rows "
+                "at slots 56..%d\n", w->file, w->attack, copied,
+                55 + copied);
+    return copied;
+}
 
 /* ---- W118-P1a: the NPC charas' OWN s_AnimInfo tables --------------------
  * The engine resolves an NPC's anim the same way the player's resolves:
@@ -1010,10 +1147,12 @@ typedef struct {
      * W110-C dual raw+parsed law — the base ANMs' anmRaw precedent:
      * a float32 quaternion round-trip can NOT re-quantize the int8
      * blocks bit-exactly, the raw block is the decode law). */
-    char     mapClipStem[56][24];
-    uint8_t  mapClipPB[56][78];
-    int      mapClipCount[56];
-    int      mapClipN;
+    char     mapClipStem[72][24];
+    uint8_t  mapClipPB[72][78];
+    int      mapClipCount[72];
+    int      mapClipN;   /* W135-A3: 46 map/registry stems + the 10 HB_WEP
+                           * weapon stems (Hammer+SteelPipe share HB_WEP2's
+                           * roster row) — the cap 56 -> 72 */
     /* W118-P1a: the chara's OWN s_AnimInfo table (the NPC twin of the
      * player's HARRY_BASE_ANIM_INFOS) — the driver's NPC SetState rows
      * (sh1_dms.c's k_dmsNpcSetStateFiles) write the instance's
@@ -1819,9 +1958,9 @@ static int sh1anm_skin_parse(Glb *g, AnmChara *c, const char *path) {
                     break;
                 }
             if (s < 0) {
-                if (c->mapClipN >= 56) {
+                if (c->mapClipN >= 72) {
                     fprintf(stderr, "[anm-chara] map-clip roster full at "
-                            "'%s' (56 stems) — the clip is dropped from the "
+                            "'%s' (72 stems) — the clip is dropped from the "
                             "roster (the raw payload still serves)\n", nm);
                     continue;
                 }
@@ -3250,6 +3389,130 @@ int sh1_anm_player_map_load_glb(const char *name, int baseKf) {
                                          name, baseKf);
     }
     return 0;
+}
+
+/* the weapon block into the PLAYER chara (the FS_BUFFER_12 twin of
+ * sh1_anm_player_map_assign): the equipped weapon's file bytes at global
+ * kf 568. The assign is a whole-file REPLACE (not the FS_BUFFER_4
+ * partial-overwrite composite): the engine re-reads the whole file at
+ * every weapon change and no weapon row addresses kfs past its own
+ * file's rows (verified per weapon: the axe's rows end at 635 = local
+ * 67 of the 68-row HB_WEP1.ANM; the rifle's at 642 = local 74 of 75;
+ * every weapon's authored ranges lie inside its own file), so the
+ * retained-tail class the W119 map law ports has no weapon consumer. */
+static int sh1_anm_player_weapon_assign(const uint8_t *src, size_t len,
+                                        const char *label) {
+    int serviced = 0;
+    for (int i = 0; i < g_anmCharaCount; i++) {
+        AnmChara *c = &g_anmCharas[i];
+        if (!c->name[0] || !c->isPlayer || !c->hasAnm) continue;
+        Sh1Anm *a = &c->anm;
+        if ((size_t)len < (size_t)a->keyframeDataSize) return 0;
+        uint8_t *own = (uint8_t *)malloc(len);
+        if (!own) return 0;
+        memcpy(own, src, len);
+        free(a->wepBuf);
+        a->wepBuf     = own;
+        a->wepSize    = len;
+        a->wepKfBase  = ANM_WEP_KF_BASE;
+        a->wepKfCount = (int32_t)(len / (size_t)a->keyframeDataSize);
+        if (a->wepKfCount > ANM_WEP_KF_END - ANM_WEP_KF_BASE)
+            a->wepKfCount = ANM_WEP_KF_END - ANM_WEP_KF_BASE;
+        snprintf(a->wepPath, sizeof(a->wepPath), "%s", label);
+        serviced = 1;
+        printf("[anm-chara] weapon ANM %s: %d kf at global %d (chara '%s')\n",
+               label, a->wepKfCount, a->wepKfBase, c->name);
+    }
+    return serviced;
+}
+
+/* W135-A3: the GameFs_WeaponInfoUpdate twin — arms the equipped weapon's
+ * 20 rows (the copy law, sh1_anm_weapon_table_arm) + reads its HB_WEP
+ * file into the FS_BUFFER_12 mirror (the wepBuf). The bytes resolve
+ * GLB-FIRST like the map twin above (sh1_anm_player_map_load_glb, W127):
+ * (1) the chara GLB's own animations[] roster (the weapon clips' proof
+ * — the "<STEM>_st<animIdx>_<playback>" names, the W135-A3 factory
+ * emission), (2) the SAME GLB's extras.chara.mapAnims raw payload — the
+ * byte-exact Fs_QueueStartRead form the verbatim int8 decode reads (the
+ * W110-C dual raw+parsed law). The raw payload IS the decode source; a
+ * GLB carrying neither falls through to the caller's disk probe (the
+ * engine's own CD read). Returns 1 = the weapon armed+loaded, 0 = the
+ * loud reject (unknown weapon / no player chara / no payload — never a
+ * crash). */
+int sh1_anm_player_weapon_load_glb(const char *name) {
+    char file[24];
+    const AnmWeaponInfoTable *w = sh1_anm_weapon_find(name, file,
+                                                     sizeof(file));
+    if (!w) {
+        fprintf(stderr, "[anm-chara] weapon '%s': no AttackType registry row "
+                "(the GameFs_WeaponInfoUpdate switch, player_control.c:8317-"
+                "8406, has no such weapon)\n", name);
+        return 0;
+    }
+    int armed = sh1_anm_weapon_table_arm(w);
+    int serviced = 0;
+    for (int i = 0; i < g_anmCharaCount; i++) {
+        AnmChara *c = &g_anmCharas[i];
+        if (getenv("FOGPOC_ANM_TRACE"))
+            fprintf(stderr, "[anm-trace] weapon probe '%s' (%s): chara '%s' "
+                    "player=%d hasAnm=%d mapCount=%d mapClips=%d\n",
+                    w->file, w->attack, c->name, c->isPlayer, c->hasAnm,
+                    c->mapCount, c->mapClipN);
+        if (!c->name[0] || !c->isPlayer || !c->hasAnm) continue;
+        /* (1) the DEDICATED animations[] field — the weapon clip roster
+         * (the stem of "HB_WEP4.ANM" == the roster key) */
+        char stem[24];
+        snprintf(stem, sizeof(stem), "%.*s",
+                 (int)(strlen(w->file) - 4), w->file);
+        int clips = -1;
+        for (int s = 0; s < c->mapClipN; s++)
+            if (strcasecmp(c->mapClipStem[s], stem) == 0) {
+                clips = s;
+                break;
+            }
+        /* (2) the raw payload twin */
+        int m = -1;
+        for (int t = 0; t < c->mapCount; t++)
+            if (strcasecmp(c->mapFiles[t], w->file) == 0) {
+                m = t;
+                break;
+            }
+        if (clips >= 0)
+            printf("[anm-chara] weapon ANM %s (%s): %d clip(s) in the chara "
+                   "GLB's animations[] (the dedicated field — the W135-A3 "
+                   "emission)%s\n", w->file, w->attack,
+                   c->mapClipCount[clips],
+                   m >= 0 ? "" : " — NO raw payload in extras.chara."
+                   "mapAnims (the disk probe is the decode source)");
+        else if (m >= 0)
+            printf("[anm-chara] weapon ANM %s (%s): no animations[] clips "
+                   "(the pre-W135 GLB vintage) — the extras.chara.mapAnims "
+                   "payload serves it\n", w->file, w->attack);
+        if (m < 0) {
+            /* clips without a payload: the roster resolved the rows; the
+             * block falls through to the caller's disk probe */
+            break;
+        }
+        serviced = sh1_anm_player_weapon_assign(c->mapBytes[m],
+                                                c->mapSizes[m], w->file);
+        if (!serviced) break;
+        /* the fired status's clip proof: the current player status (the
+         * CLI twin writes it before the loads) — a weapon-region status
+         * resolves through the roster exactly like the map twin's
+         * driver-row trace (sh1_anm_player_map_clip_served) */
+        int cur = -1;
+        if (sh1_anm_player_anim_status(&cur) && cur >= 56 && cur < 76)
+            sh1_anm_player_map_clip_served(w->file, cur);
+        break;   /* one assign services all (the shared region) */
+    }
+    if (!serviced) {
+        fprintf(stderr, "[anm-chara] weapon ANM %s: no player chara "
+                "payload served (the FS_BUFFER_12 assign found no target)\n",
+                w->file);
+        return 0;
+    }
+    (void)armed;
+    return 1;
 }
 
 /* W127: the driver-fired map status's clip — the [anm-chara] trace line
