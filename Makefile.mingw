@@ -46,7 +46,8 @@ all: $(BIN)
 $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/flare_tim_data.h src/dr_wave_data.h src/water_tim_data.h \
     src/tv_tim_data.h src/fire_tim_data.h src/glass_tim_data.h src/sh_sine_table.h src/sh_font8.h \
-    src/sh1_gte.h src/sh1_vcam.h src/sh1_glyph.h src/sh1_perf.h
+    src/sh1_gte.h src/sh1_vcam.h src/sh1_glyph.h src/sh1_perf.h \
+    src/sh1_audio_sfx.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 
 clean:
