@@ -102,4 +102,21 @@ int  sh1_anm_chara_anim_file_swap(const char *charaName, const char *anmStem);
  * wires the swap AFTER the Chara_Load-step rebind instead). */
 void sh1_anm_chara_anim_file_restore(void);
 
+/* ---- W135-A5: the slot spawn's row-keyed instance staging -------------- */
+
+/* func_800E9444 (map7_s03_3.c:8078-8085) — the god-birth's SLOT SPAWN
+ * (bzero + model.charaId = the row + AnimFlag_Visible): the engine's
+ * renderer walks the NPC array and draws the slot's charaId through the
+ * REGISTERED model (npc_main.c:364 WorldGfx_CharaDraw); the port's
+ * renderer walks the instance list, so the spawn stages the chara's
+ * IDENTITY ROW on a live instance of the row's HOST (the incubator.c
+ * controller form: the spawn -> the model bind -> the SetState -> the
+ * swap rebind).  A charaName that IS its host's primary is already
+ * staged (the same-ILM class); an alias-row name (Incubator/Ending*)
+ * takes the row-keyed rebind (sh1_anm_npc_rebind's same-host branch:
+ * the identity row + the current ANM set re-pointed, the zeroed spawn
+ * state).  Returns 1 = the row's instance is live, 0 = the loud
+ * refusal (no staged chara row / no live host instance). */
+int  sh1_anm_chara_slot_spawn(const char *charaName);
+
 #endif /* SH1_ANM_H */

@@ -122,6 +122,81 @@ def split_cases(body):
     return groups
 
 
+def parse_chara_id_enum(decomp):
+    """include/bodyprog/chara/chara.h's e_CharaId -> {name (sans 'Chara_'),
+    value} — the charaUpdateFuncs array is INDEXED by this enum
+    (map7_s03/header.c:147-153), so the alias-row emission needs the
+    value -> name inverse."""
+    hdr = os.path.join(decomp, "include", "bodyprog", "chara", "chara.h")
+    out = {}
+    try:
+        src = open(hdr, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return out
+    for tag in ("typedef enum _CharaId", "typedef enum _e_CharaId",
+                "enum _CharaId", "enum _e_CharaId"):
+        i = src.find(tag)
+        if i >= 0:
+            break
+    else:
+        return out
+    j = src.find("}", i)
+    nxt = 0
+    for ln in src[i:j].splitlines():
+        m = re.match(r"\s*Chara_([A-Za-z_0-9]+)\s*(?:=\s*(-?\w+))?\s*,?\s*$",
+                     ln)
+        if not m:
+            continue
+        v = m.group(2)
+        if v is None:
+            v = nxt
+            nxt += 1
+        else:
+            try:
+                v = int(v, 0)
+                nxt = v + 1
+            except ValueError:
+                continue    # an alias row (Chara_GreyChildOrMumbler =
+                            # Chara_GreyChild, chara.h:131-133) — the
+                            # positional numbering rides the plain rows
+        out[m.group(1)] = v
+    return out
+
+
+def parse_chara_update_funcs(decomp):
+    """map7_s03/header.c's charaUpdateFuncs table -> {charaId name:
+    '<Prefix>_Update' fn} — THE ALIAS-ROW LAW's own evidence: the
+    per-map overlay assigns the SAME controller to a base charaId and
+    its Ending*/Incubator twin (header.c:147-153: Chara_Cybil AND
+    Chara_EndingCybil -> Cybil_Update, Chara_Dahlia AND
+    Chara_EndingDahlia -> Dahlia_Update, Chara_Kaufmann AND
+    Chara_EndingKaufmann -> Kaufmann_Update, Chara_Incubator ->
+    Incubator_Update).  The array is INDEXED by e_CharaId (the enum
+    order), NULL entries carry no controller."""
+    hdr = os.path.join(decomp, "src", "maps", "map7_s03", "header.c")
+    try:
+        src = open(hdr, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return {}
+    i = src.find("charaUpdateFuncs")
+    if i < 0:
+        return {}
+    i = src.find("{", i)
+    j = src.find("};", i)
+    body = src[i:j]
+    ids = parse_chara_id_enum(decomp)
+    by_value = {v: k for k, v in ids.items()}
+    out = {}
+    idx = 0
+    for chunk in body.split(","):
+        m = re.search(r"([A-Za-z_][A-Za-z_0-9]*)_Update", chunk)
+        nm = m.group(1) if m else None
+        if idx in by_value and nm:
+            out[by_value[idx]] = nm
+        idx += 1
+    return out
+
+
 def main():
     chars_dir = os.path.join(DECOMP, "src/maps/common/characters")
     inc_dir = os.path.join(DECOMP, "include/maps/common/characters")
@@ -190,6 +265,50 @@ def main():
                     n_rows += 1
         if n_rows == 0:
             skipped.append((stem, "no case mapped"))
+
+    # ---- W135-A5: THE ALIAS-ROW EMISSION (the Ending* charaIds) ---------
+    # THE ENGINE'S OWN LAW (two verbatim pieces):
+    #   map7_s03/header.c:147-153 — the overlay's charaUpdateFuncs assigns
+    #   the SAME controller to a base charaId and its Ending*/Incubator
+    #   twin: Chara_Cybil AND Chara_EndingCybil -> Cybil_Update,
+    #   Chara_Dahlia AND Chara_EndingDahlia -> Dahlia_Update,
+    #   Chara_Kaufmann AND Chara_EndingKaufmann -> Kaufmann_Update
+    #   (the array is INDEXED by e_CharaId, chara.h:78-137).
+    #   chara_util.c:93-97/:112-117/:141-145 — Chara_AnimPlaybackStateGet's
+    #   per-map switches group the twins under the ONE anim-info table
+    #   (CHARA_CASE(Chara_Cybil): CHARA_CASE(Chara_EndingCybil):
+    #   animInfo = &CYBIL_ANIM_INFOS[...]; the same for DAHLIA/KAUFMANN).
+    # So a driver's Event_CharaAnimCmdExecute(SetState, &NPC_CHARA(n), N)
+    # on an Ending* slot writes controlState N through Chara_AnimStateSet
+    # exactly like the base chara's — the CONTROL->ANIM law is the BASE
+    # controller's own rows, re-keyed under the twin's charaId name.  The
+    # walk resolves the slot's chara NAME (EndingCybil...); without these
+    # rows every Ending* SetState printed "no controller-map row" and the
+    # write never fired (the W134 tail's "k_npcStateMap Ending* rows").
+    update_funcs = parse_chara_update_funcs(DECOMP)
+    by_chara = {}
+    for r in rows:
+        by_chara.setdefault(r["chara"], []).append(r)
+    n_alias = 0
+    for cname, prefix in sorted(update_funcs.items()):
+        if cname == prefix or prefix not in by_chara:
+            continue    # the controller's own chara / no extracted rows
+        for base in by_chara[prefix]:
+            rows.append({
+                "chara": cname, "control": base["control"],
+                "anim": base["anim"], "active": base["active"],
+                "status": base["status"], "animEnum": base["animEnum"],
+                "cite": ("src/maps/map7_s03/header.c:147-153 "
+                         "(charaUpdateFuncs[Chara_%s] = %s_Update — the "
+                         "Ending*/twin row rides the BASE controller) + %s"
+                         % (cname, prefix, base["cite"])),
+            })
+            n_alias += 1
+    if n_alias:
+        print("gen_npc_state_map: %d ALIAS rows emitted (the Ending*/"
+              "twin charaIds riding their base controllers — the "
+              "charaUpdateFuncs law, map7_s03/header.c:147-153)" % n_alias)
+
     rows.sort(key=lambda r: (r["chara"], r["control"]))
     uniq = {}
     for r in rows:

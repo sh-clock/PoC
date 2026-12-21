@@ -749,6 +749,726 @@
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_28)"
   },
   {
+   "chara": "EndingCybil",
+   "control": 0,
+   "anim": 1,
+   "active": false,
+   "status": 2,
+   "animEnum": "CybilAnim_1",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_None)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 1,
+   "anim": 3,
+   "active": true,
+   "status": 7,
+   "animEnum": "CybilAnim_3",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_1)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 2,
+   "anim": 21,
+   "active": false,
+   "status": 42,
+   "animEnum": "CybilAnim_21",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_2)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 3,
+   "anim": 4,
+   "active": false,
+   "status": 8,
+   "animEnum": "CybilAnim_4",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_3)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 4,
+   "anim": 5,
+   "active": false,
+   "status": 10,
+   "animEnum": "CybilAnim_5",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_4)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 5,
+   "anim": 1,
+   "active": true,
+   "status": 3,
+   "animEnum": "CybilAnim_1",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_5)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 6,
+   "anim": 7,
+   "active": true,
+   "status": 15,
+   "animEnum": "CybilAnim_7",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_6)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 7,
+   "anim": 8,
+   "active": true,
+   "status": 17,
+   "animEnum": "CybilAnim_8",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_7)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 8,
+   "anim": 9,
+   "active": true,
+   "status": 19,
+   "animEnum": "CybilAnim_9",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_8)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 9,
+   "anim": 10,
+   "active": true,
+   "status": 21,
+   "animEnum": "CybilAnim_10",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_9)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 10,
+   "anim": 11,
+   "active": true,
+   "status": 23,
+   "animEnum": "CybilAnim_11",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_10)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 11,
+   "anim": 12,
+   "active": true,
+   "status": 25,
+   "animEnum": "CybilAnim_12",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_11)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 12,
+   "anim": 1,
+   "active": false,
+   "status": 2,
+   "animEnum": "CybilAnim_1",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_12)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 13,
+   "anim": 13,
+   "active": false,
+   "status": 26,
+   "animEnum": "CybilAnim_13",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_13)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 14,
+   "anim": 14,
+   "active": false,
+   "status": 28,
+   "animEnum": "CybilAnim_14",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_14)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 15,
+   "anim": 15,
+   "active": false,
+   "status": 30,
+   "animEnum": "CybilAnim_15",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_15)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 16,
+   "anim": 16,
+   "active": false,
+   "status": 32,
+   "animEnum": "CybilAnim_16",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_16)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 17,
+   "anim": 17,
+   "active": false,
+   "status": 34,
+   "animEnum": "CybilAnim_17",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_17)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 18,
+   "anim": 18,
+   "active": false,
+   "status": 36,
+   "animEnum": "CybilAnim_18",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_18)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 19,
+   "anim": 19,
+   "active": false,
+   "status": 38,
+   "animEnum": "CybilAnim_19",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_19)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 20,
+   "anim": 20,
+   "active": false,
+   "status": 40,
+   "animEnum": "CybilAnim_20",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_20)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 21,
+   "anim": 26,
+   "active": false,
+   "status": 52,
+   "animEnum": "CybilAnim_26",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_21)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 22,
+   "anim": 27,
+   "active": false,
+   "status": 54,
+   "animEnum": "CybilAnim_27",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_22)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 23,
+   "anim": 28,
+   "active": false,
+   "status": 56,
+   "animEnum": "CybilAnim_28",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_23)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 24,
+   "anim": 29,
+   "active": false,
+   "status": 58,
+   "animEnum": "CybilAnim_29",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_24)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 25,
+   "anim": 22,
+   "active": true,
+   "status": 45,
+   "animEnum": "CybilAnim_22",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_25)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 26,
+   "anim": 23,
+   "active": true,
+   "status": 47,
+   "animEnum": "CybilAnim_23",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_26)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 27,
+   "anim": 24,
+   "active": false,
+   "status": 48,
+   "animEnum": "CybilAnim_24",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_27)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 28,
+   "anim": 25,
+   "active": true,
+   "status": 51,
+   "animEnum": "CybilAnim_25",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_28)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 29,
+   "anim": 30,
+   "active": false,
+   "status": 60,
+   "animEnum": "CybilAnim_30",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_29)"
+  },
+  {
+   "chara": "EndingCybil",
+   "control": 30,
+   "anim": 31,
+   "active": false,
+   "status": 62,
+   "animEnum": "CybilAnim_31",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_30)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 0,
+   "anim": 1,
+   "active": false,
+   "status": 2,
+   "animEnum": "DahliaAnim_1",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_None)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 1,
+   "anim": 2,
+   "active": false,
+   "status": 4,
+   "animEnum": "DahliaAnim_2",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_1)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 5,
+   "anim": 1,
+   "active": false,
+   "status": 2,
+   "animEnum": "DahliaAnim_1",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_5)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 6,
+   "anim": 14,
+   "active": false,
+   "status": 28,
+   "animEnum": "DahliaAnim_14",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_6)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 7,
+   "anim": 3,
+   "active": false,
+   "status": 6,
+   "animEnum": "DahliaAnim_3",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_7)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 8,
+   "anim": 4,
+   "active": false,
+   "status": 8,
+   "animEnum": "DahliaAnim_4",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_8)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 9,
+   "anim": 5,
+   "active": false,
+   "status": 10,
+   "animEnum": "DahliaAnim_5",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_9)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 10,
+   "anim": 6,
+   "active": true,
+   "status": 13,
+   "animEnum": "DahliaAnim_6",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_10)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 11,
+   "anim": 7,
+   "active": true,
+   "status": 15,
+   "animEnum": "DahliaAnim_7",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_11)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 12,
+   "anim": 8,
+   "active": true,
+   "status": 17,
+   "animEnum": "DahliaAnim_8",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_12)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 13,
+   "anim": 9,
+   "active": false,
+   "status": 18,
+   "animEnum": "DahliaAnim_9",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_13)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 14,
+   "anim": 10,
+   "active": false,
+   "status": 20,
+   "animEnum": "DahliaAnim_10",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_14)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 15,
+   "anim": 15,
+   "active": false,
+   "status": 30,
+   "animEnum": "DahliaAnim_15",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_15)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 16,
+   "anim": 16,
+   "active": false,
+   "status": 32,
+   "animEnum": "DahliaAnim_16",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_16)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 17,
+   "anim": 17,
+   "active": false,
+   "status": 34,
+   "animEnum": "DahliaAnim_17",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_17)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 18,
+   "anim": 18,
+   "active": false,
+   "status": 36,
+   "animEnum": "DahliaAnim_18",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_18)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 19,
+   "anim": 19,
+   "active": true,
+   "status": 39,
+   "animEnum": "DahliaAnim_19",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_19)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 20,
+   "anim": 20,
+   "active": false,
+   "status": 40,
+   "animEnum": "DahliaAnim_20",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_20)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 21,
+   "anim": 21,
+   "active": true,
+   "status": 43,
+   "animEnum": "DahliaAnim_21",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_21)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 22,
+   "anim": 22,
+   "active": true,
+   "status": 45,
+   "animEnum": "DahliaAnim_22",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_22)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 23,
+   "anim": 23,
+   "active": false,
+   "status": 46,
+   "animEnum": "DahliaAnim_23",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_23)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 24,
+   "anim": 24,
+   "active": false,
+   "status": 48,
+   "animEnum": "DahliaAnim_24",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_24)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 25,
+   "anim": 11,
+   "active": false,
+   "status": 22,
+   "animEnum": "DahliaAnim_11",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_25)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 26,
+   "anim": 12,
+   "active": false,
+   "status": 24,
+   "animEnum": "DahliaAnim_12",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_26)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 27,
+   "anim": 13,
+   "active": false,
+   "status": 26,
+   "animEnum": "DahliaAnim_13",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_27)"
+  },
+  {
+   "chara": "EndingDahlia",
+   "control": 28,
+   "anim": 25,
+   "active": false,
+   "status": 50,
+   "animEnum": "DahliaAnim_25",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_28)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 0,
+   "anim": 1,
+   "active": false,
+   "status": 2,
+   "animEnum": "KaufmannAnim_1",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_0)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 1,
+   "anim": 3,
+   "active": false,
+   "status": 6,
+   "animEnum": "KaufmannAnim_3",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_1)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 5,
+   "anim": 1,
+   "active": true,
+   "status": 3,
+   "animEnum": "KaufmannAnim_1",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_5)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 6,
+   "anim": 4,
+   "active": true,
+   "status": 9,
+   "animEnum": "KaufmannAnim_4",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_6)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 7,
+   "anim": 5,
+   "active": false,
+   "status": 10,
+   "animEnum": "KaufmannAnim_5",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_7)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 8,
+   "anim": 6,
+   "active": false,
+   "status": 12,
+   "animEnum": "KaufmannAnim_6",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_8)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 9,
+   "anim": 7,
+   "active": false,
+   "status": 14,
+   "animEnum": "KaufmannAnim_7",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_9)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 10,
+   "anim": 8,
+   "active": false,
+   "status": 16,
+   "animEnum": "KaufmannAnim_8",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_10)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 11,
+   "anim": 9,
+   "active": true,
+   "status": 19,
+   "animEnum": "KaufmannAnim_9",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_11)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 12,
+   "anim": 22,
+   "active": true,
+   "status": 45,
+   "animEnum": "KaufmannAnim_22",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_12)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 13,
+   "anim": 10,
+   "active": false,
+   "status": 20,
+   "animEnum": "KaufmannAnim_10",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_13)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 14,
+   "anim": 11,
+   "active": false,
+   "status": 22,
+   "animEnum": "KaufmannAnim_11",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_14)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 15,
+   "anim": 12,
+   "active": false,
+   "status": 24,
+   "animEnum": "KaufmannAnim_12",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_15)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 16,
+   "anim": 2,
+   "active": false,
+   "status": 4,
+   "animEnum": "KaufmannAnim_2",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_16)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 17,
+   "anim": 13,
+   "active": false,
+   "status": 26,
+   "animEnum": "KaufmannAnim_13",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_17)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 18,
+   "anim": 16,
+   "active": false,
+   "status": 32,
+   "animEnum": "KaufmannAnim_16",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_18)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 19,
+   "anim": 17,
+   "active": false,
+   "status": 34,
+   "animEnum": "KaufmannAnim_17",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_19)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 20,
+   "anim": 18,
+   "active": true,
+   "status": 37,
+   "animEnum": "KaufmannAnim_18",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_20)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 21,
+   "anim": 15,
+   "active": false,
+   "status": 30,
+   "animEnum": "KaufmannAnim_15",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_21)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 22,
+   "anim": 19,
+   "active": true,
+   "status": 39,
+   "animEnum": "KaufmannAnim_19",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_22)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 23,
+   "anim": 14,
+   "active": false,
+   "status": 28,
+   "animEnum": "KaufmannAnim_14",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_23)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 24,
+   "anim": 20,
+   "active": true,
+   "status": 41,
+   "animEnum": "KaufmannAnim_20",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_24)"
+  },
+  {
+   "chara": "EndingKaufmann",
+   "control": 25,
+   "anim": 21,
+   "active": false,
+   "status": 42,
+   "animEnum": "KaufmannAnim_21",
+   "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_25)"
+  },
+  {
    "chara": "GhostChildAlessa",
    "control": 1,
    "anim": 1,

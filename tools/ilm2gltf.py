@@ -1543,6 +1543,68 @@ def emit_chara(ilm_path, tim_path, anm_path, out_path, chara_name,
             stem, voice_table, fent["name"])
     voices += [v for fent in fold for v in alias_voices[fent["name"]]]
 
+    # ---- W135-A5: THE XA REGISTRATION ROWS (the stem sharers) ------------
+    # THE ENGINE'S LAW: a driver's SD_Call(Sfx_XaAudio*) fires the
+    # gSDXATable row (sd_call.c:828-844) and the CD drive streams the
+    # payload from the XA region — the line's REGISTERED home is the
+    # SPEAKER chara's own GLB (the owner's embed law; the runtime's corpus
+    # scan registers every staged GLB's voices by sfxId, sh1_audio.c's
+    # cs_xa_corpus_register).  The stem-sharing charaId rows
+    # (chara_file_infos.c:31 MonsterIncubator + :44 Incubator -> MAR.ILM;
+    # :34 Cybil + :35 EndingCybil -> SIBYL.ILM; ...) are ONE GLB, and the
+    # single-chara factory form's speaker filter (chara_voices_for's
+    # speakerEnum == "Chara_<name>") dropped the SHARERS' rows entirely:
+    # 4696 (Sfx_XaAudio600 — the god-birth scream, the Chara_Incubator
+    # speaker, func_800E4714 case 16, map7_s03_3.c:5968) and 4698
+    # (Sfx_XaAudio602 — the god's death cry, the Chara_EndingCybil
+    # speaker, func_800E7380 case 0, :7104) sat DATA-ONLY in every MAR/
+    # SIBYL build the DMS auto-actor staged — the W134 tail's "the
+    # MAR/SIBYL registration row".  THE FIX: the voices list carries
+    # EVERY roster row REGISTERED on this ILM stem (the modelFileIdx
+    # scan — the same registration the --all-chara fold performs through
+    # alias_voices above; the fold-covered sharers dedupe so the
+    # --all-chara form does not double-embed).
+    fold_names = {fent["name"] for fent in fold}
+    reg_sharers = []
+    for nm, inf2 in sorted(roster.items(),
+                          key=lambda kv: kv[1].get("charaId") or 0):
+        if nm == chara_name or nm in fold_names:
+            continue    # the primary (decoded above) + the fold's own rows
+        if ((inf2.get("modelFile") or "").upper()
+                != (info.get("modelFile") or "").upper()):
+            continue    # not registered on this ILM stem
+        reg_sharers.append(nm)
+        voices += chara_voices_for(stem, voice_table, nm)
+    if reg_sharers:
+        report["voiceRegistrants"] = {
+            "law": ("the stem-sharing CHARA_FILE_INFOS rows registered on "
+                    "this ILM (modelFileIdx scan) — their XA voicelines "
+                    "embed in the host GLB (the single-chara form's "
+                    "speaker filter dropped them; the --all-chara fold "
+                    "carries the same rows through alias_voices)"),
+            "stem": os.path.basename(ilm_path).rsplit(".", 1)[0].upper(),
+            "rows": reg_sharers,
+            "cites": ("chara_file_infos.c (the modelFileIdx sharer rows); "
+                      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd; the sites: "
+                      "map7_s03_3.c:5968 (4696, Chara_Incubator) / "
+                      ":7104 (4698, Chara_EndingCybil)"),
+        }
+    # the dedupe: one row per (sfxId, XA stream) — the --all-chara fold's
+    # own rows and the registration pass may carry the same line (the
+    # pairedAlsoOn class rides BOTH speakers' filters).
+    _seen = set()
+    _voices = []
+    for v in voices:
+        _row = v.get("row") or {}
+        _key = (v.get("sfxId"), v.get("xaFile"),
+                _row.get("sector"), _row.get("field_8_24_file"),
+                _row.get("field_4_24_chan"))
+        if _key in _seen:
+            continue
+        _seen.add(_key)
+        _voices.append(v)
+    voices = _voices
+
     # ---- W134-A3 (RC-1): THE FINALE'S *_LAST.ANM RUNTIME-OVERRIDE FOLD ----
     # The engine law is quoted in full at FINALE_LAST_ANM_FOLDS above
     # (map7_s03_3.c func_800E94C0 :8102-8118 — the four animFileIdx

@@ -1679,6 +1679,29 @@ static const struct { const char *dms; const char *chara; } ANM_DMS_NAMES[] = {
                                  * g_WorldObject_SFlauros) */
     { "BIRD", "AirScreamer" }, /* the town flybys (map0_s01_events.c:751) */
     { "CAT",  "Cat" },          /* map1_s01.c:1013 */
+    /* W135-A5: THE map7_s03 FINALE'S OWN DMS TRACKS — the LAST* family's
+     * rosters (LAST12/LAST3/LAST4/LAST5/ENDA*: SIBYL, DARIA, ARSIA, KAU,
+     * MAR, BAR, LITL, BOS — the driver_semantics dmsReads census, every
+     * one the shared Map_CutsceneObjectsUpdate tail reads, map7_s03_3.c:
+     * 5187-5226).  The four names below had NO row: the MAR track is THE
+     * GOD's TRS source (NPC4 — the slot func_800E9444(Chara_Incubator,
+     * &NPC_CHARA(4)) seeds at map7_s03_3.c:6007, driven by the "MAR"
+     * Dms_CharacterTransformGet at :5213 once g_Cutscene_UpdateMar turns
+     * on at case 25, :6057) — without the row the roster's MAR entry
+     * bound NOTHING (the actor renders as the memset-zero black speck,
+     * the W112-B class) and the god-birth's slot spawn had no live
+     * instance to take the row.  The chara side of each row is the HOST
+     * stem's e_CharaId-first primary (the W118 naming law: MAR.ILM ->
+     * "MonsterIncubator", chara_file_infos.c:31; BAR.ILM -> "BloodyIn-
+     * cubator", :45; LITL.ILM -> "LittleIncubus", :49; BOS.ILM ->
+     * "Incubus", :30) — the alias-row identity (Incubator...) is the
+     * walk's own row-keyed rebind's business (sh1_anm_chara_slot_spawn),
+     * the DMS pairing keeps the host primary (sh1_chara_bind_dms pairs
+     * by the HOST name and the rebind never un-pairs the track). */
+    { "MAR",  "MonsterIncubator" }, /* map7_s03_3.c:5213 (NPC4 — the god) */
+    { "BAR",  "BloodyIncubator" },  /* map7_s03_3.c:5217 (NPC5) */
+    { "LITL", "LittleIncubus" },    /* map7_s03_3.c:5221 (NPC0) */
+    { "BOS",  "Incubus" },          /* map7_s03_3.c:5225 (NPC2) */
     { NULL, NULL }
 };
 /* e_CharaId (chara.h:69-125) — the full roster (W110: the corpus is now
@@ -1741,6 +1764,19 @@ static const struct { const char *chara; const char *stem; } ANM_CHARA_STEMS[] =
     { "SplitHead", "FAT" }, { "Incubus", "BOS" },
     { "Chicken", "CKN" }, { "LockerDeadBody", "DEAD" },
     { "DummyNurse", "DUMMY" }, { "NightFlutter", "BD2" },
+    /* W135-A5: THE ALIAS-ROW STEMS — the four e_CharaId rows whose
+     * modelFileIdx SHARES a host ILM (chara_file_infos.c:35 EndingCybil
+     * -> SIBYL.ILM, :39 EndingDahlia -> DARIA.ILM, :47 EndingKaufmann
+     * -> KAU.ILM, :44 Incubator -> MAR.ILM — the W118 fold's own rows).
+     * The boot's LOAD-ROW staging (sh1_main.c's "roster ∪ spawns" law)
+     * feeds the spawns2 charaIds here: the finale's modelLoad/slotSpawn
+     * rows name Chara_Incubator (map7_s03_3.c:5913/:6007) and the
+     * Chara_Ending* rows (:5725/:5852/:6128...) — without these stems
+     * the staging skipped them ("no staged stem (the ANM_CHARA_STEMS
+     * map)") and the walk's row-keyed rebind had no host instance to
+     * take the row (the god never rendered). */
+    { "Incubator", "MAR" }, { "EndingCybil", "SIBYL" },
+    { "EndingDahlia", "DARIA" }, { "EndingKaufmann", "KAU" },
     { NULL, NULL }
 };
 
@@ -3929,6 +3965,88 @@ int sh1_anm_npc_rebind(const char *from, const char *to) {
         n++;
     }
     return n > 0 ? 1 : 0;
+}
+
+/* ==================================================================== */
+/* W135-A5 — THE SLOT SPAWN'S ROW-KEYED INSTANCE STAGING (the              */
+/* incubator.c controller form — the god-birth sequence's live half).      */
+/*                                                                        */
+/* THE ENGINE LAW (verbatim, the no-vial god-birth, map7_s03_3.c):         */
+/*   func_800E9260(Chara_Incubator, 1)  at :5913 (case 7)  — the MODEL     */
+/*     load: Fs_CharaAnimDataAlloc(1, Chara_Incubator, FS_BUFFER_29,      */
+/*     &npcBoneCoordBuffer[0]) + WorldGfx_CharaLoad — the model REGISTERS  */
+/*     under Chara_Incubator (registeredCharaModels[charaId], draw.c:     */
+/*     1124-1196); the ANM bytes come from CHARA_FILE_INFOS[Chara_        */
+/*     Incubator].animFileIdx = MAR.ANM (chara_file_infos.c:44 — the       */
+/*     anmIn=="anm" sharer class: Incubator's animFileIdx IS the host     */
+/*     MonsterIncubator's own file, :31).                                */
+/*   func_800E9444(Chara_Incubator, &NPC_CHARA(4)) at :6007 (case 21) —   */
+/*     the SLOT SPAWN: bzero(chara, sizeof(s_SubCharacter)); chara->       */
+/*     model.charaId = Chara_Incubator; model.controlState = 0;           */
+/*     model.anim.flags |= AnimFlag_Visible.  THE RENDERER walks the NPC    */
+/*     array and draws every slot's model.charaId through the REGISTERED   */
+/*     model (npc_main.c:364 WorldGfx_CharaDraw(curNpc->model.charaId,     */
+/*     ...)) — the god renders through Chara_Incubator's registered       */
+/*     MAR.ILM exactly here.                                              */
+/*   Event_CharaAnimCmdExecute(SetState, &NPC_CHARA(4), 1/2, false) at     */
+/*     :6055/:6071 (cases 25/27) — Chara_AnimStateSet writes the          */
+/*     controller's controlState (chara_util.c:58-66); the controller     */
+/*     (Incubator_Update -> func_800D3E18, incubator.c:55-77) maps it      */
+/*     through INCUBATOR_ANIM_INFOS (IncubatorControl_1 -> anim 2/         */
+/*     inactive, _2 -> anim 3 active + the kf seed, _3 -> anim 1).        */
+/*                                                                        */
+/* THE PORT'S FORM: the renderer walks the INSTANCE list (g_anmInsts —     */
+/* sh1_chara_inst_list / anm_inst_skin_write), so the engine's "the slot's */
+/* charaId resolves the registered model" is "the live HOST instance takes */
+/* the chara's IDENTITY ROW" — the same-host row rebind sh1_anm_npc_      */
+/* rebind already carries (the Ending* model-swap class: the slice is      */
+/* the right model, the identity row + the current ANM set re-point, the   */
+/* zeroed spawn state).  This is the row-keyed rebind the W134 tail        */
+/* wanted: the swap (sh1_anm_chara_anim_file_swap) re-points the live      */
+/* instances OF THAT ROW (inst->idRow == row) — with the spawn staging      */
+/* the row's instance, the SetState writes and the swap rebinds finally    */
+/* have their target (the W134 "re-points 0 instances" close).             */
+/* A charaName that IS its host's primary is already staged (return 1 —    */
+/* the engine's own Chara_Incubator-on-MAR class resolves through the      */
+/* primary parse).  Returns 1 = the row's instance is live, 0 = the loud   */
+/* refusal (no staged chara row — the boot's load-row staging missed     */
+/* the host).                                                             */
+/* ==================================================================== */
+int sh1_anm_chara_slot_spawn(const char *charaName) {
+    if (!charaName || !charaName[0]) return 0;
+    int row = -1;
+    AnmChara *host = sh1_anm_chara_find(charaName, &row);
+    if (!host) {
+        printf("[anm-chara] slot spawn %s: no staged chara row (the boot's "
+               "load-row staging missed the host) — the engine's model "
+               "never registered either (func_800E9260's PoC twin "
+               "refuses; spawn.c:13-19)\n", charaName);
+        return 0;
+    }
+    if (row < 0) {
+        /* the host's own primary row: the staged instance IS the spawn —
+         * the engine's same-ILM class (func_800E9444's charaId resolves
+         * the registered model the host's own load staged) */
+        printf("[anm-chara] slot spawn %s: the host primary already "
+               "staged — the identity row is the primary itself\n",
+               charaName);
+        return 1;
+    }
+    /* the row-keyed rebind: the host's PRIMARY-row instances take the
+     * chara's identity row (the func_800E9444 twin: model.charaId = the
+     * row, the zeroed anim state, the row's CURRENT ANM set — the CHARA_
+     * FILE_INFOS[.animFileIdx] read the load chain walks) */
+    int ok = sh1_anm_npc_rebind(host->name, charaName);
+    if (ok)
+        printf("[anm-chara] slot spawn %s: the row-keyed rebind took the "
+               "live %s instance (the god-birth staging, func_800E9444 "
+               "map7_s03_3.c:8078-8085; incubator.c's controller form)\n",
+               charaName, host->name);
+    else
+        printf("[anm-chara] slot spawn %s: no live %s primary instance "
+               "took the row (the host never staged) — the honest "
+               "print-only\n", charaName, host->name);
+    return ok;
 }
 
 /* the charaSpawns fallback: one instance per matching spawn (COC-bearing

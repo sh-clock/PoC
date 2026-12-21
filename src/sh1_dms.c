@@ -2249,10 +2249,23 @@ static void sem_chain_row_fire(Sh1DmsPlayer *p, const Sh1SemCChainRow *r) {
                "modelLoad (the Chara_Load registration)\n", r->step,
                r->s ? r->s : "?");
         break;
-    case 5:   /* the slotSpawn */
+    case 5: { /* the slotSpawn */
+        const char *spawnChara = r->s ? r->s : "?";
+        if (!strncmp(spawnChara, "Chara_", 6) && spawnChara[6])
+            spawnChara += 6;
         printf("[cutscene] master state %d: func_800E9444(%s, &NPC_CHARA(%d)) "
                "— the slot spawn\n", r->step, r->s ? r->s : "?", r->a);
+        /* W135-A5: the LIVE-INSTANCE staging on the master's chain rows
+         * too (the incubator.c controller form — the same law the walk's
+         * spawns2 case-1 row carries above; a master row that names a
+         * slot must stage the row's live instance or the SetState rows
+         * that follow write into a NAME only) */
+        sh1_anm_chara_slot_spawn(spawnChara);
+        if (r->a >= 0 && r->a < SH1_DMS_SEM_SLOTS)
+            snprintf(p->semSlots[r->a], sizeof(p->semSlots[0]), "%s",
+                     spawnChara);
         break;
+    }
     case 6:   /* the slotDespawn (slot -1 = ALL — func_800E9490's loop) */
         if (r->a < 0) {
             printf("[cutscene] master state %d: func_800E9490(&NPC_CHARA(i)) "
@@ -3051,6 +3064,18 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                        step, s->chara, slot);
                 snprintf(p->semSlots[slot], sizeof(p->semSlots[0]), "%s",
                          chara);
+                /* W135-A5: THE LIVE-INSTANCE STAGING — the engine's
+                 * renderer draws the slot's charaId through the REGISTERED
+                 * model (npc_main.c:364 WorldGfx_CharaDraw(curNpc->model.
+                 * charaId, ...)); the PoC's renderer walks the instance
+                 * list, so the spawn ALSO stages the row's live instance
+                 * (the incubator.c controller form: the god-birth's
+                 * func_800E9444(Chara_Incubator, &NPC_CHARA(4)),
+                 * map7_s03_3.c:6007 -> the SetState rows :6055/:6071 ->
+                 * the controller's INCUBATOR_ANIM_INFOS walk).  Without
+                 * it the slot is a NAME only: the SetState writes and
+                 * the *_LAST swap rebind 0 instances (the W134 tail). */
+                sh1_anm_chara_slot_spawn(chara);
                 break;
             }
             case 2:   /* the slotDespawn — func_800E9490 */
