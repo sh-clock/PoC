@@ -2298,22 +2298,45 @@ def _load_map_anm_embed():
 #            anim.c:142-145), the rotation int8<<5 -> the S M S-conjugated
 #            quaternion; times = (kf-kfStart)/rate (the duration law,
 #            Anim_TimestepGet anim.c:17-29).
-# The table-less staged files (HB_MTS00/HB_MXS00/HB_DUMMY + the 11
-# HB_WEP weapon files) have NO anim-info rows on the disc (the weapon
-# block's rows are the engine's unported slots 57-75 region,
-# weapon_anim_data.c — the W96 law) — they carry no samples of their own
-# and stay raw-payload-only, REPORTED (never silently dropped).
+# The table-less staged files (HB_MTS00/HB_MXS00/HB_DUMMY) have no
+# anim-info rows on the disc — they carry no samples of their own and
+# stay raw-payload-only, REPORTED (never silently dropped).
+#
+# W135-A3 — THE WEAPON REGION JOINS THE SAME EMISSION (RC-4: the weapon
+# ANM region, statuses 56..75 / kf 568..675, was the last table-less
+# class).  The weapon rows are the engine's HARRY_WEAPON_ANIM_INFOS[]
+# (weapon_anim_data.c:17-189, 150 rows VERBATIM) + the per-AttackType
+# registry GameFs_WeaponInfoUpdate arms (player_control.c:8306-8468:
+# relAnimInfoIdx :8323-8406, the Fs_QueueStartRead(FILE_ANIM_HB_WEP*_
+# ANM, FS_BUFFER_12) bindings :8427-8464) — both generated into the
+# SAME sh1_anm_map_infos.h (tools/gen_map_anim_infos.py).  Each HB_WEP
+# file's clips are the rows of EVERY AttackType bound to it (Hammer AND
+# SteelPipe share HB_WEP2.ANM — player_control.c:8340-8357's shared
+# case; their same-status rows co-exist as same-named clips: glTF
+# animation names are not required to be unique, the counts carry both
+# sets).  The kf decode: 568 <= kf < 676 -> the weapon block (local
+# kf-568, clamped to the block's last row).  HB_WEPAL.ANM has NO
+# registry row (no load site — the A3 Q-4 open question) and stays
+# raw-payload-only.
 # ---------------------------------------------------------------------------
 KF_MAP_BASE = 676    # the map ANM block's global kf (FS_BUFFER_4; the
                      # DMS driver table's own mapAnmBaseKf, sh1_dms.c
                      # k_dmsTab rows; player_control.c:8290-8304)
+KF_WEP_BASE = 568    # the weapon block's global kf (FS_BUFFER_12 =
+                     # FS_BUFFER_0 + 89012 = dataOffset + 568*156,
+                     # fs_queue.h:23 — the A3 §3.2 weapon boundary;
+                     # GameFs_WeaponInfoUpdate's reads, player_control.c:
+                     # 8427-8464)
 
 MAP_INFOS_HEADER = None
 def _load_map_infos_header():
-    """src/sh1_anm_map_infos.h -> ({overlay: [rows]}, {file: overlay}).
+    """src/sh1_anm_map_infos.h -> ({overlay: [rows]}, {file: overlay},
+    [weapon rows], [{attack, file, offset, count}]).
     The generated per-map HARRY_M*_S*_ANIM_INFOS tables + the
     file->overlay registry (tools/gen_map_anim_infos.py — the
-    func_8007E8C0 copy law, player_control.c:8193-8205).  The same
+    func_8007E8C0 copy law, player_control.c:8193-8205) + W135-A3 the
+    VERBATIM HARRY_WEAPON_ANIM_INFOS table + the AttackType registry (the
+    GameFs_WeaponInfoUpdate law, player_control.c:8306-8468).  The same
     parse tools/glb_rowanims_embed.py carries (the room emission's own
     source) — transcribed HERE because glb_rowanims_embed imports FROM
     this module (the import direction is fixed).  Row fields: playback,
@@ -2330,30 +2353,58 @@ def _load_map_infos_header():
             r"static const AnmInfo MI_(\w+)\[\] = \{\n(.*?)\n\};",
             txt, re.S):
         overlay, body = m.group(1), m.group(5)
-        rows = []
-        for line in body.splitlines():
-            rm = re.match(r"^\{(.*)\},?$", line.strip())
-            if not rm:
-                continue
-            fs = _split_fields(rm.group(1))
-            if len(fs) != 7:
-                continue
-            st = re.match(r"ANIM_STATUS\((\d+), (\w+)\)", fs[1])
-            rt = re.match(r"ANM_Q12\(([^)]*)\)", fs[4])
-            if not st or not rt:
-                continue          # the {0} zero rows / unparsable line
-            rows.append({"playback": fs[0], "status": int(st.group(1)),
-                         "rate": float(rt.group(1).rstrip("f")),
-                         "kfStart": fs[5], "kfEnd": fs[6]})
-        tables[overlay.lower()] = rows
+        tables[overlay.lower()] = _parse_anm_info_rows(body)
     for m in re.finditer(r'\{ "(\w+\.ANM)", MI_(\w+), (\d+) \}', txt):
         # the registry's MI_<overlay> symbol IS the lowercase overlay
         # name (gen_map_anim_infos.py emits MI_<ov> with ov lowercase)
         registry[m.group(1)] = m.group(2).lower()
     if not tables or not registry:
         raise SystemExit("FATAL: %s parse failed (no tables/registry)" % path)
-    MAP_INFOS_HEADER = (tables, registry)
+    # W135-A3: the weapon table + the AttackType registry (the same
+    # generated header's weapon section; the regex shapes are the
+    # generator's own emission forms — never matched by the map rows'
+    # shapes above)
+    weapon_rows, weapon_registry = [], []
+    wm = re.search(
+        r"static const AnmInfo MI_WEAPON_INFOS\[\] = \{\n(.*?)\n\};",
+        txt, re.S)
+    if wm:
+        weapon_rows = _parse_anm_info_rows(wm.group(1))
+    for m in re.finditer(
+            r'\{ "(AttackType_\w+)", "(HB_WEP\w+\.ANM)", '
+            r'&MI_WEAPON_INFOS\[(\d+)\], (\d+), (\d+) \}', txt):
+        weapon_registry.append({
+            "attack": m.group(1), "file": m.group(2),
+            "offset": int(m.group(4)), "count": int(m.group(5))})
+    if len(weapon_rows) != 150 or not weapon_registry:
+        raise SystemExit("FATAL: %s weapon section parse failed (%d rows, "
+                         "%d registry rows — weapon_anim_data.c:17-189 + "
+                         "the player_control.c:8306-8468 registry)"
+                         % (path, len(weapon_rows), len(weapon_registry)))
+    MAP_INFOS_HEADER = (tables, registry, weapon_rows, weapon_registry)
     return MAP_INFOS_HEADER
+
+def _parse_anm_info_rows(body):
+    """One generated MI_* table body -> [{playback, status, rate,
+    kfStart, kfEnd}] rows (the s_AnimInfo layout; the negative rates of
+    the weapon rows' reverse-play class parse through the same field
+    split — ANM_Q12(-35.0f))."""
+    rows = []
+    for line in body.splitlines():
+        rm = re.match(r"^\{(.*)\},?$", line.strip())
+        if not rm:
+            continue
+        fs = _split_fields(rm.group(1))
+        if len(fs) != 7:
+            continue
+        st = re.match(r"ANIM_STATUS\((\d+), (\w+)\)", fs[1])
+        rt = re.match(r"ANM_Q12\(([^)]*)\)", fs[4])
+        if not st or not rt:
+            continue          # the {0} zero rows / unparsable line
+        rows.append({"playback": fs[0], "status": int(st.group(1)),
+                     "rate": float(rt.group(1).rstrip("f")),
+                     "kfStart": fs[5], "kfEnd": fs[6]})
+    return rows
 
 def _split_fields(src):
     """Split a row initializer on depth-0 commas (ANIM_STATUS(...) args
@@ -2372,13 +2423,16 @@ def _split_fields(src):
     fields.append(cur)
     return [f.strip() for f in fields]
 
-def _map_frame_data(base_anm, base_bytes, map_bytes, kf):
+def _map_frame_data(base_anm, base_bytes, map_bytes, kf, wep_bytes=None):
     """(buffer, byte offset) of one GLOBAL kf — the unified keyframe
     addressing with the PoC's own clamp discipline (sh1_anm.c:322-351):
     kf >= 676 -> the map block (local = kf-676; >= usable -> the LAST map
-    kf), when the block is loaded; kf < 676 -> the base file clamped to
-    its last kf (the weapon gap 568..675 rides the same clamp).  The
-    twin of tools/glb_rowanims_embed.py frame_offset."""
+    kf), when the block is loaded; W135-A3: 568 <= kf < 676 -> the WEAPON
+    block (local = kf-568, the FS_BUFFER_12 mirror — GameFs_
+    WeaponInfoUpdate's read, player_control.c:8427-8464; >= usable -> the
+    block's LAST kf, the same B2-F1 pad-slack discipline); kf < 676 ->
+    the base file clamped to its last kf.  The twin of tools/glb_
+    rowanims_embed.py frame_offset."""
     if (map_bytes is not None and kf >= KF_MAP_BASE
             and len(map_bytes) >= base_anm.keyframe_data_size):
         usable = len(map_bytes) // base_anm.keyframe_data_size
@@ -2386,21 +2440,29 @@ def _map_frame_data(base_anm, base_bytes, map_bytes, kf):
         if local >= usable:
             local = usable - 1          # the pad-slack read (B2-F1)
         return map_bytes, base_anm.keyframe_data_size * local
+    if (wep_bytes is not None and KF_WEP_BASE <= kf < KF_MAP_BASE
+            and len(wep_bytes) >= base_anm.keyframe_data_size):
+        usable = len(wep_bytes) // base_anm.keyframe_data_size
+        local = kf - KF_WEP_BASE
+        if local >= usable:
+            local = usable - 1          # the pad-slack read (B2-F1)
+        return wep_bytes, base_anm.keyframe_data_size * local
     kfb = kf
     if kfb > base_anm.keyframe_count - 1:
         kfb = base_anm.keyframe_count - 1
     return base_bytes, (base_anm.data_offset +
                         base_anm.keyframe_data_size * kfb)
 
-def _decode_map_row(base_anm, base_bytes, map_bytes, ks, ke, rate):
+def _decode_map_row(base_anm, base_bytes, map_bytes, ks, ke, rate,
+                    wep_bytes=None):
     """One kf-ranged row -> (times, {bone: tra}, {bone: rot}) — the
     chara-GLB idiom EXACTLY (tools/ilm2gltf.py _emit_standard_
     animations: times=(kf-ks)/rate; translation int8<<scaleLog2 with
     channel 0's t[1]-=rootYOffset then engine_to_gltf (the (x,-y,-z)
     *SCALE frame); rotation int8<<5 -> the S M S-conjugated quaternion).
     Bones 1..boneCount-1; traIdx/rotIdx from the BASE bind poses (the map
-    block rides the base file's bone tables — "one skeleton, two
-    buffers", sh1_anm.c:121-127)."""
+    AND weapon blocks ride the base file's bone tables — "one skeleton,
+    three buffers", sh1_anm.c's W135-A3 twin)."""
     kfs = list(range(ks, ke + 1))
     times = np.array([(kf - ks) / rate for kf in kfs], dtype=np.float32)
     tra, rot = {}, {}
@@ -2411,7 +2473,7 @@ def _decode_map_row(base_anm, base_bytes, map_bytes, ks, ke, rate):
             outs = []
             for kf in kfs:
                 buf, off = _map_frame_data(base_anm, base_bytes,
-                                           map_bytes, kf)
+                                           map_bytes, kf, wep_bytes)
                 t0 = off + ti * 3
                 tv = [v << base_anm.scale_log2 for v in
                       struct.unpack_from("<3b", buf, t0)]
@@ -2425,7 +2487,7 @@ def _decode_map_row(base_anm, base_bytes, map_bytes, ks, ke, rate):
             outs = []
             for kf in kfs:
                 buf, off = _map_frame_data(base_anm, base_bytes,
-                                           map_bytes, kf)
+                                           map_bytes, kf, wep_bytes)
                 r0 = off + base_anm.translation_bone_count * 3 + ri * 9
                 m9 = [v << 5 for v in
                       struct.unpack_from("<9b", buf, r0)]
@@ -2437,13 +2499,22 @@ def _decode_map_row(base_anm, base_bytes, map_bytes, ks, ke, rate):
 def _emit_map_anm_animations(b, base_anm, base_bytes, node_of_bone):
     """Emit every staged map ANM's parsed keyframes as standard glTF
     animations[] entries on the Harry GLB (the W127 law — see the block
-    comment above).  Returns ({fileName: clipCount}, [row-less files])
-    for the emission report."""
+    comment above) + W135-A3 the staged WEAPON ANMs' rows (the same
+    emission: HARRY_WEAPON_ANIM_INFOS + the AttackType registry, the
+    GameFs_WeaponInfoUpdate law).  Returns ({fileName: clipCount},
+    [row-less files]) for the emission report."""
     import base64
     _load_map_anm_embed()
     if not MAP_ANM_EMBED:
         return {}, []
-    tables, registry = _load_map_infos_header()
+    tables, registry, weapon_rows, weapon_registry = \
+        _load_map_infos_header()
+    # the weapon files' AttackType bindings (W135-A3): file -> [the
+    # registry's rows for every bound attack, in rowOffset order —
+    # Hammer before SteelPipe on HB_WEP2, player_control.c:8340-8357]
+    wep_of = {}
+    for w in weapon_registry:
+        wep_of.setdefault(w["file"], []).append(w)
     pb_of = {"anm_play_once": "once", "anm_play_loop": "loop",
              "anm_blend_linear": "blend"}
     per_file, rowless, total = {}, [], 0
@@ -2454,9 +2525,43 @@ def _emit_map_anm_animations(b, base_anm, base_bytes, node_of_bone):
         if len(mb) < base_anm.keyframe_data_size:
             mb = None                          # never loaded (sh1_anm.c's
                                                # zero-byte class)
+        # W135-A3: the weapon files — the AttackType registry's rows
+        # (the GameFs_WeaponInfoUpdate arm law); the kf decode rides the
+        # WEAPON branch (568 <= kf < 676 -> this file's own bytes)
+        if fn in wep_of:
+            if mb is None:
+                rowless.append(fn)
+                continue
+            emitted = 0
+            for w in wep_of[fn]:
+                for r in weapon_rows[w["offset"]:w["offset"] + w["count"]]:
+                    if (r["kfStart"] == "ANM_NO_VALUE"
+                            or r["kfEnd"] == "ANM_NO_VALUE"):
+                        continue      # the blend rows carry no own samples
+                    ks, ke = int(r["kfStart"]), int(r["kfEnd"])
+                    if r["rate"] <= 0 or ke < ks or ks < 0:
+                        continue      # the negative-rate reverse-play class
+                    pb = pb_of.get(r["playback"])
+                    if pb is None:
+                        continue
+                    name = re.sub(r"[^A-Za-z0-9_.-]+", "_",
+                                  f"{stem}_st{r['status']}_{pb}")
+                    times, tra, rot = _decode_map_row(
+                        base_anm, base_bytes, None, ks, ke, r["rate"],
+                        wep_bytes=mb)
+                    emitted += _emit_one_row_clip(
+                        b, base_anm, node_of_bone, name, times, tra, rot,
+                        {"file": fn, "attack": w["attack"],
+                         "overlay": w["attack"],
+                         "status": r["status"],
+                         "playback": r["playback"], "rate": r["rate"],
+                         "kfStart": ks, "kfEnd": ke})
+            per_file[fn] = emitted
+            total += emitted
+            continue
         ov = registry.get(fn)
         if ov is None or ov not in tables:
-            # the table-less staged class (WEP/DUMMY/MTS00/MXS00): no
+            # the table-less staged class (WEPAL/DUMMY/MTS00/MXS00): no
             # anim-info rows exist on the disc for these files — the raw
             # payload alone carries them (documented, never silent)
             rowless.append(fn)
@@ -2477,55 +2582,59 @@ def _emit_map_anm_animations(b, base_anm, base_bytes, node_of_bone):
                           f"{stem}_st{r['status']}_{pb}")
             times, tra, rot = _decode_map_row(
                 base_anm, base_bytes, mb, ks, ke, r["rate"])
-            t_acc = b._accessor(times, 5126, "SCALAR", len(times),
-                                name=f"{name}_t")
-            # W118 anim-spec: the samplers ride the animation's OWN
-            # samplers[] array and channel.sampler is the INTEGER index
-            # into it (glTF 2.0 §5.23 — the standard-viewer law; an
-            # inline-object channel.sampler makes three.js GLTFLoader
-            # reject the whole GLB).  Identical (input, output,
-            # interpolation) triples dedup to ONE sampler entry.
-            channels, samplers, smp_of = [], [], {}
-            def _sampler(inp, out):
-                key = (inp, out, "LINEAR")
-                if key not in smp_of:
-                    smp_of[key] = len(samplers)
-                    samplers.append({"input": inp, "output": out,
-                                     "interpolation": "LINEAR"})
-                return smp_of[key]
-            for bn in range(1, base_anm.bone_count):
-                if bn not in node_of_bone:
-                    continue
-                tgt = {"node": node_of_bone[bn]}
-                if bn in tra:
-                    o_acc = b._accessor(tra[bn], 5126, "VEC3",
-                                        len(tra[bn]),
-                                        name=f"{name}_b{bn}_t")
-                    channels.append({"sampler": _sampler(t_acc, o_acc),
-                                     "target": {**tgt,
-                                                "path": "translation"}})
-                if bn in rot:
-                    o_acc = b._accessor(rot[bn], 5126, "VEC4",
-                                        len(rot[bn]),
-                                        name=f"{name}_b{bn}_r")
-                    channels.append({"sampler": _sampler(t_acc, o_acc),
-                                     "target": {**tgt,
-                                                "path": "rotation"}})
-            if channels:
-                b.json.setdefault("animations", []).append({
-                    "name": name, "channels": channels,
-                    "samplers": samplers,
-                    "extras": {"SH1X": {"mapRow": {
-                        "file": fn, "overlay": ov.upper(),
-                        "status": r["status"],
-                        "playback": r["playback"], "rate": r["rate"],
-                        "kfStart": ks, "kfEnd": ke,
-                    }}},
-                })
-                emitted += 1
+            emitted += _emit_one_row_clip(
+                b, base_anm, node_of_bone, name, times, tra, rot,
+                {"file": fn, "overlay": ov.upper(),
+                 "status": r["status"],
+                 "playback": r["playback"], "rate": r["rate"],
+                 "kfStart": ks, "kfEnd": ke})
         per_file[fn] = emitted
         total += emitted
     return per_file, rowless
+
+
+def _emit_one_row_clip(b, base_anm, node_of_bone, name, times, tra, rot,
+                        map_row):
+    """One row's decoded samples -> ONE animations[] entry (the W127
+    emission core, shared by the map rows and the W135-A3 weapon rows;
+    the caller owns the row filter + the name).  Returns 1 when the clip
+    landed (channels formed), else 0 (the bone-set gate)."""
+    t_acc = b._accessor(times, 5126, "SCALAR", len(times),
+                        name=f"{name}_t")
+    # W118 anim-spec: the samplers ride the animation's OWN samplers[]
+    # array and channel.sampler is the INTEGER index into it (glTF 2.0
+    # §5.23 — the standard-viewer law; an inline-object channel.sampler
+    # makes three.js GLTFLoader reject the whole GLB).  Identical
+    # (input, output, interpolation) triples dedup to ONE sampler entry.
+    channels, samplers, smp_of = [], [], {}
+    def _sampler(inp, out):
+        key = (inp, out, "LINEAR")
+        if key not in smp_of:
+            smp_of[key] = len(samplers)
+            samplers.append({"input": inp, "output": out,
+                             "interpolation": "LINEAR"})
+        return smp_of[key]
+    for bn in range(1, base_anm.bone_count):
+        if bn not in node_of_bone:
+            continue
+        tgt = {"node": node_of_bone[bn]}
+        if bn in tra:
+            o_acc = b._accessor(tra[bn], 5126, "VEC3", len(tra[bn]),
+                                name=f"{name}_b{bn}_t")
+            channels.append({"sampler": _sampler(t_acc, o_acc),
+                             "target": {**tgt, "path": "translation"}})
+        if bn in rot:
+            o_acc = b._accessor(rot[bn], 5126, "VEC4", len(rot[bn]),
+                                name=f"{name}_b{bn}_r")
+            channels.append({"sampler": _sampler(t_acc, o_acc),
+                             "target": {**tgt, "path": "rotation"}})
+    if not channels:
+        return 0
+    b.json.setdefault("animations", []).append({
+        "name": name, "channels": channels, "samplers": samplers,
+        "extras": {"SH1X": {"mapRow": map_row}},
+    })
+    return 1
 
 
 def _find(root, name):

@@ -50,6 +50,21 @@ int  sh1_anm_player_bone_world(int boneIdx, int32_t outR[9], int32_t outT[3]);
 int  sh1_anm_player_anim_status(int *outLower);
 void sh1_anm_vert_dump_open(const char *path);
 
+/* ---- W135-A3: the WEAPON ANM region (statuses 56..75, kf 568..675) ------
+ * GameFs_WeaponInfoUpdate's twin (player_control.c:8306-8468): arms the
+ * named weapon's 20 HARRY_WEAPON_ANIM_INFOS rows into
+ * HARRY_BASE_ANIM_INFOS[56..75] (the copy law :8409-8412) and reads its
+ * HB_WEP file's raw keyframes into the FS_BUFFER_12 mirror (the wepBuf,
+ * global kf 568 — the Fs_QueueStartRead sites :8427-8464). The name
+ * accepts the AttackType enum name ("Handgun"/"AttackType_Handgun"), the
+ * HB_WEP file ("HB_WEP4.ANM") or the bare stem ("HB_WEP4"); the bytes
+ * resolve GLB-first from the player chara GLB's extras.chara.mapAnims
+ * (the same W127 order the map loader uses). Returns 1 = armed+loaded,
+ * 0 = the loud reject. NO cutscene driver fires these statuses (the A3
+ * census) — the twin is the port's arming surface (the CLI --anm-weapon,
+ * sh1_main.c) until a driver row exists. */
+int  sh1_anm_player_weapon_load_glb(const char *name);
+
 /* ---- W134-A3 RC-2: the alias-ANM staging queries ---------------------- */
 
 /* 1 = the (charaName, anmStem) alias set is staged on a live chara — the

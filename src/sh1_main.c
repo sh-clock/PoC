@@ -2977,6 +2977,12 @@ int main(int argc, char **argv) {
      * fc48 TIME SEED proof rides the SetState twin (RC-5). */
     char anmSetStateRows[8][72]; int anmSetStateCount = 0; /* C:STATUS */
     char anmRebindRows[8][72];  int anmRebindCount = 0;    /* F:T       */
+    /* W135-A3: the GameFs_WeaponInfoUpdate twin (--anm-weapon NAME —
+     * the AttackType enum name / the HB_WEP file / the stem; up to 4
+     * rows: the arm + the FS_BUFFER_12 read per weapon, in CLI order).
+     * Calls ONLY the public src/sh1_anm.h API (the same face the map
+     * loader and the sh1_dms.c driver wire). */
+    char anmWeaponRows[4][72]; int anmWeaponCount = 0;      /* NAME      */
     (void)anmCharaAnmSet;
 
     for (int i = 1; i < argc; i++) {
@@ -4240,10 +4246,17 @@ int main(int argc, char **argv) {
         }
         else if (!strcmp(a, "--anm-status") && i + 1 < argc) {
             /* the player's LOWER-body packed status (the HARRY_BASE_ANIM_
-             * INFOS table index; 4 = WalkForward-blend, 5 = the loop) */
+             * INFOS table index; 4 = WalkForward-blend, 5 = the loop).
+             * W135-A3: the gate 0..55 -> 0..155 — the table's full extent
+             * (slots 56..75 = the weapon rows, 76+ = the armed map rows);
+             * the engine's own `&animInfos[animStatus]` is UNBOUNDED
+             * (anim.c:181-203) — the port's bound is the table, the
+             * unarmed rows refuse loudly at playback (anm_playback_
+             * exec's no-row skip) exactly like the engine's uncopied
+             * gap */
             if (!cli_int(argv[++i], &anmStatus) || anmStatus < 0 ||
-                anmStatus > 55) {
-                fprintf(stderr, "bad --anm-status %s (0..55)\n", argv[i]);
+                anmStatus > 155) {
+                fprintf(stderr, "bad --anm-status %s (0..155)\n", argv[i]);
                 return 1;
             }
         }
@@ -4252,10 +4265,33 @@ int main(int argc, char **argv) {
              * drives bones 11..17, pass 2 bones 0..10, player_control.c:
              * 1250-1260); defaults to --anm-status */
             if (!cli_int(argv[++i], &anmStatusUpper) || anmStatusUpper < 0 ||
-                anmStatusUpper > 55) {
-                fprintf(stderr, "bad --anm-status-upper %s (0..55)\n", argv[i]);
+                anmStatusUpper > 155) {
+                fprintf(stderr, "bad --anm-status-upper %s (0..155)\n", argv[i]);
                 return 1;
             }
+        }
+        else if (!strcmp(a, "--anm-weapon") && i + 1 < argc) {
+            /* W135-A3: the GameFs_WeaponInfoUpdate twin (player_control.c:
+             * 8306-8468) — arms the weapon's 20 HARRY_WEAPON_ANIM_INFOS
+             * rows at slots 56..75 (:8409-8412) + reads its HB_WEP file
+             * into the FS_BUFFER_12 mirror (kf 568, :8427-8464). Applied
+             * AFTER the chara adds (the player instance must exist); the
+             * paired --anm-status 57..75 fires the weapon statuses (the
+             * gameplay equip/attack class — NO cutscene driver row fires
+             * them, the A3 census). */
+            if (strlen(argv[i + 1]) >= (int)sizeof(anmWeaponRows[0])) {
+                fprintf(stderr, "bad --anm-weapon %s (too long)\n", argv[i + 1]);
+                return 1;
+            }
+            if (anmWeaponCount >= (int)(sizeof(anmWeaponRows) /
+                                       sizeof(anmWeaponRows[0]))) {
+                fprintf(stderr, "too many --anm-weapon rows (max %d)\n",
+                        (int)(sizeof(anmWeaponRows) /
+                              sizeof(anmWeaponRows[0])));
+                return 1;
+            }
+            snprintf(anmWeaponRows[anmWeaponCount++],
+                     sizeof(anmWeaponRows[0]), "%s", argv[++i]);
         }
         else if (!strcmp(a, "--anm-kf") && i + 1 < argc) {
             /* the synthetic NPC keyframe range START:END:RATE (PlayLoop,
@@ -4670,9 +4706,21 @@ int main(int argc, char **argv) {
                    "  --chara-count N  the instance count (default: the room's spawn census)\n"
                    "  --anm-status N   the player's lower-body packed anim status (the\n"
                    "                   HARRY_BASE_ANIM_INFOS index; 4 = the WalkForward blend,\n"
-                   "                   5 = the loop; default 4)\n"
+                   "                   5 = the loop; default 4; W135-A3: 57..75 = the WEAPON\n"
+                   "                   rows — pair with --anm-weapon, 76+ = the armed map\n"
+                   "                   rows)\n"
                    "  --anm-status-upper N  the upper-body status (the two-pass bone mask,\n"
                    "                   player_control.c:1250-1260; default = --anm-status)\n"
+                   "  --anm-weapon NAME\n"
+                   "                   W135-A3: the GameFs_WeaponInfoUpdate twin (player_control.\n"
+                   "                   c:8306-8468) — arm NAME's 20 HARRY_WEAPON_ANIM_INFOS rows\n"
+                   "                   at the table's slots 56..75 (:8409-8412) + read its HB_WEP\n"
+                   "                   file's raw keyframes into the FS_BUFFER_12 mirror at\n"
+                   "                   kf 568 (:8427-8464), from the player chara GLB's own\n"
+                   "                   extras.chara.mapAnims (no disk). NAME = the AttackType\n"
+                   "                   (Handgun), the file (HB_WEP4.ANM) or the stem (HB_WEP4);\n"
+                   "                   up to 4 rows (the last arm wins — the engine's own\n"
+                   "                   one-equipped-weapon law)\n"
                    "  --anm-kf S:E:R   the synthetic NPC keyframe range START:END:RATE\n"
                    "                   (PlayLoop; default 94:<last>:30 - the Creeper spawn\n"
                    "                   seed Chara_AnimSet(creeper, Idle, 94), creeper.c:69)\n"
@@ -5529,6 +5577,23 @@ int main(int argc, char **argv) {
             if (!colon) continue;
             *colon = 0;
             sh1_anm_npc_set_status(row, atoi(colon + 1));
+        }
+        /* W135-A3: the WEAPON twin (GameFs_WeaponInfoUpdate,
+         * player_control.c:8306-8468) — applied AFTER the chara adds
+         * and the SetState twins so the --anm-status 57..75 write is
+         * already on the instance when the arm lands (the engine's own
+         * order: the gameplay equip arms the rows, the attack states
+         * then resolve through them; the port's boot-time write is the
+         * Model_AnimStatusSet status-only form either way). Each row
+         * arms the weapon's 20 rows at slots 56..75 + reads its HB_WEP
+         * file's raw keyframes into the FS_BUFFER_12 mirror (kf 568)
+         * from the player chara GLB's own extras.chara.mapAnims (the
+         * owner's GLB-alone law — no disk probe). A reject is the
+         * runtime's own loud print, never fatal. */
+        for (int k = 0; k < anmWeaponCount; k++) {
+            char row[72];
+            memcpy(row, anmWeaponRows[k], sizeof(row));
+            (void)sh1_anm_player_weapon_load_glb(row);
         }
         /* W110 (the owner's embed law): every staged chara GLB's XA
          * VOICELINES register with the audio program — the WAV payload
