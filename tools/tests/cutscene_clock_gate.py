@@ -95,11 +95,13 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 # W128-C: the decomp root — the default resolution walks the KNOWN roots
-# in order (the sandbox stages the decomp at /home/z/my-project/repos/decomp;
-# the pre-W128 default pointed at a single nonexistent path, so the A1/A2
-# fresh sweeps found 0 sites and every comparison degenerated to drift).
+# in order (the sandbox stages the decomp at /home/z/my-project/silent-
+# hill-decomp — W134-A7; the pre-W128 default pointed at a single
+# nonexistent path, so the A1/A2 fresh sweeps found 0 sites and every
+# comparison degenerated to drift).
 def _default_decomp():
-    for p in (os.path.join(os.path.dirname(ROOT), "silent-hill-decomp"),
+    for p in ("/home/z/my-project/silent-hill-decomp",
+              os.path.join(os.path.dirname(ROOT), "silent-hill-decomp"),
               "/home/z/my-project/repos/decomp",
               "/home/z/my-project/repos/silent-hill-decomp"):
         if os.path.isdir(os.path.join(p, "src", "maps")):
@@ -471,7 +473,14 @@ def reference_walk(entry, durs):
         # sfxCalls at their steps (SD_Call(19) = the stop)
         ts = tsets.get((fn, step))
         if ts is not None:
-            timer = (ts.get("valueQ12") or 0) / 4096.0
+            _v = ts.get("valueQ12")
+            if _v is not None and _v >= 0:
+                timer = _v / 4096.0
+            # else: the W134-A7 NO_VALUE write (valueQ12 -1) — the DMS-
+            # sampling off-window marker (A1 D-10 / §2.5 END class 1 —
+            # the engine's sentinel, NOT a timeline value: the body gate
+            # `timer >= Q12(0)` goes false and the next TimerAdvance's
+            # clamp-up absorbs it; the walk keeps the last real value).
         for s in sfxs.get((fn, step), []):
             if (fn, step) in fired_sfx:
                 continue
