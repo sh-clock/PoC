@@ -3737,6 +3737,42 @@ void sh1_lens_flare_enable(void);
  *   func_8003D01C() + Player_WeaponAttackRestore() :5515-5516 — the
  *     held-item hide-flag clear + the weapon-attack restore (the port's
  *     weapon surface is the W135-A3 lane — the honest print). */
+
+/* W135-A7: THE DEFAULT-CLAUSE SD_Call ROWS — k_semCSfx rows with step
+ * == -1 (the extractor's default-clause sentinel; the same -1 form the
+ * k_semCMachines default bump, :4062, and the semClears slot frees,
+ * :3791, ride). When the fn's switch falls through to its `default:`
+ * clause the clause body's own SD_Call sites fire through the task-map
+ * twin (sh1_audio_sd_call, sd_call.c:105-149). The corpus rows:
+ *   CAFE  SD_Call(23)        map0_s01_events.c:459 — the BGM
+ *         bgmFadeSpeed=2 fade-to-silence at the cutscene END;
+ *   UFO5  SD_Call(Sfx_Unk1611) map6_s02_2.c:566 — the EventFlag_469-
+ *         else branch (the headless no-flags path's own form);
+ *   the 18 sfxId-19 rows — the per-driver SD_Call(19) XA stops (the
+ *         sem_end chain's hardcoded :5517 law covers the row-less
+ *         LAST5 family; the double stop is the idempotent form).
+ * WHY every terminal trigger runs this clause: SysWork_StateStepReset
+ * sets sysStateSteps[0] = NO_VALUE (game.h:506-514) and the NO_VALUE
+ * jumps do the same — the engine's NEXT tick reads the switch at -1
+ * and takes `default:`; the walk collapses those two ticks into its
+ * own terminal (the sem_end chain's established law). The fnGroup
+ * filter is the ending fn's OWN clause (AQRM's two rows fire at their
+ * own fn's END; PARK's event-dispatched group-2 row never fires in
+ * the headless walk — its cases never run either). The container-swap
+ * hand-off (the AMUSE2->AMUSE2B ONE-fn-over-the-swapped-buffer walk,
+ * map6_s04_2.c:3018) has NO default clause between the segments and
+ * is excluded by placement (the call sites sit after its check).
+ */
+static void sem_default_sfx_rows(Sh1DmsPlayer *p) {
+    for (int i = 0; i < p->semSfxN; i++) {
+        const Sh1DmsSemSfx *s = &p->semSfx[i];
+        if (s->fnGroup != p->semFnIdx || s->step != -1) continue;
+        printf("[cutscene] the DEFAULT clause: SD_Call(%d) (the "
+               "default-clause row, sd_call.c:105-149)\n", s->sfxId);
+        sh1_audio_sd_call(s->sfxId);
+    }
+}
+
 static void sem_end(Sh1DmsPlayer *p) {
     /* W134-W2b: the cutscene's end clears the fx family (the engine's
      * map-exit reset family — func_800E16FC's own reset law) */
@@ -4064,6 +4100,8 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                                "(the sub-driver's default bump — the "
                                "master advances to state %d)\n",
                                p->semFnIdx, p->semSeg + 2);
+                /* W135-A7: the sub-driver's default-clause SD_Call rows */
+                sem_default_sfx_rows(p);
                 p->semSeg++;
                 if (p->semSeg < p->semChain->nSegs) {
                     const Sh1SemCChainSeg *seg =
@@ -4116,6 +4154,12 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * qualifies does the END fire. */
             if (sh1_dms_swap_handoff(p, step))
                 continue;
+            /* W135-A7: the default-clause SD_Call rows — every path out
+             * of this terminal (the disp==1 END, the fn-group concat
+             * hand-off, the final END) is the engine's `default:` clause
+             * of the ending fn; the swap hand-off above is NOT (the
+             * ONE-fn continuation has no default between its segments) */
+            sem_default_sfx_rows(p);
             /* W134-W2a/3: the event-dispatched groups are NOT
              * concatenated — the loud print + the END here */
             if (p->semC && p->semFnIdx < p->semC->nGroups &&
