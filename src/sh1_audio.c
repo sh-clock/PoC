@@ -705,6 +705,13 @@ void sh1_bgm_stop(void);
 void sh1_bgm_mix(int *acc, int nOut);   /* W110: the wide accumulator */
 void sh1_bgm_tick(double dt);
 int  sh1_bgm_playing(void);
+/* W135-A6: the crossfade / new-song surface (sh1_bgm.c — the pending
+ * song + the two Bgm_* laws) */
+int  sh1_bgm_pending_parse(const JValue *aud);
+int  sh1_bgm_pending_is(const char *track);
+void sh1_bgm_crossfade_begin(void);
+void sh1_bgm_new_song_now(void);
+const char *sh1_bgm_track(void);
 void sh1_audio_beep_start(double seconds);
 
 /* ------------------------------------------------------------------ */
@@ -2750,6 +2757,41 @@ void sh1_audio_sd_call(int task) {
     }
 }
 
+/* W135-A6: THE BGM CROSSFADE / NEW-SONG ROW FIRE (the walk's
+ * sem_enter_step site routes here). The engine's verbatim laws:
+ *   Bgm_CrossfadeToTrack (bgm_utils.c:24-65) — case 0: Sd_ActiveBgmCheck
+ *     (song_control.c:0x800358A8 — `bgmIdx != g_GameWork.bgmIdx`) is
+ *     FALSE when the target IS the active song -> the sub-machine jumps
+ *     straight to case 3: NOTHING fires; otherwise the mute request +
+ *     SD_Call(23) fade, then Sd_BgmSet at the pool drain;
+ *   Bgm_NewSongPlay (bgm_utils.c:14-22) — the same already-active
+ *     reject, else the IMMEDIATE Sd_BgmSet.
+ * The port: the armed bed's identity (sh1_bgm_track) is the compare;
+ * the target's payload is sh1_bgm's pending slot (staged at the arm);
+ * a row without a payload fires as the trace-only event. */
+void sh1_audio_bgm_track_switch(const char *track, int law) {
+    if (!track || !track[0]) return;
+    const char *fn = law ? "Bgm_NewSongPlay" : "Bgm_CrossfadeToTrack";
+    const char *cur = sh1_bgm_track();
+    if (cur && cur[0] && strcmp(cur, track) == 0) {
+        printf("[bgm] %s(%s) — the ALREADY-ACTIVE branch (Sd_ActiveBgm"
+               "Check false, %s): the target IS this segment's armed "
+               "song — no switch\n", fn, track,
+               law ? "bgm_utils.c:16-19" : "bgm_utils.c:34-38");
+        return;
+    }
+    if (!sh1_bgm_pending_is(track)) {
+        printf("[bgm] %s(%s) — the target's payload is not staged (the "
+               "data-only row: no crossfades[].bgm embed for this boot) "
+               "— the trace-only fire\n", fn, track);
+        return;
+    }
+    if (law)
+        sh1_bgm_new_song_now();
+    else
+        sh1_bgm_crossfade_begin();
+}
+
 /* the W134-A9 dispatch harness (the FOGPOC_ADSRDUMP/FOGPOC_MAPEVENT
  * precedent): FOGPOC_SFXTEST="id,id,.." dispatches each task through
  * sh1_audio_sd_call at the room boot (the prints are the law lines the
@@ -3473,6 +3515,30 @@ int sh1_audio_cutscene_arm(const JValue *aud, const JValue *rootJson,
     sh1_bgm_parse(node);
     sh1_bgm_start();
     g_csBgm = sh1_bgm_playing() != 0;
+    /* W135-A6: the cutscene's CROSSFADE rows (the ending family's Bgm_*
+     * driver calls, ipd2gltf's embed): each row whose target's payload
+     * the ripper resolved (the crossfades[].bgm node — the KDT event
+     * stream of the TARGET track) is staged into sh1_bgm's ONE pending
+     * slot HERE, at the arm (the EAGER parse — the same W134-A9
+     * never-mid-cutscene law; the GLB JSON is freed after this arm, so
+     * the payload must be parsed NOW). The rows without a payload stay
+     * the data-only trace (the engine's own already-active no-op branch
+     * — e.g. ENDAA's crossfade TO its own armed Track35 — or a row the
+     * ripper could not resolve). */
+    {
+        const JValue *xf = jarr(node, "crossfades");
+        int nXf = jcount(xf);
+        for (int i = 0; i < nXf; i++) {
+            const JValue *row = jat(xf, i);
+            if (!row || row->type != JV_OBJ) continue;
+            const JValue *pay = jget(row, "bgm");
+            if (!pay || pay->type != JV_OBJ) continue;
+            /* the parse reads jget(row, "bgm") itself (the SAME
+             * sh1_bgm_parse contract as the armed song one call above) */
+            if (!sh1_bgm_pending_parse(row))
+                continue;   /* the loud reject already printed */
+        }
+    }
     /* W134-A9 (A4 root cause D — THE EAGER SPEAKER REGISTRATION): the
      * walk's own XA ids (the msgs[].audioCmds fires + the sfxCalls XA
      * rows — the ids NOT carried by the events[] data-only rows) get

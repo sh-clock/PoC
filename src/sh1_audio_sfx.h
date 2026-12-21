@@ -85,6 +85,18 @@ void sh1_audio_sfx_stop_all(void);
  * are outside the SFX dispatch (the BGM lives in sh1_bgm.c). */
 void sh1_audio_sd_call(int task);
 
+/* ---- THE BGM CROSSFADE / NEW-SONG ROWS (W135-A6, bgm_utils.c) --------
+ * The driver walk's Bgm_* rows: Bgm_CrossfadeToTrack (law 0, the
+ * mute-request + SD_Call(23) fade-then-switch law) and Bgm_NewSongPlay
+ * (law 1, the immediate Sd_BgmSet). The engine's own already-active
+ * branch (Sd_ActiveBgmCheck, song_control.c:0x800358A8) fires nothing
+ * when the target IS the armed song; the target's payload rides the
+ * room GLB's audio.cutscenes[NAME].crossfades[] rows (the ripper-
+ * resolved KDT event stream, staged into sh1_bgm's pending slot at the
+ * cutscene ARM); a row whose payload is not staged fires as the
+ * trace-only event (the data-only contract). */
+void sh1_audio_bgm_track_switch(const char *track, int law);
+
 /* ---- THE VOICELINE PRODUCTION FIX (the page-gate law) ----------------
  * The decoded payload's duration — frames/rate, populated at REGISTRA-
  * TION time (never lazily mid-cutscene: the eager speaker pass pulls

@@ -491,8 +491,19 @@ def semantics_fields(name, sem):
                    "fnGroup": f.get("fnGroup", 0)}
                   for f in entry.get("fades", [])],
         "crossfades": [{"step": c["step"],
-                        "fnGroup": c.get("fnGroup", 0)}
-                       for c in entry.get("crossfades", [])],
+                        "fnGroup": c.get("fnGroup", 0),
+                        "law": 0, "track": c.get("bgm", ""),
+                        "bgm": c.get("bgm", "")}
+                       for c in entry.get("crossfades", [])] +
+                      [{"step": c["step"],
+                        "fnGroup": c.get("fnGroup", 0),
+                        "law": 1, "track": c.get("bgm", ""),
+                        "bgm": c.get("bgm", "")}
+                       for c in entry.get("newSongs", [])],
+        "rumbles": [{"fnGroup": c.get("fnGroup", 0),
+                      "lo": c.get("lo", -2), "hi": c.get("hi", -2),
+                      "cite": c["cite"]}
+                     for c in entry.get("rumbles", [])],
         "stepReset": [{"step": s["step"],
                        "fnGroup": s.get("fnGroup", 0)}
                       for s in entry.get("stepReset", [])],

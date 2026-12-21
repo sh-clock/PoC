@@ -913,9 +913,11 @@
      "step": 26
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP6_S04"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2538 (func_800E3244, case 10)",
@@ -2297,9 +2299,11 @@
      "step": 42
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP6_S04"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3007 (func_800E3EF4, case 42)",
@@ -3943,9 +3947,11 @@
      "step": 62
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP6_S04"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3163 (func_800E3EF4, default)",
@@ -4872,9 +4878,11 @@
      "step": 25
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP4_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:772 (func_800D2F74, default)",
@@ -7973,9 +7981,11 @@
      "step": 39
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP4_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:638 (func_800D2408, default)",
@@ -10066,9 +10076,11 @@
      "step": 44
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP0_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:305 (MapEvent_CafeCutscene, case 22)",
@@ -11089,9 +11101,11 @@
      "step": 7
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP0_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:589 (MapEvent_AirScreamerIntroCutscene, case 0)",
@@ -12291,9 +12305,11 @@
      "step": -2
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP2_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map2_s01/map2_s01_2.c:475 (func_800CED88, pre-switch)",
@@ -12678,10 +12694,12 @@
    "gaps": [],
    "machineSets": [],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP7_S01",
     "MAP7_S02"
    ],
+   "rumbles": [],
    "sfxCalls": [],
    "spawns": [],
    "spawns2": [],
@@ -12984,9 +13002,11 @@
    "loadBranches": [],
    "machineSets": [],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP3_S02"
    ],
+   "rumbles": [],
    "sfxCalls": [],
    "spawns": [
     {
@@ -14300,8 +14320,22 @@
     }
    ],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP7_S03"
+   ],
+   "rumbles": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7270 (func_800E787C, pre-switch)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "guard": "if (g_SysWork.sysStateSteps[0] >= 1 && g_SysWork.sysStateSteps[0] < 14) {",
+     "hi": 13,
+     "kind": "rumble",
+     "lo": 1,
+     "overlay": "MAP7_S03",
+     "step": -2
+    }
    ],
    "sfxCalls": [
     {
@@ -15750,8 +15784,22 @@
     }
    ],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP7_S03"
+   ],
+   "rumbles": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7270 (func_800E787C, pre-switch)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "guard": "if (g_SysWork.sysStateSteps[0] >= 1 && g_SysWork.sysStateSteps[0] < 14) {",
+     "hi": 13,
+     "kind": "rumble",
+     "lo": 1,
+     "overlay": "MAP7_S03",
+     "step": -2
+    }
    ],
    "sfxCalls": [],
    "spawns": [],
@@ -16965,8 +17013,22 @@
     }
    ],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP7_S03"
+   ],
+   "rumbles": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7677 (func_800E86BC, pre-switch)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "guard": "if (g_SysWork.sysStateSteps[0] >= 1 && g_SysWork.sysStateSteps[0] < 6) {",
+     "hi": 5,
+     "kind": "rumble",
+     "lo": 1,
+     "overlay": "MAP7_S03",
+     "step": -2
+    }
    ],
    "sfxCalls": [],
    "spawns": [],
@@ -18047,8 +18109,22 @@
     }
    ],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP7_S03"
+   ],
+   "rumbles": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7677 (func_800E86BC, pre-switch)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "guard": "if (g_SysWork.sysStateSteps[0] >= 1 && g_SysWork.sysStateSteps[0] < 6) {",
+     "hi": 5,
+     "kind": "rumble",
+     "lo": 1,
+     "overlay": "MAP7_S03",
+     "step": -2
+    }
    ],
    "sfxCalls": [],
    "spawns": [],
@@ -19187,9 +19263,11 @@
      "step": 10
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP7_S03"
    ],
+   "rumbles": [],
    "sfxCalls": [],
    "spawns": [],
    "spawns2": [
@@ -20102,9 +20180,11 @@
      "step": 30
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP5_S03"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:584 (func_800D1AF8, default)",
@@ -21146,9 +21226,11 @@
      "step": 9
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP7_S02"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2229 (func_800DF21C, default)",
@@ -21831,9 +21913,11 @@
      "step": 3
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP7_S02"
    ],
+   "rumbles": [],
    "sfxCalls": [],
    "spawns": [
     {
@@ -23237,9 +23321,11 @@
      "step": 29
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP3_S00"
    ],
+   "rumbles": [],
    "sfxCalls": [],
    "spawns": [
     {
@@ -24471,9 +24557,11 @@
      "step": 28
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP3_S06"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map3_s06/map3_s06_2.c:378 (func_800D0C14, default)",
@@ -26080,9 +26168,11 @@
      "step": 24
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP3_S04"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map3_s04/map3_s04_2.c:381 (func_800D2668, case 17)",
@@ -27113,9 +27203,11 @@
      "step": 11
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP4_S04"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:419 (func_800D1910, default)",
@@ -28232,9 +28324,11 @@
      "step": 18
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP4_S04"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:629 (func_800D23E4, default)",
@@ -29457,9 +29551,11 @@
      "step": 25
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP7_S00"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:162 (func_800D0B64, case 0)",
@@ -30018,9 +30114,11 @@
    "loadBranches": [],
    "machineSets": [],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP7_S02"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1501 (func_800DD2D4, case 5)",
@@ -32189,9 +32287,11 @@
      "step": 15
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP7_S03"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:5963 (func_800E4714, case 15)",
@@ -34793,9 +34893,21 @@
      "step": 44
     }
    ],
+   "newSongs": [
+    {
+     "bgm": "BgmCmd_Track40",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6262 (func_800E514C, case 21)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "bgmNewSong",
+     "overlay": "MAP7_S03",
+     "step": 21
+    }
+   ],
    "overlays": [
     "MAP7_S03"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6314 (func_800E514C, case 30)",
@@ -37040,8 +37152,22 @@
     }
    ],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP7_S03"
+   ],
+   "rumbles": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6609 (func_800E62CC, pre-switch)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "guard": "if (g_SysWork.sysStateSteps[0] >= 12) {",
+     "hi": -2,
+     "kind": "rumble",
+     "lo": 12,
+     "overlay": "MAP7_S03",
+     "step": -2
+    }
    ],
    "sfxCalls": [
     {
@@ -39463,8 +39589,22 @@
      "step": 10
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP7_S03"
+   ],
+   "rumbles": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7089 (func_800E7380, pre-switch)",
+     "fn": "func_800E7380",
+     "fnGroup": 1,
+     "guard": "if (g_SysWork.sysStateSteps[0] >= 6 && g_SysWork.sysStateSteps[0] < 10) {",
+     "hi": 9,
+     "kind": "rumble",
+     "lo": 6,
+     "overlay": "MAP7_S03",
+     "step": -2
+    }
    ],
    "sfxCalls": [
     {
@@ -40067,9 +40207,11 @@
      "step": 12
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP1_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [],
    "spawns": [
     {
@@ -40469,9 +40611,11 @@
    "loadBranches": [],
    "machineSets": [],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP6_S04"
    ],
+   "rumbles": [],
    "sfxCalls": [],
    "spawns": [
     {
@@ -41608,10 +41752,12 @@
      "step": 12
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP7_S01",
     "MAP7_S02"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:326 (func_800D725C, case 15)",
@@ -42768,10 +42914,12 @@
    "loadBranches": [],
    "machineSets": [],
    "msgs": [],
+   "newSongs": [],
    "overlays": [
     "MAP7_S01",
     "MAP7_S02"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:484 (func_800D7A60, case 10)",
@@ -43577,9 +43725,11 @@
      "step": 12
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP0_S00"
    ],
+   "rumbles": [],
    "sfxCalls": [],
    "spawns": [
     {
@@ -44261,9 +44411,11 @@
      "step": 7
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP6_S04"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2338 (MapEvent_CutsceneCybilDeath, case 3)",
@@ -45375,9 +45527,11 @@
      "step": 33
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP5_S02"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:823 (MapEvent_KaufmannBarFightCutscene, default)",
@@ -46497,9 +46651,11 @@
      "step": 18
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP6_S00"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map6_s00/map6_s00.c:188 (func_800EB11C, case 0)",
@@ -49278,9 +49434,11 @@
      "step": 45
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP6_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:569 (func_800D13D8, default)",
@@ -50359,9 +50517,11 @@
      "step": 10
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP4_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:1151 (func_800D4410, pre-switch)",
@@ -50832,9 +50992,11 @@
      "step": 7
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP1_S03"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map1_s03/map1_s03.c:1485 (func_800DCDDC, case 0)",
@@ -51168,9 +51330,11 @@
      "step": 7
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP4_S05"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map4_s05/map4_s05.c:366 (func_800D6BC0, case 0)",
@@ -51504,9 +51668,11 @@
      "step": 7
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP5_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map5_s01/map5_s01.c:836 (func_800EC42C, case 0)",
@@ -51829,9 +51995,11 @@
      "step": 7
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP6_S01"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:729 (func_800D2658, case 0)",
@@ -52226,9 +52394,11 @@
      "step": 8
     }
    ],
+   "newSongs": [],
    "overlays": [
     "MAP6_S02"
    ],
+   "rumbles": [],
    "sfxCalls": [
     {
      "cite": "src/maps/map6_s02/map6_s02_2.c:430 (func_800CFC34, case 0)",

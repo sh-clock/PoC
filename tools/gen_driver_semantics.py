@@ -133,6 +133,17 @@ CALL_PATTERNS = {
         r"Event_ScreenFadeCmd\(\s*([\w]+)\s*,\s*(\w+)\s*,\s*([^,]*),\s*([^,]*),\s*"
         r"(\w+)\s*\)"),
     "crossfade": re.compile(r"\bBgm_CrossfadeToTrack\(\s*([\w]+)\s*\)"),
+    # W135-A6: the ending family's second Bgm row class — Bgm_NewSongPlay
+    # (bgm_utils.c:14-22: the IMMEDIATE Sd_BgmSet when the target is not
+    # the active song — no fade, no mute-request dance; LAST3 case 21's
+    # Track40, map7_s03_3.c:6262) — the crossfade regex never matched it.
+    "newSong": re.compile(r"\bBgm_NewSongPlay\(\s*([\w]+)\s*\)"),
+    # W135-A6: the PAD VIBRATION — Vibration_Rumble() = Vibration_
+    # PlayStrength(VibScriptIdx_Rumble, 0xA0) (vibration.c:252-256). The
+    # four ending sites sit PRE-SWITCH under a step-window guard
+    # (map7_s03_3.c:6608/:7087/:7268/:7675) — the range parses from the
+    # guard; the port has no pad, so the row fires as the traced event.
+    "rumble": re.compile(r"\bVibration_Rumble\(\s*\)"),
     # W122-A4: the END marker — SysWork_StateStepReset() sets
     # sysStateSteps[0] = NO_VALUE (game.h:506-514) so the next tick
     # runs the switch's DEFAULT clause (the cutscene exit).
@@ -1057,6 +1068,32 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             rows.append({"kind": "crossfade", "step": step,
                          "bgm": m.group(1), "cite": cite, "fn": fn})
             continue
+        m = CALL_PATTERNS["newSong"].search(line)
+        if m:
+            # W135-A6: the Bgm_NewSongPlay row — the immediate song
+            # switch (bgm_utils.c:14-22: Sd_ActiveBgmCheck rejects the
+            # already-active target, else Sd_BgmSet loads + plays).
+            rows.append({"kind": "bgmNewSong", "step": step,
+                         "bgm": m.group(1), "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["rumble"].search(line)
+        if m:
+            # W135-A6: the pad-vibration gate — the pre-switch per-tick
+            # call under its step-window guard; the window parses from
+            # the guard text (`>= N`, `< M` — the `<` bound exclusive in
+            # the engine, stored inclusive; no upper = -2 unbounded).
+            lo, hi = -2, -2
+            if guard:
+                mlo = re.search(r">=\s*(\d+)", guard)
+                mhi = re.search(r"<\s*(\d+)", guard)
+                if mlo:
+                    lo = int(mlo.group(1))
+                if mhi:
+                    hi = int(mhi.group(1)) - 1
+            rows.append({"kind": "rumble", "step": -2, "lo": lo,
+                         "hi": hi, "guard": guard,
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["stepReset"].search(line)
         if m and case is not None:
             rows.append({"kind": "stepReset", "step": step,
@@ -1618,6 +1655,8 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
     calls, branches, loadBranches = [], [], []
     dmsLoads, spawns2, timerSets, flagWrites = [], [], [], []
     fades, crossfades, stepSets, skips = [], [], [], []
+    newSongs, rumbles = [], []          # W135-A6: the chain's own Bgm/
+                                         # vibration rows
     machineSets = []
     dmsIndexWrites = []
     for m in machines:
@@ -1658,6 +1697,14 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
                 crossfades.append({x: r2.get(x) for x in
                                    ("machine", "fn", "step", "bgm",
                                     "cite")})
+            elif k == "bgmNewSong":
+                newSongs.append({x: r2.get(x) for x in
+                                 ("machine", "fn", "step", "bgm",
+                                  "cite")})
+            elif k == "rumble":
+                rumbles.append({x: r2.get(x) for x in
+                                ("machine", "fn", "lo", "hi", "guard",
+                                 "cite")})
             elif k == "stepSet":
                 stepSets.append({x: r2.get(x) for x in
                                  ("machine", "fn", "step", "target", "cond",
@@ -1751,6 +1798,10 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
         chain["fades"] = fades
     if crossfades:
         chain["crossfades"] = crossfades
+    if newSongs:
+        chain["newSongs"] = newSongs
+    if rumbles:
+        chain["rumbles"] = rumbles
     if stepSets:
         chain["stepSets"] = stepSets
     if machineSets:
@@ -1849,6 +1900,9 @@ def main():
                  "spawns": [], "waits": [], "arrays": {}, "texts": {},
                  "timerSteps": [], "stepInc": [], "fades": [],
                  "crossfades": [], "stepReset": [], "gaps": [],
+                 # W135-A6: the ending family's second Bgm row class +
+                 # the pad-vibration rows
+                 "newSongs": [], "rumbles": [],
                  "stepSet": [], "audioGates": [],
                  "dmsReads": [], "charaClears": [], "awaitAnims": [],
                  "timerSets": [], "fnGroups": [],
@@ -1898,6 +1952,10 @@ def main():
                 return (k, r["step"], r["fadeOut"], r["fadeTimestepF"])
             if k == "crossfade":
                 return (k, r["step"], r["bgm"])
+            if k == "bgmNewSong":
+                return (k, r["step"], r["bgm"])
+            if k == "rumble":
+                return (k, r["lo"], r["hi"])
             if k == "stepInc":
                 return (k, r["step"])
             if k == "stepReset":
@@ -2047,6 +2105,10 @@ def main():
                     entry["fades"].append(r)
                 elif k == "crossfade":
                     entry["crossfades"].append(r)
+                elif k == "bgmNewSong":
+                    entry["newSongs"].append(r)
+                elif k == "rumble":
+                    entry["rumbles"].append(r)
                 elif k == "stepReset":
                     entry["stepReset"].append(r)
                 elif k == "stepSet":
@@ -2264,6 +2326,8 @@ def main():
             "stepInc": len(entry["stepInc"]),
             "fades": len(entry["fades"]),
             "crossfades": len(entry["crossfades"]),
+            "newSongs": len(entry["newSongs"]),
+            "rumbles": len(entry["rumbles"]),
             "stepReset": len(entry["stepReset"]),
             "stepSet": len(entry["stepSet"]),
             "audioGates": len(entry["audioGates"]),

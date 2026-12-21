@@ -266,7 +266,15 @@
     }
    ],
    "notes": "The AMUSE2 timeline runs 0-455s; AMUSE2B continues at step 43 with a fresh 0-145s timeline.",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 1,
+     "law": 0,
+     "track": "BgmCmd_Track36",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2779 (func_800E3EF4, case 1)"
+    }
+   ]
   },
   "AMUSE2B": {
    "dms": "AMUSE2B.DMS",
@@ -563,7 +571,15 @@
     }
    ],
    "notes": "Radio forced OFF at state 0 (:168). Exit SD_Call(23) fade (:459) + SD_Call(19) XA stop.",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 1,
+     "law": 0,
+     "track": "BgmCmd_Track9",
+     "cite": "src/maps/map0_s01/map0_s01_events.c:185 (MapEvent_CafeCutscene, case 1)"
+    }
+   ]
   },
   "CAFE2": {
    "dms": "CAFE2.DMS",
@@ -713,7 +729,15 @@
     }
    ],
    "notes": "Radio loops stop on bird death (:921-922). The 0-25s segment has no DMS-gated SFX (the bird's flaps are AI-driven).",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 1,
+     "law": 0,
+     "track": "BgmCmd_Track30",
+     "cite": "src/maps/map0_s01/map0_s01_events.c:607 (MapEvent_AirScreamerIntroCutscene, case 1)"
+    }
+   ]
   },
   "CHRC": {
    "dms": "CHRC.DMS",
@@ -1163,7 +1187,22 @@
     }
    ],
    "notes": "The ENDAA timeline 0-154 + 155-224 + 225-340 (the ENDAB stretch interleaves at steps 17-30 with its own 0-121 timeline).",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 0,
+     "law": 0,
+     "track": "BgmCmd_Track35",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7276 (func_800E787C, case 0)"
+    }
+   ],
+   "rumbles": [
+    {
+     "lo": 1,
+     "hi": 13,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7270 (func_800E787C, pre-switch)"
+    }
+   ]
   },
   "ENDAB": {
    "dms": "ENDAB.DMS",
@@ -1240,7 +1279,14 @@
    ],
    "events": [],
    "notes": "ENDAB plays 0-60 + 61-121; the steps 17-19 are load-only.",
-   "citations": []
+   "citations": [],
+   "rumbles": [
+    {
+     "lo": 1,
+     "hi": 13,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7270 (func_800E787C, pre-switch)"
+    }
+   ]
   },
   "ENDBA": {
    "dms": "ENDBA.DMS",
@@ -1297,7 +1343,22 @@
    ],
    "events": [],
    "notes": "ENDBA plays 0-160 + 161-291; no messages/XA. Defensive Sd_SfxStop 1688/1689/1690 at the default end (:7811-7813).",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 0,
+     "law": 0,
+     "track": "BgmCmd_Track35",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7683 (func_800E86BC, case 0)"
+    }
+   ],
+   "rumbles": [
+    {
+     "lo": 1,
+     "hi": 5,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7677 (func_800E86BC, pre-switch)"
+    }
+   ]
   },
   "ENDBB": {
    "dms": "ENDBB.DMS",
@@ -1329,7 +1390,14 @@
    "bed": [],
    "events": [],
    "notes": "ENDBB plays 0-60; no direct audio commands.",
-   "citations": []
+   "citations": [],
+   "rumbles": [
+    {
+     "lo": 1,
+     "hi": 5,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7677 (func_800E86BC, pre-switch)"
+    }
+   ]
   },
   "ENDC": {
    "dms": "ENDC.DMS",
@@ -1402,7 +1470,7 @@
      "sfxId": null
     }
    ],
-   "notes": "ENDC plays 0-400.",
+   "notes": "ENDC plays 0-400. W135-A6 census: the post-credits Next-Fear row \u2014 Bgm_CrossfadeToTrack(BgmCmd_Track5) at func_800E9C28 case 1 (map7_s03_3.c:8368) \u2014 is a MAP EVENT driver (MAP_EVENTS[6], requiredFlag EventFlag_589, map_events.c:56-63), not a DMS cutscene: no driver entry, not walkable, data-only in the port.",
    "citations": []
   },
   "GARAGE1": {
@@ -1515,7 +1583,15 @@
     }
    ],
    "notes": "Ambience idx 30 (task 200?) continues.",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 10,
+     "law": 0,
+     "track": "BgmCmd_Track34",
+     "cite": "src/maps/map5_s03/map5_s03_2.c:399 (func_800D1AF8, case 10)"
+    }
+   ]
   },
   "HALLWAY": {
    "dms": "HALLWAY.DMS",
@@ -2277,7 +2353,17 @@
     }
    ],
    "notes": "The LAST12 timeline 0-341 (the Dahlia argument), then the boss DMS loads.",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 6,
+     "law": 0,
+     "track": "BgmCmd_Track40",
+     "machine": "func_800E3390",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5365 (func_800E3390, case 6)",
+     "note": "the OUTER D_800F4805 machine's own row (the vial path's boss hand-off \u2014 the headless no-vial default never fires it ; the ripper carries the payload for a future vial-walk)"
+    }
+   ]
   },
   "LAST3": {
    "dms": "LAST3.DMS",
@@ -2358,7 +2444,21 @@
     }
    ],
    "notes": "The LAST3 timeline 0-730 (func_800E514C; the old 0-630 note measured the pre-re-attribution chain).",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 1,
+     "law": 0,
+     "track": "BgmCmd_Track29",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6148 (func_800E514C, case 1)"
+    },
+    {
+     "step": 21,
+     "law": 1,
+     "track": "BgmCmd_Track40",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6262 (func_800E514C, case 21)"
+    }
+   ]
   },
   "LAST4": {
    "dms": "LAST4.DMS",
@@ -2477,7 +2577,14 @@
     }
    ],
    "notes": "The LAST4 timeline 0-1122.",
-   "citations": []
+   "citations": [],
+   "rumbles": [
+    {
+     "lo": 12,
+     "hi": -2,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6609 (func_800E62CC, pre-switch)"
+    }
+   ]
   },
   "LAST5": {
    "dms": "LAST5.DMS",
@@ -2538,7 +2645,14 @@
     }
    ],
    "notes": "The LAST5 timeline 0-68 + 69-341.",
-   "citations": []
+   "citations": [],
+   "rumbles": [
+    {
+     "lo": 6,
+     "hi": 9,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7089 (func_800E7380, pre-switch)"
+    }
+   ]
   },
   "LOCKER": {
    "dms": "LOCKER.DMS",
@@ -2790,7 +2904,21 @@
     }
    ],
    "notes": "Ambience idx 37 (task 201, MAP701.VAB) continues. Exit (default case): SD_Call(19) = Sd_XaAudioStopTaskAdd (sd_call.c:194-216, case 19 \u2014 the XA stop command) at map7_s01_2.c:383.",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 1,
+     "law": 0,
+     "track": "BgmCmd_Track4",
+     "cite": "src/maps/map7_s01/map7_s01_2.c:261 (func_800D725C, case 1)"
+    },
+    {
+     "step": 1,
+     "law": 0,
+     "track": "BgmCmd_Track4",
+     "cite": "src/maps/map7_s02/map7_s02_2.c:397 (func_800DA248, case 1)"
+    }
+   ]
   },
   "NURSE1@MAP7_S02": {
    "dms": "NURSE1.DMS",
@@ -2850,6 +2978,20 @@
    ],
    "notes": "Ambience 38 continues. Exit (default case): SD_Call(19) = Sd_XaAudioStopTaskAdd (sd_call.c:194-216, case 19 \u2014 the XA stop command) at map7_s02_2.c:517.",
    "citations": [],
+   "crossfades": [
+    {
+     "step": 1,
+     "law": 0,
+     "track": "BgmCmd_Track4",
+     "cite": "src/maps/map7_s01/map7_s01_2.c:261 (func_800D725C, case 1)"
+    },
+    {
+     "step": 1,
+     "law": 0,
+     "track": "BgmCmd_Track4",
+     "cite": "src/maps/map7_s02/map7_s02_2.c:397 (func_800DA248, case 1)"
+    }
+   ],
    "roomsNote": "the ERFBFC binding was the map7_s01 room (room_env_table.json: ERFBFC.overlay = MAP7_S01) leaking through the per-BASE rooms map \u2014 cleared: the trigger is a Tick event (map7_s02/map_events.c:1165-1171, event [123]: requiredFlag 481 -> func_800DA248) with no room row of its own; the flag-481 door (map7_s02/map_events.c:650-660, LoadRoom 92) resolves to the shared room file ERFBFC.IPD (file_table.USA.inc:321), which room_env_table.json binds to MAP7_S01 \u2014 no map7_s02-exclusive room binding is claimed"
   },
   "NURSE2@MAP7_S01": {
