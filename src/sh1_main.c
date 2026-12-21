@@ -190,6 +190,7 @@ static void user_light_aim(LiveApp *A, int axis, float d) {
 #ifndef _WIN32
 #include <dirent.h>   /* W95-P4b: the .DMS enumeration (opendir/readdir)   */
 #endif
+#include "sh1_anm.h"  /* W134-A3: the ANM runtime's public API (the alias/finale-swap surface — the boot's --anm-swap/--anm-restore debug twins call it; the sh1_dms.c driver wires the same face) */
 
 /* ==================================================================== */
 /* W95-P4b — THE CUTSCENE MODE (the user-facing surface)                   */
@@ -2911,6 +2912,26 @@ int main(int argc, char **argv) {
     float anmRotX = 0, anmRotY = 0, anmRotZ = 0;          /* --chara-rot   */
     const char *anmDumpPath = NULL;                     /* --anm-dump F   */
     const char *charaVertDumpPath = NULL;               /* --chara-vert-dump F (W97) */
+    /* W134-A3: the finale's runtime animFileIdx swap — the
+     * func_800E94C0 debug twin (--anm-swap CHARA:STEM, up to 4 rows —
+     * the engine's own four: EndingCybil:SBL_LAST,
+     * BloodyIncubator:BAR_LAST, EndingKaufmann:KAU_LAST,
+     * Incubator:MAR_LAST) + the func_800E94F4 restore twin
+     * (--anm-restore, applied after the swaps). Calls ONLY the public
+     * src/sh1_anm.h API — the same face the sh1_dms.c driver wires. */
+    char anmSwapRows[4][72]; int anmSwapCount = 0;      /* --anm-swap C:S */
+    int anmRestore = 0;                                 /* --anm-restore   */
+    /* W134-A3: the SetState twin (--anm-setstate CHARA:STATUS — the
+     * Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &NPC, state)
+     * face, events_util.c:97-113, the NPC branch ->
+     * Chara_AnimStateSet -> the controller's
+     * Model_AnimStatusKeyframeSet write; the packed status form is the
+     * port's own k_dmsNpcSetStateFiles idiom) + the Chara_Load twin
+     * (--anm-rebind FROM:TO — the spawn.c:13-20 load law's re-bind:
+     * the engine's finale Chara_Load(Chara_EndingCybil) form). The
+     * fc48 TIME SEED proof rides the SetState twin (RC-5). */
+    char anmSetStateRows[8][72]; int anmSetStateCount = 0; /* C:STATUS */
+    char anmRebindRows[8][72];  int anmRebindCount = 0;    /* F:T       */
     (void)anmCharaAnmSet;
 
     for (int i = 1; i < argc; i++) {
@@ -4230,6 +4251,93 @@ int main(int argc, char **argv) {
              * numeric-vs-independent-decoder proof's engine side */
             anmDumpPath = argv[++i];
         }
+        else if (!strcmp(a, "--anm-swap") && i + 1 < argc) {
+            /* W134-A3: the finale's runtime animFileIdx swap — the
+             * func_800E94C0 debug twin (map7_s03_3.c:8106-8117):
+             * CHARA:STEM rewrites that chara row's resolved anim set to
+             * the named alias set (SBL_LAST for EndingCybil, BAR_LAST for
+             * BloodyIncubator, KAU_LAST for EndingKaufmann, MAR_LAST for
+             * Incubator). Applied at the chara boot (after the adds, the
+             * first tick) — the same public API the sh1_dms.c driver
+             * wires at the finale's Chara_Load steps. */
+            const char *arg = argv[++i];
+            const char *colon = strchr(arg, ':');
+            if (!colon || colon == arg || !colon[1] ||
+                strlen(arg) >= sizeof(anmSwapRows[0])) {
+                fprintf(stderr, "bad --anm-swap %s (need CHARA:STEM, e.g. "
+                        "EndingCybil:SBL_LAST)\n", arg);
+                return 1;
+            }
+            if (anmSwapCount >= 4) {
+                fprintf(stderr, "too many --anm-swap rows (max 4 — the "
+                        "engine's own func_800E94C0 rewrite count)\n");
+                return 1;
+            }
+            snprintf(anmSwapRows[anmSwapCount++],
+                     sizeof(anmSwapRows[0]), "%s", arg);
+        }
+        else if (!strcmp(a, "--anm-restore")) {
+            /* W134-A3: the func_800E94F4 twin (map7_s03_3.c:8122-8140) —
+             * every swapped row returns to its static animFileIdx file;
+             * applied after the --anm-swap rows (a boot can prove the
+             * swap redirect AND the return in one run) */
+            anmRestore = 1;
+        }
+        else if (!strcmp(a, "--anm-setstate") && i + 1 < argc) {
+            /* W134-A3: the SetState debug twin — the NPC branch of
+             * Event_CharaAnimCmdExecute (events_util.c:97-113):
+             * CHARA:STATUS drives sh1_anm_npc_set_status (the
+             * name-keyed write: the primary row OR an alias row —
+             * EndingCybil/EndingDahlia/EndingKaufmann/Incubator). The
+             * write seeds anim.time = Q12(row kfStart) wherever the
+             * row resolves a start kf (Model_AnimStatusKeyframeSet,
+             * model.h:129-136 — the fc48 law). */
+            const char *arg = argv[++i];
+            const char *colon = strchr(arg, ':');
+            int st = -1;
+            if (!colon || colon == arg || !colon[1] ||
+                !cli_int(colon + 1, &st) || st < 0 ||
+                strlen(arg) >= sizeof(anmSetStateRows[0])) {
+                fprintf(stderr, "bad --anm-setstate %s (need "
+                        "CHARA:STATUS, e.g. EndingCybil:5)\n", arg);
+                return 1;
+            }
+            if (anmSetStateCount >= (int)(sizeof(anmSetStateRows) /
+                                         sizeof(anmSetStateRows[0]))) {
+                fprintf(stderr, "too many --anm-setstate rows (max %d)\n",
+                        (int)(sizeof(anmSetStateRows) /
+                              sizeof(anmSetStateRows[0])));
+                return 1;
+            }
+            snprintf(anmSetStateRows[anmSetStateCount++],
+                     sizeof(anmSetStateRows[0]), "%s", arg);
+        }
+        else if (!strcmp(a, "--anm-rebind") && i + 1 < argc) {
+            /* W134-A3: the Chara_Load debug twin (spawn.c:13-20's
+             * Fs_CharaAnimDataAlloc read through the row's CURRENT
+             * animFileIdx cell — the engine's finale
+             * Chara_Load(0, Chara_EndingCybil, ...) form,
+             * map7_s03_3.c:8052-8067): FROM:TO re-points a live
+             * instance's identity row (an Ending* row shares the
+             * host's ILM — chara_file_infos.c:34/:35). */
+            const char *arg = argv[++i];
+            const char *colon = strchr(arg, ':');
+            if (!colon || colon == arg || !colon[1] ||
+                strlen(arg) >= sizeof(anmRebindRows[0])) {
+                fprintf(stderr, "bad --anm-rebind %s (need FROM:TO, e.g. "
+                        "Cybil:EndingCybil)\n", arg);
+                return 1;
+            }
+            if (anmRebindCount >= (int)(sizeof(anmRebindRows) /
+                                        sizeof(anmRebindRows[0]))) {
+                fprintf(stderr, "too many --anm-rebind rows (max %d)\n",
+                        (int)(sizeof(anmRebindRows) /
+                              sizeof(anmRebindRows[0])));
+                return 1;
+            }
+            snprintf(anmRebindRows[anmRebindCount++],
+                     sizeof(anmRebindRows[0]), "%s", arg);
+        }
         else if (!strcmp(a, "--chara-vert-dump") && i + 1 < argc) {
             /* W97: the post-skin WORLD vertex audit CSV - one row per
              * (tick x chara x vertex), the skin write's own output */
@@ -4527,6 +4635,22 @@ int main(int argc, char **argv) {
                    "  --chara-rot RX,RY,RZ  the actor rotation override (deg)\n"
                    "  --anm-dump F     the bone-matrix audit CSV (one row per tick x chara x\n"
                    "                   bone: the LOCAL Anim_BonesUpdate products, Q8 t Q12 m)\n"
+                   "  --anm-swap C:S   W134-A3: the finale's runtime animFileIdx swap (the\n"
+                   "                   func_800E94C0 debug twin, map7_s03_3.c:8106-8117) —\n"
+                   "                   rewrite the CHARA row's resolved anim set to the\n"
+                   "                   named alias set STEM (EndingCybil:SBL_LAST,\n"
+                   "                   BloodyIncubator:BAR_LAST, EndingKaufmann:KAU_LAST,\n"
+                   "                   Incubator:MAR_LAST; up to 4 rows)\n"
+                   "  --anm-restore    the func_800E94F4 twin (:8122-8140) — every swapped\n"
+                   "                   row returns to its static animFileIdx file\n"
+                   "  --anm-rebind F:T W134-A3: the Chara_Load twin (spawn.c:13-20 — the\n"
+                   "                   Fs_CharaAnimDataAlloc read through the row's CURRENT cell,\n"
+                   "                   the finale's Chara_Load(Chara_EndingCybil) form) — re-point\n"
+                   "                   a live instance's identity row FROM:TO (Cybil:EndingCybil)\n"
+                   "  --anm-setstate C:S\n"
+                   "                   W134-A3: the SetState twin (events_util.c:97-113 NPC branch)\n"
+                   "                   — CHARA:PACKEDSTATUS writes through the row's own\n"
+                   "                   anim-info table + the fc48 time seed (model.h:129-136)\n"
                    "  --cutscene-rate R  the event-step rate (playback frames / s; the\n"
                    "                   real drivers' 10x/8x/5x/4x on their steps —\n"
                    "                   map0_s00_2.c:142+; default 1.0)\n"
@@ -5306,6 +5430,61 @@ int main(int argc, char **argv) {
             sh1_anm_dump_open(anmDumpPath);
         if (charaVertDumpPath)
             sh1_anm_vert_dump_open(charaVertDumpPath);
+        /* W134-A3: the finale's runtime animFileIdx swap/restore — the
+         * func_800E94C0/94F4 debug twins, applied HERE (the instances are
+         * live, before the first tick) through the public src/sh1_anm.h
+         * API — the same surface the sh1_dms.c driver wires at the
+         * finale's Chara_Load steps (map7_s03_3.c:8052-8067's
+         * swap -> Fs_CharaAnimDataAlloc -> restore window; the engine's
+         * four rows: EndingCybil->SBL_LAST, BloodyIncubator->BAR_LAST,
+         * EndingKaufmann->KAU_LAST, Incubator->MAR_LAST). A reject is
+         * the runtime's own loud print (the driver's row not staged / the
+         * alias set not embedded in the GLB) — never fatal. */
+        for (int k = 0; k < anmSwapCount; k++) {
+            char row[72];
+            memcpy(row, anmSwapRows[k], sizeof(row));   /* the parse-time
+                                                         * validation guarantees the ':' */
+            char *colon = strchr(row, ':');
+            if (!colon) continue;
+            *colon = 0;
+            (void)sh1_anm_chara_anim_file_swap(row, colon + 1);
+        }
+        if (anmRestore)
+            sh1_anm_chara_anim_file_restore();
+        /* W134-A3: the Chara_Load debug twins (spawn.c:13-20's
+         * Fs_CharaAnimDataAlloc read through the row's CURRENT cell) —
+         * applied AFTER the swaps so a load inside the 94C0 window
+         * bakes the swapped set exactly like the engine's
+         * func_800E9260 case-4/5 flow (map7_s03_3.c:8052-8067), and
+         * AFTER the restore so the port's synchronous restore (which
+         * re-points the live instances) does not undo the load. The
+         * same public API the sh1_dms.c driver wires at its
+         * Chara_Load steps; the engine's own form re-binds the DMS
+         * slot's spawned chara (sh1_dms.c:2496's twin). */
+        for (int k = 0; k < anmRebindCount; k++) {
+            char row[72];
+            memcpy(row, anmRebindRows[k], sizeof(row));
+            char *colon = strchr(row, ':');
+            if (!colon) continue;
+            *colon = 0;
+            (void)sh1_anm_npc_rebind(row, colon + 1);
+        }
+        /* W134-A3: the SetState debug twins (the NPC branch of
+         * Event_CharaAnimCmdExecute, events_util.c:97-113) — the
+         * driver's own command, applied AFTER the loads so the write
+         * resolves the row's own anim-info table and seeds
+         * anim.time = Q12(row kfStart) on the CURRENT set (the fc48
+         * law, model.h:129-136 — the RC-5 proof). The sh1_dms.c
+         * driver's k_dmsNpcSetStateRows fire the same write at the
+         * cutscene timer. */
+        for (int k = 0; k < anmSetStateCount; k++) {
+            char row[72];
+            memcpy(row, anmSetStateRows[k], sizeof(row));
+            char *colon = strchr(row, ':');
+            if (!colon) continue;
+            *colon = 0;
+            sh1_anm_npc_set_status(row, atoi(colon + 1));
+        }
         /* W110 (the owner's embed law): every staged chara GLB's XA
          * VOICELINES register with the audio program — the WAV payload
          * rides in the chara's own GLB extras (the owner: "embed them
