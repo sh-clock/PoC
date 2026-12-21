@@ -11452,7 +11452,11 @@ function sh1xBgmFromExtras(aud) {
    * ripper computed the marker times with the full tempo timeline)   */
   const durT = haveLoop ? loopEndT : (evs.length ? lastT + 1e-6 : 0);
   const startT = haveLoop ? loopStartT : 0;
-  let wrapIdx = evs.findIndex(e => e.time >= startT);
+  /* the loop body starts STRICTLY after the start marker's tick: the
+   * marker's own tick plays once (the engine saves the return point at
+   * the END of that tick, smf_mid.c:937-945); the old `>=` replayed it
+   * every wrap (the C twin's W134-B fix). */
+  let wrapIdx = evs.findIndex(e => e.time > startT);
   if (wrapIdx < 0) wrapIdx = 0;
   /* W99-G1: the per-song VAG payload table (bgm.vags[]) — each
    * referenced VAG emitted ONCE (the ripper's dedupe); resolve the
