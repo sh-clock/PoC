@@ -43,6 +43,20 @@ def _read(path):
         return fh.read()
 
 
+def parse_driver_semantics(here):
+    """W135-A6: the extractor's decomp-live census (tools/driver_
+    semantics.json — gen_driver_semantics.py) — the per-driver crossfade /
+    newSong / rumble rows ride the SAME single source of truth the walk's
+    compiled tables read. Keyed by the DMS base (the cutscene's own key
+    in this table)."""
+    p = os.path.join(here, "driver_semantics.json")
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            return json.load(f).get("drivers", {})
+    except (OSError, ValueError):
+        return {}
+
+
 def parse_vab_info_table(decomp):
     """g_Vab_InfoTable[420] (sd_dat.c:815) — live parse, the same law
     gen_audio_table.py uses ({audioVabIdx, pad, TYPE_AND_PROG_SFX(type,
@@ -90,6 +104,7 @@ def main():
     ev = json.load(open(args.evidence))
     atable = json.load(open(args.audio_table))
     vab_info = parse_vab_info_table(args.decomp)
+    drvsem = parse_driver_semantics(HERE)   # W135-A6: the crossfade census
     overlays = atable["overlays"]
     layer_states = {}
     if os.path.exists(args.layer_states):
@@ -327,8 +342,73 @@ def main():
             "notes": notes,
             "citations": rec.get("cites", []),
         }
+        # W135-A6: THE CROSSFADE LAW ROWS (the ending family's Bgm_*
+        # driver calls — the extractor census, single-sourced from
+        # driver_semantics.json). The rows carry the verbatim cites; the
+        # ripper (ipd2gltf's _cutscene_audio) resolves each TARGET
+        # track's payload (the _room_bgm machinery) for the rows whose
+        # target differs from the cutscene's own start track. The rumble
+        # rows (the pad vibration) are NOT audio — they ride the walk's
+        # compiled tables (gen_cutscene_drivers.py); kept here as the
+        # census record for the table's own gate.
+        dr = drvsem.get(base)
+        if dr:
+            xf = []
+            for c in (dr.get("crossfades") or []):
+                xf.append({"step": c.get("step", 0), "law": 0,
+                           "track": c.get("bgm", ""),
+                           "cite": c.get("cite", "")})
+            for c in (dr.get("newSongs") or []):
+                xf.append({"step": c.get("step", 0), "law": 1,
+                           "track": c.get("bgm", ""),
+                           "cite": c.get("cite", "")})
+            if xf:
+                out["cutscenes"][name]["crossfades"] = xf
+            rb = [{"lo": c.get("lo", -2), "hi": c.get("hi", -2),
+                   "cite": c.get("cite", "")}
+                  for c in (dr.get("rumbles") or [])]
+            if rb:
+                out["cutscenes"][name]["rumbles"] = rb
+            # the CHAIN's own crossfade (the master's machine-state row —
+            # func_800E3390's case-6 Track40, map7_s03_3.c:5365): rides
+            # the LAST12 entry (the chain-boot cutscene whose armed
+            # program covers the hand-off window). Data-only in the
+            # headless replay (the no-vial default never reaches the
+            # master's case 6); the vial path's next segment arms its own
+            # post-crossfade track.
+            ch = dr.get("chain") or {}
+            if base == "LAST12" and ch.get("crossfades"):
+                out["cutscenes"][name]["crossfades"] = (
+                    (out["cutscenes"][name].get("crossfades") or []) +
+                    [{"step": c.get("step", 0), "law": 0,
+                      "track": c.get("bgm", ""),
+                      "machine": c.get("machine", ""),
+                      "cite": c.get("cite", ""),
+                      "note": ("the OUTER D_800F4805 machine's own row "
+                               "(the vial path's boss hand-off — the "
+                               "headless no-vial default never fires it "
+                               "; the ripper carries the payload for a "
+                               "future vial-walk)")}
+                     for c in ch["crossfades"]])
         if rooms_note:
             out["cutscenes"][name]["roomsNote"] = rooms_note
+    # W135-A6: the ending family's honest census note — the post-credits
+    # Next-Fear row (func_800E9C28's Bgm_CrossfadeToTrack(BgmCmd_Track5)
+    # at case 1, map7_s03_3.c:8368) is a MAP EVENT driver (MAP_EVENTS[6],
+    # requiredFlag EventFlag_589 — map7_s03/map_events.c:56-63), NOT a
+    # DMS cutscene: no room_cutscene_table row, no driver entry, no
+    # walkable surface. The row is recorded here (the table's own
+    # census) and stays data-only in the port.
+    if "ENDC" in out["cutscenes"]:
+        nc = (out["cutscenes"]["ENDC"].get("notes") or "")
+        add = (" W135-A6 census: the post-credits Next-Fear row — "
+               "Bgm_CrossfadeToTrack(BgmCmd_Track5) at func_800E9C28 "
+               "case 1 (map7_s03_3.c:8368) — is a MAP EVENT driver "
+               "(MAP_EVENTS[6], requiredFlag EventFlag_589, map_events"
+               ".c:56-63), not a DMS cutscene: no driver entry, not "
+               "walkable, data-only in the port.")
+        if "W135-A6 census" not in (nc or ""):
+            out["cutscenes"]["ENDC"]["notes"] = (nc + add).strip()
     # rooms coverage: every authored room must appear exactly once
     have = {}
     for name, rec in out["cutscenes"].items():
@@ -345,10 +425,13 @@ def main():
         sys.exit(1)
     json.dump(out, open(args.out, "w"), indent=1, sort_keys=False)
     n_bed = sum(len(c["bed"]) for c in out["cutscenes"].values())
+    n_xf = sum(len(c.get("crossfades", [])) for c in out["cutscenes"].values())
+    n_rb = sum(len(c.get("rumbles", [])) for c in out["cutscenes"].values())
     print(f"wrote {args.out}: {len(out['cutscenes'])} cutscenes, "
           f"{n_bed} playable bed rows, "
           f"{sum(len(c['events']) for c in out['cutscenes'].values())} "
-          f"data-only event rows, {len(have)} authored rooms")
+          f"data-only event rows, {len(have)} authored rooms; "
+          f"W135-A6: {n_xf} crossfade law rows, {n_rb} rumble rows")
 
 
 if __name__ == "__main__":

@@ -4019,6 +4019,44 @@ def _cutscene_audio(room_name, resolver, report):
         }
         if cs_bgm is not None:
             out[name]["bgm"] = cs_bgm
+        # W135-A6: THE CROSSFADE LAW ROWS (the ending family's Bgm_*
+        # driver calls, tools/cutscene_audio_table.json's per-cutscene
+        # crossfades[] — the extractor's decomp-live census). A row whose
+        # target DIFFERS from the cutscene's own start track resolves its
+        # payload through the SAME _room_bgm KDT machinery (the full
+        # timed event stream + vags of the TARGET track — the runtime's
+        # pending-slot stash at the cutscene arm, sh1_bgm's pending
+        # parse); a row whose target IS the start track is the engine's
+        # own already-active no-op branch (bgm_utils.c:34-38) and rides
+        # data-only. The rumble rows (the pad vibration) are not audio —
+        # they ride the walk's compiled tables (gen_cutscene_drivers).
+        xf_rows = [dict(x) for x in (rec.get("crossfades") or [])]
+        for xr in xf_rows:
+            xtr = xr.get("track")
+            if (not xtr or str(xtr).startswith("BgmCmd_Update")
+                    or xtr == track):
+                continue      # the already-active branch: no payload
+            xbgm = _room_bgm(room_name, resolver, report, cutscene={
+                "bgmEvent": bgmf.get("bgmEvent") or "Map_RoomBgmInit",
+                "bgmCmd": xtr,
+                "overlay": rec.get("overlay"),
+                "layerFlags": bgmf.get("layerFlags"),
+                "fadeSpeed": bgmf.get("fadeSpeed"),
+                "layerKnown": bgmf.get("layerKnown", True),
+                "provenance": (
+                    f"{rec.get('dms')}: the crossfade/new-song target "
+                    f"({xtr}, step {xr.get('step')}) — "
+                    f"{xr.get('cite')}"),
+            })
+            if xbgm is not None:
+                xr["bgm"] = xbgm
+            else:
+                report.setdefault("problems", []).append(
+                    f"{room_name}: cutscene {name}: the crossfade target "
+                    f"{xtr} (step {xr.get('step')}) did not resolve — the "
+                    f"row rides data-only (the runtime's trace-only fire)")
+        if xf_rows:
+            out[name]["crossfades"] = xf_rows
     return out or None
 
 

@@ -807,6 +807,16 @@ typedef struct { int step; int fnGroup; int fadeOut; double timestepF;
 /* the W127/F3 flat step lists — a per-row {step, fnGroup} (the legacy
  * embeds' bare ints ride as fnGroup 0) */
 typedef struct { int step; int fnGroup; int gated; } Sh1DmsSemStepRow;
+/* W135-A6: THE BGM CROSSFADE/NEW-SONG ROW — Bgm_CrossfadeToTrack
+ * (bgm_utils.c:24-65, law 0) / Bgm_NewSongPlay (bgm_utils.c:14-22,
+ * law 1) with the target track; the walk's pacing gate reads the same
+ * rows (step + fnGroup), sem_enter_step fires the law. */
+typedef struct { int step; int fnGroup; int law;
+                 char track[16]; } Sh1DmsSemCross;
+/* W135-A6: THE PAD-VIBRATION ROW — Vibration_Rumble() under its
+ * pre-switch step-window guard (the four ending sites); the port has
+ * no pad, the row fires ONCE as the traced presentation event. */
+typedef struct { int fnGroup; int lo; int hi; int fired; } Sh1DmsSemRumble;
 /* W127: THE STATE-STEP JUMP LAW — SysWork_StateStepSet(0, N) (game.h:
  * 474-503) re-points sysStateSteps[0] at N DIRECTLY: the driver case
  * graphs are NOT linear step+1 progressions. The walk loads ONLY the
@@ -941,11 +951,12 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemTimerSet semTimerSets[SH1_DMS_SEM_TIMERS];
     Sh1DmsSemStepRow semStepInc[SH1_DMS_SEM_STEPS];
     Sh1DmsSemStepRow semStepReset[SH1_DMS_SEM_STEPS];
-    Sh1DmsSemStepRow semCross[SH1_DMS_SEM_STEPS];
+    Sh1DmsSemCross   semCross[SH1_DMS_SEM_STEPS];
+    Sh1DmsSemRumble  semRumble[SH1_DMS_SEM_STEPS];
     int             semMaxStep[SH1_DMS_SEM_FNS];
     int             semMsgsN, semStatesN, semSpawnsN, semWaitsN;
     int             semSfxN, semTimersN, semFadesN;
-    int             semStepIncN, semStepResetN, semCrossN;
+    int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
     int             semJumpsN, semAGatesN;
     int             semDmsReadsN, semClearsN, semAwaitsN, semTimerSetsN;
     /* W127/F3: the fn groups + the walk's current group + the per-group
@@ -1337,6 +1348,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semWaitsN = p->semSfxN = p->semTimersN = 0;
                 p->semFadesN = p->semStepIncN = p->semStepResetN = 0;
                 p->semCrossN = 0;
+                p->semRumbleN = 0;
                 p->semJumpsN = 0;
                 p->semAGatesN = 0;
                 p->semDmsReadsN = p->semClearsN = 0;
@@ -1622,9 +1634,33 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         if (p->semCross[e].fnGroup == fg &&
                             p->semCross[e].step == v) dup = 1;
                     if (!dup && p->semCrossN < SH1_DMS_SEM_STEPS) {
-                        p->semCross[p->semCrossN].step = v;
-                        p->semCross[p->semCrossN].fnGroup = fg;
+                        /* W135-A6: the embed's crossfade rows carry the
+                         * target track + the law class (the pre-W135
+                         * embeds carry only step/fnGroup — the pacing
+                         * gate; the law stays 0/blank = the trace-only
+                         * fire, the W134-era form) */
+                        Sh1DmsSemCross *r = &p->semCross[p->semCrossN];
+                        r->step = v;
+                        r->fnGroup = fg;
+                        r->law = jint(ev, "law", 0);
+                        snprintf(r->track, sizeof(r->track), "%s",
+                                 jstr(ev, "track", ""));
                         p->semCrossN++;
+                    }
+                }
+                /* W135-A6: the pad-vibration rows — the pre-switch
+                 * Vibration_Rumble() step windows (the embed's rumbles
+                 * list; fires once as the traced presentation event) */
+                const JValue *rbJ = jarr(drv, "rumbles");
+                for (int i = 0; i < jcount(rbJ); i++) {
+                    const JValue *ev = jat(rbJ, i);
+                    if (!ev || ev->type != JV_OBJ) continue;
+                    if (p->semRumbleN < SH1_DMS_SEM_STEPS) {
+                        Sh1DmsSemRumble *r = &p->semRumble[p->semRumbleN++];
+                        r->fnGroup = jint(ev, "fnGroup", 0);
+                        r->lo = jint(ev, "lo", -2);
+                        r->hi = jint(ev, "hi", -2);
+                        r->fired = 0;
                     }
                 }
                 /* W127: THE JUMP LAW rows — ONLY the UNCONDITIONAL in-case
@@ -2013,6 +2049,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
     p->semStepIncN = p->semStepResetN = p->semCrossN = 0;
+    p->semRumbleN = 0;
     p->semJumpsN = p->semAGatesN = 0;
     p->semDmsReadsN = p->semClearsN = 0;
     p->semAwaitsN = p->semTimerSetsN = 0;
@@ -2119,8 +2156,17 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         r->step = d->stepReset[i].step; r->fnGroup = d->stepReset[i].fnGroup;
     }
     for (int i = 0; i < d->nCross && p->semCrossN < SH1_DMS_SEM_STEPS; i++) {
-        Sh1DmsSemStepRow *r = &p->semCross[p->semCrossN++];
+        Sh1DmsSemCross *r = &p->semCross[p->semCrossN++];
         r->step = d->cross[i].step; r->fnGroup = d->cross[i].fnGroup;
+        r->law = d->cross[i].law;
+        snprintf(r->track, sizeof(r->track), "%s", d->cross[i].track);
+    }
+    for (int i = 0; i < d->nRumble &&
+             p->semRumbleN < SH1_DMS_SEM_STEPS; i++) {
+        Sh1DmsSemRumble *r = &p->semRumble[p->semRumbleN++];
+        r->fnGroup = d->rumble[i].fnGroup;
+        r->lo = d->rumble[i].lo; r->hi = d->rumble[i].hi;
+        r->fired = 0;
     }
     for (int i = 0; i < d->nJumps && p->semJumpsN < SH1_DMS_SEM_JUMPS; i++) {
         Sh1DmsSemJump *j = &p->semJumps[p->semJumpsN++];
@@ -2868,6 +2914,9 @@ extern void sh1_audio_dialogue_xa_stop(void);
 /* W127: the streaming query — Sd_AudioStreamingCheck's PoC twin (the
  * engine's CD-XA drive state; the walk's audio-gate rows key on it) */
 extern int  sh1_audio_dialogue_xa_active(void);
+/* W135-A6: the BGM crossfade / new-song row fire (sh1_audio.c — the
+ * sh1_audio_sfx.h surface; the unity order resolves the extern) */
+extern void sh1_audio_bgm_track_switch(const char *track, int law);
 
 /* ==================================================================== */
 /* W122-A4: THE DRIVER-SEMANTICS WALK — the engine's switch replay.       */
@@ -2937,6 +2986,15 @@ static int sem_step_in(const Sh1DmsPlayer *p,
                        const Sh1DmsSemStepRow *list, int n, int v) {
     for (int i = 0; i < n; i++)
         if (list[i].fnGroup == p->semFnIdx && list[i].step == v) return 1;
+    return 0;
+}
+/* W135-A6: the crossfade rows' step match — the SAME (fnGroup, step)
+ * law over the cross row list (Sh1DmsSemCross carries the track/law
+ * fields the pacing gate does not read). */
+static int sem_cross_in(const Sh1DmsPlayer *p, int v) {
+    for (int i = 0; i < p->semCrossN; i++)
+        if (p->semCross[i].fnGroup == p->semFnIdx &&
+            p->semCross[i].step == v) return 1;
     return 0;
 }
 /* W127/F9: the audioCmd at the cursor — the engine's own READ-PAST law:
@@ -3341,6 +3399,55 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
          * the stop / last-sfx / stop-all rows: the SFX ids PLAY now,
          * the W123 one-authority suppression law intact) */
         sh1_audio_sd_call(s->sfxId);
+    }
+    /* W135-A6: THE BGM CROSSFADE / NEW-SONG rows — the ending family's
+     * Bgm_* driver calls fire at the step ENTRY (the engine's own case
+     * bodies: LAST3 case 1's Bgm_CrossfadeToTrack(Track29) :6148, case
+     * 21's Bgm_NewSongPlay(Track40) :6262, ENDAA/ENDBA case 0's
+     * Track35 :7276/:7683). The row routes through sh1_audio_bgm_track_
+     * switch — the engine's already-active branch, the pending payload
+     * (staged at the arm), the SD_Call(23) fade law, the immediate
+     * Sd_BgmSet; the walk's own 4-tick pacing gate below holds the step
+     * while the sub-machine runs its cases. */
+    for (int i = 0; i < p->semCrossN; i++) {
+        const Sh1DmsSemCross *c = &p->semCross[i];
+        if (c->fnGroup != fn || c->step != step) continue;
+        if (!c->track[0]) {
+            printf("[cutscene] step %d: the BGM crossfade row (the "
+                   "pacing gate's own form — no track id in this row's "
+                   "source)\n", step);
+            continue;
+        }
+        printf("[cutscene] step %d: %s(%s) — the BGM row fires\n", step,
+               c->law ? "Bgm_NewSongPlay" : "Bgm_CrossfadeToTrack",
+               c->track);
+        if (getenv("FOGPOC_CUTTRACE"))
+            fprintf(stderr, "[cuttrace] step %d: the BGM row fires "
+                    "(track %s, law %d)\n", step, c->track, c->law);
+        sh1_audio_bgm_track_switch(c->track, c->law);
+    }
+    /* W135-A6: THE PAD-VIBRATION row — Vibration_Rumble() under its
+     * pre-switch step-window guard (the four ending sites: func_800E62CC
+     * >= 12 :6608-6611, func_800E7380 6..9 :7087-7090, func_800E787C
+     * 1..13 :7268-7271, func_800E86BC 1..5 :7675-7677) =
+     * Vibration_PlayStrength(VibScriptIdx_Rumble, 0xA0), vibration.c:
+     * 252-256. The port has NO pad: the row fires ONCE at the window's
+     * entry as the traced presentation event (the motor law itself
+     * stays documented data-only — the honest form). */
+    for (int i = 0; i < p->semRumbleN; i++) {
+        Sh1DmsSemRumble *r = &p->semRumble[i];
+        if (r->fnGroup != fn || r->fired) continue;
+        if (step < r->lo) continue;
+        if (r->hi >= 0 && step > r->hi) continue;
+        r->fired = 1;
+        printf("[cutscene] step %d: Vibration_Rumble() — the pad-vibration "
+               "gate opens (the window %d..%d, vibration.c:252-256: "
+               "Vibration_PlayStrength(VibScriptIdx_Rumble, 0xA0)); the "
+               "port has no pad — the row fires as the traced event\n",
+               step, r->lo, r->hi);
+        if (getenv("FOGPOC_CUTTRACE"))
+            fprintf(stderr, "[cuttrace] step %d: the rumble row fires "
+                    "(window %d..%d)\n", step, r->lo, r->hi);
     }
     /* W134-W2b: THE LIGHTNING HOOKS — the A6 §4 storyboard's case
      * numbers (the map7_s03 fx family: func_800E1788(1/2/3) the birth
@@ -3948,7 +4055,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * ~3 SUB-STEP TICKS; the practical duration is ~4 ticks
          * (4/30 s) — W127/F8 replaces the old nominal 1.0 s hold
          * with the engine's own tick count). */
-        if (sem_step_in(p, p->semCross, p->semCrossN, step)) {
+        if (sem_cross_in(p, step)) {
             p->semCrossAcc += dt;
             if (p->semCrossAcc >= 4.0 / 30.0) {
                 p->semStep = step + 1;
@@ -3998,7 +4105,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semTimerSets[i].step == step) anyRow = 1;
             if (p->semAGatesN > 0 && sem_agate_at(p, step))
                 anyRow = 1;    /* W127: the audio gate owns the hold */
-            if (!anyRow && !sem_step_in(p, p->semCross, p->semCrossN, step)) {
+            if (!anyRow && !sem_cross_in(p, step)) {
                 p->semHoldAcc += dt;
                 if (p->semHoldAcc >= 1.0) {
                     p->semHoldAcc = 0.0;

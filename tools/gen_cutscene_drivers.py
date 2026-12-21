@@ -412,6 +412,10 @@ def emit_w2a(out, tab, files, anim):
                " double timestepF; int32_t timerGuardQ12; } Sh1SemCFade;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t gated; }"
                " Sh1SemCStepRow;")
+    out.append("typedef struct { int16_t step, fnGroup, law;"
+               " const char *track; } Sh1SemCCrossF;")
+    out.append("typedef struct { int16_t fnGroup, lo, hi; }"
+               " Sh1SemCRumble;")
     out.append("typedef struct { int16_t step, target, fnGroup; }"
                " Sh1SemCJump;")
     out.append("typedef struct { int16_t step, cls, fnGroup; }"
@@ -517,8 +521,20 @@ def emit_w2a(out, tab, files, anim):
         rows["stepReset"] = _dedupe(e.get("stepReset") or [],
                                     lambda r: _rowkey(r, ["fnGroup",
                                                           "step"]))
-        rows["cross"] = _dedupe(e.get("crossfades") or [],
-                                lambda r: _rowkey(r, ["fnGroup", "step"]))
+        rows["cross"] = (
+            [{"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+              "law": 0, "track": r.get("bgm", "")}
+             for r in _dedupe(e.get("crossfades") or [],
+                              lambda r: _rowkey(r, ["fnGroup", "step",
+                                                    "bgm"]))] +
+            [{"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+              "law": 1, "track": r.get("bgm", "")}
+             for r in _dedupe(e.get("newSongs") or [],
+                              lambda r: _rowkey(r, ["fnGroup", "step",
+                                                    "bgm"]))])
+        rows["rumble"] = _dedupe(e.get("rumbles") or [],
+                                 lambda r: _rowkey(r, ["fnGroup", "lo",
+                                                       "hi"]))
         rows["jumps"] = [r for r in _dedupe(e.get("stepSet") or [],
                                             lambda r: _rowkey(
                                                 r, ["fnGroup", "step",
@@ -708,10 +724,16 @@ def emit_w2a(out, tab, files, anim):
               [r for n in sem_rows for r in sem_rows[n]["stepReset"]],
               "{ %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0), 0))
-    emit_rows("Sh1SemCStepRow", "k_semCCross",
+    emit_rows("Sh1SemCCrossF", "k_semCCross",
               [r for n in sem_rows for r in sem_rows[n]["cross"]],
+              '{ %d, %d, %d, "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("law", 0), r.get("track", "")))
+    emit_rows("Sh1SemCRumble", "k_semCRumbles",
+              [r for n in sem_rows for r in sem_rows[n]["rumble"]],
               "{ %d, %d, %d }",
-              lambda r: (r.get("step", 0), r.get("fnGroup", 0), 0))
+              lambda r: (r.get("fnGroup", 0), r.get("lo", -2),
+                         r.get("hi", -2)))
     emit_rows("Sh1SemCJump", "k_semCJumps",
               [r for n in sem_rows for r in sem_rows[n]["jumps"]],
               "{ %d, %d, %d }",
@@ -929,7 +951,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCFade *fades; int nFades;")
     out.append("  const Sh1SemCStepRow *stepInc; int nStepInc;")
     out.append("  const Sh1SemCStepRow *stepReset; int nStepReset;")
-    out.append("  const Sh1SemCStepRow *cross; int nCross;")
+    out.append("  const Sh1SemCCrossF *cross; int nCross;")
+    out.append("  const Sh1SemCRumble *rumble; int nRumble;")
     out.append("  const Sh1SemCJump *jumps; int nJumps;")
     out.append("  const Sh1SemCAGate *agates; int nAGates;")
     out.append("  const Sh1SemCDmsRead *dmsReads; int nDmsReads;")
@@ -965,7 +988,8 @@ def emit_w2a(out, tab, files, anim):
     # were emitted in (sorted driver names)
     off = {}
     for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
-              "timers", "fades", "stepInc", "stepReset", "cross", "jumps",
+              "timers", "fades", "stepInc", "stepReset", "cross",
+              "rumble", "jumps",
               "agates", "dmsReads", "clears", "awaits", "timerSets",
               "dmsLoads", "machines", "dmsIndex"):
         off[k] = 0
@@ -987,7 +1011,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCWaits + %d, %d, k_semCSfx + %d, %d,'
                    ' k_semCTimers + %d, %d, k_semCFades + %d, %d,'
                    ' k_semCStepInc + %d, %d, k_semCStepReset + %d, %d,'
-                   ' k_semCCross + %d, %d, k_semCJumps + %d, %d,'
+                   ' k_semCCross + %d, %d, k_semCRumbles + %d, %d,'
+                   ' k_semCJumps + %d, %d,'
                    ' k_semCAGates + %d, %d, k_semCDmsReads + %d, %d,'
                    ' k_semCClears + %d, %d, k_semCAwaits + %d, %d,'
                    ' k_semCTimerSets + %d, %d, k_semCDmsLoads + %d, %d,'
@@ -1004,6 +1029,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "stepInc")], s.get("stepInc", 0),
                       off[(name, "stepReset")], s.get("stepReset", 0),
                       off[(name, "cross")], s.get("cross", 0),
+                      off[(name, "rumble")], s.get("rumble", 0),
                       off[(name, "jumps")], s.get("jumps", 0),
                       off[(name, "agates")], s.get("agates", 0),
                       off[(name, "dmsReads")], s.get("dmsReads", 0),
@@ -1013,7 +1039,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "dmsLoads")], s.get("dmsLoads", 0),
                       off[(name, "machines")], s.get("machines", 0),
                       off[(name, "dmsIndex")], s.get("dmsIndex", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 20 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 21 + " }")
     out.append("};")
     out.append("")
 
