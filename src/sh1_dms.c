@@ -851,8 +851,13 @@ typedef struct { int step; int fnGroup; int state; int form; char target[12]; } 
 /* W127/F11: THE DIRECT TIMER WRITE — g_Cutscene_Timer = Q12(x) (the
  * case body's own assignment, map7_s01_2.c:296 NURSE1 case 8's 21.0f):
  * applied verbatim at the step's entry, BEFORE any gate reads the
- * timer (the msgs under the step gate at the RIGHT value). */
-typedef struct { int step; int fnGroup; int32_t valueQ12; } Sh1DmsSemTimerSet;
+ * timer (the msgs under the step gate at the RIGHT value).
+ * W135-A4: `guard` = the A7 guard class (0 none; 1 savegame-TRUE;
+ * 2 the FALSE else; 3 the Sd_AudioStreamingCheck hold) — the guarded
+ * body's write fires under the same branch law the dmsLoads rows ride
+ * (AMUSE2 case 43's NO_VALUE + the AMUSE2B read sit in the SAME
+ * Sd_AudioStreamingCheck block, map6_s04_2.c:3012-3018). */
+typedef struct { int step; int fnGroup; int32_t valueQ12; int guard; } Sh1DmsSemTimerSet;
 
 
 typedef struct Sh1DmsPlayer {
@@ -980,6 +985,12 @@ typedef struct Sh1DmsPlayer {
     char                semSegDms[24];
     int                 semSeg;
     int                 semDmsOff;
+    /* W135-A4: the container-swap hand-off latch — the walk followed a
+     * dmsLoads row into its successor entry's rows (AMUSE2 -> AMUSE2B,
+     * the engine's ONE fn func_800E3EF4 walking 0-66 over the swapped
+     * FS_BUFFER_14); the latch is the belt against a self-referencing
+     * pair of compiled entries looping the terminal hand-off. */
+    int                 semSwapDone;
 } Sh1DmsPlayer;
 
 /* the singleton --cutscene player (sh1_main.c boots it; the LiveApp copies
@@ -1037,6 +1048,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semSegDms[0] = 0;
     p->semSeg = 0;
     p->semDmsOff = 0;
+    p->semSwapDone = 0;
     sh1_mapmsg_clear();
     p->rateQ12 = (int32_t)(rate * (double)(1 << DMS_Q12_SHIFT));
     if (p->rateQ12 < 1) p->rateQ12 = 1;    /* 0 would freeze the cutscene */
@@ -1727,6 +1739,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->step = step;
                     r->fnGroup = fg;
                     r->valueQ12 = v;
+                    r->guard = (int)jint(rv, "guard", 0);
                 }
                 /* the walk's step bound: the MAX step over EVERY row kind
                  * (the msgs alone stop at the last message — the trailing
@@ -1881,12 +1894,112 @@ static const Sh1SemCDriver *sem_cdrv(const Sh1DmsPlayer *p) {
 /* the compiled entry for a DMS base name (NULL = none — OPEN is the only
  * file the generator skips: its compiled FULL driver + the W99 sub-
  * machine own it) */
+static const Sh1SemCDriver *sh1_dms_semc_find(const char *base);
+static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
+                                      const Sh1SemCDriver *d);
 static const Sh1SemCDriver *sh1_dms_semc_find(const char *base) {
     if (!base || !base[0]) return NULL;
     for (int i = 0; k_semCDrivers[i].name; i++)
         if (!strcmp(k_semCDrivers[i].name, base))
             return &k_semCDrivers[i];
     return NULL;
+}
+
+/* W135-A4: the compiled entry's FIRST row step — the min step over the
+ * copied row kinds (the same kinds the walk's step-bound loop counts).
+ * The AMUSE2B split's own first row is its case-45 stepInc (the engine's
+ * ONE fn func_800E3EF4 walks 43 -> 44 -> 45 -> ... 66 across the swapped
+ * FS_BUFFER_14; the extractor split the schedule at the case-43 swap,
+ * room_cutscene_table.json's "TWO DMS IN ONE DRIVER" note). */
+static int sh1_dms_sem_min_step(const Sh1SemCDriver *d) {
+    int mn = SH1_DMS_SEM_STEPS;
+    #define SEM_MIN(arr, n) do { \
+        for (int i = 0; i < (n); i++) \
+            if (mn > (arr)[i].step) mn = (arr)[i].step; \
+    } while (0)
+    SEM_MIN(d->msgs, d->nMsgs);
+    SEM_MIN(d->states, d->nStates);
+    SEM_MIN(d->spawns, d->nSpawns);
+    SEM_MIN(d->waits, d->nWaits);
+    SEM_MIN(d->sfx, d->nSfx);
+    SEM_MIN(d->timers, d->nTimers);
+    SEM_MIN(d->fades, d->nFades);
+    SEM_MIN(d->stepInc, d->nStepInc);
+    SEM_MIN(d->agates, d->nAGates);
+    SEM_MIN(d->awaits, d->nAwaits);
+    SEM_MIN(d->timerSets, d->nTimerSets);
+    #undef SEM_MIN
+    if (mn == SH1_DMS_SEM_STEPS) mn = 0;
+    return mn;
+}
+
+/* W135-A4: THE CONTAINER-SWAP HAND-OFF (A1 §6 D-1) — the walk's terminal
+ * form for the ONE engine fn that plays TWO DMS files. The engine's
+ * func_800E3EF4 (map6_s04_2.c:2719) is ONE state machine over
+ * FS_BUFFER_14: case 0 queues AMUSE2.DMS (:2754), case 43 — inside the
+ * `if (Sd_AudioStreamingCheck() == AudioStreamingState_None)` block, after
+ * `g_Cutscene_Timer = NO_VALUE` (:3014) — queues AMUSE2B.DMS into the SAME
+ * buffer (:3018), case 44 waits the chunks (:3027), case 45 fixes the
+ * header + spawns Dahlia (:3034-3042), and the machine walks ON through
+ * cases 46-66 sampling the SWAPPED file (the timer restarting at 0 via the
+ * Event_CutsceneTimerAdvance clamp-up law — NO_VALUE < startTime, so
+ * case 47's (10.0, 0.0, 10.0, false, true) row floors it to 0). The
+ * extractor splits the schedule at the swap (AMUSE2 rows 0-43, AMUSE2B
+ * rows 45-66 — the room table's own note); this hand-off stitches the
+ * split back into the engine's ONE walk: the ACTIVE entry's dmsLoads row
+ * (step 43, file AMUSE2B) names a compiled entry whose own rows start
+ * PAST the swap step — the walk continues into that entry's rows at its
+ * first step, carrying the machine's own state over (the timer + the
+ * NO_VALUE sentinel, the NPC slot table, the audioIdx cursor — the
+ * engine's ONE machine's globals; the ending family's flag-branch loads
+ * never qualify: their successor entries start at step 0, not past the
+ * row). Returns 1 = the walk re-pointed (the caller continues). */
+static int sh1_dms_swap_handoff(Sh1DmsPlayer *p, int step) {
+    if (p->semSwapDone) return 0;
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    for (int i = 0; cd && i < cd->nDmsLoads; i++) {
+        const Sh1SemCDmsLoad *r = &cd->dmsLoads[i];
+        if (r->step <= 0 || r->step > step) continue;  /* mid-walk rows */
+        const Sh1SemCDriver *succ = sh1_dms_semc_find(r->file);
+        if (!succ || succ == cd) continue;
+        int succStep = sh1_dms_sem_min_step(succ);
+        if (succStep <= r->step) continue;   /* not a continuation split */
+        /* the state the ONE machine carries across the swap: the timer
+         * (with its NO_VALUE sentinel — the case-43 write), the NPC slot
+         * table + its seeded latch, the audioIdx cursor (the engine's ONE
+         * &D_800ED5AC runs both halves' msgs, map6_s04_2.c:2751/:3002/
+         * :3051), the segment base name (the re-arm set it at step 43) */
+        int32_t timerQ12 = p->timerQ12;
+        int dmsOff = p->semDmsOff;
+        int audioIdx = p->semAudioIdx, msgIdx = p->semMsgIdx;
+        char slots[SH1_DMS_SEM_SLOTS][24];
+        int seeded[SH1_DMS_SEM_SLOTS];
+        memcpy(slots, p->semSlots, sizeof(slots));
+        memcpy(seeded, p->semSlotSeeded, sizeof(seeded));
+        sh1_dms_sem_load_compiled(p, succ);
+        p->timerQ12 = timerQ12;
+        p->semDmsOff = dmsOff;
+        p->semAudioIdx = audioIdx;
+        p->semMsgIdx = msgIdx;
+        memcpy(p->semSlots, slots, sizeof(slots));
+        memcpy(p->semSlotSeeded, seeded, sizeof(seeded));
+        snprintf(p->semSegDms, sizeof(p->semSegDms), "%s", r->file);
+        p->semStep = succStep;
+        memset(p->semEntered, 0, sizeof(p->semEntered));
+        p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
+        p->semHoldAcc = 0.0;
+        p->semSwapDone = 1;
+        printf("[cutscene] the container-swap hand-off: %s -> %s rows at "
+               "step %d (the dmsLoads row @%d — the engine's ONE fn "
+               "func_800E3EF4 walking on into the swapped FS_BUFFER_14, "
+               "map6_s04_2.c:3018/:3034; the timer %s, the slot table + "
+               "the audioIdx carry over)\n",
+               cd->name, succ->name, succStep, r->step,
+               dmsOff ? "= NO_VALUE (the off-window)" :
+                        "carries");
+        return 1;
+    }
+    return 0;
 }
 
 /* the walk-data reset (the counts + the fn-group state + the chain state
@@ -1913,6 +2026,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semSegDms[0] = 0;
     p->semSeg = 0;
     p->semDmsOff = 0;
+    p->semSwapDone = 0;
 }
 
 /* the copy: the compiled entry's rows into the player's walk arrays (the
@@ -2045,6 +2159,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemTimerSet *t = &p->semTimerSets[p->semTimerSetsN++];
         t->step = d->timerSets[i].step; t->fnGroup = d->timerSets[i].fnGroup;
         t->valueQ12 = d->timerSets[i].valueQ12;
+        t->guard = d->timerSets[i].guard;
     }
     /* the step bound + the slot seeding — the embed loader's own laws */
     {
@@ -2987,6 +3102,17 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     for (int i = 0; i < p->semTimerSetsN; i++) {
         const Sh1DmsSemTimerSet *t = &p->semTimerSets[i];
         if (t->fnGroup != fn || t->step != step) continue;
+        /* W135-A4: the guarded form fires under the SAME branch law the
+         * dmsLoads rows ride (AMUSE2 case 43: the NO_VALUE write + the
+         * AMUSE2B read sit in the ONE Sd_AudioStreamingCheck block,
+         * map6_s04_2.c:3012-3018 — the write lands when the stream has
+         * ended, exactly the read's own gate). */
+        if (!sem_guard_pass(t->guard)) {
+            printf("[cutscene] step %d: g_Cutscene_Timer write (Q12 %d) — "
+                   "the guard branch not taken (class %d, the headless "
+                   "default) — skipped\n", step, t->valueQ12, t->guard);
+            continue;
+        }
         if (t->valueQ12 < 0) {
             p->semDmsOff = 1;
             p->timerQ12 = -1;
@@ -3244,15 +3370,109 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
 
 /* the END — the default clause (the stepReset markers + the past-the-
  * last-step walk + the sfxCall-19 exit) */
+/* W135-A4: the cross-module restore-stack consumers (the unity TU's
+ * late definitions — the same forward-declaration discipline as the
+ * sh1_chara_bind_dms prototype above):
+ *   vcam_cutscene_end            — sh1_vcam.c (vcReturnPreAutoCamWork(true),
+ *                                 the W134-A6 exit stack);
+ *   sh1_cutscene_event_fade_cmd  — sh1_raster.c (Event_ScreenFadeCmd's
+ *                                 border-retract form);
+ *   sh1_cutscene_light_restore   — sh1_playback_selfview.c (the DMS
+ *                                 LIGH/L_IN carrier restore — the port's
+ *                                 Game_FlashlightAttribsSet-class link);
+ *   sh1_lens_flare_enable        — sh1_lens_flare.c
+ *                                 (LensFlare_LensFlareEnable verbatim,
+ *                                 lens_flare.c:41-44). */
+void vcam_cutscene_end(void);
+void sh1_cutscene_event_fade_cmd(int cmdStart, int fadeOut, int fadeType,
+                                  int32_t fadeTimestep);
+void sh1_cutscene_light_restore(void);
+void sh1_lens_flare_enable(void);
+
+/* W135-A4: THE END RESTORE STACK — the default clause's own ordered
+ * restore chain, the VERBATIM sequence of map7_s03_3.c:5493-5522 (the
+ * ending finish's default — the task-pinned END law; the same class
+ * family every driver's default runs, A1 §2.5's END CLASS LIST, the
+ * per-driver variants cited per link):
+ *   Player_ControlUnfreeze(true)              :5494 (AMUSE2's own default
+ *     runs the false form, map6_s04_2.c:3148; NURSE2 :531 — the port's
+ *     gameplay return rides the ended edge, the link is the honest
+ *     print);
+ *   SysWork_StateSetNext(SysState_Gameplay)   :5495;
+ *   vcReturnPreAutoCamWork(true)              :5496 — the W134-A6 exit
+ *     stack (vcam_cutscene_end: the user flags clear, the warp flags
+ *     re-arm, the projection resets to SCREEN_GEOM_DIST) — fired at the
+ *     natural END now (was the Z-key disarm's own only);
+ *   [the savegame flag sets :5508 — AMUSE2's EventFlag_451
+ *     map6_s04_2.c:3155 — the port's headless replay has no savegame
+ *     model, the honest print];
+ *   Event_ScreenFadeCmd(Start, false, 2, ...) :5511 — the border
+ *     retract (the type-0 :5510 black fade is the ending's own extra,
+ *     not the class link);
+ *   g_Cutscene_Timer = NO_VALUE               :5513 — the DMS-off
+ *     sentinel (the samplers freeze);
+ *   SD_Call(19)                                :5517 — the dialogue XA
+ *     stop (the AMUSE2/NURSE2 forms, map6_s04_2.c:3163 /
+ *     map7_s01_2.c:547);
+ *   the chara clears (AMUSE2's :3152-3153 — the walk's own default-
+ *     clause clears below);
+ *   LensFlare_LensFlareEnable()               — AMUSE2's own :3164 +
+ *     NURSE2's :539 (lens_flare.c:41-44: flare_inhibit_f = false);
+ *   Game_FlashlightAttribsSet() + lightIntensity = 1.0 — :5521 /
+ *     NURSE2 :540-542 (the port's light carrier restore +
+ *     lightIntensity Q12(1.0f));
+ *   func_8003D01C() + Player_WeaponAttackRestore() :5515-5516 — the
+ *     held-item hide-flag clear + the weapon-attack restore (the port's
+ *     weapon surface is the W135-A3 lane — the honest print). */
 static void sem_end(Sh1DmsPlayer *p) {
     /* W134-W2b: the cutscene's end clears the fx family (the engine's
      * map-exit reset family — func_800E16FC's own reset law) */
     sh1_lightning_reset();
     if (p->ended) return;
     p->ended = 1;
+    /* --- the ordered restore chain (map7_s03_3.c:5493-5522) ---------- */
+    /* 1. Player_ControlUnfreeze(true) — :5494 (the false form AMUSE2's
+     *     own default runs, map6_s04_2.c:3148) + the state hand-back */
+    printf("[cutscene] the END: Player_ControlUnfreeze(true) + "
+           "SysWork_StateSetNext(SysState_Gameplay) (map7_s03_3.c:5494-"
+           "5495 — the port's gameplay return rides the ended edge)\n");
+    /* 2. vcReturnPreAutoCamWork(true) — :5496: the user flags clear, the
+     *     warp flags re-arm, the projection resets (W134-A6's stack, now
+     *     at the natural END — the Z-key disarm keeps its own fire) */
+    vcam_cutscene_end();
+    printf("[cutscene] the END: vcReturnPreAutoCamWork(true) — "
+           "vcam_cutscene_end (map7_s03_3.c:5496; the W134-A6 exit "
+           "stack: the flags + the warp re-arm + the projection "
+           "reset)\n");
+    /* 3. the savegame flag sets — :5508 (the class list's #5: AMUSE2's
+     *     EventFlag_451 at map6_s04_2.c:3155; the headless replay's
+     *     savegame state is print-only — the same law the machineSet
+     *     prints carry) */
+    printf("[cutscene] the END: Savegame_EventFlagSet(...) — the "
+           "driver's own complete-flag row (map7_s03_3.c:5508 "
+           "EventFlag_577; AMUSE2's EventFlag_451, map6_s04_2.c:3155) — "
+           "print-only (the headless replay has no savegame model)\n");
+    /* 4. the border retract — Event_ScreenFadeCmd(Start, false, 2,
+     *     Q12(0.0f), false) :5511 (the letterbox's FadeOutStart; the
+     *     ended edge's consumer keeps its own state-stabilized guard) */
+    sh1_cutscene_event_fade_cmd(1, 0, 2 /*ScreenBorders*/, 0);
+    printf("[cutscene] the END: Event_ScreenFadeCmd(ScreenFadeCmd_Start, "
+           "false, 2, Q12(0.0f), false) — the border retract "
+           "(map7_s03_3.c:5511; the type-0 :5510 black fade is the "
+           "ending's own extra)\n");
+    /* 5. g_Cutscene_Timer = NO_VALUE — :5513 (the DMS-off sentinel: the
+     *     samplers freeze; the AMUSE2 form map6_s04_2.c:2385/:3148+) */
+    p->semDmsOff = 1;
+    p->timerQ12 = -1;
+    printf("[cutscene] the END: g_Cutscene_Timer = NO_VALUE "
+           "(map7_s03_3.c:5513 — the samplers freeze at the last "
+           "sample)\n");
+    /* 6. SD_Call(19) — :5517: the dialogue XA stop */
     sh1_audio_dialogue_xa_stop();
-    /* W127/F5: the default-clause slot frees — Chara_ModelCharaIdClear
-     * sites in the default arm (NURSE1's k_dmsNpcClear) */
+    printf("[cutscene] the END: SD_Call(19) — the dialogue XA stop "
+           "(map7_s03_3.c:5517)\n");
+    /* 7. the chara clears — the default-clause slot frees
+     *     (Chara_ModelCharaIdClear sites, AMUSE2's :3152-3153) */
     for (int i = 0; i < p->semClearsN; i++) {
         const Sh1DmsSemClear *c = &p->semClears[i];
         if (c->step != -1 || c->npc < 0 || c->npc >= SH1_DMS_SEM_SLOTS)
@@ -3261,6 +3481,25 @@ static void sem_end(Sh1DmsPlayer *p) {
                " — slot %d freed\n", c->npc, c->npc);
         p->semSlots[c->npc][0] = 0;
     }
+    /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 (AMUSE2's own
+     *     default :3164 + NURSE2's :539: flare_inhibit_f = false) */
+    sh1_lens_flare_enable();
+    printf("[cutscene] the END: LensFlare_LensFlareEnable() — "
+           "flare_inhibit_f = false (lens_flare.c:41-44; AMUSE2's "
+           "default map6_s04_2.c:3164)\n");
+    /* 9. Game_FlashlightAttribsSet() + lightIntensity = Q12(1.0f) —
+     *     :5521 (the effects.c:211-218 law: intensity 1.0 + the
+     *     flashlight's own light attribs; the port's carrier restore) */
+    sh1_cutscene_light_restore();
+    printf("[cutscene] the END: Game_FlashlightAttribsSet() + "
+           "g_SysWork.lightIntensity = Q12(1.0f) (map7_s03_3.c:5521; "
+           "the boot light restored through sh1_cutscene_light_restore)\n");
+    /* 10. func_8003D01C() + Player_WeaponAttackRestore() — :5515-5516
+     *     (the held-item hide-flag clear + the weapon-attack restore —
+     *     the weapon surface is the W135-A3 lane, print-only here) */
+    printf("[cutscene] the END: func_8003D01C() + "
+           "Player_WeaponAttackRestore() (map7_s03_3.c:5515-5516 — the "
+           "weapon surface is the W135-A3 lane; the honest print)\n");
     printf("[cutscene] driver walk: the DEFAULT clause — the cutscene "
            "END (step %d)\n", p->semStep);
 }
@@ -3382,6 +3621,16 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 sem_end(p);
                 return;
             }
+            /* W135-A4: THE CONTAINER-SWAP HAND-OFF (A1 §6 D-1) — before
+             * the END forms: the walk's current entry carries a mid-walk
+             * dmsLoads row whose file has its own compiled entry with rows
+             * starting PAST the row's step (the AMUSE2 case-43 AMUSE2B
+             * swap — the engine's ONE fn func_800E3EF4 walking 0-66 over
+             * the swapped FS_BUFFER_14, map6_s04_2.c:3018). The walk
+             * continues into the successor's rows; only when no successor
+             * qualifies does the END fire. */
+            if (sh1_dms_swap_handoff(p, step))
+                continue;
             /* W134-W2a/3: the event-dispatched groups are NOT
              * concatenated — the loud print + the END here */
             if (p->semC && p->semFnIdx < p->semC->nGroups &&

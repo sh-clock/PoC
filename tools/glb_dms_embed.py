@@ -371,6 +371,21 @@ def load_driver_semantics():
     return json.load(open(SEM_JSON))
 
 
+def guardcls(g):
+    """W135-A4: the A7 guard class (the same law gen_cutscene_drivers.py
+    compiles): 0 none; 1 the savegame TRUE branch; 2 the FALSE
+    else-branch; 3 the Sd_AudioStreamingCheck hold; 4 another guarded
+    form. The walk's sem_guard_pass resolves the headless default from
+    the class."""
+    if not g:
+        return 0
+    if "Savegame_EventFlagGet" in g:
+        return 1 if g.startswith("if (") else 2
+    if "Sd_AudioStreamingCheck" in g:
+        return 3
+    return 4
+
+
 def semantics_fields(name, sem):
     """the W122 pinned-schema extension fields for one DMS: msgs[],
     charaStates[], spawns[], waits[] (+ sfxCalls[], audioArrays[],
@@ -541,10 +556,15 @@ def semantics_fields(name, sem):
                        for r in entry.get("awaitAnims", [])],
         # W127/F11: THE DIRECT TIMER WRITES — g_Cutscene_Timer = Q12(x)
         # (the case body's own assignment, map7_s01_2.c:296 NURSE1
-        # case 8's 21.0f).
+        # case 8's 21.0f). W135-A4: `guard` = the A7 guard class (0 none;
+        # 1 savegame-TRUE; 2 the FALSE else; 3 the Sd_AudioStreamingCheck
+        # hold) — the guarded body's write fires under the same branch law
+        # the dmsLoads rows ride (AMUSE2 case 43's NO_VALUE,
+        # map6_s04_2.c:3012-3018).
         "timerSets": [{"step": r["step"], "var": r["var"],
                        "valueQ12": r["valueQ12"],
                        "valueF": r.get("valueF"),
+                       "guard": guardcls(r.get("guard")),
                        "cite": r["cite"], "fn": r["fn"],
                        "overlay": r["overlay"],
                        "fnGroup": r.get("fnGroup", 0)}

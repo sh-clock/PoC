@@ -422,8 +422,8 @@ def emit_w2a(out, tab, files, anim):
                " Sh1SemCClear;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
-    out.append("typedef struct { int16_t step, fnGroup; int32_t valueQ12; }"
-               " Sh1SemCTimerSet;")
+    out.append("typedef struct { int16_t step, fnGroup; int32_t valueQ12;"
+               " int8_t guard; } Sh1SemCTimerSet;")
     out.append("typedef struct { int16_t step, fnGroup; char file[24];"
                " int8_t guard; } Sh1SemCDmsLoad;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t write;"
@@ -537,16 +537,13 @@ def emit_w2a(out, tab, files, anim):
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                        "state", "form",
                                                        "target"]))
-        rows["timerSets"] = _dedupe(e.get("timerSets") or [],
-                                    lambda r: _rowkey(r, ["fnGroup", "step",
-                                                          "valueQ12"]))
         # the A7 driver-level rows (guard class: 0 none; 1 = the
         # savegame TRUE branch (guard begins "if (Savegame..."); 2 = the
         # FALSE else-branch (guard begins "else (of if (Savegame...");
         # 3 = the Sd_AudioStreamingCheck hold; 4 = another guarded form.
         # The headless default replays every savegame flag FALSE — class 2
         # fires, class 1 is the loud reject (ENDC's 449-only load never
-        # fires in the no-vial Bad ending, exactly the engine's law)).
+        # fires in the no-vial Bad ending, exactly the engine's law).
         def guardcls(g):
             if not g:
                 return 0
@@ -555,6 +552,20 @@ def emit_w2a(out, tab, files, anim):
             if "Sd_AudioStreamingCheck" in g:
                 return 3
             return 4
+        # W135-A4: the timerSets rows carry the guard class too — the
+        # guarded g_Cutscene_Timer writes fire under the same branch law
+        # the dmsLoads rows ride (AMUSE2 case 43's NO_VALUE + the
+        # AMUSE2B read sit in the SAME Sd_AudioStreamingCheck block,
+        # map6_s04_2.c:3012-3018; sem_enter_step checks the class through
+        # the same sem_guard_pass).
+        rows["timerSets"] = [{"step": r.get("step", 0),
+                              "fnGroup": r.get("fnGroup", 0),
+                              "valueQ12": r.get("valueQ12", 0),
+                              "guard": guardcls(r.get("guard"))}
+                             for r in _dedupe(e.get("timerSets") or [],
+                                              lambda r: _rowkey(
+                                                  r, ["fnGroup", "step",
+                                                      "valueQ12", "guard"]))]
         rows["dmsLoads"] = [{"step": r.get("step", 0),
                              "fnGroup": r.get("fnGroup", 0),
                              "file": str(r.get("file", "")),
@@ -730,9 +741,9 @@ def emit_w2a(out, tab, files, anim):
                          r.get("target", "PLAYER")))
     emit_rows("Sh1SemCTimerSet", "k_semCTimerSets",
               [r for n in sem_rows for r in sem_rows[n]["timerSets"]],
-              "{ %d, %d, %d }",
+              "{ %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
-                         r.get("valueQ12", 0)))
+                         r.get("valueQ12", 0), r.get("guard", 0)))
     emit_rows("Sh1SemCDmsLoad", "k_semCDmsLoads",
               [r for n in sem_rows for r in sem_rows[n]["dmsLoads"]],
               '{ %d, %d, "%s", %d }',
@@ -833,7 +844,8 @@ def emit_w2a(out, tab, files, anim):
         for r in (ch.get("timerSets") or []):
             crow.append({"kind": 1, "step": r.get("step", 0),
                          "a": r.get("valueQ12", 0), "s": None,
-                         "cite": r.get("cite", ""), "guard": 0})
+                         "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
         for r in (ch.get("dmsIndexWrites") or []):
             crow.append({"kind": 2, "step": r.get("step", 0),
                          "a": r.get("value", 0), "s": None,
