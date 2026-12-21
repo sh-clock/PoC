@@ -868,6 +868,38 @@ typedef struct { int step; int fnGroup; int state; int form; char target[12]; } 
  * (AMUSE2 case 43's NO_VALUE + the AMUSE2B read sit in the SAME
  * Sd_AudioStreamingCheck block, map6_s04_2.c:3012-3018). */
 typedef struct { int step; int fnGroup; int32_t valueQ12; int guard; } Sh1DmsSemTimerSet;
+/* W135-A1: THE SKIP GATE — the pre-switch Pad_ButtonClickedBind(skip)
+ * block (the A1 census §2.4: 31 driver fns; NURSE1 map7_s01_2.c:223-227
+ * `if (Pad_ButtonClickedBind(skip) && steps[0] >= 4 && steps[0] <= 20)
+ * SysWork_StateStepSet(0, 22)`; OPEN map0_s00_2.c:95-102 `steps >= 3
+ * && < 13 -> skip = true; SysWork_StateStepReset()`). The engine's own
+ * position: BEFORE the switch, EVERY tick — the walk consumes it at
+ * the TOP of sh1_dms_sem_walk, before the terminal/step dispatch.
+ * kind: 0 = SysWork_StateStepSet(0,N) (target = N); 1 = the RESET
+ * form (SysWork_StateStepReset() -> steps[0] = NO_VALUE -> the
+ * switch's DEFAULT clause runs the SAME tick — game.h:506-514); 2 =
+ * the raw `sysStateSteps[0] = N` write (SQSU map4_s01_2.c:1148-1153).
+ * stepLo/stepHi ± loStrict/hiStrict = the guard's verbatim window;
+ * exclA/exclB = the nested step exclusions (AMUSE1 map6_s04_2.c:
+ * 2440-2448 `!= 20 && != 22`); xaStop = the SD_Call(19)/SD_Call(0x13)
+ * side (the dialogue-XA stop at the gate — SQSU :1148, HIDDEN1
+ * map7_s02_2.c:1801-1804). The click itself is the ENGINE's
+ * Pad_ButtonClicked(Pad_BindingGet(skip)) — the skip binding is
+ * ControllerFlag_Start in ALL THREE default controller configs
+ * (settings_reset.c:46/:62/:78/:97/:113/:129 — the START button); the
+ * port's windowed mode maps it to the Enter key (sh1_main.c's
+ * live_action K_ENTER branch) and the headless battery synthesizes it
+ * through the FOGPOC_CUTSKIP=<step> harness seam (below). */
+typedef struct {
+    int fnGroup;
+    int stepLo, stepHi;
+    int target;                 /* kind 1: -1 = the NO_VALUE sentinel  */
+    int loStrict, hiStrict;    /* the guard operators' edge (> / <)   */
+    int kind;                  /* 0 set / 1 reset / 2 setraw          */
+    int exclA, exclB;          /* the nested != exclusions; -1 = none */
+    int xaStop;                /* the SD_Call(19) XA-stop side        */
+} Sh1DmsSemSkipGate;
+#define SH1_DMS_SEM_SKIPGATES 8
 
 
 typedef struct Sh1DmsPlayer {
@@ -949,6 +981,12 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemClear    semClears[SH1_DMS_SEM_SLOTS * 4];
     Sh1DmsSemAwait    semAwaits[SH1_DMS_SEM_WAITS];
     Sh1DmsSemTimerSet semTimerSets[SH1_DMS_SEM_TIMERS];
+    /* W135-A1: the pre-switch skip gates + the click latch (the skip
+     * bool — OPEN's default-clause steering, map0_s00_2.c:199-215) */
+    Sh1DmsSemSkipGate semSkipGates[SH1_DMS_SEM_SKIPGATES];
+    int             semSkipGatesN;
+    int             semSkipUsed;    /* OPEN's `skip` bool (the END variant) */
+    int             semSkipClick;   /* this tick's Pad click (one-shot latch) */
     Sh1DmsSemStepRow semStepInc[SH1_DMS_SEM_STEPS];
     Sh1DmsSemStepRow semStepReset[SH1_DMS_SEM_STEPS];
     Sh1DmsSemCross   semCross[SH1_DMS_SEM_STEPS];
@@ -1049,6 +1087,11 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
     p->semJumpsN = 0;
     p->semAGatesN = 0;
+    /* W135-A1: the skip-gate state (the walk's own; the data loads at
+     * the attach) */
+    p->semSkipGatesN = 0;
+    p->semSkipUsed = 0;
+    p->semSkipClick = 0;
     p->semFnGroups = p->semFnIdx = 0;
     memset(p->semSlots, 0, sizeof(p->semSlots));
     memset(p->semSlotSeeded, 0, sizeof(p->semSlotSeeded));
@@ -2053,6 +2096,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semJumpsN = p->semAGatesN = 0;
     p->semDmsReadsN = p->semClearsN = 0;
     p->semAwaitsN = p->semTimerSetsN = 0;
+    p->semSkipGatesN = 0;
     memset(p->semMaxStep, 0, sizeof(p->semMaxStep));
     memset(p->semSlots, 0, sizeof(p->semSlots));
     memset(p->semSlotSeeded, 0, sizeof(p->semSlotSeeded));
@@ -2173,6 +2217,25 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         j->step = d->jumps[i].step; j->fnGroup = d->jumps[i].fnGroup;
         j->target = d->jumps[i].target;
     }
+    /* W135-A1: THE SKIP GATES — the compiled pre-switch Pad blocks
+     * (k_semCSkipGates <- tools/driver_semantics.json's skipGates[];
+     * the twin rows deduped at the compile). OPEN's gate rides the
+     * hand-written OPEN sub-machine below (the generator skips OPEN —
+     * the fn is the W99 compiled driver's own). */
+    for (int i = 0; i < d->nSkipGates &&
+         p->semSkipGatesN < SH1_DMS_SEM_SKIPGATES; i++) {
+        Sh1DmsSemSkipGate *g = &p->semSkipGates[p->semSkipGatesN++];
+        g->fnGroup = d->skipGates[i].fnGroup;
+        g->stepLo = d->skipGates[i].stepLo;
+        g->stepHi = d->skipGates[i].stepHi;
+        g->target = d->skipGates[i].target;
+        g->loStrict = d->skipGates[i].loStrict;
+        g->hiStrict = d->skipGates[i].hiStrict;
+        g->kind = d->skipGates[i].kind;
+        g->exclA = d->skipGates[i].exclA;
+        g->exclB = d->skipGates[i].exclB;
+        g->xaStop = d->skipGates[i].xaStop;
+    }
     for (int i = 0; i < d->nAGates && p->semAGatesN < SH1_DMS_SEM_AGATES;
          i++) {
         Sh1DmsSemAudioGate *a = &p->semAGates[p->semAGatesN++];
@@ -2240,6 +2303,12 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
             if (mx[p->semJumps[i].fnGroup] < p->semJumps[i].target)
                 mx[p->semJumps[i].fnGroup] = p->semJumps[i].target;
         }
+        /* W135-A1: the skip-gate targets extend the bound the same way
+         * (the gate's target is the engine's own case number — the
+         * walk must dispatch it, never terminal-check past it) */
+        for (int i = 0; i < p->semSkipGatesN; i++)
+            if (p->semSkipGates[i].target > mx[p->semSkipGates[i].fnGroup])
+                mx[p->semSkipGates[i].fnGroup] = p->semSkipGates[i].target;
         for (int i = 0; i < p->semAGatesN; i++)
             if (mx[p->semAGates[i].fnGroup] < p->semAGates[i].step)
                 mx[p->semAGates[i].fnGroup] = p->semAGates[i].step;
@@ -2278,11 +2347,37 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
     if (p->semMsgsN > 0 || p->semTimersN > 0 || p->semStatesN > 0)
         printf("[cutscene] driver SEMANTICS armed from the COMPILED tables "
                "(%s: %d msg, %d state, %d timer, %d END row(s), %d fn "
-               "group(s) — the W134-W2a source%s)\n", d->name, p->semMsgsN,
+               "group(s), %d skip gate(s) — the W134-W2a source%s)\n",
+               d->name, p->semMsgsN,
                p->semStatesN, p->semTimersN, p->semStepResetN,
-               p->semFnGroups,
+               p->semFnGroups, p->semSkipGatesN,
                p->semChain ? "; the CHAIN walks below" :
                " (the no-embed fallback)");
+}
+
+/* W135-A1: the skip-gate patch for the GLB-EMBED boots — the embed's
+ * pinned schema does not carry skipGates[] (glb_dms_embed.py's pinned
+ * fields predate the W135-A1 wave), so the embed path appends the
+ * compiled tables' rows AFTER the embed's own fields load (the same
+ * rows the no-embed fallback loads — the two sources never disagree,
+ * both are tools/driver_semantics.json). */
+static void sh1_dms_sem_load_skipgates(Sh1DmsPlayer *p,
+                                       const Sh1SemCDriver *d) {
+    if (!d || p->semSkipGatesN > 0) return;   /* already armed (a re-run) */
+    for (int i = 0; i < d->nSkipGates &&
+         p->semSkipGatesN < SH1_DMS_SEM_SKIPGATES; i++) {
+        Sh1DmsSemSkipGate *g = &p->semSkipGates[p->semSkipGatesN++];
+        g->fnGroup = d->skipGates[i].fnGroup;
+        g->stepLo = d->skipGates[i].stepLo;
+        g->stepHi = d->skipGates[i].stepHi;
+        g->target = d->skipGates[i].target;
+        g->loStrict = d->skipGates[i].loStrict;
+        g->hiStrict = d->skipGates[i].hiStrict;
+        g->kind = d->skipGates[i].kind;
+        g->exclA = d->skipGates[i].exclA;
+        g->exclB = d->skipGates[i].exclB;
+        g->xaStop = d->skipGates[i].xaStop;
+    }
 }
 
 /* W134-W2a/1: THE DMS CONTAINER RE-ARM — the dmsLoads row's Fs_Queue-
@@ -2570,6 +2665,11 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                      !(p->semMsgsN > 0 || p->semTimersN > 0 ||
                        p->semStatesN > 0))
                 sh1_dms_sem_load_compiled(p, semc);
+            else if (semc)
+                /* W135-A1: the embed's pinned schema carries no
+                 * skipGates[] — the compiled rows patch the boot so the
+                 * PRE-SWITCH gate law is armed on the embed path too */
+                sh1_dms_sem_load_skipgates(p, semc);
             return;
         }
     }
@@ -3609,6 +3709,165 @@ static void sem_end(Sh1DmsPlayer *p) {
            "weapon surface is the W135-A3 lane; the honest print)\n");
     printf("[cutscene] driver walk: the DEFAULT clause — the cutscene "
            "END (step %d)\n", p->semStep);
+    /* W135-A1 (PRIMARY FIX): THE END CLAUSE'S UNFREEZE VARIANT is OPEN's
+     * OWN law, NOT a general one — the decomp census (grep `if (skip)`
+     * over every driver's default clause): EXACTLY ONE driver steers its
+     * default clause by the skip bool, map0_s00_2.c:199-215
+     * (MapEvent_CutsceneOpening): `if (skip) { Player_ControlUnfreeze
+     * (true); SysWork_StateSetNext(Gameplay); if (Screen_IsFadeFinished
+     * ()) Event_ScreenFadeCmd(Start, false, 0, Q12(0), false); } else
+     * { Player_ControlUnfreeze(false); SysWork_StateSetNext(Gameplay);
+     * }`. EVERY other gated driver's default clause is the plain END
+     * (NURSE1 map7_s01_2.c: `SysWork_StateSetNext(Gameplay);
+     * Savegame_EventFlagSet(EventFlag_482); Chara_ModelCharaIdClear
+     * (&NPC_CHARA(0), 0, 0); Chara_ProcessLoads(); SD_Call(19);` — no
+     * unfreeze at all). The OPEN walk's own sub-machine prints its own
+     * variant line (sh1_dms_player_step); this generic sem_end prints
+     * the engine's default-clause form WITHOUT the skip steering — the
+     * print below is the every-driver truth (the plain SetNext), and
+     * the SKIP-variant line appears ONLY on the OPEN path. The TRUE
+     * variant resets the player's anim to Idle at kf 503
+     * (Player_ControlUnfreeze's setIdle, player.c:295-320) — the port
+     * has no player-control freeze to release (the viewer owns no
+     * gameplay state); the print is the END law's own form. */
+    printf("[cutscene] the END: SysWork_StateSetNext(SysState_Gameplay)"
+           " — the default clause's own END form%s\n",
+           p->semSkipUsed
+             ? "; the driver's skip bool latched (the OPEN family's own "
+               "unfreeze variant rides its sub-machine print)"
+             : "");
+}
+
+/* ---- W135-A1: THE PRE-SWITCH SKIP GATE ----------------------------------
+ * The engine's own block order — the driver's first statement, BEFORE
+ * the switch, EVERY tick (map7_s01_2.c:223-227; map0_s00_2.c:95-102):
+ *   if (Pad_ButtonClickedBind(skip) && steps[0] >= A && steps[0] <= B)
+ *       SysWork_StateStepSet(0, N);         (or SysWork_StateStepReset())
+ * The walk consumes it at the TOP of sh1_dms_sem_walk — BEFORE the
+ * terminal check (the switch's default clause) and BEFORE the step
+ * dispatch: the re-pointed step's case body runs in the SAME tick
+ * (the switch reads sysStateSteps[0] AFTER the write — the engine
+ * never re-enters the pre-switch block within one tick).
+ * THE CLICK SOURCE — the engine's Pad_ButtonClickedBind(skip) =
+ * Pad_ButtonClicked(Pad_BindingGet(skip)) (joy.h:162-166): the
+ * controller-0 CLICKED (edge, debounced) button flags against the
+ * skip binding — ControllerFlag_Start in all three default controller
+ * configs (settings_reset.c:46/:62/:78 — the START button). The port
+ * takes the click from (a) the platform key handler's
+ * sh1_dms_skip_click() (sh1_main.c's K_ENTER branch — the START
+ * button's keyboard twin, armed cutscene + browser closed) and (b)
+ * THE HARNESS SEAM: FOGPOC_CUTSKIP=<step>[,step..] synthesizes the
+ * click on the tick the walk's step == <step> (TESTS ONLY — the
+ * headless battery has no controller; the windowed mode uses the real
+ * key). The latch is ONE-SHOT: a click is one tick's gate evaluation,
+ * exactly the engine's debounced clicked flag. */
+static int s_semSkipEnvSteps[8];
+static int s_semSkipEnvN = -1;   /* -1 = unparsed, 0 = unset */
+static unsigned char s_semSkipEnvFired[8];  /* one-shot per listed step */
+
+static void sem_skip_env_parse(void) {
+    if (s_semSkipEnvN >= 0) return;
+    s_semSkipEnvN = 0;
+    const char *e = getenv("FOGPOC_CUTSKIP");
+    if (!e || !e[0]) return;
+    char buf[64];
+    snprintf(buf, sizeof(buf), "%s", e);
+    for (char *tok = strtok(buf, ","); tok && s_semSkipEnvN < 8;
+         tok = strtok(NULL, ","))
+        s_semSkipEnvSteps[s_semSkipEnvN++] = atoi(tok);
+}
+
+/* the click latch setter — the platform key handler's seam (the START
+ * bind; the walk consumes it on its next tick) */
+void sh1_dms_skip_click(void) {
+    g_cutPlayer.semSkipClick = 1;
+}
+
+/* this tick's click: the platform latch OR the FOGPOC_CUTSKIP step hit
+ * (the harness seam — one synthesis per listed step); the caller passes
+ * the ENGINE-STEP the check sees (the semantics walk's semStep; the OPEN
+ * sub-machine's effective state below) */
+static int sem_skip_clicked_at(Sh1DmsPlayer *p, int step) {
+    sem_skip_env_parse();
+    if (s_semSkipEnvN > 0) {
+        for (int i = 0; i < s_semSkipEnvN; i++)
+            if (s_semSkipEnvSteps[i] == step) {
+                /* ONE-SHOT per listed step — the engine's Pad click is
+                 * a debounced EDGE (one tick, one gate evaluation; a
+                 * held button never re-fires Pad_ButtonClicked). The
+                 * seam synthesizes the edge exactly once per step so a
+                 * step that survives the gate's window (the OPEN
+                 * effective-state mapping holds one est for many ticks)
+                 * fires ONE skip, not one per tick. */
+                if (s_semSkipEnvFired[i]) return 0;
+                s_semSkipEnvFired[i] = 1;
+                printf("[cutscene] the SKIP click (the FOGPOC_CUTSKIP "
+                       "harness seam — the step-%d synthesis; the "
+                       "engine's own Pad_ButtonClickedBind(skip), the "
+                       "START bind)\n", step);
+                return 1;
+            }
+        return 0;           /* the seam replaces the key when set */
+    }
+    if (p->semSkipClick) {
+        p->semSkipClick = 0;    /* consumed: one tick, one evaluation */
+        return 1;
+    }
+    return 0;
+}
+
+static int sem_skip_clicked(Sh1DmsPlayer *p) {
+    return sem_skip_clicked_at(p, p->semStep);
+}
+
+/* the gate itself — returns 1 when a gate fired (the step re-pointed;
+ * the caller's dispatch continues INTO the target's case this tick) */
+static int sem_skip_gate(Sh1DmsPlayer *p) {
+    if (p->semSkipGatesN <= 0) return 0;
+    if (!sem_skip_clicked(p)) return 0;
+    int step = p->semStep;
+    for (int i = 0; i < p->semSkipGatesN; i++) {
+        const Sh1DmsSemSkipGate *g = &p->semSkipGates[i];
+        if (g->fnGroup != p->semFnIdx) continue;
+        /* the verbatim window: (step > lo if strict else >= lo) &&
+         * (step < hi if strict else <= hi) && step != exclA/B */
+        if (g->loStrict ? step <= g->stepLo : step < g->stepLo) continue;
+        if (g->hiStrict ? step >= g->stepHi : step > g->stepHi) continue;
+        if (g->exclA >= 0 && step == g->exclA) continue;
+        if (g->exclB >= 0 && step == g->exclB) continue;
+        /* the fire: the skip bool latches (OPEN's default-clause
+         * steering — map0_s00_2.c:100/:199-215) */
+        p->semSkipUsed = 1;
+        if (g->kind == 1 || g->target < 0) {
+            /* SysWork_StateStepReset() -> steps[0] = NO_VALUE ->
+             * the DEFAULT clause (game.h:506-514) — the walk's own
+             * terminal check dispatches it THIS tick */
+            printf("[cutscene] step %d: the SKIP gate -> SysWork_"
+                   "StateStepReset() (the NO_VALUE default-clause "
+                   "sentinel — the same-tick END)\n", step);
+            p->semStep = -1;
+        } else {
+            printf("[cutscene] step %d: the SKIP gate -> StateStepSet(0, "
+                   "%d)%s — the pre-switch jump (the target case runs "
+                   "THIS tick)\n", step, g->target,
+                   g->kind == 2 ? " (the raw sysStateSteps[0] = N form)"
+                   : "");
+            p->semStep = g->target;
+        }
+        if (g->xaStop) {
+            /* the SD_Call(19)/SD_Call(0x13) side — the dialogue XA
+             * stops at the gate (SQSU map4_s01_2.c:1148; HIDDEN1
+             * map7_s02_2.c:1801-1804) */
+            sh1_audio_dialogue_xa_stop();
+            printf("[cutscene] step %d: the SKIP gate's SD_Call(19) — "
+                   "the dialogue XA stopped\n", step);
+        }
+        /* SysWork_StateStepSet zeroes sysStateStepData[1] (game.h:476-
+         * 503) — the per-gate accumulators reset with the re-point */
+        p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+        return 1;
+    }
+    return 0;
 }
 
 static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
@@ -3618,6 +3877,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
      * the stored dt */
     sh1_lightning_set_dt(dt);
     while (guard++ < 64) {
+        /* W135-A1: THE PRE-SWITCH SKIP GATE — the engine's own block
+         * order: BEFORE the switch, every tick (map7_s01_2.c:223-227
+         * precedes the switch). The port's fall-through model (the
+         * documented D-12 divergence: the guard loop re-enters within
+         * one walk call) makes each loop ITERATION a virtual tick top —
+         * the check runs per iteration, BEFORE the step dispatch: the
+         * re-pointed step's case body runs THIS iteration (the engine's
+         * switch reads sysStateSteps[0] AFTER the pre-switch write;
+         * the RESET form's NO_VALUE walks into the terminal/default
+         * check below in the same iteration). The click latch is
+         * one-shot (one click = one gate evaluation — the engine's
+         * debounced Pad clicked flag). */
+        sem_skip_gate(p);
         int step = p->semStep;
         /* W134-W2b: the storyboard's IN-STEP timer checkpoints — the
          * engine's case-22 sub-branches (func_800E4714, map7_s03_3.c:
@@ -4429,6 +4701,50 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
      * own rows (the no-semantics fallback keeps this compiled form). */
     if (!semWalk && p->driver && p->driver->msgState7) {
         const Sh1DmsDriver *dr = p->driver;
+        /* W135-A1: OPEN's SKIP GATE — map0_s00_2.c:95-102: `if (Pad_
+         * ButtonClickedBind(skip) && steps[0] >= EventState_3 &&
+         * steps[0] < EventState_13) { skip = true; SysWork_State-
+         * StepReset(); }` — the RESET form: steps[0] = NO_VALUE ->
+         * the switch's DEFAULT clause (game.h:506-514) runs the same
+         * tick (the sub-machine's phase 99 = the default-step
+         * release). The port's OPEN walk models the engine's states
+         * 2..13 (the rate rows 4/6/7-10 + the phase machine 7..13):
+         * the effective state maps phase 0 -> the standing timer row
+         * (4 at t<22, 6 at t<26, 7 past), phases 7..13 -> their own
+         * engine numbers, 99 -> 13 (out of the window). semSkipUsed
+         * latches the skip bool the DEFAULT clause's unfreeze variant
+         * reads (map0_s00_2.c:199-215 — the sem_end print + the test
+         * seam). */
+        {
+            int est = (p->drvPhase >= 7 && p->drvPhase <= 13) ?
+                      p->drvPhase :
+                      (p->drvPhase == 99 ? 13 :
+                       (p->timerQ12 < DMS_Q12(22.0) ? 4 :
+                        (p->timerQ12 < DMS_Q12(26.0) ? 6 : 7)));
+            if (sem_skip_clicked_at(p, est) && est >= 3 && est < 13) {
+                printf("[cutscene] the OPEN walk's effective state %d: "
+                       "the SKIP gate -> skip = true; SysWork_StateStep-"
+                       "Reset() (map0_s00_2.c:95-102 — the NO_VALUE "
+                       "default-clause sentinel)\n", est);
+                /* the DEFAULT clause the same tick — the unfreeze
+                 * VARIANT the skip bool steers (map0_s00_2.c:199-215):
+                 * Unfreeze(true) + the early ScreenFadeCmd when the
+                 * fade finished (the engine's own skip path) */
+                printf("[cutscene] the END: Player_ControlUnfreeze(true) "
+                       "+ SysWork_StateSetNext(SysState_Gameplay); "
+                       "Screen_IsFadeFinished() -> the early ScreenFadeCmd("
+                       "Start, false, 0, Q12(0), false) — the SKIP variant "
+                       "(map0_s00_2.c:202 — the Idle reset; player.c:295-"
+                       "320 stands the actor up at kf 503)\n");
+                p->semSkipUsed = 1;
+                p->drvPhase = 99;        /* the default-step release */
+                p->phaseWait = 0.0;
+                p->ended = 1;             /* timer = NO_VALUE + the
+                                           * border retract + the light
+                                           * restore (the ended
+                                           * consumers) */
+            }
+        }
         if (getenv("FOGPOC_CUTTRACE"))
             fprintf(stderr, "[cuttrace] t=%0.3f timer=%0.2f phase=%d wait=%0.2f "
                     "msg(active=%d len=%d timerQ=%d roll=%d fin=%d) ended=%d\n",

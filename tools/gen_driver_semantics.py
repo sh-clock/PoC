@@ -596,6 +596,176 @@ def step_label(case_val):
     return case_val
 
 
+# W135-A1: THE SKIP GATE — the pre-switch Pad_ButtonClickedBind(skip)
+# block, 31 driver functions (the A1 census, PoC/docs/cutscene_map/
+# A1_driver_states.md §2.4 "Skip gates"; CUTSCENE_LOADER_DESIGN.md's
+# honest NOT-PORTED item 5 remainder). The engine's own position: the
+# block runs EVERY tick BEFORE the switch (map7_s01_2.c:223-227 NURSE1
+# `if (Pad_ButtonClickedBind(skip) && steps[0] >= 4 && steps[0] <= 20)
+# SysWork_StateStepSet(0, 22)`; map0_s00_2.c:95-102 OPEN `steps >= 3 &&
+# < 13 -> skip = true; SysWork_StateStepReset()` — the RESET form rides
+# the same pre-switch position, plus the skip bool steering the default
+# clause's unfreeze variant, map0_s00_2.c:199-215).
+# THE FORMS (the decomp census — every gate verified in the corpus):
+#   action "set"    — SysWork_StateStepSet(0, N)          (26 fns)
+#   action "reset"  — SysWork_StateStepReset()            (OPEN + the
+#                     PARK confrontation, map6_s04_2.c:2021-2025)
+#   action "setraw"  — g_SysWork.sysStateSteps[0] = N      (SQSU,
+#                     map4_s01_2.c:1148-1153 `SD_Call(19); ... =
+#                     EventState_Skip`)
+# The side rows: SD_Call(19)/SD_Call(0x13) (the XA stop — SQSU :1148,
+# HIDDEN1 map7_s02_2.c:1801-1804 `SD_Call(0x13)`), the savegame/
+# helper/flag-var writes (HSPTL2's EventFlag_297, map3_s06_2.c:128-131;
+# LOCKER's `if (steps < 4) D_800DD598 = 1`, map1_s01.c:824-835; AMUSE2's
+# func_800E01F4(), map6_s04_2.c:2740-2743), and the nested step
+# exclusions (AMUSE1 `steps != 20 && != 22`, map6_s04_2.c:2440-2448).
+# The enum tokens resolve through the FN-LOCAL typedef enums only (the
+# file-global parse_enums picks the LAST same-name enum in the file —
+# PARK's fn-local `EventState_Skip = 3` lost to map6_s04_2.c's later
+# `= 28`, the stale-key bug this pass fixes for the pad-skip class).
+PAD_SKIP_RE = re.compile(r"Pad_ButtonClickedBind\(\s*skip\s*\)")
+STEP_RANGE_RE = re.compile(
+    r"g_SysWork\.sysStateSteps\[0\]\s*(>=|<=|==|>|<)\s*([\w]+)")
+SKIP_SET_RE = re.compile(
+    r"\b(?:SysWork_StateStepSet|Event_SysStateStepSet)\(\s*0\s*,\s*"
+    r"([^),]+?)\s*\)")
+SKIP_SETRAW_RE = re.compile(
+    r"g_SysWork\.sysStateSteps\[0\]\s*=\s*([-\w]+)\s*;")
+SKIP_RESET_RE = re.compile(r"\bSysWork_StateStepReset\s*\(\s*\)")
+SKIP_SD_RE = re.compile(r"\bSD_Call\s*\(\s*(0x[0-9A-Fa-f]+|\d+)\s*\)")
+
+
+def _resolve_step_tok(tok, fn_enums):
+    """an enum token / int -> int, through the FN-LOCAL enums only."""
+    tok = tok.strip()
+    try:
+        return int(tok, 0)
+    except ValueError:
+        return fn_enums.get(tok)
+
+
+def sweep_skip_gates(body, fn_enums, fn):
+    """the pre-switch Pad_ButtonClickedBind(skip) blocks of ONE driver fn.
+
+    Returns the skipGate rows (empty = the fn carries no gate): each
+    {kind: "skipGate", step: -2, action, target, stepLo, stepHi,
+    loStrict, hiStrict, excl[], side rows, guard, cite}. The step range
+    is the engine's verbatim [lo..hi] window on sysStateSteps[0] with
+    the strictness the guard's operators carry (>= / > / <= / < / ==)."""
+    rows = []
+    lines = [(no, l.strip()) for no, l in body]
+    i = 0
+    while i < len(lines):
+        lineno, line = lines[i]
+        if not PAD_SKIP_RE.search(line) or "if" not in line:
+            i += 1
+            continue
+        # the guard text: this line + the continuation lines until '{'
+        guard = line
+        j = i
+        while "{" not in guard and j + 1 < len(lines):
+            j += 1
+            guard += " " + lines[j][1]
+        # the action block: the lines inside the OUTER { ... } of the
+        # gate (LOCKER's nested `if (steps < 4) { D_800DD598 = 1; }` and
+        # AMUSE1's `if (steps != 20 && != 22) { ... }` nest INSIDE it —
+        # map1_s01.c:824-835 / map6_s04_2.c:2440-2448)
+        act, k = [], j
+        depth = guard.count("{") - guard.count("}")
+        while k + 1 < len(lines):
+            k += 1
+            s = lines[k][1]
+            depth += s.count("{") - s.count("}")
+            if depth <= 0:
+                break
+            act.append(s)
+        guard_flat = " ".join(guard.split())
+        # the step-range window on sysStateSteps[0]
+        lo = hi = None
+        lo_strict = hi_strict = 0
+        for m in STEP_RANGE_RE.finditer(guard_flat):
+            op, tok = m.group(1), m.group(2)
+            v = _resolve_step_tok(tok, fn_enums)
+            if v is None:
+                continue
+            if op in (">", ">="):
+                lo, lo_strict = v, 1 if op == ">" else 0
+            elif op in ("<", "<="):
+                hi, hi_strict = v, 1 if op == "<" else 0
+            elif op == "==":
+                lo = hi = v
+        if lo is None and hi is None:
+            # the master's outer-machine form (D_800F4805 — func_800E3390,
+            # map7_s03_3.c:5260-5266): NOT a sysStateSteps gate; it rides
+            # the chain's own skip field (chain.skip) — skipped here.
+            i = k + 1
+            continue
+        # the nested step exclusions (AMUSE1's `!= 20 && != 22` sits in
+        # the ACTION's nested if — the guard flat + the action flat both
+        # scanned; map6_s04_2.c:2440-2448)
+        excl = []
+        for m in re.finditer(
+                r"g_SysWork\.sysStateSteps\[0\]\s*!=\s*([\w]+)",
+                guard_flat + " ; " + " ; ".join(act)):
+            v = _resolve_step_tok(m.group(1), fn_enums)
+            if v is not None:
+                excl.append(v)
+        # the action + the side rows inside the block
+        action, target, target_raw = None, None, None
+        xa_stop, sides, skip_bool = 0, [], 0
+        act_flat = " ; ".join(act)
+        for s in act:
+            ms = SKIP_SD_RE.search(s)
+            if ms and int(ms.group(1), 0) in (19, 0x13):
+                xa_stop = 1       # SD_Call(19) / SD_Call(0x13) = the XA stop
+            if re.search(r"\bskip\s*=\s*true\b", s):
+                skip_bool = 1     # OPEN's bool steering the default clause
+            if "Savegame_EventFlagSet" in s or "Savegame_EventFlagClear" in s:
+                mm = re.search(r"(Savegame_EventFlag(?:Set|Clear))\("
+                               r"\s*(\w+)\s*\)", s)
+                sides.append({"class": "savegame",
+                             "call": (mm.group(1) + "(" + mm.group(2) + ")")
+                             if mm else s.strip()})
+            elif re.search(r"^\w+\s*=\s*[\d\w]", s) and \
+                    "g_SysWork.sysStateSteps" not in s and "skip =" not in s:
+                mm = re.match(r"(\w+)\s*=\s*([^;]+);", s)
+                if mm and not mm.group(1).startswith(("Event_", "SysWork_")):
+                    sides.append({"class": "flagVar",
+                                  "call": s.strip()})
+            elif re.search(r"^func_\w+\(\);?", s):
+                sides.append({"class": "helper", "call": s.strip()})
+        m = SKIP_RESET_RE.search(act_flat)
+        if m:
+            action, target = "reset", -1
+        else:
+            m = SKIP_SET_RE.search(act_flat)
+            if m:
+                action, target_raw = "set", m.group(1)
+            else:
+                m = SKIP_SETRAW_RE.search(act_flat)
+                if m:
+                    action, target_raw = "setraw", m.group(1)
+            if target_raw is not None:
+                target = _resolve_step_tok(target_raw, fn_enums)
+                if target is None:
+                    target = -3          # unresolved — carried raw
+        if action is None:
+            i = k + 1
+            continue
+        rows.append({
+            "kind": "skipGate", "step": -2, "fn": fn,
+            "line": lineno,
+            "action": action, "target": target, "targetRaw": target_raw,
+            "stepLo": lo, "stepHi": hi,
+            "loStrict": lo_strict, "hiStrict": hi_strict,
+            "excl": excl, "xaStop": xa_stop, "skipBool": skip_bool,
+            "sides": sides, "guard": guard_flat,
+            "cite": None,      # the caller adds the overlay-scoped cite
+        })
+        i = k + 1
+    return rows
+
+
 # ------------------------------------------------------ the extraction --
 class Overlay(object):
     def __init__(self, key, decomp, rip_root):
@@ -848,8 +1018,30 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         return None, None, "function %s not found in %s" % (fn, fname)
     local = dict(enums)
     local.update(parse_enums(text))      # the fn-local typedefs too
+    # W135-A1: the FN-SCOPED typedefs take the FINAL precedence — the
+    # file-wide parse above collects EVERY fn's local enums, so a
+    # same-name token (EventState_Skip) resolves to the LAST fn's value
+    # (map4_s01_2.c: SQSU's = 14 shadowing AQSH1's 43 / AQRM's 10+30;
+    # map6_s04_2.c's later typedefs shadowing PARK's = 3). The fn's own
+    # body is the engine's scope — its typedef WINS (the decomp's own
+    # C scoping law). The re-parse over the body alone is idempotent
+    # for the tokens the fn does not shadow.
+    body_enums = parse_enums("\n".join(l for _, l in body))
+    if body_enums:
+        local.update(body_enums)
     rows = []
     resets = {}          # audioIdx var -> the `= 0` reset cite
+    # W135-A1: THE SKIP GATE pass — the pre-switch Pad_ButtonClickedBind
+    # (skip) blocks, with the enum tokens resolved through the FN-SCOPED
+    # typedefs (the body_enums above — the file-global parse_enums picks
+    # the LAST same-name enum in the file: PARK's fn-local
+    # EventState_Skip = 3 lost to map6_s04_2.c's later = 28; the pass
+    # carries the engine's own window). The cite lands here (the overlay
+    # scope is this fn's).
+    for r in sweep_skip_gates(body, body_enums, fn):
+        r["cite"] = "src/maps/%s/%s:%d (%s, pre-switch)" % (
+            ov.key.lower(), fname, r["line"], fn)
+        rows.append(r)
     # W134-A7: the fn-local chara aliases (cybilChara/dahliaChara/
     # lisaChara macros + `player` pointer assignments) — the widened
     # target patterns resolve through this map (A3 RC-5's 26 rows).
@@ -1929,6 +2121,8 @@ def main():
                  "stepSet": [], "audioGates": [],
                  "dmsReads": [], "charaClears": [], "awaitAnims": [],
                  "timerSets": [], "fnGroups": [],
+                 # W135-A1: the pre-switch skip gates
+                 "skipGates": [],
                  # W134-A7: the new classes
                  "spawns2": [], "dmsLoads": [], "fxFlags": [],
                  "machineSets": [], "flagWrites": [],
@@ -1985,6 +2179,10 @@ def main():
                 return (k, r["step"])
             if k == "stepSet":
                 return (k, r["step"], r["target"], r["cond"])
+            if k == "skipGate":
+                return (k, r["step"], r["action"], r["target"],
+                        r["stepLo"], r["stepHi"],
+                        r["loStrict"], r["hiStrict"])
             if k == "audioGate":
                 return (k, r["step"], r["class"], r["cmp"], r["state"])
             if k == "dmsRead":
@@ -2038,7 +2236,8 @@ def main():
                 r2 = {k: v for k, v in r.items()
                       if k not in ("cite", "fn", "overlay", "pages",
                                    "audioCmds", "audioIdxReset",
-                                   "audioAdjacent", "text", "guard")}
+                                   "audioAdjacent", "text", "guard",
+                                   "line")}
                 sig_rows.append(json.dumps(r2, sort_keys=True))
             # the CONTENT sig alone (twin overlays carry different fn/file
             # names for the SAME driver body — NURSE1's func_800D725C @
@@ -2136,6 +2335,8 @@ def main():
                     entry["stepReset"].append(r)
                 elif k == "stepSet":
                     entry["stepSet"].append(r)
+                elif k == "skipGate":
+                    entry["skipGates"].append(r)
                 elif k == "audioGate":
                     entry["audioGates"].append(r)
                 elif k == "dmsRead":
@@ -2353,6 +2554,7 @@ def main():
             "rumbles": len(entry["rumbles"]),
             "stepReset": len(entry["stepReset"]),
             "stepSet": len(entry["stepSet"]),
+            "skipGates": len(entry["skipGates"]),
             "audioGates": len(entry["audioGates"]),
             "dmsReads": len(entry["dmsReads"]),
             "charaClears": len(entry["charaClears"]),
@@ -2402,7 +2604,23 @@ def main():
                    "are NOT linear step+1; target -1/NO_VALUE = the END); "
                    "`cond` classes the guard (unconditional / pad-skip / "
                    "savegame / audio / timer / counter) and `guard` "
-                   "carries the verbatim C condition. audioGates[] = the "
+                   "carries the verbatim C condition. W135-A1: "
+                   "skipGates[] = the pre-switch Pad_ButtonClickedBind"
+                   "(skip) blocks (31 driver fns; the A1 census §2.4): "
+                   "each row carries the engine's own step window "
+                   "[stepLo..stepHi] with the operators' strictness, the "
+                   "action (set = SysWork_StateStepSet(0,N) / reset = "
+                   "SysWork_StateStepReset() -> NO_VALUE -> the default "
+                   "clause / setraw = the raw sysStateSteps[0] = N form), "
+                   "the target, the nested step exclusions (AMUSE1's "
+                   "!= 20 && != 22), the SD_Call(19)/SD_Call(0x13) XA "
+                   "stop side, the savegame/helper/flag-var side rows, "
+                   "and OPEN's skipBool (the default clause's unfreeze"
+                   "(true) steering, map0_s00_2.c:199-215); the enum "
+                   "tokens resolve through the FN-LOCAL typedefs (the "
+                   "file-global parse would take the last same-name "
+                   "enum — PARK's EventState_Skip = 3 vs the file's "
+                   "later = 28). audioGates[] = the "
                    "Sd_AudioStreamingCheck() steps (`class` none = "
                    "advance when no XA line streams, playing = advance "
                    "when one does); a stepSet/stepInc row inside such a "
@@ -2491,6 +2709,9 @@ def main():
             "driverFns": sum(len(v["fns"]) for v in drivers.values()),
             "errors": len(errors),
             "chainOverlays": sorted(chains.keys()),
+            "skipGateFns": sum(1 for v in sem.values()
+                                if v["skipGates"]),
+            "skipGates": sum(len(v["skipGates"]) for v in sem.values()),
             "npcSetStateDrivers": len([v for v in npc_set_state.values()
                                        if v["count"]]),
             "npcSetStateRows": sum(v["count"] for v in
@@ -2523,7 +2744,7 @@ def main():
           "%d timerSets, %d fnGroups, %d gaps; W134-A7: %d spawns2, "
           "%d dmsLoads, %d machineSets, %d flagWrites, %d fxFlags, "
           "%d dmsIndexWrites, %d NPC SetState rows, %d chain "
-          "overlay(s) -> %s"
+          "overlay(s); W135-A1: %d skip gates in %d drivers -> %s"
           % (len(sem), doc["counts"]["driverFns"], tot("msgs"),
              sum(c["audioArrays"] for c in census),
              tot("audioCmdsUnique"), tot("sfxCalls"), tot("charaStates"),
@@ -2535,7 +2756,9 @@ def main():
              tot("dmsLoads"), tot("machineSets"), tot("flagWrites"),
              tot("fxFlags"), tot("dmsIndexWrites"),
              doc["counts"]["npcSetStateRows"],
-             len(doc["counts"]["chainOverlays"]), args.out))
+             len(doc["counts"]["chainOverlays"]),
+             doc["counts"]["skipGates"], doc["counts"]["skipGateFns"],
+             args.out))
     return 0 if not errors else 1
 
 

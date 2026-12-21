@@ -41,3 +41,4 @@ glbs/
 # W87-j: the t2 tick-match harness reference logs (self-regenerated)
 tools/tests/t2_ref/
 glbs_chara/
+glbs_chara

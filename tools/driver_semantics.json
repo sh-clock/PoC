@@ -7,7 +7,9 @@
   "driverFns": 53,
   "errors": 0,
   "npcSetStateDrivers": 30,
-  "npcSetStateRows": 161
+  "npcSetStateRows": 161,
+  "skipGateFns": 27,
+  "skipGates": 32
  },
  "decomp": "/home/z/my-project/silent-hill-decomp",
  "drivers": {
@@ -948,6 +950,32 @@
      "sfxEnum": null,
      "sfxId": 19,
      "step": 28
+    }
+   ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2440 (func_800E3244, pre-switch)",
+     "excl": [
+      20,
+      22
+     ],
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] < 27) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 2440,
+     "loStrict": 0,
+     "overlay": "MAP6_S04",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 27,
+     "stepLo": 2,
+     "target": 28,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
     }
    ],
    "spawns": [
@@ -2324,6 +2352,34 @@
      "sfxEnum": null,
      "sfxId": 19,
      "step": -1
+    }
+   ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2740 (func_800E3EF4, pre-switch)",
+     "excl": [],
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 4 && g_SysWork.sysStateSteps[0] < 63) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 2740,
+     "loStrict": 0,
+     "overlay": "MAP6_S04",
+     "sides": [
+      {
+       "call": "func_800E01F4();",
+       "class": "helper"
+      }
+     ],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 63,
+     "stepLo": 4,
+     "target": 65,
+     "targetRaw": "65",
+     "xaStop": 0
     }
    ],
    "spawns": [
@@ -3977,6 +4033,34 @@
      "step": -1
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2740 (func_800E3EF4, pre-switch)",
+     "excl": [],
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 4 && g_SysWork.sysStateSteps[0] < 63) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 2740,
+     "loStrict": 0,
+     "overlay": "MAP6_S04",
+     "sides": [
+      {
+       "call": "func_800E01F4();",
+       "class": "helper"
+      }
+     ],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 63,
+     "stepLo": 4,
+     "target": 65,
+     "targetRaw": "65",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "angle": 0,
@@ -4468,7 +4552,7 @@
      "step": 1
     },
     {
-     "cite": "src/maps/map4_s01/map4_s01_2.c:753 (func_800D2F74, case 14)",
+     "cite": "src/maps/map4_s01/map4_s01_2.c:753 (func_800D2F74, case 10)",
      "cmd": "ScreenFadeCmd_Auto",
      "fadeOut": true,
      "fadeTimestepF": 0.0,
@@ -4479,7 +4563,7 @@
      "incSubStep": false,
      "kind": "fade",
      "overlay": "MAP4_S01",
-     "step": 14
+     "step": 10
     },
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:770 (func_800D2F74, default)",
@@ -4928,6 +5012,50 @@
      "step": -1
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map4_s01/map4_s01_2.c:681 (func_800D2F74, pre-switch)",
+     "excl": [],
+     "fn": "func_800D2F74",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 3 && g_SysWork.sysStateSteps[0] < 10) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 681,
+     "loStrict": 0,
+     "overlay": "MAP4_S01",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 10,
+     "stepLo": 3,
+     "target": 10,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
+    },
+    {
+     "action": "set",
+     "cite": "src/maps/map4_s01/map4_s01_2.c:814 (func_800D3420, pre-switch)",
+     "excl": [],
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] < 29) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 814,
+     "loStrict": 0,
+     "overlay": "MAP4_S01",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 29,
+     "stepLo": 2,
+     "target": 30,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "angle": 0,
@@ -5141,7 +5269,7 @@
      "kind": "stepSet",
      "overlay": "MAP4_S01",
      "step": -2,
-     "target": 14,
+     "target": 10,
      "targetRaw": "EventState_Skip"
     },
     {
@@ -5153,7 +5281,7 @@
      "kind": "stepSet",
      "overlay": "MAP4_S01",
      "step": -2,
-     "target": 14,
+     "target": 30,
      "targetRaw": "EventState_Skip"
     },
     {
@@ -5825,7 +5953,7 @@
      "step": 42
     },
     {
-     "cite": "src/maps/map4_s01/map4_s01_2.c:618 (func_800D2408, case 14)",
+     "cite": "src/maps/map4_s01/map4_s01_2.c:618 (func_800D2408, case 43)",
      "cmd": "ScreenFadeCmd_Auto",
      "fadeOut": true,
      "fadeTimestepF": 0.0,
@@ -5836,7 +5964,7 @@
      "incSubStep": false,
      "kind": "fade",
      "overlay": "MAP4_S01",
-     "step": 14
+     "step": 43
     }
    ],
    "flagWrites": [
@@ -8011,6 +8139,29 @@
      "step": -1
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map4_s01/map4_s01_2.c:364 (func_800D2408, pre-switch)",
+     "excl": [],
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 3 && g_SysWork.sysStateSteps[0] < 41) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 364,
+     "loStrict": 0,
+     "overlay": "MAP4_S01",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 41,
+     "stepLo": 3,
+     "target": 43,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "angle": 0,
@@ -8179,7 +8330,7 @@
      "kind": "stepSet",
      "overlay": "MAP4_S01",
      "step": -2,
-     "target": 14,
+     "target": 43,
      "targetRaw": "EventState_Skip"
     }
    ],
@@ -10126,6 +10277,29 @@
      "step": -1
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map0_s01/map0_s01_events.c:154 (MapEvent_CafeCutscene, pre-switch)",
+     "excl": [],
+     "fn": "MapEvent_CafeCutscene",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] > 5 && g_SysWork.sysStateSteps[0] < 47) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 154,
+     "loStrict": 1,
+     "overlay": "MAP0_S01",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 47,
+     "stepLo": 5,
+     "target": 52,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -11141,6 +11315,7 @@
      "step": 0
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -12335,6 +12510,29 @@
      "step": -2
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map2_s01/map2_s01_2.c:209 (func_800CED88, pre-switch)",
+     "excl": [],
+     "fn": "func_800CED88",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] > 0 && g_SysWork.sysStateSteps[0] < EventState_Skip) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 209,
+     "loStrict": 1,
+     "overlay": "MAP2_S01",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 31,
+     "stepLo": 0,
+     "target": 31,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -12714,6 +12912,7 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -13021,6 +13220,29 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map3_s02/map3_s02_2.c:301 (func_800D0608, pre-switch)",
+     "excl": [],
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] > 0 && g_SysWork.sysStateSteps[0] < 4) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 301,
+     "loStrict": 1,
+     "overlay": "MAP3_S02",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 4,
+     "stepLo": 0,
+     "target": 4,
+     "targetRaw": "4",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "angle": 0,
@@ -14362,6 +14584,7 @@
      "step": 6
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [
     {
@@ -15815,6 +16038,7 @@
     }
    ],
    "sfxCalls": [],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [
     {
@@ -17044,6 +17268,7 @@
     }
    ],
    "sfxCalls": [],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [
     {
@@ -18140,6 +18365,7 @@
     }
    ],
    "sfxCalls": [],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [],
    "startStep": 4,
@@ -19282,6 +19508,7 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [
     {
@@ -20208,6 +20435,29 @@
      "sfxEnum": null,
      "sfxId": 19,
      "step": -1
+    }
+   ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map5_s03/map5_s03_2.c:320 (func_800D1AF8, pre-switch)",
+     "excl": [],
+     "fn": "func_800D1AF8",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 14 && g_SysWork.sysStateSteps[0] < 29) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 320,
+     "loStrict": 0,
+     "overlay": "MAP5_S03",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 29,
+     "stepLo": 14,
+     "target": 32,
+     "targetRaw": "32",
+     "xaStop": 0
     }
    ],
    "spawns": [
@@ -21256,6 +21506,29 @@
      "step": -1
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2099 (func_800DF21C, pre-switch)",
+     "excl": [],
+     "fn": "func_800DF21C",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 3 && g_SysWork.sysStateSteps[0] < 11) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 2099,
+     "loStrict": 0,
+     "overlay": "MAP7_S02",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 11,
+     "stepLo": 3,
+     "target": 11,
+     "targetRaw": "11",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -21932,6 +22205,29 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1801 (func_800DE1FC, pre-switch)",
+     "excl": [],
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] < 8) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 1801,
+     "loStrict": 0,
+     "overlay": "MAP7_S02",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 8,
+     "stepLo": 2,
+     "target": 9,
+     "targetRaw": "9",
+     "xaStop": 1
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "&D_800E9EE4",
@@ -23340,6 +23636,29 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map3_s00/map3_s00_2.c:134 (func_800D0CF8, pre-switch)",
+     "excl": [],
+     "fn": "func_800D0CF8",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= EventState_CutsceneStart && g_SysWork.sysStateSteps[0] < EventState_CutsceneEnd) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 134,
+     "loStrict": 0,
+     "overlay": "MAP3_S00",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 32,
+     "stepLo": 4,
+     "target": 36,
+     "targetRaw": "EventState_CutsceneSkip",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "angle": 0,
@@ -24585,6 +24904,34 @@
      "sfxEnum": null,
      "sfxId": 19,
      "step": -1
+    }
+   ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map3_s06/map3_s06_2.c:128 (func_800D0C14, pre-switch)",
+     "excl": [],
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 4 && g_SysWork.sysStateSteps[0] < 30) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 128,
+     "loStrict": 0,
+     "overlay": "MAP3_S06",
+     "sides": [
+      {
+       "call": "Savegame_EventFlagSet(EventFlag_297)",
+       "class": "savegame"
+      }
+     ],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 30,
+     "stepLo": 4,
+     "target": 30,
+     "targetRaw": "30",
+     "xaStop": 0
     }
    ],
    "spawns": [
@@ -26208,6 +26555,29 @@
      "step": -2
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map3_s04/map3_s04_2.c:261 (func_800D2668, pre-switch)",
+     "excl": [],
+     "fn": "func_800D2668",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] < 23) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 261,
+     "loStrict": 0,
+     "overlay": "MAP3_S04",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 23,
+     "stepLo": 2,
+     "target": 25,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -27231,6 +27601,29 @@
      "sfxEnum": null,
      "sfxId": 19,
      "step": -1
+    }
+   ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map4_s04/map4_s04_2.c:292 (func_800D1910, pre-switch)",
+     "excl": [],
+     "fn": "func_800D1910",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] > 0 && g_SysWork.sysStateSteps[0] < 14) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 292,
+     "loStrict": 1,
+     "overlay": "MAP4_S04",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 14,
+     "stepLo": 0,
+     "target": 14,
+     "targetRaw": "14",
+     "xaStop": 0
     }
    ],
    "spawns": [
@@ -28352,6 +28745,29 @@
      "sfxEnum": null,
      "sfxId": 19,
      "step": -1
+    }
+   ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map4_s04/map4_s04_2.c:447 (func_800D23E4, pre-switch)",
+     "excl": [],
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] > 0 && g_SysWork.sysStateSteps[0] < 22) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 447,
+     "loStrict": 1,
+     "overlay": "MAP4_S04",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 22,
+     "stepLo": 0,
+     "target": 26,
+     "targetRaw": "26",
+     "xaStop": 0
     }
    ],
    "spawns": [
@@ -29591,6 +30007,29 @@
      "step": -1
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map7_s00/map7_s00_2.c:123 (func_800D0B64, pre-switch)",
+     "excl": [],
+     "fn": "func_800D0B64",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] > 0 && g_SysWork.sysStateSteps[0] < EventState_Skip) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 123,
+     "loStrict": 1,
+     "overlay": "MAP7_S00",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 27,
+     "stepLo": 0,
+     "target": 27,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "angle": 0,
@@ -30154,6 +30593,7 @@
      "step": 7
     }
    ],
+   "skipGates": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -32327,6 +32767,7 @@
      "step": 16
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [
     {
@@ -34933,6 +35374,7 @@
      "step": 30
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [
     {
@@ -37214,6 +37656,7 @@
      "step": 37
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [
     {
@@ -39641,6 +40084,7 @@
      "step": 2
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [
     {
@@ -40226,6 +40670,34 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map1_s01/map1_s01.c:824 (func_800D87C0, pre-switch)",
+     "excl": [],
+     "fn": "func_800D87C0",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] > 0 && g_SysWork.sysStateSteps[0] < EventState_Skip) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 824,
+     "loStrict": 1,
+     "overlay": "MAP1_S01",
+     "sides": [
+      {
+       "call": "D_800DD598 = 1;",
+       "class": "flagVar"
+      }
+     ],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 20,
+     "stepLo": 0,
+     "target": 20,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "g_SysWork.npcBoneCoordBuffer",
@@ -40630,6 +41102,29 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3271 (func_800E558C, pre-switch)",
+     "excl": [],
+     "fn": "func_800E558C",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] < 6) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 3271,
+     "loStrict": 0,
+     "overlay": "MAP6_S04",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 6,
+     "stepLo": 2,
+     "target": 6,
+     "targetRaw": "6",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -41813,6 +42308,50 @@
      "step": -1
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map7_s01/map7_s01_2.c:223 (func_800D725C, pre-switch)",
+     "excl": [],
+     "fn": "func_800D725C",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 4 && g_SysWork.sysStateSteps[0] <= 20) {",
+     "hiStrict": 0,
+     "kind": "skipGate",
+     "line": 223,
+     "loStrict": 0,
+     "overlay": "MAP7_S01",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 20,
+     "stepLo": 4,
+     "target": 22,
+     "targetRaw": "22",
+     "xaStop": 0
+    },
+    {
+     "action": "set",
+     "cite": "src/maps/map7_s02/map7_s02_2.c:360 (func_800DA248, pre-switch)",
+     "excl": [],
+     "fn": "func_800DA248",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 4 && g_SysWork.sysStateSteps[0] <= 20) {",
+     "hiStrict": 0,
+     "kind": "skipGate",
+     "line": 360,
+     "loStrict": 0,
+     "overlay": "MAP7_S02",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 20,
+     "stepLo": 4,
+     "target": 22,
+     "targetRaw": "22",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "g_SysWork.npcBoneCoordBuffer",
@@ -42975,6 +43514,50 @@
      "step": 18
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map7_s01/map7_s01_2.c:403 (func_800D7A60, pre-switch)",
+     "excl": [],
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] <= 15) {",
+     "hiStrict": 0,
+     "kind": "skipGate",
+     "line": 403,
+     "loStrict": 0,
+     "overlay": "MAP7_S01",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 15,
+     "stepLo": 2,
+     "target": 17,
+     "targetRaw": "17",
+     "xaStop": 0
+    },
+    {
+     "action": "set",
+     "cite": "src/maps/map7_s02/map7_s02_2.c:537 (func_800DAA4C, pre-switch)",
+     "excl": [],
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] <= 15) {",
+     "hiStrict": 0,
+     "kind": "skipGate",
+     "line": 537,
+     "loStrict": 0,
+     "overlay": "MAP7_S02",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 15,
+     "stepLo": 2,
+     "target": 17,
+     "targetRaw": "17",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "angle": 0,
@@ -43744,6 +44327,29 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "skipGates": [
+    {
+     "action": "reset",
+     "cite": "src/maps/map0_s00/map0_s00_2.c:96 (MapEvent_CutsceneOpening, pre-switch)",
+     "excl": [],
+     "fn": "MapEvent_CutsceneOpening",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= EventState_3 && g_SysWork.sysStateSteps[0] < EventState_13) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 96,
+     "loStrict": 0,
+     "overlay": "MAP0_S00",
+     "sides": [],
+     "skipBool": 1,
+     "step": -2,
+     "stepHi": 13,
+     "stepLo": 3,
+     "target": -1,
+     "targetRaw": null,
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "g_SysWork.npcBoneCoordBuffer",
@@ -44461,6 +45067,71 @@
      "step": -1
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:1935 (func_800E1D50, pre-switch)",
+     "excl": [],
+     "fn": "func_800E1D50",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] > 0 && g_SysWork.sysStateSteps[0] < EventState_Skip) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 1935,
+     "loStrict": 1,
+     "overlay": "MAP6_S04",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 3,
+     "stepLo": 0,
+     "target": 3,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
+    },
+    {
+     "action": "reset",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2021 (func_800E219C, pre-switch)",
+     "excl": [],
+     "fn": "func_800E219C",
+     "fnGroup": 1,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] < 8) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 2021,
+     "loStrict": 0,
+     "overlay": "MAP6_S04",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 8,
+     "stepLo": 2,
+     "target": -1,
+     "targetRaw": null,
+     "xaStop": 0
+    },
+    {
+     "action": "set",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2300 (MapEvent_CutsceneCybilDeath, pre-switch)",
+     "excl": [],
+     "fn": "MapEvent_CutsceneCybilDeath",
+     "fnGroup": 2,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] == 7) {",
+     "hiStrict": 0,
+     "kind": "skipGate",
+     "line": 2300,
+     "loStrict": 0,
+     "overlay": "MAP6_S04",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 7,
+     "stepLo": 7,
+     "target": 8,
+     "targetRaw": "8",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "g_SysWork.npcBoneCoordBuffer",
@@ -44656,7 +45327,7 @@
      "kind": "stepSet",
      "overlay": "MAP6_S04",
      "step": -2,
-     "target": 28,
+     "target": 3,
      "targetRaw": "EventState_Skip"
     },
     {
@@ -45555,6 +46226,29 @@
      "sfxEnum": null,
      "sfxId": 19,
      "step": -1
+    }
+   ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map5_s02/map5_s02_2.c:503 (MapEvent_KaufmannBarFightCutscene, pre-switch)",
+     "excl": [],
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 3 && g_SysWork.sysStateSteps[0] < 41) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 503,
+     "loStrict": 0,
+     "overlay": "MAP5_S02",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 41,
+     "stepLo": 3,
+     "target": 43,
+     "targetRaw": "43",
+     "xaStop": 0
     }
    ],
    "spawns": [
@@ -46699,6 +47393,29 @@
      "sfxEnum": null,
      "sfxId": 19,
      "step": -1
+    }
+   ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map6_s00/map6_s00.c:123 (func_800EB11C, pre-switch)",
+     "excl": [],
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] < EventState_Skip) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 123,
+     "loStrict": 0,
+     "overlay": "MAP6_S00",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 19,
+     "stepLo": 2,
+     "target": 19,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 0
     }
    ],
    "spawns": [],
@@ -49464,6 +50181,29 @@
      "step": -1
     }
    ],
+   "skipGates": [
+    {
+     "action": "set",
+     "cite": "src/maps/map6_s01/map6_s01_2.c:234 (func_800D13D8, pre-switch)",
+     "excl": [],
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 3 && g_SysWork.sysStateSteps[0] < 52) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 234,
+     "loStrict": 0,
+     "overlay": "MAP6_S01",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 52,
+     "stepLo": 3,
+     "target": 53,
+     "targetRaw": "53",
+     "xaStop": 0
+    }
+   ],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -50547,6 +51287,29 @@
      "step": -2
     }
    ],
+   "skipGates": [
+    {
+     "action": "setraw",
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1148 (func_800D4410, pre-switch)",
+     "excl": [],
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] < 13) {",
+     "hiStrict": 1,
+     "kind": "skipGate",
+     "line": 1148,
+     "loStrict": 0,
+     "overlay": "MAP4_S01",
+     "sides": [],
+     "skipBool": 0,
+     "step": -2,
+     "stepHi": 13,
+     "stepLo": 2,
+     "target": 14,
+     "targetRaw": "EventState_Skip",
+     "xaStop": 1
+    }
+   ],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -51022,6 +51785,7 @@
      "step": 0
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -51360,6 +52124,7 @@
      "step": 0
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -51698,6 +52463,7 @@
      "step": 0
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -52025,6 +52791,7 @@
      "step": 0
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -52434,6 +53201,7 @@
      "step": -1
     }
    ],
+   "skipGates": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -54276,6 +55044,6 @@
  },
  "ripRoot": "/home/z/my-project/sh1_assets",
  "schema": "SH1X-DRIVERSEMANTICS",
- "source": "silent-hill-decomp sweep of the 51 table rows / 53 driver functions in tools/room_cutscene_table.json (+ the W134-A7 master-chain machines) + the overlay BIN reads (audioCmds u16 arrays + MAP_MESSAGES strings at VA-0x800C9578, the W120 overlay-base law). Every row carries a cite. steps: the driver case number; -1 = the default clause; -2 = pre-switch. waits seconds = the raw Q12 int (secondsF = the float twin). Direct SD_Call sites are sfxCalls[] (NOT msgs[]) \u2014 msgs[] stays strictly the Event_DisplayMapMsgWithAudio sites; the emission choice is documented here and in tools/glb_dms_embed.py's law text. W127: stepSet[] = every SysWork_StateStepSet(0,N)/Event_SysStateStepSet(false,N) MAIN-step re-point (the JUMP law \u2014 the case graphs are NOT linear step+1; target -1/NO_VALUE = the END); `cond` classes the guard (unconditional / pad-skip / savegame / audio / timer / counter) and `guard` carries the verbatim C condition. audioGates[] = the Sd_AudioStreamingCheck() steps (`class` none = advance when no XA line streams, playing = advance when one does); a stepSet/stepInc row inside such a case carries the gate's guard. W127/F3: fnGroups[] = the ordered content-deduped driver-fn groups (the sequential sub-drivers AQRM 2 / LAST5 2 / PARK 4 / LAST12 2 \u2014 twin overlays collapse); every row carries fnGroup = its group. W134-A7: each fnGroup carries `dispatch` = event (the fn is in the overlay's g_MapEventFuncs[] \u2014 entered by the MAP_EVENTS scan, events_main.c:203-206; PARK's four fns are FOUR separate map events) or sequential (called directly from another fn \u2014 the ending master's dispatch; the cite is the call site). W127/F5: dmsReads[] = the drivers' own Dms_CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") slot attributions (+ the shared Map_CutsceneObjects-Update reads for the map7_s03 finale drivers) + charaClears[] = the Chara_ModelCharaIdClear slot frees. W127/F8: awaitAnims[] = the Event_CharaAnim-PlayToEnd / AwaitAnimEnd gates (the step holds until the chara's playback reaches End). W127/F9: every audio array carries `adjacent` = the next 16 BIN u16s past its end (the engine's u8-cursor read-past window). W127/F11: timerSets[] = the direct g_Cutscene_Timer = Q12(x) case-body writes (+ the W134-A7 NO_VALUE writes \u2014 the DMS-sampling off-window, valueQ12 -1). W128-C: driverSteps[] = the per-DMS case ranges of the INTERLEAVED fn chains (one fn driving TWO DMS files in sequence \u2014 the D_800F4806 index flips + the mid-fn Dms_HeaderFix-Offsets re-fixes: ENDAA/ENDAB, ENDBA/ENDBB, AMUSE2/AMUSE2B); startStep = the first range's low end (the engine never resets sysStateSteps[0] at a mid-fn swap \u2014 game.h:476-503 zeroes it only at a fn boundary). W134-A7 (gap 1): `chain` = the map7_s03 ending dispatch graph \u2014 the master func_800E3390's D_800F4805 machine (map7_s03_3.c:5268) that chains LAST12 (func_800E3F30 + func_800E4714) -> LAST3/LAST5 etc., with the savegame flag branches ({flag, true, false} + the DMS-load branches), the dispatcher machines (func_800E3B6C/3C48/3D18/3E84) with their MAP_EVENTS rows, the chain's own rows (calls/dmsLoads/spawns2/timerSets/flagWrites/fades/crossfades/stepSets/machineSets/skip); in chain `machineSets` = the machine's own D_800F4805 flow writes (`++`/`= N`/`+= N`/`= NO_VALUE`); in chain rows `step` = the D_800F4805 state. W134-A7 (gap 2): every timerSteps[] row carries the engine helper's OWN two bools VERBATIM (clampToEnd, autoAdvance \u2014 Event_CutsceneTimerAdvance.h:17-43; the startTime clamp-up is unconditional in the helper); 324/324 sites verified against the decomp (the corpus-wide call-site count == the timerSteps[] row count). W134-A7 (gap 3): spawns2[] = the map-local model-load family the Chara_* patterns miss \u2014 func_800E9260(charaId, animDataIdx) model loads (animDataIdx 4/5 = the helper's own cases 4/5 WRAP the *_LAST anm swap + the post-load restore around the load, func_800E9260 :8055-8068 \u2014 the internal calls the driver never makes directly), func_800E9444(charaId, chara*) slot spawns, func_800E94C0/94F4 the CHARA_FILE_INFOS animFileIdx swap/restore (the targetFiles parsed from the decomp definitions), func_800E9490 slot despawns \u2014 the A6 E10/E11 Incubator rows; dmsLoads[] = every Fs_QueueStartRead(FILE_ANIM_*_DMS) site with its buffer; fxFlags[] = the prelude's D_800EDA04 white-noise overlay writes; machineSets[] = the sub-drivers' own D_800F4805 hand-off writes; flagWrites[] = the drivers' Savegame_EventFlagSet/Clear sites; dmsIndexWrites[] = the D_800F4806 live-DMS selector writes (A6 E4 \u2014 which buffer the shared sampler reads: =0 FS_BUFFER_20, =1 FS_BUFFER_18). W134-A7 (gap 4): the npcSetState block = the per-driver NPC-only SetState rows (the runtime's k_dmsNpcSetStateFiles table source \u2014 sh1_dms.c:2196-2202 covers only NURSE1+NURSE2 today; the fn-local chara aliases cybilChara/dahliaChara/lisaChara/player resolve to their NPC slots).",
+ "source": "silent-hill-decomp sweep of the 51 table rows / 53 driver functions in tools/room_cutscene_table.json (+ the W134-A7 master-chain machines) + the overlay BIN reads (audioCmds u16 arrays + MAP_MESSAGES strings at VA-0x800C9578, the W120 overlay-base law). Every row carries a cite. steps: the driver case number; -1 = the default clause; -2 = pre-switch. waits seconds = the raw Q12 int (secondsF = the float twin). Direct SD_Call sites are sfxCalls[] (NOT msgs[]) \u2014 msgs[] stays strictly the Event_DisplayMapMsgWithAudio sites; the emission choice is documented here and in tools/glb_dms_embed.py's law text. W127: stepSet[] = every SysWork_StateStepSet(0,N)/Event_SysStateStepSet(false,N) MAIN-step re-point (the JUMP law \u2014 the case graphs are NOT linear step+1; target -1/NO_VALUE = the END); `cond` classes the guard (unconditional / pad-skip / savegame / audio / timer / counter) and `guard` carries the verbatim C condition. W135-A1: skipGates[] = the pre-switch Pad_ButtonClickedBind(skip) blocks (31 driver fns; the A1 census \u00a72.4): each row carries the engine's own step window [stepLo..stepHi] with the operators' strictness, the action (set = SysWork_StateStepSet(0,N) / reset = SysWork_StateStepReset() -> NO_VALUE -> the default clause / setraw = the raw sysStateSteps[0] = N form), the target, the nested step exclusions (AMUSE1's != 20 && != 22), the SD_Call(19)/SD_Call(0x13) XA stop side, the savegame/helper/flag-var side rows, and OPEN's skipBool (the default clause's unfreeze(true) steering, map0_s00_2.c:199-215); the enum tokens resolve through the FN-LOCAL typedefs (the file-global parse would take the last same-name enum \u2014 PARK's EventState_Skip = 3 vs the file's later = 28). audioGates[] = the Sd_AudioStreamingCheck() steps (`class` none = advance when no XA line streams, playing = advance when one does); a stepSet/stepInc row inside such a case carries the gate's guard. W127/F3: fnGroups[] = the ordered content-deduped driver-fn groups (the sequential sub-drivers AQRM 2 / LAST5 2 / PARK 4 / LAST12 2 \u2014 twin overlays collapse); every row carries fnGroup = its group. W134-A7: each fnGroup carries `dispatch` = event (the fn is in the overlay's g_MapEventFuncs[] \u2014 entered by the MAP_EVENTS scan, events_main.c:203-206; PARK's four fns are FOUR separate map events) or sequential (called directly from another fn \u2014 the ending master's dispatch; the cite is the call site). W127/F5: dmsReads[] = the drivers' own Dms_CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") slot attributions (+ the shared Map_CutsceneObjects-Update reads for the map7_s03 finale drivers) + charaClears[] = the Chara_ModelCharaIdClear slot frees. W127/F8: awaitAnims[] = the Event_CharaAnim-PlayToEnd / AwaitAnimEnd gates (the step holds until the chara's playback reaches End). W127/F9: every audio array carries `adjacent` = the next 16 BIN u16s past its end (the engine's u8-cursor read-past window). W127/F11: timerSets[] = the direct g_Cutscene_Timer = Q12(x) case-body writes (+ the W134-A7 NO_VALUE writes \u2014 the DMS-sampling off-window, valueQ12 -1). W128-C: driverSteps[] = the per-DMS case ranges of the INTERLEAVED fn chains (one fn driving TWO DMS files in sequence \u2014 the D_800F4806 index flips + the mid-fn Dms_HeaderFix-Offsets re-fixes: ENDAA/ENDAB, ENDBA/ENDBB, AMUSE2/AMUSE2B); startStep = the first range's low end (the engine never resets sysStateSteps[0] at a mid-fn swap \u2014 game.h:476-503 zeroes it only at a fn boundary). W134-A7 (gap 1): `chain` = the map7_s03 ending dispatch graph \u2014 the master func_800E3390's D_800F4805 machine (map7_s03_3.c:5268) that chains LAST12 (func_800E3F30 + func_800E4714) -> LAST3/LAST5 etc., with the savegame flag branches ({flag, true, false} + the DMS-load branches), the dispatcher machines (func_800E3B6C/3C48/3D18/3E84) with their MAP_EVENTS rows, the chain's own rows (calls/dmsLoads/spawns2/timerSets/flagWrites/fades/crossfades/stepSets/machineSets/skip); in chain `machineSets` = the machine's own D_800F4805 flow writes (`++`/`= N`/`+= N`/`= NO_VALUE`); in chain rows `step` = the D_800F4805 state. W134-A7 (gap 2): every timerSteps[] row carries the engine helper's OWN two bools VERBATIM (clampToEnd, autoAdvance \u2014 Event_CutsceneTimerAdvance.h:17-43; the startTime clamp-up is unconditional in the helper); 324/324 sites verified against the decomp (the corpus-wide call-site count == the timerSteps[] row count). W134-A7 (gap 3): spawns2[] = the map-local model-load family the Chara_* patterns miss \u2014 func_800E9260(charaId, animDataIdx) model loads (animDataIdx 4/5 = the helper's own cases 4/5 WRAP the *_LAST anm swap + the post-load restore around the load, func_800E9260 :8055-8068 \u2014 the internal calls the driver never makes directly), func_800E9444(charaId, chara*) slot spawns, func_800E94C0/94F4 the CHARA_FILE_INFOS animFileIdx swap/restore (the targetFiles parsed from the decomp definitions), func_800E9490 slot despawns \u2014 the A6 E10/E11 Incubator rows; dmsLoads[] = every Fs_QueueStartRead(FILE_ANIM_*_DMS) site with its buffer; fxFlags[] = the prelude's D_800EDA04 white-noise overlay writes; machineSets[] = the sub-drivers' own D_800F4805 hand-off writes; flagWrites[] = the drivers' Savegame_EventFlagSet/Clear sites; dmsIndexWrites[] = the D_800F4806 live-DMS selector writes (A6 E4 \u2014 which buffer the shared sampler reads: =0 FS_BUFFER_20, =1 FS_BUFFER_18). W134-A7 (gap 4): the npcSetState block = the per-driver NPC-only SetState rows (the runtime's k_dmsNpcSetStateFiles table source \u2014 sh1_dms.c:2196-2202 covers only NURSE1+NURSE2 today; the fn-local chara aliases cybilChara/dahliaChara/lisaChara/player resolve to their NPC slots).",
  "version": 3
 }

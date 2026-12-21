@@ -44,6 +44,12 @@ machineSets/dispatch/npcSetState data the W127-era embeds do not carry;
 the GLB embed path re-embeds separately — glb_dms_embed.py's parser
 reads ONLY k_dmsTabRows/k_dmsTabAnims/k_dmsTabFiles, which this
 generator keeps byte-compatible).
+W135-A1 (the skip gates): the generator ALSO compiles the skipGates[]
+rows (the pre-switch Pad_ButtonClickedBind(skip) blocks, 31 driver
+fns — the extractor's fn-local enum resolution) into k_semCSkipGates +
+the per-driver skipGates/nSkipGates index fields — the runtime's
+PRE-SWITCH gate source (sh1_dms_sem_walk's sem_skip_gate, consumed
+EVERY tick before the step dispatch).
 """
 import json, sys, os
 
@@ -434,6 +440,28 @@ def emit_w2a(out, tab, files, anim):
                " int32_t value; } Sh1SemCMachine;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t value; }"
                " Sh1SemCDmsIndex;")
+    out.append("/* W135-A1: THE SKIP GATE — the pre-switch Pad_ButtonClicked"
+               "Bind(skip) blocks (31 driver fns; the A1 census §2.4 —")
+    out.append(" * map7_s01_2.c:223-227 NURSE1 `Pad(skip) && steps >= 4 &&"
+               " <= 20 -> SysWork_StateStepSet(0, 22)`;")
+    out.append(" * map0_s00_2.c:95-102 OPEN `steps >= 3 && < 13 -> skip ="
+               " true; SysWork_StateStepReset()`) — consumed at the")
+    out.append(" * PRE-SWITCH position EVERY tick, BEFORE the step dispatch"
+               " (the engine's own block order). kind: 0 =")
+    out.append(" * SysWork_StateStepSet(0,N) (target = N); 1 = the RESET"
+               " form (target -1 = the NO_VALUE default-clause")
+    out.append(" * sentinel); 2 = the raw `sysStateSteps[0] = N` form"
+               " (SQSU, map4_s01_2.c:1148-1153, with the")
+    out.append(" * SD_Call(19) XA stop). exclA/exclB = the nested step")
+    out.append(" * exclusions (AMUSE1's `!= 20 && != 22`,"
+               " map6_s04_2.c:2440-2448; -1 = none);")
+    out.append(" * loStrict/hiStrict = the guard operators' edge (> / <);")
+    out.append(" * xaStop = the SD_Call(19)/SD_Call(0x13) side (the")
+    out.append(" * dialogue-XA stop at the gate — SQSU :1148, HIDDEN1")
+    out.append(" * map7_s02_2.c:1801-1804). */")
+    out.append("typedef struct { int16_t fnGroup; int16_t stepLo, stepHi;")
+    out.append("  int16_t target; int8_t loStrict, hiStrict, kind;")
+    out.append("  int8_t exclA, exclB; int8_t xaStop; } Sh1SemCSkipGate;")
 
     sem_rows = {}
     for name in sorted(drivers.keys()):
@@ -541,6 +569,18 @@ def emit_w2a(out, tab, files, anim):
                                                     "target"]))
                          if r.get("cond") == "unconditional"
                          and r.get("step", 0) >= 0]
+        # W135-A1: THE SKIP GATES — the pre-switch Pad blocks, verbatim
+        # (the twins deduped by full row content; the AMUSE2/AMUSE2B
+        # entries each carry the fn's own row — the fn drives both DMS
+        # files with the same gate). OPEN's row stays JSON-only (the
+        # generator's OPEN skip — the runtime's OPEN sub-machine owns
+        # the gate, map0_s00_2.c:95-102).
+        rows["skipGates"] = _dedupe(e.get("skipGates") or [],
+                                   lambda r: _rowkey(
+                                       r, ["fnGroup", "action",
+                                           "target", "stepLo",
+                                           "stepHi", "loStrict",
+                                           "hiStrict"]))
         rows["agates"] = _dedupe(e.get("audioGates") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                        "class"]))
@@ -779,6 +819,27 @@ def emit_w2a(out, tab, files, anim):
               [r for n in sem_rows for r in sem_rows[n]["dmsIndexWrites"]],
               "{ %d, %d, %d }",
               lambda r: (r["step"], r["fnGroup"], r["value"]))
+    # W135-A1: the compiled skip-gate rows (the extractor's fn-local enum
+    # resolution — the stepLo/stepHi/target are the engine's verbatim
+    # window; the twins deduped by full row content)
+    def skip_kind(a):
+        return {"set": 0, "reset": 1, "setraw": 2}.get(a, 0)
+    def skip_excl(r, i):
+        ex = r.get("excl") or []
+        return ex[i] if len(ex) > i else -1
+    emit_rows("Sh1SemCSkipGate", "k_semCSkipGates",
+              [r for n in sem_rows for r in sem_rows[n]["skipGates"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("fnGroup", 0),
+                         r.get("stepLo", 0) or 0,
+                         r.get("stepHi", 0) or 0,
+                         r.get("target", -1) if r.get("target") is not None
+                         else -1,
+                         1 if r.get("loStrict") else 0,
+                         1 if r.get("hiStrict") else 0,
+                         skip_kind(r.get("action", "set")),
+                         skip_excl(r, 0), skip_excl(r, 1),
+                         1 if r.get("xaStop") else 0))
 
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
@@ -961,7 +1022,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCTimerSet *timerSets; int nTimerSets;")
     out.append("  const Sh1SemCDmsLoad *dmsLoads; int nDmsLoads;")
     out.append("  const Sh1SemCMachine *machines; int nMachines;")
-    out.append("  const Sh1SemCDmsIndex *dmsIndex; int nDmsIndex; }"
+    out.append("  const Sh1SemCDmsIndex *dmsIndex; int nDmsIndex;")
+    out.append("  const Sh1SemCSkipGate *skipGates; int nSkipGates; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
@@ -991,7 +1053,7 @@ def emit_w2a(out, tab, files, anim):
               "timers", "fades", "stepInc", "stepReset", "cross",
               "rumble", "jumps",
               "agates", "dmsReads", "clears", "awaits", "timerSets",
-              "dmsLoads", "machines", "dmsIndex"):
+              "dmsLoads", "machines", "dmsIndex", "skipGates"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1016,7 +1078,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCAGates + %d, %d, k_semCDmsReads + %d, %d,'
                    ' k_semCClears + %d, %d, k_semCAwaits + %d, %d,'
                    ' k_semCTimerSets + %d, %d, k_semCDmsLoads + %d, %d,'
-                   ' k_semCMachines + %d, %d, k_semCDmsIndex + %d, %d },'
+                   ' k_semCMachines + %d, %d, k_semCDmsIndex + %d, %d,'
+                   ' k_semCSkipGates + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -1038,7 +1101,8 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "timerSets")], s.get("timerSets", 0),
                       off[(name, "dmsLoads")], s.get("dmsLoads", 0),
                       off[(name, "machines")], s.get("machines", 0),
-                      off[(name, "dmsIndex")], s.get("dmsIndex", 0)))
+                      off[(name, "dmsIndex")], s.get("dmsIndex", 0),
+                      off[(name, "skipGates")], s.get("skipGates", 0)))
     out.append("    { NULL, NULL, 0," + " NULL, 0," * 21 + " }")
     out.append("};")
     out.append("")
