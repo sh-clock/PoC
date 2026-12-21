@@ -1168,8 +1168,25 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         # NO_VALUE re-assignment class was NOT extracted pre-W134 — it
         # now rides timerSets too (the DMS-sampling OFF window, A1 D-10:
         # UFO1 :1482, AMUSE2 :3014, PARK-death :2385).
+        # W135-A4: the GUARDED forms are emitted for the guard classes the
+        # compiled guard law resolves (savegame 1/2, audio 3) — the guarded
+        # body's write fires under the SAME branch the dmsLoads rows ride
+        # (AMUSE2 case 43's `g_Cutscene_Timer = NO_VALUE` sits INSIDE the
+        # `if (Sd_AudioStreamingCheck() == AudioStreamingState_None)` block
+        # with the Fs_QueueStartRead(FILE_ANIM_AMUSE2B_DMS), map6_s04_2.c:
+        # 3012-3018 — the old `(guard is None or chain_mode)` exclusion
+        # DROPPED the timer half of the swap tick, so the walk never saw the
+        # off-window between the last AMUSE2 row and AMUSE2B's first
+        # clamp-up restart). The timer/counter/anim-status guards stay
+        # EXCLUDED (the bespoke-condition family, A1 D-6's wrong-length
+        # class — the HP1F03/KITCHEN1 timer-checkpoint writes the walk's own
+        # timer rows already cap; emitting them as never-firing class-4
+        # rows would be the noisy non-law).
         m = CALL_PATTERNS["timerSet"].search(line)
-        if m and case is not None and (guard is None or chain_mode):
+        if m and case is not None and (
+                guard is None or chain_mode or
+                (guard is not None and ("Savegame_EventFlagGet" in guard or
+                                         "Sd_AudioStreamingCheck" in guard))):
             var, lit = m.group(1), m.group(2)
             q = q12_of(float(lit.rstrip("f")))   # TO_FIXED(x,12) truncation
             row = {"kind": "timerSet", "step": step, "var": var,
@@ -1180,11 +1197,17 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             rows.append(row)
             continue
         m = CALL_PATTERNS["timerSetNV"].search(line)
-        if m and case is not None and (guard is None or chain_mode):
-            rows.append({"kind": "timerSet", "step": step,
-                         "var": m.group(1), "valueQ12": -1,
-                         "valueF": None, "raw": "NO_VALUE",
-                         "cite": cite, "fn": fn})
+        if m and case is not None and (
+                guard is None or chain_mode or
+                (guard is not None and ("Savegame_EventFlagGet" in guard or
+                                         "Sd_AudioStreamingCheck" in guard))):
+            row = {"kind": "timerSet", "step": step,
+                   "var": m.group(1), "valueQ12": -1,
+                   "valueF": None, "raw": "NO_VALUE",
+                   "cite": cite, "fn": fn}
+            if guard is not None:
+                row["guard"] = guard
+            rows.append(row)
             continue
         # W134-A7 (A6 root cause 2): the map7_s03 model-load family —
         # func_800E9260(charaId, animDataIdx) = Fs_CharaAnimDataAlloc +
@@ -1914,7 +1937,7 @@ def main():
                 return (k, r["step"], r["target"], r["state"],
                         r["form"])
             if k == "timerSet":
-                return (k, r["step"], r["valueQ12"])
+                return (k, r["step"], r["valueQ12"], r.get("guard"))
             # W134-A7: the new classes
             if k in ("modelLoad", "slotSpawn"):
                 return (k, r["step"], r.get("charaId"), r.get("slot"))

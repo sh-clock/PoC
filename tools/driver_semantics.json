@@ -2604,6 +2604,19 @@
      "valueF": 0.0,
      "valueQ12": 0,
      "var": "g_Cutscene_Timer"
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3014 (func_800E3EF4, case 43)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+     "kind": "timerSet",
+     "overlay": "MAP6_S04",
+     "raw": "NO_VALUE",
+     "step": 43,
+     "valueF": null,
+     "valueQ12": -1,
+     "var": "g_Cutscene_Timer"
     }
    ],
    "timerSteps": [
