@@ -760,10 +760,11 @@ typedef struct {
                                  * refreshes eye/target/fovDeg per tick BEFORE
                                  * the static branch reads them, so the DMS
                                  * camera rides this same override path */
-    int cutDynamics;            /* W90b: --cutscene-dynamics — the camera rides
-                                 * the cam_mv_prm_user/deflt_watch_mv_prm
-                                 * velocity system (warp on the first tick
-                                 * only) instead of the hard-glued apply */
+    int cutDynamics;            /* W90b: --cutscene-dynamics — the camera
+                                 * rides the REAL vcExecCamera machinery
+                                 * (W134-A6/D3: warp=true re-armed EVERY
+                                 * tick, the drivers' 43/43 form) instead
+                                 * of the direct hard-glued apply */
 } CamOverrideFixed;
 
 /* snow camera source: during PLAYBACK the engine samples the ACTUAL view

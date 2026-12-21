@@ -547,30 +547,63 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
                    ok ? "render" : "skip the glyph pass (timing exact)");
         }
     }
-    /* W96: the map0_s00 case-0 boot VERBATIM (MapEvent_CutsceneOpening,
-     * map0_s00_2.c:108-131): CutsceneBorder_ForceShow() — the letterbox
-     * SNAPS to full shade (pitch-black bars at once, color0=color1=255;
-     * the OLD CutsceneBorders FadeInStart armed the WRONG variant: a 1.0 s
-     * bar fade the opening never runs) + Screen_FadeTimestepReset() +
-     * SysFlag_CutsceneActive, then step 2's Event_ScreenFadeCmd(Start,
-     * fadeOut=false, ScreenFadeType_Black, Q12(3.0)) — the black fade-in
-     * at timestep 3.0 (full reveal in 1/3 s at the empty file queue). */
-    sh1_cutscene_border_force_show();
-    sh1_screen_fade_timestep_reset();
-    /* the engine's own load gap: the driver sits in ResetTimestep for the
-     * async Fs_QueueStartRead ticks and Screen_FadeUpdate runs each one —
-     * the FIRST tick clears the timestep and parks the fade at FULL
-     * (progress 1.0, FadeInStart's fallthrough, fade.c:111-115). The PoC
-     * boot is synchronous, so the ONE tick is taken here (idempotent —
-     * further ticks hold at FadeOutComplete). Without it the fade-in
-     * would decrement from progress 0 and never darken the boot. */
-    sh1_screen_fade_tick(0, 0);
-    sh1_cutscene_event_fade_cmd(1, 0, 0 /*Black*/, 3 * 4096 /*Q12(3.0)*/);
+    /* W134-A6/D2 — the PER-CUTSCENE LETTERBOX CLASS boot (replaces the
+     * unconditional map0_s00 form): the drivers arm three different entry
+     * presentations (the VERIFIED decomp sweep, tools/gen_cutscene_border_
+     * tab.py -> src/sh1_cutscene_border_tab.h — the A5 open-Q1 per-driver
+     * walk, flag writes matched in BOTH idioms: symbolic
+     * `|= SysFlag_CutsceneActive` and the raw bit `|= 1 << 3`, the same
+     * flag, game.h:78):
+     *   - ForceShow + the flag (the map0_s00 case-0 form, map0_s00_2.c:
+     *     111-114 — 35/44 DMS files incl. the finale chain, whose handoffs
+     *     re-arm it: map7_s03_3.c:5301-5303): bars snap on, the flag
+     *     suppresses the border zoom, the DMS projection stands; the
+     *     black-fade boot chain below is the family's own form
+     *     (Screen_FadeTimestepReset + the load-gap park tick + step 2's
+     *     Event_ScreenFadeCmd(Start, fadeOut=false, Black, Q12(3.0)) —
+     *     map0_s00_2.c:112/:116-131 verbatim).
+     *   - FadeInStart + the flag (the type-3 entry fade, events_util.c:
+     *     249-254 — CAFE2/LOCKER/PARK/UFO1-5; PARK's own case-0 is the
+     *     map6_s04_2.c:1968-1971 pair: ForceShow+flag, then a type-2
+     *     re-arm): the bars FADE IN over 1 s; no screen fade is started
+     *     (the border ramp IS the entry).
+     *   - NONE (NURSE2 — no CutsceneBorder arm, no flag anywhere in the
+     *     driver, func_800D7A60; its entry is the black reveal
+     *     Event_ScreenFadeCmd(Start, false, 0, Q12(0.0)),
+     *     map7_s01_2.c:429): no bars at all.
+     * The flag VERDICT of the sweep: 43/44 letterboxed entries SET the
+     * flag — HIDDEN1's raw-bit `g_SysWork.sysFlags |= 1 << 3` sits right
+     * next to its ForceShow (map7_s02_2.c:1836-1837), so the A5 "31
+     * ScreenBorders sites + bare ForceShow sites run the zoom" census
+     * resolves (per-driver) to room-entry fades + non-DMS scripted
+     * cutscenes, NOT DMS entries. The no-flag zoom law (cutscene_border.c:
+     * 179-182) stays WIRED anyway (the class flag + the W134-A6/D1
+     * consumer): a no-flag row — or a mid-cutscene flag clear — renders
+     * at 224+(377-224)*shade exactly where the engine's does. */
+    sh1_cutscene_presentation_boot(dmsPath);
     if (ovr->useFixed)
         printf("note: --cutscene overrides --cam/--fixcam\n");
     ovr->cutDynamics = dynamics;
     ovr->useFixed = 1;
     ovr->cut = &g_cutPlayer;
+    /* W134-A6/D1 — the boot frame's projection carrier: the driver's own
+     * first DMS-feed tick (vcChangeProjectionValue(Dms_CameraTargetsGet(
+     * ...)) at timer 0, map0_s00_2.c:230) writes vc_work.geom_screen_dist
+     * BEFORE the border tick can override it. The PoC's first output
+     * frame renders BEFORE the first playback_step tick, so the arm
+     * writes the row-0 sample here — the pre-tick frame carries the DMS
+     * projection (the border's zoom lands at the first real tick,
+     * exactly like the engine's first Screen_CutsceneCameraStateUpdate
+     * pass) and the render path's live read (sh1_preview.c) has a valid
+     * carrier instead of a stale/zero one. */
+    {
+        int32_t bootPos[3], bootLook[3];
+        int32_t bootProj = dms_camera_targets_get(bootPos, bootLook,
+                                                  g_cutPlayer.timerQ12,
+                                                  &g_cutPlayer.dms);
+        sh1_vcam_change_projection_value(bootProj);
+        ovr->fovDeg = sh1_vcam_cutscene_projection_fov();
+    }
     /* W106: the cutscene's OWN audio program (extras.SH1X.audio.
      * cutscenes[NAME]) — the ACTIVE overlay's song + the driver's SFX
      * timeline, swapped in at the arm (the map0_s00 case-0 form: the
@@ -622,8 +655,8 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
             g_cutPlayer.driver ? " [driver script: the per-step rates]" :
             (g_cutPlayer.tabIdx >= 0 ? " [table schedule: the file's own "
             "decomp-proven rates]" : ""),
-            dynamics ? ", dynamics (cam_mv_prm_user/deflt_watch, "
-            "warp first tick only)" : "");
+            dynamics ? ", dynamics (the real vcExecCamera, warp every "
+            "tick)" : "");
 }
 
 /* the runtime arm (the Z key / the browser rows): load the file into the
@@ -663,6 +696,17 @@ static int live_cutscene_arm(LiveApp *A, const char *path, const char *name) {
  * chara actors fall back to their charaSpawns automatically (the DMS TRS
  * read is gated on the cut pointer, sh1_chara_tick).                      */
 static void live_cutscene_disarm(LiveApp *A) {
+    /* W134-A6/D7 — the engine's cutscene-exit restore stack
+     * (vcReturnPreAutoCamWork(true), vc_main.c:259-270 — the drivers'
+     * default-step form, e.g. map0_s00_2.c:218): the user flags clear,
+     * the warp flags re-arm (the auto camera SNAPS to the map road
+     * camera's ideal position on the first post-cutscene tick), and the
+     * projection resets to SCREEN_GEOM_DIST (224 — the last DMS/border
+     * projection must not leak into the post-cutscene session; the
+     * --cutscene-dynamics runtime leaves its user flags armed without
+     * this). The pre-arm camera POSE restore below is the PoC-side half
+     * of the same handoff. */
+    vcam_cutscene_end();
     sh1_cutscene_ui_reset();
     sh1_cutscene_anim_script_reset();
     /* W96: the player's anim status returns to the standing default
@@ -1002,10 +1046,11 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
              * a refusal restores the room program (the arm contract). */
             sh1_cutscene_audio_rearm(A->ovr.cut->dms.path);
             sh1_cutscene_light_restore();   /* the LIGH boot snapshot */
-            sh1_cutscene_border_force_show();
-            sh1_screen_fade_timestep_reset();
-            sh1_screen_fade_tick(0, 0);
-            sh1_cutscene_event_fade_cmd(1, 0, 0 /*Black*/, 3 * 4096);
+            /* W134-A6/D2: the restart re-arms the cutscene's OWN letterbox
+             * class (cutscene_arm_loaded's presentation boot — the
+             * fresh-session contract; the old form always re-ran the
+             * map0_s00 ForceShow+flag chain) */
+            sh1_cutscene_presentation_boot(A->ovr.cut->dms.path);
         }
         /* v41-ENGFX bug 3a: the room-reload weather sync — the engine's
          * WeatherParticle_SystemUpdate case 0 / NO_VALUE arm (particle.c:
@@ -7244,10 +7289,12 @@ int main(int argc, char **argv) {
             sh1_dms_driver_attach(&g_cutPlayer);
             sh1_cutscene_ui_reset();
             sh1_cutscene_anim_script_reset();
-            sh1_cutscene_border_force_show();
-            sh1_screen_fade_timestep_reset();
-            sh1_screen_fade_tick(0, 0);
-            sh1_cutscene_event_fade_cmd(1, 0, 0 /*Black*/, 3 * 4096 /*Q12(3.0)*/);
+            /* W134-A6/D2: the per-shot fresh state re-arms the cutscene's
+             * OWN letterbox class (cutscene_arm_loaded's presentation boot —
+             * the old form always re-ran the map0_s00 ForceShow+flag chain,
+             * so a NONE/FADEIN/no-flag cutscene's shots re-armed the wrong
+             * presentation) */
+            sh1_cutscene_presentation_boot(g_cutPlayer.dms.path);
         }
         /* v41 (audit A-3): re-run the map-load ripple spawn AFTER the
          * seed reset — a fresh process consumed the 49 draws at scene
