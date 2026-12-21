@@ -1040,6 +1040,22 @@ typedef struct Sh1DmsPlayer {
      * FS_BUFFER_14); the latch is the belt against a self-referencing
      * pair of compiled entries looping the terminal hand-off. */
     int                 semSwapDone;
+    /* W135-A2 (A5 D5/D6/D4): THE SCRIPTED-CAMERA STATE — the camSet rows
+     * latch their constants here (the engine's vcWork.cam_tgt_pos/
+     * watch_tgt_pos after the case body's Event_CameraPositionSet/
+     * LookAtSet writes, events_util.c:582-713); semFeedFn[] marks the
+     * fnGroups carrying the DMS-feed tail (the post-switch
+     * vcUserCamTarget/vcUserWatchTarget pairs — map0_s00_2.c:231-232 —
+     * the fn's own per-tick camera source); semCamShiftXQ12 = the UFO3
+     * world-shift delta (map5_s01.c:1044-1049, applied INSIDE the feed
+     * — both camera targets AND the HERO actor — under the feed's own
+     * `g_Cutscene_Timer >= Q12(0.0f)` gate). semCamWarp = the row's
+     * warp_cam_f (the hard-glue class; the walk's replay always glues —
+     * the warp=false scripted-blend family has no corpus site). */
+    int32_t semCamPosQ12[3], semCamWatchQ12[3];
+    int      semCamArmed, semCamWarp;
+    unsigned char semFeedFn[SH1_DMS_SEM_FNS];
+    int32_t  semCamShiftXQ12;
 } Sh1DmsPlayer;
 
 /* the singleton --cutscene player (sh1_main.c boots it; the LiveApp copies
@@ -1103,6 +1119,15 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semSeg = 0;
     p->semDmsOff = 0;
     p->semSwapDone = 0;
+    /* W135-A2: the scripted-camera state (the arm resets it — a fresh
+     * cutscene has no latched camera; the PRE-DMS boot pose falls back
+     * to the DMS keyframe exactly like the engine's map-load boot) */
+    memset(p->semCamPosQ12, 0, sizeof(p->semCamPosQ12));
+    memset(p->semCamWatchQ12, 0, sizeof(p->semCamWatchQ12));
+    p->semCamArmed = 0;
+    p->semCamWarp = 0;
+    memset(p->semFeedFn, 0, sizeof(p->semFeedFn));
+    p->semCamShiftXQ12 = 0;
     sh1_mapmsg_clear();
     p->rateQ12 = (int32_t)(rate * (double)(1 << DMS_Q12_SHIFT));
     if (p->rateQ12 < 1) p->rateQ12 = 1;    /* 0 would freeze the cutscene */
@@ -2108,6 +2133,13 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semSeg = 0;
     p->semDmsOff = 0;
     p->semSwapDone = 0;
+    /* W135-A2: the scripted-camera state */
+    memset(p->semCamPosQ12, 0, sizeof(p->semCamPosQ12));
+    memset(p->semCamWatchQ12, 0, sizeof(p->semCamWatchQ12));
+    p->semCamArmed = 0;
+    p->semCamWarp = 0;
+    memset(p->semFeedFn, 0, sizeof(p->semFeedFn));
+    p->semCamShiftXQ12 = 0;
 }
 
 /* the copy: the compiled entry's rows into the player's walk arrays (the
@@ -2269,6 +2301,26 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->step = d->timerSets[i].step; t->fnGroup = d->timerSets[i].fnGroup;
         t->valueQ12 = d->timerSets[i].valueQ12;
         t->guard = d->timerSets[i].guard;
+    }
+    /* W135-A2 (A5 D5): the camera rows' LOAD-TIME derivations — the
+     * targetSet/watchSet rows (kind 2/3) mark the fnGroups carrying the
+     * DMS-feed tail (the fn's own per-tick camera source: the feed's
+     * `if (g_Cutscene_Timer >= Q12(0.0f)) { Dms_CameraTargetsGet...;
+     * vcUserCamTarget/vcUserWatchTarget }` post-switch block —
+     * map0_s00_2.c:226-233); the camShift rows (the UFO3 world shift,
+     * map5_s01.c:1044-1049) latch the family delta. The posSet/lookSet
+     * CONSTANTS are consumed at their step in sem_enter_step (the
+     * case-body one-shots), NOT here. */
+    for (int i = 0; i < d->nCams; i++) {
+        const Sh1SemCCam *c = &d->cams[i];
+        if (c->fnGroup < 0 || c->fnGroup >= SH1_DMS_SEM_FNS) continue;
+        if (c->kind == 2 || c->kind == 3)
+            p->semFeedFn[c->fnGroup] = 1;
+    }
+    for (int i = 0; i < d->nCamShifts; i++) {
+        const Sh1SemCCamShift *s = &d->camShifts[i];
+        if (s->axis != 0) continue;   /* the vx family (the only form) */
+        p->semCamShiftXQ12 = s->deltaQ12;
     }
     /* the step bound + the slot seeding — the embed loader's own laws */
     {
@@ -3395,6 +3447,52 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                    "verbatim)\n", step,
                    r->write == 0 ? "++" : (r->write == 1 ? "= 0" :
                    (r->write == 2 ? "= NO_VALUE" : "= N")), r->write);
+        }
+        /* W135-A2 (A5 D5): THE SCRIPTED-CAMERA ROWS — the case body's
+         * Event_CameraPositionSet/Event_CameraLookAtSet one-shots
+         * (events_util.c:582-713: pos+off -> vcUserCamTarget(warp),
+         * lookAt+off -> vcUserWatchTarget(warp) + the
+         * VC_VISIBLE_CHARA_F clear). The engine's case body re-runs the
+         * setter every tick the case is current; for a CONSTANT row the
+         * write is idempotent — the entry-tick latch IS the engine's
+         * state (the target latches in vcWork.cam_tgt_pos/
+         * watch_tgt_pos and holds, §A5:4). The DYNAMIC rows (AMUSE1's
+         * Math_Sin orbit, isConst false) are NOT in the compiled tables
+         * — the honest data stays in tools/driver_semantics.json. */
+        for (int i = 0; cd && i < cd->nCams; i++) {
+            const Sh1SemCCam *c = &cd->cams[i];
+            if (c->fnGroup != fn || c->step != step) continue;
+            if (c->kind == 0) {
+                p->semCamPosQ12[0] = c->vxQ12;
+                p->semCamPosQ12[1] = c->vyQ12;
+                p->semCamPosQ12[2] = c->vzQ12;
+                p->semCamArmed |= 1;
+                p->semCamWarp = (c->warp >= 0) ? c->warp : 1;
+                printf("[cutscene] step %d: Event_CameraPositionSet(NULL, "
+                       "Q12(%.2f), Q12(%.2f), Q12(%.2f), ..., %s) — the "
+                       "scripted camera (warp; the target HOLDS until the "
+                       "DMS feed's own ticks overwrite it, "
+                       "events_util.c:582-646)\n", step,
+                       c->vxQ12 / 4096.0, c->vyQ12 / 4096.0,
+                       c->vzQ12 / 4096.0,
+                       c->warp == 1 ? "true" : (c->warp == 0 ? "false" :
+                                                "variable"));
+            } else if (c->kind == 1) {
+                p->semCamWatchQ12[0] = c->vxQ12;
+                p->semCamWatchQ12[1] = c->vyQ12;
+                p->semCamWatchQ12[2] = c->vzQ12;
+                p->semCamArmed |= 2;
+                p->semCamWarp = (c->warp >= 0) ? c->warp : 1;
+                printf("[cutscene] step %d: Event_CameraLookAtSet(NULL, "
+                       "Q12(%.2f), Q12(%.2f), Q12(%.2f), ..., %s) — the "
+                       "scripted watch target (events_util.c:648-713)\n",
+                       step, c->vxQ12 / 4096.0, c->vyQ12 / 4096.0,
+                       c->vzQ12 / 4096.0,
+                       c->warp == 1 ? "true" : (c->warp == 0 ? "false" :
+                                                "variable"));
+            }
+            /* kinds 2/3 (the DMS-feed markers) are consumed at the
+             * LOAD (semFeedFn) — nothing to fire per-step */
         }
     }
     for (int i = 0; i < p->semStatesN; i++) {
@@ -4918,6 +5016,113 @@ double sh1_dms_player_wall_total(const Sh1DmsPlayer *p) {
                                 p->dms.totalFrames - 1 : 0) / r : 0.0;
 }
 
+/* ==================================================================== */
+/* W135-A2 (A5 D5/D6/D4): THE PER-TICK CAMERA LAW — the driver's own     */
+/* camera source, resolved per tick in the engine's order:               */
+/*   (A) the ACTIVE fn's case body (the scripted camera rows — the        */
+/*       constants latch at the step entry, the engine's cam_tgt_pos/     */
+/*       watch_tgt_pos writes) runs FIRST;                               */
+/*   (B) the fn's POST-SWITCH DMS-feed tail runs after the switch        */
+/*       (map0_s00_2.c:226-233): `if (g_Cutscene_Timer >= Q12(0.0f))    */
+/*       { Dms_CharacterTransformGet...; vcChangeProjectionValue(Dms_      */
+/*       CameraTargetsGet(...)); vcUserCamTarget/vcUserWatchTarget        */
+/*       (warp=true) }` — on the feed's ticks the DMS sample OVERWRITES  */
+/*       the case body's targets (the LAST write wins — the tail block   */
+/*       runs after the switch on the same tick);                        */
+/*   (C) the bone-camera shots (the case body's Vc_SetLookAtMatFrom-     */
+/*       BoneCoord, vc_main.c:149-162) arm vcWork.updateLookAtMat —      */
+/*       vcSetDataToVwSystem's updateLookAtMat branch (vc_main.c:2901-   */
+/*       2905) then pushes the lookAtMat DIRECTLY, bypassing the whole   */
+/*       base/ofs cam path for those ticks (the DMS targets still       */
+/*       write; the VIEW is the bone mat);                               */
+/*   (D) the fnGroups WITHOUT a feed tail (PARK's fnGroup 3,             */
+/*       func_800E2724) NEVER sample the DMS — the scripted camera is    */
+/*       the whole camera (and the projection write never runs).         */
+/* The accessors below resolve exactly this per tick.                    */
+/* ==================================================================== */
+
+/** The driver's camera targets for THIS tick — the (A)-(D) law. Returns:
+ *  1 = the DMS feed ran (the fnGroup carries the tail AND the timer >=
+ *      0 — NOT the NO_VALUE off-window): pos/look = the DMS sample with
+ *      the camShift rows applied (the UFO3 -20 m X family,
+ *      map5_s01.c:1048-1049), *projOut = the lerped projectionDistance
+ *      (the feed's vcChangeProjectionValue argument);
+ *  2 = the SCRIPTED camera owns the tick (a fnGroup without the feed, or
+ *      the DMS-off window while a camSet row is armed — the engine's
+ *      hold law, A5 §4: the user targets stay armed, nothing moves
+ *      them): pos/look = the latched constants, *projOut = -1 (the feed
+ *      did NOT run — the standing projection owns, the caller skips the
+ *      write);
+ *  0 = neither (no latched camera, no feed tick — e.g. the off-window
+ *      before any camSet row fired): the caller holds its last compose. */
+int sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
+                           int32_t lookQ12[3], int32_t *projOut)
+{
+    if (!p || !p->dms.buf) return 0;
+    int fn = (p->semFnIdx >= 0 && p->semFnIdx < SH1_DMS_SEM_FNS)
+             ? p->semFnIdx : 0;
+    int hasFeed = (fn < SH1_DMS_SEM_FNS) ? p->semFeedFn[fn] : 0;
+    int feedTick = hasFeed && p->timerQ12 >= 0 && !p->semDmsOff;
+    if (feedTick) {
+        int32_t proj = dms_camera_targets_get(posQ12, lookQ12,
+                                              p->timerQ12, &p->dms);
+        /* the camShift row family — the UFO3 world shift: the feed's
+         * own block applies the SAME delta to BOTH camera targets
+         * (map5_s01.c:1048-1049; the actor twin at :1044 rides
+         * sh1_dms_actor_shift_x). */
+        if (p->semCamShiftXQ12) {
+            posQ12[0] += p->semCamShiftXQ12;
+            lookQ12[0] += p->semCamShiftXQ12;
+        }
+        if (projOut) *projOut = proj;
+        return 1;
+    }
+    if (p->semCamArmed == 3) {
+        for (int i = 0; i < 3; i++) {
+            posQ12[i] = p->semCamPosQ12[i];
+            lookQ12[i] = p->semCamWatchQ12[i];
+        }
+        if (projOut) *projOut = -1;
+        return 2;
+    }
+    return 0;
+}
+
+/** The BONE-CAMERA shot at the CURRENT step — the walk's (fnGroup, step)
+ *  carrying a boneCam row (the engine's case body re-fires
+ *  Vc_SetLookAtMatFromBoneCoord every tick the case is current —
+ *  vc_main.c:149-162: the head bone's world matrix + the scripted
+ *  position). Returns 1 + the pinned position (Q12, engine frame) when
+ *  the current step owns a shot; 0 otherwise. */
+int sh1_dms_bone_camera_at(const Sh1DmsPlayer *p, int32_t posQ12[3])
+{
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd || !cd->nBoneCams) return 0;
+    for (int i = 0; i < cd->nBoneCams; i++) {
+        const Sh1SemCBoneCam *b = &cd->boneCams[i];
+        if (b->fnGroup != p->semFnIdx || b->step != p->semStep) continue;
+        posQ12[0] = b->vxQ12;
+        posQ12[1] = b->vyQ12;
+        posQ12[2] = b->vzQ12;
+        return 1;
+    }
+    return 0;
+}
+
+/** The ACTOR twin of the camShift family — the UFO3 world shift on the
+ *  HERO TRS (PLAYER_CHARA().position.vx -= Q12(20.0f) INSIDE the feed,
+ *  map5_s01.c:1044): nonzero only on the feed's own ticks (the same
+ *  `g_Cutscene_Timer >= Q12(0.0f)` gate the camera pair reads). */
+int32_t sh1_dms_actor_shift_x(const Sh1DmsPlayer *p)
+{
+    if (!p || !p->semCamShiftXQ12) return 0;
+    int fn = (p->semFnIdx >= 0 && p->semFnIdx < SH1_DMS_SEM_FNS)
+             ? p->semFnIdx : 0;
+    if (!(fn < SH1_DMS_SEM_FNS && p->semFeedFn[fn])) return 0;
+    if (p->timerQ12 < 0 || p->semDmsOff) return 0;
+    return p->semCamShiftXQ12;
+}
+
 /* The render camera: DMS engine frame (Y-down, meters Q12) -> the PoC's
  * GLB frame (x, -y, -z — the camera_roads.py axis map) + fovDeg =
  * 2*atan(112/projDist) (the 224-line NTSC progressive half-height; the
@@ -4925,17 +5130,28 @@ double sh1_dms_player_wall_total(const Sh1DmsPlayer *p) {
  * dms_fov_deg, the same conversion). projDist <= 0 never occurs in the rip
  * (corpus min 127, AMUSE2; all 44 files positive) but a CORRUPT-but-loading
  * file could produce one, and 2*atan(112/negative) is NaN fov — the
- * 53.1301 deg NTSC default is the documented fallback. */
+ * 53.1301 deg NTSC default is the documented fallback.
+ * W135-A2: the compose now routes through sh1_dms_camera_targets — the
+ * driver's own per-tick law (the feed tick = the DMS sample + the camShift
+ * rows; otherwise the latched scripted camera; the off-window before any
+ * row = the hold, the engine's §4 law). */
 static void sh1_dms_player_apply(const Sh1DmsPlayer *p, CamOverrideFixed *ovr) {
-    /* W134-W2a/2: THE DMS-OFF FREEZE — the verbatim per-tick body gate
-     * `if (g_Cutscene_Timer >= Q12(0.0f))` (map0_s00_2.c:226; the UFO1
-     * case-0/AMUSE2 case-43 NO_VALUE windows, A1 §6 D-10): while the
-     * timer is the -1 sentinel the samplers do NOT run — the override
-     * holds the LAST composed targets (the camera + the fov stand at
-     * the last sample, exactly the engine's frozen DMS body). */
-    if (p->semDmsOff || p->timerQ12 < 0) return;
-    int32_t pos[3], look[3];
-    int32_t proj = dms_camera_targets_get(pos, look, p->timerQ12, &p->dms);
+    int32_t pos[3], look[3], proj;
+    int src = sh1_dms_camera_targets(p, pos, look, &proj);
+    if (src == 2) {
+        /* the scripted camera (the constants) — the engine's hold */
+        ovr->eye.x    = (float)pos[0]  / 4096.0f;
+        ovr->eye.y    = -(float)pos[1] / 4096.0f;
+        ovr->eye.z    = -(float)pos[2] / 4096.0f;
+        ovr->target.x = (float)look[0] / 4096.0f;
+        ovr->target.y = -(float)look[1] / 4096.0f;
+        ovr->target.z = -(float)look[2] / 4096.0f;
+        /* the fov: the feed did NOT run this tick — the standing
+         * projection owns (the W134-A6/D1 consumer recomputes it from
+         * the live vc_work.geom_screen_dist at the playback's tail) */
+        return;
+    }
+    if (src != 1) return;               /* the hold — nothing owns */
     ovr->eye.x    = (float)pos[0]  / 4096.0f;
     ovr->eye.y    = -(float)pos[1] / 4096.0f;
     ovr->eye.z    = -(float)pos[2] / 4096.0f;

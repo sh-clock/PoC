@@ -462,6 +462,33 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t fnGroup; int16_t stepLo, stepHi;")
     out.append("  int16_t target; int8_t loStrict, hiStrict, kind;")
     out.append("  int8_t exclA, exclB; int8_t xaStop; } Sh1SemCSkipGate;")
+    # W135-A2 (A5 D5/D6/D4): the scripted-camera rows — the kinds:
+    #   0 posSet    = Event_CameraPositionSet (events_util.c:582-646)
+    #   1 lookSet   = Event_CameraLookAtSet   (events_util.c:648-713)
+    #   2 targetSet = the direct vcUserCamTarget DMS-feed marker
+    #   3 watchSet  = the direct vcUserWatchTarget DMS-feed marker
+    # (the feed rows carry no constants — vx/vy/vz = 0; the runtime
+    # reads them as the fnGroup's feed marker, map0_s00_2.c:231-232).
+    # warp: 1/0 = the wrapper's warp_cam_f (the hardcoded spring
+    # params are NOT carried — the warp=false scripted-blend family has
+    # no corpus site; the JSON keeps the params). The DYNAMIC rows
+    # (isConst false) are not emitted — the walk cannot stage their
+    # runtime state (AMUSE1's Math_Sin(D_800ED5B6) orbit).
+    out.append("typedef struct { int16_t step, fnGroup; int8_t kind, warp;"
+               " int32_t vxQ12, vyQ12, vzQ12; } Sh1SemCCam;")
+    out.append("/* W135-A2 (D6): the bone cameras — the 5 "
+               "Vc_SetLookAtMatFromBoneCoord shots (vc_main.c:149-162): "
+               "the head bone (2, harry.h:83) + the pinned camera "
+               "position (Q12); the rotOffset is SVECTOR3_Zero at all "
+               "sites (the identity multiply). */")
+    out.append("typedef struct { int16_t step, fnGroup, bone;"
+               " int32_t vxQ12, vyQ12, vzQ12; } Sh1SemCBoneCam;")
+    out.append("/* W135-A2 (D4): the UFO3 world shift — the ONE family "
+               "row (actor + BOTH camera targets, map5_s01.c:1044-1049); "
+               "axis 0 = vx. The delta applies INSIDE the DMS feed (the "
+               "timer >= 0 gate). */")
+    out.append("typedef struct { int16_t fnGroup; int8_t axis;"
+               " int32_t deltaQ12; } Sh1SemCCamShift;")
 
     sem_rows = {}
     for name in sorted(drivers.keys()):
@@ -660,6 +687,47 @@ def emit_w2a(out, tab, files, anim):
                                                             "step",
                                                             "value"]))]
         rows["fnGroups"] = [g for g in (e.get("fnGroups") or [])]
+        # W135-A2 (A5 D5/D6/D4): THE SCRIPTED-CAMERA ROWS — the camSets
+        # (posSet/lookSet constants + the targetSet/watchSet DMS-feed
+        # markers), the boneCams (the 5 Vc_SetLookAtMatFromBoneCoord
+        # shots), the camShift family (the UFO3 world shift). The
+        # DYNAMIC posSet/lookSet rows (AMUSE1's Math_Sin orbit — isConst
+        # false) stay JSON-only (the honest data; the walk never stages
+        # their runtime state).
+        rows["cams"] = [r for r in _dedupe(e.get("camSets") or [],
+                                              lambda r: _rowkey(
+                                                  r, ["fnGroup", "step",
+                                                      "kind", "warp",
+                                                      "isConst", "posQ12",
+                                                      "tgt", "feed"]))
+                          # the EMIT filter — the spans count the same
+                          # rows the tables carry (the walk's bounded
+                          # copies); the dynamic posSet/lookSet rows
+                          # (isConst false) stay JSON-only
+                          if r.get("kind") in ("targetSet", "watchSet")
+                          or r.get("isConst")]
+        rows["boneCams"] = _dedupe(e.get("boneCams") or [],
+                                   lambda r: _rowkey(
+                                       r, ["fnGroup", "step", "bone",
+                                           "posQ12", "rotRaw"]))
+        # the camShift family: the decomp writes the SAME delta on the
+        # actor + BOTH camera targets inside one DMS feed (map5_s01.c:
+        # 1044/1048/1049) — one compiled row carries the family (the
+        # loud reject if a future site diverges).
+        shifts = _dedupe(e.get("camShifts") or [],
+                         lambda r: _rowkey(r, ["fnGroup", "step", "target",
+                                               "axis", "deltaQ12"]))
+        fam = set((r.get("axis"), r.get("deltaQ12"),
+                   r.get("fnGroup", 0)) for r in shifts)
+        if len(fam) > 1:
+            raise SystemExit(
+                "gen_cutscene_drivers: %s carries a DIVERGENT camShift "
+                "family %s — the one-row form needs the engine's own "
+                "consistent family" % (name, sorted(fam)))
+        rows["camShifts"] = [{"fnGroup": shifts[0].get("fnGroup", 0),
+                              "axis": shifts[0].get("axis"),
+                              "deltaQ12": shifts[0].get("deltaQ12")}
+                             ] if shifts else []
         sem_rows[name] = rows
 
     # the flat row pools (the kinds the walk copies into the player's
@@ -840,6 +908,32 @@ def emit_w2a(out, tab, files, anim):
                          skip_kind(r.get("action", "set")),
                          skip_excl(r, 0), skip_excl(r, 1),
                          1 if r.get("xaStop") else 0))
+    def camkind(k):
+        return {"camPosSet": 0, "camLookSet": 1,
+                "targetSet": 2, "watchSet": 3}.get(k, 4)
+    emit_rows("Sh1SemCCam", "k_semCCams",
+              [r for n in sem_rows for r in sem_rows[n]["cams"]],
+              "{ %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", -2), r.get("fnGroup", 0),
+                         camkind(r.get("kind", "")),
+                         r.get("warp", 1) if r.get("warp") is not None else -1,
+                         (r.get("posQ12") or [0, 0, 0])[0],
+                         (r.get("posQ12") or [0, 0, 0])[1],
+                         (r.get("posQ12") or [0, 0, 0])[2]))
+    emit_rows("Sh1SemCBoneCam", "k_semCBoneCams",
+              [r for n in sem_rows for r in sem_rows[n]["boneCams"]],
+              "{ %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("bone", 2),
+                         (r.get("posQ12") or [0, 0, 0])[0],
+                         (r.get("posQ12") or [0, 0, 0])[1],
+                         (r.get("posQ12") or [0, 0, 0])[2]))
+    emit_rows("Sh1SemCCamShift", "k_semCCamShifts",
+              [r for n in sem_rows for r in sem_rows[n]["camShifts"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("fnGroup", 0),
+                         {"x": 0, "y": 1, "z": 2}.get(r.get("axis"), 0),
+                         r.get("deltaQ12", 0)))
 
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
@@ -1023,7 +1117,10 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCDmsLoad *dmsLoads; int nDmsLoads;")
     out.append("  const Sh1SemCMachine *machines; int nMachines;")
     out.append("  const Sh1SemCDmsIndex *dmsIndex; int nDmsIndex;")
-    out.append("  const Sh1SemCSkipGate *skipGates; int nSkipGates; }"
+    out.append("  const Sh1SemCSkipGate *skipGates; int nSkipGates;")
+    out.append("  const Sh1SemCCam *cams; int nCams;")
+    out.append("  const Sh1SemCBoneCam *boneCams; int nBoneCams;")
+    out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
@@ -1053,7 +1150,8 @@ def emit_w2a(out, tab, files, anim):
               "timers", "fades", "stepInc", "stepReset", "cross",
               "rumble", "jumps",
               "agates", "dmsReads", "clears", "awaits", "timerSets",
-              "dmsLoads", "machines", "dmsIndex", "skipGates"):
+              "dmsLoads", "machines", "dmsIndex", "skipGates",
+              "cams", "boneCams", "camShifts"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1079,7 +1177,9 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCClears + %d, %d, k_semCAwaits + %d, %d,'
                    ' k_semCTimerSets + %d, %d, k_semCDmsLoads + %d, %d,'
                    ' k_semCMachines + %d, %d, k_semCDmsIndex + %d, %d,'
-                   ' k_semCSkipGates + %d, %d },'
+                   ' k_semCSkipGates + %d, %d,'
+                   ' k_semCCams + %d, %d, k_semCBoneCams + %d, %d,'
+                   ' k_semCCamShifts + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -1102,8 +1202,11 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "dmsLoads")], s.get("dmsLoads", 0),
                       off[(name, "machines")], s.get("machines", 0),
                       off[(name, "dmsIndex")], s.get("dmsIndex", 0),
-                      off[(name, "skipGates")], s.get("skipGates", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 21 + " }")
+                      off[(name, "skipGates")], s.get("skipGates", 0),
+                      off[(name, "cams")], s.get("cams", 0),
+                      off[(name, "boneCams")], s.get("boneCams", 0),
+                      off[(name, "camShifts")], s.get("camShifts", 0)))
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 24 + " }")
     out.append("};")
     out.append("")
 

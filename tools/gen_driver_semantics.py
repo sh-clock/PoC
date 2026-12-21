@@ -268,7 +268,53 @@ CALL_PATTERNS = {
     # is a row.
     "dmsIndex": re.compile(
         r"^D_800F4806\s*=\s*(\w+)\s*;"),
+    # W135-A2 (A5 D5/D6): THE DRIVER-SCRIPTED CAMERA ROWS. The decomp
+    # wraps the long arg lists across 2-4 lines — sweep_driver PRE-JOINS
+    # those calls (join_multiline_calls below) so these single-line
+    # patterns see the whole call. THE LAWS:
+    #   Event_CameraPositionSet(pos, offX, offY, offZ, accelXz, accelY,
+    #       speedXzMax, speedYMax, warp) (events_util.c:582-646) — the
+    #       target = (pos != NULL ? pos + off : off), then
+    #       vcUserCamTarget(&target, &params, warp); the 0 accel/speed
+    #       args install cam_mv_prm_user {10,3,6,2};
+    #   Event_CameraLookAtSet (events_util.c:648-713) — the watch twin
+    #       through vcUserWatchTarget (also clears VC_VISIBLE_CHARA_F);
+    #   the DIRECT vcUserCamTarget/vcUserWatchTarget forms (vc_main.c:
+    #       200-220/:178-198) — the DMS-feed tails (the
+    #       &g_Cutscene_Camera*Target, NULL, true post-switch pairs,
+    #       map0_s00_2.c:231-232) + the scripted ones;
+    #   Vc_SetLookAtMatFromBoneCoord(boneCoord, rotOffset, camPos)
+    #       (vc_main.c:149-162) — the 5 bone-camera shots: arms
+    #       vcWork.updateLookAtMat, composes the head-bone world
+    #       matrix, multiplies the rotOffset matrix (SVECTOR3_Zero ->
+    #       identity at all 5 sites), REPLACES the translation with the
+    #       scripted position (Q12_TO_Q8);
+    #   the UFO3 world shift (A5 D4): the g_Cutscene_Camera*Target.vx
+    #       -= Q12(20.0f) writes INSIDE the DMS feed (map5_s01.c:1048-
+    #       1049) + the actor twin PLAYER_CHARA().position.vx -=
+    #       Q12(20.0f) (:1044) — the whole UFO3 cutscene sits +20 m off
+    #       in X without them.
+    "camPosSet": re.compile(
+        r"\bEvent_CameraPositionSet\s*\((.*)\)\s*;"),
+    "camLookSet": re.compile(
+        r"\bEvent_CameraLookAtSet\s*\((.*)\)\s*;"),
+    "vcUserCam": re.compile(r"\bvcUserCamTarget\s*\((.*)\)\s*;"),
+    "vcUserWatch": re.compile(r"\bvcUserWatchTarget\s*\((.*)\)\s*;"),
+    "boneCam": re.compile(
+        r"\bVc_SetLookAtMatFromBoneCoord\s*\((.*)\)\s*;"),
+    "lookAtPointAlt": re.compile(
+        r"\bVc_UpdateLookAtPointSetAlt\s*\(\s*\)\s*;"),
+    "camShift": re.compile(
+        r"\b(PLAYER_CHARA\(\)\.position|g_Cutscene_CameraPositionTarget|"
+        r"g_Cutscene_CameraLookAtTarget)\.v([xyz])\s*([+\-])=\s*"
+        r"Q12\(([\d.]+)f?\)\s*;"),
 }
+
+# the multi-line camera-call opener (the join key, join_multiline_calls)
+CAM_CALL_OPEN = re.compile(
+    r"\b(Event_CameraPositionSet|Event_CameraLookAtSet|"
+    r"Vc_SetLookAtMatFromBoneCoord|vcUserCamTarget|vcUserWatchTarget)"
+    r"\s*\(")
 
 CASE_LABEL = re.compile(r"(?:case\s+([-\w]+)|default)\s*:")
 SWITCH = re.compile(r"\bswitch\s*\(")
@@ -334,6 +380,103 @@ def parse_lit(tok):
         v = int(m.group(1), 16)
         return v / 4096.0, v, raw
     return None, None, raw
+
+
+# ------------------------------------------------------------ W135-A2 --
+def join_multiline_calls(body):
+    """collapse the multi-line camera calls into single (lineno, line)
+    entries — the decomp wraps the long Event_Camera*Set /
+    Vc_SetLookAtMatFromBoneCoord arg lists across 2-4 lines (e.g.
+    map1_s03.c:715-718). ONLY joins while the swallowed lines carry no
+    braces / case / switch / if tokens (pure call args), so the
+    sweep_cases case-attribution walk is unaffected (the joined entry
+    sits at the call's own line, inside its own case)."""
+    out, i, n = [], 0, len(body)
+    while i < n:
+        lineno, raw = body[i]
+        line = raw.strip()
+        if CAM_CALL_OPEN.search(line) and ";" not in line:
+            joined, j = line, i
+            while j + 1 < n and ";" not in joined and j - i < 12:
+                nxt = body[j + 1][1].strip()
+                if re.search(r"[{}]|case\s|switch\s|if\s*\(", nxt):
+                    break          # unsafe — keep the raw line form
+                joined += " " + nxt
+                j += 1
+            if ";" in joined:
+                out.append((lineno, joined))
+                i = j + 1
+                continue
+        out.append((lineno, raw))
+        i += 1
+    return out
+
+
+def parse_q12_vector3(raw):
+    """'Q12_VECTOR3(-13.91f, -11.5f, 22.11f)' -> [q12 x3] (the engine's
+    Q12_VECTOR3 = VECTOR3(Q12(x), Q12(y), Q12(z)), math.h:31-32 — the
+    Q12 macro is the TRUNCATING TO_FIXED cast, q12_of's law; the args
+    are BARE float literals, not Q12(...) wrappers). None when the arg
+    is not the literal form."""
+    m = re.match(r"^&?Q12_VECTOR3\s*\(([^)]*)\)$", raw.strip())
+    if not m:
+        return None
+    vals = split_args(m.group(1))
+    if len(vals) != 3:
+        return None
+    out = []
+    for v in vals:
+        try:
+            out.append(q12_of(float(v.rstrip("f"))))
+        except ValueError:
+            out.append(v)
+    return out
+
+
+def collect_vec_locals(body):
+    """the fn's VECTOR3 locals: name -> {axis: q12-or-None} from the
+    `local.vx = Q12(...)` assignments (the Event_Camera*Set &local form
+    resolves through these — map5_s01.c:703-709's camPos/canLookAt). A
+    non-literal RHS (D_800E1F88[i].vx, Math_Sin(...)) records None — the
+    site stays dynamic (the honest data)."""
+    out = {}
+    for _lineno, ln in body:
+        for ax in ("vx", "vy", "vz"):
+            m = re.match(r"\s*(\w+)\.%s\s*=\s*(.+?)\s*;" % ax, ln)
+            if m:
+                _v, q, _r = parse_lit(m.group(2))
+                out.setdefault(m.group(1), {})[ax] = q
+    return out
+
+
+def collect_macro_vec3(text):
+    """the fn-local `#define NAME Q12_VECTOR3(x, y, z)` forms (the UFO4
+    driver's UNK_POS, map6_s01_2.c:682) -> {NAME: [q12 x3]}."""
+    out = {}
+    for m in re.finditer(r"#define\s+(\w+)\s+Q12_VECTOR3\s*\(([^)]*)\)",
+                         text):
+        vals = split_args(m.group(2))
+        if len(vals) != 3:
+            continue
+        row = []
+        for v in vals:
+            try:
+                row.append(q12_of(float(v.rstrip("f"))))
+            except ValueError:
+                row.append(None)
+        out[m.group(1)] = row
+    return out
+
+
+def cam_warp_arg(tok):
+    """the warp literal: 'true'/'false'/'0'/'1' -> 1/0; anything else
+    (a variable: g_WarpCamera, warpCamera, D_800E62D0 == 0) -> -1 + raw."""
+    t = tok.strip()
+    if t in ("true", "1"):
+        return 1, t
+    if t in ("false", "0"):
+        return 0, t
+    return -1, t
 
 
 # ------------------------------------------------------------ syms --
@@ -596,6 +739,7 @@ def step_label(case_val):
     return case_val
 
 
+<<<<<<< HEAD
 # W135-A1: THE SKIP GATE — the pre-switch Pad_ButtonClickedBind(skip)
 # block, 31 driver functions (the A1 census, PoC/docs/cutscene_map/
 # A1_driver_states.md §2.4 "Skip gates"; CUTSCENE_LOADER_DESIGN.md's
@@ -764,6 +908,282 @@ def sweep_skip_gates(body, fn_enums, fn):
         })
         i = k + 1
     return rows
+=======
+# ------------------------------------------------- W135-A2 camera rows --
+def _cam_set_row(kind, step, args, vec_locals, cite, fn, guard):
+    """one Event_CameraPositionSet/LookAtSet row — the wrapper law
+    (events_util.c:582-713): target = (pos != NULL ? pos + off : off),
+    then vcUserCamTarget/vcUserWatchTarget(&target, &params, warp). The
+    constants resolve through: NULL + literal offsets (the PARK form,
+    map6_s04_2.c:2175-2176), the &local VECTOR3s (collect_vec_locals —
+    the &camPos + zero-offset form). A non-literal records dynamic=True
+    with the RAW argument text (the honest data — e.g. AMUSE1's orbit:
+    FP_FROM(Math_Sin(D_800ED5B6) * Q12(5.2f), Q12_SHIFT) + Q12(20.0f))."""
+    if len(args) < 9:
+        return {"kind": kind, "step": step, "malformed": True,
+                "cite": cite, "fn": fn}
+    pos_tok, offs = args[0], args[1:4]
+    prms = args[4:8]
+    warp, warp_raw = cam_warp_arg(args[8])
+    pos_q = [None, None, None]
+    pos_ref = None
+    is_const = True
+    m = re.match(r"^&(\w+)$", pos_tok.strip())
+    if m:
+        pos_ref = m.group(1)
+        comps = vec_locals.get(pos_ref) or {}
+        pos_q = [comps.get(ax) for ax in ("vx", "vy", "vz")]
+    elif pos_tok.strip() != "NULL":
+        pos_ref = pos_tok            # a non-local expression (runtime)
+        pos_q = [None, None, None]
+    off_q, off_raw = [], []
+    for a in offs:
+        _v, q, raw = parse_lit(a)
+        off_q.append(q)
+        off_raw.append(raw)
+    tgt_q = []
+    for i in range(3):
+        pv, ov = pos_q[i], off_q[i]
+        if pv is not None and ov is not None:
+            tgt_q.append(pv + ov)
+        elif pos_tok.strip() == "NULL" and ov is not None:
+            tgt_q.append(ov)
+        else:
+            tgt_q.append(None)
+            is_const = False
+    prm_q = []
+    for a in prms:
+        _v, q, raw = parse_lit(a)
+        prm_q.append(q if q is not None else None)
+    if guard is not None:
+        pass    # the guard rides the row verbatim (like the other kinds)
+    row = {"kind": kind, "step": step, "warp": warp, "warpRaw": warp_raw,
+           "posQ12": tgt_q, "offQ12": off_q, "offRaw": off_raw,
+           "prmQ12": prm_q, "isConst": bool(is_const),
+           "cite": cite, "fn": fn}
+    if pos_ref:
+        row["posRef"] = pos_ref
+    if guard is not None:
+        row["guard"] = guard
+    if not is_const:
+        row["dynamic"] = True
+    return row
+
+
+def _vc_user_row(kind, step, args, cite, fn):
+    """one direct vcUserCamTarget/vcUserWatchTarget row. The DMS-feed
+    form (&g_Cutscene_Camera*Target/g_Camera*Target, NULL, true — the
+    post-switch tail, map0_s00_2.c:231-232) marks the fn's feed (feed=1);
+    every other form (the scripted locals/variables) stays the honest
+    data (feed=0 — the replayable ones in the corpus are only the feed
+    tails; the scripted direct forms live in non-corpus fns)."""
+    if len(args) < 3:
+        return {"kind": kind, "step": step, "malformed": True,
+                "cite": cite, "fn": fn}
+    tgt = args[0].strip()
+    warp, warp_raw = cam_warp_arg(args[2])
+    feed = bool(re.match(
+        r"^&g_(Cutscene_)?Camera(Position|LookAt)(Target)?$", tgt))
+    return {"kind": kind, "step": step, "tgt": tgt, "warp": warp,
+            "warpRaw": warp_raw, "feed": feed, "cite": cite, "fn": fn}
+
+
+def _bone_cam_row(step, args, vec_macros, cite, fn, guard):
+    """one Vc_SetLookAtMatFromBoneCoord row (vc_main.c:149-162): the
+    bone (g_SysWork.playerBoneCoords[HarryBone_Head] — bone idx 2,
+    harry.h:83), the rotOffset (SVECTOR3_Zero/SVECTOR_Zero — the identity
+    multiply at all 5 sites), the pinned camPos (the Q12_VECTOR3
+    literal / the fn-local #define macro — UFO4's UNK_POS)."""
+    if len(args) < 3:
+        return {"kind": "boneCam", "step": step, "malformed": True,
+                "cite": cite, "fn": fn}
+    bone_tok, rot_tok, pos_tok = (a.strip() for a in args[:3])
+    bone_idx = 2 if "HarryBone_Head" in bone_tok else None
+    cam_q = parse_q12_vector3(pos_tok)
+    if cam_q is None:
+        m = re.match(r"^&(\w+)$", pos_tok)
+        if m and m.group(1) in vec_macros:
+            cam_q = vec_macros[m.group(1)]
+            pos_tok = "#define %s Q12_VECTOR3(...)" % m.group(1)
+    is_const = cam_q is not None and all(v is not None for v in (cam_q or []))
+    row = {"kind": "boneCam", "step": step, "bone": bone_idx,
+           "boneRaw": bone_tok, "rotRaw": rot_tok,
+           "posQ12": cam_q, "isConst": bool(is_const),
+           "cite": cite, "fn": fn}
+    if guard is not None:
+        row["guard"] = guard
+    if not is_const:
+        row["dynamic"] = True
+    return row
+
+
+# ------------------------------------------------- W135-A2: the census --
+CAM_CENSUS_PAT = re.compile(
+    r"\b(Event_CameraPositionSet|Event_CameraLookAtSet|vcUserCamTarget|"
+    r"vcUserWatchTarget|Vc_SetLookAtMatFromBoneCoord|"
+    r"Vc_UpdateLookAtPointSetAlt)\s*\(")
+
+
+def _file_functions(body):
+    """(name, firstIdx, lastIdx, firstLine, lastLine) of the fn
+    definitions in a JOINED body list (index spans for slicing + line
+    spans for the census's fn attribution — the joined body's indices
+    drift from the file linenos wherever a multi-line call collapsed)."""
+    out, i, n = [], 0, len(body)
+    while i < n:
+        m = re.match(r"^[\w \*]*?(\w+)\s*\(", body[i][1])
+        if m and not body[i][1].strip().endswith(";") and \
+                not re.match(r"^(if|for|while|switch|return|else)$",
+                             m.group(1)):
+            depth, started = 0, False
+            for j in range(i, n):
+                for ch in body[j][1]:
+                    if ch == "{":
+                        depth += 1
+                        started = True
+                    elif ch == "}":
+                        depth -= 1
+                if started and depth <= 0 and j > i:
+                    out.append((m.group(1), i, j, body[i][0], body[j][0]))
+                    i = j
+                    break
+        i += 1
+    return out
+
+
+def camera_census(decomp, corpus_fns):
+    """W135-A2: THE GLOBAL CAMERA CENSUS — every Event_Camera*Set /
+    direct vcUser* / Vc_SetLookAtMatFromBoneCoord / Vc_UpdateLookAt-
+    PointSetAlt site in src/maps/ (the A5 D5/D6 walk: the whole 97/94/42
+    site family), each with its containing fn, the case label, the warp
+    class + the constant resolution (the SAME laws the driver sweep
+    uses — _cam_set_row/_vc_user_row/_bone_cam_row). corpus_fns (fn ->
+    [dms,...] from the room_cutscene_table driver specs) flags the
+    DMS-corpus fns — the rows the port's walk replays; the rest is the
+    non-DMS room-event scripted cutscenes (map1_s02's camera script, the
+    map0_s00 alley family, func_800EBF70's map-reading shot) the PoC
+    cannot boot (no DMS file) — the honest tail."""
+    sites = []
+    maps_root = os.path.join(decomp, "src", "maps")
+    for root, _dirs, files in os.walk(maps_root):
+        for f in sorted(files):
+            if not f.endswith(".c"):
+                continue
+            path = os.path.join(root, f)
+            rel = os.path.relpath(path, decomp)
+            text = open(path).read()
+            body = join_multiline_calls(
+                [(i + 1, ln) for i, ln in enumerate(text.splitlines())])
+            fns = _file_functions(body)
+            fn_text_locals = {}
+            for (fname, fi, fj, _fl, _ll) in fns:
+                fn_text_locals[fname] = (
+                    collect_vec_locals(body[fi:fj + 1]),
+                    collect_macro_vec3("\n".join(
+                        ln for _no, ln in body[fi:fj + 1])))
+            for idx, (lineno, line) in enumerate(body):
+                m = CAM_CENSUS_PAT.search(line)
+                if not m:
+                    continue
+                fn = None
+                for (fname, _fi, _fj, fl, ll) in fns:
+                    if fl <= lineno <= ll:
+                        fn = fname
+                        break
+                case = None
+                for pi in range(idx - 1, -1, -1):
+                    cm = re.match(
+                        r"\s*(?:case\s+([-\w]+)|default)\s*:",
+                        body[pi][1])
+                    if cm:
+                        lbl = cm.group(1) or "default"
+                        try:
+                            case = int(lbl, 0)
+                        except ValueError:
+                            case = lbl
+                        break
+                vec_locals, vec_macros = fn_text_locals.get(
+                    fn, ({}, {}))
+                call = m.group(1)
+                site = {"file": rel, "line": lineno, "fn": fn,
+                        "case": case, "call": call}
+                cite = "%s:%d (%s)" % (rel, lineno, fn)
+                if call in ("Event_CameraPositionSet",
+                            "Event_CameraLookAtSet"):
+                    am = re.search(r"\b%s\s*\((.*)\)\s*;" % call, line)
+                    args = split_args(am.group(1))
+                    kind = ("camPosSet" if call.endswith("PositionSet")
+                            else "camLookSet")
+                    row = _cam_set_row(kind, case if case is not None else
+                                       -2, args, vec_locals, cite, fn,
+                                       None)
+                    site.update({"warp": row.get("warp"),
+                                 "isConst": row.get("isConst"),
+                                 "posQ12": row.get("posQ12"),
+                                 "offRaw": row.get("offRaw")})
+                elif call in ("vcUserCamTarget", "vcUserWatchTarget"):
+                    am = re.search(r"\b%s\s*\((.*)\)\s*;" % call, line)
+                    args = split_args(am.group(1))
+                    kind = ("targetSet" if call.endswith("CamTarget")
+                            else "watchSet")
+                    row = _vc_user_row(kind, case if case is not None else
+                                       -2, args, cite, fn)
+                    site.update({"warp": row.get("warp"),
+                                 "tgt": row.get("tgt"),
+                                 "feed": row.get("feed")})
+                elif call == "Vc_SetLookAtMatFromBoneCoord":
+                    am = re.search(r"\b%s\s*\((.*)\)\s*;" % call, line)
+                    args = split_args(am.group(1))
+                    row = _bone_cam_row(
+                        case if case is not None else -2, args,
+                        vec_macros, cite, fn, None)
+                    site.update({"bone": row.get("bone"),
+                                 "rotRaw": row.get("rotRaw"),
+                                 "isConst": row.get("isConst"),
+                                 "posQ12": row.get("posQ12")})
+                # Vc_UpdateLookAtPointSetAlt: the bare call — cite only
+                if fn in corpus_fns:
+                    site["dms"] = corpus_fns[fn]
+                sites.append(site)
+    totals = {
+        "posSet": sum(1 for s in sites if s["call"] ==
+                      "Event_CameraPositionSet"),
+        "lookSet": sum(1 for s in sites if s["call"] ==
+                       "Event_CameraLookAtSet"),
+        "targetSet": sum(1 for s in sites if s["call"] ==
+                         "vcUserCamTarget"),
+        "watchSet": sum(1 for s in sites if s["call"] ==
+                        "vcUserWatchTarget"),
+        "boneCam": sum(1 for s in sites if s["call"] ==
+                       "Vc_SetLookAtMatFromBoneCoord"),
+        "lookAtPointAlt": sum(1 for s in sites if s["call"] ==
+                              "Vc_UpdateLookAtPointSetAlt"),
+    }
+    warps = {}
+    for s in sites:
+        w = s.get("warp")
+        if w is not None:
+            key = "%s:%s" % (s["call"],
+                             "true" if w == 1 else ("false" if w == 0
+                                                    else "variable"))
+            warps[key] = warps.get(key, 0) + 1
+    return {"law": ("the A5 D5/D6 census: every driver-scripted camera "
+                    "site in src/maps/ — the kinds (posSet/lookSet = the "
+                    "Event_Camera wrappers events_util.c:582-713, "
+                    "targetSet/watchSet = the direct vcUser* forms "
+                    "vc_main.c:178-220, boneCam = Vc_SetLookAtMatFrom-"
+                    "BoneCoord vc_main.c:149-162, lookAtPointAlt = "
+                    "Vc_UpdateLookAtPointSetAlt vc_util.c:80-83), the "
+                    "warp class (the vcUserCamTarget warp_cam_f — "
+                    "true = the hard-glue, false = the scripted-blend "
+                    "spring family), the case label + the Q12 constant "
+                    "resolution (isConst/posQ12 — the same parsers the "
+                    "driver sweep uses). `dms` = the site's fn is a "
+                    "corpus DMS driver (the rows the port's walk "
+                    "replays); the sites with no dms are the non-DMS "
+                    "room-event scripted cutscenes — the honest tail."),
+           "sites": sites, "totals": totals, "warpClasses": warps}
+>>>>>>> w135-a2-cameras
 
 
 # ------------------------------------------------------ the extraction --
@@ -1016,8 +1436,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
     body = find_function(text, fn)
     if not body:
         return None, None, "function %s not found in %s" % (fn, fname)
+    # W135-A2: the multi-line camera calls joined to single lines (the
+    # patterns see the whole call; the case walk is unaffected — the
+    # swallowed lines are pure call args, no braces/case/if tokens)
+    body = join_multiline_calls(body)
     local = dict(enums)
     local.update(parse_enums(text))      # the fn-local typedefs too
+<<<<<<< HEAD
     # W135-A1: the FN-SCOPED typedefs take the FINAL precedence — the
     # file-wide parse above collects EVERY fn's local enums, so a
     # same-name token (EventState_Skip) resolves to the LAST fn's value
@@ -1029,6 +1454,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
     body_enums = parse_enums("\n".join(l for _, l in body))
     if body_enums:
         local.update(body_enums)
+=======
+    # W135-A2: the fn-local VECTOR3 component assignments (the &local
+    # Event_Camera*Set form resolves through them) + the fn-local
+    # `#define NAME Q12_VECTOR3(...)` macros (UFO4's UNK_POS)
+    vec_locals = collect_vec_locals(body)
+    vec_macros = collect_macro_vec3(text)
+>>>>>>> w135-a2-cameras
     rows = []
     resets = {}          # audioIdx var -> the `= 0` reset cite
     # W135-A1: THE SKIP GATE pass — the pre-switch Pad_ButtonClickedBind
@@ -1437,6 +1869,74 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             if guard is not None:
                 row["guard"] = guard
             rows.append(row)
+            continue
+        # W135-A2 (A5 D5): THE SCRIPTED CAMERA ROWS — the wrappers
+        # (events_util.c:582-713), the direct vcUser* forms, the bone
+        # cameras (vc_main.c:149-162). The rows carry the Q12 constants
+        # verbatim (the &local VECTOR3s resolve through collect_vec_
+        # locals; the Q12_VECTOR3/&macro forms through the parsers); a
+        # NON-literal site records dynamic=True (the honest data — e.g.
+        # AMUSE1's steps-22-27 Math_Sin(D_800ED5B6) orbit) and is NOT
+        # replayed by the runtime.
+        m = CALL_PATTERNS["camPosSet"].search(line)
+        if m:
+            args = split_args(m.group(1))
+            row = _cam_set_row("camPosSet", step, args, vec_locals,
+                               cite, fn, guard)
+            rows.append(row)
+            continue
+        m = CALL_PATTERNS["camLookSet"].search(line)
+        if m:
+            args = split_args(m.group(1))
+            row = _cam_set_row("camLookSet", step, args, vec_locals,
+                               cite, fn, guard)
+            rows.append(row)
+            continue
+        m = CALL_PATTERNS["vcUserCam"].search(line)
+        if m:
+            args = split_args(m.group(1))
+            rows.append(_vc_user_row("targetSet", step, args, cite, fn))
+            continue
+        m = CALL_PATTERNS["vcUserWatch"].search(line)
+        if m:
+            args = split_args(m.group(1))
+            rows.append(_vc_user_row("watchSet", step, args, cite, fn))
+            continue
+        m = CALL_PATTERNS["boneCam"].search(line)
+        if m:
+            args = split_args(m.group(1))
+            rows.append(_bone_cam_row(step, args, vec_macros,
+                                      cite, fn, guard))
+            continue
+        m = CALL_PATTERNS["lookAtPointAlt"].search(line)
+        if m:
+            # the HIDDEN1 tail form (map7_s02_2.c:2082): the
+            # updateLookAtPoint family — Vc_UpdateLookAtPointSetAlt =
+            # Vc_UpdateLookAtPointSet (vc_util.c:80-83 ->
+            # vcWork.updateLookAtPoint = true, vc_main.c:227-230); the
+            # item-screen coord-ref view, a DIFFERENT branch than the 5
+            # bone cameras (the honest-tail row — the port has no entou
+            # compose yet). Post-switch (the DMS feed tail) — step -2.
+            rows.append({"kind": "lookAtPointAlt", "step": step,
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["camShift"].search(line)
+        if m:
+            # the UFO3 world-shift family (A5 D4) — the
+            # g_Cutscene_Camera*Target.vx -= Q12(20.0f) writes INSIDE the
+            # post-switch DMS feed (map5_s01.c:1048-1049) + the actor
+            # twin (:1044): step -2, the feed's own timer gate.
+            tgt, axis, op, val = m.group(1), m.group(2), m.group(3), \
+                m.group(4)
+            q = q12_of(float(val.rstrip("f")))
+            rows.append({
+                "kind": "camShift", "step": step,
+                "target": ("actor" if tgt.startswith("PLAYER_CHARA")
+                           else ("camPos" if "PositionTarget" in tgt
+                                 else "camWatch")),
+                "axis": axis, "op": op + "=",
+                "deltaQ12": (-q if op == "-" else q),
+                "valueF": float(val), "cite": cite, "fn": fn})
             continue
         # W134-A7 (A6 root cause 2): the map7_s03 model-load family —
         # func_800E9260(charaId, animDataIdx) = Fs_CharaAnimDataAlloc +
@@ -2105,6 +2605,15 @@ def main():
             if chain:
                 chains[key] = chain
 
+    # W135-A2: the fn -> [dms,...] map (the corpus driver fns — the
+    # camera census's `dms` flag: the sites the port's walk replays)
+    corpus_fn_map = {}
+    for base in drivers:
+        for _okey, _fname, fn, _dsteps in drivers[base]["fns"]:
+            corpus_fn_map.setdefault(fn, [])
+            if base not in corpus_fn_map[fn]:
+                corpus_fn_map[fn].append(base)
+
     sem = {}
     census = []
     for base in sorted(drivers):
@@ -2126,7 +2635,16 @@ def main():
                  # W134-A7: the new classes
                  "spawns2": [], "dmsLoads": [], "fxFlags": [],
                  "machineSets": [], "flagWrites": [],
-                 "dmsIndexWrites": []}
+                 "dmsIndexWrites": [],
+                 # W135-A2 (A5 D5/D6/D4): the scripted-camera rows —
+                 # camSets[] (posSet/lookSet/targetSet/watchSet — the
+                 # wrappers events_util.c:582-713 + the direct vcUser*
+                 # forms), boneCams[] (the 5 Vc_SetLookAtMatFromBoneCoord
+                 # shots, vc_main.c:149-162), camShifts[] (the UFO3 world
+                 # shift, map5_s01.c:1044-1049), lookAtPointAlts[] (the
+                 # HIDDEN1 tail form — data only)
+                 "camSets": [], "boneCams": [], "camShifts": [],
+                 "lookAtPointAlts": []}
         # W128-C: the per-DMS step ranges (the interleaved fn chains) —
         # carried verbatim into the JSON (the gate's own sweep reads it;
         # the first range's low end is the entry's START step: the engine
@@ -2213,6 +2731,23 @@ def main():
                 return (k, r["step"], r.get("op"), r.get("flag"))
             if k == "call":
                 return (k, r["step"], r.get("callee"))
+            # W135-A2: the camera rows — the twin-overlay content sigs
+            if k in ("camPosSet", "camLookSet"):
+                return (k, r["step"], bool(r.get("isConst")),
+                        r.get("warp"),
+                        tuple(r.get("posQ12") or []),
+                        tuple(r.get("offQ12") or []))
+            if k in ("targetSet", "watchSet"):
+                return (k, r["step"], r.get("tgt"), r.get("warp"),
+                        bool(r.get("feed")))
+            if k == "boneCam":
+                return (k, r["step"], r.get("bone"),
+                        tuple(r.get("posQ12") or []))
+            if k == "camShift":
+                return (k, r["step"], r.get("target"), r.get("axis"),
+                        r.get("deltaQ12"))
+            if k == "lookAtPointAlt":
+                return (k, r["step"])
             return (k, r["step"])
         fn_sigs = {}          # canonical content sig -> group idx
         fn_twin_sigs = {}     # (overlay, twin sig) -> group idx
@@ -2361,6 +2896,15 @@ def main():
                     entry["flagWrites"].append(r)
                 elif k == "dmsIndex":
                     entry["dmsIndexWrites"].append(r)
+                # W135-A2 (A5 D5/D6/D4): the scripted-camera rows
+                elif k in ("camPosSet", "camLookSet", "targetSet", "watchSet"):
+                    entry["camSets"].append(r)
+                elif k == "boneCam":
+                    entry["boneCams"].append(r)
+                elif k == "camShift":
+                    entry["camShifts"].append(r)
+                elif k == "lookAtPointAlt":
+                    entry["lookAtPointAlts"].append(r)
         # W134-A7 (gap 1b): THE DISPATCH FIELD per fnGroup — "event" (the
         # fn is in the overlay's g_MapEventFuncs[] table, entered by the
         # MAP_EVENTS scan — events_main.c:203-206) vs "sequential" (the
@@ -2568,6 +3112,11 @@ def main():
             "flagWrites": len(entry["flagWrites"]),
             "fxFlags": len(entry["fxFlags"]),
             "dmsIndexWrites": len(entry["dmsIndexWrites"]),
+            # W135-A2: the scripted-camera rows
+            "camSets": len(entry["camSets"]),
+            "boneCams": len(entry["boneCams"]),
+            "camShifts": len(entry["camShifts"]),
+            "lookAtPointAlts": len(entry["lookAtPointAlts"]),
             "gaps": len(entry["gaps"]),
         })
     # W134-A7 (gap 4): THE NPC SETSTATE SUMMARY — the per-driver NPC-only
@@ -2728,6 +3277,15 @@ def main():
                     "`player` pointer) resolve to their NPC slots."),
             "drivers": npc_set_state,
         },
+        # W135-A2 (A5 D5/D6): THE GLOBAL CAMERA CENSUS — every scripted
+        # camera site in src/maps/ (the kinds posSet/lookSet/targetSet/
+        # watchSet/boneCam/lookAtPointAlt, the warp class, the case, the
+        # Q12 constants; `dms` = the site's fn is a corpus DMS driver —
+        # the rows the walk replays; the rest = the non-DMS scripted
+        # cutscenes, the honest tail). The test gate re-sweeps the decomp
+        # with THIS file's camera_census() and pins the totals + the
+        # spot-check constants.
+        "cameraCensus": camera_census(args.decomp, corpus_fn_map),
         "drivers": sem,
     }
     json.dump(doc, open(args.out, "w"), indent=1, sort_keys=True)
@@ -2736,6 +3294,7 @@ def main():
         for e in errors[:40]:
             print("  " + e)
     tot = lambda k: sum(c[k] for c in census)
+    cam_tot = doc["cameraCensus"]["totals"]
     print("gen_driver_semantics.py: %d DMS files, %d driver fns: "
           "%d msg sites, %d audio arrays (%d cmds), %d sfxCalls, "
           "%d charaStates, %d spawns, %d waits, %d timerSteps, "
@@ -2744,7 +3303,14 @@ def main():
           "%d timerSets, %d fnGroups, %d gaps; W134-A7: %d spawns2, "
           "%d dmsLoads, %d machineSets, %d flagWrites, %d fxFlags, "
           "%d dmsIndexWrites, %d NPC SetState rows, %d chain "
+<<<<<<< HEAD
           "overlay(s); W135-A1: %d skip gates in %d drivers -> %s"
+=======
+          "overlay(s); W135-A2: %d camSets, %d boneCams, %d camShifts, "
+          "%d lookAtPointAlts in the drivers; the census: %d posSet / "
+          "%d lookSet / %d targetSet / %d watchSet / %d boneCam / "
+          "%d lookAtPointAlt sites in src/maps/ -> %s"
+>>>>>>> w135-a2-cameras
           % (len(sem), doc["counts"]["driverFns"], tot("msgs"),
              sum(c["audioArrays"] for c in census),
              tot("audioCmdsUnique"), tot("sfxCalls"), tot("charaStates"),
@@ -2757,8 +3323,16 @@ def main():
              tot("fxFlags"), tot("dmsIndexWrites"),
              doc["counts"]["npcSetStateRows"],
              len(doc["counts"]["chainOverlays"]),
+<<<<<<< HEAD
              doc["counts"]["skipGates"], doc["counts"]["skipGateFns"],
              args.out))
+=======
+             tot("camSets"), tot("boneCams"), tot("camShifts"),
+             tot("lookAtPointAlts"),
+             cam_tot["posSet"], cam_tot["lookSet"], cam_tot["targetSet"],
+             cam_tot["watchSet"], cam_tot["boneCam"],
+             cam_tot["lookAtPointAlt"], args.out))
+>>>>>>> w135-a2-cameras
     return 0 if not errors else 1
 
 

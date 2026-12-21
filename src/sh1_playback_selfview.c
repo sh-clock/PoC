@@ -35,6 +35,17 @@ void vcam_cutscene_boot(const int32_t camPosQ12[3]);
 int  vcam_cutscene_booted(void);
 int  vcam_cutscene_tick(const int32_t camTgtQ12[3], const int32_t watchTgtQ12[3],
                         double dtSec, int warp, CamPose *outPose);
+/* W135-A2 (A5 D6): the bone-camera pose — Vc_SetLookAtMatFromBoneCoord's
+ * verbatim chain (sh1_vcam.c), the 5 UFO shots' view */
+int  sh1_vcam_bone_camera_pose(const int32_t camPosQ12[3], CamPose *out);
+/* W135-A2 (A5 D5/D4): the driver's per-tick camera law + the actor
+ * shift twin (sh1_dms.c — the EARLIER unity TU; the Sh1DmsPlayer type
+ * is visible there, the declarations ride here for the same
+ * discipline) */
+int  sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
+                            int32_t lookQ12[3], int32_t *projOut);
+int  sh1_dms_bone_camera_at(const Sh1DmsPlayer *p, int32_t posQ12[3]);
+int32_t sh1_dms_actor_shift_x(const Sh1DmsPlayer *p);
 
 /* W108: the cutscene-AUDIO lifecycle (sh1_main.c — a LATER unity TU,
  * the same forward-declaration discipline as the vcam set above):

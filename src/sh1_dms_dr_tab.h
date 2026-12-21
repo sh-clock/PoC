@@ -1053,21 +1053,11 @@ typedef struct { int16_t step, fnGroup; int32_t valueQ12; } Sh1SemCTimerSet;
 typedef struct { int16_t step, fnGroup; char file[24]; int8_t guard; } Sh1SemCDmsLoad;
 typedef struct { int16_t step, fnGroup; int8_t write; int32_t value; } Sh1SemCMachine;
 typedef struct { int16_t step, fnGroup; int32_t value; } Sh1SemCDmsIndex;
-/* W135-A1: THE SKIP GATE — the pre-switch Pad_ButtonClickedBind(skip) blocks (31 driver fns; the A1 census §2.4 —
- * map7_s01_2.c:223-227 NURSE1 `Pad(skip) && steps >= 4 && <= 20 -> SysWork_StateStepSet(0, 22)`;
- * map0_s00_2.c:95-102 OPEN `steps >= 3 && < 13 -> skip = true; SysWork_StateStepReset()`) — consumed at the
- * PRE-SWITCH position EVERY tick, BEFORE the step dispatch (the engine's own block order). kind: 0 =
- * SysWork_StateStepSet(0,N) (target = N); 1 = the RESET form (target -1 = the NO_VALUE default-clause
- * sentinel); 2 = the raw `sysStateSteps[0] = N` form (SQSU, map4_s01_2.c:1148-1153, with the
- * SD_Call(19) XA stop). exclA/exclB = the nested step
- * exclusions (AMUSE1's `!= 20 && != 22`, map6_s04_2.c:2440-2448; -1 = none);
- * loStrict/hiStrict = the guard operators' edge (> / <);
- * xaStop = the SD_Call(19)/SD_Call(0x13) side (the
- * dialogue-XA stop at the gate — SQSU :1148, HIDDEN1
- * map7_s02_2.c:1801-1804). */
-typedef struct { int16_t fnGroup; int16_t stepLo, stepHi;
-  int16_t target; int8_t loStrict, hiStrict, kind;
-  int8_t exclA, exclB; int8_t xaStop; } Sh1SemCSkipGate;
+typedef struct { int16_t step, fnGroup; int8_t kind, warp; int32_t vxQ12, vyQ12, vzQ12; } Sh1SemCCam;
+/* W135-A2 (D6): the bone cameras — the 5 Vc_SetLookAtMatFromBoneCoord shots (vc_main.c:149-162): the head bone (2, harry.h:83) + the pinned camera position (Q12); the rotOffset is SVECTOR3_Zero at all sites (the identity multiply). */
+typedef struct { int16_t step, fnGroup, bone; int32_t vxQ12, vyQ12, vzQ12; } Sh1SemCBoneCam;
+/* W135-A2 (D4): the UFO3 world shift — the ONE family row (actor + BOTH camera targets, map5_s01.c:1044-1049); axis 0 = vx. The delta applies INSIDE the DMS feed (the timer >= 0 gate). */
+typedef struct { int16_t fnGroup; int8_t axis; int32_t deltaQ12; } Sh1SemCCamShift;
 static const int16_t k_semCmdPool[] = {
     4567,4652,4614,4652,4576,4586,4575,4629,4631,4585,4622,4611,4591,4618,4617,4635,4607,4630,4621,4580,4616,4589,4639,0,
     4567,4652,4614,4652,4576,4586,4575,4629,4631,4585,4622,4611,4591,4618,4617,4635,4607,4630,4621,4580,4616,4589,4639,0,
@@ -3335,7 +3325,7 @@ static const Sh1SemCFade k_semCFades[] = {
     { 61, 0, 0, 0, -1 },
     { 65, 0, 1, 0, -1 },
     { 1, 0, 0, 0, -1 },
-    { 10, 0, 1, 0, -1 },
+    { 14, 0, 1, 0, -1 },
     { -1, 0, 0, 0, -1 },
     { 8, 1, 1, 0.5, -1 },
     { 11, 1, 0, 0, -1 },
@@ -3346,7 +3336,7 @@ static const Sh1SemCFade k_semCFades[] = {
     { -1, 1, 0, 0, -1 },
     { 1, 0, 0, 0, -1 },
     { 42, 0, 1, 0, -1 },
-    { 43, 0, 1, 0, -1 },
+    { 14, 0, 1, 0, -1 },
     { 2, 0, 0, 0, -1 },
     { 4, 0, 0, 0, -1 },
     { 49, 0, 1, 0, -1 },
@@ -4353,36 +4343,93 @@ static const Sh1SemCDmsIndex k_semCDmsIndex[] = {
     { 0, 1, 1 },
 };
 
-static const Sh1SemCSkipGate k_semCSkipGates[] = {
-    { 0, 2, 27, 28, 0, 1, 0, 20, 22, 0 },
-    { 0, 4, 63, 65, 0, 1, 0, -1, -1, 0 },
-    { 0, 4, 63, 65, 0, 1, 0, -1, -1, 0 },
-    { 0, 3, 10, 10, 0, 1, 0, -1, -1, 0 },
-    { 1, 2, 29, 30, 0, 1, 0, -1, -1, 0 },
-    { 0, 3, 41, 43, 0, 1, 0, -1, -1, 0 },
-    { 0, 5, 47, 52, 1, 1, 0, -1, -1, 0 },
-    { 0, 0, 31, 31, 1, 1, 0, -1, -1, 0 },
-    { 0, 0, 4, 4, 1, 1, 0, -1, -1, 0 },
-    { 0, 14, 29, 32, 0, 1, 0, -1, -1, 0 },
-    { 0, 3, 11, 11, 0, 1, 0, -1, -1, 0 },
-    { 0, 2, 8, 9, 0, 1, 0, -1, -1, 1 },
-    { 0, 4, 32, 36, 0, 1, 0, -1, -1, 0 },
-    { 0, 4, 30, 30, 0, 1, 0, -1, -1, 0 },
-    { 0, 2, 23, 25, 0, 1, 0, -1, -1, 0 },
-    { 0, 0, 14, 14, 1, 1, 0, -1, -1, 0 },
-    { 0, 0, 22, 26, 1, 1, 0, -1, -1, 0 },
-    { 0, 0, 27, 27, 1, 1, 0, -1, -1, 0 },
-    { 0, 0, 20, 20, 1, 1, 0, -1, -1, 0 },
-    { 0, 2, 6, 6, 0, 1, 0, -1, -1, 0 },
-    { 0, 4, 20, 22, 0, 0, 0, -1, -1, 0 },
-    { 0, 2, 15, 17, 0, 0, 0, -1, -1, 0 },
-    { 0, 0, 3, 3, 1, 1, 0, -1, -1, 0 },
-    { 1, 2, 8, -1, 0, 1, 1, -1, -1, 0 },
-    { 2, 7, 7, 8, 0, 0, 0, -1, -1, 0 },
-    { 0, 3, 41, 43, 0, 1, 0, -1, -1, 0 },
-    { 0, 2, 19, 19, 0, 1, 0, -1, -1, 0 },
-    { 0, 3, 52, 53, 0, 1, 0, -1, -1, 0 },
-    { 0, 2, 13, 14, 0, 1, 2, -1, -1, 1 },
+static const Sh1SemCCam k_semCCams[] = {
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 1, 2, 1, 0, 0, 0 },
+    { -2, 1, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 1, 2, 1, 0, 0, 0 },
+    { -2, 1, 3, 1, 0, 0, 0 },
+    { -2, 2, 2, 1, 0, 0, 0 },
+    { -2, 2, 3, 1, 0, 0, 0 },
+    { 0, 3, 0, 1, 103505, -9830, 403169 },
+    { 0, 3, 1, 1, 97402, -4259, 417300 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+    { -2, 0, 2, 1, 0, 0, 0 },
+    { -2, 0, 3, 1, 0, 0, 0 },
+};
+
+static const Sh1SemCBoneCam k_semCBoneCams[] = {
+    { 8, 0, 2, -56975, -47104, 90562 },
+    { 8, 0, 2, 632053, -63488, 98590 },
+    { 8, 0, 2, -804986, -58368, -39854 },
+    { 8, 0, 2, -95723, -5120, 78970 },
+    { 9, 0, 2, 22077, -77824, -66928 },
+};
+
+static const Sh1SemCCamShift k_semCCamShifts[] = {
+    { 0, 0, -81920 },
 };
 
 /* ---- W134-W2a/1: THE CHAIN TABLES — the master
@@ -4811,7 +4858,9 @@ typedef struct { const char *name;
   const Sh1SemCDmsLoad *dmsLoads; int nDmsLoads;
   const Sh1SemCMachine *machines; int nMachines;
   const Sh1SemCDmsIndex *dmsIndex; int nDmsIndex;
-  const Sh1SemCSkipGate *skipGates; int nSkipGates; } Sh1SemCDriver;
+  const Sh1SemCCam *cams; int nCams;
+  const Sh1SemCBoneCam *boneCams; int nBoneCams;
+  const Sh1SemCCamShift *camShifts; int nCamShifts; } Sh1SemCDriver;
 static const int8_t k_semCDisp[] = {
     1,-1,1,-1,1,-1,1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,0,-1,0,-1,0,-1,0,-1,0,-1,
     1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,0,0,-1,0,-1,0,-1,0,0,-1,
@@ -4819,50 +4868,50 @@ static const int8_t k_semCDisp[] = {
 };
 
 static const Sh1SemCDriver k_semCDrivers[] = {
-    { "AMUSE1", k_semCDisp + 0, 1, k_semCMsgs + 0, 9, k_semCStates + 0, 9, k_semCSpawns + 0, 2, k_semCSpawns2 + 0, 0, k_semCWaits + 0, 0, k_semCSfx + 0, 3, k_semCTimers + 0, 7, k_semCFades + 0, 5, k_semCStepInc + 0, 11, k_semCStepReset + 0, 0, k_semCCross + 0, 0, k_semCJumps + 0, 0, k_semCAGates + 0, 0, k_semCDmsReads + 0, 2, k_semCClears + 0, 4, k_semCAwaits + 0, 0, k_semCTimerSets + 0, 7, k_semCDmsLoads + 0, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 0, 1 },
-    { "AMUSE2", k_semCDisp + 2, 1, k_semCMsgs + 9, 8, k_semCStates + 9, 12, k_semCSpawns + 2, 4, k_semCSpawns2 + 0, 0, k_semCWaits + 0, 1, k_semCSfx + 3, 2, k_semCTimers + 7, 21, k_semCFades + 5, 1, k_semCStepInc + 11, 20, k_semCStepReset + 0, 0, k_semCCross + 0, 1, k_semCJumps + 0, 0, k_semCAGates + 0, 1, k_semCDmsReads + 2, 2, k_semCClears + 4, 3, k_semCAwaits + 0, 2, k_semCTimerSets + 7, 1, k_semCDmsLoads + 1, 2, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 1, 1 },
-    { "AMUSE2B", k_semCDisp + 4, 1, k_semCMsgs + 17, 9, k_semCStates + 21, 8, k_semCSpawns + 6, 1, k_semCSpawns2 + 0, 0, k_semCWaits + 1, 0, k_semCSfx + 5, 1, k_semCTimers + 28, 7, k_semCFades + 6, 3, k_semCStepInc + 31, 11, k_semCStepReset + 0, 0, k_semCCross + 1, 0, k_semCJumps + 0, 0, k_semCAGates + 1, 0, k_semCDmsReads + 4, 2, k_semCClears + 7, 3, k_semCAwaits + 2, 0, k_semCTimerSets + 8, 1, k_semCDmsLoads + 3, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 2, 1 },
-    { "AQRM", k_semCDisp + 6, 2, k_semCMsgs + 26, 5, k_semCStates + 29, 8, k_semCSpawns + 7, 1, k_semCSpawns2 + 0, 0, k_semCWaits + 1, 3, k_semCSfx + 6, 3, k_semCTimers + 35, 11, k_semCFades + 9, 10, k_semCStepInc + 42, 20, k_semCStepReset + 0, 0, k_semCCross + 1, 0, k_semCJumps + 0, 1, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 2, 2, k_semCTimerSets + 9, 8, k_semCDmsLoads + 3, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 3, 2 },
-    { "AQSH1", k_semCDisp + 9, 1, k_semCMsgs + 31, 17, k_semCStates + 37, 13, k_semCSpawns + 8, 1, k_semCSpawns2 + 0, 0, k_semCWaits + 4, 5, k_semCSfx + 9, 1, k_semCTimers + 46, 9, k_semCFades + 19, 3, k_semCStepInc + 62, 14, k_semCStepReset + 0, 1, k_semCCross + 1, 0, k_semCJumps + 1, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 4, 3, k_semCTimerSets + 17, 8, k_semCDmsLoads + 4, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 5, 1 },
-    { "CAFE", k_semCDisp + 11, 1, k_semCMsgs + 48, 15, k_semCStates + 50, 20, k_semCSpawns + 9, 3, k_semCSpawns2 + 0, 0, k_semCWaits + 9, 4, k_semCSfx + 10, 3, k_semCTimers + 55, 18, k_semCFades + 22, 5, k_semCStepInc + 76, 20, k_semCStepReset + 1, 1, k_semCCross + 1, 1, k_semCJumps + 1, 1, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 25, 6, k_semCDmsLoads + 5, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 6, 1 },
-    { "CAFE2", k_semCDisp + 13, 1, k_semCMsgs + 63, 2, k_semCStates + 70, 4, k_semCSpawns + 12, 0, k_semCSpawns2 + 0, 0, k_semCWaits + 13, 2, k_semCSfx + 13, 2, k_semCTimers + 73, 0, k_semCFades + 27, 2, k_semCStepInc + 96, 15, k_semCStepReset + 2, 0, k_semCCross + 2, 1, k_semCJumps + 2, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 31, 3, k_semCDmsLoads + 6, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 7, 0 },
-    { "CHRC", k_semCDisp + 15, 1, k_semCMsgs + 65, 8, k_semCStates + 74, 8, k_semCSpawns + 12, 2, k_semCSpawns2 + 0, 0, k_semCWaits + 15, 5, k_semCSfx + 15, 1, k_semCTimers + 73, 0, k_semCFades + 29, 2, k_semCStepInc + 111, 0, k_semCStepReset + 2, 0, k_semCCross + 3, 0, k_semCJumps + 2, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 34, 0, k_semCDmsLoads + 6, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 7, 1 },
-    { "DRIVR", k_semCDisp + 17, 1, k_semCMsgs + 73, 0, k_semCStates + 82, 1, k_semCSpawns + 14, 0, k_semCSpawns2 + 0, 0, k_semCWaits + 20, 1, k_semCSfx + 16, 0, k_semCTimers + 73, 2, k_semCFades + 31, 3, k_semCStepInc + 111, 2, k_semCStepReset + 2, 0, k_semCCross + 3, 0, k_semCJumps + 2, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 34, 2, k_semCDmsLoads + 7, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 8, 0 },
-    { "DWSTWY", k_semCDisp + 19, 1, k_semCMsgs + 73, 0, k_semCStates + 83, 1, k_semCSpawns + 14, 1, k_semCSpawns2 + 0, 0, k_semCWaits + 21, 0, k_semCSfx + 16, 0, k_semCTimers + 75, 2, k_semCFades + 34, 3, k_semCStepInc + 113, 2, k_semCStepReset + 2, 0, k_semCCross + 3, 0, k_semCJumps + 2, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 1, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 36, 0, k_semCDmsLoads + 7, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 8, 1 },
-    { "ENDAA", k_semCDisp + 21, 1, k_semCMsgs + 73, 0, k_semCStates + 84, 11, k_semCSpawns + 15, 0, k_semCSpawns2 + 0, 3, k_semCWaits + 21, 0, k_semCSfx + 16, 1, k_semCTimers + 77, 10, k_semCFades + 37, 8, k_semCStepInc + 115, 12, k_semCStepReset + 2, 0, k_semCCross + 3, 1, k_semCJumps + 2, 0, k_semCAGates + 1, 1, k_semCDmsReads + 7, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 36, 3, k_semCDmsLoads + 8, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 9, 0 },
-    { "ENDAB", k_semCDisp + 23, 1, k_semCMsgs + 73, 0, k_semCStates + 95, 7, k_semCSpawns + 15, 0, k_semCSpawns2 + 3, 1, k_semCWaits + 21, 0, k_semCSfx + 17, 0, k_semCTimers + 87, 5, k_semCFades + 45, 3, k_semCStepInc + 127, 4, k_semCStepReset + 2, 0, k_semCCross + 4, 0, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 13, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 39, 2, k_semCDmsLoads + 9, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 9, 0 },
-    { "ENDBA", k_semCDisp + 25, 1, k_semCMsgs + 73, 0, k_semCStates + 102, 2, k_semCSpawns + 15, 0, k_semCSpawns2 + 4, 1, k_semCWaits + 21, 0, k_semCSfx + 17, 0, k_semCTimers + 92, 3, k_semCFades + 48, 4, k_semCStepInc + 131, 3, k_semCStepReset + 2, 0, k_semCCross + 4, 1, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 19, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 41, 1, k_semCDmsLoads + 9, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 9, 0 },
-    { "ENDBB", k_semCDisp + 27, 1, k_semCMsgs + 73, 0, k_semCStates + 104, 2, k_semCSpawns + 15, 0, k_semCSpawns2 + 5, 0, k_semCWaits + 21, 0, k_semCSfx + 17, 0, k_semCTimers + 95, 1, k_semCFades + 52, 1, k_semCStepInc + 134, 2, k_semCStepReset + 2, 0, k_semCCross + 5, 0, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 25, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 42, 1, k_semCDmsLoads + 10, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 9, 0 },
-    { "ENDC", k_semCDisp + 29, 1, k_semCMsgs + 73, 1, k_semCStates + 106, 5, k_semCSpawns + 15, 0, k_semCSpawns2 + 5, 2, k_semCWaits + 21, 1, k_semCSfx + 17, 0, k_semCTimers + 96, 7, k_semCFades + 53, 3, k_semCStepInc + 136, 5, k_semCStepReset + 2, 0, k_semCCross + 5, 0, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 31, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 43, 2, k_semCDmsLoads + 10, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 9, 0 },
-    { "GARAGE1", k_semCDisp + 31, 1, k_semCMsgs + 74, 10, k_semCStates + 111, 7, k_semCSpawns + 15, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 22, 0, k_semCSfx + 17, 1, k_semCTimers + 103, 6, k_semCFades + 56, 7, k_semCStepInc + 141, 13, k_semCStepReset + 2, 1, k_semCCross + 5, 1, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 37, 1, k_semCClears + 10, 2, k_semCAwaits + 7, 1, k_semCTimerSets + 45, 9, k_semCDmsLoads + 10, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 9, 1 },
-    { "HALLWAY", k_semCDisp + 33, 1, k_semCMsgs + 84, 6, k_semCStates + 118, 7, k_semCSpawns + 17, 5, k_semCSpawns2 + 7, 0, k_semCWaits + 22, 0, k_semCSfx + 18, 1, k_semCTimers + 109, 3, k_semCFades + 63, 4, k_semCStepInc + 154, 6, k_semCStepReset + 3, 1, k_semCCross + 6, 0, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 38, 2, k_semCClears + 12, 2, k_semCAwaits + 8, 0, k_semCTimerSets + 54, 4, k_semCDmsLoads + 11, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 10, 1 },
-    { "HIDDEN1", k_semCDisp + 35, 1, k_semCMsgs + 90, 1, k_semCStates + 125, 5, k_semCSpawns + 22, 7, k_semCSpawns2 + 7, 0, k_semCWaits + 22, 1, k_semCSfx + 19, 0, k_semCTimers + 112, 0, k_semCFades + 67, 4, k_semCStepInc + 160, 6, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 2, 1, k_semCAGates + 2, 0, k_semCDmsReads + 40, 4, k_semCClears + 14, 8, k_semCAwaits + 8, 0, k_semCTimerSets + 58, 2, k_semCDmsLoads + 12, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 11, 1 },
-    { "HP1F03", k_semCDisp + 37, 1, k_semCMsgs + 91, 11, k_semCStates + 130, 11, k_semCSpawns + 29, 1, k_semCSpawns2 + 7, 0, k_semCWaits + 23, 6, k_semCSfx + 19, 0, k_semCTimers + 112, 0, k_semCFades + 71, 5, k_semCStepInc + 166, 19, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 44, 1, k_semCClears + 22, 2, k_semCAwaits + 8, 1, k_semCTimerSets + 60, 6, k_semCDmsLoads + 13, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 12, 1 },
-    { "HSPTL2", k_semCDisp + 39, 1, k_semCMsgs + 102, 9, k_semCStates + 141, 9, k_semCSpawns + 30, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 29, 3, k_semCSfx + 19, 1, k_semCTimers + 112, 12, k_semCFades + 76, 6, k_semCStepInc + 185, 14, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 45, 1, k_semCClears + 24, 2, k_semCAwaits + 9, 0, k_semCTimerSets + 66, 4, k_semCDmsLoads + 14, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 13, 1 },
-    { "HSPTL3", k_semCDisp + 41, 1, k_semCMsgs + 111, 12, k_semCStates + 150, 6, k_semCSpawns + 32, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 32, 5, k_semCSfx + 20, 2, k_semCTimers + 124, 7, k_semCFades + 82, 4, k_semCStepInc + 199, 7, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 46, 1, k_semCClears + 26, 0, k_semCAwaits + 9, 0, k_semCTimerSets + 70, 2, k_semCDmsLoads + 15, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 14, 1 },
-    { "HSPTL4", k_semCDisp + 43, 1, k_semCMsgs + 123, 6, k_semCStates + 156, 3, k_semCSpawns + 34, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 37, 1, k_semCSfx + 22, 1, k_semCTimers + 131, 5, k_semCFades + 86, 3, k_semCStepInc + 206, 4, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 47, 1, k_semCClears + 26, 1, k_semCAwaits + 9, 1, k_semCTimerSets + 72, 2, k_semCDmsLoads + 16, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 15, 1 },
-    { "HSPTL5", k_semCDisp + 45, 1, k_semCMsgs + 129, 8, k_semCStates + 159, 11, k_semCSpawns + 36, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 38, 1, k_semCSfx + 23, 1, k_semCTimers + 136, 9, k_semCFades + 89, 3, k_semCStepInc + 210, 10, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 48, 1, k_semCClears + 27, 1, k_semCAwaits + 10, 0, k_semCTimerSets + 74, 5, k_semCDmsLoads + 17, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 16, 1 },
-    { "HSPTL6", k_semCDisp + 47, 1, k_semCMsgs + 137, 10, k_semCStates + 170, 10, k_semCSpawns + 38, 1, k_semCSpawns2 + 7, 0, k_semCWaits + 39, 4, k_semCSfx + 24, 2, k_semCTimers + 145, 11, k_semCFades + 92, 3, k_semCStepInc + 220, 12, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 49, 0, k_semCClears + 28, 0, k_semCAwaits + 10, 0, k_semCTimerSets + 79, 3, k_semCDmsLoads + 18, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 17, 1 },
-    { "KITCHEN1", k_semCDisp + 49, 1, k_semCMsgs + 147, 0, k_semCStates + 180, 1, k_semCSpawns + 39, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 43, 1, k_semCSfx + 26, 2, k_semCTimers + 156, 0, k_semCFades + 95, 2, k_semCStepInc + 232, 7, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 49, 0, k_semCClears + 28, 0, k_semCAwaits + 10, 0, k_semCTimerSets + 82, 2, k_semCDmsLoads + 19, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 18, 0 },
-    { "LAST12", k_semCDisp + 51, 2, k_semCMsgs + 147, 10, k_semCStates + 181, 19, k_semCSpawns + 41, 0, k_semCSpawns2 + 7, 14, k_semCWaits + 44, 2, k_semCSfx + 28, 2, k_semCTimers + 156, 23, k_semCFades + 97, 3, k_semCStepInc + 239, 25, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 2, k_semCDmsReads + 49, 6, k_semCClears + 28, 0, k_semCAwaits + 10, 0, k_semCTimerSets + 84, 0, k_semCDmsLoads + 20, 2, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 18, 0 },
-    { "LAST3", k_semCDisp + 54, 1, k_semCMsgs + 157, 7, k_semCStates + 200, 19, k_semCSpawns + 41, 0, k_semCSpawns2 + 21, 22, k_semCWaits + 46, 1, k_semCSfx + 30, 1, k_semCTimers + 179, 26, k_semCFades + 100, 1, k_semCStepInc + 264, 34, k_semCStepReset + 4, 0, k_semCCross + 6, 1, k_semCJumps + 3, 0, k_semCAGates + 4, 3, k_semCDmsReads + 55, 6, k_semCClears + 28, 0, k_semCAwaits + 10, 2, k_semCTimerSets + 84, 6, k_semCDmsLoads + 22, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 18, 0 },
-    { "LAST4", k_semCDisp + 56, 1, k_semCMsgs + 164, 0, k_semCStates + 219, 17, k_semCSpawns + 41, 0, k_semCSpawns2 + 43, 10, k_semCWaits + 47, 1, k_semCSfx + 31, 3, k_semCTimers + 205, 21, k_semCFades + 101, 1, k_semCStepInc + 298, 21, k_semCStepReset + 4, 0, k_semCCross + 7, 0, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 61, 6, k_semCClears + 28, 0, k_semCAwaits + 12, 0, k_semCTimerSets + 90, 1, k_semCDmsLoads + 23, 2, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 18, 0 },
-    { "LAST5", k_semCDisp + 58, 2, k_semCMsgs + 164, 9, k_semCStates + 236, 5, k_semCSpawns + 41, 0, k_semCSpawns2 + 53, 3, k_semCWaits + 48, 0, k_semCSfx + 34, 2, k_semCTimers + 226, 10, k_semCFades + 102, 3, k_semCStepInc + 319, 6, k_semCStepReset + 4, 0, k_semCCross + 7, 0, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 67, 6, k_semCClears + 28, 0, k_semCAwaits + 12, 1, k_semCTimerSets + 91, 4, k_semCDmsLoads + 25, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 18, 0 },
-    { "LOCKER", k_semCDisp + 61, 1, k_semCMsgs + 173, 1, k_semCStates + 241, 2, k_semCSpawns + 41, 2, k_semCSpawns2 + 56, 0, k_semCWaits + 48, 3, k_semCSfx + 36, 0, k_semCTimers + 236, 0, k_semCFades + 105, 4, k_semCStepInc + 325, 14, k_semCStepReset + 4, 0, k_semCCross + 7, 0, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 73, 1, k_semCClears + 28, 2, k_semCAwaits + 13, 0, k_semCTimerSets + 95, 2, k_semCDmsLoads + 26, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 18, 1 },
-    { "LOOKAR", k_semCDisp + 63, 1, k_semCMsgs + 174, 0, k_semCStates + 243, 2, k_semCSpawns + 43, 3, k_semCSpawns2 + 56, 0, k_semCWaits + 51, 0, k_semCSfx + 36, 0, k_semCTimers + 236, 2, k_semCFades + 109, 3, k_semCStepInc + 339, 4, k_semCStepReset + 4, 0, k_semCCross + 7, 0, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 74, 1, k_semCClears + 30, 0, k_semCAwaits + 13, 0, k_semCTimerSets + 97, 1, k_semCDmsLoads + 27, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 19, 1 },
-    { "NURSE1", k_semCDisp + 65, 1, k_semCMsgs + 174, 10, k_semCStates + 245, 7, k_semCSpawns + 46, 6, k_semCSpawns2 + 56, 0, k_semCWaits + 51, 1, k_semCSfx + 36, 2, k_semCTimers + 238, 7, k_semCFades + 112, 3, k_semCStepInc + 343, 11, k_semCStepReset + 4, 1, k_semCCross + 7, 1, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 75, 1, k_semCClears + 30, 1, k_semCAwaits + 13, 0, k_semCTimerSets + 98, 2, k_semCDmsLoads + 28, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 20, 1 },
-    { "NURSE2", k_semCDisp + 67, 1, k_semCMsgs + 184, 0, k_semCStates + 252, 4, k_semCSpawns + 52, 1, k_semCSpawns2 + 56, 0, k_semCWaits + 52, 2, k_semCSfx + 38, 2, k_semCTimers + 245, 7, k_semCFades + 115, 5, k_semCStepInc + 354, 10, k_semCStepReset + 5, 0, k_semCCross + 8, 0, k_semCJumps + 3, 1, k_semCAGates + 7, 1, k_semCDmsReads + 76, 1, k_semCClears + 31, 2, k_semCAwaits + 13, 0, k_semCTimerSets + 100, 2, k_semCDmsLoads + 29, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 21, 1 },
-    { "PARK", k_semCDisp + 69, 4, k_semCMsgs + 184, 1, k_semCStates + 256, 9, k_semCSpawns + 53, 4, k_semCSpawns2 + 56, 0, k_semCWaits + 54, 1, k_semCSfx + 40, 3, k_semCTimers + 252, 6, k_semCFades + 120, 10, k_semCStepInc + 364, 13, k_semCStepReset + 5, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 77, 2, k_semCClears + 33, 1, k_semCAwaits + 13, 0, k_semCTimerSets + 102, 6, k_semCDmsLoads + 30, 2, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 22, 3 },
-    { "POOL1", k_semCDisp + 74, 1, k_semCMsgs + 185, 5, k_semCStates + 265, 17, k_semCSpawns + 57, 5, k_semCSpawns2 + 56, 0, k_semCWaits + 55, 5, k_semCSfx + 43, 1, k_semCTimers + 258, 13, k_semCFades + 130, 4, k_semCStepInc + 377, 24, k_semCStepReset + 5, 1, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 79, 2, k_semCClears + 34, 2, k_semCAwaits + 13, 1, k_semCTimerSets + 108, 6, k_semCDmsLoads + 32, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 25, 1 },
-    { "RSU", k_semCDisp + 76, 1, k_semCMsgs + 190, 5, k_semCStates + 282, 6, k_semCSpawns + 62, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 60, 1, k_semCSfx + 44, 3, k_semCTimers + 271, 8, k_semCFades + 134, 3, k_semCStepInc + 401, 7, k_semCStepReset + 6, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 81, 0, k_semCClears + 36, 0, k_semCAwaits + 14, 0, k_semCTimerSets + 114, 3, k_semCDmsLoads + 33, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 26, 1 },
-    { "SIP", k_semCDisp + 78, 1, k_semCMsgs + 195, 18, k_semCStates + 288, 19, k_semCSpawns + 62, 5, k_semCSpawns2 + 56, 0, k_semCWaits + 61, 8, k_semCSfx + 47, 1, k_semCTimers + 279, 14, k_semCFades + 137, 3, k_semCStepInc + 408, 24, k_semCStepReset + 6, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 81, 2, k_semCClears + 36, 4, k_semCAwaits + 14, 2, k_semCTimerSets + 117, 10, k_semCDmsLoads + 34, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 27, 1 },
-    { "SQSU", k_semCDisp + 80, 1, k_semCMsgs + 213, 4, k_semCStates + 307, 2, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 69, 3, k_semCSfx + 48, 1, k_semCTimers + 293, 10, k_semCFades + 140, 4, k_semCStepInc + 432, 2, k_semCStepReset + 6, 1, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 127, 2, k_semCDmsLoads + 35, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 28, 1 },
-    { "UFO1", k_semCDisp + 82, 1, k_semCMsgs + 217, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 72, 2, k_semCSfx + 49, 1, k_semCTimers + 303, 1, k_semCFades + 144, 3, k_semCStepInc + 434, 4, k_semCStepReset + 7, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 129, 3, k_semCDmsLoads + 36, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 29, 0 },
-    { "UFO2", k_semCDisp + 84, 1, k_semCMsgs + 219, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 74, 2, k_semCSfx + 50, 1, k_semCTimers + 304, 1, k_semCFades + 147, 3, k_semCStepInc + 438, 4, k_semCStepReset + 7, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 132, 3, k_semCDmsLoads + 37, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 29, 0 },
-    { "UFO3", k_semCDisp + 86, 1, k_semCMsgs + 221, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 76, 2, k_semCSfx + 51, 1, k_semCTimers + 305, 1, k_semCFades + 150, 3, k_semCStepInc + 442, 4, k_semCStepReset + 7, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 135, 2, k_semCDmsLoads + 38, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 29, 0 },
-    { "UFO4", k_semCDisp + 88, 1, k_semCMsgs + 223, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 78, 2, k_semCSfx + 52, 1, k_semCTimers + 306, 1, k_semCFades + 153, 3, k_semCStepInc + 446, 4, k_semCStepReset + 7, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 137, 3, k_semCDmsLoads + 39, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 29, 0 },
-    { "UFO5", k_semCDisp + 90, 1, k_semCMsgs + 225, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 80, 3, k_semCSfx + 53, 2, k_semCTimers + 307, 1, k_semCFades + 156, 5, k_semCStepInc + 450, 4, k_semCStepReset + 7, 1, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 140, 3, k_semCDmsLoads + 40, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCSkipGates + 29, 0 },
-    { NULL, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, }
+    { "AMUSE1", k_semCDisp + 0, 1, k_semCMsgs + 0, 9, k_semCStates + 0, 9, k_semCSpawns + 0, 2, k_semCSpawns2 + 0, 0, k_semCWaits + 0, 0, k_semCSfx + 0, 3, k_semCTimers + 0, 7, k_semCFades + 0, 5, k_semCStepInc + 0, 11, k_semCStepReset + 0, 0, k_semCCross + 0, 0, k_semCJumps + 0, 0, k_semCAGates + 0, 0, k_semCDmsReads + 0, 2, k_semCClears + 0, 4, k_semCAwaits + 0, 0, k_semCTimerSets + 0, 7, k_semCDmsLoads + 0, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 0, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "AMUSE2", k_semCDisp + 2, 1, k_semCMsgs + 9, 8, k_semCStates + 9, 12, k_semCSpawns + 2, 4, k_semCSpawns2 + 0, 0, k_semCWaits + 0, 1, k_semCSfx + 3, 2, k_semCTimers + 7, 21, k_semCFades + 5, 1, k_semCStepInc + 11, 20, k_semCStepReset + 0, 0, k_semCCross + 0, 1, k_semCJumps + 0, 0, k_semCAGates + 0, 1, k_semCDmsReads + 2, 2, k_semCClears + 4, 3, k_semCAwaits + 0, 2, k_semCTimerSets + 7, 1, k_semCDmsLoads + 1, 2, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 2, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "AMUSE2B", k_semCDisp + 4, 1, k_semCMsgs + 17, 9, k_semCStates + 21, 8, k_semCSpawns + 6, 1, k_semCSpawns2 + 0, 0, k_semCWaits + 1, 0, k_semCSfx + 5, 1, k_semCTimers + 28, 7, k_semCFades + 6, 3, k_semCStepInc + 31, 11, k_semCStepReset + 0, 0, k_semCCross + 1, 0, k_semCJumps + 0, 0, k_semCAGates + 1, 0, k_semCDmsReads + 4, 2, k_semCClears + 7, 3, k_semCAwaits + 2, 0, k_semCTimerSets + 8, 1, k_semCDmsLoads + 3, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 4, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "AQRM", k_semCDisp + 6, 2, k_semCMsgs + 26, 5, k_semCStates + 29, 8, k_semCSpawns + 7, 1, k_semCSpawns2 + 0, 0, k_semCWaits + 1, 3, k_semCSfx + 6, 3, k_semCTimers + 35, 11, k_semCFades + 9, 10, k_semCStepInc + 42, 20, k_semCStepReset + 0, 0, k_semCCross + 1, 0, k_semCJumps + 0, 1, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 2, 2, k_semCTimerSets + 9, 8, k_semCDmsLoads + 3, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 6, 4, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "AQSH1", k_semCDisp + 9, 1, k_semCMsgs + 31, 17, k_semCStates + 37, 13, k_semCSpawns + 8, 1, k_semCSpawns2 + 0, 0, k_semCWaits + 4, 5, k_semCSfx + 9, 1, k_semCTimers + 46, 9, k_semCFades + 19, 3, k_semCStepInc + 62, 14, k_semCStepReset + 0, 1, k_semCCross + 1, 0, k_semCJumps + 1, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 4, 3, k_semCTimerSets + 17, 8, k_semCDmsLoads + 4, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 10, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "CAFE", k_semCDisp + 11, 1, k_semCMsgs + 48, 15, k_semCStates + 50, 20, k_semCSpawns + 9, 3, k_semCSpawns2 + 0, 0, k_semCWaits + 9, 4, k_semCSfx + 10, 3, k_semCTimers + 55, 18, k_semCFades + 22, 5, k_semCStepInc + 76, 20, k_semCStepReset + 1, 1, k_semCCross + 1, 1, k_semCJumps + 1, 1, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 25, 6, k_semCDmsLoads + 5, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 12, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "CAFE2", k_semCDisp + 13, 1, k_semCMsgs + 63, 2, k_semCStates + 70, 4, k_semCSpawns + 12, 0, k_semCSpawns2 + 0, 0, k_semCWaits + 13, 2, k_semCSfx + 13, 2, k_semCTimers + 73, 0, k_semCFades + 27, 2, k_semCStepInc + 96, 15, k_semCStepReset + 2, 0, k_semCCross + 2, 1, k_semCJumps + 2, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 31, 3, k_semCDmsLoads + 6, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 14, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "CHRC", k_semCDisp + 15, 1, k_semCMsgs + 65, 8, k_semCStates + 74, 8, k_semCSpawns + 12, 2, k_semCSpawns2 + 0, 0, k_semCWaits + 15, 5, k_semCSfx + 15, 1, k_semCTimers + 73, 0, k_semCFades + 29, 2, k_semCStepInc + 111, 0, k_semCStepReset + 2, 0, k_semCCross + 3, 0, k_semCJumps + 2, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 34, 0, k_semCDmsLoads + 6, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 16, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "DRIVR", k_semCDisp + 17, 1, k_semCMsgs + 73, 0, k_semCStates + 82, 1, k_semCSpawns + 14, 0, k_semCSpawns2 + 0, 0, k_semCWaits + 20, 1, k_semCSfx + 16, 0, k_semCTimers + 73, 2, k_semCFades + 31, 3, k_semCStepInc + 111, 2, k_semCStepReset + 2, 0, k_semCCross + 3, 0, k_semCJumps + 2, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 0, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 34, 2, k_semCDmsLoads + 7, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 18, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "DWSTWY", k_semCDisp + 19, 1, k_semCMsgs + 73, 0, k_semCStates + 83, 1, k_semCSpawns + 14, 1, k_semCSpawns2 + 0, 0, k_semCWaits + 21, 0, k_semCSfx + 16, 0, k_semCTimers + 75, 2, k_semCFades + 34, 3, k_semCStepInc + 113, 2, k_semCStepReset + 2, 0, k_semCCross + 3, 0, k_semCJumps + 2, 0, k_semCAGates + 1, 0, k_semCDmsReads + 6, 1, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 36, 0, k_semCDmsLoads + 7, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 20, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "ENDAA", k_semCDisp + 21, 1, k_semCMsgs + 73, 0, k_semCStates + 84, 11, k_semCSpawns + 15, 0, k_semCSpawns2 + 0, 3, k_semCWaits + 21, 0, k_semCSfx + 16, 1, k_semCTimers + 77, 10, k_semCFades + 37, 8, k_semCStepInc + 115, 12, k_semCStepReset + 2, 0, k_semCCross + 3, 1, k_semCJumps + 2, 0, k_semCAGates + 1, 1, k_semCDmsReads + 7, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 36, 3, k_semCDmsLoads + 8, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 22, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "ENDAB", k_semCDisp + 23, 1, k_semCMsgs + 73, 0, k_semCStates + 95, 7, k_semCSpawns + 15, 0, k_semCSpawns2 + 3, 1, k_semCWaits + 21, 0, k_semCSfx + 17, 0, k_semCTimers + 87, 5, k_semCFades + 45, 3, k_semCStepInc + 127, 4, k_semCStepReset + 2, 0, k_semCCross + 4, 0, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 13, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 39, 2, k_semCDmsLoads + 9, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 22, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "ENDBA", k_semCDisp + 25, 1, k_semCMsgs + 73, 0, k_semCStates + 102, 2, k_semCSpawns + 15, 0, k_semCSpawns2 + 4, 1, k_semCWaits + 21, 0, k_semCSfx + 17, 0, k_semCTimers + 92, 3, k_semCFades + 48, 4, k_semCStepInc + 131, 3, k_semCStepReset + 2, 0, k_semCCross + 4, 1, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 19, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 41, 1, k_semCDmsLoads + 9, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 22, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "ENDBB", k_semCDisp + 27, 1, k_semCMsgs + 73, 0, k_semCStates + 104, 2, k_semCSpawns + 15, 0, k_semCSpawns2 + 5, 0, k_semCWaits + 21, 0, k_semCSfx + 17, 0, k_semCTimers + 95, 1, k_semCFades + 52, 1, k_semCStepInc + 134, 2, k_semCStepReset + 2, 0, k_semCCross + 5, 0, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 25, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 42, 1, k_semCDmsLoads + 10, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 22, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "ENDC", k_semCDisp + 29, 1, k_semCMsgs + 73, 1, k_semCStates + 106, 5, k_semCSpawns + 15, 0, k_semCSpawns2 + 5, 2, k_semCWaits + 21, 1, k_semCSfx + 17, 0, k_semCTimers + 96, 7, k_semCFades + 53, 3, k_semCStepInc + 136, 5, k_semCStepReset + 2, 0, k_semCCross + 5, 0, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 31, 6, k_semCClears + 10, 0, k_semCAwaits + 7, 0, k_semCTimerSets + 43, 2, k_semCDmsLoads + 10, 0, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 22, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "GARAGE1", k_semCDisp + 31, 1, k_semCMsgs + 74, 10, k_semCStates + 111, 7, k_semCSpawns + 15, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 22, 0, k_semCSfx + 17, 1, k_semCTimers + 103, 6, k_semCFades + 56, 7, k_semCStepInc + 141, 13, k_semCStepReset + 2, 1, k_semCCross + 5, 1, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 37, 1, k_semCClears + 10, 2, k_semCAwaits + 7, 1, k_semCTimerSets + 45, 9, k_semCDmsLoads + 10, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 22, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "HALLWAY", k_semCDisp + 33, 1, k_semCMsgs + 84, 6, k_semCStates + 118, 7, k_semCSpawns + 17, 5, k_semCSpawns2 + 7, 0, k_semCWaits + 22, 0, k_semCSfx + 18, 1, k_semCTimers + 109, 3, k_semCFades + 63, 4, k_semCStepInc + 154, 6, k_semCStepReset + 3, 1, k_semCCross + 6, 0, k_semCJumps + 2, 0, k_semCAGates + 2, 0, k_semCDmsReads + 38, 2, k_semCClears + 12, 2, k_semCAwaits + 8, 0, k_semCTimerSets + 54, 4, k_semCDmsLoads + 11, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 24, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "HIDDEN1", k_semCDisp + 35, 1, k_semCMsgs + 90, 1, k_semCStates + 125, 5, k_semCSpawns + 22, 7, k_semCSpawns2 + 7, 0, k_semCWaits + 22, 1, k_semCSfx + 19, 0, k_semCTimers + 112, 0, k_semCFades + 67, 4, k_semCStepInc + 160, 6, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 2, 1, k_semCAGates + 2, 0, k_semCDmsReads + 40, 4, k_semCClears + 14, 8, k_semCAwaits + 8, 0, k_semCTimerSets + 58, 2, k_semCDmsLoads + 12, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 26, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "HP1F03", k_semCDisp + 37, 1, k_semCMsgs + 91, 11, k_semCStates + 130, 11, k_semCSpawns + 29, 1, k_semCSpawns2 + 7, 0, k_semCWaits + 23, 6, k_semCSfx + 19, 0, k_semCTimers + 112, 0, k_semCFades + 71, 5, k_semCStepInc + 166, 19, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 44, 1, k_semCClears + 22, 2, k_semCAwaits + 8, 1, k_semCTimerSets + 60, 6, k_semCDmsLoads + 13, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 26, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "HSPTL2", k_semCDisp + 39, 1, k_semCMsgs + 102, 9, k_semCStates + 141, 9, k_semCSpawns + 30, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 29, 3, k_semCSfx + 19, 1, k_semCTimers + 112, 12, k_semCFades + 76, 6, k_semCStepInc + 185, 14, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 45, 1, k_semCClears + 24, 2, k_semCAwaits + 9, 0, k_semCTimerSets + 66, 4, k_semCDmsLoads + 14, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 28, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "HSPTL3", k_semCDisp + 41, 1, k_semCMsgs + 111, 12, k_semCStates + 150, 6, k_semCSpawns + 32, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 32, 5, k_semCSfx + 20, 2, k_semCTimers + 124, 7, k_semCFades + 82, 4, k_semCStepInc + 199, 7, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 46, 1, k_semCClears + 26, 0, k_semCAwaits + 9, 0, k_semCTimerSets + 70, 2, k_semCDmsLoads + 15, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 30, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "HSPTL4", k_semCDisp + 43, 1, k_semCMsgs + 123, 6, k_semCStates + 156, 3, k_semCSpawns + 34, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 37, 1, k_semCSfx + 22, 1, k_semCTimers + 131, 5, k_semCFades + 86, 3, k_semCStepInc + 206, 4, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 47, 1, k_semCClears + 26, 1, k_semCAwaits + 9, 1, k_semCTimerSets + 72, 2, k_semCDmsLoads + 16, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 32, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "HSPTL5", k_semCDisp + 45, 1, k_semCMsgs + 129, 8, k_semCStates + 159, 11, k_semCSpawns + 36, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 38, 1, k_semCSfx + 23, 1, k_semCTimers + 136, 9, k_semCFades + 89, 3, k_semCStepInc + 210, 10, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 48, 1, k_semCClears + 27, 1, k_semCAwaits + 10, 0, k_semCTimerSets + 74, 5, k_semCDmsLoads + 17, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 34, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "HSPTL6", k_semCDisp + 47, 1, k_semCMsgs + 137, 10, k_semCStates + 170, 10, k_semCSpawns + 38, 1, k_semCSpawns2 + 7, 0, k_semCWaits + 39, 4, k_semCSfx + 24, 2, k_semCTimers + 145, 11, k_semCFades + 92, 3, k_semCStepInc + 220, 12, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 49, 0, k_semCClears + 28, 0, k_semCAwaits + 10, 0, k_semCTimerSets + 79, 3, k_semCDmsLoads + 18, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 36, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "KITCHEN1", k_semCDisp + 49, 1, k_semCMsgs + 147, 0, k_semCStates + 180, 1, k_semCSpawns + 39, 2, k_semCSpawns2 + 7, 0, k_semCWaits + 43, 1, k_semCSfx + 26, 2, k_semCTimers + 156, 0, k_semCFades + 95, 2, k_semCStepInc + 232, 7, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 0, k_semCDmsReads + 49, 0, k_semCClears + 28, 0, k_semCAwaits + 10, 0, k_semCTimerSets + 82, 2, k_semCDmsLoads + 19, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 38, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "LAST12", k_semCDisp + 51, 2, k_semCMsgs + 147, 10, k_semCStates + 181, 19, k_semCSpawns + 41, 0, k_semCSpawns2 + 7, 14, k_semCWaits + 44, 2, k_semCSfx + 28, 2, k_semCTimers + 156, 23, k_semCFades + 97, 3, k_semCStepInc + 239, 25, k_semCStepReset + 4, 0, k_semCCross + 6, 0, k_semCJumps + 3, 0, k_semCAGates + 2, 2, k_semCDmsReads + 49, 6, k_semCClears + 28, 0, k_semCAwaits + 10, 0, k_semCTimerSets + 84, 0, k_semCDmsLoads + 20, 2, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 40, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "LAST3", k_semCDisp + 54, 1, k_semCMsgs + 157, 7, k_semCStates + 200, 19, k_semCSpawns + 41, 0, k_semCSpawns2 + 21, 22, k_semCWaits + 46, 1, k_semCSfx + 30, 1, k_semCTimers + 179, 26, k_semCFades + 100, 1, k_semCStepInc + 264, 34, k_semCStepReset + 4, 0, k_semCCross + 6, 1, k_semCJumps + 3, 0, k_semCAGates + 4, 3, k_semCDmsReads + 55, 6, k_semCClears + 28, 0, k_semCAwaits + 10, 2, k_semCTimerSets + 84, 6, k_semCDmsLoads + 22, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 40, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "LAST4", k_semCDisp + 56, 1, k_semCMsgs + 164, 0, k_semCStates + 219, 17, k_semCSpawns + 41, 0, k_semCSpawns2 + 43, 10, k_semCWaits + 47, 1, k_semCSfx + 31, 3, k_semCTimers + 205, 21, k_semCFades + 101, 1, k_semCStepInc + 298, 21, k_semCStepReset + 4, 0, k_semCCross + 7, 0, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 61, 6, k_semCClears + 28, 0, k_semCAwaits + 12, 0, k_semCTimerSets + 90, 1, k_semCDmsLoads + 23, 2, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 40, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "LAST5", k_semCDisp + 58, 2, k_semCMsgs + 164, 9, k_semCStates + 236, 5, k_semCSpawns + 41, 0, k_semCSpawns2 + 53, 3, k_semCWaits + 48, 0, k_semCSfx + 34, 2, k_semCTimers + 226, 10, k_semCFades + 102, 3, k_semCStepInc + 319, 6, k_semCStepReset + 4, 0, k_semCCross + 7, 0, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 67, 6, k_semCClears + 28, 0, k_semCAwaits + 12, 1, k_semCTimerSets + 91, 4, k_semCDmsLoads + 25, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 40, 0, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "LOCKER", k_semCDisp + 61, 1, k_semCMsgs + 173, 1, k_semCStates + 241, 2, k_semCSpawns + 41, 2, k_semCSpawns2 + 56, 0, k_semCWaits + 48, 3, k_semCSfx + 36, 0, k_semCTimers + 236, 0, k_semCFades + 105, 4, k_semCStepInc + 325, 14, k_semCStepReset + 4, 0, k_semCCross + 7, 0, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 73, 1, k_semCClears + 28, 2, k_semCAwaits + 13, 0, k_semCTimerSets + 95, 2, k_semCDmsLoads + 26, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 40, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "LOOKAR", k_semCDisp + 63, 1, k_semCMsgs + 174, 0, k_semCStates + 243, 2, k_semCSpawns + 43, 3, k_semCSpawns2 + 56, 0, k_semCWaits + 51, 0, k_semCSfx + 36, 0, k_semCTimers + 236, 2, k_semCFades + 109, 3, k_semCStepInc + 339, 4, k_semCStepReset + 4, 0, k_semCCross + 7, 0, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 74, 1, k_semCClears + 30, 0, k_semCAwaits + 13, 0, k_semCTimerSets + 97, 1, k_semCDmsLoads + 27, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 42, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "NURSE1", k_semCDisp + 65, 1, k_semCMsgs + 174, 10, k_semCStates + 245, 7, k_semCSpawns + 46, 6, k_semCSpawns2 + 56, 0, k_semCWaits + 51, 1, k_semCSfx + 36, 2, k_semCTimers + 238, 7, k_semCFades + 112, 3, k_semCStepInc + 343, 11, k_semCStepReset + 4, 1, k_semCCross + 7, 1, k_semCJumps + 3, 0, k_semCAGates + 7, 0, k_semCDmsReads + 75, 1, k_semCClears + 30, 1, k_semCAwaits + 13, 0, k_semCTimerSets + 98, 2, k_semCDmsLoads + 28, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 44, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "NURSE2", k_semCDisp + 67, 1, k_semCMsgs + 184, 0, k_semCStates + 252, 4, k_semCSpawns + 52, 1, k_semCSpawns2 + 56, 0, k_semCWaits + 52, 2, k_semCSfx + 38, 2, k_semCTimers + 245, 7, k_semCFades + 115, 5, k_semCStepInc + 354, 10, k_semCStepReset + 5, 0, k_semCCross + 8, 0, k_semCJumps + 3, 1, k_semCAGates + 7, 1, k_semCDmsReads + 76, 1, k_semCClears + 31, 2, k_semCAwaits + 13, 0, k_semCTimerSets + 100, 2, k_semCDmsLoads + 29, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 46, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "PARK", k_semCDisp + 69, 4, k_semCMsgs + 184, 1, k_semCStates + 256, 9, k_semCSpawns + 53, 4, k_semCSpawns2 + 56, 0, k_semCWaits + 54, 1, k_semCSfx + 40, 3, k_semCTimers + 252, 6, k_semCFades + 120, 10, k_semCStepInc + 364, 13, k_semCStepReset + 5, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 77, 2, k_semCClears + 33, 1, k_semCAwaits + 13, 0, k_semCTimerSets + 102, 6, k_semCDmsLoads + 30, 2, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 48, 8, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "POOL1", k_semCDisp + 74, 1, k_semCMsgs + 185, 5, k_semCStates + 265, 17, k_semCSpawns + 57, 5, k_semCSpawns2 + 56, 0, k_semCWaits + 55, 5, k_semCSfx + 43, 1, k_semCTimers + 258, 13, k_semCFades + 130, 4, k_semCStepInc + 377, 24, k_semCStepReset + 5, 1, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 79, 2, k_semCClears + 34, 2, k_semCAwaits + 13, 1, k_semCTimerSets + 108, 6, k_semCDmsLoads + 32, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 56, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "RSU", k_semCDisp + 76, 1, k_semCMsgs + 190, 5, k_semCStates + 282, 6, k_semCSpawns + 62, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 60, 1, k_semCSfx + 44, 3, k_semCTimers + 271, 8, k_semCFades + 134, 3, k_semCStepInc + 401, 7, k_semCStepReset + 6, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 81, 0, k_semCClears + 36, 0, k_semCAwaits + 14, 0, k_semCTimerSets + 114, 3, k_semCDmsLoads + 33, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 58, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "SIP", k_semCDisp + 78, 1, k_semCMsgs + 195, 18, k_semCStates + 288, 19, k_semCSpawns + 62, 5, k_semCSpawns2 + 56, 0, k_semCWaits + 61, 8, k_semCSfx + 47, 1, k_semCTimers + 279, 14, k_semCFades + 137, 3, k_semCStepInc + 408, 24, k_semCStepReset + 6, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 81, 2, k_semCClears + 36, 4, k_semCAwaits + 14, 2, k_semCTimerSets + 117, 10, k_semCDmsLoads + 34, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 60, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "SQSU", k_semCDisp + 80, 1, k_semCMsgs + 213, 4, k_semCStates + 307, 2, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 69, 3, k_semCSfx + 48, 1, k_semCTimers + 293, 10, k_semCFades + 140, 4, k_semCStepInc + 432, 2, k_semCStepReset + 6, 1, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 127, 2, k_semCDmsLoads + 35, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 62, 2, k_semCBoneCams + 0, 0, k_semCCamShifts + 0, 0 },
+    { "UFO1", k_semCDisp + 82, 1, k_semCMsgs + 217, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 72, 2, k_semCSfx + 49, 1, k_semCTimers + 303, 1, k_semCFades + 144, 3, k_semCStepInc + 434, 4, k_semCStepReset + 7, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 129, 3, k_semCDmsLoads + 36, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 64, 2, k_semCBoneCams + 0, 1, k_semCCamShifts + 0, 0 },
+    { "UFO2", k_semCDisp + 84, 1, k_semCMsgs + 219, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 74, 2, k_semCSfx + 50, 1, k_semCTimers + 304, 1, k_semCFades + 147, 3, k_semCStepInc + 438, 4, k_semCStepReset + 7, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 132, 3, k_semCDmsLoads + 37, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 66, 2, k_semCBoneCams + 1, 1, k_semCCamShifts + 0, 0 },
+    { "UFO3", k_semCDisp + 86, 1, k_semCMsgs + 221, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 76, 2, k_semCSfx + 51, 1, k_semCTimers + 305, 1, k_semCFades + 150, 3, k_semCStepInc + 442, 4, k_semCStepReset + 7, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 135, 2, k_semCDmsLoads + 38, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 68, 2, k_semCBoneCams + 2, 1, k_semCCamShifts + 0, 1 },
+    { "UFO4", k_semCDisp + 88, 1, k_semCMsgs + 223, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 78, 2, k_semCSfx + 52, 1, k_semCTimers + 306, 1, k_semCFades + 153, 3, k_semCStepInc + 446, 4, k_semCStepReset + 7, 0, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 137, 3, k_semCDmsLoads + 39, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 70, 2, k_semCBoneCams + 3, 1, k_semCCamShifts + 1, 0 },
+    { "UFO5", k_semCDisp + 90, 1, k_semCMsgs + 225, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 80, 3, k_semCSfx + 53, 2, k_semCTimers + 307, 1, k_semCFades + 156, 5, k_semCStepInc + 450, 4, k_semCStepReset + 7, 1, k_semCCross + 8, 0, k_semCJumps + 4, 0, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAwaits + 16, 0, k_semCTimerSets + 140, 3, k_semCDmsLoads + 40, 1, k_semCMachines + 0, 0, k_semCDmsIndex + 0, 0, k_semCCams + 72, 2, k_semCBoneCams + 4, 1, k_semCCamShifts + 1, 0 },
+    { NULL, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, }
 };
 
 #endif /* SH1_DMS_DR_TAB_H */
