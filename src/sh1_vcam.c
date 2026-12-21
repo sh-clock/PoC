@@ -2116,10 +2116,23 @@ static void vc_renewal_cam_mat_ang(VcWork *w_p, const VcWatchMvParam *watch_mv_p
  * R2_NS_*); the s16 matrix element store truncates like the engine    */
 #define vc_cam_mat_noise(noise_w, spd1, spd2, t) r2_cam_mat_noise((noise_w), (spd1), (spd2), (t))
 /* vcSetDataToVwSystem (vc_main.c:2888-2932, 0x80085884) — the PoC has no
- * look-at bone/matrix hooks (updateLookAtPoint/Mat never set)           */
+ * look-at bone/matrix hooks (updateLookAtPoint/Mat never set)
+ * W135-A2 (D6): updateLookAtMat IS now settable — the 5 bone-camera shots
+ * (Vc_SetLookAtMatFromBoneCoord, the walk's rows) arm it + the branch
+ * order is the engine's own (:2894-2905): updateLookAtPoint first (the
+ * HIDDEN1 item-screen form — the port has no entou compose: the honest
+ * tail), then updateLookAtMat (the lookAtMat pushed DIRECTLY, one-shot),
+ * then the SELF_VIEW noise, else the cam_mat. */
 static void vc_set_data_to_vw_system(VcWork *w_p, int32_t cam_mv_type) {
     VcMatrix noise_cam_mat, noise_mat;
     VcSVec noise_ang;
+    if (w_p->updateLookAtMat) {
+        /* vc_main.c:2901-2905: vwSetViewInfoDirectMatrix(NULL, &w_p->
+         * lookAtMat) — the view IS the bone mat (the one-shot consume) */
+        w_p->updateLookAtMat = 0;
+        w_p->view_mat = w_p->lookAtMat;
+        return;
+    }
     if (cam_mv_type == VC_MV_SELF_VIEW) {
         vc_self_view_timer += g_vc_delta_time;
         noise_ang.vx = vc_s16(vc_cam_mat_noise(4, R2_NS1_VX, R2_NS2_VX, vc_self_view_timer));
@@ -3054,6 +3067,69 @@ int vcam_cutscene_tick(const int32_t camTgtQ12[3], const int32_t watchTgtQ12[3],
 }
 
 int vcam_cutscene_booted(void) { return g_cutDynBooted; }
+
+/* ==================================================================== */
+/* W135-A2 (A5 D6): THE BONE-CAMERA SHOTS — Vc_SetLookAtMatFromBoneCoord  */
+/* (vc_main.c:149-162, 0x80080B58) VERBATIM:                             */
+/*   vcWork.updateLookAtMat = true;                                      */
+/*   Vw_CoordHierarchyMatrixCompute(boneCoord, &vcWork.lookAtMat);        */
+/*   Math_RotMatrixZxyNeg(rotOffset, &rotMat);                           */
+/*   MulMatrix(&vcWork.lookAtMat, &rotMat);                              */
+/*   vcWork.lookAtMat.t[i] = Q12_TO_Q8(camPos->v[i]);                    */
+/* — the head bone's WORLD matrix (the same GsGetLws product the PoC's   */
+/* sh1_anm_player_bone_world(2,...) computes — bone 2 = HarryBone_Head,  */
+/* harry.h:83) carries the ROTATION; the translation is REPLACED by the */
+/* pinned scripted position. The rotOffset is SVECTOR3_Zero at all 5     */
+/* sites (UFO1-5, map1_s03.c:1532 / map4_s05.c:420 / map5_s01.c:889 /    */
+/* map6_s01_2.c:791 / map6_s02_2.c:494) — the identity multiply (the     */
+/* ported MulMatrix with the identity rotMat is the exact no-op the      */
+/* engine's s16 store discipline makes it). The engine's own            */
+/* vcSetDataToVwSystem updateLookAtMat branch (vc_main.c:2901-2905) then */
+/* pushes the lookAtMat DIRECTLY (one-shot — the whole base/ofs cam     */
+/* path is bypassed for that tick: the DMS targets still write but the  */
+/* VIEW is the bone mat).                                                */
+/* Reading the bone at the walk's tick = the engine's own one-frame-old  */
+/* law: the driver (A) runs BEFORE Player_Update (D) in the game tick    */
+/* (game_sys_states.c:110-161) — the bone coords the case body reads     */
+/* were composed on the PREVIOUS frame; the PoC's playback runs the      */
+/* walk before sh1_chara_tick in the same iteration (the same order).    */
+/* ==================================================================== */
+int sh1_vcam_bone_camera_pose(const int32_t camPosQ12[3], CamPose *out)
+{
+    int32_t R[9], t[3];
+    if (!sh1_anm_player_bone_world(2 /* HarryBone_Head, harry.h:83 */,
+                                    R, t))
+        return 0;
+    /* the arm + the hierarchy matrix (the Q12 rotation, s16-stored like
+     * the PSYQ MATRIX the engine's compose writes into) */
+    vc_work.updateLookAtMat = 1;
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+            vc_work.lookAtMat.m[i][j] = vc_s16(R[i * 3 + j]);
+    /* Math_RotMatrixZxyNeg(&SVECTOR3_Zero) = the identity; the MulMatrix
+     * through the identity is the exact no-op — kept in the verbatim
+     * form so a future non-zero rotOffset site ports the same way */
+    {
+        VcMatrix rotMat, tmp;
+        memset(&rotMat, 0, sizeof(rotMat));
+        rotMat.m[0][0] = rotMat.m[1][1] = rotMat.m[2][2] = 4096;
+        rotMat.t[0] = rotMat.t[1] = rotMat.t[2] = 0;
+        tmp = vc_work.lookAtMat;
+        vc_mul_matrix(&tmp, &rotMat, &vc_work.lookAtMat);
+    }
+    /* the translation REPLACED by the pinned position (Q12_TO_Q8: >>4,
+     * fixed_point.h:399) */
+    vc_work.lookAtMat.t[0] = camPosQ12[0] >> 4;
+    vc_work.lookAtMat.t[1] = camPosQ12[1] >> 4;
+    vc_work.lookAtMat.t[2] = camPosQ12[2] >> 4;
+    /* vcSetDataToVwSystem's updateLookAtMat branch — the one-shot
+     * direct-matrix push (vc_main.c:2901-2905), then the pose extract
+     * (the same matrix->CamPose the dynamics path reads) */
+    vc_set_data_to_vw_system(&vc_work, VC_MV_CHASE);
+    if (out)
+        *out = vcam_pose_from_matrix(NULL);
+    return 1;
+}
 
 /** vcReturnPreAutoCamWork (vc_main.c:259-270, 0x80080ED0) — VERBATIM.
  *  The cutscene EXIT law every driver's default step runs (the warp
