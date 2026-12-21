@@ -14970,3 +14970,65 @@ THE LANES (each on its own branch, merged): (1) the factory: the four *_LAST ANM
 THE E2E (ER03FD + the full-payload speakers, FOGPOC_CUTTRACE/ANM_TRACE): the chain boots LAST12 (the container re-arms LAST5->LAST12), the Incubator modelLoad/slotSpawn/SetState 1/2 fire with the fc48 seed, the SBL_LAST swap fires (func_800E94C0), the container re-arms LAST12->LAST5 at case-29, XA 4696-class lines fire (41 XA fires), the data-only count 40+ -> 2, all nine lightning hooks fire, the END hits the DEFAULT clause; the shots carry the phase variance (brights to 248 during the strike phases). THE BATTERY: make 0/0; driver_semantics 53/0; cutscene_dialogue ALL PASS; mapmsg_chain_bound 11/11; sfx_dispatch 29/29; anm_alias_last_swap ALL PASS; lightning_table_check byte-exact + lightning_family T1-T7 PASS; camera_pertick 5/5, camera_limup 5/5 (the wave-1 gates).
 
 REMAINS (the honest tail): the 4696/4698 registration rows (the MAR/SIBYL staging row — 2 data-only lines); the finale's live-instance staging depth (the god renders through the MAR.ILM alias row but the swap re-points 0 instances — the row-keyed rebind needs the incubator.c controller form); the twins' carry (wallpaper + lively: the sh1_dms/sh1_anm/sh1_audio/sh1_mapmsg/sh1_lightning byte-carries + the corpus rebuild — the NEXT wave); the glbc- corpus rebuild (the fingerprint moved — the CI factory re-runs on push); the skip gates (31 drivers), the scripted-camera rows (97 sites), the bone cameras (5), the UFO3 shift, the weapon ANM region (kf 568..675), the AMUSE2B container swap's walk-side row, the BGM crossfade rows for the finale, the FMV STR family, the B4 8-row speaker survey (the prelude ids), the k_npcStateMap Ending* rows.
+
+## SESSION W135 RECORD (2026-12-21) — THE FIELD-ORDER ROOT CAUSE + THE FULL WAVE
+
+THE MANDATE (the owner's continuing order): "Continue the 14 not ported items from CUTSCENE_LOADER_DESIGN.md"; the W134 tail's lanes (A1-A6: the skip gates, the scripted cameras, the bone cams, the UFO3 shift, the weapon ANM region, the AMUSE2B swap, the god staging, the BGM crossfades) had merged onto w135-merge; the session opened on the post-merge tab regeneration.
+
+THE ROOT CAUSE FOUND AND FIXED (W135-F1 — the walk-pinning family the owner has chased for waves):
+gen_cutscene_drivers.py's k_semCJumps emitter wrote {step, fnGroup, target} into a struct declared
+{step, target, fnGroup} (and k_semCAGates the same class) — EVERY compiled jump/audio-gate row has been
+field-shifted since W134-W2 (156e574). NURSE2's 16->19 jump read target=0/fg=19; the compiled loader's
+mx bound loop then walked mx[19] STRA THROUGH semJumpsN (semMaxStep[8] + the int block = the OOB),
+arming 15 phantom zero rows that pinned the walk at step 0 FOREVER (the clock gate's B-side 0-steptrace
+family; the owner's "some play faster, some play slower" — every walk since W134 carried ghost rows).
+THE FIX: the emitter field order (both tables), the FGOK(fg) bounds guard on EVERY mx[fnGroup] write in
+BOTH loader blocks (the reject-not-crash law), the tab regenerated (the 4 jump rows now
+{29,-1,1}/{53,48,0}/{8,-1,0}/{16,19,0}; the 35 agate rows class-true), the clock gate's fresh_sweep
+upgraded to the per-fn enum resolution (the extractor's own A1 union law — the test was failing the
+WRONG side on AQRM/AQSH1/PARK), and the W135 walk E2E now proves 0->1..16->19 with step 14's audio gate
+holding the 4662 line 5.23 s and the END wall 21.93 s vs the 21.40 s reference.
+
+THE VOICE TABLE (the B4 closure): the missing demand id 4775 = gSDXATable[679]
+{8,0,0,0,8435,3,183,20} — a LIVE 3.05 s XA line the generator's enum-name dependency dropped (no
+Sfx_XaAudio679 in sfx_ids.h; the engine's own table is contiguous). The array-cursor law
+(events_util.c:564-580: each page-FINISH fires audioCmds[*audioIdx++] — the caller's static cursor,
+reset once at case 0) pins it as D_800ED768[7] = msg-22's "What in the devil's name...!" — and exposes
+the prior session's 4807 row as an index slip (4807 = msg-23's empty page). Both rows re-attributed with
+the struck-Cybil reading + the ambiguity carried; the b4 stem check now grounds in chara_file_infos.c
+(Chara_Dahlia + Chara_EndingDahlia BOTH ride FILE_CHARA_DARIA_ILM — the one-stem/two-enum class):
+606 demanded, 615 rows, 0 missing.
+
+THE CORPUS REBUILD: the sandbox recycling had wiped the local corpora (glbs_all down to 7 rooms, the
+glbs_chara symlink dead, the riptest camdat gone, /tmp/w135_rooms vanished MID-SESSION — the crossfade
+E2E passed then failed the SAME tree). Rebuilt from the fresh rip: ER00FE/ER02FC/SU0203/THR0006/
+ER03FE/APU0002/ER0401 + DR00FF/DR01FF staged room-by-room with ipd2gltf + glb_dms_embed; the full
+493-room factory run launched in-session (the background build); the chara corpus restored from the
+b4_corpus upload (38 GLBs). The bgm_crossfade E2E's ROOMS default moved to the repo's glbs_all (a /tmp
+default is a trap).
+
+THE GATES (post-fix, the full battery): cutscene_clock ALL PASS; driver_semantics 53/0; cutscene_dialogue
+ALL PASS; npc_state_map 0 FAIL; anm_alias_last_swap ALL PASS; dms_timer_law ALL PASS; b4 ALL PASS;
+mapevent_xa PASS; skip/scripted-camera/container-swap/weapon-anm/bgm-crossfade/bgm-layer/mapmsg/sfx/
+lightning/camera-pertick/camera-limup/cutscene-mode/animstatus green; chara_voices down to 2 FAILs — the
+BLISA render A/B (the fresh-rip ER04FD renders a uniform-24 frame even plain: the room's own fog/lighting
+law question — the render harness's open item, NOT the walk).
+
+THE PRs (merged as the primary, verified against the decomp before merging): PoC #579 + wallpaper #202 —
+the BGM loop-body law (startTick, endTick]: the 0x63/0x14 marker tick plays ONCE (smf_mid.c:443-446 ->
+:937-945 saves the return point at the END of its tick), the end tick's events play and nothing past it
+(:471-476 -> :946-960), the frame remainder rides the wrap. Verified the law verbatim, merged onto the
+W135-F1 main, the full BGM/walk battery green on the merged tree, both pushed; the Java twin's loop head
+(<= skip) carried in the wallpaper PR.
+
+THE TWINS' CARRY (the W134 REMAIN closed): the full engine wave carried to BOTH twins — wallpaper
+origin/main 2ba1a29 (26 byte-carried + 5 seam-merged: the sh1_audio/bgm Java-getter seams, the
+sh1_main Android surface; the unity include wired at the PoC's exact position; host build + the Android
+graft gate PASS) and lively core-separation cd27c3e + main 08ac3e6 (30 byte-carried + fog_poc/main
+seam-merged; the plain-build md5 == the PoC HEAD build — the W109 parity law held). The lightning module,
+the anm.h/audio_sfx.h/cutscene_border_tab.h/elast headers, and the W135-F1 files all landed.
+
+REMAINS: the BLISA render A/B (the ER04FD fresh-rip uniform-24 frame — the flashlight/law rendering
+audit); the full-corpus battery on the 493-room rebuild when it lands (+ the glbc- fingerprint refresh);
+the corpus coverage/audio audits (need the full corpus); the 14-item NOT-PORTED tail's next items
+(the per-tick msg concurrency #8, the reverb/3D-SFX/SPU-voice-steal #13, the live KDT interpreter #14).
