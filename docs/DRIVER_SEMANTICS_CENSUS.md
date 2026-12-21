@@ -175,6 +175,24 @@ independent raw re-walk of each driver fn in the gate).
 | **UFO5** | MAP6_S02 | `map6_s02_2.c:func_800CFC34` | 1/1 | 1 (2) | 2 | 0 | 0 | 3 | 0 |
 | **TOTAL (44 DMS)** | — | **52 fns** | **229/22** | **34 (672 cmds)** | **66** | **335** | **82** | **94** | **0** |
 
+> **W134-A7 re-sweep note (2026-12-21)**: the numbers above are THIS
+> census's own wave (the W122 fn-universe methodology).  The W134-A7
+> extractor re-sweep (tools/gen_driver_semantics.py + the
+> driver_semantics_test.py gate) reports the CURRENT frozen truth:
+> **53 fns** (LAST12 gained the Cybil-prelude fn func_800E3F30 — the
+> master's case-1 EventFlag_449 branch), **234/22** msgs (the prelude's
+> 15/21/22/23), **323 charaStates** (the per-fn decomp conservation —
+> the raw walk of the 53 table fns; the older 335 counted a wider fn
+> universe), **77 spawns** / **94 waits** / **0 gaps**, plus the four
+> new data classes: the master-chain `chain` graph, the verbatim
+> timerSteps bools (324 sites), the spawns2 model-load family
+> (func_800E9260/9444/94C0/94F4/9490 — 61 sites), and the
+> `npcSetState` summary block (161 NPC rows / 30 drivers — the
+> k_dmsNpcSetStateFiles table source).  The gate (check 9's raw
+> SetState conservation) is the live authority; this table stays as the
+> wave-W122 snapshot.
+
+
 
 ## Where the OPEN gap lives (documented, not fabricated)
 
