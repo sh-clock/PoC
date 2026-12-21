@@ -753,6 +753,43 @@ void sh1_bgm_stop(void) {
     }
 }
 
+/* W135-A7: SD_BranchCTRL case 23 (sd_call.c:239-241) — the
+ * bgmFadeSpeed = 2 form. The consumer (Sd_TaskPoolExecute's tail,
+ * sd_call.c:1739-1763) owns the master while bgmFadeSpeed != 0:
+ * volumeBgmToSet falls by 2 per task update on the 0..40 scale
+ * (2/40 * 30 Hz = 1.5/s on the 0..1 master — the same rate the
+ * crossfade arms, bgm_utils.c:44-49) and Sd_BgmStopStep (volume 0 +
+ * SdSeqStop(0) + bgmFadeSpeed = 0, sd_call.c:760-766) runs at <= 0.
+ * Unlike the crossfade there is NO pending song: the fade is to
+ * SILENCE and the song stops. The corpus fire: CAFE's default clause
+ * (map0_s01_events.c:459 — the cutscene END's own fade). The ramp
+ * machinery is the W2-D stop form (sh1_bgm_stop's twin) at the
+ * crossfade's own 1.5/s rate; an in-flight stop adopts the rate (the
+ * engine's bgmFadeSpeed consumer owns the master while nonzero), and
+ * an in-flight crossfade keeps its pending (the engine's SD_Call(23)
+ * re-arms the SAME rate there — the pending song still starts at the
+ * fade's zero, bgm_utils.c:51-58, exactly as the tick already runs). */
+void sh1_bgm_fade_to_silence(void) {
+    if (!g_bgmPlaying || g_bgmDisabled) return;   /* nothing to fade —
+                                     * the engine's consumer has no
+                                     * master to move (the <= 0 branch
+                                     * is the hard-stop form below) */
+    if (!g_bgmStopping) {
+        g_bgmStopVol = bgm_master_factor();
+        if (g_bgmStopVol <= 0.0) {
+            g_bgmStopping = 0;
+            g_bgmPlaying = 0;
+            bgm_all_off();
+            return;
+        }
+        g_bgmStopping = 1;
+    }
+    g_bgmStopRate = 1.5;
+    printf("[bgm] the fade-to-silence engages (SD_Call(23): "
+           "bgmFadeSpeed = 2 — the 1.5/s master ramp to Sd_BgmStopStep,"
+           " sd_call.c:239-241/:1739-1763)\n");
+}
+
 int sh1_bgm_playing(void) { return g_bgmPlaying; }
 
 /* ==================================================================== */

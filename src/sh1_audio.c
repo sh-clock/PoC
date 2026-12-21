@@ -711,6 +711,8 @@ int  sh1_bgm_pending_parse(const JValue *aud);
 int  sh1_bgm_pending_is(const char *track);
 void sh1_bgm_crossfade_begin(void);
 void sh1_bgm_new_song_now(void);
+/* W135-A7: the SD_Call(23) fade-to-silence law (sh1_bgm.c) */
+void sh1_bgm_fade_to_silence(void);
 const char *sh1_bgm_track(void);
 void sh1_audio_beep_start(double seconds);
 
@@ -2736,8 +2738,12 @@ static void sfx_room_events_eager(const JValue *aud) {
  * the raw small tasks 16/17 (case 0 -> SD_BranchCTRL: 16 = AllSfxStop
  * + LastSfxStop, 17 = AllSfxWithRRStop + LastSfxStop, sd_call.c:194-
  * 229 — the port's stop_all IS the RR form, so both route to it, each
- * with the engine's own LastSfxStop tail).  The load/control/BGM
- * families are outside the SFX dispatch (the BGM lives in sh1_bgm.c). */
+ * with the engine's own LastSfxStop tail).  The load/control families
+ * are outside the SFX dispatch; the BGM family's fade-to-silence task
+ * 23 (SD_BranchCTRL case 23, sd_call.c:239-241) routes to sh1_bgm.c's
+ * own law (W135-A7); tasks 18/22 (the Sd_BgmStopTaskAdd pool form and
+ * the bgmFadeSpeed=1 slow fade) carry no corpus rows and stay
+ * unimplemented (the worklog's map-completeness note). */
 int  sh1_audio_dialogue_xa_fire(int sfxId);   /* defined below (W122) */
 void sh1_audio_dialogue_xa_stop(void);         /* defined below (W122) */
 void sh1_audio_sd_call(int task) {
@@ -2754,6 +2760,13 @@ void sh1_audio_sd_call(int task) {
     else if (task == 16 || task == 17) {
         sh1_audio_sfx_stop_all();
         sh1_audio_sfx_stop_last();
+    } else if (task == 23) {
+        /* W135-A7: SD_BranchCTRL case 23 (sd_call.c:239-241) — the
+         * bgmFadeSpeed = 2 fade-to-silence (the CAFE default-clause
+         * row, map0_s01_events.c:459). The BGM law lives in sh1_bgm.c
+         * (the family's own home): the 1.5/s master ramp to the hard
+         * stop, sd_call.c:1739-1763 + :760-766. */
+        sh1_bgm_fade_to_silence();
     }
 }
 
