@@ -1,8 +1,8 @@
 {
  "schema": "SH1X-CHARAVOICE",
  "version": 1,
- "source": "silent-hill-decomp: every SD_Call(Sfx_XaAudio*) and raw-number XA SD_Call site (21 total; Sd_XaPreLoadAudioPreTaskAdd preloads noted as the paired call's own) + the T8 mapmsg monologue pages (Event_DisplayMapMsgWithAudio's finished pages fire SD_Call(audioCmds[i]), events_util.c:564-580; the D_800E14E8/D_800E1500/D_800E9CE4 playlists from the w118 mapmsg_playlists.json ground truth \u2014 15 unique Lisa ids), the gSDXATable/g_FileXaLoc/file_table law (sd_call.c:828-844, sd_dat.c:83+, file_info.c:63-74), the speaker attribution = the chara staged in the call's own case block (cited per line; the monologue pages = the driver's own staged Chara_Lisa).  The XA decode law = tools/xa_adpcm.py (SwanStation cd_xa.cpp verbatim)",
- "speakerLaw": "the chara staged in the call's case block (Chara_Spawn/Chara_Load/func_800E9260(Chara_X)); the player when only PLAYER_CHARA animates; the finale rows carry 'attribution: the staged chara' in their basis strings",
+ "source": "silent-hill-decomp: every SD_Call(Sfx_XaAudio*) and raw-number XA SD_Call site (21 total; Sd_XaPreLoadAudioPreTaskAdd preloads noted as the paired call's own) + the T8 mapmsg monologue pages (Event_DisplayMapMsgWithAudio's finished pages fire SD_Call(audioCmds[i]), events_util.c:564-580; the D_800E14E8/D_800E1500/D_800E9CE4 playlists from the w118 mapmsg_playlists.json ground truth \u2014 15 unique Lisa ids) + the W134-B4finale ending-family playlists (the LAST12 prelude's D_800ED768[10] \u2014 the Dahlia monologue msgs 15..20, EndingCybil's 'Freeze!' msg 21 and 'What in the devil's name...!' msg 22 \u2014 and the ENDC D_800ED9B4[2] farewell, both extracted from MAP7_S03.BIN at VA-0x800C9578 and re-verified live), the gSDXATable/g_FileXaLoc/file_table law (sd_call.c:828-844, sd_dat.c:83+, file_info.c:63-74), the speaker attribution = the chara staged in the call's own case block (cited per line; the monologue pages = the driver's own staged Chara_Lisa).  The XA decode law = tools/xa_adpcm.py (SwanStation cd_xa.cpp verbatim)",
+ "speakerLaw": "the chara staged in the call's case block (Chara_Spawn/Chara_Load/func_800E9260(Chara_X)); the player when only PLAYER_CHARA animates; the finale rows carry 'attribution: the staged chara' in their basis strings; the W134-B4finale ending rows attribute the playlist pages by the driver's own staging + the page's own text (the D_800ED768 monologue = the staged Chara_EndingDahlia, the prelude exchange + the D_800ED9B4 farewell = the staged Chara_EndingCybil; the ambiguous 4807 row carries its confidence note)",
  "charas": {
   "SIBYL": {
    "chara": "Cybil",
@@ -106,6 +106,146 @@
       "sd_dat.c:686 (the row)",
       "sd_call.c:919-922 cdlFilter.file=10, chan=6",
       "sd_call.c:939 length = audioLength(615) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4796,
+     "sfxEnum": "SD_Call(4796) [raw]",
+     "gSDXATableRow": 700,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 9575,
+      "field_4_24_chan": 7,
+      "audioLength": 116,
+      "field_8_24_file": 23
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 1.933,
+     "engineTicks": 116,
+     "speaker": "EndingCybil",
+     "speakerEnum": "Chara_EndingCybil",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:5773 (func_800E3F30, case 7)",
+       "driver": "func_800E3F30 (the LAST12 prelude) case 7: Event_DisplayMapMsgWithAudio(21, &g_Cutscene_MapMsgAudioIdx, &D_800ED768) at map7_s03_3.c:5773 \u2014 the msg-21 page (the ~E-terminated single page 'Freeze!', MAP_MESSAGES[21]); the exchange's animated actor is NPC0 EndingCybil (SetState 21 :5746 -> 22 :5782 \u2014 the gun-draw interjection; the case-0 staging func_800E9260(Chara_EndingCybil, 1) + func_800E9444(Chara_EndingCybil, &NPC_CHARA(0)), :5725/:5729)",
+       "dms": "LAST12.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5773 (func_800E3F30, case 7)",
+      "MAP7_S03.BIN D_800ED768[6] = 4796 (the array extraction law: VA 0x800ED768 - 0x800C9578; the msg-15 page run consumed entries 0..5, this is the msg-21 page's own cmd)",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[21]: '~J0(1.2)\tFreeze! ~E '",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[700])",
+      "sd_dat.c:784 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=23, chan=7",
+      "sd_call.c:939 length = audioLength(116) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4807,
+     "sfxEnum": "SD_Call(4807) [raw]",
+     "gSDXATableRow": 711,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 9906,
+      "field_4_24_chan": 2,
+      "audioLength": 97,
+      "field_8_24_file": 24
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 1.617,
+     "engineTicks": 97,
+     "speaker": "EndingCybil",
+     "speakerEnum": "Chara_EndingCybil",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:5795 (func_800E3F30, case 12)",
+       "driver": "func_800E3F30 (the LAST12 prelude) case 12: Event_DisplayMapMsgWithAudio(22, &g_Cutscene_MapMsgAudioIdx, &D_800ED768) at map7_s03_3.c:5795 \u2014 the msg-22 page ('What in the devil's name...!', MAP_MESSAGES[22]); ATTRIBUTION CONFIDENCE: inferred \u2014 the case-11 flash func_800D6804(&NPC_CHARA(1) Dahlia -> &NPC_CHARA(0) Cybil) at :5792 precedes the line and NPC0 EndingCybil's SetState 23 at :5801 follows it (the struck-actor reading); the audio's f0 profile (p25 234 Hz) matches the 4796 Cybil class (p25 218 Hz), not the Dahlia monologue class (p25 142-183 Hz); the alternative reading is Dahlia's retort to the gun \u2014 the ambiguity is carried on the row",
+       "dms": "LAST12.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5795 (func_800E3F30, case 12)",
+      "MAP7_S03.BIN D_800ED768[7] = 4807 (the array extraction law: VA 0x800ED768 - 0x800C9578; the msg-22 page's own cmd)",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[22]: \"~J0(2.6)\tWhat_in_the_devil's_name...! ~E \"",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[711])",
+      "sd_dat.c:795 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=24, chan=2",
+      "sd_call.c:939 length = audioLength(97) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4814,
+     "sfxEnum": "SD_Call(4814) [raw]",
+     "gSDXATableRow": 718,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 10148,
+      "field_4_24_chan": 4,
+      "audioLength": 58,
+      "field_8_24_file": 25
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 0.967,
+     "engineTicks": 58,
+     "speaker": "EndingCybil",
+     "speakerEnum": "Chara_EndingCybil",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:7956 (func_800E8D20, case 10)",
+       "driver": "func_800E8D20 (the ENDC.DMS driver) case 10: Event_DisplayMapMsgWithAudio(98, &g_Cutscene_MapMsgAudioIdx, &D_800ED9B4) at map7_s03_3.c:7956 \u2014 the msg-98 page run (MAP_MESSAGES[98]/[99]: 'Harry.' / 'Go. ' \u2014 the dying Cybil's farewell to Harry); the driver's ONLY staged chara is Chara_EndingCybil (func_800E9444(Chara_EndingCybil, &NPC_CHARA(0)) at :7896, case 0; the case-5/8 anims NPC0 25/28 + PLAYER 173/172 at :7966/:7984) \u2014 the msg-98 page ('Harry.')",
+       "dms": "ENDC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7956 (func_800E8D20, case 10)",
+      "MAP7_S03.BIN D_800ED9B4[2] @ VA 0x800ED9B4 (array VA - 0x800C9578, the W120 overlay-base law) = [4814,4815]",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[98]: 'Harry.'",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[718])",
+      "sd_dat.c:802 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=25, chan=4",
+      "sd_call.c:939 length = audioLength(58) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4815,
+     "sfxEnum": "SD_Call(4815) [raw]",
+     "gSDXATableRow": 719,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 10155,
+      "field_4_24_chan": 3,
+      "audioLength": 49,
+      "field_8_24_file": 25
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 0.817,
+     "engineTicks": 49,
+     "speaker": "EndingCybil",
+     "speakerEnum": "Chara_EndingCybil",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:7956 (func_800E8D20, case 10)",
+       "driver": "func_800E8D20 (the ENDC.DMS driver) case 10: Event_DisplayMapMsgWithAudio(98, &g_Cutscene_MapMsgAudioIdx, &D_800ED9B4) at map7_s03_3.c:7956 \u2014 the msg-98 page run (MAP_MESSAGES[98]/[99]: 'Harry.' / 'Go. ' \u2014 the dying Cybil's farewell to Harry); the driver's ONLY staged chara is Chara_EndingCybil (func_800E9444(Chara_EndingCybil, &NPC_CHARA(0)) at :7896, case 0; the case-5/8 anims NPC0 25/28 + PLAYER 173/172 at :7966/:7984) \u2014 the msg-98 page ('Go.')",
+       "dms": "ENDC.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7956 (func_800E8D20, case 10)",
+      "MAP7_S03.BIN D_800ED9B4[2] @ VA 0x800ED9B4 (array VA - 0x800C9578, the W120 overlay-base law) = [4814,4815]",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[99]: 'Go.'",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[719])",
+      "sd_dat.c:803 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=25, chan=3",
+      "sd_call.c:939 length = audioLength(49) + 32 ticks"
      ]
     },
     {
@@ -37477,9 +37617,219 @@
    ]
   },
   "DARIA": {
-   "chara": "Dahlia",
-   "enum": "Chara_Dahlia",
+   "chara": "EndingDahlia",
+   "enum": "Chara_EndingDahlia",
    "lines": [
+    {
+     "sfxId": 4724,
+     "sfxEnum": "SD_Call(4724) [raw]",
+     "gSDXATableRow": 628,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 4654,
+      "field_4_24_chan": 6,
+      "audioLength": 305,
+      "field_8_24_file": 14
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 5.083,
+     "engineTicks": 305,
+     "speaker": "EndingDahlia",
+     "speakerEnum": "Chara_EndingDahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+       "driver": "func_800E3F30 (the LAST12 two-fn driver's prelude half) case 5: Event_DisplayMapMsgWithAudio(15, &g_Cutscene_MapMsgAudioIdx, &D_800ED768) at map7_s03_3.c:5765 \u2014 the msg-15 page run (MAP_MESSAGES[15..20], the ~E terminator on page 20) fires D_800ED768[audioIdx++] per finished page (events_util.c:564-580); this row = page 0 of the monologue (MAP_MESSAGES[15]: 'I was shocked to realize the talisman of Metraton was being used') \u2014 DAHLIA's final-meeting monologue; the staged speaker is Chara_EndingDahlia (func_800E9260(Chara_EndingDahlia, 3) + func_800E9444(Chara_EndingDahlia, &NPC_CHARA(1)), map7_s03_3.c:5727/:5730 \u2014 the case-0 staging of this same state machine)",
+       "dms": "LAST12.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+      "MAP7_S03.BIN D_800ED768[10] @ VA 0x800ED768 (array VA - 0x800C9578, the W120-proven overlay-base law; the array runs to g_Cutscene_MapMsgAudioCmds = 0x800ED77C, the USA sym gap law, 10 u16 entries) = [4724,4750,4723,4706,4764,4700,4796,4775,4807,0]",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[15] @ 0x800ECFEC+60 (the map7_s03 sym: 'type:u32 size:0x190' \u2014 100 msg pointers), the string at ptr[15]-0x800C9578: 'I was shocked to realize the talisman of Metraton was being used'",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[628])",
+      "sd_dat.c:712 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=14, chan=6",
+      "sd_call.c:939 length = audioLength(305) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4750,
+     "sfxEnum": "SD_Call(4750) [raw]",
+     "gSDXATableRow": 654,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 6820,
+      "field_4_24_chan": 4,
+      "audioLength": 234,
+      "field_8_24_file": 17
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 3.9,
+     "engineTicks": 234,
+     "speaker": "EndingDahlia",
+     "speakerEnum": "Chara_EndingDahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+       "driver": "func_800E3F30 (the LAST12 two-fn driver's prelude half) case 5: Event_DisplayMapMsgWithAudio(15, &g_Cutscene_MapMsgAudioIdx, &D_800ED768) at map7_s03_3.c:5765 \u2014 the msg-15 page run (MAP_MESSAGES[15..20], the ~E terminator on page 20) fires D_800ED768[audioIdx++] per finished page (events_util.c:564-580); this row = page 1 of the monologue (MAP_MESSAGES[16]: 'In spite of the lost soul returning at last,') \u2014 DAHLIA's final-meeting monologue; the staged speaker is Chara_EndingDahlia (func_800E9260(Chara_EndingDahlia, 3) + func_800E9444(Chara_EndingDahlia, &NPC_CHARA(1)), map7_s03_3.c:5727/:5730 \u2014 the case-0 staging of this same state machine)",
+       "dms": "LAST12.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+      "MAP7_S03.BIN D_800ED768[10] @ VA 0x800ED768 (array VA - 0x800C9578, the W120-proven overlay-base law; the array runs to g_Cutscene_MapMsgAudioCmds = 0x800ED77C, the USA sym gap law, 10 u16 entries) = [4724,4750,4723,4706,4764,4700,4796,4775,4807,0]",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[16] @ 0x800ECFEC+64 (the map7_s03 sym: 'type:u32 size:0x190' \u2014 100 msg pointers), the string at ptr[16]-0x800C9578: 'In spite of the lost soul returning at last,'",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[654])",
+      "sd_dat.c:738 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=17, chan=4",
+      "sd_call.c:939 length = audioLength(234) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4723,
+     "sfxEnum": "SD_Call(4723) [raw]",
+     "gSDXATableRow": 627,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 4645,
+      "field_4_24_chan": 5,
+      "audioLength": 305,
+      "field_8_24_file": 14
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 5.083,
+     "engineTicks": 305,
+     "speaker": "EndingDahlia",
+     "speakerEnum": "Chara_EndingDahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+       "driver": "func_800E3F30 (the LAST12 two-fn driver's prelude half) case 5: Event_DisplayMapMsgWithAudio(15, &g_Cutscene_MapMsgAudioIdx, &D_800ED768) at map7_s03_3.c:5765 \u2014 the msg-15 page run (MAP_MESSAGES[15..20], the ~E terminator on page 20) fires D_800ED768[audioIdx++] per finished page (events_util.c:564-580); this row = page 2 of the monologue (MAP_MESSAGES[17]: 'Just a little longer and all would have been for naught.') \u2014 DAHLIA's final-meeting monologue; the staged speaker is Chara_EndingDahlia (func_800E9260(Chara_EndingDahlia, 3) + func_800E9444(Chara_EndingDahlia, &NPC_CHARA(1)), map7_s03_3.c:5727/:5730 \u2014 the case-0 staging of this same state machine)",
+       "dms": "LAST12.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+      "MAP7_S03.BIN D_800ED768[10] @ VA 0x800ED768 (array VA - 0x800C9578, the W120-proven overlay-base law; the array runs to g_Cutscene_MapMsgAudioCmds = 0x800ED77C, the USA sym gap law, 10 u16 entries) = [4724,4750,4723,4706,4764,4700,4796,4775,4807,0]",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[17] @ 0x800ECFEC+68 (the map7_s03 sym: 'type:u32 size:0x190' \u2014 100 msg pointers), the string at ptr[17]-0x800C9578: 'Just a little longer and all would have been for naught.'",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[627])",
+      "sd_dat.c:711 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=14, chan=5",
+      "sd_call.c:939 length = audioLength(305) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4706,
+     "sfxEnum": "SD_Call(4706) [raw]",
+     "gSDXATableRow": 610,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 2313,
+      "field_4_24_chan": 1,
+      "audioLength": 426,
+      "field_8_24_file": 11
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 7.1,
+     "engineTicks": 426,
+     "speaker": "EndingDahlia",
+     "speakerEnum": "Chara_EndingDahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+       "driver": "func_800E3F30 (the LAST12 two-fn driver's prelude half) case 5: Event_DisplayMapMsgWithAudio(15, &g_Cutscene_MapMsgAudioIdx, &D_800ED768) at map7_s03_3.c:5765 \u2014 the msg-15 page run (MAP_MESSAGES[15..20], the ~E terminator on page 20) fires D_800ED768[audioIdx++] per finished page (events_util.c:564-580); this row = page 3 of the monologue (MAP_MESSAGES[18]: 'It's all because of that man. We must be thankful to him.') \u2014 DAHLIA's final-meeting monologue; the staged speaker is Chara_EndingDahlia (func_800E9260(Chara_EndingDahlia, 3) + func_800E9444(Chara_EndingDahlia, &NPC_CHARA(1)), map7_s03_3.c:5727/:5730 \u2014 the case-0 staging of this same state machine)",
+       "dms": "LAST12.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+      "MAP7_S03.BIN D_800ED768[10] @ VA 0x800ED768 (array VA - 0x800C9578, the W120-proven overlay-base law; the array runs to g_Cutscene_MapMsgAudioCmds = 0x800ED77C, the USA sym gap law, 10 u16 entries) = [4724,4750,4723,4706,4764,4700,4796,4775,4807,0]",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[18] @ 0x800ECFEC+72 (the map7_s03 sym: 'type:u32 size:0x190' \u2014 100 msg pointers), the string at ptr[18]-0x800C9578: 'It's all because of that man. We must be thankful to him.'",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[610])",
+      "sd_dat.c:694 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=11, chan=1",
+      "sd_call.c:939 length = audioLength(426) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4764,
+     "sfxEnum": "SD_Call(4764) [raw]",
+     "gSDXATableRow": 668,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 7847,
+      "field_4_24_chan": 7,
+      "audioLength": 205,
+      "field_8_24_file": 19
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 3.417,
+     "engineTicks": 205,
+     "speaker": "EndingDahlia",
+     "speakerEnum": "Chara_EndingDahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+       "driver": "func_800E3F30 (the LAST12 two-fn driver's prelude half) case 5: Event_DisplayMapMsgWithAudio(15, &g_Cutscene_MapMsgAudioIdx, &D_800ED768) at map7_s03_3.c:5765 \u2014 the msg-15 page run (MAP_MESSAGES[15..20], the ~E terminator on page 20) fires D_800ED768[audioIdx++] per finished page (events_util.c:564-580); this row = page 4 of the monologue (MAP_MESSAGES[19]: 'Even though Alessa has been stopped,') \u2014 DAHLIA's final-meeting monologue; the staged speaker is Chara_EndingDahlia (func_800E9260(Chara_EndingDahlia, 3) + func_800E9444(Chara_EndingDahlia, &NPC_CHARA(1)), map7_s03_3.c:5727/:5730 \u2014 the case-0 staging of this same state machine)",
+       "dms": "LAST12.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+      "MAP7_S03.BIN D_800ED768[10] @ VA 0x800ED768 (array VA - 0x800C9578, the W120-proven overlay-base law; the array runs to g_Cutscene_MapMsgAudioCmds = 0x800ED77C, the USA sym gap law, 10 u16 entries) = [4724,4750,4723,4706,4764,4700,4796,4775,4807,0]",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[19] @ 0x800ECFEC+76 (the map7_s03 sym: 'type:u32 size:0x190' \u2014 100 msg pointers), the string at ptr[19]-0x800C9578: 'Even though Alessa has been stopped,'",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[668])",
+      "sd_dat.c:752 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=19, chan=7",
+      "sd_call.c:939 length = audioLength(205) + 32 ticks"
+     ]
+    },
+    {
+     "sfxId": 4700,
+     "sfxEnum": "SD_Call(4700) [raw]",
+     "gSDXATableRow": 604,
+     "row": {
+      "xaFileIdx": 8,
+      "sector": 1503,
+      "field_4_24_chan": 7,
+      "audioLength": 513,
+      "field_8_24_file": 11
+     },
+     "xaFile": "40_10384",
+     "xaFileLba": "0x16F07",
+     "durationSec": 8.55,
+     "engineTicks": 513,
+     "speaker": "EndingDahlia",
+     "speakerEnum": "Chara_EndingDahlia",
+     "sites": [
+      {
+       "cite": "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+       "driver": "func_800E3F30 (the LAST12 two-fn driver's prelude half) case 5: Event_DisplayMapMsgWithAudio(15, &g_Cutscene_MapMsgAudioIdx, &D_800ED768) at map7_s03_3.c:5765 \u2014 the msg-15 page run (MAP_MESSAGES[15..20], the ~E terminator on page 20) fires D_800ED768[audioIdx++] per finished page (events_util.c:564-580); this row = page 5 of the monologue (MAP_MESSAGES[20]: 'his little girl still has to go. What a pity...') \u2014 DAHLIA's final-meeting monologue; the staged speaker is Chara_EndingDahlia (func_800E9260(Chara_EndingDahlia, 3) + func_800E9444(Chara_EndingDahlia, &NPC_CHARA(1)), map7_s03_3.c:5727/:5730 \u2014 the case-0 staging of this same state machine)",
+       "dms": "LAST12.DMS"
+      }
+     ],
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+      "MAP7_S03.BIN D_800ED768[10] @ VA 0x800ED768 (array VA - 0x800C9578, the W120-proven overlay-base law; the array runs to g_Cutscene_MapMsgAudioCmds = 0x800ED77C, the USA sym gap law, 10 u16 entries) = [4724,4750,4723,4706,4764,4700,4796,4775,4807,0]",
+      "src/bodyprog/events/events_util.c:564-580 Event_DisplayMapMsgWithAudio \u2014 the finished page fires SD_Call(audioCmds[*audioIdx]) at MapMsgState_Finish and *audioIdx += 1 (events_util.c:575-578; the page counter D_800E2C64/D_800EB6B0 resets to 0 at the driver's case 0: map7_s01_2.c:233 / map7_s02_2.c:370)",
+      "MAP7_S03.BIN MAP_MESSAGES[20] @ 0x800ECFEC+80 (the map7_s03 sym: 'type:u32 size:0x190' \u2014 100 msg pointers), the string at ptr[20]-0x800C9578: 'his little girl still has to go. What a pity...'",
+      "sd_call.c:828-844 Sd_XaAudioPlayTaskAdd (task & 0xFFF -> gSDXATable[604])",
+      "sd_dat.c:688 (the row)",
+      "sd_call.c:919-922 cdlFilter.file=11, chan=7",
+      "sd_call.c:939 length = audioLength(513) + 32 ticks"
+     ]
+    },
     {
      "sfxId": 4174,
      "sfxEnum": "Sfx_XaAudio78",
@@ -45952,6 +46302,6 @@
  },
  "counts": {
   "charas": 10,
-  "lines": 606
+  "lines": 616
  }
 }

@@ -329,6 +329,221 @@ for _drv in LISA_MONOLOGUE_DRIVERS:
             dms=_drv["dms"], cite=_drv["cite"], tailCites=_tails))
 del _LISA_SEEN, _drv, _pos, _sid, _first, _tails
 
+# ---------------------------------------------------------------------------
+# W134-B4finale: THE ENDING-FAMILY PLAYLIST ROWS (the same raw-overlay law
+# as the T8 Lisa rows above — the finale drivers' msg playlists are raw
+# .BIN data; the decomp source carries only the &table operand at the call
+# sites).  The ground truth is the LIVE MAP7_S03.BIN extraction (the W120
+# overlay-base law: array VA - 0x800C9578; the values below are re-verified
+# against the BIN in main() whenever it is staged — fail-loud, never
+# trusted silently).
+#
+# THE PRELUDE (LAST12 part 1 — func_800E3F30, the two-fn driver's first
+# half; the W134-A6/A7 records' "Cybil prelude"): D_800ED768[10] = the 9
+# XA ids + the 0 terminator (the array runs to g_Cutscene_MapMsgAudioCmds
+# = 0x800ED77C — the USA sym gap law: 0x14 bytes = 10 u16 entries),
+# consumed by the driver's four msgs (15/21/22/23, cases 5/7/12/15 at
+# map7_s03_3.c:5765/:5773/:5795/:5812).  The case-0 staging:
+#   func_800E9260(Chara_EndingCybil,   1) :5725 + slot NPC0 :5729
+#   func_800E9260(Chara_Alessa,        2) :5726 + slot NPC2
+#   func_800E9260(Chara_EndingDahlia,  3) :5727 + slot NPC1 :5730
+# The page-run law (gen_driver_semantics.py:2179-2206: the page chain
+# walks MAP_MESSAGES[msgIdx] until the ~E page, inclusive) distributes the
+# playlist exactly as the engine's own g_Cutscene_MapMsgAudioIdx walk
+# (reset at case 0 :5723; one SD_Call per finished page, events_util.c:
+# 564-580):
+#   * msgs 15..20 (the ~E-terminated run) = DAHLIA's final-meeting
+#     monologue ("I was shocked to realize the talisman of Metraton was
+#     being used.  In spite of the lost soul returning at last, just a
+#     little longer and all would have been for naught.  It's all because
+#     of that man.  We must be thankful to him.  Even though Alessa has
+#     been stopped, his little girl still has to go.  What a pity...") —
+#     4724/4750/4723/4706/4764/4700 in page order -> Chara_EndingDahlia.
+#   * msg 21 "Freeze!" — 4796 -> Chara_EndingCybil (the exchange's
+#     animated actor is NPC0 EndingCybil: SetState 21 :5746 -> 22 :5782;
+#     the gun-draw interjection).
+#   * msg 22 "What in the devil's name...!" — 4807 -> Chara_EndingCybil
+#     (CONFIDENCE NOTE, inferred: the case-11 flash func_800D6804(
+#     &NPC_CHARA(1) Dahlia -> &NPC_CHARA(0) Cybil) :5792 precedes the
+#     line and NPC0's SetState 23 :5801 follows it — the struck-actor
+#     reading; the audio's f0 profile (p25 234 Hz over 9 voiced frames)
+#     matches the 4796 Cybil class (p25 218 Hz), not the Dahlia monologue
+#     class (p25 142-183 Hz); the alternative reading is Dahlia's retort
+#     to the gun — the row carries the ambiguity note).
+#   * msg 23 (the empty ~J0(1.1) ~E interstitial) consumes D_800ED768[9]
+#     = the 0 terminator — SD_Call(0), no audio fires (the honest note:
+#     the array's terminator is the 10th page's own cmd).
+#
+# THE ENDC PLAYLIST (func_800E8D20 — ENDC.DMS, the ending-C driver):
+#   D_800ED9B4[2] = [4814, 4815], consumed by the driver's single msg (98,
+#   case 10 at map7_s03_3.c:7956).  The msg-98 page run = MAP_MESSAGES[98]
+#   / [99]: "Harry." / "Go. " — the dying EndingCybil's farewell (the
+#   driver's ONLY staged chara is Chara_EndingCybil: func_800E9444(
+#   Chara_EndingCybil, &NPC_CHARA(0)) at :7896; the case-5/8 anims NPC0
+#   25/28 + PLAYER 173/172 :7966/:7984).  -> Chara_EndingCybil, both rows.
+# ---------------------------------------------------------------------------
+_PRELUDE_MONOLOGUE = [   # (sfxId, msgIdx, the verbatim page text)
+    (4724, 15, "I was shocked to realize the talisman of Metraton "
+                "was being used"),
+    (4750, 16, "In spite of the lost soul returning at last,"),
+    (4723, 17, "Just a little longer and all would have been for "
+                "naught."),
+    (4706, 18, "It's all because of that man. We must be thankful to "
+                "him."),
+    (4764, 19, "Even though Alessa has been stopped,"),
+    (4700, 20, "his little girl still has to go. What a pity..."),
+]
+
+for _pos, (_sid, _mi, _txt) in enumerate(_PRELUDE_MONOLOGUE):
+    SITES.append(dict(
+        file="src/maps/map7_s03/map7_s03_3.c", line=5765,
+        sfxId=_sid, sfxEnum=None, speaker="Chara_EndingDahlia",
+        basis=("func_800E3F30 (the LAST12 two-fn driver's prelude half) "
+               "case 5: Event_DisplayMapMsgWithAudio(15, "
+               "&g_Cutscene_MapMsgAudioIdx, &D_800ED768) at "
+               "map7_s03_3.c:5765 — the msg-15 page run (MAP_MESSAGES"
+               "[15..20], the ~E terminator on page 20) fires "
+               "D_800ED768[audioIdx++] per finished page (events_util.c:"
+               "564-580); this row = page %d of the monologue "
+              "(MAP_MESSAGES[%d]: '%s') — DAHLIA's final-meeting "
+               "monologue; the staged speaker is Chara_EndingDahlia "
+               "(func_800E9260(Chara_EndingDahlia, 3) + func_800E9444("
+               "Chara_EndingDahlia, &NPC_CHARA(1)), map7_s03_3.c:5727/"
+               ":5730 — the case-0 staging of this same state machine)"
+               % (_pos, _mi, _txt)),
+        dms="LAST12.DMS",
+        cite="src/maps/map7_s03/map7_s03_3.c:5765 (func_800E3F30, case 5)",
+        tailCites=[
+            "MAP7_S03.BIN D_800ED768[10] @ VA 0x800ED768 (array VA - "
+            "0x800C9578, the W120-proven overlay-base law; the array "
+            "runs to g_Cutscene_MapMsgAudioCmds = 0x800ED77C, the USA "
+            "sym gap law, 10 u16 entries) = [4724,4750,4723,4706,4764,"
+            "4700,4796,4775,4807,0]",
+            _EVENTS_UTIL_LAW,
+            "MAP7_S03.BIN MAP_MESSAGES[%d] @ 0x800ECFEC+%d (the map7_s03 "
+            "sym: 'type:u32 size:0x190' — 100 msg pointers), the string "
+            "at ptr[%d]-0x800C9578: '%s'" % (_mi, _mi * 4, _mi, _txt),
+        ]))
+del _pos, _sid, _mi, _txt
+
+SITES.append(dict(
+    file="src/maps/map7_s03/map7_s03_3.c", line=5773,
+    sfxId=4796, sfxEnum=None, speaker="Chara_EndingCybil",
+    basis=("func_800E3F30 (the LAST12 prelude) case 7: "
+           "Event_DisplayMapMsgWithAudio(21, &g_Cutscene_MapMsgAudioIdx, "
+           "&D_800ED768) at map7_s03_3.c:5773 — the msg-21 page (the "
+           "~E-terminated single page 'Freeze!', MAP_MESSAGES[21]); the "
+           "exchange's animated actor is NPC0 EndingCybil (SetState 21 "
+           ":5746 -> 22 :5782 — the gun-draw interjection; the case-0 "
+           "staging func_800E9260(Chara_EndingCybil, 1) + func_800E9444("
+           "Chara_EndingCybil, &NPC_CHARA(0)), :5725/:5729)"),
+    dms="LAST12.DMS",
+    cite="src/maps/map7_s03/map7_s03_3.c:5773 (func_800E3F30, case 7)",
+    tailCites=[
+        "MAP7_S03.BIN D_800ED768[6] = 4796 (the array extraction law: "
+        "VA 0x800ED768 - 0x800C9578; the msg-15 page run consumed "
+        "entries 0..5, this is the msg-21 page's own cmd)",
+        _EVENTS_UTIL_LAW,
+        "MAP7_S03.BIN MAP_MESSAGES[21]: '~J0(1.2)\tFreeze! ~E '",
+    ]))
+
+SITES.append(dict(
+    file="src/maps/map7_s03/map7_s03_3.c", line=5795,
+    sfxId=4807, sfxEnum=None, speaker="Chara_EndingCybil",
+    basis=("func_800E3F30 (the LAST12 prelude) case 12: "
+           "Event_DisplayMapMsgWithAudio(22, &g_Cutscene_MapMsgAudioIdx, "
+           "&D_800ED768) at map7_s03_3.c:5795 — the msg-22 page ('What in "
+           "the devil's name...!', MAP_MESSAGES[22]); ATTRIBUTION "
+           "CONFIDENCE: inferred — the case-11 flash func_800D6804(&NPC_"
+           "CHARA(1) Dahlia -> &NPC_CHARA(0) Cybil) at :5792 precedes the "
+           "line and NPC0 EndingCybil's SetState 23 at :5801 follows it "
+           "(the struck-actor reading); the audio's f0 profile (p25 234 Hz) "
+           "matches the 4796 Cybil class (p25 218 Hz), not the Dahlia "
+           "monologue class (p25 142-183 Hz); the alternative reading is "
+           "Dahlia's retort to the gun — the ambiguity is carried on the "
+           "row"),
+    dms="LAST12.DMS",
+    cite="src/maps/map7_s03/map7_s03_3.c:5795 (func_800E3F30, case 12)",
+    tailCites=[
+        "MAP7_S03.BIN D_800ED768[7] = 4807 (the array extraction law: "
+        "VA 0x800ED768 - 0x800C9578; the msg-22 page's own cmd)",
+        _EVENTS_UTIL_LAW,
+        "MAP7_S03.BIN MAP_MESSAGES[22]: \"~J0(2.6)\tWhat_in_the_"
+        "devil's_name...! ~E \"",
+    ]))
+
+for _sid, _mi, _txt in ((4814, 98, "Harry."), (4815, 99, "Go.")):
+    SITES.append(dict(
+        file="src/maps/map7_s03/map7_s03_3.c", line=7956,
+        sfxId=_sid, sfxEnum=None, speaker="Chara_EndingCybil",
+        basis=("func_800E8D20 (the ENDC.DMS driver) case 10: "
+               "Event_DisplayMapMsgWithAudio(98, &g_Cutscene_MapMsg"
+               "AudioIdx, &D_800ED9B4) at map7_s03_3.c:7956 — the msg-98 "
+               "page run (MAP_MESSAGES[98]/[99]: 'Harry.' / 'Go. ' — the "
+               "dying Cybil's farewell to Harry); the driver's ONLY "
+               "staged chara is Chara_EndingCybil (func_800E9444("
+               "Chara_EndingCybil, &NPC_CHARA(0)) at :7896, case 0; the "
+               "case-5/8 anims NPC0 25/28 + PLAYER 173/172 at :7966/"
+               ":7984) — the msg-98 page ('%s')" % _txt),
+        dms="ENDC.DMS",
+        cite="src/maps/map7_s03/map7_s03_3.c:7956 (func_800E8D20, case 10)",
+        tailCites=[
+            "MAP7_S03.BIN D_800ED9B4[2] @ VA 0x800ED9B4 (array VA - "
+            "0x800C9578, the W120 overlay-base law) = [4814,4815]",
+            _EVENTS_UTIL_LAW,
+            "MAP7_S03.BIN MAP_MESSAGES[%d]: '%s'" % (_mi, _txt),
+        ]))
+del _sid, _mi, _txt
+
+# the live BIN re-verification (fail-loud; the law the block above
+# claims).  Only checked when the generator RUNS (never at import time —
+# ilm2gltf imports this module for parse_chara_file_infos).
+_ENDING_BIN_CHECK = dict(
+    vin_candidates=[
+        os.environ.get("SH1_VIN_DIR") or "",
+        "/home/z/my-project/sh1_assets/VIN/MAP7_S03.BIN",
+    ],
+    arrays={
+        0x800ED768: (10, [4724, 4750, 4723, 4706, 4764, 4700, 4796, 4775,
+                          4807, 0], "D_800ED768"),
+        0x800ED9B4: (2, [4814, 4815], "D_800ED9B4"),
+    },
+    msg_text={15: "talisman_of_Metraton", 16: "lost_soul", 20: "pity",
+              21: "Freeze", 22: "devil", 98: "Harry", 99: "Go"},
+)
+
+
+def _verify_ending_playlists():
+    """Re-verify the W134-B4finale playlist values against the live
+    MAP7_S03.BIN (the fail-loud law): every array value + every quoted
+    page text must match the extraction, else SystemExit.  Returns the
+    BIN path checked, or None (not staged — the values stay on their
+    cited evidence)."""
+    import struct
+    for cand in _ENDING_BIN_CHECK["vin_candidates"]:
+        if not cand or not os.path.isfile(cand):
+            continue
+        blob = open(cand, "rb").read()
+        for va, (n, want, nm) in _ENDING_BIN_CHECK["arrays"].items():
+            got = list(struct.unpack_from("<%dH" % n, blob,
+                                          va - 0x800C9578))
+            if got != want:
+                sys.exit("gen_chara_voice_table: %s mismatch: BIN %r != "
+                         "the table's %r (the W134-B4finale extraction "
+                         "law is stale — re-extract before shipping)"
+                         % (nm, got, want))
+        ptrs = struct.unpack_from("<100I", blob, 0x800ECFEC - 0x800C9578)
+        for mi, needle in _ENDING_BIN_CHECK["msg_text"].items():
+            off = ptrs[mi] - 0x800C9578
+            txt = blob[off:blob.index(b"\x00", off)].decode("latin-1")
+            if needle not in txt:
+                sys.exit("gen_chara_voice_table: MAP_MESSAGES[%d] does not "
+                         "carry '%s' (got %r — the cited page text is "
+                         "stale)" % (mi, needle, txt[:60]))
+        return cand
+    return None
+
+
 # Chara enum -> the CHARA_FILE_INFOS row (chara_file_infos.c:8-52, the
 # e_CharaId order — chara.h:69-125) -> the GLB stem = the modelFile ILM
 # stem.  Parsed live below; only the enum -> row name needs this map.
@@ -430,6 +645,18 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE,
                                                   "chara_voice_table.json"))
     args = ap.parse_args()
+
+    # W134-B4finale: the live MAP7_S03.BIN re-verification of the ending
+    # playlist values (fail-loud when the BIN is staged; the portable
+    # fallback notes the absence)
+    _vin = _verify_ending_playlists()
+    if _vin:
+        print("  ending playlists re-verified live against %s (the "
+              "D_800ED768/D_800ED9B4 extraction law)" % _vin)
+    else:
+        print("  NOTE: MAP7_S03.BIN not staged — the ending playlist rows "
+              "ride their cited extraction evidence (the values are "
+              "fixed; the check is fail-loud whenever the BIN returns)")
 
     rows = parse_gsd_xa_table(os.path.join(
         args.decomp, "src/bodyprog/sound/sd_dat.c"))
@@ -620,7 +847,13 @@ def main():
                    "SD_Call(audioCmds[i]), events_util.c:564-580; the "
                    "D_800E14E8/D_800E1500/D_800E9CE4 playlists from the "
                    "w118 mapmsg_playlists.json ground truth — 15 unique "
-                   "Lisa ids), the gSDXATable/g_FileXaLoc/file_table law "
+                   "Lisa ids) + the W134-B4finale ending-family playlists "
+                   "(the LAST12 prelude's D_800ED768[10] — the Dahlia "
+                   "monologue msgs 15..20, EndingCybil's 'Freeze!' msg 21 "
+                   "and 'What in the devil's name...!' msg 22 — and the "
+                   "ENDC D_800ED9B4[2] farewell, both extracted from "
+                   "MAP7_S03.BIN at VA-0x800C9578 and re-verified live), "
+                   "the gSDXATable/g_FileXaLoc/file_table law "
                    "(sd_call.c:828-844, sd_dat.c:83+, file_info.c:63-74), "
                    "the speaker attribution = the chara staged in the "
                    "call's own case block (cited per line; the monologue "
@@ -631,7 +864,13 @@ def main():
                        "(Chara_Spawn/Chara_Load/func_800E9260(Chara_X)); "
                        "the player when only PLAYER_CHARA animates; the "
                        "finale rows carry 'attribution: the staged chara' "
-                       "in their basis strings"),
+                       "in their basis strings; the W134-B4finale ending "
+                       "rows attribute the playlist pages by the driver's "
+                       "own staging + the page's own text (the D_800ED768 "
+                       "monologue = the staged Chara_EndingDahlia, the "
+                       "prelude exchange + the D_800ED9B4 farewell = the "
+                       "staged Chara_EndingCybil; the ambiguous 4807 row "
+                       "carries its confidence note)"),
         "charas": charas,
         # W130-A2: the XA file truth map — the engine's g_FileXaLoc law
         # (the file at locs[i] runs to locs[i+1]); the stager/factory

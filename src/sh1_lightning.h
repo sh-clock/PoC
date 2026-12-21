@@ -111,6 +111,12 @@ void sh1_lightning_epilogue(int on, int step);   /* E37: D_800F4820 + the
 void sh1_lightning_reset(void);
 int  sh1_lightning_stats(int which);
 
+/* W134-W2b (the walk's wiring): the driver-side frame hooks — the walk
+ * stores its tick dt (the engine's fx runs on the game clock; the render
+ * bridge consumes it), and the render site fast-path gates on active() */
+void sh1_lightning_set_dt(double dt);
+int  sh1_lightning_active(void);
+
 #ifdef __cplusplus
 }
 #endif

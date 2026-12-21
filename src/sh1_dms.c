@@ -709,6 +709,9 @@ static int dms_character_transform_get(int32_t posQ12[3], int32_t rotQ12[3],
 /* W134-A3: the ANM runtime's public API face (the alias/finale-swap
  * surface — replaces the scattered externs the walk used to carry) */
 #include "sh1_anm.h"
+/* W134-W2b: the map7_s03 lightning/static family's driver face (the
+ * storyboard's case hooks + the frame-dt store) */
+#include "sh1_lightning.h"
 /* W134-W2: the cross-module DMS roster re-bind (sh1_anm.c's B4-F5 pair
  * law — the unity TU's late definition; public so the container re-arm
  * can re-pair the live instances to the new file's chara records) */
@@ -2923,6 +2926,32 @@ static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
 /* the step's one-shot rows — fired ONCE per step visit (the entered
  * latch); the scrub-back re-arms (a replay re-fires, the PoC's viewer
  * semantics — the engine is linear) */
+/* W134-W2b: THE LIGHTNING HOOK TABLE — the A6 §4 storyboard's case
+ * rows (each cites the decomp site; the map7_s03 fx family's driver
+ * surface). act: 0 state_set, 1 static_on, 2 ground_static, 3 epilogue.
+ * The fn indices: LAST12's func_800E4714 is fn group 1 (the prelude
+ * func_800E3F30 is 0); LAST5's func_800E70F0 fn 0, func_800E7380 fn 1. */
+typedef struct { const char *dms; int fn, step, act, arg; } Sh1SemLnHook;
+static const Sh1SemLnHook k_semLnHooks[] = {
+    /* E14: func_800E1788(1) — the birth flash, case 19 (:5995) */
+    { "LAST12", 1, 19, 0, 1 },
+    /* E15: case 22's t>230 sub-branch -> state 2 (the threshold block
+     * below handles t>230/t>285; this row fires the entry default) */
+    { "LAST12", 1, 22, 0, 2 },
+    /* E16: the ground-static arm, case 25 (:6060, D_800F4828) */
+    { "LAST12", 1, 25, 2, 1 },
+    /* E20: the conversation strikes + the ramp, case 0 (:4810-4828) */
+    { "LAST5", 0, 0, 0, 4 },
+    /* E21+E25: the 3-bolts/frame god barrage + the static-on-Harry,
+     * case 4 (:4830-4847 + :7043-7045) */
+    { "LAST5", 0, 4, 0, 5 },
+    { "LAST5", 0, 4, 1, 1 },
+    /* E36: the death strikes state 7, the E7380 case 0 (:7107) */
+    { "LAST5", 1, 0, 0, 7 },
+    /* E37: state 8 + the epilogue dolly, case 5 (:7141 + :7196-7220) */
+    { "LAST5", 1, 5, 0, 8 },
+    { "LAST5", 1, 5, 3, 1 },
+};
 static void sem_enter_step(Sh1DmsPlayer *p) {
     int step = p->semStep;
     if (step < 0 || step >= SH1_DMS_SEM_STEPS) return;
@@ -3156,14 +3185,44 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         const Sh1DmsSemSfx *s = &p->semSfx[i];
         if (s->fnGroup != fn || s->step != step) continue;
         printf("[cutscene] step %d: SD_Call(%d)\n", step, s->sfxId);
-        if (s->sfxId == 19) sh1_audio_dialogue_xa_stop();
-        else if (s->sfxId >= 4096) sh1_audio_dialogue_xa_fire(s->sfxId);
+        /* W134-A9: the task map's own twin (sd_call.c:105-149 — the XA
+         * stop 19 / XA play [4096,5887] / the SFX play [1280,1791] /
+         * the stop / last-sfx / stop-all rows: the SFX ids PLAY now,
+         * the W123 one-authority suppression law intact) */
+        sh1_audio_sd_call(s->sfxId);
+    }
+    /* W134-W2b: THE LIGHTNING HOOKS — the A6 §4 storyboard's case
+     * numbers (the map7_s03 fx family: func_800E1788(1/2/3) the birth
+     * flashes at cases 19/22; the ground-static arm at case 25; the
+     * conversation strikes state 4 at LAST5 case 0; the god barrage
+     * state 5 + static-on-Harry at case 4; the death strikes state 7/8
+     * + the epilogue dolly at the E7380 cases 0/5 — the E14/E15/E16/
+     * E20/E21/E25/E36/E37 rows). The step-22 t>230/t>285 sub-branch
+     * thresholds ride the per-tick block below (the engine's own
+     * timer checkpoints, map7_s03_3.c:6017-6039). */
+    for (int i = 0; i < (int)(sizeof(k_semLnHooks) /
+                             sizeof(k_semLnHooks[0])); i++) {
+        const Sh1SemLnHook *h = &k_semLnHooks[i];
+        if (h->fn != fn || h->step != step) continue;
+        if (strcmp(p->semSegDms, h->dms) != 0) continue;
+        switch (h->act) {
+        case 0: sh1_lightning_state_set(h->arg); break;
+        case 1: sh1_lightning_static_on(h->arg); break;
+        case 2: sh1_lightning_ground_static(h->arg); break;
+        case 3: sh1_lightning_epilogue(h->arg, step); break;
+        default: break;
+        }
+        printf("[cutscene] step %d: the lightning hook (act %d, arg %d — "
+               "the storyboard case row)\n", step, h->act, h->arg);
     }
 }
 
 /* the END — the default clause (the stepReset markers + the past-the-
  * last-step walk + the sfxCall-19 exit) */
 static void sem_end(Sh1DmsPlayer *p) {
+    /* W134-W2b: the cutscene's end clears the fx family (the engine's
+     * map-exit reset family — func_800E16FC's own reset law) */
+    sh1_lightning_reset();
     if (p->ended) return;
     p->ended = 1;
     sh1_audio_dialogue_xa_stop();
@@ -3183,8 +3242,23 @@ static void sem_end(Sh1DmsPlayer *p) {
 
 static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
     int guard = 0;
+    /* W134-W2b: the fx family runs on the game clock (the walk's own
+     * tick — func_800E9874's frame law); the render bridge consumes
+     * the stored dt */
+    sh1_lightning_set_dt(dt);
     while (guard++ < 64) {
         int step = p->semStep;
+        /* W134-W2b: the storyboard's IN-STEP timer checkpoints — the
+         * engine's case-22 sub-branches (func_800E4714, map7_s03_3.c:
+         * 6017-6039: t > 230 -> func_800E1788(2); t > 285 -> (3))
+         * fire INSIDE the step as the timer crosses — a step-entry
+         * hook cannot express them */
+        if (!strcmp(p->semSegDms, "LAST12") && p->semFnIdx == 1 &&
+                step == 22) {
+            double t = (double)p->timerQ12 / 4096.0;
+            if (t > 285.0) sh1_lightning_state_set(3);
+            else if (t > 230.0) sh1_lightning_state_set(2);
+        }
         {
             static int s_stepTraceOn = -1;
             if (s_stepTraceOn < 0)
@@ -3253,6 +3327,13 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         p->semChain = ch;  /* the reset clears it */
                         p->semSeg = segNo;
                         p->semSegDrv = segd;
+                        /* W134-W2b: the ACTIVE segment's DMS base follows
+                         * the hand-off (the lightning hooks + the
+                         * steptrace read it — only the container re-arm
+                         * updated it before, leaving the post-swap
+                         * segments on the stale name) */
+                        snprintf(p->semSegDms, sizeof(p->semSegDms),
+                                 "%s", seg->dms);
                         p->semFnIdx = seg->fnGroup;
                         p->semStep = 0;
                         p->semMsgIdx = -1;

@@ -2725,6 +2725,20 @@ def main():
             ap.error("--ilm --anm --out --chara required (or --all-chara) "
                       "(--tim optional — the NO_VALUE-texture rows convert "
                       "materialless)")
+        # W134-W2b: the SINGLE-chara builds get the SAME voice-XA root law
+        # the --all-chara mode has (the W128-A1 owner law: the rip root's
+        # own XA/ dir FIRST + the W133 stitch) — derived from the --anm
+        # file's parent (the rip root: <root>/ANIM*/x.ANM -> <root>/XA).
+        # Without this the ending-family lines (HERO's 47xx set: 45 rows)
+        # embed data-only and the runtime prints "no payload staged".
+        anm_root = os.path.dirname(os.path.abspath(args.anm or args.ilm or
+                                                  "."))
+        for _p in (anm_root, os.path.dirname(anm_root)):
+            for _xd in ("XA", "xa"):
+                _xa = os.path.join(_p, _xd)
+                if os.path.isdir(_xa):
+                    set_voice_xa_roots([_xa])
+                    ensure_xa_stitched(_p)
         made.append(emit_chara(args.ilm, args.tim, args.anm, args.out,
                               args.chara, args.model_idx, roster=roster,
                               voice_table=vtable, decomp_root=args.decomp))

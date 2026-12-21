@@ -2320,6 +2320,22 @@ void sh1_lightning_epilogue(int on, int step) {
  * storage wiring — the port's LnBeam carries its own storage so the
  * engine's field_1C[].vec_0 = &field_B8[k] pointer wiring is structural)
  * + the module's own pools (the map boot's func_800D947C/DAD54 clears). */
+/* W134-W2b: the walk's frame hooks — the driver walk stores its tick dt
+ * (the engine's fx family runs on the game clock, func_800E9874's frame
+ * tick); the render bridge consumes it. active() is the render site's
+ * fast-path gate (the family is map7_s03-only — every other room's render
+ * pays one branch). */
+static double g_lnFrameDt = 1.0 / 30.0;   /* the last walk tick's dt */
+
+void sh1_lightning_set_dt(double dt) {
+    if (dt > 0.0) g_lnFrameDt = dt;
+}
+
+int sh1_lightning_active(void) {
+    return (g_ln.state > 0) | g_lnStaticOn | g_lnOverlayStatic |
+           g_lnEpilogueStatic;
+}
+
 void sh1_lightning_reset(void) {
     g_ln.state = -1;                    /* NO_VALUE */
     g_ln.substate = 0;
@@ -2375,6 +2391,10 @@ void sh1_lightning_reset(void) {
  * func_800D7D08 (the 20-pixel faller bank + the 49x49 noise grid behind
  * the D_800F4838 gate) is the documented open item. */
 void sh1_lightning_tick(float dt, void *renderctx) {
+    /* W134-W2b: the render bridge passes dt=0 — the family runs on the
+     * WALK's stored game clock (sh1_lightning_set_dt); the module's own
+     * direct callers keep their explicit dt */
+    if (dt <= 0.0f) dt = (float)g_lnFrameDt;
     g_lnCtx = (Sh1LightningCtx *)renderctx;
     g_lnDt = (int32_t)(dt * 4096.0f + 0.5f);    /* g_DeltaTime (Q12 s) */
 
