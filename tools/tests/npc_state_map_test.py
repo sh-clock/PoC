@@ -64,7 +64,14 @@ def main():
             ("Lisa", 18, 31, "lisa.c"),
             ("BloodyLisa", 6, 2, "bloody_lisa.c"),
             ("Cybil", 5, 3, "cybil.c"),
-            ("Dahlia", 5, 2, "dahlia.c")):
+            ("Dahlia", 5, 2, "dahlia.c"),
+            # W135-A5: the Ending*/twin alias rows — the charaUpdateFuncs
+            # law (map7_s03/header.c:147-153: the twin charaIds ride the
+            # BASE controllers; chara_util.c:93-97/:112-117/:141-145 group
+            # them under the one anim-info table)
+            ("EndingCybil", 5, 3, "cybil.c"),
+            ("EndingDahlia", 5, 2, "dahlia.c"),
+            ("EndingKaufmann", 12, 45, "kaufmann.c")):
         r = rows.get((chara, ctrl))
         ok(r is not None and r["status"] == status and cite in r["cite"],
            "the anchor: %s SetState %d -> packed status %d (%s)"
@@ -72,13 +79,18 @@ def main():
            "" if r else "row missing")
     bad = []
     for r in j["rows"]:
-        m = re.match(r"src/maps/common/characters/(\w+)\.c", r["cite"])
-        if not m:
+        # W135-A5: the cite may name the controller file (the base rows)
+        # or the overlay's charaUpdateFuncs header (the Ending*/twin alias
+        # rows: "src/maps/map7_s03/header.c:147-153 (...) + <the base
+        # controller's own cite>").  EVERY .c path the cite names must
+        # exist under the decomp.
+        cits = re.findall(r"(src/[\w/]+\.c)", r["cite"])
+        if not cits:
             bad.append(r["cite"])
             continue
-        f = os.path.join(DECOMP, "src/maps/common/characters", m.group(1) + ".c")
-        if not os.path.isfile(f):
-            bad.append(f)
+        for c in cits:
+            if not os.path.isfile(os.path.join(DECOMP, c)):
+                bad.append(c)
     ok(not bad, "every row's cite points at a real controller file",
        "%d bad" % len(bad))
 
@@ -117,16 +129,22 @@ def main():
                           "status 45"),
                "POOL1: Kaufmann SetState 12 -> status 45 via the map")
             # the honest no-map: PARK stages MonsterCybil (an enemy
-            # controller — no map row) — the walk prints the no-map law
-            # and NEVER writes a wrong status
+            # controller — no map row) — the walk NEVER writes a wrong
+            # status for it (no "[anm-chara] MonsterCybil: driver
+            # SetState -> status" line in the WHOLE boot; the enemy
+            # controller's anims ride their own enemy state machine,
+            # never the driver's map). A no-map print is OPTIONAL here —
+            # the intro's driver rows never SetState MonsterCybil at all
+            # (the spawn is the LATER fnGroups' business, the event-
+            # dispatched family that never auto-follows).
             rc, plog = boot("ER03FD", "PARK", 40,
                             os.path.join(tmp, "park.wav"))
-            nomap = ("no k_npcStateMap row" in plog or
-                     "NO controller map row" in plog or
-                     "print-only" in plog)
-            ok(rc == 0 and nomap,
+            nowrite = ("[anm-chara] MonsterCybil: driver SetState"
+                       not in plog)
+            ok(rc == 0 and nowrite,
                "PARK carries the honest no-map surface (MonsterCybil's "
-               "enemy controller — never a wrong status)")
+               "enemy controller — never a wrong status)",
+               "writes seen" if not nowrite else "clean")
 
     print("== done: %d FAIL ==" % fails)
     sys.exit(1 if fails else 0)

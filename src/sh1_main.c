@@ -5389,8 +5389,24 @@ int main(int argc, char **argv) {
                 int dup = 0;
                 for (int k = 0; k < nStaged && !dup; k++)
                     if (!strcmp(staged[k], cn)) dup = 1;
-                if (dup) continue;
+                /* W135-A5: the STEM dedupe — a spawns2 charaId may be a
+                 * SHARED-ILM alias row (Incubator on MAR.ILM,
+                 * chara_file_infos.c:44; the roster staged the host
+                 * primary "MonsterIncubator" already, the ANM_DMS_NAMES
+                 * "MAR" row).  A name-only dup check double-staged the
+                 * SAME host GLB (two registry entries, two render
+                 * instances); the engine's model registry is PER-CHARAID
+                 * with the sharers resolving the ONE registered model
+                 * (draw.c:1124-1196 registeredCharaModels[]) — the stem
+                 * compare is the port's own of that one-model law. */
                 const char *cstem = sh1_anm_chara_glb_stem(cn);
+                if (!dup && cstem)
+                    for (int k = 0; k < nStaged && !dup; k++) {
+                        const char *sk =
+                            sh1_anm_chara_glb_stem(staged[k]);
+                        if (sk && !strcmp(sk, cstem)) dup = 1;
+                    }
+                if (dup) continue;
                 if (!cstem) {
                     printf("[cutscene] load-row chara %s: no staged stem "
                            "(the ANM_CHARA_STEMS map) — skipped\n", cn);
