@@ -739,7 +739,6 @@ def step_label(case_val):
     return case_val
 
 
-<<<<<<< HEAD
 # W135-A1: THE SKIP GATE — the pre-switch Pad_ButtonClickedBind(skip)
 # block, 31 driver functions (the A1 census, PoC/docs/cutscene_map/
 # A1_driver_states.md §2.4 "Skip gates"; CUTSCENE_LOADER_DESIGN.md's
@@ -908,7 +907,7 @@ def sweep_skip_gates(body, fn_enums, fn):
         })
         i = k + 1
     return rows
-=======
+
 # ------------------------------------------------- W135-A2 camera rows --
 def _cam_set_row(kind, step, args, vec_locals, cite, fn, guard):
     """one Event_CameraPositionSet/LookAtSet row — the wrapper law
@@ -1183,7 +1182,6 @@ def camera_census(decomp, corpus_fns):
                     "replays); the sites with no dms are the non-DMS "
                     "room-event scripted cutscenes — the honest tail."),
            "sites": sites, "totals": totals, "warpClasses": warps}
->>>>>>> w135-a2-cameras
 
 
 # ------------------------------------------------------ the extraction --
@@ -1442,7 +1440,6 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
     body = join_multiline_calls(body)
     local = dict(enums)
     local.update(parse_enums(text))      # the fn-local typedefs too
-<<<<<<< HEAD
     # W135-A1: the FN-SCOPED typedefs take the FINAL precedence — the
     # file-wide parse above collects EVERY fn's local enums, so a
     # same-name token (EventState_Skip) resolves to the LAST fn's value
@@ -1454,13 +1451,12 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
     body_enums = parse_enums("\n".join(l for _, l in body))
     if body_enums:
         local.update(body_enums)
-=======
+
     # W135-A2: the fn-local VECTOR3 component assignments (the &local
     # Event_Camera*Set form resolves through them) + the fn-local
     # `#define NAME Q12_VECTOR3(...)` macros (UFO4's UNK_POS)
     vec_locals = collect_vec_locals(body)
     vec_macros = collect_macro_vec3(text)
->>>>>>> w135-a2-cameras
     rows = []
     resets = {}          # audioIdx var -> the `= 0` reset cite
     # W135-A1: THE SKIP GATE pass — the pre-switch Pad_ButtonClickedBind
@@ -3303,14 +3299,11 @@ def main():
           "%d timerSets, %d fnGroups, %d gaps; W134-A7: %d spawns2, "
           "%d dmsLoads, %d machineSets, %d flagWrites, %d fxFlags, "
           "%d dmsIndexWrites, %d NPC SetState rows, %d chain "
-<<<<<<< HEAD
-          "overlay(s); W135-A1: %d skip gates in %d drivers -> %s"
-=======
-          "overlay(s); W135-A2: %d camSets, %d boneCams, %d camShifts, "
+          "overlay(s); W135-A1: %d skip gates in %d drivers; W135-A2: "
+          "%d camSets, %d boneCams, %d camShifts, "
           "%d lookAtPointAlts in the drivers; the census: %d posSet / "
           "%d lookSet / %d targetSet / %d watchSet / %d boneCam / "
           "%d lookAtPointAlt sites in src/maps/ -> %s"
->>>>>>> w135-a2-cameras
           % (len(sem), doc["counts"]["driverFns"], tot("msgs"),
              sum(c["audioArrays"] for c in census),
              tot("audioCmdsUnique"), tot("sfxCalls"), tot("charaStates"),
@@ -3323,16 +3316,12 @@ def main():
              tot("fxFlags"), tot("dmsIndexWrites"),
              doc["counts"]["npcSetStateRows"],
              len(doc["counts"]["chainOverlays"]),
-<<<<<<< HEAD
              doc["counts"]["skipGates"], doc["counts"]["skipGateFns"],
-             args.out))
-=======
              tot("camSets"), tot("boneCams"), tot("camShifts"),
              tot("lookAtPointAlts"),
              cam_tot["posSet"], cam_tot["lookSet"], cam_tot["targetSet"],
              cam_tot["watchSet"], cam_tot["boneCam"],
              cam_tot["lookAtPointAlt"], args.out))
->>>>>>> w135-a2-cameras
     return 0 if not errors else 1
 
 

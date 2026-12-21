@@ -253,6 +253,19 @@ def fresh_sweep(decomp, cut_table):
                     continue
                 text = open(p).read()
                 enums = parse_enums(text)
+                # W135: the FN-LOCAL typedefs take FINAL precedence over
+                # the file-wide parse (gen_driver_semantics.py's own A1
+                # union law) — a same-name token (EventState_Skip) is
+                # PER-FN in the decomp (AQRM fn1=10/fn2=30, AQSH1=43,
+                # PARK=3; the file-wide last-wins resolution read the LAST
+                # fn's value into every fn and FAILED the wrong side).
+                fn_body = find_function(text, fn)
+                if fn_body:
+                    fn_enums = parse_enums(
+                        "\n".join(l for _, l in fn_body))
+                    if fn_enums:
+                        enums = dict(enums)
+                        enums.update(fn_enums)
                 for lineno, line, case in sweep_sites(text, fn, enums) or []:
                     ms = STEP_SET_RE.search(line)
                     if ms and ms.group(1) in ("0", "false") and \

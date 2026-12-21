@@ -765,6 +765,14 @@ typedef struct Sh1DmsDriver Sh1DmsDriver;
  * 2, PARK 4 fns on one DMS) each carry their OWN switch graph; the
  * twin overlays collapse to one group at the extractor. */
 #define SH1_DMS_SEM_FNS    8
+
+/* W135-F1: the hostile fnGroup guard — a generated row's fnGroup must
+ * index semMaxStep[] only inside [0, SH1_DMS_SEM_FNS); a field-shifted
+ * or corrupt row skips the bound write (the reject-not-crash law — the
+ * W135 postmortem: a k_semCJumps row emitted in the wrong field order
+ * read target as fnGroup and mx[19] walked straight through semJumpsN,
+ * arming 15 phantom rows that pinned the walk at step 0) */
+#define FGOK(fg) ((fg) >= 0 && (fg) < SH1_DMS_SEM_FNS)
 /* W127/F5: THE NPC SLOT TABLE — g_SysWork.npcs[n] (chara.h:39), filled
  * by Chara_Spawn's first-free-slot walk (spawn.c:79-101). */
 #define SH1_DMS_SEM_SLOTS  8
@@ -1853,56 +1861,56 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 {
                     int *mx = p->semMaxStep;
                     for (int i = 0; i < p->semMsgsN; i++)
-                        if (mx[p->semMsgs[i].fnGroup] < p->semMsgs[i].step)
+                        if (FGOK(p->semMsgs[i].fnGroup) && mx[p->semMsgs[i].fnGroup] < p->semMsgs[i].step)
                             mx[p->semMsgs[i].fnGroup] = p->semMsgs[i].step;
                     for (int i = 0; i < p->semStatesN; i++)
-                        if (mx[p->semStates[i].fnGroup] < p->semStates[i].step)
+                        if (FGOK(p->semStates[i].fnGroup) && mx[p->semStates[i].fnGroup] < p->semStates[i].step)
                             mx[p->semStates[i].fnGroup] = p->semStates[i].step;
                     for (int i = 0; i < p->semSpawnsN; i++)
-                        if (mx[p->semSpawns[i].fnGroup] < p->semSpawns[i].step)
+                        if (FGOK(p->semSpawns[i].fnGroup) && mx[p->semSpawns[i].fnGroup] < p->semSpawns[i].step)
                             mx[p->semSpawns[i].fnGroup] = p->semSpawns[i].step;
                     for (int i = 0; i < p->semWaitsN; i++)
-                        if (mx[p->semWaits[i].fnGroup] < p->semWaits[i].step)
+                        if (FGOK(p->semWaits[i].fnGroup) && mx[p->semWaits[i].fnGroup] < p->semWaits[i].step)
                             mx[p->semWaits[i].fnGroup] = p->semWaits[i].step;
                     for (int i = 0; i < p->semSfxN; i++)
-                        if (mx[p->semSfx[i].fnGroup] < p->semSfx[i].step)
+                        if (FGOK(p->semSfx[i].fnGroup) && mx[p->semSfx[i].fnGroup] < p->semSfx[i].step)
                             mx[p->semSfx[i].fnGroup] = p->semSfx[i].step;
                     for (int i = 0; i < p->semTimersN; i++)
-                        if (mx[p->semTimers[i].fnGroup] < p->semTimers[i].step)
+                        if (FGOK(p->semTimers[i].fnGroup) && mx[p->semTimers[i].fnGroup] < p->semTimers[i].step)
                             mx[p->semTimers[i].fnGroup] = p->semTimers[i].step;
                     for (int i = 0; i < p->semFadesN; i++)
-                        if (mx[p->semFades[i].fnGroup] < p->semFades[i].step)
+                        if (FGOK(p->semFades[i].fnGroup) && mx[p->semFades[i].fnGroup] < p->semFades[i].step)
                             mx[p->semFades[i].fnGroup] = p->semFades[i].step;
                     for (int i = 0; i < p->semStepIncN; i++)
-                        if (mx[p->semStepInc[i].fnGroup] <
+                        if (FGOK(p->semStepInc[i].fnGroup) && mx[p->semStepInc[i].fnGroup] <
                             p->semStepInc[i].step)
                             mx[p->semStepInc[i].fnGroup] =
                                 p->semStepInc[i].step;
                     for (int i = 0; i < p->semJumpsN; i++) {
-                        if (mx[p->semJumps[i].fnGroup] < p->semJumps[i].step)
+                        if (FGOK(p->semJumps[i].fnGroup) && mx[p->semJumps[i].fnGroup] < p->semJumps[i].step)
                             mx[p->semJumps[i].fnGroup] = p->semJumps[i].step;
-                        if (mx[p->semJumps[i].fnGroup] <
+                        if (FGOK(p->semJumps[i].fnGroup) && mx[p->semJumps[i].fnGroup] <
                             p->semJumps[i].target)
                             mx[p->semJumps[i].fnGroup] =
                                 p->semJumps[i].target;
                     }
                     for (int i = 0; i < p->semAGatesN; i++)
-                        if (mx[p->semAGates[i].fnGroup] <
+                        if (FGOK(p->semAGates[i].fnGroup) && mx[p->semAGates[i].fnGroup] <
                             p->semAGates[i].step)
                             mx[p->semAGates[i].fnGroup] =
                                 p->semAGates[i].step;
                     for (int i = 0; i < p->semAwaitsN; i++)
-                        if (mx[p->semAwaits[i].fnGroup] <
+                        if (FGOK(p->semAwaits[i].fnGroup) && mx[p->semAwaits[i].fnGroup] <
                             p->semAwaits[i].step)
                             mx[p->semAwaits[i].fnGroup] =
                                 p->semAwaits[i].step;
                     for (int i = 0; i < p->semTimerSetsN; i++)
-                        if (mx[p->semTimerSets[i].fnGroup] <
+                        if (FGOK(p->semTimerSets[i].fnGroup) && mx[p->semTimerSets[i].fnGroup] <
                             p->semTimerSets[i].step)
                             mx[p->semTimerSets[i].fnGroup] =
                                 p->semTimerSets[i].step;
                     for (int i = 0; i < p->semStepResetN; i++)
-                        if (mx[p->semStepReset[i].fnGroup] <
+                        if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] <
                             p->semStepReset[i].step)
                             mx[p->semStepReset[i].fnGroup] =
                                 p->semStepReset[i].step;
@@ -2326,52 +2334,52 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
     {
         int *mx = p->semMaxStep;
         for (int i = 0; i < p->semMsgsN; i++)
-            if (mx[p->semMsgs[i].fnGroup] < p->semMsgs[i].step)
+            if (FGOK(p->semMsgs[i].fnGroup) && mx[p->semMsgs[i].fnGroup] < p->semMsgs[i].step)
                 mx[p->semMsgs[i].fnGroup] = p->semMsgs[i].step;
         for (int i = 0; i < p->semStatesN; i++)
-            if (mx[p->semStates[i].fnGroup] < p->semStates[i].step)
+            if (FGOK(p->semStates[i].fnGroup) && mx[p->semStates[i].fnGroup] < p->semStates[i].step)
                 mx[p->semStates[i].fnGroup] = p->semStates[i].step;
         for (int i = 0; i < p->semSpawnsN; i++)
-            if (mx[p->semSpawns[i].fnGroup] < p->semSpawns[i].step)
+            if (FGOK(p->semSpawns[i].fnGroup) && mx[p->semSpawns[i].fnGroup] < p->semSpawns[i].step)
                 mx[p->semSpawns[i].fnGroup] = p->semSpawns[i].step;
         for (int i = 0; i < p->semWaitsN; i++)
-            if (mx[p->semWaits[i].fnGroup] < p->semWaits[i].step)
+            if (FGOK(p->semWaits[i].fnGroup) && mx[p->semWaits[i].fnGroup] < p->semWaits[i].step)
                 mx[p->semWaits[i].fnGroup] = p->semWaits[i].step;
         for (int i = 0; i < p->semSfxN; i++)
-            if (mx[p->semSfx[i].fnGroup] < p->semSfx[i].step)
+            if (FGOK(p->semSfx[i].fnGroup) && mx[p->semSfx[i].fnGroup] < p->semSfx[i].step)
                 mx[p->semSfx[i].fnGroup] = p->semSfx[i].step;
         for (int i = 0; i < p->semTimersN; i++)
-            if (mx[p->semTimers[i].fnGroup] < p->semTimers[i].step)
+            if (FGOK(p->semTimers[i].fnGroup) && mx[p->semTimers[i].fnGroup] < p->semTimers[i].step)
                 mx[p->semTimers[i].fnGroup] = p->semTimers[i].step;
         for (int i = 0; i < p->semFadesN; i++)
-            if (mx[p->semFades[i].fnGroup] < p->semFades[i].step)
+            if (FGOK(p->semFades[i].fnGroup) && mx[p->semFades[i].fnGroup] < p->semFades[i].step)
                 mx[p->semFades[i].fnGroup] = p->semFades[i].step;
         for (int i = 0; i < p->semStepIncN; i++)
-            if (mx[p->semStepInc[i].fnGroup] < p->semStepInc[i].step)
+            if (FGOK(p->semStepInc[i].fnGroup) && mx[p->semStepInc[i].fnGroup] < p->semStepInc[i].step)
                 mx[p->semStepInc[i].fnGroup] = p->semStepInc[i].step;
         for (int i = 0; i < p->semJumpsN; i++) {
-            if (mx[p->semJumps[i].fnGroup] < p->semJumps[i].step)
+            if (FGOK(p->semJumps[i].fnGroup) && mx[p->semJumps[i].fnGroup] < p->semJumps[i].step)
                 mx[p->semJumps[i].fnGroup] = p->semJumps[i].step;
-            if (mx[p->semJumps[i].fnGroup] < p->semJumps[i].target)
+            if (FGOK(p->semJumps[i].fnGroup) && mx[p->semJumps[i].fnGroup] < p->semJumps[i].target)
                 mx[p->semJumps[i].fnGroup] = p->semJumps[i].target;
         }
         /* W135-A1: the skip-gate targets extend the bound the same way
          * (the gate's target is the engine's own case number — the
          * walk must dispatch it, never terminal-check past it) */
         for (int i = 0; i < p->semSkipGatesN; i++)
-            if (p->semSkipGates[i].target > mx[p->semSkipGates[i].fnGroup])
+            if (FGOK(p->semSkipGates[i].fnGroup) && p->semSkipGates[i].target > mx[p->semSkipGates[i].fnGroup])
                 mx[p->semSkipGates[i].fnGroup] = p->semSkipGates[i].target;
         for (int i = 0; i < p->semAGatesN; i++)
-            if (mx[p->semAGates[i].fnGroup] < p->semAGates[i].step)
+            if (FGOK(p->semAGates[i].fnGroup) && mx[p->semAGates[i].fnGroup] < p->semAGates[i].step)
                 mx[p->semAGates[i].fnGroup] = p->semAGates[i].step;
         for (int i = 0; i < p->semAwaitsN; i++)
-            if (mx[p->semAwaits[i].fnGroup] < p->semAwaits[i].step)
+            if (FGOK(p->semAwaits[i].fnGroup) && mx[p->semAwaits[i].fnGroup] < p->semAwaits[i].step)
                 mx[p->semAwaits[i].fnGroup] = p->semAwaits[i].step;
         for (int i = 0; i < p->semTimerSetsN; i++)
-            if (mx[p->semTimerSets[i].fnGroup] < p->semTimerSets[i].step)
+            if (FGOK(p->semTimerSets[i].fnGroup) && mx[p->semTimerSets[i].fnGroup] < p->semTimerSets[i].step)
                 mx[p->semTimerSets[i].fnGroup] = p->semTimerSets[i].step;
         for (int i = 0; i < p->semStepResetN; i++)
-            if (mx[p->semStepReset[i].fnGroup] < p->semStepReset[i].step)
+            if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] < p->semStepReset[i].step)
                 mx[p->semStepReset[i].fnGroup] = p->semStepReset[i].step;
         if (p->semStepResetN == 0) {
             for (int g = 0; g + 1 < SH1_DMS_SEM_FNS; g++)
@@ -4157,8 +4165,9 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semJumps[i].step != step) continue;
             if (getenv("FOGPOC_CUTTRACE"))
                 fprintf(stderr, "[cuttrace] step %d: StateStepSet -> %d "
-                        "(the JUMP law — the linear walk is WRONG here)\n",
-                        step, p->semJumps[i].target);
+                        "(the JUMP law — row %d/%d fg=%d)\n",
+                        step, p->semJumps[i].target, i, p->semJumpsN,
+                        p->semJumps[i].fnGroup);
             p->semStep = p->semJumps[i].target;
             p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
             return;   /* the engine's tick ends at the case's own break */

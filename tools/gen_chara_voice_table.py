@@ -449,27 +449,70 @@ SITES.append(dict(
 
 SITES.append(dict(
     file="src/maps/map7_s03/map7_s03_3.c", line=5795,
-    sfxId=4807, sfxEnum=None, speaker="Chara_EndingCybil",
+    sfxId=4775, sfxEnum=None, speaker="Chara_EndingCybil",
     basis=("func_800E3F30 (the LAST12 prelude) case 12: "
            "Event_DisplayMapMsgWithAudio(22, &g_Cutscene_MapMsgAudioIdx, "
            "&D_800ED768) at map7_s03_3.c:5795 — the msg-22 page ('What in "
-           "the devil's name...!', MAP_MESSAGES[22]); ATTRIBUTION "
-           "CONFIDENCE: inferred — the case-11 flash func_800D6804(&NPC_"
-           "CHARA(1) Dahlia -> &NPC_CHARA(0) Cybil) at :5792 precedes the "
-           "line and NPC0 EndingCybil's SetState 23 at :5801 follows it "
-           "(the struck-actor reading); the audio's f0 profile (p25 234 Hz) "
-           "matches the 4796 Cybil class (p25 218 Hz), not the Dahlia "
-           "monologue class (p25 142-183 Hz); the alternative reading is "
-           "Dahlia's retort to the gun — the ambiguity is carried on the "
-           "row"),
+           "the devil's name...!', MAP_MESSAGES[22]); the array's own "
+           "cursor law (events_util.c:564-580: each page-FINISH fires "
+           "audioCmds[*audioIdx++] — the caller's static idx shared across "
+           "all four displays, reset ONCE at case 0 :5723) puts D_800ED768"
+           "[7] = 4775 on this page (entries 0..5 = the msg-15 run, [6] = "
+           "msg-21's 4796, [7] = msg-22's, [8] = msg-23's 4807); "
+           "ATTRIBUTION CONFIDENCE: inferred — the case-11 flash "
+           "func_800D6804(&NPC_CHARA(1) Dahlia -> &NPC_CHARA(0) Cybil) at "
+           ":5792 precedes the line and NPC0 EndingCybil's SetState 23 at "
+           ":5801 follows it (the struck-actor reading: the flash strikes "
+           "Cybil and the struck actor's cry rides the struck anim); the "
+           "alternative reading is Dahlia's retort to the gun — the "
+           "ambiguity is carried on the row (the W135-B4 fix: this row "
+           "was missing entirely — the enum has no Sfx_XaAudio679 name, "
+           "the generator's enum-name dependency skipped it while the "
+           "engine's own gSDXATable[679] = {8,0,0,0,8435,3,183,20} is a "
+           "live XA line)"),
     dms="LAST12.DMS",
     cite="src/maps/map7_s03/map7_s03_3.c:5795 (func_800E3F30, case 12)",
     tailCites=[
-        "MAP7_S03.BIN D_800ED768[7] = 4807 (the array extraction law: "
-        "VA 0x800ED768 - 0x800C9578; the msg-22 page's own cmd)",
+        "MAP7_S03.BIN D_800ED768[7] = 4775 (the array extraction law: "
+        "VA 0x800ED768 - 0x800C9578; the msg-22 page's own cmd — the "
+        "msg-15 page run consumed entries 0..5, [6] is the msg-21 cmd)",
         _EVENTS_UTIL_LAW,
         "MAP7_S03.BIN MAP_MESSAGES[22]: \"~J0(2.6)\tWhat_in_the_"
         "devil's_name...! ~E \"",
+        "gSDXATable[679] @ sd_dat.c:763: { 8, 0, 0, 0, 8435, 3, 183, 20 } "
+        "— the sector-8435/chan-3/file-20 line on XA 40_10384, 183 "
+        "ticks (3.05 s; the ~J0(2.6) page timer), contiguous after "
+        "HERO's row 678 (sector 8428..8435)",
+    ]))
+
+SITES.append(dict(
+    file="src/maps/map7_s03/map7_s03_3.c", line=5812,
+    sfxId=4807, sfxEnum=None, speaker="Chara_EndingCybil",
+    basis=("func_800E3F30 (the LAST12 prelude) case 15: "
+           "Event_DisplayMapMsgWithAudio(23, &g_Cutscene_MapMsgAudioIdx, "
+           "&D_800ED768) at map7_s03_3.c:5812 — the msg-23 page (the "
+           "~E-terminated empty page '~J0(1.1)\t~E ', MAP_MESSAGES[23]; "
+           "the array's cursor law puts D_800ED768[8] = 4807 on this "
+           "page — the prior W131 row carried the msg-22 attribution by "
+           "an index slip, corrected W135-B4); ATTRIBUTION CONFIDENCE: "
+           "inferred — the struck-actor reading (NPC0 EndingCybil struck "
+           "at case 11, SetState 23 at case 13, SetState 24 at this "
+           "case 15) — the empty page's 97-tick (1.6 s) line is the "
+           "struck Cybil's non-verbal breath/grunt over the fall anim; "
+           "the audio's f0 profile (p25 234 Hz) matches the 4796 Cybil "
+           "class (p25 218 Hz), not the Dahlia monologue class (p25 "
+           "142-183 Hz); the ambiguity is carried on the row"),
+    dms="LAST12.DMS",
+    cite="src/maps/map7_s03/map7_s03_3.c:5812 (func_800E3F30, case 15)",
+    tailCites=[
+        "MAP7_S03.BIN D_800ED768[8] = 4807 (the array extraction law: "
+        "VA 0x800ED768 - 0x800C9578; the msg-23 page's own cmd — entries "
+        "0..5 = the msg-15 run, [6] = msg-21's 4796, [7] = msg-22's "
+        "4775)",
+        _EVENTS_UTIL_LAW,
+        "MAP7_S03.BIN MAP_MESSAGES[23]: '~J0(1.1)\t~E '",
+        "gSDXATable[711] @ sd_dat.c:795: { 8, 0, 0, 0, 9906, 2, 97, 24 } — "
+        "the sector-9906/chan-2/file-24 line on XA 40_10384, 97 ticks",
     ]))
 
 for _sid, _mi, _txt in ((4814, 98, "Harry."), (4815, 99, "Go.")):

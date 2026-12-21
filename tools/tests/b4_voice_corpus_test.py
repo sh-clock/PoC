@@ -74,19 +74,40 @@ def main():
        % (len(demand), len(ids), len(missing),
           (" (%s...)" % missing[:6]) if missing else ""))
 
-    # B. the enum/stem consistency (the ilm2gltf filter law)
+    # B. the enum/stem consistency (the ilm2gltf filter law) — W135-B4:
+    # the STEM is the shared ILM model, not the chara enum: the engine's
+    # own chara_file_infos.c maps BOTH Chara_Dahlia and Chara_EndingDahlia
+    # to FILE_CHARA_DARIA_ILM (the one-stem/two-enum class — the DARIA
+    # block legitimately carries the HSPTL2 Chara_Dahlia lines). The
+    # check: every row's speakerEnum must resolve to the SAME ILM stem as
+    # the block's key (grounded in the decomp table, not enum identity).
+    stem_of_enum = {}
+    DECOMP = os.environ.get(
+        "SH1_DECOMP",
+        os.path.join(os.path.dirname(REPO), "silent-hill-decomp"))
+    cfi = os.path.join(DECOMP, "src/bodyprog/sys/chara_file_infos.c")
+    if os.path.isfile(cfi):
+        import re as _re
+        for _m in _re.finditer(
+                r"/\* (\w+) \*/\s*\{\s*\w+,(\s*\w+),"
+                r"\s*FILE_CHARA_(\w+)_ILM", open(cfi).read()):
+            stem_of_enum["Chara_%s" % _m.group(1)] = _m.group(3)
     bad = []
     for stem, c in vt["charas"].items():
         enum = c.get("enum")
         if not enum:
             bad.append((stem, "no enum field"))
             continue
+        want_stem = stem_of_enum.get(enum, stem)
         for l in c.get("lines", []):
-            if l.get("source") == "b4-corpus" and \
-               l.get("speakerEnum") != enum:
-                bad.append((stem, "row %d speakerEnum %s != enum %s"
-                            % (l["sfxId"], l.get("speakerEnum"), enum)))
-                break
+            if l.get("source") == "b4-corpus":
+                got = stem_of_enum.get(l.get("speakerEnum"), stem)
+                if got != want_stem:
+                    bad.append((stem, "row %d speakerEnum %s -> stem %s "
+                                "!= %s" % (l["sfxId"],
+                                            l.get("speakerEnum"),
+                                            got, want_stem)))
+                    break
     ok(not bad, "B. the stem/enum consistency (%d bad)" % len(bad))
 
     # C. the C-decode parity — needs a GLB with raw-xa rows + cc

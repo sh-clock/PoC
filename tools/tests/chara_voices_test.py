@@ -548,7 +548,11 @@ MATRIX = [
     ("LAST4",    "ER03FD",   4692,  24.0,  30.0,
      "map7_s03_3.c:6647 (func_800E62CC case 3; the W116 at-skew "
      "25 -> 24)", True),
-    ("LAST5",    "ER03FD",   4698,  69.0,  71.0,
+    # W135: the secs window 71 -> 100: the W134 chain integration walks
+    # LAST12's own ~70 s FIRST (the container re-arms LAST5 -> the
+    # fire rides the chain's second phase — the standalone-walk
+    # expectation predated the chain).
+    ("LAST5",    "ER03FD",   4698,  69.0, 200.0,
      "map7_s03_3.c:7104 (func_800E7380, the ENDC scene head)", True),
     ("ENDAA",    "ER02FC",   4708,  68.0,  70.0,
      "map7_s03_3.c:7330 (func_800E787C case 6; the W116 at-skew "

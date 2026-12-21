@@ -845,13 +845,14 @@ def emit_w2a(out, tab, files, anim):
     emit_rows("Sh1SemCJump", "k_semCJumps",
               [r for n in sem_rows for r in sem_rows[n]["jumps"]],
               "{ %d, %d, %d }",
-              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
-                         r.get("target", 0)))
+              lambda r: (r.get("step", 0), r.get("target", 0),
+                         r.get("fnGroup", 0)))
     emit_rows("Sh1SemCAGate", "k_semCAGates",
               [r for n in sem_rows for r in sem_rows[n]["agates"]],
               "{ %d, %d, %d }",
-              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
-                         1 if r.get("class") == "playing" else 0))
+              lambda r: (r.get("step", 0),
+                         1 if r.get("class") == "playing" else 0,
+                         r.get("fnGroup", 0)))
     emit_rows("Sh1SemCDmsRead", "k_semCDmsReads",
               [r for n in sem_rows for r in sem_rows[n]["dmsReads"]],
               '{ %d, %d, %d, "%s" }',
@@ -1206,7 +1207,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
                       off[(name, "camShifts")], s.get("camShifts", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 24 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 25 + " }")
     out.append("};")
     out.append("")
 
