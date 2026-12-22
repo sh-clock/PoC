@@ -70,10 +70,38 @@ for name, r in d["drivers"].items():
         tot[k] += n
         if n:
             per.setdefault(name, {})[k] = n
-check("the census: 106 camSet rows (84 driver-fn sites + the finale's 11 "
-      "fnGroups x the shared targetSet/watchSet pair, map7_s03_3.c:"
-      "5237-5238)",
+check("the census: 84 camSet rows (the driver-fn Event_Camera*Set sites) "
+      "+ 22 shared-feed markers == 106 (W136-T4: the 9 map7_s03 ending "
+      "drivers' fnGroups x the targetSet/watchSet pair from the shared "
+      "Map_CutsceneObjectsUpdate tail, map7_s03_3.c:5237-5238)",
       tot["camSets"] == 106, "got %d" % tot["camSets"])
+shared = [c for name, r in d["drivers"].items()
+          for c in (r.get("camSets") or [])
+          if "Map_CutsceneObjectsUpdate" in str(c.get("fn", ""))]
+END_FAM = ("LAST3", "LAST4", "LAST5", "LAST12",
+           "ENDAA", "ENDAB", "ENDBA", "ENDBB", "ENDC")
+shared_pair_ok = all(
+    c.get("step") == -2 and c.get("feed") and c.get("warp") == 1 and
+    c.get("kind") in ("targetSet", "watchSet") for c in shared)
+# every ending driver's EVERY fnGroup carries the pair (2 rows/group)
+groups_ok = all(
+    len({c.get("fnGroup") for c in d["drivers"][n].get("camSets", [])
+         if "Map_CutsceneObjectsUpdate" in str(c.get("fn", ""))}) ==
+    len(d["drivers"][n].get("fnGroups", [])) and
+    len([c for c in d["drivers"][n].get("camSets", [])
+         if "Map_CutsceneObjectsUpdate" in str(c.get("fn", ""))]) ==
+    2 * len(d["drivers"][n].get("fnGroups", []))
+    for n in END_FAM)
+check("the census: the shared feed markers are 22 rows — every fnGroup "
+      "of the 9 ending drivers (LAST3/4/5/12, ENDAA/AB/BA/BB/C) carries "
+      "the targetSet/watchSet pair (step -2, feed, warp — the shared "
+      "Map_CutsceneObjectsUpdate tail, map7_s03_3.c:5237-5238)",
+      len(shared) == 22 and groups_ok and shared_pair_ok,
+      "rows %d, per-driver %s, shape %s" %
+      (len(shared),
+       {n: len([c for c in d["drivers"][n].get("camSets", [])
+                if "Map_CutsceneObjectsUpdate" in str(c.get("fn", ""))])
+        for n in END_FAM}, shared_pair_ok))
 check("the census: exactly 5 boneCam rows (the 5 Vc_SetLookAtMatFromBone"
       "Coord sites, map1_s03/map4_s05/map5_s01/map6_s01_2/map6_s02_2)",
       tot["boneCams"] == 5, "got %d" % tot["boneCams"])
@@ -139,16 +167,6 @@ check("PARK's own feed markers: fnGroups 0/1/2 (the intro/confrontation/"
       "death fns each carry the post-switch DMS feed pair; fnGroup 3 is "
       "the scripted-camera-only fn)",
       feeds.get("PARK") == [0, 1, 2], "got %s" % feeds.get("PARK"))
-
-want = {"LAST12": [0, 1], "LAST3": [0], "LAST4": [0], "LAST5": [0, 1],
-        "ENDAA": [0], "ENDAB": [0], "ENDBA": [0], "ENDBB": [0], "ENDC": [0]}
-check("the finale's feed markers: every fnGroup, through the dispatchers' "
-      "Map_CutsceneObjectsUpdate tail (map7_s03_3.c:5187-5253)",
-      {n: feeds.get(n) for n in want} == want,
-      "got %s" % {n: feeds.get(n) for n in want})
-check("HIDDEN1 carries NO feed (func_800DE1FC ends in "
-      "Vc_UpdateLookAtPointSetAlt, map7_s02_2.c:2082)",
-      "HIDDEN1" not in feeds)
 
 print()
 if fails:

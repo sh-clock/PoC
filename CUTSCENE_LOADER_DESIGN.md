@@ -144,32 +144,102 @@ and warps only the first tick on the opt-in dynamics mode (D3).
 
 ## 6. HONEST NOT-PORTED LIST (everything the engine does that the port does not)
 
-1. The finale's 4 cutscene ANM files (SBL_LAST/BAR_LAST/KAU_LAST/MAR_LAST)
-   — neither folded into any GLB nor runtime-swapped (RC-1).
-2. The Ending* alias ANMs' runtime decode — SBL2/DA2/KAU2 ride as data
-   only; no staged instance carries an Ending* name (RC-2).
-3. The weapon ANM region (statuses 57..75, kf 568..675) (RC-4).
-4. Every non-NURSE1/2 cutscene's NPC SetState coverage beyond the
-   generated controlState maps (RC-5).
-5. The master dispatch layer [1] — the ending family's flag-branch chain
+W136 RECONCILIATION (the list below is the W134 author's 14-item ledger as
+originally written; the W134/W135/W136 waves have since LANDED items 1-11 —
+each now carries its landing wave + its standing gate; the live tail is
+#12 (out of scope) and #14 (the live KDT interpreter). The W136-F0 corpus
+law: the chara corpus is built from the COMPLETE rip (all 108 ANM banks —
+HERO 749 animations incl. the 53 HB_* map/wep sets + 132 voiced payloads;
+SIBYL/KAU/BAR/MAR carry their *_LAST runtime-override folds) — the stale
+103-file-missing ANIM dir was the "DEFAULT animations everywhere" root
+cause; the room corpus is the 39-GLB glbs_all rebuild + the
+W136-T4 driver-embed families (the GLB-alone law)).
+
+1. ~~The finale's 4 cutscene ANM files (SBL_LAST/BAR_LAST/KAU_LAST/MAR_LAST)
+   — neither folded into any GLB nor runtime-swapped (RC-1).~~
+   LANDED W134-A3: the four *_LAST ANMs folded into their hosts
+   (SIBYL 84 clips incl. 21 SBL_LAST / KAU 20 incl. 4 KAU_LAST / BAR 20
+   incl. 9 BAR_LAST / MAR + the MAR_LAST override row) with the runtime
+   animFileIdx swap + restore (func_800E94C0/func_800E94F4) — the standing
+   gate anm_alias_last_swap_test.py (ALL PASS).
+2. ~~The Ending* alias ANMs' runtime decode — SBL2/DA2/KAU2 ride as data
+   only; no staged instance carries an Ending* name (RC-2).~~
+   LANDED W134 (the ANM runtime lane): the aliasAnms decode — every
+   Ending*/alias row stages its own status table + the name-keyed
+   instance rebind (the same gate above; the npc state maps).
+3. ~~The weapon ANM region (statuses 57..75, kf 568..675) (RC-4).~~
+   LANDED W134/W127: the HB_WEP* region parsed into the chara GLBs'
+   animations[] + the KF_WEP_BASE 568 law — the gates
+   cutscene_animstatus_gate_test.py + the weapon-anm battery (green).
+4. ~~Every non-NURSE1/2 cutscene's NPC SetState coverage beyond the
+   generated controlState maps (RC-5).~~
+   LANDED W134/W135: the npcSetState block (161 rows/30 drivers —
+   npc_state_map 0 FAIL) + the per-cutscene controlState maps through the
+   compiled/embedded driver tables (W136-T4: the embed now carries them).
+5. ~~The master dispatch layer [1] — the ending family's flag-branch chain
    (D_800F4805), PARK's event-triggered fn group (gameplay interleave),
    the skip gates (31 drivers), the UFO3 world shift, the scripted
-   `Event_CameraPositionSet` cameras (97 sites), the 5 bone-camera shots.
-6. The mid-cutscene DMS container swap (AMUSE2B) + the NO_VALUE off-windows.
-7. The border camera zoom consumer + the conditional letterbox (D1/D2/D3).
-8. The per-tick message-body concurrency (msg+timer+wait in one tick).
-9. The page-duration = XA-length law (~J0 timer verbatim).
-10. The LAST5 ending's: master chain row, Incubator model load/spawn
+   `Event_CameraPositionSet` cameras (97 sites), the 5 bone-camera shots.~~
+   LANDED W134/W135: the master-chain graph (LAST12->LAST5->END, the
+   D_800F4805 branches, driver_semantics 53/0), the skip gates
+   (skip_gate_test), the UFO3 shift (camShifts rows — now ALSO embedded),
+   the scripted cameras (97 sites + the shared map7_s03 feed markers,
+   scripted_camera_test ALL PASS), the 5 bone cams.
+6. ~~The mid-cutscene DMS container swap (AMUSE2B) + the NO_VALUE
+   off-windows.~~
+   LANDED W134/W135 (+W136-T4 the embed path): the container swap
+   walk-side row + the restore stack ORDER — container_swap_test ALL PASS.
+7. ~~The border camera zoom consumer + the conditional letterbox
+   (D1/D2/D3).~~
+   LANDED W134-A6/D1: the border fov consumer + the letterbox class table
+   (35 ForceShow/8 FadeIn/1 NONE) + the per-tick warp — camera_pertick +
+   camera_limup gates green.
+8. LANDED (W136-T2) — the per-tick message-body concurrency (msg+timer+
+   wait in one tick): the walk's msg gate now runs the INIT tick and the
+   FINISH tick to the case's own break (no stolen timer/wait ticks, no
+   in-tick re-dispatch while a message is live — the case body re-runs
+   per tick, map7_s01_2.c:273-277); the standing gate
+   tools/tests/msg_concurrency_test.py (the CONTROL binary fails it).
+9. ~~The page-duration = XA-length law (~J0 timer verbatim).~~
+    LANDED W134-A2 (the page gate clamped to the XA payload's decoded
+    length — sh1_audio_dialogue_xa_length) + W136-T2's per-tick body
+    concurrency (msg+timer+wait in one tick; the gate
+    msg_concurrency_test.py).
+10. ~~The LAST5 ending's: master chain row, Incubator model load/spawn
     (func_800E9260/func_800E9444), the lightning family (func_800E1788/
     800E1854 states, the 16×6 bolt renderer func_800E2968/E2C28, the strike
     spawners, the D_800ED274 choreography, static-on-Harry
     func_800DAD54/DB288/DB154, the ground-static grid, D_800F4820 dolly
     overlay), the light-intensity steps, ENDC.DMS load, the restore block,
-    the rumble, BGM Track40/29/35/5 crossfades.
-11. SFX: the runtime SdVoKeyOn dispatch (the ~420 ids: doors, footsteps,
-    weapons, one-shots); the weapon VAB banks (tasks 163-169).
+    the rumble, BGM Track40/29/35/5 crossfades.~~
+    LANDED W134-A5/A6 + W135 (the lightning module src/sh1_lightning.c
+    + the lightning_family T1-T7 + lightning_table_check byte-exact; the
+    god staging + the live-instance rebind W135-A5; the ENDC load + the
+    restore block; the rumble + the Track crossfades — bgm_crossfade_test
+    ALL PASS; the LAST5 E2E walks the chain to the DEFAULT-clause END).
+11. ~~SFX: the runtime SdVoKeyOn dispatch (the ~420 ids: doors, footsteps,
+    weapons, one-shots); the weapon VAB banks (tasks 163-169).~~
+    LANDED W134 (the SdVoKeyOn dispatch law — sfx_dispatch_test 29/29)
+    + W136-T3 (the 24-voice two-pass allocation/steal/drop + the 3D pan +
+    the reverb data — spu_laws_test 44/44).
 12. FMV STR movies (21 files, MDEC video) — documented out of scope.
-13. Reverb (data only), 3D positional SFX, the SPU voice steal law.
+13. ~~Reverb (data only), 3D positional SFX, the SPU voice steal law.~~
+    PORTED W136-T3 (src/sh1_audio.c + the gate tools/tests/spu_laws_test.py):
+    the SdVoKeyOn 24-voice allocation law verbatim (pass 1 the first
+    hardware-SPU_OFF voice smf_snd.c:1259-1268, pass 2 the first
+    driver-free voice — THE STEAL :1271-1285, both fail the NO_VALUE drop
+    :1287-1290 + sd_call.c:488-499, the SdUtKeyOnV rr_off kill :1420-1426
+    + the Voice::KeyOn restart spu.cpp:972-988); the 3D pan law
+    (Vc_StereoBalanceGet vc_util.c:361-388 — the Q6 offset, VectorNormal,
+    the view-matrix first-column dot >> 17, CLAMP ±127 — armed by the
+    sh1_audio_sfx_listener_view basis, the balance cut at sd_call.c:437/441);
+    the reverb registers as DATA ONLY (_spu_rev_param[172] /
+    sd_reverb_area_size[10] / _spu_rev_startaddr[10] / g_Sd_ReverbDepths[36]
+    verbatim, the boot dump + the per-voice reverbOn bit — the ProcessReverb
+    convolver itself stays the future renderer's law, spu.cpp:1553-1633).
+    The engine truth: the SPU hardware (swanstation) has NO allocation
+    law of its own — keying a busy voice just restarts it; the game's own
+    driver law above GOVERNS every SFX key-on.
 14. BGM as a live KDT interpreter (the port plays the pre-baked event
     stream; tempo drift/NRPN loops are frozen at emission).
 
@@ -180,7 +250,8 @@ and warps only the first tick on the opt-in dynamics mode (D3).
   (11 msg rows carry 10-15 pages; the write walks 2-7 pointers past the
   struct).
 - A2. The page gate clamped to the XA payload's decoded length (the
-  voiceline-skip fix) + the message-init tick runs the whole case body.
+  voiceline-skip fix) + the message-init tick runs the whole case body
+  (the init-tick half LANDED — W136-T2, the standing msg_concurrency gate).
 - A3. RC-1+RC-2: fold the 4 finale ANMs into the host GLBs (SIBYL/BAR/
   KAU/MAR) + the runtime alias/LAST decode + the driver-side animFileIdx
   swap (the func_800E94C0 law).

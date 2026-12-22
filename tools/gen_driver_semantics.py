@@ -3127,42 +3127,62 @@ def main():
                         # both rows so a future wave can gate them by the
                         # per-ending flags.
                         pass
-        # W137: THE SHARED CAMERA FEED — the same finale fns have no
-        # vcUser* site of their own either: their dispatchers call
-        # Map_CutsceneObjectsUpdate after the switch
-        # (map7_s03_3.c:5525/:5561/:5591/:5640/:5663) and THAT fn runs the
-        # DMS camera feed (:5236-5238). Attach its targetSet/watchSet rows
-        # to every fnGroup whose dispatcher calls it.
-        for gi, g in enumerate(entry["fnGroups"]):
-            if any(c.get("feed") and c["fnGroup"] == gi
-                   for c in entry["camSets"]):
-                continue
-            okey0, fname0 = g["overlay"], g["fn"].split(":")[0]
+        # W136-T4: THE SHARED CAMERA-FEED ATTRIBUTION — the map7_s03
+        # finale drivers (LAST3/4/5/12, ENDAA/AB/BA/BB/C) have no
+        # per-driver feed tail of their own: their camera comes from
+        # the SAME shared Map_CutsceneObjectsUpdate block the dmsReads
+        # ride (the `if (g_Cutscene_Timer >= Q12(0.0f))` body at
+        # map7_s03_3.c:5190: vcChangeProjectionValue(Dms_CameraTargets
+        # Get(...)) :5236 + the vcUserCamTarget(&g_Cutscene_Camera
+        # PositionTarget, NULL, true)/vcUserWatchTarget(...) pair
+        # :5237-5238 — the SAME feed form the per-driver tails carry,
+        # map0_s00_2.c:231-232; every ending driver fn calls
+        # Map_CutsceneObjectsUpdate() at its post-switch tail, e.g.
+        # func_800E3F30's :5525). Attach the feed markers (the same
+        # targetSet/watchSet rows the per-driver tails carry) to EVERY
+        # fn group — the shared update feeds the camera regardless of
+        # which fn is current, every tick the timer is >= 0 (the same
+        # fallback-chain law the dmsReads attribution follows: own
+        # feed > the shared tail). Without them the walk never arms
+        # semFeedFn[] for the ending family and the DMS camera stays
+        # (0,0,0) — the degenerate uniform frame.
+        if not any(r.get("feed") for r in entry["camSets"]):
+            okey0, fname0, _fn0 = drivers[base]["fns"][0][:3]
             ov0 = overlays[okey0]
             text0 = ov0.src(fname0)
-            callers = sorted({c.split(":")[1] for c in g.get("calledBy", ())})
-            if not text0 or not any(
-                    "Map_CutsceneObjectsUpdate();" in line
-                    for c in callers
-                    for _no, line in (find_function(text0, c) or ())):
-                continue
-            for lineno, line, case, guard in sweep_cases(
-                    find_function(text0, "Map_CutsceneObjectsUpdate"),
-                    file_enums.get(fname0, {})):
-                for kind, pat in (("targetSet", "vcUserCam"),
-                                  ("watchSet", "vcUserWatch")):
-                    m = CALL_PATTERNS[pat].search(line)
-                    if not m:
-                        continue
-                    row = _vc_user_row(
-                        kind, -2, split_args(m.group(1)),
-                        "src/maps/%s/%s:%d (Map_CutsceneObjectsUpdate — "
-                        "the shared tail)" % (ov0.key.lower(), fname0,
-                                              lineno),
-                        "Map_CutsceneObjectsUpdate")
-                    row["fnGroup"] = gi
-                    row["overlay"] = okey0
-                    entry["camSets"].append(row)
+            if text0 and "Map_CutsceneObjectsUpdate" in text0:
+                body0 = find_function(text0, "Map_CutsceneObjectsUpdate")
+                if body0:
+                    feed_rows = []
+                    for lineno, line, case, guard in sweep_cases(
+                            body0, file_enums.get(fname0, {})):
+                        m = CALL_PATTERNS["vcUserCam"].search(line)
+                        if m:
+                            feed_rows.append(_vc_user_row(
+                                "targetSet", -2, split_args(m.group(1)),
+                                "src/maps/%s/%s:%d (Map_CutsceneObjects"
+                                "Update — the shared feed tail)" %
+                                (ov0.key.lower(), fname0, lineno),
+                                "Map_CutsceneObjectsUpdate"))
+                            continue
+                        m = CALL_PATTERNS["vcUserWatch"].search(line)
+                        if m:
+                            feed_rows.append(_vc_user_row(
+                                "watchSet", -2, split_args(m.group(1)),
+                                "src/maps/%s/%s:%d (Map_CutsceneObjects"
+                                "Update — the shared feed tail)" %
+                                (ov0.key.lower(), fname0, lineno),
+                                "Map_CutsceneObjectsUpdate"))
+                    if any(r.get("feed") for r in feed_rows):
+                        for g in range(len(entry["fnGroups"])):
+                            for r in feed_rows:
+                                if not r.get("feed"):
+                                    continue   # the scripted forms stay
+                                               # honest data, not markers
+                                rr = dict(r)
+                                rr["fnGroup"] = g
+                                rr["overlay"] = okey0
+                                entry["camSets"].append(rr)
         sem[base] = entry
         census.append({
             "dms": base, "overlays": entry["overlays"],
