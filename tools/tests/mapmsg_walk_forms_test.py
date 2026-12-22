@@ -47,7 +47,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 DECOMP = os.environ.get("SH1_DECOMP", "/home/z/my-project/silent-hill-decomp")
 
 # grows one section per PR of the W141 stack
-ENABLED = ["F1"]
+ENABLED = ["F1", "F3"]
 
 GATES = []
 
@@ -243,8 +243,10 @@ def main():
 
     if "F3" in ENABLED:
         print("== F3: the ~D walk-LOCAL flood ==")
-        fails += gate("the ~D no longer writes the persistent displayLength",
-                      "m->displayLength = MAPMSG_DISPLAY_ALL_LENGTH" not in code)
+        fails += gate("the ~D no longer writes the persistent displayLength "
+                      "(the one remaining write is the tick's :157 clamp)",
+                      code.count("m->displayLength = MAPMSG_DISPLAY_ALL_LENGTH;")
+                      == 1)
         fails += gate("the dGlyphs field + the latch gate exist",
                       "m->dGlyphs" in code and "latchGate" in code)
 
