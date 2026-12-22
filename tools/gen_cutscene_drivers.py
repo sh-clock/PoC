@@ -1210,6 +1210,31 @@ def emit_w2a(out, tab, files, anim):
     out.append("    { NULL, NULL, 0," + " NULL, 0," * 25 + " }")
     out.append("};")
     out.append("")
+    # W137: the calls a case makes on the tick it LEAVES the step — its
+    # own `if (g_SysWork.sysStateSteps[0] != N) { ... }` tail
+    out.append("/* W137: THE STEP-EXIT CALLS — `if (g_SysWork.sysStateSteps"
+               "[0] != N)` at the")
+    out.append(" * end of case N: the body has just advanced the step, so"
+               " the call runs on the")
+    out.append(" * tick the step is left. kind 0 = SD_Call(id), 1 ="
+               " SetState(target, id). The")
+    out.append(" * same calls are among the step rows above;"
+               " sem_enter_step skips them. */")
+    out.append("typedef struct { const char *name; int16_t fnGroup, step,"
+               " kind, id; const char *target; } Sh1SemCExit;")
+    out.append("static const Sh1SemCExit k_semCExits[] = {")
+    for name in sorted(sem_rows.keys()):
+        for kind, key, idk in ((0, "sfx", "sfxId"), (1, "states", "state")):
+            for r in sem_rows[name][key]:
+                if r.get("atExit"):
+                    out.append('    { "%s", %d, %d, %d, %d, "%s" },'
+                               '   /* %s */'
+                               % (name, r["fnGroup"], r["step"], kind,
+                                  r[idk], r.get("target", ""),
+                                  r["cite"].split(" ")[0]))
+    out.append("    { NULL, 0, 0, 0, 0, NULL }")
+    out.append("};")
+    out.append("")
 
 def dms_stem(f):
     """FILE_ANIM_LAST5_DMS -> "LAST5" (the dmsLoads/chain rows' file)."""
