@@ -486,8 +486,13 @@ static int sh1_cutscene_name_resolve(char *out, size_t cap,
 /* --cutscene-mode ALL land here, so the armed state is identical by       */
 /* construction: the player init at the session's rate, the letterbox +   */
 /* fade-in (the map driver's case-0 sequence), the camera override).     */
+static char g_cutArmPath[600];   /* the armed file (a scene may swap to
+                                  * another one: AMUSE2 -> AMUSE2B) */
 static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
                                 int dynamics, const char *dmsPath) {
+    if (dmsPath != g_cutArmPath)
+        snprintf(g_cutArmPath, sizeof(g_cutArmPath), "%s",
+                 dmsPath ? dmsPath : "");
     /* the disarm restore is captured on the FIRST arm only (a browser    */
     /* re-arm mid-cutscene keeps the original pre-arm camera)             */
     if (!ovr->cut) {
@@ -657,6 +662,25 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
             "decomp-proven rates]" : ""),
             dynamics ? ", dynamics (the real vcExecCamera, warp every "
             "tick)" : "");
+}
+
+/* W137: put the player back at the start of the armed cutscene — the clock
+ * AND the driver's walk (its step, message, gates), on the armed file. */
+static void cutscene_rewind(void) {
+    Sh1Dms d;
+    memset(&d, 0, sizeof(d));
+    if (strcmp(g_cutPlayer.dms.path, g_cutArmPath) && g_cutArmPath[0] &&
+        sh1_dms_load(&d, g_cutArmPath)) {
+        sh1_dms_free(&g_cutPlayer.dms);
+        g_cutPlayer.dms = d;
+        if (g_anmInstCount > 0)
+            sh1_chara_bind_dms(&g_cutPlayer.dms);
+    }
+    int32_t scale = g_cutPlayer.rateScaleQ12;   /* the UP/DOWN choice stays */
+    sh1_dms_player_init(&g_cutPlayer, g_cutPlayer.rateQ12 > 0
+                        ? (double)g_cutPlayer.rateQ12 / 4096.0 : 1.0);
+    g_cutPlayer.rateScaleQ12 = scale;
+    sh1_dms_driver_attach(&g_cutPlayer);
 }
 
 /* the runtime arm (the Z key / the browser rows): load the file into the
@@ -1032,9 +1056,10 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * loaded runs (ui_reset + ForceShow + TimestepReset + the one
          * park tick + the Q12(3.0) black fade-in), minus the reload. */
         if (A->ovr.cut) {
-            g_cutPlayer.timerQ12 = 0;
-            g_cutPlayer.ended = 0;
-            g_cutPlayer.tabRow = 0;   /* W101: the table cursor re-arms */
+            /* W137: the walk restarts with the clock. It used to keep its
+             * step: R in mid-scene played on from there, and after the END
+             * the scene ended again on the next tick. */
+            cutscene_rewind();
             sh1_cutscene_ui_reset();
             sh1_cutscene_anim_script_reset();
             /* W108: the audio program rides the SAME restart contract —
@@ -7377,11 +7402,8 @@ int main(int argc, char **argv) {
          * already in this state — every call is idempotent at the armed
          * point, so the single-shot goldens stay byte-identical.       */
         if (ovr.cut) {
-            double cutRate = g_cutPlayer.rateQ12 > 0
-                ? (double)g_cutPlayer.rateQ12 / 4096.0 : 1.0;
             sh1_cutscene_light_restore();
-            sh1_dms_player_init(&g_cutPlayer, cutRate);
-            sh1_dms_driver_attach(&g_cutPlayer);
+            cutscene_rewind();
             sh1_cutscene_ui_reset();
             sh1_cutscene_anim_script_reset();
             /* W134-A6/D2: the per-shot fresh state re-arms the cutscene's
