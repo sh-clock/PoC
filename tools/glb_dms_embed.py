@@ -447,6 +447,12 @@ def dms_stem(f):
     return f
 
 
+def fs_buffer(b):
+    """"FS_BUFFER_18" -> 18 (gen_cutscene_drivers.py fs_buffer, verbatim: the
+    buffer a dmsLoads row fills)."""
+    return int(str(b)[len("FS_BUFFER_"):])
+
+
 def wrval(w):
     """the machine write class (gen_cutscene_drivers.py wrval, verbatim):
     0 "++"; 1 "= 0"; 2 "= NO_VALUE" (value -1); 3 "= N" (value N);
@@ -557,6 +563,7 @@ def a7_family_rows(name, entry):
                         "file": dms_stem(r.get("file", "")),
                         "fileRaw": str(r.get("file", "")),
                         "guard": guardcls(r.get("guard")),
+                        "buf": fs_buffer(r.get("buffer")),
                         "cite": r["cite"], "fn": r["fn"],
                         "overlay": r["overlay"]}
                        for r in _dedupe(entry.get("dmsLoads") or [],
