@@ -579,31 +579,81 @@ jobs:
           # DUMMY/MAR ride the one anm payload; the charaIds rows
           # resolve spawns by e_CharaId; the alias voicelines ride the
           # voices list - SIBYL.glb = Cybil 4108 + EndingCybil 4753/4698).
+          # W137 (2026-12-23) — THE GATE/FOLD RECONCILIATION: the W134-A3
+          # *_LAST runtime-override emission (map7_s03_3.c:8102-8118 — the
+          # four animFileIdx rewrites, folded as "<LAST-stem>_" clips +
+          # aliasAnms runtimeOverride entries + charaIds override descriptor
+          # rows) was never reconciled into this gate — the 2026-12-22 CI
+          # run died on 6 FATALs (SIBYL/KAU charaIds 3 rows != 2, aliasAnms
+          # 2 != 1; MAR aliasAnms present; BAR never checked) and shipped NO
+          # binaries. The contract, VERIFIED LOCALLY first (the owner's law:
+          # "test the glb factory locally on a few random cases before
+          # wasting 50 mins on CI") on the fresh complete rip's own
+          # emission — 38 GLBs, 617/617 voice rows payloaded, HERO 749
+          # animations + mapAnims 55, byte-stable 0/38 vs the W136 corpus:
+          #   * the STATIC charaIds rows: exactly the W118 identities below
+          #     (one row per e_CharaId — the identity census EXCLUDES the
+          #     runtimeOverride descriptor rows, sh1_anm.c's own landing
+          #     law: the row-scan skips them, the BYTES ride aliasAnms);
+          #   * ONE runtimeOverride descriptor per *_LAST host (BAR/KAU/
+          #     MAR/SIBYL) — the (name, charaId, swapped animFile) triple;
+          #   * aliasAnms: the static alias sets (SBL2/DA2/KAU2) + the
+          #     *_LAST override entries — MAR carries ONLY the MAR_LAST
+          #     override (MonsterIncubator/Incubator share MAR.ANM itself,
+          #     the anmIn=="anm" sharer class), BAR carries ONLY the
+          #     BAR_LAST override (single-tenant host), DUMMY carries NONE.
           FOLDS = {
-              'DUMMY': [('DummyNurse', 17), ('DummyDoctor', 19)],
-              'SIBYL': [('Cybil', 26), ('EndingCybil', 27)],
-              'DARIA': [('Dahlia', 30), ('EndingDahlia', 31)],
-              'KAU':   [('Kaufmann', 38), ('EndingKaufmann', 39)],
-              'MAR':   [('MonsterIncubator', 23), ('Incubator', 36)],
+              # stem -> (static ids, aliasAnms [(chara, file, ovr)],
+              #           override row (name, id, animFile) or None)
+              'DUMMY': ([('DummyNurse', 17), ('DummyDoctor', 19)], [], None),
+              'SIBYL': ([('Cybil', 26), ('EndingCybil', 27)],
+                        [('EndingCybil', 'SBL2.ANM', 0),
+                         ('EndingCybil', 'SBL_LAST.ANM', 1)],
+                        ('EndingCybil', 27, 'SBL_LAST.ANM')),
+              'DARIA': ([('Dahlia', 30), ('EndingDahlia', 31)],
+                        [('EndingDahlia', 'DA2.ANM', 0)], None),
+              'KAU':   ([('Kaufmann', 38), ('EndingKaufmann', 39)],
+                        [('EndingKaufmann', 'KAU2.ANM', 0),
+                         ('EndingKaufmann', 'KAU_LAST.ANM', 1)],
+                        ('EndingKaufmann', 39, 'KAU_LAST.ANM')),
+              'MAR':   ([('MonsterIncubator', 23), ('Incubator', 36)],
+                        [('Incubator', 'MAR_LAST.ANM', 1)],
+                        ('Incubator', 36, 'MAR_LAST.ANM')),
+              'BAR':   ([('BloodyIncubator', 37)],
+                        [('BloodyIncubator', 'BAR_LAST.ANM', 1)],
+                        ('BloodyIncubator', 37, 'BAR_LAST.ANM')),
           }
-          for stem, want_rows in FOLDS.items():
+          for stem, (want_ids, want_anms, want_ovr) in FOLDS.items():
               j, _b = parse('out/glbs_chara/%s.glb' % stem)
               ch = j['scenes'][0]['extras']['chara']
-              got = [(r['name'], r['charaId'])
-                     for r in ch['charaIds']['rows']]
-              chk(got == want_rows, f'{stem}.glb charaIds {got} != {want_rows}')
+              rows = ch['charaIds']['rows']
+              static = [(r['name'], r['charaId'])
+                        for r in rows if not r.get('runtimeOverride')]
+              chk(static == want_ids,
+                  f'{stem}.glb static charaIds {static} != {want_ids}')
+              ovr = [r for r in rows if r.get('runtimeOverride')]
+              if want_ovr:
+                  chk(len(ovr) == 1
+                      and ovr[0]['name'] == want_ovr[0]
+                      and ovr[0]['charaId'] == want_ovr[1]
+                      and ovr[0]['animFile'] == want_ovr[2],
+                      f'{stem}.glb override row {[dict(r) for r in ovr]} '
+                      f'!= {want_ovr} (func_800E94C0 '
+                      f'map7_s03_3.c:8111-8117)')
+              else:
+                  chk(not ovr, f'{stem}.glb carries {len(ovr)} '
+                      f'unexpected runtimeOverride row(s)')
+              got_anms = [(e['chara'], e['file'],
+                           1 if e.get('runtimeOverride') else 0)
+                          for e in ch.get('aliasAnms', [])]
+              chk(got_anms == want_anms,
+                  f'{stem}.glb aliasAnms {got_anms} != {want_anms}')
               anims = [a['name'] for a in j.get('animations', [])]
-              if stem in ('SIBYL', 'DARIA', 'KAU'):
-                  aa = ch.get('aliasAnms', [])
-                  chk(len(aa) == 1,
-                      f'{stem}.glb aliasAnms rows {len(aa)} != 1')
-                  pref = aa[0]['file'][:-4] + '_'
+              for (_n, _f, _o) in want_anms:
+                  pref = _f[:-4] + '_'
                   n_alias = sum(1 for n in anims if n.startswith(pref))
                   chk(n_alias > 0,
                       f"{stem}.glb carries 0 '{pref}*' animations")
-              else:
-                  chk('aliasAnms' not in ch,
-                      f'{stem}.glb must not carry aliasAnms (shared ANM)')
           # W127 (the B4 corpus law): the 10 speaker GLBs' voices must
           # match tools/chara_voice_table.json EXACTLY — the shipped
           # table IS the law (W124 PR #518: the 595-id demand set over
