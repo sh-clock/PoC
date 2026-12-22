@@ -111,6 +111,24 @@ check("the ORDER matches the decomp (:5494->:5496->:5508->:5511->:5513->"
       "retract", "timeroff", "xastop"],
       "got %s" % [t for _, t in order])
 
+# ---- W137: the interleaved endings walk in the engine's case order ------
+# func_800E787C (map7_s03_3.c:7253, ENDAA + ENDAB) and func_800E86BC (:7660,
+# ENDBA + ENDBB) are one switch each: every case runs once, in order.
+for name, last, secs in (("ENDAA", 35, 60), ("ENDBA", 11, 45)):
+    e3 = dict(env, FOGPOC_STEPTRACE="1")
+    p3 = subprocess.run([BIN, "--glb", room, "--cutscene", name + ".DMS",
+                         "--audio-dump", os.devnull, "--audio-seconds",
+                         str(secs)], cwd=REPO, env=e3, capture_output=True,
+                        text=True, timeout=280)
+    steps = []
+    for m in re.finditer(r"\[steptrace\] step=(-?\d+)",
+                         (p3.stdout or "") + (p3.stderr or "")):
+        if not steps or steps[-1] != int(m.group(1)):
+            steps.append(int(m.group(1)))
+    check("%s: every case once, in order, to the default clause" % name,
+          steps and steps == list(range(steps[0], last + 2)),
+          "got %s" % steps)
+
 print()
 if fails:
     print("FAILURES (%d): %s" % (len(fails), "; ".join(fails)))
