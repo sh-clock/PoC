@@ -47,7 +47,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 DECOMP = os.environ.get("SH1_DECOMP", "/home/z/my-project/silent-hill-decomp")
 
 # grows one section per PR of the W141 stack
-ENABLED = ["F1", "F3", "F2"]
+ENABLED = ["F1", "F3", "F2", "F7"]
 
 GATES = []
 
@@ -82,6 +82,8 @@ const char *sh1_main_glb_dir(void) { return 0; }  /* the W103-C stub */
 static Sh1MapMsg m;
 static unsigned char fb[320 * 224 * 3];
 static int fails = 0;
+static const char *g_fontTim;   /* argv[1]: input/FONT16.TIM (the draw
+                                 * checks need the glyph module's font) */
 
 #define CHECK(cond, name) do { \
     if (cond) printf("  PASS  %s\n", name); \
@@ -188,22 +190,29 @@ static void sec_f4(void) {
 HARNESS_F7 = r"""
 static void sec_f7(void) {
     printf("[F7] the entry/chain frame draws and arms NOTHING (map_msg.c:120/:283)\n");
+    const int haveFont = g_fontTim && sh1_glyph_font16_load(g_fontTim) == 0;
+    if (!haveFont)
+        printf("  (SKIP the draw checks: FONT16.TIM not loadable at %s)\n",
+               g_fontTim ? g_fontTim : "(no path)");
     memset(fb, 0, sizeof(fb));
     sh1_mapmsg_start(&m, "~D\t~J0(1.0)Hi ~E ");  /* the CAFE head-~D form */
     sh1_mapmsg_draw_fb(320, 224, fb);
-    CHECK(!fb_dirty(), "F7 the entry frame draws NOTHING (the old draw walk flooded the ~D here)");
+    if (haveFont)
+        CHECK(!fb_dirty(), "F7 the entry frame draws NOTHING (the old draw walk flooded the ~D here)");
     CHECK(m.timerQ12 == MAPMSG_NO_VALUE,
           "F7 the entry frame arms NO ~J (the old draw walk armed 4096 here)");
     sh1_mapmsg_tick(&m, 1.0 / 30.0);            /* the first display tick */
     CHECK(m.timerQ12 == 4096 && m.audioType == 1,
           "F7 the first DISPLAY tick's walk arms the ~J (4096, after the countdown check)");
     sh1_mapmsg_draw_fb(320, 224, fb);
-    CHECK(fb_dirty(), "F7 the first display frame draws (the ~D flood, one tick in)");
+    if (haveFont)
+        CHECK(fb_dirty(), "F7 the first display frame draws (the ~D flood, one tick in)");
 }
 """
 
 HARNESS_MAIN = r"""
-int main(void) {
+int main(int argc, char **argv) {
+    g_fontTim = argc > 1 ? argv[1] : NULL;
 %s
     printf("[forms] %%s (%%d fails)\n", fails ? "FAIL" : "ALL PASS", fails);
     return fails ? 1 : 0;
@@ -321,8 +330,9 @@ def main():
                           False, comp.stderr[-400:])
         else:
             fails += gate("the harness compiles from the real sources", True)
-            run = subprocess.run([exe], capture_output=True, text=True,
-                                 timeout=120)
+            font = os.path.join(REPO, "input", "FONT16.TIM")
+            run = subprocess.run([exe, font] if os.path.isfile(font) else [exe],
+                                 capture_output=True, text=True, timeout=120)
             print("    " + run.stdout.replace("\n", "\n    ").rstrip())
             fails += gate("every walk-form law holds (exit 0)",
                           run.returncode == 0, f"rc={run.returncode}")
