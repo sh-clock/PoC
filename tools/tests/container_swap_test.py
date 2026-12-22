@@ -77,6 +77,7 @@ if not room:
 
 env = dict(os.environ)
 env["SH1_DECOMP"] = DECOMP
+env["FOGPOC_STEPTRACE"] = "1"
 p = subprocess.run([BIN, "--glb", room, "--cutscene", "AMUSE2.DMS",
                     "--shot", "t=220"],
                    cwd=REPO, env=env, capture_output=True, text=True,
@@ -89,6 +90,12 @@ check("the container re-arm fires: AMUSE2 -> AMUSE2B (the mid-walk swap "
       is not None)
 check("the swapped file is sampled (AMUSE2B.DMS's own track loaded)",
       re.search(r"input/anim/AMUSE2B\.DMS: \d+ segments", out) is not None)
+# W137: the file swap alone is not the second half — its rows must run
+# (case 47's page stream 54 and case 51's 56, map6_s04_2.c:3051/:3072)
+msgs = set(re.findall(r"\[steptrace\] step=\d+ fn=\d+ timer=\S+ msgIdx=(\d+)",
+                      out))
+check("AMUSE2B's own rows run: the case-47 and case-51 dialogue plays",
+      {"54", "56"} <= msgs, "msgIdx seen: %s" % sorted(msgs, key=int))
 check("the walk reaches the DEFAULT-clause END",
       re.search(r"the DEFAULT clause — the cutscene END", out) is not None)
 
