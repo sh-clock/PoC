@@ -25,7 +25,7 @@
 #     a corner mean. Gfx_MeshDraw's mesh quads bucket at the MAX vertex SZ
 #     (bodyprog_80056D8C.c:707-734, tag[(MAX_SZ >> otShift) >> 2], :1159-1166)
 #     with the per-model section base of func_800571D0 (the s_ModelHeader
-#     field_B_1 base, bodyprog_80056D8C.c:126-162). ORDERING_TABLE_SIZE = 2048
+#     field_B_1 base, bodyprog_80056D8C.c:167-190). ORDERING_TABLE_SIZE = 2048
 #     (screen/data.h:56, g_OtTags1[2][2048], data.c:7; GsOT length 11 =
 #     log2(2048), data.c:51-54); GsDrawOt walks far bucket -> near, LIFO inside
 #     a bucket (addPrim head insertion). FOGPOC_BBOLD=1 reverts the bucket depth
