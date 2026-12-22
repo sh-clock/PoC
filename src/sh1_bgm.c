@@ -1506,6 +1506,27 @@ void sh1_bgm_free(void) {
         free(g_bgmCache[i].pcm);
         g_bgmCache[i].pcm = NULL;
     }
+    /* W137 (Finding 5 — the pending-slot lifecycle): a staged-but-
+     * never-swapped pending song owns pcm/events/voices that only
+     * bgm_pending_swap ever released — the next sh1_bgm_parse called
+     * THIS free first and leaked the stash, leaving a stale armed slot
+     * (sh1_bgm_pending_is matching the OLD target; a later crossfade
+     * swapping in the previous scene's song). Freed HERE under the slot
+     * flag ONLY: after a completed swap the stash still carries the
+     * moved-in pointers as inert copies (bgm_pending_swap stays the
+     * only swapper) and must never be freed twice; the memset zeroes
+     * the whole stash so no stale pointer survives. The crossfade-in-
+     * flight latch dies with its slot. No decomp counterpart — a
+     * PoC-internal lifecycle, defensively gated. */
+    if (g_bgmHavePendingSlot) {
+        for (int i = 0; i < g_bgmPending.cacheCount; i++)
+            free(g_bgmPending.cache[i].pcm);
+        free(g_bgmPending.events);
+        free(g_bgmPending.voices);
+        memset(&g_bgmPending, 0, sizeof g_bgmPending);
+        g_bgmHavePendingSlot = 0;
+        g_bgmCrossPending = 0;
+    }
     g_bgmCacheCount = 0;
     free(g_bgmEvents);
     g_bgmEvents = NULL;
