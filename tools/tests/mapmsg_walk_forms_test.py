@@ -47,7 +47,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 DECOMP = os.environ.get("SH1_DECOMP", "/home/z/my-project/silent-hill-decomp")
 
 # grows one section per PR of the W141 stack
-ENABLED = ["F1", "F3"]
+ENABLED = ["F1", "F3", "F2"]
 
 GATES = []
 
