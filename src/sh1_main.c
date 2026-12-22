@@ -405,6 +405,20 @@ static void dump_cs_tick(double dt, void *ctx) {
         sh1_perf_enter(SH1_PERF_DMS_STEP); /* W128-F: the dump-path walk */
         sh1_dms_player_step(&g_cutPlayer, 1.0 / 30.0);
         sh1_perf_exit();
+        /* W137 (the #614 merge interaction): the engine's frame order
+         * runs the chara update (the Anim_Timestep playback, npc_main/
+         * map0_s00_2.c:226-233) on the SAME tick as the driver walk —
+         * the live loop's own pair (sh1_playback_selfview.c:397/:613:
+         * sh1_dms_player_step THEN sh1_chara_tick).  The dump path
+         * ticked ONLY the walk: the W137 NPC-animation awaits (the
+         * fixed inverted strncmp — events_util.c:116-133) query the
+         * playback state this tick advances, so a dump without it
+         * stalls the walk at the first playtoend await forever (the
+         * LAST3 4702 gate's regression: step 10's NPC1 state-21 end
+         * never arrived).  The await reads what this tick wrote. */
+        sh1_perf_enter(SH1_PERF_CHARA_TICK);   /* W128-F */
+        sh1_chara_tick(1.0 / 30.0, &g_cutPlayer);
+        sh1_perf_exit();
         sh1_perf_enter(SH1_PERF_CS_AUDIO);   /* W128-F */
         sh1_audio_cutscene_tick((double)g_cutPlayer.timerQ12 / 4096.0);
         sh1_perf_exit();
