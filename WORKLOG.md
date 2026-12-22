@@ -15032,3 +15032,68 @@ REMAINS: the BLISA render A/B (the ER04FD fresh-rip uniform-24 frame — the fla
 audit); the full-corpus battery on the 493-room rebuild when it lands (+ the glbc- fingerprint refresh);
 the corpus coverage/audio audits (need the full corpus); the 14-item NOT-PORTED tail's next items
 (the per-tick msg concurrency #8, the reverb/3D-SFX/SPU-voice-steal #13, the live KDT interpreter #14).
+
+## SESSION W137-B RUNTIME RECORD (2026-12-22) — the secondary accuracy audit, chunks playback/sh1x_ot/json/bgm (Impl6_Audit_w137_B)
+
+THE MANDATE: the RigorousCodeAudit loop (job 578638) — randomize the chunk order, audit line-by-line
+against the decomp, verify with a second agent, one PR per issue, twin-carries to the wallpaper. This
+session's randomized draw: sh1_playback_selfview.c -> sh1_sh1x_ot.c -> sh1_json.c -> sh1_bgm.c (4 chunks;
+the concurrent W137-A session covered the finale/endings/camera-feed family — PRs #588-590/#594-595 are
+theirs, not mine).
+
+CHUNK 1 — sh1_playback_selfview.c (the cutscene playback + self-view camera): NO logic divergences
+(the restricted-pan pipeline, the angle dynamics, the handheld-noise system, the cutscene-light window
+table all verified verbatim against vc_main.c/vw_calc.c). THREE comment/provenance defects fixed:
+the head-pan bounds' derivation script referenced but missing + the 932/88 define arithmetic false
+(both are ROUND-UP bounds: 82deg -> trunc(q3_12(82)) = 932, the measured +/-7.7deg = 87.59 -> 88; the
+raw grid extremes 930/87 — the ORIGINAL degrees were RIGHT, the first agent's 82.176deg alternate was
+REFUTED by two independent verbatim parses of HB_BASE.ANM; the script is now checked in as
+tools/anm_head_bounds.py and reproduces the comment) — PoC #591 + wallpaper #211; the
+vwRetNewVelocityToTargetVal address misattribution (0x8004914C is vwLimitOverLimVector's tag,
+vw_calc.c:128 carries none) — #592 + #212; the stale v40 tickPlayback comment (the v45 editor law:
+once clamps at T, only the user pauses; the dead :7315 citation) — #593 + #213.
+
+CHUNK 2 — sh1_sh1x_ot.c (the OT layer + GLB/scene loader): NO logic divergences (the func_800571D0
+base table row-by-row exact, the OT bucket law at its real home sh1_water.c:4350, the twin masks vs
+swanstation gpu.cpp:1480-1499, the rawTex parse vs the emitter, the chunk-stream gate vs map.c — all
+confirmed). TWO comment-hygiene issues fixed: the add_seq claim (the converter DROPPED add_seq in v48
+RIP-8 D4-5 — the parse keeps the tolerant -1, write-only) — PoC #596 + wallpaper #216; the stale
+func_80057090/func_800571D0 decomp line spans (+3 drift, 3 sites incl. tools/tests/w112) — #597 + #217.
+
+CHUNK 3 — sh1_json.c (the JSON parser): NO code bugs (the string buffer math, escapes, number
+grammar, depth guard, conversion laws all traced clean). ONE documentation gap fixed: jget's
+first-wins duplicate-key law (ECMA JSON.parse is last-wins; the corpus carries zero duplicate keys —
+scanned) — PoC #599 + wallpaper #219.
+
+CHUNK 4 — sh1_bgm.c (the KDT sequencer): the MAJOR find of the session. THE UNMANAGED-CHANNEL
+STREAM CC7: the engine's channel volume is the mvol_3 PRODUCT (smf_io.c:310) and on an UNMANAGED
+channel (a 0 slot in the song's g_Sd_SongLayerChannels row) the KDT's own head CC7 IS the channel
+volume — the census (re-verified twice, the ripper's own KdtBank + the channel-set mapping): 13
+all-zero-row songs (C,D2,E,E2,H,H2,K,L,P,R,T,T2,X) send CC7=0x6E at t=0 on EVERY note-carrying
+channel -> the old player was 15.45% LOUD on all of them (the A/B self-check harness: T.KDT peak
+2625 -> 2272 = 110/127; the negative control B.KDT 3623 == 3623). The per-channel tracker (seeded
+127, re-seeded at parse/free, stash-carried) consumes it at note fire — PoC #603 + wallpaper #222.
+THE CROSSFADE MASTER-0 CLAMP: the engine's task step sees volumeBgmToSet <= 0 and runs Sd_BgmStopStep
+IMMEDIATELY (sd_call.c:1740-1747) — the old <=0 -> 1.0 clamp forced a 0.67s ramp delaying the new
+song — #604 + #223. THE CROSSFADE DOUBLE-FREE (found while verifying the pending-slot finding):
+bgm_pending_swap freed the globals that bgm_stash_restore's first step frees AGAIN — ASan-PROVEN on
+every completed crossfade (the harness abort: bgm_stash_restore:872 <- bgm_pending_swap:952 <-
+sh1_bgm_tick:599); plus the staged-but-never-swapped pending slot leaked + stayed armed with a stale
+track (the probe: pending_is TRUE after a reparse on main, cleared with the fix) — #605 + #224.
+THE CITATION CLUSTER: 17 stale file:line cites re-pointed (every one opened and verified) + the
+voice_check pass-order comment now states the engine's true order (free/release -> identity ->
+stat_16==0 -> DROP, never steal) and the port's documented identity-first deviation — #606 + #225.
+
+THE HARNESS PATTERN (for the next sessions): the unity-TU harness — gcc the unity includes through
+the target file + a test main + the one sh1_main_glb_dir stub; FOGPOC_BGMDUMP=1 drives the BGM
+self-check walk with REAL ripper-emitted streams (KdtRenderer(kdt, {vab}, cmd).render_events()).
+ASan builds of it caught the double-free; A/B peak comparisons proved the CC7 law exactly.
+
+REMAINS (carried forward, all cite-backed): the CC11 expression law (smf_io.c:1568-1572/:310/
+:1783-1793 — the documented simplification; the corpus's 8 ramp songs B/N/V/M/B2/G/X play flat
+where the engine swells up to ~4x); the bgm_voice_alloc free/release-first reorder (smf_io.c:818-878;
+the B2/T/T2 held-note retriggers restart instead of second-voicing; steal-vs-drop unobservable —
+peak 7 of 24 voices); the re-volume of sounding voices on later stream CC7s (the corpus carries
+none — all at t=0); the OOM-consistency hardening of jnew/jpush/string reallocs (only the number
+path is hardened); jvec3/node_matrix element typing (hostile-only, the ripper always emits numbers);
+the LSan-blind static-stash leak class (memory parked in file statics reads as "reachable").
