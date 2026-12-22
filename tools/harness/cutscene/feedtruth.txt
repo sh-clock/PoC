@@ -1,0 +1,44 @@
+AMUSE1 1 | own
+AMUSE2 1 | own
+AMUSE2B 1 | own
+AQRM 11 | own, own
+AQSH1 1 | own
+CAFE 1 | own
+CAFE2 1 | own
+CHRC 1 | own
+DRIVR 1 | own
+DWSTWY 1 | own
+ENDAA 1 | via func_800E3C48->Map_CutsceneObjectsUpdate
+ENDAB 1 | via func_800E3C48->Map_CutsceneObjectsUpdate
+ENDBA 1 | via func_800E3C48->Map_CutsceneObjectsUpdate
+ENDBB 1 | via func_800E3C48->Map_CutsceneObjectsUpdate
+ENDC 1 | via func_800E3E84->Map_CutsceneObjectsUpdate
+GARAGE1 1 | own
+HALLWAY 1 | own
+HIDDEN1 0 | NO FEED (func_800DE1FC)
+HP1F03 1 | own
+HSPTL2 1 | own
+HSPTL3 1 | own
+HSPTL4 1 | own
+HSPTL5 1 | own
+HSPTL6 1 | own
+KITCHEN1 1 | own
+LAST12 11 | via func_800E3390->Map_CutsceneObjectsUpdate, via func_800E3390->Map_CutsceneObjectsUpdate
+LAST3 1 | via func_800E3390->Map_CutsceneObjectsUpdate
+LAST4 1 | via func_800E3B6C->Map_CutsceneObjectsUpdate
+LAST5 11 | via func_800E3390->Map_CutsceneObjectsUpdate, via func_800E3D18->Map_CutsceneObjectsUpdate
+LOCKER 1 | own
+LOOKAR 1 | own
+NURSE1 1 | own
+NURSE2 1 | own
+OPEN 1 | own
+PARK 1110 | own, own, own, NO FEED (func_800E2724)
+POOL1 1 | own
+RSU 1 | own
+SIP 1 | own
+SQSU 1 | own
+UFO1 1 | own
+UFO2 1 | own
+UFO3 1 | own
+UFO4 1 | own
+UFO5 1 | own
