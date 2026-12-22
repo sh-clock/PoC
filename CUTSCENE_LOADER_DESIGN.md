@@ -157,7 +157,12 @@ and warps only the first tick on the opt-in dynamics mode (D3).
    `Event_CameraPositionSet` cameras (97 sites), the 5 bone-camera shots.
 6. The mid-cutscene DMS container swap (AMUSE2B) + the NO_VALUE off-windows.
 7. The border camera zoom consumer + the conditional letterbox (D1/D2/D3).
-8. The per-tick message-body concurrency (msg+timer+wait in one tick).
+8. LANDED (W136-T2) — the per-tick message-body concurrency (msg+timer+
+   wait in one tick): the walk's msg gate now runs the INIT tick and the
+   FINISH tick to the case's own break (no stolen timer/wait ticks, no
+   in-tick re-dispatch while a message is live — the case body re-runs
+   per tick, map7_s01_2.c:273-277); the standing gate
+   tools/tests/msg_concurrency_test.py (the CONTROL binary fails it).
 9. The page-duration = XA-length law (~J0 timer verbatim).
 10. The LAST5 ending's: master chain row, Incubator model load/spawn
     (func_800E9260/func_800E9444), the lightning family (func_800E1788/
@@ -180,7 +185,8 @@ and warps only the first tick on the opt-in dynamics mode (D3).
   (11 msg rows carry 10-15 pages; the write walks 2-7 pointers past the
   struct).
 - A2. The page gate clamped to the XA payload's decoded length (the
-  voiceline-skip fix) + the message-init tick runs the whole case body.
+  voiceline-skip fix) + the message-init tick runs the whole case body
+  (the init-tick half LANDED — W136-T2, the standing msg_concurrency gate).
 - A3. RC-1+RC-2: fold the 4 finale ANMs into the host GLBs (SIBYL/BAR/
   KAU/MAR) + the runtime alias/LAST decode + the driver-side animFileIdx
   swap (the func_800E94C0 law).
