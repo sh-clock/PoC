@@ -779,6 +779,11 @@ def semantics_fields(name, sem):
                    "fadeTimestepQ12": f.get("fadeTimestepQ12"),
                    "fadeTimestepF": f.get("fadeTimestepF"),
                    "incSubStep": f.get("incSubStep"),
+                   # W137: the fade that arms only past a timer value
+                   # (ENDC case 12, map7_s03_3.c:7966-7969) — the loader
+                   # reads the key, the row used to lose it here
+                   **({"timerGuardQ12": f["timerGuardQ12"]}
+                      if f.get("timerGuardQ12") is not None else {}),
                    "cite": f["cite"], "fn": f["fn"],
                    "overlay": f["overlay"],
                    "fnGroup": f.get("fnGroup", 0)}
