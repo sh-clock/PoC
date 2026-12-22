@@ -2633,6 +2633,32 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semSpawn2s = NULL;   p->semSpawn2sN = 0;
 }
 
+/* W135-A2 (A5 D5): the camera rows' LOAD-TIME derivations — the
+ * targetSet/watchSet rows (kind 2/3) mark the fnGroups carrying the
+ * DMS-feed tail (the fn's own per-tick camera source: the feed's
+ * `if (g_Cutscene_Timer >= Q12(0.0f)) { Dms_CameraTargetsGet...;
+ * vcUserCamTarget/vcUserWatchTarget }` post-switch block —
+ * map0_s00_2.c:226-233); the camShift rows (the UFO3 world shift,
+ * map5_s01.c:1044-1049) latch the family delta. The posSet/lookSet
+ * CONSTANTS are consumed at their step in sem_enter_step (the
+ * case-body one-shots), NOT here.
+ * W137: shared by BOTH boot routes. A room GLB embedded before W136-T4
+ * carries no camera rows, so its boot must take them from the compiled entry
+ * too — without it the feed never runs and the cutscene camera never moves. */
+static void sh1_dms_sem_load_cams(Sh1DmsPlayer *p, const Sh1SemCDriver *d) {
+    for (int i = 0; i < d->nCams; i++) {
+        const Sh1SemCCam *c = &d->cams[i];
+        if (c->fnGroup < 0 || c->fnGroup >= SH1_DMS_SEM_FNS) continue;
+        if (c->kind == 2 || c->kind == 3)
+            p->semFeedFn[c->fnGroup] = 1;
+    }
+    for (int i = 0; i < d->nCamShifts; i++) {
+        const Sh1SemCCamShift *s = &d->camShifts[i];
+        if (s->axis != 0) continue;   /* the vx family (the only form) */
+        p->semCamShiftXQ12 = s->deltaQ12;
+    }
+}
+
 /* the copy: the compiled entry's rows into the player's walk arrays (the
  * same bounded copies the GLB embed loader runs — a hostile row count is
  * the LOUD reject, the arrays fill to their caps and the walk stands down
@@ -2793,26 +2819,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->valueQ12 = d->timerSets[i].valueQ12;
         t->guard = d->timerSets[i].guard;
     }
-    /* W135-A2 (A5 D5): the camera rows' LOAD-TIME derivations — the
-     * targetSet/watchSet rows (kind 2/3) mark the fnGroups carrying the
-     * DMS-feed tail (the fn's own per-tick camera source: the feed's
-     * `if (g_Cutscene_Timer >= Q12(0.0f)) { Dms_CameraTargetsGet...;
-     * vcUserCamTarget/vcUserWatchTarget }` post-switch block —
-     * map0_s00_2.c:226-233); the camShift rows (the UFO3 world shift,
-     * map5_s01.c:1044-1049) latch the family delta. The posSet/lookSet
-     * CONSTANTS are consumed at their step in sem_enter_step (the
-     * case-body one-shots), NOT here. */
-    for (int i = 0; i < d->nCams; i++) {
-        const Sh1SemCCam *c = &d->cams[i];
-        if (c->fnGroup < 0 || c->fnGroup >= SH1_DMS_SEM_FNS) continue;
-        if (c->kind == 2 || c->kind == 3)
-            p->semFeedFn[c->fnGroup] = 1;
-    }
-    for (int i = 0; i < d->nCamShifts; i++) {
-        const Sh1SemCCamShift *s = &d->camShifts[i];
-        if (s->axis != 0) continue;   /* the vx family (the only form) */
-        p->semCamShiftXQ12 = s->deltaQ12;
-    }
+    sh1_dms_sem_load_cams(p, d);
     /* the step bound + the slot seeding — the embed loader's own laws */
     {
         int *mx = p->semMaxStep;
@@ -3342,13 +3349,20 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                      !(p->semMsgsN > 0 || p->semTimersN > 0 ||
                        p->semStatesN > 0))
                 sh1_dms_sem_load_compiled(p, semc);
-            else if (semc && p->semSkipGatesN == 0)
+            else if (semc) {
                 /* W135-A1, W136-T4-retired: the embed carried NO
                  * skipGates[] — the compiled rows patch the boot so the
                  * PRE-SWITCH gate law is armed (an embed WITH skipGates
                  * loaded its own rows at the glb_tab_load — no double
                  * load, the same data either way) */
-                sh1_dms_sem_load_skipgates(p, semc);
+                if (p->semSkipGatesN == 0)
+                    sh1_dms_sem_load_skipgates(p, semc);
+                /* W137: the same patch for the camera rows — an embed made
+                 * before W136-T4 has no cams[], and that is every published
+                 * corpus up to glbc-b71eba4b022a */
+                if (p->semCamsN == 0)
+                    sh1_dms_sem_load_cams(p, semc);
+            }
             return;
         }
     }
