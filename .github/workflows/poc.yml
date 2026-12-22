@@ -586,15 +586,31 @@ jobs:
               'KAU':   [('Kaufmann', 38), ('EndingKaufmann', 39)],
               'MAR':   [('MonsterIncubator', 23), ('Incubator', 36)],
           }
+          # W137: W134-A3 also folds the finale's runtime animFileIdx swap
+          # into its host GLB (func_800E94C0, map7_s03_3.c:8102-8118): one
+          # more charaIds row + one more aliasAnms payload, both flagged
+          # runtimeOverride.  The gate above predates them and froze the
+          # factory (v33.303-33.305 shipped source-only).  The STATIC rows
+          # stay gated as before; the override rows must be exactly the
+          # engine's four, in every chara GLB.
+          LAST = {
+              'SIBYL': ('EndingCybil', 27, 'SBL_LAST.ANM'),
+              'BAR':   ('BloodyIncubator', 37, 'BAR_LAST.ANM'),
+              'KAU':   ('EndingKaufmann', 39, 'KAU_LAST.ANM'),
+              'MAR':   ('Incubator', 36, 'MAR_LAST.ANM'),
+          }
+          def pick(rows, over):
+              return [r for r in rows
+                      if bool(r.get('runtimeOverride')) == over]
           for stem, want_rows in FOLDS.items():
               j, _b = parse('out/glbs_chara/%s.glb' % stem)
               ch = j['scenes'][0]['extras']['chara']
               got = [(r['name'], r['charaId'])
-                     for r in ch['charaIds']['rows']]
+                     for r in pick(ch['charaIds']['rows'], False)]
               chk(got == want_rows, f'{stem}.glb charaIds {got} != {want_rows}')
               anims = [a['name'] for a in j.get('animations', [])]
+              aa = pick(ch.get('aliasAnms', []), False)
               if stem in ('SIBYL', 'DARIA', 'KAU'):
-                  aa = ch.get('aliasAnms', [])
                   chk(len(aa) == 1,
                       f'{stem}.glb aliasAnms rows {len(aa)} != 1')
                   pref = aa[0]['file'][:-4] + '_'
@@ -602,8 +618,24 @@ jobs:
                   chk(n_alias > 0,
                       f"{stem}.glb carries 0 '{pref}*' animations")
               else:
-                  chk('aliasAnms' not in ch,
+                  chk(not aa,
                       f'{stem}.glb must not carry aliasAnms (shared ANM)')
+          for p in charas:
+              stem = os.path.basename(p)[:-4]
+              j, _b = parse(p)
+              ch = j['scenes'][0]['extras'].get('chara', {})
+              want = [LAST[stem]] if stem in LAST else []
+              got = [(r['name'], r['charaId'], r['animFile']) for r in
+                     pick(ch.get('charaIds', {}).get('rows', []), True)]
+              chk(got == want, f'{stem}.glb finale rows {got} != {want}')
+              got = [(a['chara'], a['charaId'], a['file']) for a in
+                     pick(ch.get('aliasAnms', []), True)]
+              chk(got == want, f'{stem}.glb finale ANMs {got} != {want}')
+              for w in want:
+                  pref = w[2][:-4] + '_'
+                  chk(any(a['name'].startswith(pref)
+                          for a in j.get('animations', [])),
+                      f"{stem}.glb carries 0 '{pref}*' animations")
           # W127 (the B4 corpus law): the 10 speaker GLBs' voices must
           # match tools/chara_voice_table.json EXACTLY — the shipped
           # table IS the law (W124 PR #518: the 595-id demand set over
