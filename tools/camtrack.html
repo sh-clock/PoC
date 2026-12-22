@@ -5774,7 +5774,7 @@ window.SHUI = (function () {
   <div class="wgroup-h">Weather — per track<span class="chev">&#9654;</span></div>
   <div class="wgroup-body">
     <div class="wlegend"><b>v12:</b> every track carries its own weather (the
-      sharedFunc_800D0B18 argument). The editor applies it <b>INSTANTLY</b> — no
+      sharedFunc_800D0B18_0_s00 argument). The editor applies it <b>INSTANTLY</b> — no
       cross-fade; the ENGINE (wallpaper app / Fog PoC) cross-fades the same change
       over 512 ticks (~17 s at 30 Hz), the authentic runtime path.</div>
     <div class="wrow"><label>Track</label>
@@ -7427,11 +7427,11 @@ const DOC_STRING =
   'loopMode: loop wraps, pingPong mirrors at ends, once stops at end. ' +
   'Orientation: lookAt point when lookMode is center|point|path; lookMode "normal" looks along N=normalize(cross(T,up)) with T the travel tangent (reversed on the pingPong return leg, same rule as path) and up=+Y, so N is horizontal and perpendicular to T (T parallel to up falls back to cross(T,+Z), then cross(T,+X)); normalDirection "forward"|"backward" selects +N|-N; else fixed yaw/pitch (YXZ Euler, +Y up, pitch positive = up). ' +
   'Units: meters / degrees / seconds. Coordinates are the glTF file own world space (identity transform). ' +
-  'Per-model flags: fogon, nighton, flashlighton (booleans, derived from the World & Weather panel in v1) ride with each models[] entry for the consuming program; the full world env also rides as models[].env { pair:[A,B] (MAP_EFFECTS_INFOS indices 0..20), weatherTarget 0..8 (sharedFunc_800D0B18 arg), bootWeather -1..6 (-1 = the room\u2019s OWN recipe from the GLB SH1X.env field_17/field_16, GameBoot_WorldEnvInit load_screen.c:34-36; map0_s00 (2,1) only as the env-less fallback), lensFlare 0..5, flashlightOn, psxWobble, dither, particles, engine }. ' +
+  'Per-model flags: fogon, nighton, flashlighton (booleans, derived from the World & Weather panel in v1) ride with each models[] entry for the consuming program; the full world env also rides as models[].env { pair:[A,B] (WORLD_ENV_PRESETS[21] indices 0..20 (map_info.c:8)), weatherTarget 0..8 (sharedFunc_800D0B18 arg), bootWeather -1..6 (-1 = the room\u2019s OWN recipe from the GLB SH1X.env field_17/field_16, GameBoot_WorldEnvInit load_screen.c:34-36; map0_s00 (2,1) only as the env-less fallback), lensFlare 0..5, flashlightOn, psxWobble, dither, particles, engine }. ' +
   'GAME FIXED CAMERAS (v14): fixed-type tracks may carry fixCam = an integer index into the booted GLB\u2019s SH1X.cameras list — the concatenation [fixedAngles..., zoneCameras...] (the game\u2019s own room cameras, the decomp g_MapOverlayHdr.cameraPaths tables; W79: fixedAngles = ONLY the true VC_MV_FIX_ANG fixed angles, zoneCameras = the chase/rail family; W89b: each zoneCameras zone emits its settled BRANCHES — the two road-long-axis facings x the two ±12-deg lock sides, deduped, the zone\u2019s default first, every entry labeled branch {facing, side}) — the engine re-resolves position/lookAt/fovDeg from the GLB\u2019s own table at playback (camdat_resolve_fixcams); the authored position/lookAt are the portable fallback for GLBs without the block. The Game cameras panel authors both (the fixed angles AND the MOVING-camera previews — a preview track is named "(moving preview)" pre-W89b / "(moving preview · −z/+1)" with its branch on W89b GLBs: the game\u2019s chase/rail camera at a representative spot, NOT a fixed angle). ' +
   'durationSec is informational (one playback cycle). ' +
-  'PER-TRACK WEATHER (v12): models[].tracks[].weatherTarget (optional, 0..8, strict number) is the weather THE TRACK carries — the sharedFunc_800D0B18 argument, resolved track > models[].env.weatherTarget when present. Consumers apply it through the engine\u2019s own 512-tick sine cross-fade (the authentic runtime transition); the CamTrack v12 EDITOR previews it instantly (no cross-fade). ' +
-  'PER-TRACK LENS FLARE (W89-f): models[].tracks[].lensFlare (optional, 0..5, strict number — the e_LensFlareType domain, view/enums.h:6-13: 0 Default, 1 Custom, 2..5 Preset1..4) is the lens flare THE TRACK carries. Absent = the existing inheritance (NO implicit change to any saved camdat). The ENGINE resolves a strict tier ladder, highest first: the CLI --lensflare > the per-track lensFlare > the model env lensFlare > the PR#328 fixCam inheritance (the ACTIVE track\u2019s resolved fixCam carries its room camera\u2019s own flare, sh1_main.c:3553-3555) > the --vcam per-frame road read (Vc_LensFlareTypeGet) > the engine default 0 (Default = ambient-only). W94-E: below the --vcam road read, a new ZONE-DRIVEN DEFAULT tier — when NOTHING authored a flare the engine reads the zone under the playback subject EVERY TICK (the verbatim Vc_LensFlareTypeGet chain: vcSetNearRoadAryByCharaPos + vcSetCurNearRoadInVC_WORK, vc_main.c:965-1046 / 1066-1185, over the GLB\u2019s SH1X.cameras.zones; zones with Default resolve 0 == the old default, out-of-zone resolves the null road\u2019s Custom, screen/data.c:29) — the editor\u2019s Atmosphere panel surfaces the same zone as the read-only "Zone default". The wallpaper/lively twins mirror the parse with the same clamp (CamtrackDoc.java / sh1_camdat.c, the :553-557 env parse\u2019s form). ' +
+  'PER-TRACK WEATHER (v12): models[].tracks[].weatherTarget (optional, 0..8, strict number) is the weather THE TRACK carries — the sharedFunc_800D0B18_0_s00 argument, resolved track > models[].env.weatherTarget when present. Consumers apply it through the engine\u2019s own 1024-tick sine cross-fade (half-strength at tick 512 — the authentic runtime transition); the CamTrack v12 EDITOR previews it instantly (no cross-fade). ' +
+  'PER-TRACK LENS FLARE (W89-f): models[].tracks[].lensFlare (optional, 0..5, strict number — the e_LensFlareType domain, view/enums.h:6-13: 0 Default, 1 Custom, 2..5 Preset1..4) is the lens flare THE TRACK carries. Absent = the existing inheritance (NO implicit change to any saved camdat). The ENGINE resolves a strict tier ladder, highest first: the CLI --lensflare > the per-track lensFlare > the model env lensFlare > the PR#328 fixCam inheritance (the ACTIVE track\u2019s resolved fixCam carries its room camera\u2019s own flare, sh1_main.c:6074-6107) > the --vcam per-frame road read (Vc_LensFlareTypeGet) > the engine default 0 (Default = ambient-only). W94-E: below the --vcam road read, a new ZONE-DRIVEN DEFAULT tier — when NOTHING authored a flare the engine reads the zone under the playback subject EVERY TICK (the verbatim Vc_LensFlareTypeGet chain: vcSetNearRoadAryByCharaPos + vcSetCurNearRoadInVC_WORK, vc_main.c:965-1064 / 1066-1185, over the GLB\u2019s SH1X.cameras.zones; zones with Default resolve 0 == the old default, out-of-zone resolves the null road\u2019s Custom, screen/data.c:29) — the editor\u2019s Atmosphere panel surfaces the same zone as the read-only "Zone default". The wallpaper/lively twins mirror the parse with the same clamp (CamtrackDoc.java / sh1_camdat.c, the :619-670 env parse\u2019s form). ' +
   'CUSTOM FLARE PATH (unmodeled, W89-f): LensFlareType_Custom (1) is in-game the CUTSCENE-driven flare — func_8003F4DC (effects.c:493-570) takes the light DIRECTION from g_SysWork.lightRotation and the light POSITION from a BONE (`*lightBoneCoord = sysWork->lensFlareBoneCoord;` :516; game.h:391, GsCOORDINATE2*), set by the flashlight/cutscene setup to Harry\u2019s bone (Game_FlashlightAttribsSet effects.c:211-219: lensFlareBoneCoord = playerBoneCoords[HarryBone_Root], lightRotation = (-15 deg, 0, 0)) and NULL/redirected by event scripts at runtime (e.g. the Ouroboros stand map7_s02_2.c:1841-1842; the NULL-road fallback screen/data.c:29). The bone path is UNMODELED here — it rides the cutscene/CHARA loader work; the --userlight free-world light (camdat light.rot / CLI --userlightrot) is the CURRENT STAND-IN and authors the Custom direction today (the verbatim -15 deg,0,0 default). Do NOT expect a bone-following Custom from the schema: a per-track lensFlare 1 resolves to the same Custom stand-in the model env field does. ' +
   'ROOM-ORIGINAL ENV DERIVATION (v13.5): when a GLB is added, models[].env is AUTHORED from the GLB\u2019s UNBIASED SH1X.env (the verbatim map-overlay WorldEnv pair, effects.c:220-267) — pair = the room\u2019s original pair VERBATIM; dayEnv/nightEnv follow the room\u2019s map family (the town {1,1}/{6,3} streets: day 1 / night 6; day-lit interiors {2,2}: day 2 / night 7; night-only locations — the amusement park, alt sewers, resort, the night town SPU, the flooded streets DR: 6 / 3 (the W59 corpus convention — the night field is the flashlight-ON member); dark nightmare-only interiors {7,4} — the school/hospital/Nowhere: 7 / 4; Nowhere fog {9,9}: both 9); weatherTarget = field_17 VERBATIM (the map-load Particle_EnvironmentSet recipe — the ORIGINAL weather, rain only where the original map data says so); flashlightOn = the preset-0 Dark+FlashlightAllowed signature. The SH1X extras themselves stay UNBIASED — the derivation is an EDITOR-side authored default, and the \u201cuse original\u201d button re-applies it to the active model on request. ' +
   'USER PROGRAMMABLE LIGHT (v41 fix 4 — SPHERE AUTHORING): models[].light { on, follow "camera"|"world", mode "fixed"|"rotate"|"line", pos[3] m (world), rot[3] deg (pitch,yaw,roll — the AIM; the verbatim default -15,0,0 = Harry\u2019s lightRotation; roll has no engine term), start[3]/end[3] m + speedMS + loopMode "loop"|"pingPong"|"once" (the LINE mode — the light travels start→end), offset[3] m (camera-local; the verbatim Game_FlashlightAttribsSet anchor -0.08,-0.28,0.12 is ENGINE-frame — engine x = glTF x, engine y-down = -glTF y, engine z = -glTF z, so the exported/stored glTF value is -0.08,+0.28,-0.12 (the editor default and the restore)) + ahead m (the LEGACY camera anchor — mapped, never dropped; tv_camdat.json\u2019s ahead:1.2 is the CI regression surface) } — authored EXACTLY LIKE THE CAMERA PATH SPHERES: fixed = ONE gold draggable sphere; static rotation = gold source + amber AIM sphere (the dragged aim rewrites the pitch/yaw); line = two endpoint gold spheres (the light travels start→end at speedMS with the loop mode). The dragged positions write back to the camdat light fields (engine mode 1 — the NULL-bone world light; the faithful preview lights the geometry from the light\u2019s OWN position, ShEnv.updatePose honoring the authored pos/rot — fog_poc.c:5698-5758). NEVER fires in day modes (the verbatim lightMode-None + identical-pair auto-off gates — never a forced Spot). Resolution: CLI --userlight/--userlightrot > camdat light > the GLB\u2019s unbiased userLight EXTRAs > the verbatim constants. ' +
@@ -8270,7 +8270,7 @@ function trackToJSON(tr) {
     if (tr.lookMode === 'lazy') o.lazyRateDegS = r4(tr.lazyRateDegS == null ? 25 : tr.lazyRateDegS);   /* v9 + v9.1 default */
   } else if (tr.type === 'curve') {
     /* v45 audit (F-3): both C consumers take the FIRST 64 anchors
-     * (sh1_camdat.c:305-306 `if (n > 64) n = 64;`) — the same rule as the
+     * (sh1_camdat.c:427 `if (n > 64) n = 64;`) — the same rule as the
      * import sanitize's Math.min(rp.length, 64) below. The preview draws
      * every authored anchor (curveLUT is unbounded), so clamp at write
      * time: the exported camdat must match what the engine actually
@@ -8284,7 +8284,7 @@ function trackToJSON(tr) {
     if (tr.lookMode === 'lazy') o.lazyRateDegS = r4(tr.lazyRateDegS == null ? 25 : tr.lazyRateDegS);   /* v9 + v9.1 default */
   } else if (tr.type === 'polyline') {
     /* v45 audit (F-3): the polyline twin of the curve clamp above —
-     * sh1_camdat.c:305-306 `if (n > 64) n = 64;` (first 64 RAW entries,
+     * sh1_camdat.c:427 `if (n > 64) n = 64;` (first 64 RAW entries,
      * the same rule as the import sanitize's Math.min(rp.length, 64)). */
     o.points = tr.points.slice(0, 64).map(v3j);
     o.speedMS = r4(tr.speedMS);
@@ -8323,13 +8323,13 @@ function trackToJSON(tr) {
   } else {
     /* v45 audit (F-1): the fixed round-trip write-back — the same
      * lookMode/normalDirection/lazyRateDegS trio every other type emits
-     * above. The C parses all three for EVERY type (sh1_camdat.c:215-223,
+     * above. The C parses all three for EVERY type (sh1_camdat.c:281-283,
      * before the type switch), so a hand-authored fixed track must keep
      * them through import -> sanitizeTrack -> trackToJSON. undefined (an
      * editor-authored fixed track — makeTrack sets no lookMode) drops out
      * of JSON.stringify, so the editor's own exports stay byte-identical.
      * lookAt is deliberately NOT written: the C's fixed parse never reads
-     * it (sh1_camdat.c:384-407) and evalTrack's fixed branch is yaw/pitch
+     * it (sh1_camdat.c:516-555) and evalTrack's fixed branch is yaw/pitch
      * only — same fields the engine round-trips. */
     o.position = v3j(tr.position);
     o.yawDeg = r4(tr.yawDeg); o.pitchDeg = r4(tr.pitchDeg);
@@ -8349,7 +8349,7 @@ function trackToJSON(tr) {
    * its own (null/absent = the engine's tier ladder stands: the model env
    * lensFlare, then the PR#328 fixCam inheritance). The clamp mirrors the
    * env-level field (sanitizeEnv :7354's 0..5) and the C twin
-   * (sh1_camdat.c camdat_load_track, the :553-557 env parse's clamp). */
+   * (sh1_camdat.c camdat_load_track, the :619-670 env parse's clamp). */
   if (tr.lensFlare != null) {
     o.lensFlare = Math.max(0, Math.min(5, tr.lensFlare | 0));
   }
@@ -8696,7 +8696,7 @@ function sanitizeTrack(raw) {
      * 1m apart between editor preview and engine. */
     tr.position = vec3(raw.position, [1, 1, 0]);
     /* v45 audit (F-1): the C parses lookMode / lazyRateDegS /
-     * normalDirection for EVERY type (sh1_camdat.c:215-223 — the three
+     * normalDirection for EVERY type (sh1_camdat.c:281-283 — the three
      * jstr/jnum reads sit BEFORE the type switch); the fixed branch was
      * the only one of the eight that dropped them. A hand-authored
      * {"type":"fixed","lookMode":"lazy","lazyRateDegS":30} keeps
@@ -8941,7 +8941,7 @@ function warnTracklessModels() {
 }
 /* v45 audit (F-3): >64 curve/polyline anchors are authorable and the
  * preview draws them all (curveLUT/polylineLUT are unbounded), but the
- * engine takes the FIRST 64 (sh1_camdat.c:305-306 `if (n > 64) n = 64;`)
+ * engine takes the FIRST 64 (sh1_camdat.c:427 `if (n > 64) n = 64;`)
  * and the editor's own import sanitize truncates the same way
  * (Math.min(rp.length, 64)) — a 70-anchor corridor polyline previewed
  * fine but played a different (truncated) path in the engine, and
@@ -9170,7 +9170,7 @@ function placePointerPoint(e) {
  *   (math.h:174-175); rot.vz = 0; Math_RotMatrixZxyNeg(&rot, &viewMat) —
  *   the camera WORLD matrix. vwVectorToAngle (vw_calc.c:861-876, 0x8004A714)
  *   is the same law in vector form; every engine look offset feeds it Q8 ints
- *   (vcMakeOfsTgtAngByBaseMatT, vc_main.c:2765-2775).
+ *   (vcMakeOfsCamTgtAng, vc_main.c:2764-2775).
  * THE ANGLE GRID: ratan2 truncates atan2 onto the 4096/turn circle (1 q3_12
  * = 0.088 deg; the PoC policy — vc_ratan2 sh1_vcam.c:133-157, r2_ratan2
  * sh1_playback_selfview.c:533-546 — the SIGNED [-2048,2047] wrap). The GTE
@@ -9180,7 +9180,7 @@ function placePointerPoint(e) {
  * THE FRAME MAP: the engine frame is glTF (x,y,z) -> engine (x,-y,-z) (the
  * ripper's axis map, S = diag(1,-1,-1) — the same flip every vcam/camdat/
  * r2view site uses); the rotation comes back as the glTF camera MODEL quat
- * like vcam_pose_from_matrix (sh1_vcam.c:2388-2433): the engine camera
+ * like vcam_pose_from_matrix (sh1_vcam.c:2586-2642): the engine camera
  * world matrix columns are X (right), Y (DOWN), Z (forward), and the glTF
  * camera axes are right = S*X, up = -(S*Y), back = -(S*Z) — Shepperd + norm.
  *
@@ -9206,9 +9206,10 @@ function sh1LookQ12(v) {                /* TO_FIXED(x,12) trunc; v is float32 (f
     return p > 0 ? 2147483647 : (p < 0 ? -2147483648 : 0);
   return Math.trunc(p);
 }
-/* Math_RotMatrixZxyNegGte / Math_RotMatrixZxyNeg (libkmath.s:360-384) — the
- * register-exact build (the fog_poc sh1x_rot_matrix_zxy_neg twin, sh1_render.c:
- * 2505-2539): row-major Ry(vy)*Rx(vx)*Rz(vz) from the g_SineTable lookups.
+/* Math_RotMatrixZxyNeg (libkmath.s:360-382; ZxyNegGte is the different
+ * routine at :490-511) — the register-exact build (the fog_poc
+ * sh1x_rot_matrix_zxy_neg twin, sh1_render.c:2626-2660): row-major
+ * Ry(vy)*Rx(vx)*Rz(vz) from the g_SineTable lookups.
  * The >>12 products are the engine's int64 arithmetic shifts (floor); the /2
  * sums are the C integer division (trunc toward 0) — each site mirrors its
  * own C semantics. */
@@ -9254,11 +9255,13 @@ function sh1LookRotZxyNeg(rot, m9) {
  *   2. delta = Q12_TO_Q8(target - eye)  (>>4, the Vw_SetLookAtMatrix feed).
  *   3. vwVectorToAngle: vx = ratan2(-dy, sqrt0(dx^2+dz^2)), vy = ratan2(dx,dz),
  *      vz = 0.
- *   4. Math_RotMatrixZxyNegGte -> the camera world matrix (Q12 entries, the
- *      s16 stores like the engine's MATRIX).
+ *   4. Math_RotMatrixZxyNeg -> the camera world matrix (Q12 entries, the
+ *      s16 stores like the engine's MATRIX) — the function
+ *      Vw_SetLookAtMatrix actually calls (vw_main.c:58; ZxyNegGte is a
+ *      different routine, vw_main.c:85 — the header above is correct).
  *   5. the glTF camera model quat: columns right|up|back =
  *      (S*X | -(S*Y) | -(S*Z))/4096 -> Shepperd -> norm (the
- *      vcam_pose_from_matrix route, sh1_vcam.c:2388-2433).               */
+ *      vcam_pose_from_matrix route, sh1_vcam.c:2586-2642).               */
 function engineLookAtQuat(pos, lookAt) {
   const f32 = Math.fround;
   const pQ12 = [sh1LookQ12(f32(pos[0])), sh1LookQ12(f32(-pos[1])), sh1LookQ12(f32(-pos[2]))];
@@ -9277,12 +9280,12 @@ function engineLookAtQuat(pos, lookAt) {
   sh1LookRotZxyNeg(rot, m9);
   for (let i = 0; i < 9; i++) m9[i] = (m9[i] << 16) >> 16;   /* the MATRIX s16 stores */
   /* the camera world matrix columns X|Y|Z (row-major m9) -> the glTF camera
-   * axes right|up|back (vcam_pose_from_matrix:2404-2412) */
+   * axes right|up|back (vcam_pose_from_matrix:2600-2608) */
   const ax = [ m9[0] / 4096, -m9[3] / 4096, -m9[6] / 4096];
   const ay = [-m9[1] / 4096,  m9[4] / 4096,  m9[7] / 4096];
   const az = [-m9[2] / 4096,  m9[5] / 4096,  m9[8] / 4096];
   /* rotation matrix with columns ax|ay|az -> quaternion (the Shepperd
-   * extraction of quat_from_lookat, sh1_math.c:126-157 — same branches) */
+   * extraction of quat_from_basis, sh1_math.c:114-146 — same branches) */
   const m00 = ax[0], m10 = ax[1], m20 = ax[2];
   const m01 = ay[0], m11 = ay[1], m21 = ay[2];
   const m02 = az[0], m12 = az[1], m22 = az[2];
@@ -14548,7 +14551,7 @@ function sh1xDriverTick(S, dt, cam) {
       }
       break;
     }
-    case 9: {  /* gravityScatter — map7_s02_2.c:1167-1188 */
+    case 9: {  /* gravityScatter — map7_s02_2.c:1121-1162 */
       if (a.kickPhase === 0) {
         if (S.animsDemo) a.kickPhase = 1;       /* the bag cutscene fires */
         else break;
@@ -14569,7 +14572,7 @@ function sh1xDriverTick(S, dt, cam) {
       }
       break;
     }
-    case 11: { /* lightFlicker — map1_s05.c:371-396 */
+    case 11: { /* lightFlicker — map1_s05.c:336-361 */
       a.flT0 += dtRaw;
       if (a.flT0 * a.flPer0 >= a.flRampThresh) {
         a.flT0 = 0;
@@ -14695,7 +14698,7 @@ function sh1xDriverTick(S, dt, cam) {
       }
       break;
     }
-    case 17: { /* rngWalk — map6_s03.c:375-444 (SITAI_NE) */
+    case 17: { /* rngWalk — map6_s03.c:266-336 (SITAI_NE) */
       let temp_a0 = (sh1xRngNext(S) & a.rwMask) + a.rwBias;
       if (a.rwVelVy > 0 && a.rwVy > 0 && temp_a0 < a.rwVy)
         a.rwVelVy = -((sh1xRngNext(S) & 0x1) + 1);
@@ -14778,7 +14781,7 @@ function sh1xDriverTick(S, dt, cam) {
       a.cur[1] += sh1xMulSh(dtRaw, a.fallVel, 12) / 4096;
       break;
     }
-    case 10: { /* stoneChoreo — map7_s01_2.c:1516-1596 (cutscene case 13) */
+    case 10: { /* stoneChoreo — map7_s01_2.c:1485-1560 (cutscene case 13) */
       if (!S.animsDemo) break;
       switch (a.stoneStep) {
         case 0:
@@ -15310,7 +15313,7 @@ function sh1xDriverDebugState(S) {
  * VERBATIM pixel data (128x128 4bpp + 2 CLUT rows; the 8192 pixel bytes
  * base64-encoded — the same embedded-constant pattern as SH1X_SINE_B64).
  * Upload (engine): s_FsImageDesc D_800A908C {tPage {0,13}, u 0, v 0,
- * clut (224,0)} (screen/data.c:118 NTSC; PAL (928,432) data.c:95 +
+ * clut (224,0)} (screen/data.c:113 NTSC; PAL (928,432) data.c:90 +
  * CLUT_BASE env_effects.c:107). Sampled by water.c with tpage 45 (0x2D:
  * page-13, ABR-1 ADDITIVE, 4bpp) + clut words 0xE (row 0)/0x4E (row 1):
  * the stream strip u 64..95 v 64..127, the droplet sprites u 64..95/
@@ -15432,7 +15435,7 @@ function sh1xWaterTexDefault() {
  *
  * GENERATED BY tools/.. scripts/v41ct_tv_tim_gen.py from
  * src/tv_tim_data.h at c5631de — DO NOT hand-edit; regenerate.
- * Upload (engine): func_800D7450 (map4_s03.c:415-465) +
+ * Upload (engine): func_800D7450 (map4_s03.c:428-482) +
  * Fs_QueuePostLoadTim (fs_queue.c:643-682, clutX=448 D_800DB91C):
  * TV1 -> pixels (832..895, rows 256..511), TV2 -> (800..863, rows
  * 0..255), TV3 -> (768..831, rows 384..511) — the VRAM windows
@@ -20450,7 +20453,7 @@ const HELP_HTML = [
  * verbatim camera_paths records, W93-B3: 43 overlays / 2355 records,
  * 0 diffs); the ENGINE now consumes them on zone/camera change (the
  * verbatim Vc_LensFlareTypeGet chain — vcSetNearRoadAryByCharaPos +
- * vcSetCurNearRoadInVC_WORK, vc_main.c:965-1046 / 1066-1185 — at the
+ * vcSetCurNearRoadInVC_WORK, vc_main.c:965-1064 / 1066-1185 — at the
  * playback subject, the tier below every authored flare; fog_poc's
  * vcam_zone_flare_follow). This editor derivation surfaces the same
  * room data as a READ-ONLY derived default next to the authored
