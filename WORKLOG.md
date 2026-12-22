@@ -15033,6 +15033,7 @@ audit); the full-corpus battery on the 493-room rebuild when it lands (+ the glb
 the corpus coverage/audio audits (need the full corpus); the 14-item NOT-PORTED tail's next items
 (the per-tick msg concurrency #8, the reverb/3D-SFX/SPU-voice-steal #13, the live KDT interpreter #14).
 
+D
 ## SESSION W136-T4 RECORD (2026-12-22) — THE DRIVER-EMBED ROW FAMILIES (the stale-embed root cause closed)
 
 THE ROOT CAUSE (the orchestrator's runtime evidence): tools/glb_dms_embed.py never emitted the W134/W135
@@ -15099,3 +15100,67 @@ driver_semantics.json regeneration (6211 rows, the shared feed markers + the cam
 REMAINS: the 17-of-28 cutscene-room corpus gap (the local glbs_all carries 11 of 28 — the full
 493-room factory rebuild is still the pending W135 tail; dms_glb_test's whole-corpus check waits on it);
 the dynamic Math_Sin camera rows stay JSON-only (the honest data, in neither table); the BLISA render A/B.
+
+## SESSION W136-T2 RECORD (2026-12-22, branch w136/t2-msg-concurrency) — NOT-PORTED ITEM #8: THE PER-TICK MESSAGE-BODY CONCURRENCY
+
+THE ITEM (CUTSCENE_LOADER_DESIGN.md §6 #8): "the per-tick message-body concurrency (msg+timer+wait in
+one tick)".
+
+THE DECOMP LAW (verified verbatim this session): a driver step's case body runs its WHOLE body every
+game tick while a gate blocks it (the re-run law, events_util.c:20-49's own header comment: "Each tick,
+the game re-enters the map event function and runs the case matching the current step... The helper
+called within that case does its work and only advances sysStateSteps when complete") — NURSE1 case 4
+(src/maps/map7_s01/map7_s01_2.c:273-277): Event_DisplayMapMsgWithAudio(17, &D_800E2C64, &D_800E14E8)
++ Event_CutsceneTimerAdvance(&g_Cutscene_Timer, Q12(10), Q12(0), Q12(20), true, false) +
+Event_WaitTimer(Q12(0.8f), false) in ONE body. The message is GLOBAL state (g_SysWork.isMsgStringSet +
+map_msg.c's statics — cleared ONLY at the FINISH, map_msg.c:308) and ticks EXACTLY ONCE per game tick
+(only a case calling Gfx_MapMsg_Draw ticks it — a step between two msg-carrying cases leaves the
+display FROZEN mid-roll, the activeMapMsgIdx carry at map_msg.c:74-77). A gate's
+SysWork_StateStepIncrement (the SelectEntry0 advance at events_util.c:571-573, Event_WaitTimer's at
+:88-95, Event_CutsceneTimerAdvance's at Event_CutsceneTimerAdvance.h:38-41 — the increment itself
+zeroes sysStateStepData[1], game.h:448-468) NEVER ends the case body: the body's later calls still run
+that tick and the case's own `break` ends it — the NEXT case body runs NEXT tick. Each page-FINISH
+fires the next audioCmds[] XA row through the caller's ONE static cursor (events_util.c:564-580:
+SD_Call(audioCmds[*audioIdx]); *audioIdx += 1; — the cursor D_800E2C64 is the driver fn's own, reset
+ONLY at its case 0, map7_s01_2.c:233).
+
+THE DIVERGENCES FOUND (the port's sh1_dms_sem_walk, pre-W136 lines at a0fdbea5): (1) the msg INIT tick
+`return`ed right after the audio fire — the engine's INIT tick runs the WHOLE case body (the timer
+row advanced 0.000 on pristine main vs the engine's rate*dt — the "message-init tick steals the
+timer/wait tick" divergence); (2) the FINISH tick `continue`d — the engine's SelectEntry0 increment is
+a side effect, the case's timer/wait calls still ran that tick and the case's own break ended it (the
+port skipped them AND re-dispatched the next case in-tick); (3) every firing gate below the msg gate
+`continue`d — the in-tick re-dispatch ticked the message a SECOND time in the same game tick when the
+chain fell into another msg-carrying case (NURSE1's 4->5->6: displayLength +4, mapMsgTimer -2*dt, the
+timer row double-advancing +0.664 in one tick). The audio-cursor law and the msg-step structure
+already held on main (the W127 work) — verified, not re-ported.
+
+THE PORT (src/sh1_dms.c): the msg gate's INIT no longer returns (falls to the timer/wait gates of the
+SAME case body — the display itself still begins the NEXT tick, the two-tick lead, map_msg.c:79-120);
+the FINISH sets the step advance as a SIDE EFFECT and no longer continues (the body's remaining gates
+run, the loop-bottom return is the case's own break); every firing gate below carries the W136-T2
+`if (!msgLive) continue` break law (msgLive = p->msg.active — isMsgStringSet, captured at the dispatch
+top); the fall-through stepInc chains stay unguarded (the engine's own fall-through into the NEXT
+case body in the SAME tick — NURSE1 case 5's increment falls into case 6's msg call, one tick per
+Gfx_MapMsg_Draw). The W103-A input-gated take now starts at the FIRST DISPLAY tick (displayLength >
+0), preserving the pre-W136 timing exactly.
+
+THE GATE (tools/tests/msg_concurrency_test.py): boots NURSE1@ERFBFC headless with FOGPOC_TIMTRACE=1 +
+FOGPOC_STEPTRACE=1 and proves on the interleaved per-game-tick stream: (1) the INIT tick advances the
+timer rate*dt; (2) EVERY msg-window tick advances exactly rate*dt (no 0.0 stolen ticks, no 0.664
+double-advances); (3) at most ONE msg-carrying steptrace per game tick (no 4,5,6 double-tick window);
+(4) the 12 audioCmds in the static-cursor order (4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,
+4682,4671 — the D_800E14E8 table, grounded in tools/chara_voice_table.json's gSDXATable rows, the
+cursor NOT reset at step 6's re-display); (5) the starts at steps 4/6/9/10/12 + the DEFAULT-clause
+END. PASS 5/5 on the branch; the CONTROL (the pristine a0fdbea5 build) FAILS checks 1/2/3 (3 detected
+divergences: the 0.0 INIT delta, the 0.0+0.664 window, the [4,5,6] double-msg-tick window) — the
+gate is live.
+
+THE BATTERY (post-fix, this worktree): cutscene_dialogue / cutscene_clock / cutscene_mode (after
+re-staging glbs_all/THRFF03.glb from the rip — the sandbox recycling class) / cutscene_animstatus /
+dms_timer_law / mapmsg_chain_bound (with $SH1_DECOMP) / skip_gate ALL PASS. PRE-EXISTING (identical on
+the pristine a0fdbea5 binary — verified, NOT this change): driver_semantics_test's 1 FAIL (the
+gen_driver_semantics.py decomp-drift idempotence — the repo JSON vs the current decomp tree); the
+mapevent_xa_test's 1 FAIL (the Nowhere ghost 4699@3.8 s check). dms_crosscheck SKIPs on the wiped
+/tmp/cutscene staging.
+

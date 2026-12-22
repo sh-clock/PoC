@@ -4562,6 +4562,33 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * debounced Pad clicked flag). */
         sem_skip_gate(p);
         int step = p->semStep;
+        /* W136-T2 (CUTSCENE_LOADER_DESIGN.md §6 item 8 — THE PER-TICK
+         * MESSAGE-BODY CONCURRENCY): a driver step's case body runs its
+         * MESSAGE DISPLAY and its TIMER ADVANCE and its WAIT in the SAME
+         * tick (the engine's own form — NURSE1 case 4, map7_s01_2.c:273-
+         * 277: Event_DisplayMapMsgWithAudio(17,...) + Event_CutsceneTimer-
+         * Advance(&g_Cutscene_Timer, Q12(10), Q12(0), Q12(20), true,
+         * false) + Event_WaitTimer(Q12(0.8f), false) in ONE body) and the
+         * body RE-RUNS every tick while a gate blocks it (the re-run law).
+         * The message is GLOBAL state (g_SysWork.isMsgStringSet +
+         * map_msg.c's statics — cleared ONLY at the FINISH, map_msg.c:
+         * 308) and it ticks EXACTLY ONCE per game tick (only a case that
+         * calls Gfx_MapMsg_Draw ticks it — a step between two msg-carrying
+         * cases leaves the display FROZEN mid-roll, the activeMapMsgIdx
+         * carry at map_msg.c:74-77). A gate's SysWork_StateStepIncrement
+         * (events_util.c:571-573 / :88-95 / Event_CutsceneTimerAdvance.h:
+         * 38-41) NEVER ends the case body — the body's later calls still
+         * run that tick and the case's own `break` ends it: the NEXT case
+         * body runs NEXT tick. The walk captures the message-liveness at
+         * the dispatch top; while a message is live, every FIRING gate
+         * below ends the tick at the case's break (the loop-bottom
+         * return — NO in-tick re-dispatch: a re-dispatch into a
+         * msg-carrying step would tick the message a SECOND time in the
+         * same game tick and double-advance the timer). With NO message
+         * live, the legacy W122 fast-forward (the documented in-tick
+         * re-dispatch — the A1 §6 D-12 class, outside this item's scope)
+         * stands for the msg-free drivers. */
+        const int msgLive = (p->msg.active != 0);
         /* W134-W2b: the storyboard's IN-STEP timer checkpoints — the
          * engine's case-22 sub-branches (func_800E4714, map7_s03_3.c:
          * 6017-6039: t > 230 -> func_800E1788(2); t > 285 -> (3))
@@ -4788,61 +4815,104 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                        "%d line(s) left)\n", m->msgIdx, step, m->nPages,
                        m->nAudio + m->nAdj - (p->semAudioIdx - 1 > 0 ?
                                    p->semAudioIdx - 1 : 0));
-                return;   /* the engine's init tick displays nothing else
-                           * (the same-tick start+tick lead — A2-F5) */
-            }
-            int prevChain = p->msg.chainIdx;
-            int fin = sh1_mapmsg_tick(&p->msg, dt);
-            if (p->msg.chainIdx > prevChain) {
-                /* a PAGE advanced (map_msg.c:229-283): SD_Call(19) stops
-                 * the line + the Finish return fires the NEXT audioCmd   */
-                sh1_audio_dialogue_xa_stop();
-                sem_fire_next(p, m);
-            }
-            if (fin) {
-                /* SelectEntry0 — the message ENDS; the step advances    */
-                sh1_audio_dialogue_xa_stop();
-                p->semMsgIdx = -1;
-                p->semStep = step + 1;
-                p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
-                continue;
-            }
-            /* W103-A: the INPUT-GATED page — the ~J-less form. The page
-             * never arms the display timer (text_draw.c:802-841 arms it
-             * only inside the ~J parse), so the engine's auto-finish
-             * (map_msg.c:163-184 `audioType != None && mapMsgTimer == 0`)
-             * can never fire: the page waits for the CONTROLLER (the
-             * skip/enter paths, map_msg.c:178-227). The headless replay
-             * has no controller — the walk's own never-stall law (the
-             * (b2)/(f) nominal-hold class): after 1.0 s of display take
-             * the SAME transition the engine's skip takes (the '\0'
-             * form chains — map_msg.c:229-236 — with the SD_Call(19)+
-             * next-audioCmd the Finish return fires; the ~E form
-             * finishes — :178-187 -> SelectEntry0). Without this,
-             * GARAGE1's plain item texts (msg 54 @step 1, msg 24 @6,
-             * msg 26 @7 — map5_s03_2.c:348/:374/:385) froze the walk
-             * at step 1 forever (the E2E: 30 s of steptrace stuck at
-             * step 0..1, no END). */
-            if (p->msg.active && p->msg.timerQ12 < 0) {
-                p->semHoldAcc += dt;
-                if (p->semHoldAcc >= 1.0) {
-                    p->semHoldAcc = 0.0;
-                    if (sh1_mapmsg_input_advance(&p->msg)) {
-                        /* the chained form — the Finish return: stop the
-                         * line + fire the NEXT audioCmd (the plain rows
-                         * carry none — nAudio 0 — the guards hold)      */
-                        sh1_audio_dialogue_xa_stop();
-                        sem_fire_next(p, m);
-                    } else {
-                        /* SelectEntry0 — the message ENDS             */
-                        sh1_audio_dialogue_xa_stop();
-                        p->semMsgIdx = -1;
-                        p->semStep = step + 1;
-                        p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
-                        continue;
+                /* W136-T2: NO return — the engine's INIT tick runs the
+                 * WHOLE case body: the first Gfx_MapMsg_Draw call returns
+                 * MapMsgState_Finish (map_msg.c:96-120) and the body
+                 * CONTINUES — NURSE1 case 4's Event_CutsceneTimerAdvance
+                 * + Event_WaitTimer execute on THIS tick (map7_s01_2.c:
+                 * 273-277) while the display itself begins NEXT tick (the
+                 * isMsgStringSet false->true init; the TRUE case starts on
+                 * the SECOND call — the two-tick lead the walk keeps by
+                 * NOT calling sh1_mapmsg_tick on this tick, map_msg.c:
+                 * 79-120). The old `return` stole the timer/wait tick on
+                 * every message start — the A1 §6 D-4 divergence ("the
+                 * message-init tick steals the timer/wait tick"). */
+            } else {
+                /* the per-tick TRUE case (map_msg.c:122-301): the body's
+                 * re-run — the message ticks EXACTLY ONCE per game tick
+                 * here, and only on the ticks whose case calls
+                 * Gfx_MapMsg_Draw (a chained or re-dispatched case body
+                 * in the SAME tick must never tick it twice — the
+                 * W136-T2 re-run-cadence law) */
+                int prevChain = p->msg.chainIdx;
+                int fin = sh1_mapmsg_tick(&p->msg, dt);
+                if (p->msg.chainIdx > prevChain) {
+                    /* a PAGE advanced (map_msg.c:229-283): SD_Call(19) stops
+                     * the line + the Finish return fires the NEXT audioCmd   */
+                    sh1_audio_dialogue_xa_stop();
+                    sem_fire_next(p, m);
+                }
+                if (fin) {
+                    /* SelectEntry0 — the message ENDS; the step advances    */
+                    sh1_audio_dialogue_xa_stop();   /* map_msg.c:183-186: the FINISH branch's
+                                                    * SD_Call(19) (VoiceDialog) — the line stop */
+                    p->semMsgIdx = -1;
+                    p->semStep = step + 1;         /* SysWork_StateStepIncrement(0) —
+                                                    * events_util.c:571-573 */
+                    p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+                    /* W136-T2: NO continue — the SysWork_StateStep-
+                     * Increment(0) (game.h:448-468) is a SIDE EFFECT, not
+                     * the body's end: the case's remaining calls still run
+                     * on the FINISH tick (NURSE1 case 4's Event_CutsceneTimer-
+                     * Advance + Event_WaitTimer, map7_s01_2.c:275-276 — the
+                     * SelectEntry0 increment at events_util.c:571-573 does
+                     * NOT break the case) and the case's own `break` ends
+                     * the tick — the next case body runs NEXT tick.
+                     * semWaitAcc = 0 mirrors the increment's own
+                     * stepData[1] = 0 (game.h:454); the (c) wait below then
+                     * re-adds dt, exactly the engine's Event_WaitTimer
+                     * order. The old `continue` re-dispatched the next
+                     * case in-tick and skipped the timer/wait of the
+                     * FINISHING case. */
+                }
+                /* W103-A: the INPUT-GATED page — the ~J-less form. The page
+                 * never arms the display timer (text_draw.c:802-841 arms it
+                 * only inside the ~J parse), so the engine's auto-finish
+                 * (map_msg.c:163-184 `audioType != None && mapMsgTimer == 0`)
+                 * can never fire: the page waits for the CONTROLLER (the
+                 * skip/enter paths, map_msg.c:178-227). The headless replay
+                 * has no controller — the walk's own never-stall law (the
+                 * (b2)/(f) nominal-hold class): after 1.0 s of display take
+                 * the SAME transition the engine's skip takes (the '\0'
+                 * form chains — map_msg.c:229-236 — with the SD_Call(19)+
+                 * next-audioCmd the Finish return fires; the ~E form
+                 * finishes — :178-187 -> SelectEntry0). Without this,
+                 * GARAGE1's plain item texts (msg 54 @step 1, msg 24 @6,
+                 * msg 26 @7 — map5_s03_2.c:348/:374/:385) froze the walk
+                 * at step 1 forever (the E2E: 30 s of steptrace stuck at
+                 * step 0..1, no END). */
+                /* W136-T2: displayLength > 0 — the W103-A take starts at
+                 * the FIRST DISPLAY tick, never the INIT tick (a ~J page's
+                 * walk arms timerQ12 on the first display tick, so the
+                 * take only ever runs for the ~J-less input-gated pages —
+                 * the pre-W136 behavior preserved exactly) */
+                if (p->msg.active && p->msg.timerQ12 < 0 &&
+                    p->msg.displayLength > 0) {
+                    p->semHoldAcc += dt;
+                    if (p->semHoldAcc >= 1.0) {
+                        p->semHoldAcc = 0.0;
+                        if (sh1_mapmsg_input_advance(&p->msg)) {
+                            /* the chained form — the Finish return: stop the
+                             * line + fire the NEXT audioCmd (the plain rows
+                             * carry none — nAudio 0 — the guards hold)      */
+                            sh1_audio_dialogue_xa_stop();
+                            sem_fire_next(p, m);
+                        } else {
+                            /* SelectEntry0 — the message ENDS             */
+                            sh1_audio_dialogue_xa_stop();
+                            p->semMsgIdx = -1;
+                            p->semStep = step + 1;
+                            p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+                            /* W136-T2: the same SelectEntry0 law as the
+                             * timer-armed FINISH above — NO continue: the
+                             * body's remaining calls still run this tick and
+                             * the case's `break` ends it (events_util.c:
+                             * 571-573 + the NURSE1 case-4 body order,
+                             * map7_s01_2.c:273-277) */
+                        }
                     }
                 }
-            }
+            } /* else: the per-tick TRUE case */
             /* the message still displaying: the step HOLDS (the case's
              * other gates run concurrently in the engine — the timer
              * advances WITH the message; the WAIT can also fire)        */
@@ -4866,7 +4936,16 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     if (t->autoAdv) {
                         p->semStep = step + 1;
                         p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
-                        continue;
+                        if (!msgLive) continue;
+                        /* W136-T2: a message is live — the autoAdvance's
+                         * increment (Event_CutsceneTimerAdvance.h:38-41)
+                         * ends the tick at the case's break: the remaining
+                         * body gates below still run, the message keeps
+                         * displaying (it ticks exactly once per game tick
+                         * at the case that calls Gfx_MapMsg_Draw), and the
+                         * next case body runs NEXT tick. The in-tick
+                         * re-dispatch would double-tick the message at a
+                         * chained msg-carrying step. */
                     }
                 }
             }
@@ -4889,7 +4968,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 if (p->semHoldAcc >= 1.0) {
                     p->semHoldAcc = 0.0;
                     p->semStep = step + 1;
-                    continue;
+                    if (!msgLive) continue;  /* W136-T2: the break law */
                 }
             }
         }
@@ -4919,14 +4998,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                             "gate passes (playback End) — advance\n", step);
                 p->semStep = step + 1;
                 p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
-                continue;
+                if (!msgLive) continue;  /* W136-T2: the break law */
             }
             if (pb < 0) {             /* never-stall: no chara to end */
                 p->semHoldAcc += dt;
                 if (p->semHoldAcc >= 1.0) {
                     p->semHoldAcc = 0.0;
                     p->semStep = step + 1;
-                    continue;
+                    if (!msgLive) continue;  /* W136-T2: the break law */
                 }
             }
         }
@@ -4939,7 +5018,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semWaitAcc > w->seconds) {
                 p->semStep = step + 1;
                 p->semWaitAcc = 0.0; p->semFadeAcc = p->semHoldAcc = 0.0;
-                continue;
+                if (!msgLive) continue;
+                /* W136-T2: a message is live — Event_WaitTimer's
+                 * increment (events_util.c:88-95) fired INSIDE the case
+                 * body; the body's remaining calls below still run and
+                 * the case's own `break` ends the tick (NURSE1 case 4's
+                 * form, map7_s01_2.c:273-277): the message KEEPS
+                 * displaying — the next case body (step 5's stepInc
+                 * fall-through into step 6) runs NEXT tick and ticks the
+                 * message exactly ONCE there. The old in-tick re-dispatch
+                 * (4 -> 5 -> 6 within one walk call) ticked the message a
+                 * SECOND time in the same game tick — the double-tick
+                 * (displayLength +4, mapMsgTimer -2*dt, the timer row
+                 * double-advancing) — the re-run law's own violation. */
             }
         }
         /* (d) the FADE (Event_ScreenFadeCmd — events_util.c:215-291: the
@@ -4958,7 +5049,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semFadeAcc >= f->timestepF) {
                 p->semStep = step + 1;
                 p->semWaitAcc = 0.0; p->semFadeAcc = p->semHoldAcc = 0.0;
-                continue;
+                if (!msgLive) continue;
+                /* W136-T2: the break law — the ScreenFadeCmd Wait-form's
+                 * increment (events_util.c:276-291) ends the tick at the
+                 * case's break while a message is live */
             }
         }
         /* (d2) W127: THE AUDIO-STREAMING GATE (Sd_AudioStreamingCheck —
@@ -5017,7 +5111,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semCrossAcc >= 4.0 / 30.0) {
                 p->semStep = step + 1;
                 p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
-                continue;
+                if (!msgLive) continue;  /* W136-T2: the break law */
             }
         }
         /* (f) the ROWLESS step — no gate of any extracted kind: the
@@ -5067,12 +5161,18 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 if (p->semHoldAcc >= 1.0) {
                     p->semHoldAcc = 0.0;
                     p->semStep = step + 1;
-                    continue;
+                    if (!msgLive) continue;  /* W136-T2: the break law */
                 }
             }
         }
         /* no gate completed this tick — the step HOLDS (the engine's
-         * steady state: the case runs its per-tick effects)            */
+         * steady state: the case runs its per-tick effects).
+         * W136-T2: this return is ALSO the case's own `break` — a tick on
+         * which a gate FIRED while a message is live ends HERE: the body
+         * ran its full per-tick law (msg + timer + wait in the ONE tick,
+         * map7_s01_2.c:273-277) and the NEXT case body runs on the NEXT
+         * walk call (the engine's switch re-dispatch on the incremented
+         * steps[0], game.h:448-468). */
         return;
     }
     /* the guard: a >64-step chain in one tick (a hostile embed) — treat
