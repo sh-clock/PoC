@@ -1217,20 +1217,23 @@ def emit_w2a(out, tab, files, anim):
     out.append(" * end of case N: the body has just advanced the step, so"
                " the call runs on the")
     out.append(" * tick the step is left. kind 0 = SD_Call(id), 1 ="
-               " SetState(target, id). The")
+               " SetState(target, id),")
+    out.append(" * 2 = SysWork_StateStepReset() (the default clause runs"
+               " next). The")
     out.append(" * same calls are among the step rows above;"
                " sem_enter_step skips them. */")
     out.append("typedef struct { const char *name; int16_t fnGroup, step,"
                " kind, id; const char *target; } Sh1SemCExit;")
     out.append("static const Sh1SemCExit k_semCExits[] = {")
     for name in sorted(sem_rows.keys()):
-        for kind, key, idk in ((0, "sfx", "sfxId"), (1, "states", "state")):
+        for kind, key, idk in ((0, "sfx", "sfxId"), (1, "states", "state"),
+                               (2, "stepReset", None)):
             for r in sem_rows[name][key]:
                 if r.get("atExit"):
                     out.append('    { "%s", %d, %d, %d, %d, "%s" },'
                                '   /* %s */'
                                % (name, r["fnGroup"], r["step"], kind,
-                                  r[idk], r.get("target", ""),
+                                  r[idk] if idk else 0, r.get("target", ""),
                                   r["cite"].split(" ")[0]))
     out.append("    { NULL, 0, 0, 0, 0, NULL }")
     out.append("};")
