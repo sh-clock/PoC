@@ -109,7 +109,7 @@
 > domain (sharedFunc_800D0B18 args 0..8: none; snow wind 0-3; rain wind
 > 0-3 — v11 reached only 3 of them), and `--weather-target N` boots the
 > same transition recipe the game's own snow→rain street event uses
-> (map0_s00_2.c:1679, arg 6). The 512-tick sine cross-fade now runs with
+> (map0_s00_2.c:1541, arg 6). The 512-tick sine cross-fade now runs with
 > the engine's FULL verbatim state machine: the g_SysWork.field_234A
 > transition lock (switches REFUSED mid-fade, particle.c:3870), the
 > 800DD592 snow-spawn-type switch (Unk1 particles spawn below the
@@ -164,8 +164,8 @@ Where the decomp itself annotates uncertainty (e.g. `field_21`/`field_25`
 semantics), that uncertainty is stated verbatim.
 
 Source files read in full for this guide:
-- `src/bodyprog/sys/map_info.c`  (lines 1-486 — the whole preset table)
-- `src/bodyprog/world/world_effects.c`  (lines 1-887 — the whole env engine)
+- `src/bodyprog/sys/map_info.c`  (the whole preset table, :8-387)
+- `src/bodyprog/world/effects.c`  (lines 1-919 — the whole env engine)
 - `src/bodyprog/gfx/bodyprog_80055028.c`  (fog ramp, 2D effects, env state)
 - `include/game.h`  (s_MapEffectsInfo, s_StructUnk3, s_SysWork_2388, enums)
 - `include/bodyprog/map/terrain.h`  (CHUNK_SIZE)
@@ -197,32 +197,32 @@ typedef struct s_MapEffectsInfo {           // 44 bytes
 Flag bits (include/game.h:291-299):
 | bit | name | engine effect (citation) |
 |----|------|--------------------------|
-| 1<<0 | `SpecialEnvEventFlags_DarkEnvironment` ("Double check." — decomp's own note) | `Gfx_EffectsUpdate` 439-441: on a lightning flash, a DARK env swaps the whole live env to `MAP_EFFECTS_INFOS[8]` for one tick |
-| 1<<1 | `SpecialEnvEventFlags_FlashlightAllowed` | v10 CORRECTION (decomp-verified across ALL use sites): this flag gates BGM layers (`Map_RoomBgmInit_*`), monster AI (stalker/nurse/romper/creeper/larval/...), `particle.c:4293`, `map5_s00` draw, and `Gfx_EffectsUpdate` 443-445 (on flash: `spotLightIntensity += Q12(0.3)`). It does NOT gate the player flashlight toggle — the toggle (inventory On/Off) is refused exactly when `isFlashlightUnavailable` (identical preset pair; item_screens_2.c:1267), and the flashlight is force-turned-off while a pair stays identical in gameplay state (`bodyprog_effects_8005E0DC.c:650`) |
-| 1<<2 | `SpecialEnvEventFlags_EnableBrightness` | `Gfx_FogParametersSet` 344-351: brightnessIntensity := Q12(1.0) else Q12(0.0); feeds `WorldEnv_FogLightingParamsUpdate`'s screen-brightness poly |
-| 1<<3 | `SpecialEnvEventFlags_UseLighter` | `Gfx_EffectsUpdate` 459-462: calls `func_8003E740()` (lighter flame overlay) every tick |
-| 1<<4 | `SpecialEnvEventFlags_EnableLensflare` | `Gfx_FogParametersSet` 353-360: flashlightLensFlareIntensity := Q12(1.0) else 0; drives `func_8003F4DC`/`WorldGfx_2dEffectsDraw` 93-96 lens flare draw |
+| 1<<0 | `SpecialEnvEventFlags_DarkEnvironment` ("Double check." — decomp's own note) | `WorldEnv_Update` (world/effects.c:459-471): on a lightning flash, a DARK env swaps the whole live env to `WORLD_ENV_PRESETS[8]` for one tick |
+| 1<<1 | `SpecialEnvEventFlags_FlashlightAllowed` | v10 CORRECTION (decomp-verified across ALL use sites): this flag gates BGM layers (`Map_RoomBgmInit_*`), monster AI (stalker/nurse/romper/creeper/larval/...), `particle.c:4293`, `map5_s00` draw, and `WorldEnv_Update` (world/effects.c:470: on flash: `spotLightIntensity += Q12(0.3f)`). It does NOT gate the player flashlight toggle — the toggle (inventory On/Off) is refused exactly when `isFlashlightUnavailable` (identical preset pair; items/item_screens_2.c:1270), and the flashlight is force-turned-off while a pair stays identical in gameplay state (gfx/env_effects.c:674) |
+| 1<<2 | `SpecialEnvEventFlags_EnableBrightness` | `WorldEnv_StateFromPreset` (world/effects.c:369-374): brightnessIntensity := Q12(1.0) else Q12(0.0); feeds the screen-brightness poly |
+| 1<<3 | `SpecialEnvEventFlags_UseLighter` | `WorldEnv_Update` (world/effects.c:474-476): calls `func_8003E740()` (lighter flame overlay) every tick |
+| 1<<4 | `SpecialEnvEventFlags_EnableLensflare` | `WorldEnv_StateFromPreset` (world/effects.c:377-384): flashlightLensFlareIntensity := Q12(1.0) else 0; drives `func_8003F4DC`/`WorldGfx_2dEffectsDraw` 93-96 lens flare draw |
 
-`field_E` fog modes — `Gfx_FogParametersSet` (world_effects.c:362-376):
-| value | fogDistance slot gets | isFogEnabled (`WorldEnv_FogLightingParamsUpdate` 881: `field_E != 0`) |
+`field_E` fog modes — `WorldEnv_StateFromPreset`'s fogMode switch (world/effects.c:386-399):
+| value | fogDistance slot gets | isFogEnabled (the `fogMode != WorldEnvFogMode_Off` gate at world/effects.c:913) |
 |-------|-----------------------|-----------|
 | 0 | the preset's fogDistance | **false — fog OFF** |
 | 1 | the preset's fogDistance | true |
 | 2 | Q12(0.0) (zero-distance total wash) | true |
-| 3 | dynamic: rewritten every tick by `Gfx_EffectsUpdate` 405-410 to `lightViewZ + Q8_TO_Q12(viewMat.t[2])` | true |
+| 3 | dynamic: rewritten every tick by `WorldEnv_Update` (world/effects.c:430-435) to `lightViewZ + Q8_TO_Q12(viewMat.t[2])` | true |
 
 `e_UnkGfxEnum` (flags[2]) — the per-vertex light dispatch used by
 `Gfx_MeshDraw` (0x8005801C, bodyprog_80056D8C.c:677/692):
 - 0 = no per-vertex world light (DPCS color pre-pass path)
 - 1 = flashlight beam per-vertex light (`func_80057658`)
 - 2 = directional N.L light (`func_80057A3C`) — modulated by lens-flare
-  presets via `func_8003F4DC` (world_effects.c:468-546: Default = rot
+  presets via `func_8003F4DC` (world/effects.c:493-571: Default = rot
   (0,-90,0) with lightWeight forced to 0; Preset1..4 = (-20,195,0),
   (-20,-75,0), (-20,15,0), (-20,105,0) Q12 angle tables)
 
 `maxBrightness` (flags[1]): passed as the `flags.field_00[1]` argument of
-`WorldEnv_WorldLightingParamSet` (world_effects.c:880) and blended between
-presets by `func_8003F838` 670-691 with DarkEnvironment-aware weights.
+`WorldEnvRender_WorldLightingParamSet` (gfx/bodyprog_80055028.c:173, called at world/effects.c:912) and blended between
+presets by `func_8003F838` (world/effects.c:668-826) with DarkEnvironment-aware weights.
 During load-screen blends between two DARK presets it ramps; otherwise it
 snaps with the plain weight.
 
@@ -231,29 +231,29 @@ semantics verified (Q12(1.1f)=4505, Q12(9.29987f)=38092, Q12(1.05f)=4300
 via float rounding of the product).
 
 --------------------------------------------------------------------------------
-## 2. HOW A MODE IS APPLIED (world_effects.c, verbatim pipeline)
+## 2. HOW A MODE IS APPLIED (world/effects.c, verbatim pipeline)
 
 ```
-Gfx_MapEnvSet(idx0, idx1)                    // :277  the ONLY entry point
-  -> Gfx_MapEnvUpdate(idx0, idx1, PrimitiveType_None, NULL, 0, 0)   // :311
-       -> Gfx_MapEnvStepUpdate(&MAP_EFFECTS_INFOS[idx0],
-                               &MAP_EFFECTS_INFOS[idx1], ...)       // :316
-            - isFlashlightUnavailable = (preset0 == preset1)        // :319-326
+WorldEnv_PresetsSet(idx0, idx1)             // world/effects.c:301  the ONLY entry point
+  -> WorldEnv_TransitionStart(idx0, idx1, PrimitiveType_None, NULL, 0, 0)   // :335
+       -> WorldEnv_TransitionStartFromPresets(&WORLD_ENV_PRESETS[idx0],
+                               &WORLD_ENV_PRESETS[idx1], ...)       // :341
+            - isFlashlightUnavailable = (preset0 == preset1)        // :343-351
               (POINTER equality: identical pairs make the flashlight
                unavailable — engine auto-off rule)
-            - field_EC[0..1] = field_1C[0..1]   (previous live env)  // :333-334
-            - Gfx_FogParametersSet(&field_84[0], preset0)           // :336
-            - Gfx_FogParametersSet(&field_84[1], preset1)           // :337
+            - transitionFrom[0..1] = transition[0..1]   (previous live env)  // :357-358
+            - WorldEnv_StateFromPreset(&transitionTo[0], preset0)    // :360
+            - WorldEnv_StateFromPreset(&transitionTo[1], preset1)    // :361
                  (copies the preset; sets brightness/lensflare Q12
                   flags; field_E fog-distance switch — see section 1)
-  -> Gfx_EffectsUpdate()                                          // :280/:379
-       - flashlightIntensity += / -= dt*4, clamped [0,4096]        // :393-402
-       - field_E==3 dynamic fog tick (light view-space z)          // :405-410
-       - PrimitiveType_None: field_1C = field_84 (instant swap)    // :412-416
-         else: load-screen blend into field_1C via func_8003F6F0
-         progress alpha + func_8003F838                            // :417-428
-       - field_154 = blend(field_1C[0], field_1C[1],
-                           flashlightIntensity)                    // :430
+  -> WorldEnv_Update()                                             // :304/:404
+       - flashlightIntensity += / -= dt*4, clamped [0,4096]        // :418-427
+       - field_E==3 dynamic fog tick (light view-space z)          // :430-435
+       - PrimitiveType_None: transition = transitionTo (instant swap) // :437-443
+         else: load-screen blend into transition via func_8003F6F0
+         progress alpha + func_8003F838                            // :444-452
+       - current = blend(transition[0], transition[1],
+                           flashlightIntensity)                    // :455
          (the LIVE env = slot0/slot1 cross-fade driven by the
           flashlight fade — func_8003F838, section 5)
        - flashEffect one-tick lightning (section 7)                // :434-447
@@ -279,13 +279,14 @@ the flashlight fade weight. Pairs like {6,3} are therefore "night street
 (fog 14 m) that transitions to flashlight (fog off) as the beam fades in".
 
 --------------------------------------------------------------------------------
-## 3. THE 21 PRESETS — MAP_EFFECTS_INFOS (map_info.c:5-342, VERBATIM)
+## 3. THE 21 PRESETS — MAP_EFFECTS_INFOS (the current tree's WORLD_ENV_PRESETS, map_info.c:8-387, VERBATIM)
 
 Legend: spot/wLI/tint are Q12 (÷4096 for the float). "fog" shows
 field_E semantics + fogDistance. maxB = flags[1] (maxBrightness).
 enum = flags[2] light path. f21/f25 = particle colors (decomp's own field
-names; consumed by `func_8003EDB8` world_effects.c:288-292 which selects
-`field_1C[isFlashlightOn].field_21/25` by flashlight BOOLEAN for the
+names; consumed by `WorldEnv_SnowRainColorGet` (world/effects.c:312-316)
+which selects `transition[WorldEnv_IsFlashlightOn()].params.snowColor` /
+`.rainColor` by the flashlight BOOLEAN for the
 weather particle banks).
 
 | # | flags (bits) | maxB | enum | spot | wLI | tint R/G/B | fog E | fogDist | fogColor | overlap | f21 | f25 | source line |
@@ -331,7 +332,7 @@ ambient 1.1; fog ON at 13.5 m with the iconic sepia-grey fogColor
 (108,100,116); tint (.95, 1.0, 1.08) — slightly cool in blue, slightly
 warm... no: R .95 (slightly darkened red), B 1.08 (slightly boosted
 blue) — a cool morning cast. This is D_800A9F80, the WorldEnv default
-pair {1,1} (world_effects.c:22 + WorldEnv_MapPresetSet).
+pair {1,1} (world/effects.c:23 + WorldEnv_MapPresetSet).
 
 **[2] interior day with the ENUM-2 DIRECTIONAL light.** The ONLY preset
 using enum-2: the N.L directional path (func_80057A3C) with spot 0.6
@@ -346,19 +347,19 @@ FlashlightAllowed|EnableBrightness|EnableLensflare; enum-1 per-vertex
 beam weight 1.3; ambient 0; fog OFF (field_E=0, 40 m fallback); black
 fog. With the flashlight fade at full, the world is lit ONLY by the beam
 (functions 80057658/80057A3C interplay via func_8003F838's enum-1<->2
-ramp). Paired as {6,3} (D_800A9F88; map0_s01_events.c:920 — the street
+ramp). Paired as {6,3} (D_800A9F88; map0_s01_events.c:979 — the street
 where the flashlight is picked up).
 
 **[4] nightmare flashlight (slot-1 of the nightmare pair).** Same flag
 set as [3] but beam 0.7 and the (.9,1,1.05) tint; fog OFF (40 m).
-Paired as {7,4} (D_800A9F8C; map0_s02_events.c:102; also map4_s01_2.c:834,
-map1_s06.c:203/507, map2_s04.c:162, map3_s01.c:380, map3_s05.c:573,
-map3_s02_2.c:91).
+Paired as {7,4} (D_800A9F8C; map0_s02_events.c:118; also map4_s01_2.c:944/1263,
+map1_s06.c:227/529, map2_s04.c:211, map3_s01.c:407, map3_s05.c:602,
+map3_s02_2.c:154 — ten sites total, incl. map6_s01_2.c:557).
 
 **[5] interior flashlight with DYNAMIC fog — the field_E=3 preset.**
-While the flashlight is fading, `Gfx_EffectsUpdate` rewrites the active
+While the flashlight is fading, `WorldEnv_Update` rewrites the active
 slot's fogDistance EVERY tick to the flashlight's view-space depth
-(world_effects.c:405-410: `sp48.vz + Q8_TO_Q12(viewMat.t[2])`), so the
+(world/effects.c:430-435: `sp48.vz + Q8_TO_Q12(viewMat.t[2])`), so the
 fog wall tracks the beam. It is the ONLY preset with
 enableTintLightOverlap=true, pointLightTint (24,16,32) and worldTint
 (85,75,75) — the overlap overlay drawn by `WorldGfx_2dEffectsDraw`
@@ -369,7 +370,7 @@ enableTintLightOverlap=true, pointLightTint (24,16,32) and worldTint
 FlashlightAllowed + EnableBrightness; enum-0; NO beam; ambient 0.44;
 tint (.4,.7,1.0) — strongly blue; fog ON at 14 m, BLACK. Particle
 colors (16,16,24)/(8,8,20) — dim blue-ish night flakes. Paired as {6,3}
-and alone {6,6} (D_800A9F9C; map2_s00.c:1352 blend).
+and alone {6,6} (D_800A9F9C; map2_s00.c:1429 blend).
 
 **[7] night THICK.** Identical to [6] except fogDistance 38092 =
 9.29987 m — the thickest outdoor black fog. The decomp's odd float
@@ -379,56 +380,56 @@ and alone {6,6} (D_800A9F9C; map2_s00.c:1352 blend).
 LOW cap — the flash does not blow out), enum-1 beam 0.35, ambient 0.4,
 tint (.7,.8,1), fog ON at 40 m black. This preset is never a map pair:
 the engine injects it for exactly ONE tick when `flashEffect` fires on a
-DarkEnvironment env (world_effects.c:434-447). Trigger:
+DarkEnvironment env (world/effects.c:459-471). Trigger:
 `func_8003EDA8` sets `flashEffect = true` (:283-286).
 
 **[9] nowheres rust.** FL+BRIGHT, enum-1 beam 1.8, ambient 0.15, tint
 (1.0, 0.7, 0.6) — the rust/flesh cast of Nowhere (map7_s03). Fog OFF
-(40 m). Paired {9,9} (D_800A9F98; map7_s03_3.c:3109, 3184, 3394).
+(40 m). Paired {9,9} (D_800A9F98; map7_s03_3.c:7481, 7556, 7787).
 
 **[10] lighter-equipped environment.** The ONLY UseLighter preset:
 `func_8003E740()` runs every tick to draw the lighter's flame
 (GameFs_FlameGfxLoad TIM). maxBrightness 0x92, beam 0.5, ambient 0,
 tint (1.0, 0.8, 0.6), fog OFF (40 m). Paired {6,10} (D_800A9F90) and
-blend target {10,10} (map0_s00_2.c:1022 with Q12(0.5) progress).
+blend target {10,10} (map0_s00_2.c:934 with Q12(0.5) progress).
 
 **[11] red darkness.** FL+BRIGHT, beam 1.8, ambient 0.15, the EXTREME
 red tint (1.3, 0.4, 0.2), fog OFF (40 m). Blend target {11,11}
-(map4_s01_2.c:744, PrimitiveType_S32 progress Q12(100.0)).
+(map4_s01_2.c:854, PrimitiveType_S32 progress Q12(100.0)).
 
 **[12] interior flashlight.** FL+BRIGHT+LF, beam 1.3, ambient 0.1,
 tint (.95,1,1.08), fog OFF (40 m). Slot-1 of pair {6,12}
-(map4_s05.c:511).
+(map4_s05.c:526).
 
 **[13] dusk street.** No flags, enum-0, ambient 0.78, tint
 (.74,.85,1.0), fog ON at 13.5 m with the blue-grey (92,84,100). Pair
-{13,13} (map0_s02_events.c:173; map2_s00.c:2337; map3_s01.c:391).
+{13,13} (map0_s02_events.c:183; map2_s00.c:2346; map3_s01.c:418).
 
 **[14] rust/brown flashlight.** FL+BRIGHT+LF with the LOWEST
 maxBrightness cap 0x38; beam 0.7, ambient 0.05, tint (1.1, 0.6, 0.65);
-fog OFF (40 m). Pair {14,14} (map4_s01_2.c:1077).
+fog OFF (40 m). Pair {14,14} (map4_s01_2.c:1185).
 
 **[15] dark red flashlight.** FL+BRIGHT with the HIGHEST maxBrightness
 cap 0xC4; beam 1.2, ambient 0.2, tint (.7,.45,.45); fog OFF (40 m).
-Pair {15,15} (map4_s04_2.c:262).
+Pair {15,15} (map4_s04_2.c:335).
 
 **[16] dim flashlight.** FL+BRIGHT, beam 1.4, ambient 0.05, tint
-(.85,.6,.6), fog OFF (40 m). Pair {16,16} (map3_s02_2.c:267;
-map6_s01_2.c:190 — BOTH call sites set the identical pair, so the
+(.85,.6,.6), fog OFF (40 m). Pair {16,16} (map3_s02_2.c:330;
+map6_s01_2.c:268 — BOTH call sites set the identical pair, so the
 flashlight is engine-unavailable there).
 
 **[17] THICK fog room.** No flags, enum-0, ambient 1.0 (full),
 tint (.95,.9,.9), fog ON at 6.5 m — the THICKEST fog in the table —
 with the warm grey (108,100,100). Blend target {17,17}
-(map7_s03_3.c:3083, 3185, 3395).
+(map7_s03_3.c:7452, 7557, 7788).
 
 **[18] bright spotlight.** FL+BRIGHT+LF, THE strongest beam 2.5,
 ambient 0.15, tint (1,.7,.7), fog OFF (40 m). Pair {18,18}
-(map7_s03_3.c:953).
+(map7_s03_3.c:5274).
 
 **[19] blue night.** DARK+FL+BRIGHT, enum-0, ambient 0.55, THE most
 saturated blue tint (.5,.88,1.25 — B above 1.0!), fog ON at 15 m black.
-Slot-0 of pair {19,4} (map1_s06.c:68).
+Slot-0 of pair {19,4} (map1_s06.c:92).
 
 **[20] map4_s03 flashlight.** FL+BRIGHT+LF, beam 0.8, ambient 0.2,
 tint (.95,1,1.08), fog OFF (40 m). Slot-1 of pair {6,20}
@@ -438,85 +439,85 @@ tint (.95,1,1.08), fog OFF (40 m). Slot-1 of pair {6,20}
 ## 4. THE 24 AUTHENTIC PAIRS (every real call site)
 
 Slot 0 = base env, slot 1 = flashlight-on env (section 2). kind:
-0 = world_effects.c map-default table D_800A9F80..A4 (lines 22-31);
+0 = world/effects.c map-default table D_800A9F80..A4 (:23-32);
 1 = direct `Gfx_MapEnvSet` event call;
 2 = `Gfx_MapEnvUpdate(..., PrimitiveType_S32, ...)` LOAD-SCREEN BLEND
 target — the engine ramps into it via `func_8003F6F0` progress over the
 room-load primitive, then `primitiveType` falls back to None at weight
-Q12(1.0) (world_effects.c:412-428).
+Q12(1.0) (world/effects.c:444-452).
 
 | pair | name | citation | kind |
 |------|------|----------|------|
-| {1,1} | day street | D_800A9F80 (WorldEnv default; map2_s01_2.c:452, map2_s00.c:2370) | 0 |
-| {2,2} | interior day (enum-2) | D_800A9F84; map3_s01.c:401/452/461, map1_s06.c:520, map3_s02_2.c:308 | 0 |
-| {6,3} | night street | D_800A9F88; map0_s01_events.c:920, map2_s00.c:1388/2317/2329/2375, map4_s03.c:165 | 0 |
-| {7,4} | nightmare street | D_800A9F8C; map0_s02_events.c:102 + 8 more sites | 0 |
+| {1,1} | day street | D_800A9F80 (WorldEnv default; map2_s01_2.c:539, map2_s00.c:1428/2379) | 0 |
+| {2,2} | interior day (enum-2) | D_800A9F84; map3_s01.c:428/479/488, map1_s06.c:542, map3_s02_2.c:371 | 0 |
+| {6,3} | night street | D_800A9F88; map0_s01_events.c:979, map2_s00.c:1465/2326/2338/2384, map4_s03.c:179 | 0 |
+| {7,4} | nightmare street | D_800A9F8C; map0_s02_events.c:118 + 9 more sites | 0 |
 | {6,10} | night + lighter | D_800A9F90 | 0 |
 | {6,5} | night + dynamic fog | D_800A9F94 (field_E=3 slot) | 0 |
-| {9,9} | nowheres rust | D_800A9F98; map7_s03_3.c:3109/3184/3394 | 0 |
-| {6,6} | pure night | D_800A9F9C; map2_s00.c:1352, map0_s00_2.c:1669/1791 | 0 |
+| {9,9} | nowheres rust | D_800A9F98; map7_s03_3.c:7481/7556/7787 | 0 |
+| {6,6} | pure night | D_800A9F9C; map2_s00.c:1429, map0_s00_2.c:1531/1645 | 0 |
 | {3,3} | flashlight pair | D_800A9FA0 | 0 |
 | {5,5} | dynamic-fog pair | D_800A9FA4 | 0 |
-| {18,18} | bright spotlight pair | map7_s03_3.c:953 | 1 |
-| {4,4} | nightmare flashlight | map6_s02_2.c:1061, map3_s01.c:412 | 1 |
-| {16,16} | dim flashlight pair | map3_s02_2.c:267, map6_s01_2.c:190 | 1 |
-| {13,13} | dusk street | map0_s02_events.c:173, map2_s00.c:2337, map3_s01.c:391 | 1 |
-| {6,12} | night + interior flashlight | map4_s05.c:511 | 1 |
-| {15,15} | dark red flashlight | map4_s04_2.c:262 | 1 |
-| {19,4} | blue night + nightmare flashlight | map1_s06.c:68 | 1 |
+| {18,18} | bright spotlight pair | map7_s03_3.c:5274 | 1 |
+| {4,4} | nightmare flashlight | map6_s02_2.c:1087, map3_s01.c:439 | 1 |
+| {16,16} | dim flashlight pair | map3_s02_2.c:330, map6_s01_2.c:268 | 1 |
+| {13,13} | dusk street | map0_s02_events.c:183, map2_s00.c:2346, map3_s01.c:418 | 1 |
+| {6,12} | night + interior flashlight | map4_s05.c:526 | 1 |
+| {15,15} | dark red flashlight | map4_s04_2.c:335 | 1 |
+| {19,4} | blue night + nightmare flashlight | map1_s06.c:92 | 1 |
 | {6,20} | night + map4_s03 fl | map4_s03.c:1830 | 1 |
-| {14,14} | rust/brown flashlight | map4_s01_2.c:1077 | 1 |
-| {11,11} | red darkness | map4_s01_2.c:744 (blend, Q12(100) progress) | 2 |
-| {17,17} | THICK fog room | map7_s03_3.c:3083/3185/3395 (blend, Q12(100)) | 2 |
-| {10,10} | lighter-equipped | map0_s00_2.c:1022 (blend, Q12(0.5)) | 2 |
-| {7,9} | thick -> rust mix | map3_s05.c:414 (blend, 0x64000 = Q12(100)) | 2 |
-| {7,7} | night THICK pair | map3_s02_2.c:309 (blend, Q12(100)) | 2 |
+| {14,14} | rust/brown flashlight | map4_s01_2.c:1185 | 1 |
+| {11,11} | red darkness | map4_s01_2.c:854 (blend, Q12(100) progress) | 2 |
+| {17,17} | THICK fog room | map7_s03_3.c:7452/7557/7788 (blend, Q12(100)) | 2 |
+| {10,10} | lighter-equipped | map0_s00_2.c:934 (blend, Q12(0.5)) | 2 |
+| {7,9} | thick -> rust mix | map3_s05.c:443 (blend, 0x64000 = Q12(100)) | 2 |
+| {7,7} | night THICK pair | map3_s02_2.c:372 (blend, Q12(100)) | 2 |
 
-Map-default dispatch (WorldEnv_MapPresetSet, world_effects.c:197-243):
+Map-default dispatch (WorldEnv_MapPresetSet, world/effects.c:221-268):
 each map header's `field_16` selects one of the ten D_800A9F80..A4 pairs —
 1 -> {2,2} interior / {1,1} street (by interior flag + active chunks),
 2 -> {7,4} / {6,3}, 3 -> {9,9}, default {1,1}.
 
 --------------------------------------------------------------------------------
-## 5. THE BLEND MACHINERY (func_8003F838, world_effects.c:636-794)
+## 5. THE BLEND MACHINERY (func_8003F838, world/effects.c:668-826)
 
-- weight0 = clamp(w*2), weight1 = clamp((w-0.5)*2)  (:643-647)
-- flags[0] copied from slot0 below w=0.5 else slot1 (:650-657)
-- f21/f25 particle colors: LoadAverageCol linear blend (:799-806)
+- weight0 = clamp(w*2), weight1 = clamp((w-0.5)*2)  (:675-679)
+- flags[0] copied from slot0 below w=0.5 else slot1 (:682-689)
+- f21/f25 particle colors (snowColor/rainColor): LoadAverageCol linear blend in func_8003FCB0 (:836-837)
 - lensflareIntensity: if slot0's is 0, blend 0->slot1 with weight1 (the
-  flare only fades in during the second half); else weight0 (:661-668)
+  flare only fades in during the second half); else weight0 (:693-700)
 - maxBrightness flags[1]: DarkEnvironment-aware — both dark: plain
-  weight; only slot0 dark: weight1; only slot1 dark: weight0 (:670-691)
-- field_E selection (:694-724): e0==0 && e1!=0 -> e1; e0!=0 && e1==0 ->
+  weight; only slot0 dark: weight1; only slot1 dark: weight0 (:704-722)
+- field_E selection (:726-756): e0==0 && e1!=0 -> e1; e0!=0 && e1==0 ->
   keep e0 until weight1 >= Q12(1.0); both non-zero -> e1. The fog
-  distance then blends via func_8003FD38 (:811-827):
+  distance then blends via func_8003FD38 (:843-859):
   target.fogDistance = wavg(e0.fogDistance, e1.fogDistance, weightA)
   effectsInfo.fogDistance = wavg(..., weightB) — the weight slots
-  depend on the field_E case (see the decomp call args :699-723)
-- worldTint R/G/B and wLI: plain weighted average (:726-728, :824)
-- fogColor: LoadAverageCol linear (:826)
-- enum-1 <-> enum-2 transitions get a PIECEWISE spot ramp (:730-763):
+  depend on the field_E case (see the decomp call args :731-755)
+- worldTint R/G/B and wLI: plain weighted average (:758-760, :856)
+- fogColor: LoadAverageCol linear (:858)
+- enum-1 <-> enum-2 transitions get a PIECEWISE spot ramp (:762-815):
   1->2: below w=5/6, spot scales 1.2*w toward 0; above, ramps 0->slot1's
   spot with (w-5/6)*6. 2->1: below w=1/6 ramps slot0's spot to 0, above
   scales (w-1/6)*1.2 up to slot1's spot. (This is why flashlight fades
   feel "alive": the beam dies before the directional light takes over.)
-- Math_WeightedAverageGet = a*(1-w) + b*w in 64-bit Q12 (:628-631)
+- Math_WeightedAverageGet = a*(1-w) + b*w in 64-bit Q12 (:660-663)
 
 --------------------------------------------------------------------------------
 ## 6. THE FOG RENDERING PIPELINE (bodyprog_80055028.c)
 
-- `WorldEnv_FogDistanceSet(near, far=near+Q12(1))` (:332-389): nearDist
+- `WorldEnvRender_FogDistanceSet(near, far=near+Q12(1))` (gfx/bodyprog_80055028.c:346-403): nearDist
   Q12->Q8; depthShift = 0x20 - Lzc(nearDist-1); builds the 128-entry
   `fogRamp` LUT by stepping `(0x10 << (depthShift+1)) / nearDist` over
   [0, Q12(1.0)) and piecewise-linearly interpolating the FIXED 17-entry
   curve D_800AE1C0 = {0, 0, 0x26, 0x4C, 0x5E, 0x70, 0x85, 0x99, 0xB0,
-  0xBD, 0xD1, 0xDC, 0xE6, 0xF0, 0xF5, 0xFA, 0xFF} (:21-39); remaining
+  0xBD, 0xD1, 0xDC, 0xE6, 0xF0, 0xF5, 0xFA, 0xFF} (:27-45); remaining
   entries = 0xFF.
-- `func_80055814(fogDistance)` (:327-330): fog.intensity = Q12(1.0) -
+- `func_80055814(fogDistance)` (:341-344): fog.intensity = Q12(1.0) -
   rampLookup(fogDistance) — the fullscreen veil strength.
-- `WorldEnv_FogParamsSet(isFogEnabled, r, g, b)` — the veil color and
+- `WorldEnvRender_FogParamsSet(isFogEnabled, r, g, b)` (:196) — the veil color and
   the master fog switch (field_E != 0, section 1).
-- `WorldGfx_2dEffectsDraw` (:76-124+): draws, in OT order: the
+- `WorldGfx_2dEffectsDraw` (:78-171): draws, in OT order: the
   tint-light-overlap overlay (only when enableTintLightOverlap),
   the lens flare (enum-1 + lensFlareIntensity != 0), the
   screenBrightness semi-transparent POLY_G4 quad covering
@@ -536,10 +537,10 @@ each map header's `field_16` selects one of the ten D_800A9F80..A4 pairs —
 --------------------------------------------------------------------------------
 ## 7. SPECIAL ONE-TICK / OVERLAY BEHAVIORS
 
-- **Lightning** (`func_8003EDA8` + `Gfx_EffectsUpdate` :434-447): sets
+- **Lightning** (`func_8003EDA8` (world/effects.c:307-310) + `WorldEnv_Update` :459-471): sets
   flashEffect; on the next tick, if the LIVE env has DarkEnvironment,
-  the ENTIRE live env is overwritten by Gfx_FogParametersSet with
-  MAP_EFFECTS_INFOS[8] (beam 0.35, maxB 0x50, fog 40 m, wLI 0.4) for
+  the ENTIRE live env is overwritten by WorldEnv_StateFromPreset with
+  WORLD_ENV_PRESETS[8] (beam 0.35, maxB 0x50, fog 40 m, wLI 0.4) for
   exactly one tick; else if FlashlightAllowed, spot += Q12(0.3) for one
   tick. The engine's trigger is the overlay-script lightning-bolt actor
   (func_80063A50); the PoC binds it to the L key / --lightning.
@@ -587,9 +588,9 @@ v9 with byte-level proofs:
    spotlight, blue-night, s06, dim; the decomp's raw table order
    (map_info.c lines 262-341) is [16]=dim(1.4) [17]=THICK(6.5 m)
    [18]=spotlight(2.5) [19]=blue-night(15 m) [20]=map4_s03(0.8). Proven by
-   the call-site literals: {16,16}@map3_s02_2.c:267 + map6_s01_2.c:190,
-   {18,18}@map7_s03_3.c:953, {17,17} blends@map7_s03_3.c:3083/3185/3395,
-   {19,4}@map1_s06.c:68, {6,20}@map4_s03.c:1830.
+   the call-site literals: {16,16}@map3_s02_2.c:330 + map6_s01_2.c:268,
+   {18,18}@map7_s03_3.c:5274, {17,17} blends@map7_s03_3.c:7452/7557/7788,
+   {19,4}@map1_s06.c:92, {6,20}@map4_s03.c:1830.
 
 Regression proof (pristine v8 binary A/B, 25 render cases): 16/25
 byte-identical — including day, night (with AND without flashlight),
