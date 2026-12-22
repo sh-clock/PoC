@@ -15032,3 +15032,69 @@ REMAINS: the BLISA render A/B (the ER04FD fresh-rip uniform-24 frame — the fla
 audit); the full-corpus battery on the 493-room rebuild when it lands (+ the glbc- fingerprint refresh);
 the corpus coverage/audio audits (need the full corpus); the 14-item NOT-PORTED tail's next items
 (the per-tick msg concurrency #8, the reverb/3D-SFX/SPU-voice-steal #13, the live KDT interpreter #14).
+
+## SESSION W136-T3 RECORD (2026-12-22) — THE SPU VOICE-STEAL + 3D PAN + REVERB-DATA LAWS (NOT-PORTED #13 CLOSED)
+
+THE MANDATE: item #13 — "Reverb (data only), 3D positional SFX, the SPU voice steal law" (CUTSCENE_LOADER_DESIGN.md §6).
+
+THE TRUTH FIRST (the question the item hides): WHICH layer governs an SFX key-on that hits a busy voice?
+The SPU HARDWARE (swanstation) has NO allocation law — a key-on register write to a busy voice simply
+RESTARTS it (Voice::KeyOn: spu.cpp:972-988 zeroes regs.adsr_volume, counter, re-enters Attack, applied
+after the frame's first sample :1739-1757; the CD/XA serial input is not even a voice, :1699-1707).
+The LAW that governs SFX key-ons is the GAME'S OWN DRIVER: SdVoKeyOn (smf_snd.c:1217-1295, 0x800A0AA0)
+per matching tone — pass 1 (:1259-1268) the FIRST voice whose hardware key status is SPU_OFF; pass 2
+(:1271-1285, only when pass 1 exhausted all 24) the FIRST voice the DRIVER no longer tracks
+(smf_port[vc].stat_16 == 0) — THE STEAL: a voice whose release tail still sounds (freed by a SdVoKeyOff
+stop, smf_snd.c:1317) but whose port is free; BOTH fail (:1287-1290) -> SdUtKeyOnV never runs, Sd_SfxPlay
+sees voiceIdx 0xFF >= SD_VOICE_COUNT and returns NO_VALUE (sd_call.c:488-499) — the engine NEVER steals a
+driver-tracked voice, it DROPS the tone. The steal's kill: SdUtKeyOnV's own pre-keyoff rr_off(vo)
+(ADSR 0/0 + a_mode 5, smf_io.c:808-816) + the SpuSetKey(SPU_OFF) wait (smf_snd.c:1420-1426) cuts the old
+sound dead BEFORE the new attrs (the bind itself :1456-1467). The MIDI/BGM side's own allocator
+(voice_check, smf_io.c:818-844) is a DIFFERENT law — not ported onto the SFX path. Also fixed in the
+record: SD_Init reserves ALL 24 voices (SdSetReservedVoice(SD_VOICE_COUNT), sd_call.c:311; the >= 0x19
+check rejects only >= 25, smf_snd.c:391-404), and SdSetAutoKeyOffMode(0) ARMS the auto-key-off walk
+(SdAutoKeyOffCheck's own `if (sd_keyoff_mode == 0)` gate, smf_snd.c:843 — a prior draft misread it as OFF).
+
+THE PORT (src/sh1_audio.c): the g_spu24 24-voice table — spu24_busy = the key-status twin (pass 1),
+owner = the stat_16 twin (pass 2), spu24_bind at the SdUtKeyOnV site, owner cleared at every stop form
+(SdVoKeyOff :1317 / SdUtKeyOffV :1659 / the all-off walk); the allocation walks verbatim inside
+sfx_keyon_dispatch (pass 1 -> pass 2 -> the NO_VALUE drop with the once-only note); the stolen voice's
+rr_off hard cut; Sd_SfxPlay's unconditional tracking clear (sd_call.c:477-484) on the drop form; the
+ambient bed's boot key-ons claim slots through the SAME law. The 3D PAN: sfx_stereo_balance_get =
+Vc_StereoBalanceGet verbatim (vc_util.c:361-388) — the Q12_TO_Q6 truncation, the Q12 unit vector, the
+view-matrix FIRST-COLUMN dot >> 17 (Math_MultiplyMatrix, math.h:137-140), CLAMP(-127,127) — feeding
+Sd_SfxPlay's balance arg (sfx.c:168->:202) whose sign cuts LEFT/RIGHT (:437/:441); the listener basis
+stages via sh1_audio_sfx_listener_view (the camera right axis — the vcam wiring point; unstaged keeps
+the engine's own mono-default form). The REVERB DATA (data only per the item): SH1_SPU_REV_PARAM[172] /
+AREA_SIZE[10] / STARTADDR[10] / SD_REVERB_DEPTHS[36] verbatim from smf_tables.h:1-29 + sd_dat.c:31-37 +
+lib/libspu/s_rmp0.o's own .data (dumped from the object: feff fb28 fc18 f6f8 f204 ea44 e128 cff8 cff8
+f880); the boot dump carries SD_InitStruct's whole law (sd_call.c:322-345: mode 1 = SPU_REV_MODE_ROOM
+libspu.h:197, mBASE 0x3ECA = byte 0xFB28 >> 2 spu.cpp:427-429, depth 20/20 -> 0x1400 via
+(ldepth<<0x10)>>8 smf_snd.c:1129-1138, master ON + serial reverb OFF); the per-voice reverbOn bit from
+VagAtr.mode & (1<<2) (smf_snd.c:1520-1527); the convolver itself stays the renderer's law (documented
+at the site: ProcessReverb spu.cpp:1553-1633, Reverb4422/Reverb2244, IIR/ACC/FB/MIX, ApplyVolume
+vLOUT/vROUT) — NOT implemented, per the item's own "data only".
+
+THE GATE (NEW: tools/tests/spu_laws_test.py — 44 gates, self-contained, all values read LIVE from the
+decomp, never hardcoded): the decomp law lines; the tables verbatim (172+10+10+36 values); the E2E
+steal proof — 26 fires of a live-resolved 1-tone Ambient id: the first 24 claim SPU voices 0..23 in
+order, #25/#26 DROP (NO_VALUE), the stop-all frees the ports while the tails sound, the re-fire STEALS
+voice 0 with the rr_off cut + the full attr re-fire; the pan E2E (the Python twin of the whole chain:
+balance +127/-127/0 and the mono default, the gain deltas to 0.001); the reverb data E2E (the boot
+dump's mBASE/depth/rev[0..31] against the decomp's own block-1 preset, the room depth 60 -> 0x3C00, the
+per-voice rev bit). CONTROL: on pristine main a0fdbea5 the gate FAILS 25/44 (exit 1 — the tables,
+prints, steal/pan forms absent); on the branch ALL PASS 44/44 (exit 0).
+
+THE BATTERY (re-run from the worktree, SH1_DECOMP pointed at repos/silent-hill-decomp — the decomp moved
+from /home/z/my-project/silent-hill-decomp to repos/, the stale-default gates crash without the env):
+GREEN: spu_laws 44/44; ambient_roombed 22/22; sfx_dispatch 29/29; xa_stitch ALL PASS;
+cutscene_dialogue ALL PASS. ENV-SKIP/FAIL IDENTICAL ON PRISTINE MAIN (the pristine-worktree control run —
+no regressions, all corpus/rip-absent in this sandbox): adsr SKIP + bgm_layer SKIP + audio_fidelity
+(corpus-dependent) + mapevent_xa / audio_corpus_audit / audio_bed_corpus_audit / audio_passthrough_proof /
+b4_voice_corpus / bgm_crossfade / chara_voices (the /tmp and glbs_all corpora are absent here; the
+crossfade's 2 E2E FAILs and mapevent's decomp-row drift byte-identical on main).
+
+REMAINS: the pan law's camera wiring (the vcam/render side hands the view column — the surface is armed,
+unstaged = the mono default); a future renderer consumes the reverb data (the convolver law is cited at
+the site); the BGM family's own hardware-voice occupancy (voice_check's law) once the live KDT
+interpreter lands (the port's BGM is the pre-baked stream — documented divergence at the table's banner).
