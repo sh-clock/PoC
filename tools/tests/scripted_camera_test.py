@@ -153,6 +153,16 @@ check("the shift law: ALL THREE rows on axis X with -Q12(20.0) = -81920 "
       len(ax) == 3 and all(a == "x" and v == -81920 for (_, a, v) in ax),
       "got %s" % sorted(ax))
 
+# ---- 3b. W137: the bone-camera shots reach the view ----------------------
+# the rows + sh1_dms_bone_camera_at + sh1_vcam_bone_camera_pose had no
+# caller, so the five shots never showed
+view = open(os.path.join(REPO, "src", "sh1_playback_selfview.c"),
+            encoding="utf-8", errors="ignore").read()
+check("the playback asks for the step's bone camera and renders its pose",
+      "sh1_dms_bone_camera_at(ovr->cut," in view and
+      "sh1_vcam_bone_camera_pose(shotQ12, &boneShot)" in view and
+      "return boneShot;" in view)
+
 # ---- 4. the precedence law (the feed markers) ---------------------------
 feeds = {}
 for name, r in d["drivers"].items():
