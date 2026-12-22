@@ -2,7 +2,7 @@
 """step_exit_calls_test.py — W137: the calls a case makes when it LEAVES
 its step.
 
-THE LAW: six driver cases end in `if (g_SysWork.sysStateSteps[0] != N)
+THE LAW: eight driver cases end in `if (g_SysWork.sysStateSteps[0] != N)
 { ... }` — the body has just advanced the step, so the call runs on the
 tick the step is left.  LAST4 (map7_s03_3.c:6877-6889): case 36 starts
 the voice line 657, case 37 advances the timer 976 -> 1058 and only then
@@ -42,7 +42,7 @@ tab = open(os.path.join(REPO, "src", "sh1_dms_dr_tab.h"),
            encoding="utf-8", errors="ignore").read()
 rows = re.findall(r'\{ "(\w+)", \d+, (\d+), (\d), (\d+), "(\w*)" \},'
                   r'   /\* (\S+):(\d+) \*/', tab)
-check("the step-exit table: 6 rows", len(rows) == 6, "got %d" % len(rows))
+check("the step-exit table: 8 rows", len(rows) == 8, "got %d" % len(rows))
 if os.path.isdir(os.path.join(DECOMP, "src")):
     bad = []
     for name, step, kind, ident, _tgt, path, line in rows:
@@ -50,9 +50,10 @@ if os.path.isdir(os.path.join(DECOMP, "src")):
         L = src.split("\n")
         i = int(line) - 1
         call = ("SD_Call(%s)" % ident if kind == "0" else
+                "SysWork_StateStepReset()" if kind == "2" else
                 "CharaAnimCmd_SetState")
         guard = "if (g_SysWork.sysStateSteps[0] != %s)" % step
-        if call not in L[i] or guard not in " ".join(L[i - 2:i]):
+        if call not in L[i] or guard not in " ".join(L[i - 3:i]):
             bad.append((name, step, line))
     check("every row's cite is the call inside `if (sysStateSteps[0] != "
           "N)`", not bad, "bad: %s" % bad)
@@ -79,6 +80,17 @@ else:
     b = out.find("step 37 left: SD_Call(19)")
     check("LAST4: the XA stop fires when step 37 is left",
           0 <= a < b and "step 37: SD_Call(19)" not in out)
+
+    p = subprocess.run([BIN, "--glb", pick[0], "--cutscene", "UFO5",
+                        "--audio-dump", os.devnull, "--audio-seconds",
+                        "20"], cwd=REPO, capture_output=True, text=True,
+                       timeout=280,
+                       env=dict(os.environ, FOGPOC_STEPTRACE="1"))
+    held = len(re.findall(r"\[steptrace\] step=11 ", p.stderr))
+    check("UFO5 holds case 11's 2.5 s wait, then resets (map6_s02_2.c:"
+          "523-530)", held >= 75 and
+          "step 11 left: SysWork_StateStepReset()" in p.stdout,
+          "%d ticks" % held)
 
 print()
 if fails:
