@@ -7560,6 +7560,12 @@ int main(int argc, char **argv) {
                      * sh1_billboard.c:364-390; asserted verbatim by
                      * tools/tests/w130_lens_flare_gate.py). */
                     Es.light.dir[0], Es.light.dir[1], Es.light.dir[2]);
+        if (getenv("FOGPOC_POSEDUMP")) {
+            fprintf(stderr, "[posedump] t=%.3f useFixed=%d eye=(%.3f, %.3f, %.3f) "
+                    "fwd=(%.3f, %.3f, %.3f) fov=%.3f\n",
+                    shots[i].t, ovr.useFixed, cp.pos.x, cp.pos.y, cp.pos.z,
+                    cp.forward.x, cp.forward.y, cp.forward.z, cp.fovDeg);
+        }
         render_frame(&fb, &R, &cp);
         char out[1024];
         if (cli_path_is_abs(shots[i].file)) snprintf(out, sizeof(out), "%s", shots[i].file);
