@@ -654,6 +654,34 @@ jobs:
                   n_alias = sum(1 for n in anims if n.startswith(pref))
                   chk(n_alias > 0,
                       f"{stem}.glb carries 0 '{pref}*' animations")
+          # W137 (the fleet's PR #600 property, folded in after its
+          # supersession): the override rows are the engine's OWN four
+          # — the CORPUS-WIDE sweep proves NO other chara GLB carries a
+          # stray runtimeOverride row or aliasAnms entry (a stray would
+          # mean a fifth *_LAST landing or a mis-fabicated host).
+          LAST = {
+              'SIBYL': ('EndingCybil', 27, 'SBL_LAST.ANM'),
+              'BAR':   ('BloodyIncubator', 37, 'BAR_LAST.ANM'),
+              'KAU':   ('EndingKaufmann', 39, 'KAU_LAST.ANM'),
+              'MAR':   ('Incubator', 36, 'MAR_LAST.ANM'),
+          }
+          def _pick(rows, over):
+              return [r for r in rows
+                      if bool(r.get('runtimeOverride')) == over]
+          for p in charas:
+              _stem = os.path.basename(p)[:-4]
+              j, _b = parse(p)
+              ch = j['scenes'][0]['extras'].get('chara', {})
+              _want = [LAST[_stem]] if _stem in LAST else []
+              _got = [(r['name'], r['charaId'], r['animFile'])
+                      for r in _pick(ch.get('charaIds', {}).get('rows', []),
+                                     True)]
+              chk(_got == _want,
+                  f'{_stem}.glb finale rows {_got} != {_want}')
+              _gota = [(a['chara'], a.get('charaId'), a['file'])
+                       for a in _pick(ch.get('aliasAnms', []), True)]
+              chk(_gota == _want,
+                  f'{_stem}.glb finale ANMs {_gota} != {_want}')
           # W127 (the B4 corpus law): the 10 speaker GLBs' voices must
           # match tools/chara_voice_table.json EXACTLY — the shipped
           # table IS the law (W124 PR #518: the 595-id demand set over
