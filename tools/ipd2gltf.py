@@ -5805,7 +5805,7 @@ class PlmObject:
     def unk_b6(self):           # bits 6-7: unknown
         return (self.d_flag >> 6) & 3
 
-    # func_800571D0 (bodyprog_80056D8C.c:164-187) — the OT section base
+    # func_800571D0 (bodyprog_80056D8C.c:167-190) — the OT section base
     # for this object's primitives, VERBATIM:  0->2, 1->0, 2->4, 3->33,
     # 4->66, 5->99 (default/unknown -> 2).
     OT_BASE_OF_FLAG_B1 = {0: 2, 1: 0, 2: 4, 3: 33, 4: 66, 5: 99}
