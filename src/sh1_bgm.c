@@ -943,11 +943,19 @@ int sh1_bgm_pending_is(const char *track) {
     return strcmp(g_bgmPending.cmd, track) == 0;
 }
 
-/* the SWAP: the current song's ownership freed, the pending moved in */
+/* the SWAP: the pending moved in.  W136-F1 (the LAST3 crash root
+ * cause — ASAN: attempting double-free in bgm_stash_restore): the OLD
+ * body freed the CURRENT ownership here (the cache pcms + events +
+ * voices) and then called bgm_stash_restore, whose OWN prologue frees
+ * the very same globals (its free-the-current/move-the-stash-in law
+ * — the free does not NULL the pointers, so the restore's loop
+ * re-freed every pcm: "double free or corruption").  The ownership
+ * transfer is ENTIRELY bgm_stash_restore's: it frees the outgoing
+ * globals exactly once and copies the stash's pointers in.  This
+ * prologue must NOT free anything — the crash fired on every
+ * Bgm_NewSongPlay walk (LAST3 case 21's Track40 swap after the
+ * Kaufmann SetStates; glibc's tcache caught it, ASAN pinpointed it). */
 static void bgm_pending_swap(void) {
-    for (int i = 0; i < g_bgmCacheCount; i++) free(g_bgmCache[i].pcm);
-    free(g_bgmEvents);
-    free(g_bgmEventVoices);
     snprintf(g_bgmPrevCmd, sizeof(g_bgmPrevCmd), "%s", g_bgmCmd);
     bgm_stash_restore(&g_bgmPending);
     g_bgmHavePendingSlot = 0;

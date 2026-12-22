@@ -15032,3 +15032,70 @@ REMAINS: the BLISA render A/B (the ER04FD fresh-rip uniform-24 frame — the fla
 audit); the full-corpus battery on the 493-room rebuild when it lands (+ the glbc- fingerprint refresh);
 the corpus coverage/audio audits (need the full corpus); the 14-item NOT-PORTED tail's next items
 (the per-tick msg concurrency #8, the reverb/3D-SFX/SPU-voice-steal #13, the live KDT interpreter #14).
+
+## SESSION W136-T4 RECORD (2026-12-22) — THE DRIVER-EMBED ROW FAMILIES (the stale-embed root cause closed)
+
+THE ROOT CAUSE (the orchestrator's runtime evidence): tools/glb_dms_embed.py never emitted the W134/W135
+driver row families (cams/boneCams/camShifts/dmsLoads/machines/dmsIndex/jumps/agates/spawns2/skipGates) into
+SH1X.cutscenes.<NAME>.driver — the runtime loads the embed GLB-FIRST (sh1_dms_driver_attach ->
+sh1_dms_glb_tab_load), so semFeedFn[] never armed from the embed, the DMS cutscene camera stayed (0,0,0),
+and every GLB-path cutscene render was a degenerate uniform frame (the owner's "camera angles incorrect"
+bug; ER04FD+NURSE2 rendered uniform 24). W135-A1's sh1_dms_sem_load_skipgates patch was the paper-over of
+the same root cause.
+
+THE EMITTER (tools/glb_dms_embed.py:495-657 a7_family_rows — the gen_cutscene_drivers.py compilation law
+VERBATIM, the same rows k_semC* carry): ALL TEN families ride the driver node — cams (kind 0/1 the
+Event_CameraPositionSet/LookAtSet constants + kind 2/3 the targetSet/watchSet DMS-feed markers),
+boneCams, camShifts (the one-family UFO3 world shift, the divergent family = the loud refusal), dmsLoads
+(the FILE_ANIM stem), machines (the wrval classes), dmsIndex, jumps (the W135-F1 field order {step, target,
+fnGroup}), agates, spawns2 (kind 0/1/2/3 + the swapStem), skipGates (the Sh1SemCSkipGate field set); the
+per-file family census prints every family the node carries (the completeness check), the emit keys are
+exactly the loader's parse keys. THE GENERATOR (tools/gen_driver_semantics.py:3077-3131): the shared
+camera-feed attribution — the map7_s03 ending drivers (LAST3/4/5/12, ENDAA/AB/BA/BB/C) have no per-driver
+feed tail; their camera comes from the shared Map_CutsceneObjectsUpdate block (map7_s03_3.c:5237-5238),
+so the targetSet/watchSet feed markers attach to EVERY fn group (22 rows — without them the ending family
+never arms semFeedFn and stays (0,0,0)).
+
+THE LOADER (src/sh1_dms.c:1936-2332, the sh1_dms_glb_tab_load W136-T4 block): every family parsed bounded
+(the SH1_DMS_SEM_A7ROWS 512 hostile-chunk bound), malloc'd with the glbRows ownership law (freed at the
+next attach + the player init + the compiled-route reset), jint reads, full-row dedupe (the twin overlays).
+THE FEED LAW copied verbatim from the compiled loader (sh1_dms.c:2800-2805): cams kind 2/3 set
+p->semFeedFn[fnGroup]=1 at the LOAD (sh1_dms.c:1994-1998) — the fnGroup's own post-switch
+Dms_CameraTargetsGet feed tail (map0_s00_2.c:226-233). jumps parse reads {step, target, fnGroup} in
+Sh1SemCJump's own declared order (sh1_dms_dr_tab.h:1049; parse sh1_dms.c:2065-2077 — the W135-F1 law
+preserved). skipGates fill the existing fixed arrays from the embed (sh1_dms.c:2107-2146); the walk
+consumes the embed's rows FIRST with the compiled tables as the no-embed fallback (ONE fire body per
+family — sem_dmsload_fire/sem_spawn2_fire/sem_dmsidx_fire/sem_machine_fire/sem_cam_fire); the W135-A1
+runtime patch is now the embed-less fallback only (sh1_dms.c:3340-3346: `semc && p->semSkipGatesN == 0`).
+THE COMPILED TABLES regenerated (src/sh1_dms_dr_tab.h — the same rows, the two sources never disagree).
+The skip-gate targets extend the walk's step bound the same way the compiled loader's does.
+
+THE CORPORA re-embedded (idempotent, all "already current"): the repo's glbs_all (39 GLBs, the 11
+cutscene rooms served), /home/z/my-project/nurse1e2e (ERFBFC+ER03FD), /home/z/my-project/w135a6_e2e
+(ER03FD).
+
+THE PROOF (FOGPOC_POSEDUMP=1, the env-gated [apply] print in sh1_dms_player_apply + the [posedump]/
+[tgt] twins in sh1_main.c/sh1_playback_selfview.c): ER04FD+NURSE2 t=8 — src=1
+pos=(765024,-10560,-437664) look=(759936,-1584,-436320) (NONZERO; uniform-24 before), the PNG 614
+distinct colors; ER03FD+LAST5 t=100 — src=1 pos=(572208,-3440,-424080) look=(572192,-3984,-412096),
+311 colors; ERFBFC+NURSE1 t=8 — src=1 pos=(-743712,-5616,-574688) look=(-736608,-4544,-577216),
+651 colors. The loader-side census prints "[cutscene] driver A7 families (W136-T4 embed: ... feed
+fnGroup(s)...) — the room GLB alone serves the walk".
+
+THE GATES: cutscene_clock ALL PASS; cutscene_dialogue ALL PASS; chara_voices ALL PASS; dms_timer_law ALL
+PASS (the /tmp/dmsfix staging, "the ROOM GLB embed served (the GLB-first law)" PASS); driver_semantics
+53/0 + the idempotent regeneration; skip_gate/scripted_camera (the 106-camSets census: 84 + 22 shared
+feed markers)/container_swap/cutscene_animstatus/mapmsg_chain/mapevent_xa/bgm_layer ALL PASS;
+bgm_crossfade ALL PASS after the ROOMS default's partial-recycle trap closed (a /tmp/w135_rooms that
+exists but lacks ER03FD shadowed the repo corpus — the candidates are now probed for the rooms the gate
+boots, glbs_all first, tools/tests/bgm_crossfade_test.py:37-54). PRE-EXISTING (the pristine-main
+control, identical error set): b4_voice_corpus_test's C harness link (the W128 perf + W80 mapdata
+references in sh1_scene.c the harness's include list never gained — main a0fdbea5 fails identically);
+camera_pertick/limup + sfx_dispatch SKIP on the absent corpus/decomp. THE TREE CARRIES the W136-F1
+bgm_pending_swap double-free fix (sh1_bgm.c — the LAST3 Track40 swap crash; the ownership transfer is
+entirely bgm_stash_restore's) + the W136-F1b chara_voices distinct-charaId coverage count + the
+driver_semantics.json regeneration (6211 rows, the shared feed markers + the camSets census).
+
+REMAINS: the 17-of-28 cutscene-room corpus gap (the local glbs_all carries 11 of 28 — the full
+493-room factory rebuild is still the pending W135 tail; dms_glb_test's whole-corpus check waits on it);
+the dynamic Math_Sin camera rows stay JSON-only (the honest data, in neither table); the BLISA render A/B.
