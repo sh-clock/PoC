@@ -9415,7 +9415,7 @@ def export_room(room, resolver, out_dir, include_unused=False, builder=None,
                                        else -1),
                         "objIdx": inst.obj_idx,
                         # v48 RIP-8 (D4-5): add_seq DROPPED — the consumer
-                        # parses it (sh1_sh1x_ot.c:96 jint -> item.addSeq :128)
+                        # parses it (sh1_sh1x_ot.c:107 jint -> item.addSeq :139)
                         # but NEVER reads item.addSeq (3 occurrences in all
                         # of fog_poc.c: the struct decl + two assignments); the
                         # draw order is reproduced structurally by the emission
