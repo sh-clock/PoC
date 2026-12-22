@@ -154,7 +154,27 @@ SEM_LAW = ("the W122 driver-semantics data (tools/gen_driver_semantics."
             "ModelCharaIdClear slot frees. awaitAnims[] = the "
             "PlayToEnd/AwaitAnimEnd gates (events_util.c:110-133). "
             "timerSets[] = the direct g_Cutscene_Timer = Q12(x) writes. "
-            "stepInc/stepReset/crossfades carry the per-row fnGroup.")
+            "stepInc/stepReset/crossfades carry the per-row fnGroup. "
+            "W136-T4: THE A7 ROW FAMILIES — cams[] (the camSets rows: "
+            "kind 0/1 = the Event_CameraPositionSet/LookAtSet constants "
+            "[vx/vy/vzQ12, warp]; kind 2/3 = the targetSet/watchSet "
+            "DMS-feed markers — the fnGroup's post-switch "
+            "Dms_CameraTargetsGet feed tail, map0_s00_2.c:226-233), "
+            "boneCams[] (Vc_SetLookAtMatFromBoneCoord, vc_main.c:149-162), "
+            "camShifts[] (the UFO3 world-shift family, map5_s01.c:1044-1049), "
+            "dmsLoads[] (the mid-walk Fs_QueueStartRead(FILE_ANIM_*_DMS) "
+            "container re-arms, D-1), machines[] (the D_800F4805 machine "
+            "writes), dmsIndex[] (the D_800F4806 live-DMS selector writes), "
+            "jumps[] (the UNCONDITIONAL SysWork_StateStepSet(0,N) rows — "
+            "the W135-F1 field order {step, target, fnGroup}), agates[] "
+            "(the Sd_AudioStreamingCheck class pairs), spawns2[] (the "
+            "func_800E9260/9444/9490/94C0 model-load family, E10-E12), "
+            "skipGates[] (the pre-switch Pad_ButtonClickedBind(skip) blocks, "
+            "the A1 census 2.4). The same rows tools/gen_cutscene_drivers.py "
+            "compiles into src/sh1_dms_dr_tab.h (k_semC*) — the embed and "
+            "the compiled tables carry the same data, so the two sources "
+            "never disagree; the embed serves FIRST (the room GLB is the "
+            "only file the player needs — the owner's law).")
 
 # OPEN's driver rows: the compiled Sh1DmsDriver literals (sh1_dms.c
 # s_openDriver — the table form). The rates are the same rows tools/
@@ -386,6 +406,257 @@ def guardcls(g):
     return 4
 
 
+# ------------------------------------------------- W136-T4: the A7 rows --
+# The ten row families the W127-era pinned schema did NOT carry (the
+# stale-embed root cause: the embeds armed the walk's msgs/states but
+# never the camera/load/jump rows, so the GLB-first boot ran the walk
+# WITHOUT semFeedFn[]/semJumps/... — the compiled-table patch-overs of
+# W134-W2a/W135-A1 were the papered symptom). The mapping below is the
+# gen_cutscene_drivers.py compilation law VERBATIM (the same rows
+# k_semC* carry), so the embed and the compiled tables never disagree:
+# the EMIT KEY NAMES are exactly the ones src/sh1_dms.c's embed loader
+# parses (sh1_dms_glb_tab_load's W136-T4 block).
+
+def _dedupe(rows, key):
+    """the gen_cutscene_drivers.py twin-overlay dedupe (D-11): rows equal
+    by full row content drop."""
+    out_r, seen = [], set()
+    for r in rows:
+        k = key(r)
+        if k in seen:
+            continue
+        seen.add(k)
+        out_r.append(r)
+    return out_r
+
+
+def _rowkey(r, fields):
+    return tuple(tuple(v) if isinstance(v, list) else v
+                 for v in (r.get(f) for f in fields))
+
+
+def dms_stem(f):
+    """FILE_ANIM_NURSE2_DMS -> "NURSE2" (the compiled Sh1SemCDmsLoad's
+    own file field form — sh1_dms_dr_tab.h's k_semCDmsLoads rows carry
+    the stem; the container re-arm keys on it)."""
+    f = str(f or "")
+    if f.startswith("FILE_ANIM_"):
+        f = f[len("FILE_ANIM_"):]
+    if f.endswith("_DMS"):
+        f = f[:-4]
+    return f
+
+
+def wrval(w):
+    """the machine write class (gen_cutscene_drivers.py wrval, verbatim):
+    0 "++"; 1 "= 0"; 2 "= NO_VALUE" (value -1); 3 "= N" (value N);
+    4 another write form."""
+    w = str(w or "")
+    if w == "++":
+        return (0, 0)
+    if w == "= 0":
+        return (1, 0)
+    if w in ("= NO_VALUE", "= NO_VALUE "):
+        return (2, -1)
+    if w.startswith("= "):
+        try:
+            return (3, int(w[2:]))
+        except ValueError:
+            return (4, 0)
+    return (4, 0)
+
+
+def sp2kind(k):
+    return {"modelLoad": 0, "slotSpawn": 1, "slotDespawn": 2,
+            "anmRestore": 3}.get(k, 4)
+
+
+def sp2slot(s):
+    s = str(s or "")
+    if s == "ALL":
+        return -1
+    return int(s[3:]) if s.startswith("NPC") else -2
+
+
+def skip_kind(a):
+    return {"set": 0, "reset": 1, "setraw": 2}.get(a, 0)
+
+
+def skip_excl(r, i):
+    ex = r.get("excl") or []
+    return ex[i] if len(ex) > i else -1
+
+
+def camkind(k):
+    return {"camPosSet": 0, "camLookSet": 1,
+            "targetSet": 2, "watchSet": 3}.get(k, 4)
+
+
+def a7_family_rows(name, entry):
+    """the W136-T4 A7 row families for one DMS — the compiled-table
+    shapes (the gen_cutscene_drivers.py mapping, verbatim): cams/
+    boneCams/camShifts/dmsLoads/machines/dmsIndex/jumps/agates/
+    spawns2/skipGates. Every row carries the per-row provenance (cite/
+    fn/overlay) the same way msgs[]/charaStates[] do."""
+    out = {}
+    # cams — the camSets rows the compiled tables carry (the targetSet/
+    # watchSet feed markers + the isConst pos/look constants; the dynamic
+    # Math_Sin rows stay JSON-only, the honest data — the generator's
+    # own emit filter)
+    cams = [r for r in _dedupe(entry.get("camSets") or [],
+                               lambda r: _rowkey(
+                                   r, ["fnGroup", "step", "kind", "warp",
+                                       "isConst", "posQ12", "tgt", "feed"]))
+            if r.get("kind") in ("targetSet", "watchSet")
+            or r.get("isConst")]
+    out["cams"] = [{"step": r.get("step", 0),
+                    "fnGroup": r.get("fnGroup", 0),
+                    "kind": camkind(r.get("kind", "")),
+                    "warp": (r.get("warp") if r.get("warp") is not None
+                             else -1),
+                    "vxQ12": (r.get("posQ12") or [0, 0, 0])[0],
+                    "vyQ12": (r.get("posQ12") or [0, 0, 0])[1],
+                    "vzQ12": (r.get("posQ12") or [0, 0, 0])[2],
+                    "cite": r["cite"], "fn": r["fn"],
+                    "overlay": r["overlay"]}
+                   for r in cams]
+    out["boneCams"] = [{"step": r.get("step", 0),
+                        "fnGroup": r.get("fnGroup", 0),
+                        "bone": r.get("bone", 2),
+                        "vxQ12": (r.get("posQ12") or [0, 0, 0])[0],
+                        "vyQ12": (r.get("posQ12") or [0, 0, 0])[1],
+                        "vzQ12": (r.get("posQ12") or [0, 0, 0])[2],
+                        "cite": r["cite"], "fn": r["fn"],
+                        "overlay": r["overlay"]}
+                       for r in _dedupe(entry.get("boneCams") or [],
+                                        lambda r: _rowkey(
+                                            r, ["fnGroup", "step", "bone",
+                                                "posQ12", "rotRaw"]))]
+    # camShifts — the ONE family row (the decomp writes the same delta on
+    # the actor + both camera targets inside one DMS feed; a divergent
+    # family is the loud refusal, exactly the generator's law)
+    shifts = _dedupe(entry.get("camShifts") or [],
+                     lambda r: _rowkey(r, ["fnGroup", "step", "target",
+                                           "axis", "deltaQ12"]))
+    fam = set((r.get("axis"), r.get("deltaQ12"), r.get("fnGroup", 0))
+              for r in shifts)
+    if len(fam) > 1:
+        raise SystemExit(
+            "glb_dms_embed: %s carries a DIVERGENT camShift family %s — "
+            "the one-row form needs the engine's own consistent family"
+            % (name, sorted(fam)))
+    out["camShifts"] = [{"fnGroup": shifts[0].get("fnGroup", 0),
+                         "axis": {"x": 0, "y": 1, "z": 2}.get(
+                             shifts[0].get("axis"), 0),
+                         "deltaQ12": shifts[0].get("deltaQ12", 0),
+                         "cite": shifts[0]["cite"], "fn": shifts[0]["fn"],
+                         "overlay": shifts[0]["overlay"]}
+                        ] if shifts else []
+    out["dmsLoads"] = [{"step": r.get("step", 0),
+                        "fnGroup": r.get("fnGroup", 0),
+                        "file": dms_stem(r.get("file", "")),
+                        "fileRaw": str(r.get("file", "")),
+                        "guard": guardcls(r.get("guard")),
+                        "cite": r["cite"], "fn": r["fn"],
+                        "overlay": r["overlay"]}
+                       for r in _dedupe(entry.get("dmsLoads") or [],
+                                        lambda r: _rowkey(
+                                            r, ["fnGroup", "step", "file",
+                                                "guard"]))]
+    out["machines"] = [{"step": r.get("step", 0),
+                        "fnGroup": r.get("fnGroup", 0),
+                        "write": wrval(r.get("write", ""))[0],
+                        "value": wrval(r.get("write", ""))[1],
+                        "writeRaw": r.get("write", ""),
+                        "cite": r["cite"], "fn": r["fn"],
+                        "overlay": r["overlay"]}
+                       for r in _dedupe(entry.get("machineSets") or [],
+                                        lambda r: _rowkey(
+                                            r, ["fnGroup", "step",
+                                                "write"]))]
+    out["dmsIndex"] = [{"step": r.get("step", 0),
+                        "fnGroup": r.get("fnGroup", 0),
+                        "value": r.get("value", 0),
+                        "cite": r["cite"], "fn": r["fn"],
+                        "overlay": r["overlay"]}
+                       for r in _dedupe(entry.get("dmsIndexWrites") or [],
+                                        lambda r: _rowkey(
+                                            r, ["fnGroup", "step",
+                                                "value"]))]
+    # jumps — the UNCONDITIONAL in-case StateStepSet rows, the W135-F1
+    # field order {step, target, fnGroup} VERBATIM (the compiled
+    # Sh1SemCJump's own order; the postmortem's phantom-row lesson)
+    out["jumps"] = [{"step": r.get("step", 0),
+                     "target": r.get("target", 0),
+                     "fnGroup": r.get("fnGroup", 0),
+                     "cite": r["cite"], "fn": r["fn"],
+                     "overlay": r["overlay"]}
+                    for r in _dedupe(entry.get("stepSet") or [],
+                                     lambda r: _rowkey(
+                                         r, ["fnGroup", "step", "target"]))
+                    if r.get("cond") == "unconditional"
+                    and r.get("step", 0) >= 0]
+    out["agates"] = [{"step": r.get("step", 0),
+                      "cls": 1 if r.get("class") == "playing" else 0,
+                      "fnGroup": r.get("fnGroup", 0),
+                      "cite": r["cite"], "fn": r["fn"],
+                      "overlay": r["overlay"]}
+                     for r in _dedupe(entry.get("audioGates") or [],
+                                      lambda r: _rowkey(
+                                          r, ["fnGroup", "step",
+                                              "class"]))]
+    # spawns2 — the func_800E9260/9444/9490/94C0 family; the
+    # anmSwapDuring LAST stem for the row's own charaId rides as
+    # swapStem (the generator's own derivation)
+    out["spawns2"] = []
+    for s in _dedupe(entry.get("spawns2") or [],
+                     lambda r: _rowkey(r, ["fnGroup", "step", "kind",
+                                           "charaId", "slot"])):
+        stem = None
+        sw = s.get("anmSwapDuring") or {}
+        if sw:
+            for pair in (sw.get("last") or []):
+                if pair.get("chara") == s.get("charaId"):
+                    # FILE_ANIM_MAR_LAST_ANM -> the stem "MAR_LAST"
+                    f = str(pair.get("file", ""))
+                    if f.startswith("FILE_ANIM_"):
+                        f = f[len("FILE_ANIM_"):]
+                    if f.endswith("_ANM"):
+                        f = f[:-4]
+                    stem = f
+        out["spawns2"].append({"step": s.get("step", 0),
+                               "fnGroup": s.get("fnGroup", 0),
+                               "kind": sp2kind(s.get("kind", "")),
+                               "slot": sp2slot(s.get("slot", "")),
+                               "swapStem": stem,
+                               "chara": s.get("charaId", ""),
+                               "cite": s["cite"], "fn": s["fn"],
+                               "overlay": s["overlay"]})
+    # skipGates — the pre-switch Pad blocks (the A1 census 2.4); the
+    # compiled Sh1SemCSkipGate's own field set
+    out["skipGates"] = [{"fnGroup": r.get("fnGroup", 0),
+                         "stepLo": r.get("stepLo", 0) or 0,
+                         "stepHi": r.get("stepHi", 0) or 0,
+                         "target": (r.get("target", -1)
+                                    if r.get("target") is not None else -1),
+                         "loStrict": 1 if r.get("loStrict") else 0,
+                         "hiStrict": 1 if r.get("hiStrict") else 0,
+                         "kind": skip_kind(r.get("action", "set")),
+                         "exclA": skip_excl(r, 0),
+                         "exclB": skip_excl(r, 1),
+                         "xaStop": 1 if r.get("xaStop") else 0,
+                         "action": r.get("action", "set"),
+                         "cite": r["cite"], "fn": r["fn"],
+                         "overlay": r["overlay"]}
+                        for r in _dedupe(entry.get("skipGates") or [],
+                                         lambda r: _rowkey(
+                                             r, ["fnGroup", "action",
+                                                 "target", "stepLo",
+                                                 "stepHi", "loStrict",
+                                                 "hiStrict"]))]
+    return out
+
+
 def semantics_fields(name, sem):
     """the W122 pinned-schema extension fields for one DMS: msgs[],
     charaStates[], spawns[], waits[] (+ sfxCalls[], audioArrays[],
@@ -589,6 +860,13 @@ def semantics_fields(name, sem):
         "overlays": list(entry.get("overlays", [])),
         "semanticsLaw": SEM_LAW,
     }
+    # W136-T4: THE A7 ROW FAMILIES — cams/boneCams/camShifts/dmsLoads/
+    # machines/dmsIndex/jumps/agates/spawns2/skipGates, the compiled-table
+    # shapes (the same rows k_semC* carry; the embed and the compiled
+    # tables never disagree). The embed loader parses these keys, the
+    # walk's consumption sites read them FIRST (the owner's GLB-alone
+    # law — the room GLB is the only file the player needs).
+    fields.update(a7_family_rows(name, entry))
     if not entry.get("gaps"):
         fields["gaps"] = []
     if name == "OPEN":
@@ -673,6 +951,25 @@ def build_cutscenes_block(by_room_subset):
     return block
 
 
+def family_census(driver_node):
+    """the W136-T4 per-file family census — the emitter's own loud
+    report of every row family the driver node carries (the embed
+    completeness check: a family the census does not name is a family
+    the walk will not arm on the GLB path)."""
+    FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
+            "sfxCalls", "timerSteps", "fades", "stepInc", "stepReset",
+            "crossfades", "jumps", "agates", "dmsReads", "charaClears",
+            "awaitAnims", "timerSets", "spawns2", "cams", "boneCams",
+            "camShifts", "dmsLoads", "machines", "dmsIndex",
+            "skipGates"]
+    parts = []
+    for f in FAMS:
+        v = driver_node.get(f)
+        n = len(v) if isinstance(v, list) else (1 if v else 0)
+        parts.append("%d %s" % (n, f))
+    return "driver table: " + ", ".join(parts)
+
+
 def embed_room(glb_path, names, write=True):
     """embed one room GLB; returns (old_size, new_size, changed, report[])."""
     js_b, bin_b = read_glb(glb_path)
@@ -685,6 +982,13 @@ def embed_room(glb_path, names, write=True):
         raise SystemExit(f"{glb_path}: no scenes[0].extras.SH1X to extend")
     shx["cutscenes"] = build_cutscenes_block({os.path.basename(glb_path)[:-4]:
                                               names})
+    # W136-T4: the per-file family census — the emitter's loud report
+    # (every family the driver node carries, the completeness check)
+    report = [f"embedded {len(names)} cutscene(s): "
+              f"{', '.join(sorted(names))}"]
+    for name in sorted(shx["cutscenes"]):
+        report.append(f"    {name}: " +
+                      family_census(shx["cutscenes"][name]["driver"]))
     new_js_b = serialize_json(js)
     # the walk gate: ONLY /scenes[0]/extras/SH1X/cutscenes may differ
     d = walk_diff(json.loads(js_b.rstrip(b" ")), js)
@@ -695,10 +999,12 @@ def embed_room(glb_path, names, write=True):
             print("   DIFF", x[0], x[1], str(x[2])[:40], "->", str(x[3])[:40])
         raise SystemExit(f"{glb_path}: UNEXPECTED differences - refusing to write")
     if not d:
-        return old_size, old_size, False, ["already current"]
+        # the census still reports (the W136-T4 completeness check holds
+        # on the idempotent re-run too)
+        return old_size, old_size, False, ["already current"] + report[1:]
     if not write:
-        return old_size, old_size, True, ["(dry-run) would embed %d cutscene(s)"
-                                          % len(names)]
+        return old_size, old_size, True, report[:1] + [
+            "(dry-run) would embed %d cutscene(s)" % len(names)] + report[1:]
     total = 12 + 8 + len(new_js_b) + (8 + len(bin_b) if bin_b else 0)
     out = struct.pack("<III", GLTF_MAGIC, 2, total)
     out += struct.pack("<II", len(new_js_b), CHUNK_JSON) + new_js_b
@@ -727,8 +1033,7 @@ def embed_room(glb_path, names, write=True):
         if node["dmsSize"] != len(src):
             raise SystemExit(f"{glb_path}: {name}.dmsSize is wrong")
     new_size = os.path.getsize(glb_path)
-    return old_size, new_size, True, [f"embedded {len(names)} cutscene(s): "
-                                      f"{', '.join(sorted(names))}"]
+    return old_size, new_size, True, report
 
 
 def main():
