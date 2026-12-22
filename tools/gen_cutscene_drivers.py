@@ -435,7 +435,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t valueQ12;"
                " int8_t guard; } Sh1SemCTimerSet;")
     out.append("typedef struct { int16_t step, fnGroup; char file[24];"
-               " int8_t guard; } Sh1SemCDmsLoad;")
+               " int8_t guard, buf; } Sh1SemCDmsLoad;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t write;"
                " int32_t value; } Sh1SemCMachine;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t value; }"
@@ -649,10 +649,14 @@ def emit_w2a(out, tab, files, anim):
                                               lambda r: _rowkey(
                                                   r, ["fnGroup", "step",
                                                       "valueQ12", "guard"]))]
+        # W137: `buf` = the FS_BUFFER the read fills. The finale keeps two
+        # DMS files resident and samples D_800ED230[D_800F4806], so a read
+        # into the other buffer is a preload, not a switch.
         rows["dmsLoads"] = [{"step": r.get("step", 0),
                              "fnGroup": r.get("fnGroup", 0),
                              "file": str(r.get("file", "")),
-                             "guard": guardcls(r.get("guard"))}
+                             "guard": guardcls(r.get("guard")),
+                             "buf": fs_buffer(r.get("buffer"))}
                             for r in _dedupe(e.get("dmsLoads") or [],
                                              lambda r: _rowkey(
                                                  r, ["fnGroup", "step",
@@ -877,9 +881,9 @@ def emit_w2a(out, tab, files, anim):
                          r.get("valueQ12", 0), r.get("guard", 0)))
     emit_rows("Sh1SemCDmsLoad", "k_semCDmsLoads",
               [r for n in sem_rows for r in sem_rows[n]["dmsLoads"]],
-              '{ %d, %d, "%s", %d }',
+              '{ %d, %d, "%s", %d, %d }',
               lambda r: (r["step"], r["fnGroup"], dms_stem(r["file"]),
-                         r["guard"]))
+                         r["guard"], r["buf"]))
     emit_rows("Sh1SemCMachine", "k_semCMachines",
               [r for n in sem_rows for r in sem_rows[n]["machineSets"]],
               "{ %d, %d, %d, %d }",
@@ -1015,7 +1019,8 @@ def emit_w2a(out, tab, files, anim):
             br_pool.append(b)
         rowFirst = len(crow)
         for r in (ch.get("dmsLoads") or []):
-            crow.append({"kind": 0, "step": r.get("step", 0), "a": 0,
+            crow.append({"kind": 0, "step": r.get("step", 0),
+                         "a": fs_buffer(r.get("buffer")),
                          "s": dms_stem(r.get("file", "")),
                          "cite": r.get("cite", ""),
                          "guard": guardcls(r.get("guard"))})
@@ -1151,7 +1156,7 @@ def emit_w2a(out, tab, files, anim):
               "timers", "fades", "stepInc", "stepReset", "cross",
               "rumble", "jumps",
               "agates", "dmsReads", "clears", "awaits", "timerSets",
-              "dmsLoads", "machines", "dmsIndex", "skipGates",
+              "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
@@ -1201,8 +1206,9 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "awaits")], s.get("awaits", 0),
                       off[(name, "timerSets")], s.get("timerSets", 0),
                       off[(name, "dmsLoads")], s.get("dmsLoads", 0),
-                      off[(name, "machines")], s.get("machines", 0),
-                      off[(name, "dmsIndex")], s.get("dmsIndex", 0),
+                      off[(name, "machineSets")], s.get("machineSets", 0),
+                      off[(name, "dmsIndexWrites")],
+                      s.get("dmsIndexWrites", 0),
                       off[(name, "skipGates")], s.get("skipGates", 0),
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
@@ -1210,6 +1216,10 @@ def emit_w2a(out, tab, files, anim):
     out.append("    { NULL, NULL, 0," + " NULL, 0," * 25 + " }")
     out.append("};")
     out.append("")
+
+def fs_buffer(b):
+    """"FS_BUFFER_18" -> 18 (a dmsLoads row's destination buffer)."""
+    return int(str(b)[len("FS_BUFFER_"):])
 
 def dms_stem(f):
     """FILE_ANIM_LAST5_DMS -> "LAST5" (the dmsLoads/chain rows' file)."""

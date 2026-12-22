@@ -26,6 +26,12 @@ THIS GATE:
   3. THE ORDER — the restore links print in the map7_s03_3.c order
      (Unfreeze before vcReturn before the flag before the retract before
      the timer NO_VALUE before SD_Call(19)).
+  4. W137 THE TWO BUFFERS — the finale keeps two DMS files resident and
+     samples D_800ED230[D_800F4806] (map7_s03_3.c:5187-5253): every
+     compiled load row carries the buffer the decomp names, every compiled
+     row table is reachable through its driver spans (the D_800F4806 rows
+     were not), and a read into the other buffer never replaces the file
+     being sampled.
 
 Usage: python3 tools/tests/container_swap_test.py [BIN]
 Env: SH1_DECOMP, ROOMS (default /tmp/w135_rooms).
@@ -65,6 +71,53 @@ check("the row: AMUSE2's dmsLoads carry the case-43 AMUSE2B swap "
       "got %s" % [(r.get("step"), r.get("file"), r.get("guard"))
                   for r in swap])
 
+# ---- W137: the two buffers ---------------------------------------------
+tab = open(os.path.join(REPO, "src", "sh1_dms_dr_tab.h"),
+           encoding="utf-8", errors="ignore").read()
+
+
+def table(name):
+    m = re.search(r"%s\[\] = \{\n(.*?)\n\};" % name, tab, re.S)
+    return [l.strip() for l in m.group(1).split("\n")
+            if l.strip().startswith("{")] if m else []
+
+
+spans = {}      # array -> {driver: (offset, count)}
+for m in re.finditer(r'^    \{ "(\w+)", k_semCDisp \+ .*$', tab, re.M):
+    for arr, off, n in re.findall(r"(k_semC\w+) \+ (\d+), (\d+)", m.group(0)):
+        spans.setdefault(arr, {})[m.group(1)] = (int(off), int(n))
+lost = [(a, len(table(a)), sum(n for _, n in s.values()))
+        for a, s in spans.items() if a != "k_semCDisp" and
+        len(table(a)) != sum(n for _, n in s.values())]
+check("every compiled row is reachable through its driver's spans",
+      spans and not lost, "unreachable (table, rows, spanned): %s" % lost)
+
+loads = table("k_semCDmsLoads")
+bufs = {}
+for drv, (off, n) in spans.get("k_semCDmsLoads", {}).items():
+    for l in loads[off:off + n]:
+        m = re.match(r'\{ (-?\d+), (\d+), "(\w+)", \d+, (\d+) \}', l)
+        if m:
+            bufs[(drv, int(m.group(1)), int(m.group(2)),
+                  m.group(3))] = int(m.group(4))
+maps = os.path.join(DECOMP, "src", "maps")
+if os.path.isdir(maps):
+    truth = {}
+    for root, _dirs, files in os.walk(maps):
+        for f in files:
+            if f.endswith(".c"):
+                t = open(os.path.join(root, f), errors="ignore").read()
+                for a, b in re.findall(r"Fs_QueueStartRead\(FILE_ANIM_(\w+)_DMS"
+                                       r",\s*FS_BUFFER_(\d+)\)", t):
+                    truth.setdefault(a, set()).add(int(b))
+    bad = [(k, v, sorted(truth.get(k[3], ()))) for k, v in bufs.items()
+           if v not in truth.get(k[3], ())]
+    check("every load row's buffer is the decomp's own FS_BUFFER",
+          len(bufs) == len(loads) and not bad, "%d rows, bad %s"
+          % (len(bufs), bad))
+else:
+    print("[SKIP] the live buffer check (no decomp at %s)" % DECOMP)
+
 room = None
 for cand in ("%s/ER04FD.glb/ER04FD.glb" % ROOMS,
              "%s/ER04FD.glb" % ROOMS):
@@ -91,6 +144,17 @@ check("the swapped file is sampled (AMUSE2B.DMS's own track loaded)",
       re.search(r"input/anim/AMUSE2B\.DMS: \d+ segments", out) is not None)
 check("the walk reaches the DEFAULT-clause END",
       re.search(r"the DEFAULT clause — the cutscene END", out) is not None)
+
+# ---- W137: the preload keeps the sampled file ---------------------------
+p2 = subprocess.run([BIN, "--glb", room, "--cutscene", "ENDBA.DMS",
+                     "--audio-dump", os.devnull, "--audio-seconds", "2"],
+                    cwd=REPO, env=env, capture_output=True, text=True,
+                    timeout=280)
+out2 = (p2.stdout or "") + (p2.stderr or "")
+check("ENDBA case 1 queues ENDBB into the other buffer and keeps playing "
+      "ENDBA (map7_s03_3.c:7689-7692)",
+      "ENDBB_DMS, FS_BUFFER_20) — the other buffer; ENDBA keeps playing"
+      in out2 and "re-armed: ENDBA -> ENDBB" not in out2)
 
 # ---- the restore stack ORDER -------------------------------------------
 order = []
