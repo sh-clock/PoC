@@ -15035,6 +15035,7 @@ the corpus coverage/audio audits (need the full corpus); the 14-item NOT-PORTED 
 
 D
 D
+D
 ## SESSION W136-T4 RECORD (2026-12-22) — THE DRIVER-EMBED ROW FAMILIES (the stale-embed root cause closed)
 
 THE ROOT CAUSE (the orchestrator's runtime evidence): tools/glb_dms_embed.py never emitted the W134/W135
@@ -15305,3 +15306,25 @@ local 39-room battery green — launch on CI after the twins' carry); the audio 
 twins); the reverb convolver renderer; the dynamic Math_Sin camera rows stay JSON-only (honest data);
 PRs #580/#581 (the W135-A7 pair) + the W136 audit PR set #582-#587 — the merge review is the owner-
 launched audit wave's job, done LAST per the standing order.
+
+## SESSION W136 RECORD (2026-12-22) — THE SECONDARY ACCURACY AUDIT: THE ENV STALL LAW + THE FAR-WATCH CAMERA TABLE (10 PRs: PoC #582-#586 + wallpaper #203-#207)
+
+THE MANDATE (the cron audit loop, Job 578926): the sequential workflow — commandments + worklog tail + open PRs first (the two W135-A7 PRs #580/#581 noted and their territory avoided: the default-clause SD_Call rows, the sd_call task-23 route, sh1_bgm's fade law), then the RANDOMIZED chunk order (entropy-seeded shuffle of the 42-file src universe: sh1_preview.c -> sh1_platform.c -> sh1_vcam.c (the camtrack core) -> ...), then the parallel line-by-line audit agents, then independent verification agents, then one PR per bug.
+
+THE RECON: the twins CURRENT (wallpaper = the 5e298fb mirror; no src/ commits after it on PoC main — the 6 differing files are the documented seams/grafts, cmp-checked); the local clones 65/28 commits behind -> fast-forwarded to a0fdbea/d83c205; the GLB corpus absent (sandbox recycling) -> THRF9FD + SU0203 regenerated from the rip via ipd2gltf (input/README law).
+
+THE AUDITS (5 parallel agents, line-by-line vs the decomp, zero-trust): sh1_preview.c (W136-C1, 477 lines) — ONE CERTAIN divergence; sh1_platform.c (W136-C2, 393 lines) — zero engine code (the unity TU's first component), one glue defect; sh1_vcam.c in three slices (W136-C3a/b, 3168 lines total) — ONE CERTAIN divergence + one form class + one comment mischaracterization; the sine table scripted-diffed bit-identical (5120/5120).
+
+THE FINDINGS AND PRS (each independently re-verified by a dedicated agent AND by the orchestrator's own direct decomp reads, with failing pre-fix controls):
+- PoC #582 + wallpaper #203 — THE ENV STALL LAW (CERTAIN): live_advance's 2-tick stall frame gave every per-tick family its dt=273 stall variant EXCEPT the env — sh_env_sync_live's absolute grid fired TWO 136 ticks (easing 1088 vs the engine's single Q12_MULT_FLOAT_PRECISE(273, 4.0) = 1092, effects.c:420; the blend twice; a coincident flashEffect one-shot consumed then ERASED, effects.c:455-472). Fix: sh_env_sync_live_stall (the snow pattern; the light-line second step BEFORE the tick — the twin's frame-clock law; the backward-jump + caught-up guards verbatim) + the call-site branch. GATE: env_stall_dt273_test.py (NEW) — the decomp #define chain evaluated LIVE (1052/1063/273/1092, g_IntervalVBlanks=2 -> 526/136/544), the Xvfb window at --fps 15 asserting grid +2/line (89/89), ratio 2.00, fi steps exactly 1092; CONTROL on pristine main FAILS (ratio 1.00, 544-steps). v10_stress compared against a pristine-main control: IDENTICAL failure profile at HEAD (the harness's key-injection/wrap environmental gaps, pre-existing) — the fix changes only the stall cadence (82 single-line +2 gaps vs 0).
+- PoC #583 + wallpaper #204 — THE FAR-WATCH CAMERA TABLE (CERTAIN): the 5-row switch + forced Character anchor vs the engine's full 45-row CHARA_FILE_INFOS (chara_file_infos.c:8-52) + three anchor forms (vc_main.c:1748-1774); the staged corpus's 39 ids all read 0.0/Character (Floatstinger 2.3 m off; Romper FLOOR / Incubus + MonsterIncubator CAMERA anchors dropped). Fix: the verbatim VcCharaCamInfo[45] (per-row :line cites) + the W87-E2 idiom + the three-form switch (Floor = the engine's own FloorType_Default fallback, the documented analog; Camera = watch_pos_y, its only engine writer incubus.c:932 not staged). GATE: vcam_farwatch_chara_table_test.py (NEW) — the decomp table parsed LIVE and diffed row-by-row (name/anchor/offset/:cite); CONTROL fails on pristine main. vcam_convergence 4/4 (incl. the far-watch case), camera_limup 5/5, scripted_camera ALL PASS.
+- PoC #584 + wallpaper #205 — THE MULTIPLY FORM (27 sites): vc_q12_mult_precise where the decomp uses the 32-bit Q12_MULT — values identical on every reachable input (bounds proven twice independently + re-verified), form now verbatim; the 6 genuine Q12_MULT_PRECISE sites kept (each counterpart verified directly). Bit-identical behavior: vcam_convergence 4/4, limup 5/5, scripted ALL PASS.
+- PoC #585 + wallpaper #206 — THE FIX_ANG CLAMP COMMENT: "lim_rd (unused param)" was false — the pointer IS the used clamp bounds (vc_main.c:1971/:2023); the corrected comment carries the bit-identity proof of the cur_near_road.rd substitution (the Q4 round trip; the null road is CHASE-typed). Comment-only, stacked on #584.
+- PoC #586 + wallpaper #207 — THE zlib TYPEDEF: compress2_t returned unsigned long where zlib.h:1247 declares int (C99 6.3.2.3p8 mismatched-function-pointer UB; no mainstream-ABI misbehavior). PoC glue, one token.
+
+THE TWINS: every carry cmp-verified byte-identical to its PoC branch file (sh1_preview/sh1_vcam/sh1_platform byte-carried; sh1_billboard seam — sh_env_sync_live itself byte-identical, the grafts elsewhere); wallpaper PRs #203-#207 reference their PoC PRs; the wallpaper reachability confirmed (the JNI start() runs the --window loop — any Android frame >= 66.7 ms was a double-tick).
+
+CLEANUP: the closed-PR branch sweep on both repos (the W120-W135 audit branches whose PRs merged).
+
+REMAINS (the honest tail): the randomized order's unaudited remainder (sh1_smoke.c onward — 39 of 42 chunks; the next cron loop re-randomizes); the audit agents' could-not-verify notes (the GTE libgte substitutes' boundary rounding — the documented PoC policy; the staged-GLB id survey argued from code, not assets); the v10_stress harness's torn-write-on-SIGTERM fragility (a partial "env tick" line crashed its parser mid-control — pre-existing, not gated here); lively's twin carry is NOT in this wave's scope (the task names the android wallpaper; lively carries the same engine files and needs the same five fixes on its next carry wave).
+
