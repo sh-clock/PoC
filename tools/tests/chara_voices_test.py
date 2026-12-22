@@ -296,7 +296,14 @@ rows_covered = 0
 for g in glbs:
     jc = glb_json(os.path.join(REPO, "glbs_chara", g))
     c = jc["scenes"][0].get("extras", {}).get("chara", {})
-    rows_covered += len(c.get("charaIds", {}).get("rows", [])) or 1
+    # W136-F1b: the W134-A3 *_LAST runtime-override rows (the engine's
+    # own func_800E94C0 animFileIdx swap views — SIBYL/KAU/MAR/BAR carry
+    # the chara's SECOND row with animFile <stem>_LAST.ANM) are the
+    # same e_CharaId a second time: the coverage counts DISTINCT
+    # charaIds, so the 4 override rows fold back into their tenants and
+    # the corpus law stays exactly the W118 roster (43 ILM rows).
+    rows_covered += len({r.get("charaId")
+                          for r in c.get("charaIds", {}).get("rows", [])}) or 1
 roster_n = 44            # the e_CharaId rows (chara.h:69-125)
 roster_ilm = roster_n - 1    # minus Padlock (row 45, the 2ZANKO80.TIM
                              # placeholder — not an ILM model): 43 ILM rows

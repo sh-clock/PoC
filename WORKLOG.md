@@ -15032,3 +15032,276 @@ REMAINS: the BLISA render A/B (the ER04FD fresh-rip uniform-24 frame — the fla
 audit); the full-corpus battery on the 493-room rebuild when it lands (+ the glbc- fingerprint refresh);
 the corpus coverage/audio audits (need the full corpus); the 14-item NOT-PORTED tail's next items
 (the per-tick msg concurrency #8, the reverb/3D-SFX/SPU-voice-steal #13, the live KDT interpreter #14).
+
+D
+D
+## SESSION W136-T4 RECORD (2026-12-22) — THE DRIVER-EMBED ROW FAMILIES (the stale-embed root cause closed)
+
+THE ROOT CAUSE (the orchestrator's runtime evidence): tools/glb_dms_embed.py never emitted the W134/W135
+driver row families (cams/boneCams/camShifts/dmsLoads/machines/dmsIndex/jumps/agates/spawns2/skipGates) into
+SH1X.cutscenes.<NAME>.driver — the runtime loads the embed GLB-FIRST (sh1_dms_driver_attach ->
+sh1_dms_glb_tab_load), so semFeedFn[] never armed from the embed, the DMS cutscene camera stayed (0,0,0),
+and every GLB-path cutscene render was a degenerate uniform frame (the owner's "camera angles incorrect"
+bug; ER04FD+NURSE2 rendered uniform 24). W135-A1's sh1_dms_sem_load_skipgates patch was the paper-over of
+the same root cause.
+
+THE EMITTER (tools/glb_dms_embed.py:495-657 a7_family_rows — the gen_cutscene_drivers.py compilation law
+VERBATIM, the same rows k_semC* carry): ALL TEN families ride the driver node — cams (kind 0/1 the
+Event_CameraPositionSet/LookAtSet constants + kind 2/3 the targetSet/watchSet DMS-feed markers),
+boneCams, camShifts (the one-family UFO3 world shift, the divergent family = the loud refusal), dmsLoads
+(the FILE_ANIM stem), machines (the wrval classes), dmsIndex, jumps (the W135-F1 field order {step, target,
+fnGroup}), agates, spawns2 (kind 0/1/2/3 + the swapStem), skipGates (the Sh1SemCSkipGate field set); the
+per-file family census prints every family the node carries (the completeness check), the emit keys are
+exactly the loader's parse keys. THE GENERATOR (tools/gen_driver_semantics.py:3077-3131): the shared
+camera-feed attribution — the map7_s03 ending drivers (LAST3/4/5/12, ENDAA/AB/BA/BB/C) have no per-driver
+feed tail; their camera comes from the shared Map_CutsceneObjectsUpdate block (map7_s03_3.c:5237-5238),
+so the targetSet/watchSet feed markers attach to EVERY fn group (22 rows — without them the ending family
+never arms semFeedFn and stays (0,0,0)).
+
+THE LOADER (src/sh1_dms.c:1936-2332, the sh1_dms_glb_tab_load W136-T4 block): every family parsed bounded
+(the SH1_DMS_SEM_A7ROWS 512 hostile-chunk bound), malloc'd with the glbRows ownership law (freed at the
+next attach + the player init + the compiled-route reset), jint reads, full-row dedupe (the twin overlays).
+THE FEED LAW copied verbatim from the compiled loader (sh1_dms.c:2800-2805): cams kind 2/3 set
+p->semFeedFn[fnGroup]=1 at the LOAD (sh1_dms.c:1994-1998) — the fnGroup's own post-switch
+Dms_CameraTargetsGet feed tail (map0_s00_2.c:226-233). jumps parse reads {step, target, fnGroup} in
+Sh1SemCJump's own declared order (sh1_dms_dr_tab.h:1049; parse sh1_dms.c:2065-2077 — the W135-F1 law
+preserved). skipGates fill the existing fixed arrays from the embed (sh1_dms.c:2107-2146); the walk
+consumes the embed's rows FIRST with the compiled tables as the no-embed fallback (ONE fire body per
+family — sem_dmsload_fire/sem_spawn2_fire/sem_dmsidx_fire/sem_machine_fire/sem_cam_fire); the W135-A1
+runtime patch is now the embed-less fallback only (sh1_dms.c:3340-3346: `semc && p->semSkipGatesN == 0`).
+THE COMPILED TABLES regenerated (src/sh1_dms_dr_tab.h — the same rows, the two sources never disagree).
+The skip-gate targets extend the walk's step bound the same way the compiled loader's does.
+
+THE CORPORA re-embedded (idempotent, all "already current"): the repo's glbs_all (39 GLBs, the 11
+cutscene rooms served), /home/z/my-project/nurse1e2e (ERFBFC+ER03FD), /home/z/my-project/w135a6_e2e
+(ER03FD).
+
+THE PROOF (FOGPOC_POSEDUMP=1, the env-gated [apply] print in sh1_dms_player_apply + the [posedump]/
+[tgt] twins in sh1_main.c/sh1_playback_selfview.c): ER04FD+NURSE2 t=8 — src=1
+pos=(765024,-10560,-437664) look=(759936,-1584,-436320) (NONZERO; uniform-24 before), the PNG 614
+distinct colors; ER03FD+LAST5 t=100 — src=1 pos=(572208,-3440,-424080) look=(572192,-3984,-412096),
+311 colors; ERFBFC+NURSE1 t=8 — src=1 pos=(-743712,-5616,-574688) look=(-736608,-4544,-577216),
+651 colors. The loader-side census prints "[cutscene] driver A7 families (W136-T4 embed: ... feed
+fnGroup(s)...) — the room GLB alone serves the walk".
+
+THE GATES: cutscene_clock ALL PASS; cutscene_dialogue ALL PASS; chara_voices ALL PASS; dms_timer_law ALL
+PASS (the /tmp/dmsfix staging, "the ROOM GLB embed served (the GLB-first law)" PASS); driver_semantics
+53/0 + the idempotent regeneration; skip_gate/scripted_camera (the 106-camSets census: 84 + 22 shared
+feed markers)/container_swap/cutscene_animstatus/mapmsg_chain/mapevent_xa/bgm_layer ALL PASS;
+bgm_crossfade ALL PASS after the ROOMS default's partial-recycle trap closed (a /tmp/w135_rooms that
+exists but lacks ER03FD shadowed the repo corpus — the candidates are now probed for the rooms the gate
+boots, glbs_all first, tools/tests/bgm_crossfade_test.py:37-54). PRE-EXISTING (the pristine-main
+control, identical error set): b4_voice_corpus_test's C harness link (the W128 perf + W80 mapdata
+references in sh1_scene.c the harness's include list never gained — main a0fdbea5 fails identically);
+camera_pertick/limup + sfx_dispatch SKIP on the absent corpus/decomp. THE TREE CARRIES the W136-F1
+bgm_pending_swap double-free fix (sh1_bgm.c — the LAST3 Track40 swap crash; the ownership transfer is
+entirely bgm_stash_restore's) + the W136-F1b chara_voices distinct-charaId coverage count + the
+driver_semantics.json regeneration (6211 rows, the shared feed markers + the camSets census).
+
+REMAINS: the 17-of-28 cutscene-room corpus gap (the local glbs_all carries 11 of 28 — the full
+493-room factory rebuild is still the pending W135 tail; dms_glb_test's whole-corpus check waits on it);
+the dynamic Math_Sin camera rows stay JSON-only (the honest data, in neither table); the BLISA render A/B.
+
+## SESSION W136-T2 RECORD (2026-12-22, branch w136/t2-msg-concurrency) — NOT-PORTED ITEM #8: THE PER-TICK MESSAGE-BODY CONCURRENCY
+
+THE ITEM (CUTSCENE_LOADER_DESIGN.md §6 #8): "the per-tick message-body concurrency (msg+timer+wait in
+one tick)".
+
+THE DECOMP LAW (verified verbatim this session): a driver step's case body runs its WHOLE body every
+game tick while a gate blocks it (the re-run law, events_util.c:20-49's own header comment: "Each tick,
+the game re-enters the map event function and runs the case matching the current step... The helper
+called within that case does its work and only advances sysStateSteps when complete") — NURSE1 case 4
+(src/maps/map7_s01/map7_s01_2.c:273-277): Event_DisplayMapMsgWithAudio(17, &D_800E2C64, &D_800E14E8)
++ Event_CutsceneTimerAdvance(&g_Cutscene_Timer, Q12(10), Q12(0), Q12(20), true, false) +
+Event_WaitTimer(Q12(0.8f), false) in ONE body. The message is GLOBAL state (g_SysWork.isMsgStringSet +
+map_msg.c's statics — cleared ONLY at the FINISH, map_msg.c:308) and ticks EXACTLY ONCE per game tick
+(only a case calling Gfx_MapMsg_Draw ticks it — a step between two msg-carrying cases leaves the
+display FROZEN mid-roll, the activeMapMsgIdx carry at map_msg.c:74-77). A gate's
+SysWork_StateStepIncrement (the SelectEntry0 advance at events_util.c:571-573, Event_WaitTimer's at
+:88-95, Event_CutsceneTimerAdvance's at Event_CutsceneTimerAdvance.h:38-41 — the increment itself
+zeroes sysStateStepData[1], game.h:448-468) NEVER ends the case body: the body's later calls still run
+that tick and the case's own `break` ends it — the NEXT case body runs NEXT tick. Each page-FINISH
+fires the next audioCmds[] XA row through the caller's ONE static cursor (events_util.c:564-580:
+SD_Call(audioCmds[*audioIdx]); *audioIdx += 1; — the cursor D_800E2C64 is the driver fn's own, reset
+ONLY at its case 0, map7_s01_2.c:233).
+
+THE DIVERGENCES FOUND (the port's sh1_dms_sem_walk, pre-W136 lines at a0fdbea5): (1) the msg INIT tick
+`return`ed right after the audio fire — the engine's INIT tick runs the WHOLE case body (the timer
+row advanced 0.000 on pristine main vs the engine's rate*dt — the "message-init tick steals the
+timer/wait tick" divergence); (2) the FINISH tick `continue`d — the engine's SelectEntry0 increment is
+a side effect, the case's timer/wait calls still ran that tick and the case's own break ended it (the
+port skipped them AND re-dispatched the next case in-tick); (3) every firing gate below the msg gate
+`continue`d — the in-tick re-dispatch ticked the message a SECOND time in the same game tick when the
+chain fell into another msg-carrying case (NURSE1's 4->5->6: displayLength +4, mapMsgTimer -2*dt, the
+timer row double-advancing +0.664 in one tick). The audio-cursor law and the msg-step structure
+already held on main (the W127 work) — verified, not re-ported.
+
+THE PORT (src/sh1_dms.c): the msg gate's INIT no longer returns (falls to the timer/wait gates of the
+SAME case body — the display itself still begins the NEXT tick, the two-tick lead, map_msg.c:79-120);
+the FINISH sets the step advance as a SIDE EFFECT and no longer continues (the body's remaining gates
+run, the loop-bottom return is the case's own break); every firing gate below carries the W136-T2
+`if (!msgLive) continue` break law (msgLive = p->msg.active — isMsgStringSet, captured at the dispatch
+top); the fall-through stepInc chains stay unguarded (the engine's own fall-through into the NEXT
+case body in the SAME tick — NURSE1 case 5's increment falls into case 6's msg call, one tick per
+Gfx_MapMsg_Draw). The W103-A input-gated take now starts at the FIRST DISPLAY tick (displayLength >
+0), preserving the pre-W136 timing exactly.
+
+THE GATE (tools/tests/msg_concurrency_test.py): boots NURSE1@ERFBFC headless with FOGPOC_TIMTRACE=1 +
+FOGPOC_STEPTRACE=1 and proves on the interleaved per-game-tick stream: (1) the INIT tick advances the
+timer rate*dt; (2) EVERY msg-window tick advances exactly rate*dt (no 0.0 stolen ticks, no 0.664
+double-advances); (3) at most ONE msg-carrying steptrace per game tick (no 4,5,6 double-tick window);
+(4) the 12 audioCmds in the static-cursor order (4690,4677,4686,4670,4669,4685,4679,4689,4672,4673,
+4682,4671 — the D_800E14E8 table, grounded in tools/chara_voice_table.json's gSDXATable rows, the
+cursor NOT reset at step 6's re-display); (5) the starts at steps 4/6/9/10/12 + the DEFAULT-clause
+END. PASS 5/5 on the branch; the CONTROL (the pristine a0fdbea5 build) FAILS checks 1/2/3 (3 detected
+divergences: the 0.0 INIT delta, the 0.0+0.664 window, the [4,5,6] double-msg-tick window) — the
+gate is live.
+
+THE BATTERY (post-fix, this worktree): cutscene_dialogue / cutscene_clock / cutscene_mode (after
+re-staging glbs_all/THRFF03.glb from the rip — the sandbox recycling class) / cutscene_animstatus /
+dms_timer_law / mapmsg_chain_bound (with $SH1_DECOMP) / skip_gate ALL PASS. PRE-EXISTING (identical on
+the pristine a0fdbea5 binary — verified, NOT this change): driver_semantics_test's 1 FAIL (the
+gen_driver_semantics.py decomp-drift idempotence — the repo JSON vs the current decomp tree); the
+mapevent_xa_test's 1 FAIL (the Nowhere ghost 4699@3.8 s check). dms_crosscheck SKIPs on the wiped
+/tmp/cutscene staging.
+
+## SESSION W136-T3 RECORD (2026-12-22) — THE SPU VOICE-STEAL + 3D PAN + REVERB-DATA LAWS (NOT-PORTED #13 CLOSED)
+
+THE MANDATE: item #13 — "Reverb (data only), 3D positional SFX, the SPU voice steal law" (CUTSCENE_LOADER_DESIGN.md §6).
+
+THE TRUTH FIRST (the question the item hides): WHICH layer governs an SFX key-on that hits a busy voice?
+The SPU HARDWARE (swanstation) has NO allocation law — a key-on register write to a busy voice simply
+RESTARTS it (Voice::KeyOn: spu.cpp:972-988 zeroes regs.adsr_volume, counter, re-enters Attack, applied
+after the frame's first sample :1739-1757; the CD/XA serial input is not even a voice, :1699-1707).
+The LAW that governs SFX key-ons is the GAME'S OWN DRIVER: SdVoKeyOn (smf_snd.c:1217-1295, 0x800A0AA0)
+per matching tone — pass 1 (:1259-1268) the FIRST voice whose hardware key status is SPU_OFF; pass 2
+(:1271-1285, only when pass 1 exhausted all 24) the FIRST voice the DRIVER no longer tracks
+(smf_port[vc].stat_16 == 0) — THE STEAL: a voice whose release tail still sounds (freed by a SdVoKeyOff
+stop, smf_snd.c:1317) but whose port is free; BOTH fail (:1287-1290) -> SdUtKeyOnV never runs, Sd_SfxPlay
+sees voiceIdx 0xFF >= SD_VOICE_COUNT and returns NO_VALUE (sd_call.c:488-499) — the engine NEVER steals a
+driver-tracked voice, it DROPS the tone. The steal's kill: SdUtKeyOnV's own pre-keyoff rr_off(vo)
+(ADSR 0/0 + a_mode 5, smf_io.c:808-816) + the SpuSetKey(SPU_OFF) wait (smf_snd.c:1420-1426) cuts the old
+sound dead BEFORE the new attrs (the bind itself :1456-1467). The MIDI/BGM side's own allocator
+(voice_check, smf_io.c:818-844) is a DIFFERENT law — not ported onto the SFX path. Also fixed in the
+record: SD_Init reserves ALL 24 voices (SdSetReservedVoice(SD_VOICE_COUNT), sd_call.c:311; the >= 0x19
+check rejects only >= 25, smf_snd.c:391-404), and SdSetAutoKeyOffMode(0) ARMS the auto-key-off walk
+(SdAutoKeyOffCheck's own `if (sd_keyoff_mode == 0)` gate, smf_snd.c:843 — a prior draft misread it as OFF).
+
+THE PORT (src/sh1_audio.c): the g_spu24 24-voice table — spu24_busy = the key-status twin (pass 1),
+owner = the stat_16 twin (pass 2), spu24_bind at the SdUtKeyOnV site, owner cleared at every stop form
+(SdVoKeyOff :1317 / SdUtKeyOffV :1659 / the all-off walk); the allocation walks verbatim inside
+sfx_keyon_dispatch (pass 1 -> pass 2 -> the NO_VALUE drop with the once-only note); the stolen voice's
+rr_off hard cut; Sd_SfxPlay's unconditional tracking clear (sd_call.c:477-484) on the drop form; the
+ambient bed's boot key-ons claim slots through the SAME law. The 3D PAN: sfx_stereo_balance_get =
+Vc_StereoBalanceGet verbatim (vc_util.c:361-388) — the Q12_TO_Q6 truncation, the Q12 unit vector, the
+view-matrix FIRST-COLUMN dot >> 17 (Math_MultiplyMatrix, math.h:137-140), CLAMP(-127,127) — feeding
+Sd_SfxPlay's balance arg (sfx.c:168->:202) whose sign cuts LEFT/RIGHT (:437/:441); the listener basis
+stages via sh1_audio_sfx_listener_view (the camera right axis — the vcam wiring point; unstaged keeps
+the engine's own mono-default form). The REVERB DATA (data only per the item): SH1_SPU_REV_PARAM[172] /
+AREA_SIZE[10] / STARTADDR[10] / SD_REVERB_DEPTHS[36] verbatim from smf_tables.h:1-29 + sd_dat.c:31-37 +
+lib/libspu/s_rmp0.o's own .data (dumped from the object: feff fb28 fc18 f6f8 f204 ea44 e128 cff8 cff8
+f880); the boot dump carries SD_InitStruct's whole law (sd_call.c:322-345: mode 1 = SPU_REV_MODE_ROOM
+libspu.h:197, mBASE 0x3ECA = byte 0xFB28 >> 2 spu.cpp:427-429, depth 20/20 -> 0x1400 via
+(ldepth<<0x10)>>8 smf_snd.c:1129-1138, master ON + serial reverb OFF); the per-voice reverbOn bit from
+VagAtr.mode & (1<<2) (smf_snd.c:1520-1527); the convolver itself stays the renderer's law (documented
+at the site: ProcessReverb spu.cpp:1553-1633, Reverb4422/Reverb2244, IIR/ACC/FB/MIX, ApplyVolume
+vLOUT/vROUT) — NOT implemented, per the item's own "data only".
+
+THE GATE (NEW: tools/tests/spu_laws_test.py — 44 gates, self-contained, all values read LIVE from the
+decomp, never hardcoded): the decomp law lines; the tables verbatim (172+10+10+36 values); the E2E
+steal proof — 26 fires of a live-resolved 1-tone Ambient id: the first 24 claim SPU voices 0..23 in
+order, #25/#26 DROP (NO_VALUE), the stop-all frees the ports while the tails sound, the re-fire STEALS
+voice 0 with the rr_off cut + the full attr re-fire; the pan E2E (the Python twin of the whole chain:
+balance +127/-127/0 and the mono default, the gain deltas to 0.001); the reverb data E2E (the boot
+dump's mBASE/depth/rev[0..31] against the decomp's own block-1 preset, the room depth 60 -> 0x3C00, the
+per-voice rev bit). CONTROL: on pristine main a0fdbea5 the gate FAILS 25/44 (exit 1 — the tables,
+prints, steal/pan forms absent); on the branch ALL PASS 44/44 (exit 0).
+
+THE BATTERY (re-run from the worktree, SH1_DECOMP pointed at repos/silent-hill-decomp — the decomp moved
+from /home/z/my-project/silent-hill-decomp to repos/, the stale-default gates crash without the env):
+GREEN: spu_laws 44/44; ambient_roombed 22/22; sfx_dispatch 29/29; xa_stitch ALL PASS;
+cutscene_dialogue ALL PASS. ENV-SKIP/FAIL IDENTICAL ON PRISTINE MAIN (the pristine-worktree control run —
+no regressions, all corpus/rip-absent in this sandbox): adsr SKIP + bgm_layer SKIP + audio_fidelity
+(corpus-dependent) + mapevent_xa / audio_corpus_audit / audio_bed_corpus_audit / audio_passthrough_proof /
+b4_voice_corpus / bgm_crossfade / chara_voices (the /tmp and glbs_all corpora are absent here; the
+crossfade's 2 E2E FAILs and mapevent's decomp-row drift byte-identical on main).
+
+REMAINS: the pan law's camera wiring (the vcam/render side hands the view column — the surface is armed,
+unstaged = the mono default); a future renderer consumes the reverb data (the convolver law is cited at
+the site); the BGM family's own hardware-voice occupancy (voice_check's law) once the live KDT
+interpreter lands (the port's BGM is the pre-baked stream — documented divergence at the table's banner).
+
+
+## SESSION W136 RECORD (2026-12-22) — THE CORPUS ROOT CAUSE + THE STALE-EMBED CAMERA ROOT CAUSE + ITEMS #8/#13
+
+THE MANDATE (the owner): "Continue the 14 not ported items from CUTSCENE_LOADER_DESIGN.md. You have
+crashed twice, if it is too much work split it in half. Fresh rip has been uploaded in case there were
+issues with old one." The session re-verified the standing owner complaints FIRST (the animations,
+the voicelines, LAST5's end) — three REAL root causes found and fixed at root, then the item tail.
+
+W136-F0 THE CORPUS ROOT CAUSE (the owner's "the glb factory places DEFAULT animations into all the
+animation fields" — CONFIRMED and fixed): the local ANIM dir carried only 49 of the CDN fresh rip's
+152 files — ALL 108 character ANM banks were missing (HB_WEP*/HB_M*S* the weapon/map sets, HR/ICU/JACK
+et al, the four *_LAST finale ANMs). The b4-corpus GLBs were built from that incomplete dir: HERO carried
+26 base clips and ZERO extras; every chara rendered its DEFAULT set regardless of scenario. The fresh CDN
+rip fetched (152 ANM + 1ST/ITEM/MISC/TEST + the filetable .inc set); the chara corpus REBUILT from the
+complete rip: HERO 749 animations (26 base + 629 HB_* map/wep + 72 HBM6_* + 22 HBM7_*) + 132/132 voiced
+payloads; SIBYL 84 (33 + 30 EndingCybil + 21 SBL_LAST) + 203 voices; KAU 20/63; BAR 20/2; MAR + the
+*_LAST folds; 38 GLBs, 617 voice rows, 393.7 MB. The room corpus rebuilt (39 glbs_all rooms from the
+fresh rip, --audio all, rowanims + dms embeds). NURSE1 dialogue E2E ALL PASS on the new corpus.
+
+W136-F1 THE LAST3 CRASH (the owner's "voicelines skip and the app crashes" family): ASAN pinned a
+double-free in bgm_pending_swap (sh1_bgm.c) — the swap freed the current ownership and then called
+bgm_stash_restore whose own prologue re-freed the same pointers (the free does not NULL them). Fixed at
+root (the ownership transfer is entirely bgm_stash_restore's). LAST3 now walks to the DEFAULT-clause END
+(320 s, RC=0). F1b: chara_voices' coverage census re-counted DISTINCT charaIds (the W134-A3 runtime-
+override rows are the same e_CharaId twice — 47 raw rows == 43 distinct, the W118 roster law).
+
+W136-T4 THE STALE-EMBED CAMERA ROOT CAUSE (the owner's "the camera angles are also incorrect" —
+CONFIRMED and fixed; the BLISA uniform-24 frame family): tools/glb_dms_embed.py never emitted the
+W134/W135 driver row families (cams/boneCams/camShifts/dmsLoads/machines/dmsIndex/jumps/agates/
+spawns2/skipGates) into the room GLBs' driver nodes — the runtime loads the embed GLB-FIRST, so
+semFeedFn[] never armed and the DMS cutscene camera stayed at (0,0,0): EVERY cutscene on the GLB path
+rendered a degenerate uniform frame (ER04FD+NURSE2 uniform (24,24,24); W135-A1's skipgates runtime
+patch was a paper-over of the same root cause). The fix: the emitter carries ALL ten families from
+driver_semantics.json (the compilation law verbatim — the embed == the compiled k_semC* tables) + the
+loader parses them bounded with the feed law (cams kind 2/3 -> semFeedFn[fg]=1) + the shared map7_s03
+camera-feed attribution (the ending drivers' Map_CutsceneObjectsUpdate block, map7_s03_3.c:5237-5238)
++ the jumps field order {step,target,fnGroup} preserved. PROOF: NURSE2@ER04FD renders 614 colors (was
+uniform), LAST5@ER03FD 311, NURSE1@ERFBFC 651; the BLISA render A/B PASSES (chara_voices ALL PASS —
+the W135 open item closed). Corpora re-embedded (glbs_all 39 + nurse1e2e + w135a6_e2e).
+
+W136-T2 (agent, primary-verified against the decomp): NOT-PORTED #8 — the per-tick message-body
+concurrency: the walk's msg gate now runs the INIT tick and the FINISH tick to the case's own break
+(no stolen timer/wait ticks, no in-tick re-dispatch while a message is live; map7_s01_2.c:273-277's
+msg+timer+wait one-body law). Gate msg_concurrency_test.py 5/5 (CONTROL fails on pristine main).
+
+W136-T3 (agent, primary-verified against decomp+swanstation): NOT-PORTED #13 — the SPU voice-steal
+law (the GAME's own two-pass SdVoKeyOn: pass 1 the first hardware-SPU_OFF voice, pass 2 the first
+driver-free port, both fail the NO_VALUE drop — the emulator has no allocation law of its own, a busy
+key-on just restarts), the 3D positional pan (Vc_StereoBalanceGet verbatim), the reverb registers as
+data (the four verbatim tables + the per-voice reverbOn bit). Gate spu_laws_test.py 44/44 (CONTROL
+25/44 on pristine main).
+
+W136-T1 (audit agent): the audio-format law verified MET — every class embeds the byte-exact PS1
+bytes beside the decode (VAG/XA raw + the SwanStation-faithful decoders in all four players; the
+kdtBytes/vabBytes payloads of record). The recommended de-bloat (drop the wav/wav44 twins, ~131 MB)
+and the reverb convolver stay open. Report: the session's evidence folder.
+
+THE §6 RECONCILIATION: the honest not-ported list reconciled — items 1-11 LANDED (each with its
+wave + standing gate), #12 out of scope, #13 LANDED (W136-T3), #14 (the live KDT interpreter) the
+live tail.
+
+THE BATTERY (the merged tree): make 0/0; cutscene_clock ALL PASS; cutscene_dialogue ALL PASS;
+chara_voices ALL PASS (incl. the BLISA A/B); msg_concurrency 5/5; spu_laws 44/44; dms_timer_law
+ALL PASS; anm_alias_last_swap ALL PASS; animstatus ALL PASS; driver_semantics 53/0; skip_gate ALL
+PASS; scripted_camera ALL PASS; container_swap ALL PASS; bgm_crossfade ALL PASS; bgm_layer ALL
+PASS; sfx_dispatch 29/29; mapmsg_chain_bound 10/10; anm test set green.
+
+REMAINS (the honest tail): the twins' carry of the W136 wave (wallpaper + lively: sh1_bgm/sh1_dms/
+sh1_audio/sh1_audio_sfx.h + the embed/generator tools + the corpus rebuild — the next wave's first
+task); item #14 the live KDT interpreter (the last open item); the full 493-room factory run (the
+local 39-room battery green — launch on CI after the twins' carry); the audio de-bloat PR (the wav
+twins); the reverb convolver renderer; the dynamic Math_Sin camera rows stay JSON-only (honest data);
+PRs #580/#581 (the W135-A7 pair) + the W136 audit PR set #582-#587 — the merge review is the owner-
+launched audit wave's job, done LAST per the standing order.

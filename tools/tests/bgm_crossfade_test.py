@@ -36,11 +36,22 @@ DECOMP = os.environ.get("SH1_DECOMP",
                         "/home/z/my-project/silent-hill-decomp")
 # W135: the default corpus — the REPO's glbs_all first (a /tmp staging
 # dir is wiped by the sandbox recycling mid-session — the W135 E2E runs
-# passed then failed the SAME tree when /tmp/w135_rooms vanished)
-ROOMS = os.environ.get(
-    "ROOMS",
-    "/tmp/w135_rooms" if os.path.isdir("/tmp/w135_rooms") else
-    os.path.join(REPO, "glbs_all"))
+# passed then failed the SAME tree when /tmp/w135_rooms vanished).
+# W136-T4: the PARTIAL-recycle trap closed too — a /tmp/w135_rooms that
+# exists but lacks ER03FD (the LAST5 room) shadowed the default and
+# failed the E2E on a tree that passes against the repo corpus. The
+# candidates are probed for the rooms this gate boots (ER04FD NURSE1 +
+# ER03FD LAST5): the FIRST candidate carrying BOTH wins, the repo's
+# glbs_all checked FIRST (the stated W135 law: "the REPO's glbs_all
+# first — a /tmp default is a trap").
+ROOMS = os.environ.get("ROOMS")
+if not ROOMS:
+    _need = ("ER04FD", "ER03FD")
+    for _cand in (os.path.join(REPO, "glbs_all"), "/tmp/w135_rooms"):
+        if all(os.path.isfile(os.path.join(_cand, r + ".glb")) for r in _need):
+            ROOMS = _cand
+            break
+    ROOMS = ROOMS or os.path.join(REPO, "glbs_all")
 
 fails = []
 
