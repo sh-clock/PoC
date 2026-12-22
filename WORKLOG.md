@@ -15231,3 +15231,77 @@ unstaged = the mono default); a future renderer consumes the reverb data (the co
 the site); the BGM family's own hardware-voice occupancy (voice_check's law) once the live KDT
 interpreter lands (the port's BGM is the pre-baked stream — documented divergence at the table's banner).
 
+
+## SESSION W136 RECORD (2026-12-22) — THE CORPUS ROOT CAUSE + THE STALE-EMBED CAMERA ROOT CAUSE + ITEMS #8/#13
+
+THE MANDATE (the owner): "Continue the 14 not ported items from CUTSCENE_LOADER_DESIGN.md. You have
+crashed twice, if it is too much work split it in half. Fresh rip has been uploaded in case there were
+issues with old one." The session re-verified the standing owner complaints FIRST (the animations,
+the voicelines, LAST5's end) — three REAL root causes found and fixed at root, then the item tail.
+
+W136-F0 THE CORPUS ROOT CAUSE (the owner's "the glb factory places DEFAULT animations into all the
+animation fields" — CONFIRMED and fixed): the local ANIM dir carried only 49 of the CDN fresh rip's
+152 files — ALL 108 character ANM banks were missing (HB_WEP*/HB_M*S* the weapon/map sets, HR/ICU/JACK
+et al, the four *_LAST finale ANMs). The b4-corpus GLBs were built from that incomplete dir: HERO carried
+26 base clips and ZERO extras; every chara rendered its DEFAULT set regardless of scenario. The fresh CDN
+rip fetched (152 ANM + 1ST/ITEM/MISC/TEST + the filetable .inc set); the chara corpus REBUILT from the
+complete rip: HERO 749 animations (26 base + 629 HB_* map/wep + 72 HBM6_* + 22 HBM7_*) + 132/132 voiced
+payloads; SIBYL 84 (33 + 30 EndingCybil + 21 SBL_LAST) + 203 voices; KAU 20/63; BAR 20/2; MAR + the
+*_LAST folds; 38 GLBs, 617 voice rows, 393.7 MB. The room corpus rebuilt (39 glbs_all rooms from the
+fresh rip, --audio all, rowanims + dms embeds). NURSE1 dialogue E2E ALL PASS on the new corpus.
+
+W136-F1 THE LAST3 CRASH (the owner's "voicelines skip and the app crashes" family): ASAN pinned a
+double-free in bgm_pending_swap (sh1_bgm.c) — the swap freed the current ownership and then called
+bgm_stash_restore whose own prologue re-freed the same pointers (the free does not NULL them). Fixed at
+root (the ownership transfer is entirely bgm_stash_restore's). LAST3 now walks to the DEFAULT-clause END
+(320 s, RC=0). F1b: chara_voices' coverage census re-counted DISTINCT charaIds (the W134-A3 runtime-
+override rows are the same e_CharaId twice — 47 raw rows == 43 distinct, the W118 roster law).
+
+W136-T4 THE STALE-EMBED CAMERA ROOT CAUSE (the owner's "the camera angles are also incorrect" —
+CONFIRMED and fixed; the BLISA uniform-24 frame family): tools/glb_dms_embed.py never emitted the
+W134/W135 driver row families (cams/boneCams/camShifts/dmsLoads/machines/dmsIndex/jumps/agates/
+spawns2/skipGates) into the room GLBs' driver nodes — the runtime loads the embed GLB-FIRST, so
+semFeedFn[] never armed and the DMS cutscene camera stayed at (0,0,0): EVERY cutscene on the GLB path
+rendered a degenerate uniform frame (ER04FD+NURSE2 uniform (24,24,24); W135-A1's skipgates runtime
+patch was a paper-over of the same root cause). The fix: the emitter carries ALL ten families from
+driver_semantics.json (the compilation law verbatim — the embed == the compiled k_semC* tables) + the
+loader parses them bounded with the feed law (cams kind 2/3 -> semFeedFn[fg]=1) + the shared map7_s03
+camera-feed attribution (the ending drivers' Map_CutsceneObjectsUpdate block, map7_s03_3.c:5237-5238)
++ the jumps field order {step,target,fnGroup} preserved. PROOF: NURSE2@ER04FD renders 614 colors (was
+uniform), LAST5@ER03FD 311, NURSE1@ERFBFC 651; the BLISA render A/B PASSES (chara_voices ALL PASS —
+the W135 open item closed). Corpora re-embedded (glbs_all 39 + nurse1e2e + w135a6_e2e).
+
+W136-T2 (agent, primary-verified against the decomp): NOT-PORTED #8 — the per-tick message-body
+concurrency: the walk's msg gate now runs the INIT tick and the FINISH tick to the case's own break
+(no stolen timer/wait ticks, no in-tick re-dispatch while a message is live; map7_s01_2.c:273-277's
+msg+timer+wait one-body law). Gate msg_concurrency_test.py 5/5 (CONTROL fails on pristine main).
+
+W136-T3 (agent, primary-verified against decomp+swanstation): NOT-PORTED #13 — the SPU voice-steal
+law (the GAME's own two-pass SdVoKeyOn: pass 1 the first hardware-SPU_OFF voice, pass 2 the first
+driver-free port, both fail the NO_VALUE drop — the emulator has no allocation law of its own, a busy
+key-on just restarts), the 3D positional pan (Vc_StereoBalanceGet verbatim), the reverb registers as
+data (the four verbatim tables + the per-voice reverbOn bit). Gate spu_laws_test.py 44/44 (CONTROL
+25/44 on pristine main).
+
+W136-T1 (audit agent): the audio-format law verified MET — every class embeds the byte-exact PS1
+bytes beside the decode (VAG/XA raw + the SwanStation-faithful decoders in all four players; the
+kdtBytes/vabBytes payloads of record). The recommended de-bloat (drop the wav/wav44 twins, ~131 MB)
+and the reverb convolver stay open. Report: the session's evidence folder.
+
+THE §6 RECONCILIATION: the honest not-ported list reconciled — items 1-11 LANDED (each with its
+wave + standing gate), #12 out of scope, #13 LANDED (W136-T3), #14 (the live KDT interpreter) the
+live tail.
+
+THE BATTERY (the merged tree): make 0/0; cutscene_clock ALL PASS; cutscene_dialogue ALL PASS;
+chara_voices ALL PASS (incl. the BLISA A/B); msg_concurrency 5/5; spu_laws 44/44; dms_timer_law
+ALL PASS; anm_alias_last_swap ALL PASS; animstatus ALL PASS; driver_semantics 53/0; skip_gate ALL
+PASS; scripted_camera ALL PASS; container_swap ALL PASS; bgm_crossfade ALL PASS; bgm_layer ALL
+PASS; sfx_dispatch 29/29; mapmsg_chain_bound 10/10; anm test set green.
+
+REMAINS (the honest tail): the twins' carry of the W136 wave (wallpaper + lively: sh1_bgm/sh1_dms/
+sh1_audio/sh1_audio_sfx.h + the embed/generator tools + the corpus rebuild — the next wave's first
+task); item #14 the live KDT interpreter (the last open item); the full 493-room factory run (the
+local 39-room battery green — launch on CI after the twins' carry); the audio de-bloat PR (the wav
+twins); the reverb convolver renderer; the dynamic Math_Sin camera rows stay JSON-only (honest data);
+PRs #580/#581 (the W135-A7 pair) + the W136 audit PR set #582-#587 — the merge review is the owner-
+launched audit wave's job, done LAST per the standing order.
