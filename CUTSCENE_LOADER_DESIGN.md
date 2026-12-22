@@ -174,7 +174,23 @@ and warps only the first tick on the opt-in dynamics mode (D3).
 11. SFX: the runtime SdVoKeyOn dispatch (the ~420 ids: doors, footsteps,
     weapons, one-shots); the weapon VAB banks (tasks 163-169).
 12. FMV STR movies (21 files, MDEC video) — documented out of scope.
-13. Reverb (data only), 3D positional SFX, the SPU voice steal law.
+13. ~~Reverb (data only), 3D positional SFX, the SPU voice steal law.~~
+    PORTED W136-T3 (src/sh1_audio.c + the gate tools/tests/spu_laws_test.py):
+    the SdVoKeyOn 24-voice allocation law verbatim (pass 1 the first
+    hardware-SPU_OFF voice smf_snd.c:1259-1268, pass 2 the first
+    driver-free voice — THE STEAL :1271-1285, both fail the NO_VALUE drop
+    :1287-1290 + sd_call.c:488-499, the SdUtKeyOnV rr_off kill :1420-1426
+    + the Voice::KeyOn restart spu.cpp:972-988); the 3D pan law
+    (Vc_StereoBalanceGet vc_util.c:361-388 — the Q6 offset, VectorNormal,
+    the view-matrix first-column dot >> 17, CLAMP ±127 — armed by the
+    sh1_audio_sfx_listener_view basis, the balance cut at sd_call.c:437/441);
+    the reverb registers as DATA ONLY (_spu_rev_param[172] /
+    sd_reverb_area_size[10] / _spu_rev_startaddr[10] / g_Sd_ReverbDepths[36]
+    verbatim, the boot dump + the per-voice reverbOn bit — the ProcessReverb
+    convolver itself stays the future renderer's law, spu.cpp:1553-1633).
+    The engine truth: the SPU hardware (swanstation) has NO allocation
+    law of its own — keying a busy voice just restarts it; the game's own
+    driver law above GOVERNS every SFX key-on.
 14. BGM as a live KDT interpreter (the port plays the pre-baked event
     stream; tempo drift/NRPN loops are frozen at emission).
 
