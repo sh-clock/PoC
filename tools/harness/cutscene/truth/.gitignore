@@ -1,0 +1,8 @@
+inc/
+src
+obj/
+gen/
+bin/
+log/
+cc0.sh
+__pycache__/

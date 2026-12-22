@@ -1,6 +1,6 @@
 """rebuild just enough of each VIN/MAPx_Sxx.BIN (audio arrays + message table + strings) from the values
 the checked-in driver_semantics.json records, so the REAL generator can run without the disc image"""
-import os; REPO=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..'))
+import os; REPO=os.environ.get('REPO') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..'))
 import json,struct,sys,os
 sys.path.insert(0,os.path.join(REPO,'tools'))
 import gen_driver_semantics as G

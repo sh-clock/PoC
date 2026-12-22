@@ -24,6 +24,7 @@ Two boot routes behave differently, so test both:
 | `projection` | - | Ticks where the zoom differs from what the engine wrote |
 | `getters` | - | Every camera and actor sample of all 44 files, port against `ref/` |
 | `stress` | `ROUNDS` | AddressSanitizer and UBSan over random cut-offs, re-arms and switches |
+| `walk_ticks` | `NAME TICKS FILE` | The step walk, one line per tick, in the format of `truth/` |
 
 Data tools:
 
@@ -37,3 +38,26 @@ Two traps, both hit while writing these:
 
 - Compare against the file the **engine** selects, not the one the port has loaded. The first version did the latter and passed six finale cutscenes that were reading the wrong file.
 - Mix audio while walking. Otherwise voice lines never end and the steps that wait for them never release.
+
+## `truth/`: the game's own driver functions
+
+`truth/` compiles the decomp's cutscene drivers for the host and runs them tick by tick, with the game's real message, fade, border, BGM and sound-task code around them. It answers what the port is measured against: which step runs on which tick, what the timer reads, and which calls are made.
+
+```
+cd truth
+export SH1_DECOMP=/path/to/silent-hill-decomp
+bash setup.sh                           # builds bin/truth_<map>, about half a minute
+bin/truth_map2_s01 CHRC 9000            # T_QUIET=1 prints only step changes and calls
+python3 runall.py                       # every cutscene, into log/
+../walk_ticks CHRC 9000 port/CHRC       # the same from the port
+python3 cmp.py port; python3 dif.py port CHRC
+```
+
+A line holds: name, function group, tick, step before, step after (-9 is the end), timer in Q12, calls.
+
+What is real and what is not:
+
+- Real, compiled from the decomp unchanged: the drivers, `events_util.c`, `map_msg.c`, `text_draw.c`, `fade.c`, `cutscene_border.c`, `bgm_utils.c`, `song_control.c`, `sd_call.c`, and the shared `Event_CutsceneTimerAdvance`.
+- The CD drive follows swanstation's seek times (`cdrom.cpp:709`), using the disc positions in the decomp's tables. `T_SDFAST=1` answers every voice request on the next tick instead, which is closer to how the port behaves.
+- Animations are not simulated: a wait for one ends after `T_ANIM` ticks (30 by default). Do not compare the length of those steps.
+- Drawing, collision and file loading are stubs. Reads through null pointers return zero, as they do on the console.
