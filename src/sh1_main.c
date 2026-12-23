@@ -5253,6 +5253,7 @@ int main(int argc, char **argv) {
                " (%d inst), %d zones\n",
                md->overlay, md->mapType, md->nPoints, md->nCollTriggers,
                md->nEvents, md->nSpawns, md->nSpawnInst, md->nSpeedZones);
+        sh1_anm_set_overlay(md->overlay);   /* W137: the characters' own tables */
     }
     /* v50 (W70): --fixcam N — the game's own fixed camera from the GLB's
      * SH1X.cameras.fixedAngles (the decomp g_MapOverlayHdr.cameraPaths

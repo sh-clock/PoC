@@ -23,15 +23,16 @@ The linkStatus: NO_VALUE stays; "<name>/<bool>" resolves to the packed
 status of the referenced row (the /false blend rows link their /true
 active half — the engine's transition law).
 """
-import json, os, re
+import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "src", "sh1_anm_npc_infos.h")
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "src", "sh1_anm_npc_infos.h")
 
 PLAYBACK = {
     "Anim_BlendLinear": "anm_blend_linear",
     "Anim_PlayLoop": "anm_play_loop",
     "Anim_PlayOnce": "anm_play_once",
+    "NULL": "NULL",
 }
 
 def q12(v):
@@ -91,6 +92,35 @@ def link_status(link, name_to_status, anm_name, row_idx):
         "%s row %d: linkStatus %r has no row in the table and no "
         "numeric anim index" % (anm_name, row_idx, link))
 
+def emit(out, tbl, anm_name, rows, name_to_status, source):
+    """one table; a row's place is its status (Anim_InfoGet indexes by it)"""
+    out.append("/* %s — %s, %d statuses (%s) */" %
+               (tbl, anm_name, len(rows), str(source)[:60].replace("\n", " ")))
+    out.append("static const AnmInfo %s[] = {" % tbl)
+    for i, r in enumerate(rows):
+        st = packed_status(r)
+        # (CKN.ANM, DUMMY.ANM: one stub row, no table in the engine)
+        assert len(rows) == 1 or r["idx"] == i and st == (i >> 1, i & 1), (tbl, i, r["name"])
+        pb = PLAYBACK.get(r.get("playback", ""), "anm_play_loop")
+        hasvar = 0
+        ls = link_status(r.get("linkStatus", "NO_VALUE"), name_to_status, anm_name, i)
+        links = "ANM_NO_VALUE" if ls is None else "ANIM_STATUS(%d, %d)" % ls
+        rate = r.get("rate", 0.0) or 0.0
+        try:
+            dur = "NPCINF_Q12(%sf)" % repr(float(rate))
+        except (TypeError, ValueError):
+            # the variable-duration row (the engine's fn sets it
+            # per-frame; hasVariableDuration=1, the neutral constant)
+            hasvar = 1
+            dur = "NPCINF_Q12(0.0f)"
+        ks = r.get("kfStart")
+        kf_s = "ANM_NO_VALUE" if ks is None else str(int(ks))
+        kf_e = str(int(r.get("kfEnd", 0) or 0))
+        out.append("    { %s, ANIM_STATUS(%d, %d), %d, %s, %s, %s, %s }," %
+                   (pb, *st, hasvar, links, dur, kf_s, kf_e))
+    out.append("};")
+    out.append("")
+
 def main():
     d = json.load(open(os.path.join(HERE, "chara_anim_infos.json")))
     out = []
@@ -103,13 +133,13 @@ def main():
     out.append("#define SH1_ANM_NPC_INFOS_H")
     out.append("")
     out.append("/* sh1_anm.c's AnmInfo + ANIM_STATUS/ANIM_Q12/ANIM_NO_VALUE laws */")
-    out.append("#define NPCINF_Q12(v) ((int32_t)((v) * 4096.0f + 0.5f))")
+    out.append("#define NPCINF_Q12(v) ((int32_t)((v) * 4096.0f))   /* Q12() truncates; a rate may be negative */")
     out.append("")
 
     registry = []
     # the hand-corrected tables (the W119 law; the registry rows first)
-    registry.append(("BloodyLisa", "NPC_BLOODY_LISA_ANIM_INFOS", 4))
-    registry.append(("Lisa", "NPC_LISA_ANIM_INFOS", 36))
+    registry.append(("BloodyLisa", "NPC_BLOODY_LISA_ANIM_INFOS", 4, None))
+    registry.append(("Lisa", "NPC_LISA_ANIM_INFOS", 36, None))
     for anm_name, entry in sorted(d["anims"].items()):
         charas = entry.get("charas") or []
         rows = entry.get("subAnims") or []
@@ -123,19 +153,6 @@ def main():
         name_to_status = {}
         for r in rows:
             name_to_status[r.get("name", "")] = packed_status(r)
-        # The seven tables CAT/CLD2/DOG/FAT/JACK/MTH/SLT carry a leading
-        # NO_VALUE row and drop the decomp's NULL Still/false spacer row in
-        # the JSON transcription. Their array is one status off at the source,
-        # so the new name map cannot be applied to them; keep their OLD link
-        # behavior verbatim (the old self-link) rather than shifting links to
-        # the wrong rows. A follow-up data restoration owns these seven.
-        has_no_value = any(r.get("name") == "NO_VALUE" for r in rows)
-        old_name_to_status = {}
-        if has_no_value:
-            for r in rows:
-                st = row_status(r.get("name", ""))
-                if st is not None:
-                    old_name_to_status[r.get("name", "")] = st
         for ch in charas:
             # Harry: the hand HARRY table; Lisa/BloodyLisa: the W119 hand
             # tables (the row-0 linkStatus corrections) — referenced in the
@@ -143,61 +160,33 @@ def main():
             if ch in ("Harry", "Lisa", "BloodyLisa"):
                 continue
             tbl = "NPC_%s_ANIM_INFOS" % ch.upper()
-            nrows = len(rows)
-            out.append("/* %s — %s, %d statuses (%s) */" %
-                       (tbl, anm_name, nrows,
-                        str(entry.get("animInfoSource"))[:60].replace("\n", " ")))
-            out.append("static const AnmInfo %s[] = {" % tbl)
-            for r in rows:
-                status = "ANIM_STATUS(%d, %d)" % packed_status(r)
-                pb = PLAYBACK.get(r.get("playback", ""), "anm_play_loop")
-                hasvar = 0
-                link = r.get("linkStatus", "NO_VALUE")
-                if has_no_value:
-                    # verbatim old behavior for the seven dropped-spacer tables
-                    if link in (None, "NO_VALUE", ""):
-                        ls = None
-                    elif link in old_name_to_status:
-                        ls = old_name_to_status[link]
-                    else:
-                        ls = row_status(link) or packed_status(r)
-                else:
-                    ls = link_status(link, name_to_status, anm_name,
-                                     r.get("idx", 0))
-                links = "ANM_NO_VALUE" if ls is None else \
-                    "ANIM_STATUS(%d, %d)" % ls
-                rate = r.get("rate", 0.0) or 0.0
-                try:
-                    ratef = float(rate)
-                    dur = "NPCINF_Q12(%sf)" % repr(float(ratef))
-                except (TypeError, ValueError):
-                    # the variable-duration row (the engine's fn sets it
-                    # per-frame; hasVariableDuration=1, the neutral constant)
-                    hasvar = 1
-                    dur = "NPCINF_Q12(0.0f)"
-                ks = r.get("kfStart")
-                kf_s = "ANM_NO_VALUE" if ks is None else str(int(ks))
-                kf_e = str(int(r.get("kfEnd", 0) or 0))
-                out.append("    { %s, %s, %d, %s, %s, %s, %s }," %
-                           (pb, status, hasvar, links, dur, kf_s, kf_e))
-            out.append("};")
-            out.append("")
-            registry.append((ch, tbl, nrows))
+            own = (entry.get("charaRows") or {}).get(ch)
+            emit(out, tbl, anm_name, own or rows, name_to_status,
+                 "the overlays' own rows, tools/restore_chara_anim_infos.py" if own else entry.get("animInfoSource"))
+            registry.append((ch, tbl, len(own or rows), None))
+            # W137: an overlay whose table differs in some rows
+            for ov, diff in sorted((entry.get("overlayRows") or {}).items() if not own else []):
+                at = {r["idx"]: r for r in diff}
+                emit(out, "%s_%s" % (tbl, ov), anm_name, [at.get(r["idx"], r) for r in rows],
+                     name_to_status, "as %s has it" % ov)
+                registry.append((ch, "%s_%s" % (tbl, ov), len(rows), ov))
 
     out.append("/* the registry: every staged cutscene chara (the F1 closure —")
     out.append(" * the A5 audit's finding: only BloodyLisa+Lisa were registered) */")
-    out.append("static const struct { const char *chara; const AnmInfo *infos; int count; }")
+    out.append("/* overlay: the map whose own table this is (NULL = every other one) */")
+    out.append("static const struct { const char *chara; const AnmInfo *infos; int count; const char *overlay; }")
     out.append("ANM_CHARA_NPC_INFOS_ALL[] = {")
-    for ch, tbl, n in sorted(registry):
-        out.append('    { "%s", %s, %d },' % (ch, tbl, n))
-    out.append("    { NULL, NULL, 0 }")
+    registry.sort(key=lambda r: (r[0], r[3] is None, r[1]))
+    for ch, tbl, n, ov in registry:
+        out.append('    { "%s", %s, %d, %s },' % (ch, tbl, n, '"%s"' % ov if ov else "NULL"))
+    out.append("    { NULL, NULL, 0, NULL }")
     out.append("};")
     out.append("")
     out.append("#endif /* SH1_ANM_NPC_INFOS_H */")
     open(OUT, "w").write("\n".join(out) + "\n")
     print("wrote %s: %d charas" % (OUT, len(registry)))
-    for ch, tbl, n in sorted(registry):
-        print("  %-22s %3d rows" % (ch, n))
+    for ch, tbl, n, ov in registry:
+        print("  %-22s %3d rows %s" % (ch, n, ov or ""))
 
 if __name__ == "__main__":
     main()

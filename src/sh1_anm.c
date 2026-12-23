@@ -963,12 +963,20 @@ static const AnmInfo NPC_LISA_ANIM_INFOS[] = {
 #include "sh1_anm_npc_infos.h"
 #define ANM_CHARA_NPC_INFOS ANM_CHARA_NPC_INFOS_ALL
 
+/* the loaded map's overlay ("MAP2_S01"): each has its own <CHARA>_ANIM_INFOS,
+ * three of them with rows no other one has (W137) */
+static char s_anmOverlay[16];
+void sh1_anm_set_overlay(const char *overlay) {
+    snprintf(s_anmOverlay, sizeof(s_anmOverlay), "%s", overlay ? overlay : "");
+}
+
 /* the chara's own NPC table (NULL = the synthetic PlayLoop class) */
 static const AnmInfo *sh1_anm_npc_table(const char *charaName, int *countOut) {
     if (countOut) *countOut = 0;
     if (!charaName || !charaName[0]) return NULL;
     for (int i = 0; ANM_CHARA_NPC_INFOS[i].chara; i++)
-        if (!strcmp(ANM_CHARA_NPC_INFOS[i].chara, charaName)) {
+        if (!strcmp(ANM_CHARA_NPC_INFOS[i].chara, charaName) &&
+            (!ANM_CHARA_NPC_INFOS[i].overlay || !strcmp(ANM_CHARA_NPC_INFOS[i].overlay, s_anmOverlay))) {
             if (countOut) *countOut = ANM_CHARA_NPC_INFOS[i].count;
             return ANM_CHARA_NPC_INFOS[i].infos;
         }

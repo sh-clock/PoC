@@ -41,6 +41,7 @@ int  sh1_anm_npc_rebind(const char *from, const char *to);
 void sh1_anm_player_set_status(int packedStatus);
 int  sh1_anm_player_playback_end(void);
 int  sh1_anm_player_map_load_glb(const char *name, int baseKf);
+void sh1_anm_set_overlay(const char *overlay);   /* before the charas load (W137) */
 void sh1_anm_player_map_clip_served(const char *mapAnmFile, int status);
 const char *sh1_anm_dms_chara_name(const char *dmsName);
 const char *sh1_anm_dms_glb_stem(const char *dmsName);

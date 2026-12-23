@@ -25,7 +25,7 @@ HDR_PATH = os.path.join(REPO, "src", "sh1_anm_npc_infos.h")
 
 ROW_LINE_RE = re.compile(r"^\s*\{\s*(\w+),")
 STATUS_TOKEN_RE = re.compile(r"ANIM_STATUS\((\d+),\s*(\d)\)|(ANIM_NO_VALUE)")
-TABLE_RE = re.compile(r"static const AnmInfo (NPC_\w+)_ANIM_INFOS\[\] = \{")
+TABLE_RE = re.compile(r"static const AnmInfo (NPC_\w+?)_ANIM_INFOS(_MAP\d_S\d\d)?\[\] = \{")
 
 CAT_ANIM_ENUM = {
     "CatAnim_Still": 0, "CatAnim_Jump": 1, "CatAnim_Run": 2,
@@ -88,7 +88,7 @@ def main():
     for line in hdr.splitlines():
         m = TABLE_RE.search(line)
         if m:
-            cur = m.group(1)
+            cur = m.group(1) + (m.group(2) or "")
             tables[cur] = []
             continue
         if cur is None:
@@ -117,39 +117,38 @@ def main():
         charas = entry.get("charas") or []
         if not rows or not charas:
             continue
-        has_nv = bool(rows) and rows[0].get("name") == "NO_VALUE"
-        if has_nv:
-            # CAT/CLD2/DOG/FAT/JACK/MTH/SLT: the JSON transcription drops
-            # the decomp's NULL Still/false spacer, so their array is one
-            # status off at the source; their old links are kept verbatim
-            # (no regression) and a data-restoration follow-up owns them.
-            continue
         for ch in charas:
             if ch in ("Harry", "Lisa", "BloodyLisa"):
                 continue
             tbl = "NPC_%s" % ch.upper()
-            hrows = tables.get(tbl)
-            if hrows is None:
-                bad.append("%s: table %s absent" % (anm_name, tbl))
-                continue
-            if len(hrows) != len(rows):
-                bad.append("%s: %s has %d header rows, JSON %d"
-                           % (anm_name, tbl, len(hrows), len(rows)))
-                continue
-            hmap = hrows
-            for i, r in enumerate(rows):
-                link = r.get("linkStatus")
-                try:
-                    wst = resolve_link(link, rows)
-                except ValueError as e:
-                    bad.append("%s row %d: %s" % (anm_name, i, e))
+            own = (entry.get("charaRows") or {}).get(ch)
+            want = [(tbl, own or rows)]
+            for ov, diff in (entry.get("overlayRows") or {}).items() if not own else ():
+                at = {r["idx"]: r for r in diff}
+                want.append((tbl + "_" + ov, [at.get(r["idx"], r) for r in rows]))
+            for tbl, trows in want:
+                hrows = tables.get(tbl)
+                if hrows is None:
+                    bad.append("%s: table %s absent" % (anm_name, tbl))
                     continue
-                want = None if wst is None else wst[0] * 2 + wst[1]
-                got = hmap[i][2]
-                checked += 1
-                if want != got:
-                    bad.append("%s row %d: link %s -> %s, header %s"
-                               % (anm_name, i, link, want, got))
+                if len(hrows) != len(trows):
+                    bad.append("%s: %s has %d header rows, JSON %d"
+                               % (anm_name, tbl, len(hrows), len(trows)))
+                    continue
+                for i, r in enumerate(trows):
+                    # a row's place is its status (Anim_InfoGet, anim.c:181-203)
+                    if len(trows) > 1 and hrows[i][1] != i:
+                        bad.append("%s row %d: %s has status %d there" % (anm_name, i, tbl, hrows[i][1]))
+                    try:
+                        wst = resolve_link(r.get("linkStatus"), rows)
+                    except ValueError as e:
+                        bad.append("%s row %d: %s" % (anm_name, i, e))
+                        continue
+                    link = None if wst is None else wst[0] * 2 + wst[1]
+                    checked += 1
+                    if link != hrows[i][2]:
+                        bad.append("%s row %d: link %s -> %s, header %s"
+                                   % (anm_name, i, r.get("linkStatus"), link, hrows[i][2]))
 
     print("[PASS] %d NPC linkStatus rows re-derived from chara_anim_infos.json"
           % checked if not bad else
