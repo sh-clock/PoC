@@ -1073,9 +1073,10 @@ static void anm_player_two_pass(const Sh1Anm *a, AnmBoneCoord *bc,
 /*    the STATIC set (the row's own animFileIdx — the SBL2 set for          */
 /*    EndingCybil; the primary parse for the anmIn=="anm" sharers like     */
 /*    Incubator) + the anim-info table by the NAME-KEYED lookup into       */
-/*    ANM_CHARA_NPC_INFOS (EndingCybil 63 / EndingDahlia 45 /              */
-/*    EndingKaufmann 34 rows — already registered in                        */
-/*    src/sh1_anm_npc_infos.h).                                            */
+/*    ANM_CHARA_NPC_INFOS (EndingCybil 64 / EndingDahlia 52 /              */
+/*    EndingKaufmann 46 rows, W137: whole, as MAP7_S03 has them — some      */
+/*    rows lie past the trimmed file's keyframes; the finale uses none —    */
+/*    registered in src/sh1_anm_npc_infos.h).                              */
 /*  - the CURRENT SET pointer: per-instance anmSet — the engine reads      */
 /*    CHARA_FILE_INFOS[charaId].animFileIdx through every load            */
 /*    (fs_queue.c:102-112 -> Fs_CharaAnimDataAlloc, chara_anim.c:164);     */
