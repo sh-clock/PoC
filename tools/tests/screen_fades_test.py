@@ -55,7 +55,8 @@ lost = [(n, f["cite"]) for n, f in rows
             f["step"], f.get("fnGroup", 0), 1 if f["fadeOut"] else 0,
             f.get("fadeTimestepF") or 0.0,
             f["timerGuardQ12"] if f.get("timerGuardQ12") is not None else -1,
-            CMD[f["cmd"]], f.get("fadeType") or 0) not in table]
+            CMD[f["cmd"]], f.get("fadeType") or 0) not in table
+        and n != "OPEN"]           # its driver is hand-ported (sh1_dms.c)
 check("the compiled table carries every extracted fade (%d)" % len(rows),
       rows and not lost, "missing: %s" % lost[:3])
 if os.path.isdir(os.path.join(DECOMP, "src")):
@@ -78,33 +79,27 @@ else:
 # 2. the steps' lengths: the tick count of screen/fade.c, +1 for the tick the
 #    Wait form reads (HSPTL2 case 14 fades OUT on a screen that is black
 #    already: Screen_FadeStart(false) keeps the progress, 3 ticks)
-if os.path.isdir(ROOMS) and os.path.exists(BIN):
-    room = os.path.join(ROOMS, sorted(os.listdir(ROOMS))[0])
-    env = dict(os.environ, FOGPOC_STEPTRACE="1")
-
-    def steps(name, secs):
-        with tempfile.TemporaryDirectory() as d:
-            r = subprocess.run(
-                [BIN, "--glb", room, "--cutscene", name + ".DMS",
-                 "--audio-dump", "%d,%s" % (secs, os.path.join(d, "a.wav"))],
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                universal_newlines=True, env=env, cwd=os.path.dirname(ROOMS),
-                timeout=900)
-        return r.stdout
-
-    # (cutscene, seconds to run, {step: ticks}) — the engine's own tick
-    # counts, from the decomp's driver functions run with fade.c
-    for name, secs, want in (
-            ("NURSE2", 30, {13: 122}),
-            ("HSPTL2", 90, {2: 12, 14: 13, 16: 12, 30: 13}),
-            ("DWSTWY", 12, {3: 33}), ("LOOKAR", 10, {5: 33})):
-        seq = [int(x) for x in re.findall(r"\[steptrace\] step=(-?\d+)",
-                                          steps(name, secs))]
-        got = {k: seq.count(k) for k in want}
-        check("%s: the fade steps last %s ticks" % (name, want),
-              all(abs(got[k] - v) <= 1 for k, v in want.items()), str(got))
-else:
-    print("[SKIP] the step lengths (no rooms at %s)" % ROOMS)
+# (cutscene, its room, seconds to run, {step: ticks}) — the engine's own tick
+# counts, from the decomp's driver functions run together with fade.c
+for name, room, secs, want in (
+        ("NURSE2", "ER04FD", 30, {13: 122}),
+        ("HSPTL2", "HP0202", 90, {2: 12, 14: 13, 16: 12, 30: 13}),
+        ("DWSTWY", "HU0303", 12, {3: 33}),
+        ("LOOKAR", "APUFFFF", 10, {5: 33})):
+    glb = os.path.join(ROOMS, room + ".glb")
+    if not os.path.exists(glb) or not os.path.exists(BIN):
+        print("[SKIP] %s's fade steps (no %s.glb or binary)" % (name, room))
+        continue
+    r = subprocess.run([BIN, "--glb", glb, "--cutscene", name, "--audio-dump",
+                        os.devnull, "--audio-seconds", str(secs)],
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       universal_newlines=True, timeout=900,
+                       env=dict(os.environ, FOGPOC_STEPTRACE="1"),
+                       cwd=os.path.dirname(ROOMS))
+    seq = [int(x) for x in re.findall(r"\[steptrace\] step=(-?\d+)", r.stdout)]
+    got = {k: seq.count(k) for k in want}
+    check("%s: the fade steps last %s ticks" % (name, want),
+          all(abs(got[k] - v) <= 1 for k, v in want.items()), str(got))
 
 # 3. the picture
 room = os.path.join(ROOMS, "ER04FD.glb")
