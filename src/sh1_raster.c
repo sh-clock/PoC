@@ -1960,6 +1960,22 @@ void sh1_cutscene_event_fade_cmd(int cmdStart, int fadeOut, int fadeType,
         else                    CutsceneBorder_FadeOutStart();
     }
 }
+
+/** W137: ForceShow is armed and has not been drawn yet. */
+int sh1_cutscene_border_forced(void)
+{
+    return g_SysWork_cutsceneBorderState == CutsceneBorderState_ForceShow;
+}
+
+/** W137: Event_ScreenFadeCmd's Wait test (events_util.c:280-296). */
+int sh1_cutscene_fade_waited(int fadeOut, int fadeType)
+{
+    if (fadeType < 2 /*ScreenBorders*/)
+        return fadeOut ? Screen_IsFadeFinished() : Screen_IsFadeNone();
+    return g_SysWork_cutsceneBorderState ==
+           (fadeOut ? CutsceneBorderState_Shown : CutsceneBorderState_None);
+}
+
 /* ---- W134-A6/D2: the per-cutscene letterbox class ----------------------
  * The engine arms the entry presentation per DRIVER (A5_camera.md 3.2):
  * the map0_s00 case-0 form (ForceShow + the flag, map0_s00_2.c:111-114),
@@ -2045,15 +2061,23 @@ void sh1_cutscene_presentation_boot(const char *dmsPath)
            r ? r->cite : "the pre-W134 default (not in the sweep's 44-DMS corpus)");
     switch (arm) {
         case CUTBORDER_FORCESHOW: CutsceneBorder_ForceShow(); break;
-        case CUTBORDER_FADEIN:    CutsceneBorder_FadeInStart(); break;
+        case CUTBORDER_FADEIN:
+            /* W137: at the driver's own step when it has the row */
+            if (!sh1_dms_owns_bars(&g_cutPlayer)) CutsceneBorder_FadeInStart();
+            break;
         default: break;                    /* NONE: no bars at the entry */
     }
     g_SysWork_sysFlags_CutsceneActive = flag;
-    if (arm != CUTBORDER_FADEIN) {
+    /* W137: a driver that opens with its own fade-in starts it itself, at its
+     * own step and rate (SQSU case 1's Q12(0.5), map4_s01_2.c:1191) — the
+     * boot only leaves the screen black for it. */
+    int own = sh1_dms_opens_from_black(&g_cutPlayer);
+    if (arm != CUTBORDER_FADEIN || own) {
         /* the black-fade boot chain (map0_s00_2.c:112/:116-131's form)   */
         sh1_screen_fade_timestep_reset();
         sh1_screen_fade_tick(0, 0);
-        sh1_cutscene_event_fade_cmd(1, 0, 0 /*Black*/, 3 * 4096 /*Q12(3.0)*/);
+        if (!own)
+            sh1_cutscene_event_fade_cmd(1, 0, 0 /*Black*/, 3 * 4096 /*Q12(3.0)*/);
     }
 }
 

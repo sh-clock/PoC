@@ -415,7 +415,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
                " rateQ12, capQ12; int8_t clamp, autoAdv; } Sh1SemCTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
-               " double timestepF; int32_t timerGuardQ12; } Sh1SemCFade;")
+               " double timestepF; int32_t timerGuardQ12;"
+               " int8_t cmd, type; } Sh1SemCFade;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t gated; }"
                " Sh1SemCStepRow;")
     out.append("typedef struct { int16_t step, fnGroup, law;"
@@ -568,7 +569,8 @@ def emit_w2a(out, tab, files, anim):
                                                         "autoAdvance"]))
         rows["fades"] = _dedupe(e.get("fades") or [],
                                 lambda r: _rowkey(r, ["fnGroup", "step",
-                                                      "fadeOut",
+                                                      "fadeOut", "cmd",
+                                                      "fadeType",
                                                       "fadeTimestepF",
                                                       "timerGuardQ12"]))
         rows["stepInc"] = _dedupe(e.get("stepInc") or [],
@@ -821,12 +823,16 @@ def emit_w2a(out, tab, files, anim):
                          1 if r.get("autoAdvance") else 0))
     emit_rows("Sh1SemCFade", "k_semCFades",
               [r for n in sem_rows for r in sem_rows[n]["fades"]],
-              "{ %d, %d, %d, %.9g, %d }",
+              "{ %d, %d, %d, %.9g, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          1 if r.get("fadeOut") else 0,
                          (r.get("fadeTimestepF") or 0.0),
                          (r.get("timerGuardQ12")
-                          if r.get("timerGuardQ12") is not None else -1)))
+                          if r.get("timerGuardQ12") is not None else -1),
+                         # W137: Event_ScreenFadeCmd's cmd + type
+                         {"ScreenFadeCmd_Start": 0, "ScreenFadeCmd_Wait": 1,
+                          "ScreenFadeCmd_Auto": 2}[r["cmd"]],
+                         r.get("fadeType") or 0))
     emit_rows("Sh1SemCStepRow", "k_semCStepInc",
               [r for n in sem_rows for r in sem_rows[n]["stepInc"]],
               "{ %d, %d, %d }",
@@ -1225,7 +1231,8 @@ def emit_w2a(out, tab, files, anim):
     out.append(" * tick the step is left. kind 0 = SD_Call(id), 1 ="
                " SetState(target, id),")
     out.append(" * 2 = SysWork_StateStepReset() (the default clause runs"
-               " next). The")
+               " next), 3 =")
+    out.append(" * Event_ScreenFadeCmd(Start) of type id. The")
     out.append(" * same calls are among the step rows above;"
                " sem_enter_step skips them. */")
     out.append("typedef struct { const char *name; int16_t fnGroup, step,"
@@ -1233,7 +1240,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("static const Sh1SemCExit k_semCExits[] = {")
     for name in sorted(sem_rows.keys()):
         for kind, key, idk in ((0, "sfx", "sfxId"), (1, "states", "state"),
-                               (2, "stepReset", None)):
+                               (2, "stepReset", None),
+                               (3, "fades", "fadeType")):
             for r in sem_rows[name][key]:
                 if r.get("atExit"):
                     out.append('    { "%s", %d, %d, %d, %d, "%s" },'

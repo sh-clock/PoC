@@ -810,8 +810,12 @@ typedef struct {
  * map7_s03_3.c:7966-7969 `if (g_Cutscene_Timer > Q12(375.0f))` — the
  * ONLY guarded fade site in the 43 overlays): the fade arms only once
  * the timeline passes the guard; -1 = unguarded. */
+/* W137: cmd/type = Event_ScreenFadeCmd's own arguments (events_util.h:52-68:
+ * cmd 0 Start, 1 Wait, 2 Auto; type 0 black, 1 white, 2 borders, 3 cutscene
+ * borders). timestepF is the fade's RATE per second (0 = the machine's own
+ * 3.0, fade.c:74-81/:116-123), never its duration. */
 typedef struct { int step; int fnGroup; int fadeOut; double timestepF;
-                 int32_t timerGuardQ12; } Sh1DmsSemFade;
+                 int32_t timerGuardQ12; int cmd; int type; } Sh1DmsSemFade;
 /* the W127/F3 flat step lists — a per-row {step, fnGroup} (the legacy
  * embeds' bare ints ride as fnGroup 0) */
 typedef struct { int step; int fnGroup; int gated; } Sh1DmsSemStepRow;
@@ -997,8 +1001,10 @@ typedef struct Sh1DmsPlayer {
      * semMsgIdx = the ACTIVE message's msgIdx (-1 = none — the message
      * persists across case changes like the engine's own statics);
      * semAudioIdx = the audioCmds cursor (the driver's D_800E2C64);
-     * semWaitAcc/semFadeAcc/semCrossAcc = the per-gate accumulators
-     * (reset at every step change — the engine's sysStateStepData[1]). */
+     * semWaitAcc/semCrossAcc = the per-gate accumulators (reset at every
+     * step change — the engine's sysStateStepData[1]); semFadeAcc =
+     * sysStateSteps[2], the Auto fade command's phase (0 Start, 1 Wait),
+     * which every step change zeroes too (game.h:448-503). */
     Sh1DmsSemMsg    semMsgs[SH1_DMS_SEM_MSGS];
     Sh1DmsSemState  semStates[SH1_DMS_SEM_STATES];
     Sh1DmsSemSpawn  semSpawns[SH1_DMS_SEM_SPAWNS];
@@ -1045,7 +1051,8 @@ typedef struct Sh1DmsPlayer {
     unsigned char   semEntered[SH1_DMS_SEM_STEPS];
     int             semMsgIdx;
     int             semAudioIdx;
-    double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
+    double          semWaitAcc, semCrossAcc, semHoldAcc;
+    int             semFadeAcc;
     /* W134-W2a: THE CHAIN + THE COMPILED SEMANTICS SOURCE — the A7
      * fields the W127-era GLB embeds do not carry (chain, spawns2,
      * dmsLoads, machineSets, dmsIndexWrites, the fnGroups'
@@ -1739,17 +1746,24 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     /* W128-C: the TIMER-GUARDED FADE (the extractor's
                      * timerGuardQ12 — see the struct's note) */
                     int32_t tg = (int32_t)jint(fv, "timerGuardQ12", -1);
+                    const char *cn = jstr(fv, "cmd", "");
+                    int cmd = !strcmp(cn, "ScreenFadeCmd_Start") ? 0 :
+                              !strcmp(cn, "ScreenFadeCmd_Wait") ? 1 : 2;
+                    int type = jint(fv, "fadeType", 0);
                     int dup = 0;
                     for (int e = 0; e < p->semFadesN && !dup; e++)
                         if (p->semFades[e].fnGroup == fg &&
                             p->semFades[e].step == step &&
                             p->semFades[e].fadeOut == out &&
+                            p->semFades[e].cmd == cmd &&
+                            p->semFades[e].type == type &&
                             p->semFades[e].timestepF == ts) dup = 1;
                     if (dup) continue;
                     Sh1DmsSemFade *f = &p->semFades[p->semFadesN++];
                     f->step = step; f->fnGroup = fg;
                     f->fadeOut = out; f->timestepF = ts;
                     f->timerGuardQ12 = tg;
+                    f->cmd = cmd; f->type = type;
                 }
                 /* W127/F3: the flat step lists — the per-row {step,
                  * fnGroup, gated} form (the new embeds); the legacy INT
@@ -2820,6 +2834,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         ff->step = f->step; ff->fnGroup = f->fnGroup;
         ff->fadeOut = f->fadeOut; ff->timestepF = f->timestepF;
         ff->timerGuardQ12 = f->timerGuardQ12;
+        ff->cmd = f->cmd; ff->type = f->type;
     }
     for (int i = 0; i < d->nStepInc && p->semStepIncN < SH1_DMS_SEM_STEPS;
          i++) {
@@ -4042,6 +4057,11 @@ static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
     }
 }
 
+void sh1_cutscene_event_fade_cmd(int cmdStart, int fadeOut, int fadeType,
+                                 int32_t fadeTimestep);   /* sh1_raster.c */
+int sh1_cutscene_fade_waited(int fadeOut, int fadeType);
+int sh1_cutscene_border_forced(void);
+
 /* W137: THE STEP-EXIT CALLS (k_semCExits) — is this step row one of the
  * calls the case makes when it LEAVES the step? The compiled entry names
  * them on every boot route (the room-GLB embed carries the bare rows). */
@@ -4056,6 +4076,83 @@ static int sem_exit_call(const Sh1DmsPlayer *p, int step, int kind, int id,
             return 1;
     }
     return 0;
+}
+
+/* W137: Event_ScreenFadeCmd(ScreenFadeCmd_Start, ...) — events_util.c:229-271;
+ * the timestep literal is Q12(x), the truncating cast (fixed_point.h:30) */
+static void sem_fade_start(const Sh1DmsSemFade *f) {
+    /* AMUSE1 case 0 fades the bars in and then forces them on
+     * (map6_s04_2.c:2464/:2477): the boot has done the second already */
+    if (f->type >= 2 && f->fadeOut && sh1_cutscene_border_forced()) return;
+    if (getenv("FOGPOC_CUTTRACE"))
+        fprintf(stderr, "[cuttrace] step %d: screen fade %s, type %d, rate "
+                "%0.2f\n", f->step, f->fadeOut ? "out" : "in", f->type,
+                f->timestepF);
+    sh1_cutscene_event_fade_cmd(1, f->fadeOut, f->type,
+                                (int32_t)(f->timestepF * 4096.0));
+}
+
+/* W137: the step's Event_ScreenFadeCmd calls, run on every tick the case body
+ * runs (events_util.c:215-298). Auto takes its command from sysStateSteps[2]
+ * (semFadeAcc): it starts the fade once, then waits like Wait does. Returns 1
+ * on the tick a Wait finds its fade complete — the call raises the step. */
+static int sem_fade_rows(Sh1DmsPlayer *p, int step) {
+    int done = 0;
+    for (int i = 0; i < p->semFadesN; i++) {
+        const Sh1DmsSemFade *f = &p->semFades[i];
+        if (f->fnGroup != p->semFnIdx || f->step != step) continue;
+        /* ENDC case 12: `if (g_Cutscene_Timer > Q12(375.0f))` */
+        if (f->timerGuardQ12 >= 0 && p->timerQ12 <= f->timerGuardQ12)
+            continue;
+        if (sem_exit_call(p, step, 3, f->type, "")) continue;
+        int cmd = f->cmd == 2 ? p->semFadeAcc : f->cmd;
+        if (cmd == 0) {
+            sem_fade_start(f);
+            if (f->cmd == 2) p->semFadeAcc++;
+        } else if (sh1_cutscene_fade_waited(f->fadeOut, f->type)) {
+            done = 1;
+        }
+    }
+    return done;
+}
+
+/* W137: does the driver open with a fade-in — is its first black/white fade
+ * one? Then its screen is black until that step (Screen_FadeTimestepReset in
+ * case 0, or the fade-out of the room change before it). */
+int sh1_dms_opens_from_black(const Sh1DmsPlayer *p) {
+    const Sh1DmsSemFade *first = NULL;
+    for (int i = 0; i < p->semFadesN; i++) {
+        const Sh1DmsSemFade *f = &p->semFades[i];
+        if (f->fnGroup == p->semFnIdx && f->type < 2 && f->step >= 0 &&
+            (!first || f->step < first->step)) first = f;
+    }
+    return first && !first->fadeOut;
+}
+
+/* does the driver fade its own bars in (the type-2/3 Start, UFO1-5 case 3)? */
+int sh1_dms_owns_bars(const Sh1DmsPlayer *p) {
+    for (int i = 0; i < p->semFadesN; i++)
+        if (p->semFades[i].fnGroup == p->semFnIdx &&
+            p->semFades[i].type >= 2 && p->semFades[i].fadeOut) return 1;
+    return 0;
+}
+
+/* does the step wait for a fade? (a bare Start never does) */
+static int sem_fade_holds(const Sh1DmsPlayer *p, int step) {
+    for (int i = 0; i < p->semFadesN; i++)
+        if (p->semFades[i].fnGroup == p->semFnIdx &&
+            p->semFades[i].step == step && p->semFades[i].cmd != 0) return 1;
+    return 0;
+}
+
+/* W137: the default clause's own black/white fades (step -1): AQRM's first
+ * event ends with a fade-in, map4_s01_2.c:770. The borders' retract is
+ * sem_end's own link. */
+static void sem_fade_default(const Sh1DmsPlayer *p) {
+    for (int i = 0; i < p->semFadesN; i++)
+        if (p->semFades[i].fnGroup == p->semFnIdx &&
+            p->semFades[i].step == -1 && p->semFades[i].type < 2)
+            sem_fade_start(&p->semFades[i]);
 }
 
 /* fire them once semStep has moved off the step whose body ran last:
@@ -4077,6 +4174,12 @@ static void sem_leave_step(Sh1DmsPlayer *p) {
             printf("[cutscene] step %d left: SysWork_StateStepReset()\n",
                    from);
             p->semStep = -1;      /* NO_VALUE: the default clause is next */
+        } else if (x->kind == 3) {
+            for (int f = 0; f < p->semFadesN; f++)
+                if (p->semFades[f].fnGroup == p->semFnIdx &&
+                    p->semFades[f].step == from &&
+                    p->semFades[f].type == x->id)
+                    sem_fade_start(&p->semFades[f]);
         } else {
             sem_setstate_apply(p, from, x->target, x->id);
         }
@@ -4555,6 +4658,7 @@ static void sem_end(Sh1DmsPlayer *p) {
     /* 4. the border retract — Event_ScreenFadeCmd(Start, false, 2,
      *     Q12(0.0f), false) :5511 (the letterbox's FadeOutStart; the
      *     ended edge's consumer keeps its own state-stabilized guard) */
+    if (!p->semChain) sem_fade_default(p);   /* W137: + its black/white fades */
     sh1_cutscene_event_fade_cmd(1, 0, 2 /*ScreenBorders*/, 0);
     printf("[cutscene] the END: Event_ScreenFadeCmd(ScreenFadeCmd_Start, "
            "false, 2, Q12(0.0f), false) — the border retract "
@@ -4899,6 +5003,13 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 }
                 /* W135-A7 (PR #580): the sub-driver's default-clause SD_Call rows */
                 sem_default_sfx_rows(p);
+                sem_fade_default(p);   /* W137: this driver's default clause */
+                /* W137: LAST5's first driver is the last one the master
+                 * runs: state 4 is its default clause, whose fade-in lifts
+                 * the black-out (map7_s03_3.c:5510). The second belongs to
+                 * the event after the fight (func_800E3D18, :5593-5637). */
+                if (!strcmp(p->semSegDms, "LAST5") && p->semFnIdx == 0)
+                    sh1_cutscene_event_fade_cmd(1, 0, 0, 0);
                 p->semSeg++;
                 if (p->semSeg < p->semChain->nSegs) {
                     const Sh1SemCChainSeg *seg =
@@ -4977,6 +5088,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     fprintf(stderr, "[cuttrace] fn group %d END — the "
                             "sequential hand-off to group %d step 0\n",
                             p->semFnIdx, p->semFnIdx + 1);
+                sem_fade_default(p);   /* W137: this driver's default clause */
                 p->semFnIdx++;
                 p->semStep = 0;
                 memset(p->semEntered, 0, sizeof(p->semEntered));
@@ -5022,6 +5134,8 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * form would fast-forward the hold the engine never skips. */
         if (!sem_agate_at(p, step) &&
             sem_step_in(p, p->semStepInc, p->semStepIncN, step)) {
+            sem_fade_rows(p, step);     /* W137: the case's own fade call */
+            p->semFadeAcc = 0;
             p->semStep = step + 1;
             continue;
         }
@@ -5196,7 +5310,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
         if (t && !t->autoAdv && p->timerQ12 >= t->capQ12) {
             int otherGate = 0;
             if (sem_msg_at(p, step) || sem_wait_at(p, step) ||
-                sem_fade_at(p, step) || sem_agate_at(p, step) ||
+                sem_fade_holds(p, step) || sem_agate_at(p, step) ||
                 sem_await_at(p, step))
                 otherGate = 1;
             if (!otherGate) {
@@ -5272,20 +5386,23 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * double-advancing) — the re-run law's own violation. */
             }
         }
-        /* (d) the FADE (Event_ScreenFadeCmd — events_util.c:215-291: the
-         * Wait branch advances the MAIN step at the fade's completion;
-         * the fadeTimestep is the fade's own duration — the Q12(0.0)
-         * form is instant). W128-C: THE TIMER-GUARDED FADE — a row
-         * carrying timerGuardQ12 >= 0 arms only once the timeline passes
-         * the guard (ENDC case 12, map7_s03_3.c:7965-7971: the engine
-         * walks the 124->400 row ~11.7 s BEFORE the 0.3 s fade arms
-         * past Q12(375.0f) — firing the fade at the first tick cut 117
-         * frames of the ending's timeline). */
-        const Sh1DmsSemFade *f = sem_fade_at(p, step);
-        if (f && (f->timerGuardQ12 < 0 ||
-                  p->timerQ12 > f->timerGuardQ12)) {
-            p->semFadeAcc += dt;
-            if (p->semFadeAcc >= f->timestepF) {
+        /* (d) the FADE (Event_ScreenFadeCmd — events_util.c:215-298). W137:
+         * the rows drive the ported fade + border machines (sh1_raster.c)
+         * and the Wait form raises the MAIN step once the machine is done.
+         * The old gate held `fadeTimestep` SECONDS — but that is a rate, 0
+         * meaning 3.0 a second — and never started the fade: no black-out
+         * or white-out inside a scene was ever drawn. A row carrying
+         * timerGuardQ12 >= 0 is called only past that timer value (ENDC
+         * case 12, map7_s03_3.c:7965-7971). */
+        if (sem_fade_at(p, step)) {
+            int done = sem_fade_rows(p, step);
+            /* a bare Start holds nothing: with no other gate the case runs
+             * on into the default clause (CAFE2 case 21,
+             * map0_s01_events.c:725-741) */
+            if (!done && !sem_fade_holds(p, step) && !m && !t && !w && !aw &&
+                !sem_agate_at(p, step) && !sem_cross_in(p, step))
+                done = 1;
+            if (done) {
                 p->semStep = step + 1;
                 p->semWaitAcc = 0.0; p->semFadeAcc = p->semHoldAcc = 0.0;
                 if (!msgLive) continue;

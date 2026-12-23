@@ -404,6 +404,10 @@ static void dump_cs_tick(double dt, void *ctx) {
     while (s_tickAcc >= 1.0 / 30.0) {  /* game_main.c's 136-Q12 tick */
         sh1_perf_enter(SH1_PERF_DMS_STEP); /* W128-F: the dump-path walk */
         sh1_dms_player_step(&g_cutPlayer, 1.0 / 30.0);
+        /* W137: the driver's fade gates read these two machines, which the
+         * engine updates every frame (game_sys_states.c:142, game_main.c:210) */
+        sh1_cutscene_border_tick(DMS_DT_Q12(1.0 / 30.0));
+        sh1_screen_fade_tick(DMS_DT_Q12(1.0 / 30.0), 0);
         sh1_perf_exit();
         /* W137 (the #614 merge interaction): the engine's frame order
          * runs the chara update (the Anim_Timestep playback, npc_main/

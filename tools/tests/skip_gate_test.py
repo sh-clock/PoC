@@ -111,7 +111,9 @@ for cand in ("%s/ER04FD.glb/ER04FD.glb" % ROOMS,
 if not nurse_room:
     print("[SKIP] the NURSE1 E2E (no ER04FD room GLB under %s)" % ROOMS)
 else:
-    rc, out = boot(nurse_room, "NURSE1.DMS", cutskip=5)
+    # W137: 4 s — the engine is in step 5 from tick 64 (case 2 fades in at
+    # Q12(1.0) a second) and fades out over 13 ticks in case 22
+    rc, out = boot(nurse_room, "NURSE1.DMS", cutskip=5, t="t=4")
     check("NURSE1+skip5: exit 0", rc == 0)
     check("NURSE1+skip5: the SKIP gate fired -> StateStepSet(0, 22)",
           re.search(r"step 5: the SKIP gate -> StateStepSet\(0, 22\)", out)

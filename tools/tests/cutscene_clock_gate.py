@@ -313,6 +313,64 @@ def j0_seconds(page):
     return float(m.group(1)) if m else 0.0
 
 
+class Screen:
+    """W137: the two machines a driver's Event_ScreenFadeCmd starts and waits
+    for — Screen_FadeUpdate (screen/fade.c:50-151) and the letterbox's
+    (screen/cutscene_border.c:80-183) — updated once per tick after the
+    driver (game_sys_states.c:142, game_main.c:210), g_DeltaTime = 136.
+    The timestep is a RATE per second; 0 = Q12(3.0f)."""
+    NONE, OUT, FULL_NEXT, FULL, IN, RESET = 1, 3, 4, 5, 7, 0
+
+    def __init__(self, black):
+        self.state = self.FULL if black else self.NONE
+        self.prog = 4095 if black else 0
+        self.rate = 0
+        self.bars, self.shade = "none", 0
+        self.cmd = 0                    # sysStateSteps[2]
+
+    def call(self, f):
+        """one Event_ScreenFadeCmd (events_util.c:215-298) -> the step ends"""
+        auto = f["cmd"] == "ScreenFadeCmd_Auto"
+        wait = f["cmd"] == "ScreenFadeCmd_Wait" or (auto and self.cmd == 1)
+        typ, out = f.get("fadeType") or 0, f["fadeOut"]
+        if wait:
+            if typ < 2:
+                return self.state == (self.FULL if out else self.NONE)
+            return self.bars == ("shown" if out else "none")
+        if typ != 2:
+            self.rate = f["fadeTimestepQ12"]
+        if typ < 2:
+            self.state = self.OUT if out else self.IN
+        else:
+            self.bars = "in" if out else "out"
+        if auto:
+            self.cmd = 1
+        return False
+
+    def tick(self):
+        step = (self.rate or 12288) * 136 >> 12
+        if self.state == self.OUT:
+            self.prog = min(self.prog + step, 4095)
+            if self.prog == 4095:
+                self.state = self.FULL_NEXT
+        elif self.state == self.FULL_NEXT:
+            self.rate, self.prog, self.state = 0, 4095, self.FULL
+        elif self.state == self.IN:
+            self.prog = max(self.prog - step, 0)
+            if not self.prog:
+                self.state = self.RESET
+        elif self.state == self.RESET:
+            self.rate, self.prog, self.state = 0, 0, self.NONE
+        if self.bars == "in":
+            self.shade = min(self.shade + 136, 4095)
+            if self.shade == 4095:
+                self.bars = "shown"
+        elif self.bars == "out":
+            self.shade = max(self.shade - 136, 0)
+            if not self.shade:
+                self.bars = "none"
+
+
 def reference_walk(entry, durs):
     """the engine's own state-machine law, re-implemented PER TICK (the C
     walk's independent twin — sh1_dms_sem_walk's law: the timer law
@@ -345,7 +403,17 @@ def reference_walk(entry, durs):
         return {(r.get("fnGroup", 0), r["step"]): r for r in rs}
     timers = _keyed(entry.get("timerSteps", []))
     waits = _keyed(entry.get("waits", []))
-    fades = _keyed(entry.get("fades", []))
+    fades, left = {}, {}        # `left`: called as the step is left
+    for f in entry.get("fades", []):
+        (left if f.get("atExit") else fades).setdefault(
+            (f.get("fnGroup", 0), f["step"]), []).append(f)
+    # the driver opens on a black screen when its first black/white fade is
+    # a fade-in (Screen_FadeTimestepReset, or the room change before it)
+    _bw = sorted((f["step"], i, f["fadeOut"]) for i, f in
+                 enumerate(entry.get("fades", []))
+                 if f.get("fnGroup", 0) == 0 and (f.get("fadeType") or 0) < 2
+                 and f["step"] >= 0)
+    screen = Screen(bool(_bw) and not _bw[0][2])
     msgs = _keyed(entry.get("msgs", []))
     awaits = _keyed(entry.get("awaitAnims", []))
     tsets = _keyed(entry.get("timerSets", []))
@@ -427,7 +495,7 @@ def reference_walk(entry, durs):
     disp = None
     # the per-step accumulators (the engine's sysStateStepData[1] — reset
     # at every step change)
-    wait_acc = fade_acc = cross_acc = hold_acc = 0.0
+    wait_acc = cross_acc = hold_acc = 0.0
     visits = {}
 
     def fire(id_):
@@ -437,10 +505,15 @@ def reference_walk(entry, durs):
             xa_end = wall + d
 
     def zero_accs():
-        nonlocal wait_acc, fade_acc, cross_acc, hold_acc
-        wait_acc = fade_acc = cross_acc = hold_acc = 0.0
+        nonlocal wait_acc, cross_acc, hold_acc
+        wait_acc = cross_acc = hold_acc = 0.0
+        screen.cmd = 0
 
+    drawn = 0.0
     for _ in range(200000):
+        if wall > drawn:        # the frame's end: the machines advance once
+            screen.tick()
+            drawn = wall
         seq.append(step)
         # THE TERMINAL CHECK + THE FN GROUP HAND-OFF (W128-C): the step
         # past the CURRENT group's last known case hands off to the NEXT
@@ -459,6 +532,14 @@ def reference_walk(entry, durs):
         if step < 0 or step > max_step[fn]:
             if fn + 1 < ng:
                 nominal += DT          # the boot's own hand-off tick
+                for f in fades.get((fn, -1), []):
+                    if (f.get("fadeType") or 0) < 2:
+                        screen.call(f)     # the default clause's own fade
+                if groups[fn]["fn"].endswith("func_800E70F0"):
+                    # the last driver its master runs: the master's default
+                    # clause fades in (map7_s03_3.c:5510)
+                    screen.call({"cmd": "ScreenFadeCmd_Start", "fadeOut":
+                                 False, "fadeType": 0, "fadeTimestepQ12": 0})
                 fn += 1
                 step = 0              # the fn boundary resets the counter
                 entered = set()
@@ -479,6 +560,8 @@ def reference_walk(entry, durs):
             # terminal check's own hand-off/END branch on the next tick)
             instead of the plain increment."""
             nonlocal step
+            for f in left.get((fn, step), []):
+                screen.call(f)
             step = -1 if (fn, step) in resets else step + 1
 
         # the entry one-shots: the direct timer writes (W127/F11 —
@@ -512,6 +595,9 @@ def reference_walk(entry, durs):
         # the immediate fall-through (the un-GATED stepInc markers only)
         if (fn, step) in inc and (fn, step) not in inc_gated and \
                 (fn, step) not in agates:
+            for f in fades.get((fn, step), []):
+                screen.call(f)
+            screen.cmd = 0
             step += 1
             continue
         # ---- one tick at this step: the case body's gates, in order ----
@@ -631,25 +717,25 @@ def reference_walk(entry, durs):
                 zero_accs()
                 continue
             continue
-        # (d) the FADE (Event_ScreenFadeCmd — the timestep is the duration).
-        # W128-C: THE TIMER-GUARDED FADE — a fade row carrying timerGuardQ12
-        # arms only once the timeline passes the guard (ENDC case 12,
-        # map7_s03_3.c:7966-7969: the engine runs the 124->400 row for
-        # ~11.7 s of timeline BEFORE the 0.3 s fade arms past Q12(375.0f)
-        # — the pre-W128 walk fired the fade at the case's first tick and
-        # cut 117 frames of the ending's timeline).
-        f = fades.get((fn, step))
-        if f is not None and (
-                f.get("timerGuardQ12") is None or
-                int(round(timer * 4096.0)) > f["timerGuardQ12"]):
-            fade_acc += DT
-            secs = f.get("fadeTimestepF")
-            if secs is None:
-                secs = (f.get("fadeTimestepQ12") or 0) / 4096.0
-            if fade_acc >= secs:
-                _adv()
-                zero_accs()
-                continue
+        # (d) the FADE (Event_ScreenFadeCmd): W137 — the calls drive the
+        # machines above and the step ends once the Wait form finds them
+        # done. A row carrying timerGuardQ12 is called only past the guard
+        # (ENDC case 12, map7_s03_3.c:7966-7969). A bare Start holds
+        # nothing (CAFE2 case 21, map0_s01_events.c:725-741).
+        rows = [f for f in fades.get((fn, step), [])
+                if f.get("timerGuardQ12") is None or
+                int(round(timer * 4096.0)) > f["timerGuardQ12"]]
+        if any([screen.call(f) for f in rows]):
+            _adv()
+            zero_accs()
+            continue
+        if any(f["cmd"] != "ScreenFadeCmd_Start"
+               for f in fades.get((fn, step), [])):
+            continue
+        if rows and not (t or w or aw or (m and m.get("pages")) or
+                         (fn, step) in agates or (fn, step) in crosses):
+            _adv()
+            zero_accs()
             continue
         # (d2) the AUDIO GATE (Sd_AudioStreamingCheck's class pair)
         ag = agates.get((fn, step))
@@ -1059,32 +1145,16 @@ PINNED_ENGINE_END = {
     # — the await-anim class' documented never-stall 1.0 s hold,
     # map4_s01_2.c:592-598
     "AQSH1": 150.0,
-    # case 2: (10, 0->32, auto=F) + the instant fade Q12(0.0f) — case 1's
-    # 31.0 cap + one tick, map7_s01_2.c:1707-1710
-    "DRIVR": 31.333333333,
-    # case 3: (12, 0->75, auto=F) + the 1.0 s fade — case 2's 60.0 cap +
-    # 31 ticks at rate 12, map3_s02_2.c:341-347
-    "DWSTWY": 72.4,
-    # case 35: (10, 260->340, auto=F) + the 0.4 s fade — case 33's
-    # 325.0 cap + 13 ticks at rate 10, map7_s03_3.c:7581-7584
-    "ENDAA": 329.333333333,
-    # case 12: (10, 124->400, auto=F) + the TIMER-GUARDED 0.3 s fade (the
-    # guard Q12(375.0f), map7_s03_3.c:7965-7971) — case 11's 258.0 cap +
-    # 360 ticks at rate 10: the timeline crosses the guard at tick 352,
-    # the fade completes 9 ticks later (the 378.0 end — the engine walks
-    # the row ~11.7 s PAST the pre-W128 walk's unguarded-fade end of 261)
-    "ENDC": 378.0,
+    # case 3: (12, 0->75, auto=F) + the fade-out at Q12(1.0f) — case 2's
+    # 60.0 cap + 33 ticks at rate 12, map3_s02_2.c:341-347
+    "DWSTWY": 73.2,
     # case 23: (9, 23->139, auto=F) + Event_ScreenFadeCmd(Wait) on case
     # 21's 1.0 s fade-out — the entry 124.4 + 1 tick at rate 9,
     # map3_s04_2.c:418-422
     "HSPTL3": 124.7,
-    # fn2 case 12: (6.5, 202->301, auto=F) + the instant fade Q12(0.0f)
-    # — the 281.95 entry + 1 tick, map7_s03_3.c:7184-7187
-    "LAST5": 282.166666667,
-    # case 13: (10, 101->152, auto=F) + Event_ScreenFadeCmd(Auto, true,
-    # 0, Q12(0.25f)) — case 11's 142.0 cap + 8 fade ticks at rate 10 (the
-    # B1e-validated engine end), map7_s01_2.c:488-493
-    "NURSE2": 144.666666667,
+    # fn2 case 12: (6.5, 202->301, auto=F) + the fade-out Q12(0.0f) = 3.0
+    # a second — the 281.95 entry + 13 ticks, map7_s03_3.c:7184-7187
+    "LAST5": 284.766666667,
     # CybilDeath case 7: (10, 131->195, auto=F) + Event_DisplayMapMsg(false,
     # 41) — the msg 41's ~J0(6.0) page ends the case at 131 + 181 ticks,
     # map6_s04_2.c:2347-2352
@@ -1093,9 +1163,9 @@ PINNED_ENGINE_END = {
     # the msg 19's display ends the case at 68 + 159 ticks,
     # map6_s00.c:272-275
     "RSU": 81.25,
-    # case 12: (3.8, 129->228, auto=F) + the 1.0 s fade — the 219.18
-    # entry + 31 ticks at rate 3.8, map4_s01_2.c:1242-1245
-    "SQSU": 223.108496094,
+    # case 12: (3.8, 129->228, auto=F) + the fade-out at Q12(1.0f) — the
+    # 219.18 entry + 33 ticks at rate 3.8, map4_s01_2.c:1242-1245
+    "SQSU": 223.361816406,
 }
 
 

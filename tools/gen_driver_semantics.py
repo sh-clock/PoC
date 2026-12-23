@@ -1737,7 +1737,9 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             try:
                 ftype = int(m.group(3).strip(), 0)
             except ValueError:
-                ftype = None
+                # W137: NURSE2 passes `false` = ScreenFadeType_Black
+                # (map7_s01_2.c:496/:516/:548)
+                ftype = 0 if m.group(3).strip() == "false" else None
             # W128-C: THE TIMER-GUARDED FADE — ENDC case 12's fade arms
             # only once the timeline passes Q12(375.0f) (map7_s03_3.c:
             # 7965-7971 `Event_CutsceneTimerAdvance(... 400.0f); if
@@ -1763,6 +1765,8 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                    "cite": cite, "fn": fn}
             if tg is not None:
                 row["timerGuardQ12"] = tg
+            if at_exit(guard, case, enums):
+                row["atExit"] = True
             rows.append(row)
             continue
         m = CALL_PATTERNS["crossfade"].search(line)

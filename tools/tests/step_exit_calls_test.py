@@ -2,7 +2,7 @@
 """step_exit_calls_test.py — W137: the calls a case makes when it LEAVES
 its step.
 
-THE LAW: eight driver cases end in `if (g_SysWork.sysStateSteps[0] != N)
+THE LAW: ten driver cases end in `if (g_SysWork.sysStateSteps[0] != N)
 { ... }` — the body has just advanced the step, so the call runs on the
 tick the step is left.  LAST4 (map7_s03_3.c:6877-6889): case 36 starts
 the voice line 657, case 37 advances the timer 976 -> 1058 and only then
@@ -42,16 +42,16 @@ tab = open(os.path.join(REPO, "src", "sh1_dms_dr_tab.h"),
            encoding="utf-8", errors="ignore").read()
 rows = re.findall(r'\{ "(\w+)", \d+, (\d+), (\d), (\d+), "(\w*)" \},'
                   r'   /\* (\S+):(\d+) \*/', tab)
-check("the step-exit table: 8 rows", len(rows) == 8, "got %d" % len(rows))
+check("the step-exit table: 10 rows", len(rows) == 10, "got %d" % len(rows))
 if os.path.isdir(os.path.join(DECOMP, "src")):
     bad = []
     for name, step, kind, ident, _tgt, path, line in rows:
         src = open(os.path.join(DECOMP, path), errors="ignore").read()
         L = src.split("\n")
         i = int(line) - 1
-        call = ("SD_Call(%s)" % ident if kind == "0" else
-                "SysWork_StateStepReset()" if kind == "2" else
-                "CharaAnimCmd_SetState")
+        call = {"0": "SD_Call(%s)" % ident, "1": "CharaAnimCmd_SetState",
+                "2": "SysWork_StateStepReset()",
+                "3": "Event_ScreenFadeCmd(ScreenFadeCmd_Start"}[kind]
         guard = "if (g_SysWork.sysStateSteps[0] != %s)" % step
         if call not in L[i] or guard not in " ".join(L[i - 3:i]):
             bad.append((name, step, line))
