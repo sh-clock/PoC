@@ -784,6 +784,93 @@ def step_data_wait(body, lineno, guard):
     return None
 
 
+# W137: THE CUTSCENE TIMER MOVED BY HAND. Four drivers do not call Event_Cut-
+# sceneTimerAdvance: HP1F03 and CHRC write its body out (map3_s00_2.c:186-401,
+# map2_s01_2.c:265-428, and after the switch :479-497), CAFE2 and LOCKER use
+# MIN / MAX (map0_s01_events.c:619-723, map1_s01.c:877-945).
+_TV = r"g_Cutscene_Timer"
+_TQ = r"Q12\(([\d.]+)f?\)"
+_TD = r"Q12_MULT_PRECISE\(g_DeltaTime, " + _TQ + r"\)"
+_TINC = r"SysWork_StateStepIncrement\(0\);"
+HAND_ADD = re.compile(_TV + r" \+= " + _TD + r"; if \(" + _TV + " > " + _TQ
+                      + r"\) \{ " + _TV + " = " + _TQ + "; (" + _TINC
+                      + r" )?\}")
+HAND_UP = re.compile(r"if \(" + _TV + " (?:<|>=) " + _TQ + r"\)")
+HAND_MIN = re.compile(_TV + r" = MIN\(\(?(?:" + _TV + r" \+ " + _TD + "|" + _TD
+                      + r" \+ " + _TV + r")\)?, " + _TQ + r"\);(?: if \(" + _TV
+                      + " >= " + _TQ + r"\) \{ (" + _TINC + r") \})?(?: " + _TV
+                      + r" = MAX\(" + _TV + ", " + _TQ + r"\);)?")
+HAND_MAX = re.compile(_TV + r" = MAX\(" + _TV + ", " + _TQ + r"\);")
+HAND_ANY = re.compile(_TV + r" (?:[-+]=|= M(?:IN|AX)\()")
+
+
+def hand_timer_rows(sites):
+    """the hand-written timer advances of one driver as timer rows,
+    [(step, line, row)].  `form`: "min" = MIN(timer + dt * rate, cap), leaves
+    AT the cap (`>=`), then MAX(timer, from); without it the helper's own law.
+    `after`: the block behind the switch, which runs once per tick for the
+    step the tick began with.  A form this does not know is an error."""
+    blocks, seen = [], False
+    for lineno, line, case, guard in sites:
+        seen = seen or case is not None
+        key = case if case is not None else ("after" if seen else "before")
+        if not blocks or blocks[-1][0] != key:
+            blocks.append((key, []))
+        code = line.split("//", 1)[0].strip()
+        if code:
+            blocks[-1][1].append((lineno, code))
+    out = []
+    for key, lines in blocks:
+        text = " ".join(c for _, c in lines)
+        if not HAND_ANY.search(text):
+            continue
+        at = next(no for no, c in lines if HAND_ANY.search(c))
+        row = {"kind": "timer", "clampToEnd": True}
+        m = HAND_MIN.search(text)
+        rest = text
+        if m:
+            rate = m.group(1) or m.group(2)
+            cap, frm, row["form"] = m.group(3), m.group(6), "min"
+            row["autoAdvance"] = bool(m.group(5))
+            ok = m.group(4) in (None, cap)
+        elif HAND_ADD.search(text):
+            m = HAND_ADD.search(text)
+            rate, cap = m.group(1), m.group(2)
+            row["autoAdvance"] = bool(m.group(4))
+            rest = text.replace(m.group(0), "")
+            up = HAND_UP.search(rest)
+            frm = up.group(1) if up else None
+            ok = m.group(3) == cap and (
+                not up or _TV + " = Q12(%sf);" % frm in rest)
+        else:
+            m = HAND_MAX.search(text)
+            ok = m is not None
+            if m:
+                rate, frm = "0", m.group(1)      # the clamp-up alone
+                cap, row["autoAdvance"], row["clampToEnd"] = frm, False, False
+        if not ok or HAND_ANY.search(text.replace(m.group(0), "")):
+            raise SystemExit("line %d: a cutscene timer moved by hand in a "
+                             "form without a rule: %s" % (at, text[:300]))
+        for k, v in (("rate", rate), ("from", frm or "0"), ("cap", cap)):
+            row[k + "F"], row[k + "Q12"] = float(v), q12_of(float(v))
+        steps = [key]
+        if key == "after":
+            lo = re.search(r"if \(step >= (\d+)\)", text)
+            hi = re.search(r"if \(step < (\d+)\)", text)
+            if not (lo and hi):
+                raise SystemExit("line %d: no step window: %s"
+                                 % (at, text[:300]))
+            steps, row["after"] = range(int(lo.group(1)),
+                                        int(hi.group(1))), True
+        out += [(k, at, dict(row)) for k in steps]
+    return out
+
+
+# not from this table: OPEN's timer runs in the port's own driver for it
+# (sh1_dms.c s_openDriver), KITCHEN1's is the time of Harry's animation
+HAND_TIMER_ELSEWHERE = ("MapEvent_CutsceneOpening", "func_800DD2D4")
+
+
 def step_label(case_val):
     if case_val is None:
         return -2                    # before the switch (init block)
@@ -1548,10 +1635,27 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
     # engine (the audio gate owns the advance); the sweep still emits
     # them (the corpus data), the flag lets the consumer suppress them.
     audio_gate_steps = set()
-    for lineno, line, case, guard in sweep_cases(
-            body, local,
-            state_res=state_res or (STATE_STEP_EXPR,)):
+    sites = sweep_cases(body, local, state_res=state_res or (STATE_STEP_EXPR,))
+    # W137: the timer moved by hand; its own exit and its own clamp-up are
+    # part of the row, not a step increment and a timer write of their own
+    hand = {}
+    for step, lineno, row in (hand_timer_rows(sites)
+                              if fn not in HAND_TIMER_ELSEWHERE else []):
+        hand[step] = row
+        row.update(step=step, fn=fn, cite="src/maps/%s/%s:%d (%s, %s)" % (
+            ov.key.lower(), fname, lineno, fn, "after the switch"
+            if row.get("after") else "case %d" % step))
+        rows.append(row)
+    for lineno, line, case, guard in sites:
         step = step_label(case)
+        if step in hand and not hand[step].get("after"):
+            if (CALL_PATTERNS["inc"].search(line) and guard
+                    and "g_Cutscene_Timer" in guard):
+                continue
+            m = CALL_PATTERNS["timerSet"].search(line)
+            if m and q12_of(float(m.group(2).rstrip("f"))) in (
+                    hand[step]["fromQ12"], hand[step]["capQ12"]):
+                continue
         if case == -1:
             stepc = "default"
         elif case is None:

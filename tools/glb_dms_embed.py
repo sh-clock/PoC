@@ -762,6 +762,8 @@ def semantics_fields(name, sem):
                          "rateQ12": t["rateQ12"], "capQ12": t["capQ12"],
                          "clampToEnd": t.get("clampToEnd"),
                          "autoAdvance": t.get("autoAdvance"),
+                         # W137: MIN / MAX, and the block behind the switch
+                         **{k: t[k] for k in ("form", "after") if k in t},
                          "cite": t["cite"], "fn": t["fn"],
                          "overlay": t["overlay"],
                          "fnGroup": t.get("fnGroup", 0)}

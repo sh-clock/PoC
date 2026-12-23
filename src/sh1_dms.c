@@ -818,6 +818,7 @@ typedef struct { int step; int fnGroup; double seconds; } Sh1DmsSemWait;
 typedef struct { int step; int fnGroup; int sfxId; } Sh1DmsSemSfx;
 typedef struct {
     int step; int fnGroup; int32_t fromQ12, rateQ12, capQ12; int clamp, autoAdv;
+    int minForm, after;    /* W137: sem_timer_advance / sem_timer_after */
 } Sh1DmsSemTimer;
 /* W128-C: timerGuardQ12 — the fade's mid-case arm guard (ENDC case 12,
  * map7_s03_3.c:7966-7969 `if (g_Cutscene_Timer > Q12(375.0f))` — the
@@ -1725,6 +1726,8 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     int32_t cap  = (int32_t)jint(tv, "capQ12", -1);
                     int clamp = jintb(tv, "clampToEnd", 0);
                     int autoA = jintb(tv, "autoAdvance", 0);
+                    int minF = !strcmp(jstr(tv, "form", ""), "min");
+                    int after = jintb(tv, "after", 0);
                     int dup = 0;
                     for (int e = 0; e < p->semTimersN && !dup; e++) {
                         const Sh1DmsSemTimer *t = &p->semTimers[e];
@@ -1739,6 +1742,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     t->fnGroup = fg;
                     t->fromQ12 = from; t->rateQ12 = rate; t->capQ12 = cap;
                     t->clamp = clamp;  t->autoAdv = autoA;
+                    t->minForm = minF; t->after = after;
                 }
                 const JValue *fdJ = jarr(drv, "fades");
                 for (int i = 0; i < jcount(fdJ); i++) {
@@ -2826,6 +2830,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         tt->fromQ12 = t->fromQ12; tt->rateQ12 = t->rateQ12;
         tt->capQ12 = t->capQ12;
         tt->clamp = t->clamp; tt->autoAdv = t->autoAdv;
+        tt->minForm = t->minForm; tt->after = t->after;
     }
     for (int i = 0; i < d->nFades && p->semFadesN < SH1_DMS_SEM_FADES; i++) {
         const Sh1SemCFade *f = &d->fades[i];
@@ -3896,9 +3901,41 @@ static const Sh1DmsSemMsg *sem_msg_at(const Sh1DmsPlayer *p, int step) {
 }
 static const Sh1DmsSemTimer *sem_timer_at(const Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < p->semTimersN; i++)
-        if (p->semTimers[i].fnGroup == p->semFnIdx &&
+        if (p->semTimers[i].fnGroup == p->semFnIdx && !p->semTimers[i].after &&
             p->semTimers[i].step == step) return &p->semTimers[i];
     return NULL;
+}
+/* one tick of a timer row; 1 = the row leaves its step. The law of Event_
+ * CutsceneTimerAdvance (Event_CutsceneTimerAdvance.h:17-43), which HP1F03 and
+ * CHRC write out by hand; W137 minForm: CAFE2's and LOCKER's MIN(timer + dt *
+ * rate, cap), leaving AT the cap, then MAX(timer, from) (map0_s01_events.c:
+ * 619-723, map1_s01.c:877-945) */
+static int sem_timer_advance(Sh1DmsPlayer *p, const Sh1DmsSemTimer *t,
+                             double dt) {
+    int32_t d = DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), t->rateQ12);
+    if (t->minForm) {
+        int32_t v = p->timerQ12 + d;
+        int atCap = v >= t->capQ12;
+        if (atCap) v = t->capQ12;
+        p->timerQ12 = v < t->fromQ12 ? t->fromQ12 : v;
+        return atCap && t->autoAdv;
+    }
+    if (p->timerQ12 < t->fromQ12) {
+        p->timerQ12 = t->fromQ12;   /* the clamp-up: no advance  */
+        return 0;
+    }
+    p->timerQ12 += d;
+    if (p->timerQ12 <= t->capQ12) return 0;
+    if (t->clamp) p->timerQ12 = t->capQ12;
+    return t->autoAdv;
+}
+/* W137: CHRC moves the timer of its steps 10-14 behind the switch, once per
+ * tick, for the step the tick began with (map2_s01_2.c:479-497) */
+static void sem_timer_after(Sh1DmsPlayer *p, int step, double dt) {
+    for (int i = 0; i < p->semTimersN; i++)
+        if (p->semTimers[i].fnGroup == p->semFnIdx && p->semTimers[i].after &&
+            p->semTimers[i].step == step)
+            sem_timer_advance(p, &p->semTimers[i], dt);
 }
 static const Sh1DmsSemWait *sem_wait_at(const Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < p->semWaitsN; i++)
@@ -5048,6 +5085,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * form would fast-forward the hold the engine never skips. */
         if (!sem_agate_at(p, step) &&
             sem_step_in(p, p->semStepInc, p->semStepIncN, step)) {
+            /* W137: LOCKER's case 5 moves the timer before it falls through
+             * (map1_s01.c:876-878) */
+            const Sh1DmsSemTimer *tm = sem_timer_at(p, step);
+            if (tm && tm->minForm) sem_timer_advance(p, tm, dt);
             p->semStep = step + 1;
             continue;
         }
@@ -5188,28 +5229,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         "rate %d cap %d clamp %d auto %d)\n", step,
                         (double)p->timerQ12 / 4096.0, t->fromQ12,
                         t->rateQ12, t->capQ12, t->clamp, t->autoAdv);
-            if (p->timerQ12 < t->fromQ12) {
-                p->timerQ12 = t->fromQ12;   /* the clamp-up: no advance  */
-            } else {
-                p->timerQ12 += DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt),
-                                                    t->rateQ12);
-                if (p->timerQ12 > t->capQ12) {
-                    if (t->clamp) p->timerQ12 = t->capQ12;
-                    if (t->autoAdv) {
-                        p->semStep = step + 1;
-                        p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
-                        if (!msgLive) continue;
-                        /* W136-T2: a message is live — the autoAdvance's
-                         * increment (Event_CutsceneTimerAdvance.h:38-41)
-                         * ends the tick at the case's break: the remaining
-                         * body gates below still run, the message keeps
-                         * displaying (it ticks exactly once per game tick
-                         * at the case that calls Gfx_MapMsg_Draw), and the
-                         * next case body runs NEXT tick. The in-tick
-                         * re-dispatch would double-tick the message at a
-                         * chained msg-carrying step. */
-                    }
-                }
+            if (sem_timer_advance(p, t, dt)) {
+                p->semStep = step + 1;
+                p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+                if (!msgLive) continue;
+                /* W136-T2: a message is live — the autoAdvance's
+                 * increment (Event_CutsceneTimerAdvance.h:38-41)
+                 * ends the tick at the case's break: the remaining
+                 * body gates below still run, the message keeps
+                 * displaying (it ticks exactly once per game tick
+                 * at the case that calls Gfx_MapMsg_Draw), and the
+                 * next case body runs NEXT tick. The in-tick
+                 * re-dispatch would double-tick the message at a
+                 * chained msg-carrying step. */
             }
         }
         /* (b2) the CAPPED-NON-AUTO TIMER fallback — the engine's own
@@ -5489,9 +5521,12 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
     int semWalk = (p->semMsgsN > 0 || p->semTimersN > 0 ||
                    p->semStatesN > 0);
     if (semWalk) {
+        int tickStep = p->semStep;
         sh1_dms_sem_walk(p, dt);
-        if (!p->ended)
+        if (!p->ended) {
+            sem_timer_after(p, tickStep, dt);
             sem_leave_step(p);   /* a body that broke after advancing */
+        }
         /* W128-C: THE GLB ROW CURSOR under the semantics walk — the walk
          * owns the timer law now, but the [TIM] audit trace's glbRow
          * (the dms_timer_law gate's row lens) must still name the row the

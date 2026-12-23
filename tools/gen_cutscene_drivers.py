@@ -413,7 +413,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId; }"
                " Sh1SemCSfx;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
-               " rateQ12, capQ12; int8_t clamp, autoAdv; } Sh1SemCTimer;")
+               " rateQ12, capQ12; int8_t clamp, autoAdv, minForm, after; }"
+               " Sh1SemCTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
                " double timestepF; int32_t timerGuardQ12; } Sh1SemCFade;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t gated; }"
@@ -813,12 +814,14 @@ def emit_w2a(out, tab, files, anim):
                          r.get("sfxId", 0)))
     emit_rows("Sh1SemCTimer", "k_semCTimers",
               [r for n in sem_rows for r in sem_rows[n]["timers"]],
-              "{ %d, %d, %d, %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("fromQ12", 0), r.get("rateQ12", 0),
                          r.get("capQ12", -1),
                          1 if r.get("clampToEnd") else 0,
-                         1 if r.get("autoAdvance") else 0))
+                         1 if r.get("autoAdvance") else 0,
+                         1 if r.get("form") == "min" else 0,   # W137
+                         1 if r.get("after") else 0))
     emit_rows("Sh1SemCFade", "k_semCFades",
               [r for n in sem_rows for r in sem_rows[n]["fades"]],
               "{ %d, %d, %d, %.9g, %d }",
