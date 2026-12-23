@@ -72,10 +72,22 @@ typedef struct {
  * later in the unity build; the harness stubs the seam (w128 pattern). */
 void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb);
 
+/* the raster TU's cutscene-border hook (sh1_raster.c:1798, the W133/
+ * W134 seam) calls sh1_vcam_change_projection_value, defined later in
+ * the unity include order (sh1_vcam.c sits AFTER sh1_raster.c in
+ * fog_poc.c) — same seam pattern: declare before the include, stub
+ * after. The stub keeps the gate standalone; it changes nothing the
+ * gate asserts (the border tick's projection zoom is never driven).   */
+void sh1_vcam_change_projection_value(int32_t v);
+
 #include "../../src/sh1_raster.c"
 
 void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb) {
     (void)w; (void)h; (void)rgb;
+}
+
+void sh1_vcam_change_projection_value(int32_t v) {
+    (void)v;   /* no-op stub — see the declaration above */
 }
 
 static int g_fail = 0;
