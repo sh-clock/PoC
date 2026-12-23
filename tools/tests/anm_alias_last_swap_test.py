@@ -11,7 +11,7 @@ THE LAWS (the A3 ground truth, PoC/docs/cutscene_map/A3_anm_chara.md):
          anmRaw takes) and key the AnmChara registry so an instance whose
          CHARA NAME matches an alias charaId row resolves its statuses
          against the ALIAS parse + the ALIAS row's OWN anim-info table
-         (EndingCybil 63 / EndingDahlia 45 / EndingKaufmann 34 rows —
+         (EndingCybil 64 / EndingDahlia 52 / EndingKaufmann 46 rows —
          already registered in src/sh1_anm_npc_infos.h).
   RC-1 — the finale's runtime rewrite of CHARA_FILE_INFOS[...].animFileIdx
          to the four *_LAST.ANM files (func_800E94C0, map7_s03_3.c:8106-
@@ -27,14 +27,14 @@ THIS GATE (all must pass; a missing local corpus SKIPs):
   1. THE REAL HOST GLB — the staged corpus's own SIBYL.glb (the real
      aliasAnms payload) boots: the SBL2 set decodes into its own parse
      (372 kf, 18 bones) and the EndingCybil alias row stages with its
-     own 63-status table. [alias decode populates]
+     own 64-status table. [alias decode populates]
   2. THE HARNESS GLB — SIBYL.glb's JSON patched to the factory's
      target landing shape: the host named EndingCybil (the name-keyed
-     table wiring: the chara's own anim-info table arms at 63 statuses),
+     table wiring: the chara's own anim-info table arms at 64 statuses),
      aliasAnms = {EndingCybil/SBL2, EndingCybil/SBL_LAST
      [runtimeOverride], EndingDahlia/DA2}, charaIds rows = the
      EndingCybil primary + the EndingDahlia row. The three sets decode;
-     the EndingDahlia row stages with its 45-status table. [RC-2]
+     the EndingDahlia row stages with its 52-status table. [RC-2]
   3. THE SWAP — --anm-swap EndingCybil:SBL_LAST redirects the
      resolution: the func_800E94C0 print (SBL.ANM -> SBL_LAST.ANM, 279
      kf, 1 instance re-pointed) AND the per-tick FOGPOC_ANM_TRACE line
@@ -50,7 +50,7 @@ THIS GATE (all must pass; a missing local corpus SKIPs):
      SIBYL.TIM + SBL/SBL2/SBL_LAST): BOTH sets decode (SBL2 372 kf
      static + SBL_LAST 279 kf [runtimeOverride] — the factory's exact
      landing shape), the EndingCybil STATIC row stages (its own
-     63-status table), the runtimeOverride charaIds row stages NO
+     64-status table), the runtimeOverride charaIds row stages NO
      second row, the swap redirects the row cell (SBL2.ANM ->
      SBL_LAST.ANM) and the restore returns it. [the factory<->runtime
      end-to-end contract]
@@ -59,7 +59,7 @@ THIS GATE (all must pass; a missing local corpus SKIPs):
      swap -> Fs_CharaAnimDataAlloc -> the load): --anm-rebind
      Cybil:EndingCybil (the finale's Chara_Load(Chara_EndingCybil)
      form) + --anm-setstate EndingCybil:5 (the NPC SetState twin):
-     the write resolves the ALIAS row's OWN 63-status table and seeds
+     the write resolves the ALIAS row's OWN 64-status table and seeds
      anim.time = Q12(row kfStart = 16) (Model_AnimStatusKeyframeSet,
      model.h:129-136 — the fc48 law); the trace decodes
      anmFile=SBL2.ANM (static) and, with the swap first,
@@ -253,19 +253,19 @@ def main():
           "(372 kf, 18 bones — RC-2)",
           re.search(r"aliasAnms\[SBL2\.ANM\]\)\s*: 18 bones .*\), "
                     r"372 keyframes", out) is not None)
-    check("1. the EndingCybil alias ROW stages with its own 63-status "
+    check("1. the EndingCybil alias ROW stages with its own 64-status "
           "table (the name-keyed lookup)",
           "alias row 'EndingCybil' (charaId 27) staged — anmFile "
-          "SBL2.ANM, its own alias parse (63 statuses)" in out)
+          "SBL2.ANM, its own alias parse (64 statuses)" in out)
 
     # ---- 2. THE HARNESS GLB (the factory's landing shape) ----
     tmp = tempfile.mkdtemp(prefix="anm_alias_last_swap_")
     harness = build_harness(tmp)
     rc, out = run(ROOM_GLB, harness)
     check("2. rc 0 (the harness boot)", rc == 0, "rc=%d" % rc)
-    check("2. the host named EndingCybil arms its OWN 63-status table "
+    check("2. the host named EndingCybil arms its OWN 64-status table "
           "(the name-keyed wiring on the primary path)",
-          "the chara's own anim-info table armed (63 statuses" in out)
+          "the chara's own anim-info table armed (64 statuses" in out)
     check("2. the SBL2 set decodes (372 kf)",
           "alias set 'EndingCybil' (SBL2.ANM) decoded — its own parse "
           "(372 kf, 18 bones)" in out)
@@ -276,10 +276,10 @@ def main():
     check("2. the DA2 set decodes (313 kf)",
           "alias set 'EndingDahlia' (DA2.ANM) decoded — its own parse "
           "(313 kf, 18 bones)" in out)
-    check("2. the EndingDahlia alias row stages with its own 45-status "
+    check("2. the EndingDahlia alias row stages with its own 52-status "
           "table",
           "alias row 'EndingDahlia' (charaId 31) staged — anmFile "
-          "DA2.ANM, its own alias parse (45 statuses)" in out)
+          "DA2.ANM, its own alias parse (52 statuses)" in out)
 
     # ---- 3. THE SWAP (func_800E94C0's twin) ----
     rc, out = run(ROOM_GLB, harness, extra=["--anm-swap",
@@ -358,10 +358,10 @@ def main():
               "factory's 0d353ab landing, treated uniformly)",
               "alias set 'EndingCybil' (SBL_LAST.ANM) decoded — its own "
               "parse (279 kf, 18 bones) [runtimeOverride]" in out)
-        check("6. the EndingCybil STATIC row stages (its own 63-status "
+        check("6. the EndingCybil STATIC row stages (its own 64-status "
               "table, the SBL2 cell)",
               "alias row 'EndingCybil' (charaId 27) staged — anmFile "
-              "SBL2.ANM, its own alias parse (63 statuses)" in out)
+              "SBL2.ANM, its own alias parse (64 statuses)" in out)
         check("6. the runtimeOverride charaIds row stages NO second row "
               "(exactly ONE 'EndingCybil' alias-row line — the landing "
               "descriptor is never a row)",
@@ -382,7 +382,7 @@ def main():
     # ---- 7. THE Chara_Load + SetState + fc48 SEED on the ALIAS row ----
     # func_800E9260's case-4 flow (map7_s03_3.c:8052-8067): the rebind (the
     # Chara_Load twin) bakes the row's CURRENT set, then the SetState twin
-    # resolves the ALIAS row's own 63-status table and seeds the time.
+    # resolves the ALIAS row's own 64-status table and seeds the time.
     if fold_ok and factory_glb:
         rc, out = run(ROOM_GLB, factory_glb,
                       extra=["--anm-rebind", "Cybil:EndingCybil",

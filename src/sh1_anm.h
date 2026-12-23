@@ -14,8 +14,8 @@
  *          payloads + the charaIds row metadata; the runtime decodes EVERY
  *          entry into its own ANM parse and stages the rows as their own
  *          AnmChara-registry identity (the name-keyed lookup binds their
- *          own anim-info tables — EndingCybil 63 / EndingDahlia 45 /
- *          EndingKaufmann 34 rows in src/sh1_anm_npc_infos.h).
+ *          own anim-info tables — EndingCybil 64 / EndingDahlia 52 /
+ *          EndingKaufmann 46 rows in src/sh1_anm_npc_infos.h).
  *   RC-1 — the finale's runtime rewrite of CHARA_FILE_INFOS[...].animFileIdx
  *          to the four *_LAST.ANM files (func_800E94C0,
  *          map7_s03_3.c:8106-8117: EndingCybil->SBL_LAST,

@@ -3691,7 +3691,7 @@ void sh1_anm_player_set_status(int packedStatus) {
  * W134-A3 (RC-2 + RC-5): the name-keyed resolution now covers the ALIAS
  * rows too — a driver SetState naming an alias charaId row
  * (EndingCybil/EndingDahlia/EndingKaufmann/Incubator...) resolves the
- * ROW's OWN anim-info table (the name-keyed lookup: 63/45/34 rows in the
+ * ROW's OWN anim-info table (the name-keyed lookup: 64/52/46 rows in the
  * generated registry), never the host primary's, and the write targets
  * only that row's instances. THE fc48 TIME SEED (RC-5): every
  * TABLE-RESOLVED write also seeds anim.time = Q12(row kfStart) and
