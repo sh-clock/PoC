@@ -9160,7 +9160,10 @@ function placePointerPoint(e) {
  * view-rotation float-quat -> the ratan2/LUT chain (the vcam already runs
  * it; the camtrack look-at quat path is the remaining float approximation)").
  * The C twin is src/sh1_camera.c's clk_engine_lookat_quat — the SAME integer
- * law, step for step (the two sides produce identical quats by construction):
+ * law, step for step: the m9 matrix stage is identical by construction
+ * (instruction-decoded vs libkmath.s:227-382); the quat differs only by
+ * the C's float32 quat_from_basis/quat_norm store class vs this float64
+ * form — LAW-ONLY parity 1.165e-7 over 10,426 samples (W108, WORKLOG:11187):
  *
  * THE ENGINE LAW (silent-hill-decomp, read verbatim):
  *   Vw_SetLookAtMatrix (vw_main.c:39-63, 0x80048AF4) — the engine's OWN
@@ -9172,11 +9175,13 @@ function placePointerPoint(e) {
  *   is the same law in vector form; every engine look offset feeds it Q8 ints
  *   (vcMakeOfsCamTgtAng, vc_main.c:2764-2775).
  * THE ANGLE GRID: ratan2 truncates atan2 onto the 4096/turn circle (1 q3_12
- * = 0.088 deg; the PoC policy — vc_ratan2 sh1_vcam.c:133-157, r2_ratan2
- * sh1_playback_selfview.c:533-546 — the SIGNED [-2048,2047] wrap). The GTE
- * RotMatrix consumes exactly these s16 angles, so the editor camera differs
- * from the old THREE.Matrix4.lookAt float form by at most ~one grid step
- * (0.088 deg incl. the s16 sine-LUT noise) — the AUTHENTIC quantization.
+ * = 0.088 deg; the PoC policy — vc_ratan2 sh1_vcam.c:169-174, r2_ratan2
+ * sh1_playback_selfview.c:840-850 — the SIGNED [-2048,2047] wrap). The GTE
+ * RotMatrix consumes exactly these s16 angles, so the rotation stage
+ * differs from the old THREE.Matrix4.lookAt float form by at most ~one
+ * grid step (0.088 deg incl. the s16 sine-LUT noise); end-to-end the Q8
+ * direction feed adds its own grid — measured median 0.04 deg, p95 0.19
+ * deg (W108, WORKLOG:11188) — the AUTHENTIC quantization.
  * THE FRAME MAP: the engine frame is glTF (x,y,z) -> engine (x,-y,-z) (the
  * ripper's axis map, S = diag(1,-1,-1) — the same flip every vcam/camdat/
  * r2view site uses); the rotation comes back as the glTF camera MODEL quat
@@ -9317,8 +9322,11 @@ function evTargetQuat(ev) {
   const q = new THREE.Quaternion();
   if (ev.lookAt) {
     /* FLEET-6: the engine's ratan2/LUT chain (see the block comment above)
-     * — identical to the C twin clk_engine_lookat_quat (sh1_camera.c) by
-     * construction. The non-lookAt euler branch below stays the float
+     * — the integer m9 stage identical to the C twin clk_engine_lookat_quat
+     * (sh1_camera.c) by construction; the quat differs only by the C's
+     * float32 quat_from_basis/quat_norm store class vs this float64 form
+     * (LAW-ONLY parity 1.165e-7 over 10,426 samples, W108, WORKLOG:11187).
+     * The non-lookAt euler branch below stays the float
      * THREE.Euler('YXZ') twin of the C's quat_from_euler_yxz. */
     const e = engineLookAtQuat(ev.pos, ev.lookAt);
     q.set(e[0], e[1], e[2], e[3]);
@@ -11238,9 +11246,14 @@ function sh1xXaAuditDecode(idx) {
  * layer-volume cap Q12(0.0312), bgm_update.c:260-264 — the same
  * documented simplification the ripper's render_wav uses), looping the
  * SPU sustain region [loopStart, loopEnd) the ADPCM block flags carry.
- * noteOff/keyOff stops the matching (channel,note) sources at their
- * time; at most 24 voices sound at once (smf_io.c:14 smf_port[24]; the
- * OLDEST is stolen, voice_check :849-879); when the horizon reaches
+ * noteOff/keyOff is the release law (v50 F-F1): the matching (channel,
+ * note) voice hands head->tail AT its time — the sustain loop releases,
+ * the tail plays to the VAG's natural end; a one-shot is a no-op. At
+ * most 24 voices sound at once (smf_io.c:14 smf_port[24]; the PoC/ripper
+ * slot law steals the OLDEST — the W137 documented deviation,
+ * sh1_bgm.c:540-546; the ENGINE DROPS the tone at 24/24: voice_check
+ * smf_io.c:818-878 returns NO_VALUE, key_on skips it, smf_io.c:1036-1043);
+ * when the horizon reaches
  * the endTick's time the walk re-arms at the startTick forever
  * (loop_count 127, smf_mid.c:939-953) and the cycle's still-held
  * voices stop at that wrap time (the render_wav one-cycle model). The
@@ -11685,7 +11698,10 @@ function sh1xBgmEvent(data, ev, tAbs) {
       }
       /* the 24-voice cap (smf_io.c:14 smf_port[24]): a slot freed by
        * this time is reused; when all 24 ring the OLDEST-started is
-       * stolen (voice_check :849-879), stopped AT this key's time      */
+       * stolen by the PoC/ripper slot law (the W137 documented
+       * deviation, sh1_bgm.c:540-546) — the ENGINE DROPS the tone:
+       * voice_check smf_io.c:818-878 returns NO_VALUE, key_on skips
+       * it (smf_io.c:1036-1043) — stopped AT this key's time          */
       const sounding = sh1xBgm.live.filter(l => l.stopT > tAbs);
       if (sounding.length >= 24) {
         let old = sounding[0];
