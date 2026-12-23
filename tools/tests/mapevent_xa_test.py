@@ -153,6 +153,9 @@ def boot(tmp, envname, dump, secs, machine, with_hero=True):
             os.symlink(os.path.join(REPO, "glbs_chara", f), dst)
     env = dict(os.environ)
     env[envname] = machine
+    # W143: the boot-log asserts below want the VERBOSE tier (the prose
+    # rides --verbose/FOGPOC_VERBOSE since the owner's log prune)
+    env["FOGPOC_VERBOSE"] = "1"
     p = subprocess.run(
         [BIN, "--glb", "SU0203.glb", "--camdat", CAMPASS,
          "--audio-dump", dump, "--audio-seconds", str(secs)],
@@ -435,7 +438,7 @@ with tempfile.TemporaryDirectory(prefix="w117me2_") as tmp:
     rc, log = boot(tmp, "FOGPOC_MAPEVENT", os.path.join(tmp, "wo.wav"),
                    3, "Map_WorldObjectsUpdate")
     ok(rc == 0
-       and "the WORLD-OBJECT law" in log
+       and "WORLD-OBJECT law" in log
        and "no world-object table" in log
        and "map7_s01_2.c:2244" in log
        and "fires at t=" not in log,

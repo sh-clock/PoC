@@ -11,7 +11,18 @@
 /* ==================================================================== */
 static int g_presentW = 0, g_presentH = 0;   /* the 4:3 canvas; 0 = off  */
 static int g_interlace = 0;                 /* W80: the 480i presentation
- * (see the model block at frame_interlace_blit, sh1_raster.c)  */
+                                              * (see the model block at
+                                              * frame_interlace_blit,
+                                              * sh1_raster.c)  */
+
+/* W143 (the owner's repo-wide log prune): the verbose tier.  0 (default)
+ * = the CONCISE log (one line per event, aggregates only); 1 (set by
+ * --verbose/-v or FOGPOC_VERBOSE) = the full engineering dumps (the
+ * decomp-cited multi-line banners the waves used to print unconditionally).
+ * Harnesses that need a verbose form set FOGPOC_VERBOSE=1 (the FOGPOC_STEPTRACE
+ * pattern).  FAILURES and warnings are NEVER gated — only prose is. */
+static int g_verbose = 0;
+int sh1_log_verbose(void) { return g_verbose; }
 
 /* the ONE PNG sink for engine frames: the raw render-res frame, or the
  * 4:3 nearest-neighbor presentation when --aspect43 is on (1 = written).
@@ -344,11 +355,17 @@ static void cutscene_xa_voices_register(const char *glbPath) {
     const JValue *chInfo = jget(jget(sceneDef, "extras"), "chara");
     const JValue *voices = jarr(chInfo, "voices");
     int n = jcount(voices);
+    /* W143 (the owner's log prune): ONE aggregate line per GLB — the
+     * per-row form was 617 boot lines of pure spam.  The per-row detail
+     * (sfxId/sfxEnum/speaker/duration per line) rides --verbose only;
+     * failures (a row whose payload exists but failed to register) are
+     * ALWAYS loud — they are real bugs, not prose. */
+    int reg = 0, rawXa = 0, wav44 = 0, failed = 0, dataOnly = 0;
     for (int i = 0; i < n; i++) {
         const JValue *v = jat(voices, i);
         if (!v || v->type != JV_OBJ) continue;
         const JValue *p = jget(v, "payload");
-        if (!p || p->type != JV_OBJ) continue;    /* the data-only line */
+        if (!p || p->type != JV_OBJ) { dataOnly++; continue; }  /* the data-only line */
         const char *b64 = jstr(p, "wav44", NULL);
         if (!b64) b64 = jstr(p, "wav", NULL);
         /* W124-B4: the raw-xa-only form — the b4-corpus rows carry the
@@ -358,7 +375,7 @@ static void cutscene_xa_voices_register(const char *glbPath) {
         const char *xab64 = NULL;
         if (!b64 || !b64[0]) {
             xab64 = jstr(p, "xaBytes", NULL);
-            if (!xab64 || !xab64[0]) continue;
+            if (!xab64 || !xab64[0]) { dataOnly++; continue; }
         }
         int sfxId = jint(v, "sfxId", 0);
         if (sfxId <= 0) continue;
@@ -367,14 +384,28 @@ static void cutscene_xa_voices_register(const char *glbPath) {
             ok = sh1_audio_xa_register_raw(sfxId, xab64);
         else
             ok = sh1_audio_xa_register(sfxId, b64);
-        if (ok) sh1_audio_xa_set_length(sfxId, jint(v, "engineTicks", 0));
-        if (ok)
-            printf("[audio] chara voiceline registered from %s: sfxId %d "
-                   "(%s, %s, %.1f s)%s\n", glbPath, sfxId,
-                   jstr(v, "sfxEnum", "?"), jstr(v, "speaker", "?"),
-                   jnum(v, "durationSec", 0.0),
-                   xab64 ? " [the raw-xa form]" : "");
+        if (ok) {
+            sh1_audio_xa_set_length(sfxId, jint(v, "engineTicks", 0));
+            reg++;
+            if (xab64) rawXa++; else wav44++;
+            if (g_verbose)
+                printf("[audio] chara voiceline registered from %s: sfxId %d "
+                       "(%s, %s, %.1f s)%s\n", glbPath, sfxId,
+                       jstr(v, "sfxEnum", "?"), jstr(v, "speaker", "?"),
+                       jnum(v, "durationSec", 0.0),
+                       xab64 ? " [the raw-xa form]" : "");
+        } else {
+            failed++;
+            /* a real registration failure — loud even without -v */
+            printf("[audio] voiceline REGISTER FAILED from %s: sfxId %d "
+                   "(%s, %s)\n", glbPath, sfxId,
+                   jstr(v, "sfxEnum", "?"), jstr(v, "speaker", "?"));
+        }
     }
+    printf("[audio] chara voices: %s — %d/%d rows registered"
+           " (%d raw-xa, %d wav44, %d data-only)%s\n",
+           glbPath, reg, n, rawXa, wav44, dataOnly,
+           failed ? " — FAILED REGISTRATIONS ABOVE" : "");
     glb_close(&g);
 }
 
@@ -3040,9 +3071,19 @@ int main(int argc, char **argv) {
     char anmWeaponRows[4][72]; int anmWeaponCount = 0;      /* NAME      */
     (void)anmCharaAnmSet;
 
+    /* W143: the env twin of --verbose (read once, before the CLI loop so
+     * an explicit flag is the tiebreaker if both ever appear). */
+    if (getenv("FOGPOC_VERBOSE")) g_verbose = 1;
+
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
         if (!strcmp(a, "--glb") && i + 1 < argc) glbPath = argv[++i];
+        else if (!strcmp(a, "--verbose") || !strcmp(a, "-v")) {
+            /* W143: the verbose log tier (see g_verbose above).  The env
+             * form FOGPOC_VERBOSE=1 rides the FOGPOC_STEPTRACE pattern so
+             * headless harnesses/tests can opt in without a CLI edit. */
+            g_verbose = 1;
+        }
         else if (!strcmp(a, "--camdat") && i + 1 < argc) camdatPath = argv[++i];
         else if (!strcmp(a, "--no-camdat-env")) camdatEnvOff = 1;
         else if (!strcmp(a, "--input") && i + 1 < argc) inputDir = argv[++i];
@@ -4909,12 +4950,14 @@ int main(int argc, char **argv) {
     if (g_interlace) {
         w = 320; h = 224;
         frame_interlace_reset();
-        printf("[interlace] W80: the authentic 480i presentation — render 320x224 "
-               "(engine-native), each written frame is one VSync drawing pass "
+        printf("[interlace] 480i presentation: render 320x224 engine-native, fields interleave to <base>_480i.png\n");
+        if (g_verbose) {
+        printf("[interlace] W80 detail: each written frame is one VSync drawing pass "
                "onto the HIDDEN field's lines (the dfe=0 displayed-field skip + "
                "every-other-row scanout, swanstation gpu.cpp:933-957 / gpu_sw."
                "cpp:344-360/:592-609); each even-field pass completes the "
-               "448-row interlaced frame (<base>_480i.png)\n");
+               "448-row interlaced frame\n");
+        }
         if (g_presentW > 0 && g_presentH > 0) {
             /* W89: the combined 480i + 4:3 presentation. The fields
              * present at the 240p pixel aspect (a 224-line scanout is a
@@ -4925,17 +4968,17 @@ int main(int argc, char **argv) {
              * window shows (the double-height interlaced display
              * texture, gpu_sw.cpp:337-360 + gpu.cpp:714-715; the W89
              * block, sh1_raster.c, has the full derivation).            */
+            if (g_verbose) {
             printf("[interlace+aspect43] W89: the combined 480i 4:3 presentation — "
                    "fields %dx%d <- 320x224 (x%.4f / y%.4f, pixel aspect 0.9333), "
-                   "weave %dx%d <- 320x448 (x%.4f / y%.4f, pixel aspect "
-                   "(4/3)/(320/448) = %.4f — the 480i pixels are half as tall as "
-                   "the 240p ones); a static field pair md5-matches the plain "
+                   "weave %dx%d <- 320x448 (pixel aspect "
+                   "(4/3)/(320/448) = %.4f); a static field pair md5-matches the plain "
                    "--aspect43 presentation of the same frame\n",
                    g_presentW, g_presentH,
                    (double)g_presentW / 320.0, (double)g_presentH / 224.0,
                    g_presentW, g_presentH,
-                   (double)g_presentW / 320.0, (double)g_presentH / 448.0,
                    (4.0 / 3.0) / (320.0 / 448.0));
+            }
         }
     }
 
@@ -5806,13 +5849,10 @@ int main(int argc, char **argv) {
                  * every tick (playback_step's W80 branch), so the refused
                  * placeholder can NEVER fight the cutscene camera — the
                  * same law as the engine's VC_USER_CAM_F. */
-                printf("note: the auto-discovered camdat is authored for "
-                       "%s, not %s — REFUSED (a camera track authored for "
-                       "another world is never flown); the CUTSCENE camera "
-                       "owns the view (the driver's Dms_CameraTargetsGet -> "
-                       "vcUserCamTarget form, map5_s03_2.c:594-595; "
-                       "VC_USER_CAM_F: vcExecCamera skips the auto renewal, "
-                       "vc_main.c:337-340)\n", mb, gb);
+                printf("note: camdat authored for %s, not %s — REFUSED (a track authored for another world is never flown); the CUTSCENE camera owns the view\n", mb, gb);
+                if (g_verbose)
+                printf("  (the driver's Dms_CameraTargetsGet -> vcUserCamTarget form, map5_s03_2.c:594-595; "
+                       "VC_USER_CAM_F: vcExecCamera skips the auto renewal, vc_main.c:337-340)\n");
             } else if (sx->camFixCount > 0 && fixCamIdx < 0 && !vcamOn &&
                        !ovr.useFixed) {
                 /* (b) the GLB's own SH1X.cameras: boot fixcam 0 — the
@@ -5826,11 +5866,9 @@ int main(int argc, char **argv) {
                 ovr.target.z = fc->watch[2];
                 ovr.fovDeg = fc->fovDeg;
                 fixcamLensFlare = fc->lensFlareIdx; /* W76: the zone's flare */
-                printf("WARNING: the auto-discovered camdat is authored for "
-                       "%s, not %s — REFUSED: the camera track is NOT flown "
-                       "(the booted room's own camera table owns the view: "
-                       "vcInitCamera -> vcInitVCSystem(map_overlay_ptr->"
-                       "cameraPaths), vc_util.c:25)\n", mb, gb);
+                printf("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown (the booted room's own camera table owns the view)\n", mb, gb);
+                if (g_verbose)
+                printf("  (vcInitCamera -> vcInitVCSystem(map_overlay_ptr->cameraPaths), vc_util.c:25)\n");
                 printf("auto-fixcam: booting the room's own camera 0 "
                        "(eye %.3f,%.3f,%.3f watch %.3f,%.3f,%.3f fov %.4f)%s"
                        " — pass --camdat FILE to fly a proper track, or "
@@ -5845,26 +5883,16 @@ int main(int argc, char **argv) {
                 ovr.eye = eye;
                 ovr.target = tgt;
                 ovr.fovDeg = 53.1301f;
-                printf("WARNING: the auto-discovered camdat is authored for "
-                       "%s, not %s — REFUSED: the camera track is NOT flown "
-                       "(the booted room's own camera table owns the view: "
-                       "vcInitCamera -> vcInitVCSystem(map_overlay_ptr->"
-                       "cameraPaths), vc_util.c:25); this GLB has %d room "
-                       "camera(s)\n", mb, gb, sx->camFixCount);
-                printf("fallback view: the room's map center (eye %.3f,"
-                       "%.3f,%.3f watch %.3f,%.3f,%.3f fov 53.1301) — the "
-                       "best-effort static view, NOT the wrong world's "
-                       "track — pass --camdat FILE (one authored for this "
-                       "GLB), --fixcam N or --input DIR to boot a real "
-                       "camera\n",
+                printf("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown (the booted room's own camera table owns the view); this GLB has %d room camera(s)\n", mb, gb, sx->camFixCount);
+                if (g_verbose)
+                printf("  (vcInitCamera -> vcInitVCSystem(map_overlay_ptr->cameraPaths), vc_util.c:25)\n");
+                printf("fallback view: the room's map center (eye %.3f,%.3f,%.3f watch %.3f,%.3f,%.3f fov 53.1301) — pass --camdat FILE, --fixcam N or --input DIR for a real camera\n",
                        eye.x, eye.y, eye.z, tgt.x, tgt.y, tgt.z);
             } else {
                 /* the user's own camera intent stands (--vcam: the game
                  * road-camera runtime; --cam/--fixcam: the fixed override
                  * booted above) — the refusal is the whole story. */
-                printf("WARNING: the auto-discovered camdat is authored for "
-                       "%s, not %s — REFUSED: the camera track is NOT flown; "
-                       "your %s camera owns the view\n", mb, gb,
+                printf("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown; your %s camera owns the view\n", mb, gb,
                        vcamOn ? "--vcam" : "--cam/--fixcam");
             }
         }
@@ -6914,6 +6942,7 @@ int main(int argc, char **argv) {
     A.fire.enabled = sc.sh1x.hasEnvEffects && sc.sh1x.envFlagIsFire &&
                      sc.sh1x.fireOverlay >= 0;
     if (fireForced >= 0) A.fire.enabled = fireForced && sc.sh1x.fireOverlay >= 0;
+    if (A.fire.enabled || g_verbose)
     printf("[fire] %s (SH1X.envEffects.effectTexFlag=%s, overlay=%s, buffer=%d, "
            "boot field_1=%d, seed=%u, sheet=%s)\n",
            A.fire.enabled ? "enabled" : "disabled",
@@ -6922,6 +6951,10 @@ int main(int argc, char **argv) {
            sc.sh1x.fireOverlay == 2 ? "MAP4_S01" : "none",
            A.fire.count, g_fireBootMode, g_fireSeed,
            g_fireTexSrc ? "SH1X.fireTex" : "fire_tim_data.h");
+    else
+    printf("[fire] disabled (effectTexFlag=%s, overlay=%s)\n",
+           sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsFire ? "Fire" : "non-Fire") : "absent",
+           sc.sh1x.fireOverlay < 0 ? "none" : "bound");
     /* ---- W82: the GLASS particle family (src/maps/common/particles/glass.c,
      * the MAP0_S01 cafe window / the MAP7_S01 Nowhere window). Gated on the
      * GLB's SH1X.envEffects.effectTexFlag == "Glass" AND a known overlay
@@ -6948,6 +6981,7 @@ int main(int argc, char **argv) {
                       (sc.sh1x.glassOverlay == 1 ||
                        (sc.sh1x.hasEnvEffects && sc.sh1x.envFlagIsGlass));
     if (glassForced >= 0) A.glass.enabled = glassForced && sc.sh1x.glassOverlay >= 0;
+    if (A.glass.enabled || g_verbose)
     printf("[glass] %s (SH1X.envEffects.effectTexFlag=%s, overlay=%s, buffer=%d, "
            "seed=%u, breaks=%d @tick %d%s, sheet=%s)\n",
            A.glass.enabled ? "enabled" : "disabled",
@@ -6957,6 +6991,10 @@ int main(int argc, char **argv) {
            A.glass.count, g_glassSeed, A.glass.nBreaks, A.glass.breakTick,
            g_glassAtSet ? " (debug --glass-at origin)" : "",
            g_glassTexSrc ? "SH1X.glassTex" : "glass_tim_data.h");
+    else
+    printf("[glass] disabled (effectTexFlag=%s, overlay=%s)\n",
+           sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsGlass ? "Glass" : "non-Glass") : "absent",
+           sc.sh1x.glassOverlay == 0 ? "MAP0_S01" : sc.sh1x.glassOverlay == 1 ? "MAP7_S01" : "none");
     /* ---- W83: the ACID particle family (acid.c — the MAP4_S03 Twinfeeler
      * / MAP4_S05 Floatstinger blood globs). Gated on the overlay binding
      * (SH1X.env.overlay -> the verbatim acid config); --acid forces it on
@@ -6982,12 +7020,16 @@ int main(int argc, char **argv) {
         float tx = g_acidToSet ? g_acidTo[0] : fx;
         float ty = g_acidToSet ? g_acidTo[1] : fy - 1.0f;
         float tz = g_acidToSet ? g_acidTo[2] : fz - 3.0f;
+        if (A.acid.enabled || g_verbose)
         printf("[acid] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, throw t=%.3g s, "
                "every=%.3g s, at=(%.2f,%.2f,%.2f), to=(%.2f,%.2f,%.2f))\n",
                A.acid.enabled ? "enabled" : "disabled",
                sc.sh1x.acidOverlay == 0 ? "MAP4_S03" : sc.sh1x.acidOverlay == 1 ? "MAP4_S05" : "none",
                A.acid.count, g_acidTexSrc ? "SH1X.acidTex" : "acid_tim_data.h",
                g_acidSeed, g_acidThrowT, g_acidEveryT, fx, fy, fz, tx, ty, tz);
+        else
+        printf("[acid] disabled (overlay=%s)\n",
+               sc.sh1x.acidOverlay == 0 ? "MAP4_S03" : sc.sh1x.acidOverlay == 1 ? "MAP4_S05" : "none");
     }
     /* ---- W83: the SMOKE particle family (smoke.c — the MAP1_S01 hand
      * statue / the MAP6_S04 parasite cutscene). --smoke/--no-smoke force.
@@ -6999,6 +7041,7 @@ int main(int argc, char **argv) {
     smoke_init(&A.smoke, sc.sh1x.smokeOverlay);
     A.smoke.enabled = sc.sh1x.smokeOverlay >= 0;
     if (smokeForced >= 0) A.smoke.enabled = smokeForced && sc.sh1x.smokeOverlay >= 0;
+    if (A.smoke.enabled || g_verbose)
     printf("[smoke] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, at=(%.2f,%.2f,%.2f)%s)\n",
            A.smoke.enabled ? "enabled" : "disabled",
            sc.sh1x.smokeOverlay == 0 ? "MAP1_S01" : sc.sh1x.smokeOverlay == 1 ? "MAP6_S04" : "none",
@@ -7008,6 +7051,9 @@ int main(int argc, char **argv) {
            g_smokeAtSet ? smokeAt[1] : (float)(-(double)A.smoke.cfg.field_8 / 4096.0),
            g_smokeAtSet ? smokeAt[2] : (float)(-(double)A.smoke.cfg.field_18 / 4096.0),
            g_smokeAtSet ? " (debug --smoke-at origin)" : " (the verbatim emitter origin)");
+    else
+    printf("[smoke] disabled (overlay=%s)\n",
+           sc.sh1x.smokeOverlay == 0 ? "MAP1_S01" : sc.sh1x.smokeOverlay == 1 ? "MAP6_S04" : "none");
     /* ---- W102 A1-F2: the DROOL particle family (drool.c — MAP1_S05 the
      * Balkan classroom + MAP1_S06 the boiler basement, the Split Head's
      * drool; the W84 module's render wiring). Gated on the overlay binding
@@ -7028,6 +7074,7 @@ int main(int argc, char **argv) {
     drool_init(&A.drool, sc.sh1x.droolOverlay);
     A.drool.enabled = sc.sh1x.droolOverlay >= 0;
     if (droolForced >= 0) A.drool.enabled = droolForced && sc.sh1x.droolOverlay >= 0;
+    if (A.drool.enabled || g_verbose)
     printf("[drool] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, at=(%.2f,%.2f,%.2f), "
            "strand=[%.3g,%.3g) s width=%d, speed=%d heading=%d)\n",
            A.drool.enabled ? "enabled" : "disabled",
@@ -7039,6 +7086,9 @@ int main(int argc, char **argv) {
            g_droolAtSet ? droolAt[2] : 0.0f,
            g_droolStrandT, g_droolStrandCloseT, g_droolStrandWidth,
            g_droolSpeed, g_droolHeading);
+    else
+    printf("[drool] disabled (overlay=%s)\n",
+           sc.sh1x.droolOverlay == 0 ? "MAP1_S05" : sc.sh1x.droolOverlay == 1 ? "MAP1_S06" : "none");
     /* the env light anchors to the virtual camera (HERO, per the task
      * spec); establish the initial env state (the engine runs
      * Gfx_EffectsUpdate on the first frame; dt = 0 keeps the flashlight
@@ -7059,25 +7109,28 @@ int main(int argc, char **argv) {
          * camera.                                                          */
         A.env.ticksDone = 0;
     }
-    printf("engine env: pair {%d,%d}%s%s lensFlare=%d%s\n"
-           "  fogColor=(%d,%d,%d) fogDistance=%.1fm tintEff=(%d,%d,%d) wLI=%.2f\n"
-           "  depthShift=%d nearQ8=%d farQ8=%d intensity=%d/4096%s\n"
-           "  flashlight=%s (fade %d/4096)%s  lighting enum=%d  brightness=%d\n"
-           "  light anchor: HERO == the virtual camera (offsets verbatim)\n"
-           "  v8 env modes: --envpair A,B (any of 21 presets) --worldstage N\n"
-           "               --lensflare N (enum-2) --lightning  --listmodes\n"
-           "  N cycles: day {1,1} -> night {%d,%d} -> nightmare {%d,%d} -> day\n"
-           "user light (T7 v35): %s%s rot (%.1f, %.1f) deg%s\n",
+    /* W143 (the owner's log prune): the boot env/weather banners are ONE
+     * concise line each by default; the full decomp-cited engineering
+     * dumps ride --verbose/-v (FOGPOC_VERBOSE).  The key facts that drive
+     * a render (pair, fog distance, flashlight, lens flare, weather,
+     * seed) stay in the default line — the prose does not. */
+    printf("engine env: pair {%d,%d}%s%s lensFlare=%d fog=%.1fm flash=%s(%d/4096) brightness=%d — --listmodes for the full table\n",
            SH_PRESET_DECOMP_IDX(bootPair0), SH_PRESET_DECOMP_IDX(bootPair1),
            A.env.night ? " (night boot)" : "",
-           A.env.isFlashlightUnavailable ? " [flashlight unavailable — engine auto-off]"
-                                         : "",
+           A.env.isFlashlightUnavailable ? " [flashlight unavailable — engine auto-off]" : "",
            A.env.lensFlareType,
-           /* W94-E: 0 here can be the zone-follow boot value (the tier
-            * resolves per tick once the playback starts) — say so    */
-           lensFlareFollowZone ? " (zone-follow: the per-tick read owns it)" : "",
-           A.env.fog.fogColor[0], A.env.fog.fogColor[1], A.env.fog.fogColor[2],
            A.env.cur.effectsInfo.fogDistance / 4096.0,
+           A.env.isFlashlightOn ? "ON" : "OFF",
+           A.env.flashlightIntensity,
+           A.env.screenBrightness);
+    if (g_verbose)
+    printf("engine env detail: fogColor=(%d,%d,%d) tintEff=(%d,%d,%d) wLI=%.2f\n"
+           "  depthShift=%d nearQ8=%d farQ8=%d intensity=%d/4096%s\n"
+           "  flashlight=%s (fade %d/4096)%s  lighting enum=%d\n"
+           "  light anchor: HERO == the virtual camera (offsets verbatim)\n"
+           "  N cycles: day {1,1} -> night {%d,%d} -> nightmare {%d,%d} -> day\n"
+           "  user light (T7): %s%s rot (%.1f, %.1f) deg%s\n",
+           A.env.fog.fogColor[0], A.env.fog.fogColor[1], A.env.fog.fogColor[2],
            A.env.fog.tintEff[0], A.env.fog.tintEff[1], A.env.fog.tintEff[2],
            A.env.field_20 / 4096.0,
            A.env.fog.depthShift, A.env.fog.nearQ8, A.env.fog.farQ8,
@@ -7086,13 +7139,10 @@ int main(int argc, char **argv) {
                ? "  [DISABLED via --nofog (debug — engine fog is preset-field_E-driven)]"
                : "",
            A.env.isFlashlightOn ? "ON" : "OFF", A.env.flashlightIntensity,
-           /* v13 fix: the auto-off note only applies when the boot pair is
-            * ACTUALLY identical (engine isFlashlightUnavailable) — a mixed
-            * pair like {7,4} from the camdat v2 env keeps the flashlight.  */
            (A.env.night || !A.env.isFlashlightOn || !A.env.isFlashlightUnavailable)
                ? "" : "  [auto-off at first tick: identical pair -> engine "
                  "isFlashlightUnavailable (bodyprog_effects_8005E0DC.c:650)]",
-           A.env.field_0, A.env.screenBrightness,
+           A.env.field_0,
            SH_PRESET_DECOMP_IDX(A.env.nightP0), SH_PRESET_DECOMP_IDX(A.env.nightP1),
            SH_PRESET_DECOMP_IDX(A.env.nightM0), SH_PRESET_DECOMP_IDX(A.env.nightM1),
            /* T7 (v35): the user-programmable light boot state */
@@ -7102,24 +7152,29 @@ int main(int argc, char **argv) {
                ? "" : " (offsets/pos relative to the camera frame)",
            g_userLightRot[0], g_userLightRot[1],
            g_userLightHasRot ? "" : " (the verbatim -15deg default)");
+    if (g_verbose) {
     printf("v13 mode selection: ALL 21 presets + %d authentic pairs interactive —\n"
            "  Tab on-screen browser (Up/Down + Enter, 0-9 jump) · [ ] cycle presets\n"
            "  · , . cycle authentic pairs · H HUD toggle · --preset N boot · --menu\n"
            "  · --no-hud  (every change = the verbatim Gfx_MapEnvSet path)\n",
            SH_PAIR_COUNT);
-    printf("engine weather: maps/particle.c (map0_s00 THR outdoor street)\n"
+    }
+    printf("engine weather: %s seed=%u ground=%.3fm — W cycles snow(2)->rain(6)->none(0); --weather N boots the map-load recipe\n",
+           A.snow.enabled ? "snow+rain stack armed (snow 300 flakes heavy, additive BG_ETC sprites)" : "off (--nosnow)",
+           snowSeed, A.snow.datumM);
+    if (g_verbose) {
+    printf("weather detail: maps/particle.c (map0_s00 THR outdoor street)\n"
            "  snow: 300 flakes, SnowType_Heavy, density 3/tick, box +-5m L1 @ cam+3m fwd,\n"
            "  spawn y=-6m, 30Hz ticks, additive tpage-44 flakes from the EMBEDDED\n"
-           "  BG_ETC CLUTs (768,96..103) + sprite (u0..7, v112..116), seed=%u%s\n"
+           "  BG_ETC CLUTs (768,96..103) + sprite (u0..7, v112..116)\n"
            "  v8 RAIN (Particle_RainDraw): streak/splash/drip prims from the\n"
            "  EMBEDDED BG_ETC rain sprite (u10..13, v112..128) + splash (u16..31)\n"
-           "  + CLUTs (768,104..111); W cycles snow(2)->rain(6)->none(0) via\n"
-           "  sharedFunc_800D0B18 + the 512-tick sine cross-fade; --weather N boots\n"
-           "  the map-load recipe instantly\n"
+           "  + CLUTs (768,104..111); sharedFunc_800D0B18 + the 512-tick sine\n"
+           "  cross-fade;\n"
            "  ground: Collision_SurfaceGet-equivalent probe (render mesh,\n"
            "  datum=%.3fm, 0.25m grid) -> flakes rest ON the surface (+2cm)\n",
-           snowSeed, A.snow.enabled ? "" : "  [DISABLED via --nosnow]",
            A.snow.datumM);
+    }
 
     A.R.sc = &sc; A.R.fog = &A.env.fog; A.R.env = &A.env; A.R.opts = opts;
     A.R.quantize = opts.ps1; A.R.dither = dither; A.R.fogEnabled = fogEnabled;

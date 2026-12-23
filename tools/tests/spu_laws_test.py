@@ -277,6 +277,8 @@ def make_room_glb(vab_bytes, xa_id, reverb_depth):
 def boot(cwd, glb_name, env_extra, dump, secs=0.5):
     env = dict(os.environ)
     env.update(env_extra)
+    # W143: the reverb boot-dump asserts want the VERBOSE tier
+    env["FOGPOC_VERBOSE"] = "1"
     p = subprocess.run(
         [BIN, "--glb", glb_name,
          "--camdat", os.path.join(REPO, "input", "camdat.json"),

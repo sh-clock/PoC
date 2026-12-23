@@ -317,6 +317,8 @@ def make_room_glb(vab_bytes, xa_id):
 def boot(cwd, glb_name, env_extra, dump, secs=1.0):
     env = dict(os.environ)
     env.update(env_extra)
+    # W143: the per-row registration asserts want the VERBOSE tier
+    env["FOGPOC_VERBOSE"] = "1"
     p = subprocess.run(
         [BIN, "--glb", glb_name,
          "--camdat", os.path.join(REPO, "input", "camdat.json"),

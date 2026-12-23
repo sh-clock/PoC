@@ -323,10 +323,13 @@ print("== 4. THE LISA DEATH CUTSCENE end-to-end (NURSE2 on ER04FD) ==")
 
 
 def boot(out_wav):
+    env = dict(os.environ)
+    # W143: the per-row registration asserts want the VERBOSE tier
+    env["FOGPOC_VERBOSE"] = "1"
     p = subprocess.run(
         [BIN, "--glb", ROOM, "--cutscene", "NURSE2",
          "--audio-dump", out_wav, "--audio-seconds", str(DUMP_SEC)],
-        cwd=REPO, capture_output=True, text=True, timeout=900)
+        cwd=REPO, capture_output=True, text=True, env=env, timeout=900)
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
@@ -568,11 +571,14 @@ MATRIX = [
 
 
 def boot_cs(room, cut, secs, wav):
+    env = dict(os.environ)
+    # W143: the per-row registration asserts want the VERBOSE tier
+    env["FOGPOC_VERBOSE"] = "1"
     p = subprocess.run(
         [BIN, "--glb", os.path.join(REPO, "glbs_all", room + ".glb"),
          "--cutscene", cut, "--audio-dump", wav,
          "--audio-seconds", str(secs)],
-        cwd=REPO, capture_output=True, text=True, timeout=900)
+        cwd=REPO, capture_output=True, text=True, env=env, timeout=900)
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
