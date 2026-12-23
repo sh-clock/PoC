@@ -15716,9 +15716,20 @@ function sh1xWaterfallTick(S, cam, sessionT) {
         }
         a.wfAlong[q] += temp_s4;                /* water.c:180 */
       } else {
-        /* water.c:328-340 — the vertical fall (map1_s03's drain cutscene;
-         * 1337 = the engine's g_GravitySpeed raw) */
-        a.wfVyAcc[q] += sh1xMulSh(1337, a.wfVy[q], 7);
+        /* water.c:328-340 — the vertical fall (map1_s03's drain cutscene).
+         * W117: the engine's g_GravitySpeed is the LIVE per-frame
+         * Q12_MULT(vCount, 10419) (game_main.c:294; vCount clamped at
+         * H_BLANKS_PER_FRAME_MIN 1052, game_main.c:287) — 1337 at vCount
+         * 526 (the 30 Hz tick), 2675 at the V_BLANKS_MAX stall frame —
+         * the SAME law the glass/drool twins carry, and the C twin
+         * (sh1_tvnoise.c:474): wfGrav = (dtRaw > 204) ? 2675 : 1337
+         * (the stall frame's dtRaw 273 vs the normal 136; g_DeltaTime =
+         * Q12_MULT(vCount, 1063)). The old hard-coded 1337 accelerated
+         * the stall frame's droplets at half the engine's rate — latent
+         * here (the only caller fires dt = 1/30, dtRaw 136), restored to
+         * the verbatim law. */
+        const wfGrav = (dtRaw > 204) ? 2675 : 1337;
+        a.wfVyAcc[q] += sh1xMulSh(wfGrav, a.wfVy[q], 7);
         if (a.wfVyAcc[q] > 24576) a.wfVyAcc[q] = 24576;   /* MIN(Q12(6)) */
         const temp_s4 = sh1xMulSh(dtRaw, a.wfVyAcc[q], 12);
         if (a.wfAlong[q] + temp_s4 >=
