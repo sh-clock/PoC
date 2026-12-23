@@ -19,13 +19,16 @@
  *     6.15 s), both playable — payload.wav44 preferred (rate 44100,
  *     the zigzag output-stage form), frames 406896/270480 (the native
  *     348768/231840 x 7/6), the gSDXATable rows 566/568 on XA/35_26008;
- *   - the VOLUME LAW (the engine's own sfx-index switch,
- *     sd_call.c:867-898 via sh1_audio.c:1228-1241): both BLISA lines
- *     land the DEFAULT branch — gain 84/128 = 0.65625;
+ *   - the VOLUME LAW (the engine's own sfx-index switch, sd_call.c:867-898
+ *     via the C twin sh1_audio.c:3604-3626 — the switch PLUS the W117
+ *     SECOND Q7 mult, Sd_XaVolumeSet(vol,vol) -> SdSetSerialVol(
+ *     Q7_MULT(vol, globalVolumeXa=127))): both BLISA lines land the
+ *     DEFAULT branch — serial gain (84*127)>>7 = 83, 83/128 = 0.6484375;
  *   - HERO: 13 rows — 12 payloads + the sfxId 4658 song-class XA row
  *     riding DATA-ONLY (the ripper's payloadNote contract), and the
  *     sfxId 4149 line (Sfx_XaAudio53 — xaIdx 53) at the Sd_SeVolumeGet
- *     branch gain 83/128 = 0.6484375;
+ *     branch: first mult 83, W117 serial (83*127)>>7 = 82 -> 82/128 =
+ *     0.640625;
  *   - the PANEL: the "Voicelines" sidebar rows + the model-note status
  *     line ("voices: 2 lines" / "voices: 13 lines (12 with payloads)");
  *   - PLAYBACK: a click on the row's button starts the line (the live
@@ -138,8 +141,8 @@ check('BLISA: the register picks payload.wav44 (44100 Hz — the CD-ROM output-s
 check('BLISA: the wav44 frames are the native 348768/231840 x 7/6 (406896/270480)',
   vs.rows[0].frames === 406896 && vs.rows[1].frames === 270480,
   `frames ${vs.rows.map(r => r.frames)}`);
-check('BLISA: the VOLUME LAW — both lines the DEFAULT branch, gain 84/128 = 0.65625',
-  vs.rows.every(r => r.gain === 0.65625),
+check('BLISA: the VOLUME LAW — both lines the DEFAULT branch, W117 serial gain 83/128 = 0.6484375',
+  vs.rows.every(r => r.gain === 0.6484375),
   `gains ${vs.rows.map(r => r.gain)}`);
 
 /* the panel + the status line */
@@ -158,9 +161,9 @@ console.log('BLISA panel:', JSON.stringify({ visible: ui1.visible, nRows: ui1.nR
 check('BLISA: the Voicelines panel shows 2 rows (the embed-law recognition in the UI)',
   ui1.visible && ui1.nRows === 2 && /BloodyLisa/.test(ui1.hint),
   `visible ${ui1.visible} rows ${ui1.nRows}`);
-check('BLISA: the row carries the law surface (sfxId 4662 · 9.23 s · 44100 Hz · gain 84/128)',
+check('BLISA: the row carries the law surface (sfxId 4662 · 9.23 s · 44100 Hz · gain 83/128)',
   /sfxId 4662/.test(ui1.sub) && /9\.23 s/.test(ui1.sub) && /44100 Hz/.test(ui1.sub) &&
-  /gain 84\/128/.test(ui1.sub),
+  /gain 83\/128/.test(ui1.sub),
   JSON.stringify(ui1.sub));
 check('BLISA: the model-note line carries the voices status ("voices: 2 lines")',
   /voices: 2 lines/.test(ui1.note), JSON.stringify(ui1.note));
@@ -252,8 +255,8 @@ check('HERO: the sfxId 4658 row rides DATA-ONLY with the ripper\'s song-class pa
   /song-class XA/.test(dataOnlyRows[0].note || ''),
   JSON.stringify(dataOnlyRows.map(r => r.sfxId)));
 const g4149 = vs.rows.find(r => r.sfxId === 4149);
-check('HERO: the Sfx_XaAudio53 line (xaIdx 53) takes the Sd_SeVolumeGet branch — gain 83/128 = 0.6484375',
-  g4149 && Math.abs(g4149.gain - 0.6484375) < 1e-9,
+check('HERO: the Sfx_XaAudio53 line (xaIdx 53) takes the Sd_SeVolumeGet branch — W117 serial gain 82/128 = 0.640625',
+  g4149 && Math.abs(g4149.gain - 0.640625) < 1e-9,
   `gain ${g4149 && g4149.gain}`);
 const noteH = await p1.evaluate(() => document.getElementById('model-note').textContent);
 check('HERO: the status line carries the payload census ("voices: 13 lines (12 with payloads)")',
