@@ -3612,6 +3612,7 @@ int sh1_dms_driver_anim_status(const Sh1DmsPlayer *p, int row) {
  * player instance; sh1_main.c:3956 precedes the anmCharaCount loop).
  * W102: the TABLE file's own map-ANM name/base (the files whose resolved
  * statuses are >= the map range 76; NULL = base-only statuses). */
+static const char *sem_player_map_anm(const Sh1DmsPlayer *p);
 const char *sh1_dms_driver_map_anm(const Sh1DmsPlayer *p, int *baseKf) {
     if (!p->driver) {
         /* W114-R2: the GLB driver's own map-ANM name/base FIRST. */
@@ -3619,14 +3620,15 @@ const char *sh1_dms_driver_map_anm(const Sh1DmsPlayer *p, int *baseKf) {
             if (baseKf) *baseKf = p->glbMapAnmBaseKf;
             return p->glbMapAnmName;
         }
-        if (p->tabIdx >= 0) {
+        if (p->tabIdx >= 0 && k_dmsTabFiles[p->tabIdx].mapAnmName) {
             const Sh1DmsTabFile *tf = &k_dmsTabFiles[p->tabIdx];
-            if (!tf->mapAnmName) { if (baseKf) *baseKf = 0; return NULL; }
             if (baseKf) *baseKf = tf->mapAnmBaseKf;
             return tf->mapAnmName;
         }
-        if (baseKf) *baseKf = 0;
-        return NULL;
+        /* W137: a cutscene without a timer row needs it for its states alone */
+        const char *anm = sem_player_map_anm(p);
+        if (baseKf) *baseKf = anm ? 676 : 0;
+        return anm;
     }
     if (!p->driver->mapAnmName) { if (baseKf) *baseKf = 0; return NULL; }
     if (baseKf) *baseKf = p->driver->mapAnmBaseKf;
@@ -3983,6 +3985,15 @@ static const char *sem_slot_chara(const Sh1DmsPlayer *p, int slot) {
 static int sem_is_drv(const Sh1DmsPlayer *p, const char *name, int fnGroup) {
     const Sh1SemCDriver *cd = sem_cdrv(p);
     return cd && fnGroup == p->semFnIdx && !strcmp(name, cd->name);
+}
+
+/* the map ANM his states play, HB_M<map>.ANM (NULL = none of them needs it) */
+static const char *sem_player_map_anm(const Sh1DmsPlayer *p) {
+    for (int i = 0; k_playerStateMap[i].name; i++)
+        if (k_playerStateMap[i].status >= 76 &&
+            sem_is_drv(p, k_playerStateMap[i].name, k_playerStateMap[i].fnGroup))
+            return k_playerStateMap[i].mapAnm;
+    return NULL;
 }
 
 static void sem_player_write(Sh1DmsPlayer *p, int step, int status, int pose) {
