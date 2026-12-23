@@ -123,8 +123,9 @@ fs.writeFileSync(path.join(OUT, 'quat_extracted.js'), libSrc);
 const lib = new Function(libSrc + '\nreturn { evalTrack, cycleDuration, sanitizeTrack, engineLookAtQuat };')();
 const { evalTrack, cycleDuration, sanitizeTrack, engineLookAtQuat } = lib;
 
-/* the OLD form (three.js Matrix4.lookAt -> quat — quat_from_lookat,
- * sh1_math.c:116-133) in pure JS, for the before/after evidence: the
+/* the OLD form (three.js Matrix4.lookAt -> quat — the removed-in-V51
+ * quat_from_lookat; the surviving Shepperd law is quat_from_basis,
+ * sh1_math.c:141-173) in pure JS, for the before/after evidence: the
  * authentic quantization delta old-vs-new on the SAME inputs. */
 function oldLookAtQuat(pos, lookAt) {
   const up = [0, 1, 0];

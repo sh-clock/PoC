@@ -9285,7 +9285,7 @@ function engineLookAtQuat(pos, lookAt) {
   const ay = [-m9[1] / 4096,  m9[4] / 4096,  m9[7] / 4096];
   const az = [-m9[2] / 4096,  m9[5] / 4096,  m9[8] / 4096];
   /* rotation matrix with columns ax|ay|az -> quaternion (the Shepperd
-   * extraction of quat_from_basis, sh1_math.c:114-146 — same branches) */
+   * extraction of quat_from_basis, sh1_math.c:141-173 — same branches) */
   const m00 = ax[0], m10 = ax[1], m20 = ax[2];
   const m01 = ay[0], m11 = ay[1], m21 = ay[2];
   const m02 = az[0], m12 = az[1], m22 = az[2];
@@ -9304,7 +9304,7 @@ function engineLookAtQuat(pos, lookAt) {
     const s = Math.sqrt(1 + m22 - m00 - m11) * 2;
     q = [(m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s];
   }
-  /* quat_norm (sh1_math.c:51-55) — the LUT basis is only approximately
+  /* quat_norm (sh1_math.c:67-82) — the LUT basis is only approximately
    * orthonormal (the engine's own camera-matrix error); the norm carries
    * exactly that rotation. */
   const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
