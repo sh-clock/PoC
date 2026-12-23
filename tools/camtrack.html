@@ -15807,18 +15807,24 @@ function sh1xLightQueryPos(tbl, env, posX, posY, posZ) {
  * whole-prim rule is the documented D3-F2 class (a room prim's pixels
  * span depth buckets; the engine orders the whole quad at ITS bucket).
  * W126-D: the old banner called this "the V44 (A-2) far-edge form ...
- * VERBATIM" citing the retired C-side gate (fog_poc.c:12589-12592) —
+ * VERBATIM" citing the retired pre-split C-side gate (fog_poc.c:12589-12592) —
  * misstating the C twin's current law. */
 function shWaterOtGate(depthM, biasQ8) {
   const zq8 = Math.trunc(depthM * 256);   /* the C's (int) truncation */
   return ((((zq8 + biasQ8) >> 3) + 1) * 8) / 256;
 }
 
-/* fog_poc.c:11319 sh_wspr_project — one school-water world point through
+/* sh1_water.c:680 sh_wspr_project — one school-water world point through
  * the viewer's OWN camera eval (ctx.mvpE/ctx.viewE — 16-element column-major
  * mat4 `elements`, the SAME projection the room geometry renders through,
  * so the water composites over the floor) -> NDC -> the RT framebuffer.
- * out = [sx, sy, zm] (a 3-slot scratch); false = behind the near plane. */
+ * out = [sx, sy, zm] (a 3-slot scratch); false = behind the near plane
+ * — the C's --modern float twin's OWN guards (sh1_water.c:694-696: the
+ * NDC divide cannot survive a cw <= 0 / -vz <= 0.05 corner); the C's
+ * FAITHFUL GTE path never culls (sh1_water.c:683-689: return 1
+ * unconditionally — a behind/at-camera corner is SZ3 = 0 + the PushSXY
+ * [-1024,1023] saturation, gte.cpp:353-380), so the reject below is the
+ * documented float-path deviation (see the strip-quad note below). */
 function sh1xWsprProject(ctx, wx, wy, wz, out) {
   const m = ctx.mvpE, v = ctx.viewE;
   const cx = m[0] * wx + m[4] * wy + m[8] * wz + m[12];
@@ -16043,17 +16049,25 @@ function sh1xSchoolWaterDraw(S, a, ctx) {
         if (!vis) continue;
         /* audit v39-A3: water.c:657-700 addPrims EVERY strip quad
          * unconditionally (the GPU clips) — the invented avgZ/corner
-         * culls are removed; the blit clips to the framebuffer itself. */
+         * culls are removed; the blit clips to the framebuffer itself.
+         * ONE reject remains, deliberately: the near-plane corner drop
+         * above (sh1xWsprProject's cw/-vz guards) is the documented
+         * float-path deviation — the C's --modern sh_wspr_project keeps
+         * the SAME guards (sh1_water.c:694-696, the NDC divide cannot
+         * survive a behind/near corner), while its FAITHFUL GTE path
+         * returns 1 unconditionally (sh1_water.c:683-689) and the engine
+         * draws the quad STRETCHED (SZ3 = 0 + the PushSXY [-1024,1023]
+         * saturation, gte.cpp:353-380) where this path drops it. */
         const avgZ = (_wfZQ[0] + _wfZQ[1] + _wfZQ[2] + _wfZQ[3]) * 0.25;
         _wfCr[0] = _wfRowsB[k][0]; _wfCr[1] = _wfRowsB[k][1];
         _wfCr[2] = _wfRowsB[k + 1][0]; _wfCr[3] = _wfRowsB[k + 1][1];
         /* clut ROW 1 (the 0x4E word); strip tile u 64..95; the sliding
          * leading window v [127-t, 127] (k=0) / body v 64..127; the
          * sink's depth gate = the per-pixel form of the C's W89 bucket
-         * law (sh1_water.c:950-962: the strip rides the OT at
+         * law (sh1_water.c:1000-1010: the strip rides the OT at
          * ((avg4zQ8+0x100)>>3), water.c:698 — the whole-prim rule this
          * gate translates per-pixel; see shWaterOtGate's banner). The
-         * old banner cited the retired V44 form (fog_poc.c:13155).
+         * old banner cited the retired pre-split V44 form (fog_poc.c:13155).
          * W126-D. */
         ctx.emitGT4(_wfWX, _wfWY, _wfWZ, 1, 64, vNear, 95, vNear + vSpan,
                    _wfCr, shWaterOtGate(avgZ, 0x100));
