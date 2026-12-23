@@ -10279,10 +10279,10 @@ function sh1xCutsceneSchedFromExtras(aud) {
  *    (b64 RAW XA-ADPCM sound-group bytes — the vagBytes twin), xaBytesSize,
  *    sectors, decodeLaw, wav44Law, xaBytesLaw }, rms, peak,
  *    payloadNote (a data-only row: no staged rip / the song-class XA) };
- *  - the REGISTER (the C's sh1_audio_xa_register twin, :1035-1064):
- *    payload.wav44 preferred, payload.wav the fallback (:1114-1115);
+ *  - the REGISTER (the C's sh1_audio_xa_register twin, :3168-3197):
+ *    payload.wav44 preferred, payload.wav the fallback (:3465-3466);
  *    sfxId > 0; the RIFF must pass xa_wav_parse (PCM16 stereo OR mono,
- *    :988-1030); the registry caps at SH1_AUDIO_MAX_XA = 64 (:963);
+ *    :2937-2988); the registry caps at SH1_AUDIO_MAX_XA = 640 (:2910);
  *  - the VOLUME = the FULL sfx-index switch of Sd_XaAudioPlayTaskAdd's
  *    XaLoadState_Initialize (the C's own comment at :1213-1241):
  *    xaIdx = sfxId & 0xFFF — 723/725 -> 50, 724 -> 40, the 53/56/596/
@@ -10332,10 +10332,13 @@ function sh1xCharaVoicesFromExtras(chara) {
   if (!Array.isArray(chara.voices)) return null;
   const name = typeof chara.name === 'string' ? chara.name : '';
   const rows = [];
-  /* the C's registry census (SH1_AUDIO_MAX_XA = 64, sh1_audio.c:963 — the
-   * corpus's own set is 38; the cap counts the REGISTERED payloads, the
-   * idempotence-by-sfxId part is session-scoped in the C and moot for the
-   * per-GLB list here) */
+  /* the C's registry census (SH1_AUDIO_MAX_XA = 640, sh1_audio.c:2910 — the
+   * W124-B4 full-corpus cap: the 595-line demand set + the 9 curated extras
+   * register in one session (the W114 cap of 64 predated the dialog corpus;
+   * the b4 corpus is the owner's "most voicelines are missing" closure —
+   * every demanded line registered); the cap counts the REGISTERED payloads,
+   * the idempotence-by-sfxId part is session-scoped in the C and moot for
+   * the per-GLB list here) */
   let registered = 0;
   for (let i = 0; i < chara.voices.length; i++) {
     const v = chara.voices[i];
@@ -10408,14 +10411,14 @@ function sh1xCharaVoicesFromExtras(chara) {
          * once at the parse) — sh1xXaDecodePayload + the 44100 zigzag
          * output stage — and the row REGISTERS exactly like a wav-bearing
          * row: the decoded form's metadata (rate 44100, the resampled
-         * frames), the SH1_AUDIO_MAX_XA = 64 cap, the volume law, and
+         * frames), the SH1_AUDIO_MAX_XA = 640 cap, the volume law, and
          * dataOnly FALSE. r.bytes stays null (no WAV to hold) so the lazy
          * sh1xVoicesBuffer re-runs its own raw branch identically at
          * first play — the two paths decode the SAME bytes with the SAME
          * constants, so the parse-time metadata the panel/ledger show
          * matches the buffer the play builds.                            */
         const rawB64 = (typeof p.xaBytes === 'string') ? p.xaBytes : '';
-        if (rawB64 && registered < 64) {
+        if (rawB64 && registered < 640) {
           const xb = sh1xAudioB64Bytes(rawB64);
           /* sh1xAudioB64Bytes returns an ARRAYBUFFER (the atob twin) — the
            * sector census reads byteLength (the twin's own buffer form; the
@@ -10441,15 +10444,15 @@ function sh1xCharaVoicesFromExtras(chara) {
         } else if (!rawB64) {
           r.drop = 'payload carries no wav44/wav bytes';    /* (!b64 || !b64[0]) */
         } else {
-          r.drop = 'XA registry full (64) — line dropped'; /* SH1_AUDIO_MAX_XA */
+          r.drop = 'XA registry full (640) — line dropped'; /* SH1_AUDIO_MAX_XA */
         }
       } else {
         const bytes = sh1xAudioB64Bytes(b64);
         const w = bytes ? sh1xXaWavParse(bytes) : null;   /* xa_wav_parse */
         if (!w) {
           r.drop = 'WAV payload unparseable';             /* the C's register failure */
-        } else if (registered >= 64) {
-          r.drop = 'XA registry full (64) — line dropped'; /* SH1_AUDIO_MAX_XA */
+        } else if (registered >= 640) {
+          r.drop = 'XA registry full (640) — line dropped'; /* SH1_AUDIO_MAX_XA */
         } else {
           registered++;
           r.rate = w.rate; r.frames = w.frames; r.channels = w.channels;
