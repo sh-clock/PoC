@@ -10420,7 +10420,13 @@ function sh1xCharaVoicesFromExtras(chara) {
           /* sh1xAudioB64Bytes returns an ARRAYBUFFER (the atob twin) — the
            * sector census reads byteLength (the twin's own buffer form; the
            * decode + the audit both accept the raw ArrayBuffer) */
-          if (xb && xb.byteLength >= 2304) {          /* at least one sound-group sector */
+          if (xb && xb.byteLength >= 2304 && (xb.byteLength % 2304) === 0) {
+            /* at least one WHOLE sound-group sector, SECTOR-ALIGNED: the
+             * C rejects non-sector-aligned payloads at the decode
+             * (xa_raw_decode: n == 0 || (n % XA_SECTOR_PAYLOAD) != 0 ->
+             * NULL, sh1_audio.c:3050; the register's diagnostic "raw
+             * payload undecodable (not sector-aligned)", :3151) — a
+             * partial tail sector is never silently floor-dropped      */
             const stereo = (r.metaChannels || r.channels || 2) === 2;
             const nativeRate = r.metaRate || r.rate || 37800;
             const dec = sh1xXaDecodePayload(xb, stereo, false);
@@ -10435,6 +10441,8 @@ function sh1xCharaVoicesFromExtras(chara) {
             r.drop = '';
             r.rawDecoded = true;                  /* the panel note: the raw-decode register */
             registered++;
+          } else if (xb) {
+            r.drop = 'raw payload undecodable (not sector-aligned)'; /* xa_raw_decode, sh1_audio.c:3050/:3151 */
           } else {
             r.drop = 'payload carries no wav44/wav bytes';  /* a malformed b64 — the C's register failure */
           }
@@ -10612,7 +10620,10 @@ function sh1xXaDecodeChunk(u8, chunkOff, out, smpBase, isStereo, is8bit, last) {
  * cdrom.cpp:2246-2258). Returns the interleaved PCM16 + the frame count.  */
 function sh1xXaDecodePayload(xaBytes, isStereo, is8bit) {
   const u8 = xaBytes instanceof Uint8Array ? xaBytes : new Uint8Array(xaBytes);
-  const nsec = Math.floor(u8.length / 2304);       /* 18*128 per sector     */
+  const nsec = Math.floor(u8.length / 2304);       /* 18*128 per sector — the
+   * register's %2304 alignment gate (the C's own n % XA_SECTOR_PAYLOAD
+   * law, sh1_audio.c:3050) makes the floor EXACT on every registered
+   * payload; the audit-only r.xaBytes refs ride beside it            */
   const samplesPerSector = is8bit ? 2016 : 4032;  /* cd_xa.h:8-9           */
   const samplesPerChunk = 28 * (is8bit ? 4 : 8);  /* cd_xa.cpp:73          */
   const out = new Int16Array(nsec * samplesPerSector);
