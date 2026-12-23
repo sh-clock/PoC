@@ -1184,6 +1184,8 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semMsgIdx = -1;
     p->semAudioIdx = 0;
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
+    p->semPlState = p->semPlStatus = p->semPlNew = 0;   /* W137: Harry's state (PlayerState_None) */
+    p->semPlReset = p->semPlNext = 0;
     p->semJumpsN = 0;
     p->semAGatesN = 0;
     /* W135-A1: the skip-gate state (the walk's own; the data loads at
