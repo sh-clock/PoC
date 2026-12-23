@@ -4783,6 +4783,21 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
      * the stored dt */
     sh1_lightning_set_dt(dt);
     sh1_audio_dialogue_xa_clock(dt);
+    /* W143 (the owner's LAST5 report — "starts ok, then the voicelines
+     * skip and the app crashes"): THE STAND-DOWN. The engine's own exit
+     * law — the ending fn's `default:` body runs SysWork_StateSetNext(
+     * SysState_Gameplay) ONCE (map7_s01_2.c:380-387, the NURSE1 class),
+     * and the SysWork state hand-back means the map event machine NEVER
+     * TICKS AGAIN. The walk used to keep re-entering every tick after
+     * sem_end: the terminal branch re-fired sem_default_sfx_rows' SD_
+     * Call(19) (the dialogue XA stop) EVERY TICK, the steptrace/fx
+     * clocks kept churning, and the live app burned a whole walk pass
+     * per frame forever after every cutscene's end — the "freeze for
+     * long periods" family. The K_R restart (cutscene_rewind ->
+     * sh1_dms_player_init) and the scrub-back (timer < end clears
+     * ended) both re-arm the walk through the SAME flag, so a replay
+     * re-enters exactly as before. */
+    if (p->ended) return;
     while (guard++ < 64) {
         sem_leave_step(p);   /* W137: the last case's own tail */
         /* W135-A1: THE PRE-SWITCH SKIP GATE — the engine's own block
