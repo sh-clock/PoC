@@ -418,6 +418,8 @@ def emit_w2a(out, tab, files, anim):
                " double timestepF; int32_t timerGuardQ12; } Sh1SemCFade;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t gated; }"
                " Sh1SemCStepRow;")
+    out.append("typedef struct { int16_t step, fnGroup; int8_t falls; }"
+               " Sh1SemCFall;")
     out.append("typedef struct { int16_t step, fnGroup, law;"
                " const char *track; } Sh1SemCCrossF;")
     out.append("typedef struct { int16_t fnGroup, lo, hi; }"
@@ -573,6 +575,10 @@ def emit_w2a(out, tab, files, anim):
                                                       "timerGuardQ12"]))
         rows["stepInc"] = _dedupe(e.get("stepInc") or [],
                                    lambda r: _rowkey(r, ["fnGroup", "step"]))
+        # W152: the per-case control-flow verdict (the engine's
+        # break/fall-through law — gen_driver_semantics.compute_case_falls)
+        rows["falls"] = _dedupe(e.get("falls") or [],
+                                lambda r: _rowkey(r, ["fnGroup", "step"]))
         rows["stepReset"] = _dedupe(e.get("stepReset") or [],
                                     lambda r: _rowkey(r, ["fnGroup",
                                                           "step"]))
@@ -836,6 +842,11 @@ def emit_w2a(out, tab, files, anim):
               [r for n in sem_rows for r in sem_rows[n]["stepReset"]],
               "{ %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0), 0))
+    emit_rows("Sh1SemCFall", "k_semCFalls",
+              [r for n in sem_rows for r in sem_rows[n]["falls"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         1 if r.get("falls") else 0))
     emit_rows("Sh1SemCCrossF", "k_semCCross",
               [r for n in sem_rows for r in sem_rows[n]["cross"]],
               '{ %d, %d, %d, "%s" }',
@@ -1126,7 +1137,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCSkipGate *skipGates; int nSkipGates;")
     out.append("  const Sh1SemCCam *cams; int nCams;")
     out.append("  const Sh1SemCBoneCam *boneCams; int nBoneCams;")
-    out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts; }"
+    out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts;")
+    out.append("  const Sh1SemCFall *falls; int nFalls; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
@@ -1157,7 +1169,7 @@ def emit_w2a(out, tab, files, anim):
               "rumble", "jumps",
               "agates", "dmsReads", "clears", "awaits", "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
-              "cams", "boneCams", "camShifts"):
+              "cams", "boneCams", "camShifts", "falls"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1185,7 +1197,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCMachines + %d, %d, k_semCDmsIndex + %d, %d,'
                    ' k_semCSkipGates + %d, %d,'
                    ' k_semCCams + %d, %d, k_semCBoneCams + %d, %d,'
-                   ' k_semCCamShifts + %d, %d },'
+                   ' k_semCCamShifts + %d, %d,'
+                   ' k_semCFalls + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -1212,8 +1225,9 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "skipGates")], s.get("skipGates", 0),
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
-                      off[(name, "camShifts")], s.get("camShifts", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 25 + " }")
+                      off[(name, "camShifts")], s.get("camShifts", 0),
+                      off[(name, "falls")], s.get("falls", 0)))
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 26 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its
