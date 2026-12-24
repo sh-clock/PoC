@@ -41,9 +41,9 @@
    },
    "bed": [
     {
-     "at": 79.0,
+     "at": 139.0,
      "cites": [
-      "src/maps/map6_s04/map6_s04_2.c:2526 (step 8, after the 0->79 window)"
+      "src/maps/map6_s04/map6_s04_2.c:2526 (step 8, after the case-7 59->139 window :2520)"
      ],
      "loop": true,
      "sfx": "Sfx_Unk1625",
@@ -63,9 +63,9 @@
      "volumeLaw": "unclassified-raw (no call form in the cite; the <=0.4% class, V51-B F2 scope)"
     },
     {
-     "at": 79.0,
+     "at": 139.0,
      "cites": [
-      "src/maps/map6_s04/map6_s04_2.c:2527 (step 8)",
+      "src/maps/map6_s04/map6_s04_2.c:2527 (step 8, after the case-7 59->139 window :2520)",
       "src/maps/map6_s04/map6_s04_2.c:2568 the stop"
      ],
      "loop": true,
