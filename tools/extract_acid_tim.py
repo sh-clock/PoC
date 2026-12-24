@@ -7,7 +7,7 @@ Ground truth (silent-hill-decomp, read in full):
     the Twinfeeler / Floatstinger spit) draws TWO stacked POLY_FT4 passes per
     glob from ONE 128x128 4bpp sheet with TWO CLUT rows (acid.c:142-156 and
     :334-364 — the packed UV/tpage/clut stores decoded):
-        pass 1 (dark)  u = (i & 1) * 64, v = (i & 2) * 64, 64x64 texels,
+        pass 1 (dark)  u = (i & 1) * 64, v = (i & 2) * 32, 64x64 texels,
                        clut 0x000E (VRAM (224, 0)) in the u0 store, tpage
                        0x002D (texture page 13 = VRAM x 832, ABR-1 = B + F,
                        4bpp) in the u1 store, RGB = (c >> 2, c >> 2, c >> 2)
@@ -110,7 +110,7 @@ def emit(idx, clut, note, out_path):
     lines.append(" * = the raw 15-bit CLUT entry (bit 15 = STP) of CLUT row (224, row) —")
     lines.append(" * row 0 = clut 0x000E (the dark pass, tpage 0x2D ABR-1), row 1 = clut")
     lines.append(" * 0x004E (the bright pass, tpage 0x4D ABR-2). Regions: a 2x2 grid of")
-    lines.append(" * 64x64 glob sprites — cell (col, row) = (i & 1, i >> 1 & 2) of the glob")
+    lines.append(" * 64x64 glob sprites — cell (col, row) = (i & 1, i & 2) of the glob")
     lines.append(" * index i (acid.c:142-145 / :334-344). A SH1X.acidTex EXTRAs block can")
     lines.append(" * OVERRIDE these at load. */")
     lines.append("static const unsigned char g_acidTimIdx[%d][%d] = {" % (H, W))
