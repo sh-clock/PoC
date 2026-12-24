@@ -3018,6 +3018,12 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
         }
         int vertBase = dst->vertCount;
         if (!scene_merge(dst, &tmp)) {
+            /* W149: the loader now ACCEPTS a nodeful-but-meshless GLB
+             * (the empty-cell law) — scene_merge's itemCount<=0 refusal
+             * leaves tmp's fields allocated, so free them before the
+             * refusal returns (the sh1x_load_neighbors twin of this
+             * leak class). */
+            scene_free(&tmp);
             fprintf(stderr, "chara %s: scene merge failed\n", glbPath);
             return -1;
         }
@@ -4042,7 +4048,12 @@ int sh1_anm_npc_rebind(const char *from, const char *to) {
             return 0;
         }
         int vertBase = sc->vertCount;
-        if (!scene_merge(sc, &tmp)) return 0;
+        if (!scene_merge(sc, &tmp)) {
+            /* W149: same meshless-src refusal class as sh1_chara_add
+             * above — tmp's fields must be freed, not leaked. */
+            scene_free(&tmp);
+            return 0;
+        }
         inst->c = dst;
         inst->sceneVertBase = vertBase;
         /* W134-A3: the TO identity row + its CURRENT ANM set (the cell
