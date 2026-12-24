@@ -822,8 +822,16 @@ typedef struct {
 /* W128-C: timerGuardQ12 — the fade's mid-case arm guard (ENDC case 12,
  * map7_s03_3.c:7966-7969 `if (g_Cutscene_Timer > Q12(375.0f))` — the
  * ONLY guarded fade site in the 43 overlays): the fade arms only once
- * the timeline passes the guard; -1 = unguarded. */
-typedef struct { int step; int fnGroup; int fadeOut; double timestepF;
+ * the timeline passes the guard; -1 = unguarded.
+ * W148: cmd (e_ScreenFadeCmd — 0 Start / 1 Wait / 2 Auto) + fadeType
+ * (e_ScreenFadeType) + the verbatim fadeTimestep Q12: the walk FIRES the
+ * row's Event_ScreenFadeCmd (the Start dispatch, events_util.c:230-271)
+ * and completes Wait/Auto on the LIVE fade/border state the engine polls
+ * (events_util.c:276-291) — never on the timestep-as-duration: fade.c:
+ * 66-79 makes the timestep the Q12-units/SECOND speed (duration =
+ * 1/timestep s; 0 = the load-dependent Q12(3.0) default = 1/3 s). */
+typedef struct { int step; int fnGroup; int fadeOut; int cmd; int fadeType;
+                 double timestepF; int32_t timestepQ12;
                  int32_t timerGuardQ12; } Sh1DmsSemFade;
 /* the W127/F3 flat step lists — a per-row {step, fnGroup} (the legacy
  * embeds' bare ints ride as fnGroup 0) */
@@ -1749,19 +1757,35 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     int fg = jint(fv, "fnGroup", 0);
                     int out = jintb(fv, "fadeOut", 0);
                     double ts = jnum(fv, "fadeTimestepF", 1.0);
-                    /* W128-C: the TIMER-GUARDED FADE (the extractor's
-                     * timerGuardQ12 — see the struct's note) */
+                    /* W148: the cmd/fadeType/timestepQ12 the Start dispatch
+                     * and the live-state poll need — the embed rows carry
+                     * them (glb_dms_embed.py's fade rows); a legacy
+                     * absent/null cmd rides the Start form (the pre-W148
+                     * walk treated every row as the plain gate). */
+                    const char *cmdS = jstr(fv, "cmd", "");
+                    int cmd = 0;
+                    if (!strcmp(cmdS, "ScreenFadeCmd_Wait")) cmd = 1;
+                    else if (!strcmp(cmdS, "ScreenFadeCmd_Auto")) cmd = 2;
+                    int ftype = jint(fv, "fadeType", 0);
+                    int32_t tsQ = (int32_t)jint(fv, "fadeTimestepQ12",
+                                                (int)(ts * 4096.0 + 0.5));
+                    /* W128-C: the TIMER-GUARDED FADE (see the struct's
+                     * note) */
                     int32_t tg = (int32_t)jint(fv, "timerGuardQ12", -1);
                     int dup = 0;
                     for (int e = 0; e < p->semFadesN && !dup; e++)
                         if (p->semFades[e].fnGroup == fg &&
                             p->semFades[e].step == step &&
                             p->semFades[e].fadeOut == out &&
+                            p->semFades[e].cmd == cmd &&
+                            p->semFades[e].fadeType == ftype &&
                             p->semFades[e].timestepF == ts) dup = 1;
                     if (dup) continue;
                     Sh1DmsSemFade *f = &p->semFades[p->semFadesN++];
                     f->step = step; f->fnGroup = fg;
                     f->fadeOut = out; f->timestepF = ts;
+                    f->cmd = cmd; f->fadeType = ftype;
+                    f->timestepQ12 = tsQ;
                     f->timerGuardQ12 = tg;
                 }
                 /* W127/F3: the flat step lists — the per-row {step,
@@ -2832,6 +2856,8 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemFade *ff = &p->semFades[p->semFadesN++];
         ff->step = f->step; ff->fnGroup = f->fnGroup;
         ff->fadeOut = f->fadeOut; ff->timestepF = f->timestepF;
+        ff->cmd = f->cmd; ff->fadeType = f->fadeType;
+        ff->timestepQ12 = f->timestepQ12;
         ff->timerGuardQ12 = f->timerGuardQ12;
     }
     for (int i = 0; i < d->nStepInc && p->semStepIncN < SH1_DMS_SEM_STEPS;
@@ -4463,6 +4489,11 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
 void vcam_cutscene_end(void);
 void sh1_cutscene_event_fade_cmd(int cmdStart, int fadeOut, int fadeType,
                                   int32_t fadeTimestep);
+/* W148: the live-state poll the Wait branch runs (events_util.c:276-291)
+ * — sh1_raster.c's exports of fade.h:48-55 + the border state getter. */
+int sh1_screen_is_fade_finished(void);
+int sh1_screen_is_fade_none(void);
+int sh1_cutscene_border_state(void);
 void sh1_cutscene_light_restore(void);
 void sh1_lens_flare_enable(void);
 
@@ -4814,6 +4845,11 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * debounced Pad clicked flag). */
         sem_skip_gate(p);
         int step = p->semStep;
+        /* W148: set on the tick this step's fade row FIRES (the entry
+         * block / the post-wait fire below) — the completion poll skips
+         * that tick (Auto's sub-machine leg 0 runs the dispatch, leg 1
+         * polls on the NEXT tick). */
+        int fadeFiredNow = 0;
         if (sh1_dms_split_follow(p, step))
             continue;
         /* W136-T2 (CUTSCENE_LOADER_DESIGN.md §6 item 8 — THE PER-TICK
@@ -5038,6 +5074,39 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             p->semStep = p->semJumps[i].target;
             p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
             return;   /* the engine's tick ends at the case's own break */
+        }
+        /* W148: THE FADE FIRE — the engine's case body runs its
+         * Event_ScreenFadeCmd(Start/Auto, ...) call every tick the case
+         * holds: the Start dispatch arms Screen_FadeStart /
+         * CutsceneBorder_Fade* (+ the type-3 flag, events_util.c:230-271)
+         * and Auto's sub-machine leg 0 IS that dispatch. The walk arms it
+         * ONCE per step entry (semFadeAcc is zeroed by every advance's
+         * reset — the entry edge; the corpus has ZERO jumps onto fade
+         * rows, so a re-entered fade step re-fires exactly like the
+         * engine's body re-run), EXCEPT at a step carrying a wait row:
+         * those sites put the call AFTER Event_WaitTimer behind the
+         * `steps[0] != N` guard (HSPTL3 case 21, map3_s04_2.c:407-411;
+         * UFO5 case 12, map6_s02_2.c:535-540) — the fire lands on the
+         * wait's completion tick in (c) below (the engine fires it right
+         * after the increment). Wait-form rows never fire: their branch
+         * only polls (events_util.c:272-291). */
+        {
+            const Sh1DmsSemFade *ff = sem_fade_at(p, step);
+            if (ff && ff->cmd != 1 /*ScreenFadeCmd_Wait*/ &&
+                p->semFadeAcc == 0.0 /* not fired this entry */ &&
+                !sem_wait_at(p, step) &&
+                (ff->timerGuardQ12 < 0 ||
+                 p->timerQ12 > ff->timerGuardQ12)) {
+                if (getenv("FOGPOC_CUTTRACE"))
+                    fprintf(stderr, "[cuttrace] step %d: fade fire cmd=%d "
+                            "out=%d type=%d tsQ12=%d (the census row's "
+                            "Event_ScreenFadeCmd)\n", step, ff->cmd,
+                            ff->fadeOut, ff->fadeType, ff->timestepQ12);
+                sh1_cutscene_event_fade_cmd(1, ff->fadeOut, ff->fadeType,
+                                            ff->timestepQ12);
+                p->semFadeAcc = -1.0;   /* the fired-this-entry marker */
+                fadeFiredNow = 1;
+            }
         }
         /* the immediate fall-through (SysWork_StateStepIncrement(0) —
          * the case ends with the increment; the NEXT case's body runs
@@ -5283,6 +5352,28 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semWaitAcc > floor(w->seconds * 4096.0 + 1e-3)) {
                 p->semStep = step + 1;
                 p->semWaitAcc = 0.0; p->semFadeAcc = p->semHoldAcc = 0.0;
+                /* W148: the guard-site fire — the increment made
+                 * steps[0] != N, so the body's guarded Start/Auto call
+                 * runs on THIS tick (HSPTL3 21 / UFO5 12); the entry
+                 * block skipped it while the wait was pending. */
+                {
+                    const Sh1DmsSemFade *fw = sem_fade_at(p, step);
+                    if (fw && fw->cmd != 1 &&
+                        (fw->timerGuardQ12 < 0 ||
+                         p->timerQ12 > fw->timerGuardQ12)) {
+                        if (getenv("FOGPOC_CUTTRACE"))
+                            fprintf(stderr, "[cuttrace] step %d: fade fire "
+                                    "(post-wait) cmd=%d out=%d type=%d "
+                                    "tsQ12=%d\n", step, fw->cmd,
+                                    fw->fadeOut, fw->fadeType,
+                                    fw->timestepQ12);
+                        sh1_cutscene_event_fade_cmd(1, fw->fadeOut,
+                                                    fw->fadeType,
+                                                    fw->timestepQ12);
+                        p->semFadeAcc = -1.0;
+                        fadeFiredNow = 1;
+                    }
+                }
                 if (!msgLive) continue;
                 /* W136-T2: a message is live — Event_WaitTimer's
                  * increment (events_util.c:88-95) fired INSIDE the case
@@ -5298,22 +5389,51 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * double-advancing) — the re-run law's own violation. */
             }
         }
-        /* (d) the FADE (Event_ScreenFadeCmd — events_util.c:215-291: the
-         * Wait branch advances the MAIN step at the fade's completion;
-         * the fadeTimestep is the fade's own duration — the Q12(0.0)
-         * form is instant). W128-C: THE TIMER-GUARDED FADE — a row
-         * carrying timerGuardQ12 >= 0 arms only once the timeline passes
-         * the guard (ENDC case 12, map7_s03_3.c:7965-7971: the engine
-         * walks the 124->400 row ~11.7 s BEFORE the 0.3 s fade arms
-         * past Q12(375.0f) — firing the fade at the first tick cut 117
-         * frames of the ending's timeline). */
+        /* (d) the FADE COMPLETION (Event_ScreenFadeCmd — events_util.c:
+         * 215-291). W148: the walk completes on the LIVE machine state
+         * the engine polls — Wait-form: the case body's own call;
+         * Auto-form: the sub-machine's leg 1 (sysStateSteps[2] == 1);
+         * Start-form: only a sole-gate site reaches this poll (the
+         * engine's direct Start NEVER advances MAIN — every other
+         * Start row's step is owned by its stepInc/wait/msg/timer; the
+         * poll here is the CAFE2 case-21 class, whose body falls into
+         * the default clause, map0_s01_events.c:729-737). The fire tick
+         * is skipped (Auto's leg 0 runs the dispatch; leg 1 polls on
+         * the NEXT tick). A wait row at the step owns the hold (the
+         * guard sites — the fire + advance ride (c)). fadeType 0/1
+         * polls Screen_IsFadeNone/IsFadeFinished (the fadeOut pairing),
+         * 2/3 the border None/Shown (events_util.c:276-291) — NEVER the
+         * timestep-as-duration: fade.c:66-79 makes the timestep the
+         * Q12-units/SECOND speed (duration = 1/timestep s; 0 = the
+         * load-dependent Q12(3.0) default = 1/3 s — the pre-W148
+         * `semFadeAcc >= timestepF` read it as seconds). W128-C: the
+         * timer guard still gates the row (ENDC case 12,
+         * map7_s03_3.c:7965-7971: the engine walks the 124->400 row
+         * ~11.7 s BEFORE the guarded call arms past Q12(375.0f)). */
         const Sh1DmsSemFade *f = sem_fade_at(p, step);
         if (f && (f->timerGuardQ12 < 0 ||
-                  p->timerQ12 > f->timerGuardQ12)) {
-            p->semFadeAcc += dt;
-            if (p->semFadeAcc >= f->timestepF) {
+                  p->timerQ12 > f->timerGuardQ12) &&
+            !sem_wait_at(p, step) && !fadeFiredNow) {
+            int done;
+            if (f->fadeType < 2 /*ScreenFadeType_ScreenBorders*/)
+                done = f->fadeOut ? sh1_screen_is_fade_finished()
+                                  : sh1_screen_is_fade_none();
+            else {
+                /* e_CutsceneBorderState (cutscene_border.h:5-17, verbatim
+                 * — the raster's own copy, sh1_raster.c:1623-1634; the
+                 * unity order puts sh1_dms.c first, so the raw values):
+                 * None = 1, Shown = Active+5 = 21 — the Wait branch's
+                 * border pairing (events_util.c:283-288). */
+                int st = sh1_cutscene_border_state();
+                done = f->fadeOut ? (st == 21 /*Shown*/)
+                                  : (st == 1 /*None*/);
+            }
+            if (done) {
                 p->semStep = step + 1;
                 p->semWaitAcc = 0.0; p->semFadeAcc = p->semHoldAcc = 0.0;
+                if (getenv("FOGPOC_CUTTRACE"))
+                    fprintf(stderr, "[cuttrace] step %d: fade complete "
+                            "(the live-state poll) — advance\n", step);
                 if (!msgLive) continue;
                 /* W136-T2: the break law — the ScreenFadeCmd Wait-form's
                  * increment (events_util.c:276-291) ends the tick at the

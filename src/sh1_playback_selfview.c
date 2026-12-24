@@ -56,6 +56,7 @@ int32_t sh1_dms_actor_shift_x(const Sh1DmsPlayer *p);
  * same EventState_Initialize form the fresh boot runs. */
 void sh1_cutscene_audio_end(void);
 void sh1_cutscene_audio_rearm(const char *dmsPath);
+void sh1_gamestate_ingame_reveal(void);   /* W148: game_sys_states.c:79-81 */
 
 /* W96: the cutscene anim-script state (the SetState row evaluation above)
  * — the active row index (-1 = none fired yet) + the one-shot map-ANM
@@ -549,6 +550,12 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                 if (!s_csAudioEnded) {
                     s_csAudioEnded = 1;
                     sh1_cutscene_audio_end();
+                    /* W148: GameState_InGame_Update case 0
+                     * (game_sys_states.c:79-81) — the state-entry
+                     * reveal on the return to gameplay (the engine runs
+                     * it every cutscene end; the W148 fade fires leave a
+                     * real black standing otherwise). */
+                    sh1_gamestate_ingame_reveal();
                 }
                 int bs = sh1_cutscene_border_state();
                 if (bs == CutsceneBorderState_FadeInStart  ||
