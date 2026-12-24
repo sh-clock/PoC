@@ -1182,7 +1182,7 @@ const SHCore = (function () {
      The MASK (leaf billboard) meshes are NOT lit by the per-vertex MESH
      flashlight path (func_80057658 with its light<8->BLACK cliff — the bush
      color flicker). The engine routes them through Gfx_BillboardDraw
-     (billboard_draw.c:81-243): a per-CLUSTER NormalColor3/NormalColor
+     (billboard.c:88-345): a per-CLUSTER NormalColor3/NormalColor
      computation (GTE NCT/NCS, 0x4AD80420/0x4AC8041E — sf=1, lm=1) over the
      FOUR FIXED view-space leaf normals D_800AE500, with a light matrix
      built per frame from func_8005A478 (enum-1) / func_8005A838 (enum-2),
@@ -1254,7 +1254,7 @@ const SHCore = (function () {
 
     if (env.field_0 === SHENUM_0) {
       /* UnkGfxEnum_0: flat colors = Q12_MULT(worldTint_c, field_20)
-       * (*fogAlpha if fog) — billboard_draw.c:146-163                    */
+       * (*fogAlpha if fog) — billboard.c:152-170                         */
       for (let c = 0; c < 3; c++) {
         let v = shR(env.worldTintColor[c] * env.field_20, 12);
         if (fogOn) v = shR(v * fogAlpha, 12);
@@ -1280,11 +1280,18 @@ const SHCore = (function () {
     {
       const d = [clamp16(L.dir[0]), clamp16(L.dir[1]), clamp16(L.dir[2])];
       const lp = [0, 0, 0];
-      /* the DELTA (light.pos>>4) - anchor Q8 — computed BEFORE any s16
-       * concern (engine Q12_TO_Q8(arg3->vx) - t[0], billboard_draw.c:169;
-       * the GTE V0 load happens on the SMALL delta, no wrap in-room)   */
-      for (let c = 0; c < 3; c++)
-        lp[c] = (L.pos[c] >> 4) - anchorQ8[c];
+      /* the DELTA (light.pos>>4) - anchor Q8 (engine
+       * WorldEnvRender_LightTransform, bodyprog_80056D8C.c:207) — W154:
+       * the GTE V0 load TRUNCATES the delta to s16 (gte_LoadVector0_XYZ,
+       * gpu.h:399-409: x/y 'sll 16; srl 16', z's mtc2 into the int16 VZ0
+       * lane — swanstation gte_types.h int16_t V0[3]). In-room deltas
+       * never wrap; hostile far anchors transform the WRAPPED s16 (the
+       * engine-true value), not the raw difference.                    */
+      for (let c = 0; c < 3; c++) {
+        let dv = (L.pos[c] >> 4) - anchorQ8[c];
+        dv &= 0xFFFF; if (dv >= 0x8000) dv -= 0x10000;   /* s16 store */
+        lp[c] = dv;
+      }
       for (let c = 0; c < 3; c++) {
         const ir = clamp16(shR(rq[c][0] * d[0] + rq[c][1] * d[1] +
                                rq[c][2] * d[2], 12));
@@ -1325,7 +1332,7 @@ const SHCore = (function () {
       let dp = shR(unr * L.dqa, 12);
       if (dp < 0) dp = 0; else if (dp > 0x1000) dp = 0x1000;
 
-      /* the billboard L-value (func_8005A478:1710-1781) — NOTE the >>1
+      /* the billboard L-value (func_8005A478, bodyprog_80056D8C.c:1644-1772) — NOTE the >>1
        * halving and the field_3 clamp BEFORE the fogAlpha multiply      */
       let var_s0 = shR(sxC * syC + syC * (dp >> 4), 5);
       var_s0 -= 16;
@@ -1381,7 +1388,7 @@ const SHCore = (function () {
       for (let c = 0; c < 3; c++) lp[c] = shR(lp[c] * temp_lo, 12);
       if (env.field_0 === SHENUM_1) {
         /* enum-1 only: BK = BK*temp_lo (gpf12 MAC=(IR*IR0)>>12 read back
-         * by ldmac_stir — a Q12_MULT, DuckStation gte.cpp:1227)         */
+         * by ldmac_stir — a Q12_MULT, DuckStation gte.cpp:1126-1143)    */
         for (let c = 0; c < 3; c++) bk[c] = shR(bk[c] * temp_lo, 12);
       }
     }
@@ -1661,7 +1668,7 @@ const SHCore = (function () {
       L.dqa = intensity >> 8;                       /* Q12_TO_Q4 */
     }
 
-    /* Gfx_EffectsUpdate rendering subset — fog_poc.c:3538..3692.
+    /* WorldEnv_Update (world/effects.c:404) rendering subset — fog_poc.c:3538..3692.
        camPos = [x,y,z], camAxes = quat basis columns. */
     tick(dtQ12, camPos, camAxes) {
       if (!this.cur.effectsInfo) this.cur.effectsInfo = blankEffectsInfo();
@@ -1752,7 +1759,7 @@ const SHCore = (function () {
     snowBase()  { return this.env1C[this.isFlashlightOn ? 1 : 0].effectsInfo.f21; }
     rainBase()  { return this.env1C[this.isFlashlightOn ? 1 : 0].effectsInfo.f25; }
 
-    /* engine flashlight toggle gate (item_screens_2.c:1267 rule) */
+    /* engine flashlight toggle gate (item_screens_2.c:1270-1271 rule) */
     flashlightAllowed() { return !this.isFlashlightUnavailable; }
 
     /* 30 Hz live sync (fog_poc.c:3735) — SHENV_DT30 = 136 */
@@ -1777,8 +1784,8 @@ const SHCore = (function () {
         this.tick(136, camPos, camAxes);     /* ticksDone++ inside tick() */
       this.lastTickT = t;
       /* v8 FIX — THE MESH FLICKER ROOT CAUSE (the 30 Hz light-pose cadence):
-       * The engine's game loop (game_main.c:271-276) waits g_IntervalVBlanks
-       * = 2 VBlanks (game_sys_states.c:93) -> Gfx_EffectsUpdate ->
+       * The engine's game loop (game_main.c:274-279) waits g_IntervalVBlanks
+       * = 2 VBlanks (game_sys_states.c:90) -> WorldEnv_Update ->
        * Gfx_FlashlightPositionUpdate (the light pose) runs at 30 Hz ONLY.
        * The v7 per-frame updatePose here injected 60 Hz half-step light
        * positions the engine NEVER computes; at the Gfx_MeshDraw fog-off
@@ -1786,9 +1793,9 @@ const SHCore = (function () {
        * then oscillated across the sxC=16 threshold every other frame —
        * hedge/tree polygons flipping BLACK <-> lit (the reported bush
        * color flicker). The pose is now updated ONLY inside tick() (the
-       * 30 Hz Gfx_EffectsUpdate cadence, using the tick-time camera),
+       * 30 Hz WorldEnv_Update cadence, using the tick-time camera),
        * plus once before the first tick (the engine's first-frame
-       * Gfx_EffectsUpdate semantics). Mirrors fog_poc.c v18 exactly.  */
+       * WorldEnv_Update semantics). Mirrors fog_poc.c v18 exactly.   */
       if (this.ticksDone === 0)
         this.updatePose(camPos, camAxes);
     }
@@ -4371,7 +4378,10 @@ window.SHView = (function () {
          * 4096)) at the QUAD's ring-position (bottom vertex) depth     */
         bbVeil = [null, null, null, null, null, null, null, null,
                   null, null, null, null, null, null, null, null];
-        if (fogOn && fogColNZ) {
+        /* W154: the engine's billboard veil gate is isFogEnabled ALONE
+         * (billboard.c:303) — the fog-color test is the mesh twin's own
+         * (bodyprog_80056D8C.c:698, kept at the mesh site below).      */
+        if (fogOn) {
           const nq = n >> 2;
           for (let q = 0; q < nq && q < 16; q++) {
             const bx = pX[q * 4 + 3], by = pY[q * 4 + 3], bz = pZ[q * 4 + 3];
