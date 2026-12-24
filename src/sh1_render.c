@@ -32,6 +32,14 @@ typedef struct {
                                  * verdict happens in the tick (the splat death,
                                  * the strand's own one-shot free) — the collect
                                  * has no c == 0-class verdict. */
+    Ufo *ufo;                    /* W149: NULL = no UFO family (the five
+                                 * Channeling-Stone overlays MAP1_S03/M4S05/
+                                 * M5S01/M6S01/M6S02). MUTABLE (the acid's own
+                                 * discipline): the fused draw's own head KILLS
+                                 * the particle (field_A = 0, ufo.c:65 — the
+                                 * one-shot) and latches the beam flag
+                                 * (field_B & 1, ufo.c:66) for the post-walk
+                                 * beam paint. */
 } Renderer;
 
 /* debug helper for the flake dump: is the flake center occluded? */
@@ -1860,7 +1868,13 @@ typedef struct {
                                              * DROOL EF strand sheet (g_droolEfIdx /
                                              * g_droolEfClut, EF.TIM 128x48, row 0x010E)
                                              * — both ABR-3 = B + F/4 (tpages 0x6B/0x6D,
-                                             * drool.c:118/:494) */
+                                             * drool.c:118/:494)
+                                             * W149: 6 = the UFO family's ENBAN sheet
+                                             * (g_ufoTexIdx / g_ufoTexClut — the 128x128
+                                             * disc sprite at VRAM (896,0) page 12
+                                             * (page-local u 128), ONE clut row
+                                             * (768,128)) — the tpage word 44's
+                                             * ABR-1 = B + F (ufo.c:146) */
 } FireDraw;
 
 /* the PS1 semi-transparency modes on one 5-bit channel (B = framebuffer,
@@ -1927,6 +1941,7 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
     if (fd->sheet == 1) sh_glasstex_default();     /* W82: the GLASS sheet */
     if (fd->sheet == 2) sh_acidtex_default();      /* W83: the ACID sheet  */
     if (fd->sheet == 3) sh_smoketex_default();     /* W83: the SMOKE sheet */
+    if (fd->sheet == 6) sh_ufoTex_default();       /* W149: the UFO sheet  */
     /* W102 A1-F2: the DROOL sheets are the VERBATIM compiled-in TIM
      * regions (drool_tim_data.h) — no EXTRAs override exists, so there
      * is no default-init indirection (no sh_drooltex_default). */
@@ -1975,12 +1990,14 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
     const int smokeSheet = (fd->sheet == 3);       /* W83 */
     const int droolBldSheet  = (fd->sheet == 4);   /* W102 A1-F2 */
     const int droolEfSheet   = (fd->sheet == 5);   /* W102 A1-F2 */
+    const int ufoSheet   = (fd->sheet == 6);       /* W149 */
     int sheetW = FIRE_TEX_W, sheetH = FIRE_TEX_H;
     if (glassSheet) { sheetW = GLASS_TEX_W; sheetH = GLASS_TEX_H; }
     else if (acidSheet) { sheetW = ACID_TEX_W; sheetH = ACID_TEX_H; }
     else if (smokeSheet) { sheetW = SMOKE_TEX_W; sheetH = SMOKE_TEX_H; }
     else if (droolBldSheet) { sheetW = DROOL_TIM_SPLAT_W; sheetH = DROOL_TIM_SPLAT_H; }
     else if (droolEfSheet) { sheetW = DROOL_TIM_EF_W; sheetH = DROOL_TIM_EF_H; }
+    else if (ufoSheet) { sheetW = UFO_TEX_W; sheetH = UFO_TEX_H; }
     for (int y = miny; y <= maxy; y++) {
         for (int x = minx; x <= maxx; x++) {
             long w0 = (long)(x1 - x) * (y2 - y) - (long)(x2 - x) * (y1 - y);
@@ -2019,6 +2036,10 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
             } else if (droolEfSheet) {                  /* W102: clut 0x010E: ONE row */
                 idx = g_droolEfIdx[v][u];
                 entry = g_droolEfClut[idx & 0xF];
+            } else if (ufoSheet) {                     /* W149: clut 0x02030: the
+                                                       * ONE (768,128) row */
+                idx = g_ufoTexIdx[v][u];
+                entry = g_ufoTexClut[idx & 0xF];
             } else {
                 idx = g_fireTexIdx[v][u];
                 entry = g_fireTexClut[row][idx & 0xF];

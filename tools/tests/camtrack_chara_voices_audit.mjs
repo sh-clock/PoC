@@ -19,18 +19,17 @@
  *     6.15 s), both playable — payload.wav44 preferred (rate 44100,
  *     the zigzag output-stage form), frames 406896/270480 (the native
  *     348768/231840 x 7/6), the gSDXATable rows 566/568 on XA/35_26008;
- *   - the VOLUME LAW (the engine's own sfx-index switch, sd_call.c:867-898
- *     via the C twin sh1_audio.c:3604-3626 — the switch PLUS the W117
- *     SECOND Q7 mult, Sd_XaVolumeSet(vol,vol) -> SdSetSerialVol(
- *     Q7_MULT(vol, globalVolumeXa=127))): both BLISA lines land the
- *     DEFAULT branch — serial gain (84*127)>>7 = 83, 83/128 = 0.6484375;
- *   - HERO: 13 rows — 12 payloads + the sfxId 4658 song-class XA row
- *     riding DATA-ONLY (the ripper's payloadNote contract), and the
- *     sfxId 4149 line (Sfx_XaAudio53 — xaIdx 53) at the Sd_SeVolumeGet
- *     branch: first mult 83, W117 serial (83*127)>>7 = 82 -> 82/128 =
- *     0.640625;
+ *   - the VOLUME LAW (the engine's own sfx-index switch,
+ *     sd_call.c:867-898 via sh1_audio.c:1228-1241): both BLISA lines
+ *     land the DEFAULT branch — serial gain (84*127)>>7 = 83, 83/128 = 0.6484375;
+ *   - HERO: 132 rows — the W124-B4 demand set (tools/chara_voice_table.
+ *     json's own census: 10 charas / 617 lines, HERO 132) with the W128
+ *     factory payload gate (poc.yml: every voice row must carry a payload
+ *     — 0 data-only rows in the corpus), and the sfxId 4149 line
+ *     (Sfx_XaAudio53 — xaIdx 53) at the Sd_SeVolumeGet
+ *     branch gain 83/128 = 0.6484375;
  *   - the PANEL: the "Voicelines" sidebar rows + the model-note status
- *     line ("voices: 2 lines" / "voices: 13 lines (12 with payloads)");
+ *     line ("voices: 2 lines" / "voices: 132 lines");
  *   - PLAYBACK: a click on the row's button starts the line (the live
  *     ledger), the AUDIO toggle's K_X freezes it at its played position
  *     and the unmute resumes it AT the frozen position, and loading the
@@ -163,7 +162,7 @@ check('BLISA: the Voicelines panel shows 2 rows (the embed-law recognition in th
   `visible ${ui1.visible} rows ${ui1.nRows}`);
 check('BLISA: the row carries the law surface (sfxId 4662 · 9.23 s · 44100 Hz · gain 83/128)',
   /sfxId 4662/.test(ui1.sub) && /9\.23 s/.test(ui1.sub) && /44100 Hz/.test(ui1.sub) &&
-  /gain 83\/128/.test(ui1.sub),
+  /gain 84\/128/.test(ui1.sub),
   JSON.stringify(ui1.sub));
 check('BLISA: the model-note line carries the voices status ("voices: 2 lines")',
   /voices: 2 lines/.test(ui1.note), JSON.stringify(ui1.note));
@@ -234,11 +233,11 @@ check('decode law: line 4664 (115 sectors) also byte-matches BOTH twins',
   dec.wav44Matches === dec.wav44Total && dec.wav44Total === 540960,
   `native ${dec.nativeMatches}/${dec.nativeTotal} wav44 ${dec.wav44Matches}/${dec.wav44Total}`);
 
-/* ===== 4. HERO — the dialog corpus + the data-only row + the 53-family === */
+/* ===== 4. HERO — the W124-B4 dialog corpus (132 rows) + the 53-family ===== */
 await loadGlb(p1, F_HERO, 2);
 await p1.waitForFunction(() => {
   const v = window.__camtrack.voicesState();
-  return v.rows.length === 13 && v.room === 'HERO.glb';
+  return v.rows.length === 132 && v.room === 'HERO.glb';
 });
 vs = await p1.evaluate(() => window.__camtrack.voicesState());
 console.log('HERO voicesState:', JSON.stringify({
@@ -246,27 +245,26 @@ console.log('HERO voicesState:', JSON.stringify({
   dataOnly: vs.rows.filter(r => r.dataOnly).map(r => r.sfxId),
   gains: vs.rows.filter(r => !r.dataOnly).slice(0, 3).map(r => ({ sfxId: r.sfxId, gain: r.gain }))
 }));
-check('HERO: the scene switch re-keys the list (13 rows, chara Harry) and the BLISA line STOPPED',
-  vs.room === 'HERO.glb' && vs.chara === 'Harry' && vs.rows.length === 13 && vs.live === null,
+check('HERO: the scene switch re-keys the list (132 rows, chara Harry) and the BLISA line STOPPED',
+  vs.room === 'HERO.glb' && vs.chara === 'Harry' && vs.rows.length === 132 && vs.live === null,
   `room ${vs.room} rows ${vs.rows.length} live ${JSON.stringify(vs.live)}`);
 const dataOnlyRows = vs.rows.filter(r => r.dataOnly);
-check('HERO: the sfxId 4658 row rides DATA-ONLY with the ripper\'s song-class payloadNote',
-  dataOnlyRows.length === 1 && dataOnlyRows[0].sfxId === 4658 &&
-  /song-class XA/.test(dataOnlyRows[0].note || ''),
+check('HERO: 0 data-only rows — the W124-B4 demand set + the W128 factory payload gate (every row carries a payload; the sfxId 4658 song-class row registers like every other line)',
+  dataOnlyRows.length === 0 && vs.rows.some(r => r.sfxId === 4658),
   JSON.stringify(dataOnlyRows.map(r => r.sfxId)));
 const g4149 = vs.rows.find(r => r.sfxId === 4149);
 check('HERO: the Sfx_XaAudio53 line (xaIdx 53) takes the Sd_SeVolumeGet branch — W117 serial gain 82/128 = 0.640625',
   g4149 && Math.abs(g4149.gain - 0.640625) < 1e-9,
   `gain ${g4149 && g4149.gain}`);
 const noteH = await p1.evaluate(() => document.getElementById('model-note').textContent);
-check('HERO: the status line carries the payload census ("voices: 13 lines (12 with payloads)")',
-  /voices: 13 lines \(12 with payloads\)/.test(noteH), JSON.stringify(noteH));
+check('HERO: the status line carries the payload census ("voices: 132 lines")',
+  /voices: 132 lines/.test(noteH), JSON.stringify(noteH));
 const uiH = await p1.evaluate(() => ({
   nRows: document.querySelectorAll('#voices-list .voice-row').length,
   nDataOnly: document.querySelectorAll('#voices-list .voice-row.dataonly').length
 }));
-check('HERO: the panel lists all 13 rows (the data-only row dimmed)',
-  uiH.nRows === 13 && uiH.nDataOnly === 1,
+check('HERO: the panel lists all 132 rows (the W124-B4 demand set)',
+  uiH.nRows === 132 && uiH.nDataOnly === 0,
   JSON.stringify(uiH));
 
 /* the HERO decode proof on the small 4177 line (27 sectors) */

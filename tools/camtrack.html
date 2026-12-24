@@ -8426,7 +8426,7 @@ function sanitizeEnv(raw) {
   if (typeof raw.animsDemo === 'boolean') e.animsDemo = raw.animsDemo;
   return Object.keys(e).length ? e : null;
 }
-/* v40 audit (B-B4): jnum parity (sh1_json.c:217) — ONLY a JSON
+/* v40 audit (B-B4): jnum parity (sh1_json.c:325-328) — ONLY a JSON
  * number counts: strings/booleans/null take the default (the C's
  * JV_NUM strictness; the old `+v` coerced '2.5'→2.5, null→0, true→1).
  * ±Infinity (JSON.parse of 1e999 = the C's strtod→inf JV_NUM) flows to
@@ -8487,10 +8487,10 @@ function sanitizeLight(raw) {
   if (raw.ahead != null && typeof raw.ahead === 'number' && isFinite(raw.ahead)) l.ahead = Math.max(0, raw.ahead);
   return Object.keys(l).length ? l : null;
 }
-/* v40 audit (B-B4): jvec3 parity (sh1_json.c:314) — ANY array with
+/* v40 audit (B-B4): jvec3 parity (sh1_json.c:422-429) — ANY array with
  * >=3 elements is accepted and read element-wise: number → itself,
  * true → 1, anything else (string/false/null) → 0, exactly the C's
- * calloc'd JValue.num (fog_poc.c:358-361, 492-494). The old
+ * calloc'd JValue.num (sh1_json.c:26-30, :226). The old
  * all-or-nothing defaulting diverged from the C's element rule.
  * (Self-contained: no external helper, so function-extracting
  * consumers — camtrack_audit.js — keep working unchanged.) */
@@ -8816,9 +8816,9 @@ function restoreAutosave() {
 /* v13: the import core takes raw JSON TEXT — shared by the file picker
  * (importCamdat) and the in-app bridge (EMBED.loadCamdat). */
 /* V45 (G4-F2 / H1-F3): duplicate-key parity with the C engine. The C
- * mini parser keeps every member in document order (sh1_json.c:122-131,
- * jpush appends without de-dup) and every accessor returns the FIRST
- * match (jget, sh1_json.c:199-204) — FIRST-wins. ECMAScript JSON.parse
+ * mini parser keeps every member in document order (sh1_json.c:186-200,
+ * jpush :39-47 appends without de-dup) and every accessor returns the FIRST
+ * match (jget, sh1_json.c:307-313) — FIRST-wins. ECMAScript JSON.parse
  * is LAST-wins (verified: JSON.parse('{"a":1,"a":2}') -> {a:2}): a
  * hand-edited camdat with a duplicated key ({"type":"fixed",...,
  * "type":"line"}) silently booted a DIFFERENT track in the engine than
@@ -10317,11 +10317,11 @@ function sh1xCutsceneSchedFromExtras(aud) {
  *    (b64 RAW XA-ADPCM sound-group bytes — the vagBytes twin), xaBytesSize,
  *    sectors, decodeLaw, wav44Law, xaBytesLaw }, rms, peak,
  *    payloadNote (a data-only row: no staged rip / the song-class XA) };
- *  - the REGISTER (the C's sh1_audio_xa_register twin :3168-3198,
- *    the raw-xa twin :3130-3163):
+
+ *  - the REGISTER (the C's sh1_audio_xa_register twin, :3168-3197):
  *    payload.wav44 preferred, payload.wav the fallback (:3465-3466);
  *    sfxId > 0; the RIFF must pass xa_wav_parse (PCM16 stereo OR mono,
- *    :2937-2979); the registry caps at SH1_AUDIO_MAX_XA = 64 (:963);
+ *    :2937-2988); the registry caps at SH1_AUDIO_MAX_XA = 640 (:2910);
  *  - the VOLUME = the FULL sfx-index switch of Sd_XaAudioPlayTaskAdd's
  *    XaLoadState_Initialize (the C's own comment at :3604-3626):
  *    xaIdx = sfxId & 0xFFF — 723/725 -> 50, 724 -> 40, the 53/56/596/
@@ -10373,10 +10373,13 @@ function sh1xCharaVoicesFromExtras(chara) {
   if (!Array.isArray(chara.voices)) return null;
   const name = typeof chara.name === 'string' ? chara.name : '';
   const rows = [];
-  /* the C's registry census (SH1_AUDIO_MAX_XA = 64, sh1_audio.c:963 — the
-   * corpus's own set is 38; the cap counts the REGISTERED payloads, the
-   * idempotence-by-sfxId part is session-scoped in the C and moot for the
-   * per-GLB list here) */
+  /* the C's registry census (SH1_AUDIO_MAX_XA = 640, sh1_audio.c:2910 — the
+   * W124-B4 full-corpus cap: the 595-line demand set + the 9 curated extras
+   * register in one session (the W114 cap of 64 predated the dialog corpus;
+   * the b4 corpus is the owner's "most voicelines are missing" closure —
+   * every demanded line registered); the cap counts the REGISTERED payloads,
+   * the idempotence-by-sfxId part is session-scoped in the C and moot for
+   * the per-GLB list here) */
   let registered = 0;
   for (let i = 0; i < chara.voices.length; i++) {
     const v = chara.voices[i];
@@ -10449,14 +10452,14 @@ function sh1xCharaVoicesFromExtras(chara) {
          * once at the parse) — sh1xXaDecodePayload + the 44100 zigzag
          * output stage — and the row REGISTERS exactly like a wav-bearing
          * row: the decoded form's metadata (rate 44100, the resampled
-         * frames), the SH1_AUDIO_MAX_XA = 64 cap, the volume law, and
+         * frames), the SH1_AUDIO_MAX_XA = 640 cap, the volume law, and
          * dataOnly FALSE. r.bytes stays null (no WAV to hold) so the lazy
          * sh1xVoicesBuffer re-runs its own raw branch identically at
          * first play — the two paths decode the SAME bytes with the SAME
          * constants, so the parse-time metadata the panel/ledger show
          * matches the buffer the play builds.                            */
         const rawB64 = (typeof p.xaBytes === 'string') ? p.xaBytes : '';
-        if (rawB64 && registered < 64) {
+        if (rawB64 && registered < 640) {
           const xb = sh1xAudioB64Bytes(rawB64);
           /* sh1xAudioB64Bytes returns an ARRAYBUFFER (the atob twin) — the
            * sector census reads byteLength (the twin's own buffer form; the
@@ -10490,15 +10493,15 @@ function sh1xCharaVoicesFromExtras(chara) {
         } else if (!rawB64) {
           r.drop = 'payload carries no wav44/wav bytes';    /* (!b64 || !b64[0]) */
         } else {
-          r.drop = 'XA registry full (64) — line dropped'; /* SH1_AUDIO_MAX_XA */
+          r.drop = 'XA registry full (640) — line dropped'; /* SH1_AUDIO_MAX_XA */
         }
       } else {
         const bytes = sh1xAudioB64Bytes(b64);
         const w = bytes ? sh1xXaWavParse(bytes) : null;   /* xa_wav_parse */
         if (!w) {
           r.drop = 'WAV payload unparseable';             /* the C's register failure */
-        } else if (registered >= 64) {
-          r.drop = 'XA registry full (64) — line dropped'; /* SH1_AUDIO_MAX_XA */
+        } else if (registered >= 640) {
+          r.drop = 'XA registry full (640) — line dropped'; /* SH1_AUDIO_MAX_XA */
         } else {
           registered++;
           r.rate = w.rate; r.frames = w.frames; r.channels = w.channels;
@@ -10856,10 +10859,17 @@ async function sh1xVoicesStart(idx, v, pos, room) {
     src.start(0, off / v.rate);           /* when=now, offset=frames/rate     */
     src.onended = () => {                  /* the natural one-shot end          */
       if (sh1xVoices.live && sh1xVoices.live.src === src) {
+        /* W149: Sd_TaskPoolExecute's tail auto-stop
+         * (xaAudioPlayCurrentTime > audioLength + 32, sd_call.c:1785-1797
+         * -> Sd_XaAudioStop's Cleanup :1128-1133 restores volumeBgm)  */
+        sh1xBgmXaDuck(0);
         sh1xVoices.live = null;
         renderVoicesPanel();
       }
     };
+    /* W149: Sd_XaAudioPlay's XaLoadState_Initialize ducks the BGM master
+     * to 24/40 for the life of the line (sd_call.c:861-866) */
+    sh1xBgmXaDuck(1);
     sh1xVoices.live = { idx, src, gainNode: gn, voice: v, t0, off, room: room || null };
   } catch (e) {
     try { if (src) src.stop(); } catch (e2) { }
@@ -10897,6 +10907,9 @@ async function sh1xVoicesPlayRow(room, idx) {
 function sh1xVoicesStopLive() {
   const l = sh1xVoices.live;
   if (!l) return;
+  /* W149: SD_Call(19) / XaLoadState_Initialize's stop task restores
+   * volumeBgm = 40 before the next line ducks it again (sd_call.c:1128-1133) */
+  sh1xBgmXaDuck(0);
   try { l.src.onended = null; } catch (e) { }
   try { l.src.stop(); } catch (e) { }
   try { l.src.disconnect(); } catch (e) { }
@@ -10921,6 +10934,7 @@ function sh1xVoicesFreeze() {
   const l = sh1xVoices.live;
   const pos = sh1xVoicesPos(l);
   sh1xVoicesStopLive();
+  sh1xBgmXaDuck(0);   /* W149: the line's stream stops (sd_call.c:1128-1133) */
   return { idx: l.idx, voice: l.voice, pos, room: l.room || null };
 }
 async function sh1xVoicesResume() {
@@ -11386,8 +11400,30 @@ const sh1xBgm = {
    * rAF frame (sh1xBgmLayersTick — the C's sh1_bgm_tick walk) and read
    * by sh1xBgmMixGain at every gain site (fire/release/resume/live)   */
   layerVol: null,
-  fadeT: 0
+  fadeT: 0,
+  /* W149: the XA voice-line BGM duck — gSDVolConfig.volumeBgm /
+   * volumeBgmToSet on the engine's own 0..40 scale (sd_call.c:375-376,
+   * :861-866, :1128-1133), smoothed one whole unit per 30 Hz task update
+   * with VOL_EPSILON = Q7(1/64) = 2 units (sd_call.c:1688/:1764-1781),
+   * guarded by the SD fade variable (sd_call.c:863/:1130). */
+  volTarget: 40,
+  volSet: 40,
+  volT: null,
+  volAccum: 0,
+  sdFadeSpeed: 0
 };
+
+const SH1X_BGM_VOL_FULL = 40;   /* sd_call.c:375-376 */
+const SH1X_BGM_VOL_XA   = 24;   /* sd_call.c:865 (the duck) */
+const SH1X_BGM_VOL_EPS  = 2;    /* VOL_EPSILON Q7(1/64), sd_call.c:1688 */
+
+/* W149: the duck's two arms (Sd_XaAudioPlay's XaLoadState_Initialize
+ * :861-866 / Sd_XaAudioStop's Cleanup :1128-1133) */
+function sh1xBgmXaDuck(on) {
+  const b = sh1xBgm;
+  if (b.sdFadeSpeed !== 0) return;   /* the fade consumer owns the master */
+  b.volTarget = on ? SH1X_BGM_VOL_XA : SH1X_BGM_VOL_FULL;
+}
 
 const SH1X_BGM_SCAN = 0.25;                  /* the scan grid (s)          */
 const SH1X_BGM_HORIZON = 1.0;                /* the lookahead (s)         */
@@ -11959,11 +11995,15 @@ function sh1xBgmTick() {
  * default 127 -> factor 1.0, smf_io.c:700). The legacy block (no law)
  * passes the note's own gain through verbatim. */
 function sh1xBgmMixGain(data, channel, gain) {
-  if (!data.hasLayerLaw) return gain;
+  /* W149: volumeBgmToSet / 40 multiplies the whole BGM on top of the
+   * layer/slot factors (sd_call.c:804/:1765-1781); 40/40 = 1.0 is
+   * value-neutral for every existing (unducked) song. */
+  const masterVol = sh1xBgm.volSet / SH1X_BGM_VOL_FULL;
+  if (!data.hasLayerLaw) return gain * masterVol;
   const vols = sh1xBgm.layerVol;
-  if (!vols) return gain;          /* the run state cleared (not armed) */
+  if (!vols) return gain * masterVol;   /* the run state cleared */
   const slot = data.layerCh[channel & 15];
-  return gain * vols[0] * ((slot > 0 && slot < 8) ? vols[slot] : 1);
+  return gain * masterVol * vols[0] * ((slot > 0 && slot < 8) ? vols[slot] : 1);
 }
 
 /* W109: THE LAYER FADE + THE LIVE GAIN RE-APPLY (the C's sh1_bgm_tick
@@ -11983,6 +12023,35 @@ function sh1xBgmMixGain(data, channel, gain) {
  * voices take the CURRENT volumes at the resume). */
 function sh1xBgmLayersTick(now) {
   const b = sh1xBgm;
+  /* W149: the volumeBgm -> volumeBgmToSet smoothing (sd_call.c:1764-1781):
+   * ONE whole unit per 30 Hz task update toward the target, snapping once
+   * |diff| < VOL_EPSILON = 2 (40 -> 24 lands on update 15). The fade
+   * branch (sd_call.c:1739-1763) owns the master while armed. */
+  if (b.sdFadeSpeed !== 0) {
+    b.volAccum = 0;
+  } else if (b.volTarget !== b.volSet) {
+    let dt = 0;
+    if (b.volT !== null) dt = now - b.volT;
+    if (dt < 0) dt = 0;
+    b.volAccum += dt * 30.0;
+    if (b.volAccum > 30.0) b.volAccum = 30.0;
+    while (b.volAccum >= 1.0 - 1e-9) {   /* fp tolerance for the 1/30 s frame */
+      b.volAccum -= 1.0;
+      if (b.volSet === b.volTarget) continue;
+      if (b.volSet < b.volTarget) {
+        b.volSet++;
+        if (b.volTarget - b.volSet < SH1X_BGM_VOL_EPS) b.volSet = b.volTarget;
+      } else {
+        b.volSet--;
+        if (b.volSet - b.volTarget < SH1X_BGM_VOL_EPS) b.volSet = b.volTarget;
+      }
+    }
+    for (const l of b.live) {
+      if (!l.gainNode || !b.data) continue;
+      try { l.gainNode.gain.value = sh1xBgmMixGain(b.data, l.channel, l.pv.gain); } catch (e) { }
+    }
+  }
+  b.volT = now;
   const data = b.data;
   if (!data || !data.hasLayerLaw || !b.layerVol) return;
   const dt = now - b.fadeT;
@@ -12026,6 +12095,13 @@ function sh1xBgmStart(bgm) {
    * a fresh session (the C's sh1_bgm_start law) — the fade runs from 0 */
   b.layerVol = [0, 0, 0, 0, 0, 0, 0, 0];
   b.fadeT = ctx.currentTime;
+  /* W149: a new song resets BOTH master variables to 40/40 —
+   * func_80046A70 (sd_call.c:726-727) */
+  b.volTarget = SH1X_BGM_VOL_FULL;
+  b.volSet = SH1X_BGM_VOL_FULL;
+  b.volT = null;
+  b.volAccum = 0;
+  b.sdFadeSpeed = 0;
   b.on = true;                    /* the walk runs — muted or not (D6) */
   b.paused = sh1xAudio.muted;      /* only the OUTPUT is gated         */
   sh1xBgmTick();
@@ -12043,6 +12119,12 @@ function sh1xBgmStop() {
   b.nextScan = 0;
   b.layerVol = null;   /* W109: the run layer state dies with the walk */
   b.fadeT = 0;
+  /* W149: the XA stop / song teardown restores volumeBgm = 40
+   * (sd_call.c:1128-1133) */
+  b.volTarget = SH1X_BGM_VOL_FULL;
+  b.volSet = SH1X_BGM_VOL_FULL;
+  b.volT = null;
+  b.volAccum = 0;
   for (const l of b.live) {
     try { if (l.src) l.src.stop(); } catch (e) { }
     try { if (l.src) l.src.disconnect(); } catch (e) { }
@@ -13628,14 +13710,14 @@ function sh1xRngNext(S) {
 
 /* ---- tiny JSON accessors mirroring the engine's jint/jnum/jbool/jstr ---- */
 /* V54: the TRUE C semantics (the v4b B5-4 comment below cited the
- * pre-W63 raw-cast form). The C's jnum (sh1_json.c:217-220) returns
+ * pre-W63 raw-cast form). The C's jnum (sh1_json.c:325-328) returns
  * v->num VERBATIM for every JV_NUM — including 1e999 -> inf (the mini
  * parser's strtod keeps e/E): the old isFinite gate here took the
  * DEFAULT instead (a "time": 1e999 event fired at t=0 in the JS while
  * the C sorts inf last and never fires it). typeof 'number' is the
  * exact JV_NUM membership test for JSON.parse output. */
 function sh1xJn(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 'number') ? v : d; }
-/* V54: the C's jint is jd2i-based (sh1_json.c:236-239 + :232-235, the
+/* V54: the C's jint is jd2i-based (sh1_json.c:344-347 + :340-343, the
  * W63 defined-behavior law): JV_NUM-only, then INT_MIN ("integer
  * indefinite") for EVERY non-fitting magnitude (|v| >= 2^31, 1e999,
  * NaN) and trunc-toward-zero in range. The old Math.trunc(v)|0 wrapped
@@ -13653,7 +13735,7 @@ function sh1xJi(e, k, d) {
   return (v > -2147483649.0 && v < 2147483648.0) ? (Math.trunc(v) | 0) : -2147483648;
 }
 function sh1xJb(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 'boolean') ? v : d; }
-/* V54: the C's juint (sh1_json.c:240-266) — the u32 fields (the tvNoise
+/* V54: the C's juint (sh1_json.c:348-374) — the u32 fields (the tvNoise
  * LCG constants 0xA547B39E/0xC65A4B97 exceed INT_MAX; the v31.4 C bug
  * was exactly this read degenerating the LCG to the 70000000/80000000
  * fixed point). ToUint32 for the in-i64 range, 0 for the i64 hole
@@ -13667,15 +13749,15 @@ function sh1xJu(e, k, d) {
   if (!(v >= -9223372036854775808.0 && v < 9223372036854775808.0)) return 0;
   return Math.trunc(v) >>> 0;
 }
-/* v41 (CT-IMPL fix 3): the C's jintb (fog_poc.c:573-578) — SH1X fields
+/* v41 (CT-IMPL fix 3): the C's jintb (sh1_json.c:375-381) — SH1X fields
  * accept JSON booleans TOO (and the tvPaint "big" flags are emitted as
  * NUMBERS 0/1 by the ripper — jintb takes both, jint's strict JV_NUM
  * would too; the old boolean-only sh1xJb silently took the default). */
 function sh1xJib(e, k, d) {
   const v = e ? e[k] : undefined;
   if (typeof v === 'boolean') return v ? 1 : 0;
-  /* V54/W123: the C's jintb is jd2i-based (sh1_json.c:287-292 +
-   * :232-235) — JV_NUM-or-JV_BOOL, then INT_MIN for every non-fitting
+  /* V54/W123: the C's jintb is jd2i-based (sh1_json.c:375-381 +
+   * :340-343) — JV_NUM-or-JV_BOOL, then INT_MIN for every non-fitting
    * magnitude (|v| >= 2^31, 1e999, NaN) and trunc-toward-zero in range.
    * The old `isFinite(v) && Math.trunc(v)|0` wrapped finite out-of-range
    * values through ToInt32 (a "cutsceneOnly": 4294967296 read 0 in the
@@ -13690,7 +13772,7 @@ function sh1xJs(e, k, d) { const v = e ? e[k] : undefined; return (typeof v === 
 /* V46 (B3-F4): the C's ARRAY-ELEMENT read — `(float)jat(p, i)->num`
  * (sh1_scene.c:1715/1726/1945/1967). jnew is calloc (sh1_json.c:26-30),
  * so a JV_STR element reads 0 and only `true` ever sets num = 1
- * (sh1_json.c:162); booleans/null already coincide. The old `+el`
+ * (sh1_json.c:226); booleans/null already coincide. The old `+el`
  * coerced numeric strings ("5" -> 5) and NaN'd on plain strings — the
  * tvEl/paletteStrip class (v44 F-3 / v4b B5-5), at the element sites
  * those fixes missed. */
@@ -14029,7 +14111,7 @@ function sh1xDriverInit(propAnims, header, opts) {
       /* V46 (B3-F4): the C's `(int)jat(ir, 0)->num` (sh1_scene.c:1938) —
        * JV_STR reads the calloc 0, `true` reads 1, and a NUMBER takes the
        * x86-64 cvttsd2si int32 result (trunc in range, INT_MIN outside —
-       * the W63 jd2i doctrine, sh1_json.c:232-235). The old `+ir[0]`
+       * the W63 jd2i doctrine, sh1_json.c:340-343). The old `+ir[0]`
        * coerced numeric strings and silently skipped NaN.             */
       if (ir && ir.length >= 1) {
         const n0 = ir[0];
@@ -17514,7 +17596,7 @@ function sh1xWaterZonesFromExtras(zs) {
   const out = [];
   for (const z of zs) {
     /* V46 (B8-F5): the C reads jintb(z, "enabled", 0) (sh1_scene.c:1144)
-     * — numbers count too (sh1_json.c:267-273); the old strict-boolean
+     * — numbers count too (sh1_json.c:375-381); the old strict-boolean
      * read treated a hostile "enabled": 1 as OFF and BROKE the list there
      * (the engine search terminates at the first disabled entry).      */
     const enabled = !!sh1xJib(z, 'enabled', 0);
@@ -19452,7 +19534,7 @@ function gameCamList() {
  * (fovDeg 0/neg/inf/>175 -> the block default 53.1301; sh1_scene.c's
  * per-entry fallback). The old add path used `+fa.fovDeg > 0` alone:
  * Infinity passed it and rode the export as JSON null. */
-/* v46 (registry G8-F5): jnum is STRICT (JV_NUM only, sh1_json.c:217-220) —
+/* v46 (registry G8-F5): jnum is STRICT (JV_NUM only, sh1_json.c:325-328) —
  * the old `+`/isFinite coercions took "70" -> 70, true -> 1 (per-entry) and
  * returned a string block fov verbatim (which then crashed .toFixed at the
  * tooltip). Both fields gate on typeof number; non-numbers fall to the
