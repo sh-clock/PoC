@@ -1091,14 +1091,25 @@ _PROP_ANIMS = {
         # NON-WorldObject 2D particles (Particle_UfoSpawn -> the
         # ParticleType_Ufo slot; the draw is sharedFunc_800CE688_1_s03,
         # ufo.c:40+ — the ENBAN.TIM sprite + the arg3&1 full-screen
-        # beam variant). Driver "ufo" is catalog-only: NO current
-        # consumer implements the family (sh1_scene.c:1721 skips
-        # unknown drivers; camtrack.html:11066 likewise) — the entries
-        # document the constants for the future player.
+        # beam variant). W149: the runtime consumer LANDED —
+        # src/sh1_ufo.c (the module + tick + the sh1_water.c collect +
+        # the fire-blit sheet 6), the sh1_scene.c parse branch
+        # (driver "ufo" -> 24) and the ufoOverlay binding (the five map
+        # headers' func_B4 slot); the SH1X.ufoTex EXTRAs block
+        # (_room_ufo_tex) carries the verbatim ENBAN.TIM bytes. The
+        # entries carry the constants for the catalog; the emitter
+        # ORIGINS stay cutscene .data (binary-only for MAP1_S03/
+        # MAP5_S01/MAP6_S02 — the documented (0,0,0) stand-in +
+        # --ufo-at; MAP4_S05's (155,-16,28) and MAP6_S01's ring center
+        # are code-verbatim in sh1_ufo.c).
         {"object": "<ufo>", "pos": None,
          "driver": "ufo", "cutsceneOnly": True,
          "sprite": "ENBAN.TIM",
          "count": 1, "stateVar": "D_800E200C",
+         "spawnSizeRaw": 2048, "spawnJitterRaw": 204,
+         "spawnUnits": "raw Q12 (arg1/arg2 of Particle_UfoSpawn; "
+                       "field_C.s_0.field_0 = arg1/2, .field_2 = "
+                       "Q12_TO_Q8(arg2), ufo.c:23-27)",
          "spawn": "steps 6/7/8/9: Particle_UfoSpawn(&D_800E200C, "
                   "Q12(0.5), Q12(0.05), 0) — map1_s03.c:1523, 1528, "
                   "1534, 1539 (arg1 -> field_C.s_0.field_0 = arg1/2, "
@@ -1563,6 +1574,12 @@ _PROP_ANIMS = {
          "driver": "ufo", "cutsceneOnly": True,
          "sprite": "ENBAN.TIM",
          "count": 1, "stateVar": "D_800D7D88",
+         "spawnSizeRaw": 2457, "spawnJitterRaw": 614,
+         "closeSizeRaw": 4096, "closeJitterRaw": 819,
+         "spawnUnits": "raw Q12 (arg1/arg2 of Particle_UfoSpawn; "
+                       "field_C.s_0.field_0 = arg1/2, .field_2 = "
+                       "Q12_TO_Q8(arg2), ufo.c:23-27; close* = the step-8 "
+                       "arg3&1 call)",
          "spawn": "steps 6/7/9: Particle_UfoSpawn(&D_800D7D88, Q12(0.6), "
                   "Q12(0.15), 0) — map4_s05.c:411, 416, 426; step 8 the "
                   "close-up variant (Q12(1.0), Q12(0.2), 1) :421 (arg3&1 "
@@ -1638,6 +1655,12 @@ _PROP_ANIMS = {
          "driver": "ufo", "cutsceneOnly": True,
          "sprite": "ENBAN.TIM",
          "count": 1, "stateVar": "D_800F0180",
+         "spawnSizeRaw": 2048, "spawnJitterRaw": 204,
+         "closeSizeRaw": 4096, "closeJitterRaw": 409,
+         "spawnUnits": "raw Q12 (arg1/arg2 of Particle_UfoSpawn; "
+                       "field_C.s_0.field_0 = arg1/2, .field_2 = "
+                       "Q12_TO_Q8(arg2), ufo.c:23-27; close* = the step-8 "
+                       "arg3&1 call)",
          "spawn": "steps 6/7/9: Particle_UfoSpawn(&D_800F0180, Q12(0.5), "
                   "Q12(0.05), 0) — map5_s01.c:880, 885, 1015; step 8 the "
                   "close-up variant (Q12(1.0), Q12(0.1), 1) :890 (arg3&1 "
@@ -1938,6 +1961,12 @@ _PROP_ANIMS = {
          "driver": "ufo", "cutsceneOnly": True,
          "sprite": "ENBAN.TIM",
          "count": 5, "stateVar": "D_800D4174[5]",
+         "spawnSizeRaw": 2048, "spawnJitterRaw": 204,
+         "closeSizeRaw": 2048, "closeJitterRaw": 204,
+         "spawnUnits": "raw Q12 (arg1/arg2 of Particle_UfoSpawn; "
+                       "field_C.s_0.field_0 = arg1/2, .field_2 = "
+                       "Q12_TO_Q8(arg2), ufo.c:23-27; close* = the step-8 "
+                       "arg3&1 call — ONLY saucer 0 beams, sizes unchanged)",
          "init": "cutscene step 0 (map6_s01_2.c:735-739): vx = FP_FROM("
                  "D_800D4114[i].vx * Sin(i/5)) - Q12(23.0), vy = FP_FROM("
                  "D_800D4114[i].vx * Cos(i/5)) - Q12(1.0), vz = Q12(18.0)"
@@ -1973,6 +2002,12 @@ _PROP_ANIMS = {
          "driver": "ufo", "cutsceneOnly": True,
          "sprite": "ENBAN.TIM",
          "count": 15, "stateVar": "D_800D3B78[15]",
+         "spawnSizeRaw": 2048, "spawnJitterRaw": 204,
+         "farJitterRaw": 614,
+         "spawnUnits": "raw Q12 (arg1/arg2 of Particle_UfoSpawn; "
+                       "field_C.s_0.field_0 = arg1/2, .field_2 = "
+                       "Q12_TO_Q8(arg2), ufo.c:23-27; farJitter = the "
+                       "step-9 far variant 0.15)",
          "init": "the 15 start positions are BINARY-ONLY (the array is "
                  "overlay .data; no init loop in the decomp — the "
                  "D_800D3C2C[i] stagger table likewise, consumed at "
@@ -2998,6 +3033,108 @@ def _room_smoke_tex(room_name, resolver, report):
                               "smoke.c:71)"},
         },
         "src": _SMOKE_TEX_SRC,
+    }
+
+
+_UFO_TEX_SRC = (
+    "ufo.c:10-11 (\"UFO effect included in M1S03, M4S05, M5S01, M6S01 and "
+    "M6S02, drawn during the Channeling Stone cutscenes. Draws the "
+    "`ENBAN.TIM` sprite (loaded by the map event code)\") + the five "
+    "cutscene loads (map1_s03.c:1479 / map4_s05.c:360 / map5_s01.c:830 / "
+    "map6_s01_2.c:725 / map6_s02_2.c:423, Fs_QueueStartReadTim(FILE_TIM_"
+    "ENBAN_TIM) into each map's own s_FsImageDesc .data) + the draw's own "
+    "constants (ufo.c:145-148), decoded bit-exact through dumpTPage's own "
+    "field split (libgpu.h:266-270: bits 7-8 TP, bits 5-6 ABR, bit 4 the "
+    "y page, bits 0-3 the x page): the tpage word 44 = 0b0101100 = 4bpp "
+    "page 12 (VRAM x 768, y 0) with ABR-1 = B + F additive, the prim UVs "
+    "u 128..255 (page-local) and v polyV..polyV+63 (polyV = "
+    "(Rng_GenerateUInt(0,1) == 0) << 6, the sheet's TWO stacked 128x64 "
+    "frames), the clut getClut(768, 128) = the ONE 16-entry row at VRAM "
+    "(768,128). The page-local u 128..255 + Fs_QueuePostLoadTim's own x = "
+    "u + ((tPage[1] & 0xF) << 6) (fs_queue.c:657) and y = v + ((tPage[1] "
+    "<< 4) & 0x100) (fs_queue.c:660) put the 128-TEXEL-wide sheet at VRAM "
+    "(896, 0): the D_* descriptor is the inferred {tPage {0,12}, u=128, "
+    "v=0, clutX=768, clutY=128} (the descriptors themselves are binary "
+    "overlay .data; u=128 is the only u whose upload covers the prim's "
+    "u 128..255 window exactly). ENBAN.TIM is the disc file TIM/ENBAN.TIM: "
+    "4bpp, 128x128 texels, ONE 16-entry CLUT row — a grayscale ramp (entry "
+    "0 = 0x0000 the hole; entries 1..15 carry the STP bit 15, so every "
+    "drawn texel blends through the prim's RECT_BLEND)."
+)
+
+
+def _room_ufo_tex(room_name, resolver, report):
+    """W149: SH1X.ufoTex — the UFO family's ENBAN.TIM sheet, VERBATIM (the
+    fireTex contract: the 4bpp nibble sheet, low nibble = even u, plus the
+    ONE CLUT row). Emitted for rooms whose SH1X.env.overlay binds one of
+    the five Channeling-Stone overlays MAP1_S03 / MAP4_S05 / MAP5_S01 /
+    MAP6_S01 / MAP6_S02 (the consumer's own ufoOverlay binding — the
+    acidTex/smokeTex overlay gate law). A missing ENBAN.TIM resolves to
+    None (the consumer's compiled-in ufo_tim_data.h default — the same
+    bytes when the header was generated from the authentic TIM)."""
+    entry = None
+    try:
+        entry, _rec = resolver.resolve("ENBAN", room_name)
+    except Exception:
+        entry = None
+    if entry is None:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: ufoTex: ENBAN.TIM not resolved — "
+                f"ufoTex extras omitted (consumer fallback sheet)")
+        return None
+    try:
+        tim = TimFile("ENBAN", entry.read_bytes())
+    except Exception as e:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: ufoTex: ENBAN.TIM: {e}")
+        return None
+    # the addressed region is the WHOLE sheet: u 0..127 (the prim's page-12
+    # u 128..255 minus the sheet base), v 0..127 (the two stacked frames)
+    if tim.width < 128 or tim.height < 128 or tim.clut_w != 16 \
+            or tim.clut_h < 1:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: ufoTex: ENBAN.TIM is {tim.width}x"
+                f"{tim.height} clut {tim.clut_w}x{tim.clut_h} — smaller "
+                f"than the addressed 128x128 sheet, ufoTex extras omitted")
+        return None
+    # V45 R1-F1 (the _tim4_parts v48 RIP-2 contract): a truncated TIM
+    # records its problems and leaves the data SHORT — reject instead of
+    # crashing the room export (the fireTex class).
+    if tim.problems:
+        if report is not None:
+            report.setdefault("problems", []).append(
+                f"{room_name}: ufoTex: ENBAN.TIM truncated "
+                f"({'; '.join(tim.problems)}) — extras omitted")
+        return None
+    clut_rows = []
+    for r in range(min(1, tim.clut_h)):
+        row = struct.unpack_from("<16H", tim.clut_data, r * 32)
+        clut_rows.append([int(c) & 0xFFFF for c in row])
+    return {
+        "tim": "ENBAN.TIM", "bpp": 4,
+        "width": int(tim.width), "height": int(tim.height),
+        "pixels": _b64(bytes(tim.img_data[:tim.img_w * 2 * tim.img_h])),
+        "clut": clut_rows,
+        "vram": {"pixelX": 896, "pixelY": 0, "clutX": 768, "clutY": 128,
+                 "note": "the per-map s_FsImageDesc upload (binary overlay "
+                         ".data, inferred from the draw's UVs — ufo.c:145-"
+                         "148): pixels at VRAM (896,0) page 12 (the prim's "
+                         "page-local u 128..255 = the sheet's u 0..127; "
+                         "fs_queue.c:657 x = 128 + 768), CLUT row at "
+                         "(768,128)"},
+        "tpage": 44, "clutWords": [0x2030],
+        "regions": {
+            "frames": {"u": [0, 127], "v": [0, 127], "frames": 2,
+                       "cell": [128, 64],
+                       "src": "ufo.c:112-117 (polyV = (Rng_GenerateUInt(0,1)"
+                              " == 0) << 6 — the 0/64 row pair) + :146-148 "
+                              "(u0 128, u1 255, v polyV..polyV+63 through "
+                              "clut (768,128), tpage 44)"},
+        },
+        "src": _UFO_TEX_SRC,
     }
 
 
@@ -8944,6 +9081,16 @@ def build_sh1x(room, resolver, report, known_rooms=None, render_bounds=None):
         stx = _room_smoke_tex(room.name, resolver, report)
         if stx is not None:
             sh1x["smokeTex"] = stx
+    # W149: the UFO family's ENBAN.TIM effect sheet — the fireTex contract
+    # for the five Channeling-Stone overlays (ufo.c:10-11). The gate is the
+    # room's OWN overlay binding (SH1X.env.overlay — the consumer's own
+    # family gate, exactly the acid/smoke overlay-binding law; the <ufo>
+    # propAnims manifest rows attach area-wide, so gating on them would
+    # waste the payload on every SU/SPU/RSR/RSU/ER room of the tag).
+    if _ov in ("MAP1_S03", "MAP4_S05", "MAP5_S01", "MAP6_S01", "MAP6_S02"):
+        utx = _room_ufo_tex(room.name, resolver, report)
+        if utx is not None:
+            sh1x["ufoTex"] = utx
     # W95: the ambient audio (the per-map VAB + the W95-R5 per-room bed
     # with lossless PCM16 WAV payloads). Emitted for EVERY room (the
     # bed may be an empty list — a valid, important answer); absent only

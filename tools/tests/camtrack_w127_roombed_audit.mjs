@@ -117,10 +117,13 @@ async function main() {
   const v0 = (aud.bed[0] || {}).voices || [];
   const v1 = (aud.bed[1] || {}).voices || [];
   check('B the wheelchair creak voice: rate 9819Hz, loop [112,12768), '
-        + 'sustain, gain 0.96142 (the C reference numbers)',
+        + 'sustain, gain 0.95385 (the raw SdUtKeyOnV 0.96142 x the W122 '
+        + 'volumeMin base term 126/127 — the creak row carries volumeMin 0 '
+        + 'and the descriptive-string `volume` takes the jnum default 1.0; '
+        + 'the C applies the factors at sh1_audio.c:973/:1012-1029)',
         v0.length === 1 && v0[0].rate === 9819 && v0[0].loopStart === 112 &&
         v0[0].loopEnd === 12768 && v0[0].sustain === true &&
-        Math.abs(v0[0].gain - 0.96142) < 1e-5,
+        Math.abs(v0[0].gain - 0.96142 * 126 / 127) < 1e-5,
         v0.length ? `rate=${v0[0].rate} loop=${v0[0].loopStart}..${v0[0].loopEnd} gain=${v0[0].gain}` : 'no voice');
   check('B the alley drone voice: rate 1680Hz, loop [84,27776)',
         v1.length === 1 && v1[0].rate === 1680 && v1[0].loopStart === 84 &&
