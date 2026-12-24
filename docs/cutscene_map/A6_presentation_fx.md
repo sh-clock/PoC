@@ -493,11 +493,20 @@ void Player_ControlFreeze(void)
 ```
 
 `g_Player_DisableControl` is consumed at player_control.c:909/918 (the stick/action gate) and :7049
-(damage gate). **Freeze is idempotent and re-armed every tick** while a message shows:
-`if (g_SysWork.isMsgStringSet == false) { g_MapOverlayHdr.playerControlFreeze(); }`
-(src/bodyprog/events/game_sys_states.c:713-716).
+(damage gate). **Freeze is idempotent, and its per-tick site fires only while NO message string is
+set** — `if (g_SysWork.isMsgStringSet == false) { g_MapOverlayHdr.playerControlFreeze(); }`
+(src/bodyprog/events/game_sys_states.c:713-716), inside `SysState_ReadMessage_Update`
+(game_sys_states.c:680-734): the state that runs the map_events rows declaring
+`.sysState = SysState_ReadMessage` (events_main.c:203) — the standalone memo/touch reads, NOT the
+cutscene drivers (those declare `SysState_EventCallback`, e.g. map0_s01/map_events.c:46, and freeze
+at their own case 0). The guard fires on the state's entry tick — before `Gfx_MapMsg_Draw`'s INIT
+branch sets the string (map_msg.c:79-119) — and on any later tick where the string is not set;
+through the display (`isMsgStringSet == true`) the call is SKIPPED, and the freeze HOLDS because
+the state's only release is the SelectEntry0 exit (game_sys_states.c:726-731: the completeFlag
+set + `SysWork_StateSetNext(SysState_Gameplay)` + `playerControlUnfreeze(false)`; the string is
+cleared at FINISH_MAP_MSG on the same return, map_msg.c:308-317).
 
-### 3.2 Restore — `Player_ControlUnfreeze` (player.c:295-354, verbatim core)
+### 3.2 Restore — `Player_ControlUnfreeze` (player.c:295-370, verbatim core)
 
 ```c
 void Player_ControlUnfreeze(bool setIdle)
