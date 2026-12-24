@@ -551,41 +551,39 @@
      "loop": true,
      "sfx": "Sfx_Unk1688",
      "sfxId": 1688,
-     "stopAt": 99.0,
-     "stoppedBy": "case 12 (map7_s03_3.c:7359)",
+     "stopAt": 98.0,
+     "stoppedBy": "case 12 after case-9 clamp Q12(98.0f) (map7_s03_3.c:7344,7359)",
      "volume": 1.0,
      "volumeArg": "Q8_CLAMPED(1.0f)"
     },
     {
-     "at": 99.0,
+     "at": 98.0,
      "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:7360 (case 12)"
+      "src/maps/map7_s03/map7_s03_3.c:7360 (case 12, after case-9 clamp 98.0 @:7344)"
      ],
      "loop": true,
      "sfx": "Sfx_Unk1689",
      "sfxId": 1689,
-     "stopAt": 61.0,
-     "stoppedBy": "case 27 during the ENDAB stretch (map7_s03_3.c:7521)",
-     "volume": 1.0,
-     "volumeArg": "Q8_CLAMPED(1.0f)"
-    },
-    {
-     "at": 225.0,
-     "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:7522 (case 27, the ENDAB t=61 window / ENDAA resume)"
-     ],
-     "loop": true,
-     "sfx": "Sfx_Unk1690",
-     "sfxId": 1690,
-     "stopAt": null,
-     "stoppedBy": "case 31 (map7_s03_3.c:7542)",
+     "stopAt": 224.0,
+     "stoppedBy": "case 21/22 fade-out end Q12(224.0f) before ENDAB switch (map7_s03_3.c:7462,7484); actual Sd_SfxStop(1689) is inside ENDAB at t=84.0 (:7521)",
      "volume": 1.0,
      "volumeArg": "Q8_CLAMPED(1.0f)"
     },
     {
      "at": 64.0,
      "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:7318/:7328 (cases 4/6)"
+      "src/maps/map7_s03/map7_s03_3.c:7318 (case 4, after case-3 clamp 64.0 @:7314)"
+     ],
+     "loop": false,
+     "sfx": "Sfx_Unk1694",
+     "sfxId": 1694,
+     "volume": 1.0,
+     "volumeArg": "Q8_CLAMPED(1.0f)"
+    },
+    {
+     "at": 68.0,
+     "cites": [
+      "src/maps/map7_s03/map7_s03_3.c:7328 (case 6, after case-5 clamp 68.0 @:7323)"
      ],
      "loop": false,
      "sfx": "Sfx_Unk1694",
