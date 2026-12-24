@@ -371,8 +371,8 @@ viewers now show the dark dapple at the subtract-term brightness with
 texel-1:1 sampling instead of a smeared bright-gray plane. The PNG
 stays the documented ctr=0 composite; the extras contract is
 unchanged; the PoC ignores baseColorFactor for textured materials
-(sh1_sh1x_ot.c:304-330 — untextured-only; the baseColorFactor read itself
-at :322) so its engine-exact water path is
+(sh1_sh1x_ot.c:481-513 — untextured-only; the baseColorFactor read itself
+at :492) so its engine-exact water path is
 untouched (A/B-verified: DR01FE renders byte-identical).
 
 ### the billboard leaf punch-through (comment + rule fix)
