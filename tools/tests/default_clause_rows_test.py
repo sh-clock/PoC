@@ -23,7 +23,9 @@ container-swap hand-off (the AMUSE2->AMUSE2B ONE-fn continuation) is
 excluded by placement — it has no default between its segments.
 And sh1_audio_sd_call routes task 23 to sh1_bgm_fade_to_silence
 (SD_BranchCTRL case 23, sd_call.c:239-241 — the bgmFadeSpeed=2
-consumer sd_call.c:1739-1763 + Sd_BgmStopStep :760-766).
+consumer sd_call.c:1739-1763 + Sd_BgmStopStep :760-766). W153-A: the
+row now lives in the SD_BranchCTRL twin (sh1_audio_sd_branch_ctrl,
+the case-0 family's dispatch) — the same law, the verbatim holder.
 
 CHECKS:
   1. THE DECOMP LAW  — the two default-clause SD_Call sites + the
@@ -120,8 +122,13 @@ check("the row fire sits AFTER the swap-hand-off check (the ONE-fn "
       "the call site follows the swap check in the terminal block")
 aud = read(os.path.join(REPO, "src/sh1_audio.c"))
 check("sh1_audio_sd_call routes task 23 to sh1_bgm_fade_to_silence",
-      re.search(r"task == 23\)\s*\{[^}]*sh1_bgm_fade_to_silence\(\)", aud,
-                re.S) is not None)
+      re.search(r"case 23:.*?sh1_bgm_fade_to_silence\(\);", aud,
+                re.S) is not None,
+      "W153-A: the row in sh1_audio_sd_branch_ctrl's `case 23:` arm")
+check("the dispatch carries the engine's whole map (the high-byte switch)",
+      "switch ((task >> 8) & 0xFF)" in aud and
+      "sh1_audio_sd_branch_ctrl(task);" in aud,
+      "sd_call.c:108 — the category switch + the BranchCTRL route")
 bgm = read(os.path.join(REPO, "src/sh1_bgm.c"))
 check("sh1_bgm_fade_to_silence arms the 1.5/s ramp (the 2/40*30 law)",
       "void sh1_bgm_fade_to_silence(void)" in bgm and

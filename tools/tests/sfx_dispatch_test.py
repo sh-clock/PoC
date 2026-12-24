@@ -73,6 +73,18 @@ CHECKS:
        synthetic line registers from the booted GLB's own chara extras,
        and sh1_audio_dialogue_xa_length returns the payload's own
        duration (0.5 s / 22050 frames @ 44100 Hz), 0 for a data-only id.
+  7. THE TASK MAP (W153-A) — the COMPLETE SD_Call dispatch, live: the
+       high-byte category switch's own arms (case 0 BranchCTRL, case 3/4
+       the channel-set family, case 5/6-7/8-11/12 the SFX families, case
+       16..22 the XA play family [4096,5887] ONLY, NO default — > 5887
+       silent), the BranchCTRL rows verbatim (1/2 the mono/stereo
+       Sd_AudioSystemSet forms with the CdMix matrices, 3/4 muteGame,
+       16/17/18, the 21->20->19 FALL-THROUGH CHAINS, 22/23 the
+       bgmFadeSpeed pair), the BGM laws (Sd_BgmStopTaskAdd -> the -Q7(
+       1/32) ramp, func_80046A70's song-start 40/40), the port's shipped
+       form, and the E2E rows (1/2/3/4/18/20/21/22/769 fire through the
+       dispatch; 5887 fires the XA family's LAST reachable id; 5888/6000
+       are the silent no-ops).
 
 Usage: python3 tools/tests/sfx_dispatch_test.py [BIN]
        BIN defaults to the repo's ./fog_poc (SKIP when not built).
@@ -472,6 +484,14 @@ def main():
         if have_base and door_id:
             idlist.append(str(door_id))
         idlist += ["1792", "2816", "16"]
+        # W153-A: the task map's OWN rows — the mono/stereo pair, the
+        # mute pair (3 then 4: the boot's audio must UNMUTE before the
+        # tail), the BGM stop task, the two FALL-THROUGH chains (20/21),
+        # the speed-1 fade, the channel-set family's first task, and
+        # the XA family's upper edge (5887 — the LAST reachable id, the
+        # cat-22 arm) + the two SILENT no-ops (5888/6000 — no default)
+        idlist += ["1", "2", "3", "4", "18", "20", "21", "22", "769",
+                   "5887", "5888", "6000"]
         env = {"FOGPOC_SFXTEST": ",".join(idlist),
                "FOGPOC_SFXXA": "4149"}
         rc, log = boot(tmp, "room.glb", env, os.path.join(tmp, "out.wav"))
@@ -602,6 +622,227 @@ def main():
                       "never lazily mid-cutscene)",
                       log.find("the eager speaker pass") <
                       log.find("[xa] length query"))
+
+        # ---- 7. THE TASK MAP (W153-A: the COMPLETE dispatch) ----------
+        print("== 7. THE TASK MAP (W153-A: sd_call.c:105-149/194-262) ==")
+        sdt = "".join(sd)
+        bgm_src = text_of(os.path.join(REPO, "src/sh1_bgm.c"))
+        # 7A. THE DECOMP LAW (live) — the category switch + BranchCTRL
+        msc = re.search(r"void SD_Call\(u32 task\).*?\n\{(.*?)\n\}",
+                        sdt, re.S)
+        scall = msc.group(1) if msc else ""
+        fails += gate("A1 the category switch is the engine's own "
+                      "HIGH-BYTE form (sd_call.c:108)",
+                      "switch ((task >> 8) & 0xFF)" in scall)
+        fails += gate("A2 case 3/4 -> Sd_SetupBgmMidiChannels "
+                      "(the [768,1279] family, :115-119)",
+                      re.search(r"case 3:\s*\n\s*case 4:\s*\n\s*"
+                                r"Sd_SetupBgmMidiChannels\(task\);", scall)
+                      is not None)
+        fails += gate("A3 case 16..22 -> Sd_XaAudioPlayTaskAdd "
+                      "([4096,5887], the seven arms, :139-148)",
+                      re.search(r"case 16:\s*\n\s*case 17:\s*\n\s*"
+                                r"case 18:\s*\n\s*case 19:\s*\n\s*"
+                                r"case 20:\s*\n\s*case 21:\s*\n\s*"
+                                r"case 22:\s*\n\s*"
+                                r"Sd_XaAudioPlayTaskAdd\(task\);", scall)
+                      is not None)
+        fails += gate("A4 NO default arm in SD_Call — > 5887 is the "
+                      "SILENT no-op (:148)",
+                      "default" not in scall)
+        mbc = re.search(r"void SD_BranchCTRL\(u16 task\).*?\n\{(.*?)\n\}",
+                        sdt, re.S)
+        bc = mbc.group(1) if mbc else ""
+        fails += gate("A5 BranchCTRL 1/2 -> Sd_AudioSystemSet "
+                      "false/true (:198-204)",
+                      re.search(r"case 1:.*?Sd_AudioSystemSet\(false\);", bc,
+                                re.S) is not None and
+                      re.search(r"case 2:.*?Sd_AudioSystemSet\(true\);", bc,
+                                re.S) is not None)
+        fails += gate("A6 BranchCTRL 3/4 -> muteGame true/false "
+                      "(:242-248)",
+                      re.search(r"case 3:\s*\n\s*g_Sd_AudioWork\.muteGame "
+                                r"= true;", bc) is not None and
+                      re.search(r"case 4:\s*\n\s*g_Sd_AudioWork\.muteGame "
+                                r"= false;", bc) is not None)
+        fails += gate("A7 BranchCTRL 18 -> Sd_BgmStopTaskAdd (:216-218)",
+                      re.search(r"case 18:\s*\n\s*Sd_BgmStopTaskAdd\(\);",
+                                bc) is not None)
+        fails += gate("A8 the FALL-THROUGH chains verbatim: 21 (WithRR) "
+                      "-> 20 (AllSfxStop+LastSfx+BgmStop) -> 19 "
+                      "(XaAudioStopTaskAdd) (:220-230)",
+                      re.search(r"case 21:\s*\n\s*Sd_AllSfxWithRRStop\(\);"
+                                r"\s*\n\s*case 20:\s*\n\s*"
+                                r"Sd_AllSfxStop\(\);\s*\n\s*"
+                                r"Sd_LastSfxStop\(\);\s*\n\s*"
+                                r"Sd_BgmStopTaskAdd\(\);\s*\n\s*"
+                                r"case 19:\s*\n\s*"
+                                r"Sd_XaAudioStopTaskAdd\(\);\s*\n\s*"
+                                r"break;", bc) is not None)
+        fails += gate("A9 BranchCTRL 22/23 -> bgmFadeSpeed 1/2 "
+                      "(:232-240)",
+                      re.search(r"case 22:\s*\n\s*g_Sd_AudioWork\.bgmFadeSpeed"
+                                r"\s*=\s*1;", bc) is not None and
+                      re.search(r"case 23:\s*\n\s*g_Sd_AudioWork\.bgmFadeSpeed"
+                                r"\s*=\s*2;", bc) is not None)
+        mas = re.search(r"void Sd_AudioSystemSet\(u8 isStereo\).*?\n\{(.*?)"
+                        r"\n\}", sdt, re.S)
+        asys = mas.group(1) if mas else ""
+        fails += gate("A10 the mono CdMix 79/79 + the stereo "
+                      "[Q7(1),0,Q7(1),0] + the volumeSe reset "
+                      "(:271-302)",
+                      re.search(r"vol\.val0 =\s*\n\s*vol\.val2 = 79;",
+                                asys) is not None and
+                      re.search(r"vol\.val0 =\s*\n\s*vol\.val2 = "
+                                r"Q7_CLAMPED\(1\.0f\);.*?"
+                                r"vol\.val1 =\s*\n\s*vol\.val3 = 0;",
+                                asys, re.S) is not None and
+                      len(re.findall(r"volumeSe\s+= Q7_CLAMPED\(1\.0f\)", asys))
+                      == 2)
+        fails += gate("A11 Sd_BgmStopTaskAdd: midiChannelsVolTask = "
+                      "NO_VALUE + the pool task 8 (:733-737)",
+                      "midiChannelsVolTask = NO_VALUE;" in sdt and
+                      re.search(r"void Sd_BgmStopTaskAdd.*?\n\{.*?"
+                                r"Sd_TaskPoolAdd\(8\);", sdt, re.S)
+                      is not None)
+        fails += gate("A12 Sd_BgmStop: the -Q7(1/32) ramp to the hard "
+                      "stop (:739-755)",
+                      "volumeBgmToSet -= Q7(1.0f / 32.0f);" in sdt and
+                      re.search(r"if \(gSDVolConfig\.volumeBgmToSet <= "
+                                r"Q7\(0\.0f\)\)\s*\{\s*\n\s*"
+                                r"gSDVolConfig\.volumeBgmToSet = Q7\(0\.0f\);"
+                                r"\s*\n\s*Sd_BgmStopStep\(\);", sdt,
+                                re.S) is not None)
+        fails += gate("A13 func_80046A70: SdSeqPlay(0,1,0) + the 40/40 "
+                      "master reset (:720-731)",
+                      "SdSeqPlay(0, 1, 0);" in sdt and
+                      re.search(r"gSDVolConfig\.volumeBgm\s*=\s*40;\s*\n\s*"
+                                r"gSDVolConfig\.volumeBgmToSet = 40;", sdt)
+                      is not None)
+        fails += gate("A14 Sd_SetupBgmMidiChannels's guard (the task "
+                      "differs from BOTH work values, :711-718)",
+                      re.search(r"if \(g_Sd_AudioWork\.midiChannelsVolTaskToSet"
+                                r" != task && g_Sd_AudioWork\."
+                                r"midiChannelsVolTask != task\)", sdt)
+                      is not None)
+        # 7B. THE PORT'S SHIPPED FORM
+        fails += gate("B1 the dispatch is the engine's own high-byte "
+                      "switch + the BranchCTRL route",
+                      "switch ((task >> 8) & 0xFF)" in src and
+                      "sh1_audio_sd_branch_ctrl(task);" in src)
+        mdp = re.search(r"void sh1_audio_sd_call\(int task\)\s*\{(.*?)"
+                        r"\n\}", src, re.S)
+        disp = mdp.group(1) if mdp else ""
+        fails += gate("B2 the XA play family's arm list is case 16..22 "
+                      "([4096,5887] ONLY)",
+                      "case 16: case 17: case 18: case 19: case 20: "
+                      "case 21: case 22:" in disp)
+        fails += gate("B3 the [768,1279] family routes to the channel-set "
+                      "law",
+                      re.search(r"case 3: case 4:.*?"
+                                r"sh1_bgm_setup_midi_channels\(task\);",
+                                disp, re.S) is not None)
+        fails += gate("B4 the > 5887 tail is the documented silent no-op",
+                      "silent no-op" in disp)
+        mctl = re.search(r"static void sh1_audio_sd_branch_ctrl\(int task\)"
+                         r"\s*\{(.*?)\n\}", src, re.S)
+        ctl = mctl.group(1) if mctl else ""
+        fails += gate("B5 BranchCTRL 1/2 -> the system-set twin "
+                      "(mono/stereo)",
+                      re.search(r"case 1:.*?sh1_audio_system_set\(0\);", ctl,
+                                re.S) is not None and
+                      re.search(r"case 2:.*?sh1_audio_system_set\(1\);", ctl,
+                                re.S) is not None)
+        fails += gate("B6 BranchCTRL 3/4 wire to the existing mute "
+                      "surface",
+                      re.search(r"case 3:.*?sh1_audio_mute_game\(1\);", ctl,
+                                re.S) is not None and
+                      re.search(r"case 4:.*?sh1_audio_mute_game\(0\);", ctl,
+                                re.S) is not None and
+                      "sh1_audio_mute(on);" in src)
+        fails += gate("B7 BranchCTRL 18 -> sh1_bgm_stop_task_add",
+                      re.search(r"case 18:.*?sh1_bgm_stop_task_add\(\);",
+                                ctl, re.S) is not None)
+        fails += gate("B8 the 21 -> 20 -> 19 FALL-THROUGH chains "
+                      "(the /* fall through */ comments)",
+                      re.search(r"case 21:.*?sh1_audio_sfx_stop_all\(\);.*?"
+                                r"/\* fall through \*/.*?case 20:.*?"
+                                r"sh1_audio_sfx_stop_all\(\);.*?"
+                                r"sh1_audio_sfx_stop_last\(\);.*?"
+                                r"sh1_bgm_stop_task_add\(\);.*?"
+                                r"/\* fall through \*/.*?case 19:.*?"
+                                r"sh1_audio_dialogue_xa_stop\(\);",
+                                ctl, re.S) is not None)
+        fails += gate("B9 BranchCTRL 22 -> the speed-1 fade twin; 23 the "
+                      "W135-A7 law",
+                      re.search(r"case 22:.*?sh1_bgm_fade_to_silence_speed1"
+                                r"\(\);", ctl, re.S) is not None and
+                      re.search(r"case 23:.*?sh1_bgm_fade_to_silence\(\);",
+                                ctl, re.S) is not None)
+        fails += gate("B10 sh1_bgm_fade_to_silence_speed1: the 0.75/s "
+                      "rate + bgmFadeSpeed 1 (the 1/40*30 law)",
+                      "void sh1_bgm_fade_to_silence_speed1(void)" in bgm_src
+                      and "g_bgmStopRate = 0.75;" in bgm_src and
+                      re.search(r"g_bgmSdFadeSpeed = 1;", bgm_src) is not None)
+        fails += gate("B11 sh1_bgm_stop_task_add routes to the W2-D "
+                      "stop ramp (the task 8 body twin)",
+                      re.search(r"void sh1_bgm_stop_task_add\(void\)\s*\{"
+                                r".*?sh1_bgm_stop\(\);", bgm_src, re.S)
+                      is not None)
+        fails += gate("B12 the channel-set law: the verbatim guard + the "
+                      "song-start step",
+                      "if (g_bgmMidiTaskToSet != task && g_bgmMidiTask != "
+                      "task)" in bgm_src and
+                      re.search(r"void sh1_bgm_setup_midi_channels\(int task\)"
+                                r".*?sh1_bgm_start\(\);", bgm_src, re.S)
+                      is not None)
+        fails += gate("B13 the system-set twin's matrices: mono "
+                      "79/79/79/79, stereo [127,0,127,0], volumeSe 127",
+                      "g_sdCdMix[0] = g_sdCdMix[2] = 79;" in src and
+                      "g_sdCdMix[1] = g_sdCdMix[3] = 79;" in src and
+                      "g_sdCdMix[0] = g_sdCdMix[2] = 127;" in src and
+                      "g_sdCdMix[1] = g_sdCdMix[3] = 0;" in src and
+                      src.count("g_sdVolumeSe = 127;") == 3)
+        fails += gate("B14 the mono-summed surface documented honestly "
+                      "(no fake stereo)",
+                      "MONO-SUMMED" in src and "NOT fake stereo" in src and
+                      "progressive globalVolumeGame ramp" in src)
+        # 7C. THE E2E — the rows fire through the dispatch at the boot
+        fails += gate("C1 task 1 (mono): the CdMix 79/79/79/79 row + "
+                      "the volumeSe reset",
+                      has("[audio] SD_Call(1): the audio system set to "
+                          "mono") and "CdMix [79,79,79,79], volumeSe 127"
+                      in log)
+        fails += gate("C2 task 2 (stereo): the [127,0,127,0] matrix",
+                      has("[audio] SD_Call(2): the audio system set to "
+                          "stereo") and "CdMix [127,0,127,0], volumeSe 127"
+                      in log)
+        fails += gate("C3 tasks 3/4: muteGame true/false (the pause "
+                      "family)",
+                      has("SD_Call(3): muteGame = true") and
+                      has("SD_Call(4): muteGame = false"))
+        fails += gate("C4 task 18: the BGM stop task row",
+                      has("[bgm] SD_Call(18): the BGM stop task"))
+        n18 = log.count("[bgm] SD_Call(18): the BGM stop task")
+        nsa = log.count("stop-all:")
+        fails += gate("C5 the fall-through chains: 20 AND 21 each reach "
+                      "the 18-row (3 task-18 prints; 21's chain fires BOTH "
+                      "all-sfx rows — 4 stop-alls: 16 + 20 + 21's WithRR "
+                      "+ 21's AllSfx)",
+                      n18 == 3 and nsa == 4,
+                      f"18-rows {n18}, stop-alls {nsa}")
+        fails += gate("C6 the channel-set family (769 = 0x300+1): the "
+                      "empty-slot form",
+                      has("[bgm] SD_Call(769): the MIDI channel set-up task")
+                      and "no armed song (the empty-slot form)" in log)
+        fails += gate("C7 the XA family's upper edge: 5887 (the LAST "
+                      "reachable id, cat 22) fires the data-only reject",
+                      has("[audio] dialogue XA sfxId 5887: no payload staged"))
+        fails += gate("C8 > 5887 is SILENT (5888/6000 — the no-default "
+                      "no-op)",
+                      "sfxId 5888" not in log and "sfxId 6000" not in log
+                      and "SD_Call(5888" not in log and
+                      "SD_Call(6000" not in log)
     finally:
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)
