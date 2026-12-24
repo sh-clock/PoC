@@ -447,6 +447,7 @@ static void dump_cs_tick(double dt, void *ctx) {
          * stalls the walk at the first playtoend await forever (the
          * LAST3 4702 gate's regression: step 10's NPC1 state-21 end
          * never arrived).  The await reads what this tick wrote. */
+        sh1_cutscene_anim_script_tick(&g_cutPlayer);   /* W137 */
         sh1_perf_enter(SH1_PERF_CHARA_TICK);   /* W128-F */
         sh1_chara_tick(1.0 / 30.0, &g_cutPlayer);
         sh1_perf_exit();
@@ -1688,9 +1689,23 @@ static int live_done(LiveApp *A) {
      * accumulation lands 1.15e-13 UNDER the requested duration; the
      * exact >= would miss it (one extra tick fired past the duration).
      * The 1e-9 s tolerance is 3e-8 of one tick — finer than any
-     * accumulated float error at these durations by ~4 orders. */
+     * accumulated float error at these durations by ~4 orders (that
+     * form's tolerance; the current form's epsilon is the shot
+     * terminator's own 1e-12, below).                                */
+    /* V2b audit F1: the terminator is the shot loop's own boundary form
+     * (the fast-forward terminator, sh1_main.c:7582-7584): the run ends
+     * when the NEXT whole tick would cross the requested duration — the
+     * same held tick live_advance's boundary hold stops at (an off-grid
+     * --duration, e.g. 6.016, ends at its last whole tick instead of
+     * needing the old partial step to reach the raw duration; on-grid
+     * durations end on the same frame as the V42 >= D - 1e-9 form — the
+     * session clock is tick-quantized, so "one whole tick short of D"
+     * only ever happens at the boundary itself). The 1e-12 s epsilon is
+     * the shot terminator's own; the speed factor is playback_step's
+     * session-clock law (sh1_playback_selfview.c:348-349).               */
     return A->duration > 0 && !A->play.paused &&
-           A->play.sessionT >= A->duration - 1e-9;
+           A->play.sessionT + (1.0 / 30.0) * A->play.speed
+               > A->duration + 1e-12;
 }
 
 /* write the final frame; with --duration the track time is forced to the
@@ -1705,8 +1720,16 @@ static int live_save_final(LiveApp *A) {
          * v45 F-5), while loop/pingPong wrap (fmod). The old form used
          * the raw duration (ignoring speed) and fmod'd even a once track
          * (the once final frame showed the wrapped head pose, not the end
-         * pose the --shot at the same session time renders). */
-        double s = (double)A->duration * A->play.speed;
+         * pose the --shot at the same session time renders).
+         * V2b audit F1: the forcing lands on the SAME held tick the
+         * loop stopped at — the last whole tick that fits inside the
+         * duration (floor semantics, the boundary epsilon included),
+         * so an off-grid --duration (6.016) writes the tick-180 frame
+         * exactly like `--shot t=6.016` (the documented parity holds
+         * for every D); an on-grid duration lands on D itself,
+         * bit-identical to the old raw-duration form.                  */
+        double s = floor((A->duration + 1e-12) * 30.0) / 30.0
+                       * A->play.speed;
         double T = camtrack_cycle_duration(A->track);
         if (isfinite(T) && T > 0) {
             A->play.t = (A->track && A->track->loopMode == LOOP_ONCE)
@@ -7658,8 +7681,9 @@ int main(int argc, char **argv) {
                     /* W130 (the lens-flare gate): the light DIRECTION —
                      * the func_8003F4DC product the zone's flare type
                      * drives in Directional rooms (the preset rot math,
-                     * sh1_billboard.c:364-390; asserted verbatim by
-                     * tools/tests/w130_lens_flare_gate.py). */
+                     * sh1_billboard.c:364-390; the zone-default containment
+                     * is tools/tests/w94e_zone_flare_audit.mjs — the full
+                     * law gate stays WORKLOG-REMAINS planned). */
                     Es.light.dir[0], Es.light.dir[1], Es.light.dir[2]);
         if (getenv("FOGPOC_POSEDUMP")) {
             fprintf(stderr, "[posedump] t=%.3f useFixed=%d eye=(%.3f, %.3f, %.3f) "
