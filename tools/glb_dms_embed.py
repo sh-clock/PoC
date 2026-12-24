@@ -762,6 +762,11 @@ def semantics_fields(name, sem):
                          "rateQ12": t["rateQ12"], "capQ12": t["capQ12"],
                          "clampToEnd": t.get("clampToEnd"),
                          "autoAdvance": t.get("autoAdvance"),
+                         # W156: the hand-MIN rows (the inline
+                         # MIN(timer + rate*dt, cap) advances) ride the
+                         # flag; absent = the Event_CutsceneTimerAdvance
+                         # law (the pre-W156 embeds read identically)
+                         "handMin": t.get("handMin", False),
                          "cite": t["cite"], "fn": t["fn"],
                          "overlay": t["overlay"],
                          "fnGroup": t.get("fnGroup", 0)}

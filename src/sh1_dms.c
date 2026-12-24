@@ -824,6 +824,7 @@ typedef struct { int step; int fnGroup; double seconds; } Sh1DmsSemWait;
 typedef struct { int step; int fnGroup; int sfxId; } Sh1DmsSemSfx;
 typedef struct {
     int step; int fnGroup; int32_t fromQ12, rateQ12, capQ12; int clamp, autoAdv;
+    int handMin;   /* W156: the hand-written MIN advance (below) */
 } Sh1DmsSemTimer;
 /* W128-C: timerGuardQ12 — the fade's mid-case arm guard (ENDC case 12,
  * map7_s03_3.c:7966-7969 `if (g_Cutscene_Timer > Q12(375.0f))` — the
@@ -1768,20 +1769,22 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     int32_t cap  = (int32_t)jint(tv, "capQ12", -1);
                     int clamp = jintb(tv, "clampToEnd", 0);
                     int autoA = jintb(tv, "autoAdvance", 0);
+                    int handM = jintb(tv, "handMin", 0);
                     int dup = 0;
                     for (int e = 0; e < p->semTimersN && !dup; e++) {
                         const Sh1DmsSemTimer *t = &p->semTimers[e];
                         if (t->fnGroup == fg && t->step == step &&
                             t->fromQ12 == from &&
                             t->rateQ12 == rate && t->capQ12 == cap &&
-                            t->clamp == clamp && t->autoAdv == autoA) dup = 1;
+                            t->clamp == clamp && t->autoAdv == autoA &&
+                            t->handMin == handM) dup = 1;
                     }
                     if (dup) continue;
                     Sh1DmsSemTimer *t = &p->semTimers[p->semTimersN++];
                     t->step = step;
                     t->fnGroup = fg;
                     t->fromQ12 = from; t->rateQ12 = rate; t->capQ12 = cap;
-                    t->clamp = clamp;  t->autoAdv = autoA;
+                    t->clamp = clamp;  t->autoAdv = autoA;  t->handMin = handM;
                 }
                 const JValue *fdJ = jarr(drv, "fades");
                 for (int i = 0; i < jcount(fdJ); i++) {
@@ -2910,7 +2913,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         tt->step = t->step; tt->fnGroup = t->fnGroup;
         tt->fromQ12 = t->fromQ12; tt->rateQ12 = t->rateQ12;
         tt->capQ12 = t->capQ12;
-        tt->clamp = t->clamp; tt->autoAdv = t->autoAdv;
+        tt->clamp = t->clamp; tt->autoAdv = t->autoAdv; tt->handMin = t->handMin;
     }
     for (int i = 0; i < d->nFades && p->semFadesN < SH1_DMS_SEM_FADES; i++) {
         const Sh1SemCFade *f = &d->fades[i];
@@ -5412,7 +5415,34 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         "rate %d cap %d clamp %d auto %d)\n", step,
                         (double)p->timerQ12 / 4096.0, t->fromQ12,
                         t->rateQ12, t->capQ12, t->clamp, t->autoAdv);
-            if (p->timerQ12 < t->fromQ12) {
+            if (t->handMin) {
+                /* W156: THE HAND-WRITTEN MIN ADVANCE — verbatim, the
+                 * three map0/map1 drivers' inline form (CAFE2
+                 * map0_s01_events.c:619-622, OPEN map0_s00_2.c:142-145,
+                 * LOCKER map1_s01.c:906-909):
+                 *   g_Cutscene_Timer = MIN(g_Cutscene_Timer +
+                 *       Q12_MULT_PRECISE(g_DeltaTime, Q12(rate)),
+                 *       Q12(cap));
+                 *   if (g_Cutscene_Timer >= Q12(cap))
+                 *       SysWork_StateStepIncrement(0);
+                 * Differences from the Event_CutsceneTimerAdvance law
+                 * below: NO from-clamp-up (the timer advances from
+                 * wherever the prior case left it) and the >= test
+                 * fires the SAME tick the MIN clamp lands on the cap
+                 * (Event form: strict >, one tick later). The paired
+                 * guarded stepInc rows were dropped at extraction (the
+                 * timer row owns the advance); advance-less rows (OPEN
+                 * cases 7-9, LOCKER cases 5/12) only move the timer
+                 * under their msg/wait gates. */
+                int32_t nt = p->timerQ12 +
+                    DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), t->rateQ12);
+                p->timerQ12 = nt < t->capQ12 ? nt : t->capQ12;
+                if (t->autoAdv && p->timerQ12 >= t->capQ12) {
+                    p->semStep = step + 1;
+                    p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+                    if (!msgLive) continue;
+                }
+            } else if (p->timerQ12 < t->fromQ12) {
                 p->timerQ12 = t->fromQ12;   /* the clamp-up: no advance  */
             } else {
                 p->timerQ12 += DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt),
