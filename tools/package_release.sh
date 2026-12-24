@@ -166,12 +166,18 @@ if bad:
 PY
 }
 
-# W110: does a room GLB actually carry drawable content? The engine's own
-# refusal criterion (scene_load_glb -> glb_walk_node -> sb.itn == 0 ->
-# "GLB has no drawable meshes") for the staged corpus: at least one node in
-# the default scene's node graph must reference a mesh with primitives.
-# (RSUFF05.glb — the RSU row's derived room — parses fine but has
-# meshes=0: a void cell.) Exit 0 = drawable, 1 = not.
+# W110: does a room GLB carry content the ENGINE boots? At least one
+# node in the default scene's node graph must reference a mesh with
+# primitives — OR (W149, the RSU boot law) the graph itself is non-empty:
+# the v51 empty-cell stub (RSUFF05.glb — the RSU row's derived room, a
+# zero-model IPD) carries ONE identity root node and BOOTS now that
+# scene_load_glb_q accepts a nodeful-but-meshless GLB verbatim to the
+# engine's law (WorldMap_ChunkInit map.c:659-702 loads the zero-model
+# chunk with no gate; WorldMap_Draw map.c:1348 iterates modelOrder zero
+# times — the room draws nothing, the cutscene runs over a black screen).
+# The old form refused it with the loader's retired "GLB has no drawable
+# meshes" gate and the menu row degraded; the THRFF03 name exemption was
+# the same class's precedent. Exit 0 = bootable, 1 = not.
 glb_has_drawable_meshes() {  # $1 = the .glb path
     python3 - "$1" <<'PY'
 import json, struct, sys
@@ -194,7 +200,14 @@ try:
             if walk(c):
                 return True
         return False
-    sys.exit(0 if any(walk(r) for r in roots) else 1)
+    if any(walk(r) for r in roots):
+        sys.exit(0)
+    # W149: nodeful-but-meshless = the v51 empty-cell stub — bootable
+    # (scene_load_glb_q's accepted zero-model chunk). The root must
+    # RESOLVE to a real node (a hostile rootful-but-nodeless graph is
+    # the R9 class the loader itself rejects).
+    sys.exit(0 if any(isinstance(r, int) and 0 <= r < len(nodes)
+                      for r in roots) else 1)
 except Exception:
     sys.exit(1)   # unreadable/invalid GLB: not drawable (the guarded skip)
 PY
@@ -386,9 +399,16 @@ fi
 # RSUFF05.glb, the launcher booted it, and the engine's scene_load_glb
 # refused ("GLB has no drawable meshes" -> exit 1) — the menu row died
 # INSTANTLY with the console window closing. A room GLB with no drawable
-# content is treated exactly like a missing one: not staged + a note, the
+# content was treated exactly like a missing one: not staged + a note, the
 # launcher lists the cutscene as '(room GLB not in this package)' and
-# skips it — the W102 degradation contract, now honored for empty rooms.
+# skips it — the W102 degradation contract. W149 (audit/w149-rsu-boot)
+# closed the root cause itself: scene_load_glb_q now accepts a NODEFUL-
+# but-meshless GLB verbatim to the engine's law (WorldMap_ChunkInit
+# map.c:659-702 loads the zero-model chunk with no gate; WorldMap_Draw
+# map.c:1348 iterates modelOrder zero times), so the RSUFF05 row BOOTS —
+# and the helper stages every nodeful room GLB, retiring the W102
+# degradation for the empty-cell class (the THRFF03 exemption's own law,
+# generalized).
 for room in $(sed -n 's/^\S* //p' "$CUTSCENE_MAP" | sort -u); do
     [ -n "$room" ] || continue
     [ -f "$TMP/input/$room.glb" ] && continue

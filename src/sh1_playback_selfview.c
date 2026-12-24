@@ -81,6 +81,95 @@ void sh1_cutscene_anim_script_reset(void) {
     s_csAudioEnded = 0;   /* W108: a fresh arm replays its own audio */
 }
 
+/* Harry's animation in a cutscene. W137: the walk's steps set his state
+ * (Player_AnimStateSet, player.c:597-629), as the drivers do; a message or a
+ * wait holds it with the step. Without driver semantics the old timer rows
+ * serve. The map ANM loads lazily here: the boot arms the cutscene before
+ * the --chara block creates the player instance. */
+void sh1_cutscene_anim_script_tick(Sh1DmsPlayer *cut) {
+    sh1_perf_enter(SH1_PERF_ANIM_SCRIPT);
+    {
+        int bySteps, pose = 0, status = sh1_dms_player_step_status(
+            cut, sh1_anm_player_keyframe(), &bySteps, &pose);
+        int st = bySteps ? status : sh1_dms_driver_anim_state(cut, cut->timerQ12);
+        if (st >= 0 && (bySteps || st != s_cutAnimState)) {
+            if (!bySteps) status = sh1_dms_driver_anim_status(cut, st);
+            if (!bySteps && getenv("FOGPOC_CUTTRACE"))
+                printf("[cuttrace] anim row %d fires at timer=%0.2f -> "
+                       "status %d\n",
+                       st, (double)cut->timerQ12 / 4096.0, status);
+            if (status >= 76 && !s_cutMapAnmLoaded) {
+                /* map-table row: the headerless map ANM must sit
+                 * beside the DMS (the rip's ANIM folder holds
+                 * both) or in the standard input dirs */
+                int baseKf = 0;
+                const char *mn = sh1_dms_driver_map_anm(cut, &baseKf);
+                if (mn) {
+                    char cand[600];
+                    /* W113: the GLB-ONLY source FIRST — the player's
+                     * map ANM bytes from the CHARA GLB's own
+                     * extras.chara.mapAnims[] embed (the owner's law:
+                     * the room GLBs and the character GLBs are the
+                     * only files that need to be produced). The
+                     * 3-dir file probe is the legacy fallback,
+                     * deduped (dirs[0]==dirs[1] whenever the DMS
+                     * sits under input/anim — the old double
+                     * "not usable" spam class). */
+                    int ok = sh1_anm_player_map_load_glb(mn, baseKf);
+                    if (!ok) {
+                        const char *dp = cut->dms.path;
+                        char dir[512];
+                        snprintf(dir, sizeof(dir), "%s", dp && dp[0] ? dp : ".");
+                        char *slash = strrchr(dir, '/');
+#ifdef _WIN32
+                        { char *bs = strrchr(dir, '\\'); if (bs && (!slash || bs > slash)) slash = bs; }
+#endif
+                        if (slash) *slash = 0; else snprintf(dir, sizeof(dir), ".");
+                        const char *dirs[3] = { dir, "input/anim", "input" };
+                        for (int d = 0; d < 3 && !ok; d++) {
+                            if (d > 0 && !strcmp(dirs[d], dirs[0])) continue;
+                            snprintf(cand, sizeof(cand), "%s/%s", dirs[d], mn);
+                            if (sh1_anm_player_map_load(cand, baseKf)) ok = 1;
+                        }
+                    }
+                    s_cutMapAnmLoaded = ok;
+                    /* W127: the loaded map ANM's name for the
+                     * per-status clip trace (the fired status's
+                     * animations[] clip — the dedicated-field
+                     * proof) */
+                    if (ok)
+                        snprintf(s_cutMapAnm, sizeof(s_cutMapAnm),
+                                 "%s", mn);
+                    if (!ok)
+                        printf("[cutscene] map ANM %s not found — "
+                               "the map-status write is SKIPPED "
+                               "(the player keeps the previous "
+                               "row's anim; the row is latched, "
+                               "not retried)\n", mn);
+                }
+            }
+            if (status < 76 || s_cutMapAnmLoaded) {
+                sh1_anm_player_set_status(status);
+                if (pose) sh1_anm_player_idle_pose();
+                s_cutAnimState = st;
+                /* W127: the fired map status's clip — resolved from
+                 * the CHARA GLB's OWN animations[] field (GLB-first,
+                 * the owner's dedicated-field law; the armed C
+                 * table + the raw payload remain the runtime decode,
+                 * the W110-C dual law) */
+                if (status >= 76 && s_cutMapAnm[0])
+                    sh1_anm_player_map_clip_served(s_cutMapAnm,
+                                                   status);
+            } else {
+                s_cutAnimState = st;   /* the row is skipped, not retried */
+            }
+        }
+        if (bySteps && cut->semPlState == 134)
+            sh1_anm_player_follow(sem_slot_chara(cut, 0), 261);
+    }
+    sh1_perf_exit();   /* W128-F: ANIM_SCRIPT */
+}
+
 /* the DMS cutscene light's userLight takeover: the boot resolution (CLI
  * --userlight/--userlightrot > camdat light > GLB EXTRAs > the constants,
  * sh1_main.c) is snapshotted before the LIGH/L_IN stream drives the
@@ -93,7 +182,11 @@ static struct {
     float rot[3];              /* the boot g_userLightRot                  */
     int   hasRot;              /* the boot g_userLightHasRot               */
     int   line;                /* the boot g_userLightLine                 */
-} s_cutLightBoot = { 0, 0, { 0, 0, 0 }, { -15.0f, 0.0f, 0.0f }, 0, 0 };
+    /* W149: the boot bone-carrier arm state — the scripted arms NULL it
+     * (the engine's map7_s02_2.c:1841-1842 class), the restore re-arms
+     * (the Game_FlashlightAttribsSet class, e.g. map7_s01_2.c:461)   */
+    int   boneArmed;           /* the boot g_lensFlareBoneArmed            */
+} s_cutLightBoot = { 0, 0, { 0, 0, 0 }, { -15.0f, 0.0f, 0.0f }, 0, 0, 0 };
 
 /* B4-F4: the boot-light restore, exported for the disarm/re-arm/restart
  * sites in sh1_main.c — restores the snapshotted boot resolution and
@@ -111,6 +204,14 @@ void sh1_cutscene_light_restore(void) {
         g_userLightWorld[i] = s_cutLightBoot.world[i];
         g_userLightRot[i]   = s_cutLightBoot.rot[i];
     }
+    /* W149: the bone-carrier re-arm — the engine's cutscene-end
+     * Game_FlashlightAttribsSet restore class (map7_s01_2.c:457-463:
+     * LensFlare_LensFlareEnable + Game_FlashlightAttribsSet + the 0.8
+     * intensity; the HIDDEN1 end map7_s02_2.c:2055 the same) restores
+     * the bone pair (lightBoneCoord = playerBoneCoords[HarryBone_
+     * Torso], lensFlareBoneCoord = playerBoneCoords[HarryBone_Root],
+     * effects.c:214-215) after the scripted light NULLed them.      */
+    sh1_lens_flare_bone_arm(s_cutLightBoot.boneArmed);
 }
 
 /** One cutscene frame's light: sample the DMS LIGH/L_IN pair and drive the
@@ -292,6 +393,16 @@ static void sh1_cutscene_light_tick(Sh1DmsPlayer *p)
                 s_cutLightBoot.world[i] = g_userLightWorld[i];
                 s_cutLightBoot.rot[i]   = g_userLightRot[i];
             }
+            /* W149: the scripted NULL arm — the engine's cutscene arms
+             * NULL the bone pair before the free light drives the
+             * position (map7_s02_2.c:1841-1842: g_SysWork.lightBoneCoord
+             * = NULL; g_SysWork.lensFlareBoneCoord = NULL; the same
+             * every scripted arm that takes the light), so the position
+             * comes from the DMS LIGH alone (coord1 == NULL,
+             * bodyprog_80055028.c:254-259). Snapshot + NULL here; the
+             * restore above re-arms.                                 */
+            s_cutLightBoot.boneArmed = g_lensFlareBoneArmed;
+            sh1_lens_flare_bone_arm(0);
             if (cutlight_trace_on())
                 printf("[light] %s row %d: armed — the LIGH/L_IN pair "
                        "drives the light (the driver's own window)\n",
@@ -406,101 +517,7 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
             sh1_perf_enter(SH1_PERF_CS_AUDIO);   /* W128-F: the timeline rows */
             sh1_audio_cutscene_tick((double)ovr->cut->timerQ12 / 4096.0);
             sh1_perf_exit();
-            /* W96: the ported driver's anim-state script (the SetState
-             * rows, sh1_dms.c's Sh1DmsDriver) — edge-triggered like the
-             * event steps themselves: the LAST row whose atQ12 <= timer
-             * is the ACTIVE state; the status write fires only on a
-             * CHANGE (the machinery's own blend-in continues undisturbed
-             * while the state holds — Model_AnimStatusSet writes the
-             * status only). A backward scrub re-fires the earlier row
-             * (the driver's own step-wise re-run). The map ANM loads
-             * lazily HERE: the boot arms the cutscene BEFORE the --chara
-             * block creates the player instance (sh1_main.c:3956
-             * precedes the anmCharaCount loop).
-             * W102: the SAME law drives the TABLE files' anim rows (the
-             * 40 non-OPEN drivers — sh1_dms_driver_anim_state/status/
-             * map_anm's table branch; the one-tick-later firing: the row
-             * latches the tick the timer crosses its atQ12, exactly
-             * when the engine's case body would run). The UNRESOLVED
-             * rows (status -1) never become the active row — the
-             * engine's no-row-matching law writes NOTHING, the
-             * previous status stands (sh1_dms.c's anim_state filter). */
-            sh1_perf_enter(SH1_PERF_ANIM_SCRIPT);
-            {
-                int st = sh1_dms_driver_anim_state(ovr->cut, ovr->cut->timerQ12);
-                if (st >= 0 && st != s_cutAnimState) {
-                    int status = sh1_dms_driver_anim_status(ovr->cut, st);
-                    if (getenv("FOGPOC_CUTTRACE"))
-                        printf("[cuttrace] anim row %d fires at timer=%0.2f -> "
-                               "status %d\n",
-                               st, (double)ovr->cut->timerQ12 / 4096.0, status);
-                    if (status >= 76 && !s_cutMapAnmLoaded) {
-                        /* map-table row: the headerless map ANM must sit
-                         * beside the DMS (the rip's ANIM folder holds
-                         * both) or in the standard input dirs */
-                        int baseKf = 0;
-                        const char *mn = sh1_dms_driver_map_anm(ovr->cut, &baseKf);
-                        if (mn) {
-                            char cand[600];
-                            /* W113: the GLB-ONLY source FIRST — the player's
-                             * map ANM bytes from the CHARA GLB's own
-                             * extras.chara.mapAnims[] embed (the owner's law:
-                             * the room GLBs and the character GLBs are the
-                             * only files that need to be produced). The
-                             * 3-dir file probe is the legacy fallback,
-                             * deduped (dirs[0]==dirs[1] whenever the DMS
-                             * sits under input/anim — the old double
-                             * "not usable" spam class). */
-                            int ok = sh1_anm_player_map_load_glb(mn, baseKf);
-                            if (!ok) {
-                                const char *dp = ovr->cut->dms.path;
-                                char dir[512];
-                                snprintf(dir, sizeof(dir), "%s", dp && dp[0] ? dp : ".");
-                                char *slash = strrchr(dir, '/');
-#ifdef _WIN32
-                                { char *bs = strrchr(dir, '\\'); if (bs && (!slash || bs > slash)) slash = bs; }
-#endif
-                                if (slash) *slash = 0; else snprintf(dir, sizeof(dir), ".");
-                                const char *dirs[3] = { dir, "input/anim", "input" };
-                                for (int d = 0; d < 3 && !ok; d++) {
-                                    if (d > 0 && !strcmp(dirs[d], dirs[0])) continue;
-                                    snprintf(cand, sizeof(cand), "%s/%s", dirs[d], mn);
-                                    if (sh1_anm_player_map_load(cand, baseKf)) ok = 1;
-                                }
-                            }
-                            s_cutMapAnmLoaded = ok;
-                            /* W127: the loaded map ANM's name for the
-                             * per-status clip trace (the fired status's
-                             * animations[] clip — the dedicated-field
-                             * proof) */
-                            if (ok)
-                                snprintf(s_cutMapAnm, sizeof(s_cutMapAnm),
-                                         "%s", mn);
-                            if (!ok)
-                                printf("[cutscene] map ANM %s not found — "
-                                       "the map-status write is SKIPPED "
-                                       "(the player keeps the previous "
-                                       "row's anim; the row is latched, "
-                                       "not retried)\n", mn);
-                        }
-                    }
-                    if (status < 76 || s_cutMapAnmLoaded) {
-                        sh1_anm_player_set_status(status);
-                        s_cutAnimState = st;
-                        /* W127: the fired map status's clip — resolved from
-                         * the CHARA GLB's OWN animations[] field (GLB-first,
-                         * the owner's dedicated-field law; the armed C
-                         * table + the raw payload remain the runtime decode,
-                         * the W110-C dual law) */
-                        if (status >= 76 && s_cutMapAnm[0])
-                            sh1_anm_player_map_clip_served(s_cutMapAnm,
-                                                           status);
-                    } else {
-                        s_cutAnimState = st;   /* the row is skipped, not retried */
-                    }
-                }
-            }
-            sh1_perf_exit();   /* W128-F: ANIM_SCRIPT */
+            sh1_cutscene_anim_script_tick(ovr->cut);
             /* W134-A6/D1 — THE DRIVER'S PROJECTION FEED, in the engine's
              * own tick order (game_sys_states.c:119 -> :142 -> :151: the
              * map driver runs FIRST, the border update may OVERRIDE,
@@ -511,13 +528,38 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
              * the border tick below can override it with the no-flag
              * 224->377 zoom (cutscene_border.c:179-182). PURE like the
              * compose (also runs at dt=0 — the held/boot frame carries
-             * the DMS sample at the current timer). */
+             * the DMS sample at the current timer).
+             *
+             * W151-A1 (THE FEED GATE): the write stands INSIDE the
+             * driver's feed block, not beside it. map0_s00_2.c:225-233 —
+             *      if (g_Cutscene_Timer >= Q12(0.0f))
+             *      {
+             *          Dms_CharacterTransformGet(...);
+             *          vcChangeProjectionValue(Dms_CameraTargetsGet(...));
+             *          vcUserCamTarget(...); vcUserWatchTarget(...);
+             *      }
+             * so on every OTHER tick the engine writes nothing and
+             * vcWork.geom_screen_dist HOLDS (A5 §4's hold law). The old
+             * form sampled dms_camera_targets_get() unconditionally and
+             * so diverged three ways: (a) the timer's NO_VALUE off-window
+             * (`timerQ12 < 0`, e.g. GARAGE1's boot frame) wrote a
+             * keyframe-0 sample where the engine still holds
+             * SCREEN_GEOM_DIST; (b) the drivers WITHOUT a feed tail
+             * (HIDDEN1, func_800DE1FC, map7_s02_2.c:1778-2085 — actor
+             * TRS only, no Dms_CameraTargetsGet) had a DMS projection
+             * written for the whole scene; (c) the END overwrote
+             * vcam_cutscene_end's own vcReturnPreAutoCamWork reset
+             * (vc_main.c:269, SCREEN_GEOM_DIST) IN THE SAME FRAME,
+             * because sh1_dms_player_step runs before this block.
+             * sh1_dms_camera_targets() returns 1 exactly on the block's
+             * ticks (sh1_dms.c:6015's feedTick, and its own contract:
+             * "*projOut = -1 — the feed did NOT run, the caller skips
+             * the write"), so gating on it is the engine's own law. */
             {
-                int32_t projPos[3], projLook[3];
-                int32_t proj = dms_camera_targets_get(projPos, projLook,
-                                                      ovr->cut->timerQ12,
-                                                      &ovr->cut->dms);
-                sh1_vcam_change_projection_value(proj);
+                int32_t projPos[3], projLook[3], proj;
+                if (sh1_dms_camera_targets(ovr->cut, projPos, projLook,
+                                           &proj) == 1)
+                    sh1_vcam_change_projection_value(proj);
             }
             if (!P->paused && dt > 0) {
                 /* B3-F6: TRUNCATE like the engine's own g_DeltaTime

@@ -588,10 +588,15 @@ def main():
         fails += gate("a data-only id returns 0.000000 (the page-gate's "
                       "own no-evidence form)",
                       "[xa] length query sfxId 4664: 0.000000" in log2)
-        fails += gate("the last-sfx stop with nothing fired is the loud "
-                      "no-op (Sd_LastSfxStop — SdUtKeyOffV(23), "
-                      "sd_call.c:653-656)",
-                      "[sfx] last-sfx stop: nothing fired" in log2)
+        # W150-A: Sd_LastSfxStop = SdUtKeyOffV(23) is the RADIO-STATIC
+        # reserved voice (Sfx_RadioStaticLoop 1322; the special-case key-on
+        # at sd_call.c:463-469 binds voice 23), not the last fired sfx.
+        # With nothing fired the radio-static bind is absent -> the loud
+        # 0-voice no-op, and the stop targets 1322 (not g_sfxLastId).
+        fails += gate("the last-sfx stop with nothing fired is the radio-"
+                      "static 0-voice no-op (Sd_LastSfxStop = SdUtKeyOffV(23), "
+                      "sd_call.c:653-656; the bind 1322 at :463-469)",
+                      "[sfx] SFX 1322 stop: 0 voice(s) released" in log2)
         fails += gate("the eager pass print precedes the length query "
                       "(the registration happens BEFORE any playback — "
                       "never lazily mid-cutscene)",
