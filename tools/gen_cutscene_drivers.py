@@ -219,6 +219,19 @@ def _rowkey(r, fields):
     return tuple(tuple(v) if isinstance(v, list) else v
                  for v in (r.get(f) for f in fields))
 
+# W157: the sfxCall form codes (the compiled Sh1SemCSfx.form):
+# 0 = SD_Call(id) (sd_call.c:105-149 task dispatch), 1 = Sd_SfxStop(id)
+# (sd_call.c:658-660), 2 = Sfx_WithFlagsPlay(id, NULL, Q8_CLAMPED(1.0f),
+# Mono|NoDistAtten) (sfx.c:151-202 — collapses to Sd_SfxPlay(id, 0, 0)).
+SFX_FORMS = {None: 0, "stop": 1, "withFlagsMonoNoDist": 2}
+
+def _sfx_form(r):
+    f = r.get("form")
+    if f not in SFX_FORMS:
+        raise SystemExit("gen_cutscene_drivers: unknown sfxCall form %r "
+                         "(the W157 form set is closed)" % (f,))
+    return SFX_FORMS[f]
+
 def emit_w2a(out, tab, files, anim):
     try:
         sem = json.load(open(SEM))
@@ -410,8 +423,12 @@ def emit_w2a(out, tab, files, anim):
                " const char *swapStem; char chara[24]; } Sh1SemCSpawn2;")
     out.append("typedef struct { int16_t step, fnGroup; double seconds; }"
                " Sh1SemCWait;")
-    out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId; }"
-               " Sh1SemCSfx;")
+    out.append("/* W157: form — 0 SD_Call (sd_call.c:105-149) / 1 Sd_SfxStop"
+               " (sd_call.c:658-660) /")
+    out.append(" * 2 Sfx_WithFlagsPlay(NULL, full-vol, Mono|NoDistAtten)"
+               " (sfx.c:151-202). */")
+    out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
+               " int8_t form; } Sh1SemCSfx;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
                " rateQ12, capQ12; int8_t clamp, autoAdv; } Sh1SemCTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
@@ -567,7 +584,7 @@ def emit_w2a(out, tab, files, anim):
                                                       "seconds"]))
         rows["sfx"] = _dedupe(e.get("sfxCalls") or [],
                               lambda r: _rowkey(r, ["fnGroup", "step",
-                                                     "sfxId"]))
+                                                     "sfxId", "form"]))
         rows["timers"] = _dedupe(e.get("timerSteps") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "fromQ12", "rateQ12",
@@ -831,9 +848,9 @@ def emit_w2a(out, tab, files, anim):
                           else (r.get("seconds") or 0) / 4096.0)))
     emit_rows("Sh1SemCSfx", "k_semCSfx",
               [r for n in sem_rows for r in sem_rows[n]["sfx"]],
-              "{ %d, %d, %d }",
+              "{ %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
-                         r.get("sfxId", 0)))
+                         r.get("sfxId", 0), _sfx_form(r)))
     emit_rows("Sh1SemCTimer", "k_semCTimers",
               [r for n in sem_rows for r in sem_rows[n]["timers"]],
               "{ %d, %d, %d, %d, %d, %d, %d }",

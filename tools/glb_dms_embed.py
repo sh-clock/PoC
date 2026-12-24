@@ -681,8 +681,9 @@ def semantics_fields(name, sem):
       spawns[]      : { "step", "chara", "x": Q12m, "z": Q12m,
                         "angle", "cite", "kind" }
       waits[]       : { "step", "seconds": Q12 }
-    plus the additive: sfxCalls[] (the direct SD_Call sites — the
-    documented emission choice), audioArrays{} (the per-symbol BIN
+    plus the additive: sfxCalls[] (the direct SD_Call sites + the W157
+    Sd_SfxStop / NULL-Mono-NoDist WithFlagsPlay rows, form-tagged —
+    the documented emission choice), audioArrays{} (the per-symbol BIN
     provenance: va/count/how/cite), msgTexts{} (the raw MAP_MESSAGES
     strings + the table rows) and gaps[] (the honest extraction gaps).
     """
