@@ -848,6 +848,22 @@ def semantics_fields(name, sem):
                         "overlay": r["overlay"],
                         "fnGroup": r.get("fnGroup", 0)}
                        for r in entry.get("awaitAnims", [])],
+        # W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor the
+        # chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
+        # 1250-1292; the compiled k_semCTimerC6s twin — LAST5 fn1 case 6's
+        # NPC4 0.25/s ramp to 1.0 = the god's birth fade-to-black).
+        "timerC6s": [{"step": r["step"], "npc": r["npc"],
+                       "op": r.get("op"),
+                       "rateQ12": (int(round((r.get("rateF") or 0)
+                                              * 4096.0))
+                                    if r.get("rateF") is not None else 0),
+                       "valueQ12": r.get("valueQ12", 0),
+                       "capQ12": r.get("capQ12", -1),
+                       "floorQ12": r.get("floorQ12", -1),
+                       "cite": r["cite"], "fn": r["fn"],
+                       "overlay": r["overlay"],
+                       "fnGroup": r.get("fnGroup", 0)}
+                      for r in entry.get("timerC6s", [])],
         # W127/F11: THE DIRECT TIMER WRITES — g_Cutscene_Timer = Q12(x)
         # (the case body's own assignment, map7_s01_2.c:296 NURSE1
         # case 8's 21.0f). W135-A4: `guard` = the A7 guard class (0 none;
@@ -971,7 +987,8 @@ def family_census(driver_node):
     FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
             "sfxCalls", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
-            "awaitAnims", "timerSets", "spawns2", "cams", "boneCams",
+            "awaitAnims", "timerC6s", "timerSets", "spawns2", "cams",
+            "boneCams",
             "camShifts", "dmsLoads", "machines", "dmsIndex",
             "skipGates"]
     parts = []
