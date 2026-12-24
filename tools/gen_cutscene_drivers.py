@@ -415,7 +415,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
                " rateQ12, capQ12; int8_t clamp, autoAdv; } Sh1SemCTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
-               " double timestepF; int32_t timerGuardQ12; } Sh1SemCFade;")
+               " int8_t cmd; int8_t fadeType; double timestepF;"
+               " int32_t timestepQ12; int32_t timerGuardQ12; } Sh1SemCFade;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t gated; }"
                " Sh1SemCStepRow;")
     out.append("typedef struct { int16_t step, fnGroup, law;"
@@ -841,12 +842,23 @@ def emit_w2a(out, tab, files, anim):
                          r.get("capQ12", -1),
                          1 if r.get("clampToEnd") else 0,
                          1 if r.get("autoAdvance") else 0))
+    # W148: cmd (e_ScreenFadeCmd: 0 Start / 1 Wait / 2 Auto — the walk
+    # fires the Start dispatch and completes Wait/Auto on the LIVE state)
+    # + fadeType (e_ScreenFadeType) + the verbatim fadeTimestep Q12 ride
+    # the row now (the embed rows already carry all three).
     emit_rows("Sh1SemCFade", "k_semCFades",
               [r for n in sem_rows for r in sem_rows[n]["fades"]],
-              "{ %d, %d, %d, %.9g, %d }",
+              "{ %d, %d, %d, %d, %d, %.9g, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          1 if r.get("fadeOut") else 0,
+                         {"ScreenFadeCmd_Start": 0, "ScreenFadeCmd_Wait": 1,
+                          "ScreenFadeCmd_Auto": 2}.get(r.get("cmd"), 0),
+                         int(r.get("fadeType") or 0),
                          (r.get("fadeTimestepF") or 0.0),
+                         (int(r["fadeTimestepQ12"])
+                          if r.get("fadeTimestepQ12") is not None
+                          else int(round((r.get("fadeTimestepF")
+                                          or 0.0) * 4096))),
                          (r.get("timerGuardQ12")
                           if r.get("timerGuardQ12") is not None else -1)))
     emit_rows("Sh1SemCStepRow", "k_semCStepInc",
