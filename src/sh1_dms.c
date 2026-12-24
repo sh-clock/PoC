@@ -5097,21 +5097,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
             return;   /* the engine's tick ends at the case's own break */
         }
-        /* the immediate fall-through (SysWork_StateStepIncrement(0) —
-         * the case ends with the increment; the NEXT case's body runs
-         * within the same tick). W127: a step carrying an AUDIO GATE owns
-         * its own advance (`if (Sd_AudioStreamingCheck() != None) break;
-         * SysWork_StateStepIncrement(0);` — NURSE2 case 14,
-         * map7_s01_2.c:500-505): the increment is GATED, the immediate
-         * form would fast-forward the hold the engine never skips. */
-        if (!sem_agate_at(p, step) &&
-            sem_step_in(p, p->semStepInc, p->semStepIncN, step)) {
-            p->semStep = step + 1;
-            advanced = 1;      /* W152 — the continue keeps the old
-                                * fast-forward; the stepInc-move PR moves
-                                * this block after the gates */
-            continue;
-        }
+        /* W152-stepInc-move: the immediate fall-through
+         * (SysWork_StateStepIncrement(0)) no longer runs HERE — the
+         * engine's case body runs its gate effects FIRST and the
+         * trailing increment LAST (map6_s04_2.c:2954-2965 func_800E3EF4
+         * case 33: Event_DisplayMapMsgWithAudio(51,...) at :2955 ...
+         * SysWork_StateStepIncrement(0) at :2963, then the fall into
+         * case 34). The block moved to just before the W152 tick-
+         * boundary block below, after the (a)-(f) gates. */
         /* the gates — the engine's case-body order                       */
         /* (a) the MESSAGE (Event_DisplayMapMsgWithAudio — events_util.c:
          * 564-576): the display blocks the step; each Finish fires the
@@ -5484,6 +5477,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semTimerSets[i].step == step) anyRow = 1;
             if (p->semAGatesN > 0 && sem_agate_at(p, step))
                 anyRow = 1;    /* W127: the audio gate owns the hold */
+            if (!anyRow &&
+                sem_step_in(p, p->semStepInc, p->semStepIncN, step))
+                anyRow = 1;    /* W152-stepInc-move: a stepInc case body
+                                * is the increment itself — not rowless */
             if (!anyRow && !sem_cross_in(p, step)) {
                 p->semHoldAcc += dt;
                 if (p->semHoldAcc >= 1.0) {
@@ -5492,6 +5489,25 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     advanced = 1;  /* W152 */  /* W136-T2: the break law */
                 }
             }
+        }
+        /* W152-stepInc-move: the immediate fall-through
+         * (SysWork_StateStepIncrement(0)) — the TRAILING statement of
+         * the engine's case body, after every gate above (the decomp's
+         * case order: msg/effects ... increment, e.g. map6_s04_2.c:
+         * 2954-2965 case 33 msg at :2955, increment at :2963, fall
+         * into case 34). W127: a step carrying an AUDIO GATE owns its
+         * own advance (`if (Sd_AudioStreamingCheck() != None) break;
+         * SysWork_StateStepIncrement(0);` — NURSE2 case 14,
+         * map7_s01_2.c:500-505): the increment is GATED, the guard
+         * stays. No local `continue` — the W152 tick-boundary block
+         * below applies the fall/break law (falls-1: the next case
+         * runs THIS tick; falls-0: the case's own break ends it). */
+        if (!sem_agate_at(p, step) &&
+            sem_step_in(p, p->semStepInc, p->semStepIncN, step)) {
+            p->semStep = step + 1;
+            p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+            advanced = 1;      /* W152 — the bottom block applies the
+                                * fall/break law */
         }
         /* W152: THE TICK-BOUNDARY LAW — the advance fired by any gate
          * above ends the tick here UNLESS the case leaves the switch by
