@@ -10853,10 +10853,17 @@ async function sh1xVoicesStart(idx, v, pos, room) {
     src.start(0, off / v.rate);           /* when=now, offset=frames/rate     */
     src.onended = () => {                  /* the natural one-shot end          */
       if (sh1xVoices.live && sh1xVoices.live.src === src) {
+        /* W149: Sd_TaskPoolExecute's tail auto-stop
+         * (xaAudioPlayCurrentTime > audioLength + 32, sd_call.c:1785-1797
+         * -> Sd_XaAudioStop's Cleanup :1128-1133 restores volumeBgm)  */
+        sh1xBgmXaDuck(0);
         sh1xVoices.live = null;
         renderVoicesPanel();
       }
     };
+    /* W149: Sd_XaAudioPlay's XaLoadState_Initialize ducks the BGM master
+     * to 24/40 for the life of the line (sd_call.c:861-866) */
+    sh1xBgmXaDuck(1);
     sh1xVoices.live = { idx, src, gainNode: gn, voice: v, t0, off, room: room || null };
   } catch (e) {
     try { if (src) src.stop(); } catch (e2) { }
@@ -10894,6 +10901,9 @@ async function sh1xVoicesPlayRow(room, idx) {
 function sh1xVoicesStopLive() {
   const l = sh1xVoices.live;
   if (!l) return;
+  /* W149: SD_Call(19) / XaLoadState_Initialize's stop task restores
+   * volumeBgm = 40 before the next line ducks it again (sd_call.c:1128-1133) */
+  sh1xBgmXaDuck(0);
   try { l.src.onended = null; } catch (e) { }
   try { l.src.stop(); } catch (e) { }
   try { l.src.disconnect(); } catch (e) { }
@@ -10918,6 +10928,7 @@ function sh1xVoicesFreeze() {
   const l = sh1xVoices.live;
   const pos = sh1xVoicesPos(l);
   sh1xVoicesStopLive();
+  sh1xBgmXaDuck(0);   /* W149: the line's stream stops (sd_call.c:1128-1133) */
   return { idx: l.idx, voice: l.voice, pos, room: l.room || null };
 }
 async function sh1xVoicesResume() {
@@ -11383,8 +11394,30 @@ const sh1xBgm = {
    * rAF frame (sh1xBgmLayersTick — the C's sh1_bgm_tick walk) and read
    * by sh1xBgmMixGain at every gain site (fire/release/resume/live)   */
   layerVol: null,
-  fadeT: 0
+  fadeT: 0,
+  /* W149: the XA voice-line BGM duck — gSDVolConfig.volumeBgm /
+   * volumeBgmToSet on the engine's own 0..40 scale (sd_call.c:375-376,
+   * :861-866, :1128-1133), smoothed one whole unit per 30 Hz task update
+   * with VOL_EPSILON = Q7(1/64) = 2 units (sd_call.c:1688/:1764-1781),
+   * guarded by the SD fade variable (sd_call.c:863/:1130). */
+  volTarget: 40,
+  volSet: 40,
+  volT: null,
+  volAccum: 0,
+  sdFadeSpeed: 0
 };
+
+const SH1X_BGM_VOL_FULL = 40;   /* sd_call.c:375-376 */
+const SH1X_BGM_VOL_XA   = 24;   /* sd_call.c:865 (the duck) */
+const SH1X_BGM_VOL_EPS  = 2;    /* VOL_EPSILON Q7(1/64), sd_call.c:1688 */
+
+/* W149: the duck's two arms (Sd_XaAudioPlay's XaLoadState_Initialize
+ * :861-866 / Sd_XaAudioStop's Cleanup :1128-1133) */
+function sh1xBgmXaDuck(on) {
+  const b = sh1xBgm;
+  if (b.sdFadeSpeed !== 0) return;   /* the fade consumer owns the master */
+  b.volTarget = on ? SH1X_BGM_VOL_XA : SH1X_BGM_VOL_FULL;
+}
 
 const SH1X_BGM_SCAN = 0.25;                  /* the scan grid (s)          */
 const SH1X_BGM_HORIZON = 1.0;                /* the lookahead (s)         */
@@ -11956,11 +11989,15 @@ function sh1xBgmTick() {
  * default 127 -> factor 1.0, smf_io.c:700). The legacy block (no law)
  * passes the note's own gain through verbatim. */
 function sh1xBgmMixGain(data, channel, gain) {
-  if (!data.hasLayerLaw) return gain;
+  /* W149: volumeBgmToSet / 40 multiplies the whole BGM on top of the
+   * layer/slot factors (sd_call.c:804/:1765-1781); 40/40 = 1.0 is
+   * value-neutral for every existing (unducked) song. */
+  const masterVol = sh1xBgm.volSet / SH1X_BGM_VOL_FULL;
+  if (!data.hasLayerLaw) return gain * masterVol;
   const vols = sh1xBgm.layerVol;
-  if (!vols) return gain;          /* the run state cleared (not armed) */
+  if (!vols) return gain * masterVol;   /* the run state cleared */
   const slot = data.layerCh[channel & 15];
-  return gain * vols[0] * ((slot > 0 && slot < 8) ? vols[slot] : 1);
+  return gain * masterVol * vols[0] * ((slot > 0 && slot < 8) ? vols[slot] : 1);
 }
 
 /* W109: THE LAYER FADE + THE LIVE GAIN RE-APPLY (the C's sh1_bgm_tick
@@ -11980,6 +12017,35 @@ function sh1xBgmMixGain(data, channel, gain) {
  * voices take the CURRENT volumes at the resume). */
 function sh1xBgmLayersTick(now) {
   const b = sh1xBgm;
+  /* W149: the volumeBgm -> volumeBgmToSet smoothing (sd_call.c:1764-1781):
+   * ONE whole unit per 30 Hz task update toward the target, snapping once
+   * |diff| < VOL_EPSILON = 2 (40 -> 24 lands on update 15). The fade
+   * branch (sd_call.c:1739-1763) owns the master while armed. */
+  if (b.sdFadeSpeed !== 0) {
+    b.volAccum = 0;
+  } else if (b.volTarget !== b.volSet) {
+    let dt = 0;
+    if (b.volT !== null) dt = now - b.volT;
+    if (dt < 0) dt = 0;
+    b.volAccum += dt * 30.0;
+    if (b.volAccum > 30.0) b.volAccum = 30.0;
+    while (b.volAccum >= 1.0 - 1e-9) {   /* fp tolerance for the 1/30 s frame */
+      b.volAccum -= 1.0;
+      if (b.volSet === b.volTarget) continue;
+      if (b.volSet < b.volTarget) {
+        b.volSet++;
+        if (b.volTarget - b.volSet < SH1X_BGM_VOL_EPS) b.volSet = b.volTarget;
+      } else {
+        b.volSet--;
+        if (b.volSet - b.volTarget < SH1X_BGM_VOL_EPS) b.volSet = b.volTarget;
+      }
+    }
+    for (const l of b.live) {
+      if (!l.gainNode || !b.data) continue;
+      try { l.gainNode.gain.value = sh1xBgmMixGain(b.data, l.channel, l.pv.gain); } catch (e) { }
+    }
+  }
+  b.volT = now;
   const data = b.data;
   if (!data || !data.hasLayerLaw || !b.layerVol) return;
   const dt = now - b.fadeT;
@@ -12023,6 +12089,13 @@ function sh1xBgmStart(bgm) {
    * a fresh session (the C's sh1_bgm_start law) — the fade runs from 0 */
   b.layerVol = [0, 0, 0, 0, 0, 0, 0, 0];
   b.fadeT = ctx.currentTime;
+  /* W149: a new song resets BOTH master variables to 40/40 —
+   * func_80046A70 (sd_call.c:726-727) */
+  b.volTarget = SH1X_BGM_VOL_FULL;
+  b.volSet = SH1X_BGM_VOL_FULL;
+  b.volT = null;
+  b.volAccum = 0;
+  b.sdFadeSpeed = 0;
   b.on = true;                    /* the walk runs — muted or not (D6) */
   b.paused = sh1xAudio.muted;      /* only the OUTPUT is gated         */
   sh1xBgmTick();
@@ -12040,6 +12113,12 @@ function sh1xBgmStop() {
   b.nextScan = 0;
   b.layerVol = null;   /* W109: the run layer state dies with the walk */
   b.fadeT = 0;
+  /* W149: the XA stop / song teardown restores volumeBgm = 40
+   * (sd_call.c:1128-1133) */
+  b.volTarget = SH1X_BGM_VOL_FULL;
+  b.volSet = SH1X_BGM_VOL_FULL;
+  b.volT = null;
+  b.volAccum = 0;
   for (const l of b.live) {
     try { if (l.src) l.src.stop(); } catch (e) { }
     try { if (l.src) l.src.disconnect(); } catch (e) { }
