@@ -195,6 +195,34 @@ CALL_PATTERNS = {
     # before Dahlia's case-45 spawn re-fills it).
     "charaClear": re.compile(
         r"Chara_ModelCharaIdClear\(\s*&NPC_CHARA\(\s*(\d+)\s*\)"),
+    # W148: THE timer_C6 LAWS — the per-tick SubCharacter fade factor
+    # (chara.h:160 `q3_12 timer_C6`) written by the ending drivers' case
+    # bodies. THE CONSUMER is WorldGfx_CharaDraw(charaId, boneCoords,
+    # otShift, timer, paletteIdx) (draw.c:1250-1295: the draw's lighting
+    # params dim to (1 - timer) * worldTintColor while timer != 0 — the
+    # god's fade-to-black). Forms swept:
+    #   NPC_CHARA(n).timer_C6 += Q12_MULT_FLOAT_PRECISE(g_DeltaTime, 0.25f)
+    #   NPC_CHARA(n).timer_C6 -= Q12_MULT_FLOAT_PRECISE(g_DeltaTime, 0.25f)
+    #   NPC_CHARA(n).timer_C6  = Q12(0.751f)
+    #   NPC_CHARA(n).timer_C6 += Q12_MULT_PRECISE(g_DeltaTime, Q12(0.2f))
+    # (the map7_s01_2.c:2323 form — a non-driver twin site, carried for
+    # the pattern's own completeness.)
+    "timerC6": re.compile(
+        r"NPC_CHARA\(\s*(\d+)\s*\)\s*\.\s*timer_C6\s*(\+=|-=|=)\s*"
+        r"(?:Q12_MULT_FLOAT_PRECISE\(\s*g_DeltaTime\s*,\s*"
+        r"([\d.]+)f?(?:\s*/\s*([\d.]+)f?)?\s*\)"
+        r"|Q12_MULT_PRECISE\(\s*g_DeltaTime\s*,\s*Q12\(\s*([\d.]+)f?\s*\)"
+        r"\s*\)"
+        r"|Q12\(\s*([\d.]+)f?\s*\))"),
+    # W148: the follow-up clamp block — `if (NPC_CHARA(n).timer_C6 >
+    # Q12(1.0f)) { ... = Q12(1.0f); ... }` (the cap) / `< 0` (the floor).
+    # HALLWAY's block writes BOTH slots' caps inside the one test.
+    "timerC6Clamp": re.compile(
+        r"if\s*\(\s*NPC_CHARA\(\s*(\d+)\s*\)\s*\.\s*timer_C6\s*"
+        r"(>|<)\s*(Q12\(\s*([\d.]+)f?\s*\)|0)\s*\)"),
+    "timerC6ClampSet": re.compile(
+        r"NPC_CHARA\(\s*(\d+)\s*\)\s*\.\s*timer_C6\s*=\s*"
+        r"(Q12\(\s*([\d.]+)f?\s*\)|0)\s*;"),
     # W127/F8: THE AWAIT-ANIM GATES — Event_CharaAnimPlayToEnd(&chara,
     # animState) (events_util.c:715-731: the 2-state sub-machine —
     # SetState then AwaitAnimEnd; the step advances when the chara's
@@ -1548,6 +1576,38 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
     # engine (the audio gate owns the advance); the sweep still emits
     # them (the corpus data), the flag lets the consumer suppress them.
     audio_gate_steps = set()
+    # W148: the timer_C6 clamp map — every `if (NPC_CHARA(n).timer_C6
+    # > Q12(x))` test in the fn body, with the block's INNER cap sets
+    # (HALLWAY's block caps BOTH slots inside the one test). Keyed by
+    # npc; the growth rows attach the nearest following test (the
+    # verbatim block shape: `+= ...; if (...) { = Q12(x); }`).
+    timer_c6_clamps = {}
+    timer_c6_inner_lines = set()
+    for bl, l in body:
+        mc = CALL_PATTERNS["timerC6Clamp"].search(l)
+        if mc:
+            npc = int(mc.group(1))
+            lit = mc.group(3)
+            q = 0 if lit == "0" else int(round(
+                float(lit[4:-2] if lit.startswith("Q12(") else lit)
+                * 4096.0))
+            # the block's inner cap sets (the next ~3 lines)
+            inner = {npc}
+            for (il, iln) in body:
+                if il <= bl:
+                    continue
+                if il > bl + 4:
+                    break
+                if iln.strip() == "}":
+                    break
+                ms = CALL_PATTERNS["timerC6ClampSet"].search(iln)
+                if ms:
+                    inner.add(int(ms.group(1)))
+                    timer_c6_inner_lines.add(il)
+            timer_c6_clamps.setdefault(npc, []).append(
+                (bl, mc.group(2), q, inner))
+    def timer_c6_inner(lno):
+        return lno in timer_c6_inner_lines
     for lineno, line, case, guard in sweep_cases(
             body, local,
             state_res=state_res or (STATE_STEP_EXPR,)):
@@ -1877,6 +1937,76 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         if m and case is not None:
             rows.append({"kind": "charaClear", "step": step,
                          "npc": int(m.group(1)), "cite": cite, "fn": fn})
+            continue
+        # W148: THE timer_C6 WRITE — the SubCharacter fade factor the
+        # chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
+        # 1250-1295: the lighting dims to (1 - timer) * worldTintColor).
+        # The growth/decay/set forms; the follow-up clamp block (the
+        # `if (> Q12(1.0f))` cap / the `< 0` floor) attaches from the
+        # pre-scanned clamp map (same npc, the nearest following line —
+        # HALLWAY's shared block covers the sibling slot's cap too).
+        m = CALL_PATTERNS["timerC6"].search(line)
+        if m and case is not None and not timer_c6_inner(lineno):
+            npc = int(m.group(1))
+            op = m.group(2)
+            rate = None
+            value_q12 = None
+            if m.group(3) is not None:      # Q12_MULT_FLOAT_PRECISE(dt, a[/b]f)
+                rate = float(m.group(3))
+                if m.group(4) is not None:
+                    rate /= float(m.group(4))
+            elif m.group(5) is not None:    # Q12_MULT_PRECISE(dt, Q12(a))
+                rate = float(m.group(5))
+            else:                            # = Q12(a)
+                value_q12 = int(round(float(m.group(6)) * 4096.0))
+            row = {"kind": "timerC6", "step": step, "npc": npc,
+                   "op": {"+=": "grow", "-=": "decay", "=": "set"}[op],
+                   "cite": cite, "fn": fn}
+            if rate is not None:
+                row["rateF"] = rate
+            else:
+                row["valueQ12"] = value_q12
+                row["valueF"] = float(m.group(6))
+            # the clamp attachment: the nearest following clamp test of
+            # this npc (or a shared block whose inner sets cover it — the
+            # test's OWN npc OR any npc in its inner cap sets)
+            cl = list(timer_c6_clamps.get(npc, []))
+            for _k, _v in timer_c6_clamps.items():
+                if _k != npc:
+                    for e in _v:
+                        if npc in e[3]:
+                            cl.append(e)
+            best = None
+            for (clno, clop, clq, inner) in cl:
+                if clno >= lineno and (best is None or clno < best[0]):
+                    best = (clno, clop, clq, inner)
+            if best is not None and best[0] <= lineno + 6:
+                if best[1] == ">":
+                    row["capQ12"] = best[2]
+                else:
+                    row["floorQ12"] = best[2]
+                # the shared inner sets (HALLWAY: NPC1's cap rides NPC0's
+                # test block) attach their own limit to this row too
+                if best[3] and npc in best[3] and len(best[3]) > 1:
+                    row["capShared"] = True
+            rows.append(row)
+            continue
+        # W148: the clamp TEST line itself — a timerC6ClampSet inner row
+        # only when it is NOT already the payload of a swept write row
+        # (the unconditional `= Q12(0.751f)` set is a timerC6 row; the
+        # inner cap writes are the clamp block's own, captured above).
+        m = CALL_PATTERNS["timerC6Clamp"].search(line)
+        if m and case is not None:
+            continue        # the clamp map (pre-scan) owns this line
+        m = CALL_PATTERNS["timerC6ClampSet"].search(line)
+        if m and case is not None and not timer_c6_inner(lineno):
+            value = m.group(2)
+            q12 = 0 if value == "0" else int(round(
+                float(value[4:-2] if value.startswith("Q12(")
+                      else value) * 4096.0))
+            rows.append({"kind": "timerC6", "step": step,
+                         "npc": int(m.group(1)), "op": "set",
+                         "valueQ12": q12, "cite": cite, "fn": fn})
             continue
         # W127/F8: Event_CharaAnimPlayToEnd(&chara, animState) — the
         # SetState + await-End sub-machine (events_util.c:715-731).
@@ -2714,6 +2844,9 @@ def main():
                  "stepSet": [], "audioGates": [],
                  "dmsReads": [], "charaClears": [], "awaitAnims": [],
                  "timerSets": [], "fnGroups": [],
+                 # W148: the per-tick SubCharacter fade factor rows
+                 # (timer_C6 — the WorldGfx_CharaDraw dim law)
+                 "timerC6s": [],
                  # W135-A1: the pre-switch skip gates
                  "skipGates": [],
                  # W134-A7: the new classes
@@ -2791,6 +2924,10 @@ def main():
                 return (k, r["step"], r["npc"], r["name"])
             if k == "charaClear":
                 return (k, r["step"], r["npc"])
+            if k == "timerC6":
+                return (k, r["step"], r["npc"], r["op"],
+                        r.get("rateF"), r.get("valueQ12"),
+                        r.get("capQ12"), r.get("floorQ12"))
             if k == "awaitAnim":
                 return (k, r["step"], r["target"], r["state"],
                         r["form"])
@@ -2962,6 +3099,8 @@ def main():
                     entry["dmsReads"].append(r)
                 elif k == "charaClear":
                     entry["charaClears"].append(r)
+                elif k == "timerC6":
+                    entry["timerC6s"].append(r)
                 elif k == "awaitAnim":
                     entry["awaitAnims"].append(r)
                 elif k == "timerSet":
@@ -3244,6 +3383,7 @@ def main():
             "charaClears": len(entry["charaClears"]),
             "awaitAnims": len(entry["awaitAnims"]),
             "timerSets": len(entry["timerSets"]),
+            "timerC6s": len(entry["timerC6s"]),
             "fnGroups": len(entry["fnGroups"]),
             # W134-A7: the new classes
             "spawns2": len(entry["spawns2"]),
@@ -3331,7 +3471,16 @@ def main():
                    "charaClears[] = the Chara_ModelCharaIdClear slot "
                    "frees. W127/F8: awaitAnims[] = the Event_CharaAnim-"
                    "PlayToEnd / AwaitAnimEnd gates (the step holds until "
-                   "the chara's playback reaches End). W127/F9: every "
+                   "the chara's playback reaches End). W148: timerC6s[] = "
+                   "the per-tick NPC timer_C6 writes (chara.h:160 — the "
+                   "SubCharacter fade factor WorldGfx_CharaDraw's `timer` "
+                   "arg consumes, draw.c:1250-1295: the chara draw's "
+                   "lighting dims to (1 - timer) * worldTintColor; op "
+                   "grow/decay = the Q12_MULT_FLOAT_PRECISE(g_DeltaTime, "
+                   "rate) ramp with its cap/floor block, op set = the "
+                   "Q12(x) write; LAST5 fn1 case 6's NPC4 0.25/s ramp "
+                   "to 1.0 = the god's fade-to-black, map7_s03_3.c:7147-"
+                   "7150). W127/F9: every "
                    "audio array carries `adjacent` = the next 16 BIN "
                    "u16s past its end (the engine's u8-cursor read-past "
                    "window). W127/F11: timerSets[] = the direct "
@@ -3440,7 +3589,8 @@ def main():
           "%d charaStates, %d spawns, %d waits, %d timerSteps, "
           "%d stepInc, %d fades, %d crossfades, %d stepSet, %d "
           "audioGates, %d dmsReads, %d charaClears, %d awaitAnims, "
-          "%d timerSets, %d fnGroups, %d gaps; W134-A7: %d spawns2, "
+          "%d timerSets, %d timerC6s, %d fnGroups, %d gaps; "
+          "W134-A7: %d spawns2, "
           "%d dmsLoads, %d machineSets, %d flagWrites, %d fxFlags, "
           "%d dmsIndexWrites, %d NPC SetState rows, %d chain "
           "overlay(s); W135-A1: %d skip gates in %d drivers; W135-A2: "
@@ -3455,7 +3605,8 @@ def main():
              tot("stepInc"), tot("fades"), tot("crossfades"),
              tot("stepSet"), tot("audioGates"), tot("dmsReads"),
              tot("charaClears"), tot("awaitAnims"), tot("timerSets"),
-             tot("fnGroups"), tot("gaps"), tot("spawns2"),
+             tot("timerC6s"), tot("fnGroups"), tot("gaps"),
+             tot("spawns2"),
              tot("dmsLoads"), tot("machineSets"), tot("flagWrites"),
              tot("fxFlags"), tot("dmsIndexWrites"),
              doc["counts"]["npcSetStateRows"],

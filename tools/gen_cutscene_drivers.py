@@ -432,6 +432,13 @@ def emit_w2a(out, tab, files, anim):
                " Sh1SemCClear;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
+    # W148: the timer_C6 ramp rows — the SubCharacter fade factor (the
+    # WorldGfx_CharaDraw dim law, draw.c:1250-1295). op: 0 grow (+rate*dt),
+    # 1 decay (-rate*dt), 2 set (valueQ12); capQ12/floorQ12 = -1 = no
+    # clamp block (the follow-up `if (> Q12(1.0f))` / `< 0` test).
+    out.append("typedef struct { int16_t step, fnGroup, npc; int8_t op; "
+               "int16_t rateQ12, capQ12, floorQ12; int32_t valueQ12; }"
+               " Sh1SemCTimerC6;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t valueQ12;"
                " int8_t guard; } Sh1SemCTimerSet;")
     out.append("typedef struct { int16_t step, fnGroup; char file[24];"
@@ -620,6 +627,21 @@ def emit_w2a(out, tab, files, anim):
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                        "state", "form",
                                                        "target"]))
+        # W148: THE timer_C6 RAMP ROWS — the per-tick SubCharacter fade
+        # factor (chara.h:160 `q3_12 timer_C6`) the chara draw consumes
+        # (WorldGfx_CharaDraw's `timer` arg, draw.c:1250-1295: the chara
+        # draw's lighting dims to (1 - timer) * worldTintColor while
+        # timer != 0, then the world tint restores); LAST5 fn1 case 6's
+        # NPC4 grow 0.25/s cap 1.0 = THE GOD'S BIRTH FADE-TO-BLACK
+        # (map7_s03_3.c:7147-7150). op: 0 grow / 1 decay / 2 set;
+        # rateQ12 = the Q12_MULT_FLOAT_PRECISE(g_DeltaTime, rate) rate;
+        # capQ12/floorQ12 = the follow-up clamp block's limit (-1 none;
+        # HALLWAY's shared test caps BOTH slots — capShared).
+        rows["timerC6s"] = _dedupe(e.get("timerC6s") or [],
+                                   lambda r: _rowkey(
+                                       r, ["fnGroup", "step", "npc", "op",
+                                           "rateF", "valueQ12", "capQ12",
+                                           "floorQ12"]))
         # the A7 driver-level rows (guard class: 0 none; 1 = the
         # savegame TRUE branch (guard begins "if (Savegame..."); 2 = the
         # FALSE else-branch (guard begins "else (of if (Savegame...");
@@ -874,6 +896,22 @@ def emit_w2a(out, tab, files, anim):
                          r.get("state", 0) or 0,
                          1 if r.get("form") == "playtoend" else 0,
                          r.get("target", "PLAYER")))
+    # W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor (the
+    # WorldGfx_CharaDraw dim law, draw.c:1250-1295). op: 0 grow (+rate*dt),
+    # 1 decay (-rate*dt), 2 set (valueQ12); capQ12/floorQ12 = -1 = no
+    # clamp block.
+    def c6_op(o):
+        return {"grow": 0, "decay": 1, "set": 2}.get(o, 0)
+    emit_rows("Sh1SemCTimerC6", "k_semCTimerC6s",
+              [r for n in sem_rows for r in sem_rows[n]["timerC6s"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("npc", 0), c6_op(r.get("op", "grow")),
+                         q12(r.get("rateF"))
+                         if r.get("rateF") is not None else 0,
+                         r.get("capQ12", -1),
+                         r.get("floorQ12", -1),
+                         r.get("valueQ12", 0)))
     emit_rows("Sh1SemCTimerSet", "k_semCTimerSets",
               [r for n in sem_rows for r in sem_rows[n]["timerSets"]],
               "{ %d, %d, %d, %d }",
@@ -1119,6 +1157,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCDmsRead *dmsReads; int nDmsReads;")
     out.append("  const Sh1SemCClear *clears; int nClears;")
     out.append("  const Sh1SemCAwait *awaits; int nAwaits;")
+    out.append("  const Sh1SemCTimerC6 *timerC6s; int nTimerC6s;")
     out.append("  const Sh1SemCTimerSet *timerSets; int nTimerSets;")
     out.append("  const Sh1SemCDmsLoad *dmsLoads; int nDmsLoads;")
     out.append("  const Sh1SemCMachine *machines; int nMachines;")
@@ -1155,7 +1194,8 @@ def emit_w2a(out, tab, files, anim):
     for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
               "timers", "fades", "stepInc", "stepReset", "cross",
               "rumble", "jumps",
-              "agates", "dmsReads", "clears", "awaits", "timerSets",
+              "agates", "dmsReads", "clears", "awaits", "timerC6s",
+              "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts"):
         off[k] = 0
@@ -1181,6 +1221,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCJumps + %d, %d,'
                    ' k_semCAGates + %d, %d, k_semCDmsReads + %d, %d,'
                    ' k_semCClears + %d, %d, k_semCAwaits + %d, %d,'
+                   ' k_semCTimerC6s + %d, %d,'
                    ' k_semCTimerSets + %d, %d, k_semCDmsLoads + %d, %d,'
                    ' k_semCMachines + %d, %d, k_semCDmsIndex + %d, %d,'
                    ' k_semCSkipGates + %d, %d,'
@@ -1204,6 +1245,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "dmsReads")], s.get("dmsReads", 0),
                       off[(name, "clears")], s.get("clears", 0),
                       off[(name, "awaits")], s.get("awaits", 0),
+                      off[(name, "timerC6s")], s.get("timerC6s", 0),
                       off[(name, "timerSets")], s.get("timerSets", 0),
                       off[(name, "dmsLoads")], s.get("dmsLoads", 0),
                       off[(name, "machineSets")], s.get("machineSets", 0),
@@ -1213,7 +1255,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
                       off[(name, "camShifts")], s.get("camShifts", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 25 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 26 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its
