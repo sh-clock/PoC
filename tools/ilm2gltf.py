@@ -2769,6 +2769,7 @@ def main():
         # EndingKaufmann.glb / Incubator.glb are retired (the 43-GLB
         # corpus becomes the 38 disc-true one).
         trios = []       # (name, info, ilm_p, tim_p, anm_p) in charaId order
+        emitted_stems = []   # W155: (stem, voices) — the voice-index sidecar
         for name, info in sorted(roster.items(), key=lambda kv: kv[1].get("charaId") or 0):
             # W115: the TIM-model row class.  The None placeholder (:9)
             # and Padlock (:53) rows carry FILE_1ST_2ZANKO80_TIM as their
@@ -2865,6 +2866,7 @@ def main():
                            decomp_root=args.decomp, fold=fold,
                            last_anm_roots=[root])
             made.append(r)
+            emitted_stems.append((stem, r.get("voices") or []))
             nv = sum(1 for v in r.get("voices", []) if v.get("payload"))
             foldnote = "".join(
                 f"+{f2['name']}({f2['info']['animFile']}"
@@ -2891,6 +2893,30 @@ def main():
                     "does not carry " + str(s[1]))
             print(f"SKIP {s[0]:16s} (no trio under {root}: ilm={s[1]} "
                   f"tim={s[2]} anm={s[3]}) — {note}")
+        # W155: THE VOICE INDEX SIDECAR — <outdir>/voice_index.json, the
+        # sfxId -> GLB-basename map the engine's lazy corpus scan consults
+        # (only the required chara GLBs open at boot; the full sweep stays
+        # the fallback when the sidecar is absent).  Built from THIS run's
+        # own emission data (no GLB is re-read or re-written); a sfxId
+        # embedded by a sharer fold maps to the host stem (the payloads
+        # are byte-identical — the register is idempotent first-come).
+        # tools/gen_voice_index.py regenerates it for any staged vintage.
+        if emitted_stems:
+            idx = {}
+            for stem, voices in emitted_stems:
+                for v in voices:
+                    sid = v.get("sfxId", 0)
+                    if sid and sid not in idx:
+                        idx[sid] = stem
+            doc = {"schema": "SH1X-VOICEINDEX", "version": 1,
+                   "voices": {str(k): idx[k] for k in sorted(idx)}}
+            vip = os.path.join(args.outdir, "voice_index.json")
+            with open(vip, "w", encoding="utf-8") as f:
+                json.dump(doc, f, indent=1, sort_keys=True)
+                f.write("\n")
+            print(f"voice index: {vip} — {len(idx)} id(s) over "
+                  f"{len(emitted_stems)} GLB(s), {os.path.getsize(vip)} bytes "
+                  "(the W155 lazy-scan sidecar; the GLBs untouched)")
     else:
         if not (args.ilm and args.anm and args.out and args.chara):
             ap.error("--ilm --anm --out --chara required (or --all-chara) "
