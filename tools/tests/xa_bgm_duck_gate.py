@@ -164,8 +164,17 @@ def main():
     stop = re.search(r"void sh1_audio_dialogue_xa_stop\(void\)\s*\{(.*?)\n\}", aud, re.S)
     ok(bool(fire) and "sh1_bgm_xa_duck(1);" in fire.group(1),
        "C9 the XA fire ducks (sd_call.c:861-866)")
-    ok(bool(stop) and "sh1_bgm_xa_duck(0);" in stop.group(1),
-       "C10 the XA stop restores (sd_call.c:1128-1133)")
+    # W153-A: the stop is now the four-state machine — the restore moved
+    # from the stop CALL (the old W122 synchronous collapse) to the
+    # machine's Cleanup state (sd_call.c:1125-1137, the verbatim site).
+    # The law is the SAME sh1_bgm_xa_duck(0) route; the holder is the
+    # Cleanup helper (xa_stop_machine_complete), which the stop call and
+    # the per-tick walk both reach.
+    compl = re.search(r"static void xa_stop_machine_complete\(void\)\s*"
+                      r"\{(.*?)\n\}", aud, re.S)
+    ok(bool(stop) and bool(compl) and "sh1_bgm_xa_duck(0);" in compl.group(1),
+       "C10 the XA stop restores at the machine's Cleanup "
+       "(sd_call.c:1128-1133 via xa_stop_machine_complete, W153-A)")
     if fire:
         body = fire.group(1)
         i_data = body.find("no payload staged")

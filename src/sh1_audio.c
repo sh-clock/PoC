@@ -428,6 +428,36 @@ static int g_voiceCount = 0;
  * added once VSync(SyncMode_Count) - vSyncTimeSinceBoot passes it (:1732-
  * 1736, :1785-1796). < 0 = no line. */
 static double g_dlgStreamLeft = -1.0;
+/* W153-A: THE XA STOP STATE MACHINE'S STATE (sd_call.c:1088-1142 — the
+ * full law block sits at the dialogue section beside its walk). The
+ * enum is the engine's own e_XaStopState (sd_call.h:144-151); the
+ * statics are the engine's own g_Sd_AudioStreamingStates.xaStopState /
+ * g_Sd_AudioWork.isXaStopping / gSDVolConfig.volumeXa+volumeXaToSet
+ * (sd_call.h:196-212), plus the port's voice-pool projection of the
+ * ONE serial register (g_xaStopVoice) and the stream generation the
+ * fire re-arms (g_dlgStreamGen — the machine must not end a NEWER
+ * line's stream). Declared here: the pool teardown
+ * (sh1_audio_free/cs_pool_reset) resets the machine with the pool. */
+enum {
+    XaStopState_FadeOut = 0,   /* e_XaStopState (sd_call.h:144-151)      */
+    XaStopState_Mute = 1,
+    XaStopState_PauseDisc = 2,
+    XaStopState_Cleanup = 3
+};
+static int g_xaStopState = XaStopState_FadeOut;  /* g_Sd_AudioStreaming-
+                                                 * States.xaStopState      */
+static int g_xaStopping = 0;      /* g_Sd_AudioWork.isXaStopping — the task
+                                   * armed (the pool task 2's presence)    */
+static int g_xaVol = 0;           /* gSDVolConfig.volumeXa — the serial
+                                   * input volume, Q7 units               */
+static int g_xaVolToSet = 0;      /* gSDVolConfig.volumeXaToSet           */
+static int g_xaStopVoice = -1;    /* the port's voice-pool projection of
+                                   * the ONE serial register (the voice the
+                                   * machine is fading; -1 = none live)    */
+static int g_dlgStreamGen = 0;    /* the stream generation — the fire re-
+                                   * arms g_dlgStreamLeft; the machine must
+                                   * not end a NEWER line's stream      */
+static int g_xaStopGen = 0;       /* the generation the machine stopped    */
 static Sh1AudioBedRow g_bed[SH1_AUDIO_MAX_BED];
 static int g_bedCount = 0;
 static int g_muted = 0;
@@ -2625,6 +2655,14 @@ void sh1_audio_free(void) {
     }
     g_voiceCount = 0;
     g_dlgStreamLeft = -1.0;
+    /* W153-A: the stop machine dies with the pool (the engine's
+     * CD-reset family clears xaStopState to FadeOut, sd_call.c:1838-
+     * 1841 — the port's pool teardown is the same reset class) */
+    g_xaStopping = 0;
+    g_xaStopVoice = -1;
+    g_xaStopState = XaStopState_FadeOut;
+    g_xaVol = 0;
+    g_xaVolToSet = 0;
     g_bedCount = 0;
     g_active = 0;
     g_vabName[0] = 0;
@@ -2835,6 +2873,12 @@ static void cs_pool_reset(void) {
     g_voiceCount = 0;
     g_bedCount = 0;
     g_active = 0;
+    /* W153-A: the stop machine dies with the pool (a walk on a freed
+     * slot would alias the re-parsed pool — the engine's CD reset
+     * clears xaStopState, sd_call.c:1838-1841) */
+    g_xaStopping = 0;
+    g_xaStopVoice = -1;
+    g_xaStopState = XaStopState_FadeOut;
     /* W134-A9: the fired-SFX binds die with the pool (a stale bind's
      * voice index would alias the re-parsed pool — the engine's own
      * cutscene switch kills the SFX program the same way) */
@@ -3583,6 +3627,34 @@ static void cs_xa_corpus_scan(void) {
 /* Returns the pool voice index, or -1 (no registered payload / pool full */
 /* / alloc fail — the caller keeps the row data-only).                     */
 /* ==================================================================== */
+/* ==================================================================== */
+/* W153-A: THE PER-LINE XA SERIAL VOLUME — the engine's own switch        */
+/* (Sd_XaAudioPlay's XaLoadState_Initialize, sd_call.c:868-898) plus the  */
+/* register multiplication (Sd_XaVolumeSet -> SdSetSerialVol's Q7_MULT(  */
+/* vol, globalVolumeXa), sd_call.c:900-901/:1170-1173, the boot default   */
+/* globalVolumeXa = Q7(1.0)-1 = 127, sd_call.c:317) — the serial-input     */
+/* volume the SPU actually applies (the register's voll<<8 -> swanstation */
+/* ApplyVolume (cd*vol)>>15, spu.h:309 = Q7/128 exactly). ONE law, TWO     */
+/* consumers: the pool bind (the gain) and the play's Initialize write    */
+/* (sd_call.c:900: EVERY play resets volumeXa = volumeXaToSet = the line's */
+/* value — the stop machine's fade must never bleed into a re-keyed      */
+/* line).                                                                 */
+/* ==================================================================== */
+static int xa_line_serial_vol(int sfxId) {
+    int xaIdx = sfxId & 0xFFF;   /* sd_call.c:830/:868 */
+    int volXa = 84;              /* the default branch                 */
+    switch (xaIdx) {
+    case 723: case 725: volXa = 50; break;
+    case 724:           volXa = 40; break;
+    case 53: case 56: case 596: case 597: case 598: case 600:
+    case 602: case 612: case 614: case 620: case 657: case 606:
+        volXa = (84 * 127) >> 7;   /* Sd_SeVolumeGet(84) = 83 (one mult) */
+        break;
+    default: break;
+    }
+    return (volXa * 127) >> 7;     /* Q7_MULT(volXa, globalVolumeXa=127)  */
+}
+
 static int xa_pool_bind(int sfxId) {
     int x = -1;
     for (int k = 0; k < g_xaCount; k++)
@@ -3601,17 +3673,6 @@ static int xa_pool_bind(int sfxId) {
     v->frames = g_xa[x].frames;
     v->rate = g_xa[x].rate;
     {
-        int xaIdx = sfxId & 0xFFF;   /* sd_call.c:830 */
-        int volXa = 84;              /* the default branch                 */
-        switch (xaIdx) {
-        case 723: case 725: volXa = 50; break;
-        case 724:           volXa = 40; break;
-        case 53: case 56: case 596: case 597: case 598: case 600:
-        case 602: case 612: case 614: case 620: case 657: case 606:
-            volXa = (84 * 127) >> 7;   /* Sd_SeVolumeGet(84) = 83 (one mult) */
-            break;
-        default: break;
-        }
         /* W117 (audit P2 #5): the SECOND Q7 multiplication — Sd_XaVolume-
          * Set(vol,vol) (sd_call.c:900-901) -> SdSetSerialVol(0, Q7_MULT(vol,
          * globalVolumeXa), ...) (:1170-1172) with the boot default global-
@@ -3620,8 +3681,10 @@ static int xa_pool_bind(int sfxId) {
          * the SPU actually applies (SdSetSerialVol's voll<<8 -> swan-
          * station ApplyVolume (cd*vol)>>15, spu.h:309 = Q7/128).  The old
          * form stopped at the first multiplication: every line ran 1-2
-         * LSB hot (the W117 audit's P2). */
-        int volSerial = (volXa * 127) >> 7;   /* Q7_MULT(volXa, 127)      */
+         * LSB hot (the W117 audit's P2). W153-A: the switch + the mult
+         * live in ONE helper (xa_line_serial_vol above) — the bind AND
+         * the play's Initialize write share the law. */
+        int volSerial = xa_line_serial_vol(sfxId);
         v->gain = (float)volSerial / 128.0f;
     }
     /* W111: the SERIAL-INPUT law — the 44100 wav44 payload IS the CD-ROM
@@ -4221,7 +4284,114 @@ int sh1_audio_cutscene_song(void)   { return g_csBgm; }
 /* ==================================================================== */
 static struct { int sfxId; int voiceIdx; } g_dlgBind[SH1_AUDIO_MAX_XA];
 static int  g_dlgBindCount = 0;
-void sh1_audio_dialogue_xa_stop(void);   /* the forward (the fire calls it) */
+
+/* ==================================================================== */
+/* W153-A: THE XA STOP STATE MACHINE (sd_call.c:1088-1142).               */
+/*                                                                        */
+/* The engine's SD_Call(19) does NOT cut the voice — Sd_XaAudioStopTaskAdd */
+/* (sd_call.c:1081-1085) adds pool task 2, and Sd_XaAudioStop (:1088-1142)*/
+/* walks ONE STATE PER TASK UPDATE (the pool runs one task per MainLoop    */
+/* iteration — the 30 Hz game tick, the same dt source sh1_audio_dialogue_ */
+/* xa_clock below runs on):                                              */
+/*   XaStopState_FadeOut:  Sd_XaVolumeSet(volumeXa, volumeXa); volumeXa  */
+/*                          -= 24; volumeXaToSet = volumeXa;            */
+/*                          if (volumeXa < 2) -> XaStopState_Mute       */
+/*                          (sd_call.c:1094-1103)                        */
+/*   XaStopState_Mute:     volumeXa = volumeXaToSet = Q7(0);            */
+/*                          Sd_XaVolumeSet(0,0); SdSetSerialAttr(0,0,0)  */
+/*                          -> XaStopState_PauseDisc (:1105-1113)        */
+/*   XaStopState_PauseDisc: the CdlPause attempt (the CD latency law —   */
+/*                          succeeds -> Cleanup, cdErrorCount++ on fail  */
+/*                          (:1115-1123). The PoC has no CD: the pause    */
+/*                          succeeds on the first attempt — the          */
+/*                          documented synchronous collapse (the W122     */
+/*                          precedent: the port's stop collapses the      */
+/*                          engine's async chain; the FAILING-retry path  */
+/*                          is CD latency the port does not emulate).     */
+/*   XaStopState_Cleanup:   isXaStopping = false; xaAudioIdx = 0;        */
+/*                          xaStopState = FadeOut; if (bgmFadeSpeed == 0) */
+/*                          volumeBgm = 40; Sd_TaskPoolUpdate();         */
+/*                          cdErrorCount = 0 (:1125-1137)                */
+/*                                                                        */
+/* The port's domain: the machine tracks the serial-input volume in Q7    */
+/* units — the volSerial the bind law computes (xa_line_serial_vol: 83    */
+/* for the default line) — and projects it onto the LIVE dialogue voice's */
+/* gain (the engine's ONE serial register vs the port's voice pool). The */
+/* audible chain: the line's 83 -> 59 -> 35 -> 11 -> the Mute's 0 (the     */
+/* -24/tick fade the W153 law ports); the engine's raw-domain steps        */
+/* 84 -> 60 -> 36 -> 12 project through Q7_MULT(x,127) to the SAME chain  */
+/* within 1 LSB (the W117 audit's own equivalence class — documented, not  */
+/* re-derived). The Mute's SdSetSerialAttr(0,0,0) is the CD input's hard  */
+/* silence: the port's gain 0 + the voice's end carries the audible law.  */
+/*                                                                        */
+/* THE FIRE vs THE STOP (the two surfaces stay distinct — the W122 law): */
+/* the engine queues the stop walk BEFORE the play task (Sd_XaAudioPlay-   */
+/* TaskAdd's Sd_TaskPoolAdd(2) + Sd_TaskPoolAdd(1), sd_call.c:838-842), so */
+/* the old line fades to silence and the new line starts only AFTER the   */
+/* walk — the single serial stream NEVER overlaps two lines. The port's   */
+/* synchronous fire (the established W122 collapse) keys the new line NOW: */
+/* xa_stop_supersede below completes any in-flight machine and ends the   */
+/* playing line BEFORE the key-on (the exclusivity law — the DAC-         */
+/* saturation family stays dead; the fade survives on every standalone    */
+/* SD_Call(19): the 38 map stop rows, the message-END/skip-gate stops —   */
+/* the stop task's own audible law).                                      */
+/* ==================================================================== */
+
+/* the machine's Cleanup effects (sd_call.c:1125-1137), shared by the     */
+/* walk's Cleanup state, the pool-death resets and the fire's supersede:  */
+/* isXaStopping=false; xaAudioIdx=0 (the stream END — the generation      */
+/* guard: a newer fire owns the clock now); xaStopState=FadeOut; the      */
+/* `if (bgmFadeSpeed == 0) volumeBgm = 40` restore — routed through      */
+/* sh1_bgm_xa_duck(0) (the W149 #706 law — the guard is INSIDE the       */
+/* function: it checks g_bgmSdFadeSpeed, the decomp's own bgmFadeSpeed    */
+/* twin, so the two laws stay coherent); Sd_TaskPoolUpdate() is the      */
+/* engine's pool advance — the port's synchronous form has no pool (the   */
+/* W122 collapse).                                                       */
+static void xa_stop_machine_complete(void) {
+    g_xaStopping = 0;
+    g_xaStopVoice = -1;                 /* xaAudioIdx = 0, sd_call.c:1127  */
+    g_xaStopState = XaStopState_FadeOut;/* sd_call.c:1128                  */
+    if (g_xaStopGen == g_dlgStreamGen)
+        g_dlgStreamLeft = -1.0;         /* the stream the machine stopped   */
+    sh1_bgm_xa_duck(0);                  /* :1130-1133 via the W149 law     */
+    /* Sd_TaskPoolUpdate() — the pool advance: no pool in the port (the
+     * W122 collapse); cdErrorCount = 0 (:1136) — the port's CD never
+     * fails (the synchronous collapse), nothing to count. */
+}
+
+/* the immediate end — the old W122 stop's sweep body (key_off + the     */
+/* hard playing=0), used by the machine's saturation guard and the fire's */
+/* supersede: every playing dialogue voice EXCEPT skipVoice.             */
+static void dlg_playing_end(int skipVoice) {
+    for (int i = 0; i < g_dlgBindCount; i++) {
+        int vi = g_dlgBind[i].voiceIdx;
+        if (vi < 0 || vi >= g_voiceCount) continue;
+        if (vi == skipVoice) continue;
+        Sh1AudioVoice *v = &g_voices[vi];
+        if (!v->playing) continue;
+        if (v->adsr.on && v->adsr.phase != SH1_ADSR_OFF) {
+            sh1_adsr_key_off(&v->adsr);
+            if (v->adsr.phase == SH1_ADSR_OFF) v->playing = 0;
+        } else {
+            v->playing = 0;
+        }
+    }
+}
+
+/* the fire's own pre-stop (the play task's old-stream end): the engine */
+/* queues the stop walk before the play task (sd_call.c:838-842) — the   */
+/* old line fades out and the new line starts after the walk. The port's */
+/* W122 synchronous collapse: any in-flight machine completes NOW (the   */
+/* Cleanup effects — the net end state of the queued pair) and the       */
+/* playing line ends NOW (the old immediate form — the XA EXCLUSIVITY    */
+/* law's guard: without it the key-on overlaps the prior line and the    */
+/* summed voices saturate the DAC). The FADE survives on every standalone */
+/* SD_Call(19) (the machine above).                                       */
+static void xa_stop_supersede(void) {
+    if (g_xaStopping)
+        xa_stop_machine_complete();
+    dlg_playing_end(-1);
+}
 
 int sh1_audio_dialogue_xa_fire(int sfxId) {
     if (g_disabled || sfxId <= 0) return -1;
@@ -4254,8 +4424,11 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
      * explicit SD_Call(19) stop at each page advance (map_msg.c:236).
      * Without the stop, the fire's key-on overlaps the prior line and
      * the summed voices saturate the DAC (the owner's "heavily
-     * distorted" family: the clipping at full scale)               */
-    sh1_audio_dialogue_xa_stop();
+     * distorted" family: the clipping at full scale). W153-A: the fire's
+     * pre-stop is the engine's POOL-ORDERING collapse — the old line ends
+     * NOW (xa_stop_supersede above) so the synchronous key-on starts
+     * clean; the stop TASK's own fade lives in the machine.          */
+    xa_stop_supersede();
     int vi = -1;
     for (int i = 0; i < g_dlgBindCount; i++)
         if (g_dlgBind[i].sfxId == sfxId) { vi = g_dlgBind[i].voiceIdx; break; }
@@ -4276,6 +4449,14 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
         }
     }
     Sh1AudioVoice *v = &g_voices[vi];
+    /* W153-A: the play's Initialize law (sd_call.c:900-901): EVERY play
+     * writes volumeXa = volumeXaToSet = the line's value — a stale
+     * stepped gain (the machine's partial walk on this same voice) never
+     * bleeds into a (re-)keyed line. */
+    int serialVol = xa_line_serial_vol(sfxId);
+    g_xaVol = serialVol;                    /* gSDVolConfig.volumeXa      */
+    g_xaVolToSet = serialVol;               /* gSDVolConfig.volumeXaToSet */
+    v->gain = (float)serialVol / 128.0f;
     /* W149: THE VOICE-LINE DUCK — Sd_XaAudioPlay's XaLoadState_Initialize
      * drops the BGM master target to 24 of the 0..40 scale for the life
      * of the line (sd_call.c:861-866; the gate there is `bgmFadeSpeed ==
@@ -4295,34 +4476,54 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
         if (len <= 0)     /* a voice row without the field: the payload */
             len = (int)(60.0 * (double)v->frames / (double)v->rate + 0.5);
         g_dlgStreamLeft = (double)(len + 32);
+        g_dlgStreamGen++;   /* W153-A: the NEW stream's generation — the
+                             * machine's Cleanup ends only the stream it
+                             * stopped, never a newer fire's clock       */
     }
     printf("[audio] dialogue XA fires: sfxId %d (%.2f s line, gain %.3f)\n",
            sfxId, (double)v->frames / (double)v->rate, (double)v->gain);
     return vi;
 }
 
-/* the page-advance STOP — SD_Call(19) (map_msg.c:236/:178): the XA stop
- * task releases the CURRENT dialogue line before the next fires        */
+/* THE STOP TASK — SD_Call(19) (map_msg.c:236/:178, the 38 map stop rows,
+ * the walk's skip gates/message ends): the engine's XA stop is the FOUR-
+ * STATE per-tick machine (sd_call.c:1088-1142, the W153-A block above),
+ * NOT an immediate stop — this call ARMS it (Sd_XaAudioStopTaskAdd,
+ * sd_call.c:1081-1085) and the walk in sh1_audio_dialogue_xa_clock
+ * advances ONE STATE PER GAME TICK, fading the live line -24/tick to the
+ * Mute, then the Cleanup (the duck restore + the stream end). The old
+ * immediate-stop form (key_off + playing=0 at the call) was the W122
+ * collapse — superseded by the machine (the audible law). */
 void sh1_audio_dialogue_xa_stop(void) {
-    /* W149: the XA stop task's CLEANUP state restores the BGM master to
-     * 40/40 when no SD fade is in flight (sd_call.c:1128-1133). The
-     * port's stop is synchronous, so the cleanup lands here (the
-     * engine's FadeOut -> Mute -> PauseDisc -> Cleanup states collapse
-     * to this one call — the established W122 collapse).              */
-    sh1_bgm_xa_duck(0);
-    g_dlgStreamLeft = -1.0;
-    for (int i = 0; i < g_dlgBindCount; i++) {
-        int vi = g_dlgBind[i].voiceIdx;
-        if (vi < 0 || vi >= g_voiceCount) continue;
-        Sh1AudioVoice *v = &g_voices[vi];
-        if (!v->playing) continue;
-        if (v->adsr.on && v->adsr.phase != SH1_ADSR_OFF) {
-            sh1_adsr_key_off(&v->adsr);
-            if (v->adsr.phase == SH1_ADSR_OFF) v->playing = 0;
-        } else {
-            v->playing = 0;
+    /* Sd_XaAudioStopTaskAdd (sd_call.c:1081-1085): the task add. A re-
+     * issue while the machine walks is the engine's own duplicate
+     * compaction (Sd_TaskPoolAdd's same-task removal, sd_call.c:1208-
+     * 1220): the walk CONTINUES from its standing state — only an idle
+     * machine arms fresh. */
+    if (!g_xaStopping) {
+        g_xaStopping = 1;                       /* isXaStopping, :1090     */
+        g_xaStopGen = g_dlgStreamGen;            /* the stream it stops    */
+        g_xaStopVoice = -1;                      /* the live line (or none) */
+        for (int i = 0; i < g_dlgBindCount; i++) {
+            int vi = g_dlgBind[i].voiceIdx;
+            if (vi < 0 || vi >= g_voiceCount) continue;
+            if (g_voices[vi].playing) { g_xaStopVoice = vi; break; }
         }
+        /* the arm's standing volume: g_xaVol IS gSDVolConfig.volumeXa —
+         * the fired line's serial gain (the play's Initialize write,
+         * sd_call.c:900) while the line plays, 0 after a completed stop
+         * (the Mute's write) — the engine's own single variable, never
+         * re-read here. */
+        printf("[audio] SD_Call(19): the XA stop task arms — volumeXa %d,"
+               " the machine walks (FadeOut -24/tick -> Mute -> PauseDisc "
+               "-> Cleanup, sd_call.c:1088-1142)\n", g_xaVol);
     }
+    /* the saturation guard (the W122 exclusivity law preserved): every
+     * playing dialogue voice the machine is NOT fading ends NOW — the
+     * engine's single serial stream has no such class, but the port's
+     * synchronous fire can leave one when a page advances faster than
+     * the walk (a machine-external leftover never re-captured).        */
+    dlg_playing_end(g_xaStopVoice);
 }
 
 /* W127: Sd_AudioStreamingCheck's PoC twin (the CD-XA drive state the map
@@ -4338,9 +4539,55 @@ int sh1_audio_dialogue_xa_active(void) {
     return !g_disabled && g_dlgStreamLeft >= 0.0;
 }
 
-/* one game tick of the stream clock (the walk's own dt) */
+/* one game tick of the stream clock (the walk's own dt) + the W153-A
+ * stop machine's ONE STATE PER GAME TICK (the engine's one Sd_XaAudioStop
+ * step per Sd_TaskPoolExecute per MainLoop iteration, sd_call.c:1686-
+ * 1714 — the 30 Hz walk tick, this clock's own cadence) */
 void sh1_audio_dialogue_xa_clock(double dt) {
     if (g_dlgStreamLeft >= 0.0) g_dlgStreamLeft -= dt * 60.0;
+    if (!g_xaStopping) return;
+    Sh1AudioVoice *v = (g_xaStopVoice >= 0 && g_xaStopVoice < g_voiceCount
+                        && g_voices[g_xaStopVoice].pcm)
+                       ? &g_voices[g_xaStopVoice] : NULL;
+    switch (g_xaStopState) {
+    case XaStopState_FadeOut:                 /* sd_call.c:1094-1103      */
+        if (v) v->gain = (float)g_xaVol / 128.0f;  /* Sd_XaVolumeSet(vol,vol) */
+        g_xaVol -= 24;                        /* volumeXa -= 24           */
+        g_xaVolToSet = g_xaVol;               /* volumeXaToSet = volumeXa  */
+        if (g_xaVol < 2) g_xaStopState = XaStopState_Mute;   /* :1099-1102 */
+        break;
+
+    case XaStopState_Mute:                    /* sd_call.c:1105-1113      */
+        g_xaVol = 0;                          /* Q7(0)                     */
+        g_xaVolToSet = 0;
+        if (v) {
+            v->gain = 0.0f;                  /* Sd_XaVolumeSet(0,0)       */
+            v->playing = 0;                  /* SdSetSerialAttr(0,0,0):   */
+        }                                     /* the CD input's hard       */
+        g_xaStopState = XaStopState_PauseDisc;/* silence — the line ENDS   */
+        break;
+
+    case XaStopState_PauseDisc:               /* sd_call.c:1115-1123      */
+        /* the CD-latency law, collapsed: the PoC has no CD — the CdlPause
+         * succeeds on the first attempt (cdErrorCount = 0) and the
+         * machine advances to Cleanup — the W122 synchronous-collapse
+         * pattern. The engine's FAILING-retry path (cdErrorCount++ until
+         * CD_ERROR_LIMIT resets the drive, :1858-1874) is CD latency the
+         * port does not emulate (documented). */
+        g_xaStopState = XaStopState_Cleanup;
+        break;
+
+    case XaStopState_Cleanup:                  /* sd_call.c:1125-1137      */
+        xa_stop_machine_complete();
+        printf("[audio] the XA stop completes (Cleanup: isXaStopping false,"
+               " xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed —"
+               " sd_call.c:1125-1137)\n");
+        break;
+
+    default:                                  /* the engine's default:    */
+        g_xaStopState = XaStopState_FadeOut;   /* nothing (sd_call.c:1139- */
+        break;                                /* 1141) — reset + walk on   */
+    }
 }
 
 void sh1_audio_cutscene_tick(double t) {
