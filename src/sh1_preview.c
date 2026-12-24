@@ -131,9 +131,9 @@ typedef enum {
  * oscillation, not motion crawl).
  *
  * THE ENGINE NEVER DOES THIS. The in-game MainLoop iteration is ONE game
- * tick: GameState_InGame_Update (game_sys_states.c:93) sets
+ * tick: GameState_InGame_Update (game_sys_states.c:90) sets
  * g_IntervalVBlanks = 2 -> the loop waits 2 VBlanks per tick (30 fps
- * in-game; menus use the screen_data.c:71 default of 1 = 60 fps), and
+ * in-game; menus use the screen/data.c:67 default of 1 = 60 fps), and
  * per iteration the state update (vcMoveAndSetCamera -> camera,
  * Gfx_EffectsUpdate -> Gfx_FlashlightPositionUpdate -> light pose,
  * particleSystemUpdate -> snow) and the OT build + GsDrawOt ALL run once,
@@ -148,7 +148,7 @@ typedef enum {
  * LAST tick state (byte-identical duplication at 60 fps: F(2k)==F(2k+1)),
  * exactly the real game's 30 fps content on a 60 Hz display. The pending
  * accumulator is capped at 2 ticks (the engine's V_BLANKS_MAX = 4
- * catch-up clamp, game_main.c:280-282).
+ * catch-up clamp, game_main.c:284 — the define is :136).
  * v22: the DEFAULT presentation is now the authentic 30 fps cadence
  * (maxFps=30 — one present per tick, the engine's own rate); --fps 60
  * selects the 60 Hz display-duplicate model described above.             */
@@ -230,9 +230,10 @@ static CamPose live_advance(LiveApp *A, double dt) {
          * 2x the ripple-RNG draws — diverging from the engine's stall
          * model AND the port's own deterministic --shot path.
          * GATE RESOLUTION vs V42 D-2 (the PR's naive form predated it):
-         * the duration-boundary clamp is wrapped AROUND stepT — a
-         * clamped (partial) step is no longer a full stall frame
-         * (stall = 0), and the epsilon hold still fires NOTHING. */
+         * the duration boundary is checked against the full stepT — a
+         * stall step that would cross it degrades to the whole tick
+         * that still fits (not a stall frame, stall = 0), and the
+         * boundary hold still fires NOTHING.                         */
         int stall = (A->tickPending >= 2.0 * tickDt - 1e-9);
         double stepT = stall ? 2.0 * tickDt : tickDt;
         /* V42 D-2 (PR #67, gate RE-DERIVED — the branch's own form hung
@@ -241,17 +242,38 @@ static CamPose live_advance(LiveApp *A, double dt) {
          * never terminated — D=3/4/5/6 spun forever, SIGKILL-only). The
          * gate's root-cause trace: 180 whole ticks accumulate
          * sessionT = 5.9999999999999885 < 6.0 — one EXTRA tick fired
-         * past the requested duration (window != --shot t=D). The
-         * correct form: the boundary tick fires the REMAINING dt only
-         * (never past the requested duration — the --shot tick-grid
-         * parity); an epsilon remainder (<= 1e-12 s) fires NOTHING (the
-         * state holds at the last whole tick = exactly what --shot
-         * renders) and the epsilon-tolerant live_done below ends the
-         * run. All three window loops (win32/sdl/x11) run through HERE. */
-        if (A->duration > 0 && A->play.sessionT + stepT > A->duration) {
-            stepT = A->duration - A->play.sessionT;
-            if (stepT <= 1e-12) break;   /* the boundary epsilon: hold   */
-            stall = 0;   /* a clamped partial step is not a stall frame  */
+         * past the requested duration (window != --shot t=D).
+         * V2b audit F1: the boundary tick fires only when it lands
+         * WHOLE — the shot terminator's own law (sh1_main.c:7583-7584
+         * "partial tick: engine never renders it"). The V42 form fired
+         * the off-grid REMAINING dt as a partial step: --duration 6.016
+         * advanced the camera/R2/vcam fractionally while the snow/env
+         * and the particle families held on their floor(t*30) grids —
+         * an engine-impossible mixed state — and the save-final frame
+         * was NOT bit-identical to `--shot t=DURATION` (the documented
+         * parity, sh1_main.c:2682-2685). An off-grid remainder now
+         * HOLDS at the last whole tick (exactly what --shot renders for
+         * every D); the float-epsilon landing (<= 1e-12 s past the
+         * boundary) still fires the whole tick, and the boundary-aware
+         * live_done below ends the run. All three window loops
+         * (win32/sdl/x11) run through HERE.
+         * V2b audit F2: the boundary math is speed-scaled exactly the
+         * way playback_step advances the session clock
+         * (sh1_playback_selfview.c:348-349, `dt * P->speed`): the old
+         * unscaled test overshot the requested duration at speed 2
+         * (stepT = D - sessionT, then sessionT += stepT*2 > D — "never
+         * past" violated) and crawled in ever-shrinking partials at
+         * speed 0.5. A 2-tick stall step that would overshoot degrades
+         * to the whole tick that still fits (stall = 0 — a degraded
+         * step is not the 2-tick stall frame, the v43 E-09-4 gate).   */
+        if (A->duration > 0 &&
+            A->play.sessionT + stepT * A->play.speed > A->duration + 1e-12) {
+            if (A->play.sessionT + tickDt * A->play.speed
+                > A->duration + 1e-12)
+                break;   /* partial tick: the engine never renders it */
+            stepT = tickDt;   /* the 2-tick stall step degrades to the
+                                 whole tick that fits inside the duration */
+            stall = 0;
         }
         fired = 1;
         A->tickPending -= stepT;
@@ -312,7 +334,7 @@ static CamPose live_advance(LiveApp *A, double dt) {
         A->R.snow = A->snow.enabled ? &A->snow : NULL;
         /* W77: the fire family ticks on the same whole-tick grid (the
          * engine's func_8005E89C runs once per game frame alongside the
-         * weather particle update, game_sys_states.c:171/184) */
+         * weather particle update, game_sys_states.c:168/184) */
         if (A->fire.enabled) {
             if (stall) fire_sync_live_stall(&A->fire, A->play.t);
             else       fire_sync_live(&A->fire, A->play.t);
@@ -374,13 +396,27 @@ static CamPose live_advance(LiveApp *A, double dt) {
      * renders nothing in between. The env sync still runs each frame for
      * its boot-frame pose call (ticksDone==0) and the scrub/wrap guards
      * (backward-jump carry-over); with the held phase no tick fires.
+     * V2b audit F3: while PAUSED the sync runs at the env's own held
+     * tick time (lastTickT) — the engine's not-paused block placement
+     * verbatim (WorldEnv_Update runs only inside it,
+     * game_sys_states.c:147-148 -> :164): a paused scrub (K_RIGHT,
+     * play.t += 1.0) used to fire the env's floor(t*30) catch-up (~30
+     * ticks per scrub) while the snow/families held (their syncs run
+     * only in the !paused tick loop above) — an engine-impossible
+     * mixed state, and a violation of this very contract. At the held
+     * time the grid cannot cross (target == ticksDone): no tick fires,
+     * the boot-pose tail and the backward-jump guard keep their exact
+     * behavior, and the scrub's catch-up/guard applies on the first
+     * unpause frame exactly like an unpaused scrub.
      * v23: a between-tick frame while the R2 view is engaged must HOLD the
      * self-view pose (the held state), not flip back to the track pose.  */
     if (!fired && (A->r2.active || A->r2.returning))
         cp = r2view_pose(&A->r2, &cp);
     A->R.snow = A->snow.enabled ? &A->snow : NULL;
     sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
-    sh_env_sync_live(&A->env, A->play.t, cp.pos, cp.q, 0);
+    sh_env_sync_live(&A->env,
+                     A->play.paused ? A->env.lastTickT : A->play.t,
+                     cp.pos, cp.q, 0);
     /* v38: the boot-frame pose call (the shot path's post-loop sync): the
      * very first presented frame owes < 1/30 s to the tick grid, so no
      * tick has fired yet — compute the drivers' GATE state once (dt=0,

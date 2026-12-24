@@ -1,6 +1,10 @@
 /* ==================================================================== */
 /* RENDER PIPELINE                                                       */
 /* ==================================================================== */
+/* W148: sh1_anm.c's timer_C6 fade surface (unity include order: this file
+ * precedes sh1_anm.c — the prototypes hoisted above the first use) */
+extern int  sh1_anm_timer_c6_active(void);
+extern int32_t sh1_anm_item_timer_c6(int vbase);
 typedef struct {
     const Scene *sc;
     const EngineFog *fog;
@@ -588,6 +592,16 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
     int n = it->vcount;
     double dsum = 0;
     const ShEnv *env = R->env;
+    /* W148: THE timer_C6 FADE — the item's owning ANM instance's
+     * SubCharacter fade factor (chara.h:160), set per tick by the
+     * ending drivers' ramp rows. WorldGfx_CharaDraw's `timer` law
+     * (draw.c:1250-1292): CLAMP(0, 1); while timer != 0 the chara's
+     * draw lighting dims to (1 - timer) * the tint input (the world
+     * tint restores after the draw) — LAST5 fn1 case 6's NPC4
+     * 0.25/s ramp to 1.0 = THE GOD'S BIRTH FADE-TO-BLACK
+     * (map7_s03_3.c:7147-7150). Non-chara items pay one branch. */
+    const int32_t c6fade = sh1_anm_timer_c6_active()
+                           ? sh1_anm_item_timer_c6(it->vbase) : 0;
     /* v7 FIX (engine-exact): Gfx_MeshDraw dispatches the light pipeline on
      * g_WorldEnvWork.field_0 ALONE (bodyprog_80056D8C.c:681/696/1001/1185/
      * 1324 — the enum-0 DPCS pre-pass and the enum-1/2 light paths have NO
@@ -1255,6 +1269,18 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
                 o->vcol[0] = R->fog->tintEff[0];
                 o->vcol[1] = R->fog->tintEff[1];
                 o->vcol[2] = R->fog->tintEff[2];
+            }
+            /* W148: the timer_C6 DIM — the (1 - timer) product applied to
+             * the item's own lighting output (draw.c:1271-1279's param form
+             * (1 - timer) * worldTintColor << 5 — the same product the
+             * port's vcol inputs carry; the fog veil stays the world's) */
+            if (c6fade != 0) {
+                int32_t c6 = c6fade > 4096 ? 4096
+                           : (c6fade < 0 ? 0 : c6fade);
+                int32_t f = 4096 - c6;
+                o->vcol[0] = (o->vcol[0] * f) >> 12;
+                o->vcol[1] = (o->vcol[1] * f) >> 12;
+                o->vcol[2] = (o->vcol[2] * f) >> 12;
             }
             /* The additive fog veil (fogColor * f) — v11 FIX (THE broken
              * normal fog). Gfx_MeshDraw (bodyprog_80056D8C.c:1005-1189,
