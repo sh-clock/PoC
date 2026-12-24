@@ -9763,8 +9763,10 @@ const sh1xAudio = {
 /* the parse (the C sh1_audio_parse law): the first 16 bed-row objects and
  * the first 16 voices per row (B3-F3), each voice carrying a non-empty
  * wav whose RIFF payload passes the C's wav_parse (B3-F2 — rate/frames/
- * loop points come from the payload, gain verbatim from the JSON per
- * B3-F1); `bytes` holds the b64-decoded RIFF payload (decoded to
+ * loop points come from the payload; the gain = the RAW JSON value per
+ * B3-F1, then the row's W122 volumeMin base term + the W106 `volume`
+ * fraction (sh1_audio.c:973/:1012-1029); `bytes` holds the b64-decoded
+ * RIFF payload (decoded to
  * AudioBuffers lazily, once, at the first start — the decode is
  * per-voice and cached on the voice).                                */
 function sh1xAudioFromExtras(aud) {
@@ -9814,14 +9816,37 @@ function sh1xAudioFromExtras(aud) {
          * sh1_audio.c:208-211).                                      */
         const w = bytes ? sh1xWavParse(bytes) : null;
         if (!w) continue;
+        /* B3-F1: the C applies the RAW jnum gain (sh1_audio.c:973) with
+         * no [0,1] clamp — the old JS clamp played a hand-edited 1.5 at
+         * 1.0 and silenced a negative (phase-inverting) gain. jnum is
+         * JV_NUM-only, so the verbatim number (JSON cannot carry
+         * non-finite literals).
+         * W122/W106 CARRY (the V46-era parse stopped at the raw gain —
+         * real beds played >=0.79% hot, up to ~8x on the W122-recorded
+         * rows): the C then multiplies the row's OWN two runtime
+         * factors (sh1_audio.c:1012-1029) — the W122 volumeMin base
+         * term, vmin = jint(row,"volumeMin",0) clamped to the q0_7 s8
+         * domain [-128,127], base = 127+vmin floored at 0, factor
+         * ((base*127)>>7)/127 (a zero/absent volumeMin still trims to
+         * 126/127 — the engine's own voll for a full row is
+         * Sd_SeVolumeGet(127) = 126); then the W106 row `volume`
+         * multiplier, the RESOLVED linear fraction the ripper emits
+         * (jnum default 1.0 — the bed table's descriptive "Q8(...)"
+         * strings take the default). Both fields live on the ROW, not
+         * the voice; sh1xJi/sh1xJn are the jint/jnum mirrors.          */
+        let bedGain = typeof vj.gain === 'number' ? vj.gain : 1;
+        {
+          let vmin = sh1xJi(row, 'volumeMin', 0);
+          if (vmin < -128) vmin = -128;
+          if (vmin > 127) vmin = 127;
+          let base = 127 + vmin;
+          if (base < 0) base = 0;
+          bedGain *= ((base * 127) >> 7) / 127;
+          bedGain *= sh1xJn(row, 'volume', 1);
+        }
         r.voices.push({
           vag: vj.vag | 0,    /* no C counterpart — editor-only metadata */
-          /* B3-F1: the C applies the RAW jnum gain (sh1_audio.c:204) with
-           * no clamp — the mixer multiplies it directly (:322). The old
-           * [0,1] clamp played a hand-edited 1.5 at 1.0 and silenced a
-           * negative (phase-inverting) gain. jnum is JV_NUM-only, so the
-           * verbatim number (JSON cannot carry non-finite literals).  */
-          gain: typeof vj.gain === 'number' ? vj.gain : 1,
+          gain: bedGain,
           rate: w.rate,                            /* the fmt chunk      */
           frames: w.frames,                        /* dataLen/2          */
           loopStart: w.loopStart,                  /* the smpl chunk     */
