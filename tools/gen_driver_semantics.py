@@ -3261,7 +3261,8 @@ def main():
         })
     # W134-A7 (gap 4): THE NPC SETSTATE SUMMARY — the per-driver NPC-only
     # SetState rows (the runtime's k_dmsNpcSetStateFiles table source —
-    # src/sh1_dms.c:2196-2202 covers only NURSE1+NURSE2 today; A3 RC-5).
+    # the GENERATED table since W134-W2a/5 (156e574), consumed at
+    # sh1_dms.c:5654-5676 for all 44 drivers; A3 RC-5).
     # The rows are the charaStates[] entries whose target is an NPC slot
     # (the PLAYER rows stay in charaStates[] — the walk's own schedule).
     npc_set_state = {}
@@ -3387,8 +3388,9 @@ def main():
                    "FS_BUFFER_20, =1 FS_BUFFER_18). W134-A7 (gap 4): "
                    "the npcSetState block = the per-driver NPC-only "
                    "SetState rows (the runtime's k_dmsNpcSetStateFiles "
-                   "table source — sh1_dms.c:2196-2202 covers only "
-                   "NURSE1+NURSE2 today; the fn-local chara aliases "
+                   "table source — GENERATED for all 44 drivers since "
+                   "W134-W2a/5 (156e574), consumed at "
+                   "sh1_dms.c:5654-5676; the fn-local chara aliases "
                    "cybilChara/dahliaChara/lisaChara/player resolve to "
                    "their NPC slots)."),
         "decomp": args.decomp,
@@ -3410,8 +3412,9 @@ def main():
             "law": ("the per-driver NPC-only Event_CharaAnimCmdExecute("
                     "CharaAnimCmd_SetState, &NPC_CHARA(n), state) rows — "
                     "the source table for the runtime's k_dmsNpcSetState-"
-                    "Files (src/sh1_dms.c:2196-2202 covers only NURSE1 + "
-                    "NURSE2; A3 RC-5). The PLAYER rows stay in "
+                    "Files — the GENERATED table since W134-W2a/5 "
+                    "(156e574; sh1_dms.c:5654-5676 consumes it for all "
+                    "44 drivers; A3 RC-5). The PLAYER rows stay in "
                     "charaStates[]. The fn-local chara aliases "
                     "(cybilChara/dahliaChara/lisaChara macros, the "
                     "`player` pointer) resolve to their NPC slots."),
