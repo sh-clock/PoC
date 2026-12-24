@@ -1708,9 +1708,27 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             row = {"kind": "load", "step": step, "cite": cite, "fn": fn}
             keys = ["modelIdx", "chara", "boneCoords", "forceFree",
                     "lmHdr", "tex"]
+            # W155: Chara_Load's 1st and 4th arguments are PLAIN ints —
+            #   bool Chara_Load(s32 modelIdx, s8 charaId,
+            #                   GsCOORDINATE2* boneCoords, s8 forceFree,
+            #                   s_LmHeader* lmHdr, s_FsImageDesc* tex)
+            # (include/bodyprog/chara/spawn.h:29-31).  parse_lit's `v` is
+            # the Q12 FLOAT twin — for a BARE int literal it returns
+            # int/4096 (its own docstring: "a bare int literal is already
+            # in q19_12 units"), so the old `row[k] = v` shipped
+            # modelIdx 1 as 0.000244140625 and forceFree 4 as
+            # 0.0009765625 (13 of the 32 corpus load rows, e.g.
+            # map1_s01/map1_s01.c:858 Chara_Load(2, Chara_Cat, ..., 4, ...)).
+            # The two integer args must take `q` (the int), exactly as the
+            # `spawn` row builder already does for spawnFlags/stateStep.
+            # charaId/lmHdr/tex are enums + pointers -> parse_lit yields
+            # (None, None, raw) and keep the verbatim source token.
             for k, a in zip(keys, args):
                 v, q, raw = parse_lit(a)
-                row[k] = v if v is not None else raw
+                if k in ("modelIdx", "forceFree"):
+                    row[k] = q if q is not None else raw
+                else:
+                    row[k] = v if v is not None else raw
             rows.append(row)
             continue
         m = CALL_PATTERNS["fsimg"].search(line)
