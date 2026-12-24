@@ -46,6 +46,12 @@ int  sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
                             int32_t lookQ12[3], int32_t *projOut);
 int  sh1_dms_bone_camera_at(const Sh1DmsPlayer *p, int32_t posQ12[3]);
 int32_t sh1_dms_actor_shift_x(const Sh1DmsPlayer *p);
+/* W155: the cutscene tick law (sh1_dms.c) — the MapEvent interval=1
+ * domain: nominal 68 Q12 @ 60 ticks/s, the V_BLANKS_MAX=4 stall ladder
+ * (68/136/204/273 Q12, one update per MainLoop iteration) */
+double sh1_dms_cutscene_tick_dt(int vblanks);
+double sh1_dms_cutscene_tick_nominal(void);
+int    sh1_dms_cutscene_domain(const void *cutPtr);
 
 /* W108: the cutscene-AUDIO lifecycle (sh1_main.c — a LATER unity TU,
  * the same forward-declaration discipline as the vcam set above):

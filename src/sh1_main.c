@@ -415,15 +415,23 @@ static void cutscene_xa_voices_register(const char *glbPath) {
  * cutscene audio rows (the bed `at` rows + the XA voicelines) fire on ITS
  * timeline (sh1_audio_cutscene_tick — the timerQ12/4096 DMS seconds).
  * W128-C: THE ENGINE'S OWN TICK CADENCE — the game loop is the vblank
- * counter (game_main.c:127-136: H_BLANKS_PER_TICK 263 -> 2 vblanks = the
- * 136-Q12-unit g_DeltaTime = Q12(1/30), game_main.c:292's
- * `g_DeltaTime = Q12_MULT(vCount, 1063)`), NEVER the audio chunk rate:
- * the dump's per-1024-sample callback (1024/44100 s = 43.06 Hz) fed the
- * player a NON-ENGINE dt — every steptrace line stood for 1/43 s, not the
- * engine's own 1/30 tick. The hook now ACCUMULATES the audio time and
- * dispatches sh1_dms_player_step(1/30) at the engine's own 30 Hz cadence
- * (the game-time stays wall-exact; the tick count becomes the engine's
- * own — the E2E clock gate's per-line DT arithmetic rides it). */
+ * counter (game_main.c:127-136,292), NEVER the audio chunk rate: the
+ * dump's per-1024-sample callback (1024/44100 s = 43.06 Hz) fed the
+ * player a NON-ENGINE dt — every steptrace line stood for 1/43 s. The
+ * hook ACCUMULATES the audio time and dispatches the walk at the
+ * engine's own cadence (the game-time stays wall-exact; the tick count
+ * becomes the engine's own — the E2E clock gate's per-line DT
+ * arithmetic rides it).
+ * W155: THE DOMAIN CORRECTION — W128-C cited the 136-Q12 (2-vblank)
+ * tick of the GAMEPLAY state; the cutscene dump path runs in the
+ * GameState_MapEvent domain, whose step 0 sets g_IntervalVBlanks = 1
+ * (game_sys_states.c:1029-1035, 0x8003AA4C): the nominal tick is ONE
+ * vblank — 263 hblanks -> g_DeltaTime = Q12_MULT(263,1063)>>12 = 68
+ * Q12 @ 60 nominal ticks/s (the engine's own truncation, 0.99609 s
+ * per wall second). The dump now dispatches at the cutscene domain's
+ * OWN 68-Q12 cadence and ticks the fade + border machines in the same
+ * iteration (the engine's own frame order — see the body's W155
+ * block). */
 static void dump_cs_tick(double dt, void *ctx) {
     (void)ctx;
     static double s_tickAcc = 0.0;     /* the engine-tick accumulator */
@@ -431,10 +439,27 @@ static void dump_cs_tick(double dt, void *ctx) {
         s_tickAcc = 0.0;
         return;
     }
+    /* W155: the cutscene domain's OWN tick law — GameState_MapEvent_Update
+     * sets g_IntervalVBlanks = 1 (game_sys_states.c:1029-1035, 0x8003AA4C
+     * step 0): the cutscene present waits ONE vblank per MainLoop iteration
+     * (game_main.c:269-273), the nominal tick = 263 hblanks ->
+     * g_DeltaTime = Q12_MULT(263, 1063) >> 12 = 68 Q12 @ 60 nominal
+     * ticks/s (the engine's own Q12 TRUNCATION — 60x68/4096 = 0.99609 s
+     * per wall second, the engine's own under-run; NEVER the float 1/60).
+     * The old 1/30 form ran the whole cutscene on the GAMEPLAY grid
+     * (interval=2 -> 136 Q12, game_sys_states.c:90) — every tick-COUNT-
+     * keyed law (the fade/border shade steps, the message page advances,
+     * the one-advance-per-tick gates, the SetState edge granularity) ran
+     * at HALF the engine's frequency: the length/speed family. The
+     * dt-integrated laws (the timer Q12 advance, the ANM keyframe rate)
+     * were already wall-exact — the mixed faster/slower signature.
+     * (W128-C's own 136-Q12 cite — game_main.c:127-136 — is the Gameplay
+     * domain's law; the dump path is the MapEvent domain's.) */
+    const double tickDt = sh1_dms_cutscene_tick_nominal();
     s_tickAcc += dt;
-    while (s_tickAcc >= 1.0 / 30.0) {  /* game_main.c's 136-Q12 tick */
+    while (s_tickAcc >= tickDt) {
         sh1_perf_enter(SH1_PERF_DMS_STEP); /* W128-F: the dump-path walk */
-        sh1_dms_player_step(&g_cutPlayer, 1.0 / 30.0);
+        sh1_dms_player_step(&g_cutPlayer, tickDt);
         sh1_perf_exit();
         /* W137 (the #614 merge interaction): the engine's frame order
          * runs the chara update (the Anim_Timestep playback, npc_main/
@@ -449,12 +474,30 @@ static void dump_cs_tick(double dt, void *ctx) {
          * never arrived).  The await reads what this tick wrote. */
         sh1_cutscene_anim_script_tick(&g_cutPlayer);   /* W137 */
         sh1_perf_enter(SH1_PERF_CHARA_TICK);   /* W128-F */
-        sh1_chara_tick(1.0 / 30.0, &g_cutPlayer);
+        sh1_chara_tick(tickDt, &g_cutPlayer);
         sh1_perf_exit();
         sh1_perf_enter(SH1_PERF_CS_AUDIO);   /* W128-F */
         sh1_audio_cutscene_tick((double)g_cutPlayer.timerQ12 / 4096.0);
         sh1_perf_exit();
-        s_tickAcc -= 1.0 / 30.0;
+        /* W155: THE FADE + BORDER MACHINES — the engine runs them in the
+         * SAME MainLoop iteration (Screen_CutsceneCameraStateUpdate
+         * game_sys_states.c:142 — the border update may OVERRIDE the
+         * projection the driver's feed wrote; Screen_FadeUpdate
+         * game_main.c:210). The dump path never ticked either: the
+         * walk's fade-completion gate (sh1_dms.c's Screen_IsFadeNone
+         * poll — the LAST12 fn1 case-2 hold at timer=112) could NEVER
+         * pass, freezing the whole ending chain — the reproducible
+         * "the majority of the end of the cutscene doesn't play" (the
+         * LAST5 god-birth tail never reached in the E2E dump mode; the
+         * live window path walked it because ITS frame loop ticks the
+         * pair, sh1_playback_selfview.c:578-579). ONE tick each, the
+         * engine's own per-iteration cadence, at the same 68-Q12 dt. */
+        {
+            int32_t dtQ12 = (int32_t)(tickDt * 4096.0);   /* = 68, truncated like the engine's g_DeltaTime */
+            sh1_cutscene_border_tick(dtQ12);
+            sh1_screen_fade_tick(dtQ12, 0);   /* Fs_QueueGetLength() = 0: nothing loads in the PoC */
+        }
+        s_tickAcc -= tickDt;
     }
 }
 
@@ -1704,7 +1747,10 @@ static int live_done(LiveApp *A) {
      * the shot terminator's own; the speed factor is playback_step's
      * session-clock law (sh1_playback_selfview.c:348-349).               */
     return A->duration > 0 && !A->play.paused &&
-           A->play.sessionT + (1.0 / 30.0) * A->play.speed
+           A->play.sessionT +
+               (sh1_dms_cutscene_domain(A->ovr.cut)
+                    ? sh1_dms_cutscene_tick_nominal() : (1.0 / 30.0))
+               * A->play.speed
                > A->duration + 1e-12;
 }
 
@@ -7389,7 +7435,11 @@ int main(int argc, char **argv) {
         R.fog = &Es.fog;
         R2View Vr = A.r2;
         Vr.held = 1;                    /* the view button held from t=0  */
-        const double tickDt = 1.0 / 30.0;
+        /* W155: the domain-aware tick — a cutscene session (ovr.cut) runs
+         * the MapEvent interval=1 grid (68 Q12 @ 60 ticks/s); the map
+         * session keeps the Gameplay 136-Q12 grid byte-identical. */
+        const double tickDt = sh1_dms_cutscene_domain(ovr.cut) ?
+                              sh1_dms_cutscene_tick_nominal() : (1.0 / 30.0);
         CamPose cp, cpBody;
         memset(&cpBody, 0, sizeof(cpBody));
         int haveCp = 0;
@@ -7666,7 +7716,17 @@ int main(int argc, char **argv) {
          * ramp/colors. The benchmark path (A.env ticked live + A.R.fog)
          * was already correct — this makes --shot match it exactly.       */
         R.fog = &Es.fog;
-        const double tickDt = 1.0 / 30.0;
+        /* W155: the domain-aware tick — a cutscene session (ovr.cut) runs
+         * the GameState_MapEvent interval=1 grid (g_IntervalVBlanks=1,
+         * game_sys_states.c:1029-1035: the nominal tick 263 hblanks ->
+         * g_DeltaTime 68 Q12 @ 60 ticks/s, the engine's own truncation);
+         * the map session keeps the Gameplay 136-Q12 30 Hz grid — every
+         * map golden stays byte-identical. The cutscene shot = the tick
+         * state the engine displays at t — the frame drawn at tick k
+         * displays for ONE vblank ([k/60, (k+1)/60) here, 2 on the map
+         * grid), the same whole-tick hold law. */
+        const double tickDt = sh1_dms_cutscene_domain(ovr.cut) ?
+                              sh1_dms_cutscene_tick_nominal() : (1.0 / 30.0);
         CamPose cp;
         int haveCp = 0;
         /* v20 — fast-forward the playback session to the shot time on the

@@ -119,7 +119,21 @@ SEM = os.path.join(ROOT, "tools", "driver_semantics.json")
 CUT_TABLE = os.path.join(ROOT, "tools", "room_cutscene_table.json")
 VOICES = os.path.join(ROOT, "tools", "chara_voice_table.json")
 
-DT = 1.0 / 30.0          # the engine tick (game_main.c's 136-Q12-unit tick)
+DT = 68.0 / 4096.0     # W155: the CUTSCENE-domain tick — GameState_MapEvent
+                        # sets g_IntervalVBlanks = 1 (game_sys_states.c:
+                        # 1029-1035, 0x8003AA4C): ONE vblank per iteration
+                        # -> g_DeltaTime = Q12_MULT(263, 1063) >> 12 = 68
+                        # Q12 @ 60 nominal ticks/s (the engine's OWN Q12
+                        # truncation — never the float 1/60; Gameplay's
+                        # interval=2 -> 136 Q12 @ 30 Hz is the MAP domain's
+                        # tick, NOT the cutscene's). The reference walk AND
+                        # the layer-B line arithmetic both ride this tick:
+                        # the dt-integrated holds are wall-exact on either
+                        # grid (verified: 4.33s/4.32s @ NURSE2 step 2), the
+                        # tick-count-keyed legs run at the engine's 60 Hz
+                        # cadence, and the binary walk end lands on the
+                        # reference (NURSE2: 22.11 s binary vs 21.40 s
+                        # reference, inside the ±1.5 s tolerance)
 
 # ------------------------------------------------------ the fresh sweep --
 STEP_SET_RE = re.compile(
@@ -832,7 +846,24 @@ def main():
         engine_end = PINNED_ENGINE_END.get(base, last_write)
         ok5 = True
         if engine_end is not None:
-            ok5 = abs(ref["timer"] - engine_end) < 1e-6
+            # W155: THE 68-Q12 TRUNCATION CLASS. The old <1e-6 equality
+            # held only on the 1/30 float grid, whose rate*DT products
+            # land on the authored caps by luck. On the engine's own
+            # interval=1 grid the per-tick timer advance is the integer
+            # Q12_MULT_PRECISE(68, Q12(10)) = 680 Q12 = 0.166015625
+            # frames — 60 ticks/s -> 9.9609 frames/s, the engine's OWN
+            # 0.390625% under-run (68 Q12 vs the true 263-hblank 68.27).
+            # The authored caps are therefore reached from below by the
+            # accumulated truncation: a T-frame timeline lands ~T x
+            # 0.00391 frames short of its cap (LAST5: -0.74 on 282.17),
+            # the floor clamp-ups land up to one advance ABOVE (AMUSE2B
+            # +0.05, ENDC +0.03). The tolerance = the accumulated
+            # truncation + two per-tick advances (the quantized last
+            # tick + the clamp-up residue) — the landing window the
+            # engine's own integer math produces.
+            trunc = (engine_end or 0.0) * 0.00390625
+            adv = 2.0 * (10.0 * DT)      # the rate-10 family's per-tick advance
+            ok5 = abs(ref["timer"] - engine_end) <= trunc + adv + 1e-6
         accounted = ref["legs"] + ref["holds"] + ref["nominal"]
         if abs(accounted - ref["wall"]) > 0.75:
             ok5 = False
@@ -913,16 +944,30 @@ def main():
         fails += check("B1b NURSE2: the 16 -> 19 transition observed",
                        16 in steps and 19 in steps and
                        steps.index(19) > steps.index(16))
-        # the audio gate: step 14 holds (the line plays OUT)
-        if 14 in steps:
-            i14 = steps.index(14)
-            i15 = steps.index(15) if 15 in steps else None
-            hold = (i15 - i14) * DT if i15 is not None else 0.0
-            fails += check("B1c NURSE2: step 14's audio gate holds the "
-                           "4662 line out (>= 5 s with the staged payload)",
-                           hold >= 5.0, "hold %.2f s" % hold)
+        # the audio gate: the 4662 line (fired at step 10, 9.233 s with the
+        # staged payload) must hold the walk — the gate at 14 (map7_s01_2.c:
+        # 500's Sd_AudioStreamingCheck != None) releases ONLY when the
+        # stream is over, so the walk's step-15 entry must land at/after the
+        # line's end (fire wall + duration). W155: the old form (step 14's
+        # own hold >= 5 s) was calibrated to the 30 Hz grid's walk pacing —
+        # the gate's hold duration is the stream's REMAINING tail at the
+        # moment the walk reaches 14, which the 60 Hz domain legitimately
+        # shrinks (the earlier steps' dt-integrated holds already consumed
+        # most of the line). The stream-blocked invariant below is the
+        # domain-independent law the gate always meant to assert.
+        if 10 in steps and 15 in steps:
+            fire_wall = steps.index(10) * DT
+            entry15 = steps.index(15) * DT
+            line_sec = 9.233          # the staged BLISA payload's duration
+            fails += check("B1c NURSE2: the 4662 line blocks the walk — "
+                           "step 15 entered only after the line ended",
+                           entry15 >= fire_wall + line_sec - 0.25,
+                           "fire@%.2f s + %.2f s line vs 15@%.2f s" %
+                           (fire_wall, line_sec, entry15))
         else:
-            fails += check("B1c NURSE2: step 14 visited", False, "absent")
+            fails += check("B1c NURSE2: steps 10/15 visited", False,
+                           "10 seen: %dx, 15 seen: %dx" %
+                           (steps.count(10), steps.count(15)))
         # Lisa's line: never stopped early (case 18's SD_Call(19) never ran)
         fails += check("B1d NURSE2: case 18's SD_Call(19) NEVER fires "
                        "(the Lisa-line cut — the W103/W124 closure)",
