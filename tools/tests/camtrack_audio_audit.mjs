@@ -13,7 +13,10 @@
  *   - THRF905 (the reference test case): the alley wheelchair-creak bed —
  *     1 row, bootPlay TRUE, 1 playable voice, rate 9819 Hz (the SPU play
  *     rate 44100*pitch/0x1000), sustain loop [112, 12768) frames, gain
- *     0.96142 (the SdUtKeyOnV law) — the engine C prints
+ *     0.95385 (the raw SdUtKeyOnV 0.96142 x the W122 volumeMin base term
+ *     126/127 — the creak row carries volumeMin 0, tools/audio_bed_table
+ *     .json THRF905; the C applies the factors at sh1_audio.c:1012-1029)
+ *     — the engine C prints
  *     "[audio] audio: PLAYING bed rows=1 voices=1 playable=1" on the same
  *     GLB;
  *   - the MUTE toggle (the toolbar AUDIO button — the C's K_X): the state
@@ -214,7 +217,8 @@ async function loadGlb(p, path, nLoaded) {
 }
 
 /* ===== 1. THRF905 — the reference bed (rows=1, playable=1, rate 9819,
- *          loop [112,12768) sustain, gain 0.96142) + the mute toggle ===== */
+ *          loop [112,12768) sustain, gain 0.95385 = 0.96142 x 126/127)
+ *          + the mute toggle =============================================== */
 const p1 = await freshPage('THR');
 await loadGlb(p1, F_THR, 1);
 await p1.waitForFunction(() => {
@@ -233,7 +237,8 @@ check('THRF905: bed rows==1, playable voices==1 (the C: rows=1 voices=1 playable
 check('THRF905: the voice is SPU rate 9819Hz (44100*pitch/0x1000)', v0.rate === 9819, `rate ${v0.rate}`);
 check('THRF905: sustain loop [112, 12768) frames', v0.sustain === true && v0.loopStart === 112 && v0.loopEnd === 12768,
   `loop {${v0.loopStart},${v0.loopEnd}} sustain ${v0.sustain}`);
-check('THRF905: gain 0.96142 (the SdUtKeyOnV volume law)', Math.abs(v0.gain - 0.96142) < 1e-5, `gain ${v0.gain}`);
+check('THRF905: gain 0.95385 (the raw SdUtKeyOnV 0.96142 x the W122 volumeMin base term 126/127 — the creak row\'s volumeMin 0, sh1_audio.c:973/:1012-1029)',
+  Math.abs(v0.gain - 0.96142 * 126 / 127) < 1e-5, `gain ${v0.gain}`);
 check('THRF905: the bed is PLAYING (g_active) with 1 live AudioBufferSourceNode',
   st.playing === true && st.liveSources === 1, `playing ${st.playing} liveSources ${st.liveSources}`);
 check('THRF905: the boot weather gate derives NO rain (f17=2 snow family, compile snow+rain)',

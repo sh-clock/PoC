@@ -9,7 +9,8 @@ scene ended again on the next tick.
 
 This builds a small program around the repo's own unity source, walks a
 cutscene, calls the real live_action(K_R) and compares the next 300 ticks
-(group, step, timer) with the first run's.
+(group, step, timer, Harry's state and the status it writes) with the first
+run's.
 
 Usage: python3 tools/tests/cutscene_restart_test.py
 Env: CORPUS (the dir holding glbs_all/; default the repo); CC.
@@ -26,13 +27,17 @@ SRC = r'''
 #define main fog_poc_main
 #include "%s"
 #undef main
+static int harry;
 static void tick(void) {
+    int steps, pose = 0;
     sh1_dms_player_step(&g_cutPlayer, 1.0 / 30.0);
+    harry = sh1_dms_player_step_status(&g_cutPlayer, 0, &steps, &pose);
+    harry = g_cutPlayer.semPlState * 1024 + harry * 2 + pose;
     sh1_cutscene_border_tick(136);
     sh1_screen_fade_tick(136, 0);
 }
 int main(int argc, char **argv) {
-    static LiveApp A; static Scene sc; static int f[300][3];
+    static LiveApp A; static Scene sc; static int f[300][4];
     Sh1DmsPlayer *p = &g_cutPlayer;
     int n = atoi(argv[2]), k, bad = -1;
     A.R.sc = &sc;
@@ -43,7 +48,7 @@ int main(int argc, char **argv) {
         tick();
         if (k < 300) {
             f[k][0] = p->semFnIdx; f[k][1] = p->semStep;
-            f[k][2] = p->timerQ12;
+            f[k][2] = p->timerQ12; f[k][3] = harry;
         }
     }
     int step = p->semStep, ended = p->ended;
@@ -51,7 +56,7 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 300 && i < k; i++) {
         tick();
         if (bad < 0 && (f[i][0] != p->semFnIdx || f[i][1] != p->semStep ||
-                        f[i][2] != p->timerQ12)) bad = i;
+                        f[i][2] != p->timerQ12 || f[i][3] != harry)) bad = i;
     }
     printf("RESULT ticks=%%d step=%%d ended=%%d first=%%d\n", k, step, ended,
            bad);
