@@ -863,6 +863,14 @@ void sh1_bgm_crossfade_begin(void);
 void sh1_bgm_new_song_now(void);
 /* W135-A7: the SD_Call(23) fade-to-silence law (sh1_bgm.c) */
 void sh1_bgm_fade_to_silence(void);
+/* W153-A: the task map's own BGM rows (the sh1_audio_sd_call dispatch —
+ * the verbatim map, sd_call.c:105-149/194-262): task 18 (the Sd_BgmStop-
+ * TaskAdd pool ramp), task 22 (bgmFadeSpeed = 1 — the 0.75/s master
+ * ramp), and the [768,1279] channel-set family (Sd_SetupBgmMidiChannels
+ * -> the pool task 7's song-start step). See sh1_bgm.c's W153-A block. */
+void sh1_bgm_stop_task_add(void);
+void sh1_bgm_fade_to_silence_speed1(void);
+void sh1_bgm_setup_midi_channels(int task);
 /* W149: the XA voice-line duck — sd_call.c:861-866 (the line started, the
  * BGM master target 24/40) / :1128-1133 (the XA stop cleanup, back to
  * 40/40). Guarded inside sh1_bgm.c by the engine's own bgmFadeSpeed. */
@@ -3317,46 +3325,207 @@ static void sfx_room_events_eager(const JValue *aud) {
     }
 }
 
-/* sh1_audio_sd_call: THE SD_Call TASK MAP'S OWN TWIN (sd_call.c:105-149)
- * — one surface for the walk, the harness, and any future caller: the
- * XA stop task 19, the XA play family [4096,5887] (case 16..22 — the
- * HIGH-byte switch, sd_call.c:141-149), the SFX play family case 5/6
- * [1280,1791] (Sd_SfxPlay(task, Q7(0), Q7(0)), sd_call.c:128-131), the
- * stop family case 7/8 [1792,2303] (the target sfxId = task - 0x200,
- * sd_call.c:134-137), the last-sfx stop case 11/12 [2816,3327], and
- * the raw small tasks 16/17 (case 0 -> SD_BranchCTRL: 16 = AllSfxStop
- * + LastSfxStop, 17 = AllSfxWithRRStop + LastSfxStop, sd_call.c:194-
- * 229 — the port's stop_all IS the RR form, so both route to it, each
- * with the engine's own LastSfxStop tail).  The load/control families
- * are outside the SFX dispatch; the BGM family's fade-to-silence task
- * 23 (SD_BranchCTRL case 23, sd_call.c:239-241) routes to sh1_bgm.c's
- * own law (W135-A7); tasks 18/22 (the Sd_BgmStopTaskAdd pool form and
- * the bgmFadeSpeed=1 slow fade) carry no corpus rows and stay
- * unimplemented (the worklog's map-completeness note). */
+/* ==================================================================== */
+/* W153-A: THE COMPLETE SD_Call TASK MAP (sd_call.c:105-149 +            */
+/* SD_BranchCTRL :194-262 + Sd_AudioSystemSet :265-304) — the verbatim   */
+/* dispatch, every arm the engine ships, nothing more.                    */
+/*                                                                        */
+/* THE CATEGORY SWITCH — the engine's own HIGH-BYTE form (sd_call.c:108: */
+/* `switch ((task >> 8) & 0xFF)`, SD_Call's arg is u32 — the PoC's int  */
+/* carries the same domain for every corpus task; a negative int is out- */
+/* side the engine's own domain):                                          */
+/*   case 0   [0,255]      SD_BranchCTRL (the raw tasks below)           */
+/*   case 3/4 [768,1279]   Sd_SetupBgmMidiChannels (the channel-set fam- */
+/*                          ily -> sh1_bgm_setup_midi_channels)          */
+/*   case 5/6 [1280,1791]  Sd_SfxPlay(task, Q7(0), Q7(0))                */
+/*   case 7/8 [1792,2303]  Sd_SfxStopStep(task - 0x200)                 */
+/*   case 11/12 [2816,3327] Sd_LastSfxStop                               */
+/*   case 16..22 [4096,5887] ONLY  Sd_XaAudioPlayTaskAdd (the XA play   */
+/*                          family — the OLD port's `>= 4096` caught     */
+/*                          every task above; the engine's last arm      */
+/*                          ends at 5887 and there is NO default: > 5887 */
+/*                          is the SILENT NO-OP, sd_call.c:148)          */
+/* The load families ([32,72) KDT and [160,245) VAB, SD_BranchCTRL :252- */
+/* 262) stay outside the port's dispatch: the PoC's staged-payload arm   */
+/* IS the corpus's own load surface (the room GLB embeds the VAB/KDT    */
+/* payload — the W118 bank law, the W99-G song parse); a load task at    */
+/* the PoC's surface is the documented no-op.                            */
+/* ==================================================================== */
+
+/* ---- the Sd_AudioSystemSet twin (sd_call.c:265-304) — BranchCTRL 1/2 -- */
+/* The engine's mono/stereo rows (the corpus fires: options.c:675 — the
+ * OPTIONS screen's audio-type toggle; settings_reset.c:12 — the boot
+ * default from the saved config):
+ *   task 1 (mono):   SdSetMono();  the CdMix matrix {79, 79, 79, 79}
+ *                    (the CD's output-to-SPU routing: SPU-L 79, SPU-R 79);
+ *                    volumeSe = Q7_CLAMPED(1.0) = 127; enableStereo = false
+ *                    (sd_call.c:271-286);
+ *   task 2 (stereo): SdSetStereo(); the CdMix matrix {Q7(1)=127, 0, 127, 0}
+ *                    (the CD's L output at full, R at 0 — the engine's own
+ *                    hard-panned matrix); volumeSe = 127; enableStereo =
+ *                    true (sd_call.c:288-302).
+ * THE PORT'S HONEST SURFACE: the mixer is MONO-SUMMED (the W110 single-bus
+ * accumulator — every voice sums into ONE mono channel), so the serial
+ * channel mode (SdSetMono/SdSetStereo — the libsd CD-serial channel
+ * configuration) and the CdMix routing matrix are NON-AUDIBLE in the port:
+ * the state is RECORDED verbatim (the enableStereo flag, the volumeSe
+ * reset, the CdMix matrix constants — the engine's own values, preserved
+ * for the record) and the port does NOT fake stereo. volumeSe (gSDVol-
+ * Config.volumeSe — the SE channel's base volume) is a CONSUMED field:
+ * the PoC's per-SFX volume rides the VAB row's own chain (the W134-A9
+ * SdUtKeyOnV volume law), never a global SE register. The boot state is
+ * STEREO (SD_Init -> Sd_AudioSystemSet(true), sd_call.c:310).          */
+static int g_sdEnableStereo = 1;      /* g_Sd_AudioWork.enableStereo    */
+static int g_sdVolumeSe = 127;        /* gSDVolConfig.volumeSe, Q7_CLAMPED */
+static int g_sdCdMix[4] = {127, 0, 127, 0};  /* the boot STEREO matrix   */
+static void sh1_audio_system_set(int isStereo) {
+    if (!isStereo) {
+        /* task 1 (sd_call.c:271-286): SdSetMono + the 79/79/79/79 matrix */
+        g_sdCdMix[0] = g_sdCdMix[2] = 79;    /* SPU (L), :275-276 */
+        g_sdCdMix[1] = g_sdCdMix[3] = 79;    /* SPU (R), :279-280 */
+        g_sdVolumeSe = 127;                  /* volumeSe = Q7_CLAMPED(1)  */
+        g_sdEnableStereo = 0;
+    } else {
+        /* task 2 (sd_call.c:288-302): SdSetStereo + [127,0,127,0] */
+        g_sdCdMix[0] = g_sdCdMix[2] = 127;   /* SPU (L), Q7_CLAMPED(1)   */
+        g_sdCdMix[1] = g_sdCdMix[3] = 0;     /* SPU (R), :296-297 */
+        g_sdVolumeSe = 127;                  /* :300                      */
+        g_sdEnableStereo = 1;
+    }
+    /* CdMix(&vol) (:282/:298) — the CD-to-SPU routing write: the port's
+     * record-only surface (one mono-summed bus — the matrix never feeds
+     * it; documented, never faked). */
+    printf("[audio] SD_Call(%d): the audio system set to %s "
+           "(Sd_AudioSystemSet, sd_call.c:265-304 — CdMix [%d,%d,%d,%d], "
+           "volumeSe %d — the mono-summed port records the state; the "
+           "serial channel mode is the mixer's own standing form)\n",
+           isStereo ? 2 : 1, isStereo ? "stereo" : "mono",
+           g_sdCdMix[0], g_sdCdMix[1], g_sdCdMix[2], g_sdCdMix[3],
+           g_sdVolumeSe);
+}
+
+/* ---- the muteGame rows (BranchCTRL 3/4, sd_call.c:242-248) ------------ */
+/* g_Sd_AudioWork.muteGame (true/false). The engine's own consumer is the
+ * PROGRESSIVE globalVolumeGame ramp in Sd_TaskPoolExecute's tail
+ * (sd_call.c:1799-1825): while muted, -Q7(1/16) = 8 per task update down
+ * from Q7_CLAMPED(1)=127 (16 updates to silence) through SdSetMVol; on
+ * unmute, +Q7(1/32) = 4 per update back to 127 (32 updates). The port's
+ * EXISTING mute surface is the hard form (sh1_audio_mute — g_muted skips
+ * the whole mix walk, mix_frame_at:4825; the W107 host-volume bus era):
+ * the rows wire to it and the progressive-ramp divergence is DOCUMENTED
+ * (the ramp's own master-domain fade is not modelled on the hard-skip
+ * surface). CORPUS: game_sys_states.c:297 (the PAUSE menu's entry) fires
+ * task 3; :313/:323 (the unpause + the debug save-combo) fire task 4. */
+static void sh1_audio_mute_game(int on) {
+    sh1_audio_mute(on);
+    printf("[audio] SD_Call(%d): muteGame = %s (sd_call.c:242-248 — the "
+           "port's existing mute surface, the hard skip; the engine's own "
+           "consumer is the progressive globalVolumeGame ramp, "
+           "sd_call.c:1799-1825 — documented divergence)\n",
+           on ? 3 : 4, on ? "true" : "false");
+}
+
+/* ---- the SD_BranchCTRL twin (sd_call.c:194-262) — the raw tasks ------ */
+/* The case-0 family, the fall-throughs verbatim. The corpus census
+ * (rg over the decomp): 19 x48 sites (the map stop rows + map_msg x2 +
+ * game_sys_states x2 + credits x2 + warm_boot x1); 16 x2 (map6_s04_2.c:
+ * 2338, credits.c:180); 17 x1 (song_control.c:172); 18 x4 (bgm_utils.c:83,
+ * bgm_update.c:327, song_control.c:68, credits.c:179); 20 x1 (warm_boot.c:
+ * 108 — the warm-reset teardown); 21 x0 (LATENT — the chain ported
+ * verbatim anyway); 22 x2 (map0_s00_2.c:1179 — the OPEN cutscene's end,
+ * bgm_utils.c:113 — defined, unreferenced); 23 x4 (map0_s01_events.c:459
+ * the CAFE END, bgm_utils.c:46/:117, saveload.c:2312); 1/2 (options.c:
+ * 675 + settings_reset.c:12); 3/4 (game_sys_states.c:297/:313/:323). */
+static void sh1_audio_sd_branch_ctrl(int task) {
+    switch (task) {
+    case 1:                       /* Set audio to mono (:198-200) */
+        sh1_audio_system_set(0);
+        break;
+    case 2:                       /* Set audio to stereo (:201-204) */
+        sh1_audio_system_set(1);
+        break;
+    case 16:                      /* (:206-209) AllSfxStop + LastSfxStop */
+        /* Sd_AllSfxStop (:680-688) — the port's stop_all IS the RR form
+         * (Sd_AllSfxWithRRStop's twin, the documented W134-A9 collapse:
+         * the pool's every-voice key-off covers both) */
+        sh1_audio_sfx_stop_all();
+        sh1_audio_sfx_stop_last();
+        break;
+    case 17:                      /* (:211-214) WithRR + LastSfxStop */
+        sh1_audio_sfx_stop_all();
+        sh1_audio_sfx_stop_last();
+        break;
+    case 18:                      /* (:216-218) Sd_BgmStopTaskAdd */
+        sh1_bgm_stop_task_add();
+        break;
+    case 21:                      /* (:220-221) WithRR — FALLS THROUGH     */
+        sh1_audio_sfx_stop_all(); /* Sd_AllSfxWithRRStop (:690-698)      */
+        /* fall through */
+    case 20:                      /* (:223-226) AllSfxStop + LastSfxStop */
+        sh1_audio_sfx_stop_all(); /* + BgmStopTaskAdd — FALLS THROUGH    */
+        sh1_audio_sfx_stop_last();
+        sh1_bgm_stop_task_add();
+        /* fall through */
+    case 19:                      /* (:228-230) Sd_XaAudioStopTaskAdd   */
+        sh1_audio_dialogue_xa_stop();
+        break;
+    case 22:
+        /* (:232-236) bgmFadeSpeed = 1 — the engine's own arm falls
+         * through to `default: break` (a no-op tail, :235-236 — the
+         * switch's own quirk, case 23 sits AFTER the default); the port
+         * spells the same net behavior as its own break. */
+        sh1_bgm_fade_to_silence_speed1();
+        break;
+    case 23:                      /* (:238-240) bgmFadeSpeed = 2 — the */
+        /* W135-A7 law: the 1.5/s master ramp to Sd_BgmStopStep
+         * (sd_call.c:1739-1763 + :760-766; the corpus fire: the CAFE
+         * default-clause row, map0_s01_events.c:459). */
+        sh1_bgm_fade_to_silence();
+        break;
+    case 3:                       /* (:242-244) muteGame = true */
+        sh1_audio_mute_game(1);
+        break;
+    case 4:                       /* (:246-248) muteGame = false */
+        sh1_audio_mute_game(0);
+        break;
+    default:
+        break;                     /* the engine's own default arm — the
+                                  * raw tasks outside the rows above are
+                                  * the load families' pool adds (:251-
+                                  * 262, documented no-ops at this
+                                  * surface) */
+    }
+}
+
 int  sh1_audio_dialogue_xa_fire(int sfxId);   /* defined below (W122) */
 void sh1_audio_dialogue_xa_stop(void);         /* defined below (W122) */
 void sh1_audio_sd_call(int task) {
-    if (task == 19)
-        sh1_audio_dialogue_xa_stop();
-    else if (task >= 4096)
+    /* the engine's own category switch — the HIGH byte (sd_call.c:108) */
+    switch ((task >> 8) & 0xFF) {
+    case 0:            /* [0,255]: BranchCTRL (sd_call.c:111-113) */
+        sh1_audio_sd_branch_ctrl(task);
+        return;
+    case 3: case 4:    /* [768,1279]: SetupBgmMidiChannels (:115-119) */
+        sh1_bgm_setup_midi_channels(task);
+        return;
+    case 5: case 6:    /* [1280,1791]: Sd_SfxPlay(task,Q7(0),Q7(0)) */
+        sh1_audio_sfx_play(task, 0, 0);      /* sd_call.c:121-125 */
+        return;
+    case 7: case 8:    /* [1792,2303]: Sd_SfxStopStep(task-0x200) */
+        sh1_audio_sfx_stop(task - 0x200);    /* sd_call.c:127-131 */
+        return;
+    case 11: case 12:  /* [2816,3327]: Sd_LastSfxStop (:133-137) */
+        sh1_audio_sfx_stop_last();
+        return;
+    case 16: case 17: case 18: case 19: case 20: case 21: case 22:
+        /* [4096,5887] ONLY — Sd_XaAudioPlayTaskAdd (sd_call.c:139-148;
+         * the last arm carries no break in the engine — the switch ends,
+         * and there is NO default: a task > 5887 falls out SILENT) */
         sh1_audio_dialogue_xa_fire(task);
-    else if (task >= 1280 && task < 1792)
-        sh1_audio_sfx_play(task, 0, 0);
-    else if (task >= 1792 && task < 2304)
-        sh1_audio_sfx_stop(task - 0x200);
-    else if (task >= 2816 && task < 3328)
-        sh1_audio_sfx_stop_last();
-    else if (task == 16 || task == 17) {
-        sh1_audio_sfx_stop_all();
-        sh1_audio_sfx_stop_last();
-    } else if (task == 23) {
-        /* W135-A7: SD_BranchCTRL case 23 (sd_call.c:239-241) — the
-         * bgmFadeSpeed = 2 fade-to-silence (the CAFE default-clause
-         * row, map0_s01_events.c:459). The BGM law lives in sh1_bgm.c
-         * (the family's own home): the 1.5/s master ramp to the hard
-         * stop, sd_call.c:1739-1763 + :760-766. */
-        sh1_bgm_fade_to_silence();
+        return;
     }
+    /* > 5887 (or the unlisted high bytes 1/2/9/10/13-15/23..): the
+     * engine's own silent no-op (no default arm, sd_call.c:148) */
 }
 
 /* W135-A6: THE BGM CROSSFADE / NEW-SONG ROW FIRE (the walk's
