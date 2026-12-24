@@ -16575,7 +16575,7 @@ REMAINS (the honest tail): the lively CI app build (the zig windows job) to be c
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
 
-## SESSION W155 RECORD (2026-12-24) — THE LAZY VOICE LOAD: THE TARGETED CORPUS SCAN (the boot no longer sweeps all 38 chara GLBs) [branch w155-lazyvoice, PR this wave]
+## SESSION W155 RECORD (2026-12-24) — THE LAZY VOICE LOAD: THE TARGETED CORPUS SCAN (the boot no longer sweeps all 38 chara GLBs) [branch w155-lazyvoice, PR #759]
 
 THE MANDATE (W155): the owner's report — "On boot, the app scans ALL GLBs: [audio] chara voices (corpus scan): glbs_chara/BAR.glb — 2/2 rows ... glbs_chara/SIBYL.glb — 203/203 rows ... This is slow and inefficient ... It should only scan and load the REQUIRED voices." The W114 corpus scan (sh1_audio.c:3657+, the speaker-staging law) swept EVERY .glb under glbs_chara/ + the booted GLB's dir at the first trigger — 38 GLBs / ~376 MB of JSON parsed + 617 payloads decoded (~4.3 s measured) to register lines a NURSE1 boot needs TWO GLBs of.
 
