@@ -67,35 +67,35 @@
   "AMUSE2": {
    "bed": [
     {
-     "at": 229.0,
+     "at": 199.0,
      "cites": [
-      "src/maps/map6_s04/map6_s04_2.c:2894 (step 22; the 200->229 window precedes)"
+      "src/maps/map6_s04/map6_s04_2.c:2894 (step 22, after case-21 clamp 199.0 @:2885)"
      ],
      "loop": true,
      "sfx": "Sfx_Unk1635",
      "sfxId": 1635,
-     "stopAt": 310.0,
-     "stoppedBy": "step 31 (map6_s04_2.c:2946)",
+     "stopAt": 357.0,
+     "stoppedBy": "step 31 after case-30 clamp Q12(357.0f) (map6_s04_2.c:2941,2946)",
      "volume": 1.0,
      "volumeArg": "Q8_CLAMPED(1.0f)"
     },
     {
-     "at": 200.0,
+     "at": 229.0,
      "cites": [
-      "src/maps/map6_s04/map6_s04_2.c:2911 (step 23/25)"
+      "src/maps/map6_s04/map6_s04_2.c:2911 (step 25, after case-24 clamp 229.0 @:2903)"
      ],
      "loop": true,
      "sfx": "Sfx_Unk1636",
      "sfxId": 1636,
-     "stopAt": 310.0,
-     "stoppedBy": "step 31 (map6_s04_2.c:2945)",
+     "stopAt": 357.0,
+     "stoppedBy": "step 31 after case-30 clamp Q12(357.0f) (map6_s04_2.c:2941,2945)",
      "volume": 1.0,
      "volumeArg": "Q8_CLAMPED(1.0f)"
     },
     {
-     "at": 310.0,
+     "at": 357.0,
      "cites": [
-      "src/maps/map6_s04/map6_s04_2.c:2947 (step 31)"
+      "src/maps/map6_s04/map6_s04_2.c:2947 (step 31, after case-30 clamp 357.0 @:2941)"
      ],
      "loop": false,
      "sfx": "Sfx_Unk1634",
@@ -104,9 +104,9 @@
      "volumeArg": "Q8_CLAMPED(1.0f)"
     },
     {
-     "at": 357.2,
+     "at": 365.0,
      "cites": [
-      "src/maps/map6_s04/map6_s04_2.c:2970 (step 35 after wait 0.2s)"
+      "src/maps/map6_s04/map6_s04_2.c:2970 (step 35, after case-32 clamp 365.0 @:2951 + case-34 0.2s wait @:2966)"
      ],
      "loop": false,
      "sfx": "Sfx_Unk1633",
@@ -117,7 +117,7 @@
     {
      "at": 118.0,
      "cites": [
-      "src/maps/map6_s04/map6_s04_2.c:894-896 (the Flauros blast; fires when timer > Q12(118.0f))"
+      "src/maps/map6_s04/map6_s04_2.c:857-859 (Flauros blast, fires when timer > Q12(118.0f); registered at :894-896)"
      ],
      "loop": false,
      "sfx": "Sfx_Unk1637",
