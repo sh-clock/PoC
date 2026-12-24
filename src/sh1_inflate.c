@@ -229,15 +229,18 @@ static int inflate_dynamic(InflateState *s) {
             int rep = inf_bits(s, 2); if (rep < 0) return 0;
             rep += 3;
             short prev = lengths[n - 1];
-            while (rep-- && n < nlit + ndist) lengths[n++] = prev;
+            if (n + rep > nlit + ndist) { s->failed = 1; return 0; } /* too many lengths (puff.c dynamic() -6; zlib 'invalid bit length repeat') */
+            while (rep--) lengths[n++] = prev;
         } else if (sym == 17) {
             int rep = inf_bits(s, 3); if (rep < 0) return 0;
             rep += 3;
-            while (rep-- && n < nlit + ndist) lengths[n++] = 0;
+            if (n + rep > nlit + ndist) { s->failed = 1; return 0; } /* too many lengths (puff.c dynamic() -6; zlib 'invalid bit length repeat') */
+            while (rep--) lengths[n++] = 0;
         } else { /* 18 */
             int rep = inf_bits(s, 7); if (rep < 0) return 0;
             rep += 11;
-            while (rep-- && n < nlit + ndist) lengths[n++] = 0;
+            if (n + rep > nlit + ndist) { s->failed = 1; return 0; } /* too many lengths (puff.c dynamic() -6; zlib 'invalid bit length repeat') */
+            while (rep--) lengths[n++] = 0;
         }
     }
     if (lengths[256] == 0) { s->failed = 1; return 0; }
