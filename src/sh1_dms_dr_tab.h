@@ -5702,30 +5702,6 @@ static const Sh1SemCChainSeg k_semCChainSegs[] = {
     { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
     { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
     { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
-    { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
-    { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
-    { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
-    { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
-    { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
-    { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
-    { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
-    { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
-    { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
-    { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
-    { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
-    { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
-    { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
-    { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
-    { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
-    { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
-    { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
-    { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
-    { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
-    { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
-    { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
-    { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
-    { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
-    { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
 };
 
 static const Sh1SemCChainBranch k_semCChainBranches[] = {
@@ -6068,15 +6044,15 @@ static const Sh1SemCChainRow k_semCChainRows[] = {
 };
 
 static const Sh1SemCChain k_semCChains[] = {
-    { "ENDAA", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 0, 3, k_semCChainRows + 0, 34, k_semCChainBranches + 0, 3 },
-    { "ENDAB", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 3, 3, k_semCChainRows + 34, 34, k_semCChainBranches + 3, 3 },
-    { "ENDBA", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 6, 3, k_semCChainRows + 68, 34, k_semCChainBranches + 6, 3 },
-    { "ENDBB", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 9, 3, k_semCChainRows + 102, 34, k_semCChainBranches + 9, 3 },
-    { "ENDC", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 12, 3, k_semCChainRows + 136, 34, k_semCChainBranches + 12, 3 },
-    { "LAST12", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 1, k_semCChainSegs + 15, 3, k_semCChainRows + 170, 34, k_semCChainBranches + 15, 3 },
-    { "LAST3", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 18, 3, k_semCChainRows + 204, 34, k_semCChainBranches + 18, 3 },
-    { "LAST4", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 21, 3, k_semCChainRows + 238, 34, k_semCChainBranches + 21, 3 },
-    { "LAST5", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 1, k_semCChainSegs + 24, 3, k_semCChainRows + 272, 34, k_semCChainBranches + 24, 3 },
+    { "ENDAA", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 0, 0, k_semCChainRows + 0, 34, k_semCChainBranches + 0, 3 },
+    { "ENDAB", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 0, 0, k_semCChainRows + 34, 34, k_semCChainBranches + 3, 3 },
+    { "ENDBA", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 0, 0, k_semCChainRows + 68, 34, k_semCChainBranches + 6, 3 },
+    { "ENDBB", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 0, 0, k_semCChainRows + 102, 34, k_semCChainBranches + 9, 3 },
+    { "ENDC", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 0, 0, k_semCChainRows + 136, 34, k_semCChainBranches + 12, 3 },
+    { "LAST12", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 1, k_semCChainSegs + 0, 1, k_semCChainRows + 170, 34, k_semCChainBranches + 15, 3 },
+    { "LAST3", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 1, 0, k_semCChainRows + 204, 34, k_semCChainBranches + 18, 3 },
+    { "LAST4", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 1, 0, k_semCChainRows + 238, 34, k_semCChainBranches + 21, 3 },
+    { "LAST5", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 1, k_semCChainSegs + 1, 2, k_semCChainRows + 272, 34, k_semCChainBranches + 24, 3 },
     { NULL, NULL, NULL, 0, NULL, 0, NULL, 0, NULL, 0 }
 };
 
