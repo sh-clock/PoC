@@ -202,6 +202,7 @@ static const char *k_dmsGlbDirs[] = { "glbs_all", "glbs", "input", "." };
  * authored room's GLB staged beside the booted one for a foreign boot). */
 extern const char *sh1_main_glb_dir(void);
 /* W143 (the owner's log prune): the verbose tier accessor (sh1_main.c). */
+#include "sh1_log.h" /* W155: the canonical log law */
 extern int sh1_log_verbose(void);
 
 /* W143 (the owner's log prune): the per-step walk trace gate — default
@@ -323,7 +324,7 @@ static int sh1_dms_parse_buf(Sh1Dms *d, uint8_t *buf, size_t sz,
     const uint8_t *b = d->buf;
     if (sz < 0x2C) {
         free(d->buf); d->buf = NULL;
-        fprintf(stderr, "cutscene: %s: not a DMS file (%zu B < the 44 B "
+        LOG_ERR("cutscene: %s: not a DMS file (%zu B < the 44 B "
                 "header + inline camera entry)\n", d->path, sz);
         return 0;
     }
@@ -338,20 +339,20 @@ static int sh1_dms_parse_buf(Sh1Dms *d, uint8_t *buf, size_t sz,
     camTag[4] = 0;
     if (memcmp(camTag, "%CAM", 4) != 0) {
         free(d->buf); d->buf = NULL;
-        fprintf(stderr, "cutscene: %s: not a DMS file (the inline camera "
+        LOG_ERR("cutscene: %s: not a DMS file (the inline camera "
                 "entry tag is '%s', expected \"%%CAM\")\n", d->path, camTag);
         return 0;
     }
     int chrN = b[1], segN = b[2];
     if (chrN > DMS_MAX_CHARAS) {
         free(d->buf); d->buf = NULL;
-        fprintf(stderr, "cutscene: %s: %d character entries (cap %d)\n",
+        LOG_ERR("cutscene: %s: %d character entries (cap %d)\n",
                 d->path, chrN, DMS_MAX_CHARAS);
         return 0;
     }
     if (segN > DMS_MAX_SEGS) {
         free(d->buf); d->buf = NULL;
-        fprintf(stderr, "cutscene: %s: %d segments (cap %d)\n",
+        LOG_ERR("cutscene: %s: %d segments (cap %d)\n",
                 d->path, segN, DMS_MAX_SEGS);
         return 0;
     }
@@ -359,7 +360,7 @@ static int sh1_dms_parse_buf(Sh1Dms *d, uint8_t *buf, size_t sz,
                       ((uint32_t)b[11] << 24);
     if (!dms_fits(segOff, 4u * (size_t)segN, d->size)) {
         free(d->buf); d->buf = NULL;
-        fprintf(stderr, "cutscene: %s: %d segments @0x%x overrun the %zu B file\n",
+        LOG_ERR("cutscene: %s: %d segments @0x%x overrun the %zu B file\n",
                 d->path, segN, segOff, d->size);
         return 0;
     }
@@ -367,7 +368,7 @@ static int sh1_dms_parse_buf(Sh1Dms *d, uint8_t *buf, size_t sz,
                      ((uint32_t)b[27] << 24);
     if (!dms_fits(ceOff, 16u * (size_t)chrN, d->size)) {
         free(d->buf); d->buf = NULL;
-        fprintf(stderr, "cutscene: %s: %d character entries @0x%x overrun the "
+        LOG_ERR("cutscene: %s: %d character entries @0x%x overrun the "
                 "%zu B file\n", d->path, chrN, ceOff, d->size);
         return 0;
     }
@@ -402,13 +403,13 @@ static int sh1_dms_parse_buf(Sh1Dms *d, uint8_t *buf, size_t sz,
             /* every real entry has >= 1 keyframe (corpus min = 1); 0 would
              * make the kf_idx_get clamp produce -1 and read BEFORE kfOff. */
             free(d->buf); d->buf = NULL;
-            fprintf(stderr, "cutscene: %s: entry '%s' has %d keyframes "
+            LOG_ERR("cutscene: %s: entry '%s' has %d keyframes "
                     "(corpus min is 1)\n", d->path, e->name, e->keyframeCount);
             return 0;
         }
         if (!dms_fits(e->holdOff, 6u * (size_t)e->holdRangeCount, d->size)) {
             free(d->buf); d->buf = NULL;
-            fprintf(stderr, "cutscene: %s: entry '%s' hold ranges @0x%x overrun "
+            LOG_ERR("cutscene: %s: entry '%s' hold ranges @0x%x overrun "
                     "the %zu B file\n", d->path, e->name, e->holdOff, d->size);
             return 0;
         }
@@ -416,19 +417,19 @@ static int sh1_dms_parse_buf(Sh1Dms *d, uint8_t *buf, size_t sz,
         if (!dms_fits(e->kfOff, (size_t)kfSz * (size_t)e->keyframeCount,
                       d->size)) {
             free(d->buf); d->buf = NULL;
-            fprintf(stderr, "cutscene: %s: entry '%s' keyframes @0x%x overrun "
+            LOG_ERR("cutscene: %s: entry '%s' keyframes @0x%x overrun "
                     "the %zu B file\n", d->path, e->name, e->kfOff, d->size);
             return 0;
         }
     }
-    printf("[cutscene] %s: %d segments, %d playback frames (%.2f s @30), "
+    LOG_INFO("[cutscene] %s: %d segments, %d playback frames (%.2f s @30), "
            "origin (%.2f, %.2f, %.2f) m (engine Y-down), camera %d kf / %d holds, "
            "%d actor%s:",
            d->path, d->segCount, d->totalFrames, d->totalFrames / 30.0,
            d->origin[0] / 256.0, d->origin[1] / 256.0, d->origin[2] / 256.0,
            d->camera.keyframeCount, d->camera.holdRangeCount, chrN,
            chrN == 1 ? "" : "s");
-    for (int i = 0; i < chrN; i++)
+    for (int i = 0; i < chrN && sh1_log_verbose(); i++)
         printf(" %s(%d kf/%d holds)", d->charas[i].name,
                d->charas[i].keyframeCount, d->charas[i].holdRangeCount);
     printf("\n");
@@ -448,21 +449,21 @@ static int sh1_dms_load_glb(Sh1Dms *d, const char *name) {
     const char *b64 = jstr(node, "dmsBytes", NULL);
     int need = jint(node, "dmsSize", -1);
     if (!b64 || !b64[0]) {
-        fprintf(stderr, "[cutscene] %s: the room GLB %s embed carries no "
+        LOG_ERR("[cutscene] %s: the room GLB %s embed carries no "
                 "dmsBytes — the loose file fallback stands\n", name, glbPath);
     } else if (need < 0x2C) {
-        fprintf(stderr, "[cutscene] %s: the room GLB %s embed dmsSize %d is "
+        LOG_ERR("[cutscene] %s: the room GLB %s embed dmsSize %d is "
                 "not a DMS (the embed is INVALID) — the loose file "
                 "fallback stands\n", name, glbPath, need);
     } else {
         uint8_t *raw = (uint8_t *)malloc((size_t)need);
         if (!raw) {
-            fprintf(stderr, "cutscene: out of memory\n");
+            LOG_ERR("cutscene: out of memory\n");
         } else {
             int nb = sh_b64_decode(b64, raw, need);
             if (nb != need) {
                 free(raw);
-                fprintf(stderr, "[cutscene] %s: the room GLB %s embed "
+                LOG_ERR("[cutscene] %s: the room GLB %s embed "
                         "dmsBytes decodes to %d B (dmsSize %d) — the embed "
                         "is INVALID, the loose file fallback stands\n",
                         name, glbPath, nb, need);
@@ -477,7 +478,7 @@ static int sh1_dms_load_glb(Sh1Dms *d, const char *name) {
                 snprintf(label, sizeof(label), "%s/%s", glbPath, name);
                 ok = sh1_dms_parse_buf(d, raw, (size_t)nb, label);
                 if (ok)
-                    printf("[cutscene] %s: served from the ROOM GLB embed "
+                    LOG_INFO("[cutscene] %s: served from the ROOM GLB embed "
                            "(scenes[0].extras.SH1X.cutscenes.%s: %d B, "
                            "dmsSha256-verified at embed time) — the law's "
                            "room half (W114-R2)\n", name, name, nb);
@@ -502,7 +503,7 @@ static int sh1_dms_load(Sh1Dms *d, const char *path) {
         return 1;
     FILE *f = fopen(path, "rb");
     if (!f) {
-        fprintf(stderr, "cutscene: cannot open %s (the room GLB embed for "
+        LOG_ERR("cutscene: cannot open %s (the room GLB embed for "
                 "'%s' was not found either — the BOOTED GLB's own dir, "
                 "then glbs_all/glbs/input/. were probed)\n", path, base);
         return 0;
@@ -510,13 +511,13 @@ static int sh1_dms_load(Sh1Dms *d, const char *path) {
     fseek(f, 0, SEEK_END);
     long sz = ftell(f);
     fseek(f, 0, SEEK_SET);
-    if (sz < 0x2C) { fclose(f); fprintf(stderr, "cutscene: %s: not a DMS file "
+    if (sz < 0x2C) { fclose(f); LOG_ERR("cutscene: %s: not a DMS file "
             "(%ld B < the 44 B header + inline camera entry)\n", path, sz); return 0; }
     uint8_t *buf = (uint8_t *)malloc((size_t)sz);
-    if (!buf) { fclose(f); fprintf(stderr, "cutscene: out of memory\n"); return 0; }
+    if (!buf) { fclose(f); LOG_ERR("cutscene: out of memory\n"); return 0; }
     if (fread(buf, 1, (size_t)sz, f) != (size_t)sz) {
         fclose(f); free(buf);
-        fprintf(stderr, "cutscene: %s: short read\n", path); return 0;
+        LOG_ERR("cutscene: %s: short read\n", path); return 0;
     }
     fclose(f);
     return sh1_dms_parse_buf(d, buf, (size_t)sz, path);
@@ -1518,7 +1519,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 }
                 p->glbRow = 0;
                 ok = 1;
-                printf("[cutscene] driver table from the ROOM GLB embed "
+                LOG_INFO("[cutscene] driver table from the ROOM GLB embed "
                        "(%s: %d row(s), %d anim row(s)%s%s) — the GLB-first "
                        "law (W114-R2; the compiled table is the fallback)\n",
                        name, nRows, nAnim,
@@ -2498,7 +2499,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 }
                 if (p->semMsgsN > 0 || p->semTimersN > 0 ||
                     p->semStatesN > 0)
-                    printf("[cutscene] driver SEMANTICS armed (W122 walk: "
+                    LOG_INFO("[cutscene] driver SEMANTICS armed (W122 walk: "
                            "%d msgs, %d charaStates, %d timer steps, %d "
                            "stepInc, %d waits, %d fades, %d spawns, %d "
                            "sfxCalls, %d END markers; W127: %d fn group(s), "
@@ -2520,7 +2521,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     int feeds = 0;
                     for (int f = 0; f < SH1_DMS_SEM_FNS; f++)
                         feeds += p->semFeedFn[f] ? 1 : 0;
-                    printf("[cutscene] driver A7 families (W136-T4 embed: "
+                    LOG_INFO("[cutscene] driver A7 families (W136-T4 embed: "
                            "%d cam(s), %d feed fnGroup(s), %d boneCam(s), "
                            "%d camShift (deltaQ12 %d), %d dmsLoad(s), "
                            "%d machine(s), %d dmsIndex, %d spawns2, "
@@ -2714,7 +2715,7 @@ static int sh1_dms_swap_handoff(Sh1DmsPlayer *p, int step) {
         if (succStep <= rstep) continue;   /* not a continuation split */
         int dmsOff = p->semDmsOff;
         sh1_dms_split_enter(p, succ, succStep);
-        printf("[cutscene] the container-swap hand-off: %s -> %s rows at "
+        LOG_INFO("[cutscene] the container-swap hand-off: %s -> %s rows at "
                "step %d (the dmsLoads row @%d — the engine's ONE fn "
                "func_800E3EF4 walking on into the swapped FS_BUFFER_14, "
                "map6_s04_2.c:3018/:3034; the timer %s, the slot table + "
@@ -3095,7 +3096,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         }
     }
     if (p->semMsgsN > 0 || p->semTimersN > 0 || p->semStatesN > 0)
-        printf("[cutscene] driver SEMANTICS armed from the COMPILED tables "
+        LOG_INFO("[cutscene] driver SEMANTICS armed from the COMPILED tables "
                "(%s: %d msg, %d state, %d timer, %d END row(s), %d fn "
                "group(s), %d skip gate(s) — the W134-W2a source%s)\n",
                d->name, p->semMsgsN,
@@ -3149,7 +3150,7 @@ static int sh1_dms_container_rearm(Sh1DmsPlayer *p, const char *stem,
     dms_base_name(p->dms.path, base, sizeof(base));
     if (!strcmp(base, stem)) {
         p->semDmsBuf = buf;
-        printf("[cutscene] Fs_QueueStartRead(FILE_ANIM_%s_DMS) — the "
+        LOG_INFO("[cutscene] Fs_QueueStartRead(FILE_ANIM_%s_DMS) — the "
                "container already armed (%s) — no re-read\n", stem,
                p->dms.path);
         return 1;
@@ -3169,7 +3170,7 @@ static int sh1_dms_container_rearm(Sh1DmsPlayer *p, const char *stem,
         if (slash) *slash = 0; else snprintf(dir, sizeof(dir), ".");
         snprintf(path, sizeof(path), "%s/%s.DMS", dir, stem);
         if (!sh1_dms_load(&dtmp, path)) {
-            fprintf(stderr, "[cutscene] dmsLoads row: %s.DMS not loadable "
+            LOG_WARN("[cutscene] dmsLoads row: %s.DMS not loadable "
                     "(the room GLB embed, then %s) — the container keeps "
                     "%s (reject-not-crash)\n", stem, path, base);
             return 0;
@@ -3179,7 +3180,7 @@ static int sh1_dms_container_rearm(Sh1DmsPlayer *p, const char *stem,
         sh1_dms_free(&p->semDmsIdle);
         p->semDmsIdle = dtmp;
         p->semDmsIdleBuf = buf;
-        printf("[cutscene] Fs_QueueStartRead(FILE_ANIM_%s_DMS, FS_BUFFER_%d) "
+        LOG_INFO("[cutscene] Fs_QueueStartRead(FILE_ANIM_%s_DMS, FS_BUFFER_%d) "
                "— the other buffer; %s keeps playing\n", stem, buf, base);
         return 1;
     }
@@ -3189,7 +3190,7 @@ static int sh1_dms_container_rearm(Sh1DmsPlayer *p, const char *stem,
                                     * live instances re-pair to the new
                                     * file's chara records) */
     snprintf(p->semSegDms, sizeof(p->semSegDms), "%s", stem);
-    printf("[cutscene] DMS container re-armed: %s -> %s (the dmsLoads row "
+    LOG_INFO("[cutscene] DMS container re-armed: %s -> %s (the dmsLoads row "
            "— Fs_QueueStartRead + Dms_HeaderFixOffsets, the mid-walk "
            "container swap law)\n", base, stem);
     return 1;
@@ -3208,7 +3209,7 @@ static void sh1_dms_container_select(Sh1DmsPlayer *p, int idx) {
         p->semDmsIdleBuf = p->semDmsBuf;
         sh1_chara_bind_dms(&p->dms);
         dms_base_name(p->dms.path, p->semSegDms, sizeof(p->semSegDms));
-        printf("[cutscene] D_800F4806 = %d: FS_BUFFER_%d (%s) is sampled "
+        LOG_INFO("[cutscene] D_800F4806 = %d: FS_BUFFER_%d (%s) is sampled "
                "now\n", idx, buf, p->semSegDms);
     }
     p->semDmsBuf = buf;
@@ -3491,7 +3492,7 @@ static void sh1_dms_chain_segment0(Sh1DmsPlayer *p,
     const Sh1SemCChainSeg *seg = &ch->segs[0];
     const Sh1SemCDriver *segd = sh1_dms_semc_find(seg->dms);
     if (!segd) {
-        fprintf(stderr, "[cutscene] the chain's segment %s has no compiled "
+        LOG_WARN("[cutscene] the chain's segment %s has no compiled "
                 "entry — the chain walks standalone (the loud reject)\n",
                 seg->dms);
         p->semChain = NULL;
@@ -4216,7 +4217,7 @@ static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
         if (mapped >= 0)
             sh1_anm_npc_set_status(charaName, mapped);
         else if (charaName)
-            fprintf(stderr, "[cutscene] step %d: %s (%s) SetState %d: "
+            LOG_WARN("[cutscene] step %d: %s (%s) SetState %d: "
                     "no controller-map row (k_npcStateMap + the W130 "
                     "supplement) — the print-only law\n",
                     step, target, charaName, state);
@@ -4513,7 +4514,7 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                     if (!p->semSlots[n][0]) continue;
                     if (!strcmp(p->semSlots[n], chara)) continue;
                     if (sh1_anm_npc_rebind(p->semSlots[n], chara)) {
-                        printf("[cutscene]   slot %d: %s -> %s (the GLB "
+                        LOG_DBG("[cutscene]   slot %d: %s -> %s (the GLB "
                                "re-bind)\n", n, p->semSlots[n], chara);
                         snprintf(p->semSlots[n],
                                  sizeof(p->semSlots[0]), "%s", chara);
@@ -4711,7 +4712,7 @@ static void sem_default_sfx_rows(Sh1DmsPlayer *p) {
     for (int i = 0; i < p->semSfxN; i++) {
         const Sh1DmsSemSfx *s = &p->semSfx[i];
         if (s->fnGroup != p->semFnIdx || s->step != -1) continue;
-        printf("[cutscene] the DEFAULT clause: SD_Call(%d) (the "
+        LOG_INFO("[cutscene] the DEFAULT clause: SD_Call(%d) (the "
                "default-clause row, sd_call.c:105-149)\n", s->sfxId);
         sh1_audio_sd_call(s->sfxId);
     }
@@ -4732,14 +4733,14 @@ static void sem_end(Sh1DmsPlayer *p) {
     /* --- the ordered restore chain (map7_s03_3.c:5493-5522) ---------- */
     /* 1. Player_ControlUnfreeze(true) — :5494 (the false form AMUSE2's
      *     own default runs, map6_s04_2.c:3148) + the state hand-back */
-    printf("[cutscene] the END: Player_ControlUnfreeze(true) + "
+    LOG_INFO("[cutscene] the END: Player_ControlUnfreeze(true) + "
            "SysWork_StateSetNext(SysState_Gameplay) (map7_s03_3.c:5494-"
            "5495 — the port's gameplay return rides the ended edge)\n");
     /* 2. vcReturnPreAutoCamWork(true) — :5496: the user flags clear, the
      *     warp flags re-arm, the projection resets (W134-A6's stack, now
      *     at the natural END — the Z-key disarm keeps its own fire) */
     vcam_cutscene_end();
-    printf("[cutscene] the END: vcReturnPreAutoCamWork(true) — "
+    LOG_INFO("[cutscene] the END: vcReturnPreAutoCamWork(true) — "
            "vcam_cutscene_end (map7_s03_3.c:5496; the W134-A6 exit "
            "stack: the flags + the warp re-arm + the projection "
            "reset)\n");
@@ -4747,7 +4748,7 @@ static void sem_end(Sh1DmsPlayer *p) {
      *     EventFlag_451 at map6_s04_2.c:3155; the headless replay's
      *     savegame state is print-only — the same law the machineSet
      *     prints carry) */
-    printf("[cutscene] the END: Savegame_EventFlagSet(...) — the "
+    LOG_INFO("[cutscene] the END: Savegame_EventFlagSet(...) — the "
            "driver's own complete-flag row (map7_s03_3.c:5508 "
            "EventFlag_577; AMUSE2's EventFlag_451, map6_s04_2.c:3155) — "
            "print-only (the headless replay has no savegame model)\n");
@@ -4755,7 +4756,7 @@ static void sem_end(Sh1DmsPlayer *p) {
      *     Q12(0.0f), false) :5511 (the letterbox's FadeOutStart; the
      *     ended edge's consumer keeps its own state-stabilized guard) */
     sh1_cutscene_event_fade_cmd(1, 0, 2 /*ScreenBorders*/, 0);
-    printf("[cutscene] the END: Event_ScreenFadeCmd(ScreenFadeCmd_Start, "
+    LOG_INFO("[cutscene] the END: Event_ScreenFadeCmd(ScreenFadeCmd_Start, "
            "false, 2, Q12(0.0f), false) — the border retract "
            "(map7_s03_3.c:5511; the type-0 :5510 black fade is the "
            "ending's own extra)\n");
@@ -4763,12 +4764,12 @@ static void sem_end(Sh1DmsPlayer *p) {
      *     samplers freeze; the AMUSE2 form map6_s04_2.c:2385/:3148+) */
     p->semDmsOff = 1;
     p->timerQ12 = -1;
-    printf("[cutscene] the END: g_Cutscene_Timer = NO_VALUE "
+    LOG_INFO("[cutscene] the END: g_Cutscene_Timer = NO_VALUE "
            "(map7_s03_3.c:5513 — the samplers freeze at the last "
            "sample)\n");
     /* 6. SD_Call(19) — :5517: the dialogue XA stop */
     sh1_audio_dialogue_xa_stop();
-    printf("[cutscene] the END: SD_Call(19) — the dialogue XA stop "
+    LOG_INFO("[cutscene] the END: SD_Call(19) — the dialogue XA stop "
            "(map7_s03_3.c:5517)\n");
     /* 7. the chara clears — the default-clause slot frees
      *     (Chara_ModelCharaIdClear sites, AMUSE2's :3152-3153) */
@@ -4776,30 +4777,30 @@ static void sem_end(Sh1DmsPlayer *p) {
         const Sh1DmsSemClear *c = &p->semClears[i];
         if (c->step != -1 || c->npc < 0 || c->npc >= SH1_DMS_SEM_SLOTS)
             continue;
-        printf("[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"
+        LOG_INFO("[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"
                " — slot %d freed\n", c->npc, c->npc);
         p->semSlots[c->npc][0] = 0;
     }
     /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 (AMUSE2's own
      *     default :3164 + NURSE2's :539: flare_inhibit_f = false) */
     sh1_lens_flare_enable();
-    printf("[cutscene] the END: LensFlare_LensFlareEnable() — "
+    LOG_INFO("[cutscene] the END: LensFlare_LensFlareEnable() — "
            "flare_inhibit_f = false (lens_flare.c:41-44; AMUSE2's "
            "default map6_s04_2.c:3164)\n");
     /* 9. Game_FlashlightAttribsSet() + lightIntensity = Q12(1.0f) —
      *     :5521 (the effects.c:211-218 law: intensity 1.0 + the
      *     flashlight's own light attribs; the port's carrier restore) */
     sh1_cutscene_light_restore();
-    printf("[cutscene] the END: Game_FlashlightAttribsSet() + "
+    LOG_INFO("[cutscene] the END: Game_FlashlightAttribsSet() + "
            "g_SysWork.lightIntensity = Q12(1.0f) (map7_s03_3.c:5521; "
            "the boot light restored through sh1_cutscene_light_restore)\n");
     /* 10. func_8003D01C() + Player_WeaponAttackRestore() — :5515-5516
      *     (the held-item hide-flag clear + the weapon-attack restore —
      *     the weapon surface is the W135-A3 lane, print-only here) */
-    printf("[cutscene] the END: func_8003D01C() + "
+    LOG_INFO("[cutscene] the END: func_8003D01C() + "
            "Player_WeaponAttackRestore() (map7_s03_3.c:5515-5516 — the "
            "weapon surface is the W135-A3 lane; the honest print)\n");
-    printf("[cutscene] driver walk: the DEFAULT clause — the cutscene "
+    LOG_INFO("[cutscene] driver walk: the DEFAULT clause — the cutscene "
            "END (step %d)\n", p->semStep);
     /* W135-A1 (PRIMARY FIX): THE END CLAUSE'S UNFREEZE VARIANT is OPEN's
      * OWN law, NOT a general one — the decomp census (grep `if (skip)`
@@ -4822,7 +4823,7 @@ static void sem_end(Sh1DmsPlayer *p) {
      * (Player_ControlUnfreeze's setIdle, player.c:295-320) — the port
      * has no player-control freeze to release (the viewer owns no
      * gameplay state); the print is the END law's own form. */
-    printf("[cutscene] the END: SysWork_StateSetNext(SysState_Gameplay)"
+    LOG_INFO("[cutscene] the END: SysWork_StateSetNext(SysState_Gameplay)"
            " — the default clause's own END form%s\n",
            p->semSkipUsed
              ? "; the driver's skip bool latched (the OPEN family's own "
@@ -4893,7 +4894,7 @@ static int sem_skip_clicked_at(Sh1DmsPlayer *p, int step) {
                  * fires ONE skip, not one per tick. */
                 if (s_semSkipEnvFired[i]) return 0;
                 s_semSkipEnvFired[i] = 1;
-                printf("[cutscene] the SKIP click (the FOGPOC_CUTSKIP "
+                LOG_INFO("[cutscene] the SKIP click (the FOGPOC_CUTSKIP "
                        "harness seam — the step-%d synthesis; the "
                        "engine's own Pad_ButtonClickedBind(skip), the "
                        "START bind)\n", step);
@@ -5102,7 +5103,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     for (int i = 0; i < p->semMachinesN; i++)
                         if (p->semMachines[i].fnGroup == p->semFnIdx &&
                             p->semMachines[i].step == -1)
-                            printf("[cutscene] fn group %d END: D_800F4805"
+                            LOG_INFO("[cutscene] fn group %d END: D_800F4805"
                                    "++ (the sub-driver's default bump — "
                                    "the master advances to state %d)\n",
                                    p->semFnIdx, p->semSeg + 2);
@@ -5111,7 +5112,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     for (int i = 0; cd && i < cd->nMachines; i++)
                         if (cd->machines[i].fnGroup == p->semFnIdx &&
                             cd->machines[i].step == -1)
-                            printf("[cutscene] fn group %d END: D_800F4805"
+                            LOG_INFO("[cutscene] fn group %d END: D_800F4805"
                                    "++ (the sub-driver's default bump — "
                                    "the master advances to state %d)\n",
                                    p->semFnIdx, p->semSeg + 2);
@@ -5146,7 +5147,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         p->semHoldAcc = 0.0;
                         continue;
                     }
-                    fprintf(stderr, "[cutscene] the chain's segment %s has "
+                    LOG_WARN("[cutscene] the chain's segment %s has "
                             "no compiled entry — the chain ends here (the "
                             "loud reject)\n", seg->dms);
                 }
@@ -5181,10 +5182,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semC && p->semFnIdx < p->semC->nGroups &&
                     p->semC->disp[p->semFnIdx] == 1 &&
                     p->semFnIdx + 1 < p->semFnGroups) {
-                printf("[cutscene] fn group %d END — event-dispatched groups %d..%d never auto-follow; the walk ends at fn group 0's own END\n",
+                LOG_INFO("[cutscene] fn group %d END — event-dispatched groups %d..%d never auto-follow; the walk ends at fn group 0's own END\n",
                        p->semFnIdx, p->semFnIdx + 1, p->semFnGroups - 1);
                 if (sh1_log_verbose())
-                printf("  (the g_MapEventFuncs row, A1 §6 D-2a — their own trigger/complete flag pairs; "
+                LOG_INFO("  (the g_MapEventFuncs row, A1 §6 D-2a — their own trigger/complete flag pairs; "
                        "the engine re-enters them as separate map events)\n");
                 sem_end(p);
                 return;
@@ -5297,7 +5298,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     sh1_mapmsg_set_chain(&p->msg, chain, m->nPages - 1);
                 }
                 sem_fire_next(p, m);
-                printf("[cutscene] msg %d starts at step %d (%d page(s), "
+                LOG_DBG("[cutscene] msg %d starts at step %d (%d page(s), "
                        "%d line(s) left)\n", m->msgIdx, step, m->nPages,
                        m->nAudio + m->nAdj - (p->semAudioIdx - 1 > 0 ?
                                    p->semAudioIdx - 1 : 0));
@@ -5472,7 +5473,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                      p->semNpcC6[tc->npc] >= tc->capQ12) ||
                     (tc->floorQ12 >= 0 && prev > tc->floorQ12 &&
                      p->semNpcC6[tc->npc] <= tc->floorQ12))
-                printf("[cutscene] step %d: NPC_CHARA(%d).timer_C6 %s -> "
+                LOG_DBG("[cutscene] step %d: NPC_CHARA(%d).timer_C6 %s -> "
                        "%0.3f %s (chara.h:160; the WorldGfx_CharaDraw dim "
                        "law draw.c:1250-1292 — the SubCharacter fades to "
                        "black; %s)\n", step, tc->npc,
@@ -5780,7 +5781,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             sh1_lightning_epilogue(1, p->semStep);
             if (p->semEpiStep != p->semStep) {
                 p->semEpiStep = p->semStep;
-                printf("[cutscene] step %d: D_800ED8B0[%d] — the god-fx "
+                LOG_DBG("[cutscene] step %d: D_800ED8B0[%d] — the god-fx "
                        "dolly row walks the epilogue static family "
                        "(map7_s03_3.c:7196-7220: D_800F4820 != 0 -> the "
                        "per-step row; rows 6-11 carry D_800CC5C8)\n",
@@ -6087,7 +6088,7 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                 if (mapped >= 0 && chara)
                     sh1_anm_npc_set_status(chara, mapped);
                 else if (chara)
-                    fprintf(stderr, "[cutscene] NPC%d (%s) SetState %d: no "
+                    LOG_WARN("[cutscene] NPC%d (%s) SetState %d: no "
                             "controller-map row (k_npcStateMap + the W130 "
                             "supplement) — the print-only law\n",
                             npcRows[row].npc, chara, npcRows[row].state);
@@ -6129,16 +6130,16 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                        (p->timerQ12 < DMS_Q12(22.0) ? 4 :
                         (p->timerQ12 < DMS_Q12(26.0) ? 6 : 7)));
             if (sem_skip_clicked_at(p, est) && est >= 3 && est < 13) {
-                printf("[cutscene] the OPEN walk's effective state %d: the SKIP gate -> skip=true -> SysWork_StateStepReset()\n", est);
+                LOG_INFO("[cutscene] the OPEN walk's effective state %d: the SKIP gate -> skip=true -> SysWork_StateStepReset()\n", est);
                 if (sh1_log_verbose())
-                printf("  (the NO_VALUE default-clause sentinel, map0_s00_2.c:95-102)\n");
+                LOG_INFO("  (the NO_VALUE default-clause sentinel, map0_s00_2.c:95-102)\n");
                 /* the DEFAULT clause the same tick — the unfreeze
                  * VARIANT the skip bool steers (map0_s00_2.c:199-215):
                  * Unfreeze(true) + the early ScreenFadeCmd when the
                  * fade finished (the engine's own skip path) */
-                printf("[cutscene] the END: Player_ControlUnfreeze(true) + SysWork_StateSetNext(SysState_Gameplay); Screen_IsFadeFinished() -> the early ScreenFadeCmd (the SKIP variant)\n");
+                LOG_INFO("[cutscene] the END: Player_ControlUnfreeze(true) + SysWork_StateSetNext(SysState_Gameplay); Screen_IsFadeFinished() -> the early ScreenFadeCmd (the SKIP variant)\n");
                 if (sh1_log_verbose())
-                printf("  (map0_s00_2.c:202 — the Idle reset; player.c:295-320 stands the actor up at kf 503)\n");
+                LOG_INFO("  (map0_s00_2.c:202 — the Idle reset; player.c:295-320 stands the actor up at kf 503)\n");
                 p->semSkipUsed = 1;
                 p->drvPhase = 99;        /* the default-step release */
                 p->phaseWait = 0.0;
@@ -6492,7 +6493,7 @@ static void sh1_dms_player_apply(const Sh1DmsPlayer *p, CamOverrideFixed *ovr) {
  * frame throughout (Y-down); rotations in Q3.12 degrees. */
 static int sh1_dms_dump_csv(const Sh1Dms *d, const char *path) {
     FILE *fp = fopen(path, "w");
-    if (!fp) { fprintf(stderr, "cannot write %s\n", path); return 0; }
+    if (!fp) { LOG_ERR("cannot write %s\n", path); return 0; }
     fprintf(fp, "# DMS %s — %d segments, %d playback frames (%.2f s @30), "
             "origin (%.2f,%.2f,%.2f) m engine Y-down\n",
             d->path, d->segCount, d->totalFrames, d->totalFrames / 30.0,
@@ -6539,7 +6540,7 @@ static int sh1_dms_dump_csv(const Sh1Dms *d, const char *path) {
         }
     }
     fclose(fp);
-    printf("cutscene-dump: %d frames x %d actor%s -> %s\n",
+    LOG_INFO("cutscene-dump: %d frames x %d actor%s -> %s\n",
            d->totalFrames, d->charaCount, d->charaCount == 1 ? "" : "s", path);
     return 1;
 }
@@ -6783,7 +6784,7 @@ int sh1_dms_npc_model_cleared(const Sh1DmsPlayer *p, const char *dmsEntryName)
 int sh1_dms_light_dump_csv(const Sh1Dms *d, const char *path)
 {
     FILE *fp = fopen(path, "w");
-    if (!fp) { fprintf(stderr, "cannot write %s\n", path); return 0; }
+    if (!fp) { LOG_ERR("cannot write %s\n", path); return 0; }
     int idxL = dms_character_get_idx_by_name("LIGHT", d);
     int idxI = dms_character_get_idx_by_name("L_INT", d);
     fprintf(fp, "# DMS %s — cutscene light entries: LIGH %s, L_INT %s\n",
@@ -6816,7 +6817,7 @@ int sh1_dms_light_dump_csv(const Sh1Dms *d, const char *path)
                 aim[0] * 360.0 / 4096.0, aim[1] * 360.0 / 4096.0);
     }
     fclose(fp);
-    printf("cutscene-light-dump: %d frames (LIGH %s, L_IN %s) -> %s\n",
+    LOG_INFO("cutscene-light-dump: %d frames (LIGH %s, L_IN %s) -> %s\n",
            d->totalFrames, idxL >= 0 ? "present" : "absent",
            idxI >= 0 ? "present" : "absent", path);
     return 1;

@@ -1,3 +1,4 @@
+#include "sh1_log.h" /* W155: the canonical log law (LOG_ERR/WARN/INFO/DBG) */
 /* ==================================================================== */
 /* W78 — THE AUTHENTIC 4:3 PRESENTATION (--aspect43)                     */
 /* The PS1 shows the 320x224 NTSC progressive framebuffer on a 4:3 TV: the */
@@ -57,12 +58,12 @@ int sh1_log_verbose(void) { return g_verbose; }
 static int write_presented_png(const char *path, const Frame *src) {
     uint8_t *rgb = (uint8_t *)malloc((size_t)g_presentW * (size_t)g_presentH * 3);
     if (!rgb) {
-        fprintf(stderr, "present: out of memory for the %dx%d 4:3 canvas\n",
+        LOG_ERR("present: out of memory for the %dx%d 4:3 canvas\n",
                 g_presentW, g_presentH);
         return write_png_rgb(path, src->rgb, src->w, src->h);
     }
     if (!frame_scale_nearest(src, g_presentW, g_presentH, rgb)) {   /* W80-a2 */
-        fprintf(stderr, "present: 4:3 scale failed (%dx%d <- %dx%d) — "
+        LOG_ERR("present: 4:3 scale failed (%dx%d <- %dx%d) — "
                 "writing the raw render\n", g_presentW, g_presentH, src->w, src->h);
         free(rgb);
         return write_png_rgb(path, src->rgb, src->w, src->h);
@@ -78,16 +79,16 @@ static int write_frame_png_field(const char *path, const Frame *fb) {
         char base[1024];
         size_t n = strlen(path);
         if (n >= 4 && !strcmp(path + n - 4, ".png")) {
-            if (n - 4 >= sizeof(base)) { fprintf(stderr, "path too long\n"); return 0; }
+            if (n - 4 >= sizeof(base)) { LOG_ERR("path too long\n"); return 0; }
             memcpy(base, path, n - 4); base[n - 4] = 0;
         } else {
-            if (n >= sizeof(base)) { fprintf(stderr, "path too long\n"); return 0; }
+            if (n >= sizeof(base)) { LOG_ERR("path too long\n"); return 0; }
             strcpy(base, path);
         }
         char fpath[1100];
         Frame fld;
         if (!frame_interlace_scanout(&fld, field)) {
-            fprintf(stderr, "interlace: field scanout failed\n");
+            LOG_ERR("interlace: field scanout failed\n");
             return 0;
         }
         snprintf(fpath, sizeof(fpath), "%s_%s.png", base,
@@ -100,7 +101,7 @@ static int write_frame_png_field(const char *path, const Frame *fb) {
             ? write_presented_png(fpath, &fld)
             : write_png_rgb(fpath, fld.rgb, fld.w, fld.h);
         free(fld.rgb); free(fld.z);
-        if (!ok) { fprintf(stderr, "failed to write %s\n", fpath); return 0; }
+        if (!ok) { LOG_ERR("failed to write %s\n", fpath); return 0; }
         if (field == 0) {
             /* each EVEN-field pass completes the pair with the previous
              * odd pass — write the full 448-row weave then (the first
@@ -117,7 +118,7 @@ static int write_frame_png_field(const char *path, const Frame *fb) {
                     ? write_presented_png(fpath, &wv)
                     : write_png_rgb(fpath, wv.rgb, wv.w, wv.h);
                 frame_interlace_weave_release(&wv);
-                if (!ok) { fprintf(stderr, "failed to write %s\n", fpath); return 0; }
+                if (!ok) { LOG_ERR("failed to write %s\n", fpath); return 0; }
             }
         }
         return 1;
@@ -142,7 +143,7 @@ static int write_frame_png(const char *path, const Frame *fb) {
         return write_frame_png_field(path, fb);
     if (!write_frame_png_field(path, fb)) return 0;   /* the odd pass   */
     if (!write_frame_png_field(path, fb)) return 0;   /* even + weave   */
-    printf("interlace still: wrote the field pair + weave (%s_{odd,even,480i}"
+    LOG_INFO("interlace still: wrote the field pair + weave (%s_{odd,even,480i}"
            ".png)\n", path);
     return 1;
 }
@@ -179,7 +180,7 @@ static void user_light_aim(LiveApp *A, int axis, float d) {
      * live. Clear the flag with the same press that authors the rot. */
     g_userLightRotGlbDefault = 0;
     g_userLightRot[axis] += d;       /* pitch deg (0) / yaw deg (1)          */
-    printf("[userlight] rot now pitch %.1f, yaw %.1f\n",
+    LOG_DBG("[userlight] rot now pitch %.1f, yaw %.1f\n",
            g_userLightRot[0], g_userLightRot[1]);
     /* W102 A3-F1 (the v49-audit A3-4 class, missed for the AIM keys): while
      * PAUSED no tick fires, so the light pose (env.light.dir/pos/field_28 —
@@ -288,7 +289,7 @@ static void cutscene_audio_room_restore(void) {
             sh1_bgm_start();
         }
     }
-    printf("[audio] the room's own program restored\n");
+    LOG_DBG("[audio] the room's own program restored\n");
 }
 
 /* W108: the cutscene END — the driver's own exit (the map event machine's
@@ -322,7 +323,7 @@ void sh1_cutscene_audio_rearm(const char *dmsPath) {
     int armed = sh1_audio_cutscene_arm(aud, g.json, dmsPath);
     glb_close(&g);
     if (armed)
-        printf("[audio] cutscene program re-armed: %s (the replay's own "
+        LOG_DBG("[audio] cutscene program re-armed: %s (the replay's own "
                "EventState_Initialize law)\n", dmsPath);
     else
         cutscene_audio_room_restore();
@@ -397,12 +398,12 @@ static void cutscene_xa_voices_register(const char *glbPath) {
         } else {
             failed++;
             /* a real registration failure — loud even without -v */
-            printf("[audio] voiceline REGISTER FAILED from %s: sfxId %d "
+            LOG_ERR("[audio] voiceline REGISTER FAILED from %s: sfxId %d "
                    "(%s, %s)\n", glbPath, sfxId,
                    jstr(v, "sfxEnum", "?"), jstr(v, "speaker", "?"));
         }
     }
-    printf("[audio] chara voices: %s — %d/%d rows registered"
+    LOG_DBG("[audio] chara voices: %s — %d/%d rows registered"
            " (%d raw-xa, %d wav44, %d data-only)%s\n",
            glbPath, reg, n, rawXa, wav44, dataOnly,
            failed ? " — FAILED REGISTRATIONS ABOVE" : "");
@@ -594,7 +595,7 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
                 snprintf(cand, sizeof(cand), "%s/FONT16.TIM", dir[i]);
                 ok = (sh1_glyph_font16_load(cand) == 0);
             }
-            printf("[cutscene] FONT16.TIM %s (the map messages %s)\n",
+            LOG_DBG("[cutscene] FONT16.TIM %s (the map messages %s)\n",
                    ok ? "loaded" : "not found",
                    ok ? "render" : "skip the glyph pass (timing exact)");
         }
@@ -634,7 +635,7 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
      * at 224+(377-224)*shade exactly where the engine's does. */
     sh1_cutscene_presentation_boot(dmsPath);
     if (ovr->useFixed)
-        printf("note: --cutscene overrides --cam/--fixcam\n");
+        LOG_INFO("note: --cutscene overrides --cam/--fixcam\n");
     ovr->cutDynamics = dynamics;
     ovr->useFixed = 1;
     ovr->cut = &g_cutPlayer;
@@ -670,7 +671,7 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
             int armed = sh1_audio_cutscene_arm(aud, g.json, dmsPath);
             glb_close(&g);
             if (armed)
-                printf("[audio] cutscene program armed: %s "
+                LOG_INFO("[audio] cutscene program armed: %s "
                        "(the overlay song + the driver SFX timeline)\n",
                        dmsPath);
             else {
@@ -679,7 +680,7 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
                  * the console from "the player is broken", exactly the
                  * owner's bisection dilemma. The W105 discipline: data
                  * failures are loud. */
-                fprintf(stderr, "[audio] NO cutscene program for %s — this "
+                LOG_ERR("[audio] NO cutscene program for %s — this "
                         "GLB carries no SH1X.audio.cutscenes block (a "
                         "pre-v33.216 corpus?); the cutscene plays with the "
                         "ROOM program only\n", dmsPath);
@@ -696,12 +697,12 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
                 cutscene_audio_room_restore();
             }
         } else {
-            fprintf(stderr, "[audio] the cutscene arm re-read of %s failed "
+            LOG_ERR("[audio] the cutscene arm re-read of %s failed "
                     "(glb_open) — the room program stands\n",
                     g_audioRoomGlb);
         }
     }
-    printf("cutscene: camera track active, rate %.6g playback frames / s "
+    LOG_INFO("cutscene: camera track active, rate %.6g playback frames / s "
             "(total %.2f s wall)%s%s\n", rate,
             sh1_dms_player_wall_total(&g_cutPlayer),
             g_cutPlayer.driver ? " [driver script: the per-step rates]" :
@@ -746,7 +747,7 @@ static int live_cutscene_arm(LiveApp *A, const char *path, const char *name) {
     Sh1Dms dtmp;
     memset(&dtmp, 0, sizeof(dtmp));
     if (!sh1_dms_load(&dtmp, path)) {
-        printf("[cutscene] %s: not playable (the load refused) — keeping "
+        LOG_WARN("[cutscene] %s: not playable (the load refused) — keeping "
                "the current cutscene/camera\n", name);
         return 0;
     }
@@ -814,7 +815,7 @@ static void live_cutscene_disarm(LiveApp *A) {
      * W108: factored into cutscene_audio_room_restore (the SAME law
      * serves the arm refusal + the cutscene END). */
     cutscene_audio_room_restore();
-    printf("[cutscene] disarmed — camera back to %s\n",
+    LOG_DBG("[cutscene] disarmed — camera back to %s\n",
            A->ovr.useFixed ? "the fixed --cam/--fixcam override" :
                              "the camdat track");
 }
@@ -826,7 +827,7 @@ static void live_cutscene_disarm(LiveApp *A) {
 static void live_cutscene_toggle(LiveApp *A) {
     if (A->ovr.cut) { live_cutscene_disarm(A); return; }
     if (A->cutDmsCount <= 0) {
-        printf("[cutscene] no .DMS found (searched input/anim, input, the "
+        LOG_WARN("[cutscene] no .DMS found (searched input/anim, input, the "
                "GLB dir) — nothing to arm\n");
         return;
     }
@@ -963,7 +964,7 @@ static void live_cutscene_add(LiveApp *A, const char *dir, const char *name) {
     if (n >= sizeof(A->cutDmsNames[0])) {
         /* B4-F15: a name too long for the list is still resolvable by
          * name — say so instead of dropping it silently */
-        printf("[cutscene] %s: name longer than %d chars — not listed "
+        LOG_WARN("[cutscene] %s: name longer than %d chars — not listed "
                "(still boots via --cutscene/--cutscene-mode)\n", name,
                (int)sizeof(A->cutDmsNames[0]) - 1);
         return;
@@ -1034,7 +1035,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
      * the engine reads buttonFlags.held every tick (vcPreSetDataInVC_WORK) */
     if (k == K_VIEW) {
         A->r2.held = down;
-        printf("[r2view] view button %s (extraViewMode %s, ctrl %s)\n",
+        LOG_DBG("[r2view] view button %s (extraViewMode %s, ctrl %s)\n",
                down ? "HELD" : "released",
                A->r2.featureOn ? "Self_View" : "Normal",
                A->r2.viewCtrl ? "Reverse" : "Normal");
@@ -1410,7 +1411,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
             sh_env_set_pair(&A->env, A->env.nightM0, A->env.nightM1);
         else
             sh_env_set_pair(&A->env, SH_PRESET_DAY_IDX, SH_PRESET_DAY_IDX);
-        printf("[env] %s (Gfx_MapEnvSet pair {%d,%d})\n",
+        LOG_DBG("[env] %s (Gfx_MapEnvSet pair {%d,%d})\n",
                A->env.night == 0 ? "DAY" :
                A->env.night == 1 ? "NIGHT" : "NIGHTMARE",
                A->env.night == 1 ? SH_PRESET_DECOMP_IDX(A->env.nightP0)
@@ -1429,10 +1430,10 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * (bodyprog_effects_8005E0DC.c:650). */
         if (sh_env_flashlight_allowed(&A->env)) {
             sh_flashlight_toggle(&A->env);
-            printf("[env] flashlight %s (Game_FlashlightToggle; fade %d/4096)\n",
+            LOG_DBG("[env] flashlight %s (Game_FlashlightToggle; fade %d/4096)\n",
                    A->env.isFlashlightOn ? "ON" : "OFF", A->env.flashlightIntensity);
         } else {
-            printf("[env] flashlight REFUSED — identical env pair: the engine "
+            LOG_WARN("[env] flashlight REFUSED — identical env pair: the engine "
                    "marks the flashlight unavailable (item_screens_2.c:1267; "
                    "auto-off rule bodyprog_effects_8005E0DC.c:650)\n");
         }
@@ -1446,7 +1447,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         break;
     case K_X:     /* W95: the ambient bed audio mute toggle */
         sh1_audio_mute(!sh1_audio_muted());
-        printf("[audio] %s\n", sh1_audio_muted() ? "MUTED" : "UNMUTED");
+        LOG_DBG("[audio] %s\n", sh1_audio_muted() ? "MUTED" : "UNMUTED");
         break;
     case K_P:     /* PSX wobble: GTE fixed-point transform (+affine+15-bit) */
         A->R.opts.ps1 ^= 1; A->R.opts.linear ^= 1;
@@ -1457,7 +1458,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         break;
     case K_D:     /* v15: ordered dither (hardware default ON; D toggles) */
         A->R.dither ^= 1;
-        printf("[render] ordered dither %s (DuckStation DITHER_MATRIX, 24->15-bit conversion)\n",
+        LOG_DBG("[render] ordered dither %s (DuckStation DITHER_MATRIX, 24->15-bit conversion)\n",
                A->R.dither ? "ON" : "OFF");
         break;
     case K_W:
@@ -1511,13 +1512,13 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
                 "SNOW (wind 3)", "RAIN (wind 0)", "RAIN (wind 1)",
                 "RAIN (wind 2)", "RAIN (wind 3)"
             };
-            printf("[weather] map6_s00 event recipe: EnvironmentSet(2,127) + "
+            LOG_DBG("[weather] map6_s00 event recipe: EnvironmentSet(2,127) + "
                    "case-0 re-init + SnowInit, then sharedFunc_800D0B18(%d) "
                    "-> %s (sine cross-fade, 512 ticks; 800DD592 type switch "
                    "live)\n",
                    A->snow.nextWeather, WNAMES[A->snow.nextWeather]);
         } else {
-            printf("[weather] REFUSED — transition lock (g_SysWork.field_234A "
+            LOG_WARN("[weather] REFUSED — transition lock (g_SysWork.field_234A "
                    "false): a 512-tick cross-fade is still in flight "
                    "(particle.c:3870)\n");
         }
@@ -1530,7 +1531,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * lightning-bolt actor, func_80063A50 — not part of the room rip.)
          */
         A->env.flashEffect = 1;
-        printf("[env] flashEffect armed (func_8003EDA8) — one-frame lightning\n");
+        LOG_DBG("[env] flashEffect armed (func_8003EDA8) — one-frame lightning\n");
         break;
     /* ================= v9: WORLD-MODE SELECTION ===================== */
     case K_TAB:
@@ -1538,7 +1539,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * authentic pairs + the CUTSCENES rows); the menu draws AFTER
          * render_frame, so the engine render underneath is untouched  */
         A->menuOpen ^= 1;
-        printf("[modes] browser %s — %d preset rows + %d authentic pairs"
+        LOG_DBG("[modes] browser %s — %d preset rows + %d authentic pairs"
                "%s\n",
                A->menuOpen ? "OPEN" : "closed", 21, SH_PAIR_COUNT,
                A->cutDmsCount > 0 ? " + the CUTSCENES rows" : "");
@@ -1570,7 +1571,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
     case K_H:
         /* HUD overlay toggle (on-screen env status readout)               */
         A->hudOn ^= 1;
-        printf("[modes] HUD %s\n", A->hudOn ? "ON" : "OFF");
+        LOG_DBG("[modes] HUD %s\n", A->hudOn ? "ON" : "OFF");
         break;
     case K_UP:
         if (A->menuOpen)
@@ -1584,7 +1585,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
             double s = (double)g_cutPlayer.rateScaleQ12 / 4096.0;
             s = s < 0.75 ? 1.0 : (s < 1.5 ? 2.0 : s);
             g_cutPlayer.rateScaleQ12 = (int32_t)(s * (double)(1 << DMS_Q12_SHIFT));
-            printf("[cutscene] rate x%g (the active schedule's scale)\n", s);
+            LOG_DBG("[cutscene] rate x%g (the active schedule's scale)\n", s);
         }
         break;
     case K_DOWN:
@@ -1595,7 +1596,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
             double s = (double)g_cutPlayer.rateScaleQ12 / 4096.0;
             s = s > 1.5 ? 1.0 : (s > 0.75 ? 0.5 : s);
             g_cutPlayer.rateScaleQ12 = (int32_t)(s * (double)(1 << DMS_Q12_SHIFT));
-            printf("[cutscene] rate x%g (the active schedule's scale)\n", s);
+            LOG_DBG("[cutscene] rate x%g (the active schedule's scale)\n", s);
         }
         break;
     case K_ENTER:
@@ -1631,7 +1632,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
              * closed + a cutscene armed — the menu's Enter keeps its own
              * row-apply law above. */
             sh1_dms_skip_click();
-            printf("[cutscene] the skip bind clicked (the START button — "
+            LOG_DBG("[cutscene] the skip bind clicked (the START button — "
                    "Pad_ButtonClickedBind(skip), joy.h:162-166 + settings_"
                    "reset.c:46)\n");
         }
@@ -1651,8 +1652,8 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         ensure_dir_simple("shots");
         snprintf(fn, sizeof(fn), "shots/live_%08.2f.png", A->play.t);
         if (write_frame_png(fn, &A->fb))   /* W78: the 4:3 presentation when --aspect43 */
-            printf("wrote %s\n", fn);
-        else fprintf(stderr, "failed to write %s\n", fn);
+            LOG_INFO("wrote %s\n", fn);
+        else LOG_ERR("failed to write %s\n", fn);
         break;
     }
     case K_Z:
@@ -1671,7 +1672,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
              * vcRetCurCamMvType check fails -> back to the road camera) */
             A->r2.held = 0;
         }
-        printf("[r2view] Extra View Mode: %s (Y toggles; %c = view button, "
+        LOG_DBG("[r2view] Extra View Mode: %s (Y toggles; %c = view button, "
                "arrows pan)\n",
                A->r2.featureOn ? "Self_View" : "Normal", A->r2.viewKey);
         break;
@@ -1741,9 +1742,9 @@ static int live_save_final(LiveApp *A) {
     live_render(A);
     ensure_parent_dir(A->saveFinal);
     int ok = write_frame_png(A->saveFinal, &A->fb);   /* W78: the 4:3 presentation */
-    if (ok) printf("wrote %s (final frame, t=%.3f%s)\n", A->saveFinal, A->play.t,
+    if (ok) LOG_INFO("wrote %s (final frame, t=%.3f%s)\n", A->saveFinal, A->play.t,
                    g_presentW > 0 ? ", presented 4:3" : "");
-    else fprintf(stderr, "failed to write %s\n", A->saveFinal);
+    else LOG_ERR("failed to write %s\n", A->saveFinal);
     return ok;
 }
 
@@ -1950,12 +1951,12 @@ static int run_window_win32(LiveApp *A, int winW, int winH) {
                               r.right - r.left, r.bottom - r.top,
                               NULL, NULL, wc.hInstance, NULL);
     if (!hwnd) {
-        fprintf(stderr, "realtime: CreateWindow failed (err %lu)\n", GetLastError());
+        LOG_ERR("realtime: CreateWindow failed (err %lu)\n", GetLastError());
         if (tep) tep(1u);
         g_win32_app = NULL;
         return 0;
     }
-    printf("realtime: Win32 window %dx%d (render %dx%d, engine fog+snow, camtrack camera)\n",
+    LOG_INFO("realtime: Win32 window %dx%d (render %dx%d, engine fog+snow, camtrack camera)\n",
            winW, winH, A->fb.w, A->fb.h);
     /* W104-A: THE WINDOWS AUDIO ROOT CAUSE — this backend never opened
      * any audio device (sh1_audio_device_open lived only in the SDL
@@ -1967,10 +1968,10 @@ static int run_window_win32(LiveApp *A, int winW, int winH) {
     if (sh1_audio_device_open(44100)) {
         char ast[128];
         sh1_audio_status(ast, (int)sizeof(ast));
-        printf("realtime: ambient bed audio ON (X mutes) — %s\n", ast);
+        LOG_INFO("realtime: ambient bed audio ON (X mutes) — %s\n", ast);
     }
     else
-        fprintf(stderr, "realtime: audio unavailable (no SDL2, no waveOut "
+        LOG_WARN("realtime: audio unavailable (no SDL2, no waveOut "
                 "device) — silent\n");
 
     MSG msg;
@@ -2127,17 +2128,17 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
     void *tex = createtex(rend, 0x16362004u /*ARGB8888*/, A->fb.w, A->fb.h,
                           0x1u /*STREAMING*/);
     if (!tex) return 0;
-    printf("realtime: SDL2 window %dx%d (render %dx%d, engine fog+snow, camtrack camera)\n",
+    LOG_INFO("realtime: SDL2 window %dx%d (render %dx%d, engine fog+snow, camtrack camera)\n",
            winW, winH, A->fb.w, A->fb.h);
     /* W95: the dynamic SDL2 audio device (the same dlopen contract as
      * the window itself: absent SDL2 audio = a silent no-op). */
     if (sh1_audio_device_open(44100)) {
         char ast[128];
         sh1_audio_status(ast, (int)sizeof(ast));
-        printf("realtime: ambient bed audio ON (X mutes) — %s\n", ast);
+        LOG_INFO("realtime: ambient bed audio ON (X mutes) — %s\n", ast);
     }
     else
-        fprintf(stderr, "realtime: audio unavailable (no SDL2 audio "
+        LOG_WARN("realtime: audio unavailable (no SDL2 audio "
                 "device) — silent\n");
 
     double prev = now_sec(), statT = 0;
@@ -2404,7 +2405,7 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
                     char fn[64];
                     snprintf(fn, sizeof(fn), "shots/hudsnap_%d.png", hudSnapN);
                     if (write_frame_png(fn, &A->fb))   /* W78 */
-                        printf("wrote %s (HUD frame %d)\n", fn, hudSnapN);
+                        LOG_INFO("wrote %s (HUD frame %d)\n", fn, hudSnapN);
                     hudSnapN = -1;     /* one shot per run */
                 }
                 hudSnapCnt++;
@@ -2593,7 +2594,7 @@ static int run_window_x11(LiveApp *A) {
     im->blue_mask = 0xFFUL;
     pMap(d, win);
     pFlush(d);
-    printf("realtime: X11 window %dx%d (engine fog+snow, camtrack camera%s)\n",
+    LOG_INFO("realtime: X11 window %dx%d (engine fog+snow, camtrack camera%s)\n",
            pw, ph, pres ? ", the 4:3 presentation of the 320x224 raster" : "");
     /* v50 (C-F3): the X11 fallback NEVER opened an audio device — the
      * W105 sh1_audio_tick() below was dead code (no SDL2 VIDEO on this
@@ -2605,10 +2606,10 @@ static int run_window_x11(LiveApp *A) {
     if (sh1_audio_device_open(44100)) {
         char ast[128];
         sh1_audio_status(ast, (int)sizeof(ast));
-        printf("realtime: ambient bed audio ON (X mutes) — %s\n", ast);
+        LOG_INFO("realtime: ambient bed audio ON (X mutes) — %s\n", ast);
     }
     else
-        fprintf(stderr, "realtime: audio unavailable (no SDL2, no waveOut "
+        LOG_WARN("realtime: audio unavailable (no SDL2, no waveOut "
                 "device) — silent\n");
 
     unsigned char ev[256];
@@ -2696,7 +2697,7 @@ static int run_realtime(LiveApp *A, int winW, int winH) {
 #else
     if (run_window_sdl(A, winW, winH)) return 1;
     if (run_window_x11(A)) return 1;
-    fprintf(stderr,
+    LOG_ERR(
             "realtime: no window system available (no SDL2, no X11) —\n"
             "          rendering one deterministic shot instead\n");
     return 0;
@@ -2731,7 +2732,7 @@ static int run_benchmark(LiveApp *A, int frames) {
         double need = A->duration * rate + 2.0;
         double cap = CLI_T_MAX_S * rate + 2.0;
         if (need > cap) {
-            fprintf(stderr, "benchmark: duration %.6g s exceeds the %.0f s "
+            LOG_ERR("benchmark: duration %.6g s exceeds the %.0f s "
                     "scene-time bound — clamping the run\n",
                     A->duration, CLI_T_MAX_S);
             need = cap;
@@ -2776,7 +2777,7 @@ static int run_benchmark(LiveApp *A, int frames) {
         sh1_perf_frame((now_sec() - perfF0) * 1000.0);
     }
     double el = now_sec() - t0;
-    printf("benchmark: %d frames @ %.0f steps/s in %.3fs = %.2f ms/frame "
+    LOG_INFO("benchmark: %d frames @ %.0f steps/s in %.3fs = %.2f ms/frame "
            "(%.1f fps sim throughput, NOT the 30 fps presentation) at %dx%d, final t=%.3f\n",
            i, rate, el, el * 1000.0 / (i > 0 ? i : 1),
            (double)i / (el > 0 ? el : 1e-9), A->fb.w, A->fb.h, A->play.t);
@@ -3132,7 +3133,7 @@ int main(int argc, char **argv) {
                             * sscanf("%dx%d") silently accepted "640x360abc" */
             if (sscanf(argv[++i], "%dx%d%n", &w, &h, &nc) != 2 || argv[i][nc] != '\0' ||
                 w < 16 || h < 16 || w > 4096 || h > 4096) {
-                fprintf(stderr, "bad --res\n"); return 1;
+                LOG_ERR("bad --res\n"); return 1;
             }
             resExplicit = 1;
         }
@@ -3161,11 +3162,11 @@ int main(int argc, char **argv) {
              * mutual exclusion ("out of this wave's scope") is gone. */
             if (i + 1 < argc && isdigit((unsigned char)argv[i + 1][0])) {
                 if (!cli_int(argv[++i], &presentW)) {            /* V41 (E-8) */
-                    fprintf(stderr, "bad --aspect43 width (not a number: '%s')\n", argv[i]);
+                    LOG_ERR("bad --aspect43 width (not a number: '%s')\n", argv[i]);
                     return 1;
                 }
                 if (presentW < 64 || presentW > 4096 || (presentW % 4) != 0) {
-                    fprintf(stderr, "bad --aspect43 width %d (64..4096, a multiple of 4 "
+                    LOG_ERR("bad --aspect43 width %d (64..4096, a multiple of 4 "
                             "so the height width*3/4 is whole)\n", presentW);
                     return 1;
                 }
@@ -3223,13 +3224,13 @@ int main(int argc, char **argv) {
                 int l0 = sh_preset_local_from_decomp(p0);
                 int l1 = sh_preset_local_from_decomp(p1);
                 if (l0 < 0 || l1 < 0) {
-                    fprintf(stderr, "--nightpair: presets %d,%d out of range "
+                    LOG_ERR("--nightpair: presets %d,%d out of range "
                             "(available: ALL 0..20 since v8)\n", p0, p1);
                     return 1;
                 }
                 nightPair0 = l0; nightPair1 = l1;
             } else {
-                fprintf(stderr, "bad --nightpair (use e.g. 7,4 or 6,3)\n");
+                LOG_ERR("bad --nightpair (use e.g. 7,4 or 6,3)\n");
                 return 1;
             }
         }
@@ -3242,12 +3243,12 @@ int main(int argc, char **argv) {
             if (sscanf(argv[++i], "%d,%d%n", &p0, &p1, &nc) == 2 && argv[i][nc] == '\0') {
                 if (sh_preset_local_from_decomp(p0) < 0 ||
                     sh_preset_local_from_decomp(p1) < 0) {
-                    fprintf(stderr, "--envpair: presets %d,%d out of range 0..20\n", p0, p1);
+                    LOG_ERR("--envpair: presets %d,%d out of range 0..20\n", p0, p1);
                     return 1;
                 }
                 envPair0 = p0; envPair1 = p1;
             } else {
-                fprintf(stderr, "bad --envpair (use e.g. 2,2 or 6,5)\n");
+                LOG_ERR("bad --envpair (use e.g. 2,2 or 6,5)\n");
                 return 1;
             }
         }
@@ -3258,11 +3259,11 @@ int main(int argc, char **argv) {
              *   3 = nowheres-> {9,9}
              * Our room is exterior (THR): hasActiveChunk = false.          */
             if (!cli_int(argv[++i], &worldStage)) {     /* V41 (E-8) */
-                fprintf(stderr, "bad --worldstage (not a number: '%s')\n", argv[i]);
+                LOG_ERR("bad --worldstage (not a number: '%s')\n", argv[i]);
                 return 1;
             }
             if (worldStage < 1 || worldStage > 3) {
-                fprintf(stderr, "bad --worldstage (1 day, 2 night, 3 {9,9})\n");
+                LOG_ERR("bad --worldstage (1 day, 2 night, 3 {9,9})\n");
                 return 1;
             }
         }
@@ -3288,7 +3289,7 @@ int main(int argc, char **argv) {
             int ml = 0;    /* V46-F12 (V41 E-8 completion / V46-R1a A-6):
                             * atoi accepted "1abc" */
             if (!cli_int(argv[++i], &ml)) {
-                fprintf(stderr, "bad --maplink (0 or 1: '%s')\n", argv[i]);
+                LOG_ERR("bad --maplink (0 or 1: '%s')\n", argv[i]);
                 return 1;
             }
             g_mapLinkLoad = ml != 0;
@@ -3302,7 +3303,7 @@ int main(int argc, char **argv) {
              * always draws). The merge itself is unchanged either way. */
             int cs = 0;    /* V46-F12 class: cli_int rejects "1abc" */
             if (!cli_int(argv[++i], &cs)) {
-                fprintf(stderr, "bad --chunk-stream (0 or 1: '%s')\n", argv[i]);
+                LOG_ERR("bad --chunk-stream (0 or 1: '%s')\n", argv[i]);
                 return 1;
             }
             g_chunkStream = cs != 0;
@@ -3329,7 +3330,7 @@ int main(int argc, char **argv) {
              * (3 -> 24, 4 -> 33 in 8-bit). */
             int b = atoi(argv[++i]);
             if (b < 0 || b > 7) {
-                fprintf(stderr, "--brightness: N must be 0..7 "
+                LOG_ERR("--brightness: N must be 0..7 "
                                 "(the Options slider range)\n");
                 return 1;
             }
@@ -3351,7 +3352,7 @@ int main(int argc, char **argv) {
                  * own rule) is kept. */
                 double aheadD;
                 if (!cli_dbl(v + 6, &aheadD)) {
-                    fprintf(stderr, "--userlight ahead:D: D must be a finite number: '%s'\n", v + 6);
+                    LOG_ERR("--userlight ahead:D: D must be a finite number: '%s'\n", v + 6);
                     return 1;
                 }
                 g_userLightMode = 2;
@@ -3365,12 +3366,12 @@ int main(int argc, char **argv) {
                         fx2 == (float)HUGE_VAL || fx2 == -(float)HUGE_VAL ||
                         fy2 == (float)HUGE_VAL || fy2 == -(float)HUGE_VAL ||
                         fz2 == (float)HUGE_VAL || fz2 == -(float)HUGE_VAL)
-                        { fprintf(stderr, "--userlight x,y,z: values must be finite\n"); return 1; }
+                        { LOG_ERR("--userlight x,y,z: values must be finite\n"); return 1; }
                     g_userLightMode = 1;
                     g_userLightWorld[0] = fx2; g_userLightWorld[1] = fy2;
                     g_userLightWorld[2] = fz2;
                 } else {
-                    fprintf(stderr, "--userlight expects off | x,y,z | ahead:D\n");
+                    LOG_ERR("--userlight expects off | x,y,z | ahead:D\n");
                     return 1;
                 }
             }
@@ -3389,13 +3390,13 @@ int main(int argc, char **argv) {
                     p2 == (float)HUGE_VAL || p2 == -(float)HUGE_VAL ||
                     y2 == (float)HUGE_VAL || y2 == -(float)HUGE_VAL ||
                     r2 == (float)HUGE_VAL || r2 == -(float)HUGE_VAL)
-                    { fprintf(stderr, "--userlightrot: values must be finite\n"); return 1; }
+                    { LOG_ERR("--userlightrot: values must be finite\n"); return 1; }
                 g_userLightCLI = 1;
                 g_userLightHasRot = 1;
                 g_userLightRot[0] = p2; g_userLightRot[1] = y2;
                 g_userLightRot[2] = (got == 3) ? r2 : 0.0f;
             } else {
-                fprintf(stderr, "--userlightrot expects pitch,yaw[,roll] degrees\n");
+                LOG_ERR("--userlightrot expects pitch,yaw[,roll] degrees\n");
                 return 1;
             }
         }
@@ -3406,11 +3407,11 @@ int main(int argc, char **argv) {
              * The engine reads the CURRENT ROAD's lens_flare (road data,
              * not part of the room rip) — an explicit parameter here.     */
             if (!cli_int(argv[++i], &lensFlareType)) {  /* V41 (E-8) */
-                fprintf(stderr, "bad --lensflare (not a number: '%s')\n", argv[i]);
+                LOG_ERR("bad --lensflare (not a number: '%s')\n", argv[i]);
                 return 1;
             }
             if (lensFlareType < 0 || lensFlareType > 5) {
-                fprintf(stderr, "bad --lensflare (0..5)\n");
+                LOG_ERR("bad --lensflare (0..5)\n");
                 return 1;
             }
         }
@@ -3424,12 +3425,12 @@ int main(int argc, char **argv) {
              * map-load recipe (instant weather, no transition):
              * 0 none | 1 snow | 2 snow(+wind flag) | 5 rain | 6 rain(+wind) */
             if (!cli_int(argv[++i], &bootWeather)) {    /* V41 (E-8) */
-                fprintf(stderr, "bad --weather (not a number: '%s')\n", argv[i]);
+                LOG_ERR("bad --weather (not a number: '%s')\n", argv[i]);
                 return 1;
             }
             if (bootWeather != 0 && bootWeather != 1 && bootWeather != 2 &&
                 bootWeather != 5 && bootWeather != 6) {
-                fprintf(stderr, "bad --weather (0 none, 1 snow, 2 snow+, 5 rain, 6 rain+)\n");
+                LOG_ERR("bad --weather (0 none, 1 snow, 2 snow+, 5 rain, 6 rain+)\n");
                 return 1;
             }
         }
@@ -3446,11 +3447,11 @@ int main(int argc, char **argv) {
              * counts, the 800DD592 spawn-type switch and (for wind >= 2)
              * the live wind ramp. */
             if (!cli_int(argv[++i], &bootWeatherTarget)) {  /* V41 (E-8) */
-                fprintf(stderr, "bad --weather-target (not a number: '%s')\n", argv[i]);
+                LOG_ERR("bad --weather-target (not a number: '%s')\n", argv[i]);
                 return 1;
             }
             if (bootWeatherTarget < 0 || bootWeatherTarget > 8) {
-                fprintf(stderr, "bad --weather-target (0..8: 0 none, 1-4 snow wind0-3, 5-8 rain wind0-3)\n");
+                LOG_ERR("bad --weather-target (0..8: 0 none, 1-4 snow wind0-3, 5-8 rain wind0-3)\n");
                 return 1;
             }
         }
@@ -3467,11 +3468,11 @@ int main(int argc, char **argv) {
              * {16,16} {13,13} {18,18} ...).                                 */
             int p;
             if (!cli_int(argv[++i], &p)) {              /* V41 (E-8) */
-                fprintf(stderr, "bad --preset (not a number: '%s')\n", argv[i]);
+                LOG_ERR("bad --preset (not a number: '%s')\n", argv[i]);
                 return 1;
             }
             if (sh_preset_local_from_decomp(p) < 0) {
-                fprintf(stderr, "bad --preset (0..20)\n");
+                LOG_ERR("bad --preset (0..20)\n");
                 return 1;
             }
             envPair0 = p; envPair1 = p;
@@ -3486,14 +3487,14 @@ int main(int argc, char **argv) {
             const char *m = argv[++i];
             if (!strcmp(m, "normal") || !strcmp(m, "n")) r2Ctrl = 0;
             else if (!strcmp(m, "reverse") || !strcmp(m, "r")) r2Ctrl = 1;
-            else { fprintf(stderr, "bad --r2ctrl (normal|reverse)\n"); return 1; }
+            else { LOG_ERR("bad --r2ctrl (normal|reverse)\n"); return 1; }
         }
         else if (!strcmp(a, "--r2-key") && i + 1 < argc) {
             /* the view-button key (the engine's configurable controller
              * mapping, settings_reset.c; PoC default 'V')                 */
             const char *k = argv[++i];
             if (strlen(k) != 1 || !isalpha((unsigned char)k[0])) {
-                fprintf(stderr, "bad --r2-key (single letter A-Z)\n"); return 1;
+                LOG_ERR("bad --r2-key (single letter A-Z)\n"); return 1;
             }
             r2Key = toupper((unsigned char)k[0]);
         }
@@ -3511,19 +3512,19 @@ int main(int argc, char **argv) {
              * a bare path/name booted the R2 still at t=0 under the default
              * r2shot_00000.00.png name, exit 0, the argument ignored. */
             if (!c1 && !c2 && !c3) {
-                fprintf(stderr, "bad --r2shot '%s' (use t=SEC,pan=Y,P and/or file=NAME.png)\n", s);
+                LOG_ERR("bad --r2shot '%s' (use t=SEC,pan=Y,P and/or file=NAME.png)\n", s);
                 return 1;
             }
             if (c1 && !cli_time_kv(c1 + 2, &tt)) {   /* V41 (E-8/E-12) */
-                fprintf(stderr, "bad --r2shot t= (not a finite number)\n");
+                LOG_ERR("bad --r2shot t= (not a finite number)\n");
                 return 1;
             }
             if (tt < 0) {                             /* V41 (E-12) */
-                fprintf(stderr, "bad --r2shot t= (must be >= 0 seconds)\n");
+                LOG_ERR("bad --r2shot t= (must be >= 0 seconds)\n");
                 return 1;
             }
             if (tt > CLI_T_MAX_S) {
-                fprintf(stderr, "--r2shot t=%.6g s exceeds the %.0f s scene-time "
+                LOG_ERR("--r2shot t=%.6g s exceeds the %.0f s scene-time "
                         "bound — capping\n", tt, CLI_T_MAX_S);
                 tt = CLI_T_MAX_S;
             }
@@ -3537,13 +3538,13 @@ int main(int argc, char **argv) {
                 char *e1 = NULL, *e2 = NULL;
                 py = strtod(c3 + 4, &e1);
                 if (e1 == c3 + 4 || (*e1 != '\0' && *e1 != ',')) {
-                    fprintf(stderr, "bad --r2shot pan= (values must be finite)\n");
+                    LOG_ERR("bad --r2shot pan= (values must be finite)\n");
                     return 1;
                 }
                 if (*e1 == ',') {
                     pp = strtod(e1 + 1, &e2);
                     if (e2 == e1 + 1 || (*e2 != '\0' && *e2 != ',')) {
-                        fprintf(stderr, "bad --r2shot pan= (values must be finite)\n");
+                        LOG_ERR("bad --r2shot pan= (values must be finite)\n");
                         return 1;
                     }
                 }
@@ -3552,7 +3553,7 @@ int main(int argc, char **argv) {
              * (its !isfinite(v) guard); the pan= pair feeds
              * llround(deg/360*4096) — non-finite pan is UB there. */
             if (c3 && (!isfinite(py) || !isfinite(pp))) {
-                fprintf(stderr, "bad --r2shot pan= (values must be finite)\n");
+                LOG_ERR("bad --r2shot pan= (values must be finite)\n");
                 return 1;
             }
             if (c2) snprintf(fn, sizeof(fn), "%s", c2 + 5);
@@ -3568,7 +3569,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--audio-seconds") && i + 1 < argc) {
             if (!cli_dbl(argv[++i], &audioDumpSec) || audioDumpSec <= 0 ||
                 audioDumpSec > 600) {
-                fprintf(stderr, "bad --audio-seconds\n"); return 2;
+                LOG_ERR("bad --audio-seconds\n"); return 2;
             }
         }
         else if (!strcmp(a, "--audio-status")) audioStatus = 1;
@@ -3607,7 +3608,7 @@ int main(int argc, char **argv) {
              * silently (legal C negation) — reject the leading '-' like
              * every other flag. */
             if (*v == '-' || end == v || *end != '\0') {
-                fprintf(stderr, "bad --acid-seed (not a number: '%s')\n", v);
+                LOG_ERR("bad --acid-seed (not a number: '%s')\n", v);
                 return 1;
             }
             acidSeed = (unsigned)n;
@@ -3617,7 +3618,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             double d = strtod(v, &end);
             if (end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
-                fprintf(stderr, "bad --acid-throw (must be a finite >= 0 number of seconds: '%s')\n", v);
+                LOG_ERR("bad --acid-throw (must be a finite >= 0 number of seconds: '%s')\n", v);
                 return 1;
             }
             acidThrowT = d;
@@ -3627,7 +3628,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             double d = strtod(v, &end);
             if (end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
-                fprintf(stderr, "bad --acid-every (must be a finite >= 0 number of seconds: '%s')\n", v);
+                LOG_ERR("bad --acid-every (must be a finite >= 0 number of seconds: '%s')\n", v);
                 return 1;
             }
             acidEveryT = d;
@@ -3635,7 +3636,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--acid-at") && i + 1 < argc) {
             i++;                               /* the triple's first argument */
             if (!cli_xyz(argc, argv, &i, acidAt)) {
-                fprintf(stderr, "bad --acid-at (expect X,Y,Z glTF metres)\n");
+                LOG_ERR("bad --acid-at (expect X,Y,Z glTF metres)\n");
                 return 1;
             }
             acidAtSet = 1;
@@ -3643,7 +3644,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--acid-to") && i + 1 < argc) {
             i++;                               /* the triple's first argument */
             if (!cli_xyz(argc, argv, &i, acidTo)) {
-                fprintf(stderr, "bad --acid-to (expect X,Y,Z glTF metres)\n");
+                LOG_ERR("bad --acid-to (expect X,Y,Z glTF metres)\n");
                 return 1;
             }
             acidToSet = 1;
@@ -3656,7 +3657,7 @@ int main(int argc, char **argv) {
              * silently (legal C negation) — reject the leading '-' like
              * every other flag. */
             if (*v == '-' || end == v || *end != '\0') {
-                fprintf(stderr, "bad --smoke-seed (not a number: '%s')\n", v);
+                LOG_ERR("bad --smoke-seed (not a number: '%s')\n", v);
                 return 1;
             }
             smokeSeed = (unsigned)n;
@@ -3664,7 +3665,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--smoke-at") && i + 1 < argc) {
             i++;                               /* the triple's first argument */
             if (!cli_xyz(argc, argv, &i, smokeAt)) {
-                fprintf(stderr, "bad --smoke-at (expect X,Y,Z glTF metres)\n");
+                LOG_ERR("bad --smoke-at (expect X,Y,Z glTF metres)\n");
                 return 1;
             }
             smokeAtSet = 1;
@@ -3680,7 +3681,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             unsigned long n = strtoul(v, &end, 0);
             if (*v == '-' || end == v || *end != '\0') {
-                fprintf(stderr, "bad --drool-seed (not a number: '%s')\n", v);
+                LOG_ERR("bad --drool-seed (not a number: '%s')\n", v);
                 return 1;
             }
             droolSeed = (unsigned)n;
@@ -3688,7 +3689,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--drool-at") && i + 1 < argc) {
             i++;                               /* the triple's first argument */
             if (!cli_xyz(argc, argv, &i, droolAt)) {
-                fprintf(stderr, "bad --drool-at (expect X,Y,Z glTF metres)\n");
+                LOG_ERR("bad --drool-at (expect X,Y,Z glTF metres)\n");
                 return 1;
             }
             droolAtSet = 1;
@@ -3698,7 +3699,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             double d = strtod(v, &end);
             if (*v == '-' || end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
-                fprintf(stderr, "bad --drool-strand (must be a finite >= 0 number of seconds: '%s')\n", v);
+                LOG_ERR("bad --drool-strand (must be a finite >= 0 number of seconds: '%s')\n", v);
                 return 1;
             }
             droolStrandT = d;
@@ -3708,7 +3709,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             double d = strtod(v, &end);
             if (*v == '-' || end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
-                fprintf(stderr, "bad --drool-strand-close (must be a finite >= 0 number of seconds: '%s')\n", v);
+                LOG_ERR("bad --drool-strand-close (must be a finite >= 0 number of seconds: '%s')\n", v);
                 return 1;
             }
             droolStrandCloseT = d;
@@ -3718,7 +3719,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             long n = strtol(v, &end, 0);
             if (end == v || *end != '\0' || n < 0 || n > 3) {
-                fprintf(stderr, "bad --drool-strand-width (expect 0..3: '%s')\n", v);
+                LOG_ERR("bad --drool-strand-width (expect 0..3: '%s')\n", v);
                 return 1;
             }
             droolStrandWidth = (int)n;
@@ -3728,7 +3729,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             long n = strtol(v, &end, 0);
             if (end == v || *end != '\0') {
-                fprintf(stderr, "bad --drool-speed (not a Q12 number: '%s')\n", v);
+                LOG_ERR("bad --drool-speed (not a Q12 number: '%s')\n", v);
                 return 1;
             }
             droolSpeedL = n;
@@ -3738,7 +3739,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             long n = strtol(v, &end, 0);
             if (end == v || *end != '\0') {
-                fprintf(stderr, "bad --drool-heading (not a Q12 angle: '%s')\n", v);
+                LOG_ERR("bad --drool-heading (not a Q12 angle: '%s')\n", v);
                 return 1;
             }
             droolHeadingL = n;
@@ -3754,7 +3755,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             unsigned long n = strtoul(v, &end, 0);
             if (*v == '-' || end == v || *end != '\0') {
-                fprintf(stderr, "bad --ufo-seed (not a number: '%s')\n", v);
+                LOG_ERR("bad --ufo-seed (not a number: '%s')\n", v);
                 return 1;
             }
             ufoSeed = (unsigned)n;
@@ -3762,7 +3763,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--ufo-at") && i + 1 < argc) {
             i++;                               /* the triple's first argument */
             if (!cli_xyz(argc, argv, &i, ufoAt)) {
-                fprintf(stderr, "bad --ufo-at (expect X,Y,Z glTF metres)\n");
+                LOG_ERR("bad --ufo-at (expect X,Y,Z glTF metres)\n");
                 return 1;
             }
             ufoAtSet = 1;
@@ -3776,7 +3777,7 @@ int main(int argc, char **argv) {
              * silently (legal C negation) — reject the leading '-' like
              * every other flag. */
             if (*v == '-' || end == v || *end != '\0') {
-                fprintf(stderr, "bad --glass-seed (not a number: '%s')\n", v);
+                LOG_ERR("bad --glass-seed (not a number: '%s')\n", v);
                 return 1;
             }
             glassSeed = (unsigned)n;
@@ -3786,7 +3787,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             double d = strtod(v, &end);
             if (end == v || *end != '\0' || !isfinite(d) || d < 0.0) {
-                fprintf(stderr, "bad --glass-break (must be a finite >= 0 number of seconds: '%s')\n", v);
+                LOG_ERR("bad --glass-break (must be a finite >= 0 number of seconds: '%s')\n", v);
                 return 1;
             }
             glassBreakT = d;
@@ -3809,7 +3810,7 @@ int main(int argc, char **argv) {
              * rule as cli_xyz — "1,2,3xyz" was silently accepted as
              * {1,2,3}. */
             if (nv == 3 && *q != '\0') {
-                fprintf(stderr, "bad --glass-at (expect X,Y,Z glTF metres)\n");
+                LOG_ERR("bad --glass-at (expect X,Y,Z glTF metres)\n");
                 return 1;
             }
             if (nv < 3) {
@@ -3818,14 +3819,14 @@ int main(int argc, char **argv) {
                     char *end = NULL;
                     double d = strtod(argv[++i], &end);
                     if (end == argv[i] || *end != '\0' || !isfinite(d)) {
-                        fprintf(stderr, "bad --glass-at (expect X,Y,Z glTF metres)\n");
+                        LOG_ERR("bad --glass-at (expect X,Y,Z glTF metres)\n");
                         return 1;
                     }
                     v[nv++] = (float)d;
                 }
             }
             if (nv < 3) {
-                fprintf(stderr, "bad --glass-at (expect X,Y,Z glTF metres)\n");
+                LOG_ERR("bad --glass-at (expect X,Y,Z glTF metres)\n");
                 return 1;
             }
             for (int k = 0; k < 3; k++) glassAt[k] = v[k];
@@ -3839,7 +3840,7 @@ int main(int argc, char **argv) {
              * silently (legal C negation) — reject the leading '-' like
              * every other flag. */
             if (*v == '-' || end == v || *end != '\0') {
-                fprintf(stderr, "bad --fire-seed (not a number: '%s')\n", v);
+                LOG_ERR("bad --fire-seed (not a number: '%s')\n", v);
                 return 1;
             }
             fireSeed = (unsigned)n;
@@ -3855,7 +3856,7 @@ int main(int argc, char **argv) {
              * silently (legal C negation) — reject the leading '-' like
              * every other flag. */
             if (*v == '-' || end == v || *end != '\0') {
-                fprintf(stderr, "bad --snow-seed (not a number: '%s')\n", v);
+                LOG_ERR("bad --snow-seed (not a number: '%s')\n", v);
                 return 1;
             }
             snowSeed = (unsigned)n;
@@ -3866,7 +3867,7 @@ int main(int argc, char **argv) {
                             * the WHOLE argument must be exactly WxH */
             if (sscanf(argv[++i], "%dx%d%n", &winW, &winH, &nc) != 2 || argv[i][nc] != '\0' ||
                 winW < 16 || winH < 16 || winW > 8192 || winH > 8192) {
-                fprintf(stderr, "bad --window-size\n"); return 1;
+                LOG_ERR("bad --window-size\n"); return 1;
             }
             winSizeExplicit = 1;
         }
@@ -3876,7 +3877,7 @@ int main(int argc, char **argv) {
              * `> 0`), and a non-finite one made run_benchmark's frame
              * count cast UB. Reject both loudly.                          */
             if (!cli_dbl(argv[++i], &duration) || duration < 0) {
-                fprintf(stderr, "bad --duration (not a finite number >= 0: '%s')\n", argv[i]);
+                LOG_ERR("bad --duration (not a finite number >= 0: '%s')\n", argv[i]);
                 return 1;
             }
         }
@@ -3885,7 +3886,7 @@ int main(int argc, char **argv) {
         }
         else if (!strcmp(a, "--fps") && i + 1 < argc) {
             if (!cli_dbl(argv[++i], &maxFps)) {         /* V41 (E-8) */
-                fprintf(stderr, "bad --fps (not a finite number: '%s')\n", argv[i]);
+                LOG_ERR("bad --fps (not a finite number: '%s')\n", argv[i]);
                 return 1;
             }
         }
@@ -3896,7 +3897,7 @@ int main(int argc, char **argv) {
              * INT_MAX with UB; cli_int rejects both                       */
             if (i + 1 < argc && isdigit((unsigned char)argv[i + 1][0])) {
                 if (!cli_int(argv[++i], &benchFrames)) {
-                    fprintf(stderr, "bad --benchmark frame count (not a number: '%s')\n", argv[i]);
+                    LOG_ERR("bad --benchmark frame count (not a number: '%s')\n", argv[i]);
                     return 1;
                 }
             }
@@ -3914,14 +3915,14 @@ int main(int argc, char **argv) {
             char *end = cli_long_end(v, &n);
             if (!end || n < INT_MIN || n > INT_MAX ||
                 (*end != '\0' && *end != ',')) {
-                fprintf(stderr, "bad --tim (not a number: '%s')\n", v);
+                LOG_ERR("bad --tim (not a number: '%s')\n", v);
                 return 1;
             }
             if (*end == ',') {
                 long pal;
                 char *end2 = cli_long_end(end + 1, &pal);
                 if (!end2 || *end2 != '\0' || pal < INT_MIN || pal > INT_MAX) {
-                    fprintf(stderr, "bad --tim palette (not a number: '%s')\n", end + 1);
+                    LOG_ERR("bad --tim palette (not a number: '%s')\n", end + 1);
                     return 1;
                 }
                 timPalette = (int)pal;
@@ -3935,16 +3936,16 @@ int main(int argc, char **argv) {
              * --window-size does. cli_dbl (V41 E-8) additionally rejects
              * trailing garbage now. */
             if (!cli_dbl(argv[++i], &tStart)) {
-                fprintf(stderr, "bad --t (not a finite number)\n"); return 1;
+                LOG_ERR("bad --t (not a finite number)\n"); return 1;
             }
             /* V41 audit (E-12): a negative --t silently rendered the t=0
              * pose (the fast-forward loops never run below 0) — reject. */
             if (tStart < 0) {
-                fprintf(stderr, "bad --t (must be >= 0 seconds: '%s')\n", argv[i]);
+                LOG_ERR("bad --t (must be >= 0 seconds: '%s')\n", argv[i]);
                 return 1;
             }
             if (tStart > CLI_T_MAX_S) {
-                fprintf(stderr, "--t %.6g s exceeds the %.0f s scene-time "
+                LOG_ERR("--t %.6g s exceeds the %.0f s scene-time "
                         "bound — capping\n", tStart, CLI_T_MAX_S);
                 tStart = CLI_T_MAX_S;
             }
@@ -3995,13 +3996,13 @@ int main(int argc, char **argv) {
                     s = end;
                 }
                 if (junk) {
-                    fprintf(stderr, "bad --cam (the single-word form needs 6 "
+                    LOG_ERR("bad --cam (the single-word form needs 6 "
                             "or 7 numbers separated by spaces and/or commas: '%s')\n",
                             argv[i + 1]);
                     return 1;
                 }
                 if (n < 6 || n > 7) {
-                    fprintf(stderr, "bad --cam (the single-word form needs "
+                    LOG_ERR("bad --cam (the single-word form needs "
                             "exactly 6 or 7 values px,py,pz,tx,ty,tz[,fov] — "
                             "got %d: '%s')\n", n, argv[i + 1]);
                     return 1;
@@ -4014,7 +4015,7 @@ int main(int argc, char **argv) {
                  * (the isdigit/'.' gate below) — such words die as
                  * "unknown arg"s there; keep form (b) as strict. */
                 if (ovr.fovDeg < 0) {
-                    fprintf(stderr, "bad --cam (fov must be >= 0 degrees: '%s')\n",
+                    LOG_ERR("bad --cam (fov must be >= 0 degrees: '%s')\n",
                             argv[i + 1]);
                     return 1;
                 }
@@ -4035,7 +4036,7 @@ int main(int argc, char **argv) {
                                      * ".png" -> 0.0, silently consumed junk
                                      * (the V41 E-8 rule). */
                     if (!cli_dbl(argv[i + 1], &fovA)) {
-                        fprintf(stderr, "bad --cam fov (not a finite number: '%s')\n", argv[i + 1]);
+                        LOG_ERR("bad --cam fov (not a finite number: '%s')\n", argv[i + 1]);
                         return 1;
                     }
                     ovr.fovDeg = (float)fovA;
@@ -4050,7 +4051,7 @@ int main(int argc, char **argv) {
                 !isfinite(ovr.eye.z) || !isfinite(ovr.target.x) ||
                 !isfinite(ovr.target.y) || !isfinite(ovr.target.z) ||
                 !isfinite(ovr.fovDeg)) {
-                fprintf(stderr, "bad --cam (all values must be finite)\n");
+                LOG_ERR("bad --cam (all values must be finite)\n");
                 return 1;
             }
             /* w62-B F3: FINITE but out-of-domain values (e.g. 1e30) still
@@ -4062,7 +4063,7 @@ int main(int argc, char **argv) {
             if (fabsf(ovr.eye.x) > 1e5f || fabsf(ovr.eye.y) > 1e5f ||
                 fabsf(ovr.eye.z) > 1e5f || fabsf(ovr.target.x) > 1e5f ||
                 fabsf(ovr.target.y) > 1e5f || fabsf(ovr.target.z) > 1e5f) {
-                fprintf(stderr, "bad --cam (out of engine domain |v| <= 1e5)\n");
+                LOG_ERR("bad --cam (out of engine domain |v| <= 1e5)\n");
                 return 1;
             }
             /* V46-F12 (V45 A2-2 / V46-R1a A-1): the fov DOMAIN gate (both
@@ -4074,7 +4075,7 @@ int main(int argc, char **argv) {
              * (int)floorf(geomScreenH + 0.5f) a non-finite->int UB (the
              * v40 E-F1 class its own comment documents). */
             if (ovr.fovDeg < 1e-3f || ovr.fovDeg > 175.0f) {
-                fprintf(stderr, "bad --cam (fov must be in (0, 175] degrees: %g)\n", ovr.fovDeg);
+                LOG_ERR("bad --cam (fov must be in (0, 175] degrees: %g)\n", ovr.fovDeg);
                 return 1;
             }
         }
@@ -4093,22 +4094,22 @@ int main(int argc, char **argv) {
              * t=S,file=F.png"; every package_release.sh self-test uses
              * t=,file=) — reject like the V41 E-8/E-12 argument fixes. */
             if (!c1 && !c2) {
-                fprintf(stderr, "bad --shot '%s' (use t=SEC and/or file=NAME.png)\n", s);
+                LOG_ERR("bad --shot '%s' (use t=SEC and/or file=NAME.png)\n", s);
                 return 1;
             }
             if (c1 && !cli_time_kv(c1 + 2, &tt)) {   /* V41 (E-8/E-12) */
-                fprintf(stderr, "bad --shot t= (not a finite number)\n");
+                LOG_ERR("bad --shot t= (not a finite number)\n");
                 return 1;
             }
             /* V41 audit (E-12): a negative t silently rendered the t=0
              * pose (the fast-forward loop never runs below 0) — reject;
              * a huge finite t (1e9 -> 3e10 ticks, hours of CPU) — cap. */
             if (tt < 0) {
-                fprintf(stderr, "bad --shot t= (must be >= 0 seconds)\n");
+                LOG_ERR("bad --shot t= (must be >= 0 seconds)\n");
                 return 1;
             }
             if (tt > CLI_T_MAX_S) {
-                fprintf(stderr, "--shot t=%.6g s exceeds the %.0f s scene-time "
+                LOG_ERR("--shot t=%.6g s exceeds the %.0f s scene-time "
                         "bound — capping\n", tt, CLI_T_MAX_S);
                 tt = CLI_T_MAX_S;
             }
@@ -4116,7 +4117,7 @@ int main(int argc, char **argv) {
             if (!fn[0]) snprintf(fn, sizeof(fn), "shot_%08.2f.png", tt);
             if (nShots < MAX_SHOTS) { shots[nShots].t = tt; strcpy(shots[nShots].file, fn); nShots++; }
             else {   /* V41 audit (E-9): used to be silently dropped */
-                fprintf(stderr, "too many --shot arguments (max %d)\n", MAX_SHOTS);
+                LOG_ERR("too many --shot arguments (max %d)\n", MAX_SHOTS);
                 return 1;
             }
         }
@@ -4138,7 +4139,7 @@ int main(int argc, char **argv) {
             char *end = NULL;
             long v = strtol(argv[++i], &end, 10);
             if (end == argv[i] || *end || v < 0 || v > 999) {
-                fprintf(stderr, "bad --fixcam (an integer 0..999, or leave "
+                LOG_ERR("bad --fixcam (an integer 0..999, or leave "
                         "it off)\n");
                 return 1;
             }
@@ -4157,7 +4158,7 @@ int main(int argc, char **argv) {
             if (!cli_dbl(argv[++i], &hx) || !cli_dbl(argv[++i], &hy) ||
                 !cli_dbl(argv[++i], &hz) ||
                 fabs(hx) > 1e5 || fabs(hy) > 1e5 || fabs(hz) > 1e5) {
-                fprintf(stderr, "bad --vcam-harry (three finite GLB metres, |v| <= 1e5)\n");
+                LOG_ERR("bad --vcam-harry (three finite GLB metres, |v| <= 1e5)\n");
                 return 1;
             }
             vcamHarry.x = (float)hx; vcamHarry.y = (float)hy; vcamHarry.z = (float)hz;
@@ -4169,7 +4170,7 @@ int main(int argc, char **argv) {
             double fx, fz;
             if (!cli_dbl(argv[++i], &fx) || !cli_dbl(argv[++i], &fz) ||
                 fabs(fx) > 1e5 || fabs(fz) > 1e5) {
-                fprintf(stderr, "bad --vcam-face (two finite GLB metres)\n");
+                LOG_ERR("bad --vcam-face (two finite GLB metres)\n");
                 return 1;
             }
             vcamFace.x = (float)fx; vcamFace.z = (float)fz;
@@ -4183,7 +4184,7 @@ int main(int argc, char **argv) {
              * (--far-watch 1 2.0 == --far-watch 1 --far-watch-t 2).    */
             double v;
             if (i + 1 >= argc || !cli_dbl(argv[i + 1], &v) || v < 0.0 || v > 1.0) {
-                fprintf(stderr, "bad --far-watch (the held state 0..1, e.g. --far-watch 1)\n");
+                LOG_ERR("bad --far-watch (the held state 0..1, e.g. --far-watch 1)\n");
                 return 1;
             }
             i++;
@@ -4195,7 +4196,7 @@ int main(int argc, char **argv) {
             /* W84: the game time (s) the look button goes down (default 0) */
             double v;
             if (!cli_dbl(argv[++i], &v) || v < 0.0 || v >= 3600.0) {
-                fprintf(stderr, "bad --far-watch-t (seconds 0..<3600)\n");
+                LOG_ERR("bad --far-watch-t (seconds 0..<3600)\n");
                 return 1;
             }
             farWatchAt = v;
@@ -4209,7 +4210,7 @@ int main(int argc, char **argv) {
             double x, y, z;
             if (!cli_dbl(argv[++i], &x) || !cli_dbl(argv[++i], &y) || !cli_dbl(argv[++i], &z) ||
                 fabs(x) > 1e5 || fabs(y) > 1e5 || fabs(z) > 1e5) {
-                fprintf(stderr, "bad --far-chara (three finite GLB metres, e.g. --far-chara 4 1.5 0)\n");
+                LOG_ERR("bad --far-chara (three finite GLB metres, e.g. --far-chara 4 1.5 0)\n");
                 return 1;
             }
             farCharaX = x; farCharaY = y; farCharaZ = z;
@@ -4221,7 +4222,7 @@ int main(int argc, char **argv) {
             char tail[2];
             if (sscanf(a + 12, "%lf,%lf,%lf%1s", &x, &y, &z, tail) != 3 ||
                 fabs(x) > 1e5 || fabs(y) > 1e5 || fabs(z) > 1e5) {
-                fprintf(stderr, "bad --far-chara (three finite GLB metres, e.g. --far-chara 4,1.5,0)\n");
+                LOG_ERR("bad --far-chara (three finite GLB metres, e.g. --far-chara 4,1.5,0)\n");
                 return 1;
             }
             farCharaX = x; farCharaY = y; farCharaZ = z;
@@ -4236,7 +4237,7 @@ int main(int argc, char **argv) {
              * gate's scripted walk (tools/tests/camera_pertick_gate.py). */
             double v;
             if (!cli_dbl(argv[++i], &v) || v < 0.0 || v > 20.0) {
-                fprintf(stderr, "bad --vcam-walk (m/s 0..20)\n");
+                LOG_ERR("bad --vcam-walk (m/s 0..20)\n");
                 return 1;
             }
             vcamWalkMps = (int)(v * 1000.0 + 0.5);
@@ -4262,7 +4263,7 @@ int main(int argc, char **argv) {
             doorRailOn = 1;
             if (i + 1 < argc && isdigit((unsigned char)argv[i + 1][0])) {
                 if (!cli_int(argv[++i], &doorRailIdx) || doorRailIdx < 0 || doorRailIdx > 255) {
-                    fprintf(stderr, "bad --door-rail index (0..255)\n");
+                    LOG_ERR("bad --door-rail index (0..255)\n");
                     return 1;
                 }
             }
@@ -4275,7 +4276,7 @@ int main(int argc, char **argv) {
              * END run live                                                    */
             double v;
             if (!cli_dbl(argv[++i], &v) || v < 0.0 || v > 20.0) {
-                fprintf(stderr, "bad --door-rail-walk (m/s 0..20)\n");
+                LOG_ERR("bad --door-rail-walk (m/s 0..20)\n");
                 return 1;
             }
             doorRailWalkMps = (int)(v * 1000.0 + 0.5);
@@ -4299,7 +4300,7 @@ int main(int argc, char **argv) {
                     char *end = NULL;
                     long st = strtol(comma + 1, &end, 10);
                     if (end == comma + 1 || *end != '\0') {
-                        fprintf(stderr, "bad --cam-dump steps '%s'\n", comma + 1);
+                        LOG_ERR("bad --cam-dump steps '%s'\n", comma + 1);
                         return 1;
                     }
                     camDumpSteps = (st < 1) ? 1 : (st > 100000) ? 100000 : (int)st;
@@ -4337,7 +4338,7 @@ int main(int argc, char **argv) {
              * raw atof accepted trailing junk, e.g. --cutscene-rate 12abc
              * silently read as 12). */
             if (!cli_dbl(argv[++i], &cutRate) || cutRate <= 0.0 || cutRate > 1000.0) {
-                fprintf(stderr, "bad --cutscene-rate %s (must be > 0 and "
+                LOG_ERR("bad --cutscene-rate %s (must be > 0 and "
                         "finite, <= 1000)\n", argv[i]);
                 return 1;
             }
@@ -4376,7 +4377,7 @@ int main(int argc, char **argv) {
              * input/ then the GLB's own dir) - HB_BASE.ANM for Harry,
              * COC.ANM for the Creeper. */
             if (anmCharaCount >= 6) {
-                fprintf(stderr, "--chara: max 6 charas\n");
+                LOG_ERR("--chara: max 6 charas\n");
                 return 1;
             }
             snprintf(anmCharaGlbs[anmCharaCount], 512, "%s", argv[++i]);
@@ -4398,7 +4399,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--chara-count") && i + 1 < argc) {
             if (!cli_int(argv[++i], &anmCharaCounts[0]) ||
                 anmCharaCounts[0] < 1 || anmCharaCounts[0] > 16) {
-                fprintf(stderr, "bad --chara-count %s (1..16)\n", argv[i]);
+                LOG_ERR("bad --chara-count %s (1..16)\n", argv[i]);
                 return 1;
             }
             anmCharaCountSet = 1;
@@ -4415,7 +4416,7 @@ int main(int argc, char **argv) {
              * gap */
             if (!cli_int(argv[++i], &anmStatus) || anmStatus < 0 ||
                 anmStatus > 155) {
-                fprintf(stderr, "bad --anm-status %s (0..155)\n", argv[i]);
+                LOG_ERR("bad --anm-status %s (0..155)\n", argv[i]);
                 return 1;
             }
         }
@@ -4425,7 +4426,7 @@ int main(int argc, char **argv) {
              * 1250-1260); defaults to --anm-status */
             if (!cli_int(argv[++i], &anmStatusUpper) || anmStatusUpper < 0 ||
                 anmStatusUpper > 155) {
-                fprintf(stderr, "bad --anm-status-upper %s (0..155)\n", argv[i]);
+                LOG_ERR("bad --anm-status-upper %s (0..155)\n", argv[i]);
                 return 1;
             }
         }
@@ -4439,12 +4440,12 @@ int main(int argc, char **argv) {
              * gameplay equip/attack class — NO cutscene driver row fires
              * them, the A3 census). */
             if (strlen(argv[i + 1]) >= (int)sizeof(anmWeaponRows[0])) {
-                fprintf(stderr, "bad --anm-weapon %s (too long)\n", argv[i + 1]);
+                LOG_ERR("bad --anm-weapon %s (too long)\n", argv[i + 1]);
                 return 1;
             }
             if (anmWeaponCount >= (int)(sizeof(anmWeaponRows) /
                                        sizeof(anmWeaponRows[0]))) {
-                fprintf(stderr, "too many --anm-weapon rows (max %d)\n",
+                LOG_ERR("too many --anm-weapon rows (max %d)\n",
                         (int)(sizeof(anmWeaponRows) /
                               sizeof(anmWeaponRows[0])));
                 return 1;
@@ -4460,7 +4461,7 @@ int main(int argc, char **argv) {
             int s = -1, e = -1, r = 30;
             int got = sscanf(argv[++i], "%d:%d:%d", &s, &e, &r);
             if (got < 2 || s < 0 || e < s || r < 1 || r > 1000) {
-                fprintf(stderr, "bad --anm-kf %s (need START:END[:RATE])\n",
+                LOG_ERR("bad --anm-kf %s (need START:END[:RATE])\n",
                         argv[i]);
                 return 1;
             }
@@ -4471,7 +4472,7 @@ int main(int argc, char **argv) {
              * meters, y-DOWN like the decomp world) */
             float x = 0, y = 0, z = 0;
             if (sscanf(argv[++i], "%f,%f,%f", &x, &y, &z) != 3) {
-                fprintf(stderr, "bad --chara-pos %s (need X,Y,Z)\n", argv[i]);
+                LOG_ERR("bad --chara-pos %s (need X,Y,Z)\n", argv[i]);
                 return 1;
             }
             anmPosX = x; anmPosY = y; anmPosZ = z; anmPosSet = 1;
@@ -4480,7 +4481,7 @@ int main(int argc, char **argv) {
             /* the actor rotation override (deg, x,y,z) */
             float rx = 0, ry = 0, rz = 0;
             if (sscanf(argv[++i], "%f,%f,%f", &rx, &ry, &rz) != 3) {
-                fprintf(stderr, "bad --chara-rot %s (need RX,RY,RZ)\n", argv[i]);
+                LOG_ERR("bad --chara-rot %s (need RX,RY,RZ)\n", argv[i]);
                 return 1;
             }
             anmRotX = rx; anmRotY = ry; anmRotZ = rz;
@@ -4504,12 +4505,12 @@ int main(int argc, char **argv) {
             const char *colon = strchr(arg, ':');
             if (!colon || colon == arg || !colon[1] ||
                 strlen(arg) >= sizeof(anmSwapRows[0])) {
-                fprintf(stderr, "bad --anm-swap %s (need CHARA:STEM, e.g. "
+                LOG_ERR("bad --anm-swap %s (need CHARA:STEM, e.g. "
                         "EndingCybil:SBL_LAST)\n", arg);
                 return 1;
             }
             if (anmSwapCount >= 4) {
-                fprintf(stderr, "too many --anm-swap rows (max 4 — the "
+                LOG_ERR("too many --anm-swap rows (max 4 — the "
                         "engine's own func_800E94C0 rewrite count)\n");
                 return 1;
             }
@@ -4538,13 +4539,13 @@ int main(int argc, char **argv) {
             if (!colon || colon == arg || !colon[1] ||
                 !cli_int(colon + 1, &st) || st < 0 ||
                 strlen(arg) >= sizeof(anmSetStateRows[0])) {
-                fprintf(stderr, "bad --anm-setstate %s (need "
+                LOG_ERR("bad --anm-setstate %s (need "
                         "CHARA:STATUS, e.g. EndingCybil:5)\n", arg);
                 return 1;
             }
             if (anmSetStateCount >= (int)(sizeof(anmSetStateRows) /
                                          sizeof(anmSetStateRows[0]))) {
-                fprintf(stderr, "too many --anm-setstate rows (max %d)\n",
+                LOG_ERR("too many --anm-setstate rows (max %d)\n",
                         (int)(sizeof(anmSetStateRows) /
                               sizeof(anmSetStateRows[0])));
                 return 1;
@@ -4564,13 +4565,13 @@ int main(int argc, char **argv) {
             const char *colon = strchr(arg, ':');
             if (!colon || colon == arg || !colon[1] ||
                 strlen(arg) >= sizeof(anmRebindRows[0])) {
-                fprintf(stderr, "bad --anm-rebind %s (need FROM:TO, e.g. "
+                LOG_ERR("bad --anm-rebind %s (need FROM:TO, e.g. "
                         "Cybil:EndingCybil)\n", arg);
                 return 1;
             }
             if (anmRebindCount >= (int)(sizeof(anmRebindRows) /
                                         sizeof(anmRebindRows[0]))) {
-                fprintf(stderr, "too many --anm-rebind rows (max %d)\n",
+                LOG_ERR("too many --anm-rebind rows (max %d)\n",
                         (int)(sizeof(anmRebindRows) /
                               sizeof(anmRebindRows[0])));
                 return 1;
@@ -4585,7 +4586,7 @@ int main(int argc, char **argv) {
         }
         else if (!strcmp(a, "--track") && i + 1 < argc) {
             if (!cli_int(argv[++i], &trackSel)) {       /* V41 (E-8) */
-                fprintf(stderr, "bad --track (not a number: '%s')\n", argv[i]);
+                LOG_ERR("bad --track (not a number: '%s')\n", argv[i]);
                 return 1;
             }
             /* v40 audit (E-F3): -1 is the internal "absent" sentinel,
@@ -4593,17 +4594,17 @@ int main(int argc, char **argv) {
             * render, no warning) while 999999 errors out. Reject
             * negatives like the out-of-range case does. */
             if (trackSel < 0) {
-                fprintf(stderr, "bad --track (must be >= 0)\n"); return 1;
+                LOG_ERR("bad --track (must be >= 0)\n"); return 1;
             }
         }
         else if (!strcmp(a, "--dbg-item") && i + 1 < argc) {
             if (!cli_int(argv[++i], &dbgItem)) {        /* V41 (E-8) */
-                fprintf(stderr, "bad --dbg-item (not a number: '%s')\n", argv[i]);
+                LOG_ERR("bad --dbg-item (not a number: '%s')\n", argv[i]);
                 return 1;
             }
         }
         else if (!strcmp(a, "--help") || !strcmp(a, "-h")) {
-            printf("fog_poc — Silent Hill fog+snow PoC (GLTF-native software renderer)\n\n"
+            LOG_INFO("fog_poc — Silent Hill fog+snow PoC (GLTF-native software renderer)\n\n"
                    "usage: fog_poc [--glb FILE] [--camdat FILE] [options]\n\n"
                    "v13: camdat.json from the camtrack_v2 editor (the World & Weather\n"
                    "panel's per-model env object: pair, weatherTarget, bootWeather,\n"
@@ -4949,13 +4950,13 @@ int main(int argc, char **argv) {
                    "  | H HUD toggle (live pair/fog/flashlight readout)\n");
             return 0;
         }
-        else { fprintf(stderr, "unknown arg: %s (try --help)\n", a); return 1; }
+        else { LOG_ERR("unknown arg: %s (try --help)\n", a); return 1; }
     }
     /* W84: the look button and the through-door rail are --vcam inputs —
      * given without --vcam they switch it on (said once, here)              */
     if ((farWatchOn || doorRailOn) && !vcamOn) {
         vcamOn = 1;
-        printf("note: --far-watch/--door-rail run the per-tick camera (--vcam implied)\n");
+        LOG_INFO("note: --far-watch/--door-rail run the per-tick camera (--vcam implied)\n");
     }
 
     /* ---- W78/W80/W89: resolve the presentation flags ----
@@ -4980,12 +4981,12 @@ int main(int argc, char **argv) {
      * per-VSync displays.                                          */
     if ((aspect43 || g_interlace) && resExplicit && (w != 320 || h != 224)) {
         if (aspect43) {
-            fprintf(stderr, "bad --aspect43 with --res %dx%d: the 4:3 presentation "
+            LOG_ERR("bad --aspect43 with --res %dx%d: the 4:3 presentation "
                     "renders the engine-native 320x224 raster (the PS1 framebuffer) "
                     "and scales ONLY the presentation — drop --res (a --res render "
                     "is the NON-authentic presentation)\n", w, h);
         } else {
-            fprintf(stderr, "bad --interlace with --res %dx%d: the 480i presentation "
+            LOG_ERR("bad --interlace with --res %dx%d: the 480i presentation "
                     "renders the engine-native 320x224 raster and presents the "
                     "interlaced field pair — drop --res\n", w, h);
         }
@@ -4998,11 +4999,11 @@ int main(int argc, char **argv) {
         if (!winSizeExplicit) {
             winW = 960; winH = 720;
         } else if (winW * 3 != winH * 4) {
-            printf("note: --window-size %dx%d is not 4:3 — the frame is stretched to "
+            LOG_INFO("note: --window-size %dx%d is not 4:3 — the frame is stretched to "
                    "the client rect; a 4:3 window (e.g. %dx%d) is the authentic "
                    "presentation\n", winW, winH, winW, winW * 3 / 4);
         }
-        printf("[aspect43] the PS1 4:3 presentation: render 320x224 (engine-native), "
+        LOG_INFO("[aspect43] the PS1 4:3 presentation: render 320x224 (engine-native), "
                "present %dx%d nearest (x%.4f / y%.4f; pixel aspect (4/3)/(320/224) = "
                "%.4f — pixels %.2f%% taller than wide), window %dx%d\n",
                g_presentW, g_presentH,
@@ -5013,7 +5014,7 @@ int main(int argc, char **argv) {
     if (g_interlace) {
         w = 320; h = 224;
         frame_interlace_reset();
-        printf("[interlace] 480i presentation: render 320x224 engine-native, fields interleave to <base>_480i.png\n");
+        LOG_INFO("[interlace] 480i presentation: render 320x224 engine-native, fields interleave to <base>_480i.png\n");
         if (g_verbose) {
         printf("[interlace] W80 detail: each written frame is one VSync drawing pass "
                "onto the HIDDEN field's lines (the dfe=0 displayed-field skip + "
@@ -5070,10 +5071,10 @@ int main(int argc, char **argv) {
             "blue night (fog 15m, tint 0.5/0.88/1.25)",
             "map4_s03 flashlight (spot 0.8)"
         };
-        printf("MAP_EFFECTS_INFOS — the COMPLETE 21-preset table (map_info.c, verbatim):\n");
+        LOG_INFO("MAP_EFFECTS_INFOS — the COMPLETE 21-preset table (map_info.c, verbatim):\n");
         for (int k = 0; k < 21; k++) {
             const ShEffectsInfo *p = &SH_MAP_EFFECTS_INFOS[k];
-            printf("  [%2d] %-58s\n        spot %5d  wLI %5d  tint %d/%d/%d  fog %s %6d  "
+            LOG_INFO("  [%2d] %-58s\n        spot %5d  wLI %5d  tint %d/%d/%d  fog %s %6d  "
                    "color {%d,%d,%d}  maxB 0x%02X  enum-%d\n",
                    k, modeNames[k],
                    p->spotLightIntensity, p->worldLightIntensity,
@@ -5083,22 +5084,22 @@ int main(int argc, char **argv) {
                    p->fogColor[0], p->fogColor[1], p->fogColor[2],
                    p->flags[1], p->flags[2]);
         }
-        printf("\nAuthentic env PAIRS (world_effects.c + every map call site):\n");
-        printf("  map-defaults D_800A9F80..A4: {1,1} {2,2} {6,3} {7,4} {6,10} {6,5} {9,9} {6,6} {3,3} {5,5}\n");
-        printf("  WorldEnv_MapPresetSet stages: 1 day {1,1}/{2,2}  2 night {6,3}/{7,4}  3 {9,9}\n");
-        printf("  event pairs: {18,18} {9,9} {4,4} {16,16} {7,4} {2,2} {13,13} {1,1} {6,3}\n"
+        LOG_INFO("\nAuthentic env PAIRS (world_effects.c + every map call site):\n");
+        LOG_INFO("  map-defaults D_800A9F80..A4: {1,1} {2,2} {6,3} {7,4} {6,10} {6,5} {9,9} {6,6} {3,3} {5,5}\n");
+        LOG_INFO("  WorldEnv_MapPresetSet stages: 1 day {1,1}/{2,2}  2 night {6,3}/{7,4}  3 {9,9}\n");
+        LOG_INFO("  event pairs: {18,18} {9,9} {4,4} {16,16} {7,4} {2,2} {13,13} {1,1} {6,3}\n"
                "               {6,12} {15,15} {19,4} {6,20} {14,14}\n"
                "  load-blend targets (Gfx_MapEnvUpdate S32): {11,11} {17,17} {10,10}\n"
                "               {7,9} {7,7}\n");
-        printf("\nWeather modes (Particle_EnvironmentSet): 0 none  1 snow  2 snow+windflag\n"
+        LOG_INFO("\nWeather modes (Particle_EnvironmentSet): 0 none  1 snow  2 snow+windflag\n"
                "                                          5 rain  6 rain+windflag\n");
-        printf("Runtime weather transitions (sharedFunc_800D0B18, --weather-target / W key):\n"
+        LOG_INFO("Runtime weather transitions (sharedFunc_800D0B18, --weather-target / W key):\n"
                "   0 none · 1 snow wind0 · 2 snow wind1 · 3 snow wind2 · 4 snow wind3\n"
                "   5 rain wind0 · 6 rain wind1 (the game's event arg) · 7 rain wind2 · 8 rain wind3\n"
                "   (512-tick sine cross-fade; field_234A transition lock; 800DD592\n"
                "    snow-spawn-type switch; wind>=2 = the live wind ramp)\n");
-        printf("Keys: N env cycle  F flashlight  W weather cycle (0..8, verbatim D0B18)  L lightning\n");
-        printf("v9: Tab mode-browser  [ ] preset cycle  , . pair cycle  H HUD  --preset N --menu --no-hud\n");
+        LOG_INFO("Keys: N env cycle  F flashlight  W weather cycle (0..8, verbatim D0B18)  L lightning\n");
+        LOG_INFO("v9: Tab mode-browser  [ ] preset cycle  , . pair cycle  H HUD  --preset N --menu --no-hud\n");
         return 0;
     }
 
@@ -5119,10 +5120,10 @@ int main(int argc, char **argv) {
     if (timFile) {
         TimImage tim;
         if (!tim_load(&tim, timFile)) {
-            fprintf(stderr, "cannot load TIM %s\n", timFile);
+            LOG_ERR("cannot load TIM %s\n", timFile);
             return 1;
         }
-        printf("TIM %s: %dx%d, %d palettes\n", timFile, tim.w, tim.h, tim.clutCount);
+        LOG_INFO("TIM %s: %dx%d, %d palettes\n", timFile, tim.w, tim.h, tim.clutCount);
         Frame fb; frame_alloc(&fb, w, h);
         blit_tim(&fb, &tim, timPalette);
         char out[1024];
@@ -5132,10 +5133,10 @@ int main(int argc, char **argv) {
             /* v6 (W63): the write used to fail SILENTLY (exit 1, no
              * message) — same class as f2's --shot lead B; the file's
              * own convention (the --shot/--r2shot writers): loud error */
-            fprintf(stderr, "failed to write %s\n", out);
+            LOG_ERR("failed to write %s\n", out);
             return 1;
         }
-        printf("wrote %s\n", out);
+        LOG_INFO("wrote %s\n", out);
         if (timView >= 0) { /* V45 E-5: DEAD — N parsed but never applied; NOT a palette selector (blit_tim used only timPalette) */ }
         tim_free(&tim);
         free(fb.rgb); free(fb.z);
@@ -5162,7 +5163,7 @@ int main(int argc, char **argv) {
             if (file_exists(cands[i])) { camdatPath = cands[i]; break; }
         }
         if (!camdatPath) {
-            fprintf(stderr, "cannot find camdat.json (use --camdat FILE or --input DIR)\n");
+            LOG_ERR("cannot find camdat.json (use --camdat FILE or --input DIR)\n");
             return 1;
         }
         camdatAuto = 1;   /* auto-discovered: camera track only, not an
@@ -5228,7 +5229,7 @@ int main(int argc, char **argv) {
                 }
             }
             if (glbPath)
-                printf("[boot] camdat default scene: %s (models[0].file)\n",
+                LOG_INFO("[boot] camdat default scene: %s (models[0].file)\n",
                        glbPath);
         }
         if (!glbPath) {
@@ -5241,7 +5242,7 @@ int main(int argc, char **argv) {
                 if (file_exists(cands[i])) { glbPath = cands[i]; break; }
             }
             if (!glbPath) {
-                fprintf(stderr, "cannot find THRF9FD.glb (use --glb FILE or --input DIR)\n");
+                LOG_ERR("cannot find THRF9FD.glb (use --glb FILE or --input DIR)\n");
                 return 1;
             }
         }
@@ -5262,7 +5263,7 @@ int main(int argc, char **argv) {
          * the files are absent; interior rooms never stream) */
         int nb = sh1x_load_neighbors(&sc, glbPath);
         if (nb)
-            printf("mapLink: %d neighbor room(s) merged (cliff continuation)\n",
+            LOG_INFO("mapLink: %d neighbor room(s) merged (cliff continuation)\n",
                    nb);
     }
     /* FLEET-5 (W108-a): the boot line — the streaming law is ACTIVE. The
@@ -5277,7 +5278,7 @@ int main(int argc, char **argv) {
      * Fs_QueueChunksLoad stand-in (the engine's interior ring never
      * admits neighbour cells, map.c:774). */
     if (g_chunkStream)
-        printf("chunk-stream: ACTIVE — WorldMap_ChunkLoad law (map.c:740-807):"
+        LOG_INFO("chunk-stream: ACTIVE — WorldMap_ChunkLoad law (map.c:740-807):"
                " %d merged neighbour cell(s)%s gated per-frame by camera"
                " proximity (exterior pad 4096 Q8, keep %d closest);"
                " --chunk-stream 0 = static merge\n",
@@ -5304,7 +5305,7 @@ int main(int argc, char **argv) {
     sh1x_mapdata_spawn_exec(&sc.sh1x);
     if (sc.sh1x.mapData.hasMapData) {
         const Sh1xMapData *md = &sc.sh1x.mapData;
-        printf("mapData: %s [%s] %d pts, %d ct, %d ev, %d spawns"
+        LOG_INFO("mapData: %s [%s] %d pts, %d ct, %d ev, %d spawns"
                " (%d inst), %d zones\n",
                md->overlay, md->mapType, md->nPoints, md->nCollTriggers,
                md->nEvents, md->nSpawns, md->nSpawnInst, md->nSpeedZones);
@@ -5317,7 +5318,7 @@ int main(int argc, char **argv) {
     if (fixCamIdx >= 0) {
         const Sh1x *sx = &sc.sh1x;
         if (!sx->hasCameras) {
-            fprintf(stderr, "--fixcam %d: this GLB has no SH1X.cameras "
+            LOG_ERR("--fixcam %d: this GLB has no SH1X.cameras "
                     "block (pre-v50 GLB? re-rip or refresh with tools/"
                     "glbs_extras_refresh.py --w70-cams)\n", fixCamIdx);
             scene_free(&sc);            /* W70: the error exits free the
@@ -5332,7 +5333,7 @@ int main(int argc, char **argv) {
              * different failure than the absent block (a room whose
              * zone table has no camera for its chunk; the camtrack
              * tooltip's case). Same clean error exit. */
-            fprintf(stderr, "--fixcam %d: the SH1X.cameras block has no "
+            LOG_ERR("--fixcam %d: the SH1X.cameras block has no "
                     "usable fixed camera (0 parsed — a room whose "
                     "zone table has no camera for its chunk)\n", fixCamIdx);
             scene_free(&sc);
@@ -5344,7 +5345,7 @@ int main(int argc, char **argv) {
              * split carries the chase previews in the same list, so the
              * count is the room's whole [fixedAngles..., zoneCameras...]
              * concatenation, not just the true fixed angles. */
-            fprintf(stderr, "--fixcam %d: only %d room camera(s) in this "
+            LOG_ERR("--fixcam %d: only %d room camera(s) in this "
                     "GLB (0..%d) — the [fixedAngles..., zoneCameras...] "
                     "concatenation; past the true fixed angles, N reaches "
                     "the MOVING-camera previews\n", fixCamIdx, sx->camFixCount,
@@ -5355,14 +5356,14 @@ int main(int argc, char **argv) {
         }
         const Sh1xCam *fc = &sx->camFixed[fixCamIdx];
         if (ovr.useFixed)
-            printf("note: --fixcam overrides --cam\n");
+            LOG_INFO("note: --fixcam overrides --cam\n");
         ovr.useFixed = 1;
         ovr.eye.x = fc->eye[0];   ovr.eye.y = fc->eye[1];   ovr.eye.z = fc->eye[2];
         ovr.target.x = fc->watch[0]; ovr.target.y = fc->watch[1];
         ovr.target.z = fc->watch[2];
         ovr.fovDeg = fc->fovDeg;
         fixcamLensFlare = fc->lensFlareIdx;   /* W76: the zone's own flare */
-        printf("fixcam %d: game camera zone %d (eye %.3f,%.3f,%.3f watch "
+        LOG_INFO("fixcam %d: game camera zone %d (eye %.3f,%.3f,%.3f watch "
                "%.3f,%.3f,%.3f fov %.4f)%s\n", fixCamIdx, fc->zone,
                fc->eye[0], fc->eye[1], fc->eye[2],
                fc->watch[0], fc->watch[1], fc->watch[2], fc->fovDeg,
@@ -5378,7 +5379,7 @@ int main(int argc, char **argv) {
          * angle. Say so, loudly. Behavior is unchanged (the same camera
          * boots; the print is new). */
         if (!fc->isFixAng)
-            printf("note: --fixcam %d is NOT a VC_MV_FIX_ANG record — a "
+            LOG_WARN("note: --fixcam %d is NOT a VC_MV_FIX_ANG record — a "
                    "MOVING-camera PREVIEW (the game's chase/rail camera at "
                    "a representative spot); N indexes [fixedAngles..., "
                    "zoneCameras...] (this GLB: %d true fixed angle(s) of "
@@ -5397,7 +5398,7 @@ int main(int argc, char **argv) {
     sh1_cutscene_dir_of(g_cutGlbDir, sizeof(g_cutGlbDir), glbPath);
     if (cutModeName && cutModeName[0]) {
         if (cutPath) {
-            printf("note: --cutscene overrides --cutscene-mode (the explicit "
+            LOG_INFO("note: --cutscene overrides --cutscene-mode (the explicit "
                    "path wins)\n");
             cutModeName = NULL;
         } else {
@@ -5414,13 +5415,13 @@ int main(int argc, char **argv) {
                  * payload with NO loose DMS on disk. */
                 snprintf(cutModeBuf, sizeof(cutModeBuf), "%s", cutModeName);
                 cutPath = cutModeBuf;
-                printf("cutscene-mode: %s not on disk — serving from the "
+                LOG_WARN("cutscene-mode: %s not on disk — serving from the "
                        "ROOM GLB embed (scenes[0].extras.SH1X.cutscenes)\n",
                        cutModeName);
             } else {
                 /* the graceful no-op: the room renders without a cutscene
                  * (the Z key's own not-found contract) — exit 0          */
-                printf("cutscene-mode: %s not found (searched the raw path, "
+                LOG_WARN("cutscene-mode: %s not found (searched the raw path, "
                        "input/anim, input, the GLB dir) — running without "
                        "a cutscene\n", cutModeName);
                 cutModeName = NULL;
@@ -5442,7 +5443,7 @@ int main(int argc, char **argv) {
      * mode writes the design doc §6 audit CSV and exits (the --cam-dump
      * practice — no render needed). */
     if ((cutDumpPath || cutLightDumpPath) && !cutPath) {
-        fprintf(stderr, "--cutscene-dump/--cutscene-light-dump needs --cutscene "
+        LOG_ERR("--cutscene-dump/--cutscene-light-dump needs --cutscene "
                 "FILE.DMS (the file IS the dump's subject)\n");
         scene_free(&sc);
         free(glbPathOwned);
@@ -5550,7 +5551,7 @@ int main(int argc, char **argv) {
                 if (!anmCharaCountSet)
                     anmCharaCounts[anmCharaCount] = -1;
                 anmCharaCount++;
-                printf("[cutscene] auto-actor %s -> %s (the DMS roster's "
+                LOG_DBG("[cutscene] auto-actor %s -> %s (the DMS roster's "
                        "own chara load%s)%s\n", roster[a], cand,
                        strcmp(via, roster[a]) ? ", via the ANM_DMS_NAMES map"
                                              : "",
@@ -5559,11 +5560,11 @@ int main(int argc, char **argv) {
                 /* the light entries are EXPECTED (every lit cutscene has
                  * them); anything else is worth a note */
                 if (stem)
-                    printf("[cutscene] actor %s: no staged chara GLB "
+                    LOG_WARN("[cutscene] actor %s: no staged chara GLB "
                            "(glbs_chara/%s.glb or the mapped stem %s.glb)"
                            " — skipped\n", roster[a], roster[a], stem);
                 else
-                    printf("[cutscene] actor %s: no staged chara GLB "
+                    LOG_WARN("[cutscene] actor %s: no staged chara GLB "
                            "(glbs_chara/%s.glb) — skipped\n",
                            roster[a], roster[a]);
             }
@@ -5617,7 +5618,7 @@ int main(int argc, char **argv) {
                     }
                 if (dup) continue;
                 if (!cstem) {
-                    printf("[cutscene] load-row chara %s: no staged stem "
+                    LOG_WARN("[cutscene] load-row chara %s: no staged stem "
                            "(the ANM_CHARA_STEMS map) — skipped\n", cn);
                     continue;
                 }
@@ -5641,13 +5642,13 @@ int main(int argc, char **argv) {
                     snprintf(staged[nStaged < 24 ? nStaged : 23], 24,
                              "%s", cn);
                     if (nStaged < 24) nStaged++;
-                    printf("[cutscene] load-row chara %s -> %s (the "
+                    LOG_DBG("[cutscene] load-row chara %s -> %s (the "
                            "driver's own Chara_Load/Chara_Spawn row — "
                            "spawn.c:13-19; the engine registers the model "
                            "for the later spawn, the PoC stages the GLB)\n",
                            cn, cand2);
                 } else {
-                    printf("[cutscene] load-row chara %s: no staged GLB "
+                    LOG_WARN("[cutscene] load-row chara %s: no staged GLB "
                            "(glbs_chara/%s.glb) — skipped\n", cn, cstem);
                 }
             }
@@ -5816,7 +5817,7 @@ int main(int argc, char **argv) {
             sh1_anm_player_map_load_glb(mapAnm, 676);
         }
     }
-    printf("GLB %s: %d draw items, %d verts, %d indices, %d textures, bounds "
+    LOG_INFO("GLB %s: %d draw items, %d verts, %d indices, %d textures, bounds "
            "(%.1f..%.1f, %.1f..%.1f, %.1f..%.1f) diag %.2f m\n",
            glbPath, sc.itemCount, sc.vertCount, sc.idxCount, sc.texCount,
            sc.bounds.bmin.x, sc.bounds.bmax.x, sc.bounds.bmin.y, sc.bounds.bmax.y,
@@ -5825,7 +5826,7 @@ int main(int argc, char **argv) {
     /* ---- load the camdat camera track ---- */
     Camdat cd;
     if (!camdat_load(&cd, camdatPath, glbPath)) {
-        fprintf(stderr, "camdat %s: no usable track\n", camdatPath);
+        LOG_ERR("camdat %s: no usable track\n", camdatPath);
         free(glbPathOwned);    /* W72: the owned GLB path */
         return 1;
     }
@@ -5912,9 +5913,9 @@ int main(int argc, char **argv) {
                  * every tick (playback_step's W80 branch), so the refused
                  * placeholder can NEVER fight the cutscene camera — the
                  * same law as the engine's VC_USER_CAM_F. */
-                printf("note: camdat authored for %s, not %s — REFUSED (a track authored for another world is never flown); the CUTSCENE camera owns the view\n", mb, gb);
+                LOG_WARN("note: camdat authored for %s, not %s — REFUSED (a track authored for another world is never flown); the CUTSCENE camera owns the view\n", mb, gb);
                 if (g_verbose)
-                printf("  (the driver's Dms_CameraTargetsGet -> vcUserCamTarget form, map5_s03_2.c:594-595; "
+                LOG_DBG("  (the driver's Dms_CameraTargetsGet -> vcUserCamTarget form, map5_s03_2.c:594-595; "
                        "VC_USER_CAM_F: vcExecCamera skips the auto renewal, vc_main.c:337-340)\n");
             } else if (sx->camFixCount > 0 && fixCamIdx < 0 && !vcamOn &&
                        !ovr.useFixed) {
@@ -5929,10 +5930,10 @@ int main(int argc, char **argv) {
                 ovr.target.z = fc->watch[2];
                 ovr.fovDeg = fc->fovDeg;
                 fixcamLensFlare = fc->lensFlareIdx; /* W76: the zone's flare */
-                printf("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown (the booted room's own camera table owns the view)\n", mb, gb);
+                LOG_WARN("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown (the booted room's own camera table owns the view)\n", mb, gb);
                 if (g_verbose)
-                printf("  (vcInitCamera -> vcInitVCSystem(map_overlay_ptr->cameraPaths), vc_util.c:25)\n");
-                printf("auto-fixcam: booting the room's own camera 0 "
+                LOG_DBG("  (vcInitCamera -> vcInitVCSystem(map_overlay_ptr->cameraPaths), vc_util.c:25)\n");
+                LOG_INFO("auto-fixcam: booting the room's own camera 0 "
                        "(eye %.3f,%.3f,%.3f watch %.3f,%.3f,%.3f fov %.4f)%s"
                        " — pass --camdat FILE to fly a proper track, or "
                        "--fixcam N to pick another room camera\n",
@@ -5946,16 +5947,16 @@ int main(int argc, char **argv) {
                 ovr.eye = eye;
                 ovr.target = tgt;
                 ovr.fovDeg = 53.1301f;
-                printf("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown (the booted room's own camera table owns the view); this GLB has %d room camera(s)\n", mb, gb, sx->camFixCount);
+                LOG_WARN("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown (the booted room's own camera table owns the view); this GLB has %d room camera(s)\n", mb, gb, sx->camFixCount);
                 if (g_verbose)
-                printf("  (vcInitCamera -> vcInitVCSystem(map_overlay_ptr->cameraPaths), vc_util.c:25)\n");
-                printf("fallback view: the room's map center (eye %.3f,%.3f,%.3f watch %.3f,%.3f,%.3f fov 53.1301) — pass --camdat FILE, --fixcam N or --input DIR for a real camera\n",
+                LOG_DBG("  (vcInitCamera -> vcInitVCSystem(map_overlay_ptr->cameraPaths), vc_util.c:25)\n");
+                LOG_INFO("fallback view: the room's map center (eye %.3f,%.3f,%.3f watch %.3f,%.3f,%.3f fov 53.1301) — pass --camdat FILE, --fixcam N or --input DIR for a real camera\n",
                        eye.x, eye.y, eye.z, tgt.x, tgt.y, tgt.z);
             } else {
                 /* the user's own camera intent stands (--vcam: the game
                  * road-camera runtime; --cam/--fixcam: the fixed override
                  * booted above) — the refusal is the whole story. */
-                printf("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown; your %s camera owns the view\n", mb, gb,
+                LOG_WARN("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown; your %s camera owns the view\n", mb, gb,
                        vcamOn ? "--vcam" : "--cam/--fixcam");
             }
         }
@@ -5966,7 +5967,7 @@ int main(int argc, char **argv) {
     if (trackSel >= 0) {                 /* --track N (like the editor's
                                           * track selection / play button) */
         if (trackSel >= cd.trackCount) {
-            fprintf(stderr, "--track %d: only %d track(s) in camdat\n",
+            LOG_ERR("--track %d: only %d track(s) in camdat\n",
                     trackSel, cd.trackCount);
             return 1;   /* W72: the owned path was already freed above */
         }
@@ -5992,7 +5993,7 @@ int main(int argc, char **argv) {
     if (vcamOn) {
         Sh1Vcam *V = vcam_global();
         if (!sc.sh1x.hasCameras || !sc.sh1x.camZones || sc.sh1x.camZoneParsed <= 1) {
-            fprintf(stderr, "--vcam: this GLB has no SH1X.cameras.zones table "
+            LOG_ERR("--vcam: this GLB has no SH1X.cameras.zones table "
                     "(pre-v50 GLB? re-rip or refresh with tools/glbs_extras_refresh.py "
                     "--w70-cams)\n");
             scene_free(&sc);
@@ -6051,20 +6052,20 @@ int main(int argc, char **argv) {
                     vcamHarry = (v3){x, y, z};
                     vcamFace  = (v3){x + dx, y, z - dz};
                     vcamHarrySet = 1; vcamFaceSet = 1;
-                    printf("vcam door-rail: mapEvent[%d] (of %d setCameraRail) -> mapPoints[%u] "
+                    LOG_INFO("vcam door-rail: mapEvent[%d] (of %d setCameraRail) -> mapPoints[%u] "
                            "(%.3f,%.3f) heading %d (Q8 %.1f deg) triggerParam1=%d: Harry (%.3f,%.3f,%.3f)%s\n",
                            pick, nRail, pointIdx, (float)mp->x / 4096.0f, (float)mp->z / 4096.0f,
                            tp0, tp0 * 360.0f / 256.0f, tp1, vcamHarry.x, vcamHarry.y, vcamHarry.z,
                            tp1 >= 2 ? " +0.4 m on" : "");
                 } else {
-                    fprintf(stderr, "--door-rail %d: mapEvent[%d]'s eventParam %u is outside the %d mapPoints — "
+                    LOG_ERR("--door-rail %d: mapEvent[%d]'s eventParam %u is outside the %d mapPoints — "
                             "the --vcam-harry / track pose is used\n", doorRailIdx, pick, pointIdx, md->nPoints);
                 }
             } else if (md) {
-                fprintf(stderr, "--door-rail %d: this GLB's mapData has %d setCameraRail event(s) — "
+                LOG_ERR("--door-rail %d: this GLB's mapData has %d setCameraRail event(s) — "
                         "the --vcam-harry / track pose is the test pose\n", doorRailIdx, nRail);
             } else {
-                fprintf(stderr, "--door-rail: this GLB has no SH1X.mapData — the --vcam-harry / track "
+                LOG_ERR("--door-rail: this GLB has no SH1X.mapData — the --vcam-harry / track "
                         "pose is the (documented) test pose\n");
             }
             useRail = 1;
@@ -6117,11 +6118,11 @@ int main(int argc, char **argv) {
         if (farCharaSet)
             vcam_set_far_chara((float)farCharaX, (float)farCharaY, (float)farCharaZ);
         if (ovr.useFixed || ovr.cut)
-            printf("note: --vcam overrides --cam/--fixcam/--cutscene (the per-tick "
+            LOG_INFO("note: --vcam overrides --cam/--fixcam/--cutscene (the per-tick "
                    "game camera renders)\n");
         ovr.useFixed = 0;
         ovr.cut = NULL;
-        printf("vcam: %d camera zones (%s), Harry %s (%.3f,%.3f,%.3f) facing (%.3f,%.3f)%s%s%s%s\n",
+        LOG_INFO("vcam: %d camera zones (%s), Harry %s (%.3f,%.3f,%.3f) facing (%.3f,%.3f)%s%s%s%s\n",
                V->roadCount, sc.sh1x.hasCameras ? "SH1X.cameras.zones" : "-",
                vcamHarrySet ? "static" : "on the camdat track",
                harry.x, harry.y, harry.z, fwd.x, fwd.z,
@@ -6137,11 +6138,11 @@ int main(int argc, char **argv) {
      * note above already said what was refused and why; the track report
      * below then names the placeholder honestly). */
     if (camdatRefused) {
-        printf("camdat %s: REFUSED (model %s is not this GLB) — the refusal "
+        LOG_WARN("camdat %s: REFUSED (model %s is not this GLB) — the refusal "
                "placeholder track holds the fallback view\n",
                camdatPath, cd.modelFile);
     } else if (cd.hasEnv) {
-        printf("camdat %s: model %s (fogon=%d nighton=%d flashlighton=%d)\n"
+        LOG_INFO("camdat %s: model %s (fogon=%d nighton=%d flashlighton=%d)\n"
                "  v2 env: pair {%d,%d} weatherTarget %d bootWeather %d lensFlare %d "
                "flashlight %d psx %d dither %d particles %d engine %d animsDemo %d\n",
                camdatPath, cd.modelFile, cd.fogon, cd.nighton, cd.flashlighton,
@@ -6150,30 +6151,30 @@ int main(int argc, char **argv) {
                cd.envFlashlightOn, cd.envPsxWobble, cd.envDither,
                cd.envParticles, cd.envEngine, cd.envAnimsDemo);
     } else {
-        printf("camdat %s: model %s (fogon=%d nighton=%d flashlighton=%d), ",
+        LOG_INFO("camdat %s: model %s (fogon=%d nighton=%d flashlighton=%d), ",
                camdatPath, cd.modelFile, cd.fogon, cd.nighton, cd.flashlighton);
     }
-    printf("track %d '%s' (%s, look %s, %s, fov %.0f",
+    LOG_INFO("track %d '%s' (%s, look %s, %s, fov %.0f",
            cd.activeTrack, track->name, camtrack_type_name(track->type),
            camtrack_look_name(track->lookMode),
            track->loopMode == LOOP_PINGPONG ? "pingPong" : track->loopMode == LOOP_LOOP ? "loop" : "once",
            track->fovDeg);
     if (track->type == TRK_LINE || track->type == TRK_CURVE ||
         track->type == TRK_POLYLINE || track->type == TRK_ZIGZAG)
-        printf(", speed %.4f m/s)\n", track->speedMS);
+        LOG_INFO(", speed %.4f m/s)\n", track->speedMS);
     else if (track->type == TRK_CIRCLE || track->type == TRK_SPIRAL ||
              track->type == TRK_FIGURE8)
-        printf(", speed %.4f deg/s)\n", track->speedDegS);
+        LOG_INFO(", speed %.4f deg/s)\n", track->speedDegS);
     else
-        printf(")\n");
+        LOG_INFO(")\n");
     /* W89-f: the track's own lens flare tier slot — the authored value
      * (0..5) or the inheritance marker, printed next to the RESOLVED
      * ladder verdict in the engine env print below (:4189's
      * `lensFlare=%d`, A.env.lensFlareType — the audit doc's "the engine
      * print reports the resolved flare"). */
-    printf("  track lensFlare: %d%s\n", track->lensFlare,
+    LOG_DBG("  track lensFlare: %d%s\n", track->lensFlare,
            track->lensFlare >= 0 ? " (authored per-track)" : " (inherit)");
-    printf("camera: camtrack.html reference — evalTrack + turn filter "
+    LOG_DBG("camera: camtrack.html reference — evalTrack + turn filter "
            "(160 deg/s slerp, snap on seek/jump/pause), t wraps at %.4f s\n",
            camtrack_cycle_duration(track));
 
@@ -6340,7 +6341,7 @@ int main(int argc, char **argv) {
      * tools/env_audit.py decomp reference — see AUDIT.md) ------------- */
     if (envDumpPath && strstr(envDumpPath, ".grid")) {
         FILE *fp = fopen(envDumpPath, "w");
-        if (!fp) { fprintf(stderr, "cannot write %s\n", envDumpPath); return 1; }
+        if (!fp) { LOG_ERR("cannot write %s\n", envDumpPath); return 1; }
         fprintf(fp, "# type,r0x,r0y,r0z,nx5,ny5,nz5,dx,dy,dz,dqa,wli,maxb,light\n");
         /* beam directions: unit +Z, unit +Z scaled 1.3, diagonal, zero */
         const int beams[4][3] = {
@@ -6408,7 +6409,7 @@ int main(int argc, char **argv) {
         for (unsigned r = 0; r < sizeof(rhs)/sizeof(rhs[0]); r++)
             fprintf(fp, "unr,16,%u,%u\n", rhs[r], gte_unr_divide(16, rhs[r]));
         fclose(fp);
-        printf("light-grid: %d mesh + %d dpcl + %d dpcs + %d unr samples -> %s\n",
+        LOG_INFO("light-grid: %d mesh + %d dpcl + %d dpcs + %d unr samples -> %s\n",
                4*4*8*3, 4*5*5, 4*5 + 4*5, (int)(sizeof(rhs)/sizeof(rhs[0])), envDumpPath);
         camdat_free(&cd);
         scene_free(&sc);
@@ -6420,7 +6421,7 @@ int main(int argc, char **argv) {
      * harness — see AUDIT.md)                                          */
     if (camDumpPath) {
         FILE *fp = fopen(camDumpPath, "w");
-        if (!fp) { fprintf(stderr, "cannot write %s\n", camDumpPath); return 1; }
+        if (!fp) { LOG_ERR("cannot write %s\n", camDumpPath); return 1; }
         double T = camtrack_cycle_duration(track);
         if (!isfinite(T) || T <= 0) T = 8.0;      /* static: 8 s window */
         /* FLEET-6 parity aid (not a gate): FOGPOC_QUATDBG=1 appends the
@@ -6447,7 +6448,7 @@ int main(int argc, char **argv) {
             fputc('\n', fp);
         }
         fclose(fp);
-        printf("cam-dump: %d evalTrack samples over [0,%.6f]s -> %s\n",
+        LOG_INFO("cam-dump: %d evalTrack samples over [0,%.6f]s -> %s\n",
                camDumpSteps + 1, T, camDumpPath);
         camdat_free(&cd);
         scene_free(&sc);
@@ -6701,7 +6702,7 @@ int main(int argc, char **argv) {
          * scan result (the user's "no way of launching this in the PoC":
          * the surface existed but the boot log never said Z existed) */
         if (A.cutDmsCount > 0) {
-            printf("[cutscene] %d cutscene(s) staged (input/anim, input, the "
+            LOG_INFO("[cutscene] %d cutscene(s) staged (input/anim, input, the "
                    "GLB dir) — Z arms the browser selection, Tab's CUTSCENES "
                    "rows pick another, --cutscene-mode NAME boots one "
                    "directly (e.g. OPEN)\n", A.cutDmsCount);
@@ -6868,7 +6869,7 @@ int main(int argc, char **argv) {
             }
             particle_environment_set(&A.snow, recipe,
                            sc.sh1x.envField16);   /* arg1 = field_16 verbatim (load_screen.c:36) */
-            printf("[weather] boot Particle_EnvironmentSet(%d) — the room's "
+            LOG_INFO("[weather] boot Particle_EnvironmentSet(%d) — the room's "
                    "map-load recipe (SH1X.env.field17=%d, compile=%d)\n",
                    recipe, sc.sh1x.envField17, sc.sh1x.envParticleCompile);
         }
@@ -6905,7 +6906,7 @@ int main(int argc, char **argv) {
     g_bootWeatherBits = A.snow.weatherBits;    /* V48 A23-F1: the boot recipe for K_R */
     if (bootWeatherTarget >= 0) {
         if (sh_particle_weather_target_set(&A.snow, bootWeatherTarget)) {
-            printf("[weather] boot sharedFunc_800D0B18(%d) — sine cross-fade "
+            LOG_INFO("[weather] boot sharedFunc_800D0B18(%d) — sine cross-fade "
                    "armed (512 ticks)\n", bootWeatherTarget);
         }
     }
@@ -6931,7 +6932,7 @@ int main(int argc, char **argv) {
         if (audioMute) sh1_audio_mute(1);
         char astat[128];
         sh1_audio_status(astat, (int)sizeof(astat));
-        printf("[audio] %s\n", astat);
+        LOG_INFO("[audio] %s\n", astat);
         /* W105: --audio-test arms the bisection beep — it rides the SAME
          * device mix as the bed/BGM, so: beep audible + no room audio =
          * the GLB data path (old corpus / empty song); beep inaudible =
@@ -6944,7 +6945,7 @@ int main(int argc, char **argv) {
              * bare --audio-test run boots the default THRF9FD street demo
              * — the owner read that as "the street" instead of the tested
              * program; say which program is actually under test). */
-            printf("[audio] test beep armed: 440 Hz, 2 s, 0.25 FS — riding "
+            LOG_INFO("[audio] test beep armed: 440 Hz, 2 s, 0.25 FS — riding "
                    "the %s program (%d bed voices%s%s)\n",
                    sh1_audio_cutscene_active() ? "CUTSCENE" : "ROOM",
                    sh1_audio_voice_count(),
@@ -6958,7 +6959,7 @@ int main(int argc, char **argv) {
     if (audioStatus) {
         char astat[128];
         sh1_audio_status(astat, (int)sizeof(astat));
-        printf("%s\n", astat);
+        LOG_INFO("%s\n", astat);
         return 0;
     }
     if (audioDumpPath) {
@@ -6984,12 +6985,12 @@ int main(int argc, char **argv) {
         if (cutsceneTick)
             sh1_audio_dump_tick_set(NULL, NULL);
         if (n > 0)
-            printf("[audio] dumped %d frames (%.2f s) to %s%s\n", n,
+            LOG_INFO("[audio] dumped %d frames (%.2f s) to %s%s\n", n,
                    (float)n / 44100.0f, audioDumpPath,
                    cutsceneTick ? " (the cutscene timeline drove the rows)"
                                 : "");
         else
-            printf("[audio] nothing to dump (no playable bed AND no BGM "
+            LOG_INFO("[audio] nothing to dump (no playable bed AND no BGM "
                    "song AND no cutscene program)\n");
         return 0;
     }
@@ -7006,7 +7007,7 @@ int main(int argc, char **argv) {
                      sc.sh1x.fireOverlay >= 0;
     if (fireForced >= 0) A.fire.enabled = fireForced && sc.sh1x.fireOverlay >= 0;
     if (A.fire.enabled || g_verbose)
-    printf("[fire] %s (SH1X.envEffects.effectTexFlag=%s, overlay=%s, buffer=%d, "
+    LOG_INFO("[fire] %s (SH1X.envEffects.effectTexFlag=%s, overlay=%s, buffer=%d, "
            "boot field_1=%d, seed=%u, sheet=%s)\n",
            A.fire.enabled ? "enabled" : "disabled",
            sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsFire ? "Fire" : "non-Fire") : "absent",
@@ -7015,7 +7016,7 @@ int main(int argc, char **argv) {
            A.fire.count, g_fireBootMode, g_fireSeed,
            g_fireTexSrc ? "SH1X.fireTex" : "fire_tim_data.h");
     else
-    printf("[fire] disabled (effectTexFlag=%s, overlay=%s)\n",
+    LOG_INFO("[fire] disabled (effectTexFlag=%s, overlay=%s)\n",
            sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsFire ? "Fire" : "non-Fire") : "absent",
            sc.sh1x.fireOverlay < 0 ? "none" : "bound");
     /* ---- W82: the GLASS particle family (src/maps/common/particles/glass.c,
@@ -7045,7 +7046,7 @@ int main(int argc, char **argv) {
                        (sc.sh1x.hasEnvEffects && sc.sh1x.envFlagIsGlass));
     if (glassForced >= 0) A.glass.enabled = glassForced && sc.sh1x.glassOverlay >= 0;
     if (A.glass.enabled || g_verbose)
-    printf("[glass] %s (SH1X.envEffects.effectTexFlag=%s, overlay=%s, buffer=%d, "
+    LOG_INFO("[glass] %s (SH1X.envEffects.effectTexFlag=%s, overlay=%s, buffer=%d, "
            "seed=%u, breaks=%d @tick %d%s, sheet=%s)\n",
            A.glass.enabled ? "enabled" : "disabled",
            sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsGlass ? "Glass" : "non-Glass")
@@ -7055,7 +7056,7 @@ int main(int argc, char **argv) {
            g_glassAtSet ? " (debug --glass-at origin)" : "",
            g_glassTexSrc ? "SH1X.glassTex" : "glass_tim_data.h");
     else
-    printf("[glass] disabled (effectTexFlag=%s, overlay=%s)\n",
+    LOG_INFO("[glass] disabled (effectTexFlag=%s, overlay=%s)\n",
            sc.sh1x.hasEnvEffects ? (sc.sh1x.envFlagIsGlass ? "Glass" : "non-Glass") : "absent",
            sc.sh1x.glassOverlay == 0 ? "MAP0_S01" : sc.sh1x.glassOverlay == 1 ? "MAP7_S01" : "none");
     /* ---- W83: the ACID particle family (acid.c — the MAP4_S03 Twinfeeler
@@ -7084,14 +7085,14 @@ int main(int argc, char **argv) {
         float ty = g_acidToSet ? g_acidTo[1] : fy - 1.0f;
         float tz = g_acidToSet ? g_acidTo[2] : fz - 3.0f;
         if (A.acid.enabled || g_verbose)
-        printf("[acid] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, throw t=%.3g s, "
+        LOG_INFO("[acid] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, throw t=%.3g s, "
                "every=%.3g s, at=(%.2f,%.2f,%.2f), to=(%.2f,%.2f,%.2f))\n",
                A.acid.enabled ? "enabled" : "disabled",
                sc.sh1x.acidOverlay == 0 ? "MAP4_S03" : sc.sh1x.acidOverlay == 1 ? "MAP4_S05" : "none",
                A.acid.count, g_acidTexSrc ? "SH1X.acidTex" : "acid_tim_data.h",
                g_acidSeed, g_acidThrowT, g_acidEveryT, fx, fy, fz, tx, ty, tz);
         else
-        printf("[acid] disabled (overlay=%s)\n",
+        LOG_INFO("[acid] disabled (overlay=%s)\n",
                sc.sh1x.acidOverlay == 0 ? "MAP4_S03" : sc.sh1x.acidOverlay == 1 ? "MAP4_S05" : "none");
     }
     /* ---- W83: the SMOKE particle family (smoke.c — the MAP1_S01 hand
@@ -7105,7 +7106,7 @@ int main(int argc, char **argv) {
     A.smoke.enabled = sc.sh1x.smokeOverlay >= 0;
     if (smokeForced >= 0) A.smoke.enabled = smokeForced && sc.sh1x.smokeOverlay >= 0;
     if (A.smoke.enabled || g_verbose)
-    printf("[smoke] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, at=(%.2f,%.2f,%.2f)%s)\n",
+    LOG_INFO("[smoke] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, at=(%.2f,%.2f,%.2f)%s)\n",
            A.smoke.enabled ? "enabled" : "disabled",
            sc.sh1x.smokeOverlay == 0 ? "MAP1_S01" : sc.sh1x.smokeOverlay == 1 ? "MAP6_S04" : "none",
            A.smoke.count, g_smokeTexSrc ? "SH1X.smokeTex" : "smoke_tim_data.h",
@@ -7115,7 +7116,7 @@ int main(int argc, char **argv) {
            g_smokeAtSet ? smokeAt[2] : (float)(-(double)A.smoke.cfg.field_18 / 4096.0),
            g_smokeAtSet ? " (debug --smoke-at origin)" : " (the verbatim emitter origin)");
     else
-    printf("[smoke] disabled (overlay=%s)\n",
+    LOG_INFO("[smoke] disabled (overlay=%s)\n",
            sc.sh1x.smokeOverlay == 0 ? "MAP1_S01" : sc.sh1x.smokeOverlay == 1 ? "MAP6_S04" : "none");
     /* ---- W102 A1-F2: the DROOL particle family (drool.c — MAP1_S05 the
      * Balkan classroom + MAP1_S06 the boiler basement, the Split Head's
@@ -7138,7 +7139,7 @@ int main(int argc, char **argv) {
     A.drool.enabled = sc.sh1x.droolOverlay >= 0;
     if (droolForced >= 0) A.drool.enabled = droolForced && sc.sh1x.droolOverlay >= 0;
     if (A.drool.enabled || g_verbose)
-    printf("[drool] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, at=(%.2f,%.2f,%.2f), "
+    LOG_INFO("[drool] %s (overlay=%s, buffer=%d, sheet=%s, seed=%u, at=(%.2f,%.2f,%.2f), "
            "strand=[%.3g,%.3g) s width=%d, speed=%d heading=%d)\n",
            A.drool.enabled ? "enabled" : "disabled",
            sc.sh1x.droolOverlay == 0 ? "MAP1_S05" : sc.sh1x.droolOverlay == 1 ? "MAP1_S06" : "none",
@@ -7150,7 +7151,7 @@ int main(int argc, char **argv) {
            g_droolStrandT, g_droolStrandCloseT, g_droolStrandWidth,
            g_droolSpeed, g_droolHeading);
     else
-    printf("[drool] disabled (overlay=%s)\n",
+    LOG_INFO("[drool] disabled (overlay=%s)\n",
            sc.sh1x.droolOverlay == 0 ? "MAP1_S05" : sc.sh1x.droolOverlay == 1 ? "MAP1_S06" : "none");
     /* ---- W149: the UFO particle family (ufo.c — the ENBAN saucer sprite
      * of the five Channeling-Stone cutscenes: MAP1_S03, MAP4_S05, MAP5_S01,
@@ -7174,7 +7175,7 @@ int main(int argc, char **argv) {
     A.ufo.enabled = sc.sh1x.ufoOverlay >= 0;
     if (ufoForced >= 0) A.ufo.enabled = ufoForced && sc.sh1x.ufoOverlay >= 0;
     if (A.ufo.enabled || g_verbose)
-    printf("[ufo] %s (overlay=%s, buffer=%d, emitters=%d, sheet=%s, seed=%u, "
+    LOG_INFO("[ufo] %s (overlay=%s, buffer=%d, emitters=%d, sheet=%s, seed=%u, "
            "beam=%s, at=%s)\n",
            A.ufo.enabled ? "enabled" : "disabled",
            sc.sh1x.ufoOverlay == 0 ? "MAP1_S03" : sc.sh1x.ufoOverlay == 1 ? "MAP4_S05" :
@@ -7189,7 +7190,7 @@ int main(int argc, char **argv) {
            "(BINARY-ONLY .data origin — the documented (0,0,0) stand-in)" :
            "(the verbatim decomp emitter origin)");
     else
-    printf("[ufo] disabled (overlay=%s)\n",
+    LOG_INFO("[ufo] disabled (overlay=%s)\n",
            sc.sh1x.ufoOverlay == 0 ? "MAP1_S03" : sc.sh1x.ufoOverlay == 1 ? "MAP4_S05" :
            sc.sh1x.ufoOverlay == 2 ? "MAP5_S01" : sc.sh1x.ufoOverlay == 3 ? "MAP6_S01" :
            sc.sh1x.ufoOverlay == 4 ? "MAP6_S02" : "none");
@@ -7218,7 +7219,7 @@ int main(int argc, char **argv) {
      * dumps ride --verbose/-v (FOGPOC_VERBOSE).  The key facts that drive
      * a render (pair, fog distance, flashlight, lens flare, weather,
      * seed) stay in the default line — the prose does not. */
-    printf("engine env: pair {%d,%d}%s%s lensFlare=%d fog=%.1fm flash=%s(%d/4096) brightness=%d — --listmodes for the full table\n",
+    LOG_INFO("engine env: pair {%d,%d}%s%s lensFlare=%d fog=%.1fm flash=%s(%d/4096) brightness=%d — --listmodes for the full table\n",
            SH_PRESET_DECOMP_IDX(bootPair0), SH_PRESET_DECOMP_IDX(bootPair1),
            A.env.night ? " (night boot)" : "",
            A.env.isFlashlightUnavailable ? " [flashlight unavailable — engine auto-off]" : "",
@@ -7263,7 +7264,7 @@ int main(int argc, char **argv) {
            "  · --no-hud  (every change = the verbatim Gfx_MapEnvSet path)\n",
            SH_PAIR_COUNT);
     }
-    printf("engine weather: %s seed=%u ground=%.3fm — W cycles snow(2)->rain(6)->none(0); --weather N boots the map-load recipe\n",
+    LOG_INFO("engine weather: %s seed=%u ground=%.3fm — W cycles snow(2)->rain(6)->none(0); --weather N boots the map-load recipe\n",
            A.snow.enabled ? "snow+rain stack armed (snow 300 flakes heavy, additive BG_ETC sprites)" : "off (--nosnow)",
            snowSeed, A.snow.datumM);
     if (g_verbose) {
@@ -7468,23 +7469,23 @@ int main(int argc, char **argv) {
         {
             int32_t hy = Vr.headYaw, hp = Vr.headPitch;
             int32_t corr = r2_idle_yaw_correct(hy);
-            printf("[r2shot] requested pan (%.2f, %.2f) deg\n",
+            LOG_DBG("[r2shot] requested pan (%.2f, %.2f) deg\n",
                    r2Shot.panYawDeg, r2Shot.panPitchDeg);
-            printf("[r2shot] achieved head offsets: yaw %+.2f deg (bound +-%.2f), "
+            LOG_DBG("[r2shot] achieved head offsets: yaw %+.2f deg (bound +-%.2f), "
                    "pitch %+.2f deg (bound +-%.2f)\n",
                    (double)hy * 360.0 / 4096.0, 82.0,
                    (double)hp * 360.0 / 4096.0, 7.7);
-            printf("[r2shot] Idle-branch corrected view pan: %+.2f deg "
+            LOG_DBG("[r2shot] Idle-branch corrected view pan: %+.2f deg "
                    "(dead zone 4 deg, 1/8 slope)\n",
                    (double)corr * 360.0 / 4096.0);
-            printf("[r2shot] view angles: yaw %+.2f pitch %+.2f deg; "
+            LOG_DBG("[r2shot] view angles: yaw %+.2f pitch %+.2f deg; "
                    "cam offset (%.3f, %.3f, %.3f) m from the body head\n",
                    (double)Vr.viewYaw * 360.0 / 4096.0,
                    (double)Vr.viewPitch * 360.0 / 4096.0,
                    (double)Vr.camPos[0] / 4096.0 - (double)cpBody.pos.x,
                    (double)Vr.camPos[1] / 4096.0 - (double)cpBody.pos.y,
                    (double)Vr.camPos[2] / 4096.0 - (double)cpBody.pos.z);
-            printf("[r2shot] restricted-zone check: %s; effect rate %d/4096; "
+            LOG_DBG("[r2shot] restricted-zone check: %s; effect rate %d/4096; "
                    "selfViewTimer %.3f s\n",
                    Vr.restricted ? "IN THR ZONE (view disabled)" : "clear",
                    Vr.effRate, (double)Vr.selfViewTimer / 4096.0);
@@ -7494,9 +7495,9 @@ int main(int argc, char **argv) {
         else snprintf(out, sizeof(out), "%s/%s", outdir, r2Shot.file);
         ensure_dir_simple(outdir);
         if (!write_frame_png(out, &fb2)) {   /* W78: the 4:3 presentation */
-            fprintf(stderr, "failed to write %s\n", out); return 1;
+            LOG_ERR("failed to write %s\n", out); return 1;
         }
-        printf("wrote %s (t=%.3f, R2 view %s%s)\n", out, r2Shot.t,
+        LOG_INFO("wrote %s (t=%.3f, R2 view %s%s)\n", out, r2Shot.t,
                Vr.active ? "ACTIVE" : "inactive",
                g_presentW > 0 ? ", 4:3 presentation" : "");
         free(fb2.rgb); free(fb2.z);
@@ -7783,9 +7784,9 @@ int main(int argc, char **argv) {
         else snprintf(out, sizeof(out), "%s/%s", outdir, shots[i].file);
         ensure_dir_simple(outdir);
         if (!write_frame_png(out, &fb)) {     /* W78: the 4:3 presentation */
-            fprintf(stderr, "failed to write %s\n", out); return 1;
+            LOG_ERR("failed to write %s\n", out); return 1;
         }
-        printf("wrote %s (t=%.3f%s%s)\n", out, shots[i].t,
+        LOG_INFO("wrote %s (t=%.3f%s%s)\n", out, shots[i].t,
                ovr.useFixed ? " fixed-cam" : "",
                g_interlace ?
                    (g_presentW > 0 ? ", presented 4:3 (480i fields+weave)" :

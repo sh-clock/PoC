@@ -1,3 +1,4 @@
+#include "sh1_log.h" /* W155: the canonical log law */
 /* ==================================================================== */
 /* PLAYBACK — the camdat.html preview loop, verbatim                      */
 /*                                                                        */
@@ -142,7 +143,7 @@ void sh1_cutscene_anim_script_tick(Sh1DmsPlayer *cut) {
                         snprintf(s_cutMapAnm, sizeof(s_cutMapAnm),
                                  "%s", mn);
                     if (!ok)
-                        printf("[cutscene] map ANM %s not found — "
+                        LOG_WARN("[cutscene] map ANM %s not found — "
                                "the map-status write is SKIPPED "
                                "(the player keeps the previous "
                                "row's anim; the row is latched, "
@@ -375,7 +376,7 @@ static void sh1_cutscene_light_tick(Sh1DmsPlayer *p)
     static const Sh1DmsPlayer *lastNever = NULL;   /* the trace's once-note */
     if (cutlight_trace_on() && !w && p != lastNever) {
         lastNever = p;
-        printf("[light] %s: never armed — the driver never samples the "
+        LOG_INFO("[light] %s: never armed — the driver never samples the "
                "DMS light (the decomp sweep: no LIGHT write in its "
                "case blocks)\n", p->dms.path);
     }
@@ -405,7 +406,7 @@ static void sh1_cutscene_light_tick(Sh1DmsPlayer *p)
             s_cutLightBoot.boneArmed = g_lensFlareBoneArmed;
             sh1_lens_flare_bone_arm(0);
             if (cutlight_trace_on())
-                printf("[light] %s row %d: armed — the LIGH/L_IN pair "
+                LOG_INFO("[light] %s row %d: armed — the LIGH/L_IN pair "
                        "drives the light (the driver's own window)\n",
                        p->dms.path, tmu);
         }
@@ -440,7 +441,7 @@ static void sh1_cutscene_light_tick(Sh1DmsPlayer *p)
          * simply stands for the whole cutscene, exactly the engine's
          * own law (WorldEnv_Update keeps the room light). */
         if (cutlight_trace_on())
-            printf("[light] %s row %d: window exit — the boot light "
+            LOG_INFO("[light] %s row %d: window exit — the boot light "
                    "restored (%s)\n", p->dms.path, tmu,
                    p->ended ? "ended" : "the driver's own restore row");
         sh1_cutscene_light_restore();
