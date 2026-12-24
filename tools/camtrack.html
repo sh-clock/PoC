@@ -10284,11 +10284,13 @@ function sh1xCutsceneSchedFromExtras(aud) {
  *    sfxId > 0; the RIFF must pass xa_wav_parse (PCM16 stereo OR mono,
  *    :988-1030); the registry caps at SH1_AUDIO_MAX_XA = 64 (:963);
  *  - the VOLUME = the FULL sfx-index switch of Sd_XaAudioPlayTaskAdd's
- *    XaLoadState_Initialize (the C's own comment at :1213-1241):
+ *    XaLoadState_Initialize (the C's own comment at :3604-3626):
  *    xaIdx = sfxId & 0xFFF — 723/725 -> 50, 724 -> 40, the 53/56/596/
  *    597/598/600/602/612/614/620/657/606 family -> Sd_SeVolumeGet(84) =
- *    (84*127)/128 = 83, everything else -> 84; gain = volXa/128 linear
- *    (Sd_XaVolumeSet -> SdSetSerialVol, Q7);
+ *    (84*127)>>7 = 83, everything else -> 84 — then the W117 SECOND Q7
+ *    mult (Sd_XaVolumeSet(vol,vol) -> SdSetSerialVol, Q7_MULT(vol,
+ *    globalVolumeXa = 127)): 84->83, 83->82, 50->49, 40->39 — the
+ *    serial-input volume the SPU applies; gain = volSerial/128 linear;
  *  - the DECODE of the raw xaBytes twin is tools/xa_adpcm.py verbatim
  *    (SwanStation cd_xa.cpp:10-106 DecodeXA_ADPCMChunk — the shared
  *    predictor filter tables {0,60,115,98}/{0,0,-52,-55}, the
@@ -10519,9 +10521,17 @@ function sh1xXaWavParse(buf) {
 }
 
 /* THE VOLUME LAW — the FULL sfx-index switch of Sd_XaAudioPlayTaskAdd's
- * XaLoadState_Initialize (the C's own form, sh1_audio.c:1228-1241): the
+ * XaLoadState_Initialize (the C's own form, sh1_audio.c:3604-3626): the
  * switch runs on xaAudioIdxCheck = sfx & 0xFFF — the TABLE INDEX
- * (sd_call.c:830) — NOT the raw enum. All Q7-linear /128.                */
+ * (sd_call.c:830) — NOT the raw enum. All Q7-linear /128, THEN the W117
+ * SECOND Q7 multiplication the JS twin once stopped short of (the C's
+ * own W117 note, sh1_audio.c:3616-3624): Sd_XaVolumeSet(vol,vol)
+ * (sd_call.c:901) -> SdSetSerialVol(0, Q7_MULT(vol, globalVolumeXa), ...)
+ * (sd_call.c:1170-1172) with the boot default globalVolumeXa = 127
+ * (sd_call.c:317) — the serial-input volume the SPU actually applies
+ * (SdSetSerialVol's voll<<8 -> ApplyVolume (cd*vol)>>15): default 84->83,
+ * the 53-family 83->82, 723/725 50->49, 724 40->39. The old form returned
+ * the first multiplication's volXa/128 — every line 1-2 LSB/128 HOT.    */
 function sh1xXaVolumeGain(sfxId) {
   const xaIdx = sfxId & 0xFFF;                     /* sd_call.c:830        */
   let volXa = 84;                                  /* the default branch   */
@@ -10535,7 +10545,12 @@ function sh1xXaVolumeGain(sfxId) {
       break;
     default: break;
   }
-  return volXa / 128;                              /* Q7 -> linear         */
+  /* W117: the SECOND Q7 multiplication — the C's own form (sh1_audio.c:3625:
+   * (volXa * 127) >> 7; the JS >> on int32 is the identical arithmetic
+   * shift for these non-negative operands — same value as the file's
+   * ((volXa * 127) / 128) | 0 style above)                             */
+  const volSerial = (volXa * 127) >> 7;            /* Q7_MULT(volXa, 127)  */
+  return volSerial / 128;                          /* Q7 -> linear         */
 }
 
 /* ==========================================================================
