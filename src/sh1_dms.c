@@ -855,7 +855,7 @@ typedef struct { int fnGroup; int lo; int hi; int fired; } Sh1DmsSemRumble;
  * engine — the linear walk ran case 18's SD_Call(19) and cut Lisa's
  * 4662 line 2.195 s early. target < 0 (NO_VALUE) = the END (the next
  * tick walks the switch's DEFAULT clause). */
-typedef struct { int step; int target; int fnGroup; } Sh1DmsSemJump;
+typedef struct { int step; int target; int fnGroup; int guard; } Sh1DmsSemJump;
 /* W127: THE AUDIO-STREAMING GATE — Sd_AudioStreamingCheck() (the
  * CD-XA drive state). cls 0 = `none` (the step advances when NO
  * dialogue line streams — NURSE2 case 14's hold-while-playing,
@@ -1889,11 +1889,24 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     const JValue *jv = jat(jsJ, i);
                     if (!jv || jv->type != JV_OBJ) continue;
                     const char *cond = jstr(jv, "cond", "");
-                    if (!cond || strcmp(cond, "unconditional") != 0)
+                    /* W155: the guarded (savegame) stepSet rows ride too —
+                     * the guard class is derived from the verbatim guard
+                     * text (the same guardcls law as the compiled rows) */
+                    if (!cond || (strcmp(cond, "unconditional") != 0 &&
+                                  strcmp(cond, "savegame") != 0))
                         continue;
                     int step = jint(jv, "step", 0);
                     int target = jint(jv, "target", 0);
                     int fg = jint(jv, "fnGroup", 0);
+                    const char *g = jstr(jv, "guard", "");
+                    int gc = 0;
+                    if (g && g[0]) {
+                        if (strstr(g, "Savegame_EventFlagGet"))
+                            gc = strncmp(g, "if (", 4) == 0 ? 1 : 2;
+                        else if (strstr(g, "Sd_AudioStreamingCheck"))
+                            gc = 3;
+                        else gc = 4;
+                    }
                     if (step < 0) continue;   /* the pre-switch pad sites */
                     int dup = 0;
                     for (int e = 0; e < p->semJumpsN && !dup; e++)
@@ -1904,6 +1917,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         p->semJumps[p->semJumpsN].step = step;
                         p->semJumps[p->semJumpsN].target = target;
                         p->semJumps[p->semJumpsN].fnGroup = fg;
+                        p->semJumps[p->semJumpsN].guard = gc;
                         p->semJumpsN++;
                     }
                 }
@@ -2904,6 +2918,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemJump *j = &p->semJumps[p->semJumpsN++];
         j->step = d->jumps[i].step; j->fnGroup = d->jumps[i].fnGroup;
         j->target = d->jumps[i].target;
+        j->guard = d->jumps[i].guard;   /* W155: the compiled guard class */
     }
     /* W135-A1: THE SKIP GATES — the compiled pre-switch Pad blocks
      * (k_semCSkipGates <- tools/driver_semantics.json's skipGates[];
@@ -5088,6 +5103,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
         for (int i = 0; i < p->semJumpsN; i++) {
             if (p->semJumps[i].fnGroup != p->semFnIdx) continue;
             if (p->semJumps[i].step != step) continue;
+            /* W155: a GUARDED StateStepSet (the savegame-flag branch pair)
+             * fires only under its branch law — the headless flags-FALSE
+             * default takes the ELSE branch (guard class 2), the TRUE
+             * branch (class 1) is rejected. LAST4 case 33,
+             * map7_s03_3.c:6838-6856: `if (EventFlag_449) {...
+             * StateStepIncrement} else { SysWork_StateStepSet(0, 38); }` —
+             * the default walk jumps 33 -> 38 (cases 34-37 never run). */
+            if (!sem_guard_pass(p->semJumps[i].guard)) continue;
             if (getenv("FOGPOC_CUTTRACE"))
                 fprintf(stderr, "[cuttrace] step %d: StateStepSet -> %d "
                         "(the JUMP law — row %d/%d fg=%d)\n",

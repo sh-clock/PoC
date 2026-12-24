@@ -424,7 +424,7 @@ def emit_w2a(out, tab, files, anim):
                " const char *track; } Sh1SemCCrossF;")
     out.append("typedef struct { int16_t fnGroup, lo, hi; }"
                " Sh1SemCRumble;")
-    out.append("typedef struct { int16_t step, target, fnGroup; }"
+    out.append("typedef struct { int16_t step, target, fnGroup, guard; }"
                " Sh1SemCJump;")
     out.append("typedef struct { int16_t step, cls, fnGroup; }"
                " Sh1SemCAGate;")
@@ -596,12 +596,22 @@ def emit_w2a(out, tab, files, anim):
         rows["rumble"] = _dedupe(e.get("rumbles") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "lo",
                                                        "hi"]))
+        # W155: the guarded (savegame-flag) StateStepSet rows are jumps
+        # too — the headless flags-FALSE default takes the ELSE branch
+        # (map7_s03_3.c:6854 func_800E62CC case 33's `else
+        # SysWork_StateStepSet(0, 38)`; LAST4's truth walks 33 -> 38,
+        # skipping 34-37). The row's guard class rides (guardcls: 2 =
+        # the FALSE else-branch fires in the default) and the walk's
+        # jump loop consults sem_guard_pass. The pad-skip/audio/timer
+        # guards stay excluded (their default branch is the non-jump
+        # one or the gate holds).
         rows["jumps"] = [r for r in _dedupe(e.get("stepSet") or [],
                                             lambda r: _rowkey(
                                                 r, ["fnGroup", "step",
                                                     "target"]))
-                         if r.get("cond") == "unconditional"
-                         and r.get("step", 0) >= 0]
+                         if r.get("step", 0) >= 0
+                         and (r.get("cond") == "unconditional"
+                              or r.get("cond") == "savegame")]
         # W135-A1: THE SKIP GATES — the pre-switch Pad blocks, verbatim
         # (the twins deduped by full row content; the AMUSE2/AMUSE2B
         # entries each carry the fn's own row — the fn drives both DMS
@@ -859,9 +869,9 @@ def emit_w2a(out, tab, files, anim):
                          r.get("hi", -2)))
     emit_rows("Sh1SemCJump", "k_semCJumps",
               [r for n in sem_rows for r in sem_rows[n]["jumps"]],
-              "{ %d, %d, %d }",
+              "{ %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("target", 0),
-                         r.get("fnGroup", 0)))
+                         r.get("fnGroup", 0), guardcls(r.get("guard"))))
     emit_rows("Sh1SemCAGate", "k_semCAGates",
               [r for n in sem_rows for r in sem_rows[n]["agates"]],
               "{ %d, %d, %d }",
