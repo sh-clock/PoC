@@ -105,14 +105,38 @@ def conv_status(tok):
         val = str(enum_vals[name])
     return "ANIM_STATUS(%s, %s)" % (val, flag)
 
-def conv_q12(tok):
+# W148: the variable-row neutral = Player_VariableAnimDurationGet's return
+# WHEN THE ROW RUNS (the value the engine's Anim_TimestepGet multiplies by
+# g_DeltaTime, anim.c:17-29). Each variable row's field_38 status_2 key is
+# fired by exactly ONE player-state site, so the state at the write IS the
+# state the variableFunc switches on:
+#   - map2_s00/map2_s02/map4_s02/map5_s01/map6_s00/map6_s02: keys 256/258
+#     (= ANIM_STATUS(HarryAnim_Unk128/129, false)) are passed at
+#     player_control.c:1683 (case EnemyGrabPinnedFront) and :1701 (case
+#     EnemyGrabPinnedBack) — the pinned branch returns Q12(15.0f)
+#     (player_control.c:381, the alive arm; the afkTimer arm is the
+#     health<=0 path the port does not model).
+#   - map6_s04: keys 265/266 (= ANIM_STATUS(Unk132, true)/Unk133, false)
+#     are passed at player_control.c:1635 (case OnFloorFront) and :1640
+#     (case OnFloorBehind) — the floor branch returns Q12(10.0f)
+#     (player_control.c:409).
+# The OLD Q12(0.0f) was the function's INIT (player_control.c:347) — the
+# un-matched return, which never coincides with these rows running (the
+# keys above prove the matched branch is taken); with duration 0 the port's
+# anm_timestep_get returned 0 and the pinned/floor loop never advanced.
+# No other overlay's table carries a .variableFunc row (the 43-overlay
+# census); the init value stays as the defensive fallback.
+_VAR_NEUTRAL = {
+    "map2_s00": "ANM_Q12(15.0f)", "map2_s02": "ANM_Q12(15.0f)",
+    "map4_s02": "ANM_Q12(15.0f)", "map5_s01": "ANM_Q12(15.0f)",
+    "map6_s00": "ANM_Q12(15.0f)", "map6_s02": "ANM_Q12(15.0f)",
+    "map6_s04": "ANM_Q12(10.0f)",
+}
+
+def conv_q12(tok, overlay=None):
     tok = tok.strip()
     if ".variableFunc" in tok:
-        # Player_VariableAnimDurationGet's OWN default return (the function
-        # initial duration = Q12(0.0f), player_control.c:347; the row's
-        # anim only ever advances under the pinned-state branches) — the
-        # neutral is VERBATIM the function's own un-matched return.
-        return "ANM_Q12(0.0f)"
+        return _VAR_NEUTRAL.get(overlay, "ANM_Q12(0.0f)")
     m = re.match(r"^\{\s*Q12\s*\(\s*(-?[0-9.]+f?)\s*\)\s*\}$", tok)
     if not m:
         return None
@@ -122,7 +146,7 @@ def conv_q12(tok):
     # play class, time runs backward in Anim_PlayOnce) — keep the sign.
     return "ANM_Q12(%s)" % num
 
-def conv_row(src):
+def conv_row(src, overlay=None):
     """one decomp s_AnimInfo initializer row -> the PoC AnmInfo dialect"""
     src = src.strip().rstrip(",").strip()
     if not src:
@@ -147,7 +171,7 @@ def conv_row(src):
         return None
     st1 = conv_status(fields[1])
     st2 = conv_status(fields[3])
-    q12 = conv_q12(fields[4])
+    q12 = conv_q12(fields[4], overlay)
     if st1 is None or st2 is None or q12 is None:
         return None
     third = "1" if fields[2].strip() == "true" else "0"
@@ -179,7 +203,7 @@ for p in sorted(glob.glob(os.path.join(DEC, "src", "maps", "*", "*_anim_info.c")
         if not mrow:
             continue
         chunk = mrow.group(1)
-        r = conv_row(chunk)
+        r = conv_row(chunk, overlay)
         if r is None:
             # the terminator `{}` row or an unparsable row
             if chunk.strip():
