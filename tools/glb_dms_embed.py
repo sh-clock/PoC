@@ -67,10 +67,13 @@ import base64
 import collections
 import hashlib
 import json
+import logging
 import math
 import os
 import struct
 import sys
+
+log = logging.getLogger("glb_dms_embed")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ANIM = os.path.join(ROOT, "input", "anim")
@@ -1025,7 +1028,8 @@ def embed_room(glb_path, names, write=True):
         "/scenes[0]/extras/SH1X/cutscenes")]
     if bad:
         for x in d:
-            print("   DIFF", x[0], x[1], str(x[2])[:40], "->", str(x[3])[:40])
+            log.error("DIFF %s %s %s -> %s", x[0], x[1],
+                      str(x[2])[:40], str(x[3])[:40])
         raise SystemExit(f"{glb_path}: UNEXPECTED differences - refusing to write")
     if not d:
         # the census still reports (the W136-T4 completeness check holds
@@ -1067,6 +1071,20 @@ def embed_room(glb_path, names, write=True):
 
 def main():
     args = sys.argv[1:]
+    # log law (W155): default WARNING (quiet success); -v INFO; -vv DEBUG.
+    # The -v/-vv tokens are stripped so the manual flag parsing is untouched.
+    _lvl = logging.WARNING
+    _kept = []
+    for _a in args:
+        if _a in ("-v", "--verbose"):
+            _lvl = logging.INFO
+            continue
+        if _a in ("-vv", "--debug"):
+            _lvl = logging.DEBUG
+            continue
+        _kept.append(_a)
+    args = _kept
+    logging.basicConfig(level=_lvl, format="%(levelname)s %(message)s")
     dry = "--dry-run" in args
     only = None
     if "--rooms" in args:
@@ -1085,31 +1103,31 @@ def main():
     if not rooms:
         raise SystemExit("no rooms with DMS cutscenes (the DMS corpus is "
                          "absent or the tables are missing)")
-    print("glb_dms_embed.py (W114-R2): %d DMS file(s) -> %d room(s), "
-          "glb dir %s%s" % (len(pairs), len(rooms), glb_dir,
-                            " (DRY RUN)" if dry else ""))
+    log.info("W114-R2: %d DMS file(s) -> %d room(s), glb dir %s%s",
+             len(pairs), len(rooms), glb_dir, " (DRY RUN)" if dry else "")
     grand_old = grand_new = 0
     for room in rooms:
         path = os.path.join(glb_dir, room + ".glb")
         if not os.path.isfile(path):
-            print(f"  {room}: GLB MISSING at {path} - SKIPPED (the "
-                  f"RUN_CUTSCENES degradation contract)")
+            log.warning("%s: GLB MISSING at %s - SKIPPED (the "
+                        "RUN_CUTSCENES degradation contract)", room, path)
             continue
         old, new, changed, report = embed_room(path, by_room[room],
                                                 write=not dry)
         grand_old += old
         grand_new += new
         delta = new - old
-        print("  %s: %s" % (room, "; ".join(report)))
+        log.info("%s: %s", room, "; ".join(report))
         if changed:
             if dry:
-                print("    (dry-run: %d B, %d cutscene(s) would be embedded)"
-                      % (old, len(by_room[room])))
+                log.debug("%s: dry-run: %d B, %d cutscene(s) would be "
+                          "embedded", room, old, len(by_room[room]))
             else:
-                print("    %d B -> %d B (delta %+d B, BIN md5 verified, "
-                      "payload round-trip verified)" % (old, new, delta))
-    print("TOTAL: %d B -> %d B across the touched GLBs (delta %+d B)"
-          % (grand_old, grand_new, grand_new - grand_old))
+                log.debug("%s: %d B -> %d B (delta %+d B, BIN md5 verified, "
+                          "payload round-trip verified)", room, old, new,
+                          delta)
+    log.info("TOTAL: %d B -> %d B across the touched GLBs (delta %+d B)",
+             grand_old, grand_new, grand_new - grand_old)
     return 0
 
 

@@ -81,7 +81,8 @@ async function main() {
 
   /* ---- 1. the FRESH zero-flag W127 conversion (the default rip dir) -- */
   const conv = spawnSync('python3',
-    [RIPPER, '--rooms', PROBE, '--output', join(tmp, 'out', 'glbs_all')],
+    // W155 log law: -v = the INFO milestones this audit asserts on
+    [RIPPER, '-v', '--rooms', PROBE, '--output', join(tmp, 'out', 'glbs_all')],
     { cwd: tmp, env: { ...process.env, SH1_RIP_ROOT: rip },
       encoding: 'utf8', timeout: 900000 });
   const clog = (conv.stdout || '') + (conv.stderr || '');

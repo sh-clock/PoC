@@ -22,8 +22,27 @@ Ground truth (silent-hill-decomp, maps/particle.c Particle_RainDraw):
 Run:  python3 tools/extract_rain_tim.py [input/BG_ETC.TIM] [src/rain_tim_data.h]
 """
 
+import logging
 import struct
 import sys
+
+log = logging.getLogger("extract_rain_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
 
 
 def parse_tim(data):
@@ -69,14 +88,16 @@ def halfword_from_pixels(pixels, row, hwcol):
 
 
 def main():
-    tim_path = sys.argv[1] if len(sys.argv) > 1 else "input/BG_ETC.TIM"
-    out_path = sys.argv[2] if len(sys.argv) > 2 else "src/rain_tim_data.h"
+    argv = _log_setup(sys.argv[1:])
+    tim_path = argv[0] if len(argv) > 0 else "input/BG_ETC.TIM"
+    out_path = argv[1] if len(argv) > 1 else "src/rain_tim_data.h"
 
     data = open(tim_path, "rb").read()
     tim = parse_tim(data)
     pixels = tim["pixels"]
     W, H = tim["size"]
-    print("TIM: %s vram=(%d,%d) pixels=%dx%d" % (tim_path, tim["vram"][0], tim["vram"][1], W, H))
+    log.debug("TIM: %s vram=(%d,%d) pixels=%dx%d", tim_path,
+              tim["vram"][0], tim["vram"][1], W, H)
     assert W >= 32 and H >= 128, "TIM too small for rain assets"
 
     # streak sprite: rows 112..127, cols 10..12 (u 10..13)
@@ -123,7 +144,8 @@ def main():
             f.write("    { %s },\n" % ", ".join("0x%04X" % cluts[r][c] for c in range(16)))
         f.write("};\n\n")
         f.write("#endif /* FOG_POC_RAIN_TIM_DATA_H */\n")
-    print("wrote %s (streak 16x3, splash 16x16, 8x16 CLUT halfwords)" % out_path)
+    log.info("wrote %s (streak 16x3, splash 16x16, 8x16 CLUT halfwords)",
+             out_path)
 
 
 if __name__ == "__main__":

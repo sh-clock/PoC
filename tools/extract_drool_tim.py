@@ -92,9 +92,28 @@ status lines go to stderr (A1) so a redirected `> file.h` receives ONLY the
 sheet bytes.
 """
 
+import logging
 import os
 import struct
 import sys
+
+log = logging.getLogger("extract_drool_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
 
 # the addressed regions, page-relative
 EF_W, EF_H = 128, 48                # the whole EF.TIM sheet (4 strips of 128x12)
@@ -262,7 +281,7 @@ def fallback_ef():
 
 
 def main():
-    args = sys.argv[1:]
+    args = _log_setup(sys.argv[1:])
     ef_path = args[0] if args else DEFAULT_EF
     bld_path = args[1] if len(args) > 1 else DEFAULT_BLD
     out = args[2] if len(args) > 2 else None
@@ -313,8 +332,9 @@ def main():
     if out is None:
         if fell:
             out = "-"
-            print("note: missing TIM(s) — emitting the FALLBACK sheet(s) to stdout "
-                  "(pass an explicit out path to write a file)", file=sys.stderr)
+            log.warning("missing TIM(s) — emitting the FALLBACK sheet(s) "
+                        "to stdout (pass an explicit out path to write a "
+                        "file)")
         else:
             out = "src/drool_tim_data.h"
             if not os.path.exists(out):
@@ -338,7 +358,7 @@ def main():
     # ONLY the sheet bytes (the old stdout print contaminated the header).
     which = "EF:%s BLD:%s" % ("verbatim" if ef_ok else "FALLBACK",
                               "verbatim" if bld_ok else "FALLBACK")
-    print("wrote %s (%s)" % ("stdout" if out == "-" else out, which), file=sys.stderr)
+    log.info("wrote %s (%s)", "stdout" if out == "-" else out, which)
 
 
 if __name__ == "__main__":

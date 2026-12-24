@@ -63,8 +63,9 @@ def gate(name, ok, detail=""):
 
 
 def run(args, cwd=None, env=None):
-    """Run the ripper CLI, returning (exit_code, combined output)."""
-    p = subprocess.run([sys.executable, RIPPER] + args,
+    """Run the ripper CLI (W155 log law: -v — the gates below assert on
+    the INFO milestones), returning (exit_code, combined output)."""
+    p = subprocess.run([sys.executable, RIPPER, "-v"] + args,
                        capture_output=True, text=True, cwd=cwd, env=env)
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 

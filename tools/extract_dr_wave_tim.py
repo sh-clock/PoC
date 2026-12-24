@@ -14,11 +14,32 @@ Source: input/DR_WAVE.TIM (repo-relative default; md5-identical to
  /home/z/my-project/test_assets/dr_rip/TIM/DR_WAVE.TIM).
 Run:  python3 tools/extract_dr_wave_tim.py [DR_WAVE.TIM] [src/dr_wave_data.h]
 """
+import logging
 import struct
 import sys
 
-TIM = sys.argv[1] if len(sys.argv) > 1 else 'input/DR_WAVE.TIM'
-OUT = sys.argv[2] if len(sys.argv) > 2 else 'src/dr_wave_data.h'
+log = logging.getLogger("extract_dr_wave_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
+
+_argv = _log_setup(sys.argv[1:])
+TIM = _argv[0] if len(_argv) > 0 else 'input/DR_WAVE.TIM'
+OUT = _argv[1] if len(_argv) > 1 else 'src/dr_wave_data.h'
 data = open(TIM, 'rb').read()
 
 off = 8
@@ -68,11 +89,11 @@ for r in range(2):
 out.append('};')
 
 open(OUT, 'w').write('\n'.join(out) + '\n')
-print('wrote', OUT, '—', len(out), 'lines', file=sys.stderr)
+log.info('wrote %s (%d lines)', OUT, len(out))
 # sanity: periodicity check of the left scroll source. The claim (the
 # docstring, lines 7-9) is about the LEFT 64 columns ONLY (u 0..63, the
 # func_8008E5B4 windows) — the right half (u 64..127, the glint tiles) is
 # NOT periodic, so the old full-width compare always printed False even
 # on the authentic TIM. W89-a: compare the left half.
 same = all(px[y][:64] == px[y + 32][:64] for y in range(32))
-print('left-half 32-row periodicity:', same, file=sys.stderr)
+log.debug('left-half 32-row periodicity: %s', same)

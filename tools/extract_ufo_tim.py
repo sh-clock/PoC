@@ -59,9 +59,28 @@ stderr so a redirected `> file.h` receives ONLY the sheet bytes; an out
 path equal to the INPUT TIM is refused (never clobber the source asset).
 """
 
+import logging
 import os
 import struct
 import sys
+
+log = logging.getLogger("extract_ufo_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
 
 W, H = 128, 128          # the sheet's texel size (u 0..127, v 0..127)
 
@@ -94,19 +113,19 @@ def parse_tim(data):
 
 
 def main():
-    args = sys.argv[1:]
+    args = _log_setup(sys.argv[1:])
     out = args[1] if len(args) > 1 else None
     # the sibling default (extract_acid_tim.py): the repo's input/ENBAN.TIM
     tim_path = args[0] if args else os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "input", "ENBAN.TIM")
     if not os.path.exists(tim_path):
-        print("FATAL: ENBAN.TIM not found at %s — the VERBATIM sheet has "
-              "no procedural fallback (pass the rip's TIM/ENBAN.TIM "
-              "explicitly)" % tim_path, file=sys.stderr)
+        log.error("ENBAN.TIM not found at %s — the VERBATIM sheet has "
+                  "no procedural fallback (pass the rip's TIM/ENBAN.TIM "
+                  "explicitly)", tim_path)
         return 2
     if out and os.path.abspath(out) == os.path.abspath(tim_path):
-        print("refusing: the out path IS the input TIM "
-              "(never clobber the source asset)", file=sys.stderr)
+        log.error("refusing: the out path IS the input TIM "
+                  "(never clobber the source asset)")
         return 2
     # W89-b A2 (the refuse-guard): the implicit VERBATIM default only
     # writes when the checked-in header exists at that path.
@@ -118,8 +137,8 @@ def main():
     data = open(tim_path, "rb").read()
     clut, pix, iw, ih, cw, ch = parse_tim(data)
     if iw != W // 4 or ih != H:
-        print("ENBAN.TIM is %dx%d texels (expect %dx%d) — emitting as-is"
-              % (iw * 4, ih, W, H), file=sys.stderr)
+        log.warning("ENBAN.TIM is %dx%d texels (expect %dx%d) — emitting "
+                    "as-is", iw * 4, ih, W, H)
     # sheet texel (u, v) -> the nibble (low nibble = even u, TimFile packing)
     idx = [[0] * W for _ in range(H)]
     for v in range(min(ih, H)):
@@ -128,8 +147,7 @@ def main():
             idx[v][ub * 2] = row[ub] & 0xF
             idx[v][ub * 2 + 1] = row[ub] >> 4
     if out is None:
-        print("no out path — writing to stdout (status to stderr)",
-              file=sys.stderr)
+        log.info("no out path — writing to stdout")
         outw = sys.stdout
     else:
         outw = open(out, "w")
@@ -163,8 +181,8 @@ def main():
     p("};\n")
     if outw is not sys.stdout:
         outw.close()
-    print("wrote %s (%dx%d texels, %d CLUT entries)"
-          % (out if out else "stdout", W, H, nclut), file=sys.stderr)
+    log.info("wrote %s (%dx%d texels, %d CLUT entries)",
+             out if out else "stdout", W, H, nclut)
     return 0
 
 

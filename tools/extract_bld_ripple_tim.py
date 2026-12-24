@@ -23,12 +23,33 @@ row = sel*32 + tile-row) + g_bldRippleClut[2][16] (row 0 = the SPRITE palette
 Source: input/BLD.TIM (md5 cdf7c0793a92bf90ccbf29e8315b1a2f, CDN-identical).
 Run:  python3 tools/extract_bld_ripple_tim.py [BLD.TIM] [src/bld_ripple_data.h]
 """
+import logging
 import os
 import struct
 import sys
 
-TIM = sys.argv[1] if len(sys.argv) > 1 else 'input/BLD.TIM'
-OUT = sys.argv[2] if len(sys.argv) > 2 else 'src/bld_ripple_data.h'
+log = logging.getLogger("extract_bld_ripple_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
+
+_argv = _log_setup(sys.argv[1:])
+TIM = _argv[0] if len(_argv) > 0 else 'input/BLD.TIM'
+OUT = _argv[1] if len(_argv) > 1 else 'src/bld_ripple_data.h'
 
 if not os.path.exists(TIM):
     raise SystemExit(
@@ -101,6 +122,6 @@ for r in range(2):
 out.append('};')
 
 open(OUT, 'w').write('\n'.join(out) + '\n')
-print('wrote', OUT, '—', len(out), 'lines', file=sys.stderr)
+log.info('wrote %s (%d lines)', OUT, len(out))
 nz = sum(1 for y in range(ROWS) for x in range(COLS) if px[y][x])
-print('nonzero texels: %d of %d' % (nz, ROWS * COLS), file=sys.stderr)
+log.debug('nonzero texels: %d of %d', nz, ROWS * COLS)

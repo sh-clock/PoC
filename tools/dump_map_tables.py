@@ -58,10 +58,13 @@ usage:
 Exit 0 = all gates PASS; 1 = FAIL (nothing is written in --resolve).
 """
 import json
+import logging
 import os
 import re
 import struct
 import sys
+
+log = logging.getLogger("dump_map_tables")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_VIN = os.environ.get("SH1_VIN", "/home/z/my-project/sh1_assets/VIN")
@@ -96,7 +99,7 @@ CUTSCENE_ANM = {
 
 
 def fail(msg):
-    print("FAIL: %s" % msg)
+    log.error("FAIL: %s", msg)
     sys.exit(1)
 
 
@@ -164,6 +167,9 @@ def dump_all(vin_dir, sym_dir, quiet):
             fail("%s: no {} terminator within the engine's 40-row cap"
                  % mapn)
     if not quiet:
+        # W155 log law: the per-map table rows are the DUMP ITSELF (this
+        # tool's stdout data product, the ilm2gltf emission-report
+        # exception) — the log lines below are status, these are the readout.
         for mapn in sorted(maps):
             t = maps[mapn]
             idxs = [row_anim_idx(r) for r in t["rows"]]
@@ -505,22 +511,29 @@ def main():
     ap.add_argument("--resolve", action="store_true",
                     help="patch the JSON (statuses + mapAnm + mapTables)")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     args = ap.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
     sym_dir = os.path.join(args.decomp, "configs", "USA", "maps")
 
-    print("W120-A1 map table dump (%s, load base 0x%X)"
-          % (args.vin, OVERLAY_LOAD_BASE))
+    log.info("W120-A1 map table dump (%s, load base 0x%X)",
+             args.vin, OVERLAY_LOAD_BASE)
     maps = dump_all(args.vin, sym_dir, args.quiet)
 
     n = validate_reconstructed(maps, args.decomp)
-    print("  RECONSTRUCTED GATE: %d/%d dumps byte-exact vs the decomp C "
-          "(incl. the {} terminator row)" % (n, n))
+    log.info("RECONSTRUCTED GATE: %d/%d dumps byte-exact vs the decomp C "
+             "(incl. the {} terminator row)", n, n)
     validate_w119(maps)
-    print("  W119 REGRESSION: MAP7_S01 @0x15CA0 reproduces the NURSE1 "
-          "resolutions (400->103 fc48, 340->100 fb94, 430->110 fb94)")
+    log.info("W119 REGRESSION: MAP7_S01 @0x15CA0 reproduces the NURSE1 "
+             "resolutions (400->103 fc48, 340->100 fb94, 430->110 fb94)")
 
     if not args.resolve:
-        print("  (dump only - pass --resolve to patch the JSON)")
+        log.info("dump only - pass --resolve to patch the JSON")
         return
 
     sf = load_shared(args.decomp)
@@ -528,14 +541,14 @@ def main():
     with open(args.json, "w") as f:
         json.dump(doc, f, indent=1)
         f.write("\n")
-    print("  RESOLVED %d rows, honest no-match %d, already-resolved %d"
-          % (len(stats["resolved"]), len(stats["nomatch"]),
-             stats["already"]))
+    log.info("RESOLVED %d rows, honest no-match %d, already-resolved %d",
+             len(stats["resolved"]), len(stats["nomatch"]),
+             stats["already"])
     for nm in stats["nomatch"]:
-        print("    NO-MATCH: %s %s state %d (key %d %s)"
-              % (nm[0], nm[1], nm[2], nm[3], nm[4]))
-    print("  wrote %s (+ the mapTables evidence block)"
-          % os.path.relpath(args.json, ROOT))
+        log.warning("NO-MATCH: %s %s state %d (key %d %s)",
+                    nm[0], nm[1], nm[2], nm[3], nm[4])
+    log.info("wrote %s (+ the mapTables evidence block)",
+             os.path.relpath(args.json, ROOT))
 
 
 if __name__ == "__main__":

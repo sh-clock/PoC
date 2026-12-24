@@ -47,8 +47,11 @@ counts the 2312 real zones). Re-derived from the decomp checkout
 """
 import argparse
 import json
+import logging
 import os
 import sys
+
+log = logging.getLogger("gen_camera_table")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -130,7 +133,14 @@ def main():
                     help="the silent-hill-decomp checkout")
     ap.add_argument("--out", default=os.path.join(HERE,
                                                    "camera_paths_table.json"))
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     a = ap.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if a.verbose >= 2 else
+        (logging.INFO if a.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
 
     maps_dir = os.path.join(a.decomp, "src", "maps")
     overlays = sorted(d for d in os.listdir(maps_dir)
@@ -206,12 +216,13 @@ def main():
     with open(a.out, "w") as f:
         json.dump(table, f, separators=(",", ":"), ensure_ascii=False)
         f.write("\n")
-    print(f"wrote {a.out}: {len(overlays)} overlays, {n_zones} zones, "
-          f"{n_fix} fixed angles (self-test PASS — the verified census)")
+    log.info("wrote %s: %d overlays, %d zones, %d fixed angles "
+             "(self-test PASS — the verified census)", a.out,
+             len(overlays), n_zones, n_fix)
     n_iso = sum(o.get("isolatedCount", 0) for o in table["overlays"].values())
     if n_iso:
-        print(f"  (isolated/shadowed FIX_ANG zones: {n_iso} — flagged, "
-              "derived from their own records)")
+        log.info("isolated/shadowed FIX_ANG zones: %d — flagged, "
+                 "derived from their own records", n_iso)
 
 
 if __name__ == "__main__":
