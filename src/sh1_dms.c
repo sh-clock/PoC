@@ -811,6 +811,11 @@ typedef struct {
 extern void sh1_anm_npc_set_status(const char *charaName, int packedStatus);
 extern const char *sh1_anm_dms_chara_name(const char *dmsName);
 extern void sh1_anm_player_set_status(int packedStatus);
+/* W148: the timer_C6 fade hand-off (sh1_anm.c — the per-instance
+ * SubCharacter fade factor the renderer consumes; unity include order
+ * hoists the prototype above the walk's first use) */
+extern void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12);
+extern void sh1_anm_timer_c6_clear(void);
 
 typedef struct { int step; int fnGroup; char target[12]; int state; } Sh1DmsSemState;
 typedef struct { int step; int fnGroup; char chara[24]; int kind; } Sh1DmsSemSpawn;
@@ -879,6 +884,19 @@ typedef struct { int step; int fnGroup; int npc; } Sh1DmsSemClear;
  * => End iff keyframeIdx == endKeyframeIdx). form 0 = the bare await,
  * 1 = the playtoend (fires its SetState at entry, then awaits). */
 typedef struct { int step; int fnGroup; int state; int form; char target[12]; } Sh1DmsSemAwait;
+/* W148: THE timer_C6 RAMP — the per-tick SubCharacter fade factor
+ * (chara.h:160 `q3_12 timer_C6`, written by the ending drivers' case
+ * bodies). THE CONSUMER is WorldGfx_CharaDraw's `timer` arg (draw.c:
+ * 1250-1292: CLAMP(0, 1); while timer != 0 the chara draw's lighting
+ * params run (1 - timer) * worldTintColor — the chara fades to black;
+ * the world tint restores after the draw). Every NPC draw passes its
+ * own slot's factor (npc_main.c:364). op: 0 grow (+rateQ12 * dt),
+ * 1 decay (-rateQ12 * dt), 2 set (valueQ12); capQ12/floorQ12 = -1 =
+ * no follow-up clamp block (LAST5 fn1 case 6, map7_s03_3.c:7147-7150:
+ * NPC4 += dt*0.25 capped at 1.0 — THE GOD'S BIRTH FADE-TO-BLACK). */
+typedef struct { int step; int fnGroup; int npc; int op;
+                 int32_t rateQ12, valueQ12;
+                 int32_t capQ12, floorQ12; } Sh1DmsSemTimerC6;
 /* W127/F11: THE DIRECT TIMER WRITE — g_Cutscene_Timer = Q12(x) (the
  * case body's own assignment, map7_s01_2.c:296 NURSE1 case 8's 21.0f):
  * applied verbatim at the step's entry, BEFORE any gate reads the
@@ -1028,6 +1046,12 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemClear    semClears[SH1_DMS_SEM_SLOTS * 4];
     Sh1DmsSemAwait    semAwaits[SH1_DMS_SEM_WAITS];
     Sh1DmsSemTimerSet semTimerSets[SH1_DMS_SEM_TIMERS];
+    /* W148: the timer_C6 ramp rows + the per-slot fade state (the
+     * SubCharacter's own timer_C6 values — the draw consumes them) */
+    Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
+    int32_t           semNpcC6[SH1_DMS_SEM_SLOTS];
+    int               semTimerC6N;
+    int               semEpiStep;   /* the last D_800ED8B0 row fed below */
     /* W135-A1: the pre-switch skip gates + the click latch (the skip
      * bool — OPEN's default-clause steering, map0_s00_2.c:199-215) */
     Sh1DmsSemSkipGate semSkipGates[SH1_DMS_SEM_SKIPGATES];
@@ -1512,6 +1536,10 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semAGatesN = 0;
                 p->semDmsReadsN = p->semClearsN = 0;
                 p->semAwaitsN = p->semTimerSetsN = 0;
+                /* W148: the timer_C6 ramp state */
+                p->semTimerC6N = 0;
+                memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
+                p->semEpiStep = -1;
                 /* W136-T4: the A7 families' walk state — the embed's own
                  * skipGates (previously the W135-A1 compiled-only patch)
                  * + the camera-feed state the new cams/camShifts rows own */
@@ -1938,6 +1966,27 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                                       "playtoend") ? 1 : 0;
                     snprintf(r->target, sizeof(r->target), "%s",
                             jstr(rv, "target", "PLAYER"));
+                }
+                /* W148: THE timer_C6 RAMP ROWS (the SubCharacter fade
+                 * factor — WorldGfx_CharaDraw's `timer` arg, draw.c:
+                 * 1250-1292; the embed path's twin of the compiled
+                 * k_semCTimerC6s rows) */
+                const JValue *c6J = jarr(drv, "timerC6s");
+                for (int i = 0; i < jcount(c6J); i++) {
+                    const JValue *rv = jat(c6J, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semTimerC6N >= SH1_DMS_SEM_TIMERS) break;
+                    Sh1DmsSemTimerC6 *r =
+                        &p->semTimerC6[p->semTimerC6N++];
+                    r->step = jint(rv, "step", 0);
+                    r->fnGroup = jint(rv, "fnGroup", 0);
+                    r->npc = jint(rv, "npc", 0);
+                    r->op = !strcmp(jstr(rv, "op", "grow"), "decay") ? 1
+                          : (!strcmp(jstr(rv, "op", "grow"), "set") ? 2 : 0);
+                    r->rateQ12 = (int32_t)jint(rv, "rateQ12", 0);
+                    r->valueQ12 = (int32_t)jint(rv, "valueQ12", 0);
+                    r->capQ12 = (int32_t)jint(rv, "capQ12", -1);
+                    r->floorQ12 = (int32_t)jint(rv, "floorQ12", -1);
                 }
                 /* W127/F11: THE DIRECT TIMER WRITES */
                 const JValue *tsJ = jarr(drv, "timerSets");
@@ -2697,6 +2746,11 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semJumpsN = p->semAGatesN = 0;
     p->semDmsReadsN = p->semClearsN = 0;
     p->semAwaitsN = p->semTimerSetsN = 0;
+    /* W148: the timer_C6 ramp state (the per-slot fade zeros with the
+     * driver's own boot — the SubCharacter's own fresh state) */
+    p->semTimerC6N = 0;
+    memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
+    p->semEpiStep = -1;
     p->semSkipGatesN = 0;
     p->semAtStep = -1;
     memset(p->semMaxStep, 0, sizeof(p->semMaxStep));
@@ -2915,6 +2969,22 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->step = d->timerSets[i].step; t->fnGroup = d->timerSets[i].fnGroup;
         t->valueQ12 = d->timerSets[i].valueQ12;
         t->guard = d->timerSets[i].guard;
+    }
+    /* W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor the
+     * chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
+     * 1250-1292; LAST5 fn1 case 6's NPC4 grow 0.25/s cap 1.0 = the
+     * god's birth fade-to-black, map7_s03_3.c:7147-7150) */
+    for (int i = 0; i < d->nTimerC6s &&
+         p->semTimerC6N < SH1_DMS_SEM_TIMERS; i++) {
+        Sh1DmsSemTimerC6 *t = &p->semTimerC6[p->semTimerC6N++];
+        t->step = d->timerC6s[i].step;
+        t->fnGroup = d->timerC6s[i].fnGroup;
+        t->npc = d->timerC6s[i].npc;
+        t->op = d->timerC6s[i].op;
+        t->rateQ12 = d->timerC6s[i].rateQ12;
+        t->valueQ12 = d->timerC6s[i].valueQ12;
+        t->capQ12 = d->timerC6s[i].capQ12;
+        t->floorQ12 = d->timerC6s[i].floorQ12;
     }
     sh1_dms_sem_load_cams(p, d);
     /* the step bound + the slot seeding — the embed loader's own laws */
@@ -4541,6 +4611,10 @@ static void sem_end(Sh1DmsPlayer *p) {
     /* W134-W2b: the cutscene's end clears the fx family (the engine's
      * map-exit reset family — func_800E16FC's own reset law) */
     sh1_lightning_reset();
+    /* W148: the timer_C6 fade state clears with the family (the next
+     * fn's own D_800F4820 = 0 + the master's restore — the SubCharacter
+     * state is the engine's map-exit reset class) */
+    sh1_anm_timer_c6_clear();
     if (p->ended) return;
     p->ended = 1;
     /* --- the ordered restore chain (map7_s03_3.c:5493-5522) ---------- */
@@ -5212,6 +5286,59 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 }
             }
         }
+        /* (b1.5) W148: THE timer_C6 RAMP — the engine's own case-body
+         * order (Event_CutsceneTimerAdvance THEN the ramp, map7_s03_3.c:
+         * 7145-7151): the per-tick SubCharacter fade factor. The chara
+         * draw consumes it (WorldGfx_CharaDraw's `timer` arg, draw.c:
+         * 1250-1292 — the chara dims to (1 - timer) * worldTintColor
+         * while timer != 0, the world tint restoring after the draw);
+         * the ramp is the driver's own per-tick write so it rides the
+         * timer block's fall-through point, EVERY tick the step holds. */
+        for (int i = 0; i < p->semTimerC6N; i++) {
+            const Sh1DmsSemTimerC6 *tc = &p->semTimerC6[i];
+            if (tc->fnGroup != p->semFnIdx || tc->step != step) continue;
+            if (tc->npc < 0 || tc->npc >= SH1_DMS_SEM_SLOTS) continue;
+            int32_t prev = p->semNpcC6[tc->npc];
+            if (tc->op == 0)
+                p->semNpcC6[tc->npc] +=
+                    DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), tc->rateQ12);
+            else if (tc->op == 1)
+                p->semNpcC6[tc->npc] -=
+                    DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), tc->rateQ12);
+            else
+                p->semNpcC6[tc->npc] = tc->valueQ12;
+            if (tc->capQ12 >= 0 && p->semNpcC6[tc->npc] > tc->capQ12)
+                p->semNpcC6[tc->npc] = tc->capQ12;
+            if (tc->floorQ12 >= 0 && p->semNpcC6[tc->npc] < tc->floorQ12)
+                p->semNpcC6[tc->npc] = tc->floorQ12;
+            /* the draw-consume hand-off: the slot's live chara's ANM
+             * instances carry the factor (npc_main.c:364 passes the
+             * SubCharacter's own timer_C6 at EVERY draw) */
+            const char *c6chara = sem_slot_chara(p, tc->npc);
+            if (c6chara)
+                sh1_anm_npc_timer_c6(c6chara, p->semNpcC6[tc->npc]);
+            if ((prev == 0 && p->semNpcC6[tc->npc] != 0) ||
+                    (tc->capQ12 >= 0 && prev < tc->capQ12 &&
+                     p->semNpcC6[tc->npc] >= tc->capQ12) ||
+                    (tc->floorQ12 >= 0 && prev > tc->floorQ12 &&
+                     p->semNpcC6[tc->npc] <= tc->floorQ12))
+                printf("[cutscene] step %d: NPC_CHARA(%d).timer_C6 %s -> "
+                       "%0.3f %s (chara.h:160; the WorldGfx_CharaDraw dim "
+                       "law draw.c:1250-1292 — the SubCharacter fades to "
+                       "black; %s)\n", step, tc->npc,
+                       tc->op == 2 ? "= Q12" : (tc->op ? "-= rate*dt" :
+                       "+= rate*dt"),
+                       (double)p->semNpcC6[tc->npc] / 4096.0,
+                       tc->capQ12 >= 0 ? "cap armed" :
+                       (tc->floorQ12 >= 0 ? "floor armed" : "uncapped"),
+                       tc->op == 2 ? "the direct Q12(x) write" :
+                       "the Q12_MULT_FLOAT_PRECISE(g_DeltaTime, rate) ramp");
+            if (getenv("FOGPOC_CUTTRACE"))
+                fprintf(stderr, "[cuttrace] step %d: timer_C6 npc%d = "
+                        "%0.3f (op %d, rate %0.3f/s)\n", step, tc->npc,
+                        (double)p->semNpcC6[tc->npc] / 4096.0, tc->op,
+                        (double)tc->rateQ12 / 4096.0);
+        }
         /* (b2) the CAPPED-NON-AUTO TIMER fallback — the engine's own
          * await-anim gates (Event_CharaAnimPlayToEnd — events_util.c:
          * 110-128: the step advances when the chara's anim playback
@@ -5416,6 +5543,9 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             for (int i = 0; i < p->semAwaitsN && !anyRow; i++)
                 if (p->semAwaits[i].fnGroup == p->semFnIdx &&
                     p->semAwaits[i].step == step) anyRow = 1;
+            for (int i = 0; i < p->semTimerC6N && !anyRow; i++)
+                if (p->semTimerC6[i].fnGroup == p->semFnIdx &&
+                    p->semTimerC6[i].step == step) anyRow = 1;
             for (int i = 0; i < p->semTimerSetsN && !anyRow; i++)
                 if (p->semTimerSets[i].fnGroup == p->semFnIdx &&
                     p->semTimerSets[i].step == step) anyRow = 1;
@@ -5428,6 +5558,31 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semStep = step + 1;
                     if (!msgLive) continue;  /* W136-T2: the break law */
                 }
+            }
+        }
+        /* W148: THE E7380 TAIL FEED — the engine's OWN fn tail (map7_s03_
+         * 3.c:7196-7220): `if (D_800F4820 != 0) { func_800D7EF0(); if
+         * (D_800F4820) { ptr = D_800ED8B0[g_SysWork.sysStateSteps[0]];
+         * ... } }` runs EVERY TICK after the case body, indexing the
+         * god-fx dolly row by the CURRENT step (rows 6-11 carry the
+         * overlay — D_800CC5C8). The old port armed the family ONCE at
+         * the case-5 hook and g_lnEpilogueStep stayed 5 forever: the
+         * rows 6-11 (the god's birth static) NEVER walked. The feed:
+         * LAST5 fn1 (func_800E7380) at steps >= 5 (D_800F4820 armed at
+         * case 5 :7139, never cleared inside the fn) hands the CURRENT
+         * step to the lightning module's own tail every tick; the END
+         * restore (sem_end -> sh1_lightning_reset) is the next fn's
+         * own D_800F4820 = 0 (map7_s03_3.c:7539/:7592/:7781). */
+        if (!strcmp(p->semSegDms, "LAST5") && p->semFnIdx == 1 &&
+                p->semStep >= 5) {
+            sh1_lightning_epilogue(1, p->semStep);
+            if (p->semEpiStep != p->semStep) {
+                p->semEpiStep = p->semStep;
+                printf("[cutscene] step %d: D_800ED8B0[%d] — the god-fx "
+                       "dolly row walks the epilogue static family "
+                       "(map7_s03_3.c:7196-7220: D_800F4820 != 0 -> the "
+                       "per-step row; rows 6-11 carry D_800CC5C8)\n",
+                       p->semStep, p->semStep);
             }
         }
         /* no gate completed this tick — the step HOLDS (the engine's
