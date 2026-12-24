@@ -269,7 +269,17 @@ static uint8_t *inflate_zlib(const uint8_t *in, size_t inN, size_t *outN) {
         int type = inf_bits(&s, 2);
         if (type < 0) break;
         if (type == 0) {
-            /* stored block: realign to byte boundary */
+            /* stored block: realign to byte boundary.
+             * W153: huff_decode's W111 refill tops bitbuf up to >= 9 bits,
+             * so after a huffman block up to one whole UNCONSUMED stream
+             * byte can sit in bitbuf (bitcnt up to 16 = 2 bytes when the
+             * probe missed) — puff's "bitcnt < 8" invariant does NOT hold
+             * here. Return those whole bytes to the stream before
+             * discarding the partial byte, or LEN/NLEN are read 1-2 bytes
+             * past the true stored header (valid dynamic-then-stored
+             * streams wrongly rejected; a shifted LEN/NLEN pair can even
+             * validate and silently emit the wrong byte count). */
+            s.inPos -= (size_t)(s.bitcnt >> 3);
             s.bitbuf = 0; s.bitcnt = 0;
             if (s.inPos + 4 > s.inN) { s.failed = 1; break; }
             unsigned len = (unsigned)s.in[s.inPos] | ((unsigned)s.in[s.inPos + 1] << 8);
