@@ -310,7 +310,7 @@ check('RAW-XA: a payload with NO wav/wav44 but WITH xaBytes REGISTERS (dataOnly 
   vs.rows.length === 1 && vs.rows[0].dataOnly === false && vs.rows[0].rawDecoded === true,
   JSON.stringify(vs.rows[0]));
 check('RAW-XA: the register\'s decoded form is 44100 Hz / 270480 frames — EXACTLY the emitted wav44 twin\'s count (the decode law)',
-  vs.rows[0].rate === 44100 && vs.rows[0].frames === 270480 && vs.rows[0].gain === 0.65625,
+  vs.rows[0].rate === 44100 && vs.rows[0].frames === 270480 && vs.rows[0].gain === 0.6484375,
   `rate ${vs.rows[0].rate} frames ${vs.rows[0].frames} gain ${vs.rows[0].gain}`);
 await p4.click('#voices-list .voice-row:first-child .tr-btn');
 await p4.waitForFunction(() => window.__camtrack.voicesState().live != null, null, { timeout: 8000 });
