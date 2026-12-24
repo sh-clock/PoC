@@ -7408,7 +7408,7 @@ window.SHUI = (function () {
    ovals, fixed + rotating) for glTF rooms and writes them as camdat.json.
    Standalone authoring tool for the es-fca glTF room-viewer project.
    ========================================================================== */
-const APP_VERSION = '1.4.14';   /* v1.4.14 (W130) = THE TEXWINDOW REGISTER LAW + THE WATER SAMPLER'S u8/TWIN FOLD — the JS twin of the C's W130 wave (src/sh1_raster.c sh1_gpu_texwindow + the rawTex parse): (1) sh1xTexWindow(reg) is the VERBATIM SetTextureWindow port (swanstation gpu.cpp:1480-1499 — mask_x = reg&0x1F, and_x = ~(mask_x*8), or_x = (offset_x & mask_x)*8: the offset ANDed with the mask BEFORE the 8-texel shift; the power-on reg 0 = the identity window 255/0, the state the engine runs with — it never queues a DR_TWIN); (2) WATER_FRAG now samples through the GPU's own texel-coordinate law — the Truncate8 u8 wrap (mod 256) then the TWIN mask fold (u & andX)|orX (gpu_sw_backend.cpp:87-88), expressed in GLSL ES 1.00 arithmetic (twAnd: the per-bit mod/floor AND; the OR is a + because the decoded masks are disjoint), on the bank-stripped sheet-local v of the atlas's 2-bank packing — VALUE-NEUTRAL at the identity window (floor(uvf*W) is the texel the NearestFilter pick took; the uniforms uTwinAnd/uTwinOr carry the WF_TWIN = sh1xTexWindow(0) decode). Gate: tools/tests/w130_texwin_js_gate.mjs (the decode battery vs an independent re-derivation, the shader-fold structural checks, the C-twin blitter laws: the 1024x512 oversize drop now on every legacy fx blitter + no per-pixel depth writes in the blitter path). v1.4.13 (T7) = THE glTF ANIMATIONS PLAYER + THE CUTSCENE TIMELINE VOICES + THE RAW-XA FALLBACK FIX + THE .GLTF INLINE-SAMPLER NORMALIZATION. (1) THE OWNER'S GLB-ONLY LAW — "the GLB alone must animate the models": registerModel now KEEPS gltf.animations (the parsed clips) on the loaded record (rec.clips) and creates ONE THREE.AnimationMixer(rec.scene) per model; the rAF frame() ticks every mixer on the SESSION clock (state.sessionT — the same discipline applySh1xPropAnims uses: paused = 0 delta so the pose HOLDS, a session restart (model reload / Play-All) resets to time 0, playback advances it — scrubbing the phase clock state.t does NOT scrub the clips, exactly the propAnims' session-clock law). A "Clips" sidebar panel (the Voicelines panel pattern) lists the GLB's own animation names — one click plays one clip through the mixer (LoopRepeat), Skinned chara GLBs (BLISA/HERO) POSE through the mixer; the SHView faithful pass now keeps SkinnedMeshes' ORIGINAL material (the shMat has no skinning chunks — the swapped mesh froze at bind pose; the documented exception: a skinned mesh in the faithful RT is three-lit, not engine-lit). New __camtrack surface: playClip(name)/pauseClips()/stopClips()/clipsState() (the voicesState precedent). NOTE: a room GLB's glTF clips and the SH1X propAnims driver preview WRITE THE SAME NODES (the clips are the propAnims emitted as standard glTF animations) — disable the SH1X anims preview checkbox to watch a room clip cleanly. (2) THE CUTSCENE TIMELINE VOICES (the DMS track wiring): a 'dms' cutscene track now carries a FIRE SCHEDULE parsed at load from the embeds (the owner's law, the w106 emission): the room GLB's SH1X.audio.cutscenes[NAME].events[] rows (numeric at = DMS playback frame + sfxId; e.g. ERFBFC NURSE1@MAP7_S01 {at:97, sfxId:4664} = LISA's 6.15 s line; kinds xa/xa-voice schedule, stop/pre-dms and the string "per message page" rows stay data-only) MERGED with every loaded CHARA GLB's voices[].sites[].at rows (BLISA NURSE1@97 + NURSE2@101.3, LISA NURSE1@97, SIBYL CAFE@159.5, MAR LAST12@207, BAR ENDAA@69 — 7 numeric sites across the corpus, deduped by (at, sfxId)); importDmsCsv attaches the matching schedule to the track (the name matches the audio.cutscenes key or its base before '@', ci); during playback the DMS playback frame (dmsTrackFrame) crossing an event's at fires the line through the SAME player the Voicelines panel button drives (sh1xVoicesPlayRow — one line at a time, the K_X mute park, the stop-previous law), resolving the sfxId against EVERY loaded chara record (the active voices room first). Crossings fire ONLY while playing (a seek/scrub re-arms the cursor silently — no audio spam on scrub-back, mirroring the propAnims' seek discipline); the DMS props row surfaces the schedule ("2 timeline fires: 97→4664, ..."). A cutscene with no numeric at-times in the embed (THRFF03 OPEN events:[]) attaches NO schedule — the manual panel play stays the only path (the graceful no-op contract). (3) THE RAW-XA FALLBACK FIX: sh1xCharaVoicesFromExtras marked every row without wav/wav44 dataOnly at the register ("payload carries no wav44/wav bytes") and sh1xVoicesPlay REFUSED dataOnly rows — the advertised raw-decode fallback (sh1xVoicesBuffer's xaBytes branch, the ported SwanStation law) was UNREACHABLE. Now a payload with NO wav/wav44 but WITH xaBytes registers through the ported JS decoder (sh1xXaDecodePayload + the 44100 zigzag output stage, run once at the parse — synchronous) with the decoded form's metadata (rate 44100, the resampled frames, the SH1_AUDIO_MAX_XA=64 cap kept, the volume law applied) and dataOnly false; the row's payloadNote/note marks the raw-decoded register; the lazy sh1xVoicesBuffer path re-decodes identically at first play. The current corpus carries 0 such rows (all 38 have wav/wav44) — the fix is verified synthetically. (4) THE .GLTF INLINE-SAMPLER NORMALIZATION: loadModelFiles' .glb path normalizes inline samplers in-memory (glbNormalizeInlineSamplers — the ilm2gltf emission's channels[].sampler objects) but the .gltf text path passed the JSON through untouched; the JSON-level twin (gltfJsonNormalizeInlineSamplers — the same channels->samplers lift on the parsed object, before parseAsync) now runs there too. Gates: tools/tests/camtrack_t7_clips_audit.mjs (NEW — BLISA/HERO mixers + clipsState/playClip/stopClips walk, the ERFBFC NURSE1@MAP7_S01 DMS fire schedule + timeline fire through the real player, the synthetic raw-only xaBytes row register/play, 0 page/console errors). v1.4.12 (W115-REM) = THE CHARA XA VOICELINES — the camtrack editor/player now READS AND PLAYS the chara.voices data embedded in character GLB scene extras (the W115 REMAINS "camtrack's chara.voices read"), the FIFTH player of the owner's embed law ("audio embedded in the GLB EXTRAs must be recognized by ALL players"). The parse mirrors the engine C's corpus scan exactly (sh1_audio.c:1101-1127 cs_xa_corpus_register — extras.chara (the ilm2gltf emission: the scene extras ARE the SH1X object, {format:"ILM-chara", chara:{...}} with NO SH1X key — glbSceneCharaExtras reads it raw) -> voices[] rows: the JV_OBJ gate, payload.wav44 preferred then payload.wav (sh1_audio.c:1114-1115), sfxId>0, the xa_wav_parse RIFF PCM16 stereo-or-mono validation (:988-1030), the SH1_AUDIO_MAX_XA=64 registry cap (:963), and the XA volume law — the FULL sfx-index switch of Sd_XaAudioPlayTaskAdd's XaLoadState_Initialize (:1228-1241: xaIdx = sfxId & 0xFFF — 723/725 -> 50, 724 -> 40, the 53/56/596..620/657/606 family -> Sd_SeVolumeGet(84) = 83, the default 84 — all /128 linear, SdSetSerialVol Q7). PLAYBACK: the wav44 payload decodes through the SAME WebAudio chain the ambient bed uses (sh1xAudioCtx's master bus + the hard-clip WaveShaper — the W110 wide-accumulator/Clamp16 float twin; the XA voice rides the SAME bus as every bed voice, sh1_audio.c:947-950), decoded to the C's own registered form (the (L+R)/2 trunc-toward-zero MONO downmix of xa_wav_parse, sh1_audio.c:1019-1022 — the PoC's mono output bus), playbackRate 1 (decodeAudioData resamples natively — the documented bed-class deviation), one GainNode at the volume-law gain, one-shot (a voiceline is a one-shot XA stream), the AUDIO toolbar toggle's K_X freeze/resume covering the live line, and the model switch stopping it (the scene-switch pool reset). THE RAW-DECODE PORT: the full tools/xa_adpcm.py law (SwanStation cd_xa.cpp:10-106 DecodeXA_ADPCMChunk — the {0,60,115,98}/{0,0,-52,-55} filter tables, the shift>12->9 law, the (nibble<<12) uint16-mask-then-int16-extend, the +32)/64 C++ TRUNCATED division, the unclamped predictor, the int16 clamp — plus the cdrom.cpp:2160-2237 output stage: s_zigzag_table verbatim, ZigZagInterpolate's per-term /0x8000 trunc division, the 6->7 frames resample, the half-rate frame dup) ported to JS as sh1xXaDecodePayload/sh1xXaResample44100 — the raw payload.xaBytes (the vagBytes twin) re-decodes IN-PAGE and byte-matches the embedded payload.wav/payload.wav44 twins (the audit gate), and the port is the playable FALLBACK when a GLB carries only the raw bytes. UI: a "Voicelines" sidebar panel (the rows list id/chara/speaker/sfxId/duration; one click plays, ▶/■ toggles; data-only rows dim with the ripper's payloadNote), the count + status riding the model-note line ("voices: 2 lines"), and the same __camtrack surface: voicesState()/playVoice()/stopVoices()/decodeXaVoice() (the law-proof audit). Gate: tools/tests/camtrack_chara_voices_audit.mjs (BLISA 2 rows — sfxId 4662/4664, speakers BloodyLisa/Lisa, gains 84/128 = 0.65625; HERO 13 rows — 12 payloads + the sfxId 4658 song-class DATA-ONLY row, the 4149 line at the 53-family gain 83/128 = 0.6484375; the play/mute-freeze/resume walk; the byte-exact decode proof vs BOTH embedded twins; 0 page/console errors). v1.4.11 (W110-C, the SPU OUTPUT STAGE alignment) = THE MIX-LAW DOC CARRY, no behavior change — the W110 C session root-caused the owner's "distorted and clipping" report (the old C mixer's (short)(out[f]+(short)(s*gain)) summed int16 WRAPPED mod 2^16 on every over-full-scale bed+BGM sum — ER04FE's 2-voice bed peaked 1.186x FS, 1198 wrap transitions in 12 s) and fixed the C with the SwanStation verbatim law: the wide int32 accumulator + the DAC Clamp16 saturation (spu.cpp:1669-1684 int32 left_sum += every voice; :1726 ApplyVolume(Clamp16(sum), main_volume) — the clamp spu.h:307 AFTER the sum, BEFORE the master volume) + the 4-tap Gaussian resampler (SPU::Voice::Interpolate, spu.cpp:1252-1329) on the hardware pitch counter (:1400-1410). THIS PLAYER'S AUDIT (the twin-carry check): the WebAudio graph is ALREADY the float-domain twin of the W110 law — the per-voice GainNodes sum on the float32 bus (the wide-accumulator domain: an int16 wrap is structurally impossible in float32 — the W110 bug class cannot occur here), and the bed bus's hard-clip WaveShaper (the [-1,0,1] curve, identity in range / hard rail outside) is exactly Clamp16's saturation — so NO code change was needed; the three stale comments that cited the DEAD pre-W110 C mixer form (the bed-bus WaveShaper note, the sh1xAudioCtx construction note, the W95-P2 header's "--audio-dump md5 5a414ef1" + "the C header grants its own linear interpolation" deviation note) now cite the W110 law and the new dump md5 88381fc6 (the Gaussian resampler changed the dump bytes from the W95-era 5a414ef1 on every player together). The resampler deviation class stands DOCUMENTED: this player hands the resample to decodeAudioData's own device-rate kernel (playbackRate 1 — never a JS cursor walk, so there is no JS resampler to port the 0x200-entry gauss table into; the C alone runs the SPU's own kernel). Gates re-run unchanged: tools/tests/camtrack_audio_audit.mjs 30/30 + t2_camtrack_drivers_test.mjs 3368/0/0. v1.4.10 (W109-C) = THE BGM LAYER LAW — the game NEVER plays a KDT's full channel arrangement at once: per-frame the 8 layer volumes fade toward the song's armed flag bits (Bgm_LayersUpdate, bgm_update.c:120-262 — the turn-ON advance 2*dt*fadeSpeed, the @hack FP_MULTIPLY >>11 doubling :211; the turn-OFF dt*fadeSpeed :217; from 0 at every arm, Bgm_LayerGlobalVariablesMute :74-82) and every live note's gain multiplies by masterLayer(slot 0's volume — the volumeBgm law, sd_call.c:804, EVERY voice) * slotFactor(the channel's slot in the emitted 16-entry layerChannels row: slot 0/>7 = UNMANAGED, the CC7 default 127 -> 1.0, smf_io.c:700; slots 1..7 = the CURRENT slot volume, 0 = SILENT — the CC7 route sd_call.c:795-820 + sd_dat.c:39-81). The law arms ONLY when BOTH layerChannels AND layerFlags are present (null flags = the legacy all-audible form — never under-mute; an EMPTY flags array = the known hard-mute). THE IMPLEMENTED JS FORM (documented per the contract): the parse (sh1xBgmFromExtras — the row/targets/fadeSpeed off bgm.src, the C's sh1_bgm.c:663-697 twin) + the fade and the LIVE gain re-apply in the rAF walk (sh1xBgmLayersTick: every frame the 8 vols advance AND every live gain node re-applies gain*master*slotFactor — the fire/release/resume sites all through sh1xBgmMixGain — so early notes RAMP with the master fade like the C's per-frame sh1_bgm_mix; a muted slot's voice keeps RUNNING at gain 0, the C's cursor-advancing CC7-muted SPU voice). W108 REMAINS: the audio.cutscenes blocks recognized DATA-ONLY (sh1xCutsceneNames — the names ride the audio status line "cutscenes: OPEN"; the camtrack has no DMS playback, the W93-D surface imports the camera CSV only — the graceful no-op IS the contract). bgmState() carries the layer observable (law/row/targets/vols/fadeSpeed + per-voice channel/gain/rawGain). Gate: tools/tests/camtrack_audio_audit.mjs 30/30 (the W109 law section: the THRFF03 cutscene OPEN block mounted as the room bgm renders its BGM SILENT-while-running — every managed channel at slot volume 0 — the same block with the layer fields deleted plays at full note gain, the master fade rises at 2*dt*fade, the cutscenes status surface; the 25 bed/mute/weather checks unchanged) + t2_camtrack_drivers_test.mjs 3368/0/0 unchanged. v1.4.9 (v50 F-F1) = THE BGM KEY-OFF RELEASE LAW — the noteOff/keyOff is the C's bgm_release (sh1_bgm.c:357-364), NOT an immediate stop: a SUSTAIN voice's loop releases and the tail plays to the VAG's natural end (`end = frames` in the mix walk — "an immediate stop is NOT the law", the C's own comment), a ONE-SHOT is a no-op (already headed to its end — v->looping is already 0). The old form stopped every matching source dead at the noteOff time, cutting the tail the engine plays (103,288 noteOff events across the corpus). Implementation: WebAudio cannot schedule a loop-flip on a running source, so the release is a head/tail handoff — the looping head stops AT the noteOff time, a second unlooped source starts at the release position (sh1xBgmPos) and plays [pos, frames); the parked (muted) form parks the release (released + stopAfter = the natural span, the resume starts unlooped); sh1xBgmPos runs LINEARLY for a released voice (no wrap); the freeze/resume (K_X) preserves the tail (off0/tAbs rebased at the release). New __camtrack API: bgmState() (the ledger introspection — the audioState precedent). Gate: tools/tests/camtrack_audio_audit.mjs 25/25 unchanged. v1.4.8 (w104 D5+D6, the audio parity audit) = THE BGM K_X MUTE LAW + THE HOSTILE-CLAMP ALIGNMENT — the KDT BGM walk now follows the engine's own mute semantics exactly: K_X gates only the OUTPUT (the C: mix_frame_at skips BOTH the bed mix and sh1_bgm_mix under g_muted — every live voice's PCM cursor FREEZES — while sh1_bgm_tick keeps firing from the frame loop, sh1_main.c:1521/:1889/:2123): the sounding sources stop frozen at their played positions (frozenOff), the walk KEEPS RUNNING — the song's event clock advances silently, the key-ons under the mute parking as null-source ledger entries at position 0 (the C's cursor=0 voices), the note-offs still releasing through the ledger — and the unmute restarts the still-live voices at their frozen offsets with the walk at its ADVANCED clock, never rewound (the OLD JS froze the whole walk and resumed at the frozen phase — the cross-player divergence the w104f audit's D6 flagged; the bed's own freeze law is UNCHANGED — it matches the C's frozen bed cursors). ALSO D5: the bgm event parse keeps the RAW values like the C's jnum/jint (time/channel/note/vel via sh1xJn/sh1xJi, toneVol via sh1xJi with the 127 default — sh1_bgm.c:576-605/:619) instead of the old [0,127] range clamps + `|0` coercions that capped a hostile vel/toneVol the C multiplies raw and zeroed a negative time. Gate: tools/tests/camtrack_audio_audit.mjs 25/25 + tools/tests/t2_camtrack_drivers_test.mjs 3294/0/0 unchanged. v1.4.7 (W95-P2) = THE AMBIENT BED AUDIO — the editor PLAYS the GLB's scenes[0].extras.SH1X.audio (the W95 ripper's ambient bed) with the Web Audio API: the fourth player of the same playback contract as the engine C (src/sh1_audio.c — the parse, the bootPlay default set, the weatherDependent rain gate via the SAME boot-weather derivation the render boot applies for env.particleCompile (sh1xBootRecipeGated; recipes 5/6 = the rain class E0CB0>>14 & 2), the all-voices-per-row SdVoKeyOn law, the sustain loop [loop.start, loop.end) at playbackRate 1 (the WAV rate IS the SPU play rate — decodeAudioData resamples natively), per-voice GainNode at the SdUtKeyOnV gain with a hard-clip WaveShaper clamping the summed bed bus like the C mixer, the scene switch stopping the previous bed, and the K_X mute semantics: the sources stop while muted and RESUME at the frozen position). UI: an AUDIO toolbar toggle (default unmuted) + the audio status riding the room info line ("audio: bed 1x 9819Hz" / "audio: none"). New __camtrack APIs: audioState() + setAudioMuted(). Gate: tools/tests/camtrack_audio_audit.mjs (THRF905 1 row/1 playable voice @9819Hz loop [112,12768) gain 0.96142; the mute stop/re-start; the synthetic weather-gate variants; SC00FF/DR01FE/APU0002 data-only; 0 page/console errors). v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
+const APP_VERSION = '1.4.15';   /* v1.4.15 (W153-B) = THE XA STOP-FADE LAW — the JS twin of the C's W153-A machine (src/sh1_audio.c audit/w153-xa-stop-machine, PR #734; decomp sd_call.c:1088-1142): the STOP of a voice line (the panel ■ / stopVoices() — SD_Call(19)'s 38 map stop rows + the message-END/skip gates; and the FIRE's pre-stop — the replacement stop when a new line fires, the engine's exclusivity + the page-advance stop: sh1xVoicesPlayRow, the same path the DMS cutscene timeline's fires drive) is NO LONGER an immediate source.stop(): sh1xVoicesStopArm moves the live line into the FOUR-STATE machine (FadeOut -> Mute -> PauseDisc -> Cleanup) and sh1xVoicesTick (the rAF walk, the W149 volAccum 30 Hz accumulator form — one state per engine tick) fades the GainNode -24/128 per 30 Hz tick in the SERIAL domain (the W117 sh1xXaVolumeGain register — 83 -> 59 -> 35 -> 11 for the default line; the engine's raw 84 -> 60 -> 36 -> 12 projects through Q7_MULT(x,127) to the SAME chain within 1 LSB) until < 2/128, then the Mute's gain 0 + the line's end (SdSetSerialAttr(0,0,0) — the CD input's hard silence), the PauseDisc collapsing synchronously (no CD — the C twin's documented form), the Cleanup restoring the BGM duck through sh1xBgmXaDuck(0) under a generation guard (a newer fire's duck survives the old machine's Cleanup — the C twin's g_dlgStreamGen law). The K_X freeze and the room switch keep the IMMEDIATE end (their own laws); the fire's synchronous key-on + the old line's fade overlap briefly on the same clamped master bus (the W110 Clamp16 twin — the C twin's own documented synchronous-collapse deviation class). voicesState() carries the stopFade observable (state/vol/ladder/sfxId). Gate: tools/tests/camtrack_xa_stopfade_harness.mjs (the ladder battery vs the independent register-walk simulation + the raw-domain projection differential + the machine sequencing walk + the shipped-form structural checks — 0 corpus GLBs needed; CONTROL on pristine main FAILs at the extraction). v1.4.14 (W130) = THE TEXWINDOW REGISTER LAW + THE WATER SAMPLER'S u8/TWIN FOLD — the JS twin of the C's W130 wave (src/sh1_raster.c sh1_gpu_texwindow + the rawTex parse): (1) sh1xTexWindow(reg) is the VERBATIM SetTextureWindow port (swanstation gpu.cpp:1480-1499 — mask_x = reg&0x1F, and_x = ~(mask_x*8), or_x = (offset_x & mask_x)*8: the offset ANDed with the mask BEFORE the 8-texel shift; the power-on reg 0 = the identity window 255/0, the state the engine runs with — it never queues a DR_TWIN); (2) WATER_FRAG now samples through the GPU's own texel-coordinate law — the Truncate8 u8 wrap (mod 256) then the TWIN mask fold (u & andX)|orX (gpu_sw_backend.cpp:87-88), expressed in GLSL ES 1.00 arithmetic (twAnd: the per-bit mod/floor AND; the OR is a + because the decoded masks are disjoint), on the bank-stripped sheet-local v of the atlas's 2-bank packing — VALUE-NEUTRAL at the identity window (floor(uvf*W) is the texel the NearestFilter pick took; the uniforms uTwinAnd/uTwinOr carry the WF_TWIN = sh1xTexWindow(0) decode). Gate: tools/tests/w130_texwin_js_gate.mjs (the decode battery vs an independent re-derivation, the shader-fold structural checks, the C-twin blitter laws: the 1024x512 oversize drop now on every legacy fx blitter + no per-pixel depth writes in the blitter path). v1.4.13 (T7) = THE glTF ANIMATIONS PLAYER + THE CUTSCENE TIMELINE VOICES + THE RAW-XA FALLBACK FIX + THE .GLTF INLINE-SAMPLER NORMALIZATION. (1) THE OWNER'S GLB-ONLY LAW — "the GLB alone must animate the models": registerModel now KEEPS gltf.animations (the parsed clips) on the loaded record (rec.clips) and creates ONE THREE.AnimationMixer(rec.scene) per model; the rAF frame() ticks every mixer on the SESSION clock (state.sessionT — the same discipline applySh1xPropAnims uses: paused = 0 delta so the pose HOLDS, a session restart (model reload / Play-All) resets to time 0, playback advances it — scrubbing the phase clock state.t does NOT scrub the clips, exactly the propAnims' session-clock law). A "Clips" sidebar panel (the Voicelines panel pattern) lists the GLB's own animation names — one click plays one clip through the mixer (LoopRepeat), Skinned chara GLBs (BLISA/HERO) POSE through the mixer; the SHView faithful pass now keeps SkinnedMeshes' ORIGINAL material (the shMat has no skinning chunks — the swapped mesh froze at bind pose; the documented exception: a skinned mesh in the faithful RT is three-lit, not engine-lit). New __camtrack surface: playClip(name)/pauseClips()/stopClips()/clipsState() (the voicesState precedent). NOTE: a room GLB's glTF clips and the SH1X propAnims driver preview WRITE THE SAME NODES (the clips are the propAnims emitted as standard glTF animations) — disable the SH1X anims preview checkbox to watch a room clip cleanly. (2) THE CUTSCENE TIMELINE VOICES (the DMS track wiring): a 'dms' cutscene track now carries a FIRE SCHEDULE parsed at load from the embeds (the owner's law, the w106 emission): the room GLB's SH1X.audio.cutscenes[NAME].events[] rows (numeric at = DMS playback frame + sfxId; e.g. ERFBFC NURSE1@MAP7_S01 {at:97, sfxId:4664} = LISA's 6.15 s line; kinds xa/xa-voice schedule, stop/pre-dms and the string "per message page" rows stay data-only) MERGED with every loaded CHARA GLB's voices[].sites[].at rows (BLISA NURSE1@97 + NURSE2@101.3, LISA NURSE1@97, SIBYL CAFE@159.5, MAR LAST12@207, BAR ENDAA@69 — 7 numeric sites across the corpus, deduped by (at, sfxId)); importDmsCsv attaches the matching schedule to the track (the name matches the audio.cutscenes key or its base before '@', ci); during playback the DMS playback frame (dmsTrackFrame) crossing an event's at fires the line through the SAME player the Voicelines panel button drives (sh1xVoicesPlayRow — one line at a time, the K_X mute park, the stop-previous law), resolving the sfxId against EVERY loaded chara record (the active voices room first). Crossings fire ONLY while playing (a seek/scrub re-arms the cursor silently — no audio spam on scrub-back, mirroring the propAnims' seek discipline); the DMS props row surfaces the schedule ("2 timeline fires: 97→4664, ..."). A cutscene with no numeric at-times in the embed (THRFF03 OPEN events:[]) attaches NO schedule — the manual panel play stays the only path (the graceful no-op contract). (3) THE RAW-XA FALLBACK FIX: sh1xCharaVoicesFromExtras marked every row without wav/wav44 dataOnly at the register ("payload carries no wav44/wav bytes") and sh1xVoicesPlay REFUSED dataOnly rows — the advertised raw-decode fallback (sh1xVoicesBuffer's xaBytes branch, the ported SwanStation law) was UNREACHABLE. Now a payload with NO wav/wav44 but WITH xaBytes registers through the ported JS decoder (sh1xXaDecodePayload + the 44100 zigzag output stage, run once at the parse — synchronous) with the decoded form's metadata (rate 44100, the resampled frames, the SH1_AUDIO_MAX_XA=64 cap kept, the volume law applied) and dataOnly false; the row's payloadNote/note marks the raw-decoded register; the lazy sh1xVoicesBuffer path re-decodes identically at first play. The current corpus carries 0 such rows (all 38 have wav/wav44) — the fix is verified synthetically. (4) THE .GLTF INLINE-SAMPLER NORMALIZATION: loadModelFiles' .glb path normalizes inline samplers in-memory (glbNormalizeInlineSamplers — the ilm2gltf emission's channels[].sampler objects) but the .gltf text path passed the JSON through untouched; the JSON-level twin (gltfJsonNormalizeInlineSamplers — the same channels->samplers lift on the parsed object, before parseAsync) now runs there too. Gates: tools/tests/camtrack_t7_clips_audit.mjs (NEW — BLISA/HERO mixers + clipsState/playClip/stopClips walk, the ERFBFC NURSE1@MAP7_S01 DMS fire schedule + timeline fire through the real player, the synthetic raw-only xaBytes row register/play, 0 page/console errors). v1.4.12 (W115-REM) = THE CHARA XA VOICELINES — the camtrack editor/player now READS AND PLAYS the chara.voices data embedded in character GLB scene extras (the W115 REMAINS "camtrack's chara.voices read"), the FIFTH player of the owner's embed law ("audio embedded in the GLB EXTRAs must be recognized by ALL players"). The parse mirrors the engine C's corpus scan exactly (sh1_audio.c:1101-1127 cs_xa_corpus_register — extras.chara (the ilm2gltf emission: the scene extras ARE the SH1X object, {format:"ILM-chara", chara:{...}} with NO SH1X key — glbSceneCharaExtras reads it raw) -> voices[] rows: the JV_OBJ gate, payload.wav44 preferred then payload.wav (sh1_audio.c:1114-1115), sfxId>0, the xa_wav_parse RIFF PCM16 stereo-or-mono validation (:988-1030), the SH1_AUDIO_MAX_XA=64 registry cap (:963), and the XA volume law — the FULL sfx-index switch of Sd_XaAudioPlayTaskAdd's XaLoadState_Initialize (:1228-1241: xaIdx = sfxId & 0xFFF — 723/725 -> 50, 724 -> 40, the 53/56/596..620/657/606 family -> Sd_SeVolumeGet(84) = 83, the default 84 — all /128 linear, SdSetSerialVol Q7). PLAYBACK: the wav44 payload decodes through the SAME WebAudio chain the ambient bed uses (sh1xAudioCtx's master bus + the hard-clip WaveShaper — the W110 wide-accumulator/Clamp16 float twin; the XA voice rides the SAME bus as every bed voice, sh1_audio.c:947-950), decoded to the C's own registered form (the (L+R)/2 trunc-toward-zero MONO downmix of xa_wav_parse, sh1_audio.c:1019-1022 — the PoC's mono output bus), playbackRate 1 (decodeAudioData resamples natively — the documented bed-class deviation), one GainNode at the volume-law gain, one-shot (a voiceline is a one-shot XA stream), the AUDIO toolbar toggle's K_X freeze/resume covering the live line, and the model switch stopping it (the scene-switch pool reset). THE RAW-DECODE PORT: the full tools/xa_adpcm.py law (SwanStation cd_xa.cpp:10-106 DecodeXA_ADPCMChunk — the {0,60,115,98}/{0,0,-52,-55} filter tables, the shift>12->9 law, the (nibble<<12) uint16-mask-then-int16-extend, the +32)/64 C++ TRUNCATED division, the unclamped predictor, the int16 clamp — plus the cdrom.cpp:2160-2237 output stage: s_zigzag_table verbatim, ZigZagInterpolate's per-term /0x8000 trunc division, the 6->7 frames resample, the half-rate frame dup) ported to JS as sh1xXaDecodePayload/sh1xXaResample44100 — the raw payload.xaBytes (the vagBytes twin) re-decodes IN-PAGE and byte-matches the embedded payload.wav/payload.wav44 twins (the audit gate), and the port is the playable FALLBACK when a GLB carries only the raw bytes. UI: a "Voicelines" sidebar panel (the rows list id/chara/speaker/sfxId/duration; one click plays, ▶/■ toggles; data-only rows dim with the ripper's payloadNote), the count + status riding the model-note line ("voices: 2 lines"), and the same __camtrack surface: voicesState()/playVoice()/stopVoices()/decodeXaVoice() (the law-proof audit). Gate: tools/tests/camtrack_chara_voices_audit.mjs (BLISA 2 rows — sfxId 4662/4664, speakers BloodyLisa/Lisa, gains 84/128 = 0.65625; HERO 13 rows — 12 payloads + the sfxId 4658 song-class DATA-ONLY row, the 4149 line at the 53-family gain 83/128 = 0.6484375; the play/mute-freeze/resume walk; the byte-exact decode proof vs BOTH embedded twins; 0 page/console errors). v1.4.11 (W110-C, the SPU OUTPUT STAGE alignment) = THE MIX-LAW DOC CARRY, no behavior change — the W110 C session root-caused the owner's "distorted and clipping" report (the old C mixer's (short)(out[f]+(short)(s*gain)) summed int16 WRAPPED mod 2^16 on every over-full-scale bed+BGM sum — ER04FE's 2-voice bed peaked 1.186x FS, 1198 wrap transitions in 12 s) and fixed the C with the SwanStation verbatim law: the wide int32 accumulator + the DAC Clamp16 saturation (spu.cpp:1669-1684 int32 left_sum += every voice; :1726 ApplyVolume(Clamp16(sum), main_volume) — the clamp spu.h:307 AFTER the sum, BEFORE the master volume) + the 4-tap Gaussian resampler (SPU::Voice::Interpolate, spu.cpp:1252-1329) on the hardware pitch counter (:1400-1410). THIS PLAYER'S AUDIT (the twin-carry check): the WebAudio graph is ALREADY the float-domain twin of the W110 law — the per-voice GainNodes sum on the float32 bus (the wide-accumulator domain: an int16 wrap is structurally impossible in float32 — the W110 bug class cannot occur here), and the bed bus's hard-clip WaveShaper (the [-1,0,1] curve, identity in range / hard rail outside) is exactly Clamp16's saturation — so NO code change was needed; the three stale comments that cited the DEAD pre-W110 C mixer form (the bed-bus WaveShaper note, the sh1xAudioCtx construction note, the W95-P2 header's "--audio-dump md5 5a414ef1" + "the C header grants its own linear interpolation" deviation note) now cite the W110 law and the new dump md5 88381fc6 (the Gaussian resampler changed the dump bytes from the W95-era 5a414ef1 on every player together). The resampler deviation class stands DOCUMENTED: this player hands the resample to decodeAudioData's own device-rate kernel (playbackRate 1 — never a JS cursor walk, so there is no JS resampler to port the 0x200-entry gauss table into; the C alone runs the SPU's own kernel). Gates re-run unchanged: tools/tests/camtrack_audio_audit.mjs 30/30 + t2_camtrack_drivers_test.mjs 3368/0/0. v1.4.10 (W109-C) = THE BGM LAYER LAW — the game NEVER plays a KDT's full channel arrangement at once: per-frame the 8 layer volumes fade toward the song's armed flag bits (Bgm_LayersUpdate, bgm_update.c:120-262 — the turn-ON advance 2*dt*fadeSpeed, the @hack FP_MULTIPLY >>11 doubling :211; the turn-OFF dt*fadeSpeed :217; from 0 at every arm, Bgm_LayerGlobalVariablesMute :74-82) and every live note's gain multiplies by masterLayer(slot 0's volume — the volumeBgm law, sd_call.c:804, EVERY voice) * slotFactor(the channel's slot in the emitted 16-entry layerChannels row: slot 0/>7 = UNMANAGED, the CC7 default 127 -> 1.0, smf_io.c:700; slots 1..7 = the CURRENT slot volume, 0 = SILENT — the CC7 route sd_call.c:795-820 + sd_dat.c:39-81). The law arms ONLY when BOTH layerChannels AND layerFlags are present (null flags = the legacy all-audible form — never under-mute; an EMPTY flags array = the known hard-mute). THE IMPLEMENTED JS FORM (documented per the contract): the parse (sh1xBgmFromExtras — the row/targets/fadeSpeed off bgm.src, the C's sh1_bgm.c:663-697 twin) + the fade and the LIVE gain re-apply in the rAF walk (sh1xBgmLayersTick: every frame the 8 vols advance AND every live gain node re-applies gain*master*slotFactor — the fire/release/resume sites all through sh1xBgmMixGain — so early notes RAMP with the master fade like the C's per-frame sh1_bgm_mix; a muted slot's voice keeps RUNNING at gain 0, the C's cursor-advancing CC7-muted SPU voice). W108 REMAINS: the audio.cutscenes blocks recognized DATA-ONLY (sh1xCutsceneNames — the names ride the audio status line "cutscenes: OPEN"; the camtrack has no DMS playback, the W93-D surface imports the camera CSV only — the graceful no-op IS the contract). bgmState() carries the layer observable (law/row/targets/vols/fadeSpeed + per-voice channel/gain/rawGain). Gate: tools/tests/camtrack_audio_audit.mjs 30/30 (the W109 law section: the THRFF03 cutscene OPEN block mounted as the room bgm renders its BGM SILENT-while-running — every managed channel at slot volume 0 — the same block with the layer fields deleted plays at full note gain, the master fade rises at 2*dt*fade, the cutscenes status surface; the 25 bed/mute/weather checks unchanged) + t2_camtrack_drivers_test.mjs 3368/0/0 unchanged. v1.4.9 (v50 F-F1) = THE BGM KEY-OFF RELEASE LAW — the noteOff/keyOff is the C's bgm_release (sh1_bgm.c:357-364), NOT an immediate stop: a SUSTAIN voice's loop releases and the tail plays to the VAG's natural end (`end = frames` in the mix walk — "an immediate stop is NOT the law", the C's own comment), a ONE-SHOT is a no-op (already headed to its end — v->looping is already 0). The old form stopped every matching source dead at the noteOff time, cutting the tail the engine plays (103,288 noteOff events across the corpus). Implementation: WebAudio cannot schedule a loop-flip on a running source, so the release is a head/tail handoff — the looping head stops AT the noteOff time, a second unlooped source starts at the release position (sh1xBgmPos) and plays [pos, frames); the parked (muted) form parks the release (released + stopAfter = the natural span, the resume starts unlooped); sh1xBgmPos runs LINEARLY for a released voice (no wrap); the freeze/resume (K_X) preserves the tail (off0/tAbs rebased at the release). New __camtrack API: bgmState() (the ledger introspection — the audioState precedent). Gate: tools/tests/camtrack_audio_audit.mjs 25/25 unchanged. v1.4.8 (w104 D5+D6, the audio parity audit) = THE BGM K_X MUTE LAW + THE HOSTILE-CLAMP ALIGNMENT — the KDT BGM walk now follows the engine's own mute semantics exactly: K_X gates only the OUTPUT (the C: mix_frame_at skips BOTH the bed mix and sh1_bgm_mix under g_muted — every live voice's PCM cursor FREEZES — while sh1_bgm_tick keeps firing from the frame loop, sh1_main.c:1521/:1889/:2123): the sounding sources stop frozen at their played positions (frozenOff), the walk KEEPS RUNNING — the song's event clock advances silently, the key-ons under the mute parking as null-source ledger entries at position 0 (the C's cursor=0 voices), the note-offs still releasing through the ledger — and the unmute restarts the still-live voices at their frozen offsets with the walk at its ADVANCED clock, never rewound (the OLD JS froze the whole walk and resumed at the frozen phase — the cross-player divergence the w104f audit's D6 flagged; the bed's own freeze law is UNCHANGED — it matches the C's frozen bed cursors). ALSO D5: the bgm event parse keeps the RAW values like the C's jnum/jint (time/channel/note/vel via sh1xJn/sh1xJi, toneVol via sh1xJi with the 127 default — sh1_bgm.c:576-605/:619) instead of the old [0,127] range clamps + `|0` coercions that capped a hostile vel/toneVol the C multiplies raw and zeroed a negative time. Gate: tools/tests/camtrack_audio_audit.mjs 25/25 + tools/tests/t2_camtrack_drivers_test.mjs 3294/0/0 unchanged. v1.4.7 (W95-P2) = THE AMBIENT BED AUDIO — the editor PLAYS the GLB's scenes[0].extras.SH1X.audio (the W95 ripper's ambient bed) with the Web Audio API: the fourth player of the same playback contract as the engine C (src/sh1_audio.c — the parse, the bootPlay default set, the weatherDependent rain gate via the SAME boot-weather derivation the render boot applies for env.particleCompile (sh1xBootRecipeGated; recipes 5/6 = the rain class E0CB0>>14 & 2), the all-voices-per-row SdVoKeyOn law, the sustain loop [loop.start, loop.end) at playbackRate 1 (the WAV rate IS the SPU play rate — decodeAudioData resamples natively), per-voice GainNode at the SdUtKeyOnV gain with a hard-clip WaveShaper clamping the summed bed bus like the C mixer, the scene switch stopping the previous bed, and the K_X mute semantics: the sources stop while muted and RESUME at the frozen position). UI: an AUDIO toolbar toggle (default unmuted) + the audio status riding the room info line ("audio: bed 1x 9819Hz" / "audio: none"). New __camtrack APIs: audioState() + setAudioMuted(). Gate: tools/tests/camtrack_audio_audit.mjs (THRF905 1 row/1 playable voice @9819Hz loop [112,12768) gain 0.96142; the mute stop/re-start; the synthetic weather-gate variants; SC00FF/DR01FE/APU0002 data-only; 0 page/console errors). v1.4.6 (W94-E) = THE ZONE-DRIVEN LENS FLARE DEFAULT: the Atmosphere panel now surfaces the room's own per-zone lens flare (the decomp's VC_ROAD_DATA.lens_flare, structs.h:61 — e_LensFlareType 0..5, the func_8003F4DC light-direction presets, effects.c:528-563) as a READ-ONLY derived default beside the authored Lens flare select: a fixCam track shows its own zone record's flare (the engine's W76 boot tier); any other track shows the zone under its CURRENT playback position (the camera moves during playback and the display follows at the ~10 Hz UI refresh — the engine consumes the same table per tick at playback, the tier below every authored flare; the boot weather recipe's policy: the EXTRAs stays verbatim/unbiased, the app derives defaults, the user's selection stays the authored override). New __camtrack APIs: zoneFlareAt(x, z[, file]) + zoneFlareDefault(). v1.4.5 (W89b, audit F-B) = THE BRANCH-LABELED PREVIEWS: every MOVING-camera preview row now carries its BRANCH — the road long-axis facing (+x/−x/+z/−z, the walking direction) and the ±12-deg lock side (vc_main.c:2117-2133) — as '· −z/+1' on the row, the track name '(moving preview · −z/+1)', and the pick toast; the zone's FIRST entry (the emission order declares it) is marked '· default' (the pre-W89b preview — the one --fixcam 0 boots in a preview-only room). The W88 audit measured 83/84 shipped previews re-aiming by up to 148 deg when Harry walks the other direction — an equally valid game state the single frozen branch could never show. Pre-W89b GLBs (no branch field) keep the plain '(moving preview)' labels. v1.4.4 (W86-d, the consumer audit) = THE GAME-CAMERAS PANEL SEPARATION: the menu gets its own CSS at last (the W70 panel shipped with NO rules — the .ta-item selectors were #track-add-menu-scoped, so the rows rendered as default light-gray OS buttons in the dark theme and the menu was position:static, pushing the panel content) + the FIXED ANGLE / MOVING-camera PREVIEW group headers (grouped by each record's own camMvType; the fixCam index semantics — the concatenated [fixedAngles..., zoneCameras...] — are the declared stability contract and are unchanged) + the preview tracks are now NAMED "(moving preview)" (the owner's "some fixed cameras look wrong" class: the chase previews read as fixed angles). v14 (W70) = THE GAME'S OWN FIXED CAMERAS (SH1X.cameras — the decomp g_MapOverlayHdr.cameraPaths tables: 43 files / 2312 zones / 591 FIX_ANG (the VER_USA build census; the pre-audit 2358/593 parse kept both branches of the tables' #if release conditionals), ported verbatim by tools/camera_roads.py + gen_camera_table.py; the ripper embeds each ROOM's zone set + the derived fixedAngle cameras as SH1X.cameras EXTRAs): a "Game cameras" panel suggests them — one click adds a FIXED track at the game's own angle (position = eye, lookMode point at the watch target, fov 53.1301 — the PS1-exact SetGeomScreen(SCREEN_GEOM_DIST;
  gsScreenHeight=224 NTSC progressive) fov: 2*atan(112/224) NTSC /
  2*atan(120/240) PAL = 53.1301 deg (screen/data.h:43-50; the number is
  mode-independent in every mode)) AND carries fixCam = the fixedAngles index, which the engine (PoC v50 / wallpaper twin --fixcam N / camdat_resolve_fixcams) re-resolves from the booted GLB's own table on playback; the exported camdat carries BOTH the concrete camera AND the fixCam reference (portable + GLB-native). v39 = THE SCHOOL WATERFALL (water.c VERBATIM, the fog_poc.c v39 port mirrored in-page): the SH1X propAnims driver "particles" (<waterfall>) ticks + draws the map1_s02 ditch stream — the PLAYER_IN_MAP_CHUNK(-1,-2) camera-proxy gate, the water.c:20-107 spawn / 154-180 / 326-340 droplet advance / 702-707 surface scroll, the water.c:109-443 droplet FT4s + 446-711 stream GT4s (the Q24 cross/elongation fields, the DuckStation 0/0=-1 division, the sliding leading v-window, the Gouraud corners, the culls) emitted as additive GPU quads through the viewer's own RT camera, WATER.TIM embedded as the base64 default sheet + the SH1X.waterTex EXTRAs override, the true-depth FrontSide reference pass (the C's fb->z culled-draw semantics — v39.2), __camtrack.setWaterOn/waterQuads/sh1xDebugState + ?water=0. v13.5 = v13.4 + THE ROOM-ORIGINAL ENV DERIVATION (T7 — the rain-indoors fix): a newly added GLB (or a legacy un-authored entry) gets its World & Weather defaults DERIVED from the GLB's UNBIASED SH1X.env (the verbatim map-overlay pair + the field_17 weather recipe) instead of the generic app day defaults — the nightmare school no longer boots in broad daylight with snow, indoor sequences no longer rain; the day/night Auto-Mode fields follow the room's own map family (town: day 1 / night 6; day-lit interiors: 2 / 7; night-only locations — amusement park, alt sewers, resort, the night town SPU, the flooded streets DR: 6 / 3, the W59 corpus convention with the flashlight-ON night member; dark nightmare-only interiors — school/hospital/Nowhere: 7 / 4; Nowhere fog: 9 / 9), the weather = field_17 VERBATIM, the flashlight = the preset-0 Dark+FlashlightAllowed signature; a "use original" button re-authors the ACTIVE model from the same derivation. v13.4 (T2) = all SH1X driver families in the preview + animsDemo retired; v13.3 = the S20 env surfacing; v13 = DAY/NIGHT ENVIRONMENTS + the EMBED bridge + offline three.js; v12 = PER-TRACK WEATHER; v10 = lazyRateDegS default; v9 = fog-mode render fix, 30Hz tick grid, lookMode lazy */
@@ -10362,7 +10362,14 @@ function sh1xCutsceneSchedFromExtras(aud) {
 const sh1xVoices = {
   room: null,       /* the chara GLB whose lines are listed (the active) */
   live: null,       /* { idx, src, gainNode, voice, t0, off } the playing line */
-  pending: null     /* { idx, voice, pos } the mute-frozen line           */
+  pending: null,    /* { idx, voice, pos } the mute-frozen line           */
+  /* W153-B: the stream generation — every start (fire or K_X resume)
+   * bumps it; the stop machine's Cleanup (sd_call.c:1125-1137) restores
+   * the BGM duck only when NO newer stream took it (the C twin's
+   * g_dlgStreamGen guard — the synchronous-collapse port keys the new
+   * line NOW, so the old machine must not un-duck a stream it did not
+   * stop) */
+  gen: 0
 };
 
 /* THE PARSE — the C's cs_xa_corpus_register + sh1_audio_xa_register twin:
@@ -10829,7 +10836,8 @@ async function sh1xVoicesBuffer(v) {
 }
 
 /* THE PLAYBACK — one click plays one line (the engine streams one XA line
- * at a time; the click stops the previous line first). One-shot: a plain
+ * at a time; the click fades the previous line out through the stop
+ * machine first — W153-B). One-shot: a plain
  * source at the volume-law gain into the bed's own clamped master bus.
  * T7 (v1.4.13): the room param rides the ledger (live.room/pending.room)
  * so the DMS timeline can fire a row of ANY loaded chara record (the
@@ -10847,7 +10855,11 @@ async function sh1xVoicesStart(idx, v, pos, room) {
     src.buffer = buf;
     src.playbackRate.value = 1;          /* decodeAudioData resampled natively */
     gn = ctx.createGain();
-    gn.gain.value = v.gain;               /* the sfx-index volume law         */
+    /* the sfx-index volume law — and the play's own Initialize write
+     * (sd_call.c:900-901, the C twin :4449-4455): EVERY play resets the
+     * serial volume to the line's value, so a stop-machine fade walking a
+     * superseded line never bleeds its stepped gain into this key-on   */
+    gn.gain.value = v.gain;
     src.connect(gn).connect(sh1xAudio.master);
     let off = Math.max(0, pos | 0);       /* the freeze/resume start position  */
     if (off >= v.frames) {                /* a one-shot already finished      */
@@ -10871,6 +10883,10 @@ async function sh1xVoicesStart(idx, v, pos, room) {
      * to 24/40 for the life of the line (sd_call.c:861-866) */
     sh1xBgmXaDuck(1);
     sh1xVoices.live = { idx, src, gainNode: gn, voice: v, t0, off, room: room || null };
+    /* W153-B: the NEW stream's generation — an old machine still walking
+     * a superseded line must not un-duck THIS line's duck at its Cleanup
+     * (the C twin's g_dlgStreamGen++ at the fire, PR #734)             */
+    sh1xVoices.gen++;
   } catch (e) {
     try { if (src) src.stop(); } catch (e2) { }
     try { if (src) src.disconnect(); } catch (e2) { }
@@ -10891,7 +10907,11 @@ async function sh1xVoicesPlayRow(room, idx) {
   const vv = rec && rec.sh1xCharaVoices;
   const v = vv && vv.rows && vv.rows[idx];
   if (!v || v.dataOnly) return false;
-  sh1xVoicesStopLive();                    /* one line at a time              */
+  /* W153-B: the fire's pre-stop is the engine's FADE — the exclusivity
+   * takes the stop machine (the old line walks -24/tick below) instead
+   * of the immediate cut; the synchronous key-on starts clean NOW (the
+   * port's established W122 fire collapse — see the machine block)    */
+  sh1xVoicesStopArm();
   if (sh1xAudio.muted) {
     /* the C's armed-but-silent boot: the line PARKS at cursor 0 and the
      * unmute starts it (the K_X mixer gate — the output is gated)         */
@@ -10907,8 +10927,10 @@ async function sh1xVoicesPlayRow(room, idx) {
 function sh1xVoicesStopLive() {
   const l = sh1xVoices.live;
   if (!l) return;
-  /* W149: SD_Call(19) / XaLoadState_Initialize's stop task restores
-   * volumeBgm = 40 before the next line ducks it again (sd_call.c:1128-1133) */
+  /* W149: the IMMEDIATE end's own duck restore (sd_call.c:1128-1133) —
+   * W153-B: this form is now the K_X freeze, the scene-switch pool reset
+   * and the machine's saturation-guard path (their OWN laws, NOT
+   * SD_Call(19)); the stop task's audible law is the machine below   */
   sh1xBgmXaDuck(0);
   try { l.src.onended = null; } catch (e) { }
   try { l.src.stop(); } catch (e) { }
@@ -10916,8 +10938,244 @@ function sh1xVoicesStopLive() {
   try { l.gainNode.disconnect(); } catch (e) { }
   sh1xVoices.live = null;
 }
+
+/* ==========================================================================
+ * W153-B — THE XA STOP STATE MACHINE (sd_call.c:1088-1142; the C twin:
+ * src/sh1_audio.c on audit/w153-xa-stop-machine (PR #734) — the walk
+ * sh1_audio_dialogue_xa_clock :4546-4586, the arm sh1_audio_dialogue_xa_
+ * stop :4497-4527, the Cleanup xa_stop_machine_complete :4350-4363).
+ * The engine's SD_Call(19) does NOT cut the line: Sd_XaAudioStopTaskAdd
+ * (sd_call.c:1081-1085) arms pool task 2 and Sd_XaAudioStop walks ONE
+ * STATE PER 30 Hz TASK UPDATE (the pool runs one task per MainLoop
+ * iteration — the same 30 Hz dialogue clock the C twin walks on):
+ *   XaStopState_FadeOut — Sd_XaVolumeSet(volumeXa, volumeXa); volumeXa
+ *                          -= 24; volumeXaToSet = volumeXa; if (volumeXa
+ *                          < 2) -> Mute (sd_call.c:1094-1103)
+ *   XaStopState_Mute — volumeXa = volumeXaToSet = Q7(0); Sd_XaVolumeSet
+ *                        (0,0); SdSetSerialAttr(0,0,0) -> PauseDisc
+ *                        (:1105-1113) — the CD input's hard silence:
+ *                        the line ENDS
+ *   XaStopState_PauseDisc — the CdlPause attempt (:1115-1123): the
+ *                        synchronous collapse (this page has no CD —
+ *                        the pause succeeds on the first try, the C
+ *                        twin's own documented form; the FAILING-retry
+ *                        path is CD latency the port does not emulate)
+ *   XaStopState_Cleanup — isXaStopping = false; xaAudioIdx = 0;
+ *                        xaStopState = FadeOut; if (bgmFadeSpeed == 0)
+ *                        volumeBgm = 40 (:1125-1137) — the duck restore
+ *                        through sh1xBgmXaDuck(0) (the W149 #716 law;
+ *                        the bgmFadeSpeed guard is INSIDE it)
+ * The fade's serial domain is the fired line's own serial volume (the
+ * W117 sh1xXaVolumeGain register — 83 for the default line): the
+ * engine's raw-domain steps 84 -> 60 -> 36 -> 12 project through
+ * Q7_MULT(x,127) to the SAME chain 83 -> 59 -> 35 -> 11 within 1 LSB
+ * (the W117 equivalence class the C twin documents); the audible law:
+ * a ~4-tick staircase to the Mute's 0 (≈ 0.17 s from 0.65), then the
+ * line ends.
+ *
+ * THE FIRE vs THE STOP (the two surfaces stay distinct): the fire's
+ * pre-stop (sh1xVoicesPlayRow above) takes THE SAME FADE — the old line
+ * walks the machine while the synchronous key-on starts the new line NOW
+ * (the port's established W122 synchronous-fire collapse; the engine's
+ * pool ordering completes the old walk BEFORE the play task — the single
+ * serial stream never overlaps, sd_call.c:838-842 — so the brief overlap
+ * rides the SAME clamped master bus the W110 wide-accumulator/Clamp16 law
+ * keeps at the rail: the documented deviation, the C twin's own
+ * supersede rationale carried to the fade). The K_X freeze
+ * (sh1xVoicesFreeze) and the room switch (sh1xVoicesSetRoom) keep the
+ * IMMEDIATE end — their own laws (the mixer-gate freeze parks the
+ * position; the scene-switch pool reset — the C twin's cs_pool_reset
+ * clears the machine with the pool).
+ * ========================================================================== */
+
+/* e_XaStopState (sd_call.h:144-151) — the C twin's own enum order       */
+const SH1X_XA_STOP_FADE_OUT   = 0;
+const SH1X_XA_STOP_MUTE       = 1;
+const SH1X_XA_STOP_PAUSE_DISC = 2;
+const SH1X_XA_STOP_CLEANUP    = 3;
+const SH1X_XA_STOP_FADE_STEP  = 24;  /* volumeXa -= 24, sd_call.c:1096   */
+const SH1X_XA_STOP_FADE_MIN   = 2;   /* if (volumeXa < 2) -> Mute, :1099 */
+
+/* the machine's statics — the C twin's g_xaStopping / g_xaStopState /
+ * g_xaVol / g_xaVolToSet / g_xaStopVoice / g_xaStopGen projected on this
+ * player: ONE fading line at a time (the engine's single CD serial
+ * register — the port's voice-pool projection of it)                   */
+const sh1xXaStop = {
+  stopping: false,   /* g_Sd_AudioWork.isXaStopping (sd_call.c:1090/:1126) */
+  state: SH1X_XA_STOP_FADE_OUT,  /* g_Sd_AudioStreamingStates.xaStopState */
+  vol: 0,            /* gSDVolConfig.volumeXa — the serial domain (Q7)    */
+  volToSet: 0,       /* gSDVolConfig.volumeXaToSet                         */
+  gen: 0,            /* the stream generation at the arm (the Cleanup guard) */
+  ladder: null,      /* the arm's schedule (the law-proof observable)      */
+  t: null, accum: 0, /* the 30 Hz accumulator (the W149 volAccum form)    */
+  line: null         /* { src, gainNode, voice } — the ONE fading line     */
+};
+
+/* THE FADE LADDER — the closed form of the FadeOut walk (sd_call.c:1094-
+ * 1103): the per-tick serial volumes the machine writes. The FIRST write
+ * is unconditional (the state enters FadeOut with the standing volume);
+ * every later write happens only while the stepped volume stays >= 2
+ * (the post-decrement check gates the next tick — e.g. 83 -> 59 -> 35 ->
+ * 11 -> the Mute's 0); the Mute's Q7(0) write ends the ladder (sd_call.c:
+ * 1106-1109). The gate's independent register-walk simulation must
+ * reproduce this closed form exactly.                                  */
+function sh1xXaStopLadder(vol0) {
+  const v0 = Math.round(vol0);
+  const out = [v0];                              /* the first write      */
+  let v = v0 - SH1X_XA_STOP_FADE_STEP;           /* volumeXa -= 24       */
+  while (v >= SH1X_XA_STOP_FADE_MIN) { out.push(v); v -= SH1X_XA_STOP_FADE_STEP; }
+  out.push(0);                                    /* the Mute's Q7(0)     */
+  return out;
+}
+
+/* THE ARM — Sd_XaAudioStopTaskAdd's twin (sd_call.c:1081-1085): the call
+ * NEVER cuts the line — the machine takes it. The live ledger RELEASES
+ * the line to the machine (the C twin's g_xaStopVoice projection of the
+ * engine's ONE serial register) and the fade walks on the 30 Hz clock
+ * (sh1xVoicesTick below). A re-issue while the machine walks is the
+ * pool's duplicate compaction (Sd_TaskPoolAdd's same-task removal,
+ * sd_call.c:1208-1220 — the walk CONTINUES from its standing state):
+ * only an idle machine arms fresh; a NEWER live line (a fire that keyed
+ * after this arm — a state the engine's pool ordering never produces)
+ * takes the saturation-guard immediate end (the C twin's
+ * dlg_playing_end :4365-4384 law).                                    */
+function sh1xVoicesStopArm() {
+  const l = sh1xVoices.live;
+  if (!l) return;
+  if (!sh1xXaStop.stopping) {
+    sh1xXaStop.stopping = true;               /* isXaStopping, :1090      */
+    sh1xXaStop.state = SH1X_XA_STOP_FADE_OUT;
+    sh1xXaStop.vol = Math.round(l.voice.gain * 128);
+    /* the fired line's serial volume — the play's own Initialize write
+     * (sd_call.c:900-901, the C twin :4449-4455) put it there: this
+     * player's gn.gain.value = v.gain IS that write (gain = volSerial/
+     * 128), so the register the machine fades is the line's own law
+     * value, never a stale stepped one                                 */
+    sh1xXaStop.volToSet = sh1xXaStop.vol;
+    sh1xXaStop.gen = sh1xVoices.gen;          /* the stream it stops     */
+    sh1xXaStop.ladder = sh1xXaStopLadder(sh1xXaStop.vol);
+    sh1xXaStop.t = null; sh1xXaStop.accum = 0;
+    sh1xXaStop.line = { src: l.src, gainNode: l.gainNode, voice: l.voice };
+    try { l.src.onended = null; } catch (e) { }  /* the machine owns the end */
+    sh1xVoices.live = null;                   /* the ledger releases it   */
+  } else {
+    sh1xVoicesStopLive();    /* the compaction's saturation guard         */
+  }
+}
+
+/* the machine's Cleanup effects (sd_call.c:1125-1137 — the C twin's
+ * xa_stop_machine_complete :4350-4363): isXaStopping false, the stream
+ * END, xaStopState = FadeOut, and the `if (bgmFadeSpeed == 0) volumeBgm
+ * = 40` restore through sh1xBgmXaDuck(0) (the W149 #716 law — the guard
+ * is INSIDE it) — under the GENERATION guard: the C twin's fire ends the
+ * old machine BEFORE the new key-on (the pool-ordering collapse), so its
+ * restore always lands behind the new duck; this port keys the new line
+ * NOW, so the gen counter is the guard (a newer stream's duck survives
+ * the old machine's Cleanup). Sd_TaskPoolUpdate() is the pool advance —
+ * the port's synchronous form has no pool (the W122 collapse);
+ * cdErrorCount = 0 (:1136) — nothing to count.                          */
+function sh1xXaStopComplete() {
+  const m = sh1xXaStop;
+  m.stopping = false;               /* isXaStopping = false, :1126        */
+  m.line = null;                    /* xaAudioIdx = 0, :1127             */
+  m.state = SH1X_XA_STOP_FADE_OUT; /* :1128                              */
+  m.ladder = null;
+  if (m.gen === sh1xVoices.gen)
+    sh1xBgmXaDuck(0);               /* :1130-1133 via the W149 route     */
+}
+
+/* the immediate end — the pool-death/saturation-guard form (the C twin's
+ * dlg_playing_end :4365-4384 + the pool resets): the line stops NOW, the
+ * machine clears (the engine's own CD-reset family clears xaStopState,
+ * sd_call.c:1838-1841 — the C twin's sh1_audio_free/cs_pool_reset)     */
+function sh1xXaStopEnd() {
+  const m = sh1xXaStop;
+  if (m.line) {
+    try { m.line.src.onended = null; } catch (e) { }
+    try { m.line.src.stop(); } catch (e) { }
+    try { m.line.src.disconnect(); } catch (e) { }
+    try { m.line.gainNode.disconnect(); } catch (e) { }
+    m.line = null;
+  }
+  m.stopping = false;
+  m.state = SH1X_XA_STOP_FADE_OUT;
+  m.ladder = null;
+}
+
+/* THE WALK — ONE STATE PER 30 Hz TICK (the C twin's sh1_audio_dialogue_
+ * xa_clock :4546-4586: one state per game tick; this page's rAF frame
+ * loop is the app's timer — the W149 volAccum accumulator form quantizes
+ * it to the engine's own 30 Hz task updates, the sh1xBgmLayersTick
+ * precedent). The walk runs UNCONDITIONALLY (the engine's task pool
+ * fires under K_X too — only the mix is gated: a frozen line's writes
+ * land on the stopped graph, inaudible).                              */
+function sh1xVoicesTick() {
+  const m = sh1xXaStop;
+  if (!m.stopping) return;
+  const ctx = sh1xAudio.ctx;
+  if (!ctx) return;               /* no audio graph (the sh1xBgmTick guard) */
+  const now = ctx.currentTime;
+  let dt = 0;
+  if (m.t !== null) dt = now - m.t;
+  if (dt < 0) dt = 0;
+  m.accum += dt * 30.0;
+  if (m.accum > 30.0) m.accum = 30.0;
+  m.t = now;
+  while (m.accum >= 1.0 - 1e-9) {  /* fp tolerance for the 1/30 s frame */
+    m.accum -= 1.0;
+    if (!m.stopping) break;
+    switch (m.state) {
+      case SH1X_XA_STOP_FADE_OUT:   /* sd_call.c:1094-1103              */
+        if (m.line) {
+          /* Sd_XaVolumeSet(volumeXa, volumeXa) — the standing register
+           * write lands on the fading line's gain node               */
+          try { m.line.gainNode.gain.value = m.vol / 128; } catch (e) { }
+        }
+        m.vol -= SH1X_XA_STOP_FADE_STEP;        /* volumeXa -= 24       */
+        m.volToSet = m.vol;                      /* volumeXaToSet       */
+        if (m.vol < SH1X_XA_STOP_FADE_MIN)
+          m.state = SH1X_XA_STOP_MUTE;          /* :1099-1102           */
+        break;
+
+      case SH1X_XA_STOP_MUTE:       /* sd_call.c:1105-1113              */
+        m.vol = 0;                               /* Q7(0)                */
+        m.volToSet = 0;
+        if (m.line) {
+          /* Sd_XaVolumeSet(0,0) + SdSetSerialAttr(0,0,0): the CD input's
+           * hard silence — the line ENDS (the C twin's v->playing = 0) */
+          try { m.line.gainNode.gain.value = 0; } catch (e) { }
+          try { m.line.src.stop(); } catch (e) { }
+          try { m.line.src.disconnect(); } catch (e) { }
+          try { m.line.gainNode.disconnect(); } catch (e) { }
+        }
+        m.state = SH1X_XA_STOP_PAUSE_DISC;
+        break;
+
+      case SH1X_XA_STOP_PAUSE_DISC: /* sd_call.c:1115-1123              */
+        /* the synchronous collapse: no CD — the CdlPause succeeds on the
+         * first attempt (cdErrorCount = 0) and the machine advances (the
+         * C twin's documented W122-collapse form; the FAILING-retry path
+         * is CD latency this port does not emulate)                  */
+        m.state = SH1X_XA_STOP_CLEANUP;
+        break;
+
+      case SH1X_XA_STOP_CLEANUP:    /* sd_call.c:1125-1137              */
+        sh1xXaStopComplete();
+        break;
+    }
+  }
+}
+
+/* THE STOP — SD_Call(19) (the panel ■ button / the stopVoices() surface:
+ * the engine's 38 map stop rows + the message-END/skip gates, map_msg.c:
+ * 236/:178): NOT an immediate cut — this call ARMS the machine (Sd_
+ * XaAudioStopTaskAdd, sd_call.c:1081-1085) and the walk in sh1xVoicesTick
+ * fades the live line -24/128 per 30 Hz tick to the Mute, then the
+ * Cleanup (the duck restore + the machine's rest). The old immediate-stop
+ * form (onended=null + src.stop() + the disconnects AT the call) was the
+ * W122 collapse — superseded by the machine (the audible law).          */
 function sh1xVoicesStop() {
-  sh1xVoicesStopLive();
+  sh1xVoicesStopArm();
   sh1xVoices.pending = null;
   renderVoicesPanel();
 }
@@ -10930,6 +11188,15 @@ function sh1xVoicesPos(l) {
 /* the K_X freeze (the mute toggles ON): stop the line, freezing its
  * position — the resume restarts at exactly there (the bed's own law)      */
 function sh1xVoicesFreeze() {
+  /* W153-B: the K_X gate is the OUTPUT gate — the port's form stops the
+   * sources, so the machine's fading line stops with them while its WALK
+   * KEEPS RUNNING (the engine's task pool fires unconditionally under the
+   * mute — only the mix is gated; the states advance on the 30 Hz clock
+   * to the Cleanup, the writes landing on the stopped graph — the
+   * inaudible-under-mute class, the sh1xBgmPause twin)                 */
+  if (sh1xXaStop.line) {
+    try { sh1xXaStop.line.src.stop(); } catch (e) { }
+  }
   if (!sh1xVoices.live) return null;
   const l = sh1xVoices.live;
   const pos = sh1xVoicesPos(l);
@@ -10948,7 +11215,14 @@ async function sh1xVoicesResume() {
 /* THE ROOM SWITCH — the model switch stops the live line (the C's scene-
  * switch pool reset) and re-keys the list to the newly active GLB.         */
 function sh1xVoicesSetRoom(name) {
+  /* W153-B: the machine dies with the pool (the C twin's cs_pool_reset —
+   * the engine's CD-reset family clears xaStopState, sd_call.c:1838-
+   * 1841); the fading line's stream ends here, so its own W149 restore
+   * lands with it (sd_call.c:1128-1133)                                */
+  const fading = !!sh1xXaStop.line;
   sh1xVoicesStopLive();
+  if (fading) sh1xBgmXaDuck(0);
+  sh1xXaStopEnd();
   sh1xVoices.pending = null;
   sh1xVoices.room = name;
   renderVoicesPanel();
@@ -11042,6 +11316,16 @@ function sh1xVoicesState() {
       ? { idx: sh1xVoices.pending.idx, sfxId: sh1xVoices.pending.voice.sfxId,
           room: sh1xVoices.pending.room,
           pos: sh1xVoices.pending.pos } : null,
+    /* W153-B: the stop machine's observable (the bgmState layer-law
+     * precedent — the law-proof surface): the walk's live state + the
+     * arm's ladder schedule while the machine runs                    */
+    stopFade: sh1xXaStop.stopping ? {
+      state: sh1xXaStop.state,    /* 0 FadeOut / 1 Mute / 2 PauseDisc / 3 Cleanup */
+      vol: sh1xXaStop.vol,        /* gSDVolConfig.volumeXa (Q7 units)   */
+      volToSet: sh1xXaStop.volToSet,
+      ladder: sh1xXaStop.ladder ? sh1xXaStop.ladder.slice() : null,
+      sfxId: sh1xXaStop.line ? sh1xXaStop.line.voice.sfxId : null
+    } : null,
     muted: sh1xAudio.muted
   };
 }
@@ -19025,6 +19309,11 @@ function startRenderLoop() {
     controls.update();
     tickPlayback(dt);
     sh1xBgmTick();   /* W99: the BGM lookahead scheduler (250ms scans, 1s horizon — the rAF is the app's timer) */
+    /* W153-B: the XA stop machine's 30 Hz walk (the W149 volAccum
+     * accumulator form — one state per engine tick; the walk runs under
+     * K_X too: the engine's task pool is unconditional, only the mix
+     * is gated) */
+    sh1xVoicesTick();
     /* v45 audit (F-5): the SH1X prop-anim grid keys on the SESSION clock
      * (state.sessionT — monotonic, never wraps/clamps), mirroring the C's
      * sh1x_anims_sync(A->play.sessionT) (fog_poc.c:14909) — at a static or
