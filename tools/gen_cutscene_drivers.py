@@ -1006,6 +1006,22 @@ def emit_w2a(out, tab, files, anim):
                                   (dn, gi, g.get("fn", "")))
         calls = [c for c in (ch.get("calls") or []) if c.get("fn") == master]
         segs = []
+        # W153: the chain's segments must be THIS entry's own driver fns —
+        # the chain graph is the WHOLE map7_s03 ending family (every DMS
+        # row of the overlay carries the same master func_800E3390 call
+        # list, all five dispatch machines), so mapping the raw call list
+        # yields the SAME segment run for LAST12 and LAST5
+        # ([LAST12 fg1, LAST5 fg0, LAST5 fg1]) — LAST5.DMS then booted its
+        # walk on func_800E4714 (LAST12's player) and the two port traces
+        # came out byte-identical. The engine boots each DMS on the
+        # sub-driver its OWN queue site names (map7_s03_3.c:5307 LAST12 ->
+        # case 1/2 func_800E4714, :6089 LAST5 -> case 3 else func_800E70F0,
+        # :6084 LAST3 -> case 3 vial-true func_800E514C, :5435 case 8
+        # no-vial LAST5, :6899/:6903 case 8 func_800E62CC ENDAA/ENDBA,
+        # :7289 func_800E787C ENDAB, :7690 func_800E86BC ENDBB,
+        # :7179 func_800E8D20 ENDC — the queue row's own machine), i.e.
+        # the segments are filtered to the entry's own fnGroups.
+        ownfns = set(fnshort(g.get("fn")) for g in (e.get("fnGroups") or []))
         for c in sorted(calls, key=lambda c: c.get("state", 0)):
             guard = c.get("guard") or ""
             if "Savegame_EventFlagGet" in guard and "else (of" not in guard:
@@ -1013,6 +1029,8 @@ def emit_w2a(out, tab, files, anim):
             seg = fn2seg.get(fnshort(c.get("callee")))
             if not seg:
                 continue
+            if fnshort(seg[2]) not in ownfns:
+                continue   # W153: another DMS's sub-driver — not this boot
             if segs and (segs[-1][0], segs[-1][1]) == (seg[0], seg[1]):
                 continue   # the same fn re-called from the next state
             segs.append(seg)
