@@ -110,6 +110,7 @@ def boot(binpath):
     env = dict(os.environ)
     env["FOGPOC_STEPTRACE"] = "1"
     env["FOGPOC_TIMTRACE"] = "1"
+    env["FOGPOC_VERBOSE"] = "1"
     cwd = os.path.dirname(E2E)
     with tempfile.TemporaryDirectory(prefix="w136t2_") as tmp:
         p = subprocess.run(

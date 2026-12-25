@@ -84,6 +84,7 @@ def build_corpus():
 def run(binpath, glb, cwd, seconds=50.0):
     env = dict(os.environ)
     env["FOGPOC_STEPTRACE"] = "1"
+    env["FOGPOC_VERBOSE"] = "1"
     cmd = [binpath, "--glb", glb, "--input", cwd,
            "--cutscene", "NURSE1", "--audio-dump",
            os.path.join(cwd, "dlg.wav"), "--audio-seconds", str(seconds)]
