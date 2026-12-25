@@ -784,6 +784,10 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
          * here, which (a) hung the --shot fast-forward loop forever under
          * --cam and (b) froze the env/snow simulation at its boot state
          * (the flashlight never ramped up with a fixed camera).           */
+        /* W171: the bone-matrix tick's pan basis needs no staging here:
+         * sh1_vcam_bone_camera_pose runs vc_set_data_to_vw_system's
+         * updateLookAtMat push itself (vc_main.c:2901-2905), which stages
+         * the lookAtMat first column (sh1_vcam.c, W171). */
         if (haveBoneShot) return boneShot;   /* the full matrix, roll too */
         CamPose cp;
         memset(&cp, 0, sizeof(cp));
@@ -793,6 +797,19 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
         cp.fovDeg = ovr->fovDeg;
         v3 X, Y, Z;
         quat_axes(cp.q, &X, &Y, &Z);
+        /* W171: THE PAN BASIS (the W80 compose twin of vc_set_data_to_
+         * vw_system's vwSetViewInfoDirectMatrix push, vc_main.c:2904/
+         * :2926/:2930): stage THIS tick's view column so the NEXT
+         * tick's positional fires pan by it (the engine order — the
+         * driver walk's Sfx_WithFlagsPlay runs before
+         * vcMoveAndSetCamera, game_sys_states.c:151). cp.q's X axis is
+         * the GLB-frame right axis S*col0 (clk_engine_lookat_quat step
+         * 5, sh1_camera.c) — unreflect (x,-y,-z) back to the engine
+         * first column Vc_StereoBalanceGet dots against (vc_util.c:
+         * 384-386). The dynamics (--cutscene-dynamics) compose stages
+         * via vc_set_data_to_vw_system instead (vcExecCamera ran). */
+        sh1_audio_sfx_listener_view((double)X.x, (double)-X.y,
+                                    (double)-X.z);
         cp.forward = v3_scale(Z, -1.0f);
         return cp;
     }

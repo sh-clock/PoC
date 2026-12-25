@@ -85,6 +85,17 @@ typedef struct {
                                 the node extras — v24, was the v16 table)  */
     int buffer;               /* v24: SH1X model-buffer index of this
                                 instance (-1 = not tagged: legacy GLB)      */
+    int objIdx;               /* W167b: SH1X.objIdx — the model instance
+                                (modelOrder/modelInfo index) this node's
+                                buffer instance carries (-1 = untagged)     */
+    float instAnchor[3];      /* W167b: the MODEL INSTANCE's Q8-grid GTE feed
+                                anchor (glTF axes, meters) — ONE per
+                                (buffer, objIdx): every material group /
+                                mesh buffer of an instance shares it, so the
+                                composed view translation truncates
+                                identically for all of them; hasInstAnchor
+                                = 0 keeps the legacy per-item centroid     */
+    int hasInstAnchor;
     int addSeq;               /* v24: engine add slot (WorldMap_Draw order)  */
     int isBillboard;          /* v24: node tagged as billboard anchor mesh    */
     int animIdx;              /* v26.3: index into Sh1x.anims driving this
@@ -793,6 +804,33 @@ static void sh1x_mapdata_parse(Sh1x *sx, const JValue *sh);
 static int   g_animsDemo = 1;          /* default ON since v33          */
 static int   g_animsForced = -1;       /* CLI: --anims-demo / --no-anims */
 static float g_sh1xLightFlicker = 1.0f;/* lightFlicker live multiplier   */
+
+/* W170 (lightIntensity audit): THE g_SysWork.lightIntensity CARRIER.
+ * `g_sh1xLightFlicker` IS the port's stand-in for the engine's global
+ * world-light multiplier — the ONE quantity WorldEnv_Update folds into
+ * the light every frame:
+ *   lightIntensity = Q12_MULT(func_8003F4DC(&lightBoneCoord, &rot,
+ *       currentInGameGfx->params.spotLightIntensity,
+ *       currentInGameGfx->params.lightMode, Vc_LensFlareTypeGet(),
+ *       &g_SysWork), g_SysWork.lightIntensity);   // effects.c:476-478
+ * and the sh1_billboard.c per-frame multiply runs (env->light.intensity
+ * *= this, the Q12_MULT >> 12 form). Until this wave the port carried it
+ * as a room-level EXTRAs constant (the map1_s05 boiler-room flicker
+ * driver, sh1_tvnoise.c) — the CUTSCENE drivers' own
+ * `g_SysWork.lightIntensity = Q12(x)` case-body writes (90 rows over 25
+ * corpus drivers, e.g. AMUSE1 case 21 = Q12(0.3594f),
+ * map6_s04_2.c:2621) were never applied, so every cutscene with a
+ * non-1.0 row rendered with the identity multiplier. The value is the
+ * q19_12 int the engine stores; the float form is exact (Q12(x) is a
+ * power-of-two scale, so v/4096.0f round-trips for every corpus value —
+ * 1472 -> 0.359375 -> 1472). */
+void sh1_scene_light_intensity_q12_set(int32_t q12) {
+    g_sh1xLightFlicker = (float)q12 / 4096.0f;
+}
+
+int32_t sh1_scene_light_intensity_q12_get(void) {
+    return (int32_t)(g_sh1xLightFlicker * 4096.0f);
+}
 static int g_sh1xBeltScroll;      /* v32: scrollBelt D_800F48A4 (raw Q12) */
 static unsigned char g_waterTileRGB[32][32][3]; /* v32: the live DR_WAVE tile */
 static unsigned short g_waterTile15[32][32];  /* v37: the same composite as RAW
