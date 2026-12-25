@@ -35,12 +35,33 @@ sh1_assets/VIN/MAP7_S03.BIN at the W120-A1 overlay law offset
 
 Run: python3 tools/extract_elast_tim.py [TIM_DIR] [src/elast_tim_data.h]
 """
+import logging
 import struct
 import sys
 
-TIM_DIR = sys.argv[1] if len(sys.argv) > 1 else \
+log = logging.getLogger("extract_elast_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
+
+_argv = _log_setup(sys.argv[1:])
+TIM_DIR = _argv[0] if len(_argv) > 0 else \
     '/home/z/my-project/sh1_assets/TIM'
-OUT = sys.argv[2] if len(sys.argv) > 2 else 'src/elast_tim_data.h'
+OUT = _argv[1] if len(_argv) > 1 else 'src/elast_tim_data.h'
 
 
 def parse_tim(name):
@@ -106,7 +127,7 @@ def emit():
     out.append('')
     out.append('#endif /* FOG_POC_ELAST_TIM_DATA_H */')
     open(OUT, 'w').write('\n'.join(out) + '\n')
-    print('wrote %s' % OUT)
+    log.info('wrote %s', OUT)
 
 
 if __name__ == '__main__':

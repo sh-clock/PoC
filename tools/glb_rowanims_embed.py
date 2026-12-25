@@ -118,6 +118,7 @@ _TOOL_DESC = __doc__ or ("glb_rowanims_embed.py — W114-R3: emit every "
 import argparse
 import base64
 import json
+import logging
 import os
 import re
 import struct
@@ -129,6 +130,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ilm2gltf import engine_to_gltf, _quat_from_conjugated  # noqa: E402
 
 import numpy as np  # noqa: E402
+
+log = logging.getLogger("glb_rowanims")
 
 GLTF_MAGIC = 0x46546C67
 CHUNK_JSON = 0x4E4F534A   # 'JSON' (little-endian)
@@ -752,7 +755,14 @@ def main():
                     help="comma-separated room names to restrict to")
     ap.add_argument("--json-out", default=None,
                     help="write the emission report JSON here")
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     args = ap.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
 
     tables, registry = parse_map_infos(
         os.path.join(ROOT, "src", "sh1_anm_map_infos.h"))
@@ -782,16 +792,16 @@ def main():
             # the idempotence guard: a room that already carries animations
             # (this wave's own prior pass over an interrupted run, or any
             # future emission) is NEVER double-emitted - skipped loudly
-            print("%s: already carries %d animations - skipped (no "
-                  "double emission)" % (room, len(js["animations"])))
+            log.info("%s: already carries %d animations - skipped (no "
+                     "double emission)", room, len(js["animations"]))
             continue
         ov = room_overlay(js)
         if not ov:
-            print("%s: no overlay binding - skipped" % room)
+            log.warning("%s: no overlay binding - skipped", room)
             continue
         ol = ov.lower()
         if ol not in tables:
-            print("%s: overlay %s has no table - skipped" % (room, ov))
+            log.warning("%s: overlay %s has no table - skipped", room, ov)
             continue
         if ov not in overlay_files:
             overlay_files[ov] = overlay_own_file(ov, registry, args.decomp)
@@ -800,9 +810,10 @@ def main():
         map_bytes = raw if (raw is not None and
                             len(raw) >= base.keyframe_data_size) else None
         if map_bytes is None:
-            print("%s: map ANM %s not staged/zero-byte - the rows decode "
-                  "the BASE file with the no-map-block clamp law "
-                  "(sh1_anm.c:2228-2231, :335-343)" % (room, map_file))
+            log.warning("%s: map ANM %s not staged/zero-byte - the rows "
+                        "decode the BASE file with the no-map-block clamp "
+                        "law (sh1_anm.c:2228-2231, :335-343)", room,
+                        map_file)
         rep, new_js, new_bin = emit_room(
             path, js, bin_b, dialect, ov, map_file, map_bytes, base,
             tables, decode_cache)
@@ -811,17 +822,17 @@ def main():
             total = write_glb(path, new_js, new_bin, dialect, orig)
             rep["bytes"] = total
             rep["binPreserved"] = orig["binBytes"]
-            print("%s: %s -> %s: %d rows emitted (%d kf samples, %d B BIN "
-                  "appended, %d B JSON added) %s" %
-                  (room, ov, map_file, rep["rowsEmitted"], rep["kfSamples"],
-                   rep["binBytesAdded"], rep["jsonBytesAdded"],
-                   "WROTE %d B" % total))
+            log.info("%s: %d rows emitted, %d kf samples, %d B BIN, "
+                     "%d B JSON -> WROTE %d B", room, rep["rowsEmitted"],
+                     rep["kfSamples"], rep["binBytesAdded"],
+                     rep["jsonBytesAdded"], total)
+            log.debug("%s: overlay %s via %s", room, ov, map_file)
         else:
-            print("%s: %s -> %s: %d rows (%d skipped) would emit "
-                  "(%d kf samples, %d B BIN, %d B JSON)" %
-                  (room, ov, map_file, rep["rowsEmitted"],
-                   len(rep["rowsSkipped"]), rep["kfSamples"],
-                   rep["binBytesAdded"], rep["jsonBytesAdded"]))
+            log.info("%s: %d rows (%d skipped) would emit, %d kf samples, "
+                     "%d B BIN, %d B JSON (dry run)", room,
+                     rep["rowsEmitted"], len(rep["rowsSkipped"]),
+                     rep["kfSamples"], rep["binBytesAdded"],
+                     rep["jsonBytesAdded"])
         reports.append(rep)
 
     tot = {
@@ -831,9 +842,9 @@ def main():
         "binBytes": sum(r["binBytesAdded"] for r in reports),
         "jsonBytes": sum(r["jsonBytesAdded"] for r in reports),
     }
-    print("TOTAL: %d rooms, %d animations, %d kf samples, %.2f MB BIN + "
-          "%.2f MB JSON" % (tot["rooms"], tot["rows"], tot["kfSamples"],
-                            tot["binBytes"] / 1e6, tot["jsonBytes"] / 1e6))
+    log.info("TOTAL: %d rooms, %d animations, %d kf samples, %.2f MB BIN + "
+             "%.2f MB JSON", tot["rooms"], tot["rows"], tot["kfSamples"],
+             tot["binBytes"] / 1e6, tot["jsonBytes"] / 1e6)
     if args.json_out:
         with open(args.json_out, "w") as f:
             json.dump({"summary": tot, "rooms": reports}, f, indent=1)

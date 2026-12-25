@@ -51,7 +51,22 @@ the per-driver skipGates/nSkipGates index fields — the runtime's
 PRE-SWITCH gate source (sh1_dms_sem_walk's sem_skip_gate, consumed
 EVERY tick before the step dispatch).
 """
-import json, sys, os
+import json, logging, os, sys
+
+log = logging.getLogger("gen_cutscene_drivers")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. This tool takes no positional argv — the -v/-vv tokens are
+    only counted."""
+    lvl = logging.WARNING
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "tools", "room_cutscene_table.json")
@@ -65,6 +80,7 @@ def q12(v):
     return int(round(v * 4096.0))
 
 def main():
+    _log_setup(sys.argv[1:])
     t = json.load(open(SRC))
     files = {}  # base name (no .DMS) -> ordered collapsed rows
     seen_boot = {}
@@ -162,8 +178,8 @@ def main():
     emit_w2a(out, t, files, anim)
     out.append("#endif /* SH1_DMS_DR_TAB_H */")
     open(DST, "w").write("\n".join(out) + "\n")
-    print("wrote %s: %d files, %d rate rows, %d anim rows"
-          % (DST, len(names), len(all_rows), len(all_anims)))
+    log.info("wrote %s: %d files, %d rate rows, %d anim rows",
+             DST, len(names), len(all_rows), len(all_anims))
 
 # ---------------------------------------------------------------------
 # W134-W2a: the A7 driver-semantics compiled tables (the walk-A data).

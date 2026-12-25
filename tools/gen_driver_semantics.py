@@ -80,10 +80,13 @@ Usage:
 """
 import argparse
 import json
+import logging
 import os
 import re
 import struct
 import sys
+
+log = logging.getLogger("gen_driver_semantics")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -575,7 +578,7 @@ def jap_gap(jap_sym_lists, name):
     if gaps and len(set(gaps)) == 1:
         return gaps[0]
     if gaps:                                     # disagreement — honest
-        print("  ! jap-gap disagreement for %s: %s" % (name, gaps))
+        log.warning("jap-gap disagreement for %s: %s", name, gaps)
     return None
 
 
@@ -2791,7 +2794,14 @@ def main():
                                    "silent-hill-decomp")))
     ap.add_argument("--rip-root", default="/home/z/my-project/sh1_assets")
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     args = ap.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
 
     table = json.load(open(CUT_TABLE))
     sfx_enum = load_sfx_enum(args.decomp)
@@ -3634,25 +3644,25 @@ def main():
     }
     json.dump(doc, open(args.out, "w"), indent=1, sort_keys=True)
     if errors:
-        print("ERRORS (%d):" % len(errors))
+        log.error("ERRORS (%d):", len(errors))
         for e in errors[:40]:
-            print("  " + e)
+            log.error("  %s", e)
     tot = lambda k: sum(c[k] for c in census)
     cam_tot = doc["cameraCensus"]["totals"]
-    print("gen_driver_semantics.py: %d DMS files, %d driver fns: "
-          "%d msg sites, %d audio arrays (%d cmds), %d sfxCalls, "
-          "%d charaStates, %d spawns, %d waits, %d timerSteps, "
-          "%d stepInc, %d fades, %d crossfades, %d stepSet, %d "
-          "audioGates, %d dmsReads, %d charaClears, %d awaitAnims, "
-          "%d timerSets, %d timerC6s, %d fnGroups, %d gaps; "
-          "W134-A7: %d spawns2, "
-          "%d dmsLoads, %d machineSets, %d flagWrites, %d fxFlags, "
-          "%d dmsIndexWrites, %d NPC SetState rows, %d chain "
-          "overlay(s); W135-A1: %d skip gates in %d drivers; W135-A2: "
-          "%d camSets, %d boneCams, %d camShifts, "
-          "%d lookAtPointAlts in the drivers; the census: %d posSet / "
-          "%d lookSet / %d targetSet / %d watchSet / %d boneCam / "
-          "%d lookAtPointAlt sites in src/maps/ -> %s"
+    log.info("gen_driver_semantics.py: %d DMS files, %d driver fns: "
+             "%d msg sites, %d audio arrays (%d cmds), %d sfxCalls, "
+             "%d charaStates, %d spawns, %d waits, %d timerSteps, "
+             "%d stepInc, %d fades, %d crossfades, %d stepSet, %d "
+             "audioGates, %d dmsReads, %d charaClears, %d awaitAnims, "
+             "%d timerSets, %d timerC6s, %d fnGroups, %d gaps; "
+             "W134-A7: %d spawns2, "
+             "%d dmsLoads, %d machineSets, %d flagWrites, %d fxFlags, "
+             "%d dmsIndexWrites, %d NPC SetState rows, %d chain "
+             "overlay(s); W135-A1: %d skip gates in %d drivers; W135-A2: "
+             "%d camSets, %d boneCams, %d camShifts, "
+             "%d lookAtPointAlts in the drivers; the census: %d posSet / "
+             "%d lookSet / %d targetSet / %d watchSet / %d boneCam / "
+             "%d lookAtPointAlt sites in src/maps/ -> %s"
           % (len(sem), doc["counts"]["driverFns"], tot("msgs"),
              sum(c["audioArrays"] for c in census),
              tot("audioCmdsUnique"), tot("sfxCalls"), tot("charaStates"),

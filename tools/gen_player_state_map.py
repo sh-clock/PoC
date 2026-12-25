@@ -20,10 +20,13 @@ Reads the drivers' states from tools/driver_semantics.json, the decomp
 src/sh1_player_state_map.h. --check compares instead of writing.
 """
 import json
+import logging
 import os
 import re
 import subprocess
 import sys
+
+log = logging.getLogger("gen_player_state_map")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -110,6 +113,19 @@ def resolve(state, name, cases, table, anims):
 
 
 def main():
+    global _argv
+    # log law (W155): default WARNING (quiet success); -v INFO; -vv DEBUG.
+    # --check stays first-class; the -v/-vv tokens ride along harmlessly.
+    _lvl = logging.WARNING
+    _argv = list(sys.argv[1:])
+    for _a in list(_argv):
+        if _a in ("-v", "--verbose"):
+            _lvl = logging.INFO
+            _argv.remove(_a)
+        elif _a in ("-vv", "--debug"):
+            _lvl = logging.DEBUG
+            _argv.remove(_a)
+    logging.basicConfig(level=_lvl, format="%(levelname)s %(message)s")
     D = json.load(open(f"{HERE}/driver_semantics.json"))["drivers"]
     states = {v: k for k, v in enum_values(f"{DEC}/include/bodyprog/player/player.h", "PlayerState_").items()}
     anims = enum_values(f"{DEC}/include/maps/common/characters/harry.h", "HarryAnim_")
@@ -191,14 +207,15 @@ def main():
     h += ["    { 0, 0, 0, 0, 0 }", "};", ""]
     for path, text in ((f"{HERE}/player_state_map.json", js),
                        (f"{HERE}/../src/sh1_player_state_map.h", "\n".join(h))):
-        if "--check" in sys.argv:
+        if "--check" in _argv:
             if open(path).read() != text:
                 raise SystemExit(f"{path} is stale")
         else:
             open(path, "w").write(text)
     n = sum(len(r) for g in out.values() for r in g.values())
-    print(f"{n} rows, {sum(r['status'] < 0 for g in out.values() for x in g.values() for r in x.values())}"
-          f" without a write, {len(resets)} other calls")
+    log.info("%d rows, %d without a write, %d other calls", n,
+             sum(r['status'] < 0 for g in out.values() for x in g.values()
+                 for r in x.values()), len(resets))
 
 
 if __name__ == "__main__":

@@ -34,9 +34,28 @@ Ground truth (silent-hill-decomp src/bodyprog/gfx/lens_flare.c):
 TIM 4bpp pixel (x,y) maps to VRAM (768 + x, y); each halfword packs 4
 consecutive 4bpp pixels."""
 
+import logging
 import struct
 import sys
 import os
+
+log = logging.getLogger("extract_flare_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
 
 
 def parse_tim(data):
@@ -100,11 +119,12 @@ def clut_rows(tim, x_base, y_base, rows):
 
 
 def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else "input/BG_ETC.TIM"
-    dst = sys.argv[2] if len(sys.argv) > 2 else "src/flare_tim_data.h"
+    argv = _log_setup(sys.argv[1:])
+    src = argv[0] if len(argv) > 0 else "input/BG_ETC.TIM"
+    dst = argv[1] if len(argv) > 1 else "src/flare_tim_data.h"
     if not os.path.exists(src):
-        print(f"BG_ETC.TIM not found at {src} — flare sprites cannot be "
-              f"extracted (the feature no-ops in consumers)", file=sys.stderr)
+        log.warning("BG_ETC.TIM not found at %s — flare sprites cannot be "
+                    "extracted (the feature no-ops in consumers)", src)
         return 1
     tim = parse_tim(open(src, "rb").read())
     w, h, idx = idx_plane(tim)
@@ -156,7 +176,7 @@ def main():
             f.write(",".join(f"0x{v:04X}" for v in row))
             f.write(",\n};\n\n")
         f.write("#endif /* FOG_POC_FLARE_TIM_DATA_H */\n")
-    print(f"wrote {dst} (sheet {w}x{h})")
+    log.info("wrote %s (sheet %dx%d)", dst, w, h)
     return 0
 
 

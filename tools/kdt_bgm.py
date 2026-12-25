@@ -45,6 +45,11 @@ kdt_parse.py (download/w95evidence/w95r2_formats) which itself was written
 against the decomp; this module is the self-contained emission-side
 rewrite (the ripper-side twin of that dumper).
 
+W155 log law: this module is LIBRARY-FIRST (ipd2gltf.py imports it — no
+module-level output) and its CLI stdout report IS the data product of an
+inspection run (the ilm2gltf emission-report exception) — no log-like
+lines exist, so no logging is wired; zero behavior change.
+
 Usage:
   python3 kdt_bgm.py <FILE.KDT> [VAB_DIR] [--cmd BgmCmd_TrackN] [--wav out]
 """

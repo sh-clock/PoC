@@ -48,9 +48,25 @@ Output: src/sh1_cutscene_border_tab.h -- the boot honors it
 sh1_main.c: the --cutscene arm, the K_R restart, the per-shot reset).
 """
 import json
+import logging
 import os
 import re
 import sys
+
+log = logging.getLogger("gen_cutscene_border_tab")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. This tool takes no positional argv — the -v/-vv tokens are
+    only counted."""
+    lvl = logging.WARNING
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -179,6 +195,7 @@ def classify(sw, whole_body=False):
     return arm, flag, armLine, cite
 
 def main():
+    _log_setup(sys.argv[1:])
     tab = json.load(open(TAB, encoding="utf-8"))
     rows, seen, conflicts = [], {}, []
     for ov in sorted(tab["overlays"].keys()):
@@ -194,11 +211,12 @@ def main():
                     src = m.group(1)
                     break
             if src is None:
-                print("WARN %s (%s): no decomp source in citations" % (dms, r["driver"]))
+                log.warning("%s (%s): no decomp source in citations",
+                            dms, r["driver"])
                 continue
             sw, err = sweep_fn(os.path.join(DECOMP, src), drv)
             if sw is None:
-                print("WARN %s (%s): %s" % (dms, drv, err))
+                log.warning("%s (%s): %s", dms, drv, err)
                 continue
             arm, flag, armLine, cite = classify(sw)
             # the CONTINUATION handoff: the boot fn (when different) is the
@@ -258,16 +276,19 @@ def main():
     # ---- the report -----------------------------------------------------
     order = ["NONE", "FORCESHOW", "FADEIN"]
     counts = {a: sum(1 for r in seen.values() if r["arm"] == a) for a in order}
-    print("drivers swept: %d rows -> %d distinct DMS" % (len(rows), len(seen)))
-    print("class counts: %s" % counts)
-    print("flag-set rows: %d" % sum(1 for r in seen.values() if r["flag"]))
+    log.info("drivers swept: %d rows -> %d distinct DMS", len(rows),
+             len(seen))
+    log.info("class counts: %s", counts)
+    log.info("flag-set rows: %d",
+             sum(1 for r in seen.values() if r["flag"]))
     for dms in sorted(seen.keys()):
         r = seen[dms]
         cite = "%s:%d" % (r["src"], r["armLine"]) if r["armLine"] else "(no border)"
-        print("  %-8s arm=%-9s flag=%d  %s" % (r["dms"], r["arm"], r["flag"], cite))
+        log.debug("%-8s arm=%-9s flag=%d  %s", r["dms"], r["arm"],
+                  r["flag"], cite)
     for (dms, a, b) in conflicts:
-        print("CONFLICT %s: %s(%s) vs %s(%s)" % (dms, a["driver"], a["arm"],
-                                                 b["driver"], b["arm"]))
+        log.warning("CONFLICT %s: %s(%s) vs %s(%s)", dms, a["driver"],
+                     a["arm"], b["driver"], b["arm"])
     emit(seen)
     return seen, rows
 
@@ -340,7 +361,7 @@ def emit(seen):
     lines.append("#endif /* SH1_CUTSCENE_BORDER_TAB_H */")
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    print("wrote %s (%d rows)" % (OUT, len(seen)))
+    log.info("wrote %s (%d rows)", OUT, len(seen))
 
 if __name__ == "__main__":
     main()

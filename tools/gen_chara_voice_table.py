@@ -45,9 +45,12 @@ Usage: python3 tools/gen_chara_voice_table.py [--decomp DIR] [--out FILE]
 
 import argparse
 import json
+import logging
 import os
 import re
 import sys
+
+log = logging.getLogger("gen_chara_voice_table")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -687,19 +690,27 @@ def main():
     ap.add_argument("--decomp", default=DECOMP_DEFAULT)
     ap.add_argument("--out", default=os.path.join(HERE,
                                                   "chara_voice_table.json"))
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     args = ap.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
 
     # W134-B4finale: the live MAP7_S03.BIN re-verification of the ending
     # playlist values (fail-loud when the BIN is staged; the portable
     # fallback notes the absence)
     _vin = _verify_ending_playlists()
     if _vin:
-        print("  ending playlists re-verified live against %s (the "
-              "D_800ED768/D_800ED9B4 extraction law)" % _vin)
+        log.info("ending playlists re-verified live against %s (the "
+                 "D_800ED768/D_800ED9B4 extraction law)", _vin)
     else:
-        print("  NOTE: MAP7_S03.BIN not staged — the ending playlist rows "
-              "ride their cited extraction evidence (the values are "
-              "fixed; the check is fail-loud whenever the BIN returns)")
+        log.warning("MAP7_S03.BIN not staged — the ending playlist rows "
+                    "ride their cited extraction evidence (the values "
+                    "are fixed; the check is fail-loud whenever the BIN "
+                    "returns)")
 
     rows = parse_gsd_xa_table(os.path.join(
         args.decomp, "src/bodyprog/sound/sd_dat.c"))
@@ -876,8 +887,8 @@ def main():
                 rec["lines"].append(ln)
                 preserved.append("%s:%d" % (stem, ln["sfxId"]))
     if preserved:
-        print("  preserved %d hand-curated rows (not SITES-driven): %s"
-              % (len(preserved), ",".join(preserved)))
+        log.info("preserved %d hand-curated rows (not SITES-driven): %s",
+                 len(preserved), ",".join(preserved))
 
     out = {
         "schema": "SH1X-CHARAVOICE",
@@ -925,11 +936,11 @@ def main():
     }
     with open(args.out, "w") as f:
         json.dump(out, f, indent=1)
-    print("wrote %s: %d charas, %d lines" %
-          (args.out, out["counts"]["charas"], out["counts"]["lines"]))
+    log.info("wrote %s: %d charas, %d lines", args.out,
+             out["counts"]["charas"], out["counts"]["lines"])
     for stem, c in sorted(charas.items()):
-        print("  %-8s %s: %s" % (stem, c["chara"],
-                                 [l["sfxId"] for l in c["lines"]]))
+        log.debug("%-8s %s: %s", stem, c["chara"],
+                  [l["sfxId"] for l in c["lines"]])
     return 0
 
 

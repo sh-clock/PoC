@@ -22,9 +22,28 @@ TIM 4bpp pixel (x,y) maps to VRAM (768 + x, 0 + y); each VRAM halfword packs
 Cross-checks against the previous agent's verified scene.bin v2 section are
 performed when assets/scene.bin exists (byte-identical requirement)."""
 
+import logging
 import struct
 import sys
 import os
+
+log = logging.getLogger("extract_snow_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
 
 
 def parse_tim(data):
@@ -80,16 +99,20 @@ def halfword_from_pixels(pixels, row, hwcol):
 
 
 def main():
-    tim_path = sys.argv[1] if len(sys.argv) > 1 else "input/BG_ETC.TIM"
-    out_path = sys.argv[2] if len(sys.argv) > 2 else "src/snow_tim_data.h"
-    scene_bin = sys.argv[3] if len(sys.argv) > 3 else None
+    argv = _log_setup(sys.argv[1:])
+    tim_path = argv[0] if len(argv) > 0 else "input/BG_ETC.TIM"
+    out_path = argv[1] if len(argv) > 1 else "src/snow_tim_data.h"
+    scene_bin = argv[2] if len(argv) > 2 else None
 
     data = open(tim_path, "rb").read()
     tim = parse_tim(data)
-    print("TIM: %s bpp=%d clut=%s vram=(%d,%d) pixels=%dx%d" %
-          (tim_path, tim["bpp"],
-           ("%d palettes x %d colors" % (len(tim["clut"]), len(tim["clut"][0]))) if tim["clut"] else "none",
-           tim["vram"][0], tim["vram"][1], tim["size"][0], tim["size"][1]))
+    log.debug("TIM: %s bpp=%d clut=%s vram=(%d,%d) pixels=%dx%d",
+              tim_path, tim["bpp"],
+              ("%d palettes x %d colors" % (len(tim["clut"]),
+                                             len(tim["clut"][0])))
+              if tim["clut"] else "none",
+              tim["vram"][0], tim["vram"][1],
+              tim["size"][0], tim["size"][1])
 
     pixels = tim["pixels"]
     W = tim["size"][0]
@@ -132,17 +155,20 @@ def main():
                 ref_sprite[r][4 + c] = (w1 >> (c * 8)) & 0xFF
         ok_c = ref_clut == cluts
         ok_s = ref_sprite == sprite
-        print("cross-check vs scene.bin: clut %s, sprite %s" %
-              ("IDENTICAL" if ok_c else "MISMATCH!", "IDENTICAL" if ok_s else "MISMATCH!"))
+        log.debug("cross-check vs scene.bin: clut %s, sprite %s",
+                  "IDENTICAL" if ok_c else "MISMATCH!",
+                  "IDENTICAL" if ok_s else "MISMATCH!")
         if not (ok_c and ok_s):
             for r in range(8):
                 for c in range(16):
                     if ref_clut[r][c] != cluts[r][c]:
-                        print("  clut[%d][%d]: ref=%04x mine=%04x" % (r, c, ref_clut[r][c], cluts[r][c]))
+                        log.error("clut[%d][%d]: ref=%04x mine=%04x",
+                                  r, c, ref_clut[r][c], cluts[r][c])
             for r in range(5):
                 for c in range(8):
                     if ref_sprite[r][c] != sprite[r][c]:
-                        print("  sprite[%d][%d]: ref=%d mine=%d" % (r, c, ref_sprite[r][c], sprite[r][c]))
+                        log.error("sprite[%d][%d]: ref=%d mine=%d",
+                                   r, c, ref_sprite[r][c], sprite[r][c])
             sys.exit(1)
 
     with open(out_path, "w") as f:
@@ -173,7 +199,8 @@ def main():
             f.write("    { %s },\n" % ", ".join("0x%04X" % cluts[r][c] for c in range(16)))
         f.write("};\n\n")
         f.write("#endif /* FOG_POC_SNOW_TIM_DATA_H */\n")
-    print("wrote %s (sprite 5x8 indices, 8x16 CLUT halfwords)" % out_path)
+    log.info("wrote %s (sprite 5x8 indices, 8x16 CLUT halfwords)",
+             out_path)
 
 
 if __name__ == "__main__":

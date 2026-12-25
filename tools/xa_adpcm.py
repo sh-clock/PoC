@@ -124,9 +124,12 @@
 # ============================================================================
 import argparse
 import json
+import logging
 import os
 import struct
 import sys
+
+log = logging.getLogger("xa_adpcm")
 
 # ---- SwanStation constants (cd_xa.h:7-9, cd_xa.cpp:70-72, cd_image.h:29) --
 RAW_SECTOR_SIZE = 2352            # cd_image.h:29
@@ -578,9 +581,21 @@ def main():
                     help="print the (file, chan) stream census")
     ap.add_argument("--decomp", default=None,
                     help="silent-hill-decomp root (for gSDXATable parsing)")
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     args = ap.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
 
     rip = XaRip(args.rip)
+    # W155 log law: the census table below, the gSDXATable row, and the
+    # "decoded ..." stats line are this tool's STDOUT READOUT (the data
+    # product of --census/--sfx inspection runs, the ilm2gltf
+    # emission-report exception) — they stay print(); the status and
+    # completion lines ("wrote ...") go through log.info.
     if args.census:
         c = rip.census()
         print("rip %s: sync grid at +%d, %d sectors" %
@@ -630,19 +645,19 @@ def main():
     if args.out:
         blob = wav_bytes(pcm, rate, 2 if stereo else 1)
         open(args.out, "wb").write(blob)
-        print("wrote %s (%d bytes, %s)" %
-              (args.out, len(blob), "stereo" if stereo else "mono"))
+        log.info("wrote %s (%d bytes, %s)", args.out, len(blob),
+                 "stereo" if stereo else "mono")
     if args.resample and args.out:
         res = resample_44100(pcm, frames, stereo, rate == 18900)
         blob = wav_bytes(res, 44100, 2 if stereo else 1)
         p44 = args.out[:-4] if args.out.endswith(".wav") else args.out
         open(p44 + ".44100.wav", "wb").write(blob)
-        print("wrote %s (%d bytes, 44100 Hz zigzag)" %
-              (p44 + ".44100.wav", len(blob)))
+        log.info("wrote %s (%d bytes, 44100 Hz zigzag)",
+                 p44 + ".44100.wav", len(blob))
     if args.raw_out:
         open(args.raw_out, "wb").write(payload)
-        print("wrote %s (%d bytes of raw XA payload)" %
-              (args.raw_out, len(payload)))
+        log.info("wrote %s (%d bytes of raw XA payload)",
+                 args.raw_out, len(payload))
     return 0
 
 

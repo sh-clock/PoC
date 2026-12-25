@@ -154,10 +154,13 @@ import argparse
 import base64
 import importlib.util
 import json
+import logging
 import os
 import re
 import struct
 import sys
+
+log = logging.getLogger("glbs_extras_refresh")
 
 HERE = os.path.dirname(os.path.abspath(__file__))      # .../tools
 
@@ -692,8 +695,8 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
     if do_w59:
         env = sh1x.get("env")
         if isinstance(env, dict) and "particleCompile" in env:
-            print(f"  {room}: env.particleCompile is the W76 verbatim "
-                  f"compile gate (kept — the W59 drop is retired)")
+            log.debug("%s: env.particleCompile is the W76 verbatim "
+                      "compile gate (kept — the W59 drop is retired)", room)
 
     # ---- SH1X.propAnims completion (the W63-f3 attach fix rides through
     # _room_prop_anims; PRE-EXISTING entries must be emission-identical) ----
@@ -873,7 +876,7 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
             report = {}
             fresh = ipd2gltf._room_fire_tex(room, fire_resolver, report)
             for p in report.get("problems", []):
-                print(f"   PROBLEM {p}")
+                log.warning("%s: fireTex PROBLEM %s", room, p)
             old = sh1x.get("fireTex")
             if fresh is None:
                 raise SystemExit(f"{path}: Fire-family room but the resolver "
@@ -933,7 +936,7 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
             fresh = ipd2gltf._tv_paint_extras(
                 _TvPaintRoom(room, tex_names), tv_resolver, tv_report)
             for p in tv_report.get("problems", []):
-                print(f"   PROBLEM {p}")
+                log.warning("%s: tvPaint PROBLEM %s", room, p)
             if fresh is None:
                 raise SystemExit(f"{path}: tvNoise room but the resolver "
                                  "produced no tvPaint block (see problems) - "
@@ -968,7 +971,7 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         a_report = {}
         fresh = ipd2gltf._room_audio(room, audio_resolver, a_report)
         for p in a_report.get("problems", []):
-            print(f"   PROBLEM {p}")
+            log.warning("%s: audio PROBLEM %s", room, p)
         old = sh1x.get("audio")
         if fresh is None:
             if old is not None:
@@ -1009,7 +1012,7 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
         cs_report = {}
         fresh = ipd2gltf._cutscene_audio(room, audio_resolver, cs_report)
         for p in cs_report.get("problems", []):
-            print(f"   PROBLEM {p}")
+            log.warning("%s: cutscene audio PROBLEM %s", room, p)
         old = (sh1x.get("audio") or {}).get("cutscenes")
         if fresh is None:
             if old is not None:
@@ -1038,7 +1041,7 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
                 sh1x["audio"]["cutscenes"] = fresh
 
     if not intended:
-        print(f"{room}: nothing stale - no change")
+        log.debug("%s: nothing stale - no change", room)
         return False
     new_js_b = serialize_json(js)
     # verify: diffing the new document against the ORIGINAL must yield
@@ -1128,21 +1131,22 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
     bad = [x for x in d if x not in allowed]
     if bad:
         for x in d:
-            print("   DIFF", x[0], x[1], str(x[2])[:40], "->", str(x[3])[:40])
+            log.error("DIFF %s %s %s -> %s", x[0], x[1], str(x[2])[:40],
+                      str(x[3])[:40])
         raise SystemExit(f"{path}: UNEXPECTED differences - refusing to write")
     if not d and not intended:
-        print(f"{room}: nothing stale - no change")
+        log.debug("%s: nothing stale - no change", room)
         return False
     if not d:
         # W109: an intended refresh that serializes IDENTICALLY (the block
         # was already refreshed by an earlier pass in this same wave —
         # e.g. the THRFF03/THR0006 two-step) — a clean no-op skip, not a
         # refusal: the refusing form killed the batch mid-corpus.
-        print(f"{room}: already current (the intended refresh serializes "
-              f"identically - no change)")
+        log.debug("%s: already current (the intended refresh serializes "
+                  "identically - no change)", room)
         return False
     for line in intended:
-        print(f"  {room}: {line}")
+        log.debug("%s: %s", room, line)
     if write:
         total = 12 + 8 + len(new_js_b) + (8 + len(bin_b) if bin_b else 0)
         out = struct.pack("<III", GLTF_MAGIC, 2, total)
@@ -1151,13 +1155,16 @@ def refresh(path, do_env, do_anims, do_plm, do_v48, do_w59, do_cams, write, do_m
             out += struct.pack("<II", len(bin_b), CHUNK_BIN) + bin_b
         with open(path, "wb") as f:
             f.write(out)
-        print(f"  -> wrote {path} ({total} B, BIN chunk byte-identical)")
+        log.info("%s: wrote %d B (BIN chunk byte-identical)", path, total)
     return True
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("glb", nargs="+")
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     ap.add_argument("--env", action="store_true",
                     help="refresh SH1X.env weather/src from the current table")
     ap.add_argument("--anims", action="store_true",
@@ -1251,6 +1258,10 @@ def main():
     ap.add_argument("--write", action="store_true",
                     help="write the refreshed GLB (default: dry-run)")
     args = ap.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
     if not (args.env or args.anims or args.plm or args.v48 or args.w59 or
             args.w70_cams or args.map_data or args.env_fx or args.fx_tex or
             args.fire_tex or args.tv_paint or args.w93e_env or args.audio or
@@ -1287,7 +1298,8 @@ def main():
                    do_audio=args.audio, audio_resolver=audio_resolver,
                    do_cs_audio=args.cutscene_audio):
             changed += 1
-    print(f"{changed}/{len(args.glb)} GLBs {'refreshed' if args.write else 'stale (dry-run)'}")
+    log.info("%d/%d GLBs %s", changed, len(args.glb),
+             "refreshed" if args.write else "stale (dry-run)")
     return 0
 
 

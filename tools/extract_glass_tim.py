@@ -60,9 +60,12 @@ file first; `-` means stdout and is never a file). The VERBATIM default
 (the committed header IS the fallback sheet — byte-identical by construction).
 """
 
+import logging
 import os
 import struct
 import sys
+
+log = logging.getLogger("extract_glass_tim")
 
 W, H = 64, 64
 
@@ -224,10 +227,22 @@ def main():
                 raise SystemExit("%s needs an output path" % args[i])
             opt_out = args[i + 1]
             i += 2
+        elif args[i] in ("-v", "--verbose"):
+            log.setLevel(logging.INFO)
+            i += 1
+        elif args[i] in ("-vv", "--debug"):
+            log.setLevel(logging.DEBUG)
+            i += 1
         else:
             pos.append(args[i])
             i += 1
     args = pos
+    # log law (W155): the -v/-vv loop above already set the level; default
+    # WARNING (quiet success), -v INFO, -vv DEBUG.
+    logging.basicConfig(
+        level=(log.getEffectiveLevel()
+                if log.level != logging.NOTSET else logging.WARNING),
+        format="%(levelname)s %(message)s")
     out = opt_out if opt_out is not None else (args[1] if len(args) > 1 else None)
     if args:
         pixels, clut, w, h = parse_tim(open(args[0], "rb").read())
@@ -249,10 +264,11 @@ def main():
         # explicit out path it goes to stdout ("-", status to stderr).
         if out is None:
             out = "-"
-            print("note: no GLASS.TIM given — emitting the FALLBACK sheet to stdout "
-                  "(the committed src/glass_tim_data.h IS this sheet; pass an "
-                  "explicit -o/--out path to write a file, or the GLASS.TIM path "
-                  "for the VERBATIM sheet)", file=sys.stderr)
+            log.warning("no GLASS.TIM given — emitting the FALLBACK sheet "
+                        "to stdout (the committed src/glass_tim_data.h IS "
+                        "this sheet; pass an explicit -o/--out path to "
+                        "write a file, or the GLASS.TIM path for the "
+                        "VERBATIM sheet)")
         # V1-A2 (w89-g's refuse-guard, composed per V9): the defaulting
         # above runs FIRST so the guard never sees the deferred None, and a
         # stdout target is never a file — os.path.exists("/dev/stdout") is
@@ -272,11 +288,8 @@ def main():
     emit(idx, row, note, out)
     # V1-A1: when the header itself went to stdout, the status line must go
     # to STDERR (a redirected run must stay pure compilable C).
-    if out in ("-", "/dev/stdout"):
-        print("wrote stdout (%s)" % ("verbatim GLASS.TIM" if args else "FALLBACK sheet"),
-              file=sys.stderr)
-    else:
-        print("wrote %s (%s)" % (out, "verbatim GLASS.TIM" if args else "FALLBACK sheet"))
+    log.info("wrote %s (%s)", "stdout" if out in ("-", "/dev/stdout") else out,
+             "verbatim GLASS.TIM" if args else "FALLBACK sheet")
 
 
 if __name__ == "__main__":

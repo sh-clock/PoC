@@ -60,9 +60,12 @@ notes.w118Sweep in the emitted JSON).
 
 import argparse
 import json
+import logging
 import os
 import re
 import sys
+
+log = logging.getLogger("gen_audio_table")
 
 SFX_BASE = 1280  # Sd_SfxPlay: audioIdx = sfxId - Sfx_Base (sd_call.c:419)
 
@@ -771,7 +774,14 @@ def main(argv=None):
                     help="W95-R5 room_beds.json (the per-room bed derivation)")
     ap.add_argument("--out", default=os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "audio_bed_table.json"))
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     args = ap.parse_args(argv)
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
 
     task_load = parse_ambience_task_load(args.decomp)
     reverb = parse_reverb_depths(args.decomp)
@@ -984,14 +994,15 @@ def main(argv=None):
         json.dump(table, fh, separators=(",", ":"))
     n_bed = sum(len(r["bed"]) for r in rooms.values())
     n_ev = sum(len(r["events"]) for r in rooms.values())
-    print(f"wrote {args.out}: {len(overlays)} overlays, {len(rooms)} rooms, "
-          f"{n_bed} bed entries, {n_ev} event entries")
-    print(f"W115 sweep: +{n_w115_bed} bed rows (Sfx_Unk1361 on THRF905/"
-          f"THRF906), +{n_w115_ev} event rows")
-    print(f"W118 sweep: +{n_w118_bed} bed rows (Sfx_Unk1430 on the 17 "
-          f"MAP1_S00 rooms + Sfx_Unk1503 on the 12 MAP3_S05 rooms), "
-          f"+{n_w118_ev} event rows (Sfx_Unk1522 on the 11 MAP3_S04 "
-          f"rooms) — the 3 W115 intentional remainders resolved")
+    log.info("wrote %s: %d overlays, %d rooms, %d bed entries, "
+             "%d event entries", args.out, len(overlays), len(rooms),
+             n_bed, n_ev)
+    log.info("W115 sweep: +%d bed rows (Sfx_Unk1361 on THRF905/THRF906), "
+             "+%d event rows", n_w115_bed, n_w115_ev)
+    log.info("W118 sweep: +%d bed rows (Sfx_Unk1430 on the 17 MAP1_S00 "
+             "rooms + Sfx_Unk1503 on the 12 MAP3_S05 rooms), +%d event "
+             "rows (Sfx_Unk1522 on the 11 MAP3_S04 rooms) — the 3 W115 "
+             "intentional remainders resolved", n_w118_bed, n_w118_ev)
 
 
 if __name__ == "__main__":

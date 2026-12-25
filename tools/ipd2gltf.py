@@ -3180,9 +3180,9 @@ def _audio_table():
             _AUDIO_TABLE = json.load(open(p))
         except Exception as _e:
             _AUDIO_TABLE = {}
-            print(f"WARNING audio_bed_table.json: {p} unreadable ({_e}) — "
-                  "SH1X.audio will NOT be emitted (re-run "
-                  "tools/gen_audio_table.py)", file=sys.stderr)
+            log.warning("audio_bed_table.json: %s unreadable (%s) — "
+                        "SH1X.audio will NOT be emitted (re-run "
+                        "tools/gen_audio_table.py)", p, _e)
     return _AUDIO_TABLE
 
 
@@ -3627,9 +3627,9 @@ def _room_audio(room_name, resolver, report):
     except Exception as _e:
         bank = None
         _vab_err = _e
-        print(f"WARNING {ov.get('vab')}: unreadable ({_e}) — SH1X.audio "
-              f"emitted WITHOUT wav payloads (corrupt/truncated VAB)",
-              file=sys.stderr)
+        log.warning("%s: unreadable (%s) — SH1X.audio emitted WITHOUT "
+                    "wav payloads (corrupt/truncated VAB)",
+                    ov.get('vab'), _e)
     if bank is None:
         if report is not None:
             if _vab_err is not None:
@@ -3896,9 +3896,9 @@ def _room_bgm(room_name, resolver, report, cutscene=None):
         r = cache[ksha]
         events = r.render_events()
     except Exception as e:             # noqa: BLE001 — the ripper never dies on audio
-        print(f"WARNING {info['kdt']}: unreadable ({e}) — SH1X.audio.bgm "
-              f"emitted WITHOUT the event stream (corrupt/truncated KDT or "
-              f"MusicKeys VAB)", file=sys.stderr)
+        log.warning("%s: unreadable (%s) — SH1X.audio.bgm emitted "
+                    "WITHOUT the event stream (corrupt/truncated KDT or "
+                    "MusicKeys VAB)", info['kdt'], e)
         report.setdefault("problems", []).append(
             f"{room_name}: bgm: {info['kdt']} unreadable ({e}) — bgm "
             f"emitted WITHOUT events (corrupt/truncated KDT or MusicKeys "
@@ -4033,9 +4033,9 @@ def _cutscene_table():
             _CUTSCENE_TABLE = json.load(open(p))
         except Exception as _e:
             _CUTSCENE_TABLE = {}
-            print(f"WARNING cutscene_audio_table.json: {p} unreadable "
-                  f"({_e}) — SH1X.audio.cutscenes will NOT be emitted "
-                  f"(re-run tools/gen_cutscene_audio.py)", file=sys.stderr)
+            log.warning("cutscene_audio_table.json: %s unreadable (%s) — "
+                        "SH1X.audio.cutscenes will NOT be emitted (re-run "
+                        "tools/gen_cutscene_audio.py)", p, _e)
     return _CUTSCENE_TABLE
 
 
@@ -8326,9 +8326,9 @@ def _room_env_table():
             _ROOM_ENV_TABLE = json.load(open(p))
         except Exception as _e:
             _ROOM_ENV_TABLE = {}
-            print(f"WARNING room_env_table.json: {p} unreadable ({_e}) — "
-                  "SH1X.env will NOT be emitted (re-run "
-                  "scripts/derive_room_env.py)", file=sys.stderr)
+            log.warning("room_env_table.json: %s unreadable (%s) — "
+                        "SH1X.env will NOT be emitted (re-run "
+                        "scripts/derive_room_env.py)", p, _e)
     return _ROOM_ENV_TABLE
 
 
@@ -8348,9 +8348,9 @@ def _camera_table():
             _CAMERA_TABLE = json.load(open(p))
         except Exception as _e:
             _CAMERA_TABLE = {}
-            print(f"WARNING camera_paths_table.json: {p} unreadable "
-                  f"({_e}) — SH1X.cameras will NOT be emitted (re-run "
-                  "tools/gen_camera_table.py)", file=sys.stderr)
+            log.warning("camera_paths_table.json: %s unreadable (%s) — "
+                        "SH1X.cameras will NOT be emitted (re-run "
+                        "tools/gen_camera_table.py)", p, _e)
     return _CAMERA_TABLE
 
 
@@ -8873,9 +8873,9 @@ def _map_data_table():
             _MAP_DATA_TABLE = json.load(open(p))
         except Exception as _e:
             _MAP_DATA_TABLE = {}
-            print(f"WARNING map_data_table.json: {p} unreadable ({_e}) — "
-                  "SH1X.mapData will NOT be emitted (re-run "
-                  "tools/gen_map_data.py)", file=sys.stderr)
+            log.warning("map_data_table.json: %s unreadable (%s) — "
+                        "SH1X.mapData will NOT be emitted (re-run "
+                        "tools/gen_map_data.py)", p, _e)
     return _MAP_DATA_TABLE
 
 
@@ -11136,10 +11136,14 @@ def main(argv=None):
                          "wav = also the one-loop-cycle pre-rendered PCM16 "
                          "WAV (b64, heavy); none = omit. The KDT+MusicKeys "
                          "files ride the same <rip>/SND root the VABs do.")
-    ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     args = ap.parse_args(argv)
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
-                        format="%(levelname)s %(message)s")
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
 
     # --untextured-color: parse RRGGBB into the module-level neutral
     if getattr(args, "untextured_color", ""):
@@ -11385,16 +11389,16 @@ def main(argv=None):
         if ec is not None:
             total = ec["quads"] + ec["lone_triangles"]
             if total:
-                log.info("  %s: EMISSION CONTRACT: %d/%d quads reconstruct "
-                         "(%.1f%%), %d engine-degenerate, %d lone triangles",
-                         stemx, ec["quads"], total,
-                         100.0 * ec["quads"] / total,
-                         ec["degenerate_quads"], ec["lone_triangles"])
+                log.debug("  %s: EMISSION CONTRACT: %d/%d quads reconstruct "
+                          "(%.1f%%), %d engine-degenerate, %d lone triangles",
+                          stemx, ec["quads"], total,
+                          100.0 * ec["quads"] / total,
+                          ec["degenerate_quads"], ec["lone_triangles"])
         if rep.get("imported_objects"):
             for o in rep["imported_objects"]:
-                log.info("  %s: object %r imported from %s (%d instances, "
-                         "strategy=%s)", stemx, o["object"],
-                         o["imported_from"], o["instances"], o["strategy"])
+                log.debug("  %s: object %r imported from %s (%d instances, "
+                           "strategy=%s)", stemx, o["object"],
+                           o["imported_from"], o["instances"], o["strategy"])
         for s in rep.get("skipped_instances", []):
             log.warning("  %s: SKIPPED instance %r (%s): %s", stemx,
                         s["object"], s["context"], s["reason"])
@@ -11473,18 +11477,12 @@ def main(argv=None):
                             "to the %s map", stem, pref)
             else:
                 log.info("%s [%s map]: %d meshes, %d prims, %d materials, "
-                         "%d images (deduped across rooms), %d tex ok / "
-                         "%d missing, %d objs ok / %d imported / %d skipped, "
-                         "%d billboards (%dq), %d leaf anchors dropped, "
-                         "degraded=%s",
+                         "%d images, %.1f KiB — tex %d ok/%d missing, objs "
+                         "%d imported/%d skipped, degraded=%s",
                          stem, pref, rep["meshes"], rep["primitives"],
-                         rep["materials"], rep["images"],
+                         rep["materials"], rep["bytes"] / 1024.0,
                          len(rep["tex_ok"]), len(rep["tex_missing"]),
-                         rep["instances"] - n_imp, n_imp, n_skip,
-                         rep.get("billboards", {}).get("anchors", 0),
-                         rep.get("billboards", {}).get("quads", 0),
-                         rep.get("leaf_billboards_dropped", {}).get(
-                             "anchors_dropped", 0),
+                         n_imp, n_skip,
                          "YES" if rep.get("degraded") else "no")
             reports.append(rep)
             _log_room_extras(rep)
@@ -11523,18 +11521,13 @@ def main(argv=None):
             log.warning("%s: EMPTY (no geometry) - %s", stem, rep["output"])
         else:
             log.info("%s: %d meshes, %d prims, %d materials, %d images, "
-                     "%d tex ok / %d missing, %d objs ok / %d imported / "
-                     "%d skipped, %d billboards (%dq), %d leaf anchors "
-                     "dropped, degraded=%s, %d validation errors, %.1f KiB",
-                     stem, rep["meshes"], rep["primitives"], rep["materials"],
-                     rep["images"], len(rep["tex_ok"]), len(rep["tex_missing"]),
-                     rep["instances"] - n_imp, n_imp, n_skip,
-                     rep.get("billboards", {}).get("anchors", 0),
-                     rep.get("billboards", {}).get("quads", 0),
-                     rep.get("leaf_billboards_dropped", {}).get(
-                         "anchors_dropped", 0),
-                     "YES" if rep.get("degraded") else "no",
-                     nerr, rep["bytes"] / 1024.0)
+                     "%.1f KiB — tex %d ok/%d missing, objs %d imported/"
+                     "%d skipped, degraded=%s, %d validation errors",
+                     stem, rep["meshes"], rep["primitives"],
+                     rep["materials"], rep["images"], rep["bytes"] / 1024.0,
+                     len(rep["tex_ok"]), len(rep["tex_missing"]),
+                     n_imp, n_skip,
+                     "YES" if rep.get("degraded") else "no", nerr)
         reports.append(rep)
         _log_room_extras(rep)
 
@@ -11657,6 +11650,11 @@ def main(argv=None):
                  ", ".join(f"{m['map']} ({len(m['rooms'])} rooms, "
                            f"{m['bytes'] / 1024.0:.1f} KiB)"
                            for m in whole_maps) or "none")
+    # ---- the completion aggregate (the log law's totals line) ----
+    if reports or failed or skipped:
+        log.info("done: %d room(s) exported, %d failed, %d empty — "
+                 "%.1f MiB -> %s", len(reports), len(failed), len(skipped),
+                 sum(r["bytes"] for r in reports) / 1048576.0, out_dir)
     resolver.stats["png_conversions"] = sum(
         r.get("png_conversions", 0) for r in reports)
     # ---- object-reference resolution aggregates ----

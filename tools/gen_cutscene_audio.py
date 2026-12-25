@@ -31,9 +31,12 @@ Usage:
 
 import argparse
 import json
+import logging
 import os
 import re
 import sys
+
+log = logging.getLogger("gen_cutscene_audio")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -99,7 +102,14 @@ def main():
                          "(the G1/G2/G3 surveys)")
     ap.add_argument("--out", default=os.path.join(HERE,
                                                    "cutscene_audio_table.json"))
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     args = ap.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
 
     ev = json.load(open(args.evidence))
     atable = json.load(open(args.audio_table))
@@ -416,22 +426,23 @@ def main():
             have.setdefault(r, []).append(name)
     for r, names in sorted(have.items()):
         if len(names) > 1:
-            print(f"note: room {r} carries {len(names)} cutscene blocks: "
-                  f"{names}")
+            log.warning("room %s carries %d cutscene blocks: %s", r,
+                        len(names), names)
     if errs:
-        print("CROSS-CHECK FAILURES:", file=sys.stderr)
+        log.error("CROSS-CHECK FAILURES (%d):", len(errs))
         for e in errs:
-            print("  " + e, file=sys.stderr)
+            log.error("  %s", e)
         sys.exit(1)
     json.dump(out, open(args.out, "w"), indent=1, sort_keys=False)
     n_bed = sum(len(c["bed"]) for c in out["cutscenes"].values())
     n_xf = sum(len(c.get("crossfades", [])) for c in out["cutscenes"].values())
     n_rb = sum(len(c.get("rumbles", [])) for c in out["cutscenes"].values())
-    print(f"wrote {args.out}: {len(out['cutscenes'])} cutscenes, "
-          f"{n_bed} playable bed rows, "
-          f"{sum(len(c['events']) for c in out['cutscenes'].values())} "
-          f"data-only event rows, {len(have)} authored rooms; "
-          f"W135-A6: {n_xf} crossfade law rows, {n_rb} rumble rows")
+    log.info("wrote %s: %d cutscenes, %d playable bed rows, "
+             "%d data-only event rows, %d authored rooms; W135-A6: "
+             "%d crossfade law rows, %d rumble rows", args.out,
+             len(out["cutscenes"]), n_bed,
+             sum(len(c["events"]) for c in out["cutscenes"].values()),
+             len(have), n_xf, n_rb)
 
 
 if __name__ == "__main__":

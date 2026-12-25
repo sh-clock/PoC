@@ -71,9 +71,28 @@ plant a stray header tree). All status lines go to stderr (A1) so a
 redirected `> file.h` receives ONLY the sheet bytes.
 """
 
+import logging
 import os
 import struct
 import sys
+
+log = logging.getLogger("extract_smoke_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
 
 # the addressed region of the BLD sheet, VRAM-relative
 VRAM_X0, VRAM_Y0 = 704, 0          # the D_800A9084 upload origin (tpage 11)
@@ -183,7 +202,7 @@ def fallback():
 
 
 def main():
-    args = sys.argv[1:]
+    args = _log_setup(sys.argv[1:])
     explicit_out = len(args) > 1
     out = args[1] if explicit_out else None
     tim_path = args[0] if args else DEFAULT_TIM
@@ -230,14 +249,14 @@ def main():
         # VERBATIM header — with no explicit out path it goes to stdout ("-").
         if out is None:
             out = "-"
-            print("note: BLD.TIM missing — emitting the FALLBACK sheet to stdout "
-                  "(pass an explicit out path to write a file)", file=sys.stderr)
+            log.warning("BLD.TIM missing — emitting the FALLBACK sheet to "
+                        "stdout (pass an explicit out path to write a file)")
     emit(idx, row, note, out)
     # W89-b A1: status lines go to stderr — a redirected `> file.h` receives
     # ONLY the sheet bytes (the old stdout print contaminated the header).
-    print("wrote %s (%s)" % ("stdout" if out == "-" else out,
-                              "verbatim BLD.TIM region" if os.path.exists(tim_path) else "FALLBACK sheet"),
-          file=sys.stderr)
+    log.info("wrote %s (%s)", "stdout" if out == "-" else out,
+             "verbatim BLD.TIM region" if os.path.exists(tim_path)
+             else "FALLBACK sheet")
 
 
 if __name__ == "__main__":

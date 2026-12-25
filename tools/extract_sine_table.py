@@ -12,13 +12,36 @@ Ground truth (silent-hill-decomp src/bodyprog/libkmath/libkmath.s):
 Run: python3 tools/extract_sine_table.py <libkmath.s> [src/sh_sine_table.h]
 """
 
+import logging
 import re
 import sys
 
+log = logging.getLogger("extract_sine_table")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
 
 def main():
-    asm_path = sys.argv[1]
-    out_path = sys.argv[2] if len(sys.argv) > 2 else "src/sh_sine_table.h"
+    argv = _log_setup(sys.argv[1:])
+    asm_path = argv[0] if len(argv) > 0 else None
+    if asm_path is None:
+        raise SystemExit("usage: extract_sine_table.py <libkmath.s> "
+                         "[src/sh_sine_table.h]")
+    out_path = argv[1] if len(argv) > 1 else "src/sh_sine_table.h"
     src = open(asm_path).read()
     m = re.search(r"dlabel g_SineTable\n(.*?)enddlabel g_SineTable", src, re.S)
     if not m:
@@ -50,7 +73,7 @@ def main():
         f.write("static int sh_math_sin(int angle) { return kSineTable[angle & 0xFFF]; }\n")
         f.write("static int sh_math_cos(int angle) { return kSineTable[(angle & 0xFFF) + 0x400]; }\n\n")
         f.write("#endif /* FOG_POC_SH_SINE_TABLE_H */\n")
-    print("wrote %s (%d entries)" % (out_path, n))
+    log.info("wrote %s (%d entries)", out_path, n)
 
 
 if __name__ == "__main__":

@@ -36,11 +36,32 @@ into halfwords) — the round-trip was asserted exact (V41 verify).
 
 Run: python3 tools/extract_tv_tim.py [TIM_DIR] [src/tv_tim_data.h]
 """
+import logging
 import struct
 import sys
 
-TIM_DIR = sys.argv[1] if len(sys.argv) > 1 else 'input'
-OUT = sys.argv[2] if len(sys.argv) > 2 else 'src/tv_tim_data.h'
+log = logging.getLogger("extract_tv_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
+
+_argv = _log_setup(sys.argv[1:])
+TIM_DIR = _argv[0] if len(_argv) > 0 else 'input'
+OUT = _argv[1] if len(_argv) > 1 else 'src/tv_tim_data.h'
 
 def parse_tim(name):
     d = open(f'{TIM_DIR}/{name}.TIM', 'rb').read()
@@ -97,10 +118,11 @@ def emit():
             out.append('    {' + ','.join('0x%04X' % v for v in r) + '},')
         out.append('};')
     open(OUT, 'w').write('\n'.join(out) + '\n')
-    print('wrote', OUT, len(out), 'lines')
+    log.info('wrote %s (%d lines)', OUT, len(out))
     for tv, n in (('tv1', 'TV1'), ('tv2', 'TV2'), ('tv3', 'TV3')):
         t = parse_tim(n)
-        print(f"  {n}: {t['w']}x{t['h']} texels, clut {len(t['clut_rows'])} rows")
+        log.debug('%s: %dx%d texels, clut %d rows', n, t['w'], t['h'],
+                  len(t['clut_rows']))
 
 if __name__ == '__main__':
     emit()

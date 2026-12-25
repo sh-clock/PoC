@@ -25,11 +25,32 @@ DMS roster name -> ANM_DMS_NAMES -> the chara name -> this table ->
 the packed status -> sh1_anm_npc_set_status.
 """
 import json
+import logging
 import os
 import re
 import sys
 
-DECOMP = sys.argv[1] if len(sys.argv) > 1 else \
+log = logging.getLogger("gen_npc_state_map")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
+
+_argv = _log_setup(sys.argv[1:])
+DECOMP = _argv[0] if len(_argv) > 0 else \
     "/home/z/my-project/repos/silent-hill-decomp"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -305,9 +326,10 @@ def main():
             })
             n_alias += 1
     if n_alias:
-        print("gen_npc_state_map: %d ALIAS rows emitted (the Ending*/"
-              "twin charaIds riding their base controllers — the "
-              "charaUpdateFuncs law, map7_s03/header.c:147-153)" % n_alias)
+        log.info("gen_npc_state_map: %d ALIAS rows emitted (the Ending*/"
+                 "twin charaIds riding their base controllers — the "
+                 "charaUpdateFuncs law, map7_s03/header.c:147-153)",
+                 n_alias)
 
     rows.sort(key=lambda r: (r["chara"], r["control"]))
     uniq = {}
@@ -343,11 +365,11 @@ def main():
              "((int)(sizeof(k_npcStateMap)/sizeof(k_npcStateMap[0])))")
     open(os.path.join(REPO, "src/sh1_npc_state_map.h"), "w").write(
         "\n".join(h) + "\n")
-    print("gen_npc_state_map: %d rows across %d charas (%d skipped: %s)"
-          % (len(rows), len(by_chara), len(skipped),
-             "; ".join("%s(%s)" % s for s in skipped[:8])))
+    log.info("gen_npc_state_map: %d rows across %d charas (%d skipped: %s)",
+             len(rows), len(by_chara), len(skipped),
+             "; ".join("%s(%s)" % t for t in skipped[:8]))
     for name in sorted(by_chara):
-        print("  %-18s %d states" % (name, len(by_chara[name])))
+        log.debug("%-18s %d states", name, len(by_chara[name]))
 
 
 if __name__ == "__main__":

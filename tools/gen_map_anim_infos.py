@@ -26,7 +26,25 @@ loaded directly by the drivers into the same FS_BUFFER_4 (map6_s04_2.c:1953/
 Verbatim row transcription only; no value is invented. Every non-numeric
 ANIM_STATUS argument is resolved against the decomp's own enum headers.
 """
+import logging
 import os, re, sys, glob
+
+log = logging.getLogger("gen_map_anim_infos")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. This tool takes no positional argv — the -v/-vv tokens are
+    only counted."""
+    lvl = logging.WARNING
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+
+
 
 DEC = os.environ.get("SH1_DECOMP") or os.path.join(
     os.path.dirname(__file__), "..", "..", "silent-hill-decomp")
@@ -207,7 +225,7 @@ for p in sorted(glob.glob(os.path.join(DEC, "src", "maps", "*", "*_anim_info.c")
         if r is None:
             # the terminator `{}` row or an unparsable row
             if chunk.strip():
-                print("WARN %s: unparsed row: {%s}" % (overlay, chunk[:80]))
+                log.warning("%s: unparsed row: {%s}", overlay, chunk[:80])
             continue
         rows.append(r)
     tables[overlay] = (symbol, rows)
@@ -263,7 +281,7 @@ for line in wm.group(1).splitlines():
     r = conv_row(mrow.group(1))
     if r is None:
         if mrow.group(1).strip():
-            print("WARN weapon: unparsed row: {%s}" % mrow.group(1)[:80])
+            log.warning("weapon: unparsed row: {%s}", mrow.group(1)[:80])
         continue
     weapon_rows.append(r)
 # the section offset law: each section's firstRowIdx MUST equal the
@@ -390,11 +408,14 @@ hdr.append("#endif")
 
 with open(OUT, "w") as f:
     f.write("\n".join(hdr) + "\n")
-print("wrote %s: %d overlays, %d registry files, %d weapon rows (%d weapon registry rows)"
-      % (OUT, len(tables), len(registry), len(weapon_rows), len(WEAPON_FILE_BINDINGS)))
+_log_setup(sys.argv[1:])
+log.info("wrote %s: %d overlays, %d registry files, %d weapon rows "
+         "(%d weapon registry rows)", OUT, len(tables), len(registry),
+         len(weapon_rows), len(WEAPON_FILE_BINDINGS))
 for f in sorted(registry)[:8]:
-    print("  %-16s -> %s (%d rows)" % (f, registry[f], len(tables[registry[f]][1])))
+    log.debug("%-16s -> %s (%d rows)", f, registry[f],
+              len(tables[registry[f]][1]))
 for atk, stem in WEAPON_FILE_BINDINGS:
     off, cnt = weapon_own[atk]
-    print("  WEAPON %-26s -> %-12s rows %3d..%3d (%d own)"
-          % (atk, stem + ".ANM", off, off + cnt - 1, cnt))
+    log.debug("WEAPON %-26s -> %-12s rows %3d..%3d (%d own)", atk,
+              stem + ".ANM", off, off + cnt - 1, cnt)

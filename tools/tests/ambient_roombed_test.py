@@ -101,9 +101,9 @@ def main():
         # ---- A. the zero-flag conversion from the default rip directory --
         out_dir = os.path.join(tmp, "out", "glbs_all")     # the W127 default
         env = dict(os.environ, SH1_RIP_ROOT=rip)
-        p = subprocess.run([sys.executable, RIPPER, "--rooms", PROBE],
+        p = subprocess.run([sys.executable, RIPPER, "-v", "--rooms", PROBE],
                            capture_output=True, text=True, cwd=tmp, env=env,
-                           timeout=900)
+                           timeout=900)  # W155 log law: -v = the INFO milestones
         log = (p.stdout or "") + (p.stderr or "")
         fails += gate("A the zero-flag ripper run (exit 0)",
                       p.returncode == 0, f"rc={p.returncode}")

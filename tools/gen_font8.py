@@ -8,10 +8,31 @@ Output: one C array, 95 glyphs (ASCII 32..126), 8 bytes per glyph,
 MSB-first (bit 7 = leftmost pixel). Threshold at >= 96.
 """
 from PIL import Image, ImageDraw, ImageFont
+import logging
 import sys
 
+log = logging.getLogger("gen_font8")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
+
+_argv = _log_setup(sys.argv[1:])
 TTF = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
-OUT = sys.argv[1] if len(sys.argv) > 1 else "src/sh_font8.h"
+OUT = _argv[0] if len(_argv) > 0 else "src/sh_font8.h"
 
 # Render at a larger size and downsample with a threshold for crisper
 # glyphs than a naive 8px render (PIL's own hinting at tiny sizes is poor).
@@ -72,5 +93,5 @@ for ch in sample:
     for y in range(8):
         bits = g[y]
         line[y] += "".join("#" if bits & (1 << (7 - x)) else "." for x in range(8))
-print("\n".join(line))
-print("wrote", OUT)
+log.debug("legibility sample:\n%s", "\n".join(line))
+log.info("wrote %s (95 glyphs)", OUT)

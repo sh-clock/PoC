@@ -26,11 +26,32 @@ include/main/file_table.USA.inc (SLUS-00707 NTSC 1.1), rows
 "BG/<name>.IPD" for the type-6 rows.
 """
 import json
+import logging
 import os
 import re
 import sys
 
-DECOMP = sys.argv[1] if len(sys.argv) > 1 else "/tmp/sh1_decomp"
+log = logging.getLogger("gen_room_census")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
+
+_argv = _log_setup(sys.argv[1:])
+DECOMP = _argv[0] if len(_argv) > 0 else "/tmp/sh1_decomp"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "room_census.json")
 
@@ -85,8 +106,8 @@ def main():
     with open(OUT, "w") as f:
         json.dump(census, f, indent=1, sort_keys=True)
         f.write("\n")
-    print(f"gen_room_census.py: {OUT} — {total} rooms, "
-          f"{len(census['tags'])} tags")
+    log.info("gen_room_census.py: %s — %d rooms, %d tags", OUT, total,
+             len(census["tags"]))
 
 
 if __name__ == "__main__":

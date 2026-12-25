@@ -24,7 +24,9 @@ THE ENGINE LAW (the rows it emits):
       if (NPC_CHARA(4).timer_C6 > Q12(1.0f)) { NPC_CHARA(4).timer_C6 =
       Q12(1.0f); } — THE GOD'S BIRTH FADE-TO-BLACK (0.25/s, capped at 1).
 """
-import json, os, re, sys
+import json, logging, os, re, sys
+
+log = logging.getLogger("add_timer_c6")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -50,7 +52,14 @@ def main():
         "SH1_DECOMP", "/home/z/my-project/agentwork/last5tail/decomp"))
     ap.add_argument("--rip-root", default="/home/z/my-project/sh1_assets")
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("-v", "--verbose", action="count", default=0,
+                    help="log law (W155): -v = INFO milestones, -vv = "
+                         "DEBUG detail; default WARNING (quiet success)")
     args = ap.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose >= 2 else
+        (logging.INFO if args.verbose >= 1 else logging.WARNING),
+        format="%(levelname)s %(message)s")
 
     doc = json.load(open(SEM))
     table = json.load(open(G.CUT_TABLE))
@@ -144,9 +153,10 @@ def main():
         if derived != entry.get("fnGroups"):
             # the honest fallback: name+overlay match per fn, then the
             # positional order (the registry order == the fnGroups order)
-            print("note: %s fnGroups re-derived differently (%d vs %d) "
-                  "— falling back to the name/positional match" %
-                  (base, len(derived), len(entry.get("fnGroups", []))))
+            log.warning("%s fnGroups re-derived differently (%d vs %d) "
+                        "— falling back to the name/positional match",
+                        base, len(derived),
+                        len(entry.get("fnGroups", [])))
         for (okey, fname, fn, _ds) in fns:
             gidx = None
             for i, g in enumerate(entry.get("fnGroups", [])):
@@ -183,22 +193,21 @@ def main():
             doc["source"] = src + W148_SCHEMA
 
     if args.dry:
-        print("DRY: %d timerC6 rows across the corpus" % added)
+        log.info("DRY: %d timerC6 rows across the corpus", added)
         for base in sorted(doc["drivers"]):
             rows = doc["drivers"][base].get("timerC6s") or []
             for r in rows:
-                print("  %-7s fn%-d case %-3d npc %-2s op %-5s %s%s%s  %s"
-                      % (base, r["fnGroup"], r["step"], r["npc"],
-                         r["op"], r.get("rateF", r.get("valueF", "")),
-                         " cap=%s" % r.get("capQ12", ""),
-                         " floor=%s" % r.get("floorQ12", ""),
-                         r["cite"]))
+                log.debug("%-7s fn%-d case %-3d npc %-2s op %-5s %s%s%s  %s",
+                          base, r["fnGroup"], r["step"], r["npc"],
+                          r["op"], r.get("rateF", r.get("valueF", "")),
+                          " cap=%s" % r.get("capQ12", ""),
+                          " floor=%s" % r.get("floorQ12", ""),
+                          r["cite"])
         return 0
     json.dump(doc, open(SEM, "w"), indent=1, sort_keys=True)
-    print("add_timer_c6.py: %d timerC6 rows merged into %s%s"
-          % (added, SEM,
+    log.info("add_timer_c6.py: %d timerC6 rows merged into %s%s", added, SEM,
              ("; %d sweep failures: %s" % (len(failures), failures))
-             if failures else ""))
+             if failures else "")
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -22,12 +22,33 @@ pass the path (the GLB waterTex extras are a second source).
 
 Run:  python3 tools/extract_water_tim.py [WATER.TIM] [src/water_tim_data.h]
 """
+import logging
 import os
 import struct
 import sys
 
-TIM = sys.argv[1] if len(sys.argv) > 1 else 'input/WATER.TIM'
-OUT = sys.argv[2] if len(sys.argv) > 2 else 'src/water_tim_data.h'
+log = logging.getLogger("extract_water_tim")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
+
+_argv = _log_setup(sys.argv[1:])
+TIM = _argv[0] if len(_argv) > 0 else 'input/WATER.TIM'
+OUT = _argv[1] if len(_argv) > 1 else 'src/water_tim_data.h'
 
 if not os.path.exists(TIM):
     raise SystemExit(
@@ -88,8 +109,8 @@ for r in range(2):
 out.append('};')
 
 open(OUT, 'w').write('\n'.join(out) + '\n')
-print('wrote', OUT, '—', len(out), 'lines', file=sys.stderr)
+log.info('wrote %s (%d lines)', OUT, len(out))
 # sanity: the sheet's nonzero nibble population (the stream/droplet/spray
 # windows live in u 0..127; an all-zero sheet means a wrong source file)
 nz = sum(1 for y in range(H) for x in range(W) if px[y][x])
-print('nonzero texels: %d of %d' % (nz, W * H), file=sys.stderr)
+log.debug('nonzero texels: %d of %d', nz, W * H)

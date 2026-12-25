@@ -35,9 +35,29 @@ VER_USA branch, `text` = the raw C string literal as written); and the
 header.c BGM/ambience fields (`.bgmEvent/.bgmCmd/.ambienceIdx`,
 map.h:439-441 — DATA ONLY, no audio work).
 """
-import json, os, re, struct, sys
+import json, logging, os, re, struct, sys
 
-DECOMP = sys.argv[1] if len(sys.argv) > 1 else "/tmp/sh1_decomp"
+log = logging.getLogger("gen_map_data")
+
+
+def _log_setup(argv):
+    """Log law (W155): default WARNING (quiet success); -v INFO; -vv
+    DEBUG. The -v/-vv tokens are stripped so the positional argv is
+    unchanged (the CLI contract holds — only the flags are additive)."""
+    lvl, kept = logging.WARNING, []
+    for a in argv:
+        if a in ("-v", "--verbose"):
+            lvl = logging.INFO
+        elif a in ("-vv", "--debug"):
+            lvl = logging.DEBUG
+        else:
+            kept.append(a)
+    logging.basicConfig(level=lvl, format="%(levelname)s %(message)s")
+    return kept
+
+
+_argv = _log_setup(sys.argv[1:])
+DECOMP = _argv[0] if len(_argv) > 0 else "/tmp/sh1_decomp"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "map_data_table.json")
 
 
@@ -659,13 +679,14 @@ def main():
                if "loadingScreenId" in p)
     nend = sum(1 for v in overlays.values() for e in v["mapEvents"]
                if e.get("triggerType") == "EventTriggerType_EndOfArray")
-    print(f"wrote {OUT}: {len(overlays)} overlays, {npts} map points "
-          f"({nf45} field_4_5 + {nlsi} loadingScreenId), "
-          f"{nct} collision triggers, {len(speed_by_tag)} speed-zone map types, "
-          f"{nev} map events ({nev - nend} + {nend} EndOfArray), "
-          f"{nfn} mapEventFuncs, {nsp} chara spawns, {nmsg} map messages, "
-          f"{nbgm} bgm blocks, {len(notes)} notes, "
-          f"{len(excluded)} excluded records")
+    log.info("wrote %s: %d overlays, %d map points "
+             "(%d field_4_5 + %d loadingScreenId), %d collision triggers, "
+             "%d speed-zone map types, %d map events (%d + %d EndOfArray), "
+             "%d mapEventFuncs, %d chara spawns, %d map messages, "
+             "%d bgm blocks, %d notes, %d excluded records",
+             OUT, len(overlays), npts, nf45, nlsi, nct,
+             len(speed_by_tag), nev, nev - nend, nend, nfn, nsp, nmsg,
+             nbgm, len(notes), len(excluded))
 
 
 main()

@@ -29,6 +29,10 @@ degree) -> trunc(q3_12(82)) = 932; the measured +/-7.7deg = 87.59 q3_12
 -> the round-up 88 (the trunc value 87 is the raw grid extreme).
 
 Run: python3 tools/anm_head_bounds.py [input/HB_BASE.ANM]
+
+W155 log law: the measured-bounds REPORT on stdout IS this tool's data
+product (the ilm2gltf emission-report exception) — no log-like lines
+exist, so no logging is wired; zero behavior change.
 """
 
 import math
