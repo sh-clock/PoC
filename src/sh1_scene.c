@@ -275,6 +275,16 @@ typedef struct {
     float ctFloor[SH1X_MAX_COLL_TRIGGERS];/* collision trigger AABBs */
     float siFloor[SH1X_MAX_CHARA_SPAWNS]; /* the exec'd spawn instances */
 } Sh1xMapDataFloors;
+/* W161: the booted room's MAP OVERLAY name ("MAP7_S03"...), recorded at
+ * the SH1X.env.overlay parse below. The Npc_SfxPlay volume switch is
+ * compiled PER OVERLAY (src/maps/common/chara_util.c:474-550, `#elif
+ * defined(MAP7_S03)` ...), so the per-keyframe anim-SFX law needs it to
+ * select the branch the original game compiled for this map — e.g.
+ * Sfx_Unk1539 is Q8(1.0f/8.0f)=32 under MAP7_S03 (:539-542) but falls to
+ * the Q8(0.5f)=128 default arm (:548-550) everywhere else. */
+static char g_sh1SceneOverlay[40];
+const char *sh1_scene_overlay_name(void) { return g_sh1SceneOverlay; }
+
 typedef struct {
     int hasMapData;
     char overlay[16];               /* e.g. "MAP7_S02" (the whole district) */
@@ -1219,6 +1229,7 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
             {
                 const char *ov = jstr(envarr, "overlay", "");
                 snprintf(sx->envOverlay, sizeof(sx->envOverlay), "%s", ov);
+                snprintf(g_sh1SceneOverlay, sizeof g_sh1SceneOverlay, "%s", ov);  /* W161 */
                 sx->fireOverlay = !strcmp(ov, "MAP1_S05") ? 0 :
                                   !strcmp(ov, "MAP3_S05") ? 1 :
                                   !strcmp(ov, "MAP4_S01") ? 2 : -1;

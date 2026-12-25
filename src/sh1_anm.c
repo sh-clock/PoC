@@ -962,6 +962,14 @@ static const AnmInfo NPC_LISA_ANIM_INFOS[] = {
  * linkStatus corrections); Kaufmann/Cybil/Dahlia/Parasite/GhostChild-
  * Alessa/Incubator/... all register through the generated tables. */
 #include "sh1_anm_npc_infos.h"
+#include "sh1_npc_anim_sfx.h"  /* W161: the NPC per-keyframe anim-SFX law */
+const char *sh1_scene_overlay_name(void);   /* sh1_scene.c (W161) */
+int sh1_audio_sfx_play_at_world(int sfxId, int volQ8,
+                                double sx, double sy, double sz,
+                                double px, double py, double pz,
+                                double cx, double cy, double cz, int flags);
+int sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t outPos[3],
+                           int32_t outLook[3], int32_t *outProj);
 #define ANM_CHARA_NPC_INFOS ANM_CHARA_NPC_INFOS_ALL
 
 /* the chara's own NPC table (NULL = the synthetic PlayLoop class) */
@@ -1194,6 +1202,13 @@ typedef struct {
     float     spawnX, spawnZ, spawnRotDeg;  /* the charaSpawn fallback */
     float     spawnFloorY;      /* the walkable-floor Y (npc_main.c:149-150) */
     int       hasSpawn;
+    /* W161: the NPC controller's controlState (Chara_AnimStateSet writes
+     * properties.npc.controlState, chara_util.c:58-66) — the gate every
+     * Npc_SfxPlay call site sits behind (`case XxxControl_N:`). -1 = no
+     * SetState has been applied to this instance yet. The SfxActive latch
+     * itself is NOT stored here: it rides AnmModel.flags bit 13, the same
+     * bit the engine uses (PlayerFlag_SfxActive = 1 << 13, player.h:47). */
+    int       npcControlState;
     /* W103-B: the last skin write's composed bone WORLDS — the engine's
      * Vw_CoordHierarchyMatrixCompute product (GsGetLws: world R Q12 + t Q8,
      * engine frame). Persisted for the PLAYER insts (isPlayer) only — the
@@ -2516,6 +2531,100 @@ static void sh1_anm_vert_dump_rows(const AnmChara *c, int instIdx,
 }
 
 int32_t sh1_dms_actor_shift_x(const Sh1DmsPlayer *p);   /* sh1_dms.c */
+/* ---- W161: THE NPC PER-KEYFRAME ANIMATION SFX LAW ---------------------
+ * VERBATIM from the decomp, src/maps/common/chara_util.c:466-562
+ * (see sh1_npc_anim_sfx.h for the transcription and the call-site table).
+ *
+ *   if (chara->model.anim.status == animStatus)                     :468
+ *       if (chara->model.anim.keyframeIdx >= keyframeIdx)           :470
+ *           if (!(flags & PlayerFlag_SfxActive)) { <play>; flags |= } :472,:553
+ *       else flags &= ~PlayerFlag_SfxActive;                        :557
+ *
+ * The engine runs this from the NPC's own controller update, i.e. every
+ * game frame AFTER the animation advanced — so it runs here, at the tail
+ * of sh1_chara_tick, on the same keyframeIdx the ANM step just wrote. */
+#define SH1_PLAYER_FLAG_SFX_ACTIVE (1u << 13)   /* player.h:47 */
+
+static void sh1_npc_anim_sfx_tick(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
+    if (!inst || !inst->c || inst->c->isPlayer) return;
+    const char *name = inst->c->name;
+    if (!name || !name[0]) return;
+
+    /* the chara's controlState: the gate every call site sits behind. The
+     * Ending* identities ride their HOST's controller (EndingDahlia ->
+     * Dahlia_Update, chara_anim_infos.json DA2.ANM's own note), so the
+     * lookup falls back to the host row's name. */
+    const char *ctlName = name;
+    int ctl = inst->npcControlState;
+
+    int status  = (int)inst->lower.anim.status;
+    int keyframe = (int)inst->lower.anim.keyframeIdx;
+
+    for (int r = 0; r < k_npcAnimSfxCount; r++) {
+        const Sh1NpcAnimSfxRow *row = &k_npcAnimSfx[r];
+        if (strcmp(row->chara, ctlName) != 0) continue;
+        if (row->control != ctl) continue;                  /* the case gate */
+        /* gate 1 — chara->model.anim.status == animStatus (:468). A row
+         * spelled `x->model.anim.status` passes -1: the engine's own
+         * argument IS the current status, so the gate is trivially true. */
+        if (row->status >= 0 && row->status != status) continue;
+
+        if (keyframe < row->keyframe) {
+            /* :556-558 — the else arm: below the mark the latch is CLEARED,
+             * so a looped/restarted animation can fire the sound again. */
+            inst->lower.flags &= ~SH1_PLAYER_FLAG_SFX_ACTIVE;
+            continue;
+        }
+        if (inst->lower.flags & SH1_PLAYER_FLAG_SFX_ACTIVE) continue; /* :472 */
+
+        /* the volume law (chara_util.c:474-550) — the map-conditional
+         * switch, default Q8(0.5f) / SfxFlag_None (:548-550). The overlay
+         * decides the branch: Sfx_Unk1539 is Q8(1/8)=32 under MAP7_S03
+         * (:539-542) but falls to the Q8(0.5)=128 default arm elsewhere. */
+        int volQ8 = 128, flags = 0;
+        const char *map = sh1_scene_overlay_name();
+        for (int v = 0; v < k_npcSfxVolCount; v++) {
+            const Sh1NpcSfxVolRow *vr = &k_npcSfxVol[v];
+            if (!vr->sfxId) { volQ8 = vr->volQ8; flags = vr->flags; break; }
+            if (vr->sfxId != row->sfxId) continue;
+            if (vr->maps[0] && !strstr(vr->maps, map)) continue;
+            volQ8 = vr->volQ8; flags = vr->flags; break;
+        }
+
+        /* the source position IS the chara's own (:538-549 `&chara->position`)
+         * and the listener pair is the engine's own: the player stands in
+         * for the camera when the DMS has no feed (the same fallback
+         * sem_sfxpos_fire uses, sh1_dms.c:4608-4611). */
+        double sx = inst->posQ12[0] / 4096.0;
+        double sy = inst->posQ12[1] / 4096.0;
+        double sz = inst->posQ12[2] / 4096.0;
+        int32_t pp[3] = {0, 0, 0};
+        for (int i = 0; i < g_anmInstCount; i++) {
+            if (g_anmInsts[i].c && g_anmInsts[i].c->isPlayer) {
+                pp[0] = g_anmInsts[i].posQ12[0];
+                pp[1] = g_anmInsts[i].posQ12[1];
+                pp[2] = g_anmInsts[i].posQ12[2];
+                break;
+            }
+        }
+        int32_t cp[3], cl[3]; int proj = 0;
+        double cx, cy, cz;
+        if (cut && sh1_dms_camera_targets(cut, cp, cl, &proj) != 0) {
+            cx = cp[0] / 4096.0; cy = cp[1] / 4096.0; cz = cp[2] / 4096.0;
+        } else {
+            cx = pp[0] / 4096.0; cy = pp[1] / 4096.0; cz = pp[2] / 4096.0;
+        }
+        sh1_audio_sfx_play_at_world(row->sfxId, volQ8, sx, sy, sz,
+                                    pp[0] / 4096.0, pp[1] / 4096.0,
+                                    pp[2] / 4096.0, cx, cy, cz, flags);
+        inst->lower.flags |= SH1_PLAYER_FLAG_SFX_ACTIVE;   /* :553 */
+        LOG_DBG("[anm-sfx] %s control %d status %d kf %d: Sfx_WithFlagsPlay"
+                "(%d, pos, Q8(%d/256), flags %d) — Npc_SfxPlay\n",
+                ctlName, ctl, status, keyframe, row->sfxId, volQ8, flags);
+        return;   /* the engine returns true at :554 — one row per call */
+    }
+}
+
 static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
     if (g_anmInstCount == 0) return;
     /* V54: the engine's own dt law (game_main.c:287-292) — vCount =
@@ -2661,6 +2770,10 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
                 }
             }
         }
+        /* 2c. W161: THE NPC PER-KEYFRAME ANIMATION SFX — the engine runs
+         * it from the chara's own controller update on the SAME frame the
+         * animation advanced (Npc_SfxPlay, chara_util.c:466-562) */
+        sh1_npc_anim_sfx_tick(inst, cut);
         /* 3. the skinned write */
         anm_inst_skin_write(inst);
         /* 3b. W97: the post-skin world-vertex audit rows */
@@ -3177,6 +3290,7 @@ static void sh1_chara_set_standalone_trs(float x, float y, float z,
     for (int k = 0; k < g_anmInstCount; k++) {
         AnmCharaInst *inst = &g_anmInsts[k];
         inst->hasSpawn = 0;
+        inst->npcControlState = -1;   /* W161: no SetState applied yet */
         inst->dmsIdx = -1;
         inst->posQ12[0] = (int32_t)(x * 4096.0f);
         inst->posQ12[1] = (int32_t)(y * 4096.0f);
@@ -3822,6 +3936,20 @@ void sh1_anm_player_follow(const char *charaName, int npcStartKf) {
  * set path alike — the primary rows, the alias rows, and the swapped
  * *_LAST sets (the row's table family is the same across the swap:
  * A3 Q-2). */
+/* W161: the controller's controlState write — the value Npc_SfxPlay's
+ * `case XxxControl_N:` gate tests. Same instance lookup as the status
+ * setter below (the engine writes it in the same Chara_AnimStateSet call,
+ * chara_util.c:58-66). */
+void sh1_anm_npc_set_control_state(const char *charaName, int controlState) {
+    if (!charaName || !charaName[0]) return;
+    int row = -1;
+    AnmChara *c = sh1_anm_chara_find(charaName, &row);
+    if (!c) return;
+    for (int i = 0; i < g_anmInstCount; i++) {
+        if (g_anmInsts[i].c == c) g_anmInsts[i].npcControlState = controlState;
+    }
+}
+
 void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
     if (!charaName || !charaName[0] || packedStatus < 0) return;
     int row = -1;
