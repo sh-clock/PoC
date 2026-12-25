@@ -125,6 +125,49 @@ def main():
     out.append("")
 
     registry = []
+    # W161: THE SHARED ENGINE TABLE LAW.  A chara's anim-info table is the
+    # ENGINE's own named array — the port's own JSON records which one in
+    # `animInfoTable` — NOT the ANM file's own sub-anim count.  Where two
+    # ANM entries name the SAME engine table, they are the SAME array and
+    # must be emitted with the SAME rows.
+    #
+    # PROVEN, three ways, for EndingDahlia:
+    #  (1) decomp: `EndingDahlia rides Dahlia_Update` — src/maps/map7_s03/
+    #      header.c:147-153 sets charaUpdateFuncs[Chara_EndingDahlia] =
+    #      Dahlia_Update, and that controller indexes DAHLIA_ANIM_INFOS
+    #      (dahlia.c:302-304 `Model_AnimStatusKeyframeSet(dahlia->model,
+    #      DahliaAnim_22, true, DAHLIA_ANIM_INFOS, 0)` -> ANIM_STATUS(22,
+    #      true) = 45; :307-309 DahliaControl_23 -> 46).
+    #  (2) the decomp's own DAHLIA_ANIM_INFOS is 52 rows — src/maps/map2_s01/
+    #      map2_s01_anim_info.c:72-125 (valid packed statuses 0..51).
+    #  (3) the OVERLAY BINARY the game actually loads: VIN/MAP7_S03.BIN at
+    #      VA 0x800EA5E0 holds 52 consecutive s_AnimInfo rows (16 B each,
+    #      status byte running 0..51, every playbackFunc in the overlay's
+    #      own 0x800449F0/0x80044B38/0x80044CA4 set), and the row content
+    #      matches the decomp's table entry for entry.
+    # The old code emitted EndingDahlia with DA2.ANM's OWN 45 subAnims, so
+    # every driver SetState that resolved to status 45..51 was REFUSED at
+    # runtime ("driver SetState -> status 45 past the chara's anim-info
+    # table (45 rows) — refused") and the NPC held the wrong animation.
+    #
+    # So: group the ANM entries by the engine table they name, and give
+    # every sharer the row set of the sharer with the MOST rows (the
+    # longest decode of that one array).  Only the tables this rule can be
+    # proven for are listed here — a name-sharing pair whose authoritative
+    # length is not established is left alone rather than guessed.
+    SHARED_ENGINE_TABLES = {
+        "DAHLIA_ANIM_INFOS": "DA.ANM",   # the 52-row authoritative decode
+    }
+    shared_rows = {}
+    for anm_name, entry in sorted(d["anims"].items()):
+        # the JSON's animInfoTable carries a trailing annotation
+        # ("DAHLIA_ANIM_INFOS   (sym.map7_s03.txt:143 — ...)"), so the match
+        # is on the leading table NAME.
+        ait = (entry.get("animInfoTable") or "").split()[0].strip() \
+            if entry.get("animInfoTable") else ""
+        src_anm = SHARED_ENGINE_TABLES.get(ait)
+        if src_anm:
+            shared_rows[ait] = d["anims"][src_anm].get("subAnims") or []
     # the hand-corrected tables (the W119 law; the registry rows first)
     registry.append(("BloodyLisa", "NPC_BLOODY_LISA_ANIM_INFOS", 4))
     registry.append(("Lisa", "NPC_LISA_ANIM_INFOS", 36))
@@ -133,6 +176,12 @@ def main():
         rows = entry.get("subAnims") or []
         if not charas or not rows:
             continue
+        # W161: the shared-engine-table substitution (see the law block above)
+        _ait = (entry.get("animInfoTable") or "").split()[0].strip() \
+            if entry.get("animInfoTable") else ""
+        _shr = shared_rows.get(_ait)
+        if _shr:
+            rows = _shr
         # build the name -> packed status map (for linkStatus resolution).
         # EVERY row contributes — the old map kept only numeric-suffix
         # names, so a link like 'AlessaAnim_Kneel/true' or '1/true' was
