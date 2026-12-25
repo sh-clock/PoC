@@ -811,6 +811,7 @@ typedef struct {
 /* sh1_anm.c NPC twins (unity include order: sh1_dms.c precedes sh1_anm.c - hoisted
  * above the first use at the sem-slot walk; W127 seam fix) */
 extern void sh1_anm_npc_set_status(const char *charaName, int packedStatus);
+extern void sh1_anm_npc_status_increment(const char *charaName);
 extern const char *sh1_anm_dms_chara_name(const char *dmsName);
 extern void sh1_anm_player_set_status(int packedStatus);
 /* W148: the timer_C6 fade hand-off (sh1_anm.c — the per-instance
@@ -904,7 +905,7 @@ typedef struct { int step; int fnGroup; int npc; char name[8]; } Sh1DmsSemDmsRea
 /* W127/F5: THE SLOT FREE — Chara_ModelCharaIdClear(&NPC_CHARA(n))
  * (spawn.c:128-140): the slot n is freed for the next spawn
  * (AMUSE2 case 29 frees slot 1 before Dahlia's case-45 spawn). */
-typedef struct { int step; int fnGroup; int npc; } Sh1DmsSemClear;
+typedef struct { int step; int fnGroup; int npc; int op; } Sh1DmsSemClear;  /* W160-F6: op 1 = ModelAnim_StatusIncrement (anim.status++), 0 = Chara_ModelCharaIdClear */
 /* W127/F8: THE AWAIT-ANIM GATE — Event_CharaAnimPlayToEnd(&chara,
  * animState) / Event_CharaAnimCmdExecute(CharaAnimCmd_AwaitAnimEnd,
  * &chara, ...) (events_util.c:715-731 / :110-133): the step advances
@@ -2214,6 +2215,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->step = jint(rv, "step", 0);
                     r->fnGroup = jint(rv, "fnGroup", 0);
                     r->npc = jint(rv, "npc", 0);
+                    r->op = !strcmp(jstr(rv, "op", ""), "statusInc") ? 1 : 0;
                 }
                 /* W127/F8: THE AWAIT-ANIM GATES */
                 const JValue *awJ = jarr(drv, "awaitAnims");
@@ -3232,6 +3234,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemClear *c = &p->semClears[p->semClearsN++];
         c->step = d->clears[i].step; c->fnGroup = d->clears[i].fnGroup;
         c->npc = d->clears[i].npc;
+        c->op = d->clears[i].op;
     }
     for (int i = 0; i < d->nAwaits && p->semAwaitsN < SH1_DMS_SEM_WAITS;
          i++) {
@@ -4357,6 +4360,18 @@ static const char *sem_slot_chara(const Sh1DmsPlayer *p, int slot) {
     return p->semSlots[slot][0] ? p->semSlots[slot] : NULL;
 }
 
+/* W160-F6: the ModelAnim_StatusIncrement(&NPC_CHARA(n).model.anim) row
+ * (map6_s04_2.c:2554, AMUSE1 case 12): the slot's chara gets the engine's
+ * anim->status++ (model.h:157-160) — status only, no time seed. */
+static void sem_status_inc(const Sh1DmsPlayer *p, int step, int npc) {
+    if (npc < 0 || npc >= SH1_DMS_SEM_SLOTS) return;
+    const char *chara = sem_slot_chara(p, npc);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: ModelAnim_StatusIncrement(&NPC_CHARA(%d).model.anim) — %s\n", step, npc,
+               chara ? chara : "no chara in the slot");
+    if (chara) sh1_anm_npc_status_increment(chara);
+}
+
 /* W137: HARRY'S STATES. A SetState on the player changes PLAYER_EXTRA().state
  * at its step (Player_AnimStateSet, player.c:597-629); the overlay's
  * sharedFunc_800CDAA8_0_s02 runs that state's case on the same tick and
@@ -4929,6 +4944,7 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         const Sh1DmsSemClear *c = &p->semClears[i];
         if (c->fnGroup != fn || c->step != step) continue;
         if (c->npc < 0 || c->npc >= SH1_DMS_SEM_SLOTS) continue;
+        if (c->op == 1) { sem_status_inc(p, step, c->npc); continue; }
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"
                " — slot %d freed (%s)\n", step, c->npc, c->npc,
                p->semSlots[c->npc][0] ? p->semSlots[c->npc] : "already free");
@@ -5191,6 +5207,7 @@ static void sem_end(Sh1DmsPlayer *p) {
         const Sh1DmsSemClear *c = &p->semClears[i];
         if (c->step != -1 || c->npc < 0 || c->npc >= SH1_DMS_SEM_SLOTS)
             continue;
+        if (c->op == 1) { sem_status_inc(p, -1, c->npc); continue; }
         LOG_INFO("[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"
                " — slot %d freed\n", c->npc, c->npc);
         p->semSlots[c->npc][0] = 0;

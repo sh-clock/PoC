@@ -846,7 +846,8 @@ def semantics_fields(name, sem):
         "charaClears": [{"step": r["step"], "npc": r["npc"],
                          "cite": r["cite"], "fn": r["fn"],
                          "overlay": r["overlay"],
-                         "fnGroup": r.get("fnGroup", 0)}
+                         "fnGroup": r.get("fnGroup", 0),
+                         **({"op": r["op"]} if r.get("op") else {})}
                         for r in entry.get("charaClears", [])],
         # W127/F8: THE AWAIT-ANIM GATES — Event_CharaAnimPlayToEnd /
         # CharaAnimCmd_AwaitAnimEnd (the step holds until the chara's

@@ -231,6 +231,10 @@ CALL_PATTERNS = {
     # 0, 0) (spawn.c:128-140: chara->model.charaId = Chara_None — the
     # slot is freed for the next spawn; AMUSE2 case 29 clears slot 1
     # before Dahlia's case-45 spawn re-fills it).
+    # W160-F6: ModelAnim_StatusIncrement(&NPC_CHARA(n).model.anim) — the
+    # engine's inline anim->status++ (model.h:157-160)
+    "statusInc": re.compile(
+        r"ModelAnim_StatusIncrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
     "charaClear": re.compile(
         r"Chara_ModelCharaIdClear\(\s*&NPC_CHARA\(\s*(\d+)\s*\)"),
     # W155: THE ANIM-FLAG WRITE — Model_AnimFlagsSet/Clear(&<target>.model,
@@ -2317,6 +2321,15 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             continue
         # W127/F5: the slot free (Chara_ModelCharaIdClear) — the spawn
         # timeline's free event (AMUSE2 case 29 frees slot 1).
+        # W160-F6: the anim-status increment of a slot's chara — carried on
+        # the charaClears family with op "statusInc" (the clear rows keep
+        # their exact shape: no op key)
+        m = CALL_PATTERNS["statusInc"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "charaClear", "op": "statusInc",
+                         "step": step, "npc": int(m.group(1)),
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["charaClear"].search(line)
         if m and case is not None:
             rows.append({"kind": "charaClear", "step": step,

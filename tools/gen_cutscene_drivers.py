@@ -610,7 +610,7 @@ def emit_w2a(out, tab, files, anim):
                " Sh1SemCAGate;")
     out.append("typedef struct { int16_t step, fnGroup, npc;"
                " char name[8]; } Sh1SemCDmsRead;")
-    out.append("typedef struct { int16_t step, fnGroup, npc; }"
+    out.append("typedef struct { int16_t step, fnGroup, npc; int8_t op; }"
                " Sh1SemCClear;")
     # W155: THE ANIM-FLAG ROWS — Model_AnimFlagsSet/Clear(&<target>.model,
     # AnimFlag_Visible) (model.h:109-118). set: 1 = Set, 0 = Clear.
@@ -837,7 +837,7 @@ def emit_w2a(out, tab, files, anim):
                                                          "z", "volQ8"]))
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
-                                                        "npc"]))
+                                                        "npc", "op"]))
         # W155: the AnimFlag_Visible draw-gate rows
         rows["animFlags"] = _dedupe(e.get("animFlags") or [],
                                     lambda r: _rowkey(r, ["fnGroup", "step",
@@ -1119,9 +1119,10 @@ def emit_w2a(out, tab, files, anim):
                          r.get("npc", 0), r.get("name", "")))
     emit_rows("Sh1SemCClear", "k_semCClears",
               [r for n in sem_rows for r in sem_rows[n]["clears"]],
-              "{ %d, %d, %d }",
+              "{ %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
-                         r.get("npc", 0)))
+                         r.get("npc", 0),
+                         1 if r.get("op") == "statusInc" else 0))
     def sfxflag_mask(f):
         # sfx.h:9-12: None 0, Mono 1<<0, NoDistAtten 1<<1,
         # UpdateAttribs 1<<2
