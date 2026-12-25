@@ -6821,6 +6821,47 @@ double sh1_dms_player_wall_total(const Sh1DmsPlayer *p) {
  *      write);
  *  0 = neither (no latched camera, no feed tick — e.g. the off-window
  *      before any camSet row fired): the caller holds its last compose. */
+/* ==================================================================== */
+/* W155: THE CUTSCENE TICK LAW — the engine's OWN interval=1 domain.     */
+/* GameState_MapEvent_Update (game_sys_states.c:1029-1035, 0x8003AA4C   */
+/* step 0) sets g_IntervalVBlanks = 1 BEFORE the map event func runs —  */
+/* the cutscene state's present waits ONE vblank per MainLoop iteration */
+/* (game_main.c:269-273's `while (g_VBlanks < g_IntervalVBlanks)`), so */
+/* the cutscene domain's NOMINAL tick is 263 hblanks: vCount = 263 ->   */
+/* g_DeltaTime = Q12_MULT(263, 1063) >> 12 = 68 (TRUNCATED — the        */
+/* engine's own Q12 truncation, NOT the float 1/60; 60 nominal ticks/s   */
+/* of 68 Q12 = 0.99609 s per wall second, the engine's own under-run).  */
+/* Gameplay (SysState_Gameplay, game_sys_states.c:90) keeps interval=2  */
+/* -> 526 hblanks -> 136 Q12 @ 30 Hz — the PoC's map paths stay on the  */
+/* 136 grid untouched. The variable-timestep stall ladder (game_main.  */
+/* c:288 `g_VBlanks = MIN(..., V_BLANKS_MAX=4)` + vCount = MIN(GsGet-  */
+/* Vcount(), 1052), game_main.c:131-133/292): k elapsed vblanks -> ONE */
+/* update of Q12_MULT(MIN(k,4)*263, 1063) >> 12: k=1->68, 2->136,      */
+/* 3->204, >=4->273 (the V_BLANKS_MAX cap) — one MainLoop iteration    */
+/* per frame, the tick-count-keyed laws advancing ONCE per update.      */
+/* ==================================================================== */
+double sh1_dms_cutscene_tick_dt(int vblanks)
+{
+    if (vblanks < 1) vblanks = 1;
+    if (vblanks > 4) vblanks = 4;   /* V_BLANKS_MAX (game_main.c:133) */
+    return (double)((vblanks * 263 * 1063) >> 12) / 4096.0;
+}
+
+/* the cutscene grid's NOMINAL tick (interval=1: 68 Q12) — the map     */
+/* sessions' 1/30 = 136 Q12 form stays the Gameplay domain's own.      */
+double sh1_dms_cutscene_tick_nominal(void)
+{
+    return (68.0 / 4096.0);
+}
+
+/* the cutscene-domain test: a session is the MapEvent domain when the */
+/* DMS player is attached (the --cutscene arm) — the same domain split */
+/* the engine itself makes (MapEvent vs Gameplay state).              */
+int sh1_dms_cutscene_domain(const void *cutPtr)
+{
+    return cutPtr != NULL;
+}
+
 int sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
                            int32_t lookQ12[3], int32_t *projOut)
 {
