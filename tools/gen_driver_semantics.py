@@ -241,6 +241,11 @@ CALL_PATTERNS = {
     # engine's inline anim->status++ (model.h:157-160)
     "statusInc": re.compile(
         r"ModelAnim_StatusIncrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
+    # W174: ModelAnim_StatusDecrement(&NPC_CHARA(n).model.anim) — the
+    # engine's inline anim->status-- (model.h:166-169); POOL1 case 12
+    # (map5_s02_2.c:606) is the corpus's only site
+    "statusDec": re.compile(
+        r"ModelAnim_StatusDecrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
     "charaClear": re.compile(
         r"Chara_ModelCharaIdClear\(\s*([^,]+?)\s*,"),
     # W156-E: the widened form — the fn-local aliases (CAFE's &cybilChara,
@@ -2409,6 +2414,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         m = CALL_PATTERNS["statusInc"].search(line)
         if m and case is not None:
             rows.append({"kind": "charaClear", "op": "statusInc",
+                         "step": step, "npc": int(m.group(1)),
+                         "cite": cite, "fn": fn})
+            continue
+        # W174: the anim-status decrement (op "statusDec" — POOL1 case 12)
+        m = CALL_PATTERNS["statusDec"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "charaClear", "op": "statusDec",
                          "step": step, "npc": int(m.group(1)),
                          "cite": cite, "fn": fn})
             continue
