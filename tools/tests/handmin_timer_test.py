@@ -180,18 +180,20 @@ check("B1: every live site == its JSON row (constants, pairing, cite)",
 
 # ------------------------------------------------- C: the compiled table
 tab = open(os.path.join(ROOT, "src/sh1_dms_dr_tab.h")).read()
-check("C0: Sh1SemCTimer carries the handMin field",
-      "int8_t clamp, autoAdv, handMin; } Sh1SemCTimer;" in tab)
+check("C0: Sh1SemCTimer carries the handMin + floorQ12 fields",
+      "int8_t clamp, autoAdv, handMin; int32_t floorQ12; } "
+      "Sh1SemCTimer;" in tab)
 trows = re.findall(r"\{ (-?\d+), (\d+), (-?\d+), (-?\d+), (-?\d+), "
-                   r"(\d), (\d), (\d) \}", tab.split("k_semCTimers[]")[1]
-                   .split(";")[0])
-hm = [(int(s), int(f), int(fr), int(ra), int(ca), int(cl), int(au))
-      for (s, f, fr, ra, ca, cl, au, h) in trows if h == "1"]
+                   r"(\d), (\d), (\d), (-?\d+) \}",
+                   tab.split("k_semCTimers[]")[1].split(";")[0])
+hm = [(int(s), int(f), int(fr), int(ra), int(ca), int(cl), int(au), int(fl))
+      for (s, f, fr, ra, ca, cl, au, h, fl) in trows if h == "1"]
 # OPEN is skipped by the compiled-table generator by design ("OPEN has
 # its own full sub-machine driver in sh1_dms.c" — gen_cutscene_drivers.py
 # :89-90/:504): its 6 rows live on the JSON/embed path only (section B).
 want = sorted({(r["step"], 0, r["fromQ12"], r["rateQ12"], r["capQ12"],
-                1 if r["clampToEnd"] else 0, 1 if r["autoAdvance"] else 0)
+                1 if r["clampToEnd"] else 0, 1 if r["autoAdvance"] else 0,
+                r.get("floorQ12", -1))
                for (nm, _s), r in jrows.items() if nm != "OPEN"})
 check("C1: compiled handMin timer rows == the JSON rows (13 = CAFE2+"
       "LOCKER; OPEN is JSON-only by the generator's OPEN skip)",
@@ -211,23 +213,32 @@ check("D3: advance resets the gate accumulators like the Event form",
       "p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;" in seg)
 check("D4: JSON loader reads handMin; compiled loader copies it",
       'jintb(tv, "handMin", 0)' in w and "tt->handMin = t->handMin;" in w)
+check("D5: the walk applies the paired MAX floor (W170)",
+      "t->floorQ12 >= 0 && p->timerQ12 < t->floorQ12" in seg
+      and 'jint(tv, "floorQ12", -1)' in w
+      and "tt->floorQ12 = t->floorQ12;" in w)
 
 # --------------------------------------------------- E: numeric simulation
 DTQ = int((1.0 / 30.0) * 4096.0)            # DMS_DT_Q12(1/30) = 136
 
 
-def engine_ticks(entryQ, rateQ, capQ):
-    """Ticks from case entry until the >= test advances (decomp law)."""
+def engine_ticks(entryQ, rateQ, capQ, floorQ=-1):
+    """Ticks from case entry until the >= test advances (decomp law):
+    MIN assign, the >=cap test, then the paired MAX floor (W170 —
+    LOCKER cases 9/11/12/13 only; floorQ=-1 = no MAX line)."""
     t, n = entryQ, 0
     while True:
         n += 1
         t = min(t + ((DTQ * rateQ) >> 12), capQ)
         if t >= capQ:
             return n, t
+        if floorQ >= 0 and t < floorQ:
+            t = floorQ
 
 
 def walk_ticks(entryQ, row):
-    return engine_ticks(entryQ, row["rateQ12"], row["capQ12"])
+    return engine_ticks(entryQ, row["rateQ12"], row["capQ12"],
+                        row.get("floorQ12", -1))
 
 
 if all(("CAFE2", s) in jrows for s in (4, 9, 12)) and \
@@ -254,6 +265,33 @@ if all(("CAFE2", s) in jrows for s in (4, 9, 12)) and \
     # the pre-W156 control: frozen timer (no row) + entry-tick stepInc
     # means the case-4 advance happened at tick 1 with the timer still
     # at 26 — simulated here as the contrast (23 ticks to the cap).
+    # W170: LOCKER's paired MAX floors (map1_s01.c:912/:928/:935/:945).
+    lk = {s: jrows[("LOCKER", s)] for s in (9, 11, 12, 13)}
+    check("E4: LOCKER MAX floors ride the JSON rows (16/34/49/49)",
+          (lk[9].get("floorQ12"), lk[11].get("floorQ12"),
+           lk[12].get("floorQ12"), lk[13].get("floorQ12"))
+          == (16 * 4096, 34 * 4096, 49 * 4096, 49 * 4096)
+          and all(cafe[s].get("floorQ12", -1) == -1 for s in cafe)
+          and all(opn[s].get("floorQ12", -1) == -1 for s in opn if s in opn),
+          str([lk[s].get("floorQ12") for s in (9, 11, 12, 13)]))
+    # case 9 enters at the case-7 cap (8.0): the floor lifts the timer
+    # to 16.0 on the ENTRY tick, so the case runs (33-16)/18 s instead
+    # of the floor-less (33-8)/18 s the pre-W170 walk produced.
+    n9f, _ = engine_ticks(8 * 4096, 18 * 4096, 33 * 4096)
+    n9w, t9w = walk_ticks(8 * 4096, lk[9])
+    check("E5: LOCKER case 9 enters at 8.0, floors to 16.0 tick 1",
+          (n9w, t9w) == engine_ticks(8 * 4096, 18 * 4096, 33 * 4096,
+                                     16 * 4096)
+          and n9w < n9f and lk[9]["autoAdvance"] is True,
+          "floored %d ticks vs floor-less %d" % (n9w, n9f))
+    n11w, t11w = walk_ticks(33 * 4096, lk[11])
+    # one tick in: MIN(33 + 21*dt, 48) then the MAX lifts it to 34.0
+    t11tick1 = max(min(33 * 4096 + ((DTQ * (21 * 4096)) >> 12), 48 * 4096),
+                   lk[11]["floorQ12"])
+    check("E6: LOCKER case 11 enters at 33.0, floors to 34.0 tick 1",
+          (n11w, t11w) == engine_ticks(33 * 4096, 21 * 4096, 48 * 4096,
+                                       34 * 4096)
+          and t11tick1 == 34 * 4096, "%d ticks" % n11w)
     check("E3: CONTROL — the pre-fix form advances CAFE2 case 4 on tick 1 "
           "at the frozen Q12(26) (the bug, simulated)",
           1 < n4 and cafe[4]["rateQ12"] == 15 * 4096)
