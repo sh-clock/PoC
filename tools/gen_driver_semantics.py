@@ -3399,6 +3399,82 @@ def main():
             "lookAtPointAlts": len(entry["lookAtPointAlts"]),
             "gaps": len(entry["gaps"]),
         })
+    # ---- W159: THE NPC ROSTER IS GLOBAL PER DRIVER FUNCTION ------------
+    # ONE driver fn can drive SEVERAL DMS files (room_cutscene_table.json's
+    # driverSteps splits its case graph per file: func_800E3EF4 = AMUSE2
+    # cases 0-44 then AMUSE2B cases 45+). That split is correct for the
+    # per-file TIMER/STEP schedules, but it is WRONG for the chara SPAWN
+    # rows, because the NPC slot array the spawn mutates is ONE global:
+    # Chara_Spawn (spawn.c:79-101) walks g_SysWork.npcs for the first slot
+    # whose model.charaId == Chara_None and writes the chara there, and
+    # Chara_ModelCharaIdClear (spawn.c:139) empties it again. The roster a
+    # late case sees is therefore built by EVERY earlier case of the SAME
+    # function, whichever DMS file that case belongs to.
+    #
+    # Proven, not assumed. The original code's own execution (the verbatim
+    # harnesses/cutscene-emulator build of these very objects) runs
+    # func_800E3EF4 from case 0 to case 66 for BOTH files:
+    #   eng/AMUSE2.0.txt : idx1 charaId40 (Flauros) last tick1481 @step29
+    #                      idx1 charaId30 (Dahlia)  last tick4581 @step66
+    #                      idx0 charaId34 (Alessa)  last tick4581 @step66
+    #   eng/AMUSE2B.0.txt: the identical four lines, the identical ticks
+    # — i.e. AMUSE2 spawns Dahlia at case 45 (map6_s04_2.c:3036) and clears
+    # her at case 66 (:3142), and AMUSE2B spawns Flauros at case 25 (:2914)
+    # and clears him at case 29 (:2934). With the per-file split applied to
+    # spawns[], AMUSE2 lost {kind:spawn, Chara_Dahlia, step 45} and AMUSE2B
+    # lost {kind:spawn, Chara_Flauros, step 25} — 2 missing rows over the 50
+    # driver bodies of the whole corpus.
+    #
+    # The consumer that breaks is the port's parse-time slot seeding
+    # (sh1_dms.c:2483-2491 / :3083-3091): it seeds a DMS track's chara into
+    # an NPC slot at parse time UNLESS the driver itself spawns that chara
+    # (a kind==spawn row exists). With the row missing, the chara occupied a
+    # slot from boot that the engine only fills mid-scene, so every later
+    # slot-keyed law — Event_CharaAnimCmdExecute(CharaAnimCmd_SetState,
+    # &NPC_CHARA(n)), Chara_ModelCharaIdClear(&NPC_CHARA(n)), the rebinds —
+    # hit the WRONG actor ("incorrect character loading during cutscenes").
+    #
+    # The fix is the engine's own scope: the SPAWN rows (kind == "spawn",
+    # the only class that occupies a slot) of one driver fn are shared by
+    # every DMS that fn drives. Nothing else moves — the per-file timer and
+    # state schedules stay split exactly as they were.
+    _fn_bases = {}
+    for base in sorted(sem):
+        for f in sem[base]["driverFns"]:
+            _fn_bases.setdefault(f, []).append(base)
+    for f, bases in sorted(_fn_bases.items()):
+        if len(bases) < 2:
+            continue
+        shared, seen = [], set()
+        for b in bases:
+            for r in sem[b]["spawns"]:
+                if r.get("kind") != "spawn":
+                    continue
+                k = (r.get("fn"), r.get("step"), r.get("chara"))
+                if k in seen:
+                    continue
+                seen.add(k)
+                shared.append(r)
+        if not shared:
+            continue
+        for b in bases:
+            have = {(r.get("fn"), r.get("step"), r.get("chara"))
+                    for r in sem[b]["spawns"] if r.get("kind") == "spawn"}
+            for r in shared:
+                k = (r.get("fn"), r.get("step"), r.get("chara"))
+                if k in have:
+                    continue
+                rr = dict(r)
+                rr["rosterSharedFrom"] = sorted(
+                    x for x in bases
+                    if any((y.get("fn"), y.get("step"), y.get("chara")) == k
+                           for y in sem[x]["spawns"] if y.get("kind") == "spawn"))
+                sem[b]["spawns"].append(rr)
+                have.add(k)
+                print("  [W159] roster row shared: %s <- %s @step %s (%s)"
+                      % (b, r.get("chara"), r.get("step"), r.get("cite")))
+    # ---- end W159 -------------------------------------------------------
+
     # W134-A7 (gap 4): THE NPC SETSTATE SUMMARY — the per-driver NPC-only
     # SetState rows (the runtime's k_dmsNpcSetStateFiles table source —
     # the GENERATED table since W134-W2a/5 (156e574), consumed at

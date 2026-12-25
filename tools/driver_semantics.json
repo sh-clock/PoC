@@ -8322,6 +8322,25 @@
      "overlay": "MAP6_S04",
      "step": 43,
      "tex": "&sp30"
+    },
+    {
+     "chara": "Chara_Dahlia",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3036 (func_800E3EF4, case 45)",
+     "fn": "func_800E3EF4",
+     "kind": "spawn",
+     "overlay": "MAP6_S04",
+     "rosterSharedFrom": [
+      "AMUSE2B"
+     ],
+     "spawnFlags": 0,
+     "stateStep": 3,
+     "step": 45,
+     "angle": 0,
+     "angleRaw": "Q12_ANGLE(0.0f)",
+     "x": -163840,
+     "xRaw": "Q12(-40.0f)",
+     "z": -163840,
+     "zRaw": "Q12(-40.0f)"
     }
    ],
    "spawns2": [],
@@ -9993,6 +10012,25 @@
      "xRaw": "Q12(-40.0f)",
      "z": -163840,
      "zRaw": "Q12(-40.0f)"
+    },
+    {
+     "chara": "Chara_Flauros",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2914 (func_800E3EF4, case 25)",
+     "fn": "func_800E3EF4",
+     "kind": "spawn",
+     "overlay": "MAP6_S04",
+     "rosterSharedFrom": [
+      "AMUSE2"
+     ],
+     "spawnFlags": 0,
+     "stateStep": 3,
+     "step": 25,
+     "angle": 2048,
+     "angleRaw": "Q8(0.5f)",
+     "x": 0,
+     "xRaw": "PLAYER_CHARA().position.vx + Q12(1.0f)",
+     "z": 0,
+     "zRaw": "PLAYER_CHARA().position.vz"
     }
    ],
    "spawns2": [],
