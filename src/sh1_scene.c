@@ -2682,18 +2682,56 @@ static double acc_get(const AccView *a, int i, int comp) {
 static mat4 node_matrix(const JValue *node) {
     const JValue *mx = jarr(node, "matrix");
     if (mx && jcount(mx) >= 16) {
-        mat4 r;
-        for (int i = 0; i < 16; i++) r.m[i] = (float)jat(mx, i)->num;
-        return r;                                       /* glTF column-major */
+        /* W176: strict elements — the W72 cameras law extended here.
+         * The raw jat reads had NO element check at all (worse than the
+         * shared jvec3, which at least checks the count): a hand-edited
+         * ["x",..]/[null,..] matrix coerced to {0,...} and [1e999,..]
+         * put inf into the transforms. glTF nodes carry finite numbers;
+         * a malformed matrix is SKIPPED (the TRS form + the defaults
+         * take over), never coerced. */
+        int okm = 1;
+        for (int i = 0; i < 16 && okm; i++)
+            if (jat(mx, i)->type != JV_NUM || !isfinite(jat(mx, i)->num))
+                okm = 0;
+        if (okm) {
+            mat4 r;
+            for (int i = 0; i < 16; i++) r.m[i] = (float)jat(mx, i)->num;
+            return r;                                   /* glTF column-major */
+        }
     }
     /* TRS */
     float t[3] = {0, 0, 0}, s[3] = {1, 1, 1}, q[4] = {0, 0, 0, 1};
-    jvec3(node, "translation", t);
-    jvec3(node, "scale", s);
+    /* W176: the same strict element law for the TRS fields (the W72
+     * cameras precedent — the shared jvec3 only checks the count and
+     * coerces non-numeric elements to 0/1): non-JV_NUM / non-finite
+     * elements skip the field, the glTF defaults above stand. */
+    const JValue *tv = jarr(node, "translation");
+    if (tv && jcount(tv) >= 3) {
+        int ok = 1;
+        for (int i = 0; i < 3 && ok; i++)
+            if (jat(tv, i)->type != JV_NUM || !isfinite(jat(tv, i)->num)) ok = 0;
+        if (ok) { t[0] = (float)jat(tv, 0)->num;
+                  t[1] = (float)jat(tv, 1)->num;
+                  t[2] = (float)jat(tv, 2)->num; }
+    }
+    const JValue *sv = jarr(node, "scale");
+    if (sv && jcount(sv) >= 3) {
+        int ok = 1;
+        for (int i = 0; i < 3 && ok; i++)
+            if (jat(sv, i)->type != JV_NUM || !isfinite(jat(sv, i)->num)) ok = 0;
+        if (ok) { s[0] = (float)jat(sv, 0)->num;
+                  s[1] = (float)jat(sv, 1)->num;
+                  s[2] = (float)jat(sv, 2)->num; }
+    }
     const JValue *qr = jarr(node, "rotation");
-    if (jcount(qr) >= 4) {
-        q[0] = (float)jat(qr, 0)->num; q[1] = (float)jat(qr, 1)->num;
-        q[2] = (float)jat(qr, 2)->num; q[3] = (float)jat(qr, 3)->num;
+    if (qr && jcount(qr) >= 4) {
+        int ok = 1;
+        for (int i = 0; i < 4 && ok; i++)
+            if (jat(qr, i)->type != JV_NUM || !isfinite(jat(qr, i)->num)) ok = 0;
+        if (ok) { q[0] = (float)jat(qr, 0)->num;
+                  q[1] = (float)jat(qr, 1)->num;
+                  q[2] = (float)jat(qr, 2)->num;
+                  q[3] = (float)jat(qr, 3)->num; }
     }
     /* quat -> 3x3 */
     float x = q[0], y = q[1], z = q[2], w = q[3];
