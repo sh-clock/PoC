@@ -64,6 +64,7 @@ maps = os.path.join(decomp, "src", "maps")
 if os.path.isdir(maps):
     hits = []
     for root, _dirs, files in os.walk(maps):
+        _dirs.sort()
         for f in sorted(files):
             if not f.endswith(".c"):
                 continue
@@ -71,6 +72,7 @@ if os.path.isdir(maps):
             for i, ln in enumerate(open(p, errors="ignore"), 1):
                 if "Vibration_PlayStrength" in ln:
                     hits.append((os.path.relpath(p, decomp), i))
+    hits.sort()
     check("F: decomp census — exactly 2 direct-play sites in src/maps",
           hits == [("src/maps/map1_s01/map1_s01.c", 900),
                    ("src/maps/map1_s03/map1_s03.c", 2056)], str(hits))
