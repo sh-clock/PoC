@@ -590,6 +590,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " char target[12]; } Sh1SemCState;")
     out.append("typedef struct { int16_t step, fnGroup, kind;"
+               " int8_t rosterShared;"
                " char chara[24]; } Sh1SemCSpawn;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t kind, slot;"
                " const char *swapStem; char chara[24]; } Sh1SemCSpawn2;")
@@ -1075,10 +1076,11 @@ def emit_w2a(out, tab, files, anim):
                          r.get("state", 0), r.get("target", "PLAYER")))
     emit_rows("Sh1SemCSpawn", "k_semCSpawns",
               [r for n in sem_rows for r in sem_rows[n]["spawns"]],
-              '{ %d, %d, %d, "%s" }',
+              '{ %d, %d, %d, %d, "%s" }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          {"spawn": 0, "load": 1, "fsimage": 2}.get(
                              r.get("kind", "spawn"), 0),
+                         1 if r.get("rosterSharedFrom") else 0,
                          r.get("chara", "")))
     def sp2kind(k):
         return {"modelLoad": 0, "slotSpawn": 1, "slotDespawn": 2,

@@ -114,9 +114,13 @@ for drv, cnt in EXPECT_COUNT.items():
 for drv, step, cite in EXPECT:
     base, cnt = clear_of.get(drv, (0, -1))
     rows = clear_arr[base:base + cnt]
-    ok = any(re.match(r"\{\s*%d,\s*0,\s*0\s*\}," % step, r) for r in rows)
-    check("2. %s compiled k_semCClears carries { %d, 0, 0 }" % (drv, step),
-          ok, "slice=%s" % rows)
+    # W160-F6 (the #805 rebase): the row gained the 4th field — the op
+    # (int8: 0 = the plain clear, 1 = statusInc). The alias sites are all
+    # plain clears, so the expected form is { step, 0, 0, 0 }.
+    ok = any(re.match(r"\{\s*%d,\s*0,\s*0,\s*0\s*\}," % step, r)
+             for r in rows)
+    check("2. %s compiled k_semCClears carries { %d, 0, 0, 0 }"
+          % (drv, step), ok, "slice=%s" % rows)
 
 print("w156_alias_clears_test.py: %d ok, %d FAIL"
       % (len(EXPECT) * 2 + len(EXPECT_COUNT) - len(fails), len(fails)))

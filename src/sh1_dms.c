@@ -833,7 +833,8 @@ extern int sh1_audio_sfx_play_at_world(int sfxId, int volQ8,
                                        int flags);
 
 typedef struct { int step; int fnGroup; char target[12]; int state; } Sh1DmsSemState;
-typedef struct { int step; int fnGroup; char chara[24]; int kind; } Sh1DmsSemSpawn;
+typedef struct { int step; int fnGroup; char chara[24]; int kind;
+                int rosterShared; } Sh1DmsSemSpawn;
 typedef struct { int step; int fnGroup; double seconds; } Sh1DmsSemWait;
 typedef struct { int step; int fnGroup; int sfxId; int form;
                   int tgQ12; int tgOp; int pend; } Sh1DmsSemSfx;  /* W157: form 0 SD_Call / 1 Sd_SfxStop / 2 WithFlagsPlay(NULL,Mono|NoDistAtten); W159-F2: tgQ12/tgOp = the timer guard (0 none, 1 >=, 2 <, 3 >, 4 <=), pend = the deferred fire */
@@ -1982,6 +1983,17 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     s->fnGroup = fg;
                     snprintf(s->chara, sizeof(s->chara), "%s", ch);
                     s->kind = kdv;
+                    /* W164-A (the #781 union row): the roster-union
+                     * rows (rosterSharedFrom) belong to the OTHER
+                     * DMS's window — the OWNING walk never reaches
+                     * their step. They ride for the slot-SEEDING
+                     * consumer only (the driverSpawned check); the
+                     * walk's anyRow source and the spawn-firing stage
+                     * must skip them (else the walk parks at a step
+                     * with no advancing row — the AMUSE2 45-stall the
+                     * clock gate's A3 caught). */
+                    s->rosterShared =
+                        jget(sv, "rosterSharedFrom") != NULL;
                 }
                 const JValue *waJ = jarr(drv, "waits");
                 for (int i = 0; i < jcount(waJ); i++) {
@@ -3246,6 +3258,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         s->step = d->spawns[i].step; s->fnGroup = d->spawns[i].fnGroup;
         s->kind = d->spawns[i].kind;
         snprintf(s->chara, sizeof(s->chara), "%s", d->spawns[i].chara);
+        s->rosterShared = d->spawns[i].rosterShared;  /* W164-A */
     }
     for (int i = 0; i < d->nWaits && p->semWaitsN < SH1_DMS_SEM_WAITS; i++) {
         Sh1DmsSemWait *w = &p->semWaits[p->semWaitsN++];
@@ -5000,6 +5013,8 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     for (int i = 0; i < p->semSpawnsN; i++) {
         const Sh1DmsSemSpawn *s = &p->semSpawns[i];
         if (s->fnGroup != fn || s->step != step) continue;
+        if (s->rosterShared) continue;  /* W164-A: the union row is the
+                                        * OTHER window's own row */
         const char *chara = (!strncmp(s->chara, "Chara_", 6) &&
                              s->chara[6]) ? s->chara + 6 : s->chara;
         if (s->kind == 0) {
@@ -6451,7 +6466,8 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 if (p->semStates[i].fnGroup == p->semFnIdx &&
                     p->semStates[i].step == step) anyRow = 1;
             for (int i = 0; i < p->semSpawnsN && !anyRow; i++)
-                if (p->semSpawns[i].fnGroup == p->semFnIdx &&
+                if (!p->semSpawns[i].rosterShared &&
+                    p->semSpawns[i].fnGroup == p->semFnIdx &&
                     p->semSpawns[i].step == step) anyRow = 1;
             for (int i = 0; i < p->semSfxN && !anyRow; i++)
                 if (p->semSfx[i].fnGroup == p->semFnIdx &&

@@ -397,8 +397,13 @@ def reference_walk(entry, durs):
     #   fall-through + the gated forms own those steps).
     _cs = set((c.get("fnGroup", 0), c["step"])
               for c in entry.get("charaStates", []))
+    # W164-A: the #781 roster-union rows (rosterSharedFrom) are the OTHER
+    # window's own rows carried for the slot-seeding consumer — the
+    # OWNING walk never reaches their step, so they must not count into
+    # the max-step/anyRow source (the AMUSE2 45-stall).
     _sp = set((s.get("fnGroup", 0), s["step"])
-              for s in entry.get("spawns", []))
+              for s in entry.get("spawns", [])
+              if not s.get("rosterSharedFrom"))
     allpairs = set(timers) | set(waits) | set(fades) | set(msgs) | \
         set(awaits) | set(tsets) | set(agates) | inc | inc_gated | \
         resets | set(jumps) | set(sfxs) | _cs | _sp
