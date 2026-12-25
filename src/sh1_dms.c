@@ -7797,7 +7797,7 @@ double sh1_dms_player_wall_total(const Sh1DmsPlayer *p) {
 /* GameState_MapEvent_Update (game_sys_states.c:1029-1035, 0x8003AA4C   */
 /* step 0) sets g_IntervalVBlanks = 1 BEFORE the map event func runs —  */
 /* the cutscene state's present waits ONE vblank per MainLoop iteration */
-/* (game_main.c:269-273's `while (g_VBlanks < g_IntervalVBlanks)`), so */
+/* (game_main.c:274's `while (g_VBlanks < g_IntervalVBlanks)`), so */
 /* the cutscene domain's NOMINAL tick is 263 hblanks: vCount = 263 ->   */
 /* g_DeltaTime = Q12_MULT(263, 1063) >> 12 = 68 (TRUNCATED — the        */
 /* engine's own Q12 truncation, NOT the float 1/60; 60 nominal ticks/s   */
@@ -7814,7 +7814,7 @@ double sh1_dms_player_wall_total(const Sh1DmsPlayer *p) {
 double sh1_dms_cutscene_tick_dt(int vblanks)
 {
     if (vblanks < 1) vblanks = 1;
-    if (vblanks > 4) vblanks = 4;   /* V_BLANKS_MAX (game_main.c:133) */
+    if (vblanks > 4) vblanks = 4;   /* V_BLANKS_MAX (game_main.c:136) */
     return (double)((vblanks * 263 * 1063) >> 12) / 4096.0;
 }
 

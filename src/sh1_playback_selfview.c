@@ -265,8 +265,9 @@ static const Sh1CutLightWin s_cutLightWins[] = {
      * gated `if (g_SysWork.sysStateSteps[0] >= 21)`; case 21 sets
      * g_Cutscene_Timer3 = Q12(217.0f) (:1013) and steps 25/26 run rows
      * 217..259 (:1034/:1038).  Phase 1 (func_800D2F74, rows 0..93) and
-     * steps < 21 keep the driver's FIXED light (:1009-1010/:1074 the
-     * Math_Vector3Set/Math_SetSVectorFast forms), never the DMS LIGH. */
+     * steps < 21 keep the driver's FIXED light (:1009-1010/:850-852/:949-950
+     * the Math_Vector3Set/Math_SetSVectorFast forms — :1074 is the
+     * default case's lightIntensity Q12(1.0) restore), never the DMS LIGH. */
     { "AQRM", { { 217, 259 } }, 1 },
     /* PARK: three driver phases over the one DMS — phase 1
      * func_800E1D50 rows 0..19 (case 0 sets timer Q12(0.0f) :1947,
@@ -287,16 +288,19 @@ static const Sh1CutLightWin s_cutLightWins[] = {
      * `g_Cutscene_Timer >= Q12(0.0f)` (no upper bound; the write runs
      * every driver tick until the driver returns):
      *   HIDDEN1 map7_s02_2.c:2064-2080 (arm :1841-1846, 0.6)
-     *   HALLWAY map7_s02_2.c:2236-2253 (arm :2131-2135, 0.8)
-     *   DWSTWY  map3_s02_2.c:376-392 (its own D_800D1FEC timer; arm
+     *   HALLWAY map7_s02_2.c:2237-2253 (guard :2237, the LIGHT/L_INT
+     *          writes :2244-2245; arm :2131-2135, 0.8)
+     *   DWSTWY  map3_s02_2.c:376-388 (its own D_800D1FEC timer; arm
      *          :323-327, 0.7)
-     *   AQSH1   map4_s01_2.c:654-668 (the whole g_Cutscene_Timer0 span)
-     *   HSPTL5  map4_s04_2.c:654-670
-     *   POOL1   map5_s02_2.c:832-850 (MapEvent_KaufmannBarFightCutscene)
-     *   GARAGE1 map5_s03_2.c:590-606
-     *   SIP     map6_s01_2.c:588-602 (the LIGHT/L_INT writes are NOT
-     *          flag-gated — only the SIBYL/DARIA chara transforms are)
-     *   AMUSE2/AMUSE2B map6_s04_2.c:3204-3217 (func_800E3EF4, both
+     *   AQSH1   map4_s01_2.c:650-669 (guard :650, the LIGHT/L_INT
+     *          writes :663-664 — the whole g_Cutscene_Timer0 span)
+     *   HSPTL5  map4_s04_2.c:654-672
+     *   POOL1   map5_s02_2.c:832-851 (MapEvent_KaufmannBarFightCutscene)
+     *   GARAGE1 map5_s03_2.c:590-607
+     *   SIP     map6_s01_2.c:580-603 (the LIGHT/L_INT writes :597-598 are
+     *          NOT flag-gated — only the SIBYL/DARIA chara transforms
+     *          :584-591 are)
+     *   AMUSE2/AMUSE2B map6_s04_2.c:3204-3219 (func_800E3EF4, both
      *          files' own runs) */
     { "HIDDEN1", { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
     { "HALLWAY", { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
@@ -316,7 +320,7 @@ static const Sh1CutLightWin s_cutLightWins[] = {
     { "AMUSE1",  { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
     /* the FINALE chain: LAST12 -> LAST3 -> LAST4 -> LAST5 ride ONE
      * shared per-frame updater — Map_CutsceneObjectsUpdate
-     * (map7_s03_3.c:5187-5250, the single guard `g_Cutscene_Timer >=
+     * (map7_s03_3.c:5187-5254, the single guard `g_Cutscene_Timer >=
      * Q12(0.0f)`, the light sampled from the ACTIVE DMS via
      * D_800ED230[D_800F4806]) called at the driver tail (:5525 by
      * func_800E3390, the chain driver that boots LAST12 :5307 then
@@ -468,12 +472,12 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
         P->sessionT += dt * P->speed;   /* v10: monotonic — never wraps */
         if (isfinite(T) && T > 0) {
             /* v40 audit (B-B1) + the v45 editor law (F-5): camtrack.html
-             * tickPlayback (:13209+) — `once` clamps state.t at T, the
+             * tickPlayback (:13680) — `once` clamps state.t at T, the
              * end pose HOLDS (NO setPlaying(false) since v45 F-5 — the
              * C's playback_step never pauses, only the user does);
              * loop/pingPong wrap; a static track (duration 0) takes
              * NEITHER branch (the isfinite(T) && T>0 gate; an unbounded
-             * once circle is T=INFINITY, sh1_camera.c:633). The old
+             * once circle is T=INFINITY, sh1_camera.c:806). The old
              * code wrapped `once` unconditionally, so every finite
              * once-track replayed in an endless loop in the engine/
              * wallpaper while the editor previewed a single pass —
@@ -560,7 +564,7 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
              * (vc_main.c:269, SCREEN_GEOM_DIST) IN THE SAME FRAME,
              * because sh1_dms_player_step runs before this block.
              * sh1_dms_camera_targets() returns 1 exactly on the block's
-             * ticks (sh1_dms.c:6015's feedTick, and its own contract:
+             * ticks (sh1_dms.c:7843's feedTick, and its own contract:
              * "*projOut = -1 — the feed did NOT run, the caller skips
              * the write"), so gating on it is the engine's own law. */
             {
@@ -580,11 +584,15 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                 sh1_screen_fade_tick(dtQ12, 0);   /* Fs_QueueGetLength() = 0: nothing loads in the PoC */
             }
             /* the cutscene END: the drivers' default-step pattern — the
-             * letterbox fades out (CutsceneBorder_FadeOutStart, map3_s02_2.c:365
-             * / map0_s00_2.c:217's ScreenBorders form) once the timer clamps
-             * at the last segment end. The state-stabilized guard fires it
-             * ONCE (a re-trigger would re-arm FadeOutStart and pin the
-             * shade at full every tick).
+             * letterbox clears once the timer clamps at the last segment
+             * end.  TWO engine forms: the fade (CutsceneBorder_FadeOut-
+             * Start via Event_ScreenFadeCmd, events_util.c:269 — the
+             * map0_s00_2.c:217 ScreenBorders form the port fires here)
+             * and the INSTANT CutsceneBorder_Reset (map3_s02_2.c:365
+             * DWSTWY / map4_s01_2.c:646 AQRM; W176 remains: the per-driver
+             * form choice is not yet tabled). The state-stabilized guard
+             * fires it ONCE (a re-trigger would re-arm FadeOutStart and
+             * pin the shade at full every tick).
              * W108: the AUDIO side rides the SAME ended edge — the engine's
              * cutscene-exit law stops the driver's own SFX loops (the
              * 1361 loop "stopped past the cutscene", map0_s00_2.c:1176
@@ -886,7 +894,7 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
 /*      noised rows survive the Gram-Schmidt re-orthonormalization      */
 /*      and reach the pose via the Shepperd basis->quat conversion      */
 /*      (the pure-shear part is beneath the GTE snap at 320x224).       */
-/*  - extraViewCtrl Normal/Reverse (savegame.h:100): Normal = self view  */
+/*  - extraViewCtrl Normal/Reverse (savegame.h:128): Normal = self view  */
 /*      while the button is held; Reverse = self view unless held.       */
 /*  - Vc_IsInSelfViewRestrictedZone 0x8008150C: THR x[201.8,230.0]       */
 /*      z[-92,-68] disables the view (map-override hook structured per   */
@@ -1175,7 +1183,7 @@ static void r2view_tick(R2View *V, const CamPose *body, int32_t dtQ12) {
     int edge = want && !btnPrevEngaged;
     V->active = want;
     if (!want && V->returning) V->returning = 0;
-    /* RELEASE = vcReturnPreAutoCamWork(true) (vc_main.c:254): the engine's
+    /* RELEASE = vcReturnPreAutoCamWork(true) (vc_main.c:259): the engine's
      * exit-from-view WARP — VC_WARP_CAM_F|VC_WARP_WATCH_F|VC_WARP_CAM_TGT_F
      * snap back to the auto camera (used by the user-camera maps, e.g.
      * map6_s02_2.c:75). The plain-road alternative (chase glide) has no PoC
