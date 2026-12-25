@@ -7482,10 +7482,18 @@ int sh1_dms_npc_model_cleared(const Sh1DmsPlayer *p, const char *dmsEntryName)
      * driver spawned and has since cleared is exactly "no longer in the
      * roster" while its instance still exists. The per-instance flag
      * sh1_anm_chara_slot_despawn set is the draw/tick gate itself; this
-     * query answers the same question for the DMS-entry-keyed caller. */
+     * query answers the same question for the DMS-entry-keyed caller.
+     * W159-fix: semSlots[] holds FULL chara names ("BloodyLisa", the
+     * sh1_anm_dms_chara_name fill), while dmsEntryName is the 4-char DMS
+     * code ("BLS") — the roster comparison must go through the same
+     * name mapping the spawn path uses, else the "still live" arm never
+     * fires and the predicate always hands off (the audit's dead-law
+     * find, now wired). */
+    const char *entryChara = sh1_anm_dms_chara_name(dmsEntryName);
     for (int n = 0; n < SH1_DMS_SEM_SLOTS; n++) {
         if (!p->semSlots[n][0]) continue;
-        if (strncmp(p->semSlots[n], dmsEntryName, 4) == 0) return 0;
+        if (strncmp(p->semSlots[n], entryChara, strlen(entryChara)) == 0)
+            return 0;
     }
     /* the entry is in the DMS but in no live slot: cleared — BUT only for
      * a chara the driver ever OWNED. An entry the driver never spawned
