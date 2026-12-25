@@ -3595,6 +3595,29 @@ def _room_audio(room_name, resolver, report):
     ov = table["overlays"].get(rec["overlay"]) or {}
     out = {
         "schema": "w95-audio-1",
+        # W16X-A: THE AMBIENT EMBED'S SCHEMA MARKER — "SH1X-AMBIENT", the
+        # self-describing identity of the room's ambient audio block (the
+        # owner's law: "This should be recognised by all players"). The
+        # ILM-chara precedent (the chara GLB's extras carry format:
+        # "ILM-chara", ilm2gltf.py:1684): a player that meets a room GLB
+        # identifies the ambient embed by NAME, independent of the
+        # historical w95-audio-1 version marker. BOTH stay — the schema
+        # remains the versioned contract (every shipped GLB + all four
+        # players' parses); the format marker is ADDITIVE (the
+        # graceful-no-op law: an old player ignores it, a player that
+        # knows it can discover the block without tribal knowledge).
+        "format": "SH1X-AMBIENT",
+        "formatLaw": ("the room's ambient audio embed identity — "
+                      "recognised by the four players (the PoC "
+                      "src/sh1_audio.c, tools/camtrack.html, the "
+                      "wallpaper twin app/src/main/cpp/sh1_audio.c, the "
+                      "lively twin src/Lively/Lively.Player.Sh1/"
+                      "sh1_audio.c); the PS1-close payload laws it covers: "
+                      "bed[].voices[].vagBytes + vab.vabBytes (the raw "
+                      "4-bit SPU-ADPCM, byte-exact the disc .VAB halves) "
+                      "beside the lossless PCM16 WAV decodes; the schema "
+                      "field stays w95-audio-1 (the versioned contract, "
+                      "never renamed)"),
         "src": {
             "overlay": rec["overlay"],
             "ambienceIdx": ov.get("ambienceIdx"),
@@ -11047,9 +11070,11 @@ def main(argv=None):
                          "W127: OMITTED -> the STANDARD RIP LAYOUT is "
                          "auto-detected (the stage_game_rip.sh destination "
                          "law: the candidates, in order, $SH1_RIP_ROOT, "
-                         "./game-rip, <repo>/game-rip — the first dir that "
-                         "exists wins, loudly logged; none found -> a loud "
-                         "error naming the candidates)")
+                         "./game-rip, <repo>/game-rip, <repo>/../../"
+                         "sh1_assets, /home/z/my-project/sh1_assets (the "
+                         "owner's default game rip directory, W16X-B) — "
+                         "the first dir that exists wins, loudly logged; "
+                         "none found -> a loud error naming the candidates)")
     ap.add_argument("--output", default="", help="output directory for GLB "
                     "files (default out/glbs_all — the CI glb-factory "
                     "convention)")
@@ -11163,21 +11188,30 @@ def main(argv=None):
     # LAYOUT (the stage_game_rip.sh destination — the CI glb-factory's
     # game-rip/) is auto-detected. Candidates, in order: $SH1_RIP_ROOT,
     # ./game-rip (the CWD — "run it in the rip"), <repo>/game-rip (the
-    # checkout's staged rip). The first EXISTING dir wins (the rip-root
-    # descent + the W95 sibling auto-detect below then handle whatever
-    # layout it carries); none found -> the loud error naming them all.
+    # checkout's staged rip), <repo>/../../sh1_assets (the standard assets
+    # dir beside the checkout — the W16X-B default-game-rip-directory
+    # pair), /home/z/my-project/sh1_assets (the owner's stated default
+    # game rip directory, verbatim — the full rip: 493 BG/*.IPD + SND/ +
+    # TIM/ + XA/ + 1ST/, the "runs without explicit paths" law). The first
+    # EXISTING dir wins (the rip-root descent + the W95 sibling
+    # auto-detect below then handle whatever layout it carries); none
+    # found -> the loud error naming them all.
     if not args.input:
         _repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         _cands = [os.environ.get("SH1_RIP_ROOT", ""),
                   os.path.join(os.getcwd(), "game-rip"),
-                  os.path.join(_repo, "game-rip")]
+                  os.path.join(_repo, "game-rip"),
+                  os.path.join(_repo, "..", "..", "sh1_assets"),
+                  "/home/z/my-project/sh1_assets"]
         _pick = next((c for c in _cands if c and os.path.isdir(c)), "")
         if not _pick:
             ap.error("no --input and no standard game rip directory found "
                      "(the stage_game_rip.sh layout). Tried: $SH1_RIP_ROOT, "
                      "./game-rip, " + os.path.join(_repo, "game-rip") +
-                     " — pass --input <rip-dir> (the rip root or its BG/; "
-                     "stage one with tools/stage_game_rip.sh <DEST>)")
+                     ", " + os.path.join(_repo, "..", "..", "sh1_assets") +
+                     ", /home/z/my-project/sh1_assets — pass --input "
+                     "<rip-dir> (the rip root or its BG/; stage one with "
+                     "tools/stage_game_rip.sh <DEST>)")
         log.info("W127 default --input: %s (the auto-detected standard "
                  "game rip directory; override with --input)", _pick)
         in_dir = os.path.abspath(_pick)

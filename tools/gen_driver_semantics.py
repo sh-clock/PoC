@@ -97,6 +97,16 @@ OVERLAY_BASE = 0x800C9578     # the W120-proven overlay load base
 XA_LO, XA_HI = 4096, 4822      # gSDXATable[727] raw id range (sd_dat.c:83)
 
 CALL_PATTERNS = {
+    # W171 (lens-flare audit): the case bodies' LENS-FLARE INHIBIT pair --
+    # LensFlare_LensFlareDisable() / LensFlare_LensFlareEnable()
+    # (lens_flare.c:36-44: g_LensFlareWork.flare_inhibit_f = true/false).
+    # The flag is the flare exec's first gate after the call gate
+    # (lens_flare.c:50-52: `if (!g_LensFlareWork.flare_inhibit_f)`) and it
+    # also gates the water shimmer's zone walk, so a case-0 Disable holds
+    # BOTH off until a later row clears it. 36 sites over 18 corpus driver
+    # fns, 0 guarded; both calls take no argument.
+    "lensFlare": re.compile(
+        r"\bLensFlare_LensFlare(Disable|Enable)\s*\(\s*\)\s*;"),
     "msg": re.compile(
         r"Event_DisplayMapMsgWithAudio\(\s*([^,]+?),\s*&(\w+)\s*,\s*"
         r"&?(\w+)\s*\)"),
@@ -166,6 +176,20 @@ CALL_PATTERNS = {
         r"|Q12_MULT_PRECISE\(\s*g_DeltaTime\s*,\s*Q12\(([\d.]+)f?\)\s*\)"
         r"\s*\+\s*g_Cutscene_Timer)"
         r"\s*\)?\s*,\s*Q12\(([\d.]+)f?\)\s*\)"),
+    # W170: the hand-written MIN advance's paired MAX floor —
+    #   g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(floor));
+    # written AFTER the MIN/if pair in the same case (LOCKER cases
+    # 9/11/12/13: map1_s01.c:912/:928/:935/:945 — the ONLY four of the
+    # 19 handMin sites corpus-wide carrying one). The floor lifts the
+    # timer the tick the case is entered (case 9 enters at the case-7
+    # cap 8.0 and is floored to 16.0 that same tick), so dropping it
+    # stretches the case (case 9: (33-8)/18 = 1.389 s in the port vs
+    # (33-16)/18 = 0.944 s in the engine) and delays every
+    # timer-gated sample downstream (the CAT transform gate is
+    # timer >= 16, map1_s01.c:1011).
+    "timerHandMax": re.compile(
+        r"g_Cutscene_Timer\s*=\s*MAX\(\s*g_Cutscene_Timer\s*,\s*"
+        r"Q12\(([\d.]+)f?\)\s*\)"),
     "inc": re.compile(r"\bSysWork_StateStepIncrement\(\s*0\s*\)"),
     "fade": re.compile(
         r"Event_ScreenFadeCmd\(\s*([\w]+)\s*,\s*(\w+)\s*,\s*([^,]*),\s*([^,]*),\s*"
@@ -182,6 +206,16 @@ CALL_PATTERNS = {
     # (map7_s03_3.c:6608/:7087/:7268/:7675) — the range parses from the
     # guard; the port has no pad, so the row fires as the traced event.
     "rumble": re.compile(r"\bVibration_Rumble\(\s*\)"),
+    # W171: the DIRECT script play — Vibration_PlayStrength(script,
+    # strength) inside a case body (vibration.c: Vibration_Play starts
+    # the e_VibScriptIdx script at that strength). The rumble pattern
+    # above matches only the Vibration_Rumble() WINDOW form (the
+    # endings' pre-switch gates); the two direct sites in src/maps are
+    # LOCKER case 8 (map1_s01.c:900, Unk18/96 — a DRIVER row) and the
+    # non-driver locker-door update (map1_s03.c:2056, outside the
+    # driver sweep). One-shot at its step, like an sfxPos row.
+    "vibPlay": re.compile(
+        r"\bVibration_PlayStrength\(\s*(\w+)\s*,\s*([\w]+)\s*\)"),
     # W122-A4: the END marker — SysWork_StateStepReset() sets
     # sysStateSteps[0] = NO_VALUE (game.h:506-514) so the next tick
     # runs the switch's DEFAULT clause (the cutscene exit).
@@ -230,9 +264,30 @@ CALL_PATTERNS = {
     # W127/F5: THE SLOT FREE — Chara_ModelCharaIdClear(&NPC_CHARA(n),
     # 0, 0) (spawn.c:128-140: chara->model.charaId = Chara_None — the
     # slot is freed for the next spawn; AMUSE2 case 29 clears slot 1
-    # before Dahlia's case-45 spawn re-fills it).
+    # before Dahlia's case-45 spawn re-fills it).  W156-E: the target
+    # expression is captured whole — the fn-local alias forms ride the
+    # same law the W134-A7 widened states run (CAFE's &cybilChara clear
+    # at map0_s01_events.c:425, CHRC's &dahliaChara pair at
+    # map2_s01_2.c:443/:471, AQSH1's cybilChara at map4_s01_2.c:635,
+    # HSPTL6's &lisaChara pair at map7_s00_2.c:248/:315 — the bare-word
+    # pattern dropped all six and the slots never freed at their steps).
+    # W160-F6: ModelAnim_StatusIncrement(&NPC_CHARA(n).model.anim) — the
+    # engine's inline anim->status++ (model.h:157-160)
+    "statusInc": re.compile(
+        r"ModelAnim_StatusIncrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
+    # W174: ModelAnim_StatusDecrement(&NPC_CHARA(n).model.anim) — the
+    # engine's inline anim->status-- (model.h:166-169); POOL1 case 12
+    # (map5_s02_2.c:606) is the corpus's only site
+    "statusDec": re.compile(
+        r"ModelAnim_StatusDecrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
     "charaClear": re.compile(
-        r"Chara_ModelCharaIdClear\(\s*&NPC_CHARA\(\s*(\d+)\s*\)"),
+        r"Chara_ModelCharaIdClear\(\s*([^,]+?)\s*,"),
+    # W156-E: the widened form — the fn-local aliases (CAFE's &cybilChara,
+    # CHRC's &dahliaChara pair, AQSH1's bare cybilChara, HSPTL6's
+    # &lisaChara pair, HSPTL3's g_SysWork.npcs) resolve through the
+    # FN-LOCAL #define table to their NPC slots; &NPC_CHARA(n) is the
+    # direct form the old pattern caught. The target resolver
+    # (parse_target) maps each to its slot.
     # W155: THE ANIM-FLAG WRITE — Model_AnimFlagsSet/Clear(&<target>.model,
     # AnimFlag_Visible) (model.h:109-118: `model->anim.flags |= setFlags` /
     # `&= ~clearFlags`). AnimFlag_Visible is the DRAW gate: the player is
@@ -244,9 +299,19 @@ CALL_PATTERNS = {
     # restores at 4 (:2163) + the default exit (:2233); SIP hides NPC1 at
     # step 26 (map6_s01_2.c:405) and restores at 30 (:426), hides the
     # player at 42 (:490) and restores at 50 (:525) + the exit (:575).
+    # W161: THE NUMERIC FORM of the same flag. anim.h:12-14 —
+    # `AnimFlag_None = 0`, `AnimFlag_Unlocked = 1 << 0`,
+    # `AnimFlag_Visible = 1 << 1` — so the drivers' `Model_AnimFlagsSet(
+    # &X.model, 2)` / `Clear(&X.model, 2)` / `(1 << 1)` forms are the SAME
+    # row as the symbolic one. The W155 pattern matched the SYMBOL only, so
+    # 45 numeric + 2 parenthesised driver-scoped sites were unmodelled
+    # while the 8 symbolic ones compiled (LAST3's own
+    # `Set(&NPC_CHARA(1).model, 2)` map7_s03_3.c:6136 among them).
+    # AnimFlag_Unlocked (1) never appears in a driver body, so the literal
+    # `2` is unambiguous.
     "animFlag": re.compile(
         r"Model_AnimFlags(Set|Clear)\(\s*&\s*([^.]+?)\s*\.model\s*,"
-        r"\s*AnimFlag_Visible\s*\)"),
+        r"\s*(?:AnimFlag_Visible|2|0x2|\(\s*1\s*<<\s*1\s*\))\s*\)"),
     # W155: THE POSITIONAL SFX — Sfx_WithFlagsPlay(sfxId, &pos, vol, flags)
     # (sfx.c:151-204). sfxCalls[] models SD_Call only, so every cutscene
     # SFX that carries a POSITION (the door SFX, the LOCKER's locker-door
@@ -254,6 +319,18 @@ CALL_PATTERNS = {
     # unmodelled: 28 sites across 11 cutscenes. The position is the
     # source; the volume is the q23_8 arg; the flags select the balance
     # (SfxFlag_Mono) and the attenuation (SfxFlag_NoDistAtten).
+    # W170 (lightIntensity audit): the case bodies' own WORLD-LIGHT
+    # multiplier write — g_SysWork.lightIntensity = Q12(x). The engine
+    # applies it to the WHOLE light every frame (effects.c:476-478:
+    # `lightIntensity = Q12_MULT(func_8003F4DC(... spotLightIntensity
+    # ...), g_SysWork.lightIntensity)`), so a case body that writes it
+    # dims/brightens the room for its step. 89 rows over 26 corpus
+    # drivers were never extracted (the port's carrier stayed at the
+    # boot identity). The growth/decay forms (map1_s05.c:144/153/237/
+    # 258 — the boiler-room flicker, NOT a cutscene driver) are a
+    # DIFFERENT family and stay in the decomp only.
+    "lightIntensity": re.compile(
+        r"\bg_SysWork\.lightIntensity\s*=\s*Q12\(\s*(-?[\d.]+)f?\s*\)\s*;"),
     "sfxPos": re.compile(
         r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&Q12_VECTOR3\(\s*"
         r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*"
@@ -339,8 +416,13 @@ CALL_PATTERNS = {
     # (FILE_ANIM_*_DMS, BUFFER) in the driver fns (the A1 §1.11 buffer
     # map: which DMS rides which buffer, and the mid-cutscene container
     # swaps — AMUSE2B at map6_s04_2.c:3018, the ending family's loads).
+    # W156-A: the buffer arg may carry the `(void*)` lvalue cast —
+    # DRIVR's `Fs_QueueStartRead(FILE_ANIM_DRIVR_DMS, (void*)FS_BUFFER_11)`
+    # (map7_s01_2.c:1676, the map7_s02 twin :2762) — the bare-word
+    # pattern dropped the site, the DRIVR dmsLoads row never existed and
+    # the walk's container never re-arms to the DRIVR DMS.
     "dmsLoad": re.compile(
-        r"\bFs_QueueStartRead\(\s*(FILE_ANIM_\w+_DMS)\s*,\s*(\w+)\s*\)"),
+        r"\bFs_QueueStartRead\(\s*(FILE_ANIM_\w+_DMS)\s*,\s*(?:\(void\*\)\s*)?(\w+)\s*\)"),
     # W134-A7 (A6 E3 — the Cybil prelude's white-noise overlay flag):
     # D_800EDA04 = 0/1 (func_800E3F30 case 0/15, map7_s03_3.c:5683/
     # :5815) — the static overlay the prelude draws per-tick.
@@ -400,6 +482,20 @@ CALL_PATTERNS = {
         r"\b(PLAYER_CHARA\(\)\.position|g_Cutscene_CameraPositionTarget|"
         r"g_Cutscene_CameraLookAtTarget)\.v([xyz])\s*([+\-])=\s*"
         r"Q12\(([\d.]+)f?\)\s*;"),
+    # W167 (HALLWAY audit): the hero-rotation twin of the camShift
+    # family -- PLAYER_CHARA().rotation.vy += Q12_ANGLE(16.88f)
+    # (map7_s02_2.c:2255, inside func_800DF21C's DMS feed tail): a
+    # CONSTANT angular offset applied to the HERO actor's DMS-rotation
+    # sample every feed tick (the chara's rotation is overwritten by
+    # Dms_CharacterTransformGet each tick -- dms.c:300-330 -- so the +=
+    # lands ON the sample, never accumulating). Q12_ANGLE(deg) =
+    # Q12(deg/360) (fixed_point.h:450). The pattern is pinned to the
+    # += Q12_ANGLE form on PLAYER_CHARA().rotation.vy -- the only
+    # rotation-compound write in the corpus (the map6_s02 = form is a
+    # spawn-heading assignment, a different law).
+    "heroRotY": re.compile(
+        r"\bPLAYER_CHARA\(\)\.rotation\.vy\s*\+=\s*"
+        r"Q12_ANGLE\(([\d.]+)f?\)\s*;"),
 }
 
 # the multi-line camera-call opener (the join key, join_multiline_calls)
@@ -411,6 +507,34 @@ CAM_CALL_OPEN = re.compile(
 CASE_LABEL = re.compile(r"(?:case\s+([-\w]+)|default)\s*:")
 SWITCH = re.compile(r"\bswitch\s*\(")
 
+
+
+def _attach_sfx_timer(row, guard):
+    """W159-F2: a timer-guarded sfx row. `if (g_Cutscene_Timer OP Q12(N))`
+    or its `else (of ...)` twin (negated) — the engine's own case-body
+    gate (map6_s04_2.c:2559-2565, AMUSE1 case 13: play while timer <
+    Q12(202.0f), else Sd_SfxStop). Stored as timerGuardQ12 + timerGuardOp
+    (1 '>=', 2 '<', 3 '>', 4 '<='). Only the `else` twin is attached
+    (see below); compound guards are never attached."""
+    if not guard or "g_Cutscene_Timer" not in guard:
+        return row
+    if "&&" in guard or "||" in guard:
+        return row
+    # only the `else` twin (the AMUSE1 case 13 shape): a plain `if` on the
+    # timer (KITCHEN1 case 7, map7_s02_2.c:1553-1555) follows a write of
+    # g_Cutscene_Timer from the player's anim time, which the walk does not
+    # model — its gate stays unattached rather than guessed.
+    if not guard.startswith("else"):
+        return row
+    m = re.search(r"g_Cutscene_Timer\s*(>=|<=|<|>)\s*Q12\(\s*([\-\d.]+)f?\s*\)", guard)
+    if not m:
+        return row
+    op = m.group(1)
+    if guard.startswith("else"):
+        op = {"<": ">=", ">=": "<", ">": "<=", "<=": ">"}[op]
+    row["timerGuardQ12"] = int(round(float(m.group(2)) * 4096.0))
+    row["timerGuardOp"] = {">=": 1, "<": 2, ">": 3, "<=": 4}[op]
+    return row
 
 def f32(v):
     """the C float32 literal value (the decomp literals are `f`-suffixed)."""
@@ -755,6 +879,17 @@ def load_sfx_enum(decomp):
     if not os.path.isfile(p):
         return {}
     return parse_enums(open(p).read())
+
+
+def load_vib_enum(decomp):
+    """include/bodyprog/libkpad/vibration.h -> {VibScriptIdx_*: int}
+    (the e_VibScriptIdx enum; Unk18 = 18)."""
+    p = os.path.join(decomp, "include", "bodyprog", "libkpad",
+                     "vibration.h")
+    if not os.path.isfile(p):
+        return {}
+    return {k: v for k, v in parse_enums(open(p).read()).items()
+            if k.startswith("VibScriptIdx_")}
 
 
 def sweep_cases(body, enums=None, state_res=(STATE_STEP_EXPR,)):
@@ -1229,6 +1364,13 @@ def camera_census(decomp, corpus_fns):
     sites = []
     maps_root = os.path.join(decomp, "src", "maps")
     for root, _dirs, files in os.walk(maps_root):
+        # W170: the os.walk ORDER is the filesystem's, so a fresh run of
+        # this sweep produced a randomly re-ordered cameraCensus (the
+        # row DATA was identical — verified by the sorted-key semantic
+        # diff — but every regeneration diffed the whole census). Sort
+        # the descent so the emitted order is the map dir's own name
+        # order on every machine (determinism, no data change).
+        _dirs.sort()
         for f in sorted(files):
             if not f.endswith(".c"):
                 continue
@@ -1812,7 +1954,8 @@ def compute_case_falls(ov, fname, fn, enums):
     return rows
 
 
-def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
+def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
+                 state_res=None,
                  sub_driver_fns=None, chain_mode=False):
     """walk one driver fn; returns (site rows, audioIdx resets, error).
 
@@ -2067,6 +2210,7 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                    "sfxEnum": enum, "cite": cite, "fn": fn}
             if at_exit(guard, case, enums):
                 row["atExit"] = True
+            _attach_sfx_timer(row, guard)
             rows.append(row)
             continue
         # W157: Sd_SfxStop(id) — the stop twin of the sd row above
@@ -2087,9 +2231,10 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                     sfx = int(tok, 0)
                 except ValueError:
                     sfx = tok
-            rows.append({"kind": "sfxCall", "step": step, "sfxId": sfx,
-                         "sfxEnum": enum, "form": "stop",
-                         "cite": cite, "fn": fn})
+            _stop = {"kind": "sfxCall", "step": step, "sfxId": sfx,
+                     "sfxEnum": enum, "form": "stop",
+                     "cite": cite, "fn": fn}
+            rows.append(_attach_sfx_timer(_stop, guard))
             continue
         # W157: Sfx_WithFlagsPlay(id, NULL, full-vol, Mono|NoDistAtten)
         # (sfx.c:151-202 — the Mono balance + NoDistAtten adjVol collapse
@@ -2138,23 +2283,48 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         # pattern above) — same row shape, handMin flagged; the
         # paired-form pass below flips autoAdvance on and drops the
         # guarded stepInc it owns. fromQ12/fromF ride 0 (the hand form
-        # has no floor clamp-up; the walk's handMin branch never reads
-        # them). clampToEnd rides true (the MIN clamp IS the cap every
-        # tick).
+        # has no Event_CutsceneTimerAdvance-style floor clamp-up; the
+        # walk's handMin branch never reads them). clampToEnd rides
+        # true (the MIN clamp IS the cap every tick).
+        # W170: the paired MAX floor (LOCKER cases 9/11/12/13 only) —
+        # scan the rest of the SAME case (to its break / the next
+        # case|default label) for `g_Cutscene_Timer = MAX(...)`; the
+        # walk applies it after the MIN + the >=cap advance test,
+        # verbatim the engine's statement order.
         m = CALL_PATTERNS["timerHandMin"].search(line)
         if m:
             rateF = float(m.group(1) or m.group(2))
             capF = float(m.group(3))
-            rows.append({"kind": "timer", "step": step,
-                         "rateQ12": int(round(rateF * 4096.0)),
-                         "rateF": rateF,
-                         "fromQ12": 0, "fromF": 0.0,
-                         "capQ12": int(round(capF * 4096.0)),
-                         "capF": capF,
-                         "clampToEnd": True,
-                         "autoAdvance": False,
-                         "handMin": True,
-                         "cite": cite, "fn": fn})
+            floorQ12, floorF, floorCite = -1, None, None
+            for (il, iln) in body:
+                if il <= lineno:
+                    continue
+                s = iln.strip()
+                if re.match(r"(case|default)\b", s):
+                    break
+                mf = CALL_PATTERNS["timerHandMax"].search(iln)
+                if mf:
+                    floorF = float(mf.group(1))
+                    floorQ12 = int(round(floorF * 4096.0))
+                    floorCite = "src/maps/%s/%s:%d" % (
+                        ov.key.lower(), fname, il)
+                    break
+                if s.startswith("break"):
+                    break
+            row = {"kind": "timer", "step": step,
+                   "rateQ12": int(round(rateF * 4096.0)),
+                   "rateF": rateF,
+                   "fromQ12": 0, "fromF": 0.0,
+                   "capQ12": int(round(capF * 4096.0)),
+                   "capF": capF,
+                   "clampToEnd": True,
+                   "autoAdvance": False,
+                   "handMin": True,
+                   "floorQ12": floorQ12, "floorF": floorF,
+                   "cite": cite, "fn": fn}
+            if floorCite:
+                row["floorCite"] = floorCite
+            rows.append(row)
             continue
         m = CALL_PATTERNS["inc"].search(line)
         if m and case is not None:
@@ -2181,7 +2351,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             try:
                 ftype = int(m.group(3).strip(), 0)
             except ValueError:
-                ftype = None
+                # W156-B: the type slot carries the bool literal form too —
+                # NURSE2's `Event_ScreenFadeCmd(ScreenFadeCmd_Auto, true,
+                # false, Q12(0.0f), false)` (map7_s01_2.c:516 case 17,
+                # :496 case 13, :548 default; the map7_s02 twins :631/:683)
+                # — e_ScreenFadeType 0/1 as the bool literals; the bare-int
+                # parse yielded None and the JSON row lost its type.
+                ftype = {"false": 0, "true": 1}.get(m.group(3).strip(), None)
             # W128-C: THE TIMER-GUARDED FADE — ENDC case 12's fade arms
             # only once the timeline passes Q12(375.0f) (map7_s03_3.c:
             # 7965-7971 `Event_CutsceneTimerAdvance(... 400.0f); if
@@ -2241,6 +2417,23 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                     hi = int(mhi.group(1)) - 1
             rows.append({"kind": "rumble", "step": -2, "lo": lo,
                          "hi": hi, "guard": guard,
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["vibPlay"].search(line)
+        if m:
+            # W171: the direct Vibration_PlayStrength(script, strength)
+            # — one-shot at its case step (LOCKER case 8). The strength
+            # is a plain int literal (96 / 0x60 both spell the same
+            # byte); the script resolves through the e_VibScriptIdx
+            # enum (-1 = unresolved name, kept raw in "script").
+            try:
+                strength = int(m.group(2), 0)
+            except ValueError:
+                strength = m.group(2)
+            rows.append({"kind": "vibPlay", "step": step,
+                         "script": m.group(1),
+                         "scriptIdx": (vib_enum or {}).get(m.group(1), -1),
+                         "strength": strength,
                          "cite": cite, "fn": fn})
             continue
         m = CALL_PATTERNS["stepReset"].search(line)
@@ -2317,10 +2510,38 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             continue
         # W127/F5: the slot free (Chara_ModelCharaIdClear) — the spawn
         # timeline's free event (AMUSE2 case 29 frees slot 1).
+        # W156-E: the target resolves through the W134-A7 alias map —
+        # `&cybilChara` / `cybilChara` / `&dahliaChara` / `&lisaChara` /
+        # `g_SysWork.npcs` are NPC slots (the same law the widened
+        # states run); an unresolvable target keeps its raw text in
+        # targetRaw (the honest tail, no invented slot).
+        # W160-F6: the anim-status increment of a slot's chara — carried on
+        # the charaClears family with op "statusInc" (the clear rows keep
+        # their exact shape: no op key)
+        m = CALL_PATTERNS["statusInc"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "charaClear", "op": "statusInc",
+                         "step": step, "npc": int(m.group(1)),
+                         "cite": cite, "fn": fn})
+            continue
+        # W174: the anim-status decrement (op "statusDec" — POOL1 case 12)
+        m = CALL_PATTERNS["statusDec"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "charaClear", "op": "statusDec",
+                         "step": step, "npc": int(m.group(1)),
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["charaClear"].search(line)
         if m and case is not None:
-            rows.append({"kind": "charaClear", "step": step,
-                         "npc": int(m.group(1)), "cite": cite, "fn": fn})
+            tgt = m.group(1)
+            tname, slot = parse_target(tgt, aliases)
+            row = {"kind": "charaClear", "step": step,
+                   "npc": slot if tname != "PLAYER" else 0,
+                   "cite": cite, "fn": fn}
+            if slot < 0 and tname != "PLAYER":
+                row["targetRaw"] = tgt
+                row["npc"] = -1
+            rows.append(row)
             continue
         # W155: THE ANIM-FLAG WRITE — the DRAW gate (see the pattern's own
         # comment). 8 sites: HALLWAY 3, SIP 5.
@@ -2422,6 +2643,19 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             rows.append({"kind": "timerC6", "step": step,
                          "npc": int(m.group(1)), "op": "set",
                          "valueQ12": q12, "cite": cite, "fn": fn})
+            continue
+        # W170 (lightIntensity audit): g_SysWork.lightIntensity =
+        # Q12(x) — see the CALL_PATTERNS entry. The write is the case
+        # body's own one-shot (the engine's switch runs it once per
+        # entry, game.h:506-514); the value is the q19_12 product the
+        # WorldEnv_Update multiply consumes verbatim (Q12_MULT is the
+        # (a*b)>>12 the port already runs on the same carrier).
+        m = CALL_PATTERNS["lightIntensity"].search(line)
+        if m and case is not None:
+            v = float(m.group(1))
+            rows.append({"kind": "lightIntensity", "step": step,
+                         "valueQ12": q12_of(v), "valueF": v,
+                         "cite": cite, "fn": fn})
             continue
         # W127/F8: Event_CharaAnimPlayToEnd(&chara, animState) — the
         # SetState + await-End sub-machine (events_util.c:715-731).
@@ -2567,6 +2801,18 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                 "deltaQ12": (-q if op == "-" else q),
                 "valueF": float(val), "cite": cite, "fn": fn})
             continue
+        m = CALL_PATTERNS["heroRotY"].search(line)
+        if m:
+            # W167 (HALLWAY audit): the hero-rotation offset
+            # (map7_s02_2.c:2255) -- step -2, the feed's own timer
+            # gate (the same class as camShift). The value lands in
+            # the Q3.12 angle domain: deltaQ12 = Q12(deg/360).
+            deg = float(m.group(1).rstrip("f"))
+            rows.append({
+                "kind": "heroRotY", "step": step,
+                "deltaQ12": q12_of(deg / 360.0),
+                "valueF": deg, "cite": cite, "fn": fn})
+            continue
         # W134-A7 (A6 root cause 2): the map7_s03 model-load family —
         # func_800E9260(charaId, animDataIdx) = Fs_CharaAnimDataAlloc +
         # WorldGfx_CharaLoad (map7_s03_3.c:8033-8070; the animDataIdx
@@ -2653,6 +2899,15 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         # reads — A1 §1.11's buffer map; the AMUSE2->AMUSE2B swap at
         # map6_s04_2.c:3018, the ending family's LAST3/LAST4/LAST5/
         # ENDAA/ENDBA/ENDAB/ENDBB/ENDC loads).
+        # W171: THE LENS-FLARE INHIBIT PAIR -- see the CALL_PATTERNS
+        # entry. set = 1 for Disable, 0 for Enable (the engine's boolean,
+        # not a value); the write is the case body's own one-shot.
+        m = CALL_PATTERNS["lensFlare"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "lensFlare", "step": step,
+                         "set": 1 if m.group(1) == "Disable" else 0,
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["dmsLoad"].search(line)
         if m:
             rows.append({"kind": "dmsLoad", "step": step,
@@ -2991,7 +3246,8 @@ def pair_flag_branches(rows, pair_field):
     return branches
 
 
-def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
+def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
+                vib_enum=None):
     """the overlay's D_800F4805 ending-dispatch graph — the A1 appendix
     + A6 §4.1 master chain, swept verbatim from the decomp.
 
@@ -3006,7 +3262,7 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
     machines = []
     for fn, first_line in chain_fns:
         rows, _res, err = sweep_driver(
-            ov, fname, fn, enums, sfx_enum,
+            ov, fname, fn, enums, sfx_enum, vib_enum,
             state_res=(OUTER_STATE_EXPR,), sub_driver_fns=sub_drivers,
             chain_mode=True)
         if rows is None:
@@ -3031,8 +3287,15 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
     calls, branches, loadBranches = [], [], []
     dmsLoads, spawns2, timerSets, flagWrites = [], [], [], []
     fades, crossfades, stepSets, skips = [], [], [], []
+    # W171: the chain machines' own flare-inhibit rows (func_800E3390
+    # case 0 disables at map7_s03_3.c:5275 -- the finale's boot Disable)
+    lensFlares = []
     newSongs, rumbles = [], []          # W135-A6: the chain's own Bgm/
                                          # vibration rows
+    # W170 (lightIntensity audit): the chain machines' own world-light
+    # multiplier writes (the ending family's func_800E514C rows — the
+    # LAST/END drivers, map7_s03_3.c:6134..6545)
+    lightIntensities = []
     machineSets = []
     dmsIndexWrites = []
     for m in machines:
@@ -3054,6 +3317,9 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
             elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                        "slotDespawn"):
                 spawns2.append(r2)
+            elif k == "lensFlare":
+                lensFlares.append({x: r2.get(x) for x in
+                                   ("machine", "fn", "step", "set", "cite")})
             elif k == "timerSet":
                 timerSets.append({x: r2.get(x) for x in
                                   ("machine", "fn", "step", "var",
@@ -3073,6 +3339,10 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
                 crossfades.append({x: r2.get(x) for x in
                                    ("machine", "fn", "step", "bgm",
                                     "cite")})
+            elif k == "lightIntensity":
+                lightIntensities.append({x: r2.get(x) for x in
+                                         ("machine", "fn", "step",
+                                          "valueQ12", "valueF", "cite")})
             elif k == "bgmNewSong":
                 newSongs.append({x: r2.get(x) for x in
                                  ("machine", "fn", "step", "bgm",
@@ -3170,10 +3440,14 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
         chain["timerSets"] = timerSets
     if flagWrites:
         chain["flagWrites"] = flagWrites
+    if lightIntensities:
+        chain["lightIntensities"] = lightIntensities
     if fades:
         chain["fades"] = fades
     if crossfades:
         chain["crossfades"] = crossfades
+    if lensFlares:
+        chain["lensFlares"] = lensFlares
     if newSongs:
         chain["newSongs"] = newSongs
     if rumbles:
@@ -3205,6 +3479,7 @@ def main():
 
     table = json.load(open(CUT_TABLE))
     sfx_enum = load_sfx_enum(args.decomp)
+    vib_enum = load_vib_enum(args.decomp)
     file_enums = {}                     # fname -> {NAME: int}
     overlays = {}
     drivers = {}   # dms base -> {overlays, fns[(key,file,fn,driverSteps)]}
@@ -3269,7 +3544,8 @@ def main():
             if not chain_fns:
                 continue
             chain = build_chain(ov, fname, chain_fns, sub_drivers,
-                                file_enums.get(fname, {}), sfx_enum)
+                                file_enums.get(fname, {}), sfx_enum,
+                                vib_enum)
             if chain:
                 chains[key] = chain
 
@@ -3295,9 +3571,12 @@ def main():
                  # W152: the per-case control-flow verdict (the engine's
                  # break/fall-through law — see compute_case_falls)
                  "falls": [],
+                 # W171: the LensFlare_LensFlareDisable/Enable rows (the
+                 # flare + water-shimmer inhibit boolean)
+                 "lensFlares": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
-                 "newSongs": [], "rumbles": [],
+                 "newSongs": [], "rumbles": [], "vibPlays": [],
                  "stepSet": [], "audioGates": [],
                  "dmsReads": [], "charaClears": [], "awaitAnims": [],
                  # W155: the Model_AnimFlagsSet/Clear AnimFlag_Visible
@@ -3307,6 +3586,10 @@ def main():
                  # W155: the Sfx_WithFlagsPlay positional rows (sfx.c:151-204)
                  "sfxPoses": [],
                  "timerSets": [], "fnGroups": [],
+                # W170 (lightIntensity audit): the case bodies' own
+                # g_SysWork.lightIntensity = Q12(x) writes — the WORLD
+                # LIGHT multiplier (effects.c:476-478)
+                "lightIntensities": [],
                  # W148: the per-tick SubCharacter fade factor rows
                  # (timer_C6 — the WorldGfx_CharaDraw dim law)
                  "timerC6s": [],
@@ -3324,7 +3607,7 @@ def main():
                  # shift, map5_s01.c:1044-1049), lookAtPointAlts[] (the
                  # HIDDEN1 tail form — data only)
                  "camSets": [], "boneCams": [], "camShifts": [],
-                 "lookAtPointAlts": []}
+                 "heroRotYs": [], "lookAtPointAlts": []}
         # W128-C: the per-DMS step ranges (the interleaved fn chains) —
         # carried verbatim into the JSON (the gate's own sweep reads it;
         # the first range's low end is the entry's START step: the engine
@@ -3371,6 +3654,8 @@ def main():
                 return (k, r["step"], r["bgm"])
             if k == "rumble":
                 return (k, r["lo"], r["hi"])
+            if k == "vibPlay":
+                return (k, r["step"], r["scriptIdx"], r["strength"])
             if k == "stepInc":
                 return (k, r["step"])
             if k == "stepReset":
@@ -3435,6 +3720,8 @@ def main():
             if k == "camShift":
                 return (k, r["step"], r.get("target"), r.get("axis"),
                         r.get("deltaQ12"))
+            if k == "heroRotY":
+                return (k, r["step"], r.get("deltaQ12"))
             if k == "lookAtPointAlt":
                 return (k, r["step"])
             return (k, r["step"])
@@ -3443,7 +3730,8 @@ def main():
         for okey, fname, fn, dsteps in drivers[base]["fns"]:
             ov = overlays[okey]
             rows, resets, err = sweep_driver(
-                ov, fname, fn, file_enums.get(fname, {}), sfx_enum)
+                ov, fname, fn, file_enums.get(fname, {}), sfx_enum,
+                vib_enum)
             if rows is None:
                 entry["gaps"].append("%s: %s" % (fn, err))
                 errors.append("%s/%s: %s" % (okey, base, err))
@@ -3567,6 +3855,8 @@ def main():
                     entry["newSongs"].append(r)
                 elif k == "rumble":
                     entry["rumbles"].append(r)
+                elif k == "vibPlay":
+                    entry["vibPlays"].append(r)
                 elif k == "stepReset":
                     entry["stepReset"].append(r)
                 elif k == "stepSet":
@@ -3589,6 +3879,10 @@ def main():
                     entry["awaitAnims"].append(r)
                 elif k == "timerSet":
                     entry["timerSets"].append(r)
+                elif k == "lightIntensity":
+                    entry["lightIntensities"].append(r)
+                elif k == "lensFlare":
+                    entry["lensFlares"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):
@@ -3610,6 +3904,8 @@ def main():
                     entry["boneCams"].append(r)
                 elif k == "camShift":
                     entry["camShifts"].append(r)
+                elif k == "heroRotY":
+                    entry["heroRotYs"].append(r)
                 elif k == "lookAtPointAlt":
                     entry["lookAtPointAlts"].append(r)
         # W134-A7 (gap 1b): THE DISPATCH FIELD per fnGroup — "event" (the
@@ -3859,6 +4155,7 @@ def main():
             "crossfades": len(entry["crossfades"]),
             "newSongs": len(entry["newSongs"]),
             "rumbles": len(entry["rumbles"]),
+            "vibPlays": len(entry["vibPlays"]),
             "stepReset": len(entry["stepReset"]),
             "stepSet": len(entry["stepSet"]),
             "skipGates": len(entry["skipGates"]),
@@ -3880,9 +4177,86 @@ def main():
             "camSets": len(entry["camSets"]),
             "boneCams": len(entry["boneCams"]),
             "camShifts": len(entry["camShifts"]),
+            "heroRotYs": len(entry["heroRotYs"]),
             "lookAtPointAlts": len(entry["lookAtPointAlts"]),
             "gaps": len(entry["gaps"]),
         })
+    # ---- W159: THE NPC ROSTER IS GLOBAL PER DRIVER FUNCTION ------------
+    # ONE driver fn can drive SEVERAL DMS files (room_cutscene_table.json's
+    # driverSteps splits its case graph per file: func_800E3EF4 = AMUSE2
+    # cases 0-44 then AMUSE2B cases 45+). That split is correct for the
+    # per-file TIMER/STEP schedules, but it is WRONG for the chara SPAWN
+    # rows, because the NPC slot array the spawn mutates is ONE global:
+    # Chara_Spawn (spawn.c:79-101) walks g_SysWork.npcs for the first slot
+    # whose model.charaId == Chara_None and writes the chara there, and
+    # Chara_ModelCharaIdClear (spawn.c:139) empties it again. The roster a
+    # late case sees is therefore built by EVERY earlier case of the SAME
+    # function, whichever DMS file that case belongs to.
+    #
+    # Proven, not assumed. The original code's own execution (the verbatim
+    # harnesses/cutscene-emulator build of these very objects) runs
+    # func_800E3EF4 from case 0 to case 66 for BOTH files:
+    #   eng/AMUSE2.0.txt : idx1 charaId40 (Flauros) last tick1481 @step29
+    #                      idx1 charaId30 (Dahlia)  last tick4581 @step66
+    #                      idx0 charaId34 (Alessa)  last tick4581 @step66
+    #   eng/AMUSE2B.0.txt: the identical four lines, the identical ticks
+    # — i.e. AMUSE2 spawns Dahlia at case 45 (map6_s04_2.c:3036) and clears
+    # her at case 66 (:3142), and AMUSE2B spawns Flauros at case 25 (:2914)
+    # and clears him at case 29 (:2934). With the per-file split applied to
+    # spawns[], AMUSE2 lost {kind:spawn, Chara_Dahlia, step 45} and AMUSE2B
+    # lost {kind:spawn, Chara_Flauros, step 25} — 2 missing rows over the 50
+    # driver bodies of the whole corpus.
+    #
+    # The consumer that breaks is the port's parse-time slot seeding
+    # (sh1_dms.c:2483-2491 / :3083-3091): it seeds a DMS track's chara into
+    # an NPC slot at parse time UNLESS the driver itself spawns that chara
+    # (a kind==spawn row exists). With the row missing, the chara occupied a
+    # slot from boot that the engine only fills mid-scene, so every later
+    # slot-keyed law — Event_CharaAnimCmdExecute(CharaAnimCmd_SetState,
+    # &NPC_CHARA(n)), Chara_ModelCharaIdClear(&NPC_CHARA(n)), the rebinds —
+    # hit the WRONG actor ("incorrect character loading during cutscenes").
+    #
+    # The fix is the engine's own scope: the SPAWN rows (kind == "spawn",
+    # the only class that occupies a slot) of one driver fn are shared by
+    # every DMS that fn drives. Nothing else moves — the per-file timer and
+    # state schedules stay split exactly as they were.
+    _fn_bases = {}
+    for base in sorted(sem):
+        for f in sem[base]["driverFns"]:
+            _fn_bases.setdefault(f, []).append(base)
+    for f, bases in sorted(_fn_bases.items()):
+        if len(bases) < 2:
+            continue
+        shared, seen = [], set()
+        for b in bases:
+            for r in sem[b]["spawns"]:
+                if r.get("kind") != "spawn":
+                    continue
+                k = (r.get("fn"), r.get("step"), r.get("chara"))
+                if k in seen:
+                    continue
+                seen.add(k)
+                shared.append(r)
+        if not shared:
+            continue
+        for b in bases:
+            have = {(r.get("fn"), r.get("step"), r.get("chara"))
+                    for r in sem[b]["spawns"] if r.get("kind") == "spawn"}
+            for r in shared:
+                k = (r.get("fn"), r.get("step"), r.get("chara"))
+                if k in have:
+                    continue
+                rr = dict(r)
+                rr["rosterSharedFrom"] = sorted(
+                    x for x in bases
+                    if any((y.get("fn"), y.get("step"), y.get("chara")) == k
+                           for y in sem[x]["spawns"] if y.get("kind") == "spawn"))
+                sem[b]["spawns"].append(rr)
+                have.add(k)
+                print("  [W159] roster row shared: %s <- %s @step %s (%s)"
+                      % (b, r.get("chara"), r.get("step"), r.get("cite")))
+    # ---- end W159 -------------------------------------------------------
+
     # W134-A7 (gap 4): THE NPC SETSTATE SUMMARY — the per-driver NPC-only
     # SetState rows (the runtime's k_dmsNpcSetStateFiles table source —
     # the GENERATED table since W134-W2a/5 (156e574), consumed at

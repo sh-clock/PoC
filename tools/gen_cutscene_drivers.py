@@ -51,7 +51,7 @@ the per-driver skipGates/nSkipGates index fields — the runtime's
 PRE-SWITCH gate source (sh1_dms_sem_walk's sem_skip_gate, consumed
 EVERY tick before the step dispatch).
 """
-import json, logging, os, sys
+import json, logging, os, re, sys
 
 log = logging.getLogger("gen_cutscene_drivers")
 
@@ -380,9 +380,19 @@ def guard_class(g):
     """the guard class from the branch law: 0 none; 1 = some component
     requires a flag TRUE (the loud reject); 2 = every component fires
     under all-flags-FALSE; 3 = the Sd_AudioStreamingCheck hold; 4 =
-    another guarded form."""
+    another guarded form; W156-D: 5/6 = the counter form — a bespoke
+    static counter tested against a Q12 threshold
+    (`D_800D2734 > Q12(2.0f)`, `D_800D3C8C > Q12(8.0f)`); the threshold
+    rides the row (counterhold); the branch side decides the class: a
+    savegame flag TRUE branch = 6 (the headless flags-FALSE default
+    rejects), the else side or no flag clause = 5 (fires at the threshold
+    in the walk's counter stage)."""
     if not g:
         return 0
+    if re.search(r"\bD_\w+\s*>\s*Q12\(", g):
+        if "Savegame_EventFlagGet" in g and "else (of" not in g:
+            return 6
+        return 5
     if "Savegame_EventFlagGet" in g:
         for c in _guard_split(g):
             if not _guard_comp_fires_in_default(c):
@@ -520,7 +530,7 @@ def emit_w2a(out, tab, files, anim):
                         lambda t: _rowkey(t, ["fnGroup", "step", "fromQ12",
                                               "rateQ12", "capQ12",
                                               "clampToEnd", "autoAdvance",
-                                              "handMin"]))
+                                              "handMin", "floorQ12"]))
         tsets = _dedupe(e.get("timerSets") or [],
                         lambda t: _rowkey(t, ["fnGroup", "step", "valueQ12"]))
         rows = _dedupe(ns[name].get("rows") or [],
@@ -580,6 +590,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " char target[12]; } Sh1SemCState;")
     out.append("typedef struct { int16_t step, fnGroup, kind;"
+               " int8_t rosterShared;"
                " char chara[24]; } Sh1SemCSpawn;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t kind, slot;"
                " const char *swapStem; char chara[24]; } Sh1SemCSpawn2;")
@@ -590,9 +601,11 @@ def emit_w2a(out, tab, files, anim):
     out.append(" * 2 Sfx_WithFlagsPlay(NULL, full-vol, Mono|NoDistAtten)"
                " (sfx.c:151-202). */")
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
-               " int8_t form; } Sh1SemCSfx;")
+               " int8_t form; int32_t timerGuardQ12; int8_t timerGuardOp; }"
+               " Sh1SemCSfx;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
-               " rateQ12, capQ12; int8_t clamp, autoAdv, handMin; } Sh1SemCTimer;")
+               " rateQ12, capQ12; int8_t clamp, autoAdv, handMin;"
+               " int32_t floorQ12; } Sh1SemCTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
                " int8_t cmd; int8_t fadeType; double timestepF;"
                " int32_t timestepQ12; int32_t timerGuardQ12; } Sh1SemCFade;")
@@ -604,13 +617,15 @@ def emit_w2a(out, tab, files, anim):
                " const char *track; } Sh1SemCCrossF;")
     out.append("typedef struct { int16_t fnGroup, lo, hi; }"
                " Sh1SemCRumble;")
-    out.append("typedef struct { int16_t step, target, fnGroup, guard; }"
-               " Sh1SemCJump;")
+    out.append("typedef struct { int16_t step, fnGroup, scriptIdx;"
+               " int16_t strength; } Sh1SemCVibPlay;")
+    out.append("typedef struct { int16_t step, target, fnGroup, guard; "
+               "int32_t holdQ12; } Sh1SemCJump;")
     out.append("typedef struct { int16_t step, cls, fnGroup; }"
                " Sh1SemCAGate;")
     out.append("typedef struct { int16_t step, fnGroup, npc;"
                " char name[8]; } Sh1SemCDmsRead;")
-    out.append("typedef struct { int16_t step, fnGroup, npc; }"
+    out.append("typedef struct { int16_t step, fnGroup, npc; int8_t op; }"
                " Sh1SemCClear;")
     # W155: THE ANIM-FLAG ROWS — Model_AnimFlagsSet/Clear(&<target>.model,
     # AnimFlag_Visible) (model.h:109-118). set: 1 = Set, 0 = Clear.
@@ -632,8 +647,8 @@ def emit_w2a(out, tab, files, anim):
     # 1 decay (-rate*dt), 2 set (valueQ12); capQ12/floorQ12 = -1 = no
     # clamp block (the follow-up `if (> Q12(1.0f))` / `< 0` test).
     out.append("typedef struct { int16_t step, fnGroup, npc; int8_t op; "
-               "int16_t rateQ12, capQ12, floorQ12; int32_t valueQ12; }"
-               " Sh1SemCTimerC6;")
+               "int16_t rateQ12, capQ12, floorQ12; int32_t valueQ12; "
+               "int8_t firesStepReset; } Sh1SemCTimerC6;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t valueQ12;"
                " int8_t guard; } Sh1SemCTimerSet;")
     out.append("typedef struct { int16_t step, fnGroup; char file[24];"
@@ -691,6 +706,40 @@ def emit_w2a(out, tab, files, anim):
                "timer >= 0 gate). */")
     out.append("typedef struct { int16_t fnGroup; int8_t axis;"
                " int32_t deltaQ12; } Sh1SemCCamShift;")
+    out.append("/* W167 (HALLWAY audit): the hero-rotation offset -- "
+               "PLAYER_CHARA().rotation.vy += Q12_ANGLE(deg) INSIDE "
+               "the DMS feed (map7_s02_2.c:2255 HALLWAY +192; "
+               "map6_s04_2.c:3404 LOOKAR +256): a CONSTANT angular "
+               "offset on the HERO actor's DMS-rotation sample "
+               "(the sample is overwritten each feed tick, so the "
+               "+= never accumulates). One pending row per driver. */")
+    out.append("typedef struct { int16_t fnGroup;"
+               " int32_t deltaQ12; } Sh1SemCHeroRotY;")
+    out.append("/* W170 (lightIntensity audit): the case body's WORLD-"
+               "LIGHT multiplier write -- g_SysWork.lightIntensity ="
+               " Q12(x). WorldEnv_Update applies it to the whole light"
+               " every frame (effects.c:476-478: lightIntensity ="
+               " Q12_MULT(func_8003F4DC(...spotLightIntensity...),"
+               " g_SysWork.lightIntensity)), so the case body's one-shot"
+               " write dims/brightens the room for its step. 90 rows"
+               " over 25 corpus drivers; the value is the q19_12 the"
+               " engine stores (Q12(x) truncates, fixed_point.h:30-31). */")
+    out.append("typedef struct { int16_t step, fnGroup;"
+               " int32_t valueQ12; } Sh1SemCLightInt;")
+    out.append("/* W171 (lens-flare audit): the case body's LENS-FLARE"
+               " INHIBIT write -- LensFlare_LensFlareDisable() /"
+               " LensFlare_LensFlareEnable() (lens_flare.c:36-44:"
+               " g_LensFlareWork.flare_inhibit_f = true / false). The flag"
+               " is the flare exec's first gate (lens_flare.c:50-52) AND"
+               " the water shimmer's, so a case-0 Disable holds BOTH off"
+               " for the whole cutscene. 36 sites over 18 corpus drivers,"
+               " 0 guarded: 12 drivers Disable at their first case and"
+               " Enable in the default clause, GARAGE1 + NURSE2 toggle"
+               " mid-cutscene, AMUSE1 disables at case 21, and AQRM +"
+               " HSPTL4 disable WITHOUT any Enable (no code runs to clear"
+               " the flag). set = 1 Disable, 0 Enable. */")
+    out.append("typedef struct { int16_t step, fnGroup;"
+               " int32_t set; } Sh1SemCLensFlare;")
 
     sem_rows = {}
     for name in sorted(drivers.keys()):
@@ -761,16 +810,20 @@ def emit_w2a(out, tab, files, anim):
                                                       "seconds"]))
         rows["sfx"] = _dedupe(e.get("sfxCalls") or [],
                               lambda r: _rowkey(r, ["fnGroup", "step",
-                                                     "sfxId", "form"]))
+                                                     "sfxId", "form",
+                                                     "timerGuardQ12",
+                                                     "timerGuardOp"]))
         rows["timers"] = _dedupe(e.get("timerSteps") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "fromQ12", "rateQ12",
                                                         "capQ12",
                                                         "clampToEnd",
                                                         "autoAdvance",
-                                                        "handMin"]))
+                                                        "handMin",
+                                                        "floorQ12"]))
         rows["fades"] = _dedupe(e.get("fades") or [],
                                 lambda r: _rowkey(r, ["fnGroup", "step",
+                                                      "cmd", "fadeType",
                                                       "fadeOut",
                                                       "fadeTimestepF",
                                                       "timerGuardQ12"]))
@@ -797,22 +850,36 @@ def emit_w2a(out, tab, files, anim):
         rows["rumble"] = _dedupe(e.get("rumbles") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "lo",
                                                        "hi"]))
+        rows["vibPlays"] = _dedupe(e.get("vibPlays") or [],
+                                   lambda r: _rowkey(r, ["fnGroup", "step",
+                                                         "scriptIdx",
+                                                         "strength"]))
         # W155: the guarded (savegame-flag) StateStepSet rows are jumps
         # too — the headless flags-FALSE default takes the ELSE branch
         # (map7_s03_3.c:6854 func_800E62CC case 33's `else
         # SysWork_StateStepSet(0, 38)`; LAST4's truth walks 33 -> 38,
-        # skipping 34-37). The row's guard class rides (guardcls: 2 =
+        # skipping 34-37). The row's guard class rides (guardcls: 2 = 
         # the FALSE else-branch fires in the default) and the walk's
         # jump loop consults sem_guard_pass. The pad-skip/audio/timer
         # guards stay excluded (their default branch is the non-jump
         # one or the gate holds).
+        # W156-D: the counter-gated StateStepSet rows ride as well —
+        # HSPTL2 case 8's `D_800D2734 += g_DeltaTime; if (D_800D2734 >
+        # Q12(2.0f) && steps[0] == 8) SysWork_StateStepSet(0, 9)`
+        # (map3_s06_2.c:224-231, cond "counter") and UFO5 case 10's
+        # counter+flag pair (map6_s02_2.c:514-521, the post-switch
+        # accrual :196-200, cond "savegame"). The counter rows fire in
+        # the walk's own counter stage at the guard's Q12 threshold —
+        # classes 5 (the flags-FALSE default branch) / 6 (the flag-TRUE
+        # branch, inert in the headless default).
         rows["jumps"] = [r for r in _dedupe(e.get("stepSet") or [],
                                             lambda r: _rowkey(
                                                 r, ["fnGroup", "step",
                                                     "target"]))
                          if r.get("step", 0) >= 0
                          and (r.get("cond") == "unconditional"
-                              or r.get("cond") == "savegame")]
+                              or r.get("cond") == "savegame"
+                              or r.get("cond") == "counter")]
         # W135-A1: THE SKIP GATES — the pre-switch Pad blocks, verbatim
         # (the twins deduped by full row content; the AMUSE2/AMUSE2B
         # entries each carry the fn's own row — the fn drives both DMS
@@ -837,7 +904,7 @@ def emit_w2a(out, tab, files, anim):
                                                          "z", "volQ8"]))
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
-                                                        "npc"]))
+                                                        "npc", "op"]))
         # W155: the AnimFlag_Visible draw-gate rows
         rows["animFlags"] = _dedupe(e.get("animFlags") or [],
                                     lambda r: _rowkey(r, ["fnGroup", "step",
@@ -860,7 +927,7 @@ def emit_w2a(out, tab, files, anim):
                                    lambda r: _rowkey(
                                        r, ["fnGroup", "step", "npc", "op",
                                            "rateF", "valueQ12", "capQ12",
-                                           "floorQ12"]))
+                                           "floorQ12", "firesStepReset"]))
         # the A7 driver-level rows — the guard class rides the W155-A
         # BRANCH LAW (guard_class above): 0 none; 1 = some component of
         # the guard chain requires a savegame flag TRUE (the loud reject);
@@ -873,6 +940,14 @@ def emit_w2a(out, tab, files, anim):
         # the engine's law).
         def guardcls(g):
             return guard_class(g)
+
+        def counterhold(g):
+            # W156-D: the counter threshold as raw Q12 (0 = not a counter
+            # row) — the first `> Q12(x)` in the guard text.
+            if not g:
+                return 0
+            m = re.search(r">\s*Q12\(([0-9.]+)f?\)", g)
+            return int(round(float(m.group(1)) * 4096.0)) if m else 0
         # W135-A4: the timerSets rows carry the guard class too — the
         # guarded g_Cutscene_Timer writes fire under the same branch law
         # the dmsLoads rows ride (AMUSE2 case 43's NO_VALUE + the
@@ -970,6 +1045,44 @@ def emit_w2a(out, tab, files, anim):
                               "axis": shifts[0].get("axis"),
                               "deltaQ12": shifts[0].get("deltaQ12")}
                              ] if shifts else []
+        # W167 (HALLWAY audit): the hero-rotation offset family --
+        # PLAYER_CHARA().rotation.vy += Q12_ANGLE(deg) inside the DMS
+        # feed (map7_s02_2.c:2255, map6_s04_2.c:3404): ONE pending
+        # offset per driver (the loud reject mirrors camShifts).
+        hrots = _dedupe(e.get("heroRotYs") or [],
+                        lambda r: _rowkey(r, ["fnGroup", "step",
+                                              "deltaQ12"]))
+        hfam = set((r.get("deltaQ12"), r.get("fnGroup", 0)) for r in hrots)
+        if len(hfam) > 1:
+            raise SystemExit(
+                "gen_cutscene_drivers: %s carries a DIVERGENT heroRotY "
+                "family %s -- the one-row form needs the engine's own "
+                "consistent offset" % (name, sorted(hfam)))
+        rows["heroRotYs"] = [{"fnGroup": hrots[0].get("fnGroup", 0),
+                              "deltaQ12": hrots[0].get("deltaQ12")}
+                             ] if hrots else []
+        # W170 (lightIntensity audit): the world-light multiplier rows --
+        # g_SysWork.lightIntensity = Q12(x) inside a case body (one-shot
+        # per entry, game.h:506-514). Per-STEP rows (unlike the camShift/
+        # heroRotY pending-pair form): the same driver writes different
+        # values from several cases (AMUSE2 0.5/0.3594/1.0, LAST3's 12
+        # rows), so the step is part of the row key.
+        rows["lightIntensities"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "valueQ12": r.get("valueQ12", 0)}
+            for r in _dedupe(e.get("lightIntensities") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "valueQ12"]))]
+        # W171 (lens-flare audit): the case bodies' LensFlare_LensFlare
+        # Disable/Enable rows -- per-STEP rows (a driver may Disable at
+        # case 0 and Enable again mid-cutscene: GARAGE1 11/29, NURSE2
+        # 4/6) with the driver's own default clause as step -1.
+        rows["lensFlares"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "set": 1 if r.get("set") else 0}
+            for r in _dedupe(e.get("lensFlares") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "set"]))]
         sem_rows[name] = rows
 
     # the flat row pools (the kinds the walk copies into the player's
@@ -1018,10 +1131,11 @@ def emit_w2a(out, tab, files, anim):
                          r.get("state", 0), r.get("target", "PLAYER")))
     emit_rows("Sh1SemCSpawn", "k_semCSpawns",
               [r for n in sem_rows for r in sem_rows[n]["spawns"]],
-              '{ %d, %d, %d, "%s" }',
+              '{ %d, %d, %d, %d, "%s" }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          {"spawn": 0, "load": 1, "fsimage": 2}.get(
                              r.get("kind", "spawn"), 0),
+                         1 if r.get("rosterSharedFrom") else 0,
                          r.get("chara", "")))
     def sp2kind(k):
         return {"modelLoad": 0, "slotSpawn": 1, "slotDespawn": 2,
@@ -1046,18 +1160,23 @@ def emit_w2a(out, tab, files, anim):
                           else (r.get("seconds") or 0) / 4096.0)))
     emit_rows("Sh1SemCSfx", "k_semCSfx",
               [r for n in sem_rows for r in sem_rows[n]["sfx"]],
-              "{ %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
-                         r.get("sfxId", 0), _sfx_form(r)))
+                         r.get("sfxId", 0), _sfx_form(r),
+                         (r.get("timerGuardQ12") if r.get("timerGuardQ12")
+                          is not None else 0),
+                         (r.get("timerGuardOp") or 0)))
     emit_rows("Sh1SemCTimer", "k_semCTimers",
               [r for n in sem_rows for r in sem_rows[n]["timers"]],
-              "{ %d, %d, %d, %d, %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("fromQ12", 0), r.get("rateQ12", 0),
                          r.get("capQ12", -1),
                          1 if r.get("clampToEnd") else 0,
                          1 if r.get("autoAdvance") else 0,
-                         1 if r.get("handMin") else 0))
+                         1 if r.get("handMin") else 0,
+                         r.get("floorQ12", -1) if r.get("floorQ12")
+                         is not None else -1))
     # W148: cmd (e_ScreenFadeCmd: 0 Start / 1 Wait / 2 Auto — the walk
     # fires the Start dispatch and completes Wait/Auto on the LIVE state)
     # + fadeType (e_ScreenFadeType) + the verbatim fadeTimestep Q12 ride
@@ -1101,11 +1220,17 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d }",
               lambda r: (r.get("fnGroup", 0), r.get("lo", -2),
                          r.get("hi", -2)))
+    emit_rows("Sh1SemCVibPlay", "k_semCVibPlays",
+              [r for n in sem_rows for r in sem_rows[n]["vibPlays"]],
+              "{ %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("scriptIdx", -1), r.get("strength", 0)))
     emit_rows("Sh1SemCJump", "k_semCJumps",
               [r for n in sem_rows for r in sem_rows[n]["jumps"]],
-              "{ %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("target", 0),
-                         r.get("fnGroup", 0), guardcls(r.get("guard"))))
+                         r.get("fnGroup", 0), guardcls(r.get("guard")),
+                         counterhold(r.get("guard"))))
     emit_rows("Sh1SemCAGate", "k_semCAGates",
               [r for n in sem_rows for r in sem_rows[n]["agates"]],
               "{ %d, %d, %d }",
@@ -1125,9 +1250,11 @@ def emit_w2a(out, tab, files, anim):
                          r.get("npc", 0), r.get("name", "")))
     emit_rows("Sh1SemCClear", "k_semCClears",
               [r for n in sem_rows for r in sem_rows[n]["clears"]],
-              "{ %d, %d, %d }",
+              "{ %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
-                         r.get("npc", 0)))
+                         r.get("npc", 0),
+                         1 if r.get("op") == "statusInc"
+                         else 2 if r.get("op") == "statusDec" else 0))
     def sfxflag_mask(f):
         # sfx.h:9-12: None 0, Mono 1<<0, NoDistAtten 1<<1,
         # UpdateAttribs 1<<2
@@ -1170,14 +1297,15 @@ def emit_w2a(out, tab, files, anim):
         return {"grow": 0, "decay": 1, "set": 2}.get(o, 0)
     emit_rows("Sh1SemCTimerC6", "k_semCTimerC6s",
               [r for n in sem_rows for r in sem_rows[n]["timerC6s"]],
-              "{ %d, %d, %d, %d, %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("npc", 0), c6_op(r.get("op", "grow")),
                          q12(r.get("rateF"))
                          if r.get("rateF") is not None else 0,
                          r.get("capQ12", -1),
                          r.get("floorQ12", -1),
-                         r.get("valueQ12", 0)))
+                         r.get("valueQ12", 0),
+                         1 if r.get("firesStepReset") else 0))
     emit_rows("Sh1SemCTimerSet", "k_semCTimerSets",
               [r for n in sem_rows for r in sem_rows[n]["timerSets"]],
               "{ %d, %d, %d, %d }",
@@ -1243,6 +1371,24 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("fnGroup", 0),
                          {"x": 0, "y": 1, "z": 2}.get(r.get("axis"), 0),
                          r.get("deltaQ12", 0)))
+    emit_rows("Sh1SemCHeroRotY", "k_semCHeroRotYs",
+              [r for n in sem_rows for r in sem_rows[n]["heroRotYs"]],
+              "{ %d, %d }",
+              lambda r: (r.get("fnGroup", 0),
+                         r.get("deltaQ12", 0)))
+    # W170: THE WORLD-LIGHT MULTIPLIER ROWS (effects.c:476-478)
+    emit_rows("Sh1SemCLightInt", "k_semCLightInts",
+              [r for n in sem_rows for r in sem_rows[n]["lightIntensities"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("valueQ12", 0)))
+
+    # W171: THE LENS-FLARE INHIBIT ROWS (lens_flare.c:36-44)
+    emit_rows("Sh1SemCLensFlare", "k_semCLensFlares",
+              [r for n in sem_rows for r in sem_rows[n]["lensFlares"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("set", 0)))
 
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
@@ -1452,7 +1598,11 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCCam *cams; int nCams;")
     out.append("  const Sh1SemCBoneCam *boneCams; int nBoneCams;")
     out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts;")
-    out.append("  const Sh1SemCFall *falls; int nFalls; }"
+    out.append("  const Sh1SemCHeroRotY *heroRotYs; int nHeroRotYs;")
+    out.append("  const Sh1SemCLightInt *lightInts; int nLightInts;")
+    out.append("  const Sh1SemCLensFlare *lensFlares; int nLensFlares;")
+    out.append("  const Sh1SemCFall *falls; int nFalls;")
+    out.append("  const Sh1SemCVibPlay *vibPlays; int nVibPlays; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
@@ -1486,7 +1636,8 @@ def emit_w2a(out, tab, files, anim):
               "timerC6s",
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
-              "cams", "boneCams", "camShifts", "falls"):
+              "cams", "boneCams", "camShifts", "heroRotYs",
+              "lightIntensities", "lensFlares", "falls", "vibPlays"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1518,7 +1669,10 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCSkipGates + %d, %d,'
                    ' k_semCCams + %d, %d, k_semCBoneCams + %d, %d,'
                    ' k_semCCamShifts + %d, %d,'
-                   ' k_semCFalls + %d, %d },'
+                   ' k_semCHeroRotYs + %d, %d,'
+                   ' k_semCLightInts + %d, %d,'
+                   ' k_semCLensFlares + %d, %d,'
+                   ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -1549,8 +1703,13 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
                       off[(name, "camShifts")], s.get("camShifts", 0),
-                      off[(name, "falls")], s.get("falls", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 29 + " }")
+                      off[(name, "heroRotYs")], s.get("heroRotYs", 0),
+                      off[(name, "lightIntensities")],
+                      s.get("lightIntensities", 0),
+                      off[(name, "lensFlares")], s.get("lensFlares", 0),
+                      off[(name, "falls")], s.get("falls", 0),
+                      off[(name, "vibPlays")], s.get("vibPlays", 0)))
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 33 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

@@ -201,13 +201,17 @@ def main():
 
     # --- D: the compiled tab ---------------------------------------------
     tab = open(os.path.join(ROOT, "src", "sh1_dms_dr_tab.h")).read()
-    check("D0 Sh1SemCSfx carries the form field",
-          "int32_t sfxId; int8_t form; } Sh1SemCSfx;" in tab)
+    check("D0 Sh1SemCSfx carries the form field (+ W159-F2 timer guard)",
+          "int32_t sfxId; int8_t form; int32_t timerGuardQ12; "
+          "int8_t timerGuardOp; } Sh1SemCSfx;" in tab)
     arr_m = re.search(r"k_semCSfx\[\] = \{(.*?)\n\};", tab, re.S)
     tab_rows = []
     if arr_m:
+        # W159-F2: the row carries two trailing timer-guard fields (Q12,
+        # op); the form comparison below reads the first four only
         for rm in re.finditer(r"\{\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),"
-                              r"\s*(-?\d+)\s*\}", arr_m.group(1)):
+                              r"\s*(-?\d+)(?:,\s*-?\d+,\s*-?\d+)?\s*\}",
+                              arr_m.group(1)):
             tab_rows.append(tuple(int(x) for x in rm.groups()))
     # per-driver slices from k_semCDrivers (the sfx span is positional:
     # name, disp, nG, msgs, nM, states, nS, spawns, nSp, spawns2, nSp2,
@@ -244,16 +248,17 @@ def main():
 
     # --- E: the C walk ----------------------------------------------------
     dms = open(os.path.join(ROOT, "src", "sh1_dms.c")).read()
-    check("E1 Sh1DmsSemSfx carries form",
-          "int sfxId; int form; } Sh1DmsSemSfx;" in dms)
+    check("E1 Sh1DmsSemSfx carries form (+ W159-F2 timer guard, pend)",
+          "int sfxId; int form;" in dms
+          and "int tgQ12; int tgOp; int pend; } Sh1DmsSemSfx;" in dms)
     check("E2 sem_sfx_dispatch routes all three forms",
           "static void sem_sfx_dispatch(int form, int sfxId)" in dms
           and "sh1_audio_sfx_stop(sfxId)" in dms
           and "sh1_audio_sfx_play(sfxId, 0, 0)" in dms
           and "sh1_audio_sd_call(sfxId)" in dms)
-    check("E3 both firing sites dispatch through sem_sfx_dispatch "
-          "(step-entry + default clause)",
-          dms.count("sem_sfx_dispatch(s->form, s->sfxId);") == 2,
+    check("E3 all firing sites dispatch through sem_sfx_dispatch "
+          "(step-entry + W159-F2 timer gate + default clause)",
+          dms.count("sem_sfx_dispatch(s->form, s->sfxId);") == 3,
           str(dms.count("sem_sfx_dispatch(s->form, s->sfxId);")))
     check("E4 both loaders carry form (JSON strcmp + compiled copy)",
           '"stop"' in dms and '"withFlagsMonoNoDist"' in dms

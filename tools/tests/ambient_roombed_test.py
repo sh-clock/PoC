@@ -121,6 +121,21 @@ def main():
         aud = glb_json(glb)["scenes"][0]["extras"]["SH1X"]["audio"]
         fails += gate("B audio.schema == w95-audio-1",
                       aud.get("schema") == "w95-audio-1")
+        # W16X-A: THE AMBIENT EMBED'S SCHEMA MARKER — the identity beside
+        # the versioned schema (the owner's law: "This should be
+        # recognised by all players"; the ILM-chara format precedent —
+        # the chara GLB's extras carry format:"ILM-chara"). BOTH fields
+        # must ride the emission: the schema keeps the versioned
+        # contract every shipped GLB + all four players parse, the
+        # format marker is the additive cross-player identity.
+        fails += gate("B W16X-A audio.format == SH1X-AMBIENT (the embed's "
+                      "identity marker, beside the versioned schema)",
+                      aud.get("format") == "SH1X-AMBIENT",
+                      f"format={aud.get('format')!r}")
+        fails += gate("B W16X-A the schema stays the versioned contract "
+                      "(NEVER renamed — the shipped corpus keeps parsing)",
+                      aud.get("schema") == "w95-audio-1" and
+                      bool(aud.get("formatLaw")))
         bed = aud.get("bed") or []
         bvoices = [v for b in bed for v in (b.get("voices") or [])]
         fails += gate("B the ambient bed rows (2 rows, 2 voices — the "
@@ -227,6 +242,10 @@ def main():
                           "player — the raw bank recognized)",
                           "[audio] audio: PLAYING bed rows=2" in log and
                           "+rawBank(GLB)" in log)
+            fails += gate("C W16X-A the player NAMES the embed it is "
+                          "playing (the status tail: ', embed "
+                          "SH1X-AMBIENT' — the recognition proof)",
+                          ", embed SH1X-AMBIENT" in log)
             if os.path.isfile(wavf):
                 w = wave.open(wavf)
                 a = struct.unpack("<%dh" % w.getnframes(),

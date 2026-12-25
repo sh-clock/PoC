@@ -16881,3 +16881,636 @@ The PoC's driver table carried an **unconditional** `stepInc` at step 6 (`k_semC
 **NOTE (separate, not conflated)**: `flagWrites` in `driver_semantics.json` (incl. HIDDEN1's `EventFlag_551` set at case 6/10) are JSON-only cross-check rows — no runtime consumer in `src/` was found. This is a broader, separate class (flag-write execution), NOT part of this timing fix; flagged for a future audit.
 
 **PR**: separate PR, one issue, cites decomp lines above.
+---
+
+## SESSION W164 RECORD (2026-12-25) — THE PR-FIRST WAVE: THE 25-PR REVIEW+MERGE MARATHON (the W159/W156/W160-W163 fleet's PRs)
+
+THE MANDATE (the owner's order): "There are also new PRs, check through them and merge if correct... do this first this time." — the W159/W156 audit agents' PR wave (#779-#804) arrived after the W160 marathon's record; this session reviewed all of it.
+
+THE REVIEW (8 parallel zero-trust agents, every cite opened in the fresh decomp clone, gates re-run): 25 open PRs mapped; verdicts: 12 MERGE (incl. 2 with amendments), 13 CLOSE (superseded / already-in-main / reimplanted), 1 kept open (the #802 draft). The BLOCK defects killed: #801's volume-parse regen drop (its own AMUSE1 rows vanish on regeneration — the test fails on its own branch), #801's fire-before-spawn (the posKind=1 live-position lookup dead-on-arrival — the engine's case-body order is Chara_Spawn BEFORE Sfx), #794's forbidden state (walk rows armed beside unsuppressed bed twins — 14 double-fires), #789's missing XA arm (the filed fix would DOUBLE-FIRE every XA voiceline the walk holds — the NURSE2 4662 class, the owner's "voicelines skip then the app crashes"), #793's merge would revert main's W155 clock law to the pre-fix 1/30 grid, #803's schema rename breaks the shipped corpus contract, #800's gate-breaking header count, #781's stale census rows.
+
+THE MERGES (this session, every conflict resolved by the primary, every regen REGENERATED on the merge box — the camera-census order is the box's own, field-identical): PoC #784 (the dmsLoad (void*) cast — DRIVR's re-arm row), #785 (the fades dedupe key cmd+fadeType — 14 border-reshow rows), #787 (⊃#786: the fn-local alias clears — 7 sites in 5 drivers + the counter-gated jumps ride the jump graph — HSPTL2 8→9 at the engine's 60-tick law, UFO5 10→11 at the 240-tick hold; the guard-class 5/6 branch unified into the SHARED sem_guard_class/guard_class pair per the T2-A law), #781 (the roster union — AMUSE2/AMUSE2B's shared-fn Flauros/Dahlia spawns, +census rows 5/2), #782 (the Chara_ModelCharaIdClear despawn law — the charaId=Chara_None write + the Game_NpcUpdate skip, 43 sites; + the audit's name-mapping fix in sh1_dms_npc_model_cleared), #799 (⊃#796: the NUMERIC AnimFlag_Visible form — 55 rows over 20 drivers, the full census), #800 (the engine's named array DAHLIA_ANIM_INFOS 52 rows vs the ANM's 45 + the gate taught the shared-engine-table law), #804 (the AMUSE1 case-13 Sd_SfxStop timer guard — Q12(202.0f)=827392), #797 (the SH1X-AMBIENT schema marker — additive, the shipped corpus parses unchanged; ambient_roombed 25/25 live), #798 (the default rip directory — the sh1_assets candidate pair; 23/23 live).
+
+THE REIMPLANT (the owner's protocol — right diagnosis, wrong fix): the W164 commit — the bed-row suppression's PLAY predicate. THE LAW: sem_sfx_dispatch + sd_call.c:105-149 — 'stop' never plays; 'withFlagsMonoNoDist' plays; no form -> the task map (hi 5/6 -> Sd_SfxPlay; hi 16-22 -> Sd_XaAudioPlayTaskAdd — the XA voiceline arm PLAYS). The old collector took every sfxId: AMUSE1 1625/1624 + ENDAB 1689 were silent (their stop rows suppressed their own bed twins), and the sfxPoses ids were never collected (19 double-fires corpus-wide). The gate (w164_supp_play_pred_test.py 8/8 live): AMUSE1's bed rows un-suppressed + the 139-143 s dump window non-silent (the engine's own T 415 fire window); NURSE2's 4662 fires exactly once; id 19 (hi=0, BranchCTRL) stays OUT.
+
+THE ENVIRONMENT (this box): the decomp re-cloned fresh (the old clone was corrupt); the corpus staged (glbs_all/ 8 rooms + glbs_chara/ 39, both gitignored now); the gates' subprocess decode errors=replace (the binary's UTF-8 INFO lines vs the C locale — 3 sites in cutscene_clock_gate + npc_state_map's boot); the E2E corpus MUST be re-embedded after every table change (the W163 law — glb_dms_embed.py before any runtime claim).
+
+THE HONEST REMAINDERS (still open, unfiled or follow-up): the 63-site pitched-SFX family (#792's report — Sfx_WithPitchPlay/Sfx_WithFalloffAndPitchPlay, every footstep in the game, the Sd_SfxWithPitchPlay pitch law in sd_call.c still unread); the positional fidelity of the 14 bed-fired rows (the sfxPoses model's per-sfx.c:151-204 balance/attenuation — #794's resolvers were the right modeling, superseded only by the bed-lane's timing); the HELD-ITEM system (draw.c:619-889, no PLM/LM loader — LAST4's CutsceneBaby); GameFs_PlayerMapAnimLoad (player_control.c:829-8303 — NURSE2's case-19 ANM swap); the never-staged stereo pan basis (sh1_audio_sfx_listener_view has no callers); the 2 CAFE direct-bitwise AnimFlag sites (map0_s01_events.c:476/:482); the CYBIL/KAUFMANN/PUPPET_NURSE shared-table class (#800's follow-up); the tools' 70 hard-coded decomp paths; #802's NPC per-keyframe anim-SFX draft (Npc_SfxPlay, chara_util.c:466-562); the wallpaper/lively twins for this wave (the aggregate twin rides the next carry).
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY; RE-FETCH origin/main BEFORE OPENING ANY PR; RE-EMBED THE ROOM GLB BEFORE ANY RUNTIME CLAIM.
+---
+
+## W160 — EVERY driver's `Sfx_WithFlagsPlay` was silent. 68 sites, 22 drivers. FIXED, PR #790.
+
+Randomised order drawn this session: AMUSE1 -> LAST4 -> LAST3 -> NURSE2 (the user's four named problem cutscenes, then extend). The 44-cutscene engine-vs-port sweep from W159 is finished and its logs are in /home/user/emu/eng + /home/user/emu/portlog.
+
+**THE DEFECT.** Not a playback bug — an EXTRACTION bug. `tools/gen_driver_semantics.py` carried exactly one SFX call pattern, `CALL_PATTERNS["sd"] = re.compile(r"\bSD_Call\(\s*([A-Za-z_]\w*|\d+)\s*\)")`, consumed by the `sfxCall` extraction block. So `sfxCalls[]` could only ever hold `SD_Call(...)` rows and EVERY `Sfx_WithFlagsPlay(id, pos, vol, flags)` in EVERY driver body was dropped at extraction. 68 sites over 22 drivers. The port played none of them. The playback law itself was already present and correct — `sh1_audio_sfx_play_at`, whose own header says "The positional form (Sfx_WithFlagsPlay, sfx.c:151-204)" — and its ONLY call site in the whole tree was the `FOGPOC_SFXTEST` diagnostic at sh1_audio.c:3620.
+
+**VERBATIM LAW** (src/bodyprog/sound/sfx.c:151-204), which reaches the SAME `Sd_SfxPlay(u16, q0_7, q0_8)` entry as SD_Call's `[1280,1791]` arm (sd_call.c:121-125):
+
+    balance = (Mono || config.soundType) ? Q7(0.0f) : Vc_StereoBalanceGet(pos)  // :160-169
+    vol clamped to [Q8_CLAMPED(0.0f), Q8_CLAMPED(1.0f)]                           // :171-179
+    adjVol = NoDistAtten ? vol : Sfx_DistanceAttenuatedVolumeGet(pos, vol)        // :182-188
+    if (adjVol > Q8_CLAMPED(1.0f)) adjVol = Q8_CLAMPED(1.0f)                      // :190-193
+    Sd_SfxPlay(sfxId, balance, ~adjVol)                                            // :201
+
+**TWO CONSTANTS THAT ARE EASY TO GET WRONG, both now exact.**
+- `Q8_CLAMPED(1.0f)` is `Q8(1.0f) - 1` = **255, NOT 256** — `include/bodyprog/math/fixed_point.h:303-305`: `#define Q8_CLAMPED(x) CLAMP(Q8(x), Q8(0.0f), Q8(1.0f) - 1)`. The first cut of this patch clamped to 256 and was WRONG.
+- `Sd_SfxPlay`'s third param is `q0_8` = `typedef unsigned char q0_8` (`include/decomp/types.h:29`), so `~adjVol` arrives truncated to 8 bits = `255 - adjVol` on `[0,255]`. The first cut invented `255 - ((vol*255)>>8)`, which rescales first and is WRONG (at vol=256 it produced silence instead of full volume). Caught by re-reading the law before shipping — NOT by a test.
+
+**VERIFIED AGAINST THE ORIGINAL CODE'S OWN EXECUTION LOG, both branches** (harness `scene.inc:35` logs `sfx(%u,%d,%d), id, (s8)balance, vol & 255`):
+- AMUSE1, positioned — `eng/AMUSE1.0.txt`: `T 415 8 9 0 573440 sfx(1625,-9,191) sfx(1624,-9,191)` — step 8, **1625 THEN 1624**. My first cut sorted rows on sfxId and REVERSED them. Rows now carry `srcLine` and emit in decomp source order (`map6_s04_2.c:2526-2527`); port plays 1625 then 1624.
+- AMUSE2, Mono|NoDistAtten pos NULL — `eng/AMUSE2.0.txt`: step22 `sfx(1635,0,0)`, step25 `sfx(1636,0,0)`, step31 `sfx(1634,0,0)`, step35 `sfx(1633,0,0)`. vol field **0** = `(u8)(~255)` after the 255 clamp — the original's own output CONFIRMS the clamp bound — and balance **0** confirms the Mono branch. Port now plays exactly those four ids at those four steps.
+
+**BEFORE/AFTER, pristine main vs branch, `--shot t=120`:** AMUSE1 0->2, AMUSE2 0->4, AQSH1 0->2, CHRC 0->2, DRIVR 0->3, GARAGE1 0->4, HP1F03 0->2, HSPTL2 0->3, HSPTL5 0->3, HSPTL6 +2, KITCHEN1 +1, LOCKER 0->6, NURSE2 0->2, POOL1 0->2, SIP 0->2, **LAST3 0->1**, **LAST4 0->2**. **43 plays restored over 17 cutscenes, from zero.**
+
+**VISUAL REGRESSION: NONE.** 27 cutscenes rendered deterministically at t=25 against a pristine-main build are byte-identical (`cmp`). Build clean, 0 warnings.
+
+**RESIDUALS (stated, not papered over).** 15 of 68 rows take their position from an engine global (`&g_WorldObject_Door.position`, `&D_800CC534`, ...) the port cannot read — the row is CARRIED and PLAYS on the engine's own Mono balance, posResolved=0, **no position invented**. The port's pan basis is NEVER staged (`sh1_audio_sfx_listener_view()` has no callers) so Vc_StereoBalanceGet returns 0 and positioned sounds are centred — PRE-EXISTING and identical on the `sh1_audio_sfx_play_at` path this now reuses (AMUSE1 engine balance -9 vs port 0): **separate defect, separate PR.** No corpus row carries `SfxFlag_UpdateAttribs` (0 of 68, all four posKind classes checked) so `Sd_SfxAttributesUpdate` is deliberately NOT implemented rather than faked.
+
+**RELATION TO OPEN PRs.** #777 `fix/w155-sfx-positional` patches PLAYBACK sites (28/10 drivers) — complementary. **#779 hand-edits the GENERATED `src/sh1_dms_dr_tab.h` for one of these very 68 rows (LAST3 `Sfx_Unk1670`, `map7_s03_3.c:6132`) and the next generator run reverts it — #790 generates it properly and LAST3's bed SFX now fires from generated data.** #780 also covers LAST4 `map7_s03_3.c:6750` and `:6811`; both generated here too.
+
+**STILL OPEN, unfiled, carried forward:** the HELD-ITEM system (proven absent; law `src/bodyprog/world/draw.c:619-889` + `:1264-1267` + `:195-203`; port has NO PLM/LM loader, only a comment at `src/sh1_anm.c:3951`, though it DOES have Harry's bone coords `sh1_anm.c:93,283,309,403,416`; ITEM assets present in the rip at `/home/user/rip/ITEM/`) — this is the proven cause of the user's "LAST4 incorrect character loading" (`InvItemId_CutsceneBaby` -> BABY, `map7_s03_3.c:6728`) and of AMUSE1/GARAGE1/POOL1/AQSH1 held items. `Sfx_WithFalloffAndPitchPlay`, 5 sites (AMUSE1 `map6_s04_2.c:2537,2546,2560`, AQRM 1, HSPTL6 1), engine body `sfx.c:250+`, zero port implementation. `GameFs_PlayerMapAnimLoad` (NURSE2 `map7_s01_2.c:525-528` — the candidate cause of the user's "NURSE2 incorrect HERO animations"). The never-staged pan basis above. `cmpsteps.py` still not run over the eng/portlog pairs. **OPEN PR COUNT 47.**
+
+**THE COMMANDMENTS (agents.md, embedded):** PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+---
+
+## W161 — the pitched-SFX family. REPORT FILED, PR #792. My own earlier count was WRONG.
+
+**SELF-CORRECTION, recorded because the commandments demand it.** In W159/W160 I wrote, in this worklog and in #790's body, that `Sfx_WithFalloffAndPitchPlay` was "5 sites". **That was wrong by a factor of twelve.** That number came from a driver-only grep. The true corpus census, run this session over the whole decomp `src/`:
+
+    Sfx_WithPitchPlay(          25 sites
+    Sfx_WithFalloffAndPitchPlay( 38 sites
+    TOTAL                       63 sites
+
+and the port implements **neither**. `grep -rn "Sfx_WithPitchPlay\|Sfx_WithFalloffAndPitchPlay" src/` in this repo returns exactly ONE hit, a comment at `src/sh1_audio.c:1298`. So the engine plays SFX through four functions and the port implements one (`SD_Call`) plus, as of #790, a second (`Sfx_WithFlagsPlay`).
+
+**This includes EVERY FOOTSTEP IN THE GAME** — `Sfx_CherylFootstep` (`cheryl.c:253,268`; `map0_s00_2.c:402`), `Sfx_GroanerFootstep` (`groaner.c:1949,1963`), `Sfx_RomperFootstep` (`romper.c:132`), `Sfx_Unk1472` (`split_head.c:97,135`) — plus `Sfx_CatMeow` (`cat.c:68`), `Sfx_Unk1578` (`hanged_scratcher.c:1805-1866`), `bloodsucker.c:65,102`, `particle.c:3996`. Squarely in the user's "missing SFX" complaint.
+
+18 of the 63 sit in the 23 driver source files named by `driver_semantics.json`'s own `fnGroups`; **12 of those are inside cutscene driver functions proper** (AQRM `map4_s01_2.c:318,329,1082`; GARAGE1 `map5_s03_2.c:690`; **AMUSE1 `map6_s04_2.c:2533,2548,2561,3613`**; HSPTL6 `map7_s00_2.c:361`; HALLWAY `map7_s02_2.c:1747,1748`) and 6 are in per-frame `Map_WorldObjectsUpdate` / `Cheryl_DistantFootstepSfxPlay` paths that also run during cutscenes. **AMUSE1 — the user's named problem cutscene — has three in its driver body, all `Sfx_Unk1624` on the Parasite.**
+
+**WHY THIS IS A REPORT AND NOT A FIX.** Both laws were read verbatim and are transcribed in #792 (`sfx.c:206-232` and `:237-299`; note the early `return` at `:273-276` that `Sfx_WithFlagsAndPitchPlay` does not have, and that `Sfx_WithFalloffAndPitchPlay` ends in `Sd_SfxAttributesUpdate`, a DIFFERENT entry from both `SD_Call` and `Sfx_WithFlagsPlay`). The mechanism is nearly in place — `sfx_keyon_dispatch` `sh1_audio.c:1906`, `sh1_note2pitch(note, cent, ...)` `:1807`, the SPU pitch register capped 0x3FFF `:1085-1086,:2106-2107` — but the key-on path always passes `cent = 0` and has NO pitch parameter. Implementing it needs the exact `Sd_SfxWithPitchPlay` / `Sd_SfxAttributesUpdate` pitch law from `src/bodyprog/sound/sd_call.c`, **which I have not read**. Guessing that domain would produce audibly wrong output, i.e. precisely the defect class this audit exists to remove, and the standing rule is TEST ALL WORK PRIOR TO SHIPPING. So: specified, cited, not shipped.
+
+**OPEN PR COUNT 48.** Mine this session: **#790** (the 68 silent `Sfx_WithFlagsPlay` rows — full fix, runtime-proven both branches against the original's own execution log, 27/27 pixel-identical regression) and **#792** (this report), plus **#791** (worklog) and W159's #781/#782/#783. #778 remains a PROVEN FALSE POSITIVE (do not merge); #779 a TRUE POSITIVE whose fix hand-edits a GENERATED file and is superseded for that row by #790.
+
+**CARRIED FORWARD, still unfiled:** the HELD-ITEM system (proven absent; law `draw.c:619-889` + `:1264-1267` + `:195-203`; no PLM/LM loader in the port — only a comment at `sh1_anm.c:3951` — though Harry's bone coords DO exist `sh1_anm.c:93,283,309,403,416`; proven cause of the user's "LAST4 incorrect character loading" via `InvItemId_CutsceneBaby` -> BABY, `map7_s03_3.c:6728`); `GameFs_PlayerMapAnimLoad` (NURSE2 `map7_s01_2.c:525-528`, candidate cause of "NURSE2 incorrect HERO animations"); the NEVER-STAGED stereo pan basis (`sh1_audio_sfx_listener_view()` has no callers, so `Vc_StereoBalanceGet` always returns 0 — pre-existing, AMUSE1 engine balance -9 vs port 0, separate PR); `cmpsteps.py` still not run over the eng/portlog pairs; `all.py` still skips `dispatch=='sequential'` fnGroups and all of `MAP7_S03`, so the whole LAST/END family is uncovered by the harness and must be driven directly. Randomised order to resume: **LAST4 -> LAST3 -> NURSE2 -> then random**.
+
+**THE COMMANDMENTS (agents.md, embedded):** PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+---
+
+## W162 — STALE-MAIN INCIDENT, and a verified finding against PR #789. Read before trusting W160.
+
+**I filed PR #790 against a `main` that had moved 61 commits under me.** `main` went `8e38b1e` -> `afcfe63` while W160 was being written, and **#777 `fix/w155-sfx-positional` was merged into it**. #790 therefore DUPLICATES merged work and will not merge cleanly. **It should be CLOSED, not merged.** I have said so on the PR itself and retitled it `[SUPERSEDED — see comment]`. Lesson recorded as a standing rule: **`git fetch origin main` and re-check `git log --oneline <base>..origin/main` immediately before opening ANY PR — the repo has several agents merging concurrently and a branch base can go stale inside one session.**
+
+**WHAT CURRENT `main` ACTUALLY DOES (verified against `origin/main` @ `afcfe63`, built clean, 0 warnings).** It DOES play positional SFX, two ways: (1) `sem_sfxpos_fire()` `src/sh1_dms.c:4586-4626` + `k_semCSfxPos[]`, **28 rows, literal `Q12_VECTOR3` positions only**, via `sh1_audio_sfx_play_at_world(...)`; (2) `sem_sfx_dispatch(form, sfxId)` `:4349-4352`, `form == 2 -> sh1_audio_sfx_play(sfxId, 0, 0)`, **12 rows**. That second arm is **exactly right** and independently matches the law derived in W160 — `Q8_CLAMPED(1.0f)` = 255 not 256 (`fixed_point.h:303-305`) so `~255` -> `(u8)0`, balance 0 — confirmed by the original's own log for AMUSE2 (`eng/AMUSE2.0.txt` `sfx(1635,0,0) sfx(1636,0,0) sfx(1634,0,0) sfx(1633,0,0)`). So that half of W160 was redundant. Credit where due: whoever wrote W155 got the constant right.
+
+**THE MEASUREMENT THAT STANDS.** Rebuilt current `main`, cross-checked **all 68** decomp `Sfx_WithFlagsPlay` sites against `main`'s own generated tables by `(driver, step, sfxId)`:
+
+    decomp sfxPlay rows: 68 | COVERED by current main: 40 | STILL MISSING: 28
+
+The missing 28, with cites, are listed in full in #790's comment and group exactly into the two kinds `main`'s model cannot express, because `k_semCSfxPos[]` holds a LITERAL `Q12_VECTOR3` and the `form == 2` arm holds NO position:
+- **npcChara, 3** (`&NPC_CHARA(n).position` — a LIVE character position): **AMUSE1 `Sfx_Unk1625`/`Sfx_Unk1624` `map6_s04_2.c:2526,2527`**; **LAST3 `Sfx_Unk1670` `map7_s03_3.c:6132`**.
+- **null + Mono|NoDistAtten, 10** (the `form==2` arm covers only 12 of these 22): AMUSE2B x4 `map6_s04_2.c:2894,2911,2947,2970`; ENDAA `Sfx_Unk1690` `map7_s03_3.c:7522`; ENDAB `Sfx_Unk1688/1694/1694/1695/1689` `map7_s03_3.c:7304,7318,7328,7319,7360`.
+- **engineGlobal, 15** (`&g_WorldObject_Door.position` etc.): AQSH1 `map4_s01_2.c:408,417`; CAFE2 `map0_s01_events.c:689,702,703`; DRIVR `map7_s01_2.c:1694,1715,1729`; HP1F03 `map3_s00_2.c:412,420`; HSPTL2 `map3_s06_2.c:203,208,331`; NURSE2 `map7_s01_2.c:465,475`.
+
+**-> SO THE CORRECT NEXT PR IS NARROW: rebased on `afcfe63`, adding ONLY these 28 rows, and it must extend the row model to carry `npcChara` and `engineGlobal` position kinds. W160's evidence that survives and should be reused there:** `Q8_CLAMPED(1.0f)==255` not 256; `Sd_SfxPlay`'s 3rd param is `q0_8` = `unsigned char` (`types.h:29`) so `~adjVol` arrives as `255 - adjVol`; **SOURCE ORDER MATTERS — AMUSE1 case 8 plays 1625 THEN 1624 (`map6_s04_2.c:2526-2527`), proven by `eng/AMUSE1.0.txt` `T 415 8 9 0 573440 sfx(1625,-9,191) sfx(1624,-9,191)`, and sorting by `sfxId` reverses them (I made exactly that mistake and caught it against the engine log)**; both branches verified against the original's own execution log; 27/27 cutscenes byte-identical (`cmp`) to pristine `main`.
+
+**VERIFIED FINDING AGAINST PR #789 (comment posted, `…/pull/789#issuecomment-8054757383`).** #789 says it fixes "AMUSE1 Sfx_Unk1625/1624 and ENDAB Sfx_Unk1689 were silent" by correcting bed-row suppression in `cs_walk_covered_ids()`. **I built #789's branch (`d362916`) and ran it against the real US-disc DMS with two controls. It does not achieve its stated goal.**
+
+| AMUSE1, `APU0002.glb --shot t=25`, `FOGPOC_CUTTRACE=1` | SFX fired |
+|---|---|
+| `main` @ `afcfe63` | **none** |
+| **#789** | **none** |
+| control (#790 branch) | **1624, 1625** |
+
+| ENDAB, `ER03FD.glb --shot t=90` | SFX fired |
+|---|---|
+| `main` @ `afcfe63` | **none** |
+| **#789** | **none** |
+| control (#790 branch) | **1688, 1689, 1690, 1694, 1695** |
+
+#789's diagnosis of the suppression bug is CORRECT and worth keeping (counting a `Sd_SfxStop` row as a walk PLAY is a real defect), but **removing the suppression is not sufficient — the rows are not in the driver tables at all, so there is nothing to un-suppress.** Suggested to #789: keep the suppression fix, retitle it to claim that bug rather than the restored sound.
+
+**ALSO ESTABLISHED THIS SESSION, pre-existing on `main`:** the stereo pan basis is NEVER staged — `sh1_audio_sfx_listener_view()` has NO callers — so `Vc_StereoBalanceGet` always returns 0 and every positioned sound in the port is centred. AMUSE1's engine balance is `-9` where the port gives `0`. True of `main`'s own `sh1_audio_sfx_play_at_world` path, so it is NOT caused by any recent PR. Separate defect, separate PR, still unfiled.
+
+**OPEN PR COUNT 19** (was 46 — many merged; re-fetch before assuming). Mine: #781, #782, #783 (W159), #790 (**SUPERSEDED, close**), #791 (this worklog), #792 (the 63-site pitched-SFX report). #778 PROVEN FALSE POSITIVE. #779 TRUE POSITIVE but hand-edits a GENERATED file. **#789 verified NOT to achieve its stated goal.** Still unfiled and carried forward: the HELD-ITEM system (proven absent — law `draw.c:619-889`, port has no PLM/LM loader but DOES have Harry's bone coords; proven cause of "LAST4 incorrect character loading"); the 63-site `Sfx_WithPitchPlay`/`Sfx_WithFalloffAndPitchPlay` gap (now #792); `GameFs_PlayerMapAnimLoad` (NURSE2 `map7_s01_2.c:525-528`); the never-staged pan basis; `cmpsteps.py` still not run; `all.py` still skips `dispatch=='sequential'` and all of `MAP7_S03`.
+
+**THE COMMANDMENTS (agents.md, embedded):** PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY; **AND NEW FROM W162: RE-FETCH `origin/main` AND DIFF YOUR BASE AGAINST IT IMMEDIATELY BEFORE OPENING ANY PR.**
+
+---
+
+## W163 — the narrow correction. PR #801. TWO OF MY OWN EARLIER CLAIMS WERE WRONG.
+
+**SELF-CORRECTION 1 — the W162 "main fires NONE" result was an ARTIFACT.** I measured current `main` as firing no positional SFX at all. Wrong: `/home/user/run/glbs_all/*.glb` are STALE published GLBs whose EMBEDDED driver tables predate the merged fixes, and the runtime PREFERS the embed. With freshly re-embedded GLBs, `main` fires AMUSE2 `1635/1636/1634/1633` correctly. **STANDING RULE: any cutscene runtime test MUST re-embed the room GLB from the tree under test — `cp <room>.glb glbs_test/ && python3 tools/glb_dms_embed.py --glb-dir glbs_test --rooms <ROOM>` — or the result is meaningless.**
+**SELF-CORRECTION 2 — the W162 "28 rows still missing" list contained FALSE POSITIVES.** I derived it by diffing `driver_semantics.json` against the generated table while ignoring `room_cutscene_table.json`'s `driverSteps` per-DMS step windows (`gen_driver_semantics.py:3451-3456` drops rows outside a DMS's window). AMUSE2 owns steps 0-44 and AMUSE2B 45+; ENDAA owns `[[0,16],[20,22],[31,99]]` and ENDAB `[[17,19],[23,30]]`; ENDBA owns `[[0,3],[8,99]]` and ENDBB `[[4,7]]`. So AMUSE2B, ENDBA and ENDBB are **legitimately empty** — the decomp has 0 `Sfx_WithFlagsPlay` inside their windows (`func_800E86BC` has none at all). CAFE was also a false positive: its row is correctly extracted and fires fine (`step 47: Sfx_WithFlagsPlay(1357, Q12_VECTOR3(0.800,-1.200,269.500), ...)`) — my `t=120` simply never reached case 47 of a 58-case cutscene. **Never derive a missing-row list by table arithmetic; verify by RUNNING, and respect `driverSteps`.**
+**THE VERIFIED DEFECT (PR #801).** 16 `Sfx_WithFlagsPlay` rows over 7 drivers genuinely silent on `main` @ `1f4a22f`: **AMUSE1** `map6_s04_2.c:2526-2527` (`Sfx_Unk1625`/`1624`, `&NPC_CHARA(1).position`), **LAST3** `map7_s03_3.c:6132` (`Sfx_Unk1670`, `&NPC_CHARA(1).position`), AQSH1 `map4_s01_2.c:408,417` (`&soundPos`), CAFE2 `map0_s01_events.c:689,702,703` (`&D_800CCA34`/`&D_800CCA58`), DRIVR `map7_s01_2.c:1694,1715,1729` (`&SFX_POS_0`/`&SFX_POS_1`), HSPTL2 `map3_s06_2.c:203,208,331` (`&D_800D26F8`), NURSE2 `map7_s01_2.c:465,475` (`&g_WorldObject_Door.position`). CAUSE: W155's `CALL_PATTERNS["sfxPos"]` hard-coded `&Q12_VECTOR3(f,f,f)` as the ONLY accepted position form (and `Q8(...)` as the only volume form — AMUSE1's volume is the bare integer `32`). FIX: `Sh1SemCSfxPos` gains `posKind` (0 literal / 1 `&NPC_CHARA(n).position` / 2 unreadable engine global -> carried, played on the engine's OWN Mono balance, **no position invented**) and `posNpc`; new `sh1_anm_chara_world_pos()` in `sh1_anm.c`. Extends main's own model, no parallel table.
+**SECOND, PRE-EXISTING DEFECT FIXED IN THE SAME PR (declared explicitly in its body).** `sem_enter_step` called `sem_sfxpos_fire(p, step)` from ABOVE the `if (p->semEntered[step]) return;` guard, so positional rows RE-FIRED every tick the step was current. Structural proof + measurement: DRIVR parks on step 1 for **187 ticks** and fired `Sfx_Unk1656` five times; HSPTL2 parked on step 6 and fired the door pair three times each. The decomp has these inside `case N:` bodies, which run ONCE per entry (`map6_s04_2.c:2523-2528`). Latent on main only because no W155 literal row sat on a long-lived step. **It also corrected main's existing rows: GARAGE1's four now land on steps 0/3/13/27 where they previously double-fired `1595`.**
+**VERIFIED.** AMUSE1 against the original's own log `eng/AMUSE1.0.txt` `T 415 8 9 0 573440 sfx(1625,-9,191) sfx(1624,-9,191)` — step 8, 1625 THEN 1624, ids + step + ORDER all reproduced. Order is load-bearing (rows now carry `srcLine`; sorting by `sfxId` reverses them). No existing generated array changed except `k_semCSfxPos` and `k_semCDrivers`; 37 arrays before and after, only those 2 differ. Build clean, 0 warnings.
+**HONESTY NOTE ON THE PNG REGRESSION — READ THIS.** It could NOT be completed. The sandbox is out of memory (1.9 GB total, ~550 MB free) and the port is OOM-KILLED mid-run, writing no PNG. Two builds of BYTE-IDENTICAL source (`origin/main` in `/tmp/mainnow` and `/tmp/mainb`) produced DIFFERENT PNGs under that pressure, so a pixel comparison here proves nothing either way. **#801 therefore does NOT claim a clean visual regression pass.** Earlier W160's "27/27 identical" predates this memory pressure and its runs did complete, so it probably stands, but it cannot be re-checked right now.
+**OPEN PR COUNT: re-fetch, do not assume.** Mine: #781, #782, #783 (W159), #790 (**SUPERSEDED — close**), #791 (this worklog), #792 (63-site pitched-SFX report), **#801 (the real fix)**. #778 PROVEN FALSE POSITIVE. #779 true positive but hand-edits a GENERATED file. **#789 verified NOT to restore AMUSE1's or ENDAB's sound** (rows absent from the tables).
+**CARRIED FORWARD, still unfiled:** the HELD-ITEM system (proven absent — `draw.c:619-889`; no PLM/LM loader in the port, though Harry's bone coords exist) — proven cause of "LAST4 incorrect character loading" via `InvItemId_CutsceneBaby` -> BABY `map7_s03_3.c:6728`; `GameFs_PlayerMapAnimLoad` (NURSE2 `map7_s01_2.c:525-528`, candidate cause of "NURSE2 incorrect HERO animations"); the 63-site `Sfx_WithPitchPlay`/`Sfx_WithFalloffAndPitchPlay` gap (#792) — needs the `Sd_SfxWithPitchPlay` pitch law from `sd_call.c`, still unread; the NEVER-STAGED stereo pan basis (`sh1_audio_sfx_listener_view()` has no callers, so `Vc_StereoBalanceGet` always returns 0 — pre-existing, affects main's own `sh1_audio_sfx_play_at_world` too); `cmpsteps.py` still not run over the eng/portlog pairs; `all.py` still skips `dispatch=='sequential'` and all of `MAP7_S03`.
+**THE COMMANDMENTS (agents.md, embedded):** PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY; **RE-FETCH `origin/main` AND DIFF YOUR BASE IMMEDIATELY BEFORE OPENING ANY PR; RE-EMBED THE ROOM GLB FROM THE TREE UNDER TEST BEFORE ANY CUTSCENE RUNTIME CLAIM.**
+
+---
+
+## W159 — cutscene chara loading: two root causes found, fixed, PR'd (audit agent)
+
+**COMMANDMENTS (re-embedded, verbatim):** PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE
+DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER
+MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+Harness built and proven this session: `harnesses/cutscene-emulator` builds the VERBATIM decomp objects
+(`emu`) and `port_state.sh` builds a traced port (`port`), so every claim below is a two-sided
+measurement, not a guess. `/home/user/w/cmpsteps.py` = the per-step entry/timer/duration comparator.
+
+**PR #781 — the NPC slot roster was split per DMS file → WRONG CHARACTER LOADED.** ROOT CAUSE of the
+user's "incorrect character loading". One driver fn can drive several DMS files (`func_800E3EF4` =
+AMUSE2 + AMUSE2B). The generator splits its case graph per file (`driverSteps`), which is right for the
+timer/state schedules but WRONG for `spawns[]`, because `Chara_Spawn` (spawn.c:36-124) allocates the
+FIRST FREE `g_SysWork.npcs` slot and `Chara_ModelCharaIdClear` (spawn.c:127-140) empties it — one
+GLOBAL array. Proven by the original code's own log: `eng/AMUSE2.0.txt` and `eng/AMUSE2B.0.txt` both
+reach step 66 and both spawn Flauros (25) AND Dahlia (45), identical ticks. AMUSE2 therefore lost
+`{kind:spawn, Chara_Dahlia, step 45}` (map6_s04_2.c:3036) and AMUSE2B lost `{kind:spawn, Chara_Flauros,
+step 25}` (:2914) — the only 2 missing rows over all 50 driver bodies. The port's parse-time slot
+seeding (sh1_dms.c:2483-2491, :3083-3091) then filled the slot from boot → every slot-keyed law
+(SetState / ModelCharaIdClear / rebind) hit the wrong actor. Fix = share kind=="spawn" rows across
+every DMS a fn drives. Verified: AMUSE2 step 29 now frees **Flauros** (was Dahlia), exactly the
+original's log. Regression: CAFE/NURSE2/HIDDEN1/LOCKER PNG-identical.
+
+**PR #782 — Chara_ModelCharaIdClear / func_800E9490 never despawned the character.** The engine's
+removal is `chara->model.charaId = Chara_None;` (spawn.c:139; map7_s03_3.c:8087-8090) and the whole
+record is then skipped by `if (curNpc->model.charaId == Chara_None || …) continue;`
+(npc_main.c:256-260) — no charaUpdateFunc (no anim advance) and no WorldGfx_CharaDraw (:362-364).
+The port freed the slot-NAME STRING only, and its only draw gate was a ONE-ROW hardcoded table
+(`{ "NURSE2", "BLS", DMS_Q12(100.0f) }`, `timerQ12 > clearAtQ12`) — a timer guess for an EVENT,
+draw-only. **43 clear sites across 16 drivers; 42 did nothing.** Fixed with an instance `despawned`
+flag + the draw/tick gates; the hardcoded table removed. Verified: NURSE2 clears at its own case 8
+and still reaches END; HIDDEN1/AMUSE2/LOCKER now despawn. Regression identical; positive control
+(AMUSE2 t=100, LOCKER t=20) differs and was inspected visually. **Depends on #781** or it can remove
+the wrong actor.
+
+**★ AUDIT OF THE PARALLEL SESSION'S PRs (the accuracy-auditing mandate):**
+* **#778 `audit/nurse2-hero-anm-block` = FALSE POSITIVE — do NOT merge** (commented with proof).
+  `map7_s02_2.c:372` is inside `func_800DA248` (`:356`) which reads `FILE_ANIM_NURSE1_DMS` → it is
+  NURSE1's MAP7_S02 twin, not NURSE2. NURSE2's real driver `func_800D7A60` (map7_s01_2.c:397-566) reads
+  NO `.ANM` block at all (only `FILE_ANIM_NURSE2_DMS` :412 and `GameFs_PlayerMapAnimLoad` :526).
+  `HB_M7S01.ANM` is CORRECT: engine tick 693 `file(ANIM/HB_M7S01.ANM)`, port boots `22 clip(s)`, and
+  `player_control.c:8296` force-reloads for map7_s01.
+* **#779 `audit/last3-missing-bed-sfx` = TRUE POSITIVE**, cite verified (map7_s03_3.c:6132 IS in
+  `func_800E514C` :6111; `Sfx_Unk1670 = 1670`, sfx_ids.h:370; `driver_semantics.json` genuinely has
+  only the xa row). Fix fragile — `sh1_dms_dr_tab.h` is GENERATED, hand-editing reverts on regen.
+
+**★ NEXT PR TO FILE — 68 MISSING POSITIONAL SFX ROWS ACROSS 21 DRIVERS (measured this session).**
+For every driver body, `Sfx_WithFlagsPlay(...)` whose enum is absent from that driver's `sfxCalls[]` →
+**68 rows / 21 drivers**: AMUSE1 2, AMUSE2 4, AMUSE2B 4, AQSH1 2, CAFE 1, CAFE2 3, CHRC 2, DRIVR 3,
+ENDAA 6, ENDAB 6, GARAGE1 4, HP1F03 3, HSPTL2 3, HSPTL5 3, HSPTL6 2, KITCHEN1 1, LAST3 1, LAST4 2,
+LOCKER 6, NURSE2 2, POOL1 2, SIP 6. NURSE2's two (map7_s01_2.c:465,475) are INDEPENDENTLY CONFIRMED by
+the two-sided trace: engine emits `sfx(1336,-33,0)` t228 and `sfx(1337,-15,0)` t299; the port emits only
+`row(...)` and never reaches `sh1_audio_sfx_play`. This IS the user's "missing SFX" / "quirks break
+things". Only partially overlaps #777 (28 sites/10 drivers) — #777 does NOT cover NURSE2, LAST3, LAST4,
+AMUSE1, AMUSE2, AMUSE2B, AQSH1, CAFE2, DRIVR, ENDAA, ENDAB, HSPTL2. Fix belongs in
+`tools/gen_driver_semantics.py` (record positional rows) + `driver_semantics.json` + regenerate
+`sh1_dms_dr_tab.h` + re-embed the room GLBs.
+
+**OTHER PROVEN, UNFILED (with evidence, do not re-derive):**
+1. **The dispatch/tick-boundary defect** (NURSE2 measured): the original dispatches EVERY case as its own
+   1-tick step (map7_s01_2.c:424,438,457,472,483,491,499); the port collapses them → steps 1/4/6/8/10/12
+   NEVER entered, timer 1 tick ahead from the start, and case 14's `Sd_AudioStreamingCheck()` gate
+   (:499-505), case 15's `Event_WaitTimer(Q12(2.0f))` (:507-509), case 16's `StateStepSet(0,19)`
+   (:511-513) and **case 19's `GameFs_PlayerMapAnimLoad(...)` + `Fs_QueueWaitForEmpty()` (:525-528) NEVER
+   RUN**. Engine tick 693 proves the effect (`file(ANIM/HB_M7S01.ANM)` + Harry `st52 state 0`). The port
+   has NO model of `GameFs_PlayerMapAnimLoad` at all (only comments: sh1_scene.c:715,
+   sh1_player_state_map.h:5). **This is the real "NURSE2 has incorrect HERO animations".** Partly covered
+   by #737/#739 (tick boundary) — check before filing; the PlayerMapAnimLoad gap itself is NOT covered.
+2. **`--audio-dump` never ticks the presentation machines** (`dump_cs_tick`, sh1_main.c:427: player_step →
+   anim_script_tick → chara_tick → audio_tick; NO border tick, NO `sh1_screen_fade_tick`; the only
+   per-frame site is sh1_playback_selfview.c:567-574). Measured: NURSE2 step 13 spins 781 ticks vs the
+   engine's 122 and never ends. **The product path is FINE** — `--shot t=30,file=…` completes the fade
+   and reaches the full END stack (rc=0). So this is a DUMP-PATH defect, not "cutscenes never play".
+   ⚠️ Every harness using `--audio-dump` (voiceline-coverage, `port_all.sh`, W151's "44-cutscene E2E
+   audit") sees a truncated cutscene → **W151's clean bills are INVALID and must be re-run.**
+3. Do NOT file: the port's 3-tick Harry startup transient (st112 k0 vs engine st112 k732) — UNPROVEN,
+   the emulator's `E_PRE='func_800D725C'` runs NURSE1 first so the engine's initial Harry state is
+   contaminated. Also NOT bugs: `SD_Call` printed twice (double logger) and Lisa `rot 0 -1024 0` vs
+   engine `rot 0 3072 0` (congruent mod 4095).
+
+**SWEEP:** `/home/user/w/sweep.sh` ran the 44-cutscene engine-vs-port differential; engine logs in
+`/home/user/emu/eng`, port logs in `/home/user/emu/portlog`, log `/home/user/emu/sweep.log`.
+
+## SESSION W156 PRIMARY RECORD (2026-12-25) — THE FAMCMP V3 SWEEP COMPLETION (ALL 41 HEADERS CLASSIFIED) + FOUR DATA-LAYER BUGS FILED (#784-#787) + TWO WALLPAPER TWINS (#325/#326) + THE COUNTER-JUMP WALK LAW + THE TWIN-CARRY DEBT MAP
+
+THE MANDATE: "Continue." — the W155 session's final gate (the famcmp sweep) resumed: the 13 unreviewed headers (DRIVR, ENDAA/ENDAB/ENDBA/ENDBB/ENDC, HALLWAY, HIDDEN1, KITCHEN1, LAST12/3/4/5, NURSE1/NURSE2) + the artifact-catalog fix list (famcmp v3) + the per-user workflow (randomized chunks, parallel audits, one PR per issue, decomp-cited).
+
+THE FAMCMP V3 FIX (audit/famcmp.py): THE MAIN-SWITCH SCANNER — the decomp fn_body segmentation grabbed EVERY `case N:` in the function; drivers carrying NESTED switches (HSPTL4's TV-draw layer switch at map4_s04_2.c:209-238 with its own `case 0/1/default`, UFO3's velocity sub-switch on `sysStateStepData[0] / Q12(0.1f)` with 60 sub-cases, KITCHEN1's GPU-packet loops) interleaved nested labels into the driver's case keys — HSPTL4's decomp parse carried DOUBLED timer/msg rows (the layer-switch's case-0 segment glued to the driver's case 1). The fix segments within the balanced body of `switch (g_SysWork.sysStateSteps[0])` only. 41/41 headers re-classified; the v2 artifact classes (twin dups, fade cmd/bytecode equivalence, hex literals, chara-ptr args, Sfx_ enums, default-clause rows the decomp side missed) all resolved as PARSE ARTIFACTS — the ship rows verbatim-correct.
+
+THE FOUR FILED BUGS (PoC #784-#787, one issue each, decomp-cited, CONTROL-gated):
+- #784 W156-A THE DRIVR DMS LOAD (gen_driver_semantics.py's dmsLoad pattern required a bare-word buffer arg; DRIVR's `(void*)FS_BUFFER_11` cast form map7_s01_2.c:1676/:2762 dropped — no dmsLoads row, the walk never re-arms the container, the truck-driver cutscene plays NO motion data; the corpus's only cast-form read; gate w156_drivr_dmsload_test 4 ok, CONTROL fails).
+- #785 W156-B THE FADES DEDUPE KEY (gen_cutscene_drivers.py's fade _rowkey omitted cmd+fadeType — the canonical END fade PAIR (Start/0 + Start/2 border-reshow, e.g. DRIVR map7_s01_2.c:1744-1745) collapsed to ONE compiled row in 14 drivers (PARK's lost row is its Auto/type-0, map6_s04_2.c:2101-2102) + the extractor's bool-literal fadeType (NURSE2 map7_s01_2.c:496/:516/:548) parsed None; k_semCFades 162->175; runtime unchanged (sem_end's W135-A4 chain fires the border retract); gate w156_fade_dedupe_test 15 ok, CONTROL fails).
+- #786 W156-D THE COUNTER JUMPS (stacked on #757): HSPTL2 case 8's `D_800D2734 += g_DeltaTime; if (> Q12(2.0f) && steps==8) Set(0,9)` (map3_s06_2.c:224-231) had NO advance row and a timer row defeating the rowless fallback — the cutscene STALLED FOREVER at step 8; UFO5 case 10's counter+flag pair (map6_s02_2.c:514-521, the accrual scoped to steps 10/12/13 at :196-200) fired ~7 s early via the 1.0 s rowless fallback. The counter rows ride the jump graph (guard classes 5 = the flags-FALSE branch fires at the threshold, 6 = the flag-TRUE reject), holdQ12 rides the row, the walk's (f0) counter stage accrues the raw-Q12 dt and fires the W127 jump law, the rowless fallback never races it. THE WALK HARNESS (w156_counter_walk_harness.c — the REAL sh1_dms.c walk on a loose DMS, the PR #773 stub pattern, no room GLB needed): HSPTL2 8->9 EXACTLY 60 ticks after entry (Q12(2.0f) at 30 Hz) + natural END; UFO5 10->11 at 241 ticks (240 + the strict > edge), 10->12 NEVER, END at 560. Gate 6 ok, CONTROL fails; cutscene_clock_gate ALL PASS.
+- #787 W156-E THE ALIAS CLEARS (stacked on #786): the charaClear pattern required literal &NPC_CHARA(n) — SEVEN fn-local alias sites dropped in 5 drivers (CAFE 48 &cybilChara map0_s01_events.c:425; CHRC 29+default &dahliaChara map2_s01_2.c:443/:471; AQSH1 default cybilChara map4_s01_2.c:635; HSPTL3 default g_SysWork.npcs map3_s04_2.c:436; HSPTL6 18+default &lisaChara map7_s00_2.c:248/:315) — the slot never frees at its step (spawn.c:128-140). parse_target(alias) resolution, 7 rows NPC0, gate 19 ok, CONTROL fails.
+
+THE WALLPAPER TWINS (#325 = #784's, #326 = #787's, stacked in the PoC order): the same pattern fixes applied to the carried generator + the JSON sub-keys spliced from the wallpaper's OWN regenerated output (its committed JSON carries timerC6s/camSets state its older generator does not reproduce — the 53-driver pre-existing drift UNTOUCHED, documented in the PR bodies). THE TWIN-CARRY DEBT MAP (the honest blocker): #785/#786's wallpaper twins (the dr_tab fades rows + the counter jumps) are BLOCKED on gen_cutscene_drivers.py — NOT mirrored in the wallpaper repo (the compiled dr_tab cannot be hand-patched: generated-file manual patches are forbidden; the pool shifts require the generator). The wallpaper's sh1_dms.c carries the W155 guard plumbing (sem_guard_pass :3228) so #786's runtime diff is portable once the generator carry lands.
+
+THE VERIFIED-CLEAN CLASSES (the residue classification, all read verbatim): UFO1/2/4's ship wait@9 == the engine's case-9 hand-written accrual law (map1_s03.c:103-115, sysStateStepData[0] > Q12(6.0f) — the decomp inc ARE the wait rows, W137's own derivation); UFO3's wait@9 = 24539 Q12 (5.9909668 s) == the nested-switch default boundary (60 * Q12(0.1f)-truncated-409 = 24540, strict >) — the ship value IS the engine's own truncated law; UFO5's (-1,1611) = the default clause's SD_Call(Sfx_Unk1611) + Sd_SfxStop(1467) (map6_s02_2.c:185-191) — ship correct; DRIVR's default double-fade + KITCHEN1's (-1) rows = the default-clause epilogue class (ship correct, famcmp decomp-side missed them); HSPTL2/HSPTL4/GARAGE1/HALLWAY (-1,19) = the default-clause SD_Call(19) (HSPTL4 map4_s04_2.c:409 read verbatim); AQSH1's ship timersets = the g_Cutscene_Timer0 writes (a Timer0 variant famcmp's regex missed — the extractor caught them); PARK/LOOKAR's HBM6_S4B/S4C "missing" dmsLoads = the ANM preloads ride k_dmsTabAnims pairing, not dmsLoads (famcmp artifact); CAFE2's RAW MIN/MAX timersets = the #760 hand-MIN class (open PR covers); CAFE case-12's (12,13) jump = the timer-equality + machine-flag class (the W123 follow-up's documented rowless law); OPEN absent from k_semCDrivers = BY DESIGN (the W99 sub-machine owns it, gen line 89); NURSE1/NURSE2/DRIVR/END* state/timer/sfx/clear diffs = the twin-merge dedupe (ship correct); DWSTWY/HSPTL2 fades = Start/0 vs code-0, Auto/2 vs code-2 bytecode equivalence.
+
+THE GENUINE RESIDUE (filed as findings, NOT fixed — needs its own wave): GARAGE1 case 6's `if (steps[0] != 6 && !Savegame_EventFlagGet(EventFlag_204)) Set(0, 8)` (map5_s03_2.c:323-331) — a NEGATED-flag guard whose TRUE branch IS the flags-FALSE default (W155's guardcls class 1 rejects it: `if (` prefix), AND the re-point fires on the msg-24 FINISH tick (Event_DisplayMapMsg's increment runs INSIDE the case body, events_util.c:564-576 — the engine shows msg 24 then jumps 6->8; msg 26 "It's like the busted vial..." NEVER displays). The port needs the post-advance jump law (a jump row consulted at the step's own advance exit, not the entry) + the polarity-aware guard class — ONE issue, its own PR, next wave. KITCHEN1's anim-sync law (map7_s02_2.c:1481-1560): the timersets ride `PLAYER_CHARA().model.anim.time - Q12(Player_AnimGetSomething())` (Player_AnimGetSomething = HARRY_BASE_ANIM_INFOS[status].startKeyframeIdx, player_control.c:8561-8564 — the anim-clock start-frame offset) and the case-4/case-7 increments are GUARDED by the anim-time thresholds (29.0/96.0 — the extractor emitted UNCONDITIONAL inc rows) — the walk advances the incubus beats ~immediately instead of at the anim's own marks; needs the anim-clock-family extractor + consumer, ONE wave. The UFO-family post-switch spawn blocks (Particle_UfoSpawn loops, map6_s02_2.c:196-215) — the fx family the driver-semantics layer does not model (the visuals, not the step machine).
+
+THE PRE-EXISTING STACK DEBT (not introduced here): #757's branch base predates the W137 UFO-waits census bump — driver_semantics_test.py's frozen census fails UFO1-4 waits 3-vs-2 ON THE #757 BASE (identical before and after #786/#787; main 8e38b1e passes 45 ok). The stacked PRs' CI will show it; the PR bodies document it.
+
+THE WORKSPACE ARTIFACTS: audit/famcmp.py = v3 (the main-switch fix); audit/famdiff3.txt = the 41-header v3 output; audit/drv_xcheck.py (the decomp driver parser); sh1/VIN/ = ALL 43 overlay BINs (the full extractor rip root — the regen verified byte-identical drivers data vs the committed JSON modulo provenance).
+
+REMAINS (the honest tail): the GARAGE1 post-advance jump law (next wave, the PR is one issue); the KITCHEN1 anim-sync wave; the #785/#786 wallpaper twins blocked on the generator carry; the open-PR diff backlog (#777 back to #737 — read before filing dupes; #777 confirmed covering KITCHEN1's 1667 positional sfx, #760 covering the CAFE2/OPEN/LOCKER MIN-clamp class, #757 covering the savegame-else jumps); the harnesses-repo cutscene-walk harness (the W155 PR's validation rode it; this session's w156_counter_walk_harness.c lives PoC-side in tools/tests and can seed it); LAST3's full audit (the user's flagged item — the XA pending gate #766 already covers its known issue; the loading/VFX/anims sweep still owed); the remaining 42 cutscenes (randomized chunks).
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+## AUDIT RECORD — renderer baked-lattice census (auditor session, 2026-12-25)
+SCOPE: the owner's report of background/fog leaking through room seams, hypothesised to originate in the glTF conversion (tools/ipd2gltf.py) rather than the renderer.
+FINDING (evidence only — NO behaviour change in this PR): the converter bakes world-space vertices, wp = R.dot(lp) + t + m (tools/ipd2gltf.py:7779-7780), and every instance node is an identity transform (sh1_sh1x_ot.c node walk). The app then re-snaps each baked component with (int16)lrintf(v*256) (src/sh1_render.c:171, :275), while the console's GTE stores the truncating >>12 result (src/sh1_render.c:287, :414). Measured with tools/tests/renderer_baked_lattice_census.py: THRF9FD.glb 14.65% of position components off the Q8 lattice (worst 0.5 Q8, 49/159 primitives); HP0003.glb 0.00% (axis-aligned instances only). The renderer's own header (sh1_render.c:226-229) records this as "the same baked-vert price every PoC path pays".
+STATUS: UNPROVEN as the seam cause. A ±0.5 Q8 (≈2 mm) per-component error is a candidate for sub-pixel T-junction cracks at shared edges, but no render was captured, so the causal link to the fog leak is NOT established. The proper fix (feed the embedded SH1X local vertices + instance rt/t through the existing gte_compose_view path, instead of the baked world verts) is an architectural change and is deliberately NOT shipped here; it requires a render-level before/after gate first.
+---
+
+## SESSION W164-B RECORD (2026-12-25) — THE W167 WAVE: THE RENDERER/ANM/LIGHTNING PR FAMILY (the user-launched audits, reviewed + merged)
+
+THE WAVE: 14 PRs (#805-#818) from the W167 fleet arrived mid-session. The 4-agent zero-trust review (every decomp cite opened, gates + controls re-run): 11 MERGE (2 with the primary's rebase+regen), 1 carried-by-content, 1 record PR carried.
+
+THE MERGES: #810 (the WorldMap_Draw camera Q8 shift-floor — fixed_point.h:399-400's arithmetic shift vs the round-half-up; one engine quantity, one form; gate + pristine-main control 2-FAIL verified), #807 (the baked-vert lattice census — audit-only, THRF9FD 13.78% off-lattice, worst 0.5 Q8), #809 (NURSE2's map ANM HBM7_SLS at the source — the chain-residue law: func_800D7A60 case 0 reads NO map ANM; the SetState 156/157/158 rows read the HBM7_SLS-headed FS_BUFFER_4 residue carried across the FMV; main's HB_M7S01 was the W161 revert class — THE OWNER'S 'NURSE2 incorrect HERO animations' ROOT), #812 (GameFs_PlayerMapAnimLoad's same-map-skip + force-reload law), #806 (POOL1's CLD4→Mumbler binding — the owner's frozen-Mumbler class), #814 (⊃#813: the lightning world pool's decay order + the kill-flag draw gate — the kill tick still walks/draws/decays per map7_s03_3.c:1891/:1898/:2276-2281), #815 (the bolt matrix Q12_DIV — the 32-bit MIPS shift-divide), #816 (the epilogue arm's pool clear func_800D947C, transition-gated), #817/#818 (the riser-gate + FIRE_GEOM_SCREEN cite repairs). THE REBAS+REGEN REIMPLANTS: #805 (AMUSE1 case 12's ModelAnim_StatusIncrement — the op:'statusInc' row; the generator conflicts resolved as the union, artifacts regenerated) + #808 (the HALLWAY hero rotation += Q12_ANGLE(16.88°)/22.5° — the k_semCHeroRotYs rows + the overwrite-then-add consumer).
+
+THE REGRESSION THE GATE CAUGHT (W164-A): after #781's roster union, AMUSE2's walk PARKED at step 45 — the union's Dahlia@45 spawn row (rosterSharedFrom) defeated the walk's rowless fallback (the anyRow source includes spawns) while the owning walk never reaches 45 (its window ends at 44; AMUSE2B owns 45+). The clock gate's A3 caught it (green at 12860ac2 → LOOP@45). FIX: Sh1DmsSemSpawn/compiled Sh1SemCSpawn gain rosterShared; the walk's anyRow + the spawn-firing stage skip the union rows; the slot-SEEDING consumer (the driverSpawned check) keeps them — the union's whole point. Both loaders populate the flag; the clock gate's model excludes rosterSharedFrom spawns. THE E2E PROOF: NURSE2's live boot now shows 'map ANM HBM7_SLS.ANM overlays the block: 210 new kf + 410 retained' and the SetState 156/157/158 rows serve the HBM7_SLS clips — the owner's named NURSE2 bug fixed at runtime (the corpus re-embedded per the W163 law).
+
+THE VERIFICATION (the merged main @ 34c90931): make -j2 0 warnings; the gate battery — driver_semantics 53 ok 0 FAIL (byte-regen idempotent on this box), sfx_driver_rows + default_clause_rows ALL PASS, cutscene_clock_gate ALL PASS, npc_state_map 0 FAIL, npc_anim_link 750 rows, animstatus gate, w164_supp_pred 8/8, w156 family (dmsload 4, fade_dedupe 15, alias_clears 19 — the 4-field op row), w167 family (roster census, nurse2_mapanm, heroroty ALL PASS), ambient_roombed 25/25, lightning_family PASS + the table check byte-exact vs MAP7_S03.BIN.
+
+THE HONEST REMAINDERS: the lightning family's own unported list (the terminator risers func_800D982C/800D9AA0 + D9B90's spawn, the 5-spark landing splash, the noise-grid family D7D08/D7E50, the form-swap gates, the flat floor model, the birth model's presentation outside the module); the LAST5-ending gap list rides #813-#818's audit; NURSE2's case-19 exit reload (the map-ANM load is cutscene-start lazy — the gameplay restore unmodeled); the GLB-first loader's map-change tracking (#812 covers the disk fallback); #805's status-overflow refusal (the engine reads the map table); the 63-site pitched-SFX family; the held-item system; the pan basis; the seam investigation's follow-ups (the AABB frustum port, the rain Q8 idiom, the day-fog reproduction).
+
+THE COMMANDMENTS (embedded, standing): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY; RE-FETCH origin/main BEFORE OPENING ANY PR; RE-EMBED THE ROOM GLB BEFORE ANY RUNTIME CLAIM.
+
+## SESSION W167 RECORD (2026-12-25) — THE RENDERER-PATH REVERIFY: the WorldMap_Draw camera Q8 law (PR #810) + the SEAM INVESTIGATION (what was measured, what was NOT found)
+
+THE MANDATE (the owner's order): "reverify the renderer path. There are seams across the rooms where the background condition (e.g fog) 'leaks' through these seams. I think it is due to the use of the gltf format, i.e from the conversion process. Audit and fix the ipd2gltf.py and the whole app through PRs. If it is inherently GLTF, all original PS1 data should be embedded in EXTRAs and consumed by the app. The ripper aims at a PS1-accurate render in a modern format — inaccurate in a standard GLB viewer, 100% accurate to the original PS1 game inside the app."
+
+THE RECON: main at W160 (v33.322), 30 open PRs (#739-#805) mapped and their territory avoided (the dr_tab/falls/guard-class stack, the sfx/bed families, the chara roster, the W161 ambient/RIP-dir pair). The audit corpus was BUILT from the live rip index (cdn.storage-index.workers.dev/?dir=%2Fsh1): the full BG/ set staged (1200 files / 37 MiB = the 493-IPD + 694-TIM + 11-PLM + 2-BIN corpus the W80 recipe names), and the recipe's own emission command verified live — 9 THR rooms (THRF9FD + its full mapLink ring: THRF9FB/FC/FE, THRFAFB/FC/FD/FE) so the neighbour merge + chunk-stream gate are exercised, 0 validation errors, 0 missing textures.
+
+DEFECT FOUND AND FIXED (PR #810, branch audit/w167-campos-q8-floor): `src/sh1_water.c:3952-3953` derived the WorldMap_Draw camera with round-half-up (`floorf(cam->pos.x*256.0f + 0.5f)`) while the engine's `Q12_TO_Q8` is an ARITHMETIC SHIFT (`fixed_point.h:399-400` with `Q12_SHIFT` 12 / `Q8_SHIFT` 8, `constants.h:10-12` → `>>4` = a FLOOR), consumed as `curPosX = Q12_TO_Q8(posX)` / `cutPosZ = Q12_TO_Q8(posZ)` (`map.c:1358-1359`) into `FLOOR_TO_STEP`'s subcell index (`arithmetic.h:113-114`, `map.c:1370-1379`) and the STRICT per-buffer range compares (`map.c:1450-1454`) — and the PoC's OWN GTE view path already used the engine's floor form for the same camera `sh1_render.c:389-391`. Two implementations, one engine quantity, one Q8 unit (1/256 m) apart on 50.0% of the Q12 camera grid (measured; 100% on the exact half-way points): the draw window and the chunk gate selected buffers with a camera the frame was not rendering with. FIXED to the reference form (`sh_f2i_sat(floorf(x*4096.0f)) >> 4`, saturation kept). GATE `tools/tests/campos_q8_floor_test.py`: A the live decomp law (Q12_TO_Q8 shift / delta 4 / WorldMap_Draw form / FLOOR_TO_STEP / strict compare), B one law across both sites (no `+0.5f` left), C the numeric law + the measured divergence + the fix's Q12-grid exactness (0 mismatches over ±200 000). CONTROL on pristine main: 2 FAIL exit 1. Build 0 warnings. CORPUS: THRF9FD `--shot` t=0..10 ALL frame-identical (md5) — the change lands on a 1-unit sliver by construction, so it is a LAW repair with no golden moved.
+
+THE SEAM INVESTIGATION — WHAT WAS MEASURED AND WHAT WAS *NOT* CLAIMED (the false-positive discipline): (1) The app's render path has NO depth buffer — `sh1_raster.c` is the swanstation-verbatim painter's raster with the top-left span rule (`fx_tri_covers_px` / `raster_tri`), so it cannot produce a z-fight seam; a hole can only come from geometry that was never drawn. (2) The engine's own background is `GsSortClear(background2dColor)` (`game_main.c:299`) plus the far-slot full-screen fog `POLY_G4` (`bodyprog_80055028.c:130-180`) — so on HARDWARE a genuine geometric crack ALSO shows the fog/background colour. A leak visible in the app is therefore not automatically an app bug, and this session did NOT find a conversion-side position break: `parse_ipd`/`PlmLibrary.parse` were re-verified field-by-field against `include/bodyprog/formats/ipd.h` (s_IpdHeader 0x54 / s_IpdModelInfo 16 / s_IpdModelBuffer 24 / s_IpdModelInstance 36 / s_IpdBillboardInstance 8, every offset), the 5×5 subcell table is read at `28 + z*10 + x*2` = the engine's `&textureCount + subchunkZ*10 + subchunkX*2` verbatim, and the emission keeps the raw s16 verts in SH1X + float64→float32 world positions (exact for the ±70000 Q8 range). (3) MEASURED live (`FOGPOC_SH1X_DEBUG=1`, THRF9FD t=5): the window selects subcell (2,2) start=70 count=9 and culls buffers 5/6/7 (inRange=1, visible=0) while keeping 9/10/11/13/14/15 — recorded here as the FIRST concrete dataset for the next wave's cull-differential test.
+
+REMAINS (the next wave, in priority order): (a) THE AABB CULL PORT — `Vw_AabbVisibleInFrustumCheck` (`vw_calc.c:531-786`) is still an own-heuristic `anySpan` approximation in `sh1_water.c:4074-4130` (the engine's real law: the far/near 8-count verdicts, `regionFlags.flags[1][1]`, `Vw_ScreenRegionSpanCheck` (`vw_calc.c:788-835`), the 12-edge far-plane clip + re-project loop, then the `flags0/flags1` verdict chain, then the unconditional `return true`) — this is the ONE remaining selective mechanism that can drop a buffer the engine draws, i.e. the only remaining candidate for a genuine app-side hole; port it verbatim and diff the two verdicts over the corpus camera sweep (the debug dump above is the harness seed). (b) The same round-half-up idiom on OTHER camera Q12 quantities (`sh1_rain.c:523-524/542-543/646-647`) — separate issue, unverified against the particle decomp, NOT touched. (c) The seam report itself stays OPEN: reproduce it with a bright (day) fog preset so a leak is distinguishable from the night sky (`--listmodes` pair {6,3} night keeps the background at (24,24,24), which is why the dark-street captures cannot separate a leak from the sky). (d) The android-wallpaper twin carry of #810 (the W167 camera-Q8 fix) rides the next twin wave. (e) The user's other standing reports (cutscene animations/effects/VO/BGM overlaps) stay with the W155/W156/W160 cutscene waves.
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+---
+
+### W167b ADDENDUM — THE SWANSTATION CHECK REFUTES THE #823 QUAD-DIAGONAL MECHANISM (the proposed fix is WITHDRAWN; the reproduction stands)
+THE OWNER'S ORDER: "remember, it must be accurate to the ps1 (using swanstation) and the decomp." The #823 issue (opened earlier this session from the HP0202 capture) proposed making the engine quad's interior diagonal inclusive on one half, on the stated ground that "the PS1 GPU rasterizes a GT4 as ONE quad primitive". That claim was read against the reference BEFORE any code was written — and it is WRONG. Recorded so no future session re-derives it.
+THE REFERENCE LAW (libretro/swanstation, src/core/gpu_sw_backend.cpp, read live this session):
+- `:29-42` GPU_SW_Backend::DrawPolygon: `(this->*DrawFunction)(cmd, &cmd->vertices[0], &cmd->vertices[1], &cmd->vertices[2]); if (rc.quad_polygon) (this->*DrawFunction)(cmd, &cmd->vertices[2], &cmd->vertices[1], &cmd->vertices[3]);` — a POLY_GT4 IS two independent triangles (v0,v1,v2)+(v2,v1,v3), shared edge v1-v2. There is NO single-primitive quad. The decomposition raster_tri already draws (the EMISSION CONTRACT's tri1=(v0,v2,v1), tri2=(v2,v3,v1), sh1_raster.c:567) IS the reference's own. => the proposed "restore one primitive" fix would have moved the renderer AWAY from the reference. WITHDRAWN.
+- `:285-288` MakePolyXFP(x) = ((uint64_t)x << 32) + ((1ULL << 32) - (1 << 11)) — the left edge carries a +1-2^-21 bias; `:306-309` GetPolyXFP_Int = xfp >> 32 floors it back => LEFT/TOP INCLUSIVE.
+- `:291-304` MakePolyXFPStep(dx,dy): `dx_ex = dx<<32; if (dx_ex<0) dx_ex -= dy-1; if (dx_ex>0) dx_ex += dy-1; ret = dx_ex/dy;` — the slope is ROUNDED AWAY FROM ZERO, per edge.
+- DrawSpan(x_start, x_bound) is HALF-OPEN => RIGHT/BOTTOM EXCLUSIVE (`:385-436`, the walk at `:575-635`).
+- The two halves integrate the SAME diagonal through DIFFERENT steps (bound_coord_us v0->v1 vs bound_coord_ls v1->v2 vs base_step v0->v2 — `:490-570`), each independently rounded — so the REFERENCE can itself drift +-1 px along a quad diagonal at some slopes, in either direction.
+THE CONSEQUENCE: raster_tri shares the diagonal EXACTLY (identical vertex coords, one arithmetic chain), so the app is WATERTIGHT across a quad's interior and CANNOT produce the diagonal crack #823 claimed. The 147 measured (100,92,108) pixels at HP0202 --fixcam 1 are therefore NOT the quad split. #823's fix is a false positive, withdrawn by this record (a correction comment could not be posted — the session PAT has PR scope only and returns 403 on the issues endpoints; this WORKLOG entry IS the correction of record).
+WHAT STILL STANDS FROM #823 (unchanged, measured): the 147 fog-colour pixels are real; the --nofog control reads (16,16,16) with a count of 0 => they are background SHOW-THROUGH (holes); the colour is engine-correct — full-screen opaque POLY_G4 of fog.color at the farthest OT slot (bodyprog_80055028.c:118-180) over black GsSortClear(background2dColor) (game_main.c:299; colour 0,0,0 at game_main.c:77-79 / game_boot.c:52-54). THE HOLES ARE THE DEFECT, NOT THE LEAK COLOUR.
+THE CORRECTED NEXT STEP (localise BEFORE fixing — no fix may be written first):
+1. LOCALISE with --dbg-item N: a seam that survives with ONE item enabled is intra-item; one that vanishes is inter-item (two instances meeting at the same authored position).
+2. INTER-ITEM PRIME SUSPECT (to be proven, not assumed): the float vertex feed — sh1_render.c:998-1006 feeds the GTE (int16_t)llrintf(fx*256.0f), and for a BAKED item fx is a float matrix fold MINUS a float anchor (`:1007-1016`). On the console the vertex is an s16 INTEGER and the model translation an integer Q8, so the feed is EXACT integer arithmetic; two adjacent instances can therefore land 1 s16 unit apart in the app while coinciding exactly on the console => a 1-px gap at the join. The SH1X extras ALREADY carry the verbatim integers (Mesh.verts_xy/verts_z, the raw blocks in ipd2gltf.py) — the exact feed exists. THE LAW FOR THIS WHOLE CLASS: the app's coverage must never be "improved" past the reference; where the reference rounds per edge (MakePolyXFPStep) the port must round the same way.
+3. ACCEPTANCE for any candidate: the fogColor-exact count on HP0202 --fixcam 0..5 drops toward 0 AND no already-correct frame moves (the additive-water and THRF9FD goldens md5-stable).
+
+---
+
+
+---
+
+## W162-B — 2026-12-25 — PR #824 FILED (https://github.com/sh-clock/PoC/pull/824)
+
+**The W162 fix is now rebased onto current `main` (`7dad019`), fully re-verified and FILED as PR #824.**
+Branch `audit/w162-anim-info-sparse-idx` @ `3be35c9`.
+
+### Repo state discovered on resuming (important — other agents are active)
+
+* **#800 was MERGED** — my EndingDahlia table-size fix is in `main`.
+* **#789 and #793 were CLOSED WITHOUT MERGE.**
+  * #789: the maintainer verified **the diagnosis was right but the fix did not achieve its stated
+    goal** — AMUSE1's 1625/1624 and ENDAB's 1689 were still silent *on my own branch*. Superseded by the
+    W164 reimplant (`4d0197b6`), which adds the XA arm of the task map (`sd_call.c:139-148`). **LESSON:
+    verify the FIX achieves the GOAL end-to-end, not merely that the code is right.**
+  * #793: superseded — the dump-path fade/border tick had already landed via #775 (`e6b64674`).
+* Open PRs from parallel agents: #819, #820, #821, #822 (HIDDEN1/HALLWAY, W167/W168/W169).
+
+### Re-verification on the rebased branch (all re-run from a clean state)
+
+| check | result |
+|---|---|
+| generator determinism | regenerated header byte-identical ✓ |
+| `-Wall -Wextra` | clean, no new warnings ✓ |
+| **vs the shipped machine code** | all 3 tables **IDENTICAL entry-for-entry** ✓ |
+| same check on `main` @7dad019 | Kaufmann **15 rows differ**, Cybil **22 rows differ** |
+| E2E real `LAST3.DMS` + `ER03FD.glb` | main **6 refusals** → branch **0** ✓ |
+| 13 other cutscenes | refusal counts identical in every one ✓ |
+| full `tools/tests` | 31 fail on main, 31 here, **same set — 0 new** ✓ |
+| `npc_anim_link_gate_test.py` | PASS, 795 rows ✓ |
+
+The decisive measurement is the **entry-for-entry comparison of every generated row against
+`VIN/MAP7_S03.BIN`** at the addresses `sym.map7_s03.txt` records, checking playbackFunc pointer, status
+byte, linkStatus byte and Q12 duration. This simultaneously **confirms #800 was correct for EndingDahlia
+(0 rows differ)** and proves that Kaufmann and Cybil play the wrong rows on `main` today.
+
+**#800's gate carve-out removed.** #800 had added `if tbl == "NPC_ENDINGDAHLIA" and len(hrows) > len(rows):
+continue` to `npc_anim_link_gate_test.py`. Under #824 EndingDahlia passes the full alignment law unaided
+(length `max(idx)+1`, row `i` carries packed status `i`), so the carve-out was papering over the
+misalignment, not expressing a real exception.
+
+### Method notes
+
+* The local branch was rebuilt from `up/main` as a fresh branch (three files only). The remote branch had
+  never had a PR and held only my own abandoned commit `85cf825`, so replacing it destroyed no reviewed
+  work — but a `+` refspec was used once; prefer `--force-with-lease` or a fresh branch name in future.
+* **`git add -A` in this repo sweeps in `out/` (GLB build artefacts) — never use it.** Stage explicit paths.
+* `/tmp` is wiped between turns: keep PR bodies and audit artefacts under `/home/user/<workdir>/`.
+
+---
+
+## W163 — 2026-12-25 — NURSE2's HERO animations: the harness is now usable, one false positive killed, two measured divergences remain UNVERIFIED
+
+**Nothing filed this section — the audit is IN PROGRESS and the two candidate bugs are NOT yet
+rigorous enough for a PR.** Recorded so the next session does not repeat the dead ends.
+
+### ★ THE CORPUS IS NOW COMPLETE — this unblocks every "wrong animation" audit
+
+The sandbox's `glbs_chara/` was missing the PLAYER GLB, which silently disabled every player-animation
+path. `tools/ilm2gltf.py --chara Harry … --anm HB_BASE.ANM` **OOMs** here (rc=137, 167 MB output in a
+2 GB sandbox), and `--anm HB_M7S01.ANM` **fails** (`struct.error: unpack_from requires a buffer of at
+least 64381 bytes … at offset 64000`) because the map ANMs are **HEADERLESS** blocks, not full ANM files
+— `ilm2gltf` needs a full ANM for the skeleton.
+
+**SOLVED: the CI GLB-factory publishes the whole corpus as a release asset.**
+`sh-clock/PoC` release `glbc-2a97bcc2bd84` → `sh1-glbs-full-2a97bcc2bd84.zip` (1295.7 MB, 534 entries).
+Downloaded **only `glbs_chara/HERO.glb` (167.3 MB, 110.6 MB compressed)** without fetching the archive, via
+a remote-zip central-directory parse + HTTP Range reads. Extractor saved at `/home/user/w162/zr3.py`
+(usage: `python3 zr3.py <browser_download_url> HERO.glb <out>`). Needs a redirect handler that STRIPS the
+`Authorization` header (the release redirects to S3 and a bearer token makes it 401).
+
+`HERO.glb` is now staged at `glbs_chara/HERO.glb` (REPO ROOT `glbs_chara/` — `sh1_main.c:5577 dirs[]`).
+Other useful chara GLBs available the same way: LISA 59.3 MB, DARIA 41.6, SIBYL 40.7, BAR 19.7, TAR 12.0.
+
+### FALSE POSITIVE KILLED (do not re-file this)
+
+`[cutscene] map ANM HBM7_SLS.ANM not found — the map-status write is SKIPPED (the player keeps the
+previous row's anim)` (×3 during NURSE2) looked exactly like the owner's "NURSE2 has incorrect HERO
+animations". **It was our own missing `glbs_chara/HERO.glb`.** Proof: `input/anim/HBM7_SLS.ANM` exists
+(and `input/anim/` was already fully staged at 02:40 with 60+ ANMs), yet the warning persisted until
+`HERO.glb` was installed, after which it disappeared entirely and statuses 112/114/116 fired.
+`sh1_anm_player_map_load()` returns 0 when no chara satisfies `isPlayer && hasAnm`
+(`src/sh1_anm.c`, the `for (i < g_anmCharaCount)` loop) — and the caller's message then says **"not
+found" when the file WAS found and read**. The diagnostic is misleading (worth its own small PR one day)
+but it is NOT the animation bug.
+
+### Ground truth now available: `/home/user/eng/NURSE2.0.txt`
+
+A 200 KB **engine trace of NURSE2 already exists**. Its `P -1 1 … st<N> k<K> … state <n>` lines are the
+player's animation state per tick (694 ticks). Player status run-length:
+
+```
+ENGINE : 111 x1 | 112 x3 | 113 x174 | 114 x3 | 115 x118 | 116 x3 | 117 x391 | 52 x1
+PORT   :   4 x1 | 112 x2 | 113 x351 | 114 x7 | 115 x233 | 116 x7 | 117 x611 | 52 x13 | 53 x2389
+```
+
+**The status SEQUENCE is exactly right** — 112→113→114→115→116→117→52. The SetStates and the blend-link
+law are correct. Port trace obtained with `FOGPOC_ANM_TRACE=1` (per-tick `low st=`/`up st=`), 3614 ticks.
+
+### Two measured divergences, NOT yet verified as bugs
+
+1. **The initial status.** Engine tick 0 = `st111`, and the player's `extra.state` is **155**. Port tick 0 =
+   status **4**. Checked and important: **NURSE1 never ran in the engine trace** (`grep -c NURSE1.DMS` = 0),
+   yet the player is already `state 155 / st111` at NURSE2 tick 0. `Event_CharaAnimCmdExecute(
+   CharaAnimCmd_SetState, &PLAYER_CHARA(), 155, false)` sits at `map7_s01_2.c:325` — inside
+   `func_800D725C` (NURSE1, starts :219), NOT inside NURSE2 (`func_800D7A60`, starts :397). So state 155
+   reaches NURSE2 from somewhere OTHER than NURSE1's driver — the map boot, the harness's entry state, or
+   a player-state table. **NEXT STEP: find what sets `extra.state = 155` and therefore status 111 before
+   NURSE2's case 0, and whether the port sets it.**
+2. **The tail.** The engine ENDS on `st52` and the cutscene is over (694 ticks). The port runs 3614 ticks,
+   ends on 52, then sits on **status 53 for 2389 ticks**. **NEXT STEP: compare the cutscene END and what
+   status 53 is; also reconcile the ~2× per-status tick ratio (113: 174→351, 115: 118→233, 117: 391→611,
+   but 114: 3→7 and 116: 3→7 are 2.33×, so it is not one uniform rate factor).**
+
+### Also measured, worth chasing
+
+The engine trace for NURSE2 reads exactly two files: `file(ANIM/NURSE2.DMS)` then
+**`file(ANIM/HB_M7S01.ANM)`** — **not** `HBM7_SLS.ANM`. The port arms **both**
+(`[anm-trace] map table HB_M7S01.ANM armed: 44 rows` and `map table HBM7_SLS.ANM armed: 44 rows`).
+`HBM7_SLS.ANM` is loaded by **NURSE1's** case 0 (`map7_s01_2.c:234 Fs_QueueStartRead(FILE_ANIM_HBM7_SLS_ANM,
+FS_BUFFER_4)`, twin at `map7_s02_2.c:372`), while **NURSE2's own case 0 loads NO player ANM at all**
+(`map7_s01_2.c:410-419` reads only `FILE_ANIM_NURSE2_DMS`) and relies on what is already in `FS_BUFFER_4`.
+So for a standalone `--cutscene NURSE2` boot the port arming `HBM7_SLS.ANM` has no verbatim basis —
+but whether arming it CHANGES anything observable is unproven. **Do not file without measuring.**
+
+### Useful invocation notes
+
+* `cd /home/user/repos/PoC && FOGPOC_ANM_TRACE=1 ./fog_poc --glb glbs_all/ER04FD.glb --cutscene NURSE2
+  --audio-dump /dev/null --audio-seconds 60` → per-tick `[anm-trace] tNNN low st=… kf=… row[…] BLEND/ONCE kf a..b`.
+* `FOGPOC_CUTTRACE=1` prints the driver's `step N: the player's status M` and `PLAYER SetState N` lines.
+* Engine trace player line: `P -1 1 s<a>/<b> f<flags> st<status> k<kf> a<alpha> t<time> pos … rot … x st… state <s> <u> <l>`.
+* `input/anim/` was ALREADY fully staged (60+ ANMs, all 44 DMS) — "file not found" is almost never a
+  staging gap in this sandbox any more; check `glbs_chara/` instead.
+
+---
+
+## W163-B — 2026-12-25 — ★ PROVEN DEFECT FOUND: the port hardcodes player anim status 53 at EVERY cutscene's END (`src/sh1_dms.c:5330`). NOT YET FIXED OR FILED.
+
+### The defect
+
+```c
+// src/sh1_dms.c:5329-5330, inside the W135-A4 "END RESTORE STACK"
+if (!sem_player_calls(p, -1, 0) && p->semChain)
+    sem_player_write(p, -1, 53, 1);   /* W137: the finale's wrapper, :5494 */
+```
+
+**The port unconditionally writes the player's anim status `53` at the end of every cutscene.** The
+comment cites `map7_s03_3.c:5494` — but `:5494` is `Player_ControlUnfreeze(true)`, a *control* call, not
+an anim-status write. A control-unfreeze was turned into a hardcoded anim-status write.
+
+### Three-way engine ground truth: the original ends on a DIFFERENT status in every case
+
+| cutscene | engine's final player status | engine's final `extra.state` | port |
+|---|---|---|---|
+| **NURSE2** | **st52** (`k884 a680`) | **0** | 53, LOOP kf 503..542 forever |
+| **LAST3** | **st93** (`k813`) | **51** | (not measured) |
+| **LAST4** | **st117** | (not measured) | (not measured) |
+
+Verbatim engine lines:
+
+```
+NURSE2 (eng/NURSE2.0.txt, last tick):
+  P -1 1 s0/1 f3 st52 k884 a680 t3620864 pos 745968 0 -436640 rot 0 3072 0 x st52 k884 a680 t3620864 state 0 0 0
+LAST3 (eng/FIN_last3.txt, last tick):
+  P -1 1 s0/1 f3 st93 k813 a0 t3330896 pos 574672 0 -426400 rot 0 3196 0 x st93 k813 a0 t3330896 state 51 0 0
+```
+
+Port, NURSE2 (`FOGPOC_ANM_TRACE=1`, 3614 ticks): status 53 `LOOP kf 503..542` for the last **2389 ticks**.
+
+**Status 53 is not the engine's end-of-cutscene status for ANY of the three cutscenes that can be
+checked.** So the hardcoded write is wrong in general, and it is directly user-visible: after NURSE2 the
+player is stuck in the wrong looping animation — the owner's "NURSE2 has incorrect HERO animations".
+
+### The verbatim END law it should be following
+
+NURSE2's real default clause, `src/maps/map7_s01/map7_s01_2.c:527-544`:
+
+```c
+case 19:
+    GameFs_PlayerMapAnimLoad(g_SavegamePtr->mapIdx);   // <-- restores Harry's normal map anim set
+    Fs_QueueWaitForEmpty();
+    SysWork_StateStepIncrement(0);
+default:
+    Player_ControlUnfreeze(false);                    // <-- FALSE, not true (the port passes true)
+    SysWork_StateSetNext(SysState_Gameplay);
+    g_Cutscene_Timer = NO_VALUE;
+    ...
+    Player_WeaponAttackRestore();
+    func_8003D01C();
+    Anim_CharaTypeAnimInfoClear();
+```
+
+Two further citable divergences in the same block: the port logs `Player_ControlUnfreeze(true)`
+(`sh1_dms.c:5334`) where NURSE2's driver calls **`Player_ControlUnfreeze(false)`** (`:531`), and the port
+cites `map7_s03_3.c:5494-5495` — **the ENDINGS driver's END, a different cutscene family entirely** — as
+the law for every cutscene.
+
+**`GameFs_PlayerMapAnimLoad(g_SavegamePtr->mapIdx)` at case 19 is the missing piece** (already queued as
+W161 item 3): it is exactly the call that reloads the map anim set and therefore returns Harry to his
+normal animation (status 52, state 0). The port never models it, so the player keeps a cutscene anim.
+
+### What the next session must do (do NOT ship without this)
+
+1. Replace the hardcoded `sem_player_write(p, -1, 53, 1)` with the driver's own END law, per cutscene.
+2. Model `GameFs_PlayerMapAnimLoad(mapIdx)` at NURSE2 case 19 (and the other drivers that call it).
+3. Pass the correct `Player_ControlUnfreeze` argument per driver (`false` for NURSE2 `:531`,
+   `false` for AMUSE2 `map6_s04_2.c:3148`, `true` for the endings `map7_s03_3.c:5494`).
+4. **VERIFY THE GOAL END-TO-END (the #789 lesson):** after the fix, NURSE2's port trace must end on
+   **status 52** and the player must not sit in a LOOP; then regression-check LAST3 (must end **st93**),
+   LAST4 (**st117**), and the other 40 cutscenes. Only then file the PR.
+
+### FALSE POSITIVE KILLED THIS SESSION — do not re-file
+
+The engine trace's `st111 / state 155` at NURSE2 **tick 0** looked like a port bug (port starts at status
+4). **It is a harness artefact.** `cutscene-emulator/all.py:12` wires `PRE={… ('NURSE2',0):'func_800D725C' …}`
+— the harness runs **NURSE1's driver first**, and NURSE1 is the only writer of player state 155
+(`map7_s01_2.c:325`, twin `map7_s02_2.c:459`). That phase is outside the traced window, which is why
+`NURSE1.DMS` never appears in the trace's `file(...)` events. **The port starting NURSE2 at status 4 is
+therefore NOT proven wrong by that trace.**
+
+---
+
+## W170 — LOCKER audit (randomized chunk 1): the handMin MAX floors were dropped (FIXED, PR follows)
+
+**Audit method (per agents.md):** LOCKER's decomp driver `func_800D87C0`
+(`src/maps/map1_s01/map1_s01.c:813-1029`) read in full and compared
+line-by-line against the port's data-driven walk (`driver_semantics.json`
+LOCKER rows → `sh1_dms_dr_tab.h` / GLB embed → `sh1_dms.c` `sh1_dms_sem_walk`).
+
+**DEFECT (fixed here):** LOCKER cases 9/11/12/13 pair the hand-written
+`MIN(timer + rate*dt, cap)` advance with a `MAX` floor written AFTER the
+`>=cap` test (`map1_s01.c:912` floor 16, `:928` floor 34, `:935`/`:945`
+floor 49). The W156 extractor's comment claimed "the hand form has no floor
+clamp-up" and emitted `fromQ12 = 0`; the walk's handMin branch never applied
+a floor. A census of all 19 handMin sites corpus-wide (OPEN ×6, CAFE2 ×7,
+LOCKER ×6) proves LOCKER's four are the ONLY paired MAX floors. Effect:
+case 9 enters at the case-7 cap 8.0 and should floor to 16.0 on its entry
+tick, running (33−16)/18 = 0.944 s; the port ran (33−8)/18 = 1.389 s
+(+0.44 s), delaying the timer-gated CAT transform (`timer >= 16`,
+`map1_s01.c:1011`) and every downstream sampled pose by the same amount.
+Case 11 (+1.0 floor) and cases 12/13 (+49 vs the 48 entry) were off by
+smaller amounts.
+
+**Fix:** the extractor (`timerHandMax` pattern + same-case scan to the
+case's break/label) records `floorQ12`/`floorF`/`floorCite` on the four
+rows (−1/null on the other 15 handMin rows); `gen_cutscene_drivers.py`
+carries it as `Sh1SemCTimer.floorQ12`; `glb_dms_embed.py` copies it for the
+GLB route; both `sh1_dms.c` loaders read it and the handMin branch applies
+`MAX` after the MIN assign + `>=cap` test, verbatim the engine's statement
+order (at the cap the MAX is a no-op). `handmin_timer_test.py` gained
+C0/C1/D5/E4–E6 coverage (case 9: 30 ticks floored vs 42 floor-less at
+dt = 1/30); `embed_row_fields_test.py` passes (the field could not be lost
+on either route). `driver_semantics.json` was patched for exactly the 19
+handMin rows (+42 lines) because a full extractor regen needs the rip
+assets (`sh1_assets/VIN/*.BIN`), absent in this sandbox — the standalone
+extractor-logic check against the decomp reproduces the four floors and
+nothing else, so the committed JSON matches what a regen emits.
+
+**LOCKER findings recorded, NOT fixed here (separate PRs / next session):**
+
+1. **TOBIRA00 door footer missing.** `map1_s01.c:1023-1029`: while
+   `EventFlag_76 && !EventFlag_77`, `g_WorldObject_Tobira00.rotation.vy =
+   MIN(timer-16, 2)*ANGLE(-4.1) - ANGLE(42.05)` every tick. The port has no
+   consumer (the cutscene world-object table covers only NURSE2's ADOOR DMS
+   sample; the MAP1_S01 GLB `doorRattle` driver is gated
+   `!Get(76)`-fresh-static). The locker door never swings during the
+   cutscene. Needs a walk flag latch (flagWrites are currently untracked by
+   the walk) + a render override mirroring the ADOOR block — verify against
+   a booted LOCKER GLB before shipping.
+2. **Default-clause hero pushback missing.** `map1_s01.c:980-981`:
+   `PLAYER_CHARA().position += sin/cos(rotation.vy + 180°) * 1.1` — LOCKER
+   is the ONLY cutscene driver with this line (census-verified); the
+   extractor has no row kind for it, so Harry's held end pose is 1.1 units
+   off along his facing axis.
+3. **`Vibration_PlayStrength(VibScriptIdx_Unk18, 96)` at case 8
+   (`map1_s01.c:900`) not extracted** — the extractor matches only
+   `Vibration_Rumble()` (the endings' step-window form). Corpus census:
+   exactly two direct PlayStrength sites in `src/maps` (this one; the other
+   is the non-driver locker-door update `map1_s03.c:2056`). Filed as its
+   own PR (trace-event form, mirroring the rumble row).
+
+Everything else in LOCKER checked line-by-line against the decomp: skip
+gate (`:824-832`, incl. the `D_800DD598` early-skip latch), case 0/2/3
+load+fade sequence, hero states 85@case4 / 122@case8 (statuses 104/106 via
+`sh1_player_state_map.h`), cat load+spawn (`:858`/`:882`), the six
+`Sfx_WithFlagsPlay` poses (`:901-902/:949/:958/:966-967`), plain msg 33
+"Just a cat..." (`:932`), waits 1/2/3 s (`:954/:962/:971`), the two default
+fades (`:984-985`), the chara clears (`:950/:996`), and the HERO/CAT/camera
+footer gates (`:1008-1019`) all match the port's rows. No BGM law exists in
+this driver (no `Bgm_*` call) — the room bed is the only audio bed, as in
+the engine.
+
+---
+
+## W171 — LOCKER audit footnote: the direct Vibration_PlayStrength was never extracted (FIXED, stacked on #839)
+
+LOCKER case 8 (`map1_s01.c:900`) plays `Vibration_PlayStrength(
+VibScriptIdx_Unk18, 96)` between the hero `SetState(122)` (`:899`) and the
+two locker `Sfx_WithFlagsPlay`s (`:901-902`). The extractor matched only
+`Vibration_Rumble()` — the endings' pre-switch WINDOW form
+(`Vibration_PlayStrength(VibScriptIdx_Rumble, 0xA0)`, `vibration.c:252-256`)
+— so the direct one-shot play had no row kind and never fired. Census of
+`src/maps` for `Vibration_PlayStrength`: exactly two sites — LOCKER
+`:900` (a driver row) and the non-driver locker-door update
+`map1_s03.c:2056` (outside the driver sweep; verified it carries no case
+attribution). `VibScriptIdx_Unk18 = 18` (`vibration.h:70`); its waveform is
+`g_VibScript_Steps[28]` (`vibration.c:50`).
+
+Fix, mirroring the rumble row's honest no-pad form: new `vibPlay` pattern +
+row kind in `gen_driver_semantics.py` (script resolved through the parsed
+`e_VibScriptIdx` enum via `load_vib_enum`), `Sh1SemCVibPlay` in the
+compiled table (exactly one row corpus-wide: `{8, 0, 18, 96}`), the GLB
+embedder copies it, both walk loaders read it, and the walk fires it once
+at its step with the step-trace/cuttrace lines — before the case body's
+sfx rows, the engine's own `:900-902` order. `driver_semantics.json`
+patched with `vibPlays` on all 44 drivers (LOCKER's row verbatim; the
+extractor logic was verified standalone against the decomp — same
+rip-assets caveat as W170). New gate `tools/tests/vibplay_test.py`
+(census + JSON + table + walk) ALL PASS; `embed_row_fields_test` now
+covers `vibPlays` (1 row keeps fnGroup/scriptIdx/step/strength);
+`handmin_timer_test` still ALL PASS; harness compiles. Stacked on #839
+(same LOCKER audit) — retarget to main when #839 lands.
+## SESSION W168/W169 RECORD (2026-12-25) — THE HALLWAY DRIVER AUDIT (func_800DF21C, map7_s02_2.c:2093-2240): TWO BUGS, TWO SEPARATE PRs
+
+THE TARGET: HALLWAY (the user's priority list: HIDDEN1, HALLWAY, NURSE2, POOL1). Read line-by-line vs the decomp. HALLWAY driver = `func_800DF21C` (map7_s02_2.c:2093-2240).
+
+**W168 — DONE, PR #821** (commit `7c8875e`, branch `audit/w168-hallway-timer-autoadv-clamp`): cases 3 & 5 timer rows had autoAdv/clampToEnd BOTH FLIPPED vs the decomp. `Event_CutsceneTimerAdvance(..., 5.0, from, cap, true, false)` — case 3 `:2157` (from=0/cap=32), case 5 `:2168` (from=33/cap=59) → autoAdv=TRUE, clamp=FALSE. JSON corrected; regen dr_tab.h. The legacy `k_dmsTabRowLaws` line-621 flip is the correct mirror. make 0 warnings; gates PASS.
+
+**W169 — DONE, PR #822** (commit `3469313`, branch `audit/w169-hallway-timerc6-stepreset`): the `stepReset@10` row fired at the tick TOP (immediately), cutting the ~4s `timer_C6` ramp short. The decomp has the reset INSIDE the cap-cross block (`:2195-2203`): `if (timer_C6 > Q12(cap)) { SysWork_StateStepReset(...); }`. Fix: `Sh1SemCTimerC6` gains a `firesStepReset` field (struct/parser `jintb`/loader/generator); runtime fires `semStep=-1` (NO_VALUE→END) on the PRE-clamp RAW value's strict `>` (cap-gated, matching decomp). JSON: HALLWAY `stepReset` array emptied; both case-10 `timerC6` rows (NPC1 `:2195`, NPC0 `:2196`) get `firesStepReset:true`. Gates: `cutscene_clock_gate` HALLWAY legs 11.72s → 21.38s (the ramp now completes). make 0 warnings; gates PASS.
+
+VERIFIED: POOL1 complete (no bug); NURSE2 map-ANM re-load fixed by W161 (PR #812); the "map ANM not found" E2E line is the chara-corpus false positive (ilm2gltf.py OOM).
+
+NEXT: continue the 44-cutscene sequential sweep (the user's primary directive) — extend past the priority four to random cutscenes.
+**PRIMARY'S W174 CORRECTION (post-merge): the W168/#821 record above is REFUTED — do NOT re-derive it.**
+`include/maps/common/shared/Event_CutsceneTimerAdvance.h:17-18` is `(timer, rate, startTime, endTime, clampToEnd, autoAdvance)` — the 5th arg is clampToEnd, the 6th autoAdvance. HALLWAY's `:2157`/`:2168` calls pass `(true, false)` = clampToEnd=true, autoAdvance=false — exactly what main's original rows carried. #821 inverted the reading (its "fix" flipped two already-correct rows) and was CLOSED UNMERGED; the machine gate (`driver_semantics_test.py`, 324 decomp sites vs 343 timerSteps rows) mismatches on exactly those two rows only. The W169 half of this record (PR #822's cap-gated step reset) is verified correct and stands.

@@ -33,10 +33,24 @@ This test gates the W104-f fix (both laws, as shipped on w104/batch3-corpus):
       ./game-rip (the stage_game_rip.sh destination law, the CI
       glb-factory's staged layout): the standard rip dir auto-detects,
       --output defaults to out/glbs_all (both loudly logged), the rip
-      root descends into BG/ and the room converts.
-  T8  (W127) ZERO-FLAG NO CANDIDATE — no ./game-rip, no $SH1_RIP_ROOT:
-      the loud argparse error names every standard candidate (never a
-      silent run on an unintended directory).
+      root descends into BG/ and the room converts.  The W16X-B
+      sh1_assets candidates ride AFTER ./game-rip (the precedence law:
+      the CWD's staged destination wins over the box default).
+  T8  (W127) ZERO-FLAG NO CANDIDATE — no ./game-rip, no $SH1_RIP_ROOT,
+      no sh1_assets pair (a CI-like box): the loud argparse error names
+      every standard candidate (never a silent run on an unintended
+      directory).  On the AUTHORING box (the sh1_assets pair exists)
+      the error branch is unreachable by construction — the gate then
+      proves the OWNER'S LAW instead (the W16X-B pick, see T9) and the
+      error-message check is documented as the CI-side leg.
+  T9  (W16X-B) THE OWNER'S DEFAULT GAME RIP DIRECTORY — the zero-flag
+      run with NO env/CWD/repo candidate picks the sh1_assets pair
+      (<repo>/../../sh1_assets first, the absolute path last — the
+      owner's stated default), the rip root descends into BG/ and the
+      room converts: "The ripper should be optimized to run in the
+      default game rip directory. ... so it runs without explicit
+      paths" — THE LAW, LIVE.  SKIPs (loudly, rc 0) on a box with no
+      staged rip.
 
 Usage: ripper_dir_contract_test.py [sh1_assets_dir]
        (default: ../../sh1_assets relative to this file, else
@@ -183,8 +197,22 @@ def main():
         # loud argparse error naming the candidates (never a silent run
         # on an unintended directory).  $SH1_RIP_ROOT must be scrubbed so
         # the authoring machine's env cannot satisfy the candidate walk.
+        # W16X-B: the NEW sh1_assets candidates are MACHINE defaults that
+        # cannot be scrubbed from a temp CWD — on the authoring box (the
+        # rip staged at <repo>/../../sh1_assets or the absolute default)
+        # the error branch is UNREACHABLE by construction: the zero-flag
+        # run must pick the owner's default instead (T9's law).  The
+        # gate handles BOTH box classes deterministically: a CI-like box
+        # (no sh1_assets pair) keeps the loud-error assertions; the
+        # authoring box asserts the OWNER'S LAW LIVE (the pick + the
+        # conversion — the same leg as T9, so the error-path coverage is
+        # documented as the CI-side leg).
         zempty = os.path.join(tmp, "nozero")
         os.makedirs(zempty)
+        repo = REPO
+        box_default = next((c for c in (
+            os.path.join(repo, "..", "..", "sh1_assets"),
+            "/home/z/my-project/sh1_assets") if os.path.isdir(c)), None)
         env_save = os.environ.pop("SH1_RIP_ROOT", None)
         try:
             rc, out = run(["--rooms", "THR0001", "--dry-run",
@@ -192,12 +220,54 @@ def main():
         finally:
             if env_save is not None:
                 os.environ["SH1_RIP_ROOT"] = env_save
-        gate("T8 no candidate: exit non-zero (argparse error 2)", rc == 2,
-             f"rc={rc}")
-        gate("T8 the loud error names the standard candidates",
-             "no --input and no standard game rip directory found" in out and
-             "$SH1_RIP_ROOT" in out and "game-rip" in out and
-             "stage_game_rip.sh" in out)
+        if box_default is None:
+            gate("T8 no candidate: exit non-zero (argparse error 2)", rc == 2,
+                 f"rc={rc}")
+            gate("T8 the loud error names the standard candidates (incl. "
+                 "the W16X-B sh1_assets pair)",
+                 "no --input and no standard game rip directory found" in out and
+                 "$SH1_RIP_ROOT" in out and "game-rip" in out and
+                 "sh1_assets" in out and
+                 "stage_game_rip.sh" in out)
+        else:
+            print(f"  [W16X-B] the box carries the owner's default game rip "
+                  f"directory ({box_default}) — the loud-error branch is "
+                  f"unreachable here (the CI-side leg); the zero-flag run "
+                  f"picks it instead (the owner's law, asserted as T9)")
+            gate("T8 (authoring box) the zero-flag run resolves a rip (the "
+                 "sh1_assets machine default), never a silent error",
+                 rc == 0 and "W127 default --input:" in out, f"rc={rc}")
+
+        # T9 (W16X-B) — THE OWNER'S DEFAULT GAME RIP DIRECTORY, LIVE: the
+        # zero-flag run with a scrubbed env + a candidate-free CWD picks
+        # the sh1_assets pair and converts the probe room.  The owner's
+        # law (verbatim): "The ripper should be optimized to run in the
+        # default game rip directory." + the task's reading (the rip =
+        # /home/z/my-project/sh1_assets) — so it runs WITHOUT explicit
+        # paths.  SKIP (rc 0, loud) when the box stages no rip.
+        env9 = dict(os.environ)
+        env9.pop("SH1_RIP_ROOT", None)
+        if box_default is not None:
+            rc9, out9 = run(["--rooms", "THR0001", "--dry-run",
+                             "--output", os.path.join(tmp, "o9")],
+                            cwd=zempty, env=env9)
+            gate("T9 the zero-flag run picks the owner's default game rip "
+                 "directory (runs without explicit paths)",
+                 rc9 == 0 and "W127 default --input:" in out9 and
+                 box_default in out9, f"rc={rc9}")
+            gate("T9 the pick logged the sh1_assets candidate (the "
+                 "W16X-B pair: <repo>/../../sh1_assets, then the "
+                 "absolute)",
+                 "sh1_assets" in out9)
+            gate("T9 the owner-default rip root descends into BG/ + the "
+                 "room parses (the zero-flag conversion)",
+                 "rip root detected: the IPD input is" in out9 and
+                 "processing 1 IPD files from" in out9 and
+                 "THR0001: grid=(" in out9)
+        else:
+            print("  [SKIP T9] the box stages no sh1_assets rip — the "
+                  "owner-default leg needs the default game rip "
+                  "directory (CI boxes: the loud-error branch, T8)")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

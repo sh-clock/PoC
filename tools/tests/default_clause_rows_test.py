@@ -100,7 +100,7 @@ tab = read(os.path.join(REPO, "src/sh1_dms_dr_tab.h"))
 m = re.search(r"k_semCSfx\[\]\s*=\s*\{(.*?)\n\};", tab, re.S)
 # W157: the row gained the form field (0 SD_Call / 1 Sd_SfxStop /
 # 2 WithFlagsMonoNoDist) — the default-clause SD rows are form 0.
-rows = re.findall(r"\{\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\s*\}", m.group(1))
+rows = re.findall(r"\{\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)(?:,\s*-?\d+,\s*-?\d+)?\s*\}", m.group(1))  # W159-F2: optional timer-guard fields
 neg = [(int(a), int(b), int(c), int(d)) for a, b, c, d in rows
        if int(a) < 0]
 cafe23 = [r for r in neg if r == (-1, 0, 23, 0)]

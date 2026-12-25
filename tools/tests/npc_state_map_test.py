@@ -48,7 +48,7 @@ def boot(room, cut, secs, wav):
         [BIN, "--glb", os.path.join(CORPUS, room + ".glb"), "--input", ".",
          "--cutscene", cut, "--audio-dump", wav,
          "--audio-seconds", str(secs)],
-        cwd=REPO, capture_output=True, text=True, timeout=600,
+        cwd=REPO, capture_output=True, text=True, errors="replace", timeout=600,
         env=dict(os.environ, FOGPOC_VERBOSE="1"))
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 

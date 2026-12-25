@@ -49,6 +49,12 @@ PLAYBACK = {
     "Anim_BlendLinear": "anm_blend_linear",
     "Anim_PlayLoop": "anm_play_loop",
     "Anim_PlayOnce": "anm_play_once",
+    # W170-B: the engine tables' NULL-playback spacer rows (the vendor
+    # Still/false sentinel, and CLD2's Anim_6/true + Anim_16/true): the
+    # playbackFunc is NULL in the binary; the port's tick NULL-guards it
+    # (anm_playback_exec, W113) and the controllers never write those
+    # statuses as active plays. Emitted verbatim as 0.
+    "NULL": "0",
 }
 
 def q12(v):
@@ -125,6 +131,105 @@ def main():
     out.append("")
 
     registry = []
+    # ====================================================================
+    # W162: THE ANIM-INFO TABLE IS INDEXED BY PACKED STATUS, NOT BY LIST
+    # POSITION.  The engine reads `animInfo = &TABLE[chara->model.anim.
+    # status]` (src/maps/common/chara_util.c:144/:150/:626/:632 — e.g.
+    # `animInfo = &KAUFMANN_ANIM_INFOS[chara->model.anim.status]`), so the
+    # emitted C array MUST place every row at its own `idx`.  This generator
+    # appended the decoded rows in LIST order, and the ripper's binary decode
+    # of the two Ending* tables is SPARSE, so every row after the first gap
+    # landed at the WRONG array index and every status past the first gap
+    # read the WRONG animation entry — the owner's "incorrect animations".
+    # Measured in the shipped tools/chara_anim_infos.json:
+    #   DA2.ANM  entries=45  idx 0..51  MISSING idx 21..27
+    #   KAU2.ANM entries=34  idx 0..44  MISSING idx 19..29
+    # The rows themselves PROVE the game's array is dense — their own recorded
+    # source addresses advance by exactly 16 bytes per idx unit across each gap:
+    #   DA2  idx=20 @MAP7_S03.BIN 0x800EA720 -> idx=28 @0x800EA7A0
+    #        delta 0x80 = 128 B = 8 rows * 16, idx delta 8
+    #   KAU2 idx=18 @0x800EADA0             -> idx=30 @0x800EAE60
+    #        delta 0xC0 = 192 B = 12 rows * 16, idx delta 12
+    # (s_AnimInfo is 16 bytes — include/bodyprog/chara/anim.h:27-41.) So a
+    # missing idx is a TRANSCRIPTION GAP, not a hole in the game; the gaps are
+    # filled verbatim from the overlay binary at the address the surviving
+    # rows themselves record (tableVA + idx*16).
+    BIN_VA_BASE = 0x800C9578   # the overlay load base (the repo's own law)
+    RIP_ROOTS = [os.environ.get("SH1_RIP") or "",
+                 os.path.join(HERE, "..", "..", "rip"),
+                 os.path.join(HERE, "..", "game-rip"),
+                 os.path.join(HERE, "..", "rip")]
+    _bin_cache = {}
+
+    def _overlay_bin(name):
+        if name in _bin_cache:
+            return _bin_cache[name]
+        data = None
+        for root in RIP_ROOTS:
+            if not root:
+                continue
+            f = os.path.join(root, "VIN", name)
+            if os.path.exists(f):
+                data = open(f, "rb").read()
+                break
+        _bin_cache[name] = data
+        return data
+
+    def _table_va(entry):
+        """(binName, arrayBaseVA) from the surviving rows' own srcLine."""
+        best = None
+        for r in (entry.get("subAnims") or []):
+            m = re.match(r"([A-Za-z0-9_]+\.BIN)@(0x[0-9A-Fa-f]+)",
+                         str(r.get("srcLine") or ""))
+            if not m:
+                continue
+            va = int(m.group(2), 16) - int(r.get("idx", 0) or 0) * 16
+            if best is None or va < best[1]:
+                best = (m.group(1), va)
+        return best
+
+    def _fill_gaps(entry, rows):
+        """The rows indexed 0..max(idx); returns (rows, ok)."""
+        by_idx = {}
+        for r in rows:
+            by_idx[int(r.get("idx", 0) or 0)] = r
+        top = max(by_idx)
+        missing = [i for i in range(top + 1) if i not in by_idx]
+        if not missing:
+            return [by_idx[i] for i in range(top + 1)], True
+        tv = _table_va(entry)
+        if not tv:
+            return [by_idx[i] for i in sorted(by_idx)], False
+        binname, base = tv
+        data = _overlay_bin(binname)
+        if data is None:
+            return [by_idx[i] for i in sorted(by_idx)], False
+        for i in missing:
+            o = base + i * 16 - BIN_VA_BASE
+            if o < 0 or o + 16 > len(data):
+                return [by_idx[i] for i in sorted(by_idx)], False
+            raw = data[o:o + 16]
+            fn = int.from_bytes(raw[0:4], "little")
+            link = raw[6]
+            dur = int.from_bytes(raw[8:12], "little")
+            k0 = int.from_bytes(raw[12:14], "little", signed=True)
+            k1 = int.from_bytes(raw[14:16], "little", signed=True)
+            pb = {0x80044CA4: "Anim_BlendLinear",
+                  0x80044B38: "Anim_PlayLoop",
+                  0x800449F0: "Anim_PlayOnce"}.get(fn, "Anim_PlayLoop")
+            by_idx[i] = {
+                "idx": i,
+                "name": "%d/%s" % (i, "true" if (i & 1) else "false"),
+                "playback": pb,
+                "linkStatus": "NO_VALUE" if link == 255 else str(link),
+                "rate": (dur / 4096.0) if dur else 0.0,
+                "kfStart": None if k0 < 0 else k0, "kfEnd": k1,
+                "srcLine": "%s@0x%08X (W162 gap fill, verbatim)"
+                           % (binname, base + i * 16),
+                "_binLink": link,
+            }
+        return [by_idx[i] for i in range(top + 1)], True
+
     # the hand-corrected tables (the W119 law; the registry rows first)
     registry.append(("BloodyLisa", "NPC_BLOODY_LISA_ANIM_INFOS", 4))
     registry.append(("Lisa", "NPC_LISA_ANIM_INFOS", 36))
@@ -133,6 +238,15 @@ def main():
         rows = entry.get("subAnims") or []
         if not charas or not rows:
             continue
+        # W162: every row at its OWN idx, the transcription gaps filled
+        # verbatim from the overlay binary.
+        rows, _gapok = _fill_gaps(entry, rows)
+        if not _gapok:
+            log.warning("%s: the anim-info transcription gaps could NOT be "
+                        "filled (no overlay BIN staged) — the rows stay packed "
+                        "in list order and every status past the first gap "
+                        "reads the WRONG entry",
+                        entry.get("animInfoTable"))
         # build the name -> packed status map (for linkStatus resolution).
         # EVERY row contributes — the old map kept only numeric-suffix
         # names, so a link like 'AlessaAnim_Kneel/true' or '1/true' was
@@ -141,19 +255,16 @@ def main():
         name_to_status = {}
         for r in rows:
             name_to_status[r.get("name", "")] = packed_status(r)
-        # The seven tables CAT/CLD2/DOG/FAT/JACK/MTH/SLT carry a leading
-        # NO_VALUE row and drop the decomp's NULL Still/false spacer row in
-        # the JSON transcription. Their array is one status off at the source,
-        # so the new name map cannot be applied to them; keep their OLD link
-        # behavior verbatim (the old self-link) rather than shifting links to
-        # the wrong rows. A follow-up data restoration owns these seven.
-        has_no_value = any(r.get("name") == "NO_VALUE" for r in rows)
-        old_name_to_status = {}
-        if has_no_value:
-            for r in rows:
-                st = row_status(r.get("name", ""))
-                if st is not None:
-                    old_name_to_status[r.get("name", "")] = st
+        # W170-B: the seven tables CAT/CLD2/DOG/FAT/JACK/MTH/SLT are
+        # RESTORED (the follow-up the old comment promised): their JSON
+        # transcriptions dropped the engine arrays' NULL-playback rows
+        # (the Still/false spacer at position 1; CLD2 also Anim_6/true
+        # and Anim_16/true), so every emitted row sat one-or-more
+        # positions off its packed status and links were kept as
+        # self-links. The JSON now carries those rows verbatim from the
+        # overlay BINs, idx is the engine position, and the name map
+        # below applies to them like every other table — the old
+        # NO_VALUE special case is gone.
         for ch in charas:
             # Harry: the hand HARRY table; Lisa/BloodyLisa: the W119 hand
             # tables (the row-0 linkStatus corrections) — referenced in the
@@ -167,18 +278,24 @@ def main():
                         str(entry.get("animInfoSource"))[:60].replace("\n", " ")))
             out.append("static const AnmInfo %s[] = {" % tbl)
             for r in rows:
-                status = "ANIM_STATUS(%d, %d)" % packed_status(r)
+                # W170-B: the NO_VALUE spacer's status BYTE in the binary
+                # is 255 (NO_VALUE) — emitted as ANM_NO_VALUE (the field
+                # is uint8_t, so -1 wraps to the engine's 255 verbatim).
+                # The field is never read (Anim_InfoGet is positional,
+                # anim.c:202); this keeps the emitted row byte-true.
+                status = "ANM_NO_VALUE" if r.get("name") == "NO_VALUE" else \
+                    "ANIM_STATUS(%d, %d)" % packed_status(r)
                 pb = PLAYBACK.get(r.get("playback", ""), "anm_play_loop")
                 hasvar = 0
                 link = r.get("linkStatus", "NO_VALUE")
-                if has_no_value:
-                    # verbatim old behavior for the seven dropped-spacer tables
-                    if link in (None, "NO_VALUE", ""):
-                        ls = None
-                    elif link in old_name_to_status:
-                        ls = old_name_to_status[link]
-                    else:
-                        ls = row_status(link) or packed_status(r)
+                if r.get("_binLink") is not None:
+                    # W162: a row decoded verbatim from the overlay binary.
+                    # The engine's linkStatus IS the packed status byte itself
+                    # (include/bodyprog/chara/anim.h:32 `u8 linkStatus;
+                    # /** Packed anim status link target. */`), so it is
+                    # emitted directly — there is no name to resolve.
+                    ls = None if r["_binLink"] == 255 else \
+                        (r["_binLink"] >> 1, r["_binLink"] & 1)
                 else:
                     ls = link_status(link, name_to_status, anm_name,
                                      r.get("idx", 0))
