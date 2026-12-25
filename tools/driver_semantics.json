@@ -5945,6 +5945,16 @@
    "camShifts": [],
    "charaClears": [
     {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2554 (func_800E3244, case 12)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "charaClear",
+     "npc": 1,
+     "op": "statusInc",
+     "overlay": "MAP6_S04",
+     "step": 12
+    },
+    {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2574 (func_800E3244, case 14)",
      "fn": "func_800E3244",
      "fnGroup": 0,

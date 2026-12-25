@@ -237,6 +237,10 @@ CALL_PATTERNS = {
     # map2_s01_2.c:443/:471, AQSH1's cybilChara at map4_s01_2.c:635,
     # HSPTL6's &lisaChara pair at map7_s00_2.c:248/:315 — the bare-word
     # pattern dropped all six and the slots never freed at their steps).
+    # W160-F6: ModelAnim_StatusIncrement(&NPC_CHARA(n).model.anim) — the
+    # engine's inline anim->status++ (model.h:157-160)
+    "statusInc": re.compile(
+        r"ModelAnim_StatusIncrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
     "charaClear": re.compile(
         r"Chara_ModelCharaIdClear\(\s*([^,]+?)\s*,"),
     # W156-E: the widened form — the fn-local aliases (CAFE's &cybilChara,
@@ -2385,6 +2389,15 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         # `g_SysWork.npcs` are NPC slots (the same law the widened
         # states run); an unresolvable target keeps its raw text in
         # targetRaw (the honest tail, no invented slot).
+        # W160-F6: the anim-status increment of a slot's chara — carried on
+        # the charaClears family with op "statusInc" (the clear rows keep
+        # their exact shape: no op key)
+        m = CALL_PATTERNS["statusInc"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "charaClear", "op": "statusInc",
+                         "step": step, "npc": int(m.group(1)),
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["charaClear"].search(line)
         if m and case is not None:
             tgt = m.group(1)

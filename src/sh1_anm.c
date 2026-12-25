@@ -3949,6 +3949,48 @@ void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
            written, written == 1 ? "" : "s", seedNote);
 }
 
+/* W160-F6: ModelAnim_StatusIncrement(&NPC_CHARA(n).model.anim) — the
+ * engine's inline anim->status++ (include/bodyprog/chara/model.h:157-160).
+ * It writes ONLY the status: no time or keyframe seed (the fc48 seed of
+ * sh1_anm_npc_set_status is NOT applied). The next playback tick reads
+ * the new anim-info row, as Anim_InfoGet does (anim.c:192-200). An
+ * increment past the chara's own table would read the engine's map
+ * table (anim.c:198-199), which the PoC does not model: refused loudly. */
+void sh1_anm_npc_status_increment(const char *charaName) {
+    if (!charaName || !charaName[0]) return;
+    int row = -1;
+    AnmChara *c = sh1_anm_chara_find(charaName, &row);
+    if (!c) {
+        LOG_DBG("[anm-chara] ModelAnim_StatusIncrement %s: no staged instance\n",
+               charaName);
+        return;
+    }
+    const AnmInfo *infos;
+    int infoCount;
+    if (row >= 0) {
+        infos     = c->aliasRows[row].infos;
+        infoCount = c->aliasRows[row].infoCount;
+    } else {
+        infos     = c->npcAnimInfos;
+        infoCount = c->npcAnimCount;
+    }
+    int written = 0;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        if (g_anmInsts[k].c != c || g_anmInsts[k].idRow != row) continue;
+        int next = (int)g_anmInsts[k].lower.anim.status + 1;
+        if (!infos || next >= infoCount) {
+            LOG_WARN("[anm-chara] %s: ModelAnim_StatusIncrement -> status %d "
+                    "past the chara's anim-info table (%d rows) — refused\n",
+                    charaName, next, infoCount);
+            continue;
+        }
+        g_anmInsts[k].lower.anim.status = (uint8_t)next;
+        written++;
+    }
+    LOG_DBG("[anm-chara] %s: ModelAnim_StatusIncrement (%d instance%s)\n",
+           charaName, written, written == 1 ? "" : "s");
+}
+
 /* ==================================================================== */
 /* W127/F8: the playback-End queries — Player_AnimPlaybackStateGet /    */
 /* Chara_AnimPlaybackStateGet's PoC twins. THE LAW (both getters,       */
