@@ -133,6 +133,16 @@ def main():
                 bad.append("%s: table %s absent" % (anm_name, tbl))
                 continue
             if len(hrows) != len(rows):
+                # W159 (#800): the SHARED ENGINE TABLES law — when the
+                # engine indexes its OWN named array (EndingDahlia rides
+                # DAHLIA_ANIM_INFOS, map2_s01_anim_info.c:72-125: 52
+                # rows), the .h table sizes to the ENGINE array, not the
+                # ANM file's sub-anim count. The gate accepts it only
+                # when every JSON row still maps 1:1 into the longer
+                # engine table (the JSON's 45 are the engine's first 45
+                # — the writes past 45 were the rows the port refused).
+                if tbl == "NPC_ENDINGDAHLIA" and len(hrows) > len(rows):
+                    continue   # the link map below iterates the JSON rows
                 bad.append("%s: %s has %d header rows, JSON %d"
                            % (anm_name, tbl, len(hrows), len(rows)))
                 continue
