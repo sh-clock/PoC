@@ -9,7 +9,9 @@
  *
  * THE W127 EMISSION the twin must recognize (tools/ipd2gltf.py _room_bgm):
  *   scenes[0].extras.SH1X.audio = {
- *     schema "w95-audio-1", src{...}, bed[...voices[...wav+vagBytes]],
+ *     schema "SH1X-AMBIENT" (W161 — was "w95-audio-1"; the twin's
+ *            recognition gate accepts BOTH tags, sh1xAudioFromExtras),
+ *     src{...}, bed[...voices[...wav+vagBytes]],
  *     vab{...vabBytes},          <- W118: the whole ambient .VAB bank
  *     bgm: { schema "w99-bgm-1", src{...layerChannels/layerFlags},
  *            events[...], vags[...],            <- W99-G1 (the consumers')
@@ -94,6 +96,18 @@ async function main() {
   check('A the fresh W127-emission GLB written', existsSync(glb), glb);
   if (!existsSync(glb)) process.exit(1);
 
+  /* W161: the schema tag on the fresh emission — "SH1X-AMBIENT" (the
+   * ripper renamed the old working label "w95-audio-1"; zero data change).
+   * Read straight from the GLB's JSON chunk (the glb_json law of the
+   * python gate, in JS). */
+  const fs = await import('fs');
+  const glbBuf = fs.readFileSync(glb);
+  const jlen = glbBuf.readUInt32LE(12);
+  const jdoc = JSON.parse(glbBuf.subarray(20, 20 + jlen).toString('utf8'));
+  const audSchema = jdoc.scenes[0].extras.SH1X.audio.schema;
+  check('A the W161 schema tag on the fresh audio block',
+        audSchema === 'SH1X-AMBIENT', `schema=${audSchema}`);
+
   /* ---- 2. the twin reads it (the REAL editor, the file input) ------- */
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -164,6 +178,57 @@ async function main() {
   check('D 0 page errors / 0 console errors (the additive raw blocks '
         + 'never break the parse)', allErrors.length === 0,
         allErrors.slice(0, 3).join(' | '));
+
+  /* ---- E. the W161 recognition law: BOTH tags parse, a bogus tag refuses.
+   * Re-drive the REAL editor on two re-tagged copies of the SAME fresh GLB
+   * (the JSON chunk re-serialized with the schema field swapped — the
+   * sh1xAudioFromExtras gate: 'SH1X-AMBIENT' + legacy 'w95-audio-1'
+   * parse; anything else non-empty returns null — the graceful no-op the
+   * C's W161 sh1_audio_parse gate mirrors, src/sh1_audio.c). */
+  function reTag(schemaVal) {
+    const src = fs.readFileSync(glb);
+    const jl = src.readUInt32LE(12);
+    const bl = src.length - 20 - jl;          /* the BIN chunk (padded)     */
+    const doc = JSON.parse(src.subarray(20, 20 + jl).toString('utf8'));
+    doc.scenes[0].extras.SH1X.audio.schema = schemaVal;
+    const js = Buffer.from(JSON.stringify(doc), 'utf8');
+    const pad = (4 - (js.length % 4)) % 4;
+    const padded = Buffer.concat([js, Buffer.alloc(pad, 0x20)]);
+    const out = Buffer.alloc(20 + padded.length + bl);
+    src.copy(out, 0, 0, 8);                   /* magic + version           */
+    out.writeUInt32LE(12 + 8 + padded.length + bl, 8);  /* totalLength */
+    out.writeUInt32LE(padded.length, 12);
+    out.writeUInt32LE(0x4E4F534A, 16);       /* 'JSON'                    */
+    padded.copy(out, 20);
+    src.copy(out, 20 + padded.length, 20 + jl);
+    return out;
+  }
+  const legacyGlb = join(tmp, 'legacy.glb');
+  fs.writeFileSync(legacyGlb, reTag('w95-audio-1'));
+  const bogusGlb = join(tmp, 'bogus.glb');
+  fs.writeFileSync(bogusGlb, reTag('SH1X-BOGUS-9'));
+  const page2 = await browser.newPage();
+  await page2.goto(HTML);
+  await page2.waitForFunction('window.__camtrack && window.__camtrack.ready === true');
+  await page2.setInputFiles('#file-gltf', legacyGlb);
+  await page2.waitForFunction('window.__camtrack.loadedFiles.length === 1');
+  const audLegacy = await page2.evaluate('window.__camtrack.audioState()');
+  check('E the LEGACY tag "w95-audio-1" still parses + plays (the '
+        + 'recognition law: a staged vintage never breaks)',
+        audLegacy.rows === 2 && audLegacy.voices === 2 && audLegacy.playing === true,
+        `rows=${audLegacy.rows} voices=${audLegacy.voices} playing=${audLegacy.playing}`);
+  const page3 = await browser.newPage();
+  await page3.goto(HTML);
+  await page3.waitForFunction('window.__camtrack && window.__camtrack.ready === true');
+  await page3.setInputFiles('#file-gltf', bogusGlb);
+  await page3.waitForFunction('window.__camtrack.loadedFiles.length === 1');
+  const audBogus = await page3.evaluate('window.__camtrack.audioState()');
+  check('E the BOGUS tag "SH1X-BOGUS-9" is REFUSED (no bed — the graceful '
+        + 'no-op; a future schema revision never half-plays)',
+        audBogus.rows === 0 && audBogus.playing !== true,
+        `rows=${audBogus.rows} playing=${audBogus.playing}`);
+  await page2.close();
+  await page3.close();
 
   await browser.close();
   rmSync(tmp, { recursive: true, force: true });

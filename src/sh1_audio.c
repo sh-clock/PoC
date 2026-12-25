@@ -2,6 +2,12 @@
  *
  * THE CONTRACT (all four players implement the same semantics):
  *   scenes[0].extras.SH1X.audio = {
+ *     schema: "SH1X-AMBIENT" (version 1 — W161; the tag renamed from the
+ *             internal working label "w95-audio-1" with zero data change;
+ *             the recognition law: a player's audio-block gate accepts
+ *             BOTH tags — the never-break-a-staged-vintage law — and
+ *             refuses any other non-empty tag, the sh1_bgm.c:1494-1495
+ *             "w99-bgm-1" gate precedent extended to the ambient block),
  *     src:    the ambience-chain provenance (unbiased data),
  *     bed: [ { sfx/sfxId/tone/prog/note/classification/condition/guard/
  *              citations (verbatim data), bootPlay, weatherDependent,
@@ -512,6 +518,10 @@ static double g_masterVol = 1.0; /* W107: the HOST volume surface (0..100
                                   * volume lives in the SPU output stage) */
 static char g_vabName[24];
 static int g_reverbDepth = -1;
+static char g_audioSchema[24];  /* W161: the recognized block tag (the
+                                 * status line + the recognition law's
+                                 * census; "" = a hand-authored minimal
+                                 * block with no schema field)         */
 
 /* ==================================================================== */
 /* W136-T3: THE SPU VOICE TABLE — the game's OWN allocation law, ported   */
@@ -2727,6 +2737,27 @@ int sh1_audio_parse(const JValue *json) {
       if (e && e[0] == '0') { g_disabled = 1; return 0; } }
     const JValue *aud = json ? sh1_audio_node(json) : NULL;
     if (!aud || aud->type != JV_OBJ) { g_disabled = 1; return 0; }
+    /* W161: the SH1X-AMBIENT recognition gate (the owner's law "This
+     * should be recognised by all players"; the sh1_bgm.c:1494-1495
+     * w99-bgm-1 gate precedent, extended to the ambient block): the
+     * block's schema tag names its layout. RECOGNIZED: "SH1X-AMBIENT"
+     * (the W161 emission) and the legacy "w95-audio-1" (every pre-W161
+     * GLB — a staged vintage never breaks); absent/empty passes (a
+     * hand-authored minimal block); any OTHER non-empty tag is REFUSED
+     * — the disabled no-op, a future schema revision never half-plays
+     * (the same never-die contract: a loud WARN, the boot continues
+     * silent, exactly like a bgm block the C refuses). */
+    const char *sch = jstr(aud, "schema", "");
+    if (sch[0] && strcmp(sch, "SH1X-AMBIENT") != 0
+               && strcmp(sch, "w95-audio-1") != 0) {
+        LOG_WARN("[audio] audio block schema '%s' not recognized "
+               "(recognized: SH1X-AMBIENT, w95-audio-1) — the block is "
+               "refused (no bed, no BGM, no XA)\n", sch);
+        g_disabled = 1;
+        g_audioSchema[0] = 0;
+        return 0;
+    }
+    snprintf(g_audioSchema, sizeof(g_audioSchema), "%s", sch);
     const JValue *src = jget(aud, "src");
     if (src) {
         const char *vn = jstr(src, "vab", "");
@@ -2798,6 +2829,7 @@ void sh1_audio_free(void) {
     g_active = 0;
     g_vabName[0] = 0;
     g_reverbDepth = -1;
+    g_audioSchema[0] = 0;   /* W161: the tag dies with the block        */
     vab_payload_free();   /* W118: the retained SFX bank dies with the bed */
     g_meArmed = 0;          /* W117: the machine dies with the pool */
     g_meXaCount = 0;
@@ -6015,7 +6047,7 @@ void sh1_audio_status(char *out, int cap) {
     else
         snprintf(out, (size_t)cap,
                  "audio: %s bed rows=%d voices=%d playable=%d (vab %s"
-                 "%s%s, reverb %d, backend %s, vol %d%%)",
+                 "%s%s, reverb %d, backend %s, vol %d%%)%s%s",
                  g_active ? "PLAYING" : "idle",
                  bed, g_voiceCount, playable,
                  g_vabName[0] ? g_vabName : "-",
@@ -6023,5 +6055,7 @@ void sh1_audio_status(char *out, int cap) {
                  g_vabRaw ? (g_vabFromGlb ? "rawBank(GLB)" : "rawBank(disk)")
                           : "",
                  g_reverbDepth, g_backend,
-                 sh1_audio_master_volume_get());
+                 sh1_audio_master_volume_get(),
+                 g_audioSchema[0] ? " schema=" : "",
+                 g_audioSchema[0] ? g_audioSchema : "");
 }

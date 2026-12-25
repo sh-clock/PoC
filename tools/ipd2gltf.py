@@ -3582,7 +3582,19 @@ def _room_audio(room_name, resolver, report):
     classification is an unconditional chunk/overlay bed; conditional
     entries ride as data with their verbatim condition. Rooms with no
     bed get audio: null (the game plays no looping ambience there — the
-    per-map VAB alone does not sound)."""
+    per-map VAB alone does not sound).
+
+    W161: the schema tag is "SH1X-AMBIENT" (version 1) — the SH1X-*
+    family name the voice-index sidecar established ("SH1X-VOICEINDEX",
+    ilm2gltf.py's gen emission). The tag RENAMES the old internal
+    working label "w95-audio-1" with ZERO data change — every field
+    below is byte-identical the W95-W127 emission. The recognition law
+    (the owner's "This should be recognised by all players"): every
+    player's audio-block gate accepts BOTH tags — "SH1X-AMBIENT" (the
+    new emission) and the legacy "w95-audio-1" (every pre-W161 GLB — a
+    staged vintage never breaks); the sh1_bgm.c:1494-1495 gate
+    precedent ("w99-bgm-1") extended to the ambient block (a strict
+    refuse on any OTHER non-empty tag, the never-half-play law)."""
     mode = getattr(resolver, "audio_mode", "bed")
     if mode == "none":
         return None
@@ -3594,7 +3606,9 @@ def _room_audio(room_name, resolver, report):
         return None
     ov = table["overlays"].get(rec["overlay"]) or {}
     out = {
-        "schema": "w95-audio-1",
+        "schema": "SH1X-AMBIENT",   # W161 (was "w95-audio-1") — the
+        "version": 1,               # recognition law: all players accept
+                                    # BOTH tags (sh1_audio.c's parse gate)
         "src": {
             "overlay": rec["overlay"],
             "ambienceIdx": ov.get("ambienceIdx"),

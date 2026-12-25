@@ -20,7 +20,9 @@ room is converted fresh in a temp dir), on the probe room THRF905
      rip.sh destination auto-detects, the rip root descends into BG/,
      the room converts; --output defaults to out/glbs_all).
   B. THE EXTRAs EMISSION — the converted GLB's scenes[0].extras.SH1X.audio
-     carries the room's ambient audio: the bed rows with their voices
+     carries the room's ambient audio: the schema tag "SH1X-AMBIENT"
+     (version 1 — the W161 rename of the internal working label
+     "w95-audio-1"; zero data change), the bed rows with their voices
      (lossless PCM16 WAV + the raw 4-bit SPU-ADPCM vagBytes), the ambient
      .VAB bank (audio.vab.vabBytes — W118), the BGM track rows
      (bgm.events: the KDT walk) + the per-VAG payload table (bgm.vags —
@@ -119,8 +121,11 @@ def main():
 
         # ---- B. the SH1X.audio emission contract -------------------------
         aud = glb_json(glb)["scenes"][0]["extras"]["SH1X"]["audio"]
-        fails += gate("B audio.schema == w95-audio-1",
-                      aud.get("schema") == "w95-audio-1")
+        fails += gate("B audio.schema == SH1X-AMBIENT (the W161 tag — "
+                      "renamed from w95-audio-1, zero data change)",
+                      aud.get("schema") == "SH1X-AMBIENT")
+        fails += gate("B audio.version == 1 (the schema revision)",
+                      aud.get("version") == 1)
         bed = aud.get("bed") or []
         bvoices = [v for b in bed for v in (b.get("voices") or [])]
         fails += gate("B the ambient bed rows (2 rows, 2 voices — the "
@@ -227,6 +232,9 @@ def main():
                           "player — the raw bank recognized)",
                           "[audio] audio: PLAYING bed rows=2" in log and
                           "+rawBank(GLB)" in log)
+            fails += gate("C the player RECOGNIZES the schema tag (the "
+                          "status line carries it — W161)",
+                          "schema=SH1X-AMBIENT" in log)
             if os.path.isfile(wavf):
                 w = wave.open(wavf)
                 a = struct.unpack("<%dh" % w.getnframes(),
@@ -237,6 +245,66 @@ def main():
                               peak > 5000, f"peak {peak}")
             else:
                 fails += gate("C the audio dump written", False, wavf)
+
+        # ---- D. the W161 recognition law: BOTH tags parse, a bogus tag
+        #         is refused (the sh1_bgm.c w99-bgm-1 gate precedent,
+        #         extended to the ambient block by the C's W161 parse
+        #         gate — src/sh1_audio.c sh1_audio_parse). The SAME fresh
+        #         GLB, re-tagged by re-serializing its JSON chunk: the
+        #         legacy w95-audio-1 vintage keeps playing (a staged
+        #         vintage NEVER breaks); an unknown non-empty tag is
+        #         REFUSED (audio: disabled — a future schema revision
+        #         never half-plays).
+        if not os.path.isfile(BIN):
+            print("  [SKIP] no ./fog_poc built — section D (the "
+                  "recognition law) skipped; build with `make`")
+        else:
+            def re_tag(schema_val):
+                d = open(glb, "rb").read()
+                js, _bn = struct.unpack_from("<II", d, 12)
+                doc = json.loads(d[20:20 + js])
+                doc["scenes"][0]["extras"]["SH1X"]["audio"]["schema"] = \
+                    schema_val
+                body = json.dumps(doc, separators=(",", ":")).encode()
+                pad = (4 - len(body) % 4) % 4
+                body += b" " * pad
+                out = b"".join([d[:8],
+                                struct.pack("<I", 12 + 8 + len(body) +
+                                            (len(d) - 20 - js)),
+                                struct.pack("<II", len(body),
+                                            0x4E4F534A),
+                                body, d[20 + js:]])
+                return out
+
+            legacy_glb = os.path.join(tmp, "legacy.glb")
+            open(legacy_glb, "wb").write(re_tag("w95-audio-1"))
+            p = subprocess.run(
+                [BIN, "--glb", legacy_glb, "--input", "input",
+                 "--audio-dump", os.path.join(tmp, "legacy.wav"),
+                 "--audio-seconds", "2"],
+                capture_output=True, text=True, timeout=600, cwd=REPO,
+                env=dict(os.environ, FOGPOC_BGMDUMP="1"))
+            log2 = (p.stdout or "") + (p.stderr or "")
+            fails += gate("D the LEGACY w95-audio-1 tag still parses + "
+                          "plays (the recognition law: a staged vintage "
+                          "never breaks)",
+                          "schema=w95-audio-1" in log2 and
+                          "PLAYING bed rows=2" in log2)
+
+            bogus_glb = os.path.join(tmp, "bogus.glb")
+            open(bogus_glb, "wb").write(re_tag("SH1X-BOGUS-9"))
+            p = subprocess.run(
+                [BIN, "--glb", bogus_glb, "--input", "input",
+                 "--audio-dump", os.path.join(tmp, "bogus.wav"),
+                 "--audio-seconds", "2"],
+                capture_output=True, text=True, timeout=600, cwd=REPO,
+                env=dict(os.environ, FOGPOC_BGMDUMP="1"))
+            log3 = (p.stdout or "") + (p.stderr or "")
+            fails += gate("D a BOGUS non-empty tag is REFUSED (no bed, no "
+                          "BGM — the never-half-play law)",
+                          "not recognized" in log3 and
+                          "audio: disabled" in log3 and
+                          "PLAYING" not in log3)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

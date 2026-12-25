@@ -103,6 +103,12 @@ check("LAST4's rumble window: lo>=12 unbounded (:6609's `steps >= 12`)",
 def boot(room, dms, secs, trace=False):
     env = dict(os.environ)
     env["SH1_DECOMP"] = DECOMP
+    # W155 log-law carry (the missed seventh harness): the step-1
+    # "BGM row fires" line is sh1_dms_step_trace() output —
+    # --verbose/FOGPOC_VERBOSE tier since W155. The six other
+    # stdout-parsing harnesses ride the env (mapevent_xa_test.py:157);
+    # this one was missed when W155 demoted the print.
+    env["FOGPOC_VERBOSE"] = "1"
     if trace:
         env["FOGPOC_CUTTRACE"] = "1"
     for p in ("%s/%s.glb/%s.glb" % (ROOMS, room, room),
