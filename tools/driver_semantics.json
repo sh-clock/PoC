@@ -6464,6 +6464,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2619 (func_800E3244, case 21)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 21
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2668 (func_800E3244, default)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP6_S04",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -8267,6 +8287,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2767 (func_800E3EF4, case 0)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3164 (func_800E3EF4, default)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP6_S04",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -10158,6 +10198,17 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3164 (func_800E3EF4, default)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP6_S04",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "lookAtPointAlts": [],
    "machineSets": [],
    "msgs": [
@@ -11980,6 +12031,17 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:856 (func_800D3420, case 0)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "lensFlare",
+     "overlay": "MAP4_S01",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -13614,6 +13676,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:387 (func_800D2408, case 0)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP4_S01",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:641 (func_800D2408, default)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP4_S01",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -22256,6 +22338,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:329 (func_800D0608, case 0)",
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP3_S02",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:361 (func_800D0608, default)",
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP3_S02",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -22843,6 +22945,15 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lensFlares": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5275 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -24792,6 +24903,15 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lensFlares": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5275 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -26184,6 +26304,15 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lensFlares": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5275 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -27505,6 +27634,15 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lensFlares": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5275 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -28705,6 +28843,15 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lensFlares": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5275 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -30414,6 +30561,35 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map5_s03/map5_s03_2.c:406 (func_800D1AF8, case 11)",
+     "fn": "func_800D1AF8",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP5_S03",
+     "set": 1,
+     "step": 11
+    },
+    {
+     "cite": "src/maps/map5_s03/map5_s03_2.c:531 (func_800D1AF8, case 29)",
+     "fn": "func_800D1AF8",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP5_S03",
+     "set": 0,
+     "step": 29
+    },
+    {
+     "cite": "src/maps/map5_s03/map5_s03_2.c:579 (func_800D1AF8, default)",
+     "fn": "func_800D1AF8",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP5_S03",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -31718,6 +31894,17 @@
      "valueF": 16.88
     }
    ],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2222 (func_800DF21C, default)",
+     "fn": "func_800DF21C",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S02",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -32818,6 +33005,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1839 (func_800DE1FC, case 0)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2054 (func_800DE1FC, default)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S02",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [
     {
@@ -37269,6 +37476,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map3_s04/map3_s04_2.c:300 (func_800D2668, case 0)",
+     "fn": "func_800D2668",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP3_S04",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map3_s04/map3_s04_2.c:442 (func_800D2668, default)",
+     "fn": "func_800D2668",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP3_S04",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -38858,6 +39085,17 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:326 (func_800D1910, case 0)",
+     "fn": "func_800D1910",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP4_S04",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -40135,6 +40373,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:480 (func_800D23E4, case 0)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP4_S04",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:642 (func_800D23E4, default)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP4_S04",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -41726,6 +41984,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map7_s00/map7_s00_2.c:151 (func_800D0B64, case 0)",
+     "fn": "func_800D0B64",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S00",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s00/map7_s00_2.c:309 (func_800D0B64, default)",
+     "fn": "func_800D0B64",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S00",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -43786,6 +44064,15 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lensFlares": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5275 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -47036,6 +47323,15 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lensFlares": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5275 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -50339,6 +50635,15 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lensFlares": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5275 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -52932,6 +53237,15 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lensFlares": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5275 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -58849,6 +59163,62 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:445 (func_800D7A60, case 4)",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S01",
+     "set": 1,
+     "step": 4
+    },
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:460 (func_800D7A60, case 6)",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S01",
+     "set": 0,
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:539 (func_800D7A60, default)",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S01",
+     "set": 0,
+     "step": -1
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:579 (func_800DAA4C, case 4)",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": 4
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:595 (func_800DAA4C, case 6)",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S02",
+     "set": 0,
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:674 (func_800DAA4C, default)",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP7_S02",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -60979,6 +61349,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2104 (func_800E219C, default)",
+     "fn": "func_800E219C",
+     "fnGroup": 1,
+     "kind": "lensFlare",
+     "overlay": "MAP6_S04",
+     "set": 0,
+     "step": -1
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2394 (MapEvent_CutsceneCybilDeath, default)",
+     "fn": "MapEvent_CutsceneCybilDeath",
+     "fnGroup": 2,
+     "kind": "lensFlare",
+     "overlay": "MAP6_S04",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -62323,6 +62713,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:518 (MapEvent_KaufmannBarFightCutscene, case 0)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP5_S02",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:815 (MapEvent_KaufmannBarFightCutscene, default)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP5_S02",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -65298,6 +65708,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:269 (func_800D13D8, case 0)",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP6_S01",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:558 (func_800D13D8, default)",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP6_S01",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -68486,6 +68916,26 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lensFlares": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1173 (func_800D4410, case 0)",
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP4_S01",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1265 (func_800D4410, default)",
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "kind": "lensFlare",
+     "overlay": "MAP4_S01",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
