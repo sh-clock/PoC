@@ -1,0 +1,942 @@
+[
+ {
+  "base": "AMUSE1",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3244",
+  "kind": "msg",
+  "line": 2583,
+  "case": 15,
+  "guard": "if (g_Cutscene_Timer >= Q12(219.0f)) {",
+  "stmt": "Event_DisplayMapMsgWithAudio(17, &D_800ED5AC, D_800EBA34);"
+ },
+ {
+  "base": "AMUSE1",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3244",
+  "kind": "setstate",
+  "line": 2599,
+  "case": 18,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 18) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &NPC_CHARA(0), 6, false);"
+ },
+ {
+  "base": "AMUSE2",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "sd",
+  "line": 3007,
+  "case": 42,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 42) {",
+  "stmt": "SD_Call(19);"
+ },
+ {
+  "base": "AMUSE2",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "fsimg",
+  "line": 3016,
+  "case": 43,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+  "stmt": "Chara_FsImageCalc(&sp30, Chara_Dahlia, 2);"
+ },
+ {
+  "base": "AMUSE2",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "load",
+  "line": 3017,
+  "case": 43,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+  "stmt": "Chara_Load(1, Chara_Dahlia, &g_SysWork.npcBoneCoordBuffer[30], 2, NULL, &sp30);"
+ },
+ {
+  "base": "AMUSE2",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "inc",
+  "line": 3019,
+  "case": 43,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "AMUSE2",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "inc",
+  "line": 3029,
+  "case": 44,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "AMUSE2B",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "sd",
+  "line": 3007,
+  "case": 42,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 42) {",
+  "stmt": "SD_Call(19);"
+ },
+ {
+  "base": "AMUSE2B",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "fsimg",
+  "line": 3016,
+  "case": 43,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+  "stmt": "Chara_FsImageCalc(&sp30, Chara_Dahlia, 2);"
+ },
+ {
+  "base": "AMUSE2B",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "load",
+  "line": 3017,
+  "case": 43,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+  "stmt": "Chara_Load(1, Chara_Dahlia, &g_SysWork.npcBoneCoordBuffer[30], 2, NULL, &sp30);"
+ },
+ {
+  "base": "AMUSE2B",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "inc",
+  "line": 3019,
+  "case": 43,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "AMUSE2B",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E3EF4",
+  "kind": "inc",
+  "line": 3029,
+  "case": 44,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "AQRM",
+  "overlay": "MAP4_S01",
+  "fn": "func_800D3420",
+  "kind": "inc",
+  "line": 919,
+  "case": 7,
+  "guard": "if (D_800D5B00 >= Q12(100.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "CAFE",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_CafeCutscene",
+  "kind": "setstate",
+  "line": 255,
+  "case": 13,
+  "guard": "if (D_800DE251 == 0 && g_Cutscene_Timer > Q12(38.0f)) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &cybilChara, 10, false);"
+ },
+ {
+  "base": "CAFE",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_CafeCutscene",
+  "kind": "setstate",
+  "line": 256,
+  "case": 13,
+  "guard": "if (D_800DE251 == 0 && g_Cutscene_Timer > Q12(38.0f)) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &PLAYER_CHARA(), 110, false);"
+ },
+ {
+  "base": "CAFE",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_CafeCutscene",
+  "kind": "setstate",
+  "line": 264,
+  "case": 13,
+  "guard": "if (D_800DE251 == 1 && Chara_AnimPlaybackStateGet(&cybilChara) == temp_s0_5) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &cybilChara, 11, false);"
+ },
+ {
+  "base": "CAFE2",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_AirScreamerIntroCutscene",
+  "kind": "inc",
+  "line": 622,
+  "case": 4,
+  "guard": "if (g_Cutscene_Timer >= Q12(37.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "CAFE2",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_AirScreamerIntroCutscene",
+  "kind": "inc",
+  "line": 646,
+  "case": 9,
+  "guard": "if (g_Cutscene_Timer >= Q12(52.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "CAFE2",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_AirScreamerIntroCutscene",
+  "kind": "inc",
+  "line": 666,
+  "case": 12,
+  "guard": "if (g_Cutscene_Timer >= Q12(75.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "CAFE2",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_AirScreamerIntroCutscene",
+  "kind": "inc",
+  "line": 683,
+  "case": 14,
+  "guard": "if (g_Cutscene_Timer >= Q12(115.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "CAFE2",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_AirScreamerIntroCutscene",
+  "kind": "inc",
+  "line": 696,
+  "case": 16,
+  "guard": "if (g_Cutscene_Timer >= Q12(146.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "CAFE2",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_AirScreamerIntroCutscene",
+  "kind": "inc",
+  "line": 710,
+  "case": 18,
+  "guard": "if (g_Cutscene_Timer >= Q12(147.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "CAFE2",
+  "overlay": "MAP0_S01",
+  "fn": "MapEvent_AirScreamerIntroCutscene",
+  "kind": "inc",
+  "line": 722,
+  "case": 20,
+  "guard": "if (g_Cutscene_Timer >= Q12(154.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "CHRC",
+  "overlay": "MAP2_S01",
+  "fn": "func_800CED88",
+  "kind": "inc",
+  "line": 424,
+  "case": 25,
+  "guard": "else (of if (g_Cutscene_Timer < Q12(166.0f)) {) { && if (g_Cutscene_Timer > Q12(253.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "ENDAA",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E787C",
+  "kind": "inc",
+  "line": 7372,
+  "case": 13,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "ENDAA",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E787C",
+  "kind": "inc",
+  "line": 7387,
+  "case": 15,
+  "guard": "if (func_801E2ED8()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "ENDAB",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E787C",
+  "kind": "inc",
+  "line": 7372,
+  "case": 13,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "ENDAB",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E787C",
+  "kind": "inc",
+  "line": 7387,
+  "case": 15,
+  "guard": "if (func_801E2ED8()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "ENDBA",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E86BC",
+  "kind": "inc",
+  "line": 7755,
+  "case": 7,
+  "guard": "if (func_801E2ED8()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "ENDBB",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E86BC",
+  "kind": "inc",
+  "line": 7755,
+  "case": 7,
+  "guard": "if (func_801E2ED8()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "ENDC",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E8D20",
+  "kind": "fade",
+  "line": 7968,
+  "case": 12,
+  "guard": "if (g_Cutscene_Timer > Q12(375.0f)) {",
+  "stmt": "Event_ScreenFadeCmd(ScreenFadeCmd_Auto, true, 0, Q12(0.3f), false);"
+ },
+ {
+  "base": "GARAGE1",
+  "overlay": "MAP5_S03",
+  "fn": "func_800D1AF8",
+  "kind": "inc",
+  "line": 362,
+  "case": 4,
+  "guard": "if (Fs_QueueIsEntryLoaded(D_800D3C40)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "GARAGE1",
+  "overlay": "MAP5_S03",
+  "fn": "func_800D1AF8",
+  "kind": "msgPlain",
+  "line": 516,
+  "case": 28,
+  "guard": "if (Savegame_EventFlagGet(EventFlag_396) && Savegame_EventFlagGet(EventFlag_397) && Savegame_EventFlagGet(EventFlag_398)) {",
+  "stmt": "Event_DisplayMapMsg(false, MAP_MSG(38), 0, 0, 0, false); // \"That guy's gotta be involved in the local drug racket.\""
+ },
+ {
+  "base": "GARAGE1",
+  "overlay": "MAP5_S03",
+  "fn": "func_800D1AF8",
+  "kind": "msgPlain",
+  "line": 520,
+  "case": 28,
+  "guard": "else (of if (Savegame_EventFlagGet(EventFlag_396) && Savegame_EventFlagGet(EventFlag_397) && Savegame_EventFlagGet(EventFlag_398)) {) {",
+  "stmt": "Event_DisplayMapMsg(false, MAP_MSG(44), 0, 0, 0, false); // \"Man, was he pissed. And in such a rush, too.\""
+ },
+ {
+  "base": "HIDDEN1",
+  "overlay": "MAP7_S02",
+  "fn": "func_800DE1FC",
+  "kind": "inc",
+  "line": 2018,
+  "case": 6,
+  "guard": "if (D_800E9EDC < 0) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "HP1F03",
+  "overlay": "MAP3_S00",
+  "fn": "func_800D0CF8",
+  "kind": "inc",
+  "line": 190,
+  "case": 4,
+  "guard": "if (g_Cutscene_Timer > Q12(10.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "HP1F03",
+  "overlay": "MAP3_S00",
+  "fn": "func_800D0CF8",
+  "kind": "inc",
+  "line": 225,
+  "case": 7,
+  "guard": "if (g_Cutscene_Timer > Q12(25.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "HP1F03",
+  "overlay": "MAP3_S00",
+  "fn": "func_800D0CF8",
+  "kind": "inc",
+  "line": 351,
+  "case": 25,
+  "guard": "if (g_Cutscene_Timer >= Q12(175.0f)) { && if (g_Cutscene_Timer > Q12(182.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "HP1F03",
+  "overlay": "MAP3_S00",
+  "fn": "func_800D0CF8",
+  "kind": "inc",
+  "line": 375,
+  "case": 27,
+  "guard": "else (of if (g_Cutscene_Timer < Q12(175.0f)) {) { && if (g_Cutscene_Timer > Q12(220.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "HSPTL2",
+  "overlay": "MAP3_S06",
+  "fn": "func_800D0C14",
+  "kind": "inc",
+  "line": 217,
+  "case": 7,
+  "guard": "if (Sd_AmbienceControl() == 0) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "HSPTL2",
+  "overlay": "MAP3_S06",
+  "fn": "func_800D0C14",
+  "kind": "inc",
+  "line": 356,
+  "case": 32,
+  "guard": "if (Sd_AmbienceControl() == 0) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "HSPTL3",
+  "overlay": "MAP3_S04",
+  "fn": "func_800D2668",
+  "kind": "fade",
+  "line": 409,
+  "case": 21,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 21) {",
+  "stmt": "Event_ScreenFadeCmd(ScreenFadeCmd_Start, true, 0, Q12(1.0f), false);"
+ },
+ {
+  "base": "HSPTL3",
+  "overlay": "MAP3_S04",
+  "fn": "func_800D2668",
+  "kind": "sd",
+  "line": 466,
+  "case": null,
+  "guard": "if (D_800D5A4E != Q12(0.0f)) { && if (D_800D5A48[i] != 0) { && if ((D_800D5A48[i] << 16) <= 0) {",
+  "stmt": "SD_Call(Sfx_Unk1522);"
+ },
+ {
+  "base": "HSPTL5",
+  "overlay": "MAP4_S04",
+  "fn": "func_800D23E4",
+  "kind": "setstate",
+  "line": 526,
+  "case": 7,
+  "guard": "if (g_Cutscene_Timer >= Q12(32.0f) && D_800D37C1 == 0) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &PLAYER_CHARA(), 134, false);"
+ },
+ {
+  "base": "HSPTL5",
+  "overlay": "MAP4_S04",
+  "fn": "func_800D23E4",
+  "kind": "setstate",
+  "line": 536,
+  "case": 8,
+  "guard": "if (g_Cutscene_Timer >= Q12(32.0f) && D_800D37C1 == 0) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &PLAYER_CHARA(), 134, false);"
+ },
+ {
+  "base": "KITCHEN1",
+  "overlay": "MAP7_S02",
+  "fn": "func_800DD2D4",
+  "kind": "inc",
+  "line": 1469,
+  "case": 2,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "KITCHEN1",
+  "overlay": "MAP7_S02",
+  "fn": "func_800DD2D4",
+  "kind": "inc",
+  "line": 1493,
+  "case": 4,
+  "guard": "if (PLAYER_CHARA().model.anim.status & 1) { && if (g_Cutscene_Timer > Q12(29.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "KITCHEN1",
+  "overlay": "MAP7_S02",
+  "fn": "func_800DD2D4",
+  "kind": "inc",
+  "line": 1546,
+  "case": 6,
+  "guard": "if (g_Cutscene_Timer > Q12(39.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "KITCHEN1",
+  "overlay": "MAP7_S02",
+  "fn": "func_800DD2D4",
+  "kind": "sd",
+  "line": 1554,
+  "case": 7,
+  "guard": "if (g_Cutscene_Timer > Q12(96.0f)) {",
+  "stmt": "SD_Call(Sfx_XaAudio635);"
+ },
+ {
+  "base": "KITCHEN1",
+  "overlay": "MAP7_S02",
+  "fn": "func_800DD2D4",
+  "kind": "inc",
+  "line": 1555,
+  "case": 7,
+  "guard": "if (g_Cutscene_Timer > Q12(96.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST12",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E4714",
+  "kind": "setstate",
+  "line": 5874,
+  "case": 1,
+  "guard": "if (!Savegame_EventFlagGet(EventFlag_449)) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &NPC_CHARA(1), 5, false);"
+ },
+ {
+  "base": "LAST12",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E4714",
+  "kind": "setstate",
+  "line": 5875,
+  "case": 1,
+  "guard": "if (!Savegame_EventFlagGet(EventFlag_449)) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &NPC_CHARA(2), 10, false);"
+ },
+ {
+  "base": "LAST12",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E4714",
+  "kind": "setstate",
+  "line": 5893,
+  "case": 3,
+  "guard": "if (playerPlaybackState == AnimPlaybackState_End && g_Cutscene_PrevPlayerPlaybackState == AnimPlaybackState_Active) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &PLAYER_CHARA(), 131, false);"
+ },
+ {
+  "base": "LAST12",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E4714",
+  "kind": "inc",
+  "line": 5925,
+  "case": 9,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST12",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E4714",
+  "kind": "sd",
+  "line": 5963,
+  "case": 15,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 15) {",
+  "stmt": "SD_Call(19);"
+ },
+ {
+  "base": "LAST12",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E4714",
+  "kind": "inc",
+  "line": 5976,
+  "case": 17,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_XaPlaying) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST12",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E4714",
+  "kind": "inc",
+  "line": 5985,
+  "case": 18,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_XaPlaying) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST3",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E514C",
+  "kind": "inc",
+  "line": 6282,
+  "case": 25,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST3",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E514C",
+  "kind": "inc",
+  "line": 6321,
+  "case": 31,
+  "guard": "if (Sd_AudioStreamingCheck() != AudioStreamingState_XaPlaying) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST3",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E514C",
+  "kind": "timer",
+  "line": 6328,
+  "case": 32,
+  "guard": "if (Sd_AudioStreamingCheck() != AudioStreamingState_XaPlaying) {",
+  "stmt": "Event_CutsceneTimerAdvance(&g_Cutscene_Timer, Q12(10.0f), Q12(281.0f), Q12(320.0f), true, false);"
+ },
+ {
+  "base": "LAST3",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E514C",
+  "kind": "inc",
+  "line": 6362,
+  "case": 36,
+  "guard": "if (Sd_AudioStreamingCheck() == AudioStreamingState_None) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST3",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E514C",
+  "kind": "setstate",
+  "line": 6374,
+  "case": 37,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 37) {",
+  "stmt": "Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &PLAYER_CHARA(), 51, false);"
+ },
+ {
+  "base": "LAST3",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E514C",
+  "kind": "inc",
+  "line": 6381,
+  "case": 38,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST3",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E514C",
+  "kind": "inc",
+  "line": 6437,
+  "case": 47,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST4",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E62CC",
+  "kind": "inc",
+  "line": 6847,
+  "case": 33,
+  "guard": "if (Savegame_EventFlagGet(EventFlag_449)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LAST4",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E62CC",
+  "kind": "sd",
+  "line": 6887,
+  "case": 37,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 37) {",
+  "stmt": "SD_Call(19);"
+ },
+ {
+  "base": "LAST5",
+  "overlay": "MAP7_S03",
+  "fn": "func_800E7380",
+  "kind": "sd",
+  "line": 7120,
+  "case": 2,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 2) {",
+  "stmt": "SD_Call(19);"
+ },
+ {
+  "base": "LOCKER",
+  "overlay": "MAP1_S01",
+  "fn": "func_800D87C0",
+  "kind": "inc",
+  "line": 853,
+  "case": 2,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LOCKER",
+  "overlay": "MAP1_S01",
+  "fn": "func_800D87C0",
+  "kind": "load",
+  "line": 858,
+  "case": 2,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 2) {",
+  "stmt": "Chara_Load(2, Chara_Cat, g_SysWork.npcBoneCoordBuffer, 4, NULL, NULL);"
+ },
+ {
+  "base": "LOCKER",
+  "overlay": "MAP1_S01",
+  "fn": "func_800D87C0",
+  "kind": "inc",
+  "line": 889,
+  "case": 7,
+  "guard": "if (g_Cutscene_Timer >= Q12(8.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LOCKER",
+  "overlay": "MAP1_S01",
+  "fn": "func_800D87C0",
+  "kind": "inc",
+  "line": 909,
+  "case": 9,
+  "guard": "if (g_Cutscene_Timer >= Q12(33.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LOCKER",
+  "overlay": "MAP1_S01",
+  "fn": "func_800D87C0",
+  "kind": "inc",
+  "line": 925,
+  "case": 11,
+  "guard": "if (g_Cutscene_Timer >= Q12(48.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LOCKER",
+  "overlay": "MAP1_S01",
+  "fn": "func_800D87C0",
+  "kind": "inc",
+  "line": 942,
+  "case": 13,
+  "guard": "if (g_Cutscene_Timer >= Q12(121.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "LOOKAR",
+  "overlay": "MAP6_S04",
+  "fn": "func_800E558C",
+  "kind": "spawn",
+  "line": 3346,
+  "case": 7,
+  "guard": "if (NPC_CHARA(0).model.charaId != Chara_Alessa) {",
+  "stmt": "Chara_Spawn(Chara_Alessa, 0, PLAYER_CHARA().position.vx + Q12(1.0f), PLAYER_CHARA().position.vz, Q12_ANGLE(11.3f), 3);"
+ },
+ {
+  "base": "OPEN",
+  "overlay": "MAP0_S00",
+  "fn": "MapEvent_CutsceneOpening",
+  "kind": "inc",
+  "line": 122,
+  "case": 1,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "OPEN",
+  "overlay": "MAP0_S00",
+  "fn": "MapEvent_CutsceneOpening",
+  "kind": "inc",
+  "line": 145,
+  "case": 4,
+  "guard": "if (g_Cutscene_Timer >= Q12(22.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "OPEN",
+  "overlay": "MAP0_S00",
+  "fn": "MapEvent_CutsceneOpening",
+  "kind": "inc",
+  "line": 157,
+  "case": 6,
+  "guard": "if (g_Cutscene_Timer >= Q12(26.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "OPEN",
+  "overlay": "MAP0_S00",
+  "fn": "MapEvent_CutsceneOpening",
+  "kind": "inc",
+  "line": 180,
+  "case": 10,
+  "guard": "if (g_Cutscene_Timer >= Q12(72.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "OPEN",
+  "overlay": "MAP0_S00",
+  "fn": "MapEvent_CutsceneOpening",
+  "kind": "fade",
+  "line": 207,
+  "case": -1,
+  "guard": "if (skip) { && if (Screen_IsFadeFinished()) {",
+  "stmt": "Event_ScreenFadeCmd(ScreenFadeCmd_Start, false, 0, Q12(0.0f), false);"
+ },
+ {
+  "base": "POOL1",
+  "overlay": "MAP5_S02",
+  "fn": "MapEvent_KaufmannBarFightCutscene",
+  "kind": "inc",
+  "line": 748,
+  "case": 41,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "POOL1",
+  "overlay": "MAP5_S02",
+  "fn": "MapEvent_KaufmannBarFightCutscene",
+  "kind": "spawn",
+  "line": 765,
+  "case": 44,
+  "guard": "if (!D_800D94F4) {",
+  "stmt": "Chara_Spawn(Chara_Mumbler, 0, Q12(140.5f), Q12(23.0f), Q12_ANGLE(0.0f), 17);"
+ },
+ {
+  "base": "SIP",
+  "overlay": "MAP6_S01",
+  "fn": "func_800D13D8",
+  "kind": "inc",
+  "line": 327,
+  "case": 12,
+  "guard": "if (Fs_QueueChunksLoad() != false) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "SQSU",
+  "overlay": "MAP4_S01",
+  "fn": "func_800D4410",
+  "kind": "sd",
+  "line": 1151,
+  "case": null,
+  "guard": "if (Pad_ButtonClickedBind(skip) && g_SysWork.sysStateSteps[0] >= 2 && g_SysWork.sysStateSteps[0] < 13) {",
+  "stmt": "SD_Call(19);"
+ },
+ {
+  "base": "UFO1",
+  "overlay": "MAP1_S03",
+  "fn": "func_800DCDDC",
+  "kind": "inc",
+  "line": 1500,
+  "case": 2,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "UFO1",
+  "overlay": "MAP1_S03",
+  "fn": "func_800DCDDC",
+  "kind": "inc",
+  "line": 1550,
+  "case": 9,
+  "guard": "if (g_SysWork.sysStateStepData[0] > Q12(6.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "UFO2",
+  "overlay": "MAP4_S05",
+  "fn": "func_800D6BC0",
+  "kind": "inc",
+  "line": 381,
+  "case": 2,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "UFO2",
+  "overlay": "MAP4_S05",
+  "fn": "func_800D6BC0",
+  "kind": "inc",
+  "line": 456,
+  "case": 9,
+  "guard": "if (g_SysWork.sysStateStepData[0] > Q12(6.0f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "UFO3",
+  "overlay": "MAP5_S01",
+  "fn": "func_800EC42C",
+  "kind": "inc",
+  "line": 852,
+  "case": 2,
+  "guard": "if (Fs_QueueChunksLoad() != false) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "UFO4",
+  "overlay": "MAP6_S01",
+  "fn": "func_800D2658",
+  "kind": "inc",
+  "line": 751,
+  "case": 2,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "UFO4",
+  "overlay": "MAP6_S01",
+  "fn": "func_800D2658",
+  "kind": "inc",
+  "line": 829,
+  "case": 9,
+  "guard": "if (g_SysWork.sysStateStepData[0] > Q12(1.8f)) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "UFO5",
+  "overlay": "MAP6_S02",
+  "fn": "func_800CFC34",
+  "kind": "inc",
+  "line": 447,
+  "case": 2,
+  "guard": "if (Fs_QueueChunksLoad()) {",
+  "stmt": "SysWork_StateStepIncrement(0);"
+ },
+ {
+  "base": "UFO5",
+  "overlay": "MAP6_S02",
+  "fn": "func_800CFC34",
+  "kind": "fade",
+  "line": 537,
+  "case": 12,
+  "guard": "if (g_SysWork.sysStateSteps[0] != 12) {",
+  "stmt": "Event_ScreenFadeCmd(ScreenFadeCmd_Start, false, 2, Q12(0.0f), false);"
+ },
+ {
+  "base": "UFO5",
+  "overlay": "MAP6_S02",
+  "fn": "func_800CFC34",
+  "kind": "fade",
+  "line": 561,
+  "case": -1,
+  "guard": "else (of if (Savegame_EventFlagGet(EventFlag_469)) {) {",
+  "stmt": "Event_ScreenFadeCmd(ScreenFadeCmd_Start, false, 2, Q12(0.0f), false);"
+ },
+ {
+  "base": "UFO5",
+  "overlay": "MAP6_S02",
+  "fn": "func_800CFC34",
+  "kind": "sd",
+  "line": 566,
+  "case": -1,
+  "guard": "else (of if (Savegame_EventFlagGet(EventFlag_469)) {) {",
+  "stmt": "SD_Call(Sfx_Unk1611);"
+ }
+]
