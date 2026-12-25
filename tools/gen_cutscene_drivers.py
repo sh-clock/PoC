@@ -691,6 +691,15 @@ def emit_w2a(out, tab, files, anim):
                "timer >= 0 gate). */")
     out.append("typedef struct { int16_t fnGroup; int8_t axis;"
                " int32_t deltaQ12; } Sh1SemCCamShift;")
+    out.append("/* W167 (HALLWAY audit): the hero-rotation offset -- "
+               "PLAYER_CHARA().rotation.vy += Q12_ANGLE(deg) INSIDE "
+               "the DMS feed (map7_s02_2.c:2255 HALLWAY +192; "
+               "map6_s04_2.c:3404 LOOKAR +256): a CONSTANT angular "
+               "offset on the HERO actor's DMS-rotation sample "
+               "(the sample is overwritten each feed tick, so the "
+               "+= never accumulates). One pending row per driver. */")
+    out.append("typedef struct { int16_t fnGroup;"
+               " int32_t deltaQ12; } Sh1SemCHeroRotY;")
 
     sem_rows = {}
     for name in sorted(drivers.keys()):
@@ -970,6 +979,22 @@ def emit_w2a(out, tab, files, anim):
                               "axis": shifts[0].get("axis"),
                               "deltaQ12": shifts[0].get("deltaQ12")}
                              ] if shifts else []
+        # W167 (HALLWAY audit): the hero-rotation offset family --
+        # PLAYER_CHARA().rotation.vy += Q12_ANGLE(deg) inside the DMS
+        # feed (map7_s02_2.c:2255, map6_s04_2.c:3404): ONE pending
+        # offset per driver (the loud reject mirrors camShifts).
+        hrots = _dedupe(e.get("heroRotYs") or [],
+                        lambda r: _rowkey(r, ["fnGroup", "step",
+                                              "deltaQ12"]))
+        hfam = set((r.get("deltaQ12"), r.get("fnGroup", 0)) for r in hrots)
+        if len(hfam) > 1:
+            raise SystemExit(
+                "gen_cutscene_drivers: %s carries a DIVERGENT heroRotY "
+                "family %s -- the one-row form needs the engine's own "
+                "consistent offset" % (name, sorted(hfam)))
+        rows["heroRotYs"] = [{"fnGroup": hrots[0].get("fnGroup", 0),
+                              "deltaQ12": hrots[0].get("deltaQ12")}
+                             ] if hrots else []
         sem_rows[name] = rows
 
     # the flat row pools (the kinds the walk copies into the player's
@@ -1243,6 +1268,11 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("fnGroup", 0),
                          {"x": 0, "y": 1, "z": 2}.get(r.get("axis"), 0),
                          r.get("deltaQ12", 0)))
+    emit_rows("Sh1SemCHeroRotY", "k_semCHeroRotYs",
+              [r for n in sem_rows for r in sem_rows[n]["heroRotYs"]],
+              "{ %d, %d }",
+              lambda r: (r.get("fnGroup", 0),
+                         r.get("deltaQ12", 0)))
 
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
@@ -1452,6 +1482,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCCam *cams; int nCams;")
     out.append("  const Sh1SemCBoneCam *boneCams; int nBoneCams;")
     out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts;")
+    out.append("  const Sh1SemCHeroRotY *heroRotYs; int nHeroRotYs;")
     out.append("  const Sh1SemCFall *falls; int nFalls; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
@@ -1486,7 +1517,7 @@ def emit_w2a(out, tab, files, anim):
               "timerC6s",
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
-              "cams", "boneCams", "camShifts", "falls"):
+              "cams", "boneCams", "camShifts", "heroRotYs", "falls"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1518,6 +1549,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCSkipGates + %d, %d,'
                    ' k_semCCams + %d, %d, k_semCBoneCams + %d, %d,'
                    ' k_semCCamShifts + %d, %d,'
+                   ' k_semCHeroRotYs + %d, %d,'
                    ' k_semCFalls + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
@@ -1549,8 +1581,9 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
                       off[(name, "camShifts")], s.get("camShifts", 0),
+                      off[(name, "heroRotYs")], s.get("heroRotYs", 0),
                       off[(name, "falls")], s.get("falls", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 29 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 30 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

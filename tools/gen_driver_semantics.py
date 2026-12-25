@@ -400,6 +400,20 @@ CALL_PATTERNS = {
         r"\b(PLAYER_CHARA\(\)\.position|g_Cutscene_CameraPositionTarget|"
         r"g_Cutscene_CameraLookAtTarget)\.v([xyz])\s*([+\-])=\s*"
         r"Q12\(([\d.]+)f?\)\s*;"),
+    # W167 (HALLWAY audit): the hero-rotation twin of the camShift
+    # family -- PLAYER_CHARA().rotation.vy += Q12_ANGLE(16.88f)
+    # (map7_s02_2.c:2255, inside func_800DF21C's DMS feed tail): a
+    # CONSTANT angular offset applied to the HERO actor's DMS-rotation
+    # sample every feed tick (the chara's rotation is overwritten by
+    # Dms_CharacterTransformGet each tick -- dms.c:300-330 -- so the +=
+    # lands ON the sample, never accumulating). Q12_ANGLE(deg) =
+    # Q12(deg/360) (fixed_point.h:450). The pattern is pinned to the
+    # += Q12_ANGLE form on PLAYER_CHARA().rotation.vy -- the only
+    # rotation-compound write in the corpus (the map6_s02 = form is a
+    # spawn-heading assignment, a different law).
+    "heroRotY": re.compile(
+        r"\bPLAYER_CHARA\(\)\.rotation\.vy\s*\+=\s*"
+        r"Q12_ANGLE\(([\d.]+)f?\)\s*;"),
 }
 
 # the multi-line camera-call opener (the join key, join_multiline_calls)
@@ -2567,6 +2581,18 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                 "deltaQ12": (-q if op == "-" else q),
                 "valueF": float(val), "cite": cite, "fn": fn})
             continue
+        m = CALL_PATTERNS["heroRotY"].search(line)
+        if m:
+            # W167 (HALLWAY audit): the hero-rotation offset
+            # (map7_s02_2.c:2255) -- step -2, the feed's own timer
+            # gate (the same class as camShift). The value lands in
+            # the Q3.12 angle domain: deltaQ12 = Q12(deg/360).
+            deg = float(m.group(1).rstrip("f"))
+            rows.append({
+                "kind": "heroRotY", "step": step,
+                "deltaQ12": q12_of(deg / 360.0),
+                "valueF": deg, "cite": cite, "fn": fn})
+            continue
         # W134-A7 (A6 root cause 2): the map7_s03 model-load family —
         # func_800E9260(charaId, animDataIdx) = Fs_CharaAnimDataAlloc +
         # WorldGfx_CharaLoad (map7_s03_3.c:8033-8070; the animDataIdx
@@ -3324,7 +3350,7 @@ def main():
                  # shift, map5_s01.c:1044-1049), lookAtPointAlts[] (the
                  # HIDDEN1 tail form — data only)
                  "camSets": [], "boneCams": [], "camShifts": [],
-                 "lookAtPointAlts": []}
+                 "heroRotYs": [], "lookAtPointAlts": []}
         # W128-C: the per-DMS step ranges (the interleaved fn chains) —
         # carried verbatim into the JSON (the gate's own sweep reads it;
         # the first range's low end is the entry's START step: the engine
@@ -3435,6 +3461,8 @@ def main():
             if k == "camShift":
                 return (k, r["step"], r.get("target"), r.get("axis"),
                         r.get("deltaQ12"))
+            if k == "heroRotY":
+                return (k, r["step"], r.get("deltaQ12"))
             if k == "lookAtPointAlt":
                 return (k, r["step"])
             return (k, r["step"])
@@ -3610,6 +3638,8 @@ def main():
                     entry["boneCams"].append(r)
                 elif k == "camShift":
                     entry["camShifts"].append(r)
+                elif k == "heroRotY":
+                    entry["heroRotYs"].append(r)
                 elif k == "lookAtPointAlt":
                     entry["lookAtPointAlts"].append(r)
         # W134-A7 (gap 1b): THE DISPATCH FIELD per fnGroup — "event" (the
@@ -3880,6 +3910,7 @@ def main():
             "camSets": len(entry["camSets"]),
             "boneCams": len(entry["boneCams"]),
             "camShifts": len(entry["camShifts"]),
+            "heroRotYs": len(entry["heroRotYs"]),
             "lookAtPointAlts": len(entry["lookAtPointAlts"]),
             "gaps": len(entry["gaps"]),
         })

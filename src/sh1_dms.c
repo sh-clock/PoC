@@ -1172,6 +1172,15 @@ typedef struct Sh1DmsPlayer {
     int      semCamArmed, semCamWarp;
     unsigned char semFeedFn[SH1_DMS_SEM_FNS];
     int32_t  semCamShiftXQ12;
+    /* W167 (HALLWAY audit): the hero-rotation offset -- the
+     * PLAYER_CHARA().rotation.vy += Q12_ANGLE(deg) twin of the
+     * camShift family (map7_s02_2.c:2255 +192 HALLWAY;
+     * map6_s04_2.c:3404 +256 LOOKAR): a CONSTANT Q3.12 angular
+     * offset on the HERO actor's DMS-rotation sample, applied
+     * inside the feed under the same gates as the camShift actor
+     * twin (the sample is overwritten every feed tick, so the
+     * += never accumulates). 0 = no write (42 drivers). */
+    int32_t  semHeroRotYQ12;
     /* W136-T4: the embed's OWN A7 row families (cams/boneCams/dmsLoads/
      * machines/dmsIndex/spawns2 — the malloc'd kinds; jumps/agates/
      * skipGates ride the existing fixed arrays). NULL/0 = the embed
@@ -1272,6 +1281,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semCamWarp = 0;
     memset(p->semFeedFn, 0, sizeof(p->semFeedFn));
     p->semCamShiftXQ12 = 0;
+    p->semHeroRotYQ12 = 0;
     sh1_mapmsg_clear();
     p->rateQ12 = (int32_t)(rate * (double)(1 << DMS_Q12_SHIFT));
     if (p->rateQ12 < 1) p->rateQ12 = 1;    /* 0 would freeze the cutscene */
@@ -1761,6 +1771,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semSpawn2s = NULL;   p->semSpawn2sN = 0;
                 memset(p->semFeedFn, 0, sizeof(p->semFeedFn));
                 p->semCamShiftXQ12 = 0;
+                p->semHeroRotYQ12 = 0;
                 memset(p->semMaxStep, 0, sizeof(p->semMaxStep));
                 p->semFnGroups = 0;
                 p->semFnIdx = 0;
@@ -2390,6 +2401,17 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         if ((int)jint(sv, "axis", 0) != 0) continue;
                         p->semCamShiftXQ12 =
                             (int32_t)jint(sv, "deltaQ12", 0);
+                    }
+                    /* W167 (HALLWAY audit): heroRotYs -- the ONE
+                     * pending offset row when present (the compiled
+                     * twin latches the same value; the embed wins
+                     * when carried, exactly the camShifts law) */
+                    const JValue *hrJ = jarr(drv, "heroRotYs");
+                    for (int i = 0; i < jcount(hrJ); i++) {
+                        const JValue *hv = jat(hrJ, i);
+                        if (!hv || hv->type != JV_OBJ) continue;
+                        p->semHeroRotYQ12 =
+                            (int32_t)jint(hv, "deltaQ12", 0);
                     }
                 }
                 {
@@ -3040,6 +3062,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semCamWarp = 0;
     memset(p->semFeedFn, 0, sizeof(p->semFeedFn));
     p->semCamShiftXQ12 = 0;
+    p->semHeroRotYQ12 = 0;
     /* W136-T4: the embed's malloc'd A7 rows — the compiled loader's
      * reset frees them so the compiled route serves under the chain (a
      * fresh copy would be a second owner of the same rows) */
@@ -3076,6 +3099,11 @@ static void sh1_dms_sem_load_cams(Sh1DmsPlayer *p, const Sh1SemCDriver *d) {
         const Sh1SemCCamShift *s = &d->camShifts[i];
         if (s->axis != 0) continue;   /* the vx family (the only form) */
         p->semCamShiftXQ12 = s->deltaQ12;
+    }
+    /* W167 (HALLWAY audit): the compiled hero-rotation offset (the
+     * one pending row; 0 rows for 42 drivers) */
+    for (int i = 0; i < d->nHeroRotYs; i++) {
+        p->semHeroRotYQ12 = d->heroRotYs[i].deltaQ12;
     }
 }
 
@@ -6989,6 +7017,29 @@ int32_t sh1_dms_actor_shift_x(const Sh1DmsPlayer *p)
     if (!(fn < SH1_DMS_SEM_FNS && p->semFeedFn[fn])) return 0;
     if (p->timerQ12 < 0 || p->semDmsOff) return 0;
     return p->semCamShiftXQ12;
+}
+
+/** The ROTATION twin of the actor shift -- W167 (HALLWAY audit):
+ *  PLAYER_CHARA().rotation.vy += Q12_ANGLE(16.88f) INSIDE
+ *  func_800DF21C's DMS feed tail (map7_s02_2.c:2255) and the
+ *  LOOKAR twin +Q12_ANGLE(22.5f) (map6_s04_2.c:3404): a CONSTANT
+ *  Q3.12 angular offset added to the HERO actor's DMS-rotation
+ *  sample on every feed tick. The engine overwrites the chara's
+ *  rotation from the DMS sample each tick (dms.c:300-330), so
+ *  the += lands ON the sample and never accumulates -- the
+ *  consumer applies it to the freshly copied sample under the
+ *  same gates as sh1_dms_actor_shift_x. (LOOKAR's write also
+ *  sits under its own sysStateSteps >= 4 sub-gate; the feed
+ *  gate is the port's existing approximation for that whole
+ *  tail block, camera targets included.) */
+int32_t sh1_dms_actor_rot_y_add(const Sh1DmsPlayer *p)
+{
+    if (!p || !p->semHeroRotYQ12) return 0;
+    int fn = (p->semFnIdx >= 0 && p->semFnIdx < SH1_DMS_SEM_FNS)
+             ? p->semFnIdx : 0;
+    if (!(fn < SH1_DMS_SEM_FNS && p->semFeedFn[fn])) return 0;
+    if (p->timerQ12 < 0 || p->semDmsOff) return 0;
+    return p->semHeroRotYQ12;
 }
 
 /* The render camera: DMS engine frame (Y-down, meters Q12) -> the PoC's
