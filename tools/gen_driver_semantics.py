@@ -244,9 +244,19 @@ CALL_PATTERNS = {
     # restores at 4 (:2163) + the default exit (:2233); SIP hides NPC1 at
     # step 26 (map6_s01_2.c:405) and restores at 30 (:426), hides the
     # player at 42 (:490) and restores at 50 (:525) + the exit (:575).
+    # W161: THE NUMERIC FORM of the same flag. anim.h:12-14 —
+    # `AnimFlag_None = 0`, `AnimFlag_Unlocked = 1 << 0`,
+    # `AnimFlag_Visible = 1 << 1` — so the drivers' `Model_AnimFlagsSet(
+    # &X.model, 2)` / `Clear(&X.model, 2)` / `(1 << 1)` forms are the SAME
+    # row as the symbolic one. The W155 pattern matched the SYMBOL only, so
+    # 45 numeric + 2 parenthesised driver-scoped sites were unmodelled
+    # while the 8 symbolic ones compiled (LAST3's own
+    # `Set(&NPC_CHARA(1).model, 2)` map7_s03_3.c:6136 among them).
+    # AnimFlag_Unlocked (1) never appears in a driver body, so the literal
+    # `2` is unambiguous.
     "animFlag": re.compile(
         r"Model_AnimFlags(Set|Clear)\(\s*&\s*([^.]+?)\s*\.model\s*,"
-        r"\s*AnimFlag_Visible\s*\)"),
+        r"\s*(?:AnimFlag_Visible|2|0x2|\(\s*1\s*<<\s*1\s*\))\s*\)"),
     # W155: THE POSITIONAL SFX — Sfx_WithFlagsPlay(sfxId, &pos, vol, flags)
     # (sfx.c:151-204). sfxCalls[] models SD_Call only, so every cutscene
     # SFX that carries a POSITION (the door SFX, the LOCKER's locker-door
