@@ -17364,3 +17364,81 @@ The engine trace's `st111 / state 155` at NURSE2 **tick 0** looked like a port b
 (`map7_s01_2.c:325`, twin `map7_s02_2.c:459`). That phase is outside the traced window, which is why
 `NURSE1.DMS` never appears in the trace's `file(...)` events. **The port starting NURSE2 at status 4 is
 therefore NOT proven wrong by that trace.**
+
+---
+
+## SESSION W175 RECORD (2026-12-25) — THE W163-B RE-AUDIT: the END-law task COMPLETED, two PRs (#848/#849), W163-B's framing CORRECTED (do not re-file its NURSE2/LAST3/LAST4 reading)
+
+**Task:** the W163-B "proven defect" (the hardcoded `sem_player_write(p, -1, 53, 1)` at `sh1_dms.c:5330`) —
+the record ordered: per-driver END laws, `GameFs_PlayerMapAnimLoad`, per-driver ControlUnfreeze args,
+END-TO-END verification. **All done — with a different outcome than W163-B predicted.**
+
+### THE FULL HARNESS STACK, rebuilt this session (the next session can skip all of this)
+
+* swanstation **MUST be pinned at `2735034~1` (= `9e0b275`)** — today's main converted gte.cpp to
+  C89 (`DISPLAY_ASPECT_RATIO_*` names) and the gte_shim expects the C++ enum. ALSO needs
+  `-I$SWAN/dep/libretro-common/include` for `<boolean.h>` (both eras).
+* The rip: the CDN's `/sh1` tree (2075 files, ~575 MB) — parallel fetch (16 threads, UA `curl/8.5.0`;
+  the worker **blocks the default python-urllib UA with 403**). Symlinked at
+  `/home/z/my-project/sh1_assets` (the generator's pinned `ripRoot`).
+* The GLB corpus: release `glbc-aa8a55d6c1f1` — zip-range extraction (28 room GLBs + ALL 37 chara
+  GLBs; **`glbs_chara/` must be complete** — without SIBYL/AR/DARIA/MAR/LITL the endings' actors skip
+  and every NPC comparison reads "None").
+* **`cutscene-emulator/port_state.sh` is BROKEN against the W155-era tree** (its anchors
+  `sh1_chara_tick(1.0 / 30.0, ...)` / `sh1_dms_player_step(&g_cutPlayer, 1.0 / 30.0)` no longer exist —
+  the tree now runs `tickDt` and `sh1_cutscene_anim_script_tick` inside `dump_cs_tick`). A local
+  adapted copy is at `/home/z/my-project/scripts/port_state_local.sh`; **the harnesses repo deserves its
+  own PR** (next session).
+* The eng battery: `all.py` = 44 driver logs + the 9 FIN_* runs — all green (`/var/tmp/run/eng_out`).
+
+### W163-B's framing, CORRECTED — the engine traces DECIDED (do not re-file the old reading)
+
+1. **NURSE2 "stuck in the 53 loop" was a TRACE-WINDOW ARTIFACT.** The eng `NURSE2.0.txt` (694 ticks,
+   regenerated) ends at tick 693 = the case-19+default tick: `st52 k884 a680`, state 0 0 0. The `st52`
+   is the **same-tick natural idle**: `Player_ControlUnfreeze(false)` writes **NO status**
+   (player.c:321-324 → `Player_ExtraStateSet(None)`, player.h:508-516 — no `Model_AnimStatusSet`!), and
+   `Player_Update`'s `!g_Player_DisableControl` path (player_control.c:896-904) idles him **in the same
+   tick**. The alpha `0x680` = 1664 — EXACTLY the port's 2nd blend tick (`a670` decimal). The engine
+   would blend on into the 53 idle loop past the window — the port's kind-2 model (write 52 → blend →
+   53 loop) **already matched**. FIN_endc's last tick (`st52 k1054 a680` state 0) is the same law
+   twice-over. **The port's NURSE2 END was CORRECT before this session.**
+2. **"The port writes 53 at EVERY cutscene's END" was overbroad.** The `&& p->semChain` gate restricted
+   the write to the TWO chained replays (LAST12/LAST5); the standalone walks (LAST3/LAST4/ENDAA/…,
+   `semChain == NULL`) never took it — their ENDs held the last status, matching the eng windows
+   (LAST4's port END `st117 k1357 t5558272` == the eng FIN_last4 tail's exact values).
+3. **The 53+503 write IS the engine's law — at func_800E3390's own default** (map7_s03_3.c:5493-5522,
+   the ONE `ControlUnfreeze(true)` of the family — all four sites: `:5494` true,
+   `:7599/:7820/:7983` false). FIN_bad/cybil/vial all END on `st53 k503 t2061648` **in-window** — the
+   W163-B "not 53 for ANY checked cutscene" reading compared the wrong boundaries.
+
+### THE REAL DEFECTS, found + fixed + verified (one PR each)
+
+* **PR #848 — the chained replays' END.** The engine writes **NOTHING** at both chain ends:
+  func_800E4714's default (map7_s03_3.c:6099-6102 — `sysStateSteps[0]=0; D_800F4805++` ONLY) and
+  func_800E3D18's default (:5633-5638 — SetNext(Gameplay) + `D_800F4805=0` + EventFlag_587, **NO
+  unfreeze**). The eng holds st99 (FIN_bad tick 4018) / st97-k936-t3833856 (FIN_last5b's exact tail);
+  the port wrote 53+idle-pose. Fixed: the write REMOVED; the END log now prints the driver's own
+  unfreeze form (`sem_player_unfreeze_kind`). Verified: LAST12 ends st99/k960, LAST5 st97/k936/t3833856,
+  the W137 gate 7/7, cmpanim FIN_bad↔LAST12 & FIN_last5b↔LAST5 lose their 53-loop divergences.
+* **PR #849 — LAST12 step 3's playback-end gate.** The engine polls
+  `Player_AnimPlaybackStateGet()` every tick and fires SetState(131) at the FIRST End tick
+  (map7_s03_3.c:5889-5896, the Prev-latch armed at :5864 — the corpus' ONE site). The port fired at the
+  step entry, cutting the status-95 phase (PlayOnce kf 816-836 rate 10 = 2.0 s) to ~17 ticks. Fixed
+  through the whole generated chain (extractor → JSON → compiled table → embedder → the walk's
+  pending-slot poll + the gate patch for old-vintage embeds). Verified: the 95 phase runs to the
+  playback End (124 port ticks ≈ 65 eng × the ~1.9 port rate), cmpanim FIN_bad↔LAST12 shows **no Harry
+  divergence at all**.
+
+### ALSO MEASURED — for the next wave
+
+* **`skip_gate_test.py` FAILS ON PRISTINE MAIN**: `OPEN+skip4: the RESET form fired` (verified by
+  stash → main → same FAIL). NOT a #848/#849 regression. The next session should root-cause it.
+* The port's walk runs ~1.75-1.9× the eng tick rate for the same content (NURSE2: 694 eng ticks vs
+  ~1225 port ticks to the same content point; LAST12's per-status ratios the same) — the W163-known
+  rate question, still unexplained, still unfiled.
+* LAST3/LAST4 vs the FIN_* runs: the port's per-name replays are content SLICES of the engine's
+  master sequences (no `LAST12.0.txt`/`LAST5.0.txt` exists — all.py skips MAP7_S03 drivers) — the
+  harness has no intended pairing for them; comparing per-step needs care (the PRE-carry artifacts:
+  FIN_cybil's early 52/53 statuses are the master's case-0 boot, not the port's boot).
+* cmpanim NURSE2↔NURSE2 after #848/#849: **zero Harry divergences** (the remaining diffs are the
+  NPC-trace pairing + the killed PRE artefacts).
