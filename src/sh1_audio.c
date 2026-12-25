@@ -2350,7 +2350,7 @@ int sh1_audio_sfx_play_at_world(int sfxId, int volQ8,
         double cdx = cx - px, cdy = cy - py, cdz = cz - pz;
         long long camD = (long long)(sqrt(cdx * cdx + cdy * cdy + cdz * cdz)
                                      * 4096.0 + 0.5);
-        int camAtten = sfx_pow2neg_clamped((int)((camD - 2 * 4096 + 1024) / 10));
+        int camAtten = sfx_pow2neg_clamped((int)((camD - 10240) / 10));
         if (camAtten > 4096) camAtten = 4096;      /* :116-119 */
         /* the source-to-player curve (sfx.c:122-126) */
         double sdx = px - sx, sdy = py - sy, sdz = pz - sz;
