@@ -17778,3 +17778,27 @@ FEATURES/HACKS; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE
 VIA WORKLOG.MD; ENGLISH ONLY; RE-FETCH `origin/main` BEFORE OPENING ANY PR;
 RE-EMBED THE ROOM GLB FROM THE TREE UNDER TEST BEFORE ANY CUTSCENE RUNTIME
 CLAIM.
+
+---
+
+## SESSION W174 RECORD (2026-12-25) — THE W174 PR-FIRST MARATHON: 23 PRs REVIEWED, 19 MERGED, 3 CLOSED; THE STACKED-BASE TRAP FOUND AND RECOVERED; ISSUE #823'S FIX LANDED
+
+THE MANDATE (the owner's order): issue #823 + the new-PR review first ("merge if correct, reimplement wrong-fix-right-bug"), then the cutscene sweep.
+
+**#823 / PR #840** — the bug REAL, the fix CORRECT, MERGED. The issue's quad-diagonal mechanism was refuted against swanstation (POLY_GT4 IS two triangles, gpu_sw_backend.cpp:29-42 — recorded in the W167b ADDENDUM); the measured cause = the PER-ITEM GTE feed anchor's truncation remainder cracking INTRA-INSTANCE joins (147 fog-exact px at HP0202 --fixcam 1, 100% inter-item, all inside buffer 2/objIdx 2). The console's law verified by the primary in the decomp: ONE composed matrix per MODEL INSTANCE (map.c:1348-1447 walk; modelCoord.workm.t += chunkEdge at :1408-1420; Vw_MultiplyAndTransformMatrix's gte_rtirtr at vw_calc.c:264-283; func_80057090 feeds every mesh/material group the SAME viewMat). Fix = the per-(buffer,objIdx) Q8-centroid instance anchor; legacy per-item anchor kept for untagged items. Measured: fog-exact 147->42, holes 15->9; THRF9FD --fixcam 1 bit-identical. The residual 9 = T-junction + MakePolyXFPStep DDA class — honestly deferred.
+
+**THE FLEET (7 zero-trust agents, every decomp cite opened, gates + controls re-run):** R1 HALLWAY #820/#821/#822; R2 #825/#827/#828; R3 #829/#835/#838; R4 #830/#832; R5 the anim chain #824/#836/#837 (entry-for-entry vs the VIN overlay BINs: 622 rows 0 diffs vs main's 2934); R6 the LOCKER pair #839/#841; R7 wallpaper #342/#343/#344.
+
+**MERGED (this session):** #840, #837-via-#846, #825, #828, #830, #838, #839, #835, #841-via-#847, #832, #822, #820, #829, #819, #826, #831, #833, #834, #842, #844, #845, wallpaper #342/#343/#344. Every merge carried the primary's rebases: the generated header + driver_semantics.json REGENERATED via the extractor union after every family merge (lightIntensities + lensFlares + vibPlays — corpus now 90/37/1 rows). #835's mis-cite fixed (AMUSE2's slot-1 clear is :2934, not :2574). #841's F-census order fix. #820's CENSUS waits bump (1->2, the synthetic decay-gate row). #822's WORKLOG carries the W168 refutation note. #845 primary-verified at runtime with a fresh APU0002 GLB (msg 17 fires at timer Q12 897656 >= guard 897024).
+
+**CLOSED:** #821 (REFUTED — Event_CutsceneTimerAdvance.h:17-18 is (timer,rate,start,end,clampToEnd,autoAdvance); the PR inverted two already-correct rows; POOL1 case 14's (false,true) would be a dead end under its reading); #827 (superseded by #830's rows); #824/#836 (superseded by #846).
+
+**THE STACKED-BASE TRAP (new, important for every future wave):** #841 and #837 were filed with base = the PARENT PR's branch (audit/w170-locker-handmin-floors / audit/w170-kaufmann-anim-table), so their API "successful merge" landed in the WRONG branch, never main. Detection: after every API merge, `git fetch` and verify the merge sha is an ancestor of origin/main. Recovery: #846 (the anim chain re-issued to main, gates ALL PASS) and #847 (the vibplay re-issue). #843 retargeted live via PATCH base=main before its merge — the prevention recipe.
+
+**OPEN:** #843 NEEDS_WORK (4 items in the PR comment: the dead build_chain worldEnvPairs arm — map7_s03_3.c:5274 (18,18) never extracted; the 9-sites/7-drivers claim is actually 12/8; the secondary cites; the gate's missing direction). #802 stays DRAFT.
+
+**REMAINS (the owner's standing focus, unchanged):** the sequential all-cutscene sweep (NURSE1 short/no dialogue, dialogue missing, wrong length/speed, camera angles); the local GLB-factory tests on random rooms + HERO before any CI run; LAST5 voiceline skip->crash + the god-birth/lightning ending; the full audio stack (per-room ambient in EXTRAs at ipd conversion, KDT/VAB); the missed decomp additions list (weather gate, particles+envEffects, DMS/ANIM spawns, mapLink corpus, lens flare per zone); boot-time lazy voice loading; the 115 anim-status rows; the pan-basis consumers; the held-item system.
+
+**ENVIRONMENT (this box):** repos re-cloned fresh (poc @ v33.325 start, wallpaper, lively, harnesses, shdecomp 161M); the rip intact at sh1_assets (SND 12M, XA_stitched 359M); glbs_chara/glbs_all WIPED (regenerable via ipd2gltf.py --input sh1_assets/BG --search-roots sh1_assets/TIM); /home/user unwritable (gates hardcoding it need path adaptation); the CI version-bump bot moves main after every merge — FETCH BEFORE EVERY OPERATION; GitHub mergeability lags after a force-push (wait ~20-45s or retry).
+
+**THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH (own PR branches with --force-with-lease only, per the W162-B note); ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES AFTER EVERY FAMILY MERGE.
