@@ -4407,6 +4407,21 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 }
 
             }
+            /* W167b DIAG (env-gated, no logic change): dump every collected
+             * mesh quad's SNAPPED screen coords + the cull verdicts so an
+             * offline pass can measure two adjoining items' shared edge to
+             * the last float bit. FOGPOC_QDUMP=<n> dumps frame n only. */
+            static int s_qdOn = -1;
+            if (s_qdOn < 0) s_qdOn = getenv("FOGPOC_QDUMP") ? 1 : 0;
+            if (s_qdOn) {
+                fprintf(stderr, "QD i=%d mat=%d k=%d nv=%d bad=%d n1=%ld n2=%ld",
+                        i, it->matIdx, k, nv, bad, dbgN1, dbgN2);
+                for (int q = 0; q < nv; q++) {
+                    const RVert *V = xv + it->vbase + vi[q];
+                    fprintf(stderr, " [%u %.4f %.4f %.4f]", vi[q], V->sx, V->sy, V->z);
+                }
+                fprintf(stderr, "\n");
+            }
             int bucket = -1;
             int slabQ8 = 0;   /* W128-D (D3-F2): the quad's flat OTZ slab  */
             if (!bad) {

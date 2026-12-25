@@ -4003,6 +4003,48 @@ void sh1_anm_npc_status_increment(const char *charaName) {
            charaName, written, written == 1 ? "" : "s");
 }
 
+/* W174: ModelAnim_StatusDecrement(&NPC_CHARA(n).model.anim) — the
+ * engine's inline anim->status-- (include/bodyprog/chara/model.h:166-169).
+ * The decrement twin of the W160-F6 increment above: it writes ONLY the
+ * status, no time or keyframe seed. A decrement below 0 would wrap the
+ * engine's u8 status and read the map table (anim.c:198-199), which the
+ * PoC does not model: refused loudly, the increment's own honesty form.
+ * Corpus: exactly one driver site (POOL1 case 12, map5_s02_2.c:606). */
+void sh1_anm_npc_status_decrement(const char *charaName) {
+    if (!charaName || !charaName[0]) return;
+    int row = -1;
+    AnmChara *c = sh1_anm_chara_find(charaName, &row);
+    if (!c) {
+        LOG_DBG("[anm-chara] ModelAnim_StatusDecrement %s: no staged instance\n",
+               charaName);
+        return;
+    }
+    const AnmInfo *infos;
+    int infoCount;
+    if (row >= 0) {
+        infos     = c->aliasRows[row].infos;
+        infoCount = c->aliasRows[row].infoCount;
+    } else {
+        infos     = c->npcAnimInfos;
+        infoCount = c->npcAnimCount;
+    }
+    int written = 0;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        if (g_anmInsts[k].c != c || g_anmInsts[k].idRow != row) continue;
+        int next = (int)g_anmInsts[k].lower.anim.status - 1;
+        if (!infos || next < 0) {
+            LOG_WARN("[anm-chara] %s: ModelAnim_StatusDecrement -> status %d "
+                    "below the chara's anim-info table (%d rows) — refused\n",
+                    charaName, next, infoCount);
+            continue;
+        }
+        g_anmInsts[k].lower.anim.status = (uint8_t)next;
+        written++;
+    }
+    LOG_DBG("[anm-chara] %s: ModelAnim_StatusDecrement (%d instance%s)\n",
+           charaName, written, written == 1 ? "" : "s");
+}
+
 /* ==================================================================== */
 /* W127/F8: the playback-End queries — Player_AnimPlaybackStateGet /    */
 /* Chara_AnimPlaybackStateGet's PoC twins. THE LAW (both getters,       */

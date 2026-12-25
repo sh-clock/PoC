@@ -530,7 +530,7 @@ def emit_w2a(out, tab, files, anim):
                         lambda t: _rowkey(t, ["fnGroup", "step", "fromQ12",
                                               "rateQ12", "capQ12",
                                               "clampToEnd", "autoAdvance",
-                                              "handMin"]))
+                                              "handMin", "floorQ12"]))
         tsets = _dedupe(e.get("timerSets") or [],
                         lambda t: _rowkey(t, ["fnGroup", "step", "valueQ12"]))
         rows = _dedupe(ns[name].get("rows") or [],
@@ -604,7 +604,8 @@ def emit_w2a(out, tab, files, anim):
                " int8_t form; int32_t timerGuardQ12; int8_t timerGuardOp; }"
                " Sh1SemCSfx;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
-               " rateQ12, capQ12; int8_t clamp, autoAdv, handMin; } Sh1SemCTimer;")
+               " rateQ12, capQ12; int8_t clamp, autoAdv, handMin;"
+               " int32_t floorQ12; } Sh1SemCTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
                " int8_t cmd; int8_t fadeType; double timestepF;"
                " int32_t timestepQ12; int32_t timerGuardQ12; } Sh1SemCFade;")
@@ -712,6 +713,17 @@ def emit_w2a(out, tab, files, anim):
                "+= never accumulates). One pending row per driver. */")
     out.append("typedef struct { int16_t fnGroup;"
                " int32_t deltaQ12; } Sh1SemCHeroRotY;")
+    out.append("/* W170 (lightIntensity audit): the case body's WORLD-"
+               "LIGHT multiplier write -- g_SysWork.lightIntensity ="
+               " Q12(x). WorldEnv_Update applies it to the whole light"
+               " every frame (effects.c:476-478: lightIntensity ="
+               " Q12_MULT(func_8003F4DC(...spotLightIntensity...),"
+               " g_SysWork.lightIntensity)), so the case body's one-shot"
+               " write dims/brightens the room for its step. 90 rows"
+               " over 25 corpus drivers; the value is the q19_12 the"
+               " engine stores (Q12(x) truncates, fixed_point.h:30-31). */")
+    out.append("typedef struct { int16_t step, fnGroup;"
+               " int32_t valueQ12; } Sh1SemCLightInt;")
 
     sem_rows = {}
     for name in sorted(drivers.keys()):
@@ -791,7 +803,8 @@ def emit_w2a(out, tab, files, anim):
                                                         "capQ12",
                                                         "clampToEnd",
                                                         "autoAdvance",
-                                                        "handMin"]))
+                                                        "handMin",
+                                                        "floorQ12"]))
         rows["fades"] = _dedupe(e.get("fades") or [],
                                 lambda r: _rowkey(r, ["fnGroup", "step",
                                                       "cmd", "fadeType",
@@ -1028,6 +1041,18 @@ def emit_w2a(out, tab, files, anim):
         rows["heroRotYs"] = [{"fnGroup": hrots[0].get("fnGroup", 0),
                               "deltaQ12": hrots[0].get("deltaQ12")}
                              ] if hrots else []
+        # W170 (lightIntensity audit): the world-light multiplier rows --
+        # g_SysWork.lightIntensity = Q12(x) inside a case body (one-shot
+        # per entry, game.h:506-514). Per-STEP rows (unlike the camShift/
+        # heroRotY pending-pair form): the same driver writes different
+        # values from several cases (AMUSE2 0.5/0.3594/1.0, LAST3's 12
+        # rows), so the step is part of the row key.
+        rows["lightIntensities"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "valueQ12": r.get("valueQ12", 0)}
+            for r in _dedupe(e.get("lightIntensities") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "valueQ12"]))]
         sem_rows[name] = rows
 
     # the flat row pools (the kinds the walk copies into the player's
@@ -1113,13 +1138,15 @@ def emit_w2a(out, tab, files, anim):
                          (r.get("timerGuardOp") or 0)))
     emit_rows("Sh1SemCTimer", "k_semCTimers",
               [r for n in sem_rows for r in sem_rows[n]["timers"]],
-              "{ %d, %d, %d, %d, %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("fromQ12", 0), r.get("rateQ12", 0),
                          r.get("capQ12", -1),
                          1 if r.get("clampToEnd") else 0,
                          1 if r.get("autoAdvance") else 0,
-                         1 if r.get("handMin") else 0))
+                         1 if r.get("handMin") else 0,
+                         r.get("floorQ12", -1) if r.get("floorQ12")
+                         is not None else -1))
     # W148: cmd (e_ScreenFadeCmd: 0 Start / 1 Wait / 2 Auto — the walk
     # fires the Start dispatch and completes Wait/Auto on the LIVE state)
     # + fadeType (e_ScreenFadeType) + the verbatim fadeTimestep Q12 ride
@@ -1191,7 +1218,8 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("npc", 0),
-                         1 if r.get("op") == "statusInc" else 0))
+                         1 if r.get("op") == "statusInc"
+                         else 2 if r.get("op") == "statusDec" else 0))
     def sfxflag_mask(f):
         # sfx.h:9-12: None 0, Mono 1<<0, NoDistAtten 1<<1,
         # UpdateAttribs 1<<2
@@ -1312,6 +1340,12 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d }",
               lambda r: (r.get("fnGroup", 0),
                          r.get("deltaQ12", 0)))
+    # W170: THE WORLD-LIGHT MULTIPLIER ROWS (effects.c:476-478)
+    emit_rows("Sh1SemCLightInt", "k_semCLightInts",
+              [r for n in sem_rows for r in sem_rows[n]["lightIntensities"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("valueQ12", 0)))
 
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
@@ -1522,6 +1556,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCBoneCam *boneCams; int nBoneCams;")
     out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts;")
     out.append("  const Sh1SemCHeroRotY *heroRotYs; int nHeroRotYs;")
+    out.append("  const Sh1SemCLightInt *lightInts; int nLightInts;")
     out.append("  const Sh1SemCFall *falls; int nFalls; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
@@ -1556,7 +1591,8 @@ def emit_w2a(out, tab, files, anim):
               "timerC6s",
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
-              "cams", "boneCams", "camShifts", "heroRotYs", "falls"):
+              "cams", "boneCams", "camShifts", "heroRotYs",
+              "lightIntensities", "falls"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1589,6 +1625,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCCams + %d, %d, k_semCBoneCams + %d, %d,'
                    ' k_semCCamShifts + %d, %d,'
                    ' k_semCHeroRotYs + %d, %d,'
+                   ' k_semCLightInts + %d, %d,'
                    ' k_semCFalls + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
@@ -1621,8 +1658,10 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "boneCams")], s.get("boneCams", 0),
                       off[(name, "camShifts")], s.get("camShifts", 0),
                       off[(name, "heroRotYs")], s.get("heroRotYs", 0),
+                      off[(name, "lightIntensities")],
+                      s.get("lightIntensities", 0),
                       off[(name, "falls")], s.get("falls", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 30 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 31 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its
