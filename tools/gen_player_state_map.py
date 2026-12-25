@@ -35,6 +35,7 @@ import dump_map_tables as dmt  # noqa: E402
 DEC = os.environ.get("SH1_DECOMP", dmt.DEFAULT_DECOMP)
 VIN = os.environ.get("SH1_VIN", dmt.DEFAULT_VIN)
 SHARED = "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h"
+ANIM_STATUS = os.path.join(HERE, "cutscene_anim_status.json")
 RESET = 52          # PlayerState_Reset, player.h:124
 
 
@@ -182,14 +183,22 @@ def main():
          " * (Harry's cutscene state -> packed anim status, per driver; NEVER",
          " * hand-edit). -1: the engine writes nothing. The consumer: sh1_dms.c's",
          " * sem_player_state.",
-         " * mapAnm: the overlay's own file, HB_M<map>.ANM (GameFs_PlayerMapAnimLoad,",
-         " * player_control.c:8290-8306) */",
+         " * mapAnm: the cutscene_anim_status.json mapAnm name when the driver",
+         " * owns one (its own Fs_QueueStartRead swap site, cited there --",
+         " * e.g. NURSE1/NURSE2 HBM7_SLS, PARK HBM6_S4B, LOOKAR HBM6_S4C);",
+         " * otherwise the overlay's own file, HB_M<map>.ANM",
+         " * (GameFs_PlayerMapAnimLoad, player_control.c:8290-8306) */",
          "typedef struct { const char *name; int fnGroup, state, status; const char *mapAnm; } Sh1PlayerStateRow;",
          "static const Sh1PlayerStateRow k_playerStateMap[] = {"]
+    # mapAnm name: the status source wins (the driver's own swap site
+    # is cited there); the HB_M<map> formula is only the no-swap default
+    anim_status = json.load(open(ANIM_STATUS))
     for n, gs in sorted(out.items()):
+        src_name = ((anim_status.get(n) or {}).get("mapAnm") or {}).get("name")
         for gi, rows in sorted(gs.items()):
             for s, r in sorted(rows.items(), key=lambda x: int(x[0])):
-                h.append(f'    {{ "{n}", {gi}, {s}, {r["status"]}, "HB_M{r["overlay"][3:].replace("_", "")}.ANM" }},   /* {r["form"]}'
+                manm = src_name or f'HB_M{r["overlay"][3:].replace("_", "")}.ANM'
+                h.append(f'    {{ "{n}", {gi}, {s}, {r["status"]}, "{manm}" }},   /* {r["form"]}'
                          + (f' {r["key"]}' if "key" in r else "") + " */")
     h += ["    { 0, 0, 0, -1, 0 }", "};",
           "/* the other calls on him, by step (-1: the default clause). kind 0:",
