@@ -446,13 +446,13 @@
   "DRIVR@MAP7_S01": {
    "bed": [
     {
-     "at": 0.3,
+     "at": 3.0,
      "cites": [
-      "src/maps/map7_s01/map7_s01_2.c:1694 (the 0.3s countdown, re-armed every 1.2s; cases 1-2, window 0->32)"
+      "src/maps/map7_s01/map7_s01_2.c:1682,1688,1694-1695 (0.3s real * Q12(10.0f)/s = t=3.0; re-armed every 1.2s = 12.0 DMS units)"
      ],
      "loop": false,
      "repeat": {
-      "every": 1.2
+      "every": 12.0
      },
      "sfx": "Sfx_Unk1656",
      "sfxId": 1656,
@@ -487,13 +487,13 @@
   "DRIVR@MAP7_S02": {
    "bed": [
     {
-     "at": 0.3,
+     "at": 3.0,
      "cites": [
-      "src/maps/map7_s02/map7_s02_2.c:2774-2811 (the same periodic scrape)"
+      "src/maps/map7_s02/map7_s02_2.c:2768,2774,2780-2781 (0.3s real * Q12(10.0f)/s = t=3.0; re-armed every 1.2s = 12.0 DMS units)"
      ],
      "loop": false,
      "repeat": {
-      "every": 1.2
+      "every": 12.0
      },
      "sfx": "Sfx_Unk1656",
      "sfxId": 1656,
