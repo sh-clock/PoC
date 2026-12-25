@@ -771,6 +771,7 @@ def emit_w2a(out, tab, files, anim):
                                                         "handMin"]))
         rows["fades"] = _dedupe(e.get("fades") or [],
                                 lambda r: _rowkey(r, ["fnGroup", "step",
+                                                      "cmd", "fadeType",
                                                       "fadeOut",
                                                       "fadeTimestepF",
                                                       "timerGuardQ12"]))
