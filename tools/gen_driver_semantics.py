@@ -97,6 +97,16 @@ OVERLAY_BASE = 0x800C9578     # the W120-proven overlay load base
 XA_LO, XA_HI = 4096, 4822      # gSDXATable[727] raw id range (sd_dat.c:83)
 
 CALL_PATTERNS = {
+    # W171 (lens-flare audit): the case bodies' LENS-FLARE INHIBIT pair --
+    # LensFlare_LensFlareDisable() / LensFlare_LensFlareEnable()
+    # (lens_flare.c:36-44: g_LensFlareWork.flare_inhibit_f = true/false).
+    # The flag is the flare exec's first gate after the call gate
+    # (lens_flare.c:50-52: `if (!g_LensFlareWork.flare_inhibit_f)`) and it
+    # also gates the water shimmer's zone walk, so a case-0 Disable holds
+    # BOTH off until a later row clears it. 36 sites over 18 corpus driver
+    # fns, 0 guarded; both calls take no argument.
+    "lensFlare": re.compile(
+        r"\bLensFlare_LensFlare(Disable|Enable)\s*\(\s*\)\s*;"),
     "msg": re.compile(
         r"Event_DisplayMapMsgWithAudio\(\s*([^,]+?),\s*&(\w+)\s*,\s*"
         r"&?(\w+)\s*\)"),
@@ -2889,6 +2899,15 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
         # reads — A1 §1.11's buffer map; the AMUSE2->AMUSE2B swap at
         # map6_s04_2.c:3018, the ending family's LAST3/LAST4/LAST5/
         # ENDAA/ENDBA/ENDAB/ENDBB/ENDC loads).
+        # W171: THE LENS-FLARE INHIBIT PAIR -- see the CALL_PATTERNS
+        # entry. set = 1 for Disable, 0 for Enable (the engine's boolean,
+        # not a value); the write is the case body's own one-shot.
+        m = CALL_PATTERNS["lensFlare"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "lensFlare", "step": step,
+                         "set": 1 if m.group(1) == "Disable" else 0,
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["dmsLoad"].search(line)
         if m:
             rows.append({"kind": "dmsLoad", "step": step,
@@ -3268,6 +3287,9 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
     calls, branches, loadBranches = [], [], []
     dmsLoads, spawns2, timerSets, flagWrites = [], [], [], []
     fades, crossfades, stepSets, skips = [], [], [], []
+    # W171: the chain machines' own flare-inhibit rows (func_800E3390
+    # case 0 disables at map7_s03_3.c:5275 -- the finale's boot Disable)
+    lensFlares = []
     newSongs, rumbles = [], []          # W135-A6: the chain's own Bgm/
                                          # vibration rows
     # W170 (lightIntensity audit): the chain machines' own world-light
@@ -3295,6 +3317,9 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
             elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                        "slotDespawn"):
                 spawns2.append(r2)
+            elif k == "lensFlare":
+                lensFlares.append({x: r2.get(x) for x in
+                                   ("machine", "fn", "step", "set", "cite")})
             elif k == "timerSet":
                 timerSets.append({x: r2.get(x) for x in
                                   ("machine", "fn", "step", "var",
@@ -3421,6 +3446,8 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
         chain["fades"] = fades
     if crossfades:
         chain["crossfades"] = crossfades
+    if lensFlares:
+        chain["lensFlares"] = lensFlares
     if newSongs:
         chain["newSongs"] = newSongs
     if rumbles:
@@ -3544,6 +3571,9 @@ def main():
                  # W152: the per-case control-flow verdict (the engine's
                  # break/fall-through law — see compute_case_falls)
                  "falls": [],
+                 # W171: the LensFlare_LensFlareDisable/Enable rows (the
+                 # flare + water-shimmer inhibit boolean)
+                 "lensFlares": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [], "vibPlays": [],
@@ -3851,6 +3881,8 @@ def main():
                     entry["timerSets"].append(r)
                 elif k == "lightIntensity":
                     entry["lightIntensities"].append(r)
+                elif k == "lensFlare":
+                    entry["lensFlares"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):

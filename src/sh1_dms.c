@@ -1023,6 +1023,15 @@ typedef struct { int step, fnGroup; int32_t valueQ12; } Sh1DmsSemLightInt;
  * (LAST3); 32 is the loud-reject bound, the same discipline the other
  * fixed families carry. */
 #define SH1_DMS_SEM_LIGHTINTS 32
+/* W171 (lens-flare audit): THE LENS-FLARE INHIBIT ROWS —
+ * LensFlare_LensFlareDisable()/Enable() inside a case body
+ * (lens_flare.c:36-44: g_LensFlareWork.flare_inhibit_f = true/false).
+ * `set` is the engine boolean (1 Disable, 0 Enable); the flag gates the
+ * flare exec (lens_flare.c:50-52) and the water-shimmer walk, so the case
+ * body's one-shot holds until the next row. The corpus max is 6 rows on
+ * one driver (NURSE2's twin fns); 16 is the loud-reject bound. */
+typedef struct { int step, fnGroup, set; } Sh1DmsSemLensFlare;
+#define SH1_DMS_SEM_LENSFLARES 16
 typedef struct { int step, fnGroup, kind, slot;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
@@ -1123,6 +1132,9 @@ typedef struct Sh1DmsPlayer {
                                              * row (effects.c:211-218's
                                              * Game_FlashlightAttribsSet is
                                              * the general END law) */
+    /* W171: the case bodies' LensFlare_LensFlareDisable/Enable rows */
+    Sh1DmsSemLensFlare semLensFlares[SH1_DMS_SEM_LENSFLARES];
+    int                semLensFlaresN;
     /* W148: the timer_C6 ramp rows + the per-slot fade state (the
      * SubCharacter's own timer_C6 values — the draw consumes them) */
     Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
@@ -2441,6 +2453,31 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->valueQ12 = v;
                     r->guard = (int)jint(rv, "guard", 0);
                 }
+                /* W171: THE LENS-FLARE INHIBIT ROWS — the case
+                 * bodies' LensFlare_LensFlareDisable()/Enable()
+                 * (lens_flare.c:36-44). Same embed-first law as every
+                 * other family: the GLB's own rows serve, the compiled
+                 * k_semCLensFlares twin is the no-embed fallback. */
+                const JValue *lfJ = jarr(drv, "lensFlares");
+                for (int i = 0; i < jcount(lfJ); i++) {
+                    const JValue *rv = jat(lfJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semLensFlaresN >= SH1_DMS_SEM_LENSFLARES) break;
+                    int step = jint(rv, "step", 0);
+                    int fg = jint(rv, "fnGroup", 0);
+                    int set = jint(rv, "set", 0) ? 1 : 0;
+                    int dup = 0;
+                    for (int e = 0; e < p->semLensFlaresN && !dup; e++)
+                        if (p->semLensFlares[e].fnGroup == fg &&
+                            p->semLensFlares[e].step == step &&
+                            p->semLensFlares[e].set == set) dup = 1;
+                    if (dup) continue;
+                    Sh1DmsSemLensFlare *r =
+                        &p->semLensFlares[p->semLensFlaresN++];
+                    r->step = step;
+                    r->fnGroup = fg;
+                    r->set = set;
+                }
                 /* W170: THE WORLD-LIGHT MULTIPLIER ROWS — the case
                  * bodies' g_SysWork.lightIntensity = Q12(x) writes
                  * (effects.c:476-478). Same embed-first law as every
@@ -3482,6 +3519,15 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->step = d->timerSets[i].step; t->fnGroup = d->timerSets[i].fnGroup;
         t->valueQ12 = d->timerSets[i].valueQ12;
         t->guard = d->timerSets[i].guard;
+    }
+    /* W171: the lens-flare inhibit rows (k_semCLensFlares — the
+     * compiled twin of the embed's lensFlares[]) */
+    for (int i = 0; i < d->nLensFlares &&
+         p->semLensFlaresN < SH1_DMS_SEM_LENSFLARES; i++) {
+        Sh1DmsSemLensFlare *t = &p->semLensFlares[p->semLensFlaresN++];
+        t->step = d->lensFlares[i].step;
+        t->fnGroup = d->lensFlares[i].fnGroup;
+        t->set = d->lensFlares[i].set;
     }
     /* W170: the world-light multiplier rows (k_semCLightInts — the
      * compiled twin of the embed's lightIntensities[]) */
@@ -4947,6 +4993,49 @@ static void sem_leave_step(Sh1DmsPlayer *p) {
     }
 }
 
+/* W171 (lens-flare audit): THE LENS-FLARE INHIBIT FIRE — the case
+ * body's `LensFlare_LensFlareDisable()` / `LensFlare_LensFlareEnable()`
+ * (lens_flare.c:36-44). The engine's switch runs the case ONCE per entry
+ * (game.h:506-514), so the write is a one-shot per step visit, exactly
+ * like the timer rows. The carriers are the port's twin seams: disable ->
+ * g_flaresys.flareInhibit = 1, enable -> sh1_lens_flare_enable() (both
+ * VERBATIM to lens_flare.c:36-44), which sh1_fx_pass.c:61 (the flare
+ * exec's gate) and sh1_tvnoise.c:1501 / sh1_water.c:139 (the water
+ * shimmer) read every frame. Embed-first, compiled fallback — the same
+ * two-source law as every other family. */
+void sh1_lens_flare_disable(void);
+void sh1_lens_flare_enable(void);   /* the W135-A4 seam (lens_flare.c:41-44) */
+
+static void sem_lensflare_apply(int set, int step, const char *src) {
+    if (set) sh1_lens_flare_disable();
+    else     sh1_lens_flare_enable();
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: LensFlare_LensFlare%s() — "
+               "flare_inhibit_f = %s (lens_flare.c:%d-44; %s)\n",
+               step, set ? "Disable" : "Enable",
+               set ? "true (the flare AND the water shimmer are held off "
+                     "by the !flare_inhibit_f gate at lens_flare.c:50-52)"
+                   : "false",
+               set ? 36 : 41, src);
+}
+
+static void sem_lensflare_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semLensFlaresN > 0) {
+        for (int i = 0; i < p->semLensFlaresN; i++) {
+            const Sh1DmsSemLensFlare *r = &p->semLensFlares[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_lensflare_apply(r->set, step, "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nLensFlares; i++) {
+            const Sh1SemCLensFlare *r = &cd->lensFlares[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_lensflare_apply(r->set, step, "the compiled row");
+        }
+    }
+}
 /* W170 (lightIntensity audit): THE WORLD-LIGHT MULTIPLIER FIRE — the
  * case body's `g_SysWork.lightIntensity = Q12(x)` write. The engine's
  * switch runs the case ONCE per entry (game.h:506-514), so the value is
@@ -5020,6 +5109,8 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     sem_player_calls(p, step, 1);
     sem_animflag_fire(p, step);   /* W155: the AnimFlag_Visible draw gate */
     sem_sfxpos_fire(p, step);     /* W155: the Sfx_WithFlagsPlay rows */
+    /* W171: the case body's LensFlare_LensFlareDisable/Enable write */
+    sem_lensflare_fire_group(p, step);
     if (step < 0 || step >= SH1_DMS_SEM_STEPS) return;
     if (p->semEntered[step]) return;
     p->semEntered[step] = 1;
@@ -5587,12 +5678,47 @@ static void sem_end(Sh1DmsPlayer *p) {
         if (p->semSlots[c->npc][0]) sh1_anm_chara_slot_despawn(p->semSlots[c->npc]);
         p->semSlots[c->npc][0] = 0;
     }
-    /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 (AMUSE2's own
-     *     default :3164 + NURSE2's :539: flare_inhibit_f = false) */
-    sh1_lens_flare_enable();
-    LOG_INFO("[cutscene] the END: LensFlare_LensFlareEnable() — "
-           "flare_inhibit_f = false (lens_flare.c:41-44; AMUSE2's "
-           "default map6_s04_2.c:3164)\n");
+    /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 — as the
+     *    DRIVER's own default-clause row, not as a general END law.
+     *    W171 (lens-flare audit): the census is explicit — 12 corpus
+     *    drivers re-enable from their default clause (AMUSE2
+     *    map6_s04_2.c:3164, NURSE2 map7_s01_2.c:539, AQSH1
+     *    map4_s01_2.c:641, ...), but AQRM (map4_s01_2.c:856) and
+     *    HSPTL4 (map4_s04_2.c:326) DISABLE at case 0 and never enable:
+     *    in the engine no code runs at the end of those cutscenes, so
+     *    `flare_inhibit_f` simply STAYS true until the next map load's
+     *    shLensFlareInit (lens_flare.c:28-35). The old unconditional
+     *    enable here forced the flare back on for those two. The master
+     *    chain's epilogue carries no Enable either (map7_s03_3.c:5513-
+     *    5522: Game_FlashlightAttribsSet() + lightIntensity only) — so
+     *    the rows ARE the whole law. */
+    {
+        int fired = 0;
+        if (p->semLensFlaresN > 0) {
+            for (int i = 0; i < p->semLensFlaresN; i++) {
+                const Sh1DmsSemLensFlare *r = &p->semLensFlares[i];
+                if (r->step != -1) continue;
+                sem_lensflare_apply(r->set, -1,
+                                    "the driver's own default clause");
+                fired = 1;
+            }
+        } else {
+            const Sh1SemCDriver *cd = sem_cdrv(p);
+            for (int i = 0; cd && i < cd->nLensFlares; i++) {
+                const Sh1SemCLensFlare *r = &cd->lensFlares[i];
+                if (r->step != -1) continue;
+                sem_lensflare_apply(r->set, -1,
+                                    "the driver's own default clause");
+                fired = 1;
+            }
+        }
+        if (!fired)
+            LOG_INFO("[cutscene] the END: no LensFlare row in this "
+                   "driver's default clause — flare_inhibit_f is LEFT AS "
+                   "THE LAST CASE SET IT (map7_s03_3.c:5513-5522 carries "
+                   "no Enable; only a map load's shLensFlareInit resets "
+                   "it, lens_flare.c:28-35)\n");
+    }
     /* 9. Game_FlashlightAttribsSet() + lightIntensity = Q12(1.0f) —
      *     :5521 (the effects.c:211-218 law: intensity 1.0 + the
      *     flashlight's own light attribs; the port's carrier restore) */

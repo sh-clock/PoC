@@ -726,6 +726,20 @@ def emit_w2a(out, tab, files, anim):
                " engine stores (Q12(x) truncates, fixed_point.h:30-31). */")
     out.append("typedef struct { int16_t step, fnGroup;"
                " int32_t valueQ12; } Sh1SemCLightInt;")
+    out.append("/* W171 (lens-flare audit): the case body's LENS-FLARE"
+               " INHIBIT write -- LensFlare_LensFlareDisable() /"
+               " LensFlare_LensFlareEnable() (lens_flare.c:36-44:"
+               " g_LensFlareWork.flare_inhibit_f = true / false). The flag"
+               " is the flare exec's first gate (lens_flare.c:50-52) AND"
+               " the water shimmer's, so a case-0 Disable holds BOTH off"
+               " for the whole cutscene. 36 sites over 18 corpus drivers,"
+               " 0 guarded: 12 drivers Disable at their first case and"
+               " Enable in the default clause, GARAGE1 + NURSE2 toggle"
+               " mid-cutscene, AMUSE1 disables at case 21, and AQRM +"
+               " HSPTL4 disable WITHOUT any Enable (no code runs to clear"
+               " the flag). set = 1 Disable, 0 Enable. */")
+    out.append("typedef struct { int16_t step, fnGroup;"
+               " int32_t set; } Sh1SemCLensFlare;")
 
     sem_rows = {}
     for name in sorted(drivers.keys()):
@@ -1059,6 +1073,16 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("lightIntensities") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "valueQ12"]))]
+        # W171 (lens-flare audit): the case bodies' LensFlare_LensFlare
+        # Disable/Enable rows -- per-STEP rows (a driver may Disable at
+        # case 0 and Enable again mid-cutscene: GARAGE1 11/29, NURSE2
+        # 4/6) with the driver's own default clause as step -1.
+        rows["lensFlares"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "set": 1 if r.get("set") else 0}
+            for r in _dedupe(e.get("lensFlares") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "set"]))]
         sem_rows[name] = rows
 
     # the flat row pools (the kinds the walk copies into the player's
@@ -1358,6 +1382,13 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("valueQ12", 0)))
 
+    # W171: THE LENS-FLARE INHIBIT ROWS (lens_flare.c:36-44)
+    emit_rows("Sh1SemCLensFlare", "k_semCLensFlares",
+              [r for n in sem_rows for r in sem_rows[n]["lensFlares"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("set", 0)))
+
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
     # default = the FALSE branch — every savegame flag FALSE, the
@@ -1568,6 +1599,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts;")
     out.append("  const Sh1SemCHeroRotY *heroRotYs; int nHeroRotYs;")
     out.append("  const Sh1SemCLightInt *lightInts; int nLightInts;")
+    out.append("  const Sh1SemCLensFlare *lensFlares; int nLensFlares;")
     out.append("  const Sh1SemCFall *falls; int nFalls;")
     out.append("  const Sh1SemCVibPlay *vibPlays; int nVibPlays; }"
                " Sh1SemCDriver;")
@@ -1604,7 +1636,7 @@ def emit_w2a(out, tab, files, anim):
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts", "heroRotYs",
-              "lightIntensities", "falls", "vibPlays"):
+              "lightIntensities", "lensFlares", "falls", "vibPlays"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1638,6 +1670,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCCamShifts + %d, %d,'
                    ' k_semCHeroRotYs + %d, %d,'
                    ' k_semCLightInts + %d, %d,'
+                   ' k_semCLensFlares + %d, %d,'
                    ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
@@ -1672,9 +1705,10 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "heroRotYs")], s.get("heroRotYs", 0),
                       off[(name, "lightIntensities")],
                       s.get("lightIntensities", 0),
+                      off[(name, "lensFlares")], s.get("lensFlares", 0),
                       off[(name, "falls")], s.get("falls", 0),
                       off[(name, "vibPlays")], s.get("vibPlays", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 32 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 33 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

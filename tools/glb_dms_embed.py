@@ -924,6 +924,18 @@ def semantics_fields(name, sem):
                               "cite": r["cite"], "fn": r["fn"],
                               "overlay": r["overlay"]}
                              for r in entry.get("lightIntensities", [])],
+        # W171 (lens-flare audit): the case bodies' LensFlare_LensFlare
+        # Disable/Enable rows -- the flare + water-shimmer inhibit
+        # boolean (lens_flare.c:36-44). set = 1 Disable, 0 Enable; step
+        # -1 = the driver's own default clause. The GLB-alone law: the
+        # walk reads these FIRST, the compiled k_semCLensFlares twin is
+        # the no-embed fallback (the same rows, one fire body).
+        "lensFlares": [{"step": r.get("step", 0),
+                        "fnGroup": r.get("fnGroup", 0),
+                        "set": 1 if r.get("set") else 0,
+                        "cite": r["cite"], "fn": r["fn"],
+                        "overlay": r["overlay"]}
+                       for r in entry.get("lensFlares", [])],
         "timerSets": [{"step": r["step"], "var": r["var"],
                        "valueQ12": r["valueQ12"],
                        "valueF": r.get("valueF"),
@@ -1040,7 +1052,8 @@ def family_census(driver_node):
     FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
             "sfxCalls", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
-            "awaitAnims", "timerC6s", "timerSets", "lightIntensities",
+            "awaitAnims", "timerC6s", "timerSets",
+            "lightIntensities", "lensFlares",
             "spawns2", "cams",
             "boneCams",
             "camShifts", "heroRotYs", "dmsLoads", "machines", "dmsIndex",
