@@ -2010,9 +2010,22 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                     idx = int(idx_lit, 0)
                 except ValueError:
                     idx = None
-            rows.append({"kind": "msg", "step": step, "msgIdx": idx,
-                         "audioIdxVar": ivar, "audioArr": arr,
-                         "cite": cite, "fn": fn})
+            # W161-F3: the timer-guarded message — map6_s04_2.c:2581-2583
+            # `Event_CutsceneTimerAdvance(...); if (g_Cutscene_Timer >=
+            # Q12(219.0f)) Event_DisplayMapMsgWithAudio(17, ...)`. The
+            # guard is evaluated AFTER the same tick's timer advance, so
+            # the walk holds the message until the post-advance timer
+            # reaches the guard (the >= is the message's own test; the
+            # fade guard above is strict >).
+            mrow = {"kind": "msg", "step": step, "msgIdx": idx,
+                    "audioIdxVar": ivar, "audioArr": arr,
+                    "cite": cite, "fn": fn}
+            if guard and "g_Cutscene_Timer" in guard:
+                mtg = re.search(r"g_Cutscene_Timer\s*>=\s*Q12\(([\d.]+)", guard)
+                if mtg:
+                    mrow["timerGuardQ12"] = int(round(float(mtg.group(1)) * 4096.0))
+                    mrow["timerGe"] = True
+            rows.append(mrow)
             continue
         m = CALL_PATTERNS["msgPlain"].search(line)
         if m:
@@ -3465,7 +3478,8 @@ def main():
         def twin_key(r):
             k = r["kind"]
             if k in ("msg", "msgPlain"):
-                return (k, r["step"], bool(r.get("plain")))
+                return (k, r["step"], bool(r.get("plain")),
+                        r.get("timerGuardQ12"))
             if k == "charaState":
                 return (k, r["step"], r["target"], r["state"])
             if k in ("spawn", "load", "fsimage"):
@@ -3662,6 +3676,10 @@ def main():
                     iv = r.get("audioIdxVar")
                     if iv in resets:            # the `= 0` reset cite
                         r["audioIdxReset"] = resets[iv]
+                    # W161-F3 scope: the guard is emitted for AMUSE1 only
+                    if base != "AMUSE1":
+                        r.pop("timerGuardQ12", None)
+                        r.pop("timerGe", None)
                     entry["msgs"].append(r)
                 elif k == "sfxCall":
                     entry["sfxCalls"].append(r)

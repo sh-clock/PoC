@@ -806,6 +806,10 @@ typedef struct {
                                          * extractor's honest bound, was 8) */
     int  nPages;
     int  plain;                      /* the audio-less gate               */
+    int  hasTimerGe;                 /* W161-F3: the message's own timer
+                                      * guard `g_Cutscene_Timer >= Q12(x)`
+                                      * (map6_s04_2.c:2581)               */
+    int32_t timerGeQ12;
 } Sh1DmsSemMsg;
 
 /* sh1_anm.c NPC twins (unity include order: sh1_dms.c precedes sh1_anm.c - hoisted
@@ -1878,6 +1882,9 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     m->fnGroup = fg;
                     m->msgIdx = idx;
                     m->plain = jint(mv, "plain", 0) != 0;
+                    /* W161-F3: the timer guard (absent = unguarded) */
+                    m->hasTimerGe = jint(mv, "timerGe", 0) != 0;
+                    m->timerGeQ12 = jint(mv, "timerGuardQ12", 0);
                     /* W127/F2: ALL the BIN array's entries copy (the
                      * engine's audioCmds walk is unbounded, one fire per
                      * page-Finish — events_util.c:577-578; the old 24
@@ -3226,6 +3233,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         memset(m, 0, sizeof(*m));
         m->step = sm->step; m->fnGroup = sm->fnGroup;
         m->msgIdx = sm->msgIdx; m->plain = sm->plain;
+        m->hasTimerGe = sm->hasTimerGe; m->timerGeQ12 = sm->timerGeQ12;
         m->nAudio = sm->nAudio < SH1_DMS_SEM_CMDS ? sm->nAudio
                                                   : SH1_DMS_SEM_CMDS;
         for (int c = 0; c < m->nAudio; c++)
@@ -4391,6 +4399,28 @@ extern void sh1_audio_bgm_track_switch(const char *track, int law);
 /* drivers' own graphs; the group END hands off to the next group's      */
 /* step 0 (the SysWork_StateSetNext hand-off).                           */
 /* ==================================================================== */
+/* W161-F3: the timer value AFTER this tick's Event_CutsceneTimerAdvance
+ * (block (b) below), without mutating p. The message's `timer >= Q12(x)`
+ * guard is evaluated after the advance in the engine's case body
+ * (map6_s04_2.c:2578-2581), so the message gate reads this preview. The
+ * three branches mirror block (b) exactly: the hand-written MIN advance,
+ * the from-clamp-up, and the rate advance with the optional cap clamp. */
+static const Sh1DmsSemTimer *sem_timer_at(const Sh1DmsPlayer *p, int step);
+static int32_t sem_timer_after_advance(const Sh1DmsPlayer *p, int step,
+                                       double dt) {
+    const Sh1DmsSemTimer *t = sem_timer_at(p, step);
+    if (!t) return p->timerQ12;
+    int32_t adv = DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), t->rateQ12);
+    if (t->handMin) {
+        int32_t nt = p->timerQ12 + adv;
+        return nt < t->capQ12 ? nt : t->capQ12;
+    }
+    if (p->timerQ12 < t->fromQ12) return t->fromQ12;
+    int32_t nt = p->timerQ12 + adv;
+    if (nt > t->capQ12 && t->clamp) return t->capQ12;
+    return nt;
+}
+
 static const Sh1DmsSemMsg *sem_msg_at(const Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < p->semMsgsN; i++)
         if (p->semMsgs[i].fnGroup == p->semFnIdx &&
@@ -5921,8 +5951,18 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * next audioCmd (W127/F9: INCLUDING the read-past adjacent
          * entries); SelectEntry0 advances */
         const Sh1DmsSemMsg *m = sem_msg_at(p, step);
+        /* W161-F3: the message's own guard — the INIT (the message not
+         * yet live) waits until the post-advance timer reaches it. The
+         * guard is monotonic (the timer only rises here), so a live
+         * message needs no re-test. */
+        if (m && m->hasTimerGe && p->semMsgIdx != m->msgIdx &&
+            sem_timer_after_advance(p, step, dt) < m->timerGeQ12)
+            m = NULL;
         if (m && m->nPages > 0) {
             if (p->semMsgIdx != m->msgIdx) {
+                if (sh1_dms_step_trace())
+                    printf("[cutscene] msg %d start: step %d timer Q12 %d\n",
+                           m->msgIdx, step, (int)sem_timer_after_advance(p, step, dt));
                 /* the INIT — Gfx_MapMsg_Draw's first call returns Finish
                  * (map_msg.c:96-120) -> the FIRST audioCmd fires         */
                 p->semMsgIdx = m->msgIdx;

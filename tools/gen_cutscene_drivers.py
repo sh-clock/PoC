@@ -586,7 +586,9 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t msgIdx;")
     out.append("  int16_t nAudio, cmdsFirst, nAdj, adjFirst, nPages,"
                " pagesFirst;")
-    out.append("  int8_t plain; } Sh1SemCMsg;")
+    # W161-F3: the timer guard (msgs gated on g_Cutscene_Timer >= Q12(x)
+    # — map6_s04_2.c:2581); hasTimerGe = 0 for every unguarded row
+    out.append("  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe; } Sh1SemCMsg;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " char target[12]; } Sh1SemCState;")
     out.append("typedef struct { int16_t step, fnGroup, kind;"
@@ -723,7 +725,8 @@ def emit_w2a(out, tab, files, anim):
         msgs = _dedupe(e.get("msgs") or [],
                        lambda m: _rowkey(m, ["fnGroup", "step", "msgIdx",
                                              "audioCmds", "audioAdjacent",
-                                             "pages", "plain"]))
+                                             "pages", "plain",
+                                             "timerGuardQ12"]))
         mrows = []
         for m in msgs:
             cmds = list(m.get("audioCmds") or [])
@@ -744,7 +747,9 @@ def emit_w2a(out, tab, files, anim):
                 "nAudio": len(cmds), "cmdsFirst": c0,
                 "nAdj": len(adjc), "adjFirst": a0,
                 "nPages": len(pages), "pagesFirst": p0,
-                "plain": 1 if m.get("plain") else 0})
+                "plain": 1 if m.get("plain") else 0,
+                "timerGeQ12": m.get("timerGuardQ12", 0),
+                "hasTimerGe": 1 if m.get("timerGe") else 0})
         rows["msgs"] = mrows
         rows["states"] = _dedupe(e.get("charaStates") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
@@ -1065,10 +1070,11 @@ def emit_w2a(out, tab, files, anim):
         out.append("")
 
     emit_rows("Sh1SemCMsg", "k_semCMsgs", [r for n in sem_rows for r in sem_rows[n]["msgs"]],
-              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
               lambda r: (r["step"], r["fnGroup"], r["msgIdx"], r["nAudio"],
                          r["cmdsFirst"], r["nAdj"], r["adjFirst"],
-                         r["nPages"], r["pagesFirst"], r["plain"]))
+                         r["nPages"], r["pagesFirst"], r["plain"],
+                         r["timerGeQ12"], r["hasTimerGe"]))
     emit_rows("Sh1SemCState", "k_semCStates",
               [r for n in sem_rows for r in sem_rows[n]["states"]],
               '{ %d, %d, %d, "%s" }',
