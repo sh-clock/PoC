@@ -17467,3 +17467,16 @@ rip-assets caveat as W170). New gate `tools/tests/vibplay_test.py`
 covers `vibPlays` (1 row keeps fnGroup/scriptIdx/step/strength);
 `handmin_timer_test` still ALL PASS; harness compiles. Stacked on #839
 (same LOCKER audit) — retarget to main when #839 lands.
+## SESSION W168/W169 RECORD (2026-12-25) — THE HALLWAY DRIVER AUDIT (func_800DF21C, map7_s02_2.c:2093-2240): TWO BUGS, TWO SEPARATE PRs
+
+THE TARGET: HALLWAY (the user's priority list: HIDDEN1, HALLWAY, NURSE2, POOL1). Read line-by-line vs the decomp. HALLWAY driver = `func_800DF21C` (map7_s02_2.c:2093-2240).
+
+**W168 — DONE, PR #821** (commit `7c8875e`, branch `audit/w168-hallway-timer-autoadv-clamp`): cases 3 & 5 timer rows had autoAdv/clampToEnd BOTH FLIPPED vs the decomp. `Event_CutsceneTimerAdvance(..., 5.0, from, cap, true, false)` — case 3 `:2157` (from=0/cap=32), case 5 `:2168` (from=33/cap=59) → autoAdv=TRUE, clamp=FALSE. JSON corrected; regen dr_tab.h. The legacy `k_dmsTabRowLaws` line-621 flip is the correct mirror. make 0 warnings; gates PASS.
+
+**W169 — DONE, PR #822** (commit `3469313`, branch `audit/w169-hallway-timerc6-stepreset`): the `stepReset@10` row fired at the tick TOP (immediately), cutting the ~4s `timer_C6` ramp short. The decomp has the reset INSIDE the cap-cross block (`:2195-2203`): `if (timer_C6 > Q12(cap)) { SysWork_StateStepReset(...); }`. Fix: `Sh1SemCTimerC6` gains a `firesStepReset` field (struct/parser `jintb`/loader/generator); runtime fires `semStep=-1` (NO_VALUE→END) on the PRE-clamp RAW value's strict `>` (cap-gated, matching decomp). JSON: HALLWAY `stepReset` array emptied; both case-10 `timerC6` rows (NPC1 `:2195`, NPC0 `:2196`) get `firesStepReset:true`. Gates: `cutscene_clock_gate` HALLWAY legs 11.72s → 21.38s (the ramp now completes). make 0 warnings; gates PASS.
+
+VERIFIED: POOL1 complete (no bug); NURSE2 map-ANM re-load fixed by W161 (PR #812); the "map ANM not found" E2E line is the chara-corpus false positive (ilm2gltf.py OOM).
+
+NEXT: continue the 44-cutscene sequential sweep (the user's primary directive) — extend past the priority four to random cutscenes.
+**PRIMARY'S W174 CORRECTION (post-merge): the W168/#821 record above is REFUTED — do NOT re-derive it.**
+`include/maps/common/shared/Event_CutsceneTimerAdvance.h:17-18` is `(timer, rate, startTime, endTime, clampToEnd, autoAdvance)` — the 5th arg is clampToEnd, the 6th autoAdvance. HALLWAY's `:2157`/`:2168` calls pass `(true, false)` = clampToEnd=true, autoAdvance=false — exactly what main's original rows carried. #821 inverted the reading (its "fix" flipped two already-correct rows) and was CLOSED UNMERGED; the machine gate (`driver_semantics_test.py`, 324 decomp sites vs 343 timerSteps rows) mismatches on exactly those two rows only. The W169 half of this record (PR #822's cap-gated step reset) is verified correct and stands.
