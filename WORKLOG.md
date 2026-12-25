@@ -16847,6 +16847,7 @@ REMAINS (the next wave, launched): the 44-cutscene sequential E2E sweep (the own
 
 THE COMMANDMENTS (embedded, agents.md): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
 
+<<<<<<< HEAD
 ---
 
 ## SESSION W164 RECORD (2026-12-25) — THE PR-FIRST WAVE: THE 25-PR REVIEW+MERGE MARATHON (the W159/W156/W160-W163 fleet's PRs)
@@ -17091,3 +17092,16 @@ THE WORKSPACE ARTIFACTS: audit/famcmp.py = v3 (the main-switch fix); audit/famdi
 REMAINS (the honest tail): the GARAGE1 post-advance jump law (next wave, the PR is one issue); the KITCHEN1 anim-sync wave; the #785/#786 wallpaper twins blocked on the generator carry; the open-PR diff backlog (#777 back to #737 — read before filing dupes; #777 confirmed covering KITCHEN1's 1667 positional sfx, #760 covering the CAFE2/OPEN/LOCKER MIN-clamp class, #757 covering the savegame-else jumps); the harnesses-repo cutscene-walk harness (the W155 PR's validation rode it; this session's w156_counter_walk_harness.c lives PoC-side in tools/tests and can seed it); LAST3's full audit (the user's flagged item — the XA pending gate #766 already covers its known issue; the loading/VFX/anims sweep still owed); the remaining 42 cutscenes (randomized chunks).
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+=======
+## AUDIT RECORD — renderer baked-lattice census (auditor session, 2026-12-25)
+
+SCOPE: the owner's report of background/fog leaking through room seams, hypothesised to originate in the glTF conversion (tools/ipd2gltf.py) rather than the renderer.
+
+FINDING (evidence only — NO behaviour change in this PR): the converter bakes world-space vertices, wp = R.dot(lp) + t + m (tools/ipd2gltf.py:7779-7780), and every instance node is an identity transform (sh1_sh1x_ot.c node walk). The app then re-snaps each baked component with (int16)lrintf(v*256) (src/sh1_render.c:171, :275), while the console's GTE stores the truncating >>12 result (src/sh1_render.c:287, :414). Measured with tools/tests/renderer_baked_lattice_census.py: THRF9FD.glb 14.65% of position components off the Q8 lattice (worst 0.5 Q8, 49/159 primitives); HP0003.glb 0.00% (axis-aligned instances only). The renderer's own header (sh1_render.c:226-229) records this as "the same baked-vert price every PoC path pays".
+
+STATUS: UNPROVEN as the seam cause. A ±0.5 Q8 (≈2 mm) per-component error is a candidate for sub-pixel T-junction cracks at shared edges, but no render was captured, so the causal link to the fog leak is NOT established. The proper fix (feed the embedded SH1X local vertices + instance rt/t through the existing gte_compose_view path, instead of the baked world verts) is an architectural change and is deliberately NOT shipped here; it requires a render-level before/after gate first.
+>>>>>>> refs/remotes/pr/807
+## AUDIT RECORD — renderer baked-lattice census (auditor session, 2026-12-25)
+SCOPE: the owner's report of background/fog leaking through room seams, hypothesised to originate in the glTF conversion (tools/ipd2gltf.py) rather than the renderer.
+FINDING (evidence only — NO behaviour change in this PR): the converter bakes world-space vertices, wp = R.dot(lp) + t + m (tools/ipd2gltf.py:7779-7780), and every instance node is an identity transform (sh1_sh1x_ot.c node walk). The app then re-snaps each baked component with (int16)lrintf(v*256) (src/sh1_render.c:171, :275), while the console's GTE stores the truncating >>12 result (src/sh1_render.c:287, :414). Measured with tools/tests/renderer_baked_lattice_census.py: THRF9FD.glb 14.65% of position components off the Q8 lattice (worst 0.5 Q8, 49/159 primitives); HP0003.glb 0.00% (axis-aligned instances only). The renderer's own header (sh1_render.c:226-229) records this as "the same baked-vert price every PoC path pays".
+STATUS: UNPROVEN as the seam cause. A ±0.5 Q8 (≈2 mm) per-component error is a candidate for sub-pixel T-junction cracks at shared edges, but no render was captured, so the causal link to the fog leak is NOT established. The proper fix (feed the embedded SH1X local vertices + instance rt/t through the existing gte_compose_view path, instead of the baked world verts) is an architectural change and is deliberately NOT shipped here; it requires a render-level before/after gate first.
