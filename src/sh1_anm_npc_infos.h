@@ -936,7 +936,7 @@ static const AnmInfo NPC_KAUFMANN_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 6 },
 };
 
-/* NPC_ENDINGKAUFMANN_ANIM_INFOS — KAU2.ANM, 34 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EAC80-0x800EAF) */
+/* NPC_ENDINGKAUFMANN_ANIM_INFOS — KAU2.ANM, 45 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EAC80-0x800EAF) */
 static const AnmInfo NPC_ENDINGKAUFMANN_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(30.0f), ANM_NO_VALUE, 1 },
@@ -957,6 +957,17 @@ static const AnmInfo NPC_ENDINGKAUFMANN_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(8, 0), 0, ANIM_STATUS(8, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 182 },
     { anm_play_once, ANIM_STATUS(8, 1), 0, ANIM_STATUS(8, 1), NPCINF_Q12(15.0f), 182, 202 },
     { anm_blend_linear, ANIM_STATUS(9, 0), 0, ANIM_STATUS(9, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 203 },
+    { anm_play_once, ANIM_STATUS(9, 1), 0, ANIM_STATUS(9, 1), NPCINF_Q12(10.0f), 203, 290 },
+    { anm_blend_linear, ANIM_STATUS(10, 0), 0, ANIM_STATUS(10, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 291 },
+    { anm_play_once, ANIM_STATUS(10, 1), 0, ANIM_STATUS(10, 1), NPCINF_Q12(10.0f), 291, 321 },
+    { anm_blend_linear, ANIM_STATUS(11, 0), 0, ANIM_STATUS(11, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 322 },
+    { anm_play_once, ANIM_STATUS(11, 1), 0, ANIM_STATUS(11, 1), NPCINF_Q12(10.0f), 322, 346 },
+    { anm_blend_linear, ANIM_STATUS(12, 0), 0, ANIM_STATUS(12, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 347 },
+    { anm_play_once, ANIM_STATUS(12, 1), 0, ANIM_STATUS(12, 1), NPCINF_Q12(10.0f), 347, 383 },
+    { anm_blend_linear, ANIM_STATUS(13, 0), 0, ANIM_STATUS(13, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 384 },
+    { anm_play_once, ANIM_STATUS(13, 1), 0, ANIM_STATUS(13, 1), NPCINF_Q12(15.0f), 384, 404 },
+    { anm_blend_linear, ANIM_STATUS(14, 0), 0, ANIM_STATUS(14, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 405 },
+    { anm_play_loop, ANIM_STATUS(14, 1), 0, ANM_NO_VALUE, NPCINF_Q12(5.0f), 405, 420 },
     { anm_blend_linear, ANIM_STATUS(15, 0), 0, ANIM_STATUS(15, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(15, 1), 0, ANIM_STATUS(15, 1), NPCINF_Q12(10.0f), 0, 62 },
     { anm_blend_linear, ANIM_STATUS(16, 0), 0, ANIM_STATUS(16, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 63 },
@@ -1289,7 +1300,7 @@ static const AnmInfo NPC_CYBIL_ANIM_INFOS[] = {
     { anm_play_loop, ANIM_STATUS(31, 1), 0, ANM_NO_VALUE, NPCINF_Q12(2.0f), 356, 371 },
 };
 
-/* NPC_ENDINGCYBIL_ANIM_INFOS — SBL2.ANM, 63 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EA1E0-0x800EA5) */
+/* NPC_ENDINGCYBIL_ANIM_INFOS — SBL2.ANM, 64 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EA1E0-0x800EA5) */
 static const AnmInfo NPC_ENDINGCYBIL_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(30.0f), ANM_NO_VALUE, 1 },
@@ -1332,6 +1343,7 @@ static const AnmInfo NPC_ENDINGCYBIL_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(19, 0), 0, ANIM_STATUS(19, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 303 },
     { anm_play_once, ANIM_STATUS(19, 1), 0, ANIM_STATUS(19, 1), NPCINF_Q12(10.0f), 303, 368 },
     { anm_blend_linear, ANIM_STATUS(20, 0), 0, ANIM_STATUS(20, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 369 },
+    { anm_play_once, ANIM_STATUS(20, 1), 0, ANIM_STATUS(20, 1), NPCINF_Q12(10.0f), 369, 403 },
     { anm_blend_linear, ANIM_STATUS(21, 0), 0, ANIM_STATUS(21, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(21, 1), 0, ANM_NO_VALUE, NPCINF_Q12(20.0f), 0, 21 },
     { anm_blend_linear, ANIM_STATUS(22, 0), 0, ANIM_STATUS(22, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 22 },
@@ -1516,9 +1528,9 @@ ANM_CHARA_NPC_INFOS_ALL[] = {
     { "Dahlia", NPC_DAHLIA_ANIM_INFOS, 52 },
     { "DummyDoctor", NPC_DUMMYDOCTOR_ANIM_INFOS, 1 },
     { "DummyNurse", NPC_DUMMYNURSE_ANIM_INFOS, 1 },
-    { "EndingCybil", NPC_ENDINGCYBIL_ANIM_INFOS, 63 },
+    { "EndingCybil", NPC_ENDINGCYBIL_ANIM_INFOS, 64 },
     { "EndingDahlia", NPC_ENDINGDAHLIA_ANIM_INFOS, 52 },
-    { "EndingKaufmann", NPC_ENDINGKAUFMANN_ANIM_INFOS, 34 },
+    { "EndingKaufmann", NPC_ENDINGKAUFMANN_ANIM_INFOS, 45 },
     { "Flauros", NPC_FLAUROS_ANIM_INFOS, 4 },
     { "Floatstinger", NPC_FLOATSTINGER_ANIM_INFOS, 25 },
     { "GhostChildAlessa", NPC_GHOSTCHILDALESSA_ANIM_INFOS, 18 },
