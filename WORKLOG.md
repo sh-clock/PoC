@@ -18012,3 +18012,90 @@ THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
 PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR;
 NEVER FORCE PUSH; AUDITOR-ONLY; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE
 VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.
+
+## SESSION W178 RECORD (2026-12-26) — THE CUTSCENE DISPLAY PATH: THE FULL AUDIT MAP (DRAFT PR, the multi-session project plan)
+
+THE MANDATE (the owner's order): the cutscene display path deep-dive — identify WHAT makes a
+cutscene work properly in the decomp (ALL visual effects, sound effects, animations), assume
+all current port code incorrect, cite every decomp line, DRAFT PR for the long multi-session
+project. The eight reported symptoms: missing blood/glass/fire VFX; missing enemy SFX;
+missing in-cutscene enemy spawns; sped-up cutscenes/voices skipping; wrong culling in the
+LAST cutscenes; HERO playing default walking; missing/overlapping BGM; the HALLWAY
+transparency.
+
+THE METHOD: the 44-driver corpus mapped file-by-file (driver_file_map.txt), then SIX
+zero-trust audit blocks in parallel (CS-T transparency / CS-P particles / CS-S spawns+SFX /
+CS-C clock / CS-L culling / CS-B BGM) + a reduced-scope CS-A re-run (the first CS-A hit the
+turn limit) + the coordinator's own line-by-line re-verification of the five most
+load-bearing claims (the dead MapEvent state; the EventCallback dt restore; the arm-stop
+BGM block; the exterior-only chunk gate; the RP_BLEND_TEX opaque-alpha-127 law). All reports
+committed as docs/cutscene_audit/W178/*.md; the master map is
+docs/cutscene_audit/W178_CUTSCENE_PATH_AUDIT.md.
+
+THE VERIFIED ROOT CAUSES (the summary — full tables in the master doc + the six reports):
+1. VFX: blood = NO module (func_8005F6B0/func_800625F4 unported, textures already
+   extracted); glass/fire/smoke/UFO/weather ported as room stand-ins, never step-driven
+   (AQRM's fire boots sustained mode from t=0, sh1_fire.c:63-72; CAFE2's glass fires at a
+   derived fixed tick 258). 23 effect sites enumerated with decomp cites (CS-P §B).
+2. Enemy SFX: the driver rows are NOT the gap — the missing laws are Npc_SfxPlay (#802
+   draft, unmerged, missing its gate test), Npc_FootstepSoundPlay (74 sites, nobody), the
+   player half func_80071620 (8 sites), AMUSE1's 3 per-tick re-fires, and the SD_Call
+   hex-literal regex miss.
+3. Spawns: 186/186 in-corpus sites extracted with full args — extraction COMPLETE; the
+   perceived gap is the non-DMS scripted events (OPEN's alley Grey Children, the Alessa
+   pier, the ghost-child hall, CAFE2's AirScreamer-by-item-take) — a corpus-scope decision.
+4. Speed: THE W155 TICK LAW CITES A DEAD STATE — GameState_MapEvent has no entry path
+   anywhere in src/ (verified); the engine's cutscene cadence is ~30 Hz/136 (four
+   independent anchors); the port's dump/shot paths walk 60.24 Hz/68 = 2.008x the tick
+   frequency (text rollout + XA task walks 2x fast there; the W175 1.75-1.9x "rate
+   question" = this grid ratio diluted: LAST12 124/65=1.908, NURSE2 1225/694=1.765); the
+   DMS timeline itself is wall-exact (REFUTED: "the timeline runs 1.75x fast"). PLUS the
+   XA-load hold is missing on ALL paths (every voice fires ~0.3-0.5 s early, cumulative
+   ~3-4 s by LAST5 msg 90); 4696/4698 data-only; the ended-edge cuts in-flight lines.
+5. LAST culling: interior maps have NO chunk admission (the gate is exterior-only,
+   sh1_water.c:4234 — ~6 extra Nowhere cells render in every ending shot; the engine
+   admits only the pos cell, map.c:774, and draws only the projPos cell, map.c:1128-1145);
+   the model window keys on the DMS camera where the engine keys on HERO+1 m facing
+   (fog-off) with the 2.5 m align clamp; the enemy 15/24/40 m culls unported (the Incubus
+   draws at any range). H-F1's "materials admission" claim TRUE as description, MISATTRIBUTED
+   as cause.
+6. HERO default walk: the port has NO player-control freeze law (sh1_dms.c:6007-6008) and
+   arms the hero on the chara-add default WALK (sh1_anm.c:2921-2946); the engine's freeze
+   (player.c:245-266 + player_control.c:909-916) makes the default walk UNREACHABLE during
+   cutscenes; the port's freeze rows are data-gated on the armed semantics
+   (sh1_dms.c:4883) — the HALLWAY symptom is the un-armed case. H2 (missed rows) DISPROVEN
+   for the audited drivers (all PLAYER SetState rows present); H4 (DMS anim channel)
+   DISPROVEN (the DMS carries no anim).
+7. BGM: UpdateTrack programs are SILENT (8 programs: the arm stops the room song and arms
+   nothing, sh1_audio.c:4753-4755 — the engine keeps the map track through cutscenes,
+   game_sys_states.c:143); the UFO ending Track41/Track5 and the vial-path chain Track40
+   never fire (the chain row is extracted but not compiled into k_semCCross); NURSE1's
+   Bgm_SongChange unextracted; OPEN's end is a hard restore vs the engine's SD_Call(22)
+   fade; ambience drops for bed=0 programs. The overlap side verified CORRECT (W108/W109).
+8. HALLWAY transparency: the port has NO chara-model transparency at all — no extractor
+   family, no runtime API, the converter's sh1xStp/sh1xBlendMode extras never read, and
+   RP_BLEND_TEX draws the alpha-127 STP texels OPAQUE (sh1_raster.c:1098-1114, its own
+   comment names the chara ST-bit path); 12 decomp sites (dahlia.c:459, kaufmann.c:439,
+   map6_s02_2.c:267, map7_s03_3 x8 + the one MaterialSet) + the data-baked ghost chars
+   (TAR/BAR/DOC/MAR).
+
+THE PLAN (S1..S8, one PR each, in the master doc §3): S1 the tick domain re-derivation
+(30 Hz/136 + retire the dead-state cite; re-run the eng battery FIRST); S2 the XA-load hold
++ the ended-edge play-out; S3 the BGM family (UpdateTrack keep-the-map-track + UFO ending +
+chain crossfade + SongChange + OPEN fade); S4 chara transparency (rows + runtime + the
+RP_ADD_TEX override + the forced-STP texture twins + the ABR-0 branch); S5 the interior
+chunk admission + projPos window + enemy culls; S6 the blood module + the particle family +
+the glass/fire/smoke/UFO/weather step rows + the sfxPos regex fix; S7 the anim freeze law;
+S8 the remaining SFX laws (#802 + footsteps + player half). The explicit NON-BUGS are
+listed (§4 — do not re-sweep spawns; newSongs=1 is correct; the DMS timeline is not sped
+up; Q12_MULT vs PRECISE identical; the engine's 0.4% under-run is real).
+
+THE DRAFT PR: audit/w178-cutscene-path-map — docs only (the master map + the six evidence
+reports + this record). NO code changed in this PR by design: the fixes are S1-S8, each its
+own PR with its own gates (the commandments: test all work prior to shipping; the first
+code PR is S1 and requires the eng-battery cadence re-measurement as its precondition).
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK
+PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR;
+NEVER FORCE PUSH; AUDITOR-ONLY; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES;
+COORDINATE VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.
