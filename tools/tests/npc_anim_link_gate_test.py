@@ -24,7 +24,7 @@ JSON_PATH = os.path.join(REPO, "tools", "chara_anim_infos.json")
 HDR_PATH = os.path.join(REPO, "src", "sh1_anm_npc_infos.h")
 
 ROW_LINE_RE = re.compile(r"^\s*\{\s*(\w+),")
-STATUS_TOKEN_RE = re.compile(r"ANIM_STATUS\((\d+),\s*(\d)\)|(ANIM_NO_VALUE)")
+STATUS_TOKEN_RE = re.compile(r"ANIM_STATUS\((\d+),\s*(\d)\)|(ANM_NO_VALUE)")
 TABLE_RE = re.compile(r"static const AnmInfo (NPC_\w+)_ANIM_INFOS\[\] = \{")
 
 # W162: tables whose rows are NOT at their own packed status for a
@@ -118,6 +118,10 @@ def main():
         if not m:
             continue
         toks = STATUS_TOKEN_RE.findall(line)
+        # W170-B: alt-2 was committed as (ANIM_NO_VALUE) — a typo that never
+        # matched ANM_NO_VALUE tokens; harmless while no row's OWN status
+        # used it (link NO_VALUEs fell through the len<2 path), exposed
+        # by the restored spacer rows whose own status IS ANM_NO_VALUE.
         # every row carries its own status token; the link may be
         # ANM_NO_VALUE (no second token) or ANIM_STATUS(...).
         if not toks:
@@ -139,12 +143,6 @@ def main():
         if not rows or not charas:
             continue
         has_nv = bool(rows) and rows[0].get("name") == "NO_VALUE"
-        if has_nv:
-            # CAT/CLD2/DOG/FAT/JACK/MTH/SLT: the JSON transcription drops
-            # the decomp's NULL Still/false spacer, so their array is one
-            # status off at the source; their old links are kept verbatim
-            # (no regression) and a data-restoration follow-up owns them.
-            continue
         for ch in charas:
             if ch in ("Harry", "Lisa", "BloodyLisa"):
                 continue
@@ -178,7 +176,20 @@ def main():
             # transcription gap W162 fixes; each is owned by its own
             # follow-up.  Anything NOT in that list fails here, so a new
             # misalignment cannot slip through.
-            if tbl not in KNOWN_MISALIGNED:
+            if has_nv:
+                # W170-B: the restored spacer tables carry the ENGINE's
+                # own alignment: row 0 is the NO_VALUE spacer (status
+                # byte 255, parsed -1), row 1 is the NULL Still/false
+                # row (packed status 0), row p >= 2 carries status p.
+                # Link derivation below gates them like every table;
+                # w170_spacer_tables_test.py verifies the full rows
+                # against the overlay BINs.
+                wst = [-1, 0] + list(range(2, len(hrows)))
+                if [hr[1] for hr in hrows] != wst:
+                    bad.append("%s: %s spacer alignment broken (want "
+                               "[-1, 0, 2..], got %s)"
+                               % (anm_name, tbl, [hr[1] for hr in hrows[:5]]))
+            elif tbl not in KNOWN_MISALIGNED:
                 for i, hr in enumerate(hrows):
                     if hr[1] != i:
                         bad.append("%s: %s row %d carries packed status %d — "

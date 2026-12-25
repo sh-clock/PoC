@@ -1542,6 +1542,17 @@
     },
     {
      "idx": 1,
+     "name": "0/false",
+     "playback": "NULL",
+     "linkStatus": "0/false",
+     "rate": 0.0,
+     "kfStart": 0,
+     "kfEnd": 0,
+     "kfCount": 1,
+     "srcLine": "MAP1_S01.BIN@0x800DC934"
+    },
+    {
+     "idx": 2,
      "name": "CatAnim_Jump/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CatAnim_Jump/true",
@@ -1552,18 +1563,18 @@
      "srcLine": 29
     },
     {
-     "idx": 2,
+     "idx": 3,
      "name": "CatAnim_Jump/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CatAnim_JumpToRun/false",
-     "rate": 15.8,
+     "rate": 15.83984375,
      "kfStart": 7,
      "kfEnd": 22,
      "kfCount": 16,
      "srcLine": 30
     },
     {
-     "idx": 3,
+     "idx": 4,
      "name": "CatAnim_Run/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CatAnim_Run/true",
@@ -1574,7 +1585,7 @@
      "srcLine": 31
     },
     {
-     "idx": 4,
+     "idx": 5,
      "name": "CatAnim_Run/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -1585,7 +1596,7 @@
      "srcLine": 32
     },
     {
-     "idx": 5,
+     "idx": 6,
      "name": "CatAnim_IdleToJump/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CatAnim_IdleToJump/true",
@@ -1596,7 +1607,7 @@
      "srcLine": 33
     },
     {
-     "idx": 6,
+     "idx": 7,
      "name": "CatAnim_IdleToJump/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -1607,7 +1618,7 @@
      "srcLine": 34
     },
     {
-     "idx": 7,
+     "idx": 8,
      "name": "CatAnim_JumpToRun/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CatAnim_JumpToRun/true",
@@ -1618,7 +1629,7 @@
      "srcLine": 35
     },
     {
-     "idx": 8,
+     "idx": 9,
      "name": "CatAnim_JumpToRun/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -1629,7 +1640,7 @@
      "srcLine": 36
     }
    ],
-   "subAnimCount": 9,
+   "subAnimCount": 10,
    "kfRangeCheck": "OK"
   },
   "CKN.ANM": {
@@ -2150,6 +2161,17 @@
     },
     {
      "idx": 1,
+     "name": "0/false",
+     "playback": "NULL",
+     "linkStatus": "0/false",
+     "rate": 0.0,
+     "kfStart": 0,
+     "kfEnd": 0,
+     "kfCount": 1,
+     "srcLine": "MAP5_S02.BIN@0x800D7284"
+    },
+    {
+     "idx": 2,
      "name": "1/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "1/true",
@@ -2160,7 +2182,7 @@
      "srcLine": 114
     },
     {
-     "idx": 2,
+     "idx": 3,
      "name": "1/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "26/false",
@@ -2171,7 +2193,7 @@
      "srcLine": 115
     },
     {
-     "idx": 3,
+     "idx": 4,
      "name": "2/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "2/true",
@@ -2182,7 +2204,7 @@
      "srcLine": 116
     },
     {
-     "idx": 4,
+     "idx": 5,
      "name": "2/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "26/false",
@@ -2193,7 +2215,7 @@
      "srcLine": 117
     },
     {
-     "idx": 5,
+     "idx": 6,
      "name": "3/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "3/true",
@@ -2204,7 +2226,7 @@
      "srcLine": 118
     },
     {
-     "idx": 6,
+     "idx": 7,
      "name": "3/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "26/false",
@@ -2215,7 +2237,7 @@
      "srcLine": 119
     },
     {
-     "idx": 7,
+     "idx": 8,
      "name": "4/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "4/true",
@@ -2226,7 +2248,7 @@
      "srcLine": 120
     },
     {
-     "idx": 8,
+     "idx": 9,
      "name": "4/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "17/false",
@@ -2237,7 +2259,7 @@
      "srcLine": 121
     },
     {
-     "idx": 9,
+     "idx": 10,
      "name": "5/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "5/true",
@@ -2248,7 +2270,7 @@
      "srcLine": 122
     },
     {
-     "idx": 10,
+     "idx": 11,
      "name": "5/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "17/false",
@@ -2259,7 +2281,7 @@
      "srcLine": 123
     },
     {
-     "idx": 11,
+     "idx": 12,
      "name": "6/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "6/true",
@@ -2270,7 +2292,18 @@
      "srcLine": 124
     },
     {
-     "idx": 12,
+     "idx": 13,
+     "name": "6/true",
+     "playback": "NULL",
+     "linkStatus": "0/false",
+     "rate": 0.0,
+     "kfStart": 34,
+     "kfEnd": 49,
+     "kfCount": 16,
+     "srcLine": "MAP5_S02.BIN@0x800D7344"
+    },
+    {
+     "idx": 14,
      "name": "7/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "7/true",
@@ -2281,7 +2314,7 @@
      "srcLine": 126
     },
     {
-     "idx": 13,
+     "idx": 15,
      "name": "7/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "30/false",
@@ -2292,7 +2325,7 @@
      "srcLine": 127
     },
     {
-     "idx": 14,
+     "idx": 16,
      "name": "8/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "8/true",
@@ -2303,7 +2336,7 @@
      "srcLine": 128
     },
     {
-     "idx": 15,
+     "idx": 17,
      "name": "8/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2314,7 +2347,7 @@
      "srcLine": 129
     },
     {
-     "idx": 16,
+     "idx": 18,
      "name": "9/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "9/true",
@@ -2325,7 +2358,7 @@
      "srcLine": 130
     },
     {
-     "idx": 17,
+     "idx": 19,
      "name": "9/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2336,7 +2369,7 @@
      "srcLine": 131
     },
     {
-     "idx": 18,
+     "idx": 20,
      "name": "10/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "10/true",
@@ -2347,7 +2380,7 @@
      "srcLine": 132
     },
     {
-     "idx": 19,
+     "idx": 21,
      "name": "10/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "18/false",
@@ -2358,7 +2391,7 @@
      "srcLine": 133
     },
     {
-     "idx": 20,
+     "idx": 22,
      "name": "11/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "11/true",
@@ -2369,7 +2402,7 @@
      "srcLine": 134
     },
     {
-     "idx": 21,
+     "idx": 23,
      "name": "11/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "27/false",
@@ -2380,7 +2413,7 @@
      "srcLine": 135
     },
     {
-     "idx": 22,
+     "idx": 24,
      "name": "12/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "12/true",
@@ -2391,7 +2424,7 @@
      "srcLine": 136
     },
     {
-     "idx": 23,
+     "idx": 25,
      "name": "12/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "27/false",
@@ -2402,7 +2435,7 @@
      "srcLine": 137
     },
     {
-     "idx": 24,
+     "idx": 26,
      "name": "13/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "13/true",
@@ -2413,7 +2446,7 @@
      "srcLine": 138
     },
     {
-     "idx": 25,
+     "idx": 27,
      "name": "13/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "27/false",
@@ -2424,7 +2457,7 @@
      "srcLine": 139
     },
     {
-     "idx": 26,
+     "idx": 28,
      "name": "14/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "14/true",
@@ -2435,7 +2468,7 @@
      "srcLine": 140
     },
     {
-     "idx": 27,
+     "idx": 29,
      "name": "14/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "46/false",
@@ -2446,7 +2479,7 @@
      "srcLine": 141
     },
     {
-     "idx": 28,
+     "idx": 30,
      "name": "15/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "15/true",
@@ -2457,7 +2490,7 @@
      "srcLine": 142
     },
     {
-     "idx": 29,
+     "idx": 31,
      "name": "15/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "47/false",
@@ -2468,7 +2501,7 @@
      "srcLine": 143
     },
     {
-     "idx": 30,
+     "idx": 32,
      "name": "16/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "16/true",
@@ -2479,7 +2512,18 @@
      "srcLine": 144
     },
     {
-     "idx": 31,
+     "idx": 33,
+     "name": "16/true",
+     "playback": "NULL",
+     "linkStatus": "0/false",
+     "rate": 0.0,
+     "kfStart": 295,
+     "kfEnd": 322,
+     "kfCount": 28,
+     "srcLine": "MAP5_S02.BIN@0x800D7484"
+    },
+    {
+     "idx": 34,
      "name": "17/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "17/true",
@@ -2490,7 +2534,7 @@
      "srcLine": 146
     },
     {
-     "idx": 32,
+     "idx": 35,
      "name": "17/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2501,7 +2545,7 @@
      "srcLine": 147
     },
     {
-     "idx": 33,
+     "idx": 36,
      "name": "18/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "18/true",
@@ -2512,7 +2556,7 @@
      "srcLine": 148
     },
     {
-     "idx": 34,
+     "idx": 37,
      "name": "18/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2523,7 +2567,7 @@
      "srcLine": 149
     },
     {
-     "idx": 35,
+     "idx": 38,
      "name": "19/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "19/true",
@@ -2534,7 +2578,7 @@
      "srcLine": 150
     },
     {
-     "idx": 36,
+     "idx": 39,
      "name": "19/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "32/false",
@@ -2545,7 +2589,7 @@
      "srcLine": 151
     },
     {
-     "idx": 37,
+     "idx": 40,
      "name": "20/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "20/true",
@@ -2556,7 +2600,7 @@
      "srcLine": 152
     },
     {
-     "idx": 38,
+     "idx": 41,
      "name": "20/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "33/false",
@@ -2567,7 +2611,7 @@
      "srcLine": 153
     },
     {
-     "idx": 39,
+     "idx": 42,
      "name": "21/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "21/true",
@@ -2578,7 +2622,7 @@
      "srcLine": 154
     },
     {
-     "idx": 40,
+     "idx": 43,
      "name": "21/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "31/false",
@@ -2589,7 +2633,7 @@
      "srcLine": 155
     },
     {
-     "idx": 41,
+     "idx": 44,
      "name": "22/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "22/true",
@@ -2600,7 +2644,7 @@
      "srcLine": 156
     },
     {
-     "idx": 42,
+     "idx": 45,
      "name": "22/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "27/false",
@@ -2611,7 +2655,7 @@
      "srcLine": 157
     },
     {
-     "idx": 43,
+     "idx": 46,
      "name": "23/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "23/true",
@@ -2622,7 +2666,7 @@
      "srcLine": 158
     },
     {
-     "idx": 44,
+     "idx": 47,
      "name": "23/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "27/false",
@@ -2633,7 +2677,7 @@
      "srcLine": 159
     },
     {
-     "idx": 45,
+     "idx": 48,
      "name": "24/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "24/true",
@@ -2644,7 +2688,7 @@
      "srcLine": 160
     },
     {
-     "idx": 46,
+     "idx": 49,
      "name": "24/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "26/false",
@@ -2655,7 +2699,7 @@
      "srcLine": 161
     },
     {
-     "idx": 47,
+     "idx": 50,
      "name": "25/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "25/true",
@@ -2666,7 +2710,7 @@
      "srcLine": 162
     },
     {
-     "idx": 48,
+     "idx": 51,
      "name": "25/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "17/false",
@@ -2677,7 +2721,7 @@
      "srcLine": 163
     },
     {
-     "idx": 49,
+     "idx": 52,
      "name": "26/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "26/true",
@@ -2688,7 +2732,7 @@
      "srcLine": 164
     },
     {
-     "idx": 50,
+     "idx": 53,
      "name": "26/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2699,7 +2743,7 @@
      "srcLine": 165
     },
     {
-     "idx": 51,
+     "idx": 54,
      "name": "27/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "27/true",
@@ -2710,7 +2754,7 @@
      "srcLine": 166
     },
     {
-     "idx": 52,
+     "idx": 55,
      "name": "27/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2721,7 +2765,7 @@
      "srcLine": 167
     },
     {
-     "idx": 53,
+     "idx": 56,
      "name": "28/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "28/true",
@@ -2732,7 +2776,7 @@
      "srcLine": 168
     },
     {
-     "idx": 54,
+     "idx": 57,
      "name": "28/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2743,7 +2787,7 @@
      "srcLine": 169
     },
     {
-     "idx": 55,
+     "idx": 58,
      "name": "29/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "29/true",
@@ -2754,7 +2798,7 @@
      "srcLine": 170
     },
     {
-     "idx": 56,
+     "idx": 59,
      "name": "29/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "0/false",
@@ -2765,7 +2809,7 @@
      "srcLine": 171
     },
     {
-     "idx": 57,
+     "idx": 60,
      "name": "30/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "30/true",
@@ -2776,7 +2820,7 @@
      "srcLine": 172
     },
     {
-     "idx": 58,
+     "idx": 61,
      "name": "30/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2787,7 +2831,7 @@
      "srcLine": 173
     },
     {
-     "idx": 59,
+     "idx": 62,
      "name": "31/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "31/true",
@@ -2798,7 +2842,7 @@
      "srcLine": 174
     },
     {
-     "idx": 60,
+     "idx": 63,
      "name": "31/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2809,7 +2853,7 @@
      "srcLine": 175
     },
     {
-     "idx": 61,
+     "idx": 64,
      "name": "32/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "32/true",
@@ -2820,7 +2864,7 @@
      "srcLine": 176
     },
     {
-     "idx": 62,
+     "idx": 65,
      "name": "32/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2831,7 +2875,7 @@
      "srcLine": 177
     },
     {
-     "idx": 63,
+     "idx": 66,
      "name": "33/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "33/true",
@@ -2842,7 +2886,7 @@
      "srcLine": 178
     },
     {
-     "idx": 64,
+     "idx": 67,
      "name": "33/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -2853,7 +2897,7 @@
      "srcLine": 179
     },
     {
-     "idx": 65,
+     "idx": 68,
      "name": "34/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "34/true",
@@ -2864,7 +2908,7 @@
      "srcLine": 180
     },
     {
-     "idx": 66,
+     "idx": 69,
      "name": "34/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "9/false",
@@ -2875,7 +2919,7 @@
      "srcLine": 181
     },
     {
-     "idx": 67,
+     "idx": 70,
      "name": "35/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "35/true",
@@ -2886,7 +2930,7 @@
      "srcLine": 182
     },
     {
-     "idx": 68,
+     "idx": 71,
      "name": "35/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "8/false",
@@ -2897,7 +2941,7 @@
      "srcLine": 183
     },
     {
-     "idx": 69,
+     "idx": 72,
      "name": "36/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "36/true",
@@ -2908,7 +2952,7 @@
      "srcLine": 184
     },
     {
-     "idx": 70,
+     "idx": 73,
      "name": "36/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "18/false",
@@ -2919,7 +2963,7 @@
      "srcLine": 185
     },
     {
-     "idx": 71,
+     "idx": 74,
      "name": "37/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "37/true",
@@ -2930,7 +2974,7 @@
      "srcLine": 186
     },
     {
-     "idx": 72,
+     "idx": 75,
      "name": "37/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "7/false",
@@ -2941,7 +2985,7 @@
      "srcLine": 187
     },
     {
-     "idx": 73,
+     "idx": 76,
      "name": "38/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "38/true",
@@ -2952,7 +2996,7 @@
      "srcLine": 188
     },
     {
-     "idx": 74,
+     "idx": 77,
      "name": "38/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "26/false",
@@ -2963,7 +3007,7 @@
      "srcLine": 189
     },
     {
-     "idx": 75,
+     "idx": 78,
      "name": "39/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "39/true",
@@ -2974,7 +3018,7 @@
      "srcLine": 190
     },
     {
-     "idx": 76,
+     "idx": 79,
      "name": "39/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "17/false",
@@ -2985,7 +3029,7 @@
      "srcLine": 191
     },
     {
-     "idx": 77,
+     "idx": 80,
      "name": "40/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "40/true",
@@ -2996,7 +3040,7 @@
      "srcLine": 192
     },
     {
-     "idx": 78,
+     "idx": 81,
      "name": "40/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "18/false",
@@ -3007,7 +3051,7 @@
      "srcLine": 193
     },
     {
-     "idx": 79,
+     "idx": 82,
      "name": "41/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "41/true",
@@ -3018,7 +3062,7 @@
      "srcLine": 194
     },
     {
-     "idx": 80,
+     "idx": 83,
      "name": "41/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "25/false",
@@ -3029,7 +3073,7 @@
      "srcLine": 195
     },
     {
-     "idx": 81,
+     "idx": 84,
      "name": "42/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "42/true",
@@ -3040,7 +3084,7 @@
      "srcLine": 196
     },
     {
-     "idx": 82,
+     "idx": 85,
      "name": "42/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "26/false",
@@ -3051,7 +3095,7 @@
      "srcLine": 197
     },
     {
-     "idx": 83,
+     "idx": 86,
      "name": "43/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "43/true",
@@ -3062,7 +3106,7 @@
      "srcLine": 198
     },
     {
-     "idx": 84,
+     "idx": 87,
      "name": "43/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "26/false",
@@ -3073,7 +3117,7 @@
      "srcLine": 199
     },
     {
-     "idx": 85,
+     "idx": 88,
      "name": "44/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "44/true",
@@ -3084,7 +3128,7 @@
      "srcLine": 200
     },
     {
-     "idx": 86,
+     "idx": 89,
      "name": "44/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "26/false",
@@ -3095,7 +3139,7 @@
      "srcLine": 201
     },
     {
-     "idx": 87,
+     "idx": 90,
      "name": "45/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "45/true",
@@ -3106,18 +3150,18 @@
      "srcLine": 202
     },
     {
-     "idx": 88,
+     "idx": 91,
      "name": "45/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "18/false",
-     "rate": 1048564.0,
+     "rate": -12.0,
      "kfStart": 158,
      "kfEnd": 175,
      "kfCount": 18,
      "srcLine": 203
     },
     {
-     "idx": 89,
+     "idx": 92,
      "name": "46/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "46/true",
@@ -3128,7 +3172,7 @@
      "srcLine": 204
     },
     {
-     "idx": 90,
+     "idx": 93,
      "name": "46/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "15/false",
@@ -3139,7 +3183,7 @@
      "srcLine": 205
     },
     {
-     "idx": 91,
+     "idx": 94,
      "name": "47/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "47/true",
@@ -3150,7 +3194,7 @@
      "srcLine": 206
     },
     {
-     "idx": 92,
+     "idx": 95,
      "name": "47/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "15/false",
@@ -3161,7 +3205,7 @@
      "srcLine": 207
     }
    ],
-   "subAnimCount": 93,
+   "subAnimCount": 96,
    "kfRangeCheck": "OK"
   },
   "COC.ANM": {
@@ -4914,6 +4958,17 @@
     },
     {
      "idx": 1,
+     "name": "0/false",
+     "playback": "NULL",
+     "linkStatus": "0/false",
+     "rate": 0.0,
+     "kfStart": 0,
+     "kfEnd": 0,
+     "kfCount": 1,
+     "srcLine": "MAP2_S00.BIN@0x800EEB24"
+    },
+    {
+     "idx": 2,
      "name": "1/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "1/true",
@@ -4924,7 +4979,7 @@
      "srcLine": 137
     },
     {
-     "idx": 2,
+     "idx": 3,
      "name": "1/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "18/false",
@@ -4935,7 +4990,7 @@
      "srcLine": 138
     },
     {
-     "idx": 3,
+     "idx": 4,
      "name": "2/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "2/true",
@@ -4946,18 +5001,18 @@
      "srcLine": 139
     },
     {
-     "idx": 4,
+     "idx": 5,
      "name": "2/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "9/false",
-     "rate": 24.8,
+     "rate": 24.75,
      "kfStart": 19,
      "kfEnd": 36,
      "kfCount": 18,
      "srcLine": 140
     },
     {
-     "idx": 5,
+     "idx": 6,
      "name": "3/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "3/true",
@@ -4968,7 +5023,7 @@
      "srcLine": 141
     },
     {
-     "idx": 6,
+     "idx": 7,
      "name": "3/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "4/false",
@@ -4979,7 +5034,7 @@
      "srcLine": 142
     },
     {
-     "idx": 7,
+     "idx": 8,
      "name": "4/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "4/true",
@@ -4990,7 +5045,7 @@
      "srcLine": 143
     },
     {
-     "idx": 8,
+     "idx": 9,
      "name": "4/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5001,7 +5056,7 @@
      "srcLine": 144
     },
     {
-     "idx": 9,
+     "idx": 10,
      "name": "5/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "5/true",
@@ -5012,7 +5067,7 @@
      "srcLine": 145
     },
     {
-     "idx": 10,
+     "idx": 11,
      "name": "5/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "19/false",
@@ -5023,7 +5078,7 @@
      "srcLine": 146
     },
     {
-     "idx": 11,
+     "idx": 12,
      "name": "6/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "6/true",
@@ -5034,18 +5089,18 @@
      "srcLine": 147
     },
     {
-     "idx": 12,
+     "idx": 13,
      "name": "6/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "9/false",
-     "rate": 24.2,
+     "rate": 24.25,
      "kfStart": 114,
      "kfEnd": 130,
      "kfCount": 17,
      "srcLine": 148
     },
     {
-     "idx": 13,
+     "idx": 14,
      "name": "7/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "7/true",
@@ -5056,7 +5111,7 @@
      "srcLine": 149
     },
     {
-     "idx": 14,
+     "idx": 15,
      "name": "7/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "8/false",
@@ -5067,7 +5122,7 @@
      "srcLine": 150
     },
     {
-     "idx": 15,
+     "idx": 16,
      "name": "8/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "8/true",
@@ -5078,7 +5133,7 @@
      "srcLine": 151
     },
     {
-     "idx": 16,
+     "idx": 17,
      "name": "8/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5089,7 +5144,7 @@
      "srcLine": 152
     },
     {
-     "idx": 17,
+     "idx": 18,
      "name": "9/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "9/true",
@@ -5100,7 +5155,7 @@
      "srcLine": 153
     },
     {
-     "idx": 18,
+     "idx": 19,
      "name": "9/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5111,7 +5166,7 @@
      "srcLine": 154
     },
     {
-     "idx": 19,
+     "idx": 20,
      "name": "10/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "10/true",
@@ -5122,7 +5177,7 @@
      "srcLine": 155
     },
     {
-     "idx": 20,
+     "idx": 21,
      "name": "10/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "16/false",
@@ -5133,7 +5188,7 @@
      "srcLine": 156
     },
     {
-     "idx": 21,
+     "idx": 22,
      "name": "11/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "11/true",
@@ -5144,7 +5199,7 @@
      "srcLine": 157
     },
     {
-     "idx": 22,
+     "idx": 23,
      "name": "11/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "20/false",
@@ -5155,7 +5210,7 @@
      "srcLine": 158
     },
     {
-     "idx": 23,
+     "idx": 24,
      "name": "12/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "12/true",
@@ -5166,18 +5221,18 @@
      "srcLine": 159
     },
     {
-     "idx": 24,
+     "idx": 25,
      "name": "12/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "9/false",
-     "rate": 24.2,
+     "rate": 24.25,
      "kfStart": 268,
      "kfEnd": 284,
      "kfCount": 17,
      "srcLine": 160
     },
     {
-     "idx": 25,
+     "idx": 26,
      "name": "13/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "13/true",
@@ -5188,7 +5243,7 @@
      "srcLine": 161
     },
     {
-     "idx": 26,
+     "idx": 27,
      "name": "13/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "14/false",
@@ -5199,7 +5254,7 @@
      "srcLine": 162
     },
     {
-     "idx": 27,
+     "idx": 28,
      "name": "14/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "14/true",
@@ -5210,7 +5265,7 @@
      "srcLine": 163
     },
     {
-     "idx": 28,
+     "idx": 29,
      "name": "14/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5221,7 +5276,7 @@
      "srcLine": 164
     },
     {
-     "idx": 29,
+     "idx": 30,
      "name": "15/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "15/true",
@@ -5232,7 +5287,7 @@
      "srcLine": 165
     },
     {
-     "idx": 30,
+     "idx": 31,
      "name": "15/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "10/false",
@@ -5243,7 +5298,7 @@
      "srcLine": 166
     },
     {
-     "idx": 31,
+     "idx": 32,
      "name": "16/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "16/true",
@@ -5254,7 +5309,7 @@
      "srcLine": 167
     },
     {
-     "idx": 32,
+     "idx": 33,
      "name": "16/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5265,7 +5320,7 @@
      "srcLine": 168
     },
     {
-     "idx": 33,
+     "idx": 34,
      "name": "17/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "17/true",
@@ -5276,7 +5331,7 @@
      "srcLine": 169
     },
     {
-     "idx": 34,
+     "idx": 35,
      "name": "17/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5287,7 +5342,7 @@
      "srcLine": 170
     },
     {
-     "idx": 35,
+     "idx": 36,
      "name": "18/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "18/true",
@@ -5298,7 +5353,7 @@
      "srcLine": 171
     },
     {
-     "idx": 36,
+     "idx": 37,
      "name": "18/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5309,7 +5364,7 @@
      "srcLine": 172
     },
     {
-     "idx": 37,
+     "idx": 38,
      "name": "19/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "19/true",
@@ -5320,7 +5375,7 @@
      "srcLine": 173
     },
     {
-     "idx": 38,
+     "idx": 39,
      "name": "19/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5331,7 +5386,7 @@
      "srcLine": 174
     },
     {
-     "idx": 39,
+     "idx": 40,
      "name": "20/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "20/true",
@@ -5342,7 +5397,7 @@
      "srcLine": 175
     },
     {
-     "idx": 40,
+     "idx": 41,
      "name": "20/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5353,7 +5408,7 @@
      "srcLine": 176
     },
     {
-     "idx": 41,
+     "idx": 42,
      "name": "21/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "21/true",
@@ -5364,7 +5419,7 @@
      "srcLine": 177
     },
     {
-     "idx": 42,
+     "idx": 43,
      "name": "21/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "4/false",
@@ -5375,7 +5430,7 @@
      "srcLine": 178
     },
     {
-     "idx": 43,
+     "idx": 44,
      "name": "22/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "22/true",
@@ -5386,7 +5441,7 @@
      "srcLine": 179
     },
     {
-     "idx": 44,
+     "idx": 45,
      "name": "22/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "8/false",
@@ -5397,7 +5452,7 @@
      "srcLine": 180
     },
     {
-     "idx": 45,
+     "idx": 46,
      "name": "23/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "23/true",
@@ -5408,7 +5463,7 @@
      "srcLine": 181
     },
     {
-     "idx": 46,
+     "idx": 47,
      "name": "23/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "14/false",
@@ -5419,7 +5474,7 @@
      "srcLine": 182
     }
    ],
-   "subAnimCount": 47,
+   "subAnimCount": 48,
    "kfRangeCheck": "OK"
   },
   "DUMMY.ANM": {
@@ -5494,6 +5549,17 @@
     },
     {
      "idx": 1,
+     "name": "0/false",
+     "playback": "NULL",
+     "linkStatus": "0/false",
+     "rate": 0.0,
+     "kfStart": 0,
+     "kfEnd": 0,
+     "kfCount": 1,
+     "srcLine": "MAP1_S05.BIN@0x800D5898"
+    },
+    {
+     "idx": 2,
      "name": "1/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "1/true",
@@ -5504,7 +5570,7 @@
      "srcLine": 100
     },
     {
-     "idx": 2,
+     "idx": 3,
      "name": "1/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5515,7 +5581,7 @@
      "srcLine": 101
     },
     {
-     "idx": 3,
+     "idx": 4,
      "name": "2/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "2/true",
@@ -5526,7 +5592,7 @@
      "srcLine": 102
     },
     {
-     "idx": 4,
+     "idx": 5,
      "name": "2/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "10/false",
@@ -5537,7 +5603,7 @@
      "srcLine": 103
     },
     {
-     "idx": 5,
+     "idx": 6,
      "name": "3/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "3/true",
@@ -5548,7 +5614,7 @@
      "srcLine": 104
     },
     {
-     "idx": 6,
+     "idx": 7,
      "name": "3/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "10/false",
@@ -5559,7 +5625,7 @@
      "srcLine": 105
     },
     {
-     "idx": 7,
+     "idx": 8,
      "name": "4/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "4/true",
@@ -5570,7 +5636,7 @@
      "srcLine": 106
     },
     {
-     "idx": 8,
+     "idx": 9,
      "name": "4/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "10/false",
@@ -5581,7 +5647,7 @@
      "srcLine": 107
     },
     {
-     "idx": 9,
+     "idx": 10,
      "name": "5/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "5/true",
@@ -5592,7 +5658,7 @@
      "srcLine": 108
     },
     {
-     "idx": 10,
+     "idx": 11,
      "name": "5/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "6/false",
@@ -5603,7 +5669,7 @@
      "srcLine": 109
     },
     {
-     "idx": 11,
+     "idx": 12,
      "name": "6/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "6/true",
@@ -5614,7 +5680,7 @@
      "srcLine": 110
     },
     {
-     "idx": 12,
+     "idx": 13,
      "name": "6/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "10/false",
@@ -5625,7 +5691,7 @@
      "srcLine": 111
     },
     {
-     "idx": 13,
+     "idx": 14,
      "name": "7/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "7/true",
@@ -5636,7 +5702,7 @@
      "srcLine": 112
     },
     {
-     "idx": 14,
+     "idx": 15,
      "name": "7/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "12/false",
@@ -5647,7 +5713,7 @@
      "srcLine": 113
     },
     {
-     "idx": 15,
+     "idx": 16,
      "name": "8/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "8/true",
@@ -5658,7 +5724,7 @@
      "srcLine": 114
     },
     {
-     "idx": 16,
+     "idx": 17,
      "name": "8/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "13/false",
@@ -5669,7 +5735,7 @@
      "srcLine": 115
     },
     {
-     "idx": 17,
+     "idx": 18,
      "name": "9/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "9/true",
@@ -5680,7 +5746,7 @@
      "srcLine": 116
     },
     {
-     "idx": 18,
+     "idx": 19,
      "name": "9/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "1/false",
@@ -5691,7 +5757,7 @@
      "srcLine": 117
     },
     {
-     "idx": 19,
+     "idx": 20,
      "name": "10/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "10/true",
@@ -5702,7 +5768,7 @@
      "srcLine": 118
     },
     {
-     "idx": 20,
+     "idx": 21,
      "name": "10/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5713,7 +5779,7 @@
      "srcLine": 119
     },
     {
-     "idx": 21,
+     "idx": 22,
      "name": "11/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "11/true",
@@ -5724,7 +5790,7 @@
      "srcLine": 120
     },
     {
-     "idx": 22,
+     "idx": 23,
      "name": "11/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5735,7 +5801,7 @@
      "srcLine": 121
     },
     {
-     "idx": 23,
+     "idx": 24,
      "name": "12/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "12/true",
@@ -5746,7 +5812,7 @@
      "srcLine": 122
     },
     {
-     "idx": 24,
+     "idx": 25,
      "name": "12/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5757,7 +5823,7 @@
      "srcLine": 123
     },
     {
-     "idx": 25,
+     "idx": 26,
      "name": "13/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "13/true",
@@ -5768,7 +5834,7 @@
      "srcLine": 124
     },
     {
-     "idx": 26,
+     "idx": 27,
      "name": "13/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5779,7 +5845,7 @@
      "srcLine": 125
     },
     {
-     "idx": 27,
+     "idx": 28,
      "name": "14/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "14/true",
@@ -5790,7 +5856,7 @@
      "srcLine": 126
     },
     {
-     "idx": 28,
+     "idx": 29,
      "name": "14/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -5801,7 +5867,7 @@
      "srcLine": 127
     }
    ],
-   "subAnimCount": 29,
+   "subAnimCount": 30,
    "kfRangeCheck": "OK"
   },
   "HB_BASE.ANM": {
@@ -6573,6 +6639,17 @@
     },
     {
      "idx": 1,
+     "name": "0/false",
+     "playback": "NULL",
+     "linkStatus": "0/false",
+     "rate": 0.0,
+     "kfStart": 0,
+     "kfEnd": 0,
+     "kfCount": 1,
+     "srcLine": "MAP2_S02.BIN@0x800EC964"
+    },
+    {
+     "idx": 2,
      "name": "1/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "1/true",
@@ -6583,7 +6660,7 @@
      "srcLine": 121
     },
     {
-     "idx": 2,
+     "idx": 3,
      "name": "1/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -6594,7 +6671,7 @@
      "srcLine": 122
     },
     {
-     "idx": 3,
+     "idx": 4,
      "name": "2/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "2/true",
@@ -6605,7 +6682,7 @@
      "srcLine": 123
     },
     {
-     "idx": 4,
+     "idx": 5,
      "name": "2/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "4/false",
@@ -6616,7 +6693,7 @@
      "srcLine": 124
     },
     {
-     "idx": 5,
+     "idx": 6,
      "name": "3/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "3/true",
@@ -6627,7 +6704,7 @@
      "srcLine": 125
     },
     {
-     "idx": 6,
+     "idx": 7,
      "name": "3/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "5/false",
@@ -6638,7 +6715,7 @@
      "srcLine": 126
     },
     {
-     "idx": 7,
+     "idx": 8,
      "name": "4/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "4/true",
@@ -6649,7 +6726,7 @@
      "srcLine": 127
     },
     {
-     "idx": 8,
+     "idx": 9,
      "name": "4/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "13/false",
@@ -6660,7 +6737,7 @@
      "srcLine": 128
     },
     {
-     "idx": 9,
+     "idx": 10,
      "name": "5/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "5/true",
@@ -6671,7 +6748,7 @@
      "srcLine": 129
     },
     {
-     "idx": 10,
+     "idx": 11,
      "name": "5/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -6682,7 +6759,7 @@
      "srcLine": 130
     },
     {
-     "idx": 11,
+     "idx": 12,
      "name": "6/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "6/true",
@@ -6693,7 +6770,7 @@
      "srcLine": 131
     },
     {
-     "idx": 12,
+     "idx": 13,
      "name": "6/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "16/false",
@@ -6704,7 +6781,7 @@
      "srcLine": 132
     },
     {
-     "idx": 13,
+     "idx": 14,
      "name": "7/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "7/true",
@@ -6715,7 +6792,7 @@
      "srcLine": 133
     },
     {
-     "idx": 14,
+     "idx": 15,
      "name": "7/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "13/false",
@@ -6726,7 +6803,7 @@
      "srcLine": 134
     },
     {
-     "idx": 15,
+     "idx": 16,
      "name": "8/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "8/true",
@@ -6737,7 +6814,7 @@
      "srcLine": 135
     },
     {
-     "idx": 16,
+     "idx": 17,
      "name": "8/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "13/false",
@@ -6748,7 +6825,7 @@
      "srcLine": 136
     },
     {
-     "idx": 17,
+     "idx": 18,
      "name": "9/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "9/true",
@@ -6759,7 +6836,7 @@
      "srcLine": 137
     },
     {
-     "idx": 18,
+     "idx": 19,
      "name": "9/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "21/false",
@@ -6770,7 +6847,7 @@
      "srcLine": 138
     },
     {
-     "idx": 19,
+     "idx": 20,
      "name": "10/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "10/true",
@@ -6781,7 +6858,7 @@
      "srcLine": 139
     },
     {
-     "idx": 20,
+     "idx": 21,
      "name": "10/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -6792,7 +6869,7 @@
      "srcLine": 140
     },
     {
-     "idx": 21,
+     "idx": 22,
      "name": "11/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "11/true",
@@ -6803,7 +6880,7 @@
      "srcLine": 141
     },
     {
-     "idx": 22,
+     "idx": 23,
      "name": "11/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "10/false",
@@ -6814,7 +6891,7 @@
      "srcLine": 142
     },
     {
-     "idx": 23,
+     "idx": 24,
      "name": "12/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "12/true",
@@ -6825,7 +6902,7 @@
      "srcLine": 143
     },
     {
-     "idx": 24,
+     "idx": 25,
      "name": "12/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -6836,7 +6913,7 @@
      "srcLine": 144
     },
     {
-     "idx": 25,
+     "idx": 26,
      "name": "13/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "13/true",
@@ -6847,7 +6924,7 @@
      "srcLine": 145
     },
     {
-     "idx": 26,
+     "idx": 27,
      "name": "13/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -6858,7 +6935,7 @@
      "srcLine": 146
     },
     {
-     "idx": 27,
+     "idx": 28,
      "name": "14/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "14/true",
@@ -6869,7 +6946,7 @@
      "srcLine": 147
     },
     {
-     "idx": 28,
+     "idx": 29,
      "name": "14/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -6880,7 +6957,7 @@
      "srcLine": 148
     },
     {
-     "idx": 29,
+     "idx": 30,
      "name": "15/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "15/true",
@@ -6891,7 +6968,7 @@
      "srcLine": 149
     },
     {
-     "idx": 30,
+     "idx": 31,
      "name": "15/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -6902,7 +6979,7 @@
      "srcLine": 150
     },
     {
-     "idx": 31,
+     "idx": 32,
      "name": "16/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "16/true",
@@ -6913,7 +6990,7 @@
      "srcLine": 151
     },
     {
-     "idx": 32,
+     "idx": 33,
      "name": "16/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -6924,7 +7001,7 @@
      "srcLine": 152
     },
     {
-     "idx": 33,
+     "idx": 34,
      "name": "17/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "17/true",
@@ -6935,7 +7012,7 @@
      "srcLine": 153
     },
     {
-     "idx": 34,
+     "idx": 35,
      "name": "17/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "7/false",
@@ -6946,7 +7023,7 @@
      "srcLine": 154
     },
     {
-     "idx": 35,
+     "idx": 36,
      "name": "18/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "18/true",
@@ -6957,7 +7034,7 @@
      "srcLine": 155
     },
     {
-     "idx": 36,
+     "idx": 37,
      "name": "18/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "8/false",
@@ -6968,7 +7045,7 @@
      "srcLine": 156
     },
     {
-     "idx": 37,
+     "idx": 38,
      "name": "19/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "19/true",
@@ -6979,7 +7056,7 @@
      "srcLine": 157
     },
     {
-     "idx": 38,
+     "idx": 39,
      "name": "19/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "13/false",
@@ -6988,9 +7065,53 @@
      "kfEnd": 130,
      "kfCount": 22,
      "srcLine": 158
+    },
+    {
+     "idx": 40,
+     "name": "20/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "20/true",
+     "rate": 4.0,
+     "kfStart": null,
+     "kfEnd": 109,
+     "kfCount": null,
+     "srcLine": "MAP2_S02.BIN@0x800ECBD4"
+    },
+    {
+     "idx": 41,
+     "name": "20/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "13/false",
+     "rate": 0.0,
+     "kfStart": 109,
+     "kfEnd": 130,
+     "kfCount": 22,
+     "srcLine": "MAP2_S02.BIN@0x800ECBE4"
+    },
+    {
+     "idx": 42,
+     "name": "21/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "21/true",
+     "rate": 2.0,
+     "kfStart": null,
+     "kfEnd": 18,
+     "kfCount": null,
+     "srcLine": "MAP2_S02.BIN@0x800ECBF4"
+    },
+    {
+     "idx": 43,
+     "name": "21/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "12/false",
+     "rate": 6.0,
+     "kfStart": 18,
+     "kfEnd": 19,
+     "kfCount": 2,
+     "srcLine": "MAP2_S02.BIN@0x800ECC04"
     }
    ],
-   "subAnimCount": 39,
+   "subAnimCount": 44,
    "kfRangeCheck": "OK"
   },
   "KAU.ANM": {
@@ -9099,6 +9220,17 @@
     },
     {
      "idx": 1,
+     "name": "0/false",
+     "playback": "NULL",
+     "linkStatus": "0/false",
+     "rate": 0.0,
+     "kfStart": 0,
+     "kfEnd": 0,
+     "kfCount": 1,
+     "srcLine": "MAP4_S05.BIN@0x800D7874"
+    },
+    {
+     "idx": 2,
      "name": "FloatstingerAnim_1/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_1/true",
@@ -9109,7 +9241,7 @@
      "srcLine": 55
     },
     {
-     "idx": 2,
+     "idx": 3,
      "name": "FloatstingerAnim_1/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "FloatstingerAnim_9/false",
@@ -9120,7 +9252,7 @@
      "srcLine": 56
     },
     {
-     "idx": 3,
+     "idx": 4,
      "name": "FloatstingerAnim_2/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_2/true",
@@ -9131,7 +9263,7 @@
      "srcLine": 57
     },
     {
-     "idx": 4,
+     "idx": 5,
      "name": "FloatstingerAnim_2/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "FloatstingerAnim_9/false",
@@ -9142,7 +9274,7 @@
      "srcLine": 58
     },
     {
-     "idx": 5,
+     "idx": 6,
      "name": "FloatstingerAnim_3/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_3/true",
@@ -9153,7 +9285,7 @@
      "srcLine": 59
     },
     {
-     "idx": 6,
+     "idx": 7,
      "name": "FloatstingerAnim_3/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "FloatstingerAnim_11/false",
@@ -9164,7 +9296,7 @@
      "srcLine": 60
     },
     {
-     "idx": 7,
+     "idx": 8,
      "name": "FloatstingerAnim_4/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_4/true",
@@ -9175,7 +9307,7 @@
      "srcLine": 61
     },
     {
-     "idx": 8,
+     "idx": 9,
      "name": "FloatstingerAnim_4/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "FloatstingerAnim_7/false",
@@ -9186,7 +9318,7 @@
      "srcLine": 62
     },
     {
-     "idx": 9,
+     "idx": 10,
      "name": "FloatstingerAnim_5/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_5/true",
@@ -9197,7 +9329,7 @@
      "srcLine": 63
     },
     {
-     "idx": 10,
+     "idx": 11,
      "name": "FloatstingerAnim_5/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "FloatstingerAnim_3/false",
@@ -9208,7 +9340,7 @@
      "srcLine": 64
     },
     {
-     "idx": 11,
+     "idx": 12,
      "name": "FloatstingerAnim_6/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_6/true",
@@ -9219,7 +9351,7 @@
      "srcLine": 65
     },
     {
-     "idx": 12,
+     "idx": 13,
      "name": "FloatstingerAnim_6/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "FloatstingerAnim_11/false",
@@ -9230,7 +9362,7 @@
      "srcLine": 66
     },
     {
-     "idx": 13,
+     "idx": 14,
      "name": "FloatstingerAnim_7/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_7/true",
@@ -9241,7 +9373,7 @@
      "srcLine": 67
     },
     {
-     "idx": 14,
+     "idx": 15,
      "name": "FloatstingerAnim_7/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -9252,7 +9384,7 @@
      "srcLine": 68
     },
     {
-     "idx": 15,
+     "idx": 16,
      "name": "FloatstingerAnim_8/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_8/true",
@@ -9263,7 +9395,7 @@
      "srcLine": 69
     },
     {
-     "idx": 16,
+     "idx": 17,
      "name": "FloatstingerAnim_8/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -9274,7 +9406,7 @@
      "srcLine": 70
     },
     {
-     "idx": 17,
+     "idx": 18,
      "name": "FloatstingerAnim_9/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_9/true",
@@ -9285,7 +9417,7 @@
      "srcLine": 71
     },
     {
-     "idx": 18,
+     "idx": 19,
      "name": "FloatstingerAnim_9/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -9296,7 +9428,7 @@
      "srcLine": 72
     },
     {
-     "idx": 19,
+     "idx": 20,
      "name": "FloatstingerAnim_10/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_10/true",
@@ -9307,7 +9439,7 @@
      "srcLine": 73
     },
     {
-     "idx": 20,
+     "idx": 21,
      "name": "FloatstingerAnim_10/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -9318,7 +9450,7 @@
      "srcLine": 74
     },
     {
-     "idx": 21,
+     "idx": 22,
      "name": "FloatstingerAnim_11/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_11/true",
@@ -9329,7 +9461,7 @@
      "srcLine": 75
     },
     {
-     "idx": 22,
+     "idx": 23,
      "name": "FloatstingerAnim_11/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -9340,7 +9472,7 @@
      "srcLine": 76
     },
     {
-     "idx": 23,
+     "idx": 24,
      "name": "FloatstingerAnim_12/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "FloatstingerAnim_12/true",
@@ -9351,7 +9483,7 @@
      "srcLine": 77
     },
     {
-     "idx": 24,
+     "idx": 25,
      "name": "FloatstingerAnim_12/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "FloatstingerAnim_9/false",
@@ -9362,7 +9494,7 @@
      "srcLine": 78
     }
    ],
-   "subAnimCount": 25,
+   "subAnimCount": 26,
    "kfRangeCheck": "OK"
   },
   "PRS.ANM": {
@@ -11771,6 +11903,17 @@
     },
     {
      "idx": 1,
+     "name": "0/false",
+     "playback": "NULL",
+     "linkStatus": "0/false",
+     "rate": 0.0,
+     "kfStart": 0,
+     "kfEnd": 0,
+     "kfCount": 1,
+     "srcLine": "MAP5_S00.BIN@0x800D91B0"
+    },
+    {
+     "idx": 2,
      "name": "1/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "1/true",
@@ -11781,7 +11924,7 @@
      "srcLine": 75
     },
     {
-     "idx": 2,
+     "idx": 3,
      "name": "1/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "24/false",
@@ -11792,7 +11935,7 @@
      "srcLine": 76
     },
     {
-     "idx": 3,
+     "idx": 4,
      "name": "2/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "2/true",
@@ -11803,7 +11946,7 @@
      "srcLine": 77
     },
     {
-     "idx": 4,
+     "idx": 5,
      "name": "2/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "25/false",
@@ -11814,7 +11957,7 @@
      "srcLine": 78
     },
     {
-     "idx": 5,
+     "idx": 6,
      "name": "3/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "3/true",
@@ -11825,7 +11968,7 @@
      "srcLine": 79
     },
     {
-     "idx": 6,
+     "idx": 7,
      "name": "3/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "26/false",
@@ -11836,7 +11979,7 @@
      "srcLine": 80
     },
     {
-     "idx": 7,
+     "idx": 8,
      "name": "4/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "4/true",
@@ -11847,7 +11990,7 @@
      "srcLine": 81
     },
     {
-     "idx": 8,
+     "idx": 9,
      "name": "4/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "14/false",
@@ -11858,7 +12001,7 @@
      "srcLine": 82
     },
     {
-     "idx": 9,
+     "idx": 10,
      "name": "5/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "5/true",
@@ -11869,7 +12012,7 @@
      "srcLine": 83
     },
     {
-     "idx": 10,
+     "idx": 11,
      "name": "5/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "15/false",
@@ -11880,7 +12023,7 @@
      "srcLine": 84
     },
     {
-     "idx": 11,
+     "idx": 12,
      "name": "6/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "6/true",
@@ -11891,7 +12034,7 @@
      "srcLine": 85
     },
     {
-     "idx": 12,
+     "idx": 13,
      "name": "6/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "19/false",
@@ -11902,7 +12045,7 @@
      "srcLine": 86
     },
     {
-     "idx": 13,
+     "idx": 14,
      "name": "7/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "7/true",
@@ -11913,7 +12056,7 @@
      "srcLine": 87
     },
     {
-     "idx": 14,
+     "idx": 15,
      "name": "7/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "20/false",
@@ -11924,7 +12067,7 @@
      "srcLine": 88
     },
     {
-     "idx": 15,
+     "idx": 16,
      "name": "8/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "8/true",
@@ -11935,7 +12078,7 @@
      "srcLine": 89
     },
     {
-     "idx": 16,
+     "idx": 17,
      "name": "8/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "14/false",
@@ -11946,7 +12089,7 @@
      "srcLine": 90
     },
     {
-     "idx": 17,
+     "idx": 18,
      "name": "9/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "9/true",
@@ -11957,7 +12100,7 @@
      "srcLine": 91
     },
     {
-     "idx": 18,
+     "idx": 19,
      "name": "9/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "15/false",
@@ -11968,7 +12111,7 @@
      "srcLine": 92
     },
     {
-     "idx": 19,
+     "idx": 20,
      "name": "10/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "10/true",
@@ -11979,7 +12122,7 @@
      "srcLine": 93
     },
     {
-     "idx": 20,
+     "idx": 21,
      "name": "10/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "12/false",
@@ -11990,7 +12133,7 @@
      "srcLine": 94
     },
     {
-     "idx": 21,
+     "idx": 22,
      "name": "11/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "11/true",
@@ -12001,7 +12144,7 @@
      "srcLine": 95
     },
     {
-     "idx": 22,
+     "idx": 23,
      "name": "11/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "13/false",
@@ -12012,7 +12155,7 @@
      "srcLine": 96
     },
     {
-     "idx": 23,
+     "idx": 24,
      "name": "12/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "12/true",
@@ -12023,7 +12166,7 @@
      "srcLine": 97
     },
     {
-     "idx": 24,
+     "idx": 25,
      "name": "12/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12034,7 +12177,7 @@
      "srcLine": 98
     },
     {
-     "idx": 25,
+     "idx": 26,
      "name": "13/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "13/true",
@@ -12045,7 +12188,7 @@
      "srcLine": 99
     },
     {
-     "idx": 26,
+     "idx": 27,
      "name": "13/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12056,7 +12199,7 @@
      "srcLine": 100
     },
     {
-     "idx": 27,
+     "idx": 28,
      "name": "14/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "14/true",
@@ -12067,7 +12210,7 @@
      "srcLine": 101
     },
     {
-     "idx": 28,
+     "idx": 29,
      "name": "14/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12078,7 +12221,7 @@
      "srcLine": 102
     },
     {
-     "idx": 29,
+     "idx": 30,
      "name": "15/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "15/true",
@@ -12089,7 +12232,7 @@
      "srcLine": 103
     },
     {
-     "idx": 30,
+     "idx": 31,
      "name": "15/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12100,7 +12243,7 @@
      "srcLine": 104
     },
     {
-     "idx": 31,
+     "idx": 32,
      "name": "16/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "16/true",
@@ -12111,7 +12254,7 @@
      "srcLine": 105
     },
     {
-     "idx": 32,
+     "idx": 33,
      "name": "16/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "15/false",
@@ -12122,7 +12265,7 @@
      "srcLine": 106
     },
     {
-     "idx": 33,
+     "idx": 34,
      "name": "17/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "17/true",
@@ -12133,7 +12276,7 @@
      "srcLine": 107
     },
     {
-     "idx": 34,
+     "idx": 35,
      "name": "17/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12144,7 +12287,7 @@
      "srcLine": 108
     },
     {
-     "idx": 35,
+     "idx": 36,
      "name": "18/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "18/true",
@@ -12155,7 +12298,7 @@
      "srcLine": 109
     },
     {
-     "idx": 36,
+     "idx": 37,
      "name": "18/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12166,7 +12309,7 @@
      "srcLine": 110
     },
     {
-     "idx": 37,
+     "idx": 38,
      "name": "19/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "19/true",
@@ -12177,7 +12320,7 @@
      "srcLine": 111
     },
     {
-     "idx": 38,
+     "idx": 39,
      "name": "19/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12188,7 +12331,7 @@
      "srcLine": 112
     },
     {
-     "idx": 39,
+     "idx": 40,
      "name": "20/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "20/true",
@@ -12199,7 +12342,7 @@
      "srcLine": 113
     },
     {
-     "idx": 40,
+     "idx": 41,
      "name": "20/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12210,7 +12353,7 @@
      "srcLine": 114
     },
     {
-     "idx": 41,
+     "idx": 42,
      "name": "21/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "21/true",
@@ -12221,7 +12364,7 @@
      "srcLine": 115
     },
     {
-     "idx": 42,
+     "idx": 43,
      "name": "21/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "12/false",
@@ -12232,7 +12375,7 @@
      "srcLine": 116
     },
     {
-     "idx": 43,
+     "idx": 44,
      "name": "22/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "22/true",
@@ -12243,7 +12386,7 @@
      "srcLine": 117
     },
     {
-     "idx": 44,
+     "idx": 45,
      "name": "22/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "13/false",
@@ -12254,7 +12397,7 @@
      "srcLine": 118
     },
     {
-     "idx": 45,
+     "idx": 46,
      "name": "23/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "23/true",
@@ -12265,7 +12408,7 @@
      "srcLine": 119
     },
     {
-     "idx": 46,
+     "idx": 47,
      "name": "23/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "11/false",
@@ -12276,7 +12419,7 @@
      "srcLine": 120
     },
     {
-     "idx": 47,
+     "idx": 48,
      "name": "24/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "24/true",
@@ -12287,7 +12430,7 @@
      "srcLine": 121
     },
     {
-     "idx": 48,
+     "idx": 49,
      "name": "24/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12298,7 +12441,7 @@
      "srcLine": 122
     },
     {
-     "idx": 49,
+     "idx": 50,
      "name": "25/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "25/true",
@@ -12309,7 +12452,7 @@
      "srcLine": 123
     },
     {
-     "idx": 50,
+     "idx": 51,
      "name": "25/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12320,7 +12463,7 @@
      "srcLine": 124
     },
     {
-     "idx": 51,
+     "idx": 52,
      "name": "26/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "26/true",
@@ -12331,7 +12474,7 @@
      "srcLine": 125
     },
     {
-     "idx": 52,
+     "idx": 53,
      "name": "26/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -12342,7 +12485,7 @@
      "srcLine": 126
     }
    ],
-   "subAnimCount": 53,
+   "subAnimCount": 54,
    "kfRangeCheck": "OK"
   },
   "SRL.ANM": {
