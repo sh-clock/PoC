@@ -123,27 +123,29 @@ NURSE1_NEXT2 = [4665, 4683]
 # (c) THE CENSUS — the decomp sweep's own output, frozen (44 rows):
 # dms, WithAudio msgs, plain msgs, audioCmds (unique array entries),
 # sfxCalls, charaStates, spawns, waits, gaps
+# W157: the sfxCalls column gained the Sd_SfxStop + NULL/Mono/NoDist
+# WithFlagsPlay rows (func_800E3EF4 et al) — see sfx_driver_rows_test.py.
 CENSUS = [
-    ('AMUSE1', 9, 0, 24, 3, 9, 2, 0, 0),
-    ('AMUSE2', 8, 0, 34, 2, 12, 4, 1, 0),
-    ('AMUSE2B', 9, 0, 34, 1, 8, 1, 0, 0),
-    ('AQRM', 5, 0, 8, 3, 8, 1, 3, 0),      # W134-A7: +3 Cybil rows
+    ('AMUSE1', 9, 0, 24, 7, 9, 2, 0, 0),
+    ('AMUSE2', 8, 0, 34, 8, 12, 4, 1, 0),
+    ('AMUSE2B', 9, 0, 34, 2, 8, 1, 0, 0),
+    ('AQRM', 5, 0, 8, 4, 8, 1, 3, 0),      # W134-A7: +3 Cybil rows
     ('AQSH1', 17, 0, 84, 1, 13, 1, 5, 0),   # W134-A7: +5 Cybil rows
     ('CAFE', 14, 1, 44, 3, 20, 3, 4, 0),    # W134-A7: +9 Cybil rows
     ('CAFE2', 2, 0, 2, 2, 4, 0, 2, 0),
     ('CHRC', 12, 0, 20, 1, 8, 2, 9, 0),     # W134-A7: +5 Dahlia rows
     ('DRIVR', 0, 0, 0, 0, 2, 0, 2, 0),
     ('DWSTWY', 0, 0, 0, 0, 1, 1, 0, 0),
-    ('ENDAA', 0, 0, 0, 1, 11, 0, 0, 0),
-    ('ENDAB', 0, 0, 0, 0, 7, 0, 0, 0),
-    ('ENDBA', 0, 0, 0, 0, 2, 0, 0, 0),
-    ('ENDBB', 0, 0, 0, 0, 2, 0, 0, 0),
-    ('ENDC', 1, 0, 2, 0, 5, 0, 1, 0),
+    ('ENDAA', 0, 0, 0, 8, 11, 0, 0, 0),
+    ('ENDAB', 0, 0, 0, 2, 7, 0, 0, 0),
+    ('ENDBA', 0, 0, 0, 3, 2, 0, 0, 0),
+    ('ENDBB', 0, 0, 0, 3, 2, 0, 0, 0),
+    ('ENDC', 1, 0, 2, 3, 5, 0, 1, 0),
     ('GARAGE1', 4, 6, 16, 1, 7, 2, 0, 0),
     ('HALLWAY', 6, 0, 14, 1, 7, 5, 0, 0),
     ('HIDDEN1', 1, 0, 16, 0, 5, 8, 1, 0),
     ('HP1F03', 11, 0, 32, 0, 11, 1, 6, 0),
-    ('HSPTL2', 9, 0, 20, 1, 9, 2, 3, 0),
+    ('HSPTL2', 9, 0, 20, 2, 9, 2, 3, 0),
     ('HSPTL3', 12, 0, 32, 2, 6, 2, 5, 0),
     ('HSPTL4', 6, 0, 34, 1, 3, 2, 1, 0),
     ('HSPTL5', 8, 0, 32, 1, 11, 2, 1, 0),
@@ -154,23 +156,23 @@ CENSUS = [
     # msgs/+10 audioCmds/+6 charaStates/+1 wait) alongside func_800E4714
     ('LAST12', 10, 0, 38, 2, 19, 0, 2, 0),
     ('LAST3', 7, 0, 22, 1, 19, 0, 1, 0),
-    ('LAST4', 0, 0, 0, 3, 17, 0, 1, 0),
+    ('LAST4', 0, 0, 0, 7, 17, 0, 1, 0),
     ('LAST5', 9, 0, 16, 2, 5, 0, 0, 0),
     ('LOCKER', 0, 1, 0, 0, 2, 2, 3, 0),
     ('LOOKAR', 0, 0, 0, 0, 2, 3, 0, 0),
     ('NURSE1', 10, 0, 24, 4, 14, 12, 2, 0),
     ('NURSE2', 0, 0, 0, 4, 8, 2, 4, 0),
     ('OPEN', 0, 3, 0, 0, 2, 2, 3, 0),
-    ('PARK', 0, 1, 0, 3, 9, 4, 1, 0),
+    ('PARK', 0, 1, 0, 4, 9, 4, 1, 0),
     ('POOL1', 5, 0, 16, 1, 17, 5, 5, 0),
-    ('RSU', 4, 1, 4, 3, 6, 0, 1, 0),
+    ('RSU', 4, 1, 4, 5, 6, 0, 1, 0),
     ('SIP', 18, 0, 70, 1, 19, 5, 8, 0),
     ('SQSU', 2, 2, 2, 1, 2, 0, 3, 0),
-    ('UFO1', 1, 1, 2, 1, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
+    ('UFO1', 1, 1, 2, 2, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
     ('UFO2', 1, 1, 2, 1, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
-    ('UFO3', 1, 1, 2, 1, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
-    ('UFO4', 1, 1, 2, 1, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
-    ('UFO5', 1, 1, 2, 2, 0, 0, 3, 0),
+    ('UFO3', 1, 1, 2, 2, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
+    ('UFO4', 1, 1, 2, 2, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
+    ('UFO5', 1, 1, 2, 4, 0, 0, 3, 0),
 ]
 
 fails = []

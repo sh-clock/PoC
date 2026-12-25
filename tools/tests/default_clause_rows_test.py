@@ -2,7 +2,9 @@
 # -*- coding: utf-8 -*-
 """default_clause_rows_test.py — W135-A7: the default-clause SD_Call rows.
 
-THE BUG (the audit): k_semCSfx carries 21 rows with step == -1 — the
+THE BUG (the audit): k_semCSfx carries 39 rows with step == -1 (W157
+added the 18 default-clause Sd_SfxStop rows beside the 21 SD_Call rows)
+— the
 extractor's default-clause sentinel (the fn's switch `default:` body's
 own SD_Call sites) — and the walk NEVER fired them: sem_enter_step
 requires step >= 0 and the single semSfx dispatch matches (fnGroup,
@@ -96,11 +98,14 @@ check("the bgmFadeSpeed consumer ramps + Sd_BgmStopStep at <= 0",
 # ---- 2. THE TABLE --------------------------------------------------
 tab = read(os.path.join(REPO, "src/sh1_dms_dr_tab.h"))
 m = re.search(r"k_semCSfx\[\]\s*=\s*\{(.*?)\n\};", tab, re.S)
-rows = re.findall(r"\{\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\s*\}", m.group(1))
-neg = [(int(a), int(b), int(c)) for a, b, c in rows if int(a) < 0]
-cafe23 = [r for r in neg if r == (-1, 0, 23)]
-ufo1611 = [r for r in neg if r == (-1, 0, 1611)]
-xa19 = [r for r in neg if r[2] == 19]
+# W157: the row gained the form field (0 SD_Call / 1 Sd_SfxStop /
+# 2 WithFlagsMonoNoDist) — the default-clause SD rows are form 0.
+rows = re.findall(r"\{\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\s*\}", m.group(1))
+neg = [(int(a), int(b), int(c), int(d)) for a, b, c, d in rows
+       if int(a) < 0]
+cafe23 = [r for r in neg if r == (-1, 0, 23, 0)]
+ufo1611 = [r for r in neg if r == (-1, 0, 1611, 0)]
+xa19 = [r for r in neg if r[2] == 19 and r[3] == 0]
 check("the table's default-clause rows: CAFE SD_Call(23)",
       len(cafe23) == 1, "got %s" % (cafe23,))
 check("the table's default-clause rows: UFO5 SD_Call(1611)",

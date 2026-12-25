@@ -119,6 +119,20 @@ CALL_PATTERNS = {
     "wait": re.compile(
         r"Event_WaitTimer\(\s*([^,]+?),\s*(\w+)\s*\)"),
     "sd": re.compile(r"\bSD_Call\(\s*([A-Za-z_]\w*|\d+)\s*\)"),
+    # W157: THE DRIVER SFX PLAY/STOP ROWS the SD_Call pattern never
+    # matched — Sd_SfxStop(id) (sound/sd_call.c:658-660 -> Sd_SfxStopStep
+    # :663-678) and the NULL-position Mono|NoDistAtten form of
+    # Sfx_WithFlagsPlay(id, NULL, vol, flags) (sound/sfx.c:151-202:
+    # Mono -> balance Q7(0); NoDistAtten -> adjVol = vol; the full-vol
+    # Q8_CLAMPED(1.0f)/0xFF/CHARA_FORCE_FREE_ALL (= 0xFF, chara.h:18)
+    # sites collapse to Sd_SfxPlay(id, 0, ~255u8 = 0)). The positional
+    # WithFlagsPlay sites (51 in the driver fns at the W157 census) stay
+    # uncaptured — they need a position source the rows do not carry.
+    "sfxStop": re.compile(r"\bSd_SfxStop\(\s*([A-Za-z_]\w*|\d+)\s*\)"),
+    "sfxFlagsMono": re.compile(
+        r"\bSfx_WithFlagsPlay\(\s*([A-Za-z_]\w*|\d+)\s*,\s*NULL\s*,\s*"
+        r"(?:Q8_CLAMPED\(1\.0f\)|0xFF|CHARA_FORCE_FREE_ALL)\s*,\s*"
+        r"SfxFlag_Mono\s*\|\s*SfxFlag_NoDistAtten\s*\)"),
     # W122-A4: the timer/step/fade/crossfade gates the PLAYER walk needs —
     # every Event_CutsceneTimerAdvance call with its OWN verbatim bools
     # (events_util.h:31-43: clampToEnd, autoAdvance), the immediate
@@ -1786,6 +1800,51 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             if at_exit(guard, case, enums):
                 row["atExit"] = True
             rows.append(row)
+            continue
+        # W157: Sd_SfxStop(id) — the stop twin of the sd row above
+        # (sd_call.c:658-660). Same id resolution; form "stop".
+        m = CALL_PATTERNS["sfxStop"].search(line)
+        if m:
+            tok = m.group(1)
+            sfx, enum = None, None
+            mm = re.match(r"^Sfx_XaAudio(\d+)$", tok)
+            if mm:
+                sfx = 4096 + int(mm.group(1))
+                enum = tok
+            elif tok in sfx_enum:
+                sfx = sfx_enum[tok]
+                enum = tok
+            else:
+                try:
+                    sfx = int(tok, 0)
+                except ValueError:
+                    sfx = tok
+            rows.append({"kind": "sfxCall", "step": step, "sfxId": sfx,
+                         "sfxEnum": enum, "form": "stop",
+                         "cite": cite, "fn": fn})
+            continue
+        # W157: Sfx_WithFlagsPlay(id, NULL, full-vol, Mono|NoDistAtten)
+        # (sfx.c:151-202 — the Mono balance + NoDistAtten adjVol collapse
+        # to Sd_SfxPlay(id, 0, 0); form "withFlagsMonoNoDist").
+        m = CALL_PATTERNS["sfxFlagsMono"].search(line)
+        if m:
+            tok = m.group(1)
+            sfx, enum = None, None
+            mm = re.match(r"^Sfx_XaAudio(\d+)$", tok)
+            if mm:
+                sfx = 4096 + int(mm.group(1))
+                enum = tok
+            elif tok in sfx_enum:
+                sfx = sfx_enum[tok]
+                enum = tok
+            else:
+                try:
+                    sfx = int(tok, 0)
+                except ValueError:
+                    sfx = tok
+            rows.append({"kind": "sfxCall", "step": step, "sfxId": sfx,
+                         "sfxEnum": enum, "form": "withFlagsMonoNoDist",
+                         "cite": cite, "fn": fn})
             continue
         # W122-A4: the timer row — Event_CutsceneTimerAdvance(&timer,
         # rate, from, cap, clampToEnd, autoAdvance) with the verbatim
