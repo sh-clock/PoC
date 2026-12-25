@@ -439,6 +439,34 @@ CASE_LABEL = re.compile(r"(?:case\s+([-\w]+)|default)\s*:")
 SWITCH = re.compile(r"\bswitch\s*\(")
 
 
+
+def _attach_sfx_timer(row, guard):
+    """W159-F2: a timer-guarded sfx row. `if (g_Cutscene_Timer OP Q12(N))`
+    or its `else (of ...)` twin (negated) — the engine's own case-body
+    gate (map6_s04_2.c:2559-2565, AMUSE1 case 13: play while timer <
+    Q12(202.0f), else Sd_SfxStop). Stored as timerGuardQ12 + timerGuardOp
+    (1 '>=', 2 '<', 3 '>', 4 '<='). Only the `else` twin is attached
+    (see below); compound guards are never attached."""
+    if not guard or "g_Cutscene_Timer" not in guard:
+        return row
+    if "&&" in guard or "||" in guard:
+        return row
+    # only the `else` twin (the AMUSE1 case 13 shape): a plain `if` on the
+    # timer (KITCHEN1 case 7, map7_s02_2.c:1553-1555) follows a write of
+    # g_Cutscene_Timer from the player's anim time, which the walk does not
+    # model — its gate stays unattached rather than guessed.
+    if not guard.startswith("else"):
+        return row
+    m = re.search(r"g_Cutscene_Timer\s*(>=|<=|<|>)\s*Q12\(\s*([\-\d.]+)f?\s*\)", guard)
+    if not m:
+        return row
+    op = m.group(1)
+    if guard.startswith("else"):
+        op = {"<": ">=", ">=": "<", ">": "<=", "<=": ">"}[op]
+    row["timerGuardQ12"] = int(round(float(m.group(2)) * 4096.0))
+    row["timerGuardOp"] = {">=": 1, "<": 2, ">": 3, "<=": 4}[op]
+    return row
+
 def f32(v):
     """the C float32 literal value (the decomp literals are `f`-suffixed)."""
     return struct.unpack("<f", struct.pack("<f", v))[0]
@@ -2094,6 +2122,7 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                    "sfxEnum": enum, "cite": cite, "fn": fn}
             if at_exit(guard, case, enums):
                 row["atExit"] = True
+            _attach_sfx_timer(row, guard)
             rows.append(row)
             continue
         # W157: Sd_SfxStop(id) — the stop twin of the sd row above
@@ -2114,9 +2143,10 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                     sfx = int(tok, 0)
                 except ValueError:
                     sfx = tok
-            rows.append({"kind": "sfxCall", "step": step, "sfxId": sfx,
-                         "sfxEnum": enum, "form": "stop",
-                         "cite": cite, "fn": fn})
+            _stop = {"kind": "sfxCall", "step": step, "sfxId": sfx,
+                     "sfxEnum": enum, "form": "stop",
+                     "cite": cite, "fn": fn}
+            rows.append(_attach_sfx_timer(_stop, guard))
             continue
         # W157: Sfx_WithFlagsPlay(id, NULL, full-vol, Mono|NoDistAtten)
         # (sfx.c:151-202 — the Mono balance + NoDistAtten adjVol collapse

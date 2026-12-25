@@ -834,7 +834,8 @@ extern int sh1_audio_sfx_play_at_world(int sfxId, int volQ8,
 typedef struct { int step; int fnGroup; char target[12]; int state; } Sh1DmsSemState;
 typedef struct { int step; int fnGroup; char chara[24]; int kind; } Sh1DmsSemSpawn;
 typedef struct { int step; int fnGroup; double seconds; } Sh1DmsSemWait;
-typedef struct { int step; int fnGroup; int sfxId; int form; } Sh1DmsSemSfx;  /* W157: form 0 SD_Call / 1 Sd_SfxStop / 2 WithFlagsPlay(NULL,Mono|NoDistAtten) */
+typedef struct { int step; int fnGroup; int sfxId; int form;
+                  int tgQ12; int tgOp; int pend; } Sh1DmsSemSfx;  /* W157: form 0 SD_Call / 1 Sd_SfxStop / 2 WithFlagsPlay(NULL,Mono|NoDistAtten); W159-F2: tgQ12/tgOp = the timer guard (0 none, 1 >=, 2 <, 3 >, 4 <=), pend = the deferred fire */
 typedef struct {
     int step; int fnGroup; int32_t fromQ12, rateQ12, capQ12; int clamp, autoAdv;
     int handMin;   /* W156: the hand-written MIN advance (below) */
@@ -2005,18 +2006,26 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     const char *formS = jstr(fv, "form", "");
                     int form = !strcmp(formS, "stop") ? 1
                                : !strcmp(formS, "withFlagsMonoNoDist") ? 2 : 0;
+                    /* W159-F2: the timer guard (absent = unguarded) */
+                    int tgQ12 = jint(fv, "timerGuardQ12", 0);
+                    int tgOp  = jint(fv, "timerGuardOp", 0);
                     int dup = 0;
                     for (int e = 0; e < p->semSfxN && !dup; e++)
                         if (p->semSfx[e].fnGroup == fg &&
                             p->semSfx[e].step == step &&
                             p->semSfx[e].sfxId == id &&
-                            p->semSfx[e].form == form) dup = 1;
+                            p->semSfx[e].form == form &&
+                            p->semSfx[e].tgOp == tgOp &&
+                            p->semSfx[e].tgQ12 == tgQ12) dup = 1;
                     if (dup) continue;
                     Sh1DmsSemSfx *s = &p->semSfx[p->semSfxN++];
                     s->step = step;
                     s->fnGroup = fg;
                     s->sfxId = id;
                     s->form = form;
+                    s->tgQ12 = tgQ12;
+                    s->tgOp = tgOp;
+                    s->pend = 0;
                 }
                 const JValue *tmJ = jarr(drv, "timerSteps");
                 for (int i = 0; i < jcount(tmJ); i++) {
@@ -3217,6 +3226,8 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemSfx *s = &p->semSfx[p->semSfxN++];
         s->step = d->sfx[i].step; s->fnGroup = d->sfx[i].fnGroup;
         s->sfxId = d->sfx[i].sfxId; s->form = d->sfx[i].form;
+        s->tgQ12 = d->sfx[i].timerGuardQ12; s->tgOp = d->sfx[i].timerGuardOp;
+        s->pend = 0;
     }
     for (int i = 0; i < d->nTimers && p->semTimersN < SH1_DMS_SEM_TIMERS;
          i++) {
@@ -5046,9 +5057,12 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         p->semSlots[c->npc][0] = 0;
     }
     for (int i = 0; i < p->semSfxN; i++) {
-        const Sh1DmsSemSfx *s = &p->semSfx[i];
+        Sh1DmsSemSfx *s = &p->semSfx[i];
         if (s->fnGroup != fn || s->step != step) continue;
         if (sem_exit_call(p, step, 0, s->sfxId, "")) continue;
+        /* W159-F2: a timer-guarded row defers to the per-tick gate below
+         * (the case body tests the timer before its advance) */
+        if (s->tgOp != 0) { s->pend = 1; continue; }
         /* W157: the trace names the row's own engine form */
         if (sh1_dms_step_trace())
             printf("[cutscene] step %d: %s(%d%s)\n", step,
@@ -5816,6 +5830,31 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * SysWork_StateStepIncrement(0) at :2963, then the fall into
          * case 34). The block moved to just before the W152 tick-
          * boundary block below, after the (a)-(f) gates. */
+        /* W159-F2: THE TIMER-GUARDED SFX ROWS — the engine's case body
+         * tests `g_Cutscene_Timer` BEFORE its trailing
+         * Event_CutsceneTimerAdvance (AMUSE1 case 13, map6_s04_2.c:2559-
+         * 2568: the 1624 play while timer < Q12(202.0f), else
+         * Sd_SfxStop(1624)), so the test runs here, ahead of the gates.
+         * The row fires once when its guard passes (the stop is
+         * idempotent, so the engine's per-tick re-run needs no re-fire). */
+        for (int i = 0; i < p->semSfxN; i++) {
+            Sh1DmsSemSfx *s = &p->semSfx[i];
+            if (!s->pend || s->fnGroup != p->semFnIdx || s->step != step)
+                continue;
+            int pass = (s->tgOp == 1) ? p->timerQ12 >= s->tgQ12
+                     : (s->tgOp == 2) ? p->timerQ12 <  s->tgQ12
+                     : (s->tgOp == 3) ? p->timerQ12 >  s->tgQ12
+                     : (s->tgOp == 4) ? p->timerQ12 <= s->tgQ12 : 0;
+            if (!pass) continue;
+            s->pend = 0;
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: timer-guarded %s(%d) fires "
+                       "(timer %d, guard op %d Q12 %d)\n", step,
+                       s->form == 1 ? "Sd_SfxStop"
+                       : s->form == 2 ? "Sfx_WithFlagsPlay" : "SD_Call",
+                       s->sfxId, p->timerQ12, s->tgOp, s->tgQ12);
+            sem_sfx_dispatch(s->form, s->sfxId);
+        }
         /* the gates — the engine's case-body order                       */
         /* (a) the MESSAGE (Event_DisplayMapMsgWithAudio — events_util.c:
          * 564-576): the display blocks the step; each Finish fires the
