@@ -1110,7 +1110,13 @@ def emit_w2a(out, tab, files, anim):
               [r for n in sem_rows for r in sem_rows[n]["agates"]],
               "{ %d, %d, %d }",
               lambda r: (r.get("step", 0),
-                         1 if r.get("class") == "playing" else 0,
+                         # W166: the three gate classes — none (advance
+                         # when the drive idles == None), playing (the
+                         # == XaPlaying wait-for-start), notXaPlaying
+                         # (advance when != XaPlaying — the LAST3/UFO5
+                         # family: passes at the stop walk's Cleanup)
+                         {"none": 0, "playing": 1,
+                          "notXaPlaying": 2}.get(r.get("class"), 0),
                          r.get("fnGroup", 0)))
     emit_rows("Sh1SemCDmsRead", "k_semCDmsReads",
               [r for n in sem_rows for r in sem_rows[n]["dmsReads"]],

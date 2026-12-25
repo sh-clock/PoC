@@ -764,12 +764,13 @@ def main():
             print("[FAIL] A2 %-8s audioGate drift: JSON %s vs decomp %s"
                   % (base, got, want))
             a2 += 1
-        # A2b: the CLASS law (the walk's none/playing pair) against the
-        # pinned corpus table — every gate read in the decomp by hand:
+        # A2b: the CLASS law (the W166 three classes) against the pinned
+        # corpus table — every gate read in the decomp by hand:
         #   NURSE2 14 none    (map7_s01_2.c:500 `!= None` break-form)
         #   AMUSE2/2B 43 none (map6_s04_2.c:3012 `== None` inside)
         #   ENDAA/AB 13 none (map7_s03_3.c:7366 `== None` inside)
-        #   LAST3 31 none     (:6319 `!= XaPlaying` inside)
+        #   LAST3 31 notXaPlaying (:6319 `!= XaPlaying` inside — passes
+        #                          at the stop Cleanup tick)
         #   LAST3 36 none     (:6359 `== None` inside)
         #   LAST12 17/18 playing (:5974/:5983 `== XaPlaying` inside)
         #   LAST3 32 playing  (:6326 `!= XaPlaying` break-form, advance)
@@ -1065,7 +1066,11 @@ PINNED_GATE_CLASSES = {
     "AMUSE2":  {(43, "none")},
     "ENDAA":   {(13, "none")},
     "LAST12":  {(17, "playing"), (18, "playing")},
-    "LAST3":   {(31, "none"), (32, "playing"), (36, "none")},
+    # W166: the three-class law — LAST3 31 is `!= XaPlaying` (inside) =
+    # notXaPlaying (it passes at the stop walk's Cleanup tick, NOT at
+    # the fire's own tick and NOT only at None); 32 is the break-form
+    # (advance when XaPlaying); 36 is `== None`.
+    "LAST3":   {(31, "notXaPlaying"), (32, "playing"), (36, "none")},
 }
 
 # W128-C: THE TRUNCATION CLASS — the drivers whose own decomp law ends the

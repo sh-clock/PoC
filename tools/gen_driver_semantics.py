@@ -2750,15 +2750,20 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         if paired is not None:
             r["autoAdvance"] = True
             rows.remove(paired)
-    # W127: the audio-gate class pass — where the ADVANCE sits decides
-    # the class (the same compare maps both ways in the corpus):
-    #   inside the compare's block -> the advance fires when the compare
-    #   holds (LAST12 17/18: `== XaPlaying { increment }` -> playing;
-    #   LAST3 31: `!= XaPlaying { increment }` -> none)
-    #   after the block (the break form) -> the advance fires when the
-    #   compare FAILS (NURSE2 14: `!= None { break } increment` -> none;
-    #   LAST3 32: `!= XaPlaying { timer; break } increment` -> playing)
-    # active-is-advance = (state is XaPlaying) and (inside == (op == '='))
+    # W166: the audio-gate class pass — THE ENGINE'S EXACT COMPARE, three
+    # classes (the corpus census: `== None` x9 + `!= None` x9 — both forms
+    # advance when the drive idles == None; `== XaPlaying` x4 — the wait-
+    # for-start; `!= XaPlaying` x5 — LAST3 31 (:6319) + LAST3 32 (:6326)
+    # + UFO5 map6_s02_2.c:695/:777 + map1_s04.c:258):
+    #   == XaPlaying { inc }        (inside, ==)  -> playing      (LAST12 17/18)
+    #   != XaPlaying { inc }        (inside, !=)  -> notXaPlaying (LAST3 31)
+    #   != XaPlaying { .. break } inc (outside, !=) -> playing    (LAST3 32)
+    #   == XaPlaying { .. break } inc (outside, ==) -> notXaPlaying
+    #   any None compare                          -> none         (NURSE2 14 etc.)
+    # The notXaPlaying class is NOT none: it passes the tick the stop
+    # walk's Cleanup clears xaAudioIdx (sd_call.c:1127) — during the load
+    # gap the ladder holds XaLoadPending/AudioTaskPending (!= None, but
+    # != XaPlaying) so the two advance conditions genuinely differ.
     for r in rows:
         if r["kind"] != "audioGate":
             continue
@@ -2766,9 +2771,12 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                      and x.get("guard") and "Sd_AudioStreamingCheck" in
                      x["guard"] for x in rows)
         stateIsPlaying = r["state"] == "AudioStreamingState_XaPlaying"
-        r["class"] = "playing" if (stateIsPlaying and
-                                    (inside == (r["cmp"] == "=="))) \
-                      else "none"
+        if not stateIsPlaying:
+            r["class"] = "none"
+        elif inside == (r["cmp"] == "=="):
+            r["class"] = "playing"
+        else:
+            r["class"] = "notXaPlaying"
     return rows, resets, None
 
 

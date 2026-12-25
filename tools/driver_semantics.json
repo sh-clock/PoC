@@ -46020,7 +46020,7 @@
    "audioGates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6319 (func_800E514C, case 31)",
-     "class": "none",
+     "class": "notXaPlaying",
      "cmp": "!=",
      "fn": "func_800E514C",
      "fnGroup": 0,

@@ -6118,29 +6118,45 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          *              covers the engine's always-present CD. */
         const Sh1DmsSemAudioGate *ag = sem_agate_at(p, step);
         if (ag) {
-            int active = sh1_audio_dialogue_xa_active();
-            if (ag->cls == 0) {                 /* none: hold while active */
-                if (!active) {
-                    if (getenv("FOGPOC_CUTTRACE"))
-                        fprintf(stderr, "[cuttrace] step %d: the audio gate "
-                                "opens (no stream) — advance\n", step);
-                    p->semStep = step + 1;
-                    p->semWaitAcc = 0.0;
-                    p->semFadeAcc = p->semHoldAcc = 0.0;
-                    advanced = 1;      /* W152 */
-                }
-            } else {                             /* playing: wait-for-start */
-                if (active) {
-                    p->semStep = step + 1;
-                    p->semWaitAcc = 0.0;
-                    p->semFadeAcc = p->semHoldAcc = 0.0;
-                    advanced = 1;      /* W152 */
-                }
-                p->semHoldAcc += dt;   /* never-stall: no payload, no CD */
+            /* W166: THE EXACT LADDER — sh1_audio_dialogue_xa_check is
+             * Sd_AudioStreamingCheck's twin (sd_call.c:151-186, the
+             * xaAudioIdx/task-pool timeline: the sync set at the fire
+             * :840, the stop Cleanup's clear :1127, EnableAudio's
+             * re-set :968). The three gate classes, one per engine
+             * compare form (the corpus census: `== None` x9, `!= None`
+             * x9 — both advance when the drive idles; `== XaPlaying`
+             * x4 — the wait-for-start; `!= XaPlaying` x5 — LAST3
+             * 31/32 (map7_s03_3.c:6319/:6326), UFO5 (map6_s02_2.c:
+             * 695/:777), map1_s04.c:258):
+             *   cls 0 (none):         advance when the check == None
+             *   cls 1 (playing):      advance when == XaPlaying
+             *   cls 2 (notXaPlaying): advance when != XaPlaying (passes
+             *                        at the stop Cleanup tick — the fire's
+             *                        sync window CLOSES there, not at the
+             *                        fire's own tick) */
+            int chk = sh1_audio_dialogue_xa_check();
+            int open = (ag->cls == 0) ? (chk == SH1_XA_CHK_NONE)
+                    : (ag->cls == 1) ? (chk == SH1_XA_CHK_PLAYING)
+                    :                   (chk != SH1_XA_CHK_PLAYING);
+            if (open) {
+                if (getenv("FOGPOC_CUTTRACE"))
+                    fprintf(stderr, "[cutscene] step %d: the audio gate "
+                            "opens (cls %d, check %d) — advance\n",
+                            step, ag->cls, chk);
+                p->semStep = step + 1;
+                p->semWaitAcc = 0.0;
+                p->semFadeAcc = p->semHoldAcc = 0.0;
+                advanced = 1;      /* W152 */
+            } else if (ag->cls == 1) {
+                /* the wait-for-start's never-stall: a DATA-ONLY fire
+                 * (no staged payload) never streams — the engine's
+                 * always-present CD is not modelled; the nominal 1.0 s
+                 * cap stays. */
+                p->semHoldAcc += dt;
                 if (p->semHoldAcc >= 1.0) {
                     p->semHoldAcc = 0.0;
                     p->semStep = step + 1;
-                    advanced = 1;      /* W152 */
+                    advanced = 1;  /* W152 */
                 }
             }
         }
