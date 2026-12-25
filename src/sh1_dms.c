@@ -4809,6 +4809,26 @@ static int sem_player_calls(Sh1DmsPlayer *p, int step, int everyTick) {
     return n;
 }
 
+/* W175: the armed driver's own default-clause unfreeze form (the
+ * k_playerControlCalls step==-1 row): 3 = Player_ControlUnfreeze(true)
+ * (the direct idle write, player.c:305-319), 2 = (false) (player.c:321
+ * -> Player_ExtraStateSet(None) - the same-tick normal control's
+ * natural idle, the eng NURSE2 tick-693 st52 write), 0 = the driver's
+ * default clause unfreezes nothing (NURSE1/KITCHEN1/LAST3/LAST4 - the
+ * player keeps his cutscene animation). The sem_end END log prints
+ * THIS, never a generic form. */
+static int sem_player_unfreeze_kind(const Sh1DmsPlayer *p) {
+    int kind = 0;
+    for (int i = 0; k_playerControlCalls[i].name; i++) {
+        const Sh1PlayerCallRow *r = &k_playerControlCalls[i];
+        if (r->step != -1 || (r->kind != 2 && r->kind != 3) ||
+            !sem_is_drv(p, r->name, r->fnGroup))
+            continue;
+        kind = r->kind;   /* the driver's own row wins */
+    }
+    return kind;
+}
+
 /* the player's half of the tick, before the animation update: the status to
  * write (-1 = none). *steps = 0: no driver semantics, the timer rows stand. */
 int sh1_dms_player_step_status(Sh1DmsPlayer *p, int keyframeIdx, int *steps, int *pose) {
@@ -5603,11 +5623,15 @@ int32_t sh1_scene_light_intensity_q12_get(void);
  * restore chain, the VERBATIM sequence of map7_s03_3.c:5493-5522 (the
  * ending finish's default — the task-pinned END law; the same class
  * family every driver's default runs, A1 §2.5's END CLASS LIST, the
- * per-driver variants cited per link):
- *   Player_ControlUnfreeze(true)              :5494 (AMUSE2's own default
- *     runs the false form, map6_s04_2.c:3148; NURSE2 :531 — the port's
- *     gameplay return rides the ended edge, the link is the honest
- *     print);
+ * per-driver variants cited per link). W175: the PLAYER half of the
+ * chain is the ARMED DRIVER'S OWN -1 row (k_playerControlCalls —
+ * kind 3 true / kind 2 false / none), never a generic write; the
+ * :5494-class items below are the SHARED restore family, not a
+ * player-write law:
+ *   Player_ControlUnfreeze(true)              :5494 (THE ENDINGS' master
+ *     default's own TRUE form — AMUSE2's default runs the false form,
+ *     map6_s04_2.c:3148; NURSE2 :531; the port's gameplay return rides
+ *     the ended edge, the driver's own row is the honest print);
  *   SysWork_StateSetNext(SysState_Gameplay)   :5495;
  *   vcReturnPreAutoCamWork(true)              :5496 — the W134-A6 exit
  *     stack (vcam_cutscene_end: the user flags clear, the warp flags
@@ -5688,14 +5712,59 @@ static void sem_end(Sh1DmsPlayer *p) {
     p->ended = 1;
     sem_animflag_fire(p, -1);   /* W155: the default-clause restore rows */
     sem_sfxpos_fire(p, -1);     /* W155: the default-clause SFX rows */
-    if (!sem_player_calls(p, -1, 0) && p->semChain)
-        sem_player_write(p, -1, 53, 1);   /* W137: the finale's wrapper, :5494 */
+    /* W175 (the W163-B re-audit): THE DRIVER'S OWN -1 ROWS carry the
+     * whole player-write law of the END — nothing else writes. The old
+     * `!sem_player_calls(...) && p->semChain -> sem_player_write
+     * (p, -1, 53, 1)` fallback applied the ONE ControlUnfreeze(true)
+     * site of the endings' master default (map7_s03_3.c:5494 — the
+     * whole family has exactly four unfreeze sites: :5494 true,
+     * :7599/:7820/:7983 false, func_800E787C/func_800E86BC/
+     * func_800E8D20) to the two CHAINED replays' segment ends, where the
+     * engine writes NOTHING: the LAST12 chain ends at func_800E4714's
+     * default (map7_s03_3.c:6099-6102 — sysStateSteps[0] = 0 +
+     * D_800F4805++ ONLY, the master's case 3 continues; the eng
+     * FIN_bad trace holds status 99/state 171 through the boundary
+     * tick), and the LAST5 chain ends at func_800E3D18's default
+     * (map7_s03_3.c:5633-5638 — SysWork_StateSetNext(Gameplay) +
+     * D_800F4805 = 0 + Savegame_EventFlagSet(EventFlag_587), NO
+     * unfreeze; the eng FIN_last5b window ends on st97/k936 held,
+     * state 162). The 53+503 direct idle write IS the law at
+     * func_800E3390's own default (:5493-5522) — but no port replay
+     * walks it: the standalone entries end at their branch fns' own
+     * defaults (the kind-2 rows), and LAST3/LAST4's branch fns
+     * (func_800E3F30/func_800E514C) never unfreeze at all. The three
+     * verbatim forms, per the armed driver's k_playerControlCalls
+     * rows: kind 3 = Player_ControlUnfreeze(true) writes 53 + the
+     * 503/Q12(503)/Q12(1.0) idle pose (player.c:305-319); kind 2 =
+     * Player_ControlUnfreeze(false) writes NO status (player.c:321 ->
+     * Player_ExtraStateSet(None), player.h:508-516) — the SAME-tick
+     * normal control idles him naturally (Player_Update's
+     * !DisableControl path, player_control.c:896-904 -> status 52,
+     * eng NURSE2 tick 693/FIN_endc's last tick st52/a0x680); no row =
+     * the driver's default clause unfreezes nothing (NURSE1/
+     * KITCHEN1/LAST3/LAST4) — the player KEEPS his cutscene animation
+     * (the eng NURSE1/KITCHEN1 windows end on their last case's
+     * status). */
+    sem_player_calls(p, -1, 0);
     /* --- the ordered restore chain (map7_s03_3.c:5493-5522) ---------- */
-    /* 1. Player_ControlUnfreeze(true) — :5494 (the false form AMUSE2's
-     *     own default runs, map6_s04_2.c:3148) + the state hand-back */
-    LOG_INFO("[cutscene] the END: Player_ControlUnfreeze(true) + "
-           "SysWork_StateSetNext(SysState_Gameplay) (map7_s03_3.c:5494-"
-           "5495 — the port's gameplay return rides the ended edge)\n");
+    /* 1. Player_ControlUnfreeze — the driver's own -1 row's form
+     *    (kind 3 true at DRIVR/HSPTL2/HSPTL6/SIP/SQSU/POOL1 + OPEN's
+     *    skip branch; kind 2 false at NURSE2 map7_s01_2.c:531, AMUSE2
+     *    map6_s04_2.c:3148, the endings' branch fns; none at all = the
+     *    no-unfreeze defaults) + the state hand-back */
+    LOG_INFO("[cutscene] the END: %s + SysWork_StateSetNext("
+           "SysState_Gameplay) (%s — the port's gameplay return rides "
+           "the ended edge)\n",
+           sem_player_unfreeze_kind(p) == 3 ? "Player_ControlUnfreeze(true)"
+           : sem_player_unfreeze_kind(p) == 2 ? "Player_ControlUnfreeze(false)"
+           : "no Player_ControlUnfreeze (the default clause has none — "
+             "the player keeps his cutscene animation)",
+           sem_player_unfreeze_kind(p) == 3 ? "player.c:295-319, the "
+           "driver's own default-clause row"
+           : sem_player_unfreeze_kind(p) == 2 ? "player.c:321-324 -> "
+           "Player_ExtraStateSet(None), the driver's own default-clause "
+           "row"
+           : "the engine's own default clause");
     /* 2. vcReturnPreAutoCamWork(true) — :5496: the user flags clear, the
      *     warp flags re-arm, the projection resets (W134-A6's stack, now
      *     at the natural END — the Z-key disarm keeps its own fire) */
