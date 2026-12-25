@@ -2961,9 +2961,31 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                  * timeline (the first-free allocation at the walk's
                  * step entries). The shared map7_s03 table carries slot
                  * 0 twice (SIBYL then LITL) — the FIRST read wins. */
+                /* W170: the spawn-filled slot range. Chara_Spawn
+                 * (spawn.c:35-101) allocates the FIRST free slot
+                 * (model.charaId == Chara_None) — the driver's own
+                 * kind-0 spawns fill slots 0..N-1 in order. The
+                 * dmsReads (Dms_CharacterTransformGet, map7_s02_2.c:
+                 * 2241-2242) only read a TRANSFORM track into a slot
+                 * (position/rotation) and NEVER occupy it — the track
+                 * name (e.g. "ALESSA") is NOT the slot's physical
+                 * chara. So a dmsRead targeting a slot the spawns will
+                 * fill must NOT seed it: the seed would pre-occupy the
+                 * slot, pushing the spawn to a LATER slot and
+                 * mis-attributing every SetState on that slot (HALLWAY
+                 * case 1: NPC0 seeded "Alessa" -> GhostChildAlessa's
+                 * spawn lands in NPC1 -> SetState 25 hits
+                 * GhostChildAlessa (no controller row) instead of
+                 * Dahlia (control 25 -> status 22)). The seed stands
+                 * for the AMBIENT class only (slots >= N — the END
+                 * and LAST zero-spawn drivers). */
+                int nSpawnFree = 0;
+                for (int e = 0; e < p->semSpawnsN; e++)
+                    if (p->semSpawns[e].kind == 0) nSpawnFree++;
                 for (int i = 0; i < p->semDmsReadsN; i++) {
                     const Sh1DmsSemDmsRead *r = &p->semDmsReads[i];
                     if (r->npc < 0 || r->npc >= SH1_DMS_SEM_SLOTS) continue;
+                    if (r->npc < nSpawnFree) continue;  /* the spawn fills it */
                     if (p->semSlotSeeded[r->npc]) continue;   /* first wins */
                     const char *chara =
                         sh1_anm_dms_chara_name(r->name);
@@ -3616,9 +3638,22 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
             for (int g = 0; g + 1 < SH1_DMS_SEM_FNS; g++)
                 if (!mx[g + 1]) mx[g + 1] = mx[g];
         }
+        /* W170: the spawn-filled slot range. Chara_Spawn (spawn.c:35-101)
+         * allocates the FIRST free slot (model.charaId == Chara_None) —
+         * the driver's own kind-0 spawns fill slots 0..N-1 in order.
+         * The dmsReads (Dms_CharacterTransformGet, map7_s02_2.c:2241-
+         * 2242) only read a TRANSFORM track into a slot and NEVER occupy
+         * it — the track name is NOT the slot's physical chara. So a
+         * dmsRead targeting a spawn-filled slot must not seed it (the
+         * seed would pre-occupy the slot, mis-attributing every
+         * SetState — see the JSON loader's W170 note). */
+        int nSpawnFreeC = 0;
+        for (int e = 0; e < p->semSpawnsN; e++)
+            if (p->semSpawns[e].kind == 0) nSpawnFreeC++;
         for (int i = 0; i < p->semDmsReadsN; i++) {
             const Sh1DmsSemDmsRead *r = &p->semDmsReads[i];
             if (r->npc < 0 || r->npc >= SH1_DMS_SEM_SLOTS) continue;
+            if (r->npc < nSpawnFreeC) continue;  /* the spawn fills it */
             if (p->semSlotSeeded[r->npc]) continue;
             const char *chara = sh1_anm_dms_chara_name(r->name);
             if (!chara) continue;
