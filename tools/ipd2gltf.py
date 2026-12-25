@@ -3595,6 +3595,29 @@ def _room_audio(room_name, resolver, report):
     ov = table["overlays"].get(rec["overlay"]) or {}
     out = {
         "schema": "w95-audio-1",
+        # W16X-A: THE AMBIENT EMBED'S SCHEMA MARKER — "SH1X-AMBIENT", the
+        # self-describing identity of the room's ambient audio block (the
+        # owner's law: "This should be recognised by all players"). The
+        # ILM-chara precedent (the chara GLB's extras carry format:
+        # "ILM-chara", ilm2gltf.py:1684): a player that meets a room GLB
+        # identifies the ambient embed by NAME, independent of the
+        # historical w95-audio-1 version marker. BOTH stay — the schema
+        # remains the versioned contract (every shipped GLB + all four
+        # players' parses); the format marker is ADDITIVE (the
+        # graceful-no-op law: an old player ignores it, a player that
+        # knows it can discover the block without tribal knowledge).
+        "format": "SH1X-AMBIENT",
+        "formatLaw": ("the room's ambient audio embed identity — "
+                      "recognised by the four players (the PoC "
+                      "src/sh1_audio.c, tools/camtrack.html, the "
+                      "wallpaper twin app/src/main/cpp/sh1_audio.c, the "
+                      "lively twin src/Lively/Lively.Player.Sh1/"
+                      "sh1_audio.c); the PS1-close payload laws it covers: "
+                      "bed[].voices[].vagBytes + vab.vabBytes (the raw "
+                      "4-bit SPU-ADPCM, byte-exact the disc .VAB halves) "
+                      "beside the lossless PCM16 WAV decodes; the schema "
+                      "field stays w95-audio-1 (the versioned contract, "
+                      "never renamed)"),
         "src": {
             "overlay": rec["overlay"],
             "ambienceIdx": ov.get("ambienceIdx"),
