@@ -17620,3 +17620,65 @@ THE COMMANDMENTS (agents.md, embedded verbatim in the session record): PRIORITIZ
 **THE NEXT WAVE (in priority order, all candidates from the residue map, each needs a consumer trace first):** (a) `LensFlare_LensFlareEnable/Disable()` per case body — `sh1_lens_flare.c` has both functions and the cutscene END already calls `Enable`; the mid-cutscene `Disable` rows (NURSE2 case 4 `map7_s01_2.c:445`, HALLWAY/HIDDEN1 cases 4/6, AMUSE1 case 21 `map6_s04_2.c:2619`) do nothing today; (b) `WorldEnv_PresetsSet/TransitionStart` inside cutscene bodies (25 rows — `sh1_hud.c` has the preset pair table but only as a browser/room-default surface, never from a driver row); (c) the 23 `Sfx_WithFlagsPlay` rows the `sfxPos` pattern still rejects — `&NPC_CHARA(n).position` (resolvable through the port's slot table), `&g_WorldObject_Door.position` (resolvable through `sh1_worldobj.c`), and the genuinely unresolvable `&local`/engine-global forms (**do NOT invent a position** — split the family by resolvability); (d) `Game_TurnFlashlightOn()` / `Game_FlashlightAttribsSet()` (22 + 20) per case body; (e) `Event_CharaAnimCmdExecute` forms the state extractor misses (32); (f) `WorldGfx_CharaModelTransparentSet` (10).
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY; RE-FETCH `origin/main` AND DIFF YOUR BASE IMMEDIATELY BEFORE OPENING ANY PR; RE-EMBED THE ROOM GLB FROM THE TREE UNDER TEST BEFORE ANY CUTSCENE RUNTIME CLAIM.
+## W171 (2026-12-25) — the LENS-FLARE INHIBIT family (PR #832): the drivers' per-case `LensFlare_LensFlareDisable/Enable`
+
+**THE ROW.** The residue map's family (a). The engine's flag pair is
+`lens_flare.c:36-44` (`flare_inhibit_f = true/false`), its exec gate is
+`lens_flare.c:50-52` (`if (!g_LensFlareWork.flare_inhibit_f)`), the SAME flag
+gates the water-shimmer zone walk, and the only other writer is a map load
+(`shLensFlareInit`, `lens_flare.c:28-35`). **36 unguarded sites over 18 corpus
+driver fns**: 12 drivers Disable at their first case and Enable in their own
+`default` clause (AMUSE2 `map6_s04_2.c:2767`→`:3164`, AQSH1
+`map4_s01_2.c:387`→`:641`, HSPTL5 `map4_s04_2.c:480`→`:642`, ...), GARAGE1
+(`map5_s03_2.c:406`/`:531`→`:579`) and NURSE2 (`map7_s01_2.c:445`/`:460`→
+`:539` + the `map7_s02_2.c` twin) toggle mid-cutscene, AMUSE1 disables at case
+21 (`map6_s04_2.c:2619`→`:2668`), and **AQRM (`map4_s01_2.c:856`) + HSPTL4
+(`map4_s04_2.c:326`) disable and NEVER enable** — their default clauses carry
+no Enable, so the flag stays set until the next map load.
+
+**THE PORT'S DEFECT (two-sided).** `sh1_lens_flare.c` had only
+`sh1_lens_flare_enable()`, called UNCONDITIONALLY from the shared END stack and
+the class list's A1 §2.5 #5. So (i) every cutscene whose driver disables the
+flare drew it anyway, and (ii) the two drivers that never re-enable were forced
+back on at the END. The master chain's epilogue carries no Enable either
+(`map7_s03_3.c:5513-5522` = `Game_FlashlightAttribsSet()` + `lightIntensity`
+only), so the drivers' own rows ARE the whole law. Measured with a reverted
+print at the fx_pass gate (`FOGPOC_W171LF`, recipe saved in
+`harnesses/lens-flare-inhibit`), same GLB + command (AMUSE2 t=2): main
+`147d70c` = **0**, branch = **1**.
+
+**THE FIX (one row kind end to end).** Extractor `CALL_PATTERNS["lensFlare"]` +
+`{kind, step, set}` rows → `driver_semantics.json` (+450 lines, additive; the
+camera-census order churn was AVOIDED by merging the new keys into the
+committed JSON instead of regenerating it) → `Sh1SemCLensFlare` /
+`k_semCLensFlares` (34 rows after the per-driver `(fnGroup, step, set)` dedupe)
+→ the GLB embed's `lensFlares[]` (+ census) → `sem_lensflare_fire_group` fired
+once per step visit from `sem_enter_step` → **the END rewritten**: fire the
+driver's own `step == -1` rows and, with none, change NOTHING (the engine runs
+no code there). Plus `sh1_lens_flare_disable()` (VERBATIM `lens_flare.c:36-39`)
+and the two harness stubs (`w156_counter_walk_harness.c`,
+`w161_animflag_fire_harness.c` — they link `src/sh1_dms.c`).
+
+**THE GATE.** `tools/tests/cutscene_lens_flare_test.py`: ALL PASS on the branch,
+**20 FAIL** on pristine `147d70c`. A = the decomp sweep (every cite resolves to
+the real call with the same polarity AND the same case/default step; AQRM +
+HSPTL4 are the only disable-without-enable drivers), B = the compiled table,
+C = the embed (+ a live GLB's `lensFlares[]`), D = the runtime + the END law,
+E = the runtime trace (AMUSE2 case-0 Disable, its default clause re-enable at
+the END, AQRM's no-row branch). Non-cutscene THRF9FD t=1 md5 **identical**
+(`b5646106088366e4083a599530712a1e`) both trees; all 156 other
+`tools/tests/*.py` return the SAME exit codes as pristine main.
+
+**BASE HONESTY.** This branch is based on `147d70c` and does NOT carry W170
+(#830, still open) — the lightIntensity family is deliberately absent here even
+though the regenerate-everything route would have added it; the two PRs touch
+different fields of the same generated files, so whichever lands second needs
+one regeneration + the gate re-run.
+
+**NEXT (the residue map, unchanged priority):** `WorldEnv_PresetsSet/TransitionStart`
+(25), the 23 `Sfx_WithFlagsPlay` forms (split by position resolvability), the
+flashlight rows (`Game_TurnFlashlightOn` 22 / `Game_FlashlightAttribsSet` 20),
+the missed `Event_CharaAnimCmdExecute` forms (32), `WorldGfx_CharaModelTransparentSet`
+(10), and the chain master `func_800E3390` case 0 (`map7_s03_3.c:5275`: the
+finale's own boot Disable + `WorldEnv_PresetsSet(18,18)` + the
+`g_Cutscene_Update*` block — the chain's case-body surface is not walked yet).
