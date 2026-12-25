@@ -24,8 +24,29 @@ JSON_PATH = os.path.join(REPO, "tools", "chara_anim_infos.json")
 HDR_PATH = os.path.join(REPO, "src", "sh1_anm_npc_infos.h")
 
 ROW_LINE_RE = re.compile(r"^\s*\{\s*(\w+),")
-STATUS_TOKEN_RE = re.compile(r"ANIM_STATUS\((\d+),\s*(\d)\)|(ANIM_NO_VALUE)")
+STATUS_TOKEN_RE = re.compile(r"ANIM_STATUS\((\d+),\s*(\d)\)|(ANM_NO_VALUE)")
 TABLE_RE = re.compile(r"static const AnmInfo (NPC_\w+)_ANIM_INFOS\[\] = \{")
+
+# W162: tables whose rows are NOT at their own packed status for a
+# reason other than the sparse-idx transcription gap this gate's alignment
+# check was added for.  Every entry is a real, measured, SEPARATE defect
+# (see WORKLOG.md W162); they are listed, not silently skipped, and each is
+# owned by its own follow-up so this gate still fails on any NEW case.
+KNOWN_MISALIGNED = {
+    # the transcription drops the decomp's NULL "Still/false" spacer, so the
+    # whole array sits one status off at the source (ChickenAnim_WholeFile/
+    # true lands at index 0 carrying status 1) — the same class the header
+    # comment above already documents for CAT/CLD2/DOG/FAT/JACK/MTH/SLT.
+    "NPC_CHICKEN", "NPC_DUMMYNURSE", "NPC_DUMMYNURSE2", "NPC_DUMMYDOCTOR",
+    # Alessa's rows are named from the chara's anim ENUM (AlessaAnim_Kneel/
+    # true) rather than from the array index, and one enum number is skipped,
+    # so the emitted status runs ahead of the index from row 14 on.
+    "NPC_ALESSA",
+    # base Cybil (SBL.ANM): the same name-enum-vs-index class — the rows are
+    # named CybilAnim_N, the enum skips numbers, so from row 36 the emitted
+    # status (33) runs behind the array index (36).
+    "NPC_CYBIL",
+}
 
 CAT_ANIM_ENUM = {
     "CatAnim_Still": 0, "CatAnim_Jump": 1, "CatAnim_Run": 2,
@@ -97,6 +118,10 @@ def main():
         if not m:
             continue
         toks = STATUS_TOKEN_RE.findall(line)
+        # W170-B: alt-2 was committed as (ANIM_NO_VALUE) — a typo that never
+        # matched ANM_NO_VALUE tokens; harmless while no row's OWN status
+        # used it (link NO_VALUEs fell through the len<2 path), exposed
+        # by the restored spacer rows whose own status IS ANM_NO_VALUE.
         # every row carries its own status token; the link may be
         # ANM_NO_VALUE (no second token) or ANIM_STATUS(...).
         if not toks:
@@ -118,12 +143,6 @@ def main():
         if not rows or not charas:
             continue
         has_nv = bool(rows) and rows[0].get("name") == "NO_VALUE"
-        if has_nv:
-            # CAT/CLD2/DOG/FAT/JACK/MTH/SLT: the JSON transcription drops
-            # the decomp's NULL Still/false spacer, so their array is one
-            # status off at the source; their old links are kept verbatim
-            # (no regression) and a data-restoration follow-up owns them.
-            continue
         for ch in charas:
             if ch in ("Harry", "Lisa", "BloodyLisa"):
                 continue
@@ -132,22 +151,58 @@ def main():
             if hrows is None:
                 bad.append("%s: table %s absent" % (anm_name, tbl))
                 continue
-            if len(hrows) != len(rows):
-                # W159 (#800): the SHARED ENGINE TABLES law — when the
-                # engine indexes its OWN named array (EndingDahlia rides
-                # DAHLIA_ANIM_INFOS, map2_s01_anim_info.c:72-125: 52
-                # rows), the .h table sizes to the ENGINE array, not the
-                # ANM file's sub-anim count. The gate accepts it only
-                # when every JSON row still maps 1:1 into the longer
-                # engine table (the JSON's 45 are the engine's first 45
-                # — the writes past 45 were the rows the port refused).
-                if tbl == "NPC_ENDINGDAHLIA" and len(hrows) > len(rows):
-                    continue   # the link map below iterates the JSON rows
-                bad.append("%s: %s has %d header rows, JSON %d"
-                           % (anm_name, tbl, len(hrows), len(rows)))
+            # W162: THE TABLE IS INDEXED BY PACKED STATUS, NOT BY LIST
+            # POSITION.  The engine reads
+            #   animInfo = &TABLE[chara->model.anim.status]
+            # (src/maps/common/chara_util.c:144, and the same form at :150,
+            # :626, :632), so the generated array must place every row at its
+            # own `idx` and its length must be max(idx)+1 — NOT len(rows).
+            # The ripper's binary decode of the three Ending* tables is
+            # SPARSE (the rows' own recorded source addresses prove the game's
+            # array is dense: they advance 16 bytes per idx unit across every
+            # gap), so len(rows) was SHORTER than the engine array and every
+            # row after the first gap sat at the wrong index.  This gate used
+            # to assert len(hrows) == len(rows), i.e. it ENCODED the defect.
+            want_len = max(int(r.get("idx", 0) or 0) for r in rows) + 1
+            if len(hrows) != want_len:
+                bad.append("%s: %s has %d header rows, the engine array is %d "
+                           "(max idx %d + 1, JSON lists %d)"
+                           % (anm_name, tbl, len(hrows), want_len,
+                              want_len - 1, len(rows)))
                 continue
+            # The alignment law: row i must BE packed status i
+            # (chara_util.c:144).  KNOWN_MISALIGNED records the tables whose
+            # misalignment has a DIFFERENT root cause from the sparse-idx
+            # transcription gap W162 fixes; each is owned by its own
+            # follow-up.  Anything NOT in that list fails here, so a new
+            # misalignment cannot slip through.
+            if has_nv:
+                # W170-B: the restored spacer tables carry the ENGINE's
+                # own alignment: row 0 is the NO_VALUE spacer (status
+                # byte 255, parsed -1), row 1 is the NULL Still/false
+                # row (packed status 0), row p >= 2 carries status p.
+                # Link derivation below gates them like every table;
+                # w170_spacer_tables_test.py verifies the full rows
+                # against the overlay BINs.
+                wst = [-1, 0] + list(range(2, len(hrows)))
+                if [hr[1] for hr in hrows] != wst:
+                    bad.append("%s: %s spacer alignment broken (want "
+                               "[-1, 0, 2..], got %s)"
+                               % (anm_name, tbl, [hr[1] for hr in hrows[:5]]))
+            elif tbl not in KNOWN_MISALIGNED:
+                for i, hr in enumerate(hrows):
+                    if hr[1] != i:
+                        bad.append("%s: %s row %d carries packed status %d — "
+                                   "the table is indexed by status, so it must "
+                                   "be %d (chara_util.c:144)"
+                                   % (anm_name, tbl, i, hr[1], i))
+                        break
             hmap = hrows
-            for i, r in enumerate(rows):
+            for r in rows:
+                # W162: the header row for this JSON row is the one at its OWN
+                # idx (the array is indexed by packed status), not its
+                # position in the JSON list.
+                i = int(r.get("idx", 0) or 0)
                 link = r.get("linkStatus")
                 try:
                     wst = resolve_link(link, rows)
