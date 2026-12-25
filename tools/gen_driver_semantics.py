@@ -166,6 +166,20 @@ CALL_PATTERNS = {
         r"|Q12_MULT_PRECISE\(\s*g_DeltaTime\s*,\s*Q12\(([\d.]+)f?\)\s*\)"
         r"\s*\+\s*g_Cutscene_Timer)"
         r"\s*\)?\s*,\s*Q12\(([\d.]+)f?\)\s*\)"),
+    # W170: the hand-written MIN advance's paired MAX floor —
+    #   g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(floor));
+    # written AFTER the MIN/if pair in the same case (LOCKER cases
+    # 9/11/12/13: map1_s01.c:912/:928/:935/:945 — the ONLY four of the
+    # 19 handMin sites corpus-wide carrying one). The floor lifts the
+    # timer the tick the case is entered (case 9 enters at the case-7
+    # cap 8.0 and is floored to 16.0 that same tick), so dropping it
+    # stretches the case (case 9: (33-8)/18 = 1.389 s in the port vs
+    # (33-16)/18 = 0.944 s in the engine) and delays every
+    # timer-gated sample downstream (the CAT transform gate is
+    # timer >= 16, map1_s01.c:1011).
+    "timerHandMax": re.compile(
+        r"g_Cutscene_Timer\s*=\s*MAX\(\s*g_Cutscene_Timer\s*,\s*"
+        r"Q12\(([\d.]+)f?\)\s*\)"),
     "inc": re.compile(r"\bSysWork_StateStepIncrement\(\s*0\s*\)"),
     "fade": re.compile(
         r"Event_ScreenFadeCmd\(\s*([\w]+)\s*,\s*(\w+)\s*,\s*([^,]*),\s*([^,]*),\s*"
@@ -2213,23 +2227,48 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         # pattern above) — same row shape, handMin flagged; the
         # paired-form pass below flips autoAdvance on and drops the
         # guarded stepInc it owns. fromQ12/fromF ride 0 (the hand form
-        # has no floor clamp-up; the walk's handMin branch never reads
-        # them). clampToEnd rides true (the MIN clamp IS the cap every
-        # tick).
+        # has no Event_CutsceneTimerAdvance-style floor clamp-up; the
+        # walk's handMin branch never reads them). clampToEnd rides
+        # true (the MIN clamp IS the cap every tick).
+        # W170: the paired MAX floor (LOCKER cases 9/11/12/13 only) —
+        # scan the rest of the SAME case (to its break / the next
+        # case|default label) for `g_Cutscene_Timer = MAX(...)`; the
+        # walk applies it after the MIN + the >=cap advance test,
+        # verbatim the engine's statement order.
         m = CALL_PATTERNS["timerHandMin"].search(line)
         if m:
             rateF = float(m.group(1) or m.group(2))
             capF = float(m.group(3))
-            rows.append({"kind": "timer", "step": step,
-                         "rateQ12": int(round(rateF * 4096.0)),
-                         "rateF": rateF,
-                         "fromQ12": 0, "fromF": 0.0,
-                         "capQ12": int(round(capF * 4096.0)),
-                         "capF": capF,
-                         "clampToEnd": True,
-                         "autoAdvance": False,
-                         "handMin": True,
-                         "cite": cite, "fn": fn})
+            floorQ12, floorF, floorCite = -1, None, None
+            for (il, iln) in body:
+                if il <= lineno:
+                    continue
+                s = iln.strip()
+                if re.match(r"(case|default)\b", s):
+                    break
+                mf = CALL_PATTERNS["timerHandMax"].search(iln)
+                if mf:
+                    floorF = float(mf.group(1))
+                    floorQ12 = int(round(floorF * 4096.0))
+                    floorCite = "src/maps/%s/%s:%d" % (
+                        ov.key.lower(), fname, il)
+                    break
+                if s.startswith("break"):
+                    break
+            row = {"kind": "timer", "step": step,
+                   "rateQ12": int(round(rateF * 4096.0)),
+                   "rateF": rateF,
+                   "fromQ12": 0, "fromF": 0.0,
+                   "capQ12": int(round(capF * 4096.0)),
+                   "capF": capF,
+                   "clampToEnd": True,
+                   "autoAdvance": False,
+                   "handMin": True,
+                   "floorQ12": floorQ12, "floorF": floorF,
+                   "cite": cite, "fn": fn}
+            if floorCite:
+                row["floorCite"] = floorCite
+            rows.append(row)
             continue
         m = CALL_PATTERNS["inc"].search(line)
         if m and case is not None:

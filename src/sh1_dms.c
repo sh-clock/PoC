@@ -841,6 +841,7 @@ typedef struct { int step; int fnGroup; int sfxId; int form;
 typedef struct {
     int step; int fnGroup; int32_t fromQ12, rateQ12, capQ12; int clamp, autoAdv;
     int handMin;   /* W156: the hand-written MIN advance (below) */
+    int32_t floorQ12; /* W170: the paired MAX floor (-1 = none) */
 } Sh1DmsSemTimer;
 /* W128-C: timerGuardQ12 — the fade's mid-case arm guard (ENDC case 12,
  * map7_s03_3.c:7966-7969 `if (g_Cutscene_Timer > Q12(375.0f))` — the
@@ -2064,6 +2065,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     int clamp = jintb(tv, "clampToEnd", 0);
                     int autoA = jintb(tv, "autoAdvance", 0);
                     int handM = jintb(tv, "handMin", 0);
+                    int32_t floorQ = (int32_t)jint(tv, "floorQ12", -1);
                     int dup = 0;
                     for (int e = 0; e < p->semTimersN && !dup; e++) {
                         const Sh1DmsSemTimer *t = &p->semTimers[e];
@@ -2071,7 +2073,8 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             t->fromQ12 == from &&
                             t->rateQ12 == rate && t->capQ12 == cap &&
                             t->clamp == clamp && t->autoAdv == autoA &&
-                            t->handMin == handM) dup = 1;
+                            t->handMin == handM &&
+                            t->floorQ12 == floorQ) dup = 1;
                     }
                     if (dup) continue;
                     Sh1DmsSemTimer *t = &p->semTimers[p->semTimersN++];
@@ -2079,6 +2082,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     t->fnGroup = fg;
                     t->fromQ12 = from; t->rateQ12 = rate; t->capQ12 = cap;
                     t->clamp = clamp;  t->autoAdv = autoA;  t->handMin = handM;
+                    t->floorQ12 = floorQ;
                 }
                 const JValue *fdJ = jarr(drv, "fades");
                 for (int i = 0; i < jcount(fdJ); i++) {
@@ -3280,6 +3284,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         tt->fromQ12 = t->fromQ12; tt->rateQ12 = t->rateQ12;
         tt->capQ12 = t->capQ12;
         tt->clamp = t->clamp; tt->autoAdv = t->autoAdv; tt->handMin = t->handMin;
+        tt->floorQ12 = t->floorQ12;
     }
     for (int i = 0; i < d->nFades && p->semFadesN < SH1_DMS_SEM_FADES; i++) {
         const Sh1SemCFade *f = &d->fades[i];
@@ -6072,7 +6077,21 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * guarded stepInc rows were dropped at extraction (the
                  * timer row owns the advance); advance-less rows (OPEN
                  * cases 7-9, LOCKER cases 5/12) only move the timer
-                 * under their msg/wait gates. */
+                 * under their msg/wait gates.
+                 * W170: the paired MAX floor — LOCKER cases 9/11/12/13
+                 * write `g_Cutscene_Timer = MAX(g_Cutscene_Timer,
+                 * Q12(floor))` AFTER the MIN/if pair (map1_s01.c:912
+                 * floor 16, :928 floor 34, :935/:945 floor 49 — the
+                 * only four of the 19 handMin sites carrying one; the
+                 * W156 extraction dropped them, stretching case 9
+                 * from (33-16)/18 = 0.944 s to (33-8)/18 = 1.389 s
+                 * and delaying the timer >= 16 CAT gate
+                 * (map1_s01.c:1011) by the same 0.44 s). The floor
+                 * applies in the engine's statement order — after
+                 * the MIN assign and the >=cap advance test, every
+                 * tick the case holds (at the cap the MAX is a no-op,
+                 * so the advance tick's `continue` above skips
+                 * nothing). */
                 int32_t nt = p->timerQ12 +
                     DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), t->rateQ12);
                 p->timerQ12 = nt < t->capQ12 ? nt : t->capQ12;
@@ -6081,6 +6100,8 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
                     if (!msgLive) continue;
                 }
+                if (t->floorQ12 >= 0 && p->timerQ12 < t->floorQ12)
+                    p->timerQ12 = t->floorQ12;
             } else if (p->timerQ12 < t->fromQ12) {
                 p->timerQ12 = t->fromQ12;   /* the clamp-up: no advance  */
             } else {

@@ -788,6 +788,11 @@ def semantics_fields(name, sem):
                          # flag; absent = the Event_CutsceneTimerAdvance
                          # law (the pre-W156 embeds read identically)
                          "handMin": t.get("handMin", False),
+                         # W170: the paired MAX floor (LOCKER cases
+                         # 9/11/12/13 — map1_s01.c:912/:928/:935/:945);
+                         # absent = -1 = no floor (the pre-W170 embeds
+                         # read identically)
+                         "floorQ12": t.get("floorQ12", -1),
                          "cite": t["cite"], "fn": t["fn"],
                          "overlay": t["overlay"],
                          "fnGroup": t.get("fnGroup", 0)}

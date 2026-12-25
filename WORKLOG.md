@@ -17354,3 +17354,75 @@ The engine trace's `st111 / state 155` at NURSE2 **tick 0** looked like a port b
 (`map7_s01_2.c:325`, twin `map7_s02_2.c:459`). That phase is outside the traced window, which is why
 `NURSE1.DMS` never appears in the trace's `file(...)` events. **The port starting NURSE2 at status 4 is
 therefore NOT proven wrong by that trace.**
+
+---
+
+## W170 — LOCKER audit (randomized chunk 1): the handMin MAX floors were dropped (FIXED, PR follows)
+
+**Audit method (per agents.md):** LOCKER's decomp driver `func_800D87C0`
+(`src/maps/map1_s01/map1_s01.c:813-1029`) read in full and compared
+line-by-line against the port's data-driven walk (`driver_semantics.json`
+LOCKER rows → `sh1_dms_dr_tab.h` / GLB embed → `sh1_dms.c` `sh1_dms_sem_walk`).
+
+**DEFECT (fixed here):** LOCKER cases 9/11/12/13 pair the hand-written
+`MIN(timer + rate*dt, cap)` advance with a `MAX` floor written AFTER the
+`>=cap` test (`map1_s01.c:912` floor 16, `:928` floor 34, `:935`/`:945`
+floor 49). The W156 extractor's comment claimed "the hand form has no floor
+clamp-up" and emitted `fromQ12 = 0`; the walk's handMin branch never applied
+a floor. A census of all 19 handMin sites corpus-wide (OPEN ×6, CAFE2 ×7,
+LOCKER ×6) proves LOCKER's four are the ONLY paired MAX floors. Effect:
+case 9 enters at the case-7 cap 8.0 and should floor to 16.0 on its entry
+tick, running (33−16)/18 = 0.944 s; the port ran (33−8)/18 = 1.389 s
+(+0.44 s), delaying the timer-gated CAT transform (`timer >= 16`,
+`map1_s01.c:1011`) and every downstream sampled pose by the same amount.
+Case 11 (+1.0 floor) and cases 12/13 (+49 vs the 48 entry) were off by
+smaller amounts.
+
+**Fix:** the extractor (`timerHandMax` pattern + same-case scan to the
+case's break/label) records `floorQ12`/`floorF`/`floorCite` on the four
+rows (−1/null on the other 15 handMin rows); `gen_cutscene_drivers.py`
+carries it as `Sh1SemCTimer.floorQ12`; `glb_dms_embed.py` copies it for the
+GLB route; both `sh1_dms.c` loaders read it and the handMin branch applies
+`MAX` after the MIN assign + `>=cap` test, verbatim the engine's statement
+order (at the cap the MAX is a no-op). `handmin_timer_test.py` gained
+C0/C1/D5/E4–E6 coverage (case 9: 30 ticks floored vs 42 floor-less at
+dt = 1/30); `embed_row_fields_test.py` passes (the field could not be lost
+on either route). `driver_semantics.json` was patched for exactly the 19
+handMin rows (+42 lines) because a full extractor regen needs the rip
+assets (`sh1_assets/VIN/*.BIN`), absent in this sandbox — the standalone
+extractor-logic check against the decomp reproduces the four floors and
+nothing else, so the committed JSON matches what a regen emits.
+
+**LOCKER findings recorded, NOT fixed here (separate PRs / next session):**
+
+1. **TOBIRA00 door footer missing.** `map1_s01.c:1023-1029`: while
+   `EventFlag_76 && !EventFlag_77`, `g_WorldObject_Tobira00.rotation.vy =
+   MIN(timer-16, 2)*ANGLE(-4.1) - ANGLE(42.05)` every tick. The port has no
+   consumer (the cutscene world-object table covers only NURSE2's ADOOR DMS
+   sample; the MAP1_S01 GLB `doorRattle` driver is gated
+   `!Get(76)`-fresh-static). The locker door never swings during the
+   cutscene. Needs a walk flag latch (flagWrites are currently untracked by
+   the walk) + a render override mirroring the ADOOR block — verify against
+   a booted LOCKER GLB before shipping.
+2. **Default-clause hero pushback missing.** `map1_s01.c:980-981`:
+   `PLAYER_CHARA().position += sin/cos(rotation.vy + 180°) * 1.1` — LOCKER
+   is the ONLY cutscene driver with this line (census-verified); the
+   extractor has no row kind for it, so Harry's held end pose is 1.1 units
+   off along his facing axis.
+3. **`Vibration_PlayStrength(VibScriptIdx_Unk18, 96)` at case 8
+   (`map1_s01.c:900`) not extracted** — the extractor matches only
+   `Vibration_Rumble()` (the endings' step-window form). Corpus census:
+   exactly two direct PlayStrength sites in `src/maps` (this one; the other
+   is the non-driver locker-door update `map1_s03.c:2056`). Filed as its
+   own PR (trace-event form, mirroring the rumble row).
+
+Everything else in LOCKER checked line-by-line against the decomp: skip
+gate (`:824-832`, incl. the `D_800DD598` early-skip latch), case 0/2/3
+load+fade sequence, hero states 85@case4 / 122@case8 (statuses 104/106 via
+`sh1_player_state_map.h`), cat load+spawn (`:858`/`:882`), the six
+`Sfx_WithFlagsPlay` poses (`:901-902/:949/:958/:966-967`), plain msg 33
+"Just a cat..." (`:932`), waits 1/2/3 s (`:954/:962/:971`), the two default
+fades (`:984-985`), the chara clears (`:950/:996`), and the HERO/CAT/camera
+footer gates (`:1008-1019`) all match the port's rows. No BGM law exists in
+this driver (no `Bgm_*` call) — the room bed is the only audio bed, as in
+the engine.
