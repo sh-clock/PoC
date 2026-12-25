@@ -5770,7 +5770,28 @@
  "decomp": "/home/z/my-project/repos/shdecomp",
  "drivers": {
   "AMUSE1": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2614 (func_800E3244, case 21)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP6_S04",
+     "set": 0,
+     "step": 21,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2681 (func_800E3244, default)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": -1,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {
     "D_800EBA34": {
      "adjacent": [
@@ -11084,7 +11105,28 @@
    "waits": []
   },
   "AQRM": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:957 (func_800D3420, case 10)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "animFlag",
+     "overlay": "MAP4_S01",
+     "set": 0,
+     "step": 10,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1073 (func_800D3420, default)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "animFlag",
+     "overlay": "MAP4_S01",
+     "set": 1,
+     "step": -1,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {
     "g_Cutscene_MapMsgAudioCmds0": {
      "adjacent": [
@@ -21882,7 +21924,28 @@
    ]
   },
   "DWSTWY": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:327 (func_800D0608, case 0)",
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP3_S02",
+     "set": 0,
+     "step": 0,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:359 (func_800D0608, default)",
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP3_S02",
+     "set": 1,
+     "step": -1,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -22197,7 +22260,48 @@
    "waits": []
   },
   "ENDAA": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7295 (func_800E787C, case 1)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 1,
+     "target": "NPC5"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7370 (func_800E787C, case 13)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 13,
+     "target": "NPC5"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7449 (func_800E787C, case 20)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 20,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7555 (func_800E787C, case 31)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 31,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {},
    "audioGates": [
     {
@@ -24127,7 +24231,38 @@
    "waits": []
   },
   "ENDAB": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7405 (func_800E787C, case 17)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 17,
+     "target": "NPC5"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7423 (func_800E787C, case 17)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 17,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7494 (func_800E787C, case 23)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 23,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -25497,7 +25632,28 @@
    "waits": []
   },
   "ENDBA": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7773 (func_800E86BC, case 8)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 8,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7778 (func_800E86BC, case 8)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 8,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -26806,7 +26962,18 @@
    "waits": []
   },
   "ENDBB": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7736 (func_800E86BC, case 4)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 4,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -27954,7 +28121,28 @@
    "waits": []
   },
   "ENDC": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7901 (func_800E8D20, case 0)",
+     "fn": "func_800E8D20",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 0,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7942 (func_800E8D20, case 7)",
+     "fn": "func_800E8D20",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 7,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {
     "D_800ED9B4": {
      "adjacent": [
@@ -29438,7 +29626,28 @@
    ]
   },
   "GARAGE1": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map5_s03/map5_s03_2.c:436 (func_800D1AF8, case 14)",
+     "fn": "func_800D1AF8",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP5_S03",
+     "set": 0,
+     "step": 14,
+     "target": "NPC0"
+    },
+    {
+     "cite": "src/maps/map5_s03/map5_s03_2.c:441 (func_800D1AF8, case 15)",
+     "fn": "func_800D1AF8",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP5_S03",
+     "set": 1,
+     "step": 15,
+     "target": "NPC0"
+    }
+   ],
    "arrays": {
     "D_800D3BDC": {
      "adjacent": [
@@ -32019,7 +32228,28 @@
    "waits": []
   },
   "HIDDEN1": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1856 (func_800DE1FC, case 1)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S02",
+     "set": 0,
+     "step": 1,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2050 (func_800DE1FC, default)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": -1,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {
     "D_800E9D30": {
      "adjacent": [
@@ -34677,7 +34907,38 @@
    ]
   },
   "HSPTL2": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map3_s06/map3_s06_2.c:284 (func_800D0C14, case 20)",
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP3_S06",
+     "set": 0,
+     "step": 20,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map3_s06/map3_s06_2.c:290 (func_800D0C14, case 21)",
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP3_S06",
+     "set": 1,
+     "step": 21,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map3_s06/map3_s06_2.c:381 (func_800D0C14, default)",
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP3_S06",
+     "set": 1,
+     "step": -1,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {
     "D_800D26D0": {
      "adjacent": [
@@ -39149,7 +39410,28 @@
    ]
   },
   "HSPTL5": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:595 (func_800D23E4, case 20)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP4_S04",
+     "set": 0,
+     "step": 20,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:631 (func_800D23E4, default)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP4_S04",
+     "set": 1,
+     "step": -1,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {
     "D_800D3778": {
      "adjacent": [
@@ -42717,7 +42999,68 @@
    ]
   },
   "LAST12": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5739 (func_800E3F30, case 0)",
+     "fn": "func_800E3F30",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 0,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5831 (func_800E3F30, default)",
+     "fn": "func_800E3F30",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": -1,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6005 (func_800E4714, case 21)",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 21,
+     "target": "NPC1"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6011 (func_800E4714, case 21)",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 21,
+     "target": "NPC4"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6021 (func_800E4714, case 22)",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 22,
+     "target": "NPC2"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6059 (func_800E4714, case 25)",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 25,
+     "target": "NPC4"
+    }
+   ],
    "arrays": {
     "D_800ED768": {
      "adjacent": [
@@ -45965,7 +46308,38 @@
    ]
   },
   "LAST3": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6136 (func_800E514C, case 0)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0,
+     "target": "NPC1"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6294 (func_800E514C, case 26)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 26,
+     "target": "NPC5"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6354 (func_800E514C, case 35)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 35,
+     "target": "NPC5"
+    }
+   ],
    "arrays": {
     "D_800ED7B4": {
      "adjacent": [
@@ -49338,7 +49712,48 @@
    ]
   },
   "LAST4": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6667 (func_800E62CC, case 7)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 7,
+     "target": "NPC5"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6683 (func_800E62CC, case 9)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 9,
+     "target": "NPC5"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6845 (func_800E62CC, case 33)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 33,
+     "target": "NPC0"
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6860 (func_800E62CC, case 34)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 34,
+     "target": "NPC0"
+    }
+   ],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -51811,7 +52226,18 @@
    ]
   },
   "LAST5": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7024 (func_800E70F0, case 0)",
+     "fn": "func_800E70F0",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0,
+     "target": "NPC1"
+    }
+   ],
    "arrays": {
     "D_800ED88C": {
      "adjacent": [
@@ -59515,7 +59941,38 @@
    ]
   },
   "PARK": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2054 (func_800E219C, case 3)",
+     "fn": "func_800E219C",
+     "fnGroup": 1,
+     "kind": "animFlag",
+     "overlay": "MAP6_S04",
+     "set": 0,
+     "step": 3,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2066 (func_800E219C, case 6)",
+     "fn": "func_800E219C",
+     "fnGroup": 1,
+     "kind": "animFlag",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 6,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2111 (func_800E219C, default)",
+     "fn": "func_800E219C",
+     "fnGroup": 1,
+     "kind": "animFlag",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": -1,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -60861,7 +61318,38 @@
    ]
   },
   "POOL1": {
-   "animFlags": [],
+   "animFlags": [
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:681 (MapEvent_KaufmannBarFightCutscene, case 27)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP5_S02",
+     "set": 0,
+     "step": 27,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:704 (MapEvent_KaufmannBarFightCutscene, case 32)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP5_S02",
+     "set": 1,
+     "step": 32,
+     "target": "PLAYER"
+    },
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:809 (MapEvent_KaufmannBarFightCutscene, default)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "animFlag",
+     "overlay": "MAP5_S02",
+     "set": 1,
+     "step": -1,
+     "target": "PLAYER"
+    }
+   ],
    "arrays": {
     "D_800D947C": {
      "adjacent": [

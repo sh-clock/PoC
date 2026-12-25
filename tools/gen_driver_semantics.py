@@ -244,9 +244,14 @@ CALL_PATTERNS = {
     # restores at 4 (:2163) + the default exit (:2233); SIP hides NPC1 at
     # step 26 (map6_s01_2.c:405) and restores at 30 (:426), hides the
     # player at 42 (:490) and restores at 50 (:525) + the exit (:575).
+    # W160 (AMUSE1 audit F5): the Visible bit is also written as its raw
+    # value — `2` (map1_s02.c:946 and ~45 more driver sites) and `(1<<1)`
+    # (map6_s04_2.c:2614/:2681). AnimFlag_Visible = 1 << 1 = 2
+    # (include/bodyprog/chara/anim.h:12-14), so all three spell the same
+    # bit. AnimFlag_Unlocked (1 << 0 = 1) is NOT matched.
     "animFlag": re.compile(
         r"Model_AnimFlags(Set|Clear)\(\s*&\s*([^.]+?)\s*\.model\s*,"
-        r"\s*AnimFlag_Visible\s*\)"),
+        r"\s*(?:AnimFlag_Visible|2|\(\s*1\s*<<\s*1\s*\))\s*\)"),
     # W155: THE POSITIONAL SFX — Sfx_WithFlagsPlay(sfxId, &pos, vol, flags)
     # (sfx.c:151-204). sfxCalls[] models SD_Call only, so every cutscene
     # SFX that carries a POSITION (the door SFX, the LOCKER's locker-door
