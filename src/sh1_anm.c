@@ -4397,10 +4397,23 @@ int sh1_anm_chara_slot_spawn(const char *charaName) {
     if (row < 0) {
         /* the host's own primary row: the staged instance IS the spawn —
          * the engine's same-ILM class (func_800E9444's charaId resolves
-         * the registered model the host's own load staged) */
+         * the registered model the host's own load staged). W170: the
+         * spawn still UNDOES a prior despawn — Chara_Spawn writes
+         * model.charaId + AnimFlag_Visible unconditionally (spawn.c:95,
+         * :117-121; func_800E9444 the same pair, map7_s03_3.c:8082-8084),
+         * so a freed-then-respawned primary (AMUSE2's slot-1 clear at
+         * map6_s04_2.c:2574 before Dahlia's case-45 spawn at :3036) is
+         * back in Game_NpcUpdate's loop. The alias path below carries
+         * the same clear (W159) — the primary path takes it too, on the
+         * host's own primary instances only (idRow < 0). */
+        for (int k = 0; k < g_anmInstCount; k++) {
+            AnmCharaInst *inst = &g_anmInsts[k];
+            if (!inst->c || inst->c != host || inst->idRow >= 0) continue;
+            inst->despawned = 0;
+        }
         LOG_DBG("[anm-chara] slot spawn %s: the host primary already "
-               "staged — the identity row is the primary itself\n",
-               charaName);
+                "staged — the identity row is the primary itself\n",
+                charaName);
         return 1;
     }
     /* the row-keyed rebind: the host's PRIMARY-row instances take the

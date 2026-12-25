@@ -5156,9 +5156,28 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
             if (sh1_dms_step_trace()) printf("[cutscene] step %d: Chara_Spawn %s (spawn.c:79-101 — "
                    "the first-free-slot law)%s\n", step, s->chara,
                    slot >= 0 ? "" : " — NO FREE SLOT (8 live)");
-            if (slot >= 0)
+            if (slot >= 0) {
                 snprintf(p->semSlots[slot], sizeof(p->semSlots[0]),
                          "%s", chara);
+                /* W170: THE LIVE-INSTANCE STAGING (the W135-A5 law the
+                 * spawns2 case-1 and chain case-5 rows already carry):
+                 * Chara_Spawn's first-free-slot write is
+                 * `NPC_CHARA(i).model.charaId = charaId` (spawn.c:95)
+                 * + `anim.flags |= AnimFlag_Visible` (spawn.c:117-121)
+                 * — that pair is what puts the chara in Game_NpcUpdate's
+                 * loop and in front of the renderer (npc_main.c:256-260,
+                 * :362-364). A NAME-only slot leaves the SetState writes
+                 * and the *_LAST swap rebinding 0 instances (POOL1's
+                 * Mumbler: Chara_Spawn(Chara_Mumbler, ..., 17) case 7,
+                 * map5_s02_2.c:580 — the slot took the name and no
+                 * instance ever staged). sh1_anm_chara_slot_spawn is
+                 * the func_800E9444/Chara_Spawn twin (bzero + charaId +
+                 * AnimFlag_Visible, map7_s03_3.c:8078-8085; spawn.c:35):
+                 * primary rows are already staged by the boot's
+                 * load-row staging, alias rows take the row-keyed
+                 * rebind, an unstaged chara refuses loudly. */
+                sh1_anm_chara_slot_spawn(chara);
+            }
         } else {
             /* the LOAD / FSIMAGE — W127/F10 + W130: the model swap class.
              * THE ENGINE'S OWN LAW (verified in full): Chara_Load
