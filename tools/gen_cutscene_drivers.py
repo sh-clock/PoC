@@ -1218,7 +1218,8 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("npc", 0),
-                         1 if r.get("op") == "statusInc" else 0))
+                         1 if r.get("op") == "statusInc"
+                         else 2 if r.get("op") == "statusDec" else 0))
     def sfxflag_mask(f):
         # sfx.h:9-12: None 0, Mono 1<<0, NoDistAtten 1<<1,
         # UpdateAttribs 1<<2
