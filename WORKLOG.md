@@ -17134,3 +17134,52 @@ THE SEAM INVESTIGATION — WHAT WAS MEASURED AND WHAT WAS *NOT* CLAIMED (the fal
 REMAINS (the next wave, in priority order): (a) THE AABB CULL PORT — `Vw_AabbVisibleInFrustumCheck` (`vw_calc.c:531-786`) is still an own-heuristic `anySpan` approximation in `sh1_water.c:4074-4130` (the engine's real law: the far/near 8-count verdicts, `regionFlags.flags[1][1]`, `Vw_ScreenRegionSpanCheck` (`vw_calc.c:788-835`), the 12-edge far-plane clip + re-project loop, then the `flags0/flags1` verdict chain, then the unconditional `return true`) — this is the ONE remaining selective mechanism that can drop a buffer the engine draws, i.e. the only remaining candidate for a genuine app-side hole; port it verbatim and diff the two verdicts over the corpus camera sweep (the debug dump above is the harness seed). (b) The same round-half-up idiom on OTHER camera Q12 quantities (`sh1_rain.c:523-524/542-543/646-647`) — separate issue, unverified against the particle decomp, NOT touched. (c) The seam report itself stays OPEN: reproduce it with a bright (day) fog preset so a leak is distinguishable from the night sky (`--listmodes` pair {6,3} night keeps the background at (24,24,24), which is why the dark-street captures cannot separate a leak from the sky). (d) The android-wallpaper twin carry of #810 (the W167 camera-Q8 fix) rides the next twin wave. (e) The user's other standing reports (cutscene animations/effects/VO/BGM overlaps) stay with the W155/W156/W160 cutscene waves.
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+---
+
+## W162-B — 2026-12-25 — PR #824 FILED (https://github.com/sh-clock/PoC/pull/824)
+
+**The W162 fix is now rebased onto current `main` (`7dad019`), fully re-verified and FILED as PR #824.**
+Branch `audit/w162-anim-info-sparse-idx` @ `3be35c9`.
+
+### Repo state discovered on resuming (important — other agents are active)
+
+* **#800 was MERGED** — my EndingDahlia table-size fix is in `main`.
+* **#789 and #793 were CLOSED WITHOUT MERGE.**
+  * #789: the maintainer verified **the diagnosis was right but the fix did not achieve its stated
+    goal** — AMUSE1's 1625/1624 and ENDAB's 1689 were still silent *on my own branch*. Superseded by the
+    W164 reimplant (`4d0197b6`), which adds the XA arm of the task map (`sd_call.c:139-148`). **LESSON:
+    verify the FIX achieves the GOAL end-to-end, not merely that the code is right.**
+  * #793: superseded — the dump-path fade/border tick had already landed via #775 (`e6b64674`).
+* Open PRs from parallel agents: #819, #820, #821, #822 (HIDDEN1/HALLWAY, W167/W168/W169).
+
+### Re-verification on the rebased branch (all re-run from a clean state)
+
+| check | result |
+|---|---|
+| generator determinism | regenerated header byte-identical ✓ |
+| `-Wall -Wextra` | clean, no new warnings ✓ |
+| **vs the shipped machine code** | all 3 tables **IDENTICAL entry-for-entry** ✓ |
+| same check on `main` @7dad019 | Kaufmann **15 rows differ**, Cybil **22 rows differ** |
+| E2E real `LAST3.DMS` + `ER03FD.glb` | main **6 refusals** → branch **0** ✓ |
+| 13 other cutscenes | refusal counts identical in every one ✓ |
+| full `tools/tests` | 31 fail on main, 31 here, **same set — 0 new** ✓ |
+| `npc_anim_link_gate_test.py` | PASS, 795 rows ✓ |
+
+The decisive measurement is the **entry-for-entry comparison of every generated row against
+`VIN/MAP7_S03.BIN`** at the addresses `sym.map7_s03.txt` records, checking playbackFunc pointer, status
+byte, linkStatus byte and Q12 duration. This simultaneously **confirms #800 was correct for EndingDahlia
+(0 rows differ)** and proves that Kaufmann and Cybil play the wrong rows on `main` today.
+
+**#800's gate carve-out removed.** #800 had added `if tbl == "NPC_ENDINGDAHLIA" and len(hrows) > len(rows):
+continue` to `npc_anim_link_gate_test.py`. Under #824 EndingDahlia passes the full alignment law unaided
+(length `max(idx)+1`, row `i` carries packed status `i`), so the carve-out was papering over the
+misalignment, not expressing a real exception.
+
+### Method notes
+
+* The local branch was rebuilt from `up/main` as a fresh branch (three files only). The remote branch had
+  never had a PR and held only my own abandoned commit `85cf825`, so replacing it destroyed no reviewed
+  work — but a `+` refspec was used once; prefer `--force-with-lease` or a fresh branch name in future.
+* **`git add -A` in this repo sweeps in `out/` (GLB build artefacts) — never use it.** Stage explicit paths.
+* `/tmp` is wiped between turns: keep PR bodies and audit artefacts under `/home/user/<workdir>/`.
