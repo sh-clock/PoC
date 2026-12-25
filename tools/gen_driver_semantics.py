@@ -226,6 +226,18 @@ CALL_PATTERNS = {
     "animFlag": re.compile(
         r"Model_AnimFlags(Set|Clear)\(\s*&\s*([^.]+?)\s*\.model\s*,"
         r"\s*AnimFlag_Visible\s*\)"),
+    # W155: THE POSITIONAL SFX — Sfx_WithFlagsPlay(sfxId, &pos, vol, flags)
+    # (sfx.c:151-204). sfxCalls[] models SD_Call only, so every cutscene
+    # SFX that carries a POSITION (the door SFX, the LOCKER's locker-door
+    # family, SIP's two-shot pair, GARAGE1's garage-door pair, ...) was
+    # unmodelled: 28 sites across 11 cutscenes. The position is the
+    # source; the volume is the q23_8 arg; the flags select the balance
+    # (SfxFlag_Mono) and the attenuation (SfxFlag_NoDistAtten).
+    "sfxPos": re.compile(
+        r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&Q12_VECTOR3\(\s*"
+        r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*"
+        r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\))\s*,\s*"
+        r"(SfxFlag_\w+(?:\s*\|\s*SfxFlag_\w+)*)\s*\)"),
     # W148: THE timer_C6 LAWS — the per-tick SubCharacter fade factor
     # (chara.h:160 `q3_12 timer_C6`) written by the ending drivers' case
     # bodies. THE CONSUMER is WorldGfx_CharaDraw(charaId, boneCoords,
@@ -408,6 +420,27 @@ def split_args(argstr):
     if cur.strip():
         out.append(cur.strip())
     return out
+
+
+def parse_q8vol(tok):
+    """'Q8(0.5f)' / 'Q8_CLAMPED(1.0f)' / 'Q8(7.0f / 8.0f)' -> the q23_8
+    integer Sfx_WithFlagsPlay takes (sfx.h:74 `q23_8 vol`). Q8(x) = x*256
+    (fixed_point.h); Q8_CLAMPED(x) = CLAMP(x, 0, 1)*256 — the CLAMPED form
+    is the engine's own `vol = Q8_CLAMPED(0.0f) < x ? x : ...` clamp
+    (sfx.c:172-179) already folded into the literal. Returns None for a
+    non-numeric expression (kept verbatim by the caller)."""
+    raw = tok.strip()
+    m = re.match(r"^Q8(_CLAMPED)?\(\s*(.+?)\s*\)$", raw)
+    if not m:
+        return None
+    clamped = bool(m.group(1))
+    expr = m.group(2)
+    if not re.fullmatch(r"[- \d./f]+", expr):
+        return None
+    v = eval(expr.replace("f", ""))
+    if clamped:
+        v = max(0.0, min(1.0, v))
+    return int(round(v * 256.0))
 
 
 def parse_lit(tok):
@@ -2258,6 +2291,25 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                 row["targetRaw"] = m.group(2)
             rows.append(row)
             continue
+        # W155: THE POSITIONAL SFX — Sfx_WithFlagsPlay(sfxId, &pos, vol,
+        # flags) (sfx.c:151-204). sfxCalls[] models SD_Call only, so these
+        # 28 sites were unmodelled. The position is the SOURCE world
+        # position; the engine's attenuation is source-to-PLAYER
+        # (sfx.c:122-126) and the balance is source-to-CAMERA
+        # (sfx.c:168 -> vc_util.c:361-388).
+        m = CALL_PATTERNS["sfxPos"].search(line)
+        if m and case is not None:
+            vol = parse_q8vol(m.group(5))
+            rows.append({"kind": "sfxPos", "step": step,
+                         "sfxEnum": m.group(1),
+                         "sfxId": sfx_enum.get(m.group(1)),
+                         "x": float(m.group(2)),
+                         "y": float(m.group(3)),
+                         "z": float(m.group(4)),
+                         "volQ8": vol,
+                         "flags": m.group(6).replace(" ", ""),
+                         "cite": cite, "fn": fn})
+            continue
         # W148: THE timer_C6 WRITE — the SubCharacter fade factor the
         # chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
         # 1250-1295: the lighting dims to (1 - timer) * worldTintColor).
@@ -3177,6 +3229,8 @@ def main():
                  # rows — the chara DRAW gate (game_sys_states.c:173 /
                  # npc_main.c:362)
                  "animFlags": [],
+                 # W155: the Sfx_WithFlagsPlay positional rows (sfx.c:151-204)
+                 "sfxPoses": [],
                  "timerSets": [], "fnGroups": [],
                  # W148: the per-tick SubCharacter fade factor rows
                  # (timer_C6 — the WorldGfx_CharaDraw dim law)
@@ -3260,6 +3314,9 @@ def main():
                 return (k, r["step"], r["npc"])
             if k == "animFlag":
                 return (k, r["step"], r["target"], r["set"])
+            if k == "sfxPos":
+                return (k, r["step"], r["sfxEnum"], r["x"], r["y"], r["z"],
+                        r["volQ8"], r["flags"])
             if k == "timerC6":
                 return (k, r["step"], r["npc"], r["op"],
                         r.get("rateF"), r.get("valueQ12"),
@@ -3449,6 +3506,8 @@ def main():
                     entry["charaClears"].append(r)
                 elif k == "animFlag":
                     entry["animFlags"].append(r)
+                elif k == "sfxPos":
+                    entry["sfxPoses"].append(r)
                 elif k == "timerC6":
                     entry["timerC6s"].append(r)
                 elif k == "awaitAnim":
