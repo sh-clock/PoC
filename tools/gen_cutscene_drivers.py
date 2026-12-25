@@ -437,6 +437,13 @@ def emit_w2a(out, tab, files, anim):
     # for the player, npc_main.c:362-365 for the NPCs).
     out.append("typedef struct { int16_t step, fnGroup; int8_t set;"
                " char target[12]; } Sh1SemCAnimFlag;")
+    # W155: THE POSITIONAL SFX ROWS — Sfx_WithFlagsPlay(sfxId, &pos, vol,
+    # flags) (sfx.c:151-204). xQ12/yQ12/zQ12 = the Q12_VECTOR3 source
+    # position (q19_12); volQ8 = the q23_8 volume; flags = the SfxFlag
+    # bitmask (sfx.h:9-12).
+    out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
+               " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags; }"
+               " Sh1SemCSfxPos;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
     # W148: the timer_C6 ramp rows — the SubCharacter fade factor (the
@@ -630,6 +637,11 @@ def emit_w2a(out, tab, files, anim):
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "npc"]))
+        # W155: the Sfx_WithFlagsPlay positional rows
+        rows["sfxPoses"] = _dedupe(e.get("sfxPoses") or [],
+                                   lambda r: _rowkey(r, ["fnGroup", "step",
+                                                         "sfxId", "x", "y",
+                                                         "z", "volQ8"]))
         # W155: the AnimFlag_Visible draw-gate rows
         rows["animFlags"] = _dedupe(e.get("animFlags") or [],
                                     lambda r: _rowkey(r, ["fnGroup", "step",
@@ -911,6 +923,27 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("npc", 0)))
+    def sfxflag_mask(f):
+        # sfx.h:9-12: None 0, Mono 1<<0, NoDistAtten 1<<1,
+        # UpdateAttribs 1<<2
+        m = 0
+        for tok in str(f or "").split("|"):
+            tok = tok.strip()
+            m |= {"SfxFlag_None": 0, "SfxFlag_Mono": 1,
+                  "SfxFlag_NoDistAtten": 2,
+                  "SfxFlag_UpdateAttribs": 4}.get(tok, 0)
+        return m
+
+    emit_rows("Sh1SemCSfxPos", "k_semCSfxPos",
+              [r for n in sem_rows for r in sem_rows[n]["sfxPoses"]],
+              '{ %d, %d, %d, %d, %d, %d, %d, %d }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("sfxId") or 0,
+                         int(round((r.get("x") or 0.0) * 4096.0)),
+                         int(round((r.get("y") or 0.0) * 4096.0)),
+                         int(round((r.get("z") or 0.0) * 4096.0)),
+                         r.get("volQ8") or 0,
+                         sfxflag_mask(r.get("flags"))))
     emit_rows("Sh1SemCAnimFlag", "k_semCAnimFlags",
               [r for n in sem_rows for r in sem_rows[n]["animFlags"]],
               '{ %d, %d, %d, "%s" }',
@@ -1185,6 +1218,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCDmsRead *dmsReads; int nDmsReads;")
     out.append("  const Sh1SemCClear *clears; int nClears;")
     out.append("  const Sh1SemCAnimFlag *animFlags; int nAnimFlags;")
+    out.append("  const Sh1SemCSfxPos *sfxPoses; int nSfxPoses;")
     out.append("  const Sh1SemCAwait *awaits; int nAwaits;")
     out.append("  const Sh1SemCTimerC6 *timerC6s; int nTimerC6s;")
     out.append("  const Sh1SemCTimerSet *timerSets; int nTimerSets;")
@@ -1223,7 +1257,8 @@ def emit_w2a(out, tab, files, anim):
     for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
               "timers", "fades", "stepInc", "stepReset", "cross",
               "rumble", "jumps",
-              "agates", "dmsReads", "clears", "animFlags", "awaits",
+              "agates", "dmsReads", "clears", "animFlags", "sfxPoses",
+              "awaits",
               "timerC6s",
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
@@ -1251,6 +1286,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCJumps + %d, %d,'
                    ' k_semCAGates + %d, %d, k_semCDmsReads + %d, %d,'
                    ' k_semCClears + %d, %d, k_semCAnimFlags + %d, %d,'
+                   ' k_semCSfxPos + %d, %d,'
                    ' k_semCAwaits + %d, %d,'
                    ' k_semCTimerC6s + %d, %d,'
                    ' k_semCTimerSets + %d, %d, k_semCDmsLoads + %d, %d,'
@@ -1276,6 +1312,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "dmsReads")], s.get("dmsReads", 0),
                       off[(name, "clears")], s.get("clears", 0),
                       off[(name, "animFlags")], s.get("animFlags", 0),
+                      off[(name, "sfxPoses")], s.get("sfxPoses", 0),
                       off[(name, "awaits")], s.get("awaits", 0),
                       off[(name, "timerC6s")], s.get("timerC6s", 0),
                       off[(name, "timerSets")], s.get("timerSets", 0),
@@ -1287,7 +1324,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
                       off[(name, "camShifts")], s.get("camShifts", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 27 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 28 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its
