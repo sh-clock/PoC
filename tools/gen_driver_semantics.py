@@ -176,6 +176,20 @@ CALL_PATTERNS = {
         r"|Q12_MULT_PRECISE\(\s*g_DeltaTime\s*,\s*Q12\(([\d.]+)f?\)\s*\)"
         r"\s*\+\s*g_Cutscene_Timer)"
         r"\s*\)?\s*,\s*Q12\(([\d.]+)f?\)\s*\)"),
+    # W170: the hand-written MIN advance's paired MAX floor —
+    #   g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(floor));
+    # written AFTER the MIN/if pair in the same case (LOCKER cases
+    # 9/11/12/13: map1_s01.c:912/:928/:935/:945 — the ONLY four of the
+    # 19 handMin sites corpus-wide carrying one). The floor lifts the
+    # timer the tick the case is entered (case 9 enters at the case-7
+    # cap 8.0 and is floored to 16.0 that same tick), so dropping it
+    # stretches the case (case 9: (33-8)/18 = 1.389 s in the port vs
+    # (33-16)/18 = 0.944 s in the engine) and delays every
+    # timer-gated sample downstream (the CAT transform gate is
+    # timer >= 16, map1_s01.c:1011).
+    "timerHandMax": re.compile(
+        r"g_Cutscene_Timer\s*=\s*MAX\(\s*g_Cutscene_Timer\s*,\s*"
+        r"Q12\(([\d.]+)f?\)\s*\)"),
     "inc": re.compile(r"\bSysWork_StateStepIncrement\(\s*0\s*\)"),
     "fade": re.compile(
         r"Event_ScreenFadeCmd\(\s*([\w]+)\s*,\s*(\w+)\s*,\s*([^,]*),\s*([^,]*),\s*"
@@ -192,6 +206,16 @@ CALL_PATTERNS = {
     # (map7_s03_3.c:6608/:7087/:7268/:7675) — the range parses from the
     # guard; the port has no pad, so the row fires as the traced event.
     "rumble": re.compile(r"\bVibration_Rumble\(\s*\)"),
+    # W171: the DIRECT script play — Vibration_PlayStrength(script,
+    # strength) inside a case body (vibration.c: Vibration_Play starts
+    # the e_VibScriptIdx script at that strength). The rumble pattern
+    # above matches only the Vibration_Rumble() WINDOW form (the
+    # endings' pre-switch gates); the two direct sites in src/maps are
+    # LOCKER case 8 (map1_s01.c:900, Unk18/96 — a DRIVER row) and the
+    # non-driver locker-door update (map1_s03.c:2056, outside the
+    # driver sweep). One-shot at its step, like an sfxPos row.
+    "vibPlay": re.compile(
+        r"\bVibration_PlayStrength\(\s*(\w+)\s*,\s*([\w]+)\s*\)"),
     # W122-A4: the END marker — SysWork_StateStepReset() sets
     # sysStateSteps[0] = NO_VALUE (game.h:506-514) so the next tick
     # runs the switch's DEFAULT clause (the cutscene exit).
@@ -251,6 +275,11 @@ CALL_PATTERNS = {
     # engine's inline anim->status++ (model.h:157-160)
     "statusInc": re.compile(
         r"ModelAnim_StatusIncrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
+    # W174: ModelAnim_StatusDecrement(&NPC_CHARA(n).model.anim) — the
+    # engine's inline anim->status-- (model.h:166-169); POOL1 case 12
+    # (map5_s02_2.c:606) is the corpus's only site
+    "statusDec": re.compile(
+        r"ModelAnim_StatusDecrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
     "charaClear": re.compile(
         r"Chara_ModelCharaIdClear\(\s*([^,]+?)\s*,"),
     # W156-E: the widened form — the fn-local aliases (CAFE's &cybilChara,
@@ -290,6 +319,18 @@ CALL_PATTERNS = {
     # unmodelled: 28 sites across 11 cutscenes. The position is the
     # source; the volume is the q23_8 arg; the flags select the balance
     # (SfxFlag_Mono) and the attenuation (SfxFlag_NoDistAtten).
+    # W170 (lightIntensity audit): the case bodies' own WORLD-LIGHT
+    # multiplier write — g_SysWork.lightIntensity = Q12(x). The engine
+    # applies it to the WHOLE light every frame (effects.c:476-478:
+    # `lightIntensity = Q12_MULT(func_8003F4DC(... spotLightIntensity
+    # ...), g_SysWork.lightIntensity)`), so a case body that writes it
+    # dims/brightens the room for its step. 89 rows over 26 corpus
+    # drivers were never extracted (the port's carrier stayed at the
+    # boot identity). The growth/decay forms (map1_s05.c:144/153/237/
+    # 258 — the boiler-room flicker, NOT a cutscene driver) are a
+    # DIFFERENT family and stay in the decomp only.
+    "lightIntensity": re.compile(
+        r"\bg_SysWork\.lightIntensity\s*=\s*Q12\(\s*(-?[\d.]+)f?\s*\)\s*;"),
     "sfxPos": re.compile(
         r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&Q12_VECTOR3\(\s*"
         r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*"
@@ -840,6 +881,17 @@ def load_sfx_enum(decomp):
     return parse_enums(open(p).read())
 
 
+def load_vib_enum(decomp):
+    """include/bodyprog/libkpad/vibration.h -> {VibScriptIdx_*: int}
+    (the e_VibScriptIdx enum; Unk18 = 18)."""
+    p = os.path.join(decomp, "include", "bodyprog", "libkpad",
+                     "vibration.h")
+    if not os.path.isfile(p):
+        return {}
+    return {k: v for k, v in parse_enums(open(p).read()).items()
+            if k.startswith("VibScriptIdx_")}
+
+
 def sweep_cases(body, enums=None, state_res=(STATE_STEP_EXPR,)):
     """walk the function body with a switch/case stack; yield
     (lineno, line, step) where `step` is the active STATE-STEP case label:
@@ -1312,6 +1364,13 @@ def camera_census(decomp, corpus_fns):
     sites = []
     maps_root = os.path.join(decomp, "src", "maps")
     for root, _dirs, files in os.walk(maps_root):
+        # W170: the os.walk ORDER is the filesystem's, so a fresh run of
+        # this sweep produced a randomly re-ordered cameraCensus (the
+        # row DATA was identical — verified by the sorted-key semantic
+        # diff — but every regeneration diffed the whole census). Sort
+        # the descent so the emitted order is the map dir's own name
+        # order on every machine (determinism, no data change).
+        _dirs.sort()
         for f in sorted(files):
             if not f.endswith(".c"):
                 continue
@@ -1895,7 +1954,8 @@ def compute_case_falls(ov, fname, fn, enums):
     return rows
 
 
-def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
+def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
+                 state_res=None,
                  sub_driver_fns=None, chain_mode=False):
     """walk one driver fn; returns (site rows, audioIdx resets, error).
 
@@ -2223,23 +2283,48 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         # pattern above) — same row shape, handMin flagged; the
         # paired-form pass below flips autoAdvance on and drops the
         # guarded stepInc it owns. fromQ12/fromF ride 0 (the hand form
-        # has no floor clamp-up; the walk's handMin branch never reads
-        # them). clampToEnd rides true (the MIN clamp IS the cap every
-        # tick).
+        # has no Event_CutsceneTimerAdvance-style floor clamp-up; the
+        # walk's handMin branch never reads them). clampToEnd rides
+        # true (the MIN clamp IS the cap every tick).
+        # W170: the paired MAX floor (LOCKER cases 9/11/12/13 only) —
+        # scan the rest of the SAME case (to its break / the next
+        # case|default label) for `g_Cutscene_Timer = MAX(...)`; the
+        # walk applies it after the MIN + the >=cap advance test,
+        # verbatim the engine's statement order.
         m = CALL_PATTERNS["timerHandMin"].search(line)
         if m:
             rateF = float(m.group(1) or m.group(2))
             capF = float(m.group(3))
-            rows.append({"kind": "timer", "step": step,
-                         "rateQ12": int(round(rateF * 4096.0)),
-                         "rateF": rateF,
-                         "fromQ12": 0, "fromF": 0.0,
-                         "capQ12": int(round(capF * 4096.0)),
-                         "capF": capF,
-                         "clampToEnd": True,
-                         "autoAdvance": False,
-                         "handMin": True,
-                         "cite": cite, "fn": fn})
+            floorQ12, floorF, floorCite = -1, None, None
+            for (il, iln) in body:
+                if il <= lineno:
+                    continue
+                s = iln.strip()
+                if re.match(r"(case|default)\b", s):
+                    break
+                mf = CALL_PATTERNS["timerHandMax"].search(iln)
+                if mf:
+                    floorF = float(mf.group(1))
+                    floorQ12 = int(round(floorF * 4096.0))
+                    floorCite = "src/maps/%s/%s:%d" % (
+                        ov.key.lower(), fname, il)
+                    break
+                if s.startswith("break"):
+                    break
+            row = {"kind": "timer", "step": step,
+                   "rateQ12": int(round(rateF * 4096.0)),
+                   "rateF": rateF,
+                   "fromQ12": 0, "fromF": 0.0,
+                   "capQ12": int(round(capF * 4096.0)),
+                   "capF": capF,
+                   "clampToEnd": True,
+                   "autoAdvance": False,
+                   "handMin": True,
+                   "floorQ12": floorQ12, "floorF": floorF,
+                   "cite": cite, "fn": fn}
+            if floorCite:
+                row["floorCite"] = floorCite
+            rows.append(row)
             continue
         m = CALL_PATTERNS["inc"].search(line)
         if m and case is not None:
@@ -2334,6 +2419,23 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                          "hi": hi, "guard": guard,
                          "cite": cite, "fn": fn})
             continue
+        m = CALL_PATTERNS["vibPlay"].search(line)
+        if m:
+            # W171: the direct Vibration_PlayStrength(script, strength)
+            # — one-shot at its case step (LOCKER case 8). The strength
+            # is a plain int literal (96 / 0x60 both spell the same
+            # byte); the script resolves through the e_VibScriptIdx
+            # enum (-1 = unresolved name, kept raw in "script").
+            try:
+                strength = int(m.group(2), 0)
+            except ValueError:
+                strength = m.group(2)
+            rows.append({"kind": "vibPlay", "step": step,
+                         "script": m.group(1),
+                         "scriptIdx": (vib_enum or {}).get(m.group(1), -1),
+                         "strength": strength,
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["stepReset"].search(line)
         if m and case is not None:
             row = {"kind": "stepReset", "step": step,
@@ -2419,6 +2521,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         m = CALL_PATTERNS["statusInc"].search(line)
         if m and case is not None:
             rows.append({"kind": "charaClear", "op": "statusInc",
+                         "step": step, "npc": int(m.group(1)),
+                         "cite": cite, "fn": fn})
+            continue
+        # W174: the anim-status decrement (op "statusDec" — POOL1 case 12)
+        m = CALL_PATTERNS["statusDec"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "charaClear", "op": "statusDec",
                          "step": step, "npc": int(m.group(1)),
                          "cite": cite, "fn": fn})
             continue
@@ -2534,6 +2643,19 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             rows.append({"kind": "timerC6", "step": step,
                          "npc": int(m.group(1)), "op": "set",
                          "valueQ12": q12, "cite": cite, "fn": fn})
+            continue
+        # W170 (lightIntensity audit): g_SysWork.lightIntensity =
+        # Q12(x) — see the CALL_PATTERNS entry. The write is the case
+        # body's own one-shot (the engine's switch runs it once per
+        # entry, game.h:506-514); the value is the q19_12 product the
+        # WorldEnv_Update multiply consumes verbatim (Q12_MULT is the
+        # (a*b)>>12 the port already runs on the same carrier).
+        m = CALL_PATTERNS["lightIntensity"].search(line)
+        if m and case is not None:
+            v = float(m.group(1))
+            rows.append({"kind": "lightIntensity", "step": step,
+                         "valueQ12": q12_of(v), "valueF": v,
+                         "cite": cite, "fn": fn})
             continue
         # W127/F8: Event_CharaAnimPlayToEnd(&chara, animState) — the
         # SetState + await-End sub-machine (events_util.c:715-731).
@@ -3124,7 +3246,8 @@ def pair_flag_branches(rows, pair_field):
     return branches
 
 
-def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
+def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
+                vib_enum=None):
     """the overlay's D_800F4805 ending-dispatch graph — the A1 appendix
     + A6 §4.1 master chain, swept verbatim from the decomp.
 
@@ -3139,7 +3262,7 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
     machines = []
     for fn, first_line in chain_fns:
         rows, _res, err = sweep_driver(
-            ov, fname, fn, enums, sfx_enum,
+            ov, fname, fn, enums, sfx_enum, vib_enum,
             state_res=(OUTER_STATE_EXPR,), sub_driver_fns=sub_drivers,
             chain_mode=True)
         if rows is None:
@@ -3169,6 +3292,10 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
     lensFlares = []
     newSongs, rumbles = [], []          # W135-A6: the chain's own Bgm/
                                          # vibration rows
+    # W170 (lightIntensity audit): the chain machines' own world-light
+    # multiplier writes (the ending family's func_800E514C rows — the
+    # LAST/END drivers, map7_s03_3.c:6134..6545)
+    lightIntensities = []
     machineSets = []
     dmsIndexWrites = []
     for m in machines:
@@ -3212,6 +3339,10 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
                 crossfades.append({x: r2.get(x) for x in
                                    ("machine", "fn", "step", "bgm",
                                     "cite")})
+            elif k == "lightIntensity":
+                lightIntensities.append({x: r2.get(x) for x in
+                                         ("machine", "fn", "step",
+                                          "valueQ12", "valueF", "cite")})
             elif k == "bgmNewSong":
                 newSongs.append({x: r2.get(x) for x in
                                  ("machine", "fn", "step", "bgm",
@@ -3309,6 +3440,8 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
         chain["timerSets"] = timerSets
     if flagWrites:
         chain["flagWrites"] = flagWrites
+    if lightIntensities:
+        chain["lightIntensities"] = lightIntensities
     if fades:
         chain["fades"] = fades
     if crossfades:
@@ -3346,6 +3479,7 @@ def main():
 
     table = json.load(open(CUT_TABLE))
     sfx_enum = load_sfx_enum(args.decomp)
+    vib_enum = load_vib_enum(args.decomp)
     file_enums = {}                     # fname -> {NAME: int}
     overlays = {}
     drivers = {}   # dms base -> {overlays, fns[(key,file,fn,driverSteps)]}
@@ -3410,7 +3544,8 @@ def main():
             if not chain_fns:
                 continue
             chain = build_chain(ov, fname, chain_fns, sub_drivers,
-                                file_enums.get(fname, {}), sfx_enum)
+                                file_enums.get(fname, {}), sfx_enum,
+                                vib_enum)
             if chain:
                 chains[key] = chain
 
@@ -3441,7 +3576,7 @@ def main():
                  "lensFlares": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
-                 "newSongs": [], "rumbles": [],
+                 "newSongs": [], "rumbles": [], "vibPlays": [],
                  "stepSet": [], "audioGates": [],
                  "dmsReads": [], "charaClears": [], "awaitAnims": [],
                  # W155: the Model_AnimFlagsSet/Clear AnimFlag_Visible
@@ -3451,6 +3586,10 @@ def main():
                  # W155: the Sfx_WithFlagsPlay positional rows (sfx.c:151-204)
                  "sfxPoses": [],
                  "timerSets": [], "fnGroups": [],
+                # W170 (lightIntensity audit): the case bodies' own
+                # g_SysWork.lightIntensity = Q12(x) writes — the WORLD
+                # LIGHT multiplier (effects.c:476-478)
+                "lightIntensities": [],
                  # W148: the per-tick SubCharacter fade factor rows
                  # (timer_C6 — the WorldGfx_CharaDraw dim law)
                  "timerC6s": [],
@@ -3515,6 +3654,8 @@ def main():
                 return (k, r["step"], r["bgm"])
             if k == "rumble":
                 return (k, r["lo"], r["hi"])
+            if k == "vibPlay":
+                return (k, r["step"], r["scriptIdx"], r["strength"])
             if k == "stepInc":
                 return (k, r["step"])
             if k == "stepReset":
@@ -3589,7 +3730,8 @@ def main():
         for okey, fname, fn, dsteps in drivers[base]["fns"]:
             ov = overlays[okey]
             rows, resets, err = sweep_driver(
-                ov, fname, fn, file_enums.get(fname, {}), sfx_enum)
+                ov, fname, fn, file_enums.get(fname, {}), sfx_enum,
+                vib_enum)
             if rows is None:
                 entry["gaps"].append("%s: %s" % (fn, err))
                 errors.append("%s/%s: %s" % (okey, base, err))
@@ -3713,6 +3855,8 @@ def main():
                     entry["newSongs"].append(r)
                 elif k == "rumble":
                     entry["rumbles"].append(r)
+                elif k == "vibPlay":
+                    entry["vibPlays"].append(r)
                 elif k == "stepReset":
                     entry["stepReset"].append(r)
                 elif k == "stepSet":
@@ -3735,6 +3879,8 @@ def main():
                     entry["awaitAnims"].append(r)
                 elif k == "timerSet":
                     entry["timerSets"].append(r)
+                elif k == "lightIntensity":
+                    entry["lightIntensities"].append(r)
                 elif k == "lensFlare":
                     entry["lensFlares"].append(r)
                 # W134-A7: the new classes
@@ -4009,6 +4155,7 @@ def main():
             "crossfades": len(entry["crossfades"]),
             "newSongs": len(entry["newSongs"]),
             "rumbles": len(entry["rumbles"]),
+            "vibPlays": len(entry["vibPlays"]),
             "stepReset": len(entry["stepReset"]),
             "stepSet": len(entry["stepSet"]),
             "skipGates": len(entry["skipGates"]),

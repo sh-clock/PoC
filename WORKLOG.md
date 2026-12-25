@@ -16847,7 +16847,6 @@ REMAINS (the next wave, launched): the 44-cutscene sequential E2E sweep (the own
 
 THE COMMANDMENTS (embedded, agents.md): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
 
-<<<<<<< HEAD
 ---
 
 ## SESSION W164 RECORD (2026-12-25) — THE PR-FIRST WAVE: THE 25-PR REVIEW+MERGE MARATHON (the W159/W156/W160-W163 fleet's PRs)
@@ -17092,15 +17091,6 @@ THE WORKSPACE ARTIFACTS: audit/famcmp.py = v3 (the main-switch fix); audit/famdi
 REMAINS (the honest tail): the GARAGE1 post-advance jump law (next wave, the PR is one issue); the KITCHEN1 anim-sync wave; the #785/#786 wallpaper twins blocked on the generator carry; the open-PR diff backlog (#777 back to #737 — read before filing dupes; #777 confirmed covering KITCHEN1's 1667 positional sfx, #760 covering the CAFE2/OPEN/LOCKER MIN-clamp class, #757 covering the savegame-else jumps); the harnesses-repo cutscene-walk harness (the W155 PR's validation rode it; this session's w156_counter_walk_harness.c lives PoC-side in tools/tests and can seed it); LAST3's full audit (the user's flagged item — the XA pending gate #766 already covers its known issue; the loading/VFX/anims sweep still owed); the remaining 42 cutscenes (randomized chunks).
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
-=======
-## AUDIT RECORD — renderer baked-lattice census (auditor session, 2026-12-25)
-
-SCOPE: the owner's report of background/fog leaking through room seams, hypothesised to originate in the glTF conversion (tools/ipd2gltf.py) rather than the renderer.
-
-FINDING (evidence only — NO behaviour change in this PR): the converter bakes world-space vertices, wp = R.dot(lp) + t + m (tools/ipd2gltf.py:7779-7780), and every instance node is an identity transform (sh1_sh1x_ot.c node walk). The app then re-snaps each baked component with (int16)lrintf(v*256) (src/sh1_render.c:171, :275), while the console's GTE stores the truncating >>12 result (src/sh1_render.c:287, :414). Measured with tools/tests/renderer_baked_lattice_census.py: THRF9FD.glb 14.65% of position components off the Q8 lattice (worst 0.5 Q8, 49/159 primitives); HP0003.glb 0.00% (axis-aligned instances only). The renderer's own header (sh1_render.c:226-229) records this as "the same baked-vert price every PoC path pays".
-
-STATUS: UNPROVEN as the seam cause. A ±0.5 Q8 (≈2 mm) per-component error is a candidate for sub-pixel T-junction cracks at shared edges, but no render was captured, so the causal link to the fog leak is NOT established. The proper fix (feed the embedded SH1X local vertices + instance rt/t through the existing gte_compose_view path, instead of the baked world verts) is an architectural change and is deliberately NOT shipped here; it requires a render-level before/after gate first.
->>>>>>> refs/remotes/pr/807
 ## AUDIT RECORD — renderer baked-lattice census (auditor session, 2026-12-25)
 SCOPE: the owner's report of background/fog leaking through room seams, hypothesised to originate in the glTF conversion (tools/ipd2gltf.py) rather than the renderer.
 FINDING (evidence only — NO behaviour change in this PR): the converter bakes world-space vertices, wp = R.dot(lp) + t + m (tools/ipd2gltf.py:7779-7780), and every instance node is an identity transform (sh1_sh1x_ot.c node walk). The app then re-snaps each baked component with (int16)lrintf(v*256) (src/sh1_render.c:171, :275), while the console's GTE stores the truncating >>12 result (src/sh1_render.c:287, :414). Measured with tools/tests/renderer_baked_lattice_census.py: THRF9FD.glb 14.65% of position components off the Q8 lattice (worst 0.5 Q8, 49/159 primitives); HP0003.glb 0.00% (axis-aligned instances only). The renderer's own header (sh1_render.c:226-229) records this as "the same baked-vert price every PoC path pays".
@@ -17134,6 +17124,26 @@ THE SEAM INVESTIGATION — WHAT WAS MEASURED AND WHAT WAS *NOT* CLAIMED (the fal
 REMAINS (the next wave, in priority order): (a) THE AABB CULL PORT — `Vw_AabbVisibleInFrustumCheck` (`vw_calc.c:531-786`) is still an own-heuristic `anySpan` approximation in `sh1_water.c:4074-4130` (the engine's real law: the far/near 8-count verdicts, `regionFlags.flags[1][1]`, `Vw_ScreenRegionSpanCheck` (`vw_calc.c:788-835`), the 12-edge far-plane clip + re-project loop, then the `flags0/flags1` verdict chain, then the unconditional `return true`) — this is the ONE remaining selective mechanism that can drop a buffer the engine draws, i.e. the only remaining candidate for a genuine app-side hole; port it verbatim and diff the two verdicts over the corpus camera sweep (the debug dump above is the harness seed). (b) The same round-half-up idiom on OTHER camera Q12 quantities (`sh1_rain.c:523-524/542-543/646-647`) — separate issue, unverified against the particle decomp, NOT touched. (c) The seam report itself stays OPEN: reproduce it with a bright (day) fog preset so a leak is distinguishable from the night sky (`--listmodes` pair {6,3} night keeps the background at (24,24,24), which is why the dark-street captures cannot separate a leak from the sky). (d) The android-wallpaper twin carry of #810 (the W167 camera-Q8 fix) rides the next twin wave. (e) The user's other standing reports (cutscene animations/effects/VO/BGM overlaps) stay with the W155/W156/W160 cutscene waves.
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+---
+
+### W167b ADDENDUM — THE SWANSTATION CHECK REFUTES THE #823 QUAD-DIAGONAL MECHANISM (the proposed fix is WITHDRAWN; the reproduction stands)
+THE OWNER'S ORDER: "remember, it must be accurate to the ps1 (using swanstation) and the decomp." The #823 issue (opened earlier this session from the HP0202 capture) proposed making the engine quad's interior diagonal inclusive on one half, on the stated ground that "the PS1 GPU rasterizes a GT4 as ONE quad primitive". That claim was read against the reference BEFORE any code was written — and it is WRONG. Recorded so no future session re-derives it.
+THE REFERENCE LAW (libretro/swanstation, src/core/gpu_sw_backend.cpp, read live this session):
+- `:29-42` GPU_SW_Backend::DrawPolygon: `(this->*DrawFunction)(cmd, &cmd->vertices[0], &cmd->vertices[1], &cmd->vertices[2]); if (rc.quad_polygon) (this->*DrawFunction)(cmd, &cmd->vertices[2], &cmd->vertices[1], &cmd->vertices[3]);` — a POLY_GT4 IS two independent triangles (v0,v1,v2)+(v2,v1,v3), shared edge v1-v2. There is NO single-primitive quad. The decomposition raster_tri already draws (the EMISSION CONTRACT's tri1=(v0,v2,v1), tri2=(v2,v3,v1), sh1_raster.c:567) IS the reference's own. => the proposed "restore one primitive" fix would have moved the renderer AWAY from the reference. WITHDRAWN.
+- `:285-288` MakePolyXFP(x) = ((uint64_t)x << 32) + ((1ULL << 32) - (1 << 11)) — the left edge carries a +1-2^-21 bias; `:306-309` GetPolyXFP_Int = xfp >> 32 floors it back => LEFT/TOP INCLUSIVE.
+- `:291-304` MakePolyXFPStep(dx,dy): `dx_ex = dx<<32; if (dx_ex<0) dx_ex -= dy-1; if (dx_ex>0) dx_ex += dy-1; ret = dx_ex/dy;` — the slope is ROUNDED AWAY FROM ZERO, per edge.
+- DrawSpan(x_start, x_bound) is HALF-OPEN => RIGHT/BOTTOM EXCLUSIVE (`:385-436`, the walk at `:575-635`).
+- The two halves integrate the SAME diagonal through DIFFERENT steps (bound_coord_us v0->v1 vs bound_coord_ls v1->v2 vs base_step v0->v2 — `:490-570`), each independently rounded — so the REFERENCE can itself drift +-1 px along a quad diagonal at some slopes, in either direction.
+THE CONSEQUENCE: raster_tri shares the diagonal EXACTLY (identical vertex coords, one arithmetic chain), so the app is WATERTIGHT across a quad's interior and CANNOT produce the diagonal crack #823 claimed. The 147 measured (100,92,108) pixels at HP0202 --fixcam 1 are therefore NOT the quad split. #823's fix is a false positive, withdrawn by this record (a correction comment could not be posted — the session PAT has PR scope only and returns 403 on the issues endpoints; this WORKLOG entry IS the correction of record).
+WHAT STILL STANDS FROM #823 (unchanged, measured): the 147 fog-colour pixels are real; the --nofog control reads (16,16,16) with a count of 0 => they are background SHOW-THROUGH (holes); the colour is engine-correct — full-screen opaque POLY_G4 of fog.color at the farthest OT slot (bodyprog_80055028.c:118-180) over black GsSortClear(background2dColor) (game_main.c:299; colour 0,0,0 at game_main.c:77-79 / game_boot.c:52-54). THE HOLES ARE THE DEFECT, NOT THE LEAK COLOUR.
+THE CORRECTED NEXT STEP (localise BEFORE fixing — no fix may be written first):
+1. LOCALISE with --dbg-item N: a seam that survives with ONE item enabled is intra-item; one that vanishes is inter-item (two instances meeting at the same authored position).
+2. INTER-ITEM PRIME SUSPECT (to be proven, not assumed): the float vertex feed — sh1_render.c:998-1006 feeds the GTE (int16_t)llrintf(fx*256.0f), and for a BAKED item fx is a float matrix fold MINUS a float anchor (`:1007-1016`). On the console the vertex is an s16 INTEGER and the model translation an integer Q8, so the feed is EXACT integer arithmetic; two adjacent instances can therefore land 1 s16 unit apart in the app while coinciding exactly on the console => a 1-px gap at the join. The SH1X extras ALREADY carry the verbatim integers (Mesh.verts_xy/verts_z, the raw blocks in ipd2gltf.py) — the exact feed exists. THE LAW FOR THIS WHOLE CLASS: the app's coverage must never be "improved" past the reference; where the reference rounds per edge (MakePolyXFPStep) the port must round the same way.
+3. ACCEPTANCE for any candidate: the fogColor-exact count on HP0202 --fixcam 0..5 drops toward 0 AND no already-correct frame moves (the additive-water and THRF9FD goldens md5-stable).
+
+---
+
 
 ---
 
@@ -17268,3 +17278,192 @@ but whether arming it CHANGES anything observable is unproven. **Do not file wit
 * Engine trace player line: `P -1 1 s<a>/<b> f<flags> st<status> k<kf> a<alpha> t<time> pos … rot … x st… state <s> <u> <l>`.
 * `input/anim/` was ALREADY fully staged (60+ ANMs, all 44 DMS) — "file not found" is almost never a
   staging gap in this sandbox any more; check `glbs_chara/` instead.
+
+---
+
+## W163-B — 2026-12-25 — ★ PROVEN DEFECT FOUND: the port hardcodes player anim status 53 at EVERY cutscene's END (`src/sh1_dms.c:5330`). NOT YET FIXED OR FILED.
+
+### The defect
+
+```c
+// src/sh1_dms.c:5329-5330, inside the W135-A4 "END RESTORE STACK"
+if (!sem_player_calls(p, -1, 0) && p->semChain)
+    sem_player_write(p, -1, 53, 1);   /* W137: the finale's wrapper, :5494 */
+```
+
+**The port unconditionally writes the player's anim status `53` at the end of every cutscene.** The
+comment cites `map7_s03_3.c:5494` — but `:5494` is `Player_ControlUnfreeze(true)`, a *control* call, not
+an anim-status write. A control-unfreeze was turned into a hardcoded anim-status write.
+
+### Three-way engine ground truth: the original ends on a DIFFERENT status in every case
+
+| cutscene | engine's final player status | engine's final `extra.state` | port |
+|---|---|---|---|
+| **NURSE2** | **st52** (`k884 a680`) | **0** | 53, LOOP kf 503..542 forever |
+| **LAST3** | **st93** (`k813`) | **51** | (not measured) |
+| **LAST4** | **st117** | (not measured) | (not measured) |
+
+Verbatim engine lines:
+
+```
+NURSE2 (eng/NURSE2.0.txt, last tick):
+  P -1 1 s0/1 f3 st52 k884 a680 t3620864 pos 745968 0 -436640 rot 0 3072 0 x st52 k884 a680 t3620864 state 0 0 0
+LAST3 (eng/FIN_last3.txt, last tick):
+  P -1 1 s0/1 f3 st93 k813 a0 t3330896 pos 574672 0 -426400 rot 0 3196 0 x st93 k813 a0 t3330896 state 51 0 0
+```
+
+Port, NURSE2 (`FOGPOC_ANM_TRACE=1`, 3614 ticks): status 53 `LOOP kf 503..542` for the last **2389 ticks**.
+
+**Status 53 is not the engine's end-of-cutscene status for ANY of the three cutscenes that can be
+checked.** So the hardcoded write is wrong in general, and it is directly user-visible: after NURSE2 the
+player is stuck in the wrong looping animation — the owner's "NURSE2 has incorrect HERO animations".
+
+### The verbatim END law it should be following
+
+NURSE2's real default clause, `src/maps/map7_s01/map7_s01_2.c:527-544`:
+
+```c
+case 19:
+    GameFs_PlayerMapAnimLoad(g_SavegamePtr->mapIdx);   // <-- restores Harry's normal map anim set
+    Fs_QueueWaitForEmpty();
+    SysWork_StateStepIncrement(0);
+default:
+    Player_ControlUnfreeze(false);                    // <-- FALSE, not true (the port passes true)
+    SysWork_StateSetNext(SysState_Gameplay);
+    g_Cutscene_Timer = NO_VALUE;
+    ...
+    Player_WeaponAttackRestore();
+    func_8003D01C();
+    Anim_CharaTypeAnimInfoClear();
+```
+
+Two further citable divergences in the same block: the port logs `Player_ControlUnfreeze(true)`
+(`sh1_dms.c:5334`) where NURSE2's driver calls **`Player_ControlUnfreeze(false)`** (`:531`), and the port
+cites `map7_s03_3.c:5494-5495` — **the ENDINGS driver's END, a different cutscene family entirely** — as
+the law for every cutscene.
+
+**`GameFs_PlayerMapAnimLoad(g_SavegamePtr->mapIdx)` at case 19 is the missing piece** (already queued as
+W161 item 3): it is exactly the call that reloads the map anim set and therefore returns Harry to his
+normal animation (status 52, state 0). The port never models it, so the player keeps a cutscene anim.
+
+### What the next session must do (do NOT ship without this)
+
+1. Replace the hardcoded `sem_player_write(p, -1, 53, 1)` with the driver's own END law, per cutscene.
+2. Model `GameFs_PlayerMapAnimLoad(mapIdx)` at NURSE2 case 19 (and the other drivers that call it).
+3. Pass the correct `Player_ControlUnfreeze` argument per driver (`false` for NURSE2 `:531`,
+   `false` for AMUSE2 `map6_s04_2.c:3148`, `true` for the endings `map7_s03_3.c:5494`).
+4. **VERIFY THE GOAL END-TO-END (the #789 lesson):** after the fix, NURSE2's port trace must end on
+   **status 52** and the player must not sit in a LOOP; then regression-check LAST3 (must end **st93**),
+   LAST4 (**st117**), and the other 40 cutscenes. Only then file the PR.
+
+### FALSE POSITIVE KILLED THIS SESSION — do not re-file
+
+The engine trace's `st111 / state 155` at NURSE2 **tick 0** looked like a port bug (port starts at status
+4). **It is a harness artefact.** `cutscene-emulator/all.py:12` wires `PRE={… ('NURSE2',0):'func_800D725C' …}`
+— the harness runs **NURSE1's driver first**, and NURSE1 is the only writer of player state 155
+(`map7_s01_2.c:325`, twin `map7_s02_2.c:459`). That phase is outside the traced window, which is why
+`NURSE1.DMS` never appears in the trace's `file(...)` events. **The port starting NURSE2 at status 4 is
+therefore NOT proven wrong by that trace.**
+
+---
+
+## W170 — LOCKER audit (randomized chunk 1): the handMin MAX floors were dropped (FIXED, PR follows)
+
+**Audit method (per agents.md):** LOCKER's decomp driver `func_800D87C0`
+(`src/maps/map1_s01/map1_s01.c:813-1029`) read in full and compared
+line-by-line against the port's data-driven walk (`driver_semantics.json`
+LOCKER rows → `sh1_dms_dr_tab.h` / GLB embed → `sh1_dms.c` `sh1_dms_sem_walk`).
+
+**DEFECT (fixed here):** LOCKER cases 9/11/12/13 pair the hand-written
+`MIN(timer + rate*dt, cap)` advance with a `MAX` floor written AFTER the
+`>=cap` test (`map1_s01.c:912` floor 16, `:928` floor 34, `:935`/`:945`
+floor 49). The W156 extractor's comment claimed "the hand form has no floor
+clamp-up" and emitted `fromQ12 = 0`; the walk's handMin branch never applied
+a floor. A census of all 19 handMin sites corpus-wide (OPEN ×6, CAFE2 ×7,
+LOCKER ×6) proves LOCKER's four are the ONLY paired MAX floors. Effect:
+case 9 enters at the case-7 cap 8.0 and should floor to 16.0 on its entry
+tick, running (33−16)/18 = 0.944 s; the port ran (33−8)/18 = 1.389 s
+(+0.44 s), delaying the timer-gated CAT transform (`timer >= 16`,
+`map1_s01.c:1011`) and every downstream sampled pose by the same amount.
+Case 11 (+1.0 floor) and cases 12/13 (+49 vs the 48 entry) were off by
+smaller amounts.
+
+**Fix:** the extractor (`timerHandMax` pattern + same-case scan to the
+case's break/label) records `floorQ12`/`floorF`/`floorCite` on the four
+rows (−1/null on the other 15 handMin rows); `gen_cutscene_drivers.py`
+carries it as `Sh1SemCTimer.floorQ12`; `glb_dms_embed.py` copies it for the
+GLB route; both `sh1_dms.c` loaders read it and the handMin branch applies
+`MAX` after the MIN assign + `>=cap` test, verbatim the engine's statement
+order (at the cap the MAX is a no-op). `handmin_timer_test.py` gained
+C0/C1/D5/E4–E6 coverage (case 9: 30 ticks floored vs 42 floor-less at
+dt = 1/30); `embed_row_fields_test.py` passes (the field could not be lost
+on either route). `driver_semantics.json` was patched for exactly the 19
+handMin rows (+42 lines) because a full extractor regen needs the rip
+assets (`sh1_assets/VIN/*.BIN`), absent in this sandbox — the standalone
+extractor-logic check against the decomp reproduces the four floors and
+nothing else, so the committed JSON matches what a regen emits.
+
+**LOCKER findings recorded, NOT fixed here (separate PRs / next session):**
+
+1. **TOBIRA00 door footer missing.** `map1_s01.c:1023-1029`: while
+   `EventFlag_76 && !EventFlag_77`, `g_WorldObject_Tobira00.rotation.vy =
+   MIN(timer-16, 2)*ANGLE(-4.1) - ANGLE(42.05)` every tick. The port has no
+   consumer (the cutscene world-object table covers only NURSE2's ADOOR DMS
+   sample; the MAP1_S01 GLB `doorRattle` driver is gated
+   `!Get(76)`-fresh-static). The locker door never swings during the
+   cutscene. Needs a walk flag latch (flagWrites are currently untracked by
+   the walk) + a render override mirroring the ADOOR block — verify against
+   a booted LOCKER GLB before shipping.
+2. **Default-clause hero pushback missing.** `map1_s01.c:980-981`:
+   `PLAYER_CHARA().position += sin/cos(rotation.vy + 180°) * 1.1` — LOCKER
+   is the ONLY cutscene driver with this line (census-verified); the
+   extractor has no row kind for it, so Harry's held end pose is 1.1 units
+   off along his facing axis.
+3. **`Vibration_PlayStrength(VibScriptIdx_Unk18, 96)` at case 8
+   (`map1_s01.c:900`) not extracted** — the extractor matches only
+   `Vibration_Rumble()` (the endings' step-window form). Corpus census:
+   exactly two direct PlayStrength sites in `src/maps` (this one; the other
+   is the non-driver locker-door update `map1_s03.c:2056`). Filed as its
+   own PR (trace-event form, mirroring the rumble row).
+
+Everything else in LOCKER checked line-by-line against the decomp: skip
+gate (`:824-832`, incl. the `D_800DD598` early-skip latch), case 0/2/3
+load+fade sequence, hero states 85@case4 / 122@case8 (statuses 104/106 via
+`sh1_player_state_map.h`), cat load+spawn (`:858`/`:882`), the six
+`Sfx_WithFlagsPlay` poses (`:901-902/:949/:958/:966-967`), plain msg 33
+"Just a cat..." (`:932`), waits 1/2/3 s (`:954/:962/:971`), the two default
+fades (`:984-985`), the chara clears (`:950/:996`), and the HERO/CAT/camera
+footer gates (`:1008-1019`) all match the port's rows. No BGM law exists in
+this driver (no `Bgm_*` call) — the room bed is the only audio bed, as in
+the engine.
+
+---
+
+## W171 — LOCKER audit footnote: the direct Vibration_PlayStrength was never extracted (FIXED, stacked on #839)
+
+LOCKER case 8 (`map1_s01.c:900`) plays `Vibration_PlayStrength(
+VibScriptIdx_Unk18, 96)` between the hero `SetState(122)` (`:899`) and the
+two locker `Sfx_WithFlagsPlay`s (`:901-902`). The extractor matched only
+`Vibration_Rumble()` — the endings' pre-switch WINDOW form
+(`Vibration_PlayStrength(VibScriptIdx_Rumble, 0xA0)`, `vibration.c:252-256`)
+— so the direct one-shot play had no row kind and never fired. Census of
+`src/maps` for `Vibration_PlayStrength`: exactly two sites — LOCKER
+`:900` (a driver row) and the non-driver locker-door update
+`map1_s03.c:2056` (outside the driver sweep; verified it carries no case
+attribution). `VibScriptIdx_Unk18 = 18` (`vibration.h:70`); its waveform is
+`g_VibScript_Steps[28]` (`vibration.c:50`).
+
+Fix, mirroring the rumble row's honest no-pad form: new `vibPlay` pattern +
+row kind in `gen_driver_semantics.py` (script resolved through the parsed
+`e_VibScriptIdx` enum via `load_vib_enum`), `Sh1SemCVibPlay` in the
+compiled table (exactly one row corpus-wide: `{8, 0, 18, 96}`), the GLB
+embedder copies it, both walk loaders read it, and the walk fires it once
+at its step with the step-trace/cuttrace lines — before the case body's
+sfx rows, the engine's own `:900-902` order. `driver_semantics.json`
+patched with `vibPlays` on all 44 drivers (LOCKER's row verbatim; the
+extractor logic was verified standalone against the decomp — same
+rip-assets caveat as W170). New gate `tools/tests/vibplay_test.py`
+(census + JSON + table + walk) ALL PASS; `embed_row_fields_test` now
+covers `vibPlays` (1 row keeps fnGroup/scriptIdx/step/strength);
+`handmin_timer_test` still ALL PASS; harness compiles. Stacked on #839
+(same LOCKER audit) — retarget to main when #839 lands.
