@@ -3,1633 +3,6 @@
   "law": "the A5 D5/D6 census: every driver-scripted camera site in src/maps/ \u2014 the kinds (posSet/lookSet = the Event_Camera wrappers events_util.c:582-713, targetSet/watchSet = the direct vcUser* forms vc_main.c:178-220, boneCam = Vc_SetLookAtMatFrom-BoneCoord vc_main.c:149-162, lookAtPointAlt = Vc_UpdateLookAtPointSetAlt vc_util.c:80-83), the warp class (the vcUserCamTarget warp_cam_f \u2014 true = the hard-glue, false = the scripted-blend spring family), the case label + the Q12 constant resolution (isConst/posQ12 \u2014 the same parsers the driver sweep uses). `dms` = the site's fn is a corpus DMS driver (the rows the port's walk replays); the sites with no dms are the non-DMS room-event scripted cutscenes \u2014 the honest tail.",
   "sites": [
    {
-    "call": "Event_CameraPositionSet",
-    "case": 2,
-    "file": "src/maps/map6_s03/map6_s03.c",
-    "fn": "func_800D822C",
-    "isConst": true,
-    "line": 104,
-    "offRaw": [
-     "Q12(-19.66f)",
-     "Q12(0.17f)",
-     "Q12(26.3f)"
-    ],
-    "posQ12": [
-     -80527,
-     696,
-     107724
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 2,
-    "file": "src/maps/map6_s03/map6_s03.c",
-    "fn": "func_800D822C",
-    "isConst": true,
-    "line": 105,
-    "offRaw": [
-     "Q12(-20.49f)",
-     "Q12(-3.23f)",
-     "Q12(24.37f)"
-    ],
-    "posQ12": [
-     -83927,
-     -13230,
-     99819
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map6_s03/map6_s03.c",
-    "fn": "func_800D84EC",
-    "isConst": true,
-    "line": 162,
-    "offRaw": [
-     "Q12(88.92f)",
-     "Q12(-1.64f)",
-     "Q12(20.16f)"
-    ],
-    "posQ12": [
-     364216,
-     -6717,
-     82575
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map6_s03/map6_s03.c",
-    "fn": "func_800D84EC",
-    "isConst": true,
-    "line": 163,
-    "offRaw": [
-     "Q12(90.98f)",
-     "Q12(-4.45f)",
-     "Q12(18.2f)"
-    ],
-    "posQ12": [
-     372654,
-     -18227,
-     74547
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 4,
-    "file": "src/maps/map2_s00/map2_s00.c",
-    "fn": "MapEvent_AtWaterWorks",
-    "isConst": true,
-    "line": 431,
-    "offRaw": [
-     "Q12(-254.15f)",
-     "Q12(-1.95f)",
-     "Q12(-109.3f)"
-    ],
-    "posQ12": [
-     -1040998,
-     -7987,
-     -447692
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 4,
-    "file": "src/maps/map2_s00/map2_s00.c",
-    "fn": "MapEvent_AtWaterWorks",
-    "isConst": true,
-    "line": 432,
-    "offRaw": [
-     "Q12(-257.0398f)",
-     "Q12(-1.94f)",
-     "Q12(-106.54f)"
-    ],
-    "posQ12": [
-     -1052835,
-     -7946,
-     -436387
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 1,
-    "file": "src/maps/map2_s00/map2_s00.c",
-    "fn": "MapEvent_CutsceneExitCafe",
-    "isConst": true,
-    "line": 574,
-    "offRaw": [
-     "Q12(15.54f)",
-     "Q12(-1.5f)",
-     "Q12(55.64f)"
-    ],
-    "posQ12": [
-     63651,
-     -6144,
-     227901
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 1,
-    "file": "src/maps/map2_s00/map2_s00.c",
-    "fn": "MapEvent_CutsceneExitCafe",
-    "isConst": true,
-    "line": 578,
-    "offRaw": [
-     "Q12(19.42f)",
-     "Q12(-1.75f)",
-     "Q12(56.6f)"
-    ],
-    "posQ12": [
-     79544,
-     -7168,
-     231833
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 4,
-    "file": "src/maps/map2_s00/map2_s00.c",
-    "fn": "func_800EB174",
-    "isConst": true,
-    "line": 1839,
-    "offRaw": [
-     "Q12(-261.27f)",
-     "Q12(-2.11f)",
-     "Q12(-105.46f)"
-    ],
-    "posQ12": [
-     -1070161,
-     -8642,
-     -431964
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 4,
-    "file": "src/maps/map2_s00/map2_s00.c",
-    "fn": "func_800EB174",
-    "isConst": true,
-    "line": 1844,
-    "offRaw": [
-     "Q12(-262.74f)",
-     "Q12(0.07f)",
-     "Q12(-102.45f)"
-    ],
-    "posQ12": [
-     -1076183,
-     286,
-     -419635
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map2_s00/map2_s00.c",
-    "fn": "func_800EB3F4",
-    "isConst": true,
-    "line": 1911,
-    "offRaw": [
-     "Q12(-263.03f)",
-     "Q12(-3.43f)",
-     "Q12(-105.37f)"
-    ],
-    "posQ12": [
-     -1077370,
-     -14049,
-     -431595
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map2_s00/map2_s00.c",
-    "fn": "func_800EB3F4",
-    "isConst": true,
-    "line": 1912,
-    "offRaw": [
-     "Q12(-261.58f)",
-     "Q12(-0.08f)",
-     "Q12(-103.73f)"
-    ],
-    "posQ12": [
-     -1071431,
-     -327,
-     -424878
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map5_s03/map5_s03_2.c",
-    "fn": "func_800D1628",
-    "isConst": true,
-    "line": 192,
-    "offRaw": [
-     "Q12(103.54f)",
-     "Q12(-2.91f)",
-     "Q12(59.2f)"
-    ],
-    "posQ12": [
-     424099,
-     -11919,
-     242483
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map5_s03/map5_s03_2.c",
-    "fn": "func_800D1628",
-    "isConst": true,
-    "line": 193,
-    "offRaw": [
-     "Q12(104.65f)",
-     "Q12(0.72f)",
-     "Q12(60.44f)"
-    ],
-    "posQ12": [
-     428646,
-     2949,
-     247562
-    ],
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "GARAGE1"
-    ],
-    "feed": true,
-    "file": "src/maps/map5_s03/map5_s03_2.c",
-    "fn": "func_800D1AF8",
-    "line": 595,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "GARAGE1"
-    ],
-    "feed": true,
-    "file": "src/maps/map5_s03/map5_s03_2.c",
-    "fn": "func_800D1AF8",
-    "line": 596,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 4,
-    "file": "src/maps/map5_s03/map5_s03_2.c",
-    "fn": "func_800D2674",
-    "isConst": true,
-    "line": 652,
-    "offRaw": [
-     "Q12(102.07f)",
-     "Q12(-1.42f)",
-     "Q12(58.77f)"
-    ],
-    "posQ12": [
-     418078,
-     -5816,
-     240721
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 4,
-    "file": "src/maps/map5_s03/map5_s03_2.c",
-    "fn": "func_800D2674",
-    "isConst": true,
-    "line": 653,
-    "offRaw": [
-     "Q12(105.14f)",
-     "Q12(0.37f)",
-     "Q12(60.61f)"
-    ],
-    "posQ12": [
-     430653,
-     1515,
-     248258
-    ],
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "CHRC"
-    ],
-    "feed": true,
-    "file": "src/maps/map2_s01/map2_s01_2.c",
-    "fn": "func_800CED88",
-    "line": 514,
-    "tgt": "&g_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "CHRC"
-    ],
-    "feed": true,
-    "file": "src/maps/map2_s01/map2_s01_2.c",
-    "fn": "func_800CED88",
-    "line": 515,
-    "tgt": "&g_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": "default",
-    "file": "src/maps/map2_s01/map2_s01_2.c",
-    "fn": "Map_WorldObjectsUpdate",
-    "isConst": true,
-    "line": 578,
-    "offRaw": [
-     "Q12(19.57f)",
-     "Q12(-2.91f)",
-     "Q12(23.91f)"
-    ],
-    "posQ12": [
-     80158,
-     -11919,
-     97935
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": "default",
-    "file": "src/maps/map2_s01/map2_s01_2.c",
-    "fn": "Map_WorldObjectsUpdate",
-    "isConst": true,
-    "line": 579,
-    "offRaw": [
-     "Q12(20.69f)",
-     "Q12(0.92f)",
-     "Q12(24.22f)"
-    ],
-    "posQ12": [
-     84746,
-     3768,
-     99205
-    ],
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "SIP"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s01/map6_s01_2.c",
-    "fn": "func_800D13D8",
-    "line": 594,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "SIP"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s01/map6_s01_2.c",
-    "fn": "func_800D13D8",
-    "line": 595,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map6_s01/map6_s01_2.c",
-    "fn": "func_800D236C",
-    "isConst": true,
-    "line": 626,
-    "offRaw": [
-     "Q12(-18.7f)",
-     "Q12(-5.59f)",
-     "Q12(57.22f)"
-    ],
-    "posQ12": [
-     -76595,
-     -22896,
-     234373
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map6_s01/map6_s01_2.c",
-    "fn": "func_800D236C",
-    "isConst": true,
-    "line": 627,
-    "offRaw": [
-     "Q12(-19.46f)",
-     "Q12(-1.92f)",
-     "Q12(58.62f)"
-    ],
-    "posQ12": [
-     -79708,
-     -7864,
-     240107
-    ],
-    "warp": 1
-   },
-   {
-    "bone": 2,
-    "call": "Vc_SetLookAtMatFromBoneCoord",
-    "case": 8,
-    "dms": [
-     "UFO4"
-    ],
-    "file": "src/maps/map6_s01/map6_s01_2.c",
-    "fn": "func_800D2658",
-    "isConst": true,
-    "line": 791,
-    "posQ12": [
-     -95723,
-     -5120,
-     78970
-    ],
-    "rotRaw": "&SVECTOR_Zero"
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "UFO4"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s01/map6_s01_2.c",
-    "fn": "func_800D2658",
-    "line": 857,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "UFO4"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s01/map6_s01_2.c",
-    "fn": "func_800D2658",
-    "line": 858,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "DWSTWY"
-    ],
-    "feed": false,
-    "file": "src/maps/map3_s02/map3_s02_2.c",
-    "fn": "func_800D0608",
-    "line": 380,
-    "tgt": "&camPosTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "DWSTWY"
-    ],
-    "feed": false,
-    "file": "src/maps/map3_s02/map3_s02_2.c",
-    "fn": "func_800D0608",
-    "line": 381,
-    "tgt": "&camLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "NURSE1"
-    ],
-    "feed": true,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D725C",
-    "line": 392,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "NURSE1"
-    ],
-    "feed": true,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D725C",
-    "line": 393,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "NURSE2"
-    ],
-    "feed": true,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D7A60",
-    "line": 563,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "NURSE2"
-    ],
-    "feed": true,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D7A60",
-    "line": 564,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D8A5C",
-    "isConst": true,
-    "line": 772,
-    "offRaw": [
-     "Q12(-139.38f)",
-     "Q12(-0.92f)",
-     "Q12(-19.99f)"
-    ],
-    "posQ12": [
-     -570900,
-     -3768,
-     -81879
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D8A5C",
-    "isConst": true,
-    "line": 773,
-    "offRaw": [
-     "Q12(-141.0f)",
-     "Q12(-1.64f)",
-     "Q12(-23.58f)"
-    ],
-    "posQ12": [
-     -577536,
-     -6717,
-     -96583
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D8FF8",
-    "isConst": true,
-    "line": 912,
-    "offRaw": [
-     "Q12(-15.39f)",
-     "Q12(-3.6f)",
-     "Q12(-61.47f)"
-    ],
-    "posQ12": [
-     -63037,
-     -14745,
-     -251781
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D8FF8",
-    "isConst": true,
-    "line": 913,
-    "offRaw": [
-     "Q12(-17.38f)",
-     "Q12(-0.18f)",
-     "Q12(-60.85f)"
-    ],
-    "posQ12": [
-     -71188,
-     -737,
-     -249241
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 11,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D9C9C",
-    "isConst": true,
-    "line": 1476,
-    "offRaw": [
-     "Q12(-138.15f)",
-     "Q12(-1.71f)",
-     "Q12(-138.77f)"
-    ],
-    "posQ12": [
-     -565862,
-     -7004,
-     -568401
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 11,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800D9C9C",
-    "isConst": true,
-    "line": 1477,
-    "offRaw": [
-     "Q12(-140.56f)",
-     "Q12(-1.03f)",
-     "Q12(-141.88f)"
-    ],
-    "posQ12": [
-     -575733,
-     -4218,
-     -581140
-    ],
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "DRIVR"
-    ],
-    "feed": true,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800DAE00",
-    "line": 1753,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "DRIVR"
-    ],
-    "feed": true,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800DAE00",
-    "line": 1754,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 1,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800DCE20",
-    "isConst": true,
-    "line": 2034,
-    "offRaw": [
-     "Q12(-19.47f)",
-     "Q12(-2.18f)",
-     "Q12(-23.16f)"
-    ],
-    "posQ12": [
-     -79749,
-     -8929,
-     -94863
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 1,
-    "file": "src/maps/map7_s01/map7_s01_2.c",
-    "fn": "func_800DCE20",
-    "isConst": true,
-    "line": 2035,
-    "offRaw": [
-     "Q12(-22.32f)",
-     "Q12(-0.95f)",
-     "Q12(-20.64f)"
-    ],
-    "posQ12": [
-     -91422,
-     -3891,
-     -84541
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 2,
-    "file": "src/maps/map1_s00/map1_s00.c",
-    "fn": "func_800D85D8",
-    "isConst": true,
-    "line": 486,
-    "offRaw": [
-     "Q12(-56.41f)",
-     "Q12(-5.67f)",
-     "Q12(-55.39f)"
-    ],
-    "posQ12": [
-     -231055,
-     -23224,
-     -226877
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 2,
-    "file": "src/maps/map1_s00/map1_s00.c",
-    "fn": "func_800D85D8",
-    "isConst": true,
-    "line": 490,
-    "offRaw": [
-     "Q12(-56.4f)",
-     "Q12(-1.8699f)",
-     "Q12(-54.16f)"
-    ],
-    "posQ12": [
-     -231014,
-     -7659,
-     -221839
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map1_s00/map1_s00.c",
-    "fn": "func_800D8948",
-    "isConst": true,
-    "line": 580,
-    "offRaw": [
-     "Q12(-56.74f)",
-     "Q12(-1.7698f)",
-     "Q12(-55.13f)"
-    ],
-    "posQ12": [
-     -232407,
-     -7249,
-     -225812
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map1_s00/map1_s00.c",
-    "fn": "func_800D8948",
-    "isConst": true,
-    "line": 584,
-    "offRaw": [
-     "Q12(-55.43f)",
-     "Q12(-5.5f)",
-     "Q12(-54.56f)"
-    ],
-    "posQ12": [
-     -227041,
-     -22528,
-     -223477
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map1_s05/map1_s05.c",
-    "fn": "func_800D49AC",
-    "isConst": true,
-    "line": 120,
-    "offRaw": [
-     "Q12(19.72f)",
-     "Q12(-5.2f)",
-     "Q12(-27.6f)"
-    ],
-    "posQ12": [
-     80773,
-     -21299,
-     -113049
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map1_s05/map1_s05.c",
-    "fn": "func_800D49AC",
-    "isConst": true,
-    "line": 124,
-    "offRaw": [
-     "Q12(19.72f)",
-     "Q12(-3.3f)",
-     "Q12(-24.0f)"
-    ],
-    "posQ12": [
-     80773,
-     -13516,
-     -98304
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 2,
-    "file": "src/maps/map3_s03/map3_s03.c",
-    "fn": "func_800D27F4",
-    "isConst": true,
-    "line": 669,
-    "offRaw": [
-     "Q12(-61.03f)",
-     "Q12(-2.14f)",
-     "Q12(-62.3f)"
-    ],
-    "posQ12": [
-     -249978,
-     -8765,
-     -255180
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 2,
-    "file": "src/maps/map3_s03/map3_s03.c",
-    "fn": "func_800D27F4",
-    "isConst": true,
-    "line": 670,
-    "offRaw": [
-     "Q12(-62.93f)",
-     "Q12(-0.95f)",
-     "Q12(-58.99f)"
-    ],
-    "posQ12": [
-     -257761,
-     -3891,
-     -241623
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 2,
-    "file": "src/maps/map3_s03/map3_s03.c",
-    "fn": "func_800D2CDC",
-    "isConst": true,
-    "line": 801,
-    "offRaw": [
-     "Q12(-139.3f)",
-     "Q12(-2.9f)",
-     "Q12(65.22f)"
-    ],
-    "posQ12": [
-     -570572,
-     -11878,
-     267141
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 2,
-    "file": "src/maps/map3_s03/map3_s03.c",
-    "fn": "func_800D2CDC",
-    "isConst": true,
-    "line": 802,
-    "offRaw": [
-     "Q12(-140.67f)",
-     "Q12(-1.26f)",
-     "Q12(61.83f)"
-    ],
-    "posQ12": [
-     -576184,
-     -5160,
-     253255
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 7,
-    "file": "src/maps/map3_s03/map3_s03.c",
-    "fn": "func_800D2CDC",
-    "isConst": true,
-    "line": 838,
-    "offRaw": [
-     "Q12(-140.45f)",
-     "Q12(0.03f)",
-     "Q12(59.45f)"
-    ],
-    "posQ12": [
-     -575283,
-     122,
-     243507
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 7,
-    "file": "src/maps/map3_s03/map3_s03.c",
-    "fn": "func_800D2CDC",
-    "isConst": true,
-    "line": 839,
-    "offRaw": [
-     "Q12(-143.07f)",
-     "Q12(-1.65f)",
-     "Q12(61.97f)"
-    ],
-    "posQ12": [
-     -586014,
-     -6758,
-     253829
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 9,
-    "file": "src/maps/map3_s03/map3_s03.c",
-    "fn": "func_800D2CDC",
-    "isConst": true,
-    "line": 851,
-    "offRaw": [
-     "Q12(-140.05f)",
-     "Q12(-3.09f)",
-     "Q12(63.46f)"
-    ],
-    "posQ12": [
-     -573644,
-     -12656,
-     259932
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 9,
-    "file": "src/maps/map3_s03/map3_s03.c",
-    "fn": "func_800D2CDC",
-    "isConst": true,
-    "line": 852,
-    "offRaw": [
-     "Q12(-142.08f)",
-     "Q12(-0.92f)",
-     "Q12(60.79f)"
-    ],
-    "posQ12": [
-     -581959,
-     -3768,
-     248995
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map1_s01/map1_s01.c",
-    "fn": "func_800D7308",
-    "isConst": true,
-    "line": 216,
-    "offRaw": [
-     "Q12(-59.61f)",
-     "Q12(-0.41f)",
-     "Q12(97.48f)"
-    ],
-    "posQ12": [
-     -244162,
-     -1679,
-     399278
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map1_s01/map1_s01.c",
-    "fn": "func_800D7308",
-    "isConst": true,
-    "line": 220,
-    "offRaw": [
-     "Q12(-58.6f)",
-     "Q12(-2.29f)",
-     "Q12(100.87f)"
-    ],
-    "posQ12": [
-     -240025,
-     -9379,
-     413163
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 11,
-    "file": "src/maps/map1_s01/map1_s01.c",
-    "fn": "MapEvent_PianoPuzzleInteract",
-    "isConst": true,
-    "line": 437,
-    "offRaw": [
-     "Q12(-97.3f)",
-     "Q12(-2.3699f)",
-     "Q12(21.97f)"
-    ],
-    "posQ12": [
-     -398540,
-     -9707,
-     89989
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 11,
-    "file": "src/maps/map1_s01/map1_s01.c",
-    "fn": "MapEvent_PianoPuzzleInteract",
-    "isConst": true,
-    "line": 441,
-    "offRaw": [
-     "Q12(-100.37f)",
-     "Q12(-2.2f)",
-     "Q12(24.53f)"
-    ],
-    "posQ12": [
-     -411115,
-     -9011,
-     100474
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 15,
-    "file": "src/maps/map1_s01/map1_s01.c",
-    "fn": "MapEvent_PianoPuzzleInteract",
-    "isConst": true,
-    "line": 483,
-    "offRaw": [
-     "Q12(-101.39f)",
-     "Q12(-2.6099f)",
-     "Q12(22.13f)"
-    ],
-    "posQ12": [
-     -415293,
-     -10690,
-     90644
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 15,
-    "file": "src/maps/map1_s01/map1_s01.c",
-    "fn": "MapEvent_PianoPuzzleInteract",
-    "isConst": true,
-    "line": 487,
-    "offRaw": [
-     "Q12(-98.4f)",
-     "Q12(-0.14f)",
-     "Q12(23.1f)"
-    ],
-    "posQ12": [
-     -403046,
-     -573,
-     94617
-    ],
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "LOCKER"
-    ],
-    "feed": true,
-    "file": "src/maps/map1_s01/map1_s01.c",
-    "fn": "func_800D87C0",
-    "line": 1017,
-    "tgt": "&g_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "LOCKER"
-    ],
-    "feed": true,
-    "file": "src/maps/map1_s01/map1_s01.c",
-    "fn": "func_800D87C0",
-    "line": 1018,
-    "tgt": "&g_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "HP1F03"
-    ],
-    "feed": true,
-    "file": "src/maps/map3_s00/map3_s00_2.c",
-    "fn": "func_800D0CF8",
-    "line": 460,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "HP1F03"
-    ],
-    "feed": true,
-    "file": "src/maps/map3_s00/map3_s00_2.c",
-    "fn": "func_800D0CF8",
-    "line": 461,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DA384",
-    "isConst": true,
-    "line": 220,
-    "offRaw": [
-     "Q12(-19.96f)",
-     "Q12(-1.4f)",
-     "Q12(-61.45f)"
-    ],
-    "posQ12": [
-     -81756,
-     -5734,
-     -251699
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DA384",
-    "isConst": true,
-    "line": 224,
-    "offRaw": [
-     "Q12(-17.14f)",
-     "Q12(-1.49f)",
-     "Q12(-64.27f)"
-    ],
-    "posQ12": [
-     -70205,
-     -6103,
-     -263249
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 10,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DA384",
-    "isConst": true,
-    "line": 245,
-    "offRaw": [
-     "Q12(-21.2f)",
-     "Q12(-2.28f)",
-     "Q12(-59.23f)"
-    ],
-    "posQ12": [
-     -86835,
-     -9338,
-     -242606
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 10,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DA384",
-    "isConst": true,
-    "line": 250,
-    "offRaw": [
-     "Q12(-13.1f)",
-     "Q12(-1.2f)",
-     "Q12(-68.3f)"
-    ],
-    "posQ12": [
-     -53657,
-     -4915,
-     -279756
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 10,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DA384",
-    "isConst": true,
-    "line": 266,
-    "offRaw": [
-     "Q12(-17.79f)",
-     "Q12(-5.03f)",
-     "Q12(-54.09f)"
-    ],
-    "posQ12": [
-     -72867,
-     -20602,
-     -221552
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 10,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DA384",
-    "isConst": true,
-    "line": 270,
-    "offRaw": [
-     "Q12(-19.57f)",
-     "Q12(0.0f)",
-     "Q12(-61.21f)"
-    ],
-    "posQ12": [
-     -80158,
-     0,
-     -250716
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DB058",
-    "isConst": true,
-    "line": 615,
-    "offRaw": [
-     "Q12(60.59f)",
-     "Q12(-0.83f)",
-     "Q12(18.34f)"
-    ],
-    "posQ12": [
-     248176,
-     -3399,
-     75120
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DB058",
-    "isConst": true,
-    "line": 619,
-    "offRaw": [
-     "Q12(56.7698f)",
-     "Q12(-1.45f)",
-     "Q12(19.34f)"
-    ],
-    "posQ12": [
-     232529,
-     -5939,
-     79216
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 5,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": true,
-    "line": 738,
-    "offRaw": [
-     "Q12(18.06f)",
-     "Q12(-1.99f)",
-     "Q12(142.77f)"
-    ],
-    "posQ12": [
-     73973,
-     -8151,
-     584785
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 5,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": true,
-    "line": 742,
-    "offRaw": [
-     "Q12(20.95f)",
-     "Q12(0.27f)",
-     "Q12(144.37f)"
-    ],
-    "posQ12": [
-     85811,
-     1105,
-     591339
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 9,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": false,
-    "line": 763,
-    "offRaw": [
-     "PLAYER_CHARA().position.vx + Q12(4.0f)",
-     "Q12(-1.5f)",
-     "PLAYER_CHARA().position.vz"
-    ],
-    "posQ12": [
-     null,
-     -6144,
-     null
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 9,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": false,
-    "line": 767,
-    "offRaw": [
-     "PLAYER_CHARA().position.vx",
-     "Q12(-1.0f)",
-     "PLAYER_CHARA().position.vz"
-    ],
-    "posQ12": [
-     null,
-     -4096,
-     null
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 15,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": false,
-    "line": 807,
-    "offRaw": [
-     "PLAYER_CHARA().position.vx + Q12(4.0f) + Event_TweenLinear(Q12(-2.8f), Q12(6.5f), 0)",
-     "Q12(-1.5f)",
-     "PLAYER_CHARA().position.vz"
-    ],
-    "posQ12": [
-     null,
-     -6144,
-     null
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 15,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": false,
-    "line": 811,
-    "offRaw": [
-     "PLAYER_CHARA().position.vx + Event_TweenLinear(Q12(-2.8f), Q12(6.5f), 3)",
-     "Q12(-1.0f)",
-     "PLAYER_CHARA().position.vz"
-    ],
-    "posQ12": [
-     null,
-     -4096,
-     null
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 16,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": true,
-    "line": 819,
-    "offRaw": [
-     "Q12(17.51f)",
-     "Q12(-3.18f)",
-     "Q12(144.05f)"
-    ],
-    "posQ12": [
-     71720,
-     -13025,
-     590028
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 16,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": true,
-    "line": 823,
-    "offRaw": [
-     "Q12(20.28f)",
-     "Q12(-0.42f)",
-     "Q12(143.22f)"
-    ],
-    "posQ12": [
-     83066,
-     -1720,
-     586629
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 28,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": true,
-    "line": 897,
-    "offRaw": [
-     "Q12(17.51f)",
-     "Q12(-3.18f)",
-     "Q12(144.05f)"
-    ],
-    "posQ12": [
-     71720,
-     -13025,
-     590028
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 28,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "MapEvent_CutscenePhoneCall",
-    "isConst": true,
-    "line": 901,
-    "offRaw": [
-     "Q12(20.28f)",
-     "Q12(-0.42f)",
-     "Q12(143.22f)"
-    ],
-    "posQ12": [
-     83066,
-     -1720,
-     586629
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 2,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DBB7C",
-    "isConst": true,
-    "line": 954,
-    "offRaw": [
-     "Q12(21.0f)",
-     "Q12(-0.5f)",
-     "Q12(60.0f)"
-    ],
-    "posQ12": [
-     86016,
-     -2048,
-     245760
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 2,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DBB7C",
-    "isConst": true,
-    "line": 958,
-    "offRaw": [
-     "Q12(17.0f)",
-     "Q12(-0.5f)",
-     "Q12(60.0f)"
-    ],
-    "posQ12": [
-     69632,
-     -2048,
-     245760
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DBB7C",
-    "isConst": false,
-    "line": 971,
-    "offRaw": [
-     "Event_TweenLinear(Q12(-1.5f), Q12(5.0f), 0) + Q12(21.0f)",
-     "Q12(-0.5f)",
-     "Q12(60.0f)"
-    ],
-    "posQ12": [
-     null,
-     -2048,
-     245760
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DBB7C",
-    "isConst": false,
-    "line": 975,
-    "offRaw": [
-     "Event_TweenLinear(Q12(-1.5f), Q12(5.0f), 0) + Q12(17.0f)",
-     "Event_TweenLinear(Q12(-1.5f), Q12(5.0f), 1) - Q12(0.5f)",
-     "Q12(60.0f)"
-    ],
-    "posQ12": [
-     null,
-     null,
-     245760
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 4,
-    "file": "src/maps/map1_s02/map1_s02.c",
-    "fn": "func_800DC1E0",
-    "isConst": true,
-    "line": 1132,
-    "offRaw": [
-     "Q12(61.0f)",
-     "Q12(-1.2f)",
-     "Q12(-60.0f)"
-    ],
-    "posQ12": [
-     249856,
-     -4915,
-     -245760
-    ],
-    "warp": 0
-   },
-   {
     "call": "vcUserCamTarget",
     "case": "default",
     "dms": [
@@ -2074,71 +447,15 @@
     "warp": -1
    },
    {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map5_s01/map5_s01.c",
-    "fn": "func_800EBF70",
-    "isConst": true,
-    "line": 711,
-    "offRaw": [
-     "0",
-     "0",
-     "0"
-    ],
-    "posQ12": [
-     203980,
-     -6144,
-     -245760
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map5_s01/map5_s01.c",
-    "fn": "func_800EBF70",
-    "isConst": true,
-    "line": 712,
-    "offRaw": [
-     "0",
-     "0",
-     "0"
-    ],
-    "posQ12": [
-     215040,
-     -5324,
-     -237158
-    ],
-    "warp": 1
-   },
-   {
-    "bone": 2,
-    "call": "Vc_SetLookAtMatFromBoneCoord",
-    "case": 8,
-    "dms": [
-     "UFO3"
-    ],
-    "file": "src/maps/map5_s01/map5_s01.c",
-    "fn": "func_800EC42C",
-    "isConst": true,
-    "line": 889,
-    "posQ12": [
-     -804986,
-     -58368,
-     -39854
-    ],
-    "rotRaw": "&SVECTOR3_Zero"
-   },
-   {
     "call": "vcUserCamTarget",
     "case": "default",
     "dms": [
-     "UFO3"
+     "CAFE"
     ],
     "feed": true,
-    "file": "src/maps/map5_s01/map5_s01.c",
-    "fn": "func_800EC42C",
-    "line": 1051,
+    "file": "src/maps/map0_s01/map0_s01_events.c",
+    "fn": "MapEvent_CafeCutscene",
+    "line": 469,
     "tgt": "&g_Cutscene_CameraPositionTarget",
     "warp": 1
    },
@@ -2146,447 +463,497 @@
     "call": "vcUserWatchTarget",
     "case": "default",
     "dms": [
-     "UFO3"
+     "CAFE"
     ],
     "feed": true,
-    "file": "src/maps/map5_s01/map5_s01.c",
-    "fn": "func_800EC42C",
-    "line": 1052,
+    "file": "src/maps/map0_s01/map0_s01_events.c",
+    "fn": "MapEvent_CafeCutscene",
+    "line": 470,
     "tgt": "&g_Cutscene_CameraLookAtTarget",
     "warp": 1
    },
    {
     "call": "vcUserCamTarget",
-    "case": null,
-    "feed": false,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CED74",
-    "line": 103,
-    "tgt": "&sp10",
-    "warp": -1
+    "case": "default",
+    "dms": [
+     "CAFE2"
+    ],
+    "feed": true,
+    "file": "src/maps/map0_s01/map0_s01_events.c",
+    "fn": "MapEvent_AirScreamerIntroCutscene",
+    "line": 757,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
    },
    {
     "call": "vcUserWatchTarget",
-    "case": null,
-    "feed": false,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CED74",
-    "line": 104,
-    "tgt": "&sp20",
-    "warp": -1
+    "case": "default",
+    "dms": [
+     "CAFE2"
+    ],
+    "feed": true,
+    "file": "src/maps/map0_s01/map0_s01_events.c",
+    "fn": "MapEvent_AirScreamerIntroCutscene",
+    "line": 758,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": 10,
+    "feed": true,
+    "file": "src/maps/map0_s01/map0_s01_events.c",
+    "fn": "MapEvent_MapItemTake",
+    "line": 855,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": 10,
+    "feed": true,
+    "file": "src/maps/map0_s01/map0_s01_events.c",
+    "fn": "MapEvent_MapItemTake",
+    "line": 856,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 2,
+    "file": "src/maps/map1_s00/map1_s00.c",
+    "fn": "func_800D85D8",
+    "isConst": true,
+    "line": 486,
+    "offRaw": [
+     "Q12(-56.41f)",
+     "Q12(-5.67f)",
+     "Q12(-55.39f)"
+    ],
+    "posQ12": [
+     -231055,
+     -23224,
+     -226877
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 2,
+    "file": "src/maps/map1_s00/map1_s00.c",
+    "fn": "func_800D85D8",
+    "isConst": true,
+    "line": 490,
+    "offRaw": [
+     "Q12(-56.4f)",
+     "Q12(-1.8699f)",
+     "Q12(-54.16f)"
+    ],
+    "posQ12": [
+     -231014,
+     -7659,
+     -221839
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map1_s00/map1_s00.c",
+    "fn": "func_800D8948",
+    "isConst": true,
+    "line": 580,
+    "offRaw": [
+     "Q12(-56.74f)",
+     "Q12(-1.7698f)",
+     "Q12(-55.13f)"
+    ],
+    "posQ12": [
+     -232407,
+     -7249,
+     -225812
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map1_s00/map1_s00.c",
+    "fn": "func_800D8948",
+    "isConst": true,
+    "line": 584,
+    "offRaw": [
+     "Q12(-55.43f)",
+     "Q12(-5.5f)",
+     "Q12(-54.56f)"
+    ],
+    "posQ12": [
+     -227041,
+     -22528,
+     -223477
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map1_s01/map1_s01.c",
+    "fn": "func_800D7308",
+    "isConst": true,
+    "line": 216,
+    "offRaw": [
+     "Q12(-59.61f)",
+     "Q12(-0.41f)",
+     "Q12(97.48f)"
+    ],
+    "posQ12": [
+     -244162,
+     -1679,
+     399278
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map1_s01/map1_s01.c",
+    "fn": "func_800D7308",
+    "isConst": true,
+    "line": 220,
+    "offRaw": [
+     "Q12(-58.6f)",
+     "Q12(-2.29f)",
+     "Q12(100.87f)"
+    ],
+    "posQ12": [
+     -240025,
+     -9379,
+     413163
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 11,
+    "file": "src/maps/map1_s01/map1_s01.c",
+    "fn": "MapEvent_PianoPuzzleInteract",
+    "isConst": true,
+    "line": 437,
+    "offRaw": [
+     "Q12(-97.3f)",
+     "Q12(-2.3699f)",
+     "Q12(21.97f)"
+    ],
+    "posQ12": [
+     -398540,
+     -9707,
+     89989
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 11,
+    "file": "src/maps/map1_s01/map1_s01.c",
+    "fn": "MapEvent_PianoPuzzleInteract",
+    "isConst": true,
+    "line": 441,
+    "offRaw": [
+     "Q12(-100.37f)",
+     "Q12(-2.2f)",
+     "Q12(24.53f)"
+    ],
+    "posQ12": [
+     -411115,
+     -9011,
+     100474
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 15,
+    "file": "src/maps/map1_s01/map1_s01.c",
+    "fn": "MapEvent_PianoPuzzleInteract",
+    "isConst": true,
+    "line": 483,
+    "offRaw": [
+     "Q12(-101.39f)",
+     "Q12(-2.6099f)",
+     "Q12(22.13f)"
+    ],
+    "posQ12": [
+     -415293,
+     -10690,
+     90644
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 15,
+    "file": "src/maps/map1_s01/map1_s01.c",
+    "fn": "MapEvent_PianoPuzzleInteract",
+    "isConst": true,
+    "line": 487,
+    "offRaw": [
+     "Q12(-98.4f)",
+     "Q12(-0.14f)",
+     "Q12(23.1f)"
+    ],
+    "posQ12": [
+     -403046,
+     -573,
+     94617
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "LOCKER"
+    ],
+    "feed": true,
+    "file": "src/maps/map1_s01/map1_s01.c",
+    "fn": "func_800D87C0",
+    "line": 1017,
+    "tgt": "&g_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "LOCKER"
+    ],
+    "feed": true,
+    "file": "src/maps/map1_s01/map1_s01.c",
+    "fn": "func_800D87C0",
+    "line": 1018,
+    "tgt": "&g_CameraLookAtTarget",
+    "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
     "case": 0,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CF0B8",
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DA384",
     "isConst": true,
-    "line": 179,
+    "line": 220,
     "offRaw": [
-     "Q12(57.09f)",
-     "Q12(-3.23f)",
-     "Q12(-20.41f)"
+     "Q12(-19.96f)",
+     "Q12(-1.4f)",
+     "Q12(-61.45f)"
     ],
     "posQ12": [
-     233840,
-     -13230,
-     -83599
+     -81756,
+     -5734,
+     -251699
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
     "case": 0,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CF0B8",
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DA384",
     "isConst": true,
-    "line": 180,
+    "line": 224,
     "offRaw": [
-     "Q12(60.07f)",
-     "Q12(-0.94f)",
-     "Q12(-19.06f)"
+     "Q12(-17.14f)",
+     "Q12(-1.49f)",
+     "Q12(-64.27f)"
     ],
     "posQ12": [
-     246046,
-     -3850,
-     -78069
+     -70205,
+     -6103,
+     -263249
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
-    "case": 8,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CF0B8",
+    "case": 10,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DA384",
     "isConst": true,
-    "line": 237,
+    "line": 245,
     "offRaw": [
-     "Q12(56.79f)",
-     "Q12(-7.9f)",
-     "Q12(-27.3f)"
+     "Q12(-21.2f)",
+     "Q12(-2.28f)",
+     "Q12(-59.23f)"
     ],
     "posQ12": [
-     232611,
-     -32358,
-     -111820
+     -86835,
+     -9338,
+     -242606
     ],
-    "warp": 1
+    "warp": 0
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 8,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CF0B8",
+    "case": 10,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DA384",
     "isConst": true,
-    "line": 238,
+    "line": 250,
     "offRaw": [
-     "Q12(57.96f)",
+     "Q12(-13.1f)",
+     "Q12(-1.2f)",
+     "Q12(-68.3f)"
+    ],
+    "posQ12": [
+     -53657,
+     -4915,
+     -279756
+    ],
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 10,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DA384",
+    "isConst": true,
+    "line": 266,
+    "offRaw": [
+     "Q12(-17.79f)",
      "Q12(-5.03f)",
-     "Q12(-24.77f)"
+     "Q12(-54.09f)"
     ],
     "posQ12": [
-     237404,
+     -72867,
      -20602,
-     -101457
+     -221552
     ],
-    "warp": 1
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 10,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DA384",
+    "isConst": true,
+    "line": 270,
+    "offRaw": [
+     "Q12(-19.57f)",
+     "Q12(0.0f)",
+     "Q12(-61.21f)"
+    ],
+    "posQ12": [
+     -80158,
+     0,
+     -250716
+    ],
+    "warp": 0
    },
    {
     "call": "Event_CameraPositionSet",
-    "case": 10,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CF0B8",
+    "case": 0,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DB058",
     "isConst": true,
-    "line": 258,
+    "line": 615,
     "offRaw": [
-     "Q12(57.42f)",
-     "Q12(-2.48f)",
-     "Q12(-16.58f)"
+     "Q12(60.59f)",
+     "Q12(-0.83f)",
+     "Q12(18.34f)"
     ],
     "posQ12": [
-     235192,
-     -10158,
-     -67911
+     248176,
+     -3399,
+     75120
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 10,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CF0B8",
+    "case": 0,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DB058",
     "isConst": true,
-    "line": 259,
+    "line": 619,
     "offRaw": [
-     "Q12(59.23f)",
-     "Q12(-1.24f)",
-     "Q12(-19.93f)"
+     "Q12(56.7698f)",
+     "Q12(-1.45f)",
+     "Q12(19.34f)"
     ],
     "posQ12": [
-     242606,
-     -5079,
-     -81633
+     232529,
+     -5939,
+     79216
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
-    "case": 18,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CF0B8",
+    "case": 5,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
     "isConst": true,
-    "line": 314,
+    "line": 738,
     "offRaw": [
-     "Q12(64.87f)",
-     "Q12(-5.4f)",
-     "Q12(-14.82f)"
+     "Q12(18.06f)",
+     "Q12(-1.99f)",
+     "Q12(142.77f)"
     ],
     "posQ12": [
-     265707,
-     -22118,
-     -60702
+     73973,
+     -8151,
+     584785
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 18,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CF0B8",
+    "case": 5,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
     "isConst": true,
-    "line": 315,
+    "line": 742,
     "offRaw": [
-     "Q12(62.29f)",
-     "Q12(-3.36f)",
-     "Q12(-17.09f)"
+     "Q12(20.95f)",
+     "Q12(0.27f)",
+     "Q12(144.37f)"
     ],
     "posQ12": [
-     255139,
-     -13762,
-     -70000
+     85811,
+     1105,
+     591339
     ],
     "warp": 1
    },
    {
-    "bone": 2,
-    "call": "Vc_SetLookAtMatFromBoneCoord",
+    "call": "Event_CameraPositionSet",
     "case": 9,
-    "dms": [
-     "UFO5"
-    ],
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CFC34",
-    "isConst": true,
-    "line": 494,
-    "posQ12": [
-     22077,
-     -77824,
-     -66928
-    ],
-    "rotRaw": "&SVECTOR3_Zero"
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "UFO5"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CFC34",
-    "line": 599,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "UFO5"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s02/map6_s02_2.c",
-    "fn": "func_800CFC34",
-    "line": 600,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": 2,
-    "feed": false,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E15FC",
-    "line": 1756,
-    "tgt": "&sp28",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": 2,
-    "feed": false,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E15FC",
-    "line": 1757,
-    "tgt": "&sp18",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "PARK"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E1D50",
-    "line": 2005,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "PARK"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E1D50",
-    "line": 2006,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "PARK"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E219C",
-    "line": 2128,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "PARK"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E219C",
-    "line": 2129,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "dms": [
-     "PARK"
-    ],
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E2724",
-    "isConst": true,
-    "line": 2175,
-    "offRaw": [
-     "Q12(25.27f)",
-     "Q12(-2.4f)",
-     "Q12(98.43f)"
-    ],
-    "posQ12": [
-     103505,
-     -9830,
-     403169
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "dms": [
-     "PARK"
-    ],
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E2724",
-    "isConst": true,
-    "line": 2176,
-    "offRaw": [
-     "Q12(23.78f)",
-     "Q12(-1.04f)",
-     "Q12(101.88f)"
-    ],
-    "posQ12": [
-     97402,
-     -4259,
-     417300
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E2950",
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
     "isConst": false,
-    "line": 2242,
+    "line": 763,
     "offRaw": [
-     "Q12(0.0f)",
-     "Q12(0.0f)",
-     "Q12(0.0f)"
+     "PLAYER_CHARA().position.vx + Q12(4.0f)",
+     "Q12(-1.5f)",
+     "PLAYER_CHARA().position.vz"
     ],
     "posQ12": [
      null,
-     null,
+     -6144,
      null
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E2950",
+    "case": 9,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
     "isConst": false,
-    "line": 2243,
+    "line": 767,
     "offRaw": [
-     "Q12(0.0f)",
-     "Q12(0.0f)",
-     "Q12(0.0f)"
-    ],
-    "posQ12": [
-     null,
-     null,
-     null
-    ],
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "PARK"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "MapEvent_CutsceneCybilDeath",
-    "line": 2411,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "PARK"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "MapEvent_CutsceneCybilDeath",
-    "line": 2412,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": "default",
-    "dms": [
-     "AMUSE1"
-    ],
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E3244",
-    "isConst": false,
-    "line": 2688,
-    "offRaw": [
-     "posX",
-     "Q12(-2.0f)",
-     "FP_FROM(Math_Cos(D_800ED5B6) * Q12(5.2f), Q12_SHIFT) + Q12(100.0f)"
-    ],
-    "posQ12": [
-     null,
-     -8192,
-     null
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": "default",
-    "dms": [
-     "AMUSE1"
-    ],
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E3244",
-    "isConst": false,
-    "line": 2691,
-    "offRaw": [
-     "lookAtX",
+     "PLAYER_CHARA().position.vx",
      "Q12(-1.0f)",
-     "FP_FROM(Math_Cos(D_800ED5B6 - 704) * Q12(3.7f), Q12_SHIFT) + Q12(100.0f)"
+     "PLAYER_CHARA().position.vz"
     ],
     "posQ12": [
      null,
@@ -2596,447 +963,213 @@
     "warp": 1
    },
    {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "AMUSE1"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E3244",
-    "line": 2707,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "AMUSE1"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E3244",
-    "line": 2708,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "AMUSE2",
-     "AMUSE2B"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E3EF4",
-    "line": 3208,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "AMUSE2",
-     "AMUSE2B"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E3EF4",
-    "line": 3209,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "LOOKAR"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E558C",
-    "line": 3397,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "LOOKAR"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s04/map6_s04_2.c",
-    "fn": "func_800E558C",
-    "line": 3398,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL6"
-    ],
-    "feed": true,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D0B64",
-    "line": 340,
-    "tgt": "&g_Cutscene_CameraPosition",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL6"
-    ],
-    "feed": true,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D0B64",
-    "line": 341,
-    "tgt": "&g_Cutscene_CameraLookAt",
-    "warp": 1
-   },
-   {
     "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D1604",
-    "isConst": true,
-    "line": 484,
-    "offRaw": [
-     "Q12(58.21f)",
-     "Q12(-7.23f)",
-     "Q12(-144.62f)"
-    ],
-    "posQ12": [
-     238428,
-     -29614,
-     -592363
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D1604",
-    "isConst": true,
-    "line": 485,
-    "offRaw": [
-     "Q12(56.92f)",
-     "Q12(-4.5f)",
-     "Q12(-141.99f)"
-    ],
-    "posQ12": [
-     233144,
-     -18432,
-     -581591
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D1604",
+    "case": 15,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
     "isConst": false,
-    "line": 556,
+    "line": 807,
     "offRaw": [
-     "temp_s1",
-     "temp_s0_2",
-     "Event_TweenLinear(Q12(3.08f) + 1, Q12(6.0f), 2) - Q12(144.62f)"
-    ],
-    "posQ12": [
-     null,
-     null,
-     null
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D1604",
-    "isConst": false,
-    "line": 561,
-    "offRaw": [
-     "temp_s1_2",
-     "temp_s0_3",
-     "Event_TweenLinear(Q12(2.5f), Q12(6.0f), 5) - Q12(141.99f)"
-    ],
-    "posQ12": [
-     null,
-     null,
-     null
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 7,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D1604",
-    "isConst": false,
-    "line": 570,
-    "offRaw": [
-     "Q12(58.5f)",
-     "Q12(-2.9f)",
-     "PLAYER_CHARA().position.vz"
-    ],
-    "posQ12": [
-     239616,
-     -11878,
-     null
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 7,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D1604",
-    "isConst": false,
-    "line": 571,
-    "offRaw": [
-     "PLAYER_CHARA().position.vx - Q12(1.6f)",
-     "Q12(-0.3f)",
+     "PLAYER_CHARA().position.vx + Q12(4.0f) + Event_TweenLinear(Q12(-2.8f), Q12(6.5f), 0)",
+     "Q12(-1.5f)",
      "PLAYER_CHARA().position.vz"
     ],
     "posQ12": [
      null,
-     -1228,
+     -6144,
      null
+    ],
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 15,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
+    "isConst": false,
+    "line": 811,
+    "offRaw": [
+     "PLAYER_CHARA().position.vx + Event_TweenLinear(Q12(-2.8f), Q12(6.5f), 3)",
+     "Q12(-1.0f)",
+     "PLAYER_CHARA().position.vz"
+    ],
+    "posQ12": [
+     null,
+     -4096,
+     null
+    ],
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 16,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
+    "isConst": true,
+    "line": 819,
+    "offRaw": [
+     "Q12(17.51f)",
+     "Q12(-3.18f)",
+     "Q12(144.05f)"
+    ],
+    "posQ12": [
+     71720,
+     -13025,
+     590028
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 8,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D1604",
-    "isConst": false,
-    "line": 584,
+    "case": 16,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
+    "isConst": true,
+    "line": 823,
     "offRaw": [
-     "Q12(-1.6f)",
-     "Q12(-0.3f)",
-     "0"
+     "Q12(20.28f)",
+     "Q12(-0.42f)",
+     "Q12(143.22f)"
     ],
     "posQ12": [
-     null,
-     null,
-     null
+     83066,
+     -1720,
+     586629
     ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 9,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D1604",
-    "isConst": false,
-    "line": 594,
-    "offRaw": [
-     "Q12(-1.6f)",
-     "Q12(-0.3f)",
-     "0"
-    ],
-    "posQ12": [
-     null,
-     null,
-     null
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 10,
-    "file": "src/maps/map7_s00/map7_s00_2.c",
-    "fn": "func_800D1604",
-    "isConst": false,
-    "line": 614,
-    "offRaw": [
-     "Q12(-1.6f)",
-     "Q12(-0.3f)",
-     "0"
-    ],
-    "posQ12": [
-     null,
-     null,
-     null
-    ],
-    "warp": 0
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL2"
-    ],
-    "feed": true,
-    "file": "src/maps/map3_s06/map3_s06_2.c",
-    "fn": "func_800D0C14",
-    "line": 395,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
     "warp": 1
    },
    {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL2"
+    "call": "Event_CameraPositionSet",
+    "case": 28,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
+    "isConst": true,
+    "line": 897,
+    "offRaw": [
+     "Q12(17.51f)",
+     "Q12(-3.18f)",
+     "Q12(144.05f)"
     ],
-    "feed": true,
-    "file": "src/maps/map3_s06/map3_s06_2.c",
-    "fn": "func_800D0C14",
-    "line": 396,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "posQ12": [
+     71720,
+     -13025,
+     590028
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 28,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "MapEvent_CutscenePhoneCall",
+    "isConst": true,
+    "line": 901,
+    "offRaw": [
+     "Q12(20.28f)",
+     "Q12(-0.42f)",
+     "Q12(143.22f)"
+    ],
+    "posQ12": [
+     83066,
+     -1720,
+     586629
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 2,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DBB7C",
+    "isConst": true,
+    "line": 954,
+    "offRaw": [
+     "Q12(21.0f)",
+     "Q12(-0.5f)",
+     "Q12(60.0f)"
+    ],
+    "posQ12": [
+     86016,
+     -2048,
+     245760
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 2,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DBB7C",
+    "isConst": true,
+    "line": 958,
+    "offRaw": [
+     "Q12(17.0f)",
+     "Q12(-0.5f)",
+     "Q12(60.0f)"
+    ],
+    "posQ12": [
+     69632,
+     -2048,
+     245760
+    ],
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
     "case": 3,
-    "file": "src/maps/map5_s02/map5_s02_2.c",
-    "fn": "func_800D4B58",
-    "isConst": true,
-    "line": 189,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DBB7C",
+    "isConst": false,
+    "line": 971,
     "offRaw": [
-     "Q12(135.17f)",
-     "Q12(-3.3f)",
-     "Q12(61.09f)"
+     "Event_TweenLinear(Q12(-1.5f), Q12(5.0f), 0) + Q12(21.0f)",
+     "Q12(-0.5f)",
+     "Q12(60.0f)"
     ],
     "posQ12": [
-     553656,
-     -13516,
-     250224
+     null,
+     -2048,
+     245760
     ],
-    "warp": 1
+    "warp": 0
    },
    {
     "call": "Event_CameraLookAtSet",
     "case": 3,
-    "file": "src/maps/map5_s02/map5_s02_2.c",
-    "fn": "func_800D4B58",
-    "isConst": true,
-    "line": 190,
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DBB7C",
+    "isConst": false,
+    "line": 975,
     "offRaw": [
-     "Q12(134.29f)",
-     "Q12(-0.21f)",
-     "Q12(63.18f)"
+     "Event_TweenLinear(Q12(-1.5f), Q12(5.0f), 0) + Q12(17.0f)",
+     "Event_TweenLinear(Q12(-1.5f), Q12(5.0f), 1) - Q12(0.5f)",
+     "Q12(60.0f)"
     ],
     "posQ12": [
-     550051,
-     -860,
-     258785
+     null,
+     null,
+     245760
     ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 6,
-    "file": "src/maps/map5_s02/map5_s02_2.c",
-    "fn": "func_800D4E64",
-    "isConst": true,
-    "line": 286,
-    "offRaw": [
-     "Q12(135.26f)",
-     "Q12(-1.61f)",
-     "Q12(60.22f)"
-    ],
-    "posQ12": [
-     554024,
-     -6594,
-     246661
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 6,
-    "file": "src/maps/map5_s02/map5_s02_2.c",
-    "fn": "func_800D4E64",
-    "isConst": true,
-    "line": 287,
-    "offRaw": [
-     "Q12(133.36f)",
-     "Q12(1.12f)",
-     "Q12(58.01f)"
-    ],
-    "posQ12": [
-     546242,
-     4587,
-     237608
-    ],
-    "warp": 1
+    "warp": 0
    },
    {
     "call": "Event_CameraPositionSet",
     "case": 4,
-    "file": "src/maps/map5_s02/map5_s02_2.c",
-    "fn": "func_800D519C",
+    "file": "src/maps/map1_s02/map1_s02.c",
+    "fn": "func_800DC1E0",
     "isConst": true,
-    "line": 359,
+    "line": 1132,
     "offRaw": [
-     "Q12(135.26f)",
-     "Q12(-1.61f)",
-     "Q12(60.22f)"
+     "Q12(61.0f)",
+     "Q12(-1.2f)",
+     "Q12(-60.0f)"
     ],
     "posQ12": [
-     554024,
-     -6594,
-     246661
+     249856,
+     -4915,
+     -245760
     ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 4,
-    "file": "src/maps/map5_s02/map5_s02_2.c",
-    "fn": "func_800D519C",
-    "isConst": true,
-    "line": 360,
-    "offRaw": [
-     "Q12(133.36f)",
-     "Q12(1.12f)",
-     "Q12(58.01f)"
-    ],
-    "posQ12": [
-     546242,
-     4587,
-     237608
-    ],
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "POOL1"
-    ],
-    "feed": true,
-    "file": "src/maps/map5_s02/map5_s02_2.c",
-    "fn": "MapEvent_KaufmannBarFightCutscene",
-    "line": 839,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "POOL1"
-    ],
-    "feed": true,
-    "file": "src/maps/map5_s02/map5_s02_2.c",
-    "fn": "MapEvent_KaufmannBarFightCutscene",
-    "line": 840,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
+    "warp": 0
    },
    {
     "call": "Event_CameraPositionSet",
@@ -3560,593 +1693,967 @@
    {
     "call": "Event_CameraPositionSet",
     "case": 0,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
+    "file": "src/maps/map1_s05/map1_s05.c",
+    "fn": "func_800D49AC",
     "isConst": true,
-    "line": 100,
+    "line": 120,
     "offRaw": [
-     "Q12(-103.27f)",
-     "Q12(2.02f)",
-     "Q12(104.6f)"
+     "Q12(19.72f)",
+     "Q12(-5.2f)",
+     "Q12(-27.6f)"
     ],
     "posQ12": [
-     -422993,
-     8273,
-     428441
+     80773,
+     -21299,
+     -113049
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
     "case": 0,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
+    "file": "src/maps/map1_s05/map1_s05.c",
+    "fn": "func_800D49AC",
     "isConst": true,
-    "line": 101,
+    "line": 124,
     "offRaw": [
-     "Q12(-107.06f)",
-     "Q12(2.18f)",
-     "Q12(105.87f)"
+     "Q12(19.72f)",
+     "Q12(-3.3f)",
+     "Q12(-24.0f)"
     ],
     "posQ12": [
-     -438517,
-     8929,
-     433643
+     80773,
+     -13516,
+     -98304
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
-    "isConst": false,
-    "line": 117,
+    "case": 0,
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D5614",
+    "isConst": true,
+    "line": 104,
     "offRaw": [
-     "PLAYER_CHARA().position.vx + Q12(4.0f)",
-     "Q12(-1.12f)",
-     "Q12(113.08f)"
+     "Q12(22.47f)",
+     "Q12(-3.43f)",
+     "Q12(-12.94f)"
     ],
     "posQ12": [
-     null,
-     -4587,
-     463175
+     92037,
+     -14049,
+     -53002
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
-    "isConst": false,
-    "line": 121,
+    "case": 0,
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D5614",
+    "isConst": true,
+    "line": 108,
     "offRaw": [
-     "Q12(0.0f)",
-     "Q12(-1.5f)",
-     "Q12(0.0f)"
+     "Q12(21.59f)",
+     "Q12(-1.52f)",
+     "Q12(-16.34f)"
     ],
     "posQ12": [
-     null,
-     null,
-     null
+     88432,
+     -6225,
+     -66928
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 7,
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D5614",
+    "isConst": true,
+    "line": 157,
+    "offRaw": [
+     "Q12(22.11f)",
+     "Q12(-5.18f)",
+     "Q12(-20.45f)"
+    ],
+    "posQ12": [
+     90562,
+     -21217,
+     -83763
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 7,
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D5614",
+    "isConst": true,
+    "line": 161,
+    "offRaw": [
+     "Q12(21.24f)",
+     "Q12(-2.4f)",
+     "Q12(-17.71f)"
+    ],
+    "posQ12": [
+     86999,
+     -9830,
+     -72540
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 15,
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D5614",
+    "isConst": true,
+    "line": 206,
+    "offRaw": [
+     "Q12(22.11f)",
+     "Q12(-5.18f)",
+     "Q12(-20.45f)"
+    ],
+    "posQ12": [
+     90562,
+     -21217,
+     -83763
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 15,
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D5614",
+    "isConst": true,
+    "line": 210,
+    "offRaw": [
+     "Q12(21.24f)",
+     "Q12(-2.4f)",
+     "Q12(-17.71f)"
+    ],
+    "posQ12": [
+     86999,
+     -9830,
+     -72540
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D5DD8",
+    "isConst": true,
+    "line": 345,
+    "offRaw": [
+     "Q12(106.5799f)",
+     "Q12(-3.6199f)",
+     "Q12(45.23f)"
+    ],
+    "posQ12": [
+     436551,
+     -14827,
+     185262
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D5DD8",
+    "isConst": true,
+    "line": 349,
+    "offRaw": [
+     "Q12(109.19f)",
+     "Q12(-1.3699f)",
+     "Q12(43.2f)"
+    ],
+    "posQ12": [
+     447242,
+     -5611,
+     176947
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": "default",
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D6C88",
+    "isConst": true,
+    "line": 624,
+    "offRaw": [
+     "Q12(21.69f)",
+     "Q12(-2.38f)",
+     "Q12(-19.16f)"
+    ],
+    "posQ12": [
+     88842,
+     -9748,
+     -78479
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": "default",
+    "file": "src/maps/map1_s06/map1_s06.c",
+    "fn": "func_800D6C88",
+    "isConst": true,
+    "line": 628,
+    "offRaw": [
+     "Q12(21.08f)",
+     "Q12(-0.45f)",
+     "Q12(-15.71f)"
+    ],
+    "posQ12": [
+     86343,
+     -1843,
+     -64348
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
     "case": 4,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
-    "isConst": false,
-    "line": 130,
+    "file": "src/maps/map2_s00/map2_s00.c",
+    "fn": "MapEvent_AtWaterWorks",
+    "isConst": true,
+    "line": 431,
     "offRaw": [
-     "PLAYER_CHARA().position.vx + Q12(4.0f)",
-     "Q12(-1.12f)",
-     "Q12(113.08f)"
+     "Q12(-254.15f)",
+     "Q12(-1.95f)",
+     "Q12(-109.3f)"
     ],
     "posQ12": [
-     null,
-     -4587,
-     463175
+     -1040998,
+     -7987,
+     -447692
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
     "case": 4,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
-    "isConst": false,
-    "line": 134,
+    "file": "src/maps/map2_s00/map2_s00.c",
+    "fn": "MapEvent_AtWaterWorks",
+    "isConst": true,
+    "line": 432,
     "offRaw": [
-     "Q12(0.0f)",
+     "Q12(-257.0398f)",
+     "Q12(-1.94f)",
+     "Q12(-106.54f)"
+    ],
+    "posQ12": [
+     -1052835,
+     -7946,
+     -436387
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 1,
+    "file": "src/maps/map2_s00/map2_s00.c",
+    "fn": "MapEvent_CutsceneExitCafe",
+    "isConst": true,
+    "line": 574,
+    "offRaw": [
+     "Q12(15.54f)",
      "Q12(-1.5f)",
-     "Q12(0.0f)"
+     "Q12(55.64f)"
     ],
     "posQ12": [
-     null,
-     null,
-     null
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 6,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
-    "isConst": false,
-    "line": 149,
-    "offRaw": [
-     "PLAYER_CHARA().position.vx + Q12(4.0f)",
-     "Q12(-1.12f)",
-     "Q12(113.08f)"
-    ],
-    "posQ12": [
-     null,
-     -4587,
-     463175
+     63651,
+     -6144,
+     227901
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 6,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
-    "isConst": false,
-    "line": 153,
-    "offRaw": [
-     "Q12(0.0f)",
-     "Q12(-1.5f)",
-     "Q12(0.0f)"
-    ],
-    "posQ12": [
-     null,
-     null,
-     null
-    ],
-    "warp": 0
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 10,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
+    "case": 1,
+    "file": "src/maps/map2_s00/map2_s00.c",
+    "fn": "MapEvent_CutsceneExitCafe",
     "isConst": true,
-    "line": 186,
+    "line": 578,
     "offRaw": [
-     "Q12(-122.73f)",
-     "Q12(-0.2f)",
-     "Q12(112.85f)"
+     "Q12(19.42f)",
+     "Q12(-1.75f)",
+     "Q12(56.6f)"
     ],
     "posQ12": [
-     -502702,
-     -819,
-     462233
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 10,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D61AC",
-    "isConst": true,
-    "line": 190,
-    "offRaw": [
-     "Q12(-119.67f)",
-     "Q12(0.23f)",
-     "Q12(110.31f)"
-    ],
-    "posQ12": [
-     -490168,
-     942,
-     451829
+     79544,
+     -7168,
+     231833
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
-    "case": 2,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D6800",
+    "case": 4,
+    "file": "src/maps/map2_s00/map2_s00.c",
+    "fn": "func_800EB174",
     "isConst": true,
-    "line": 241,
+    "line": 1839,
     "offRaw": [
-     "Q12(-118.22f)",
-     "Q12(1.46f)",
-     "Q12(105.67f)"
+     "Q12(-261.27f)",
+     "Q12(-2.11f)",
+     "Q12(-105.46f)"
     ],
     "posQ12": [
-     -484229,
-     5980,
-     432824
+     -1070161,
+     -8642,
+     -431964
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 2,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D6800",
+    "case": 4,
+    "file": "src/maps/map2_s00/map2_s00.c",
+    "fn": "func_800EB174",
     "isConst": true,
-    "line": 245,
+    "line": 1844,
     "offRaw": [
-     "Q12(-119.97f)",
-     "Q12(-1.4f)",
-     "Q12(107.85f)"
+     "Q12(-262.74f)",
+     "Q12(0.07f)",
+     "Q12(-102.45f)"
     ],
     "posQ12": [
-     -491397,
-     -5734,
-     441753
+     -1076183,
+     286,
+     -419635
     ],
     "warp": 1
    },
    {
-    "bone": 2,
-    "call": "Vc_SetLookAtMatFromBoneCoord",
-    "case": 8,
-    "dms": [
-     "UFO2"
-    ],
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D6BC0",
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map2_s00/map2_s00.c",
+    "fn": "func_800EB3F4",
     "isConst": true,
-    "line": 420,
-    "posQ12": [
-     632053,
-     -63488,
-     98590
+    "line": 1911,
+    "offRaw": [
+     "Q12(-263.03f)",
+     "Q12(-3.43f)",
+     "Q12(-105.37f)"
     ],
-    "rotRaw": "&SVECTOR3_Zero"
+    "posQ12": [
+     -1077370,
+     -14049,
+     -431595
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map2_s00/map2_s00.c",
+    "fn": "func_800EB3F4",
+    "isConst": true,
+    "line": 1912,
+    "offRaw": [
+     "Q12(-261.58f)",
+     "Q12(-0.08f)",
+     "Q12(-103.73f)"
+    ],
+    "posQ12": [
+     -1071431,
+     -327,
+     -424878
+    ],
+    "warp": 1
    },
    {
     "call": "vcUserCamTarget",
     "case": "default",
     "dms": [
-     "UFO2"
+     "CHRC"
     ],
     "feed": true,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D6BC0",
+    "file": "src/maps/map2_s01/map2_s01_2.c",
+    "fn": "func_800CED88",
+    "line": 514,
+    "tgt": "&g_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "CHRC"
+    ],
+    "feed": true,
+    "file": "src/maps/map2_s01/map2_s01_2.c",
+    "fn": "func_800CED88",
+    "line": 515,
+    "tgt": "&g_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": "default",
+    "file": "src/maps/map2_s01/map2_s01_2.c",
+    "fn": "Map_WorldObjectsUpdate",
+    "isConst": true,
+    "line": 578,
+    "offRaw": [
+     "Q12(19.57f)",
+     "Q12(-2.91f)",
+     "Q12(23.91f)"
+    ],
+    "posQ12": [
+     80158,
+     -11919,
+     97935
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": "default",
+    "file": "src/maps/map2_s01/map2_s01_2.c",
+    "fn": "Map_WorldObjectsUpdate",
+    "isConst": true,
+    "line": 579,
+    "offRaw": [
+     "Q12(20.69f)",
+     "Q12(0.92f)",
+     "Q12(24.22f)"
+    ],
+    "posQ12": [
+     84746,
+     3768,
+     99205
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "HP1F03"
+    ],
+    "feed": true,
+    "file": "src/maps/map3_s00/map3_s00_2.c",
+    "fn": "func_800D0CF8",
+    "line": 460,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "HP1F03"
+    ],
+    "feed": true,
+    "file": "src/maps/map3_s00/map3_s00_2.c",
+    "fn": "func_800D0CF8",
+    "line": 461,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "DWSTWY"
+    ],
+    "feed": false,
+    "file": "src/maps/map3_s02/map3_s02_2.c",
+    "fn": "func_800D0608",
+    "line": 380,
+    "tgt": "&camPosTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "DWSTWY"
+    ],
+    "feed": false,
+    "file": "src/maps/map3_s02/map3_s02_2.c",
+    "fn": "func_800D0608",
+    "line": 381,
+    "tgt": "&camLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 2,
+    "file": "src/maps/map3_s03/map3_s03.c",
+    "fn": "func_800D27F4",
+    "isConst": true,
+    "line": 669,
+    "offRaw": [
+     "Q12(-61.03f)",
+     "Q12(-2.14f)",
+     "Q12(-62.3f)"
+    ],
+    "posQ12": [
+     -249978,
+     -8765,
+     -255180
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 2,
+    "file": "src/maps/map3_s03/map3_s03.c",
+    "fn": "func_800D27F4",
+    "isConst": true,
+    "line": 670,
+    "offRaw": [
+     "Q12(-62.93f)",
+     "Q12(-0.95f)",
+     "Q12(-58.99f)"
+    ],
+    "posQ12": [
+     -257761,
+     -3891,
+     -241623
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 2,
+    "file": "src/maps/map3_s03/map3_s03.c",
+    "fn": "func_800D2CDC",
+    "isConst": true,
+    "line": 801,
+    "offRaw": [
+     "Q12(-139.3f)",
+     "Q12(-2.9f)",
+     "Q12(65.22f)"
+    ],
+    "posQ12": [
+     -570572,
+     -11878,
+     267141
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 2,
+    "file": "src/maps/map3_s03/map3_s03.c",
+    "fn": "func_800D2CDC",
+    "isConst": true,
+    "line": 802,
+    "offRaw": [
+     "Q12(-140.67f)",
+     "Q12(-1.26f)",
+     "Q12(61.83f)"
+    ],
+    "posQ12": [
+     -576184,
+     -5160,
+     253255
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 7,
+    "file": "src/maps/map3_s03/map3_s03.c",
+    "fn": "func_800D2CDC",
+    "isConst": true,
+    "line": 838,
+    "offRaw": [
+     "Q12(-140.45f)",
+     "Q12(0.03f)",
+     "Q12(59.45f)"
+    ],
+    "posQ12": [
+     -575283,
+     122,
+     243507
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 7,
+    "file": "src/maps/map3_s03/map3_s03.c",
+    "fn": "func_800D2CDC",
+    "isConst": true,
+    "line": 839,
+    "offRaw": [
+     "Q12(-143.07f)",
+     "Q12(-1.65f)",
+     "Q12(61.97f)"
+    ],
+    "posQ12": [
+     -586014,
+     -6758,
+     253829
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 9,
+    "file": "src/maps/map3_s03/map3_s03.c",
+    "fn": "func_800D2CDC",
+    "isConst": true,
+    "line": 851,
+    "offRaw": [
+     "Q12(-140.05f)",
+     "Q12(-3.09f)",
+     "Q12(63.46f)"
+    ],
+    "posQ12": [
+     -573644,
+     -12656,
+     259932
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 9,
+    "file": "src/maps/map3_s03/map3_s03.c",
+    "fn": "func_800D2CDC",
+    "isConst": true,
+    "line": 852,
+    "offRaw": [
+     "Q12(-142.08f)",
+     "Q12(-0.92f)",
+     "Q12(60.79f)"
+    ],
+    "posQ12": [
+     -581959,
+     -3768,
+     248995
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL3"
+    ],
+    "feed": true,
+    "file": "src/maps/map3_s04/map3_s04_2.c",
+    "fn": "func_800D2668",
+    "line": 481,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL3"
+    ],
+    "feed": true,
+    "file": "src/maps/map3_s04/map3_s04_2.c",
+    "fn": "func_800D2668",
+    "line": 482,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 2,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D5C98",
+    "isConst": true,
+    "line": 237,
+    "offRaw": [
+     "Q12(18.29f)",
+     "Q12(-0.92f)",
+     "Q12(-19.71f)"
+    ],
+    "posQ12": [
+     74915,
+     -3768,
+     -80732
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 2,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D5C98",
+    "isConst": true,
+    "line": 238,
+    "offRaw": [
+     "Q12(22.24f)",
+     "Q12(-0.76f)",
+     "Q12(-20.32f)"
+    ],
+    "posQ12": [
+     91095,
+     -3112,
+     -83230
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 2,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D5FC4",
+    "isConst": true,
+    "line": 323,
+    "offRaw": [
+     "Q12(19.5f)",
+     "Q12(-1.09f)",
+     "Q12(-20.0f)"
+    ],
+    "posQ12": [
+     79872,
+     -4464,
+     -81920
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 2,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D5FC4",
+    "isConst": true,
+    "line": 324,
+    "offRaw": [
+     "Q12(23.49f)",
+     "Q12(-0.85f)",
+     "Q12(-19.74f)"
+    ],
+    "posQ12": [
+     96215,
+     -3481,
+     -80855
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 2,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D64E0",
+    "isConst": true,
     "line": 484,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "offRaw": [
+     "Q12(17.15f)",
+     "Q12(-1.32f)",
+     "Q12(-18.71f)"
+    ],
+    "posQ12": [
+     70246,
+     -5406,
+     -76636
+    ],
     "warp": 1
    },
    {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "UFO2"
-    ],
-    "feed": true,
-    "file": "src/maps/map4_s05/map4_s05.c",
-    "fn": "func_800D6BC0",
+    "call": "Event_CameraLookAtSet",
+    "case": 2,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D64E0",
+    "isConst": false,
     "line": 485,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL4"
+    "offRaw": [
+     "Q12(20.96f)",
+     "Q12(-1.13f)",
+     "-Q12(19.93f)"
     ],
-    "feed": true,
-    "file": "src/maps/map4_s04/map4_s04_2.c",
-    "fn": "func_800D1910",
-    "line": 437,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL4"
+    "posQ12": [
+     85852,
+     -4628,
+     null
     ],
-    "feed": true,
-    "file": "src/maps/map4_s04/map4_s04_2.c",
-    "fn": "func_800D1910",
-    "line": 438,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL5"
-    ],
-    "feed": true,
-    "file": "src/maps/map4_s04/map4_s04_2.c",
-    "fn": "func_800D23E4",
-    "line": 659,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL5"
-    ],
-    "feed": true,
-    "file": "src/maps/map4_s04/map4_s04_2.c",
-    "fn": "func_800D23E4",
-    "line": 660,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": 19,
-    "feed": false,
-    "file": "src/maps/map7_s03/map7_s03_3.c",
-    "fn": "func_800E14DC",
-    "line": 4377,
-    "tgt": "&camTargetPos",
-    "warp": -1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": 19,
-    "feed": false,
-    "file": "src/maps/map7_s03/map7_s03_3.c",
-    "fn": "func_800E14DC",
-    "line": 4378,
-    "tgt": "&camLookAtTargetPos",
-    "warp": -1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": 10,
-    "feed": true,
-    "file": "src/maps/map7_s03/map7_s03_3.c",
-    "fn": "Map_CutsceneObjectsUpdate",
-    "line": 5237,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": 10,
-    "feed": true,
-    "file": "src/maps/map7_s03/map7_s03_3.c",
-    "fn": "Map_CutsceneObjectsUpdate",
-    "line": 5238,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
-    "case": 13,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D6B00",
+    "case": 12,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D64E0",
     "isConst": true,
-    "line": 826,
+    "line": 551,
     "offRaw": [
-     "Q12(-88.04f)",
-     "Q12(-1.29f)",
-     "Q12(6.26f)"
+     "Q12(23.61f)",
+     "Q12(-2.78f)",
+     "Q12(-18.69f)"
     ],
     "posQ12": [
-     -360611,
-     -5283,
-     25640
+     96706,
+     -11386,
+     -76554
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 13,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D6B00",
+    "case": 12,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D64E0",
     "isConst": true,
-    "line": 827,
+    "line": 552,
     "offRaw": [
-     "Q12(-91.77f)",
-     "Q12(-0.89f)",
-     "Q12(7.63f)"
+     "Q12(20.64f)",
+     "Q12(-0.67f)",
+     "Q12(-20.33f)"
     ],
     "posQ12": [
-     -375889,
-     -3645,
-     31252
+     84541,
+     -2744,
+     -83271
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
     "case": 0,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D732C",
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D6D1C",
     "isConst": true,
-    "line": 931,
+    "line": 678,
     "offRaw": [
-     "Q12(58.49f)",
-     "Q12(1.18f)",
-     "Q12(59.07f)"
+     "Q12(18.1f)",
+     "Q12(-1.71f)",
+     "Q12(-97.34f)"
     ],
     "posQ12": [
-     239575,
-     4833,
-     241950
+     74137,
+     -7004,
+     -398704
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
     "case": 0,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D732C",
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D6D1C",
     "isConst": true,
-    "line": 932,
+    "line": 679,
     "offRaw": [
-     "Q12(56.67f)",
-     "Q12(-2.3f)",
-     "Q12(59.86f)"
+     "Q12(20.04f)",
+     "Q12(-0.74f)",
+     "Q12(-100.7f)"
     ],
     "posQ12": [
-     232120,
-     -9420,
-     245186
+     82083,
+     -3031,
+     -412467
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D75FC",
+    "case": 6,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D6D1C",
     "isConst": true,
-    "line": 1014,
+    "line": 713,
     "offRaw": [
-     "Q12(57.29f)",
-     "Q12(-0.86f)",
-     "Q12(59.36f)"
+     "Q12(18.44f)",
+     "Q12(-4.54f)",
+     "Q12(-100.98f)"
     ],
     "posQ12": [
-     234659,
-     -3522,
-     243138
+     75530,
+     -18595,
+     -413614
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D75FC",
+    "case": 6,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D6D1C",
     "isConst": true,
-    "line": 1015,
+    "line": 714,
     "offRaw": [
-     "Q12(55.07f)",
-     "Q12(-4.0f)",
-     "Q12(60.29f)"
+     "Q12(20.54f)",
+     "Q12(-1.58f)",
+     "Q12(-99.3f)"
     ],
     "posQ12": [
-     225566,
-     -16384,
-     246947
+     84131,
+     -6471,
+     -406732
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D7940",
+    "case": 5,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D72AC",
     "isConst": true,
-    "line": 1086,
+    "line": 842,
     "offRaw": [
-     "Q12(57.09f)",
-     "Q12(-5.76f)",
-     "Q12(60.59f)"
+     "Q12(57.86f)",
+     "Q12(-3.62f)",
+     "Q12(-21.1f)"
     ],
     "posQ12": [
-     233840,
-     -23592,
-     248176
+     236994,
+     -14827,
+     -86425
     ],
     "warp": 1
    },
    {
     "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D7940",
+    "case": 5,
+    "file": "src/maps/map3_s05/map3_s05.c",
+    "fn": "func_800D72AC",
     "isConst": true,
-    "line": 1087,
+    "line": 843,
     "offRaw": [
-     "Q12(55.96f)",
-     "Q12(-2.01f)",
-     "Q12(59.78f)"
+     "Q12(58.37f)",
+     "Q12(-0.4f)",
+     "Q12(-23.42f)"
     ],
     "posQ12": [
-     229212,
-     -8232,
-     244858
+     239083,
+     -1638,
+     -95928
     ],
     "warp": 1
    },
    {
-    "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D7C84",
-    "isConst": true,
-    "line": 1149,
-    "offRaw": [
-     "Q12(-20.39f)",
-     "Q12(-3.84f)",
-     "Q12(63.99f)"
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL2"
     ],
-    "posQ12": [
-     -83517,
-     -15728,
-     262103
-    ],
+    "feed": true,
+    "file": "src/maps/map3_s06/map3_s06_2.c",
+    "fn": "func_800D0C14",
+    "line": 395,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
     "warp": 1
    },
    {
-    "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D7C84",
-    "isConst": true,
-    "line": 1150,
-    "offRaw": [
-     "Q12(-22.56f)",
-     "Q12(-2.83f)",
-     "Q12(60.78f)"
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL2"
     ],
-    "posQ12": [
-     -92405,
-     -11591,
-     248954
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 3,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D7F88",
-    "isConst": true,
-    "line": 1212,
-    "offRaw": [
-     "Q12(-21.29f)",
-     "Q12(-0.04f)",
-     "Q12(62.13f)"
-    ],
-    "posQ12": [
-     -87203,
-     -163,
-     254484
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 3,
-    "file": "src/maps/map5_s00/map5_s00.c",
-    "fn": "func_800D7F88",
-    "isConst": true,
-    "line": 1213,
-    "offRaw": [
-     "Q12(-22.91f)",
-     "Q12(-3.23f)",
-     "Q12(60.34f)"
-    ],
-    "posQ12": [
-     -93839,
-     -13230,
-     247152
-    ],
+    "feed": true,
+    "file": "src/maps/map3_s06/map3_s06_2.c",
+    "fn": "func_800D0C14",
+    "line": 396,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
     "warp": 1
    },
    {
@@ -4289,32 +2796,6 @@
     "fn": "func_800D4410",
     "line": 1283,
     "tgt": "&g_Cutscene_CameraLookAt",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL3"
-    ],
-    "feed": true,
-    "file": "src/maps/map3_s04/map3_s04_2.c",
-    "fn": "func_800D2668",
-    "line": 481,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "HSPTL3"
-    ],
-    "feed": true,
-    "file": "src/maps/map3_s04/map3_s04_2.c",
-    "fn": "func_800D2668",
-    "line": 482,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
     "warp": 1
    },
    {
@@ -4713,6 +3194,2039 @@
      662282,
      -6266,
      229785
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL4"
+    ],
+    "feed": true,
+    "file": "src/maps/map4_s04/map4_s04_2.c",
+    "fn": "func_800D1910",
+    "line": 437,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL4"
+    ],
+    "feed": true,
+    "file": "src/maps/map4_s04/map4_s04_2.c",
+    "fn": "func_800D1910",
+    "line": 438,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL5"
+    ],
+    "feed": true,
+    "file": "src/maps/map4_s04/map4_s04_2.c",
+    "fn": "func_800D23E4",
+    "line": 659,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL5"
+    ],
+    "feed": true,
+    "file": "src/maps/map4_s04/map4_s04_2.c",
+    "fn": "func_800D23E4",
+    "line": 660,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": true,
+    "line": 100,
+    "offRaw": [
+     "Q12(-103.27f)",
+     "Q12(2.02f)",
+     "Q12(104.6f)"
+    ],
+    "posQ12": [
+     -422993,
+     8273,
+     428441
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": true,
+    "line": 101,
+    "offRaw": [
+     "Q12(-107.06f)",
+     "Q12(2.18f)",
+     "Q12(105.87f)"
+    ],
+    "posQ12": [
+     -438517,
+     8929,
+     433643
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": false,
+    "line": 117,
+    "offRaw": [
+     "PLAYER_CHARA().position.vx + Q12(4.0f)",
+     "Q12(-1.12f)",
+     "Q12(113.08f)"
+    ],
+    "posQ12": [
+     null,
+     -4587,
+     463175
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": false,
+    "line": 121,
+    "offRaw": [
+     "Q12(0.0f)",
+     "Q12(-1.5f)",
+     "Q12(0.0f)"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 4,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": false,
+    "line": 130,
+    "offRaw": [
+     "PLAYER_CHARA().position.vx + Q12(4.0f)",
+     "Q12(-1.12f)",
+     "Q12(113.08f)"
+    ],
+    "posQ12": [
+     null,
+     -4587,
+     463175
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 4,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": false,
+    "line": 134,
+    "offRaw": [
+     "Q12(0.0f)",
+     "Q12(-1.5f)",
+     "Q12(0.0f)"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 6,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": false,
+    "line": 149,
+    "offRaw": [
+     "PLAYER_CHARA().position.vx + Q12(4.0f)",
+     "Q12(-1.12f)",
+     "Q12(113.08f)"
+    ],
+    "posQ12": [
+     null,
+     -4587,
+     463175
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 6,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": false,
+    "line": 153,
+    "offRaw": [
+     "Q12(0.0f)",
+     "Q12(-1.5f)",
+     "Q12(0.0f)"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 10,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": true,
+    "line": 186,
+    "offRaw": [
+     "Q12(-122.73f)",
+     "Q12(-0.2f)",
+     "Q12(112.85f)"
+    ],
+    "posQ12": [
+     -502702,
+     -819,
+     462233
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 10,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D61AC",
+    "isConst": true,
+    "line": 190,
+    "offRaw": [
+     "Q12(-119.67f)",
+     "Q12(0.23f)",
+     "Q12(110.31f)"
+    ],
+    "posQ12": [
+     -490168,
+     942,
+     451829
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 2,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D6800",
+    "isConst": true,
+    "line": 241,
+    "offRaw": [
+     "Q12(-118.22f)",
+     "Q12(1.46f)",
+     "Q12(105.67f)"
+    ],
+    "posQ12": [
+     -484229,
+     5980,
+     432824
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 2,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D6800",
+    "isConst": true,
+    "line": 245,
+    "offRaw": [
+     "Q12(-119.97f)",
+     "Q12(-1.4f)",
+     "Q12(107.85f)"
+    ],
+    "posQ12": [
+     -491397,
+     -5734,
+     441753
+    ],
+    "warp": 1
+   },
+   {
+    "bone": 2,
+    "call": "Vc_SetLookAtMatFromBoneCoord",
+    "case": 8,
+    "dms": [
+     "UFO2"
+    ],
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D6BC0",
+    "isConst": true,
+    "line": 420,
+    "posQ12": [
+     632053,
+     -63488,
+     98590
+    ],
+    "rotRaw": "&SVECTOR3_Zero"
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "UFO2"
+    ],
+    "feed": true,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D6BC0",
+    "line": 484,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "UFO2"
+    ],
+    "feed": true,
+    "file": "src/maps/map4_s05/map4_s05.c",
+    "fn": "func_800D6BC0",
+    "line": 485,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 13,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D6B00",
+    "isConst": true,
+    "line": 826,
+    "offRaw": [
+     "Q12(-88.04f)",
+     "Q12(-1.29f)",
+     "Q12(6.26f)"
+    ],
+    "posQ12": [
+     -360611,
+     -5283,
+     25640
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 13,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D6B00",
+    "isConst": true,
+    "line": 827,
+    "offRaw": [
+     "Q12(-91.77f)",
+     "Q12(-0.89f)",
+     "Q12(7.63f)"
+    ],
+    "posQ12": [
+     -375889,
+     -3645,
+     31252
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D732C",
+    "isConst": true,
+    "line": 931,
+    "offRaw": [
+     "Q12(58.49f)",
+     "Q12(1.18f)",
+     "Q12(59.07f)"
+    ],
+    "posQ12": [
+     239575,
+     4833,
+     241950
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D732C",
+    "isConst": true,
+    "line": 932,
+    "offRaw": [
+     "Q12(56.67f)",
+     "Q12(-2.3f)",
+     "Q12(59.86f)"
+    ],
+    "posQ12": [
+     232120,
+     -9420,
+     245186
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D75FC",
+    "isConst": true,
+    "line": 1014,
+    "offRaw": [
+     "Q12(57.29f)",
+     "Q12(-0.86f)",
+     "Q12(59.36f)"
+    ],
+    "posQ12": [
+     234659,
+     -3522,
+     243138
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D75FC",
+    "isConst": true,
+    "line": 1015,
+    "offRaw": [
+     "Q12(55.07f)",
+     "Q12(-4.0f)",
+     "Q12(60.29f)"
+    ],
+    "posQ12": [
+     225566,
+     -16384,
+     246947
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D7940",
+    "isConst": true,
+    "line": 1086,
+    "offRaw": [
+     "Q12(57.09f)",
+     "Q12(-5.76f)",
+     "Q12(60.59f)"
+    ],
+    "posQ12": [
+     233840,
+     -23592,
+     248176
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D7940",
+    "isConst": true,
+    "line": 1087,
+    "offRaw": [
+     "Q12(55.96f)",
+     "Q12(-2.01f)",
+     "Q12(59.78f)"
+    ],
+    "posQ12": [
+     229212,
+     -8232,
+     244858
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D7C84",
+    "isConst": true,
+    "line": 1149,
+    "offRaw": [
+     "Q12(-20.39f)",
+     "Q12(-3.84f)",
+     "Q12(63.99f)"
+    ],
+    "posQ12": [
+     -83517,
+     -15728,
+     262103
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D7C84",
+    "isConst": true,
+    "line": 1150,
+    "offRaw": [
+     "Q12(-22.56f)",
+     "Q12(-2.83f)",
+     "Q12(60.78f)"
+    ],
+    "posQ12": [
+     -92405,
+     -11591,
+     248954
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D7F88",
+    "isConst": true,
+    "line": 1212,
+    "offRaw": [
+     "Q12(-21.29f)",
+     "Q12(-0.04f)",
+     "Q12(62.13f)"
+    ],
+    "posQ12": [
+     -87203,
+     -163,
+     254484
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map5_s00/map5_s00.c",
+    "fn": "func_800D7F88",
+    "isConst": true,
+    "line": 1213,
+    "offRaw": [
+     "Q12(-22.91f)",
+     "Q12(-3.23f)",
+     "Q12(60.34f)"
+    ],
+    "posQ12": [
+     -93839,
+     -13230,
+     247152
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map5_s01/map5_s01.c",
+    "fn": "func_800EBF70",
+    "isConst": true,
+    "line": 711,
+    "offRaw": [
+     "0",
+     "0",
+     "0"
+    ],
+    "posQ12": [
+     203980,
+     -6144,
+     -245760
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map5_s01/map5_s01.c",
+    "fn": "func_800EBF70",
+    "isConst": true,
+    "line": 712,
+    "offRaw": [
+     "0",
+     "0",
+     "0"
+    ],
+    "posQ12": [
+     215040,
+     -5324,
+     -237158
+    ],
+    "warp": 1
+   },
+   {
+    "bone": 2,
+    "call": "Vc_SetLookAtMatFromBoneCoord",
+    "case": 8,
+    "dms": [
+     "UFO3"
+    ],
+    "file": "src/maps/map5_s01/map5_s01.c",
+    "fn": "func_800EC42C",
+    "isConst": true,
+    "line": 889,
+    "posQ12": [
+     -804986,
+     -58368,
+     -39854
+    ],
+    "rotRaw": "&SVECTOR3_Zero"
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "UFO3"
+    ],
+    "feed": true,
+    "file": "src/maps/map5_s01/map5_s01.c",
+    "fn": "func_800EC42C",
+    "line": 1051,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "UFO3"
+    ],
+    "feed": true,
+    "file": "src/maps/map5_s01/map5_s01.c",
+    "fn": "func_800EC42C",
+    "line": 1052,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map5_s02/map5_s02_2.c",
+    "fn": "func_800D4B58",
+    "isConst": true,
+    "line": 189,
+    "offRaw": [
+     "Q12(135.17f)",
+     "Q12(-3.3f)",
+     "Q12(61.09f)"
+    ],
+    "posQ12": [
+     553656,
+     -13516,
+     250224
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map5_s02/map5_s02_2.c",
+    "fn": "func_800D4B58",
+    "isConst": true,
+    "line": 190,
+    "offRaw": [
+     "Q12(134.29f)",
+     "Q12(-0.21f)",
+     "Q12(63.18f)"
+    ],
+    "posQ12": [
+     550051,
+     -860,
+     258785
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 6,
+    "file": "src/maps/map5_s02/map5_s02_2.c",
+    "fn": "func_800D4E64",
+    "isConst": true,
+    "line": 286,
+    "offRaw": [
+     "Q12(135.26f)",
+     "Q12(-1.61f)",
+     "Q12(60.22f)"
+    ],
+    "posQ12": [
+     554024,
+     -6594,
+     246661
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 6,
+    "file": "src/maps/map5_s02/map5_s02_2.c",
+    "fn": "func_800D4E64",
+    "isConst": true,
+    "line": 287,
+    "offRaw": [
+     "Q12(133.36f)",
+     "Q12(1.12f)",
+     "Q12(58.01f)"
+    ],
+    "posQ12": [
+     546242,
+     4587,
+     237608
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 4,
+    "file": "src/maps/map5_s02/map5_s02_2.c",
+    "fn": "func_800D519C",
+    "isConst": true,
+    "line": 359,
+    "offRaw": [
+     "Q12(135.26f)",
+     "Q12(-1.61f)",
+     "Q12(60.22f)"
+    ],
+    "posQ12": [
+     554024,
+     -6594,
+     246661
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 4,
+    "file": "src/maps/map5_s02/map5_s02_2.c",
+    "fn": "func_800D519C",
+    "isConst": true,
+    "line": 360,
+    "offRaw": [
+     "Q12(133.36f)",
+     "Q12(1.12f)",
+     "Q12(58.01f)"
+    ],
+    "posQ12": [
+     546242,
+     4587,
+     237608
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "POOL1"
+    ],
+    "feed": true,
+    "file": "src/maps/map5_s02/map5_s02_2.c",
+    "fn": "MapEvent_KaufmannBarFightCutscene",
+    "line": 839,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "POOL1"
+    ],
+    "feed": true,
+    "file": "src/maps/map5_s02/map5_s02_2.c",
+    "fn": "MapEvent_KaufmannBarFightCutscene",
+    "line": 840,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map5_s03/map5_s03_2.c",
+    "fn": "func_800D1628",
+    "isConst": true,
+    "line": 192,
+    "offRaw": [
+     "Q12(103.54f)",
+     "Q12(-2.91f)",
+     "Q12(59.2f)"
+    ],
+    "posQ12": [
+     424099,
+     -11919,
+     242483
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map5_s03/map5_s03_2.c",
+    "fn": "func_800D1628",
+    "isConst": true,
+    "line": 193,
+    "offRaw": [
+     "Q12(104.65f)",
+     "Q12(0.72f)",
+     "Q12(60.44f)"
+    ],
+    "posQ12": [
+     428646,
+     2949,
+     247562
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "GARAGE1"
+    ],
+    "feed": true,
+    "file": "src/maps/map5_s03/map5_s03_2.c",
+    "fn": "func_800D1AF8",
+    "line": 595,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "GARAGE1"
+    ],
+    "feed": true,
+    "file": "src/maps/map5_s03/map5_s03_2.c",
+    "fn": "func_800D1AF8",
+    "line": 596,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 4,
+    "file": "src/maps/map5_s03/map5_s03_2.c",
+    "fn": "func_800D2674",
+    "isConst": true,
+    "line": 652,
+    "offRaw": [
+     "Q12(102.07f)",
+     "Q12(-1.42f)",
+     "Q12(58.77f)"
+    ],
+    "posQ12": [
+     418078,
+     -5816,
+     240721
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 4,
+    "file": "src/maps/map5_s03/map5_s03_2.c",
+    "fn": "func_800D2674",
+    "isConst": true,
+    "line": 653,
+    "offRaw": [
+     "Q12(105.14f)",
+     "Q12(0.37f)",
+     "Q12(60.61f)"
+    ],
+    "posQ12": [
+     430653,
+     1515,
+     248258
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "RSU"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s00/map6_s00.c",
+    "fn": "func_800EB11C",
+    "line": 368,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "RSU"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s00/map6_s00.c",
+    "fn": "func_800EB11C",
+    "line": 369,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "SIP"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s01/map6_s01_2.c",
+    "fn": "func_800D13D8",
+    "line": 594,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "SIP"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s01/map6_s01_2.c",
+    "fn": "func_800D13D8",
+    "line": 595,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map6_s01/map6_s01_2.c",
+    "fn": "func_800D236C",
+    "isConst": true,
+    "line": 626,
+    "offRaw": [
+     "Q12(-18.7f)",
+     "Q12(-5.59f)",
+     "Q12(57.22f)"
+    ],
+    "posQ12": [
+     -76595,
+     -22896,
+     234373
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map6_s01/map6_s01_2.c",
+    "fn": "func_800D236C",
+    "isConst": true,
+    "line": 627,
+    "offRaw": [
+     "Q12(-19.46f)",
+     "Q12(-1.92f)",
+     "Q12(58.62f)"
+    ],
+    "posQ12": [
+     -79708,
+     -7864,
+     240107
+    ],
+    "warp": 1
+   },
+   {
+    "bone": 2,
+    "call": "Vc_SetLookAtMatFromBoneCoord",
+    "case": 8,
+    "dms": [
+     "UFO4"
+    ],
+    "file": "src/maps/map6_s01/map6_s01_2.c",
+    "fn": "func_800D2658",
+    "isConst": true,
+    "line": 791,
+    "posQ12": [
+     -95723,
+     -5120,
+     78970
+    ],
+    "rotRaw": "&SVECTOR_Zero"
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "UFO4"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s01/map6_s01_2.c",
+    "fn": "func_800D2658",
+    "line": 857,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "UFO4"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s01/map6_s01_2.c",
+    "fn": "func_800D2658",
+    "line": 858,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": null,
+    "feed": false,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CED74",
+    "line": 103,
+    "tgt": "&sp10",
+    "warp": -1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": null,
+    "feed": false,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CED74",
+    "line": 104,
+    "tgt": "&sp20",
+    "warp": -1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CF0B8",
+    "isConst": true,
+    "line": 179,
+    "offRaw": [
+     "Q12(57.09f)",
+     "Q12(-3.23f)",
+     "Q12(-20.41f)"
+    ],
+    "posQ12": [
+     233840,
+     -13230,
+     -83599
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CF0B8",
+    "isConst": true,
+    "line": 180,
+    "offRaw": [
+     "Q12(60.07f)",
+     "Q12(-0.94f)",
+     "Q12(-19.06f)"
+    ],
+    "posQ12": [
+     246046,
+     -3850,
+     -78069
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 8,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CF0B8",
+    "isConst": true,
+    "line": 237,
+    "offRaw": [
+     "Q12(56.79f)",
+     "Q12(-7.9f)",
+     "Q12(-27.3f)"
+    ],
+    "posQ12": [
+     232611,
+     -32358,
+     -111820
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 8,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CF0B8",
+    "isConst": true,
+    "line": 238,
+    "offRaw": [
+     "Q12(57.96f)",
+     "Q12(-5.03f)",
+     "Q12(-24.77f)"
+    ],
+    "posQ12": [
+     237404,
+     -20602,
+     -101457
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 10,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CF0B8",
+    "isConst": true,
+    "line": 258,
+    "offRaw": [
+     "Q12(57.42f)",
+     "Q12(-2.48f)",
+     "Q12(-16.58f)"
+    ],
+    "posQ12": [
+     235192,
+     -10158,
+     -67911
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 10,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CF0B8",
+    "isConst": true,
+    "line": 259,
+    "offRaw": [
+     "Q12(59.23f)",
+     "Q12(-1.24f)",
+     "Q12(-19.93f)"
+    ],
+    "posQ12": [
+     242606,
+     -5079,
+     -81633
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 18,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CF0B8",
+    "isConst": true,
+    "line": 314,
+    "offRaw": [
+     "Q12(64.87f)",
+     "Q12(-5.4f)",
+     "Q12(-14.82f)"
+    ],
+    "posQ12": [
+     265707,
+     -22118,
+     -60702
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 18,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CF0B8",
+    "isConst": true,
+    "line": 315,
+    "offRaw": [
+     "Q12(62.29f)",
+     "Q12(-3.36f)",
+     "Q12(-17.09f)"
+    ],
+    "posQ12": [
+     255139,
+     -13762,
+     -70000
+    ],
+    "warp": 1
+   },
+   {
+    "bone": 2,
+    "call": "Vc_SetLookAtMatFromBoneCoord",
+    "case": 9,
+    "dms": [
+     "UFO5"
+    ],
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CFC34",
+    "isConst": true,
+    "line": 494,
+    "posQ12": [
+     22077,
+     -77824,
+     -66928
+    ],
+    "rotRaw": "&SVECTOR3_Zero"
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "UFO5"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CFC34",
+    "line": 599,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "UFO5"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s02/map6_s02_2.c",
+    "fn": "func_800CFC34",
+    "line": 600,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 2,
+    "file": "src/maps/map6_s03/map6_s03.c",
+    "fn": "func_800D822C",
+    "isConst": true,
+    "line": 104,
+    "offRaw": [
+     "Q12(-19.66f)",
+     "Q12(0.17f)",
+     "Q12(26.3f)"
+    ],
+    "posQ12": [
+     -80527,
+     696,
+     107724
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 2,
+    "file": "src/maps/map6_s03/map6_s03.c",
+    "fn": "func_800D822C",
+    "isConst": true,
+    "line": 105,
+    "offRaw": [
+     "Q12(-20.49f)",
+     "Q12(-3.23f)",
+     "Q12(24.37f)"
+    ],
+    "posQ12": [
+     -83927,
+     -13230,
+     99819
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map6_s03/map6_s03.c",
+    "fn": "func_800D84EC",
+    "isConst": true,
+    "line": 162,
+    "offRaw": [
+     "Q12(88.92f)",
+     "Q12(-1.64f)",
+     "Q12(20.16f)"
+    ],
+    "posQ12": [
+     364216,
+     -6717,
+     82575
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map6_s03/map6_s03.c",
+    "fn": "func_800D84EC",
+    "isConst": true,
+    "line": 163,
+    "offRaw": [
+     "Q12(90.98f)",
+     "Q12(-4.45f)",
+     "Q12(18.2f)"
+    ],
+    "posQ12": [
+     372654,
+     -18227,
+     74547
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": 2,
+    "feed": false,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E15FC",
+    "line": 1756,
+    "tgt": "&sp28",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": 2,
+    "feed": false,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E15FC",
+    "line": 1757,
+    "tgt": "&sp18",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "PARK"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E1D50",
+    "line": 2005,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "PARK"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E1D50",
+    "line": 2006,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "PARK"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E219C",
+    "line": 2128,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "PARK"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E219C",
+    "line": 2129,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "dms": [
+     "PARK"
+    ],
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E2724",
+    "isConst": true,
+    "line": 2175,
+    "offRaw": [
+     "Q12(25.27f)",
+     "Q12(-2.4f)",
+     "Q12(98.43f)"
+    ],
+    "posQ12": [
+     103505,
+     -9830,
+     403169
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "dms": [
+     "PARK"
+    ],
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E2724",
+    "isConst": true,
+    "line": 2176,
+    "offRaw": [
+     "Q12(23.78f)",
+     "Q12(-1.04f)",
+     "Q12(101.88f)"
+    ],
+    "posQ12": [
+     97402,
+     -4259,
+     417300
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E2950",
+    "isConst": false,
+    "line": 2242,
+    "offRaw": [
+     "Q12(0.0f)",
+     "Q12(0.0f)",
+     "Q12(0.0f)"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E2950",
+    "isConst": false,
+    "line": 2243,
+    "offRaw": [
+     "Q12(0.0f)",
+     "Q12(0.0f)",
+     "Q12(0.0f)"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "PARK"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "MapEvent_CutsceneCybilDeath",
+    "line": 2411,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "PARK"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "MapEvent_CutsceneCybilDeath",
+    "line": 2412,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": "default",
+    "dms": [
+     "AMUSE1"
+    ],
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E3244",
+    "isConst": false,
+    "line": 2688,
+    "offRaw": [
+     "posX",
+     "Q12(-2.0f)",
+     "FP_FROM(Math_Cos(D_800ED5B6) * Q12(5.2f), Q12_SHIFT) + Q12(100.0f)"
+    ],
+    "posQ12": [
+     null,
+     -8192,
+     null
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": "default",
+    "dms": [
+     "AMUSE1"
+    ],
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E3244",
+    "isConst": false,
+    "line": 2691,
+    "offRaw": [
+     "lookAtX",
+     "Q12(-1.0f)",
+     "FP_FROM(Math_Cos(D_800ED5B6 - 704) * Q12(3.7f), Q12_SHIFT) + Q12(100.0f)"
+    ],
+    "posQ12": [
+     null,
+     -4096,
+     null
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "AMUSE1"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E3244",
+    "line": 2707,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "AMUSE1"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E3244",
+    "line": 2708,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "AMUSE2",
+     "AMUSE2B"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E3EF4",
+    "line": 3208,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "AMUSE2",
+     "AMUSE2B"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E3EF4",
+    "line": 3209,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "LOOKAR"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E558C",
+    "line": 3397,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "LOOKAR"
+    ],
+    "feed": true,
+    "file": "src/maps/map6_s04/map6_s04_2.c",
+    "fn": "func_800E558C",
+    "line": 3398,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL6"
+    ],
+    "feed": true,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D0B64",
+    "line": 340,
+    "tgt": "&g_Cutscene_CameraPosition",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "HSPTL6"
+    ],
+    "feed": true,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D0B64",
+    "line": 341,
+    "tgt": "&g_Cutscene_CameraLookAt",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D1604",
+    "isConst": true,
+    "line": 484,
+    "offRaw": [
+     "Q12(58.21f)",
+     "Q12(-7.23f)",
+     "Q12(-144.62f)"
+    ],
+    "posQ12": [
+     238428,
+     -29614,
+     -592363
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D1604",
+    "isConst": true,
+    "line": 485,
+    "offRaw": [
+     "Q12(56.92f)",
+     "Q12(-4.5f)",
+     "Q12(-141.99f)"
+    ],
+    "posQ12": [
+     233144,
+     -18432,
+     -581591
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D1604",
+    "isConst": false,
+    "line": 556,
+    "offRaw": [
+     "temp_s1",
+     "temp_s0_2",
+     "Event_TweenLinear(Q12(3.08f) + 1, Q12(6.0f), 2) - Q12(144.62f)"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D1604",
+    "isConst": false,
+    "line": 561,
+    "offRaw": [
+     "temp_s1_2",
+     "temp_s0_3",
+     "Event_TweenLinear(Q12(2.5f), Q12(6.0f), 5) - Q12(141.99f)"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 7,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D1604",
+    "isConst": false,
+    "line": 570,
+    "offRaw": [
+     "Q12(58.5f)",
+     "Q12(-2.9f)",
+     "PLAYER_CHARA().position.vz"
+    ],
+    "posQ12": [
+     239616,
+     -11878,
+     null
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 7,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D1604",
+    "isConst": false,
+    "line": 571,
+    "offRaw": [
+     "PLAYER_CHARA().position.vx - Q12(1.6f)",
+     "Q12(-0.3f)",
+     "PLAYER_CHARA().position.vz"
+    ],
+    "posQ12": [
+     null,
+     -1228,
+     null
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 8,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D1604",
+    "isConst": false,
+    "line": 584,
+    "offRaw": [
+     "Q12(-1.6f)",
+     "Q12(-0.3f)",
+     "0"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 9,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D1604",
+    "isConst": false,
+    "line": 594,
+    "offRaw": [
+     "Q12(-1.6f)",
+     "Q12(-0.3f)",
+     "0"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 0
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 10,
+    "file": "src/maps/map7_s00/map7_s00_2.c",
+    "fn": "func_800D1604",
+    "isConst": false,
+    "line": 614,
+    "offRaw": [
+     "Q12(-1.6f)",
+     "Q12(-0.3f)",
+     "0"
+    ],
+    "posQ12": [
+     null,
+     null,
+     null
+    ],
+    "warp": 0
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "NURSE1"
+    ],
+    "feed": true,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D725C",
+    "line": 392,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "NURSE1"
+    ],
+    "feed": true,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D725C",
+    "line": 393,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "NURSE2"
+    ],
+    "feed": true,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D7A60",
+    "line": 563,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "NURSE2"
+    ],
+    "feed": true,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D7A60",
+    "line": 564,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 3,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D8A5C",
+    "isConst": true,
+    "line": 772,
+    "offRaw": [
+     "Q12(-139.38f)",
+     "Q12(-0.92f)",
+     "Q12(-19.99f)"
+    ],
+    "posQ12": [
+     -570900,
+     -3768,
+     -81879
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 3,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D8A5C",
+    "isConst": true,
+    "line": 773,
+    "offRaw": [
+     "Q12(-141.0f)",
+     "Q12(-1.64f)",
+     "Q12(-23.58f)"
+    ],
+    "posQ12": [
+     -577536,
+     -6717,
+     -96583
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 0,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D8FF8",
+    "isConst": true,
+    "line": 912,
+    "offRaw": [
+     "Q12(-15.39f)",
+     "Q12(-3.6f)",
+     "Q12(-61.47f)"
+    ],
+    "posQ12": [
+     -63037,
+     -14745,
+     -251781
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 0,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D8FF8",
+    "isConst": true,
+    "line": 913,
+    "offRaw": [
+     "Q12(-17.38f)",
+     "Q12(-0.18f)",
+     "Q12(-60.85f)"
+    ],
+    "posQ12": [
+     -71188,
+     -737,
+     -249241
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 11,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D9C9C",
+    "isConst": true,
+    "line": 1476,
+    "offRaw": [
+     "Q12(-138.15f)",
+     "Q12(-1.71f)",
+     "Q12(-138.77f)"
+    ],
+    "posQ12": [
+     -565862,
+     -7004,
+     -568401
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 11,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800D9C9C",
+    "isConst": true,
+    "line": 1477,
+    "offRaw": [
+     "Q12(-140.56f)",
+     "Q12(-1.03f)",
+     "Q12(-141.88f)"
+    ],
+    "posQ12": [
+     -575733,
+     -4218,
+     -581140
+    ],
+    "warp": 1
+   },
+   {
+    "call": "vcUserCamTarget",
+    "case": "default",
+    "dms": [
+     "DRIVR"
+    ],
+    "feed": true,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800DAE00",
+    "line": 1753,
+    "tgt": "&g_Cutscene_CameraPositionTarget",
+    "warp": 1
+   },
+   {
+    "call": "vcUserWatchTarget",
+    "case": "default",
+    "dms": [
+     "DRIVR"
+    ],
+    "feed": true,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800DAE00",
+    "line": 1754,
+    "tgt": "&g_Cutscene_CameraLookAtTarget",
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraPositionSet",
+    "case": 1,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800DCE20",
+    "isConst": true,
+    "line": 2034,
+    "offRaw": [
+     "Q12(-19.47f)",
+     "Q12(-2.18f)",
+     "Q12(-23.16f)"
+    ],
+    "posQ12": [
+     -79749,
+     -8929,
+     -94863
+    ],
+    "warp": 1
+   },
+   {
+    "call": "Event_CameraLookAtSet",
+    "case": 1,
+    "file": "src/maps/map7_s01/map7_s01_2.c",
+    "fn": "func_800DCE20",
+    "isConst": true,
+    "line": 2035,
+    "offRaw": [
+     "Q12(-22.32f)",
+     "Q12(-0.95f)",
+     "Q12(-20.64f)"
+    ],
+    "posQ12": [
+     -91422,
+     -3891,
+     -84541
     ],
     "warp": 1
    },
@@ -5181,63 +5695,31 @@
    },
    {
     "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "CAFE"
-    ],
-    "feed": true,
-    "file": "src/maps/map0_s01/map0_s01_events.c",
-    "fn": "MapEvent_CafeCutscene",
-    "line": 469,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
+    "case": 19,
+    "feed": false,
+    "file": "src/maps/map7_s03/map7_s03_3.c",
+    "fn": "func_800E14DC",
+    "line": 4377,
+    "tgt": "&camTargetPos",
+    "warp": -1
    },
    {
     "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "CAFE"
-    ],
-    "feed": true,
-    "file": "src/maps/map0_s01/map0_s01_events.c",
-    "fn": "MapEvent_CafeCutscene",
-    "line": 470,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "CAFE2"
-    ],
-    "feed": true,
-    "file": "src/maps/map0_s01/map0_s01_events.c",
-    "fn": "MapEvent_AirScreamerIntroCutscene",
-    "line": 757,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "CAFE2"
-    ],
-    "feed": true,
-    "file": "src/maps/map0_s01/map0_s01_events.c",
-    "fn": "MapEvent_AirScreamerIntroCutscene",
-    "line": 758,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
+    "case": 19,
+    "feed": false,
+    "file": "src/maps/map7_s03/map7_s03_3.c",
+    "fn": "func_800E14DC",
+    "line": 4378,
+    "tgt": "&camLookAtTargetPos",
+    "warp": -1
    },
    {
     "call": "vcUserCamTarget",
     "case": 10,
     "feed": true,
-    "file": "src/maps/map0_s01/map0_s01_events.c",
-    "fn": "MapEvent_MapItemTake",
-    "line": 855,
+    "file": "src/maps/map7_s03/map7_s03_3.c",
+    "fn": "Map_CutsceneObjectsUpdate",
+    "line": 5237,
     "tgt": "&g_Cutscene_CameraPositionTarget",
     "warp": 1
    },
@@ -5245,492 +5727,10 @@
     "call": "vcUserWatchTarget",
     "case": 10,
     "feed": true,
-    "file": "src/maps/map0_s01/map0_s01_events.c",
-    "fn": "MapEvent_MapItemTake",
-    "line": 856,
+    "file": "src/maps/map7_s03/map7_s03_3.c",
+    "fn": "Map_CutsceneObjectsUpdate",
+    "line": 5238,
     "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 2,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D5C98",
-    "isConst": true,
-    "line": 237,
-    "offRaw": [
-     "Q12(18.29f)",
-     "Q12(-0.92f)",
-     "Q12(-19.71f)"
-    ],
-    "posQ12": [
-     74915,
-     -3768,
-     -80732
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 2,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D5C98",
-    "isConst": true,
-    "line": 238,
-    "offRaw": [
-     "Q12(22.24f)",
-     "Q12(-0.76f)",
-     "Q12(-20.32f)"
-    ],
-    "posQ12": [
-     91095,
-     -3112,
-     -83230
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 2,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D5FC4",
-    "isConst": true,
-    "line": 323,
-    "offRaw": [
-     "Q12(19.5f)",
-     "Q12(-1.09f)",
-     "Q12(-20.0f)"
-    ],
-    "posQ12": [
-     79872,
-     -4464,
-     -81920
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 2,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D5FC4",
-    "isConst": true,
-    "line": 324,
-    "offRaw": [
-     "Q12(23.49f)",
-     "Q12(-0.85f)",
-     "Q12(-19.74f)"
-    ],
-    "posQ12": [
-     96215,
-     -3481,
-     -80855
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 2,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D64E0",
-    "isConst": true,
-    "line": 484,
-    "offRaw": [
-     "Q12(17.15f)",
-     "Q12(-1.32f)",
-     "Q12(-18.71f)"
-    ],
-    "posQ12": [
-     70246,
-     -5406,
-     -76636
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 2,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D64E0",
-    "isConst": false,
-    "line": 485,
-    "offRaw": [
-     "Q12(20.96f)",
-     "Q12(-1.13f)",
-     "-Q12(19.93f)"
-    ],
-    "posQ12": [
-     85852,
-     -4628,
-     null
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 12,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D64E0",
-    "isConst": true,
-    "line": 551,
-    "offRaw": [
-     "Q12(23.61f)",
-     "Q12(-2.78f)",
-     "Q12(-18.69f)"
-    ],
-    "posQ12": [
-     96706,
-     -11386,
-     -76554
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 12,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D64E0",
-    "isConst": true,
-    "line": 552,
-    "offRaw": [
-     "Q12(20.64f)",
-     "Q12(-0.67f)",
-     "Q12(-20.33f)"
-    ],
-    "posQ12": [
-     84541,
-     -2744,
-     -83271
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D6D1C",
-    "isConst": true,
-    "line": 678,
-    "offRaw": [
-     "Q12(18.1f)",
-     "Q12(-1.71f)",
-     "Q12(-97.34f)"
-    ],
-    "posQ12": [
-     74137,
-     -7004,
-     -398704
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D6D1C",
-    "isConst": true,
-    "line": 679,
-    "offRaw": [
-     "Q12(20.04f)",
-     "Q12(-0.74f)",
-     "Q12(-100.7f)"
-    ],
-    "posQ12": [
-     82083,
-     -3031,
-     -412467
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 6,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D6D1C",
-    "isConst": true,
-    "line": 713,
-    "offRaw": [
-     "Q12(18.44f)",
-     "Q12(-4.54f)",
-     "Q12(-100.98f)"
-    ],
-    "posQ12": [
-     75530,
-     -18595,
-     -413614
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 6,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D6D1C",
-    "isConst": true,
-    "line": 714,
-    "offRaw": [
-     "Q12(20.54f)",
-     "Q12(-1.58f)",
-     "Q12(-99.3f)"
-    ],
-    "posQ12": [
-     84131,
-     -6471,
-     -406732
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 5,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D72AC",
-    "isConst": true,
-    "line": 842,
-    "offRaw": [
-     "Q12(57.86f)",
-     "Q12(-3.62f)",
-     "Q12(-21.1f)"
-    ],
-    "posQ12": [
-     236994,
-     -14827,
-     -86425
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 5,
-    "file": "src/maps/map3_s05/map3_s05.c",
-    "fn": "func_800D72AC",
-    "isConst": true,
-    "line": 843,
-    "offRaw": [
-     "Q12(58.37f)",
-     "Q12(-0.4f)",
-     "Q12(-23.42f)"
-    ],
-    "posQ12": [
-     239083,
-     -1638,
-     -95928
-    ],
-    "warp": 1
-   },
-   {
-    "call": "vcUserCamTarget",
-    "case": "default",
-    "dms": [
-     "RSU"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s00/map6_s00.c",
-    "fn": "func_800EB11C",
-    "line": 368,
-    "tgt": "&g_Cutscene_CameraPositionTarget",
-    "warp": 1
-   },
-   {
-    "call": "vcUserWatchTarget",
-    "case": "default",
-    "dms": [
-     "RSU"
-    ],
-    "feed": true,
-    "file": "src/maps/map6_s00/map6_s00.c",
-    "fn": "func_800EB11C",
-    "line": 369,
-    "tgt": "&g_Cutscene_CameraLookAtTarget",
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D5614",
-    "isConst": true,
-    "line": 104,
-    "offRaw": [
-     "Q12(22.47f)",
-     "Q12(-3.43f)",
-     "Q12(-12.94f)"
-    ],
-    "posQ12": [
-     92037,
-     -14049,
-     -53002
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D5614",
-    "isConst": true,
-    "line": 108,
-    "offRaw": [
-     "Q12(21.59f)",
-     "Q12(-1.52f)",
-     "Q12(-16.34f)"
-    ],
-    "posQ12": [
-     88432,
-     -6225,
-     -66928
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 7,
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D5614",
-    "isConst": true,
-    "line": 157,
-    "offRaw": [
-     "Q12(22.11f)",
-     "Q12(-5.18f)",
-     "Q12(-20.45f)"
-    ],
-    "posQ12": [
-     90562,
-     -21217,
-     -83763
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 7,
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D5614",
-    "isConst": true,
-    "line": 161,
-    "offRaw": [
-     "Q12(21.24f)",
-     "Q12(-2.4f)",
-     "Q12(-17.71f)"
-    ],
-    "posQ12": [
-     86999,
-     -9830,
-     -72540
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 15,
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D5614",
-    "isConst": true,
-    "line": 206,
-    "offRaw": [
-     "Q12(22.11f)",
-     "Q12(-5.18f)",
-     "Q12(-20.45f)"
-    ],
-    "posQ12": [
-     90562,
-     -21217,
-     -83763
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 15,
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D5614",
-    "isConst": true,
-    "line": 210,
-    "offRaw": [
-     "Q12(21.24f)",
-     "Q12(-2.4f)",
-     "Q12(-17.71f)"
-    ],
-    "posQ12": [
-     86999,
-     -9830,
-     -72540
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": 0,
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D5DD8",
-    "isConst": true,
-    "line": 345,
-    "offRaw": [
-     "Q12(106.5799f)",
-     "Q12(-3.6199f)",
-     "Q12(45.23f)"
-    ],
-    "posQ12": [
-     436551,
-     -14827,
-     185262
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": 0,
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D5DD8",
-    "isConst": true,
-    "line": 349,
-    "offRaw": [
-     "Q12(109.19f)",
-     "Q12(-1.3699f)",
-     "Q12(43.2f)"
-    ],
-    "posQ12": [
-     447242,
-     -5611,
-     176947
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraPositionSet",
-    "case": "default",
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D6C88",
-    "isConst": true,
-    "line": 624,
-    "offRaw": [
-     "Q12(21.69f)",
-     "Q12(-2.38f)",
-     "Q12(-19.16f)"
-    ],
-    "posQ12": [
-     88842,
-     -9748,
-     -78479
-    ],
-    "warp": 1
-   },
-   {
-    "call": "Event_CameraLookAtSet",
-    "case": "default",
-    "file": "src/maps/map1_s06/map1_s06.c",
-    "fn": "func_800D6C88",
-    "isConst": true,
-    "line": 628,
-    "offRaw": [
-     "Q12(21.08f)",
-     "Q12(-0.45f)",
-     "Q12(-15.71f)"
-    ],
-    "posQ12": [
-     86343,
-     -1843,
-     -64348
-    ],
     "warp": 1
    }
   ],
@@ -6464,6 +6464,38 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2473 (func_800E3244, case 0)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 0,
+     "valueF": 0.5,
+     "valueQ12": 2048
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2621 (func_800E3244, case 21)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 21,
+     "valueF": 0.3594,
+     "valueQ12": 1472
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2671 (func_800E3244, default)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -8267,6 +8299,98 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2771 (func_800E3EF4, case 0)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 0,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2786 (func_800E3EF4, case 2)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 2,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2843 (func_800E3EF4, case 14)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 14,
+     "valueF": 2.0,
+     "valueQ12": 8192
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2851 (func_800E3EF4, case 15)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 15,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2875 (func_800E3EF4, case 19)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 19,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2891 (func_800E3EF4, case 22)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 22,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2909 (func_800E3EF4, case 25)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 25,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2998 (func_800E3EF4, case 41)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 41,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3167 (func_800E3EF4, default)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -10158,6 +10282,48 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3040 (func_800E3EF4, case 45)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 45,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3087 (func_800E3EF4, case 54)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 54,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3110 (func_800E3EF4, case 59)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 59,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3167 (func_800E3EF4, default)",
+     "fn": "func_800E3EF4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "lookAtPointAlts": [],
    "machineSets": [],
    "msgs": [
@@ -11980,6 +12146,48 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:858 (func_800D3420, case 0)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 0,
+     "valueF": 2.5,
+     "valueQ12": 10240
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:948 (func_800D3420, case 9)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 9,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1012 (func_800D3420, case 21)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 21,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1074 (func_800D3420, default)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -13614,6 +13822,118 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:391 (func_800D2408, case 0)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 0,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:462 (func_800D2408, case 14)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 14,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:480 (func_800D2408, case 18)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 18,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:499 (func_800D2408, case 22)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 22,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:523 (func_800D2408, case 27)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 27,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:532 (func_800D2408, case 28)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 28,
+     "valueF": 0.5,
+     "valueQ12": 2048
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:542 (func_800D2408, case 30)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 30,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:566 (func_800D2408, case 35)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 35,
+     "valueF": 1.2,
+     "valueQ12": 4915
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:583 (func_800D2408, case 38)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 38,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:595 (func_800D2408, case 40)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 40,
+     "valueF": 1.4,
+     "valueQ12": 5734
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:644 (func_800D2408, default)",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -17097,6 +17417,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -19435,6 +19756,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "lookAtPointAlts": [],
    "machineSets": [],
    "msgs": [
@@ -20411,6 +20733,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -21849,6 +22172,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -22256,6 +22580,28 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:325 (func_800D0608, case 0)",
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP3_S02",
+     "step": 0,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:364 (func_800D0608, default)",
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP3_S02",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -22843,6 +23189,16 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lightIntensities": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5521 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "step": -1,
+      "valueF": 1.0,
+      "valueQ12": 4096
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -23844,6 +24200,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [
@@ -24792,6 +25149,16 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lightIntensities": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5521 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "step": -1,
+      "valueF": 1.0,
+      "valueQ12": 4096
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -25537,6 +25904,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "lookAtPointAlts": [],
    "machineSets": [
     {
@@ -26184,6 +26552,16 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lightIntensities": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5521 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "step": -1,
+      "valueF": 1.0,
+      "valueQ12": 4096
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -26908,6 +27286,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [
@@ -27505,6 +27884,16 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lightIntensities": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5521 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "step": -1,
+      "valueF": 1.0,
+      "valueQ12": 4096
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -28121,6 +28510,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "lookAtPointAlts": [],
    "machineSets": [
     {
@@ -28705,6 +29095,16 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lightIntensities": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5521 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "step": -1,
+      "valueF": 1.0,
+      "valueQ12": 4096
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -29425,6 +29825,18 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7910 (func_800E8D20, case 0)",
+     "fn": "func_800E8D20",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 0,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    }
+   ],
    "lookAtPointAlts": [],
    "machineSets": [
     {
@@ -30414,6 +30826,38 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map5_s03/map5_s03_2.c:408 (func_800D1AF8, case 11)",
+     "fn": "func_800D1AF8",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP5_S03",
+     "step": 11,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map5_s03/map5_s03_2.c:534 (func_800D1AF8, case 29)",
+     "fn": "func_800D1AF8",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP5_S03",
+     "step": 29,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map5_s03/map5_s03_2.c:582 (func_800D1AF8, default)",
+     "fn": "func_800D1AF8",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP5_S03",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -31718,6 +32162,28 @@
      "valueF": 16.88
     }
    ],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2133 (func_800DF21C, case 0)",
+     "fn": "func_800DF21C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S02",
+     "step": 0,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2225 (func_800DF21C, default)",
+     "fn": "func_800DF21C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S02",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -32818,6 +33284,28 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1843 (func_800DE1FC, case 0)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S02",
+     "step": 0,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2057 (func_800DE1FC, default)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S02",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [
     {
@@ -33868,6 +34356,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -35700,6 +36189,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -37269,6 +37759,18 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map3_s04/map3_s04_2.c:295 (func_800D2668, case 0)",
+     "fn": "func_800D2668",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP3_S04",
+     "step": 0,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -38858,6 +39360,18 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:321 (func_800D1910, case 0)",
+     "fn": "func_800D1910",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S04",
+     "step": 0,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -40135,6 +40649,68 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:478 (func_800D23E4, case 0)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S04",
+     "step": 0,
+     "valueF": 1.2,
+     "valueQ12": 4915
+    },
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:517 (func_800D23E4, case 6)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S04",
+     "step": 6,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:545 (func_800D23E4, case 9)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S04",
+     "step": 9,
+     "valueF": 1.2,
+     "valueQ12": 4915
+    },
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:576 (func_800D23E4, case 16)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S04",
+     "step": 16,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:582 (func_800D23E4, case 17)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S04",
+     "step": 17,
+     "valueF": 1.2,
+     "valueQ12": 4915
+    },
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:645 (func_800D23E4, default)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S04",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -41726,6 +42302,38 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s00/map7_s00_2.c:147 (func_800D0B64, case 0)",
+     "fn": "func_800D0B64",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S00",
+     "step": 0,
+     "valueF": 0.5,
+     "valueQ12": 2048
+    },
+    {
+     "cite": "src/maps/map7_s00/map7_s00_2.c:281 (func_800D0B64, case 24)",
+     "fn": "func_800D0B64",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S00",
+     "step": 24,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map7_s00/map7_s00_2.c:312 (func_800D0B64, default)",
+     "fn": "func_800D0B64",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S00",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -42985,6 +43593,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -43786,6 +44395,16 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lightIntensities": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5521 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "step": -1,
+      "valueF": 1.0,
+      "valueQ12": 4096
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -45037,6 +45656,38 @@
    ],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5737 (func_800E3F30, case 0)",
+     "fn": "func_800E3F30",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 0,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5814 (func_800E3F30, case 15)",
+     "fn": "func_800E3F30",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 15,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5867 (func_800E4714, case 0)",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 0,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    }
+   ],
    "loadBranches": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6084 (func_800E4714, case 29)",
@@ -47036,6 +47687,16 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lightIntensities": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5521 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "step": -1,
+      "valueF": 1.0,
+      "valueQ12": 4096
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -48358,6 +49019,128 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6134 (func_800E514C, case 0)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 0,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6221 (func_800E514C, case 16)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 16,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6245 (func_800E514C, case 19)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 19,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6298 (func_800E514C, case 26)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 26,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6384 (func_800E514C, case 38)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 38,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6403 (func_800E514C, case 41)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 41,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6415 (func_800E514C, case 43)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 43,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6450 (func_800E514C, case 48)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 48,
+     "valueF": 0.5,
+     "valueQ12": 2048
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6489 (func_800E514C, case 50)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 50,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6510 (func_800E514C, case 53)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 53,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6531 (func_800E514C, case 56)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 56,
+     "valueF": 0.9,
+     "valueQ12": 3686
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6545 (func_800E514C, case 58)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 58,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [
@@ -50339,6 +51122,16 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lightIntensities": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5521 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "step": -1,
+      "valueF": 1.0,
+      "valueQ12": 4096
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -51410,6 +52203,18 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6628 (func_800E62CC, case 0)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 0,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6899 (func_800E62CC, case 38)",
@@ -52932,6 +53737,16 @@
      }
     ],
     "law": "the ending-sequence dispatch (A1 appendix / A6 4.1): the outer state machine on D_800F4805 (NOT sysStateSteps) dispatches the sub-driver fns by savegame flag \u2014 map7_s03_3.c:5268 switch (D_800F4805). The sub-drivers switch on sysStateSteps[0] themselves; the chain fn rows' `step` = the D_800F4805 state. Event rows cite map_events.c + header.c's g_MapEventFuncs (events_main.c:203-206).",
+    "lightIntensities": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5521 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "step": -1,
+      "valueF": 1.0,
+      "valueQ12": 4096
+     }
+    ],
     "loadBranches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5390 (func_800E3390, case 8)",
@@ -53756,6 +54571,38 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7025 (func_800E70F0, case 0)",
+     "fn": "func_800E70F0",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 0,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7106 (func_800E7380, case 0)",
+     "fn": "func_800E7380",
+     "fnGroup": 1,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 0,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7156 (func_800E7380, case 7)",
+     "fn": "func_800E7380",
+     "fnGroup": 1,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S03",
+     "step": 7,
+     "valueF": 0.7,
+     "valueQ12": 2867
+    }
+   ],
    "loadBranches": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7179 (func_800E7380, case 11)",
@@ -54987,6 +55834,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -55701,6 +56549,18 @@
      "overlay": "MAP6_S04",
      "step": -2,
      "valueF": 22.5
+    }
+   ],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:3326 (func_800E558C, case 3)",
+     "fn": "func_800E558C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 3,
+     "valueF": 2.5,
+     "valueQ12": 10240
     }
    ],
    "loadBranches": [],
@@ -56803,6 +57663,28 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:248 (func_800D725C, case 0)",
+     "fn": "func_800D725C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S01",
+     "step": 0,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:384 (func_800DA248, case 0)",
+     "fn": "func_800DA248",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S02",
+     "step": 0,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -58849,6 +59731,68 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:443 (func_800D7A60, case 4)",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S01",
+     "step": 4,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:463 (func_800D7A60, case 6)",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S01",
+     "step": 6,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    },
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:542 (func_800D7A60, default)",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S01",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:577 (func_800DAA4C, case 4)",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S02",
+     "step": 4,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:598 (func_800DAA4C, case 6)",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S02",
+     "step": 6,
+     "valueF": 0.8,
+     "valueQ12": 3276
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:677 (func_800DAA4C, default)",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP7_S02",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -59793,6 +60737,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -60979,6 +61924,48 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:1963 (func_800E1D50, case 0)",
+     "fn": "func_800E1D50",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 0,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2107 (func_800E219C, default)",
+     "fn": "func_800E219C",
+     "fnGroup": 1,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2323 (MapEvent_CutsceneCybilDeath, case 0)",
+     "fn": "MapEvent_CutsceneCybilDeath",
+     "fnGroup": 2,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": 0,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2396 (MapEvent_CutsceneCybilDeath, default)",
+     "fn": "MapEvent_CutsceneCybilDeath",
+     "fnGroup": 2,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S04",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -62323,6 +63310,28 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:526 (MapEvent_KaufmannBarFightCutscene, case 0)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP5_S02",
+     "step": 0,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:818 (MapEvent_KaufmannBarFightCutscene, default)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP5_S02",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -63773,6 +64782,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -65298,6 +66308,28 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:266 (func_800D13D8, case 0)",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S01",
+     "step": 0,
+     "valueF": 0.6,
+     "valueQ12": 2457
+    },
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:561 (func_800D13D8, default)",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP6_S01",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -68486,6 +69518,28 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1183 (func_800D4410, case 0)",
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": 0,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1268 (func_800D4410, default)",
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "kind": "lightIntensity",
+     "overlay": "MAP4_S01",
+     "step": -1,
+     "valueF": 1.0,
+     "valueQ12": 4096
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -69181,6 +70235,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -69671,6 +70726,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -70190,6 +71246,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -70669,6 +71726,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -71241,6 +72299,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "lightIntensities": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
