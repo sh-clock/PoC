@@ -122,7 +122,7 @@ for drv, want in (("NURSE2", "HBM7_SLS.ANM"), ("NURSE1", "HBM7_SLS.ANM"),
 print("[D] regeneration stability (--check)")
 env = dict(os.environ)
 env.setdefault("SH1_DECOMP", DECOMP)
-env.setdefault("SH1_VIN", "/home/user/sh1_assets/VIN")
+env.setdefault("SH1_VIN", "/home/z/my-project/sh1_assets/VIN")
 r = subprocess.run([sys.executable, "tools/gen_player_state_map.py",
                     "--check"], cwd=ROOT, env=env,
                    capture_output=True, text=True)
