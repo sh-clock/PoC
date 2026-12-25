@@ -170,7 +170,7 @@ void sh1_gte_rtps(int16_t vx, int16_t vy, int16_t vz,
                   int lm, int sf,
                   int16_t out_xy[2], uint16_t *sz_out)
 {
-    const int shift = sf ? 12 : 0;       /* Instruction::GetShift, gte_types.h:133 */
+    const int shift = sf ? 12 : 0;       /* GTE_INSTRUCTION_SHIFT, gte_types.h:150 */
 
     /* IR1/IR2/IR3 = MAC1/MAC2/MAC3 = (TR*1000h + RT·V) SAR (sf*12) —      */
     /* gte.cpp:634-647: the three 64-bit dot rows, then                     */
