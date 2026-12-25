@@ -1724,6 +1724,18 @@ static const struct { const char *dms; const char *chara; } ANM_DMS_NAMES[] = {
     { "BAR",  "BloodyIncubator" },  /* map7_s03_3.c:5217 (NPC5) */
     { "LITL", "LittleIncubus" },    /* map7_s03_3.c:5221 (NPC0) */
     { "BOS",  "Incubus" },          /* map7_s03_3.c:5225 (NPC2) */
+    /* W167 (POOL1 audit): the Mumbler's own DMS track name — POOL1's
+     * driver loads Chara_Mumbler (map5_s02_2.c:536, model FILE_CHARA_
+     * CLD4_ILM per chara_file_infos.c:17) into NPC1 and reads its TRS
+     * from the "CLD4" entry every tick (map5_s02_2.c:836). Without this
+     * row the name resolved to NOTHING: sh1_chara_bind_dms never paired
+     * the Mumbler instance to the CLD4 entry (dmsIdx stayed -1), so he
+     * held his spawn pose for the whole bar-fight cutscene while the
+     * Kaufmann/hero tracks played. CLD4 is the ONLY unmapped NPC-track
+     * name in the 44-file DMS census (the rest are the LIGH/L_IN light
+     * pair, the world-object tracks ADOO/SFLA/BIN/BABY and KITCHEN1's
+     * never-queried ENEM). */
+    { "CLD4", "Mumbler" },        /* POOL1 (map5_s02_2.c:836, NPC1; load :536) */
     { NULL, NULL }
 };
 /* e_CharaId (chara.h:69-125) — the full roster (W110: the corpus is now
