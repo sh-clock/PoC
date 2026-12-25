@@ -836,7 +836,16 @@ extern int sh1_audio_sfx_play_at_world(int sfxId, int volQ8,
                                        double cx, double cy, double cz,
                                        int flags);
 
-typedef struct { int step; int fnGroup; char target[12]; int state; } Sh1DmsSemState;
+typedef struct { int step; int fnGroup; char target[12]; int state;
+                int playbackGate; } Sh1DmsSemState;
+/* W175: playbackGate 1 = the Player_AnimPlaybackStateGet() Active->End
+ * transition gate (func_800E4714 case 3, map7_s03_3.c:5889-5896 — the
+ * corpus' ONE site): the SetState fires at the FIRST tick the player's
+ * playback is End (the one-shot g_Cutscene_PrevPlayerPlaybackState
+ * latch, armed at case 0 :5864), NOT at the step's entry. The gate flag
+ * rides the row itself (the embed's optional playbackGate field — the
+ * old-vintage embeds patch it from the compiled table,
+ * sh1_dms_sem_gate_patch). */
 typedef struct { int step; int fnGroup; char chara[24]; int kind;
                 int rosterShared; } Sh1DmsSemSpawn;
 typedef struct { int step; int fnGroup; double seconds; } Sh1DmsSemWait;
@@ -1074,6 +1083,12 @@ typedef struct Sh1DmsPlayer {
      * (New: 1 = not written yet, 2 = the idle pose without a blend); an
      * AnimReset's request; the state his own state machine enters next tick */
     int      semPlState, semPlStatus, semPlNew, semPlReset, semPlNext;
+    /* W175: the playback-end-gated PLAYER SetState's pending slot — the
+     * armed row (semStates[].playbackGate) defers its fire until the
+     * player's playback reaches End (sh1_anm_player_playback_end), the
+     * engine's one-shot Prev-latch law; cancelled when the walk leaves
+     * the gated step (the engine's gate only polls inside its case). */
+    int      semPlGateOn, semPlGateStep, semPlGateState;
     int      drvPhase;
     double   phaseWait;
     Sh1MapMsg msg;
@@ -1319,6 +1334,8 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
     p->semPlState = p->semPlStatus = p->semPlNew = 0;   /* W137: Harry's state (PlayerState_None) */
     p->semPlReset = p->semPlNext = 0;
+    p->semPlGateOn = 0;   /* W175: the deferred row dies with the arm */
+    p->semPlGateStep = p->semPlGateState = 0;
     p->semCountAcc = 0.0; p->semCountStep = -1; p->semCountFn = -1;
     p->semJumpsN = 0;
     p->semAGatesN = 0;
@@ -2004,6 +2021,9 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     s->step = step;
                     s->fnGroup = fg;
                     s->state = jint(cv, "state", 0);
+                    /* W175: the optional embed field (the old-vintage
+                     * embeds carry 0 — the gate patch below fills it) */
+                    s->playbackGate = jint(cv, "playbackGate", 0);
                     const char *t = jstr(cv, "target", "PLAYER");
                     snprintf(s->target, sizeof(s->target), "%s", t);
                 }
@@ -3368,6 +3388,30 @@ static void sh1_dms_sem_load_cams(Sh1DmsPlayer *p, const Sh1SemCDriver *d) {
     }
 }
 
+/* W175: THE PLAYBACK-GATE PATCH — an old-vintage room-GLB embed carries
+ * charaStates rows WITHOUT the playbackGate field (the embed schema
+ * predates it), so the gate flag is patched onto the loaded rows from
+ * the armed driver's OWN compiled rows (the skipgates/cams patch class:
+ * the same (fnGroup, step, state, target) key the embed parser dedupes
+ * on). The compiled-sourced loads (the chain segment loads,
+ * sh1_dms_sem_load_compiled) already carry the field — the patch is
+ * idempotent for them. */
+static void sh1_dms_sem_gate_patch(Sh1DmsPlayer *p,
+                                   const Sh1SemCDriver *d) {
+    if (!d) return;
+    for (int i = 0; i < d->nStates; i++) {
+        if (!d->states[i].playbackGate) continue;
+        for (int e = 0; e < p->semStatesN; e++) {
+            Sh1DmsSemState *s = &p->semStates[e];
+            if (s->fnGroup == d->states[i].fnGroup &&
+                s->step == d->states[i].step &&
+                s->state == d->states[i].state &&
+                !strcmp(s->target, d->states[i].target))
+                s->playbackGate = 1;
+        }
+    }
+}
+
 /* the copy: the compiled entry's rows into the player's walk arrays (the
  * same bounded copies the GLB embed loader runs — a hostile row count is
  * the LOUD reject, the arrays fill to their caps and the walk stands down
@@ -3412,6 +3456,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemState *s = &p->semStates[p->semStatesN++];
         s->step = d->states[i].step; s->fnGroup = d->states[i].fnGroup;
         s->state = d->states[i].state;
+        s->playbackGate = d->states[i].playbackGate;   /* W175 */
         snprintf(s->target, sizeof(s->target), "%s", d->states[i].target);
     }
     for (int i = 0; i < d->nSpawns && p->semSpawnsN < SH1_DMS_SEM_SPAWNS;
@@ -4196,6 +4241,9 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                  * corpus up to glbc-b71eba4b022a */
                 if (p->semCamsN == 0)
                     sh1_dms_sem_load_cams(p, semc);
+                /* W175: the playbackGate patch — the embed's charaStates
+                 * rows predate the field; the compiled rows carry it */
+                sh1_dms_sem_gate_patch(p, semc);
             }
             return;
         }
@@ -5343,6 +5391,22 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         const Sh1DmsSemState *s = &p->semStates[i];
         if (s->fnGroup != fn || s->step != step) continue;
         if (sem_exit_call(p, step, 1, s->state, s->target)) continue;
+        /* W175: the playback-end-gated PLAYER row does NOT fire at the
+         * step's entry — the engine polls Player_AnimPlaybackStateGet()
+         * every tick of the case and fires at the FIRST End tick (the
+         * one-shot Prev-latch law, map7_s03_3.c:5889-5896). The pending
+         * slot below carries the row; sem_gate_poll fires it. */
+        if (s->playbackGate && !strcmp(s->target, "PLAYER")) {
+            p->semPlGateOn = 1;
+            p->semPlGateStep = step;
+            p->semPlGateState = s->state;
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: PLAYER SetState %d ARMED — "
+                       "the playback-end gate (Player_AnimPlaybackStateGet"
+                       "() == End && Prev == Active, map7_s03_3.c:5889-"
+                       "5896) polls every tick\n", step, s->state);
+            continue;
+        }
         sem_setstate_apply(p, step, s->target, s->state);
     }
     /* W127/F8: the playtoend form's SetState (Event_CharaAnimPlayToEnd's
@@ -6782,6 +6846,28 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semStep = step + 1;
                     advanced = 1;  /* W152 */  /* W136-T2: the break law */
                 }
+            }
+        }
+        /* (b4) W175: THE PLAYBACK-END-GATED PLAYER SetState — the armed
+         * row's fire (func_800E4714 case 3, map7_s03_3.c:5890-5896: the
+         * case body polls Player_AnimPlaybackStateGet() EVERY tick and
+         * fires at the FIRST End tick — the one-shot Prev-latch armed
+         * at case 0 :5864). A step change cancels the pending row: the
+         * engine's poll runs only inside its own case. The semPlNew
+         * guard mirrors the await gate's own (a status write pending
+         * application this tick reads as Active, sh1_dms.c:6331). */
+        if (p->semPlGateOn) {
+            if (p->semStep != p->semPlGateStep) {
+                p->semPlGateOn = 0;   /* the walk left the gated case */
+            } else if (!p->semPlNew && sh1_anm_player_playback_end()) {
+                if (sh1_dms_step_trace())
+                    printf("[cutscene] step %d: the playback-end gate "
+                           "PASSES (Player_AnimPlaybackStateGet() == "
+                           "End) — PLAYER SetState %d fires\n",
+                           p->semPlGateStep, p->semPlGateState);
+                sem_setstate_apply(p, p->semPlGateStep, "PLAYER",
+                                   p->semPlGateState);
+                p->semPlGateOn = 0;
             }
         }
         /* (c) the WAIT (Event_WaitTimer — events_util.c:87-95: the

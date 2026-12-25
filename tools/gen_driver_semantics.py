@@ -2137,6 +2137,17 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 row["targetRaw"] = tgt
             if at_exit(guard, case, enums):
                 row["atExit"] = True
+            # W175: the Player_AnimPlaybackStateGet() transition gate
+            # (func_800E4714 case 3, map7_s03_3.c:5889-5896 — the corpus'
+            # ONE site): the SetState fires only when the player's
+            # playback transitions Active->End (`playbackState ==
+            # AnimPlaybackState_End && g_Cutscene_PrevPlayerPlaybackState
+            # == AnimPlaybackState_Active`, the one-shot Prev latch armed
+            # at case 0 :5864), NOT at the case's entry.
+            if (guard and "AnimPlaybackState_End" in guard and
+                    "PrevPlayerPlaybackState" in guard and
+                    "AnimPlaybackState_Active" in guard):
+                row["playbackGate"] = 1
             rows.append(row)
             continue
         m = CALL_PATTERNS["spawn"].search(line)

@@ -767,10 +767,18 @@ def semantics_fields(name, sem):
         "fnGroups": [{"fn": g["fn"], "overlay": g["overlay"]}
                      for g in entry.get("fnGroups", [])],
         "msgs": msgs,
+        # W175: playbackGate — 1 = the Player_AnimPlaybackStateGet()
+        # Active->End transition gate (func_800E4714 case 3,
+        # map7_s03_3.c:5889-5896): the SetState fires at the FIRST End
+        # tick, not the step's entry. OPTIONAL: the C loader defaults it
+        # to 0 (old-vintage embeds parse unchanged; the compiled-table
+        # gate patch fills them).
         "charaStates": [{"step": c["step"], "target": c["target"],
                          "state": c["state"], "cite": c["cite"],
                          "fn": c["fn"], "overlay": c["overlay"],
                          "fnGroup": c.get("fnGroup", 0)}
+                        | ({"playbackGate": c["playbackGate"]}
+                           if c.get("playbackGate") else {})
                         for c in entry.get("charaStates", [])],
         "spawns": [dict(s) for s in entry.get("spawns", [])],
         "waits": [{"step": w["step"], "seconds": w["seconds"],
