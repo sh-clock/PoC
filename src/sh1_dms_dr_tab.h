@@ -495,7 +495,7 @@ static const Sh1DmsTabFile k_dmsTabFiles[] = {
     { "LOCKER", 217, 6, 116, 2, "HB_M1S01.ANM", 676 },
     { "LOOKAR", 224, 2, 118, 2, "HBM6_S4C.ANM", 676 },
     { "NURSE1", 227, 4, 120, 4, "HBM7_SLS.ANM", 676 },
-    { "NURSE2", 232, 7, 124, 3, "HB_M7S01.ANM", 676 },
+    { "NURSE2", 232, 7, 124, 3, "HBM7_SLS.ANM", 676 },
     { "PARK", 240, 1, 127, 2, "HBM6_S4B.ANM", 676 },
     { "POOL1", 242, 11, 129, 8, "HB_M5S02.ANM", 676 },
     { "RSU", 254, 6, 137, 6, "HB_M6S00.ANM", 676 },
