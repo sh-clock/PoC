@@ -3318,9 +3318,9 @@
    "g_MapHeaderTable_38 dumped from MAP7_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
-   "name": "HB_M7S01.ANM",
+   "name": "HBM7_SLS.ANM",
    "baseKf": 676,
-   "site": "the map default: GameFs_PlayerMapAnimLoad (player_control.c:8290-8304) reads HB_M0S00.ANM + mapIdx into FS_BUFFER_4 at every map boot; the driver swaps no cutscene-specific ANM (no Fs_QueueStartRead(FILE_ANIM_*_ANM, FS_BUFFER_4) in its own file)"
+   "site": "chain residue (W167): the map_events chain [52] NURSE1 (req481/comp482) -> [53] SysState_Fmv param5 (req482/comp483) -> [54] NURSE2 (req483/comp484) (map_events.c:493-517) carries FS_BUFFER_4 across the FMV untouched: NURSE1 case 0 queued FILE_ANIM_HBM7_SLS_ANM into FS_BUFFER_4 (map7_s01_2.c:235; twin map7_s02_2.c:372) and its default exit sets EventFlag_482 + SysState_Gameplay with NO GameFs_PlayerMapAnimLoad (map7_s01_2.c:378-386); that function's only callers are game_boot.c:378 and NURSE2's own case-19 exit (map7_s01_2.c:526) -- no room load intervenes in [52]..[54], so NURSE2 plays the HBM7_SLS-headed overlay (210 kf over the retained HB_M7S01 tail), exactly as NURSE1 does. Supersedes the generated-header-only edit of PR #778: the fix lives in this source so regeneration cannot revert it."
   }
  },
  "PARK": {
