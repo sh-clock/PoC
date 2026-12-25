@@ -231,16 +231,24 @@ static int inflate_dynamic(InflateState *s) {
             if (n == 0) { s->failed = 1; return 0; }
             int rep = inf_bits(s, 2); if (rep < 0) return 0;
             rep += 3;
+            /* W170 (W154/#742 law, restored): a repeat that would run PAST
+             * nlen+ndist is REJECTED, not truncated — puff.c:724-725
+             * ("if (index + symbol > nlen + ndist) return -6; too many
+             * lengths!") and zlib inflate.c TABLE ("invalid bit length
+             * repeat"). The exact-fill boundary (==) stays legal. */
+            if (n + rep > nlit + ndist) { s->failed = 1; return 0; }
             short prev = lengths[n - 1];
-            while (rep-- && n < nlit + ndist) lengths[n++] = prev;
+            while (rep--) lengths[n++] = prev;
         } else if (sym == 17) {
             int rep = inf_bits(s, 3); if (rep < 0) return 0;
             rep += 3;
-            while (rep-- && n < nlit + ndist) lengths[n++] = 0;
+            if (n + rep > nlit + ndist) { s->failed = 1; return 0; }
+            while (rep--) lengths[n++] = 0;
         } else { /* 18 */
             int rep = inf_bits(s, 7); if (rep < 0) return 0;
             rep += 11;
-            while (rep-- && n < nlit + ndist) lengths[n++] = 0;
+            if (n + rep > nlit + ndist) { s->failed = 1; return 0; }
+            while (rep--) lengths[n++] = 0;
         }
     }
     if (lengths[256] == 0) { s->failed = 1; return 0; }
