@@ -74,6 +74,12 @@ int sh1_anm_npc_rebind(const char *from, const char *to) {
 void sh1_chara_bind_dms(const Sh1Dms *dms) { (void)dms; }
 int sh1_anm_chara_slot_spawn(const char *chara) { (void)chara; return 0; }
 void sh1_anm_chara_anim_file_restore(void) {}
+/* W159 (c16d4dc8) grew sh1_dms.c:8083's despawn question onto the
+ * draw path — the harness predates it; inert here exactly like the
+ * stubs above (no room is ever booted, nothing despawns). */
+int sh1_anm_chara_is_despawned(const char *charaName) {
+    (void)charaName; return 0;
+}
 
 /* NOTE: the sh1_audio_* seams the DMS driver fires are already defined by
  * sh1_audio.c (included above) — no stub needed.  They are inert here
