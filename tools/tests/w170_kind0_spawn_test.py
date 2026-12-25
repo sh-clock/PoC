@@ -18,7 +18,7 @@ The second half of the same law: sh1_anm_chara_slot_spawn's PRIMARY
 path returned 1 without clearing a prior despawn — but the engine's
 spawn writes charaId+Visible unconditionally (spawn.c:95/:117-121),
 so a freed-then-respawned primary (AMUSE2: slot-1 clear
-map6_s04_2.c:2574, Dahlia spawn :3036) never came back. The alias
+map6_s04_2.c:2934 (case 29), Dahlia spawn :3036) never came back. The alias
 path already carried the W159 clear; the primary path takes it now
 (primary instances only, idRow < 0).
 
@@ -77,7 +77,7 @@ check("A6 POOL1 preloads Mumbler (map5_s02_2.c:536)",
       "Chara_Load(1, Chara_Mumbler," in pool1)
 
 amuse2 = read(os.path.join(DECOMP, "src/maps/map6_s04/map6_s04_2.c"))
-check("A7 AMUSE2 clears slot 1 (map6_s04_2.c:2574)",
+check("A7 AMUSE2 clears slot 1 (map6_s04_2.c:2934)",
       "Chara_ModelCharaIdClear(&NPC_CHARA(1), 0, 0);" in amuse2)
 check("A8 AMUSE2 then spawns Dahlia (map6_s04_2.c:3036)",
       "Chara_Spawn(Chara_Dahlia, 0, Q12(-40.0f), Q12(-40.0f), Q12_ANGLE(0.0f), 3);"

@@ -4360,7 +4360,7 @@ int sh1_anm_chara_slot_spawn(const char *charaName) {
          * model.charaId + AnimFlag_Visible unconditionally (spawn.c:95,
          * :117-121; func_800E9444 the same pair, map7_s03_3.c:8082-8084),
          * so a freed-then-respawned primary (AMUSE2's slot-1 clear at
-         * map6_s04_2.c:2574 before Dahlia's case-45 spawn at :3036) is
+         * map6_s04_2.c:2934 before Dahlia's case-45 spawn at :3036) is
          * back in Game_NpcUpdate's loop. The alias path below carries
          * the same clear (W159) — the primary path takes it too, on the
          * host's own primary instances only (idRow < 0). */
