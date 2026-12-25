@@ -248,6 +248,151 @@ def _sfx_form(r):
                          "(the W157 form set is closed)" % (f,))
     return SFX_FORMS[f]
 
+
+# W155-A (the T2-A repair): THE GUARD-CLASS BRANCH LAW — the class of a
+# savegame-guarded row derives from the guard text's BRANCH STRUCTURE
+# (the decomp's own C semantics), never from which token the string
+# starts with. The headless default replays every savegame flag FALSE
+# (the fresh-game walk), so the question per row is: does the row's
+# branch FIRE under all-flags-FALSE? The guard text the extractor's
+# sweep_cases builds is a chain of branch components joined by " && ":
+#   "if (COND) { && if (COND2) {"        — the row sits in the TRUE
+#                                         branch of COND2 under COND
+#   "COND { && else (of CHAIN) {"        — the row sits in the ELSE of
+#                                         CHAIN's own last if (the chain
+#                                         embeds the full guard the
+#                                         matching if carried when its
+#                                         block closed)
+# A component "if (COND)" fires under all-flags-FALSE iff COND requires
+# no flag TRUE: a NON-negated Savegame_EventFlagGet term requires it
+# (rejected); a negated term — !Savegame_EventFlagGet — fires exactly
+# when the flag IS FALSE (fires in the default); a condition with no
+# savegame term at all is runtime-only (the walk cannot evaluate it —
+# the class answers only the FLAG question, so it does not block).
+# A component "else (of CHAIN)" fires under all-flags-FALSE iff the
+# CHAIN's own LAST if-component DOES require a flag TRUE (the else of a
+# flag-TRUE if fires when the flag is FALSE; the else of a negated-flag
+# if needs the flag TRUE — rejected).
+# The row is class 2 (fires in the default) when EVERY component fires,
+# class 1 (the loud reject) when ANY component requires a flag TRUE.
+# The two rows the old `starts with "if ("` heuristic misclassed: UFO5
+# case 10's ELSE (map6_s02_2.c:509-521 — the else of the inner flag-469
+# if nested under the outer D_800D3C8C > Q12(8.0f) guard: the row is the
+# flags-FALSE branch, stepSet(0, 11) at :516-519) and GARAGE1 case 6
+# (map5_s03_2.c:372-381 — `if (steps != 6 && !Savegame_EventFlagGet(
+# EventFlag_204))`: the TRUE branch fires exactly when flag 204 is FALSE
+# — the "Skip next step if event flag not set" comment's own law). The
+# loader in src/sh1_dms.c (sh1_dms_glb_tab_load's stepSet parse) carries
+# the SAME rule — the two implementations must agree.
+
+def _guard_split(g):
+    """split a guard chain into its branch components at depth-0
+    ' && '. Round-paren depth ONLY: the components' trailing ' {' and
+    the nested chains inside an 'else (of ...)' wrapper never open
+    split depth (braces are not C-expression nesting for this grammar)."""
+    comps, depth, cur, i, n = [], 0, "", 0, len(g)
+    while i < n:
+        if depth == 0 and g.startswith(" && ", i):
+            if cur.strip():
+                comps.append(cur.strip())
+            cur = ""
+            i += 4              # len(" && ") — space, &, &, space
+            continue
+        c = g[i]
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        cur += c
+        i += 1
+    if cur.strip():
+        comps.append(cur.strip())
+    return comps
+
+
+def _guard_cond_of_if(comp):
+    """the condition text of an `if (COND) {` component — its first
+    paren-balanced group."""
+    j = comp.find("(")
+    if j < 0:
+        return ""
+    depth, k = 0, j
+    while k < len(comp):
+        if comp[k] == "(":
+            depth += 1
+        elif comp[k] == ")":
+            depth -= 1
+            if depth == 0:
+                return comp[j + 1:k]
+        k += 1
+    return comp[j + 1:]
+
+
+def _guard_cond_requires_flag_true(cond):
+    """True when the condition carries a NON-negated
+    Savegame_EventFlagGet term (the branch needs that flag TRUE); every
+    negated term (!Savegame_EventFlagGet) needs its flag FALSE — no flag
+    requirement blocks the all-flags-FALSE default."""
+    out, i = False, 0
+    while True:
+        k = cond.find("Savegame_EventFlagGet", i)
+        if k < 0:
+            return out
+        j = k - 1
+        while j >= 0 and cond[j] in " \t":
+            j -= 1
+        if j < 0 or cond[j] != "!":
+            out = True
+        i = k + len("Savegame_EventFlagGet")
+
+
+def _guard_comp_fires_in_default(comp):
+    """True when the component's branch is taken under every savegame
+    flag FALSE (see the W155-A law above)."""
+    if comp.startswith("else"):
+        j = comp.find("else (of ")
+        if j < 0:
+            return False        # an opaque else — the honest reject
+        k = j + len("else (of ")
+        depth, end = 1, k
+        while end < len(comp):
+            if comp[end] == "(":
+                depth += 1
+            elif comp[end] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            end += 1
+        chain = comp[k:end]
+        ifcs = [c for c in _guard_split(chain) if c.startswith("if (")]
+        if not ifcs:
+            return False
+        # the else of a flag-TRUE if fires when the flag is FALSE
+        return _guard_cond_requires_flag_true(
+            _guard_cond_of_if(ifcs[-1]))
+    if comp.startswith("if"):
+        return not _guard_cond_requires_flag_true(
+            _guard_cond_of_if(comp))
+    return False                # an opaque component — the honest reject
+
+
+def guard_class(g):
+    """the guard class from the branch law: 0 none; 1 = some component
+    requires a flag TRUE (the loud reject); 2 = every component fires
+    under all-flags-FALSE; 3 = the Sd_AudioStreamingCheck hold; 4 =
+    another guarded form."""
+    if not g:
+        return 0
+    if "Savegame_EventFlagGet" in g:
+        for c in _guard_split(g):
+            if not _guard_comp_fires_in_default(c):
+                return 1
+        return 2
+    if "Sd_AudioStreamingCheck" in g:
+        return 3
+    return 4
+
+
 def emit_w2a(out, tab, files, anim):
     try:
         sem = json.load(open(SEM))
@@ -452,11 +597,13 @@ def emit_w2a(out, tab, files, anim):
                " int32_t timestepQ12; int32_t timerGuardQ12; } Sh1SemCFade;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t gated; }"
                " Sh1SemCStepRow;")
+    out.append("typedef struct { int16_t step, fnGroup; int8_t falls; }"
+               " Sh1SemCFall;")
     out.append("typedef struct { int16_t step, fnGroup, law;"
                " const char *track; } Sh1SemCCrossF;")
     out.append("typedef struct { int16_t fnGroup, lo, hi; }"
                " Sh1SemCRumble;")
-    out.append("typedef struct { int16_t step, target, fnGroup; }"
+    out.append("typedef struct { int16_t step, target, fnGroup, guard; }"
                " Sh1SemCJump;")
     out.append("typedef struct { int16_t step, cls, fnGroup; }"
                " Sh1SemCAGate;")
@@ -620,6 +767,10 @@ def emit_w2a(out, tab, files, anim):
                                                       "timerGuardQ12"]))
         rows["stepInc"] = _dedupe(e.get("stepInc") or [],
                                    lambda r: _rowkey(r, ["fnGroup", "step"]))
+        # W152: the per-case control-flow verdict (the engine's
+        # break/fall-through law — gen_driver_semantics.compute_case_falls)
+        rows["falls"] = _dedupe(e.get("falls") or [],
+                                lambda r: _rowkey(r, ["fnGroup", "step"]))
         rows["stepReset"] = _dedupe(e.get("stepReset") or [],
                                     lambda r: _rowkey(r, ["fnGroup",
                                                           "step"]))
@@ -637,12 +788,22 @@ def emit_w2a(out, tab, files, anim):
         rows["rumble"] = _dedupe(e.get("rumbles") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "lo",
                                                        "hi"]))
+        # W155: the guarded (savegame-flag) StateStepSet rows are jumps
+        # too — the headless flags-FALSE default takes the ELSE branch
+        # (map7_s03_3.c:6854 func_800E62CC case 33's `else
+        # SysWork_StateStepSet(0, 38)`; LAST4's truth walks 33 -> 38,
+        # skipping 34-37). The row's guard class rides (guardcls: 2 =
+        # the FALSE else-branch fires in the default) and the walk's
+        # jump loop consults sem_guard_pass. The pad-skip/audio/timer
+        # guards stay excluded (their default branch is the non-jump
+        # one or the gate holds).
         rows["jumps"] = [r for r in _dedupe(e.get("stepSet") or [],
                                             lambda r: _rowkey(
                                                 r, ["fnGroup", "step",
                                                     "target"]))
-                         if r.get("cond") == "unconditional"
-                         and r.get("step", 0) >= 0]
+                         if r.get("step", 0) >= 0
+                         and (r.get("cond") == "unconditional"
+                              or r.get("cond") == "savegame")]
         # W135-A1: THE SKIP GATES — the pre-switch Pad blocks, verbatim
         # (the twins deduped by full row content; the AMUSE2/AMUSE2B
         # entries each carry the fn's own row — the fn drives both DMS
@@ -686,21 +847,18 @@ def emit_w2a(out, tab, files, anim):
                                        r, ["fnGroup", "step", "npc", "op",
                                            "rateF", "valueQ12", "capQ12",
                                            "floorQ12"]))
-        # the A7 driver-level rows (guard class: 0 none; 1 = the
-        # savegame TRUE branch (guard begins "if (Savegame..."); 2 = the
-        # FALSE else-branch (guard begins "else (of if (Savegame...");
-        # 3 = the Sd_AudioStreamingCheck hold; 4 = another guarded form.
-        # The headless default replays every savegame flag FALSE — class 2
-        # fires, class 1 is the loud reject (ENDC's 449-only load never
-        # fires in the no-vial Bad ending, exactly the engine's law).
+        # the A7 driver-level rows — the guard class rides the W155-A
+        # BRANCH LAW (guard_class above): 0 none; 1 = some component of
+        # the guard chain requires a savegame flag TRUE (the loud reject);
+        # 2 = every component fires under the all-flags-FALSE default
+        # (the else-branch of a flag-TRUE if, the negated-flag TRUE
+        # branch); 3 = the Sd_AudioStreamingCheck hold; 4 = another
+        # guarded form. The headless default replays every savegame flag
+        # FALSE — class 2 fires, class 1 is the loud reject (ENDC's
+        # 449-only load never fires in the no-vial Bad ending, exactly
+        # the engine's law).
         def guardcls(g):
-            if not g:
-                return 0
-            if "Savegame_EventFlagGet" in g:
-                return 1 if g.startswith("if (") else 2
-            if "Sd_AudioStreamingCheck" in g:
-                return 3
-            return 4
+            return guard_class(g)
         # W135-A4: the timerSets rows carry the guard class too — the
         # guarded g_Cutscene_Timer writes fire under the same branch law
         # the dmsLoads rows ride (AMUSE2 case 43's NO_VALUE + the
@@ -913,6 +1071,11 @@ def emit_w2a(out, tab, files, anim):
               [r for n in sem_rows for r in sem_rows[n]["stepReset"]],
               "{ %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0), 0))
+    emit_rows("Sh1SemCFall", "k_semCFalls",
+              [r for n in sem_rows for r in sem_rows[n]["falls"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         1 if r.get("falls") else 0))
     emit_rows("Sh1SemCCrossF", "k_semCCross",
               [r for n in sem_rows for r in sem_rows[n]["cross"]],
               '{ %d, %d, %d, "%s" }',
@@ -925,9 +1088,9 @@ def emit_w2a(out, tab, files, anim):
                          r.get("hi", -2)))
     emit_rows("Sh1SemCJump", "k_semCJumps",
               [r for n in sem_rows for r in sem_rows[n]["jumps"]],
-              "{ %d, %d, %d }",
+              "{ %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("target", 0),
-                         r.get("fnGroup", 0)))
+                         r.get("fnGroup", 0), guardcls(r.get("guard"))))
     emit_rows("Sh1SemCAGate", "k_semCAGates",
               [r for n in sem_rows for r in sem_rows[n]["agates"]],
               "{ %d, %d, %d }",
@@ -1094,6 +1257,22 @@ def emit_w2a(out, tab, files, anim):
                                   (dn, gi, g.get("fn", "")))
         calls = [c for c in (ch.get("calls") or []) if c.get("fn") == master]
         segs = []
+        # W153: the chain's segments must be THIS entry's own driver fns —
+        # the chain graph is the WHOLE map7_s03 ending family (every DMS
+        # row of the overlay carries the same master func_800E3390 call
+        # list, all five dispatch machines), so mapping the raw call list
+        # yields the SAME segment run for LAST12 and LAST5
+        # ([LAST12 fg1, LAST5 fg0, LAST5 fg1]) — LAST5.DMS then booted its
+        # walk on func_800E4714 (LAST12's player) and the two port traces
+        # came out byte-identical. The engine boots each DMS on the
+        # sub-driver its OWN queue site names (map7_s03_3.c:5307 LAST12 ->
+        # case 1/2 func_800E4714, :6089 LAST5 -> case 3 else func_800E70F0,
+        # :6084 LAST3 -> case 3 vial-true func_800E514C, :5435 case 8
+        # no-vial LAST5, :6899/:6903 case 8 func_800E62CC ENDAA/ENDBA,
+        # :7289 func_800E787C ENDAB, :7690 func_800E86BC ENDBB,
+        # :7179 func_800E8D20 ENDC — the queue row's own machine), i.e.
+        # the segments are filtered to the entry's own fnGroups.
+        ownfns = set(fnshort(g.get("fn")) for g in (e.get("fnGroups") or []))
         for c in sorted(calls, key=lambda c: c.get("state", 0)):
             guard = c.get("guard") or ""
             if "Savegame_EventFlagGet" in guard and "else (of" not in guard:
@@ -1101,6 +1280,8 @@ def emit_w2a(out, tab, files, anim):
             seg = fn2seg.get(fnshort(c.get("callee")))
             if not seg:
                 continue
+            if fnshort(seg[2]) not in ownfns:
+                continue   # W153: another DMS's sub-driver — not this boot
             if segs and (segs[-1][0], segs[-1][1]) == (seg[0], seg[1]):
                 continue   # the same fn re-called from the next state
             segs.append(seg)
@@ -1227,7 +1408,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCSkipGate *skipGates; int nSkipGates;")
     out.append("  const Sh1SemCCam *cams; int nCams;")
     out.append("  const Sh1SemCBoneCam *boneCams; int nBoneCams;")
-    out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts; }"
+    out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts;")
+    out.append("  const Sh1SemCFall *falls; int nFalls; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
@@ -1260,7 +1442,7 @@ def emit_w2a(out, tab, files, anim):
               "timerC6s",
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
-              "cams", "boneCams", "camShifts"):
+              "cams", "boneCams", "camShifts", "falls"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1290,7 +1472,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCMachines + %d, %d, k_semCDmsIndex + %d, %d,'
                    ' k_semCSkipGates + %d, %d,'
                    ' k_semCCams + %d, %d, k_semCBoneCams + %d, %d,'
-                   ' k_semCCamShifts + %d, %d },'
+                   ' k_semCCamShifts + %d, %d,'
+                   ' k_semCFalls + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -1319,8 +1502,9 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "skipGates")], s.get("skipGates", 0),
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
-                      off[(name, "camShifts")], s.get("camShifts", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 27 + " }")
+                      off[(name, "camShifts")], s.get("camShifts", 0),
+                      off[(name, "falls")], s.get("falls", 0)))
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 28 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

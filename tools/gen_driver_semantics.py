@@ -1544,6 +1544,220 @@ def at_exit(guard, case, enums):
     return n == case
 
 
+def _strip_c_comments(s):
+    s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
+    return re.sub(r"//.*", "", s)
+
+
+def _split_top_stmts(text):
+    """Split a statement sequence into TOP-LEVEL (depth-0) statements.
+    A '}' that closes back to depth 0 ends its statement, so `} break;`
+    splits into two (the W152 analyzer's law)."""
+    stmts = []
+    depth = 0
+    cur = ""
+    for c in text:
+        if c in "{([":
+            depth += 1
+        elif c in "})]":
+            depth -= 1
+            cur += c
+            if depth == 0 and c == "}":
+                if cur.strip():
+                    stmts.append(cur.strip())
+                cur = ""
+            continue
+        if c == ";" and depth == 0:
+            if cur.strip():
+                stmts.append(cur.strip())
+            cur = ""
+        else:
+            cur += c
+    if cur.strip():
+        stmts.append(cur.strip())
+    return stmts
+
+
+def _all_term_block(block):
+    """True when EVERY top-level statement of the block terminates the
+    enclosing case (break/return/goto, or an if whose paths all do)."""
+    sts = _split_top_stmts(_strip_c_comments(block))
+    if not sts:
+        return False
+    for st in sts:
+        if re.match(r"^(break|return|goto)\b", st):
+            continue
+        if st.startswith("if"):
+            if _stmt_terminates(st) is not True:
+                return False
+        else:
+            return False
+    return True
+
+
+def _stmt_terminates(s):
+    """True = the statement unconditionally ends the case's control flow;
+    None = SOME path does (a conditional break); False = ordinary."""
+    if re.match(r"^(break|return|goto)\b", s):
+        return True
+    if s.startswith("if"):
+        j = s.index("(")
+        d = 0
+        for k in range(j, len(s)):
+            if s[k] == "(":
+                d += 1
+            elif s[k] == ")":
+                d -= 1
+                if d == 0:
+                    break
+        rest = s[k + 1:].strip()
+        if rest.startswith("{"):
+            d2 = 0
+            for k2 in range(len(rest)):
+                if rest[k2] == "{":
+                    d2 += 1
+                elif rest[k2] == "}":
+                    d2 -= 1
+                    if d2 == 0:
+                        break
+            then = rest[1:k2]
+            after = rest[k2 + 1:].strip()
+        else:
+            if " else " in rest:
+                idx = rest.index(" else ")
+                then = rest[:idx]
+                after = rest[idx + 5:].strip()
+            else:
+                then = rest
+                after = ""
+        tt = _all_term_block(then) if then.strip() else False
+        if after:
+            if after.startswith("{"):
+                d2 = 0
+                for k2 in range(len(after)):
+                    if after[k2] == "{":
+                        d2 += 1
+                    elif after[k2] == "}":
+                        d2 -= 1
+                        if d2 == 0:
+                            break
+                els = after[1:k2]
+                after2 = after[k2 + 1:].strip()
+            else:
+                els = after
+                after2 = ""
+            et = _all_term_block(els) if els.strip() else False
+            if tt and et and not after2.strip():
+                return True
+            if (not tt) and (not et) and not after2.strip():
+                return False
+            return None
+        else:
+            if tt:
+                return None
+            return False
+    return False
+
+
+def _run_verdict(stmts):
+    """'fall' (control reaches the next case label) / 'break' (it ends) /
+    'cond' (partial) / None (an empty stacked-label run — inherits)."""
+    if not stmts:
+        return None
+    cond = False
+    for s in stmts:
+        if not s:
+            continue
+        t = _stmt_terminates(s)
+        if t is True:
+            return "break"
+        if t is None:
+            cond = True
+    return "cond" if cond else "fall"
+
+
+def compute_case_falls(ov, fname, fn, enums):
+    """W152: THE CASE-CONTROL-FLOW VERDICT — the engine runs the driver's
+    switch ONCE per tick (game_sys_states.c:806-814); whether the NEXT
+    case body runs within the SAME tick is pure C control flow: a body
+    that reaches its next case label FALLS THROUGH (map6_s04_2.c:2477-2484
+    case 0 -> case 1), one that hits break/return/goto ENDS the tick
+    (map6_s04_2.c:2531-2535 case 9's own break).  Returns one row per
+    case step: {"step", "falls" (1/0), "cite"} — the walk consults it
+    after every advance instead of the W136-T2 msg-liveness heuristic.
+
+    Verdicts: the runs come from sweep_cases (the extractor's own
+    switch-stack attribution); a run's statements are analyzed for the
+    first terminating statement; an EMPTY run (a stacked `case 10:`
+    label) inherits the next run's verdict (the shared body); a step
+    with several runs takes the LAST (the control leaves the switch
+    there — the CAFE re-switch pattern, map0_s01_events.c:229-250).
+    'cond' (the corpus's single site: NURSE2 case 14's audio-gated
+    `if (streaming != None) break; inc`, map7_s01_2.c:500-505) falls
+    when its gated advance fires."""
+    text = ov.src(fname)
+    if text is None:
+        return []
+    body = find_function(text, fn)
+    if not body:
+        return []
+    body = join_multiline_calls(body)
+    local = dict(enums)
+    local.update(parse_enums(text))
+    body_enums = parse_enums("\n".join(l for _, l in body))
+    if body_enums:
+        local.update(body_enums)
+    runs = []                       # [step, [(ln, line)]]
+    for swept in sweep_cases(body, local):
+        ln, line, step = swept[0], swept[1], swept[2]
+        if step is None:
+            continue
+        if runs and runs[-1][0] == step:
+            runs[-1][1].append((ln, line))
+        else:
+            runs.append([step, [(ln, line)]])
+    verdicts = []
+    for _step, lns in runs:
+        # T2-A (the central-defect repair): strip the comments PER LINE
+        # BEFORE joining — the old strip-after-join let a mid-case `//
+        # @bugfix?` line eat EVERYTHING after it, INCLUDING the trailing
+        # `break;` (map7_s03_3.c:6851 `#if VERSION_EQUAL_OR_NEWER(JAP1)
+        # // @bugfix?` eating case 33's break at :6856; :6891-6893 the
+        # same at case 38's :6907) — 39 rows shipped falls:1 while the
+        # engine breaks. Also DROP the preprocessor directive lines (#
+        # if/#endif — the version-gated sites): a directive is not a C
+        # statement, and the joined `#if ...` token would read as an
+        # ordinary statement that never terminates the case; the guarded
+        # calls themselves stay (they are not break/return/goto — the
+        # verdict is control flow, the calls are not).
+        t = " ".join(_strip_c_comments(l) for _, l in lns
+                     if not l.strip().startswith("#"))
+        t = re.sub(r"(?:}\s*)?case\s+[^:]+:", "", t)
+        t = re.sub(r"(?:}\s*)?default\s*:", "", t)
+        verdicts.append(_run_verdict(_split_top_stmts(t)))
+    for i in range(len(runs) - 1, -1, -1):
+        if verdicts[i] is None:     # the stacked label: the shared body
+            verdicts[i] = verdicts[i + 1] if i + 1 < len(verdicts) \
+                else "break"
+    out = {}
+    order = []
+    cites = {}
+    for (step, lns), v in zip(runs, verdicts):
+        if step not in out:
+            order.append(step)
+        out[step] = v               # the LAST run wins
+        cites[step] = lns[0][0] if lns else 0
+    rows = []
+    for step in order:
+        v = out[step]
+        rows.append({
+            "step": step,
+            "falls": 0 if v == "break" else 1,
+            "cite": "%s:%d (%s, case %s)" % (
+                fname, cites[step], fn, step)})
+    return rows
+
+
 def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                  sub_driver_fns=None, chain_mode=False):
     """walk one driver fn; returns (site rows, audioIdx resets, error).
@@ -2951,6 +3165,9 @@ def main():
                  "spawns": [], "waits": [], "arrays": {}, "texts": {},
                  "timerSteps": [], "stepInc": [], "fades": [],
                  "crossfades": [], "stepReset": [], "gaps": [],
+                 # W152: the per-case control-flow verdict (the engine's
+                 # break/fall-through law — see compute_case_falls)
+                 "falls": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [],
@@ -3139,6 +3356,18 @@ def main():
             fn_sigs[sig] = gidx
             for r in rows:
                 r["fnGroup"] = gidx
+            # W152: THE CASE-CONTROL-FLOW rows — one verdict per case
+            # step of THIS fn (the twin's rows ride the first group's
+            # step space exactly like the content rows above; the loader
+            # dedupes on (step, fnGroup)).
+            for fr in compute_case_falls(ov, fname, fn,
+                                         file_enums.get(fname, {})):
+                if dsteps and fr["step"] >= 0 and not any(
+                        lo <= fr["step"] <= hi for lo, hi in dsteps):
+                    continue
+                fr["fnGroup"] = gidx
+                fr["overlay"] = okey
+                entry["falls"].append(fr)
             for r in rows:
                 k = r["kind"]
                 r["overlay"] = okey

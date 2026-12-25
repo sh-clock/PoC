@@ -847,6 +847,12 @@ typedef struct { int step; int fnGroup; int fadeOut; int cmd; int fadeType;
 /* the W127/F3 flat step lists — a per-row {step, fnGroup} (the legacy
  * embeds' bare ints ride as fnGroup 0) */
 typedef struct { int step; int fnGroup; int gated; } Sh1DmsSemStepRow;
+/* W152: THE PER-CASE CONTROL-FLOW VERDICT (the engine's break/
+ * fall-through law — gen_driver_semantics.compute_case_falls): falls 1 =
+ * the case's statements leave the switch by fall-through (the engine runs
+ * the next sequential case the SAME tick), 0 = a `break` ends the tick.
+ * The walk's unified `advanced` flag consults this at the tick bottom. */
+typedef struct { int step; int fnGroup; int falls; } Sh1DmsSemFall;
 /* W135-A6: THE BGM CROSSFADE/NEW-SONG ROW — Bgm_CrossfadeToTrack
  * (bgm_utils.c:24-65, law 0) / Bgm_NewSongPlay (bgm_utils.c:14-22,
  * law 1) with the target track; the walk's pacing gate reads the same
@@ -868,7 +874,7 @@ typedef struct { int fnGroup; int lo; int hi; int fired; } Sh1DmsSemRumble;
  * engine — the linear walk ran case 18's SD_Call(19) and cut Lisa's
  * 4662 line 2.195 s early. target < 0 (NO_VALUE) = the END (the next
  * tick walks the switch's DEFAULT clause). */
-typedef struct { int step; int target; int fnGroup; } Sh1DmsSemJump;
+typedef struct { int step; int target; int fnGroup; int guard; } Sh1DmsSemJump;
 /* W127: THE AUDIO-STREAMING GATE — Sd_AudioStreamingCheck() (the
  * CD-XA drive state). cls 0 = `none` (the step advances when NO
  * dialogue line streams — NURSE2 case 14's hold-while-playing,
@@ -1078,6 +1084,8 @@ typedef struct Sh1DmsPlayer {
     int             semSkipClick;   /* this tick's Pad click (one-shot latch) */
     Sh1DmsSemStepRow semStepInc[SH1_DMS_SEM_STEPS];
     Sh1DmsSemStepRow semStepReset[SH1_DMS_SEM_STEPS];
+    Sh1DmsSemFall   semFalls[SH1_DMS_SEM_STEPS];
+    int             semFallsN;
     Sh1DmsSemCross   semCross[SH1_DMS_SEM_STEPS];
     Sh1DmsSemRumble  semRumble[SH1_DMS_SEM_STEPS];
     int             semMaxStep[SH1_DMS_SEM_FNS];
@@ -1225,6 +1233,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semPlReset = p->semPlNext = 0;
     p->semJumpsN = 0;
     p->semAGatesN = 0;
+    p->semFallsN = 0;
     /* W135-A1: the skip-gate state (the walk's own; the data loads at
      * the attach) */
     p->semSkipGatesN = 0;
@@ -1452,6 +1461,175 @@ static void sh1_dms_glb_tab_free(Sh1DmsPlayer *p) {
     p->semMachines = NULL;  p->semMachinesN = 0;
     p->semDmsIndex = NULL;  p->semDmsIndexN = 0;
     p->semSpawn2s = NULL;   p->semSpawn2sN = 0;
+}
+
+/* W155-A (the T2-A repair): THE GUARD-CLASS BRANCH LAW — the class of a
+ * savegame-guarded row derives from the guard text's BRANCH STRUCTURE
+ * (the decomp's own C semantics), never from which token the string
+ * starts with. The headless default replays every savegame flag FALSE
+ * (the fresh-game walk), so the question per row is: does the row's
+ * branch FIRE under all-flags-FALSE? The extractor's guard text is a
+ * chain of branch components joined by " && ":
+ *   "if (COND) { && if (COND2) {"   — the row sits in the TRUE branch
+ *                                     of COND2 under COND
+ *   "COND { && else (of CHAIN) {"   — the row sits in the ELSE of
+ *                                     CHAIN's own last if
+ * A component "if (COND)" fires under all-flags-FALSE iff COND requires
+ * no flag TRUE: a NON-negated Savegame_EventFlagGet term requires it
+ * (rejected); a negated term — !Savegame_EventFlagGet — fires exactly
+ * when the flag IS FALSE (fires in the default); a condition with no
+ * savegame term at all is runtime-only (the walk cannot evaluate it —
+ * the class answers only the FLAG question, so it does not block).
+ * A component "else (of CHAIN)" fires under all-flags-FALSE iff the
+ * CHAIN's own LAST if-component DOES require a flag TRUE (the else of a
+ * flag-TRUE if fires when the flag is FALSE; the else of a negated-flag
+ * if needs the flag TRUE — rejected).
+ * The row is class 2 (fires in the default) when EVERY component fires,
+ * class 1 (the loud reject) when ANY component requires a flag TRUE.
+ * The two rows the old `starts with "if ("` heuristic misclassed: UFO5
+ * case 10's ELSE (map6_s02_2.c:509-521 — the else of the inner flag-469
+ * if nested under the outer D_800D3C8C > Q12(8.0f) guard: the row is
+ * the flags-FALSE branch, stepSet(0, 11) at :516-519) and GARAGE1 case
+ * 6 (map5_s03_2.c:372-381 — `if (steps != 6 && !Savegame_EventFlagGet(
+ * EventFlag_204))`: the TRUE branch fires exactly when flag 204 is
+ * FALSE — the "Skip next step if event flag not set" comment's own law).
+ * tools/gen_cutscene_drivers.py's guard_class carries the SAME rule —
+ * the two implementations must agree. */
+
+/* True when the condition text carries a NON-negated
+ * Savegame_EventFlagGet term (the branch needs that flag TRUE); every
+ * negated term (!Savegame_EventFlagGet) needs its flag FALSE — no flag
+ * requirement blocks the all-flags-FALSE default. */
+static int sem_guard_cond_requires_flag_true(const char *cond) {
+    const char *p = cond;
+    while ((p = strstr(p, "Savegame_EventFlagGet")) != NULL) {
+        const char *q = p - 1;
+        while (q >= cond && (*q == ' ' || *q == '\t')) q--;
+        if (q < cond || *q != '!') return 1;
+        p += 21;               /* strlen("Savegame_EventFlagGet") */
+    }
+    return 0;
+}
+
+/* the condition text of an `if (COND) {` component — its first
+ * paren-balanced group (the caller bounds the buffer). */
+static void sem_guard_cond_of_if(const char *comp, char *out,
+                                 size_t cap) {
+    const char *j = strchr(comp, '(');
+    size_t n = 0;
+    out[0] = 0;
+    if (!j) return;
+    int depth = 0;
+    for (const char *k = j; *k; k++) {
+        if (*k == '(') depth++;
+        else if (*k == ')') {
+            depth--;
+            if (depth == 0) {
+                n = (size_t)(k - j - 1);
+                if (n >= cap) n = cap - 1;
+                memcpy(out, j + 1, n);
+                out[n] = 0;
+                return;
+            }
+        }
+    }
+    n = strlen(j + 1);
+    if (n >= cap) n = cap - 1;
+    memcpy(out, j + 1, n);
+    out[n] = 0;
+}
+
+/* True when the component's branch is taken under every savegame flag
+ * FALSE — see the W155-A law above. comp is one branch component of the
+ * guard chain (the caller splits at depth-0 " && "). */
+static int sem_guard_comp_fires_in_default(const char *comp) {
+    if (!strncmp(comp, "else", 4)) {
+        const char *pre = "else (of ";
+        const char *j = strstr(comp, pre);
+        if (!j) return 0;      /* an opaque else — the honest reject */
+        const char *k = j + strlen(pre);
+        int depth = 1;
+        const char *end = k;
+        while (*end) {
+            if (*end == '(') depth++;
+            else if (*end == ')') {
+                depth--;
+                if (depth == 0) break;
+            }
+            end++;
+        }
+        /* the CHAIN — find its own LAST `if (...)` component: the chain
+         * is small (the guard texts top out ~150 chars); walk it with
+         * the same depth-0 " && " split, remembering the last `if` */
+        char cond[192];
+        const char *lastIf = NULL;
+        int d = 0;
+        const char *cs = k;
+        while (cs < end) {
+            if (d == 0 && end - cs >= 4 && !strncmp(cs, " && ", 4)) {
+                cs += 4;
+                continue;
+            }
+            if (*cs == '(') d++;
+            else if (*cs == ')') d--;
+            if (d == 0 && end - cs >= 4 && !strncmp(cs, "if (", 4))
+                lastIf = cs;
+            cs++;
+        }
+        if (!lastIf) return 0;
+        sem_guard_cond_of_if(lastIf, cond, sizeof(cond));
+        /* the else of a flag-TRUE if fires when the flag is FALSE */
+        return sem_guard_cond_requires_flag_true(cond);
+    }
+    if (!strncmp(comp, "if", 2)) {
+        char cond[192];
+        sem_guard_cond_of_if(comp, cond, sizeof(cond));
+        return !sem_guard_cond_requires_flag_true(cond);
+    }
+    return 0;                  /* an opaque component — the honest reject */
+}
+
+/* the guard class from the branch law: 0 none; 1 = some component
+ * requires a savegame flag TRUE (the loud reject); 2 = every component
+ * fires under all-flags-FALSE; 3 = the Sd_AudioStreamingCheck hold; 4 =
+ * another guarded form. Mirrors tools/gen_cutscene_drivers.py's
+ * guard_class — the two implementations must agree. */
+static int sem_guard_class(const char *g) {
+    if (!g || !g[0]) return 0;
+    if (strstr(g, "Savegame_EventFlagGet")) {
+        /* split the chain at depth-0 " && " (round-paren depth only —
+         * len(" && ") is 4: space, &, &, space) and evaluate every
+         * component in order (bounded copies; the guard texts top out
+         * ~150 chars) */
+        char comp[256];
+        const char *cs = g, *compStart = g;
+        int d = 0;
+        while (*cs) {
+            if (d == 0 && !strncmp(cs, " && ", 4)) {
+                size_t n = (size_t)(cs - compStart);
+                if (n >= sizeof(comp)) n = sizeof(comp) - 1;
+                memcpy(comp, compStart, n);
+                comp[n] = 0;
+                if (!sem_guard_comp_fires_in_default(comp)) return 1;
+                cs += 4;        /* past the separator */
+                compStart = cs;
+                continue;
+            }
+            if (*cs == '(') d++;
+            else if (*cs == ')') d--;
+            cs++;
+        }
+        {                      /* the LAST component (to the end) */
+            size_t n = strlen(compStart);
+            if (n >= sizeof(comp)) n = sizeof(comp) - 1;
+            memcpy(comp, compStart, n);
+            comp[n] = 0;
+            if (!sem_guard_comp_fires_in_default(comp)) return 1;
+        }
+        return 2;
+    }
+    if (strstr(g, "Sd_AudioStreamingCheck")) return 3;
+    return 4;
 }
 
 /* the loader: the room GLB's cutscenes.<NAME>.driver -> the player's GLB
@@ -1876,6 +2054,27 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         p->semStepResetN++;
                     }
                 }
+                /* W152: the per-case control-flow verdict rows */
+                const JValue *flJ = jarr(drv, "falls");
+                for (int i = 0; i < jcount(flJ); i++) {
+                    const JValue *ev = jat(flJ, i);
+                    int v, fg, fv;
+                    if (ev && ev->type == JV_NUM) { v = (int)ev->num; fg = 0;
+                                                    fv = 1; }
+                    else { v = jint(ev, "step", 0);
+                           fg = jint(ev, "fnGroup", 0);
+                           fv = jintb(ev, "falls", 0); }
+                    int dup = 0;
+                    for (int e = 0; e < p->semFallsN && !dup; e++)
+                        if (p->semFalls[e].fnGroup == fg &&
+                            p->semFalls[e].step == v) dup = 1;
+                    if (!dup && p->semFallsN < SH1_DMS_SEM_STEPS) {
+                        p->semFalls[p->semFallsN].step = v;
+                        p->semFalls[p->semFallsN].fnGroup = fg;
+                        p->semFalls[p->semFallsN].falls = fv;
+                        p->semFallsN++;
+                    }
+                }
                 const JValue *crJ = jarr(drv, "crossfades");
                 for (int i = 0; i < jcount(crJ); i++) {
                     const JValue *ev = jat(crJ, i);
@@ -1929,11 +2128,21 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     const JValue *jv = jat(jsJ, i);
                     if (!jv || jv->type != JV_OBJ) continue;
                     const char *cond = jstr(jv, "cond", "");
-                    if (!cond || strcmp(cond, "unconditional") != 0)
+                    /* W155: the guarded (savegame) stepSet rows ride too —
+                     * the guard class is derived from the verbatim guard
+                     * text (the same guardcls law as the compiled rows) */
+                    if (!cond || (strcmp(cond, "unconditional") != 0 &&
+                                  strcmp(cond, "savegame") != 0))
                         continue;
                     int step = jint(jv, "step", 0);
                     int target = jint(jv, "target", 0);
                     int fg = jint(jv, "fnGroup", 0);
+                    const char *g = jstr(jv, "guard", "");
+                    /* W155-A (the T2-A repair): the guard class rides the
+                     * BRANCH law (sem_guard_class above) — the same rule
+                     * tools/gen_cutscene_drivers.py's guard_class applies
+                     * to the compiled rows; the two must agree. */
+                    int gc = sem_guard_class(g);
                     if (step < 0) continue;   /* the pre-switch pad sites */
                     int dup = 0;
                     for (int e = 0; e < p->semJumpsN && !dup; e++)
@@ -1944,6 +2153,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         p->semJumps[p->semJumpsN].step = step;
                         p->semJumps[p->semJumpsN].target = target;
                         p->semJumps[p->semJumpsN].fnGroup = fg;
+                        p->semJumps[p->semJumpsN].guard = gc;
                         p->semJumpsN++;
                     }
                 }
@@ -2428,6 +2638,10 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             p->semStepInc[i].step)
                             mx[p->semStepInc[i].fnGroup] =
                                 p->semStepInc[i].step;
+                    for (int i = 0; i < p->semFallsN; i++)
+                        if (FGOK(p->semFalls[i].fnGroup) &&
+                            mx[p->semFalls[i].fnGroup] < p->semFalls[i].step)
+                            mx[p->semFalls[i].fnGroup] = p->semFalls[i].step;
                     for (int i = 0; i < p->semJumpsN; i++) {
                         if (FGOK(p->semJumps[i].fnGroup) && mx[p->semJumps[i].fnGroup] < p->semJumps[i].step)
                             mx[p->semJumps[i].fnGroup] = p->semJumps[i].step;
@@ -2618,6 +2832,7 @@ static int sh1_dms_sem_min_step(const Sh1SemCDriver *d) {
     SEM_MIN(d->timers, d->nTimers);
     SEM_MIN(d->fades, d->nFades);
     SEM_MIN(d->stepInc, d->nStepInc);
+    SEM_MIN(d->falls, d->nFalls);
     SEM_MIN(d->agates, d->nAGates);
     SEM_MIN(d->awaits, d->nAwaits);
     SEM_MIN(d->timerSets, d->nTimerSets);
@@ -2641,6 +2856,7 @@ static int sh1_dms_sem_has_step(const Sh1SemCDriver *d, int step) {
     SEM_HAS(d->timers, d->nTimers);
     SEM_HAS(d->fades, d->nFades);
     SEM_HAS(d->stepInc, d->nStepInc);
+    SEM_HAS(d->falls, d->nFalls);
     SEM_HAS(d->agates, d->nAGates);
     SEM_HAS(d->awaits, d->nAwaits);
     SEM_HAS(d->timerSets, d->nTimerSets);
@@ -2943,6 +3159,12 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemStepRow *r = &p->semStepReset[p->semStepResetN++];
         r->step = d->stepReset[i].step; r->fnGroup = d->stepReset[i].fnGroup;
     }
+    for (int i = 0; i < d->nFalls && p->semFallsN < SH1_DMS_SEM_STEPS;
+         i++) {
+        Sh1DmsSemFall *r = &p->semFalls[p->semFallsN++];
+        r->step = d->falls[i].step; r->fnGroup = d->falls[i].fnGroup;
+        r->falls = d->falls[i].falls;
+    }
     for (int i = 0; i < d->nCross && p->semCrossN < SH1_DMS_SEM_STEPS; i++) {
         Sh1DmsSemCross *r = &p->semCross[p->semCrossN++];
         r->step = d->cross[i].step; r->fnGroup = d->cross[i].fnGroup;
@@ -2960,6 +3182,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemJump *j = &p->semJumps[p->semJumpsN++];
         j->step = d->jumps[i].step; j->fnGroup = d->jumps[i].fnGroup;
         j->target = d->jumps[i].target;
+        j->guard = d->jumps[i].guard;   /* W155: the compiled guard class */
     }
     /* W135-A1: THE SKIP GATES — the compiled pre-switch Pad blocks
      * (k_semCSkipGates <- tools/driver_semantics.json's skipGates[];
@@ -3058,6 +3281,9 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         for (int i = 0; i < p->semStepIncN; i++)
             if (FGOK(p->semStepInc[i].fnGroup) && mx[p->semStepInc[i].fnGroup] < p->semStepInc[i].step)
                 mx[p->semStepInc[i].fnGroup] = p->semStepInc[i].step;
+        for (int i = 0; i < p->semFallsN; i++)
+            if (FGOK(p->semFalls[i].fnGroup) && mx[p->semFalls[i].fnGroup] < p->semFalls[i].step)
+                mx[p->semFalls[i].fnGroup] = p->semFalls[i].step;
         for (int i = 0; i < p->semJumpsN; i++) {
             if (FGOK(p->semJumps[i].fnGroup) && mx[p->semJumps[i].fnGroup] < p->semJumps[i].step)
                 mx[p->semJumps[i].fnGroup] = p->semJumps[i].step;
@@ -4032,6 +4258,15 @@ static const Sh1DmsSemFade *sem_fade_at(const Sh1DmsPlayer *p, int step) {
         if (p->semFades[i].fnGroup == p->semFnIdx &&
             p->semFades[i].step == step) return &p->semFades[i];
     return NULL;
+}
+/* W152: the step's control-flow verdict (1 = the case falls through to
+ * the next sequential case the same tick, 0 = a `break` ends the tick,
+ * -1 = no row — the walk's fallback). */
+static int sem_falls_at(const Sh1DmsPlayer *p, int step) {
+    for (int i = 0; i < p->semFallsN; i++)
+        if (p->semFalls[i].fnGroup == p->semFnIdx &&
+            p->semFalls[i].step == step) return p->semFalls[i].falls;
+    return -1;
 }
 /* W127: the step's AUDIO GATE row (NULL = none) */
 static const Sh1DmsSemAudioGate *sem_agate_at(const Sh1DmsPlayer *p,
@@ -5095,6 +5330,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
      * re-enters exactly as before. */
     if (p->ended) return;
     while (guard++ < 64) {
+        /* W152: any gate's advance fired THIS iteration — the tick
+         * bottom's falls law decides whether the loop continues (the
+         * case falls through) or returns (the case breaks) */
+        int advanced = 0;
         sem_leave_step(p);   /* W137: the last case's own tail */
         /* W135-A1: THE PRE-SWITCH SKIP GATE — the engine's own block
          * order: BEFORE the switch, every tick (map7_s01_2.c:223-227
@@ -5331,6 +5570,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
         for (int i = 0; i < p->semJumpsN; i++) {
             if (p->semJumps[i].fnGroup != p->semFnIdx) continue;
             if (p->semJumps[i].step != step) continue;
+            /* W155: a GUARDED StateStepSet (the savegame-flag branch pair)
+             * fires only under its branch law — the headless flags-FALSE
+             * default takes the ELSE branch (guard class 2), the TRUE
+             * branch (class 1) is rejected. LAST4 case 33,
+             * map7_s03_3.c:6838-6856: `if (EventFlag_449) {...
+             * StateStepIncrement} else { SysWork_StateStepSet(0, 38); }` —
+             * the default walk jumps 33 -> 38 (cases 34-37 never run). */
+            if (!sem_guard_pass(p->semJumps[i].guard)) continue;
             if (getenv("FOGPOC_CUTTRACE"))
                 fprintf(stderr, "[cuttrace] step %d: StateStepSet -> %d "
                         "(the JUMP law — row %d/%d fg=%d)\n",
@@ -5373,18 +5620,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 fadeFiredNow = 1;
             }
         }
-        /* the immediate fall-through (SysWork_StateStepIncrement(0) —
-         * the case ends with the increment; the NEXT case's body runs
-         * within the same tick). W127: a step carrying an AUDIO GATE owns
-         * its own advance (`if (Sd_AudioStreamingCheck() != None) break;
-         * SysWork_StateStepIncrement(0);` — NURSE2 case 14,
-         * map7_s01_2.c:500-505): the increment is GATED, the immediate
-         * form would fast-forward the hold the engine never skips. */
-        if (!sem_agate_at(p, step) &&
-            sem_step_in(p, p->semStepInc, p->semStepIncN, step)) {
-            p->semStep = step + 1;
-            continue;
-        }
+        /* W152-stepInc-move: the immediate fall-through
+         * (SysWork_StateStepIncrement(0)) no longer runs HERE — the
+         * engine's case body runs its gate effects FIRST and the
+         * trailing increment LAST (map6_s04_2.c:2954-2965 func_800E3EF4
+         * case 33: Event_DisplayMapMsgWithAudio(51,...) at :2955 ...
+         * SysWork_StateStepIncrement(0) at :2963, then the fall into
+         * case 34). The block moved to just before the W152 tick-
+         * boundary block below, after the (a)-(f) gates. */
         /* the gates — the engine's case-body order                       */
         /* (a) the MESSAGE (Event_DisplayMapMsgWithAudio — events_util.c:
          * 564-576): the display blocks the step; each Finish fires the
@@ -5446,6 +5689,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semStep = step + 1;         /* SysWork_StateStepIncrement(0) —
                                                     * events_util.c:571-573 */
                     p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+                    advanced = 1;                  /* W152 */
                     /* W136-T2: NO continue — the SysWork_StateStep-
                      * Increment(0) (game.h:448-468) is a SIDE EFFECT, not
                      * the body's end: the case's remaining calls still run
@@ -5499,6 +5743,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                             p->semMsgIdx = -1;
                             p->semStep = step + 1;
                             p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+                            advanced = 1;          /* W152 */
                             /* W136-T2: the same SelectEntry0 law as the
                              * timer-armed FINISH above — NO continue: the
                              * body's remaining calls still run this tick and
@@ -5532,7 +5777,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     if (t->autoAdv) {
                         p->semStep = step + 1;
                         p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
-                        if (!msgLive) continue;
+                        advanced = 1;  /* W152 */
                         /* W136-T2: a message is live — the autoAdvance's
                          * increment (Event_CutsceneTimerAdvance.h:38-41)
                          * ends the tick at the case's break: the remaining
@@ -5617,7 +5862,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 if (p->semHoldAcc >= 1.0) {
                     p->semHoldAcc = 0.0;
                     p->semStep = step + 1;
-                    if (!msgLive) continue;  /* W136-T2: the break law */
+                    advanced = 1;  /* W152 */  /* W136-T2: the break law */
                 }
             }
         }
@@ -5648,14 +5893,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                             "gate passes (playback End) — advance\n", step);
                 p->semStep = step + 1;
                 p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
-                if (!msgLive) continue;  /* W136-T2: the break law */
+                advanced = 1;  /* W152 */  /* W136-T2: the break law */
             }
             if (pb < 0) {             /* never-stall: no chara to end */
                 p->semHoldAcc += dt;
                 if (p->semHoldAcc >= 1.0) {
                     p->semHoldAcc = 0.0;
                     p->semStep = step + 1;
-                    if (!msgLive) continue;  /* W136-T2: the break law */
+                    advanced = 1;  /* W152 */  /* W136-T2: the break law */
                 }
             }
         }
@@ -5693,7 +5938,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         fadeFiredNow = 1;
                     }
                 }
-                if (!msgLive) continue;
+                advanced = 1;  /* W152 */
                 /* W136-T2: a message is live — Event_WaitTimer's
                  * increment (events_util.c:88-95) fired INSIDE the case
                  * body; the body's remaining calls below still run and
@@ -5753,7 +5998,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 if (getenv("FOGPOC_CUTTRACE"))
                     fprintf(stderr, "[cuttrace] step %d: fade complete "
                             "(the live-state poll) — advance\n", step);
-                if (!msgLive) continue;
+                advanced = 1;  /* W152 */
                 /* W136-T2: the break law — the ScreenFadeCmd Wait-form's
                  * increment (events_util.c:276-291) ends the tick at the
                  * case's break while a message is live */
@@ -5785,20 +6030,20 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semStep = step + 1;
                     p->semWaitAcc = 0.0;
                     p->semFadeAcc = p->semHoldAcc = 0.0;
-                    continue;
+                    advanced = 1;      /* W152 */
                 }
             } else {                             /* playing: wait-for-start */
                 if (active) {
                     p->semStep = step + 1;
                     p->semWaitAcc = 0.0;
                     p->semFadeAcc = p->semHoldAcc = 0.0;
-                    continue;
+                    advanced = 1;      /* W152 */
                 }
                 p->semHoldAcc += dt;   /* never-stall: no payload, no CD */
                 if (p->semHoldAcc >= 1.0) {
                     p->semHoldAcc = 0.0;
                     p->semStep = step + 1;
-                    continue;
+                    advanced = 1;      /* W152 */
                 }
             }
         }
@@ -5815,7 +6060,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semCrossAcc >= 4.0 / 30.0) {
                 p->semStep = step + 1;
                 p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
-                if (!msgLive) continue;  /* W136-T2: the break law */
+                advanced = 1;  /* W152 */  /* W136-T2: the break law */
             }
         }
         /* (f) the ROWLESS step — no gate of any extracted kind: the
@@ -5863,12 +6108,16 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semTimerSets[i].step == step) anyRow = 1;
             if (p->semAGatesN > 0 && sem_agate_at(p, step))
                 anyRow = 1;    /* W127: the audio gate owns the hold */
+            if (!anyRow &&
+                sem_step_in(p, p->semStepInc, p->semStepIncN, step))
+                anyRow = 1;    /* W152-stepInc-move: a stepInc case body
+                                * is the increment itself — not rowless */
             if (!anyRow && !sem_cross_in(p, step)) {
                 p->semHoldAcc += dt;
                 if (p->semHoldAcc >= 1.0) {
                     p->semHoldAcc = 0.0;
                     p->semStep = step + 1;
-                    if (!msgLive) continue;  /* W136-T2: the break law */
+                    advanced = 1;  /* W152 */  /* W136-T2: the break law */
                 }
             }
         }
@@ -5896,6 +6145,42 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                        "per-step row; rows 6-11 carry D_800CC5C8)\n",
                        p->semStep, p->semStep);
             }
+        }
+        /* W152-stepInc-move: the immediate fall-through
+         * (SysWork_StateStepIncrement(0)) — the TRAILING statement of
+         * the engine's case body, after every gate above (the decomp's
+         * case order: msg/effects ... increment, e.g. map6_s04_2.c:
+         * 2954-2965 case 33 msg at :2955, increment at :2963, fall
+         * into case 34). W127: a step carrying an AUDIO GATE owns its
+         * own advance (`if (Sd_AudioStreamingCheck() != None) break;
+         * SysWork_StateStepIncrement(0);` — NURSE2 case 14,
+         * map7_s01_2.c:500-505): the increment is GATED, the guard
+         * stays. No local `continue` — the W152 tick-boundary block
+         * below applies the fall/break law (falls-1: the next case
+         * runs THIS tick; falls-0: the case's own break ends it). */
+        if (!sem_agate_at(p, step) &&
+            sem_step_in(p, p->semStepInc, p->semStepIncN, step)) {
+            p->semStep = step + 1;
+            p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+            advanced = 1;      /* W152 — the bottom block applies the
+                                * fall/break law */
+        }
+        /* W152: THE TICK-BOUNDARY LAW — the advance fired by any gate
+         * above ends the tick here UNLESS the case leaves the switch by
+         * FALL-THROUGH: the engine's switch runs the next sequential
+         * case body in the SAME tick (no `break` = the fall), so a
+         * falls-1 step CONTINUES the loop. A falls-0 case (its own
+         * `break`) ends the tick — with a message live that is the
+         * W136-T2 law (the body ran its full per-tick law — msg + timer
+         * + wait in the ONE tick, map7_s01_2.c:273-277 — and the next
+         * case body runs on the NEXT walk call); with no message the
+         * gates below (b)-(f) still ran this tick. A missing falls row
+         * falls back to the old msgLive rule (the conservative
+         * default). */
+        if (advanced) {
+            int falls = sem_falls_at(p, step);
+            int contOnAdv = (falls < 0) ? msgLive : falls;
+            if (contOnAdv) continue;
         }
         /* no gate completed this tick — the step HOLDS (the engine's
          * steady state: the case runs its per-tick effects).
