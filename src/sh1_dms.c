@@ -3631,6 +3631,11 @@ static void sem_spawn2_fire(Sh1DmsPlayer *p, int step, int kind, int slot,
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: func_800E9490(&NPC_CHARA(%d)) — "
                "the slot despawn (model.charaId = Chara_None)\n",
                step, slot);
+        /* W159: func_800E9490 is `chara->model.charaId = Chara_None;`
+         * and nothing else (map7_s03_3.c:8087-8090) — the SAME despawn
+         * law as Chara_ModelCharaIdClear (spawn.c:139). The port freed
+         * the name only, so the instance kept drawing. */
+        if (p->semSlots[slot][0]) sh1_anm_chara_slot_despawn(p->semSlots[slot]);
         p->semSlots[slot][0] = 0;
         break;
     case 3:   /* the anmRestore — func_800E94F4 */
@@ -5008,8 +5013,26 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         }
     }
     /* W127/F5: the SLOT FREE — Chara_ModelCharaIdClear(&NPC_CHARA(n))
-     * (spawn.c:128-140): the slot empties for the next spawn
-     * (AMUSE2 case 29 frees slot 1 before Dahlia's case-45 spawn). */
+     * (spawn.c:127-140): the slot empties for the next spawn
+     * (AMUSE2 case 29 frees slot 1 before Dahlia's case-45 spawn).
+     *
+     * W159: THE DESPAWN IS THE CHARAID, NOT THE BOOKKEEPING. The engine's
+     * whole clear is
+     *     if (chara->model.charaId <= CHARA_LAST_ENEMY_ID)
+     *         CLEAR_FLAG(g_SysWork.field_228C, chara->attackingNpcIdx);
+     *     chara->model.charaId = Chara_None;              (spawn.c:139)
+     * and it is `Chara_None` that REMOVES the character: Game_NpcUpdate's
+     * per-NPC loop skips it outright (`if (curNpc->model.charaId ==
+     * Chara_None || curNpc->model.charaId == Chara_Padlock) continue;`,
+     * npc_main.c:256-260) — no charaUpdateFunc (so no animation advance)
+     * and no WorldGfx_CharaDraw (npc_main.c:362-364). The port freed the
+     * slot-name string ONLY, so the spawned instance stayed in the scene,
+     * kept ticking its ANM and kept drawing for the rest of the cutscene.
+     * Measured against the original code's own log (harnesses/
+     * cutscene-emulator): NURSE2's BloodyLisa stops existing on the very
+     * tick case 8 runs (tick 299) while the port's ran on past it. The
+     * instance is despawned here; a later Chara_Spawn re-arms it
+     * (spawn.c:117-121 sets the charaId back + AnimFlag_Visible). */
     for (int i = 0; i < p->semClearsN; i++) {
         const Sh1DmsSemClear *c = &p->semClears[i];
         if (c->fnGroup != fn || c->step != step) continue;
@@ -5017,6 +5040,9 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"
                " — slot %d freed (%s)\n", step, c->npc, c->npc,
                p->semSlots[c->npc][0] ? p->semSlots[c->npc] : "already free");
+        /* W159: chara->model.charaId = Chara_None — the live instance
+         * dies with the slot (spawn.c:139 + npc_main.c:256-260) */
+        if (p->semSlots[c->npc][0]) sh1_anm_chara_slot_despawn(p->semSlots[c->npc]);
         p->semSlots[c->npc][0] = 0;
     }
     for (int i = 0; i < p->semSfxN; i++) {
@@ -5278,6 +5304,9 @@ static void sem_end(Sh1DmsPlayer *p) {
             continue;
         LOG_INFO("[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"
                " — slot %d freed\n", c->npc, c->npc);
+        /* W159: the default-clause clear despawns the instance too
+         * (spawn.c:139 + npc_main.c:256-260) */
+        if (p->semSlots[c->npc][0]) sh1_anm_chara_slot_despawn(p->semSlots[c->npc]);
         p->semSlots[c->npc][0] = 0;
     }
     /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 (AMUSE2's own
@@ -7403,7 +7432,7 @@ int sh1_dms_worldobj_sample(const Sh1DmsPlayer *p, const char *entry,
     return 0;
 }
 
-/* ---- W117: the drivers' case-table NPC MODEL-CLEAR laws -------------------
+/* ---- W117 -> W159: the drivers' NPC MODEL-CLEAR law ------------------------
  * The overlay drivers REMOVE their own cutscene NPC mid-scene — the engine's
  * "the actress leaves the stage" beat. NURSE2 case 8, VERBATIM
  * (map7_s01_2.c:472-476):
@@ -7412,57 +7441,58 @@ int sh1_dms_worldobj_sample(const Sh1DmsPlayer *p, const char *entry,
  *       Chara_ModelCharaIdClear(&NPC_CHARA(0), 0, 0);
  *       Sfx_WithFlagsPlay(Sfx_DoorCloseM7S01, &g_WorldObject_Door.position, ...);
  *       SysWork_StateStepIncrement(0);
- * Chara_ModelCharaIdClear (spawn.c:128-142) sets model.charaId = Chara_None;
- * the draw law is npc_main.c:251-260 (`if (curNpc->model.charaId ==
- * Chara_None || ...) continue;` — the whole record is skipped, the :362-365
- * WorldGfx_CharaDraw never runs; the same loop runs during the cutscene,
- * game_sys_states.c:182-183). The cleared NPC is the driver's own case-0
- * spawn (map7_s01_2.c:415 Chara_Spawn(Chara_BloodyLisa, ...) — the "BLS"
- * DMS entry's chara). The timing: case 7's Event_CutsceneTimerAdvance(...
- * Q12(100.0f), true, true) (map7_s01_2.c:469) autoAdvances at timer > 100
- * (Event_CutsceneTimerAdvance.h:31-41, STRICT >); the case-8 body runs the
- * NEXT tick — the tick with the timer held at exactly 100.0 still draws her,
- * the clear is live from the first tick past it. clearAtQ12 is that
- * boundary: cleared iff timer > clearAtQ12 (STRICT).                    */
-static const struct {
-    const char *dms;          /* the DMS base name (the driver's file)     */
-    const char *entry;         /* the 4-char NPC entry the driver clears   */
-    int32_t     clearAtQ12;    /* the case-8 boundary (timer > this)       */
-} k_dmsNpcClear[] = {
-    /* NURSE2: case 8 at the 100.0 boundary — the door-slam tick (the
-     * Sfx_DoorCloseM7S01 fires the same case; the ADOOR track's own kf 25
-     * = rot 0, the slammed door, lands on the same frame). */
-    { "NURSE2", "BLS", DMS_Q12(100.0f) },
-};
-
-/** The cutscene's NPC MODEL-CLEAR (the engine's Chara_ModelCharaIdClear law
- *  at the driver's own case boundary). Returns 1 when the chara paired to
- *  the named DMS entry is model-cleared at the player's timer (the chara's
- *  draw is skipped — npc_main.c:256's `continue`); 0 = drawn (no law for
- *  the file, the entry is not the driver's NPC, or the timer has not passed
- *  the case boundary — the boundary tick itself still draws).
- *  FOGPOC_NPCLEAR=1 is the A/B EVIDENCE toggle (default OFF = the engine
- *  law verbatim): it bypasses the clear so a shot can show what the law
- *  removes — at NURSE2's t=10+ the slammed door (ADOOR kf 25, rot 0)
- *  already covers her region, so the toggled frame shows the closed-door
- *  room exactly like the engine's own post-clear frames. */
+ * Chara_ModelCharaIdClear (spawn.c:127-140) sets model.charaId = Chara_None;
+ * the removal itself is npc_main.c:256-260 (`if (curNpc->model.charaId ==
+ * Chara_None || curNpc->model.charaId == Chara_Padlock) continue;`) — the
+ * WHOLE record is skipped, so neither the charaUpdateFunc (no animation
+ * advance) nor the :362-364 WorldGfx_CharaDraw runs; the same loop runs
+ * during the cutscene (game_sys_states.c:182-183). func_800E9490 is the
+ * finale's identical one-liner (map7_s03_3.c:8087-8090).
+ *
+ * W159: W117 modelled this law with a ONE-ROW HARDCODED TABLE keyed on a
+ * timer threshold —
+ *     static const ... k_dmsNpcClear[] = { { "NURSE2", "BLS",
+ *                                            DMS_Q12(100.0f) } };
+ *     ... return p->timerQ12 > k_dmsNpcClear[i].clearAtQ12;
+ * — which (a) covered exactly 1 of the corpus's 43 Chara_ModelCharaIdClear
+ * sites (16 drivers carry them: AMUSE1/AMUSE2/AMUSE2B/GARAGE1/HALLWAY/
+ * HIDDEN1/HP1F03/HSPTL2/HSPTL4/HSPTL5/LOCKER/NURSE1/NURSE2/PARK/POOL1/SIP,
+ * each cited in tools/driver_semantics.json's charaClears rows), so the
+ * other 42 clears did NOTHING — the actor stayed on screen and kept
+ * animating; and (b) was a timer guess standing in for an EVENT (the
+ * driver's own case body), so even NURSE2's clear landed on "the first
+ * tick the timer passes 100.0" rather than on the tick case 8 runs, and
+ * gated the DRAW only while the chara tick kept advancing her ANM.
+ * The law now runs where the engine runs it — at the driver's own clear
+ * row (sh1_dms.c's semClears fire -> sh1_anm_chara_slot_despawn) — and
+ * reaches BOTH consumers, exactly like npc_main.c's single `continue`.
+ * sh1_dms_npc_model_cleared stays as the chara-instance query the draw
+ * path asks (the item's vert slice -> its instance -> the flag).         */
 int sh1_dms_npc_model_cleared(const Sh1DmsPlayer *p, const char *dmsEntryName)
 {
     {
         static int s_npclear = -1;
         if (s_npclear < 0) s_npclear = getenv("FOGPOC_NPCLEAR") ? 1 : 0;
-        if (s_npclear) return 0;
+        if (s_npclear) return 0;   /* the A/B evidence toggle (W117) */
     }
     if (!p || !p->dms.buf || !dmsEntryName) return 0;
-    char base[64];
-    dms_base_name(p->dms.path, base, sizeof(base));
-    for (int i = 0; i < (int)(sizeof(k_dmsNpcClear) / sizeof(k_dmsNpcClear[0]));
-         i++) {
-        if (strcmp(base, k_dmsNpcClear[i].dms) != 0) continue;
-        if (strncmp(dmsEntryName, k_dmsNpcClear[i].entry, 4) != 0) continue;
-        return p->timerQ12 > k_dmsNpcClear[i].clearAtQ12;
+    /* W159: THE ENGINE'S OWN PREDICATE — has the driver's clear row for
+     * this chara fired? semSlots[] is the live slot roster the clear row
+     * empties (and Chara_Spawn/func_800E9444 refill), so a chara the
+     * driver spawned and has since cleared is exactly "no longer in the
+     * roster" while its instance still exists. The per-instance flag
+     * sh1_anm_chara_slot_despawn set is the draw/tick gate itself; this
+     * query answers the same question for the DMS-entry-keyed caller. */
+    for (int n = 0; n < SH1_DMS_SEM_SLOTS; n++) {
+        if (!p->semSlots[n][0]) continue;
+        if (strncmp(p->semSlots[n], dmsEntryName, 4) == 0) return 0;
     }
-    return 0;
+    /* the entry is in the DMS but in no live slot: cleared — BUT only for
+     * a chara the driver ever OWNED. An entry the driver never spawned
+     * (a DMS actor the room GLB never staged) must keep drawing, so the
+     * question is handed to the instance layer, which knows whether it
+     * despawned anything. */
+    return sh1_anm_chara_is_despawned(dmsEntryName);
 }
 
 /* ---- W90b: --cutscene-light-dump — the cutscene light-state audit ------

@@ -118,5 +118,16 @@ void sh1_anm_chara_anim_file_restore(void);
  * state).  Returns 1 = the row's instance is live, 0 = the loud
  * refusal (no staged chara row / no live host instance). */
 int  sh1_anm_chara_slot_spawn(const char *charaName);
+/* W159: THE DESPAWN — Chara_ModelCharaIdClear (spawn.c:139) and
+ * func_800E9490 (map7_s03_3.c:8089) are both the single write
+ * `chara->model.charaId = Chara_None;`, and Chara_None is what removes
+ * the character: Game_NpcUpdate's per-NPC loop continues past such a slot
+ * (npc_main.c:256-260) so its charaUpdateFunc never runs (no animation
+ * advance) and WorldGfx_CharaDraw never draws it (npc_main.c:362-364).
+ * slot_despawn() sets the instance flag; chara_is_despawned() is the
+ * name-keyed query; item_despawned() is the render item's gate. */
+int  sh1_anm_chara_slot_despawn(const char *charaName);
+int  sh1_anm_chara_is_despawned(const char *charaName);
+int  sh1_anm_item_despawned(int vbase);
 
 #endif /* SH1_ANM_H */

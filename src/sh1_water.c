@@ -2596,7 +2596,17 @@ static int sh1x_drool_fx_collect(const Renderer *R, const CamPose *cam,
  * instance's slice IS that chara's skin — the same test the QD diag uses).
  * Returns 1 = skip the item's draw (the engine's record-level `continue`). */
 static int sh1_cutscene_npc_cleared(const DrawItem *it) {
-    if (!g_cutPlayer.dms.buf || it->vcount <= 0) return 0;
+    if (it->vcount <= 0) return 0;
+    /* W159: THE DESPAWN GATE, ENGINE-LAW FIRST. The instance this item
+     * skin-belongs to carries its own despawn flag (model.charaId ==
+     * Chara_None, set by the driver's own Chara_ModelCharaIdClear /
+     * func_800E9490 row through sh1_anm_chara_slot_despawn). That flag IS
+     * npc_main.c:256-260's `continue`, so it answers for EVERY driver in
+     * the corpus — not just the one row the old hardcoded NURSE2 timer
+     * table covered. It also answers for the NON-cutscene callers (the
+     * flag lives on the instance, not on the DMS player). */
+    if (sh1_anm_item_despawned(it->vbase)) return 1;
+    if (!g_cutPlayer.dms.buf) return 0;
     for (int ci = 0; ci < g_anmInstCount; ci++) {
         int lo = g_anmInsts[ci].sceneVertBase;
         int hi = lo + g_anmInsts[ci].c->vertCount;
