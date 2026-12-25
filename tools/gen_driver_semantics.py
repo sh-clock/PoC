@@ -107,6 +107,20 @@ CALL_PATTERNS = {
     # fns, 0 guarded; both calls take no argument.
     "lensFlare": re.compile(
         r"\bLensFlare_LensFlare(Disable|Enable)\s*\(\s*\)\s*;"),
+    # W172 (world-env audit): the case bodies' INSTANT env-preset switch --
+    # WorldEnv_PresetsSet(idx0, idx1) (world/effects.c:301-305: the body is
+    # WorldEnv_TransitionStart(idx0, idx1, PrimitiveType_None, NULL, 0, 0)
+    # + WorldEnv_Update(), i.e. an IMMEDIATE swap of the whole world-env
+    # state -- fog on/off + distance, fog colour, world light intensity,
+    # tints, brightness and the lens-flare/brightness enable flags, all from
+    # MAP_EFFECTS_INFOS[idx]). 9 sites over 7 corpus driver fns, 0 guarded,
+    # every argument a literal index. The SIBLING form
+    # WorldEnv_TransitionStart(a, b, PrimitiveType_S32, &var, 0, Q12(100.0f))
+    # is a RAMPED transition driven by a script variable the same driver
+    # advances every tick -- a separate family (its rows are recorded, not
+    # fired: no progress carrier exists yet).
+    "worldEnvPair": re.compile(
+        r"\bWorldEnv_PresetsSet\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)\s*;"),
     "msg": re.compile(
         r"Event_DisplayMapMsgWithAudio\(\s*([^,]+?),\s*&(\w+)\s*,\s*"
         r"&?(\w+)\s*\)"),
@@ -2932,6 +2946,15 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "set": 1 if m.group(1) == "Disable" else 0,
                          "cite": cite, "fn": fn})
             continue
+        # W172: THE INSTANT ENV-PRESET SWITCH -- see the CALL_PATTERNS
+        # entry. Both indices are literals at every corpus site.
+        m = CALL_PATTERNS["worldEnvPair"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "worldEnvPair", "step": step,
+                         "idx0": int(m.group(1)),
+                         "idx1": int(m.group(2)),
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["dmsLoad"].search(line)
         if m:
             rows.append({"kind": "dmsLoad", "step": step,
@@ -3314,6 +3337,9 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
     # W171: the chain machines' own flare-inhibit rows (func_800E3390
     # case 0 disables at map7_s03_3.c:5275 -- the finale's boot Disable)
     lensFlares = []
+    # W172: the chain machines' own env-preset rows (func_800E3390
+    # case 0 sets (18,18) at map7_s03_3.c:5274 -- the finale's boot env)
+    worldEnvPairs = []
     newSongs, rumbles = [], []          # W135-A6: the chain's own Bgm/
                                          # vibration rows
     # W170 (lightIntensity audit): the chain machines' own world-light
@@ -3472,6 +3498,8 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
         chain["crossfades"] = crossfades
     if lensFlares:
         chain["lensFlares"] = lensFlares
+    if worldEnvPairs:
+        chain["worldEnvPairs"] = worldEnvPairs
     if newSongs:
         chain["newSongs"] = newSongs
     if rumbles:
@@ -3598,6 +3626,9 @@ def main():
                  # W171: the LensFlare_LensFlareDisable/Enable rows (the
                  # flare + water-shimmer inhibit boolean)
                  "lensFlares": [],
+                 # W172: the WorldEnv_PresetsSet(idx0, idx1) rows (the
+                 # instant world-env pair swap)
+                 "worldEnvPairs": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [], "vibPlays": [],
@@ -3912,6 +3943,8 @@ def main():
                     entry["lightIntensities"].append(r)
                 elif k == "lensFlare":
                     entry["lensFlares"].append(r)
+                elif k == "worldEnvPair":
+                    entry["worldEnvPairs"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):

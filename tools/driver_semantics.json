@@ -7541,7 +7541,8 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": []
   },
   "AMUSE2": {
    "animFlags": [],
@@ -9789,7 +9790,8 @@
      "secondsF": 0.2,
      "step": 34
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "AMUSE2B": {
    "animFlags": [],
@@ -11379,7 +11381,8 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": []
   },
   "AQRM": {
    "animFlags": [
@@ -13108,6 +13111,18 @@
      "seconds": 5734,
      "secondsF": 1.4,
      "step": 27
+    }
+   ],
+   "worldEnvPairs": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:944 (func_800D3420, case 9)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "idx0": 7,
+     "idx1": 4,
+     "kind": "worldEnvPair",
+     "overlay": "MAP4_S01",
+     "step": 9
     }
    ]
   },
@@ -16649,7 +16664,8 @@
      "secondsF": 0.8,
      "step": 32
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "CAFE": {
    "animFlags": [],
@@ -19451,7 +19467,8 @@
      "secondsF": 0.5,
      "step": 50
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "CAFE2": {
    "animFlags": [],
@@ -20241,7 +20258,8 @@
      "secondsF": 1.5,
      "step": 10
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "CHRC": {
    "animFlags": [],
@@ -21924,7 +21942,8 @@
      "secondsF": 0.5,
      "step": 30
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "DRIVR": {
    "animFlags": [],
@@ -22480,7 +22499,8 @@
      "secondsF": 0.5,
      "step": 4
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "DWSTWY": {
    "animFlags": [
@@ -22860,7 +22880,29 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": [
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:330 (func_800D0608, case 0)",
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "idx0": 16,
+     "idx1": 16,
+     "kind": "worldEnvPair",
+     "overlay": "MAP3_S02",
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:371 (func_800D0608, default)",
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "idx0": 2,
+     "idx1": 2,
+     "kind": "worldEnvPair",
+     "overlay": "MAP3_S02",
+     "step": -1
+    }
+   ]
   },
   "ENDAA": {
    "animFlags": [
@@ -24854,7 +24896,19 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7556 (func_800E787C, case 31)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "idx0": 9,
+     "idx1": 9,
+     "kind": "worldEnvPair",
+     "overlay": "MAP7_S03",
+     "step": 31
+    }
+   ]
   },
   "ENDAB": {
    "animFlags": [
@@ -26278,7 +26332,19 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7481 (func_800E787C, case 23)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "idx0": 9,
+     "idx1": 9,
+     "kind": "worldEnvPair",
+     "overlay": "MAP7_S03",
+     "step": 23
+    }
+   ]
   },
   "ENDBA": {
    "animFlags": [
@@ -27631,7 +27697,29 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7779 (func_800E86BC, case 8)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "idx0": 17,
+     "idx1": 17,
+     "kind": "worldEnvPair",
+     "overlay": "MAP7_S03",
+     "step": 8
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7787 (func_800E86BC, case 8)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "idx0": 9,
+     "idx1": 9,
+     "kind": "worldEnvPair",
+     "overlay": "MAP7_S03",
+     "step": 8
+    }
+   ]
   },
   "ENDBB": {
    "animFlags": [
@@ -28813,7 +28901,8 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": []
   },
   "ENDC": {
    "animFlags": [
@@ -30352,7 +30441,8 @@
      "secondsF": 1.0,
      "step": 7
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "GARAGE1": {
    "animFlags": [
@@ -31903,7 +31993,8 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": []
   },
   "HALLWAY": {
    "animFlags": [
@@ -33063,7 +33154,8 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": []
   },
   "HIDDEN1": {
    "animFlags": [
@@ -33919,7 +34011,8 @@
      "secondsF": 1.5,
      "step": 7
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "HP1F03": {
    "animFlags": [],
@@ -35790,7 +35883,8 @@
      "secondsF": 0.7,
      "step": 35
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "HSPTL2": {
    "animFlags": [
@@ -37499,7 +37593,8 @@
      "secondsF": 9.8,
      "step": 22
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "HSPTL3": {
    "animFlags": [],
@@ -39260,7 +39355,8 @@
      "secondsF": 2.2,
      "step": 21
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "HSPTL4": {
    "animFlags": [],
@@ -40365,6 +40461,18 @@
      "seconds": 4915,
      "secondsF": 1.2,
      "step": 4
+    }
+   ],
+   "worldEnvPairs": [
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:335 (func_800D1910, case 0)",
+     "fn": "func_800D1910",
+     "fnGroup": 0,
+     "idx0": 15,
+     "idx1": 15,
+     "kind": "worldEnvPair",
+     "overlay": "MAP4_S04",
+     "step": 0
     }
    ]
   },
@@ -42045,7 +42153,8 @@
      "secondsF": 2.0,
      "step": 13
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "HSPTL6": {
    "animFlags": [],
@@ -43702,7 +43811,8 @@
      "secondsF": 2.5,
      "step": 21
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "KITCHEN1": {
    "animFlags": [],
@@ -44116,7 +44226,8 @@
      "secondsF": 2.0,
      "step": 9
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "LAST12": {
    "animFlags": [
@@ -47480,7 +47591,8 @@
      "secondsF": 4.0,
      "step": 30
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "LAST3": {
    "animFlags": [
@@ -51028,7 +51140,8 @@
      "secondsF": 1.0,
      "step": 34
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "LAST4": {
    "animFlags": [
@@ -53576,7 +53689,8 @@
      "secondsF": 0.3,
      "step": 2
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "LAST5": {
    "animFlags": [
@@ -55820,7 +55934,8 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": []
   },
   "LOCKER": {
    "animFlags": [],
@@ -56704,7 +56819,8 @@
      "secondsF": 3.0,
      "step": 19
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "LOOKAR": {
    "animFlags": [],
@@ -57159,7 +57275,8 @@
     }
    ],
    "vibPlays": [],
-   "waits": []
+   "waits": [],
+   "worldEnvPairs": []
   },
   "NURSE1": {
    "animFlags": [],
@@ -59402,7 +59519,8 @@
      "secondsF": 0.8,
      "step": 4
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "NURSE2": {
    "animFlags": [],
@@ -60954,7 +61072,8 @@
      "secondsF": 2.0,
      "step": 15
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "OPEN": {
    "animFlags": [],
@@ -61564,7 +61683,8 @@
      "secondsF": 1.0,
      "step": 13
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "PARK": {
    "animFlags": [
@@ -63005,7 +63125,8 @@
      "secondsF": 2.0,
      "step": 5
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "POOL1": {
    "animFlags": [
@@ -64885,7 +65006,8 @@
      "secondsF": 0.6,
      "step": 40
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "RSU": {
    "animFlags": [],
@@ -65856,7 +65978,8 @@
      "secondsF": 2.2,
      "step": 16
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "SIP": {
    "animFlags": [
@@ -69747,6 +69870,28 @@
      "secondsF": 2.0,
      "step": 51
     }
+   ],
+   "worldEnvPairs": [
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:268 (func_800D13D8, case 0)",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "idx0": 16,
+     "idx1": 16,
+     "kind": "worldEnvPair",
+     "overlay": "MAP6_S01",
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:557 (func_800D13D8, default)",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "idx0": 7,
+     "idx1": 4,
+     "kind": "worldEnvPair",
+     "overlay": "MAP6_S01",
+     "step": -1
+    }
    ]
   },
   "SQSU": {
@@ -70545,6 +70690,28 @@
      "secondsF": 0.6,
      "step": 11
     }
+   ],
+   "worldEnvPairs": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1185 (func_800D4410, case 0)",
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "idx0": 14,
+     "idx1": 14,
+     "kind": "worldEnvPair",
+     "overlay": "MAP4_S01",
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1263 (func_800D4410, default)",
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "idx0": 7,
+     "idx1": 4,
+     "kind": "worldEnvPair",
+     "overlay": "MAP4_S01",
+     "step": -1
+    }
    ]
   },
   "UFO1": {
@@ -71038,7 +71205,8 @@
      "secondsF": 2.5,
      "step": 10
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "UFO2": {
    "animFlags": [],
@@ -71520,7 +71688,8 @@
      "secondsF": 2.5,
      "step": 10
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "UFO3": {
    "animFlags": [],
@@ -72042,7 +72211,8 @@
      "secondsF": 2.5,
      "step": 10
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "UFO4": {
    "animFlags": [],
@@ -72535,7 +72705,8 @@
      "secondsF": 2.5,
      "step": 10
     }
-   ]
+   ],
+   "worldEnvPairs": []
   },
   "UFO5": {
    "animFlags": [],
@@ -73175,7 +73346,8 @@
      "secondsF": 4.0,
      "step": 12
     }
-   ]
+   ],
+   "worldEnvPairs": []
   }
  },
  "npcSetState": {

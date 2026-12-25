@@ -748,6 +748,19 @@ def emit_w2a(out, tab, files, anim):
                " the flag). set = 1 Disable, 0 Enable. */")
     out.append("typedef struct { int16_t step, fnGroup;"
                " int32_t set; } Sh1SemCLensFlare;")
+    out.append("/* W172 (world-env audit): the case body's INSTANT env-preset"
+               " switch -- WorldEnv_PresetsSet(idx0, idx1)"
+               " (world/effects.c:301-305 = WorldEnv_TransitionStart("
+               "PrimitiveType_None) + WorldEnv_Update, so the swap is"
+               " immediate). It replaces the WHOLE world-env state: fog"
+               " mode/distance/colour, world light intensity, tints,"
+               " brightness and the lens-flare/brightness enables"
+               " (WorldEnv_StateFromPreset, effects.c:355-400). 9 sites"
+               " over 7 corpus drivers, 0 guarded, literal indices; the"
+               " ramped WorldEnv_TransitionStart(PrimitiveType_S32, &var)"
+               " sibling is a separate family. */")
+    out.append("typedef struct { int16_t step, fnGroup, idx0, idx1; }"
+               " Sh1SemCEnvPair;")
 
     sem_rows = {}
     for name in sorted(drivers.keys()):
@@ -1094,6 +1107,16 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("lensFlares") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "set"]))]
+        # W172 (world-env audit): the case body's instant env-preset
+        # switch -- WorldEnv_PresetsSet(idx0, idx1). Per-STEP rows (a
+        # driver may switch twice: DWSTWY case 0 -> (16,16) then its
+        # default -> (2,2)).
+        rows["worldEnvPairs"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "idx0": r.get("idx0", 0), "idx1": r.get("idx1", 0)}
+            for r in _dedupe(e.get("worldEnvPairs") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "idx0", "idx1"]))]
         sem_rows[name] = rows
 
     # the flat row pools (the kinds the walk copies into the player's
@@ -1403,6 +1426,13 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("set", 0)))
 
+    # W172: THE INSTANT ENV-PRESET ROWS (world/effects.c:301)
+    emit_rows("Sh1SemCEnvPair", "k_semCEnvPairs",
+              [r for n in sem_rows for r in sem_rows[n]["worldEnvPairs"]],
+              "{ %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("idx0", 0), r.get("idx1", 0)))
+
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
     # default = the FALSE branch — every savegame flag FALSE, the
@@ -1614,6 +1644,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCHeroRotY *heroRotYs; int nHeroRotYs;")
     out.append("  const Sh1SemCLightInt *lightInts; int nLightInts;")
     out.append("  const Sh1SemCLensFlare *lensFlares; int nLensFlares;")
+    out.append("  const Sh1SemCEnvPair *envPairs; int nEnvPairs;")
     out.append("  const Sh1SemCFall *falls; int nFalls;")
     out.append("  const Sh1SemCVibPlay *vibPlays; int nVibPlays; }"
                " Sh1SemCDriver;")
@@ -1650,7 +1681,8 @@ def emit_w2a(out, tab, files, anim):
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts", "heroRotYs",
-              "lightIntensities", "lensFlares", "falls", "vibPlays"):
+             "lightIntensities", "lensFlares", "worldEnvPairs",
+             "falls", "vibPlays"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1685,6 +1717,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCHeroRotYs + %d, %d,'
                    ' k_semCLightInts + %d, %d,'
                    ' k_semCLensFlares + %d, %d,'
+                   ' k_semCEnvPairs + %d, %d,'
                    ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
@@ -1720,9 +1753,11 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "lightIntensities")],
                       s.get("lightIntensities", 0),
                       off[(name, "lensFlares")], s.get("lensFlares", 0),
+                      off[(name, "worldEnvPairs")],
+                      s.get("worldEnvPairs", 0),
                       off[(name, "falls")], s.get("falls", 0),
                       off[(name, "vibPlays")], s.get("vibPlays", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 33 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 34 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its
