@@ -1,0 +1,21 @@
+[cutscene] input/anim/AQRM.DMS: 10 segments, 260 playback frames (8.67 s @30), origin (180.75, 0.00, 22.04) m (engine Y-down), camera 231 kf / 25 holds, 4 actors:
+[cutscene] driver SEMANTICS armed from the COMPILED tables (AQRM: 5 msg, 8 state, 11 timer, 0 END row(s), 2 fn group(s), 2 skip gate(s) — the W134-W2a source (the no-embed fallback))
+STEP 0 0 -> 0
+FIRESTART cfg=2 mode=3
+STEP 1 0 -> 2
+STEP 95 2 -> 3
+STEP 115 3 -> 4
+STEP 116 4 -> 8
+STEP 118 8 -> 9
+FIREKILL
+STEP 119 9 -> 10
+STEP 120 10 -> 11
+STEP 121 11 -> 12
+STEP 152 12 -> 13
+STEP 153 13 -> 14
+STEP 281 14 -> 15
+STEP 333 15 -> 16
+STEP 334 16 -> 17
+STEP 366 17 -> 18
+STEP 560 18 -> 19
+STALL 6000 (still at step 19)

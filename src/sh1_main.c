@@ -802,6 +802,18 @@ static int live_cutscene_arm(LiveApp *A, const char *path, const char *name) {
     double rate = g_cutPlayer.rateQ12 > 0
         ? (double)g_cutPlayer.rateQ12 / 4096.0 : 1.0;
     cutscene_arm_loaded(&A->ovr, rate, A->ovr.cutDynamics, path);
+    /* W179 (AQRM fire audit): the runtime re-arm's fire hold — the same
+     * MAP4_S01 law the boot arm applies (sh1_main.c's fire-init block):
+     * the room has no fire outside the driver's own lit, so the standing
+     * fire the live session booted is re-booted OFF (every slot FREE)
+     * for the armed session; the walk's fireStart/fireKill rows own it
+     * from here. A disarm leaves the family as the walk killed it (the
+     * engine's post-cutscene state: the active flag stands, nothing
+     * burns). */
+    if (A->sc && A->sc->sh1x.fireOverlay == 2) {
+        sh1_fire_cutscene_hold();
+        fire_reset(&A->fire);
+    }
     return 1;
 }
 
@@ -7053,7 +7065,21 @@ int main(int argc, char **argv) {
      * block) AND a known overlay binding (SH1X.env.overlay -> the verbatim
      * s_MapOverlayHdr_5C config); --fire forces it on for the overlay even
      * without the block (the test-render switch), --no-fire forces it off.
-     * The seed is set BEFORE the init (the emitter start draws from it). */
+     * The seed is set BEFORE the init (the emitter start draws from it).
+     * W179 (AQRM fire audit): the armed cutscene's fire HOLD. The engine's
+     * MAP4_S01 boiler room has NO fire outside the cutscene's own lit —
+     * the room never sets D_800C4414 bit 0 (the family's ACTIVE flag, set
+     * only by the emitter start, fire.c:75), and map4_s01's ONLY
+     * sharedFunc_800CAAD0_1_s05() call is the AQRM driver's case 0
+     * (map4_s01_2.c:847). While ANY cutscene is armed in this room
+     * (AQRM/AQSH1/SQSU all share the overlay — none of the other two
+     * drivers lights it either), the boot fire is held OFF: every slot
+     * stays FREE (the engine's all-zero buffer) until the walk's
+     * fireStart row fires the driver's own config + emitter start. The
+     * plain no-cutscene room render keeps the sustained stand-in (the
+     * documented approximation, sh1_fire.c's boot note). */
+    if (ovr.cut && sc.sh1x.fireOverlay == 2)
+        sh1_fire_cutscene_hold();
     g_fireSeed = fireSeed;
     fire_init(&A.fire, sc.sh1x.fireOverlay);
     A.fire.enabled = sc.sh1x.hasEnvEffects && sc.sh1x.envFlagIsFire &&

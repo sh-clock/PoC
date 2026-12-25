@@ -1,0 +1,112 @@
+W179 — AQRM cutscene fire lit/kill — E2E + gate evidence
+=========================================================
+Binary: this branch @ HEAD (fix/w179-aqrm-fire, base main 9225532), `make`
+0 warnings. The BEFORE control = main 9225532 built from the same tree
+(`git stash` + make + `git stash pop`; the harness/binary verified rebuilt).
+
+THE LAW (silent-hill-decomp, re-verified this session)
+  * LIT   map4_s01_2.c:822-870 (func_800D3420 case 0): the whole
+         s_MapOverlayHdr_5C block (field_1 = 3 — the burn-down mode,
+         field_C = 0xFA — 250 spawns) + sharedFunc_800CAAD0_1_s05() at
+         :847. The ONLY such call in map4_s01 (rg: 1 hit) — the room has
+         NO fire outside the cutscene window.
+  * MODE 3 env_effects.c:460-473: field_10 ramps down to 0, dormant slots
+         respawn gated Rng(0,4095) > field_10 && Rng(0,15) != 0.
+  * KILLED map4_s01_2.c:933-953 (case 9): the BACKWARD all-slot clear
+         (every g_Particle_Buffer field_A -> 0) + Sd_SfxStop(Sfx_Unk1540)
+         + WorldEnv_PresetsSet(7, 4); the SAME clear on the default
+         clause :1062-1065. The 1540 sfx pair and the (7,4) env ride
+         their own sfxCalls/worldEnvPair rows (already extracted, W164/W172).
+
+E2E RENDERS (the AQRM auto-boot cutscene, the part-1 driver func_800D2F74)
+  Command:  ./fog_poc --glb <ER0401.glb> --cutscene-mode AQRM \
+              --shot t=<S>,file=<abs>.png
+  Room GLB: ER0401 (the MAP4_S01 boiler room), built fresh from the rip
+  (tools/ipd2gltf.py --rooms ER0401, the corpus IPD/TIM set + the sh1_assets
+  roots). ER0401 was NOT staged before (glbs_all has no ER04xx); it is kept
+  OUT of the repo — the shot PNGs below are the record.
+
+  t=1, t=3: main == fix (the fade-in black frames — 643 B PNGs).
+  t=6:      main 3832 B vs fix 1116 B — DIFFERS
+  t=9:      main 4546 B vs fix 1789 B — DIFFERS
+  t=12:     main 4579 B vs fix 1808 B — DIFFERS
+  pngstat t=9: main mean 24.7 / >100: 2.3% vs fix mean 22.9 / >100: 1.3%
+               (the standing flames' bright pixels are gone)
+
+  ATTRIBUTION: main + `--no-fire` renders BYTE-IDENTICAL to the fix
+  render at t=9 (main_nofire_t9.png == fix_t9.png, cmp) — the whole
+  before/after diff is exactly the standing fire the fix removes.
+
+  THE ENGINE-LAW CAVEAT (recorded): the fire lit/kill rows belong to the
+  PART-2 continuation driver func_800D3420 (fnGroup 1 — the
+  aquarium-door TouchObbFacing event, map_events.c:156), which the
+  engine re-enters as a SEPARATE map event; the port's walk correctly
+  ends at part 1's own END (the disp==1 no-auto-follow law) — so the
+  binary's boot cutscene shows the HOLD (no standing fire, engine law:
+  no fire pre-cutscene either) and never the lit. The lit/kill law is
+  proven by the two harnesses below (the REAL walk + the REAL module).
+
+WALK PROOF (the real sh1_dms.c walk on the real AQRM.DMS —
+  tools/tests/w156_counter_walk_harness.c, extended this wave with the
+  fn-group boot arg + the recording fire stubs; evidence:
+  aqrm_walk_fn1.log):
+    fn group 1 (func_800D3420):  FIRESTART cfg=2 mode=3 at the case-0
+                                 entry; FIREKILL at the case-9 entry
+                                 (tick 8, one shot) — the walk then
+                                 strides on to step 19.
+    fn group 0 (func_800D2F74):  NO fire rows at all (the part-1 driver
+                                 never touches the family — engine law).
+
+MODULE PROOF (the real fire machine — tools/tests/
+  w179_fire_module_harness.c; evidence: w179_fire_module_harness.log):
+    T0 the plain no-cutscene room still boots the sustained stand-in
+       (180 live at frame 0 — the documented approximation kept);
+    T1 the armed session boots all 450 slots FREE, 0 live;
+    T2 the lit: cfg.field_1 == 3, field_10 == Q12(1.0) (fire.c:56-58),
+       exactly 250 dormant (field_C = 0xFA, fire.c:62-72);
+    T3 the mode-3 burn-down: field_10 ramps to 0
+       (((dt*field_2)>>5)/tick, env_effects.c:460-463) and the respawn
+       gate opens as it falls — 248 live at t=20 s vs 0 at tick 1;
+    T4 the kill: all 450 slots free, 0 live in ONE tick; the family
+       stays inert (free slots never respawn under any mode);
+    T5 a foreign-cfg fireStart row is the honest no-op.
+
+GATES
+  * tools/tests/cutscene_fire_rows_test.py (NEW, the W179 gate —
+    cutscene_fire_rows_test.log): A the decomp sweep (the 3 rows vs the
+    live decomp + the corpus sweep: every emitter-start/backward-kill
+    site in the 44-driver corpus files has its row, the 5 filtered
+    forward clears produce none); B the compiled tables
+    (k_semCFireStarts == {(0,1,3,2)}, k_semCFireKills == {(9,1),(-1,1)},
+    the AQRM entry 1+2); C the embed + the generator; D the runtime
+    seam (module API + consumer + END hook + both arming holds); E the
+    walk proof; F the module law. ALL PASS.
+  * tools/tests/w156_counter_walk_test.py input/anim: 6 ok, 0 FAIL (the
+    harness's missing sh1_anm_npc_status_decrement stub — a pre-existing
+    base link failure — fixed this wave in-style).
+  * tools/tests/cutscene_world_env_pair_test.py (W172): ALL PASS (with
+    SH1_DECOMP set).
+  * tools/tests/embed_row_fields_test.py: ALL PASS.
+  * tools/tests/default_clause_rows_test.py: ALL PASS (SH1_DECOMP set).
+  * tools/tests/cutscene_mode_test.py ./fog_poc <staged ER0200.glb>:
+    ALL PASS (the default THRFF03.glb is not staged here).
+  * tools/tests/driver_semantics_test.py: 45 ok, 1 FAIL — PRE-EXISTING
+    on main 9225532 (the HIDDEN1 gaps census 1 != 2; verified by
+    regenerating the base extractor: identical failure — not this
+    wave's diff).
+  * `make`: 0 warnings. The --cutscene-dump smoke on AQRM: rc=0, 1043
+    rows.
+
+EMBED ROUTE (the W114-R2 law): a staged ER0401.glb +
+  tools/glb_dms_embed.py --rooms ER0401 carries the family
+  (AQRM fireStarts [{step 0, fnGroup 1, mode 3, cfg Map4S01}] +
+  fireKills [{step 9},{step -1}]; AQSH1 none — engine law), and the
+  binary serves the whole cutscene from the GLB alone
+  ("serving from the ROOM GLB embed" + "driver table from the ROOM GLB
+  embed" — run from a scratch CWD with only camdat.json staged).
+
+CONTROL: the plain ER0401 room render (no cutscene): main == fix
+  BYTE-IDENTICAL (ctrl_t9.png) — the standing-fire stand-in is kept for
+  the plain room. The AQSH1-armed renders are also identical (the
+  aquarium-room camera never shows the fireplace; the hold is still
+  the law there — no fire during AQSH1 either).

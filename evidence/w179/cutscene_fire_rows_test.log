@@ -1,0 +1,53 @@
+W179 gate — the AQRM cutscene fire lit/kill (map4_s01_2.c:828-847 / :936-939 / :1062-1065)
+
+A. the decomp sweep vs tools/driver_semantics.json
+  PASS  driver_semantics.json carries the corpus fire family: 1 fireStart + 2 fireKills (AQRM only)
+  PASS  fireStart 'src/maps/map4_s01/map4_s01_2.c:847 (func_800D3420, case 0)' resolves to the decomp's own call, mode 3 == the case body's field_1 write
+  PASS  fireStart params: cfg Map4S01 (the overlay's own fire family), step 0 (the driver's case 0), fnGroup 1 (func_800D3420)
+  PASS  fireKill 'src/maps/map4_s01/map4_s01_2.c:936 (func_800D3420, case 9)' resolves to the decomp's own backward all-slot clear, step 9
+  PASS  fireKill 'src/maps/map4_s01/map4_s01_2.c:1062 (func_800D3420, default)' resolves to the decomp's own backward all-slot clear, step -1
+  PASS  every corpus driver emitter-start site has its row (1 site(s))
+  PASS  every corpus driver backward-kill head has its row (2 site(s))
+  PASS  the corpus' 5 FILTERED forward clears (field_A == N forms) correctly produced NO rows
+
+B. the compiled tables (src/sh1_dms_dr_tab.h)
+  PASS  k_semCFireStarts carries exactly { (0, 1, 3, 2) } — the case-0 lit, mode 3, the MAP4_S01 family
+  PASS  k_semCFireKills carries exactly { (9, 1), (-1, 1) } — the case-9 kill + the default clause
+  PASS  the AQRM driver entry carries 1 fireStart + 2 fireKills
+
+C. the embed + the generator
+  PASS  glb_dms_embed.py carries the fireStart row family emission
+  PASS  glb_dms_embed.py carries the fireKill row family emission
+  PASS  glb_dms_embed.py carries the family census
+  PASS  gen_cutscene_drivers.py carries the compiled start row type
+  PASS  gen_cutscene_drivers.py carries the compiled kill row type
+  PASS  gen_cutscene_drivers.py carries the emitted start table
+  PASS  gen_cutscene_drivers.py carries the emitted kill table
+
+D. the runtime seam
+  PASS  sh1_fire.c carries the armed-session hold API
+  PASS  sh1_fire.c carries the lit API (the driver's own config + mode)
+  PASS  sh1_fire.c carries the all-slot kill API
+  PASS  sh1_fire.c carries the pending-rows consumer
+  PASS  sh1_fire.c carries the consume at the sync head (both sync paths)
+  PASS  sh1_fire.c carries the hold's standing-fire suppression at fire_reset
+  PASS  sh1_dms.c carries the walk's fireStart row type
+  PASS  sh1_dms.c carries the GLB embed parse
+  PASS  sh1_dms.c carries the compiled twin copy
+  PASS  sh1_dms.c carries the sem_enter_step consumer
+  PASS  sh1_dms.c carries the lit hand-off
+  PASS  sh1_dms.c carries the kill hand-off
+  PASS  the END fires the driver's own default-clause (step == -1) fire-kill rows
+  PASS  sh1_main.c carries the boot arming hold
+  PASS  sh1_main.c carries the runtime re-arm hold
+
+E. the walk proof (the REAL walk on the real AQRM.DMS)
+  PASS  the w156 walk harness compiles (the real sh1_dms.c walk)
+  PASS  fn group 1 walks its case 0: FIRESTART cfg=2 mode=3 (the MAP4_S01 family, the engine's OWN field_1 = 3)
+  PASS  the case-9 kill fires exactly once, at the step-9 entry (tick 8)
+  PASS  fn group 0 (the auto-boot part 1) never touches the fire — the engine's own law (no lit outside the continuation driver)
+
+F. the module law (the REAL fire machine)
+  PASS  the module law holds (hold / lit mode 3 + 250 dormant / burn-down ramp / the one-tick kill / the cfg binding / the kept stand-in)
+
+W179 GATE: ALL PASS

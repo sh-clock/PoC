@@ -761,6 +761,26 @@ def emit_w2a(out, tab, files, anim):
                " sibling is a separate family. */")
     out.append("typedef struct { int16_t step, fnGroup, idx0, idx1; }"
                " Sh1SemCEnvPair;")
+    out.append("/* W179 (AQRM fire audit): THE CUTSCENE FIRE LIT/KILL rows --"
+               " the case body's OWN fire-family config write + the"
+               " sharedFunc_800CAAD0_1_s05() emitter start"
+               " (map4_s01_2.c:828-847: the whole s_MapOverlayHdr_5C"
+               " block, field_1 = 3 the burn-down mode, field_C = 250"
+               " spawns -- the values live in the fire module's own"
+               " verbatim kFireCfgMap4S01 table) and the BACKWARD"
+               " all-slot clear (map4_s01_2.c:936-939 case 9 + :1062-1065"
+               " the default clause; the FILTERED forward clears of the"
+               " smoke/water families are NOT this loop). mode = the"
+               " engine's OWN field_1 write (0 sustain / 1 ramp-up /"
+               " 2 kill / 3 burn-down, env_effects.c:428-473); cfg = the"
+               " port's fire overlay index (0 MAP1_S05 / 1 MAP3_S05 /"
+               " 2 MAP4_S01 -- the runtime's family-binding assertion;"
+               " the driver writes its OWN room's table). The 1540 sfx"
+               " pair and the WorldEnv_PresetsSet(7,4) ride their own"
+               " sfxCalls/worldEnvPair rows. */")
+    out.append("typedef struct { int16_t step, fnGroup, mode, cfg; }"
+               " Sh1SemCFireStart;")
+    out.append("typedef struct { int16_t step, fnGroup; } Sh1SemCFireKill;")
 
     sem_rows = {}
     for name in sorted(drivers.keys()):
@@ -1117,6 +1137,24 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("worldEnvPairs") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "idx0", "idx1"]))]
+        # W179 (AQRM fire audit): the cutscene fire lit/kill rows — the
+        # case body's OWN s_MapOverlayHdr_5C config write + the
+        # sharedFunc_800CAAD0_1_s05() emitter start (map4_s01_2.c:828-847)
+        # and the BACKWARD all-slot clear (map4_s01_2.c:936-939 case 9 +
+        # :1062-1065 the default clause). Per-STEP rows: the AQRM driver
+        # lights at case 0 (mode 3) and clears at case 9 + its default;
+        # cfg = the port's fire overlay index (the runtime's family
+        # binding), mode = the engine's OWN field_1 write.
+        rows["fireStarts"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "cfg": r.get("cfg", ""), "mode": r.get("mode", 0)}
+            for r in _dedupe(e.get("fireStarts") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "cfg", "mode"]))]
+        rows["fireKills"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0)}
+            for r in _dedupe(e.get("fireKills") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step"]))]
         sem_rows[name] = rows
 
     # the flat row pools (the kinds the walk copies into the player's
@@ -1433,6 +1471,20 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("idx0", 0), r.get("idx1", 0)))
 
+    # W179 (AQRM fire audit): THE CUTSCENE FIRE LIT/KILL ROWS
+    # (map4_s01_2.c:828-847 / :936-939 / :1062-1065)
+    def fire_cfg_idx(cfg):
+        return {"Map1S05": 0, "Map3S05": 1, "Map4S01": 2}.get(cfg, -1)
+    emit_rows("Sh1SemCFireStart", "k_semCFireStarts",
+              [r for n in sem_rows for r in sem_rows[n]["fireStarts"]],
+              "{ %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("mode", 0), fire_cfg_idx(r.get("cfg"))))
+    emit_rows("Sh1SemCFireKill", "k_semCFireKills",
+              [r for n in sem_rows for r in sem_rows[n]["fireKills"]],
+              "{ %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0)))
+
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
     # default = the FALSE branch — every savegame flag FALSE, the
@@ -1645,6 +1697,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCLightInt *lightInts; int nLightInts;")
     out.append("  const Sh1SemCLensFlare *lensFlares; int nLensFlares;")
     out.append("  const Sh1SemCEnvPair *envPairs; int nEnvPairs;")
+    out.append("  const Sh1SemCFireStart *fireStarts; int nFireStarts;")
+    out.append("  const Sh1SemCFireKill *fireKills; int nFireKills;")
     out.append("  const Sh1SemCFall *falls; int nFalls;")
     out.append("  const Sh1SemCVibPlay *vibPlays; int nVibPlays; }"
                " Sh1SemCDriver;")
@@ -1682,6 +1736,7 @@ def emit_w2a(out, tab, files, anim):
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts", "heroRotYs",
              "lightIntensities", "lensFlares", "worldEnvPairs",
+             "fireStarts", "fireKills",
              "falls", "vibPlays"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
@@ -1718,6 +1773,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCLightInts + %d, %d,'
                    ' k_semCLensFlares + %d, %d,'
                    ' k_semCEnvPairs + %d, %d,'
+                   ' k_semCFireStarts + %d, %d,'
+                   ' k_semCFireKills + %d, %d,'
                    ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
@@ -1755,9 +1812,11 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "lensFlares")], s.get("lensFlares", 0),
                       off[(name, "worldEnvPairs")],
                       s.get("worldEnvPairs", 0),
+                      off[(name, "fireStarts")], s.get("fireStarts", 0),
+                      off[(name, "fireKills")], s.get("fireKills", 0),
                       off[(name, "falls")], s.get("falls", 0),
                       off[(name, "vibPlays")], s.get("vibPlays", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 34 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 36 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

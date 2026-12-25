@@ -5767,7 +5767,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/my-project/repos/shdecomp",
+ "decomp": "/home/z/my-project/repos/silent-hill-decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -6408,6 +6408,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2513 (func_800E3244, case 6)",
@@ -8245,6 +8247,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2844 (func_800E3EF4, case 14)",
@@ -10250,6 +10254,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3037 (func_800E3EF4, case 45)",
@@ -12133,6 +12139,36 @@
      "step": -1
     }
    ],
+   "fireKills": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:936 (func_800D3420, case 9)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "fireKill",
+     "overlay": "MAP4_S01",
+     "step": 9
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1062 (func_800D3420, default)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "fireKill",
+     "overlay": "MAP4_S01",
+     "step": -1
+    }
+   ],
+   "fireStarts": [
+    {
+     "cfg": "Map4S01",
+     "cite": "src/maps/map4_s01/map4_s01_2.c:847 (func_800D3420, case 0)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "fireStart",
+     "mode": 3,
+     "overlay": "MAP4_S01",
+     "step": 0
+    }
+   ],
    "flagWrites": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:767 (func_800D2F74, default)",
@@ -13838,6 +13874,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:450 (func_800D2408, case 12)",
@@ -17487,6 +17525,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:461 (MapEvent_CafeCutscene, default)",
@@ -19786,6 +19826,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:587 (MapEvent_AirScreamerIntroCutscene, case 0)",
@@ -20779,6 +20821,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map2_s01/map2_s01_2.c:236 (func_800CED88, case 0)",
@@ -22256,6 +22300,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:1743 (func_800DAE00, default)",
@@ -22687,6 +22733,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map3_s02/map3_s02_2.c:367 (func_800D0608, default)",
@@ -24346,6 +24394,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7364 (func_800E787C, case 13)",
@@ -26085,6 +26135,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [],
    "fnGroups": [
     {
@@ -27490,6 +27542,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [],
    "fnGroups": [
     {
@@ -28735,6 +28789,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7738 (func_800E86BC, case 4)",
@@ -30074,6 +30130,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [],
    "fnGroups": [
     {
@@ -31034,6 +31092,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:431 (func_800D1AF8, case 13)",
@@ -32392,6 +32452,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2135 (func_800DF21C, case 0)",
@@ -33560,6 +33622,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2019 (func_800DE1FC, case 6)",
@@ -34643,6 +34707,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map3_s00/map3_s00_2.c:150 (func_800D0CF8, case 0)",
@@ -36480,6 +36546,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map3_s06/map3_s06_2.c:132 (func_800D0C14, pre-switch)",
@@ -38041,6 +38109,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map3_s04/map3_s04_2.c:368 (func_800D2668, case 14)",
@@ -39697,6 +39767,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:417 (func_800D1910, default)",
@@ -40999,6 +41071,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:636 (func_800D23E4, default)",
@@ -42652,6 +42726,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:133 (func_800D0B64, case 0)",
@@ -43988,6 +44064,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1456 (func_800DD2D4, case 0)",
@@ -45963,6 +46041,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:5790 (func_800E3F30, case 11)",
@@ -49347,6 +49427,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6138 (func_800E514C, case 0)",
@@ -52620,6 +52702,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6698 (func_800E62CC, case 9)",
@@ -55015,6 +55099,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [],
    "fnGroups": [
     {
@@ -56270,6 +56356,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:897 (func_800D87C0, case 8)",
@@ -57017,6 +57105,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3287 (func_800E558C, case 0)",
@@ -58099,6 +58189,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:335 (func_800D725C, case 17)",
@@ -60214,6 +60306,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:537 (func_800D7A60, default)",
@@ -61301,6 +61395,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [],
    "fnGroups": [
     {
@@ -62366,6 +62462,8 @@
      "step": 1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:1997 (func_800E1D50, default)",
@@ -63887,6 +63985,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:566 (MapEvent_KaufmannBarFightCutscene, case 4)",
@@ -65349,6 +65449,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map6_s00/map6_s00.c:213 (func_800EB11C, case 5)",
@@ -66910,6 +67012,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:365 (func_800D13D8, case 19)",
@@ -70185,6 +70289,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:1258 (func_800D4410, default)",
@@ -70946,6 +71052,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map1_s03/map1_s03.c:1566 (func_800DCDDC, default)",
@@ -71440,6 +71548,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map4_s05/map4_s05.c:470 (func_800D6BC0, default)",
@@ -71963,6 +72073,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map5_s01/map5_s01.c:1029 (func_800EC42C, default)",
@@ -72446,6 +72558,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:843 (func_800D2658, default)",
@@ -72989,6 +73103,8 @@
      "step": -1
     }
    ],
+   "fireKills": [],
+   "fireStarts": [],
    "flagWrites": [
     {
      "cite": "src/maps/map6_s02/map6_s02_2.c:419 (func_800CFC34, case 0)",

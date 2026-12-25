@@ -827,6 +827,14 @@ extern void sh1_anm_timer_c6_clear(void);
  * WorldGfx_CharaDraw when the flag is clear, game_sys_states.c:173-179 /
  * npc_main.c:362-365) */
 extern void sh1_anm_player_set_visible(int set);
+/* W179 (AQRM fire audit): the cutscene fire family's lit/kill hands
+ * (sh1_fire.c — unity include order: sh1_dms.c precedes sh1_fire.c, so
+ * the prototypes hoist above the walk's first use, the sh1_anm seam
+ * law above). sh1_fire_cutscene_start(cfg, mode): the driver's own
+ * config write + the emitter start (map4_s01_2.c:828-847); sh1_fire_
+ * kill(): the all-slot clear (map4_s01_2.c:936-939/:1062-1065). */
+extern void sh1_fire_cutscene_start(int cfgOverlay, int mode);
+extern void sh1_fire_kill(void);
 extern void sh1_anm_npc_set_visible(const char *charaName, int set);
 /* W155: the positional SFX (sh1_audio.c — Sfx_WithFlagsPlay, sfx.c:151-204:
  * the source-to-player attenuation + the source-to-camera balance) */
@@ -1053,6 +1061,23 @@ typedef struct { int step, fnGroup, set; } Sh1DmsSemLensFlare;
  * max is 2 rows on one driver; 8 is the loud-reject bound. */
 typedef struct { int step, fnGroup, idx0, idx1; } Sh1DmsSemEnvPair;
 #define SH1_DMS_SEM_ENVPAIRS 8
+/* W179 (AQRM fire audit): THE CUTSCENE FIRE LIT/KILL ROWS — the case
+ * body's OWN s_MapOverlayHdr_5C fire-config write + the
+ * sharedFunc_800CAAD0_1_s05() emitter start (map4_s01_2.c:828-847: mode
+ * 3, 250 spawns — the values live in sh1_fire.c's verbatim kFireCfgMap4S01)
+ * and the BACKWARD all-slot clear (map4_s01_2.c:936-939 case 9 +
+ * :1062-1065 the driver's default clause — every g_Particle_Buffer
+ * field_A -> 0; the corpus' ONLY sites of the form: the filtered forward
+ * clears of the smoke/water families are NOT this loop). The Sfx 1540
+ * pair and the WorldEnv_PresetsSet(7,4) ride their own sfxCalls/
+ * worldEnvPair rows (step 9). The corpus max is 1 start + 2 kills on one
+ * driver; 4/8 are the loud-reject bounds. cfg = the fire overlay index
+ * (0 MAP1_S05 / 1 MAP3_S05 / 2 MAP4_S01 — the module's family-binding
+ * assertion; the driver writes its OWN room's table). */
+typedef struct { int step, fnGroup, mode, cfg; } Sh1DmsSemFireStart;
+#define SH1_DMS_SEM_FIRESTARTS 4
+typedef struct { int step, fnGroup; } Sh1DmsSemFireKill;
+#define SH1_DMS_SEM_FIREKILLS 8
 typedef struct { int step, fnGroup, kind, slot;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
@@ -1165,6 +1190,12 @@ typedef struct Sh1DmsPlayer {
     /* W172: the case bodies' WorldEnv_PresetsSet(idx0, idx1) rows */
     Sh1DmsSemEnvPair  semEnvPairs[SH1_DMS_SEM_ENVPAIRS];
     int               semEnvPairsN;
+    /* W179: the case bodies' fire lit/kill rows (the emitter start + the
+     * all-slot clear — the engine's ONLY MAP4_S01 fire path) */
+    Sh1DmsSemFireStart semFireStarts[SH1_DMS_SEM_FIRESTARTS];
+    int                semFireStartsN;
+    Sh1DmsSemFireKill  semFireKills[SH1_DMS_SEM_FIREKILLS];
+    int                semFireKillsN;
     /* W148: the timer_C6 ramp rows + the per-slot fade state (the
      * SubCharacter's own timer_C6 values — the draw consumes them) */
     Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
@@ -1905,6 +1936,10 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semEnvPairsN = 0;   /* W172: the env rows re-arm with
                                          * the rest — a re-armed player must
                                          * not carry the prior arm's rows */
+                p->semFireStartsN = 0;   /* W179: the fire rows re-arm with
+                                          * the rest — the prior arm's lit/
+                                          * kill rows must not leak */
+                p->semFireKillsN = 0;
                 /* W148: the timer_C6 ramp state */
                 p->semTimerC6N = 0;
                 memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
@@ -2571,6 +2606,60 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->idx0 = i0;
                     r->idx1 = i1;
                 }
+                /* W179 (AQRM fire audit): THE CUTSCENE FIRE LIT/KILL ROWS —
+                 * the case body's own fire-config write + the emitter
+                 * start and the all-slot clear. Same embed-first law as
+                 * every other family: the GLB's own rows serve, the
+                 * compiled k_semCFireStarts/k_semCFireKills twins are
+                 * the no-embed fallback. The embed carries the cfg as
+                 * the extractor's table NAME — mapped here to the fire
+                 * overlay index the compiled twin carries. */
+                {
+                    const JValue *fsJ = jarr(drv, "fireStarts");
+                    for (int i = 0; i < jcount(fsJ); i++) {
+                        const JValue *rv = jat(fsJ, i);
+                        if (!rv || rv->type != JV_OBJ) continue;
+                        if (p->semFireStartsN >= SH1_DMS_SEM_FIRESTARTS)
+                            break;
+                        int step = jint(rv, "step", 0);
+                        int fg = jint(rv, "fnGroup", 0);
+                        int mode = jint(rv, "mode", 0);
+                        const char *cfgS = jstr(rv, "cfg", "");
+                        int cfg = !strcmp(cfgS, "Map1S05") ? 0 :
+                                  !strcmp(cfgS, "Map3S05") ? 1 :
+                                  !strcmp(cfgS, "Map4S01") ? 2 : -1;
+                        int dup = 0;
+                        for (int e = 0; e < p->semFireStartsN && !dup; e++)
+                            if (p->semFireStarts[e].fnGroup == fg &&
+                                p->semFireStarts[e].step == step &&
+                                p->semFireStarts[e].mode == mode &&
+                                p->semFireStarts[e].cfg == cfg) dup = 1;
+                        if (dup) continue;
+                        Sh1DmsSemFireStart *r =
+                            &p->semFireStarts[p->semFireStartsN++];
+                        r->step = step;
+                        r->fnGroup = fg;
+                        r->mode = mode;
+                        r->cfg = cfg;
+                    }
+                    const JValue *fkJ = jarr(drv, "fireKills");
+                    for (int i = 0; i < jcount(fkJ); i++) {
+                        const JValue *rv = jat(fkJ, i);
+                        if (!rv || rv->type != JV_OBJ) continue;
+                        if (p->semFireKillsN >= SH1_DMS_SEM_FIREKILLS) break;
+                        int step = jint(rv, "step", 0);
+                        int fg = jint(rv, "fnGroup", 0);
+                        int dup = 0;
+                        for (int e = 0; e < p->semFireKillsN && !dup; e++)
+                            if (p->semFireKills[e].fnGroup == fg &&
+                                p->semFireKills[e].step == step) dup = 1;
+                        if (dup) continue;
+                        Sh1DmsSemFireKill *r =
+                            &p->semFireKills[p->semFireKillsN++];
+                        r->step = step;
+                        r->fnGroup = fg;
+                    }
+                }
                 /* W136-T4: THE A7 ROW FAMILIES — the ten the W127-era
                  * pinned schema did not carry (the stale-embed root
                  * cause; the emitter's a7_family_rows maps tools/
@@ -2993,6 +3082,19 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             p->semLightInts[i].step)
                             mx[p->semLightInts[i].fnGroup] =
                                 p->semLightInts[i].step;
+                    /* W179: the fire rows bound the walk the same way */
+                    for (int i = 0; i < p->semFireStartsN; i++)
+                        if (FGOK(p->semFireStarts[i].fnGroup) &&
+                            mx[p->semFireStarts[i].fnGroup] <
+                            p->semFireStarts[i].step)
+                            mx[p->semFireStarts[i].fnGroup] =
+                                p->semFireStarts[i].step;
+                    for (int i = 0; i < p->semFireKillsN; i++)
+                        if (FGOK(p->semFireKills[i].fnGroup) &&
+                            mx[p->semFireKills[i].fnGroup] <
+                            p->semFireKills[i].step)
+                            mx[p->semFireKills[i].fnGroup] =
+                                p->semFireKills[i].step;
                     for (int i = 0; i < p->semStepResetN; i++)
                         if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] <
                             p->semStepReset[i].step)
@@ -3385,6 +3487,9 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semLightIntsN = 0;
     p->semEnvPairsN = 0;   /* W172: same reset law as the light rows —
                             * the walk's re-arm starts from zero rows */
+    p->semFireStartsN = 0;   /* W179: same reset law — the fire rows
+                              * re-arm from zero */
+    p->semFireKillsN = 0;
     p->semLightIntBootQ12 = sh1_scene_light_intensity_q12_get();
     /* W136-T4: the embed's malloc'd A7 rows — the compiled loader's
      * reset frees them so the compiled route serves under the chain (a
@@ -3667,6 +3772,23 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->idx0 = d->envPairs[i].idx0;
         t->idx1 = d->envPairs[i].idx1;
     }
+    /* W179 (AQRM fire audit): the cutscene fire lit/kill rows
+     * (k_semCFireStarts/k_semCFireKills — the compiled twins of the
+     * embed's fireStarts[]/fireKills[]) */
+    for (int i = 0; i < d->nFireStarts &&
+         p->semFireStartsN < SH1_DMS_SEM_FIRESTARTS; i++) {
+        Sh1DmsSemFireStart *t = &p->semFireStarts[p->semFireStartsN++];
+        t->step = d->fireStarts[i].step;
+        t->fnGroup = d->fireStarts[i].fnGroup;
+        t->mode = d->fireStarts[i].mode;
+        t->cfg = d->fireStarts[i].cfg;
+    }
+    for (int i = 0; i < d->nFireKills &&
+         p->semFireKillsN < SH1_DMS_SEM_FIREKILLS; i++) {
+        Sh1DmsSemFireKill *t = &p->semFireKills[p->semFireKillsN++];
+        t->step = d->fireKills[i].step;
+        t->fnGroup = d->fireKills[i].fnGroup;
+    }
     /* W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor the
      * chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
      * 1250-1292; LAST5 fn1 case 6's NPC4 grow 0.25/s cap 1.0 = the
@@ -3736,6 +3858,15 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         for (int i = 0; i < p->semTimerSetsN; i++)
             if (FGOK(p->semTimerSets[i].fnGroup) && mx[p->semTimerSets[i].fnGroup] < p->semTimerSets[i].step)
                 mx[p->semTimerSets[i].fnGroup] = p->semTimerSets[i].step;
+        /* W179: the fire rows bound the walk the same way */
+        for (int i = 0; i < p->semFireStartsN; i++)
+            if (FGOK(p->semFireStarts[i].fnGroup) &&
+                mx[p->semFireStarts[i].fnGroup] < p->semFireStarts[i].step)
+                mx[p->semFireStarts[i].fnGroup] = p->semFireStarts[i].step;
+        for (int i = 0; i < p->semFireKillsN; i++)
+            if (FGOK(p->semFireKills[i].fnGroup) &&
+                mx[p->semFireKills[i].fnGroup] < p->semFireKills[i].step)
+                mx[p->semFireKills[i].fnGroup] = p->semFireKills[i].step;
         for (int i = 0; i < p->semStepResetN; i++)
             if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] < p->semStepReset[i].step)
                 mx[p->semStepReset[i].fnGroup] = p->semStepReset[i].step;
@@ -5299,6 +5430,72 @@ static void sem_envpair_fire_group(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W179 (AQRM fire audit): THE CUTSCENE FIRE LIT/KILL FIRE — the case
+ * body's own s_MapOverlayHdr_5C config write + the
+ * sharedFunc_800CAAD0_1_s05() emitter start (map4_s01_2.c:828-847: mode
+ * 3 = the burn-down + respawn machine, env_effects.c:460-473; 250
+ * spawns) and the BACKWARD all-slot clear (map4_s01_2.c:936-939 case 9 +
+ * :1062-1065 the default — the engine's ONLY MAP4_S01 fire path: the
+ * room itself never lights the family, fire.c:75's D_800C4414 bit 0 is
+ * set by the emitter start alone). The engine's switch runs the case
+ * ONCE per entry (game.h:506-514), so both are one-shots per step
+ * visit. The carrier is sh1_fire.c's pending-request queue, consumed at
+ * the fire family's sync head — the engine's own order (the driver case
+ * body runs, then the same tick's func_8005E89C advances the family,
+ * game_sys_states.c:110-130/:184-185). Embed-first, compiled fallback —
+ * the same two-source law as every other family. */
+static void sem_fire_start_apply(int cfg, int mode, int step,
+                                 const char *src) {
+    sh1_fire_cutscene_start(cfg, mode);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: the fire lit — the case body's own "
+               "s_MapOverlayHdr_5C config write + sharedFunc_800CAAD0_"
+               "1_s05() (map4_s01_2.c:828-847; mode %d, cfg overlay %d; "
+               "the emitter start sets the family's D_800C4414 bit 0, "
+               "fire.c:75; %s)\n", step, mode, cfg, src);
+}
+
+static void sem_fire_kill_apply(int step, const char *src) {
+    sh1_fire_kill();
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: the fire killed — the BACKWARD "
+               "all-slot clear (every g_Particle_Buffer field_A -> 0, "
+               "map4_s01_2.c:936-939/:1062-1065; %s)\n", step, src);
+}
+
+static void sem_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semFireStartsN > 0) {
+        for (int i = 0; i < p->semFireStartsN; i++) {
+            const Sh1DmsSemFireStart *r = &p->semFireStarts[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_fire_start_apply(r->cfg, r->mode, step, "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nFireStarts; i++) {
+            const Sh1SemCFireStart *r = &cd->fireStarts[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_fire_start_apply(r->cfg, r->mode, step,
+                                 "the compiled row");
+        }
+    }
+    if (p->semFireKillsN > 0) {
+        for (int i = 0; i < p->semFireKillsN; i++) {
+            const Sh1DmsSemFireKill *r = &p->semFireKills[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_fire_kill_apply(step, "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nFireKills; i++) {
+            const Sh1SemCFireKill *r = &cd->fireKills[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_fire_kill_apply(step, "the compiled row");
+        }
+    }
+}
+
 /* the step's one-shot rows — fired ONCE per step visit (the entered
  * latch); the scrub-back re-arms (a replay re-fires, the PoC's viewer
  * semantics — the engine is linear) */
@@ -5344,6 +5541,10 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     const int fn = p->semFnIdx;
     /* W170: the case body's g_SysWork.lightIntensity = Q12(x) write */
     sem_lightint_fire_group(p, step);
+    /* W179: the case body's own fire lit (the config write + the emitter
+     * start) / kill (the all-slot clear) — the engine's ONLY MAP4_S01
+     * fire path */
+    sem_fire_group(p, step);
     /* W127/F11: THE DIRECT TIMER WRITE — g_Cutscene_Timer = Q12(x) (the
      * case body's own assignment, NURSE1 case 8's 21.0f,
      * map7_s01_2.c:296): applied verbatim BEFORE any gate reads the
@@ -6004,6 +6205,38 @@ static void sem_end(Sh1DmsPlayer *p) {
         if (fired)
             LOG_INFO("[cutscene] the END: the default clause's "
                    "WorldEnv_PresetsSet row fired (world/effects.c:301)\n");
+    }
+
+    /* 7c. W179 (AQRM fire audit): THE DRIVER'S DEFAULT-CLAUSE FIRE KILL —
+     *     the BACKWARD all-slot clear the AQRM default clause runs
+     *     (map4_s01_2.c:1062-1065: `for (i = ARRAY_SIZE(g_Particle_
+     *     Buffer) - 1; i >= 0; i--) g_Particle_Buffer[i].field_A = 0;`
+     *     — the case-9 kill's own form, run again on the cutscene's end
+     *     path). Fire the driver's own step==-1 rows; a driver with none
+     *     leaves the family as its last case set it (the engine runs no
+     *     code — a killed fire stays killed: free slots never respawn
+     *     under any mode). */
+    {
+        int fired = 0;
+        if (p->semFireKillsN > 0) {
+            for (int i = 0; i < p->semFireKillsN; i++) {
+                const Sh1DmsSemFireKill *r = &p->semFireKills[i];
+                if (r->step != -1) continue;
+                sem_fire_kill_apply(-1, "the driver's own default clause");
+                fired = 1;
+            }
+        } else {
+            const Sh1SemCDriver *cd = sem_cdrv(p);
+            for (int i = 0; cd && i < cd->nFireKills; i++) {
+                const Sh1SemCFireKill *r = &cd->fireKills[i];
+                if (r->step != -1) continue;
+                sem_fire_kill_apply(-1, "the driver's own default clause");
+                fired = 1;
+            }
+        }
+        if (fired)
+            LOG_INFO("[cutscene] the END: the default clause's fire-kill "
+                   "row fired (map4_s01_2.c:1062-1065)\n");
     }
 
     /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 — as the

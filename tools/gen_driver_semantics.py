@@ -96,6 +96,17 @@ OUT = os.path.join(ROOT, "tools", "driver_semantics.json")
 OVERLAY_BASE = 0x800C9578     # the W120-proven overlay load base
 XA_LO, XA_HI = 4096, 4822      # gSDXATable[727] raw id range (sd_dat.c:83)
 
+# W179 (AQRM fire audit): the fire config family per overlay -- the port's
+# sh1_fire.c carries the three verbatim s_MapOverlayHdr_5C tables
+# (kFireCfgMap1S05 / kFireCfgMap3S05 / kFireCfgMap4S01); the row's cfg
+# names the table the runtime must apply (the engine's driver writes ITS
+# OWN room's sharedData_800D8568_1_s05 block, map4_s01_2.c:828-843).
+FIRE_CFG_BY_OVERLAY = {
+    "MAP1_S05": "Map1S05",
+    "MAP3_S05": "Map3S05",
+    "MAP4_S01": "Map4S01",
+}
+
 CALL_PATTERNS = {
     # W171 (lens-flare audit): the case bodies' LENS-FLARE INHIBIT pair --
     # LensFlare_LensFlareDisable() / LensFlare_LensFlareEnable()
@@ -121,6 +132,36 @@ CALL_PATTERNS = {
     # fired: no progress carrier exists yet).
     "worldEnvPair": re.compile(
         r"\bWorldEnv_PresetsSet\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)\s*;"),
+    # W179 (AQRM fire audit): THE CUTSCENE FIRE LIT/KILL -- the fire
+    # family's own s_MapOverlayHdr_5C config (sharedData_800D8568_1_s05)
+    # written field-by-field inside the case body, then the emitter start
+    # sharedFunc_800CAAD0_1_s05() (fire.c:26-76: the field_1A/18 fold, the
+    # field_16 rise-in span, field_10 = Q12(1.0) when field_1 != 0 -- all
+    # free slots -> dormant 12; mode 0 spawns field_C of them -- and
+    # D_800C4414 |= 1 << 0 at :75, the family's ACTIVE flag; the MAP4_S01
+    # room NEVER sets that bit itself, so the room has NO fire outside the
+    # cutscene lit). The kill is the BACKWARD all-slot clear loop
+    #     for (i = ARRAY_SIZE(g_Particle_Buffer) - 1; i >= 0; i--)
+    #         g_Particle_Buffer[i].field_A = 0;
+    # (map4_s01_2.c:936-939 case 9 + :1062-1065 the default clause) -- the
+    # FILTERED FORWARD clears of the other particle families (== 8||11
+    # map3_s05.c:591-597, == 13||14 map6_s04_2.c:4058-4064,
+    # == 1 map5_s02_2.c:789-795, == 27||28 common/particles/water.c:98-104)
+    # are NOT this loop. The engine's AQRM law: case 0 writes the WHOLE
+    # config (field_1 = 3, the burn-down + respawn machine,
+    # env_effects.c:460-473) and starts the emitter; case 9 AND the
+    # default clause clear every particle slot (the Sfx 1540 stop and the
+    # WorldEnv_PresetsSet(7,4) ride their own sfxCalls/worldEnvPair
+    # rows). field_C (the spawn count, 250) stays in the module's own
+    # verbatim config table -- the row carries the config IDENTITY + the
+    # mode so the runtime can assert the family binding.
+    "fireCfgMode": re.compile(
+        r"sharedData_800D8568_1_s05\.field_1\s*=\s*(\d+)\s*;"),
+    "fireStart": re.compile(
+        r"\bsharedFunc_800CAAD0_1_s05\s*\(\s*\)\s*;"),
+    "fireKillHead": re.compile(
+        r"for\s*\(\s*i\s*=\s*ARRAY_SIZE\(g_Particle_Buffer\)\s*-\s*1\s*;"
+        r"\s*i\s*>=\s*0\s*;\s*i--\s*\)"),
     "msg": re.compile(
         r"Event_DisplayMapMsgWithAudio\(\s*([^,]+?),\s*&(\w+)\s*,\s*"
         r"&?(\w+)\s*\)"),
@@ -2039,6 +2080,12 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
     # verbatim block shape: `+= ...; if (...) { = Q12(x); }`).
     timer_c6_clamps = {}
     timer_c6_inner_lines = set()
+    # W179 (AQRM fire audit): the per-case fire-mode map (the case body's
+    # sharedData_800D8568_1_s05.field_1 write, consumed by the same case's
+    # emitter-start call) + the pending kill-loop head (the two-line
+    # all-slot clear, fireKillHead here + the body line at the handler).
+    fire_mode_by_case = {}
+    fire_kill_pending = None
     for bl, l in body:
         mc = CALL_PATTERNS["timerC6Clamp"].search(l)
         if mc:
@@ -2955,6 +3002,49 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "idx1": int(m.group(2)),
                          "cite": cite, "fn": fn})
             continue
+        # W179 (AQRM fire audit): the fire config's OWN mode write -- the
+        # field-by-field block's field_1 (the mode the emitter start then
+        # boots: 0 sustain / 1 ramp-up / 2 kill / 3 burn-down, the
+        # env_effects.c:428-473 state machine). Recorded per-case so the
+        # fireStart row carries the engine's OWN mode, never a table
+        # guess; popped when the same case's emitter start fires.
+        m = CALL_PATTERNS["fireCfgMode"].search(line)
+        if m and case is not None:
+            fire_mode_by_case[case] = int(m.group(1), 0)
+            continue
+        # W179: the emitter start -- the case body's own one-shot lit
+        # (the whole config block, map4_s01_2.c:828-843, precedes it in
+        # the SAME case). cfg = the overlay's fire config family (the
+        # port's verbatim kFireCfg table ID); mode = the case's own
+        # field_1 write (3 at the AQRM case-0 site).
+        m = CALL_PATTERNS["fireStart"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "fireStart", "step": step,
+                         "cfg": FIRE_CFG_BY_OVERLAY.get(ov.key, ov.key),
+                         "mode": fire_mode_by_case.pop(case, 0),
+                         "cite": cite, "fn": fn})
+            continue
+        # W179: the all-slot kill loop -- the BACKWARD ARRAY_SIZE head
+        # arms here, the unconditional body line two lines down emits
+        # (the FILTERED forward clears of the smoke/water families never
+        # match the head form, and the pending is dropped on any other
+        # statement).
+        if CALL_PATTERNS["fireKillHead"].search(line):
+            fire_kill_pending = (step, cite)
+            continue
+        if fire_kill_pending is not None:
+            if re.match(r"^\s*{\s*$", line):
+                continue          # the loop's own opening brace
+            if re.search(r"g_Particle_Buffer\[i\]\.field_A\s*=\s*0\s*;",
+                         line):
+                rows.append({"kind": "fireKill",
+                             "step": fire_kill_pending[0],
+                             "cite": fire_kill_pending[1],
+                             "fn": fn})
+                fire_kill_pending = None
+                continue
+            fire_kill_pending = None   # a different loop head -- drop
+
         m = CALL_PATTERNS["dmsLoad"].search(line)
         if m:
             rows.append({"kind": "dmsLoad", "step": step,
@@ -3629,6 +3719,9 @@ def main():
                  # W172: the WorldEnv_PresetsSet(idx0, idx1) rows (the
                  # instant world-env pair swap)
                  "worldEnvPairs": [],
+                 # W179 (AQRM fire audit): the cutscene fire lit/kill rows
+                 # (the emitter start + the all-slot clear)
+                 "fireStarts": [], "fireKills": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [], "vibPlays": [],
@@ -3779,6 +3872,11 @@ def main():
             if k == "heroRotY":
                 return (k, r["step"], r.get("deltaQ12"))
             if k == "lookAtPointAlt":
+                return (k, r["step"])
+            # W179 (AQRM fire audit): the cutscene fire lit/kill rows
+            if k == "fireStart":
+                return (k, r["step"], r.get("cfg"), r.get("mode"))
+            if k == "fireKill":
                 return (k, r["step"])
             return (k, r["step"])
         fn_sigs = {}          # canonical content sig -> group idx
@@ -3945,6 +4043,10 @@ def main():
                     entry["lensFlares"].append(r)
                 elif k == "worldEnvPair":
                     entry["worldEnvPairs"].append(r)
+                elif k == "fireStart":
+                    entry["fireStarts"].append(r)
+                elif k == "fireKill":
+                    entry["fireKills"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):
@@ -4241,6 +4343,9 @@ def main():
             "camShifts": len(entry["camShifts"]),
             "heroRotYs": len(entry["heroRotYs"]),
             "lookAtPointAlts": len(entry["lookAtPointAlts"]),
+            # W179 (AQRM fire audit): the cutscene fire rows
+            "fireStarts": len(entry["fireStarts"]),
+            "fireKills": len(entry["fireKills"]),
             "gaps": len(entry["gaps"]),
         })
     # ---- W159: THE NPC ROSTER IS GLOBAL PER DRIVER FUNCTION ------------
