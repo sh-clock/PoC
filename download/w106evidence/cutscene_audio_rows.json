@@ -644,15 +644,15 @@
      "loop": true,
      "sfx": "Sfx_Unk1689",
      "sfxId": 1689,
-     "stopAt": 95.0,
-     "stoppedBy": "case 27 (map7_s03_3.c:7521) - the loop carried from ENDAA case 12",
+     "stopAt": 84.0,
+     "stoppedBy": "case 27 (map7_s03_3.c:7521, after case 26 clamps at Q12(84.0f) :7509) - the loop carried from ENDAA case 12",
      "volume": 1.0,
      "volumeArg": "Q8_CLAMPED(1.0f)"
     },
     {
-     "at": 61.0,
+     "at": 84.0,
      "cites": [
-      "src/maps/map7_s03/map7_s03_3.c:7522"
+      "src/maps/map7_s03/map7_s03_3.c:7522 (case 27, after case 26 clamps at Q12(84.0f) :7509; case 28's 61.0 is the window floor)"
      ],
      "loop": true,
      "sfx": "Sfx_Unk1690",
