@@ -4485,6 +4485,11 @@ static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
                         break;
                     }
         }
+        /* W161: the RAW control state — Chara_AnimStateSet's own write
+         * (chara_util.c:58-66, properties.npc.controlState). Every Npc_SfxPlay
+         * call site sits behind a `case XxxControl_N:` gate, so the resolved
+         * status alone cannot reproduce them. */
+        if (charaName) sh1_anm_npc_set_control_state(charaName, state);
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: %s SetState %d (Chara_AnimStateSet,"
                " chara_util.c:58-66 — %s%s%s%s)\n", step, target, state,
                charaName ? "the slot chara is " : "",
