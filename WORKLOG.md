@@ -17268,3 +17268,89 @@ but whether arming it CHANGES anything observable is unproven. **Do not file wit
 * Engine trace player line: `P -1 1 s<a>/<b> f<flags> st<status> k<kf> a<alpha> t<time> pos … rot … x st… state <s> <u> <l>`.
 * `input/anim/` was ALREADY fully staged (60+ ANMs, all 44 DMS) — "file not found" is almost never a
   staging gap in this sandbox any more; check `glbs_chara/` instead.
+
+---
+
+## W163-B — 2026-12-25 — ★ PROVEN DEFECT FOUND: the port hardcodes player anim status 53 at EVERY cutscene's END (`src/sh1_dms.c:5330`). NOT YET FIXED OR FILED.
+
+### The defect
+
+```c
+// src/sh1_dms.c:5329-5330, inside the W135-A4 "END RESTORE STACK"
+if (!sem_player_calls(p, -1, 0) && p->semChain)
+    sem_player_write(p, -1, 53, 1);   /* W137: the finale's wrapper, :5494 */
+```
+
+**The port unconditionally writes the player's anim status `53` at the end of every cutscene.** The
+comment cites `map7_s03_3.c:5494` — but `:5494` is `Player_ControlUnfreeze(true)`, a *control* call, not
+an anim-status write. A control-unfreeze was turned into a hardcoded anim-status write.
+
+### Three-way engine ground truth: the original ends on a DIFFERENT status in every case
+
+| cutscene | engine's final player status | engine's final `extra.state` | port |
+|---|---|---|---|
+| **NURSE2** | **st52** (`k884 a680`) | **0** | 53, LOOP kf 503..542 forever |
+| **LAST3** | **st93** (`k813`) | **51** | (not measured) |
+| **LAST4** | **st117** | (not measured) | (not measured) |
+
+Verbatim engine lines:
+
+```
+NURSE2 (eng/NURSE2.0.txt, last tick):
+  P -1 1 s0/1 f3 st52 k884 a680 t3620864 pos 745968 0 -436640 rot 0 3072 0 x st52 k884 a680 t3620864 state 0 0 0
+LAST3 (eng/FIN_last3.txt, last tick):
+  P -1 1 s0/1 f3 st93 k813 a0 t3330896 pos 574672 0 -426400 rot 0 3196 0 x st93 k813 a0 t3330896 state 51 0 0
+```
+
+Port, NURSE2 (`FOGPOC_ANM_TRACE=1`, 3614 ticks): status 53 `LOOP kf 503..542` for the last **2389 ticks**.
+
+**Status 53 is not the engine's end-of-cutscene status for ANY of the three cutscenes that can be
+checked.** So the hardcoded write is wrong in general, and it is directly user-visible: after NURSE2 the
+player is stuck in the wrong looping animation — the owner's "NURSE2 has incorrect HERO animations".
+
+### The verbatim END law it should be following
+
+NURSE2's real default clause, `src/maps/map7_s01/map7_s01_2.c:527-544`:
+
+```c
+case 19:
+    GameFs_PlayerMapAnimLoad(g_SavegamePtr->mapIdx);   // <-- restores Harry's normal map anim set
+    Fs_QueueWaitForEmpty();
+    SysWork_StateStepIncrement(0);
+default:
+    Player_ControlUnfreeze(false);                    // <-- FALSE, not true (the port passes true)
+    SysWork_StateSetNext(SysState_Gameplay);
+    g_Cutscene_Timer = NO_VALUE;
+    ...
+    Player_WeaponAttackRestore();
+    func_8003D01C();
+    Anim_CharaTypeAnimInfoClear();
+```
+
+Two further citable divergences in the same block: the port logs `Player_ControlUnfreeze(true)`
+(`sh1_dms.c:5334`) where NURSE2's driver calls **`Player_ControlUnfreeze(false)`** (`:531`), and the port
+cites `map7_s03_3.c:5494-5495` — **the ENDINGS driver's END, a different cutscene family entirely** — as
+the law for every cutscene.
+
+**`GameFs_PlayerMapAnimLoad(g_SavegamePtr->mapIdx)` at case 19 is the missing piece** (already queued as
+W161 item 3): it is exactly the call that reloads the map anim set and therefore returns Harry to his
+normal animation (status 52, state 0). The port never models it, so the player keeps a cutscene anim.
+
+### What the next session must do (do NOT ship without this)
+
+1. Replace the hardcoded `sem_player_write(p, -1, 53, 1)` with the driver's own END law, per cutscene.
+2. Model `GameFs_PlayerMapAnimLoad(mapIdx)` at NURSE2 case 19 (and the other drivers that call it).
+3. Pass the correct `Player_ControlUnfreeze` argument per driver (`false` for NURSE2 `:531`,
+   `false` for AMUSE2 `map6_s04_2.c:3148`, `true` for the endings `map7_s03_3.c:5494`).
+4. **VERIFY THE GOAL END-TO-END (the #789 lesson):** after the fix, NURSE2's port trace must end on
+   **status 52** and the player must not sit in a LOOP; then regression-check LAST3 (must end **st93**),
+   LAST4 (**st117**), and the other 40 cutscenes. Only then file the PR.
+
+### FALSE POSITIVE KILLED THIS SESSION — do not re-file
+
+The engine trace's `st111 / state 155` at NURSE2 **tick 0** looked like a port bug (port starts at status
+4). **It is a harness artefact.** `cutscene-emulator/all.py:12` wires `PRE={… ('NURSE2',0):'func_800D725C' …}`
+— the harness runs **NURSE1's driver first**, and NURSE1 is the only writer of player state 155
+(`map7_s01_2.c:325`, twin `map7_s02_2.c:459`). That phase is outside the traced window, which is why
+`NURSE1.DMS` never appears in the trace's `file(...)` events. **The port starting NURSE2 at status 4 is
+therefore NOT proven wrong by that trace.**
