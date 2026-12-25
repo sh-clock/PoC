@@ -239,11 +239,17 @@ void sh1_cutscene_light_restore(void) {
  * timer window, and the LIGH-carrying DMS files whose drivers NEVER
  * sample the light must NOT arm at all (the old whole-window default
  * armed them for the whole playback). 26 rip DMS files carry a LIGH
- * entry; 18 of them have a driver that writes the light — the windows
- * below, verbatim rows; the other 8 (NURSE1, KITCHEN1, LOOKAR, ENDAA,
- * ENDBA, ENDBB, ENDAB, ENDC) never arm (their drivers set only
- * lightIntensity constants, never lightPosition from the DMS — e.g.
- * LOOKAR's func_800E558C, map6_s04_2.c:3254+, only lightIntensity). */
+ * entry; 23 of them have a driver that writes the light — the windows
+ * below, verbatim rows; the other 3 (NURSE1, KITCHEN1, LOOKAR) never
+ * arm (their drivers set only lightIntensity constants, never
+ * lightPosition from the DMS — e.g. LOOKAR's func_800E558C,
+ * map6_s04_2.c:3254+, only lightIntensity).  W176: the five END files
+ * were wrongly on the never-arm list — their drivers (func_800E787C
+ * ENDAA/ENDAB, func_800E86BC ENDBA/ENDBB, func_800E8D20 ENDC) run
+ * inside the four ending-state wrappers whose tails call the SAME
+ * shared updater Map_CutsceneObjectsUpdate (map7_s03_3.c:5561/:5591/
+ * :5640/:5663), so the LIGH/L_INT pair drives the whole timeline of
+ * every ending leg, exactly the LAST12-chain law. */
 typedef struct {
     int lo, hi;             /* ONE verbatim window (timer rows) */
 } Sh1CutLightRange;
@@ -330,12 +336,42 @@ static const Sh1CutLightWin s_cutLightWins[] = {
     { "LAST3",   { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
     { "LAST4",   { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
     { "LAST5",   { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
+    /* W176: the five ENDING files ride the same shared updater — the
+     * four ending-state wrappers (func_800E3B6C :5561, func_800E3C48
+     * :5591, func_800E3D18 :5640, func_800E3E84 :5663) call
+     * Map_CutsceneObjectsUpdate at their tails EVERY tick, and their
+     * case bodies run the END drivers with the END file as the active
+     * DMS buffer while g_Cutscene_Timer advances:
+     *   ENDAA  func_800E787C :7283-7284 (D_800F4806=1, FS_BUFFER_18 =
+     *          ENDAA loaded by func_800E62CC :6899) — rows 0..154
+     *          (:7310/:7335/:7344/:7392)
+     *   ENDAB the same driver's case 17 (:7396-7399 D_800F4806=0,
+     *          FS_BUFFER_20 = ENDAB loaded :7289) — rows 0..121
+     *   ENDBA func_800E86BC :7692 (D_800F4806=1, FS_BUFFER_18 =
+     *          ENDBA loaded :6903) — rows 0..160 (:7708/:7714), then
+     *          back at :7760 for rows 161..291
+     *   ENDBB the same driver's case 4 (:7719-7721 D_800F4806=0,
+     *          FS_BUFFER_20 = ENDBB loaded :7690) — rows 0..60
+     *   ENDC  func_800E8D20 :7893 (D_800F4806=0, FS_BUFFER_20 = ENDC
+     *          loaded by func_800E7380 :7179) — rows 0..400
+     * The updater's LIGHT/L_INT writes (:5241/:5244) are NOT flag-
+     * gated — the single guard is `g_Cutscene_Timer >= Q12(0.0f)`
+     * (:5189), so the whole-timeline window is the verbatim law.  The
+     * engine-known driver-side lightIntensity constants (e.g. ENDC's
+     * Q12(0.7) at func_800E8D20 :7905) ride the W170 walk, which does
+     * not cover the ending drivers yet (the documented chain-REMAINS). */
+    { "ENDAA",  { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
+    { "ENDBA",  { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
+    { "ENDBB",  { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
+    { "ENDAB",  { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
+    { "ENDC",   { { 0, SH1_CUTLIGH_HI_INF } }, 1 },
 };
 
 /* the window table lookup: the DMS's upper-cased base name.  NULL = the
- * file's driver NEVER writes the DMS light (NURSE1, KITCHEN1, LOOKAR,
- * ENDAA, ENDBA, ENDBB, ENDAB, ENDC — the decomp sweep found no LIGHT
- * write in their drivers) — never arm. */
+ * file's driver NEVER writes the DMS light (NURSE1, KITCHEN1, LOOKAR —
+ * the decomp sweep found no LIGHT write in their drivers; W176 removed
+ * the five END files from this list: their ending wrappers call the
+ * shared updater every tick) — never arm. */
 static void cutlight_base_name(const char *path, char *out, size_t cap)
 {
     out[0] = 0;

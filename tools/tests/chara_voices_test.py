@@ -105,7 +105,14 @@ CHECKS (all must pass):
                       LAST5 arms the whole timeline (the finale chain's
                       Map_CutsceneObjectsUpdate, map7_s03_3.c:5187-5250
                       called at :5525); HIDDEN1 arms the whole timeline
-                      (its own `timer >= 0` guard, map7_s02_2.c:2064-2079).
+                      (its own `timer >= 0` guard, map7_s02_2.c:2064-2079);
+                      W176: the five END files (ENDAA/ENDBA/ENDBB/ENDAB/
+                      ENDC) arm the whole timeline too — their ending-
+                      state wrappers (func_800E3B6C/3C48/3D18/3E84, tails
+                      map7_s03_3.c:5561/:5591/:5640/:5663) call the same
+                      shared updater every tick while their case bodies
+                      play the END drivers; the W114 sweep wrongly filed
+                      them as never-arm.
 
 Usage: python3 tools/tests/chara_voices_test.py [BIN]
        BIN defaults to the repo's ./fog_poc.  The decomp root is
@@ -793,6 +800,24 @@ with tempfile.TemporaryDirectory(prefix="w114l_") as tmp:
     ok(rc == 0 and "drives the light" in log,
        "PARK @row ~15 (t=1.5): ARMED — phase 1's whole-timeline `>= 0` "
        "guard (map6_s04_2.c:2001-2013)")
+    # W176 — the five END files: the ending-state wrappers run the SAME
+    # shared updater EVERY tick (func_800E3B6C tail map7_s03_3.c:5561,
+    # func_800E3C48 :5591, func_800E3D18 :5640, func_800E3E84 :5663),
+    # and their case bodies play the END drivers with the END file as
+    # the active DMS buffer while g_Cutscene_Timer advances (ENDAA:
+    # func_800E787C :7283-7310, rows 0..154; ENDC: func_800E8D20
+    # :7893-7903, rows 0..400).  The W114 sweep's never-arm verdict
+    # ("the END* drivers never call the shared updater") was true but
+    # irrelevant — the WRAPPERS call it, every tick of the playback.
+    # The playback rate is 10, so t=2 lands the timer at row ~20.
+    rc, log = light_boot("ER02FC", "ENDAA", 2.0, tmp)
+    ok(rc == 0 and "drives the light" in log and "never armed" not in log,
+       "ENDAA @row ~20 (t=2): ARMED — func_800E3C48's tail updater "
+       "(map7_s03_3.c:5591) + func_800E787C :7283-7310 (ENDAA rows 0..154)")
+    rc, log = light_boot("ER03FD", "ENDC", 2.0, tmp)
+    ok(rc == 0 and "drives the light" in log and "never armed" not in log,
+       "ENDC @row ~20 (t=2): ARMED — func_800E3E84's tail updater "
+       "(map7_s03_3.c:5663) + func_800E8D20 :7893-7903 (ENDC rows 0..400)")
 
 print()
 if fails:
