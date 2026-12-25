@@ -49,6 +49,12 @@ PLAYBACK = {
     "Anim_BlendLinear": "anm_blend_linear",
     "Anim_PlayLoop": "anm_play_loop",
     "Anim_PlayOnce": "anm_play_once",
+    # W170-B: the engine tables' NULL-playback spacer rows (the vendor
+    # Still/false sentinel, and CLD2's Anim_6/true + Anim_16/true): the
+    # playbackFunc is NULL in the binary; the port's tick NULL-guards it
+    # (anm_playback_exec, W113) and the controllers never write those
+    # statuses as active plays. Emitted verbatim as 0.
+    "NULL": "0",
 }
 
 def q12(v):
@@ -249,19 +255,16 @@ def main():
         name_to_status = {}
         for r in rows:
             name_to_status[r.get("name", "")] = packed_status(r)
-        # The seven tables CAT/CLD2/DOG/FAT/JACK/MTH/SLT carry a leading
-        # NO_VALUE row and drop the decomp's NULL Still/false spacer row in
-        # the JSON transcription. Their array is one status off at the source,
-        # so the new name map cannot be applied to them; keep their OLD link
-        # behavior verbatim (the old self-link) rather than shifting links to
-        # the wrong rows. A follow-up data restoration owns these seven.
-        has_no_value = any(r.get("name") == "NO_VALUE" for r in rows)
-        old_name_to_status = {}
-        if has_no_value:
-            for r in rows:
-                st = row_status(r.get("name", ""))
-                if st is not None:
-                    old_name_to_status[r.get("name", "")] = st
+        # W170-B: the seven tables CAT/CLD2/DOG/FAT/JACK/MTH/SLT are
+        # RESTORED (the follow-up the old comment promised): their JSON
+        # transcriptions dropped the engine arrays' NULL-playback rows
+        # (the Still/false spacer at position 1; CLD2 also Anim_6/true
+        # and Anim_16/true), so every emitted row sat one-or-more
+        # positions off its packed status and links were kept as
+        # self-links. The JSON now carries those rows verbatim from the
+        # overlay BINs, idx is the engine position, and the name map
+        # below applies to them like every other table — the old
+        # NO_VALUE special case is gone.
         for ch in charas:
             # Harry: the hand HARRY table; Lisa/BloodyLisa: the W119 hand
             # tables (the row-0 linkStatus corrections) — referenced in the
@@ -275,7 +278,13 @@ def main():
                         str(entry.get("animInfoSource"))[:60].replace("\n", " ")))
             out.append("static const AnmInfo %s[] = {" % tbl)
             for r in rows:
-                status = "ANIM_STATUS(%d, %d)" % packed_status(r)
+                # W170-B: the NO_VALUE spacer's status BYTE in the binary
+                # is 255 (NO_VALUE) — emitted as ANM_NO_VALUE (the field
+                # is uint8_t, so -1 wraps to the engine's 255 verbatim).
+                # The field is never read (Anim_InfoGet is positional,
+                # anim.c:202); this keeps the emitted row byte-true.
+                status = "ANM_NO_VALUE" if r.get("name") == "NO_VALUE" else \
+                    "ANIM_STATUS(%d, %d)" % packed_status(r)
                 pb = PLAYBACK.get(r.get("playback", ""), "anm_play_loop")
                 hasvar = 0
                 link = r.get("linkStatus", "NO_VALUE")
@@ -287,14 +296,6 @@ def main():
                     # emitted directly — there is no name to resolve.
                     ls = None if r["_binLink"] == 255 else \
                         (r["_binLink"] >> 1, r["_binLink"] & 1)
-                elif has_no_value:
-                    # verbatim old behavior for the seven dropped-spacer tables
-                    if link in (None, "NO_VALUE", ""):
-                        ls = None
-                    elif link in old_name_to_status:
-                        ls = old_name_to_status[link]
-                    else:
-                        ls = row_status(link) or packed_status(r)
                 else:
                     ls = link_status(link, name_to_status, anm_name,
                                      r.get("idx", 0))
