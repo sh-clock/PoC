@@ -196,6 +196,16 @@ CALL_PATTERNS = {
     # (map7_s03_3.c:6608/:7087/:7268/:7675) — the range parses from the
     # guard; the port has no pad, so the row fires as the traced event.
     "rumble": re.compile(r"\bVibration_Rumble\(\s*\)"),
+    # W171: the DIRECT script play — Vibration_PlayStrength(script,
+    # strength) inside a case body (vibration.c: Vibration_Play starts
+    # the e_VibScriptIdx script at that strength). The rumble pattern
+    # above matches only the Vibration_Rumble() WINDOW form (the
+    # endings' pre-switch gates); the two direct sites in src/maps are
+    # LOCKER case 8 (map1_s01.c:900, Unk18/96 — a DRIVER row) and the
+    # non-driver locker-door update (map1_s03.c:2056, outside the
+    # driver sweep). One-shot at its step, like an sfxPos row.
+    "vibPlay": re.compile(
+        r"\bVibration_PlayStrength\(\s*(\w+)\s*,\s*([\w]+)\s*\)"),
     # W122-A4: the END marker — SysWork_StateStepReset() sets
     # sysStateSteps[0] = NO_VALUE (game.h:506-514) so the next tick
     # runs the switch's DEFAULT clause (the cutscene exit).
@@ -859,6 +869,17 @@ def load_sfx_enum(decomp):
     if not os.path.isfile(p):
         return {}
     return parse_enums(open(p).read())
+
+
+def load_vib_enum(decomp):
+    """include/bodyprog/libkpad/vibration.h -> {VibScriptIdx_*: int}
+    (the e_VibScriptIdx enum; Unk18 = 18)."""
+    p = os.path.join(decomp, "include", "bodyprog", "libkpad",
+                     "vibration.h")
+    if not os.path.isfile(p):
+        return {}
+    return {k: v for k, v in parse_enums(open(p).read()).items()
+            if k.startswith("VibScriptIdx_")}
 
 
 def sweep_cases(body, enums=None, state_res=(STATE_STEP_EXPR,)):
@@ -1923,7 +1944,8 @@ def compute_case_falls(ov, fname, fn, enums):
     return rows
 
 
-def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
+def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
+                 state_res=None,
                  sub_driver_fns=None, chain_mode=False):
     """walk one driver fn; returns (site rows, audioIdx resets, error).
 
@@ -2385,6 +2407,23 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                     hi = int(mhi.group(1)) - 1
             rows.append({"kind": "rumble", "step": -2, "lo": lo,
                          "hi": hi, "guard": guard,
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["vibPlay"].search(line)
+        if m:
+            # W171: the direct Vibration_PlayStrength(script, strength)
+            # — one-shot at its case step (LOCKER case 8). The strength
+            # is a plain int literal (96 / 0x60 both spell the same
+            # byte); the script resolves through the e_VibScriptIdx
+            # enum (-1 = unresolved name, kept raw in "script").
+            try:
+                strength = int(m.group(2), 0)
+            except ValueError:
+                strength = m.group(2)
+            rows.append({"kind": "vibPlay", "step": step,
+                         "script": m.group(1),
+                         "scriptIdx": (vib_enum or {}).get(m.group(1), -1),
+                         "strength": strength,
                          "cite": cite, "fn": fn})
             continue
         m = CALL_PATTERNS["stepReset"].search(line)
@@ -3188,7 +3227,8 @@ def pair_flag_branches(rows, pair_field):
     return branches
 
 
-def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
+def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
+                vib_enum=None):
     """the overlay's D_800F4805 ending-dispatch graph — the A1 appendix
     + A6 §4.1 master chain, swept verbatim from the decomp.
 
@@ -3203,7 +3243,7 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum):
     machines = []
     for fn, first_line in chain_fns:
         rows, _res, err = sweep_driver(
-            ov, fname, fn, enums, sfx_enum,
+            ov, fname, fn, enums, sfx_enum, vib_enum,
             state_res=(OUTER_STATE_EXPR,), sub_driver_fns=sub_drivers,
             chain_mode=True)
         if rows is None:
@@ -3412,6 +3452,7 @@ def main():
 
     table = json.load(open(CUT_TABLE))
     sfx_enum = load_sfx_enum(args.decomp)
+    vib_enum = load_vib_enum(args.decomp)
     file_enums = {}                     # fname -> {NAME: int}
     overlays = {}
     drivers = {}   # dms base -> {overlays, fns[(key,file,fn,driverSteps)]}
@@ -3476,7 +3517,8 @@ def main():
             if not chain_fns:
                 continue
             chain = build_chain(ov, fname, chain_fns, sub_drivers,
-                                file_enums.get(fname, {}), sfx_enum)
+                                file_enums.get(fname, {}), sfx_enum,
+                                vib_enum)
             if chain:
                 chains[key] = chain
 
@@ -3504,7 +3546,7 @@ def main():
                  "falls": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
-                 "newSongs": [], "rumbles": [],
+                 "newSongs": [], "rumbles": [], "vibPlays": [],
                  "stepSet": [], "audioGates": [],
                  "dmsReads": [], "charaClears": [], "awaitAnims": [],
                  # W155: the Model_AnimFlagsSet/Clear AnimFlag_Visible
@@ -3582,6 +3624,8 @@ def main():
                 return (k, r["step"], r["bgm"])
             if k == "rumble":
                 return (k, r["lo"], r["hi"])
+            if k == "vibPlay":
+                return (k, r["step"], r["scriptIdx"], r["strength"])
             if k == "stepInc":
                 return (k, r["step"])
             if k == "stepReset":
@@ -3656,7 +3700,8 @@ def main():
         for okey, fname, fn, dsteps in drivers[base]["fns"]:
             ov = overlays[okey]
             rows, resets, err = sweep_driver(
-                ov, fname, fn, file_enums.get(fname, {}), sfx_enum)
+                ov, fname, fn, file_enums.get(fname, {}), sfx_enum,
+                vib_enum)
             if rows is None:
                 entry["gaps"].append("%s: %s" % (fn, err))
                 errors.append("%s/%s: %s" % (okey, base, err))
@@ -3780,6 +3825,8 @@ def main():
                     entry["newSongs"].append(r)
                 elif k == "rumble":
                     entry["rumbles"].append(r)
+                elif k == "vibPlay":
+                    entry["vibPlays"].append(r)
                 elif k == "stepReset":
                     entry["stepReset"].append(r)
                 elif k == "stepSet":
@@ -4076,6 +4123,7 @@ def main():
             "crossfades": len(entry["crossfades"]),
             "newSongs": len(entry["newSongs"]),
             "rumbles": len(entry["rumbles"]),
+            "vibPlays": len(entry["vibPlays"]),
             "stepReset": len(entry["stepReset"]),
             "stepSet": len(entry["stepSet"]),
             "skipGates": len(entry["skipGates"]),

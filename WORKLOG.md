@@ -17436,3 +17436,34 @@ fades (`:984-985`), the chara clears (`:950/:996`), and the HERO/CAT/camera
 footer gates (`:1008-1019`) all match the port's rows. No BGM law exists in
 this driver (no `Bgm_*` call) — the room bed is the only audio bed, as in
 the engine.
+
+---
+
+## W171 — LOCKER audit footnote: the direct Vibration_PlayStrength was never extracted (FIXED, stacked on #839)
+
+LOCKER case 8 (`map1_s01.c:900`) plays `Vibration_PlayStrength(
+VibScriptIdx_Unk18, 96)` between the hero `SetState(122)` (`:899`) and the
+two locker `Sfx_WithFlagsPlay`s (`:901-902`). The extractor matched only
+`Vibration_Rumble()` — the endings' pre-switch WINDOW form
+(`Vibration_PlayStrength(VibScriptIdx_Rumble, 0xA0)`, `vibration.c:252-256`)
+— so the direct one-shot play had no row kind and never fired. Census of
+`src/maps` for `Vibration_PlayStrength`: exactly two sites — LOCKER
+`:900` (a driver row) and the non-driver locker-door update
+`map1_s03.c:2056` (outside the driver sweep; verified it carries no case
+attribution). `VibScriptIdx_Unk18 = 18` (`vibration.h:70`); its waveform is
+`g_VibScript_Steps[28]` (`vibration.c:50`).
+
+Fix, mirroring the rumble row's honest no-pad form: new `vibPlay` pattern +
+row kind in `gen_driver_semantics.py` (script resolved through the parsed
+`e_VibScriptIdx` enum via `load_vib_enum`), `Sh1SemCVibPlay` in the
+compiled table (exactly one row corpus-wide: `{8, 0, 18, 96}`), the GLB
+embedder copies it, both walk loaders read it, and the walk fires it once
+at its step with the step-trace/cuttrace lines — before the case body's
+sfx rows, the engine's own `:900-902` order. `driver_semantics.json`
+patched with `vibPlays` on all 44 drivers (LOCKER's row verbatim; the
+extractor logic was verified standalone against the decomp — same
+rip-assets caveat as W170). New gate `tools/tests/vibplay_test.py`
+(census + JSON + table + walk) ALL PASS; `embed_row_fields_test` now
+covers `vibPlays` (1 row keeps fnGroup/scriptIdx/step/strength);
+`handmin_timer_test` still ALL PASS; harness compiles. Stacked on #839
+(same LOCKER audit) — retarget to main when #839 lands.

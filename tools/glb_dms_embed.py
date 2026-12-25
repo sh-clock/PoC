@@ -833,6 +833,15 @@ def semantics_fields(name, sem):
                       "lo": c.get("lo", -2), "hi": c.get("hi", -2),
                       "cite": c["cite"]}
                      for c in entry.get("rumbles", [])],
+        # W171: the direct Vibration_PlayStrength rows (LOCKER case 8 —
+        # VibScriptIdx_Unk18 @ 96%, map1_s01.c:900); absent = no
+        # direct-play row (the pre-W171 embeds read identically)
+        "vibPlays": [{"step": c.get("step", 0),
+                       "fnGroup": c.get("fnGroup", 0),
+                       "scriptIdx": c.get("scriptIdx", -1),
+                       "strength": c.get("strength", 0),
+                       "cite": c["cite"]}
+                      for c in entry.get("vibPlays", [])],
         "stepReset": [{"step": s["step"],
                        "fnGroup": s.get("fnGroup", 0)}
                       for s in entry.get("stepReset", [])],
