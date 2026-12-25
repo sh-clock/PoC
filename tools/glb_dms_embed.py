@@ -737,6 +737,11 @@ def semantics_fields(name, sem):
         if m.get("plain"):
             row["plain"] = True
             row["audioArr"] = None
+        # W161-F3: the timer guard (the message's >= test after the same
+        # tick's timer advance — map6_s04_2.c:2581)
+        if m.get("timerGe"):
+            row["timerGuardQ12"] = m["timerGuardQ12"]
+            row["timerGe"] = True
         # the message TEXT (bytes verbatim from the overlay BIN's
         # MAP_MESSAGES table, JSON-escaped — the ~J/~N/~E language)
         text = entry.get("texts", {}).get(
