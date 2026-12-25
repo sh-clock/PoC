@@ -7,10 +7,12 @@
  *      street the OPEN.DMS cutscene plays in, cell (-1,3));
  *   2. imports the PoC's `--cutscene OPEN.DMS --cutscene-dump open.csv`
  *      audit dump through the REAL file input (#file-dms-csv);
- *   3. asserts the track exists (74 frames, rate 1, editor-preview-only);
- *   4. asserts evalTrack at t=0/36/36.5s EXACTLY matches the CSV rows
- *      (the camera pose the editor camera rides — engine Y-down -> GLB
- *      (x,-y,-z) at import; half-frame = the mid-lerp of rows 36/37);
+ *   3. asserts the track exists (74 frames, rate 10 — the C's default
+ *      cutRate, sh1_main.c:3101 — editor-preview-only);
+ *   4. asserts evalTrack at t=0/3.6/3.65s EXACTLY matches the CSV rows
+ *      (rate 10: frame f = t*10; the camera pose the editor camera
+ *      rides — engine Y-down -> GLB (x,-y,-z) at import; the 3.65 half
+ *      frame = the mid-lerp of rows 36/37);
  *   5. asserts the camdat EXPORT never carries the 'dms' track (the C
  *      twin sh1_camdat.c rejects unknown types — the schema stays
  *      unchanged).
@@ -62,7 +64,7 @@ await page.setInputFiles('#file-dms-csv', CSV);
 await page.waitForFunction('window.__camtrack.dmsTracks().length === 1');
 const info = (await page.evaluate('window.__camtrack.dmsTracks()'))[0];
 check('import: 74 playback frames (0..73)', info.frames === 74, `frames=${info.frames}`);
-check('import: rate 1 (the neutral event rate)', close(info.rate, 1), `rate=${info.rate}`);
+check('import: rate 10 (the C\'s default cutRate, sh1_main.c:3101)', close(info.rate, 10), `rate=${info.rate}`);
 check('import: name from the CSV file', /open/i.test(info.name), `name=${info.name}`);
 
 /* --- 3. the samples ride the CSV rows (engine Y-down -> GLB x,-y,-z) --- */
@@ -85,17 +87,18 @@ check('t=0 fov == 2*atan(112/205)', close(ev0.fovDeg, F0.fovDeg, 1e-3), `fov=${e
 
 const csvGlb = r => ({ pos: [r.px, -r.py, -r.pz], look: [r.lx, -r.ly, -r.lz], fov: r.fov });
 for (const t of [36, 72]) {
-  const ev = await page.evaluate(`window.__camtrack.evaluate(${JSON.stringify(info.id)}, ${t})`);
+  /* W179: rate 10 — frame f = t * rate, so CSV frame k lands at k/10 s */
+  const ev = await page.evaluate(`window.__camtrack.evaluate(${JSON.stringify(info.id)}, ${t / 10})`);
   const c = csvGlb(rows[t]);
-  check(`t=${t}s == CSV frame ${t} (rate 1: 1 playback frame/s)`,
+  check(`t=${t / 10}s == CSV frame ${t} (rate 10: 10 playback frames/s)`,
     ev.pos.every((v, i) => close(v, c.pos[i], 1e-5)) && ev.lookAt.every((v, i) => close(v, c.look[i], 1e-5)) && close(ev.fovDeg, c.fov, 1e-3),
     `pos=(${ev.pos.map(v => v.toFixed(3))}) fov=${ev.fovDeg.toFixed(2)}`);
 }
-/* the half-frame lerp: t=36.5 -> the midpoint of rows 36/37 */
+/* the half-frame lerp: t=3.65s (frame 36.5 at rate 10) -> the midpoint of rows 36/37 */
 {
-  const ev = await page.evaluate(`window.__camtrack.evaluate(${JSON.stringify(info.id)}, 36.5)`);
+  const ev = await page.evaluate(`window.__camtrack.evaluate(${JSON.stringify(info.id)}, 3.65)`);
   const A = csvGlb(rows[36]), B = csvGlb(rows[37]);
-  check('t=36.5s == the frame 36/37 mid-lerp',
+  check('t=3.65s == the frame 36/37 mid-lerp',
     ev.pos.every((v, i) => close(v, (A.pos[i] + B.pos[i]) / 2, 1e-5)) &&
     ev.lookAt.every((v, i) => close(v, (A.look[i] + B.look[i]) / 2, 1e-5)),
     `pos=(${ev.pos.map(v => v.toFixed(3))})`);

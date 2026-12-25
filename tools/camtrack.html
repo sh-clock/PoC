@@ -19737,7 +19737,20 @@ function importDmsCsv(file) {
       id: newId(), type: 'dms', enabled: true,
       name: file.name.replace(/\.csv$/i, '').slice(0, 60) || 'DMS cutscene',
       fovDeg: frames[0].fovDeg, loopMode: 'once',
-      rate: 1,                 /* the event-step rate (DMS frames / s) */
+      /* W179: 10 — the C's OWN default cutRate (sh1_main.c:3101, the
+       * W101/A1-F2 law: "10.0 — the corpus's dominant engine rate ...
+       * the 1.0 fallback crawled every non-OPEN cutscene 4-12x slower
+       * than the engine"). The --cutscene-dump CSV carries NO rate
+       * column (the writer sh1_dms.c:8125 prints frame..arz_deg only),
+       * so the C's DEFAULT is the faithful import default — the old 1
+       * crawled every imported preview 10x slow while the timeline
+       * voiceline fires (keyed on the DMS playback frame) stayed
+       * frame-exact, desyncing camera from audio. The engine's
+       * per-STEP rate schedule (s_openRates, sh1_dms.c:1494-1498:
+       * 10x/8x/4 fr/s spans) is NOT in the CSV at all — importing it
+       * is a new feature (a dump-writer column), documented as the
+       * follow-up, NOT this fix. */
+      rate: 10,                /* the event-step rate (DMS frames / s) */
       frames, dmsSource: file.name,
       lazyRateDegS: 25, weatherTarget: null, lensFlare: null, envDay: null, envNight: null,
       /* T7 (v1.4.13): the CUTSCENE TIMELINE VOICES — the per-cutscene fire
