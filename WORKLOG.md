@@ -16851,3 +16851,44 @@ and the port implements **neither**. `grep -rn "Sfx_WithPitchPlay\|Sfx_WithFallo
 **CARRIED FORWARD, still unfiled:** the HELD-ITEM system (proven absent; law `draw.c:619-889` + `:1264-1267` + `:195-203`; no PLM/LM loader in the port — only a comment at `sh1_anm.c:3951` — though Harry's bone coords DO exist `sh1_anm.c:93,283,309,403,416`; proven cause of the user's "LAST4 incorrect character loading" via `InvItemId_CutsceneBaby` -> BABY, `map7_s03_3.c:6728`); `GameFs_PlayerMapAnimLoad` (NURSE2 `map7_s01_2.c:525-528`, candidate cause of "NURSE2 incorrect HERO animations"); the NEVER-STAGED stereo pan basis (`sh1_audio_sfx_listener_view()` has no callers, so `Vc_StereoBalanceGet` always returns 0 — pre-existing, AMUSE1 engine balance -9 vs port 0, separate PR); `cmpsteps.py` still not run over the eng/portlog pairs; `all.py` still skips `dispatch=='sequential'` fnGroups and all of `MAP7_S03`, so the whole LAST/END family is uncovered by the harness and must be driven directly. Randomised order to resume: **LAST4 -> LAST3 -> NURSE2 -> then random**.
 
 **THE COMMANDMENTS (agents.md, embedded):** PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+---
+
+## W162 — STALE-MAIN INCIDENT, and a verified finding against PR #789. Read before trusting W160.
+
+**I filed PR #790 against a `main` that had moved 61 commits under me.** `main` went `8e38b1e` -> `afcfe63` while W160 was being written, and **#777 `fix/w155-sfx-positional` was merged into it**. #790 therefore DUPLICATES merged work and will not merge cleanly. **It should be CLOSED, not merged.** I have said so on the PR itself and retitled it `[SUPERSEDED — see comment]`. Lesson recorded as a standing rule: **`git fetch origin main` and re-check `git log --oneline <base>..origin/main` immediately before opening ANY PR — the repo has several agents merging concurrently and a branch base can go stale inside one session.**
+
+**WHAT CURRENT `main` ACTUALLY DOES (verified against `origin/main` @ `afcfe63`, built clean, 0 warnings).** It DOES play positional SFX, two ways: (1) `sem_sfxpos_fire()` `src/sh1_dms.c:4586-4626` + `k_semCSfxPos[]`, **28 rows, literal `Q12_VECTOR3` positions only**, via `sh1_audio_sfx_play_at_world(...)`; (2) `sem_sfx_dispatch(form, sfxId)` `:4349-4352`, `form == 2 -> sh1_audio_sfx_play(sfxId, 0, 0)`, **12 rows**. That second arm is **exactly right** and independently matches the law derived in W160 — `Q8_CLAMPED(1.0f)` = 255 not 256 (`fixed_point.h:303-305`) so `~255` -> `(u8)0`, balance 0 — confirmed by the original's own log for AMUSE2 (`eng/AMUSE2.0.txt` `sfx(1635,0,0) sfx(1636,0,0) sfx(1634,0,0) sfx(1633,0,0)`). So that half of W160 was redundant. Credit where due: whoever wrote W155 got the constant right.
+
+**THE MEASUREMENT THAT STANDS.** Rebuilt current `main`, cross-checked **all 68** decomp `Sfx_WithFlagsPlay` sites against `main`'s own generated tables by `(driver, step, sfxId)`:
+
+    decomp sfxPlay rows: 68 | COVERED by current main: 40 | STILL MISSING: 28
+
+The missing 28, with cites, are listed in full in #790's comment and group exactly into the two kinds `main`'s model cannot express, because `k_semCSfxPos[]` holds a LITERAL `Q12_VECTOR3` and the `form == 2` arm holds NO position:
+- **npcChara, 3** (`&NPC_CHARA(n).position` — a LIVE character position): **AMUSE1 `Sfx_Unk1625`/`Sfx_Unk1624` `map6_s04_2.c:2526,2527`**; **LAST3 `Sfx_Unk1670` `map7_s03_3.c:6132`**.
+- **null + Mono|NoDistAtten, 10** (the `form==2` arm covers only 12 of these 22): AMUSE2B x4 `map6_s04_2.c:2894,2911,2947,2970`; ENDAA `Sfx_Unk1690` `map7_s03_3.c:7522`; ENDAB `Sfx_Unk1688/1694/1694/1695/1689` `map7_s03_3.c:7304,7318,7328,7319,7360`.
+- **engineGlobal, 15** (`&g_WorldObject_Door.position` etc.): AQSH1 `map4_s01_2.c:408,417`; CAFE2 `map0_s01_events.c:689,702,703`; DRIVR `map7_s01_2.c:1694,1715,1729`; HP1F03 `map3_s00_2.c:412,420`; HSPTL2 `map3_s06_2.c:203,208,331`; NURSE2 `map7_s01_2.c:465,475`.
+
+**-> SO THE CORRECT NEXT PR IS NARROW: rebased on `afcfe63`, adding ONLY these 28 rows, and it must extend the row model to carry `npcChara` and `engineGlobal` position kinds. W160's evidence that survives and should be reused there:** `Q8_CLAMPED(1.0f)==255` not 256; `Sd_SfxPlay`'s 3rd param is `q0_8` = `unsigned char` (`types.h:29`) so `~adjVol` arrives as `255 - adjVol`; **SOURCE ORDER MATTERS — AMUSE1 case 8 plays 1625 THEN 1624 (`map6_s04_2.c:2526-2527`), proven by `eng/AMUSE1.0.txt` `T 415 8 9 0 573440 sfx(1625,-9,191) sfx(1624,-9,191)`, and sorting by `sfxId` reverses them (I made exactly that mistake and caught it against the engine log)**; both branches verified against the original's own execution log; 27/27 cutscenes byte-identical (`cmp`) to pristine `main`.
+
+**VERIFIED FINDING AGAINST PR #789 (comment posted, `…/pull/789#issuecomment-8054757383`).** #789 says it fixes "AMUSE1 Sfx_Unk1625/1624 and ENDAB Sfx_Unk1689 were silent" by correcting bed-row suppression in `cs_walk_covered_ids()`. **I built #789's branch (`d362916`) and ran it against the real US-disc DMS with two controls. It does not achieve its stated goal.**
+
+| AMUSE1, `APU0002.glb --shot t=25`, `FOGPOC_CUTTRACE=1` | SFX fired |
+|---|---|
+| `main` @ `afcfe63` | **none** |
+| **#789** | **none** |
+| control (#790 branch) | **1624, 1625** |
+
+| ENDAB, `ER03FD.glb --shot t=90` | SFX fired |
+|---|---|
+| `main` @ `afcfe63` | **none** |
+| **#789** | **none** |
+| control (#790 branch) | **1688, 1689, 1690, 1694, 1695** |
+
+#789's diagnosis of the suppression bug is CORRECT and worth keeping (counting a `Sd_SfxStop` row as a walk PLAY is a real defect), but **removing the suppression is not sufficient — the rows are not in the driver tables at all, so there is nothing to un-suppress.** Suggested to #789: keep the suppression fix, retitle it to claim that bug rather than the restored sound.
+
+**ALSO ESTABLISHED THIS SESSION, pre-existing on `main`:** the stereo pan basis is NEVER staged — `sh1_audio_sfx_listener_view()` has NO callers — so `Vc_StereoBalanceGet` always returns 0 and every positioned sound in the port is centred. AMUSE1's engine balance is `-9` where the port gives `0`. True of `main`'s own `sh1_audio_sfx_play_at_world` path, so it is NOT caused by any recent PR. Separate defect, separate PR, still unfiled.
+
+**OPEN PR COUNT 19** (was 46 — many merged; re-fetch before assuming). Mine: #781, #782, #783 (W159), #790 (**SUPERSEDED, close**), #791 (this worklog), #792 (the 63-site pitched-SFX report). #778 PROVEN FALSE POSITIVE. #779 TRUE POSITIVE but hand-edits a GENERATED file. **#789 verified NOT to achieve its stated goal.** Still unfiled and carried forward: the HELD-ITEM system (proven absent — law `draw.c:619-889`, port has no PLM/LM loader but DOES have Harry's bone coords; proven cause of "LAST4 incorrect character loading"); the 63-site `Sfx_WithPitchPlay`/`Sfx_WithFalloffAndPitchPlay` gap (now #792); `GameFs_PlayerMapAnimLoad` (NURSE2 `map7_s01_2.c:525-528`); the never-staged pan basis; `cmpsteps.py` still not run; `all.py` still skips `dispatch=='sequential'` and all of `MAP7_S03`.
+
+**THE COMMANDMENTS (agents.md, embedded):** PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY; **AND NEW FROM W162: RE-FETCH `origin/main` AND DIFF YOUR BASE AGAINST IT IMMEDIATELY BEFORE OPENING ANY PR.**
