@@ -116,7 +116,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M6S04.ANM",
@@ -342,7 +342,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M6S04.ANM",
@@ -568,7 +568,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M6S04.ANM",
@@ -628,7 +628,7 @@
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP4_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP4_S01.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M4S01.ANM",
@@ -795,7 +795,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP4_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP4_S01.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M4S01.ANM",
@@ -1210,7 +1210,7 @@
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP7_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S01.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S01.ANM",
@@ -1366,7 +1366,7 @@
   ],
   "notes": [
    "RE-ATTRIBUTED (the W116 event-skew fix): the rows are func_800E787C's own PLAYER SetStates for the ENDAA phase (cases 1-16; its case 1 :7281 fixes the FS_BUFFER_18 the func_800E62CC case 38 :6899 queue loaded). The cases 17-31 npcSetStates belong to the driver's ENDAB stretch (its own 0-121 timeline, D_800F4806=0).",
-   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S03.ANM",
@@ -1558,7 +1558,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S03.ANM",
@@ -1626,7 +1626,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S03.ANM",
@@ -1795,7 +1795,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP7_S02.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S02.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S02.ANM",
@@ -1851,7 +1851,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP7_S02.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S02.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S02.ANM",
@@ -1970,7 +1970,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP3_S00.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP3_S00.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M3S00.ANM",
@@ -2068,7 +2068,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP3_S06.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP3_S06.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M3S06.ANM",
@@ -2139,7 +2139,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP3_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP3_S04.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M3S04.ANM",
@@ -2192,7 +2192,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP4_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP4_S04.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M4S04.ANM",
@@ -2328,7 +2328,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP4_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP4_S04.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M4S04.ANM",
@@ -2458,7 +2458,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP7_S00.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S00.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S00.ANM",
@@ -2489,7 +2489,7 @@
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP7_S02.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S02.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S02.ANM",
@@ -2631,7 +2631,7 @@
   ],
   "notes": [
    "RE-ATTRIBUTED (the W116 event-skew fix): LAST12's PLAYER is func_800E4714 (the func_800E3390 dispatcher case 0 queues+fixes it :5307-5309 and calls func_800E4714 :5332/:5337); the old entry claimed 'no PLAYER SetState commands' because the ripper had scanned the DISPATCHER, not the player.",
-   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S03.ANM",
@@ -2800,7 +2800,7 @@
   ],
   "notes": [
    "RE-ATTRIBUTED (the W116 event-skew fix): LAST3's PLAYER is func_800E514C (its case 0 :6123 fixes the FS_BUFFER_18 the func_800E4714 case 29 :6084 queue loaded); the old entry named the queuer as the driver.",
-   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S03.ANM",
@@ -2983,7 +2983,7 @@
   ],
   "notes": [
    "RE-ATTRIBUTED (the W116 event-skew fix): these rows + npcSetStates cite func_800E62CC's own SetState sites - LAST4's true PLAYER (case 0 :6615 fixes the FS_BUFFER_20 the func_800E514C case 56 :6533 queue loaded). They were keyed under ENDAA by the ripper's one-step chain shift.",
-   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S03.ANM",
@@ -3061,7 +3061,7 @@
   ],
   "notes": [
    "RE-ATTRIBUTED (the W116 event-skew fix): LAST5's law is the primary func_800E70F0 (timer 0..68) then the continuation func_800E7380 (its case 0 writes timer=69 and fires the 4698 line); the old entry named func_800E4714 (LAST12's player) as the driver.",
-   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M7S03.ANM",
@@ -3107,7 +3107,7 @@
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP1_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP1_S01.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M1S01.ANM",
@@ -3152,7 +3152,7 @@
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HBM6_S4C.ANM",
@@ -3247,12 +3247,12 @@
    }
   ],
   "notes": [
-   "RESOLVED (W119): the g_MapHeaderTable_38 raw .data dumped from the genuine overlay BINs (map7_s01.yaml [0x15CA0 data] -> w118/vin/MAP7_S01.BIN; map7_s02 at 0x1C4C8 -> MAP7_S02.BIN): state 51 -> key ANIM_STATUS(200,false)=400 -> row 13 pair 0x6766 -> fc48(+1,time 975) -> status 103 (ANIM_STATUS(51,true), PlayLoop kfs 975-978); state 72 -> key 340 -> row 12 pair 0x6564 -> fb94 -> status 100 (ANIM_STATUS(50,false), blend->PlayOnce kfs 954-974); state 155 -> key 430 -> row 17 pair 0x6F6E -> fb94 -> status 110 (ANIM_STATUS(55,false), blend->PlayOnce kfs 678-732 rate 10). Cross-verified: the 4-kf PlayLoop-at-key-400 law in every reconstructed twin (map0_s01/map2_s01/map5_s03), the sharedFunc keyframeIdx literals 678/733/793/834 = map7-local anim starts, GARAGE1 state 51->97 confirming the fc48 +1 law. Row 1's at moved 20.0 -> 8.0: case 4's Event_WaitTimer(Q12(0.8f)) (map7_s01_2.c:276) exits the state at t=0.8 s -> SetState 72 fires at timer ~8 (the 20.0 census value made the row SHADOWED by case 8's same-at SetState 51 row \u2014 status 100 never became active). map7_s02's state 155 -> 114 (pair 0x7372, anim 57) renders identically (same kf range 678-732, same playback rows) \u2014 the s01 statuses serve both boots."
+   "RESOLVED (W119): the g_MapHeaderTable_38 raw .data dumped from the genuine overlay BINs (map7_s01.yaml [0x15CA0 data] -> w118/vin/MAP7_S01.BIN; map7_s02 at 0x1C4C8 -> MAP7_S02.BIN): state 51 -> key ANIM_STATUS(200,false)=400 -> row 13 pair 0x6766 -> fc48(+1,time 975) -> status 103 (ANIM_STATUS(51,true), PlayLoop kfs 975-978); state 72 -> key 340 -> row 12 pair 0x6564 -> fb94 -> status 100 (ANIM_STATUS(50,false), blend->PlayOnce kfs 954-974); state 155 -> key 430 -> row 17 pair 0x6F6E -> fb94 -> status 110 (ANIM_STATUS(55,false), blend->PlayOnce kfs 678-732 rate 10). Cross-verified: the 4-kf PlayLoop-at-key-400 law in every reconstructed twin (map0_s01/map2_s01/map5_s03), the sharedFunc keyframeIdx literals 678/733/793/834 = map7-local anim starts, GARAGE1 state 51->97 confirming the fc48 +1 law. Row 1's at moved 20.0 -> 8.0: case 4's Event_WaitTimer(Q12(0.8f)) (map7_s01_2.c:276) exits the state at t=0.8 s -> SetState 72 fires at timer ~8 (the 20.0 census value made the row SHADOWED by case 8's same-at SetState 51 row — status 100 never became active). map7_s02's state 155 -> 114 (pair 0x7372, anim 57) renders identically (same kf range 678-732, same playback rows) — the s01 statuses serve both boots."
   ],
   "mapAnm": {
    "name": "HBM7_SLS.ANM",
    "baseKf": 676,
-   "site": "src/maps/map7_s01/map7_s01_2.c:235 Fs_QueueStartRead(FILE_ANIM_HBM7_SLS_ANM, FS_BUFFER_4) (the twin map7_s02_2.c:372); the cutscene-specific Harry map ANM that REPLACES the map default HB_M7S01.ANM in FS_BUFFER_4 (partial overwrite: 210 kf of the 410-kf block \u2014 the 954-978 states read the RETAINED HB_M7S01 tail, engine law)"
+   "site": "src/maps/map7_s01/map7_s01_2.c:235 Fs_QueueStartRead(FILE_ANIM_HBM7_SLS_ANM, FS_BUFFER_4) (the twin map7_s02_2.c:372); the cutscene-specific Harry map ANM that REPLACES the map default HB_M7S01.ANM in FS_BUFFER_4 (partial overwrite: 210 kf of the 410-kf block — the 954-978 states read the RETAINED HB_M7S01 tail, engine law)"
   }
  },
  "NURSE2": {
@@ -3315,12 +3315,12 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP7_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP7_S01.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
-   "name": "HB_M7S01.ANM",
+   "name": "HBM7_SLS.ANM",
    "baseKf": 676,
-   "site": "the map default: GameFs_PlayerMapAnimLoad (player_control.c:8290-8304) reads HB_M0S00.ANM + mapIdx into FS_BUFFER_4 at every map boot; the driver swaps no cutscene-specific ANM (no Fs_QueueStartRead(FILE_ANIM_*_ANM, FS_BUFFER_4) in its own file)"
+   "site": "CHAIN RESIDUE (map_events.c rows [52]->[53]->[54], map7_s01): NURSE1's driver func_800D725C loads HBM7_SLS.ANM into FS_BUFFER_4 (map7_s01_2.c:235, partial overwrite: 210 kf of the 410-kf block); row [53] is SysState_Fmv (eventParam 5, NO LoadRoom) so the map/ANM buffers persist through the FMV; row [54] is NURSE2's driver func_800D7A60 whose own fns load no ANM — it inherits the HBM7_SLS head on the retained HB_M7S01 tail; row [55]'s LoadRoom(169) after NURSE2 is what finally resets the buffers (GameFs_PlayerMapAnimLoad, player_control.c:8290-8304). NURSE2's own exits restore via GameFs_PlayerMapAnimLoad (map7_s01_2.c:526 / map7_s02_2.c:661)."
   }
  },
  "PARK": {
@@ -3361,7 +3361,7 @@
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HBM6_S4B.ANM",
@@ -3552,7 +3552,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP5_S02.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP5_S02.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M5S02.ANM",
@@ -3656,7 +3656,7 @@
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S00.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S00.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M6S00.ANM",
@@ -3886,7 +3886,7 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S01.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M6S01.ANM",
@@ -3932,7 +3932,7 @@
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP4_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP4_S01.BIN .data (W120-A1, tools/dump_map_tables.py) — the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
    "name": "HB_M4S01.ANM",
