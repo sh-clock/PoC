@@ -454,6 +454,32 @@ static void dump_cs_tick(double dt, void *ctx) {
         sh1_perf_enter(SH1_PERF_CS_AUDIO);   /* W128-F */
         sh1_audio_cutscene_tick((double)g_cutPlayer.timerQ12 / 4096.0);
         sh1_perf_exit();
+        /* W160: THE PRESENTATION MACHINES THE ENGINE TICKS EVERY GAME FRAME.
+         * game_main.c's frame loop runs CameraStateUpdate (game_sys_states.c
+         * :142) + Screen_FadeUpdate (game_main.c:210) once per game frame —
+         * the live/product loop's own pair (sh1_playback_selfview.c:572-573,
+         * sh1_cutscene_border_tick(dtQ12) then sh1_screen_fade_tick(dtQ12,0)).
+         * The dump path ran NEITHER, so every Event_ScreenFadeCmd whose Wait
+         * arm blocks on the fade can never return:
+         *   events_util.c:279-288 (ScreenFadeCmd_Wait, fadeType < ScreenBorders)
+         *     if ((fadeOut == false && Screen_IsFadeNone()) ||
+         *         (fadeOut == true  && Screen_IsFadeFinished()))
+         *         Event_SysStateStepIncrement(incSubStep);
+         * NURSE2's case 13 is exactly that form —
+         *   Event_ScreenFadeCmd(ScreenFadeCmd_Auto, true, false, Q12(0.25f), false);
+         * (map7_s01_2.c:498) with fadeOut == true and incSubStep == false — so
+         * the cutscene pinned itself at step 13 and NEVER ended.  Measured on
+         * the real ER04FD room GLB, 200 s of --audio-dump:
+         *   port   T 5998 13 13 0 622592 -      (still step 13, no END)
+         *   engine T 693 19 0 0 -1 file(ANIM/HB_M7S01.ANM)   (ended at tick 693)
+         * The engine's own delta is used, truncated the way its g_DeltaTime is
+         * (game_main.c:292 `Q12_MULT(526, 1063) >> 12` = 136 at 1/30) so the
+         * dump and the live loop advance the SAME machine by the SAME step. */
+        {
+            int32_t dtQ12 = (int32_t)((1.0 / 30.0) * 4096.0);
+            sh1_cutscene_border_tick(dtQ12);
+            sh1_screen_fade_tick(dtQ12, 0);  /* Fs_QueueGetLength() = 0 */
+        }
         s_tickAcc -= 1.0 / 30.0;
     }
 }
