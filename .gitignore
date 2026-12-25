@@ -42,3 +42,5 @@ glbs/
 tools/tests/t2_ref/
 glbs_chara/
 glbs_chara
+# W164: the staged E2E corpus (per-box, never tracked — the W163 law)
+glbs_all/
