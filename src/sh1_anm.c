@@ -1226,6 +1226,16 @@ typedef struct {
      * vcol dim consumes it (draw.c:1250-1292: the chara dims to
      * (1 - timer) * the tint while timer != 0). */
     int32_t  timerC6;
+    /* W159: THE DESPAWN — chara->model.charaId == Chara_None. The engine's
+     * Game_NpcUpdate skips such a slot ENTIRELY (`if (curNpc->model.
+     * charaId == Chara_None || curNpc->model.charaId == Chara_Padlock)
+     * continue;`, npc_main.c:256-260) — no charaUpdateFunc (no animation
+     * advance) and no WorldGfx_CharaDraw (npc_main.c:362-364). Set by
+     * Chara_ModelCharaIdClear (spawn.c:139) and func_800E9490
+     * (map7_s03_3.c:8089); cleared again by Chara_Spawn's own
+     * `model.charaId = charaId` + `anim.flags |= AnimFlag_Visible`
+     * (spawn.c:117-121) / func_800E9444 (map7_s03_3.c:8078-8085). */
+    int      despawned;
 } AnmCharaInst;
 
 static AnmChara     g_anmCharas[ANM_MAX_CHARAS];
@@ -2538,6 +2548,12 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
     for (int i = 0; i < g_anmInstCount; i++) {
         AnmCharaInst *inst = &g_anmInsts[i];
         AnmChara *c = inst->c;
+        /* W159: charaId == Chara_None — Game_NpcUpdate's own skip
+         * (npc_main.c:256-260 `continue;`): the despawned NPC runs NO
+         * charaUpdateFunc, so its ANM does not advance and its DMS
+         * transform is not re-read. The actor freezes where the clear
+         * left it and stops drawing (sh1_render.c's item gate). */
+        if (inst->despawned) continue;
         /* 1. the actor TRS: the DMS timeline per tick (the drivers'
          * Dms_CharacterTransformGet, map0_s00_2.c:229) */
         if (cut && inst->dmsIdx >= 0) {
@@ -3879,6 +3895,10 @@ int sh1_anm_player_playback_end(void) {
 /* FADE-TO-BLACK, map7_s03_3.c:7147-7150).                              */
 /* ==================================================================== */
 static int32_t g_anmC6Any;   /* any instance faded — the render fast gate */
+/* W159: any instance despawned (charaId == Chara_None) — the render fast
+ * gate, the g_anmC6Any pattern (a room with no cutscene clear pays one
+ * branch). */
+static int     g_anmDespawnAny;
 
 void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12) {
     if (!charaName || !charaName[0]) return;
@@ -4179,6 +4199,16 @@ int sh1_anm_chara_slot_spawn(const char *charaName) {
      * row, the zeroed anim state, the row's CURRENT ANM set — the CHARA_
      * FILE_INFOS[.animFileIdx] read the load chain walks) */
     int ok = sh1_anm_npc_rebind(host->name, charaName);
+    /* W159: the spawn UNDOES the despawn — Chara_Spawn writes
+     * `model.charaId = charaId` + `anim.flags |= AnimFlag_Visible`
+     * (spawn.c:117-121), func_800E9444 the same pair (map7_s03_3.c:
+     * 8082-8084); the slot is back in Game_NpcUpdate's loop. */
+    for (int k = 0; k < g_anmInstCount; k++) {
+        AnmCharaInst *inst = &g_anmInsts[k];
+        if (!inst->c || inst->c != host) continue;
+        if (row >= 0 && inst->idRow != row) continue;
+        inst->despawned = 0;
+    }
     if (ok)
         printf("[anm-chara] slot spawn %s: the row-keyed rebind took the "
                "live %s instance (the god-birth staging, func_800E9444 "
@@ -4189,6 +4219,70 @@ int sh1_anm_chara_slot_spawn(const char *charaName) {
                "took the row (the host never staged) — the honest "
                "print-only\n", charaName, host->name);
     return ok;
+}
+
+/* W159: THE DESPAWN — Chara_ModelCharaIdClear / func_800E9490's own law.
+ * Both are the single write `chara->model.charaId = Chara_None;`
+ * (spawn.c:139 / map7_s03_3.c:8089), and Chara_None is what removes the
+ * character from the game: Game_NpcUpdate's per-NPC loop continues past
+ * such a slot (npc_main.c:256-260) so its charaUpdateFunc never runs (no
+ * animation advance) and WorldGfx_CharaDraw never draws it (npc_main.c:
+ * 362-364). Returns the number of live instances the write reached (0 =
+ * the chara never staged one — the engine's own no-op class, since
+ * clearing an empty slot only rewrites a zeroed SubCharacter). */
+int sh1_anm_chara_slot_despawn(const char *charaName) {
+    if (!charaName || !charaName[0]) return 0;
+    int row = -1;
+    AnmChara *c = sh1_anm_chara_find(charaName, &row);
+    if (!c) return 0;
+    int n = 0;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        AnmCharaInst *inst = &g_anmInsts[k];
+        if (inst->c != c) continue;
+        if (row >= 0 && inst->idRow != row) continue;
+        inst->despawned = 1;
+        n++;
+    }
+    if (n > 0) {
+        g_anmDespawnAny = 1;
+        printf("[anm-chara] %s: despawned (model.charaId = Chara_None — "
+               "%d instance(s) out of Game_NpcUpdate's loop, npc_main.c:"
+               "256-260; no anim advance, no WorldGfx_CharaDraw)\n",
+               charaName, n);
+    }
+    return n;
+}
+
+/* W159: is this chara's live instance despawned (charaId == Chara_None)?
+ * The DMS-entry-keyed form of the same question, for the draw path's
+ * sh1_cutscene_npc_cleared item gate. 0 = not staged / not despawned. */
+int sh1_anm_chara_is_despawned(const char *charaName) {
+    if (!g_anmDespawnAny || !charaName || !charaName[0]) return 0;
+    int row = -1;
+    AnmChara *c = sh1_anm_chara_find(charaName, &row);
+    if (!c) return 0;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        const AnmCharaInst *inst = &g_anmInsts[k];
+        if (inst->c != c) continue;
+        if (row >= 0 && inst->idRow != row) continue;
+        if (inst->despawned) return 1;
+    }
+    return 0;
+}
+
+/* W159: does this Scene item belong to a despawned instance? The item's
+ * vbase/vcount span IS the instance's render slice (the timer_C6 lookup's
+ * own addressing, sh1_anm_item_timer_c6). 0 = draw it. */
+int sh1_anm_item_despawned(int vbase) {
+    if (!g_anmDespawnAny) return 0;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        const AnmCharaInst *inst = &g_anmInsts[k];
+        if (!inst->despawned || !inst->c) continue;
+        int base = inst->sceneVertBase;
+        int span = inst->c->vertCount;
+        if (vbase >= base && vbase < base + span) return 1;
+    }
+    return 0;
 }
 
 /* the charaSpawns fallback: one instance per matching spawn (COC-bearing
