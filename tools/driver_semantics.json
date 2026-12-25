@@ -62670,6 +62670,16 @@
    "camShifts": [],
    "charaClears": [
     {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:606 (MapEvent_KaufmannBarFightCutscene, case 12)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "charaClear",
+     "npc": 1,
+     "op": "statusDec",
+     "overlay": "MAP5_S02",
+     "step": 12
+    },
+    {
      "cite": "src/maps/map5_s02/map5_s02_2.c:715 (MapEvent_KaufmannBarFightCutscene, case 35)",
      "fn": "MapEvent_KaufmannBarFightCutscene",
      "fnGroup": 0,
