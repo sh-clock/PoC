@@ -7018,7 +7018,9 @@
      "overlay": "MAP6_S04",
      "sfxEnum": "Sfx_Unk1624",
      "sfxId": 1624,
-     "step": 13
+     "step": 13,
+     "timerGuardOp": 1,
+     "timerGuardQ12": 827392
     },
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2647 (func_800E3244, case 27)",

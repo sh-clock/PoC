@@ -590,7 +590,8 @@ def emit_w2a(out, tab, files, anim):
     out.append(" * 2 Sfx_WithFlagsPlay(NULL, full-vol, Mono|NoDistAtten)"
                " (sfx.c:151-202). */")
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
-               " int8_t form; } Sh1SemCSfx;")
+               " int8_t form; int32_t timerGuardQ12; int8_t timerGuardOp; }"
+               " Sh1SemCSfx;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
                " rateQ12, capQ12; int8_t clamp, autoAdv, handMin; } Sh1SemCTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
@@ -761,7 +762,9 @@ def emit_w2a(out, tab, files, anim):
                                                       "seconds"]))
         rows["sfx"] = _dedupe(e.get("sfxCalls") or [],
                               lambda r: _rowkey(r, ["fnGroup", "step",
-                                                     "sfxId", "form"]))
+                                                     "sfxId", "form",
+                                                     "timerGuardQ12",
+                                                     "timerGuardOp"]))
         rows["timers"] = _dedupe(e.get("timerSteps") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "fromQ12", "rateQ12",
@@ -1046,9 +1049,12 @@ def emit_w2a(out, tab, files, anim):
                           else (r.get("seconds") or 0) / 4096.0)))
     emit_rows("Sh1SemCSfx", "k_semCSfx",
               [r for n in sem_rows for r in sem_rows[n]["sfx"]],
-              "{ %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
-                         r.get("sfxId", 0), _sfx_form(r)))
+                         r.get("sfxId", 0), _sfx_form(r),
+                         (r.get("timerGuardQ12") if r.get("timerGuardQ12")
+                          is not None else 0),
+                         (r.get("timerGuardOp") or 0)))
     emit_rows("Sh1SemCTimer", "k_semCTimers",
               [r for n in sem_rows for r in sem_rows[n]["timers"]],
               "{ %d, %d, %d, %d, %d, %d, %d, %d }",
