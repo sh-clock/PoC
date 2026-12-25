@@ -898,6 +898,18 @@ def semantics_fields(name, sem):
         # hold) — the guarded body's write fires under the same branch law
         # the dmsLoads rows ride (AMUSE2 case 43's NO_VALUE,
         # map6_s04_2.c:3012-3018).
+        # W170 (lightIntensity audit): the case bodies' own WORLD-LIGHT
+        # multiplier writes — g_SysWork.lightIntensity = Q12(x) — the
+        # value WorldEnv_Update multiplies the whole light by every frame
+        # (effects.c:476-478). The GLB-alone law: the walk reads these
+        # FIRST, the compiled k_semCLightInts twin is the no-embed
+        # fallback (the same rows, one fire body).
+        "lightIntensities": [{"step": r.get("step", 0),
+                              "fnGroup": r.get("fnGroup", 0),
+                              "valueQ12": r.get("valueQ12", 0),
+                              "cite": r["cite"], "fn": r["fn"],
+                              "overlay": r["overlay"]}
+                             for r in entry.get("lightIntensities", [])],
         "timerSets": [{"step": r["step"], "var": r["var"],
                        "valueQ12": r["valueQ12"],
                        "valueF": r.get("valueF"),
@@ -1014,7 +1026,8 @@ def family_census(driver_node):
     FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
             "sfxCalls", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
-            "awaitAnims", "timerC6s", "timerSets", "spawns2", "cams",
+            "awaitAnims", "timerC6s", "timerSets", "lightIntensities",
+            "spawns2", "cams",
             "boneCams",
             "camShifts", "heroRotYs", "dmsLoads", "machines", "dmsIndex",
             "skipGates"]

@@ -1002,6 +1002,19 @@ typedef struct { int step, fnGroup, bone;
 typedef struct { int step, fnGroup, guard, buf; char file[24]; } Sh1DmsSemDmsLoad;
 typedef struct { int step, fnGroup, write; int32_t value; } Sh1DmsSemMachine;
 typedef struct { int step, fnGroup; int32_t value; } Sh1DmsSemDmsIndex;
+/* W170 (lightIntensity audit): THE WORLD-LIGHT MULTIPLIER ROWS —
+ * g_SysWork.lightIntensity = Q12(x) inside a case body. The engine folds
+ * the value into the light EVERY frame (effects.c:476-478), so the
+ * case body's one-shot write holds for its whole step. Per-STEP rows:
+ * one driver writes several values from several cases (LAST3's 12 rows,
+ * map7_s03_3.c:6134..6545; AMUSE2 0.5/0.3594/1.0, map6_s04_2.c:2473/
+ * :2621/:2671). `valueQ12` is the q19_12 the engine stores (Q12(x) is
+ * TO_FIXED — it TRUNCATES, fixed_point.h:30-31). */
+typedef struct { int step, fnGroup; int32_t valueQ12; } Sh1DmsSemLightInt;
+/* the hostile-count bound: the corpus max is 12 rows on one driver
+ * (LAST3); 32 is the loud-reject bound, the same discipline the other
+ * fixed families carry. */
+#define SH1_DMS_SEM_LIGHTINTS 32
 typedef struct { int step, fnGroup, kind, slot;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
@@ -1093,6 +1106,15 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemClear    semClears[SH1_DMS_SEM_SLOTS * 4];
     Sh1DmsSemAwait    semAwaits[SH1_DMS_SEM_WAITS];
     Sh1DmsSemTimerSet semTimerSets[SH1_DMS_SEM_TIMERS];
+    /* W170: the case bodies' g_SysWork.lightIntensity = Q12(x) writes */
+    Sh1DmsSemLightInt semLightInts[SH1_DMS_SEM_LIGHTINTS];
+    int               semLightIntsN;
+    int32_t           semLightIntBootQ12;   /* the pre-cutscene value the
+                                             * END restores when the driver
+                                             * has no step==-1 restoration
+                                             * row (effects.c:211-218's
+                                             * Game_FlashlightAttribsSet is
+                                             * the general END law) */
     /* W148: the timer_C6 ramp rows + the per-slot fade state (the
      * SubCharacter's own timer_C6 values — the draw consumes them) */
     Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
@@ -1304,6 +1326,10 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     memset(p->semFeedFn, 0, sizeof(p->semFeedFn));
     p->semCamShiftXQ12 = 0;
     p->semHeroRotYQ12 = 0;
+    /* W170: the world-light multiplier's pre-cutscene value — the END
+     * restores it when the driver carries no default-clause row
+     * (effects.c:211-218's Game_FlashlightAttribsSet is the END law) */
+    p->semLightIntBootQ12 = sh1_scene_light_intensity_q12_get();
     sh1_mapmsg_clear();
     p->rateQ12 = (int32_t)(rate * (double)(1 << DMS_Q12_SHIFT));
     if (p->rateQ12 < 1) p->rateQ12 = 1;    /* 0 would freeze the cutscene */
@@ -1820,6 +1846,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semAGatesN = 0;
                 p->semDmsReadsN = p->semClearsN = 0;
                 p->semAwaitsN = p->semTimerSetsN = 0;
+                p->semLightIntsN = 0;
                 /* W148: the timer_C6 ramp state */
                 p->semTimerC6N = 0;
                 memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
@@ -2384,6 +2411,30 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->valueQ12 = v;
                     r->guard = (int)jint(rv, "guard", 0);
                 }
+                /* W170: THE WORLD-LIGHT MULTIPLIER ROWS — the case
+                 * bodies' g_SysWork.lightIntensity = Q12(x) writes
+                 * (effects.c:476-478). Same embed-first law as every
+                 * other family: the GLB's own rows serve, the compiled
+                 * k_semCLightInts twin is the no-embed fallback. */
+                const JValue *liJ = jarr(drv, "lightIntensities");
+                for (int i = 0; i < jcount(liJ); i++) {
+                    const JValue *rv = jat(liJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semLightIntsN >= SH1_DMS_SEM_LIGHTINTS) break;
+                    int step = jint(rv, "step", 0);
+                    int fg = jint(rv, "fnGroup", 0);
+                    int32_t v = (int32_t)jint(rv, "valueQ12", 0);
+                    int dup = 0;
+                    for (int e = 0; e < p->semLightIntsN && !dup; e++)
+                        if (p->semLightInts[e].fnGroup == fg &&
+                            p->semLightInts[e].step == step &&
+                            p->semLightInts[e].valueQ12 == v) dup = 1;
+                    if (dup) continue;
+                    Sh1DmsSemLightInt *r = &p->semLightInts[p->semLightIntsN++];
+                    r->step = step;
+                    r->fnGroup = fg;
+                    r->valueQ12 = v;
+                }
                 /* W136-T4: THE A7 ROW FAMILIES — the ten the W127-era
                  * pinned schema did not carry (the stale-embed root
                  * cause; the emitter's a7_family_rows maps tools/
@@ -2798,6 +2849,14 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             p->semTimerSets[i].step)
                             mx[p->semTimerSets[i].fnGroup] =
                                 p->semTimerSets[i].step;
+                    /* W170: the world-light rows bound the walk the same
+                     * way (their step IS a case number) */
+                    for (int i = 0; i < p->semLightIntsN; i++)
+                        if (FGOK(p->semLightInts[i].fnGroup) &&
+                            mx[p->semLightInts[i].fnGroup] <
+                            p->semLightInts[i].step)
+                            mx[p->semLightInts[i].fnGroup] =
+                                p->semLightInts[i].step;
                     for (int i = 0; i < p->semStepResetN; i++)
                         if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] <
                             p->semStepReset[i].step)
@@ -3163,6 +3222,9 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     memset(p->semFeedFn, 0, sizeof(p->semFeedFn));
     p->semCamShiftXQ12 = 0;
     p->semHeroRotYQ12 = 0;
+    /* W170: the world-light rows + the boot snapshot */
+    p->semLightIntsN = 0;
+    p->semLightIntBootQ12 = sh1_scene_light_intensity_q12_get();
     /* W136-T4: the embed's malloc'd A7 rows — the compiled loader's
      * reset frees them so the compiled route serves under the chain (a
      * fresh copy would be a second owner of the same rows) */
@@ -3380,6 +3442,15 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->step = d->timerSets[i].step; t->fnGroup = d->timerSets[i].fnGroup;
         t->valueQ12 = d->timerSets[i].valueQ12;
         t->guard = d->timerSets[i].guard;
+    }
+    /* W170: the world-light multiplier rows (k_semCLightInts — the
+     * compiled twin of the embed's lightIntensities[]) */
+    for (int i = 0; i < d->nLightInts &&
+         p->semLightIntsN < SH1_DMS_SEM_LIGHTINTS; i++) {
+        Sh1DmsSemLightInt *t = &p->semLightInts[p->semLightIntsN++];
+        t->step = d->lightInts[i].step;
+        t->fnGroup = d->lightInts[i].fnGroup;
+        t->valueQ12 = d->lightInts[i].valueQ12;
     }
     /* W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor the
      * chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
@@ -4824,6 +4895,44 @@ static void sem_leave_step(Sh1DmsPlayer *p) {
     }
 }
 
+/* W170 (lightIntensity audit): THE WORLD-LIGHT MULTIPLIER FIRE — the
+ * case body's `g_SysWork.lightIntensity = Q12(x)` write. The engine's
+ * switch runs the case ONCE per entry (game.h:506-514), so the value is
+ * a one-shot per step visit, exactly like the timer/dmsLoad rows. The
+ * carrier is the port's single g_SysWork.lightIntensity stand-in
+ * (sh1_scene.c; the sh1_billboard.c per-frame Q12_MULT that matches
+ * effects.c:476-478 runs on it). Embed-first, compiled fallback — the
+ * same two-source law as every other family. */
+void sh1_scene_light_intensity_q12_set(int32_t q12);
+
+static void sem_lightint_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semLightIntsN > 0) {
+        for (int i = 0; i < p->semLightIntsN; i++) {
+            const Sh1DmsSemLightInt *r = &p->semLightInts[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_scene_light_intensity_q12_set(r->valueQ12);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: g_SysWork.lightIntensity = "
+                       "%.4f (Q12 %d) — the WORLD-LIGHT multiplier the "
+                       "frame's light is scaled by (effects.c:476-478)\n",
+                       step, (double)r->valueQ12 / 4096.0, r->valueQ12);
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nLightInts; i++) {
+            const Sh1SemCLightInt *r = &cd->lightInts[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_scene_light_intensity_q12_set(r->valueQ12);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: g_SysWork.lightIntensity = "
+                       "%.4f (Q12 %d) — the WORLD-LIGHT multiplier the "
+                       "frame's light is scaled by (effects.c:476-478)\n",
+                       step, (double)r->valueQ12 / 4096.0, r->valueQ12);
+        }
+    }
+}
+
 /* the step's one-shot rows — fired ONCE per step visit (the entered
  * latch); the scrub-back re-arms (a replay re-fires, the PoC's viewer
  * semantics — the engine is linear) */
@@ -4863,6 +4972,8 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     if (p->semEntered[step]) return;
     p->semEntered[step] = 1;
     const int fn = p->semFnIdx;
+    /* W170: the case body's g_SysWork.lightIntensity = Q12(x) write */
+    sem_lightint_fire_group(p, step);
     /* W127/F11: THE DIRECT TIMER WRITE — g_Cutscene_Timer = Q12(x) (the
      * case body's own assignment, NURSE1 case 8's 21.0f,
      * map7_s01_2.c:296): applied verbatim BEFORE any gate reads the
@@ -5236,6 +5347,8 @@ int sh1_screen_is_fade_none(void);
 int sh1_cutscene_border_state(void);
 void sh1_cutscene_light_restore(void);
 void sh1_lens_flare_enable(void);
+/* W170: the world-light multiplier carrier (sh1_scene.c) */
+int32_t sh1_scene_light_intensity_q12_get(void);
 
 /* W135-A4: THE END RESTORE STACK — the default clause's own ordered
  * restore chain, the VERBATIM sequence of map7_s03_3.c:5493-5522 (the
@@ -5396,6 +5509,57 @@ static void sem_end(Sh1DmsPlayer *p) {
     LOG_INFO("[cutscene] the END: Game_FlashlightAttribsSet() + "
            "g_SysWork.lightIntensity = Q12(1.0f) (map7_s03_3.c:5521; "
            "the boot light restored through sh1_cutscene_light_restore)\n");
+    /* W170 (lightIntensity audit): THE WORLD-LIGHT MULTIPLIER AT THE
+     * END. The engine's END law is effects.c:211-218 —
+     * Game_FlashlightAttribsSet() writes `g_SysWork.lightIntensity =
+     * Q12(1.0f)` before restoring the flashlight's bone pair — and the
+     * drivers own default clauses that carry an explicit restoration row
+     * (15 corpus drivers: e.g. AMUSE2 map6_s04_2.c:2671, NURSE2's twin
+     * :539-542, HIDDEN1 map7_s02_2.c:2057) write their own value at the
+     * same moment. Fire the driver's own step==-1 rows first (the
+     * verbatim site order: the default clause's body, then the shared
+     * epilogue); with no such row the epilogue's Q12(1.0f) is the value
+     * (and the pre-cutscene carrier value — the boot snapshot — is what
+     * the identity restores to). */
+    {
+        int restored = 0;
+        if (p->semLightIntsN > 0) {
+            for (int i = 0; i < p->semLightIntsN; i++) {
+                const Sh1DmsSemLightInt *r = &p->semLightInts[i];
+                if (r->step != -1) continue;
+                sh1_scene_light_intensity_q12_set(r->valueQ12);
+                restored = 1;
+                LOG_INFO("[cutscene] the END: g_SysWork.lightIntensity = "
+                       "%.4f (Q12 %d) — the driver's own default-clause "
+                       "restoration row\n",
+                       (double)r->valueQ12 / 4096.0, r->valueQ12);
+            }
+        } else {
+            const Sh1SemCDriver *cd = sem_cdrv(p);
+            for (int i = 0; cd && i < cd->nLightInts; i++) {
+                const Sh1SemCLightInt *r = &cd->lightInts[i];
+                if (r->step != -1) continue;
+                sh1_scene_light_intensity_q12_set(r->valueQ12);
+                restored = 1;
+                LOG_INFO("[cutscene] the END: g_SysWork.lightIntensity = "
+                       "%.4f (Q12 %d) — the driver's own default-clause "
+                       "restoration row\n",
+                       (double)r->valueQ12 / 4096.0, r->valueQ12);
+            }
+        }
+        if (!restored) {
+            /* no row: the epilogue's own Game_FlashlightAttribsSet value
+             * is the pre-cutscene carrier (the boot snapshot) */
+            sh1_scene_light_intensity_q12_set(p->semLightIntBootQ12);
+            LOG_INFO("[cutscene] the END: g_SysWork.lightIntensity = "
+                   "%.4f (Q12 %d) — the boot value (no default-clause "
+                   "row; effects.c:211-218's Game_FlashlightAttribsSet "
+                   "writes Q12(1.0f) and the carrier snapshotted at "
+                   "boot)\n",
+                   (double)p->semLightIntBootQ12 / 4096.0,
+                   p->semLightIntBootQ12);
+        }
+    }
     /* 10. func_8003D01C() + Player_WeaponAttackRestore() — :5515-5516
      *     (the held-item hide-flag clear + the weapon-attack restore —
      *     the weapon surface is the W135-A3 lane, print-only here) */
