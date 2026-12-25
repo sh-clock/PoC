@@ -412,6 +412,15 @@ def emit_w2a(out, tab, files, anim):
                " Sh1SemCWait;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId; }"
                " Sh1SemCSfx;")
+    # W160: the direct Sfx_WithFlagsPlay family. posKind 0 = NULL (the
+    # engine never dereferences pos -- SfxFlag_Mono|SfxFlag_NoDistAtten),
+    # 1 = literal Q12_VECTOR3 (posQ12 filled), 2 = &NPC_CHARA(n).position,
+    # 3 = &PLAYER_CHARA().position, 4 = an engine global the port cannot
+    # resolve (posResolved = 0 -- recorded, never invented).
+    out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId,"
+               " volQ8; int8_t mono, noDistAtten, updateAttribs, posKind,"
+               " posNpc, posResolved; int32_t posQ12[3];"
+               " } Sh1SemCSfxPlay;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
                " rateQ12, capQ12; int8_t clamp, autoAdv; } Sh1SemCTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
@@ -568,6 +577,19 @@ def emit_w2a(out, tab, files, anim):
         rows["sfx"] = _dedupe(e.get("sfxCalls") or [],
                               lambda r: _rowkey(r, ["fnGroup", "step",
                                                      "sfxId"]))
+        # W160: THE DIRECT SFX PLAY FAMILY -- Sfx_WithFlagsPlay(id, pos,
+        # vol, flags) (sfx.c:151-202). Its own class, so the SD_Call-only
+        # sfxCalls[] contract above is untouched.
+        # W160: SOURCE ORDER. _dedupe keeps first-occurrence order, and
+        # the JSON array is already in decomp source order (srcLine), so
+        # the emitted rows fire in the case body's own order -- AMUSE1
+        # case 8 plays Sfx_Unk1625 THEN Sfx_Unk1624 (map6_s04_2.c:2526-2527).
+        _sp = list(e.get("sfxPlayCalls") or [])
+        _sp.sort(key=lambda r: (r.get("fnGroup", 0), r.get("srcLine", 0)))
+        rows["sfxPlay"] = _dedupe(_sp,
+                                  lambda r: _rowkey(r, ["fnGroup", "step",
+                                                         "sfxId", "posRaw",
+                                                         "flagsRaw"]))
         rows["timers"] = _dedupe(e.get("timerSteps") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "fromQ12", "rateQ12",
@@ -834,6 +856,28 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("sfxId", 0)))
+    _pk = {"null": 0, "literal": 1, "npcChara": 2, "playerChara": 3,
+           "engineGlobal": 4}
+
+    def _sfxplay_args(r):
+        v = list(r.get("posQ12") or [])[:3]
+        while len(v) < 3:
+            v.append(0)
+        return (r.get("step", 0), r.get("fnGroup", 0),
+                r.get("sfxId", 0) or 0, r.get("volQ8", 0) or 0,
+                1 if r.get("mono") else 0,
+                1 if r.get("noDistAtten") else 0,
+                1 if r.get("updateAttribs") else 0,
+                _pk.get(r.get("posKind"), 4),
+                r.get("posNpc") if r.get("posNpc") is not None else -1,
+                0 if r.get("posKind") == "engineGlobal" else 1,
+                v[0], v[1], v[2])
+
+    emit_rows("Sh1SemCSfxPlay", "k_semCSfxPlay",
+              [r for n in sem_rows for r in sem_rows[n]["sfxPlay"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d,"
+              " { %d, %d, %d } }",
+              _sfxplay_args)
     emit_rows("Sh1SemCTimer", "k_semCTimers",
               [r for n in sem_rows for r in sem_rows[n]["timers"]],
               "{ %d, %d, %d, %d, %d, %d, %d }",
@@ -1158,6 +1202,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCSpawn2 *spawns2; int nSpawns2;")
     out.append("  const Sh1SemCWait *waits; int nWaits;")
     out.append("  const Sh1SemCSfx *sfx; int nSfx;")
+    out.append("  const Sh1SemCSfxPlay *sfxPlay; int nSfxPlay;")
     out.append("  const Sh1SemCTimer *timers; int nTimers;")
     out.append("  const Sh1SemCFade *fades; int nFades;")
     out.append("  const Sh1SemCStepRow *stepInc; int nStepInc;")
@@ -1204,6 +1249,7 @@ def emit_w2a(out, tab, files, anim):
     # were emitted in (sorted driver names)
     off = {}
     for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
+              "sfxPlay",
               "timers", "fades", "stepInc", "stepReset", "cross",
               "rumble", "jumps",
               "agates", "dmsReads", "clears", "awaits", "timerC6s",
@@ -1227,6 +1273,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCMsgs + %d, %d, k_semCStates + %d, %d,'
                    ' k_semCSpawns + %d, %d, k_semCSpawns2 + %d, %d,'
                    ' k_semCWaits + %d, %d, k_semCSfx + %d, %d,'
+                   ' k_semCSfxPlay + %d, %d,'
                    ' k_semCTimers + %d, %d, k_semCFades + %d, %d,'
                    ' k_semCStepInc + %d, %d, k_semCStepReset + %d, %d,'
                    ' k_semCCross + %d, %d, k_semCRumbles + %d, %d,'
@@ -1246,6 +1293,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "spawns2")], s.get("spawns2", 0),
                       off[(name, "waits")], s.get("waits", 0),
                       off[(name, "sfx")], s.get("sfx", 0),
+                      off[(name, "sfxPlay")], s.get("sfxPlay", 0),
                       off[(name, "timers")], s.get("timers", 0),
                       off[(name, "fades")], s.get("fades", 0),
                       off[(name, "stepInc")], s.get("stepInc", 0),
@@ -1267,7 +1315,10 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
                       off[(name, "camShifts")], s.get("camShifts", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 26 + " }")
+    # W160: +1 (sfxPlay, nSfxPlay) -> 27 pairs, not 26. A sentinel row
+    # short of the struct's field count is a -Wmissing-field-initializers
+    # warning on every build; the count tracks the struct by hand.
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 27 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

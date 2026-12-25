@@ -65,6 +65,35 @@ Event_DisplayMapMsgWithAudio sites; the choice is documented here, in
 the output JSON's source note and in tools/glb_dms_embed.py's law text):
     {"step", "sfxId", "sfxEnum", "cite", "fn", "overlay"}.
 
+W160 — THE DIRECT SFX PLAY FAMILY (sfxPlayCalls[]). The sentence above
+used to be the WHOLE story, and that was the bug: the pattern
+``\\bSD_Call\\(...\\)`` matches SD_Call and nothing else, so every
+Sfx_WithFlagsPlay(id, pos, vol, flags) in every driver body was dropped
+AT EXTRACTION — 68 sites over 22 drivers (AMUSE1 2, AMUSE2 4, AMUSE2B 4,
+AQSH1 2, CAFE 1, CAFE2 3, CHRC 2, DRIVR 3, ENDAA 6, ENDAB 6, GARAGE1 4,
+HP1F03 3, HSPTL2 3, HSPTL5 3, HSPTL6 2, KITCHEN1 1, LAST3 1, LAST4 2,
+LOCKER 6, NURSE2 2, POOL1 2, SIP 6) — and the port never played them.
+The engine's own law (src/bodyprog/sound/sfx.c, verbatim):
+    void Sfx_WithFlagsPlay(e_SfxId sfxId, const VECTOR3* pos,
+                           q23_8 vol, s32 sfxFlags)          // :151-154
+    { Sfx_WithFlagsAndPitchPlay(sfxId, pos, vol, sfxFlags, 0); }
+    ...balance = (sfxFlags & SfxFlag_Mono || config.soundType)
+                     ? Q7(0.0f) : Vc_StereoBalanceGet(pos);    // :162-168
+    ...vol clamped to [Q8_CLAMPED(0.0f), Q8_CLAMPED(1.0f)]      // :171-180
+    adjVol = (sfxFlags & SfxFlag_NoDistAtten) ? vol
+             : Sfx_DistanceAttenuatedVolumeGet(pos, vol);     // :182-189
+    if (sfxFlags & SfxFlag_UpdateAttribs)
+        Sd_SfxAttributesUpdate(sfxId, balance, ~adjVol, pitch);// :197
+    else Sd_SfxPlay(sfxId, balance, ~adjVol);                  // :202
+i.e. the SAME Sd_SfxPlay entry SD_Call's [1280,1791] arm reaches
+(sd_call.c:121-125) — the sound is real, not a different subsystem.
+NOTE the 22 sites whose flags are `SfxFlag_Mono | SfxFlag_NoDistAtten`
+(all with pos == NULL): for those the engine NEVER dereferences pos, so
+they are exactly Sd_SfxPlay(id, Q7(0), ~vol).
+    {"step", "stepRaw", "fnGroup", "fn", "overlay", "sfxEnum",
+     "sfxId", "posRaw", "posKind", "volRaw", "volQ8", "flagsRaw",
+     "mono", "noDistAtten", "updateAttribs", "cite", "src"}.
+
 step semantics: the driver case number of the site; -1 = the switch's
 default clause (documented); -2 = before the switch (the init/queue
 block).  waits[] 'seconds' is the RAW Q12 int of the source literal
@@ -116,6 +145,12 @@ CALL_PATTERNS = {
     "wait": re.compile(
         r"Event_WaitTimer\(\s*([^,]+?),\s*(\w+)\s*\)"),
     "sd": re.compile(r"\bSD_Call\(\s*([A-Za-z_]\w*|\d+)\s*\)"),
+    # W160: THE DIRECT SFX PLAY FAMILY — Sfx_WithFlagsPlay(id, pos, vol,
+    # flags), sfx.c:151-154 -> Sfx_WithFlagsAndPitchPlay :156-195 ->
+    # Sd_SfxPlay(id, balance, ~adjVol) :202. The "sd" pattern above
+    # matches SD_Call ONLY, so this whole family was NEVER extracted:
+    # 68 sites over 22 drivers were therefore silent in the port.
+    "sfxPlay": re.compile(r"\bSfx_WithFlagsPlay\("),
     # W122-A4: the timer/step/fade/crossfade gates the PLAYER walk needs —
     # every Event_CutsceneTimerAdvance call with its OWN verbatim bools
     # (events_util.h:31-43: clampToEnd, autoAdvance), the immediate
@@ -1730,6 +1765,101 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                          "secondsF": v, "incSubStep": incsub == "true",
                          "raw": raw, "cite": cite, "fn": fn})
             continue
+        m = CALL_PATTERNS["sfxPlay"].search(line)
+        if m:
+            # W160: Sfx_WithFlagsPlay(sfxId, pos, vol, flags) — the direct
+            # play family (sfx.c:151-202). Args are split paren-aware so a
+            # nested Q12_VECTOR3(a, b, c) stays ONE argument.
+            try:
+                a0 = line.index("Sfx_WithFlagsPlay(") + len("Sfx_WithFlagsPlay(")
+                a1 = line.rindex(")")
+            except ValueError:
+                a0 = a1 = -1
+            args = split_args(line[a0:a1]) if 0 <= a0 < a1 else []
+            if len(args) != 4:
+                rows.append({"kind": "gap", "step": step, "what":
+                             "Sfx_WithFlagsPlay arg count %d" % len(args),
+                             "cite": cite, "fn": fn})
+                continue
+            sid, pos, vol, flags = [x.strip() for x in args]
+            sfx, enum = None, None
+            if re.match(r"^Sfx_XaAudio(\d+)$", sid):
+                sfx = 4096 + int(sid[len("Sfx_XaAudio"):])
+                enum = sid
+            elif sid in sfx_enum:
+                sfx = sfx_enum[sid]
+                enum = sid
+            else:
+                try:
+                    sfx = int(sid, 0)
+                except ValueError:
+                    sfx = sid
+            vm1 = re.match(r"^Q8_CLAMPED\(\s*([-\d.]+)f?\s*\)$", vol)
+            vm2 = re.match(r"^Q8\(\s*([-\d.]+)f?\s*\)$", vol)
+            if vm1:
+                volq8 = int(round(float(vm1.group(1)) * 256))
+            elif vm2:
+                volq8 = int(round(float(vm2.group(1)) * 256))
+            elif re.match(r"^-?\d+$", vol):
+                volq8 = int(vol)
+            elif vol == "CHARA_FORCE_FREE_ALL":
+                # chara.h:18  #define CHARA_FORCE_FREE_ALL 0xFF; the
+                # sfx.c:172-180 clamp needs > Q8_CLAMPED(1.0f) 256, so 255
+                # passes through unchanged -> adjVol = 255.
+                volq8 = 255
+            else:
+                volq8 = None
+            v3 = None
+            mv3 = re.match(r"^&\s*Q12_VECTOR3\(\s*(.+)\s*\)$", pos)
+            if mv3:
+                parts, dd, cur = [], 0, ""
+                for ch in mv3.group(1):
+                    if ch == "(":
+                        dd += 1
+                    if ch == ")":
+                        dd -= 1
+                    if ch == "," and dd == 0:
+                        parts.append(cur.strip())
+                        cur = ""
+                        continue
+                    cur += ch
+                parts.append(cur.strip())
+                if len(parts) == 3:
+                    v3 = parts
+            if pos == "NULL":
+                poskind = "null"
+            elif v3:
+                poskind = "literal"
+            elif "NPC_CHARA(" in pos:
+                poskind = "npcChara"
+            elif "PLAYER_CHARA(" in pos:
+                poskind = "playerChara"
+            else:
+                poskind = "engineGlobal"
+            row = {"kind": "sfxPlayCall", "step": step, "stepRaw": stepc,
+                   "srcLine": lineno,
+                   "sfxId": sfx, "sfxEnum": enum, "posRaw": pos,
+                   "posKind": poskind, "volRaw": vol, "volQ8": volq8,
+                   "flagsRaw": flags,
+                   "mono": "SfxFlag_Mono" in flags,
+                   "noDistAtten": "SfxFlag_NoDistAtten" in flags,
+                   "updateAttribs": "SfxFlag_UpdateAttribs" in flags,
+                   "cite": cite, "fn": fn}
+            if v3:
+                row["posRaw3"] = v3
+                q3 = []
+                for t in v3:
+                    mm2 = re.match(r"^(-?[\d.]+)f?$", t.strip())
+                    q3.append(int(round(float(mm2.group(1)) * 4096))
+                              if mm2 else None)
+                row["posQ12"] = q3
+            if poskind == "npcChara":
+                mn = re.search(r"NPC_CHARA\((\d+)\)", pos)
+                row["posNpc"] = int(mn.group(1)) if mn else None
+            if at_exit(guard, case, enums):
+                row["atExit"] = True
+            rows.append(row)
+            continue
         m = CALL_PATTERNS["sd"].search(line)
         if m:
             tok = m.group(1)
@@ -2851,6 +2981,7 @@ def main():
                  "skipGates": [],
                  # W134-A7: the new classes
                  "spawns2": [], "dmsLoads": [], "fxFlags": [],
+                 "sfxPlayCalls": [],
                  "machineSets": [], "flagWrites": [],
                  "dmsIndexWrites": [],
                  # W135-A2 (A5 D5/D6/D4): the scripted-camera rows —
@@ -3069,6 +3200,12 @@ def main():
                     entry["msgs"].append(r)
                 elif k == "sfxCall":
                     entry["sfxCalls"].append(r)
+                elif k == "sfxPlayCall":
+                    # W160: SOURCE ORDER, never the sfxId — the engine
+                    # fires these in the case body's own order (AMUSE1
+                    # case 8 plays Sfx_Unk1625 THEN Sfx_Unk1624,
+                    # map6_s04_2.c:2526-2527; an sfxId sort reversed them).
+                    entry["sfxPlayCalls"].append(r)
                 elif k == "charaState":
                     entry["charaStates"].append(r)
                 elif k in ("spawn", "load", "fsimage"):
@@ -3366,6 +3503,7 @@ def main():
             "audioCmdsUnique": sum(len(a["values"]) for a in
                                    entry["arrays"].values()),
             "sfxCalls": len(entry["sfxCalls"]),
+            "sfxPlayCalls": len(entry["sfxPlayCalls"]),
             "charaStates": len(entry["charaStates"]),
             "spawns": len(entry["spawns"]),
             "waits": len(entry["waits"]),

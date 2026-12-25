@@ -756,6 +756,7 @@ typedef struct Sh1DmsDriver Sh1DmsDriver;
 #define SH1_DMS_SEM_SPAWNS 48
 #define SH1_DMS_SEM_WAITS  32
 #define SH1_DMS_SEM_SFX    64
+#define SH1_DMS_SEM_SFXPLAY 64   /* W160: the direct Sfx_WithFlagsPlay rows */
 #define SH1_DMS_SEM_TIMERS 128
 #define SH1_DMS_SEM_FADES  48
 #define SH1_DMS_SEM_STEPS  160
@@ -822,6 +823,29 @@ typedef struct { int step; int fnGroup; char target[12]; int state; } Sh1DmsSemS
 typedef struct { int step; int fnGroup; char chara[24]; int kind; } Sh1DmsSemSpawn;
 typedef struct { int step; int fnGroup; double seconds; } Sh1DmsSemWait;
 typedef struct { int step; int fnGroup; int sfxId; } Sh1DmsSemSfx;
+/* W160: THE DIRECT SFX PLAY FAMILY — Sfx_WithFlagsPlay(sfxId, pos, vol,
+ * flags), src/bodyprog/sound/sfx.c:151-202. The engine's own law, verbatim:
+ *   balance = (sfxFlags & SfxFlag_Mono || config.soundType)
+ *                 ? Q7(0.0f) : Vc_StereoBalanceGet(pos);      // :162-168
+ *   vol     = CLAMP(vol, Q8_CLAMPED(0.0f), Q8_CLAMPED(1.0f));  // :171-180
+ *   adjVol  = (sfxFlags & SfxFlag_NoDistAtten) ? vol
+ *                 : Sfx_DistanceAttenuatedVolumeGet(pos, vol); // :182-189
+ *   if (sfxFlags & SfxFlag_UpdateAttribs)
+ *       Sd_SfxAttributesUpdate(sfxId, balance, ~adjVol, pitch);   // :197
+ *   else Sd_SfxPlay(sfxId, balance, ~adjVol);                     // :202
+ * — the SAME Sd_SfxPlay entry SD_Call's [1280,1791] arm reaches
+ * (sd_call.c:121-125). posKind: 0 = NULL (never dereferenced — every such
+ * site carries SfxFlag_Mono|SfxFlag_NoDistAtten, so the engine's play is
+ * exactly Sd_SfxPlay(id, Q7(0), ~vol)); 1 = a literal Q12_VECTOR3 (the
+ * converted Q12 is in posQ12); 2 = &NPC_CHARA(n).position; 3 =
+ * &PLAYER_CHARA().position; 4 = an engine global the port cannot resolve —
+ * the row is CARRIED (the sound must still play) but posResolved = 0, so
+ * it takes the engine's own Mono balance instead of an INVENTED position. */
+typedef struct {
+    int step; int fnGroup; int sfxId; int volQ8;
+    int mono, noDistAtten, updateAttribs, posKind, posNpc, posResolved;
+    int32_t posQ12[3];
+} Sh1DmsSemSfxPlay;
 typedef struct {
     int step; int fnGroup; int32_t fromQ12, rateQ12, capQ12; int clamp, autoAdv;
 } Sh1DmsSemTimer;
@@ -1048,6 +1072,7 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemSpawn  semSpawns[SH1_DMS_SEM_SPAWNS];
     Sh1DmsSemWait   semWaits[SH1_DMS_SEM_WAITS];
     Sh1DmsSemSfx    semSfx[SH1_DMS_SEM_SFX];
+    Sh1DmsSemSfxPlay semSfxPlay[SH1_DMS_SEM_SFXPLAY];   /* W160 */
     Sh1DmsSemTimer  semTimers[SH1_DMS_SEM_TIMERS];
     Sh1DmsSemFade   semFades[SH1_DMS_SEM_FADES];
     /* W127: the JUMP graph (unconditional in-case StateStepSet rows) +
@@ -1078,6 +1103,7 @@ typedef struct Sh1DmsPlayer {
     int             semMaxStep[SH1_DMS_SEM_FNS];
     int             semMsgsN, semStatesN, semSpawnsN, semWaitsN;
     int             semSfxN, semTimersN, semFadesN;
+    int             semSfxPlayN;                        /* W160 */
     int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
     int             semJumpsN, semAGatesN;
     int             semDmsReadsN, semClearsN, semAwaitsN, semTimerSetsN;
@@ -2772,6 +2798,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     }
     p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
+    p->semSfxPlayN = 0;                                 /* W160 */
     p->semStepIncN = p->semStepResetN = p->semCrossN = 0;
     p->semRumbleN = 0;
     p->semJumpsN = p->semAGatesN = 0;
@@ -2838,6 +2865,78 @@ static void sh1_dms_sem_load_cams(Sh1DmsPlayer *p, const Sh1SemCDriver *d) {
         const Sh1SemCCamShift *s = &d->camShifts[i];
         if (s->axis != 0) continue;   /* the vx family (the only form) */
         p->semCamShiftXQ12 = s->deltaQ12;
+    }
+}
+
+/* W160: THE SOUND SOURCE'S WORLD POSITION, for the direct play rows.
+ * The engine's own chain: Sfx_WithFlagsPlay passes a VECTOR3* in WORLD
+ * units, and Vc_StereoBalanceGet (vc_util.c:361-388) works on the
+ * camera-relative offset `soundPos - camPos` (vc_util.c:378-380) — which
+ * is exactly the unit sh1_audio_sfx_play_at takes (its header: "x,y,z the
+ * camera(listener)-relative offset (soundPos - camPos)"). The port's
+ * instance positions and its cutscene camera target are both Q12, so the
+ * offset is (src - cam)/4096 metres. Returns 0 when there is no live
+ * source — the caller then takes the engine's OWN Mono branch rather than
+ * inventing a position. */
+static int sh1_dms_cam_pos_q12(const Sh1DmsPlayer *p, int32_t out[3]) {
+    if (!p || !p->semCamArmed) return 0;
+    for (int i = 0; i < 3; i++) out[i] = p->semCamPosQ12[i];
+    return 1;
+}
+static int sh1_dms_npc_world_pos(const Sh1DmsPlayer *p, int npcSlot,
+                                 double *x, double *y, double *z) {
+    if (!p || npcSlot < 0 || npcSlot >= SH1_DMS_SEM_SLOTS) return 0;
+    if (!p->semSlots[npcSlot][0]) return 0;   /* the slot is empty */
+    int32_t src[3];
+    if (!sh1_anm_chara_world_pos(p->semSlots[npcSlot], src)) return 0;
+    int32_t cam[3];
+    int haveCam = sh1_dms_cam_pos_q12(p, cam);
+    *x = (double)(src[0] - (haveCam ? cam[0] : 0)) / 4096.0;
+    *y = (double)(src[1] - (haveCam ? cam[1] : 0)) / 4096.0;
+    *z = (double)(src[2] - (haveCam ? cam[2] : 0)) / 4096.0;
+    return 1;
+}
+static int sh1_dms_player_world_pos(const Sh1DmsPlayer *p,
+                                    double *x, double *y, double *z) {
+    if (!p) return 0;
+    int32_t R[9], T[3];
+    if (!sh1_anm_player_bone_world(0, R, T)) return 0;
+    int32_t cam[3];
+    int haveCam = sh1_dms_cam_pos_q12(p, cam);
+    *x = (double)(T[0] - (haveCam ? cam[0] : 0)) / 4096.0;
+    *y = (double)(T[1] - (haveCam ? cam[1] : 0)) / 4096.0;
+    *z = (double)(T[2] - (haveCam ? cam[2] : 0)) / 4096.0;
+    return 1;
+}
+
+/* W160: the compiled entry's DIRECT SFX PLAY rows — the W137 camera-row
+ * precedent verbatim ("an embed made before W136-T4 has no cams[], and
+ * that is every published corpus"): the room GLBs in the field were
+ * embedded before this class existed, so its rows are taken from the
+ * compiled entry on EVERY boot, embed or no embed. The rows are data the
+ * engine's own case bodies call; nothing here invents a position. */
+static void sh1_dms_sem_load_sfxplay(Sh1DmsPlayer *p, const Sh1SemCDriver *d) {
+    if (!p || !d) return;
+    for (int i = 0; i < d->nSfxPlay && p->semSfxPlayN < SH1_DMS_SEM_SFXPLAY;
+         i++) {
+        const Sh1SemCSfxPlay *c = &d->sfxPlay[i];
+        if (c->fnGroup < 0 || c->fnGroup >= SH1_DMS_SEM_FNS) continue;
+        int dup = 0;
+        for (int e = 0; e < p->semSfxPlayN && !dup; e++) {
+            const Sh1DmsSemSfxPlay *o = &p->semSfxPlay[e];
+            if (o->fnGroup == c->fnGroup && o->step == c->step &&
+                o->sfxId == c->sfxId && o->posKind == c->posKind &&
+                o->volQ8 == c->volQ8) dup = 1;
+        }
+        if (dup) continue;
+        Sh1DmsSemSfxPlay *t = &p->semSfxPlay[p->semSfxPlayN++];
+        t->step = c->step; t->fnGroup = c->fnGroup; t->sfxId = c->sfxId;
+        t->volQ8 = c->volQ8;
+        t->mono = c->mono; t->noDistAtten = c->noDistAtten;
+        t->updateAttribs = c->updateAttribs;
+        t->posKind = c->posKind; t->posNpc = c->posNpc;
+        t->posResolved = c->posResolved;
+        for (int k = 0; k < 3; k++) t->posQ12[k] = c->posQ12[k];
     }
 }
 
@@ -3600,6 +3699,9 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                  * corpus up to glbc-b71eba4b022a */
                 if (p->semCamsN == 0)
                     sh1_dms_sem_load_cams(p, semc);
+                /* W160: the direct SFX play rows — same reason as the
+                 * cams patch above (no published embed carries them) */
+                sh1_dms_sem_load_sfxplay(p, semc);
             }
             return;
         }
@@ -3957,6 +4059,19 @@ extern int  sh1_anm_npc_playback_end(const char *charaName);
  * chara instance's GLB re-bind: the FROM chara's instances render the
  * TO chara's model; NURSE1 case 19's Lisa -> BloodyLisa swap). */
 extern int  sh1_anm_npc_rebind(const char *from, const char *to);
+/* W160: THE DIRECT SFX PLAY FAMILY (sh1_audio.c — the unity order puts
+ * sh1_audio.c before sh1_dms.c, so the externs resolve).
+ * sh1_audio_sfx_play    = Sd_SfxPlay(id, sdVol, balance)  (sd_call.c:406-500)
+ * sh1_audio_sfx_play_at = Sfx_WithFlagsPlay(id, volQ8, dx, dy, dz)
+ *   — its own header already documents it as "The positional form
+ *   (Sfx_WithFlagsPlay, sfx.c:151-204)" and it carries the 2^-x dual
+ *   distance attenuation (sfx.c:98-149) + the W136-T3 pan law
+ *   (Vc_StereoBalanceGet, vc_util.c:361-388). It was, until now, called
+ *   from exactly ONE place in the tree — the FOGPOC_SFXTEST diagnostic
+ *   (sh1_audio.c:3620) — so every driver's Sfx_WithFlagsPlay was SILENT. */
+extern int sh1_audio_sfx_play(int sfxId, int sdVol, int balance);
+extern int sh1_audio_sfx_play_at(int sfxId, int volQ8,
+                                 double x, double y, double z);
 /* W122-A4: the dialogue XA fire/stop (sh1_audio.c — the unity order puts
  * sh1_audio.c before sh1_dms.c, so the externs resolve) */
 extern int  sh1_audio_dialogue_xa_fire(int sfxId);
@@ -4533,6 +4648,107 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                " — slot %d freed (%s)\n", step, c->npc, c->npc,
                p->semSlots[c->npc][0] ? p->semSlots[c->npc] : "already free");
         p->semSlots[c->npc][0] = 0;
+    }
+    /* W160: THE DIRECT SFX PLAY ROWS — the engine's own case bodies'
+     * Sfx_WithFlagsPlay(id, pos, vol, flags) (sfx.c:151-202). The law is
+     * applied here exactly as the engine applies it:
+     *   balance = (Mono || config.soundType) ? Q7(0) : Vc_StereoBalanceGet(pos)
+     *   vol     = CLAMP(vol, 0, Q8_CLAMPED(1.0f))
+     *   adjVol  = NoDistAtten ? vol : Sfx_DistanceAttenuatedVolumeGet(pos, vol)
+     *   -> Sd_SfxPlay(id, balance, ~adjVol)
+     * The port's sh1_audio_sfx_play_at carries the positional half of that
+     * chain verbatim (its header cites sfx.c:151-204 + sfx.c:98-149 +
+     * vc_util.c:361-388); the Mono/NoDistAtten half needs NO position at
+     * all — the engine never dereferences pos there — so it takes
+     * sh1_audio_sfx_play(id, ~vol, 0), which IS Sd_SfxPlay(id, Q7(0), ~vol).
+     * A row whose position is an engine global the port cannot resolve
+     * (posResolved == 0) still PLAYS, on the engine's own Mono balance; no
+     * position is ever invented for it. */
+    for (int i = 0; i < p->semSfxPlayN; i++) {
+        const Sh1DmsSemSfxPlay *s = &p->semSfxPlay[i];
+        if (s->fnGroup != fn || s->step != step) continue;
+        if (sem_exit_call(p, step, 0, s->sfxId, "")) continue;
+        double px = 0.0, py = 0.0, pz = 0.0;
+        int havePos = 0;
+        if (s->posKind == 1) {                      /* the literal form */
+            px = (double)s->posQ12[0] / 4096.0;
+            py = (double)s->posQ12[1] / 4096.0;
+            pz = (double)s->posQ12[2] / 4096.0;
+            havePos = 1;
+        } else if (s->posKind == 2) {               /* &NPC_CHARA(n).position */
+            if (sh1_dms_npc_world_pos(p, s->posNpc, &px, &py, &pz))
+                havePos = 1;
+        } else if (s->posKind == 3) {               /* &PLAYER_CHARA().position */
+            if (sh1_dms_player_world_pos(p, &px, &py, &pz))
+                havePos = 1;
+        }
+        /* From here the body IS Sfx_WithFlagsAndPitchPlay, sfx.c:156-204,
+         * statement for statement. Q8_CLAMPED(1.0f) is Q8(1.0f)-1 == 255
+         * and Q8_CLAMPED(0.0f) == 0 (fixed_point.h:303-305), so the clamp
+         * below is [0,255] and NOT [0,256]. */
+        int vol = s->volQ8;
+        if (vol > 255) vol = 255;                   /* sfx.c:171-175 */
+        else if (vol < 0) vol = 0;                  /* sfx.c:176-179 */
+        int balance;   /* sfx.c:158 `q24_7 balance` — the engine's
+                        * q0_7 stereo arg; the port carries it as an
+                        * int everywhere (types.h:23-29's typedefs
+                        * are decomp-only). */
+        if (s->mono || !havePos) {
+            /* sfx.c:160-165 — `sfxFlags & SfxFlag_Mono || soundType`. The
+             * PoC's config.soundType is the engine's default 0 (Stereo), so
+             * the flag alone decides. An unresolvable position takes this
+             * same branch rather than being invented. */
+            balance = 0;                            /* Q7(0.0f) */
+        } else {
+            balance = sh1_audio_sfx_stereo_balance_get(px, py, pz);
+        }                                           /* sfx.c:166-169 */
+        int adjVol;                                 /* sfx.c:157 */
+        if (s->noDistAtten || !havePos) {
+            /* sfx.c:182-184 — adjVol = vol. For the 22 corpus rows whose
+             * pos is NULL the engine never dereferences pos here either,
+             * because every one of them also carries SfxFlag_NoDistAtten;
+             * `!havePos` is the honest fall-through for the 15 rows whose
+             * pos is an engine global the port cannot read. */
+            adjVol = vol;
+        } else {
+            adjVol = sh1_audio_sfx_distance_attenuated_volume_get(vol,
+                                                                  px, py, pz);
+        }                                           /* sfx.c:185-188 */
+        if (adjVol > 255) adjVol = 255;             /* sfx.c:190-193 */
+        /* sfx.c:201 — Sd_SfxPlay(sfxId, balance, ~adjVol). The param is
+         * `q0_8 vol`, i.e. `typedef unsigned char q0_8` (types.h:29), so
+         * `~adjVol` reaches it truncated to 8 bits: 255 - adjVol on
+         * [0,255] — exactly what sh1_audio_sfx_play's sdVol wants. The
+         * port's own sh1_audio_sfx_play_at spells the same thing
+         * `255 - adjVol` (sh1_audio.c). Verified against the original
+         * code's execution log: AMUSE2's four Mono|NoDistAtten rows log
+         * `sfx(1635,0,0) sfx(1636,0,0) sfx(1634,0,0) sfx(1633,0,0)` —
+         * vol field 0, which is (u8)(~255) after the 255 clamp, and
+         * balance 0 (scene.inc:35 logs `sfx(%u,%d,%d), id, (s8)balance,
+         * vol & 255`). */
+        /* sfx.c:196-202 — the engine's last branch:
+         *     if (sfxFlags & SfxFlag_UpdateAttribs)
+         *         Sd_SfxAttributesUpdate(sfxId, balance, ~adjVol, pitch);
+         *     else Sd_SfxPlay(sfxId, balance, ~adjVol);
+         * NO corpus row carries SfxFlag_UpdateAttribs — 0 of the 68, checked
+         * over every one of them (literal 28 / null 22 / engineGlobal 15 /
+         * npcChara 3, and updateAttribs false on all 68). So only the
+         * Sd_SfxPlay arm is implemented here; Sd_SfxAttributesUpdate is NOT
+         * faked with a call that would do something else. A future driver
+         * row that sets the flag must add that arm verbatim, at which point
+         * sd_call.h:465 documents what it does. */
+        int fired = sh1_audio_sfx_play(s->sfxId, (int)(255 - adjVol),
+                                       balance);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: Sfx_WithFlagsPlay(%d) — the "
+                   "direct play row (sfx.c:151-202; pos %s, vol %d, %s)%s\n",
+                   step, s->sfxId,
+                   !s->posResolved ? "an engine global — Mono balance, "
+                                     "no position invented"
+                                   : (s->posKind == 0 ? "NULL (never read)"
+                                                      : "resolved"),
+                   vol, s->noDistAtten ? "NoDistAtten" : "distance-attenuated",
+                   fired ? "" : " — no voice");
     }
     for (int i = 0; i < p->semSfxN; i++) {
         const Sh1DmsSemSfx *s = &p->semSfx[i];

@@ -2248,7 +2248,14 @@ void sh1_audio_sfx_listener_view(double colX, double colY, double colZ) {
     g_sfxViewCol[2] = (int)(colZ / m * 4096.0 + (colZ >= 0 ? 0.5 : -0.5));
 }
 
-static int sfx_stereo_balance_get(double dx, double dy, double dz) {
+/* W160: non-static so the DMS driver's direct Sfx_WithFlagsPlay rows can
+ * call the ENGINE'S OWN two halves separately, exactly as
+ * Sfx_WithFlagsAndPitchPlay does (sfx.c:162-189):
+ *   balance = Mono ? Q7(0.0f) : Vc_StereoBalanceGet(pos)
+ *   adjVol  = NoDistAtten ? vol : Sfx_DistanceAttenuatedVolumeGet(pos, vol)
+ * sh1_audio_sfx_play_at (below) is unchanged in behaviour -- it is now
+ * written in terms of these two, so there is ONE copy of each law. */
+int sh1_audio_sfx_stereo_balance_get(double dx, double dy, double dz) {
     /* Vc_StereoBalanceGet (vc_util.c:361-388) — the camera-relative
      * direction (the listener-relative offset the fire sites carry) */
     if (g_sfxViewCol[0] == 0 && g_sfxViewCol[1] == 0 &&
@@ -2278,8 +2285,12 @@ static int sfx_stereo_balance_get(double dx, double dy, double dz) {
     return dot;
 }
 
-int sh1_audio_sfx_play_at(int sfxId, int volQ8, double x, double y,
-                           double z) {
+/* W160: Sfx_DistanceAttenuatedVolumeGet(pos, vol) (sfx.c:98-149) — the
+ * engine's own function, factored out of sh1_audio_sfx_play_at below
+ * unchanged. Returns the attenuated adjVol in Q8, already clamped to
+ * [0, Q8_CLAMPED(1.0f)] by :139-146. */
+int sh1_audio_sfx_distance_attenuated_volume_get(int volQ8, double x,
+                                                 double y, double z) {
     if (volQ8 < 0) volQ8 = 0;                      /* sfx.c:172-179 */
     if (volQ8 > 255) volQ8 = 255;
     int camAtten = 4096;   /* the listener == the camera: the engine's own
@@ -2294,13 +2305,19 @@ int sh1_audio_sfx_play_at(int sfxId, int volQ8, double x, double y,
     adjVol = (volQ8 * adjVol) >> 12;               /* :138 */
     if (adjVol > 255) adjVol = 255;                 /* :139-146 */
     else if (adjVol < 0) adjVol = 0;
+    return (int)adjVol;
+}
+
+int sh1_audio_sfx_play_at(int sfxId, int volQ8, double x, double y,
+                           double z) {
+    int adjVol = sh1_audio_sfx_distance_attenuated_volume_get(volQ8, x, y, z);
     int sdVol = (int)(255 - adjVol);                /* ~adjVol through the
                                                      * q0_8 u8 param (sfx.c:202) */
     /* W136-T3: the pan-by-angle law — Vc_StereoBalanceGet(pos)
      * (sfx.c:168 -> vc_util.c:361-388) feeds Sd_SfxPlay's balance arg
      * (sfx.c:202); the form below carries the full engine law (the
      * normalize + the view-matrix first-column dot + CLAMP(-127,127)). */
-    int balance = sfx_stereo_balance_get(x, y, z);
+    int balance = sh1_audio_sfx_stereo_balance_get(x, y, z);
     return sfx_keyon_dispatch(sfxId, sdVol, balance);
 }
 

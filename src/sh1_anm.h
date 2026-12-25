@@ -46,6 +46,9 @@ const char *sh1_anm_dms_chara_name(const char *dmsName);
 const char *sh1_anm_dms_glb_stem(const char *dmsName);
 const char *sh1_anm_chara_glb_stem(const char *charaName);
 int  sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds);
+/* W160: the live instance's world position (Q12) by chara name — the
+ * direct Sfx_WithFlagsPlay rows' &NPC_CHARA(n).position (sfx.c:151-204). */
+int  sh1_anm_chara_world_pos(const char *charaName, int32_t outQ12[3]);
 int  sh1_anm_player_bone_world(int boneIdx, int32_t outR[9], int32_t outT[3]);
 int  sh1_anm_player_anim_status(int *outLower);
 void sh1_anm_vert_dump_open(const char *path);

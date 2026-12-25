@@ -2698,6 +2698,26 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
  * engine can never watch the player as an "enemy"; staging Harry next
  * to the camera must not put him in the scan either (the pre-fix form
  * pulled the far-watch target to Harry himself: enemy=on dist=1.000). */
+/* W160: the live instance's WORLD position, by chara name (Q12, the
+ * engine's own frame). The direct Sfx_WithFlagsPlay rows pass
+ * &NPC_CHARA(n).position to the engine's positional play (sfx.c:151-204);
+ * this exposes the instance list's own posQ12 for that, nothing more.
+ * Returns 1 = found, 0 = no live instance of that name. */
+int sh1_anm_chara_world_pos(const char *charaName, int32_t outQ12[3]) {
+    if (!charaName || !charaName[0]) return 0;
+    int row = -1;
+    AnmChara *c = sh1_anm_chara_find(charaName, &row);
+    if (!c) return 0;
+    for (int i = 0; i < g_anmInstCount; i++) {
+        const AnmCharaInst *inst = &g_anmInsts[i];
+        if (inst->c != c) continue;
+        if (row >= 0 && inst->idRow != row) continue;
+        for (int k = 0; k < 3; k++) outQ12[k] = inst->posQ12[k];
+        return 1;
+    }
+    return 0;
+}
+
 int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds) {
     int n = 0;
     for (int i = 0; i < g_anmInstCount && n < maxOut; i++) {

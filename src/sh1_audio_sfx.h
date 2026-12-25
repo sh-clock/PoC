@@ -73,6 +73,16 @@ int sh1_audio_sfx_play(int sfxId, int sdVol, int balance);
  *          its own >= Q12(1.0) clamp — the source term carries the law) */
 int sh1_audio_sfx_play_at(int sfxId, int volQ8, double x, double y, double z);
 
+/* W160: the TWO HALVES of that chain, exposed separately so a caller can
+ * apply Sfx_WithFlagsAndPitchPlay's own branch structure (sfx.c:162-189):
+ *   balance = (Mono || config.soundType) ? Q7(0.0f) : Vc_StereoBalanceGet(pos)
+ *   adjVol  = NoDistAtten ? vol : Sfx_DistanceAttenuatedVolumeGet(pos, vol)
+ * Neither invents anything: each IS the engine function its name cites,
+ * and sh1_audio_sfx_play_at above is now written in terms of them. */
+int sh1_audio_sfx_stereo_balance_get(double dx, double dy, double dz);
+int sh1_audio_sfx_distance_attenuated_volume_get(int volQ8, double x,
+                                                 double y, double z);
+
 /* W136-T3: the pan law's listener basis — the view matrix's FIRST
  * COLUMN (the camera right axis; Vc_StereoBalanceGet's own input,
  * vc_util.c:384-385). The audio module's fire sites carry the

@@ -7194,7 +7194,53 @@
      "step": 15
     }
    ],
-   "waits": []
+   "waits": [],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 8,
+     "stepRaw": "8",
+     "fnGroup": 0,
+     "fn": "func_800E3244",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1625",
+     "sfxId": 1625,
+     "posRaw": "&NPC_CHARA(1).position",
+     "volRaw": "32",
+     "volQ8": 32,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2526 (func_800E3244, case 8)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1625, &NPC_CHARA(1).position, 32, SfxFlag_None);",
+     "posKind": "npcChara",
+     "posNpc": 1,
+     "srcLine": 2526
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 8,
+     "stepRaw": "8",
+     "fnGroup": 0,
+     "fn": "func_800E3244",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1624",
+     "sfxId": 1624,
+     "posRaw": "&NPC_CHARA(1).position",
+     "volRaw": "32",
+     "volQ8": 32,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2527 (func_800E3244, case 8)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1624, &NPC_CHARA(1).position, 32, SfxFlag_None);",
+     "posKind": "npcChara",
+     "posNpc": 1,
+     "srcLine": 2527
+    }
+   ]
   },
   "AMUSE2": {
    "arrays": {
@@ -8916,6 +8962,92 @@
      "secondsF": 0.2,
      "step": 34
     }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 22,
+     "stepRaw": "22",
+     "fnGroup": 0,
+     "fn": "func_800E3EF4",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1635",
+     "sfxId": 1635,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2894 (func_800E3EF4, case 22)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1635, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 2894
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 25,
+     "stepRaw": "25",
+     "fnGroup": 0,
+     "fn": "func_800E3EF4",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1636",
+     "sfxId": 1636,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2911 (func_800E3EF4, case 25)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1636, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 2911
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 31,
+     "stepRaw": "31",
+     "fnGroup": 0,
+     "fn": "func_800E3EF4",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1634",
+     "sfxId": 1634,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2947 (func_800E3EF4, case 31)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1634, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 2947
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 35,
+     "stepRaw": "35",
+     "fnGroup": 0,
+     "fn": "func_800E3EF4",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1633",
+     "sfxId": 1633,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2970 (func_800E3EF4, case 35)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1633, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 2970
+    }
    ]
   },
   "AMUSE2B": {
@@ -10255,7 +10387,93 @@
      "step": 62
     }
    ],
-   "waits": []
+   "waits": [],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 22,
+     "stepRaw": "22",
+     "fnGroup": 0,
+     "fn": "func_800E3EF4",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1635",
+     "sfxId": 1635,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2894 (func_800E3EF4, case 22)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1635, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 2894
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 25,
+     "stepRaw": "25",
+     "fnGroup": 0,
+     "fn": "func_800E3EF4",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1636",
+     "sfxId": 1636,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2911 (func_800E3EF4, case 25)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1636, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 2911
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 31,
+     "stepRaw": "31",
+     "fnGroup": 0,
+     "fn": "func_800E3EF4",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1634",
+     "sfxId": 1634,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2947 (func_800E3EF4, case 31)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1634, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 2947
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 35,
+     "stepRaw": "35",
+     "fnGroup": 0,
+     "fn": "func_800E3EF4",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1633",
+     "sfxId": 1633,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2970 (func_800E3EF4, case 35)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1633, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 2970
+    }
+   ]
   },
   "AQRM": {
    "arrays": {
@@ -14656,6 +14874,50 @@
      "secondsF": 0.8,
      "step": 32
     }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 4,
+     "stepRaw": "4",
+     "fnGroup": 0,
+     "fn": "func_800D2408",
+     "overlay": "MAP4_S01",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "posRaw": "&soundPos",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map4_s01/map4_s01_2.c:408 (func_800D2408, case 4)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorOpen0, &soundPos, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 408
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 6,
+     "stepRaw": "6",
+     "fnGroup": 0,
+     "fn": "func_800D2408",
+     "overlay": "MAP4_S01",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "posRaw": "&soundPos",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map4_s01/map4_s01_2.c:417 (func_800D2408, case 6)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorClose0, &soundPos, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 417
+    }
    ]
   },
   "CAFE": {
@@ -17039,6 +17301,39 @@
      "secondsF": 0.5,
      "step": 50
     }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 47,
+     "stepRaw": "47",
+     "fnGroup": 0,
+     "fn": "MapEvent_CafeCutscene",
+     "overlay": "MAP0_S01",
+     "sfxEnum": "Sfx_Unk1357",
+     "sfxId": 1357,
+     "posRaw": "&Q12_VECTOR3(0.8f, -1.2f, 269.5f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:421 (MapEvent_CafeCutscene, case 47)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1357, &Q12_VECTOR3(0.8f, -1.2f, 269.5f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "0.8f",
+      "-1.2f",
+      "269.5f"
+     ],
+     "posQ12": [
+      3277,
+      -4915,
+      1103872
+     ],
+     "srcLine": 421
+    }
    ]
   },
   "CAFE2": {
@@ -17588,6 +17883,71 @@
      "seconds": 6144,
      "secondsF": 1.5,
      "step": 10
+    }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 15,
+     "stepRaw": "15",
+     "fnGroup": 0,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "overlay": "MAP0_S01",
+     "sfxEnum": "Sfx_Unk1373",
+     "sfxId": 1373,
+     "posRaw": "&D_800CCA34",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:689 (MapEvent_AirScreamerIntroCutscene, case 15)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1373, &D_800CCA34, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 689
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 17,
+     "stepRaw": "17",
+     "fnGroup": 0,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "overlay": "MAP0_S01",
+     "sfxEnum": "Sfx_Unk1374",
+     "sfxId": 1374,
+     "posRaw": "&D_800CCA58",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:702 (MapEvent_AirScreamerIntroCutscene, case 17)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1374, &D_800CCA58, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 702
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 17,
+     "stepRaw": "17",
+     "fnGroup": 0,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "overlay": "MAP0_S01",
+     "sfxEnum": "Sfx_Unk1375",
+     "sfxId": 1375,
+     "posRaw": "&D_800CCA58",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:703 (MapEvent_AirScreamerIntroCutscene, case 17)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1375, &D_800CCA58, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 703
     }
    ]
   },
@@ -18983,6 +19343,70 @@
      "secondsF": 0.5,
      "step": 30
     }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 27,
+     "stepRaw": "27",
+     "fnGroup": 0,
+     "fn": "func_800CED88",
+     "overlay": "MAP2_S01",
+     "sfxEnum": "Sfx_DoorOpenM2S01",
+     "sfxId": 1323,
+     "posRaw": "&Q12_VECTOR3(12.0f, -1.2f, 24.0f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map2_s01/map2_s01_2.c:434 (func_800CED88, case 27)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorOpenM2S01, &Q12_VECTOR3(12.0f, -1.2f, 24.0f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "12.0f",
+      "-1.2f",
+      "24.0f"
+     ],
+     "posQ12": [
+      49152,
+      -4915,
+      98304
+     ],
+     "srcLine": 434
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 29,
+     "stepRaw": "29",
+     "fnGroup": 0,
+     "fn": "func_800CED88",
+     "overlay": "MAP2_S01",
+     "sfxEnum": "Sfx_DoorCloseM2S01",
+     "sfxId": 1324,
+     "posRaw": "&Q12_VECTOR3(12.0f, -1.2f, 24.0f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map2_s01/map2_s01_2.c:442 (func_800CED88, case 29)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorCloseM2S01, &Q12_VECTOR3(12.0f, -1.2f, 24.0f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "12.0f",
+      "-1.2f",
+      "24.0f"
+     ],
+     "posQ12": [
+      49152,
+      -4915,
+      98304
+     ],
+     "srcLine": 442
+    }
    ]
   },
   "DRIVR": {
@@ -19422,6 +19846,71 @@
      "seconds": 2048,
      "secondsF": 0.5,
      "step": 4
+    }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 1,
+     "stepRaw": "1",
+     "fnGroup": 0,
+     "fn": "func_800DAE00",
+     "overlay": "MAP7_S01",
+     "sfxEnum": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "posRaw": "&SFX_POS_0",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s01/map7_s01_2.c:1694 (func_800DAE00, case 1)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1656, &SFX_POS_0, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 1694
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 2,
+     "stepRaw": "2",
+     "fnGroup": 0,
+     "fn": "func_800DAE00",
+     "overlay": "MAP7_S01",
+     "sfxEnum": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "posRaw": "&SFX_POS_0",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s01/map7_s01_2.c:1715 (func_800DAE00, case 2)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1656, &SFX_POS_0, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 1715
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 3,
+     "stepRaw": "3",
+     "fnGroup": 0,
+     "fn": "func_800DAE00",
+     "overlay": "MAP7_S01",
+     "sfxEnum": "Sfx_Unk1655",
+     "sfxId": 1655,
+     "posRaw": "&SFX_POS_1",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s01/map7_s01_2.c:1729 (func_800DAE00, case 3)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1655, &SFX_POS_1, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 1729
     }
    ]
   },
@@ -21359,7 +21848,135 @@
      "step": 35
     }
    ],
-   "waits": []
+   "waits": [],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 1,
+     "stepRaw": "1",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1688",
+     "sfxId": 1688,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7304 (func_800E787C, case 1)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1688, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7304
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 4,
+     "stepRaw": "4",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1694",
+     "sfxId": 1694,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7318 (func_800E787C, case 4)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1694, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7318
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 4,
+     "stepRaw": "4",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1695",
+     "sfxId": 1695,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7319 (func_800E787C, case 4)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1695, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7319
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 6,
+     "stepRaw": "6",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1694",
+     "sfxId": 1694,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7328 (func_800E787C, case 6)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1694, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7328
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 12,
+     "stepRaw": "12",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1689",
+     "sfxId": 1689,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7360 (func_800E787C, case 12)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1689, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7360
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 27,
+     "stepRaw": "27",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1690",
+     "sfxId": 1690,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7522 (func_800E787C, case 27)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1690, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7522
+    }
+   ]
   },
   "ENDAB": {
    "arrays": {},
@@ -22618,7 +23235,135 @@
      "step": 29
     }
    ],
-   "waits": []
+   "waits": [],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 1,
+     "stepRaw": "1",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1688",
+     "sfxId": 1688,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7304 (func_800E787C, case 1)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1688, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7304
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 4,
+     "stepRaw": "4",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1694",
+     "sfxId": 1694,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7318 (func_800E787C, case 4)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1694, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7318
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 4,
+     "stepRaw": "4",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1695",
+     "sfxId": 1695,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7319 (func_800E787C, case 4)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1695, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7319
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 6,
+     "stepRaw": "6",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1694",
+     "sfxId": 1694,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7328 (func_800E787C, case 6)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1694, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7328
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 12,
+     "stepRaw": "12",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1689",
+     "sfxId": 1689,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7360 (func_800E787C, case 12)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1689, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7360
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 27,
+     "stepRaw": "27",
+     "fnGroup": 0,
+     "fn": "func_800E787C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1690",
+     "sfxId": 1690,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7522 (func_800E787C, case 27)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1690, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 7522
+    }
+   ]
   },
   "ENDBA": {
    "arrays": {},
@@ -27406,7 +28151,133 @@
      "step": 26
     }
    ],
-   "waits": []
+   "waits": [],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 0,
+     "stepRaw": "0",
+     "fnGroup": 0,
+     "fn": "func_800D1AF8",
+     "overlay": "MAP5_S03",
+     "sfxEnum": "Sfx_Unk1597",
+     "sfxId": 1597,
+     "posRaw": "&Q12_VECTOR3(101.706f, -0.889f, 19.7684f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map5_s03/map5_s03_2.c:343 (func_800D1AF8, case 0)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1597, &Q12_VECTOR3(101.706f, -0.889f, 19.7684f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "101.706f",
+      "-0.889f",
+      "19.7684f"
+     ],
+     "posQ12": [
+      416588,
+      -3641,
+      80971
+     ],
+     "srcLine": 343
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 3,
+     "stepRaw": "3",
+     "fnGroup": 0,
+     "fn": "func_800D1AF8",
+     "overlay": "MAP5_S03",
+     "sfxEnum": "Sfx_Unk1596",
+     "sfxId": 1596,
+     "posRaw": "&Q12_VECTOR3(101.706f, -0.889f, 19.7684f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map5_s03/map5_s03_2.c:356 (func_800D1AF8, case 3)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1596, &Q12_VECTOR3(101.706f, -0.889f, 19.7684f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "101.706f",
+      "-0.889f",
+      "19.7684f"
+     ],
+     "posQ12": [
+      416588,
+      -3641,
+      80971
+     ],
+     "srcLine": 356
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 13,
+     "stepRaw": "13",
+     "fnGroup": 0,
+     "fn": "func_800D1AF8",
+     "overlay": "MAP5_S03",
+     "sfxEnum": "Sfx_Unk1595",
+     "sfxId": 1595,
+     "posRaw": "&Q12_VECTOR3(103.0f, -1.2f, 17.6f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map5_s03/map5_s03_2.c:427 (func_800D1AF8, case 13)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1595, &Q12_VECTOR3(103.0f, -1.2f, 17.6f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "103.0f",
+      "-1.2f",
+      "17.6f"
+     ],
+     "posQ12": [
+      421888,
+      -4915,
+      72090
+     ],
+     "srcLine": 427
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 27,
+     "stepRaw": "27",
+     "fnGroup": 0,
+     "fn": "func_800D1AF8",
+     "overlay": "MAP5_S03",
+     "sfxEnum": "Sfx_Unk1595",
+     "sfxId": 1595,
+     "posRaw": "&Q12_VECTOR3(103.0f, -1.2f, 17.6f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map5_s03/map5_s03_2.c:503 (func_800D1AF8, case 27)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1595, &Q12_VECTOR3(103.0f, -1.2f, 17.6f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "103.0f",
+      "-1.2f",
+      "17.6f"
+     ],
+     "posQ12": [
+      421888,
+      -4915,
+      72090
+     ],
+     "srcLine": 503
+    }
+   ]
   },
   "HALLWAY": {
    "arrays": {
@@ -30664,6 +31535,81 @@
      "secondsF": 0.7,
      "step": 35
     }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 0,
+     "stepRaw": "0",
+     "fnGroup": 0,
+     "fn": "func_800D0CF8",
+     "overlay": "MAP3_S00",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "posRaw": "&Q12_VECTOR3(94.6f, -1.2f, 101.5f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map3_s00/map3_s00_2.c:149 (func_800D0CF8, case 0)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorClose0, &Q12_VECTOR3(94.6f, -1.2f, 101.5f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "94.6f",
+      "-1.2f",
+      "101.5f"
+     ],
+     "posQ12": [
+      387482,
+      -4915,
+      415744
+     ],
+     "srcLine": 149
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": -2,
+     "stepRaw": "EventState_CutsceneEnd",
+     "fnGroup": 0,
+     "fn": "func_800D0CF8",
+     "overlay": "MAP3_S00",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "posRaw": "&D_800D2530",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map3_s00/map3_s00_2.c:412 (func_800D0CF8, case EventState_CutsceneEnd)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorOpen0, &D_800D2530, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 412
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 34,
+     "stepRaw": "34",
+     "fnGroup": 0,
+     "fn": "func_800D0CF8",
+     "overlay": "MAP3_S00",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "posRaw": "&D_800D2530",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map3_s00/map3_s00_2.c:420 (func_800D0CF8, case 34)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorClose0, &D_800D2530, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 420
+    }
    ]
   },
   "HSPTL2": {
@@ -32084,6 +33030,71 @@
      "seconds": 40140,
      "secondsF": 9.8,
      "step": 22
+    }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 6,
+     "stepRaw": "6",
+     "fnGroup": 0,
+     "fn": "func_800D0C14",
+     "overlay": "MAP3_S06",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "posRaw": "&D_800D26F8",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map3_s06/map3_s06_2.c:203 (func_800D0C14, case 6)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorOpen0, &D_800D26F8, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 203
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 6,
+     "stepRaw": "6",
+     "fnGroup": 0,
+     "fn": "func_800D0C14",
+     "overlay": "MAP3_S06",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "posRaw": "&D_800D26F8",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map3_s06/map3_s06_2.c:208 (func_800D0C14, case 6)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorClose0, &D_800D26F8, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 208
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 28,
+     "stepRaw": "28",
+     "fnGroup": 0,
+     "fn": "func_800D0C14",
+     "overlay": "MAP3_S06",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "posRaw": "&D_800D26F8",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map3_s06/map3_s06_2.c:331 (func_800D0C14, case 28)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorClose0, &D_800D26F8, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 331
     }
    ]
   },
@@ -35902,6 +36913,101 @@
      "secondsF": 2.0,
      "step": 13
     }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 0,
+     "stepRaw": "0",
+     "fnGroup": 0,
+     "fn": "func_800D23E4",
+     "overlay": "MAP4_S04",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "posRaw": "&Q12_VECTOR3(54.6f, -1.2f, 141.5f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map4_s04/map4_s04_2.c:487 (func_800D23E4, case 0)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorClose0, &Q12_VECTOR3(54.6f, -1.2f, 141.5f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "54.6f",
+      "-1.2f",
+      "141.5f"
+     ],
+     "posQ12": [
+      223642,
+      -4915,
+      579584
+     ],
+     "srcLine": 487
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 22,
+     "stepRaw": "22",
+     "fnGroup": 0,
+     "fn": "func_800D23E4",
+     "overlay": "MAP4_S04",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "posRaw": "&Q12_VECTOR3(54.6f, -1.2f, 141.5f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map4_s04/map4_s04_2.c:605 (func_800D23E4, case 22)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorOpen0, &Q12_VECTOR3(54.6f, -1.2f, 141.5f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "54.6f",
+      "-1.2f",
+      "141.5f"
+     ],
+     "posQ12": [
+      223642,
+      -4915,
+      579584
+     ],
+     "srcLine": 605
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 24,
+     "stepRaw": "24",
+     "fnGroup": 0,
+     "fn": "func_800D23E4",
+     "overlay": "MAP4_S04",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "posRaw": "&Q12_VECTOR3(54.6f, -1.2f, 141.5f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map4_s04/map4_s04_2.c:614 (func_800D23E4, case 24)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorClose0, &Q12_VECTOR3(54.6f, -1.2f, 141.5f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "54.6f",
+      "-1.2f",
+      "141.5f"
+     ],
+     "posQ12": [
+      223642,
+      -4915,
+      579584
+     ],
+     "srcLine": 614
+    }
    ]
   },
   "HSPTL6": {
@@ -37241,6 +38347,70 @@
      "secondsF": 2.5,
      "step": 21
     }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 18,
+     "stepRaw": "18",
+     "fnGroup": 0,
+     "fn": "func_800D0B64",
+     "overlay": "MAP7_S00",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "posRaw": "&Q12_VECTOR3(14.6f, -1.2f, -138.5f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s00/map7_s00_2.c:255 (func_800D0B64, case 18)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorOpen0, &Q12_VECTOR3(14.6f, -1.2f, -138.5f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "14.6f",
+      "-1.2f",
+      "-138.5f"
+     ],
+     "posQ12": [
+      59802,
+      -4915,
+      -567296
+     ],
+     "srcLine": 255
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 20,
+     "stepRaw": "20",
+     "fnGroup": 0,
+     "fn": "func_800D0B64",
+     "overlay": "MAP7_S00",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "posRaw": "&Q12_VECTOR3(14.6f, -1.2f, -138.5f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s00/map7_s00_2.c:264 (func_800D0B64, case 20)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorClose0, &Q12_VECTOR3(14.6f, -1.2f, -138.5f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "14.6f",
+      "-1.2f",
+      "-138.5f"
+     ],
+     "posQ12": [
+      59802,
+      -4915,
+      -567296
+     ],
+     "srcLine": 264
+    }
    ]
   },
   "KITCHEN1": {
@@ -37553,6 +38723,39 @@
      "seconds": 8192,
      "secondsF": 2.0,
      "step": 9
+    }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 0,
+     "stepRaw": "0",
+     "fnGroup": 0,
+     "fn": "func_800DD2D4",
+     "overlay": "MAP7_S02",
+     "sfxEnum": "Sfx_Unk1667",
+     "sfxId": 1667,
+     "posRaw": "&Q12_VECTOR3(21.1f, -1.5f, -60.75f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1454 (func_800DD2D4, case 0)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1667, &Q12_VECTOR3(21.1f, -1.5f, -60.75f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "21.1f",
+      "-1.5f",
+      "-60.75f"
+     ],
+     "posQ12": [
+      86426,
+      -6144,
+      -248832
+     ],
+     "srcLine": 1454
     }
    ]
   },
@@ -43355,6 +44558,30 @@
      "secondsF": 1.0,
      "step": 34
     }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 0,
+     "stepRaw": "0",
+     "fnGroup": 0,
+     "fn": "func_800E514C",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1670",
+     "sfxId": 1670,
+     "posRaw": "&NPC_CHARA(1).position",
+     "volRaw": "Q8_CLAMPED(0.785f)",
+     "volQ8": 201,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6132 (func_800E514C, case 0)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1670, &NPC_CHARA(1).position, Q8_CLAMPED(0.785f), SfxFlag_None);",
+     "posKind": "npcChara",
+     "posNpc": 1,
+     "srcLine": 6132
+    }
    ]
   },
   "LAST4": {
@@ -45478,6 +46705,51 @@
      "seconds": 1228,
      "secondsF": 0.3,
      "step": 2
+    }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 17,
+     "stepRaw": "17",
+     "fnGroup": 0,
+     "fn": "func_800E62CC",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1689",
+     "sfxId": 1689,
+     "posRaw": "NULL",
+     "volRaw": "CHARA_FORCE_FREE_ALL",
+     "volQ8": 255,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6750 (func_800E62CC, case 17)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1689, NULL, CHARA_FORCE_FREE_ALL, SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "volNote": "CHARA_FORCE_FREE_ALL = 0xFF (include/bodyprog/chara/chara.h:18); 255 < Q8_CLAMPED(1.0f) so sfx.c:172-180 does not clamp \u2014 adjVol = 255",
+     "srcLine": 6750
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 27,
+     "stepRaw": "27",
+     "fnGroup": 0,
+     "fn": "func_800E62CC",
+     "overlay": "MAP7_S03",
+     "sfxEnum": "Sfx_Unk1688",
+     "sfxId": 1688,
+     "posRaw": "NULL",
+     "volRaw": "Q8_CLAMPED(1.0f)",
+     "volQ8": 256,
+     "flagsRaw": "SfxFlag_Mono | SfxFlag_NoDistAtten",
+     "mono": true,
+     "noDistAtten": true,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6811 (func_800E62CC, case 27)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1688, NULL, Q8_CLAMPED(1.0f), SfxFlag_Mono | SfxFlag_NoDistAtten);",
+     "posKind": "null",
+     "srcLine": 6811
     }
    ]
   },
@@ -48028,6 +49300,194 @@
      "seconds": 12288,
      "secondsF": 3.0,
      "step": 19
+    }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 8,
+     "stepRaw": "8",
+     "fnGroup": 0,
+     "fn": "func_800D87C0",
+     "overlay": "MAP1_S01",
+     "sfxEnum": "Sfx_Unk1437",
+     "sfxId": 1437,
+     "posRaw": "&Q12_VECTOR3(-59.0f, -0.5f, 18.6f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map1_s01/map1_s01.c:901 (func_800D87C0, case 8)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1437, &Q12_VECTOR3(-59.0f, -0.5f, 18.6f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-59.0f",
+      "-0.5f",
+      "18.6f"
+     ],
+     "posQ12": [
+      -241664,
+      -2048,
+      76186
+     ],
+     "srcLine": 901
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 8,
+     "stepRaw": "8",
+     "fnGroup": 0,
+     "fn": "func_800D87C0",
+     "overlay": "MAP1_S01",
+     "sfxEnum": "Sfx_Unk1436",
+     "sfxId": 1436,
+     "posRaw": "&Q12_VECTOR3(-58.8f, -1.2f, 18.8f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map1_s01/map1_s01.c:902 (func_800D87C0, case 8)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1436, &Q12_VECTOR3(-58.8f, -1.2f, 18.8f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-58.8f",
+      "-1.2f",
+      "18.8f"
+     ],
+     "posQ12": [
+      -240845,
+      -4915,
+      77005
+     ],
+     "srcLine": 902
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 14,
+     "stepRaw": "14",
+     "fnGroup": 0,
+     "fn": "func_800D87C0",
+     "overlay": "MAP1_S01",
+     "sfxEnum": "Sfx_Unk1448",
+     "sfxId": 1448,
+     "posRaw": "&Q12_VECTOR3(-56.4f, -0.8f, 16.8f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map1_s01/map1_s01.c:949 (func_800D87C0, case 14)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1448, &Q12_VECTOR3(-56.4f, -0.8f, 16.8f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-56.4f",
+      "-0.8f",
+      "16.8f"
+     ],
+     "posQ12": [
+      -231014,
+      -3277,
+      68813
+     ],
+     "srcLine": 949
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 16,
+     "stepRaw": "16",
+     "fnGroup": 0,
+     "fn": "func_800D87C0",
+     "overlay": "MAP1_S01",
+     "sfxEnum": "Sfx_Unk1449",
+     "sfxId": 1449,
+     "posRaw": "&Q12_VECTOR3(-56.4f, -0.8f, 16.8f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map1_s01/map1_s01.c:958 (func_800D87C0, case 16)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1449, &Q12_VECTOR3(-56.4f, -0.8f, 16.8f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-56.4f",
+      "-0.8f",
+      "16.8f"
+     ],
+     "posQ12": [
+      -231014,
+      -3277,
+      68813
+     ],
+     "srcLine": 958
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 18,
+     "stepRaw": "18",
+     "fnGroup": 0,
+     "fn": "func_800D87C0",
+     "overlay": "MAP1_S01",
+     "sfxEnum": "Sfx_Unk1446",
+     "sfxId": 1446,
+     "posRaw": "&Q12_VECTOR3(-57.6f, 0.0f, 16.0f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map1_s01/map1_s01.c:966 (func_800D87C0, case 18)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1446, &Q12_VECTOR3(-57.6f, 0.0f, 16.0f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-57.6f",
+      "0.0f",
+      "16.0f"
+     ],
+     "posQ12": [
+      -235930,
+      0,
+      65536
+     ],
+     "srcLine": 966
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 18,
+     "stepRaw": "18",
+     "fnGroup": 0,
+     "fn": "func_800D87C0",
+     "overlay": "MAP1_S01",
+     "sfxEnum": "Sfx_Unk1364",
+     "sfxId": 1364,
+     "posRaw": "&Q12_VECTOR3(-57.6f, 0.0f, 16.0f)",
+     "volRaw": "Q8(0.25f)",
+     "volQ8": 64,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map1_s01/map1_s01.c:967 (func_800D87C0, case 18)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1364, &Q12_VECTOR3(-57.6f, 0.0f, 16.0f), Q8(0.25f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-57.6f",
+      "0.0f",
+      "16.0f"
+     ],
+     "posQ12": [
+      -235930,
+      0,
+      65536
+     ],
+     "srcLine": 967
     }
    ]
   },
@@ -51375,6 +52835,50 @@
      "secondsF": 2.0,
      "step": 15
     }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 6,
+     "stepRaw": "6",
+     "fnGroup": 0,
+     "fn": "func_800D7A60",
+     "overlay": "MAP7_S01",
+     "sfxEnum": "Sfx_DoorOpenM7S01",
+     "sfxId": 1336,
+     "posRaw": "&g_WorldObject_Door.position",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s01/map7_s01_2.c:465 (func_800D7A60, case 6)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorOpenM7S01, &g_WorldObject_Door.position, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 465
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 8,
+     "stepRaw": "8",
+     "fnGroup": 0,
+     "fn": "func_800D7A60",
+     "overlay": "MAP7_S01",
+     "sfxEnum": "Sfx_DoorCloseM7S01",
+     "sfxId": 1337,
+     "posRaw": "&g_WorldObject_Door.position",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map7_s01/map7_s01_2.c:475 (func_800D7A60, case 8)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorCloseM7S01, &g_WorldObject_Door.position, Q8(0.5f), SfxFlag_None);",
+     "posKind": "engineGlobal",
+     "srcLine": 475
+    }
    ]
   },
   "OPEN": {
@@ -54349,6 +55853,70 @@
      "seconds": 2457,
      "secondsF": 0.6,
      "step": 40
+    }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 37,
+     "stepRaw": "37",
+     "fnGroup": 0,
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "overlay": "MAP5_S02",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "posRaw": "&Q12_VECTOR3(134.5f, -1.2f, 17.9f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map5_s02/map5_s02_2.c:730 (MapEvent_KaufmannBarFightCutscene, case 37)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorOpen0, &Q12_VECTOR3(134.5f, -1.2f, 17.9f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "134.5f",
+      "-1.2f",
+      "17.9f"
+     ],
+     "posQ12": [
+      550912,
+      -4915,
+      73318
+     ],
+     "srcLine": 730
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 39,
+     "stepRaw": "39",
+     "fnGroup": 0,
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "overlay": "MAP5_S02",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "posRaw": "&Q12_VECTOR3(134.5f, -1.2f, 17.9f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map5_s02/map5_s02_2.c:738 (MapEvent_KaufmannBarFightCutscene, case 39)",
+     "src": "Sfx_WithFlagsPlay(Sfx_DoorClose0, &Q12_VECTOR3(134.5f, -1.2f, 17.9f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "134.5f",
+      "-1.2f",
+      "17.9f"
+     ],
+     "posQ12": [
+      550912,
+      -4915,
+      73318
+     ],
+     "srcLine": 738
     }
    ]
   },
@@ -58452,6 +60020,194 @@
      "seconds": 8192,
      "secondsF": 2.0,
      "step": 51
+    }
+   ],
+   "sfxPlayCalls": [
+    {
+     "kind": "sfxPlayCall",
+     "step": 15,
+     "stepRaw": "15",
+     "fnGroup": 0,
+     "fn": "func_800D13D8",
+     "overlay": "MAP6_S01",
+     "sfxEnum": "Sfx_Unk1604",
+     "sfxId": 1604,
+     "posRaw": "&Q12_VECTOR3(-21.3f, -1.2f, 58.7f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s01/map6_s01_2.c:340 (func_800D13D8, case 15)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1604, &Q12_VECTOR3(-21.3f, -1.2f, 58.7f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-21.3f",
+      "-1.2f",
+      "58.7f"
+     ],
+     "posQ12": [
+      -87245,
+      -4915,
+      240435
+     ],
+     "srcLine": 340
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 17,
+     "stepRaw": "17",
+     "fnGroup": 0,
+     "fn": "func_800D13D8",
+     "overlay": "MAP6_S01",
+     "sfxEnum": "Sfx_Unk1605",
+     "sfxId": 1605,
+     "posRaw": "&Q12_VECTOR3(-21.3f, -1.2f, 58.7f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s01/map6_s01_2.c:350 (func_800D13D8, case 17)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1605, &Q12_VECTOR3(-21.3f, -1.2f, 58.7f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-21.3f",
+      "-1.2f",
+      "58.7f"
+     ],
+     "posQ12": [
+      -87245,
+      -4915,
+      240435
+     ],
+     "srcLine": 350
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 35,
+     "stepRaw": "35",
+     "fnGroup": 0,
+     "fn": "func_800D13D8",
+     "overlay": "MAP6_S01",
+     "sfxEnum": "Sfx_Unk1609",
+     "sfxId": 1609,
+     "posRaw": "&Q12_VECTOR3(-19.95f, -1.2f, 60.7f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s01/map6_s01_2.c:448 (func_800D13D8, case 35)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1609, &Q12_VECTOR3(-19.95f, -1.2f, 60.7f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-19.95f",
+      "-1.2f",
+      "60.7f"
+     ],
+     "posQ12": [
+      -81715,
+      -4915,
+      248627
+     ],
+     "srcLine": 448
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 36,
+     "stepRaw": "36",
+     "fnGroup": 0,
+     "fn": "func_800D13D8",
+     "overlay": "MAP6_S01",
+     "sfxEnum": "Sfx_Unk1610",
+     "sfxId": 1610,
+     "posRaw": "&Q12_VECTOR3(-19.95f, -1.2f, 60.7f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s01/map6_s01_2.c:457 (func_800D13D8, case 36)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1610, &Q12_VECTOR3(-19.95f, -1.2f, 60.7f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-19.95f",
+      "-1.2f",
+      "60.7f"
+     ],
+     "posQ12": [
+      -81715,
+      -4915,
+      248627
+     ],
+     "srcLine": 457
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 46,
+     "stepRaw": "46",
+     "fnGroup": 0,
+     "fn": "func_800D13D8",
+     "overlay": "MAP6_S01",
+     "sfxEnum": "Sfx_Unk1604",
+     "sfxId": 1604,
+     "posRaw": "&Q12_VECTOR3(-21.3f, -1.2f, 58.7f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s01/map6_s01_2.c:508 (func_800D13D8, case 46)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1604, &Q12_VECTOR3(-21.3f, -1.2f, 58.7f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-21.3f",
+      "-1.2f",
+      "58.7f"
+     ],
+     "posQ12": [
+      -87245,
+      -4915,
+      240435
+     ],
+     "srcLine": 508
+    },
+    {
+     "kind": "sfxPlayCall",
+     "step": 48,
+     "stepRaw": "48",
+     "fnGroup": 0,
+     "fn": "func_800D13D8",
+     "overlay": "MAP6_S01",
+     "sfxEnum": "Sfx_Unk1605",
+     "sfxId": 1605,
+     "posRaw": "&Q12_VECTOR3(-21.3f, -1.2f, 58.7f)",
+     "volRaw": "Q8(0.5f)",
+     "volQ8": 128,
+     "flagsRaw": "SfxFlag_None",
+     "mono": false,
+     "noDistAtten": false,
+     "updateAttribs": false,
+     "cite": "src/maps/map6_s01/map6_s01_2.c:516 (func_800D13D8, case 48)",
+     "src": "Sfx_WithFlagsPlay(Sfx_Unk1605, &Q12_VECTOR3(-21.3f, -1.2f, 58.7f), Q8(0.5f), SfxFlag_None);",
+     "posKind": "literal",
+     "posRaw3": [
+      "-21.3f",
+      "-1.2f",
+      "58.7f"
+     ],
+     "posQ12": [
+      -87245,
+      -4915,
+      240435
+     ],
+     "srcLine": 516
     }
    ]
   },
