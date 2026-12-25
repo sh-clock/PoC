@@ -51,7 +51,7 @@ the per-driver skipGates/nSkipGates index fields — the runtime's
 PRE-SWITCH gate source (sh1_dms_sem_walk's sem_skip_gate, consumed
 EVERY tick before the step dispatch).
 """
-import json, logging, os, sys
+import json, logging, os, re, sys
 
 log = logging.getLogger("gen_cutscene_drivers")
 
@@ -380,9 +380,19 @@ def guard_class(g):
     """the guard class from the branch law: 0 none; 1 = some component
     requires a flag TRUE (the loud reject); 2 = every component fires
     under all-flags-FALSE; 3 = the Sd_AudioStreamingCheck hold; 4 =
-    another guarded form."""
+    another guarded form; W156-D: 5/6 = the counter form — a bespoke
+    static counter tested against a Q12 threshold
+    (`D_800D2734 > Q12(2.0f)`, `D_800D3C8C > Q12(8.0f)`); the threshold
+    rides the row (counterhold); the branch side decides the class: a
+    savegame flag TRUE branch = 6 (the headless flags-FALSE default
+    rejects), the else side or no flag clause = 5 (fires at the threshold
+    in the walk's counter stage)."""
     if not g:
         return 0
+    if re.search(r"\bD_\w+\s*>\s*Q12\(", g):
+        if "Savegame_EventFlagGet" in g and "else (of" not in g:
+            return 6
+        return 5
     if "Savegame_EventFlagGet" in g:
         for c in _guard_split(g):
             if not _guard_comp_fires_in_default(c):
@@ -604,8 +614,8 @@ def emit_w2a(out, tab, files, anim):
                " const char *track; } Sh1SemCCrossF;")
     out.append("typedef struct { int16_t fnGroup, lo, hi; }"
                " Sh1SemCRumble;")
-    out.append("typedef struct { int16_t step, target, fnGroup, guard; }"
-               " Sh1SemCJump;")
+    out.append("typedef struct { int16_t step, target, fnGroup, guard; "
+               "int32_t holdQ12; } Sh1SemCJump;")
     out.append("typedef struct { int16_t step, cls, fnGroup; }"
                " Sh1SemCAGate;")
     out.append("typedef struct { int16_t step, fnGroup, npc;"
@@ -802,18 +812,28 @@ def emit_w2a(out, tab, files, anim):
         # too — the headless flags-FALSE default takes the ELSE branch
         # (map7_s03_3.c:6854 func_800E62CC case 33's `else
         # SysWork_StateStepSet(0, 38)`; LAST4's truth walks 33 -> 38,
-        # skipping 34-37). The row's guard class rides (guardcls: 2 =
+        # skipping 34-37). The row's guard class rides (guardcls: 2 = 
         # the FALSE else-branch fires in the default) and the walk's
         # jump loop consults sem_guard_pass. The pad-skip/audio/timer
         # guards stay excluded (their default branch is the non-jump
         # one or the gate holds).
+        # W156-D: the counter-gated StateStepSet rows ride as well —
+        # HSPTL2 case 8's `D_800D2734 += g_DeltaTime; if (D_800D2734 >
+        # Q12(2.0f) && steps[0] == 8) SysWork_StateStepSet(0, 9)`
+        # (map3_s06_2.c:224-231, cond "counter") and UFO5 case 10's
+        # counter+flag pair (map6_s02_2.c:514-521, the post-switch
+        # accrual :196-200, cond "savegame"). The counter rows fire in
+        # the walk's own counter stage at the guard's Q12 threshold —
+        # classes 5 (the flags-FALSE default branch) / 6 (the flag-TRUE
+        # branch, inert in the headless default).
         rows["jumps"] = [r for r in _dedupe(e.get("stepSet") or [],
                                             lambda r: _rowkey(
                                                 r, ["fnGroup", "step",
                                                     "target"]))
                          if r.get("step", 0) >= 0
                          and (r.get("cond") == "unconditional"
-                              or r.get("cond") == "savegame")]
+                              or r.get("cond") == "savegame"
+                              or r.get("cond") == "counter")]
         # W135-A1: THE SKIP GATES — the pre-switch Pad blocks, verbatim
         # (the twins deduped by full row content; the AMUSE2/AMUSE2B
         # entries each carry the fn's own row — the fn drives both DMS
@@ -874,6 +894,14 @@ def emit_w2a(out, tab, files, anim):
         # the engine's law).
         def guardcls(g):
             return guard_class(g)
+
+        def counterhold(g):
+            # W156-D: the counter threshold as raw Q12 (0 = not a counter
+            # row) — the first `> Q12(x)` in the guard text.
+            if not g:
+                return 0
+            m = re.search(r">\s*Q12\(([0-9.]+)f?\)", g)
+            return int(round(float(m.group(1)) * 4096.0)) if m else 0
         # W135-A4: the timerSets rows carry the guard class too — the
         # guarded g_Cutscene_Timer writes fire under the same branch law
         # the dmsLoads rows ride (AMUSE2 case 43's NO_VALUE + the
@@ -1104,9 +1132,10 @@ def emit_w2a(out, tab, files, anim):
                          r.get("hi", -2)))
     emit_rows("Sh1SemCJump", "k_semCJumps",
               [r for n in sem_rows for r in sem_rows[n]["jumps"]],
-              "{ %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("target", 0),
-                         r.get("fnGroup", 0), guardcls(r.get("guard"))))
+                         r.get("fnGroup", 0), guardcls(r.get("guard")),
+                         counterhold(r.get("guard"))))
     emit_rows("Sh1SemCAGate", "k_semCAGates",
               [r for n in sem_rows for r in sem_rows[n]["agates"]],
               "{ %d, %d, %d }",

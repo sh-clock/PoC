@@ -882,8 +882,19 @@ typedef struct { int fnGroup; int lo; int hi; int fired; } Sh1DmsSemRumble;
  * 16 jumps to 19 (map7_s01_2.c:512) so cases 17/18 NEVER run in the
  * engine — the linear walk ran case 18's SD_Call(19) and cut Lisa's
  * 4662 line 2.195 s early. target < 0 (NO_VALUE) = the END (the next
- * tick walks the switch's DEFAULT clause). */
-typedef struct { int step; int target; int fnGroup; int guard; } Sh1DmsSemJump;
+ * tick walks the switch's DEFAULT clause). W156-D: guard 5 = the
+ * COUNTER-gated form (a bespoke static accrues g_DeltaTime inside the
+ * case body and the branch fires at the guard's Q12 threshold —
+ * HSPTL2 case 8, map3_s06_2.c:224-231 `D_800D2734 += g_DeltaTime;
+ * if (D_800D2734 > Q12(2.0f) && steps[0] == 8) StateStepSet(0, 9)`;
+ * UFO5 case 10, map6_s02_2.c:514-521 with the post-switch accrual
+ * block :196-200); holdQ12 carries the threshold and the fire lives
+ * in the walk's counter stage (NOT the entry loop — the threshold
+ * needs the step's own hold). guard 6 = the counter form's flag-TRUE
+ * branch (Savegame_EventFlagGet without an else side) — the headless
+ * flags-FALSE default never fires it, the loud-reject class. */
+typedef struct { int step; int target; int fnGroup; int guard;
+                 int holdQ12; } Sh1DmsSemJump;
 /* W127: THE AUDIO-STREAMING GATE — Sd_AudioStreamingCheck() (the
  * CD-XA drive state). cls 0 = `none` (the step advances when NO
  * dialogue line streams — NURSE2 case 14's hold-while-playing,
@@ -1118,6 +1129,13 @@ typedef struct Sh1DmsPlayer {
     int             semMsgIdx;
     int             semAudioIdx;
     double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
+    /* W156-D: the counter-jump stage's own accumulator — the bespoke
+     * static the guard tests accrues g_DeltaTime inside the case body;
+     * the (step, fn) pair re-arms it (a self-resetting law: the engine's
+     * counter keeps its value across the corpus's linear walks, and no
+     * corpus driver re-enters its counter step) */
+    double          semCountAcc;
+    int             semCountStep, semCountFn;
     /* W134-W2a: THE CHAIN + THE COMPILED SEMANTICS SOURCE — the A7
      * fields the W127-era GLB embeds do not carry (chain, spawns2,
      * dmsLoads, machineSets, dmsIndexWrites, the fnGroups'
@@ -1240,6 +1258,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
     p->semPlState = p->semPlStatus = p->semPlNew = 0;   /* W137: Harry's state (PlayerState_None) */
     p->semPlReset = p->semPlNext = 0;
+    p->semCountAcc = 0.0; p->semCountStep = -1; p->semCountFn = -1;
     p->semJumpsN = 0;
     p->semAGatesN = 0;
     p->semFallsN = 0;
@@ -1601,10 +1620,45 @@ static int sem_guard_comp_fires_in_default(const char *comp) {
 /* the guard class from the branch law: 0 none; 1 = some component
  * requires a savegame flag TRUE (the loud reject); 2 = every component
  * fires under all-flags-FALSE; 3 = the Sd_AudioStreamingCheck hold; 4 =
- * another guarded form. Mirrors tools/gen_cutscene_drivers.py's
- * guard_class — the two implementations must agree. */
+ * another guarded form; W156-D: 5/6 = the counter form (a bespoke
+ * D_8.. static vs a Q12 threshold — 6 = the savegame flag-TRUE branch,
+ * 5 = the else side or no flag clause). Mirrors
+ * tools/gen_cutscene_drivers.py's guard_class — the two implementations
+ * must agree. */
+static int sem_guard_is_counter(const char *g) {
+    /* W156-D: the counter form — a bespoke D_8.. static tested against a
+     * Q12 threshold (the generator's guardcls regex
+     * r"\bD_\w+\s*>\s*Q12\(" — the same corpus: D_800D2734 > Q12(2.0f),
+     * D_800D3C8C > Q12(8.0f)). g_Cutscene_Timer comparisons (the W123
+     * timer-cond class) never match — the lvalue must be a D_-static. */
+    if (!g) return 0;
+    for (const char *p = strstr(g, "D_"); p; p = strstr(p + 1, "D_")) {
+        if (p != g && (isalnum((unsigned char)p[-1]) || p[-1] == '_'))
+            continue;                 /* the \\b: D_ must start its word */
+        const char *q = p + 2;
+        while (*q && (isalnum((unsigned char)*q) || *q == '_')) q++;
+        if (q == p + 2) continue;     /* \\w+ needs at least one char */
+        while (*q == ' ' || *q == '\t') q++;
+        if (*q == '>') {
+            q++;
+            while (*q == ' ' || *q == '\t') q++;
+            if (!strncmp(q, "Q12(", 4)) return 1;
+        }
+    }
+    return 0;
+}
+
 static int sem_guard_class(const char *g) {
     if (!g || !g[0]) return 0;
+    if (sem_guard_is_counter(g)) {
+        /* W156-D: class 6 = the savegame flag-TRUE branch (the headless
+         * flags-FALSE default rejects); class 5 = the else side or no
+         * flag clause (fires at the threshold in the walk's counter
+         * stage — never in the entry loop). */
+        if (strstr(g, "Savegame_EventFlagGet") && !strstr(g, "else (of"))
+            return 6;
+        return 5;
+    }
     if (strstr(g, "Savegame_EventFlagGet")) {
         /* split the chain at depth-0 " && " (round-paren depth only —
          * len(" && ") is 4: space, &, &, space) and evaluate every
@@ -1639,6 +1693,16 @@ static int sem_guard_class(const char *g) {
     }
     if (strstr(g, "Sd_AudioStreamingCheck")) return 3;
     return 4;
+}
+
+static int sem_guard_hold(const char *g) {
+    /* W156-D: the counter threshold as raw Q12 (0 = not a counter row) —
+     * the first `> Q12(x)` in the guard text; the generator's
+     * counterhold() twin (round(float(x) * 4096)). */
+    if (!g) return 0;
+    const char *c = strstr(g, "> Q12(");
+    if (!c) return 0;
+    return (int)(atof(c + 6) * 4096.0 + 0.5);
 }
 
 /* the loader: the room GLB's cutscenes.<NAME>.driver -> the player's GLB
@@ -2141,9 +2205,17 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     const char *cond = jstr(jv, "cond", "");
                     /* W155: the guarded (savegame) stepSet rows ride too —
                      * the guard class is derived from the verbatim guard
-                     * text (the same guardcls law as the compiled rows) */
+                     * text (the same guardcls law as the compiled rows).
+                     * W156-D: the counter rows ride as well — a bespoke
+                     * static tested against a Q12 threshold
+                     * (`D_800D2734 > Q12(2.0f)`, map3_s06_2.c:226;
+                     * `D_800D3C8C > Q12(8.0f)`, map6_s02_2.c:514) — the
+                     * class derives from the branch side (the flag-TRUE
+                     * branch = 6, the else side or no flag clause = 5)
+                     * and the threshold parses out of the same text. */
                     if (!cond || (strcmp(cond, "unconditional") != 0 &&
-                                  strcmp(cond, "savegame") != 0))
+                                  strcmp(cond, "savegame") != 0 &&
+                                  strcmp(cond, "counter") != 0))
                         continue;
                     int step = jint(jv, "step", 0);
                     int target = jint(jv, "target", 0);
@@ -2152,8 +2224,12 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     /* W155-A (the T2-A repair): the guard class rides the
                      * BRANCH law (sem_guard_class above) — the same rule
                      * tools/gen_cutscene_drivers.py's guard_class applies
-                     * to the compiled rows; the two must agree. */
+                     * to the compiled rows; the two must agree. W156-D:
+                     * the counter threshold rides its own helper
+                     * (sem_guard_hold) — class 5/6 rows fire in the
+                     * walk's counter stage, not the entry loop. */
                     int gc = sem_guard_class(g);
+                    int hold = sem_guard_hold(g);
                     if (step < 0) continue;   /* the pre-switch pad sites */
                     int dup = 0;
                     for (int e = 0; e < p->semJumpsN && !dup; e++)
@@ -2165,6 +2241,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         p->semJumps[p->semJumpsN].target = target;
                         p->semJumps[p->semJumpsN].fnGroup = fg;
                         p->semJumps[p->semJumpsN].guard = gc;
+                        p->semJumps[p->semJumpsN].holdQ12 = hold;
                         p->semJumpsN++;
                     }
                 }
@@ -3194,6 +3271,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         j->step = d->jumps[i].step; j->fnGroup = d->jumps[i].fnGroup;
         j->target = d->jumps[i].target;
         j->guard = d->jumps[i].guard;   /* W155: the compiled guard class */
+        j->holdQ12 = d->jumps[i].holdQ12;   /* W156-D: the counter threshold */
     }
     /* W135-A1: THE SKIP GATES — the compiled pre-switch Pad blocks
      * (k_semCSkipGates <- tools/driver_semantics.json's skipGates[];
@@ -3473,6 +3551,13 @@ static int sem_guard_pass(int guard) {
     case 1: return 0;              /* TRUE branch — the flags-default reject */
     case 2: return 1;              /* the FALSE else-branch — fires */
     case 3: return !sh1_audio_dialogue_xa_active();   /* no stream = pass */
+    case 5: return 1;              /* W156-D: the counter form's
+                                    * flags-FALSE default branch — the
+                                    * threshold lives in the walk's
+                                    * counter stage, not here */
+    case 6: return 0;              /* W156-D: the counter form's flag-TRUE
+                                    * branch — the headless flags-FALSE
+                                    * default never fires it */
     default: return 0;             /* another guard — the loud reject */
     }
 }
@@ -5647,6 +5732,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * map7_s03_3.c:6838-6856: `if (EventFlag_449) {...
              * StateStepIncrement} else { SysWork_StateStepSet(0, 38); }` —
              * the default walk jumps 33 -> 38 (cases 34-37 never run). */
+            if (p->semJumps[i].guard >= 5)
+                continue;   /* W156-D: the counter rows fire in the walk's
+                             * counter stage — the threshold needs the
+                             * step's own hold, not the entry tick */
             if (!sem_guard_pass(p->semJumps[i].guard)) continue;
             if (getenv("FOGPOC_CUTTRACE"))
                 fprintf(stderr, "[cuttrace] step %d: StateStepSet -> %d "
@@ -6173,8 +6262,52 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semCrossAcc >= 4.0 / 30.0) {
                 p->semStep = step + 1;
                 p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
+    p->semCountAcc = 0.0; p->semCountStep = -1; p->semCountFn = -1;
                 advanced = 1;  /* W152 */  /* W136-T2: the break law */
             }
+        }
+        /* (f0) W156-D: THE COUNTER STAGE — the bespoke static the
+         * guard tests accrues g_DeltaTime INSIDE the case body every
+         * tick, and the branch fires at the guard's Q12 threshold:
+         * HSPTL2 case 8, map3_s06_2.c:224-231
+         * `D_800D2734 += g_DeltaTime; if (D_800D2734 > Q12(2.0f) &&
+         * steps[0] == 8) SysWork_StateStepSet(0, 9);` (the accrual is
+         * the case's own — the walk had NO advance at 8 and the timer
+         * row at the step defeated the rowless fallback: the cutscene
+         * stalled forever); UFO5 case 10, map6_s02_2.c:514-521 — the
+         * accrual rides the post-switch block :196-200 (steps 10/12/13)
+         * and the flags-FALSE default takes the flag469-else branch to
+         * 11 after the 8.0 s hold. The accrual runs in the engine's raw
+         * Q12 dt (the same DMS_DT_Q12 law the waits run), the test is
+         * the engine's strict >, and the fire is the W127 jump law
+         * (the re-point + the accumulator resets + the tick ends at the
+         * case's own break). The accumulator re-arms on the (step, fn)
+         * pair — the corpus's counter steps are linear, never
+         * re-entered. */
+        for (int i = 0; i < p->semJumpsN; i++) {
+            if (p->semJumps[i].guard != 5) continue;
+            if (p->semJumps[i].fnGroup != p->semFnIdx) continue;
+            if (p->semJumps[i].step != step) continue;
+            if (p->semCountStep != step || p->semCountFn != p->semFnIdx) {
+                p->semCountStep = step;
+                p->semCountFn = p->semFnIdx;
+                p->semCountAcc = 0.0;
+            }
+            p->semCountAcc += (double)DMS_DT_Q12(dt);
+            if (p->semCountAcc > (double)p->semJumps[i].holdQ12) {
+                if (getenv("FOGPOC_CUTTRACE"))
+                    fprintf(stderr, "[cuttrace] step %d: the counter "
+                            "crossed %d (Q12) -> StateStepSet -> %d "
+                            "(W156-D — the bespoke static's own "
+                            "threshold)\n", step,
+                            p->semJumps[i].holdQ12,
+                            p->semJumps[i].target);
+                p->semStep = p->semJumps[i].target;
+                p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+                p->semCountStep = -1; p->semCountFn = -1;
+                return;   /* the engine's tick ends at the case's break */
+            }
+            break;   /* one counter row per step owns the hold */
         }
         /* (f) the ROWLESS step — no gate of any extracted kind: the
          * engine's own bespoke condition (CAFE's case 12 `if (timer ==
@@ -6221,6 +6354,16 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semTimerSets[i].step == step) anyRow = 1;
             if (p->semAGatesN > 0 && sem_agate_at(p, step))
                 anyRow = 1;    /* W127: the audio gate owns the hold */
+            for (int i = 0; i < p->semJumpsN && !anyRow; i++)
+                if (p->semJumps[i].guard >= 5 &&
+                    p->semJumps[i].fnGroup == p->semFnIdx &&
+                    p->semJumps[i].step == step)
+                    anyRow = 1;    /* W156-D: the counter row owns the
+                                    * hold — the rowless fallback must
+                                    * never race the threshold (UFO5
+                                    * case 10 is otherwise rowless and
+                                    * the 1.0 s fallback would fire
+                                    * 7 s early) */
             if (!anyRow &&
                 sem_step_in(p, p->semStepInc, p->semStepIncN, step))
                 anyRow = 1;    /* W152-stepInc-move: a stepInc case body

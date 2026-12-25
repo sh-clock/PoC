@@ -932,7 +932,8 @@ def main():
         p = subprocess.run(
             [BIN, "--glb", E2E, "--camdat", CAMDAT, "--cutscene", "NURSE2",
              "--no-hud", "--audio-dump", wav, "--audio-seconds", "30"],
-            capture_output=True, text=True, timeout=600, cwd=run_cwd, env=env)
+            capture_output=True, text=True,
+                errors="replace", timeout=600, cwd=run_cwd, env=env)
         log = (p.stdout or "") + (p.stderr or "")
         steps = [int(m.group(1)) for m in re.finditer(
             r"\[steptrace\] step=(\d+)", log)]
@@ -993,7 +994,8 @@ def main():
         p = subprocess.run(
             [BIN, "--glb", E2E, "--camdat", CAMDAT, "--cutscene", "NURSE2",
              "--no-hud", "--audio-dump", wav, "--audio-seconds", "30"],
-            capture_output=True, text=True, timeout=600, cwd=cwd, env=env)
+            capture_output=True, text=True,
+                errors="replace", timeout=600, cwd=cwd, env=env)
         log = (p.stdout or "") + (p.stderr or "")
         steps = [int(m.group(1)) for m in re.finditer(
             r"\[steptrace\] step=(\d+)", log)]
@@ -1030,7 +1032,8 @@ def main():
             [BIN, "--glb", stripped, "--camdat", CAMDAT,
              "--cutscene", "NURSE2", "--no-hud", "--audio-dump",
              os.path.join(tmp, "b3.wav"), "--audio-seconds", "8"],
-            capture_output=True, text=True, timeout=600, cwd=cwd, env=env)
+            capture_output=True, text=True,
+                errors="replace", timeout=600, cwd=cwd, env=env)
         log = (p.stdout or "") + (p.stderr or "")
         n_traces = len(re.findall(r"\[steptrace\]", log))
         fails += check("B3 the silent-program class: the walk ticks without "

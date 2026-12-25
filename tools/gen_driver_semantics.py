@@ -230,9 +230,21 @@ CALL_PATTERNS = {
     # W127/F5: THE SLOT FREE — Chara_ModelCharaIdClear(&NPC_CHARA(n),
     # 0, 0) (spawn.c:128-140: chara->model.charaId = Chara_None — the
     # slot is freed for the next spawn; AMUSE2 case 29 clears slot 1
-    # before Dahlia's case-45 spawn re-fills it).
+    # before Dahlia's case-45 spawn re-fills it).  W156-E: the target
+    # expression is captured whole — the fn-local alias forms ride the
+    # same law the W134-A7 widened states run (CAFE's &cybilChara clear
+    # at map0_s01_events.c:425, CHRC's &dahliaChara pair at
+    # map2_s01_2.c:443/:471, AQSH1's cybilChara at map4_s01_2.c:635,
+    # HSPTL6's &lisaChara pair at map7_s00_2.c:248/:315 — the bare-word
+    # pattern dropped all six and the slots never freed at their steps).
     "charaClear": re.compile(
-        r"Chara_ModelCharaIdClear\(\s*&NPC_CHARA\(\s*(\d+)\s*\)"),
+        r"Chara_ModelCharaIdClear\(\s*([^,]+?)\s*,"),
+    # W156-E: the widened form — the fn-local aliases (CAFE's &cybilChara,
+    # CHRC's &dahliaChara pair, AQSH1's bare cybilChara, HSPTL6's
+    # &lisaChara pair, HSPTL3's g_SysWork.npcs) resolve through the
+    # FN-LOCAL #define table to their NPC slots; &NPC_CHARA(n) is the
+    # direct form the old pattern caught. The target resolver
+    # (parse_target) maps each to its slot.
     # W155: THE ANIM-FLAG WRITE — Model_AnimFlagsSet/Clear(&<target>.model,
     # AnimFlag_Visible) (model.h:109-118: `model->anim.flags |= setFlags` /
     # `&= ~clearFlags`). AnimFlag_Visible is the DRAW gate: the player is
@@ -2328,10 +2340,22 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             continue
         # W127/F5: the slot free (Chara_ModelCharaIdClear) — the spawn
         # timeline's free event (AMUSE2 case 29 frees slot 1).
+        # W156-E: the target resolves through the W134-A7 alias map —
+        # `&cybilChara` / `cybilChara` / `&dahliaChara` / `&lisaChara` /
+        # `g_SysWork.npcs` are NPC slots (the same law the widened
+        # states run); an unresolvable target keeps its raw text in
+        # targetRaw (the honest tail, no invented slot).
         m = CALL_PATTERNS["charaClear"].search(line)
         if m and case is not None:
-            rows.append({"kind": "charaClear", "step": step,
-                         "npc": int(m.group(1)), "cite": cite, "fn": fn})
+            tgt = m.group(1)
+            tname, slot = parse_target(tgt, aliases)
+            row = {"kind": "charaClear", "step": step,
+                   "npc": slot if tname != "PLAYER" else 0,
+                   "cite": cite, "fn": fn}
+            if slot < 0 and tname != "PLAYER":
+                row["targetRaw"] = tgt
+                row["npc"] = -1
+            rows.append(row)
             continue
         # W155: THE ANIM-FLAG WRITE — the DRAW gate (see the pattern's own
         # comment). 8 sites: HALLWAY 3, SIP 5.
