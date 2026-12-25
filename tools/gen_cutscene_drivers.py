@@ -587,8 +587,14 @@ def emit_w2a(out, tab, files, anim):
     out.append("  int16_t nAudio, cmdsFirst, nAdj, adjFirst, nPages,"
                " pagesFirst;")
     out.append("  int8_t plain; } Sh1SemCMsg;")
-    out.append("typedef struct { int16_t step, fnGroup, state;"
-               " char target[12]; } Sh1SemCState;")
+    out.append("typedef struct { int16_t step, fnGroup, state;")
+    out.append("  int8_t playbackGate;"   # W175: 1 = the
+               # Player_AnimPlaybackStateGet() Active->End
+               # transition gate (func_800E4714 case 3,
+               # map7_s03_3.c:5889-5896, the corpus' ONE site) -
+               # fires at the End tick, not the step's entry
+               )
+    out.append("  char target[12]; } Sh1SemCState;")
     out.append("typedef struct { int16_t step, fnGroup, kind;"
                " int8_t rosterShared;"
                " char chara[24]; } Sh1SemCSpawn;")
@@ -1071,9 +1077,10 @@ def emit_w2a(out, tab, files, anim):
                          r["nPages"], r["pagesFirst"], r["plain"]))
     emit_rows("Sh1SemCState", "k_semCStates",
               [r for n in sem_rows for r in sem_rows[n]["states"]],
-              '{ %d, %d, %d, "%s" }',
+              '{ %d, %d, %d, %d, "%s" }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
-                         r.get("state", 0), r.get("target", "PLAYER")))
+                         r.get("state", 0), r.get("playbackGate", 0),
+                         r.get("target", "PLAYER")))
     emit_rows("Sh1SemCSpawn", "k_semCSpawns",
               [r for n in sem_rows for r in sem_rows[n]["spawns"]],
               '{ %d, %d, %d, %d, "%s" }',
