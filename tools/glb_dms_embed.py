@@ -949,6 +949,17 @@ def semantics_fields(name, sem):
                         "cite": r["cite"], "fn": r["fn"],
                         "overlay": r["overlay"]}
                        for r in entry.get("lensFlares", [])],
+        # W172 (world-env audit): the case bodies' instant env-preset
+        # switches -- WorldEnv_PresetsSet(idx0, idx1) (world/effects.c:301).
+        # The GLB-alone law: the walk reads these FIRST, the compiled
+        # k_semCEnvPairs twin is the no-embed fallback.
+        "worldEnvPairs": [{"step": r.get("step", 0),
+                           "fnGroup": r.get("fnGroup", 0),
+                           "idx0": r.get("idx0", 0),
+                           "idx1": r.get("idx1", 0),
+                           "cite": r["cite"], "fn": r["fn"],
+                           "overlay": r["overlay"]}
+                          for r in entry.get("worldEnvPairs", [])],
         "timerSets": [{"step": r["step"], "var": r["var"],
                        "valueQ12": r["valueQ12"],
                        "valueF": r.get("valueF"),
@@ -1066,7 +1077,7 @@ def family_census(driver_node):
             "sfxCalls", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
             "awaitAnims", "timerC6s", "timerSets",
-            "lightIntensities", "lensFlares",
+            "lightIntensities", "lensFlares", "worldEnvPairs",
             "spawns2", "cams",
             "boneCams",
             "camShifts", "heroRotYs", "dmsLoads", "machines", "dmsIndex",

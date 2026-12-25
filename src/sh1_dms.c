@@ -1046,6 +1046,13 @@ typedef struct { int step, fnGroup; int32_t valueQ12; } Sh1DmsSemLightInt;
  * one driver (NURSE2's twin fns); 16 is the loud-reject bound. */
 typedef struct { int step, fnGroup, set; } Sh1DmsSemLensFlare;
 #define SH1_DMS_SEM_LENSFLARES 16
+/* W172 (world-env audit): THE INSTANT ENV-PRESET ROWS --
+ * WorldEnv_PresetsSet(idx0, idx1) inside a case body (world/effects.c:
+ * 301-305: TransitionStart(PrimitiveType_None) + WorldEnv_Update, i.e. an
+ * IMMEDIATE whole-env swap to MAP_EFFECTS_INFOS[idx0]/[idx1]). The corpus
+ * max is 2 rows on one driver; 8 is the loud-reject bound. */
+typedef struct { int step, fnGroup, idx0, idx1; } Sh1DmsSemEnvPair;
+#define SH1_DMS_SEM_ENVPAIRS 8
 typedef struct { int step, fnGroup, kind, slot;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
@@ -1155,6 +1162,9 @@ typedef struct Sh1DmsPlayer {
     /* W171: the case bodies' LensFlare_LensFlareDisable/Enable rows */
     Sh1DmsSemLensFlare semLensFlares[SH1_DMS_SEM_LENSFLARES];
     int                semLensFlaresN;
+    /* W172: the case bodies' WorldEnv_PresetsSet(idx0, idx1) rows */
+    Sh1DmsSemEnvPair  semEnvPairs[SH1_DMS_SEM_ENVPAIRS];
+    int               semEnvPairsN;
     /* W148: the timer_C6 ramp rows + the per-slot fade state (the
      * SubCharacter's own timer_C6 values — the draw consumes them) */
     Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
@@ -1892,6 +1902,9 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semDmsReadsN = p->semClearsN = 0;
                 p->semAwaitsN = p->semTimerSetsN = 0;
                 p->semLightIntsN = 0;
+                p->semEnvPairsN = 0;   /* W172: the env rows re-arm with
+                                         * the rest — a re-armed player must
+                                         * not carry the prior arm's rows */
                 /* W148: the timer_C6 ramp state */
                 p->semTimerC6N = 0;
                 memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
@@ -2530,6 +2543,33 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->step = step;
                     r->fnGroup = fg;
                     r->valueQ12 = v;
+                }
+                /* W172: THE INSTANT ENV-PRESET ROWS — the case bodies'
+                 * WorldEnv_PresetsSet(idx0, idx1) (world/effects.c:301).
+                 * Same embed-first law as every other family: the GLB's
+                 * own rows serve, the compiled k_semCEnvPairs twin is the
+                 * no-embed fallback. */
+                const JValue *weJ = jarr(drv, "worldEnvPairs");
+                for (int i = 0; i < jcount(weJ); i++) {
+                    const JValue *rv = jat(weJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semEnvPairsN >= SH1_DMS_SEM_ENVPAIRS) break;
+                    int step = jint(rv, "step", 0);
+                    int fg = jint(rv, "fnGroup", 0);
+                    int i0 = jint(rv, "idx0", 0);
+                    int i1 = jint(rv, "idx1", 0);
+                    int dup = 0;
+                    for (int e = 0; e < p->semEnvPairsN && !dup; e++)
+                        if (p->semEnvPairs[e].fnGroup == fg &&
+                            p->semEnvPairs[e].step == step &&
+                            p->semEnvPairs[e].idx0 == i0 &&
+                            p->semEnvPairs[e].idx1 == i1) dup = 1;
+                    if (dup) continue;
+                    Sh1DmsSemEnvPair *r = &p->semEnvPairs[p->semEnvPairsN++];
+                    r->step = step;
+                    r->fnGroup = fg;
+                    r->idx0 = i0;
+                    r->idx1 = i1;
                 }
                 /* W136-T4: THE A7 ROW FAMILIES — the ten the W127-era
                  * pinned schema did not carry (the stale-embed root
@@ -3343,6 +3383,8 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semHeroRotYQ12 = 0;
     /* W170: the world-light rows + the boot snapshot */
     p->semLightIntsN = 0;
+    p->semEnvPairsN = 0;   /* W172: same reset law as the light rows —
+                            * the walk's re-arm starts from zero rows */
     p->semLightIntBootQ12 = sh1_scene_light_intensity_q12_get();
     /* W136-T4: the embed's malloc'd A7 rows — the compiled loader's
      * reset frees them so the compiled route serves under the chain (a
@@ -3614,6 +3656,16 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->step = d->lightInts[i].step;
         t->fnGroup = d->lightInts[i].fnGroup;
         t->valueQ12 = d->lightInts[i].valueQ12;
+    }
+    /* W172: the instant env-preset rows (k_semCEnvPairs — the compiled
+     * twin of the embed's worldEnvPairs[]) */
+    for (int i = 0; i < d->nEnvPairs &&
+         p->semEnvPairsN < SH1_DMS_SEM_ENVPAIRS; i++) {
+        Sh1DmsSemEnvPair *t = &p->semEnvPairs[p->semEnvPairsN++];
+        t->step = d->envPairs[i].step;
+        t->fnGroup = d->envPairs[i].fnGroup;
+        t->idx0 = d->envPairs[i].idx0;
+        t->idx1 = d->envPairs[i].idx1;
     }
     /* W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor the
      * chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
@@ -5210,6 +5262,43 @@ static void sem_lightint_fire_group(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W172 (world-env audit): THE INSTANT ENV-PRESET FIRE — the case body's
+ * `WorldEnv_PresetsSet(idx0, idx1)` (world/effects.c:301-305). The engine's
+ * switch runs the case ONCE per entry (game.h:506-514), so the swap is a
+ * one-shot per step visit. The carrier is src/sh1_env.c's request queue,
+ * drained by sh_env_sync_live (src/sh1_billboard.c) into the env the next
+ * frame is simulated from — the engine's own order (the driver writes,
+ * WorldEnv_Update reads the new state in the same tick). Embed-first,
+ * compiled fallback — the same two-source law as every other family. */
+void sh1_env_cutscene_pair_request(int idx0, int idx1);
+
+static void sem_envpair_apply(int idx0, int idx1, int step,
+                              const char *src) {
+    sh1_env_cutscene_pair_request(idx0, idx1);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: WorldEnv_PresetsSet(%d, %d) — the "
+               "instant env swap (world/effects.c:301-305; %s)\n",
+               step, idx0, idx1, src);
+}
+
+static void sem_envpair_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semEnvPairsN > 0) {
+        for (int i = 0; i < p->semEnvPairsN; i++) {
+            const Sh1DmsSemEnvPair *r = &p->semEnvPairs[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_envpair_apply(r->idx0, r->idx1, step, "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nEnvPairs; i++) {
+            const Sh1SemCEnvPair *r = &cd->envPairs[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_envpair_apply(r->idx0, r->idx1, step, "the compiled row");
+        }
+    }
+}
+
 /* the step's one-shot rows — fired ONCE per step visit (the entered
  * latch); the scrub-back re-arms (a replay re-fires, the PoC's viewer
  * semantics — the engine is linear) */
@@ -5247,6 +5336,8 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     sem_sfxpos_fire(p, step);     /* W155: the Sfx_WithFlagsPlay rows */
     /* W171: the case body's LensFlare_LensFlareDisable/Enable write */
     sem_lensflare_fire_group(p, step);
+    /* W172: the case body's WorldEnv_PresetsSet(idx0, idx1) swap */
+    sem_envpair_fire_group(p, step);
     if (step < 0 || step >= SH1_DMS_SEM_STEPS) return;
     if (p->semEntered[step]) return;
     p->semEntered[step] = 1;
@@ -5879,6 +5970,42 @@ static void sem_end(Sh1DmsPlayer *p) {
         if (p->semSlots[c->npc][0]) sh1_anm_chara_slot_despawn(p->semSlots[c->npc]);
         p->semSlots[c->npc][0] = 0;
     }
+    /* 7b. W172 (world-env audit): THE DRIVER'S DEFAULT CLAUSE —
+     *     `WorldEnv_PresetsSet(idx0, idx1)` (world/effects.c:301-305).
+     *     Four corpus drivers switch the env from their default clause
+     *     (DWSTWY map3_s02_2.c:371 (2,2); SQSU map4_s01_2.c:1263 and SIP
+     *     map6_s01_2.c:557 the nightmare pair (7,4); AQRM
+     *     map4_s01_2.c:944 case 9) — the default clause IS the cutscene's
+     *     end path, so those swaps happen exactly here in the engine (the
+     *     driver's switch falls through to `default:` before the shared
+     *     epilogue). Fire the driver's own step==-1 rows; a driver with
+     *     none leaves the env as its last case set it (the engine runs no
+     *     code). */
+    {
+        int fired = 0;
+        if (p->semEnvPairsN > 0) {
+            for (int i = 0; i < p->semEnvPairsN; i++) {
+                const Sh1DmsSemEnvPair *r = &p->semEnvPairs[i];
+                if (r->step != -1) continue;
+                sem_envpair_apply(r->idx0, r->idx1, -1,
+                                  "the driver's own default clause");
+                fired = 1;
+            }
+        } else {
+            const Sh1SemCDriver *cd = sem_cdrv(p);
+            for (int i = 0; cd && i < cd->nEnvPairs; i++) {
+                const Sh1SemCEnvPair *r = &cd->envPairs[i];
+                if (r->step != -1) continue;
+                sem_envpair_apply(r->idx0, r->idx1, -1,
+                                  "the driver's own default clause");
+                fired = 1;
+            }
+        }
+        if (fired)
+            LOG_INFO("[cutscene] the END: the default clause's "
+                   "WorldEnv_PresetsSet row fired (world/effects.c:301)\n");
+    }
+
     /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 — as the
      *    DRIVER's own default-clause row, not as a general END law.
      *    W171 (lens-flare audit): the census is explicit — 12 corpus
