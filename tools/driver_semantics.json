@@ -7196,7 +7196,42 @@
    ],
    "waits": [],
    "animFlags": [],
-   "sfxPoses": []
+   "sfxPoses": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2526 (func_800E3244, case 8)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1625",
+     "sfxId": 1625,
+     "step": 8,
+     "volQ8": 32,
+     "x": 20.0,
+     "y": 0.0,
+     "z": 100.0,
+     "posKind": "literal",
+     "posRaw": "NPC_CHARA(1).position (the same-case Chara_Spawn fill, spawn.c:76-79)"
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2527 (func_800E3244, case 8)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP6_S04",
+     "sfxEnum": "Sfx_Unk1624",
+     "sfxId": 1624,
+     "step": 8,
+     "volQ8": 32,
+     "x": 20.0,
+     "y": 0.0,
+     "z": 100.0,
+     "posKind": "literal",
+     "posRaw": "NPC_CHARA(1).position (the same-case Chara_Spawn fill, spawn.c:76-79)"
+    }
+   ]
   },
   "AMUSE2": {
    "arrays": {
@@ -14666,7 +14701,42 @@
     }
    ],
    "animFlags": [],
-   "sfxPoses": []
+   "sfxPoses": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:408 (func_800D2408, case 4)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP4_S01",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "step": 4,
+     "volQ8": 128,
+     "x": 182.0,
+     "y": -1.199951171875,
+     "z": 58.89990234375,
+     "posKind": "literal",
+     "posRaw": "soundPos (the fn-local #define macro)"
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:417 (func_800D2408, case 6)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP4_S01",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "step": 6,
+     "volQ8": 128,
+     "x": 182.0,
+     "y": -1.199951171875,
+     "z": 58.89990234375,
+     "posKind": "literal",
+     "posRaw": "soundPos (the fn-local #define macro)"
+    }
+   ]
   },
   "CAFE": {
    "arrays": {
@@ -17619,7 +17689,59 @@
     }
    ],
    "animFlags": [],
-   "sfxPoses": []
+   "sfxPoses": [
+    {
+     "cite": "src/maps/map0_s01/map0_s01_events.c:689 (MapEvent_AirScreamerIntroCutscene, case 15)",
+     "flags": "SfxFlag_None",
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP0_S01",
+     "sfxEnum": "Sfx_Unk1373",
+     "sfxId": 1373,
+     "step": 15,
+     "volQ8": 128,
+     "x": 0.8,
+     "y": -1.8,
+     "z": 267.7,
+     "posKind": "literal",
+     "posRaw": "D_800CCA34 (the C initializer)"
+    },
+    {
+     "cite": "src/maps/map0_s01/map0_s01_events.c:702 (MapEvent_AirScreamerIntroCutscene, case 17)",
+     "flags": "SfxFlag_None",
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP0_S01",
+     "sfxEnum": "Sfx_Unk1374",
+     "sfxId": 1374,
+     "step": 17,
+     "volQ8": 128,
+     "x": 0.8,
+     "y": -1.8,
+     "z": 264.1,
+     "posKind": "literal",
+     "posRaw": "D_800CCA58 (the C initializer)"
+    },
+    {
+     "cite": "src/maps/map0_s01/map0_s01_events.c:703 (MapEvent_AirScreamerIntroCutscene, case 17)",
+     "flags": "SfxFlag_None",
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP0_S01",
+     "sfxEnum": "Sfx_Unk1375",
+     "sfxId": 1375,
+     "step": 17,
+     "volQ8": 128,
+     "x": 0.8,
+     "y": -1.8,
+     "z": 264.1,
+     "posKind": "literal",
+     "posRaw": "D_800CCA58 (the C initializer)"
+    }
+   ]
   },
   "CHRC": {
    "arrays": {
@@ -30856,6 +30978,40 @@
      "x": 94.6,
      "y": -1.2,
      "z": 101.5
+    },
+    {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:412 (func_800D0CF8, case 32)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0CF8",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP3_S00",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "step": 32,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "y": -1.199951171875,
+     "z": 101.5,
+     "posKind": "literal",
+     "posRaw": "D_800D2530 (the overlay .data VECTOR3 @0x800d2530)"
+    },
+    {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:420 (func_800D0CF8, case 34)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0CF8",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP3_S00",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "step": 34,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "y": -1.199951171875,
+     "z": 101.5,
+     "posKind": "literal",
+     "posRaw": "D_800D2530 (the overlay .data VECTOR3 @0x800d2530)"
     }
    ]
   },
@@ -32280,7 +32436,59 @@
     }
    ],
    "animFlags": [],
-   "sfxPoses": []
+   "sfxPoses": [
+    {
+     "cite": "src/maps/map3_s06/map3_s06_2.c:203 (func_800D0C14, case 6)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP3_S06",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "step": 6,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "y": -1.199951171875,
+     "z": 101.5,
+     "posKind": "literal",
+     "posRaw": "D_800D26F8 (the overlay .data VECTOR3 @0x800d26f8)"
+    },
+    {
+     "cite": "src/maps/map3_s06/map3_s06_2.c:208 (func_800D0C14, case 6)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP3_S06",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "step": 6,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "y": -1.199951171875,
+     "z": 101.5,
+     "posKind": "literal",
+     "posRaw": "D_800D26F8 (the overlay .data VECTOR3 @0x800d26f8)"
+    },
+    {
+     "cite": "src/maps/map3_s06/map3_s06_2.c:331 (func_800D0C14, case 28)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP3_S06",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "step": 28,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "y": -1.199951171875,
+     "z": 101.5,
+     "posKind": "literal",
+     "posRaw": "D_800D26F8 (the overlay .data VECTOR3 @0x800d26f8)"
+    }
+   ]
   },
   "HSPTL3": {
    "arrays": {
@@ -51780,7 +51988,80 @@
     }
    ],
    "animFlags": [],
-   "sfxPoses": []
+   "sfxPoses": [
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:465 (func_800D7A60, case 6)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S01",
+     "sfxEnum": "Sfx_DoorOpenM7S01",
+     "sfxId": 1336,
+     "step": 6,
+     "volQ8": 128,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0,
+     "posKind": "dmsTrack",
+     "posRaw": "g_WorldObject_Door.position (the driver's own per-tick Dms_CharacterTransformGet binding)",
+     "track": "ADOOR"
+    },
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:475 (func_800D7A60, case 8)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S01",
+     "sfxEnum": "Sfx_DoorCloseM7S01",
+     "sfxId": 1337,
+     "step": 8,
+     "volQ8": 128,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0,
+     "posKind": "dmsTrack",
+     "posRaw": "g_WorldObject_Door.position (the driver's own per-tick Dms_CharacterTransformGet binding)",
+     "track": "ADOOR"
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:600 (func_800DAA4C, case 6)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S02",
+     "sfxEnum": "Sfx_DoorOpenM7S01",
+     "sfxId": 1336,
+     "step": 6,
+     "volQ8": 128,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0,
+     "posKind": "dmsTrack",
+     "posRaw": "g_WorldObject_Door.position (the driver's own per-tick Dms_CharacterTransformGet binding)",
+     "track": "ADOOR"
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:610 (func_800DAA4C, case 8)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S02",
+     "sfxEnum": "Sfx_DoorCloseM7S01",
+     "sfxId": 1337,
+     "step": 8,
+     "volQ8": 128,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0,
+     "posKind": "dmsTrack",
+     "posRaw": "g_WorldObject_Door.position (the driver's own per-tick Dms_CharacterTransformGet binding)",
+     "track": "ADOOR"
+    }
+   ]
   },
   "OPEN": {
    "arrays": {},

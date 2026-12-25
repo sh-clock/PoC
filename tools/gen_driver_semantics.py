@@ -81,6 +81,7 @@ Usage:
 import argparse
 import json
 import os
+import sys
 import re
 import struct
 import sys
@@ -219,7 +220,35 @@ CALL_PATTERNS = {
     "sfxPos": re.compile(
         r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&Q12_VECTOR3\(\s*"
         r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*"
-        r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\))\s*,\s*"
+        r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\)|\d+)\s*,\s*"
+        r"(SfxFlag_\w+(?:\s*\|\s*SfxFlag_\w+)*)\s*\)"),
+    # W156-F: the VAR-POSITION form — the source arg names a symbol, not an
+    # inline literal (14 corpus sites #777's literal pattern skipped):
+    #   &soundPos                  — the fn-local #define macro expanding to
+    #                                a Q12_VECTOR3 literal (AQSH1
+    #                                map4_s01_2.c:351/:408/:417);
+    #   &D_800xxxxx                — the overlay .data const VECTOR3 (the
+    #                                C-initializer form map0_s01_events.c:
+    #                                572/:575, else the BIN read at the
+    #                                name-is-the-USA-VA law — HSPTL2's
+    #                                D_800D26F8 map3_s06_2.c:203/:208/:331,
+    #                                HP1F03's D_800D2530 :412/:420);
+    #   &NPC_CHARA(n).position     — the slot's live position; the corpus's
+    #                                only site (AMUSE1 map6_s04_2.c:2526/
+    #                                :2527) fires in the SAME case body the
+    #                                Chara_Spawn filled the slot
+    #                                (:2525, the spawn.c:76-79 fill law), so
+    #                                the spawn args ARE the position (vy =
+    #                                the collision floor == the DMS Y-origin
+    #                                plane — the AMUSE1.DMS origin Y = 0.00);
+    #   &g_WorldObject_X.position  — the DMS-track-driven world object (the
+    #                                NURSE2 door map7_s01_2.c:465/:475; its
+    #                                per-tick binding :559 feeds the "ADOOR"
+    #                                entry — the fire resolves the LIVE
+    #                                sample at the current timer).
+    "sfxPosRef": re.compile(
+        r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&((?:NPC_\w+|PLAYER_\w+)\(\s*\d+\s*\)\.position|[A-Za-z_]\w*\.?[A-Za-z_0-9]*)\s*,\s*"
+        r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\)|\d+)\s*,\s*"
         r"(SfxFlag_\w+(?:\s*\|\s*SfxFlag_\w+)*)\s*\)"),
     # W148: THE timer_C6 LAWS — the per-tick SubCharacter fade factor
     # (chara.h:160 `q3_12 timer_C6`) written by the ending drivers' case
@@ -424,6 +453,93 @@ def parse_q8vol(tok):
     if clamped:
         v = max(0.0, min(1.0, v))
     return int(round(v * 256.0))
+
+
+SFXPOS_VECTOR3 = re.compile(
+    r"Q12_VECTOR3\(\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)")
+SFXPOS_CONST_V3 = re.compile(
+    r"(?:static\s+)?const\s+VECTOR3\s+%s\s*=\s*\{\s*Q12\((-?[\d.]+)f\)\s*,"
+    r"\s*Q12\((-?[\d.]+)f\)\s*,\s*Q12\((-?[\d.]+)f\)\s*\}")
+SFXPOS_DMS_TRACK = re.compile(
+    r'Dms_CharacterTransformGet\(\s*&%s(?:\.position)?\s*,[^,]*,\s*'
+    r'"([A-Z0-9_]{1,8})"')
+SFXPOS_SPAWN = re.compile(
+    r"Chara_Spawn\(\s*(\w+)\s*,\s*[^,]+,\s*Q12\((-?[\d.]+)f\)\s*,"
+    r"\s*Q12\((-?[\d.]+)f\)")
+
+
+def parse_vol_arg(tok):
+    """the volume arg: the Q8(...)/Q8_CLAMPED(...) forms (parse_q8vol) or a
+    bare q23_8 int literal (AMUSE1's `Sfx_WithFlagsPlay(Sfx_Unk1625, ...,
+    32, SfxFlag_None)`, map6_s04_2.c:2526 — the engine takes q23_8)."""
+    v = parse_q8vol(tok)
+    if v is not None:
+        return v
+    t = tok.strip()
+    if re.fullmatch(r"\d+", t):
+        return int(t)
+    return None
+
+
+def resolve_sfxpos_ref(ref, ov, file_text, defines, case_buf):
+    """the W156-F var-position resolution — every law verbatim; None = an
+    unresolvable ref (the row is SKIPPED, never invented).
+
+    `defines` = collect_macro_vec3's {NAME: [q12 x3]} map (the fn-local
+    `#define NAME Q12_VECTOR3(...)` macros); `case_buf` = the (lineno,
+    line) pairs of the CURRENT case body (the same-case spawn-fill law)."""
+    vals = defines.get(ref)
+    if vals and len(vals) == 3 and None not in vals:
+        return {"posKind": "literal",
+                "x": vals[0] / 4096.0, "y": vals[1] / 4096.0,
+                "z": vals[2] / 4096.0,
+                "posRaw": ref + " (the fn-local #define macro)"}
+    # the fn-local static const VECTOR3 (map7_s02 SFX_POS_0/1) — and the
+    # D_ names' own C initializer form (map0_s01_events.c:572/:575)
+    mc = re.compile(SFXPOS_CONST_V3.pattern % re.escape(ref))
+    mm = mc.search(file_text) if file_text else None
+    if mm:
+        return {"posKind": "literal", "x": float(mm.group(1)),
+                "y": float(mm.group(2)), "z": float(mm.group(3)),
+                "posRaw": ref + " (the C initializer)"}
+    m = re.match(r"(D_[0-9A-Fa-f]{8})$", ref)
+    if m:
+        va = int(m.group(1)[2:], 16)
+        if ov is not None and getattr(ov, "bin", None):
+            off = va - 0x800C9578
+            if 0 <= off and off + 12 <= len(ov.bin):
+                vx, vy, vz = struct.unpack_from("<iii", ov.bin, off)
+                return {"posKind": "literal",
+                        "x": vx / 4096.0, "y": vy / 4096.0,
+                        "z": vz / 4096.0,
+                        "posRaw": "%s (the overlay .data VECTOR3 @%s)"
+                                  % (ref, hex(va))}
+        return None
+    m = re.match(r"NPC_CHARA\(\s*(\d+)\s*\)\.position", ref)
+    if m:
+        for lineno, line in reversed(case_buf):
+            ms = SFXPOS_SPAWN.search(line)
+            if ms:
+                # the spawn.c:76-79 fill law — vx = posX, vz = posZ, vy =
+                # Collision_SurfaceGet's floorHeight == the DMS Y-origin
+                # plane (the AMUSE1.DMS origin Y = 0.00, the standing
+                # tracks' own Y)
+                return {"posKind": "literal",
+                        "x": float(ms.group(2)), "y": 0.0,
+                        "z": float(ms.group(3)),
+                        "posRaw": "%s (the same-case Chara_Spawn fill, "
+                                  "spawn.c:76-79)" % ref}
+        return None
+    m = re.match(r"(g_WorldObject_\w+)\.position", ref)
+    if m:
+        mm = re.compile(SFXPOS_DMS_TRACK.pattern % re.escape(m.group(1)))
+        mm = mm.search(file_text) if file_text else None
+        if mm:
+            return {"posKind": "dmsTrack", "track": mm.group(1),
+                    "posRaw": ref + " (the driver's own per-tick "
+                              "Dms_CharacterTransformGet binding)"}
+        return None
+    return None
 
 
 def parse_lit(tok):
@@ -1655,9 +1771,15 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                 (bl, mc.group(2), q, inner))
     def timer_c6_inner(lno):
         return lno in timer_c6_inner_lines
+    case_buf = []          # W156-F: the CURRENT case body's (lineno, line)
+    prev_case = object()   # the case-change sentinel
     for lineno, line, case, guard in sweep_cases(
             body, local,
             state_res=state_res or (STATE_STEP_EXPR,)):
+        if case != prev_case:
+            case_buf = []
+            prev_case = case
+        case_buf.append((lineno, line))
         step = step_label(case)
         if case == -1:
             stepc = "default"
@@ -2005,7 +2127,7 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         # (sfx.c:168 -> vc_util.c:361-388).
         m = CALL_PATTERNS["sfxPos"].search(line)
         if m and case is not None:
-            vol = parse_q8vol(m.group(5))
+            vol = parse_vol_arg(m.group(5))
             rows.append({"kind": "sfxPos", "step": step,
                          "sfxEnum": m.group(1),
                          "sfxId": sfx_enum.get(m.group(1)),
@@ -2015,6 +2137,35 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                          "volQ8": vol,
                          "flags": m.group(6).replace(" ", ""),
                          "cite": cite, "fn": fn})
+            continue
+        # W156-F: the VAR-POSITION form — resolve the ref through the
+        # verbatim laws (the #define expansion, the overlay .data VECTOR3 /
+        # the C initializer, the same-case Chara_Spawn fill, the driver's
+        # own DMS-track binding); an unresolvable ref is SKIPPED loudly
+        # (never invented).
+        m = CALL_PATTERNS["sfxPosRef"].search(line)
+        if m and case is not None:
+            vol = parse_vol_arg(m.group(3))
+            res = resolve_sfxpos_ref(m.group(2), ov, text, vec_macros,
+                                     case_buf)
+            if res is None:
+                print("sweep_driver: %s:%d — the Sfx_WithFlagsPlay "
+                      "position ref '%s' is unresolvable; the row is "
+                      "SKIPPED (no invented data)"
+                      % (fname, lineno, m.group(2)), file=sys.stderr)
+            else:
+                row = {"kind": "sfxPos", "step": step,
+                       "sfxEnum": m.group(1),
+                       "sfxId": sfx_enum.get(m.group(1)),
+                       "x": res.get("x", 0.0), "y": res.get("y", 0.0),
+                       "z": res.get("z", 0.0),
+                       "volQ8": vol,
+                       "flags": m.group(4).replace(" ", ""),
+                       "posKind": res["posKind"], "posRaw": res["posRaw"],
+                       "cite": cite, "fn": fn}
+                if res.get("track"):
+                    row["track"] = res["track"]
+                rows.append(row)
             continue
         # W148: THE timer_C6 WRITE — the SubCharacter fade factor the
         # chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
@@ -3107,6 +3258,30 @@ def main():
                     {"fn": "%s:%s" % (fname, fn), "overlay": okey})
                 fn_twin_sigs[(okey, twin_sig)] = gidx
             fn_sigs[sig] = gidx
+            # W156-F: the DRIVR lane decision — the scrape's call sites
+            # (:1694/:1715/:1729 + the s02 twin :2774-2811) sit INSIDE the
+            # engine's own var_s0 repeat gate (`if (*var_s0 == 0) {
+            # Sfx_WithFlagsPlay(...); *var_s0 = Q12(1.2f); }`,
+            # map7_s02_2.c:2780-2782) — the PERIODIC re-fire IS the call's
+            # law, and the merged audio-bed lane (cutscene_audio_table.json
+            # DRIVR@MAP7_S0x: 1656 at 0.3/repeat 1.2 + 1655 at 32.0, the
+            # #771 law) already owns that schedule. Compiling the sfxPos
+            # rows here would DOUBLE-FIRE the scrape (the sfxPos lane fires
+            # once per step entry ON TOP of the bed's repeat schedule), so
+            # DRIVR's var-position rows are DROPPED loudly — the positional
+            # metadata gap in the bed's 2D player is a separate issue, not
+            # a silent one.
+            if base == "DRIVR":
+                _kept = [r for r in rows
+                         if not (r["kind"] == "sfxPos" and r.get("posKind"))]
+                _drop = len(rows) - len(_kept)
+                if _drop:
+                    print("gen_driver_semantics: DRIVR sfxPos var-position "
+                          "rows DROPPED (%d) — the audio-bed lane owns the "
+                          "scrape (the #771 repeat law, "
+                          "map7_s02_2.c:2780-2782)" % _drop,
+                          file=sys.stderr)
+                rows = _kept
             for r in rows:
                 r["fnGroup"] = gidx
             for r in rows:

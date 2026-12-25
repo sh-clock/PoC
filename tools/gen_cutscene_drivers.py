@@ -441,9 +441,13 @@ def emit_w2a(out, tab, files, anim):
     # flags) (sfx.c:151-204). xQ12/yQ12/zQ12 = the Q12_VECTOR3 source
     # position (q19_12); volQ8 = the q23_8 volume; flags = the SfxFlag
     # bitmask (sfx.h:9-12).
+    # W156-F: form 0 = the static literal source (xQ12/yQ12/zQ12); form 1 =
+    # the driver's own DMS-track world object (track = the k_dmsWorldObj
+    # entry — NURSE2's "ADOOR", map7_s01_2.c:559 — resolved LIVE per fire
+    # through sh1_dms_worldobj_sample).
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
-               " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags; }"
-               " Sh1SemCSfxPos;")
+               " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags;"
+               " int8_t form; char track[8]; } Sh1SemCSfxPos;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
     # W148: the timer_C6 ramp rows — the SubCharacter fade factor (the
@@ -641,7 +645,8 @@ def emit_w2a(out, tab, files, anim):
         rows["sfxPoses"] = _dedupe(e.get("sfxPoses") or [],
                                    lambda r: _rowkey(r, ["fnGroup", "step",
                                                          "sfxId", "x", "y",
-                                                         "z", "volQ8"]))
+                                                         "z", "volQ8",
+                                                         "posKind"]))
         # W155: the AnimFlag_Visible draw-gate rows
         rows["animFlags"] = _dedupe(e.get("animFlags") or [],
                                     lambda r: _rowkey(r, ["fnGroup", "step",
@@ -936,14 +941,16 @@ def emit_w2a(out, tab, files, anim):
 
     emit_rows("Sh1SemCSfxPos", "k_semCSfxPos",
               [r for n in sem_rows for r in sem_rows[n]["sfxPoses"]],
-              '{ %d, %d, %d, %d, %d, %d, %d, %d }',
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, "%s" }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("sfxId") or 0,
                          int(round((r.get("x") or 0.0) * 4096.0)),
                          int(round((r.get("y") or 0.0) * 4096.0)),
                          int(round((r.get("z") or 0.0) * 4096.0)),
                          r.get("volQ8") or 0,
-                         sfxflag_mask(r.get("flags"))))
+                         sfxflag_mask(r.get("flags")),
+                         1 if r.get("posKind") == "dmsTrack" else 0,
+                         (r.get("track") or "")))
     emit_rows("Sh1SemCAnimFlag", "k_semCAnimFlags",
               [r for n in sem_rows for r in sem_rows[n]["animFlags"]],
               '{ %d, %d, %d, "%s" }',

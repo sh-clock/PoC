@@ -4316,6 +4316,10 @@ static void sem_animflag_fire(Sh1DmsPlayer *p, int step) {
  * DMS feed's own target. */
 static int sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
                                   int32_t lookQ12[3], int32_t *projOut);
+/* W156-F: the world-object track sampler (defined in the k_dmsWorldObj
+ * block below) — the form-1 sfxPos source resolution */
+int sh1_dms_worldobj_sample(const Sh1DmsPlayer *p, const char *entry,
+                            int32_t posQ12[3], int32_t rotQ12[3]);
 
 static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
     const Sh1SemCDriver *cd = sem_cdrv(p);
@@ -4327,6 +4331,24 @@ static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
         double sx = r->xQ12 / 4096.0;
         double sy = r->yQ12 / 4096.0;
         double sz = r->zQ12 / 4096.0;
+        /* W156-F form 1: the SOURCE is the driver's own DMS-track world
+         * object (NURSE2's door: &g_WorldObject_Door.position, bound
+         * per-tick by Dms_CharacterTransformGet(..., "ADOOR", ...),
+         * map7_s01_2.c:559) — resolve LIVE at the fire timer. Pre-gate
+         * the object holds its WorldObject_Init pose, which the port's
+         * own k_dmsWorldObj comment proves equals the track's kf 0
+         * ("DOOR_HID" @ 182.5247, 0, -106.064 == ADOOR kf 0) — the
+         * engine plays the SFX at the object's CURRENT position either
+         * way. */
+        if (r->form == 1) {
+            int32_t wp[3], wr[3];
+            if (sh1_dms_worldobj_sample(p, r->track, wp, wr) ||
+                dms_character_transform_get(wp, wr, r->track, 0, &p->dms)) {
+                sx = wp[0] / 4096.0;
+                sy = wp[1] / 4096.0;
+                sz = wp[2] / 4096.0;
+            }
+        }
         /* the PLAYER position — the DMS HERO entry's sample at the
          * current timer (the drivers' own read) */
         int32_t pp[3], pr[3];
@@ -4341,6 +4363,10 @@ static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
         if (!haveCam) {                    /* no feed: the player stands in */
             cp[0] = pp[0]; cp[1] = pp[1]; cp[2] = pp[2];
         }
+        if (getenv("FOGPOC_SFXTRACE"))
+            printf("[sfxpos] step=%d sfx=%d src=(%.4f, %.4f, %.4f) "
+                   "vol=%d flags=%d form=%d\n",
+                   step, r->sfxId, sx, sy, sz, r->volQ8, r->flags, r->form);
         sh1_audio_sfx_play_at_world(r->sfxId, r->volQ8, sx, sy, sz,
                                     pp[0] / 4096.0, pp[1] / 4096.0,
                                     pp[2] / 4096.0,
