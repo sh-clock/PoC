@@ -272,6 +272,24 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
         const JValue *tex = jat(textures, texIdx);
         int srcImg = jint(tex, "source", -1);
         s->mat[i].texIdx = srcImg;
+        /* W179 (chara-transparency audit): the ilm2gltf chara-GLB
+         * material extras — TOP-LEVEL (not under SH1X): sh1xStp (the
+         * material group's baked ILM prim STP bit — the file-shipped
+         * semi-transparency class; the converter keys each texture
+         * variant on (pal_row, pal_x, prim.is_transparent), ilm2gltf.py
+         * :1224, so a material is uniform in the bit) and
+         * sh1xBlendMode (the CHARA_FILE_INFOS materialBlendMode of the
+         * conversion row, applied at model load — draw.c:1238's %4:
+         * Average 0 / Additive 1 / Subtractive 2). Room GLBs carry
+         * neither: 0 / -1 (the render chain is untouched for them). */
+        {
+            const JValue *exT = jget(m, "extras");
+            s->mat[i].charaStp = (int)jint(exT, "sh1xStp", 0);
+            const char *bm = jstr(exT, "sh1xBlendMode", "");
+            s->mat[i].charaAbr = !strcmp(bm, "BlendMode_Average") ? 0
+                              : !strcmp(bm, "BlendMode_Additive") ? 1
+                              : !strcmp(bm, "BlendMode_Subtractive") ? 2 : -1;
+        }
         /* v33 (S20): SH1X.waterLive — the material the ENGINE redirects
          * to the live animated tile at every chunk load
          * (WorldMap_ChunkPropertiesSet -> func_8008E4EC matches the

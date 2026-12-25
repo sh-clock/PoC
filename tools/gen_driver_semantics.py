@@ -121,6 +121,36 @@ CALL_PATTERNS = {
     # fired: no progress carrier exists yet).
     "worldEnvPair": re.compile(
         r"\bWorldEnv_PresetsSet\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)\s*;"),
+    # W179 (the chara-transparency audit): the case bodies'
+    # WorldGfx_CharaModelTransparentSet(charaId, isTransparent) — the
+    # WHOLE-MODEL semi-transparency toggle (draw.c:1034-1070:
+    # Lm_TransparentPrimSet flips EVERY prim's isTransparent bit,
+    # materials.c:18-37, + the all-256-entry CLUT STP rewrite
+    # `data[i] |= 1 << 15` at draw.c:1054-1065 — every non-0x0000 texel
+    # becomes the blend class). The ABR is NOT in the call: it rides the
+    # CHARA_FILE_INFOS materialBlendMode % 4 applied at model load
+    # (draw.c:1238) — the converter's per-material sh1xBlendMode extra.
+    # Census: 8 unguarded sites in the map7_s03_3 ending driver fns
+    # (LAST3 cases 26/48, LAST4 cases 5/9/11/19, ENDAB case 17, ENDBA
+    # case 1) + 1 in the NON-DMS pier event func_800CF0B8 (map6_s02_2.c:
+    # 267 case 10, Alessa — recorded in the decomp only, outside the
+    # 44-driver corpus) + the 2 MAP7_S02 chara-Init sites (dahlia.c:459 /
+    # kaufmann.c:439, #ifdef MAP7_S02 — chara-init class, spawn-time in
+    # the port, never a driver row).
+    "charaTransparent": re.compile(
+        r"\bWorldGfx_CharaModelTransparentSet\s*\(\s*(Chara_\w+)\s*,\s*"
+        r"(true|false)\s*\)\s*;"),
+    # W179: WorldGfx_CharaModelMaterialSet(charaId, blendMode) — the
+    # game's ONLY call site is LAST4 case 19 (map7_s03_3.c:6762,
+    # BloodyIncubator, blendMode 0 = BlendMode_Average B/2+F/2), fired
+    # immediately after the case's own TransparentSet(true) at :6761.
+    # The call repacks the tpage ABR bits (draw.c:1072-1079 ->
+    # Lm_MaterialFileIdxApply -> Material_FsImageApply's
+    # `(blendMode & 0x3) << 5`, materials.c:153-157) for every prim of
+    # the material (Lm_MaterialFlagsApply, materials.c:229-311).
+    "charaMaterialSet": re.compile(
+        r"\bWorldGfx_CharaModelMaterialSet\s*\(\s*(Chara_\w+)\s*,\s*"
+        r"(\d+)\s*\)\s*;"),
     "msg": re.compile(
         r"Event_DisplayMapMsgWithAudio\(\s*([^,]+?),\s*&(\w+)\s*,\s*"
         r"&?(\w+)\s*\)"),
@@ -2955,6 +2985,29 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "idx1": int(m.group(2)),
                          "cite": cite, "fn": fn})
             continue
+        # W179: THE CHARA-MODEL TRANSPARENCY TOGGLE — see the
+        # CALL_PATTERNS entry. set = 1 for true (the whole model goes
+        # semi-transparent: every prim AB + every CLUT entry STP-set),
+        # 0 for false (back to fully opaque). The blend RATIO rides the
+        # CHARA_FILE_INFOS materialBlendMode (the charaGLB's own
+        # sh1xBlendMode extra), except the one MaterialSet row below.
+        m = CALL_PATTERNS["charaTransparent"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "charaTransparent", "step": step,
+                         "chara": m.group(1),
+                         "set": 1 if m.group(2) == "true" else 0,
+                         "cite": cite, "fn": fn})
+            continue
+        # W179: THE ONE MATERIAL ABR SWITCH (the game's only
+        # MaterialSet call site — LAST4 case 19, right after its own
+        # TransparentSet(true) row).
+        m = CALL_PATTERNS["charaMaterialSet"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "charaMaterialSet", "step": step,
+                         "chara": m.group(1),
+                         "blendMode": int(m.group(2)),
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["dmsLoad"].search(line)
         if m:
             rows.append({"kind": "dmsLoad", "step": step,
@@ -3629,6 +3682,11 @@ def main():
                  # W172: the WorldEnv_PresetsSet(idx0, idx1) rows (the
                  # instant world-env pair swap)
                  "worldEnvPairs": [],
+                 # W179: the WorldGfx_CharaModelTransparentSet /
+                 # CharaModelMaterialSet rows (the whole-model
+                 # semi-transparency toggle + the one ABR switch)
+                 "charaTransparents": [],
+                 "charaMaterialSets": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [], "vibPlays": [],
@@ -3742,6 +3800,12 @@ def main():
                         r["form"])
             if k == "timerSet":
                 return (k, r["step"], r["valueQ12"], r.get("guard"))
+            # W179: the chara-transparency rows' twin sigs
+            if k == "charaTransparent":
+                return (k, r["step"], r.get("chara"), r.get("set"))
+            if k == "charaMaterialSet":
+                return (k, r["step"], r.get("chara"),
+                        r.get("blendMode"))
             # W134-A7: the new classes
             if k in ("modelLoad", "slotSpawn"):
                 return (k, r["step"], r.get("charaId"), r.get("slot"))
@@ -3945,6 +4009,10 @@ def main():
                     entry["lensFlares"].append(r)
                 elif k == "worldEnvPair":
                     entry["worldEnvPairs"].append(r)
+                elif k == "charaTransparent":
+                    entry["charaTransparents"].append(r)
+                elif k == "charaMaterialSet":
+                    entry["charaMaterialSets"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):

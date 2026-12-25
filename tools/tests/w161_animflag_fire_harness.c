@@ -59,6 +59,10 @@ int sh1_anm_chara_is_despawned(const char *charaName) {
     (void)charaName; return 0;
 }
 int sh1_anm_npc_playback_end(const char *charaName) { (void)charaName; return 0; }
+/* W160-F6/W174: the status inc/dec rows' consumers (missing since #785 —
+ * the harness never linked again; restored with the W179 stubs) */
+void sh1_anm_npc_status_increment(const char *charaName) { (void)charaName; }
+void sh1_anm_npc_status_decrement(const char *charaName) { (void)charaName; }
 int sh1_anm_npc_rebind(const char *from, const char *to) {
     (void)from; (void)to; return 0;
 }
@@ -72,6 +76,15 @@ void sh1_anm_player_set_visible(int set) { (void)set; }
 void sh1_anm_npc_set_visible(const char *charaName, int set) {
     (void)charaName; (void)set;
 }
+/* W179 (chara-transparency — the registered-model state; the harness
+ * does not include sh1_anm.c) */
+void sh1_anm_chara_transparent_set(const char *charaName, int state) {
+    (void)charaName; (void)state;
+}
+void sh1_anm_chara_blend_mode_set(const char *charaName, int abr) {
+    (void)charaName; (void)abr;
+}
+void sh1_anm_transparent_clear(void) {}
 
 /* ---- the walk's own later-component seams ------------------------------ */
 int sh1_screen_is_fade_finished(void) { return 1; }

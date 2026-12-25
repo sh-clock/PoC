@@ -1,0 +1,92 @@
+W179 — THE CHARA-MODEL TRANSPARENCY E2E (HALLWAY, the S4 symptom)
+=====================================================================
+Binary: PoC-w179x @ 9225532 + the uncommitted W179 src (rebuilt, make,
+0 warnings). "Before" = the pristine-main twin build (git worktree
+/tmp/w179_main @ 9225532, same tree, same flags). Chara GLBs built by
+the previous agent at glbs_chara/{DARIA,TAR,AR}.glb (ilm2gltf, the
+CHARA_FILE_INFOS rows; TAR's materials carry sh1xStp=1 +
+BlendMode_Additive — the file-shipped ghost class, V2's 467/467 prims /
+154/160 CLUT census; DARIA's carry sh1xStp=0 + Additive — the runtime
+flip's data path).
+
+THE LAW (the decomp): WorldGfx_CharaModelTransparentSet (draw.c:1034-
+1070) = every prim's isTransparent bit (materials.c:18-37, the ABE
+word bodyprog_80056D8C.c:1968/:2027) + the all-256-entry CLUT STP
+rewrite (draw.c:1054-1065) — every non-hole texel blends at the
+CHARA_FILE_INFOS ABR (draw.c:1238: Dahlia/Kaufmann/Alessa/ghosts all
+Additive). HALLWAY boots in MAP7_S02: Dahlia_Init's #ifdef MAP7_S02
+TransparentSet(Dahlia, true) (dahlia.c:458-460) fires spawn-time
+(kaufmann.c:438-440 the twin; the engine's first post-spawn update
+tick, dahlia.c:37-40 + spawn.c:107).
+
+1. THE HALLWAY A/B (the Dahlia ghost — the named symptom)
+   Command (both trees, from the worktree root):
+     ./fog_poc --glb glbs_all/ER02FC.glb --input glbs_all \
+         --cutscene HALLWAY --shot t=23.5,file=<out.png>
+   t=23.5 = step 8 of the driver walk (step trace: post case-4, pre
+   case-10 — the timer_C6 dim is 0; the msg-62 gate passed at trace
+   line 494, step 4 entered ~t=16.5 s sim).
+   AFTER (W179) vs BEFORE (main): 607 px differ, ALL 607 BRIGHTER
+   (0 darker) — the additive monotone signature, bbox (96,31)-(131,184),
+   max channel-delta 544. Main renders Dahlia OPAQUE (the pre-W179
+   pass-select: every chara = RP_BLEND_TEX punch-through opaque); W179
+   renders her RP_ADD_TEX_STP (the whole-model ABR-1 Additive —
+   background + texel, never below background).
+   Files: w179_hall_after.png / w179_hall_before.png.
+   The Init fire trace (FOGPOC_CUTTRACE=1):
+     [cutscene] HALLWAY: Dahlia_Init/Kaufmann_Init's
+       WorldGfx_CharaModelTransparentSet(true) — the MAP7_S02 chara-init
+       class (dahlia.c:458-460 / kaufmann.c:438-440, #ifdef MAP7_S02)
+   The per-chara isolation (TAR.glb temporarily unstaged): the whole
+   607-px delta is the Dahlia silhouette alone.
+
+2. THE FILE-SHIPPED GHOST (GhostChildAlessa / TAR — the V2 scope
+   expansion: she ships 467/467 AB-flagged prims + a STP-set CLUT, so
+   the ENGINE renders her ~96 pct additive with NO TransparentSet call).
+   In the HALLWAY walk E2E the driver's DMS placement keeps her off
+   camera at the sampled steps (a W94/W110-era staging property,
+   outside this fix); the material-class law is proven through the
+   SAME render_frame pass-select on the standalone chara render:
+     ./fog_poc --glb glbs_all/THRF9FD.glb --chara glbs_chara/TAR.glb \
+         --cam 2 1.5 3 0 1.2 0 55 --shot t=0,file=<out.png>
+   W179 (RP_ADD_TEX, the per-texel STP gate: alpha-127 blends) vs main
+   (RP_BLEND_TEX: alpha-127 draws opaque): 104 px differ, ALL 104
+   BRIGHTER (0 darker), max delta 173 — additive over the bright town
+   background; where the background is black B+F == F, so only the
+   non-black overlap changes (engine-identical: the add over black is
+   the opaque colour).
+   Files: w179_tar_town.png / w179_tar_town_main.png.
+   (ER02FC variant: 70/70 brighter, max 51.)
+
+3. THE CONTROLS (byte-identical, md5, BOTH trees):
+   - THRF9FD t=5 plain room render:
+       e76290e7187f2e402c4c59d0afae5815  (the W176 record's own
+       control md5)
+   - THRF9FD + --chara glbs_chara/AR.glb (Alessa, non-cutscene):
+       5509216b88751ea04a79728f05ce41ea  (AR's materials carry
+       sh1xStp=0: the standing chain is untouched)
+   - THRF9FD + --chara glbs_chara/DARIA.glb (Dahlia, NON-cutscene):
+       cfaff3a5f3933f220d7b4f28efc27a31  (Dahlia only goes
+       transparent inside a MAP7_S02 cutscene, exactly the #ifdef
+       MAP7_S02 law; outside it she stays the standing class)
+   File: w179_ctl_ar.png (the AR control render, identical both trees).
+
+4. THE GATES
+   - make: 0 warnings.
+   - w179_chara_transparency_test.py: 23 ok, 0 FAIL (the JSON census
+     8 rows + the ONE MaterialSet row verbatim with cites; the compiled
+     table 8+1 rows + windows tile; the source laws; the RUNTIME fire —
+     the w161 walk harness on LAST4.DMS fires TransparentSet at steps
+     5/9/11/19 + MaterialSet(BlendMode_Average) at 19 after the true;
+     the raster blend-pass law).
+   - w179_blend_pass_harness.c (compiled by the gate): 5 checks ALL
+     PASS — RP_ADD_TEX_STP forces EVERY non-hole texel to blend (the
+     CLUT rewrite law); RP_ADD_TEX/RP_AVG_TEX keep the per-texel STP
+     gate (alpha-255 opaque); RP_AVG_TEX_STP is the forced B/2+F/2
+     average (blargg HalfBackgroundPlusHalfForeground, the fire_abr
+     verbatim form).
+   - driver_semantics_test.py: 46 ok, 0 FAIL (the W179 regeneration is
+     byte-stable; the stale HIDDEN1 census row corrected — see the
+     commit note).
+   - w161_animflag_numeric_test.py: 29 ok, 0 FAIL (the harness link,
+     broken since #785, restored by the stub block).

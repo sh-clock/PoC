@@ -960,6 +960,26 @@ def semantics_fields(name, sem):
                            "cite": r["cite"], "fn": r["fn"],
                            "overlay": r["overlay"]}
                           for r in entry.get("worldEnvPairs", [])],
+        # W179 (chara-transparency audit): the case bodies'
+        # WorldGfx_CharaModelTransparentSet/CharaModelMaterialSet rows
+        # (draw.c:1034-1070/:1072-1079) — the whole-model semi-
+        # transparency toggle + the one ABR switch. The GLB-alone law:
+        # the walk reads these FIRST, the compiled k_semCTransparents/
+        # k_semCMaterialSets twins are the no-embed fallback.
+        "charaTransparents": [{"step": r.get("step", 0),
+                               "fnGroup": r.get("fnGroup", 0),
+                               "chara": r.get("chara", ""),
+                               "set": 1 if r.get("set") else 0,
+                               "cite": r["cite"], "fn": r["fn"],
+                               "overlay": r["overlay"]}
+                              for r in entry.get("charaTransparents", [])],
+        "charaMaterialSets": [{"step": r.get("step", 0),
+                               "fnGroup": r.get("fnGroup", 0),
+                               "chara": r.get("chara", ""),
+                               "blendMode": r.get("blendMode", 0),
+                               "cite": r["cite"], "fn": r["fn"],
+                               "overlay": r["overlay"]}
+                              for r in entry.get("charaMaterialSets", [])],
         "timerSets": [{"step": r["step"], "var": r["var"],
                        "valueQ12": r["valueQ12"],
                        "valueF": r.get("valueF"),
@@ -1078,6 +1098,7 @@ def family_census(driver_node):
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
             "awaitAnims", "timerC6s", "timerSets",
             "lightIntensities", "lensFlares", "worldEnvPairs",
+            "charaTransparents", "charaMaterialSets",
             "spawns2", "cams",
             "boneCams",
             "camShifts", "heroRotYs", "dmsLoads", "machines", "dmsIndex",

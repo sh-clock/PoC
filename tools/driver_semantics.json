@@ -5767,7 +5767,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/my-project/repos/shdecomp",
+ "decomp": "/home/z/my-project/repos/silent-hill-decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -5991,6 +5991,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2487 (func_800E3244, case 1)",
@@ -6084,6 +6085,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -7706,6 +7708,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2783 (func_800E3EF4, case 2)",
@@ -7828,6 +7831,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [
     {
      "bgm": "BgmCmd_Track36",
@@ -9917,6 +9921,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3046 (func_800E3EF4, case 46)",
@@ -9999,6 +10004,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [],
@@ -11551,6 +11557,7 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:703 (func_800D2F74, case 0)",
@@ -11633,6 +11640,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -13319,6 +13327,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:382 (func_800D2408, case 0)",
@@ -13451,6 +13460,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -16783,6 +16793,7 @@
      "step": 48
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:189 (MapEvent_CafeCutscene, case 2)",
@@ -16985,6 +16996,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [
     {
      "bgm": "BgmCmd_Track9",
@@ -19534,6 +19546,7 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:615 (MapEvent_AirScreamerIntroCutscene, case 3)",
@@ -19576,6 +19589,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [
     {
      "bgm": "BgmCmd_Track30",
@@ -20387,6 +20401,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map2_s01/map2_s01_2.c:232 (func_800CED88, case 0)",
@@ -20469,6 +20484,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -22003,6 +22019,7 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:1679 (func_800DAE00, case 0)",
@@ -22025,6 +22042,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -22557,6 +22575,7 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map3_s02/map3_s02_2.c:337 (func_800D0608, case 1)",
@@ -22569,6 +22588,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -23789,6 +23809,7 @@
     ]
    },
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7286 (func_800E787C, case 1)",
@@ -23901,6 +23922,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [
     {
      "bgm": "BgmCmd_Track35",
@@ -25772,6 +25794,7 @@
     ]
    },
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7408 (func_800E787C, case 17)",
@@ -25842,6 +25865,18 @@
      "state": 10,
      "step": 25,
      "target": "NPC5"
+    }
+   ],
+   "charaTransparents": [
+    {
+     "chara": "Chara_BloodyIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7413 (func_800E787C, case 17)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "charaTransparent",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 17
     }
    ],
    "crossfades": [],
@@ -27198,6 +27233,7 @@
     ]
    },
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7687 (func_800E86BC, case 1)",
@@ -27218,6 +27254,18 @@
      "state": 176,
      "step": 8,
      "target": "PLAYER"
+    }
+   ],
+   "charaTransparents": [
+    {
+     "chara": "Chara_BloodyIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7706 (func_800E86BC, case 1)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "charaTransparent",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 1
     }
    ],
    "crossfades": [
@@ -28563,6 +28611,7 @@
     ]
    },
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7729 (func_800E86BC, case 4)",
@@ -28585,6 +28634,7 @@
      "target": "NPC5"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [
     {
@@ -29786,6 +29836,7 @@
     ]
    },
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7915 (func_800E8D20, case 1)",
@@ -29838,6 +29889,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [
     {
@@ -30575,6 +30627,7 @@
      "step": 33
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:414 (func_800D1AF8, case 11)",
@@ -30647,6 +30700,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [
     {
      "bgm": "BgmCmd_Track34",
@@ -32122,6 +32176,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2141 (func_800DF21C, case 1)",
@@ -32194,6 +32249,7 @@
      "target": "NPC1"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -33304,6 +33360,7 @@
      "step": 10
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1850 (func_800DE1FC, case 1)",
@@ -33356,6 +33413,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -34140,6 +34198,7 @@
      "step": 37
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map3_s00/map3_s00_2.c:172 (func_800D0CF8, case 1)",
@@ -34252,6 +34311,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -36018,6 +36078,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map3_s06/map3_s06_2.c:166 (func_800D0C14, case 1)",
@@ -36110,6 +36171,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -37700,6 +37762,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map3_s04/map3_s04_2.c:311 (func_800D2668, case 1)",
@@ -37762,6 +37825,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -39477,6 +39541,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:332 (func_800D1910, case 0)",
@@ -39509,6 +39574,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -40601,6 +40667,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:492 (func_800D23E4, case 1)",
@@ -40713,6 +40780,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -42261,6 +42329,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:179 (func_800D0B64, case 3)",
@@ -42363,6 +42432,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -43848,6 +43918,7 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1480 (func_800DD2D4, case 3)",
@@ -43860,6 +43931,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -45263,6 +45335,7 @@
     ]
    },
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:5746 (func_800E3F30, case 1)",
@@ -45456,6 +45529,7 @@
      "target": "NPC4"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -48568,6 +48642,7 @@
     ]
    },
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6129 (func_800E514C, case 0)",
@@ -48759,6 +48834,28 @@
      "state": 24,
      "step": 61,
      "target": "NPC1"
+    }
+   ],
+   "charaTransparents": [
+    {
+     "chara": "Chara_BloodyIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6296 (func_800E514C, case 26)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "charaTransparent",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 26
+    },
+    {
+     "chara": "Chara_BloodyIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6447 (func_800E514C, case 48)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "charaTransparent",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 48
     }
    ],
    "crossfades": [
@@ -52015,6 +52112,18 @@
     ]
    },
    "charaClears": [],
+   "charaMaterialSets": [
+    {
+     "blendMode": 0,
+     "chara": "Chara_BloodyIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6762 (func_800E62CC, case 19)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "charaMaterialSet",
+     "overlay": "MAP7_S03",
+     "step": 19
+    }
+   ],
    "charaStates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6621 (func_800E62CC, case 0)",
@@ -52185,6 +52294,48 @@
      "state": 21,
      "step": 39,
      "target": "NPC3"
+    }
+   ],
+   "charaTransparents": [
+    {
+     "chara": "Chara_Incubus",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6657 (func_800E62CC, case 5)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "charaTransparent",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 5
+    },
+    {
+     "chara": "Chara_BloodyIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6686 (func_800E62CC, case 9)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "charaTransparent",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 9
+    },
+    {
+     "chara": "Chara_BloodyIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6714 (func_800E62CC, case 11)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "charaTransparent",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 11
+    },
+    {
+     "chara": "Chara_BloodyIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6761 (func_800E62CC, case 19)",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "charaTransparent",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 19
     }
    ],
    "crossfades": [],
@@ -54642,6 +54793,7 @@
     ]
    },
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7021 (func_800E70F0, case 0)",
@@ -54694,6 +54846,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [
     {
@@ -55990,6 +56143,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:871 (func_800D87C0, case 4)",
@@ -56012,6 +56166,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -56856,6 +57011,7 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3312 (func_800E558C, case 1)",
@@ -56878,6 +57034,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -57434,6 +57591,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:254 (func_800D725C, case 0)",
@@ -57576,6 +57734,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [
     {
      "bgm": "BgmCmd_Track4",
@@ -59642,6 +59801,7 @@
      "step": 18
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:425 (func_800D7A60, case 1)",
@@ -59724,6 +59884,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -61109,6 +61270,7 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map0_s00/map0_s00_2.c:138 (MapEvent_CutsceneOpening, case 3)",
@@ -61131,6 +61293,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -61873,6 +62036,7 @@
      "step": -1
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:1972 (func_800E1D50, case 0)",
@@ -61965,6 +62129,7 @@
      "target": "NPC0"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -63279,6 +63444,7 @@
      "step": 44
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:545 (MapEvent_KaufmannBarFightCutscene, case 0)",
@@ -63451,6 +63617,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -65075,6 +65242,7 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map6_s00/map6_s00.c:181 (func_800EB11C, case 0)",
@@ -65137,6 +65305,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -66226,6 +66395,7 @@
      "step": 54
     }
    ],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:277 (func_800D13D8, case 2)",
@@ -66418,6 +66588,7 @@
      "target": "NPC1"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -69958,6 +70129,7 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:1171 (func_800D4410, case 0)",
@@ -69980,6 +70152,7 @@
      "target": "PLAYER"
     }
    ],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -70796,7 +70969,9 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -71290,7 +71465,9 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -71813,7 +71990,9 @@
     }
    ],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -72296,7 +72475,9 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
@@ -72790,7 +72971,9 @@
    ],
    "camShifts": [],
    "charaClears": [],
+   "charaMaterialSets": [],
    "charaStates": [],
+   "charaTransparents": [],
    "crossfades": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
