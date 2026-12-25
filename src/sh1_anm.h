@@ -40,6 +40,7 @@ void sh1_anm_npc_set_status(const char *charaName, int packedStatus);
 void sh1_anm_npc_status_increment(const char *charaName);
 /* W174: ModelAnim_StatusDecrement — anim.status-- only (no time seed) */
 void sh1_anm_npc_status_decrement(const char *charaName);
+void sh1_anm_npc_set_control_state(const char *charaName, int controlState);  /* W161 */
 int  sh1_anm_npc_playback_end(const char *charaName);
 int  sh1_anm_npc_rebind(const char *from, const char *to);
 void sh1_anm_player_set_status(int packedStatus);
