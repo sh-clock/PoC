@@ -85,6 +85,17 @@ typedef struct {
                                 the node extras — v24, was the v16 table)  */
     int buffer;               /* v24: SH1X model-buffer index of this
                                 instance (-1 = not tagged: legacy GLB)      */
+    int objIdx;               /* W167b: SH1X.objIdx — the model instance
+                                (modelOrder/modelInfo index) this node's
+                                buffer instance carries (-1 = untagged)     */
+    float instAnchor[3];      /* W167b: the MODEL INSTANCE's Q8-grid GTE feed
+                                anchor (glTF axes, meters) — ONE per
+                                (buffer, objIdx): every material group /
+                                mesh buffer of an instance shares it, so the
+                                composed view translation truncates
+                                identically for all of them; hasInstAnchor
+                                = 0 keeps the legacy per-item centroid     */
+    int hasInstAnchor;
     int addSeq;               /* v24: engine add slot (WorldMap_Draw order)  */
     int isBillboard;          /* v24: node tagged as billboard anchor mesh    */
     int animIdx;              /* v26.3: index into Sh1x.anims driving this

@@ -898,7 +898,18 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
              * compose with IDENTITY (the rotation is float-folded into
              * the feed below) and tin = A + t */
             int anchorQ8[3];
-            if (n > 0) {
+            /* W167b — THE INSTANCE ANCHOR. The console feeds the GTE ONE
+             * composed matrix per MODEL INSTANCE (map.c:1408-1420 /
+             * vw_calc.c:277-280), so every mesh buffer / material group of
+             * an instance must decompose a shared vertex IDENTICALLY — the
+             * per-instance Q8 centroid anchor resolved at load
+             * (sh1_sh1x_ot.c, "ONE GTE FEED ANCHOR PER MODEL INSTANCE")
+             * does exactly that. The legacy per-item centroid below stays
+             * for untagged items (legacy GLBs, merged neighbours, posed
+             * nodes). */
+            if (it->hasInstAnchor) {
+                for (int c = 0; c < 3; c++) gteAnchorM[c] = it->instAnchor[c];
+            } else if (n > 0) {
                 float mn[3] = {1e30f, 1e30f, 1e30f};
                 float mx[3] = {-1e30f, -1e30f, -1e30f};
                 for (int i = 0; i < n; i++) {
@@ -1024,6 +1035,33 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
             o->sx = (GTE_SCREEN_CX + (float)sx2) * R->enginePixScale;
             o->sy = (GTE_SCREEN_CY + (float)sy2) * R->enginePixScaleY;
             o->z = (float)sz3 * (1.0f / 256.0f);
+            /* W167b DIAG (env-gated, no logic change): the exact GTE feed and
+             * SXY2/SZ3 for an item selected by name substring, so two items
+             * that share a world vertex can be compared bit for bit. */
+            {
+                static int s_vfOn = -1;
+                static const char *s_vfName;
+                if (s_vfOn < 0) {
+                    s_vfName = getenv("FOGPOC_VFEED");
+                    s_vfOn = s_vfName ? 1 : 0;
+                }
+                if (s_vfOn && strstr(it->name, s_vfName)) {
+                    fprintf(stderr,
+                            "[VF] item='%s' mat=%d v%d world=(%.8f,%.8f,%.8f) "
+                            "anchor=(%.8f,%.8f,%.8f) feed=(%d,%d,%d) "
+                            "tinW=(%d,%d,%d) sx2=%d sy2=%d sz3=%d "
+                            "tr=(%d,%d,%d) rt0=(%d,%d,%d)\n",
+                            it->name, it->matIdx, i, x, y, z,
+                            gteAnchorM[0], gteAnchorM[1], gteAnchorM[2],
+                            (int)(int16_t)llrintf(fx * 256.0f),
+                            (int)(int16_t)llrintf(-fy * 256.0f),
+                            (int)(int16_t)llrintf(-fz * 256.0f),
+                            tinW[0], tinW[1], tinW[2],
+                            (int)sx2, (int)sy2, (int)sz3,
+                            gm.tr[0], gm.tr[1], gm.tr[2],
+                            gm.rt[0][0], gm.rt[0][1], gm.rt[0][2]);
+                }
+            }
             /* W116-DIAG: per-vertex GTE-vs-float trace for one named item
              * (the W115-B BLISA zero-pixel diagnosis). Env-gated, OFF by
              * default; prints the raw world vert, the anchor, the composed
