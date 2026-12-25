@@ -3373,18 +3373,53 @@ static int sh1_anm_player_map_assign(const uint8_t *src, size_t len,
     return serviced;
 }
 
+/* W161: the decomp's GameFs_PlayerMapAnimLoad law (player_control.c:
+ * 8290-8306, func_8007EB64). The map ANM is re-read into FS_BUFFER_4 when
+ * the map CHANGES (g_GameWork.mapAnimIdx != mapIdx) OR UNCONDITIONALLY
+ * for the three force-reload maps (HB_M6S04 / HB_M7S01 / HB_M7S02 — the
+ * PS1 quirk, the decomp's own `|| mapIdx == (FILE_ANIM_HB_M7S01_ANM -
+ * BASE_FILE_IDX)` terms). The SAME map (not a force-reload map) is NOT
+ * re-read — the retained buffer tail serves it. The port's file-path
+ * loader mirrors this: it tracks the last-loaded map ANM name (the
+ * decomp's mapAnimIdx) and re-loads (overlay via sh1_anm_player_map_assign,
+ * which keeps the retained tail) only when the name differs OR the name
+ * is a force-reload map. The pre-W161 form skipped EVERY re-load once a
+ * mapBuf existed, so a cutscene booted on a map whose ANM differed from
+ * the previously-loaded one kept the OLD map's keyframe bytes — the
+ * player's map-status anims (status >= 76) resolved against the wrong
+ * map (NURSE2's HB_M7S01 states 156/157/158 = statuses 112/114/116). */
+static char s_mapAnmFile[32];
+
+/* the decomp's force-reload quirk: these three maps are re-read even when
+ * mapAnimIdx already matches (player_control.c:8294-8296) */
+static int sh1_anm_map_anm_force_reload(const char *name) {
+    return !strcasecmp(name, "HB_M6S04.ANM") ||
+           !strcasecmp(name, "HB_M7S01.ANM") ||
+           !strcasecmp(name, "HB_M7S02.ANM");
+}
+
 int sh1_anm_player_map_load(const char *path, int baseKf) {
     /* B2-F4: service EVERY player chara (see sh1_anm_player_map_assign).
      * W113: arms the CURRENT map's anim-info table (the engine's own
-     * func_8007E8C0 copy law — the file's own name selects the overlay). */
+     * func_8007E8C0 copy law — the file's own name selects the overlay).
+     * W161: the GameFs_PlayerMapAnimLoad map-change re-load law (above). */
     int serviced = 0;
     long len = 0;
     uint8_t *buf = NULL;
+    const char *base = strrchr(path, '/');
+#ifdef _WIN32
+    { const char *bs = strrchr(path, '\\'); if (bs && (!base || bs > base)) base = bs; }
+#endif
+    const char *fname = base ? base + 1 : path;
+    /* the decomp's `mapAnimIdx != mapIdx` test: the SAME map (not a
+     * force-reload map) already loaded is NOT re-read */
+    int sameMap = s_mapAnmFile[0] && !strcasecmp(s_mapAnmFile, fname) &&
+                  !sh1_anm_map_anm_force_reload(fname);
     for (int i = 0; i < g_anmCharaCount; i++) {
         AnmChara *c = &g_anmCharas[i];
         if (!c->name[0] || !c->isPlayer || !c->hasAnm) continue;
         Sh1Anm *a = &c->anm;
-        if (a->mapBuf) { serviced = 1; continue; }
+        if (a->mapBuf && sameMap) { serviced = 1; continue; }
         if (!buf) {
             buf = (uint8_t *)read_whole_file(path, &len);
             if (!buf || (size_t)len < (size_t)a->keyframeDataSize) {
@@ -3396,12 +3431,10 @@ int sh1_anm_player_map_load(const char *path, int baseKf) {
         break;   /* one read services all (the shared assign) */
     }
     if (buf) {
-        const char *base = strrchr(path, '/');
-#ifdef _WIN32
-        { const char *bs = strrchr(path, '\\'); if (bs && (!base || bs > base)) base = bs; }
-#endif
-        sh1_anm_map_table_arm(base ? base + 1 : path);
+        sh1_anm_map_table_arm(fname);
         serviced = sh1_anm_player_map_assign(buf, (size_t)len, path, baseKf);
+        if (serviced)
+            snprintf(s_mapAnmFile, sizeof(s_mapAnmFile), "%s", fname);
     }
     free(buf);
     return serviced;
