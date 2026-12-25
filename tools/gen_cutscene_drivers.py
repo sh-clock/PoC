@@ -431,6 +431,12 @@ def emit_w2a(out, tab, files, anim):
                " char name[8]; } Sh1SemCDmsRead;")
     out.append("typedef struct { int16_t step, fnGroup, npc; }"
                " Sh1SemCClear;")
+    # W155: THE ANIM-FLAG ROWS — Model_AnimFlagsSet/Clear(&<target>.model,
+    # AnimFlag_Visible) (model.h:109-118). set: 1 = Set, 0 = Clear.
+    # AnimFlag_Visible is the chara DRAW gate (game_sys_states.c:173-179
+    # for the player, npc_main.c:362-365 for the NPCs).
+    out.append("typedef struct { int16_t step, fnGroup; int8_t set;"
+               " char target[12]; } Sh1SemCAnimFlag;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
     # W148: the timer_C6 ramp rows — the SubCharacter fade factor (the
@@ -624,6 +630,10 @@ def emit_w2a(out, tab, files, anim):
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "npc"]))
+        # W155: the AnimFlag_Visible draw-gate rows
+        rows["animFlags"] = _dedupe(e.get("animFlags") or [],
+                                    lambda r: _rowkey(r, ["fnGroup", "step",
+                                                          "target", "set"]))
         rows["awaits"] = _dedupe(e.get("awaitAnims") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                        "state", "form",
@@ -901,6 +911,12 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("npc", 0)))
+    emit_rows("Sh1SemCAnimFlag", "k_semCAnimFlags",
+              [r for n in sem_rows for r in sem_rows[n]["animFlags"]],
+              '{ %d, %d, %d, "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("set", 0) or 0,
+                         r.get("target", "PLAYER")))
     emit_rows("Sh1SemCAwait", "k_semCAwaits",
               [r for n in sem_rows for r in sem_rows[n]["awaits"]],
               '{ %d, %d, %d, %d, "%s" }',
@@ -1168,6 +1184,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCAGate *agates; int nAGates;")
     out.append("  const Sh1SemCDmsRead *dmsReads; int nDmsReads;")
     out.append("  const Sh1SemCClear *clears; int nClears;")
+    out.append("  const Sh1SemCAnimFlag *animFlags; int nAnimFlags;")
     out.append("  const Sh1SemCAwait *awaits; int nAwaits;")
     out.append("  const Sh1SemCTimerC6 *timerC6s; int nTimerC6s;")
     out.append("  const Sh1SemCTimerSet *timerSets; int nTimerSets;")
@@ -1206,7 +1223,8 @@ def emit_w2a(out, tab, files, anim):
     for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
               "timers", "fades", "stepInc", "stepReset", "cross",
               "rumble", "jumps",
-              "agates", "dmsReads", "clears", "awaits", "timerC6s",
+              "agates", "dmsReads", "clears", "animFlags", "awaits",
+              "timerC6s",
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts"):
@@ -1232,7 +1250,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCCross + %d, %d, k_semCRumbles + %d, %d,'
                    ' k_semCJumps + %d, %d,'
                    ' k_semCAGates + %d, %d, k_semCDmsReads + %d, %d,'
-                   ' k_semCClears + %d, %d, k_semCAwaits + %d, %d,'
+                   ' k_semCClears + %d, %d, k_semCAnimFlags + %d, %d,'
+                   ' k_semCAwaits + %d, %d,'
                    ' k_semCTimerC6s + %d, %d,'
                    ' k_semCTimerSets + %d, %d, k_semCDmsLoads + %d, %d,'
                    ' k_semCMachines + %d, %d, k_semCDmsIndex + %d, %d,'
@@ -1256,6 +1275,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "agates")], s.get("agates", 0),
                       off[(name, "dmsReads")], s.get("dmsReads", 0),
                       off[(name, "clears")], s.get("clears", 0),
+                      off[(name, "animFlags")], s.get("animFlags", 0),
                       off[(name, "awaits")], s.get("awaits", 0),
                       off[(name, "timerC6s")], s.get("timerC6s", 0),
                       off[(name, "timerSets")], s.get("timerSets", 0),
@@ -1267,7 +1287,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "cams")], s.get("cams", 0),
                       off[(name, "boneCams")], s.get("boneCams", 0),
                       off[(name, "camShifts")], s.get("camShifts", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 26 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 27 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

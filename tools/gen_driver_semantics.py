@@ -195,6 +195,20 @@ CALL_PATTERNS = {
     # before Dahlia's case-45 spawn re-fills it).
     "charaClear": re.compile(
         r"Chara_ModelCharaIdClear\(\s*&NPC_CHARA\(\s*(\d+)\s*\)"),
+    # W155: THE ANIM-FLAG WRITE — Model_AnimFlagsSet/Clear(&<target>.model,
+    # AnimFlag_Visible) (model.h:109-118: `model->anim.flags |= setFlags` /
+    # `&= ~clearFlags`). AnimFlag_Visible is the DRAW gate: the player is
+    # drawn only `if (player->model.anim.flags & AnimFlag_Visible)`
+    # (game_sys_states.c:173-179) and the NPC only
+    # `if (curNpc->model.anim.flags & AnimFlag_Visible)`
+    # (npc_main.c:362-365). The cutscene drivers use it to hide a chara for
+    # a shot: HALLWAY hides the player at step 1 (map7_s02_2.c:2145) and
+    # restores at 4 (:2163) + the default exit (:2233); SIP hides NPC1 at
+    # step 26 (map6_s01_2.c:405) and restores at 30 (:426), hides the
+    # player at 42 (:490) and restores at 50 (:525) + the exit (:575).
+    "animFlag": re.compile(
+        r"Model_AnimFlags(Set|Clear)\(\s*&\s*([^.]+?)\s*\.model\s*,"
+        r"\s*AnimFlag_Visible\s*\)"),
     # W148: THE timer_C6 LAWS — the per-tick SubCharacter fade factor
     # (chara.h:160 `q3_12 timer_C6`) written by the ending drivers' case
     # bodies. THE CONSUMER is WorldGfx_CharaDraw(charaId, boneCoords,
@@ -1956,6 +1970,18 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             rows.append({"kind": "charaClear", "step": step,
                          "npc": int(m.group(1)), "cite": cite, "fn": fn})
             continue
+        # W155: THE ANIM-FLAG WRITE — the DRAW gate (see the pattern's own
+        # comment). 8 sites: HALLWAY 3, SIP 5.
+        m = CALL_PATTERNS["animFlag"].search(line)
+        if m and case is not None:
+            tgt, slot = parse_target(m.group(2), aliases)
+            row = {"kind": "animFlag", "step": step,
+                   "target": tgt, "set": 1 if m.group(1) == "Set" else 0,
+                   "cite": cite, "fn": fn}
+            if slot < 0:
+                row["targetRaw"] = m.group(2)
+            rows.append(row)
+            continue
         # W148: THE timer_C6 WRITE — the SubCharacter fade factor the
         # chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
         # 1250-1295: the lighting dims to (1 - timer) * worldTintColor).
@@ -2861,6 +2887,10 @@ def main():
                  "newSongs": [], "rumbles": [],
                  "stepSet": [], "audioGates": [],
                  "dmsReads": [], "charaClears": [], "awaitAnims": [],
+                 # W155: the Model_AnimFlagsSet/Clear AnimFlag_Visible
+                 # rows — the chara DRAW gate (game_sys_states.c:173 /
+                 # npc_main.c:362)
+                 "animFlags": [],
                  "timerSets": [], "fnGroups": [],
                  # W148: the per-tick SubCharacter fade factor rows
                  # (timer_C6 — the WorldGfx_CharaDraw dim law)
@@ -2942,6 +2972,8 @@ def main():
                 return (k, r["step"], r["npc"], r["name"])
             if k == "charaClear":
                 return (k, r["step"], r["npc"])
+            if k == "animFlag":
+                return (k, r["step"], r["target"], r["set"])
             if k == "timerC6":
                 return (k, r["step"], r["npc"], r["op"],
                         r.get("rateF"), r.get("valueQ12"),
@@ -3117,6 +3149,8 @@ def main():
                     entry["dmsReads"].append(r)
                 elif k == "charaClear":
                     entry["charaClears"].append(r)
+                elif k == "animFlag":
+                    entry["animFlags"].append(r)
                 elif k == "timerC6":
                     entry["timerC6s"].append(r)
                 elif k == "awaitAnim":
