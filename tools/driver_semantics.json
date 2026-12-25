@@ -32900,16 +32900,7 @@
      "step": 12
     }
    ],
-   "stepReset": [
-    {
-     "cite": "src/maps/map7_s02/map7_s02_2.c:2202 (func_800DF21C, case 10)",
-     "fn": "func_800DF21C",
-     "fnGroup": 0,
-     "kind": "stepReset",
-     "overlay": "MAP7_S02",
-     "step": 10
-    }
-   ],
+   "stepReset": [],
    "stepSet": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2102 (func_800DF21C, pre-switch)",
@@ -32939,6 +32930,7 @@
     {
      "capQ12": 4096,
      "capShared": true,
+     "firesStepReset": true,
      "cite": "src/maps/map7_s02/map7_s02_2.c:2195 (func_800DF21C, case 10)",
      "fn": "func_800DF21C",
      "fnGroup": 0,
@@ -32952,6 +32944,7 @@
     {
      "capQ12": 4096,
      "capShared": true,
+     "firesStepReset": true,
      "cite": "src/maps/map7_s02/map7_s02_2.c:2196 (func_800DF21C, case 10)",
      "fn": "func_800DF21C",
      "fnGroup": 0,

@@ -647,8 +647,8 @@ def emit_w2a(out, tab, files, anim):
     # 1 decay (-rate*dt), 2 set (valueQ12); capQ12/floorQ12 = -1 = no
     # clamp block (the follow-up `if (> Q12(1.0f))` / `< 0` test).
     out.append("typedef struct { int16_t step, fnGroup, npc; int8_t op; "
-               "int16_t rateQ12, capQ12, floorQ12; int32_t valueQ12; }"
-               " Sh1SemCTimerC6;")
+               "int16_t rateQ12, capQ12, floorQ12; int32_t valueQ12; "
+               "int8_t firesStepReset; } Sh1SemCTimerC6;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t valueQ12;"
                " int8_t guard; } Sh1SemCTimerSet;")
     out.append("typedef struct { int16_t step, fnGroup; char file[24];"
@@ -927,7 +927,7 @@ def emit_w2a(out, tab, files, anim):
                                    lambda r: _rowkey(
                                        r, ["fnGroup", "step", "npc", "op",
                                            "rateF", "valueQ12", "capQ12",
-                                           "floorQ12"]))
+                                           "floorQ12", "firesStepReset"]))
         # the A7 driver-level rows — the guard class rides the W155-A
         # BRANCH LAW (guard_class above): 0 none; 1 = some component of
         # the guard chain requires a savegame flag TRUE (the loud reject);
@@ -1297,14 +1297,15 @@ def emit_w2a(out, tab, files, anim):
         return {"grow": 0, "decay": 1, "set": 2}.get(o, 0)
     emit_rows("Sh1SemCTimerC6", "k_semCTimerC6s",
               [r for n in sem_rows for r in sem_rows[n]["timerC6s"]],
-              "{ %d, %d, %d, %d, %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("npc", 0), c6_op(r.get("op", "grow")),
                          q12(r.get("rateF"))
                          if r.get("rateF") is not None else 0,
                          r.get("capQ12", -1),
                          r.get("floorQ12", -1),
-                         r.get("valueQ12", 0)))
+                         r.get("valueQ12", 0),
+                         1 if r.get("firesStepReset") else 0))
     emit_rows("Sh1SemCTimerSet", "k_semCTimerSets",
               [r for n in sem_rows for r in sem_rows[n]["timerSets"]],
               "{ %d, %d, %d, %d }",

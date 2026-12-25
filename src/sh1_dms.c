@@ -947,7 +947,8 @@ typedef struct { int step; int fnGroup; int state; int form; char target[12]; } 
  * NPC4 += dt*0.25 capped at 1.0 — THE GOD'S BIRTH FADE-TO-BLACK). */
 typedef struct { int step; int fnGroup; int npc; int op;
                  int32_t rateQ12, valueQ12;
-                 int32_t capQ12, floorQ12; } Sh1DmsSemTimerC6;
+                 int32_t capQ12, floorQ12;
+                 int firesStepReset; } Sh1DmsSemTimerC6;
 /* W127/F11: THE DIRECT TIMER WRITE — g_Cutscene_Timer = Q12(x) (the
  * case body's own assignment, map7_s01_2.c:296 NURSE1 case 8's 21.0f):
  * applied verbatim at the step's entry, BEFORE any gate reads the
@@ -2430,6 +2431,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->valueQ12 = (int32_t)jint(rv, "valueQ12", 0);
                     r->capQ12 = (int32_t)jint(rv, "capQ12", -1);
                     r->floorQ12 = (int32_t)jint(rv, "floorQ12", -1);
+                    r->firesStepReset = jintb(rv, "firesStepReset", 0);
                 }
                 /* W127/F11: THE DIRECT TIMER WRITES */
                 const JValue *tsJ = jarr(drv, "timerSets");
@@ -3553,6 +3555,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->valueQ12 = d->timerC6s[i].valueQ12;
         t->capQ12 = d->timerC6s[i].capQ12;
         t->floorQ12 = d->timerC6s[i].floorQ12;
+        t->firesStepReset = d->timerC6s[i].firesStepReset;
     }
     sh1_dms_sem_load_cams(p, d);
     /* the step bound + the slot seeding — the embed loader's own laws */
@@ -6523,10 +6526,32 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), tc->rateQ12);
             else
                 p->semNpcC6[tc->npc] = tc->valueQ12;
+            /* W169: the PRE-clamp raw value — the decomp's own
+             * `if (timer_C6 > Q12(cap))` test runs on the RAW (post-add,
+             * pre-clamp) value, BEFORE the clamp (HALLWAY case 10,
+             * map7_s02_2.c:2195-2203: the ramp crosses the cap and the
+             * step resets to NO_VALUE -> the default/END clause). */
+            int32_t raw = p->semNpcC6[tc->npc];
             if (tc->capQ12 >= 0 && p->semNpcC6[tc->npc] > tc->capQ12)
                 p->semNpcC6[tc->npc] = tc->capQ12;
             if (tc->floorQ12 >= 0 && p->semNpcC6[tc->npc] < tc->floorQ12)
                 p->semNpcC6[tc->npc] = tc->floorQ12;
+            /* W169: THE timer_C6-CAP-GATED STEP RESET — the engine's
+             * own SysWork_StateStepReset INSIDE the `if (timer_C6 >
+             * cap)` block (HALLWAY case 10). Fires on the RAW value's
+             * strict > (matching the decomp exactly), sets the step to
+             * NO_VALUE so the END fires next tick (SysWork_StateStep-
+             * Reset -> steps[0] = NO_VALUE -> the default clause).
+             * Idempotent: once semStep = -1 the END fires next tick. */
+            if (tc->firesStepReset && tc->capQ12 >= 0 && raw > tc->capQ12) {
+                p->semStep = -1;   /* NO_VALUE -> the END */
+                if (getenv("FOGPOC_CUTTRACE"))
+                    fprintf(stderr, "[cuttrace] step %d: timer_C6 npc%d "
+                            "cap crossed (raw %0.3f > %0.3f) — the "
+                            "cap-gated step reset (SysWork_StateStepReset)\n",
+                            step, tc->npc, (double)raw / 4096.0,
+                            (double)tc->capQ12 / 4096.0);
+            }
             /* the draw-consume hand-off: the slot's live chara's ANM
              * instances carry the factor (npc_main.c:364 passes the
              * SubCharacter's own timer_C6 at EVERY draw) */
