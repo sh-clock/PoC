@@ -898,21 +898,17 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
              * compose with IDENTITY (the rotation is float-folded into
              * the feed below) and tin = A + t */
             int anchorQ8[3];
-            /* W167b — THE CONSOLE'S OWN ANCHOR (the model instance's
-             * MATRIX.t, Q8 engine axes — resolved at load from
-             * SH1X.modelBuffers[].instances[objIdx].t). The console feeds
-             * the GTE ONE composed matrix per model instance, so every
-             * mesh buffer / material group of that instance must decompose
-             * a shared vertex identically — exactly what anchoring at t
-             * does: feed = world - t = the model's LOCAL Q8 vertex (the
-             * console's own gte_ldv0 input) and tin = t - cam (its own
-             * view translation, map.c:1408-1420 / vw_calc.c:277-280). The
-             * legacy per-item bbox-centroid anchor below stays for GLBs
-             * without the instance extras (and for un-tagged items). */
-            if (it->hasInstQ8) {
-                gteAnchorM[0] = (float)it->instQ8[0] * (1.0f / 256.0f);
-                gteAnchorM[1] = -(float)it->instQ8[1] * (1.0f / 256.0f);
-                gteAnchorM[2] = -(float)it->instQ8[2] * (1.0f / 256.0f);
+            /* W167b — THE INSTANCE ANCHOR. The console feeds the GTE ONE
+             * composed matrix per MODEL INSTANCE (map.c:1408-1420 /
+             * vw_calc.c:277-280), so every mesh buffer / material group of
+             * an instance must decompose a shared vertex IDENTICALLY — the
+             * per-instance Q8 centroid anchor resolved at load
+             * (sh1_sh1x_ot.c, "ONE GTE FEED ANCHOR PER MODEL INSTANCE")
+             * does exactly that. The legacy per-item centroid below stays
+             * for untagged items (legacy GLBs, merged neighbours, posed
+             * nodes). */
+            if (it->hasInstAnchor) {
+                for (int c = 0; c < 3; c++) gteAnchorM[c] = it->instAnchor[c];
             } else if (n > 0) {
                 float mn[3] = {1e30f, 1e30f, 1e30f};
                 float mx[3] = {-1e30f, -1e30f, -1e30f};

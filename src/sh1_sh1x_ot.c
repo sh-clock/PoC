@@ -575,43 +575,86 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
     /* v24: the SH1X container (before glb_close frees the JSON) */
     sh1x_load(&s->sh1x, g.json, quiet);
 
-    /* W167b — RESOLVE EACH ITEM'S MODEL-INSTANCE TRANSLATION.
-     * The console feeds the GTE ONE composed matrix per MODEL INSTANCE
-     * (WorldMap_Draw composes the buffer's s_IpdModelInstance MATRIX —
-     * map.c:1408-1420 / Vw_MultiplyAndTransformMatrix vw_calc.c:250-290 —
-     * and EVERY mesh buffer / material group of that instance rides the
-     * same composed matrix, including its one truncating >>12 `rtirtr`
-     * store, vw_calc.c:277-280). Two items of one instance therefore map
-     * a shared world vertex to the SAME MAC on the console, bit for bit:
-     * the console cannot crack an intra-instance join.
-     * The PoC's baked emission has no per-instance translation of its own,
-     * so the GTE feed used a PER-ITEM bbox-centroid anchor; because the
-     * composed view translation truncates (>>12), a per-item anchor hands
-     * each ITEM its own discarded remainder — the same world vertex then
-     * lands one Q8 unit apart in two items of the same instance (measured
-     * HP0202 --fixcam 1: vert (97.80078125, 0.80078125, -97.69921875),
-     * item 42 NU_BACK2_m5/mat8 sx2 119 vs item 44/mat9 sx2 120) and the
-     * join shows a 1-pixel background hole. Feeding the instance's own
-     * MATRIX.t as the anchor restores the console's decomposition exactly:
-     * feed = world - t = the model's LOCAL Q8 vertex (the console's own
-     * rtpt input) and tin = t - cam (the console's own view translation),
-     * so every item of the instance truncates identically. */
-    if (s->sh1x.hasExtras && s->sh1x.bufs) {
+    /* W167b — ONE GTE FEED ANCHOR PER MODEL INSTANCE.
+     * THE CONSOLE'S LAW: the GTE is fed ONE composed matrix per MODEL
+     * INSTANCE. WorldMap_Draw walks modelOrder -> buffer -> instance
+     * (map.c:1348-1447), and for each instance it composes the buffer's
+     * s_IpdModelInstance MATRIX into the world/view matrix ONCE
+     * (map.c:1408-1420 modelCoord.workm.t += chunkEdge; vw_calc.c:250-290
+     * Vw_MultiplyAndTransformMatrix -> gte_rtirtr at :277-280). Every mesh
+     * buffer and every material group of that instance is then drawn
+     * through that SAME composed matrix, including its ONE truncating
+     * >>12 store. Two items of one instance therefore map a shared world
+     * vertex to the SAME MAC integer — the console cannot crack an
+     * intra-instance join.
+     * THE PORT'S DEFECT: a baked (world-vertex) item had no instance
+     * transform, so the GTE feed was anchored at the ITEM's own bbox
+     * centroid. The composed view translation truncates (>>12), so a
+     * PER-ITEM anchor hands every ITEM its own discarded remainder and
+     * the same world vertex lands one Q8 unit apart in two items of one
+     * instance — a 1-pixel background hole along the join. MEASURED
+     * (HP0202 --fixcam 1, before this fix): item 42 NU_BACK2_m5/mat8 and
+     * item 44 NU_BACK2_m5/mat9 both carry the world vertex
+     * (97.80078125, 0.80078125, -97.69921875) (Q8 (25037,205,-25011),
+     * identical in both POSITION accessors) yet project to sx2 119 vs
+     * 120 / sy2 -2 vs -3: MAC_x 1917240 vs 1921180, i.e. IR1 468 vs 469.
+     * The 147 fog-coloured pixels of --fixcam 1 are 100% INTER-item pairs
+     * (measured with --dbg-item: 0 of them survive with one item alone),
+     * and every pair is inside ONE instance (all in buffer 2 / objIdx 2
+     * of this room).
+     * THE FIX: the anchor is computed over the WHOLE INSTANCE (the union
+     * of every item sharing this item's (buffer, objIdx)) — the same
+     * Q8-grid centroid rule the per-item anchor used, applied per
+     * instance. Every item of the instance then feeds its shared vertices
+     * identically and composes the identical translation, so the
+     * truncation remainder is instance-wide: the join is watertight
+     * exactly as on the console, and no item moves relative to its
+     * instance-mates. Items without the extras tagging (legacy GLBs, the
+     * merged mapLink neighbours, posed nodes) keep the legacy per-item
+     * anchor unchanged. */
+    {
+        int nGroup = 0;
         for (int i = 0; i < s->itemCount; i++) {
             DrawItem *it = &s->item[i];
-            it->hasInstQ8 = 0;
-            if (it->buffer < 0 || it->buffer >= s->sh1x.nBuffers) continue;
-            if (it->objIdx < 0) continue;
-            const Sh1xBuffer *b = &s->sh1x.bufs[it->buffer];
-            for (int k = 0; k < b->nInstances; k++) {
-                if (!b->instances || b->instances[k].objIdx != it->objIdx)
+            it->hasInstAnchor = 0;
+            if (it->buffer < 0 || it->objIdx < 0) continue;
+            if (it->posedInst >= 0) continue;      /* posed: local-vert path */
+            int first = 1;
+            float mn[3] = {0, 0, 0}, mx[3] = {0, 0, 0};
+            for (int j = 0; j < s->itemCount; j++) {
+                const DrawItem *o = &s->item[j];
+                if (o->buffer != it->buffer || o->objIdx != it->objIdx)
                     continue;
-                for (int c = 0; c < 3; c++)
-                    it->instQ8[c] = b->instances[k].t[c];
-                it->hasInstQ8 = 1;
-                break;
+                if (o->posedInst >= 0) continue;
+                for (int k = 0; k < o->vcount; k++) {
+                    const float *V = s->verts +
+                        (size_t)(o->vbase + k) * 8;
+                    float p[3];
+                    p[0] = o->model.m[0]*V[0] + o->model.m[4]*V[1] +
+                           o->model.m[8]*V[2] + o->model.m[12];
+                    p[1] = o->model.m[1]*V[0] + o->model.m[5]*V[1] +
+                           o->model.m[9]*V[2] + o->model.m[13];
+                    p[2] = o->model.m[2]*V[0] + o->model.m[6]*V[1] +
+                           o->model.m[10]*V[2] + o->model.m[14];
+                    for (int c = 0; c < 3; c++) {
+                        if (first || p[c] < mn[c]) mn[c] = p[c];
+                        if (first || p[c] > mx[c]) mx[c] = p[c];
+                    }
+                    first = 0;
+                }
             }
+            if (first) continue;
+            for (int c = 0; c < 3; c++)
+                it->instAnchor[c] =
+                    floorf((mn[c] + mx[c]) * 0.5f * 256.0f) * (1.0f / 256.0f);
+            it->hasInstAnchor = 1;
+            if (getenv("FOGPOC_INSTANCHOR"))
+                fprintf(stderr, "[W167b] buf %d obj %d anchor (%.6f,%.6f,%.6f)\n",
+                        it->buffer, it->objIdx, it->instAnchor[0],
+                        it->instAnchor[1], it->instAnchor[2]);
+            nGroup++;
         }
+        (void)nGroup;
     }
 
     /* W95 (the audio stack): the SH1X.audio ambient bed parse — the MAIN
