@@ -108,9 +108,13 @@ def main():
                 if r["status"] >= 0)
     n_neg = sum(1 for c in cuts.values() for r in c["rows"]
                 if r["status"] == -1)
-    check("A. corpus shape (43 entries, 158 rows: %d resolved, %d "
+    # W179: 158 -> 151 — the ENDBA/ENDBB split fix removed the 7-row
+    # func_800E62CC duplicate (the six LAST4 anims mis-keyed under ENDBA
+    # by the ripper's one-step chain shift) and re-filed func_800E86BC's
+    # case-1/case-8 106 rows from ENDBB to ENDBA (its ENDBA.DMS windows).
+    check("A. corpus shape (43 entries, 151 rows: %d resolved, %d "
           "documented no-match)" % (n_res, n_neg),
-          len(cuts) == 43 and n_res + n_neg == 158,
+          len(cuts) == 43 and n_res + n_neg == 151,
           "%d entries, %d rows" % (len(cuts), n_res + n_neg))
 
     # A2. the fc48 TIME-SEED invariant (the sh1_anm.c fix's data law):
