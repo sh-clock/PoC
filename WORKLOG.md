@@ -17909,3 +17909,106 @@ THE METHOD: one zero-trust audit agent (the full 431-line parser vs RFC 8259 / g
 STAY RECORDED (documented deviations, verified unchanged — NOT defects to fix): the surrogate CESU-8 emit (in-code comment; glTF/camdat are ASCII), the \u0000 refusal (the char* model law, W120/#486), the first-wins duplicate keys (W137), the (int)num consumer residuals (the jd2i class, hostile-only, W137-B family). The camdat consumer paths are already strict (jvec3fin/jnumfin, sh1_camdat.c:255-270/:435-444).
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY; COORDINATE VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.
+## W177 — the mapdata + gte/lightning chunks (Job 578926, 2026-12-26)
+
+### THE RECON
+
+Main at 2304239f (v33.330). The open-PR map: the W176 wave's seven (#851-#857: the selfview
+chunk — END LIGH windows, dms dump stub, cite drift, json laws/oom, node_matrix, the worklog
+record) + #843 (worldenv, W172) + the #802 draft — territory mapped and avoided (selfview,
+json/glb, worldenv, npc-anim-sfx). The wallpaper/harnesses repos: no open PRs.
+
+### THE ORDER (entropy-seeded shuffle, 102 chunks: PoC src + camtrack.html + the wallpaper
+cpp/java packages): sh1_mapdata.c -> sh1_gte.c -> camtrack.html -> wallpaper-cpp sh1_audio.c
+-> ... Chunk 1 + 2 taken this wave (camtrack is chunk 3 — the next loop re-randomizes).
+
+### CHUNK 1 — sh1_mapdata.c (TWO parallel audit agents: data side + runtime/overlay side,
+then ONE verification agent as the false-positive gate)
+
+* **PR #858 — the overlay's tall-ledge class was DEAD.** TRIGGER_HEIGHT_GET (trigger.c:21-22,
+  DIV_FAST(-Q12(steps),2) - Q12(1.5)) with height u32:3 (trigger.h:42) bounds the ceiling to
+  [-5.0,-1.5] m — the old `> -0.9f` magenta branch could NEVER fire (born dead in the W80
+  commit 2eacf058; the comment's "steps 4+ decode to >= -0.5 m" was a sign slip). Fixed to
+  `<= -3.5f` (the comment's own steps-4+ family split). Shipped-data proof: 0 of 973
+  collisionTriggers selected before, exactly the 420 steps>=4 records after (MAP0_S00/S01 +
+  MAP2_S00/S03 102 each). THRF9FD (overlay MAP2_S00) live A/B: t=25 old 0 magenta/2 cyan ->
+  fixed 2/0, t=30 0/1 -> 1/0, t=17 cyan unchanged — the same outline pixels switching class;
+  non-debug self-shot byte-identical (md5 458ffd0f).
+* **PR #859 — Sh1xSpawnInst::slot was the emitted-list position.** The engine's
+  attackingNpcIdx is the LINEAR index over the FULL charaSpawnInfos[2][16] (curCharaSpawn =
+  &[0][0] npc_main.c:74, the i++ walk :91, attackingNpcIdx = i :142, mapEnemyStates bit :100;
+  16 = ARRAY_SIZE(charaSpawnInfos[0]) :137 + air_screamer.c:1708's flattened consumer). The
+  ripper emits only initialized records — `si->slot = i` diverged on every gapped/group-1
+  table: 37 shipped records across 7 overlays corrected to group*16+slot (all in [0,31]).
+  Field currently unconsumed (grep-verified) — now decomp-true.
+* **PR #860 — the cite cluster (comment-only).** 11 stale tool/decomp anchors re-verified
+  live (ipd2gltf grew ~2400 lines: _room_mapdata 6484->8905, build_sh1x 6593->8951,
+  _instance_marker_matrix 5995->8161; gen_map_data 157->215/124->169/90-96->135-141/
+  175-176->242-243 x2; map_info.c 403-497 -> the tables 403-513 + MAP_INFOS 515-531;
+  items.h 55-182 -> 57-169; trigger.h 36-37 -> 38-39; sh1_water.c 2138-2147 -> 2892-2919) +
+  the nearby-collect's "Port verbatim" claim now documents its ONE deviation (the decomp walk
+  is uncapped, collision.c:75-78, overflowing its own [20] trigger.h:50; corpus max 12) + the
+  spawn-exclusion comment names ALL omitted gates (:91/:93-96/:99-101/:122-125) + the
+  TouchFacing 1/8 m behind-the-player reference offset (events_main.c:229-230) noted.
+* VERIFIED CLEAN (both agents, no PR): the whole parse (e_CharaId 45/45 incl. the NTSC
+  GreyChildOrMumbler=8 profile; e_InvItemId 71 with the 86/111/131 gaps; every other enum
+  table), the s_MapPoint2d @4 pack, the s_CollisionTrigger pack/unpack, the s_EventData
+  12-byte layout (the decomp's own map.h comments are stale — the widths are the law),
+  sh1x_q12f (W94-D end-to-end incl. both @hack records), the nearby collect (W138-D intact),
+  the speed-zone lookup + GET_MOVE_SPEED, the trigger/TouchAabb/TouchObb/TouchObbFacing rect
+  derivations, the spawn slot derivation line-by-line, the W93 clip law, the coordinate frame.
+  The q8/q4 double-vs-float32 fallback question: PROVEN equivalent on the all-integer shipped
+  domain (distance-to-integer >= 1/45 vs float32 ulp 6e-8) — recorded, no PR.
+
+### CHUNK 2 — sh1_gte.c/.h (ONE audit agent vs the LIVE swanstation gte.cpp + the decomp seam;
+the TU itself CLEAN: the UNR table 257/257 value-identical, all gte.cpp cites exact, the R2
+oracle audit's four laws re-verified, every seam register Q-format confirmed from the libgte
+BINARIES — msc00.o InitGeom zeroes OFX/OFY; the shipped encodings sf=1/lm=0)
+
+The findings were at the SEAM (sh1_lightning.c) — the header's "the decomp NEVER calls
+gte_stflg" claim was true for the OPCODE but missed the flag OUTPUT param the lightning
+path's RotTransPers callers read (cfc2 $3, $31; sw $3, 0($7) — smp_02.o):
+
+* **PR #861 — the Q6 seam (the 4x depth-scale family).** RotTransPers/Vw_TransformAndProject-
+  Point return SZ3>>2 (smp_02.o `mfc2 $2, $19; sra $2, $2, 2`; vw_calc.c:234-236) — the law
+  the codebase already carries at lens_flare.c:640/map4_s03.c:1292 — but ln_project returns
+  the RAW SZ3: the transcribed `projDepth = sz0*4` (func_800E24A0:4992) and the four-site
+  extent divides (func_800DADE0:2777-2782, func_800D8954:1666-1671) were 4x off. Fixed at
+  the three consumer sites. lightning_family_test T1-T7 PASS; T5's static sprite count
+  5 -> 187 (the 17-per-tick bone set passes the previously-4x-too-tight clip window — the
+  exact predicted effect).
+* **PR #862 — the bit-17 divide-overflow gate.** The engine culls on FLAG bit 17 via the
+  projection helpers' flag output (func_800DBA08:3097-3106 both endpoints; func_800DADE0:
+  2764-2768; func_800D8954:1645-1649 0x20000; func_800D8D90:1794's quad gate 0x60000).
+  UNRDivide(H, SZ3) sets it when rhs*2 <= lhs (gte.cpp:416-420) — the near-plane cull at
+  2*SZ3 <= H (<= 0.4375 m at H=224). The old `return sz3 != 0` let every 0 < SZ3 <= H/2
+  through; the fix subsumes it and drops the two redundant `|| sz == 0` guards. T1-T7 PASS
+  (the test camera sits ~4.2 m, outside the window — counts unchanged, as expected).
+* **PR #863 — the gte cite cluster (comment-only).** swanstation's gte_types.h was
+  restructured by its C-ification squash: 8 stale anchors re-verified and re-pointed
+  (RT :96->:121, TR :98->:123, H :107->:132, OFX/OFY :105-106->:130-131, lm/sf :126-133->
+  :171/:176, "Instruction::GetShift gte_types.h:133" -> the GTE_INSTRUCTION_SHIFT macro
+  :150) + the W126-B consumer cites (sh1_render.c:1161-1163 -> :338/:2190-2193, sh1_fog.c:
+  93-96 -> :109-113, sh1_water.c:4247-4268 -> :689-693/:1421-1423/:1736-1750).
+* REMAINS (recorded, no PR): the bit-18 half of func_800D8D90's 0x60000 gate (SZ saturation,
+  depth >= 256 m — unreachable in-room; expressing it needs a sh1_gte_rtps seam extension,
+  an owner call); the exposure question for #862's window (needs the finale staging corpus to
+  measure whether any shipped camera puts a bolt/sprite endpoint within 0.4375 m — the
+  harnesses repo's cutscene-emulator is the tool); camtrack.html was chunk 3 of this order
+  and NOT taken.
+
+### THE TWINS (wallpaper, the md5-identical carry convention)
+
+The twin files were byte-identical to PoC main before the patch (md5-verified), carry the
+identical bugs, and took the identical fixes: **#345** (mirror of #858), **#346** (#859),
+**#347** (#861), **#348** (#862) — every patched twin file md5-identical to its PoC branch
+file, which passed the PoC-side gates. The comment-only clusters (#860/#863) carry no twin
+(the primary's twin-sync batch pattern).
+
+### THE GATES (every branch: make -j4 ZERO warnings; the standard THR self-shot byte-identical
+md5 458ffd0f66eb5fb074b0eb601a3a8714 across all six PoC branches + the twins' identity)
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK
+PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR;
+NEVER FORCE PUSH; AUDITOR-ONLY; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE
+VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.
