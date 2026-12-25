@@ -7486,6 +7486,7 @@
      "step": 15
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "AMUSE2": {
@@ -9608,6 +9609,7 @@
      "step": 42
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2966 (func_800E3EF4, case 34)",
@@ -11157,6 +11159,7 @@
      "step": 62
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "AQRM": {
@@ -12796,6 +12799,7 @@
      "step": 26
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:970 (func_800D3420, case 12)",
@@ -16179,6 +16183,7 @@
      "step": 40
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:412 (func_800D2408, case 5)",
@@ -18990,6 +18995,7 @@
      "step": 46
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:283 (MapEvent_CafeCutscene, case 17)",
@@ -19801,6 +19807,7 @@
      "step": 20
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:631 (MapEvent_AirScreamerIntroCutscene, case 6)",
@@ -21397,6 +21404,7 @@
     }
    ],
    "timerSteps": [],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map2_s01/map2_s01_2.c:255 (func_800CED88, case 4)",
@@ -22034,6 +22042,7 @@
      "step": 2
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:1733 (func_800DAE00, case 4)",
@@ -22396,6 +22405,7 @@
      "step": 3
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "ENDAA": {
@@ -24368,6 +24378,7 @@
      "step": 35
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "ENDAB": {
@@ -25770,6 +25781,7 @@
      "step": 29
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "ENDBA": {
@@ -27101,6 +27113,7 @@
      "step": 9
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "ENDBB": {
@@ -28261,6 +28274,7 @@
      "step": 5
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "ENDC": {
@@ -29754,6 +29768,7 @@
      "step": 12
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7943 (func_800E8D20, case 7)",
@@ -31256,6 +31271,7 @@
      "step": 26
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "HALLWAY": {
@@ -32382,6 +32398,7 @@
      "step": 6
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "HIDDEN1": {
@@ -33182,6 +33199,7 @@
     }
    ],
    "timerSteps": [],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2025 (func_800DE1FC, case 7)",
@@ -34990,6 +35008,7 @@
     }
    ],
    "timerSteps": [],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map3_s00/map3_s00_2.c:254 (func_800D0CF8, case 11)",
@@ -36732,6 +36751,7 @@
      "step": 29
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map3_s06/map3_s06_2.c:235 (func_800D0C14, case 10)",
@@ -38436,6 +38456,7 @@
      "step": 23
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map3_s04/map3_s04_2.c:340 (func_800D2668, case 7)",
@@ -39566,6 +39587,7 @@
      "step": 13
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:358 (func_800D1910, case 4)",
@@ -41162,6 +41184,7 @@
      "step": 25
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:563 (func_800D23E4, case 13)",
@@ -42730,6 +42753,7 @@
      "step": 26
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:175 (func_800D0B64, case 2)",
@@ -43177,6 +43201,7 @@
     }
    ],
    "timerSteps": [],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1565 (func_800DD2D4, case 9)",
@@ -46475,6 +46500,7 @@
      "step": 28
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:5807 (func_800E3F30, case 14)",
@@ -49892,6 +49918,7 @@
      "step": 62
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6341 (func_800E514C, case 34)",
@@ -52407,6 +52434,7 @@
      "step": 40
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6643 (func_800E62CC, case 2)",
@@ -54611,6 +54639,7 @@
      "step": 12
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "LOCKER": {
@@ -55443,6 +55472,19 @@
      "step": 13
     }
    ],
+   "vibPlays": [
+    {
+     "cite": "src/maps/map1_s01/map1_s01.c:900 (func_800D87C0, case 8)",
+     "fn": "func_800D87C0",
+     "fnGroup": 0,
+     "kind": "vibPlay",
+     "overlay": "MAP1_S01",
+     "script": "VibScriptIdx_Unk18",
+     "scriptIdx": 18,
+     "step": 8,
+     "strength": 96
+    }
+   ],
    "waits": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:954 (func_800D87C0, case 15)",
@@ -55921,6 +55963,7 @@
      "step": 4
     }
    ],
+   "vibPlays": [],
    "waits": []
   },
   "NURSE1": {
@@ -58115,6 +58158,7 @@
      "step": 18
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:276 (func_800D725C, case 4)",
@@ -59524,6 +59568,7 @@
      "step": 13
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:480 (func_800D7A60, case 9)",
@@ -60143,6 +60188,7 @@
      "step": 10
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map0_s00/map0_s00_2.c:168 (MapEvent_CutsceneOpening, case 8)",
@@ -61545,6 +61591,7 @@
      "step": 7
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2062 (func_800E219C, case 5)",
@@ -63324,6 +63371,7 @@
      "step": 34
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:685 (MapEvent_KaufmannBarFightCutscene, case 28)",
@@ -64340,6 +64388,7 @@
      "step": 18
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map6_s00/map6_s00.c:263 (func_800EB11C, case 16)",
@@ -68104,6 +68153,7 @@
      "step": 50
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:344 (func_800D13D8, case 16)",
@@ -68919,6 +68969,7 @@
      "step": 12
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:1201 (func_800D4410, case 3)",
@@ -69409,6 +69460,7 @@
      "step": 6
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map1_s03/map1_s03.c:1535 (func_800DCDDC, case 8)",
@@ -69888,6 +69940,7 @@
      "step": 6
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map4_s05/map4_s05.c:422 (func_800D6BC0, case 8)",
@@ -70407,6 +70460,7 @@
      "step": 6
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map5_s01/map5_s01.c:891 (func_800EC42C, case 8)",
@@ -70897,6 +70951,7 @@
      "step": 6
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:798 (func_800D2658, case 8)",
@@ -71534,6 +71589,7 @@
      "step": 6
     }
    ],
+   "vibPlays": [],
    "waits": [
     {
      "cite": "src/maps/map6_s02/map6_s02_2.c:501 (func_800CFC34, case 9)",

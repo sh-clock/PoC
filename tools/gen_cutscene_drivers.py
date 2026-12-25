@@ -617,6 +617,8 @@ def emit_w2a(out, tab, files, anim):
                " const char *track; } Sh1SemCCrossF;")
     out.append("typedef struct { int16_t fnGroup, lo, hi; }"
                " Sh1SemCRumble;")
+    out.append("typedef struct { int16_t step, fnGroup, scriptIdx;"
+               " int16_t strength; } Sh1SemCVibPlay;")
     out.append("typedef struct { int16_t step, target, fnGroup, guard; "
                "int32_t holdQ12; } Sh1SemCJump;")
     out.append("typedef struct { int16_t step, cls, fnGroup; }"
@@ -823,6 +825,10 @@ def emit_w2a(out, tab, files, anim):
         rows["rumble"] = _dedupe(e.get("rumbles") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "lo",
                                                        "hi"]))
+        rows["vibPlays"] = _dedupe(e.get("vibPlays") or [],
+                                   lambda r: _rowkey(r, ["fnGroup", "step",
+                                                         "scriptIdx",
+                                                         "strength"]))
         # W155: the guarded (savegame-flag) StateStepSet rows are jumps
         # too — the headless flags-FALSE default takes the ELSE branch
         # (map7_s03_3.c:6854 func_800E62CC case 33's `else
@@ -1167,6 +1173,11 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d }",
               lambda r: (r.get("fnGroup", 0), r.get("lo", -2),
                          r.get("hi", -2)))
+    emit_rows("Sh1SemCVibPlay", "k_semCVibPlays",
+              [r for n in sem_rows for r in sem_rows[n]["vibPlays"]],
+              "{ %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("scriptIdx", -1), r.get("strength", 0)))
     emit_rows("Sh1SemCJump", "k_semCJumps",
               [r for n in sem_rows for r in sem_rows[n]["jumps"]],
               "{ %d, %d, %d, %d, %d }",
@@ -1526,7 +1537,8 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCBoneCam *boneCams; int nBoneCams;")
     out.append("  const Sh1SemCCamShift *camShifts; int nCamShifts;")
     out.append("  const Sh1SemCHeroRotY *heroRotYs; int nHeroRotYs;")
-    out.append("  const Sh1SemCFall *falls; int nFalls; }"
+    out.append("  const Sh1SemCFall *falls; int nFalls;")
+    out.append("  const Sh1SemCVibPlay *vibPlays; int nVibPlays; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
@@ -1560,7 +1572,8 @@ def emit_w2a(out, tab, files, anim):
               "timerC6s",
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
-              "cams", "boneCams", "camShifts", "heroRotYs", "falls"):
+              "cams", "boneCams", "camShifts", "heroRotYs", "falls",
+              "vibPlays"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -1593,7 +1606,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCCams + %d, %d, k_semCBoneCams + %d, %d,'
                    ' k_semCCamShifts + %d, %d,'
                    ' k_semCHeroRotYs + %d, %d,'
-                   ' k_semCFalls + %d, %d },'
+                   ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -1625,8 +1638,9 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "boneCams")], s.get("boneCams", 0),
                       off[(name, "camShifts")], s.get("camShifts", 0),
                       off[(name, "heroRotYs")], s.get("heroRotYs", 0),
-                      off[(name, "falls")], s.get("falls", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 30 + " }")
+                      off[(name, "falls")], s.get("falls", 0),
+                      off[(name, "vibPlays")], s.get("vibPlays", 0)))
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 31 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

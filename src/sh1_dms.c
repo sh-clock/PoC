@@ -876,6 +876,13 @@ typedef struct { int step; int fnGroup; int law;
  * pre-switch step-window guard (the four ending sites); the port has
  * no pad, the row fires ONCE as the traced presentation event. */
 typedef struct { int fnGroup; int lo; int hi; int fired; } Sh1DmsSemRumble;
+/* W171: THE DIRECT PLAY ROW — Vibration_PlayStrength(script, strength)
+ * inside a case body (LOCKER case 8: VibScriptIdx_Unk18 @ 96,
+ * map1_s01.c:900). One-shot at its step, fired ONCE as the traced
+ * presentation event (the port has no pad — the rumble row's honest
+ * form); the script/strength ride verbatim from the extraction. */
+typedef struct { int step; int fnGroup; int scriptIdx; int strength;
+                 int fired; } Sh1DmsSemVibPlay;
 /* W127: THE STATE-STEP JUMP LAW — SysWork_StateStepSet(0, N) (game.h:
  * 474-503) re-points sysStateSteps[0] at N DIRECTLY: the driver case
  * graphs are NOT linear step+1 progressions. The walk loads ONLY the
@@ -1112,10 +1119,12 @@ typedef struct Sh1DmsPlayer {
     int             semFallsN;
     Sh1DmsSemCross   semCross[SH1_DMS_SEM_STEPS];
     Sh1DmsSemRumble  semRumble[SH1_DMS_SEM_STEPS];
+    Sh1DmsSemVibPlay semVibPlays[SH1_DMS_SEM_STEPS];
     int             semMaxStep[SH1_DMS_SEM_FNS];
     int             semMsgsN, semStatesN, semSpawnsN, semWaitsN;
     int             semSfxN, semTimersN, semFadesN;
     int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
+    int             semVibPlayN;
     int             semJumpsN, semAGatesN;
     int             semDmsReadsN, semClearsN, semAwaitsN, semTimerSetsN;
     /* W127/F3: the fn groups + the walk's current group + the per-group
@@ -1817,6 +1826,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semFadesN = p->semStepIncN = p->semStepResetN = 0;
                 p->semCrossN = 0;
                 p->semRumbleN = 0;
+                p->semVibPlayN = 0;
                 p->semJumpsN = 0;
                 p->semAGatesN = 0;
                 p->semDmsReadsN = p->semClearsN = 0;
@@ -2226,6 +2236,21 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         r->lo = jint(ev, "lo", -2);
                         r->hi = jint(ev, "hi", -2);
                         r->fired = 0;
+                    }
+                }
+                /* W171: the direct Vibration_PlayStrength rows — the
+                 * case-body one-shots (the embed's vibPlays list) */
+                const JValue *vpJ = jarr(drv, "vibPlays");
+                for (int i = 0; i < jcount(vpJ); i++) {
+                    const JValue *ev = jat(vpJ, i);
+                    if (!ev || ev->type != JV_OBJ) continue;
+                    if (p->semVibPlayN < SH1_DMS_SEM_STEPS) {
+                        Sh1DmsSemVibPlay *v = &p->semVibPlays[p->semVibPlayN++];
+                        v->step = jint(ev, "step", 0);
+                        v->fnGroup = jint(ev, "fnGroup", 0);
+                        v->scriptIdx = jint(ev, "scriptIdx", -1);
+                        v->strength = jint(ev, "strength", 0);
+                        v->fired = 0;
                     }
                 }
                 /* W127: THE JUMP LAW rows — ONLY the UNCONDITIONAL in-case
@@ -3138,6 +3163,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
     p->semStepIncN = p->semStepResetN = p->semCrossN = 0;
     p->semRumbleN = 0;
+    p->semVibPlayN = 0;
     p->semJumpsN = p->semAGatesN = 0;
     p->semDmsReadsN = p->semClearsN = 0;
     p->semAwaitsN = p->semTimerSetsN = 0;
@@ -3324,6 +3350,14 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         r->fnGroup = d->rumble[i].fnGroup;
         r->lo = d->rumble[i].lo; r->hi = d->rumble[i].hi;
         r->fired = 0;
+    }
+    for (int i = 0; i < d->nVibPlays &&
+             p->semVibPlayN < SH1_DMS_SEM_STEPS; i++) {
+        Sh1DmsSemVibPlay *v = &p->semVibPlays[p->semVibPlayN++];
+        v->step = d->vibPlays[i].step; v->fnGroup = d->vibPlays[i].fnGroup;
+        v->scriptIdx = d->vibPlays[i].scriptIdx;
+        v->strength = d->vibPlays[i].strength;
+        v->fired = 0;
     }
     for (int i = 0; i < d->nJumps && p->semJumpsN < SH1_DMS_SEM_JUMPS; i++) {
         Sh1DmsSemJump *j = &p->semJumps[p->semJumpsN++];
@@ -5189,6 +5223,24 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         if (getenv("FOGPOC_CUTTRACE"))
             fprintf(stderr, "[cuttrace] step %d: the rumble row fires "
                     "(window %d..%d)\n", step, r->lo, r->hi);
+    }
+    /* W171: THE DIRECT PAD PLAY — Vibration_PlayStrength(script,
+     * strength) in the case body (LOCKER case 8: VibScriptIdx_Unk18,
+     * 96 — map1_s01.c:900; the script's waveform is
+     * g_VibScript_Steps[28], vibration.c:50/:71). Fires ONCE at its
+     * step as the traced presentation event, before the case body's
+     * sfx rows below (the engine's own order at :900-902). */
+    for (int i = 0; i < p->semVibPlayN; i++) {
+        Sh1DmsSemVibPlay *v = &p->semVibPlays[i];
+        if (v->fnGroup != fn || v->fired || v->step != step) continue;
+        v->fired = 1;
+        if (sh1_dms_step_trace()) printf("[cutscene] step %d: Vibration_PlayStrength(script %d, %d) — the direct pad play (map1_s01.c:900 form); the "
+               "port has no pad — the row fires as the traced event\n",
+               step, v->scriptIdx, v->strength);
+        if (getenv("FOGPOC_CUTTRACE"))
+            fprintf(stderr, "[cuttrace] step %d: the vibPlay row fires "
+                    "(script %d, strength %d)\n",
+                    step, v->scriptIdx, v->strength);
     }
     /* W134-W2b: THE LIGHTNING HOOKS — the A6 §4 storyboard's case
      * numbers (the map7_s03 fx family: func_800E1788(1/2/3) the birth
