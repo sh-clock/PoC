@@ -17268,3 +17268,67 @@ but whether arming it CHANGES anything observable is unproven. **Do not file wit
 * Engine trace player line: `P -1 1 s<a>/<b> f<flags> st<status> k<kf> a<alpha> t<time> pos … rot … x st… state <s> <u> <l>`.
 * `input/anim/` was ALREADY fully staged (60+ ANMs, all 44 DMS) — "file not found" is almost never a
   staging gap in this sandbox any more; check `glbs_chara/` instead.
+## W172 (2026-12-25) — the WORLD-ENV PRESET family (PR #843): the drivers' per-case `WorldEnv_PresetsSet`
+
+**THE ROW.** The residue map's family (b). `WorldEnv_PresetsSet(idx0, idx1)`
+(`world/effects.c:301-305`) is `WorldEnv_TransitionStart(idx0, idx1,
+PrimitiveType_None, NULL, 0, 0)` **+** `WorldEnv_Update()` — an IMMEDIATE swap
+of the whole world-env state to `MAP_EFFECTS_INFOS[idx0]/[idx1]`
+(`WorldEnv_StateFromPreset`, `effects.c:376-400`: fog mode/distance/colour,
+world light intensity, tints, brightness, and the lens-flare/brightness
+enables). **9 unguarded sites over 7 corpus driver fns, every argument a
+literal**: SIP `map6_s01_2.c:268` case 0 (16,16) + `:557` default (7,4);
+DWSTWY `map3_s02_2.c:330` (16,16) + `:371` default (2,2); SQSU
+`map4_s01_2.c:1185` (14,14) + `:1263` default (7,4); HSPTL4
+`map4_s04_2.c:335` (15,15); AQRM `map4_s01_2.c:944` case 9 (7,4); the finale's
+`func_800E86BC` `map7_s03_3.c:7779`+`:7787` case 8 (17,17) then (9,9) and
+`func_800E787C` `:7481` case 23 / `:7556` case 31 (9,9).
+
+**THE PORT'S DEFECT (two-sided).** No carrier existed for these rows at all —
+the walk kept the ROOM's boot pair for the whole cutscene. Measured
+(`--cutscene-mode SIP --shot t=1`, same GLB, same command): the boot pair is
+{7,4} (`engine env: pair {7,4} … fog=9.3m`) but case 0 switches to preset 16;
+branch prints `[cutscene] step 0: WorldEnv_PresetsSet(16, 16)` +
+`[env] … spot 5734 wLI 204 fog OFF 163840`, main `147d70c` prints neither
+(0 occurrences), and the rendered frame differs on **84.9 %** of its bytes. At
+the END the default-clause row fires: `step -1: WorldEnv_PresetsSet(7, 4)`.
+
+**THE FIX (one row kind end to end).** Extractor `CALL_PATTERNS
+["worldEnvPair"]` + `{kind, step, idx0, idx1}` → `driver_semantics.json`
+(+144 lines, additive; merged into the committed JSON, NOT regenerated — the
+camera-census order churn is still avoided the W171 way) → `Sh1SemCEnvPair` /
+`k_semCEnvPairs` (10 rows after the per-driver dedupe) → the GLB embed's
+`worldEnvPairs[]` (+ census) → `sem_enter_step` fire + **the END hook** for the
+driver's own `step == -1` rows (the `default` clause IS the end path). The
+carrier is a one-slot request queue in `src/sh1_env.c`, drained by
+`sh_env_sync_live` into the env the frame is simulated from, applying the
+**already-verbatim** `sh_env_set_pair()` — with an out-of-range refusal the
+engine does not have (a malformed embed is refused loudly rather than reading
+past `MAP_EFFECTS_INFOS`).
+
+**THE GATE.** `tools/tests/cutscene_world_env_pair_test.py`: ALL PASS on the
+branch, **22 FAIL** on `147d70c`. A = the decomp sweep (cite → the real call
+line with the SAME literal pair and case/default step) **plus** a live count of
+the ramped sibling form so the "out of scope" note cannot rot; B = the compiled
+table; C = the embed (+ a live GLB); D = the seam/drain/fire/END hook;
+E = the runtime trace. Non-cutscene THRF9FD t=1 md5 **identical**
+(`b5646106088366e4083a599530712a1e`) both trees; every other
+`tools/tests/*.py` returns the SAME exit code on both trees.
+
+**THE NEXT FAMILY (recorded, deliberately NOT half-ported).** The RAMPMED
+sibling `WorldEnv_TransitionStart(a, b, PrimitiveType_S32, &var, 0,
+Q12(100.0f))` — 8 sites (`map4_s01_2.c:854` AQRM case 0, `map3_s02_2.c:372`
+DWSTWY default, `map7_s03_3.c:7452/:7557/:7788`). Each is driven by a per-map
+progress variable the same driver advances every tick (`D_800D5B00 +=
+Q12_MULT_FLOAT_PRECISE(g_DeltaTime, 12.0f)`; `D_800F483C += … * 3.0f`;
+`D_800D1FBC = MAX(D_800D1FBC, …)`): it needs a progress-variable carrier (the
+`func_8003F6F0` blend law) before the call can be fired. Porting the call
+without the carrier would be worse than the status quo.
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE;
+TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE
+DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/
+FEATURES/HACKS; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE
+VIA WORKLOG.MD; ENGLISH ONLY; RE-FETCH `origin/main` BEFORE OPENING ANY PR;
+RE-EMBED THE ROOM GLB FROM THE TREE UNDER TEST BEFORE ANY CUTSCENE RUNTIME
+CLAIM.
