@@ -265,6 +265,11 @@ CALL_PATTERNS = {
     # engine's inline anim->status++ (model.h:157-160)
     "statusInc": re.compile(
         r"ModelAnim_StatusIncrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
+    # W174: ModelAnim_StatusDecrement(&NPC_CHARA(n).model.anim) — the
+    # engine's inline anim->status-- (model.h:166-169); POOL1 case 12
+    # (map5_s02_2.c:606) is the corpus's only site
+    "statusDec": re.compile(
+        r"ModelAnim_StatusDecrement\(\s*&NPC_CHARA\(\s*(\d+)\s*\)\.model\.anim\s*\)"),
     "charaClear": re.compile(
         r"Chara_ModelCharaIdClear\(\s*([^,]+?)\s*,"),
     # W156-E: the widened form — the fn-local aliases (CAFE's &cybilChara,
@@ -304,6 +309,18 @@ CALL_PATTERNS = {
     # unmodelled: 28 sites across 11 cutscenes. The position is the
     # source; the volume is the q23_8 arg; the flags select the balance
     # (SfxFlag_Mono) and the attenuation (SfxFlag_NoDistAtten).
+    # W170 (lightIntensity audit): the case bodies' own WORLD-LIGHT
+    # multiplier write — g_SysWork.lightIntensity = Q12(x). The engine
+    # applies it to the WHOLE light every frame (effects.c:476-478:
+    # `lightIntensity = Q12_MULT(func_8003F4DC(... spotLightIntensity
+    # ...), g_SysWork.lightIntensity)`), so a case body that writes it
+    # dims/brightens the room for its step. 89 rows over 26 corpus
+    # drivers were never extracted (the port's carrier stayed at the
+    # boot identity). The growth/decay forms (map1_s05.c:144/153/237/
+    # 258 — the boiler-room flicker, NOT a cutscene driver) are a
+    # DIFFERENT family and stay in the decomp only.
+    "lightIntensity": re.compile(
+        r"\bg_SysWork\.lightIntensity\s*=\s*Q12\(\s*(-?[\d.]+)f?\s*\)\s*;"),
     "sfxPos": re.compile(
         r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&Q12_VECTOR3\(\s*"
         r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*"
@@ -1337,6 +1354,13 @@ def camera_census(decomp, corpus_fns):
     sites = []
     maps_root = os.path.join(decomp, "src", "maps")
     for root, _dirs, files in os.walk(maps_root):
+        # W170: the os.walk ORDER is the filesystem's, so a fresh run of
+        # this sweep produced a randomly re-ordered cameraCensus (the
+        # row DATA was identical — verified by the sorted-key semantic
+        # diff — but every regeneration diffed the whole census). Sort
+        # the descent so the emitted order is the map dir's own name
+        # order on every machine (determinism, no data change).
+        _dirs.sort()
         for f in sorted(files):
             if not f.endswith(".c"):
                 continue
@@ -2490,6 +2514,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "step": step, "npc": int(m.group(1)),
                          "cite": cite, "fn": fn})
             continue
+        # W174: the anim-status decrement (op "statusDec" — POOL1 case 12)
+        m = CALL_PATTERNS["statusDec"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "charaClear", "op": "statusDec",
+                         "step": step, "npc": int(m.group(1)),
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["charaClear"].search(line)
         if m and case is not None:
             tgt = m.group(1)
@@ -2602,6 +2633,19 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
             rows.append({"kind": "timerC6", "step": step,
                          "npc": int(m.group(1)), "op": "set",
                          "valueQ12": q12, "cite": cite, "fn": fn})
+            continue
+        # W170 (lightIntensity audit): g_SysWork.lightIntensity =
+        # Q12(x) — see the CALL_PATTERNS entry. The write is the case
+        # body's own one-shot (the engine's switch runs it once per
+        # entry, game.h:506-514); the value is the q19_12 product the
+        # WorldEnv_Update multiply consumes verbatim (Q12_MULT is the
+        # (a*b)>>12 the port already runs on the same carrier).
+        m = CALL_PATTERNS["lightIntensity"].search(line)
+        if m and case is not None:
+            v = float(m.group(1))
+            rows.append({"kind": "lightIntensity", "step": step,
+                         "valueQ12": q12_of(v), "valueF": v,
+                         "cite": cite, "fn": fn})
             continue
         # W127/F8: Event_CharaAnimPlayToEnd(&chara, animState) — the
         # SetState + await-End sub-machine (events_util.c:715-731).
@@ -3226,6 +3270,10 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
     fades, crossfades, stepSets, skips = [], [], [], []
     newSongs, rumbles = [], []          # W135-A6: the chain's own Bgm/
                                          # vibration rows
+    # W170 (lightIntensity audit): the chain machines' own world-light
+    # multiplier writes (the ending family's func_800E514C rows — the
+    # LAST/END drivers, map7_s03_3.c:6134..6545)
+    lightIntensities = []
     machineSets = []
     dmsIndexWrites = []
     for m in machines:
@@ -3266,6 +3314,10 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
                 crossfades.append({x: r2.get(x) for x in
                                    ("machine", "fn", "step", "bgm",
                                     "cite")})
+            elif k == "lightIntensity":
+                lightIntensities.append({x: r2.get(x) for x in
+                                         ("machine", "fn", "step",
+                                          "valueQ12", "valueF", "cite")})
             elif k == "bgmNewSong":
                 newSongs.append({x: r2.get(x) for x in
                                  ("machine", "fn", "step", "bgm",
@@ -3363,6 +3415,8 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
         chain["timerSets"] = timerSets
     if flagWrites:
         chain["flagWrites"] = flagWrites
+    if lightIntensities:
+        chain["lightIntensities"] = lightIntensities
     if fades:
         chain["fades"] = fades
     if crossfades:
@@ -3502,6 +3556,10 @@ def main():
                  # W155: the Sfx_WithFlagsPlay positional rows (sfx.c:151-204)
                  "sfxPoses": [],
                  "timerSets": [], "fnGroups": [],
+                # W170 (lightIntensity audit): the case bodies' own
+                # g_SysWork.lightIntensity = Q12(x) writes — the WORLD
+                # LIGHT multiplier (effects.c:476-478)
+                "lightIntensities": [],
                  # W148: the per-tick SubCharacter fade factor rows
                  # (timer_C6 — the WorldGfx_CharaDraw dim law)
                  "timerC6s": [],
@@ -3791,6 +3849,8 @@ def main():
                     entry["awaitAnims"].append(r)
                 elif k == "timerSet":
                     entry["timerSets"].append(r)
+                elif k == "lightIntensity":
+                    entry["lightIntensities"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):

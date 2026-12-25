@@ -2281,9 +2281,12 @@ static int sfx_pow2neg_clamped(int xQ12) {
 /* THE LISTENER BASIS: the port's fire sites carry the camera-relative     */
 /* offset, so the law needs only the view matrix's first column. The      */
 /* audio module holds it as a Q12 triple (4096 = 1.0); no camera staged   */
-/* => the mono default (balance 0 — the port's documented form until the  */
-/* camera module is wired to the fire sites; the engine's own mono form   */
-/* is the config gate at vc_util.c:371-374).                              */
+/* => the mono default (balance 0 — the engine's own mono form is the     */
+/* config gate at vc_util.c:371-374). Since W171 the camera side stages   */
+/* it every tick at the engine's own push point (vc_set_data_to_vw_       */
+/* system, sh1_vcam.c — vc_main.c:2904/:2926/:2930; the W80 cutscene       */
+/* compose twin in sh1_playback_selfview.c), so production fires pan;     */
+/* the FOGPOC_SFXVIEW knob below remains the test override.               */
 /* ==================================================================== */
 static int g_sfxViewCol[3] = {0, 0, 0};   /* the view-matrix first column,
                                            * Q12; {0,0,0} = not staged */
