@@ -143,7 +143,10 @@ CENSUS = [
     ('ENDC', 1, 0, 2, 3, 5, 0, 1, 0),
     ('GARAGE1', 4, 6, 16, 1, 7, 2, 0, 0),
     ('HALLWAY', 6, 0, 14, 1, 7, 5, 0, 0),
-    ('HIDDEN1', 1, 0, 16, 0, 5, 8, 1, 0),
+    ('HIDDEN1', 1, 0, 16, 0, 5, 8, 2, 0),  # W167: waits=2 -- the second
+    # row is the SYNTHETIC decay-gate hold (map7_s02_2.c:2015's
+    # D_800E9EDC -= 0.5*dt decay to <0), NOT a decomp Event_WaitTimer
+    # site -- modelled as a 2.0s wait per the PR #820 law
     ('HP1F03', 11, 0, 32, 0, 11, 1, 6, 0),
     ('HSPTL2', 9, 0, 20, 2, 9, 2, 3, 0),
     ('HSPTL3', 12, 0, 32, 2, 6, 2, 5, 0),

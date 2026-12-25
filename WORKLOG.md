@@ -16847,6 +16847,40 @@ REMAINS (the next wave, launched): the 44-cutscene sequential E2E sweep (the own
 
 THE COMMANDMENTS (embedded, agents.md): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
 
+## SESSION W161 PRIMARY RECORD (2026-12-25) — THE GameFs_PlayerMapAnimLoad MAP-CHANGE RE-LOAD LAW (NURSE2 HERO anims)
+
+THE MANDATE (the owner): the four problematic cutscenes HIDDEN1 / HALLWAY / NURSE2 / POOL1 first (the key reason = a lack of supporting ported code from the decomp — effects, animations), then extend to random ones. Use the REAL DMS. Continue the sequential audit. NURSE2 has incorrect HERO animations.
+
+THE FINDING (NURSE2, the file-path map-ANM loader): the decomp's `GameFs_PlayerMapAnimLoad` (`src/bodyprog/player/player_control.c:8290-8306`, `func_8007EB64`) re-reads the map ANM into `FS_BUFFER_4` when the map CHANGES (`g_GameWork.mapAnimIdx != mapIdx`) OR UNCONDITIONALLY for the three force-reload maps `HB_M6S04` / `HB_M7S01` / `HB_M7S02` (the PS1 quirk). The port's `sh1_anm_player_map_load` (`src/sh1_anm.c`) skipped EVERY re-load once a `mapBuf` existed (`if (a->mapBuf) { serviced = 1; continue; }`) with NO map-index tracking — so a cutscene booted on a map whose ANM differed from the previously-loaded one kept the OLD map's keyframe bytes, and the player's map-status anims (status >= 76) resolved against the wrong map. NURSE2's HB_M7S01 states 156/157/158 (statuses 112/114/116, `k_playerStateMap` `src/sh1_player_state_map.h:148-150`) are exactly this class. This is the WORKLOG's own previously-recorded "VERIFIED, NOT YET FIXED" item #1 (line 16675) — filed now.
+
+THE FIX: track the last-loaded map ANM name (mirroring `g_GameWork.mapAnimIdx`) and re-load (overlay via `sh1_anm_player_map_assign`, which keeps the retained tail) only when the name differs OR the name is a force-reload map. The same-map skip is preserved (the decomp's `mapAnimIdx != mapIdx` test).
+
+PR #812 — `audit/w161-gamefs-playermapanmload` → https://github.com/sh-clock/PoC/pull/812 (open). Cites: `player_control.c:8290-8306`, `game_boot.c:378`, `map7_s01_2.c:526` (NURSE2 case-19), `map7_s02_2.c:661`, `game.h:214`. Build `make clean && make` 0 warnings; `cutscene_animstatus_gate_test` PASS; `cutscene_clock_gate` ALL PASS. Diff isolated to `src/sh1_anm.c` (no generated files).
+
+THE FALSE-POSITIVE NOTE (re-confirmed): the E2E `map ANM HB_M7S01.ANM not found` / `no staged chara GLB` lines are the chara-corpus-not-staged class (ilm2gltf.py OOM-killed in this sandbox), NOT a port bug — the code-level bug above is verified against the decomp. The NURSE2 driver's own SetState rows (PLAYER 156/157/158, NPC0 6) and the `k_playerStateMap` statuses (112/114/116) were independently re-verified against `func_800D7A60` (map7_s01_2.c:405-535) and the shared cases (`sharedFunc_800CDAA8_0_s02.h:1389-1420`) — they MATCH; the wrongness is in the map-ANM re-load, not the rows.
+
+NEXT (the remaining NURSE2/last-wave verified-not-yet-fixed items): (a) the player per-state ANIM-SFX law (`sharedFunc_800CDAA8_0_s02.h:2217/:2221/:2431` — `func_80071620` + `Player_FootstepSfxPlay`, no port hits) — blocked on the chara corpus; (b) the HIDDEN1 / HALLWAY / POOL1 cutscene audits (the next chunks).
+
+## W167 — HIDDEN1 case-6 decay-gated step-advance (the ~2 s hidden-bar hold)
+
+**AUDIT CHUNK**: HIDDEN1 (`func_800DE1FC`, `src/maps/map7_s02/map7_s02_2.c:1778-2085`) — one of the user-named "problematic" cutscenes. Read line-by-line against the decomp.
+
+**THE BUG (VERIFIED)**: HIDDEN1 case 6 (`map7_s02_2.c:1942-2022`) is the "hidden bar" visual-effects case. Its step advance is **decay-gated**, not unconditional:
+  - `D_800E9EDC = Q12(1.0f)` (case 0, `:1815`).
+  - case 6, every tick: `D_800E9EDC -= Q12_MULT_PRECISE(g_DeltaTime, Q12(0.5f))` (`:2015`); `if (D_800E9EDC < 0) { SysWork_StateStepIncrement(0); Savegame_EventFlagSet(EventFlag_551); ... }` (`:2016-2021`).
+  - So case 6 HOLDS ~2.0 s (drawing the 6 PSX primitive bars each tick) and only advances to case 7 once the counter decays below 0.
+
+The PoC's driver table carried an **unconditional** `stepInc` at step 6 (`k_semCStepInc` HIDDEN1 segment = `{6,0,0}`, gated=0). The runtime consumes stepInc at `sh1_dms.c:6274-6277` via `sem_step_in` (`sh1_dms.c:4298-4304`), which checks ONLY `(fnGroup, step)` — the row's `guard` text (`"if (D_800E9EDC < 0) {"`) is captured in `driver_semantics.json` but **never acted upon** (the `gated` field is parsed but dead). No other hold mechanism at step 6 (no wait/timer/await/fade/audioGate). **Result: case 6 advanced to case 7 on its first tick — the ~2 s hold (and the bar-effect timing + EventFlag_551 timing) was missing.**
+
+**THE EXACTNESS**: the decay law `4096 - 0.5·accum(dt) < 0 ⟺ accum(dt) > 8192` is **mathematically identical** to a 2.0 s `Event_WaitTimer` hold (`accum(dt) > 8192`) for every frame rate — both advance on the same tick. So a 2.0 s wait is an EXACT port of the decay gate (not an approximation).
+
+**THE FIX** (`tools/driver_semantics.json` + regenerated `src/sh1_dms_dr_tab.h`): removed the unconditional `stepInc@6`; added `wait@6` `Q12(2.0f)` (seconds 8192) citing `map7_s02_2.c:2015-2018`. The runtime's existing `Event_WaitTimer` law (`sh1_dms.c` wait block, `incSubStep=false` advances the MAIN step) then holds case 6 ~2.0 s and advances — exact.
+
+**VERIFICATION**: `make clean && make` 0 warnings; `cutscene_animstatus_gate_test` PASS; `cutscene_clock_gate` ALL PASS (HIDDEN1 wall legs 19.24 s now includes the 2.0 s step-6 hold; A5 wall accounting closes, 0 violations). The headless E2E holds at step 3 (MAP_MSG 47 waits for controller input — the known headless no-controller class, NOT this fix); the gate's reference walk (which models the message-skip law) reaches END and accounts the 2.0 s hold. Diff isolated to the HIDDEN1 semantic rows (+ the mechanical offset renumbering of subsequent drivers in the flat table).
+
+**NOTE (separate, not conflated)**: `flagWrites` in `driver_semantics.json` (incl. HIDDEN1's `EventFlag_551` set at case 6/10) are JSON-only cross-check rows — no runtime consumer in `src/` was found. This is a broader, separate class (flag-write execution), NOT part of this timing fix; flagged for a future audit.
+
+**PR**: separate PR, one issue, cites decomp lines above.
 ---
 
 ## SESSION W164 RECORD (2026-12-25) — THE PR-FIRST WAVE: THE 25-PR REVIEW+MERGE MARATHON (the W159/W156/W160-W163 fleet's PRs)
