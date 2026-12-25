@@ -576,6 +576,7 @@ def emit_w2a(out, tab, files, anim):
                                                         "autoAdvance"]))
         rows["fades"] = _dedupe(e.get("fades") or [],
                                 lambda r: _rowkey(r, ["fnGroup", "step",
+                                                      "cmd", "fadeType",
                                                       "fadeOut",
                                                       "fadeTimestepF",
                                                       "timerGuardQ12"]))

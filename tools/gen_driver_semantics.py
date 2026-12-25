@@ -1797,7 +1797,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             try:
                 ftype = int(m.group(3).strip(), 0)
             except ValueError:
-                ftype = None
+                # W156-B: the type slot carries the bool literal form too —
+                # NURSE2's `Event_ScreenFadeCmd(ScreenFadeCmd_Auto, true,
+                # false, Q12(0.0f), false)` (map7_s01_2.c:516 case 17,
+                # :496 case 13, :548 default; the map7_s02 twins :631/:683)
+                # — e_ScreenFadeType 0/1 as the bool literals; the bare-int
+                # parse yielded None and the JSON row lost its type.
+                ftype = {"false": 0, "true": 1}.get(m.group(3).strip(), None)
             # W128-C: THE TIMER-GUARDED FADE — ENDC case 12's fade arms
             # only once the timeline passes Q12(375.0f) (map7_s03_3.c:
             # 7965-7971 `Event_CutsceneTimerAdvance(... 400.0f); if
