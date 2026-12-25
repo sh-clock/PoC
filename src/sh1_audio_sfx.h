@@ -156,6 +156,30 @@ double sh1_audio_dialogue_xa_length(int sfxId);
 int sh1_audio_dialogue_xa_fire(int sfxId);
 void sh1_audio_dialogue_xa_stop(void);
 
+/* W166: THE Sd_AudioStreamingCheck TWIN (sd_call.c:151-186) — the
+ * engine's exact per-tick ladder, driven by the XA task-pool timeline
+ * (the xaAudioIdx sync-set at the fire :840, the queued stop task's
+ * Cleanup clearing it :1127, the load walk's EnableAudio re-setting it
+ * :968). The returned class:
+ *   0 = None            (the pool idle, no pending task)
+ *   1 = XaPlaying       (xaAudioIdx != 0 — a line's fire..Cleanup window,
+ *                        then its EnableAudio..end window)
+ *   2 = XaLoadPending   (xaAudioIdx == 0, XaTaskPending — between the
+ *                        stop Cleanup and the load's StartRead)
+ *   3 = AudioTaskPending(idx == 0, no pending, a task still walks —
+ *                        the load's StartRead..EnableAudio tail)
+ * The engine's VabPlaying (a VAB/KDT load in flight) and XaLoading (the
+ * preload walk, xaPreLoadState) are NOT modelled on the dialogue path
+ * (no driver gate tests them; the documented deviation — the preload
+ * twin is the follow-up). */
+enum {
+    SH1_XA_CHK_NONE = 0,
+    SH1_XA_CHK_PLAYING = 1,
+    SH1_XA_CHK_LOAD_PENDING = 2,
+    SH1_XA_CHK_TASK_PENDING = 3
+};
+int sh1_audio_dialogue_xa_check(void);
+
 /* ---- THE W155 LAZY-VOICE SCAN CONTROL ---------------------------------
  * --scan-all: force the UNFILTERED chara-GLB corpus sweep (the pre-W155
  * behavior on demand — the targeted scan is the default; the sweep stays

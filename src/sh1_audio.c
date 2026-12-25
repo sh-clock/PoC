@@ -459,6 +459,45 @@ static int g_dlgStreamGen = 0;    /* the stream generation — the fire re-
                                    * arms g_dlgStreamLeft; the machine must
                                    * not end a NEWER line's stream      */
 static int g_xaStopGen = 0;       /* the generation the machine stopped    */
+/* W166: THE Sd_AudioStreamingCheck TWIN's TASK-POOL TIMELINE — the
+ * engine's own variables, verbatim roles (sd_call.c):
+ *   g_xaIdxEngine   = g_Sd_AudioWork.xaAudioIdx  — the XaPlaying flag:
+ *                     set SYNCHRONOUSLY at the fire (Sd_XaAudioPlayTaskAdd
+ *                     :840, BEFORE the queued tasks run), cleared by the
+ *                     queued stop walk's Cleanup (:1127), re-set by the
+ *                     load walk's EnableAudio (:968) for the line's own
+ *                     window, cleared again by the line-end auto-stop.
+ *   g_xaTaskPending = g_Sd_XaTaskPending (:834) — true from the fire
+ *                     until the load walk's StartRead (:962).
+ *   g_xaStopTicks   = the queued stop task's remaining walk ticks
+ *                     (Sd_TaskPoolAdd(2) at the fire :838 — the engine
+ *                     queues the stop FIRST on EVERY play fire; the walk:
+ *                     FadeOut -24/tick until < 2, Mute, PauseDisc,
+ *                     Cleanup — 1/tick, first-try CD).
+ *   g_xaLoadTicks   = the queued play task's remaining walk ticks
+ *                     (Sd_TaskPoolAdd(1) :842; the walk: Initialize,
+ *                     SetMode, PrepareFilter, SetFilter, CalculateLba,
+ *                     Seek, StartRead (pending=false), EnableAudio —
+ *                     8 states, 1/tick, first-try CD).
+ *   g_xaIdxQueued   = g_Sd_AudioWork.xaAudioIdxCheck — the play task's
+ *                     line (re-set at EnableAudio).
+ * The POOL ORDER is the engine's: the stop walk runs to completion
+ * BEFORE the load walk starts (pool[0]=2 pops at Cleanup's
+ * Sd_TaskPoolUpdate, sd_call.c:1126-1136). */
+static int g_xaIdxEngine = 0;    /* g_Sd_AudioWork.xaAudioIdx            */
+static int g_xaTaskPending = 0;  /* g_Sd_XaTaskPending                    */
+static int g_xaStopTicks = 0;    /* the stop task's walk countdown        */
+static int g_xaLoadTicks = 0;    /* the play task's walk countdown        */
+static int g_xaIdxQueued = 0;    /* xaAudioIdxCheck — the queued line     */
+
+/* the stop walk's tick count from a standing serial volume — the
+ * engine's own FadeOut law (sd_call.c:1094-1103): -24/tick while
+ * >= 2, then Mute, PauseDisc, Cleanup (1/tick each, first-try CD) */
+static int xa_stop_walk_ticks(int vol) {
+    int t = 0;
+    while (vol >= 2) { vol -= 24; t++; }
+    return t + 3;
+}
 static Sh1AudioBedRow g_bed[SH1_AUDIO_MAX_BED];
 static int g_bedCount = 0;
 static int g_muted = 0;
@@ -2748,6 +2787,13 @@ void sh1_audio_free(void) {
     g_xaStopState = XaStopState_FadeOut;
     g_xaVol = 0;
     g_xaVolToSet = 0;
+    /* W166: the task-pool timeline dies with the pool too (the same
+     * CD-reset class — xaAudioIdx/pending/the tasks all clear) */
+    g_xaIdxEngine = 0;
+    g_xaTaskPending = 0;
+    g_xaStopTicks = 0;
+    g_xaLoadTicks = 0;
+    g_xaIdxQueued = 0;
     g_bedCount = 0;
     g_active = 0;
     g_vabName[0] = 0;
@@ -4995,6 +5041,23 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
         }
     }
     Sh1AudioVoice *v = &g_voices[vi];
+    /* W166: THE TASK-POOL TIMELINE ARM — the engine's own fire order
+     * (Sd_XaAudioPlayTaskAdd, sd_call.c:828-844): the stop task (2)
+     * queues FIRST, from the OLD standing volumeXa (the play's
+     * Initialize resets the vol LATER, in the load walk); the compaction
+     * law (Sd_TaskPoolAdd(2), :1203-1220) removes any standing play
+     * task and clears the pending flag; xaAudioIdx is set SYNCHRONOUSLY
+     * (:840 — Sd_AudioStreamingCheck returns XaPlaying THIS tick); the
+     * play task (1) queues behind (the 8-state load walk). */
+    {
+        g_xaStopTicks = xa_stop_walk_ticks(g_xaVol);   /* TaskPoolAdd(2) */
+        g_xaLoadTicks = 0;              /* the compaction's task-1 removal */
+        g_xaTaskPending = 0;             /* the compaction's pending clear   */
+        g_xaIdxEngine = sfxId;           /* :840 — the sync xaAudioIdx set   */
+        g_xaTaskPending = 1;             /* :834 — armed for the load walk   */
+        g_xaIdxQueued = sfxId;           /* xaAudioIdxCheck                  */
+        g_xaLoadTicks = 8;               /* TaskPoolAdd(1): the load walk    */
+    }
     /* W153-A: the play's Initialize law (sd_call.c:900-901): EVERY play
      * writes volumeXa = volumeXaToSet = the line's value — a stale
      * stepped gain (the machine's partial walk on this same voice) never
@@ -5046,6 +5109,16 @@ void sh1_audio_dialogue_xa_stop(void) {
      * compaction (Sd_TaskPoolAdd's same-task removal, sd_call.c:1208-
      * 1220): the walk CONTINUES from its standing state — only an idle
      * machine arms fresh. */
+    /* W166: the task-pool compaction twin (Sd_TaskPoolAdd(2),
+     * sd_call.c:1203-1220): a standing play task is REMOVED and the
+     * pending flag cleared — a STOP issued during a pending play
+     * cancels it (the check's pending classes die with it); the stop
+     * walk itself then clears xaAudioIdx at its Cleanup. */
+    if (g_xaLoadTicks > 0) {
+        g_xaLoadTicks = 0;
+        g_xaTaskPending = 0;
+    }
+    g_xaStopTicks = xa_stop_walk_ticks(g_xaVol);   /* the stop task queues */
     if (!g_xaStopping) {
         g_xaStopping = 1;                       /* isXaStopping, :1090     */
         g_xaStopGen = g_dlgStreamGen;            /* the stream it stops    */
@@ -5085,12 +5158,68 @@ int sh1_audio_dialogue_xa_active(void) {
     return !g_disabled && g_dlgStreamLeft >= 0.0;
 }
 
+/* W166: Sd_AudioStreamingCheck (sd_call.c:151-186) — the exact ladder
+ * on the twin timeline. The audible playback stays fire-synchronous
+ * (the port's documented W122 approximation — the engine's audible
+ * start is EnableAudio, ~the teardown+load walk later); THIS check is
+ * what the drivers' exit gates consult, and it carries the engine's
+ * per-tick class exactly:
+ *   xaAudioIdx != 0                          -> XaPlaying       (:156)
+ *   isAudioLoading (VAB/KDT)                 -> VabPlaying       (:159;
+ *     not modelled on the dialogue path — no driver gate tests it)
+ *   xaPreLoadState != 0                      -> XaLoading        (:163;
+ *     the preload twin is the documented follow-up)
+ *   !XaTaskPending && currentTask == 0       -> None             (:171)
+ *   !XaTaskPending (a task still walks)      -> AudioTaskPending (:176)
+ *   else (XaTaskPending)                     -> XaLoadPending    (:182) */
+int sh1_audio_dialogue_xa_check(void) {
+    if (g_xaIdxEngine != 0)
+        return SH1_XA_CHK_PLAYING;
+    if (!g_xaTaskPending) {
+        if (g_xaStopTicks == 0 && g_xaLoadTicks == 0)
+            return SH1_XA_CHK_NONE;
+        return SH1_XA_CHK_TASK_PENDING;
+    }
+    return SH1_XA_CHK_LOAD_PENDING;
+}
+
 /* one game tick of the stream clock (the walk's own dt) + the W153-A
  * stop machine's ONE STATE PER GAME TICK (the engine's one Sd_XaAudioStop
  * step per Sd_TaskPoolExecute per MainLoop iteration, sd_call.c:1686-
  * 1714 — the 30 Hz walk tick, this clock's own cadence) */
 void sh1_audio_dialogue_xa_clock(double dt) {
+    int wasStreaming = (g_dlgStreamLeft >= 0.0);
     if (g_dlgStreamLeft >= 0.0) g_dlgStreamLeft -= dt * 60.0;
+    /* W166: THE TIMELINE WALK — one pool task per tick, the engine's own
+     * order (Sd_TaskPoolExecute, sd_call.c:1686-1714: the stop task (2)
+     * runs to its Cleanup BEFORE the play task (1) starts):
+     *   the stop walk's last tick = the Cleanup state (sd_call.c:1124-
+     *   1136): xaAudioIdx = 0 (:1127) — the XaPlaying window CLOSES.
+     *   the load walk's tick 2-from-end = StartRead (:955-963): the
+     *   pending flag clears; its last tick = EnableAudio (:965-976):
+     *   xaAudioIdx = the line's idx (:968) — the XaPlaying window for
+     *   the line's own duration OPENS. */
+    if (g_xaStopTicks > 0) {
+        g_xaStopTicks--;
+        if (g_xaStopTicks == 0) {
+            g_xaIdxEngine = 0;            /* the Cleanup: :1127           */
+        }
+    } else if (g_xaLoadTicks > 0) {
+        g_xaLoadTicks--;
+        if (g_xaLoadTicks == 1)
+            g_xaTaskPending = 0;          /* StartRead: :962             */
+        if (g_xaLoadTicks == 0)
+            g_xaIdxEngine = g_xaIdxQueued; /* EnableAudio: :968           */
+    }
+    /* W166: THE LINE-END AUTO-STOP — the executor's own length tail
+     * (sd_call.c:1790-1830: xaAudioPlayCurrentTime > xaAudioLength ->
+     * the stop task queues; its Cleanup clears xaAudioIdx) — armed the
+     * tick the stream clock expires. */
+    if (wasStreaming && g_dlgStreamLeft < 0.0) {
+        g_xaStopTicks = xa_stop_walk_ticks(g_xaVol);
+        g_xaLoadTicks = 0;
+        g_xaTaskPending = 0;
+    }
     if (!g_xaStopping) return;
     Sh1AudioVoice *v = (g_xaStopVoice >= 0 && g_xaStopVoice < g_voiceCount
                         && g_voices[g_xaStopVoice].pcm)
