@@ -17183,3 +17183,88 @@ misalignment, not expressing a real exception.
   work — but a `+` refspec was used once; prefer `--force-with-lease` or a fresh branch name in future.
 * **`git add -A` in this repo sweeps in `out/` (GLB build artefacts) — never use it.** Stage explicit paths.
 * `/tmp` is wiped between turns: keep PR bodies and audit artefacts under `/home/user/<workdir>/`.
+
+---
+
+## W163 — 2026-12-25 — NURSE2's HERO animations: the harness is now usable, one false positive killed, two measured divergences remain UNVERIFIED
+
+**Nothing filed this section — the audit is IN PROGRESS and the two candidate bugs are NOT yet
+rigorous enough for a PR.** Recorded so the next session does not repeat the dead ends.
+
+### ★ THE CORPUS IS NOW COMPLETE — this unblocks every "wrong animation" audit
+
+The sandbox's `glbs_chara/` was missing the PLAYER GLB, which silently disabled every player-animation
+path. `tools/ilm2gltf.py --chara Harry … --anm HB_BASE.ANM` **OOMs** here (rc=137, 167 MB output in a
+2 GB sandbox), and `--anm HB_M7S01.ANM` **fails** (`struct.error: unpack_from requires a buffer of at
+least 64381 bytes … at offset 64000`) because the map ANMs are **HEADERLESS** blocks, not full ANM files
+— `ilm2gltf` needs a full ANM for the skeleton.
+
+**SOLVED: the CI GLB-factory publishes the whole corpus as a release asset.**
+`sh-clock/PoC` release `glbc-2a97bcc2bd84` → `sh1-glbs-full-2a97bcc2bd84.zip` (1295.7 MB, 534 entries).
+Downloaded **only `glbs_chara/HERO.glb` (167.3 MB, 110.6 MB compressed)** without fetching the archive, via
+a remote-zip central-directory parse + HTTP Range reads. Extractor saved at `/home/user/w162/zr3.py`
+(usage: `python3 zr3.py <browser_download_url> HERO.glb <out>`). Needs a redirect handler that STRIPS the
+`Authorization` header (the release redirects to S3 and a bearer token makes it 401).
+
+`HERO.glb` is now staged at `glbs_chara/HERO.glb` (REPO ROOT `glbs_chara/` — `sh1_main.c:5577 dirs[]`).
+Other useful chara GLBs available the same way: LISA 59.3 MB, DARIA 41.6, SIBYL 40.7, BAR 19.7, TAR 12.0.
+
+### FALSE POSITIVE KILLED (do not re-file this)
+
+`[cutscene] map ANM HBM7_SLS.ANM not found — the map-status write is SKIPPED (the player keeps the
+previous row's anim)` (×3 during NURSE2) looked exactly like the owner's "NURSE2 has incorrect HERO
+animations". **It was our own missing `glbs_chara/HERO.glb`.** Proof: `input/anim/HBM7_SLS.ANM` exists
+(and `input/anim/` was already fully staged at 02:40 with 60+ ANMs), yet the warning persisted until
+`HERO.glb` was installed, after which it disappeared entirely and statuses 112/114/116 fired.
+`sh1_anm_player_map_load()` returns 0 when no chara satisfies `isPlayer && hasAnm`
+(`src/sh1_anm.c`, the `for (i < g_anmCharaCount)` loop) — and the caller's message then says **"not
+found" when the file WAS found and read**. The diagnostic is misleading (worth its own small PR one day)
+but it is NOT the animation bug.
+
+### Ground truth now available: `/home/user/eng/NURSE2.0.txt`
+
+A 200 KB **engine trace of NURSE2 already exists**. Its `P -1 1 … st<N> k<K> … state <n>` lines are the
+player's animation state per tick (694 ticks). Player status run-length:
+
+```
+ENGINE : 111 x1 | 112 x3 | 113 x174 | 114 x3 | 115 x118 | 116 x3 | 117 x391 | 52 x1
+PORT   :   4 x1 | 112 x2 | 113 x351 | 114 x7 | 115 x233 | 116 x7 | 117 x611 | 52 x13 | 53 x2389
+```
+
+**The status SEQUENCE is exactly right** — 112→113→114→115→116→117→52. The SetStates and the blend-link
+law are correct. Port trace obtained with `FOGPOC_ANM_TRACE=1` (per-tick `low st=`/`up st=`), 3614 ticks.
+
+### Two measured divergences, NOT yet verified as bugs
+
+1. **The initial status.** Engine tick 0 = `st111`, and the player's `extra.state` is **155**. Port tick 0 =
+   status **4**. Checked and important: **NURSE1 never ran in the engine trace** (`grep -c NURSE1.DMS` = 0),
+   yet the player is already `state 155 / st111` at NURSE2 tick 0. `Event_CharaAnimCmdExecute(
+   CharaAnimCmd_SetState, &PLAYER_CHARA(), 155, false)` sits at `map7_s01_2.c:325` — inside
+   `func_800D725C` (NURSE1, starts :219), NOT inside NURSE2 (`func_800D7A60`, starts :397). So state 155
+   reaches NURSE2 from somewhere OTHER than NURSE1's driver — the map boot, the harness's entry state, or
+   a player-state table. **NEXT STEP: find what sets `extra.state = 155` and therefore status 111 before
+   NURSE2's case 0, and whether the port sets it.**
+2. **The tail.** The engine ENDS on `st52` and the cutscene is over (694 ticks). The port runs 3614 ticks,
+   ends on 52, then sits on **status 53 for 2389 ticks**. **NEXT STEP: compare the cutscene END and what
+   status 53 is; also reconcile the ~2× per-status tick ratio (113: 174→351, 115: 118→233, 117: 391→611,
+   but 114: 3→7 and 116: 3→7 are 2.33×, so it is not one uniform rate factor).**
+
+### Also measured, worth chasing
+
+The engine trace for NURSE2 reads exactly two files: `file(ANIM/NURSE2.DMS)` then
+**`file(ANIM/HB_M7S01.ANM)`** — **not** `HBM7_SLS.ANM`. The port arms **both**
+(`[anm-trace] map table HB_M7S01.ANM armed: 44 rows` and `map table HBM7_SLS.ANM armed: 44 rows`).
+`HBM7_SLS.ANM` is loaded by **NURSE1's** case 0 (`map7_s01_2.c:234 Fs_QueueStartRead(FILE_ANIM_HBM7_SLS_ANM,
+FS_BUFFER_4)`, twin at `map7_s02_2.c:372`), while **NURSE2's own case 0 loads NO player ANM at all**
+(`map7_s01_2.c:410-419` reads only `FILE_ANIM_NURSE2_DMS`) and relies on what is already in `FS_BUFFER_4`.
+So for a standalone `--cutscene NURSE2` boot the port arming `HBM7_SLS.ANM` has no verbatim basis —
+but whether arming it CHANGES anything observable is unproven. **Do not file without measuring.**
+
+### Useful invocation notes
+
+* `cd /home/user/repos/PoC && FOGPOC_ANM_TRACE=1 ./fog_poc --glb glbs_all/ER04FD.glb --cutscene NURSE2
+  --audio-dump /dev/null --audio-seconds 60` → per-tick `[anm-trace] tNNN low st=… kf=… row[…] BLEND/ONCE kf a..b`.
+* `FOGPOC_CUTTRACE=1` prints the driver's `step N: the player's status M` and `PLAYER SetState N` lines.
+* Engine trace player line: `P -1 1 s<a>/<b> f<flags> st<status> k<kf> a<alpha> t<time> pos … rot … x st… state <s> <u> <l>`.
+* `input/anim/` was ALREADY fully staged (60+ ANMs, all 44 DMS) — "file not found" is almost never a
+  staging gap in this sandbox any more; check `glbs_chara/` instead.
