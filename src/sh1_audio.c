@@ -4487,8 +4487,40 @@ static int cs_walk_covered_ids(const JValue *rootJson, const char *want,
         }
         const JValue *sfJ = jarr(drv, "sfxCalls");
         for (int i = 0; i < jcount(sfJ); i++) {
-            int id = jint(jat(sfJ, i), "sfxId", 0);
+            const JValue *sv = jat(sfJ, i);
+            int id = jint(sv, "sfxId", 0);
             if (id <= 0 || semCovN >= SH1_AUDIO_MAX_XA) continue;
+            /* W160: ONLY A ROW THE WALK ACTUALLY PLAYS COVERS THE BED ROW.
+             * The suppression's own stated law is "the W122 walk fires the
+             * same site" — but sfxCalls[] rows are NOT all fires.  The
+             * dispatch (sh1_dms.c sem_sfx_dispatch) is:
+             *   form 1 -> sh1_audio_sfx_stop        Sd_SfxStop, sd_call.c:
+             *                                        658-660 — a STOP, it
+             *                                        sounds nothing
+             *   form 2 -> sh1_audio_sfx_play(id,0,0) Sfx_WithFlagsPlay,
+             *                                        sfx.c:151-202 — a PLAY
+             *   else   -> sh1_audio_sd_call(id)      sd_call.c:105-149, which
+             *                                        PLAYS only for tasks
+             *                                        [1280,1791] (:121-125,
+             *                                        Sd_SfxPlay)
+             * Collecting every sfxId silenced the sound outright wherever the
+             * walk carried only the stop: AMUSE1's Sfx_Unk1625 / Sfx_Unk1624
+             * (the bed rows at 139.0, cited map6_s04_2.c:2526-2527) were
+             * suppressed because the walk holds their Sd_SfxStop rows
+             * (:2565, :2679-2680) and nothing ever played them — the
+             * original code does, at case 8:
+             *   T 415 8 9 0 573440 sfx(1625,-9,191) sfx(1624,-9,191)
+             * (harnesses/cutscene-emulator on the verbatim decomp objects). */
+            const char *form = jstr(sv, "form", "");
+            int plays;
+            if (form && !strcmp(form, "stop"))
+                plays = 0;                     /* Sd_SfxStop — never plays */
+            else if (form && !strcmp(form, "withFlagsMonoNoDist"))
+                plays = 1;                     /* Sfx_WithFlagsPlay        */
+            else
+                plays = (((unsigned)id >> 8) & 0xFF) == 5 ||
+                        (((unsigned)id >> 8) & 0xFF) == 6;   /* :121-125 */
+            if (!plays) continue;
             int dup = 0;
             for (int t = 0; t < semCovN; t++)
                 if (semCov[t] == id) dup = 1;
