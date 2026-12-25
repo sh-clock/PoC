@@ -7013,7 +7013,7 @@
     "rootYOffset": 255
    },
    "animInfoTable": "KAUFMANN_ANIM_INFOS",
-   "animInfoSource": "header transcription (kaufmann.h:86+)",
+   "animInfoSource": "W170: verbatim decode of KAUFMANN_ANIM_INFOS from VIN/MAP7_S03.BIN @0x800EAC80 (46 rows; the five overlay copies agree 45/46 \u2014 MAP5_S02.BIN row 7 duration Q12(8.0) vs Q12(12.0) in the other four; the pre-W170 JSON carried only the kaufmann.h commented 5-row snippet, so every status >= 5 was refused and rows 3-4 read wrong kf/durations)",
    "subAnims": [
     {
      "idx": 0,
@@ -7024,7 +7024,7 @@
      "kfStart": null,
      "kfEnd": 0,
      "kfCount": null,
-     "srcLine": 87
+     "srcLine": "MAP7_S03.BIN@0x800EAC80"
     },
     {
      "idx": 1,
@@ -7035,7 +7035,7 @@
      "kfStart": null,
      "kfEnd": 1,
      "kfCount": null,
-     "srcLine": 88
+     "srcLine": "MAP7_S03.BIN@0x800EAC90"
     },
     {
      "idx": 2,
@@ -7046,7 +7046,7 @@
      "kfStart": null,
      "kfEnd": 0,
      "kfCount": null,
-     "srcLine": 89
+     "srcLine": "MAP7_S03.BIN@0x800EACA0"
     },
     {
      "idx": 3,
@@ -7055,23 +7055,474 @@
      "linkStatus": "NO_VALUE",
      "rate": 5.0,
      "kfStart": 0,
-     "kfEnd": 5,
-     "kfCount": 6,
-     "srcLine": 90
+     "kfEnd": 15,
+     "kfCount": 16,
+     "srcLine": "MAP7_S03.BIN@0x800EACB0"
     },
     {
      "idx": 4,
      "name": "2/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "2/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 16,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EACC0"
+    },
+    {
+     "idx": 5,
+     "name": "2/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "2/true",
+     "rate": 10.0,
+     "kfStart": 16,
+     "kfEnd": 36,
+     "kfCount": 21,
+     "srcLine": "MAP7_S03.BIN@0x800EACD0"
+    },
+    {
+     "idx": 6,
+     "name": "3/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "3/true",
      "rate": 5.0,
      "kfStart": null,
-     "kfEnd": 6,
+     "kfEnd": 37,
      "kfCount": null,
-     "srcLine": 91
+     "srcLine": "MAP7_S03.BIN@0x800EACE0"
+    },
+    {
+     "idx": 7,
+     "name": "3/true",
+     "playback": "Anim_PlayLoop",
+     "linkStatus": "NO_VALUE",
+     "rate": 12.0,
+     "kfStart": 37,
+     "kfEnd": 59,
+     "kfCount": 23,
+     "srcLine": "MAP7_S03.BIN@0x800EACF0"
+    },
+    {
+     "idx": 8,
+     "name": "4/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "4/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 60,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAD00"
+    },
+    {
+     "idx": 9,
+     "name": "4/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "4/true",
+     "rate": 20.0,
+     "kfStart": 60,
+     "kfEnd": 89,
+     "kfCount": 30,
+     "srcLine": "MAP7_S03.BIN@0x800EAD10"
+    },
+    {
+     "idx": 10,
+     "name": "5/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "5/true",
+     "rate": 5.0,
+     "kfStart": null,
+     "kfEnd": 90,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAD20"
+    },
+    {
+     "idx": 11,
+     "name": "5/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "5/true",
+     "rate": 4.0,
+     "kfStart": 90,
+     "kfEnd": 104,
+     "kfCount": 15,
+     "srcLine": "MAP7_S03.BIN@0x800EAD30"
+    },
+    {
+     "idx": 12,
+     "name": "6/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "6/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 105,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAD40"
+    },
+    {
+     "idx": 13,
+     "name": "6/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "6/true",
+     "rate": 5.0,
+     "kfStart": 105,
+     "kfEnd": 115,
+     "kfCount": 11,
+     "srcLine": "MAP7_S03.BIN@0x800EAD50"
+    },
+    {
+     "idx": 14,
+     "name": "7/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "7/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 116,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAD60"
+    },
+    {
+     "idx": 15,
+     "name": "7/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "7/true",
+     "rate": 15.0,
+     "kfStart": 116,
+     "kfEnd": 181,
+     "kfCount": 66,
+     "srcLine": "MAP7_S03.BIN@0x800EAD70"
+    },
+    {
+     "idx": 16,
+     "name": "8/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "8/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 182,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAD80"
+    },
+    {
+     "idx": 17,
+     "name": "8/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "8/true",
+     "rate": 15.0,
+     "kfStart": 182,
+     "kfEnd": 202,
+     "kfCount": 21,
+     "srcLine": "MAP7_S03.BIN@0x800EAD90"
+    },
+    {
+     "idx": 18,
+     "name": "9/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "9/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 203,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EADA0"
+    },
+    {
+     "idx": 19,
+     "name": "9/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "9/true",
+     "rate": 10.0,
+     "kfStart": 203,
+     "kfEnd": 290,
+     "kfCount": 88,
+     "srcLine": "MAP7_S03.BIN@0x800EADB0"
+    },
+    {
+     "idx": 20,
+     "name": "10/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "10/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 291,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EADC0"
+    },
+    {
+     "idx": 21,
+     "name": "10/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "10/true",
+     "rate": 10.0,
+     "kfStart": 291,
+     "kfEnd": 321,
+     "kfCount": 31,
+     "srcLine": "MAP7_S03.BIN@0x800EADD0"
+    },
+    {
+     "idx": 22,
+     "name": "11/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "11/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 322,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EADE0"
+    },
+    {
+     "idx": 23,
+     "name": "11/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "11/true",
+     "rate": 10.0,
+     "kfStart": 322,
+     "kfEnd": 346,
+     "kfCount": 25,
+     "srcLine": "MAP7_S03.BIN@0x800EADF0"
+    },
+    {
+     "idx": 24,
+     "name": "12/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "12/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 347,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAE00"
+    },
+    {
+     "idx": 25,
+     "name": "12/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "12/true",
+     "rate": 10.0,
+     "kfStart": 347,
+     "kfEnd": 383,
+     "kfCount": 37,
+     "srcLine": "MAP7_S03.BIN@0x800EAE10"
+    },
+    {
+     "idx": 26,
+     "name": "13/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "13/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 384,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAE20"
+    },
+    {
+     "idx": 27,
+     "name": "13/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "13/true",
+     "rate": 15.0,
+     "kfStart": 384,
+     "kfEnd": 404,
+     "kfCount": 21,
+     "srcLine": "MAP7_S03.BIN@0x800EAE30"
+    },
+    {
+     "idx": 28,
+     "name": "14/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "14/true",
+     "rate": 5.0,
+     "kfStart": null,
+     "kfEnd": 405,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAE40"
+    },
+    {
+     "idx": 29,
+     "name": "14/true",
+     "playback": "Anim_PlayLoop",
+     "linkStatus": "NO_VALUE",
+     "rate": 5.0,
+     "kfStart": 405,
+     "kfEnd": 420,
+     "kfCount": 16,
+     "srcLine": "MAP7_S03.BIN@0x800EAE50"
+    },
+    {
+     "idx": 30,
+     "name": "15/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "15/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 0,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAE60"
+    },
+    {
+     "idx": 31,
+     "name": "15/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "15/true",
+     "rate": 10.0,
+     "kfStart": 0,
+     "kfEnd": 62,
+     "kfCount": 63,
+     "srcLine": "MAP7_S03.BIN@0x800EAE70"
+    },
+    {
+     "idx": 32,
+     "name": "16/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "16/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 63,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAE80"
+    },
+    {
+     "idx": 33,
+     "name": "16/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "16/true",
+     "rate": 10.0,
+     "kfStart": 63,
+     "kfEnd": 85,
+     "kfCount": 23,
+     "srcLine": "MAP7_S03.BIN@0x800EAE90"
+    },
+    {
+     "idx": 34,
+     "name": "17/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "17/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 86,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAEA0"
+    },
+    {
+     "idx": 35,
+     "name": "17/true",
+     "playback": "Anim_PlayLoop",
+     "linkStatus": "NO_VALUE",
+     "rate": 10.0,
+     "kfStart": 86,
+     "kfEnd": 101,
+     "kfCount": 16,
+     "srcLine": "MAP7_S03.BIN@0x800EAEB0"
+    },
+    {
+     "idx": 36,
+     "name": "18/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "18/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 102,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAEC0"
+    },
+    {
+     "idx": 37,
+     "name": "18/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "18/true",
+     "rate": 10.0,
+     "kfStart": 102,
+     "kfEnd": 201,
+     "kfCount": 100,
+     "srcLine": "MAP7_S03.BIN@0x800EAED0"
+    },
+    {
+     "idx": 38,
+     "name": "19/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "19/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 202,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAEE0"
+    },
+    {
+     "idx": 39,
+     "name": "19/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "19/true",
+     "rate": 10.0,
+     "kfStart": 202,
+     "kfEnd": 225,
+     "kfCount": 24,
+     "srcLine": "MAP7_S03.BIN@0x800EAEF0"
+    },
+    {
+     "idx": 40,
+     "name": "20/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "20/true",
+     "rate": 5.0,
+     "kfStart": null,
+     "kfEnd": 226,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAF00"
+    },
+    {
+     "idx": 41,
+     "name": "20/true",
+     "playback": "Anim_PlayLoop",
+     "linkStatus": "NO_VALUE",
+     "rate": 5.0,
+     "kfStart": 226,
+     "kfEnd": 241,
+     "kfCount": 16,
+     "srcLine": "MAP7_S03.BIN@0x800EAF10"
+    },
+    {
+     "idx": 42,
+     "name": "21/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "21/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 242,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAF20"
+    },
+    {
+     "idx": 43,
+     "name": "21/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "21/true",
+     "rate": 10.0,
+     "kfStart": 242,
+     "kfEnd": 262,
+     "kfCount": 21,
+     "srcLine": "MAP7_S03.BIN@0x800EAF30"
+    },
+    {
+     "idx": 44,
+     "name": "22/false",
+     "playback": "Anim_BlendLinear",
+     "linkStatus": "22/true",
+     "rate": 10.0,
+     "kfStart": null,
+     "kfEnd": 208,
+     "kfCount": null,
+     "srcLine": "MAP7_S03.BIN@0x800EAF40"
+    },
+    {
+     "idx": 45,
+     "name": "22/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "22/true",
+     "rate": 10.0,
+     "kfStart": 208,
+     "kfEnd": 290,
+     "kfCount": 83,
+     "srcLine": "MAP7_S03.BIN@0x800EAF50"
     }
    ],
-   "subAnimCount": 5,
+   "subAnimCount": 46,
    "kfRangeCheck": "OK"
   },
   "KAU2.ANM": {
@@ -7469,9 +7920,20 @@
      "kfEnd": 208,
      "kfCount": null,
      "srcLine": "MAP7_S03.BIN@0x800EAF40"
+    },
+    {
+     "idx": 45,
+     "name": "KaufmannAnim_22/true",
+     "playback": "Anim_PlayOnce",
+     "linkStatus": "KaufmannAnim_22/true",
+     "rate": 10.0,
+     "kfStart": 208,
+     "kfEnd": 290,
+     "kfCount": 83,
+     "srcLine": "MAP7_S03.BIN@0x800EAF50"
     }
    ],
-   "subAnimCount": 34,
+   "subAnimCount": 35,
    "kfRangeCheck": "ROWS-EXCLUDED: 12 (row19 kfEnd 290 out of [0,262] (ANM keyframeCount 263); row20 kfEnd 291 out of [0,262] (ANM keyframeCount 263); row21 kfStart 291 out of [0,262]; row22 kfEnd 322 out of [0,262] (ANM keyframeCount 263); row23 kfStart 322 out of [0,262]; row24 kfEnd 347 out of [0,262] (ANM keyframeCount 263) ...)"
   },
   "LITL.ANM": {

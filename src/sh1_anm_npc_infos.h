@@ -927,16 +927,57 @@ static const AnmInfo NPC_ROMPER_ANIM_INFOS[] = {
     { anm_play_once, ANIM_STATUS(19, 1), 0, ANIM_STATUS(19, 1), NPCINF_Q12(0.0f), 109, 130 },
 };
 
-/* NPC_KAUFMANN_ANIM_INFOS — KAU.ANM, 5 statuses (header transcription (kaufmann.h:86+)) */
+/* NPC_KAUFMANN_ANIM_INFOS — KAU.ANM, 46 statuses (W170: verbatim decode of KAUFMANN_ANIM_INFOS from VIN/MAP7_S) */
 static const AnmInfo NPC_KAUFMANN_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(30.0f), ANM_NO_VALUE, 1 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 0 },
-    { anm_play_loop, ANIM_STATUS(1, 1), 0, ANM_NO_VALUE, NPCINF_Q12(5.0f), 0, 5 },
-    { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 6 },
+    { anm_play_loop, ANIM_STATUS(1, 1), 0, ANM_NO_VALUE, NPCINF_Q12(5.0f), 0, 15 },
+    { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 16 },
+    { anm_play_once, ANIM_STATUS(2, 1), 0, ANIM_STATUS(2, 1), NPCINF_Q12(10.0f), 16, 36 },
+    { anm_blend_linear, ANIM_STATUS(3, 0), 0, ANIM_STATUS(3, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 37 },
+    { anm_play_loop, ANIM_STATUS(3, 1), 0, ANM_NO_VALUE, NPCINF_Q12(12.0f), 37, 59 },
+    { anm_blend_linear, ANIM_STATUS(4, 0), 0, ANIM_STATUS(4, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 60 },
+    { anm_play_once, ANIM_STATUS(4, 1), 0, ANIM_STATUS(4, 1), NPCINF_Q12(20.0f), 60, 89 },
+    { anm_blend_linear, ANIM_STATUS(5, 0), 0, ANIM_STATUS(5, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 90 },
+    { anm_play_once, ANIM_STATUS(5, 1), 0, ANIM_STATUS(5, 1), NPCINF_Q12(4.0f), 90, 104 },
+    { anm_blend_linear, ANIM_STATUS(6, 0), 0, ANIM_STATUS(6, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 105 },
+    { anm_play_once, ANIM_STATUS(6, 1), 0, ANIM_STATUS(6, 1), NPCINF_Q12(5.0f), 105, 115 },
+    { anm_blend_linear, ANIM_STATUS(7, 0), 0, ANIM_STATUS(7, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 116 },
+    { anm_play_once, ANIM_STATUS(7, 1), 0, ANIM_STATUS(7, 1), NPCINF_Q12(15.0f), 116, 181 },
+    { anm_blend_linear, ANIM_STATUS(8, 0), 0, ANIM_STATUS(8, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 182 },
+    { anm_play_once, ANIM_STATUS(8, 1), 0, ANIM_STATUS(8, 1), NPCINF_Q12(15.0f), 182, 202 },
+    { anm_blend_linear, ANIM_STATUS(9, 0), 0, ANIM_STATUS(9, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 203 },
+    { anm_play_once, ANIM_STATUS(9, 1), 0, ANIM_STATUS(9, 1), NPCINF_Q12(10.0f), 203, 290 },
+    { anm_blend_linear, ANIM_STATUS(10, 0), 0, ANIM_STATUS(10, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 291 },
+    { anm_play_once, ANIM_STATUS(10, 1), 0, ANIM_STATUS(10, 1), NPCINF_Q12(10.0f), 291, 321 },
+    { anm_blend_linear, ANIM_STATUS(11, 0), 0, ANIM_STATUS(11, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 322 },
+    { anm_play_once, ANIM_STATUS(11, 1), 0, ANIM_STATUS(11, 1), NPCINF_Q12(10.0f), 322, 346 },
+    { anm_blend_linear, ANIM_STATUS(12, 0), 0, ANIM_STATUS(12, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 347 },
+    { anm_play_once, ANIM_STATUS(12, 1), 0, ANIM_STATUS(12, 1), NPCINF_Q12(10.0f), 347, 383 },
+    { anm_blend_linear, ANIM_STATUS(13, 0), 0, ANIM_STATUS(13, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 384 },
+    { anm_play_once, ANIM_STATUS(13, 1), 0, ANIM_STATUS(13, 1), NPCINF_Q12(15.0f), 384, 404 },
+    { anm_blend_linear, ANIM_STATUS(14, 0), 0, ANIM_STATUS(14, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 405 },
+    { anm_play_loop, ANIM_STATUS(14, 1), 0, ANM_NO_VALUE, NPCINF_Q12(5.0f), 405, 420 },
+    { anm_blend_linear, ANIM_STATUS(15, 0), 0, ANIM_STATUS(15, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
+    { anm_play_once, ANIM_STATUS(15, 1), 0, ANIM_STATUS(15, 1), NPCINF_Q12(10.0f), 0, 62 },
+    { anm_blend_linear, ANIM_STATUS(16, 0), 0, ANIM_STATUS(16, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 63 },
+    { anm_play_once, ANIM_STATUS(16, 1), 0, ANIM_STATUS(16, 1), NPCINF_Q12(10.0f), 63, 85 },
+    { anm_blend_linear, ANIM_STATUS(17, 0), 0, ANIM_STATUS(17, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 86 },
+    { anm_play_loop, ANIM_STATUS(17, 1), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), 86, 101 },
+    { anm_blend_linear, ANIM_STATUS(18, 0), 0, ANIM_STATUS(18, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 102 },
+    { anm_play_once, ANIM_STATUS(18, 1), 0, ANIM_STATUS(18, 1), NPCINF_Q12(10.0f), 102, 201 },
+    { anm_blend_linear, ANIM_STATUS(19, 0), 0, ANIM_STATUS(19, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 202 },
+    { anm_play_once, ANIM_STATUS(19, 1), 0, ANIM_STATUS(19, 1), NPCINF_Q12(10.0f), 202, 225 },
+    { anm_blend_linear, ANIM_STATUS(20, 0), 0, ANIM_STATUS(20, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 226 },
+    { anm_play_loop, ANIM_STATUS(20, 1), 0, ANM_NO_VALUE, NPCINF_Q12(5.0f), 226, 241 },
+    { anm_blend_linear, ANIM_STATUS(21, 0), 0, ANIM_STATUS(21, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 242 },
+    { anm_play_once, ANIM_STATUS(21, 1), 0, ANIM_STATUS(21, 1), NPCINF_Q12(10.0f), 242, 262 },
+    { anm_blend_linear, ANIM_STATUS(22, 0), 0, ANIM_STATUS(22, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 208 },
+    { anm_play_once, ANIM_STATUS(22, 1), 0, ANIM_STATUS(22, 1), NPCINF_Q12(10.0f), 208, 290 },
 };
 
-/* NPC_ENDINGKAUFMANN_ANIM_INFOS — KAU2.ANM, 45 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EAC80-0x800EAF) */
+/* NPC_ENDINGKAUFMANN_ANIM_INFOS — KAU2.ANM, 46 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EAC80-0x800EAF) */
 static const AnmInfo NPC_ENDINGKAUFMANN_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(30.0f), ANM_NO_VALUE, 1 },
@@ -983,6 +1024,7 @@ static const AnmInfo NPC_ENDINGKAUFMANN_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(21, 0), 0, ANIM_STATUS(21, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 242 },
     { anm_play_once, ANIM_STATUS(21, 1), 0, ANIM_STATUS(21, 1), NPCINF_Q12(10.0f), 242, 262 },
     { anm_blend_linear, ANIM_STATUS(22, 0), 0, ANIM_STATUS(22, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 208 },
+    { anm_play_once, ANIM_STATUS(22, 1), 0, ANIM_STATUS(22, 1), NPCINF_Q12(10.0f), 208, 290 },
 };
 
 /* NPC_LITTLEINCUBUS_ANIM_INFOS — LITL.ANM, 5 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EAFA8-0x800EB0) */
@@ -1530,7 +1572,7 @@ ANM_CHARA_NPC_INFOS_ALL[] = {
     { "DummyNurse", NPC_DUMMYNURSE_ANIM_INFOS, 1 },
     { "EndingCybil", NPC_ENDINGCYBIL_ANIM_INFOS, 64 },
     { "EndingDahlia", NPC_ENDINGDAHLIA_ANIM_INFOS, 52 },
-    { "EndingKaufmann", NPC_ENDINGKAUFMANN_ANIM_INFOS, 45 },
+    { "EndingKaufmann", NPC_ENDINGKAUFMANN_ANIM_INFOS, 46 },
     { "Flauros", NPC_FLAUROS_ANIM_INFOS, 4 },
     { "Floatstinger", NPC_FLOATSTINGER_ANIM_INFOS, 25 },
     { "GhostChildAlessa", NPC_GHOSTCHILDALESSA_ANIM_INFOS, 18 },
@@ -1540,7 +1582,7 @@ ANM_CHARA_NPC_INFOS_ALL[] = {
     { "HangedScratcher", NPC_HANGEDSCRATCHER_ANIM_INFOS, 53 },
     { "Incubator", NPC_INCUBATOR_ANIM_INFOS, 8 },
     { "Incubus", NPC_INCUBUS_ANIM_INFOS, 12 },
-    { "Kaufmann", NPC_KAUFMANN_ANIM_INFOS, 5 },
+    { "Kaufmann", NPC_KAUFMANN_ANIM_INFOS, 46 },
     { "LarvalStalker", NPC_LARVALSTALKER_ANIM_INFOS, 38 },
     { "Lisa", NPC_LISA_ANIM_INFOS, 36 },
     { "LittleIncubus", NPC_LITTLEINCUBUS_ANIM_INFOS, 5 },
