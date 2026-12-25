@@ -4644,7 +4644,46 @@ static int cs_walk_covered_ids(const JValue *rootJson, const char *want,
         }
         const JValue *sfJ = jarr(drv, "sfxCalls");
         for (int i = 0; i < jcount(sfJ); i++) {
-            int id = jint(jat(sfJ, i), "sfxId", 0);
+            const JValue *sv = jat(sfJ, i);
+            if (!sv || sv->type != JV_OBJ) continue;
+            int id = jint(sv, "sfxId", 0);
+            if (id <= 0 || semCovN >= SH1_AUDIO_MAX_XA) continue;
+            /* W164 (the #789 reimplant): ONLY count rows that PLAY —
+             * sem_sfx_dispatch's own law (sh1_dms.c): form 'stop' ->
+             * sh1_audio_sfx_stop (a stop never plays); form
+             * 'withFlagsMonoNoDist' -> sh1_audio_sfx_play (plays);
+             * no form -> sh1_audio_sd_call(task) — the SD task map
+             * (sd_call.c:105-149): high byte 5/6 ([1280,1791])
+             * -> Sd_SfxPlay (plays) and high byte 16-22 ([4096,5887])
+             * -> Sd_XaAudioPlayTaskAdd (PLAYS — the XA voiceline arm;
+             * counting these as covered is what suppresses the bed's
+             * events[] XA row so the line fires ONCE, from the walk).
+             * Counting a stop row un-suppresses nothing but SUPPRESSES
+             * the bed's play twin — AMUSE1 1625/1624, ENDAB 1689 were
+             * silent exactly this way. */
+            const char *form = jstr(sv, "form", "");
+            int hi = (id >> 8) & 0xFF;
+            int plays =
+                (form && !strcmp(form, "withFlagsMonoNoDist")) ||
+                (!form[0] && ((hi == 5 || hi == 6) ||
+                              (hi >= 16 && hi <= 22)));
+            if (!plays) continue;
+            int dup = 0;
+            for (int t = 0; t < semCovN; t++)
+                if (semCov[t] == id) dup = 1;
+            if (!dup) semCov[semCovN++] = id;
+        }
+        /* W164 (the #789 reimplant, arm 2): the POSITIONAL rows fire
+         * through sem_sfxpos_fire (sh1_dms.c) — every Sfx_WithFlagsPlay
+         * site is a play. Their ids were never collected, so a bed row
+         * with the same sfxId fired BESIDE the walk row (the W123
+         * double-fire class: 19 ids corpus-wide, LOCKER 1436/1437/1446/
+         * 1448/1449/1364, the door families, GARAGE1 1595, SIP 1604/
+         * 1605/1609/1610, KITCHEN1 1667...). Collecting them makes the
+         * walk the sole authority — the bed twin auto-suppresses. */
+        const JValue *spJ = jarr(drv, "sfxPoses");
+        for (int i = 0; i < jcount(spJ); i++) {
+            int id = jint(jat(spJ, i), "sfxId", 0);
             if (id <= 0 || semCovN >= SH1_AUDIO_MAX_XA) continue;
             int dup = 0;
             for (int t = 0; t < semCovN; t++)
