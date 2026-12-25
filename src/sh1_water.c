@@ -3949,8 +3949,28 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
          * engine-space curPosX/curPosZ, so the camera's engine position is
          * (x, -z) of the glTF camera. Chunk edges/box Q7.8 values are in
          * engine units as stored.                                      */
-        int curPosX = (int)floorf(cam->pos.x * 256.0f + 0.5f);
-        int curPosZ = (int)floorf(-cam->pos.z * 256.0f + 0.5f);
+        /* W167 — the camera's Q8 HERE must be the ENGINE's Q12_TO_Q8, which
+         * is an ARITHMETIC SHIFT (a floor), never a round:
+         *   fixed_point.h:399-400  #define Q12_TO_Q8(x) ((x) >> (Q12_SHIFT - Q8_SHIFT))
+         * (Q12_SHIFT 12 / Q8_SHIFT 8 — constants.h:10-12 -> >>4), consumed by
+         * WorldMap_Draw as
+         *   map.c:1358-1359  curPosX = Q12_TO_Q8(posX); cutPosZ = Q12_TO_Q8(posZ);
+         * The old form (floorf(pos*256.0f + 0.5f)) was ROUND-HALF-UP: it
+         * returned curPosX+1 for every camera whose Q8 fraction is >= 0.5 —
+         * 50.0% of the Q12 grid (tools/tests/campos_q8_floor_test.py check C).
+         * So this window and the chunk-stream gate (sh1x_chunkstream_gate,
+         * :4206) consumed a camera ONE Q8 unit (1/256 m) away from the camera
+         * the SAME frame renders with: the GTE view matrix's own camQ8 already
+         * takes this exact floor-then-shift form (sh1_render.c:389-391,
+         * sh_f2i_sat(floorf(camPos->x * 4096.0f)) >> 4). One unit flips
+         * FLOOR_TO_STEP(curPosX - chunkEdgeX, Q8(SUBCHUNK_SIZE)) on a subcell
+         * boundary (map.c:1370-1379, arithmetic.h:113-114) and the STRICT
+         * per-buffer range verdicts relX > minX && relX < maxX
+         * (map.c:1450-1454) on any subchunkRange edge — i.e. WHICH model
+         * buffers the frame draws. sh_f2i_sat keeps the hostile-input
+         * saturation the reference site uses (value-identical in range). */
+        int curPosX = sh_f2i_sat(floorf(cam->pos.x * 4096.0f)) >> 4;
+        int curPosZ = sh_f2i_sat(floorf(-cam->pos.z * 4096.0f)) >> 4;
         /* w64-s2: the plain signed multiply is UB on a hostile out-of-s8
          * chunkX (300000*10240 > INT_MAX — UBSAN signed-integer-overflow,
          * reproduced on the chunkX GLB). The unsigned-multiply idiom (the
