@@ -2538,6 +2538,7 @@ static void sh1_anm_vert_dump_rows(const AnmChara *c, int instIdx,
 }
 
 int32_t sh1_dms_actor_shift_x(const Sh1DmsPlayer *p);   /* sh1_dms.c */
+int32_t sh1_dms_actor_rot_y_add(const Sh1DmsPlayer *p); /* sh1_dms.c */
 static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
     if (g_anmInstCount == 0) return;
     /* V54: the engine's own dt law (game_main.c:287-292) — vCount =
@@ -2589,8 +2590,19 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
              * actor half of the shift the camera targets carry (:1048-
              * 1049). 0 in every other cutscene and while the timer is
              * negative. */
-            if (c->isPlayer)
+            if (c->isPlayer) {
                 inst->posQ12[0] += sh1_dms_actor_shift_x(cut);
+                /* W167 (HALLWAY audit): the hero-rotation offset on
+                 * the FRESH sample (PLAYER_CHARA().rotation.vy +=
+                 * Q12_ANGLE(16.88f) inside the feed,
+                 * map7_s02_2.c:2255; LOOKAR twin map6_s04_2.c:3404):
+                 * the sample was just overwritten above, so the
+                 * offset never accumulates; the Q3.12 angle wraps
+                 * mod 4096 exactly as the engine's q3_12 does. */
+                inst->rotQ312[1] =
+                    (inst->rotQ312[1] + sh1_dms_actor_rot_y_add(cut))
+                    & 0xFFF;
+            }
         } else if (inst->hasSpawn) {
             /* the charaSpawn fallback: position + the q0_8 heading
              * (npc_main.c:147-151); rotY Q8 -> Q12 = <<4 (Q8_TO_Q12) */

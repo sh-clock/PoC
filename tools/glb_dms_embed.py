@@ -561,6 +561,23 @@ def a7_family_rows(name, entry):
                          "cite": shifts[0]["cite"], "fn": shifts[0]["fn"],
                          "overlay": shifts[0]["overlay"]}
                         ] if shifts else []
+    # heroRotYs — W167 (HALLWAY audit): the ONE pending hero-rotation
+    # offset (PLAYER_CHARA().rotation.vy += Q12_ANGLE(deg) inside the
+    # DMS feed, map7_s02_2.c:2255 / map6_s04_2.c:3404); a divergent
+    # family refuses loudly, exactly the camShifts law above.
+    hrots = _dedupe(entry.get("heroRotYs") or [],
+                    lambda r: _rowkey(r, ["fnGroup", "step", "deltaQ12"]))
+    hfam = set((r.get("deltaQ12"), r.get("fnGroup", 0)) for r in hrots)
+    if len(hfam) > 1:
+        raise SystemExit(
+            "glb_dms_embed: %s carries a DIVERGENT heroRotY family %s -- "
+            "the one-row form needs the engine's own consistent offset"
+            % (name, sorted(hfam)))
+    out["heroRotYs"] = [{"fnGroup": hrots[0].get("fnGroup", 0),
+                         "deltaQ12": hrots[0].get("deltaQ12", 0),
+                         "cite": hrots[0]["cite"], "fn": hrots[0]["fn"],
+                         "overlay": hrots[0]["overlay"]}
+                        ] if hrots else []
     out["dmsLoads"] = [{"step": r.get("step", 0),
                         "fnGroup": r.get("fnGroup", 0),
                         "file": dms_stem(r.get("file", "")),
@@ -999,7 +1016,7 @@ def family_census(driver_node):
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
             "awaitAnims", "timerC6s", "timerSets", "spawns2", "cams",
             "boneCams",
-            "camShifts", "dmsLoads", "machines", "dmsIndex",
+            "camShifts", "heroRotYs", "dmsLoads", "machines", "dmsIndex",
             "skipGates"]
     parts = []
     for f in FAMS:
