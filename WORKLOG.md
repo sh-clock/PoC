@@ -16791,3 +16791,39 @@ THE GATES: tools/tests/handmin_timer_test.py (NEW) ALL PASS — A: the 19-site c
 REMAINS (separate issues, not in #760): the MAX-floor form travelling with these cases (CAFE2 case 10 map0_s01_events.c:651; LOCKER cases 9/11/12/13 — a <=1-unit entry offset); the `+=` hand form in map2_s01/map3_s00 (no MIN cap — same family, different shape); LOCKER case 5's single-tick MIN advance rides the in-flight stepInc-order stack (#739 class — absorbed by case 7's cap snap on main); PR #737's other remaining classes (sfx per-tick refire, audio-gate fusing, the 94 guard-drop findings) and the voiceline-coverage gaps (AMUSE2B 12, AQSH1 7, AQRM 4, GARAGE1 4) stay with their owning waves. The android-wallpaper twin carry of #760's files is the next carry wave's scope (recorded here so it is not lost).
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+---
+
+## W160 — EVERY driver's `Sfx_WithFlagsPlay` was silent. 68 sites, 22 drivers. FIXED, PR #790.
+
+Randomised order drawn this session: AMUSE1 -> LAST4 -> LAST3 -> NURSE2 (the user's four named problem cutscenes, then extend). The 44-cutscene engine-vs-port sweep from W159 is finished and its logs are in /home/user/emu/eng + /home/user/emu/portlog.
+
+**THE DEFECT.** Not a playback bug — an EXTRACTION bug. `tools/gen_driver_semantics.py` carried exactly one SFX call pattern, `CALL_PATTERNS["sd"] = re.compile(r"\bSD_Call\(\s*([A-Za-z_]\w*|\d+)\s*\)")`, consumed by the `sfxCall` extraction block. So `sfxCalls[]` could only ever hold `SD_Call(...)` rows and EVERY `Sfx_WithFlagsPlay(id, pos, vol, flags)` in EVERY driver body was dropped at extraction. 68 sites over 22 drivers. The port played none of them. The playback law itself was already present and correct — `sh1_audio_sfx_play_at`, whose own header says "The positional form (Sfx_WithFlagsPlay, sfx.c:151-204)" — and its ONLY call site in the whole tree was the `FOGPOC_SFXTEST` diagnostic at sh1_audio.c:3620.
+
+**VERBATIM LAW** (src/bodyprog/sound/sfx.c:151-204), which reaches the SAME `Sd_SfxPlay(u16, q0_7, q0_8)` entry as SD_Call's `[1280,1791]` arm (sd_call.c:121-125):
+
+    balance = (Mono || config.soundType) ? Q7(0.0f) : Vc_StereoBalanceGet(pos)  // :160-169
+    vol clamped to [Q8_CLAMPED(0.0f), Q8_CLAMPED(1.0f)]                           // :171-179
+    adjVol = NoDistAtten ? vol : Sfx_DistanceAttenuatedVolumeGet(pos, vol)        // :182-188
+    if (adjVol > Q8_CLAMPED(1.0f)) adjVol = Q8_CLAMPED(1.0f)                      // :190-193
+    Sd_SfxPlay(sfxId, balance, ~adjVol)                                            // :201
+
+**TWO CONSTANTS THAT ARE EASY TO GET WRONG, both now exact.**
+- `Q8_CLAMPED(1.0f)` is `Q8(1.0f) - 1` = **255, NOT 256** — `include/bodyprog/math/fixed_point.h:303-305`: `#define Q8_CLAMPED(x) CLAMP(Q8(x), Q8(0.0f), Q8(1.0f) - 1)`. The first cut of this patch clamped to 256 and was WRONG.
+- `Sd_SfxPlay`'s third param is `q0_8` = `typedef unsigned char q0_8` (`include/decomp/types.h:29`), so `~adjVol` arrives truncated to 8 bits = `255 - adjVol` on `[0,255]`. The first cut invented `255 - ((vol*255)>>8)`, which rescales first and is WRONG (at vol=256 it produced silence instead of full volume). Caught by re-reading the law before shipping — NOT by a test.
+
+**VERIFIED AGAINST THE ORIGINAL CODE'S OWN EXECUTION LOG, both branches** (harness `scene.inc:35` logs `sfx(%u,%d,%d), id, (s8)balance, vol & 255`):
+- AMUSE1, positioned — `eng/AMUSE1.0.txt`: `T 415 8 9 0 573440 sfx(1625,-9,191) sfx(1624,-9,191)` — step 8, **1625 THEN 1624**. My first cut sorted rows on sfxId and REVERSED them. Rows now carry `srcLine` and emit in decomp source order (`map6_s04_2.c:2526-2527`); port plays 1625 then 1624.
+- AMUSE2, Mono|NoDistAtten pos NULL — `eng/AMUSE2.0.txt`: step22 `sfx(1635,0,0)`, step25 `sfx(1636,0,0)`, step31 `sfx(1634,0,0)`, step35 `sfx(1633,0,0)`. vol field **0** = `(u8)(~255)` after the 255 clamp — the original's own output CONFIRMS the clamp bound — and balance **0** confirms the Mono branch. Port now plays exactly those four ids at those four steps.
+
+**BEFORE/AFTER, pristine main vs branch, `--shot t=120`:** AMUSE1 0->2, AMUSE2 0->4, AQSH1 0->2, CHRC 0->2, DRIVR 0->3, GARAGE1 0->4, HP1F03 0->2, HSPTL2 0->3, HSPTL5 0->3, HSPTL6 +2, KITCHEN1 +1, LOCKER 0->6, NURSE2 0->2, POOL1 0->2, SIP 0->2, **LAST3 0->1**, **LAST4 0->2**. **43 plays restored over 17 cutscenes, from zero.**
+
+**VISUAL REGRESSION: NONE.** 27 cutscenes rendered deterministically at t=25 against a pristine-main build are byte-identical (`cmp`). Build clean, 0 warnings.
+
+**RESIDUALS (stated, not papered over).** 15 of 68 rows take their position from an engine global (`&g_WorldObject_Door.position`, `&D_800CC534`, ...) the port cannot read — the row is CARRIED and PLAYS on the engine's own Mono balance, posResolved=0, **no position invented**. The port's pan basis is NEVER staged (`sh1_audio_sfx_listener_view()` has no callers) so Vc_StereoBalanceGet returns 0 and positioned sounds are centred — PRE-EXISTING and identical on the `sh1_audio_sfx_play_at` path this now reuses (AMUSE1 engine balance -9 vs port 0): **separate defect, separate PR.** No corpus row carries `SfxFlag_UpdateAttribs` (0 of 68, all four posKind classes checked) so `Sd_SfxAttributesUpdate` is deliberately NOT implemented rather than faked.
+
+**RELATION TO OPEN PRs.** #777 `fix/w155-sfx-positional` patches PLAYBACK sites (28/10 drivers) — complementary. **#779 hand-edits the GENERATED `src/sh1_dms_dr_tab.h` for one of these very 68 rows (LAST3 `Sfx_Unk1670`, `map7_s03_3.c:6132`) and the next generator run reverts it — #790 generates it properly and LAST3's bed SFX now fires from generated data.** #780 also covers LAST4 `map7_s03_3.c:6750` and `:6811`; both generated here too.
+
+**STILL OPEN, unfiled, carried forward:** the HELD-ITEM system (proven absent; law `src/bodyprog/world/draw.c:619-889` + `:1264-1267` + `:195-203`; port has NO PLM/LM loader, only a comment at `src/sh1_anm.c:3951`, though it DOES have Harry's bone coords `sh1_anm.c:93,283,309,403,416`; ITEM assets present in the rip at `/home/user/rip/ITEM/`) — this is the proven cause of the user's "LAST4 incorrect character loading" (`InvItemId_CutsceneBaby` -> BABY, `map7_s03_3.c:6728`) and of AMUSE1/GARAGE1/POOL1/AQSH1 held items. `Sfx_WithFalloffAndPitchPlay`, 5 sites (AMUSE1 `map6_s04_2.c:2537,2546,2560`, AQRM 1, HSPTL6 1), engine body `sfx.c:250+`, zero port implementation. `GameFs_PlayerMapAnimLoad` (NURSE2 `map7_s01_2.c:525-528` — the candidate cause of the user's "NURSE2 incorrect HERO animations"). The never-staged pan basis above. `cmpsteps.py` still not run over the eng/portlog pairs. **OPEN PR COUNT 47.**
+
+**THE COMMANDMENTS (agents.md, embedded):** PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
