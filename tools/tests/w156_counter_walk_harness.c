@@ -54,6 +54,17 @@ void sh1_anm_player_set_visible(int set) { (void)set; }
 void sh1_anm_npc_set_visible(const char *charaName, int set) {
     (void)charaName; (void)set;
 }
+/* W159/W160-F6 (#782's despawn + #805's statusInc — same law: the harness
+ * does not include sh1_anm.c). */
+int sh1_anm_chara_slot_despawn(const char *charaName) {
+    (void)charaName; return 0;
+}
+int sh1_anm_chara_is_despawned(const char *charaName) {
+    (void)charaName; return 0;
+}
+void sh1_anm_npc_status_increment(const char *charaName) {
+    (void)charaName;
+}
 const char *sh1_anm_dms_chara_name(const char *dmsName) { return dmsName; }
 void sh1_anm_player_set_status(int packedStatus) { (void)packedStatus; }
 void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12) {
