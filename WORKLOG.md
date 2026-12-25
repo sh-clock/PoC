@@ -16846,3 +16846,15 @@ THE TWINS: the T2-B wave (wallpaper #327-#332 + lively #69-#71, md5-verified, th
 REMAINS (the next wave, launched): the 44-cutscene sequential E2E sweep (the owner's primary directive — MANY cutscenes still short/missing content), the full audio stack (ambient at ipd conversion -> EXTRAs, the rip-dir ripper, the SND KDT/VAB BGM/SFX), the per-overlay weather compile gate (particle.c:64-76, the 15 Nowhere rooms), the fire/glass/acid/smoke particles + envEffects, the DMS/ANIM + chara spawns, the 60/493-room corpus + mapLink, the collision triggers/speed zones/map points, the 18 WorldObjects, the per-zone lens flare, the special cutscene mode (CUTSCENE_LOADER_DESIGN.md backlog).
 
 THE COMMANDMENTS (embedded, agents.md): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+## SESSION W168/W169 RECORD (2026-12-25) — THE HALLWAY DRIVER AUDIT (func_800DF21C, map7_s02_2.c:2093-2240): TWO BUGS, TWO SEPARATE PRs
+
+THE TARGET: HALLWAY (the user's priority list: HIDDEN1, HALLWAY, NURSE2, POOL1). Read line-by-line vs the decomp. HALLWAY driver = `func_800DF21C` (map7_s02_2.c:2093-2240).
+
+**W168 — DONE, PR #821** (commit `7c8875e`, branch `audit/w168-hallway-timer-autoadv-clamp`): cases 3 & 5 timer rows had autoAdv/clampToEnd BOTH FLIPPED vs the decomp. `Event_CutsceneTimerAdvance(..., 5.0, from, cap, true, false)` — case 3 `:2157` (from=0/cap=32), case 5 `:2168` (from=33/cap=59) → autoAdv=TRUE, clamp=FALSE. JSON corrected; regen dr_tab.h. The legacy `k_dmsTabRowLaws` line-621 flip is the correct mirror. make 0 warnings; gates PASS.
+
+**W169 — DONE, PR #822** (commit `3469313`, branch `audit/w169-hallway-timerc6-stepreset`): the `stepReset@10` row fired at the tick TOP (immediately), cutting the ~4s `timer_C6` ramp short. The decomp has the reset INSIDE the cap-cross block (`:2195-2203`): `if (timer_C6 > Q12(cap)) { SysWork_StateStepReset(...); }`. Fix: `Sh1SemCTimerC6` gains a `firesStepReset` field (struct/parser `jintb`/loader/generator); runtime fires `semStep=-1` (NO_VALUE→END) on the PRE-clamp RAW value's strict `>` (cap-gated, matching decomp). JSON: HALLWAY `stepReset` array emptied; both case-10 `timerC6` rows (NPC1 `:2195`, NPC0 `:2196`) get `firesStepReset:true`. Gates: `cutscene_clock_gate` HALLWAY legs 11.72s → 21.38s (the ramp now completes). make 0 warnings; gates PASS.
+
+VERIFIED: POOL1 complete (no bug); NURSE2 map-ANM re-load fixed by W161 (PR #812); the "map ANM not found" E2E line is the chara-corpus false positive (ilm2gltf.py OOM).
+
+NEXT: continue the 44-cutscene sequential sweep (the user's primary directive) — extend past the priority four to random cutscenes.
