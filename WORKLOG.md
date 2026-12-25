@@ -16847,6 +16847,40 @@ REMAINS (the next wave, launched): the 44-cutscene sequential E2E sweep (the own
 
 THE COMMANDMENTS (embedded, agents.md): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
 
+## SESSION W161 PRIMARY RECORD (2026-12-25) — THE GameFs_PlayerMapAnimLoad MAP-CHANGE RE-LOAD LAW (NURSE2 HERO anims)
+
+THE MANDATE (the owner): the four problematic cutscenes HIDDEN1 / HALLWAY / NURSE2 / POOL1 first (the key reason = a lack of supporting ported code from the decomp — effects, animations), then extend to random ones. Use the REAL DMS. Continue the sequential audit. NURSE2 has incorrect HERO animations.
+
+THE FINDING (NURSE2, the file-path map-ANM loader): the decomp's `GameFs_PlayerMapAnimLoad` (`src/bodyprog/player/player_control.c:8290-8306`, `func_8007EB64`) re-reads the map ANM into `FS_BUFFER_4` when the map CHANGES (`g_GameWork.mapAnimIdx != mapIdx`) OR UNCONDITIONALLY for the three force-reload maps `HB_M6S04` / `HB_M7S01` / `HB_M7S02` (the PS1 quirk). The port's `sh1_anm_player_map_load` (`src/sh1_anm.c`) skipped EVERY re-load once a `mapBuf` existed (`if (a->mapBuf) { serviced = 1; continue; }`) with NO map-index tracking — so a cutscene booted on a map whose ANM differed from the previously-loaded one kept the OLD map's keyframe bytes, and the player's map-status anims (status >= 76) resolved against the wrong map. NURSE2's HB_M7S01 states 156/157/158 (statuses 112/114/116, `k_playerStateMap` `src/sh1_player_state_map.h:148-150`) are exactly this class. This is the WORKLOG's own previously-recorded "VERIFIED, NOT YET FIXED" item #1 (line 16675) — filed now.
+
+THE FIX: track the last-loaded map ANM name (mirroring `g_GameWork.mapAnimIdx`) and re-load (overlay via `sh1_anm_player_map_assign`, which keeps the retained tail) only when the name differs OR the name is a force-reload map. The same-map skip is preserved (the decomp's `mapAnimIdx != mapIdx` test).
+
+PR #812 — `audit/w161-gamefs-playermapanmload` → https://github.com/sh-clock/PoC/pull/812 (open). Cites: `player_control.c:8290-8306`, `game_boot.c:378`, `map7_s01_2.c:526` (NURSE2 case-19), `map7_s02_2.c:661`, `game.h:214`. Build `make clean && make` 0 warnings; `cutscene_animstatus_gate_test` PASS; `cutscene_clock_gate` ALL PASS. Diff isolated to `src/sh1_anm.c` (no generated files).
+
+THE FALSE-POSITIVE NOTE (re-confirmed): the E2E `map ANM HB_M7S01.ANM not found` / `no staged chara GLB` lines are the chara-corpus-not-staged class (ilm2gltf.py OOM-killed in this sandbox), NOT a port bug — the code-level bug above is verified against the decomp. The NURSE2 driver's own SetState rows (PLAYER 156/157/158, NPC0 6) and the `k_playerStateMap` statuses (112/114/116) were independently re-verified against `func_800D7A60` (map7_s01_2.c:405-535) and the shared cases (`sharedFunc_800CDAA8_0_s02.h:1389-1420`) — they MATCH; the wrongness is in the map-ANM re-load, not the rows.
+
+NEXT (the remaining NURSE2/last-wave verified-not-yet-fixed items): (a) the player per-state ANIM-SFX law (`sharedFunc_800CDAA8_0_s02.h:2217/:2221/:2431` — `func_80071620` + `Player_FootstepSfxPlay`, no port hits) — blocked on the chara corpus; (b) the HIDDEN1 / HALLWAY / POOL1 cutscene audits (the next chunks).
+
+## W167 — HIDDEN1 case-6 decay-gated step-advance (the ~2 s hidden-bar hold)
+
+**AUDIT CHUNK**: HIDDEN1 (`func_800DE1FC`, `src/maps/map7_s02/map7_s02_2.c:1778-2085`) — one of the user-named "problematic" cutscenes. Read line-by-line against the decomp.
+
+**THE BUG (VERIFIED)**: HIDDEN1 case 6 (`map7_s02_2.c:1942-2022`) is the "hidden bar" visual-effects case. Its step advance is **decay-gated**, not unconditional:
+  - `D_800E9EDC = Q12(1.0f)` (case 0, `:1815`).
+  - case 6, every tick: `D_800E9EDC -= Q12_MULT_PRECISE(g_DeltaTime, Q12(0.5f))` (`:2015`); `if (D_800E9EDC < 0) { SysWork_StateStepIncrement(0); Savegame_EventFlagSet(EventFlag_551); ... }` (`:2016-2021`).
+  - So case 6 HOLDS ~2.0 s (drawing the 6 PSX primitive bars each tick) and only advances to case 7 once the counter decays below 0.
+
+The PoC's driver table carried an **unconditional** `stepInc` at step 6 (`k_semCStepInc` HIDDEN1 segment = `{6,0,0}`, gated=0). The runtime consumes stepInc at `sh1_dms.c:6274-6277` via `sem_step_in` (`sh1_dms.c:4298-4304`), which checks ONLY `(fnGroup, step)` — the row's `guard` text (`"if (D_800E9EDC < 0) {"`) is captured in `driver_semantics.json` but **never acted upon** (the `gated` field is parsed but dead). No other hold mechanism at step 6 (no wait/timer/await/fade/audioGate). **Result: case 6 advanced to case 7 on its first tick — the ~2 s hold (and the bar-effect timing + EventFlag_551 timing) was missing.**
+
+**THE EXACTNESS**: the decay law `4096 - 0.5·accum(dt) < 0 ⟺ accum(dt) > 8192` is **mathematically identical** to a 2.0 s `Event_WaitTimer` hold (`accum(dt) > 8192`) for every frame rate — both advance on the same tick. So a 2.0 s wait is an EXACT port of the decay gate (not an approximation).
+
+**THE FIX** (`tools/driver_semantics.json` + regenerated `src/sh1_dms_dr_tab.h`): removed the unconditional `stepInc@6`; added `wait@6` `Q12(2.0f)` (seconds 8192) citing `map7_s02_2.c:2015-2018`. The runtime's existing `Event_WaitTimer` law (`sh1_dms.c` wait block, `incSubStep=false` advances the MAIN step) then holds case 6 ~2.0 s and advances — exact.
+
+**VERIFICATION**: `make clean && make` 0 warnings; `cutscene_animstatus_gate_test` PASS; `cutscene_clock_gate` ALL PASS (HIDDEN1 wall legs 19.24 s now includes the 2.0 s step-6 hold; A5 wall accounting closes, 0 violations). The headless E2E holds at step 3 (MAP_MSG 47 waits for controller input — the known headless no-controller class, NOT this fix); the gate's reference walk (which models the message-skip law) reaches END and accounts the 2.0 s hold. Diff isolated to the HIDDEN1 semantic rows (+ the mechanical offset renumbering of subsequent drivers in the flat table).
+
+**NOTE (separate, not conflated)**: `flagWrites` in `driver_semantics.json` (incl. HIDDEN1's `EventFlag_551` set at case 6/10) are JSON-only cross-check rows — no runtime consumer in `src/` was found. This is a broader, separate class (flag-write execution), NOT part of this timing fix; flagged for a future audit.
+
+**PR**: separate PR, one issue, cites decomp lines above.
 ---
 
 ## SESSION W164 RECORD (2026-12-25) — THE PR-FIRST WAVE: THE 25-PR REVIEW+MERGE MARATHON (the W159/W156/W160-W163 fleet's PRs)
@@ -17364,3 +17398,407 @@ The engine trace's `st111 / state 155` at NURSE2 **tick 0** looked like a port b
 (`map7_s01_2.c:325`, twin `map7_s02_2.c:459`). That phase is outside the traced window, which is why
 `NURSE1.DMS` never appears in the trace's `file(...)` events. **The port starting NURSE2 at status 4 is
 therefore NOT proven wrong by that trace.**
+
+---
+
+## W170 — LOCKER audit (randomized chunk 1): the handMin MAX floors were dropped (FIXED, PR follows)
+
+**Audit method (per agents.md):** LOCKER's decomp driver `func_800D87C0`
+(`src/maps/map1_s01/map1_s01.c:813-1029`) read in full and compared
+line-by-line against the port's data-driven walk (`driver_semantics.json`
+LOCKER rows → `sh1_dms_dr_tab.h` / GLB embed → `sh1_dms.c` `sh1_dms_sem_walk`).
+
+**DEFECT (fixed here):** LOCKER cases 9/11/12/13 pair the hand-written
+`MIN(timer + rate*dt, cap)` advance with a `MAX` floor written AFTER the
+`>=cap` test (`map1_s01.c:912` floor 16, `:928` floor 34, `:935`/`:945`
+floor 49). The W156 extractor's comment claimed "the hand form has no floor
+clamp-up" and emitted `fromQ12 = 0`; the walk's handMin branch never applied
+a floor. A census of all 19 handMin sites corpus-wide (OPEN ×6, CAFE2 ×7,
+LOCKER ×6) proves LOCKER's four are the ONLY paired MAX floors. Effect:
+case 9 enters at the case-7 cap 8.0 and should floor to 16.0 on its entry
+tick, running (33−16)/18 = 0.944 s; the port ran (33−8)/18 = 1.389 s
+(+0.44 s), delaying the timer-gated CAT transform (`timer >= 16`,
+`map1_s01.c:1011`) and every downstream sampled pose by the same amount.
+Case 11 (+1.0 floor) and cases 12/13 (+49 vs the 48 entry) were off by
+smaller amounts.
+
+**Fix:** the extractor (`timerHandMax` pattern + same-case scan to the
+case's break/label) records `floorQ12`/`floorF`/`floorCite` on the four
+rows (−1/null on the other 15 handMin rows); `gen_cutscene_drivers.py`
+carries it as `Sh1SemCTimer.floorQ12`; `glb_dms_embed.py` copies it for the
+GLB route; both `sh1_dms.c` loaders read it and the handMin branch applies
+`MAX` after the MIN assign + `>=cap` test, verbatim the engine's statement
+order (at the cap the MAX is a no-op). `handmin_timer_test.py` gained
+C0/C1/D5/E4–E6 coverage (case 9: 30 ticks floored vs 42 floor-less at
+dt = 1/30); `embed_row_fields_test.py` passes (the field could not be lost
+on either route). `driver_semantics.json` was patched for exactly the 19
+handMin rows (+42 lines) because a full extractor regen needs the rip
+assets (`sh1_assets/VIN/*.BIN`), absent in this sandbox — the standalone
+extractor-logic check against the decomp reproduces the four floors and
+nothing else, so the committed JSON matches what a regen emits.
+
+**LOCKER findings recorded, NOT fixed here (separate PRs / next session):**
+
+1. **TOBIRA00 door footer missing.** `map1_s01.c:1023-1029`: while
+   `EventFlag_76 && !EventFlag_77`, `g_WorldObject_Tobira00.rotation.vy =
+   MIN(timer-16, 2)*ANGLE(-4.1) - ANGLE(42.05)` every tick. The port has no
+   consumer (the cutscene world-object table covers only NURSE2's ADOOR DMS
+   sample; the MAP1_S01 GLB `doorRattle` driver is gated
+   `!Get(76)`-fresh-static). The locker door never swings during the
+   cutscene. Needs a walk flag latch (flagWrites are currently untracked by
+   the walk) + a render override mirroring the ADOOR block — verify against
+   a booted LOCKER GLB before shipping.
+2. **Default-clause hero pushback missing.** `map1_s01.c:980-981`:
+   `PLAYER_CHARA().position += sin/cos(rotation.vy + 180°) * 1.1` — LOCKER
+   is the ONLY cutscene driver with this line (census-verified); the
+   extractor has no row kind for it, so Harry's held end pose is 1.1 units
+   off along his facing axis.
+3. **`Vibration_PlayStrength(VibScriptIdx_Unk18, 96)` at case 8
+   (`map1_s01.c:900`) not extracted** — the extractor matches only
+   `Vibration_Rumble()` (the endings' step-window form). Corpus census:
+   exactly two direct PlayStrength sites in `src/maps` (this one; the other
+   is the non-driver locker-door update `map1_s03.c:2056`). Filed as its
+   own PR (trace-event form, mirroring the rumble row).
+
+Everything else in LOCKER checked line-by-line against the decomp: skip
+gate (`:824-832`, incl. the `D_800DD598` early-skip latch), case 0/2/3
+load+fade sequence, hero states 85@case4 / 122@case8 (statuses 104/106 via
+`sh1_player_state_map.h`), cat load+spawn (`:858`/`:882`), the six
+`Sfx_WithFlagsPlay` poses (`:901-902/:949/:958/:966-967`), plain msg 33
+"Just a cat..." (`:932`), waits 1/2/3 s (`:954/:962/:971`), the two default
+fades (`:984-985`), the chara clears (`:950/:996`), and the HERO/CAT/camera
+footer gates (`:1008-1019`) all match the port's rows. No BGM law exists in
+this driver (no `Bgm_*` call) — the room bed is the only audio bed, as in
+the engine.
+
+---
+
+## W171 — LOCKER audit footnote: the direct Vibration_PlayStrength was never extracted (FIXED, stacked on #839)
+
+LOCKER case 8 (`map1_s01.c:900`) plays `Vibration_PlayStrength(
+VibScriptIdx_Unk18, 96)` between the hero `SetState(122)` (`:899`) and the
+two locker `Sfx_WithFlagsPlay`s (`:901-902`). The extractor matched only
+`Vibration_Rumble()` — the endings' pre-switch WINDOW form
+(`Vibration_PlayStrength(VibScriptIdx_Rumble, 0xA0)`, `vibration.c:252-256`)
+— so the direct one-shot play had no row kind and never fired. Census of
+`src/maps` for `Vibration_PlayStrength`: exactly two sites — LOCKER
+`:900` (a driver row) and the non-driver locker-door update
+`map1_s03.c:2056` (outside the driver sweep; verified it carries no case
+attribution). `VibScriptIdx_Unk18 = 18` (`vibration.h:70`); its waveform is
+`g_VibScript_Steps[28]` (`vibration.c:50`).
+
+Fix, mirroring the rumble row's honest no-pad form: new `vibPlay` pattern +
+row kind in `gen_driver_semantics.py` (script resolved through the parsed
+`e_VibScriptIdx` enum via `load_vib_enum`), `Sh1SemCVibPlay` in the
+compiled table (exactly one row corpus-wide: `{8, 0, 18, 96}`), the GLB
+embedder copies it, both walk loaders read it, and the walk fires it once
+at its step with the step-trace/cuttrace lines — before the case body's
+sfx rows, the engine's own `:900-902` order. `driver_semantics.json`
+patched with `vibPlays` on all 44 drivers (LOCKER's row verbatim; the
+extractor logic was verified standalone against the decomp — same
+rip-assets caveat as W170). New gate `tools/tests/vibplay_test.py`
+(census + JSON + table + walk) ALL PASS; `embed_row_fields_test` now
+covers `vibPlays` (1 row keeps fnGroup/scriptIdx/step/strength);
+`handmin_timer_test` still ALL PASS; harness compiles. Stacked on #839
+(same LOCKER audit) — retarget to main when #839 lands.
+## SESSION W168/W169 RECORD (2026-12-25) — THE HALLWAY DRIVER AUDIT (func_800DF21C, map7_s02_2.c:2093-2240): TWO BUGS, TWO SEPARATE PRs
+
+THE TARGET: HALLWAY (the user's priority list: HIDDEN1, HALLWAY, NURSE2, POOL1). Read line-by-line vs the decomp. HALLWAY driver = `func_800DF21C` (map7_s02_2.c:2093-2240).
+
+**W168 — DONE, PR #821** (commit `7c8875e`, branch `audit/w168-hallway-timer-autoadv-clamp`): cases 3 & 5 timer rows had autoAdv/clampToEnd BOTH FLIPPED vs the decomp. `Event_CutsceneTimerAdvance(..., 5.0, from, cap, true, false)` — case 3 `:2157` (from=0/cap=32), case 5 `:2168` (from=33/cap=59) → autoAdv=TRUE, clamp=FALSE. JSON corrected; regen dr_tab.h. The legacy `k_dmsTabRowLaws` line-621 flip is the correct mirror. make 0 warnings; gates PASS.
+
+**W169 — DONE, PR #822** (commit `3469313`, branch `audit/w169-hallway-timerc6-stepreset`): the `stepReset@10` row fired at the tick TOP (immediately), cutting the ~4s `timer_C6` ramp short. The decomp has the reset INSIDE the cap-cross block (`:2195-2203`): `if (timer_C6 > Q12(cap)) { SysWork_StateStepReset(...); }`. Fix: `Sh1SemCTimerC6` gains a `firesStepReset` field (struct/parser `jintb`/loader/generator); runtime fires `semStep=-1` (NO_VALUE→END) on the PRE-clamp RAW value's strict `>` (cap-gated, matching decomp). JSON: HALLWAY `stepReset` array emptied; both case-10 `timerC6` rows (NPC1 `:2195`, NPC0 `:2196`) get `firesStepReset:true`. Gates: `cutscene_clock_gate` HALLWAY legs 11.72s → 21.38s (the ramp now completes). make 0 warnings; gates PASS.
+
+VERIFIED: POOL1 complete (no bug); NURSE2 map-ANM re-load fixed by W161 (PR #812); the "map ANM not found" E2E line is the chara-corpus false positive (ilm2gltf.py OOM).
+
+NEXT: continue the 44-cutscene sequential sweep (the user's primary directive) — extend past the priority four to random cutscenes.
+**PRIMARY'S W174 CORRECTION (post-merge): the W168/#821 record above is REFUTED — do NOT re-derive it.**
+`include/maps/common/shared/Event_CutsceneTimerAdvance.h:17-18` is `(timer, rate, startTime, endTime, clampToEnd, autoAdvance)` — the 5th arg is clampToEnd, the 6th autoAdvance. HALLWAY's `:2157`/`:2168` calls pass `(true, false)` = clampToEnd=true, autoAdvance=false — exactly what main's original rows carried. #821 inverted the reading (its "fix" flipped two already-correct rows) and was CLOSED UNMERGED; the machine gate (`driver_semantics_test.py`, 324 decomp sites vs 343 timerSteps rows) mismatches on exactly those two rows only. The W169 half of this record (PR #822's cap-gated step reset) is verified correct and stands.
+## SESSION W170 RECORD (2026-12-25) — THE ANIMATION AUDIT (the user's visual report: "there are bugs with the animations"): THE dmsRead SLOT-SEEDING MIS-ATTRIBUTION
+
+THE USER'S DIRECTIVE: visually there ARE animation bugs; use the CI build glbs + binaries to test. Downloaded the CI one-click linux zip (v33.322, 480MB: fog_poc binary + 38 chara GLBs + 122 room GLBs + 44 DMS files + the cutscene->room map in RUN_CUTSCENES.sh). The CI binary needs GLIBC 2.43 (unavailable in-sandbox), so built the local binary (`make`, 0 warnings) and pointed it at the CI glbs via `--glb input/<ROOM>.glb --cutscene-mode <NAME> --input input --shot t=N,file=X.png` with `SDL_VIDEODRIVER=dummy`. The `FOGPOC_ANM_TRACE` / `FOGPOC_STEPTRACE` env vars expose the per-tick animation state.
+
+**W170 — DONE, PR #829** (commit `6030e67`, branch `audit/w170-dmsread-spawn-slot`): THE dmsRead SLOT-SEEDING MIS-ATTRIBUTION. The dmsReads (`Dms_CharacterTransformGet`, map7_s02_2.c:2241-2242) only read a TRANSFORM track into a slot and NEVER occupy it; `Chara_Spawn` (spawn.c:35-101) allocates the FIRST free slot. The dmsRead slot seeding ran BEFORE the spawns and seeded the slot with the TRACK NAME ("ALESSA"), pre-occupying it — the spawn landed in a LATER slot, mis-attributing every SetState. HALLWAY case 1: NPC0 seeded "Alessa" -> GhostChildAlessa's spawn lands in NPC1 -> SetState 25 hits GhostChildAlessa (no controller-map row for control 25) instead of Dahlia (control 25 -> status 22) — the character never animated (st=0). Fix: skip the dmsRead seeding for slot index < the driver's kind-0 spawn count (the spawn-filled range); the seed stands for the AMBIENT class only (slots >= N — the END/LAST zero-spawn drivers). Applied to both seeding sites (JSON loader + compiled loader). VERIFIED on the CI glb: Dahlia st=0->st=23 (animating), GhostChildAlessa st=0->st=7 (animating), the "no controller-map row" warning GONE. Gates PASS.
+
+**THE CI-GLB EMBED LAW (critical for testing)**: the driver table is served from the ROOM GLB's embed (scenes[0].extras.SH1X.cutscenes.<NAME>.driver) — the GLB-first law (W114-R2). The CI glbs carry MAIN's semantics (28ef663), so W168/W169's JSON fixes do NOT show up unless the GLB is re-embedded with `tools/glb_dms_embed.py --glb-dir <dir> --rooms <ROOM>` (reads the regenerated src/sh1_dms_dr_tab.h). The dmsRead fix (W170) is C code (always active), so it shows up against the original CI glb immediately.
+
+**W168 (PR #821) + W169 (PR #822) — the animation impact**: with W168 unfixed, the HALLWAY walk is STUCK at step 3 (case 3's timer autoAdvance=FALSE) — the charaStates at steps 4/7 NEVER fire, so Dahlia/GhostChildAlessa never get their step-4/7 animations. With W168 applied (re-embedded GLB), the walk advances 0->8 and the charaStates fire. Both are animation-affecting and already PR'd.
+
+**OPEN (next)**: the HALLWAY walk holds at step 8 (timer=60, msg 68) in headless mode — case 8 (map7_s02_2.c:2184-2187) is a message-only case (DisplayMapMsg + break, no stepInc); the advance 8->9 likely depends on the message-finish (audio) which the headless dummy driver does not drive. Investigate whether this is a headless artifact or a real advancement gap. Continue the animation audit on the other cutscenes (the dmsRead attribution class affects HIDDEN1, AMUSE1/2, POOL1, SIP, LOOKAR, NURSE1/2, PARK, etc. — all have dmsRead track names that differ from the spawn chara names).
+
+## SESSION W171 RECORD (2026-12-25) — THE ANIMATION AUDIT (cont.): THE Kaufmann ANIM-INFO TABLE PLACEHOLDER-STUB DATA GAP
+
+**W171 — CONFIRMED DATA-GAP BUG (NOT FIXABLE from the current rip/decomp)**: the POOL1 (and HIDDEN1, HP1F03, GARAGE1) Kaufmann freeze is caused by `NPC_KAUFMANN_ANIM_INFOS` having only **5 rows**, while the controller map drives it to packed statuses up to **45** (= `KaufmannAnim_22` active, via the packing law `status = animIndex*2 + active`).
+
+**THE ROOT CAUSE (triple-confirmed)**: the runtime indexes the table BY PACKED STATUS directly — `src/sh1_anm.c:462`: `return &baseAnimInfos[model->anim.status]`. `sh1_anm_npc_set_status` (`src/sh1_anm.c:3829-3890`) refuses any `packedStatus >= infoCount` with LOG_WARN "past the chara's anim-info table (N rows) — refused" and returns (no animation). The map is CORRECT: the map test (`tools/tests/npc_state_map_test.py:130-131`) asserts `POOL1: Kaufmann SetState 12 -> status 45`, and the packing law `ANIM_STATUS(animIdx,isActive) = (animIdx<<1)|isActive` (decomp `include/bodyprog/chara/anim.h:52-54`) confirms status 45 = `KaufmannAnim_22` active. DO NOT touch the map or the packing.
+
+**THE PLACEHOLDER-STUB (KEY FINDING)**: the decomp `include/maps/common/characters/kaufmann.h:83-85` declares `extern s_AnimInfo KAUFMANN_ANIM_INFOS[];` then **`// TODO: Not Kaufmann anims.`** — the 5-row table transcribed into the PoC is an **incomplete placeholder stub, NOT real data**. The real table (~46 rows, covering `KaufmannAnim_0..22` × 2 packed statuses) lives in the game binary's `.data` section and was NEVER recovered by the decomp. The PoC transcribed the stub verbatim, so every Kaufmann SetState above packed status 4 is refused → Kaufmann freezes at st=0.
+
+**THE VIOLATION SCAN (30 violations / 3 charas; all other 39 charas clean)**:
+- **Kaufmann**: 24 map rows (statuses 6..45) vs **5-row** table (needs ≥46 rows). Affected cutscenes: POOL1 (8 refused states), HP1F03 (6), HIDDEN1 (2), GARAGE1 (2).
+- **EndingKaufmann**: 6 map rows (statuses 34..45) vs **34-row** table (needs ≥46). No cutscene currently drives it above 33.
+- **EndingDahlia**: 4 map rows (statuses 45,46,48,50) vs **45-row** table (needs ≥51). No cutscene currently drives it above 44.
+
+**ISOLATED TO Kaufmann FOR THE LIVE CUTsCENES**: Mumbler (93 rows) and GhostDoctor (4 rows; HIDDEN1 targets state 0 → valid) are both fine. HIDDEN1's second GhostDoctor frozen at st=0 is CORRECT behavior, NOT a bug.
+
+**THE DATA-SOURCE GAP (why W171 cannot be fixed here)**:
+1. `/home/user/sh1_rip` contains only `ANIM/HB_BASE.ANM`, `ANIM/HB_M7S01.ANM`, `VIN/MAP7_S01.BIN`. **No `KAU.ANM`/`KAU2.ANM`** (the Kaufmann animation clips), **no `MAP7_S03.BIN`** (the VIN file that held the EndingKaufmann/EndingDahlia anim-info rows — the PoC tables cite VA ranges in it).
+2. A 16-byte-layout scan of `VIN/MAP7_S01.BIN` (struct `s_AnimInfo` at decomp `include/bodyprog/chara/anim.h:27-41`: ptr+status+hasVar+linkStatus+pad+duration+startKf+endKf) found 3 candidate tables (19, 37, 5 rows) but **none reach 46 rows** — the real Kaufmann table is NOT in MAP7_S01.BIN.
+3. `ci/glbs_chara/KAU.glb` carries 20 GLTF animation **clips** (the motion keyframes) but NOT the anim-info **metadata** (playbackFunc, duration, startKeyframeIdx, endKeyframeIdx) — that metadata is the table's content and lives in the binary.
+4. The decomp marks the table `// TODO: Not Kaufmann anims.` — a known unrecovered data gap.
+
+**THE RECOVERY PATH (required to fix W171)**: obtain the game binary (or a full rip including `KAU.ANM`/`KAU2.ANM` + `VIN/MAP7_S03.BIN`), extract `KAUFMANN_ANIM_INFOS[]` / `ENDINGKAUFMANN_ANIM_INFOS[]` / `ENDINGDAHLIA_ANIM_INFOS[]` from the `.data` section using the 16-byte `s_AnimInfo` layout, repopulate the 3 tables + their registry counts (`src/sh1_anm_npc_infos.h`), and verify POOL1/HIDDEN1/HP1F03/GARAGE1 animate. This is a SEPARATE PR (W171) when the data is available.
+
+**W170 CONTEXT**: the dmsRead slot-seeding fix (PR #829) does NOT help W171 — W170 fixed slot attribution (which chara gets the SetState); W171 is the anim-info table too small (the SetState is correctly attributed but refused at the anim layer). Both are animation-affecting and independent.
+
+**THE COMMANDMENTS (embedded, agents.md):** PRIORITIZE ACCURACY ABOVE ALL ELSE; NO FALSE POSITIVES (the stub is confirmed, not guessed — cited at kaufmann.h:85); ONE PR PER ISSUE (W171 is separate from W170); CITE THE DECOMP LINES; NEVER FORCE PUSH; AUDITOR-ONLY; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+## SESSION W167 RECORD (2026-12-25) — THE RANDOMIZED LIGHTNING + FIRE + WALLPAPER WAVE: THE WORLD-POOL GATE/ORDER/CLEAR LAWS (6 PoC PRs #813-#818 + 6 wallpaper twins #335-#340 + the #333 aggregate corrective + the 39-branch sweep)
+
+THE MANDATE (the cron audit loop, Job 582558, the 4th dispatch — the first three found the loop at step 0): the sequential workflow — commandments + worklog tail + open-PR state first; randomized chunk order; parallel audit agents; a verification agent per cluster; one PR per verified issue; cite the decomp lines; no force push.
+
+THE RECON: PoC main 28ef663 (v33.322), wallpaper main fb25cbe, decomp master ae9ba34; the open-PR map (PoC #777-#803: the cutscene SFX/audio/anim family — territory AVOIDED; the wallpaper twins #316-#334 mapped); the 21-TU twin-parity sweep: every divergent TU covered by an open twin, ZERO holes (but #333's head off-parity on 2 files — corrected below).
+
+THE ORDER (randomized, seed 0x18f466c15a13c6e7, 31 chunks): wallpaper_vk -> sh1_lightning -> sh1_fire -> sh1_worldobj -> sh1_tvnoise -> sh1_camdat -> sh1_env -> wallpaper_glue -> sh1_fx_pass -> sh1_raster -> sh1_drool -> wallpaper_parity -> camtrack -> sh1_glyph -> sh1_glass -> sh1_camera -> sh1_math -> sh1_lens_flare -> sh1_water -> sh1_mapdata -> sh1_ufo -> sh1_mapmsg -> sh1_snow -> sh1_vcam -> sh1_scene -> sh1_rain -> sh1_acid -> sh1_gte -> sh1_render -> sh1_smoke -> sh1_hud. First 3 taken this wave.
+
+THE AUDITS (3 parallel zero-trust agents + a verification+fix agent per cluster + the orchestrator's own read of every hunk):
+- 3-A FIRE: 3 candidate findings, ALL THREE REJECTED by the verification agent with decomp proof — the 240 reading was the PAL branch (data.h:43-50; NTSC gsScreenHeight = FRAMEBUFFER_HEIGHT_PROGRESSIVE = 224 via draw.c:32-35 — the v40-adjudicated misread, re-flagged here by the stale cite at sh1_fire.c:92 itself); the ABR=bits[7:6] layout was wrong (the Psy-Q getTPage packs abr<<5, libgpu.h:259-261 — the port's emitted ABR-3/2/2/0 was already exact); the page-Y premise was false (page Y = tpage bit 4 only; 0x6D shares page (13,Y=0) with 0x4D/0x0D — the (832,120) band and the tier UV mapping correct). ONE stale cite fixed.
+- 3-B LIGHTNING: F1 CONFIRMED (the world pool's draw gating), F5 CONFIRMED (the 32-bit Q12_DIV law + a dead line), F3 CONFIRMED IN PART (the D947C pool clear; the interference-timer half REJECTED with evidence), F2 CONFIRMED (the riser gates + D982C the fifth unported riser); the verification pass itself caught one more — the DECAY-AFTER-DRAW order law.
+- 3-C WALLPAPER: the twin coverage cross-check (no holes); #333's head carried an orphan W16X-A embed island in sh1_audio.c + 5x ast[192] in sh1_main.c (existing on NO main, falsifying the PR's own md5 table); F2-1 the severed Android glue (REMAINS #1 below).
+
+THE FINDINGS AND PRS (every state built standalone: make -j2 exit 0 ZERO warnings; lightning_family_test PASS all 8 checks; lightning_table_check byte-exact; the wallpaper unity gate -fsyntax-only EXIT=0; byte-reconstruction assertion (main + all fixes == the gated tree) before any branch was cut; twins md5-identical to the PoC branch files):
+- PoC #813 + wallpaper #335 — THE WORLD-POOL DRAW GATE (CERTAIN, behavioral): ln_world_one gated the draw on w->active; the engine gates on the UPDATE'S RETURN DESCRIPTOR (D917C:1898 ptr1 != NULL && field_48 != NULL — never a field_4 re-check; D9DF8 :2261/:2305-2310/:2313-2318): the kill tick (vy > 5) still walks+draws+decays its last sprite; the re-arm tick (case 1, ret NULL) draws AND walks nothing (the port walked — one extra node walk per landed faller per tick, desyncing the texture cycle); the D9C20 case-2 timer kill tick draws its last sprite.
+- PoC #814 + wallpaper #336 (stacked on #813) — THE DECAY-AFTER-DRAW ORDER (CERTAIN, behavioral): D9114 runs AFTER the draw (D917C:1910) and unconditionally per loop-1 slot; the port ran it BEFORE the draw — every drawn sprite one greyDecay step darker than the engine — and the early-return form would have skipped it on re-arm ticks.
+- PoC #815 + wallpaper #337 — THE 32-BIT Q12_DIV LAW (CERTAIN, unreachable-range bit-law): fixed_point.h:125-126's ((a)<<12)/b mirrored (LN_Q12_DIV) at the four DB6D0 sites (:2977/:2978/:3012/:3013); the 64-bit shift-divides (divergent for |a| >= 2^19 = Q12 128 m) + a dead assignment removed.
+- PoC #816 + wallpaper #338 — THE EPILOGUE ARM CLEAR (CERTAIN, behavioral): E7380 case 5 (:7136) runs func_800D947C (:1982-2008 — the 80-slot pool clear) before the family; the port set only the gate+step, so a re-arm RESUMED fallers frozen by a gate-down. The clear rides the 0->1 gate transition — the W148 tail feed re-calls the epilogue every tick, and the ungated variant (caught during verification) would have wiped the pool every tick.
+- PoC #817 + wallpaper #339 — THE RISER-GATE CITES (comment-only): func_800D982C @ D9DF8:2307-2310 (D_800EC3EC return), func_800D9AA0 @ D9C20:2220-2223 (D_800EC34C) — the old comment conflated the two; D982C joins the unported list (the fifth riser).
+- PoC #818 + wallpaper #340 — THE FIRE GEOM CITE (comment-only): 224's derivation = the NTSC chain (data.h:49 -> draw.c:35 -> data.h:17), not the PAL :47 branch — the misread's own source, killed at the root.
+- THE #333 CORRECTIVE (wallpaper, ADDITIVE commit 4382488, no force push): the aggregate twin's sh1_main.c + sh1_audio.c re-copied to the PoC-main states the PR's own md5 table claims (11ace0f6 / 6be462b4; the head was c0b07e65 / 90344fcd — the orphan W16X-A island); the unity gate EXIT=0 after the copy; the other 24 carried files were already at parity (blob-verified).
+- REJECTED (the wave's killed false positives — the verify pass earning its keep): fire F1 (the 240 PAL misread), fire F2 (the ABR bit layout), fire F3 (the page-Y premise), lightning F3's interference-timer half, the ungated epilogue clear.
+
+CLEANUP (the closed-PR branch sweep, verified BEFORE every deletion — merged_at + base + the stacked-strand check; 0 stranded): 28 PoC branches DELETED (the W152-W166 family: w152-tick-boundary, the w154 train, w156-handmin/a/b, w157/w158, the bed-timing family, w161-animflag-numeric/anim-info-table-size, w166-xa-check-twin, the W16X audio pair) + 11 wallpaper branches (the W154/W155 twin families).
+
+REMAINS (the honest tail):
+1. THE TOP ITEM — THE SEVERED ANDROID GLUE (wallpaper, CERTAIN, app-breaking at HEAD): W143's twin commit 555472e made sh1_main.c PoC-verbatim, deleting the 851-line __ANDROID__ graft — the 17 sh1_android_* bridges now have NO definition anywhere (nm 0/17; sh1_jni.c:48-64 externs them; CMakeLists compiles only fog_poc.c/sh1_hw_vk.cpp/vk/*.cpp/sh1_jni.c; the SH1_HW_RENDER tail include gate went with it — sh1_hw_render.c's 2905-line GLES backend is dead code); libsh1.so cannot link (UnsatisfiedLinkError at first class-init); android-ci RED on main (all 5 recent runs failed); the --hw argv arm and run_realtime's #elif __ANDROID__ arm are gone (selecting a HW backend makes main() return 1); the desktop contract harnesses fail (crop_pan_invariance.c implicit-decl errors; android_host_compile.sh gates 3/4; blit_crop_test.c rides a STALE and_blit_extracted.h). The fix per the W92-n recipe (bench/w92n/README.md): re-home the graft as a wallpaper-owned component (sh1_android_glue.c included by fog_poc.c after sh1_main.c) so every shared TU stays PoC-verbatim; alternatively retire the nm-gates (a product decision). Deferred to a fresh session's full context — the next wave's FIRST item.
+2. The lightning F4/F6 documented seams (the tpage-53/clut-67 texture seam + the field_E clut offset; D_800F3D8C/D_800F3D90) and the unported sub-spawn family (D982C, D9AA0, D9B90, D997C x5, the D7D08 noise grid).
+3. The D9DF8 kill tick is unreachable under the port's flat-floor y=0 model (fallers rise from -8 m at +4.83 m/s and cross y=0 before y=+5; the engine reaches the kill on real terrain) — the fixed branch is engine-exact for whenever the floor model gains terrain.
+4. The BIN-extracted tables (D_800ED274 18-row, D_800ED744, D_800EC770, the ELAST descriptors, D_800ED8B0/CC5C8) can only be fenced by citations — no C values exist in the decomp text.
+5. The cutscene-border geom-screen ramp (224->377) vs the fire SIZE paths (the port-wide fixed-224 policy for all five particle families) + sh1_water.c:4008's stale "240" banner (its own code uses 224).
+6. The next chunks in the W167 randomized order: sh1_worldobj -> sh1_tvnoise -> sh1_camdat -> sh1_env -> ... (+ camtrack.html and the wallpaper_parity sweep).
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+## SESSION W170 RECORD (2026-12-25) — SECONDARY ACCURACY AUDIT: randomized chunks, one verified lost-merge regression restored (PR #825)
+
+THE MANDATE (the owner's standing audit order, repeated verbatim this session): bug/stress tester + fixer + ACCURACY auditor for the cutscene path (animations, effects, voicelines, BGM overlaps); harnesses from verbatim game code; only .dms + .glb assets required; all constants/math EXACT to the decomp; no false positives; one PR per issue; cite decomp lines; never force-push; auditor-only (no new logic/features — components required for correct operation of current features excepted); rigorous audit of camtrack + PoC + the android wallpaper; sequential randomized chunk order; if context runs out, stop, make PRs, summarize.
+
+THE RECON (step 1 of the order): agents.md read in full (the commandments embedded below). Main at ac2aefd (v33.323) with SIX open PRs (#824 anim-info sparse-idx, #822 hallway timerc6, #821 hallway timer flags, #820 hidden1 case6, #819 worklog, #802 draft NPC anim SFX) — their territory (HALLWAY timers, HIDDEN1 case 6, the anim-info table indexing) avoided throughout. WORKLOG tail read (W162-B/W167 records). Decomp (silent-hill-decomp) + the wallpaper twin (sh-clock/wallpaper @b6bc31e, mirror of PoC 7dad0192) cloned; pristine main builds 0 warnings.
+
+THE ORDER (seed "2026-12-25-arena-audit-w170" sha256[:16]=90f56a497c774bfd, .audit_order_w170.json in the session dir): sh1_anm.c -> sh1_billboard.c -> sh1_fire.c -> sh1_water.c -> sh1_dms.c -> sh1_fog.c -> camtrack.html -> sh1_bgm.c -> wallpaper-twin-diff -> sh1_camera.c -> sh1_rain.c -> sh1_lightning.c -> sh1_vcam.c -> sh1_audio.c. The twin-diff chunk (9th) produced the session's PR; fog/fire were read in full (every line) against the decomp; anm/billboard/camtrack/bgm/lightning were swept by law-targeted reads + their gates.
+
+THE FINDING (PR #825, branch audit/w170-inflate-repeat-overrun): src/sh1_inflate.c's dynamic-block repeat arms (16/17/18) bounded-filled `while (rep-- && n < nlit + ndist)`, silently TRUNCATING a repeat past nlit+ndist and decoding on. puff.c:724-725 returns -6 ("too many lengths!") and zlib inflate.c's TABLE case rejects ("invalid bit length repeat", have+copy > nlen+ndist). This is the W154 finding (2) / PR #742 law — LOST from PoC main in a later stack merge (the sibling #741 stored-block law and the bb s16/veil laws survive; #742's guard AND its gate file are both absent from main), while the android-wallpaper twin KEPT it: the twin census (73/74 shared src files byte-identical) found sh1_inflate.c the ONLY divergent file, in exactly this hunk. CONTROL on pristine main: three crafted overrun streams (one per arm) decoded OK by the real TU while Python zlib rejects all three; exact-fill accepted by both. FIX: the verbatim `if (n + rep > nlit + ndist) { s->failed = 1; return 0; }` at all three arms (== stays legal), gate tools/tests/inflate_repeat_overrun_test.py recreated (FAIL 5 checks on main -> PASS; stored-boundary gate still PASS; build 0 warnings).
+
+INVESTIGATED, NOT CLAIMED (the false-positive discipline — each read to the decomp before deciding):
+- sh1_rain.c:523-524/526-527/542-543/646-647 round-half-up float->Q12 sites: NOT the Q12_TO_Q8 truncation class of #810 (no second truncation follows; the result stays Q12). The in-code family note (sh1_billboard.c's Q8-site census) classifies these as integer-grid RECONSTRUCTION sites that KEEP round-to-nearest by design. No PR.
+- sh1_fog.c (read in full vs bodyprog_80055028.c:341-476 + map_info.c presets + 80056D8C.c:565-579): FogDistanceSet, func_800559A8, func_80055A50, the curve table, and the THR preset constants all match. The one omitted branch (559A8's `temp_v0 < 0` re-round) needs depthShift=31, i.e. nearDist >= 2^30 Q8 — unreachable for every preset. tintEff's simplified form agrees with the GTE DPCS chain on the THR values (133,140,151 both forms) and the live env path overwrites it from the chain. No PR.
+- sh1_fire.c (read in full vs fire.c:79-436 + map1_s05.c:289-314 + map.h unions + bodyprog_math_8005BF38.c:271-274): spawn, emitter start, configs (incl. the field_1E slot — an apparent off-by-one in the initializer was triple-checked and is correct), func_64/68 advance (u16 death law, s_2 q4_12 signed shifts), renderer size/cull paths all match. The rise-in LUT clamp [0,33] differs from func_8005C7B0's unclamped index only outside the reachable envelope domain. No PR.
+- sh1_bgm.c voice allocator: the identity-first + oldest-steal order vs the engine's 4-pass voice_check (smf_io.c:818-878, never steals) is the DOCUMENTED W137 deviation (ripper render_wav law; unobservable on the corpus at peak 7/24 voices). Porting the passes needs an SPU key-status (SPU_OFF/OFF_ENV_ON) + stat_16 state model the port does not carry — a wave of its own, not a safe auditor fix. Recorded as remains.
+- sh1_lightning.c D_800F3D8C/D_800F3D90: the E7380 case-12/case-27 pair (map7_s03_3.c:7356/:7515) swaps func_800D917C's update path (field_44 skipped, func_800D88E8 walk + draw directly) for steps 12-27; the port notes it unmodeled (no storage). World slots spawn from the steps 6-11 dolly rows and can outlive into that window, so this is a REAL documented gap — but it sits on the fresh W167 ln_world_one fusion and needs a harness-driven wave (the emu truth), not a blind edit. Recorded as remains with cites.
+- camtrack.html: the W154 billboard twins are present (s16 delta at the LightTransform, veil gate = fogOn alone at the billboard site with fogColNZ kept at the mesh site, camQ8 floor form). Clean on the swept laws.
+- Gates run on main this session (corpus-free): npc_anim_link, cutscene_animstatus (A), step_data_waits, step_exit_calls, handmin_timer, chrc_step_rows, sfx_dispatch (63/63), default_clause_rows — ALL PASS. Corpus-bound gates SKIP/FAIL on absent assets only (no glbs staged in this sandbox; the CDN /sh1 rip is raw IPD/DMS, GLBs are factory-built).
+
+REMAINS (for the next wave, priority order): (a) the D_800F3D8C/D_800F3D90 D917C form swap (above) with an emu-side harness; (b) the BGM voice_check 4-pass port (needs the key-status model); (c) ENDBB case-4 container-select (W154 remains: port ends at step 8, truth 8->9->12); (d) LAST12 23@15 fg0/fg1 attribution; (e) the AABB cull port (Vw_AabbVisibleInFrustumCheck vw_calc.c:531-786 vs the anySpan heuristic — the seam investigation's remaining candidate); (f) guard-drop classes (w152_guard_scan.json), CAFE2 else-if ladder, sfx refire, audio-gate fusing.
+
+THE COMMANDMENTS (agents.md, embedded verbatim in the session record): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; UTILIZE VLM/PIXEL PEEPING; DO NOT ONLY PERFORM A SMOKE TEST; USE MULTIPLE PARALLEL AGENTS; check every finding is NOT a FALSE POSITIVE; PRIORITIZE COPYING VERBATIM CODE from GPL projects; launch audit agents until no errors; VISUAL audits matter; READ RELEVANT CODE FULLY - DO NOT SKIM READ; DO NOT HALLUCINATE REFERENCES; NO SHORTCUTS/HACKS; IF CONTEXT IS RUNNING OUT STOP AND REPORT; RESPOND IN ENGLISH ONLY; EMBED THE COMMANDMENTS INTO THE WORKLOG.
+## W170 (2026-12-25) — the ROW-RESIDUE wave: the cutscene world-light multiplier (PR #830) + the unmatched-statement map
+
+**THE MANDATE (the owner's order):** the cutscene path is still wrong — parts of the viewer (visual effects, sound effects, background audio, specific animations) are not ported; audit line by line, one PR per issue, no false positives, cite the decomp.
+
+**THE METHOD (new harness, saved: `harnesses/cutscene-row-residue`).** Instead of guessing at cutscenes, I instrumented the extractor itself: `tools/gen_driver_semantics.py`'s `sweep_driver()` turns each recognised statement into a row and `continue`s; anything that matches NO `CALL_PATTERNS` entry falls through the chain and disappears. A copy of that file with a residue recorder spliced into the fall-through tail (the ONLY difference — the classification is the shipped extractor's own) run over the whole decomp reports **1425 unmatched statements**, i.e. the candidate list of "engine calls in cutscene case bodies the port never sees". Aggregated: `g_SysWork.lightIntensity = Q12(x)` (~90), `LensFlare_LensFlareEnable/Disable()` 39, `Event_CharaAnimCmdExecute()` 32, `Game_TurnFlashlightOn()` 22, `Sfx_WithFlagsPlay(...)` 23 (the forms `sfxPos` still rejects), `Game_FlashlightAttribsSet()` 20, `Particle_UfoSpawn()` 19, `WorldEnv_PresetsSet/TransitionStart()` 25, `WorldGfx_CharaModelTransparentSet()` 10, `Sd_SfxAttributesUpdate`/`Sd_XaPreLoadAudioPreTaskAdd` 9. **A residue line is a CANDIDATE, not a defect** — e.g. `Particle_UfoSpawn` is modelled by `sh1_ufo.c`'s own per-driver table, not by the row extractor. Each one must be traced to its consumer first (the false-positive discipline).
+
+**PR #830 — THE WORLD-LIGHT MULTIPLIER (verified, filed).** `effects.c:476-478` folds `g_SysWork.lightIntensity` into the frame's light at ONE site for EVERY mode (`lightIntensity = Q12_MULT(func_8003F4DC(... spotLightIntensity ...), g_SysWork.lightIntensity)`), and the cutscene drivers write that global from their case bodies (`map6_s04_2.c:2473` AMUSE1 case 0 = `Q12(0.5f)`, `:2621` case 21 = `Q12(0.3594f)`, `:2671` default = `Q12(1.0f)`; LAST3's 12 rows `map7_s03_3.c:6134..6545`). **90 rows / 25 drivers were never extracted, embedded or applied**: the port carried the quantity as a room EXTRAs constant (`sh1_scene.c:795 g_sh1xLightFlicker`) whose only writer was the map1_s05 boiler-room driver, and `sh1_billboard.c:543-549` (already the engine's `Q12_MULT`) multiplied by 1.0 all cutscene long. Fix = one row kind end to end (extractor → `driver_semantics.json` → `k_semCLightInts` → the GLB embed → `sem_enter_step` fire + the END restore from `effects.c:211-218` / the boot snapshot). **TWO-SIDED MEASUREMENT** (a reverted print of the post-multiply light): main `afa18da` = 5324 at t=5 AND t=45; branch = **2662** (0.5 × 5324) and **1913** (0.3594 × 5324). Gate `tools/tests/cutscene_light_intensity_test.py`: ALL PASS on the branch, **13 FAIL** in its control on pristine main. Non-cutscene shots THRF9FD t=0/5/10 md5-identical. 25 driver/cutscene/audio/anim gates: identical pass/fail sets both trees.
+**JSON-diff honesty note:** `tools/driver_semantics.json` regenerates with a large textual diff because the sweep's `cameraCensus` walked the filesystem's directory order; a sorted-key semantic diff removes **0 lines** (the only added data is the new arrays). The descent is now `_dirs.sort()`ed so future regenerations are stable.
+
+**THE NEXT WAVE (in priority order, all candidates from the residue map, each needs a consumer trace first):** (a) `LensFlare_LensFlareEnable/Disable()` per case body — `sh1_lens_flare.c` has both functions and the cutscene END already calls `Enable`; the mid-cutscene `Disable` rows (NURSE2 case 4 `map7_s01_2.c:445`, HALLWAY/HIDDEN1 cases 4/6, AMUSE1 case 21 `map6_s04_2.c:2619`) do nothing today; (b) `WorldEnv_PresetsSet/TransitionStart` inside cutscene bodies (25 rows — `sh1_hud.c` has the preset pair table but only as a browser/room-default surface, never from a driver row); (c) the 23 `Sfx_WithFlagsPlay` rows the `sfxPos` pattern still rejects — `&NPC_CHARA(n).position` (resolvable through the port's slot table), `&g_WorldObject_Door.position` (resolvable through `sh1_worldobj.c`), and the genuinely unresolvable `&local`/engine-global forms (**do NOT invent a position** — split the family by resolvability); (d) `Game_TurnFlashlightOn()` / `Game_FlashlightAttribsSet()` (22 + 20) per case body; (e) `Event_CharaAnimCmdExecute` forms the state extractor misses (32); (f) `WorldGfx_CharaModelTransparentSet` (10).
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY; RE-FETCH `origin/main` AND DIFF YOUR BASE IMMEDIATELY BEFORE OPENING ANY PR; RE-EMBED THE ROOM GLB FROM THE TREE UNDER TEST BEFORE ANY CUTSCENE RUNTIME CLAIM.
+## W171 (2026-12-25) — the LENS-FLARE INHIBIT family (PR #832): the drivers' per-case `LensFlare_LensFlareDisable/Enable`
+
+**THE ROW.** The residue map's family (a). The engine's flag pair is
+`lens_flare.c:36-44` (`flare_inhibit_f = true/false`), its exec gate is
+`lens_flare.c:50-52` (`if (!g_LensFlareWork.flare_inhibit_f)`), the SAME flag
+gates the water-shimmer zone walk, and the only other writer is a map load
+(`shLensFlareInit`, `lens_flare.c:28-35`). **36 unguarded sites over 18 corpus
+driver fns**: 12 drivers Disable at their first case and Enable in their own
+`default` clause (AMUSE2 `map6_s04_2.c:2767`→`:3164`, AQSH1
+`map4_s01_2.c:387`→`:641`, HSPTL5 `map4_s04_2.c:480`→`:642`, ...), GARAGE1
+(`map5_s03_2.c:406`/`:531`→`:579`) and NURSE2 (`map7_s01_2.c:445`/`:460`→
+`:539` + the `map7_s02_2.c` twin) toggle mid-cutscene, AMUSE1 disables at case
+21 (`map6_s04_2.c:2619`→`:2668`), and **AQRM (`map4_s01_2.c:856`) + HSPTL4
+(`map4_s04_2.c:326`) disable and NEVER enable** — their default clauses carry
+no Enable, so the flag stays set until the next map load.
+
+**THE PORT'S DEFECT (two-sided).** `sh1_lens_flare.c` had only
+`sh1_lens_flare_enable()`, called UNCONDITIONALLY from the shared END stack and
+the class list's A1 §2.5 #5. So (i) every cutscene whose driver disables the
+flare drew it anyway, and (ii) the two drivers that never re-enable were forced
+back on at the END. The master chain's epilogue carries no Enable either
+(`map7_s03_3.c:5513-5522` = `Game_FlashlightAttribsSet()` + `lightIntensity`
+only), so the drivers' own rows ARE the whole law. Measured with a reverted
+print at the fx_pass gate (`FOGPOC_W171LF`, recipe saved in
+`harnesses/lens-flare-inhibit`), same GLB + command (AMUSE2 t=2): main
+`147d70c` = **0**, branch = **1**.
+
+**THE FIX (one row kind end to end).** Extractor `CALL_PATTERNS["lensFlare"]` +
+`{kind, step, set}` rows → `driver_semantics.json` (+450 lines, additive; the
+camera-census order churn was AVOIDED by merging the new keys into the
+committed JSON instead of regenerating it) → `Sh1SemCLensFlare` /
+`k_semCLensFlares` (34 rows after the per-driver `(fnGroup, step, set)` dedupe)
+→ the GLB embed's `lensFlares[]` (+ census) → `sem_lensflare_fire_group` fired
+once per step visit from `sem_enter_step` → **the END rewritten**: fire the
+driver's own `step == -1` rows and, with none, change NOTHING (the engine runs
+no code there). Plus `sh1_lens_flare_disable()` (VERBATIM `lens_flare.c:36-39`)
+and the two harness stubs (`w156_counter_walk_harness.c`,
+`w161_animflag_fire_harness.c` — they link `src/sh1_dms.c`).
+
+**THE GATE.** `tools/tests/cutscene_lens_flare_test.py`: ALL PASS on the branch,
+**20 FAIL** on pristine `147d70c`. A = the decomp sweep (every cite resolves to
+the real call with the same polarity AND the same case/default step; AQRM +
+HSPTL4 are the only disable-without-enable drivers), B = the compiled table,
+C = the embed (+ a live GLB's `lensFlares[]`), D = the runtime + the END law,
+E = the runtime trace (AMUSE2 case-0 Disable, its default clause re-enable at
+the END, AQRM's no-row branch). Non-cutscene THRF9FD t=1 md5 **identical**
+(`b5646106088366e4083a599530712a1e`) both trees; all 156 other
+`tools/tests/*.py` return the SAME exit codes as pristine main.
+
+**BASE HONESTY.** This branch is based on `147d70c` and does NOT carry W170
+(#830, still open) — the lightIntensity family is deliberately absent here even
+though the regenerate-everything route would have added it; the two PRs touch
+different fields of the same generated files, so whichever lands second needs
+one regeneration + the gate re-run.
+
+**NEXT (the residue map, unchanged priority):** `WorldEnv_PresetsSet/TransitionStart`
+(25), the 23 `Sfx_WithFlagsPlay` forms (split by position resolvability), the
+flashlight rows (`Game_TurnFlashlightOn` 22 / `Game_FlashlightAttribsSet` 20),
+the missed `Event_CharaAnimCmdExecute` forms (32), `WorldGfx_CharaModelTransparentSet`
+(10), and the chain master `func_800E3390` case 0 (`map7_s03_3.c:5275`: the
+finale's own boot Disable + `WorldEnv_PresetsSet(18,18)` + the
+`g_Cutscene_Update*` block — the chain's case-body surface is not walked yet).
+## SESSION W173 RECORD (2026-12-25) — THE SEVERED ANDROID GLUE: THE RE-HOME (wallpaper PRs #342/#343/#344 — the W167 REMAINS #1, closed)
+
+THE MANDATE (the cron audit loop, Job 583988): the sequential workflow — commandments + worklog tail + open-PR state first (PoC main 147d70ce (v33.323, the W163 record); 13 open PoC PRs #802/#819-#831 mapped and their territory AVOIDED — the lightIntensity family #827/#830, the dmsRead slot seeding #829, the pan-basis staging #828, the puff inflate #825, the anim-info sparse idx #824, the HALLWAY timer pair #821/#822, the HIDDEN1 decay hold #820, the W167/W170 worklog records #819/#826/#831; wallpaper main b6bc31e with ZERO open PRs), then the randomized chunk order — but step 1's recon surfaced the W167 record's OWN top REMAINS item (PR #819: "THE SEVERED ANDROID GLUE... Deferred to a fresh session's full context — the next wave's FIRST item"), so this wave took THAT first (the wallpaper is one of the three audit targets; the random-chunk sweep of the PoC files continues next wave).
+
+THE VERIFIED DEFECT (the parallel zero-trust audit agent's report — every claim re-checked by the orchestrator): the wallpaper's Android build was BROKEN on main — libsh1.so could not link, android-ci RED (runs 656/657: the build job's "Build debug APK" + verify-release both failing), no APK since the Dec-23 repo reset. The CI log's 20-name undefined-symbol list was LLD'S --error-limit TRUNCATION — the true count 30: g_hwBatch + the 17 sh1_android_* bridges + the sh1_audio_cutscene_xa_count/_row pair + the TEN sh1_bgm_* getters (the W99-G/W109 EOF seam the severance inventory had missed). ROOT CAUSE (multi-commit, not just W143): the W143 stand-down (pre-squash 555472e) made sh1_main.c PoC-verbatim, deleting the 851-line #ifdef __ANDROID__ backend graft + the run_realtime dispatch arm + the --hw argv arm + the EOF SH1_HW_RENDER composition gate; the W148-W152 twin carries (346a0be et al.) verbatim-ized sh1_audio.c/sh1_bgm.c/sh1_hud.c/sh1_env.c/sh1_billboard.c, taking their twin-only EOF seams (the XA getters, the BGM getters, live_apply_env_transition, the ShEnv S32 fields + the set_pair clear, the S32 blend machinery). The severed tree still compiled its DESKTOP gates clean (the graft is Android-only) — which is exactly how every twin-carry "unity gate EXIT=0" check passed while the APK build rotted: the android graft gate (bench/android_host_compile.sh) was the ONE harness that would have caught it, and it died SILENTLY at its own gate 3 (the set -e/grep -c trap).
+
+THE RECON METHOD (reusable): the pre-squash history is RETAINED SERVER-SIDE (GitHub keeps unreachable commits ~90 days; the API serves them by SHA) — the final graft vintage c5ab2c0f (the parent of the 555472e deletion) was fetched by raw-content API for every cpp TU, hash-verified, and used as the verbatim source. The pre-vintage files live in /home/z/my-project/work/w173-graft/ (pre_*.c) for the next waves.
+
+THE FIX (the W167/W92-n recipe — "re-home the graft as a wallpaper-owned component (sh1_android_glue.c included by fog_poc.c after sh1_main.c) so every shared TU stays PoC-verbatim"), in THREE PRs (one per issue):
+- WALLPAPER #342 (audit/w173-android-glue-rehome) — THE LINK BREAK: the NEW wallpaper-owned sh1_android_glue.c (1018 lines: the backend block VERBATIM sh1_main.c:2632-3392 — includes, the g_and_* statics, the 17 bridges, and_blit, the HW fwd decls, run_window_android; sh_env_transition_start VERBATIM sh1_billboard.c:601-620; live_apply_env_transition VERBATIM sh1_hud.c:219-237; the XA getters VERBATIM sh1_audio.c:5071-5107; the BGM getters VERBATIM sh1_bgm.c:903-997 — every piece byte-proven against the vintage by a mechanical containment check) + fog_poc.c's EOF seam (the glue under #ifdef __ANDROID__ + the SH1_HW_RENDER composition gate — un-orphans the 2905-line HW backend AND revives the desktop HW benches) + THE ONE UNAVOIDABLE sh1_main.c HUNK (run_realtime's #elif arm, the pre-W143 form — NO macro or runtime hook can redirect run_realtime's internal dispatch; the proof is in the PR body) + sh1_env.c's S32 fields + the set_pair clear (the v43 WA1-1 law) + sh1_jni.c's --hw re-route (the argv arm cannot be re-homed; the new sh1_android_set_hw bridge applies the backend at start() — timing-equivalent, sh1_hw_set_backend is a plain selector) + the gate count 17->18. VERIFIED: ANDROID GRAFT GATE PASS all 4 gates; the FULL LINK replicated host-side (fog_poc.o + sh1_hw_vk.o + vk/*.o + sh1_jni.o -> libsh1.so, ZERO undefined, against the Khronos Vulkan headers + the committed stubs); desktop build OK; gcc -E -P desktop TU delta vs main = EXACTLY the 7 inert sh1_env.c lines; blit_crop_test 816842146 checks 0 failures; crop_pan_invariance + battery_bench HW + bench_backend_ctor SELF-HEALED.
+- WALLPAPER #343 (audit/w173-s32-blend, stacked on #342) — THE GRADUAL BLEND: the other half of the severed transition (the Java side actively calls envTransition at Sh1WallpaperService.java:1728/:1843). Without the per-tick blend arm, envTransition() applies INSTANTLY while the engine's own printf still promises "~3 s raised-cosine" — the W92-n dead-store class. Restored VERBATIM (sh_clz32 + sh_progress_weight :568-599; the sh_env_tick S32 arm :692-710 — the engine's WorldEnv_Update effects.c:417-428 law; the sh_env_reset clear :1002-1008). NEW GATE bench/s32_blend_test.c (compiles the REAL unity TU under -D__ANDROID__): the armed blend is GRADUAL (first tick 86/352256 of the span), the raised-cosine is CONVEX (62% at 3/4 time — BELOW the linear 75%: the shape check's first draft had the convexity backwards and was corrected against the verbatim law, a caught-own-false-positive), monotonic, completes at 91 ticks (~3 s), sh_env_reset AND sh_env_set_pair cancel in-flight blends. CONTROL on #342's tree: 3 FAILs (the instant-swap mode). Desktop unchanged by construction (primType is 0 forever on the PoC engine — the else-arm is dead code there).
+- WALLPAPER #344 (audit/w173-graft-gate-silent-death) — THE GATE'S OWN BUG: 7 set -e traps (the bare $CC...; rc=$? where the errexit fires BEFORE the rc check so the captured stderr is never cat-ed; the bare -c object passes; the n=$(nm|grep -c) where grep -c exits 1 on ZERO matches — the severed case the gate exists to catch printed NOTHING). All now capture their rc and the explicit FAIL branch reports. CONTROL on the severed state: "0/17 + FAIL: expected 17 + EXIT 1" (previously: a silent stop). This is why the severance survived every desktop-gate check on the carry PRs.
+
+THE HONEST TAIL: the android-ci runs on the PR branches were IN FLIGHT at record time (runs 686/687 in_progress — the host-replicated link + the 4-gate harness are the sandbox proofs; the CI's own APK build is the owner-side confirmation); the random-chunk PoC sweep (the W170 candidate map: the LensFlare per-case rows, the WorldEnv_PresetsSet/TransitionStart cutscene rows, the 23 Sfx_WithFlagsPlay forms, the flashlight rows, the missed Event_CharaAnimCmdExecute forms, WorldGfx_CharaModelTransparentSet) remains the next waves' territory; the camtrack audit remains; the lively twin's fog_poc.c is UNAFFECTED (the seam is #ifdef __ANDROID__-gated — verified inert on desktop builds); the wallpaper twin-parity ledger now carries the documented divergences (sh1_main.c +12 lines, sh1_env.c +28, sh1_billboard.c +37 with #343 — all pre-verbatim graft text, the [W173 re-home note] comments mark them); the format-truncation warning pair (sh1_anm.c:802, sh1_audio.c:4059) is pre-existing engine-side (byte-PoC TUs — left alone).
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked — the blend-shape check's own error was caught and corrected against the verbatim law before shipping); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — the re-home restores existing behavior, the one new seam (sh1_android_set_hw) is a component required for the correct operation of the current backend-selection feature; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES (every graft piece byte-proven against the c5ab2c0f vintage); COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+### W167c — THE SEAM IS LOCALISED, ROOT-CAUSED AND FIXED: ONE GTE FEED ANCHOR PER MODEL INSTANCE (PR #840)
+
+STEP 1 OF THE W167b PLAN, EXECUTED (localise before fixing):
+- `--dbg-item N` sweep: all 83 collected items of HP0202 rendered ALONE at `--fixcam 1`, fog on, and again with `--nofog`; a seam pixel counts as "painted by item N" iff it is non-fog in the fog pass OR non-`(16,16,16)` in the no-fog pass (measured ambiguity: **0 pixels**). Result: **147/147 seam pixels are INTER-item (two DIFFERENT items on opposite sides); ZERO intra-item.** Four are 2x2 corners (item 44 up+right, item 42 down+left). The 11 distinct pairs: (44,42)x60, (23,24)x23, (36,47)x20, (20,42)x13, (37,47)x9, (23,20)x6, (42,20)x4, (47,20)x3, (35,20)x3, (20,24)x1, (24,21)x1 — EVERY pair inside IPD object `NU_BACK2`, buffer 2, objIdx 2, i.e. inside ONE console model instance.
+- The W167 wave's own prime suspect (the AABB cull port, item (a) above) is REFUTED for this defect: no pixel of the 147 is dropped by a cull — each item alone paints its side of the join.
+
+STEP 2 — THE DEFECT IS THE PER-ITEM GTE FEED ANCHOR, NOT THE FLOAT FOLD:
+- THE CONSOLE'S LAW: the GTE is fed ONE composed matrix per MODEL INSTANCE — `WorldMap_Draw` walks modelOrder -> buffer -> instance (map.c:1348-1447), adds the chunk edge to the instance translation (`modelCoord.workm.t += chunkEdge`, map.c:1408-1420) and composes it ONCE (`Vw_MultiplyAndTransformMatrix`, vw_calc.c:250-290) with ONE truncating `>>12` gte_rtirtr store (vw_calc.c:277-280). Every mesh buffer / material group of the instance rides that same matrix, so two items of one instance map a shared world vertex to the SAME MAC: **the console cannot crack an intra-instance join.**
+- THE PORT'S DEFECT: a baked item had no instance transform, so `transform_item2` anchored the s16 feed at the ITEM's own bbox centroid (sh1_render.c:1007-1016). The composed translation truncates, so every ITEM kept its OWN discarded remainder and the same world vertex landed one Q8 apart in two items of one instance.
+- THE MEASUREMENT (HP0202 `--fixcam 1`): items 42 (`NU_BACK2_m5` mat 8) and 44 (mat 9) both carry the world vertex (97.80078125, 0.80078125, -97.69921875) — Q8 (25037, 205, -25011), IDENTICAL in both POSITION accessors, exactly on the Q8 grid — yet projected to feed (-204,0,0) vs (-102,102,0), tinW (697,51,-861) vs (595,-51,-861), gm.tr (360,-18,1048) vs (415,-115,955); MAC_x 1,917,240 vs 1,921,180 -> **IR1 468 vs 469** -> sx2 **119 vs 120**, sy2 **-2 vs -3**, sz3 identical. One Q8 unit of IR is exactly the 1-pixel crack.
+
+THE FIX (PR #840): resolve the anchor ONCE per `(buffer, objIdx)` over the union of the instance's verts, with the same Q8-centroid rule (sh1_sh1x_ot.c "ONE GTE FEED ANCHOR PER MODEL INSTANCE"); untagged items (legacy GLBs, merged mapLink neighbours, posed nodes) keep the per-item anchor byte-for-byte. After the fix the shared vertex reads feed (-11,254,-833) / sx2 119 / sy2 -3 / sz3 874 in BOTH items.
+
+MEASURED (native 320x224, fog-colour-exact ENCLOSED holes, pristine main vs the branch): HP0202 cam0 12->3, cam1 15->**9**, cam2 29->4, cam3 18->7, cam4 21->4, cam5 5->4; fog-colour pixels cam1 **147->42**, cam4 **95->4**, cam2 102->24, cam3 101->27. The 9 THR* rooms: holes 0->0 everywhere, THRF9FD `--fixcam 1` bit-identical, per-quad screen-delta histogram dominated by 0 and +-1 px. 0 compiler warnings.
+
+WHAT REMAINS (NOT this mechanism — separate audit): the 9 residual holes are T-junctions between DISTINCT quads (item 42 edge (182,137)->(205,143) against item 20 edge (193,140)->(205,143)) — sub-pixel gaps in the authored IPD geometry, plus the class where the console's per-edge rounded span walker (`MakePolyXFPStep`, gpu_sw_backend.cpp:291-304) differs by +-1 px from an exact edge-function test. The exact `A = MATRIX.t + chunkEdge` anchor (bit-identical to the console's feed; needs the local-vertex extras + the map.c chunk-grid offset) is likewise a separate PR. Item (a) of the W167 list (the AABB cull port) is NOT refuted in general — only as the cause of THIS defect.
+## W172 (2026-12-25) — the WORLD-ENV PRESET family (PR #843): the drivers' per-case `WorldEnv_PresetsSet`
+
+**THE ROW.** The residue map's family (b). `WorldEnv_PresetsSet(idx0, idx1)`
+(`world/effects.c:301-305`) is `WorldEnv_TransitionStart(idx0, idx1,
+PrimitiveType_None, NULL, 0, 0)` **+** `WorldEnv_Update()` — an IMMEDIATE swap
+of the whole world-env state to `MAP_EFFECTS_INFOS[idx0]/[idx1]`
+(`WorldEnv_StateFromPreset`, `effects.c:376-400`: fog mode/distance/colour,
+world light intensity, tints, brightness, and the lens-flare/brightness
+enables). **9 unguarded sites over 7 corpus driver fns, every argument a
+literal**: SIP `map6_s01_2.c:268` case 0 (16,16) + `:557` default (7,4);
+DWSTWY `map3_s02_2.c:330` (16,16) + `:371` default (2,2); SQSU
+`map4_s01_2.c:1185` (14,14) + `:1263` default (7,4); HSPTL4
+`map4_s04_2.c:335` (15,15); AQRM `map4_s01_2.c:944` case 9 (7,4); the finale's
+`func_800E86BC` `map7_s03_3.c:7779`+`:7787` case 8 (17,17) then (9,9) and
+`func_800E787C` `:7481` case 23 / `:7556` case 31 (9,9).
+
+**THE PORT'S DEFECT (two-sided).** No carrier existed for these rows at all —
+the walk kept the ROOM's boot pair for the whole cutscene. Measured
+(`--cutscene-mode SIP --shot t=1`, same GLB, same command): the boot pair is
+{7,4} (`engine env: pair {7,4} … fog=9.3m`) but case 0 switches to preset 16;
+branch prints `[cutscene] step 0: WorldEnv_PresetsSet(16, 16)` +
+`[env] … spot 5734 wLI 204 fog OFF 163840`, main `147d70c` prints neither
+(0 occurrences), and the rendered frame differs on **84.9 %** of its bytes. At
+the END the default-clause row fires: `step -1: WorldEnv_PresetsSet(7, 4)`.
+
+**THE FIX (one row kind end to end).** Extractor `CALL_PATTERNS
+["worldEnvPair"]` + `{kind, step, idx0, idx1}` → `driver_semantics.json`
+(+144 lines, additive; merged into the committed JSON, NOT regenerated — the
+camera-census order churn is still avoided the W171 way) → `Sh1SemCEnvPair` /
+`k_semCEnvPairs` (10 rows after the per-driver dedupe) → the GLB embed's
+`worldEnvPairs[]` (+ census) → `sem_enter_step` fire + **the END hook** for the
+driver's own `step == -1` rows (the `default` clause IS the end path). The
+carrier is a one-slot request queue in `src/sh1_env.c`, drained by
+`sh_env_sync_live` into the env the frame is simulated from, applying the
+**already-verbatim** `sh_env_set_pair()` — with an out-of-range refusal the
+engine does not have (a malformed embed is refused loudly rather than reading
+past `MAP_EFFECTS_INFOS`).
+
+**THE GATE.** `tools/tests/cutscene_world_env_pair_test.py`: ALL PASS on the
+branch, **22 FAIL** on `147d70c`. A = the decomp sweep (cite → the real call
+line with the SAME literal pair and case/default step) **plus** a live count of
+the ramped sibling form so the "out of scope" note cannot rot; B = the compiled
+table; C = the embed (+ a live GLB); D = the seam/drain/fire/END hook;
+E = the runtime trace. Non-cutscene THRF9FD t=1 md5 **identical**
+(`b5646106088366e4083a599530712a1e`) both trees; every other
+`tools/tests/*.py` returns the SAME exit code on both trees.
+
+**THE NEXT FAMILY (recorded, deliberately NOT half-ported).** The RAMPMED
+sibling `WorldEnv_TransitionStart(a, b, PrimitiveType_S32, &var, 0,
+Q12(100.0f))` — 8 sites (`map4_s01_2.c:854` AQRM case 0, `map3_s02_2.c:372`
+DWSTWY default, `map7_s03_3.c:7452/:7557/:7788`). Each is driven by a per-map
+progress variable the same driver advances every tick (`D_800D5B00 +=
+Q12_MULT_FLOAT_PRECISE(g_DeltaTime, 12.0f)`; `D_800F483C += … * 3.0f`;
+`D_800D1FBC = MAX(D_800D1FBC, …)`): it needs a progress-variable carrier (the
+`func_8003F6F0` blend law) before the call can be fired. Porting the call
+without the carrier would be worse than the status quo.
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE;
+TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE
+DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/
+FEATURES/HACKS; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE
+VIA WORKLOG.MD; ENGLISH ONLY; RE-FETCH `origin/main` BEFORE OPENING ANY PR;
+RE-EMBED THE ROOM GLB FROM THE TREE UNDER TEST BEFORE ANY CUTSCENE RUNTIME
+CLAIM.
+
+---
+
+## SESSION W174 RECORD (2026-12-25) — THE W174 PR-FIRST MARATHON: 23 PRs REVIEWED, 19 MERGED, 3 CLOSED; THE STACKED-BASE TRAP FOUND AND RECOVERED; ISSUE #823'S FIX LANDED
+
+THE MANDATE (the owner's order): issue #823 + the new-PR review first ("merge if correct, reimplement wrong-fix-right-bug"), then the cutscene sweep.
+
+**#823 / PR #840** — the bug REAL, the fix CORRECT, MERGED. The issue's quad-diagonal mechanism was refuted against swanstation (POLY_GT4 IS two triangles, gpu_sw_backend.cpp:29-42 — recorded in the W167b ADDENDUM); the measured cause = the PER-ITEM GTE feed anchor's truncation remainder cracking INTRA-INSTANCE joins (147 fog-exact px at HP0202 --fixcam 1, 100% inter-item, all inside buffer 2/objIdx 2). The console's law verified by the primary in the decomp: ONE composed matrix per MODEL INSTANCE (map.c:1348-1447 walk; modelCoord.workm.t += chunkEdge at :1408-1420; Vw_MultiplyAndTransformMatrix's gte_rtirtr at vw_calc.c:264-283; func_80057090 feeds every mesh/material group the SAME viewMat). Fix = the per-(buffer,objIdx) Q8-centroid instance anchor; legacy per-item anchor kept for untagged items. Measured: fog-exact 147->42, holes 15->9; THRF9FD --fixcam 1 bit-identical. The residual 9 = T-junction + MakePolyXFPStep DDA class — honestly deferred.
+
+**THE FLEET (7 zero-trust agents, every decomp cite opened, gates + controls re-run):** R1 HALLWAY #820/#821/#822; R2 #825/#827/#828; R3 #829/#835/#838; R4 #830/#832; R5 the anim chain #824/#836/#837 (entry-for-entry vs the VIN overlay BINs: 622 rows 0 diffs vs main's 2934); R6 the LOCKER pair #839/#841; R7 wallpaper #342/#343/#344.
+
+**MERGED (this session):** #840, #837-via-#846, #825, #828, #830, #838, #839, #835, #841-via-#847, #832, #822, #820, #829, #819, #826, #831, #833, #834, #842, #844, #845, wallpaper #342/#343/#344. Every merge carried the primary's rebases: the generated header + driver_semantics.json REGENERATED via the extractor union after every family merge (lightIntensities + lensFlares + vibPlays — corpus now 90/37/1 rows). #835's mis-cite fixed (AMUSE2's slot-1 clear is :2934, not :2574). #841's F-census order fix. #820's CENSUS waits bump (1->2, the synthetic decay-gate row). #822's WORKLOG carries the W168 refutation note. #845 primary-verified at runtime with a fresh APU0002 GLB (msg 17 fires at timer Q12 897656 >= guard 897024).
+
+**CLOSED:** #821 (REFUTED — Event_CutsceneTimerAdvance.h:17-18 is (timer,rate,start,end,clampToEnd,autoAdvance); the PR inverted two already-correct rows; POOL1 case 14's (false,true) would be a dead end under its reading); #827 (superseded by #830's rows); #824/#836 (superseded by #846).
+
+**THE STACKED-BASE TRAP (new, important for every future wave):** #841 and #837 were filed with base = the PARENT PR's branch (audit/w170-locker-handmin-floors / audit/w170-kaufmann-anim-table), so their API "successful merge" landed in the WRONG branch, never main. Detection: after every API merge, `git fetch` and verify the merge sha is an ancestor of origin/main. Recovery: #846 (the anim chain re-issued to main, gates ALL PASS) and #847 (the vibplay re-issue). #843 retargeted live via PATCH base=main before its merge — the prevention recipe.
+
+**OPEN:** #843 NEEDS_WORK (4 items in the PR comment: the dead build_chain worldEnvPairs arm — map7_s03_3.c:5274 (18,18) never extracted; the 9-sites/7-drivers claim is actually 12/8; the secondary cites; the gate's missing direction). #802 stays DRAFT.
+
+**REMAINS (the owner's standing focus, unchanged):** the sequential all-cutscene sweep (NURSE1 short/no dialogue, dialogue missing, wrong length/speed, camera angles); the local GLB-factory tests on random rooms + HERO before any CI run; LAST5 voiceline skip->crash + the god-birth/lightning ending; the full audio stack (per-room ambient in EXTRAs at ipd conversion, KDT/VAB); the missed decomp additions list (weather gate, particles+envEffects, DMS/ANIM spawns, mapLink corpus, lens flare per zone); boot-time lazy voice loading; the 115 anim-status rows; the pan-basis consumers; the held-item system.
+
+**ENVIRONMENT (this box):** repos re-cloned fresh (poc @ v33.325 start, wallpaper, lively, harnesses, shdecomp 161M); the rip intact at sh1_assets (SND 12M, XA_stitched 359M); glbs_chara/glbs_all WIPED (regenerable via ipd2gltf.py --input sh1_assets/BG --search-roots sh1_assets/TIM); /home/user unwritable (gates hardcoding it need path adaptation); the CI version-bump bot moves main after every merge — FETCH BEFORE EVERY OPERATION; GitHub mergeability lags after a force-push (wait ~20-45s or retry).
+
+**THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH (own PR branches with --force-with-lease only, per the W162-B note); ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES AFTER EVERY FAMILY MERGE.

@@ -2241,8 +2241,7 @@ static void vc_set_data_to_vw_system(VcWork *w_p, int32_t cam_mv_type) {
          * lookAtMat) — the view IS the bone mat (the one-shot consume) */
         w_p->updateLookAtMat = 0;
         w_p->view_mat = w_p->lookAtMat;
-        return;
-    }
+    } else
     if (cam_mv_type == VC_MV_SELF_VIEW) {
         vc_self_view_timer += g_vc_delta_time;
         noise_ang.vx = vc_s16(vc_cam_mat_noise(4, R2_NS1_VX, R2_NS2_VX, vc_self_view_timer));
@@ -2263,6 +2262,25 @@ static void vc_set_data_to_vw_system(VcWork *w_p, int32_t cam_mv_type) {
     } else {
         w_p->view_mat = w_p->cam_mat;
     }
+    /* W171: THE PAN BASIS — this function's vwSetViewInfoDirectMatrix
+     * push (vc_main.c:2904 bone / :2926 self-view noise / :2930 cam_mat)
+     * is the moment the engine's view coord becomes THIS tick's view
+     * matrix; Vc_StereoBalanceGet dots it back via
+     * Vw_CoordHierarchyMatrixCompute(vwGetViewCoord(), ...) (vc_util.c:
+     * 384-385) + Math_MultiplyMatrix's first-column dot (math.h:137-140).
+     * Stage the pushed matrix's first column (Q12 entries) into the
+     * audio module so positional fires pan by it. The engine order is
+     * preserved: the map-event driver (Sfx_WithFlagsPlay) runs BEFORE
+     * vcMoveAndSetCamera->vcExecCamera in the frame (game_sys_states.c:
+     * 151 vs the sysstate func above it), so a fire sees LAST tick's
+     * staged column — here too (the fires run in the DMS walk, before
+     * this tick's exec). Before W171 nothing staged the basis outside
+     * the FOGPOC_SFXVIEW test knob, so Vc_StereoBalanceGet's port twin
+     * always returned the mono default 0 (vc_util.c:371-374 form) and
+     * every positional SFX played centered. */
+    sh1_audio_sfx_listener_view((double)w_p->view_mat.m[0][0],
+                                (double)w_p->view_mat.m[1][0],
+                                (double)w_p->view_mat.m[2][0]);
 }
 
 /* vcRetSmoothCamMvF (vc_main.c:398-445, 0x800812CC) */

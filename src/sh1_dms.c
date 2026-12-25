@@ -806,6 +806,10 @@ typedef struct {
                                          * extractor's honest bound, was 8) */
     int  nPages;
     int  plain;                      /* the audio-less gate               */
+    int  hasTimerGe;                 /* W161-F3: the message's own timer
+                                      * guard `g_Cutscene_Timer >= Q12(x)`
+                                      * (map6_s04_2.c:2581)               */
+    int32_t timerGeQ12;
 } Sh1DmsSemMsg;
 
 /* sh1_anm.c NPC twins (unity include order: sh1_dms.c precedes sh1_anm.c - hoisted
@@ -850,6 +854,7 @@ typedef struct { int step; int fnGroup; int sfxId; int form;
 typedef struct {
     int step; int fnGroup; int32_t fromQ12, rateQ12, capQ12; int clamp, autoAdv;
     int handMin;   /* W156: the hand-written MIN advance (below) */
+    int32_t floorQ12; /* W170: the paired MAX floor (-1 = none) */
 } Sh1DmsSemTimer;
 /* W128-C: timerGuardQ12 — the fade's mid-case arm guard (ENDC case 12,
  * map7_s03_3.c:7966-7969 `if (g_Cutscene_Timer > Q12(375.0f))` — the
@@ -884,6 +889,13 @@ typedef struct { int step; int fnGroup; int law;
  * pre-switch step-window guard (the four ending sites); the port has
  * no pad, the row fires ONCE as the traced presentation event. */
 typedef struct { int fnGroup; int lo; int hi; int fired; } Sh1DmsSemRumble;
+/* W171: THE DIRECT PLAY ROW — Vibration_PlayStrength(script, strength)
+ * inside a case body (LOCKER case 8: VibScriptIdx_Unk18 @ 96,
+ * map1_s01.c:900). One-shot at its step, fired ONCE as the traced
+ * presentation event (the port has no pad — the rumble row's honest
+ * form); the script/strength ride verbatim from the extraction. */
+typedef struct { int step; int fnGroup; int scriptIdx; int strength;
+                 int fired; } Sh1DmsSemVibPlay;
 /* W127: THE STATE-STEP JUMP LAW — SysWork_StateStepSet(0, N) (game.h:
  * 474-503) re-points sysStateSteps[0] at N DIRECTLY: the driver case
  * graphs are NOT linear step+1 progressions. The walk loads ONLY the
@@ -927,7 +939,7 @@ typedef struct { int step; int fnGroup; int npc; char name[8]; } Sh1DmsSemDmsRea
 /* W127/F5: THE SLOT FREE — Chara_ModelCharaIdClear(&NPC_CHARA(n))
  * (spawn.c:128-140): the slot n is freed for the next spawn
  * (AMUSE2 case 29 frees slot 1 before Dahlia's case-45 spawn). */
-typedef struct { int step; int fnGroup; int npc; int op; } Sh1DmsSemClear;  /* W160-F6: op 1 = ModelAnim_StatusIncrement (anim.status++), 0 = Chara_ModelCharaIdClear */
+typedef struct { int step; int fnGroup; int npc; int op; } Sh1DmsSemClear;  /* W160-F6: op 1 = ModelAnim_StatusIncrement (anim.status++), W174: op 2 = ModelAnim_StatusDecrement (anim.status--), 0 = Chara_ModelCharaIdClear */
 /* W127/F8: THE AWAIT-ANIM GATE — Event_CharaAnimPlayToEnd(&chara,
  * animState) / Event_CharaAnimCmdExecute(CharaAnimCmd_AwaitAnimEnd,
  * &chara, ...) (events_util.c:715-731 / :110-133): the step advances
@@ -948,7 +960,8 @@ typedef struct { int step; int fnGroup; int state; int form; char target[12]; } 
  * NPC4 += dt*0.25 capped at 1.0 — THE GOD'S BIRTH FADE-TO-BLACK). */
 typedef struct { int step; int fnGroup; int npc; int op;
                  int32_t rateQ12, valueQ12;
-                 int32_t capQ12, floorQ12; } Sh1DmsSemTimerC6;
+                 int32_t capQ12, floorQ12;
+                 int firesStepReset; } Sh1DmsSemTimerC6;
 /* W127/F11: THE DIRECT TIMER WRITE — g_Cutscene_Timer = Q12(x) (the
  * case body's own assignment, map7_s01_2.c:296 NURSE1 case 8's 21.0f):
  * applied verbatim at the step's entry, BEFORE any gate reads the
@@ -1011,6 +1024,28 @@ typedef struct { int step, fnGroup, bone;
 typedef struct { int step, fnGroup, guard, buf; char file[24]; } Sh1DmsSemDmsLoad;
 typedef struct { int step, fnGroup, write; int32_t value; } Sh1DmsSemMachine;
 typedef struct { int step, fnGroup; int32_t value; } Sh1DmsSemDmsIndex;
+/* W170 (lightIntensity audit): THE WORLD-LIGHT MULTIPLIER ROWS —
+ * g_SysWork.lightIntensity = Q12(x) inside a case body. The engine folds
+ * the value into the light EVERY frame (effects.c:476-478), so the
+ * case body's one-shot write holds for its whole step. Per-STEP rows:
+ * one driver writes several values from several cases (LAST3's 12 rows,
+ * map7_s03_3.c:6134..6545; AMUSE2 0.5/0.3594/1.0, map6_s04_2.c:2473/
+ * :2621/:2671). `valueQ12` is the q19_12 the engine stores (Q12(x) is
+ * TO_FIXED — it TRUNCATES, fixed_point.h:30-31). */
+typedef struct { int step, fnGroup; int32_t valueQ12; } Sh1DmsSemLightInt;
+/* the hostile-count bound: the corpus max is 12 rows on one driver
+ * (LAST3); 32 is the loud-reject bound, the same discipline the other
+ * fixed families carry. */
+#define SH1_DMS_SEM_LIGHTINTS 32
+/* W171 (lens-flare audit): THE LENS-FLARE INHIBIT ROWS —
+ * LensFlare_LensFlareDisable()/Enable() inside a case body
+ * (lens_flare.c:36-44: g_LensFlareWork.flare_inhibit_f = true/false).
+ * `set` is the engine boolean (1 Disable, 0 Enable); the flag gates the
+ * flare exec (lens_flare.c:50-52) and the water-shimmer walk, so the case
+ * body's one-shot holds until the next row. The corpus max is 6 rows on
+ * one driver (NURSE2's twin fns); 16 is the loud-reject bound. */
+typedef struct { int step, fnGroup, set; } Sh1DmsSemLensFlare;
+#define SH1_DMS_SEM_LENSFLARES 16
 typedef struct { int step, fnGroup, kind, slot;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
@@ -1108,6 +1143,18 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemClear    semClears[SH1_DMS_SEM_SLOTS * 4];
     Sh1DmsSemAwait    semAwaits[SH1_DMS_SEM_WAITS];
     Sh1DmsSemTimerSet semTimerSets[SH1_DMS_SEM_TIMERS];
+    /* W170: the case bodies' g_SysWork.lightIntensity = Q12(x) writes */
+    Sh1DmsSemLightInt semLightInts[SH1_DMS_SEM_LIGHTINTS];
+    int               semLightIntsN;
+    int32_t           semLightIntBootQ12;   /* the pre-cutscene value the
+                                             * END restores when the driver
+                                             * has no step==-1 restoration
+                                             * row (effects.c:211-218's
+                                             * Game_FlashlightAttribsSet is
+                                             * the general END law) */
+    /* W171: the case bodies' LensFlare_LensFlareDisable/Enable rows */
+    Sh1DmsSemLensFlare semLensFlares[SH1_DMS_SEM_LENSFLARES];
+    int                semLensFlaresN;
     /* W148: the timer_C6 ramp rows + the per-slot fade state (the
      * SubCharacter's own timer_C6 values — the draw consumes them) */
     Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
@@ -1126,10 +1173,12 @@ typedef struct Sh1DmsPlayer {
     int             semFallsN;
     Sh1DmsSemCross   semCross[SH1_DMS_SEM_STEPS];
     Sh1DmsSemRumble  semRumble[SH1_DMS_SEM_STEPS];
+    Sh1DmsSemVibPlay semVibPlays[SH1_DMS_SEM_STEPS];
     int             semMaxStep[SH1_DMS_SEM_FNS];
     int             semMsgsN, semStatesN, semSpawnsN, semWaitsN;
     int             semSfxN, semTimersN, semFadesN;
     int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
+    int             semVibPlayN;
     int             semJumpsN, semAGatesN;
     int             semDmsReadsN, semClearsN, semAwaitsN, semTimerSetsN;
     /* W127/F3: the fn groups + the walk's current group + the per-group
@@ -1321,6 +1370,10 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     memset(p->semFeedFn, 0, sizeof(p->semFeedFn));
     p->semCamShiftXQ12 = 0;
     p->semHeroRotYQ12 = 0;
+    /* W170: the world-light multiplier's pre-cutscene value — the END
+     * restores it when the driver carries no default-clause row
+     * (effects.c:211-218's Game_FlashlightAttribsSet is the END law) */
+    p->semLightIntBootQ12 = sh1_scene_light_intensity_q12_get();
     sh1_mapmsg_clear();
     p->rateQ12 = (int32_t)(rate * (double)(1 << DMS_Q12_SHIFT));
     if (p->rateQ12 < 1) p->rateQ12 = 1;    /* 0 would freeze the cutscene */
@@ -1833,10 +1886,12 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semFadesN = p->semStepIncN = p->semStepResetN = 0;
                 p->semCrossN = 0;
                 p->semRumbleN = 0;
+                p->semVibPlayN = 0;
                 p->semJumpsN = 0;
                 p->semAGatesN = 0;
                 p->semDmsReadsN = p->semClearsN = 0;
                 p->semAwaitsN = p->semTimerSetsN = 0;
+                p->semLightIntsN = 0;
                 /* W148: the timer_C6 ramp state */
                 p->semTimerC6N = 0;
                 memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
@@ -1895,6 +1950,9 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     m->fnGroup = fg;
                     m->msgIdx = idx;
                     m->plain = jint(mv, "plain", 0) != 0;
+                    /* W161-F3: the timer guard (absent = unguarded) */
+                    m->hasTimerGe = jint(mv, "timerGe", 0) != 0;
+                    m->timerGeQ12 = jint(mv, "timerGuardQ12", 0);
                     /* W127/F2: ALL the BIN array's entries copy (the
                      * engine's audioCmds walk is unbounded, one fire per
                      * page-Finish — events_util.c:577-578; the old 24
@@ -2084,6 +2142,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     int clamp = jintb(tv, "clampToEnd", 0);
                     int autoA = jintb(tv, "autoAdvance", 0);
                     int handM = jintb(tv, "handMin", 0);
+                    int32_t floorQ = (int32_t)jint(tv, "floorQ12", -1);
                     int dup = 0;
                     for (int e = 0; e < p->semTimersN && !dup; e++) {
                         const Sh1DmsSemTimer *t = &p->semTimers[e];
@@ -2091,7 +2150,8 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             t->fromQ12 == from &&
                             t->rateQ12 == rate && t->capQ12 == cap &&
                             t->clamp == clamp && t->autoAdv == autoA &&
-                            t->handMin == handM) dup = 1;
+                            t->handMin == handM &&
+                            t->floorQ12 == floorQ) dup = 1;
                     }
                     if (dup) continue;
                     Sh1DmsSemTimer *t = &p->semTimers[p->semTimersN++];
@@ -2099,6 +2159,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     t->fnGroup = fg;
                     t->fromQ12 = from; t->rateQ12 = rate; t->capQ12 = cap;
                     t->clamp = clamp;  t->autoAdv = autoA;  t->handMin = handM;
+                    t->floorQ12 = floorQ;
                 }
                 const JValue *fdJ = jarr(drv, "fades");
                 for (int i = 0; i < jcount(fdJ); i++) {
@@ -2244,6 +2305,21 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         r->fired = 0;
                     }
                 }
+                /* W171: the direct Vibration_PlayStrength rows — the
+                 * case-body one-shots (the embed's vibPlays list) */
+                const JValue *vpJ = jarr(drv, "vibPlays");
+                for (int i = 0; i < jcount(vpJ); i++) {
+                    const JValue *ev = jat(vpJ, i);
+                    if (!ev || ev->type != JV_OBJ) continue;
+                    if (p->semVibPlayN < SH1_DMS_SEM_STEPS) {
+                        Sh1DmsSemVibPlay *v = &p->semVibPlays[p->semVibPlayN++];
+                        v->step = jint(ev, "step", 0);
+                        v->fnGroup = jint(ev, "fnGroup", 0);
+                        v->scriptIdx = jint(ev, "scriptIdx", -1);
+                        v->strength = jint(ev, "strength", 0);
+                        v->fired = 0;
+                    }
+                }
                 /* W127: THE JUMP LAW rows — ONLY the UNCONDITIONAL in-case
                  * StateStepSet sites load (the walk takes them verbatim,
                  * the engine's own case graphs); the guarded rows stay the
@@ -2344,7 +2420,8 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->step = jint(rv, "step", 0);
                     r->fnGroup = jint(rv, "fnGroup", 0);
                     r->npc = jint(rv, "npc", 0);
-                    r->op = !strcmp(jstr(rv, "op", ""), "statusInc") ? 1 : 0;
+                    r->op = !strcmp(jstr(rv, "op", ""), "statusInc") ? 1
+                            : !strcmp(jstr(rv, "op", ""), "statusDec") ? 2 : 0;
                 }
                 /* W127/F8: THE AWAIT-ANIM GATES */
                 const JValue *awJ = jarr(drv, "awaitAnims");
@@ -2381,6 +2458,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->valueQ12 = (int32_t)jint(rv, "valueQ12", 0);
                     r->capQ12 = (int32_t)jint(rv, "capQ12", -1);
                     r->floorQ12 = (int32_t)jint(rv, "floorQ12", -1);
+                    r->firesStepReset = jintb(rv, "firesStepReset", 0);
                 }
                 /* W127/F11: THE DIRECT TIMER WRITES */
                 const JValue *tsJ = jarr(drv, "timerSets");
@@ -2403,6 +2481,55 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->fnGroup = fg;
                     r->valueQ12 = v;
                     r->guard = (int)jint(rv, "guard", 0);
+                }
+                /* W171: THE LENS-FLARE INHIBIT ROWS — the case
+                 * bodies' LensFlare_LensFlareDisable()/Enable()
+                 * (lens_flare.c:36-44). Same embed-first law as every
+                 * other family: the GLB's own rows serve, the compiled
+                 * k_semCLensFlares twin is the no-embed fallback. */
+                const JValue *lfJ = jarr(drv, "lensFlares");
+                for (int i = 0; i < jcount(lfJ); i++) {
+                    const JValue *rv = jat(lfJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semLensFlaresN >= SH1_DMS_SEM_LENSFLARES) break;
+                    int step = jint(rv, "step", 0);
+                    int fg = jint(rv, "fnGroup", 0);
+                    int set = jint(rv, "set", 0) ? 1 : 0;
+                    int dup = 0;
+                    for (int e = 0; e < p->semLensFlaresN && !dup; e++)
+                        if (p->semLensFlares[e].fnGroup == fg &&
+                            p->semLensFlares[e].step == step &&
+                            p->semLensFlares[e].set == set) dup = 1;
+                    if (dup) continue;
+                    Sh1DmsSemLensFlare *r =
+                        &p->semLensFlares[p->semLensFlaresN++];
+                    r->step = step;
+                    r->fnGroup = fg;
+                    r->set = set;
+                }
+                /* W170: THE WORLD-LIGHT MULTIPLIER ROWS — the case
+                 * bodies' g_SysWork.lightIntensity = Q12(x) writes
+                 * (effects.c:476-478). Same embed-first law as every
+                 * other family: the GLB's own rows serve, the compiled
+                 * k_semCLightInts twin is the no-embed fallback. */
+                const JValue *liJ = jarr(drv, "lightIntensities");
+                for (int i = 0; i < jcount(liJ); i++) {
+                    const JValue *rv = jat(liJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semLightIntsN >= SH1_DMS_SEM_LIGHTINTS) break;
+                    int step = jint(rv, "step", 0);
+                    int fg = jint(rv, "fnGroup", 0);
+                    int32_t v = (int32_t)jint(rv, "valueQ12", 0);
+                    int dup = 0;
+                    for (int e = 0; e < p->semLightIntsN && !dup; e++)
+                        if (p->semLightInts[e].fnGroup == fg &&
+                            p->semLightInts[e].step == step &&
+                            p->semLightInts[e].valueQ12 == v) dup = 1;
+                    if (dup) continue;
+                    Sh1DmsSemLightInt *r = &p->semLightInts[p->semLightIntsN++];
+                    r->step = step;
+                    r->fnGroup = fg;
+                    r->valueQ12 = v;
                 }
                 /* W136-T4: THE A7 ROW FAMILIES — the ten the W127-era
                  * pinned schema did not carry (the stale-embed root
@@ -2818,6 +2945,14 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             p->semTimerSets[i].step)
                             mx[p->semTimerSets[i].fnGroup] =
                                 p->semTimerSets[i].step;
+                    /* W170: the world-light rows bound the walk the same
+                     * way (their step IS a case number) */
+                    for (int i = 0; i < p->semLightIntsN; i++)
+                        if (FGOK(p->semLightInts[i].fnGroup) &&
+                            mx[p->semLightInts[i].fnGroup] <
+                            p->semLightInts[i].step)
+                            mx[p->semLightInts[i].fnGroup] =
+                                p->semLightInts[i].step;
                     for (int i = 0; i < p->semStepResetN; i++)
                         if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] <
                             p->semStepReset[i].step)
@@ -2853,9 +2988,31 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                  * timeline (the first-free allocation at the walk's
                  * step entries). The shared map7_s03 table carries slot
                  * 0 twice (SIBYL then LITL) — the FIRST read wins. */
+                /* W170: the spawn-filled slot range. Chara_Spawn
+                 * (spawn.c:35-101) allocates the FIRST free slot
+                 * (model.charaId == Chara_None) — the driver's own
+                 * kind-0 spawns fill slots 0..N-1 in order. The
+                 * dmsReads (Dms_CharacterTransformGet, map7_s02_2.c:
+                 * 2241-2242) only read a TRANSFORM track into a slot
+                 * (position/rotation) and NEVER occupy it — the track
+                 * name (e.g. "ALESSA") is NOT the slot's physical
+                 * chara. So a dmsRead targeting a slot the spawns will
+                 * fill must NOT seed it: the seed would pre-occupy the
+                 * slot, pushing the spawn to a LATER slot and
+                 * mis-attributing every SetState on that slot (HALLWAY
+                 * case 1: NPC0 seeded "Alessa" -> GhostChildAlessa's
+                 * spawn lands in NPC1 -> SetState 25 hits
+                 * GhostChildAlessa (no controller row) instead of
+                 * Dahlia (control 25 -> status 22)). The seed stands
+                 * for the AMBIENT class only (slots >= N — the END
+                 * and LAST zero-spawn drivers). */
+                int nSpawnFree = 0;
+                for (int e = 0; e < p->semSpawnsN; e++)
+                    if (p->semSpawns[e].kind == 0) nSpawnFree++;
                 for (int i = 0; i < p->semDmsReadsN; i++) {
                     const Sh1DmsSemDmsRead *r = &p->semDmsReads[i];
                     if (r->npc < 0 || r->npc >= SH1_DMS_SEM_SLOTS) continue;
+                    if (r->npc < nSpawnFree) continue;  /* the spawn fills it */
                     if (p->semSlotSeeded[r->npc]) continue;   /* first wins */
                     const char *chara =
                         sh1_anm_dms_chara_name(r->name);
@@ -3154,6 +3311,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
     p->semStepIncN = p->semStepResetN = p->semCrossN = 0;
     p->semRumbleN = 0;
+    p->semVibPlayN = 0;
     p->semJumpsN = p->semAGatesN = 0;
     p->semDmsReadsN = p->semClearsN = 0;
     p->semAwaitsN = p->semTimerSetsN = 0;
@@ -3183,6 +3341,9 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     memset(p->semFeedFn, 0, sizeof(p->semFeedFn));
     p->semCamShiftXQ12 = 0;
     p->semHeroRotYQ12 = 0;
+    /* W170: the world-light rows + the boot snapshot */
+    p->semLightIntsN = 0;
+    p->semLightIntBootQ12 = sh1_scene_light_intensity_q12_get();
     /* W136-T4: the embed's malloc'd A7 rows — the compiled loader's
      * reset frees them so the compiled route serves under the chain (a
      * fresh copy would be a second owner of the same rows) */
@@ -3270,6 +3431,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         memset(m, 0, sizeof(*m));
         m->step = sm->step; m->fnGroup = sm->fnGroup;
         m->msgIdx = sm->msgIdx; m->plain = sm->plain;
+        m->hasTimerGe = sm->hasTimerGe; m->timerGeQ12 = sm->timerGeQ12;
         m->nAudio = sm->nAudio < SH1_DMS_SEM_CMDS ? sm->nAudio
                                                   : SH1_DMS_SEM_CMDS;
         for (int c = 0; c < m->nAudio; c++)
@@ -3325,6 +3487,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         tt->fromQ12 = t->fromQ12; tt->rateQ12 = t->rateQ12;
         tt->capQ12 = t->capQ12;
         tt->clamp = t->clamp; tt->autoAdv = t->autoAdv; tt->handMin = t->handMin;
+        tt->floorQ12 = t->floorQ12;
     }
     for (int i = 0; i < d->nFades && p->semFadesN < SH1_DMS_SEM_FADES; i++) {
         const Sh1SemCFade *f = &d->fades[i];
@@ -3364,6 +3527,14 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         r->fnGroup = d->rumble[i].fnGroup;
         r->lo = d->rumble[i].lo; r->hi = d->rumble[i].hi;
         r->fired = 0;
+    }
+    for (int i = 0; i < d->nVibPlays &&
+             p->semVibPlayN < SH1_DMS_SEM_STEPS; i++) {
+        Sh1DmsSemVibPlay *v = &p->semVibPlays[p->semVibPlayN++];
+        v->step = d->vibPlays[i].step; v->fnGroup = d->vibPlays[i].fnGroup;
+        v->scriptIdx = d->vibPlays[i].scriptIdx;
+        v->strength = d->vibPlays[i].strength;
+        v->fired = 0;
     }
     for (int i = 0; i < d->nJumps && p->semJumpsN < SH1_DMS_SEM_JUMPS; i++) {
         Sh1DmsSemJump *j = &p->semJumps[p->semJumpsN++];
@@ -3426,6 +3597,24 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->valueQ12 = d->timerSets[i].valueQ12;
         t->guard = d->timerSets[i].guard;
     }
+    /* W171: the lens-flare inhibit rows (k_semCLensFlares — the
+     * compiled twin of the embed's lensFlares[]) */
+    for (int i = 0; i < d->nLensFlares &&
+         p->semLensFlaresN < SH1_DMS_SEM_LENSFLARES; i++) {
+        Sh1DmsSemLensFlare *t = &p->semLensFlares[p->semLensFlaresN++];
+        t->step = d->lensFlares[i].step;
+        t->fnGroup = d->lensFlares[i].fnGroup;
+        t->set = d->lensFlares[i].set;
+    }
+    /* W170: the world-light multiplier rows (k_semCLightInts — the
+     * compiled twin of the embed's lightIntensities[]) */
+    for (int i = 0; i < d->nLightInts &&
+         p->semLightIntsN < SH1_DMS_SEM_LIGHTINTS; i++) {
+        Sh1DmsSemLightInt *t = &p->semLightInts[p->semLightIntsN++];
+        t->step = d->lightInts[i].step;
+        t->fnGroup = d->lightInts[i].fnGroup;
+        t->valueQ12 = d->lightInts[i].valueQ12;
+    }
     /* W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor the
      * chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
      * 1250-1292; LAST5 fn1 case 6's NPC4 grow 0.25/s cap 1.0 = the
@@ -3441,6 +3630,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->valueQ12 = d->timerC6s[i].valueQ12;
         t->capQ12 = d->timerC6s[i].capQ12;
         t->floorQ12 = d->timerC6s[i].floorQ12;
+        t->firesStepReset = d->timerC6s[i].firesStepReset;
     }
     sh1_dms_sem_load_cams(p, d);
     /* the step bound + the slot seeding — the embed loader's own laws */
@@ -3501,9 +3691,22 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
             for (int g = 0; g + 1 < SH1_DMS_SEM_FNS; g++)
                 if (!mx[g + 1]) mx[g + 1] = mx[g];
         }
+        /* W170: the spawn-filled slot range. Chara_Spawn (spawn.c:35-101)
+         * allocates the FIRST free slot (model.charaId == Chara_None) —
+         * the driver's own kind-0 spawns fill slots 0..N-1 in order.
+         * The dmsReads (Dms_CharacterTransformGet, map7_s02_2.c:2241-
+         * 2242) only read a TRANSFORM track into a slot and NEVER occupy
+         * it — the track name is NOT the slot's physical chara. So a
+         * dmsRead targeting a spawn-filled slot must not seed it (the
+         * seed would pre-occupy the slot, mis-attributing every
+         * SetState — see the JSON loader's W170 note). */
+        int nSpawnFreeC = 0;
+        for (int e = 0; e < p->semSpawnsN; e++)
+            if (p->semSpawns[e].kind == 0) nSpawnFreeC++;
         for (int i = 0; i < p->semDmsReadsN; i++) {
             const Sh1DmsSemDmsRead *r = &p->semDmsReads[i];
             if (r->npc < 0 || r->npc >= SH1_DMS_SEM_SLOTS) continue;
+            if (r->npc < nSpawnFreeC) continue;  /* the spawn fills it */
             if (p->semSlotSeeded[r->npc]) continue;
             const char *chara = sh1_anm_dms_chara_name(r->name);
             if (!chara) continue;
@@ -4439,6 +4642,28 @@ extern void sh1_audio_bgm_track_switch(const char *track, int law);
 /* drivers' own graphs; the group END hands off to the next group's      */
 /* step 0 (the SysWork_StateSetNext hand-off).                           */
 /* ==================================================================== */
+/* W161-F3: the timer value AFTER this tick's Event_CutsceneTimerAdvance
+ * (block (b) below), without mutating p. The message's `timer >= Q12(x)`
+ * guard is evaluated after the advance in the engine's case body
+ * (map6_s04_2.c:2578-2581), so the message gate reads this preview. The
+ * three branches mirror block (b) exactly: the hand-written MIN advance,
+ * the from-clamp-up, and the rate advance with the optional cap clamp. */
+static const Sh1DmsSemTimer *sem_timer_at(const Sh1DmsPlayer *p, int step);
+static int32_t sem_timer_after_advance(const Sh1DmsPlayer *p, int step,
+                                       double dt) {
+    const Sh1DmsSemTimer *t = sem_timer_at(p, step);
+    if (!t) return p->timerQ12;
+    int32_t adv = DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), t->rateQ12);
+    if (t->handMin) {
+        int32_t nt = p->timerQ12 + adv;
+        return nt < t->capQ12 ? nt : t->capQ12;
+    }
+    if (p->timerQ12 < t->fromQ12) return t->fromQ12;
+    int32_t nt = p->timerQ12 + adv;
+    if (nt > t->capQ12 && t->clamp) return t->capQ12;
+    return nt;
+}
+
 static const Sh1DmsSemMsg *sem_msg_at(const Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < p->semMsgsN; i++)
         if (p->semMsgs[i].fnGroup == p->semFnIdx &&
@@ -4560,6 +4785,18 @@ static void sem_status_inc(const Sh1DmsPlayer *p, int step, int npc) {
         printf("[cutscene] step %d: ModelAnim_StatusIncrement(&NPC_CHARA(%d).model.anim) — %s\n", step, npc,
                chara ? chara : "no chara in the slot");
     if (chara) sh1_anm_npc_status_increment(chara);
+}
+
+/* W174: the ModelAnim_StatusDecrement(&NPC_CHARA(n).model.anim) row
+ * (map5_s02_2.c:606, POOL1 case 12): the slot's chara gets the engine's
+ * anim->status-- (model.h:166-169) — status only, no time seed. */
+static void sem_status_dec(const Sh1DmsPlayer *p, int step, int npc) {
+    if (npc < 0 || npc >= SH1_DMS_SEM_SLOTS) return;
+    const char *chara = sem_slot_chara(p, npc);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: ModelAnim_StatusDecrement(&NPC_CHARA(%d).model.anim) — %s\n", step, npc,
+               chara ? chara : "no chara in the slot");
+    if (chara) sh1_anm_npc_status_decrement(chara);
 }
 
 /* W137: HARRY'S STATES. A SetState on the player changes PLAYER_EXTRA().state
@@ -4872,6 +5109,87 @@ static void sem_leave_step(Sh1DmsPlayer *p) {
     }
 }
 
+/* W171 (lens-flare audit): THE LENS-FLARE INHIBIT FIRE — the case
+ * body's `LensFlare_LensFlareDisable()` / `LensFlare_LensFlareEnable()`
+ * (lens_flare.c:36-44). The engine's switch runs the case ONCE per entry
+ * (game.h:506-514), so the write is a one-shot per step visit, exactly
+ * like the timer rows. The carriers are the port's twin seams: disable ->
+ * g_flaresys.flareInhibit = 1, enable -> sh1_lens_flare_enable() (both
+ * VERBATIM to lens_flare.c:36-44), which sh1_fx_pass.c:61 (the flare
+ * exec's gate) and sh1_tvnoise.c:1501 / sh1_water.c:139 (the water
+ * shimmer) read every frame. Embed-first, compiled fallback — the same
+ * two-source law as every other family. */
+void sh1_lens_flare_disable(void);
+void sh1_lens_flare_enable(void);   /* the W135-A4 seam (lens_flare.c:41-44) */
+
+static void sem_lensflare_apply(int set, int step, const char *src) {
+    if (set) sh1_lens_flare_disable();
+    else     sh1_lens_flare_enable();
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: LensFlare_LensFlare%s() — "
+               "flare_inhibit_f = %s (lens_flare.c:%d-44; %s)\n",
+               step, set ? "Disable" : "Enable",
+               set ? "true (the flare AND the water shimmer are held off "
+                     "by the !flare_inhibit_f gate at lens_flare.c:50-52)"
+                   : "false",
+               set ? 36 : 41, src);
+}
+
+static void sem_lensflare_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semLensFlaresN > 0) {
+        for (int i = 0; i < p->semLensFlaresN; i++) {
+            const Sh1DmsSemLensFlare *r = &p->semLensFlares[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_lensflare_apply(r->set, step, "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nLensFlares; i++) {
+            const Sh1SemCLensFlare *r = &cd->lensFlares[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_lensflare_apply(r->set, step, "the compiled row");
+        }
+    }
+}
+/* W170 (lightIntensity audit): THE WORLD-LIGHT MULTIPLIER FIRE — the
+ * case body's `g_SysWork.lightIntensity = Q12(x)` write. The engine's
+ * switch runs the case ONCE per entry (game.h:506-514), so the value is
+ * a one-shot per step visit, exactly like the timer/dmsLoad rows. The
+ * carrier is the port's single g_SysWork.lightIntensity stand-in
+ * (sh1_scene.c; the sh1_billboard.c per-frame Q12_MULT that matches
+ * effects.c:476-478 runs on it). Embed-first, compiled fallback — the
+ * same two-source law as every other family. */
+void sh1_scene_light_intensity_q12_set(int32_t q12);
+
+static void sem_lightint_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semLightIntsN > 0) {
+        for (int i = 0; i < p->semLightIntsN; i++) {
+            const Sh1DmsSemLightInt *r = &p->semLightInts[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_scene_light_intensity_q12_set(r->valueQ12);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: g_SysWork.lightIntensity = "
+                       "%.4f (Q12 %d) — the WORLD-LIGHT multiplier the "
+                       "frame's light is scaled by (effects.c:476-478)\n",
+                       step, (double)r->valueQ12 / 4096.0, r->valueQ12);
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nLightInts; i++) {
+            const Sh1SemCLightInt *r = &cd->lightInts[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_scene_light_intensity_q12_set(r->valueQ12);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: g_SysWork.lightIntensity = "
+                       "%.4f (Q12 %d) — the WORLD-LIGHT multiplier the "
+                       "frame's light is scaled by (effects.c:476-478)\n",
+                       step, (double)r->valueQ12 / 4096.0, r->valueQ12);
+        }
+    }
+}
+
 /* the step's one-shot rows — fired ONCE per step visit (the entered
  * latch); the scrub-back re-arms (a replay re-fires, the PoC's viewer
  * semantics — the engine is linear) */
@@ -4907,10 +5225,14 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     sem_player_calls(p, step, 1);
     sem_animflag_fire(p, step);   /* W155: the AnimFlag_Visible draw gate */
     sem_sfxpos_fire(p, step);     /* W155: the Sfx_WithFlagsPlay rows */
+    /* W171: the case body's LensFlare_LensFlareDisable/Enable write */
+    sem_lensflare_fire_group(p, step);
     if (step < 0 || step >= SH1_DMS_SEM_STEPS) return;
     if (p->semEntered[step]) return;
     p->semEntered[step] = 1;
     const int fn = p->semFnIdx;
+    /* W170: the case body's g_SysWork.lightIntensity = Q12(x) write */
+    sem_lightint_fire_group(p, step);
     /* W127/F11: THE DIRECT TIMER WRITE — g_Cutscene_Timer = Q12(x) (the
      * case body's own assignment, NURSE1 case 8's 21.0f,
      * map7_s01_2.c:296): applied verbatim BEFORE any gate reads the
@@ -5091,9 +5413,28 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
             if (sh1_dms_step_trace()) printf("[cutscene] step %d: Chara_Spawn %s (spawn.c:79-101 — "
                    "the first-free-slot law)%s\n", step, s->chara,
                    slot >= 0 ? "" : " — NO FREE SLOT (8 live)");
-            if (slot >= 0)
+            if (slot >= 0) {
                 snprintf(p->semSlots[slot], sizeof(p->semSlots[0]),
                          "%s", chara);
+                /* W170: THE LIVE-INSTANCE STAGING (the W135-A5 law the
+                 * spawns2 case-1 and chain case-5 rows already carry):
+                 * Chara_Spawn's first-free-slot write is
+                 * `NPC_CHARA(i).model.charaId = charaId` (spawn.c:95)
+                 * + `anim.flags |= AnimFlag_Visible` (spawn.c:117-121)
+                 * — that pair is what puts the chara in Game_NpcUpdate's
+                 * loop and in front of the renderer (npc_main.c:256-260,
+                 * :362-364). A NAME-only slot leaves the SetState writes
+                 * and the *_LAST swap rebinding 0 instances (POOL1's
+                 * Mumbler: Chara_Spawn(Chara_Mumbler, ..., 17) case 7,
+                 * map5_s02_2.c:580 — the slot took the name and no
+                 * instance ever staged). sh1_anm_chara_slot_spawn is
+                 * the func_800E9444/Chara_Spawn twin (bzero + charaId +
+                 * AnimFlag_Visible, map7_s03_3.c:8078-8085; spawn.c:35):
+                 * primary rows are already staged by the boot's
+                 * load-row staging, alias rows take the row-keyed
+                 * rebind, an unstaged chara refuses loudly. */
+                sh1_anm_chara_slot_spawn(chara);
+            }
         } else {
             /* the LOAD / FSIMAGE — W127/F10 + W130: the model swap class.
              * THE ENGINE'S OWN LAW (verified in full): Chara_Load
@@ -5171,6 +5512,7 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         if (c->fnGroup != fn || c->step != step) continue;
         if (c->npc < 0 || c->npc >= SH1_DMS_SEM_SLOTS) continue;
         if (c->op == 1) { sem_status_inc(p, step, c->npc); continue; }
+        if (c->op == 2) { sem_status_dec(p, step, c->npc); continue; }
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"
                " — slot %d freed (%s)\n", step, c->npc, c->npc,
                p->semSlots[c->npc][0] ? p->semSlots[c->npc] : "already free");
@@ -5249,6 +5591,24 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
             fprintf(stderr, "[cuttrace] step %d: the rumble row fires "
                     "(window %d..%d)\n", step, r->lo, r->hi);
     }
+    /* W171: THE DIRECT PAD PLAY — Vibration_PlayStrength(script,
+     * strength) in the case body (LOCKER case 8: VibScriptIdx_Unk18,
+     * 96 — map1_s01.c:900; the script's waveform is
+     * g_VibScript_Steps[28], vibration.c:50/:71). Fires ONCE at its
+     * step as the traced presentation event, before the case body's
+     * sfx rows below (the engine's own order at :900-902). */
+    for (int i = 0; i < p->semVibPlayN; i++) {
+        Sh1DmsSemVibPlay *v = &p->semVibPlays[i];
+        if (v->fnGroup != fn || v->fired || v->step != step) continue;
+        v->fired = 1;
+        if (sh1_dms_step_trace()) printf("[cutscene] step %d: Vibration_PlayStrength(script %d, %d) — the direct pad play (map1_s01.c:900 form); the "
+               "port has no pad — the row fires as the traced event\n",
+               step, v->scriptIdx, v->strength);
+        if (getenv("FOGPOC_CUTTRACE"))
+            fprintf(stderr, "[cuttrace] step %d: the vibPlay row fires "
+                    "(script %d, strength %d)\n",
+                    step, v->scriptIdx, v->strength);
+    }
     /* W134-W2b: THE LIGHTNING HOOKS — the A6 §4 storyboard's case
      * numbers (the map7_s03 fx family: func_800E1788(1/2/3) the birth
      * flashes at cases 19/22; the ground-static arm at case 25; the
@@ -5300,6 +5660,8 @@ int sh1_screen_is_fade_none(void);
 int sh1_cutscene_border_state(void);
 void sh1_cutscene_light_restore(void);
 void sh1_lens_flare_enable(void);
+/* W170: the world-light multiplier carrier (sh1_scene.c) */
+int32_t sh1_scene_light_intensity_q12_get(void);
 
 /* W135-A4: THE END RESTORE STACK — the default clause's own ordered
  * restore chain, the VERBATIM sequence of map7_s03_3.c:5493-5522 (the
@@ -5440,6 +5802,7 @@ static void sem_end(Sh1DmsPlayer *p) {
         if (c->step != -1 || c->npc < 0 || c->npc >= SH1_DMS_SEM_SLOTS)
             continue;
         if (c->op == 1) { sem_status_inc(p, -1, c->npc); continue; }
+        if (c->op == 2) { sem_status_dec(p, -1, c->npc); continue; }
         LOG_INFO("[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"
                " — slot %d freed\n", c->npc, c->npc);
         /* W159: the default-clause clear despawns the instance too
@@ -5447,12 +5810,47 @@ static void sem_end(Sh1DmsPlayer *p) {
         if (p->semSlots[c->npc][0]) sh1_anm_chara_slot_despawn(p->semSlots[c->npc]);
         p->semSlots[c->npc][0] = 0;
     }
-    /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 (AMUSE2's own
-     *     default :3164 + NURSE2's :539: flare_inhibit_f = false) */
-    sh1_lens_flare_enable();
-    LOG_INFO("[cutscene] the END: LensFlare_LensFlareEnable() — "
-           "flare_inhibit_f = false (lens_flare.c:41-44; AMUSE2's "
-           "default map6_s04_2.c:3164)\n");
+    /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 — as the
+     *    DRIVER's own default-clause row, not as a general END law.
+     *    W171 (lens-flare audit): the census is explicit — 12 corpus
+     *    drivers re-enable from their default clause (AMUSE2
+     *    map6_s04_2.c:3164, NURSE2 map7_s01_2.c:539, AQSH1
+     *    map4_s01_2.c:641, ...), but AQRM (map4_s01_2.c:856) and
+     *    HSPTL4 (map4_s04_2.c:326) DISABLE at case 0 and never enable:
+     *    in the engine no code runs at the end of those cutscenes, so
+     *    `flare_inhibit_f` simply STAYS true until the next map load's
+     *    shLensFlareInit (lens_flare.c:28-35). The old unconditional
+     *    enable here forced the flare back on for those two. The master
+     *    chain's epilogue carries no Enable either (map7_s03_3.c:5513-
+     *    5522: Game_FlashlightAttribsSet() + lightIntensity only) — so
+     *    the rows ARE the whole law. */
+    {
+        int fired = 0;
+        if (p->semLensFlaresN > 0) {
+            for (int i = 0; i < p->semLensFlaresN; i++) {
+                const Sh1DmsSemLensFlare *r = &p->semLensFlares[i];
+                if (r->step != -1) continue;
+                sem_lensflare_apply(r->set, -1,
+                                    "the driver's own default clause");
+                fired = 1;
+            }
+        } else {
+            const Sh1SemCDriver *cd = sem_cdrv(p);
+            for (int i = 0; cd && i < cd->nLensFlares; i++) {
+                const Sh1SemCLensFlare *r = &cd->lensFlares[i];
+                if (r->step != -1) continue;
+                sem_lensflare_apply(r->set, -1,
+                                    "the driver's own default clause");
+                fired = 1;
+            }
+        }
+        if (!fired)
+            LOG_INFO("[cutscene] the END: no LensFlare row in this "
+                   "driver's default clause — flare_inhibit_f is LEFT AS "
+                   "THE LAST CASE SET IT (map7_s03_3.c:5513-5522 carries "
+                   "no Enable; only a map load's shLensFlareInit resets "
+                   "it, lens_flare.c:28-35)\n");
+    }
     /* 9. Game_FlashlightAttribsSet() + lightIntensity = Q12(1.0f) —
      *     :5521 (the effects.c:211-218 law: intensity 1.0 + the
      *     flashlight's own light attribs; the port's carrier restore) */
@@ -5460,6 +5858,57 @@ static void sem_end(Sh1DmsPlayer *p) {
     LOG_INFO("[cutscene] the END: Game_FlashlightAttribsSet() + "
            "g_SysWork.lightIntensity = Q12(1.0f) (map7_s03_3.c:5521; "
            "the boot light restored through sh1_cutscene_light_restore)\n");
+    /* W170 (lightIntensity audit): THE WORLD-LIGHT MULTIPLIER AT THE
+     * END. The engine's END law is effects.c:211-218 —
+     * Game_FlashlightAttribsSet() writes `g_SysWork.lightIntensity =
+     * Q12(1.0f)` before restoring the flashlight's bone pair — and the
+     * drivers own default clauses that carry an explicit restoration row
+     * (15 corpus drivers: e.g. AMUSE2 map6_s04_2.c:2671, NURSE2's twin
+     * :539-542, HIDDEN1 map7_s02_2.c:2057) write their own value at the
+     * same moment. Fire the driver's own step==-1 rows first (the
+     * verbatim site order: the default clause's body, then the shared
+     * epilogue); with no such row the epilogue's Q12(1.0f) is the value
+     * (and the pre-cutscene carrier value — the boot snapshot — is what
+     * the identity restores to). */
+    {
+        int restored = 0;
+        if (p->semLightIntsN > 0) {
+            for (int i = 0; i < p->semLightIntsN; i++) {
+                const Sh1DmsSemLightInt *r = &p->semLightInts[i];
+                if (r->step != -1) continue;
+                sh1_scene_light_intensity_q12_set(r->valueQ12);
+                restored = 1;
+                LOG_INFO("[cutscene] the END: g_SysWork.lightIntensity = "
+                       "%.4f (Q12 %d) — the driver's own default-clause "
+                       "restoration row\n",
+                       (double)r->valueQ12 / 4096.0, r->valueQ12);
+            }
+        } else {
+            const Sh1SemCDriver *cd = sem_cdrv(p);
+            for (int i = 0; cd && i < cd->nLightInts; i++) {
+                const Sh1SemCLightInt *r = &cd->lightInts[i];
+                if (r->step != -1) continue;
+                sh1_scene_light_intensity_q12_set(r->valueQ12);
+                restored = 1;
+                LOG_INFO("[cutscene] the END: g_SysWork.lightIntensity = "
+                       "%.4f (Q12 %d) — the driver's own default-clause "
+                       "restoration row\n",
+                       (double)r->valueQ12 / 4096.0, r->valueQ12);
+            }
+        }
+        if (!restored) {
+            /* no row: the epilogue's own Game_FlashlightAttribsSet value
+             * is the pre-cutscene carrier (the boot snapshot) */
+            sh1_scene_light_intensity_q12_set(p->semLightIntBootQ12);
+            LOG_INFO("[cutscene] the END: g_SysWork.lightIntensity = "
+                   "%.4f (Q12 %d) — the boot value (no default-clause "
+                   "row; effects.c:211-218's Game_FlashlightAttribsSet "
+                   "writes Q12(1.0f) and the carrier snapshotted at "
+                   "boot)\n",
+                   (double)p->semLightIntBootQ12 / 4096.0,
+                   p->semLightIntBootQ12);
+        }
+    }
     /* 10. func_8003D01C() + Player_WeaponAttackRestore() — :5515-5516
      *     (the held-item hide-flag clear + the weapon-attack restore —
      *     the weapon surface is the W135-A3 lane, print-only here) */
@@ -5985,8 +6434,18 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * next audioCmd (W127/F9: INCLUDING the read-past adjacent
          * entries); SelectEntry0 advances */
         const Sh1DmsSemMsg *m = sem_msg_at(p, step);
+        /* W161-F3: the message's own guard — the INIT (the message not
+         * yet live) waits until the post-advance timer reaches it. The
+         * guard is monotonic (the timer only rises here), so a live
+         * message needs no re-test. */
+        if (m && m->hasTimerGe && p->semMsgIdx != m->msgIdx &&
+            sem_timer_after_advance(p, step, dt) < m->timerGeQ12)
+            m = NULL;
         if (m && m->nPages > 0) {
             if (p->semMsgIdx != m->msgIdx) {
+                if (sh1_dms_step_trace())
+                    printf("[cutscene] msg %d start: step %d timer Q12 %d\n",
+                           m->msgIdx, step, (int)sem_timer_after_advance(p, step, dt));
                 /* the INIT — Gfx_MapMsg_Draw's first call returns Finish
                  * (map_msg.c:96-120) -> the FIRST audioCmd fires         */
                 p->semMsgIdx = m->msgIdx;
@@ -6136,7 +6595,21 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * guarded stepInc rows were dropped at extraction (the
                  * timer row owns the advance); advance-less rows (OPEN
                  * cases 7-9, LOCKER cases 5/12) only move the timer
-                 * under their msg/wait gates. */
+                 * under their msg/wait gates.
+                 * W170: the paired MAX floor — LOCKER cases 9/11/12/13
+                 * write `g_Cutscene_Timer = MAX(g_Cutscene_Timer,
+                 * Q12(floor))` AFTER the MIN/if pair (map1_s01.c:912
+                 * floor 16, :928 floor 34, :935/:945 floor 49 — the
+                 * only four of the 19 handMin sites carrying one; the
+                 * W156 extraction dropped them, stretching case 9
+                 * from (33-16)/18 = 0.944 s to (33-8)/18 = 1.389 s
+                 * and delaying the timer >= 16 CAT gate
+                 * (map1_s01.c:1011) by the same 0.44 s). The floor
+                 * applies in the engine's statement order — after
+                 * the MIN assign and the >=cap advance test, every
+                 * tick the case holds (at the cap the MAX is a no-op,
+                 * so the advance tick's `continue` above skips
+                 * nothing). */
                 int32_t nt = p->timerQ12 +
                     DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), t->rateQ12);
                 p->timerQ12 = nt < t->capQ12 ? nt : t->capQ12;
@@ -6145,6 +6618,8 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
                     if (!msgLive) continue;
                 }
+                if (t->floorQ12 >= 0 && p->timerQ12 < t->floorQ12)
+                    p->timerQ12 = t->floorQ12;
             } else if (p->timerQ12 < t->fromQ12) {
                 p->timerQ12 = t->fromQ12;   /* the clamp-up: no advance  */
             } else {
@@ -6190,10 +6665,32 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), tc->rateQ12);
             else
                 p->semNpcC6[tc->npc] = tc->valueQ12;
+            /* W169: the PRE-clamp raw value — the decomp's own
+             * `if (timer_C6 > Q12(cap))` test runs on the RAW (post-add,
+             * pre-clamp) value, BEFORE the clamp (HALLWAY case 10,
+             * map7_s02_2.c:2195-2203: the ramp crosses the cap and the
+             * step resets to NO_VALUE -> the default/END clause). */
+            int32_t raw = p->semNpcC6[tc->npc];
             if (tc->capQ12 >= 0 && p->semNpcC6[tc->npc] > tc->capQ12)
                 p->semNpcC6[tc->npc] = tc->capQ12;
             if (tc->floorQ12 >= 0 && p->semNpcC6[tc->npc] < tc->floorQ12)
                 p->semNpcC6[tc->npc] = tc->floorQ12;
+            /* W169: THE timer_C6-CAP-GATED STEP RESET — the engine's
+             * own SysWork_StateStepReset INSIDE the `if (timer_C6 >
+             * cap)` block (HALLWAY case 10). Fires on the RAW value's
+             * strict > (matching the decomp exactly), sets the step to
+             * NO_VALUE so the END fires next tick (SysWork_StateStep-
+             * Reset -> steps[0] = NO_VALUE -> the default clause).
+             * Idempotent: once semStep = -1 the END fires next tick. */
+            if (tc->firesStepReset && tc->capQ12 >= 0 && raw > tc->capQ12) {
+                p->semStep = -1;   /* NO_VALUE -> the END */
+                if (getenv("FOGPOC_CUTTRACE"))
+                    fprintf(stderr, "[cuttrace] step %d: timer_C6 npc%d "
+                            "cap crossed (raw %0.3f > %0.3f) — the "
+                            "cap-gated step reset (SysWork_StateStepReset)\n",
+                            step, tc->npc, (double)raw / 4096.0,
+                            (double)tc->capQ12 / 4096.0);
+            }
             /* the draw-consume hand-off: the slot's live chara's ANM
              * instances carry the factor (npc_main.c:364 passes the
              * SubCharacter's own timer_C6 at EVERY draw) */

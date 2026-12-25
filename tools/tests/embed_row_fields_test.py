@@ -42,7 +42,7 @@ src = open(os.path.join(REPO, "src", "sh1_dms.c"), encoding="utf-8",
 TRANSLATED = {"guard"}
 FAMS = ("charaStates", "spawns", "waits", "sfxCalls", "timerSteps", "fades",
         "stepInc", "stepReset", "dmsReads", "charaClears", "awaitAnims",
-        "timerSets")
+        "timerSets", "vibPlays")
 for fam in FAMS:
     # the loop that reads the family is the block that asks for `step`
     keys = set()

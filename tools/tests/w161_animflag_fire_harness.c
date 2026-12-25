@@ -84,6 +84,8 @@ void sh1_cutscene_event_fade_cmd(int cmdStart, int fadeOut, int fadeType,
 void vcam_cutscene_end(void) {}
 void sh1_cutscene_light_restore(void) {}
 void sh1_lens_flare_enable(void) {}
+/* W171: the disable half of the same seam (lens_flare.c:36-39) */
+void sh1_lens_flare_disable(void) {}
 void sh1_lightning_reset(void) {}
 void sh1_lightning_set_dt(double dt) { (void)dt; }
 void sh1_lightning_state_set(int s) { (void)s; }
