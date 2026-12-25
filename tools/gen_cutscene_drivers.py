@@ -623,7 +623,8 @@ def emit_w2a(out, tab, files, anim):
     # position (q19_12); volQ8 = the q23_8 volume; flags = the SfxFlag
     # bitmask (sfx.h:9-12).
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
-               " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags; }"
+               " int32_t xQ12, yQ12, zQ12; int32_t volQ8;"
+               " int8_t flags, posKind, posNpc; }"
                " Sh1SemCSfxPos;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
@@ -831,9 +832,14 @@ def emit_w2a(out, tab, files, anim):
         rows["dmsReads"] = _dedupe(e.get("dmsReads") or [],
                                    lambda r: _rowkey(r, ["fnGroup", "npc"]))
         # W155: the Sfx_WithFlagsPlay positional rows
-        rows["sfxPoses"] = _dedupe(e.get("sfxPoses") or [],
+        # W163: SOURCE ORDER (srcLine) -- the engine fires these in the case
+        # body's own order, so the rows must not be re-sorted by sfxId.
+        _sp = list(e.get("sfxPoses") or [])
+        _sp.sort(key=lambda r: (r.get("fnGroup", 0), r.get("srcLine", 0)))
+        rows["sfxPoses"] = _dedupe(_sp,
                                    lambda r: _rowkey(r, ["fnGroup", "step",
-                                                         "sfxId", "x", "y",
+                                                         "sfxId", "posKind",
+                                                         "posNpc", "x", "y",
                                                          "z", "volQ8"]))
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
@@ -1141,14 +1147,18 @@ def emit_w2a(out, tab, files, anim):
 
     emit_rows("Sh1SemCSfxPos", "k_semCSfxPos",
               [r for n in sem_rows for r in sem_rows[n]["sfxPoses"]],
-              '{ %d, %d, %d, %d, %d, %d, %d, %d }',
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("sfxId") or 0,
                          int(round((r.get("x") or 0.0) * 4096.0)),
                          int(round((r.get("y") or 0.0) * 4096.0)),
                          int(round((r.get("z") or 0.0) * 4096.0)),
                          r.get("volQ8") or 0,
-                         sfxflag_mask(r.get("flags"))))
+                         sfxflag_mask(r.get("flags")),
+                         # W163: 0 literal Q12_VECTOR3, 1 &NPC_CHARA(n).position,
+                         # 2 an engine global/local the port cannot read.
+                         int(r.get("posKind") or 0),
+                         int(r.get("posNpc")) if r.get("posNpc") is not None else -1))
     emit_rows("Sh1SemCAnimFlag", "k_semCAnimFlags",
               [r for n in sem_rows for r in sem_rows[n]["animFlags"]],
               '{ %d, %d, %d, "%s" }',

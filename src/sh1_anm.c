@@ -2699,6 +2699,27 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
  * engine can never watch the player as an "enemy"; staging Harry next
  * to the camera must not put him in the scan either (the pre-fix form
  * pulled the far-watch target to Harry himself: enemy=on dist=1.000). */
+/* W163: the live instance's WORLD position, by chara name (Q12, the
+ * engine's own frame). A driver's own Sfx_WithFlagsPlay site can pass
+ * &NPC_CHARA(n).position as the sound source -- e.g. AMUSE1 case 8's
+ * Sfx_WithFlagsPlay(Sfx_Unk1625, &NPC_CHARA(1).position, 32, SfxFlag_None),
+ * map6_s04_2.c:2526 -- which is a LIVE position, not a literal, so it
+ * cannot be stored in the compiled row table. This exposes the instance
+ * list's own posQ12 for it and nothing else. Returns 1 = found. */
+int sh1_anm_chara_world_pos(const char *charaName, int32_t outQ12[3]) {
+    if (!charaName || !charaName[0]) return 0;
+    int row = -1;
+    AnmChara *c = sh1_anm_chara_find(charaName, &row);
+    if (!c) return 0;
+    for (int i = 0; i < g_anmInstCount; i++) {
+        const AnmCharaInst *inst = &g_anmInsts[i];
+        if (inst->c != c) continue;
+        if (row >= 0 && inst->idRow != row) continue;
+        for (int k = 0; k < 3; k++) outQ12[k] = inst->posQ12[k];
+        return 1;
+    }
+    return 0;
+}
 int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds) {
     int n = 0;
     for (int i = 0; i < g_anmInstCount && n < maxOut; i++) {

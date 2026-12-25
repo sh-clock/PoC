@@ -254,10 +254,27 @@ CALL_PATTERNS = {
     # unmodelled: 28 sites across 11 cutscenes. The position is the
     # source; the volume is the q23_8 arg; the flags select the balance
     # (SfxFlag_Mono) and the attenuation (SfxFlag_NoDistAtten).
+    # W163: the position is not always a literal. W155's pattern hard-coded
+    # `&Q12_VECTOR3(f, f, f)` as the ONLY accepted form, so every site whose
+    # position is `&NPC_CHARA(n).position` or an engine global / local
+    # (`&g_WorldObject_Door.position`, `&D_800D26F8`, `&SFX_POS_0`,
+    # `&soundPos`, ...) was dropped AT EXTRACTION and never played. 16 sites
+    # over 7 drivers, verified silent on main at 1f4a22f. The volume and
+    # flags of every one of them already matched the old pattern -- only
+    # the position form did not.
+    #   posKind 0 = &Q12_VECTOR3(f,f,f) literal (W155's own form)
+    #   posKind 1 = &NPC_CHARA(n).position  -> the LIVE chara position
+    #   posKind 2 = any other &expr (an engine global or fn-local the port
+    #               cannot read) -> the row is CARRIED and the sound PLAYS,
+    #               on the engine's own Mono balance; no position invented.
     "sfxPos": re.compile(
-        r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&Q12_VECTOR3\(\s*"
-        r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*"
-        r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\))\s*,\s*"
+        r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&\s*"
+        r"(?:Q12_VECTOR3\(\s*"
+        r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)"
+        r"|NPC_CHARA\(\s*(\d+)\s*\)\s*\.\s*position"
+        r"|([A-Za-z_]\w*(?:\s*\.\s*\w+)*))"
+        r"\s*,\s*"
+        r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\)|0x[0-9A-Fa-f]+|\d+)\s*,\s*"
         r"(SfxFlag_\w+(?:\s*\|\s*SfxFlag_\w+)*)\s*\)"),
     # W148: THE timer_C6 LAWS — the per-tick SubCharacter fade factor
     # (chara.h:160 `q3_12 timer_C6`) written by the ending drivers' case
@@ -2342,16 +2359,40 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
         # (sfx.c:168 -> vc_util.c:361-388).
         m = CALL_PATTERNS["sfxPos"].search(line)
         if m and case is not None:
-            vol = parse_q8vol(m.group(5))
+            # W163: the volume may be a bare literal (0xFF / CHARA_FORCE_FREE_ALL's
+            # 255 form) as well as Q8()/Q8_CLAMPED(); parse_q8vol already
+            # handles the Q8 forms, the int fallback handles the rest.
+            vtok = m.group(7)
+            try:
+                vol = parse_q8vol(vtok)
+            except Exception:
+                try:
+                    vol = int(vtok, 0)
+                except ValueError:
+                    vol = None
+            if vol is None:
+                continue
+            if m.group(2) is not None:            # the &Q12_VECTOR3 literal
+                posKind, posNpc = 0, -1
+                px, py, pz = float(m.group(2)), float(m.group(3)), float(m.group(4))
+                posRaw = "&Q12_VECTOR3(%s, %s, %s)" % (m.group(2), m.group(3), m.group(4))
+            elif m.group(5) is not None:          # &NPC_CHARA(n).position
+                posKind, posNpc = 1, int(m.group(5))
+                px = py = pz = 0.0
+                posRaw = "&NPC_CHARA(%s).position" % m.group(5)
+            else:                                 # an engine global / local
+                posKind, posNpc = 2, -1
+                px = py = pz = 0.0
+                posRaw = "&" + m.group(6).replace(" ", "")
             rows.append({"kind": "sfxPos", "step": step,
                          "sfxEnum": m.group(1),
                          "sfxId": sfx_enum.get(m.group(1)),
-                         "x": float(m.group(2)),
-                         "y": float(m.group(3)),
-                         "z": float(m.group(4)),
+                         "x": px, "y": py, "z": pz,
+                         "posKind": posKind, "posNpc": posNpc,
+                         "posRaw": posRaw,
                          "volQ8": vol,
-                         "flags": m.group(6).replace(" ", ""),
-                         "cite": cite, "fn": fn})
+                         "flags": m.group(8).replace(" ", ""),
+                         "cite": cite, "fn": fn, "srcLine": lineno})
             continue
         # W148: THE timer_C6 WRITE — the SubCharacter fade factor the
         # chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:

@@ -4593,9 +4593,24 @@ static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < cd->nSfxPoses; i++) {
         const Sh1SemCSfxPos *r = &cd->sfxPoses[i];
         if (r->fnGroup != fn || r->step != step) continue;
+        /* W163: WHERE the sound source is. W155 modelled only the
+         * &Q12_VECTOR3 literal; the drivers also pass a LIVE chara
+         * position and engine globals the port cannot read. */
         double sx = r->xQ12 / 4096.0;
         double sy = r->yQ12 / 4096.0;
         double sz = r->zQ12 / 4096.0;
+        int haveSrc = (r->posKind == 0);
+        if (r->posKind == 1) {
+            /* &NPC_CHARA(n).position -- the slot's own chara, live. */
+            const char *nm = (r->posNpc >= 0 && r->posNpc < SH1_DMS_SEM_SLOTS &&
+                              p->semSlots[r->posNpc][0])
+                             ? p->semSlots[r->posNpc] : NULL;
+            int32_t np[3];
+            if (nm && sh1_anm_chara_world_pos(nm, np)) {
+                sx = np[0] / 4096.0; sy = np[1] / 4096.0; sz = np[2] / 4096.0;
+                haveSrc = 1;
+            }
+        }
         /* the PLAYER position — the DMS HERO entry's sample at the
          * current timer (the drivers' own read) */
         int32_t pp[3], pr[3];
@@ -4610,16 +4625,44 @@ static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
         if (!haveCam) {                    /* no feed: the player stands in */
             cp[0] = pp[0]; cp[1] = pp[1]; cp[2] = pp[2];
         }
-        sh1_audio_sfx_play_at_world(r->sfxId, r->volQ8, sx, sy, sz,
-                                    pp[0] / 4096.0, pp[1] / 4096.0,
-                                    pp[2] / 4096.0,
-                                    cp[0] / 4096.0, cp[1] / 4096.0,
-                                    cp[2] / 4096.0, r->flags);
+        int fired;
+        if (haveSrc) {
+            fired = sh1_audio_sfx_play_at_world(r->sfxId, r->volQ8, sx, sy, sz,
+                                                pp[0] / 4096.0, pp[1] / 4096.0,
+                                                pp[2] / 4096.0,
+                                                cp[0] / 4096.0, cp[1] / 4096.0,
+                                                cp[2] / 4096.0, r->flags);
+        } else {
+            /* W163: THE SOURCE CANNOT BE READ -- an engine global or a
+             * fn-local (`&g_WorldObject_Door.position`, `&D_800D26F8`,
+             * `&SFX_POS_0`, `&soundPos`, ...) -- or the slot is empty.
+             * The sound still PLAYS, on the engine's OWN Mono balance:
+             * Sfx_WithFlagsAndPitchPlay's `balance = Q7(0.0f)` branch
+             * (sfx.c:160-165) is the engine's own centred form, so no
+             * position is invented for it. The volume law is the same one
+             * sfx.c applies: clamp to [Q8_CLAMPED(0.0f), Q8_CLAMPED(1.0f)]
+             * (fixed_point.h:303-305, so 255 and not 256), then
+             * Sd_SfxPlay(id, balance, ~adjVol) (:201) whose third param is
+             * `q0_8` = unsigned char (types.h:29) -> 255 - adjVol. */
+            int v = r->volQ8;
+            if (v > 255) v = 255;
+            else if (v < 0) v = 0;
+            if (!(r->flags & 2)) {
+                /* the engine would run Sfx_DistanceAttenuatedVolumeGet(pos,
+                 * vol) at :185-188, which NEEDS pos. Unreachable in the
+                 * corpus: every posKind-2 row here carries SfxFlag_None and
+                 * every such row's pos is unreadable, so vol stands. */
+            }
+            fired = sh1_audio_sfx_play(r->sfxId, 255 - v, 0);
+        }
+        (void)fired;
         if (sh1_dms_step_trace())
             printf("[cutscene] step %d: Sfx_WithFlagsPlay(%d, "
                    "Q12_VECTOR3(%.3f, %.3f, %.3f), Q8(%d/256), flags %d) "
-                   "— src %.1f m from the player\n", step, r->sfxId,
+                   "%s— src %.1f m from the player\n", step, r->sfxId,
                    sx, sy, sz, r->volQ8, r->flags,
+                   haveSrc ? "" : "[pos UNREADABLE — the engine's own Mono "
+                                 "balance, no position invented] ",
                    sqrt((sx - pp[0] / 4096.0) * (sx - pp[0] / 4096.0) +
                         (sy - pp[1] / 4096.0) * (sy - pp[1] / 4096.0) +
                         (sz - pp[2] / 4096.0) * (sz - pp[2] / 4096.0)));
@@ -4701,10 +4744,24 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     p->semAtStep = step;   /* W137: this case's body runs now */
     sem_player_calls(p, step, 1);
     sem_animflag_fire(p, step);   /* W155: the AnimFlag_Visible draw gate */
-    sem_sfxpos_fire(p, step);     /* W155: the Sfx_WithFlagsPlay rows */
     if (step < 0 || step >= SH1_DMS_SEM_STEPS) return;
     if (p->semEntered[step]) return;
     p->semEntered[step] = 1;
+    /* W163: THE Sfx_WithFlagsPlay ROWS FIRE ONCE PER STEP ENTRY, like every
+     * other case-body row class. W155 called sem_sfxpos_fire(p, step) from
+     * ABOVE the semEntered[] guard, so it re-fired on EVERY tick the step
+     * was current. The decomp puts these calls inside `case N:` bodies --
+     *   case 8: Chara_Spawn(Chara_Parasite, ...);
+     *           Sfx_WithFlagsPlay(Sfx_Unk1625, &NPC_CHARA(1).position, ...);
+     *           Sfx_WithFlagsPlay(Sfx_Unk1624, &NPC_CHARA(1).position, ...);
+     *   (map6_s04/map6_s04_2.c:2523-2528)
+     * and a switch case body runs ONCE when sysStateSteps[0] becomes N, not
+     * once per tick. Observed: DRIVR parks on step 1 for 187 ticks
+     * (steptrace) and fired Sfx_Unk1656 five times; HSPTL2 parked on step 6
+     * and fired Sfx_DoorOpen0/Sfx_DoorClose0 three times each. Latent on
+     * main until now only because no W155 literal row sat on a long-lived
+     * step. */
+    sem_sfxpos_fire(p, step);     /* W155/W163: the Sfx_WithFlagsPlay rows */
     const int fn = p->semFnIdx;
     /* W127/F11: THE DIRECT TIMER WRITE — g_Cutscene_Timer = Q12(x) (the
      * case body's own assignment, NURSE1 case 8's 21.0f,
