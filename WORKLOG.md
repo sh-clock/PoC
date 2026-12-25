@@ -18099,3 +18099,59 @@ THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
 PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR;
 NEVER FORCE PUSH; AUDITOR-ONLY; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES;
 COORDINATE VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.
+
+## W178-B (2026-12-26) — THE FIRST S3 CODE FIX: the UpdateTrack keep-song law (the arm/restore pair)
+
+THE BUG (CS-B §C3/D3.1, the draft PR #865 map): 8 cutscene programs (DRIVR x2, HALLWAY,
+HIDDEN1, KITCHEN1, POOL1, SIP, UFO4) arm the BgmCmd_UpdateTrack data-only class — the engine
+issues NO Bgm command for them: the map's current track KEEPS PLAYING through the whole
+cutscene (Bgm_Update runs unconditionally every in-game frame, game_sys_states.c:143; the
+UpdateTrack header cmd only drives the layer updates, bgm_update.c). The port's arm stopped
+the room program unconditionally (sh1_audio.c:4753-4755: sh1_audio_bed_stop + sh1_bgm_stop +
+cs_pool_reset) and then parsed nothing (the UpdateTrack block has no src payload —
+sh1_bgm_parse returns 0) => the room song was KILLED at every such cutscene's boot.
+
+THE FIX (verbatim-law grounded, the W108 arm-refusal contract extended to the data-only class):
+* sh1_audio_cutscene_arm now derives the OWNERSHIP verdict first (the same arming conditions
+  sh1_bgm_parse itself applies: schema w99-bgm-1 + a resolvable src.kdt) into g_csOwnsBgm;
+  the room SONG stop (sh1_bgm_stop) and the cutscene song parse/start are gated on it. The
+  BED stop + cs_pool_reset stay unconditional (the cutscene's own SFX rows still swap in).
+* sh1_audio_cutscene_disarm stops the song only when the cutscene owned it.
+* The room restore (sh1_main.c cutscene_audio_room_restore) reads the verdict BEFORE the
+  disarm and takes the keep-song form for the UpdateTrack class: sh1_audio_parse_keep_song
+  re-parses the room GLB with the BGM teardown gated (sh1_audio_free's sh1_bgm_free +
+  parse's sh1_bgm_parse both skip — the song was never the cutscene's to restart; the engine
+  plays the map track STRAIGHT THROUGH the cutscene end) + no sh1_bgm_start. The VAB identity
+  + bed rows restore as before.
+
+THE MEASURED PROOF (the synthetic keep-song room: THR0006's room program patched to CAFE's
+sounding Track9 payload + a data-only HALLWAY block):
+* OLD build: --audio-dump 16 s => 16/16 SILENT seconds (the arm's stop kills the song at boot).
+* NEW build: 16 s => 0/16 silent seconds (peaks 1046/961/444/1377/1014/404/1424/1007/... — the
+  song plays through the cutscene AND past its end; HALLWAY's wall time is 11.6 s, so the last
+  ~4.4 s are the post-END keep-song restore).
+* The committed gate tools/tests/bgm_updatetrack_keepsong_test.py asserts both directions:
+  PASS on the fix, FAIL (the keep-song leg) on pristine main — verified both ways this session.
+
+GATES (all on the freshly-regenerated corpus — THRFF03/ER04FD/ER03FD/ER02FD/ERFF01/THR0006 from
+the CDN rip + the downloaded SND dir, 130 files): make 0 warnings; cutscene_mode ALL PASS;
+bgm_layer ALL PASS (incl. CAFE's audible leg, peak 1382); xa_bgm_duck 30/30; the new gate
+ALL PASS. PRE-EXISTING failures verified IDENTICAL on pristine main (corpus-vintage/env, NOT
+this change): bgm_crossfade's 2 E2E legs (the fresh ER04FD carries no NURSE1 block + the
+CUTTRACE gating), cutscene_restart's 4 legs (the harness needs the full corpus + chara GLBs),
+cutscene_dialogue's 2 legs (the chara-GLB voice payloads absent — 0/0 rows registered).
+
+HONEST SCOPE NOTE (recorded for the primary): the runtime law is now correct, but on the
+CURRENT corpus the 8 UpdateTrack cutscenes stay silent-in-practice because their authored
+rooms' own programs are ALSO payload-less (the rooms' tracks are runtime-selected by the
+bgmEvent law — e.g. the ER family's Map_RoomBgmInit, bgm_ER.c:9-56, switches on
+g_SavegamePtr->mapRoomIdx and mostly leaves the current track). The AUDIBLE restoration
+needs the S3 data-side work: resolve the effective track per program where statically
+possible (the NURSE2 precedent — "the NURSE1 crossfade persists -> Track4"); the
+dynamic-class programs honestly stay data-only. This fix is the required runtime foundation
+— without it, any data-side resolution would hit the arm's stop.
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK
+PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR;
+NEVER FORCE PUSH; AUDITOR-ONLY; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES;
+COORDINATE VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.
