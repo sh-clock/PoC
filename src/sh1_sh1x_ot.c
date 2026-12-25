@@ -137,6 +137,9 @@ static void glb_walk_node(Glb *g, const JValue *nodes, int nodeIdx, mat4 parent,
             snprintf(item.name, sizeof(item.name), "%s", nodeName);
             item.otBase = nodeOtBase;
             item.buffer = nodeBuffer;      /* v24: SH1X.buffer (-1 = n/a)  */
+            /* W167b: the node's model-instance index — resolved to the
+             * instance's console MATRIX.t below (the GTE feed anchor). */
+            item.objIdx = sx ? jint(sx, "objIdx", -1) : -1;
             item.addSeq = nodeAddSeq;      /* v24: engine add slot         */
             item.isBillboard = nodeIsBillboard;
             item.animIdx = -1;   /* v26.3: bound in sh1x_anims_bind */
@@ -571,6 +574,45 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
 
     /* v24: the SH1X container (before glb_close frees the JSON) */
     sh1x_load(&s->sh1x, g.json, quiet);
+
+    /* W167b — RESOLVE EACH ITEM'S MODEL-INSTANCE TRANSLATION.
+     * The console feeds the GTE ONE composed matrix per MODEL INSTANCE
+     * (WorldMap_Draw composes the buffer's s_IpdModelInstance MATRIX —
+     * map.c:1408-1420 / Vw_MultiplyAndTransformMatrix vw_calc.c:250-290 —
+     * and EVERY mesh buffer / material group of that instance rides the
+     * same composed matrix, including its one truncating >>12 `rtirtr`
+     * store, vw_calc.c:277-280). Two items of one instance therefore map
+     * a shared world vertex to the SAME MAC on the console, bit for bit:
+     * the console cannot crack an intra-instance join.
+     * The PoC's baked emission has no per-instance translation of its own,
+     * so the GTE feed used a PER-ITEM bbox-centroid anchor; because the
+     * composed view translation truncates (>>12), a per-item anchor hands
+     * each ITEM its own discarded remainder — the same world vertex then
+     * lands one Q8 unit apart in two items of the same instance (measured
+     * HP0202 --fixcam 1: vert (97.80078125, 0.80078125, -97.69921875),
+     * item 42 NU_BACK2_m5/mat8 sx2 119 vs item 44/mat9 sx2 120) and the
+     * join shows a 1-pixel background hole. Feeding the instance's own
+     * MATRIX.t as the anchor restores the console's decomposition exactly:
+     * feed = world - t = the model's LOCAL Q8 vertex (the console's own
+     * rtpt input) and tin = t - cam (the console's own view translation),
+     * so every item of the instance truncates identically. */
+    if (s->sh1x.hasExtras && s->sh1x.bufs) {
+        for (int i = 0; i < s->itemCount; i++) {
+            DrawItem *it = &s->item[i];
+            it->hasInstQ8 = 0;
+            if (it->buffer < 0 || it->buffer >= s->sh1x.nBuffers) continue;
+            if (it->objIdx < 0) continue;
+            const Sh1xBuffer *b = &s->sh1x.bufs[it->buffer];
+            for (int k = 0; k < b->nInstances; k++) {
+                if (!b->instances || b->instances[k].objIdx != it->objIdx)
+                    continue;
+                for (int c = 0; c < 3; c++)
+                    it->instQ8[c] = b->instances[k].t[c];
+                it->hasInstQ8 = 1;
+                break;
+            }
+        }
+    }
 
     /* W95 (the audio stack): the SH1X.audio ambient bed parse — the MAIN
      * scene only (quiet==0). The mapLink neighbor probes load through the

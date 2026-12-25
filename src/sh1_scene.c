@@ -85,6 +85,14 @@ typedef struct {
                                 the node extras — v24, was the v16 table)  */
     int buffer;               /* v24: SH1X model-buffer index of this
                                 instance (-1 = not tagged: legacy GLB)      */
+    int objIdx;               /* W167b: SH1X.objIdx — the model instance
+                                (modelOrder/modelInfo index) this node's
+                                buffer instance carries (-1 = untagged)     */
+    int instQ8[3];            /* W167b: that instance's console translation
+                                MATRIX.t (engine axes, Q8) — the GTE feed
+                                anchor the console itself uses; hasInstQ8
+                                = 0 keeps the legacy per-item centroid     */
+    int hasInstQ8;
     int addSeq;               /* v24: engine add slot (WorldMap_Draw order)  */
     int isBillboard;          /* v24: node tagged as billboard anchor mesh    */
     int animIdx;              /* v26.3: index into Sh1x.anims driving this
@@ -122,11 +130,28 @@ typedef struct {
 typedef struct {
     int minX, maxX, minZ, maxZ;             /* Q7.8 subchunk range         */
 } Sh1xSubchunkRange;
+/* W167b: ONE s_IpdModelInstance of the buffer — the model's own console
+ * transform (MATRIX: 3x3 Q12 rotation + s32 Q8 translation; ipd.h's
+ * s_IpdModelInstance = s_IpdModelInstanceHeader + MATRIX). This IS the
+ * matrix the GTE is fed on the console for EVERY mesh buffer of the
+ * model: WorldMap_Draw composes it once per instance (map.c:1408-1420,
+ * Vw_MultiplyAndTransformMatrix vw_calc.c:250-290) and every material
+ * group / mesh buffer of that instance rides the SAME composed matrix.
+ * The renderer uses t as the vertex-feed anchor so that all items of one
+ * instance decompose the SAME world vertex identically (see the
+ * transform_item2 anchor note). */
+typedef struct {
+    int objIdx;                             /* modelInfo/modelOrder idx    */
+    int rt[9];                              /* MATRIX.m — s16 Q12          */
+    int t[3];                               /* MATRIX.t — s32 Q8 (eng)     */
+} Sh1xInstance;
 typedef struct {
     int modelInstanceCount, billboardInstanceCount, subchunkCount;
     int minX, maxX, minZ, maxZ;             /* Q7.8 raw s16                */
     Sh1xBillboard *billboards;
     Sh1xSubchunkRange *subchunkRanges;
+    int nInstances;                         /* W167b: instances[] length   */
+    Sh1xInstance *instances;                /* W167b: the console matrices */
 } Sh1xBuffer;
 /* ---- v3 engine FX blocks (docs/SH1X_EXTRAS_V3_FX.md; absent = off) ---- */
 typedef struct {
@@ -771,6 +796,7 @@ static void sh1x_free(Sh1x *sx) {
     for (int i = 0; sx->bufs && i < sx->nBuffers; i++) {
         free(sx->bufs[i].billboards);
         free(sx->bufs[i].subchunkRanges);
+        free(sx->bufs[i].instances);   /* W167b */
     }
     free(sx->bufs);
     free(sx->modelOrder);
@@ -1091,6 +1117,32 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
                         sx->bufs[b].billboards[k].off[1] = (int)jat(off, 1)->num;
                         sx->bufs[b].billboards[k].off[2] = (int)jat(off, 2)->num;
                         sx->bufs[b].billboards[k].idx = jint(e, "idx", -1);
+                    }
+                }
+            }
+            /* W167b: the model instances' console matrices. */
+            const JValue *ins = jarr(mb, "instances");
+            int ni = jcount(ins);
+            if (ni > 0) {
+                sx->bufs[b].instances =
+                    (Sh1xInstance *)calloc((size_t)ni, sizeof(Sh1xInstance));
+                if (sx->bufs[b].instances) {
+                    sx->bufs[b].nInstances = ni;
+                    for (int k = 0; k < ni; k++) {
+                        const JValue *e = jat(ins, k);
+                        if (!e) continue;
+                        Sh1xInstance *in = &sx->bufs[b].instances[k];
+                        in->objIdx = jint(e, "objIdx", -1);
+                        const JValue *rt = jarr(e, "rt");
+                        for (int c = 0; c < 9 && rt; c++) {
+                            const JValue *v = jat(rt, c);
+                            in->rt[c] = v && v->type == JV_NUM ? (int)v->num : 0;
+                        }
+                        const JValue *tv = jarr(e, "t");
+                        for (int c = 0; c < 3 && tv; c++) {
+                            const JValue *v = jat(tv, c);
+                            in->t[c] = v && v->type == JV_NUM ? (int)v->num : 0;
+                        }
                     }
                 }
             }
