@@ -6247,6 +6247,13 @@ static const Sh1SemCDriver k_semCDrivers[] = {
     { "UFO5", k_semCDisp + 90, 1, k_semCMsgs + 229, 2, k_semCStates + 309, 0, k_semCSpawns + 67, 0, k_semCSpawns2 + 56, 0, k_semCWaits + 88, 3, k_semCSfx + 94, 4, k_semCTimers + 320, 1, k_semCFades + 157, 5, k_semCStepInc + 446, 4, k_semCStepReset + 7, 1, k_semCCross + 9, 0, k_semCRumbles + 6, 0, k_semCJumps + 6, 2, k_semCAGates + 8, 0, k_semCDmsReads + 83, 0, k_semCClears + 40, 0, k_semCAnimFlags + 8, 0, k_semCSfxPos + 28, 0, k_semCAwaits + 18, 0, k_semCTimerC6s + 7, 0, k_semCTimerSets + 145, 3, k_semCDmsLoads + 40, 1, k_semCMachines + 11, 0, k_semCDmsIndex + 13, 0, k_semCSkipGates + 29, 0, k_semCCams + 94, 2, k_semCBoneCams + 4, 1, k_semCCamShifts + 1, 0, k_semCFalls + 1100, 15 },
     { NULL, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, }
 };
+typedef struct { const char *name; int16_t step, fnGroup; int32_t q12; } Sh1SemCLightInt;
+static const Sh1SemCLightInt k_semCLightInts[] = {
+    { "AMUSE1", 0, 0, 2048 },
+    { "AMUSE1", 21, 0, 1472 },
+    { "AMUSE1", -1, 0, 4096 },
+    { NULL, 0, 0, 0 }
+};
 
 /* W137: THE STEP-EXIT CALLS — `if (g_SysWork.sysStateSteps[0] != N)` at the
  * end of case N: the body has just advanced the step, so the call runs on the

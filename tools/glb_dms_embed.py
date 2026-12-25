@@ -848,6 +848,12 @@ def semantics_fields(name, sem):
                          "overlay": r["overlay"],
                          "fnGroup": r.get("fnGroup", 0)}
                         for r in entry.get("charaClears", [])],
+        # W161-F4: the lightIntensity rows (Q12 write, truncated per TO_FIXED)
+        "lightInts": [{"step": r["step"], "fnGroup": r.get("fnGroup", 0),
+                       "q12": r["q12"], "raw": r.get("raw"),
+                       "cite": r["cite"], "fn": r["fn"],
+                       "overlay": r["overlay"]}
+                      for r in entry.get("lightInts", [])],
         # W127/F8: THE AWAIT-ANIM GATES — Event_CharaAnimPlayToEnd /
         # CharaAnimCmd_AwaitAnimEnd (the step holds until the chara's
         # playback reaches End, events_util.c:110-133/:715-731).
@@ -999,7 +1005,7 @@ def family_census(driver_node):
             "awaitAnims", "timerC6s", "timerSets", "spawns2", "cams",
             "boneCams",
             "camShifts", "dmsLoads", "machines", "dmsIndex",
-            "skipGates"]
+            "skipGates", "lightInts"]
     parts = []
     for f in FAMS:
         v = driver_node.get(f)

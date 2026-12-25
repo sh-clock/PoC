@@ -84,6 +84,7 @@ import logging
 import os
 import re
 import struct
+import struct
 import sys
 
 log = logging.getLogger("gen_driver_semantics")
@@ -231,6 +232,9 @@ CALL_PATTERNS = {
     # 0, 0) (spawn.c:128-140: chara->model.charaId = Chara_None — the
     # slot is freed for the next spawn; AMUSE2 case 29 clears slot 1
     # before Dahlia's case-45 spawn re-fills it).
+    # W161-F4: the engine's light multiplier write (effects.c:476 applies it
+    # for every light mode). The Q12(...) literal is kept verbatim.
+    "lightInt": re.compile(r"g_SysWork\.lightIntensity\s*=\s*(Q12\([^;]*?\))\s*;"),
     "charaClear": re.compile(
         r"Chara_ModelCharaIdClear\(\s*&NPC_CHARA\(\s*(\d+)\s*\)"),
     # W155: THE ANIM-FLAG WRITE — Model_AnimFlagsSet/Clear(&<target>.model,
@@ -2317,6 +2321,17 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
             continue
         # W127/F5: the slot free (Chara_ModelCharaIdClear) — the spawn
         # timeline's free event (AMUSE2 case 29 frees slot 1).
+        # W161-F4: g_SysWork.lightIntensity = Q12(x) — TO_FIXED = (s32)(x *
+        # 4096) (fixed_point.h:30-31): a C cast TRUNCATES, so the stored Q12 is
+        # int(float32(x) * 4096), not the rounded parse_lit value
+        m = CALL_PATTERNS["lightInt"].search(line)
+        if m:
+            inner = m.group(1)[4:-1].strip().replace("f", "")
+            v32 = struct.unpack("f", struct.pack("f", float(eval(inner))))[0]
+            rows.append({"kind": "lightInt", "step": step,
+                         "q12": int(v32 * 4096.0), "raw": m.group(1),
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["charaClear"].search(line)
         if m and case is not None:
             rows.append({"kind": "charaClear", "step": step,
@@ -3291,7 +3306,7 @@ def main():
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [],
                  "stepSet": [], "audioGates": [],
-                 "dmsReads": [], "charaClears": [], "awaitAnims": [],
+                 "dmsReads": [], "charaClears": [], "lightInts": [], "awaitAnims": [],
                  # W155: the Model_AnimFlagsSet/Clear AnimFlag_Visible
                  # rows — the chara DRAW gate (game_sys_states.c:173 /
                  # npc_main.c:362)
@@ -3571,6 +3586,10 @@ def main():
                     entry["dmsReads"].append(r)
                 elif k == "charaClear":
                     entry["charaClears"].append(r)
+                elif k == "lightInt":
+                    # W161-F4 scope: AMUSE1 only in this PR
+                    if base == "AMUSE1":
+                        entry["lightInts"].append(r)
                 elif k == "animFlag":
                     entry["animFlags"].append(r)
                 elif k == "sfxPos":

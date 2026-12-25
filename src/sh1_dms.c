@@ -811,6 +811,7 @@ typedef struct {
 /* sh1_anm.c NPC twins (unity include order: sh1_dms.c precedes sh1_anm.c - hoisted
  * above the first use at the sem-slot walk; W127 seam fix) */
 extern void sh1_anm_npc_set_status(const char *charaName, int packedStatus);
+extern void sh1_scene_light_intensity_set(int q12);
 extern const char *sh1_anm_dms_chara_name(const char *dmsName);
 extern void sh1_anm_player_set_status(int packedStatus);
 /* W148: the timer_C6 fade hand-off (sh1_anm.c — the per-instance
@@ -905,6 +906,7 @@ typedef struct { int step; int fnGroup; int npc; char name[8]; } Sh1DmsSemDmsRea
  * (spawn.c:128-140): the slot n is freed for the next spawn
  * (AMUSE2 case 29 frees slot 1 before Dahlia's case-45 spawn). */
 typedef struct { int step; int fnGroup; int npc; } Sh1DmsSemClear;
+typedef struct { int step; int fnGroup; int q12; } Sh1DmsSemLightInt;  /* W161-F4 */
 /* W127/F8: THE AWAIT-ANIM GATE — Event_CharaAnimPlayToEnd(&chara,
  * animState) / Event_CharaAnimCmdExecute(CharaAnimCmd_AwaitAnimEnd,
  * &chara, ...) (events_util.c:715-731 / :110-133): the step advances
@@ -1068,6 +1070,8 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemSpawn  semSpawns[SH1_DMS_SEM_SPAWNS];
     Sh1DmsSemWait   semWaits[SH1_DMS_SEM_WAITS];
     Sh1DmsSemSfx    semSfx[SH1_DMS_SEM_SFX];
+    Sh1DmsSemLightInt semLights[16];
+    int             semLightsN;
     Sh1DmsSemTimer  semTimers[SH1_DMS_SEM_TIMERS];
     Sh1DmsSemFade   semFades[SH1_DMS_SEM_FADES];
     /* W127: the JUMP graph (unconditional in-case StateStepSet rows) +
@@ -1736,6 +1740,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     free(p->semMsgs[e].pages);   /* the prior arm's runs */
                 p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
                 p->semWaitsN = p->semSfxN = p->semTimersN = 0;
+                p->semLightsN = 0;
                 p->semFadesN = p->semStepIncN = p->semStepResetN = 0;
                 p->semCrossN = 0;
                 p->semRumbleN = 0;
@@ -2214,6 +2219,17 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->step = jint(rv, "step", 0);
                     r->fnGroup = jint(rv, "fnGroup", 0);
                     r->npc = jint(rv, "npc", 0);
+                }
+                /* W161-F4: the lightIntensity rows */
+                const JValue *liJ = jarr(drv, "lightInts");
+                for (int i = 0; i < jcount(liJ); i++) {
+                    const JValue *rv = jat(liJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semLightsN >= 16) break;
+                    Sh1DmsSemLightInt *r = &p->semLights[p->semLightsN++];
+                    r->step = jint(rv, "step", 0);
+                    r->fnGroup = jint(rv, "fnGroup", 0);
+                    r->q12 = jint(rv, "q12", 0);
                 }
                 /* W127/F8: THE AWAIT-ANIM GATES */
                 const JValue *awJ = jarr(drv, "awaitAnims");
@@ -3010,6 +3026,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     }
     p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
+    p->semLightsN = 0;
     p->semStepIncN = p->semStepResetN = p->semCrossN = 0;
     p->semRumbleN = 0;
     p->semJumpsN = p->semAGatesN = 0;
@@ -3135,6 +3152,15 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemWait *w = &p->semWaits[p->semWaitsN++];
         w->step = d->waits[i].step; w->fnGroup = d->waits[i].fnGroup;
         w->seconds = d->waits[i].seconds;
+    }
+    /* W161-F4: the compiled lightIntensity rows of this driver */
+    for (int i = 0; k_semCLightInts[i].name; i++) {
+        if (strcmp(k_semCLightInts[i].name, d->name)) continue;
+        if (p->semLightsN >= 16) break;
+        Sh1DmsSemLightInt *r = &p->semLights[p->semLightsN++];
+        r->step = k_semCLightInts[i].step;
+        r->fnGroup = k_semCLightInts[i].fnGroup;
+        r->q12 = k_semCLightInts[i].q12;
     }
     for (int i = 0; i < d->nSfx && p->semSfxN < SH1_DMS_SEM_SFX; i++) {
         Sh1DmsSemSfx *s = &p->semSfx[p->semSfxN++];
@@ -4934,6 +4960,14 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                p->semSlots[c->npc][0] ? p->semSlots[c->npc] : "already free");
         p->semSlots[c->npc][0] = 0;
     }
+    /* W161-F4: the lightIntensity writes of this step (the case body's
+     * g_SysWork.lightIntensity = Q12(x) — idempotent, one apply per entry) */
+    for (int i = 0; i < p->semLightsN; i++) {
+        const Sh1DmsSemLightInt *L = &p->semLights[i];
+        if (L->fnGroup != fn || L->step != step) continue;
+        if (sh1_dms_step_trace()) printf("[cutscene] step %d: g_SysWork.lightIntensity = Q12 %d\n", step, L->q12);
+        sh1_scene_light_intensity_set(L->q12);
+    }
     for (int i = 0; i < p->semSfxN; i++) {
         const Sh1DmsSemSfx *s = &p->semSfx[i];
         if (s->fnGroup != fn || s->step != step) continue;
@@ -5185,6 +5219,14 @@ static void sem_end(Sh1DmsPlayer *p) {
     sh1_audio_dialogue_xa_stop();
     LOG_INFO("[cutscene] the END: SD_Call(19) — the dialogue XA stop "
            "(map7_s03_3.c:5517)\n");
+    /* W161-F4: the default clause's own lightIntensity = Q12(1.0f)
+     *     (map6_s04_2.c:2671, step -1) */
+    for (int i = 0; i < p->semLightsN; i++) {
+        const Sh1DmsSemLightInt *L = &p->semLights[i];
+        if (L->step != -1) continue;
+        LOG_INFO("[cutscene] the END: g_SysWork.lightIntensity = Q12 %d\n", L->q12);
+        sh1_scene_light_intensity_set(L->q12);
+    }
     /* 7. the chara clears — the default-clause slot frees
      *     (Chara_ModelCharaIdClear sites, AMUSE2's :3152-3153) */
     for (int i = 0; i < p->semClearsN; i++) {

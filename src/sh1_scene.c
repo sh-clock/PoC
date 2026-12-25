@@ -793,6 +793,12 @@ static void sh1x_mapdata_parse(Sh1x *sx, const JValue *sh);
 static int   g_animsDemo = 1;          /* default ON since v33          */
 static int   g_animsForced = -1;       /* CLI: --anims-demo / --no-anims */
 static float g_sh1xLightFlicker = 1.0f;/* lightFlicker live multiplier   */
+/* W161-F4: the cutscene write of g_SysWork.lightIntensity — the engine's
+ * light multiplier, applied for every light mode (effects.c:476). The Q12
+ * divides back exactly: sh1_billboard reads it as (int)(x * 4096). */
+void sh1_scene_light_intensity_set(int q12) {
+    g_sh1xLightFlicker = (float)q12 / 4096.0f;
+}
 static int g_sh1xBeltScroll;      /* v32: scrollBelt D_800F48A4 (raw Q12) */
 static unsigned char g_waterTileRGB[32][32][3]; /* v32: the live DR_WAVE tile */
 static unsigned short g_waterTile15[32][32];  /* v37: the same composite as RAW

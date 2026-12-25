@@ -835,6 +835,9 @@ def emit_w2a(out, tab, files, anim):
                                    lambda r: _rowkey(r, ["fnGroup", "step",
                                                          "sfxId", "x", "y",
                                                          "z", "volQ8"]))
+        rows["lightInts"] = _dedupe(e.get("lightInts") or [],
+                                    lambda r: _rowkey(r, ["fnGroup", "step",
+                                                           "q12"]))
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "npc"]))
@@ -1545,6 +1548,17 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "camShifts")], s.get("camShifts", 0),
                       off[(name, "falls")], s.get("falls", 0)))
     out.append("    { NULL, NULL, 0," + " NULL, 0," * 29 + " }")
+    out.append("};")
+    # W161-F4: the lightIntensity rows (g_SysWork.lightIntensity = Q12(x)),
+    # one standalone table keyed by the driver name (no span change)
+    out.append("typedef struct { const char *name; int16_t step, fnGroup;"
+               " int32_t q12; } Sh1SemCLightInt;")
+    out.append("static const Sh1SemCLightInt k_semCLightInts[] = {")
+    for name in sorted(sem_rows.keys()):
+        for r in sem_rows[name]["lightInts"]:
+            out.append("    { \"%s\", %d, %d, %d }," % (
+                name, r.get("step", 0), r.get("fnGroup", 0), r.get("q12", 0)))
+    out.append("    { NULL, 0, 0, 0 }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its
