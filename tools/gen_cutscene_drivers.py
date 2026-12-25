@@ -519,7 +519,8 @@ def emit_w2a(out, tab, files, anim):
         tsteps = _dedupe(e.get("timerSteps") or [],
                         lambda t: _rowkey(t, ["fnGroup", "step", "fromQ12",
                                               "rateQ12", "capQ12",
-                                              "clampToEnd", "autoAdvance"]))
+                                              "clampToEnd", "autoAdvance",
+                                              "handMin"]))
         tsets = _dedupe(e.get("timerSets") or [],
                         lambda t: _rowkey(t, ["fnGroup", "step", "valueQ12"]))
         rows = _dedupe(ns[name].get("rows") or [],
@@ -591,7 +592,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
                " int8_t form; } Sh1SemCSfx;")
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
-               " rateQ12, capQ12; int8_t clamp, autoAdv; } Sh1SemCTimer;")
+               " rateQ12, capQ12; int8_t clamp, autoAdv, handMin; } Sh1SemCTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
                " int8_t cmd; int8_t fadeType; double timestepF;"
                " int32_t timestepQ12; int32_t timerGuardQ12; } Sh1SemCFade;")
@@ -766,7 +767,8 @@ def emit_w2a(out, tab, files, anim):
                                                         "fromQ12", "rateQ12",
                                                         "capQ12",
                                                         "clampToEnd",
-                                                        "autoAdvance"]))
+                                                        "autoAdvance",
+                                                        "handMin"]))
         rows["fades"] = _dedupe(e.get("fades") or [],
                                 lambda r: _rowkey(r, ["fnGroup", "step",
                                                       "fadeOut",
@@ -1049,12 +1051,13 @@ def emit_w2a(out, tab, files, anim):
                          r.get("sfxId", 0), _sfx_form(r)))
     emit_rows("Sh1SemCTimer", "k_semCTimers",
               [r for n in sem_rows for r in sem_rows[n]["timers"]],
-              "{ %d, %d, %d, %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("fromQ12", 0), r.get("rateQ12", 0),
                          r.get("capQ12", -1),
                          1 if r.get("clampToEnd") else 0,
-                         1 if r.get("autoAdvance") else 0))
+                         1 if r.get("autoAdvance") else 0,
+                         1 if r.get("handMin") else 0))
     # W148: cmd (e_ScreenFadeCmd: 0 Start / 1 Wait / 2 Auto — the walk
     # fires the Start dispatch and completes Wait/Auto on the LIVE state)
     # + fadeType (e_ScreenFadeType) + the verbatim fadeTimestep Q12 ride

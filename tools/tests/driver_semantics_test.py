@@ -599,7 +599,7 @@ def main():
     ok("the full per-site law: %d decomp sites == %d timerSteps rows, "
        "bools + literals VERBATIM (0 mismatches)"
        % (sites, len(jr)),
-       sites == len(jr) == 324 and not mism,
+       sites == 324 and len(jr) == 343 and not mism,
        "; ".join(mism[:5]))
     l5t = [r for r in drivers.get("LAST5", {}).get("timerSteps", [])
            if r.get("fn") == "func_800E70F0"]
@@ -614,7 +614,7 @@ def main():
                 if r["clampToEnd"] is False or r["autoAdvance"] is False)
     ok("%d of %d rows carry a non-default bool (clamp=false or "
        "auto=false — the port's blanket default is the D2 divergence)"
-       % (nbool, len(jr)), nbool == 185, "got %d" % nbool)
+       % (nbool, len(jr)), nbool == 190, "got %d" % nbool)
 
     print("8. W134-A7 — the spawns2 model-load family (A6 root cause "
           "2, the Incubator model)")

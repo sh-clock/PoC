@@ -19443,15 +19443,6 @@
      "step": 3
     },
     {
-     "cite": "src/maps/map0_s01/map0_s01_events.c:622 (MapEvent_AirScreamerIntroCutscene, case 4)",
-     "fn": "MapEvent_AirScreamerIntroCutscene",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(37.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S01",
-     "step": 4
-    },
-    {
      "cite": "src/maps/map0_s01/map0_s01_events.c:640 (MapEvent_AirScreamerIntroCutscene, case 8)",
      "fn": "MapEvent_AirScreamerIntroCutscene",
      "fnGroup": 0,
@@ -19459,15 +19450,6 @@
      "kind": "stepInc",
      "overlay": "MAP0_S01",
      "step": 8
-    },
-    {
-     "cite": "src/maps/map0_s01/map0_s01_events.c:646 (MapEvent_AirScreamerIntroCutscene, case 9)",
-     "fn": "MapEvent_AirScreamerIntroCutscene",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(52.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S01",
-     "step": 9
     },
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:660 (MapEvent_AirScreamerIntroCutscene, case 11)",
@@ -19479,15 +19461,6 @@
      "step": 11
     },
     {
-     "cite": "src/maps/map0_s01/map0_s01_events.c:666 (MapEvent_AirScreamerIntroCutscene, case 12)",
-     "fn": "MapEvent_AirScreamerIntroCutscene",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(75.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S01",
-     "step": 12
-    },
-    {
      "cite": "src/maps/map0_s01/map0_s01_events.c:677 (MapEvent_AirScreamerIntroCutscene, case 13)",
      "fn": "MapEvent_AirScreamerIntroCutscene",
      "fnGroup": 0,
@@ -19495,15 +19468,6 @@
      "kind": "stepInc",
      "overlay": "MAP0_S01",
      "step": 13
-    },
-    {
-     "cite": "src/maps/map0_s01/map0_s01_events.c:683 (MapEvent_AirScreamerIntroCutscene, case 14)",
-     "fn": "MapEvent_AirScreamerIntroCutscene",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(115.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S01",
-     "step": 14
     },
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:690 (MapEvent_AirScreamerIntroCutscene, case 15)",
@@ -19515,15 +19479,6 @@
      "step": 15
     },
     {
-     "cite": "src/maps/map0_s01/map0_s01_events.c:696 (MapEvent_AirScreamerIntroCutscene, case 16)",
-     "fn": "MapEvent_AirScreamerIntroCutscene",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(146.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S01",
-     "step": 16
-    },
-    {
      "cite": "src/maps/map0_s01/map0_s01_events.c:704 (MapEvent_AirScreamerIntroCutscene, case 17)",
      "fn": "MapEvent_AirScreamerIntroCutscene",
      "fnGroup": 0,
@@ -19533,15 +19488,6 @@
      "step": 17
     },
     {
-     "cite": "src/maps/map0_s01/map0_s01_events.c:710 (MapEvent_AirScreamerIntroCutscene, case 18)",
-     "fn": "MapEvent_AirScreamerIntroCutscene",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(147.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S01",
-     "step": 18
-    },
-    {
      "cite": "src/maps/map0_s01/map0_s01_events.c:716 (MapEvent_AirScreamerIntroCutscene, case 19)",
      "fn": "MapEvent_AirScreamerIntroCutscene",
      "fnGroup": 0,
@@ -19549,15 +19495,6 @@
      "kind": "stepInc",
      "overlay": "MAP0_S01",
      "step": 19
-    },
-    {
-     "cite": "src/maps/map0_s01/map0_s01_events.c:722 (MapEvent_AirScreamerIntroCutscene, case 20)",
-     "fn": "MapEvent_AirScreamerIntroCutscene",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(154.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S01",
-     "step": 20
     }
    ],
    "stepReset": [],
@@ -19608,7 +19545,127 @@
      "var": "g_Cutscene_Timer"
     }
    ],
-   "timerSteps": [],
+   "timerSteps": [
+    {
+     "autoAdvance": true,
+     "capF": 37.0,
+     "capQ12": 151552,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:619 (MapEvent_AirScreamerIntroCutscene, case 4)",
+     "clampToEnd": true,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S01",
+     "rateF": 15.0,
+     "rateQ12": 61440,
+     "step": 4
+    },
+    {
+     "autoAdvance": true,
+     "capF": 52.0,
+     "capQ12": 212992,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:643 (MapEvent_AirScreamerIntroCutscene, case 9)",
+     "clampToEnd": true,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S01",
+     "rateF": 15.0,
+     "rateQ12": 61440,
+     "step": 9
+    },
+    {
+     "autoAdvance": true,
+     "capF": 75.0,
+     "capQ12": 307200,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:663 (MapEvent_AirScreamerIntroCutscene, case 12)",
+     "clampToEnd": true,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S01",
+     "rateF": 15.0,
+     "rateQ12": 61440,
+     "step": 12
+    },
+    {
+     "autoAdvance": true,
+     "capF": 115.0,
+     "capQ12": 471040,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:680 (MapEvent_AirScreamerIntroCutscene, case 14)",
+     "clampToEnd": true,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S01",
+     "rateF": 18.0,
+     "rateQ12": 73728,
+     "step": 14
+    },
+    {
+     "autoAdvance": true,
+     "capF": 146.0,
+     "capQ12": 598016,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:693 (MapEvent_AirScreamerIntroCutscene, case 16)",
+     "clampToEnd": true,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S01",
+     "rateF": 18.0,
+     "rateQ12": 73728,
+     "step": 16
+    },
+    {
+     "autoAdvance": true,
+     "capF": 147.0,
+     "capQ12": 602112,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:707 (MapEvent_AirScreamerIntroCutscene, case 18)",
+     "clampToEnd": true,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S01",
+     "rateF": 18.0,
+     "rateQ12": 73728,
+     "step": 18
+    },
+    {
+     "autoAdvance": true,
+     "capF": 154.0,
+     "capQ12": 630784,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:719 (MapEvent_AirScreamerIntroCutscene, case 20)",
+     "clampToEnd": true,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S01",
+     "rateF": 18.0,
+     "rateQ12": 73728,
+     "step": 20
+    }
+   ],
    "waits": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:631 (MapEvent_AirScreamerIntroCutscene, case 6)",
@@ -54547,15 +54604,6 @@
      "step": 6
     },
     {
-     "cite": "src/maps/map1_s01/map1_s01.c:889 (func_800D87C0, case 7)",
-     "fn": "func_800D87C0",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(8.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP1_S01",
-     "step": 7
-    },
-    {
      "cite": "src/maps/map1_s01/map1_s01.c:903 (func_800D87C0, case 8)",
      "fn": "func_800D87C0",
      "fnGroup": 0,
@@ -54565,15 +54613,6 @@
      "step": 8
     },
     {
-     "cite": "src/maps/map1_s01/map1_s01.c:909 (func_800D87C0, case 9)",
-     "fn": "func_800D87C0",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(33.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP1_S01",
-     "step": 9
-    },
-    {
      "cite": "src/maps/map1_s01/map1_s01.c:919 (func_800D87C0, case 10)",
      "fn": "func_800D87C0",
      "fnGroup": 0,
@@ -54581,24 +54620,6 @@
      "kind": "stepInc",
      "overlay": "MAP1_S01",
      "step": 10
-    },
-    {
-     "cite": "src/maps/map1_s01/map1_s01.c:925 (func_800D87C0, case 11)",
-     "fn": "func_800D87C0",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(48.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP1_S01",
-     "step": 11
-    },
-    {
-     "cite": "src/maps/map1_s01/map1_s01.c:942 (func_800D87C0, case 13)",
-     "fn": "func_800D87C0",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(121.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP1_S01",
-     "step": 13
     },
     {
      "cite": "src/maps/map1_s01/map1_s01.c:951 (func_800D87C0, case 14)",
@@ -54677,7 +54698,110 @@
      "var": "g_Cutscene_Timer"
     }
    ],
-   "timerSteps": [],
+   "timerSteps": [
+    {
+     "autoAdvance": false,
+     "capF": 8.0,
+     "capQ12": 32768,
+     "cite": "src/maps/map1_s01/map1_s01.c:877 (func_800D87C0, case 5)",
+     "clampToEnd": true,
+     "fn": "func_800D87C0",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP1_S01",
+     "rateF": 12.0,
+     "rateQ12": 49152,
+     "step": 5
+    },
+    {
+     "autoAdvance": true,
+     "capF": 8.0,
+     "capQ12": 32768,
+     "cite": "src/maps/map1_s01/map1_s01.c:886 (func_800D87C0, case 7)",
+     "clampToEnd": true,
+     "fn": "func_800D87C0",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP1_S01",
+     "rateF": 12.0,
+     "rateQ12": 49152,
+     "step": 7
+    },
+    {
+     "autoAdvance": true,
+     "capF": 33.0,
+     "capQ12": 135168,
+     "cite": "src/maps/map1_s01/map1_s01.c:906 (func_800D87C0, case 9)",
+     "clampToEnd": true,
+     "fn": "func_800D87C0",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP1_S01",
+     "rateF": 18.0,
+     "rateQ12": 73728,
+     "step": 9
+    },
+    {
+     "autoAdvance": true,
+     "capF": 48.0,
+     "capQ12": 196608,
+     "cite": "src/maps/map1_s01/map1_s01.c:922 (func_800D87C0, case 11)",
+     "clampToEnd": true,
+     "fn": "func_800D87C0",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP1_S01",
+     "rateF": 21.0,
+     "rateQ12": 86016,
+     "step": 11
+    },
+    {
+     "autoAdvance": false,
+     "capF": 121.0,
+     "capQ12": 495616,
+     "cite": "src/maps/map1_s01/map1_s01.c:934 (func_800D87C0, case 12)",
+     "clampToEnd": true,
+     "fn": "func_800D87C0",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP1_S01",
+     "rateF": 20.0,
+     "rateQ12": 81920,
+     "step": 12
+    },
+    {
+     "autoAdvance": true,
+     "capF": 121.0,
+     "capQ12": 495616,
+     "cite": "src/maps/map1_s01/map1_s01.c:939 (func_800D87C0, case 13)",
+     "clampToEnd": true,
+     "fn": "func_800D87C0",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP1_S01",
+     "rateF": 20.0,
+     "rateQ12": 81920,
+     "step": 13
+    }
+   ],
    "waits": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:954 (func_800D87C0, case 15)",
@@ -59200,15 +59324,6 @@
      "step": 3
     },
     {
-     "cite": "src/maps/map0_s00/map0_s00_2.c:145 (MapEvent_CutsceneOpening, case 4)",
-     "fn": "MapEvent_CutsceneOpening",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(22.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S00",
-     "step": 4
-    },
-    {
      "cite": "src/maps/map0_s00/map0_s00_2.c:151 (MapEvent_CutsceneOpening, case 5)",
      "fn": "MapEvent_CutsceneOpening",
      "fnGroup": 0,
@@ -59216,24 +59331,6 @@
      "kind": "stepInc",
      "overlay": "MAP0_S00",
      "step": 5
-    },
-    {
-     "cite": "src/maps/map0_s00/map0_s00_2.c:157 (MapEvent_CutsceneOpening, case 6)",
-     "fn": "MapEvent_CutsceneOpening",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(26.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S00",
-     "step": 6
-    },
-    {
-     "cite": "src/maps/map0_s00/map0_s00_2.c:180 (MapEvent_CutsceneOpening, case 10)",
-     "fn": "MapEvent_CutsceneOpening",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer >= Q12(72.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP0_S00",
-     "step": 10
     }
    ],
    "stepReset": [],
@@ -59274,7 +59371,110 @@
      "var": "g_Cutscene_Timer"
     }
    ],
-   "timerSteps": [],
+   "timerSteps": [
+    {
+     "autoAdvance": true,
+     "capF": 22.0,
+     "capQ12": 90112,
+     "cite": "src/maps/map0_s00/map0_s00_2.c:142 (MapEvent_CutsceneOpening, case 4)",
+     "clampToEnd": true,
+     "fn": "MapEvent_CutsceneOpening",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S00",
+     "rateF": 10.0,
+     "rateQ12": 40960,
+     "step": 4
+    },
+    {
+     "autoAdvance": true,
+     "capF": 26.0,
+     "capQ12": 106496,
+     "cite": "src/maps/map0_s00/map0_s00_2.c:154 (MapEvent_CutsceneOpening, case 6)",
+     "clampToEnd": true,
+     "fn": "MapEvent_CutsceneOpening",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S00",
+     "rateF": 8.0,
+     "rateQ12": 32768,
+     "step": 6
+    },
+    {
+     "autoAdvance": false,
+     "capF": 72.0,
+     "capQ12": 294912,
+     "cite": "src/maps/map0_s00/map0_s00_2.c:162 (MapEvent_CutsceneOpening, case 7)",
+     "clampToEnd": true,
+     "fn": "MapEvent_CutsceneOpening",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S00",
+     "rateF": 4.0,
+     "rateQ12": 16384,
+     "step": 7
+    },
+    {
+     "autoAdvance": false,
+     "capF": 72.0,
+     "capQ12": 294912,
+     "cite": "src/maps/map0_s00/map0_s00_2.c:167 (MapEvent_CutsceneOpening, case 8)",
+     "clampToEnd": true,
+     "fn": "MapEvent_CutsceneOpening",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S00",
+     "rateF": 4.0,
+     "rateQ12": 16384,
+     "step": 8
+    },
+    {
+     "autoAdvance": false,
+     "capF": 72.0,
+     "capQ12": 294912,
+     "cite": "src/maps/map0_s00/map0_s00_2.c:172 (MapEvent_CutsceneOpening, case 9)",
+     "clampToEnd": true,
+     "fn": "MapEvent_CutsceneOpening",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S00",
+     "rateF": 4.0,
+     "rateQ12": 16384,
+     "step": 9
+    },
+    {
+     "autoAdvance": true,
+     "capF": 72.0,
+     "capQ12": 294912,
+     "cite": "src/maps/map0_s00/map0_s00_2.c:177 (MapEvent_CutsceneOpening, case 10)",
+     "clampToEnd": true,
+     "fn": "MapEvent_CutsceneOpening",
+     "fnGroup": 0,
+     "fromF": 0.0,
+     "fromQ12": 0,
+     "handMin": true,
+     "kind": "timer",
+     "overlay": "MAP0_S00",
+     "rateF": 4.0,
+     "rateQ12": 16384,
+     "step": 10
+    }
+   ],
    "waits": [
     {
      "cite": "src/maps/map0_s00/map0_s00_2.c:168 (MapEvent_CutsceneOpening, case 8)",

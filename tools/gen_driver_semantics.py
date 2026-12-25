@@ -145,6 +145,27 @@ CALL_PATTERNS = {
     "timer": re.compile(
         r"Event_CutsceneTimerAdvance\(\s*&?\w+\s*,\s*([^,]+),\s*([^,]+),\s*"
         r"([^,]+),\s*(\w+)\s*,\s*(\w+)\s*\)"),
+    # W156: the HAND-WRITTEN timer advance — three map0/map1 drivers
+    # (OPEN MapEvent_CutsceneOpening, CAFE2
+    # MapEvent_AirScreamerIntroCutscene, LOCKER func_800D87C0) advance
+    # g_Cutscene_Timer inline instead of Event_CutsceneTimerAdvance:
+    #   g_Cutscene_Timer = MIN(g_Cutscene_Timer + Q12_MULT_PRECISE(
+    #       g_DeltaTime, Q12(rate)), Q12(cap));
+    #   if (g_Cutscene_Timer >= Q12(cap))               (paired form)
+    #       SysWork_StateStepIncrement(0);
+    # (map0_s01_events.c:619-622 — the >= test fires the SAME tick the
+    # MIN clamp reaches the cap; Event_CutsceneTimerAdvance's autoAdvance
+    # fires one tick later on its strict > — a DIFFERENT law, carried by
+    # the row's handMin flag). The operand order swaps at the LOCKER
+    # driver (map1_s01.c:922/:934/:939) and the sum gains a paren pair at
+    # the OPEN driver (map0_s00_2.c:162). 19 sites in the corpus.
+    "timerHandMin": re.compile(
+        r"g_Cutscene_Timer\s*=\s*MIN\(\s*\(?\s*"
+        r"(?:g_Cutscene_Timer\s*\+\s*Q12_MULT_PRECISE\(\s*g_DeltaTime\s*,"
+        r"\s*Q12\(([\d.]+)f?\)\s*\)"
+        r"|Q12_MULT_PRECISE\(\s*g_DeltaTime\s*,\s*Q12\(([\d.]+)f?\)\s*\)"
+        r"\s*\+\s*g_Cutscene_Timer)"
+        r"\s*\)?\s*,\s*Q12\(([\d.]+)f?\)\s*\)"),
     "inc": re.compile(r"\bSysWork_StateStepIncrement\(\s*0\s*\)"),
     "fade": re.compile(
         r"Event_ScreenFadeCmd\(\s*([\w]+)\s*,\s*(\w+)\s*,\s*([^,]*),\s*([^,]*),\s*"
@@ -2113,6 +2134,28 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
                          "autoAdvance": m.group(5) == "true",
                          "cite": cite, "fn": fn})
             continue
+        # W156: the hand-written MIN-clamp advance (the timerHandMin
+        # pattern above) — same row shape, handMin flagged; the
+        # paired-form pass below flips autoAdvance on and drops the
+        # guarded stepInc it owns. fromQ12/fromF ride 0 (the hand form
+        # has no floor clamp-up; the walk's handMin branch never reads
+        # them). clampToEnd rides true (the MIN clamp IS the cap every
+        # tick).
+        m = CALL_PATTERNS["timerHandMin"].search(line)
+        if m:
+            rateF = float(m.group(1) or m.group(2))
+            capF = float(m.group(3))
+            rows.append({"kind": "timer", "step": step,
+                         "rateQ12": int(round(rateF * 4096.0)),
+                         "rateF": rateF,
+                         "fromQ12": 0, "fromF": 0.0,
+                         "capQ12": int(round(capF * 4096.0)),
+                         "capF": capF,
+                         "clampToEnd": True,
+                         "autoAdvance": False,
+                         "handMin": True,
+                         "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["inc"].search(line)
         if m and case is not None:
             # W137: ... unless the case counts its own time first — the
@@ -2683,6 +2726,30 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, state_res=None,
     for r in rows:
         if r["kind"] == "stepInc" and r["step"] in audio_gate_steps:
             r["gated"] = True
+    # W156: the handMin pairing pass — a hand-MIN row whose case carries
+    # the paired `if (g_Cutscene_Timer >= Q12(cap)) { increment }` guard
+    # (the stepInc row's guard text names the row's own cap) OWNS the
+    # advance: autoAdvance flips on and the guarded stepInc marker is
+    # dropped (the walk's immediate fall-through would otherwise fire
+    # the increment on the entry tick, hours ahead of the cap — the
+    # CAFE2 timer-frozen-at-26 class). An UNCONDITIONAL increment in the
+    # same case (LOCKER case 5, map1_s01.c:877-878) is a different site:
+    # the row stays advance-less and the stepInc marker stands.
+    for r in list(rows):
+        if r["kind"] != "timer" or not r.get("handMin"):
+            continue
+        paired = None
+        for x in rows:
+            if x["kind"] != "stepInc" or x["step"] != r["step"]:
+                continue
+            mg = re.search(r"g_Cutscene_Timer\s*>=\s*Q12\(([\d.]+)f?\)",
+                           x.get("guard") or "")
+            if mg and abs(float(mg.group(1)) - r["capF"]) < 1e-9:
+                paired = x
+                break
+        if paired is not None:
+            r["autoAdvance"] = True
+            rows.remove(paired)
     # W127: the audio-gate class pass — where the ADVANCE sits decides
     # the class (the same compare maps both ways in the corpus):
     #   inside the compare's block -> the advance fires when the compare
@@ -3989,7 +4056,9 @@ def main():
         "cameraCensus": camera_census(args.decomp, corpus_fn_map),
         "drivers": sem,
     }
-    json.dump(doc, open(args.out, "w"), indent=1, sort_keys=True)
+    with open(args.out, "w") as f:
+        json.dump(doc, f, indent=1, sort_keys=True)
+        f.write("\n")  # EOF newline: the committed-JSON convention
     if errors:
         log.error("ERRORS (%d):", len(errors))
         for e in errors[:40]:
