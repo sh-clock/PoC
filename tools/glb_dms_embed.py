@@ -737,6 +737,11 @@ def semantics_fields(name, sem):
         if m.get("plain"):
             row["plain"] = True
             row["audioArr"] = None
+        # W161-F3: the timer guard (the message's >= test after the same
+        # tick's timer advance — map6_s04_2.c:2581)
+        if m.get("timerGe"):
+            row["timerGuardQ12"] = m["timerGuardQ12"]
+            row["timerGe"] = True
         # the message TEXT (bytes verbatim from the overlay BIN's
         # MAP_MESSAGES table, JSON-escaped — the ~J/~N/~E language)
         text = entry.get("texts", {}).get(
@@ -788,6 +793,11 @@ def semantics_fields(name, sem):
                          # flag; absent = the Event_CutsceneTimerAdvance
                          # law (the pre-W156 embeds read identically)
                          "handMin": t.get("handMin", False),
+                         # W170: the paired MAX floor (LOCKER cases
+                         # 9/11/12/13 — map1_s01.c:912/:928/:935/:945);
+                         # absent = -1 = no floor (the pre-W170 embeds
+                         # read identically)
+                         "floorQ12": t.get("floorQ12", -1),
                          "cite": t["cite"], "fn": t["fn"],
                          "overlay": t["overlay"],
                          "fnGroup": t.get("fnGroup", 0)}
@@ -828,6 +838,15 @@ def semantics_fields(name, sem):
                       "lo": c.get("lo", -2), "hi": c.get("hi", -2),
                       "cite": c["cite"]}
                      for c in entry.get("rumbles", [])],
+        # W171: the direct Vibration_PlayStrength rows (LOCKER case 8 —
+        # VibScriptIdx_Unk18 @ 96%, map1_s01.c:900); absent = no
+        # direct-play row (the pre-W171 embeds read identically)
+        "vibPlays": [{"step": c.get("step", 0),
+                       "fnGroup": c.get("fnGroup", 0),
+                       "scriptIdx": c.get("scriptIdx", -1),
+                       "strength": c.get("strength", 0),
+                       "cite": c["cite"]}
+                      for c in entry.get("vibPlays", [])],
         "stepReset": [{"step": s["step"],
                        "fnGroup": s.get("fnGroup", 0)}
                       for s in entry.get("stepReset", [])],
@@ -898,6 +917,30 @@ def semantics_fields(name, sem):
         # hold) — the guarded body's write fires under the same branch law
         # the dmsLoads rows ride (AMUSE2 case 43's NO_VALUE,
         # map6_s04_2.c:3012-3018).
+        # W170 (lightIntensity audit): the case bodies' own WORLD-LIGHT
+        # multiplier writes — g_SysWork.lightIntensity = Q12(x) — the
+        # value WorldEnv_Update multiplies the whole light by every frame
+        # (effects.c:476-478). The GLB-alone law: the walk reads these
+        # FIRST, the compiled k_semCLightInts twin is the no-embed
+        # fallback (the same rows, one fire body).
+        "lightIntensities": [{"step": r.get("step", 0),
+                              "fnGroup": r.get("fnGroup", 0),
+                              "valueQ12": r.get("valueQ12", 0),
+                              "cite": r["cite"], "fn": r["fn"],
+                              "overlay": r["overlay"]}
+                             for r in entry.get("lightIntensities", [])],
+        # W171 (lens-flare audit): the case bodies' LensFlare_LensFlare
+        # Disable/Enable rows -- the flare + water-shimmer inhibit
+        # boolean (lens_flare.c:36-44). set = 1 Disable, 0 Enable; step
+        # -1 = the driver's own default clause. The GLB-alone law: the
+        # walk reads these FIRST, the compiled k_semCLensFlares twin is
+        # the no-embed fallback (the same rows, one fire body).
+        "lensFlares": [{"step": r.get("step", 0),
+                        "fnGroup": r.get("fnGroup", 0),
+                        "set": 1 if r.get("set") else 0,
+                        "cite": r["cite"], "fn": r["fn"],
+                        "overlay": r["overlay"]}
+                       for r in entry.get("lensFlares", [])],
         "timerSets": [{"step": r["step"], "var": r["var"],
                        "valueQ12": r["valueQ12"],
                        "valueF": r.get("valueF"),
@@ -1014,7 +1057,9 @@ def family_census(driver_node):
     FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
             "sfxCalls", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
-            "awaitAnims", "timerC6s", "timerSets", "spawns2", "cams",
+            "awaitAnims", "timerC6s", "timerSets",
+            "lightIntensities", "lensFlares",
+            "spawns2", "cams",
             "boneCams",
             "camShifts", "heroRotYs", "dmsLoads", "machines", "dmsIndex",
             "skipGates"]
