@@ -408,6 +408,9 @@ if not os.path.isfile(ROOM_GLB):
 
 def run(extra=(), trace=False):
     env3 = dict(os.environ)
+    # W155: the armed-table asserts below parse the VERBOSE tier
+    # (mapevent_xa_test.py's precedent since the owner's log prune)
+    env3["FOGPOC_VERBOSE"] = "1"
     if trace:
         env3["FOGPOC_ANM_TRACE"] = "1"
     cmd = [BIN, "--glb", ROOM_GLB, "--chara", hero, "--shot", "t=1"]

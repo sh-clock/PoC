@@ -310,7 +310,8 @@ def main():
     else:
         with tempfile.TemporaryDirectory(prefix="w123b3_") as tmp:
             wavf = os.path.join(tmp, "n1.wav")
-            env = dict(os.environ, FOGPOC_CUTTRACE="1")
+            env = dict(os.environ, FOGPOC_CUTTRACE="1",
+                       FOGPOC_VERBOSE="1")
             p = subprocess.run(
                 [BIN, "--glb", ROOM, "--input", ".", "--cutscene", "NURSE1",
                  "--audio-dump", wavf, "--audio-seconds", "45"],

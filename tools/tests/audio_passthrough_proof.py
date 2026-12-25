@@ -159,7 +159,8 @@ def boot_nurse2(tmp, with_blisa, dump):
         [BIN, "--glb", "ER04FD.glb", "--camdat", CAMPASS,
          "--cutscene", "NURSE2", "--audio-dump", dump,
          "--audio-seconds", str(DUMP_SEC)],
-        cwd=cwd, capture_output=True, text=True, timeout=900)
+        cwd=cwd, capture_output=True, text=True, timeout=900,
+        env=dict(os.environ, FOGPOC_VERBOSE="1"))
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
