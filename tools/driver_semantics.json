@@ -31968,11 +31968,11 @@
    ],
    "timerSteps": [
     {
-     "autoAdvance": false,
+     "autoAdvance": true,
      "capF": 32.0,
      "capQ12": 131072,
      "cite": "src/maps/map7_s02/map7_s02_2.c:2157 (func_800DF21C, case 3)",
-     "clampToEnd": true,
+     "clampToEnd": false,
      "fn": "func_800DF21C",
      "fnGroup": 0,
      "fromF": 0.0,
@@ -31984,11 +31984,11 @@
      "step": 3
     },
     {
-     "autoAdvance": false,
+     "autoAdvance": true,
      "capF": 59.0,
      "capQ12": 241664,
      "cite": "src/maps/map7_s02/map7_s02_2.c:2168 (func_800DF21C, case 5)",
-     "clampToEnd": true,
+     "clampToEnd": false,
      "fn": "func_800DF21C",
      "fnGroup": 0,
      "fromF": 33.0,
