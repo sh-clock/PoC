@@ -16574,3 +16574,90 @@ THE WORKLOG RECONSTRUCTION: the record-PR conflict resolutions had quadruplicate
 REMAINS (the honest tail): the lively CI app build (the zig windows job) to be confirmed green on the carry push; the free-universe remainder (the next cron loop re-randomizes); the W148 session never wrote a WORKLOG record (its content lives in the PR bodies #703-#719 — informational); the corpus-dependent playwright gates still need the staged glbs (the CI factory run covers them); the voiceline-coverage harness's pre-existing gaps (AMUSE2B 12, AQSH1/AQRM 7/4, GARAGE1 4 missing ids — the next cutscene-engine wave owns them).
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+---
+
+## W159 — cutscene chara loading: two root causes found, fixed, PR'd (audit agent)
+
+**COMMANDMENTS (re-embedded, verbatim):** PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES (double + triple checked before fixing); ONE PR PER ISSUE; CITE THE
+DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY — NO NEW LOGIC/FEATURES/HACKS; ACCURACY OVER
+MODERNITY (the PS1 quirks stay); VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+Harness built and proven this session: `harnesses/cutscene-emulator` builds the VERBATIM decomp objects
+(`emu`) and `port_state.sh` builds a traced port (`port`), so every claim below is a two-sided
+measurement, not a guess. `/home/user/w/cmpsteps.py` = the per-step entry/timer/duration comparator.
+
+**PR #781 — the NPC slot roster was split per DMS file → WRONG CHARACTER LOADED.** ROOT CAUSE of the
+user's "incorrect character loading". One driver fn can drive several DMS files (`func_800E3EF4` =
+AMUSE2 + AMUSE2B). The generator splits its case graph per file (`driverSteps`), which is right for the
+timer/state schedules but WRONG for `spawns[]`, because `Chara_Spawn` (spawn.c:36-124) allocates the
+FIRST FREE `g_SysWork.npcs` slot and `Chara_ModelCharaIdClear` (spawn.c:127-140) empties it — one
+GLOBAL array. Proven by the original code's own log: `eng/AMUSE2.0.txt` and `eng/AMUSE2B.0.txt` both
+reach step 66 and both spawn Flauros (25) AND Dahlia (45), identical ticks. AMUSE2 therefore lost
+`{kind:spawn, Chara_Dahlia, step 45}` (map6_s04_2.c:3036) and AMUSE2B lost `{kind:spawn, Chara_Flauros,
+step 25}` (:2914) — the only 2 missing rows over all 50 driver bodies. The port's parse-time slot
+seeding (sh1_dms.c:2483-2491, :3083-3091) then filled the slot from boot → every slot-keyed law
+(SetState / ModelCharaIdClear / rebind) hit the wrong actor. Fix = share kind=="spawn" rows across
+every DMS a fn drives. Verified: AMUSE2 step 29 now frees **Flauros** (was Dahlia), exactly the
+original's log. Regression: CAFE/NURSE2/HIDDEN1/LOCKER PNG-identical.
+
+**PR #782 — Chara_ModelCharaIdClear / func_800E9490 never despawned the character.** The engine's
+removal is `chara->model.charaId = Chara_None;` (spawn.c:139; map7_s03_3.c:8087-8090) and the whole
+record is then skipped by `if (curNpc->model.charaId == Chara_None || …) continue;`
+(npc_main.c:256-260) — no charaUpdateFunc (no anim advance) and no WorldGfx_CharaDraw (:362-364).
+The port freed the slot-NAME STRING only, and its only draw gate was a ONE-ROW hardcoded table
+(`{ "NURSE2", "BLS", DMS_Q12(100.0f) }`, `timerQ12 > clearAtQ12`) — a timer guess for an EVENT,
+draw-only. **43 clear sites across 16 drivers; 42 did nothing.** Fixed with an instance `despawned`
+flag + the draw/tick gates; the hardcoded table removed. Verified: NURSE2 clears at its own case 8
+and still reaches END; HIDDEN1/AMUSE2/LOCKER now despawn. Regression identical; positive control
+(AMUSE2 t=100, LOCKER t=20) differs and was inspected visually. **Depends on #781** or it can remove
+the wrong actor.
+
+**★ AUDIT OF THE PARALLEL SESSION'S PRs (the accuracy-auditing mandate):**
+* **#778 `audit/nurse2-hero-anm-block` = FALSE POSITIVE — do NOT merge** (commented with proof).
+  `map7_s02_2.c:372` is inside `func_800DA248` (`:356`) which reads `FILE_ANIM_NURSE1_DMS` → it is
+  NURSE1's MAP7_S02 twin, not NURSE2. NURSE2's real driver `func_800D7A60` (map7_s01_2.c:397-566) reads
+  NO `.ANM` block at all (only `FILE_ANIM_NURSE2_DMS` :412 and `GameFs_PlayerMapAnimLoad` :526).
+  `HB_M7S01.ANM` is CORRECT: engine tick 693 `file(ANIM/HB_M7S01.ANM)`, port boots `22 clip(s)`, and
+  `player_control.c:8296` force-reloads for map7_s01.
+* **#779 `audit/last3-missing-bed-sfx` = TRUE POSITIVE**, cite verified (map7_s03_3.c:6132 IS in
+  `func_800E514C` :6111; `Sfx_Unk1670 = 1670`, sfx_ids.h:370; `driver_semantics.json` genuinely has
+  only the xa row). Fix fragile — `sh1_dms_dr_tab.h` is GENERATED, hand-editing reverts on regen.
+
+**★ NEXT PR TO FILE — 68 MISSING POSITIONAL SFX ROWS ACROSS 21 DRIVERS (measured this session).**
+For every driver body, `Sfx_WithFlagsPlay(...)` whose enum is absent from that driver's `sfxCalls[]` →
+**68 rows / 21 drivers**: AMUSE1 2, AMUSE2 4, AMUSE2B 4, AQSH1 2, CAFE 1, CAFE2 3, CHRC 2, DRIVR 3,
+ENDAA 6, ENDAB 6, GARAGE1 4, HP1F03 3, HSPTL2 3, HSPTL5 3, HSPTL6 2, KITCHEN1 1, LAST3 1, LAST4 2,
+LOCKER 6, NURSE2 2, POOL1 2, SIP 6. NURSE2's two (map7_s01_2.c:465,475) are INDEPENDENTLY CONFIRMED by
+the two-sided trace: engine emits `sfx(1336,-33,0)` t228 and `sfx(1337,-15,0)` t299; the port emits only
+`row(...)` and never reaches `sh1_audio_sfx_play`. This IS the user's "missing SFX" / "quirks break
+things". Only partially overlaps #777 (28 sites/10 drivers) — #777 does NOT cover NURSE2, LAST3, LAST4,
+AMUSE1, AMUSE2, AMUSE2B, AQSH1, CAFE2, DRIVR, ENDAA, ENDAB, HSPTL2. Fix belongs in
+`tools/gen_driver_semantics.py` (record positional rows) + `driver_semantics.json` + regenerate
+`sh1_dms_dr_tab.h` + re-embed the room GLBs.
+
+**OTHER PROVEN, UNFILED (with evidence, do not re-derive):**
+1. **The dispatch/tick-boundary defect** (NURSE2 measured): the original dispatches EVERY case as its own
+   1-tick step (map7_s01_2.c:424,438,457,472,483,491,499); the port collapses them → steps 1/4/6/8/10/12
+   NEVER entered, timer 1 tick ahead from the start, and case 14's `Sd_AudioStreamingCheck()` gate
+   (:499-505), case 15's `Event_WaitTimer(Q12(2.0f))` (:507-509), case 16's `StateStepSet(0,19)`
+   (:511-513) and **case 19's `GameFs_PlayerMapAnimLoad(...)` + `Fs_QueueWaitForEmpty()` (:525-528) NEVER
+   RUN**. Engine tick 693 proves the effect (`file(ANIM/HB_M7S01.ANM)` + Harry `st52 state 0`). The port
+   has NO model of `GameFs_PlayerMapAnimLoad` at all (only comments: sh1_scene.c:715,
+   sh1_player_state_map.h:5). **This is the real "NURSE2 has incorrect HERO animations".** Partly covered
+   by #737/#739 (tick boundary) — check before filing; the PlayerMapAnimLoad gap itself is NOT covered.
+2. **`--audio-dump` never ticks the presentation machines** (`dump_cs_tick`, sh1_main.c:427: player_step →
+   anim_script_tick → chara_tick → audio_tick; NO border tick, NO `sh1_screen_fade_tick`; the only
+   per-frame site is sh1_playback_selfview.c:567-574). Measured: NURSE2 step 13 spins 781 ticks vs the
+   engine's 122 and never ends. **The product path is FINE** — `--shot t=30,file=…` completes the fade
+   and reaches the full END stack (rc=0). So this is a DUMP-PATH defect, not "cutscenes never play".
+   ⚠️ Every harness using `--audio-dump` (voiceline-coverage, `port_all.sh`, W151's "44-cutscene E2E
+   audit") sees a truncated cutscene → **W151's clean bills are INVALID and must be re-run.**
+3. Do NOT file: the port's 3-tick Harry startup transient (st112 k0 vs engine st112 k732) — UNPROVEN,
+   the emulator's `E_PRE='func_800D725C'` runs NURSE1 first so the engine's initial Harry state is
+   contaminated. Also NOT bugs: `SD_Call` printed twice (double logger) and Lisa `rot 0 -1024 0` vs
+   engine `rot 0 3072 0` (congruent mod 4095).
+
+**SWEEP:** `/home/user/w/sweep.sh` ran the 44-cutscene engine-vs-port differential; engine logs in
+`/home/user/emu/eng`, port logs in `/home/user/emu/portlog`, log `/home/user/emu/sweep.log`.
