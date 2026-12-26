@@ -5942,7 +5942,9 @@ int main(int argc, char **argv) {
      * record sc.verts AFTER this (a later scene_merge would realloc it).
      * The actor TRS precedence, the engine's own: the DMS cutscene record
      * (name-paired, the drivers' Dms_CharacterTransformGet), else the
-     * room's exec'd charaSpawns (npc_main.c:145-152), else --chara-pos;
+     * room's exec'd charaSpawns (npc_main.c:145-152), else --chara-pos
+     * (an explicit --chara-pos/--chara-rot overrides both — the port's
+     * standalone TRS clears dmsIdx/hasSpawn first);
      * the instance count defaults to the room's spawn census when the
      * cutscene has no record for the chara (the multi-Creeper proof). */
     if (anmCharaCount > 0) {

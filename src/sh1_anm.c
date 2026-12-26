@@ -19,7 +19,7 @@
 /*     the HARRY_UPPER/LOWER_BODY_BONE_MASKs (player.h:23-24) and the      */
 /*     two-pass upper/lower player update (player_control.c:1248-1262).   */
 /*                                                                        */
-/* The chara GLB binding (F1b's contract, tools/ilm2gltf.py:690-775):     */
+/* The chara GLB binding (F1b's contract, tools/ilm2gltf.py:1345-1400):     */
 /* one node per ANM bone (extras.sh1xAnmBone = the bone index, node TRS   */
 /* = the bind locals, hierarchy = bindPoses[].parentBone), skin.joints    */
 /* in bone order, IBM = inverse(bind world) (identity rotations at bind), */
@@ -33,15 +33,15 @@
 /*      cheryl.c:94-96, alessa.c:242-243 — every chara does this per       */
 /*      tick). Math_RotMatrixZxyNegGte (libkmath.s:490-511) computes the  */
 /*      same 9 matrix slots as Math_RotMatrixZxyNeg (libkmath.s:360-382): */
-/*      its GTE products (GPL: MAC_i = IR_i*IR0 + MAC_i >> 12 = the       */
-/*      P4/P3/P2 triple, swanstation gte.cpp:1107-1124; GPF:              */
-/*      MAC_i = IR_i*IR0 >> 12 = RotMatrix1's t5/t6/t7, gte.cpp:1126-     */
-/*      1143) reproduce RotMatrix0/1's P-values exactly, and the final    */
+/*      its GTE products (GPL: MAC_i = (MAC_i*4096 + IR_i*IR0) >> 12 =   */
+/*      the P4/P3/P2 triple, swanstation gte.c:905-918; GPF:             */
+/*      MAC_i = IR_i*IR0 >> 12 = RotMatrix1's t5/t6/t7, gte.c:920-931)    */
+/*      reproduce RotMatrix0/1's P-values exactly, and the final          */
 /*      store maps t1/t3/t5/t6/t7/t8/t0/t2/t4 to                          */
 /*      0x0/0x2/0x4/0x6/0x8/0xA/0xC/0xE/0x10 — the same slot->value map   */
 /*      as the non-Gte form's R0.t2/R0.t4/R1.t1/R1.t2/R1.t3/R0.t0/R0.t1/  */
 /*      R0.t3/R1.t0. The engine's own register-exact port                 */
-/*      sh1x_rot_matrix_zxy_neg (sh1_render.c:2409) is therefore the      */
+/*      sh1x_rot_matrix_zxy_neg (sh1_render.c:2764-2798) is therefore the      */
 /*      bone-0 builder here too.                                          */
 /*   3. The world matrices compose down the parent chain exactly like     */
 /*      GsGetLws (parent_world * local, integer Q12 rotation + Q8         */
@@ -49,7 +49,7 @@
 /*   4. The skinned write maps each bone's engine-frame world to the GLB   */
 /*      frame with the project-wide S = diag(1,-1,-1) conjugation         */
 /*      (M_gl = S*M_eng*S, t_gl = (x,-y,-z); the same idiom the item      */
-/*      binder uses — sh1_render.c:2447-2479), then skins the GLB's       */
+/*      binder uses — sh1_render.c:2810-2858), then skins the GLB's       */
 /*      vertices through the joint's inverseBindMatrices exactly like a   */
 /*      glTF skinning viewer (skinned = W_j * IBM_j * v).                 */
 /*                                                                        */
@@ -57,10 +57,12 @@
 /*   - --cutscene (W93-D): Dms_CharacterTransformGet per tick for the     */
 /*     chara's DMS entry (the drivers' own API — map0_s00_2.c:229).       */
 /*   - the room's charaSpawns (the Game_NpcRoomInitSpawn exec,            */
-/*     sh1_mapdata.c:599-629) when the cutscene has no record for the     */
+/*     sh1_mapdata.c:614-656) when the cutscene has no record for the     */
 /*     chara — one instance per spawn, at the spawn position + the q0_8   */
 /*     heading (npc_main.c:147-151).                                      */
-/*   - --chara-pos/--chara-rot (the standalone render path).             */
+/*   - --chara-pos/--chara-rot (the standalone render path; an explicit
+ *     --chara-pos/--chara-rot OVERRIDES both sources above — the port's
+ *     sh1_chara_set_standalone_trs clears dmsIdx/hasSpawn first).        */
 /* ==================================================================== */
 
 #include <strings.h>  /* strcasecmp (the map-table registry lookups) */
@@ -104,7 +106,7 @@
 #define ANM_MAX_CHARAS 6  /* W111: the decomp's own NPC_COUNT_MAX (chara.h:14) — the 6-slot NPC work array the finale roster fills */
 #define ANM_MAX_INSTANCES 16
 
-/* defined later in the unity build (sh1_mapdata.c:651, non-static) — the
+/* defined later in the unity build (sh1_mapdata.c:678, non-static) — the
  * main room's own floor plane, the charaSpawn vy datum */
 extern float g_mapdataPlaneY;
 /* W143 (the owner's log prune): the verbose tier accessor (sh1_main.c). */
@@ -269,7 +271,7 @@ static void sh1_anm_free(Sh1Anm *a) {
 
 /* ==================================================================== */
 /* the GsCOORDINATE2 port: rotation Q12 3x3 (row-major, v' = M*v — the    */
-/* GTE MulMatVec convention, swanstation gte.cpp) + translation Q8       */
+/* GTE MulMatVec convention, swanstation gte.c) + translation Q8       */
 /* meters, engine y-down frame                                           */
 /* ==================================================================== */
 typedef struct {
@@ -880,7 +882,7 @@ static const AnmInfo NPC_BLOODY_LISA_ANIM_INFOS[] = {
  * kf 548-572 (case 17, :334) — cross-checked against the census's
  * LS.ANM subAnims idx 3/29/31 kfEnds 9/547/572. */
 static const AnmInfo NPC_LISA_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0),  0, ANIM_STATUS(0, 1),
+    { anm_blend_linear, ANIM_STATUS(0, 0),  0, ANIM_STATUS(0, 0),
       ANM_Q12(0.0f),   ANM_NO_VALUE, 0 },
     { anm_play_loop,    ANIM_STATUS(0, 1),  0, ANM_NO_VALUE,
       ANM_Q12(30.0f),  ANM_NO_VALUE, 1 },
@@ -958,8 +960,9 @@ static const AnmInfo NPC_LISA_ANIM_INFOS[] = {
  * rows the ripper consumes; the A5 audit's finding — the old 2-entry
  * registry left every other staged NPC on the synthetic PlayLoop default
  * = the owner's "the models play their default animations in sequence"
- * symptom).  BloodyLisa/Lisa keep the W119 hand tables (the row-0
- * linkStatus corrections); Kaufmann/Cybil/Dahlia/Parasite/GhostChild-
+ * symptom).  BloodyLisa/Lisa keep the W119 hand tables (W185: Lisa's
+ * row-0 linkStatus restored to the decomp/ROM self-link 0); Kaufmann/
+ * Cybil/Dahlia/Parasite/GhostChild-
  * Alessa/Incubator/... all register through the generated tables. */
 #include "sh1_anm_npc_infos.h"
 #define ANM_CHARA_NPC_INFOS ANM_CHARA_NPC_INFOS_ALL
@@ -1066,8 +1069,8 @@ static void anm_player_two_pass(const Sh1Anm *a, AnmBoneCoord *bc,
 /*    the STATIC set (the row's own animFileIdx — the SBL2 set for          */
 /*    EndingCybil; the primary parse for the anmIn=="anm" sharers like     */
 /*    Incubator) + the anim-info table by the NAME-KEYED lookup into       */
-/*    ANM_CHARA_NPC_INFOS (EndingCybil 63 / EndingDahlia 45 /              */
-/*    EndingKaufmann 34 rows — already registered in                        */
+/*    ANM_CHARA_NPC_INFOS (EndingCybil 64 / EndingDahlia 52 /              */
+/*    EndingKaufmann 46 rows — already registered in                        */
 /*    src/sh1_anm_npc_infos.h).                                            */
 /*  - the CURRENT SET pointer: per-instance anmSet — the engine reads      */
 /*    CHARA_FILE_INFOS[charaId].animFileIdx through every load            */
@@ -1106,7 +1109,7 @@ typedef struct {
 typedef struct {
     int      loaded;
     char     name[32];           /* scene extras.chara.name ("Harry"...) */
-    int      charaId;            /* e_CharaId (chara.h:86-128) */
+    int      charaId;            /* e_CharaId (chara.h:73-121) */
     Sh1Anm   anm;
     int      hasAnm;
     int      isPlayer;           /* the Harry skeleton + the player table */
@@ -1343,8 +1346,8 @@ static void sh1_anm_alias_stage(AnmChara *c, const JValue *chInfo,
      * Ending-name/Incubator identities), each with its STATIC set (its own
      * animFileIdx — the SBL2 set for EndingCybil; the primary's own
      * parse for the anmIn=="anm" sharers, the MAR.ANM class) + its
-     * anim-info table by the NAME-KEYED lookup (EndingCybil's own 63
-     * rows / EndingDahlia 45 / EndingKaufmann 34 — the generated
+     * anim-info table by the NAME-KEYED lookup (EndingCybil's own 64
+     * rows / EndingDahlia 52 / EndingKaufmann 46 — the generated
      * src/sh1_anm_npc_infos.h registry). */
     const JValue *rows = jarr(jget(chInfo, "charaIds"), "rows");
     int nRows = jcount(rows);
@@ -1776,7 +1779,7 @@ static const struct { const char *name; int id; } ANM_CHARA_IDS[] = {
     { NULL, 0 }
 };
 /* the staged chara-GLB ILM STEMS (chara_file_infos.c:9 Harry
- * FILE_CHARA_HERO_ILM, :19 Creeper FILE_CHARA_COC_ILM, :34 Cheryl
+ * FILE_CHARA_HERO_ILM, :19 Creeper FILE_CHARA_COC_ILM, :36 Cheryl
  * FILE_CHARA_SRL_ILM, :42 Alessa FILE_CHARA_AR_ILM, :41 BloodyLisa
  * FILE_CHARA_BLISA_ILM, :40 Lisa FILE_CHARA_LISA_ILM) — the corpus'
  * glbs_chara/<STEM>.glb file names (the stem-named emission law:
@@ -1878,7 +1881,7 @@ const char *sh1_anm_chara_glb_stem(const char *charaName) {
 /* W127: the map-ANM clip name law — "<STEM>_st<animIdx>_<playback>"
  * (the W118 <ANM-STEM>_ namespace law + the W114-R3 rowname idiom; the
  * anim idx is the row's engine identity — the per-map anims have no
- * decomp enum names, harry.h:44 "Anims 38 and above are per-map").
+ * decomp enum names, harry.h:46 "Anims 38 and above are per-map").
  * Parses one animations[] entry name into (stemLen, animIdx, pb: 1 once /
  * 2 loop / 3 blend); returns 0 when the name is not a map clip (the
  * base/alias clips' own name laws). The playback suffix anchors the
@@ -2023,7 +2026,7 @@ static int sh1anm_skin_parse(Glb *g, AnmChara *c, const char *path) {
      * HERE while the GLB is open: the runtime's GLB-first map-ANM
      * resolution (sh1_anm_player_map_load_glb) reads the roster BEFORE
      * the extras payload, and the driver-fired status trace resolves the
-     * clip by the anim idx (ANIM_STATUS_IDX_GET, anim.h:53-54).
+     * clip by the anim idx (ANIM_STATUS_IDX_GET, anim.h:58-59).
      * A pre-W127 vintage GLB carries none — the roster stays empty and
      * the extras payload/raw file serve (the documented fallback). */
     {
@@ -2354,7 +2357,7 @@ static void anm_bones_init_glb(const AnmChara *c, AnmBoneCoord *bc) {
 
 /* bone 0's rotation: Math_RotMatrixZxyNegGte — see the header note; the
  * engine's own verbatim ZxyNeg port (sh1x_rot_matrix_zxy_neg,
- * sh1_render.c:2409) writes the same 9 slots; this TU is unity-included
+ * sh1_render.c:2764-2798) writes the same 9 slots; this TU is unity-included
  * AFTER sh1_render.c, so the definition is already in scope. */
 
 /* one instance's per-tick skin write: composes the bone worlds in the
@@ -2390,9 +2393,11 @@ static void anm_inst_skin_write(AnmCharaInst *inst) {
     have[0] = 1;
     memcpy(wR[0], bc0.m, sizeof(bc0.m));
     memcpy(wT[0], bc0.t, sizeof(bc0.t));
-    int remaining = boneCount;
-    for (int pass = 0; pass < remaining && remaining > 1; pass++) {
-        for (int b = 1; b < remaining; b++) {
+    const int boneTotal = boneCount;   /* a fixed bound (W185 rename:
+                                          * the old `remaining` was never
+                                          * decremented) */
+    for (int pass = 0; pass < boneTotal && boneTotal > 1; pass++) {
+        for (int b = 1; b < boneTotal; b++) {
             if (have[b]) continue;
             int p = c->hasAnm ? a->parent[b] : c->glbParent[b];
             if (p < 0 || !have[p]) continue;
@@ -2426,7 +2431,7 @@ static void anm_inst_skin_write(AnmCharaInst *inst) {
      * negated iff exactly one of r,c in {1,2}), t_gl = (x,-y,-z)/256 m */
     float wRgl[ANM_MAX_BONES][9];
     float wTgl[ANM_MAX_BONES][3];
-    for (int b = 0; b < remaining; b++) {
+    for (int b = 0; b < boneTotal; b++) {
         if (!have[b]) continue;
         for (int r = 0; r < 3; r++)
             for (int cc = 0; cc < 3; cc++) {
@@ -2453,7 +2458,7 @@ static void anm_inst_skin_write(AnmCharaInst *inst) {
      * files). */
     for (int v = 0; v < c->vertCount; v++) {
         int b = c->joint[v];
-        if (b < 0 || b >= remaining || !have[b]) continue;
+        if (b < 0 || b >= boneTotal || !have[b]) continue;
         /* the spec column-major IBM: l = IBM * v with the translation at
          * flat[12..14] (row r = flat[r],flat[r+4],flat[r+8],flat[r+12]) */
         const float *ib = &c->ibm[b * 16];
@@ -2497,12 +2502,12 @@ static void anm_inst_skin_write(AnmCharaInst *inst) {
      * GsGetLws product in the ENGINE frame: R Q12 + t Q8; the consumer is
      * the camera runtime's head law (sh1_vcam.c vcMakeHeroHeadPos). */
     if (c->isPlayer) {
-        for (int b = 0; b < remaining; b++) {
+        for (int b = 0; b < boneTotal; b++) {
             if (!have[b]) continue;
             memcpy(inst->worldT[b], wT[b], sizeof(wT[b]));
             memcpy(inst->worldR[b], wR[b], sizeof(wR[b]));
         }
-        inst->worldCount = remaining;
+        inst->worldCount = boneTotal;
     }
 }
 
@@ -3331,7 +3336,7 @@ static int sh1_chara_dms_pairs(const Sh1Dms *dms, const char *glbPath) {
  * contract: the drivers call Dms_CharacterTransformGet only for THEIR
  * chara; every other actor keeps its map/anm position — an unnamed
  * entry returning the zero TRS is the Text_Debug_Draw debug state,
- * dms.c:85-93). No blind fallback: pairing e.g. a Creeper to a "HERO"
+ * dms.c:59-74). No blind fallback: pairing e.g. a Creeper to a "HERO"
  * entry would teleport it onto Harry's track. */
 void sh1_chara_bind_dms(const Sh1Dms *dms) {
     int paired[ANM_MAX_INSTANCES];
@@ -3461,7 +3466,7 @@ static int sh1_anm_player_map_assign(const uint8_t *src, size_t len,
 static char s_mapAnmFile[32];
 
 /* the decomp's force-reload quirk: these three maps are re-read even when
- * mapAnimIdx already matches (player_control.c:8294-8296) */
+ * mapAnimIdx already matches (player_control.c:8295-8297) */
 static int sh1_anm_map_anm_force_reload(const char *name) {
     return !strcasecmp(name, "HB_M6S04.ANM") ||
            !strcasecmp(name, "HB_M7S01.ANM") ||
@@ -3712,7 +3717,7 @@ int sh1_anm_player_weapon_load_glb(const char *name) {
 /* W127: the driver-fired map status's clip — the [anm-chara] trace line
  * (the dedicated-field proof the owner's law asks for). The driver's
  * anim row fired a map-range packed status (>= 76); the row's anim idx
- * is the packed status's own (ANIM_STATUS_IDX_GET, anim.h:53-54 — the
+ * is the packed status's own (ANIM_STATUS_IDX_GET, anim.h:58-59 — the
  * armed table's slot 76+i IS the row whose ANIM_STATUS wrote that idx),
  * and the chara GLB's animations[] carries the idx's play-row clip
  * "<STEM>_st<idx>_<playback>". A blend-row fire (the even statuses)

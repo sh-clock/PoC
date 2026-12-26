@@ -3,7 +3,7 @@
  * W134-A3 (runtime half): the header exists so the driver (sh1_dms.c) and
  * the boot (sh1_main.c) wire the alias-ANM + finale-swap surface through
  * ONE declared face instead of the scattered local `extern` declarations
- * (sh1_dms.c:780-782/:2208-2213 — replace those with #include "sh1_anm.h"
+ * (sh1_dms.c:738/:829-849 — replace those with #include "sh1_anm.h"
  * at the primary's wiring pass; sh1_anm.c itself includes this header so
  * every definition is signature-checked against it at build time).
  *
@@ -14,8 +14,8 @@
  *          payloads + the charaIds row metadata; the runtime decodes EVERY
  *          entry into its own ANM parse and stages the rows as their own
  *          AnmChara-registry identity (the name-keyed lookup binds their
- *          own anim-info tables — EndingCybil 63 / EndingDahlia 45 /
- *          EndingKaufmann 34 rows in src/sh1_anm_npc_infos.h).
+ *          own anim-info tables — EndingCybil 64 / EndingDahlia 52 /
+ *          EndingKaufmann 46 rows in src/sh1_anm_npc_infos.h).
  *   RC-1 — the finale's runtime rewrite of CHARA_FILE_INFOS[...].animFileIdx
  *          to the four *_LAST.ANM files (func_800E94C0,
  *          map7_s03_3.c:8106-8117: EndingCybil->SBL_LAST,
