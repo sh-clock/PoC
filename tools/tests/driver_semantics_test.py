@@ -599,10 +599,17 @@ def main():
                     if errs:
                         mism.append("%s:%d %s" % (relf, i + 1,
                                                   ",".join(errs)))
+    # W180 (C1-F2): +20 cite-distinct rows — the split-statement
+    # advance family (CHRC map2_s01_2.c x7 case sites + the post-switch
+    # :490 block collapsing its 5 step rows onto ONE cite line; HP1F03
+    # map3_s00_2.c x12). The decomp-side Event_CutsceneTimerAdvance site
+    # census is UNCHANGED (the split form is not the helper call — the
+    # 324 sites predate and exclude it; the family's own gate is
+    # w180_split_timer_test.py).
     ok("the full per-site law: %d decomp sites == %d timerSteps rows, "
        "bools + literals VERBATIM (0 mismatches)"
        % (sites, len(jr)),
-       sites == 324 and len(jr) == 343 and not mism,
+       sites == 324 and len(jr) == 363 and not mism,
        "; ".join(mism[:5]))
     l5t = [r for r in drivers.get("LAST5", {}).get("timerSteps", [])
            if r.get("fn") == "func_800E70F0"]
@@ -615,9 +622,11 @@ def main():
            (6, 42.0, 68.0, True, True)])
     nbool = sum(1 for r in jr.values()
                 if r["clampToEnd"] is False or r["autoAdvance"] is False)
+    # W180: +15 — the split rows' auto=false cases (CHRC 7 of 8,
+    # HP1F03 8 of 12, the cite-distinct census above)
     ok("%d of %d rows carry a non-default bool (clamp=false or "
        "auto=false — the port's blanket default is the D2 divergence)"
-       % (nbool, len(jr)), nbool == 190, "got %d" % nbool)
+       % (nbool, len(jr)), nbool == 205, "got %d" % nbool)
 
     print("8. W134-A7 — the spawns2 model-load family (A6 root cause "
           "2, the Incubator model)")

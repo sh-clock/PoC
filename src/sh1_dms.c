@@ -3812,6 +3812,75 @@ static void sh1_dms_sem_load_skipgates(Sh1DmsPlayer *p,
     }
 }
 
+/* W180 (C1-F2): THE SPLIT-TIMER PATCH — an old-vintage room-GLB embed
+ * carries timerSteps: 0 for CHRC/HP1F03 (the extractor's split-
+ * statement family postdates the corpus build), so the compiled rows
+ * patch the armed player (the skipgates/cams/gate patch class: the
+ * embed-first law holds — only the families the OLD embed predates
+ * patch in). The paired timerSets the stale embed still carries (the
+ * gate form's trailing floor writes, CHRC case 19 = Q12(142) /
+ * case 22 = Q12(166), map2_s01_2.c:353/:390) are NEUTRALIZED with the
+ * row's load: the timer row's own clamp-up owns the floor, and leaving
+ * the entry write would advance the timer on the clamp-up tick itself
+ * — one tick ahead of the engine (Event_CutsceneTimerAdvance.h:21-24:
+ * the clamp-up tick does NOT advance). */
+static void sh1_dms_sem_load_timers(Sh1DmsPlayer *p,
+                                    const Sh1SemCDriver *d) {
+    if (!d) return;
+    for (int i = 0; i < d->nTimers; i++) {
+        const Sh1SemCTimer *t = &d->timers[i];
+        int dup = 0;
+        for (int e = 0; e < p->semTimersN && !dup; e++)
+            if (p->semTimers[e].fnGroup == t->fnGroup &&
+                p->semTimers[e].step == t->step &&
+                p->semTimers[e].fromQ12 == t->fromQ12 &&
+                p->semTimers[e].rateQ12 == t->rateQ12 &&
+                p->semTimers[e].capQ12 == t->capQ12) dup = 1;
+        if (dup || p->semTimersN >= SH1_DMS_SEM_TIMERS) continue;
+        Sh1DmsSemTimer *tt = &p->semTimers[p->semTimersN++];
+        tt->step = t->step; tt->fnGroup = t->fnGroup;
+        tt->fromQ12 = t->fromQ12; tt->rateQ12 = t->rateQ12;
+        tt->capQ12 = t->capQ12;
+        tt->clamp = t->clamp; tt->autoAdv = t->autoAdv;
+        tt->handMin = t->handMin;
+        tt->floorQ12 = t->floorQ12;
+        if (t->fromQ12 > 0) {
+            for (int e = 0; e < p->semTimerSetsN; e++) {
+                if (p->semTimerSets[e].fnGroup == t->fnGroup &&
+                    p->semTimerSets[e].step == t->step &&
+                    p->semTimerSets[e].valueQ12 == t->fromQ12) {
+                    p->semTimerSets[e] = p->semTimerSets[--p->semTimerSetsN];
+                    break;
+                }
+            }
+        }
+        /* the PAIRED stepInc: the guarded `SysWork_StateStepIncrement(0)`
+         * inside the cap-if (CHRC case 25; HP1F03 cases 4/7/25/27) — the
+         * new extractor folds it into the row's autoAdvance and drops
+         * the marker; the stale embed still carries it, and the walk's
+         * stepInc fire ignores guards — it would advance on the ENTRY
+         * tick, hours ahead of the cap. Dropped iff the compiled table
+         * itself carries no stepInc at the step (the extractor's own
+         * verdict that the row's autoAdvance owns the advance). */
+        if (t->autoAdv) {
+            int own = 0;
+            for (int k = 0; k < d->nStepInc; k++)
+                if (d->stepInc[k].fnGroup == t->fnGroup &&
+                    d->stepInc[k].step == t->step) own = 1;
+            if (!own) {
+                for (int e = 0; e < p->semStepIncN; e++) {
+                    if (p->semStepInc[e].fnGroup == t->fnGroup &&
+                        p->semStepInc[e].step == t->step) {
+                        p->semStepInc[e] =
+                            p->semStepInc[--p->semStepIncN];
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /* W134-W2a/1: THE DMS CONTAINER RE-ARM — the dmsLoads row's Fs_Queue-
  * StartRead(FILE_ANIM_*_DMS, buf). W137: the read fills `buf` only. When
  * that is the buffer being sampled the file is replaced in place
@@ -4296,6 +4365,14 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                 /* W175: the playbackGate patch — the embed's charaStates
                  * rows predate the field; the compiled rows carry it */
                 sh1_dms_sem_gate_patch(p, semc);
+                /* W180 (C1-F2): the same patch class for the timer rows —
+                 * an embed made before the split-statement extraction
+                 * carries timerSteps: 0 for CHRC/HP1F03 while its msgs
+                 * keep the compiled fallback standing down; the compiled
+                 * rows (and their paired timerSet neutralization — see
+                 * sh1_dms_sem_load_timers) patch the boot */
+                if (p->semTimersN == 0)
+                    sh1_dms_sem_load_timers(p, semc);
             }
             return;
         }
