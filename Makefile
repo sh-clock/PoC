@@ -8,7 +8,10 @@ CFLAGS  ?= -O2 -std=c99 -Wall -Wextra -Wno-unused-parameter
 LDFLAGS ?= -lm
 
 SRC = src/fog_poc.c
-# The unity-build components the stub #includes, in stub include order.
+# The unity-build components the stub #includes (SET-COMPLETE; the list
+# order is NOT the stub's include order — fog_poc.c owns that — and
+# src/sh1_worldobj.c is TU-nested inside sh1_mapdata.c, not stub-included;
+# W186-J: the old 'in stub include order' claim was false).
 # (W81-a8: the count in this comment went stale twice — stated 26 while the
 # list carried 27 after the 8fbbdfb3e0 DMS commit, then 28 after MapDataRun;
 # the count is dropped for good; see Makefile.mingw for the same fix.)
