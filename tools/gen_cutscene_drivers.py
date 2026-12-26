@@ -671,6 +671,22 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
                " rateQ12, capQ12; int8_t clamp, autoAdv, handMin;"
                " int32_t floorQ12; } Sh1SemCTimer;")
+    out.append("/* W187 (the HERO anim-clock audit): KITCHEN1's OWN timer "
+               "law -- g_Cutscene_Timer = PLAYER_CHARA().model.anim.time - "
+               "Q12(Player_AnimGetSomething()) (map7_s02_2.c:1489/:1512/"
+               ":1551/:1561): the hero's OWN animation drives the cutscene "
+               "clock (the anim kf past the CURRENT status row's "
+               "startKeyframeIdx, Player_AnimGetSomething player_control.c:"
+               "8561-8564). activeGate: the case-4 form's own "
+               "`if (PLAYER_CHARA().model.anim.status & 1)` guard (:1487 -- "
+               "the ACTIVE bit; the write is SKIPPED while the blend-in "
+               "half is current). capQ12 >= 0: the cap-if's own advance "
+               "(clampToEnd: the `g_Cutscene_Timer = Q12(cap)` re-write; "
+               "sfxId >= 0: the SD_Call inside the same cap-if, case 7's "
+               "Sfx_XaAudio635 :1554). */")
+    out.append("typedef struct { int16_t step, fnGroup; int8_t activeGate,"
+               " clampToEnd; int32_t capQ12; int32_t sfxId; }"
+               " Sh1SemCAnimTimer;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t fadeOut;"
                " int8_t cmd; int8_t fadeType; double timestepF;"
                " int32_t timestepQ12; int32_t timerGuardQ12; } Sh1SemCFade;")
@@ -1011,6 +1027,11 @@ def emit_w2a(out, tab, files, anim):
                                                         "autoAdvance",
                                                         "handMin",
                                                         "floorQ12"]))
+        rows["animTimers"] = _dedupe(e.get("animTimers") or [],
+                                     lambda r: _rowkey(
+                                         r, ["fnGroup", "step",
+                                              "activeGate", "capQ12",
+                                              "clampToEnd", "sfxId"]))
         rows["fades"] = _dedupe(e.get("fades") or [],
                                 lambda r: _rowkey(r, ["fnGroup", "step",
                                                       "cmd", "fadeType",
@@ -1497,6 +1518,14 @@ def emit_w2a(out, tab, files, anim):
                          1 if r.get("handMin") else 0,
                          r.get("floorQ12", -1) if r.get("floorQ12")
                          is not None else -1))
+    emit_rows("Sh1SemCAnimTimer", "k_semCAnimTimers",
+              [r for n in sem_rows for r in sem_rows[n]["animTimers"]],
+              "{ %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         1 if r.get("activeGate") else 0,
+                         1 if r.get("clampToEnd") else 0,
+                         r.get("capQ12", -1),
+                         r.get("sfxId", -1)))
     # W148: cmd (e_ScreenFadeCmd: 0 Start / 1 Wait / 2 Auto — the walk
     # fires the Start dispatch and completes Wait/Auto on the LIVE state)
     # + fadeType (e_ScreenFadeType) + the verbatim fadeTimestep Q12 ride
@@ -1976,6 +2005,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCWait *waits; int nWaits;")
     out.append("  const Sh1SemCSfx *sfx; int nSfx;")
     out.append("  const Sh1SemCTimer *timers; int nTimers;")
+    out.append("  const Sh1SemCAnimTimer *animTimers; int nAnimTimers;")
     out.append("  const Sh1SemCFade *fades; int nFades;")
     out.append("  const Sh1SemCStepRow *stepInc; int nStepInc;")
     out.append("  const Sh1SemCStepRow *stepReset; int nStepReset;")
@@ -2048,7 +2078,7 @@ def emit_w2a(out, tab, files, anim):
     # were emitted in (sorted driver names)
     off = {}
     for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
-              "timers", "fades", "stepInc", "stepReset", "cross",
+              "timers", "animTimers", "fades", "stepInc", "stepReset", "cross",
               "songChange", "rumble", "jumps",
               "agates", "dmsReads", "clears", "animFlags", "sfxPoses",
               "awaits",
@@ -2079,7 +2109,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCMsgs + %d, %d, k_semCStates + %d, %d,'
                    ' k_semCSpawns + %d, %d, k_semCSpawns2 + %d, %d,'
                    ' k_semCWaits + %d, %d, k_semCSfx + %d, %d,'
-                   ' k_semCTimers + %d, %d, k_semCFades + %d, %d,'
+                   ' k_semCTimers + %d, %d, k_semCAnimTimers + %d, %d,'
+                   ' k_semCFades + %d, %d,'
                    ' k_semCStepInc + %d, %d, k_semCStepReset + %d, %d,'
                    ' k_semCCross + %d, %d, k_semCSongChange + %d, %d, k_semCRumbles + %d, %d,'
                    ' k_semCJumps + %d, %d,'
@@ -2114,6 +2145,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "waits")], s.get("waits", 0),
                       off[(name, "sfx")], s.get("sfx", 0),
                       off[(name, "timers")], s.get("timers", 0),
+                      off[(name, "animTimers")], s.get("animTimers", 0),
                       off[(name, "fades")], s.get("fades", 0),
                       off[(name, "stepInc")], s.get("stepInc", 0),
                       off[(name, "stepReset")], s.get("stepReset", 0),

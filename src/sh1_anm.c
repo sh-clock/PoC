@@ -3886,6 +3886,34 @@ int sh1_anm_player_keyframe(void) {
     return -1;
 }
 
+/* W187: the hero's OWN anim clock — the engine's
+ * g_Cutscene_Timer = PLAYER_CHARA().model.anim.time -
+ * Q12(Player_AnimGetSomething()) (map7_s02_2.c:1489/:1512/:1551/:1561;
+ * Player_AnimGetSomething =
+ * HARRY_BASE_ANIM_INFOS[PLAYER_CHARA().model.anim.status].
+ * startKeyframeIdx, player_control.c:8561-8564): the CURRENT status's
+ * own row start is the clock's zero (the anim kf elapsed since the row
+ * began — KITCHEN1's DMS timeline is the hero's animation itself).
+ * outStatusActiveBit: the LIVE status's ANIM_STATUS active half
+ * (`PLAYER_CHARA().model.anim.status & 1`, map7_s02_2.c:1487).
+ * Returns 1 when a player instance is staged, 0 otherwise. */
+int sh1_anm_player_anim_clock_q12(int32_t *outClockQ12,
+                                  int *outStatusActiveBit) {
+    for (int i = 0; i < g_anmInstCount; i++) {
+        const AnmCharaInst *inst = &g_anmInsts[i];
+        if (!inst->c || !inst->c->isPlayer) continue;
+        int st = inst->lower.anim.status;
+        int32_t start = 0;
+        if (st >= 0 &&
+            st < (int)(sizeof(HARRY_BASE_ANIM_INFOS) / sizeof(AnmInfo)))
+            start = ANM_Q12((float)HARRY_BASE_ANIM_INFOS[st].startKeyframeIdx);
+        if (outClockQ12) *outClockQ12 = inst->lower.anim.time - start;
+        if (outStatusActiveBit) *outStatusActiveBit = st & 1;
+        return 1;
+    }
+    return 0;
+}
+
 /* W137: PlayerState_Unk134's case (sharedFunc_800CDAA8_0_s02.h, HSPTL5): his
  * animation, once active, keeps the pace of the character he sits with:
  * time = Q12(startKeyframeIdx) + npcs[0].time - Q12(npcStartKf) */

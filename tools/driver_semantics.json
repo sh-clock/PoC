@@ -5767,7 +5767,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/my-project/shdec",
+ "decomp": "/home/z/my-project/repos/decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -5792,6 +5792,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800EBA34": {
      "adjacent": [
@@ -7577,6 +7578,7 @@
   },
   "AMUSE2": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800EBA64": {
      "adjacent": [
@@ -9834,6 +9836,7 @@
   },
   "AMUSE2B": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800EBA64": {
      "adjacent": [
@@ -11454,6 +11457,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "g_Cutscene_MapMsgAudioCmds0": {
      "adjacent": [
@@ -13213,6 +13217,7 @@
   },
   "AQSH1": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "g_Cutscene_MapMsgAudioCmds": {
      "adjacent": [
@@ -16762,6 +16767,7 @@
   },
   "CAFE": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "g_Cutscene_MapMsgAudioCmds": {
      "adjacent": [
@@ -19573,6 +19579,7 @@
   },
   "CAFE2": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800DE124": {
      "adjacent": [
@@ -20374,6 +20381,7 @@
   },
   "CHRC": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "g_Cutscene_MapMsgAudioCmds": {
      "adjacent": [
@@ -22240,6 +22248,7 @@
   },
   "DRIVR": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -22828,6 +22837,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -23258,6 +23268,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [
     {
@@ -25280,6 +25291,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -26743,6 +26755,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -28145,6 +28158,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -29364,6 +29378,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800ED9B4": {
      "adjacent": [
@@ -30930,6 +30945,7 @@
      "target": "NPC0"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800D3BDC": {
      "adjacent": [
@@ -32506,6 +32522,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800E9D50": {
      "adjacent": [
@@ -33665,6 +33682,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800E9D30": {
      "adjacent": [
@@ -34523,6 +34541,7 @@
   },
   "HP1F03": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800D24F0": {
      "adjacent": [
@@ -36657,6 +36676,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800D26D0": {
      "adjacent": [
@@ -38344,6 +38364,7 @@
   },
   "HSPTL3": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800D599C": {
      "adjacent": [
@@ -40114,6 +40135,7 @@
   },
   "HSPTL4": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800D3734": {
      "adjacent": [
@@ -41261,6 +41283,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800D3778": {
      "adjacent": [
@@ -42928,6 +42951,7 @@
   },
   "HSPTL6": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "g_Cutscene_MapMsgAudioCmds": {
      "adjacent": [
@@ -44594,6 +44618,60 @@
   },
   "KITCHEN1": {
    "animFlags": [],
+   "animTimers": [
+    {
+     "activeGate": 1,
+     "capQ12": 118784,
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1489 (func_800DD2D4, case 4)",
+     "clampToEnd": 1,
+     "fn": "func_800DD2D4",
+     "fnGroup": 0,
+     "kind": "animTimer",
+     "overlay": "MAP7_S02",
+     "sfxId": -1,
+     "step": 4,
+     "var": "g_Cutscene_Timer"
+    },
+    {
+     "activeGate": 0,
+     "capQ12": 159744,
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1512 (func_800DD2D4, case 6)",
+     "clampToEnd": 1,
+     "fn": "func_800DD2D4",
+     "fnGroup": 0,
+     "kind": "animTimer",
+     "overlay": "MAP7_S02",
+     "sfxId": -1,
+     "step": 6,
+     "var": "g_Cutscene_Timer"
+    },
+    {
+     "activeGate": 0,
+     "capQ12": 393216,
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1551 (func_800DD2D4, case 7)",
+     "clampToEnd": 0,
+     "fn": "func_800DD2D4",
+     "fnGroup": 0,
+     "kind": "animTimer",
+     "overlay": "MAP7_S02",
+     "sfxId": 4731,
+     "step": 7,
+     "var": "g_Cutscene_Timer"
+    },
+    {
+     "activeGate": 0,
+     "capQ12": -1,
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1561 (func_800DD2D4, case 8)",
+     "clampToEnd": 0,
+     "fn": "func_800DD2D4",
+     "fnGroup": 0,
+     "kind": "animTimer",
+     "overlay": "MAP7_S02",
+     "sfxId": -1,
+     "step": 8,
+     "var": "g_Cutscene_Timer"
+    }
+   ],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -44839,16 +44917,6 @@
      "sfxEnum": "Sfx_Unk1668",
      "sfxId": 1668,
      "step": 5
-    },
-    {
-     "cite": "src/maps/map7_s02/map7_s02_2.c:1554 (func_800DD2D4, case 7)",
-     "fn": "func_800DD2D4",
-     "fnGroup": 0,
-     "kind": "sfxCall",
-     "overlay": "MAP7_S02",
-     "sfxEnum": "Sfx_XaAudio635",
-     "sfxId": 4731,
-     "step": 7
     }
    ],
    "sfxPoses": [
@@ -44933,15 +45001,6 @@
      "step": 3
     },
     {
-     "cite": "src/maps/map7_s02/map7_s02_2.c:1493 (func_800DD2D4, case 4)",
-     "fn": "func_800DD2D4",
-     "fnGroup": 0,
-     "guard": "if (PLAYER_CHARA().model.anim.status & 1) { && if (g_Cutscene_Timer > Q12(29.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP7_S02",
-     "step": 4
-    },
-    {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1509 (func_800DD2D4, case 5)",
      "fn": "func_800DD2D4",
      "fnGroup": 0,
@@ -44949,24 +45008,6 @@
      "kind": "stepInc",
      "overlay": "MAP7_S02",
      "step": 5
-    },
-    {
-     "cite": "src/maps/map7_s02/map7_s02_2.c:1546 (func_800DD2D4, case 6)",
-     "fn": "func_800DD2D4",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer > Q12(39.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP7_S02",
-     "step": 6
-    },
-    {
-     "cite": "src/maps/map7_s02/map7_s02_2.c:1555 (func_800DD2D4, case 7)",
-     "fn": "func_800DD2D4",
-     "fnGroup": 0,
-     "guard": "if (g_Cutscene_Timer > Q12(96.0f)) {",
-     "kind": "stepInc",
-     "overlay": "MAP7_S02",
-     "step": 7
     }
    ],
    "stepReset": [],
@@ -45079,6 +45120,7 @@
      "target": "NPC4"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800ED768": {
      "adjacent": [
@@ -48440,6 +48482,7 @@
      "target": "NPC5"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800ED7B4": {
      "adjacent": [
@@ -52090,6 +52133,7 @@
      "target": "NPC0"
     }
    ],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -54687,6 +54731,7 @@
      "target": "NPC1"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800ED88C": {
      "adjacent": [
@@ -56947,6 +56992,7 @@
   },
   "LOCKER": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -57842,6 +57888,7 @@
   },
   "LOOKAR": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -58306,6 +58353,7 @@
   },
   "NURSE1": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800E14E8": {
      "adjacent": [
@@ -60577,6 +60625,7 @@
   },
   "NURSE2": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [
     {
@@ -62138,6 +62187,7 @@
   },
   "OPEN": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -62788,6 +62838,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
@@ -64238,6 +64289,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "D_800D947C": {
      "adjacent": [
@@ -66135,6 +66187,7 @@
   },
   "RSU": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800F0038": {
      "adjacent": [
@@ -67166,6 +67219,7 @@
      "target": "PLAYER"
     }
    ],
+   "animTimers": [],
    "arrays": {
     "g_Cutscene_MapMsgAudioCmds0": {
      "adjacent": [
@@ -71036,6 +71090,7 @@
   },
   "SQSU": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "g_Cutscene_MapMsgAudioCmds1": {
      "adjacent": [
@@ -71864,6 +71919,7 @@
   },
   "UFO1": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800E2000": {
      "adjacent": [
@@ -72368,6 +72424,7 @@
   },
   "UFO2": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800D7D74": {
      "adjacent": [
@@ -72861,6 +72918,7 @@
   },
   "UFO3": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800F0174": {
      "adjacent": [
@@ -73394,6 +73452,7 @@
   },
   "UFO4": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800D4108": {
      "adjacent": [
@@ -73898,6 +73957,7 @@
   },
   "UFO5": {
    "animFlags": [],
+   "animTimers": [],
    "arrays": {
     "D_800D3B6C": {
      "adjacent": [
