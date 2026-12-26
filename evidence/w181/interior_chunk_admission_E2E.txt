@@ -1,0 +1,120 @@
+W181-S5 — the interior chunk admission + HERO projPos window (E2E evidence)
+============================================================================
+Binary: this branch (audit/w181-interior-chunk-admission @ origin/main 6053d3f6
++ the S5 patch; make -j4 = 0 warnings) vs the PRISTINE origin/main binary
+(saved pre-patch from the same clean build; 0 warnings both).
+
+Corpus staging (worktree glbs_all/, never tracked — the W164 law):
+  copied from repos/PoC: THRFF03, HP0202, THRF9FD, ER03FD (glbs_v33),
+  ER02FC (glbs_v33); ripped fresh with the canonical recipe
+  (tools/ipd2gltf.py --input sh1_assets/BG --search-roots sh1_assets/TIM
+   --search-roots sh1_assets/SND): ER02FD ER02FE ER03FE ER04FD ER04FE
+   + THRF9FE (the chunkstream_ab harness's neighbour).
+  ER03FD mapLink (verified in the GLB JSON): tag ER, cell (3,-3),
+  activeChunks 2, isExterior FALSE, 6 neighbours ER02FC/ER02FD/ER02FE/
+  ER03FE/ER04FD/ER04FE — the "~6 extra Nowhere cells" of the complaint.
+
+THE LAW (decomp, re-verified this session)
+  WorldGfx_CloseRangeChunksInit  draw.c:307-424 — pos (load point,
+    PLAYER_CHARA().position, <=5.5 m velocity look-ahead) + projPos
+    (draw point: fog off = HERO + 1 m facing :386-391; fog on = camera +
+    pitch-cos*9 m, ±6 m clamps, 16 m leash -> 14 m fallback :352-385;
+    interior multi-chunk projDist = 0 :359-366); interiors (MapFlag_Interior
+    && One|TwoActiveChunks) align-clamp BOTH points into the player's 2.5 m
+    cell (:393-417) -> the window is pinned inside HERO's own 40 m cell.
+  WorldMap_ChunkLoad  map.c:740-807 — the interior ring admits ONLY the pos
+    cell (:774), unpadded distance <= 0 (:781); the boot path runs the SAME
+    law (game_boot.c:152-165 — the W59 "boot queue set" rationale REFUTED).
+  WorldMap_ChunksDraw  map.c:1105-1134 + PositionMatchCheck :1136-1145 —
+    an interior chunk is drawn ONLY when its cell == the projPos cell
+    (terrain->chunkX/Z = projChunk, map.c:763-764).
+  MAP_INFOS[MapType_ER2] map_info.c:526 = TwoActiveChunks|Interior; the
+  endings' preset 18/9 = fog Off -> the fog-off projPos law is live.
+
+THE DEFECT (port)
+  sh1x_load_neighbors merges EVERY mapLink neighbour at boot
+  (sh1_sh1x_ot.c:996-1141) and the chunk-stream gate was EXTERIOR-ONLY
+  (sh1_water.c:4234 pre-patch `&& sc->sh1x.mapLink.isExterior`) — the 6
+  merged Nowhere cells rendered in EVERY ending shot; the model window
+  keyed on the DMS camera (:3982-3983) instead of the HERO-derived projPos.
+
+THE FIX
+  sh1_anm.c/.h  sh1_anm_player_pos() — the PLAYER_CHARA().position/
+                rotation accessor (the staged Harry instance's per-tick
+                DMS TRS sample).
+  sh1_water.c  sh1x_close_range_points() — draw.c:307-424 verbatim (the
+                fog branches + the interior projDist=0 + the 2.5 m align
+                clamp; moveDist=0 documented: the port's player is the
+                DMS-frozen HERO); the window point (:4139-4153) = projPos
+                Q8 when a player is staged, else the legacy camera;
+                the gate call (:4409) runs for INTERIORS too, at the pos
+                point (HERO) / legacy camera.
+  sh1_sh1x_ot.c sh1x_chunkstream_gate(+pos/projPos params) — the interior
+                law: unpadded admission (own cell only) + the projPos-cell
+                draw match; the exterior admission/cap math byte-identical.
+
+E2E A/B (md5, pristine -> branch)
+  LAST12 @ER03FD t=2   e4851eb348f34b7ea93d930acf67569a -> DIFFERS
+  LAST12 @ER03FD t=8   9accf2e96e6b985af0e69a4c6913e3c6 -> DIFFERS
+  LAST12 @ER03FD t=30  701b7226e2cf4e477ddc8b5bc998c0c8 -> DIFFERS
+  ENDC   @ER03FD t=2   01d9af11baef4f523ae921992fcd0b66 -> IDENTICAL
+  ENDC   @ER03FD t=10  83ee461e73f55015cc76ba5b40eef41b -> IDENTICAL
+  NURSE2 @ER04FD t=6.5 (this tree's pristine)          -> IDENTICAL
+  ER03FD plain t=5     ecf6ea3110b0f8de50ba110ebb1f60b8 -> DIFFERS (see below)
+
+PIXEL DIFFS (the removal signature — NOTHING ADDED, only geometry taken
+away; every changed pixel DARKENS to the background the PS1 shows):
+  LAST12_t2/t8: 317/71680 px (0.4%) darker 317, brighter 0
+  LAST12_t30:   237/71680 px (0.3%) darker 237, brighter 0
+  er03fd_plain_t5: 958/71680 px (1.3%) darker 958, brighter 0
+  ENDC t2/t10: 0 px (the ENDC camera never sees the neighbour cells)
+  The LAST12 diff band: y in [37,63], full width, (33,24,24) -> (24,24,24)
+  — the neighbour cells' upper structures over the room's walls.
+
+THE LAW TRACE (FOGPOC_SH1X_DEBUG=1, LAST12 t=30; lawtrace_*.log)
+  BEFORE (pristine): window = the DMS camera: cam engine pos Q8 (36708,
+    -25891); the interior gate NEVER RAN (boot line "[interior: boot set,
+    no ring law]") -> all 6 cells always drawn.
+  AFTER (branch): window = projPos Q8 (35718,-26241) = HERO (35763,-26329)
+    + 1 m facing, both inside HERO's 2.5 m align cell of cell (3,-3);
+    gate: HERO pos, all 6 neighbour cells at distQ8 5043-8067 (19.7-30.6 m)
+    -> interior admission FAILS (own cell only) -> NO "ACTIVE" flag, all 6
+    masked: the engine's exact map.c:774/:1136-1145 behavior.
+
+THE ER03FD PLAIN RENDER (free-roam, NO cutscene — no player chara staged):
+  DIFFERS BY DESIGN. The engine ALWAYS has a player (PLAYER_CHARA() exists
+  in every state); the port's free-roam has none, so the gate keys on the
+  legacy camera point — the best available stand-in. With the camera
+  inside the room's own cell, the interior law masks all 6 neighbours:
+  the 958 darkened px ARE the fix (the pristine render was showing the 6
+  never-admitted Nowhere cells). The free-roam WINDOW point is untouched
+  (no player -> the camera initializer stands) — see the controls below.
+
+THE CONTROLS (byte-identical, pristine == branch)
+  THRF9FD t=5 (the standard control, the PR #851/#867 md5 convention):
+    e76290e7187f2e402c4c59d0afae5815 == e76290e7187f2e402c4c59d0afae5815
+  HP0202 t=5 (a non-ending interior room; no mapLink neighbours staged ->
+    the interior gate is a no-op): e3519a1cf7962f39ba164e85f1750be0 ==.
+  OPEN.DMS @THRFF03 t=9 (exterior cutscene, the cutscene_mode gate):
+    332db799e28f8ddef1a2100b8f31fcaf == (the HERO+1 m projPos lands in the
+    camera's own subcell for this shot — no buffer-set change).
+  Note: the brief's W178-era "458ffd0f" THR self-shot md5 predates the
+  W179/W180 merges (the tree moved); the operative gate is
+  pristine-vs-branch byte-identity, which holds at the current convention
+  value e76290e7.
+
+GATES
+  make -j4                        0 warnings (clean build both)
+  cutscene_mode_test.py           ALL PASS (pristine: ALL PASS)
+  dms_corpus_crosscheck.py        PASS 44/44 (pristine: PASS)
+  chunkstream_ab_test.py          ALL PASS (the exterior law, incl. the
+                                  mis-declared-neighbour variant + the
+                                  hostile-mapLink class; pristine-run
+                                  identical class)
+  campos_q8_floor_test.py         ALL PASS (both window-point branches use
+                                  the engine's Q12_TO_Q8 floor law)
+  sfx_dispatch_test.py            63/63 PASS; npc_anim_link PASS;
+                                  cutscene_animstatus PASS (A)
+  dms_glb_test.py                 NOT RUN — corpus-bound (needs the full
+                                  28-room glbs_all staging; this branch
+                                  changes no GLB data).

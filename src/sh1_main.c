@@ -5342,30 +5342,36 @@ int main(int argc, char **argv) {
      * the overlay plane under the room; src/sh1_mapdata.c). */
     g_mapdataPlaneY = sc.bounds.bmin.y;
     {   /* v27 mapLink: merge the present neighbor GLBs (silent no-op when
-         * the files are absent; interior rooms never stream) */
+         * the files are absent; the per-frame chunk-stream gate decides
+         * which merged cells actually draw — W181-S5: interiors too) */
         int nb = sh1x_load_neighbors(&sc, glbPath);
         if (nb)
             LOG_INFO("mapLink: %d neighbor room(s) merged (cliff continuation)\n",
                    nb);
     }
-    /* FLEET-5 (W108-a): the boot line — the streaming law is ACTIVE. The
-     * merged neighbours are NOT drawn statically any more (exterior
-     * rooms): per frame, WorldMap_ChunkLoad's own admission
-     * (WorldMap_PaddedDistanceToChunkEdgeGet <= 0, world/map.c:780-781)
-     * with the live camera decides which merged neighbour cells draw —
-     * the authentic PS1 pop-in (the engine's own 4096-Q8 exterior pad,
-     * map.c:711; the authentic behavior the owner demanded: the real
-     * game's pop-in IS this late). --chunk-stream 0 restores the v27
-     * static always-drawn merge (the A/B). Interior rooms keep the boot
-     * Fs_QueueChunksLoad stand-in (the engine's interior ring never
-     * admits neighbour cells, map.c:774). */
+    /* FLEET-5 (W108-a) + W181-S5: the boot line — the streaming law is
+     * ACTIVE for BOTH classes. Per frame, WorldMap_ChunkLoad's own
+     * admission (WorldMap_PaddedDistanceToChunkEdgeGet <= 0, world/
+     * map.c:780-781) at the admission point (the HERO-keyed `pos` of
+     * WorldGfx_CloseRangeChunksInit while a player chara is staged —
+     * the cutscene HERO; the render camera otherwise) decides which
+     * merged neighbour cells draw — the authentic PS1 pop-in (the
+     * engine's own 4096-Q8 exterior pad, map.c:711; the authentic
+     * behavior the owner demanded: the real game's pop-in IS this
+     * late). INTERIORS (W181-S5): the engine's interior ring admits
+     * ONLY the position's own cell (map.c:774 — the boot path runs the
+     * same law, game_boot.c:152-165) and the draw match requires the
+     * projPos cell (map.c:1128-1145), so merged interior neighbours
+     * stay masked unless HERO stands in them. --chunk-stream 0 restores
+     * the v27 static always-drawn merge (the A/B). */
     if (g_chunkStream)
         LOG_INFO("chunk-stream: ACTIVE — WorldMap_ChunkLoad law (map.c:740-807):"
-               " %d merged neighbour cell(s)%s gated per-frame by camera"
-               " proximity (exterior pad 4096 Q8, keep %d closest);"
+               " %d merged neighbour cell(s)%s gated per-frame at the admission"
+               " point (exterior pad 4096 Q8, keep %d closest; interior:"
+               " own cell only + projPos draw match);"
                " --chunk-stream 0 = static merge\n",
                sc.nbChunkCount,
-               sc.sh1x.mapLink.isExterior ? "" : " [interior: boot set, no ring law]",
+               sc.sh1x.mapLink.isExterior ? "" : " [interior law: map.c:774/:1136-1145]",
                sc.sh1x.hasMapLink ? sc.sh1x.mapLink.activeChunks : 4);
     /* v41 (audit A-3): the map-load WorldObjectsInit stand-in — the
      * engine's Map_WorldObjectsInit (map5_s00.c:1247-1250) calls
