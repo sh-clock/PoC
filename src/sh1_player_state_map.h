@@ -193,6 +193,8 @@ static const Sh1PlayerStateRow k_playerStateMap[] = {
     { "UFO3", 0, 52, 52, "HB_M5S01.ANM" },   /* direct */
     { "UFO4", 0, 52, 52, "HB_M6S01.ANM" },   /* direct */
     { "UFO5", 0, 52, 52, "HB_M6S02.ANM" },   /* direct */
+    { "UFO5", 1, 52, 52, "HB_M6S02.ANM" },   /* direct */
+    { "UFO5", 2, 52, 52, "HB_M6S02.ANM" },   /* direct */
     { 0, 0, 0, -1, 0 }
 };
 /* the other calls on him, by step (-1: the default clause). kind 0:
@@ -281,6 +283,7 @@ static const Sh1PlayerCallRow k_playerControlCalls[] = {
     { "UFO4", 0, -1, 2 },   /* src/maps/map6_s01/map6_s01_2.c:838 */
     { "UFO5", 0, 0, 0 },   /* src/maps/map6_s02/map6_s02_2.c:413 */
     { "UFO5", 0, -1, 2 },   /* src/maps/map6_s02/map6_s02_2.c:562 */
+    { "UFO5", 2, 0, 0 },   /* src/maps/map6_s02/map6_s02_2.c:1790 */
     { 0, 0, 0, 0 }
 };
 /* a state that goes on to another one by itself, at a keyframe */

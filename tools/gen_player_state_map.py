@@ -169,7 +169,16 @@ def main():
             for i, l in enumerate(body.split("\n")):
                 c = re.match(r"\s*case (\w+):", l)
                 if c:
-                    step = int(c[1]) if c[1].isdigit() else steps[c[1]]
+                    # W187: a NESTED switch's case label (UFO5's
+                    # `switch (g_Screen_FadeStatus)` — case ScreenFadeState_
+                    # Reset/None/FadeOutComplete, map6_s02_2.c:941-958 — the
+                    # decomp grew it after the last generation) is NOT a
+                    # driver step: the label resolves through no EventState_
+                    # enum, and the KeyError killed the whole generator
+                    # (the w167_nurse2_mapanm gate's [D] --check leg, stale
+                    # since). Keep the CURRENT step (the pre-switch parse's
+                    # own behavior — the nested labels change nothing).
+                    step = int(c[1]) if c[1].isdigit() else steps.get(c[1], step)
                 elif "default:" in l:
                     step = -1
                 k = [c in l for c in ("Player_ControlFreeze();", "CharaAnimCmd_AnimReset, &PLAYER_CHARA()",

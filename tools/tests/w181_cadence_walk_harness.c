@@ -64,6 +64,13 @@ void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12) {
     (void)charaName; (void)c6Q12;
 }
 void sh1_anm_timer_c6_clear(void) {}
+/* W187: the hero's own anim clock (the harness does not include
+ * sh1_anm.c; 0 = no staged player instance — the walk's documented
+ * no-chara hold path, never the anim-clock advance) */
+int sh1_anm_player_anim_clock_q12(int32_t *outClockQ12,
+                                  int *outStatusActiveBit) {
+    (void)outClockQ12; (void)outStatusActiveBit; return 0;
+}
 int sh1_anm_player_playback_end(void) { return 0; }
 int sh1_anm_npc_playback_end(const char *charaName) { (void)charaName; return 0; }
 int sh1_anm_npc_rebind(const char *from, const char *to) {
@@ -112,6 +119,30 @@ void sh1_fire_cutscene_start(int cfg, int mode) {
     (void)cfg; (void)mode;
 }
 void sh1_fire_kill(void) {}
+/* W187 (the salvage's harness-sync fix): the bloodSplash/bloodPool rows'
+ * dispatch (sh1_dms.c's externs, the W181-W blood family). The base's
+ * harness predates the family's landing in sh1_dms.c and the link died
+ * (undefined sh1_blood_cutscene_splash) — the same stub form as the
+ * other three walk harnesses (dms_dump/w156_counter/w161_animflag).
+ * Inert here for the same reason: no room is booted, the blood rows'
+ * own drivers are not this harness's schedule (the W181 cadence walk). */
+void sh1_blood_cutscene_splash(int32_t px, int32_t py, int32_t pz,
+                               int size, int type,
+                               int charaId, int charaNpcIdx,
+                               int32_t cx, int32_t cy, int32_t cz) {
+    (void)px; (void)py; (void)pz; (void)size; (void)type;
+    (void)charaId; (void)charaNpcIdx; (void)cx; (void)cy; (void)cz;
+}
+void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
+                             int32_t radius, int32_t colorArg,
+                             int32_t growthArg) {
+    (void)px; (void)py; (void)pz; (void)radius;
+    (void)colorArg; (void)growthArg;
+}
+void sh1_blood_cutscene_clear(int filtered) { (void)filtered; }
+void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y, int32_t z) {
+    (void)npcIdx; (void)x; (void)y; (void)z;
+}
 void vcam_cutscene_end(void) {}
 void sh1_cutscene_event_fade_cmd(int cmdStart, int fadeOut, int fadeType,
                                  int32_t fadeTimestep) {

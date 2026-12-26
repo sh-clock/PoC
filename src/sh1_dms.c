@@ -905,6 +905,24 @@ typedef struct {
     int handMin;   /* W156: the hand-written MIN advance (below) */
     int32_t floorQ12; /* W170: the paired MAX floor (-1 = none) */
 } Sh1DmsSemTimer;
+/* W187 (the HERO anim-clock audit): KITCHEN1's OWN timer law —
+ * `g_Cutscene_Timer = PLAYER_CHARA().model.anim.time -
+ * Q12(Player_AnimGetSomething())` (map7_s02_2.c:1489/:1512/:1551/:1561,
+ * the ONLY corpus sites): the hero's OWN animation drives the cutscene
+ * clock — the anim kf past the CURRENT status row's startKeyframeIdx
+ * (Player_AnimGetSomething = HARRY_BASE_ANIM_INFOS[status].startKeyframeIdx,
+ * player_control.c:8561-8564). activeGate: the case-4 form's own
+ * `if (PLAYER_CHARA().model.anim.status & 1)` guard (:1487 — the ACTIVE
+ * bit: the write is SKIPPED while the blend-in half is still current).
+ * capQ12 >= 0: the case's cap-if `if (g_Cutscene_Timer > Q12(N)) { [the
+ * clamp re-write] [SD_Call] SysWork_StateStepIncrement(0); }` — the
+ * engine's OWN advance for the step (the folded stepInc row is dropped,
+ * the generator's fold law); clamp: the `g_Cutscene_Timer = Q12(N)`
+ * re-write inside (:1490-1492/:1543-1545); sfxId >= 0: the SD_Call inside
+ * the same cap-if (case 7's Sfx_XaAudio635, :1553-1555 — fires ONCE at
+ * the crossing, before the increment). */
+typedef struct { int step; int fnGroup; int activeGate, clampToEnd;
+                 int32_t capQ12; int32_t sfxId; } Sh1DmsSemAnimTimer;
 /* W128-C: timerGuardQ12 — the fade's mid-case arm guard (ENDC case 12,
  * map7_s03_3.c:7966-7969 `if (g_Cutscene_Timer > Q12(375.0f))` — the
  * ONLY guarded fade site in the 43 overlays): the fade arms only once
@@ -1281,6 +1299,7 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemWait   semWaits[SH1_DMS_SEM_WAITS];
     Sh1DmsSemSfx    semSfx[SH1_DMS_SEM_SFX];
     Sh1DmsSemTimer  semTimers[SH1_DMS_SEM_TIMERS];
+    Sh1DmsSemAnimTimer semAnimTimers[SH1_DMS_SEM_STEPS];
     Sh1DmsSemFade   semFades[SH1_DMS_SEM_FADES];
     /* W127: the JUMP graph (unconditional in-case StateStepSet rows) +
      * the AUDIO gates (the Sd_AudioStreamingCheck class pairs) */
@@ -1358,6 +1377,7 @@ typedef struct Sh1DmsPlayer {
     int             semMaxStep[SH1_DMS_SEM_FNS];
     int             semMsgsN, semStatesN, semSpawnsN, semWaitsN;
     int             semSfxN, semTimersN, semFadesN;
+    int             semAnimTimersN;   /* W187: KITCHEN1's anim clock */
     int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
     int             semSongChangeN;   /* W181: the sticky song rows */
     int             semVibPlayN;
@@ -2115,6 +2135,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     free(p->semMsgs[e].pages);   /* the prior arm's runs */
                 p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
                 p->semWaitsN = p->semSfxN = p->semTimersN = 0;
+                p->semAnimTimersN = 0;
                 p->semFadesN = p->semStepIncN = p->semStepResetN = 0;
                 p->semCrossN = 0;
                 p->semSongChangeN = 0;   /* W181: the sticky rows */
@@ -2756,6 +2777,30 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->fnGroup = fg;
                     r->valueQ12 = v;
                     r->guard = (int)jint(rv, "guard", 0);
+                }
+                /* W187: KITCHEN1's OWN anim-driven clock rows (the
+                 * embed's own rows first — the compiled twin is the
+                 * no-embed fallback, sh1_dms_sem_load_animtimers) */
+                const JValue *atJ = jarr(drv, "animTimers");
+                for (int i = 0; i < jcount(atJ); i++) {
+                    const JValue *rv = jat(atJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semAnimTimersN >= SH1_DMS_SEM_STEPS) break;
+                    int step = jint(rv, "step", 0);
+                    int fg = jint(rv, "fnGroup", 0);
+                    int dup = 0;
+                    for (int e = 0; e < p->semAnimTimersN && !dup; e++)
+                        if (p->semAnimTimers[e].fnGroup == fg &&
+                            p->semAnimTimers[e].step == step) dup = 1;
+                    if (dup) continue;
+                    Sh1DmsSemAnimTimer *r =
+                        &p->semAnimTimers[p->semAnimTimersN++];
+                    r->step = step;
+                    r->fnGroup = fg;
+                    r->activeGate = jintb(rv, "activeGate", 0);
+                    r->capQ12 = (int32_t)jint(rv, "capQ12", -1);
+                    r->clampToEnd = jintb(rv, "clampToEnd", 0);
+                    r->sfxId = (int32_t)jint(rv, "sfxId", -1);
                 }
                 /* W171: THE LENS-FLARE INHIBIT ROWS — the case
                  * bodies' LensFlare_LensFlareDisable()/Enable()
@@ -3873,6 +3918,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     }
     p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
+    p->semAnimTimersN = 0;
     p->semStepIncN = p->semStepResetN = p->semCrossN = 0;
     p->semSongChangeN = 0;   /* W181: the sticky song rows */
     p->semRumbleN = 0;
@@ -4064,6 +4110,14 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         tt->capQ12 = t->capQ12;
         tt->clamp = t->clamp; tt->autoAdv = t->autoAdv; tt->handMin = t->handMin;
         tt->floorQ12 = t->floorQ12;
+    }
+    for (int i = 0; i < d->nAnimTimers && p->semAnimTimersN < SH1_DMS_SEM_STEPS;
+         i++) {
+        const Sh1SemCAnimTimer *t = &d->animTimers[i];
+        Sh1DmsSemAnimTimer *tt = &p->semAnimTimers[p->semAnimTimersN++];
+        tt->step = t->step; tt->fnGroup = t->fnGroup;
+        tt->activeGate = t->activeGate; tt->capQ12 = t->capQ12;
+        tt->clampToEnd = t->clampToEnd; tt->sfxId = t->sfxId;
     }
     for (int i = 0; i < d->nFades && p->semFadesN < SH1_DMS_SEM_FADES; i++) {
         const Sh1SemCFade *f = &d->fades[i];
@@ -4490,6 +4544,24 @@ static void sh1_dms_sem_load_timers(Sh1DmsPlayer *p,
                 }
             }
         }
+    }
+}
+
+/* W187: the same patch class for the ANIM-TIMER rows — every published
+ * embed predates the family (KITCHEN1's own clock, map7_s02_2.c:1489),
+ * so the compiled rows back-fill the boot or the hero's anim never
+ * drives the cutscene clock. */
+static void sh1_dms_sem_load_animtimers(Sh1DmsPlayer *p,
+                                        const Sh1SemCDriver *d) {
+    if (!d || p->semAnimTimersN > 0)
+        return;   /* the embed's own rows own the clock — nothing to do */
+    for (int i = 0; i < d->nAnimTimers &&
+                    p->semAnimTimersN < SH1_DMS_SEM_STEPS; i++) {
+        const Sh1SemCAnimTimer *t = &d->animTimers[i];
+        Sh1DmsSemAnimTimer *tt = &p->semAnimTimers[p->semAnimTimersN++];
+        tt->step = t->step; tt->fnGroup = t->fnGroup;
+        tt->activeGate = t->activeGate; tt->capQ12 = t->capQ12;
+        tt->clampToEnd = t->clampToEnd; tt->sfxId = t->sfxId;
     }
 }
 
@@ -5015,6 +5087,9 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                  * sh1_dms_sem_load_timers) patch the boot */
                 if (p->semTimersN == 0)
                     sh1_dms_sem_load_timers(p, semc);
+                /* W187: the anim-clock rows — every published embed
+                 * predates the family */
+                sh1_dms_sem_load_animtimers(p, semc);
             }
             return;
         }
@@ -5404,6 +5479,13 @@ static void sh1_dms_tab_row_step(Sh1DmsPlayer *p, const Sh1DmsTabRow *rows,
  * chara_util.c:87-192: PlayOnce => End iff keyframeIdx == the row's
  * endKeyframeIdx; BlendLinear => Blend; no table => Invalid). */
 extern int  sh1_anm_player_playback_end(void);
+/* W187: the hero's OWN anim clock — PLAYER_CHARA().model.anim.time -
+ * Q12(Player_AnimGetSomething()) (map7_s02_2.c:1489; Player_AnimGetSomething
+ * = HARRY_BASE_ANIM_INFOS[status].startKeyframeIdx, player_control.c:
+ * 8561-8564). 1 = a player instance is staged (the Q12 clock + the
+ * LIVE status's ACTIVE bit); 0 = none (the viewer's no-chara boot). */
+extern int  sh1_anm_player_anim_clock_q12(int32_t *outClockQ12,
+                                          int *outStatusActiveBit);
 extern int  sh1_anm_npc_playback_end(const char *charaName);
 /* W127/F10: the runtime model re-bind — Chara_Load's PoC twin (the
  * chara instance's GLB re-bind: the FROM chara's instances render the
@@ -5535,6 +5617,14 @@ static const Sh1DmsSemTimer *sem_timer_at(const Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < p->semTimersN; i++)
         if (p->semTimers[i].fnGroup == p->semFnIdx &&
             p->semTimers[i].step == step) return &p->semTimers[i];
+    return NULL;
+}
+/* W187: KITCHEN1's own clock row at the step (NULL = none) */
+static const Sh1DmsSemAnimTimer *sem_animtimer_at(const Sh1DmsPlayer *p,
+                                                  int step) {
+    for (int i = 0; i < p->semAnimTimersN; i++)
+        if (p->semAnimTimers[i].fnGroup == p->semFnIdx &&
+            p->semAnimTimers[i].step == step) return &p->semAnimTimers[i];
     return NULL;
 }
 static const Sh1DmsSemWait *sem_wait_at(const Sh1DmsPlayer *p, int step) {
@@ -8356,6 +8446,83 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * other gates run concurrently in the engine — the timer
              * advances WITH the message; the WAIT can also fire)        */
         }
+        /* (b0) W187: THE ANIM-TIME TIMER — KITCHEN1's own clock law
+         * (g_Cutscene_Timer = PLAYER_CHARA().model.anim.time -
+         * Q12(Player_AnimGetSomething()), map7_s02_2.c:1489/:1512/:1551/
+         * :1561): the hero's OWN animation drives the cutscene timeline
+         * (the DMS samples ride it — the per-tick feed's own
+         * `g_Cutscene_Timer >= Q12(0.0f)` gate :1581). The case-4 form
+         * sits inside `if (PLAYER_CHARA().model.anim.status & 1)` (:1487
+         * — the ACTIVE bit): while the current status is the blend-in
+         * half the write is SKIPPED (the timer holds). The engine's cap
+         * test runs on the SAME tick's written value — the advance, the
+         * optional clamp re-write and the optional SD_Call (case 7's
+         * Sfx_XaAudio635 :1553-1555, BEFORE the increment) fire inside
+         * the cap-if. */
+        const Sh1DmsSemAnimTimer *at = sem_animtimer_at(p, step);
+        if (at) {
+            int32_t clockQ12 = 0;
+            int activeBit = 0;
+            if (!sh1_anm_player_anim_clock_q12(&clockQ12, &activeBit)) {
+                /* no staged player instance (the viewer's no-chara boot)
+                 * — the engine's player always exists; the documented
+                 * never-stall hold (the nominal 1.0 s of the rowless
+                 * class) keeps the walk alive */
+                p->semHoldAcc += dt;
+                if (p->semHoldAcc >= 1.0) {
+                    p->semHoldAcc = 0.0;
+                    p->semStep = step + 1;
+                    advanced = 1;  /* W152 */
+                }
+            } else if (p->semPlNew) {
+                /* W187-T2: the seeded status has NOT landed on the instance
+                 * yet (a pending sem_player_write). In the engine the
+                 * func_B8 write runs on the SetState's OWN tick —
+                 * GameState_InGame_Update's order: the driver body
+                 * (SysState_EventCallback_Update, game_sys_states.c:
+                 * 805-814) THEN Player_Update -> func_B8 + Player_
+                 * AnimUpdate (:157-161) — so case 4 NEVER reads before
+                 * the row resolved. The port's write applies on the anm
+                 * poll (sh1_dms_player_step_status, "before the
+                 * animation update"), and the walk's own in-tick
+                 * re-dispatch (the D-12 guard loop) can reach the case
+                 * before that poll: the read below would compute the
+                 * clock against the PRE-cutscene status (a garbage DMS
+                 * sample for a frame). HOLD — the timer keeps the
+                 * SetState's case-3 write (Q12(0)); the next tick reads
+                 * the landed status exactly as the engine does. */
+            } else if (!at->activeGate || activeBit) {
+                p->timerQ12 = clockQ12;
+                p->semDmsOff = 0;   /* the write ends any off-window */
+                if (getenv("FOGPOC_CUTTRACE"))
+                    fprintf(stderr, "[cuttrace] step %d: the anim clock "
+                            "writes %.3f (the hero's own anim kf past the "
+                            "row start)\n", step,
+                            (double)p->timerQ12 / 4096.0);
+                if (at->capQ12 >= 0 && p->timerQ12 > at->capQ12) {
+                    if (at->clampToEnd) {
+                        p->timerQ12 = at->capQ12;
+                        if (getenv("FOGPOC_CUTTRACE"))
+                            fprintf(stderr, "[cuttrace] step %d: the anim "
+                                    "clock clamps to %.3f (the cap-if's "
+                                    "own re-write, map7_s02_2.c:1492 form)\n",
+                                    step,
+                                    (double)p->timerQ12 / 4096.0);
+                    }
+                    if (at->sfxId >= 0) {
+                        if (sh1_dms_step_trace())
+                            printf("[cutscene] step %d: SD_Call(%d) — the "
+                                   "anim-clock cap crossing (inside the "
+                                   "cap-if, before the increment)\n",
+                                   step, at->sfxId);
+                        sem_sfx_dispatch(0, at->sfxId);
+                    }
+                    p->semStep = step + 1;
+                    p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+                    advanced = 1;  /* W152 */  /* W136-T2: the break law */
+                }
+            }
+        }
         /* (b) the TIMER (Event_CutsceneTimerAdvance — the VERBATIM law,
          * Event_CutsceneTimerAdvance.h:17-43) */
         const Sh1DmsSemTimer *t = sem_timer_at(p, step);
@@ -8840,6 +9007,11 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             for (int i = 0; i < p->semTimersN && !anyRow; i++)
                 if (p->semTimers[i].fnGroup == p->semFnIdx &&
                     p->semTimers[i].step == step) anyRow = 1;
+            for (int i = 0; i < p->semAnimTimersN && !anyRow; i++)
+                if (p->semAnimTimers[i].fnGroup == p->semFnIdx &&
+                    p->semAnimTimers[i].step == step) anyRow = 1;
+                /* W187: an animTimer row owns its step's hold — the
+                 * rowless 1.0 s fallback must never race the clock */
             for (int i = 0; i < p->semWaitsN && !anyRow; i++)
                 if (p->semWaits[i].fnGroup == p->semFnIdx &&
                     p->semWaits[i].step == step) anyRow = 1;
@@ -9006,7 +9178,7 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
      * (the compiled driver / the GLB rows / the generated tables) stand
      * down — they are the no-semantics fallback. */
     int semWalk = (p->semMsgsN > 0 || p->semTimersN > 0 ||
-                   p->semStatesN > 0);
+                   p->semAnimTimersN > 0 || p->semStatesN > 0);
     if (semWalk) {
         sh1_dms_sem_walk(p, dt);
         if (!p->ended)
@@ -9707,7 +9879,7 @@ double sh1_dms_cutscene_step_dt(const Sh1DmsPlayer *p)
     /* the semantics-walk test mirrors sh1_dms_player_step's own arm
      * (the walk owns the step machine only when the rows loaded) */
     const int semWalk = (p->semMsgsN > 0 || p->semTimersN > 0 ||
-                         p->semStatesN > 0);
+                         p->semAnimTimersN > 0 || p->semStatesN > 0);
     const Sh1DmsCadDriver *e = NULL;
     for (int i = 0; i < (int)(sizeof(k_dmsCadDrivers) /
                               sizeof(k_dmsCadDrivers[0])); i++)

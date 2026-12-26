@@ -44,6 +44,14 @@ int  sh1_anm_npc_playback_end(const char *charaName);
 int  sh1_anm_npc_rebind(const char *from, const char *to);
 void sh1_anm_player_set_status(int packedStatus);
 int  sh1_anm_player_playback_end(void);
+/* W187: the hero's OWN anim clock — the engine's
+ * g_Cutscene_Timer = PLAYER_CHARA().model.anim.time -
+ * Q12(Player_AnimGetSomething()) (map7_s02_2.c:1489; Player_AnimGetSomething
+ * = HARRY_BASE_ANIM_INFOS[status].startKeyframeIdx, player_control.c:
+ * 8561-8564). 1 = a player instance is staged (the Q12 clock + the LIVE
+ * status's ACTIVE bit); 0 = none. */
+int  sh1_anm_player_anim_clock_q12(int32_t *outClockQ12,
+                                   int *outStatusActiveBit);
 int  sh1_anm_player_map_load_glb(const char *name, int baseKf);
 void sh1_anm_player_map_clip_served(const char *mapAnmFile, int status);
 const char *sh1_anm_dms_chara_name(const char *dmsName);
