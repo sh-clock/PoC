@@ -58,7 +58,11 @@ PLAYBACK = {
 }
 
 def q12(v):
-    return int(round(v * 4096.0))
+    # W185: the engine's TO_FIXED law is TRUNCATION (the decomp Q12 macro
+    # (s32)(x*4096)); the old round-half-up corrupted every NEGATIVE Q12
+    # rate (-12.0 -> -49151) and pushed +1-too-high values onto non-exact
+    # decimals (1.8 -> 7373 vs the ROM's 7372).
+    return int(v * 4096.0)
 
 def row_status(name):
     """'LisaAnim_2/true' -> (2, 1)."""
@@ -127,7 +131,11 @@ def main():
     out.append("#define SH1_ANM_NPC_INFOS_H")
     out.append("")
     out.append("/* sh1_anm.c's AnmInfo + ANIM_STATUS/ANIM_Q12/ANIM_NO_VALUE laws */")
-    out.append("#define NPCINF_Q12(v) ((int32_t)((v) * 4096.0f + 0.5f))")
+    out.append("/* W185: the engine's TO_FIXED law is TRUNCATION - (s32)(x*4096), the")
+    out.append(" * decomp Q12 macro; the old +0.5f broke every NEGATIVE Q12 rate")
+    out.append(" * (CLD2 row91 -12.0 -> -49151 vs the ROM's -49152, MonsterCybil")
+    out.append(" * rows 21/23) - ROM-verified, audit/w185/reports/rom_sweep.md */")
+    out.append("#define NPCINF_Q12(v) ((int32_t)((v) * 4096.0f))")
     out.append("")
 
     registry = []
@@ -283,8 +291,20 @@ def main():
                 # is uint8_t, so -1 wraps to the engine's 255 verbatim).
                 # The field is never read (Anim_InfoGet is positional,
                 # anim.c:202); this keeps the emitted row byte-true.
-                status = "ANM_NO_VALUE" if r.get("name") == "NO_VALUE" else \
-                    "ANIM_STATUS(%d, %d)" % packed_status(r)
+                # W185: the SAME 255/0 sentinel pair rules every NULL-spacer
+                # table (the '<X>Anim_Still/false' + NULL '<X>Anim_Still/true'
+                # layout of WRM/BFLU/BOS/ICU/COC/ROD/CLD1/PRS/DEAD/LITL): the
+                # ROM's row-0 status byte is 255 and row-1's is 0 - the old
+                # idx//2 fallback emitted 0/1 there (ROM-verified across all
+                # copies, audit/w185/reports/rom_sweep.md; the field is inert).
+                null_spacer = len(rows) > 1 and rows[1].get("playback") == "NULL"
+                ri = int(r.get("idx", 0) or 0)
+                if r.get("name") == "NO_VALUE" or (null_spacer and ri == 0):
+                    status = "ANM_NO_VALUE"
+                elif null_spacer and ri == 1:
+                    status = "ANIM_STATUS(0, 0)"
+                else:
+                    status = "ANIM_STATUS(%d, %d)" % packed_status(r)
                 pb = PLAYBACK.get(r.get("playback", ""), "anm_play_loop")
                 hasvar = 0
                 link = r.get("linkStatus", "NO_VALUE")
@@ -312,7 +332,11 @@ def main():
                     dur = "NPCINF_Q12(0.0f)"
                 ks = r.get("kfStart")
                 kf_s = "ANM_NO_VALUE" if ks is None else str(int(ks))
-                kf_e = str(int(r.get("kfEnd", 0) or 0))
+                # W185: kfEnd None is the transcriber's NO_VALUE marker (the
+                # BIRD rows 0/1 form) - emit ANM_NO_VALUE, symmetric with the
+                # kfStart law above (ROM: -1, MAP0_S01@0x800CAA98).
+                ke = r.get("kfEnd")
+                kf_e = "ANM_NO_VALUE" if ke is None else str(int(ke))
                 out.append("    { %s, %s, %d, %s, %s, %s, %s }," %
                            (pb, status, hasvar, links, dur, kf_s, kf_e))
             out.append("};")

@@ -56,7 +56,7 @@
      "idx": 2,
      "name": "AlessaAnim_StandIdle/false",
      "playback": "Anim_BlendLinear",
-     "linkStatus": "AlessaAnim_Kneel/true",
+     "linkStatus": "AlessaAnim_StandIdle/true",
      "rate": 5.0,
      "kfStart": null,
      "kfEnd": 0,
@@ -78,7 +78,7 @@
      "idx": 4,
      "name": "AlessaAnim_WalkForward/false",
      "playback": "Anim_BlendLinear",
-     "linkStatus": "AlessaAnim_Kneel/true",
+     "linkStatus": "AlessaAnim_WalkForward/true",
      "rate": 5.0,
      "kfStart": null,
      "kfEnd": 16,
@@ -186,7 +186,7 @@
     },
     {
      "idx": 14,
-     "name": "AlessaAnim_CrumpleShakeHead/true",
+     "name": "AlessaAnim_CrumpleShakeHead/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "AlessaAnim_CrumpleShakeHead/true",
      "rate": 1.0,
@@ -1527,7 +1527,7 @@
     "rootYOffset": 0
    },
    "animInfoTable": "CAT_ANIM_INFOS",
-   "animInfoSource": "header transcription (cat.h:26-34)",
+   "animInfoSource": "binary decode: VIN/MAP1_S01.BIN .data VA 0x800DC924-0x800DC9C4, 10 rows (anchor: CAT_ANIM_INFOS = 0x800DC924, sym.map1_s01.txt:165); the rates are the ROM-exact Q12 decodes (row3 duration 64880 = 15.83984375 \u2014 cat.h:30's Q12(15.8f) = 64716 is the decomp header's own approximation, NOT the engine value); cross-reference: the decomp header cat.h:26-34 (structure + the non-rate fields, which match the ROM)",
    "subAnims": [
     {
      "idx": 0,
@@ -1960,7 +1960,7 @@
      "name": "LarvalStalkerAnim_WalkForward/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
-     "rate": 16.8,
+     "rate": 16.7998046875,
      "kfStart": 185,
      "kfEnd": 200,
      "kfCount": 16,
@@ -2146,7 +2146,7 @@
     "rootYOffset": 0
    },
    "animInfoTable": "STALKER_ANIM_INFOS",
-   "animInfoSource": "header transcription (stalker.h:111+)",
+   "animInfoSource": "binary decode: VIN/MAP1_S01.BIN .data VA 0x800DAD58, 96 rows (anchor: STALKER_ANIM_INFOS = 0x800DAD58, sym.map1_s01.txt:139; byte-identical in 8 further overlays \u2014 map0_s00/map1_s00/map1_s02/map1_s03/map5_s02/map6_s03/map6_s04/map7_s02 \u2014 verified row-for-row); row91's rate is the SIGNED read of the ROM word 0xFFFF4000 = -49152 = -12.0 (resolves stalker.h:203's own unsure placeholder \u2014 its comment: \"TODO: Unsure. Check data, the FFFF could be something else\"); the NULL spacer rows are the W170-B verbatim restores; cross-reference: the decomp header stalker.h:111+ (all other fields match the ROM)",
    "subAnims": [
     {
      "idx": 0,
@@ -3650,7 +3650,7 @@
     "rootYOffset": 255
    },
    "animInfoTable": "DAHLIA_ANIM_INFOS",
-   "animInfoSource": "header transcription",
+   "animInfoSource": "header transcription (W185 note: the table follows the 5-of-6 majority ROM copies \u2014 map2_s01@0x800CFDEC rows 8-15 is the engine's own per-map variant, Q12 rates 20480/17203/40960/28672/40960/28672/40960 vs the majority's, not documented pre-W185)",
    "subAnims": [
     {
      "idx": 0,
@@ -4943,7 +4943,7 @@
     "rootYOffset": 0
    },
    "animInfoTable": "GROANER_ANIM_INFOS",
-   "animInfoSource": "header transcription (groaner.h:134+)",
+   "animInfoSource": "binary decode: VIN/MAP2_S00.BIN .data VA 0x800EEB14, 48 rows (anchor: GROANER_ANIM_INFOS = 0x800EEB14, sym.map2_s00.txt:301; byte-identical copies in map6_s00@0x800ED784, map5_s01@0x800ED704, map4_s02@0x800EAE68, map2_s02@0x800EAE8C \u2014 verified row-for-row); the rates are the ROM-exact Q12 decodes (rows 5/13/25 durations 101376/99328/99328 = 24.75/24.25/24.25 \u2014 groaner.h:140/148/160's Q12(24.8f)/Q12(24.2f) are the decomp header's own approximations, NOT the engine values); cross-reference: the decomp header groaner.h:134+ (structure + the non-rate fields, which match the ROM)",
    "subAnims": [
     {
      "idx": 0,
@@ -8581,7 +8581,7 @@
     "rootYOffset": 255
    },
    "animInfoTable": "INCUBATOR_ANIM_INFOS",
-   "animInfoSource": "header transcription (incubator.h:28+)",
+   "animInfoSource": "header transcription (incubator.h:28+; W185: row3's rate is the ROM-exact Q12 decode \u2014 MAP7_S03.BIN@0x800EAC30 row3 duration 24985 = 6.099853515625, where incubator.h:32's Q12(6.1f) = 24986 approximates)",
    "subAnims": [
     {
      "idx": 0,
@@ -8621,7 +8621,7 @@
      "name": "1/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "1/true",
-     "rate": 6.1,
+     "rate": 6.099853515625,
      "kfStart": 0,
      "kfEnd": 74,
      "kfCount": 75,
@@ -9205,7 +9205,7 @@
     "rootYOffset": 140
    },
    "animInfoTable": "FLOATSTINGER_ANIM_INFOS",
-   "animInfoSource": "header transcription (floatstinger.h:52+)",
+   "animInfoSource": "header transcription (floatstinger.h:52+; W185 note: row 1 is the W170-B NULL spacer, binary-decoded from MAP4_S05.BIN@0x800D7874 \u2014 the only ROM-decoded row)",
    "subAnims": [
     {
      "idx": 0,
@@ -10112,7 +10112,7 @@
      "name": "BloodsuckerAnim_2/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "9/false",
-     "rate": 1.8,
+     "rate": 1.7998046875,
      "kfStart": 8,
      "kfEnd": 15,
      "kfCount": 8,
@@ -10406,7 +10406,7 @@
     "rootYOffset": 255
    },
    "animInfoTable": "CYBIL_ANIM_INFOS",
-   "animInfoSource": "header transcription (cybil.h:102+)",
+   "animInfoSource": "binary decode: VIN/MAP7_S03.BIN .data VA 0x800EA1E0-0x800EA5E0, 64 rows (end == DAHLIA_ANIM_INFOS @0x800EA5E0, sym.map7_s03.txt:142-143 \u2014 the 64-row symbol gap); anchor: CYBIL_ANIM_INFOS = 0x800EA1E0 (sym.map7_s03.txt:142); byte-identical copies in map0_s01@0x800DD890 and map4_s01@0x800D5150 (verified row-for-row); map6_s01@0x800D35A0 is the engine's own variant (rows 33-35 carry kf 271-276/284/284-292 \u2014 the decomp cybil.h:135-140 #if MAP6_S01 branch; this table carries the 3-of-4 majority/MAP7_S03 branch 271-281/282/282-292); W185: the pre-fix census was a 67-row cybil.h transcription that mechanically included BOTH #if branches (rows 33-35 = the MAP6_S01 variant, rows 36-66 = the second branch +3 shifted) \u2014 re-derived verbatim from the ROM; cross-reference: the decomp header cybil.h:102-172 (whose values match the majority copy on every row)",
    "subAnims": [
     {
      "idx": 0,
@@ -10417,7 +10417,7 @@
      "kfStart": null,
      "kfEnd": 0,
      "kfCount": null,
-     "srcLine": 103
+     "srcLine": "MAP7_S03.BIN@0x800EA1E0"
     },
     {
      "idx": 1,
@@ -10428,7 +10428,7 @@
      "kfStart": null,
      "kfEnd": 1,
      "kfCount": null,
-     "srcLine": 104
+     "srcLine": "MAP7_S03.BIN@0x800EA1F0"
     },
     {
      "idx": 2,
@@ -10439,7 +10439,7 @@
      "kfStart": null,
      "kfEnd": 0,
      "kfCount": null,
-     "srcLine": 105
+     "srcLine": "MAP7_S03.BIN@0x800EA200"
     },
     {
      "idx": 3,
@@ -10450,7 +10450,7 @@
      "kfStart": 0,
      "kfEnd": 15,
      "kfCount": 16,
-     "srcLine": 106
+     "srcLine": "MAP7_S03.BIN@0x800EA210"
     },
     {
      "idx": 4,
@@ -10461,7 +10461,7 @@
      "kfStart": null,
      "kfEnd": 16,
      "kfCount": null,
-     "srcLine": 107
+     "srcLine": "MAP7_S03.BIN@0x800EA220"
     },
     {
      "idx": 5,
@@ -10472,7 +10472,7 @@
      "kfStart": 16,
      "kfEnd": 21,
      "kfCount": 6,
-     "srcLine": 108
+     "srcLine": "MAP7_S03.BIN@0x800EA230"
     },
     {
      "idx": 6,
@@ -10483,7 +10483,7 @@
      "kfStart": null,
      "kfEnd": 22,
      "kfCount": null,
-     "srcLine": 109
+     "srcLine": "MAP7_S03.BIN@0x800EA240"
     },
     {
      "idx": 7,
@@ -10494,7 +10494,7 @@
      "kfStart": 22,
      "kfEnd": 49,
      "kfCount": 28,
-     "srcLine": 110
+     "srcLine": "MAP7_S03.BIN@0x800EA250"
     },
     {
      "idx": 8,
@@ -10505,7 +10505,7 @@
      "kfStart": null,
      "kfEnd": 50,
      "kfCount": null,
-     "srcLine": 111
+     "srcLine": "MAP7_S03.BIN@0x800EA260"
     },
     {
      "idx": 9,
@@ -10516,7 +10516,7 @@
      "kfStart": 50,
      "kfEnd": 62,
      "kfCount": 13,
-     "srcLine": 112
+     "srcLine": "MAP7_S03.BIN@0x800EA270"
     },
     {
      "idx": 10,
@@ -10527,7 +10527,7 @@
      "kfStart": null,
      "kfEnd": 63,
      "kfCount": null,
-     "srcLine": 113
+     "srcLine": "MAP7_S03.BIN@0x800EA280"
     },
     {
      "idx": 11,
@@ -10538,7 +10538,7 @@
      "kfStart": 63,
      "kfEnd": 75,
      "kfCount": 13,
-     "srcLine": 114
+     "srcLine": "MAP7_S03.BIN@0x800EA290"
     },
     {
      "idx": 12,
@@ -10549,7 +10549,7 @@
      "kfStart": null,
      "kfEnd": 76,
      "kfCount": null,
-     "srcLine": 115
+     "srcLine": "MAP7_S03.BIN@0x800EA2A0"
     },
     {
      "idx": 13,
@@ -10560,7 +10560,7 @@
      "kfStart": 76,
      "kfEnd": 79,
      "kfCount": 4,
-     "srcLine": 116
+     "srcLine": "MAP7_S03.BIN@0x800EA2B0"
     },
     {
      "idx": 14,
@@ -10571,7 +10571,7 @@
      "kfStart": null,
      "kfEnd": 80,
      "kfCount": null,
-     "srcLine": 117
+     "srcLine": "MAP7_S03.BIN@0x800EA2C0"
     },
     {
      "idx": 15,
@@ -10582,7 +10582,7 @@
      "kfStart": 80,
      "kfEnd": 108,
      "kfCount": 29,
-     "srcLine": 118
+     "srcLine": "MAP7_S03.BIN@0x800EA2D0"
     },
     {
      "idx": 16,
@@ -10593,7 +10593,7 @@
      "kfStart": null,
      "kfEnd": 109,
      "kfCount": null,
-     "srcLine": 119
+     "srcLine": "MAP7_S03.BIN@0x800EA2E0"
     },
     {
      "idx": 17,
@@ -10604,7 +10604,7 @@
      "kfStart": 109,
      "kfEnd": 122,
      "kfCount": 14,
-     "srcLine": 120
+     "srcLine": "MAP7_S03.BIN@0x800EA2F0"
     },
     {
      "idx": 18,
@@ -10615,7 +10615,7 @@
      "kfStart": null,
      "kfEnd": 123,
      "kfCount": null,
-     "srcLine": 121
+     "srcLine": "MAP7_S03.BIN@0x800EA300"
     },
     {
      "idx": 19,
@@ -10626,7 +10626,7 @@
      "kfStart": 123,
      "kfEnd": 151,
      "kfCount": 29,
-     "srcLine": 122
+     "srcLine": "MAP7_S03.BIN@0x800EA310"
     },
     {
      "idx": 20,
@@ -10637,7 +10637,7 @@
      "kfStart": null,
      "kfEnd": 152,
      "kfCount": null,
-     "srcLine": 123
+     "srcLine": "MAP7_S03.BIN@0x800EA320"
     },
     {
      "idx": 21,
@@ -10648,7 +10648,7 @@
      "kfStart": 152,
      "kfEnd": 162,
      "kfCount": 11,
-     "srcLine": 124
+     "srcLine": "MAP7_S03.BIN@0x800EA330"
     },
     {
      "idx": 22,
@@ -10659,7 +10659,7 @@
      "kfStart": null,
      "kfEnd": 163,
      "kfCount": null,
-     "srcLine": 125
+     "srcLine": "MAP7_S03.BIN@0x800EA340"
     },
     {
      "idx": 23,
@@ -10670,7 +10670,7 @@
      "kfStart": 163,
      "kfEnd": 173,
      "kfCount": 11,
-     "srcLine": 126
+     "srcLine": "MAP7_S03.BIN@0x800EA350"
     },
     {
      "idx": 24,
@@ -10681,7 +10681,7 @@
      "kfStart": null,
      "kfEnd": 174,
      "kfCount": null,
-     "srcLine": 127
+     "srcLine": "MAP7_S03.BIN@0x800EA360"
     },
     {
      "idx": 25,
@@ -10692,7 +10692,7 @@
      "kfStart": 174,
      "kfEnd": 180,
      "kfCount": 7,
-     "srcLine": 128
+     "srcLine": "MAP7_S03.BIN@0x800EA370"
     },
     {
      "idx": 26,
@@ -10703,7 +10703,7 @@
      "kfStart": null,
      "kfEnd": 181,
      "kfCount": null,
-     "srcLine": 129
+     "srcLine": "MAP7_S03.BIN@0x800EA380"
     },
     {
      "idx": 27,
@@ -10714,7 +10714,7 @@
      "kfStart": 181,
      "kfEnd": 228,
      "kfCount": 48,
-     "srcLine": 130
+     "srcLine": "MAP7_S03.BIN@0x800EA390"
     },
     {
      "idx": 28,
@@ -10725,7 +10725,7 @@
      "kfStart": null,
      "kfEnd": 229,
      "kfCount": null,
-     "srcLine": 131
+     "srcLine": "MAP7_S03.BIN@0x800EA3A0"
     },
     {
      "idx": 29,
@@ -10736,7 +10736,7 @@
      "kfStart": 229,
      "kfEnd": 249,
      "kfCount": 21,
-     "srcLine": 132
+     "srcLine": "MAP7_S03.BIN@0x800EA3B0"
     },
     {
      "idx": 30,
@@ -10747,7 +10747,7 @@
      "kfStart": null,
      "kfEnd": 250,
      "kfCount": null,
-     "srcLine": 133
+     "srcLine": "MAP7_S03.BIN@0x800EA3C0"
     },
     {
      "idx": 31,
@@ -10758,7 +10758,7 @@
      "kfStart": 250,
      "kfEnd": 270,
      "kfCount": 21,
-     "srcLine": 134
+     "srcLine": "MAP7_S03.BIN@0x800EA3D0"
     },
     {
      "idx": 32,
@@ -10769,7 +10769,7 @@
      "kfStart": null,
      "kfEnd": 271,
      "kfCount": null,
-     "srcLine": 135
+     "srcLine": "MAP7_S03.BIN@0x800EA3E0"
     },
     {
      "idx": 33,
@@ -10778,9 +10778,9 @@
      "linkStatus": "CybilAnim_16/true",
      "rate": 10.0,
      "kfStart": 271,
-     "kfEnd": 276,
-     "kfCount": 6,
-     "srcLine": 137
+     "kfEnd": 281,
+     "kfCount": 11,
+     "srcLine": "MAP7_S03.BIN@0x800EA3F0"
     },
     {
      "idx": 34,
@@ -10789,9 +10789,9 @@
      "linkStatus": "CybilAnim_17/true",
      "rate": 10.0,
      "kfStart": null,
-     "kfEnd": 284,
+     "kfEnd": 282,
      "kfCount": null,
-     "srcLine": 138
+     "srcLine": "MAP7_S03.BIN@0x800EA400"
     },
     {
      "idx": 35,
@@ -10799,46 +10799,13 @@
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_17/true",
      "rate": 10.0,
-     "kfStart": 284,
-     "kfEnd": 292,
-     "kfCount": 9,
-     "srcLine": 139
-    },
-    {
-     "idx": 36,
-     "name": "CybilAnim_16/true",
-     "playback": "Anim_PlayOnce",
-     "linkStatus": "CybilAnim_16/true",
-     "rate": 10.0,
-     "kfStart": 271,
-     "kfEnd": 281,
-     "kfCount": 11,
-     "srcLine": 141
-    },
-    {
-     "idx": 37,
-     "name": "CybilAnim_17/false",
-     "playback": "Anim_BlendLinear",
-     "linkStatus": "CybilAnim_17/true",
-     "rate": 10.0,
-     "kfStart": null,
-     "kfEnd": 282,
-     "kfCount": null,
-     "srcLine": 142
-    },
-    {
-     "idx": 38,
-     "name": "CybilAnim_17/true",
-     "playback": "Anim_PlayOnce",
-     "linkStatus": "CybilAnim_17/true",
-     "rate": 10.0,
      "kfStart": 282,
      "kfEnd": 292,
      "kfCount": 11,
-     "srcLine": 143
+     "srcLine": "MAP7_S03.BIN@0x800EA410"
     },
     {
-     "idx": 39,
+     "idx": 36,
      "name": "CybilAnim_18/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_18/true",
@@ -10846,10 +10813,10 @@
      "kfStart": null,
      "kfEnd": 293,
      "kfCount": null,
-     "srcLine": 145
+     "srcLine": "MAP7_S03.BIN@0x800EA420"
     },
     {
-     "idx": 40,
+     "idx": 37,
      "name": "CybilAnim_18/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_18/true",
@@ -10857,10 +10824,10 @@
      "kfStart": 293,
      "kfEnd": 302,
      "kfCount": 10,
-     "srcLine": 146
+     "srcLine": "MAP7_S03.BIN@0x800EA430"
     },
     {
-     "idx": 41,
+     "idx": 38,
      "name": "CybilAnim_19/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_19/true",
@@ -10868,10 +10835,10 @@
      "kfStart": null,
      "kfEnd": 303,
      "kfCount": null,
-     "srcLine": 147
+     "srcLine": "MAP7_S03.BIN@0x800EA440"
     },
     {
-     "idx": 42,
+     "idx": 39,
      "name": "CybilAnim_19/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_19/true",
@@ -10879,10 +10846,10 @@
      "kfStart": 303,
      "kfEnd": 368,
      "kfCount": 66,
-     "srcLine": 148
+     "srcLine": "MAP7_S03.BIN@0x800EA450"
     },
     {
-     "idx": 43,
+     "idx": 40,
      "name": "CybilAnim_20/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_20/true",
@@ -10890,10 +10857,10 @@
      "kfStart": null,
      "kfEnd": 369,
      "kfCount": null,
-     "srcLine": 149
+     "srcLine": "MAP7_S03.BIN@0x800EA460"
     },
     {
-     "idx": 44,
+     "idx": 41,
      "name": "CybilAnim_20/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_20/true",
@@ -10901,10 +10868,10 @@
      "kfStart": 369,
      "kfEnd": 403,
      "kfCount": 35,
-     "srcLine": 150
+     "srcLine": "MAP7_S03.BIN@0x800EA470"
     },
     {
-     "idx": 45,
+     "idx": 42,
      "name": "CybilAnim_21/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_21/true",
@@ -10912,10 +10879,10 @@
      "kfStart": null,
      "kfEnd": 0,
      "kfCount": null,
-     "srcLine": 151
+     "srcLine": "MAP7_S03.BIN@0x800EA480"
     },
     {
-     "idx": 46,
+     "idx": 43,
      "name": "CybilAnim_21/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -10923,10 +10890,10 @@
      "kfStart": 0,
      "kfEnd": 21,
      "kfCount": 22,
-     "srcLine": 152
+     "srcLine": "MAP7_S03.BIN@0x800EA490"
     },
     {
-     "idx": 47,
+     "idx": 44,
      "name": "CybilAnim_22/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_22/true",
@@ -10934,10 +10901,10 @@
      "kfStart": null,
      "kfEnd": 22,
      "kfCount": null,
-     "srcLine": 153
+     "srcLine": "MAP7_S03.BIN@0x800EA4A0"
     },
     {
-     "idx": 48,
+     "idx": 45,
      "name": "CybilAnim_22/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_22/true",
@@ -10945,10 +10912,10 @@
      "kfStart": 22,
      "kfEnd": 104,
      "kfCount": 83,
-     "srcLine": 154
+     "srcLine": "MAP7_S03.BIN@0x800EA4B0"
     },
     {
-     "idx": 49,
+     "idx": 46,
      "name": "CybilAnim_23/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_23/true",
@@ -10956,10 +10923,10 @@
      "kfStart": null,
      "kfEnd": 105,
      "kfCount": null,
-     "srcLine": 155
+     "srcLine": "MAP7_S03.BIN@0x800EA4C0"
     },
     {
-     "idx": 50,
+     "idx": 47,
      "name": "CybilAnim_23/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_23/true",
@@ -10967,10 +10934,10 @@
      "kfStart": 105,
      "kfEnd": 144,
      "kfCount": 40,
-     "srcLine": 156
+     "srcLine": "MAP7_S03.BIN@0x800EA4D0"
     },
     {
-     "idx": 51,
+     "idx": 48,
      "name": "CybilAnim_24/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_24/true",
@@ -10978,10 +10945,10 @@
      "kfStart": null,
      "kfEnd": 155,
      "kfCount": null,
-     "srcLine": 157
+     "srcLine": "MAP7_S03.BIN@0x800EA4E0"
     },
     {
-     "idx": 52,
+     "idx": 49,
      "name": "CybilAnim_24/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_24/true",
@@ -10989,10 +10956,10 @@
      "kfStart": 155,
      "kfEnd": 184,
      "kfCount": 30,
-     "srcLine": 158
+     "srcLine": "MAP7_S03.BIN@0x800EA4F0"
     },
     {
-     "idx": 53,
+     "idx": 50,
      "name": "CybilAnim_25/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_25/true",
@@ -11000,10 +10967,10 @@
      "kfStart": null,
      "kfEnd": 185,
      "kfCount": null,
-     "srcLine": 159
+     "srcLine": "MAP7_S03.BIN@0x800EA500"
     },
     {
-     "idx": 54,
+     "idx": 51,
      "name": "CybilAnim_25/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_25/true",
@@ -11011,10 +10978,10 @@
      "kfStart": 185,
      "kfEnd": 278,
      "kfCount": 94,
-     "srcLine": 160
+     "srcLine": "MAP7_S03.BIN@0x800EA510"
     },
     {
-     "idx": 55,
+     "idx": 52,
      "name": "CybilAnim_26/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_26/true",
@@ -11022,10 +10989,10 @@
      "kfStart": null,
      "kfEnd": 279,
      "kfCount": null,
-     "srcLine": 161
+     "srcLine": "MAP7_S03.BIN@0x800EA520"
     },
     {
-     "idx": 56,
+     "idx": 53,
      "name": "CybilAnim_26/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_26/true",
@@ -11033,10 +11000,10 @@
      "kfStart": 279,
      "kfEnd": 295,
      "kfCount": 17,
-     "srcLine": 162
+     "srcLine": "MAP7_S03.BIN@0x800EA530"
     },
     {
-     "idx": 57,
+     "idx": 54,
      "name": "CybilAnim_27/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_27/true",
@@ -11044,10 +11011,10 @@
      "kfStart": null,
      "kfEnd": 296,
      "kfCount": null,
-     "srcLine": 163
+     "srcLine": "MAP7_S03.BIN@0x800EA540"
     },
     {
-     "idx": 58,
+     "idx": 55,
      "name": "CybilAnim_27/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_27/true",
@@ -11055,10 +11022,10 @@
      "kfStart": 296,
      "kfEnd": 310,
      "kfCount": 15,
-     "srcLine": 164
+     "srcLine": "MAP7_S03.BIN@0x800EA550"
     },
     {
-     "idx": 59,
+     "idx": 56,
      "name": "CybilAnim_28/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_28/true",
@@ -11066,10 +11033,10 @@
      "kfStart": null,
      "kfEnd": 311,
      "kfCount": null,
-     "srcLine": 165
+     "srcLine": "MAP7_S03.BIN@0x800EA560"
     },
     {
-     "idx": 60,
+     "idx": 57,
      "name": "CybilAnim_28/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_28/true",
@@ -11077,10 +11044,10 @@
      "kfStart": 311,
      "kfEnd": 324,
      "kfCount": 14,
-     "srcLine": 166
+     "srcLine": "MAP7_S03.BIN@0x800EA570"
     },
     {
-     "idx": 61,
+     "idx": 58,
      "name": "CybilAnim_29/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_29/true",
@@ -11088,10 +11055,10 @@
      "kfStart": null,
      "kfEnd": 325,
      "kfCount": null,
-     "srcLine": 167
+     "srcLine": "MAP7_S03.BIN@0x800EA580"
     },
     {
-     "idx": 62,
+     "idx": 59,
      "name": "CybilAnim_29/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_29/true",
@@ -11099,10 +11066,10 @@
      "kfStart": 325,
      "kfEnd": 355,
      "kfCount": 31,
-     "srcLine": 168
+     "srcLine": "MAP7_S03.BIN@0x800EA590"
     },
     {
-     "idx": 63,
+     "idx": 60,
      "name": "CybilAnim_30/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_30/true",
@@ -11110,10 +11077,10 @@
      "kfStart": null,
      "kfEnd": 167,
      "kfCount": null,
-     "srcLine": 169
+     "srcLine": "MAP7_S03.BIN@0x800EA5A0"
     },
     {
-     "idx": 64,
+     "idx": 61,
      "name": "CybilAnim_30/true",
      "playback": "Anim_PlayOnce",
      "linkStatus": "CybilAnim_30/true",
@@ -11121,10 +11088,10 @@
      "kfStart": 167,
      "kfEnd": 184,
      "kfCount": 18,
-     "srcLine": 170
+     "srcLine": "MAP7_S03.BIN@0x800EA5B0"
     },
     {
-     "idx": 65,
+     "idx": 62,
      "name": "CybilAnim_31/false",
      "playback": "Anim_BlendLinear",
      "linkStatus": "CybilAnim_31/true",
@@ -11132,10 +11099,10 @@
      "kfStart": null,
      "kfEnd": 356,
      "kfCount": null,
-     "srcLine": 171
+     "srcLine": "MAP7_S03.BIN@0x800EA5C0"
     },
     {
-     "idx": 66,
+     "idx": 63,
      "name": "CybilAnim_31/true",
      "playback": "Anim_PlayLoop",
      "linkStatus": "NO_VALUE",
@@ -11143,10 +11110,10 @@
      "kfStart": 356,
      "kfEnd": 371,
      "kfCount": 16,
-     "srcLine": 172
+     "srcLine": "MAP7_S03.BIN@0x800EA5D0"
     }
    ],
-   "subAnimCount": 67,
+   "subAnimCount": 64,
    "kfRangeCheck": "OK"
   },
   "SBL2.ANM": {
@@ -11888,7 +11855,7 @@
     "rootYOffset": 0
    },
    "animInfoTable": "HANGED_SCRATCHER_ANIM_INFOS",
-   "animInfoSource": "header transcription (hanged_scratcher.h:72+)",
+   "animInfoSource": "header transcription (hanged_scratcher.h:72+; W185 note: row 1 is the W170-B NULL spacer, binary-decoded from MAP5_S00.BIN@0x800D91B0 \u2014 the only ROM-decoded row)",
    "subAnims": [
     {
      "idx": 0,
