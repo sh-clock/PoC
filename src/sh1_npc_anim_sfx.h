@@ -2,9 +2,9 @@
  * =====================================================================
  * WHY THIS FILE EXISTS.  The original game plays SFX from INSIDE a
  * character's own animation, at a specific animation keyframe.  The port
- * had no model of it whatsoever (`grep -rn "Npc_SfxPlay\|animSfx\|80071620"
- * src/ tools/*.py` -> no hits), so every one of these sounds was silent in
- * every cutscene.  Measured against the original game's own machine code
+ * had no model of it whatsoever (grep over src and the tools tests for
+ * Npc_SfxPlay / animSfx / 80071620 -> no hits), so every one of these
+ * sounds was silent in every cutscene.  Measured against the original game's own machine code
  * on the real US disc files, LAST3:
  *
  *   engine  T ... sfx(1670,-30,0) ... sfx(1674,7,212) sfx(1675,7,212)
@@ -80,71 +80,103 @@ typedef struct {
                             * gate)                                          */
     int         keyframe;  /* keyframeIdx — fires at >= this                 */
     int         sfxId;     /* e_SfxId                                        */
+    int         arm;       /* the if/else site-pair arm (SH1_SfxSiteArm)     */
+    int         armKf;     /* the `keyframeIdx < armKf` branch threshold     */
+    const char *armMap;    /* the `mapIdx == MapIdx_<armMap>` overlay name   */
     const char *cite;      /* the verbatim decomp site                       */
 } Sh1NpcAnimSfxRow;
+
+/* THE if/else SITE-PAIR LAW (W161-RC3).  The engine's controller runs
+ * exactly ONE Npc_SfxPlay call per frame per chara: the `switch
+ * (controlState)` case's own if/else PICKS the site — e.g. dahlia.c:369-
+ * 375 `if (dahlia->model.anim.keyframeIdx < 47) Npc_SfxPlay(..., 46,
+ * Sfx_Unk1674); else Npc_SfxPlay(..., 47, Sfx_Unk1675);`.  Only the
+ * ACTIVE arm's call runs that frame, so only the active arm's row may
+ * set/clear the shared PlayerFlag_SfxActive latch — the inactive arm's
+ * below-mark else-clear (:557) never runs, and a flat row loop that
+ * evaluates BOTH rows would let row B's clear re-arm row A every frame
+ * (1674 would re-fire on 1675's watch — the double-evaluation defect).
+ * The pair arms known in the decomp (dahlia 7/17/19 on keyframeIdx,
+ * dahlia 10 on the savegame's mapIdx, monster_cybil 5 on keyframeIdx)
+ * carry their branch condition; a standalone site carries ALONE.
+ * MAP_IF also models the COMPILE-TIME `#if defined(MAP7_S00)` class
+ * (lisa.c:287): off-overlay the site does not exist at all.  The engine
+ * spells the map arm `g_SavegamePtr->mapIdx == MapIdx_MAP2_S01`
+ * (dahlia.c:394) — the MapIdx enum is the overlay's own name 1:1
+ * (MapIdx_MAP2_S01 = 11, include/bodyprog/map/map.h:37), so the port
+ * resolves it through the booted room's overlay name. */
+enum {
+    SH1_SfxSiteAlone = 0,  /* a standalone site — evaluated every frame  */
+    SH1_SfxSiteKfIf,      /* the `keyframeIdx < armKf` arm               */
+    SH1_SfxSiteKfElse,    /* the `else` arm of the same pair             */
+    SH1_SfxSiteMapIf,     /* the `mapIdx == MapIdx_<armMap>` arm (else the `#if` build arm) */
+    SH1_SfxSiteMapElse    /* the `else` arm of the same map pair         */
+};
 
 /* packed status = ANIM_STATUS(animIdx, active) = animIdx*2 + active
  * (include/bodyprog/chara/anim.h:50-51); the anim enums are in
  * include/maps/common/characters/<chara>.h and the names carry their own
  * value (dahlia.h:27 `DahliaAnim_17 = 17`). */
 static const Sh1NpcAnimSfxRow k_npcAnimSfx[] = {
-  /* ---- Dahlia (dahlia.c) — 8 sites ---- */
-  { "EndingDahlia", 7, -1, 46, 1674,
+  /* ---- Dahlia (dahlia.c) — 8 sites (4 if/else pairs) ---- */
+  { "EndingDahlia", 7, -1, 46, 1674, SH1_SfxSiteKfIf, 47, NULL,
     "src/maps/common/characters/dahlia.c:371 (DahliaControl_7, `dahlia->model.anim.status`, kf 46, Sfx_Unk1674) — the `keyframeIdx < 47` arm :369" },
-  { "EndingDahlia", 7, -1, 47, 1675,
+  { "EndingDahlia", 7, -1, 47, 1675, SH1_SfxSiteKfElse, 47, NULL,
     "src/maps/common/characters/dahlia.c:375 (DahliaControl_7, `dahlia->model.anim.status`, kf 47, Sfx_Unk1675) — the else arm :373" },
-  { "EndingDahlia", 17, 35, 120, 1674,
+  { "EndingDahlia", 17, 35, 120, 1674, SH1_SfxSiteKfIf, 127, NULL,
     "src/maps/common/characters/dahlia.c:385 (DahliaControl_17, ANIM_STATUS(DahliaAnim_17,true)=17*2+1=35, kf 120, Sfx_Unk1674) — the `keyframeIdx < 127` arm :383" },
-  { "EndingDahlia", 17, 35, 127, 1675,
+  { "EndingDahlia", 17, 35, 127, 1675, SH1_SfxSiteKfElse, 127, NULL,
     "src/maps/common/characters/dahlia.c:389 (DahliaControl_17, ANIM_STATUS(DahliaAnim_17,true)=35, kf 127, Sfx_Unk1675) — the else arm :387" },
-  { "EndingDahlia", 10, -1, 193, 1488,
+  { "EndingDahlia", 10, -1, 193, 1488, SH1_SfxSiteMapIf, -1, "MAP2_S01",
     "src/maps/common/characters/dahlia.c:396 (DahliaControl_10, the `mapIdx == MapIdx_MAP2_S01` arm :394, kf 193, Sfx_Unk1488)" },
-  { "EndingDahlia", 10, -1, 193, 1496,
+  { "EndingDahlia", 10, -1, 193, 1496, SH1_SfxSiteMapElse, -1, "MAP2_S01",
     "src/maps/common/characters/dahlia.c:400 (DahliaControl_10, the else arm :398, kf 193, Sfx_Unk1496)" },
-  { "EndingDahlia", 19, 39, 170, 1674,
+  { "EndingDahlia", 19, 39, 170, 1674, SH1_SfxSiteKfIf, 175, NULL,
     "src/maps/common/characters/dahlia.c:419 (DahliaControl_19, ANIM_STATUS(DahliaAnim_19,true)=19*2+1=39, kf 170, Sfx_Unk1674) — the `keyframeIdx < 175` arm :416" },
-  { "EndingDahlia", 19, 39, 177, 1675,
+  { "EndingDahlia", 19, 39, 177, 1675, SH1_SfxSiteKfElse, 175, NULL,
     "src/maps/common/characters/dahlia.c:423 (DahliaControl_19, ANIM_STATUS(DahliaAnim_19,true)=39, kf 177, Sfx_Unk1675) — the else arm :421" },
 
-  /* ---- Kaufmann (kaufmann.c) — 2 sites ---- */
-  { "Kaufmann", 7, -1, 95, 1492,
+  /* ---- Kaufmann (kaufmann.c) — 2 sites (both standalone) ---- */
+  { "Kaufmann", 7, -1, 95, 1492, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/kaufmann.c:344 (KaufmannControl_7, `kaufmann->model.anim.status`, kf 95, Sfx_Unk1492)" },
-  { "Kaufmann", 13, 21, 307, 1594,
+  { "Kaufmann", 13, 21, 307, 1594, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/kaufmann.c:360 (KaufmannControl_13, ANIM_STATUS(KaufmannAnim_10,true)=10*2+1=21, kf 307, Sfx_Unk1594)" },
 
-  /* ---- Cybil (cybil.c) — 6 sites ---- */
-  { "Cybil", 8, -1, 128, 1368,
+  /* ---- Cybil (cybil.c) — 6 sites (all standalone) ---- */
+  { "Cybil", 8, -1, 128, 1368, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/cybil.c:399 (CybilControl_8, `cybil->model.anim.status`, kf 128, Sfx_Unk1368)" },
-  { "Cybil", 6, 15, 92, 1369,
+  { "Cybil", 6, 15, 92, 1369, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/cybil.c:404 (CybilControl_6, ANIM_STATUS(CybilAnim_7,true)=7*2+1=15, kf 92, Sfx_Unk1369)" },
-  { "Cybil", 10, -1, 167, 1370,
+  { "Cybil", 10, -1, 167, 1370, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/cybil.c:450 (CybilControl_10, `cybil->model.anim.status`, kf 167, Sfx_Unk1370)" },
-  { "Cybil", 28, -1, 228, 1699,
+  { "Cybil", 28, -1, 228, 1699, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/cybil.c:485 (CybilControl_28, `cybil->model.anim.status`, kf 228, Sfx_Unk1699 — the `if (Npc_SfxPlay(...))` form)" },
-  { "Cybil", 24, 59, 327, 1672,
+  { "Cybil", 24, 59, 327, 1672, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/cybil.c:510 (CybilControl_24, ANIM_STATUS(CybilAnim_29,true)=29*2+1=59, kf 327, Sfx_Unk1672)" },
-  { "Cybil", 21, 53, 282, 1539,
+  { "Cybil", 21, 53, 282, 1539, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/cybil.c:514 (CybilControl_21, ANIM_STATUS(CybilAnim_26,true)=26*2+1=53, kf 282, Sfx_Unk1539)" },
 
   /* ---- MonsterCybil (monster_cybil.c) — 5 sites (the BARE-INT status
-   * form: the packed int is written directly, already computed) ---- */
-  { "MonsterCybil", 10, 37, 29, 1620,
+   * form: the packed int is written directly, already computed; the
+   * control-5 pair is an if/else pair) ---- */
+  { "MonsterCybil", 10, 37, 29, 1620, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/monster_cybil.c:659 (MonsterCybilControl_10, the bare status 37, kf 29, Sfx_Unk1620)" },
-  { "MonsterCybil", 11, 39, 38, 1622,
+  { "MonsterCybil", 11, 39, 38, 1622, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/monster_cybil.c:668 (the bare status 39, kf 38, Sfx_Unk1622)" },
-  { "MonsterCybil", 4, 9, 69, 1621,
+  { "MonsterCybil", 4, 9, 69, 1621, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/monster_cybil.c:672 (MonsterCybilControl_4, the bare status 9, kf 69, Sfx_Unk1621)" },
-  { "MonsterCybil", 5, 29, 289, 1632,
+  { "MonsterCybil", 5, 29, 289, 1632, SH1_SfxSiteKfIf, 312, NULL,
     "src/maps/common/characters/monster_cybil.c:678 (MonsterCybilControl_5, the bare status 29, kf 289, Sfx_Unk1632) — the `keyframeIdx < 312` arm :676" },
-  { "MonsterCybil", 5, 29, 313, 1631,
+  { "MonsterCybil", 5, 29, 313, 1631, SH1_SfxSiteKfElse, 312, NULL,
     "src/maps/common/characters/monster_cybil.c:682 (MonsterCybilControl_5, the bare status 29, kf 313, Sfx_Unk1631) — the else arm :680" },
 
-  /* ---- Lisa (lisa.c) — 1 site, MAP7_S00 only ---- */
-  { "Lisa", 15, 25, 408, 1639,
+  /* ---- Lisa (lisa.c) — 1 site, the `#if defined(MAP7_S00)` build arm
+   * (off-overlay the site does not exist — the MAP_IF arm models it) ---- */
+  { "Lisa", 15, 25, 408, 1639, SH1_SfxSiteMapIf, -1, "MAP7_S00",
     "src/maps/common/characters/lisa.c:288 (LisaControl_15, ANIM_STATUS(LisaAnim_12,true)=12*2+1=25, kf 408, Sfx_Unk1639) — inside `#if defined(MAP7_S00)` :287" },
 
   /* ---- Alessa (alessa.c) — 1 site ---- */
-  { "Alessa", 5, -1, 210, 1638,
+  { "Alessa", 5, -1, 210, 1638, SH1_SfxSiteAlone, -1, NULL,
     "src/maps/common/characters/alessa.c:220 (AlessaControl_5, `alessa->model.anim.status`, kf 210, Sfx_Unk1638)" }
 };
 static const int k_npcAnimSfxCount =

@@ -2603,23 +2603,57 @@ int32_t sh1_dms_actor_rot_y_add(const Sh1DmsPlayer *p); /* sh1_dms.c */
 
 static void sh1_npc_anim_sfx_tick(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
     if (!inst || !inst->c || inst->c->isPlayer) return;
-    const char *name = inst->c->name;
-    if (!name || !name[0]) return;
+    /* W161-RC2: the INSTANCE'S OWN IDENTITY, not the host's primary name.
+     * The walk's spawn (func_800E9444, e_CharaId -> sh1_anm_chara_slot_
+     * spawn -> sh1_anm_npc_rebind's same-host branch) leaves the instance
+     * on its identity row — `EndingDahlia` rides the DARIA host as an
+     * ALIAS ROW, so inst->c->name ("Dahlia") never matches the
+     * "EndingDahlia"-keyed rows.  Resolve through idRow
+     * (sh1_anm_row_name), and ALSO accept the HOST name: the Ending*
+     * identities ride their HOST's controller in the engine's own
+     * dispatch (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update,
+     * [Chara_EndingCybil] = Cybil_Update, [Chara_EndingKaufmann] =
+     * Kaufmann_Update — map7_s03/header.c:147-153), so a "Kaufmann"-
+     * keyed row fires for an EndingKaufmann instance — the host-name
+     * fallback the original draft's comment promised but never
+     * implemented. */
+    AnmChara *hc = inst->c;
+    const char *idName   = (inst->idRow >= 0)
+                            ? sh1_anm_row_name(hc, inst->idRow) : hc->name;
+    const char *hostName = hc->name;
+    if ((!idName   || !idName[0]) &&
+        (!hostName || !hostName[0])) return;
 
-    /* the chara's controlState: the gate every call site sits behind. The
-     * Ending* identities ride their HOST's controller (EndingDahlia ->
-     * Dahlia_Update, chara_anim_infos.json DA2.ANM's own note), so the
-     * lookup falls back to the host row's name. */
-    const char *ctlName = name;
+    /* the chara's controlState: the `case XxxControl_N:` gate every call
+     * site sits behind. */
     int ctl = inst->npcControlState;
 
     int status  = (int)inst->lower.anim.status;
     int keyframe = (int)inst->lower.anim.keyframeIdx;
+    const char *map = sh1_scene_overlay_name();
 
     for (int r = 0; r < k_npcAnimSfxCount; r++) {
         const Sh1NpcAnimSfxRow *row = &k_npcAnimSfx[r];
-        if (strcmp(row->chara, ctlName) != 0) continue;
+        /* RC2: the row names the controller's owner — match the
+         * instance's own identity row, else its host. */
+        int isId = (idName && idName[0] && strcmp(row->chara, idName) == 0);
+        int isHost = (hostName && hostName[0] &&
+                      strcmp(row->chara, hostName) == 0);
+        if (!isId && !isHost) continue;
         if (row->control != ctl) continue;                  /* the case gate */
+        /* W161-RC3 — THE if/else SITE PAIR: the engine's controller runs
+         * exactly ONE Npc_SfxPlay call per frame per chara; the case's
+         * own if/else picked the site BEFORE the call.  Only the ACTIVE
+         * arm's row may set/clear the shared latch — the inactive arm's
+         * call never runs (its below-mark else-clear at :557 included).
+         * Without this gate the flat loop lets the sibling's clear
+         * re-arm a fired row every other frame. */
+        if (row->arm == SH1_SfxSiteKfIf && keyframe >= row->armKf) continue;
+        if (row->arm == SH1_SfxSiteKfElse && keyframe < row->armKf) continue;
+        if (row->arm == SH1_SfxSiteMapIf &&
+            (!row->armMap || strcmp(map, row->armMap) != 0)) continue;
+        if (row->arm == SH1_SfxSiteMapElse &&
+            (!row->armMap || strcmp(map, row->armMap) == 0)) continue;
         /* gate 1 — chara->model.anim.status == animStatus (:468). A row
          * spelled `x->model.anim.status` passes -1: the engine's own
          * argument IS the current status, so the gate is trivially true. */
@@ -2638,7 +2672,6 @@ static void sh1_npc_anim_sfx_tick(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
          * decides the branch: Sfx_Unk1539 is Q8(1/8)=32 under MAP7_S03
          * (:539-542) but falls to the Q8(0.5)=128 default arm elsewhere. */
         int volQ8 = 128, flags = 0;
-        const char *map = sh1_scene_overlay_name();
         for (int v = 0; v < k_npcSfxVolCount; v++) {
             const Sh1NpcSfxVolRow *vr = &k_npcSfxVol[v];
             if (!vr->sfxId) { volQ8 = vr->volQ8; flags = vr->flags; break; }
@@ -2674,9 +2707,11 @@ static void sh1_npc_anim_sfx_tick(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
                                     pp[0] / 4096.0, pp[1] / 4096.0,
                                     pp[2] / 4096.0, cx, cy, cz, flags);
         inst->lower.flags |= SH1_PLAYER_FLAG_SFX_ACTIVE;   /* :553 */
-        LOG_DBG("[anm-sfx] %s control %d status %d kf %d: Sfx_WithFlagsPlay"
-                "(%d, pos, Q8(%d/256), flags %d) — Npc_SfxPlay\n",
-                ctlName, ctl, status, keyframe, row->sfxId, volQ8, flags);
+        LOG_DBG("[anm-sfx] %s (identity %s) control %d status %d kf %d: "
+                "Sfx_WithFlagsPlay(%d, pos, Q8(%d/256), flags %d) — "
+                "Npc_SfxPlay\n",
+                row->chara, idName && idName[0] ? idName : hostName,
+                ctl, status, keyframe, row->sfxId, volQ8, flags);
         return;   /* the engine returns true at :554 — one row per call */
     }
 }
@@ -4081,8 +4116,15 @@ void sh1_anm_npc_set_control_state(const char *charaName, int controlState) {
     int row = -1;
     AnmChara *c = sh1_anm_chara_find(charaName, &row);
     if (!c) return;
+    /* W161-RC5: the SAME instance filter the status setter below applies
+     * (sh1_anm_npc_set_status: `c == c && idRow == row`) — the engine's
+     * Chara_AnimStateSet writes the ONE chara the walk addressed
+     * (chara_util.c:58-66), never every instance sharing the host: a
+     * same-host Dahlia + EndingDahlia pair would otherwise cross-write
+     * the controlState (and every Npc_SfxPlay `case` gate keyed on it). */
     for (int i = 0; i < g_anmInstCount; i++) {
-        if (g_anmInsts[i].c == c) g_anmInsts[i].npcControlState = controlState;
+        if (g_anmInsts[i].c != c || g_anmInsts[i].idRow != row) continue;
+        g_anmInsts[i].npcControlState = controlState;
     }
 }
 

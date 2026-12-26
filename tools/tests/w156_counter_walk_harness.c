@@ -48,6 +48,11 @@ int sh1_log_verbose(void) { return 0; }
 void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
     (void)charaName; (void)packedStatus;
 }
+/* W161 (PR #802): Chara_AnimStateSet's own controlState write — the
+ * Npc_SfxPlay `case` gate; the harness does not include sh1_anm.c. */
+void sh1_anm_npc_set_control_state(const char *charaName, int controlState) {
+    (void)charaName; (void)controlState;
+}
 /* W155 (the animFlags draw gate) — the harness does not include sh1_anm.c;
  * the walk fires the visibility rows through these two stubs. */
 void sh1_anm_player_set_visible(int set) { (void)set; }
