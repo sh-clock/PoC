@@ -1,0 +1,24 @@
+step  5 Lisa: engine 13x1058   port 13x788 23x1
+step 6: the port does not reach it (engine 1 ticks)
+step  7 Harry: engine 79x346   port 79x270 80x1
+step  7 Harry upper: engine 79x346   port 79x270 80x1
+step 8: the port does not reach it (engine 1 ticks)
+step 12 Harry: engine 81x10   port 81x10 82x1
+step 12 Harry upper: engine 81x10   port 81x10 82x1
+step 13: the port does not reach it (engine 1 ticks)
+step 15: the port does not reach it (engine 1 ticks)
+step 17 Harry: engine 84x13 85x52   port 84x13 85x51 87x1
+step 17 Harry upper: engine 84x13 85x52   port 84x13 85x51 87x1
+step 18: the port does not reach it (engine 1 ticks)
+step 19 Lisa: engine Nonex41   port 27x21
+step 20: the port does not reach it (engine 1 ticks)
+step 21 Lisa: engine Nonex75   port 27x76
+step 22 Lisa: engine Nonex155   port 27x155
+step 23: the port does not reach it (engine 1 ticks)
+step 24 Lisa: engine Nonex1   port 27x1
+step 25 Lisa: engine Nonex184   port 27x86
+step 26: the port does not reach it (engine 37 ticks)
+step 27: the port does not reach it (engine 13 ticks)
+step 28: the port does not reach it (engine 1 ticks)
+step 29: the port does not reach it (engine 1 ticks)
+12 of 54 status sequences differ

@@ -1,0 +1,52 @@
+S7 OPEN cmpanim — the engine (OPEN.0.txt, /var/tmp/eng_out) vs the port
+(before = pristine origin/main @ 6053d3f6; after = audit/w181-hero-freeze-law)
+Harness: harnesses/cutscene-emulator/cmpanim.py on the traced-port builds
+(port_state_s7.sh — the W181 adaptation; NURSE2/HALLWAY traces prove it serves
+the same format), room THRFF03.glb, 40 s sessions, E_STATE traces.
+
+=== BEFORE (pristine main) — THE DEFECT ==============================
+step  0 Harry: engine 52x1   port 4x1 5x131 104x30 105x2247
+step  0 Harry upper: engine 52x1   port 4x1 5x131 104x30 105x2247
+step 1..14: the port does not reach them (the un-armed driver has no sem
+            steps; all the engine's step segments collapse into the port's
+            step-0 segment)
+2 of 2 status sequences differ
+
+  -> the port's FIRST status is the chara-add DEFAULT WALK (4,
+     sh1_anm.c:2944-2946); the engine's first status is the freeze's
+     one-shot 52. The freeze never fired: the un-armed branch of
+     sh1_dms_player_step_status returned -1 (the OPEN early-return path,
+     s_openDriver: no compiled semantics entry).
+
+=== AFTER (this branch) — THE FIX ====================================
+step  0 Harry: engine 52x1   port 52x1 4x1 5x130 104x30 105x2247
+step  0 Harry upper: engine 52x1   port 52x1 4x1 5x130 104x30 105x2247
+step 1..14: the port does not reach them (as before — pre-existing)
+2 of 2 status sequences differ
+
+  -> the port now LEADS with the freeze's one-shot 52 (the arm fire at
+     sh1_dms_driver_attach: sem_player_freeze_arm_fire -> sem_player_write
+     (p, 0, 52, 0)), then the driver's own DMS anim rows follow (4/5 walk,
+     104/105 map rows) — exactly the engine's form: OPEN.0.txt's own Harry
+     sequence is 52x3 -> 5x67 -> 104x15 -> 105x518 -> 52x1 (the end
+     unfreeze's same-tick natural idle).
+
+The port's per-status tick counts and the 4-vs-5 packed walk form remain the
+pre-existing W163-rate/DMS-anim-row questions (byte-identical before vs after
+this patch — only the leading 52x1 changed; the walk's blend shifted one tick:
+5x131 -> 5x130).
+
+=== The [anm-trace] status runs (HP0003 room + HERO chara, 3.4 s, 204 ticks) ===
+  before: 4x2 5x130 104x31 105x41
+  after:  52x1 4x2 5x129 104x31 105x41
+  (the leading 52x1 = the arm fire's one-shot freeze write; the walk's first
+  blend tick shifts: 5x130 -> 5x129. The 4/5/104/105 chain — the driver's own
+  DMS anim rows — is unchanged.)
+
+=== The [cuttrace] step log (after; before logs none of the first two) ===
+  [cuttrace] step 0: the player's status 52        <- the arm fire (x2: the
+                                                      boot's two attach passes)
+  [cuttrace] anim row 0 fires at timer=0.33 -> status 4   <- the OPEN driver's
+                                                      own DMS anim row (the
+                                                      engine walks Harry in
+                                                      this cutscene: 5x67)

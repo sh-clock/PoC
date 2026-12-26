@@ -256,7 +256,20 @@ CALL_PATTERNS = {
     "fsimg": re.compile(r"Chara_FsImageCalc\(([^;]*?)\)\s*;"),
     "wait": re.compile(
         r"Event_WaitTimer\(\s*([^,]+?),\s*(\w+)\s*\)"),
-    "sd": re.compile(r"\bSD_Call\(\s*([A-Za-z_]\w*|\d+)\s*\)"),
+    # W181: THE HEX-LITERAL FORM — the CS-S audit's B2 finding: the id
+    # alternation `[A-Za-z_]\w*|\d+` matched `0` of `0x13` then failed
+    # on `x13` before `\s*\)`, so every hex-spelled SD_Call site was
+    # DROPPED: HP1F03's default-clause XA stop `SD_Call(0x13)` (= 19,
+    # map3_s00_2.c:444, the sfxId-19 family's 31st row) and HIDDEN1's
+    # pre-switch skip-gate `SD_Call(0x13)` (map7_s02_2.c:1804 — beside
+    # its skipGates row's xaStop side). The fix adds the C hex literal
+    # `0[xX][0-9A-Fa-f]+` (the same form SKIP_SD_RE below already
+    # accepts for the skip gates) + the optional C-int suffix `[uU]?`
+    # OUTSIDE the group (the corpus's one suffixed form, out-of-corpus
+    # func_800E1398's `SD_Call(0x679U)` = Sfx_Unk1657,
+    # map7_s02_2.c:2973) so int(tok, 0) still resolves the id.
+    "sd": re.compile(
+        r"\bSD_Call\(\s*([A-Za-z_]\w*|0[xX][0-9A-Fa-f]+|\d+)\s*[uU]?\s*\)"),
     # W157: THE DRIVER SFX PLAY/STOP ROWS the SD_Call pattern never
     # matched — Sd_SfxStop(id) (sound/sd_call.c:658-660 -> Sd_SfxStopStep
     # :663-678) and the NULL-position Mono|NoDistAtten form of
@@ -353,6 +366,24 @@ CALL_PATTERNS = {
     # the active song — no fade, no mute-request dance; LAST3 case 21's
     # Track40, map7_s03_3.c:6262) — the crossfade regex never matched it.
     "newSong": re.compile(r"\bBgm_NewSongPlay\(\s*([\w]+)\s*\)"),
+    # W181 (the S3/BGM family remainder): THE STICKY MAP-HEADER BGM WRITE —
+    # Bgm_SongChange(bgmIdx) (bgm_update.c:361-367: `if (bgmIdx !=
+    # BgmCmd_UpdateLayers) g_MapOverlayHdr.bgmCmd = bgmIdx;` — NO
+    # playback change by itself). The sticky cmd is consumed by
+    # Sd_BgmControl at the load/boot transition (game_boot.c:168 →
+    # song_control.c:46-89): Sd_BgmUpdate first (:52-58) — only a sticky
+    # BgmCmd_UpdateTrack re-runs the map bgmEvent decision, so the write
+    # OVERRIDES the map's per-room default — then Sd_ActiveBgmCheck:
+    # already playing → the seamless no-op; else stop → wait idle →
+    # Sd_BgmSet. The corpus's two driver sites (both NURSE1 case 0 —
+    # map7_s01_2.c:257 + map7_s02_2.c:393, both BgmCmd_Track4, both
+    # immediately before the case-1 Bgm_CrossfadeToTrack(BgmCmd_Track4)):
+    # the crossfade makes Track4 current NOW and the sticky makes the
+    # post-cutscene map KEEP it. The generic map-event caller
+    # (game_sys_states.c:636, Bgm_SongChange(g_MapEventData->mapIdx)) is
+    # not a driver fn; the per-map bgm_*.c Map_BgmSongChange callers are
+    # not driver files (outside the sweep corpus) — 0 false positives.
+    "songChange": re.compile(r"\bBgm_SongChange\(\s*([\w]+)\s*\)"),
     # W135-A6: the PAD VIBRATION — Vibration_Rumble() = Vibration_
     # PlayStrength(VibScriptIdx_Rumble, 0xA0) (vibration.c:252-256). The
     # four ending sites sit PRE-SWITCH under a step-window guard
@@ -2774,6 +2805,19 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
             rows.append({"kind": "bgmNewSong", "step": step,
                          "bgm": m.group(1), "cite": cite, "fn": fn})
             continue
+        m = CALL_PATTERNS["songChange"].search(line)
+        if m:
+            # W181 (S3/BGM): the Bgm_SongChange row — the STICKY
+            # map-header write (bgm_update.c:361-367; no playback change
+            # at the call site: the write makes the NEXT load/boot
+            # transition keep the target — Sd_BgmControl's Sd_BgmUpdate
+            # skips the bgmEvent re-decision for any sticky cmd !=
+            # BgmCmd_UpdateTrack, song_control.c:52-58). The runtime
+            # consumer applies the engine's own guard (the
+            # BgmCmd_UpdateLayers target is the no-write form).
+            rows.append({"kind": "songChange", "step": step,
+                         "bgm": m.group(1), "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["rumble"].search(line)
         if m:
             # W135-A6: the pad-vibration gate — the pre-switch per-tick
@@ -4170,6 +4214,9 @@ def main():
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [], "vibPlays": [],
+                 # W181 (S3/BGM): the sticky map-header Bgm_SongChange
+                 # rows (the post-cutscene map keeps the target)
+                 "songChanges": [],
                  "stepSet": [], "audioGates": [],
                  "dmsReads": [], "charaClears": [], "awaitAnims": [],
                  # W155: the Model_AnimFlagsSet/Clear AnimFlag_Visible
@@ -4245,6 +4292,9 @@ def main():
             if k == "crossfade":
                 return (k, r["step"], r["bgm"])
             if k == "bgmNewSong":
+                return (k, r["step"], r["bgm"])
+            # W181 (S3/BGM): the sticky map-header write's twin sig
+            if k == "songChange":
                 return (k, r["step"], r["bgm"])
             if k == "rumble":
                 return (k, r["lo"], r["hi"])
@@ -4473,6 +4523,8 @@ def main():
                     entry["crossfades"].append(r)
                 elif k == "bgmNewSong":
                     entry["newSongs"].append(r)
+                elif k == "songChange":
+                    entry["songChanges"].append(r)
                 elif k == "rumble":
                     entry["rumbles"].append(r)
                 elif k == "vibPlay":
@@ -4791,6 +4843,8 @@ def main():
             "fades": len(entry["fades"]),
             "crossfades": len(entry["crossfades"]),
             "newSongs": len(entry["newSongs"]),
+            # W181 (S3/BGM): the sticky map-header write rows
+            "songChanges": len(entry["songChanges"]),
             "rumbles": len(entry["rumbles"]),
             "vibPlays": len(entry["vibPlays"]),
             "stepReset": len(entry["stepReset"]),

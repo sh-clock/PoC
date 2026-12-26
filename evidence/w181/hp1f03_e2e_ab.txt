@@ -1,0 +1,59 @@
+HP1F03 E2E A/B — the SD_Call hex-literal law (W181, PR sdcall-hex)
+====================================================================
+
+BEFORE — the PRISTINE origin/main binary (6053d3f6, built in a detached
+worktree) + the pre-W181 room-GLB embed (the old HP0202.glb from the
+repos corpus dir; DMS + driver semantics from the embed):
+
+  [cutscene] driver SEMANTICS armed (W122 walk: 11 msgs, 11 charaStates,
+  0 timer steps, 19 stepInc, 6 waits, 6 fades, 1 spawns, 0 sfxCalls,
+  0 END markers; ...)
+
+  -> HP1F03's func_800D0CF8 default-clause `SD_Call(0x13)` (map3_s00_2.c:444,
+     the dialogue-XA stop) is ABSENT from the walk: the extractor's old id
+     pattern `[A-Za-z_]\w*|\d+` matched the `0` of `0x13` and failed on
+     `x13` — no sfxCalls row, no DEFAULT-clause fire at the terminal.
+     (full log: hp1f03_old_embed_before.log)
+
+AFTER — THIS branch's binary + the SAME room GLB re-embedded from this
+tree (tools/glb_dms_embed.py --rooms HP0202; the embed's driver node
+carries tools/driver_semantics.json, which now sweeps the hex form):
+
+  [cutscene] driver SEMANTICS armed (W122 walk: 11 msgs, 11 charaStates,
+  0 timer steps, 19 stepInc, 6 waits, 6 fades, 1 spawns, 1 sfxCalls,
+  0 END markers; ...)
+
+  [cutscene] the DEFAULT clause: SD_Call(19) (the default-clause row,
+  sd_call.c:105-149)          <- the NEW row's fire at the walk terminal
+  [cutscene] the END: SD_Call(19) — the dialogue XA stop
+  (map7_s03_3.c:5517)          <- sem_end's own hardcoded stop (W135-A7),
+                                  pre-existing (the double stop is the
+                                  idempotent form)
+
+  (full log: hp1f03_reembedded_after.log)
+
+The law chain, verbatim: SD_Call(0x13) -> task 0x13 < 256 -> the
+SD_BranchCTRL case-19 fall-through (21->20->19) -> Sd_XaAudioStopTaskAdd
+(sound/sd_call.c:105-149 + :228-230): 0x13 == 19 == the XA stop.
+
+Commands (foreground, the sandbox's own assets):
+
+  # BEFORE (pristine origin/main worktree build)
+  FOGPOC_CUTTRACE=1 /tmp/w181-pristine/fog_poc \
+      --glb /home/z/my-project/repos/PoC/glbs_all/HP0202.glb \
+      --cutscene HP1F03.DMS --cutscene-rate 10 --shot t=260
+
+  # AFTER (this branch)
+  python3 tools/glb_dms_embed.py --rooms HP0202
+  FOGPOC_CUTTRACE=1 ./fog_poc --glb glbs_all/HP0202.glb \
+      --cutscene HP1F03.DMS --cutscene-rate 10 --shot t=260
+
+Sandbox limitation (documented, pre-existing): the MAP3_S00/MAP7_S02/
+MAP7_S03 room GLBs are absent from the sandbox corpus (only ER0000/
+HP0202/THRFF03 exist), so this HP0202-served HP1F03 walk is the one E2E
+the hex law can boot end-to-end here; the HIDDEN1 (MAP7_S02) row is
+data-only in the walk anyway (step -2, the pad-gated pre-switch form —
+the headless pad-less replay never fires it; the skipGates xaStop side
+owns the pad path). MAP7_S03 rooms can be re-ripped via tools/ipd2gltf.py
+from /home/z/my-project/sh1_assets/BG per corpus_recipe.md if a LAST12
+E2E is wanted later.
