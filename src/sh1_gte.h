@@ -3,7 +3,9 @@
 /*                                                                            */
 /* One function: sh1_gte_rtps() — the console's own per-vertex perspective   */
 /* transform (the RTPS instruction), verbatim from swanstation's GTE core     */
-/* (src/core/gte.cpp, GPL-3, same port source as the sh1_env.c color opcodes) */
+/* (GPL-3; W185: the current tree's file is src/core/gte.c — the C port of    */
+/* the upstream gte.cpp; the gte.cpp:NNN cites below carry the UPSTREAM      */
+/* line numbers, re-verified against gte.c by the W185 differential).        */
 /* driven on the register values the SHIPPED GAME feeds it.                    */
 /*                                                                            */
 /* The body lives in src/sh1_gte.c (the unity-build component fog_poc.c        */
@@ -141,7 +143,7 @@ void sh1_gte_rtps(int16_t vx, int16_t vy, int16_t vz,
 /*   far vertex (a >=128 m mixed quad is DRAWN on console, culled here).       */
 /*   The PoC consumers take the u16 view (sh1_render.c:338 + the MAX-vertex    */
 /*   slab :2190-2193, sh1_fog.c:109-113 engine_fog_vertex, sh1_water.c:       */
-/*   :689-693/:1421-1423/:1736-1750 gte_rtps_world) — a documented >=128 m     */
+/*   :693-695/:1421-1427/:1736-1750 gte_rtps_world) — a documented >=128 m     */
 /*   boundary divergence; the shipped chunks are 40 m-local so the class       */
 /*   is unreachable on the corpus (the W126-B hostile audit's verdict:         */
 /*   law-level divergence REAL, shipped-data exposure ~nil).                   */
