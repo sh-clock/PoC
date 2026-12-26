@@ -18038,7 +18038,7 @@ ENVIRONMENT NOTE: the box kills background processes between tool calls — run 
 
 **THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH (own PR branches with --force-with-lease only); ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES AFTER EVERY FAMILY MERGE; ENGLISH ONLY.**
 
-## SESSION W180 RECORD (2026-12-26) — THE CUTSCENE-PATH PROGRAM, WAVE 2: THE C1-F2 FIX LANDED (#871), THE S1 PREMISE CORRECTED BY THE FRESH BATTERY (#872), THE HARNESS REBUILT (+harnesses #5)
+## SESSION W180 RECORD (2026-12-26) — THE CUTSCENE-PATH PROGRAM, WAVE 2: THE C1-F2 FIX FILED (#871, merged at W181 after the audit fleet), THE S1 PREMISE CORRECTED BY THE FRESH BATTERY (#872), THE HARNESS REBUILT (+harnesses #5)
 
 The owner's standing focus: the cutscene display path. This session: one high-quality runtime
 fix from the W178 plan (S-priority: C1-F2), the S1 ground-truth re-measurement (the plan's own
@@ -18071,10 +18071,10 @@ pre-commit gate), and the eng-battery stack rebuilt on this box.
 
 ### PR #872 — the S1 cadence census (THE PREMISE CORRECTION — read before implementing S1)
 The plan's S1 said "walk the dump paths at the k=2 rung (30 Hz)". The fresh E_VB=0 battery
-(46 drivers) says: **9 at exactly 2.00 vb/tick, 24 in the ~2.0 class, 21 heavier (HP1F03 2.92,
+(46 drivers) says: **8 at exactly 2.00 vb/tick, 15 more in the ~2.0 band (1.75–2.25), 20 heavier (HP1F03 2.92,
 CAFE 3.09, AMUSE2 3.13, PARK.1 4.00), 3 lighter (NURSE2 1.21 — 890/1125 ticks at ONE vblank,
 ~50 Hz!, UFO1 1.73, UFO4 1.65)**. The four "30 Hz anchors" are E_VB=2-era artifacts (30 Hz x
-known wall durations). A fixed 30 Hz walk is wrong for 22 of 46 drivers IN BOTH DIRECTIONS.
+known wall durations). A fixed 30 Hz walk is wrong for 23 of 46 drivers IN BOTH DIRECTIONS.
 THE CORRECTED DESIGN: the cadence is DATA — tools/driver_cadence.json (per-driver, per-step
 means, this PR) drives the dump walk's dt through the engine's own ladder
 (sh1_dms_cutscene_tick_dt: 68/136/204/273 Q12). NURSE2's true grid ratio vs the port is
@@ -18099,5 +18099,5 @@ re-baseline on E_VB=0 traces.**
   tools/eng_cadence_profile.py.
 * The stale-embed patch class (sh1_dms_sem_load_timers) is the template for every future
   extractor-family addition landing before the corpus rebuild.
-* The HIDDEN1 census constant (driver_semantics_test's frozen gaps=2 vs the JSON's 1) is a
+* The HIDDEN1 census constant (driver_semantics_test's frozen **waits**=2 vs the JSON's 1 — the gaps column is 0 on both sides) is a
   PRE-EXISTING stale constant on main (not the W180 branch) — its own tiny PR.
