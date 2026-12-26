@@ -5760,7 +5760,7 @@
    "MAP7_S03"
   ],
   "dms": 44,
-  "driverFns": 53,
+  "driverFns": 55,
   "errors": 0,
   "npcSetStateDrivers": 30,
   "npcSetStateRows": 161,
@@ -49647,6 +49647,17 @@
      "kind": "crossfade",
      "overlay": "MAP7_S03",
      "step": 1
+    },
+    {
+     "bgm": "BgmCmd_Track40",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5365 (func_800E3390, case 6)",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "crossfade",
+     "law": 2,
+     "machine": "func_800E3390",
+     "overlay": "MAP7_S03",
+     "step": -1
     }
    ],
    "dmsIndexWrites": [
@@ -73895,7 +73906,44 @@
      ]
     }
    },
-   "audioGates": [],
+   "audioGates": [
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:695 (func_800D0500, case 7)",
+     "class": "playing",
+     "cmp": "!=",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "audioGate",
+     "overlay": "MAP6_S02",
+     "state": "AudioStreamingState_XaPlaying",
+     "step": 7
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:761 (func_800D0500, case 16)",
+     "class": "none",
+     "cmp": "!=",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "audioGate",
+     "overlay": "MAP6_S02",
+     "state": "AudioStreamingState_None",
+     "step": 16
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:777 (func_800D0500, case 18)",
+     "class": "playing",
+     "cmp": "!=",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "audioGate",
+     "overlay": "MAP6_S02",
+     "state": "AudioStreamingState_XaPlaying",
+     "step": 18
+    }
+   ],
    "awaitAnims": [],
    "bloodClears": [],
    "bloodPools": [],
@@ -73950,7 +73998,26 @@
    "charaMaterialSets": [],
    "charaStates": [],
    "charaTransparents": [],
-   "crossfades": [],
+   "crossfades": [
+    {
+     "bgm": "BgmCmd_Track41",
+     "cite": "src/maps/map6_s02/map6_s02_2.c:620 (func_800D0500, case 0)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "kind": "crossfade",
+     "overlay": "MAP6_S02",
+     "step": 0
+    },
+    {
+     "bgm": "BgmCmd_Track5",
+     "cite": "src/maps/map6_s02/map6_s02_2.c:1797 (func_800D32D0, case 1)",
+     "fn": "func_800D32D0",
+     "fnGroup": 2,
+     "kind": "crossfade",
+     "overlay": "MAP6_S02",
+     "step": 1
+    }
+   ],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -73967,7 +74034,9 @@
    ],
    "dmsReads": [],
    "driverFns": [
-    "map6_s02_2.c:func_800CFC34"
+    "map6_s02_2.c:func_800CFC34",
+    "map6_s02_2.c:func_800D0500",
+    "map6_s02_2.c:func_800D32D0"
    ],
    "fades": [
     {
@@ -74039,6 +74108,132 @@
      "kind": "fade",
      "overlay": "MAP6_S02",
      "step": -1
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:630 (func_800D0500, case 1)",
+     "cmd": "ScreenFadeCmd_Start",
+     "fadeOut": false,
+     "fadeTimestepF": 0.5,
+     "fadeTimestepQ12": 2048,
+     "fadeType": 1,
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "fade",
+     "overlay": "MAP6_S02",
+     "step": 1
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:662 (func_800D0500, case 3)",
+     "cmd": "ScreenFadeCmd_Auto",
+     "fadeOut": true,
+     "fadeTimestepF": 0.5,
+     "fadeTimestepQ12": 2048,
+     "fadeType": 0,
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "fade",
+     "overlay": "MAP6_S02",
+     "step": 3
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:706 (func_800D0500, case 9)",
+     "cmd": "ScreenFadeCmd_Start",
+     "fadeOut": false,
+     "fadeTimestepF": 2.0,
+     "fadeTimestepQ12": 8192,
+     "fadeType": 0,
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "fade",
+     "overlay": "MAP6_S02",
+     "step": 9
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:718 (func_800D0500, case 11)",
+     "cmd": "ScreenFadeCmd_Auto",
+     "fadeOut": true,
+     "fadeTimestepF": 2.0,
+     "fadeTimestepQ12": 8192,
+     "fadeType": 0,
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "fade",
+     "overlay": "MAP6_S02",
+     "step": 11
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:730 (func_800D0500, case 13)",
+     "cmd": "ScreenFadeCmd_Start",
+     "fadeOut": false,
+     "fadeTimestepF": 2.0,
+     "fadeTimestepQ12": 8192,
+     "fadeType": 0,
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "fade",
+     "overlay": "MAP6_S02",
+     "step": 13
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:742 (func_800D0500, case 15)",
+     "cmd": "ScreenFadeCmd_Auto",
+     "fadeOut": true,
+     "fadeTimestepF": 2.0,
+     "fadeTimestepQ12": 8192,
+     "fadeType": 0,
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "fade",
+     "overlay": "MAP6_S02",
+     "step": 15
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:785 (func_800D0500, case 19)",
+     "cmd": "ScreenFadeCmd_Start",
+     "fadeOut": false,
+     "fadeTimestepF": 2.0,
+     "fadeTimestepQ12": 8192,
+     "fadeType": 0,
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "fade",
+     "overlay": "MAP6_S02",
+     "step": 19
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:796 (func_800D0500, case 21)",
+     "cmd": "ScreenFadeCmd_Auto",
+     "fadeOut": true,
+     "fadeTimestepF": 2.0,
+     "fadeTimestepQ12": 8192,
+     "fadeType": 0,
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "fade",
+     "overlay": "MAP6_S02",
+     "step": 21
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:806 (func_800D0500, case 23)",
+     "cmd": "ScreenFadeCmd_Start",
+     "fadeOut": false,
+     "fadeTimestepF": 2.0,
+     "fadeTimestepQ12": 8192,
+     "fadeType": 0,
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "fade",
+     "overlay": "MAP6_S02",
+     "step": 23
     }
    ],
    "falls": [
@@ -74146,6 +74341,209 @@
      "fnGroup": 0,
      "overlay": "MAP6_S02",
      "step": -1
+    },
+    {
+     "cite": "map6_s02_2.c:618 (func_800D0500, case 0)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 0
+    },
+    {
+     "cite": "map6_s02_2.c:623 (func_800D0500, case 1)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 1
+    },
+    {
+     "cite": "map6_s02_2.c:643 (func_800D0500, case 2)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 2
+    },
+    {
+     "cite": "map6_s02_2.c:661 (func_800D0500, case 3)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 3
+    },
+    {
+     "cite": "map6_s02_2.c:678 (func_800D0500, case 4)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 4
+    },
+    {
+     "cite": "map6_s02_2.c:686 (func_800D0500, case 5)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 5
+    },
+    {
+     "cite": "map6_s02_2.c:690 (func_800D0500, case 6)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 6
+    },
+    {
+     "cite": "map6_s02_2.c:694 (func_800D0500, case 7)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 7
+    },
+    {
+     "cite": "map6_s02_2.c:701 (func_800D0500, case 8)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 8
+    },
+    {
+     "cite": "map6_s02_2.c:705 (func_800D0500, case 9)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 9
+    },
+    {
+     "cite": "map6_s02_2.c:710 (func_800D0500, case 10)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 10
+    },
+    {
+     "cite": "map6_s02_2.c:711 (func_800D0500, case 11)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 11
+    },
+    {
+     "cite": "map6_s02_2.c:725 (func_800D0500, case 12)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 12
+    },
+    {
+     "cite": "map6_s02_2.c:729 (func_800D0500, case 13)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 13
+    },
+    {
+     "cite": "map6_s02_2.c:734 (func_800D0500, case 14)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 14
+    },
+    {
+     "cite": "map6_s02_2.c:735 (func_800D0500, case 15)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 15
+    },
+    {
+     "cite": "map6_s02_2.c:760 (func_800D0500, case 16)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 16
+    },
+    {
+     "cite": "map6_s02_2.c:768 (func_800D0500, case 17)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 17
+    },
+    {
+     "cite": "map6_s02_2.c:776 (func_800D0500, case 18)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 18
+    },
+    {
+     "cite": "map6_s02_2.c:784 (func_800D0500, case 19)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 19
+    },
+    {
+     "cite": "map6_s02_2.c:788 (func_800D0500, case 20)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 20
+    },
+    {
+     "cite": "map6_s02_2.c:789 (func_800D0500, case 21)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 21
+    },
+    {
+     "cite": "map6_s02_2.c:801 (func_800D0500, case 22)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 22
+    },
+    {
+     "cite": "map6_s02_2.c:805 (func_800D0500, case 23)",
+     "falls": 1,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 23
+    },
+    {
+     "cite": "map6_s02_2.c:810 (func_800D0500, case 24)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": 24
+    },
+    {
+     "cite": "map6_s02_2.c:865 (func_800D0500, case -1)",
+     "falls": 0,
+     "fnGroup": 1,
+     "overlay": "MAP6_S02",
+     "step": -1
+    },
+    {
+     "cite": "map6_s02_2.c:1789 (func_800D32D0, case 0)",
+     "falls": 0,
+     "fnGroup": 2,
+     "overlay": "MAP6_S02",
+     "step": 0
+    },
+    {
+     "cite": "map6_s02_2.c:1796 (func_800D32D0, case 1)",
+     "falls": 0,
+     "fnGroup": 2,
+     "overlay": "MAP6_S02",
+     "step": 1
+    },
+    {
+     "cite": "map6_s02_2.c:1800 (func_800D32D0, case 2)",
+     "falls": 0,
+     "fnGroup": 2,
+     "overlay": "MAP6_S02",
+     "step": 2
     }
    ],
    "fireKills": [],
@@ -74194,11 +74592,50 @@
      "op": "set",
      "overlay": "MAP6_S02",
      "step": -1
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:707 (func_800D0500, case 9)",
+     "flag": "EventFlag_418",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "flagWrite",
+     "op": "set",
+     "overlay": "MAP6_S02",
+     "step": 9
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:822 (func_800D0500, case 24)",
+     "flag": "EventFlag_419",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "flagWrite",
+     "op": "set",
+     "overlay": "MAP6_S02",
+     "step": 24
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:954 (func_800D0500, pre-switch)",
+     "flag": "EventFlag_588",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": "if (g_SysWork.sysStateSteps[0] >= 25) {",
+     "kind": "flagWrite",
+     "op": "set",
+     "overlay": "MAP6_S02",
+     "step": -2
     }
    ],
    "fnGroups": [
     {
-     "dispatch": "event",
+     "chainLink": {
+      "flag": "EventFlag_469",
+      "handoffCite": "src/maps/map6_s02/map_events.c:93-101 (MAP_EVENTS[10]: requiredFlag EventFlag_469, EventTriggerType_Tick -> eventParam 5 = func_800D0500)",
+      "setCite": "src/maps/map6_s02/map6_s02_2.c:415-421 (case 0: the set gated on EventFlag_456+457+458+459 \u2014 the four extra-ending clears, all TRUE on the UFO ending path the channeling stone trigger already proved)",
+      "toFn": "func_800D0500"
+     },
+     "dispatch": "event-chain",
      "dispatchCite": "src/maps/map6_s02/header.c:22 (g_MapEventFuncs[4])",
      "events": [
       {
@@ -74210,6 +74647,47 @@
       }
      ],
      "fn": "map6_s02_2.c:func_800CFC34",
+     "overlay": "MAP6_S02"
+    },
+    {
+     "chainLink": {
+      "flag": "EventFlag_588",
+      "handoffCite": "src/maps/map6_s02/map_events.c:76-83 (MAP_EVENTS[8]: requiredFlag EventFlag_588, EventTriggerType_Tick -> eventParam 6 = func_800D32D0)",
+      "setCite": "src/maps/map6_s02/map6_s02_2.c:954 (the case-13 ScreenFadeState_FadeOutComplete: Savegame_EventFlagSet(EventFlag_588) + SysWork_StateSetNext(SysState_Gameplay))",
+      "toFn": "func_800D32D0"
+     },
+     "dispatch": "event-chain",
+     "dispatchCite": "src/maps/map6_s02/header.c:22 (g_MapEventFuncs[5])",
+     "events": [
+      {
+       "cite": "src/maps/map6_s02/map_events.c:96",
+       "eventParam": 5,
+       "requiredFlag": "EventFlag_469",
+       "sysState": "SysState_EventCallback",
+       "triggerType": "EventTriggerType_Tick"
+      }
+     ],
+     "fn": "map6_s02_2.c:func_800D0500",
+     "overlay": "MAP6_S02"
+    },
+    {
+     "chainLink": {
+      "enteredBy": "func_800D0500",
+      "flag": "EventFlag_588",
+      "handoffCite": "src/maps/map6_s02/map_events.c:76-83 (MAP_EVENTS[8]: requiredFlag EventFlag_588, EventTriggerType_Tick -> eventParam 6 = func_800D32D0)"
+     },
+     "dispatch": "event-chain",
+     "dispatchCite": "src/maps/map6_s02/header.c:22 (g_MapEventFuncs[6])",
+     "events": [
+      {
+       "cite": "src/maps/map6_s02/map_events.c:79",
+       "eventParam": 6,
+       "requiredFlag": "EventFlag_588",
+       "sysState": "SysState_EventCallback",
+       "triggerType": "EventTriggerType_Tick"
+      }
+     ],
+     "fn": "map6_s02_2.c:func_800D32D0",
      "overlay": "MAP6_S02"
     }
    ],
@@ -74323,6 +74801,68 @@
      "sfxEnum": "Sfx_Unk1467",
      "sfxId": 1467,
      "step": -1
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:624 (func_800D0500, case 1)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "form": "stop",
+     "kind": "sfxCall",
+     "overlay": "MAP6_S02",
+     "sfxEnum": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "step": 1
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:637 (func_800D0500, case 1)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "kind": "sfxCall",
+     "overlay": "MAP6_S02",
+     "sfxEnum": "Sfx_Unk1613",
+     "sfxId": 1613,
+     "step": 1
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:680 (func_800D0500, case 4)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "form": "stop",
+     "kind": "sfxCall",
+     "overlay": "MAP6_S02",
+     "sfxEnum": "Sfx_Unk1613",
+     "sfxId": 1613,
+     "step": 4
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:681 (func_800D0500, case 4)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "kind": "sfxCall",
+     "overlay": "MAP6_S02",
+     "sfxEnum": "Sfx_Unk1612",
+     "sfxId": 1612,
+     "step": 4
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:691 (func_800D0500, case 6)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "kind": "sfxCall",
+     "overlay": "MAP6_S02",
+     "sfxEnum": "Sfx_XaAudio565",
+     "sfxId": 4661,
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:773 (func_800D0500, case 17)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "kind": "sfxCall",
+     "overlay": "MAP6_S02",
+     "sfxEnum": "Sfx_XaAudio562",
+     "sfxId": 4658,
+     "step": 17
     }
    ],
    "sfxPoses": [],
@@ -74366,6 +74906,126 @@
      "kind": "stepInc",
      "overlay": "MAP6_S02",
      "step": 7
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:641 (func_800D0500, case 1)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 1
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:683 (func_800D0500, case 4)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 4
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:692 (func_800D0500, case 6)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:699 (func_800D0500, case 7)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "gated": true,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 7
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:708 (func_800D0500, case 9)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 9
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:732 (func_800D0500, case 13)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 13
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:766 (func_800D0500, case 16)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "gated": true,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 16
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:774 (func_800D0500, case 17)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 17
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:782 (func_800D0500, case 18)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "gated": true,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 18
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:786 (func_800D0500, case 19)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 19
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:808 (func_800D0500, case 23)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 23
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:833 (func_800D0500, case 24)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 24
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:1793 (func_800D32D0, case 0)",
+     "fn": "func_800D32D0",
+     "fnGroup": 2,
+     "guard": null,
+     "kind": "stepInc",
+     "overlay": "MAP6_S02",
+     "step": 0
     }
    ],
    "stepReset": [
@@ -74507,6 +75167,102 @@
      "seconds": 16384,
      "secondsF": 4.0,
      "step": 12
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:644 (func_800D0500, case 2)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "wait",
+     "overlay": "MAP6_S02",
+     "raw": "Q12(5.0f)",
+     "seconds": 20480,
+     "secondsF": 5.0,
+     "step": 2
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:687 (func_800D0500, case 5)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "wait",
+     "overlay": "MAP6_S02",
+     "raw": "Q12(2.5f)",
+     "seconds": 10240,
+     "secondsF": 2.5,
+     "step": 5
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:702 (func_800D0500, case 8)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "wait",
+     "overlay": "MAP6_S02",
+     "raw": "Q12(1.0f)",
+     "seconds": 4096,
+     "secondsF": 1.0,
+     "step": 8
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:714 (func_800D0500, case 11)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "wait",
+     "overlay": "MAP6_S02",
+     "raw": "Q12(6.5f)",
+     "seconds": 26624,
+     "secondsF": 6.5,
+     "step": 11
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:726 (func_800D0500, case 12)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "wait",
+     "overlay": "MAP6_S02",
+     "raw": "Q12(1.8f)",
+     "seconds": 7372,
+     "secondsF": 1.8,
+     "step": 12
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:738 (func_800D0500, case 15)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "wait",
+     "overlay": "MAP6_S02",
+     "raw": "Q12(4.2f)",
+     "seconds": 17203,
+     "secondsF": 4.2,
+     "step": 15
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:792 (func_800D0500, case 21)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "wait",
+     "overlay": "MAP6_S02",
+     "raw": "Q12(4.0f)",
+     "seconds": 16384,
+     "secondsF": 4.0,
+     "step": 21
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:802 (func_800D0500, case 22)",
+     "fn": "func_800D0500",
+     "fnGroup": 1,
+     "incSubStep": false,
+     "kind": "wait",
+     "overlay": "MAP6_S02",
+     "raw": "Q12(3.8f)",
+     "seconds": 15564,
+     "secondsF": 3.8,
+     "step": 22
     }
    ],
    "worldEnvPairs": []
@@ -76174,6 +76930,6 @@
  },
  "ripRoot": "/home/z/my-project/sh1_assets",
  "schema": "SH1X-DRIVERSEMANTICS",
- "source": "silent-hill-decomp sweep of the 51 table rows / 53 driver functions in tools/room_cutscene_table.json (+ the W134-A7 master-chain machines) + the overlay BIN reads (audioCmds u16 arrays + MAP_MESSAGES strings at VA-0x800C9578, the W120 overlay-base law). Every row carries a cite. steps: the driver case number; -1 = the default clause; -2 = pre-switch. waits seconds = the raw Q12 int (secondsF = the float twin). Direct SD_Call sites are sfxCalls[] (NOT msgs[]) \u2014 msgs[] stays strictly the Event_DisplayMapMsgWithAudio sites; the emission choice is documented here and in tools/glb_dms_embed.py's law text. W127: stepSet[] = every SysWork_StateStepSet(0,N)/Event_SysStateStepSet(false,N) MAIN-step re-point (the JUMP law \u2014 the case graphs are NOT linear step+1; target -1/NO_VALUE = the END); `cond` classes the guard (unconditional / pad-skip / savegame / audio / timer / counter) and `guard` carries the verbatim C condition. W135-A1: skipGates[] = the pre-switch Pad_ButtonClickedBind(skip) blocks (31 driver fns; the A1 census \u00a72.4): each row carries the engine's own step window [stepLo..stepHi] with the operators' strictness, the action (set = SysWork_StateStepSet(0,N) / reset = SysWork_StateStepReset() -> NO_VALUE -> the default clause / setraw = the raw sysStateSteps[0] = N form), the target, the nested step exclusions (AMUSE1's != 20 && != 22), the SD_Call(19)/SD_Call(0x13) XA stop side, the savegame/helper/flag-var side rows, and OPEN's skipBool (the default clause's unfreeze(true) steering, map0_s00_2.c:199-215); the enum tokens resolve through the FN-LOCAL typedefs (the file-global parse would take the last same-name enum \u2014 PARK's EventState_Skip = 3 vs the file's later = 28). audioGates[] = the Sd_AudioStreamingCheck() steps (`class` none = advance when no XA line streams, playing = advance when one does); a stepSet/stepInc row inside such a case carries the gate's guard. W127/F3: fnGroups[] = the ordered content-deduped driver-fn groups (the sequential sub-drivers AQRM 2 / LAST5 2 / PARK 4 / LAST12 2 \u2014 twin overlays collapse); every row carries fnGroup = its group. W134-A7: each fnGroup carries `dispatch` = event (the fn is in the overlay's g_MapEventFuncs[] \u2014 entered by the MAP_EVENTS scan, events_main.c:203-206; PARK's four fns are FOUR separate map events) or sequential (called directly from another fn \u2014 the ending master's dispatch; the cite is the call site). W127/F5: dmsReads[] = the drivers' own Dms_CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") slot attributions (+ the shared Map_CutsceneObjects-Update reads for the map7_s03 finale drivers) + charaClears[] = the Chara_ModelCharaIdClear slot frees. W127/F8: awaitAnims[] = the Event_CharaAnim-PlayToEnd / AwaitAnimEnd gates (the step holds until the chara's playback reaches End). W148: timerC6s[] = the per-tick NPC timer_C6 writes (chara.h:160 \u2014 the SubCharacter fade factor WorldGfx_CharaDraw's `timer` arg consumes, draw.c:1250-1295: the chara draw's lighting dims to (1 - timer) * worldTintColor; op grow/decay = the Q12_MULT_FLOAT_PRECISE(g_DeltaTime, rate) ramp with its cap/floor block, op set = the Q12(x) write; LAST5 fn1 case 6's NPC4 0.25/s ramp to 1.0 = the god's fade-to-black, map7_s03_3.c:7147-7150). W127/F9: every audio array carries `adjacent` = the next 16 BIN u16s past its end (the engine's u8-cursor read-past window). W127/F11: timerSets[] = the direct g_Cutscene_Timer = Q12(x) case-body writes (+ the W134-A7 NO_VALUE writes \u2014 the DMS-sampling off-window, valueQ12 -1). W128-C: driverSteps[] = the per-DMS case ranges of the INTERLEAVED fn chains (one fn driving TWO DMS files in sequence \u2014 the D_800F4806 index flips + the mid-fn Dms_HeaderFix-Offsets re-fixes: ENDAA/ENDAB, ENDBA/ENDBB, AMUSE2/AMUSE2B); startStep = the first range's low end (the engine never resets sysStateSteps[0] at a mid-fn swap \u2014 game.h:476-503 zeroes it only at a fn boundary). W134-A7 (gap 1): `chain` = the map7_s03 ending dispatch graph \u2014 the master func_800E3390's D_800F4805 machine (map7_s03_3.c:5268) that chains LAST12 (func_800E3F30 + func_800E4714) -> LAST3/LAST5 etc., with the savegame flag branches ({flag, true, false} + the DMS-load branches), the dispatcher machines (func_800E3B6C/3C48/3D18/3E84) with their MAP_EVENTS rows, the chain's own rows (calls/dmsLoads/spawns2/timerSets/flagWrites/fades/crossfades/stepSets/machineSets/skip); in chain `machineSets` = the machine's own D_800F4805 flow writes (`++`/`= N`/`+= N`/`= NO_VALUE`); in chain rows `step` = the D_800F4805 state. W134-A7 (gap 2): every timerSteps[] row carries the engine helper's OWN two bools VERBATIM (clampToEnd, autoAdvance \u2014 Event_CutsceneTimerAdvance.h:17-43; the startTime clamp-up is unconditional in the helper); 324/324 sites verified against the decomp (the corpus-wide call-site count == the timerSteps[] row count). W134-A7 (gap 3): spawns2[] = the map-local model-load family the Chara_* patterns miss \u2014 func_800E9260(charaId, animDataIdx) model loads (animDataIdx 4/5 = the helper's own cases 4/5 WRAP the *_LAST anm swap + the post-load restore around the load, func_800E9260 :8055-8068 \u2014 the internal calls the driver never makes directly), func_800E9444(charaId, chara*) slot spawns, func_800E94C0/94F4 the CHARA_FILE_INFOS animFileIdx swap/restore (the targetFiles parsed from the decomp definitions), func_800E9490 slot despawns \u2014 the A6 E10/E11 Incubator rows; dmsLoads[] = every Fs_QueueStartRead(FILE_ANIM_*_DMS) site with its buffer; fxFlags[] = the prelude's D_800EDA04 white-noise overlay writes; machineSets[] = the sub-drivers' own D_800F4805 hand-off writes; flagWrites[] = the drivers' Savegame_EventFlagSet/Clear sites; dmsIndexWrites[] = the D_800F4806 live-DMS selector writes (A6 E4 \u2014 which buffer the shared sampler reads: =0 FS_BUFFER_20, =1 FS_BUFFER_18). W134-A7 (gap 4): the npcSetState block = the per-driver NPC-only SetState rows (the runtime's k_dmsNpcSetStateFiles table source \u2014 GENERATED for all 44 drivers since W134-W2a/5 (156e574), consumed at sh1_dms.c:5654-5676; the fn-local chara aliases cybilChara/dahliaChara/lisaChara/player resolve to their NPC slots).",
+ "source": "silent-hill-decomp sweep of the 51 table rows / 55 driver functions in tools/room_cutscene_table.json (+ the W134-A7 master-chain machines) + the overlay BIN reads (audioCmds u16 arrays + MAP_MESSAGES strings at VA-0x800C9578, the W120 overlay-base law). Every row carries a cite. steps: the driver case number; -1 = the default clause; -2 = pre-switch. waits seconds = the raw Q12 int (secondsF = the float twin). Direct SD_Call sites are sfxCalls[] (NOT msgs[]) \u2014 msgs[] stays strictly the Event_DisplayMapMsgWithAudio sites; the emission choice is documented here and in tools/glb_dms_embed.py's law text. W127: stepSet[] = every SysWork_StateStepSet(0,N)/Event_SysStateStepSet(false,N) MAIN-step re-point (the JUMP law \u2014 the case graphs are NOT linear step+1; target -1/NO_VALUE = the END); `cond` classes the guard (unconditional / pad-skip / savegame / audio / timer / counter) and `guard` carries the verbatim C condition. W135-A1: skipGates[] = the pre-switch Pad_ButtonClickedBind(skip) blocks (31 driver fns; the A1 census \u00a72.4): each row carries the engine's own step window [stepLo..stepHi] with the operators' strictness, the action (set = SysWork_StateStepSet(0,N) / reset = SysWork_StateStepReset() -> NO_VALUE -> the default clause / setraw = the raw sysStateSteps[0] = N form), the target, the nested step exclusions (AMUSE1's != 20 && != 22), the SD_Call(19)/SD_Call(0x13) XA stop side, the savegame/helper/flag-var side rows, and OPEN's skipBool (the default clause's unfreeze(true) steering, map0_s00_2.c:199-215); the enum tokens resolve through the FN-LOCAL typedefs (the file-global parse would take the last same-name enum \u2014 PARK's EventState_Skip = 3 vs the file's later = 28). audioGates[] = the Sd_AudioStreamingCheck() steps (`class` none = advance when no XA line streams, playing = advance when one does); a stepSet/stepInc row inside such a case carries the gate's guard. W127/F3: fnGroups[] = the ordered content-deduped driver-fn groups (the sequential sub-drivers AQRM 2 / LAST5 2 / PARK 4 / LAST12 2 \u2014 twin overlays collapse; W181: UFO5 3 \u2014 the event-chain class); every row carries fnGroup = its group. W134-A7: each fnGroup carries `dispatch` = event (the fn is in the overlay's g_MapEventFuncs[] \u2014 entered by the MAP_EVENTS scan, events_main.c:203-206; PARK's four fns are FOUR separate map events) or sequential (called directly from another fn \u2014 the ending master's dispatch; the cite is the call site). W181: a THIRD class event-chain \u2014 the row's eventChain evidence (room_cutscene_table.json) names the DETERMINISTIC scanner hand-offs (a link's fromFn ends with its savegame flag set; the next gameplay tick's MAP_EVENTS scan fires the link's toFn \u2014 the UFO ending's flag-469/flag-588 Tick chain, map6_s02_2.c:558-561/:954): the fns stay their own map events but the ending path chains them back-to-back, so the compiled class is the sequential hand-off (disp 0); chainLink{} carries the link's flag + cites. W181 (sub-bug 3): a crossfades[] row may carry `law` \u2014 0 = Bgm_CrossfadeToTrack (the default), 1 = Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-MASTER class: the master's own crossfade past the finale (func_800E3390 case 6's Track40, map7_s03_3.c:5365), compiled onto the VIAL-BRANCH driver (the branch true-leg fn's own fn group) as a default-clause row (step -1) the walk fires at its END \u2014 the engine's plain walk never reaches the master's state 6 (LAST3's own default bumps D_800F4805 3->4, :6571-6572; state 4 matches no case -> the master default :5520 ends the chain); the row's runtime form is the engine's own already-active no-op (Track40 active from LAST3's case-21 Bgm_NewSongPlay :6262, bgm_utils.c:34-38). W127/F5: dmsReads[] = the drivers' own Dms_CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") slot attributions (+ the shared Map_CutsceneObjects-Update reads for the map7_s03 finale drivers) + charaClears[] = the Chara_ModelCharaIdClear slot frees. W127/F8: awaitAnims[] = the Event_CharaAnim-PlayToEnd / AwaitAnimEnd gates (the step holds until the chara's playback reaches End). W148: timerC6s[] = the per-tick NPC timer_C6 writes (chara.h:160 \u2014 the SubCharacter fade factor WorldGfx_CharaDraw's `timer` arg consumes, draw.c:1250-1295: the chara draw's lighting dims to (1 - timer) * worldTintColor; op grow/decay = the Q12_MULT_FLOAT_PRECISE(g_DeltaTime, rate) ramp with its cap/floor block, op set = the Q12(x) write; LAST5 fn1 case 6's NPC4 0.25/s ramp to 1.0 = the god's fade-to-black, map7_s03_3.c:7147-7150). W127/F9: every audio array carries `adjacent` = the next 16 BIN u16s past its end (the engine's u8-cursor read-past window). W127/F11: timerSets[] = the direct g_Cutscene_Timer = Q12(x) case-body writes (+ the W134-A7 NO_VALUE writes \u2014 the DMS-sampling off-window, valueQ12 -1). W128-C: driverSteps[] = the per-DMS case ranges of the INTERLEAVED fn chains (one fn driving TWO DMS files in sequence \u2014 the D_800F4806 index flips + the mid-fn Dms_HeaderFix-Offsets re-fixes: ENDAA/ENDAB, ENDBA/ENDBB, AMUSE2/AMUSE2B); startStep = the first range's low end (the engine never resets sysStateSteps[0] at a mid-fn swap \u2014 game.h:476-503 zeroes it only at a fn boundary). W134-A7 (gap 1): `chain` = the map7_s03 ending dispatch graph \u2014 the master func_800E3390's D_800F4805 machine (map7_s03_3.c:5268) that chains LAST12 (func_800E3F30 + func_800E4714) -> LAST3/LAST5 etc., with the savegame flag branches ({flag, true, false} + the DMS-load branches), the dispatcher machines (func_800E3B6C/3C48/3D18/3E84) with their MAP_EVENTS rows, the chain's own rows (calls/dmsLoads/spawns2/timerSets/flagWrites/fades/crossfades/stepSets/machineSets/skip); in chain `machineSets` = the machine's own D_800F4805 flow writes (`++`/`= N`/`+= N`/`= NO_VALUE`); in chain rows `step` = the D_800F4805 state. W134-A7 (gap 2): every timerSteps[] row carries the engine helper's OWN two bools VERBATIM (clampToEnd, autoAdvance \u2014 Event_CutsceneTimerAdvance.h:17-43; the startTime clamp-up is unconditional in the helper); 324/324 sites verified against the decomp (the corpus-wide call-site count == the timerSteps[] row count). W134-A7 (gap 3): spawns2[] = the map-local model-load family the Chara_* patterns miss \u2014 func_800E9260(charaId, animDataIdx) model loads (animDataIdx 4/5 = the helper's own cases 4/5 WRAP the *_LAST anm swap + the post-load restore around the load, func_800E9260 :8055-8068 \u2014 the internal calls the driver never makes directly), func_800E9444(charaId, chara*) slot spawns, func_800E94C0/94F4 the CHARA_FILE_INFOS animFileIdx swap/restore (the targetFiles parsed from the decomp definitions), func_800E9490 slot despawns \u2014 the A6 E10/E11 Incubator rows; dmsLoads[] = every Fs_QueueStartRead(FILE_ANIM_*_DMS) site with its buffer; fxFlags[] = the prelude's D_800EDA04 white-noise overlay writes; machineSets[] = the sub-drivers' own D_800F4805 hand-off writes; flagWrites[] = the drivers' Savegame_EventFlagSet/Clear sites; dmsIndexWrites[] = the D_800F4806 live-DMS selector writes (A6 E4 \u2014 which buffer the shared sampler reads: =0 FS_BUFFER_20, =1 FS_BUFFER_18). W134-A7 (gap 4): the npcSetState block = the per-driver NPC-only SetState rows (the runtime's k_dmsNpcSetStateFiles table source \u2014 GENERATED for all 44 drivers since W134-W2a/5 (156e574), consumed at sh1_dms.c:5654-5676; the fn-local chara aliases cybilChara/dahliaChara/lisaChara/player resolve to their NPC slots).",
  "version": 3
 }

@@ -6844,7 +6844,7 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
             continue;
         }
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: %s(%s) — the BGM row fires\n", step,
-               c->law ? "Bgm_NewSongPlay" : "Bgm_CrossfadeToTrack",
+               c->law == 1 ? "Bgm_NewSongPlay" : "Bgm_CrossfadeToTrack",
                c->track);
         if (getenv("FOGPOC_CUTTRACE"))
             fprintf(stderr, "[cuttrace] step %d: the BGM row fires "
@@ -7050,6 +7050,42 @@ static void sem_default_sfx_rows(Sh1DmsPlayer *p) {
     }
 }
 
+/* W181 (S3, sub-bug 3): THE DEFAULT-CLAUSE BGM CROSSFADE ROWS — the
+ * semCross rows with step == -1 (law 2, the CHAIN-MASTER class): the
+ * master's own crossfade PAST the finale, compiled onto the vial-branch
+ * driver (the branch true-leg fn's own fn group — the fnGroup filter is
+ * the ending fn's OWN clause, the sem_default_sfx_rows law). The
+ * engine's plain walk NEVER reaches the master's case 6 (func_800E3390's
+ * Bgm_CrossfadeToTrack(BgmCmd_Track40), map7_s03_3.c:5365): case 3's
+ * vial leg runs func_800E514C (LAST3), whose own default bumps
+ * D_800F4805 3 -> 4 (:6570-6572) and state 4 matches NO case label ->
+ * the master's default (:5518-5522) ENDS the chain; the row is the
+ * SKIP path's own form (the pre-switch gate :5261-5267 jumps 0 < state
+ * < 4 -> = 5, and case 5's vial leg ++ -> 6 :5356 FALLS THROUGH into
+ * the crossfade) — where Track40 is ALREADY ACTIVE from LAST3's own
+ * case-21 Bgm_NewSongPlay (:6262), so the engine's fire is the
+ * Sd_ActiveBgmCheck-false NO-OP (bgm_utils.c:34-38). The port fires the
+ * row at the walk END (the same collapse the -1 sfx rows ride); the
+ * track_switch already-active branch carries the engine's no-op. The
+ * no-vial default (case 3 else -> func_800E70F0) never reaches 6, and
+ * the row rides LAST3 only — the LAST12 no-vial chain walk never fires
+ * it. Corpus row: LAST3 {step -1, fnGroup 0, law 2, Track40}. */
+static void sem_default_crossfade_rows(Sh1DmsPlayer *p) {
+    for (int i = 0; i < p->semCrossN; i++) {
+        const Sh1DmsSemCross *c = &p->semCross[i];
+        if (c->fnGroup != p->semFnIdx || c->step != -1) continue;
+        if (!c->track[0]) continue;
+        LOG_INFO("[cutscene] the DEFAULT clause: Bgm_CrossfadeToTrack"
+               "(%s) — the chain-master row (the walk-END fire, law %d)"
+               "\n", c->track, c->law);
+        if (getenv("FOGPOC_CUTTRACE"))
+            fprintf(stderr, "[cuttrace] the walk END: the BGM "
+                    "default-clause row fires (track %s, law %d)\n",
+                    c->track, c->law);
+        sh1_audio_bgm_track_switch(c->track, c->law);
+    }
+}
+
 static void sem_end(Sh1DmsPlayer *p) {
     /* W134-W2b: the cutscene's end clears the fx family (the engine's
      * map-exit reset family — func_800E16FC's own reset law) */
@@ -7066,6 +7102,10 @@ static void sem_end(Sh1DmsPlayer *p) {
     p->ended = 1;
     sem_animflag_fire(p, -1);   /* W155: the default-clause restore rows */
     sem_sfxpos_fire(p, -1);     /* W155: the default-clause SFX rows */
+    /* W181 (S3, sub-bug 3): the default-clause BGM crossfade rows (the
+     * chain-master class, law 2 — the master's own crossfade past the
+     * finale, fired at the walk END) */
+    sem_default_crossfade_rows(p);
     /* W175 (the W163-B re-audit): THE DRIVER'S OWN -1 ROWS carry the
      * whole player-write law of the END — nothing else writes. The old
      * `!sem_player_calls(...) && p->semChain -> sem_player_write

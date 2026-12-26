@@ -846,7 +846,11 @@ def semantics_fields(name, sem):
                   for f in entry.get("fades", [])],
         "crossfades": [{"step": c["step"],
                         "fnGroup": c.get("fnGroup", 0),
-                        "law": 0, "track": c.get("bgm", ""),
+                        # W181 (sub-bug 3): the row's own law rides (2 =
+                        # the chain-master class — the walk-END
+                        # default-clause row)
+                        "law": c.get("law", 0),
+                        "track": c.get("bgm", ""),
                         "bgm": c.get("bgm", "")}
                        for c in entry.get("crossfades", [])] +
                       [{"step": c["step"],

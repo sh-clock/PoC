@@ -356,7 +356,19 @@ CALL_PATTERNS = {
     "timerHandMax": re.compile(
         r"g_Cutscene_Timer\s*=\s*MAX\(\s*g_Cutscene_Timer\s*,\s*"
         r"Q12\(([\d.]+)f?\)\s*\)"),
-    "inc": re.compile(r"\bSysWork_StateStepIncrement\(\s*0\s*\)"),
+    # W181 (the UFO ending's aftermath): the RAW increment twin —
+    # `g_SysWork.sysStateSteps[0]++;` — the engine's own form without
+    # the helper (func_800D32D0 case 0, map6_s02_2.c:1793 — the only
+    # driver-fn site corpus-wide; the other raw sites live in the
+    # staff-roll machine + the sysState drivers, never in a table
+    # driver). The walk's advance is the same ONE-step move (the
+    # break-vs-fall-through difference is one tick, below the dump
+    # cadence — the F13 honest note's own class). Without the row the
+    # walk STALLS at the case (no advancing row at all — the UFO5
+    # event-chain's group-2 aftermath never reached its Track5 row).
+    "inc": re.compile(
+        r"\b(?:SysWork_StateStepIncrement\(\s*0\s*\)"
+        r"|g_SysWork\.sysStateSteps\[0\]\+\+)"),
     "fade": re.compile(
         r"Event_ScreenFadeCmd\(\s*([\w]+)\s*,\s*(\w+)\s*,\s*([^,]*),\s*([^,]*),\s*"
         r"(\w+)\s*\)"),
@@ -4120,6 +4132,12 @@ def main():
     file_enums = {}                     # fname -> {NAME: int}
     overlays = {}
     drivers = {}   # dms base -> {overlays, fns[(key,file,fn,driverSteps)]}
+    # W181 (the S3/BGM family remainder): the rows' eventChain evidence
+    # (the DETERMINISTIC event-scanner chains — the UFO ending's fn0 ->
+    # fn1 -> fn2 back-to-back sequence, the savegame-flag hand-offs the
+    # engine's MAP_EVENTS scan fires on the very next gameplay tick).
+    # dms base -> the row's eventChain object.
+    event_chains = {}
     overlay_files = {}   # W134-A7: overlay key -> [corpus fnames]
     errors = []
     for key, rows in table["overlays"].items():
@@ -4160,6 +4178,10 @@ def main():
                 # driverSteps splits the fn's graph per DMS; the rows at
                 # cases OUTSIDE this DMS's ranges are the OTHER file's.
                 d["fns"].append((key, fname, fn, row.get("driverSteps")))
+                # W181: the event-chain evidence rides the base (the
+                # fnGroups' dispatch classifier reads it below)
+                if row.get("eventChain") and base not in event_chains:
+                    event_chains[base] = row["eventChain"]
                 overlays[key].scan_inline_arrays(fname)
                 # W134-A7: the per-overlay corpus file set (the dispatch
                 # caller search + the chain-machine census)
@@ -4648,6 +4670,51 @@ def main():
                     entry["gaps"].append(
                         "%s: neither a g_MapEventFuncs entry nor a called "
                         "fn (dispatch unattributed)" % fn_short)
+        # W181 (the S3/BGM family remainder): THE EVENT-CHAIN CLASS —
+        # the row's eventChain evidence (room_cutscene_table.json) names
+        # the DETERMINISTIC scanner hand-offs: a link's fromFn ends with
+        # its savegame flag set, and the very next gameplay tick's
+        # MAP_EVENTS scan fires the link's toFn (EventTriggerType_Tick —
+        # events_main.c:203-206; the UFO ending's fn0 default clause
+        # flag-469 gate at map6_s02_2.c:558-561 -> MAP_EVENTS[10] ->
+        # func_800D0500, whose :954 flag 588 -> MAP_EVENTS[8] ->
+        # func_800D32D0 — the back-to-back ending sequence the engine
+        # never interrupts). The class is a THIRD dispatch verdict:
+        # "event-chain" — the fns ARE separate g_MapEventFuncs rows
+        # (the "event" evidence above stays on the group) but the chain
+        # is deterministic on the ending path, so the compiled class is
+        # the SEQUENTIAL hand-off for EVERY member of the chain, the
+        # terminal toFn included (the walk chains fn0 -> fn1 -> fn2 —
+        # gen_cutscene_drivers compiles disp 0; a terminal left "event"
+        # would END the walk at its predecessor's END and never run the
+        # chain's own last cases, e.g. the aftermath's Track5 row). The
+        # chainLink rides each fromFn with its OUTGOING hand-off and
+        # each terminal toFn with its incoming one; a fn of the driver
+        # row that is NO link's endpoint stays "event" (PARK's four
+        # independent events carry no eventChain).
+        ech = event_chains.get(base)
+        if ech:
+            links = {l.get("fromFn"): l for l in (ech.get("links") or [])}
+            inlinks = {l.get("toFn"): l for l in (ech.get("links") or [])}
+            for g in entry["fnGroups"]:
+                fn_short = g["fn"].split(":")[1]
+                if fn_short in links:
+                    l = links[fn_short]
+                    g["dispatch"] = "event-chain"
+                    g["chainLink"] = {
+                        "flag": l.get("flag"),
+                        "setCite": l.get("setCite"),
+                        "handoffCite": l.get("handoffCite"),
+                        "toFn": l.get("toFn"),
+                    }
+                elif fn_short in inlinks:
+                    l = inlinks[fn_short]
+                    g["dispatch"] = "event-chain"
+                    g["chainLink"] = {
+                        "enteredBy": l.get("fromFn"),
+                        "flag": l.get("flag"),
+                        "handoffCite": l.get("handoffCite"),
+                    }
         # W134-A7 (gap 1): THE MASTER-CHAIN field — every driver of an
         # overlay with a D_800F4805 dispatch machine carries the whole
         # ending-chain graph (the master + the dispatchers + the flag
@@ -4656,6 +4723,66 @@ def main():
             if okey in chains:
                 entry["chain"] = chains[okey]
                 break
+        # W181 (S3, sub-bug 3): THE CHAIN-MASTER CROSSFADE COMPILES ONTO
+        # THE VIAL-BRANCH DRIVER as a DEFAULT-CLAUSE row (step -1, law 2).
+        # The engine (map7_s03_3.c): the master func_800E3390's case-6
+        # Bgm_CrossfadeToTrack(BgmCmd_Track40) (:5365) sits PAST the
+        # finale — the plain walk NEVER reaches it (case 3's vial leg
+        # runs func_800E514C = LAST3, whose own default bumps D_800F4805
+        # 3 -> 4 (:6571-6572), and state 4 matches no case label -> the
+        # master default :5520 ENDS the chain); the row is the SKIP
+        # path's own form — the pre-switch gate (:5261-5267, 0 < state <
+        # 4 -> = 5) jumps to case 5, whose vial leg ++ -> 6 (:5356)
+        # FALLS THROUGH into the crossfade with Track40 already active
+        # from LAST3's own case-21 Bgm_NewSongPlay (:6262) -> the
+        # Sd_ActiveBgmCheck-false no-op (bgm_utils.c:34-38). The no-vial
+        # default (case 3 else -> func_800E70F0) never reaches 6 either.
+        # The port therefore rides the row on the VIAL driver (the
+        # branch's true-leg fn's OWN fn group) as the walk-END default
+        # clause (step -1 — the same -1 form the sub-driver default bump
+        # and the sem default-clause SD_Call rows ride), a THIRD law
+        # class: law 0 = Bgm_CrossfadeToTrack, law 1 =
+        # Bgm_NewSongPlay, law 2 = the chain-master class (a crossfade
+        # the WALK fires at its END). The conditions, both verbatim:
+        # (a) a chain branch whose TRUE leg is one of THIS driver's own
+        # fns (LAST3's func_800E514C — the branch's state-3 vial leg),
+        # (b) the master's own write INTO the crossfade's state is that
+        # same flag's "++" (case 5's vial ++ -> 6) — the walk-END
+        # placement follows the leg that increments into the row.
+        ch = entry.get("chain") or {}
+        if ch.get("crossfades"):
+            own = [g["fn"].split(":")[1]
+                   for g in entry["fnGroups"]]
+            for cf in ch["crossfades"]:
+                st = cf.get("step")
+                if st is None:
+                    continue
+                for br in (ch.get("branches") or []):
+                    if br.get("true") not in own:
+                        continue
+                    flag = br.get("flag") or ""
+                    into = [m for m in (ch.get("machineSets") or [])
+                            if m.get("machine") == ch.get("master")
+                            and m.get("step") == st - 1
+                            and m.get("write") == "++"
+                            and flag in (m.get("guard") or "")]
+                    if not into:
+                        continue
+                    fg = own.index(br["true"])
+                    entry["crossfades"].append({
+                        "bgm": cf.get("bgm", ""),
+                        "cite": cf.get("cite", ""),
+                        "fn": br["true"],
+                        "fnGroup": fg,
+                        "kind": "crossfade",
+                        "law": 2,
+                        "machine": cf.get("machine",
+                                          ch.get("master", "")),
+                        "overlay": entry["overlays"][0]
+                        if entry["overlays"] else None,
+                        "step": -1,
+                    })
+                    break
         # W134-A7 (gap 1): the per-driver DMS-load flag pairs — the
         # sub-drivers' own guarded loads (func_800E62CC case 38's
         # ENDAA/ENDBA by EventFlag_449, func_800E4714 case 29's
@@ -4987,8 +5114,9 @@ def main():
     doc = {
         "schema": "SH1X-DRIVERSEMANTICS",
         "version": 3,
-        "source": ("silent-hill-decomp sweep of the 51 table rows / 53 "
-                   "driver functions in tools/room_cutscene_table.json "
+        "source": (("silent-hill-decomp sweep of the 51 table rows / %d "
+                    "driver functions in tools/room_cutscene_table.json "
+                    % sum(len(v["fns"]) for v in drivers.values())) +
                    "(+ the W134-A7 master-chain machines) + the overlay "
                    "BIN reads (audioCmds u16 arrays + MAP_MESSAGES "
                    "strings at VA-0x800C9578, the W120 overlay-base law). "
@@ -5028,7 +5156,8 @@ def main():
                    "case carries the gate's guard. W127/F3: fnGroups[] = "
                    "the ordered content-deduped driver-fn groups (the "
                    "sequential sub-drivers AQRM 2 / LAST5 2 / PARK 4 / "
-                   "LAST12 2 — twin overlays collapse); every row "
+                   "LAST12 2 — twin overlays collapse; W181: UFO5 3 — "
+                   "the event-chain class); every row "
                    "carries fnGroup = its group. W134-A7: each fnGroup "
                    "carries `dispatch` = event (the fn is in the "
                    "overlay's g_MapEventFuncs[] — entered by the "
@@ -5036,6 +5165,32 @@ def main():
                    "fns are FOUR separate map events) or sequential "
                    "(called directly from another fn — the ending "
                    "master's dispatch; the cite is the call site). "
+                   "W181: a THIRD class event-chain — the row's "
+                   "eventChain evidence (room_cutscene_table.json) "
+                   "names the DETERMINISTIC scanner hand-offs (a link's "
+                   "fromFn ends with its savegame flag set; the next "
+                   "gameplay tick's MAP_EVENTS scan fires the link's "
+                   "toFn — the UFO ending's flag-469/flag-588 Tick "
+                   "chain, map6_s02_2.c:558-561/:954): the fns stay "
+                   "their own map events but the ending path chains "
+                   "them back-to-back, so the compiled class is the "
+                   "sequential hand-off (disp 0); chainLink{} carries "
+                   "the link's flag + cites. "
+                   "W181 (sub-bug 3): a crossfades[] row may carry "
+                   "`law` — 0 = Bgm_CrossfadeToTrack (the default), 1 "
+                   "= Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-"
+                   "MASTER class: the master's own crossfade past the "
+                   "finale (func_800E3390 case 6's Track40, map7_s03_"
+                   "3.c:5365), compiled onto the VIAL-BRANCH driver "
+                   "(the branch true-leg fn's own fn group) as a "
+                   "default-clause row (step -1) the walk fires at its "
+                   "END — the engine's plain walk never reaches the "
+                   "master's state 6 (LAST3's own default bumps "
+                   "D_800F4805 3->4, :6571-6572; state 4 matches no "
+                   "case -> the master default :5520 ends the chain); "
+                   "the row's runtime form is the engine's own "
+                   "already-active no-op (Track40 active from LAST3's "
+                   "case-21 Bgm_NewSongPlay :6262, bgm_utils.c:34-38). "
                    "W127/F5: dmsReads[] = the drivers' own Dms_"
                    "CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") "
                    "slot attributions (+ the shared Map_CutsceneObjects-"
