@@ -910,6 +910,7 @@ int  sh1_bgm_playing(void);
  * song + the two Bgm_* laws) */
 int  sh1_bgm_pending_parse(const JValue *aud);
 int  sh1_bgm_pending_is(const char *track);
+void sh1_bgm_pending_select(const char *track);
 void sh1_bgm_crossfade_begin(void);
 void sh1_bgm_new_song_now(void);
 /* W135-A7: the SD_Call(23) fade-to-silence law (sh1_bgm.c) */
@@ -3714,18 +3715,23 @@ void sh1_audio_sd_call(int task) {
  *     SD_Call(23) fade, then Sd_BgmSet at the pool drain;
  *   Bgm_NewSongPlay (bgm_utils.c:14-22) — the same already-active
  *     reject, else the IMMEDIATE Sd_BgmSet.
+ * W181 (S3, sub-bug 3): law 2 = the CHAIN-MASTER class — the master's
+ * own Bgm_CrossfadeToTrack past the finale (func_800E3390 case 6,
+ * map7_s03_3.c:5365), fired at the walk END: the CROSSFADE form (not
+ * the new-song form), and Track40 is already active from LAST3's own
+ * case-21 Bgm_NewSongPlay (:6262) -> the engine's no-op branch below.
  * The port: the armed bed's identity (sh1_bgm_track) is the compare;
  * the target's payload is sh1_bgm's pending slot (staged at the arm);
  * a row without a payload fires as the trace-only event. */
 void sh1_audio_bgm_track_switch(const char *track, int law) {
     if (!track || !track[0]) return;
-    const char *fn = law ? "Bgm_NewSongPlay" : "Bgm_CrossfadeToTrack";
+    const char *fn = law == 1 ? "Bgm_NewSongPlay" : "Bgm_CrossfadeToTrack";
     const char *cur = sh1_bgm_track();
     if (cur && cur[0] && strcmp(cur, track) == 0) {
         LOG_DBG("[bgm] %s(%s) — the ALREADY-ACTIVE branch (Sd_ActiveBgm"
                "Check false, %s): the target IS this segment's armed "
                "song — no switch\n", fn, track,
-               law ? "bgm_utils.c:16-19" : "bgm_utils.c:34-38");
+               law == 1 ? "bgm_utils.c:16-19" : "bgm_utils.c:34-38");
         return;
     }
     if (!sh1_bgm_pending_is(track)) {
@@ -3734,7 +3740,10 @@ void sh1_audio_bgm_track_switch(const char *track, int law) {
                "— the trace-only fire\n", fn, track);
         return;
     }
-    if (law)
+    /* W181: the fire's own slot splice (the Sd_BgmSet argument is the
+     * FIRED target, bgm_utils.c:56 — the queue's front becomes it) */
+    sh1_bgm_pending_select(track);
+    if (law == 1)
         sh1_bgm_new_song_now();
     else
         sh1_bgm_crossfade_begin();

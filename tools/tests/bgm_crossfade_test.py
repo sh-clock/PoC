@@ -74,9 +74,16 @@ for name, r in d["drivers"].items():
 want = {"AMUSE2": ["BgmCmd_Track36"], "CAFE": ["BgmCmd_Track9"],
         "CAFE2": ["BgmCmd_Track30"], "ENDAA": ["BgmCmd_Track35"],
         "ENDBA": ["BgmCmd_Track35"], "GARAGE1": ["BgmCmd_Track34"],
-        "LAST3": ["BgmCmd_Track29"], "NURSE1": ["BgmCmd_Track4",
-                                                "BgmCmd_Track4"]}
-check("the crossfade census: 9 rows over 8 drivers with the verbatim "
+        "LAST3": ["BgmCmd_Track29", "BgmCmd_Track40"],
+        "NURSE1": ["BgmCmd_Track4",
+                   "BgmCmd_Track4"],
+        # W181: the UFO ending's event-chain driver (fnGroup 1 step 0
+        # Track41 + fnGroup 2 step 1 Track5 — map6_s02_2.c:620/:1797)
+        # + LAST3's walk-END chain-master law-2 row (the master's case-6
+        # Track40, map7_s03_3.c:5365, compiled onto the vial driver as
+        # the default-clause row)
+        "UFO5": ["BgmCmd_Track41", "BgmCmd_Track5"]}
+check("the crossfade census: 12 rows over 9 drivers with the verbatim "
       "track ids", xf == want, "got %s" % xf)
 ns = {}
 for name, r in d["drivers"].items():

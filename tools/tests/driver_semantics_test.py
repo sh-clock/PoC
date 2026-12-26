@@ -183,7 +183,11 @@ CENSUS = [
     ('UFO2', 1, 1, 2, 1, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
     ('UFO3', 1, 1, 2, 2, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
     ('UFO4', 1, 1, 2, 2, 0, 0, 3, 0),   # W137: +1 hand-counted wait (case 9)
-    ('UFO5', 1, 1, 2, 4, 0, 0, 3, 0),
+    ('UFO5', 1, 1, 2, 10, 0, 0, 11, 0),  # W181: the event-chain driver
+                                       # row (func_800CFC34 + func_800D0500
+                                       # + func_800D32D0) — the two
+                                       # ending fns' own sfxCalls +6 and
+                                       # waits +8 ride the sweep
 ]
 
 fails = []
@@ -518,7 +522,8 @@ def main():
         for g in e.get("fnGroups", []):
             ng += 1
             if g.get("dispatch") not in ("event", "sequential",
-                                          "unattributed") \
+                                          "unattributed",
+                                          "event-chain") \
                     or not g.get("dispatchCite"):
                 bad.append("%s:%s" % (base, g.get("fn")))
     ok("all %d fnGroups carry dispatch + dispatchCite" % ng, not bad,

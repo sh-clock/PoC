@@ -200,8 +200,11 @@ def main():
 #   machineSets[]/dmsIndexWrites[] — the D_800F4805/D_800F4806 writes
 #       (the master's own state);
 #   fnGroups[].dispatch — "event" (a separate g_MapEventFuncs row) vs
-#       "sequential" (a CALLED sub-driver) — A1 §6 D-2a (PARK's 4 fns
-#       are 4 separate map events; the walk must not concatenate);
+#       "sequential" (a CALLED sub-driver) vs "event-chain" (W181: a
+#       DETERMINISTIC event-scanner hand-off — the row's eventChain
+#       evidence chains the fn after its predecessor's flag set; the
+#       compiled class is the sequential hand-off) — A1 §6 D-2a (PARK's
+#       4 fns are 4 separate map events; the walk must not concatenate);
 #   chain{} — the master chain (func_800E3390's D_800F4805 ending
 #       dispatch, A6 root cause 1: "the majority of the end doesn't
 #       play" = the chain is not mapped);
@@ -904,8 +907,12 @@ def emit_w2a(out, tab, files, anim):
                                     lambda r: _rowkey(r, ["fnGroup",
                                                           "step"]))
         rows["cross"] = (
+            # W181 (sub-bug 3): the row's own law rides (0 = the
+            # crossfade default; 2 = the chain-master class — the
+            # master's own crossfade past the finale compiled onto the
+            # vial-branch driver as the walk-END default-clause row)
             [{"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
-              "law": 0, "track": r.get("bgm", "")}
+              "law": r.get("law", 0), "track": r.get("bgm", "")}
              for r in _dedupe(e.get("crossfades") or [],
                               lambda r: _rowkey(r, ["fnGroup", "step",
                                                     "bgm"]))] +
@@ -1717,7 +1724,9 @@ def emit_w2a(out, tab, files, anim):
 
     # ---------- 5. THE DRIVER INDEX (k_semCDrivers) --------------------
     out.append("/* the per-driver index: the row spans + the fn-group")
-    out.append(" * dispatch classes (0 sequential, 1 event — A1 §6 D-2a). */")
+    out.append(" * dispatch classes (0 sequential, 1 event — A1 §6 D-2a;")
+    out.append(" * W181: event-chain also compiles 0 — the deterministic")
+    out.append(" * scanner hand-offs chain like the sequential class). */")
     out.append("typedef struct { const char *name;")
     out.append("  const int8_t *disp; int nGroups;")
     out.append("  const Sh1SemCMsg *msgs; int nMsgs;")
@@ -1882,7 +1891,14 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "fireKills")], s.get("fireKills", 0),
                       off[(name, "falls")], s.get("falls", 0),
                       off[(name, "vibPlays")], s.get("vibPlays", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 37 + " }")
+    # the sentinel: the struct's full pair count (name+disp+nGroups + 38
+    # pointer/count pairs — msgs..vibPlays). W181: #869's repair bumped
+    # the pairs to 37 but the W179 family fields (transparents +
+    # materialSets + fireStarts/fireKills) made it 38 — the one-pair-
+    # short sentinel compiled to a missing-field-initializers warning
+    # on main (src/sh1_dms_dr_tab.h's k_semCDrivers terminator; the
+    # make 0-warnings gate's own repair).
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 38 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its
