@@ -1,0 +1,41 @@
+S7 NURSE2 — the armed + NO-kind-0-row driver: BYTE-IDENTICAL before/after
+(the cmpanim NURSE2<->NURSE2 gate: the E2E status trace st=4 -> 112 -> 113
+must be byte-identical — IT IS, in the strongest form)
+
+(before = pristine origin/main @ 6053d3f6; after = audit/w181-hero-freeze-law)
+
+1. The [anm-trace] per-tick status trace (HP0003 room + HERO chara, 3.4 s,
+   204 chara ticks) — the deduped status runs:
+     before: 4x1 112x2 113x201
+     after:  4x1 112x2 113x201
+   The raw [anm-trace] lines diff: IDENTICAL (no output).
+   NURSE2 has NO kind-0 row (k_playerControlCalls: {NURSE2, 0, -1, 2} only —
+   map7_s01_2.c:411-435's case 0 never calls Player_ControlFreeze; the
+   unfreeze(false) at :531) — the arm fire writes NOTHING: the engine's own
+   no-freeze law, held.
+
+2. The traced-port harness (cmpanim format, room ER04FD.glb + HERO + BLISA
+   staged, 46 s, 2770 ticks — every actor, status/keyframe/alpha/time/pos/
+   rot per tick):
+     diff nurse2_port_before.txt nurse2_port_after.txt
+     -> BYTE-IDENTICAL (no output)
+
+3. cmpanim NURSE2<->NURSE2 (engine /var/tmp/eng_out/NURSE2.0.txt vs the port),
+   before and after — the SAME output both sides:
+     step  0 Harry: engine 111x1   port 4x1        (the engine's PRE artefact
+     step  0 Harry upper: engine 111x1   port 4x1   vs the port's chara-add)
+     step  2 Harry: engine 112x2 113x127   port 113x259   (the W163 rate/tick
+     step  2 Harry upper: engine 112x2 113x127   port 113x259    question)
+     + the BloodyLisa trace-pairing windows (the engine's None spans)
+     14 of 54 status sequences differ — BEFORE == AFTER, every line.
+   ZERO deltas introduced: the port traces themselves are byte-identical, so
+   every engine-vs-port comparison is trivially unchanged.
+
+4. The render pair (t=3.4 s):
+     s7_nurse2_before_t34.png  md5 9166abf968efd990a8b0e56b54caf5a4
+     s7_nurse2_after_t34.png   md5 9166abf968efd990a8b0e56b54caf5a4  IDENTICAL
+
+Pre-existing diffs (recorded, NOT this branch's): the step-0 111-vs-4 first
+tick (the engine's warm-boot PRE status vs the port's chara-add default
+walk), the step-2 112x2 hold, the ~2x tick-rate ratio, the BloodyLisa None
+windows — all present on pristine main, all outside S7's freeze law.

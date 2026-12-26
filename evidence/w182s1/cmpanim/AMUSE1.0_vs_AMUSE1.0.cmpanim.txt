@@ -1,0 +1,64 @@
+step  0 Harry: engine 134x1   port 52x1
+step  0 Harry upper: engine 134x1   port 52x1
+step  0 MonsterCybil: engine Nonex1   port 0x1
+step  0 Parasite: engine Nonex1   port 0x1
+step  2 MonsterCybil: engine Nonex48   port 35x49
+step  2 Parasite: engine Nonex48   port 0x49
+step  3 Harry: engine 137x1   port 135x1
+step  3 Harry upper: engine 137x1   port 135x1
+step  3 MonsterCybil: engine Nonex1   port 35x1
+step  3 Parasite: engine Nonex1   port 0x1
+step  5 MonsterCybil: engine Nonex100   port 35x101
+step  5 Parasite: engine Nonex100   port 0x101
+step  6 MonsterCybil: engine Nonex1   port 29x1
+step  6 Parasite: engine Nonex1   port 0x1
+step  7 MonsterCybil: engine Nonex161   port 29x161
+step  7 Parasite: engine Nonex161   port 0x161
+step 8: the port does not reach it (engine 1 ticks)
+step  9 Harry: engine 123x130   port 123x129 129x1
+step  9 Harry upper: engine 123x130   port 123x129 129x1
+step  9 MonsterCybil: engine Nonex130   port 29x130
+step  9 Parasite: engine 3x130   port 0x130
+step 10: the port does not reach it (engine 1 ticks)
+step 11 Harry: engine 129x42   port 129x41 120x1
+step 11 Harry upper: engine 129x42   port 129x41 120x1
+step 11 MonsterCybil: engine Nonex42   port 29x42
+step 11 Parasite: engine 3x42   port 0x42
+step 12: the port does not reach it (engine 1 ticks)
+step 13 Harry: engine 120x2 121x52   port 120x2 121x51 125x1
+step 13 Harry upper: engine 120x2 121x52   port 120x2 121x51 125x1
+step 13 MonsterCybil: engine Nonex54   port 29x54
+step 13 Parasite: engine 3x54   port 0x54
+step 14: the port does not reach it (engine 1 ticks)
+step 15 MonsterCybil: engine Nonex54   port 29x54
+step 15 Parasite: engine 3x54   port 0x54
+step 16: the port does not reach it (engine 1 ticks)
+step 17 MonsterCybil: engine Nonex63   port 29x48
+step 17 Parasite: engine 3x63   port 0x48
+step 18 MonsterCybil: engine Nonex42   port 29x22
+step 18 Parasite: engine 3x42   port 0x22
+step 19 MonsterCybil: engine Nonex205   port 29x164
+step 19 Parasite: engine 3x205   port 0x164
+step 20 MonsterCybil: engine Nonex23   port 29x22
+step 20 Parasite: engine 3x23   port 0x22
+step 21 MonsterCybil: engine Nonex1   port 29x1
+step 21 Parasite: engine Nonex1   port 0x1
+step 22 MonsterCybil: engine Nonex31   port 29x33
+step 22 Parasite: engine Nonex31   port 0x33
+step 23 MonsterCybil: engine Nonex746   port 29x634
+step 23 Parasite: engine Nonex746   port 0x634
+step 24 MonsterCybil: engine Nonex696   port 29x582
+step 24 Parasite: engine Nonex696   port 0x582
+step 25 MonsterCybil: engine Nonex291   port 29x253
+step 25 Parasite: engine Nonex291   port 0x253
+step 26 MonsterCybil: engine Nonex408   port 29x348
+step 26 Parasite: engine Nonex408   port 0x348
+step 27 MonsterCybil: engine Nonex40   port 29x39
+step 27 Parasite: engine Nonex40   port 0x39
+step 28 MonsterCybil: engine Nonex3   port 29x3
+step 28 Parasite: engine Nonex3   port 0x3
+step 29 Harry: engine 52x1   port 52x6 53x904
+step 29 Harry upper: engine 52x1   port 52x6 53x904
+step 29 MonsterCybil: engine Nonex1   port 29x910
+step 29 Parasite: engine Nonex1   port 0x910
+58 of 92 status sequences differ

@@ -1,0 +1,32 @@
+S7 HALLWAY — the armed + kind-0-row driver: BYTE-IDENTICAL before/after
+(before = pristine origin/main @ 6053d3f6; after = audit/w181-hero-freeze-law)
+
+1. The [anm-trace] per-tick status trace (HP0003 room + HERO chara, 3.4 s,
+   204 chara ticks) — the deduped status runs:
+     before: 52x1 103x203
+     after:  52x1 103x203
+   The raw [anm-trace] t000..t203 lines diff: IDENTICAL (no output).
+
+2. The traced-port harness (cmpanim format, room ER04FD.glb, 40 s, 2409 ticks
+   — every actor, status/keyframe/alpha/time/pos/rot per tick):
+     diff hallway_port_before.txt hallway_port_after.txt
+     -> BYTE-IDENTICAL (no output)
+
+3. The render pair (t=3.4 s):
+     s7_hallway_before_t34.png  md5 323131c480357f23a452a3b2883e3fa6
+     s7_hallway_after_t34.png   md5 323131c480357f23a452a3b2883e3fa6  IDENTICAL
+
+4. The only trace difference anywhere: the [cuttrace] step-0 log lines — the
+   patched build logs the arm fire's write ("[cuttrace] step 0: the player's
+   status 52") twice more (the boot's two sh1_dms_driver_attach passes; the
+   double attach itself is pre-existing: "driver SEMANTICS armed" and the
+   letterbox ForceShow both already print twice on pristine main). The write
+   collapses into the armed walk's own step-0 fire (the same pending 52, the
+   same first tick): the ANIM SEQUENCE IS UNCHANGED.
+
+Why the collapse is exact: the arm fire latches the pending one-shot write
+(semPlNew/semPlStatus = 52) at the attach; the armed walk's own step-0 kind-0
+row fires sem_player_state(p, 0, 52) on the first tick (before the anim
+script tick consumes the pending write) — the same write, overwritten with the
+same value, ONE consume, one 52 tick — the sequence the walk already produced
+on pristine main.

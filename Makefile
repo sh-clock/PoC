@@ -48,6 +48,9 @@ all: $(BIN)
 # the binary predated the header). They are prerequisites now.
 # W134-A9: the same class for sh1_audio.c's own header (sh1_audio_sfx.h,
 # the SFX dispatch API surface) — included by the component, not the stub.
+# W181: the same class for sh1_dms.c's cadence table (sh1_dms_cad_tab.h,
+# the generated per-step walk grid — included by the component, not the
+# stub).
 $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/flare_tim_data.h src/dr_wave_data.h src/water_tim_data.h \
     src/tv_tim_data.h src/fire_tim_data.h src/glass_tim_data.h src/sh_sine_table.h src/sh_font8.h \
@@ -57,7 +60,7 @@ $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/sh1_gte.h src/sh1_vcam.h src/sh1_glyph.h src/sh1_perf.h \
     src/sh1_anm_map_infos.h src/sh1_anm_npc_infos.h \
     src/sh1_npc_state_map.h src/sh1_npc_enemy_state_map.h src/sh1_dms_dr_tab.h \
-    src/sh1_audio_sfx.h src/sh1_cutscene_border_tab.h \
+    src/sh1_audio_sfx.h src/sh1_cutscene_border_tab.h src/sh1_dms_cad_tab.h \
     src/sh1_log.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 

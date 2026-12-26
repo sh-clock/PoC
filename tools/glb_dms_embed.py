@@ -854,6 +854,17 @@ def semantics_fields(name, sem):
                         "law": 1, "track": c.get("bgm", ""),
                         "bgm": c.get("bgm", "")}
                        for c in entry.get("newSongs", [])],
+        # W181 (the S3/BGM family remainder): the sticky map-header
+        # Bgm_SongChange rows (bgm_update.c:361-367 — the write makes the
+        # post-cutscene map KEEP the target; the runtime consumer applies
+        # the engine's own UpdateLayers no-write guard). The pre-W181
+        # embeds carry no songChanges key — absent = no row (read
+        # identically by the older loaders).
+        "songChanges": [{"step": c["step"],
+                         "fnGroup": c.get("fnGroup", 0),
+                         "track": c.get("bgm", ""),
+                         "cite": c["cite"]}
+                        for c in entry.get("songChanges", [])],
         "rumbles": [{"fnGroup": c.get("fnGroup", 0),
                       "lo": c.get("lo", -2), "hi": c.get("hi", -2),
                       "cite": c["cite"]}

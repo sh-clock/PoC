@@ -218,19 +218,28 @@ static CamPose live_current_pose(const LiveApp *A) {
 /* advance the live/benchmark session by `dt` seconds of OUTPUT time on
  * the engine's whole-tick grid; returns the pose to render this frame  */
 static CamPose live_advance(LiveApp *A, double dt) {
-    /* W155: THE CUTSCENE TICK DOMAIN — GameState_MapEvent_Update sets
-     * g_IntervalVBlanks = 1 (game_sys_states.c:1029-1035, 0x8003AA4C
-     * step 0) BEFORE the map event func runs: the cutscene state's
-     * present waits ONE vblank per MainLoop iteration (game_main.c:274
-     * `while (g_VBlanks < g_IntervalVBlanks)`), so the cutscene domain's
-     * NOMINAL tick is 263 hblanks -> g_DeltaTime = Q12_MULT(263, 1063)>>12
-     * = 68 Q12 @ 60 nominal ticks/s (TRUNCATED — the engine's own Q12
-     * law, never the float 1/60; 60x68/4096 = 0.99609 s per wall second,
-     * the engine's own under-run). Gameplay (SysState_Gameplay,
-     * game_sys_states.c:90) keeps interval=2 -> 526 hblanks -> 136 Q12
-     * @ 30 Hz — the map sessions stay on the 136 grid BYTE-IDENTICAL to
-     * the pre-W155 law. The V_BLANKS_MAX cap (game_main.c:136) is
-     * 4 VBLANKS on both grids: 2 map ticks, 4 cutscene ticks. */
+    /* W155/W181: THE CUTSCENE TICK DOMAIN — the engine's real cutscene
+     * path is InGame + SysState_EventCallback (game_sys_states.c:805-813:
+     * the g_DeltaTime restore + the mapEventFuncs dispatch), a
+     * NON-Gameplay sysState, so the MainLoop present waits ONE VSync
+     * per iteration (game_main.c:258-263) — the nominal tick is ONE
+     * vblank: 263 hblanks -> g_DeltaTime = Q12_MULT(263, 1063)>>12 =
+     * 68 Q12 @ 60 nominal ticks/s (TRUNCATED — the engine's own Q12
+     * law, never the float 1/60; 60x68/4096 = 0.99609 s per wall
+     * second, the engine's own under-run). (The W155 form cited
+     * GameState_MapEvent_Update's g_IntervalVBlanks=1 write — the
+     * DEAD state: no Game_StateSetNext(GameState_MapEvent) site
+     * exists in the decomp src/, the write is unreachable; the
+     * reachable law is the one-VSync-per-iteration present, the same
+     * 1-vblank minimum.) Gameplay (SysState_Gameplay,
+     * game_sys_states.c:90) keeps interval=2 -> 526 hblanks -> 136
+     * Q12 @ 30 Hz — the map sessions stay on the 136 grid
+     * BYTE-IDENTICAL to the pre-W155 law. The V_BLANKS_MAX cap
+     * (game_main.c:136) is 4 VBLANKS on both grids: 2 map ticks, 4
+     * cutscene ticks. W181: the LIVE window keeps this k-ladder law
+     * (the port machine's real frame time = the engine's vCount law
+     * ON THIS MACHINE); the profile-driven "engine on the PS1" model
+     * is the DUMP/SHOT walks' own (sh1_dms_cutscene_step_dt). */
     const int csDomain = sh1_dms_cutscene_domain(A->ovr.cut);
     const double tickDt = csDomain ? sh1_dms_cutscene_tick_nominal()
                                    : (1.0 / 30.0);

@@ -712,6 +712,11 @@ static int dms_character_transform_get(int32_t posQ12[3], int32_t rotQ12[3],
  * table row types Sh1DmsTabRow/Sh1DmsTabAnim); the table's own W101/W102
  * documentation block sits at its original site further below. */
 #include "sh1_dms_dr_tab.h"
+/* W181: the generated per-step CADENCE table (gen_cadence_tab.py <-
+ * tools/driver_cadence.json — the W180 S1 census): the measured
+ * per-driver, per-step mean vblanks/tick of the ORIGINAL code, the
+ * per-step vcount source the dump/shot walks' dt ladder consumes. */
+#include "sh1_dms_cad_tab.h"
 /* W123/E1: the generated NPC SetState->anim map (gen_npc_state_map.py) */
 #include "sh1_npc_state_map.h"
 #include "sh1_player_state_map.h"   /* W137: Harry's states */
@@ -918,6 +923,25 @@ typedef struct { int step; int fnGroup; int falls; } Sh1DmsSemFall;
  * rows (step + fnGroup), sem_enter_step fires the law. */
 typedef struct { int step; int fnGroup; int law;
                  char track[16]; } Sh1DmsSemCross;
+/* W181 (S3/BGM): THE STICKY MAP-HEADER SONG-CHANGE ROW —
+ * Bgm_SongChange(bgmIdx) (bgm_update.c:361-367: `if (bgmIdx !=
+ * BgmCmd_UpdateLayers) g_MapOverlayHdr.bgmCmd = bgmIdx;` — NO
+ * playback change at the call site). The sticky cmd is consumed at
+ * the next load/boot BGM control pass (Sd_BgmControl, song_control.c:
+ * 46-89): Sd_BgmUpdate (:137-143) re-runs the map bgmEvent decision
+ * ONLY for BgmCmd_UpdateTrack — any OTHER sticky value overrides the
+ * map's per-room default — then Sd_ActiveBgmCheck (:91-103): the
+ * target already playing => the seamless no-op, else the stop +
+ * Sd_BgmSet. The corpus's two driver sites (NURSE1 case 0 x2,
+ * map7_s01_2.c:257 / map7_s02_2.c:393, both BgmCmd_Track4, both
+ * immediately before the case-1 Bgm_CrossfadeToTrack(BgmCmd_Track4))
+ * latch the post-cutscene map's track: the crossfade makes Track4
+ * current NOW and the sticky write makes the room KEEP it. The fire
+ * (sem_enter_step -> sh1_audio_cutscene_song_change) applies the
+ * engine's own UpdateLayers no-write guard. track[20]: the guard's
+ * own token ("BgmCmd_UpdateLayers") must fit whole. */
+typedef struct { int step; int fnGroup;
+                 char track[20]; } Sh1DmsSemSongChange;
 /* W135-A6: THE PAD-VIBRATION ROW — Vibration_Rumble() under its
  * pre-switch step-window guard (the four ending sites); the port has
  * no pad, the row fires ONCE as the traced presentation event. */
@@ -1317,12 +1341,14 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemFall   semFalls[SH1_DMS_SEM_STEPS];
     int             semFallsN;
     Sh1DmsSemCross   semCross[SH1_DMS_SEM_STEPS];
+    Sh1DmsSemSongChange semSongChange[SH1_DMS_SEM_STEPS];
     Sh1DmsSemRumble  semRumble[SH1_DMS_SEM_STEPS];
     Sh1DmsSemVibPlay semVibPlays[SH1_DMS_SEM_STEPS];
     int             semMaxStep[SH1_DMS_SEM_FNS];
     int             semMsgsN, semStatesN, semSpawnsN, semWaitsN;
     int             semSfxN, semTimersN, semFadesN;
     int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
+    int             semSongChangeN;   /* W181: the sticky song rows */
     int             semVibPlayN;
     int             semJumpsN, semAGatesN;
     int             semDmsReadsN, semClearsN, semAwaitsN, semTimerSetsN;
@@ -2030,6 +2056,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semWaitsN = p->semSfxN = p->semTimersN = 0;
                 p->semFadesN = p->semStepIncN = p->semStepResetN = 0;
                 p->semCrossN = 0;
+                p->semSongChangeN = 0;   /* W181: the sticky rows */
                 p->semRumbleN = 0;
                 p->semVibPlayN = 0;
                 p->semJumpsN = 0;
@@ -2446,6 +2473,31 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         snprintf(r->track, sizeof(r->track), "%s",
                                  jstr(ev, "track", ""));
                         p->semCrossN++;
+                    }
+                }
+                /* W181 (S3/BGM): the STICKY SONG-CHANGE rows — the embed's
+                 * songChanges[] list (the same (fnGroup, step) key the
+                 * cross family rides; the twin overlays' content-equal
+                 * rows dedupe). A pre-W181 embed carries no key: absent
+                 * = no row, and the compiled patch pass below back-fills
+                 * from the generated tables (the skipGates precedent). */
+                const JValue *scJ = jarr(drv, "songChanges");
+                for (int i = 0; i < jcount(scJ); i++) {
+                    const JValue *ev = jat(scJ, i);
+                    if (!ev || ev->type != JV_OBJ) continue;
+                    int v = jint(ev, "step", 0);
+                    int fg = jint(ev, "fnGroup", 0);
+                    int dup = 0;
+                    for (int e = 0; e < p->semSongChangeN && !dup; e++)
+                        if (p->semSongChange[e].fnGroup == fg &&
+                            p->semSongChange[e].step == v) dup = 1;
+                    if (!dup && p->semSongChangeN < SH1_DMS_SEM_STEPS) {
+                        Sh1DmsSemSongChange *r =
+                            &p->semSongChange[p->semSongChangeN++];
+                        r->step = v;
+                        r->fnGroup = fg;
+                        snprintf(r->track, sizeof(r->track), "%s",
+                                 jstr(ev, "track", ""));
                     }
                 }
                 /* W135-A6: the pad-vibration rows — the pre-switch
@@ -3552,6 +3604,9 @@ static const Sh1SemCDriver *sem_cdrv(const Sh1DmsPlayer *p) {
 static const Sh1SemCDriver *sh1_dms_semc_find(const char *base);
 static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
                                       const Sh1SemCDriver *d);
+/* W181-S7: the arm-time freeze fire (the driver's case-0
+ * Player_ControlFreeze rows) — defined at the sem_player_* seam */
+static void sem_player_freeze_arm_fire(Sh1DmsPlayer *p, const char *base);
 static const Sh1SemCDriver *sh1_dms_semc_find(const char *base) {
     if (!base || !base[0]) return NULL;
     for (int i = 0; k_semCDrivers[i].name; i++)
@@ -3754,6 +3809,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
     p->semStepIncN = p->semStepResetN = p->semCrossN = 0;
+    p->semSongChangeN = 0;   /* W181: the sticky song rows */
     p->semRumbleN = 0;
     p->semVibPlayN = 0;
     p->semJumpsN = p->semAGatesN = 0;
@@ -3975,6 +4031,15 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         r->step = d->cross[i].step; r->fnGroup = d->cross[i].fnGroup;
         r->law = d->cross[i].law;
         snprintf(r->track, sizeof(r->track), "%s", d->cross[i].track);
+    }
+    /* W181 (S3/BGM): the sticky song-change rows (the compiled twin of
+     * the embed's songChanges[] — the same (fnGroup, step) key) */
+    for (int i = 0; i < d->nSongChange &&
+             p->semSongChangeN < SH1_DMS_SEM_STEPS; i++) {
+        Sh1DmsSemSongChange *r = &p->semSongChange[p->semSongChangeN++];
+        r->step = d->songChange[i].step;
+        r->fnGroup = d->songChange[i].fnGroup;
+        snprintf(r->track, sizeof(r->track), "%s", d->songChange[i].track);
     }
     for (int i = 0; i < d->nRumble &&
              p->semRumbleN < SH1_DMS_SEM_STEPS; i++) {
@@ -4360,6 +4425,26 @@ static void sh1_dms_sem_load_timers(Sh1DmsPlayer *p,
                 }
             }
         }
+    }
+}
+
+/* W181 (S3/BGM): the same patch for the STICKY SONG-CHANGE rows — an
+ * embed made before W181 carries no songChanges[] (the family is new:
+ * NURSE1's two case-0 sites), and the compiled rows must back-fill it
+ * or the post-cutscene map's keep-track law never arms. The fire is
+ * behavioral (the cutscene END's room restore consults the latch),
+ * hence the patch here and not the rumble/vib data-only classes. */
+static void sh1_dms_sem_load_songchanges(Sh1DmsPlayer *p,
+                                          const Sh1SemCDriver *d) {
+    if (!d || p->semSongChangeN > 0)
+        return;   /* the embed's own rows own the latch — nothing to do */
+    for (int i = 0; i < d->nSongChange &&
+         p->semSongChangeN < SH1_DMS_SEM_STEPS; i++) {
+        Sh1DmsSemSongChange *r = &p->semSongChange[p->semSongChangeN++];
+        r->step = d->songChange[i].step;
+        r->fnGroup = d->songChange[i].fnGroup;
+        snprintf(r->track, sizeof(r->track), "%s",
+                 d->songChange[i].track);
     }
 }
 
@@ -4770,6 +4855,12 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
     if (!p->dms.path[0]) return;
     char base[64];
     dms_base_name(p->dms.path, base, sizeof(base));
+    /* W181-S7: THE ARM-TIME FREEZE FIRE — the case-0 law for EVERY
+     * driver, armed or not (fired before the OPEN branch: OPEN is the
+     * port's one driver family with no compiled semantics entry, and
+     * it freezes in the engine like every one of the 30+ kind-0-row
+     * drivers — map0_s00_2.c:108). */
+    sem_player_freeze_arm_fire(p, base);
     if (!strcmp(base, "OPEN")) {
         p->driver = &s_openDriver;
         /* W137: MapEvent_CutsceneOpening carries the post-switch DMS feed
@@ -4839,6 +4930,10 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                  * load, the same data either way) */
                 if (p->semSkipGatesN == 0)
                     sh1_dms_sem_load_skipgates(p, semc);
+                /* W181 (S3/BGM): the same patch for the sticky song rows
+                 * (an embed made before W181 carries no songChanges[]) */
+                if (p->semSongChangeN == 0)
+                    sh1_dms_sem_load_songchanges(p, semc);
                 /* W137: the same patch for the camera rows — an embed made
                  * before W136-T4 has no cams[], and that is every published
                  * corpus up to glbc-b71eba4b022a */
@@ -5265,6 +5360,9 @@ extern void sh1_audio_dialogue_xa_clock(double dt);   /* W137 */
 /* W135-A6: the BGM crossfade / new-song row fire (sh1_audio.c — the
  * sh1_audio_sfx.h surface; the unity order resolves the extern) */
 extern void sh1_audio_bgm_track_switch(const char *track, int law);
+/* W181 (S3/BGM): the sticky map-header Bgm_SongChange fire (the
+ * sem_enter_step site routes here) */
+extern void sh1_audio_cutscene_song_change(const char *track);
 
 /* ==================================================================== */
 /* W122-A4: THE DRIVER-SEMANTICS WALK — the engine's switch replay.       */
@@ -5484,6 +5582,62 @@ static void sem_player_state(Sh1DmsPlayer *p, int step, int state) {
         }
 }
 
+/* W181-S7: THE ARM-TIME FREEZE FIRE. The engine's freeze law is the
+ * DRIVER's own case-0 row: every Player_ControlFreeze() call site in
+ * the corpus sits at the driver's case 0 (k_playerControlCalls' kind-0
+ * rows are ALL step 0 — e.g. HALLWAY map7_s02_2.c:2108, OPEN
+ * map0_s00_2.c:108), and its anim effect is
+ * Player_ExtraStateSet(PlayerState_Reset) (player.c:266) + the frozen
+ * updater's one-shot Idle write (sharedFunc_800CDAA8_0_s02's Reset
+ * case: Model_AnimStatusSet(&player->model, HarryAnim_Idle, false) =
+ * status 52, sharedFunc_800CDAA8_0_s02.h:292-315 — every map defines
+ * HAS_PlayerState_Reset, :74-77 "All maps have 52").
+ *
+ * The port armed the hero on the chara-add DEFAULT WALK
+ * (sh1_anm.c:2944-2946) and the freeze row fired ONLY under the armed
+ * semantics walk (sem_enter_step -> sem_player_calls, :5331-5334/:5480
+ * — the walk's step-0 one-shot). A boot with no walk (no compiled
+ * entry: the un-armed case, e.g. OPEN's dedicated s_openDriver path)
+ * walked the DMS track with the status stuck on the WalkForward loop
+ * (packed 4->5, sh1_anm.c:646-647) for the whole cutscene — the
+ * "HERO plays the default walking animation" bug. Firing the SAME
+ * row's write at the ARM (cutscene_arm_loaded / cutscene_rewind ->
+ * sh1_dms_driver_attach, the case-0 equivalent) makes the freeze law
+ * hold for EVERY driver — armed or not; the armed walk's own step-0
+ * fire still follows on the first tick (the same write, idempotent).
+ * Drivers WITHOUT a kind-0 row (NURSE2 func_800D7A60 — its case 0
+ * never calls Player_ControlFreeze, map7_s01_2.c:411-435; AQSH1
+ * func_800D2408, map4_s01_2.c:373-394; the END* per-file rows — the
+ * chain master froze before the segment, map7_s03_3.c:5272) keep the
+ * engine's own no-freeze law: NO write at the arm. */
+static void sem_player_freeze_arm_fire(Sh1DmsPlayer *p, const char *base) {
+    int hasFreeze = 0;
+    for (int i = 0; k_playerControlCalls[i].name; i++) {
+        const Sh1PlayerCallRow *r = &k_playerControlCalls[i];
+        if (r->kind != 0 || strcmp(r->name, base)) continue;
+        hasFreeze = 1;   /* every kind-0 row is step 0 — the case-0 law */
+        break;
+    }
+    if (!hasFreeze) return;
+    /* Player_ExtraStateSet(PlayerState_Reset) (player.h:508-517) + the
+     * driver's own k_playerStateMap state-52 row (the {name, 0, 52, 52}
+     * direct rows, one per driver) — the same resolution the walk's
+     * kind-0 fire takes (sem_player_calls -> sem_player_state(p, step,
+     * 52)), by name: the un-armed boot has no sem_cdrv entry to match
+     * sem_is_drv against. fnGroup 0 = the file's own fn (both AQRM
+     * fnGroups' freeze rows write the same 52). */
+    p->semPlState = 52;
+    p->semPlReset = p->semPlNext = 0;
+    for (int i = 0; k_playerStateMap[i].name; i++)
+        if (k_playerStateMap[i].state == 52 && k_playerStateMap[i].status >= 0 &&
+            k_playerStateMap[i].fnGroup == 0 &&
+            !strcmp(k_playerStateMap[i].name, base)) {
+            sem_player_write(p, 0, k_playerStateMap[i].status, 0);
+            return;
+        }
+    sem_player_write(p, 0, 52, 0);
+}
+
 /* the calls that change his state without a SetState (k_playerControlCalls):
  * once at the step's entry, or (AnimReset) on every tick of the step. 0 = none */
 static int sem_player_calls(Sh1DmsPlayer *p, int step, int everyTick) {
@@ -5526,10 +5680,27 @@ static int sem_player_unfreeze_kind(const Sh1DmsPlayer *p) {
 }
 
 /* the player's half of the tick, before the animation update: the status to
- * write (-1 = none). *steps = 0: no driver semantics, the timer rows stand. */
+ * write (-1 = none). *steps = 0: no driver semantics AND no pending freeze
+ * write — the timer rows stand (W181-S7: a pending write — the arm fire —
+ * is consumed on the step channel even un-armed; the freeze is the driver's
+ * case-0 row, not a DMS row). */
 int sh1_dms_player_step_status(Sh1DmsPlayer *p, int keyframeIdx, int *steps, int *pose) {
     *steps = sem_cdrv(p) && (p->semMsgsN > 0 || p->semTimersN > 0 || p->semStatesN > 0);
-    if (!*steps) return -1;
+    if (!*steps) {
+        /* W181-S7: the freeze/idle rows (k_playerControlCalls) fire for
+         * EVERY driver — armed or not (the engine's freeze is the
+         * driver's own case-0 row, player.c:245-266; the arm fire
+         * sem_player_freeze_arm_fire latches the same pending one-shot
+         * write the armed walk's step-0 fire produces). A pending write
+         * is consumed on the STEP channel even when the walk is not
+         * armed; the timer rows keep owning the ongoing timeline once
+         * the write lands (sh1_dms_driver_anim_state below). */
+        if (!p->semPlNew) return -1;
+        *steps = 1;
+        *pose = p->semPlNew == 2;
+        p->semPlNew = 0;
+        return p->semPlStatus;
+    }
     if (p->semPlNext && !p->semPlNew) sem_player_state(p, p->semAtStep, p->semPlNext);
     /* what the running case leaves for the next tick: Player_AnimStateReset
      * grants a reset (player.h:569), a state may pass itself on */
@@ -6668,6 +6839,29 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                     "(track %s, law %d)\n", step, c->track, c->law);
         sh1_audio_bgm_track_switch(c->track, c->law);
     }
+    /* W181 (S3/BGM): THE STICKY SONG-CHANGE rows — the engine's own
+     * case-body Bgm_SongChange(bgmIdx) writes (NURSE1 case 0 x2,
+     * map7_s01_2.c:257 / map7_s02_2.c:393, both BgmCmd_Track4) fire at
+     * the step ENTRY like the cross family. NO playback change happens
+     * here (bgm_update.c:361-367 is a map-header write only) — the
+     * target routes to sh1_audio_cutscene_song_change, which latches
+     * the sticky cmd the cutscene END's room restore consults (the
+     * Sd_BgmControl pass the next load/boot runs: Sd_BgmUpdate's
+     * no-re-decision for a sticky cmd != BgmCmd_UpdateTrack +
+     * Sd_ActiveBgmCheck's already-active seamless no-op — song_control.c
+     * :46-89/:137-143). */
+    for (int i = 0; i < p->semSongChangeN; i++) {
+        const Sh1DmsSemSongChange *c = &p->semSongChange[i];
+        if (c->fnGroup != fn || c->step != step) continue;
+        if (!c->track[0]) continue;
+        if (sh1_dms_step_trace()) printf("[cutscene] step %d: Bgm_SongChange(%s) — the sticky "
+               "map-header write (bgm_update.c:361-367; the post-cutscene "
+               "room keeps it)\n", step, c->track);
+        if (getenv("FOGPOC_CUTTRACE"))
+            fprintf(stderr, "[cuttrace] step %d: the sticky song-change "
+                    "row fires (track %s)\n", step, c->track);
+        sh1_audio_cutscene_song_change(c->track);
+    }
     /* W135-A6: THE PAD-VIBRATION row — Vibration_Rumble() under its
      * pre-switch step-window guard (the four ending sites: func_800E62CC
      * >= 12 :6608-6611, func_800E7380 6..9 :7087-7090, func_800E787C
@@ -7671,6 +7865,16 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * (map_msg.c:96-120) -> the FIRST audioCmd fires         */
                 p->semMsgIdx = m->msgIdx;
                 sh1_mapmsg_start(&p->msg, m->pages[0]);
+                /* W181-S2: the WithAudio form's flag — the engine arms
+                 * BgmStatusFlag_VoiceDialog at EVERY Event_DisplayMapMsg-
+                 * WithAudio call (events_util.c:568; cleared per MainLoop
+                 * top, game_main.c:196, re-armed by the re-running case
+                 * body) — the page's XA-load hold (map_msg.c:122-139) and
+                 * the FINISH/chain SD_Call(19) gates (:183-186/:277-280)
+                 * both key on it. The walk's row carries the form: the
+                 * extractor's `plain` marks the Event_DisplayMapMsg rows
+                 * (no VoiceDialog, no hold, no page stops). */
+                p->msg.voiceDialog = !m->plain;
                 if (m->nPages > 1) {
                     /* the V54 chain — the successor pages as a POINTER
                      * list (the pages are 2-D storage, NOT a pointer
@@ -7708,14 +7912,20 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 int fin = sh1_mapmsg_tick(&p->msg, dt);
                 if (p->msg.chainIdx > prevChain) {
                     /* a PAGE advanced (map_msg.c:229-283): SD_Call(19) stops
-                     * the line + the Finish return fires the NEXT audioCmd   */
-                    sh1_audio_dialogue_xa_stop();
+                     * the line + the Finish return fires the NEXT audioCmd
+                     * — W181-S2: the engine gates the stop on VoiceDialog
+                     * (map_msg.c:277-280 — the WithAudio form only; a
+                     * plain row's advance never stops a line) */
+                    if (!m->plain) sh1_audio_dialogue_xa_stop();
                     sem_fire_next(p, m);
                 }
                 if (fin) {
                     /* SelectEntry0 — the message ENDS; the step advances    */
-                    sh1_audio_dialogue_xa_stop();   /* map_msg.c:183-186: the FINISH branch's
-                                                    * SD_Call(19) (VoiceDialog) — the line stop */
+                    if (!m->plain)
+                        sh1_audio_dialogue_xa_stop();  /* map_msg.c:183-186: the FINISH branch's
+                                                    * SD_Call(19) — the engine's own
+                                                    * VoiceDialog gate (a plain row never
+                                                    * stops the line) — the line stop */
                     p->semMsgIdx = -1;
                     p->semStep = step + 1;         /* SysWork_StateStepIncrement(0) —
                                                     * events_util.c:571-573 */
@@ -7765,12 +7975,16 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         if (sh1_mapmsg_input_advance(&p->msg)) {
                             /* the chained form — the Finish return: stop the
                              * line + fire the NEXT audioCmd (the plain rows
-                             * carry none — nAudio 0 — the guards hold)      */
-                            sh1_audio_dialogue_xa_stop();
+                             * carry none — nAudio 0 — the guards hold);
+                             * W181-S2: the stop is VoiceDialog-gated
+                             * (map_msg.c:277-280) */
+                            if (!m->plain) sh1_audio_dialogue_xa_stop();
                             sem_fire_next(p, m);
                         } else {
                             /* SelectEntry0 — the message ENDS             */
-                            sh1_audio_dialogue_xa_stop();
+                            if (!m->plain)
+                                sh1_audio_dialogue_xa_stop();  /* map_msg.c:183-186 (the
+                                                    * VoiceDialog gate) */
                             p->semMsgIdx = -1;
                             p->semStep = step + 1;
                             p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
@@ -8958,23 +9172,33 @@ double sh1_dms_player_wall_total(const Sh1DmsPlayer *p) {
  *  0 = neither (no latched camera, no feed tick — e.g. the off-window
  *      before any camSet row fired): the caller holds its last compose. */
 /* ==================================================================== */
-/* W155: THE CUTSCENE TICK LAW — the engine's OWN interval=1 domain.     */
-/* GameState_MapEvent_Update (game_sys_states.c:1029-1035, 0x8003AA4C   */
-/* step 0) sets g_IntervalVBlanks = 1 BEFORE the map event func runs —  */
-/* the cutscene state's present waits ONE vblank per MainLoop iteration */
-/* (game_main.c:274's `while (g_VBlanks < g_IntervalVBlanks)`), so */
-/* the cutscene domain's NOMINAL tick is 263 hblanks: vCount = 263 ->   */
-/* g_DeltaTime = Q12_MULT(263, 1063) >> 12 = 68 (TRUNCATED — the        */
-/* engine's own Q12 truncation, NOT the float 1/60; 60 nominal ticks/s   */
-/* of 68 Q12 = 0.99609 s per wall second, the engine's own under-run).  */
-/* Gameplay (SysState_Gameplay, game_sys_states.c:90) keeps interval=2  */
-/* -> 526 hblanks -> 136 Q12 @ 30 Hz — the PoC's map paths stay on the  */
-/* 136 grid untouched. The variable-timestep stall ladder (game_main.  */
-/* c:288 `g_VBlanks = MIN(..., V_BLANKS_MAX=4)` + vCount = MIN(GsGet-  */
-/* Vcount(), 1052), game_main.c:131-133/292): k elapsed vblanks -> ONE */
-/* update of Q12_MULT(MIN(k,4)*263, 1063) >> 12: k=1->68, 2->136,      */
-/* 3->204, >=4->273 (the V_BLANKS_MAX cap) — one MainLoop iteration    */
-/* per frame, the tick-count-keyed laws advancing ONCE per update.      */
+/* W155/W181: THE CUTSCENE TICK LAW — the engine's OWN per-frame dt      */
+/* ladder.                                                               */
+/*                                                                       */
+/* THE DEAD STATE (the W155 premise, retired): GameState_MapEvent is    */
+/* NEVER ENTERED on the retail disc — NO Game_StateSetNext(GameState_    */
+/* MapEvent) call site exists anywhere in the decomp src/ (only the     */
+/* state table game_main.c:56 and the demo classifier demo.c:238        */
+/* reference it); its Update's g_IntervalVBlanks = 1 write               */
+/* (game_sys_states.c:1028-1035) is therefore unreachable. The REAL    */
+/* cutscene path is InGame + SysState_EventCallback:                    */
+/* SysState_EventCallback_Update restores g_DeltaTime = g_DeltaTimeCpy */
+/* (the last Gameplay dt) and dispatches g_MapOverlayHdr.mapEventFuncs[] */
+/* (game_sys_states.c:805-813) — a NON-Gameplay sysState, so the       */
+/* MainLoop present waits ONE VSync per iteration (game_main.c:258-263: */
+/* the non-Gameplay branch's single VSync(SyncMode_Wait)) and           */
+/* g_IntervalVBlanks is NOT consulted there (the interval wait at       */
+/* :274-279 is the Gameplay branch's own; Gameplay keeps interval=2,    */
+/* game_sys_states.c:90). The cutscene tick's MINIMUM is therefore ONE  */
+/* vblank, and its ACTUAL value is the engine's load-following law:     */
+/* vCount = MIN(GsGetVcount(), H_BLANKS_PER_FRAME_MIN=1052) ->          */
+/* g_DeltaTime = Q12_MULT(vCount, H_BLANKS_Q12_TO_SEC_SCALE=1063) >> 12  */
+/* (game_main.c:127-136/:287-295) — the hblanks the frame ACTUALLY took */
+/* (263/vblank), capped at 4 vblanks: k=1->68, 2->136, 3->204, >=4->273 */
+/* Q12 (the V_BLANKS_MAX cap, game_main.c:136/:284) — one MainLoop      */
+/* iteration per presented frame, the tick-count-keyed laws advancing   */
+/* ONCE per update. Gameplay's interval=2 grid (136 Q12) owns the map   */
+/* paths untouched.                                                     */
 /* ==================================================================== */
 double sh1_dms_cutscene_tick_dt(int vblanks)
 {
@@ -8983,16 +9207,100 @@ double sh1_dms_cutscene_tick_dt(int vblanks)
     return (double)((vblanks * 263 * 1063) >> 12) / 4096.0;
 }
 
-/* the cutscene grid's NOMINAL tick (interval=1: 68 Q12) — the map     */
-/* sessions' 1/30 = 136 Q12 form stays the Gameplay domain's own.      */
+/* the cutscene grid's NOMINAL tick (the 1-vblank minimum frame — the
+ * LIVE-presentation window's own grid; the dump/shot walks ride the
+ * per-step cadence walk below instead). The map sessions' 1/30 = 136
+ * Q12 form stays the Gameplay domain's own.                          */
 double sh1_dms_cutscene_tick_nominal(void)
 {
     return (68.0 / 4096.0);
 }
 
-/* the cutscene-domain test: a session is the MapEvent domain when the */
-/* DMS player is attached (the --cutscene arm) — the same domain split */
-/* the engine itself makes (MapEvent vs Gameplay state).              */
+/* ==================================================================== */
+/* W181: THE PER-STEP CADENCE WALK — the measured per-driver grid as the */
+/* ladder's vcount source. The PS1's cutscene cadence is NOT a flat 30   */
+/* Hz: it is load-following (a frame whose CPU+GPU work exceeds the      */
+/* vblank period takes 2+ vblanks), and the W180 S1 census MEASURED it   */
+/* per driver and per step on the ORIGINAL code (the harness's E_VB=0   */
+/* mode; tools/driver_cadence.json via src/sh1_dms_cad_tab.h): 1.21 to  */
+/* 4.00 vblanks/tick across the 46-driver corpus. The #872 §4 mapping   */
+/* rule: per tick, dt = sh1_dms_cutscene_tick_dt(round(measured mean vb  */
+/* of the step the tick STARTS in)) — GsGetVcount is an integer hblank  */
+/* count, a frame takes whole vblanks, and the ladder IS the engine's   */
+/* own law (the V_BLANKS_MAX cap included — a 6-vblank frame is 273 Q12 */
+/* in the engine itself).                                               */
+/*                                                                       */
+/* The step axis: the profile's step = the trace T-line's "step before" */
+/* = the port's semStep at the walk-call TOP (the walk advances semStep */
+/* inside the tick, exactly like the engine's in-body                   */
+/* SysWork_StateStepIncrement). The fnGroup axis: semFnIdx (the same    */
+/* fnGroups the battery's all.py enumerates).                           */
+/*                                                                       */
+/* The fallback chain: (1) the (driver, fnGroup, step) measured mean;    */
+/* (2) the driver's pooled meanVB (steps the engine skipped / the boot  */
+/* step 0 the traces never ticked); (3) the MAP7_S03 finale class       */
+/* (LAST12/LAST3/LAST4/LAST5/ENDAA/ENDAB/ENDBA/ENDBB/ENDC — the 9        */
+/* sub-drivers the battery's all.py skips: no direct per-driver log,   */
+/* the 7 FIN_* runs trace the MASTER chain func_800E3390 on the master's */
+/* own step axis) walks the family's tick-weighted pooled figure        */
+/* (2014 mvb -> rung 2 -> 136 Q12); (4) vb=1 (the 68 Q12 rung) —         */
+/* unmeasured content: no measurement, no change (the pre-W181 law      */
+/* stands; zero blast radius outside the corpus).                       */
+/*                                                                       */
+/* The no-semantics walk (OPEN — the compiled W95 driver; any file the  */
+/* embed/compiled tables did not arm) has NO semStep axis: its lookup   */
+/* uses the driver-mean row directly (rule 2).                          */
+double sh1_dms_cutscene_step_dt(const Sh1DmsPlayer *p)
+{
+    if (!p || !p->dms.buf)
+        return sh1_dms_cutscene_tick_nominal();
+    /* the armed name: the ACTIVE segment's DMS base (the chain/swap
+     * hand-offs re-point it), the file's own base name for the
+     * no-semantics walks (the attach never arms semSegDms there) */
+    char base[64];
+    const char *name = p->semSegDms[0] ? p->semSegDms : base;
+    if (!p->semSegDms[0])
+        dms_base_name(p->dms.path, base, sizeof(base));
+    /* the semantics-walk test mirrors sh1_dms_player_step's own arm
+     * (the walk owns the step machine only when the rows loaded) */
+    const int semWalk = (p->semMsgsN > 0 || p->semTimersN > 0 ||
+                         p->semStatesN > 0);
+    const Sh1DmsCadDriver *e = NULL;
+    for (int i = 0; i < (int)(sizeof(k_dmsCadDrivers) /
+                              sizeof(k_dmsCadDrivers[0])); i++)
+        if (k_dmsCadDrivers[i].fnGroup == p->semFnIdx &&
+            !strcmp(k_dmsCadDrivers[i].name, name)) {
+            e = &k_dmsCadDrivers[i];
+            break;
+        }
+    int mvb;
+    if (e && semWalk) {
+        mvb = e->meanMvb;               /* rule 2 (a missing step) */
+        for (int i = 0; i < e->stepCount; i++) {
+            const Sh1DmsCadStep *s =
+                &k_dmsCadSteps[e->stepFirst + i];
+            if (s->step == p->semStep) { mvb = s->mvb; break; }  /* 1 */
+        }
+    } else if (e) {
+        mvb = e->meanMvb;               /* the no-semantics walk: no step axis */
+    } else {
+        mvb = -1;
+        for (int i = 0; k_dmsCadFinale[i]; i++)
+            if (!strcmp(k_dmsCadFinale[i], name)) {
+                mvb = SH1_DMS_CAD_FINALE_MVB;   /* rule 3 */
+                break;
+            }
+        if (mvb < 0) mvb = 1000;        /* rule 4: unmeasured = vb 1 */
+    }
+    const int vb = (mvb + 500) / 1000;  /* round to the nearest whole vblank */
+    return sh1_dms_cutscene_tick_dt(vb);
+}
+
+/* the cutscene-domain test: a session is the cutscene domain (the
+ * engine's own EventCallback class — the InGame + non-Gameplay
+ * sysState split, game_sys_states.c:111-119) when the DMS player is
+ * attached (the --cutscene arm); the map session keeps the Gameplay
+ * interval=2 grid (game_sys_states.c:90). */
 int sh1_dms_cutscene_domain(const void *cutPtr)
 {
     return cutPtr != NULL;

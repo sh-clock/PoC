@@ -623,6 +623,11 @@ def emit_w2a(out, tab, files, anim):
                " Sh1SemCFall;")
     out.append("typedef struct { int16_t step, fnGroup, law;"
                " const char *track; } Sh1SemCCrossF;")
+    out.append("/* W181 (the S3/BGM family remainder): the sticky "
+               "map-header Bgm_SongChange write (bgm_update.c:361-367)."
+               " */")
+    out.append("typedef struct { int16_t step, fnGroup;"
+               " const char *track; } Sh1SemCSongChange;")
     out.append("typedef struct { int16_t fnGroup, lo, hi; }"
                " Sh1SemCRumble;")
     out.append("typedef struct { int16_t step, fnGroup, scriptIdx;"
@@ -961,6 +966,19 @@ def emit_w2a(out, tab, files, anim):
              for r in _dedupe(e.get("newSongs") or [],
                               lambda r: _rowkey(r, ["fnGroup", "step",
                                                     "bgm"]))])
+        # W181 (the S3/BGM family remainder): the STICKY MAP-HEADER
+        # Bgm_SongChange rows (bgm_update.c:361-367 — the write makes the
+        # post-cutscene map KEEP the target; the runtime consumer applies
+        # the engine's own UpdateLayers no-write guard). Per-STEP rows
+        # keyed (fnGroup, step) like the cross family; the twin overlays'
+        # content-equal rows dedupe (NURSE1's two case-0 writes -> one
+        # compiled row per the twin law).
+        rows["songChange"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "track": r.get("bgm", "")}
+            for r in _dedupe(e.get("songChanges") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "bgm"]))]
         rows["rumble"] = _dedupe(e.get("rumbles") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "lo",
                                                        "hi"]))
@@ -1416,6 +1434,11 @@ def emit_w2a(out, tab, files, anim):
               '{ %d, %d, %d, "%s" }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("law", 0), r.get("track", "")))
+    emit_rows("Sh1SemCSongChange", "k_semCSongChange",
+              [r for n in sem_rows for r in sem_rows[n]["songChange"]],
+              '{ %d, %d, "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("track", "")))
     emit_rows("Sh1SemCRumble", "k_semCRumbles",
               [r for n in sem_rows for r in sem_rows[n]["rumble"]],
               "{ %d, %d, %d }",
@@ -1844,6 +1867,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCStepRow *stepInc; int nStepInc;")
     out.append("  const Sh1SemCStepRow *stepReset; int nStepReset;")
     out.append("  const Sh1SemCCrossF *cross; int nCross;")
+    out.append("  const Sh1SemCSongChange *songChange; int nSongChange;")
     out.append("  const Sh1SemCRumble *rumble; int nRumble;")
     out.append("  const Sh1SemCJump *jumps; int nJumps;")
     out.append("  const Sh1SemCAGate *agates; int nAGates;")
@@ -1904,7 +1928,7 @@ def emit_w2a(out, tab, files, anim):
     off = {}
     for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
               "timers", "fades", "stepInc", "stepReset", "cross",
-              "rumble", "jumps",
+              "songChange", "rumble", "jumps",
               "agates", "dmsReads", "clears", "animFlags", "sfxPoses",
               "awaits",
               "timerC6s",
@@ -1935,7 +1959,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCWaits + %d, %d, k_semCSfx + %d, %d,'
                    ' k_semCTimers + %d, %d, k_semCFades + %d, %d,'
                    ' k_semCStepInc + %d, %d, k_semCStepReset + %d, %d,'
-                   ' k_semCCross + %d, %d, k_semCRumbles + %d, %d,'
+                   ' k_semCCross + %d, %d, k_semCSongChange + %d, %d, k_semCRumbles + %d, %d,'
                    ' k_semCJumps + %d, %d,'
                    ' k_semCAGates + %d, %d, k_semCDmsReads + %d, %d,'
                    ' k_semCClears + %d, %d, k_semCAnimFlags + %d, %d,'
@@ -1971,6 +1995,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "stepInc")], s.get("stepInc", 0),
                       off[(name, "stepReset")], s.get("stepReset", 0),
                       off[(name, "cross")], s.get("cross", 0),
+                      off[(name, "songChange")], s.get("songChange", 0),
                       off[(name, "rumble")], s.get("rumble", 0),
                       off[(name, "jumps")], s.get("jumps", 0),
                       off[(name, "agates")], s.get("agates", 0),
@@ -2008,7 +2033,17 @@ def emit_w2a(out, tab, files, anim):
                       s.get("bloodClears", 0),
                       off[(name, "falls")], s.get("falls", 0),
                       off[(name, "vibPlays")], s.get("vibPlays", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 41 + " }")
+    # W183 (the regeneration-proof law): the sentinel arity is DERIVED
+    # from the LAST EMITTED ROW's own text — one " + " per family pair
+    # (k_semCDisp + off, n, ...), so the count can never drift from the
+    # rows again. The literal head "NULL, NULL, 0," already carries the
+    # name + the FIRST pair (disp), so the repetitions are N-1. A
+    # hand-maintained literal here drifted twice (main's 38 vs its 40
+    # families; the pre-rebase branch's 41 vs 43 after the W182 merges)
+    # — the W181 lesson: the table, the struct and the sentinel must
+    # stay in lockstep WITHOUT a human count.
+    _n_pairs = out[-1].count(' + ')
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * (_n_pairs - 1) + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

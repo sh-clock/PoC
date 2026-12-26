@@ -1,0 +1,244 @@
+step  0 Dahlia: engine Nonex1   port 0x1
+step  0 Flauros: engine Nonex1   port 0x1
+step  0 140: engine Nonex1   port 0x1
+step  1 Harry: engine 53x58   port 52x3
+step  1 Harry upper: engine 53x58   port 52x3
+step  1 Dahlia: engine Nonex58   port 0x3
+step  1 Flauros: engine Nonex58   port 0x3
+step  1 140: engine Nonex58   port 0x3
+step  2 Dahlia: engine Nonex1   port 0x1
+step  2 Flauros: engine Nonex1   port 0x1
+step  2 140: engine Nonex1   port 0x1
+step  3 Dahlia: engine Nonex8   port 0x4
+step  3 Flauros: engine Nonex8   port 0x4
+step  3 140: engine Nonex8   port 0x4
+step  4 Dahlia: engine Nonex346   port 0x251
+step  4 Alessa: engine 3x346   port 3x250 8x1
+step  4 Flauros: engine Nonex346   port 0x251
+step  4 140: engine Nonex346   port 0x251
+step 5: the port does not reach it (engine 1 ticks)
+step  6 Dahlia: engine Nonex38   port 0x36
+step  6 Flauros: engine Nonex38   port 0x36
+step  6 140: engine Nonex38   port 0x36
+step  7 Harry: engine 79x23   port 79x17 144x1
+step  7 Harry upper: engine 79x23   port 79x17 144x1
+step  7 Dahlia: engine Nonex23   port 0x18
+step  7 Flauros: engine Nonex23   port 0x18
+step  7 140: engine Nonex23   port 0x18
+step 8: the port does not reach it (engine 1 ticks)
+step  9 Dahlia: engine Nonex6   port 0x18
+step  9 Flauros: engine Nonex6   port 0x18
+step  9 140: engine Nonex6   port 0x18
+step 10: the port does not reach it (engine 1 ticks)
+step 11 Dahlia: engine Nonex22   port 0x17
+step 11 Flauros: engine Nonex22   port 0x17
+step 11 140: engine Nonex22   port 0x17
+step 12 Dahlia: engine Nonex1   port 0x1
+step 12 Flauros: engine Nonex1   port 0x1
+step 12 140: engine Nonex1   port 0x1
+step 13 Dahlia: engine Nonex29   port 0x30
+step 13 Flauros: engine Nonex29   port 0x30
+step 13 140: engine Nonex29   port 0x30
+step 14 Dahlia: engine Nonex74   port 0x74
+step 14 Flauros: engine Nonex74   port 0x74
+step 14 140: engine Nonex74   port 0x74
+step 15 Dahlia: engine Nonex1   port 0x1
+step 15 Flauros: engine Nonex1   port 0x1
+step 15 140: engine Nonex1   port 0x1
+step 16 Dahlia: engine Nonex18   port 0x20
+step 16 Flauros: engine Nonex18   port 0x20
+step 16 140: engine Nonex18   port 0x20
+step 17 Dahlia: engine Nonex38   port 0x23
+step 17 Flauros: engine Nonex38   port 0x23
+step 17 140: engine Nonex38   port 0x23
+step 18 Dahlia: engine Nonex59   port 0x72
+step 18 Flauros: engine Nonex59   port 0x72
+step 18 140: engine Nonex59   port 0x72
+step 19 Dahlia: engine Nonex1   port 0x1
+step 19 Flauros: engine Nonex1   port 0x1
+step 19 140: engine Nonex1   port 0x1
+step 20 Dahlia: engine Nonex39   port 0x27
+step 20 Flauros: engine Nonex39   port 0x27
+step 20 140: engine Nonex39   port 0x27
+step 21 Dahlia: engine Nonex33   port 0x46
+step 21 Flauros: engine Nonex33   port 0x46
+step 21 140: engine Nonex33   port 0x46
+step 22 Dahlia: engine Nonex1   port 0x1
+step 22 Flauros: engine Nonex1   port 0x1
+step 22 140: engine Nonex1   port 0x1
+step 23 Dahlia: engine Nonex58   port 0x48
+step 23 Flauros: engine Nonex58   port 0x48
+step 23 140: engine Nonex58   port 0x48
+step 24 Dahlia: engine Nonex30   port 0x40
+step 24 Flauros: engine Nonex30   port 0x40
+step 24 140: engine Nonex30   port 0x40
+step 25 Dahlia: engine Nonex1   port 0x1
+step 25 Flauros: engine 3x1   port 0x1
+step 25 140: engine Nonex1   port 0x1
+step 26 Dahlia: engine Nonex139   port 0x140
+step 26 Flauros: engine 3x139   port 0x140
+step 26 140: engine Nonex139   port 0x140
+step 27 Dahlia: engine Nonex1   port 0x1
+step 27 Alessa: engine 6x1   port 17x1
+step 27 Flauros: engine 3x1   port 0x1
+step 27 140: engine Nonex1   port 0x1
+step 28 Dahlia: engine Nonex16   port 0x17
+step 28 Alessa: engine 7x16   port 17x17
+step 28 Flauros: engine 3x16   port 0x17
+step 28 140: engine Nonex16   port 0x17
+step 29 Dahlia: engine Nonex1   port 0x1
+step 29 Alessa: engine 7x1   port 17x1
+step 29 Flauros: engine Nonex1   port 0x1
+step 29 140: engine Nonex1   port 0x1
+step 30 Dahlia: engine Nonex70   port 0x71
+step 30 Alessa: engine 7x70   port 17x71
+step 30 Flauros: engine Nonex70   port 0x71
+step 30 140: engine Nonex70   port 0x71
+step 31 Dahlia: engine Nonex1   port 0x1
+step 31 Alessa: engine 7x1   port 17x1
+step 31 Flauros: engine Nonex1   port 0x1
+step 31 140: engine Nonex1   port 0x1
+step 32 Dahlia: engine Nonex11   port 0x12
+step 32 Alessa: engine 7x11   port 17x12
+step 32 Flauros: engine Nonex11   port 0x12
+step 32 140: engine Nonex11   port 0x12
+step 33 Dahlia: engine Nonex1   port 0x1
+step 33 Alessa: engine 7x1   port 17x1
+step 33 Flauros: engine Nonex1   port 0x1
+step 33 140: engine Nonex1   port 0x1
+step 34 Dahlia: engine Nonex3   port 0x4
+step 34 Alessa: engine 7x3   port 17x4
+step 34 Flauros: engine Nonex3   port 0x4
+step 34 140: engine Nonex3   port 0x4
+step 35: the port does not reach it (engine 1 ticks)
+step 36 Dahlia: engine Nonex28   port 0x15
+step 36 Alessa: engine 7x28   port 17x15
+step 36 Flauros: engine Nonex28   port 0x15
+step 36 140: engine Nonex28   port 0x15
+step 37: the port does not reach it (engine 1 ticks)
+step 38 Harry: engine 79x94   port 79x18 5x1
+step 38 Harry upper: engine 79x94   port 79x18 5x1
+step 38 Dahlia: engine Nonex94   port 0x19
+step 38 Alessa: engine 11x94   port 17x19
+step 38 Flauros: engine Nonex94   port 0x19
+step 38 140: engine Nonex94   port 0x19
+step 39: the port does not reach it (engine 1 ticks)
+step 40 Harry: engine 5x34   port 5x33 79x1
+step 40 Harry upper: engine 5x34   port 5x33 79x1
+step 40 Dahlia: engine Nonex34   port 0x34
+step 40 Alessa: engine 11x34   port 17x34
+step 40 Flauros: engine Nonex34   port 0x34
+step 40 140: engine Nonex34   port 0x34
+step 41: the port does not reach it (engine 1 ticks)
+step 42 Dahlia: engine Nonex149   port 0x112
+step 42 Alessa: engine 11x149   port 17x112
+step 42 Flauros: engine Nonex149   port 0x112
+step 42 130: engine Nonex149   port Nonex111 0x1
+step 42 140: engine Nonex149   port 0x111 Nonex1
+step 43 Dahlia: engine Nonex12   port 0x7
+step 43 Alessa: engine 11x12   port 17x7
+step 43 Flauros: engine Nonex12   port 0x7
+step 43 130: engine Nonex12   port 0x7
+step 44 Dahlia: engine Nonex1   port 0x1
+step 44 Alessa: engine 11x1   port 17x1
+step 44 Flauros: engine Nonex1   port 0x1
+step 44 130: engine Nonex1   port 0x1
+step 45 Dahlia: engine 2x1   port 0x21
+step 45 Alessa: engine 11x1   port 17x21
+step 45 Flauros: engine Nonex1   port 0x21
+step 45 130: engine Nonex1   port 0x21
+step 46 Dahlia: engine 20x1   port 0x21
+step 46 Alessa: engine 11x1   port 17x21
+step 46 Flauros: engine Nonex1   port 0x21
+step 46 130: engine Nonex1   port 0x21
+step 47 Dahlia: engine 21x21   port 0x21
+step 47 Alessa: engine 11x21   port 17x21
+step 47 Flauros: engine Nonex21   port 0x21
+step 47 130: engine Nonex21   port 0x21
+step 48 Dahlia: engine 21x1   port 0x21
+step 48 Alessa: engine 12x1   port 17x21
+step 48 Flauros: engine Nonex1   port 0x21
+step 48 130: engine Nonex1   port 0x21
+step 49 Dahlia: engine 21x105   port 0x21
+step 49 Alessa: engine 12x19 13x86   port 17x21
+step 49 Flauros: engine Nonex105   port 0x21
+step 49 130: engine Nonex105   port 0x21
+step 50 Dahlia: engine 17x1   port 0x16
+step 50 Alessa: engine 18x1   port 17x16
+step 50 Flauros: engine Nonex1   port 0x16
+step 50 130: engine Nonex1   port 0x16
+step 51 Dahlia: engine 17x117   port 0x21
+step 51 Alessa: engine 18x2 19x115   port 17x21
+step 51 Flauros: engine Nonex117   port 0x21
+step 51 130: engine Nonex117   port 0x21
+step 52 Dahlia: engine 17x271   port 0x21
+step 52 Alessa: engine 19x271   port 17x21
+step 52 Flauros: engine Nonex271   port 0x21
+step 52 130: engine Nonex271   port 0x21
+step 53 Dahlia: engine 17x920   port 0x21
+step 53 Alessa: engine 19x920   port 17x21
+step 53 Flauros: engine Nonex920   port 0x21
+step 53 130: engine Nonex920   port 0x21
+step 54 Dahlia: engine 18x1   port 0x21
+step 54 Alessa: engine 19x1   port 17x21
+step 54 Flauros: engine Nonex1   port 0x21
+step 54 130: engine Nonex1   port 0x21
+step 55 Dahlia: engine 18x1 19x72   port 0x16
+step 55 Alessa: engine 19x73   port 17x16
+step 55 Flauros: engine Nonex73   port 0x16
+step 55 130: engine Nonex73   port 0x16
+step 56 Dahlia: engine 19x1   port 0x16
+step 56 Alessa: engine 14x1   port 17x16
+step 56 Flauros: engine Nonex1   port 0x16
+step 56 130: engine Nonex1   port 0x16
+step 57 Dahlia: engine 19x125   port 0x16
+step 57 Alessa: engine 14x14 15x111   port 17x16
+step 57 Flauros: engine Nonex125   port 0x16
+step 57 130: engine Nonex125   port 0x16
+step 58 Dahlia: engine 19x1   port 0x16
+step 58 Alessa: engine 15x1   port 17x16
+step 58 Flauros: engine Nonex1   port 0x16
+step 58 130: engine Nonex1   port 0x16
+step 59 Harry: engine 142x1   port 79x16
+step 59 Harry upper: engine 142x1   port 79x16
+step 59 Dahlia: engine 19x1   port 0x16
+step 59 Alessa: engine 15x1   port 17x16
+step 59 Flauros: engine Nonex1   port 0x16
+step 59 130: engine Nonex1   port 0x16
+step 60 Harry: engine 143x41   port 79x16
+step 60 Harry upper: engine 143x41   port 79x16
+step 60 Dahlia: engine 19x41   port 0x16
+step 60 Alessa: engine 15x41   port 17x16
+step 60 Flauros: engine Nonex41   port 0x16
+step 60 130: engine Nonex41   port 0x16
+step 61 Harry: engine 143x1   port 79x16
+step 61 Harry upper: engine 143x1   port 79x16
+step 61 Dahlia: engine 19x1   port 0x16
+step 61 Alessa: engine 15x1   port 17x16
+step 61 Flauros: engine Nonex1   port 0x16
+step 61 130: engine Nonex1   port 0x16
+step 62 Harry: engine 143x38   port 79x16
+step 62 Harry upper: engine 143x38   port 79x16
+step 62 Dahlia: engine 19x38   port 0x16
+step 62 Alessa: engine 15x38   port 17x16
+step 62 Flauros: engine Nonex38   port 0x16
+step 62 130: engine Nonex38   port 0x16
+step 63 Harry: engine 143x1   port 79x16
+step 63 Harry upper: engine 143x1   port 79x16
+step 63 Dahlia: engine 19x1   port 0x16
+step 63 Alessa: engine 15x1   port 17x16
+step 63 Flauros: engine Nonex1   port 0x16
+step 63 130: engine Nonex1   port 0x16
+step 65 Harry: engine 143x2   port 79x16
+step 65 Harry upper: engine 143x2   port 79x16
+step 65 Dahlia: engine 19x2   port 0x16
+step 65 Alessa: engine 15x2   port 17x16
+step 65 Flauros: engine Nonex2   port 0x16
+step 65 130: engine Nonex2   port 0x16
+step 66 Harry: engine 52x1   port 52x3 53x650
+step 66 Harry upper: engine 52x1   port 52x3 53x650
+step 66 Dahlia: engine Nonex1   port 0x653
+step 66 Alessa: engine Nonex1   port 17x653
+step 66 Flauros: engine Nonex1   port 0x653
+step 66 130: engine Nonex1   port 0x653
+236 of 355 status sequences differ
