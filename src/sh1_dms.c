@@ -3333,6 +3333,9 @@ static const Sh1SemCDriver *sem_cdrv(const Sh1DmsPlayer *p) {
 static const Sh1SemCDriver *sh1_dms_semc_find(const char *base);
 static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
                                       const Sh1SemCDriver *d);
+/* W181-S7: the arm-time freeze fire (the driver's case-0
+ * Player_ControlFreeze rows) — defined at the sem_player_* seam */
+static void sem_player_freeze_arm_fire(Sh1DmsPlayer *p, const char *base);
 static const Sh1SemCDriver *sh1_dms_semc_find(const char *base) {
     if (!base || !base[0]) return NULL;
     for (int i = 0; k_semCDrivers[i].name; i++)
@@ -4502,6 +4505,12 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
     if (!p->dms.path[0]) return;
     char base[64];
     dms_base_name(p->dms.path, base, sizeof(base));
+    /* W181-S7: THE ARM-TIME FREEZE FIRE — the case-0 law for EVERY
+     * driver, armed or not (fired before the OPEN branch: OPEN is the
+     * port's one driver family with no compiled semantics entry, and
+     * it freezes in the engine like every one of the 30+ kind-0-row
+     * drivers — map0_s00_2.c:108). */
+    sem_player_freeze_arm_fire(p, base);
     if (!strcmp(base, "OPEN")) {
         p->driver = &s_openDriver;
         /* W137: MapEvent_CutsceneOpening carries the post-switch DMS feed
@@ -5216,6 +5225,62 @@ static void sem_player_state(Sh1DmsPlayer *p, int step, int state) {
         }
 }
 
+/* W181-S7: THE ARM-TIME FREEZE FIRE. The engine's freeze law is the
+ * DRIVER's own case-0 row: every Player_ControlFreeze() call site in
+ * the corpus sits at the driver's case 0 (k_playerControlCalls' kind-0
+ * rows are ALL step 0 — e.g. HALLWAY map7_s02_2.c:2108, OPEN
+ * map0_s00_2.c:108), and its anim effect is
+ * Player_ExtraStateSet(PlayerState_Reset) (player.c:266) + the frozen
+ * updater's one-shot Idle write (sharedFunc_800CDAA8_0_s02's Reset
+ * case: Model_AnimStatusSet(&player->model, HarryAnim_Idle, false) =
+ * status 52, sharedFunc_800CDAA8_0_s02.h:292-315 — every map defines
+ * HAS_PlayerState_Reset, :74-77 "All maps have 52").
+ *
+ * The port armed the hero on the chara-add DEFAULT WALK
+ * (sh1_anm.c:2944-2946) and the freeze row fired ONLY under the armed
+ * semantics walk (sem_enter_step -> sem_player_calls, :5331-5334/:5480
+ * — the walk's step-0 one-shot). A boot with no walk (no compiled
+ * entry: the un-armed case, e.g. OPEN's dedicated s_openDriver path)
+ * walked the DMS track with the status stuck on the WalkForward loop
+ * (packed 4->5, sh1_anm.c:646-647) for the whole cutscene — the
+ * "HERO plays the default walking animation" bug. Firing the SAME
+ * row's write at the ARM (cutscene_arm_loaded / cutscene_rewind ->
+ * sh1_dms_driver_attach, the case-0 equivalent) makes the freeze law
+ * hold for EVERY driver — armed or not; the armed walk's own step-0
+ * fire still follows on the first tick (the same write, idempotent).
+ * Drivers WITHOUT a kind-0 row (NURSE2 func_800D7A60 — its case 0
+ * never calls Player_ControlFreeze, map7_s01_2.c:411-435; AQSH1
+ * func_800D2408, map4_s01_2.c:373-394; the END* per-file rows — the
+ * chain master froze before the segment, map7_s03_3.c:5272) keep the
+ * engine's own no-freeze law: NO write at the arm. */
+static void sem_player_freeze_arm_fire(Sh1DmsPlayer *p, const char *base) {
+    int hasFreeze = 0;
+    for (int i = 0; k_playerControlCalls[i].name; i++) {
+        const Sh1PlayerCallRow *r = &k_playerControlCalls[i];
+        if (r->kind != 0 || strcmp(r->name, base)) continue;
+        hasFreeze = 1;   /* every kind-0 row is step 0 — the case-0 law */
+        break;
+    }
+    if (!hasFreeze) return;
+    /* Player_ExtraStateSet(PlayerState_Reset) (player.h:508-517) + the
+     * driver's own k_playerStateMap state-52 row (the {name, 0, 52, 52}
+     * direct rows, one per driver) — the same resolution the walk's
+     * kind-0 fire takes (sem_player_calls -> sem_player_state(p, step,
+     * 52)), by name: the un-armed boot has no sem_cdrv entry to match
+     * sem_is_drv against. fnGroup 0 = the file's own fn (both AQRM
+     * fnGroups' freeze rows write the same 52). */
+    p->semPlState = 52;
+    p->semPlReset = p->semPlNext = 0;
+    for (int i = 0; k_playerStateMap[i].name; i++)
+        if (k_playerStateMap[i].state == 52 && k_playerStateMap[i].status >= 0 &&
+            k_playerStateMap[i].fnGroup == 0 &&
+            !strcmp(k_playerStateMap[i].name, base)) {
+            sem_player_write(p, 0, k_playerStateMap[i].status, 0);
+            return;
+        }
+    sem_player_write(p, 0, 52, 0);
+}
+
 /* the calls that change his state without a SetState (k_playerControlCalls):
  * once at the step's entry, or (AnimReset) on every tick of the step. 0 = none */
 static int sem_player_calls(Sh1DmsPlayer *p, int step, int everyTick) {
@@ -5258,10 +5323,27 @@ static int sem_player_unfreeze_kind(const Sh1DmsPlayer *p) {
 }
 
 /* the player's half of the tick, before the animation update: the status to
- * write (-1 = none). *steps = 0: no driver semantics, the timer rows stand. */
+ * write (-1 = none). *steps = 0: no driver semantics AND no pending freeze
+ * write — the timer rows stand (W181-S7: a pending write — the arm fire —
+ * is consumed on the step channel even un-armed; the freeze is the driver's
+ * case-0 row, not a DMS row). */
 int sh1_dms_player_step_status(Sh1DmsPlayer *p, int keyframeIdx, int *steps, int *pose) {
     *steps = sem_cdrv(p) && (p->semMsgsN > 0 || p->semTimersN > 0 || p->semStatesN > 0);
-    if (!*steps) return -1;
+    if (!*steps) {
+        /* W181-S7: the freeze/idle rows (k_playerControlCalls) fire for
+         * EVERY driver — armed or not (the engine's freeze is the
+         * driver's own case-0 row, player.c:245-266; the arm fire
+         * sem_player_freeze_arm_fire latches the same pending one-shot
+         * write the armed walk's step-0 fire produces). A pending write
+         * is consumed on the STEP channel even when the walk is not
+         * armed; the timer rows keep owning the ongoing timeline once
+         * the write lands (sh1_dms_driver_anim_state below). */
+        if (!p->semPlNew) return -1;
+        *steps = 1;
+        *pose = p->semPlNew == 2;
+        p->semPlNew = 0;
+        return p->semPlStatus;
+    }
     if (p->semPlNext && !p->semPlNew) sem_player_state(p, p->semAtStep, p->semPlNext);
     /* what the running case leaves for the next tick: Player_AnimStateReset
      * grants a reset (player.h:569), a state may pass itself on */
