@@ -63,6 +63,8 @@ int    sh1_dms_cutscene_domain(const void *cutPtr);
  * same EventState_Initialize form the fresh boot runs. */
 void sh1_cutscene_audio_end(void);
 void sh1_cutscene_audio_rearm(const char *dmsPath);
+void sh1_cutscene_audio_restore_poll(void);  /* W181-S2: the ended-edge
+                                              * play-out poll */
 void sh1_gamestate_ingame_reveal(void);   /* W148: game_sys_states.c:79-81 */
 
 /* W96: the cutscene anim-script state (the SetState row evaluation above)
@@ -650,6 +652,15 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                      * real black standing otherwise). */
                     sh1_gamestate_ingame_reveal();
                 }
+                /* W181-S2: the ended-edge PLAY-OUT poll — a dialogue XA
+                 * line that outlives the cutscene keeps streaming (the
+                 * engine's vblank auto-stop is sysState-independent,
+                 * sd_call.c:1732-1796; the walk above still ticks the
+                 * XA clock after `ended`); the deferred room restore
+                 * (sh1_cutscene_audio_end) completes once the stream
+                 * twin reaches None — the engine's own wait form
+                 * (warm_boot.c:102-123). */
+                sh1_cutscene_audio_restore_poll();
                 int bs = sh1_cutscene_border_state();
                 if (bs == CutsceneBorderState_FadeInStart  ||
                     bs == CutsceneBorderState_FadingIn     ||
