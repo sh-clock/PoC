@@ -143,6 +143,20 @@ static void glb_walk_node(Glb *g, const JValue *nodes, int nodeIdx, mat4 parent,
             item.addSeq = nodeAddSeq;      /* v24: engine add slot         */
             item.isBillboard = nodeIsBillboard;
             item.animIdx = -1;   /* v26.3: bound in sh1x_anims_bind */
+            /* W186-E: the uninit-copy guard — animInst/instAnchor[]/
+             * hasInstAnchor were the ONLY DrawItem fields glb_walk_node
+             * never wrote before sb_push_item's struct copy carried
+             * them (stack garbage into the item buffer). Every current
+             * read is gated (animInst under animIdx >= 0 — the bind
+             * pass at sh1_render.c:2433/:2458/:2488 writes both; the
+             * anchor pass zeroes hasInstAnchor for every item at :637
+             * and sh1_render.c:916 reads under it), so this changes no
+             * behavior today — but the values were garbage-by-luck, and
+             * the neighbor path (:812-813) already inits animIdx/animInst
+             * explicitly. Zeros = the gated-off semantics of all three. */
+            item.animInst = 0;
+            item.hasInstAnchor = 0;
+            item.instAnchor[0] = 0.0f; item.instAnchor[1] = 0.0f; item.instAnchor[2] = 0.0f;
             item.posedInst = nodePosedInst;   /* v27.2                  */
             item.cutsceneOnly = nodeCutsceneOnly; /* v27.2               */
             item.nbMerged = 0;   /* v43 (E-03-1/E-03-2): native item      */
