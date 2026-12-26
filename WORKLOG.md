@@ -18612,3 +18612,64 @@ HONESTY (the all-players matrix): TODAY the PoC C player recognizes + consumes t
 
 CONCURRENCY NOTE (the shared box): the PoC checkout at /home/z/my-project/repos/poc carried ANOTHER agent's in-flight uncommitted work (the W183-F5 "front 5" hunks in src/sh1_dms.c + sh1_audio.c's dump gate — uncommitted on the shared tree; at one point mid-session their comment text briefly broke the build before they self-repaired it). My branch's commit carries ONLY the AUD1 hunks (the foreign hunks were excluded from the staging via index-only blob staging — the shared working tree left untouched); the battery ran in an ISOLATED worktree at my commit for that reason.
 
+
+## SESSION W183-COORD (2026-12-26) — THE WAVE LAUNCH + THE POST-MERGE AUDIT: 2 FRESH DEFECTS FIXED (#895/#896), THE CORPUS RESTORED, THE 11-MERGE WAVE VERIFIED GREEN
+
+### THE WAVE (launched by the coordinator, salvaged + merged by the primary)
+The owner's queue (the W182 record §the queue) became 7 agent briefs: the E-split surface, front 5 (the
+audio-less walk + OPEN's W99), front 3 (the 12 data-only XA tails), front 4 (GARAGE1's msg losses), #802's
+gate, the #881 rebase, the #882 rebase. The dispatcher reported every launch as failed ("context deadline
+exceeded") — the agents ran anyway; several died mid-flight (the F5 context-death class) and the PRIMARY
+salvaged + verified + merged the substance: #881 (blood, 5 fleet defects repaired on-branch), #882 (the UFO
+chain, OOB+stale53+NURSE1 trace-gate repairs), #884/#885 (the W182 docs), #887 (the UFO5 audioGate pin),
+#888 (the R1 placement wave — every GTE-path quad was displaced (-160,-112)), #889 (the blend-harness
+repair), #890 (the audit record), #891 (the per-room AMBIENT embed, 493 rooms), #893 (front-5: the
+audio-less walk + OPEN's W99 + the E-split data fields, the F5 salvage). The wallpaper twin: #353-#358
+merged + the TC1 engine carry (20 verbatim TUs + the 2 Android seams; lively 21/21 on core-separation).
+The E-split CODE (ef7e8f3f, 1313 lines + its 604-line gate) is pushed, un-PR'd at this writing — the
+primary's E1c finishes it. KEY E-split finding: the W182 brief's AQRM/PARK examples were SWAPPED vs the
+decomp — AQRM fn1 is PLAYER-TRIGGERED (row[17] TouchObbFacing+Button, map_events.c:153-162, the walk
+correctly ends), PARK fn0→Fmv→fn1 is the FLAG-CHAINED class (rows 5-6, flags 441→442) and now walks.
+
+### THE COORDINATOR'S OWN WORK (this record's substance)
+1. **THE SANDBOX CORPUS RESTORED**: the disk was FULL (7 orphaned tmp_pack files, 8.0 GB — the fetch
+   retries' own corpses); the PoC clone was STALE (the upload-pack proxy served the pre-W183 pack — main
+   re-cloned single-branch at the true head); the CDN rip re-completed (VIN 47 + 1ST 14 + ITEM 127 +
+   MISC 32 + CHARA 95 + the FULL ANIM set — 152 files incl. HB_BASE.ANM, the chara trios' missing leg);
+   the room corpus rebuilt (493 GLBs, ipd2gltf --audio all) + the DMS embed from the current tree.
+2. **THE POST-MERGE BATTERY** (main @ 6696c163, after the 11 merges): semantics 53/0, clock ALL PASS,
+   tailpage ALL PASS, xa_hold 14/14, xa_stop 34/34, duck 30/30, keepsong/crossfade/blood/audioless ALL
+   PASS — AFTER fixing the battery's own environment (the repo-root glbs_all symlink; the gates' default
+   fixture paths pointed at the primary's /tmp staging). TWO REAL DEFECTS surfaced:
+   - **bgm_songchange's sticky-restore check FAIL** — bisected: GREEN at 0c441579 (#879), RED at 41819dc3
+     (#875). ROOT CAUSE: #875's ended-edge play-out defers the room restore (s_csRestorePending) but the
+     delivery poll (sh1_cutscene_audio_restore_poll) ran ONLY on the selfview path — the dump surface
+     never polled, the restore never delivered. **PR #895**: dump_cs_tick's ended block now polls per
+     tick (the selfview's law mirrored verbatim); the 11-gate battery green on the branch.
+   - **the w181_cadence harness link break** (sem_blood_splash_apply, #888's residue) — known, repaired
+     on the E-split branch ef7e8f3f, lands with it.
+3. **PR #896 — THE Npc_SfxPlay LAW TABLE** (#802's step 1): the dead Sfx802 agent's generator salvaged +
+   repaired (3 parser defects: the whole-file default:-label break, the Q8(1.0f/8.0f) volume form, the
+   case-group line-offset — all cites now grep-verified EXACT). 23 sites / 6 controllers (Dahlia 8, Cybil
+   6, MonsterCybil 5, Kaufmann 2, Alessa 1, Lisa 1), the per-map volume switch value-exact, the default
+   arm Q8(0.5)=128, PlayerFlag_SfxActive=1<<13 vs the Footstep twin's 1<<4/1<<5, the frame-order law
+   (ControlUpdate BEFORE AnimUpdate). The LAST3 form pinned: 1670 = the driver row; 1674/1675 = THIS law
+   (DahliaControl_19 kf 170/177 @ status 39, dahlia.c:419/:423). The runtime hook is step 2.
+4. **THE #892 DISPOSITION COMMENT** (the factual delta vs the merged #893 salvage: the fuller gate form +
+   the ambient corpus test; the sh1_audio.c 117-line diff is main HAVING the #891 block — posted for the
+   primary's close/take decision).
+
+### THE QUEUE (the next wave, owner order)
+1. The E-split PR (ef7e8f3f — the primary's E1c finishing) + fronts 3/4 (F34b: the XA tails' root cause
+   is DATA-SIDE — the rip carries NO XA dir; the CDN's XA dir exists (108 .ANM + the XA set) — the
+   stitching + the chara-GLB voice re-embed is the fix path).
+2. #895/#896 (this wave's, awaiting the primary).
+3. #802's step 2 (the runtime hook on the #896 law table).
+4. The S6b particle step rows (glass/smoke/weather/UFO/water — the CS-P §B.1 sites 1/2/5/9-19; fire landed
+   #869, blood landed #881).
+5. The live-viewer E2E (LAST5/NURSE1 — the CS2R lean: the engine's own page holds are real-seconds, not
+   a defect; the PERF side is the open question).
+6. The chara corpus completion (the trios now staged; the HERO.glb build + the rowanims embed + the
+   voice re-embed for front 3).
+
+**THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH (own PR branches with --force-with-lease only); ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES AFTER EVERY FAMILY MERGE; REGENERATION-PROOF EVERY HAND-MODELED ROW; ENGLISH ONLY.**
