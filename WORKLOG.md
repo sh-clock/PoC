@@ -18472,7 +18472,7 @@ The wallpaper/lively twins mirror PoC main at the W164 aggregate (7dad0192) — 
 
 **THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH (own PR branches with --force-with-lease only); ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES AFTER EVERY FAMILY MERGE; REGENERATION-PROOF EVERY HAND-MODELED ROW (the W181 lesson: a hand-edited JSON row is a regression waiting for the next regeneration); ENGLISH ONLY.**
 
-## SESSION W182 RECORD (2026-12-26) — THE SECONDARY-AUDITOR CUTSCENE-PATH WAVE: THE S-PLAN IMPLEMENTED (S1-impl/S2/S3/S5a/S6a/S7/S8a — 9 PRs, 7 CONFIRMED-CLEAN, 6 MERGED BY THE PRIMARY MID-WAVE)
+## SESSION W182 RECORD (2026-12-26) — THE SECONDARY-AUDITOR CUTSCENE-PATH WAVE: THE S-PLAN IMPLEMENTED (S1-impl/S2/S3/S5a/S6a/S7/S8a — 9 PRs: 5 CONFIRMED-CLEAN (#874/#876/#877/#879/#880) + #878 verified-trivially + #875 COMPLETE-WITH-ISSUES closed-at-merge + #881/#882 COMPLETE-WITH-ISSUES open; 7 MERGED BY THE PRIMARY MID-WAVE — the W183 fleet's corrected tallies)
 
 THE MANDATE: the owner's standing order — the cutscene display path deep dive ("assume ALL current code is incorrect"), one high-quality PR per law, every decomp line cited, a verification wave before release. Executed against the W178 map's §3 S-plan (PR #865, merged W181): the six un-PR'd laws + the S1 implementation.
 
