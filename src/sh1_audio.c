@@ -25,7 +25,7 @@
  * embedded vabBytes as the room's SFX bank of record (validated: the
  * pVAB/pBAV magic, the VabHdr ps/ts/vs/mvol/fsize, the size-table
  * closure sum(size[1..vs])*8 == fsize - vh — the ripper's own _VabBank
- * law, ipd2gltf.py:3087-3145). The staged DISK file (input/SND/<name>
+ * law, ipd2gltf.py:3224-3275). The staged DISK file (input/SND/<name>
  * .VAB, input/, the booted GLB's dir) is a FALLBACK, never a
  * requirement — the embed always wins. The bank is exposed for the
  * SFX path (sh1_audio_vab_bytes): a player that wants any of the
@@ -50,7 +50,7 @@
  * (swanstation spu.cpp:1252-1329, the taps :1324-1327) driven by the
  * hardware pitch counter (spu.cpp:1400-1410: counter.bits +=
  * min(pitch,0x3FFF); the sample position = counter>>12, the
- * interpolation index = counter bits 4..12, spu.h:165-166) — replacing
+ * interpolation index = counter bits 4..11, spu.h:165-166) — replacing
  * the old linear 2-tap approximation (the "modern-DAC" stopgap).
  * The MIX sums the voices in a wide accumulator and saturates at the
  * DAC exactly like the SPU (spu.cpp:1669-1684: int32 left_sum += every
@@ -170,7 +170,7 @@ int  sh1_audio_master_volume_get(void);
 /*                                                                      */
 /* THE PLAYER CONTRACT (the W110-B interop): the envelope engages ONLY  */
 /* when the voice carries an ADSR pair (the GLB "adsr" field,            */
-/* ipd2gltf.py:3394) — a voice with no pair keeps the W110 law EXACTLY  */
+/* ipd2gltf.py:3531) — a voice with no pair keeps the W110 law EXACTLY  */
 /* (flat gain; the one-shot verdict stop unchanged). A loop:false one-  */
 /* shot with a pair now decays naturally between the key-on and the     */
 /* hard stop. The rr_off pair (0,0 — the driver's own silence form,     */
@@ -382,7 +382,7 @@ typedef struct {
     /* W110: the SPU voice state — the hardware pitch-counter law
      * (swanstation spu.cpp:1400-1410): counter.bits += min(pitch,
      * 0x3FFF) per output frame; the sample position = counter>>12; the
-     * Gaussian interpolation index = counter bits 4..12 (spu.h:165).
+     * Gaussian interpolation index = counter bits 4..11 (spu.h:165).
      * u64 so the "absolute samples since key-on" never wraps.        */
     unsigned long long counter;  /* the pitch counter (12-bit fraction) */
     unsigned pitch;               /* the pitch register (capped 0x3FFF)    */
@@ -648,7 +648,7 @@ static void vab_payload_free(void) {
  * the GLB's own directory, the sh1_anm.c:1852 candidate law) */
 const char *sh1_main_glb_dir(void);
 
-/* the _VabBank header law (ipd2gltf.py:3095-3145): the pVAB/pBAV
+/* the _VabBank header law (ipd2gltf.py:3224-3275): the pVAB/pBAV
  * magic, VabHdr ps@0x12 ts@0x14 vs@0x16 mvol@0x18 pan@0x19, fsize@
  * 0x0C, and the size-table closure sum(size[1..vs])*8 == fsize - (0xA20
  * + ps*0x200) — the ripper's own validity gate. parse_into takes
@@ -1035,9 +1035,9 @@ void sh1_audio_beep_start(double seconds);
 /* correct).                                                            */
 /* ==================================================================== */
 /* W118: the RAW vagBytes decode — the DuckStation SPU::Voice::          */
-/* DecodeBlock port (the bgm_adpcm_block twin, sh1_bgm.c:318-352; the   */
-/* ripper's own _vadpcm_decode_block, ipd2gltf.py:3053-3084) + the SPU  */
-/* loop-point scan (the _VabBank.decode_vag law, ipd2gltf.py:3160-     */
+/* DecodeBlock port (the bgm_adpcm_block twin, sh1_bgm.c:520-575; the   */
+/* ripper's own _vadpcm_decode_block, ipd2gltf.py:3194+) + the SPU  */
+/* loop-point scan (the _VabBank.decode_vag law, ipd2gltf.py:3301+)     */
 /* 3187: flag 0x04 = loop start, 0x01 = loop end (jump after this      */
 /* block), 0x02 = the sustain-loop end). The RAW payload's own player  */
 /* path: a voice whose wav is absent still plays from the byte-exact   */
@@ -1097,7 +1097,7 @@ static int vag_bytes_decode(const unsigned char *raw, int nb,
     v->loopStart = ls >= 0 ? 28 * ls : -1;
     v->loopEnd = le >= 0 ? 28 * (le + 1) : -1;
     v->looping = (leFlags & 0x02) ? 1 : 0;
-    /* the malformed-loop guard (the wav_parse one-shot law, :675-677) */
+    /* the malformed-loop guard (the wav_parse one-shot law, sh1_audio.c:970-972) */
     if (v->looping && (v->loopStart < 0 || v->loopEnd > frames ||
                        v->loopStart >= v->loopEnd))
         v->looping = 0;
@@ -1107,7 +1107,15 @@ static int vag_bytes_decode(const unsigned char *raw, int nb,
 /* ==================================================================== */
 static int bed_rows_parse(const JValue *bed) {
     int nBed = jcount(bed);
-    if (nBed > SH1_AUDIO_MAX_BED) nBed = SH1_AUDIO_MAX_BED;
+    if (nBed > SH1_AUDIO_MAX_BED) {
+        /* W187-B F11: the engine's SdVoKeyOn has no row limit (every
+         * bootPlay row fires) — the pool cap is the port's own bound;
+         * the drop is now noted loudly (the W104-F voice-pool class)
+         * instead of silently truncating */
+        LOG_WARN("sh1_audio: %d bed rows — the pool cap keeps the first "
+                 "%d (the W104-F class)\n", nBed, SH1_AUDIO_MAX_BED);
+        nBed = SH1_AUDIO_MAX_BED;
+    }
     for (int i = 0; i < nBed; i++) {
         const JValue *row = jat(bed, i);
         if (!row || row->type != JV_OBJ) continue;
@@ -1177,7 +1185,7 @@ static int bed_rows_parse(const JValue *bed) {
                  * the key-on: sd_call.c:427-428 targetVol = volumeSe(127,
                  * Q7_CLAMPED(1.0f) — sd_call.c:284/:300) +
                  * g_Vab_InfoTable[].volumeMin (the row's own emitted
-                 * field, ipd2gltf.py:3336), minus the reduction; the
+                 * field, ipd2gltf.py:3473), minus the reduction; the
                  * key-on then passes Sd_SeVolumeGet(targetVol) (sd_call.c
                  * :473-474) = Q7_MULT(targetVol, globalVolumeSe=127) —
                  * sd_call.c:1175-1178, :315 — which enters SdUtKeyOnV's
@@ -1216,7 +1224,7 @@ static int bed_rows_parse(const JValue *bed) {
                  * Q8 arg (applying the raw arg would invert the law). */
                 v->gain *= (float)jnum(row, "volume", 1.0);
                 /* W110: the SPU pitch register — the emitted Note2Pitch
-                 * value (ipd2gltf.py:3394); a legacy/hostile block
+                 * value (ipd2gltf.py:3531); a legacy/hostile block
                  * without one derives it from the WAV rate (the
                  * rateLaw's own inverse, 44100*pitch/0x1000) and the
                  * hardware cap applies (swanstation spu.cpp:1400:
@@ -1230,10 +1238,10 @@ static int bed_rows_parse(const JValue *bed) {
                 if (pitch > 0x3FFF) pitch = 0x3FFF;
                 v->pitch = (unsigned)pitch;
                 /* W111: the tone's ADSR register pair — the GLB voice's
-                 * "adsr": [adsr1, adsr2] (the ipd2gltf.py:3394 emission —
+                 * "adsr": [adsr1, adsr2] (the ipd2gltf.py:3531 emission —
                  * the VagAtr adsr1/adsr2 u16 fields, VH +0x820+i*32+16,
                  * libsnd.h:131-132). The element reads are the array
-                 * value-node law (sh1_bgm.c:689-704's el->type == JV_NUM
+                 * value-node law (sh1_bgm.c:1610/:1622's el->type == JV_NUM
                  * pattern); a hostile/non-numeric element or an absent
                  * field leaves the flat W110 law (the exact current
                  * behavior — the reject-not-crash contract).           */
@@ -1880,7 +1888,7 @@ static const Sh1VabInfoRow SH1_VAB_INFO[420] = {
 };
 
 /* PitchTbl[12][128] VERBATIM — silent-hill-decomp/src/bodyprog/libsd/
- * smf_tables.h:31-44: the Note2Pitch law's own table (smf_io.c:29-
+ * smf_tables.h:31-152: the Note2Pitch law's own table (smf_io.c:29-
  * 57: row = (final_note - sample_note) % 12, col = the cent offset).
  * SdUtKeyOnV's key-on writes s_attr.pitch = Note2Pitch(note, fine,
  * VagAtr.center, VagAtr.shift) — smf_snd.c:1512.  */
@@ -1969,9 +1977,9 @@ static unsigned sh1_note2pitch(int note, int cent, int sampleNote,
                             [centOffset] >> ((absDiff + 11) / 12));
 }
 
-/* ---- the SdUtKeyOnV volume chain (smf_snd.c:1468-1511, verbatim) ---- */
+/* ---- the SdUtKeyOnV volume chain (smf_snd.c:1469-1508, verbatim) ---- */
 /* Returns the register-domain mono level (the port's mono bus IS the
- * engine's sd_mono_st_flag collapse (l+r)>>1, smf_snd.c:1508-1511). */
+ * engine's sd_mono_st_flag collapse (l+r)>>1, smf_snd.c:1503-1508). */
 static int sfx_keyon_volume(const Sh1VabBankDb *bank, int prog,
                              const unsigned char *atr, int voll, int volr) {
     int bankMvol = bank->mvol;                       /* VabHdr.mvol @0x18 */
@@ -1981,24 +1989,24 @@ static int sfx_keyon_volume(const Sh1VabBankDb *bank, int prog,
     int progMpan = pa[4];                            /* ProgAtr.mpan */
     int toneVol = atr[2];                            /* VagAtr.vol   */
     int tonePan = atr[3];                             /* VagAtr.pan   */
-    int pan = (bankPan + progMpan + tonePan) - 0x80;  /* smf_snd.c:1468 */
+    int pan = (bankPan + progMpan + tonePan) - 0x80;  /* smf_snd.c:1469 */
     if (pan < 0) pan = 0;
     if (pan > 0x7F) pan = 0x7F;
-    int m = (bankMvol * progMvol * toneVol) >> 7;    /* :1473-1475 */
+    int m = (bankMvol * progMvol * toneVol) >> 7;    /* :1480-1481 */
     int l, r;
-    if (pan >= 0x40) {                                /* :1479-1482 */
+    if (pan >= 0x40) {                                /* :1484-1488 */
         r = m;
         l = ((0x40 - (pan & 0x3F)) * (r * 2)) >> 7;
-    } else {                                          /* :1483-1487 */
+    } else {                                          /* :1489-1494 */
         l = m;
         r = pan;
         r = (r * (l * 2)) >> 7;
     }
-    l = (l * bankMvol) >> 7;                          /* :1492/:1497 */
+    l = (l * bankMvol) >> 7;                          /* :1497/:1500 */
     r = (r * bankMvol) >> 7;
-    int lv = (l * voll) >> 7;                         /* :1493/:1498 */
+    int lv = (l * voll) >> 7;                         /* :1498/:1501 */
     int rv = (r * volr) >> 7;
-    int mono = (lv + rv) >> 1;                         /* :1508-1511 */
+    int mono = (lv + rv) >> 1;                         /* :1503-1508 */
     if (mono < 0) mono = 0;
     if (mono > 0x3FFF) mono = 0x3FFF;  /* the SPU voice vol register domain */
     return mono;
@@ -2404,9 +2412,14 @@ static int sfx_stereo_balance_get(double dx, double dy, double dz) {
         g_sfxViewCol[2] == 0)
         return 0;                    /* no basis staged — the mono default
                                        * (vc_util.c:371-374's own form) */
-    /* the engine's Q12_TO_Q6 truncation (:378-380) then VectorNormal —
-     * the GTE unit vector, 4096 = 1.0 (the Q6 scale cancels in the
-     * normalize; the integer form reproduces the truncation) */
+    /* the engine's Q12_TO_Q6 shift (:378-380) then VectorNormal — the
+     * GTE unit vector, 4096 = 1.0 (the Q6 scale cancels in the
+     * normalize). W187-B F7: the integer form below ROUNDs half-away
+     * from zero where the engine's >>6 FLOORS (the inputs are doubles,
+     * not the engine's integer Q12) — a <=1-Q6-unit stand-in per axis
+     * before the normalize, plus the sqrt-based stand-in for the GTE's
+     * own lookup normalizer; both documented divergences of the
+     * no-GTE-path listener form */
     long long ox = (long long)(dx * 64.0 + (dx >= 0 ? 0.5 : -0.5));
     long long oy = (long long)(dy * 64.0 + (dy >= 0 ? 0.5 : -0.5));
     long long oz = (long long)(dz * 64.0 + (dz >= 0 ? 0.5 : -0.5));
@@ -2488,11 +2501,11 @@ int sh1_audio_sfx_play_at_world(int sfxId, int volQ8,
                                 double px, double py, double pz,
                                 double cx, double cy, double cz,
                                 int flags) {
-    /* the volume clamp (sfx.c:168-176): Q8_CLAMPED(0.0f) .. Q8_CLAMPED(1.0f) */
+    /* the volume clamp (sfx.c:171-179): Q8_CLAMPED(0.0f) .. Q8_CLAMPED(1.0f) */
     if (volQ8 < 0) volQ8 = 0;
     if (volQ8 > 255) volQ8 = 255;
     long long adjVol;
-    if (flags & 2) {                       /* SfxFlag_NoDistAtten (sfx.c:178) */
+    if (flags & 2) {                       /* SfxFlag_NoDistAtten (sfx.c:181) */
         adjVol = volQ8;
     } else {
         /* the camera-to-player curve (sfx.c:106-119) */
@@ -2513,9 +2526,9 @@ int sh1_audio_sfx_play_at_world(int sfxId, int volQ8,
         if (adjVol > 255) adjVol = 255;                    /* :139-146 */
         else if (adjVol < 0) adjVol = 0;
     }
-    /* the final clamp (sfx.c:187-191) */
+    /* the final clamp (sfx.c:190-193) */
     if (adjVol > 255) adjVol = 255;
-    /* the balance (sfx.c:158-166): Mono (or the mono soundType) -> 0 */
+    /* the balance (sfx.c:161-169): Mono (or the mono soundType) -> 0 */
     int balance = 0;
     if (!(flags & 1)) {                     /* SfxFlag_Mono */
         balance = sfx_stereo_balance_get(sx - cx, sy - cy, sz - cz);
@@ -3243,8 +3256,8 @@ static void cs_fire_row(int i) {
 /*   (sd_call.c:828-844): xaAudioIdx = task & 0xFFF indexes             */
 /*   gSDXATable (sd_dat.c:83+); the row's xaFileIdx -> g_FileXaLoc       */
 /*   (file_info.c:63-74) -> the disc XA file; the drive filter           */
-/*   cdlFilter.file = field_8_24 / chan = field_4_24 (sd_call.c:919-     */
-/*   922); the XA-ADPCM decode (SwanStation cd_xa.cpp:10-106, ported     */
+/*   cdlFilter.file = field_8_24 / chan = field_4_24 (sd_call.c:918-     */
+/*   919); the XA-ADPCM decode (SwanStation cd_xa.cpp:10-106, ported     */
 /*   verbatim in tools/xa_adpcm.py) + the 37800->44100 zigzag resample   */
 /*   (cdrom.cpp:2192-2237) produce the byte stream the drive hands the    */
 /*   SPU serial input; the volume = the engine's FULL Q7 chain (the       */
@@ -3261,6 +3274,12 @@ static void cs_fire_row(int i) {
 /* xaBytes = the raw sound-group bytes — the vagBytes twin law).         */
 /* The PoC's mono output bus: the XA voice rides the SAME wide-          */
 /* accumulator + Clamp16 DAC law as every bed voice, at the (L+R)/2     */
+/* mono collapse (W187-C F3: the IDENTITY-matrix stand-in — the game's
+ * boot default is STEREO with the hard-panned CdMix {127,0,127,0}
+ * (sd_call.c:288-302), whose matrix output is ((L*127>>7)+(R*127>>7))
+ * CLAMP16 per channel; the port's (L+R)/2 is 128/256 vs 127/256 hot
+ * (0.79%) and omits the mid-chain clamp — the documented mono-bus
+ * stand-in, not the SPU's own boot-matrix law)                          */
 /* mono downmix of the stereo stream (the player-side mono collapse of  */
 /* the SPU's own left/right output sums).                                */
 /* ==================================================================== */
@@ -3592,7 +3611,7 @@ int sh1_audio_xa_info(int i, int *sfxId, int *frames, int *rate) {
 /* W134-A9: THE DIALOGUE XA LENGTH QUERY — the message-page gate's own    */
 /* law.  The engine gates a page on the XA row's own audioLength field  */
 /* (gSDXATable, sd_call.h:262-270 — the VBlank stopwatch auto-stops at   */
-/* audioLength + 32 VBlanks, sd_call.c:967/:1732-1797); the PoC's        */
+/* audioLength + 32 VBlanks, sd_call.c:935 + the expiry :1785-1797);     */
 /* twin is the PAYLOAD's own decoded duration — frames/rate are         */
 /* populated at REGISTRATION time (xa_wav_parse / xa_raw_decode fill     */
 /* both before the row ever enters the registry — never lazily           */
@@ -3755,8 +3774,8 @@ static void sh1_audio_mute_game(int on) {
 
 /* ---- the SD_BranchCTRL twin (sd_call.c:194-262) — the raw tasks ------ */
 /* The case-0 family, the fall-throughs verbatim. The corpus census
- * (rg over the decomp): 19 x48 sites (the map stop rows + map_msg x2 +
- * game_sys_states x2 + credits x2 + warm_boot x1); 16 x2 (map6_s04_2.c:
+ * (rg over the decomp): 46 sites (the 38 map stop rows + map_msg x2 +
+ * game_sys_states x2 + credits x2 + warm_boot x1 + game_boot x1); 16 x2 (map6_s04_2.c:
  * 2338, credits.c:180); 17 x1 (song_control.c:172); 18 x4 (bgm_utils.c:83,
  * bgm_update.c:327, song_control.c:68, credits.c:179); 20 x1 (warm_boot.c:
  * 108 — the warm-reset teardown); 21 x0 (LATENT — the chain ported
@@ -4403,7 +4422,7 @@ static void cs_xa_corpus_scan_ids(const int *ids, int nIds) {
 /* cutscene events rows + the map-event state-machine rows below).        */
 /* The engine's own XA volume law — the FULL chain, BOTH Q7 multi-       */
 /* plications (Sd_XaAudioPlayTaskAdd's XaLoadState_Initialize step,      */
-/* sd_call.c:867-898): the switch runs on xaAudioIdxCheck = sfx &        */
+/* sd_call.c:862-904, the volume switch :868-898): the switch runs on xaAudioIdxCheck = sfx &        */
 /* 0xFFF — the TABLE INDEX (sd_call.c:830; SD_Call(4664) -> 568) —       */
 /* NOT the raw enum: 723/725 -> 50, 724 -> 40, the 53/56/596..606       */
 /* family -> Sd_SeVolumeGet(84) = Q7_MULT(84, globalVolumeSe) with the   */
@@ -5230,10 +5249,10 @@ void sh1_audio_cutscene_sticky_clear(void) {
 
 /* ==================================================================== */
 /* W122: THE DIALOGUE XA FIRING — the driver walk's Event_DisplayMapMsg- */
-/* WithAudio law (events_util.c:564-576): on EACH message Finish the    */
+/* WithAudio law (events_util.c:564-580, the fire at :577-578): on     */
 /* next audioCmds[idx++] fires (SD_Call -> Sd_XaAudioPlayTaskAdd,       */
 /* sd_call.c:828-844) and the engine's page-advance path stops the prior */
-/* line first (map_msg.c:236 `if (VoiceDialog) SD_Call(19)` — 19 = the  */
+/* line first (map_msg.c:277-280 `if (VoiceDialog) SD_Call(19)` — 19 = the  */
 /* XA stop task, the W106 'SD_Call(19) exit' law). The payload lives in */
 /* the SPEAKER chara GLB's extras (the owner's embed law); the corpus   */
 /* scan registers them; this fire binds ONE pool voice per sfxId (the   */
@@ -5383,7 +5402,7 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
      * a new Sd_XaAudioPlayTaskAdd REPLACES the playing line (the drive
      * filter re-targets; the old task's stream ends — sd_call.c:828-860,
      * the XaLoadState_Initialize re-issue). The engine ALSO issues the
-     * explicit SD_Call(19) stop at each page advance (map_msg.c:236).
+     * explicit SD_Call(19) stop at each page advance (map_msg.c:277-280).
      * Without the stop, the fire's key-on overlaps the prior line and
      * the summed voices saturate the DAC (the owner's "heavily
      * distorted" family: the clipping at full scale). W153-A: the fire's
@@ -5415,7 +5434,7 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
              * executor runs (audioLength + 32 VBlanks, :935/:1732-1797)
              * — the dialogue page's XA-load hold and the drivers' exit
              * gates ride exactly that arm (map_msg.c:122-139,
-             * events_util.c:564-576). The port's data-only row keeps
+             * events_util.c:564-580). The port's data-only row keeps
              * the engine's fire-completion semantics minus the audible
              * voice: the TASK-POOL TIMELINE arms verbatim below, the
              * serial volume writes land (volumeXa's own state — the
@@ -5515,7 +5534,7 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
     return vi;
 }
 
-/* THE STOP TASK — SD_Call(19) (map_msg.c:236/:178, the 38 map stop rows,
+/* THE STOP TASK — SD_Call(19) (map_msg.c:277-280/:183-186, the 38 map stop rows,
  * the walk's skip gates/message ends): the engine's XA stop is the FOUR-
  * STATE per-tick machine (sd_call.c:1088-1142, the W153-A block above),
  * NOT an immediate stop — this call ARMS it (Sd_XaAudioStopTaskAdd,
@@ -5757,7 +5776,7 @@ void sh1_audio_cutscene_tick(double t) {
 /* :1324-1327):                                                           */
 /*   out = gauss[0x0FF-i]*s[-3] + gauss[0x1FF-i]*s[-2] +                */
 /*        gauss[0x100+i]*s[-1] + gauss[0x000+i]*s[-0]  (out >> 15)      */
-/* with i = the counter's interpolation index (spu.h:165 — bits 4..12,  */
+/* with i = the counter's interpolation index (spu.h:165 — bits 4..11,  */
 /* i.e. the fractional pitch phase quantized to 1/256) and s the        */
 /* decoded sample stream (the ring of 3 history + 28 current samples,  */
 /* spu.h:48-49). The kernel is IDENTICAL in DuckStation master (the     */
@@ -5867,7 +5886,7 @@ static int sh1_spu_gauss_sample(const short *pcm, int frames,
  * (spu.cpp:1400-1410 + spu.h:165-166): counter.bits += min(pitch,
  * 0x3FFF) per output frame (the pitch is stored pre-capped at parse);
  * the absolute sample position = counter>>12 (the 12-bit fraction);
- * the interpolation index = counter bits 4..12 (the fractional phase
+ * the interpolation index = counter bits 4..11 (the fractional phase
  * quantized to 1/256 — the hardware stair-steppy phase). The sustain
  * loop wraps as the ADDRESS jump (spu.cpp:1421-1428): a position at or
  * past loopEnd maps to loopStart + (pos-loopEnd) mod loopLen — the
