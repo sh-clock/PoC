@@ -1329,7 +1329,20 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * menu-dismiss); with the browser closed ESC quits as before.   */
         if (A->menuOpen) { A->menuOpen = 0; break; }
         return 1;
-    case K_SPACE: A->play.paused ^= 1; break;
+    case K_SPACE:
+        /* W183-CS2R: the engine's own page-skip input (map_msg.c:62-69 —
+         * the clicked enter/cancel or the held skip finishes the page):
+         * while a letterbox dialogue page is ACTIVE the key skips the
+         * page through the engine's own sh1_mapmsg_input_advance (the
+         * same law the dump walk's auto-take rides — the live viewer's
+         * missing input law, the owner's 'freeze' report was the pages'
+         * real-second holds with no skip); otherwise the pause. */
+        if (g_cutPlayer.dms.buf && g_cutPlayer.msg.active) {
+            sh1_mapmsg_input_advance(&g_cutPlayer.msg);
+            break;
+        }
+        A->play.paused ^= 1;
+        break;
     case K_R:
         A->play.t = 0;
         A->play.sessionT = 0;         /* v10: restart the session clock too */
@@ -1846,6 +1859,14 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         }
         break;
     case K_ENTER:
+        /* W183-CS2R: the START button's page-skip — the engine's skip
+         * law (map_msg.c:62-69) takes the clicked enter/cancel: while a
+         * dialogue page is active (and the browser is closed) the START
+         * finishes the page; the browser's own Enter path follows. */
+        if (!A->menuOpen && g_cutPlayer.dms.buf && g_cutPlayer.msg.active) {
+            sh1_mapmsg_input_advance(&g_cutPlayer.msg);
+            break;
+        }
         /* apply the selected browser row: rows 1..21 = single presets,
          * rows 23.. = authentic pairs (row 0 / 22 are section headers),
          * the CUTSCENES rows (after the third header) arm the .DMS on
