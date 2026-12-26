@@ -1857,10 +1857,38 @@ def emit_w2a(out, tab, files, anim):
     out.append("")
 
     # ---------- 5. THE DRIVER INDEX (k_semCDrivers) --------------------
+    # W183 (the E-split): the follow row type FIRST — Sh1SemCDriver
+    # carries a pointer to it below. next = the fn group the ENGINE
+    # itself arms at this group's END (the MAP_EVENTS Tick+requiredFlag
+    # chain, possibly crossing an interposed SysState_Fmv row —
+    # events_main.c:98-104 fires a Tick row on the very next scan, NO
+    # player input, and ONLY if the row's completeFlag is NOT already
+    # set — the :85-93 suppression; game_sys_states.c:587-588 sets the
+    # FMV row's completeFlag at the movie's end); -1 = the chain ends.
+    # armCls: 0 the walk's entry group; 1 Tick+requiredFlag AUTO-armed
+    # by the walked chain; 2 PLAYER-TRIGGERED (TouchObbFacing + Button
+    # — the engine waits for the player to walk into the OBB and press
+    # action; a wall-clock dump walk never provides it); 3 Tick-armed
+    # but the flag roots OUTSIDE the walk (gameplay — PARK fn2's
+    # EventFlag_470 <- the FMV <- EventFlag_446, set by the Cybil
+    # fight, monster_cybil.c:449); 4 TRANSIENT (Tick-armed, the chain
+    # sets the requiredFlag, but the SAME chain-end also sets the
+    # row's own completeFlag — PARK fn3: fn1 sets 443 at map6_s04_2.c:
+    # 2109 AND 467 at :2115 = fn3's arm-row completeFlag, so the
+    # post-end scan SKIPS the row; the arming state lives only inside
+    # fn1's single end clause — the mid-clause autosave snapshot
+    # (func_8003A16C at :2113) restored on load is the engine's one
+    # real arming path: the RESTORE fn, never a walked chain); 5
+    # UNREACHED (Tick-armed, flags fine, but the chain left the fn
+    # space at an earlier qualifying row — not in the current corpus).
+    out.append("typedef struct { int8_t fnGroup, next, armCls, pad; }")
+    out.append("    Sh1SemCFollow;")
     out.append("/* the per-driver index: the row spans + the fn-group")
-    out.append(" * dispatch classes (0 sequential, 1 event — A1 §6 D-2a). */")
+    out.append(" * dispatch classes (0 sequential, 1 event — A1 §6 D-2a)")
+    out.append(" * + the W183 flag-chain follow-up rows (the E-split). */")
     out.append("typedef struct { const char *name;")
     out.append("  const int8_t *disp; int nGroups;")
+    out.append("  const Sh1SemCFollow *follow; int nFollow;")
     out.append("  const Sh1SemCMsg *msgs; int nMsgs;")
     out.append("  const Sh1SemCState *states; int nStates;")
     out.append("  const Sh1SemCSpawn *spawns; int nSpawns;")
@@ -1922,6 +1950,39 @@ def emit_w2a(out, tab, files, anim):
         out.append("    " + "".join(line))
     out.append("};")
     out.append("")
+    # W183 (the E-split): the follow pool — one row per EVENT-dispatched
+    # fn group of the multi-group drivers (AQRM 2, PARK 4 — the E-split
+    # corpus; the single-fn drivers and the sequential families carry
+    # none, 0 rows in the index). The rows come from
+    # gen_driver_semantics.py's resolve_event_followups (the JSON
+    # fnGroups[].followUp — the derivation's law + the cite chain live
+    # there); the runtime reads them at the fn-group END (sh1_dms.c's
+    # W134-W2a/3 block).
+    arm_cls = {"entry": 0, "tickFlag": 1, "playerTouch": 2,
+               "tickFlagExternal": 3, "tickFlagTransient": 4,
+               "tickFlagUnreached": 5}
+    followoffs = {}
+    followrows = []
+    followoff = 0
+    for name in sorted(sem_rows.keys()):
+        gs = sem_rows[name]["fnGroups"]
+        fus = [g.get("followUp") for g in gs]
+        if fus and all(fus):
+            followoffs[name] = followoff
+            for gi, fu in enumerate(fus):
+                followrows.append(
+                    "    {%d, %d, %d, 0 },   /* %s fn group %d: %s */"
+                    % (gi, fu.get("nextFnGroup", -1),
+                       arm_cls.get(fu.get("armClass"), 0), name, gi,
+                       fu.get("armClass")))
+            followoff += len(fus)
+        else:
+            followoffs[name] = -1
+    out.append("static const Sh1SemCFollow k_semCFollows[] = {")
+    for fr in followrows:
+        out.append(fr)
+    out.append("};")
+    out.append("")
     # the row arrays were emitted driver-sorted; compute the spans
     spans = {}
     for name in sorted(sem_rows.keys()):
@@ -1958,7 +2019,9 @@ def emit_w2a(out, tab, files, anim):
         dispoff += n + 1
     for name in sorted(sem_rows.keys()):
         s = spans[name]
+        fo = followoffs.get(name, -1)
         out.append('    { "%s", k_semCDisp + %d, %d,'
+                   ' k_semCFollows + %d, %d,'
                    ' k_semCMsgs + %d, %d, k_semCStates + %d, %d,'
                    ' k_semCSpawns + %d, %d, k_semCSpawns2 + %d, %d,'
                    ' k_semCWaits + %d, %d, k_semCSfx + %d, %d,'
@@ -1989,6 +2052,9 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCBloodClears + %d, %d,'
                    ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
+                      (fo if fo >= 0 else 0),
+                      (len(sem_rows[name]["fnGroups"])
+                       if fo >= 0 else 0),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
                       off[(name, "spawns")], s.get("spawns", 0),

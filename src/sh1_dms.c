@@ -3615,6 +3615,43 @@ static const Sh1SemCDriver *sh1_dms_semc_find(const char *base) {
     return NULL;
 }
 
+/* W183 (the E-split): THE FLAG-CHAINED FOLLOW-UP — the compiled follow
+ * rows (k_semCFollows, one per EVENT-dispatched fn group of the
+ * multi-group drivers AQRM/PARK). THE ENGINE LAW (every link cited in
+ * the generated table's comment + the JSON's fnGroups[].followUp):
+ * a completed event fn sets flags (its own body's Savegame_EventFlagSet
+ * rows — PARK fn1's 443 at map6_s04_2.c:2109 AND 467 at :2115 —
+ * and/or its arm row's completeFlag via SysState_EventCallback_Update's
+ * per-tick SetAlt under transitionFlags, game_sys_states.c:805-810);
+ * the NEXT Event_Update scan (events_main.c:57-104) fires the FIRST
+ * row whose requiredFlag is set (:80-83) AND whose completeFlag is NOT
+ * (:85-93 — the suppression) — an EventTriggerType_Tick row fires
+ * IMMEDIATELY (:98-104, NO player input), possibly crossing an
+ * interposed SysState_Fmv row (its completeFlag is set at the movie's
+ * end, game_sys_states.c:587-588); a TouchObbFacing + Button row waits
+ * for the PLAYER (:108-113 + :143-148 — the dump walk never provides
+ * it). The :85-93 suppression is load-bearing: PARK fn1's own end sets
+ * 467 = fn3's arm row's completeFlag, so the walk ends at fn1 (fn3 is
+ * the autosave-restore fn — its arming state exists only mid-clause).
+ * sem_follow_next: the group the engine arms at this group's END
+ * (-1 = the chain ends). sem_follow_arm_cls: 0 the walk's entry
+ * group, 1 Tick+requiredFlag auto-armed, 2 player Touch+Button,
+ * 3 Tick-armed but the flag roots outside the walk (gameplay),
+ * 4 TRANSIENT (the chain sets the row's own completeFlag too — the
+ * autosave-restore class), 5 unreached by scan order. */
+static int sem_follow_next(const Sh1DmsPlayer *p, int fnGroup) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd || fnGroup < 0 || fnGroup >= cd->nFollow) return -1;
+    if (cd->follow[fnGroup].fnGroup != (int8_t)fnGroup) return -1;
+    return cd->follow[fnGroup].next;
+}
+static int sem_follow_arm_cls(const Sh1DmsPlayer *p, int fnGroup) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd || fnGroup < 0 || fnGroup >= cd->nFollow) return -1;
+    if (cd->follow[fnGroup].fnGroup != (int8_t)fnGroup) return -1;
+    return cd->follow[fnGroup].armCls;
+}
+
 /* W135-A4: the compiled entry's FIRST row step — the min step over the
  * copied row kinds (the same kinds the walk's step-bound loop counts).
  * The AMUSE2B split's own first row is its case-45 stepInc (the engine's
@@ -7666,11 +7703,26 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * W134-W2a/3: THE DISPATCH FIELD — a fn group whose compiled
          * dispatch class is "event" (the g_MapEventFuncs row — A1 §6
          * D-2a: PARK's 4 fns are 4 SEPARATE map events, each its own
-         * trigger/complete flag pair; the engine NEVER auto-follows one
-         * with the next) is NOT concatenated: the walk runs fn group 0
-         * only and ENDS with the loud print. "sequential" groups (the
-         * master's called sub-drivers) chain as today (W127/F3: the timer
-         * + the slot table carry over, the entered latch + the audioIdx
+         * trigger/complete flag pair; the engine never BLINDLY follows
+         * one with the next) is NOT concatenated. W183 (the E-split)
+         * refines it to the ENGINE truth: the map's event scanner DOES
+         * auto-follow a fn whose MAP_EVENTS row is
+         * EventTriggerType_Tick + requiredFlag == a flag the ended fn
+         * set, and ONLY while the row's own completeFlag is NOT set
+         * (events_main.c:98-104 fires it on the very next scan, NO
+         * player input; the :85-93 suppression; an interposed
+         * SysState_Fmv row is crossed, game_sys_states.c:587-588) —
+         * the walk follows that chain (PARK: fn0 -> the FMV -> fn1,
+         * then the chain ENDS — fn1's own end sets 467 = fn3's arm
+         * row's completeFlag, map6_s04_2.c:2115 vs map_events.c:72).
+         * The PLAYER-TRIGGERED class (TouchObbFacing + Button — AQRM
+         * fn1, map_events.c:153-162, mapPointIdx 4), the gameplay-
+         * rooted class (PARK fn2's 470 <- the Cybil fight's 446,
+         * monster_cybil.c:449) and the transient/autosave-restore
+         * class (PARK fn3) still END the walk with the loud print
+         * saying WHY. "sequential" groups (the master's called
+         * sub-drivers) chain as today (W127/F3: the timer + the slot
+         * table carry over, the entered latch + the audioIdx
          * reset; the LAST group's END = the cutscene END). */
         if (step < 0 ||
             step > (p->semFnIdx < SH1_DMS_SEM_FNS ?
@@ -7763,16 +7815,106 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * of the ending fn; the swap hand-off above is NOT (the
              * ONE-fn continuation has no default between its segments) */
             sem_default_sfx_rows(p);
-            /* W134-W2a/3: the event-dispatched groups are NOT
-             * concatenated — the loud print + the END here */
+            /* W134-W2a/3 + W183 (the E-split): the event-dispatched
+             * groups are NOT concatenated BLINDLY — the ENGINE arms the
+             * next fn itself ONLY through the MAP_EVENTS flag chain
+             * (an EventTriggerType_Tick row whose requiredFlag the
+             * ended fn's completeFlag set — events_main.c:98-104 fires
+             * it on the very next scan, NO player input, crossing any
+             * interposed SysState_Fmv row). The compiled follow rows
+             * (k_semCFollows, from the JSON's fnGroups[].followUp)
+             * carry the resolved chain: a next >= 0 hands off to it;
+             * otherwise the walk ENDS with the honest WHY (the
+             * player-triggered OBB/Button class and the
+             * gameplay-rooted flag class below). */
             if (p->semC && p->semFnIdx < p->semC->nGroups &&
                     p->semC->disp[p->semFnIdx] == 1 &&
-                    p->semFnIdx + 1 < p->semFnGroups) {
-                LOG_INFO("[cutscene] fn group %d END — event-dispatched groups %d..%d never auto-follow; the walk ends at fn group 0's own END\n",
-                       p->semFnIdx, p->semFnIdx + 1, p->semFnGroups - 1);
+                    p->semFnGroups > 1) {
+                int fnext = sem_follow_next(p, p->semFnIdx);
+                if (fnext >= 0 && fnext != p->semFnIdx &&
+                        fnext < p->semFnGroups) {
+                    LOG_INFO("[cutscene] fn group %d END: the engine ARMS "
+                           "fn group %d — the MAP_EVENTS flag chain (a "
+                           "Tick row whose requiredFlag this fn's "
+                           "completeFlag set — events_main.c:98-104; "
+                           "the chain may cross an FMV row, "
+                           "game_sys_states.c:587-588)\n",
+                           p->semFnIdx, fnext);
+                    if (getenv("FOGPOC_CUTTRACE"))
+                        fprintf(stderr, "[cuttrace] fn group %d END — "
+                                "the flag-chained hand-off to group %d "
+                                "step 0\n", p->semFnIdx, fnext);
+                    p->semFnIdx = fnext;
+                    p->semStep = 0;
+                    memset(p->semEntered, 0, sizeof(p->semEntered));
+                    p->semMsgIdx = -1;
+                    p->semAudioIdx = 0;
+                    p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
+                    p->semHoldAcc = 0.0;
+                    continue;
+                }
+                /* the chain ENDS here: classify every group the chain
+                 * never reaches — the honest WHY, per the compiled
+                 * arm classes (k_semCFollows' armCls) */
+                int reach[SH1_DMS_SEM_FNS];
+                memset(reach, 0, sizeof(reach));
+                {
+                    int g = 0;
+                    while (g >= 0 && g < SH1_DMS_SEM_FNS && !reach[g]) {
+                        reach[g] = 1;
+                        g = sem_follow_next(p, g);
+                    }
+                }
+                LOG_INFO("[cutscene] fn group %d END — the flag chain "
+                       "ends here (no MAP_EVENTS row arms another of "
+                       "this driver's fns next)\n", p->semFnIdx);
+                for (int j = 0; j < p->semFnGroups &&
+                                j < SH1_DMS_SEM_FNS; j++) {
+                    if (reach[j]) continue;
+                    int cls = sem_follow_arm_cls(p, j);
+                    if (cls == 2)
+                        LOG_INFO("[cutscene] fn group %d is PLAYER-TRIGGERED "
+                               "(EventTriggerType_TouchObbFacing + "
+                               "EventActivationType_Button — the engine "
+                               "waits for the player to walk into the OBB "
+                               "and press the action button; the dump "
+                               "walk never provides it) — NOT walked "
+                               "(A1 §6 D-2a + the W183 law)\n", j);
+                    else if (cls == 3)
+                        LOG_INFO("[cutscene] fn group %d is Tick-armed but "
+                               "its requiredFlag is set OUTSIDE this "
+                               "walk's chain (gameplay — e.g. the Cybil "
+                               "fight's EventFlag_446, "
+                               "monster_cybil.c:449) — NOT walked\n", j);
+                    else if (cls == 4)
+                        LOG_INFO("[cutscene] fn group %d is Tick-armed and "
+                               "the walked chain DOES set its "
+                               "requiredFlag, but the SAME chain-end also "
+                               "sets this row's own completeFlag (PARK "
+                               "fn1 sets 443 at map6_s04_2.c:2109 AND 467 "
+                               "at :2115 = fn3's arm row's completeFlag, "
+                               "map_events.c:72) — the post-end scan "
+                               "SKIPS the row (events_main.c:85-93): the "
+                               "engine's one real arming path is the "
+                               "mid-clause autosave snapshot "
+                               "(func_8003A16C between the two sets, "
+                               "restored on load — the RESTORE fn) — NOT "
+                               "walked (the dump walk must not fabricate "
+                               "the transient flag state)\n", j);
+                    else if (cls == 1)
+                        LOG_INFO("[cutscene] fn group %d is Tick-armed but "
+                               "not on the walked chain's path — NOT "
+                               "walked\n", j);
+                    else if (cls == 5)
+                        LOG_INFO("[cutscene] fn group %d is Tick-armed but "
+                               "the chain left this driver's fn space at "
+                               "an earlier qualifying row (the table's "
+                               "scan order) — NOT walked\n", j);
+                }
                 if (sh1_log_verbose())
-                LOG_INFO("  (the g_MapEventFuncs row, A1 §6 D-2a — their own trigger/complete flag pairs; "
-                       "the engine re-enters them as separate map events)\n");
+                LOG_INFO("  (the g_MapEventFuncs rows, A1 §6 D-2a — each "
+                       "fn is its own map event; only the flag-chained "
+                       "Tick rows auto-follow)\n");
                 sem_end(p);
                 return;
             }

@@ -5767,7 +5767,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/my-project/shdec",
+ "decomp": "/home/z/my-project/repos/decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -12265,6 +12265,12 @@
       }
      ],
      "fn": "map4_s01_2.c:func_800D2F74",
+     "followUp": {
+      "armClass": "entry",
+      "cite": "fn group 0 is the walk's own boot (the port arms the driver directly; the engine's arm row is src/maps/map4_s01/map_events.c:120)",
+      "nextFnGroup": -1,
+      "via": []
+     },
      "overlay": "MAP4_S01"
     },
     {
@@ -12283,6 +12289,12 @@
       }
      ],
      "fn": "map4_s01_2.c:func_800D3420",
+     "followUp": {
+      "armClass": "playerTouch",
+      "cite": "src/maps/map4_s01/map_events.c:156 \u2014 PLAYER-TRIGGERED (EventTriggerType_TouchObbFacing + EventActivationType_Button, mapPointIdx 4): the engine waits for the player to walk into the OBB and press the action button",
+      "nextFnGroup": -1,
+      "via": []
+     },
      "overlay": "MAP4_S01"
     }
    ],
@@ -63547,6 +63559,22 @@
       }
      ],
      "fn": "map6_s04_2.c:func_800E1D50",
+     "followUp": {
+      "armClass": "entry",
+      "cite": "fn group 0 is the walk's own boot (the port arms the driver directly; the engine's arm row is src/maps/map6_s04/map_events.c:47)",
+      "nextFnGroup": 1,
+      "via": [
+       {
+        "cite": "src/maps/map6_s04/map_events.c:55",
+        "completeFlag": "EventFlag_442",
+        "eventParam": 8,
+        "requiredFlag": "EventFlag_441",
+        "sysState": "SysState_Fmv",
+        "transitionFlags": "AreaTransitionFlag_SkipFadeIn",
+        "triggerType": "EventTriggerType_Tick"
+       }
+      ]
+     },
      "overlay": "MAP6_S04"
     },
     {
@@ -63563,6 +63591,12 @@
       }
      ],
      "fn": "map6_s04_2.c:func_800E219C",
+     "followUp": {
+      "armClass": "tickFlag",
+      "cite": "src/maps/map6_s04/map_events.c:64 \u2014 the engine AUTO-arms this group: Tick + requiredFlag EventFlag_442, set by the crossed SysState_Fmv row src/maps/map6_s04/map_events.c:55, whose own end sets it (game_sys_states.c:588) \u2014 the scan fires it on the very next tick (events_main.c:98-104), NO player input",
+      "nextFnGroup": -1,
+      "via": []
+     },
      "overlay": "MAP6_S04"
     },
     {
@@ -63579,6 +63613,12 @@
       }
      ],
      "fn": "map6_s04_2.c:MapEvent_CutsceneCybilDeath",
+     "followUp": {
+      "armClass": "tickFlagExternal",
+      "cite": "src/maps/map6_s04/map_events.c:97 \u2014 Tick-armed via requiredFlag EventFlag_470, but the walked chain never sets it; the only in-table producer chain is the SysState_Fmv row src/maps/map6_s04/map_events.c:88 (itself requiring EventFlag_446): NO row of this map produces EventFlag_470 \u2014 it roots OUTSIDE the table (gameplay/another branch) \u2014 the dump walk never provides it (NOT walked)",
+      "nextFnGroup": -1,
+      "via": []
+     },
      "overlay": "MAP6_S04"
     },
     {
@@ -63595,6 +63635,12 @@
       }
      ],
      "fn": "map6_s04_2.c:func_800E2724",
+     "followUp": {
+      "armClass": "tickFlagTransient",
+      "cite": "src/maps/map6_s04/map_events.c:72 \u2014 Tick-armed via requiredFlag EventFlag_443, and the walked chain DOES set it (src/maps/map6_s04/map6_s04_2.c:2109 (func_800E219C, default)), but the SAME chain-end also sets EventFlag_467 \u2014 this row's own completeFlag \u2014 (src/maps/map6_s04/map6_s04_2.c:2115 (func_800E219C, default)): the post-end scan SKIPS the row (events_main.c:85-93), so the walked chain never arms it. The EventFlag_467-unset arming state exists only INSIDE the ended fn's own end clause (the engine's one real arming path is the mid-clause autosave snapshot, func_8003A16C between the two sets, restored on load \u2014 the restore fn, NOT a chain the dump walk may fabricate)",
+      "nextFnGroup": -1,
+      "via": []
+     },
      "overlay": "MAP6_S04"
     }
    ],

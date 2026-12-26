@@ -3845,6 +3845,361 @@ def event_rows_for(ov, fn):
             and r.get("sysState") == "SysState_EventCallback"]
 
 
+W183_ARM_ENTRY = "entry"          # fn group 0: the walk's own boot
+W183_ARM_TICK = "tickFlag"        # Tick + requiredFlag: the engine AUTO-arms
+W183_ARM_TICK_EXT = "tickFlagExternal"   # Tick-armed but the flag roots OUTSIDE
+W183_ARM_PLAYER = "playerTouch"   # TouchObbFacing + Button: the PLAYER arms
+W183_ARM_TICK_TRANSIENT = "tickFlagTransient"
+    # Tick-armed, the walked chain sets the requiredFlag, BUT the SAME
+    # chain-end also sets the row's own completeFlag — the steady-state
+    # scan never fires it (events_main.c:85-93); the arming state exists
+    # only INSIDE the ended fn's own end clause (the mid-clause autosave
+    # snapshot is the engine's one real arming path — the restore-on-load
+    # fn, NOT a chain the dump walk may fabricate). PARK fn3 is the class.
+W183_ARM_UNREACHED = "tickFlagUnreached"
+    # Tick-armed, flags fine, but the chain left the driver's fn space at
+    # an earlier qualifying row (table scan order) — never reached.
+
+
+def _event_row_extras(ov, cite):
+    """(activationType, mapPointIdx) of the MAP_EVENTS row a `cite` points
+    at — the two fields parse_map_events does not carry into the shared
+    `events` rows (adding them there would change every event driver's
+    JSON; the E-split cites read them locally instead). The player-
+    trigger honesty needs BOTH: the Touch* row needs the player to WALK
+    INTO the OBB (mapPointIdx — the dump walk never moves the player)
+    and the EventActivationType_Button row needs the action BUTTON
+    (events_main.c:108-113)."""
+    m = re.search(r":(\d+)$", cite or "")
+    if not m:
+        return None, None
+    want = int(m.group(1))
+    text = ov.src("map_events.c")
+    if not text:
+        return None, None
+    big = re.search(r"s_EventData\s+MAP_EVENTS\s*\[\s*\d*\s*\]\s*=\s*"
+                    r"\{(.*?)\n\};", text, re.S)
+    if not big:
+        return None, None
+    start_line = text[:big.start()].count("\n") + 2
+    for rm in re.finditer(r"\{([^{}]*)\}", big.group(1)):
+        first_line = start_line + big.group(1)[:rm.start()].count("\n") + 1
+        if first_line != want:
+            continue
+        body = rm.group(1)
+        at = re.search(r"\.activationType\s*=\s*([\w.]+)", body)
+        mp = re.search(r"\.mapPointIdx\s*=\s*(\d+)", body)
+        return (at.group(1) if at else None,
+                int(mp.group(1)) if mp else None)
+    return None, None
+
+
+def resolve_event_followups(entry, overlays):
+    """W183 (the E-split): the per-fnGroup MAP_EVENTS flag-chain
+    follow-up — does the ENGINE itself arm another of this driver's fn
+    groups after this one's END?
+
+    THE LAW (the decomp, every link cited in the emitted rows):
+      * a completed event fn sets flags: its own body's Savegame_Event
+        FlagSet rows (ANY case — the walk runs every case: PARK fn1's
+        EventFlag_461 at case 0 map6_s04_2.c:2034; the default-clause
+        ends: PARK fn0's 441 :1997, fn1's 443 :2109 AND 467 :2115; AQRM
+        fn0's 305 map4_s01_2.c:767, fn1's 312 :868 + 306 :1071) and/or
+        its arm row's completeFlag via SysState_EventCallback_Update's
+        per-tick SetAlt under transitionFlags (game_sys_states.c:805-
+        810) — the flagWrites[] rows carry every set with its cite;
+      * the NEXT Event_Update scan (events_main.c:57-104, run per
+        gameplay tick from SysState_Gameplay_Update :197) walks the
+        MAP_EVENTS table top-down and fires the FIRST row that passes
+        BOTH flag gates: requiredFlag set (:80-83) AND completeFlag
+        NOT set (:85-93 — a row whose completeFlag is already set is
+        SKIPPED: the completed-event suppression). An
+        EventTriggerType_Tick row passing both fires IMMEDIATELY
+        (:98-104 — NO player input); any Touch*+Button row waits for
+        the player to walk into the OBB and press action (:108-113 +
+        :143-148 — PLAYER-TRIGGERED: a wall-clock dump walk never
+        provides it);
+      * a Tick row whose sysState is SysState_Fmv is an interposed
+        AUTOMATIC event: the movie plays and its own completeFlag is
+        set at the end (game_sys_states.c:576-598, the SetAlt at
+        :587-588) — the scan then re-runs and the chain CROSSES it
+        (PARK fn0 -> the FMV row[5] (map_events.c:53-60, 441->442) ->
+        fn1);
+      * the :85-93 suppression is LOAD-BEARING for the corpus: PARK
+        fn1's own end sets EventFlag_443 (:2109) AND EventFlag_467
+        (:2115) — and 467 IS fn3/func_800E2724's arm row[7]'s own
+        completeFlag (map_events.c:72) — so the post-fn1 scan SKIPS
+        row[7] and the walked chain ENDS at fn1. The 443-set/467-unset
+        arming state exists only INSIDE fn1's single end clause
+        (between :2109 and :2115 — the func_8003A16C autosave snapshot
+        at :2113 is the engine's one real arming path: restored on
+        load, fn3 re-arms the fight setup and sets 467 itself at
+        :2199) — fn3 is the AUTOSAVE-RESTORE fn, NOT a chain the dump
+        walk may fabricate (class tickFlagTransient);
+      * a Tick row whose requiredFlag is set ONLY outside the walked
+        chain (PARK fn2/MapEvent_CutsceneCybilDeath's EventFlag_470 <-
+        the FMV row[9] (map_events.c:85-93) <- EventFlag_446, set by
+        the CYBIL FIGHT — monster_cybil.c:449) is GAMEPLAY-GATED: the
+        engine arms it only after the player fights; the dump walk
+        never sets the flag (class tickFlagExternal).
+
+    Emitted ONLY for the multi-fn all-"event" drivers (the E-split
+    corpus: AQRM 2 groups, PARK 4) whose every group has exactly ONE
+    arm row — everything else keeps the pre-W183 JSON byte-for-byte.
+    """
+    fgs = entry.get("fnGroups") or []
+    if len(fgs) < 2:
+        return
+    if not all(g.get("dispatch") == "event" and
+               len(g.get("events", [])) == 1 for g in fgs):
+        return    # sequential/mixed dispatch or an ambiguous arm: no rows
+    ov = overlays[fgs[0]["overlay"]]
+    rows = parse_map_events(ov)
+    mefs = parse_map_event_funcs(ov)
+    idx_to_group = {}
+    for gi, g in enumerate(fgs):
+        fn_short = g["fn"].split(":")[1]
+        if fn_short in mefs:
+            idx_to_group[mefs[fn_short][0]] = gi
+
+    # the walked flag state's producers: each fn group's OWN body
+    # Savegame_EventFlagSet rows (any case — the walk runs every case)
+    # + its arm row's completeFlag (set by the body itself or by
+    # SysState_EventCallback_Update's per-tick SetAlt under
+    # transitionFlags, game_sys_states.c:805-810) — the flagWrites[]
+    # rows carry the cites
+    body_sets = {}
+    set_cite = {}
+    for r in entry.get("flagWrites") or []:
+        if r.get("op") != "set" or r.get("guard"):
+            continue
+        gi = r.get("fnGroup")
+        if gi is None or not (0 <= gi < len(fgs)):
+            continue
+        body_sets.setdefault(gi, []).append(r["flag"])
+        set_cite.setdefault((gi, r["flag"]), r["cite"])
+
+    def scan(flags, walked, crossed):
+        """the engine's own Event_Update pick (events_main.c:57-104):
+        the FIRST table row, in table order, whose requiredFlag is set
+        (:80-83) and whose completeFlag is NOT set (:85-93 — the
+        completed-event suppression) among the EventTriggerType_Tick
+        rows (:98-104 — the only rows that fire with NO player input).
+        Returns ('group', gi) / ('fmv', row) / ('leave', row) / None."""
+        for r in rows:
+            if r.get("triggerType") != "EventTriggerType_Tick":
+                continue    # Touch*/Button: PLAYER-TRIGGERED, never auto
+            req = r.get("requiredFlag")
+            if req and req not in flags:
+                continue
+            comp = r.get("completeFlag")
+            if comp and comp in flags:
+                continue    # the :85-93 suppression — the row is done
+            if r["cite"] in crossed:
+                return ("leave", r)   # an Fmv row with no completeFlag
+                                       # would loop — the honest halt
+            if r.get("sysState") == "SysState_Fmv":
+                return ("fmv", r)
+            if r.get("sysState") == "SysState_EventCallback":
+                gi = idx_to_group.get(r.get("eventParam"))
+                if gi is None or gi in walked:
+                    return ("leave", r)  # a fn outside this driver / a
+                                         # re-arm loop: the chain ends
+                return ("group", gi)
+            return ("leave", r)  # LoadRoom/LoadOverlay/...: the chain
+                                # leaves the driver's fn space (the map
+                                # itself changes — the table is per-map)
+        return None
+
+    # pass 1: the walk from group 0 — the engine's own chain, flags and
+    # all: the visited groups, each visited group's successor + the
+    # crossed FMV rows, and the FINAL flag state (the classification
+    # below reads it)
+    flags = set()
+    arm0 = fgs[0]["events"][0]
+    if arm0.get("requiredFlag"):
+        flags.add(arm0["requiredFlag"])   # the boot's own precondition
+
+    def run_group(gi):
+        for f in body_sets.get(gi, ()):
+            flags.add(f)
+        comp = fgs[gi]["events"][0].get("completeFlag")
+        if comp:
+            flags.add(comp)
+
+    run_group(0)
+    visited = [0]
+    next_of = {}
+    via_of = {}
+    crossed = set()
+    while True:
+        cur = visited[-1]
+        res = scan(flags, set(visited), crossed)
+        if res is None:
+            next_of[cur] = -1
+            break
+        kind, obj = res
+        if kind == "leave":
+            next_of[cur] = -1
+            break
+        if kind == "fmv":
+            via_of.setdefault(cur, []).append(dict(obj))
+            crossed.add(obj["cite"])
+            if obj.get("completeFlag"):
+                flags.add(obj["completeFlag"])
+            continue
+        next_of[cur] = obj
+        visited.append(obj)
+        via_of[obj] = []
+        run_group(obj)
+
+    # pass 2: the per-group rows
+    visited_set = set(visited)
+
+    def flag_origin(flag):
+        """(kind, cite) of the walked chain's own producer of `flag`:
+        'body' a walked group's own Savegame_EventFlagSet (the cite is
+        the decomp site), 'arm' a walked group's arm-row completion,
+        'fmv' a crossed SysState_Fmv row's own end (game_sys_states.
+        c:588), None — nothing on the walked chain sets it."""
+        for gi in visited:
+            if flag in body_sets.get(gi, ()):
+                return ("body", set_cite[(gi, flag)])
+        for gi in visited:
+            if fgs[gi]["events"][0].get("completeFlag") == flag:
+                return ("arm", fgs[gi]["events"][0]["cite"])
+        for gi in visited:
+            for v in via_of.get(gi, ()):
+                if v.get("completeFlag") == flag:
+                    return ("fmv", v["cite"])
+        return None
+
+    def producer_chain(flag, hops=2):
+        """the in-table producer rows of `flag` (rows whose completeFlag
+        is it), chained to their own requiredFlags — the honest root
+        trace for the external class (fn2's 470 <- the Fmv row[9] <-
+        446, which NO row of the map produces)."""
+        out, seen = [], {flag}
+        f = flag
+        for _ in range(hops):
+            prod = [r for r in rows if r.get("completeFlag") == f]
+            if not prod:
+                out.append(None)
+                break
+            out.append(prod[0])
+            f = prod[0].get("requiredFlag")
+            if not f or f in seen:
+                break
+            seen.add(f)
+        return out
+
+    for gi, g in enumerate(fgs):
+        ev = g["events"][0]
+        req = ev.get("requiredFlag")
+        comp = ev.get("completeFlag")
+        if gi == 0:
+            arm = W183_ARM_ENTRY
+        elif gi in visited_set:
+            arm = W183_ARM_TICK
+        elif ev.get("triggerType") != "EventTriggerType_Tick":
+            arm = W183_ARM_PLAYER
+        elif req not in flags:
+            arm = W183_ARM_TICK_EXT
+        elif comp in flags:
+            arm = W183_ARM_TICK_TRANSIENT
+        else:
+            arm = W183_ARM_UNREACHED
+        nxt = next_of.get(gi, -1) if gi in visited_set else -1
+        via = via_of.get(gi, []) if gi in visited_set else []
+        if gi == 0:
+            cite = ("fn group 0 is the walk's own boot (the port arms the "
+                    "driver directly; the engine's arm row is %s)"
+                    % ev["cite"])
+        elif arm == W183_ARM_PLAYER:
+            act, mpx = _event_row_extras(ov, ev["cite"])
+            cite = ("%s — PLAYER-TRIGGERED (%s%s, mapPointIdx %s): the "
+                    "engine waits for the player to walk into the OBB "
+                    "and press the action button"
+                    % (ev["cite"], ev.get("triggerType"),
+                       " + " + act if act else "",
+                       mpx if mpx is not None else "?"))
+        elif arm == W183_ARM_TICK:
+            org = flag_origin(req)
+            if org and org[0] == "fmv":
+                org_s = ("the crossed SysState_Fmv row %s, whose own end "
+                         "sets it (game_sys_states.c:588)" % org[1])
+            elif org:
+                prod_gi = next(
+                    (v for v in visited
+                     if req in body_sets.get(v, ()) or
+                     fgs[v]["events"][0].get("completeFlag") == req), -1)
+                org_s = "%s (fn group %d's own %s)" % (
+                    org[1], prod_gi,
+                    "body Savegame_EventFlagSet" if org[0] == "body"
+                    else "arm-row completion")
+            else:
+                org_s = "the walked chain"
+            cite = ("%s — the engine AUTO-arms this group: Tick + "
+                    "requiredFlag %s, set by %s — the scan fires it on "
+                    "the very next tick (events_main.c:98-104), NO "
+                    "player input"
+                    % (ev["cite"], req, org_s))
+        elif arm == W183_ARM_TICK_EXT:
+            chain = producer_chain(req)
+            hops = ["the %s %s (itself requiring %s)" %
+                    ("SysState_Fmv row" if r.get("sysState") ==
+                     "SysState_Fmv" else "row", r["cite"],
+                     r.get("requiredFlag"))
+                    for r in chain if r is not None]
+            root = chain[-1] if chain else None
+            if root is None:
+                root_s = ("NO row of this map produces %s — it roots "
+                          "OUTSIDE the table (gameplay: the Cybil "
+                          "fight's Savegame_EventFlagSet, "
+                          "monster_cybil.c:449)" % req
+                          if req == "EventFlag_446" else
+                          "NO row of this map produces %s — it roots "
+                          "OUTSIDE the table (gameplay/another branch)"
+                          % req)
+                via_s = ("; the only in-table producer chain is %s"
+                         % " <- ".join(hops)) if hops else ""
+                cite = ("%s — Tick-armed via requiredFlag %s, but the "
+                        "walked chain never sets it%s: %s — the dump "
+                        "walk never provides it (NOT walked)"
+                        % (ev["cite"], req, via_s, root_s))
+            else:
+                cite = ("%s — Tick-armed via requiredFlag %s, but the "
+                        "walked chain never sets it (it roots outside "
+                        "the cutscene — gameplay/another branch)"
+                        % (ev["cite"], req))
+        elif arm == W183_ARM_TICK_TRANSIENT:
+            req_org = flag_origin(req)
+            comp_org = flag_origin(comp)
+            cite = ("%s — Tick-armed via requiredFlag %s, and the walked "
+                    "chain DOES set it (%s), but the SAME chain-end "
+                    "also sets %s — this row's own completeFlag — (%s): "
+                    "the post-end scan SKIPS the row (events_main.c:85-"
+                    "93), so the walked chain never arms it. The "
+                    "%s-unset arming state exists only INSIDE the ended "
+                    "fn's own end clause (the engine's one real arming "
+                    "path is the mid-clause autosave snapshot, "
+                    "func_8003A16C between the two sets, restored on "
+                    "load — the restore fn, NOT a chain the dump walk "
+                    "may fabricate)"
+                    % (ev["cite"], req,
+                       req_org[1] if req_org else "the chain",
+                       comp, comp_org[1] if comp_org else "the chain",
+                       comp))
+        else:   # W183_ARM_UNREACHED — not in the current corpus
+            cite = ("%s — Tick-armed and the walked chain sets its "
+                    "requiredFlag %s, but the chain left this driver's "
+                    "fn space at an earlier qualifying row (the table's "
+                    "scan order) — never reached"
+                    % (ev["cite"], req))
+        g["followUp"] = {"armClass": arm, "nextFnGroup": nxt,
+                         "via": via, "cite": cite}
+
+
 def pair_flag_branches(rows, pair_field):
     """pair the flag-guarded rows of one machine into {flag: true/false}.
 
@@ -4721,6 +5076,14 @@ def main():
                         "flag": l.get("flag"),
                         "handoffCite": l.get("handoffCite"),
                     }
+        # W183 (the E-split): the per-fnGroup flag-chain follow-up rows
+        # (the multi-fn all-"event" drivers only — AQRM + PARK; every
+        # other driver's JSON stays byte-identical). NOTE the W181-S3
+        # event-chain class above is a DIFFERENT surface (the UFO
+        # ending's deterministic chains compile disp 0 — the sequential
+        # hand-off; the E-split corpus here is the all-"event" drivers
+        # the scanner arms via the MAP_EVENTS flag chain instead).
+        resolve_event_followups(entry, overlays)
         # W134-A7 (gap 1): THE MASTER-CHAIN field — every driver of an
         # overlay with a D_800F4805 dispatch machine carries the whole
         # ending-chain graph (the master + the dispatchers + the flag

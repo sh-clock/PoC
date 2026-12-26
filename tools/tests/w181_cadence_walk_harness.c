@@ -49,6 +49,15 @@
 #include "sh1_glyph.c"
 #include "sh1_mapmsg.c"
 #include "sh1_dms.c"
+/* W183 (the E-split wave's #889-class harness repair): PR #888's blood
+ * module (src/sh1_blood.c — sh1_dms.c's sem_blood_splash_apply calls
+ * sh1_blood_cutscene_splash/pool/clear, sh1_dms.c:859-861 externs) sits
+ * AFTER sh1_dms.c in fog_poc.c's unity order (:83); the harness's
+ * include list pre-dates it and the link failed with undefined
+ * references (the same class as #889's w179_blend_pass repair after
+ * #883's diagRule break). The blood module is self-contained (no
+ * includes of its own — the unity component form). */
+#include "sh1_blood.c"
 
 /* ---- the sh1_main.c accessors (sh1_main.c is NOT included here) ------- */
 const char *sh1_main_glb_dir(void) { return ""; }

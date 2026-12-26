@@ -372,7 +372,11 @@ def main():
         #   NURSE1  2.000                            723          361
         #   OPEN    1.998 (the no-semantics mean)    723          361
         #   LAST12  the finale pool (2014 mvb)       723          361
-        #   PARK.0  steps 2/3 @2.0, 4 @3.0           723          265
+        #   PARK    fn0's 2.0/3.0 head + fn1's 4.0    723          216
+        #          legs (W183: the flag-chained hand-off — fn0's END
+        #          arms fn1 via the MAP_EVENTS Tick chain, map_events
+        #          .c:52-68, and fn1's steps are the 4.0-vb class —
+        #          SLOWER ticks than fn0's old 265-only walk)
         #   HSPTL6  steps 1-14 @3.0, then 2.0        723          240
         #   CAFE    3.087 (the 3.0 block)            723          240
         FLAT = 723                    # 12 s x 4096/68 (the W155 60.24 Hz law)
@@ -421,8 +425,12 @@ def main():
                       361 < ticks < FLAT, str(ticks))
             else:
                 check("5 PARK's dump walk consumes its per-STEP mix (PARK."
-                      "0's 2.0 head + the 3.0-vb step-4 hold: between "
-                      "the two rung rates)", 240 < ticks < 361, str(ticks))
+                      "fn0's 2.0/3.0 head, then the W183 flag-chained "
+                      "hand-off into fn1's 4.0-vb legs: between the "
+                      "4.0-class rate (181) and the 3.0-class rate "
+                      "(240) — the walk timer 92.331 DMS s at the 12 s "
+                      "cap is fn1's 81->95 leg, map6_s04_2.c:2072)",
+                      181 < ticks < 240, str(ticks))
 
     print("\nw181_cadence_walk_test: %d checks, %d FAILS" % (checks,
                                                              len(fails)))
