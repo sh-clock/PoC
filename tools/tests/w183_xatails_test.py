@@ -157,7 +157,7 @@ int main(void) {
            g_xaTaskPending, g_xaIdxQueued, g_xaVol, g_xaVolToSet,
            g_dlgStreamLeft, g_voiceCount);
     printf("DUCK master=%d\n", sh1_bgm_vol_target());
-    for (int t = 1; t <= 26; t++) {
+    for (int t = 1; t <= 36; t++) {
         sh1_audio_dialogue_xa_clock(1.0 / 30.0);
         printf("T%02d chk=%d stop=%d load=%d idx=%d vol=%d"
                " stream=%.1f\n",
@@ -204,10 +204,9 @@ with tempfile.TemporaryDirectory(prefix="w183_f3_") as tmp:
         r3 = [r for r in rows if r[0] == "03"]
         r10 = [r for r in rows if r[0] == "10"]
         r11 = [r for r in rows if r[0] == "11"]
-        r16 = [r for r in rows if r[0] == "16"]
-        r17 = [r for r in rows if r[0] == "17"]
-        r24 = [r for r in rows if r[0] == "24"]
-        r25 = [r for r in rows if r[0] == "25"]
+        r27 = [r for r in rows if r[0] == "27"]
+        r28 = [r for r in rows if r[0] == "28"]
+        r35 = [r for r in rows if r[0] == "35"]
         check("B3 the stop walk's Cleanup clears the idx (T03: chk=2"
               " LoadPending, idx=0)", r3 and r3[0][1] == "2" and
               r3[0][4] == "0")
@@ -217,14 +216,26 @@ with tempfile.TemporaryDirectory(prefix="w183_f3_") as tmp:
         check("B5 the EnableAudio re-key (T11: chk=1 XaPlaying — the "
               "line's own window opens)", r11 and r11[0][1] == "1" and
               r11[0][4] == "4471")
-        check("B6 the 32-VBlank stream (T16: stream=0.0 — the clock "
-              "expires)", r16 and r16[0][6] == "0.0")
-        check("B7 the line-end auto-stop arms (T17: the stop walk from "
+        # W187-CLK: the length window is anchored at EnableAudio (the
+        # engine resets the tracking there — sd_call.c:965-976 — and the
+        # expiry needs the pool idle, :1785-1796), so the 32-VBlank
+        # countdown starts the tick AFTER the walk (T12): it reaches 0.0
+        # at T27 (16 ticks x 2 VBlanks), arms the auto-stop at T28, and
+        # the 7-tick stop walk's Cleanup closes the twin at T35. The old
+        # fire-anchored ticks (T16/T17/T25) ran the countdown CONCURRENTLY
+        # with the task-pool walk — the engine's own law can not.
+        check("B6 the 32-VBlank stream from EnableAudio (T27: stream=0.0"
+              " — the clock expires; W187-CLK anchor)",
+              r27 and r27[0][6] == "0.0",
+              r27[0][6] if r27 else "no T27")
+        check("B7 the line-end auto-stop arms (T28: the stop walk from "
               "the serial vol 83 — the engine's executor tail law)",
-              r17 and r17[0][2] == "7" and r17[0][5] == "83")
-        check("B8 the auto-stop's Cleanup closes the twin (T25: chk=0"
+              r28 and r28[0][2] == "7" and r28[0][5] == "83",
+              (r28[0][2], r28[0][5]) if r28 else "no T28")
+        check("B8 the auto-stop's Cleanup closes the twin (T35: chk=0"
               " None — the ladder walks fully out)",
-              r25 and r25[0][1] == "0" and r25[0][4] == "0")
+              r35 and r35[0][1] == "0" and r35[0][4] == "0",
+              (r35[0][1], r35[0][4]) if r35 else "no T35")
 
 # ---------------------------------------------------------------- C
 print("== C. THE DATA LAW (front 4 — driver_semantics.json) ==")
