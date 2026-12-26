@@ -59,6 +59,17 @@ void sh1_anm_npc_set_visible(const char *charaName, int set) {
 int sh1_anm_chara_slot_despawn(const char *charaName) {
     (void)charaName; return 0;
 }
+/* W181 (the #867/#869 union): the whole-model semi-transparency surface —
+ * sh1_dms.c's charatransp rows + the MAP7_S02 boot init call these; the
+ * harness does not include sh1_anm.c, so the three stubs keep the link
+ * (the fire-row walk does not assert their effects). */
+void sh1_anm_chara_transparent_set(const char *charaName, int set) {
+    (void)charaName; (void)set;
+}
+void sh1_anm_chara_blend_mode_set(const char *charaName, int abr) {
+    (void)charaName; (void)abr;
+}
+void sh1_anm_transparent_clear(void) { }
 int sh1_anm_chara_is_despawned(const char *charaName) {
     (void)charaName; return 0;
 }

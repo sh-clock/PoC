@@ -85,6 +85,12 @@ void sh1_anm_chara_blend_mode_set(const char *charaName, int abr) {
     (void)charaName; (void)abr;
 }
 void sh1_anm_transparent_clear(void) {}
+/* W181 (the #867/#869 union): the fire rows' module API — sh1_dms.c's
+ * fireStart/fireKill consumers; the harness does not include sh1_fire.c. */
+void sh1_fire_cutscene_start(int cfg, int mode) {
+    (void)cfg; (void)mode;
+}
+void sh1_fire_kill(void) {}
 
 /* ---- the walk's own later-component seams ------------------------------ */
 int sh1_screen_is_fade_finished(void) { return 1; }
