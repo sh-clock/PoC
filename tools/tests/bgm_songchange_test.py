@@ -130,6 +130,17 @@ def main():
     with tempfile.TemporaryDirectory(prefix="w181_") as tmp:
         js, bin_data = glb_json_and_bin(SRC)
         sh = js["scenes"][0]["extras"]["SH1X"]
+        # the SH1X.cutscenes DRIVER embed (the DMS-side table the synthetic
+        # walk below patches — a DIFFERENT embed from audio.cutscenes): a
+        # vintage corpus GLB carries the audio programs (CAFE's Track9
+        # payload) but predates the driver embed, and the sh["cutscenes"]
+        # patch below would KeyError (a crash, not a verdict) — SKIP the
+        # same way the THR0006-absent corpus skips.
+        if not isinstance(sh.get("cutscenes"), dict) or \
+                "CAFE" not in sh["cutscenes"]:
+            print("SKIP: the corpus THR0006 carries no SH1X.cutscenes "
+                  "driver embed (the CAFE DMS driver block)")
+            sys.exit(0)
         aud = sh["audio"]
         cafe_bgm = (aud.get("cutscenes") or {}).get("CAFE", {}).get("bgm")
         check("the source room carries CAFE's sounding Track9 payload",
