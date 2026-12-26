@@ -7234,6 +7234,16 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * (map_msg.c:96-120) -> the FIRST audioCmd fires         */
                 p->semMsgIdx = m->msgIdx;
                 sh1_mapmsg_start(&p->msg, m->pages[0]);
+                /* W181-S2: the WithAudio form's flag — the engine arms
+                 * BgmStatusFlag_VoiceDialog at EVERY Event_DisplayMapMsg-
+                 * WithAudio call (events_util.c:568; cleared per MainLoop
+                 * top, game_main.c:196, re-armed by the re-running case
+                 * body) — the page's XA-load hold (map_msg.c:122-139) and
+                 * the FINISH/chain SD_Call(19) gates (:183-186/:277-280)
+                 * both key on it. The walk's row carries the form: the
+                 * extractor's `plain` marks the Event_DisplayMapMsg rows
+                 * (no VoiceDialog, no hold, no page stops). */
+                p->msg.voiceDialog = !m->plain;
                 if (m->nPages > 1) {
                     /* the V54 chain — the successor pages as a POINTER
                      * list (the pages are 2-D storage, NOT a pointer
@@ -7271,14 +7281,20 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 int fin = sh1_mapmsg_tick(&p->msg, dt);
                 if (p->msg.chainIdx > prevChain) {
                     /* a PAGE advanced (map_msg.c:229-283): SD_Call(19) stops
-                     * the line + the Finish return fires the NEXT audioCmd   */
-                    sh1_audio_dialogue_xa_stop();
+                     * the line + the Finish return fires the NEXT audioCmd
+                     * — W181-S2: the engine gates the stop on VoiceDialog
+                     * (map_msg.c:277-280 — the WithAudio form only; a
+                     * plain row's advance never stops a line) */
+                    if (!m->plain) sh1_audio_dialogue_xa_stop();
                     sem_fire_next(p, m);
                 }
                 if (fin) {
                     /* SelectEntry0 — the message ENDS; the step advances    */
-                    sh1_audio_dialogue_xa_stop();   /* map_msg.c:183-186: the FINISH branch's
-                                                    * SD_Call(19) (VoiceDialog) — the line stop */
+                    if (!m->plain)
+                        sh1_audio_dialogue_xa_stop();  /* map_msg.c:183-186: the FINISH branch's
+                                                    * SD_Call(19) — the engine's own
+                                                    * VoiceDialog gate (a plain row never
+                                                    * stops the line) — the line stop */
                     p->semMsgIdx = -1;
                     p->semStep = step + 1;         /* SysWork_StateStepIncrement(0) —
                                                     * events_util.c:571-573 */
@@ -7328,12 +7344,16 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         if (sh1_mapmsg_input_advance(&p->msg)) {
                             /* the chained form — the Finish return: stop the
                              * line + fire the NEXT audioCmd (the plain rows
-                             * carry none — nAudio 0 — the guards hold)      */
-                            sh1_audio_dialogue_xa_stop();
+                             * carry none — nAudio 0 — the guards hold);
+                             * W181-S2: the stop is VoiceDialog-gated
+                             * (map_msg.c:277-280) */
+                            if (!m->plain) sh1_audio_dialogue_xa_stop();
                             sem_fire_next(p, m);
                         } else {
                             /* SelectEntry0 — the message ENDS             */
-                            sh1_audio_dialogue_xa_stop();
+                            if (!m->plain)
+                                sh1_audio_dialogue_xa_stop();  /* map_msg.c:183-186 (the
+                                                    * VoiceDialog gate) */
                             p->semMsgIdx = -1;
                             p->semStep = step + 1;
                             p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
