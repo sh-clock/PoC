@@ -7701,7 +7701,8 @@ int main(int argc, char **argv) {
         double tSim = 0;
         int32_t tgtYawQ = (int32_t)llround(r2Shot.panYawDeg / 360.0 * 4096.0);
         int32_t tgtPitchQ = (int32_t)llround(r2Shot.panPitchDeg / 360.0 * 4096.0);
-        while (tSim < r2Shot.t - 1e-12) {
+sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's scene */
+                while (tSim < r2Shot.t - 1e-12) {
             /* W181: the domain-aware tick — a cutscene session (ovr.cut)
              * runs the PER-STEP cadence walk (the measured per-driver
              * grid through the engine's own ladder — the step the tick
@@ -8023,7 +8024,8 @@ int main(int argc, char **argv) {
          * authentic across the wrap, and the env/snow systems carry their
          * own wrap guards.                                                */
         double tSim = 0;                /* monotonic session seconds */
-        while (tSim < shots[i].t - 1e-12) {
+sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's scene */
+                while (tSim < shots[i].t - 1e-12) {
             const double tickDt = sh1_dms_cutscene_domain(ovr.cut) ?
                                   sh1_dms_cutscene_step_dt(ovr.cut) : (1.0 / 30.0);
             if (tSim + tickDt > shots[i].t + 1e-12)

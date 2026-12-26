@@ -509,6 +509,8 @@ static void sh1_cutscene_light_tick(Sh1DmsPlayer *p)
  * W80: the ovr is now MUTABLE — a --cutscene boot refreshes the override's
  * eye/target/fovDeg from the DMS player every tick (the DMS camera rides
  * the same override path; no other consumer changes). */
+extern void sh1_worldobj_frame_tick_bound(void);  /* sh1_worldobj.c — the gameplay-tick machine */
+
 static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                              float modelDiag, CamOverrideFixed *ovr) {
     if (dt > 0.1) dt = 0.1;                 /* Math.min(clock.getDelta(), 0.1) */
@@ -566,6 +568,14 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                 sh1_perf_enter(SH1_PERF_DMS_STEP);   /* W128-F: the DMS walk */
                 sh1_dms_player_step(ovr->cut, dt);
                 sh1_perf_exit();
+                /* W183-E1c: THE GAMEPLAY-TICK EVENT MACHINE (Event_Update,
+                 * events_main.c:14-213 via game_sys_states.c:197) — the
+                 * playback advance is the port's gameplay tick; the dump/
+                 * shot modes render only at the window's end, so the render-
+                 * loop call alone armed the E-SPLIT follow-up only at the
+                 * LAST frame. The arm's own ended-gate is the engine's
+                 * state law (the scan runs BETWEEN cutscene fns). */
+                sh1_worldobj_frame_tick_bound();
             }
             /* W106: the cutscene-audio program rides the SAME timeline
              * (the driver SFX rows' `at`/`stopAt` seconds = the
