@@ -272,7 +272,9 @@ static char g_audioRoomGlb[600];
  * when the cutscene ends while a dialogue XA line is still streaming
  * (the play-out law block below); the selfview's ended-block poll
  * (sh1_cutscene_audio_restore_poll) completes the restore once the
- * stream twin reaches None; a scrub back cancels it (the rearm). */
+ * stream twin reaches None; a scrub back hands it to the guard (the
+ * W182 repair: a failed re-arm delivers it, a successful one clears
+ * it — the rearm). */
 static int s_csRestorePending = 0;
 
 /* W108: the cutscene-audio ROOM RESTORE — the engine's SysState_Gameplay
@@ -322,7 +324,23 @@ static void cutscene_audio_room_restore_now(int ownedBgm) {
 }
 
 static void cutscene_audio_room_restore(void) {
-    if (!sh1_audio_cutscene_active()) return;
+    /* W182 repair (the auditor's issue 1): the OWED bit consults the
+     * guard. After the ended edge deferred the room re-parse (the W181-
+     * S2 play-out form: the disarm ALREADY ran there, the poll owns
+     * the delivery), `sh1_audio_cutscene_active()` is 0 — the guard's
+     * old "no-ops when nothing is armed" form would no-op the OWED
+     * restore away at every surface that runs while the cutscene
+     * stands ended (a scrub-back whose re-arm FAILS — the !dmsPath /
+     * no-block early paths, the Z-key disarm, the browse arm-refusal):
+     * the cancelled restore left the room program DOWN until the next
+     * successful arm. The owed bit (s_csRestorePending — the "room
+     * program down" state) passes the guard instead; the verdict is
+     * the ownership flag's own POST-disarm consult (g_csOwnsBgm
+     * deliberately survives the disarm until the next arm — the exact
+     * form sh1_audio.c's disarm comment designs for this restore), and
+     * the disarm itself no-ops when nothing is armed. */
+    int owed = s_csRestorePending;
+    if (!sh1_audio_cutscene_active() && !owed) return;
     /* W178: the UpdateTrack keep-song form — when the armed program
      * carried no song of its own (the BgmCmd_UpdateTrack data-only
      * class), the ROOM song kept sounding through the whole cutscene
@@ -332,6 +350,7 @@ static void cutscene_audio_room_restore(void) {
      * read BEFORE the disarm clears the armed flag (the ownership flag
      * itself survives until the next arm). */
     int ownedBgm = sh1_audio_cutscene_owned_bgm();
+    if (owed) s_csRestorePending = 0;   /* the owed restore is delivered */
     sh1_audio_cutscene_disarm();
     cutscene_audio_room_restore_now(ownedBgm);
 }
@@ -418,8 +437,15 @@ void sh1_cutscene_audio_restore_poll(void) {
 void sh1_cutscene_audio_rearm(const char *dmsPath) {
     /* W181-S2: the cutscene RESUMES — the pending room restore dies with
      * the ended state (the re-arm below re-arms the program; a leftover
-     * pending restore would re-parse the room MID-cutscene). */
-    s_csRestorePending = 0;
+     * pending restore would re-parse the room MID-cutscene).
+     * W182 repair (the auditor's issue 1): the pending bit no longer
+     * dies at the ENTRY. A re-arm that FAILS (the !dmsPath early path,
+     * the no-block refusal) must DELIVER the owed restore — the ended-
+     * edge disarm already ran, so the room program is DOWN and the
+     * guard below passes on the owed bit and restores the room NOW
+     * (the arm-failure contract, not the "room program down until the
+     * next successful arm" corner). A re-arm that SUCCEEDS clears the
+     * bit HERE: the new program owns the audio, nothing is owed. */
     if (!dmsPath || !dmsPath[0] || !g_audioRoomGlb[0]) {
         cutscene_audio_room_restore();
         return;
@@ -432,10 +458,11 @@ void sh1_cutscene_audio_rearm(const char *dmsPath) {
     const JValue *aud = sh1_audio_node(g.json);
     int armed = sh1_audio_cutscene_arm(aud, g.json, dmsPath);
     glb_close(&g);
-    if (armed)
+    if (armed) {
+        s_csRestorePending = 0;   /* W182: the success owns the audio */
         LOG_DBG("[audio] cutscene program re-armed: %s (the replay's own "
                "EventState_Initialize law)\n", dmsPath);
-    else
+    } else
         cutscene_audio_room_restore();
 }
 
