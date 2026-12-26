@@ -2107,10 +2107,10 @@ static void sh_tvpaint_draw_quad(Frame *fb, const Renderer *R,
     float tvSlab = (float)sh_f2i_sat(floorf(zm * 256.0f)) * (1.0f / 256.0f);
     raster_tri(fb, &q->v[0], &q->v[1], &q->v[2], q->tex, 256, 256, NULL,
                RP_OPAQUE, &R->opts, R->opts.ps1, R->dither,
-               R->enginePixScale, R->enginePixScaleY, tvSlab);
+               R->enginePixScale, R->enginePixScaleY, tvSlab, DIAG_OFF);
     raster_tri(fb, &q->v[2], &q->v[1], &q->v[3], q->tex, 256, 256, NULL,
                RP_OPAQUE, &R->opts, R->opts.ps1, R->dither,
-               R->enginePixScale, R->enginePixScaleY, tvSlab);
+               R->enginePixScale, R->enginePixScaleY, tvSlab, DIAG_OFF);
 }
 
 /* ---- V44 (D-2 companion): the particle Q8 input lattice ----------------
@@ -5048,6 +5048,28 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
             if (ia >= (uint32_t)it->vcount || ib >= (uint32_t)it->vcount ||
                 ic >= (uint32_t)it->vcount) continue;
             RVert *a = xv + it->vbase + ia, *b = xv + it->vbase + ib, *c = xv + it->vbase + ic;
+            /* W182 (#823): the emission-contract quad's shared diagonal —
+             * THIS triangle's own half-rule.  The v11 contract emits every
+             * engine quad as tri1 = (v0,v2,v1) + tri2 = (v2,v3,v1); the
+             * consumer's reconstruction pattern (the cull loop above)
+             * idx[k+3]==idx[k+1] && idx[k+5]==idx[k+2] identifies tri1 at
+             * k; viewed from tri2 at k, tri1 was at k-3: idx[k]==idx[k-2]
+             * && idx[k+2]==idx[k-1].  tri1 carries the INCLUSIVE diagonal
+             * (opposite its packet-A vertex v0), tri2 the EXCLUSIVE one
+             * (opposite its packet-B vertex v3) — exactly one half draws
+             * each on-diagonal pixel, the single-primitive GT4 law.     */
+            int diagRule = DIAG_OFF;
+            if (k + 5 < it->icount) {
+                uint32_t d1 = sc->idxs[it->ibase + k + 1];
+                uint32_t d2 = sc->idxs[it->ibase + k + 2];
+                if (sc->idxs[it->ibase + k + 3] == d1 &&
+                    sc->idxs[it->ibase + k + 5] == d2)
+                    diagRule = DIAG_A_INCL;   /* tri1 of a quad */
+            }
+            if (diagRule == DIAG_OFF && k >= 3 &&
+                sc->idxs[it->ibase + k] == sc->idxs[it->ibase + k - 2] &&
+                sc->idxs[it->ibase + k + 2] == sc->idxs[it->ibase + k - 1])
+                diagRule = DIAG_B_EXCL;       /* tri2 of a quad */
             if (getenv("FOGPOC_COVDBG")) {
                 float x0 = fminf(a->sx, fminf(b->sx, c->sx));
                 float x1 = fmaxf(a->sx, fmaxf(b->sx, c->sx));
@@ -5162,7 +5184,8 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 rc.ocol[0] = rc.ocol[1] = rc.ocol[2] = 0;
                 raster_tri(fb, &ra, &rb, &rc, tex, tw, th, NULL, quadPass,
                            &R->opts, R->opts.ps1, R->dither,
-                           R->enginePixScale, R->enginePixScaleY, quadSlab);
+                           R->enginePixScale, R->enginePixScaleY, quadSlab,
+                           diagRule);
             } else if (waterAddEngine) {
                 /* v46-2/W71: the func_80059E34 case-2 packet — flat
                  * (128,128,128) UNITY modulate (packedColor 0x2E808080:
@@ -5182,7 +5205,8 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 rc.ocol[0] = rc.ocol[1] = rc.ocol[2] = 0;
                 raster_tri(fb, &ra, &rb, &rc, tex, tw, th, NULL, quadPass,
                            &R->opts, R->opts.ps1, R->dither,
-                           R->enginePixScale, R->enginePixScaleY, quadSlab);
+                           R->enginePixScale, R->enginePixScaleY, quadSlab,
+                           diagRule);
             } else {
                 /* W103: the material's raw payload — the GPU's own texel
                  * pipeline (the LIVE CLUT lookup + the TWIN mask law,
@@ -5193,7 +5217,8 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 const RawTexInfo *rt = m->hasRawTex ? &m->rawTex : NULL;
                 raster_tri(fb, a, b, c, tex, tw, th, rt, quadPass,
                            &R->opts, R->opts.ps1, R->dither,
-                           R->enginePixScale, R->enginePixScaleY, quadSlab);
+                           R->enginePixScale, R->enginePixScaleY, quadSlab,
+                           diagRule);
             }
         }
     }
