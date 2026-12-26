@@ -2603,20 +2603,21 @@ int32_t sh1_dms_actor_rot_y_add(const Sh1DmsPlayer *p); /* sh1_dms.c */
 
 static void sh1_npc_anim_sfx_tick(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
     if (!inst || !inst->c || inst->c->isPlayer) return;
-    /* W161-RC2: the INSTANCE'S OWN IDENTITY, not the host's primary name.
-     * The walk's spawn (func_800E9444, e_CharaId -> sh1_anm_chara_slot_
-     * spawn -> sh1_anm_npc_rebind's same-host branch) leaves the instance
-     * on its identity row — `EndingDahlia` rides the DARIA host as an
-     * ALIAS ROW, so inst->c->name ("Dahlia") never matches the
-     * "EndingDahlia"-keyed rows.  Resolve through idRow
-     * (sh1_anm_row_name), and ALSO accept the HOST name: the Ending*
-     * identities ride their HOST's controller in the engine's own
-     * dispatch (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update,
-     * [Chara_EndingCybil] = Cybil_Update, [Chara_EndingKaufmann] =
-     * Kaufmann_Update — map7_s03/header.c:147-153), so a "Kaufmann"-
-     * keyed row fires for an EndingKaufmann instance — the host-name
-     * fallback the original draft's comment promised but never
-     * implemented. */
+    /* W161-RC2: the INSTANCE'S OWN IDENTITY, not just the host's primary
+     * name.  The walk's spawn (func_800E9444, e_CharaId ->
+     * sh1_anm_chara_slot_spawn -> sh1_anm_npc_rebind's same-host branch)
+     * leaves the instance on its identity row — `EndingDahlia` rides the
+     * DARIA host as an ALIAS ROW, and the rows are keyed by the
+     * CONTROLLER'S OWNER ("Dahlia" — the base chara).  Resolve through
+     * idRow (sh1_anm_row_name) AND ALSO accept the HOST name: the
+     * Ending* identities ride their HOST's controller in the engine's
+     * own dispatch (charaUpdateFuncs[Chara_EndingDahlia] =
+     * Dahlia_Update, [Chara_EndingCybil] = Cybil_Update,
+     * [Chara_EndingKaufmann] = Kaufmann_Update — map7_s03/header.c:147-
+     * 153), so a "Kaufmann"-keyed row fires for an EndingKaufmann
+     * instance, and a "Dahlia"-keyed row fires for the base Dahlia the
+     * LAST3 walk itself attributes to the slot — the host fallback the
+     * original draft's comment promised but never implemented. */
     AnmChara *hc = inst->c;
     const char *idName   = (inst->idRow >= 0)
                             ? sh1_anm_row_name(hc, inst->idRow) : hc->name;
@@ -2709,9 +2710,9 @@ static void sh1_npc_anim_sfx_tick(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
         inst->lower.flags |= SH1_PLAYER_FLAG_SFX_ACTIVE;   /* :553 */
         LOG_DBG("[anm-sfx] %s (identity %s) control %d status %d kf %d: "
                 "Sfx_WithFlagsPlay(%d, pos, Q8(%d/256), flags %d) — "
-                "Npc_SfxPlay\n",
+                "Npc_SfxPlay [overlay %s]\n",
                 row->chara, idName && idName[0] ? idName : hostName,
-                ctl, status, keyframe, row->sfxId, volQ8, flags);
+                ctl, status, keyframe, row->sfxId, volQ8, flags, map);
         return;   /* the engine returns true at :554 — one row per call */
     }
 }

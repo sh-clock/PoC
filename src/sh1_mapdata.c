@@ -36,6 +36,9 @@
 
 /* ---- the decomp enum token tables (the verbatim enum orders) -------- */
 
+/* W161: the overlay record (sh1_scene.c — g_sh1SceneOverlay's setter) */
+void sh1_scene_overlay_record(const char *ov);
+
 /* e_CharaId (include/bodyprog/chara/chara.h:67-138) */
 static const struct { int id; const char *name; } SH1X_CHARA_IDS[] = {
     { 0,  "None"},            { 1,  "Harry"},
@@ -290,13 +293,20 @@ static float sh1x_ct_ceiling_m(unsigned raw) {
 /* ==================================================================== */
 /* (a) THE PARSE — SH1X.mapData -> engine state (called by sh1x_load)   */
 /* ==================================================================== */
-static void sh1x_mapdata_parse(Sh1x *sx, const JValue *sh) {
+static void sh1x_mapdata_parse(Sh1x *sx, const JValue *sh, int quiet) {
     Sh1xMapData *md = &sx->mapData;
     const JValue *m = jget(sh, "mapData");
     if (!m || m->type != JV_OBJ) return;
     md->hasMapData = 1;
     snprintf(md->overlay, sizeof(md->overlay), "%s", jstr(m, "overlay", ""));
     snprintf(md->mapType, sizeof(md->mapType), "%s", jstr(m, "mapType", ""));
+    /* W161: the room-GLB boot's own overlay record — the --glb path
+     * never runs sh1x_load's env parse, so without this the Npc_SfxPlay
+     * volume law (chara_util.c:474-550, compiled per overlay) would take
+     * the Q8(0.5f) default arm on every room-GLB cutscene boot.  The
+     * SESSION'S room only (quiet=1 = the mapLink neighbor merge / the
+     * chara anim-file probes — their overlays must not overwrite). */
+    if (!quiet) sh1_scene_overlay_record(md->overlay);
 
     /* speedZones — s_SpeedZone (map.h:260-269), the map TYPE's table
      * (the SPEED_ZONES_* tables map_info.c:403-513, bound by

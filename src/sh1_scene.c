@@ -298,15 +298,22 @@ typedef struct {
     float ctFloor[SH1X_MAX_COLL_TRIGGERS];/* collision trigger AABBs */
     float siFloor[SH1X_MAX_CHARA_SPAWNS]; /* the exec'd spawn instances */
 } Sh1xMapDataFloors;
-/* W161: the booted room's MAP OVERLAY name ("MAP7_S03"...), recorded at
- * the SH1X.env.overlay parse below. The Npc_SfxPlay volume switch is
- * compiled PER OVERLAY (src/maps/common/chara_util.c:474-550, `#elif
- * defined(MAP7_S03)` ...), so the per-keyframe anim-SFX law needs it to
- * select the branch the original game compiled for this map — e.g.
- * Sfx_Unk1539 is Q8(1.0f/8.0f)=32 under MAP7_S03 (:539-542) but falls to
- * the Q8(0.5f)=128 default arm (:548-550) everywhere else. */
+/* W161: the booted room's MAP OVERLAY name ("MAP7_S03"...), recorded
+ * at the SH1X.env.overlay parse AND at the GLB-embedded SH1X.mapData
+ * parse (sh1x_mapdata_parse — the --glb room boot never runs sh1x_load,
+ * so the env parse alone left it empty and the volume law took the
+ * Q8(0.5f) default arm on every room-GLB boot). The Npc_SfxPlay volume
+ * switch is compiled PER OVERLAY (src/maps/common/chara_util.c:474-550,
+ * `#elif defined(MAP7_S03)` ...), so the per-keyframe anim-SFX law needs
+ * it to select the branch the original game compiled for this map —
+ * e.g. Sfx_Unk1539 is Q8(1.0f/8.0f)=32 under MAP7_S03 (:539-542) but
+ * falls to the Q8(0.5f)=128 default arm (:548-550) everywhere else. */
 static char g_sh1SceneOverlay[40];
 const char *sh1_scene_overlay_name(void) { return g_sh1SceneOverlay; }
+void sh1_scene_overlay_record(const char *ov) {
+    if (!ov || !ov[0]) return;
+    snprintf(g_sh1SceneOverlay, sizeof g_sh1SceneOverlay, "%s", ov);
+}
 
 typedef struct {
     int hasMapData;
@@ -813,7 +820,7 @@ static void sh1x_free(Sh1x *sx) {
 /* W80 (MapDataRun): the SH1X.mapData parse (src/sh1_mapdata.c — the
  * component below sh1_hud.c in the unity TU; defined there because the
  * overlay half uses hud_text). Fwd-declared here like fx_water_tile_update. */
-static void sh1x_mapdata_parse(Sh1x *sx, const JValue *sh);
+static void sh1x_mapdata_parse(Sh1x *sx, const JValue *sh, int quiet);
 /* Parse scenes[0].extras.SH1X into sx (all counts bounds-checked; on any
  * structural problem the room falls back to the legacy all-items path
  * with extras ot_base where present, which is still engine-correct for
@@ -1279,7 +1286,11 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
             {
                 const char *ov = jstr(envarr, "overlay", "");
                 snprintf(sx->envOverlay, sizeof(sx->envOverlay), "%s", ov);
-                snprintf(g_sh1SceneOverlay, sizeof g_sh1SceneOverlay, "%s", ov);  /* W161 */
+                /* W161: the volume law's arm — the SESSION'S room only: the
+                 * quiet=1 loads (the mapLink neighbor merge, the chara
+                 * anim-file probes) would otherwise overwrite it with the
+                 * NEIGHBOR's overlay. */
+                if (!quiet) sh1_scene_overlay_record(ov);
                 sx->fireOverlay = !strcmp(ov, "MAP1_S05") ? 0 :
                                   !strcmp(ov, "MAP3_S05") ? 1 :
                                   !strcmp(ov, "MAP4_S01") ? 2 : -1;
@@ -2495,7 +2506,7 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
      * (mapPoints / collisionTriggers / speedZones / mapEvents +
      * mapEventFuncs / charaSpawns + charaGroupIds) packed verbatim.
      * Static data — before the animsFresh snapshot is irrelevant to it. */
-    sh1x_mapdata_parse(sx, sh);
+    sh1x_mapdata_parse(sx, sh, quiet);
     /* v38: the engine-fresh driver snapshot (the R-restart restore point)
      * + the session-tick clock zero — taken AFTER every parse-time live
      * state init (the dampedSwing demo seeds, the tv/rngWalk zero init). */

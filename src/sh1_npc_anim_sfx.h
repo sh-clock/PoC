@@ -118,22 +118,31 @@ enum {
  * include/maps/common/characters/<chara>.h and the names carry their own
  * value (dahlia.h:27 `DahliaAnim_17 = 17`). */
 static const Sh1NpcAnimSfxRow k_npcAnimSfx[] = {
-  /* ---- Dahlia (dahlia.c) — 8 sites (4 if/else pairs) ---- */
-  { "EndingDahlia", 7, -1, 46, 1674, SH1_SfxSiteKfIf, 47, NULL,
+  /* ---- Dahlia (dahlia.c) — 8 sites (4 if/else pairs).  KEYED "Dahlia"
+   * — the CONTROLLER'S OWNER (the law the struct comment documents and
+   * the Kaufmann/Cybil/... families already follow): the engine's
+   * charaUpdateFuncs serves BOTH Chara_Dahlia and Chara_EndingDahlia
+   * from the SAME Dahlia_Update (map7_s03/header.c:147-153), so the
+   * sites fire for either identity — the port resolves an
+   * EndingDahlia-identity instance to these rows through the host-name
+   * fallback (sh1_npc_anim_sfx_tick), and the LAST3 walk itself
+   * attributes the DMS slot to the BASE "Dahlia" (the rip's readRows
+   * name the slot's model, whose base chara is Dahlia). ---- */
+  { "Dahlia", 7, -1, 46, 1674, SH1_SfxSiteKfIf, 47, NULL,
     "src/maps/common/characters/dahlia.c:371 (DahliaControl_7, `dahlia->model.anim.status`, kf 46, Sfx_Unk1674) — the `keyframeIdx < 47` arm :369" },
-  { "EndingDahlia", 7, -1, 47, 1675, SH1_SfxSiteKfElse, 47, NULL,
+  { "Dahlia", 7, -1, 47, 1675, SH1_SfxSiteKfElse, 47, NULL,
     "src/maps/common/characters/dahlia.c:375 (DahliaControl_7, `dahlia->model.anim.status`, kf 47, Sfx_Unk1675) — the else arm :373" },
-  { "EndingDahlia", 17, 35, 120, 1674, SH1_SfxSiteKfIf, 127, NULL,
+  { "Dahlia", 17, 35, 120, 1674, SH1_SfxSiteKfIf, 127, NULL,
     "src/maps/common/characters/dahlia.c:385 (DahliaControl_17, ANIM_STATUS(DahliaAnim_17,true)=17*2+1=35, kf 120, Sfx_Unk1674) — the `keyframeIdx < 127` arm :383" },
-  { "EndingDahlia", 17, 35, 127, 1675, SH1_SfxSiteKfElse, 127, NULL,
+  { "Dahlia", 17, 35, 127, 1675, SH1_SfxSiteKfElse, 127, NULL,
     "src/maps/common/characters/dahlia.c:389 (DahliaControl_17, ANIM_STATUS(DahliaAnim_17,true)=35, kf 127, Sfx_Unk1675) — the else arm :387" },
-  { "EndingDahlia", 10, -1, 193, 1488, SH1_SfxSiteMapIf, -1, "MAP2_S01",
+  { "Dahlia", 10, -1, 193, 1488, SH1_SfxSiteMapIf, -1, "MAP2_S01",
     "src/maps/common/characters/dahlia.c:396 (DahliaControl_10, the `mapIdx == MapIdx_MAP2_S01` arm :394, kf 193, Sfx_Unk1488)" },
-  { "EndingDahlia", 10, -1, 193, 1496, SH1_SfxSiteMapElse, -1, "MAP2_S01",
+  { "Dahlia", 10, -1, 193, 1496, SH1_SfxSiteMapElse, -1, "MAP2_S01",
     "src/maps/common/characters/dahlia.c:400 (DahliaControl_10, the else arm :398, kf 193, Sfx_Unk1496)" },
-  { "EndingDahlia", 19, 39, 170, 1674, SH1_SfxSiteKfIf, 175, NULL,
+  { "Dahlia", 19, 39, 170, 1674, SH1_SfxSiteKfIf, 175, NULL,
     "src/maps/common/characters/dahlia.c:419 (DahliaControl_19, ANIM_STATUS(DahliaAnim_19,true)=19*2+1=39, kf 170, Sfx_Unk1674) — the `keyframeIdx < 175` arm :416" },
-  { "EndingDahlia", 19, 39, 177, 1675, SH1_SfxSiteKfElse, 175, NULL,
+  { "Dahlia", 19, 39, 177, 1675, SH1_SfxSiteKfElse, 175, NULL,
     "src/maps/common/characters/dahlia.c:423 (DahliaControl_19, ANIM_STATUS(DahliaAnim_19,true)=39, kf 177, Sfx_Unk1675) — the else arm :421" },
 
   /* ---- Kaufmann (kaufmann.c) — 2 sites (both standalone) ---- */
