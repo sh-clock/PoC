@@ -2667,8 +2667,16 @@ static int sh1_cutscene_npc_cleared(const DrawItem *it) {
  * vwGetViewPosition/vwGetViewAngle analogs; the pitch/yaw derivations
  * are the TU's established engine-frame forms). Returns 0 when NO player
  * instance exists (free-roam: no Harry chara staged) — the caller keeps
- * the legacy camera point, keeping every non-cutscene render
- * byte-identical.                                                              */
+ * the legacy camera point, keeping every EXTERIOR non-cutscene render
+ * byte-identical; interior non-cutscene renders now gate on the CAMERA
+ * cell instead (the engine-faithful law — the engine never admits
+ * interior neighbour cells at all; the camera is the player surrogate).
+ * W182 audit note: the decomp's two non-ported branches are filed as
+ * follow-ups — draw.c:329-331 useStoredPoint (the map-transition sample
+ * point store; no port analog — static renderer) and draw.c:344-352 the
+ * THR box pin (pos.vz=Q12(200) when THR && player in x +/-40 m,
+ * z 200..240 m; THR is FourActiveChunks exterior-class, so the corpus
+ * rooms this law serves are unaffected).                        */
 static int sh1x_close_range_points(const Scene *sc, const Renderer *R,
                                    const CamPose *cam, const mat4 *view,
                                    int32_t *outPosX, int32_t *outPosZ,
