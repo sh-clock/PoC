@@ -18229,3 +18229,145 @@ filed for the next wave.
 **THE FIX (minimal, one default):** `rate: 1` -> `rate: 10` at camtrack.html:19740 (+ the law comment citing sh1_main.c:3101). NO other leak sites: the ONLY 'dms' track creation is importDmsCsv (`type: 'dms'` occurs once, :19737); makeTrack never creates one; camdat round-trips never carry one (trackToJSON :8263 returns null — the C-twin rejection contract); the remaining `|| 1` guards (:8170 dmsTrackFrame, :8205 cycleDuration, :20245 the props numRow, :21469 the dmsTracks report) are absent/zero-rate fallbacks UNREACHABLE for imported tracks (the import always writes rate; the numRow clamps to >= 0.01) — left untouched; `state.rate` (:7536) is the PLAYBAR speed multiplier, a different quantity. The engine's per-STEP rate schedule (s_openRates, sh1_dms.c:1494-1498: 10x/8x/4 fr/s spans) is not in the CSV at all — importing it would be a NEW dump-writer column + feature, documented as the follow-up, NOT this fix.
 
 **GATE:** tools/tests/camtrack_dms_audit.mjs updated (the rate assertion 1 -> 10 citing sh1_main.c:3101; the sample probes re-based: frame k lands at k/10 s — t=3.6/7.2 s == CSV frames 36/72, the 36.5 half-frame lerp at t=3.65 s; the end-clamp probe unchanged) — **14/14 PASS** (playwright/chromium, the committed dms_open_dump.csv; THRFF03.glb absent from this env, THRF9FD.glb stood in as the host room — the DMS samples come purely from the CSV, the room only hosts the track). The T7 timeline-voices gate explicitly sets the rate to 60 via its own numRow before driving the fire — unaffected by a default it overrides. No C build needed (camtrack.html is the standalone app; the C citation is the law source, unchanged).
+## SESSION W178 RECORD (2026-12-26) — THE CUTSCENE DISPLAY PATH: THE FULL AUDIT MAP (DRAFT PR, the multi-session project plan)
+
+THE MANDATE (the owner's order): the cutscene display path deep-dive — identify WHAT makes a
+cutscene work properly in the decomp (ALL visual effects, sound effects, animations), assume
+all current port code incorrect, cite every decomp line, DRAFT PR for the long multi-session
+project. The eight reported symptoms: missing blood/glass/fire VFX; missing enemy SFX;
+missing in-cutscene enemy spawns; sped-up cutscenes/voices skipping; wrong culling in the
+LAST cutscenes; HERO playing default walking; missing/overlapping BGM; the HALLWAY
+transparency.
+
+THE METHOD: the 44-driver corpus mapped file-by-file (driver_file_map.txt), then SIX
+zero-trust audit blocks in parallel (CS-T transparency / CS-P particles / CS-S spawns+SFX /
+CS-C clock / CS-L culling / CS-B BGM) + a reduced-scope CS-A re-run (the first CS-A hit the
+turn limit) + the coordinator's own line-by-line re-verification of the five most
+load-bearing claims (the dead MapEvent state; the EventCallback dt restore; the arm-stop
+BGM block; the exterior-only chunk gate; the RP_BLEND_TEX opaque-alpha-127 law). All reports
+committed as docs/cutscene_audit/W178/*.md; the master map is
+docs/cutscene_audit/W178_CUTSCENE_PATH_AUDIT.md.
+
+THE VERIFIED ROOT CAUSES (the summary — full tables in the master doc + the six reports):
+1. VFX: blood = NO module (func_8005F6B0/func_800625F4 unported, textures already
+   extracted); glass/fire/smoke/UFO/weather ported as room stand-ins, never step-driven
+   (AQRM's fire boots sustained mode from t=0, sh1_fire.c:63-72; CAFE2's glass fires at a
+   derived fixed tick 258). 23 effect sites enumerated with decomp cites (CS-P §B).
+2. Enemy SFX: the driver rows are NOT the gap — the missing laws are Npc_SfxPlay (#802
+   draft, unmerged, missing its gate test), Npc_FootstepSoundPlay (74 sites, nobody), the
+   player half func_80071620 (8 sites), AMUSE1's 3 per-tick re-fires, and the SD_Call
+   hex-literal regex miss.
+3. Spawns: 186/186 in-corpus sites extracted with full args — extraction COMPLETE; the
+   perceived gap is the non-DMS scripted events (OPEN's alley Grey Children, the Alessa
+   pier, the ghost-child hall, CAFE2's AirScreamer-by-item-take) — a corpus-scope decision.
+4. Speed: THE W155 TICK LAW CITES A DEAD STATE — GameState_MapEvent has no entry path
+   anywhere in src/ (verified); the engine's cutscene cadence is ~30 Hz/136 (four
+   independent anchors); the port's dump/shot paths walk 60.24 Hz/68 = 2.008x the tick
+   frequency (text rollout + XA task walks 2x fast there; the W175 1.75-1.9x "rate
+   question" = this grid ratio diluted: LAST12 124/65=1.908, NURSE2 1225/694=1.765); the
+   DMS timeline itself is wall-exact (REFUTED: "the timeline runs 1.75x fast"). PLUS the
+   XA-load hold is missing on ALL paths (every voice fires ~0.3-0.5 s early, cumulative
+   ~3-4 s by LAST5 msg 90); 4696/4698 data-only; the ended-edge cuts in-flight lines.
+5. LAST culling: interior maps have NO chunk admission (the gate is exterior-only,
+   sh1_water.c:4234 — ~6 extra Nowhere cells render in every ending shot; the engine
+   admits only the pos cell, map.c:774, and draws only the projPos cell, map.c:1128-1145);
+   the model window keys on the DMS camera where the engine keys on HERO+1 m facing
+   (fog-off) with the 2.5 m align clamp; the enemy 15/24/40 m culls unported (the Incubus
+   draws at any range). H-F1's "materials admission" claim TRUE as description, MISATTRIBUTED
+   as cause.
+6. HERO default walk: the port has NO player-control freeze law (sh1_dms.c:6007-6008) and
+   arms the hero on the chara-add default WALK (sh1_anm.c:2921-2946); the engine's freeze
+   (player.c:245-266 + player_control.c:909-916) makes the default walk UNREACHABLE during
+   cutscenes; the port's freeze rows are data-gated on the armed semantics
+   (sh1_dms.c:4883) — the HALLWAY symptom is the un-armed case. H2 (missed rows) DISPROVEN
+   for the audited drivers (all PLAYER SetState rows present); H4 (DMS anim channel)
+   DISPROVEN (the DMS carries no anim).
+7. BGM: UpdateTrack programs are SILENT (8 programs: the arm stops the room song and arms
+   nothing, sh1_audio.c:4753-4755 — the engine keeps the map track through cutscenes,
+   game_sys_states.c:143); the UFO ending Track41/Track5 and the vial-path chain Track40
+   never fire (the chain row is extracted but not compiled into k_semCCross); NURSE1's
+   Bgm_SongChange unextracted; OPEN's end is a hard restore vs the engine's SD_Call(22)
+   fade; ambience drops for bed=0 programs. The overlap side verified CORRECT (W108/W109).
+8. HALLWAY transparency: the port has NO chara-model transparency at all — no extractor
+   family, no runtime API, the converter's sh1xStp/sh1xBlendMode extras never read, and
+   RP_BLEND_TEX draws the alpha-127 STP texels OPAQUE (sh1_raster.c:1098-1114, its own
+   comment names the chara ST-bit path); 12 decomp sites (dahlia.c:459, kaufmann.c:439,
+   map6_s02_2.c:267, map7_s03_3 x8 + the one MaterialSet) + the data-baked ghost chars
+   (TAR/BAR/DOC/MAR).
+
+THE PLAN (S1..S8, one PR each, in the master doc §3): S1 the tick domain re-derivation
+(30 Hz/136 + retire the dead-state cite; re-run the eng battery FIRST); S2 the XA-load hold
++ the ended-edge play-out; S3 the BGM family (UpdateTrack keep-the-map-track + UFO ending +
+chain crossfade + SongChange + OPEN fade); S4 chara transparency (rows + runtime + the
+RP_ADD_TEX override + the forced-STP texture twins + the ABR-0 branch); S5 the interior
+chunk admission + projPos window + enemy culls; S6 the blood module + the particle family +
+the glass/fire/smoke/UFO/weather step rows + the sfxPos regex fix; S7 the anim freeze law;
+S8 the remaining SFX laws (#802 + footsteps + player half). The explicit NON-BUGS are
+listed (§4 — do not re-sweep spawns; newSongs=1 is correct; the DMS timeline is not sped
+up; Q12_MULT vs PRECISE identical; the engine's 0.4% under-run is real).
+
+THE DRAFT PR: audit/w178-cutscene-path-map — docs only (the master map + the six evidence
+reports + this record). NO code changed in this PR by design: the fixes are S1-S8, each its
+own PR with its own gates (the commandments: test all work prior to shipping; the first
+code PR is S1 and requires the eng-battery cadence re-measurement as its precondition).
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK
+PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR;
+NEVER FORCE PUSH; AUDITOR-ONLY; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES;
+COORDINATE VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.
+
+## W178-B (2026-12-26) — THE FIRST S3 CODE FIX: the UpdateTrack keep-song law (the arm/restore pair)
+
+THE BUG (CS-B §C3/D3.1, the draft PR #865 map): 8 cutscene programs (DRIVR x2, HALLWAY,
+HIDDEN1, KITCHEN1, POOL1, SIP, UFO4) arm the BgmCmd_UpdateTrack data-only class — the engine
+issues NO Bgm command for them: the map's current track KEEPS PLAYING through the whole
+cutscene (Bgm_Update runs unconditionally every in-game frame, game_sys_states.c:143; the
+UpdateTrack header cmd only drives the layer updates, bgm_update.c). The port's arm stopped
+the room program unconditionally (sh1_audio.c:4753-4755: sh1_audio_bed_stop + sh1_bgm_stop +
+cs_pool_reset) and then parsed nothing (the UpdateTrack block has no src payload —
+sh1_bgm_parse returns 0) => the room song was KILLED at every such cutscene's boot.
+
+THE FIX (verbatim-law grounded, the W108 arm-refusal contract extended to the data-only class):
+* sh1_audio_cutscene_arm now derives the OWNERSHIP verdict first (the same arming conditions
+  sh1_bgm_parse itself applies: schema w99-bgm-1 + a resolvable src.kdt) into g_csOwnsBgm;
+  the room SONG stop (sh1_bgm_stop) and the cutscene song parse/start are gated on it. The
+  BED stop + cs_pool_reset stay unconditional (the cutscene's own SFX rows still swap in).
+* sh1_audio_cutscene_disarm stops the song only when the cutscene owned it.
+* The room restore (sh1_main.c cutscene_audio_room_restore) reads the verdict BEFORE the
+  disarm and takes the keep-song form for the UpdateTrack class: sh1_audio_parse_keep_song
+  re-parses the room GLB with the BGM teardown gated (sh1_audio_free's sh1_bgm_free +
+  parse's sh1_bgm_parse both skip — the song was never the cutscene's to restart; the engine
+  plays the map track STRAIGHT THROUGH the cutscene end) + no sh1_bgm_start. The VAB identity
+  + bed rows restore as before.
+
+THE MEASURED PROOF (the synthetic keep-song room: THR0006's room program patched to CAFE's
+sounding Track9 payload + a data-only HALLWAY block):
+* OLD build: --audio-dump 16 s => 16/16 SILENT seconds (the arm's stop kills the song at boot).
+* NEW build: 16 s => 0/16 silent seconds (peaks 1046/961/444/1377/1014/404/1424/1007/... — the
+  song plays through the cutscene AND past its end; HALLWAY's wall time is 11.6 s, so the last
+  ~4.4 s are the post-END keep-song restore).
+* The committed gate tools/tests/bgm_updatetrack_keepsong_test.py asserts both directions:
+  PASS on the fix, FAIL (the keep-song leg) on pristine main — verified both ways this session.
+
+GATES (all on the freshly-regenerated corpus — THRFF03/ER04FD/ER03FD/ER02FD/ERFF01/THR0006 from
+the CDN rip + the downloaded SND dir, 130 files): make 0 warnings; cutscene_mode ALL PASS;
+bgm_layer ALL PASS (incl. CAFE's audible leg, peak 1382); xa_bgm_duck 30/30; the new gate
+ALL PASS. PRE-EXISTING failures verified IDENTICAL on pristine main (corpus-vintage/env, NOT
+this change): bgm_crossfade's 2 E2E legs (the fresh ER04FD carries no NURSE1 block + the
+CUTTRACE gating), cutscene_restart's 4 legs (the harness needs the full corpus + chara GLBs),
+cutscene_dialogue's 2 legs (the chara-GLB voice payloads absent — 0/0 rows registered).
+
+HONEST SCOPE NOTE (recorded for the primary): the runtime law is now correct, but on the
+CURRENT corpus the 8 UpdateTrack cutscenes stay silent-in-practice because their authored
+rooms' own programs are ALSO payload-less (the rooms' tracks are runtime-selected by the
+bgmEvent law — e.g. the ER family's Map_RoomBgmInit, bgm_ER.c:9-56, switches on
+g_SavegamePtr->mapRoomIdx and mostly leaves the current track). The AUDIBLE restoration
+needs the S3 data-side work: resolve the effective track per program where statically
+possible (the NURSE2 precedent — "the NURSE1 crossfade persists -> Track4"); the
+dynamic-class programs honestly stay data-only. This fix is the required runtime foundation
+— without it, any data-side resolution would hit the arm's stop.
+
+THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK
+PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR;
+NEVER FORCE PUSH; AUDITOR-ONLY; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES;
+COORDINATE VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.

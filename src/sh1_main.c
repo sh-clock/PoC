@@ -278,18 +278,35 @@ static char g_audioRoomGlb[600];
  * (the driver's terminal state below). No-ops when nothing is armed. */
 static void cutscene_audio_room_restore(void) {
     if (!sh1_audio_cutscene_active()) return;
+    /* W178: the UpdateTrack keep-song form — when the armed program
+     * carried no song of its own (the BgmCmd_UpdateTrack data-only
+     * class), the ROOM song kept sounding through the whole cutscene
+     * (the engine's unconditional Bgm_Update, game_sys_states.c:143)
+     * and must NOT be re-parsed/restarted here: the map track plays
+     * straight through the cutscene end with no restart. The verdict is
+     * read BEFORE the disarm clears the armed flag (the ownership flag
+     * itself survives until the next arm). */
+    int ownedBgm = sh1_audio_cutscene_owned_bgm();
     sh1_audio_cutscene_disarm();
     if (g_audioRoomGlb[0]) {
         Glb g;
         if (glb_open(&g, g_audioRoomGlb)) {
-            sh1_audio_parse(g.json);
+            if (ownedBgm)
+                sh1_audio_parse(g.json);
+            else
+                /* W178: the keep-song re-parse — the VAB identity + the
+                 * bed rows restore, the BGM teardown stays gated (the
+                 * song never stopped) */
+                sh1_audio_parse_keep_song(g.json);
             glb_close(&g);
             int bclass = (int)((g_bootWeatherBits >> 14) & 3u);
             sh1_audio_bed_start(bclass & 2 ? 1 : 0);
-            sh1_bgm_start();
+            if (ownedBgm) sh1_bgm_start();
         }
     }
-    LOG_DBG("[audio] the room's own program restored\n");
+    LOG_DBG("[audio] the room's own program restored%s\n",
+            ownedBgm ? "" : " (the keep-song form: the map track played "
+            "straight through — W178)");
 }
 
 /* W108: the cutscene END — the driver's own exit (the map event machine's
