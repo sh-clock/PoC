@@ -1182,6 +1182,22 @@ typedef struct {
      * chara's own staged GLB; the pre-W130 form probed the chara NAME as
      * a path, which is no file — the re-bind could never fire). */
     char     glbPath[512];
+    /* W179: THE REGISTERED-MODEL TRANSPARENCY — the port twin of the
+     * engine's registeredCharaModels[charaId] state written by
+     * WorldGfx_CharaModelTransparentSet (draw.c:1034-1070: EVERY prim's
+     * isTransparent bit, materials.c:18-37, + the all-256-entry CLUT
+     * STP rewrite). transpState: -1 = never touched (the file-shipped
+     * material class stands — the ILM's own baked STP prims), 0 =
+     * TransparentSet(false) (the AB bit AND the CLUT STP bits cleared:
+     * fully opaque, even the STP-baked ghosts), 1 = TransparentSet(true)
+     * (the whole model blends). abrOverride: the MaterialSet write's
+     * tpage ABR bits (draw.c:1072-1079; -1 = none — the CHARA_FILE_INFOS
+     * materialBlendMode % 4 of the load, draw.c:1238, carried by the
+     * GLB's sh1xBlendMode material extra). EVERY instance of the entry
+     * renders through it (the engine keys the REGISTERED MODEL, not the
+     * SubCharacter — draw.c:1043). */
+    int      transpState;
+    int      abrOverride;
 } AnmChara;
 
 typedef struct {
@@ -2812,6 +2828,10 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
     /* W134-A3: the primary row's animFileIdx cell — -1 = its own parse
      * (memset's 0 would read aliasSets[0]) */
     c->curSet = -1;
+    /* W179: the registered-model transparency state — -1 = never
+     * touched (memset's 0 would read TransparentSet(false)) */
+    c->transpState = -1;
+    c->abrOverride = -1;
     Glb g;
     if (!glb_open(&g, glbPath)) {
         LOG_ERR("cannot open chara GLB %s\n", glbPath);
@@ -4131,6 +4151,86 @@ void sh1_anm_timer_c6_clear(void) {
 
 int sh1_anm_timer_c6_active(void) {
     return g_anmC6Any;
+}
+
+/* ==================================================================== */
+/* W179: THE CHARA-MODEL TRANSPARENCY SURFACE — the registered-model     */
+/* flag of WorldGfx_CharaModelTransparentSet (draw.c:1034-1070: every   */
+/* prim's isTransparent bit via Lm_TransparentPrimSet, materials.c:18-  */
+/* 37, + the all-256-entry CLUT STP rewrite `data[i] |= 1 << 15`) and   */
+/* the ONE WorldGfx_CharaModelMaterialSet ABR switch (draw.c:1072-1079, */
+/* the tpage bits 5-6 repack, materials.c:153-157). The carriers are    */
+/* the AnmChara REGISTRY ENTRIES (the port's registeredCharaModels     */
+/* twin — every instance of the chara renders through it, the engine    */
+/* keys the model at draw.c:1043); the renderer's item lookup walks the */
+/* instances' vertex slices exactly like the timerC6 surface above.     */
+/* ==================================================================== */
+static int g_anmTranspAny;   /* any entry flagged — the render fast gate */
+
+void sh1_anm_chara_transparent_set(const char *charaName, int state) {
+    if (!charaName || !charaName[0]) return;
+    AnmChara *c = sh1_anm_chara_find(charaName, NULL);
+    if (!c) return;
+    c->transpState = state ? 1 : 0;
+    if (state) g_anmTranspAny = 1;
+}
+
+void sh1_anm_chara_blend_mode_set(const char *charaName, int abr) {
+    if (!charaName || !charaName[0]) return;
+    AnmChara *c = sh1_anm_chara_find(charaName, NULL);
+    if (!c) return;
+    c->abrOverride = abr & 3;
+    /* the override only ever rides a TransparentSet(true) target (the
+     * one call site fires right after :6761's true) — the render path
+     * consumes it only for a transparent entry, but arm the fast gate
+     * so the lookup is never skipped while an override is live */
+    if (c->transpState <= 0) c->transpState = 1;
+    g_anmTranspAny = 1;
+}
+
+void sh1_anm_transparent_clear(void) {
+    for (int i = 0; i < g_anmCharaCount; i++) {
+        g_anmCharas[i].transpState = -1;
+        g_anmCharas[i].abrOverride = -1;
+    }
+    g_anmTranspAny = 0;
+}
+
+int sh1_anm_transparent_active(void) {
+    return g_anmTranspAny;
+}
+
+/* the registered-model transparency state owning a Scene item — the
+ * chara's render slice ([inst->sceneVertBase, +inst->c->vertCount)).
+ * Returns the entry's transpState (-1 = no TransparentSet call: the
+ * file-shipped material class stands; 0 = false; 1 = true). */
+int sh1_anm_item_transparent(int vbase) {
+    if (!g_anmTranspAny) return -1;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        const AnmCharaInst *inst = &g_anmInsts[k];
+        if (!inst->c) continue;
+        int base = inst->sceneVertBase;
+        int span = inst->c->vertCount;
+        if (vbase >= base && vbase < base + span)
+            return inst->c->transpState;
+    }
+    return -1;
+}
+
+/* the MaterialSet ABR override owning a Scene item (-1 = none — the
+ * chara's own CHARA_FILE_INFOS blend mode, the GLB's sh1xBlendMode
+ * extra, draw.c:1238). */
+int sh1_anm_item_abr_override(int vbase) {
+    if (!g_anmTranspAny) return -1;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        const AnmCharaInst *inst = &g_anmInsts[k];
+        if (!inst->c) continue;
+        int base = inst->sceneVertBase;
+        int span = inst->c->vertCount;
+        if (vbase >= base && vbase < base + span)
+            return inst->c->abrOverride;
+    }
+    return -1;
 }
 
 /* the fade factor owning a Scene item — the chara's render slice (the

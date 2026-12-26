@@ -823,6 +823,12 @@ extern void sh1_anm_player_set_status(int packedStatus);
  * hoists the prototype above the walk's first use) */
 extern void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12);
 extern void sh1_anm_timer_c6_clear(void);
+/* W179: the chara-model transparency hand-off (sh1_anm.c — the
+ * registered-model state WorldGfx_CharaModelTransparentSet writes,
+ * draw.c:1034-1070; the renderer consumes it at the quad pass) */
+extern void sh1_anm_chara_transparent_set(const char *charaName, int state);
+extern void sh1_anm_chara_blend_mode_set(const char *charaName, int abr);
+extern void sh1_anm_transparent_clear(void);
 /* W155: the AnimFlag_Visible DRAW gate (sh1_anm.c — the engine skips
  * WorldGfx_CharaDraw when the flag is clear, game_sys_states.c:173-179 /
  * npc_main.c:362-365) */
@@ -1053,6 +1059,27 @@ typedef struct { int step, fnGroup, set; } Sh1DmsSemLensFlare;
  * max is 2 rows on one driver; 8 is the loud-reject bound. */
 typedef struct { int step, fnGroup, idx0, idx1; } Sh1DmsSemEnvPair;
 #define SH1_DMS_SEM_ENVPAIRS 8
+/* W179 (chara-transparency audit): THE WHOLE-MODEL SEMI-TRANSPARENCY
+ * TOGGLE — WorldGfx_CharaModelTransparentSet(Chara_X, bool) inside a
+ * case body (draw.c:1034-1070: Lm_TransparentPrimSet flips EVERY
+ * prim's isTransparent bit, materials.c:18-37, + the all-256-entry
+ * CLUT STP rewrite `data[i] |= 1 << 15` / `&= SHRT_MAX` at :1054-
+ * 1065). set = 1 true (the whole model blends; every non-0x0000 texel
+ * is the blend class) / 0 false (the prims' AB bit AND the CLUT STP
+ * bits cleared — fully opaque, even the STP-baked ghost models). The
+ * ABR is NOT in the call: it rides the CHARA_FILE_INFOS
+ * materialBlendMode % 4 baked at model load (draw.c:1238) — the chara
+ * GLB's per-material sh1xBlendMode extra. The corpus max is 4 rows
+ * on one driver (LAST4); 16 is the loud-reject bound. */
+typedef struct { int step, fnGroup, set; char chara[24]; } Sh1DmsSemTransp;
+#define SH1_DMS_SEM_TRANSP 16
+/* W179: THE ONE MATERIAL ABR SWITCH — WorldGfx_CharaModelMaterialSet
+ * (draw.c:1072-1079; the game's ONLY call site LAST4 case 19,
+ * map7_s03_3.c:6762, BloodyIncubator blendMode 0 = Average, right
+ * after the case's own TransparentSet(true) at :6761). blendMode =
+ * the tpage ABR bits ((blendMode & 0x3) << 5, materials.c:153-157). */
+typedef struct { int step, fnGroup, blendMode; char chara[24]; } Sh1DmsSemMatSet;
+#define SH1_DMS_SEM_MATSETS 4
 typedef struct { int step, fnGroup, kind, slot;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
@@ -1165,6 +1192,13 @@ typedef struct Sh1DmsPlayer {
     /* W172: the case bodies' WorldEnv_PresetsSet(idx0, idx1) rows */
     Sh1DmsSemEnvPair  semEnvPairs[SH1_DMS_SEM_ENVPAIRS];
     int               semEnvPairsN;
+    /* W179: the case bodies' WorldGfx_CharaModelTransparentSet /
+     * CharaModelMaterialSet rows (the whole-model semi-transparency
+     * toggle + the one ABR switch) */
+    Sh1DmsSemTransp  semTransps[SH1_DMS_SEM_TRANSP];
+    int              semTranspsN;
+    Sh1DmsSemMatSet  semMatSets[SH1_DMS_SEM_MATSETS];
+    int              semMatSetsN;
     /* W148: the timer_C6 ramp rows + the per-slot fade state (the
      * SubCharacter's own timer_C6 values — the draw consumes them) */
     Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
@@ -2570,6 +2604,55 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->fnGroup = fg;
                     r->idx0 = i0;
                     r->idx1 = i1;
+                }
+                /* W179 (chara-transparency audit): THE WHOLE-MODEL
+                 * SEMI-TRANSPARENCY ROWS — the embed's twin of the
+                 * compiled k_semCTransparents/k_semCMaterialSets (the
+                 * same rows, one fire body; a pre-W179 embed carries
+                 * neither key and the compiled tables keep serving). */
+                const JValue *ctJ = jarr(drv, "charaTransparents");
+                for (int i = 0; i < jcount(ctJ); i++) {
+                    const JValue *rv = jat(ctJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semTranspsN >= SH1_DMS_SEM_TRANSP) break;
+                    int step = jint(rv, "step", 0);
+                    int fg = jint(rv, "fnGroup", 0);
+                    const char *ch = jstr(rv, "chara", "");
+                    int set = jint(rv, "set", 0) ? 1 : 0;
+                    int dup = 0;
+                    for (int e = 0; e < p->semTranspsN && !dup; e++)
+                        if (p->semTransps[e].fnGroup == fg &&
+                            p->semTransps[e].step == step &&
+                            p->semTransps[e].set == set &&
+                            !strcmp(p->semTransps[e].chara, ch)) dup = 1;
+                    if (dup) continue;
+                    Sh1DmsSemTransp *r = &p->semTransps[p->semTranspsN++];
+                    r->step = step;
+                    r->fnGroup = fg;
+                    r->set = set;
+                    snprintf(r->chara, sizeof(r->chara), "%s", ch);
+                }
+                const JValue *msJ = jarr(drv, "charaMaterialSets");
+                for (int i = 0; i < jcount(msJ); i++) {
+                    const JValue *rv = jat(msJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semMatSetsN >= SH1_DMS_SEM_MATSETS) break;
+                    int step = jint(rv, "step", 0);
+                    int fg = jint(rv, "fnGroup", 0);
+                    const char *ch = jstr(rv, "chara", "");
+                    int abr = jint(rv, "blendMode", 0);
+                    int dup = 0;
+                    for (int e = 0; e < p->semMatSetsN && !dup; e++)
+                        if (p->semMatSets[e].fnGroup == fg &&
+                            p->semMatSets[e].step == step &&
+                            p->semMatSets[e].blendMode == abr &&
+                            !strcmp(p->semMatSets[e].chara, ch)) dup = 1;
+                    if (dup) continue;
+                    Sh1DmsSemMatSet *r = &p->semMatSets[p->semMatSetsN++];
+                    r->step = step;
+                    r->fnGroup = fg;
+                    r->blendMode = abr;
+                    snprintf(r->chara, sizeof(r->chara), "%s", ch);
                 }
                 /* W136-T4: THE A7 ROW FAMILIES — the ten the W127-era
                  * pinned schema did not carry (the stale-embed root
@@ -4591,6 +4674,43 @@ int sh1_dms_sem_spawn_charas(const Sh1DmsPlayer *p, char out[][24], int cap) {
     return n;
 }
 
+/* W179 (chara-transparency audit): THE 2 MAP7_S02 CHARA-INIT SITES —
+ * dahlia.c:458-460 and kaufmann.c:438-440's `#ifdef MAP7_S02
+ * WorldGfx_CharaModelTransparentSet(Chara_Dahlia / Chara_Kaufmann,
+ * true);`. The engine fires them on the chara's FIRST update tick
+ * after Chara_Spawn (the one-shot Dahlia_Init/Kaufmann_Init at
+ * controlState == None — dahlia.c:37-40 / kaufmann.c:25-35; Chara_Spawn
+ * seeds the state, spawn.c:107): spawn-time is frame-equivalent, and
+ * NOTHING in the overlay ever passes false — Dahlia/Kaufmann stay
+ * semi-transparent for the whole overlay. The port's proxy for "the
+ * overlay is MAP7_S02": the armed DMS is one of the overlay's six
+ * drivers (room_cutscene_table.json's overlay map — the engine compiles
+ * the TransparentSet into the overlay's own Dahlia_Update/Kaufmann_
+ * Update, not into any driver). The boot calls this once after the
+ * chara staging (sh1_main.c): every live Dahlia/Kaufmann instance goes
+ * semi-transparent ADDITIVE (their CHARA_FILE_INFOS materialBlendMode
+ * rows, chara_file_infos.c:38/:46). */
+void sh1_dms_chara_init_transparents(const Sh1DmsPlayer *p) {
+    if (!p || !p->dms.path[0]) return;
+    char base[64];
+    dms_base_name(p->dms.path, base, sizeof(base));
+    static const char *const k_map7s02[] = {
+        "DRIVR", "HALLWAY", "HIDDEN1", "KITCHEN1", "NURSE1", "NURSE2",
+        NULL
+    };
+    for (int i = 0; k_map7s02[i]; i++)
+        if (!strcmp(base, k_map7s02[i])) {
+            sh1_anm_chara_transparent_set("Dahlia", 1);
+            sh1_anm_chara_transparent_set("Kaufmann", 1);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] %s: Dahlia_Init/Kaufmann_Init's "
+                       "WorldGfx_CharaModelTransparentSet(true) — the "
+                       "MAP7_S02 chara-init class (dahlia.c:458-460 / "
+                       "kaufmann.c:438-440, #ifdef MAP7_S02)\n", base);
+            return;
+        }
+}
+
 /* ---- W118-P0: the verbatim Event_CutsceneTimerAdvance row law ----------
  * The generated tables (k_dmsTabRows + the GLB embeds' identical rows)
  * carry each driver's (from, rate, cap) triples but the GENERATOR
@@ -5376,6 +5496,75 @@ static void sem_envpair_fire_group(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W179 (chara-transparency audit): THE WHOLE-MODEL SEMI-TRANSPARENCY
+ * FIRE — the case body's WorldGfx_CharaModelTransparentSet(charaId,
+ * bool) / CharaModelMaterialSet(charaId, abr) writes. The engine's
+ * state is the REGISTERED MODEL's (draw.c:1043) — the flag applies to
+ * every prim of the charaId's model and persists until the next call;
+ * the write itself is idempotent state, so the entry fire is the whole
+ * law. The carriers are the ANM registry's per-instance flags (the
+ * port's registered-model twin — every instance of the chara, the
+ * W148 timerC6 pattern): transparent state -1/0/1 (never-touched /
+ * TransparentSet(false) / TransparentSet(true)) + the ABR override
+ * (the one MaterialSet call; -1 = the CHARA_FILE_INFOS default the
+ * chara GLB's sh1xBlendMode extra carries). */
+static void sem_charatransp_apply(const char *charaRow, int set, int abr,
+                                  int abrValid, int step, const char *src) {
+    const char *chara = (!strncmp(charaRow, "Chara_", 6) &&
+                         charaRow[6]) ? charaRow + 6 : charaRow;
+    if (abrValid)
+        sh1_anm_chara_blend_mode_set(chara, abr);
+    else
+        sh1_anm_chara_transparent_set(chara, set);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: WorldGfx_CharaModel%s(%s, %s) — "
+               "the whole-model semi-transparency %s (draw.c:%s; %s)\n",
+               step, abrValid ? "MaterialSet" : "TransparentSet", charaRow,
+               abrValid ? (abr == 0 ? "BlendMode_Average" :
+                           (abr == 1 ? "BlendMode_Additive" : "2")) :
+                          (set ? "true" : "false"),
+               abrValid ? "ABR switch (the tpage bits 5-6 repack, "
+                          "materials.c:153-157)" :
+                          (set ? "ON: every prim AB + the all-256-entry "
+                                 "CLUT STP rewrite (every non-0x0000 texel "
+                                 "blends)" :
+                                "OFF: the prims' AB bit AND the CLUT STP "
+                                "bits cleared (fully opaque)"),
+               abrValid ? "1072-1079" : "1034-1070", src);
+}
+
+static void sem_charatransp_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semTranspsN > 0 || p->semMatSetsN > 0) {
+        for (int i = 0; i < p->semTranspsN; i++) {
+            const Sh1DmsSemTransp *r = &p->semTransps[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_charatransp_apply(r->chara, r->set, 0, 0, step,
+                                 "the embed's row");
+        }
+        for (int i = 0; i < p->semMatSetsN; i++) {
+            const Sh1DmsSemMatSet *r = &p->semMatSets[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_charatransp_apply(r->chara, 0, r->blendMode, 1, step,
+                                 "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nCharaTransparents; i++) {
+            const Sh1SemCTransparent *r = &cd->charaTransparents[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_charatransp_apply(r->chara, r->set, 0, 0, step,
+                                 "the compiled row");
+        }
+        for (int i = 0; cd && i < cd->nCharaMaterialSets; i++) {
+            const Sh1SemCMaterialSet *r = &cd->charaMaterialSets[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_charatransp_apply(r->chara, 0, r->blendMode, 1, step,
+                                 "the compiled row");
+        }
+    }
+}
+
 /* the step's one-shot rows — fired ONCE per step visit (the entered
  * latch); the scrub-back re-arms (a replay re-fires, the PoC's viewer
  * semantics — the engine is linear) */
@@ -5415,6 +5604,10 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     sem_lensflare_fire_group(p, step);
     /* W172: the case body's WorldEnv_PresetsSet(idx0, idx1) swap */
     sem_envpair_fire_group(p, step);
+    /* W179: the case body's WorldGfx_CharaModelTransparentSet /
+     * CharaModelMaterialSet write (the whole-model semi-transparency
+     * toggle + the one ABR switch) */
+    sem_charatransp_fire_group(p, step);
     if (step < 0 || step >= SH1_DMS_SEM_STEPS) return;
     if (p->semEntered[step]) return;
     p->semEntered[step] = 1;
@@ -5940,6 +6133,10 @@ static void sem_end(Sh1DmsPlayer *p) {
      * fn's own D_800F4820 = 0 + the master's restore — the SubCharacter
      * state is the engine's map-exit reset class) */
     sh1_anm_timer_c6_clear();
+    /* W179: the chara-model transparent state clears with the family
+     * (the engine's registered model is freed at the map exit — the
+     * next arm re-registers at its own load law, draw.c:1124-1196) */
+    sh1_anm_transparent_clear();
     if (p->ended) return;
     p->ended = 1;
     sem_animflag_fire(p, -1);   /* W155: the default-clause restore rows */

@@ -761,6 +761,29 @@ def emit_w2a(out, tab, files, anim):
                " sibling is a separate family. */")
     out.append("typedef struct { int16_t step, fnGroup, idx0, idx1; }"
                " Sh1SemCEnvPair;")
+    out.append("/* W179 (chara-transparency audit): the case bodies'")
+    out.append(" * WorldGfx_CharaModelTransparentSet(charaId, bool) rows --")
+    out.append(" * the WHOLE-MODEL semi-transparency toggle (draw.c:1034-")
+    out.append(" * 1070: Lm_TransparentPrimSet flips EVERY prim's")
+    out.append(" * isTransparent bit, materials.c:18-37, + the all-256-")
+    out.append(" * entry CLUT STP rewrite `data[i] |= 1 << 15` at :1054-")
+    out.append(" * 1065). set = 1 true / 0 false. 8 rows over 4 drivers")
+    out.append(" * (LAST3 26/48, LAST4 5/9/11/19, ENDAB 17, ENDBA 1) + the")
+    out.append(" * single MaterialSet row below; the ABR itself rides the")
+    out.append(" * CHARA_FILE_INFOS materialBlendMode % 4 baked at model")
+    out.append(" * load (draw.c:1238) -- the chara GLB's sh1xBlendMode")
+    out.append(" * extra. The 2 MAP7_S02 chara-Init sites (dahlia.c:459 /")
+    out.append(" * kaufmann.c:439) are spawn-time class, never rows. */")
+    out.append("typedef struct { int16_t step, fnGroup; const char *chara;")
+    out.append("  int32_t set; } Sh1SemCTransparent;")
+    out.append("/* W179: the game's ONE WorldGfx_CharaModelMaterialSet call --")
+    out.append(" * LAST4 case 19 (map7_s03_3.c:6762, BloodyIncubator,")
+    out.append(" * blendMode 0 = BlendMode_Average B/2+F/2), right after")
+    out.append(" * the case's own TransparentSet(true) at :6761. The tpage")
+    out.append(" * ABR bits repack for every prim of the material")
+    out.append(" * (materials.c:153-157 + :229-311). */")
+    out.append("typedef struct { int16_t step, fnGroup; const char *chara;")
+    out.append("  int32_t blendMode; } Sh1SemCMaterialSet;")
 
     sem_rows = {}
     for name in sorted(drivers.keys()):
@@ -1117,6 +1140,23 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("worldEnvPairs") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "idx0", "idx1"]))]
+        # W179 (chara-transparency audit): the case bodies'
+        # WorldGfx_CharaModelTransparentSet/CharaModelMaterialSet rows
+        # (the whole-model semi-transparency toggle + the one ABR
+        # switch). Per-STEP rows keyed (fnGroup, step, chara, value).
+        rows["charaTransparents"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "chara": r.get("chara", ""), "set": 1 if r.get("set") else 0}
+            for r in _dedupe(e.get("charaTransparents") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "chara", "set"]))]
+        rows["charaMaterialSets"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "chara": r.get("chara", ""),
+             "blendMode": r.get("blendMode", 0)}
+            for r in _dedupe(e.get("charaMaterialSets") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "chara", "blendMode"]))]
         sem_rows[name] = rows
 
     # the flat row pools (the kinds the walk copies into the player's
@@ -1433,6 +1473,22 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("idx0", 0), r.get("idx1", 0)))
 
+    # W179: THE CHARA-MODEL TRANSPARENCY ROWS (draw.c:1034-1070)
+    emit_rows("Sh1SemCTransparent", "k_semCTransparents",
+              [r for n in sem_rows
+               for r in sem_rows[n]["charaTransparents"]],
+              '{ %d, %d, "%s", %d }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("chara", ""), r.get("set", 0)))
+
+    # W179: THE ONE MATERIAL ABR SWITCH (draw.c:1072-1079)
+    emit_rows("Sh1SemCMaterialSet", "k_semCMaterialSets",
+              [r for n in sem_rows
+               for r in sem_rows[n]["charaMaterialSets"]],
+              '{ %d, %d, "%s", %d }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("chara", ""), r.get("blendMode", 0)))
+
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
     # default = the FALSE branch — every savegame flag FALSE, the
@@ -1645,6 +1701,10 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCLightInt *lightInts; int nLightInts;")
     out.append("  const Sh1SemCLensFlare *lensFlares; int nLensFlares;")
     out.append("  const Sh1SemCEnvPair *envPairs; int nEnvPairs;")
+    out.append("  const Sh1SemCTransparent *charaTransparents;")
+    out.append("  int nCharaTransparents;")
+    out.append("  const Sh1SemCMaterialSet *charaMaterialSets;")
+    out.append("  int nCharaMaterialSets;")
     out.append("  const Sh1SemCFall *falls; int nFalls;")
     out.append("  const Sh1SemCVibPlay *vibPlays; int nVibPlays; }"
                " Sh1SemCDriver;")
@@ -1682,6 +1742,7 @@ def emit_w2a(out, tab, files, anim):
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts", "heroRotYs",
              "lightIntensities", "lensFlares", "worldEnvPairs",
+             "charaTransparents", "charaMaterialSets",
              "falls", "vibPlays"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
@@ -1718,6 +1779,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCLightInts + %d, %d,'
                    ' k_semCLensFlares + %d, %d,'
                    ' k_semCEnvPairs + %d, %d,'
+                   ' k_semCTransparents + %d, %d,'
+                   ' k_semCMaterialSets + %d, %d,'
                    ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
@@ -1755,9 +1818,13 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "lensFlares")], s.get("lensFlares", 0),
                       off[(name, "worldEnvPairs")],
                       s.get("worldEnvPairs", 0),
+                      off[(name, "charaTransparents")],
+                      s.get("charaTransparents", 0),
+                      off[(name, "charaMaterialSets")],
+                      s.get("charaMaterialSets", 0),
                       off[(name, "falls")], s.get("falls", 0),
                       off[(name, "vibPlays")], s.get("vibPlays", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 34 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 36 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

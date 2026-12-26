@@ -5775,6 +5775,17 @@ int main(int argc, char **argv) {
         }
         if (anmRestore)
             sh1_anm_chara_anim_file_restore();
+        /* W179 (chara-transparency audit): the 2 MAP7_S02 chara-Init
+         * sites — Dahlia_Init/Kaufmann_Init's `#ifdef MAP7_S02
+         * WorldGfx_CharaModelTransparentSet(Chara_Dahlia/Kaufmann,
+         * true)` (dahlia.c:458-460 / kaufmann.c:438-440), fired at the
+         * chara spawn (the engine's first post-spawn update tick —
+         * controlState None, dahlia.c:37-40 / kaufmann.c:25-35 +
+         * spawn.c:107). Applied AFTER the chara adds so every staged
+         * instance takes the flag; the driver-fn rows (LAST3/LAST4/
+         * ENDAB/ENDBA) fire from the walk's own semantics. */
+        if (cutPath)
+            sh1_dms_chara_init_transparents(&g_cutPlayer);
         /* W134-A3: the Chara_Load debug twins (spawn.c:13-20's
          * Fs_CharaAnimDataAlloc read through the row's CURRENT cell) —
          * applied AFTER the swaps so a load inside the 94C0 window

@@ -133,5 +133,19 @@ int  sh1_anm_chara_slot_spawn(const char *charaName);
 int  sh1_anm_chara_slot_despawn(const char *charaName);
 int  sh1_anm_chara_is_despawned(const char *charaName);
 int  sh1_anm_item_despawned(int vbase);
+/* W179: THE REGISTERED-MODEL TRANSPARENCY — WorldGfx_CharaModel
+ * TransparentSet/CharaModelMaterialSet's port twin (draw.c:1034-1070 /
+ * :1072-1079). transparent_set: the whole-model semi-transparency state
+ * (-1 never touched / 0 false / 1 true — see AnmChara.transpState);
+ * blend_mode_set: the ONE MaterialSet ABR write (0 Average / 1
+ * Additive / 2 Subtractive); transparent_clear: the map-exit reset
+ * (sem_end); item_transparent / item_abr_override: the render item's
+ * owning-chara state (the timerC6 lookup pattern). */
+void sh1_anm_chara_transparent_set(const char *charaName, int state);
+void sh1_anm_chara_blend_mode_set(const char *charaName, int abr);
+void sh1_anm_transparent_clear(void);
+int  sh1_anm_transparent_active(void);
+int  sh1_anm_item_transparent(int vbase);
+int  sh1_anm_item_abr_override(int vbase);
 
 #endif /* SH1_ANM_H */

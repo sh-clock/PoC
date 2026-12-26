@@ -74,6 +74,18 @@ typedef struct {
                                * present); 0 = the v33..v44 legacy form
                                * (sheet-normalized u/128, v/64 — the render
                                * path still un-mangles those) */
+    /* W179 (chara-transparency audit): the ilm2gltf chara-GLB material
+     * extras — sh1xStp (the material group's own baked ILM prim STP bit:
+     * the file-shipped semi-transparency class — GhostChildAlessa's
+     * TAR.ILM ships 467/467 prims AB-flagged, the V2 census) and
+     * sh1xBlendMode (the CHARA_FILE_INFOS materialBlendMode % 4 of the
+     * conversion row, draw.c:1238: 0 Average / 1 Additive / 2
+     * Subtractive; -1 = the extra is absent — every room GLB). The
+     * renderer's chara pass-select consumes both. */
+    int charaStp;              /* 1 = the ILM prim STP bit (the material's
+                                * texture is the alpha-127 blend-class
+                                * decode) */
+    int charaAbr;              /* the chara's blend mode (0/1/2; -1 absent) */
 } MaterialInfo;
 
 typedef struct {

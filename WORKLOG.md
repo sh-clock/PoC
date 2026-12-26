@@ -18056,3 +18056,79 @@ MEASURED (evidence/w179/): the HERO timelines BYTE-IDENTICAL before/after (ENDBA
 REMAINS: (a) the room GLBs embedded with the OLD ENDBA timer rows stay stale until the next glb_dms_embed pass (runtime-dead rows; the embed path re-embeds from the regenerated table — out of this fix's scope, the embed corpus isn't staged here); (b) the A-ending twins: ENDAA verified CLEAN (its JSON rows are func_800E787C's own ENDAA-window cites :7286/:7327/:7339/:7380 — the W116 note already moved the func_800E62CC duplicate to LAST4); ENDAB's timer-side rows are EMPTY (a gap, not wrong data — func_800E787C's ENDAB windows carry PLAYER 51→93 at cases 17/23, :7408/:7475; the sem side covers the runtime via k_playerStateMap's ENDAB {51→93, 52→52}, and bySteps=1 makes the timer rows dead — recorded, NOT fixed: out of this brief's ENDBA/ENDBB scope); (c) the broader cutscene_anim_status regeneration belongs to the separate agent that owns it — this fix touched the ENDBA/ENDBB entries only.
 
 THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (the audit's Q1 guess failed re-verification and was NOT implemented — the fix follows the decomp law instead); ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR; NEVER FORCE PUSH; AUDITOR-ONLY; COORDINATE VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.
+
+## SESSION W179 RECORD (2026-12-25) — THE CHARA-MODEL TRANSPARENCY (THE HALLWAY SYMPTOM, the W176 REMAINS item c)
+
+THE MANDATE: finish the W178-audited fix (V2_transparency.md D1 + the CS-T twin): the port had NO
+analog of WorldGfx_CharaModelTransparentSet (draw.c:1034-1070) — every chara rendered without ABR
+blending (RP_BLEND_TEX punch-through opaque), the "Lack of transparency — HALLWAY cutscene" symptom.
+The previous agent left ~924 lines uncommitted; this session assessed them hunk-by-hunk against the
+decomp law, completed the missing gate, fixed two pre-existing gate breaks the work exposed, E2E'd,
+committed.
+
+THE LAW (verified verbatim, draw.c:1034-1070): TransparentSet(charaId, bool) = Lm_TransparentPrimSet
+(every prim's isTransparent bit, materials.c:18-37 — the ABE word (((flags>>15)*2)|0x34,
+bodyprog_80056D8C.c:1968/:2027) + the ALL-256-ENTRY CLUT STP rewrite (`data[i] |= 1<<15`, draw.c:
+1054-1065): every non-0x0000 texel becomes the blend class. The ABR rides CHARA_FILE_INFOS
+materialBlendMode % 4 baked at model load (draw.c:1238; every TransparentSet target Additive except
+the ONE MaterialSet(BloodyIncubator, 0) Average call, map7_s03_3.c:6762, right after :6761's true).
+
+THE CENSUS (11 sites, the V2 amendments confirmed): #1/#2 = the 2 MAP7_S02 chara-Init sites
+(dahlia.c:458-460 / kaufmann.c:438-440, #ifdef MAP7_S02) — fired SPAWN-TIME in the port
+(sh1_dms_chara_init_transparents, the 6 MAP7_S02 corpus drivers DRIVR/HALLWAY/HIDDEN1/KITCHEN1/
+NURSE1/NURSE2); #3 = map6_s02_2.c:267 — verified a MAP EVENT (func_800CF0B8 = map_events.c:74's
+eventParam 3, flags 409/410), OUTSIDE the 44-driver corpus (UFO5 is eventParam 4/func_800CFC34) —
+documented in the extractor census, no row (the AR class still renders her ~96% additive via the
+file-shipped materials: 154/160 STP-set CLUT entries); #4-#11 = the 8 map7_s03_3.c case-body rows
+(LAST3 26/48, LAST4 5/9/11/19, ENDAB 17 = case 17 confirmed, ENDBA 1) + the ONE MaterialSet row —
+all extracted verbatim with cites, 8+1 compiled rows, windows tile.
+
+THE FIX (all hunks verified correct, none reverted): (1) the extractor row kinds (charaTransparent/
+charaMaterialSet) -> driver_semantics.json -> the compiled tables -> the GLB embeds (the GLB-alone
+law: embed first, compiled twins the fallback); (2) the registry state on AnmChara (transpState
+-1/0/1 + abrOverride — the registered-MODEL granularity, draw.c:1043; every instance renders through
+it; cleared at sem_end); (3) THE PASS-SELECT (sh1_water.c render_frame): transparent -> the ABR pass
+by the MaterialSet override else the GLB's sh1xBlendMode (1 -> RP_ADD_TEX_STP forced-blend, 0 ->
+RP_AVG_TEX_STP, 2 -> RP_SUB_TEX); never-touched + the material's own baked ILM STP bit (sh1xStp —
+TAR/BAR/MAR) -> the PER-TEXEL-gated pass (RP_ADD_TEX/RP_AVG_TEX: the hardware STP rule, alpha-255
+opaque); false -> the standing chain (the prims' AB bit AND the CLUT STP bits cleared — the
+punch-through opaque form IS that draw); (4) the raster: RP_ADD_TEX_STP rides the ABR-1 branch, the
+NEW RP_AVG_TEX/RP_AVG_TEX_STP = the blargg HalfBackgroundPlusHalfForeground form (B/2+F/2, the
+fire_abr verbatim law) with the veil-under composite and ta==0 the hole (the ABR-0 hole-class
+decision documented in-code — the spec's OPEN ITEM 2); (5) sh1xStp/sh1xBlendMode parse in
+sh1_sh1x_ot.c beside alphaMode (room GLBs carry neither — the room chain untouched).
+
+THE GATES (this session's additions): tools/tests/w179_chara_transparency_test.py (23 ok) — the JSON
+census 8+1 rows verbatim with cites, the compiled table + windows, the source laws, the RUNTIME fire
+(the w161 walk harness on LAST4.DMS: TransparentSet at 5/9/11/19 + MaterialSet(BlendMode_Average)
+at 19 after the true) + tools/tests/w179_blend_pass_harness.c (5 checks) — RP_ADD_TEX_STP forces
+EVERY non-hole texel to blend (the CLUT-rewrite law; the ta-remap achieved structurally via the pass
+enum), RP_ADD_TEX/RP_AVG_TEX keep the per-texel STP gate, RP_AVG_TEX_STP the forced average.
+PRE-EXISTING BREAKS FIXED: (a) the driver_semantics census froze HIDDEN1 waits=2 (the PR #820
+synthetic decay-gate hold — a hand-patch no extractor re-run can emit; already absent from the
+committed JSON on main, so the gate failed on pristine main) -> corrected to the decomp truth 1
+(ONE Event_WaitTimer in func_800DE1FC, map7_s02_2.c:2025); (b) the extractor regeneration is now
+byte-stable (main's committed JSON was one 'decomp' key stale); (c) the w161 harness link (broken
+since #785 — the status inc/dec stubs) restored.
+
+THE E2E (evidence/w179/, "before" = the pristine-main twin build @ 9225532): HALLWAY on ER02FC
+--shot t=23.5 (step 8, post case-4/pre case-10, the timer_C6 dim 0): Dahlia renders ADDITIVE —
+607/607 differing px BRIGHTER (0 darker, max delta 544) vs main's opaque; the Init fire trace
+prints the dahlia.c:458-460 law. The file-shipped ghost class (TAR) proven on the standalone chara
+render through the same pass-select (THRF9FD: 104/104 brighter, max 173; ER02FC: 70/70) — in the
+HALLWAY walk her DMS placement keeps her off camera at the sampled steps (a W94/W110-era staging
+property, outside this fix). CONTROLS byte-identical BOTH trees: THRF9FD t=5 (md5 e76290e7, the W176
+control's own), + THRF9FD with AR (sh1xStp=0) and with DARIA NON-cutscene (the #ifdef MAP7_S02 law —
+Dahlia only goes transparent inside a MAP7_S02 cutscene). make 0 warnings; the gates: w179 23 ok,
+w161 29 ok, driver_semantics 46 ok, step_data_waits/handmin/skip_gate/npc_anim_link/animstatus/
+clock/default_clause/sfx_dispatch 63/63 + the w130 raster trio ALL PASS; step_exit_calls/
+chrc_step_rows/player_setstate fail IDENTICALLY on pristine main (pre-existing, recorded).
+
+REMAINS: (a) the pier map-event (site #3) has no port model at all (out of the 44-driver corpus —
+the phone-call class; an owner decision for a map-event row kind); (b) TAR's DMS placement in the
+HALLWAY walk (off-camera at the sampled steps — the W94/W110 staging surface); (c) the ENDAA/ENDC
+drivers have no TransparentSet rows in the corpus (the decomp has none — correct by absence).
+
+THE COMMANDMENTS: upheld — every hunk verified against the decomp before ship; no false positives
+(the "9 case-body rows" spec line was corrected to 8 rows + 1 out-of-corpus site, verified against
+map_events.c); one issue one PR; cites in every hunk; never force push.
