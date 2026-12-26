@@ -5847,6 +5847,32 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2493 (func_800E3244, case 2)",
+     "dmsChara": "HERO",
+     "emitterNpc": 0,
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "intervalQ12": 0,
+     "kind": "bloodSplash",
+     "offQ12": [
+      160,
+      -272,
+      480
+     ],
+     "overlay": "MAP6_S04",
+     "posMode": "playerBone",
+     "repeat": "window",
+     "size": 9,
+     "step": 2,
+     "type": 15,
+     "winHiQ12": 32768,
+     "winLoQ12": 24576
+    }
+   ],
    "boneCams": [],
    "camSets": [
     {
@@ -7654,6 +7680,9 @@
      "target": "NPC0"
     }
    ],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -9870,6 +9899,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -11513,6 +11545,9 @@
      "target": "NPC0"
     }
    ],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -13328,6 +13363,9 @@
      "target": "PLAYER"
     }
    ],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -16797,6 +16835,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -19563,6 +19604,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -20402,6 +20446,9 @@
      "target": "NPC0"
     }
    ],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -22192,6 +22239,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -22775,6 +22825,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -23215,6 +23268,9 @@
     }
    ],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -25203,6 +25259,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -26645,6 +26704,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -28026,6 +28088,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -29254,6 +29319,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -30826,6 +30894,9 @@
      "target": "NPC0"
     }
    ],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -32378,6 +32449,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -33536,6 +33610,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [],
    "camShifts": [],
@@ -34420,6 +34497,52 @@
      "target": "NPC0"
     }
    ],
+   "bloodClears": [],
+   "bloodPools": [
+    {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:163 (func_800D0CF8, case 0)",
+     "colorArg": 2,
+     "fn": "func_800D0CF8",
+     "fnGroup": 0,
+     "growthArg": 1,
+     "kind": "bloodPool",
+     "overlay": "MAP3_S00",
+     "radius": 72,
+     "step": 0,
+     "x": 95.8,
+     "y": 0.0,
+     "z": 101.27
+    },
+    {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:164 (func_800D0CF8, case 0)",
+     "colorArg": 2,
+     "fn": "func_800D0CF8",
+     "fnGroup": 0,
+     "growthArg": 1,
+     "kind": "bloodPool",
+     "overlay": "MAP3_S00",
+     "radius": 72,
+     "step": 0,
+     "x": 96.05,
+     "y": 0.0,
+     "z": 101.07
+    },
+    {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:165 (func_800D0CF8, case 0)",
+     "colorArg": 2,
+     "fn": "func_800D0CF8",
+     "fnGroup": 0,
+     "growthArg": 1,
+     "kind": "bloodPool",
+     "overlay": "MAP3_S00",
+     "radius": 72,
+     "step": 0,
+     "x": 96.1,
+     "y": 0.0,
+     "z": 100.68
+    }
+   ],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -36483,6 +36606,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -38179,6 +38305,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -39961,6 +40090,9 @@
      "target": "NPC0"
     }
    ],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -41090,6 +41222,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -42746,6 +42881,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -44357,6 +44495,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -44956,6 +45097,9 @@
     }
    ],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -48288,6 +48432,42 @@
      "state": 18,
      "step": 13,
      "target": "NPC3"
+    }
+   ],
+   "bloodClears": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6487 (func_800E514C, case 50)",
+     "filtered": 0,
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "bloodClear",
+     "overlay": "MAP7_S03",
+     "step": 50
+    }
+   ],
+   "bloodPools": [],
+   "bloodSplashes": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6470 (func_800E514C, case 49)",
+     "dmsChara": "LITL",
+     "emitterNpc": 0,
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "intervalQ12": 1229,
+     "kind": "bloodSplash",
+     "offQ12": [
+      819,
+      -3686,
+      819
+     ],
+     "overlay": "MAP7_S03",
+     "posMode": "npc0Offset",
+     "repeat": "interval",
+     "size": 8,
+     "step": 49,
+     "type": 1,
+     "winHiQ12": 0,
+     "winLoQ12": 0
     }
    ],
    "boneCams": [],
@@ -51763,6 +51943,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -54423,6 +54606,9 @@
      "target": "NPC4"
     }
    ],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -56578,6 +56764,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -57468,6 +57657,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -58008,6 +58200,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -60222,6 +60417,9 @@
     }
    ],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -61755,6 +61953,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -62402,6 +62603,9 @@
    "arrays": {},
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -63906,6 +64110,48 @@
      "target": "PLAYER"
     }
    ],
+   "bloodClears": [
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:789 (MapEvent_KaufmannBarFightCutscene, case 46)",
+     "filtered": 1,
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "bloodClear",
+     "overlay": "MAP5_S02",
+     "step": 46
+    }
+   ],
+   "bloodPools": [
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:650 (MapEvent_KaufmannBarFightCutscene, case 21)",
+     "colorArg": 3,
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "growthArg": 1,
+     "kind": "bloodPool",
+     "overlay": "MAP5_S02",
+     "radius": 120,
+     "step": 21,
+     "x": 139.3,
+     "y": 0.0,
+     "z": 23.6
+    },
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:781 (MapEvent_KaufmannBarFightCutscene, case 45)",
+     "colorArg": 3,
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "growthArg": 1,
+     "kind": "bloodPool",
+     "overlay": "MAP5_S02",
+     "radius": 120,
+     "step": 45,
+     "x": 139.3,
+     "y": 0.0,
+     "z": 23.6
+    }
+   ],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -65736,6 +65982,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -66855,6 +67104,9 @@
      "target": "PLAYER"
     }
    ],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -70629,6 +70881,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [],
    "camSets": [
     {
@@ -71454,6 +71709,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [
     {
      "bone": 2,
@@ -71953,6 +72211,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [
     {
      "bone": 2,
@@ -72441,6 +72702,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [
     {
      "bone": 2,
@@ -72969,6 +73233,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [
     {
      "bone": 2,
@@ -73468,6 +73735,9 @@
    },
    "audioGates": [],
    "awaitAnims": [],
+   "bloodClears": [],
+   "bloodPools": [],
+   "bloodSplashes": [],
    "boneCams": [
     {
      "bone": 2,

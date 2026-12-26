@@ -24,6 +24,10 @@ typedef struct {
                               * ENBAN saucers of the five Channeling-Stone
                               * cutscene overlays MAP1_S03/M4S05/M5S01/
                               * M6S01/M6S02) */
+    Blood blood;             /* W181 (S6): the BLOOD family (env_effects.c —
+                              * the splash/pool of the cutscene rows, 30Hz
+                              * ticks; the buffer is GLOBAL in the engine,
+                              * no per-map binding) */
     ShEnv env;               /* v4: night/flashlight env (30Hz ticks)    */
     Frame fb;
     uint32_t *argb;          /* fb.w*fb.h; DIB / ZPixmap pixel layout    */
@@ -433,6 +437,14 @@ static CamPose live_advance(LiveApp *A, double dt) {
             else       ufo_sync_live(&A->ufo, A->play.t);
         }
         A->R.ufo = A->ufo.enabled ? &A->ufo : NULL;
+        /* W181 (S6): the blood family ticks on the same whole-tick grid
+         * (the same func_8005E89C slot loop as the families above; the
+         * cutscene rows' pending requests are consumed at the sync head) */
+        if (A->blood.enabled) {
+            if (stall) blood_sync_live_stall(&A->blood, A->play.t);
+            else       blood_sync_live(&A->blood, A->play.t);
+        }
+        A->R.blood = A->blood.enabled ? &A->blood : NULL;
         sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
         /* W136: the env family's stall variant — ONE WorldEnv_Update with
          * g_DeltaTime = 273 on the 2-tick catch-up frame (the same v43

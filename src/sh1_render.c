@@ -41,6 +41,12 @@ typedef struct {
                                  * one-shot) and latches the beam flag
                                  * (field_B & 1, ufo.c:66) for the post-walk
                                  * beam paint. */
+    const Blood *blood;          /* W181 (S6): NULL = no blood family (the
+                                 * engine's buffer is GLOBAL - every map
+                                 * carries it; the splash/pool comes from the
+                                 * cutscene walk rows alone). Read-only: the
+                                 * advance's kill/free verdicts all happen
+                                 * in the tick. */
 } Renderer;
 
 /* debug helper for the flake dump: is the flake center occluded? */
@@ -1926,7 +1932,15 @@ typedef struct {
                                              * disc sprite at VRAM (896,0) page 12
                                              * (page-local u 128), ONE clut row
                                              * (768,128)) — the tpage word 44's
-                                             * ABR-1 = B + F (ufo.c:146) */
+                                             * ABR-1 = B + F (ufo.c:146)
+                                             * W181 (S6): 7/8/9 = the BLOOD family's
+                                             * BLD.TIM regions (g_bloodSprayIdx u 64..191,
+                                             * g_bloodSplatIdx u 0..63, g_bloodPoolIdx u
+                                             * 224..255 of the page at VRAM (704,0) — the
+                                             * clut row = the func_8005F55C color remap
+                                             * 0..9, g_bloodBldClut[row]; the tpages
+                                             * 43/75's ABR-1/ABR-2 pairs, func_80060044/
+                                             * func_800611C0/func_80062708) */
 } FireDraw;
 
 /* the PS1 semi-transparency modes on one 5-bit channel (B = framebuffer,
@@ -2036,13 +2050,21 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
         x2 = sx; y2 = sy; u2 = su; v2 = sv;
         area = -area;
     }
-    int row = (fd->clutRow & 1);
     const int glassSheet = (fd->sheet == 1);
     const int acidSheet  = (fd->sheet == 2);       /* W83 */
     const int smokeSheet = (fd->sheet == 3);       /* W83 */
     const int droolBldSheet  = (fd->sheet == 4);   /* W102 A1-F2 */
     const int droolEfSheet   = (fd->sheet == 5);   /* W102 A1-F2 */
     const int ufoSheet   = (fd->sheet == 6);       /* W149 */
+    const int bloodSpraySheet  = (fd->sheet == 7);  /* W181 (S6) */
+    const int bloodSplatSheet  = (fd->sheet == 8);  /* W181 (S6) */
+    const int bloodPoolSheet   = (fd->sheet == 9);  /* W181 (S6) */
+    const int bloodSheet = bloodSpraySheet || bloodSplatSheet ||
+                           bloodPoolSheet;
+    /* W181 (S6): the blood sheets' clut row = the func_8005F55C color
+     * remap 0..9 (the FULL row index); the fire/acid sheets carry their
+     * own 0/1 row pair. */
+    int row = bloodSheet ? (fd->clutRow & 0xF) : (fd->clutRow & 1);
     int sheetW = FIRE_TEX_W, sheetH = FIRE_TEX_H;
     if (glassSheet) { sheetW = GLASS_TEX_W; sheetH = GLASS_TEX_H; }
     else if (acidSheet) { sheetW = ACID_TEX_W; sheetH = ACID_TEX_H; }
@@ -2050,6 +2072,9 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
     else if (droolBldSheet) { sheetW = DROOL_TIM_SPLAT_W; sheetH = DROOL_TIM_SPLAT_H; }
     else if (droolEfSheet) { sheetW = DROOL_TIM_EF_W; sheetH = DROOL_TIM_EF_H; }
     else if (ufoSheet) { sheetW = UFO_TEX_W; sheetH = UFO_TEX_H; }
+    else if (bloodSpraySheet) { sheetW = BLOOD_TIM_SPRAY_W; sheetH = BLOOD_TIM_SPRAY_H; }
+    else if (bloodSplatSheet) { sheetW = BLOOD_TIM_SPLAT_W; sheetH = BLOOD_TIM_SPLAT_H; }
+    else if (bloodPoolSheet)  { sheetW = BLOOD_TIM_POOL_W;  sheetH = BLOOD_TIM_POOL_H;  }
     for (int y = miny; y <= maxy; y++) {
         for (int x = minx; x <= maxx; x++) {
             long w0 = (long)(x1 - x) * (y2 - y) - (long)(x2 - x) * (y1 - y);
@@ -2092,6 +2117,16 @@ static void fire_blit_tri(Frame *fb, const FireDraw *fd,
                                                        * ONE (768,128) row */
                 idx = g_ufoTexIdx[v][u];
                 entry = g_ufoTexClut[idx & 0xF];
+            } else if (bloodSpraySheet) {              /* W181 (S6): clut
+                                                       * (304, color) 0..9 */
+                idx = g_bloodSprayIdx[v][u];
+                entry = g_bloodBldClut[row][idx & 0xF];
+            } else if (bloodSplatSheet) {              /* W181 (S6) */
+                idx = g_bloodSplatIdx[v][u];
+                entry = g_bloodBldClut[row][idx & 0xF];
+            } else if (bloodPoolSheet) {               /* W181 (S6) */
+                idx = g_bloodPoolIdx[v][u];
+                entry = g_bloodBldClut[row][idx & 0xF];
             } else {
                 idx = g_fireTexIdx[v][u];
                 entry = g_fireTexClut[row][idx & 0xF];

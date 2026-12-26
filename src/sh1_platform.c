@@ -175,6 +175,12 @@
  * (tools/extract_drool_tim.py on input/EF.TIM + input/BLD.TIM; there is no
  * SH1X.droolTex override — see sh1_drool.c's header). */
 #include "drool_tim_data.h"
+/* W181 (S6, blood): the BLOOD family's BLD.TIM atlas regions (the SPRAY
+ * u 64..191 / the SPLAT u 0..63 / the POOL u 224..255 of the boot strip at
+ * VRAM (704,0) tpage 11 + the CLUT rows (304, 0..9) — the func_8005F55C
+ * color-remap range; tools/extract_blood_tim.py, the drool convention:
+ * compiled-in VERBATIM, no EXTRAs override). */
+#include "blood_bld_data.h"
 /* W149 (ufo): the UFO family's sheet = ENBAN.TIM (the effect texture the
  * five Channeling-Stone cutscene drivers load per map — map1_s03.c:1479 /
  * map4_s05.c:360 / map5_s01.c:830 / map6_s01_2.c:725 / map6_s02_2.c:423):
