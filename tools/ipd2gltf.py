@@ -3570,6 +3570,171 @@ def _audio_voices(bank, tbl, rows, room_name, report):
     return rows
 
 
+def _vag_loop_scan(data, off, size):
+    """W183-AUD1: the SPU loop points of one raw VAG — the flag-byte walk
+    of the ADPCM blocks (decode_vag's own scan, :3317-3327, WITHOUT the
+    sample decode): block flag 0x04 = the loop_start repeat address,
+    0x01 = the loop_end jump, 0x02 = sustain (the swanstation spu.cpp
+    :1421-1428 law the bed voices' loop field carries)."""
+    ls = le = None
+    le_flags = 0
+    for bi in range(size // 16):
+        f = data[off + bi * 16 + 1]
+        if f & 0x04:
+            ls = bi            # loop_start: repeat address (incl. block)
+        if f & 0x01:
+            le = bi            # loop_end: jump after this block
+            le_flags = f
+    return (28 * ls if ls is not None else None,
+            28 * (le + 1) if le is not None else None,
+            bool(le_flags & 0x02))
+
+
+def _ambient_programs(bank):
+    """W183-AUD1: the room's ambienceIdx VAB program table + its samples.
+
+    Derives (cached ON the bank object — the _vab_for sha cache means 34
+    distinct VABs -> 34 derivations for 493 rooms) the two tables the
+    per-room ambient embed carries:
+      programs[] — the PROGRAM TABLE: every ProgAtr row with tones != 0
+        (the "compacted" set, smf_snd.c:1240-46) with its own RAW program
+        index (the sfx dispatch's vabProgIdx & 0xFF, sd_call.c:423-424)
+        beside the compacted one, the ProgAtr fields verbatim, and its
+        tone rows — the VagAtr fields in the bed voices' OWN form (vag,
+        tone, center, shift, keyRange, toneVol, pan, mode, adsr);
+      vags[] — the SAMPLES: every VAG of the bank emitted ONCE (the
+        bgm.vags dedupe law, W99-G1) as the byte-exact raw 4-bit
+        SPU-ADPCM payload (base64) + the frame count + the SPU loop
+        points (the flag-byte walk above) — the "closest to the original
+        ps1 format" payload, the SAME law the bed voices' vagBytes and
+        the bgm.vags table established.
+    """
+    cached = getattr(bank, "ambient_tables", None)
+    if cached is not None:
+        return cached
+    programs = []
+    for i, p in enumerate(bank.progs):
+        if p["tones"] == 0:
+            continue          # the compacted law: no tones, no VagAtr rows
+        cp = bank.compact_prog(i)
+        tones = [a for a in bank.vagatrs
+                if a["progA"] == cp and a["vag"] != 0]
+        programs.append({
+            "prog": i, "compact": cp,
+            "tones": p["tones"], "mvol": p["mvol"], "mpan": p["mpan"],
+            "mode": p["mode"], "prior": p["prior"],
+            "toneRows": [{
+                "tone": a["tone"], "vag": a["vag"],
+                "center": a["center"], "shift": a["shift"],
+                "keyRange": [a["min"], a["max"]],
+                "toneVol": a["vol"], "pan": a["pan"], "mode": a["mode"],
+                "adsr": [a["adsr1"], a["adsr2"]],
+            } for a in tones],
+        })
+    vags = []
+    for vag_no in range(1, bank.vs + 1):
+        size = 8 * bank.size_tab[vag_no]
+        if size <= 0:
+            continue          # an unused slot: no sample on the disc
+        off = bank.body_off + 8 * sum(bank.size_tab[0:vag_no])
+        ls, le, sustain = _vag_loop_scan(bank.data, off, size)
+        vags.append({
+            "vag": vag_no,
+            "bytes": _b64(bank.data[off:off + size]),
+            "size": size,
+            "frames": 28 * (size // 16),
+            "loop": {"start": ls, "end": le, "sustain": sustain},
+        })
+    bank.ambient_tables = (programs, vags)
+    return bank.ambient_tables
+
+
+def _ambient_embed(bank, rec, ov, room_name, report, note=None):
+    """SH1X.audio.ambient — W183-AUD1: the per-room ambient program embed.
+
+    The owner's law ("During the ipd conversion, the ambient audio (if
+    any) corresponding to the room should be extracted too... stored in
+    a format that is as close to the original ps1 format as possible"):
+    for EVERY room with an ambience chain (.ambienceIdx -> task -> the
+    per-map ambient VAB — all 493 rooms carry one), the emission now
+    carries the room's OWN ambience as the structured, near-PS1 form:
+    the program table (ProgAtr + the VagAtr tone rows) + the per-VAG raw
+    sample rows. This is the SAME form the W106-era bed stack
+    established (the bed voices' VagAtr fields + the bgm.vags
+    byte-exact raw ADPCM dedupe table) — NO new payload format: the
+    raw ADPCM bytes are the disc's own 4-bit SPU-ADPCM blocks, and the
+    program table is the VAB's own ProgAtr/VagAtr law re-expressed as
+    rows (the same fields the bed voices carry, so a player that parses
+    a bed voice parses a tone row).
+
+    Relationship to the older payloads (the duplication is the
+    established self-containment law — the bed voices' vagBytes ride
+    beside the whole-bank vabBytes the same way):
+      * audio.vab.vabBytes (W118) stays the whole-file archival form;
+      * audio.bed[] stays the PLAYED ambience (the rooms where the map
+        code Sd_SfxPlay's a looping source — the WAV decode rides
+        there, the players' playback payload);
+      * audio.ambient is the per-PROGRAM addressable form — a player
+        that wants the room's ambience by program (any sfxId of the
+        map: sfxId-1280 -> g_Vab_InfoTable -> prog -> these rows)
+        needs no VAB parser to find the program, its tone rows, or the
+        sample bytes.
+    """
+    out = {
+        "schema": "w183-ambient-1",
+        "src": {
+            "overlay": rec["overlay"],
+            "ambienceIdx": ov.get("ambienceIdx"),
+            "task": ov.get("task"),
+            "vab": ov.get("vab"),
+            "reverbDepth": ov.get("reverbDepth"),
+            "chain": ("header.c .ambienceIdx (map.h:441) -> "
+                      "g_AmbienceTaskLoad[40] (song_control.c:38-44) -> "
+                      "SD task 170..204 -> g_AudioData[task-160] "
+                      "(sd_call.c:1296) -> the per-map ambient VAB (SPU "
+                      "VAB id 2); the playback: Sd_SfxPlay(sfxId) -> "
+                      "g_Vab_InfoTable[sfxId-1280] (sd_dat.c:815, "
+                      "vabProgIdx = (type<<8)|prog, sd_call.c:423-424) "
+                      "-> SdVoKeyOn(prog & 0x7F, note*0x100) "
+                      "(smf_snd.c:1217-1295): the compacted program "
+                      "table + every tone whose key range covers the "
+                      "note"),
+        },
+        "programs": [],
+        "vags": [],
+        "law": ("the room's OWN ambienceIdx VAB as the near-PS1 form: "
+                "programs[] = the VAB's ProgAtr/VagAtr table as rows "
+                "(raw prog idx = the sfx dispatch's vabProgIdx & 0xFF, "
+                "compact = the smf_snd.c:1240-46 compacted index; "
+                "toneRows carry the SAME VagAtr fields the bed voices "
+                "do — a pitch is NOT precomputed: the player derives "
+                "Note2Pitch(note, 0, center, shift) at play time, "
+                "smf_io.c:27-57); vags[] = every VAG once, the "
+                "byte-exact raw 4-bit SPU-ADPCM blocks base64 (the "
+                "bgm.vags W99-G1 law — decode: DuckStation "
+                "SPU::Voice::DecodeBlock, 16 B block = 28 samples, the "
+                "block flags carry the SPU loop points 0x04/0x01/0x02; "
+                "address law: VAG addr = sum(size_tab[0..vag))*8, "
+                "smf_io.c:1057-1062); closure: sum(vags[].size) == "
+                "fsize - vh (the bank's own size table, "
+                "smf_snd.c:1428-33). The block rides inside the "
+                "recognized SH1X.audio embed (schema w95-audio-1 + the "
+                "SH1X-AMBIENT marker) — additive under the same "
+                "player contract (the graceful-no-op law). toneRows = "
+                "the program's tones WITH a sample (vag != 0 — the "
+                "SdVoKeyOn selection law's own filter, smf_snd.c:1250-"
+                "1257); ProgAtr.tones is the VAB's own raw slot count"),
+    }
+    if bank is None:
+        if note:
+            out["note"] = note
+        return out
+    programs, vags = _ambient_programs(bank)
+    out["programs"] = programs
+    out["vags"] = vags
+    return out
+
+
 def _room_audio(room_name, resolver, report):
     """SH1X.audio — the room's ambient audio (the W95 stack).
 
@@ -3582,7 +3747,14 @@ def _room_audio(room_name, resolver, report):
     classification is an unconditional chunk/overlay bed; conditional
     entries ride as data with their verbatim condition. Rooms with no
     bed get audio: null (the game plays no looping ambience there — the
-    per-map VAB alone does not sound)."""
+    per-map VAB alone does not sound).
+
+    W183-AUD1: `ambient` (schema w183-ambient-1) — the per-room ambient
+    program embed — rides for EVERY room with an ambience chain: the
+    .ambienceIdx VAB's program table + its raw per-VAG samples (see
+    _ambient_embed). Rooms with no bed keep the game's own silence (the
+    ambient block is data — a player sounds it only through the map's
+    own Sd_SfxPlay law, exactly as the engine does)."""
     mode = getattr(resolver, "audio_mode", "bed")
     if mode == "none":
         return None
@@ -3615,7 +3787,12 @@ def _room_audio(room_name, resolver, report):
                       "sh1_audio.c); the PS1-close payload laws it covers: "
                       "bed[].voices[].vagBytes + vab.vabBytes (the raw "
                       "4-bit SPU-ADPCM, byte-exact the disc .VAB halves) "
-                      "beside the lossless PCM16 WAV decodes; the schema "
+                      "beside the lossless PCM16 WAV decodes; W183-AUD1: "
+                      "ambient (schema w183-ambient-1) — the per-room "
+                      "ambienceIdx VAB's own program table (programs[]."
+                      "toneRows, the VagAtr fields) + its samples "
+                      "(vags[].bytes, the bgm.vags raw-ADPCM dedupe law) "
+                      "for EVERY room with an ambience chain; the schema "
                       "field stays w95-audio-1 (the versioned contract, "
                       "never renamed)"),
         "src": {
@@ -3668,6 +3845,16 @@ def _room_audio(room_name, resolver, report):
         # still emit the data rows (no wav) so consumers keep the config
         out["bed"] = [dict(b, voices=[], wav=None) for b in bed_rows]
         out["events"] = list(rec.get("events", []))
+        # W183-AUD1: the per-room ambient program embed rides this path
+        # too — the ambience chain identity survives a missing bank (the
+        # bed's own data-only precedent); the tables stay empty + the
+        # note names the missing payload, loudly.
+        out["ambient"] = _ambient_embed(
+            None, rec, ov, room_name, report,
+            note=(f"{ov.get('vab')} " + ("unreadable" if _vab_err is not None
+                                        else "not found under the search roots")
+                  + " — programs/vags emitted EMPTY (re-rip the rip's SND "
+                    "dir / add it to --search-roots)"))
         # W99-G: the KDT BGM rides this path too — it depends on the
         # MusicKeys VAB, not the ambient bank (a room with a missing
         # ambient bank still carries its BGM song data)
@@ -3718,6 +3905,17 @@ def _room_audio(room_name, resolver, report):
                 "+ ProgAtr[128] + VagAtr[16*ps] + u16 vag_size[256]; "
                 "smf_snd.c:558/624/680/1428)",
     }
+    # W183-AUD1: THE PER-ROOM AMBIENT PROGRAM EMBED — the room's OWN
+    # ambience (the .ambienceIdx chain -> the per-map ambient VAB) as
+    # the structured near-PS1 form: the program table (ProgAtr/VagAtr
+    # rows) + the per-VAG raw sample rows (the same laws the bed
+    # voices + bgm.vags established). Emitted for EVERY room with an
+    # ambience chain — the 412 rooms with no bed rows (the game plays
+    # no LOOPING source there — the W115/W118 sweep's proven verdict)
+    # still carry their ambience's own program table + samples, so any
+    # player can reach the room's ambient bank by program without a
+    # VAB parser, GLB-alone.
+    out["ambient"] = _ambient_embed(bank, rec, ov, room_name, report)
     # W99-G: the KDT BGM (w99-bgm-1) rides INSIDE the audio dict — the
     # bed's own schema conventions. Emitted for every room with a table
     # row; absent only when the table/kdt_bgm is missing or --bgm none.

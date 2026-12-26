@@ -802,6 +802,100 @@ const unsigned char *sh1_audio_vab_bytes(int *sizeOut) {
 }
 int sh1_audio_vab_from_glb(void) { return g_vabFromGlb; }
 
+/* ==================================================================== */
+/* W183-AUD1: the per-room AMBIENT PROGRAM EMBED (audio.ambient, schema */
+/* w183-ambient-1) — the room's OWN ambienceIdx VAB as the structured   */
+/* near-PS1 form: the program table (ProgAtr + the VagAtr tone rows) +  */
+/* the per-VAG raw sample rows. The parse here is the RECOGNITION        */
+/* proof (the same discipline as the W118 vabBytes load): the counts    */
+/* ride the status tail, the CLOSURE law verifies the rows against the  */
+/* retained bank's own body (sum(vags.size) == fsize - vh,              */
+/* smf_snd.c:1428-33), and the FIRST VAG row byte-verifies against the */
+/* retained bank through the address law (vh + sum(size[0..vag))*8 —   */
+/* the engine's own, smf_io.c:1057-1062). Not gated on the block: a     */
+/* pre-W183 GLB parses unchanged (the graceful-no-op law; the counts   */
+/* just stay 0). The tone rows carry the SAME VagAtr fields the bed     */
+/* voices do, so the SFX dispatch below resolves any of the map's       */
+/* sfxIds against the embed without re-walking the bank.                */
+/* ==================================================================== */
+static int g_ambProgs;         /* the programs[] rows parsed           */
+static int g_ambVags;          /* the vags[] rows parsed               */
+static int g_ambClosure;       /* the closure law verified vs the bank */
+static int g_ambSpot;          /* the first-VAG byte-verification       */
+
+static void ambient_embed_reset(void) {
+    g_ambProgs = g_ambVags = 0;
+    g_ambClosure = 0;
+    g_ambSpot = 0;
+}
+
+static void ambient_embed_parse(const JValue *aud) {
+    ambient_embed_reset();
+    const JValue *amb = jget(aud, "ambient");
+    if (!amb || amb->type != JV_OBJ) return;   /* pre-W183: a no-op */
+    const JValue *progs = jarr(amb, "programs");
+    const JValue *vags = jarr(amb, "vags");
+    g_ambProgs = jcount(progs);
+    int n = jcount(vags);
+    if (n <= 0) {
+        LOG_WARN("[audio] ambient: the embed carries no sample rows "
+                 "(programs %d, vags 0 — a missing-bank emission; see "
+                 "the block's note)\n", g_ambProgs);
+        return;
+    }
+    g_ambVags = n;
+    /* the closure + the address-law spot check run only against the
+     * RETAINED bank (the W118 vabBytes load above — the GLB-alone law);
+     * a room whose bank came from the disk fallback skips both (the
+     * embed's rows are still the ripper's own, the counts still ride) */
+    if (!g_vabRaw) return;
+    long long sum = 0;
+    const JValue *v0 = NULL;
+    for (int i = 0; i < n; i++) {
+        const JValue *v = jat(vags, i);
+        if (!v) continue;
+        sum += (long long)jint(v, "size", 0);
+        if (!v0) v0 = v;
+    }
+    int vh = 0xA20 + g_vabPs * 0x200;
+    g_ambClosure = (sum == (long long)g_vabFsize - vh);
+    if (!g_ambClosure)
+        LOG_WARN("[audio] ambient: closure law FAILED (sum %lld != fsize "
+                 "%d - vh %d) — the embed disagrees with the retained "
+                 "bank\n", sum, g_vabFsize, vh);
+    /* the first row's BYTES vs the retained bank (the address law) */
+    if (v0) {
+        int vag = jint(v0, "vag", 0);
+        int size = jint(v0, "size", 0);
+        const char *b64 = jstr(v0, "bytes", "");
+        if (vag >= 1 && vag <= 255 && size > 0 && b64 && b64[0]) {
+            const unsigned char *sz = g_vabRaw + 0x820 + g_vabPs * 0x200;
+            long long addr = vh;
+            for (int k = 0; k < vag; k++)
+                addr += (long long)(sz[k * 2] | (sz[k * 2 + 1] << 8)) * 8;
+            int nNeed = (int)(strlen(b64) * 3 / 4) + 4;
+            unsigned char *raw = (unsigned char *)malloc((size_t)nNeed);
+            if (raw) {
+                int nb = sh_b64_decode(b64, raw, nNeed);
+                g_ambSpot = (nb == size && nb > 0 &&
+                             addr + size <= g_vabRawSize &&
+                             memcmp(raw, g_vabRaw + addr, (size_t)nb) == 0);
+                free(raw);
+                if (!g_ambSpot)
+                    LOG_WARN("[audio] ambient: the first VAG row (vag %d, "
+                             "%d B) does not byte-match the retained bank "
+                             "at vh+%lld — a hostile/stale embed\n",
+                             vag, size, addr - vh);
+            }
+        }
+    }
+    LOG_DBG("[audio] ambient: %d program(s), %d vags, closure %s, spot %s "
+             "(the w183-ambient-1 embed — programs/toneRows/vags; the SFX "
+             "dispatch resolves sfxIds against the retained bank)\n",
+             g_ambProgs, g_ambVags, g_ambClosure ? "OK" : "FAIL",
+             g_ambSpot ? "OK" : "n/a");
+}
+
 
 /* the dynamic SDL audio device (the run_window_sdl contract)          */
 static void *g_sdlso = NULL;
@@ -2793,6 +2887,11 @@ int sh1_audio_parse(const JValue *json) {
      * as the fallback (never a requirement). */
     vab_payload_load(aud);
     vab_payload_dump();
+    /* W183-AUD1: the per-room ambient program embed (audio.ambient, the
+     * w183-ambient-1 sub-block) — parsed AFTER the bank load so the
+     * closure + the first-VAG byte-verification run against the RETAINED
+     * bank (the same order the ripper emitted them in) */
+    ambient_embed_parse(aud);
     /* W134-A9: the engine's boot slot-0 bank (BASE.VAB, task 160 —
      * game_main.c:36-41) — probed once per process, kept for the
      * session (the BaseAudio rows: the menu/door/footstep family) */
@@ -2851,6 +2950,7 @@ void sh1_audio_free(void) {
     g_vabName[0] = 0;
     g_reverbDepth = -1;
     g_audioFormat[0] = 0;   /* W16X-A: the embed marker dies with the bed */
+    ambient_embed_reset();  /* W183-AUD1: the ambient embed dies with the bed */
     vab_payload_free();   /* W118: the retained SFX bank dies with the bed */
     g_meArmed = 0;          /* W117: the machine dies with the pool */
     g_meXaCount = 0;
@@ -6280,6 +6380,18 @@ void sh1_audio_status(char *out, int cap) {
         if (g_bed[i].bootPlay && (!g_bed[i].weatherDependent || g_rainNow))
             playable += g_bed[i].voiceCount;
     }
+    /* W183-AUD1: the per-room ambient program embed's own recognition
+     * tail — the counts the parse retained (programs/vags), built into
+     * its own buffer FIRST (a format piece cannot ride as a %s argument
+     * — the %d inside it would never substitute), then appended AFTER
+     * the W16X-A marker so every existing substring gate (", embed
+     * SH1X-AMBIENT" included) keeps matching the head it always matched */
+    char amb[40];
+    if (g_ambProgs || g_ambVags)
+        snprintf(amb, sizeof(amb), ", ambient progs=%d vags=%d",
+                 g_ambProgs, g_ambVags);
+    else
+        amb[0] = 0;
     if (g_disabled)
         snprintf(out, (size_t)cap, "audio: disabled");
     else
@@ -6292,7 +6404,7 @@ void sh1_audio_status(char *out, int cap) {
                   * ambient_roombed/camtrack "PLAYING bed rows" asserts)
                   * stays intact; the tail names the embed the player is
                   * playing */
-                 "%s%s)",
+                 "%s%s%s)",
                  g_active ? "PLAYING" : "idle",
                  bed, g_voiceCount, playable,
                  g_vabName[0] ? g_vabName : "-",
@@ -6302,5 +6414,6 @@ void sh1_audio_status(char *out, int cap) {
                  g_reverbDepth, g_backend,
                  sh1_audio_master_volume_get(),
                  g_audioFormat[0] ? ", embed " : "",
-                 g_audioFormat[0] ? g_audioFormat : "");
+                 g_audioFormat[0] ? g_audioFormat : "",
+                 amb);
 }
