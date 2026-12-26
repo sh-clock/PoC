@@ -2768,11 +2768,21 @@ void sh1_audio_sfx_stop_last(void) {
     sh1_audio_sfx_stop(1322);
 }
 
-/* Sd_AllSfxWithRRStop (sd_call.c:690-698): every SPU voice keyed off —
+/* Sd_AllSfxStop (sd_call.c:680-688): every SPU voice keyed off with the
+ * tone's OWN release tail (SdUtKeyOffV per voice, smf_snd.c:1334+) —
  * the port's pool twin over every playing voice EXCEPT the serial-XA
  * dialogue lines (the engine's XA rides the CD serial input, not an SPU
  * voice — the distinction is exact). Every smf_port frees too (the
- * all-off form, smf_snd.c:1187-1199's own every-voice walk). */
+ * all-off form, smf_snd.c:1187-1199's own every-voice walk).
+ * W187-B F3: this is the PLAIN form (task 16 and the 20-family). The
+ * engine's OTHER all-off — Sd_AllSfxWithRRStop (sd_call.c:690-698,
+ * task 17 + the 21 head) — cuts every voice DEAD via
+ * SdUtKeyOffVWithRROff (smf_snd.c:1682-1705: rr_off = ADSR 0/0 +
+ * a_mode 5, smf_io.c:808-816, then the key-off): the near-instant
+ * kill, NOT the natural release tail. The port models both now
+ * (stop_all_rr below, the steal block's own cut form — the old code
+ * collapsed both tasks onto the plain form with a banner claiming the
+ * collapse WAS the RR form). */
 void sh1_audio_sfx_stop_all(void) {
     int stopped = 0;
     for (int i = 0; i < g_voiceCount; i++) {
@@ -2789,8 +2799,34 @@ void sh1_audio_sfx_stop_all(void) {
     }
     for (int vc = 0; vc < SH1_SPU_VOICE_COUNT; vc++)
         spu24_owner_clear(vc);        /* every port: stat_16 = 0 */
-    LOG_DBG("[sfx] stop-all: %d voice(s) released (Sd_AllSfxWithRRStop, "
-           "sd_call.c:690-698; all 24 ports freed)\n", stopped);
+    LOG_DBG("[sfx] stop-all: %d voice(s) released (Sd_AllSfxStop's plain "
+           "form — the tone's own release tail, sd_call.c:680-688; all 24 "
+           "ports freed)\n", stopped);
+}
+
+/* Sd_AllSfxWithRRStop (sd_call.c:690-698): SdUtKeyOffVWithRROff per
+ * voice (smf_snd.c:1682-1705) — rr_off FIRST (ADSR1 = 0, ADSR2 = 0,
+ * a_mode 5, smf_io.c:808-816 — the near-instant kill: the release-rate
+ * 0 envelope collapses the voice within a couple of ticks), then the
+ * key-off. The port's model: the same hard cut the dispatch's own steal
+ * path uses (set_regs(0, 0) + playing = 0 — the rr_off pair + the cut).
+ * Serial-XA dialogue lines are exempt (the CD serial input, not an SPU
+ * voice). Every smf_port frees. */
+void sh1_audio_sfx_stop_all_rr(void) {
+    int stopped = 0;
+    for (int i = 0; i < g_voiceCount; i++) {
+        Sh1AudioVoice *v = &g_voices[i];
+        if (!v->playing || v->serialXa) continue;
+        sh1_adsr_set_regs(&v->adsr, 0, 0);   /* rr_off's pair */
+        v->playing = 0;                      /* the hard cut */
+        v->counter = 0;
+        stopped++;
+    }
+    for (int vc = 0; vc < SH1_SPU_VOICE_COUNT; vc++)
+        spu24_owner_clear(vc);        /* every port: stat_16 = 0 */
+    LOG_DBG("[sfx] stop-all-rr: %d voice(s) cut dead (Sd_AllSfxWithRRStop, "
+           "sd_call.c:690-698 + rr_off smf_io.c:808-816; all 24 ports "
+           "freed)\n", stopped);
 }
 
 /* the W134-A9 self-test harness (the FOGPOC_ADSRDUMP/MAPEVENT preced-
@@ -3773,21 +3809,18 @@ static void sh1_audio_sd_branch_ctrl(int task) {
         sh1_audio_system_set(1);
         break;
     case 16:                      /* (:206-209) AllSfxStop + LastSfxStop */
-        /* Sd_AllSfxStop (:680-688) — the port's stop_all IS the RR form
-         * (Sd_AllSfxWithRRStop's twin, the documented W134-A9 collapse:
-         * the pool's every-voice key-off covers both) */
-        sh1_audio_sfx_stop_all();
+        sh1_audio_sfx_stop_all();  /* the PLAIN form (sd_call.c:680-688) */
         sh1_audio_sfx_stop_last();
         break;
     case 17:                      /* (:211-214) WithRR + LastSfxStop */
-        sh1_audio_sfx_stop_all();
+        sh1_audio_sfx_stop_all_rr();  /* Sd_AllSfxWithRRStop (:690-698) */
         sh1_audio_sfx_stop_last();
         break;
     case 18:                      /* (:216-218) Sd_BgmStopTaskAdd */
         sh1_bgm_stop_task_add();
         break;
     case 21:                      /* (:220-221) WithRR — FALLS THROUGH     */
-        sh1_audio_sfx_stop_all(); /* Sd_AllSfxWithRRStop (:690-698)      */
+        sh1_audio_sfx_stop_all_rr();  /* Sd_AllSfxWithRRStop (:690-698) */
         /* fall through */
     case 20:                      /* (:223-226) AllSfxStop + LastSfxStop */
         sh1_audio_sfx_stop_all(); /* + BgmStopTaskAdd — FALLS THROUGH    */
