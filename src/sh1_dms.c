@@ -825,6 +825,7 @@ typedef struct {
 /* sh1_anm.c NPC twins (unity include order: sh1_dms.c precedes sh1_anm.c - hoisted
  * above the first use at the sem-slot walk; W127 seam fix) */
 extern void sh1_anm_npc_set_status(const char *charaName, int packedStatus);
+extern void sh1_anm_npc_set_control_state(const char *charaName, int controlState);
 extern void sh1_anm_npc_status_increment(const char *charaName);
 extern const char *sh1_anm_dms_chara_name(const char *dmsName);
 extern void sh1_anm_player_set_status(int packedStatus);
@@ -5854,6 +5855,15 @@ static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
         }
         int mapped = -1;
         const char *cite = NULL;
+        /* W187: THE CONTROL-STATE WRITE — Chara_AnimStateSet's OWN first
+         * half (chara_util.c:63 `properties.npc.controlState = control-
+         * State`): the word lands UNCONDITIONALLY, whether or not the
+         * controller maps the state to a static anim (the no-map row is
+         * the STATUS half's own honest print-only). The NPC controllers'
+         * per-frame SFX switches (Npc_SfxPlay's callers, dahlia.c:354
+         * et al) gate on this word — the #896 law table's consumer. */
+        if (charaName)
+            sh1_anm_npc_set_control_state(charaName, state);
         /* W123's k_npcStateMap FIRST, then the W130 supplement (the enemy
          * controllers' rows — the generator's filter gaps); the first hit
          * wins, both tables carry the same (chara, control) -> status law
@@ -5975,6 +5985,32 @@ static void sem_animflag_fire(Sh1DmsPlayer *p, int step) {
  * DMS feed's own target. */
 static int sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
                                   int32_t lookQ12[3], int32_t *projOut);
+
+/* W187: THE SFX LISTENER PAIR — the Npc_SfxPlay runtime hook's listener
+ * read, the SAME law sem_sfxpos_fire applies (sh1_dms.c:5962-6016): the
+ * attenuation listener is the DMS HERO entry's own sample (the engine's
+ * PLAYER_CHARA().position in a cutscene IS the drivers'
+ * Dms_CharacterTransformGet(&PLAYER_CHARA().position, ..., "HERO", ...)
+ * read, e.g. map6_s01_2.c:580) and the balance listener is the DMS
+ * feed's camera target (no feed: the player stands in).  Public for
+ * sh1_anm.c's anm_npc_sfx_gate (the per-keyframe gate fires inside
+ * sh1_chara_tick, where the Sh1DmsPlayer feed is the tick's own arg). */
+int sh1_dms_sfx_listeners(const Sh1DmsPlayer *p,
+                          int32_t playerQ12[3], int32_t camQ12[3]) {
+    if (!p) return 0;
+    if (!dms_character_transform_get(playerQ12, (int32_t[3]){0, 0, 0},
+                                     "HERO", p->timerQ12, &p->dms)) {
+        playerQ12[0] = playerQ12[1] = playerQ12[2] = 0;
+    }
+    int32_t cl[3];
+    int proj = 0;
+    if (sh1_dms_camera_targets(p, camQ12, cl, &proj) == 0) {
+        camQ12[0] = playerQ12[0];
+        camQ12[1] = playerQ12[1];
+        camQ12[2] = playerQ12[2];
+    }
+    return 1;
+}
 
 static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
     const Sh1SemCDriver *cd = sem_cdrv(p);
