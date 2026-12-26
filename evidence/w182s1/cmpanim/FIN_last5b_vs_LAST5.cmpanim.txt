@@ -1,0 +1,57 @@
+step  0 MonsterIncubator: engine Nonex1   port 0x1
+step  0 Cybil: engine Nonex1   port 0x1
+step  0 Dahlia: engine Nonex1   port 0x1
+step  0 Alessa: engine Nonex1   port 0x1
+step  0 Incubator: engine 2x1   port Nonex1
+step  1 MonsterIncubator: engine Nonex370   port 0x196
+step  1 Cybil: engine Nonex370   port 0x196
+step  1 Dahlia: engine Nonex370   port 0x196
+step  1 Alessa: engine Nonex370   port 0x196
+step  1 Incubator: engine 2x2 3x368   port Nonex196
+step  2 MonsterIncubator: engine Nonex1   port 0x146
+step  2 Cybil: engine Nonex1   port 0x146
+step  2 Dahlia: engine Nonex1   port 0x146
+step  2 Alessa: engine Nonex1   port 0x146
+step  2 Incubator: engine 3x1   port Nonex146
+step  3 MonsterIncubator: engine Nonex118   port 0x212
+step  3 Cybil: engine Nonex118   port 0x212
+step  3 Dahlia: engine Nonex118   port 0x212
+step  3 Alessa: engine Nonex118   port 0x212
+step  3 Incubator: engine 3x118   port Nonex212
+step  4 MonsterIncubator: engine Nonex138   port 0x1
+step  4 Cybil: engine Nonex138   port 0x1
+step  4 Dahlia: engine Nonex138   port 34x1
+step  4 Alessa: engine Nonex138   port 0x1
+step  4 Incubator: engine 3x138   port Nonex1
+step  5 MonsterIncubator: engine Nonex1   port 0x24
+step  5 Cybil: engine Nonex1   port 0x24
+step  5 Dahlia: engine Nonex1   port 34x2 35x22
+step  5 Alessa: engine Nonex1   port 0x24
+step  5 Incubator: engine 3x1   port Nonex24
+step  6 MonsterIncubator: engine Nonex139   port 0x80
+step  6 Cybil: engine Nonex139   port 0x80
+step  6 Dahlia: engine Nonex139   port 35x80
+step  6 Alessa: engine Nonex139   port 0x80
+step  6 Incubator: engine 3x139   port Nonex80
+step  7 Harry: engine 96x1   port 93x13
+step  7 Harry upper: engine 96x1   port 93x13
+step  7 MonsterIncubator: engine Nonex1   port 0x13
+step  7 Cybil: engine Nonex1   port 0x13
+step  7 Dahlia: engine Nonex1   port 35x13
+step  7 Alessa: engine Nonex1   port 0x13
+step  8 Harry: engine 96x2 97x108   port 93x1
+step  8 Harry upper: engine 96x2 97x108   port 93x1
+step  8 MonsterIncubator: engine Nonex110   port 0x1
+step  8 Cybil: engine Nonex110   port 0x1
+step  8 Dahlia: engine Nonex110   port 35x1
+step  8 Alessa: engine Nonex110   port 0x1
+step  9 MonsterIncubator: engine Nonex304   port 0x127
+step  9 Cybil: engine Nonex304   port 0x127
+step  9 Dahlia: engine Nonex304   port 35x127
+step  9 Alessa: engine Nonex304   port 0x127
+step 10: the port does not reach it (engine 66 ticks)
+step 11: the port does not reach it (engine 1 ticks)
+step 12: the port does not reach it (engine 12 ticks)
+step 13: the port does not reach it (engine 1 ticks)
+step 0: the port does not reach it (engine 1 ticks)
+51 of 67 status sequences differ
