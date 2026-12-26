@@ -2688,6 +2688,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->fnGroup = fg;
                     r->blendMode = abr;
                     snprintf(r->chara, sizeof(r->chara), "%s", ch);
+                }
                 /* W179 (AQRM fire audit): THE CUTSCENE FIRE LIT/KILL ROWS —
                  * the case body's own fire-config write + the emitter
                  * start and the all-slot clear. Same embed-first law as
@@ -5691,6 +5692,9 @@ static void sem_charatransp_fire_group(Sh1DmsPlayer *p, int step) {
             if (r->fnGroup != fn || r->step != step) continue;
             sem_charatransp_apply(r->chara, 0, r->blendMode, 1, step,
                                  "the compiled row");
+        }
+    }
+}
 /* W179 (AQRM fire audit): THE CUTSCENE FIRE LIT/KILL FIRE — the case
  * body's own s_MapOverlayHdr_5C config write + the
  * sharedFunc_800CAAD0_1_s05() emitter start (map4_s01_2.c:828-847: mode

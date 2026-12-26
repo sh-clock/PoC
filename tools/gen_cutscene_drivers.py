@@ -1882,7 +1882,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "fireKills")], s.get("fireKills", 0),
                       off[(name, "falls")], s.get("falls", 0),
                       off[(name, "vibPlays")], s.get("vibPlays", 0)))
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 36 + " }")
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * 37 + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its
