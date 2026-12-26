@@ -3924,6 +3924,9 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
     worldEnvPairs = []
     newSongs, rumbles = [], []          # W135-A6: the chain's own Bgm/
                                          # vibration rows
+    bloodClears = []                   # W183: the chain machines' own
+                                         # blood boot-clears (the ending
+                                         # dispatchers' func_8005E70C)
     # W170 (lightIntensity audit): the chain machines' own world-light
     # multiplier writes (the ending family's func_800E514C rows — the
     # LAST/END drivers, map7_s03_3.c:6134..6545)
@@ -4010,6 +4013,16 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
                 # steps[0] != 0 gate is the sysStateSteps read — kept as
                 # the guard, not a timer row class of its own)
                 pass
+            elif k == "bloodClear":
+                # W183: the chain-mode bloodClear rows — the ending-chain
+                # dispatchers' boot clears (func_800E3B6C case 0 at
+                # map7_s03_3.c:5546, func_800E3D18 case 0 at :5608) were
+                # EXTRACTED by the sweep (:3070) then silently DROPPED
+                # here (no branch) — the corpus blood data was
+                # incomplete over its own swept machines.
+                bloodClears.append({x: r2.get(x) for x in
+                                    ("machine", "fn", "step", "filtered",
+                                     "guard", "cite")})
         # the skip guard (the pre-switch Pad block — the machine's own
         # `D_800F4805 = 5` write under Pad_ButtonClickedBind, the
         # A6-E2 skip law)
@@ -4084,6 +4097,8 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
         chain["worldEnvPairs"] = worldEnvPairs
     if newSongs:
         chain["newSongs"] = newSongs
+    if bloodClears:
+        chain["bloodClears"] = bloodClears
     if rumbles:
         chain["rumbles"] = rumbles
     if stepSets:

@@ -76,8 +76,13 @@ SEM = os.path.join(ROOT, "tools", "driver_semantics.json")
 NPCSEM = SEM  # the npcSetState block rides the same JSON (W134-W2a/5)
 
 def q12(v):
-    # the source literals are q19_12: round(v * 4096) (fixed_point.h Q12())
-    return int(round(v * 4096.0))
+    # W183 (the truncation law): the source literals flow through
+    # TO_FIXED/Q12 = (s32)((x) * (1 << 12)) — fixed_point.h:30-31, the
+    # C cast TRUNCATES toward zero (Q12(0.3f) = 1228, Q12(0.2f) = 819,
+    # Q12(0.1f) = 409) — the old round() shifted every fractional
+    # literal up (1229/819.2/409.6→410-era rows: the LAST3 interval
+    # 1229 ≠ the engine's 1228, 7 of 8 pool coords +1).
+    return int(v * 4096.0)
 
 def main():
     _log_setup(sys.argv[1:])
@@ -2033,11 +2038,17 @@ def emit_w2a(out, tab, files, anim):
                       s.get("bloodClears", 0),
                       off[(name, "falls")], s.get("falls", 0),
                       off[(name, "vibPlays")], s.get("vibPlays", 0)))
-    # W183 union: the terminator arity tracks the struct — main's 38
-    # pairs (37 + the W181 songChange pair) + the W181 blood family's 3
-    # pairs (bloodSplashes/bloodPools/bloodClears) = 41 (a stale count
-    # here is the W181 lesson: the table and the struct stay in lockstep).
-    out.append("    { NULL, NULL, 0," + " NULL, 0," * 41 + " }")
+    # W183 (the regeneration-proof law): the sentinel arity is DERIVED
+    # from the LAST EMITTED ROW's own text — one " + " per family pair
+    # (k_semCDisp + off, n, ...), so the count can never drift from the
+    # rows again. The literal head "NULL, NULL, 0," already carries the
+    # name + the FIRST pair (disp), so the repetitions are N-1. A
+    # hand-maintained literal here drifted twice (main's 38 vs its 40
+    # families; the pre-rebase branch's 41 vs 43 after the W182 merges)
+    # — the W181 lesson: the table, the struct and the sentinel must
+    # stay in lockstep WITHOUT a human count.
+    _n_pairs = out[-1].count(' + ')
+    out.append("    { NULL, NULL, 0," + " NULL, 0," * (_n_pairs - 1) + " }")
     out.append("};")
     out.append("")
     # W137: the calls a case makes on the tick it LEAVES the step — its

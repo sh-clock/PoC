@@ -99,6 +99,30 @@ void sh1_fire_cutscene_start(int cfgOverlay, int mode) {
 }
 void sh1_fire_kill(void) {}
 
+/* W183 rebase (the blood family seam): sh1_dms.c's sem_blood_* walk
+ * hands call the sh1_blood.c pending-request API (the unity include
+ * order: sh1_dms.c precedes sh1_blood.c, and the harness includes
+ * neither sh1_blood.c nor sh1_main.c's boot). Inert here exactly like
+ * the stubs above: no room is booted, the sem rows never run (the
+ * harness only parses and dumps). */
+void sh1_blood_cutscene_splash(int32_t px, int32_t py, int32_t pz,
+                               int size, int type,
+                               int charaId, int charaNpcIdx,
+                               int32_t cx, int32_t cy, int32_t cz) {
+    (void)px; (void)py; (void)pz; (void)size; (void)type;
+    (void)charaId; (void)charaNpcIdx; (void)cx; (void)cy; (void)cz;
+}
+void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
+                             int32_t radius, int32_t colorArg,
+                             int32_t growthArg) {
+    (void)px; (void)py; (void)pz; (void)radius;
+    (void)colorArg; (void)growthArg;
+}
+void sh1_blood_cutscene_clear(int filtered) { (void)filtered; }
+void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y, int32_t z) {
+    (void)npcIdx; (void)x; (void)y; (void)z;
+}
+
 /* NOTE: the sh1_audio_* seams the DMS driver fires are already defined by
  * sh1_audio.c (included above) — no stub needed.  They are inert here
  * because the harness never boots a room, so no cutscene driver runs. */

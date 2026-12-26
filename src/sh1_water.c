@@ -4124,7 +4124,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
     int nBloodCand = 0, nBloodCull = 0, nBloodDraw = 0;
     int nDbgPoolSkip = 0, nDbgPoolPrinted = 0;
     if (R->blood && R->blood->enabled && R->dbgItem < 0) {
-        const Blood *Bd = R->blood;
+        Blood *Bd = (Blood *)R->blood;  /* W183: mutable — the collect performs the engine's own drawer-side Manhattan-cull KILL (env_effects.c:1534-1537, the recycled-splat free), the port's own live buffer */
         float scaleX = R->enginePixScale > 1e-6f ? R->enginePixScale : 1.0f;
         float scaleY = R->enginePixScaleY > 1e-6f ? R->enginePixScaleY : 1.0f;
         /* the engine's own corner-flip table (the spray's field_0 >> 3 /
@@ -4132,7 +4132,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
          * r = p ^ q; the corner offsets (u0,v0..u3,v3) = the 0x1F/0
          * pattern of the XOR forms, env_effects.c:1186-1297/:1601-1716 */
         for (int i = 0; i < BLOOD_COUNT_MAX && nPost < nPostCap; i++) {
-            const BloodPart *p = &Bd->p[i];
+            BloodPart *p = &Bd->p[i];  /* W183: mutable — the Manhattan cull KILL writes cullKill (the engine's own drawer-side free, env_effects.c:1534-1537) */
             if (!p->draw) continue;
             int32_t sx, sy; float depth;
             int32_t rx, ry, SZ;
@@ -4142,7 +4142,15 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 float gy = -(float)(p->y >> 4) * (1.0f / 256.0f);
                 float gz = -(float)(p->wz >> 4) * (1.0f / 256.0f);
                 if (gteViewP) {
+                    /* W183 (R1): gte_rtps_world returns CENTER-RELATIVE
+                     * sxy (OFX=OFY=0, sh1_render.c:328-339 — the
+                     * fire-family law, sh1_water.c:3454-3460: ex = CX +
+                     * sx2; rx = sx2). The float path below computes
+                     * ABSOLUTE px, hence its -160/-112 — the old code
+                     * subtracted on BOTH paths, displacing every GTE-path
+                     * quad by (-160,-112) (the cull window with it). */
                     gte_rtps_world(&sx, &sy, &SZ, gteViewP, gx, gy, gz);
+                    rx = sx; ry = sy;      /* already center-relative */
                 } else {
                     float cx = viewProj.m[0]*gx + viewProj.m[4]*gy + viewProj.m[8]*gz  + viewProj.m[12];
                     float cy = viewProj.m[1]*gx + viewProj.m[5]*gy + viewProj.m[9]*gz  + viewProj.m[13];
@@ -4158,8 +4166,8 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     sx = (int32_t)floorf(fsx / scaleX);
                     sy = (int32_t)floorf(fsy / scaleY);
                     SZ = (int32_t)floorf(depth * 256.0f);      /* gte_stsz */
+                    rx = sx - 160; ry = sy - 112;   /* absolute -> center */
                 }
-                rx = sx - 160; ry = sy - 112;
             }
             nBloodCand++;
             if (getenv("FOGPOC_ITDBG") && p->type == 1 && nDbgPoolPrinted < 8) {
@@ -4184,8 +4192,10 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 int half = (((int)p->c[1] * 3) + (agePre * 2) / 327 +
                             ((int)p->c[0] < 3 ? (int)p->c[1] : 0)) *
                            BLOOD_GEOM_SCREEN / (int)SZ;
-                /* no clamp — the engine's own form emits degenerate
-                 * quads at tiny/negative half (env_effects.c:1228-1252) */
+                /* W183: no half clamp — the engine's field_14C
+                 * (env_effects.c:1163-1166) has NO minimum; small/far
+                 * sprays emit degenerate 0/1-px quads exactly as
+                 * computed (the accuracy law: no invented clamps). */
                 /* the cell + the engine's XOR corner flips */
                 int a = (int)p->c[0] >> 3;
                 int qq = (a >> 1) ^ 1; qq &= 1;
@@ -4197,9 +4207,17 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 int cond_q  = ((!b2 && !qq) || (b2 && qq));
                 int ub = (((int)p->c[0] & 7) + 2) << 5;
                 int vb = (agePre / 327 > 7 ? 7 : agePre / 327) << 5;
-                int uc[4] = { cond_r ? 0 : 0x1F, cond_p ? 0 : 0x1F,
+                /* W183 (the corner-0 law, env_effects.c:1174-1203 +
+                 * :1300-1304): the engine's LIT spray puts field_168
+                 * (the (a >= 4) bit-2 pattern) in U0 and field_154 (the
+                 * cond_r XNOR pattern) in V0 — the port had them
+                 * transposed (it had copied the SPLAT's own corner-0
+                 * arrangement, :1758/:1789-1790, where the axes ARE
+                 * u+=rr / v+=bit-2; the two drawers genuinely differ).
+                 * Corners 1-3 match the engine exactly (verified). */
+                int uc[4] = { (a >= 4) ? 0x1F : 0, cond_p ? 0 : 0x1F,
                               cond_p ? 0x1F : 0, cond_r ? 0x1F : 0 };
-                int vc[4] = { b2 ? 0x1F : 0, cond_q ? 0x1F : 0,
+                int vc[4] = { cond_r ? 0 : 0x1F, cond_q ? 0x1F : 0,
                               cond_q ? 0 : 0x1F, (a < 4) ? 0x1F : 0 };
                 int uvs[4][2];
                 for (int k = 0; k < 4; k++) {
@@ -4218,12 +4236,15 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 int bucket = (SZ - bias) >> 3;
                 /* the lit emission's addPrim order [0][1][2][3]: the OT
                  * LIFO paints [3] first (below) — [0] (ABR-1) on top.
-                 * The clut law (env_effects.c:1337-1367): [0]/[2]/[3]
-                 * carry the flat 0x93 = 147 = ROW 2 (the packed u0/v0
-                 * write, :1351-1355) — the COLOR row rides [1] only
-                 * ((color << 6) | 0x13, :1364). */
-                struct { int abl; int prim; } passes[4] = {
-                    { 1, 0 }, { 2, 1 }, { 2, 0 }, { 1, 0 } };
+                 * W183 (the clut-row law, env_effects.c:1317/:1352/:1355
+                 * /:1359/:1364/:1367): the u0 word hardcodes clut
+                 * 0x93 = 147 = row 2 on poly[0], the :1355 copy carries
+                 * it to [2]/[3], and ONLY poly[1] gets the particle's
+                 * color row ((field_2 << 6) | 0x13, :1364) — the old
+                 * code put the color row on all four quads (the pool's
+                 * own stack was already correct). */
+                struct { int abl; int clut; int prim; } passes[4] = {
+                    { 1, 2, 0 }, { 2, color, 1 }, { 2, 2, 0 }, { 1, 2, 0 } };
                 for (int k = 0; k < 4 && nPost < nPostCap; k++) {
                     PostEnt pe;
                     memset(&pe, 0, sizeof(pe));
@@ -4231,7 +4252,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
                     FireDraw *fd = &pe.fdraw;
                     fd->sheet = 7;
-                    fd->clutRow = passes[k].prim ? color : 2;   /* [1] the color row; [0]/[2]/[3] row 2 (clut 147) */
+                    fd->clutRow = passes[k].clut;
                     fd->ablend = passes[k].abl;
                     const int *cc = passes[k].prim ? p2 : p1;
                     fd->primR = cc[0]; fd->primG = cc[1]; fd->primB = cc[2];
@@ -4248,8 +4269,34 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 }
             } else if (p->type == 2) {
                 /* ---- the SPLAT ---- */
+                /* W183 (the falling-invisibility law, env_effects.c:1488):
+                 * the FALLING branch (field_B & 3 == 0) returns BEFORE
+                 * any packet is emitted — a splat is invisible until the
+                 * tick AFTER it lands; the old code drew every live
+                 * type-2 with the gravity accumulator read as an age. */
+                if (!(p->flags & 3)) continue;
+                /* W183 (the Q12(20) Manhattan camera cull,
+                 * env_effects.c:1526-1537): beyond 20 m the engine
+                 * draws nothing AND frees a RECYCLED (field_B==3)
+                 * splat — the kill lands via cullKill at the next
+                 * tick head (the fused order's own next-frame effect).
+                 * The camera in the engine's Q12 world frame — the
+                 * S5 block's own TU form (sh1_water.c:2724-2725). */
+                {
+                    int32_t camX = sh_f2i_sat(floorf(cam->pos.x * 4096.0f));
+                    int32_t camZ = sh_f2i_sat(floorf(-cam->pos.z * 4096.0f));
+                    int32_t dx = camX - p->wx; if (dx < 0) dx = -dx;
+                    int32_t dz = camZ - p->wz; if (dz < 0) dz = -dz;
+                    if (dx + dz > 20 * 4096) {
+                        if (p->flags == 3) p->cullKill = 1;
+                        nBloodCull++;
+                        continue;
+                    }
+                }
                 int32_t sxs[4], sys[4], szs[4];
-                int agePre = (int)p->agePre;            /* field_168 — the PRE-advance snapshot (the engine's own fused order) */
+                int agePre = (int)p->agePre;  /* W183: field_168's own read —
+                                    * the PRE-advance snapshot
+                                 * (env_effects.c:1491, the #814 law) */
                 int half = (agePre * (int)p->c[1] * 16) / 816;
                 if (half > ((int)p->c[1] << 5)) half = (int)p->c[1] << 5;
                 if (p->flags == 3) half = (int)p->c[1] << 5;
@@ -4265,8 +4312,9 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     float gy = -(float)(corners[c][1] >> 4) * (1.0f / 256.0f);
                     float gz = -(float)(corners[c][2] >> 4) * (1.0f / 256.0f);
                     if (gteViewP) {
+                        /* W183 (R1): center-relative out — no -160/-112
+                         * (the spray's law above, same fix) */
                         gte_rtps_world(&sxs[c], &sys[c], &szs[c], gteViewP, gx, gy, gz);
-                        sxs[c] -= 160; sys[c] -= 112;
                         continue;
                     }
                     float cx = viewProj.m[0]*gx + viewProj.m[4]*gy + viewProj.m[8]*gz  + viewProj.m[12];
@@ -4299,7 +4347,13 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 int cond_r  = ((!b2 && !rr) || (b2 && rr));
                 int cond_p  = ((!b2 && !pp) || (b2 && pp));
                 int cond_q  = ((!b2 && !qq) || (b2 && qq));
-                int ub = (!(a & 8)) ? 0 : 32;   /* (!(field_0 & 8)) << 5 */
+                /* W183 (the u-base law, env_effects.c:1599): field_17C =
+                 * (!(field_0 & 8)) << 5 — the RAW UNMASKED cell (the
+                 * spawn's Rng(0,15)), so half the splats read the u
+                 * 32..63 column; the old code masked `a` to 3 bits
+                 * first (a & 8 always 0) AND inverted the ternary's
+                 * polarity, pinning ub to 0 for every splat. */
+                int ub = (!((int)p->c[0] & 8)) ? 32 : 0;
                 int vb = (p->flags == 3) ? 224 :
                          ((agePre / 408 > 7 ? 7 : agePre / 408) << 5);
                 int uc[4] = { cond_r ? 0 : 0x1F, cond_p ? 0 : 0x1F,
@@ -4325,15 +4379,17 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 int p1[3], p2[3];
                 blood_80055A90_colors(R, bright, szAvg, p1, p2);
                 int bucket = (int)(szAvg >> 3);
-                /* The stack (env_effects.c:1731-1780): the copy
-                 * [2]=[1]=[0] at :1764 precedes [0].tpage = 0x2B at
-                 * :1766, so [2] keeps the packed u1 tpage 0x4B = 75
-                 * (ABR-2) — NOT the 0x2B the old form painted. [0] =
-                 * tpage 43/ABR-1 + clut 0x93 = 147 (ROW 2, the packed
-                 * u0 write :1747); [1] = ABR-2 + the COLOR row
-                 * (:1756); [2] = ABR-2 + clut 147. */
-                struct { int abl; int prim; } passes[3] = {
-                    { 1, 0 }, { 2, 1 }, { 2, 0 } };
+                /* W183 (the lit-stack law, env_effects.c:1747/:1758/:1764/
+                 * :1766/:1771): the u1 word puts tpage 0x4B (75, ABR-2)
+                 * on poly[0]; the u0 word hardcodes clut 0x93 = 147 =
+                 * row 2; the :1764 copy carries BOTH to [2] BEFORE the
+                 * :1766 tpage=0x2B override — so [0] is tp43/ABR-1/
+                 * clut 147, [1] is tp75/ABR-2/clut color (the :1771
+                 * write), and [2] stays tp75/ABR-2/clut 147. The old
+                 * code had [2] on ABR-1 with the color row on all
+                 * three (the pool's own stack was already correct). */
+                struct { int abl; int clut; int prim; } passes[3] = {
+                    { 1, 2, 0 }, { 2, color, 1 }, { 2, 2, 0 } };
                 for (int k = 0; k < 3 && nPost < nPostCap; k++) {
                     PostEnt pe;
                     memset(&pe, 0, sizeof(pe));
@@ -4341,7 +4397,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
                     FireDraw *fd = &pe.fdraw;
                     fd->sheet = 8;
-                    fd->clutRow = passes[k].prim ? color : 2;   /* [1] the color row; [0]/[2] row 2 (clut 147) */
+                    fd->clutRow = passes[k].clut;
                     fd->ablend = passes[k].abl;
                     const int *cc = passes[k].prim ? p2 : p1;
                     fd->primR = cc[0]; fd->primG = cc[1]; fd->primB = cc[2];
@@ -4358,8 +4414,24 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 }
             } else {
                 /* ---- the POOL (type 4) ---- */
-                /* field_208 — the PRE-advance snapshot (env_effects.c:1923:
-                 * the draw reads it, not the advanced field_10.field_0) */
+                /* W183 (the Q12(20) Manhattan camera cull,
+                 * env_effects.c:1942-1948 — the pool draws nothing
+                 * beyond 20 m; draw-only, no kill): the engine's own
+                 * vwGetViewPosition test, the splat's TU form above. */
+                {
+                    int32_t camX = sh_f2i_sat(floorf(cam->pos.x * 4096.0f));
+                    int32_t camZ = sh_f2i_sat(floorf(-cam->pos.z * 4096.0f));
+                    int32_t dx = camX - p->wx; if (dx < 0) dx = -dx;
+                    int32_t dz = camZ - p->wz; if (dz < 0) dz = -dz;
+                    if (dx + dz > 20 * 4096) {
+                        nBloodCull++;
+                        continue;
+                    }
+                }
+                /* W183 (#814, env_effects.c:1924): field_208 is the
+                 * PRE-advance age snapshot — the ramps below read it
+                 * (the old code read the post-advance age, decaying the
+                 * drawn pool one tick early). */
                 int age = (int)p->agePre;
                 int radius = age >= 4096 * 5 ? (int)p->poolRadius :
                              (int)(((int64_t)age * p->poolRadius) /
@@ -4406,8 +4478,9 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                             float gy = -(float)cs[c][1] * (1.0f / 256.0f);
                             float gz = -(float)cs[c][2] * (1.0f / 256.0f);
                             if (gteViewP) {
+                                /* W183 (R1): center-relative out — no
+                                 * -160/-112 (the spray's law above) */
                                 gte_rtps_world(&sxs[c], &sys[c], &szs[c], gteViewP, gx, gy, gz);
-                                sxs[c] -= 160; sys[c] -= 112;
                                 continue;
                             }
                             float cx = viewProj.m[0]*gx + viewProj.m[4]*gy + viewProj.m[8]*gz  + viewProj.m[12];

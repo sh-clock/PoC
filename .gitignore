@@ -44,3 +44,6 @@ glbs_chara/
 glbs_chara
 # W164: the staged E2E corpus (per-box, never tracked — the W163 law)
 glbs_all/
+# W183: the staged E2E corpus dirs (per-box, never tracked)
+glbs_e2e/
+glbs_e2e_dir/

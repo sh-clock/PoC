@@ -283,9 +283,44 @@ need(re.search(r"\{ 1, 2, 0 \}, \{ 2, p?color, 1 \}, \{ 2, 2, 0 \}",
 need(re.search(r"int bucket = \(int\)\(\(szAvg \+ 0x100\) >> 3\);",
                water_c) is not None,
      "A33 the pool's (SZ + 0x100) >> 3 OT bucket (the type-4 var_s7)")
-# the spray's 4-pass stack
-need("{ 1, 0 }, { 2, 1 }, { 2, 0 }, { 1, 0 }" in water_c,
-     "A34 the spray's FOUR lit passes [0]43/[1]75/[2]75/[3]43")
+# the spray's 4-pass stack — W183: the passes carry the clut column:
+# [0] tp43/ABR-1/clut 147 (row 2) / [1] tp75/ABR-2/clut color /
+# [2] tp75/ABR-2/clut 147 / [3] tp43/ABR-1/clut 147
+# (env_effects.c:1352 u0 word 0x930000 → 147 on poly[0], the :1355
+# copy carries it to [2]/[3], ONLY poly[1] gets the color row :1364)
+need("{ 1, 2, 0 }, { 2, color, 1 }, { 2, 2, 0 }, { 1, 2, 0 }" in water_c,
+     "A34 the spray's FOUR lit passes [0]43/ABR-1/clut147 + [1]75/ABR-2/"
+     "clut-color + [2]75/ABR-2/clut147 + [3]43/ABR-1/clut147")
+# W183: the SPLAT's 3-pass stack — [0] tp43/ABR-1/clut 147 /
+# [1] tp75/ABR-2/clut color / [2] tp75/ABR-2/clut 147 (the :1764 copy
+# precedes the :1766 tpage override, so [2] keeps the u1 word's 0x4B)
+need("{ 1, 2, 0 }, { 2, color, 1 }, { 2, 2, 0 } };" in water_c,
+     "A34b the splat's THREE lit passes [0]43/ABR-1/clut147 + "
+     "[1]75/ABR-2/clut-color + [2]75/ABR-2/clut147 (the copy-order law)")
+# W183: the spray's corner-0 — u0 += (a >= 4) ? 0x1F : 0 (field_168),
+# v0 += cond_r ? 0 : 0x1F (field_154), env_effects.c:1186-1203/:1300-1304
+need(re.search(r"int uc\[4\] = \{ \(a >= 4\) \? 0x1F : 0, cond_p", water_c)
+     is not None and
+     re.search(r"int vc\[4\] = \{ cond_r \? 0 : 0x1F, cond_q", water_c)
+     is not None,
+     "A34c the spray's corner-0 UV axes (u0 = the bit-2 pattern, "
+     "v0 = the cond_r pattern — NOT the splat's arrangement)")
+# W183: the splat's u base — the RAW UNMASKED cell (!(field_0 & 8)) << 5
+need(re.search(r"int ub = \(!\(\(int\)p->c\[0\] & 8\)\) \? 32 : 0;", water_c)
+     is not None,
+     "A34d the splat's u base reads the RAW cell (u 32 for cells 0..7, "
+     "env_effects.c:1599)")
+# W183: the falling-splat invisibility (env_effects.c:1488 returns
+# before any packet)
+need(re.search(r"if \(!\(p->flags & 3\)\) continue;", water_c) is not None,
+     "A34e the falling splat draws NOTHING (the engine's pre-packet "
+     "return)")
+# W183: the Q12(20) Manhattan culls (splat :1526-1537 kills recycled,
+# pool :1942-1948 draw-only)
+need(water_c.count("dx + dz > 20 * 4096") == 2 and
+     "if (p->flags == 3) p->cullKill = 1;" in water_c,
+     "A34f the Q12(20) Manhattan camera culls on BOTH the splat and "
+     "the pool (the recycled-splat kill via cullKill)")
 # the BLT sheet: the spray region must cover cell 6 (u 64..223)
 need(re.search(r"#define BLOOD_TIM_SPRAY_W\s+160", bld_h) and
      re.search(r"#define BLOOD_TIM_SPRAY_U\s+64", bld_h),
@@ -497,9 +532,16 @@ need("sh1_blood_cutscene_splash" in dms_c and
 need("sh1_blood_emitter_follow" in dms_c,
      "D7 the walk feeds the live emitter target")
 need("p->semBloodAccQ12 -= 819;" in dms_c and "% 409u)" in dms_c,
-     "D8 the LAST3 re-fire law verbatim (-= Q12(0.2f) = 819; -= "
+     "D8 the LAST3 re-fire law verbatim (Q12(0.2f) = 819 — the "
+     "TO_FIXED truncation, fixed_point.h:30-31; "
      "Rng_GenerateIntFromInput(rand, 0, Q12(0.1f)-1) = rand % 409 — "
-     "map7_s03_3.c:6467-6468, TO_FIXED = (s32)(x*4096))")
+     "the inclusive-bounds RNG, rng.h:62-63; map7_s03_3.c:6467-6468)")
+# W183: the pre-advance age snapshots — the splat/pool draw ramps read
+# agePre (field_168/field_208, the #814 law)
+need(re.search(r"int agePre = \(int\)p->agePre;", water_c) is not None and
+     re.search(r"int age = \(int\)p->agePre;", water_c) is not None,
+     "D8b the splat + pool draw ramps read the PRE-advance age "
+     "(env_effects.c:1491/:1924 — the #814 decay-after-draw law)")
 
 print("=" * 72)
 if fails:
