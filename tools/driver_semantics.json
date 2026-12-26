@@ -7182,6 +7182,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[30]",
@@ -9128,6 +9129,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[30]",
@@ -11093,6 +11095,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "angle": 0,
@@ -12594,6 +12597,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "angle": 0,
@@ -16216,6 +16220,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "angle": 0,
@@ -18809,6 +18814,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -20029,6 +20035,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -21678,6 +21685,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -22553,6 +22561,7 @@
    "sfxCalls": [],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -23029,6 +23038,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "angle": 0,
@@ -24754,6 +24764,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [
     {
@@ -26430,6 +26441,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [
     {
@@ -27862,6 +27874,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [
     {
@@ -29122,6 +29135,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "startStep": 4,
@@ -30491,6 +30505,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [
     {
@@ -31871,6 +31886,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "g_SysWork.npcBoneCoordBuffer",
@@ -33154,6 +33170,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -34052,6 +34069,7 @@
      "xaStop": 1
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&D_800E9EE4",
@@ -35818,6 +35836,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "angle": 0,
@@ -37585,6 +37604,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -39501,6 +39521,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -40725,6 +40746,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -42266,6 +42288,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -43879,6 +43902,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "angle": 0,
@@ -44579,6 +44603,7 @@
     }
    ],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -47290,6 +47315,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [
     {
@@ -50588,6 +50614,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [
     {
@@ -53394,6 +53421,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [
     {
@@ -56149,6 +56177,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [
     {
@@ -57063,6 +57092,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "g_SysWork.npcBoneCoordBuffer",
@@ -57713,6 +57743,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -59390,6 +59421,26 @@
      "target": 22,
      "targetRaw": "22",
      "xaStop": 0
+    }
+   ],
+   "songChanges": [
+    {
+     "bgm": "BgmCmd_Track4",
+     "cite": "src/maps/map7_s01/map7_s01_2.c:257 (func_800D725C, case 0)",
+     "fn": "func_800D725C",
+     "fnGroup": 0,
+     "kind": "songChange",
+     "overlay": "MAP7_S01",
+     "step": 0
+    },
+    {
+     "bgm": "BgmCmd_Track4",
+     "cite": "src/maps/map7_s02/map7_s02_2.c:393 (func_800DA248, case 0)",
+     "fn": "func_800DA248",
+     "fnGroup": 0,
+     "kind": "songChange",
+     "overlay": "MAP7_S02",
+     "step": 0
     }
    ],
    "spawns": [
@@ -61075,6 +61126,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "angle": 0,
@@ -62015,6 +62067,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "g_SysWork.npcBoneCoordBuffer",
@@ -63331,6 +63384,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "g_SysWork.npcBoneCoordBuffer",
@@ -64941,6 +64995,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -66320,6 +66375,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -69723,6 +69779,7 @@
      "xaStop": 0
     }
    ],
+   "songChanges": [],
    "spawns": [
     {
      "boneCoords": "&g_SysWork.npcBoneCoordBuffer[0]",
@@ -71045,6 +71102,7 @@
      "xaStop": 1
     }
    ],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -71698,6 +71756,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -72185,6 +72244,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -72723,6 +72783,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -73210,6 +73271,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [
@@ -73811,6 +73873,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "songChanges": [],
    "spawns": [],
    "spawns2": [],
    "stepInc": [

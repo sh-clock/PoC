@@ -1,0 +1,122 @@
+[sfx] BASE.VAB not staged (probed input/SND, input, the GLB dir) — the BaseAudio rows fall back to the retained ambient bank (the ripper's own cross-type law)
+[cutscene] actor LISA: no staged chara GLB (glbs_chara/LISA.glb or the mapped stem LISA.glb) — skipped
+[cutscene] actor HERO: no staged chara GLB (glbs_chara/HERO.glb or the mapped stem HERO.glb) — skipped
+[cutscene] load-row chara BloodyLisa: no staged GLB (glbs_chara/BLISA.glb) — skipped
+note: camdat authored for THRF9FD.glb, not ERFBFC_vintage.glb — REFUSED (a track authored for another world is never flown); the CUTSCENE camera owns the view
+camdat input/camdat.json: REFUSED (model THRF9FD.glb is not this GLB) — the refusal placeholder track holds the fallback view
+[reverb] the boot law: mode 1 = SPU_REV_MODE_ROOM (SdUtSetReverbType(1), sd_call.c:327; libspu.h:197) — the game's own preset block, smf_tables.h:6-29 block 1
+[reverb]   mBASE 0x3ECA (the work area at byte 0xFB28, size 0x26C0 — _spu_rev_startaddr[1] / sd_reverb_area_size[1]; the mBASE register = byte >> 2, spu.cpp:427-429)
+[reverb]   depth L/R 0x1400 (SdUtSetReverbDepth(20, 20), sd_call.c:334 — (20 << 0x10) >> 8, smf_snd.c:1129-1138)
+[reverb]   rev[0..31] = 007D 005B 6D80 54B8 BED0 0000 0000 BA80 5800 5300 04D6 0333 03F0 0227 0374 01EF 0334 01B5 0000 0000 0000 0000 0000 0000 0000 0000 01B4 0136 00B8 005C 8000 8000  (the rev[0..31] order, spu.h:270-305)
+[reverb]   master ON (SdUtReverbOn, sd_call.c:329); the serial-input reverb OFF (Sd_SetReverbEnable(0), sd_call.c:335)
+[reverb]   data only — the renderer would run the ProcessReverb law (spu.cpp:1553-1633: the 22.05k downsample, the IIR/ACC/FB/MIX network, the 44.1k upsample, ApplyVolume(out, vLOUT/vROUT))
+[reverb] room depth 40 (Sd_SetReverbDepth, sd_call.c:1256-1264 — gSDVolConfig.reverbDepth = 40, SdUtSetReverbDepth(40, 40) -> vLOUT/vROUT 0x2800; the ambient task law sd_call.c:1314-1321)
+chunk-stream: ACTIVE — WorldMap_ChunkLoad law (map.c:740-807): 0 merged neighbour cell(s) [interior: boot set, no ring law] gated per-frame by camera proximity (exterior pad 4096 Q8, keep 2 closest); --chunk-stream 0 = static merge
+mapData: MAP7_S01 [ER] 178 pts, 0 ct, 203 ev, 15 spawns (5 inst), 5 zones
+[cutscene] glbs_all/ERFBFC.glb/NURSE1: 4 segments, 158 playback frames (5.27 s @30), origin (-180.00, 0.00, -139.10) m (engine Y-down), camera 134 kf / 1 holds, 4 actors: LISA(128 kf/3 holds) HERO(62 kf/10 holds) LIGH(21 kf/3 holds) L_IN(23 kf/1 holds)
+[cutscene] NURSE1: served from the ROOM GLB embed (scenes[0].extras.SH1X.cutscenes.NURSE1: 5376 B, dmsSha256-verified at embed time) — the law's room half (W114-R2)
+[cutscene] driver table from the ROOM GLB embed (NURSE1: 4 row(s), 4 anim row(s), mapAnm) — the GLB-first law (W114-R2; the compiled table is the fallback)
+[cutscene] driver SEMANTICS armed (W122 walk: 10 msgs, 7 charaStates, 7 timer steps, 11 stepInc, 1 waits, 3 fades, 6 spawns, 2 sfxCalls, 1 END markers; W127: 1 fn group(s), 0 jump(s), 0 audio gate(s), 2 dmsReads, 0 awaitAnim(s), 2 timerSet(s))
+[cutscene] driver A7 families (W136-T4 embed: 2 cam(s), 1 feed fnGroup(s), 0 boneCam(s), 0 camShift (deltaQ12 0), 1 dmsLoad(s), 0 machine(s), 0 dmsIndex, 0 spawns2, 1 skipGate(s)) — the room GLB alone serves the walk
+glyph16: FONT16.TIM loaded from input/FONT16.TIM (8448 bytes)
+[cutscene] FONT16.TIM loaded (the map messages render)
+[cutscene] letterbox: ForceShow (the snap) + the flag (the zoom law suppressed -- the DMS projection stands) (src/maps/map7_s01/map7_s01_2.c:247)
+[audio] cutscene program NURSE1@MAP7_S01: the @-suffixed twin row (the same DMS under another overlay)
+[audio] the eager speaker pass: a walk-fired XA id carries no staged payload — the corpus scan runs NOW (the cutscene BOOT, never mid-playback; the A4 root-cause-D freeze family)
+[audio] voices (corpus scan: full sweep): �+ — 2 GLB(s) opened, 0 rows, 65 ms
+[audio] chara voices corpus scan: 2 GLB(s) — 0/0 rows registered (0 raw-xa, 0 wav44, 0 data-only)
+[audio] cutscene XA row sfxId 4664 suppressed (the W122 walk fires it — the driver's own site, not double-fired)
+[audio] cutscene program armed: input/anim/NURSE1.DMS (the overlay song + the driver SFX timeline)
+cutscene: camera track active, rate 10 playback frames / s (total 15.40 s wall)
+GLB /tmp/ERFBFC_vintage.glb: 30 draw items, 1450 verts, 3432 indices, 10 textures, bounds (-185.4..-174.9, -5.4..3.6, 135.9..147.5) diag 17.95 m
+  (the driver's Dms_CameraTargetsGet -> vcUserCamTarget form, map5_s03_2.c:594-595; VC_USER_CAM_F: vcExecCamera skips the auto renewal, vc_main.c:337-340)
+track 0 'REFUSED (wrong-world camdat)' (fixed, look point, once, fov 53)
+  track lensFlare: -1 (inherit)
+camera: camtrack.html reference — evalTrack + turn filter (160 deg/s slerp, snap on seek/jump/pause), t wraps at 0.0000 s
+[cutscene] 44 cutscene(s) sta[cutscene] map ANM HBM7_SLS.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cutscene] map ANM HBM7_SLS.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cutscene] map ANM HBM7_SLS.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+ged (input/anim, input, the GLB dir) — Z arms the browser selection, Tab's CUTSCENES rows pick another, --cutscene-mode NAME boots one directly (e.g. OPEN)
+[weather] boot Particle_EnvironmentSet(0) — the room's map-load recipe (SH1X.env.field17=6, compile=0)
+[audio] audio: idle bed rows=0 voices=0 playable=0 (vab MAP701.VAB +rawBank(GLB), reverb 40, backend none, vol 100%, embed SH1X-AMBIENT)
+[cutscene] step 0: g_SysWork.lightIntensity = 0.7998 (Q12 3276) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cutscene] step 0: g_Cutscene_Timer = 0.000 (the DIRECT case-body write)
+[cutscene] Fs_QueueStartRead(FILE_ANIM_NURSE1_DMS) — the container already armed (glbs_all/ERFBFC.glb/NURSE1) — no re-read
+[cutscene] step 0: PLAYER SetState 51 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] step 0: Chara_Load Chara_Lisa (the preload for the later Chara_Spawn — spawn.c:14-19)
+[cutscene] step 0: Bgm_SongChange(BgmCmd_Track4) — the sticky map-header write (bgm_update.c:361-367; the post-cutscene room keeps it)
+[bgm] Bgm_SongChange(BgmCmd_Track4) — the sticky map-header write (bgm_update.c:361-367): no playback change now; the post-cutscene room keeps BgmCmd_Track4 (Sd_BgmControl, song_control.c:46-89)
+[cutscene] step 1: Bgm_CrossfadeToTrack(BgmCmd_Track4) — the BGM row fires
+[bgm] Bgm_CrossfadeToTrack(BgmCmd_Track4) — the ALREADY-ACTIVE branch (Sd_ActiveBgmCheck false, bgm_utils.c:34-38): the target IS this segment's armed song — no switch
+[cutscene] step 3: Chara_Spawn Chara_Lisa (spawn.c:79-101 — the first-free-slot law)
+[anm-chara] slot spawn Lisa: no staged chara row (the boot's load-row staging missed the host) — the engine's model never registered either (func_800E9260's PoC twin refuses; spawn.c:13-19)
+[cutscene] msg 17 start: step 4 timer Q12 680
+[audio] dialogue XA sfxId 4690: no payload staged — data-only
+[cutscene] msg 17 starts at step 4 (1 page(s), 28 line(s) left)
+[cutscene] step 5: PLAYER SetState 72 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] the XA stop completes (Cleanup: isXaStopping false, xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed — sd_call.c:1125-1137)
+[cutscene] step 8: g_Cutscene_Timer = 21.000 (the DIRECT case-body write)
+[cutscene] step 8: NPC0 SetState 5 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Lisa; the controller map fires below [src/maps/common/characters/lisa.c (LisaControl_5))
+[anm-chara] driver SetState -> 'Lisa': no staged instance (the write has no target)
+[cutscene] step 8: PLAYER SetState 51 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] msg 18 start: step 9 timer Q12 86016
+[audio] dialogue XA sfxId 4677: no payload staged — data-only
+[cutscene] msg 18 starts at step 9 (6 page(s), 27 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA sfxId 4686: no payload staged — data-only
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA sfxId 4670: no payload staged — data-only
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA sfxId 4669: no payload staged — data-only
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA sfxId 4685: no payload staged — data-only
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA sfxId 4679: no payload staged — data-on[cutscene] map ANM HBM7_SLS.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+ly
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] msg 24 start: step 10 timer Q12 86016
+[audio] dialogue XA sfxId 4689: no payload staged — data-only
+[cutscene] msg 24 starts at step 10 (3 page(s), 21 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA sfxId 4672: no payload staged — data-only
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA sfxId 4673: no payload staged — data-only
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] step 11: NPC0 SetState 17 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Lisa; the controller map fires below [src/maps/common/characters/lisa.c (LisaControl_17))
+[anm-chara] driver SetState -> 'Lisa': no staged instance (the write has no target)
+[cutscene] msg 27 start: step 12 timer Q12 90112
+[audio] dialogue XA sfxId 4682: no payload staged — data-only
+[cutscene] msg 27 starts at step 12 (2 page(s), 18 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa -24, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA sfxId 4671: no payload staged — data-only
+[audio] SD_Call(19): the XA stop task arms — volumeXa -24, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] the XA stop completes (Cleanup: isXaStopping false, xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed — sd_call.c:1125-1137)
+[cutscene] step 15: PLAYER SetState 155 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] step 15: SD_Call(4664)
+[audio] dialogue XA sfxId 4664: no payload staged — data-only
+[cutscene] step 17: NPC0 SetState 18 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Lisa; the controller map fires below [src/maps/common/characters/lisa.c (LisaControl_18))
+[anm-chara] driver SetState -> 'Lisa': no staged instance (the write has no target)
+[cutscene] step 19: Chara_FsImageCalc Chara_BloodyLisa (the model registration for a LATER cutscene's own spawn — spawn.c:13-19 + draw.c:1124-1196; the PoC's one-boot re-bind below)
+[anm-chara] model re-bind Lisa -> BloodyLisa: the TO chara is not staged (the boot's load-row staging missed it) — the honest print-only
+[cutscene] step 19: Chara_Load Chara_BloodyLisa (the model registration for a LATER cutscene's own spawn — spawn.c:13-19 + draw.c:1124-1196; the PoC's one-boot re-bind below)
+[anm-chara] model re-bind Lisa -> BloodyLisa: the TO chara is not staged (the boot's load-row staging missed it) — the honest print-only
+[cutscene] the DEFAULT clause: SD_Call(19) (the default-clause row, sd_call.c:105-149)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 0, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] the END: no Player_ControlUnfreeze (the default clause has none — the player keeps his cutscene animation) + SysWork_StateSetNext(SysState_Gameplay) (the engine's own default clause — the port's gameplay return rides the ended edge)
+[cutscene] the END: vcReturnPreAutoCamWork(true) — vcam_cutscene_end (map7_s03_3.c:5496; the W134-A6 exit stack: the flags + the warp re-arm + the projection reset)
+[cutscene] the END: Savegame_EventFlagSet(...) — the driver's own complete-flag row (map7_s03_3.c:5508 EventFlag_577; AMUSE2's EventFlag_451, map6_s04_2.c:3155) — print-only (the headless replay has no savegame model)
+[cutscene] the END: Event_ScreenFadeCmd(ScreenFadeCmd_Start, false, 2, Q12(0.0f), false) — the border retract (map7_s03_3.c:5511; the type-0 :5510 black fade is the ending's own extra)
+[cutscene] the END: g_Cutscene_Timer = NO_VALUE (map7_s03_3.c:5513 — the samplers freeze at the last sample)
+[cutscene] the END: SD_Call(19) — the dialogue XA stop (map7_s03_3.c:5517)
+[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(0)) — slot 0 freed
+[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(0)) — slot 0 freed
+[cutscene] the END: no LensFlare row in this driver's default clause — flare_inhibit_f is LEFT AS THE LAST CASE SET IT (map7_s03_3.c:5513-5522 carries no Enable; only a map load's shLensFlareInit resets it, lens_flare.c:28-35)
+[cutscene] the END: Game_FlashlightAttribsSet() + g_SysWork.lightIntensity = Q12(1.0f) (map7_s03_3.c:5521; the boot light restored through sh1_cutscene_light_restore)
+[cutscene] the END: g_SysWork.lightIntensity = 1.0000 (Q12 4096) — the boot value (no default-clause row; effects.c:211-218's Game_FlashlightAttribsSet writes Q12(1.0f) and the carrier snapshotted at boot)
+[cutscene] the END: func_8003D01C() + Player_WeaponAttackRestore() (map7_s03_3.c:5515-5516 — the weapon surface is the W135-A3 lane; the honest print)
+[cutscene] driver walk: the DEFAULT clause — the cutscene END (step 21)
+[cutscene] the END: SysWork_StateSetNext(SysState_Gameplay) — the default clause's own END form
+[reverb] room depth 40 (Sd_SetReverbDepth, sd_call.c:1256-1264 — gSDVolConfig.reverbDepth = 40, SdUtSetReverbDepth(40, 40) -> vLOUT/vROUT 0x2800; the ambient task law sd_call.c:1314-1321)
+[audio] the room's own program restored (the sticky song-change form: Bgm_SongChange's map-header write keeps the driver's track — W181)
+[audio] dumped 7188300 frames (163.00 s) to evidence/w181s3/nurse1_vintageglb.wav (the cutscene timeline drove the rows)
