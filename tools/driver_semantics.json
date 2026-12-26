@@ -34091,15 +34091,6 @@
      "step": 5
     },
     {
-     "cite": "src/maps/map7_s02/map7_s02_2.c:2018 (func_800DE1FC, case 6)",
-     "fn": "func_800DE1FC",
-     "fnGroup": 0,
-     "guard": "if (D_800E9EDC < 0) {",
-     "kind": "stepInc",
-     "overlay": "MAP7_S02",
-     "step": 6
-    },
-    {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2044 (func_800DE1FC, case 10)",
      "fn": "func_800DE1FC",
      "fnGroup": 0,
@@ -34173,6 +34164,18 @@
    "timerSteps": [],
    "vibPlays": [],
    "waits": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2018 (func_800DE1FC, case 6)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "incSubStep": false,
+     "kind": "wait",
+     "overlay": "MAP7_S02",
+     "raw": "if (D_800E9EDC < 0) { < 0 (the decay gate)",
+     "seconds": 8192,
+     "secondsF": 2.0,
+     "step": 6
+    },
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2025 (func_800DE1FC, case 7)",
      "fn": "func_800DE1FC",

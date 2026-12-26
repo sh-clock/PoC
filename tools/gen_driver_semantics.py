@@ -1033,6 +1033,59 @@ STEP_DATA = r"g_SysWork\.sysStateStepData\[0\]"
 STEP_DATA_GUARD = re.compile(r"^if \(%s > (Q12\([^()]*\))\) \{?$" % STEP_DATA)
 STEP_DATA_SWITCH = re.compile(r"^switch \(%s / (Q12\([^()]*\))\)" % STEP_DATA)
 
+# W167/W181: THE DECAY-GATED STEP ADVANCE — a bespoke static initialized
+# (an earlier case's `VAR = Q12(init)`) and decayed every tick (`VAR -=
+# Q12_MULT_PRECISE(g_DeltaTime, Q12(rate))`), with the step increment
+# riding `if (VAR < 0)`. The decay law accum(dt) > init/rate is
+# mathematically IDENTICAL to an Event_WaitTimer hold of init/rate
+# seconds (the W167 proof — HIDDEN1 case 6, the ~2 s hidden-bar hold:
+# map7_s02_2.c:1815 `D_800E9EDC = Q12(1.0f)` at case 0, :2015
+# `D_800E9EDC -= Q12_MULT_PRECISE(g_DeltaTime, Q12(0.5f))`, :2016-2021
+# `if (D_800E9EDC < 0) { SysWork_StateStepIncrement(0); ... }` —
+# 1.0/0.5 = 2.0 s). The W167 session hand-modeled it as a wait row and
+# a LATER FULL REGENERATION dropped it (the generator never owned the
+# law); this detection makes it regeneration-proof.
+DECAY_GATE_GUARD = re.compile(r"^if \((D_\w+)\s*<\s*0\s*\)\s*\{?$")
+DECAY_GATE_STEP = re.compile(
+    r"(D_\w+)\s*-=\s*Q12_MULT_PRECISE\(\s*g_DeltaTime\s*,\s*"
+    r"Q12\(\s*([\d.]+)f?\s*\)\s*\)")
+DECAY_GATE_INIT = re.compile(r"^(D_\w+)\s*=\s*Q12\(\s*([\d.]+)f?\s*\)\s*;$")
+
+
+def decay_gate_wait(body, lineno, guard):
+    """Returns the decay-gated hold in Q12, or None when the increment
+    at `lineno` is not of this form. The decay line must sit in the SAME
+    case (within 12 lines above the increment); the initialization may
+    sit in any earlier case of the same function."""
+    m = DECAY_GATE_GUARD.match((guard or "").strip())
+    if not m:
+        return None
+    var = m.group(1)
+    rate = None
+    # the decay line: the nearest preceding same-case site (the engine
+    # decays EVERY tick the case holds — the guard reads the SAME var)
+    for (no, ln) in reversed(body):
+        if not (lineno - 12 <= no < lineno):
+            continue
+        dm = DECAY_GATE_STEP.search(ln)
+        if dm and dm.group(1) == var:
+            rate = float(dm.group(2))
+            break
+    if rate is None or rate <= 0:
+        return None
+    # the initialization: the LAST `VAR = Q12(init)` anywhere earlier in
+    # the function (the value the current entry decays from)
+    init = None
+    for (no, ln) in body:
+        if no >= lineno:
+            break
+        im = DECAY_GATE_INIT.match(ln.strip())
+        if im and im.group(1) == var:
+            init = float(im.group(2))
+    if init is None:
+        return None
+    return int(round(init / rate * 4096.0))
+
 
 def _split_timer_cap_scan(body, lineno):
     """W180 (C1-F2): the split-statement timer advance's cap-if scan —
@@ -2511,6 +2564,18 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                              "incSubStep": False,
                              "raw": "g_SysWork.sysStateStepData[0] > %d"
                                     % delay,
+                             "cite": cite, "fn": fn})
+                continue
+            # W167/W181: the DECAY-GATED advance — the exact wait form
+            # (init/rate seconds; HIDDEN1 case 6's ~2 s hidden-bar hold).
+            # The generator OWNS the law now: the row survives every
+            # regeneration (the W167 hand-modeled row was dropped by one).
+            dhold = decay_gate_wait(body, lineno, guard)
+            if dhold is not None:
+                rows.append({"kind": "wait", "step": step,
+                             "seconds": dhold, "secondsF": dhold / 4096.0,
+                             "incSubStep": False,
+                             "raw": "%s < 0 (the decay gate)" % guard,
                              "cite": cite, "fn": fn})
                 continue
             # the immediate fall-through marker (SysWork_StateStep_
