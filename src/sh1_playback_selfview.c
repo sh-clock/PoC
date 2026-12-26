@@ -533,7 +533,11 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
              * the format doc: "loopMode: loop wraps, pingPong mirrors
              * at ends, once stops at end". Held at T, cam_phase01
              * (once, u>=1) = 1 — the end pose, exactly the editor's
-             * hold. */
+             * hold. (The twin's own comments still cite the pre-split
+             * monolith for this law — camtrack.html:13686-13718's
+             * stale fog_poc.c:14173/14176/14184/14187 anchors — that
+             * code now lives in this playback_step's clamp/wrap
+             * block, sh1_playback_selfview.c:518-545.) */
             if (tr && tr->loopMode == LOOP_ONCE) {
                 if (P->t >= T) P->t = T;      /* once: stop at the end */
             } else if (P->t >= T) {
