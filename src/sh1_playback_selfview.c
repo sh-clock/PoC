@@ -47,10 +47,18 @@ int  sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
                             int32_t lookQ12[3], int32_t *projOut);
 int  sh1_dms_bone_camera_at(const Sh1DmsPlayer *p, int32_t posQ12[3]);
 int32_t sh1_dms_actor_shift_x(const Sh1DmsPlayer *p);
-/* W155: the cutscene tick law (sh1_dms.c) — the MapEvent interval=1
- * domain: nominal 68 Q12 @ 60 ticks/s, the V_BLANKS_MAX=4 stall ladder
- * (68/136/204/273 Q12, one update per MainLoop iteration) */
+/* W155/W181: the cutscene tick laws (sh1_dms.c) — the engine's OWN
+ * per-frame dt ladder (68/136/204/273 Q12 at 1/2/3/4+ vblanks — the
+ * vCount law game_main.c:127-136/:287-295, one MainLoop iteration per
+ * presented frame; the GameState_MapEvent interval=1 cite was the
+ * dead-state premise, retired: the real path is InGame +
+ * SysState_EventCallback, the non-Gameplay present waiting ONE VSync
+ * per iteration, game_main.c:258-263), the 1-vblank NOMINAL tick (the
+ * live window's presentation grid), and the W181 per-step cadence
+ * walk (the measured per-driver grid — tools/driver_cadence.json —
+ * as the ladder's vcount source: the dump/shot walks' own dt) */
 double sh1_dms_cutscene_tick_dt(int vblanks);
+double sh1_dms_cutscene_step_dt(const Sh1DmsPlayer *p);
 double sh1_dms_cutscene_tick_nominal(void);
 int    sh1_dms_cutscene_domain(const void *cutPtr);
 
