@@ -7648,6 +7648,15 @@ int main(int argc, char **argv) {
         int rc = run_benchmark(&A, benchFrames);
         if (fpDump) fclose(fpDump);
         if (snowDump) fclose(snowDump);
+        if (g_lightDump) { fclose(g_lightDump); g_lightDump = NULL; }
+        /* W186-G: the v27.2 ASAN exit-teardown parity — the deterministic-
+         * shot exit (:8166-8177) frees the app-session buffers; this exit
+         * (and --r2shot below) allocated the SAME A.fb/A.argb (:7632-7633)
+         * and skipped them — LeakSanitizer reported all four (837490 bytes)
+         * on every benchmark run. */
+        free(A.argb);
+        free(A.fb.rgb); free(A.fb.z);
+        free(A.snow.gh); A.snow.gh = NULL;
         scene_free(&sc);
         camdat_free(&cd);
         return rc;
@@ -7841,6 +7850,12 @@ sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's s
         if (fpDump) fclose(fpDump);
         if (snowDump) fclose(snowDump);
         if (g_lightDump) { fclose(g_lightDump); g_lightDump = NULL; }
+        /* W186-G: the v27.2 ASAN exit-teardown parity (the same law the
+         * benchmark exit and the stills exit :8166-8177 now share) —
+         * fb2 was freed above; A.argb/A.fb/A.snow.gh were leaked. */
+        free(A.argb);
+        free(A.fb.rgb); free(A.fb.z);
+        free(A.snow.gh); A.snow.gh = NULL;
         scene_free(&sc);
         camdat_free(&cd);
         return 0;
