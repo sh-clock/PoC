@@ -33731,7 +33731,18 @@
     "MAP7_S02"
    ],
    "rumbles": [],
-   "sfxCalls": [],
+   "sfxCalls": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1804 (func_800DE1FC, pre-switch)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "kind": "sfxCall",
+     "overlay": "MAP7_S02",
+     "sfxEnum": null,
+     "sfxId": 19,
+     "step": -2
+    }
+   ],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -35474,7 +35485,18 @@
     "MAP3_S00"
    ],
    "rumbles": [],
-   "sfxCalls": [],
+   "sfxCalls": [
+    {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:444 (func_800D0CF8, default)",
+     "fn": "func_800D0CF8",
+     "fnGroup": 0,
+     "kind": "sfxCall",
+     "overlay": "MAP3_S00",
+     "sfxEnum": null,
+     "sfxId": 19,
+     "step": -1
+    }
+   ],
    "sfxPoses": [
     {
      "cite": "src/maps/map3_s00/map3_s00_2.c:149 (func_800D0CF8, case 0)",

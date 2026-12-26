@@ -142,7 +142,20 @@ CALL_PATTERNS = {
     "fsimg": re.compile(r"Chara_FsImageCalc\(([^;]*?)\)\s*;"),
     "wait": re.compile(
         r"Event_WaitTimer\(\s*([^,]+?),\s*(\w+)\s*\)"),
-    "sd": re.compile(r"\bSD_Call\(\s*([A-Za-z_]\w*|\d+)\s*\)"),
+    # W181: THE HEX-LITERAL FORM — the CS-S audit's B2 finding: the id
+    # alternation `[A-Za-z_]\w*|\d+` matched `0` of `0x13` then failed
+    # on `x13` before `\s*\)`, so every hex-spelled SD_Call site was
+    # DROPPED: HP1F03's default-clause XA stop `SD_Call(0x13)` (= 19,
+    # map3_s00_2.c:444, the sfxId-19 family's 31st row) and HIDDEN1's
+    # pre-switch skip-gate `SD_Call(0x13)` (map7_s02_2.c:1804 — beside
+    # its skipGates row's xaStop side). The fix adds the C hex literal
+    # `0[xX][0-9A-Fa-f]+` (the same form SKIP_SD_RE below already
+    # accepts for the skip gates) + the optional C-int suffix `[uU]?`
+    # OUTSIDE the group (the corpus's one suffixed form, out-of-corpus
+    # func_800E1398's `SD_Call(0x679U)` = Sfx_Unk1657,
+    # map7_s02_2.c:2973) so int(tok, 0) still resolves the id.
+    "sd": re.compile(
+        r"\bSD_Call\(\s*([A-Za-z_]\w*|0[xX][0-9A-Fa-f]+|\d+)\s*[uU]?\s*\)"),
     # W157: THE DRIVER SFX PLAY/STOP ROWS the SD_Call pattern never
     # matched — Sd_SfxStop(id) (sound/sd_call.c:658-660 -> Sd_SfxStopStep
     # :663-678) and the NULL-position Mono|NoDistAtten form of
