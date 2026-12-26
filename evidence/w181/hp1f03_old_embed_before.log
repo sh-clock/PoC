@@ -1,0 +1,98 @@
+[sfx] BASE.VAB not staged (probed input/SND, input, the GLB dir) — the BaseAudio rows fall back to the retained ambient bank (the ripper's own cross-type law)
+[cutscene] actor HERO: no staged chara GLB (glbs_chara/HERO.glb or the mapped stem HERO.glb) — skipped
+[cutscene] actor KAU: no staged chara GLB (glbs_chara/KAU.glb or the mapped stem KAU.glb) — skipped
+note: camdat authored for THRF9FD.glb, not HP0202.glb — REFUSED (a track authored for another world is never flown); the CUTSCENE camera owns the view
+camdat input/camdat.json: REFUSED (model THRF9FD.glb is not this GLB) — the refusal placeholder track holds the fallback view
+chunk-stream: ACTIVE — WorldMap_ChunkLoad law (map.c:740-807): 0 merged neighbour cell(s) [interior: boot set, no ring law] gated per-frame by camera proximity (exterior pad 4096 Q8, keep 2 closest); --chunk-stream 0 = static merge
+mapData: MAP3_S00 [HP] 17 pts, 0 ct, 17 ev, 0 spawns (0 inst), 2 zones
+[cutscene] /home/z/my-project/repos/PoC/glbs_all/HP0202.glb/HP1F03: 8 segments, 244 playback frames (8.13 s @30), origin (97.80, 0.00, 100.90) m (engine Y-down), camera 86 kf / 23 holds, 2 actors:
+[cutscene] HP1F03: served from the ROOM GLB embed (scenes[0].extras.SH1X.cutscenes.HP1F03: 2816 B, dmsSha256-verified at embed time) — the law's room half (W114-R2)
+[cutscene] driver table from the ROOM GLB embed (HP1F03: 10 row(s), 4 anim row(s), mapAnm) — the GLB-first law (W114-R2; the compiled table is the fallback)
+[cutscene] driver SEMANTICS armed (W122 walk: 11 msgs, 11 charaStates, 0 timer steps, 19 stepInc, 6 waits, 6 fades, 1 spawns, 0 sfxCalls, 0 END markers; W127: 1 fn group(s), 0 jump(s), 0 audio gate(s), 1 dmsReads, 1 awaitAnim(s), 6 timerSet(s))
+[cutscene] driver A7 families (W136-T4 embed: 2 cam(s), 1 feed fnGroup(s), 0 boneCam(s), 0 camShift (deltaQ12 0), 1 dmsLoad(s), 0 machine(s), 0 dmsIndex, 0 spawns2, 1 skipGate(s)) — the room GLB alone serves the walk
+glyph16: FONT16.TIM loaded from input/FONT16.TIM (8448 bytes)
+[cutscene] letterbox: ForceShow (the snap) + the flag (the zoom law suppressed -- the DMS projection stands) (src/maps/map3_s00/map3_s00_2.c:158)
+[audio] voices (corpus scan: full sweep): �# — 3 GLB(s) opened, 0 rows, 75 ms
+[audio] chara voices corpus scan: 3 GLB(s) — 0/0 rows registered (0 raw-xa, 0 wav44, 0 data-only)
+[audio] cutscene program armed: input/anim/HP1F03.DMS (the overlay song + the driver SFX timeline)
+cutscene: camera track active, rate 10 playback frames / s (total 22.00 s wall)
+GLB /home/z/my-project/repos/PoC/glbs_all/HP0202.glb: 83 draw items, 4789 verts, 9846 indices, 30 textures, bounds (89.9..106.4, -0.6..3.6, -107.6..-90.9) diag 23.88 m
+track 0 'REFUSED (wrong-world camdat)' (fixed, look point, once, fov 53)
+[cutscene] 44 cutscene(s) staged (input/anim, input, the GLB dir) — Z arms the browser selection, Tab's CUTSCENES rows pick another, --cutscene-mode NAME boots one directly (e.g. OPEN)
+[weather] boot Particle_EnvironmentSet(1) — the room's map-load recipe (SH1X.env.field17=1, compile=1)
+[audio] audio: idle bed rows=3 voices=0 playable=0 (vab MAP300.VAB +rawBank(GLB), reverb 40, backend none, vol 100%, embed SH1X-AMBIENT)
+[fire] disabled (effectTexFlag=absent, overlay=none)
+[glass] disabled (effectTexFlag=absent, overlay=none)
+[acid] disabled (overlay=none)
+[smoke] disabled (overlay=none)
+[drool] disabled (overlay=none)
+[ufo] disabled (overlay=none)
+engine env: pair {2,2} [flashlight unavailable — engine auto-off] lensFlare=0 fog=14.0m flash=OFF(0/4096) brightness=0 — --listmodes for the full table
+engine weather: snow+rain stack armed (snow 300 flakes heavy, additive BG_ETC sprites) seed=1 ground=0.000m — W cycles snow(2)->rain(6)->none(0); --weather N boots the map-load recipe
+[cutscene] /home/z/my-project/repos/PoC/glbs_all/HP0202.glb/HP1F03: 8 segments, 244 playback frames (8.13 s @30), origin (97.80, 0.00, 100.90) m (engine Y-down), camera 86 kf / 23 holds, 2 actors:
+[cutscene] HP1F03: served from the ROOM GLB embed (scenes[0].extras.SH1X.cutscenes.HP1F03: 2816 B, dmsSha256-verified at embed time) — the law's room half (W114-R2)
+[cutscene] driver table from the ROOM GLB embed (HP1F03: 10 row(s), 4 anim row(s), mapAnm) — the GLB-first law (W114-R2; the compiled table is the fallback)
+[cutscene] driver SEMANTICS armed (W122 walk: 11 msgs, 11 charaStates, 0 timer steps, 19 stepInc, 6 waits, 6 fades, 1 spawns, 0 sfxCalls, 0 END markers; W127: 1 fn group(s), 0 jump(s), 0 audio gate(s), 1 dmsReads, 1 awaitAnim(s), 6 timerSet(s))
+[cutscene] driver A7 families (W136-T4 embed: 2 cam(s), 1 feed fnGroup(s), 0 boneCam(s), 0 camShift (deltaQ12 0), 1 dmsLoad(s), 0 machine(s), 0 dmsIndex, 0 spawns2, 1 skipGate(s)) — the room GLB alone serves the walk
+[cutsc[cuttrace] step 2: fade fire cmd=2 out=0 type=0 tsQ12=0 (the census row's Event_ScreenFadeCmd)
+[cuttrace] step 2: fade complete (the live-state poll) — advance
+[cutscene] map ANM HB_M3S00.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] step 14: fade fire cmd=2 out=1 type=0 tsQ12=0 (the census row's Event_ScreenFadeCmd)
+[cuttrace] step 14: fade complete (the live-state poll) — advance
+[cutscene] map ANM HB_M3S00.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] step 16: fade fire cmd=2 out=0 type=0 tsQ12=0 (the census row's Event_ScreenFadeCmd)
+[cuttrace] step 16: fade complete (the live-state poll) — advance
+[cutscene] map ANM HB_M3S00.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cutscene] map ANM HB_M3S00.ANM not found — the map-status write is SKIPPED (the player keeps the previous row's anim; the row is latched, not retried)
+[cuttrace] step 36: fade fire cmd=2 out=1 type=0 tsQ12=0 (the census row's Event_ScreenFadeCmd)
+[cuttrace] step 36: fade complete (the live-state poll) — advance
+ene] letterbox: ForceShow (the snap) + the flag (the zoom law suppressed -- the DMS projection stands) (src/maps/map3_s00/map3_s00_2.c:158)
+[cutscene] step 0: Sfx_WithFlagsPlay(1310, Q12_VECTOR3(94.600, -1.200, 101.500), Q8(128/256), flags 0) — src 1.6 m from the player
+[cutscene] step 0: g_Cutscene_Timer = 0.000 (the DIRECT case-body write)
+[cutscene] Fs_QueueStartRead(FILE_ANIM_HP1F03_DMS) — the container already armed (/home/z/my-project/repos/PoC/glbs_all/HP0202.glb/HP1F03) — no re-read
+[cuttrace] step 0: the player's status 52
+[cutscene] step 0: Chara_Spawn Chara_Kaufmann (spawn.c:79-101 — the first-free-slot law)
+[cutscene] step 1: NPC0 SetState 6 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Kaufmann; the controller map fires below [src/maps/common/characters/kaufmann.c (KaufmannControl_6))
+[cutscene] msg 15 start: step 5 timer Q12 0
+[cutscene] step 6: NPC0 SetState 7 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Kaufmann; the controller map fires below [src/maps/common/characters/kaufmann.c (KaufmannControl_7))
+[cuttrace] step 6: the player's status 80
+[cutscene] step 6: PLAYER SetState 115 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] msg 16 start: step 10 timer Q12 0
+[cutscene] msg 17 start: step 11 timer Q12 0
+[cutscene] step 12: NPC0 SetState 8 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Kaufmann; the controller map fires below [src/maps/common/characters/kaufmann.c (KaufmannControl_8))
+[cutscene] step 15: g_Cutscene_Timer = 110.000 (the DIRECT case-body write)
+[cuttrace] step 15: the player's status 83
+[cutscene] step 15: PLAYER SetState 51 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] step 15: NPC0 SetState 5 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Kaufmann; the controller map fires below [src/maps/common/characters/kaufmann.c (KaufmannControl_5))
+[cutscene] msg 20 start: step 17 timer Q12 450560
+[cutscene] step 18: g_Cutscene_Timer = 111.000 (the DIRECT case-body write)
+[cutscene] msg 23 start: step 18 timer Q12 454656
+[cutscene] msg 34 start: step 20 timer Q12 454656
+[cutscene] step 21: NPC0 SetState 9 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Kaufmann; the controller map fires below [src/maps/common/characters/kaufmann.c (KaufmannControl_9))
+[cutscene] msg 41 start: step 23 timer Q12 454656
+[cutscene] step 24: NPC0 SetState 1 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Kaufmann; the controller map fires below [src/maps/common/characters/kaufmann.c (KaufmannControl_1))
+[cuttrace] step 26: the player's status 78
+[cutscene] step 26: PLAYER SetState 72 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] step 28: NPC0 SetState 10 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Kaufmann; the controller map fires below [src/maps/common/characters/kaufmann.c (KaufmannControl_10))
+[cuttrace] step 28: the player's status 83
+[cutscene] step 28: PLAYER SetState 51 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] msg 44 start: step 29 timer Q12 454656
+[cutscene] step 30: g_Cutscene_Timer = 243.000 (the DIRECT case-body write)
+[cutscene] step 30: Chara_ModelCharaIdClear(&NPC_CHARA(0)) — slot 0 freed (Kaufmann)
+[cutscene] step 37: g_Cutscene_Timer = 243.000 (the DIRECT case-body write)
+[cutscene] step 37: Chara_ModelCharaIdClear(&NPC_CHARA(0)) — slot 0 freed (already free)
+[cuttrace] step -1: the player's status 52
+[cutscene] the END: Player_ControlUnfreeze(false) + SysWork_StateSetNext(SysState_Gameplay) (player.c:321-324 -> Player_ExtraStateSet(None), the driver's own default-clause row — the port's gameplay return rides the ended edge)
+[cutscene] the END: vcReturnPreAutoCamWork(true) — vcam_cutscene_end (map7_s03_3.c:5496; the W134-A6 exit stack: the flags + the warp re-arm + the projection reset)
+[cutscene] the END: Savegame_EventFlagSet(...) — the driver's own complete-flag row (map7_s03_3.c:5508 EventFlag_577; AMUSE2's EventFlag_451, map6_s04_2.c:3155) — print-only (the headless replay has no savegame model)
+[cutscene] the END: Event_ScreenFadeCmd(ScreenFadeCmd_Start, false, 2, Q12(0.0f), false) — the border retract (map7_s03_3.c:5511; the type-0 :5510 black fade is the ending's own extra)
+[cutscene] the END: g_Cutscene_Timer = NO_VALUE (map7_s03_3.c:5513 — the samplers freeze at the last sample)
+[cutscene] the END: SD_Call(19) — the dialogue XA stop (map7_s03_3.c:5517)
+[cutscene] the END: no LensFlare row in this driver's default clause — flare_inhibit_f is LEFT AS THE LAST CASE SET IT (map7_s03_3.c:5513-5522 carries no Enable; only a map load's shLensFlareInit resets it, lens_flare.c:28-35)
+[cutscene] the END: Game_FlashlightAttribsSet() + g_SysWork.lightIntensity = Q12(1.0f) (map7_s03_3.c:5521; the boot light restored through sh1_cutscene_light_restore)
+[cutscene] the END: g_SysWork.lightIntensity = 1.0000 (Q12 4096) — the boot value (no default-clause row; effects.c:211-218's Game_FlashlightAttribsSet writes Q12(1.0f) and the carrier snapshotted at boot)
+[cutscene] the END: func_8003D01C() + Player_WeaponAttackRestore() (map7_s03_3.c:5515-5516 — the weapon surface is the W135-A3 lane; the honest print)
+[cutscene] driver walk: the DEFAULT clause — the cutscene END (step 38)
+[cutscene] the END: SysWork_StateSetNext(SysState_Gameplay) — the default clause's own END form
+[worldobj] mapdata: no player subject (stage a chara or a cutscene) — the event/trigger walk idles
+wrote shots/shot_00260.00.png (t=260.000 fixed-cam)
