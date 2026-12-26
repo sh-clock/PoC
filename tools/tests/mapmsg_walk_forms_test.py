@@ -65,7 +65,15 @@ def strip_comments(s):
 
 HARNESS_PRE = r"""
 /* mapmsg_walk_forms_harness.c — the W141 walk-form laws (compiled by
- * mapmsg_walk_forms_test.py; the mapmsg_chain_bound_test.py unity form). */
+ * mapmsg_walk_forms_test.py; the mapmsg_chain_bound_test.py unity form).
+ *
+ * W187-A F3 note: every ~J text now carries a ' ' separator after the
+ * ')' — the engine's arm branch eats the byte after ')' unconditionally
+ * (mapMsg+1 at :838, then the marker-case tail mapMsg++ at :885), and a
+ * bare glyph there is EATEN in the engine (the quirk no shipped row
+ * exercises — the 1484-form census is 1465 '\t' + 13 ' ' + 6 '\n').
+ * The separator form keeps the glyph counts — and therefore every
+ * timing expectation — identical under the corrected law. */
 #define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <string.h>
@@ -110,7 +118,7 @@ static void sec_f1(void) {
     printf("[F1] the ~E-at-NUL form (text_draw.c:870-873 vs :889-892)\n");
     const char *next = "NEXT";
     /* a string ending EXACTLY at ~E: the END form, never Terminate */
-    sh1_mapmsg_start(&m, "~J0(0.2)Hi~E");
+    sh1_mapmsg_start(&m, "~J0(0.2) Hi~E");
     sh1_mapmsg_set_chain(&m, &next, 1);
     sh1_mapmsg_tick(&m, 1.0 / 30.0);            /* tick 1 */
     CHECK(m.endForm == 0, "F1 t1 endForm==0 (~E is the END form, not Terminate)");
@@ -124,7 +132,7 @@ static void sec_f1(void) {
           "F1 the text was NOT chained away (no successor display)");
     CHECK(m.active == 0, "F1 the message finished (isMsgStringSet = false)");
     /* the shipped corpus form (trailing space): identical on both builds */
-    sh1_mapmsg_start(&m, "~J0(0.2)Hi~E ");
+    sh1_mapmsg_start(&m, "~J0(0.2) Hi~E ");
     sh1_mapmsg_tick(&m, 1.0 / 30.0);
     CHECK(m.endForm == 0, "F1 companion '~E ' form stays endForm 0");
     int fin = 0;
@@ -137,13 +145,13 @@ HARNESS_F3 = r"""
 static void sec_f3(void) {
     printf("[F3] the ~D walk-LOCAL flood (text_draw.c:866-868)\n");
     /* head ~D — the shipped CAFE form: the finish tick is UNCHANGED */
-    sh1_mapmsg_start(&m, "~D\t~J0(0.2)Hi ~E ");
+    sh1_mapmsg_start(&m, "~D\t~J0(0.2) Hi ~E ");
     int fin = 0;
     for (int t = 1; t <= 12; t++)
         if (sh1_mapmsg_tick(&m, 1.0 / 30.0)) { fin = t; break; }
     CHECK(fin == 8, "F3 head-~D finish tick unchanged (8) — identical law");
     /* mid-string ~D (latent): the latch gates on the PRE-~D glyphs */
-    sh1_mapmsg_start(&m, "~J0(0.3)AAAAAAA~D B ~E ");
+    sh1_mapmsg_start(&m, "~J0(0.3) AAAAAAA~D B ~E ");
     sh1_mapmsg_tick(&m, 1.0 / 30.0);            /* tick 1 */
     CHECK(m.dGlyphs == 7, "F3 dGlyphs == 7 (the glyphs before the ~D)");
     CHECK(m.rolloutDone == 0, "F3 mid-~D: no latch on tick 1 (the old persistent-400 form latched here)");
@@ -160,7 +168,7 @@ HARNESS_F2 = r"""
 static void sec_f2(void) {
     printf("[F2] the 9-~N cap (text_draw.c:735 + :772-794, map_msg.c:294-300)\n");
     const char *next = "NEXT";
-    sh1_mapmsg_start(&m, "~J0(0.1)0~N1~N2~N3~N4~N5~N6~N7~N8~N9");
+    sh1_mapmsg_start(&m, "~J0(0.1) 0~N1~N2~N3~N4~N5~N6~N7~N8~N9");
     sh1_mapmsg_set_chain(&m, &next, 1);
     sh1_mapmsg_tick(&m, 1.0 / 30.0);            /* tick 1 */
     CHECK(m.endForm == 2, "F2 the cap sets endForm 2 (returnCode stays None)");
@@ -176,8 +184,8 @@ static void sec_f2(void) {
 HARNESS_F4 = r"""
 static void sec_f4(void) {
     printf("[F4] the chain advance resets audioType (text_draw.c:367-368)\n");
-    const char *succ[1] = { "~J0(0.1)B ~E " };
-    sh1_mapmsg_start(&m, "~J0(0.1)A");          /* the '\0' Terminate form */
+    const char *succ[1] = { "~J0(0.1) B ~E " };
+    sh1_mapmsg_start(&m, "~J0(0.1) A");         /* the '\0' Terminate form */
     sh1_mapmsg_set_chain(&m, succ, 1);
     int chained = 0;
     for (int t = 1; t <= 5; t++)
@@ -204,7 +212,7 @@ static void sec_f7(void) {
         printf("  (SKIP the draw checks: FONT16.TIM not loadable at %s)\n",
                g_fontTim ? g_fontTim : "(no path)");
     memset(fb, 0, sizeof(fb));
-    sh1_mapmsg_start(&m, "~D\t~J0(1.0)Hi ~E ");  /* the CAFE head-~D form */
+    sh1_mapmsg_start(&m, "~D\t~J0(1.0) Hi ~E ");  /* the CAFE head-~D form */
     sh1_mapmsg_draw_fb(320, 224, fb);
     if (haveFont)
         CHECK(!fb_dirty(), "F7 the entry frame draws NOTHING (the old draw walk flooded the ~D here)");
