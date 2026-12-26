@@ -163,10 +163,20 @@ static void draw_quad(Frame *fb, PassMode pass) {
     RVert v2 = mkvert(0, QW - 1, 0, (QW - 1) / 16.0f);
     RVert v3 = mkvert(QW - 1, QW - 1, (QW - 1) / 16.0f, (QW - 1) / 16.0f);
     float slab = 8.0f;
+    /* W183: #883's raster_tri signature grew the diagRule param — the
+     * quad-split diagonal coverage law (the W182 #823 fix) — but this
+     * harness was never updated: it has not COMPILED on main since
+     * e57a048 merged (the pre-existing break found by the W183 battery;
+     * the same class as #852's dms_dump_harness seam). The quad here is
+     * the emission-contract form — the shared diagonal is v1-v2, so
+     * tri1 (v0,v1,v2) carries the packet-A vertex (v0, opposite the
+     * diagonal) = DIAG_A_INCL, tri2 (v2,v1,v3) carries v3 = DIAG_B_EXCL
+     * (env: the interior diagonal inclusive on tri1, exclusive on tri2
+     * — the exactly-once coverage the law proves). */
     raster_tri(fb, &v0, &v1, &v2, g_blob, QW, QW, NULL, pass,
-               &g_opts, 1, 1, 1.0f, 1.0f, slab);
+               &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_A_INCL);
     raster_tri(fb, &v2, &v1, &v3, g_blob, QW, QW, NULL, pass,
-               &g_opts, 1, 1, 1.0f, 1.0f, slab);
+               &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_B_EXCL);
 }
 
 /* the expected 5-bit foreground: the texel through the dither LUT

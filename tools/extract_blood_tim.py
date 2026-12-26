@@ -57,11 +57,17 @@ Modes:
         g_bloodSplatIdx[256][64]   (the splat region u 0..63, v 0..255)
         g_bloodPoolIdx[128][32]    (the pool region u 224..255, v 0..127)
         g_bloodBldClut[16][16]     (ALL the CLUT rows (304, 0..15) — the
-                                     spray/splat prims address the RAW
-                                     arg3 row (AMUSE1's 15 reads row 15,
-                                     map6_s04_2.c:3878-3905), the pool's
-                                     ABR-2 pass the func_8005F55C remap
-                                     0..9, the lit [0]/[2] pair row 2)
+                                     shared boot CLUT block: the
+                                     spray/splat prims address the
+                                     func_8005F55C REMAP of arg3 (the
+                                     remap runs BEFORE the store,
+                                     env_effects.c:805 → :934/:1073;
+                                     AMUSE1's USA (…,9,15) remaps
+                                     15→0, so the corpus reads row 0
+                                     — rows 10..15 are the harmless
+                                     superset), the pool's ABR-2 pass
+                                     the same remap 0..9, the lit
+                                     [0]/[2] pair row 2 = clut 147)
      (low nibble = even u, TimFile packing; the region index is the prim's
      own page-local u minus the region's u origin, the drool convention).
   2. FALLBACK (a missing/unparseable TIM): a DOCUMENTED procedural stand-in
@@ -98,17 +104,23 @@ SPRAY_U, SPRAY_W, SPRAY_H = 64, 160, 256    # u 64..223, v 0..255 (cells 2..6:
 SPLAT_U, SPLAT_W, SPLAT_H = 0, 64, 256      # u 0..63,   v 0..255
 POOL_U,  POOL_W,  POOL_H = 224, 32, 128      # u 224..255, v 0..127
 CLUT_ROWS = 16                               # (304, 0..15) — ALL 16
-                                             # rows: the SPRAY/SPLAT
+                                             # rows: the boot CLUT
+                                             # block is shared whole.
+                                             # W183 (the corrected
+                                             # law): the SPRAY/SPLAT
                                              # clut attribute addresses
-                                             # the RAW arg3 (0..15 —
-                                             # AMUSE1's USA (…,9,15)
-                                             # reads row 15,
-                                             # map6_s04_2.c:3905!), NOT
-                                             # the func_8005F55C remap;
+                                             # the func_8005F55C REMAP
+                                             # of arg3 — the remap runs
+                                             # BEFORE the store
+                                             # (env_effects.c:805 →
+                                             # :934/:1073), so AMUSE1's
+                                             # USA (…,9,15) reads row 0
+                                             # (func_8005F55C(15) = 0,
+                                             # :680-683), NOT row 15;
                                              # the POOL's ABR-2 pass
-                                             # reads the remap 0..9 and
-                                             # the lit [0]/[2] clamp to
-                                             # row 2 (= 147)
+                                             # reads the same remap
+                                             # 0..9 and the lit [0]/[2]
+                                             # clamp to row 2 (= 147)
 BLD_MD5 = "cdf7c0793a92bf90ccbf29e8315b1a2f"
 DEFAULT_BLD = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                            "..", "input", "BLD.TIM")
@@ -178,10 +190,14 @@ def emit(spray, splat, pool, clut, verbatim, note, out_path):
     lines.append(" * u = 224 + j*8, v = field_B*32 + i*8 (func_80062708 :2044-2063,")
     lines.append(" * field_B = Rng(0,3) at the func_800625F4 spawn). Low nibble = even u")
     lines.append(" * (TIM packing). g_bloodBldClut[row][k] = the raw 15-bit + STP entry")
-    lines.append(" * of CLUT row (304, row), row 0..15 — the RAW arg3 the")
-    lines.append(" * spray/splat clut attribute addresses ((color << 6) |")
-    lines.append(" * 0x13; the pool's lit passes clamp two of the three quads to row 2")
-    lines.append(" * = clut 147). No SH1X.bloodTex EXTRAs override (the drool contract:")
+    lines.append(" * of CLUT row (304, row), row 0..15 — the shared boot")
+    lines.append(" * block whole. W183 (the corrected law): the clut")
+    lines.append(" * attribute addresses the func_8005F55C REMAP of arg3")
+    lines.append(" * (the remap runs BEFORE the store, env_effects.c:805;")
+    lines.append(" * AMUSE1's USA (...,9,15) reads row 0 — rows 10..15 are")
+    lines.append(" * the harmless superset; the pool's lit passes clamp two")
+    lines.append(" * of the three quads to row 2 = clut 147). No")
+    lines.append(" * SH1X.bloodTex EXTRAs override (the drool contract:")
     lines.append(" * the compiled-in VERBATIM sheets ARE the engine content). */")
     lines.append("#define BLOOD_TIM_SPRAY_W  %d" % SPRAY_W)
     lines.append("#define BLOOD_TIM_SPRAY_H  %d" % SPRAY_H)
