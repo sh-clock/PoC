@@ -192,6 +192,49 @@ CALL_PATTERNS = {
     "fireKillHead": re.compile(
         r"for\s*\(\s*i\s*=\s*ARRAY_SIZE\(g_Particle_Buffer\)\s*-\s*1\s*;"
         r"\s*i\s*>=\s*0\s*;\s*i--\s*\)"),
+    # W181 (S6, the blood audit): THE CUTSCENE BLOOD FAMILY -- the CS-P
+    # audit's B.1 sites 4/6/7/8. The splash (func_8005F6B0,
+    # env_effects.c:782-1089) appears in the corpus in TWO forms: the
+    # DIRECT case-body call (LAST3 case 49 -- the birth spurts,
+    # map7_s03_3.c:6470: func_8005F6B0(g_SysWork.npcs, &pos, 8, 1) under
+    # the sysStateStepData[0] > Q12(0.3f) re-fire gate, the pos built from
+    # NPC_CHARA(0).position + Q12(0.2f/-0.9f/0.2f), :6463-6465) and the
+    # HELPER call (AMUSE1 case 2 -- the red-liquid throw: the case body
+    # calls func_800E73B4(g_Cutscene_Timer) every tick, map6_s04_2.c:2493;
+    # the helper re-fires func_8005F6B0(&NPC_CHARA(0), &sp48, 9, 15) while
+    # the timer is inside (Q12(6.0f), Q12(8.0f)), the pos = Harry's
+    # right-hand bone + SVECTOR(10, -17, 30) Q8, map6_s04_2.c:3878-3905).
+    # The pool (func_800625F4, env_effects.c:1861-1882) is always a
+    # direct case-body call with an inline Q12_VECTOR3 (HP1F03 case 0 x3,
+    # map3_s00_2.c:163-165; POOL1 case 21 + the D_800D94F4==1-guarded
+    # case-45 SKIP-TAIL twin -- see the handler's own law note). The clear
+    # family: func_8005E70C (the FULL clear, env_effects.c:311-344 --
+    # LAST3 case 50, map7_s03_3.c:6487) and the POOL1 case-46 FILTERED
+    # forward clear (the type-1-only loop, map5_s02_2.c:789-793 -- NOT
+    # the fire family's BACKWARD all-slot form, a different law carried
+    # by its own row kind).
+    "bloodSplashDirect": re.compile(
+        r"\bfunc_8005F6B0\s*\(\s*([^,]+?)\s*,\s*&?(\w+)\s*,"
+        r"\s*(\d+)\s*,\s*(\d+)\s*\)"),
+    "bloodSplashHelper": re.compile(
+        r"\bfunc_800E73B4\s*\(\s*g_Cutscene_Timer\s*\)\s*;"),
+    "bloodPool": re.compile(
+        r"\bfunc_800625F4\s*\(\s*&Q12_VECTOR3\(\s*(-?[\d.]+)f\s*,"
+        r"\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*(\w+)\s*,"
+        r"\s*(\d+)\s*,\s*(\d+)\s*\)"),
+    "bloodClear": re.compile(r"\bfunc_8005E70C\s*\(\s*\)\s*;"),
+    "bloodClearFilteredHead": re.compile(
+        r"for\s*\(\s*i\s*=\s*0\s*;\s*i\s*<\s*ARRAY_SIZE\("
+        r"g_Particle_Buffer\)\s*;\s*i\+\+\s*\)"),
+    # W181: the LAST3 case-49 re-fire gate (the engine's own accumulator
+    # law, map7_s03_3.c:6459-6468: += dt, fire at > Q12(0.3f), then
+    # -= Q12(0.2f) and -= Rng(0, Q12(0.1f)-1))
+    "bloodRepeatGate": re.compile(
+        r"g_SysWork\.sysStateStepData\[0\]\s*>\s*Q12\((0?\.\d+)f\)"),
+    # W181: the LAST3 pos build (map7_s03_3.c:6463-6465)
+    "bloodPosBuild": re.compile(
+        r"pos\.(vx|vy|vz)\s*=\s*NPC_CHARA\(0\)\.position\."
+        r"(?:vx|vy|vz)\s*\+\s*Q12\((-?[\d.]+)f\)"),
     "msg": re.compile(
         r"Event_DisplayMapMsgWithAudio\(\s*([^,]+?),\s*&(\w+)\s*,\s*"
         r"&?(\w+)\s*\)"),
@@ -2257,6 +2300,20 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 (bl, mc.group(2), q, inner))
     def timer_c6_inner(lno):
         return lno in timer_c6_inner_lines
+    # W181 (S6): the blood context -- the case body's `pos` local build
+    # (the LAST3 NPC0 offsets, map7_s03_3.c:6463-6465) and the re-fire
+    # accumulator gate (:6459) -- pre-scanned so the direct-call handler
+    # can resolve the site's own semantics.
+    blood_pos_off = {}
+    blood_repeat_gate = None
+    blood_clear_pending = None
+    for bl, l in body:
+        mb = CALL_PATTERNS["bloodPosBuild"].search(l)
+        if mb:
+            blood_pos_off[mb.group(1)] = float(mb.group(2))
+        mg = CALL_PATTERNS["bloodRepeatGate"].search(l)
+        if mg:
+            blood_repeat_gate = float(mg.group(1))
     for lineno, line, case, guard in sweep_cases(
             body, local,
             state_res=state_res or (STATE_STEP_EXPR,)):
@@ -2890,6 +2947,102 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "flags": m.group(6).replace(" ", ""),
                          "cite": cite, "fn": fn})
             continue
+        # W181 (S6): THE CUTSCENE BLOOD FAMILY -- the splash/pool/clear
+        # rows (the cites in the pattern block above).
+        m = CALL_PATTERNS["bloodSplashHelper"].search(line)
+        if m and case is not None:
+            # the AMUSE1 red-liquid throw: resolve the helper's OWN
+            # constants (func_800E73B4, map6_s04_2.c:3878-3905)
+            hbody = find_function(text, "func_800E73B4")
+            htext = "\n".join(l for _, l in hbody) if hbody else ""
+            hm = re.search(r"arg0\s*>\s*Q12\(([\d.]+)f\)\s*&&\s*"
+                           r"arg0\s*<\s*Q12\(([\d.]+)f\)", htext)
+            om = re.search(r"SVECTOR\s+\w+\s*=\s*\{\s*(-?\d+)\s*,"
+                           r"\s*(-?\d+)\s*,\s*(-?\d+)\s*\}", htext)
+            am = re.search(r"func_8005F6B0\(\s*&NPC_CHARA\(0\)\s*,"
+                           r"\s*&\w+\s*,\s*(\d+)\s*,\s*(\d+)\s*\)",
+                           htext)
+            if hm and om and am:
+                rows.append({"kind": "bloodSplash", "step": step,
+                             "size": int(am.group(1)),
+                             "type": int(am.group(2)),
+                             "posMode": "playerBone",
+                             "dmsChara": "HERO",
+                             "emitterNpc": 0,
+                             "offQ12": [int(round(float(om.group(1)) * 16.0)),
+                                        int(round(float(om.group(2)) * 16.0)),
+                                        int(round(float(om.group(3)) * 16.0))],
+                             "winLoQ12": int(round(float(hm.group(1)) * 4096.0)),
+                             "winHiQ12": int(round(float(hm.group(2)) * 4096.0)),
+                             "repeat": "window", "intervalQ12": 0,
+                             "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["bloodSplashDirect"].search(line)
+        if m and case is not None:
+            # the direct case-body call (LAST3 case 49): the chara expr is
+            # g_SysWork.npcs (NPC0), the pos local is built from
+            # NPC_CHARA(0).position + the Q12 offsets; the re-fire gate
+            # (the accumulator) is the case's own sysStateStepData[0] test.
+            # The offsets scale Q12 (the extractor's Q12 VECTOR build —
+            # the same *4096 law as the pool rows below).
+            rows.append({"kind": "bloodSplash", "step": step,
+                         "size": int(m.group(3)), "type": int(m.group(4)),
+                         "posMode": "npc0Offset",
+                         "dmsChara": "LITL",
+                         "emitterNpc": 0,
+                         "offQ12": [int(round(blood_pos_off.get("vx", 0.0) * 4096.0)),
+                                    int(round(blood_pos_off.get("vy", 0.0) * 4096.0)),
+                                    int(round(blood_pos_off.get("vz", 0.0) * 4096.0))],
+                         "winLoQ12": 0, "winHiQ12": 0,
+                         "repeat": ("interval" if blood_repeat_gate is not None
+                                    else "once"),
+                         "intervalQ12": (int(round(blood_repeat_gate * 4096.0))
+                                         if blood_repeat_gate is not None else 0),
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["bloodPool"].search(line)
+        if m and case is not None:
+            # W181: the POOL1 case-45 pool (D_800D94F4 == 1-guarded,
+            # map5_s02_2.c:781) is the SKIP-TAIL twin of the case-21 pool:
+            # the ONLY route to case 43+ is the fn's own pre-switch skip
+            # gate (Pad_ButtonClickedBind(skip) while the step is 3..40 ->
+            # SysWork_StateStepSet(0, 43), map5_s02_2.c:504-507 -- jumped
+            # BEFORE case 21's D_800D94F4 = 2 write, so case 44's own
+            # `if (!D_800D94F4)` sets 1 and the case-45 guard PASSES on
+            # every route that reaches it). The guard is therefore IMPLIED
+            # by reachability -- carried as a plain row (same args as
+            # case 21); the port's linear no-skip walk ends at case 42's
+            # SysWork_StateStepReset -> the default END (the #869 AQRM
+            # part-2 precedent), so the row never fires in the linear
+            # playback -- it documents the skip tail the embed serves.
+            rows.append({"kind": "bloodPool", "step": step,
+                         "x": float(m.group(1)), "y": float(m.group(2)),
+                         "z": float(m.group(3)),
+                         "radius": int(m.group(4), 0),
+                         "colorArg": int(m.group(5), 0),
+                         "growthArg": int(m.group(6), 0),
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["bloodClear"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "bloodClear", "step": step, "filtered": 0,
+                         "cite": cite, "fn": fn})
+            continue
+        if CALL_PATTERNS["bloodClearFilteredHead"].search(line):
+            blood_clear_pending = (step, cite)
+            continue
+        if blood_clear_pending is not None:
+            if re.match(r"^\s*{\s*$", line):
+                continue          # the loop's own opening brace
+            if re.search(r"g_Particle_Buffer\[i\]\.field_A\s*==\s*1\s*\)",
+                         line):
+                rows.append({"kind": "bloodClear",
+                             "step": blood_clear_pending[0],
+                             "filtered": 1,
+                             "cite": blood_clear_pending[1], "fn": fn})
+                blood_clear_pending = None
+                continue
+            blood_clear_pending = None   # a different loop head -- drop
         # W148: THE timer_C6 WRITE — the SubCharacter fade factor the
         # chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
         # 1250-1295: the lighting dims to (1 - timer) * worldTintColor).
@@ -4010,6 +4163,10 @@ def main():
                  # W179 (AQRM fire audit): the cutscene fire lit/kill rows
                  # (the emitter start + the all-slot clear)
                  "fireStarts": [], "fireKills": [],
+                 # W181 (S6): the cutscene blood rows (the splash/pool/
+                 # clear of the func_8005F6B0/func_800625F4/func_8005E70C
+                 # family)
+                 "bloodSplashes": [], "bloodPools": [], "bloodClears": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [], "vibPlays": [],
@@ -4172,6 +4329,17 @@ def main():
                 return (k, r["step"], r.get("cfg"), r.get("mode"))
             if k == "fireKill":
                 return (k, r["step"])
+            # W181 (S6): the blood rows dedupe on the full site identity
+            # (the step + the args + the position semantics)
+            if k == "bloodSplash":
+                return (k, r["step"], r.get("size"), r.get("type"),
+                        r.get("posMode"), r.get("repeat"))
+            if k == "bloodPool":
+                return (k, r["step"], r.get("x"), r.get("z"),
+                        r.get("radius"), r.get("colorArg"),
+                        r.get("growthArg"))
+            if k == "bloodClear":
+                return (k, r["step"], r.get("filtered"))
             return (k, r["step"])
         fn_sigs = {}          # canonical content sig -> group idx
         fn_twin_sigs = {}     # (overlay, twin sig) -> group idx
@@ -4345,6 +4513,13 @@ def main():
                     entry["fireStarts"].append(r)
                 elif k == "fireKill":
                     entry["fireKills"].append(r)
+                # W181 (S6): the cutscene blood family
+                elif k == "bloodSplash":
+                    entry["bloodSplashes"].append(r)
+                elif k == "bloodPool":
+                    entry["bloodPools"].append(r)
+                elif k == "bloodClear":
+                    entry["bloodClears"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):
@@ -4644,6 +4819,10 @@ def main():
             # W179 (AQRM fire audit): the cutscene fire rows
             "fireStarts": len(entry["fireStarts"]),
             "fireKills": len(entry["fireKills"]),
+            # W181 (S6): the cutscene blood rows
+            "bloodSplashes": len(entry["bloodSplashes"]),
+            "bloodPools": len(entry["bloodPools"]),
+            "bloodClears": len(entry["bloodClears"]),
             "gaps": len(entry["gaps"]),
         })
     # ---- W159: THE NPC ROSTER IS GLOBAL PER DRIVER FUNCTION ------------

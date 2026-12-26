@@ -80,6 +80,15 @@ void sh1_anm_chara_anim_file_restore(void) {}
 int sh1_anm_chara_is_despawned(const char *charaName) {
     (void)charaName; return 0;
 }
+/* W181 (blood audit, gate repair): #867's transparency rows grew
+ * sh1_dms.c:5102's sh1_dms_chara_init_transparents calls onto the seam
+ * sh1_anm.h:144 but the harness's stub list was never extended — the
+ * harness stopped LINKING on main the day #867 merged (pre-existing
+ * breakage, proven on pristine origin/main; inert here exactly like the
+ * despawn stub above: no room is ever booted, nothing turns transparent). */
+void sh1_anm_chara_transparent_set(const char *charaName, int state) {
+    (void)charaName; (void)state;
+}
 
 /* NOTE: the sh1_audio_* seams the DMS driver fires are already defined by
  * sh1_audio.c (included above) — no stub needed.  They are inert here

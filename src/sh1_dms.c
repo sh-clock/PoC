@@ -842,6 +842,25 @@ extern void sh1_anm_player_set_visible(int set);
 extern void sh1_fire_cutscene_start(int cfgOverlay, int mode);
 extern void sh1_fire_kill(void);
 extern void sh1_anm_npc_set_visible(const char *charaName, int set);
+/* W181 (blood audit): the blood family's walk hands (sh1_blood.c —
+ * unity include order: sh1_dms.c precedes sh1_blood.c, the prototypes
+ * hoist above the walk's first use, the sh1_anm seam law). The
+ * splash/pool/clear requests queue as PENDING ROWS consumed at the
+ * family's sync head — the engine's own order (the driver case body
+ * runs, then the same tick's func_8005E89C advances the family,
+ * game_sys_states.c:110-130); sh1_blood_emitter_follow feeds the live
+ * emitter target (the engine re-reads the claimed NPC's position every
+ * tick, env_effects.c:526-534). */
+extern void sh1_blood_cutscene_splash(int32_t px, int32_t py, int32_t pz,
+                                       int size, int type, int charaId,
+                                       int charaNpcIdx,
+                                       int32_t cx, int32_t cy, int32_t cz);
+extern void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
+                                     int32_t radius, int32_t colorArg,
+                                     int32_t growthArg);
+extern void sh1_blood_cutscene_clear(int filtered);
+extern void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y,
+                                      int32_t z);
 /* W155: the positional SFX (sh1_audio.c — Sfx_WithFlagsPlay, sfx.c:151-204:
  * the source-to-player attenuation + the source-to-camera balance) */
 extern int sh1_audio_sfx_play_at_world(int sfxId, int volQ8,
@@ -1105,6 +1124,41 @@ typedef struct { int step, fnGroup, mode, cfg; } Sh1DmsSemFireStart;
 #define SH1_DMS_SEM_FIRESTARTS 4
 typedef struct { int step, fnGroup; } Sh1DmsSemFireKill;
 #define SH1_DMS_SEM_FIREKILLS 8
+/* W181 (blood audit): THE CUTSCENE BLOOD FAMILY — the case bodies'
+ * func_8005F6B0 splash / func_800625F4 pool / func_8005E70C clear
+ * rows (env_effects.c:782-1089/:1861-1882/:311-344). The corpus sites:
+ * AMUSE1 case 2 (the red-liquid throw — the helper func_800E73B4
+ * re-fired EVERY tick while the timer is inside (Q12(6.0), Q12(8.0)),
+ * map6_s04_2.c:2493/:3878-3905, pos = Harry's right-hand bone +
+ * SVECTOR(10,-17,30) Q8, USA (…, 9, 15)) and LAST3 case 49 (the birth
+ * spurts on the engine's own accumulator re-fire: += g_DeltaTime,
+ * fire at > Q12(0.3), then -= Q12(0.2) and -= Rng(0, Q12(0.1)-1),
+ * map7_s03_3.c:6457-6468, pos = NPC0 + (0.2, -0.9, 0.2) Q12; cleared
+ * by the case-50 func_8005E70C :6487); the pools HP1F03 case 0 x3
+ * (map3_s00_2.c:163-165) + POOL1 case 21 (map5_s02_2.c:650) + the
+ * case-45 skip-tail twin (:781, D_800D94F4 == 1-guarded — the only
+ * route to case 43+ is the fn's pre-switch skip gate
+ * (Pad_ButtonClickedBind(skip) at step 3..40 → SysWork_StateStepSet(0,
+ * 43), :504-507 — jumped BEFORE case 21's = 2 write, so case 44's
+ * !D_800D94F4 sets 1 and the guard PASSES on every route that reaches
+ * it) — carried as a plain row; the linear no-skip walk ends at case
+ * 42's StateStepReset → the default END, the #869 part-2 precedent)
+ * + the case-46 FILTERED type-1 clear (:789-793 — the corpus's ONLY
+ * filtered form). posMode: 0 =
+ * npc0Offset / 1 = playerBone; repeat: 0 = once / 1 = window (the
+ * timer strictly inside (winLoQ12, winHiQ12)) / 2 = interval (the
+ * accumulator). The corpus max is 1 splash row / 5 pools / 2 clears
+ * on one driver; 4/8/4 are the loud-reject bounds. */
+typedef struct { int step, fnGroup, size, type, posMode, repeat;
+                 char dmsChara[8]; int32_t offXQ12, offYQ12, offZQ12;
+                 int32_t winLoQ12, winHiQ12, intervalQ12; }
+    Sh1DmsSemBloodSplash;
+#define SH1_DMS_SEM_BLOODSPLASHES 4
+typedef struct { int step, fnGroup, radius, colorArg, growthArg;
+                 int32_t xQ12, yQ12, zQ12; } Sh1DmsSemBloodPool;
+#define SH1_DMS_SEM_BLOODPOOLS 8
+typedef struct { int step, fnGroup, filtered; } Sh1DmsSemBloodClear;
+#define SH1_DMS_SEM_BLOODCLEARS 4
 typedef struct { int step, fnGroup, kind, slot;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
@@ -1230,6 +1284,22 @@ typedef struct Sh1DmsPlayer {
     int                semFireStartsN;
     Sh1DmsSemFireKill  semFireKills[SH1_DMS_SEM_FIREKILLS];
     int                semFireKillsN;
+    /* W181: the case bodies' blood rows (the splash/pool/clear of the
+     * func_8005F6B0/func_800625F4/func_8005E70C family) + the LAST3
+     * re-fire accumulator (the engine's sysStateStepData[0] twin,
+     * zeroed at the interval row's step entry — the engine's own value
+     * at entry is a map-global leftover the corpus cannot fix) and the
+     * walk's own rng stream for the interval jitter (the engine draws
+     * its one global Rng_Rand16, main/rng.c — the module's stream is
+     * the family's own twin, the fire family's documented discipline) */
+    Sh1DmsSemBloodSplash semBloodSplash[SH1_DMS_SEM_BLOODSPLASHES];
+    int                   semBloodSplashN;
+    Sh1DmsSemBloodPool    semBloodPools[SH1_DMS_SEM_BLOODPOOLS];
+    int                   semBloodPoolsN;
+    Sh1DmsSemBloodClear   semBloodClears[SH1_DMS_SEM_BLOODCLEARS];
+    int                   semBloodClearsN;
+    int32_t               semBloodAccQ12;
+    uint32_t              semBloodRng;
     /* W148: the timer_C6 ramp rows + the per-slot fade state (the
      * SubCharacter's own timer_C6 values — the draw consumes them) */
     Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
@@ -1974,6 +2044,12 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                                           * the rest — the prior arm's lit/
                                           * kill rows must not leak */
                 p->semFireKillsN = 0;
+                p->semBloodSplashN = 0;  /* W181: the blood rows re-arm
+                                          * with the rest */
+                p->semBloodPoolsN = 0;
+                p->semBloodClearsN = 0;
+                p->semBloodAccQ12 = 0;
+                p->semBloodRng = 1u;
                 /* W148: the timer_C6 ramp state */
                 p->semTimerC6N = 0;
                 memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
@@ -2741,6 +2817,149 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             &p->semFireKills[p->semFireKillsN++];
                         r->step = step;
                         r->fnGroup = fg;
+                    }
+                }
+                /* W181 (blood audit): THE CUTSCENE BLOOD FAMILY — the
+                 * splash/pool/clear rows (func_8005F6B0/func_800625F4/
+                 * func_8005E70C). Same embed-first law as every other
+                 * family: the GLB's own rows serve, the compiled
+                 * k_semCBlood* twins are the no-embed fallback. The
+                 * embed's posMode/repeat are the extractor's own
+                 * strings; the offsets/windows ride as Q12 ints. */
+                {
+                    const JValue *bsJ = jarr(drv, "bloodSplashes");
+                    for (int i = 0; i < jcount(bsJ); i++) {
+                        const JValue *rv = jat(bsJ, i);
+                        if (!rv || rv->type != JV_OBJ) continue;
+                        if (p->semBloodSplashN >= SH1_DMS_SEM_BLOODSPLASHES)
+                            break;
+                        int step = jint(rv, "step", 0);
+                        int fg = jint(rv, "fnGroup", 0);
+                        const char *pm = jstr(rv, "posMode", "npc0Offset");
+                        const char *rp = jstr(rv, "repeat", "once");
+                        Sh1DmsSemBloodSplash cand;
+                        memset(&cand, 0, sizeof(cand));
+                        cand.step = step;
+                        cand.fnGroup = fg;
+                        cand.size = jint(rv, "size", 0);
+                        cand.type = jint(rv, "type", 0);
+                        cand.posMode = strcmp(pm, "playerBone") ? 0 : 1;
+                        cand.repeat = strcmp(rp, "window") ?
+                                    (strcmp(rp, "interval") ? 0 : 2) : 1;
+                        snprintf(cand.dmsChara, sizeof(cand.dmsChara), "%s",
+                                 jstr(rv, "dmsChara", ""));
+                        const JValue *of = jarr(rv, "offQ12");
+                        cand.offXQ12 = (jcount(of) > 0 &&
+                                      jat(of, 0) &&
+                                      jat(of, 0)->type == JV_NUM) ?
+                                     (int32_t)jat(of, 0)->num : 0;
+                        cand.offYQ12 = (jcount(of) > 1 &&
+                                      jat(of, 1) &&
+                                      jat(of, 1)->type == JV_NUM) ?
+                                     (int32_t)jat(of, 1)->num : 0;
+                        cand.offZQ12 = (jcount(of) > 2 &&
+                                      jat(of, 2) &&
+                                      jat(of, 2)->type == JV_NUM) ?
+                                     (int32_t)jat(of, 2)->num : 0;
+                        cand.winLoQ12 = jint(rv, "winLoQ12", 0);
+                        cand.winHiQ12 = jint(rv, "winHiQ12", 0);
+                        cand.intervalQ12 = jint(rv, "intervalQ12", 0);
+                        /* the dup key = the GENERATOR's own row identity
+                         * (the same fnGroup/step/size/type/posMode/repeat
+                         * key tools/gen_cutscene_drivers.py dedupes on) —
+                         * NOT (fnGroup, step) alone: HP1F03's three
+                         * pools-class twin sites share step+fnGroup by
+                         * design (the case body's three calls in a row,
+                         * map3_s00_2.c:163-165), the splash sites differ
+                         * in size/type/posMode even at one step */
+                        int dup = 0;
+                        for (int e = 0; e < p->semBloodSplashN && !dup; e++) {
+                            const Sh1DmsSemBloodSplash *q =
+                                &p->semBloodSplash[e];
+                            if (q->step == cand.step &&
+                                q->fnGroup == cand.fnGroup &&
+                                q->size == cand.size &&
+                                q->type == cand.type &&
+                                q->posMode == cand.posMode &&
+                                q->repeat == cand.repeat &&
+                                !strcmp(q->dmsChara, cand.dmsChara) &&
+                                q->offXQ12 == cand.offXQ12 &&
+                                q->offYQ12 == cand.offYQ12 &&
+                                q->offZQ12 == cand.offZQ12 &&
+                                q->winLoQ12 == cand.winLoQ12 &&
+                                q->winHiQ12 == cand.winHiQ12 &&
+                                q->intervalQ12 == cand.intervalQ12)
+                                dup = 1;
+                        }
+                        if (dup) continue;
+                        p->semBloodSplash[p->semBloodSplashN++] = cand;
+                    }
+                    const JValue *bpJ = jarr(drv, "bloodPools");
+                    for (int i = 0; i < jcount(bpJ); i++) {
+                        const JValue *rv = jat(bpJ, i);
+                        if (!rv || rv->type != JV_OBJ) continue;
+                        if (p->semBloodPoolsN >= SH1_DMS_SEM_BLOODPOOLS)
+                            break;
+                        int step = jint(rv, "step", 0);
+                        int fg = jint(rv, "fnGroup", 0);
+                        Sh1DmsSemBloodPool cand;
+                        memset(&cand, 0, sizeof(cand));
+                        cand.step = step;
+                        cand.fnGroup = fg;
+                        double xd = jnum(rv, "x", 0.0);
+                        double yd = jnum(rv, "y", 0.0);
+                        double zd = jnum(rv, "z", 0.0);
+                        cand.xQ12 = (int32_t)(xd >= 0 ? xd * 4096.0 + 0.5
+                                                    : xd * 4096.0 - 0.5);
+                        cand.yQ12 = (int32_t)(yd >= 0 ? yd * 4096.0 + 0.5
+                                                    : yd * 4096.0 - 0.5);
+                        cand.zQ12 = (int32_t)(zd >= 0 ? zd * 4096.0 + 0.5
+                                                    : zd * 4096.0 - 0.5);
+                        cand.radius = jint(rv, "radius", 0);
+                        cand.colorArg = jint(rv, "colorArg", 0);
+                        cand.growthArg = jint(rv, "growthArg", 0);
+                        /* the dup key = the GENERATOR's own (fnGroup, step,
+                         * x, z, radius, colorArg, growthArg) identity —
+                         * HP1F03's THREE case-0 pools share step+fnGroup
+                         * by design (map3_s00_2.c:163-165), a (step,
+                         * fnGroup)-only key would drop two of them */
+                        int dup = 0;
+                        for (int e = 0; e < p->semBloodPoolsN && !dup; e++) {
+                            const Sh1DmsSemBloodPool *q =
+                                &p->semBloodPools[e];
+                            if (q->step == cand.step &&
+                                q->fnGroup == cand.fnGroup &&
+                                q->xQ12 == cand.xQ12 &&
+                                q->yQ12 == cand.yQ12 &&
+                                q->zQ12 == cand.zQ12 &&
+                                q->radius == cand.radius &&
+                                q->colorArg == cand.colorArg &&
+                                q->growthArg == cand.growthArg)
+                                dup = 1;
+                        }
+                        if (dup) continue;
+                        p->semBloodPools[p->semBloodPoolsN++] = cand;
+                    }
+                    const JValue *bcJ = jarr(drv, "bloodClears");
+                    for (int i = 0; i < jcount(bcJ); i++) {
+                        const JValue *rv = jat(bcJ, i);
+                        if (!rv || rv->type != JV_OBJ) continue;
+                        if (p->semBloodClearsN >= SH1_DMS_SEM_BLOODCLEARS)
+                            break;
+                        int step = jint(rv, "step", 0);
+                        int fg = jint(rv, "fnGroup", 0);
+                        int filt = jint(rv, "filtered", 0);
+                        int dup = 0;
+                        for (int e = 0; e < p->semBloodClearsN && !dup; e++)
+                            if (p->semBloodClears[e].fnGroup == fg &&
+                                p->semBloodClears[e].step == step)
+                                dup = 1;
+                        if (dup) continue;
+                        Sh1DmsSemBloodClear *r =
+                            &p->semBloodClears[p->semBloodClearsN++];
+                        r->step = step;
+                        r->fnGroup = fg;
+                        r->filtered = filt;
                     }
                 }
                 /* W136-T4: THE A7 ROW FAMILIES — the ten the W127-era
@@ -3573,6 +3792,12 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semFireStartsN = 0;   /* W179: same reset law — the fire rows
                               * re-arm from zero */
     p->semFireKillsN = 0;
+    p->semBloodSplashN = 0;   /* W181: same reset law — the blood rows
+                              * re-arm from zero */
+    p->semBloodPoolsN = 0;
+    p->semBloodClearsN = 0;
+    p->semBloodAccQ12 = 0;
+    p->semBloodRng = 1u;
     p->semLightIntBootQ12 = sh1_scene_light_intensity_q12_get();
     /* W136-T4: the embed's malloc'd A7 rows — the compiled loader's
      * reset frees them so the compiled route serves under the chain (a
@@ -3871,6 +4096,49 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         Sh1DmsSemFireKill *t = &p->semFireKills[p->semFireKillsN++];
         t->step = d->fireKills[i].step;
         t->fnGroup = d->fireKills[i].fnGroup;
+    }
+    /* W181 (blood audit): the cutscene blood rows (k_semCBloodSplashes/
+     * k_semCBloodPools/k_semCBloodClears — the compiled twins of the
+     * embed's bloodSplashes[]/bloodPools[]/bloodClears[]) */
+    for (int i = 0; i < d->nBloodSplashes &&
+         p->semBloodSplashN < SH1_DMS_SEM_BLOODSPLASHES; i++) {
+        Sh1DmsSemBloodSplash *t =
+            &p->semBloodSplash[p->semBloodSplashN++];
+        memset(t, 0, sizeof(*t));
+        t->step = d->bloodSplashes[i].step;
+        t->fnGroup = d->bloodSplashes[i].fnGroup;
+        t->size = d->bloodSplashes[i].size;
+        t->type = d->bloodSplashes[i].type;
+        t->posMode = d->bloodSplashes[i].posMode;
+        t->repeat = d->bloodSplashes[i].repeat;
+        snprintf(t->dmsChara, sizeof(t->dmsChara), "%s",
+                 d->bloodSplashes[i].dmsChara);
+        t->offXQ12 = d->bloodSplashes[i].offXQ12;
+        t->offYQ12 = d->bloodSplashes[i].offYQ12;
+        t->offZQ12 = d->bloodSplashes[i].offZQ12;
+        t->winLoQ12 = d->bloodSplashes[i].winLoQ12;
+        t->winHiQ12 = d->bloodSplashes[i].winHiQ12;
+        t->intervalQ12 = d->bloodSplashes[i].intervalQ12;
+    }
+    for (int i = 0; i < d->nBloodPools &&
+         p->semBloodPoolsN < SH1_DMS_SEM_BLOODPOOLS; i++) {
+        Sh1DmsSemBloodPool *t = &p->semBloodPools[p->semBloodPoolsN++];
+        t->step = d->bloodPools[i].step;
+        t->fnGroup = d->bloodPools[i].fnGroup;
+        t->radius = d->bloodPools[i].radius;
+        t->colorArg = d->bloodPools[i].colorArg;
+        t->growthArg = d->bloodPools[i].growthArg;
+        t->xQ12 = d->bloodPools[i].xQ12;
+        t->yQ12 = d->bloodPools[i].yQ12;
+        t->zQ12 = d->bloodPools[i].zQ12;
+    }
+    for (int i = 0; i < d->nBloodClears &&
+         p->semBloodClearsN < SH1_DMS_SEM_BLOODCLEARS; i++) {
+        Sh1DmsSemBloodClear *t =
+            &p->semBloodClears[p->semBloodClearsN++];
+        t->step = d->bloodClears[i].step;
+        t->fnGroup = d->bloodClears[i].fnGroup;
+        t->filtered = d->bloodClears[i].filtered;
     }
     /* W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor the
      * chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
@@ -5761,6 +6029,250 @@ static void sem_fire_group(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W181 (blood audit): THE CUTSCENE BLOOD FIRE — the row's spawn
+ * position + the emitter-chara stand-in. The engine's AMUSE1 form
+ * rotates SVECTOR(10,-17,30) Q8 through HarryBone_RightHand's world
+ * matrix (func_800E73B4, map6_s04_2.c:3883-3895) and the LAST3 form
+ * adds (0.2,-0.9,0.2) Q12 to NPC0's position (map7_s03_3.c:6462-6464);
+ * the walk has NO bone pipeline (the smoke family's own precedent,
+ * sh1_smoke.c:156), so the offset rides in WORLD space on the DMS
+ * track sample of the row's own chara (HERO / LITL) — the documented
+ * deviation. The emitter chara (the engine's arg1: NPC_CHARA(0)) is
+ * the DMS roster's FIRST non-player entry (the npcAnim link's own
+ * slot law): ICU = the parasite for AMUSE1, LITL = the LittleIncubus
+ * for LAST3. */
+/* the emitter chara's DMS position (the engine's arg1 NPC0 = the roster's
+ * first non-player entry — the npcAnim link's own slot law; ICU = the
+ * parasite for AMUSE1, LITL = the LittleIncubus for LAST3). The follow
+ * target stands in at the origin when the roster carries no NPC. */
+static void sem_blood_emitter_pos(Sh1DmsPlayer *p, int32_t cpos[3]) {
+    char roster[17][5];
+    int n = sh1_dms_chara_roster(p, roster, 16);
+    const char *em = NULL;
+    for (int q = 0; q < n && !em; q++) {
+        const char *cn = sh1_anm_dms_chara_name(roster[q]);
+        if (cn && !strcmp(cn, "Harry")) continue;   /* the player */
+        em = roster[q];      /* the first non-player entry = NPC0 */
+    }
+    int32_t pr[3];
+    if (!em || !dms_character_transform_get(cpos, pr, em, p->timerQ12,
+                                            &p->dms)) {
+        cpos[0] = cpos[1] = cpos[2] = 0;
+    }
+}
+static int sem_blood_pos(Sh1DmsPlayer *p, const Sh1DmsSemBloodSplash *r,
+                         int32_t pos[3], int32_t cpos[3]) {
+    int32_t pp[3], pr[3];
+    if (!dms_character_transform_get(pp, pr, r->dmsChara, p->timerQ12,
+                                     &p->dms)) {
+        /* no track: the world origin stands in (the row still fires) */
+        pp[0] = pp[1] = pp[2] = 0;
+    }
+    pos[0] = pp[0] + r->offXQ12;
+    pos[1] = pp[1] + r->offYQ12;
+    pos[2] = pp[2] + r->offZQ12;
+    if (cpos) sem_blood_emitter_pos(p, cpos);
+    return 1;
+}
+
+static void sem_blood_splash_apply(Sh1DmsPlayer *p, int step,
+                                   const Sh1DmsSemBloodSplash *r,
+                                   const char *src) {
+    int32_t pos[3], cpos[3];
+    sem_blood_pos(p, r, pos, cpos);
+    /* the module's charaId: the corpus's emitter charas (the parasite /
+     * the LittleIncubus) are neither SplitHead nor Floatstinger — 0 =
+     * the common case (the depth bias 32, overridden by the size-9 33);
+     * charaNpcIdx = Chara_NpcIdxGet(NPC0) = 0 (the emitter's own npc
+     * slot, func_8005F6B0's D_800C42E8[i].field_1 write) */
+    sh1_blood_cutscene_splash(pos[0], pos[1], pos[2], r->size, r->type,
+                              0, 0, cpos[0], cpos[1], cpos[2]);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: func_8005F6B0(%s, Q12(%.3f, %.3f, "
+               "%.3f), %d, %d) — the blood splash (%s; the engine's own "
+               "%s form)\n", step, r->dmsChara,
+               pos[0] / 4096.0, pos[1] / 4096.0, pos[2] / 4096.0,
+               r->size, r->type, src,
+               r->repeat == 1 ? "window re-fire" :
+               r->repeat == 2 ? "accumulator re-fire" : "one-shot");
+}
+
+/* the ONE-SHOT blood rows — the once-mode splash, the pools, and the
+ * clears (fired at the step's entry, the engine's once-per-visit case
+ * law — HP1F03 case 0's three pools, map3_s00_2.c:163-165, run in a
+ * case that advances the same tick). Also re-arms the interval
+ * accumulator at the interval row's own step entry. */
+static void sem_blood_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semBloodSplashN > 0) {
+        for (int i = 0; i < p->semBloodSplashN; i++) {
+            const Sh1DmsSemBloodSplash *r = &p->semBloodSplash[i];
+            if (r->fnGroup != fn) continue;
+            if (r->step == step && r->repeat == 0)
+                sem_blood_splash_apply(p, step, r, "the embed's row");
+            if (r->step == step && r->repeat == 2)
+                p->semBloodAccQ12 = 0;   /* sysStateStepData[0] at entry */
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nBloodSplashes; i++) {
+            const Sh1SemCBloodSplash *r = &cd->bloodSplashes[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (r->repeat == 0) {
+                Sh1DmsSemBloodSplash tmp;
+                memset(&tmp, 0, sizeof(tmp));
+                tmp.step = r->step; tmp.fnGroup = r->fnGroup;
+                tmp.size = r->size; tmp.type = r->type;
+                tmp.posMode = r->posMode; tmp.repeat = r->repeat;
+                snprintf(tmp.dmsChara, sizeof(tmp.dmsChara), "%s",
+                         r->dmsChara);
+                tmp.offXQ12 = r->offXQ12; tmp.offYQ12 = r->offYQ12;
+                tmp.offZQ12 = r->offZQ12;
+                tmp.winLoQ12 = r->winLoQ12; tmp.winHiQ12 = r->winHiQ12;
+                tmp.intervalQ12 = r->intervalQ12;
+                sem_blood_splash_apply(p, step, &tmp, "the compiled row");
+            }
+            if (r->repeat == 2)
+                p->semBloodAccQ12 = 0;
+        }
+    }
+    if (p->semBloodPoolsN > 0) {
+        for (int i = 0; i < p->semBloodPoolsN; i++) {
+            const Sh1DmsSemBloodPool *r = &p->semBloodPools[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_blood_cutscene_pool(r->xQ12, r->yQ12, r->zQ12,
+                                    r->radius, r->colorArg, r->growthArg);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: func_800625F4(Q12(%.2f, %.2f, "
+                       "%.2f), %d, %d, %d) — the blood pool (the embed's "
+                       "row)\n", step, r->xQ12 / 4096.0, r->yQ12 / 4096.0,
+                       r->zQ12 / 4096.0, r->radius, r->colorArg,
+                       r->growthArg);
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nBloodPools; i++) {
+            const Sh1SemCBloodPool *r = &cd->bloodPools[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_blood_cutscene_pool(r->xQ12, r->yQ12, r->zQ12,
+                                    r->radius, r->colorArg, r->growthArg);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: func_800625F4(Q12(%.2f, %.2f, "
+                       "%.2f), %d, %d, %d) — the blood pool (the compiled "
+                       "row)\n", step, r->xQ12 / 4096.0, r->yQ12 / 4096.0,
+                       r->zQ12 / 4096.0, r->radius, r->colorArg,
+                       r->growthArg);
+        }
+    }
+    if (p->semBloodClearsN > 0) {
+        for (int i = 0; i < p->semBloodClearsN; i++) {
+            const Sh1DmsSemBloodClear *r = &p->semBloodClears[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_blood_cutscene_clear(r->filtered);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: func_8005E70C() — the %s blood "
+                       "clear (the embed's row)\n", step,
+                       r->filtered ? "FILTERED type-1" : "full");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nBloodClears; i++) {
+            const Sh1SemCBloodClear *r = &cd->bloodClears[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_blood_cutscene_clear(r->filtered);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: func_8005E70C() — the %s blood "
+                       "clear (the compiled row)\n", step,
+                       r->filtered ? "FILTERED type-1" : "full");
+        }
+    }
+}
+
+/* the PER-TICK blood re-fires — the engine's case body runs EVERY tick
+ * the step holds: the AMUSE1 window (func_800E73B4(g_Cutscene_Timer)
+ * called every tick of case 2 AFTER Event_CutsceneTimerAdvance,
+ * map6_s04_2.c:2491-2494; the splash re-fires while the ADVANCED timer
+ * is strictly inside (Q12(6.0), Q12(8.0)) — func_800E73B4's own `if`,
+ * map6_s04_2.c:3888) and the LAST3 accumulator (sysStateStepData[0]
+ * += g_DeltaTime; if (> Q12(0.3)) { fire; -= Q12(0.2); -= Rng(0,
+ * Q12(0.1)-1); }, map7_s03_3.c:6457-6468 — one Rng_Rand16 draw before
+ * the fire, map7_s03_3.c:6461). The emitter-follow target rides the
+ * same per-tick pass (the engine re-reads the claimed NPC's position
+ * every tick, env_effects.c:526-534) — only rows whose size claims a
+ * slot (arg2 != 8, func_8005F6B0 :877-904; LAST3's size 8 claims none). */
+static void sem_blood_tick(Sh1DmsPlayer *p, int step, double dt) {
+    const int fn = p->semFnIdx;
+    if (p->semBloodSplashN > 0) {
+        for (int i = 0; i < p->semBloodSplashN; i++) {
+            const Sh1DmsSemBloodSplash *r = &p->semBloodSplash[i];
+            if (r->fnGroup != fn) continue;
+            if (r->repeat == 1 && r->step == step &&
+                p->timerQ12 > r->winLoQ12 && p->timerQ12 < r->winHiQ12)
+                sem_blood_splash_apply(p, step, r, "the embed's row");
+            if (r->repeat == 2 && r->step == step) {
+                p->semBloodAccQ12 += DMS_DT_Q12(dt);
+                if (p->semBloodAccQ12 > r->intervalQ12) {
+                    sem_blood_splash_apply(p, step, r, "the embed's row");
+                    p->semBloodAccQ12 -= 2048;      /* Q12(0.2f) */
+                    p->semBloodRng = p->semBloodRng * 1664525u + 1013904223u;
+                    p->semBloodAccQ12 -= (int32_t)(
+                        (uint32_t)(p->semBloodRng >> 17) % 410u);
+                }
+            }
+            if (r->size != 8) {   /* the emitter-claiming rows only */
+                int32_t cpos[3];
+                sem_blood_emitter_pos(p, cpos);
+                sh1_blood_emitter_follow(0, cpos[0], cpos[1], cpos[2]);
+            }
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nBloodSplashes; i++) {
+            const Sh1SemCBloodSplash *r = &cd->bloodSplashes[i];
+            if (r->fnGroup != fn) continue;
+            if (r->repeat == 1 && r->step == step &&
+                p->timerQ12 > r->winLoQ12 && p->timerQ12 < r->winHiQ12) {
+                Sh1DmsSemBloodSplash tmp;
+                memset(&tmp, 0, sizeof(tmp));
+                tmp.step = r->step; tmp.fnGroup = r->fnGroup;
+                tmp.size = r->size; tmp.type = r->type;
+                tmp.posMode = r->posMode; tmp.repeat = r->repeat;
+                snprintf(tmp.dmsChara, sizeof(tmp.dmsChara), "%s",
+                         r->dmsChara);
+                tmp.offXQ12 = r->offXQ12; tmp.offYQ12 = r->offYQ12;
+                tmp.offZQ12 = r->offZQ12;
+                tmp.winLoQ12 = r->winLoQ12; tmp.winHiQ12 = r->winHiQ12;
+                tmp.intervalQ12 = r->intervalQ12;
+                sem_blood_splash_apply(p, step, &tmp, "the compiled row");
+            }
+            if (r->repeat == 2 && r->step == step) {
+                p->semBloodAccQ12 += DMS_DT_Q12(dt);
+                if (p->semBloodAccQ12 > r->intervalQ12) {
+                    Sh1DmsSemBloodSplash tmp;
+                    memset(&tmp, 0, sizeof(tmp));
+                    tmp.step = r->step; tmp.fnGroup = r->fnGroup;
+                    tmp.size = r->size; tmp.type = r->type;
+                    tmp.posMode = r->posMode; tmp.repeat = r->repeat;
+                    snprintf(tmp.dmsChara, sizeof(tmp.dmsChara), "%s",
+                             r->dmsChara);
+                    tmp.offXQ12 = r->offXQ12; tmp.offYQ12 = r->offYQ12;
+                    tmp.offZQ12 = r->offZQ12;
+                    sem_blood_splash_apply(p, step, &tmp, "the compiled row");
+                    p->semBloodAccQ12 -= 2048;      /* Q12(0.2f) */
+                    p->semBloodRng = p->semBloodRng * 1664525u + 1013904223u;
+                    p->semBloodAccQ12 -= (int32_t)(
+                        (uint32_t)(p->semBloodRng >> 17) % 410u);
+                }
+            }
+            if (r->size != 8) {   /* the emitter-claiming rows only */
+                int32_t cpos[3];
+                sem_blood_emitter_pos(p, cpos);
+                sh1_blood_emitter_follow(0, cpos[0], cpos[1], cpos[2]);
+            }
+        }
+    }
+}
+
 /* the step's one-shot rows — fired ONCE per step visit (the entered
  * latch); the scrub-back re-arms (a replay re-fires, the PoC's viewer
  * semantics — the engine is linear) */
@@ -5808,6 +6320,13 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     if (p->semEntered[step]) return;
     p->semEntered[step] = 1;
     const int fn = p->semFnIdx;
+    /* W181 (blood audit): the case body's ONE-SHOT blood rows (the
+     * pools, the clears, a once-mode splash) + the interval
+     * accumulator's step-entry re-arm (the engine's case law: the body
+     * runs once per step visit, the switch advances; the per-tick
+     * window/interval re-fires ride the walk's own (b1.55) block after
+     * the timer advance) */
+    sem_blood_group(p, step);
     /* W170: the case body's g_SysWork.lightIntensity = Q12(x) write */
     sem_lightint_fire_group(p, step);
     /* W179: the case body's own fire lit (the config write + the emitter
@@ -7346,6 +7865,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 }
             }
         }
+        /* (b1.45) W181 (blood audit): THE PER-TICK BLOOD RE-FIRES — the
+         * engine's case body runs EVERY tick the step holds, in its own
+         * statement order AFTER Event_CutsceneTimerAdvance: the AMUSE1
+         * case-2 helper func_800E73B4(g_Cutscene_Timer)
+         * (map6_s04_2.c:2491-2494) re-fires the splash while the
+         * ADVANCED timer is strictly inside (Q12(6.0), Q12(8.0))
+         * (:3888), and the LAST3 case-49 accumulator (+= g_DeltaTime,
+         * fire at > Q12(0.3), -= Q12(0.2), -= Rng(0, Q12(0.1)-1),
+         * map7_s03_3.c:6457-6468) re-fires on its own clock. The live
+         * emitter-follow target rides the same pass (the engine
+         * re-reads the claimed NPC's position every tick,
+         * env_effects.c:526-534). */
+        sem_blood_tick(p, step, dt);
         /* (b1.5) W148: THE timer_C6 RAMP — the engine's own case-body
          * order (Event_CutsceneTimerAdvance THEN the ramp, map7_s03_3.c:
          * 7145-7151): the per-tick SubCharacter fade factor. The chara

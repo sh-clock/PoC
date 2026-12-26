@@ -2625,6 +2625,32 @@ static int sh1_cutscene_npc_cleared(const DrawItem *it) {
     return 0;
 }
 
+/* W181 (S6): func_80055A90's TWO outputs (bodyprog_80055028.c:463-506) —
+ * the blood prims' lit pass pair: pass1 = the DPCS fog composite (IR0 =
+ * Q12(1) - fog.intensity - fogRamp<<4, RGB = fog.color, FC = 0), pass2 =
+ * the DPCL brightness x worldTint (IR1..3 = bright << 5, IR0 = fogRamp<<4).
+ * The port's own gte_dpcs_fc0/gte_dpcl_fc0 (sh1_env.c, DuckStation-verified)
+ * + engine_fog_vertex's ramp (sh1_fog.c). The engine's depth arg is the
+ * merged SZ << 4; :468-476 shifts it >> 4 back to the raw SZ and indexes
+ * the fog ramp (the same index engine_fog_vertex uses). */
+static void blood_80055A90_colors(const Renderer *R, int bright, int szQ8,
+                                  int p1[3], int p2[3]) {
+    int ramp = 0xFF << 4;
+    if (R->fog) {
+        int d = szQ8;
+        if (d < 0) d = 0;
+        if (d < (1 << R->fog->depthShift))
+            ramp = R->fog->fogRamp[(d << 7) >> R->fog->depthShift] << 4;
+    }
+    int dp = 4096 - (R->fog ? R->fog->fogIntensity : 0) - ramp;
+    if (dp < 0) dp = 0;
+    for (int c = 0; c < 3; c++) {
+        p1[c] = R->fog ? gte_dpcs_fc0(R->fog->fogColor[c], dp) : 128;
+        p2[c] = R->env ? gte_dpcl_fc0(R->env->worldTintColor[c],
+                                      bright << 5, ramp) : bright;
+    }
+}
+
 static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
     const Scene *sc = R->sc;
     if (g_lightDump && R->env) {
@@ -2829,6 +2855,16 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
     int nUfoCap = 0;
     if (R->ufo && R->ufo->enabled)
         nUfoCap += 60;
+    /* W181 (S6): the blood headroom — the family's realistic engine
+     * worst case: the sprays (<= BLOOD_COUNT_MAX live, FOUR stacked
+     * quads each, func_80060044:1337-1364) + the splats (<= the splat
+     * buffer's 150, THREE quads each, func_800611C0:1731-1745) + the
+     * pools (the corpus's own concurrent max is 3 — HP1F03's case-0
+     * triple; 8 slots of headroom x the 16 lattice cells x 3 quads,
+     * func_80062708:2008-2105). */
+    int nBloodCap = 0;
+    if (R->blood && R->blood->enabled)
+        nBloodCap += BLOOD_COUNT_MAX * 4 + BLOOD_SPLAT_COUNT * 3 + 8 * 48;
     /* V45 B2-F1 (AUDIT_V45_B2.md F1; VERIFY_V45_V1.md finding 1): the
      * glass + TV headroom the W77/W89 accounting missed. Glass emits
      * ONE entry per live shard (the kind-7 collect below, loop bound
@@ -2850,9 +2886,11 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
     PostEnt *post = (PostEnt *)malloc(sizeof(PostEnt) *
                                       (size_t)(nQuadMax + SNOW_COUNT_MAX + FIRE_COUNT_MAX +
                                                nAcidSmokeCap + nDroolCap + nUfoCap +
+                                               nBloodCap +
                                                nGlassTvCap + 65 + 112));
     int nPostCap = nQuadMax + SNOW_COUNT_MAX + FIRE_COUNT_MAX +
-                   nAcidSmokeCap + nDroolCap + nUfoCap + nGlassTvCap + 65 + 112;
+                   nAcidSmokeCap + nDroolCap + nUfoCap + nBloodCap +
+                   nGlassTvCap + 65 + 112;
     int nPost = 0, seq = 0;
     int nFlake = 0;
     const Snow *S = R->snow;
@@ -3890,6 +3928,397 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
             fprintf(R->snowDump, "ufo frame: live=%d candidates=%d culled=%d quads=%d beam=%d\n",
                     U->liveCount, nUfoCand, nUfoCull, nUfoDraw, U->beamThisFrame);
     }
+
+
+
+    /* ---- W181 (S6): collect the BLOOD family (env_effects.c — the SPRAY
+     * func_80060044, the SPLAT func_800611C0, the POOL func_80062708; the
+     * projection + size + light + OT half of the fused advance/draw; the
+     * tick recorded the POST-advance world state and the PRE-advance ages
+     * at the same points the engine reads them). VERBATIM per form:
+     *   the SPRAY: the culls (SZ - bias) <= 0 / >> 3 >= OT / |sxy| >
+     *   200/160 (:1156-1160), the screen half-size ((field_1*3 +
+     *   agePre*2/327 + (field_0 < 3 ? field_1 : 0)) * 224 / SZ,
+     *   :1163-1166), the 32x32 sheet cell u = ((field_0 & 7) + 2) << 5,
+     *   v = MIN(agePre/327, 7) << 5 with the engine's own XOR corner
+     *   flips (:1168-1265 — the p/q/r = bit0/bit1-flip forms), the lit
+     *   FOUR stacked quads [0] tpage 43 ABR-1 / [1]+[2] tpage 75 ABR-2 /
+     *   [3] tpage 43 ABR-1, the colors func_80055A90's two outputs
+     *   (pass1 = the DPCS fog composite, pass2 = the DPCL brightness x
+     *   worldTint x fogRamp, 0xFF - agePre*16/327, :1337-1364), the
+     *   bucket (SZ - bias) >> 3.
+     *   the SPLAT: the Q12(20) Manhattan camera cull (:1534-1548), the
+     *   half-size MIN((agePre * field_1 * 16) / 816, field_1 << 5)
+     *   (:1549-1557), the floor quad (±half in x/z at the floor y, the
+     *   corner order (x-,z+) (x+,z+) (x-,z-) (x+,z-), :1559-1576), the
+     *   merged SZ = the 4-corner mean, the corner-4 culls, the 2x8
+     *   drying grid u = (!(field_0 & 8)) << 5, v = (field_B == 3 ? 224 :
+     *   MIN(agePre/408, 7)) << 5 (:1595-1607), the brightness ramps
+     *   (:1717-1728), the THREE quads [0] tpage 0x2B ABR-1 pass1 / [1]
+     *   tpage 0x4B ABR-2 pass2 / [2] the [0] copy (:1731-1745), the
+     *   bucket SZ >> 3.
+     *   the POOL: the 5x5 world lattice (x - r + (r >> 1) * j, the
+     *   floor y, z - r + (r >> 1) * i — :1997-2006), the 16 8x8-cell
+     *   quads (u = 224 + j*8, v = sheetRow*32 + i*8, :2008-2063), the
+     *   per-quad corner cull + the merged SZ, the brightness
+     *   160 - ((age - Q12(5)) >> 10) min 32 (:2065-2080), the THREE quads
+     *   [0] tpage 43 ABR-1 clut 147/(304,2) pass1 / [1] tpage 0x4B ABR-2
+     *   clut (color << 6)|0x13 pass2 / [2] tpage 75 ABR-2 clut 147 pass1
+     *   (:2082-2105), the bucket (SZ + 0x100) >> 3 (the type-4 OT shift,
+     *   :1909). The engine projects from the PLAYER's integer position;
+     *   the PoC projects from the real camera (the fire family's
+     *   documented deviation). */
+    int nBloodCand = 0, nBloodCull = 0, nBloodDraw = 0;
+    int nDbgPoolSkip = 0, nDbgPoolPrinted = 0;
+    if (R->blood && R->blood->enabled && R->dbgItem < 0) {
+        const Blood *Bd = R->blood;
+        float scaleX = R->enginePixScale > 1e-6f ? R->enginePixScale : 1.0f;
+        float scaleY = R->enginePixScaleY > 1e-6f ? R->enginePixScaleY : 1.0f;
+        /* the engine's own corner-flip table (the spray's field_0 >> 3 /
+         * the splat's field_0 & 7): p = bit0 flipped, q = bit1 flipped,
+         * r = p ^ q; the corner offsets (u0,v0..u3,v3) = the 0x1F/0
+         * pattern of the XOR forms, env_effects.c:1186-1297/:1601-1716 */
+        for (int i = 0; i < BLOOD_COUNT_MAX && nPost < nPostCap; i++) {
+            const BloodPart *p = &Bd->p[i];
+            if (!p->draw) continue;
+            int32_t sx, sy; float depth;
+            int32_t rx, ry, SZ;
+            {
+                /* the decomp-frame Q12 -> the glTF point (x, -y, -z) */
+                float gx = (float)(p->wx >> 4) * (1.0f / 256.0f);
+                float gy = -(float)(p->y >> 4) * (1.0f / 256.0f);
+                float gz = -(float)(p->wz >> 4) * (1.0f / 256.0f);
+                if (gteViewP) {
+                    gte_rtps_world(&sx, &sy, &SZ, gteViewP, gx, gy, gz);
+                } else {
+                    float cx = viewProj.m[0]*gx + viewProj.m[4]*gy + viewProj.m[8]*gz  + viewProj.m[12];
+                    float cy = viewProj.m[1]*gx + viewProj.m[5]*gy + viewProj.m[9]*gz  + viewProj.m[13];
+                    float cw = viewProj.m[3]*gx + viewProj.m[7]*gy + viewProj.m[11]*gz + viewProj.m[15];
+                    if (cw <= 1e-6f) { nBloodCull++; continue; }
+                    float vz = view.m[2]*gx + view.m[6]*gy + view.m[10]*gz + view.m[14];
+                    depth = -vz;
+                    if (depth <= 0.05f) { nBloodCull++; continue; }
+                    float fsx = (cx / cw + 1.0f) * 0.5f * (float)fb->w;
+                    float fsy = (1.0f - (cy / cw + 1.0f) * 0.5f) * (float)fb->h;
+                    if (R->opts.ps1)
+                        gte_snap_screen(&fsx, &fsy, R->enginePixScale, R->enginePixScaleY);
+                    sx = (int32_t)floorf(fsx / scaleX);
+                    sy = (int32_t)floorf(fsy / scaleY);
+                    SZ = (int32_t)floorf(depth * 256.0f);      /* gte_stsz */
+                }
+                rx = sx - 160; ry = sy - 112;
+            }
+            nBloodCand++;
+            if (getenv("FOGPOC_ITDBG") && p->type == 1 && nDbgPoolPrinted < 8) {
+                nDbgPoolPrinted++;
+                fprintf(stderr, "ITDBG spray cand %d: wx=%d y=%d wz=%d "
+                        "rx=%d ry=%d SZ=%d bias=%d draw=%d type=%d\n", i,
+                        p->wx, p->y, p->wz, (int)rx, (int)ry, (int)SZ,
+                        (int)p->c[3], p->draw, p->type);
+            }
+            (void)depth;
+            int color = p->c[2];   /* the SPRAY's clut row (c[2] = the
+                                   * func_8005F55C remap, the splash's
+                                   * field_C.s_1.field_2) */
+            if (p->type == 1) {
+                /* ---- the SPRAY ---- */
+                int bias = p->c[3];
+                int agePre = (int)p->agePre;
+                if ((SZ - bias) <= 0 || ((SZ - bias) >> 3) >= BLOOD_OT_SIZE ||
+                    rx > 200 || rx < -200 || ry > 160 || ry < -160) {
+                    nBloodCull++; continue;
+                }
+                int half = (((int)p->c[1] * 3) + (agePre * 2) / 327 +
+                            ((int)p->c[0] < 3 ? (int)p->c[1] : 0)) *
+                           BLOOD_GEOM_SCREEN / (int)SZ;
+                if (half < 2) half = 2;
+                /* the cell + the engine's XOR corner flips */
+                int a = (int)p->c[0] >> 3;
+                int qq = (a >> 1) ^ 1; qq &= 1;
+                int pp = (a ^ 1) & 1;
+                int rr = pp ^ qq;
+                int b2 = (a & 4) != 0;
+                int cond_r  = ((!b2 && !rr) || (b2 && rr));
+                int cond_p  = ((!b2 && !pp) || (b2 && pp));
+                int cond_q  = ((!b2 && !qq) || (b2 && qq));
+                int ub = (((int)p->c[0] & 7) + 2) << 5;
+                int vb = (agePre / 327 > 7 ? 7 : agePre / 327) << 5;
+                int uc[4] = { cond_r ? 0 : 0x1F, cond_p ? 0 : 0x1F,
+                              cond_p ? 0x1F : 0, cond_r ? 0x1F : 0 };
+                int vc[4] = { b2 ? 0x1F : 0, cond_q ? 0x1F : 0,
+                              cond_q ? 0 : 0x1F, (a < 4) ? 0x1F : 0 };
+                int uvs[4][2];
+                for (int k = 0; k < 4; k++) {
+                    uvs[k][0] = (ub + uc[k]) - BLOOD_TIM_SPRAY_U;
+                    uvs[k][1] = vb + vc[k];
+                }
+                /* the two func_80055A90 outputs */
+                int bright = 0xFF - (agePre * 16) / 327;
+                if (bright < 0) bright = 0;
+                int p1[3], p2[3];
+                blood_80055A90_colors(R, bright, SZ, p1, p2);
+                int xe[4] = { 160 + rx - half, 160 + rx + half,
+                              160 + rx - half, 160 + rx + half };
+                int ye[4] = { 112 + ry - half, 112 + ry - half,
+                              112 + ry + half, 112 + ry + half };
+                int bucket = (SZ - bias) >> 3;
+                /* the lit emission's addPrim order [0][1][2][3]: the OT
+                 * LIFO paints [3] first (below) — [0] (ABR-1) on top */
+                struct { int abl; int prim; } passes[4] = {
+                    { 1, 0 }, { 2, 1 }, { 2, 0 }, { 1, 0 } };
+                for (int k = 0; k < 4 && nPost < nPostCap; k++) {
+                    PostEnt pe;
+                    memset(&pe, 0, sizeof(pe));
+                    pe.bucket = bucket; pe.seq = seq++; pe.kind = 7;
+                    pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
+                    FireDraw *fd = &pe.fdraw;
+                    fd->sheet = 7;
+                    fd->clutRow = color;
+                    fd->ablend = passes[k].abl;
+                    const int *cc = passes[k].prim ? p2 : p1;
+                    fd->primR = cc[0]; fd->primG = cc[1]; fd->primB = cc[2];
+                    fd->depth = (float)SZ * (1.0f / 256.0f);
+                    fd->x0 = (int)floorf((float)xe[0] * scaleX); fd->y0 = (int)floorf((float)ye[0] * scaleY);
+                    fd->x1 = (int)floorf((float)xe[1] * scaleX); fd->y1 = (int)floorf((float)ye[1] * scaleY);
+                    fd->x2 = (int)floorf((float)xe[2] * scaleX); fd->y2 = (int)floorf((float)ye[2] * scaleY);
+                    fd->x3 = (int)floorf((float)xe[3] * scaleX); fd->y3 = (int)floorf((float)ye[3] * scaleY);
+                    fd->u0 = uvs[0][0]; fd->v0 = uvs[0][1];
+                    fd->u1 = uvs[1][0]; fd->v1 = uvs[1][1];
+                    fd->u2 = uvs[2][0]; fd->v2 = uvs[2][1];
+                    fd->u3 = uvs[3][0]; fd->v3 = uvs[3][1];
+                    post[nPost++] = pe; nBloodDraw++;
+                }
+            } else if (p->type == 2) {
+                /* ---- the SPLAT ---- */
+                int32_t sxs[4], sys[4], szs[4];
+                int agePre = blood_f10_s32(p);         /* field_168's own read */
+                int half = (agePre * (int)p->c[1] * 16) / 816;
+                if (half > ((int)p->c[1] << 5)) half = (int)p->c[1] << 5;
+                if (p->flags == 3) half = (int)p->c[1] << 5;
+                int32_t corners[4][3] = {
+                    { p->wx - half, (int32_t)p->y, p->wz + half },
+                    { p->wx + half, (int32_t)p->y, p->wz + half },
+                    { p->wx - half, (int32_t)p->y, p->wz - half },
+                    { p->wx + half, (int32_t)p->y, p->wz - half },
+                };
+                int ok = 1;
+                for (int c = 0; c < 4; c++) {
+                    float gx = (float)(corners[c][0] >> 4) * (1.0f / 256.0f);
+                    float gy = -(float)(corners[c][1] >> 4) * (1.0f / 256.0f);
+                    float gz = -(float)(corners[c][2] >> 4) * (1.0f / 256.0f);
+                    if (gteViewP) {
+                        gte_rtps_world(&sxs[c], &sys[c], &szs[c], gteViewP, gx, gy, gz);
+                        sxs[c] -= 160; sys[c] -= 112;
+                        continue;
+                    }
+                    float cx = viewProj.m[0]*gx + viewProj.m[4]*gy + viewProj.m[8]*gz  + viewProj.m[12];
+                    float cy = viewProj.m[1]*gx + viewProj.m[5]*gy + viewProj.m[9]*gz  + viewProj.m[13];
+                    float cw = viewProj.m[3]*gx + viewProj.m[7]*gy + viewProj.m[11]*gz + viewProj.m[15];
+                    if (cw <= 1e-6f) { ok = 0; break; }
+                    float vz = view.m[2]*gx + view.m[6]*gy + view.m[10]*gz + view.m[14];
+                    float d = -vz;
+                    if (d <= 0.05f) { ok = 0; break; }
+                    float fsx = (cx / cw + 1.0f) * 0.5f * (float)fb->w;
+                    float fsy = (1.0f - (cy / cw + 1.0f) * 0.5f) * (float)fb->h;
+                    if (R->opts.ps1)
+                        gte_snap_screen(&fsx, &fsy, R->enginePixScale, R->enginePixScaleY);
+                    sxs[c] = (int32_t)floorf(fsx / scaleX) - 160;
+                    sys[c] = (int32_t)floorf(fsy / scaleY) - 112;
+                    szs[c] = (int32_t)floorf(d * 256.0f);
+                }
+                if (!ok) { nBloodCull++; continue; }
+                int32_t szAvg = (szs[0] + szs[1] + szs[2] + szs[3]) >> 2;
+                if ((szAvg - 8) <= 0 || ((szAvg - 8) >> 3) >= BLOOD_OT_SIZE ||
+                    sxs[3] > 200 || sxs[3] < -200 || sys[3] > 160 || sys[3] < -160) {
+                    nBloodCull++; continue;
+                }
+                /* the cell + the flips (the splat's a = field_0 & 7) */
+                int a = (int)p->c[0] & 7;
+                int qq = (a >> 1) ^ 1; qq &= 1;
+                int pp = (a ^ 1) & 1;
+                int rr = pp ^ qq;
+                int b2 = (a & 4) != 0;
+                int cond_r  = ((!b2 && !rr) || (b2 && rr));
+                int cond_p  = ((!b2 && !pp) || (b2 && pp));
+                int cond_q  = ((!b2 && !qq) || (b2 && qq));
+                int ub = (!(a & 8)) ? 0 : 32;   /* (!(field_0 & 8)) << 5 */
+                int vb = (p->flags == 3) ? 224 :
+                         ((agePre / 408 > 7 ? 7 : agePre / 408) << 5);
+                int uc[4] = { cond_r ? 0 : 0x1F, cond_p ? 0 : 0x1F,
+                              cond_p ? 0x1F : 0, cond_r ? 0x1F : 0 };
+                int vc[4] = { b2 ? 0x1F : 0, cond_q ? 0x1F : 0,
+                              cond_q ? 0 : 0x1F, (a < 4) ? 0x1F : 0 };
+                int uvs[4][2];
+                for (int k = 0; k < 4; k++) {
+                    uvs[k][0] = (ub + uc[k]) - BLOOD_TIM_SPLAT_U;
+                    uvs[k][1] = vb + vc[k];
+                }
+                /* the brightness (:1717-1728) */
+                int bright;
+                if (p->flags == 1) {
+                    bright = 0xFF - (agePre * 0x10) / 204;
+                    if (bright < 0x80) bright = 0x80;
+                } else if (p->flags == 2) {
+                    bright = (int)p->c[3];    /* the data_190-fade stand-in */
+                } else {
+                    bright = (int)p->c[3] - (agePre * 8) / 204;
+                    if (bright < 0) bright = 0;
+                }
+                int p1[3], p2[3];
+                blood_80055A90_colors(R, bright, szAvg, p1, p2);
+                int bucket = (int)(szAvg >> 3);
+                struct { int abl; int prim; } passes[3] = {
+                    { 1, 0 }, { 2, 1 }, { 1, 0 } };
+                for (int k = 0; k < 3 && nPost < nPostCap; k++) {
+                    PostEnt pe;
+                    memset(&pe, 0, sizeof(pe));
+                    pe.bucket = bucket; pe.seq = seq++; pe.kind = 7;
+                    pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
+                    FireDraw *fd = &pe.fdraw;
+                    fd->sheet = 8;
+                    fd->clutRow = color;
+                    fd->ablend = passes[k].abl;
+                    const int *cc = passes[k].prim ? p2 : p1;
+                    fd->primR = cc[0]; fd->primG = cc[1]; fd->primB = cc[2];
+                    fd->depth = (float)szAvg * (1.0f / 256.0f);
+                    fd->x0 = (int)floorf((float)(160 + sxs[0]) * scaleX); fd->y0 = (int)floorf((float)(112 + sys[0]) * scaleY);
+                    fd->x1 = (int)floorf((float)(160 + sxs[1]) * scaleX); fd->y1 = (int)floorf((float)(112 + sys[1]) * scaleY);
+                    fd->x2 = (int)floorf((float)(160 + sxs[2]) * scaleX); fd->y2 = (int)floorf((float)(112 + sys[2]) * scaleY);
+                    fd->x3 = (int)floorf((float)(160 + sxs[3]) * scaleX); fd->y3 = (int)floorf((float)(112 + sys[3]) * scaleY);
+                    fd->u0 = uvs[0][0]; fd->v0 = uvs[0][1];
+                    fd->u1 = uvs[1][0]; fd->v1 = uvs[1][1];
+                    fd->u2 = uvs[2][0]; fd->v2 = uvs[2][1];
+                    fd->u3 = uvs[3][0]; fd->v3 = uvs[3][1];
+                    post[nPost++] = pe; nBloodDraw++;
+                }
+            } else {
+                /* ---- the POOL (type 4) ---- */
+                int age = p->poolAgeQ12;
+                int radius = age >= 4096 * 5 ? (int)p->poolRadius :
+                             (int)(((int64_t)age * p->poolRadius) /
+                                    (4096 * 5));
+                int bright;
+                if (age > 4096 * 5) {
+                    bright = 160 - ((age - 4096 * 5) >> 10);
+                    if (bright < 32) bright = 32;
+                } else {
+                    bright = 160;
+                }
+                int sheetRow = p->flags & 3;
+                /* the lattice is in the gte's OWN Q8 world space — the
+                 * engine builds every corner as Q12_TO_Q8(pos) - camQ8
+                 * - radius + (radius >> 1)*j (func_80062708 :1997-2006,
+                 * Math_SetSVectorFastSum's args are ALREADY Q8: the
+                 * subtraction rides AFTER the Q12_TO_Q8, so the radius
+                 * (field_2DC = the spawn's raw u16, POOL1's 120 / HP1F03's
+                 * 0x48) is Q8 — 120/256 m = 0.47 m. The splat's half is
+                 * the OTHER form (Q12_TO_Q8(pos - half), :1559-1576 — the
+                 * subtraction rides INSIDE, so ITS half is Q12). */
+                int32_t lat[5][5][3];
+                int32_t cx8 = p->wx >> 4, cy8 = (int32_t)p->y >> 4;
+                int32_t cz8 = p->wz >> 4;
+                for (int ii = 0; ii < 5; ii++)
+                    for (int jj = 0; jj < 5; jj++) {
+                        lat[ii][jj][0] = cx8 - radius + ((radius >> 1) * jj);
+                        lat[ii][jj][1] = cy8;
+                        lat[ii][jj][2] = cz8 - radius + ((radius >> 1) * ii);
+                    }
+                for (int ii = 0; ii < 4 && nPost < nPostCap; ii++) {
+                    for (int jj = 0; jj < 4 && nPost < nPostCap; jj++) {
+                        int32_t sxs[4], sys[4], szs[4];
+                        int ok = 1;
+                        int32_t *cs[4] = { lat[ii][jj], lat[ii][jj + 1],
+                                           lat[ii + 1][jj], lat[ii + 1][jj + 1] };
+                        for (int c = 0; c < 4; c++) {
+                            /* the lattice is already Q8 (the engine's own
+                             * gte space) — no further >>4 */
+                            float gx = (float)cs[c][0] * (1.0f / 256.0f);
+                            float gy = -(float)cs[c][1] * (1.0f / 256.0f);
+                            float gz = -(float)cs[c][2] * (1.0f / 256.0f);
+                            if (gteViewP) {
+                                gte_rtps_world(&sxs[c], &sys[c], &szs[c], gteViewP, gx, gy, gz);
+                                sxs[c] -= 160; sys[c] -= 112;
+                                continue;
+                            }
+                            float cx = viewProj.m[0]*gx + viewProj.m[4]*gy + viewProj.m[8]*gz  + viewProj.m[12];
+                            float cy = viewProj.m[1]*gx + viewProj.m[5]*gy + viewProj.m[9]*gz  + viewProj.m[13];
+                            float cw = viewProj.m[3]*gx + viewProj.m[7]*gy + viewProj.m[11]*gz + viewProj.m[15];
+                            if (cw <= 1e-6f) { ok = 0; break; }
+                            float vz = view.m[2]*gx + view.m[6]*gy + view.m[10]*gz + view.m[14];
+                            float d = -vz;
+                            if (d <= 0.05f) { ok = 0; break; }
+                            float fsx = (cx / cw + 1.0f) * 0.5f * (float)fb->w;
+                            float fsy = (1.0f - (cy / cw + 1.0f) * 0.5f) * (float)fb->h;
+                            if (R->opts.ps1)
+                                gte_snap_screen(&fsx, &fsy, R->enginePixScale, R->enginePixScaleY);
+                            sxs[c] = (int32_t)floorf(fsx / scaleX) - 160;
+                            sys[c] = (int32_t)floorf(fsy / scaleY) - 112;
+                            szs[c] = (int32_t)floorf(d * 256.0f);
+                        }
+                        if (!ok) { if (getenv("FOGPOC_ITDBG")) nDbgPoolSkip++; continue; }
+                        int32_t szAvg = (szs[0] + szs[1] + szs[2] + szs[3]) >> 2;
+                        if (szAvg <= 0 || (szAvg >> 3) >= BLOOD_OT_SIZE ||
+                            sxs[0] > 200 || sxs[0] < -200 ||
+                            sys[0] > 160 || sys[0] < -160) {
+                            if (getenv("FOGPOC_ITDBG")) nDbgPoolSkip++;
+                            continue;
+                        }
+                        if (getenv("FOGPOC_ITDBG") && nDbgPoolPrinted < 6) {
+                            nDbgPoolPrinted++;
+                            fprintf(stderr, "ITDBG pool cell %d,%d: sx=%d..%d sy=%d..%d szAvg=%d\n",
+                                    ii, jj, (int)sxs[0], (int)sxs[3], (int)sys[0], (int)sys[3], (int)szAvg);
+                        }
+                        int p1[3], p2[3];
+                        blood_80055A90_colors(R, bright, szAvg, p1, p2);
+                        int u = (224 + jj * 8) - BLOOD_TIM_POOL_U;
+                        int v = sheetRow * 32 + ii * 8;
+                        int bucket = (int)((szAvg + 0x100) >> 3);
+                        /* the POOL's own color row: c[1] (the spawn's
+                         * field_C.s_1.field_1 = the func_8005F55C remap,
+                         * func_800625F4 :1877) — NOT c[2], which for the
+                         * pool is the RADIUS's low byte (field_C.s_0.
+                         * field_2) */
+                        int pcolor = p->c[1];
+                        /* [0] ABR-1 clut 2 pass1 / [1] ABR-2 clut var
+                         * pass2 / [2] ABR-2 clut 2 pass1 (:2082-2105) */
+                        struct { int abl; int clut; int prim; } passes[3] = {
+                            { 1, 2, 0 }, { 2, pcolor, 1 }, { 2, 2, 0 } };
+                        for (int k = 0; k < 3 && nPost < nPostCap; k++) {
+                            PostEnt pe;
+                            memset(&pe, 0, sizeof(pe));
+                            pe.bucket = bucket; pe.seq = seq++; pe.kind = 7;
+                            pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
+                            FireDraw *fd = &pe.fdraw;
+                            fd->sheet = 9;
+                            fd->clutRow = passes[k].clut;
+                            fd->ablend = passes[k].abl;
+                            const int *cc = passes[k].prim ? p2 : p1;
+                            fd->primR = cc[0]; fd->primG = cc[1]; fd->primB = cc[2];
+                            if (getenv("FOGPOC_ITDBG") && ii == 0 && jj == 0)
+                                fprintf(stderr, "ITDBG pool cell: bucket=%d szAvg=%d sx0=%d sy0=%d clut=%d abl=%d prim=%d,%d,%d u=%d v=%d\n",
+                                        bucket, (int)szAvg, (int)sxs[0], (int)sys[0],
+                                        passes[k].clut, passes[k].abl,
+                                        fd->primR, fd->primG, fd->primB, u, v);
+                            fd->depth = (float)szAvg * (1.0f / 256.0f);
+                            fd->x0 = (int)floorf((float)(160 + sxs[0]) * scaleX); fd->y0 = (int)floorf((float)(112 + sys[0]) * scaleY);
+                            fd->x1 = (int)floorf((float)(160 + sxs[1]) * scaleX); fd->y1 = (int)floorf((float)(112 + sys[1]) * scaleY);
+                            fd->x2 = (int)floorf((float)(160 + sxs[2]) * scaleX); fd->y2 = (int)floorf((float)(112 + sys[2]) * scaleY);
+                            fd->x3 = (int)floorf((float)(160 + sxs[3]) * scaleX); fd->y3 = (int)floorf((float)(112 + sys[3]) * scaleY);
+                            fd->u0 = u;     fd->v0 = v;
+                            fd->u1 = u + 7; fd->v1 = v;
+                            fd->u2 = u;     fd->v2 = v + 7;
+                            fd->u3 = u + 7; fd->v3 = v + 7;
+                            post[nPost++] = pe; nBloodDraw++;
+                        }
+                    }
+                }
+            }
+        }
+        if (R->snowDump)
+            fprintf(R->snowDump, "blood frame: live=%d candidates=%d culled=%d quads=%d (poolCellSkip=%d)\n",
+                    Bd->liveCount, nBloodCand, nBloodCull, nBloodDraw, nDbgPoolSkip);
+    }
+
 
     /* ---- v14/v15: collect the QUADS (ALL materials) as per-quad OT entries --
      * Walk the items in DrawItem (GLTF node) order and the index

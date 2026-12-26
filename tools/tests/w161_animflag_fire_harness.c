@@ -91,6 +91,28 @@ void sh1_fire_cutscene_start(int cfg, int mode) {
     (void)cfg; (void)mode;
 }
 void sh1_fire_kill(void) {}
+/* W181 (the blood audit): the blood rows' module API — sh1_dms.c's
+ * bloodSplash/bloodPool/bloodClear consumers; the harness does not
+ * include sh1_blood.c (the LAST4 walk carries no blood rows — inert
+ * stubs, the same law as the fire pair above). */
+void sh1_blood_cutscene_splash(int32_t px, int32_t py, int32_t pz,
+                               int size, int type, int charaId,
+                               int charaNpcIdx, int32_t cx, int32_t cy,
+                               int32_t cz) {
+    (void)px; (void)py; (void)pz; (void)size; (void)type;
+    (void)charaId; (void)charaNpcIdx; (void)cx; (void)cy; (void)cz;
+}
+void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
+                             int32_t radius, int32_t colorArg,
+                             int32_t growthArg) {
+    (void)px; (void)py; (void)pz; (void)radius; (void)colorArg;
+    (void)growthArg;
+}
+void sh1_blood_cutscene_clear(int filtered) { (void)filtered; }
+void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y,
+                              int32_t z) {
+    (void)npcIdx; (void)x; (void)y; (void)z;
+}
 
 /* ---- the walk's own later-component seams ------------------------------ */
 int sh1_screen_is_fade_finished(void) { return 1; }

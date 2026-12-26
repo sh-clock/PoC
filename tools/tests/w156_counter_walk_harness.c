@@ -123,6 +123,40 @@ void sh1_fire_kill(void) {
     g_w179FireKills++;
     printf("FIREKILL\n");
 }
+/* W181 (blood audit): the cutscene blood seams (sh1_blood.c — this
+ * harness holds the walk only; the stubs RECORD the walk's row
+ * firings: BLOODSPLASH size=<n> type=<n> / BLOODPOOL r=<n> c=<n>
+ * g=<n> / BLOODCLEAR filtered=<n> / the emitter-follow feed, the same
+ * recording law as the fire pair above — the corpus's blood drivers
+ * are AMUSE1/LAST3/HP1F03/POOL1, none of them AQRM, so the fire
+ * proof's walk stays clean) */
+int g_w181BloodSplashes = 0, g_w181BloodPools = 0;
+int g_w181BloodClears = 0, g_w181BloodFullClears = 0;
+void sh1_blood_cutscene_splash(int32_t px, int32_t py, int32_t pz,
+                               int size, int type, int charaId,
+                               int charaNpcIdx, int32_t cx, int32_t cy,
+                               int32_t cz) {
+    (void)px; (void)py; (void)pz; (void)charaId; (void)charaNpcIdx;
+    (void)cx; (void)cy; (void)cz;
+    g_w181BloodSplashes++;
+    printf("BLOODSPLASH size=%d type=%d\n", size, type);
+}
+void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
+                             int32_t radius, int32_t colorArg,
+                             int32_t growthArg) {
+    (void)px; (void)py; (void)pz;
+    g_w181BloodPools++;
+    printf("BLOODPOOL r=%d c=%d g=%d\n", radius, colorArg, growthArg);
+}
+void sh1_blood_cutscene_clear(int filtered) {
+    g_w181BloodClears++;
+    if (filtered) printf("BLOODCLEAR filtered=1\n");
+    else { g_w181BloodFullClears++; printf("BLOODCLEAR filtered=0\n"); }
+}
+void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y,
+                              int32_t z) {
+    (void)npcIdx; (void)x; (void)y; (void)z;
+}
 /* W160-F6's statusDec seam (sh1_anm.h:42 — the harness does not include
  * sh1_anm.c; the base's harness stub list predated the walk's own call,
  * so the link failed on main — the inert stub, same law as the despawn

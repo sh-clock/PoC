@@ -7139,6 +7139,16 @@ int main(int argc, char **argv) {
     g_glassAtSet = glassAtSet;
     for (int c = 0; c < 3; c++) g_glassAt[c] = glassAt[c];
     glass_init(&A.glass, sc.sh1x.glassOverlay);
+    /* W181 (S6): the BLOOD family (env_effects.c's func_8005F6B0/func_800625F4
+     * + the drawers). The engine's particle buffer is GLOBAL — every map
+     * carries the family; nothing fires until a cutscene row (the walk's
+     * bloodSplash/bloodPool/bloodClear rows) or a combat hit (out of the
+     * corpus scope) spawns one. */
+    blood_init(&A.blood);
+    if (g_verbose)
+    LOG_INFO("[blood] %s (buffer=%d, splats=%d, seed=%u)\n",
+           A.blood.enabled ? "enabled" : "disabled",
+           BLOOD_COUNT_MAX, A.blood.splatCount, g_bloodSeed);
     /* W93-E: the two glass bindings. The CAFE bind (MAP0_S01) rides the
      * env_effects.c:125-127 Glass row (EffectTextureFlag_Glass while
      * EventFlag_47 is unset -> the SH1X.envEffects block). The NOWHERE
@@ -7418,6 +7428,7 @@ int main(int argc, char **argv) {
     A.R.glass = A.glass.enabled ? &A.glass : NULL;
     A.R.drool = A.drool.enabled ? &A.drool : NULL;   /* W102 A1-F2 */
     A.R.ufo = A.ufo.enabled ? &A.ufo : NULL;           /* W149 */
+    A.R.blood = A.blood.enabled ? &A.blood : NULL;   /* W181 (S6) */
     frame_alloc(&A.fb, w, h);
     A.argb = (uint32_t *)malloc((size_t)w * h * 4);
     A.play.t = tStart; A.play.speed = 1.0;
@@ -7475,6 +7486,12 @@ int main(int argc, char **argv) {
         Ufo Us = A.ufo;
         Us.ticksDone = 0; Us.lastTickT = 0;
         ufo_reset(&Us);
+        /* W181 (S6): the blood copy for the deterministic shot (the
+         * family's pending-request queue is module-global — the walk's
+         * rows still queue into the copy) */
+        Blood Bd = A.blood;
+        Bd.ticksDone = 0; Bd.lastTickT = 0;
+        blood_reset(&Bd);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -7493,6 +7510,7 @@ int main(int argc, char **argv) {
         R.smoke = Sm.enabled ? &Sm : NULL;    /* W83 */
         R.drool = Dd.enabled ? &Dd : NULL;    /* W102 A1-F2 */
         R.ufo = Us.enabled ? &Us : NULL;      /* W149 */
+        R.blood = Bd.enabled ? &Bd : NULL;   /* W181 (S6) */
         R.env = &Es;
         R.fog = &Es.fog;
         R2View Vr = A.r2;
@@ -7546,6 +7564,7 @@ int main(int argc, char **argv) {
             if (Sm.enabled) smoke_sync_live(&Sm, P.t);    /* W83 */
             if (Dd.enabled) drool_sync_live(&Dd, P.t);    /* W102 A1-F2 */
             if (Us.enabled) ufo_sync_live(&Us, P.t);      /* W149 */
+            if (Bd.enabled) blood_sync_live(&Bd, P.t);  /* W181 (S6) */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
@@ -7744,6 +7763,12 @@ int main(int argc, char **argv) {
         Ufo Us = A.ufo;
         Us.ticksDone = 0; Us.lastTickT = 0;
         ufo_reset(&Us);
+        /* W181 (S6): the blood copy for the deterministic shot (the
+         * family's pending-request queue is module-global — the walk's
+         * rows still queue into the copy) */
+        Blood Bd = A.blood;
+        Bd.ticksDone = 0; Bd.lastTickT = 0;
+        blood_reset(&Bd);
         /* v41-ENGFX bug 2: the CLI seed goes INTO the reset (the old
          * pre-reset assignment was clobbered by the default re-seed) */
         snow_reset_seed(&Ss, snowSeed);
@@ -7768,6 +7793,7 @@ int main(int argc, char **argv) {
         R.smoke = Sm.enabled ? &Sm : NULL;    /* W83 */
         R.drool = Dd.enabled ? &Dd : NULL;    /* W102 A1-F2 */
         R.ufo = Us.enabled ? &Us : NULL;      /* W149 */
+        R.blood = Bd.enabled ? &Bd : NULL;   /* W181 (S6) */
         R.env = &Es;
         /* v8 FIX (latent v7 shot-path bug): R.fog must follow the SIMULATED
          * env (Es), not the boot-state A.env.fog. For every v7-reachable
@@ -7843,6 +7869,7 @@ int main(int argc, char **argv) {
             if (Sm.enabled) smoke_sync_live(&Sm, P.t);    /* W83 */
             if (Dd.enabled) drool_sync_live(&Dd, P.t);    /* W102 A1-F2 */
             if (Us.enabled) ufo_sync_live(&Us, P.t);      /* W149 */
+            if (Bd.enabled) blood_sync_live(&Bd, P.t);  /* W181 (S6) */
             sh_pose_lookat_set(&cp.ev);   /* V53: the frame's look-at */
             sh_env_sync_live(&Es, P.t, cp.pos, cp.q, 0);
             fx_flare_walk_tick(&R, &cp); /* W60: the per-tick flare exec+ease */
