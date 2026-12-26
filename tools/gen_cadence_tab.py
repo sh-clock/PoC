@@ -29,8 +29,11 @@ The fallback chain (the walk's per-step resolution order):
      (the 7 FIN_* runs trace the MASTER chain func_800E3390 on the
      master's own step axis, not the port's per-segment semStep axis),
      so the family walks the 7 runs' tick-weighted pooled figure
-     (~2.01 vb -> rung 2 -> 136 Q12 — every measured FIN step value
-     except ~6 boot/ending ticks rounds to 2 anyway);
+     (~2.01 vb -> rung 2 -> 136 Q12 — the tick-weighted CENTER, not a
+     universal step value: 23 of the 252 measured FIN step rows round
+     off the rung — 6 at rung 1, the boot/ending ticks, and 17 at
+     rung 3, the heavy class, e.g. FIN_vial's steps 34/35/48/60/61 at
+     3.0 — the pooling washes that minority toward the center);
   4. vb=1 (the 68 Q12 rung)                       — unmeasured content
      (a non-corpus DMS): no measurement, no change — the pre-W181
      walk's own law stands (zero blast radius outside the corpus).
