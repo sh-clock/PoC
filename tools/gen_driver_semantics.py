@@ -192,6 +192,49 @@ CALL_PATTERNS = {
     "fireKillHead": re.compile(
         r"for\s*\(\s*i\s*=\s*ARRAY_SIZE\(g_Particle_Buffer\)\s*-\s*1\s*;"
         r"\s*i\s*>=\s*0\s*;\s*i--\s*\)"),
+    # W181 (S6, the blood audit): THE CUTSCENE BLOOD FAMILY -- the CS-P
+    # audit's B.1 sites 4/6/7/8. The splash (func_8005F6B0,
+    # env_effects.c:782-1089) appears in the corpus in TWO forms: the
+    # DIRECT case-body call (LAST3 case 49 -- the birth spurts,
+    # map7_s03_3.c:6470: func_8005F6B0(g_SysWork.npcs, &pos, 8, 1) under
+    # the sysStateStepData[0] > Q12(0.3f) re-fire gate, the pos built from
+    # NPC_CHARA(0).position + Q12(0.2f/-0.9f/0.2f), :6463-6465) and the
+    # HELPER call (AMUSE1 case 2 -- the red-liquid throw: the case body
+    # calls func_800E73B4(g_Cutscene_Timer) every tick, map6_s04_2.c:2493;
+    # the helper re-fires func_8005F6B0(&NPC_CHARA(0), &sp48, 9, 15) while
+    # the timer is inside (Q12(6.0f), Q12(8.0f)), the pos = Harry's
+    # right-hand bone + SVECTOR(10, -17, 30) Q8, map6_s04_2.c:3878-3905).
+    # The pool (func_800625F4, env_effects.c:1861-1882) is always a
+    # direct case-body call with an inline Q12_VECTOR3 (HP1F03 case 0 x3,
+    # map3_s00_2.c:163-165; POOL1 case 21 + the D_800D94F4==1-guarded
+    # case-45 SKIP-TAIL twin -- see the handler's own law note). The clear
+    # family: func_8005E70C (the FULL clear, env_effects.c:311-344 --
+    # LAST3 case 50, map7_s03_3.c:6487) and the POOL1 case-46 FILTERED
+    # forward clear (the type-1-only loop, map5_s02_2.c:789-793 -- NOT
+    # the fire family's BACKWARD all-slot form, a different law carried
+    # by its own row kind).
+    "bloodSplashDirect": re.compile(
+        r"\bfunc_8005F6B0\s*\(\s*([^,]+?)\s*,\s*&?(\w+)\s*,"
+        r"\s*(\d+)\s*,\s*(\d+)\s*\)"),
+    "bloodSplashHelper": re.compile(
+        r"\bfunc_800E73B4\s*\(\s*g_Cutscene_Timer\s*\)\s*;"),
+    "bloodPool": re.compile(
+        r"\bfunc_800625F4\s*\(\s*&Q12_VECTOR3\(\s*(-?[\d.]+)f\s*,"
+        r"\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*(\w+)\s*,"
+        r"\s*(\d+)\s*,\s*(\d+)\s*\)"),
+    "bloodClear": re.compile(r"\bfunc_8005E70C\s*\(\s*\)\s*;"),
+    "bloodClearFilteredHead": re.compile(
+        r"for\s*\(\s*i\s*=\s*0\s*;\s*i\s*<\s*ARRAY_SIZE\("
+        r"g_Particle_Buffer\)\s*;\s*i\+\+\s*\)"),
+    # W181: the LAST3 case-49 re-fire gate (the engine's own accumulator
+    # law, map7_s03_3.c:6459-6468: += dt, fire at > Q12(0.3f), then
+    # -= Q12(0.2f) and -= Rng(0, Q12(0.1f)-1))
+    "bloodRepeatGate": re.compile(
+        r"g_SysWork\.sysStateStepData\[0\]\s*>\s*Q12\((0?\.\d+)f\)"),
+    # W181: the LAST3 pos build (map7_s03_3.c:6463-6465)
+    "bloodPosBuild": re.compile(
+        r"pos\.(vx|vy|vz)\s*=\s*NPC_CHARA\(0\)\.position\."
+        r"(?:vx|vy|vz)\s*\+\s*Q12\((-?[\d.]+)f\)"),
     "msg": re.compile(
         r"Event_DisplayMapMsgWithAudio\(\s*([^,]+?),\s*&(\w+)\s*,\s*"
         r"&?(\w+)\s*\)"),
@@ -313,7 +356,19 @@ CALL_PATTERNS = {
     "timerHandMax": re.compile(
         r"g_Cutscene_Timer\s*=\s*MAX\(\s*g_Cutscene_Timer\s*,\s*"
         r"Q12\(([\d.]+)f?\)\s*\)"),
-    "inc": re.compile(r"\bSysWork_StateStepIncrement\(\s*0\s*\)"),
+    # W181 (the UFO ending's aftermath): the RAW increment twin —
+    # `g_SysWork.sysStateSteps[0]++;` — the engine's own form without
+    # the helper (func_800D32D0 case 0, map6_s02_2.c:1793 — the only
+    # driver-fn site corpus-wide; the other raw sites live in the
+    # staff-roll machine + the sysState drivers, never in a table
+    # driver). The walk's advance is the same ONE-step move (the
+    # break-vs-fall-through difference is one tick, below the dump
+    # cadence — the F13 honest note's own class). Without the row the
+    # walk STALLS at the case (no advancing row at all — the UFO5
+    # event-chain's group-2 aftermath never reached its Track5 row).
+    "inc": re.compile(
+        r"\b(?:SysWork_StateStepIncrement\(\s*0\s*\)"
+        r"|g_SysWork\.sysStateSteps\[0\]\+\+)"),
     "fade": re.compile(
         r"Event_ScreenFadeCmd\(\s*([\w]+)\s*,\s*(\w+)\s*,\s*([^,]*),\s*([^,]*),\s*"
         r"(\w+)\s*\)"),
@@ -2288,6 +2343,20 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 (bl, mc.group(2), q, inner))
     def timer_c6_inner(lno):
         return lno in timer_c6_inner_lines
+    # W181 (S6): the blood context -- the case body's `pos` local build
+    # (the LAST3 NPC0 offsets, map7_s03_3.c:6463-6465) and the re-fire
+    # accumulator gate (:6459) -- pre-scanned so the direct-call handler
+    # can resolve the site's own semantics.
+    blood_pos_off = {}
+    blood_repeat_gate = None
+    blood_clear_pending = None
+    for bl, l in body:
+        mb = CALL_PATTERNS["bloodPosBuild"].search(l)
+        if mb:
+            blood_pos_off[mb.group(1)] = float(mb.group(2))
+        mg = CALL_PATTERNS["bloodRepeatGate"].search(l)
+        if mg:
+            blood_repeat_gate = float(mg.group(1))
     for lineno, line, case, guard in sweep_cases(
             body, local,
             state_res=state_res or (STATE_STEP_EXPR,)):
@@ -2934,6 +3003,102 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "flags": m.group(6).replace(" ", ""),
                          "cite": cite, "fn": fn})
             continue
+        # W181 (S6): THE CUTSCENE BLOOD FAMILY -- the splash/pool/clear
+        # rows (the cites in the pattern block above).
+        m = CALL_PATTERNS["bloodSplashHelper"].search(line)
+        if m and case is not None:
+            # the AMUSE1 red-liquid throw: resolve the helper's OWN
+            # constants (func_800E73B4, map6_s04_2.c:3878-3905)
+            hbody = find_function(text, "func_800E73B4")
+            htext = "\n".join(l for _, l in hbody) if hbody else ""
+            hm = re.search(r"arg0\s*>\s*Q12\(([\d.]+)f\)\s*&&\s*"
+                           r"arg0\s*<\s*Q12\(([\d.]+)f\)", htext)
+            om = re.search(r"SVECTOR\s+\w+\s*=\s*\{\s*(-?\d+)\s*,"
+                           r"\s*(-?\d+)\s*,\s*(-?\d+)\s*\}", htext)
+            am = re.search(r"func_8005F6B0\(\s*&NPC_CHARA\(0\)\s*,"
+                           r"\s*&\w+\s*,\s*(\d+)\s*,\s*(\d+)\s*\)",
+                           htext)
+            if hm and om and am:
+                rows.append({"kind": "bloodSplash", "step": step,
+                             "size": int(am.group(1)),
+                             "type": int(am.group(2)),
+                             "posMode": "playerBone",
+                             "dmsChara": "HERO",
+                             "emitterNpc": 0,
+                             "offQ12": [int(round(float(om.group(1)) * 16.0)),
+                                        int(round(float(om.group(2)) * 16.0)),
+                                        int(round(float(om.group(3)) * 16.0))],
+                             "winLoQ12": int(round(float(hm.group(1)) * 4096.0)),
+                             "winHiQ12": int(round(float(hm.group(2)) * 4096.0)),
+                             "repeat": "window", "intervalQ12": 0,
+                             "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["bloodSplashDirect"].search(line)
+        if m and case is not None:
+            # the direct case-body call (LAST3 case 49): the chara expr is
+            # g_SysWork.npcs (NPC0), the pos local is built from
+            # NPC_CHARA(0).position + the Q12 offsets; the re-fire gate
+            # (the accumulator) is the case's own sysStateStepData[0] test.
+            # The offsets scale Q12 (the extractor's Q12 VECTOR build —
+            # the same *4096 law as the pool rows below).
+            rows.append({"kind": "bloodSplash", "step": step,
+                         "size": int(m.group(3)), "type": int(m.group(4)),
+                         "posMode": "npc0Offset",
+                         "dmsChara": "LITL",
+                         "emitterNpc": 0,
+                         "offQ12": [int(round(blood_pos_off.get("vx", 0.0) * 4096.0)),
+                                    int(round(blood_pos_off.get("vy", 0.0) * 4096.0)),
+                                    int(round(blood_pos_off.get("vz", 0.0) * 4096.0))],
+                         "winLoQ12": 0, "winHiQ12": 0,
+                         "repeat": ("interval" if blood_repeat_gate is not None
+                                    else "once"),
+                         "intervalQ12": (int(round(blood_repeat_gate * 4096.0))
+                                         if blood_repeat_gate is not None else 0),
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["bloodPool"].search(line)
+        if m and case is not None:
+            # W181: the POOL1 case-45 pool (D_800D94F4 == 1-guarded,
+            # map5_s02_2.c:781) is the SKIP-TAIL twin of the case-21 pool:
+            # the ONLY route to case 43+ is the fn's own pre-switch skip
+            # gate (Pad_ButtonClickedBind(skip) while the step is 3..40 ->
+            # SysWork_StateStepSet(0, 43), map5_s02_2.c:504-507 -- jumped
+            # BEFORE case 21's D_800D94F4 = 2 write, so case 44's own
+            # `if (!D_800D94F4)` sets 1 and the case-45 guard PASSES on
+            # every route that reaches it). The guard is therefore IMPLIED
+            # by reachability -- carried as a plain row (same args as
+            # case 21); the port's linear no-skip walk ends at case 42's
+            # SysWork_StateStepReset -> the default END (the #869 AQRM
+            # part-2 precedent), so the row never fires in the linear
+            # playback -- it documents the skip tail the embed serves.
+            rows.append({"kind": "bloodPool", "step": step,
+                         "x": float(m.group(1)), "y": float(m.group(2)),
+                         "z": float(m.group(3)),
+                         "radius": int(m.group(4), 0),
+                         "colorArg": int(m.group(5), 0),
+                         "growthArg": int(m.group(6), 0),
+                         "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["bloodClear"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "bloodClear", "step": step, "filtered": 0,
+                         "cite": cite, "fn": fn})
+            continue
+        if CALL_PATTERNS["bloodClearFilteredHead"].search(line):
+            blood_clear_pending = (step, cite)
+            continue
+        if blood_clear_pending is not None:
+            if re.match(r"^\s*{\s*$", line):
+                continue          # the loop's own opening brace
+            if re.search(r"g_Particle_Buffer\[i\]\.field_A\s*==\s*1\s*\)",
+                         line):
+                rows.append({"kind": "bloodClear",
+                             "step": blood_clear_pending[0],
+                             "filtered": 1,
+                             "cite": blood_clear_pending[1], "fn": fn})
+                blood_clear_pending = None
+                continue
+            blood_clear_pending = None   # a different loop head -- drop
         # W148: THE timer_C6 WRITE — the SubCharacter fade factor the
         # chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
         # 1250-1295: the lighting dims to (1 - timer) * worldTintColor).
@@ -3952,6 +4117,12 @@ def main():
     file_enums = {}                     # fname -> {NAME: int}
     overlays = {}
     drivers = {}   # dms base -> {overlays, fns[(key,file,fn,driverSteps)]}
+    # W181 (the S3/BGM family remainder): the rows' eventChain evidence
+    # (the DETERMINISTIC event-scanner chains — the UFO ending's fn0 ->
+    # fn1 -> fn2 back-to-back sequence, the savegame-flag hand-offs the
+    # engine's MAP_EVENTS scan fires on the very next gameplay tick).
+    # dms base -> the row's eventChain object.
+    event_chains = {}
     overlay_files = {}   # W134-A7: overlay key -> [corpus fnames]
     errors = []
     for key, rows in table["overlays"].items():
@@ -3992,6 +4163,10 @@ def main():
                 # driverSteps splits the fn's graph per DMS; the rows at
                 # cases OUTSIDE this DMS's ranges are the OTHER file's.
                 d["fns"].append((key, fname, fn, row.get("driverSteps")))
+                # W181: the event-chain evidence rides the base (the
+                # fnGroups' dispatch classifier reads it below)
+                if row.get("eventChain") and base not in event_chains:
+                    event_chains[base] = row["eventChain"]
                 overlays[key].scan_inline_arrays(fname)
                 # W134-A7: the per-overlay corpus file set (the dispatch
                 # caller search + the chain-machine census)
@@ -4054,6 +4229,10 @@ def main():
                  # W179 (AQRM fire audit): the cutscene fire lit/kill rows
                  # (the emitter start + the all-slot clear)
                  "fireStarts": [], "fireKills": [],
+                 # W181 (S6): the cutscene blood rows (the splash/pool/
+                 # clear of the func_8005F6B0/func_800625F4/func_8005E70C
+                 # family)
+                 "bloodSplashes": [], "bloodPools": [], "bloodClears": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [], "vibPlays": [],
@@ -4222,6 +4401,17 @@ def main():
                 return (k, r["step"], r.get("cfg"), r.get("mode"))
             if k == "fireKill":
                 return (k, r["step"])
+            # W181 (S6): the blood rows dedupe on the full site identity
+            # (the step + the args + the position semantics)
+            if k == "bloodSplash":
+                return (k, r["step"], r.get("size"), r.get("type"),
+                        r.get("posMode"), r.get("repeat"))
+            if k == "bloodPool":
+                return (k, r["step"], r.get("x"), r.get("z"),
+                        r.get("radius"), r.get("colorArg"),
+                        r.get("growthArg"))
+            if k == "bloodClear":
+                return (k, r["step"], r.get("filtered"))
             return (k, r["step"])
         fn_sigs = {}          # canonical content sig -> group idx
         fn_twin_sigs = {}     # (overlay, twin sig) -> group idx
@@ -4397,6 +4587,13 @@ def main():
                     entry["fireStarts"].append(r)
                 elif k == "fireKill":
                     entry["fireKills"].append(r)
+                # W181 (S6): the cutscene blood family
+                elif k == "bloodSplash":
+                    entry["bloodSplashes"].append(r)
+                elif k == "bloodPool":
+                    entry["bloodPools"].append(r)
+                elif k == "bloodClear":
+                    entry["bloodClears"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):
@@ -4458,6 +4655,51 @@ def main():
                     entry["gaps"].append(
                         "%s: neither a g_MapEventFuncs entry nor a called "
                         "fn (dispatch unattributed)" % fn_short)
+        # W181 (the S3/BGM family remainder): THE EVENT-CHAIN CLASS —
+        # the row's eventChain evidence (room_cutscene_table.json) names
+        # the DETERMINISTIC scanner hand-offs: a link's fromFn ends with
+        # its savegame flag set, and the very next gameplay tick's
+        # MAP_EVENTS scan fires the link's toFn (EventTriggerType_Tick —
+        # events_main.c:203-206; the UFO ending's fn0 default clause
+        # flag-469 gate at map6_s02_2.c:558-561 -> MAP_EVENTS[10] ->
+        # func_800D0500, whose :954 flag 588 -> MAP_EVENTS[8] ->
+        # func_800D32D0 — the back-to-back ending sequence the engine
+        # never interrupts). The class is a THIRD dispatch verdict:
+        # "event-chain" — the fns ARE separate g_MapEventFuncs rows
+        # (the "event" evidence above stays on the group) but the chain
+        # is deterministic on the ending path, so the compiled class is
+        # the SEQUENTIAL hand-off for EVERY member of the chain, the
+        # terminal toFn included (the walk chains fn0 -> fn1 -> fn2 —
+        # gen_cutscene_drivers compiles disp 0; a terminal left "event"
+        # would END the walk at its predecessor's END and never run the
+        # chain's own last cases, e.g. the aftermath's Track5 row). The
+        # chainLink rides each fromFn with its OUTGOING hand-off and
+        # each terminal toFn with its incoming one; a fn of the driver
+        # row that is NO link's endpoint stays "event" (PARK's four
+        # independent events carry no eventChain).
+        ech = event_chains.get(base)
+        if ech:
+            links = {l.get("fromFn"): l for l in (ech.get("links") or [])}
+            inlinks = {l.get("toFn"): l for l in (ech.get("links") or [])}
+            for g in entry["fnGroups"]:
+                fn_short = g["fn"].split(":")[1]
+                if fn_short in links:
+                    l = links[fn_short]
+                    g["dispatch"] = "event-chain"
+                    g["chainLink"] = {
+                        "flag": l.get("flag"),
+                        "setCite": l.get("setCite"),
+                        "handoffCite": l.get("handoffCite"),
+                        "toFn": l.get("toFn"),
+                    }
+                elif fn_short in inlinks:
+                    l = inlinks[fn_short]
+                    g["dispatch"] = "event-chain"
+                    g["chainLink"] = {
+                        "enteredBy": l.get("fromFn"),
+                        "flag": l.get("flag"),
+                        "handoffCite": l.get("handoffCite"),
+                    }
         # W134-A7 (gap 1): THE MASTER-CHAIN field — every driver of an
         # overlay with a D_800F4805 dispatch machine carries the whole
         # ending-chain graph (the master + the dispatchers + the flag
@@ -4466,6 +4708,66 @@ def main():
             if okey in chains:
                 entry["chain"] = chains[okey]
                 break
+        # W181 (S3, sub-bug 3): THE CHAIN-MASTER CROSSFADE COMPILES ONTO
+        # THE VIAL-BRANCH DRIVER as a DEFAULT-CLAUSE row (step -1, law 2).
+        # The engine (map7_s03_3.c): the master func_800E3390's case-6
+        # Bgm_CrossfadeToTrack(BgmCmd_Track40) (:5365) sits PAST the
+        # finale — the plain walk NEVER reaches it (case 3's vial leg
+        # runs func_800E514C = LAST3, whose own default bumps D_800F4805
+        # 3 -> 4 (:6571-6572), and state 4 matches no case label -> the
+        # master default :5520 ENDS the chain); the row is the SKIP
+        # path's own form — the pre-switch gate (:5261-5267, 0 < state <
+        # 4 -> = 5) jumps to case 5, whose vial leg ++ -> 6 (:5356)
+        # FALLS THROUGH into the crossfade with Track40 already active
+        # from LAST3's own case-21 Bgm_NewSongPlay (:6262) -> the
+        # Sd_ActiveBgmCheck-false no-op (bgm_utils.c:34-38). The no-vial
+        # default (case 3 else -> func_800E70F0) never reaches 6 either.
+        # The port therefore rides the row on the VIAL driver (the
+        # branch's true-leg fn's OWN fn group) as the walk-END default
+        # clause (step -1 — the same -1 form the sub-driver default bump
+        # and the sem default-clause SD_Call rows ride), a THIRD law
+        # class: law 0 = Bgm_CrossfadeToTrack, law 1 =
+        # Bgm_NewSongPlay, law 2 = the chain-master class (a crossfade
+        # the WALK fires at its END). The conditions, both verbatim:
+        # (a) a chain branch whose TRUE leg is one of THIS driver's own
+        # fns (LAST3's func_800E514C — the branch's state-3 vial leg),
+        # (b) the master's own write INTO the crossfade's state is that
+        # same flag's "++" (case 5's vial ++ -> 6) — the walk-END
+        # placement follows the leg that increments into the row.
+        ch = entry.get("chain") or {}
+        if ch.get("crossfades"):
+            own = [g["fn"].split(":")[1]
+                   for g in entry["fnGroups"]]
+            for cf in ch["crossfades"]:
+                st = cf.get("step")
+                if st is None:
+                    continue
+                for br in (ch.get("branches") or []):
+                    if br.get("true") not in own:
+                        continue
+                    flag = br.get("flag") or ""
+                    into = [m for m in (ch.get("machineSets") or [])
+                            if m.get("machine") == ch.get("master")
+                            and m.get("step") == st - 1
+                            and m.get("write") == "++"
+                            and flag in (m.get("guard") or "")]
+                    if not into:
+                        continue
+                    fg = own.index(br["true"])
+                    entry["crossfades"].append({
+                        "bgm": cf.get("bgm", ""),
+                        "cite": cf.get("cite", ""),
+                        "fn": br["true"],
+                        "fnGroup": fg,
+                        "kind": "crossfade",
+                        "law": 2,
+                        "machine": cf.get("machine",
+                                          ch.get("master", "")),
+                        "overlay": entry["overlays"][0]
+                        if entry["overlays"] else None,
+                        "step": -1,
+                    })
+                    break
         # W134-A7 (gap 1): the per-driver DMS-load flag pairs — the
         # sub-drivers' own guarded loads (func_800E62CC case 38's
         # ENDAA/ENDBA by EventFlag_449, func_800E4714 case 29's
@@ -4698,6 +5000,10 @@ def main():
             # W179 (AQRM fire audit): the cutscene fire rows
             "fireStarts": len(entry["fireStarts"]),
             "fireKills": len(entry["fireKills"]),
+            # W181 (S6): the cutscene blood rows
+            "bloodSplashes": len(entry["bloodSplashes"]),
+            "bloodPools": len(entry["bloodPools"]),
+            "bloodClears": len(entry["bloodClears"]),
             "gaps": len(entry["gaps"]),
         })
     # ---- W159: THE NPC ROSTER IS GLOBAL PER DRIVER FUNCTION ------------
@@ -4793,8 +5099,9 @@ def main():
     doc = {
         "schema": "SH1X-DRIVERSEMANTICS",
         "version": 3,
-        "source": ("silent-hill-decomp sweep of the 51 table rows / 53 "
-                   "driver functions in tools/room_cutscene_table.json "
+        "source": (("silent-hill-decomp sweep of the 51 table rows / %d "
+                    "driver functions in tools/room_cutscene_table.json "
+                    % sum(len(v["fns"]) for v in drivers.values())) +
                    "(+ the W134-A7 master-chain machines) + the overlay "
                    "BIN reads (audioCmds u16 arrays + MAP_MESSAGES "
                    "strings at VA-0x800C9578, the W120 overlay-base law). "
@@ -4834,7 +5141,8 @@ def main():
                    "case carries the gate's guard. W127/F3: fnGroups[] = "
                    "the ordered content-deduped driver-fn groups (the "
                    "sequential sub-drivers AQRM 2 / LAST5 2 / PARK 4 / "
-                   "LAST12 2 — twin overlays collapse); every row "
+                   "LAST12 2 — twin overlays collapse; W181: UFO5 3 — "
+                   "the event-chain class); every row "
                    "carries fnGroup = its group. W134-A7: each fnGroup "
                    "carries `dispatch` = event (the fn is in the "
                    "overlay's g_MapEventFuncs[] — entered by the "
@@ -4842,6 +5150,32 @@ def main():
                    "fns are FOUR separate map events) or sequential "
                    "(called directly from another fn — the ending "
                    "master's dispatch; the cite is the call site). "
+                   "W181: a THIRD class event-chain — the row's "
+                   "eventChain evidence (room_cutscene_table.json) "
+                   "names the DETERMINISTIC scanner hand-offs (a link's "
+                   "fromFn ends with its savegame flag set; the next "
+                   "gameplay tick's MAP_EVENTS scan fires the link's "
+                   "toFn — the UFO ending's flag-469/flag-588 Tick "
+                   "chain, map6_s02_2.c:558-561/:954): the fns stay "
+                   "their own map events but the ending path chains "
+                   "them back-to-back, so the compiled class is the "
+                   "sequential hand-off (disp 0); chainLink{} carries "
+                   "the link's flag + cites. "
+                   "W181 (sub-bug 3): a crossfades[] row may carry "
+                   "`law` — 0 = Bgm_CrossfadeToTrack (the default), 1 "
+                   "= Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-"
+                   "MASTER class: the master's own crossfade past the "
+                   "finale (func_800E3390 case 6's Track40, map7_s03_"
+                   "3.c:5365), compiled onto the VIAL-BRANCH driver "
+                   "(the branch true-leg fn's own fn group) as a "
+                   "default-clause row (step -1) the walk fires at its "
+                   "END — the engine's plain walk never reaches the "
+                   "master's state 6 (LAST3's own default bumps "
+                   "D_800F4805 3->4, :6571-6572; state 4 matches no "
+                   "case -> the master default :5520 ends the chain); "
+                   "the row's runtime form is the engine's own "
+                   "already-active no-op (Track40 active from LAST3's "
+                   "case-21 Bgm_NewSongPlay :6262, bgm_utils.c:34-38). "
                    "W127/F5: dmsReads[] = the drivers' own Dms_"
                    "CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") "
                    "slot attributions (+ the shared Map_CutsceneObjects-"

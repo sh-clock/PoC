@@ -2451,6 +2451,12 @@
      "cite": "src/maps/map7_s03/map7_s03_3.c:6148 (func_800E514C, case 1)"
     },
     {
+     "step": -1,
+     "law": 2,
+     "track": "BgmCmd_Track40",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5365 (func_800E3390, case 6)"
+    },
+    {
      "step": 21,
      "law": 1,
      "track": "BgmCmd_Track40",
@@ -3957,7 +3963,21 @@
     }
    ],
    "notes": "Stops the pre-existing gameplay rumble Sfx_Unk1611 at 0 (:414), restarts at exit (:566). Ambience idx 33 continues.",
-   "citations": []
+   "citations": [],
+   "crossfades": [
+    {
+     "step": 0,
+     "law": 0,
+     "track": "BgmCmd_Track41",
+     "cite": "src/maps/map6_s02/map6_s02_2.c:620 (func_800D0500, case 0)"
+    },
+    {
+     "step": 1,
+     "law": 0,
+     "track": "BgmCmd_Track5",
+     "cite": "src/maps/map6_s02/map6_s02_2.c:1797 (func_800D32D0, case 1)"
+    }
+   ]
   }
  }
 }

@@ -1291,10 +1291,16 @@ static void vc_make_ideal_cam_pos_for_fix_ang_cam(int32_t ideal_pos[3], VcWork *
      * the clamp bounds, not an unused param). The PoC substitutes the
      * near-road COPY cur_near_road.rd: bit-identical for every road
      * built through vcSetNearRoadAryByCharaPos (the copy is the exact
-     * Q4 -> Q12 -> Q4 round trip of lim_rd, ((x<<8)>>8)==x); the one
-     * struct where they differ (vcNullNearRoad's rd vs
-     * vcNullRoadArray[0].lim_rd) carries cam_mv_type CHASE, so this
-     * FIX_ANG path is unreachable for it                          */
+     * Q4 -> Q12 -> Q4 round trip of lim_rd, ((x<<8)>>8)==x) AND for the
+     * null road itself — W182's correction of the old "the one struct
+     * where they differ" claim: vcNullNearRoad's rd
+     * {Q4(3616),Q4(480),Q4(3616),Q4(480)} = {57856,7680,...} wraps in
+     * the s16 q11_4 store (VC_LIMIT_AREA is 4x signed short,
+     * view/structs.h:9-15, types.h:17) to {-7680,7680,-7680,7680} ==
+     * vcNullRoadArray[0].lim_rd {Q8(-30),Q8(30),Q8(-30),Q8(30)}
+     * bit-for-bit — 57856-65536 = -7680. The substitution is exact for
+     * EVERY reachable case; the null road's cam_mv_type CHASE keeps
+     * the FIX_ANG path unreachable for it regardless.             */
     vc_adjust_xz_in_lim_area(&ideal_pos[0], &ideal_pos[2], &w_p->cur_near_road.rd);
 }
 
