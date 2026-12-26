@@ -190,6 +190,31 @@ CALL_PATTERNS = {
         r"|Q12_MULT_PRECISE\(\s*g_DeltaTime\s*,\s*Q12\(([\d.]+)f?\)\s*\)"
         r"\s*\+\s*g_Cutscene_Timer)"
         r"\s*\)?\s*,\s*Q12\(([\d.]+)f?\)\s*\)"),
+    # W180 (C1-F2): THE SPLIT-STATEMENT TIMER ADVANCE — CHRC +
+    # HP1F03's inline form (the ONLY two fns of the corpus, 20 sites:
+    # map2_s01_2.c x8 + map3_s00_2.c x12; neither the timer nor the
+    # timerHandMin pattern matches it, so their timerSteps were empty
+    # and the walk's DMS timeline FROZE at the timerSets' values —
+    # "the voices run ahead of the picture" for both cutscenes):
+    #   g_Cutscene_Timer += Q12_MULT_PRECISE(g_DeltaTime, Q12(rate));
+    #   if (g_Cutscene_Timer > Q12(cap))
+    #   {
+    #       g_Cutscene_Timer = Q12(cap);
+    #       [SysWork_StateStepIncrement(0);]
+    #   }
+    # with the floor (Event_CutsceneTimerAdvance's startTime clamp-up)
+    # written three ways, all one law (V1's amendment: the >= gate's
+    # else branch WRITES the floor — semantically identical to the
+    # clamp-up): (a) `if (timer < from) { = from; [break;] }` before
+    # the advance (the break form and the else form); (b) the gate form
+    # `if (timer >= from) { advance...; [break;] }` with the advance
+    # INSIDE the gate and the `= from` write after it (CHRC 19/22) or
+    # in its else (HP1F03 25). Emitted as a standard timer row — the
+    # walk's (b) block IS Event_CutsceneTimerAdvance verbatim, no new
+    # law needed.
+    "timerSplitAdv": re.compile(
+        r"\bg_Cutscene_Timer\s*\+=\s*Q12_MULT_PRECISE\(\s*g_DeltaTime\s*,"
+        r"\s*Q12\(([\d.]+)f?\)\s*\)"),
     # W170: the hand-written MIN advance's paired MAX floor —
     #   g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(floor));
     # written AFTER the MIN/if pair in the same case (LOCKER cases
@@ -1007,6 +1032,44 @@ def sweep_cases(body, enums=None, state_res=(STATE_STEP_EXPR,)):
 STEP_DATA = r"g_SysWork\.sysStateStepData\[0\]"
 STEP_DATA_GUARD = re.compile(r"^if \(%s > (Q12\([^()]*\))\) \{?$" % STEP_DATA)
 STEP_DATA_SWITCH = re.compile(r"^switch \(%s / (Q12\([^()]*\))\)" % STEP_DATA)
+
+
+def _split_timer_cap_scan(body, lineno):
+    """W180 (C1-F2): the split-statement timer advance's cap-if scan —
+    forward from the `g_Cutscene_Timer += Q12_MULT_PRECISE(...)` line
+    (map2_s01_2.c / map3_s00_2.c, the corpus's only 20 sites) to the
+    case boundary, returning (capF, hasInc):
+      if (g_Cutscene_Timer > Q12(cap))
+      {
+          g_Cutscene_Timer = Q12(cap);
+          [SysWork_StateStepIncrement(0);]      <- hasInc
+      }
+    The `>= from` gate form carries the whole construct INSIDE its if
+    (CHRC 19/22, HP1F03 25) — the advance line sits within it and the
+    scan still finds the cap-if before the case's end. Returns
+    (None, False) when no cap-if follows (no such site in the corpus;
+    the caller skips loudly)."""
+    capF, hasInc, depth, in_cap = None, False, 0, False
+    for (il, iln) in body:
+        if il <= lineno:
+            continue
+        s = iln.strip()
+        if not in_cap:
+            if re.match(r"(case|default)\b", s) or s.startswith("break"):
+                break
+            mc = re.search(r"if\s*\(\s*g_Cutscene_Timer\s*>\s*"
+                           r"Q12\(([\d.]+)f?\)", s)
+            if mc:
+                capF = float(mc.group(1))
+                in_cap = True
+                depth = s.count("{") - s.count("}")
+            continue
+        if CALL_PATTERNS["inc"].search(s):
+            hasInc = True
+        depth += s.count("{") - s.count("}")
+        if depth <= 0:
+            break
+    return capF, hasInc
 
 
 def step_data_wait(body, lineno, guard):
@@ -2364,6 +2427,79 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 row["floorCite"] = floorCite
             rows.append(row)
             continue
+        # W180 (C1-F2): the split-statement advance — see the
+        # timerSplitAdv pattern block above for the three floor forms
+        # and the verbatim cites. fromQ12: the else/gate forms carry it
+        # in the enclosing guard text; the break form in the preceding
+        # `if (timer < Q12(from))` line; the plain form (HP1F03 4/7/9/
+        # 10/11/13/23) has NO floor — fromQ12 0, the advance runs from
+        # wherever the prior case left the timer (case 4 follows the
+        # case-0 init `= 0`, case 23 the case-22 cap 174).
+        m = CALL_PATTERNS["timerSplitAdv"].search(line)
+        if m:
+            rateF = float(m.group(1))
+            # the cap + its guarded increment: forward to the case label
+            capF, hasInc = _split_timer_cap_scan(body, lineno)
+            if capF is None:
+                # a cap-less advance exists nowhere in the corpus; the
+                # loud skip keeps the row honest if one ever appears
+                print("[W180] split timer without a cap at %s:%d — "
+                      "skipped" % (fname, lineno))
+                continue
+            # the floor: the enclosing guard first (else/gate forms),
+            # then the backward `if (< from)` scan (the break form)
+            fromF = None
+            gs = guard or ""
+            mf = re.search(r"g_Cutscene_Timer\s*<\s*Q12\(([\d.]+)f?\)", gs)
+            if not mf:
+                mf = re.search(
+                    r"g_Cutscene_Timer\s*>=\s*Q12\(([\d.]+)f?\)", gs)
+            if mf:
+                fromF = float(mf.group(1))
+            else:
+                for (il, iln) in reversed(body):
+                    if il >= lineno:
+                        continue
+                    s = iln.strip()
+                    if re.match(r"(case|default)\b", s):
+                        break
+                    if CALL_PATTERNS["timerSplitAdv"].search(s):
+                        break           # the previous site owns its floor
+                    mf = re.search(
+                        r"if\s*\(\s*g_Cutscene_Timer\s*<\s*"
+                        r"Q12\(([\d.]+)f?\)", s)
+                    if mf:
+                        fromF = float(mf.group(1))
+                        break
+            # the post-switch block (CHRC's step<15 && step>=10 — the
+            # ONLY post-switch split site of the corpus, map2_s01_2.c:
+            # 483-493): one row per step of the guard's range
+            steps_out = [step]
+            if step == -2:
+                mlo = re.search(r"(\w+)\s*<\s*(\d+)", gs)
+                mhi = re.search(r"(\w+)\s*>=\s*(\d+)", gs)
+                if mlo and mhi and mhi.group(1) == mlo.group(1):
+                    steps_out = list(range(int(mhi.group(2)),
+                                          int(mlo.group(2))))
+                else:
+                    print("[W180] post-switch split timer at %s:%d with "
+                          "no step range in guard %r — skipped"
+                          % (fname, lineno, gs))
+                    continue
+            for st in steps_out:
+                rows.append({"kind": "timer", "step": st,
+                             "rateQ12": int(round(rateF * 4096.0)),
+                             "rateF": rateF,
+                             "fromQ12": (int(round(fromF * 4096.0))
+                                         if fromF is not None else 0),
+                             "fromF": fromF if fromF is not None else 0.0,
+                             "capQ12": int(round(capF * 4096.0)),
+                             "capF": capF,
+                             "clampToEnd": True,
+                             "autoAdvance": hasInc,
+                             "splitForm": 1,
+                             "cite": cite, "fn": fn})
+            continue
         m = CALL_PATTERNS["inc"].search(line)
         if m and case is not None:
             # W137: ... unless the case counts its own time first — the
@@ -3052,6 +3188,35 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
         if paired is not None:
             r["autoAdvance"] = True
             rows.remove(paired)
+    # W180 (C1-F2): the split-statement pairing pass — the split row
+    # OWNS both halves of the engine's construct, so the rows the OTHER
+    # patterns emitted from the same statements must go:
+    #   (a) the gate form's trailing top-level write `g_Cutscene_Timer
+    #       = Q12(from)` (CHRC case 19 :353 = 142, case 22 :390 = 166)
+    #       — the timerSet row would write the floor at step entry AND
+    #       the timer row's own clamp-up would then advance on the SAME
+    #       tick, one tick ahead of the engine (the clamp-up tick does
+    #       NOT advance, Event_CutsceneTimerAdvance.h:21-24);
+    #   (b) the guarded SysWork_StateStepIncrement(0) inside the cap-if
+    #       — the stepInc marker would fire the walk's immediate
+    #       fall-through; the row's autoAdvance owns the advance at the
+    #       strict-> cap tick (the same law the handMin pass applies).
+    for r in list(rows):
+        if r["kind"] != "timer" or not r.get("splitForm"):
+            continue
+        for x in list(rows):
+            if x is r:
+                continue
+            if r["fromQ12"] > 0 and x["kind"] == "timerSet" and \
+                    x["step"] == r["step"] and \
+                    x.get("valueQ12") == r["fromQ12"]:
+                rows.remove(x)          # (a) the floor write
+            elif x["kind"] == "stepInc" and x["step"] == r["step"] and \
+                    r["autoAdvance"] and x.get("guard"):
+                mg = re.search(r"g_Cutscene_Timer\s*>\s*Q12\(([\d.]+)f?\)",
+                               x["guard"])
+                if mg and abs(float(mg.group(1)) - r["capF"]) < 1e-9:
+                    rows.remove(x)      # (b) the guarded increment
     # W166: the audio-gate class pass — THE ENGINE'S EXACT COMPARE, three
     # classes (the corpus census: `== None` x9 + `!= None` x9 — both forms
     # advance when the drive idles == None; `== XaPlaying` x4 — the wait-
