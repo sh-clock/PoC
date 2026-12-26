@@ -90,9 +90,11 @@ def array_rows(name):
 drv_rows = array_rows("k_semCDrivers")
 clear_arr = array_rows("k_semCClears")
 clear_of = {}
-CLEAR_IDX = 16          # disp msgs states spawns spawns2 waits sfx timers
-                        # fades inc stepreset cross rumbles jumps agates
-                        # dmsreads clears
+CLEAR_IDX = 17          # disp msgs states spawns spawns2 waits sfx timers
+                        # fades inc stepreset cross songChange rumbles jumps
+                        # agates dmsreads clears (W181's songChange pair,
+                        # inserted after cross, shifted the layout — the
+                        # same shift w156_drivr_dmsload's 46/47 tracks)
 for l in drv_rows:
     m = re.match(r'\{\s*"([A-Z0-9]+)",(.*)\},', l)
     if not m:
