@@ -7,15 +7,19 @@
 #define SH1_ANM_NPC_INFOS_H
 
 /* sh1_anm.c's AnmInfo + ANIM_STATUS/ANIM_Q12/ANIM_NO_VALUE laws */
-#define NPCINF_Q12(v) ((int32_t)((v) * 4096.0f + 0.5f))
+/* W185: the engine's TO_FIXED law is TRUNCATION - (s32)(x*4096), the
+ * decomp Q12 macro; the old +0.5f broke every NEGATIVE Q12 rate
+ * (CLD2 row91 -12.0 -> -49151 vs the ROM's -49152, MonsterCybil
+ * rows 21/23) - ROM-verified, audit/w185/reports/rom_sweep.md */
+#define NPCINF_Q12(v) ((int32_t)((v) * 4096.0f))
 
 /* NPC_ALESSA_ANIM_INFOS — AR.ANM, 22 statuses (header transcription (alessa.h:45-68, the commented table)) */
 static const AnmInfo NPC_ALESSA_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(30.0f), ANM_NO_VALUE, 1 },
-    { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(10, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 0 },
+    { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(1, 1), 0, ANM_NO_VALUE, NPCINF_Q12(5.0f), 0, 15 },
-    { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(10, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 16 },
+    { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(5.0f), ANM_NO_VALUE, 16 },
     { anm_play_loop, ANIM_STATUS(2, 1), 0, ANM_NO_VALUE, NPCINF_Q12(15.0f), 16, 44 },
     { anm_blend_linear, ANIM_STATUS(3, 0), 0, ANIM_STATUS(3, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 45 },
     { anm_play_once, ANIM_STATUS(3, 1), 0, ANIM_STATUS(3, 1), NPCINF_Q12(10.0f), 45, 131 },
@@ -25,7 +29,7 @@ static const AnmInfo NPC_ALESSA_ANIM_INFOS[] = {
     { anm_play_once, ANIM_STATUS(5, 1), 0, ANIM_STATUS(5, 1), NPCINF_Q12(10.0f), 171, 216 },
     { anm_blend_linear, ANIM_STATUS(6, 0), 0, ANIM_STATUS(6, 1), NPCINF_Q12(1.0f), ANM_NO_VALUE, 217 },
     { anm_play_once, ANIM_STATUS(6, 1), 0, ANIM_STATUS(6, 1), NPCINF_Q12(10.0f), 217, 237 },
-    { anm_blend_linear, ANIM_STATUS(7, 1), 0, ANIM_STATUS(7, 1), NPCINF_Q12(1.0f), ANM_NO_VALUE, 238 },
+    { anm_blend_linear, ANIM_STATUS(7, 0), 0, ANIM_STATUS(7, 1), NPCINF_Q12(1.0f), ANM_NO_VALUE, 238 },
     { anm_play_once, ANIM_STATUS(7, 1), 0, ANIM_STATUS(7, 1), NPCINF_Q12(10.0f), 238, 288 },
     { anm_blend_linear, ANIM_STATUS(8, 0), 0, ANIM_STATUS(8, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 289 },
     { anm_play_once, ANIM_STATUS(8, 1), 0, ANIM_STATUS(8, 1), NPCINF_Q12(10.0f), 289, 309 },
@@ -65,16 +69,16 @@ static const AnmInfo NPC_BLOODYINCUBATOR_ANIM_INFOS[] = {
 
 /* NPC_FLAUROS_ANIM_INFOS — BFLU.ANM, 4 statuses (binary decode: VIN/MAP6_S04.BIN .data VA 0x800EAE80-0x800EAE) */
 static const AnmInfo NPC_FLAUROS_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(1, 1), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), 0, 80 },
 };
 
 /* NPC_AIRSCREAMER_ANIM_INFOS — BIRD.ANM, 56 statuses (binary decode: VIN/MAP0_S01.BIN .data VA 0x800CAA98-0x800CAE) */
 static const AnmInfo NPC_AIRSCREAMER_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
-    { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
+    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), ANM_NO_VALUE, ANM_NO_VALUE },
+    { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), ANM_NO_VALUE, ANM_NO_VALUE },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(23, 0), NPCINF_Q12(20.0f), 0, 11 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(15.0f), ANM_NO_VALUE, 12 },
@@ -133,8 +137,8 @@ static const AnmInfo NPC_AIRSCREAMER_ANIM_INFOS[] = {
 
 /* NPC_NIGHTFLUTTER_ANIM_INFOS — BIRD.ANM, 56 statuses (binary decode: VIN/MAP0_S01.BIN .data VA 0x800CAA98-0x800CAE) */
 static const AnmInfo NPC_NIGHTFLUTTER_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
-    { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
+    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), ANM_NO_VALUE, ANM_NO_VALUE },
+    { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), ANM_NO_VALUE, ANM_NO_VALUE },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(23, 0), NPCINF_Q12(20.0f), 0, 11 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(15.0f), ANM_NO_VALUE, 12 },
@@ -193,8 +197,8 @@ static const AnmInfo NPC_NIGHTFLUTTER_ANIM_INFOS[] = {
 
 /* NPC_INCUBUS_ANIM_INFOS — BOS.ANM, 12 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EC808-0x800EC8) */
 static const AnmInfo NPC_INCUBUS_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(20.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(3, 0), NPCINF_Q12(10.0f), 0, 104 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 105 },
@@ -207,7 +211,7 @@ static const AnmInfo NPC_INCUBUS_ANIM_INFOS[] = {
     { anm_play_loop, ANIM_STATUS(5, 1), 0, ANM_NO_VALUE, NPCINF_Q12(0.0f), 338, 338 },
 };
 
-/* NPC_CAT_ANIM_INFOS — CAT.ANM, 10 statuses (header transcription (cat.h:26-34)) */
+/* NPC_CAT_ANIM_INFOS — CAT.ANM, 10 statuses (binary decode: VIN/MAP1_S01.BIN .data VA 0x800DC924-0x800DC9) */
 static const AnmInfo NPC_CAT_ANIM_INFOS[] = {
     { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
@@ -228,8 +232,8 @@ static const AnmInfo NPC_CHICKEN_ANIM_INFOS[] = {
 
 /* NPC_LARVALSTALKER_ANIM_INFOS — CLD1.ANM, 38 statuses (binary decode: VIN/MAP1_S01.BIN .data VA 0x800DA3D8-0x800DA6) */
 static const AnmInfo NPC_LARVALSTALKER_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(8.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(1, 1), 0, ANM_NO_VALUE, NPCINF_Q12(16.0f), 0, 11 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(16.0f), ANM_NO_VALUE, 12 },
@@ -251,7 +255,7 @@ static const AnmInfo NPC_LARVALSTALKER_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(10, 0), 0, ANIM_STATUS(10, 1), NPCINF_Q12(1.0f), ANM_NO_VALUE, 162 },
     { anm_play_loop, ANIM_STATUS(10, 1), 0, ANM_NO_VALUE, NPCINF_Q12(4.0f), 162, 184 },
     { anm_blend_linear, ANIM_STATUS(11, 0), 0, ANIM_STATUS(11, 1), NPCINF_Q12(8.0f), ANM_NO_VALUE, 185 },
-    { anm_play_loop, ANIM_STATUS(11, 1), 0, ANM_NO_VALUE, NPCINF_Q12(16.8f), 185, 200 },
+    { anm_play_loop, ANIM_STATUS(11, 1), 0, ANM_NO_VALUE, NPCINF_Q12(16.7998046875f), 185, 200 },
     { anm_blend_linear, ANIM_STATUS(12, 0), 0, ANIM_STATUS(12, 1), NPCINF_Q12(16.0f), ANM_NO_VALUE, 185 },
     { anm_play_loop, ANIM_STATUS(12, 1), 0, ANM_NO_VALUE, NPCINF_Q12(0.0f), 185, 200 },
     { anm_blend_linear, ANIM_STATUS(13, 0), 0, ANIM_STATUS(13, 1), NPCINF_Q12(16.0f), ANM_NO_VALUE, 40 },
@@ -268,7 +272,7 @@ static const AnmInfo NPC_LARVALSTALKER_ANIM_INFOS[] = {
     { anm_play_once, ANIM_STATUS(18, 1), 0, ANIM_STATUS(2, 0), NPCINF_Q12(8.0f), 22, 32 },
 };
 
-/* NPC_STALKER_ANIM_INFOS — CLD2.ANM, 96 statuses (header transcription (stalker.h:111+)) */
+/* NPC_STALKER_ANIM_INFOS — CLD2.ANM, 96 statuses (binary decode: VIN/MAP1_S01.BIN .data VA 0x800DAD58, 96 rows) */
 static const AnmInfo NPC_STALKER_ANIM_INFOS[] = {
     { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
@@ -368,7 +372,7 @@ static const AnmInfo NPC_STALKER_ANIM_INFOS[] = {
     { anm_play_loop, ANIM_STATUS(47, 1), 0, ANIM_STATUS(15, 0), NPCINF_Q12(0.0f), 294, 295 },
 };
 
-/* NPC_GREYCHILD_ANIM_INFOS — CLD2.ANM, 96 statuses (header transcription (stalker.h:111+)) */
+/* NPC_GREYCHILD_ANIM_INFOS — CLD2.ANM, 96 statuses (binary decode: VIN/MAP1_S01.BIN .data VA 0x800DAD58, 96 rows) */
 static const AnmInfo NPC_GREYCHILD_ANIM_INFOS[] = {
     { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
@@ -468,7 +472,7 @@ static const AnmInfo NPC_GREYCHILD_ANIM_INFOS[] = {
     { anm_play_loop, ANIM_STATUS(47, 1), 0, ANIM_STATUS(15, 0), NPCINF_Q12(0.0f), 294, 295 },
 };
 
-/* NPC_MUMBLER_ANIM_INFOS — CLD2.ANM, 96 statuses (header transcription (stalker.h:111+)) */
+/* NPC_MUMBLER_ANIM_INFOS — CLD2.ANM, 96 statuses (binary decode: VIN/MAP1_S01.BIN .data VA 0x800DAD58, 96 rows) */
 static const AnmInfo NPC_MUMBLER_ANIM_INFOS[] = {
     { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
@@ -570,8 +574,8 @@ static const AnmInfo NPC_MUMBLER_ANIM_INFOS[] = {
 
 /* NPC_CREEPER_ANIM_INFOS — COC.ANM, 36 statuses (binary decode: VIN/MAP1_S02.BIN .data VA 0x800E0D38-0x800E0F) */
 static const AnmInfo NPC_CREEPER_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(64.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(13, 0), NPCINF_Q12(16.0f), 0, 3 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(64.0f), ANM_NO_VALUE, 4 },
@@ -608,7 +612,7 @@ static const AnmInfo NPC_CREEPER_ANIM_INFOS[] = {
     { anm_play_once, ANIM_STATUS(17, 1), 0, ANIM_STATUS(4, 0), NPCINF_Q12(10.0f), 64, 70 },
 };
 
-/* NPC_DAHLIA_ANIM_INFOS — DA.ANM, 52 statuses (header transcription) */
+/* NPC_DAHLIA_ANIM_INFOS — DA.ANM, 52 statuses (header transcription (W185 note: the table follows the 5-of-) */
 static const AnmInfo NPC_DAHLIA_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(30.0f), ANM_NO_VALUE, 1 },
@@ -722,8 +726,8 @@ static const AnmInfo NPC_ENDINGDAHLIA_ANIM_INFOS[] = {
 
 /* NPC_LOCKERDEADBODY_ANIM_INFOS — DEAD.ANM, 7 statuses (binary decode: VIN/MAP1_S03.BIN .data VA 0x800E1410-0x800E14) */
 static const AnmInfo NPC_LOCKERDEADBODY_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(64.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(3, 0), NPCINF_Q12(20.0f), 0, 16 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(64.0f), ANM_NO_VALUE, 0 },
@@ -739,7 +743,7 @@ static const AnmInfo NPC_GHOSTDOCTOR_ANIM_INFOS[] = {
     { anm_play_loop, ANIM_STATUS(1, 1), 0, ANM_NO_VALUE, NPCINF_Q12(15.0f), 0, 15 },
 };
 
-/* NPC_GROANER_ANIM_INFOS — DOG.ANM, 48 statuses (header transcription (groaner.h:134+)) */
+/* NPC_GROANER_ANIM_INFOS — DOG.ANM, 48 statuses (binary decode: VIN/MAP2_S00.BIN .data VA 0x800EEB14, 48 rows) */
 static const AnmInfo NPC_GROANER_ANIM_INFOS[] = {
     { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
@@ -791,7 +795,7 @@ static const AnmInfo NPC_GROANER_ANIM_INFOS[] = {
     { anm_play_once, ANIM_STATUS(23, 1), 0, ANIM_STATUS(14, 0), NPCINF_Q12(12.0f), 244, 264 },
 };
 
-/* NPC_WORMHEAD_ANIM_INFOS — DOG.ANM, 48 statuses (header transcription (groaner.h:134+)) */
+/* NPC_WORMHEAD_ANIM_INFOS — DOG.ANM, 48 statuses (binary decode: VIN/MAP2_S00.BIN .data VA 0x800EEB14, 48 rows) */
 static const AnmInfo NPC_WORMHEAD_ANIM_INFOS[] = {
     { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
@@ -889,8 +893,8 @@ static const AnmInfo NPC_SPLITHEAD_ANIM_INFOS[] = {
 
 /* NPC_PARASITE_ANIM_INFOS — ICU.ANM, 6 statuses (binary decode: VIN/MAP6_S04.BIN .data VA 0x800EAEC0-0x800EAF) */
 static const AnmInfo NPC_PARASITE_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(1, 1), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), 0, 19 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 20 },
@@ -1047,31 +1051,31 @@ static const AnmInfo NPC_ENDINGKAUFMANN_ANIM_INFOS[] = {
 
 /* NPC_LITTLEINCUBUS_ANIM_INFOS — LITL.ANM, 5 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EAFA8-0x800EB0) */
 static const AnmInfo NPC_LITTLEINCUBUS_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(2, 0), NPCINF_Q12(10.0f), 0, 80 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 80 },
 };
 
-/* NPC_MONSTERINCUBATOR_ANIM_INFOS — MAR.ANM, 8 statuses (header transcription (incubator.h:28+)) */
+/* NPC_MONSTERINCUBATOR_ANIM_INFOS — MAR.ANM, 8 statuses (header transcription (incubator.h:28+; W185: row3's rate is ) */
 static const AnmInfo NPC_MONSTERINCUBATOR_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(30.0f), ANM_NO_VALUE, 1 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
-    { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(1, 1), NPCINF_Q12(6.1f), 0, 74 },
+    { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(1, 1), NPCINF_Q12(6.099853515625f), 0, 74 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 75 },
     { anm_play_once, ANIM_STATUS(2, 1), 0, ANIM_STATUS(2, 1), NPCINF_Q12(10.0f), 75, 115 },
     { anm_blend_linear, ANIM_STATUS(3, 0), 0, ANIM_STATUS(3, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 116 },
     { anm_play_loop, ANIM_STATUS(3, 1), 0, ANM_NO_VALUE, NPCINF_Q12(10.0f), 116, 132 },
 };
 
-/* NPC_INCUBATOR_ANIM_INFOS — MAR.ANM, 8 statuses (header transcription (incubator.h:28+)) */
+/* NPC_INCUBATOR_ANIM_INFOS — MAR.ANM, 8 statuses (header transcription (incubator.h:28+; W185: row3's rate is ) */
 static const AnmInfo NPC_INCUBATOR_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(30.0f), ANM_NO_VALUE, 1 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
-    { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(1, 1), NPCINF_Q12(6.1f), 0, 74 },
+    { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(1, 1), NPCINF_Q12(6.099853515625f), 0, 74 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 75 },
     { anm_play_once, ANIM_STATUS(2, 1), 0, ANIM_STATUS(2, 1), NPCINF_Q12(10.0f), 75, 115 },
     { anm_blend_linear, ANIM_STATUS(3, 0), 0, ANIM_STATUS(3, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 116 },
@@ -1126,7 +1130,7 @@ static const AnmInfo NPC_MONSTERCYBIL_ANIM_INFOS[] = {
     { anm_play_loop, ANIM_STATUS(21, 1), 0, ANM_NO_VALUE, NPCINF_Q12(5.0f), 358, 373 },
 };
 
-/* NPC_FLOATSTINGER_ANIM_INFOS — MTH.ANM, 26 statuses (header transcription (floatstinger.h:52+)) */
+/* NPC_FLOATSTINGER_ANIM_INFOS — MTH.ANM, 26 statuses (header transcription (floatstinger.h:52+; W185 note: row 1 i) */
 static const AnmInfo NPC_FLOATSTINGER_ANIM_INFOS[] = {
     { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
@@ -1158,8 +1162,8 @@ static const AnmInfo NPC_FLOATSTINGER_ANIM_INFOS[] = {
 
 /* NPC_PUPPETNURSE_ANIM_INFOS — PRS.ANM, 46 statuses (binary decode: VIN/MAP3_S03.BIN (hospital map overlay, load ) */
 static const AnmInfo NPC_PUPPETNURSE_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(18, 0), NPCINF_Q12(18.0f), 0, 36 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(4.0f), ANM_NO_VALUE, 37 },
@@ -1208,8 +1212,8 @@ static const AnmInfo NPC_PUPPETNURSE_ANIM_INFOS[] = {
 
 /* NPC_PUPPETDOCTOR_ANIM_INFOS — PRS.ANM, 46 statuses (binary decode: VIN/MAP3_S03.BIN (hospital map overlay, load ) */
 static const AnmInfo NPC_PUPPETDOCTOR_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(18, 0), NPCINF_Q12(18.0f), 0, 36 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(4.0f), ANM_NO_VALUE, 37 },
@@ -1258,12 +1262,12 @@ static const AnmInfo NPC_PUPPETDOCTOR_ANIM_INFOS[] = {
 
 /* NPC_BLOODSUCKER_ANIM_INFOS — ROD.ANM, 30 statuses (binary decode: VIN/MAP3_S03.BIN .data VA 0x800D5ABC-0x800D5C) */
 static const AnmInfo NPC_BLOODSUCKER_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(4.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(8, 0), NPCINF_Q12(2.5f), 0, 7 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(4.0f), ANM_NO_VALUE, 8 },
-    { anm_play_once, ANIM_STATUS(2, 1), 0, ANIM_STATUS(9, 0), NPCINF_Q12(1.8f), 8, 15 },
+    { anm_play_once, ANIM_STATUS(2, 1), 0, ANIM_STATUS(9, 0), NPCINF_Q12(1.7998046875f), 8, 15 },
     { anm_blend_linear, ANIM_STATUS(3, 0), 0, ANIM_STATUS(3, 1), NPCINF_Q12(4.0f), ANM_NO_VALUE, 16 },
     { anm_play_once, ANIM_STATUS(3, 1), 0, ANIM_STATUS(10, 0), NPCINF_Q12(3.2f), 16, 23 },
     { anm_blend_linear, ANIM_STATUS(4, 0), 0, ANIM_STATUS(4, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 24 },
@@ -1290,7 +1294,7 @@ static const AnmInfo NPC_BLOODSUCKER_ANIM_INFOS[] = {
     { anm_play_loop, ANIM_STATUS(14, 1), 0, ANM_NO_VALUE, NPCINF_Q12(0.0f), 81, 187 },
 };
 
-/* NPC_CYBIL_ANIM_INFOS — SBL.ANM, 67 statuses (header transcription (cybil.h:102+)) */
+/* NPC_CYBIL_ANIM_INFOS — SBL.ANM, 64 statuses (binary decode: VIN/MAP7_S03.BIN .data VA 0x800EA1E0-0x800EA5) */
 static const AnmInfo NPC_CYBIL_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { anm_play_loop, ANIM_STATUS(0, 1), 0, ANM_NO_VALUE, NPCINF_Q12(30.0f), ANM_NO_VALUE, 1 },
@@ -1325,9 +1329,6 @@ static const AnmInfo NPC_CYBIL_ANIM_INFOS[] = {
     { anm_blend_linear, ANIM_STATUS(15, 0), 0, ANIM_STATUS(15, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 250 },
     { anm_play_once, ANIM_STATUS(15, 1), 0, ANIM_STATUS(15, 1), NPCINF_Q12(10.0f), 250, 270 },
     { anm_blend_linear, ANIM_STATUS(16, 0), 0, ANIM_STATUS(16, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 271 },
-    { anm_play_once, ANIM_STATUS(16, 1), 0, ANIM_STATUS(16, 1), NPCINF_Q12(10.0f), 271, 276 },
-    { anm_blend_linear, ANIM_STATUS(17, 0), 0, ANIM_STATUS(17, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 284 },
-    { anm_play_once, ANIM_STATUS(17, 1), 0, ANIM_STATUS(17, 1), NPCINF_Q12(10.0f), 284, 292 },
     { anm_play_once, ANIM_STATUS(16, 1), 0, ANIM_STATUS(16, 1), NPCINF_Q12(10.0f), 271, 281 },
     { anm_blend_linear, ANIM_STATUS(17, 0), 0, ANIM_STATUS(17, 1), NPCINF_Q12(10.0f), ANM_NO_VALUE, 282 },
     { anm_play_once, ANIM_STATUS(17, 1), 0, ANIM_STATUS(17, 1), NPCINF_Q12(10.0f), 282, 292 },
@@ -1429,7 +1430,7 @@ static const AnmInfo NPC_ENDINGCYBIL_ANIM_INFOS[] = {
     { anm_play_loop, ANIM_STATUS(31, 1), 0, ANM_NO_VALUE, NPCINF_Q12(2.0f), 356, 371 },
 };
 
-/* NPC_HANGEDSCRATCHER_ANIM_INFOS — SLT.ANM, 54 statuses (header transcription (hanged_scratcher.h:72+)) */
+/* NPC_HANGEDSCRATCHER_ANIM_INFOS — SLT.ANM, 54 statuses (header transcription (hanged_scratcher.h:72+; W185 note: row) */
 static const AnmInfo NPC_HANGEDSCRATCHER_ANIM_INFOS[] = {
     { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
     { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
@@ -1523,8 +1524,8 @@ static const AnmInfo NPC_GHOSTCHILDALESSA_ANIM_INFOS[] = {
 
 /* NPC_TWINFEELER_ANIM_INFOS — WRM.ANM, 48 statuses (binary decode: VIN/MAP4_S03.BIN .data VA 0x800DAE90-0x800DB1) */
 static const AnmInfo NPC_TWINFEELER_ANIM_INFOS[] = {
-    { anm_blend_linear, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
-    { 0, ANIM_STATUS(0, 1), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
+    { anm_blend_linear, ANM_NO_VALUE, 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), ANM_NO_VALUE, 0 },
+    { 0, ANIM_STATUS(0, 0), 0, ANIM_STATUS(0, 0), NPCINF_Q12(0.0f), 0, 0 },
     { anm_blend_linear, ANIM_STATUS(1, 0), 0, ANIM_STATUS(1, 1), NPCINF_Q12(20.0f), ANM_NO_VALUE, 0 },
     { anm_play_once, ANIM_STATUS(1, 1), 0, ANIM_STATUS(18, 0), NPCINF_Q12(16.0f), 0, 31 },
     { anm_blend_linear, ANIM_STATUS(2, 0), 0, ANIM_STATUS(2, 1), NPCINF_Q12(8.0f), ANM_NO_VALUE, 32 },
@@ -1586,7 +1587,7 @@ ANM_CHARA_NPC_INFOS_ALL[] = {
     { "Cheryl", NPC_CHERYL_ANIM_INFOS, 8 },
     { "Chicken", NPC_CHICKEN_ANIM_INFOS, 1 },
     { "Creeper", NPC_CREEPER_ANIM_INFOS, 36 },
-    { "Cybil", NPC_CYBIL_ANIM_INFOS, 67 },
+    { "Cybil", NPC_CYBIL_ANIM_INFOS, 64 },
     { "Dahlia", NPC_DAHLIA_ANIM_INFOS, 52 },
     { "DummyDoctor", NPC_DUMMYDOCTOR_ANIM_INFOS, 1 },
     { "DummyNurse", NPC_DUMMYNURSE_ANIM_INFOS, 1 },

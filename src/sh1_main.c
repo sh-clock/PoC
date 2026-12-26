@@ -1655,11 +1655,11 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         /* NIGHT SEQUENCE — INSTANT slot swap (engine behavior; the smooth
          * blend driver is the load-screen path only). N cycles through the
          * engine's authentic night street pairs:
-         *   {6,3} — the early night street (map0_s01_events.c:920 — the
+         *   {6,3} — the early night street (map0_s01_events.c:979 — the
          *           street where the flashlight is picked up; 14 m black
          *           fog, spot 1.3)
-         *   {7,4} — the later/nightmare street (map0_s02_events.c:102,
-         *           map6_s01_2.c:479 Game_TurnFlashlightOn + {7,4} +
+         *   {7,4} — the later/nightmare street (map0_s02_events.c:118,
+         *           map6_s01_2.c:557 Game_TurnFlashlightOn + {7,4} +
          *           Game_FlashlightAttributesFix; 9.3 m THICK black fog,
          *           spot 0.7)
          * --nightpair selects which of the two N lands on first.          */
@@ -3160,7 +3160,8 @@ int main(int argc, char **argv) {
     RenderOpts opts; memset(&opts, 0, sizeof(opts));
     opts.ps1 = 1; opts.linear = 0;     /* PSX wobble ON by default (v7)    */
     /* v15: DITHER DEFAULT ON — the PSX hardware behavior. DuckStation
-     * (gpu.cpp:2988-2994): polygon dithering follows the draw-mode DTE bit
+     * (gpu_sw_backend.cpp:31 + :69-70 — W186-J re-pointed from the rotted
+     * gpu.cpp:2988-2994; swanstation's gpu.cpp is 1499 lines): polygon dithering follows the draw-mode DTE bit
      * for every shaded or texture-modulated polygon (the SH1 engine's mesh
      * quads — the fog composite writes modulated GT4s), and the 4x4 matrix
      * (gpu_types.h:207-210 DITHER_MATRIX) is byte-identical to this PoC's
@@ -3172,7 +3173,8 @@ int main(int argc, char **argv) {
      * blitters onto the same rule: a textured non-raw polygon dithers
      * whenever DTE is on (swanstation gpu_types.h:88-102
      * IsDitheringEnabled; the engine keeps dtd=1 via SetDrawMode —
-     * bodyprog_80055028.c:130-131/164, billboard.c:117), so the snow/
+     * bodyprog_80055028.c:130-131/:164 — W186-J: billboard.c has NO
+     * SetDrawMode at all, the cite was wrong), so the snow/
      * rain/fire blitters take the flag too (sh1_render.c, W79).
      * --no-dither remains the opt-out; the camdat env dither field and the
      * CLI flag override the default exactly as before.                           */
@@ -3227,7 +3229,7 @@ int main(int argc, char **argv) {
     int nightForced = -1;              /* v4: -1 camdat nighton, 0 day, 1 night */
     int flashlightForced = -1;         /* v4: -1 camdat flashlighton            */
     int nightPair0 = SH_PRESET_6_IDX;  /* v5: night pair — {6,3} (decomp idxs)   */
-    int nightPair1 = SH_PRESET_3_IDX;  /*   (spot 1.3 beam; map0_s01_events.c:920) */
+    int nightPair1 = SH_PRESET_3_IDX;  /*   (spot 1.3 beam; map0_s01_events.c:979) */
     int envPair0 = -1, envPair1 = -1;  /* v8: --envpair A,B (Gfx_MapEnvSet)      */
     int worldStage = -1;               /* v8: --worldstage N (WorldEnv_MapPresetSet) */
     int lensFlareType = -1;             /* v8: --lensflare N (enum-2 light source).
@@ -3492,9 +3494,9 @@ int main(int argc, char **argv) {
              * MAP_EFFECTS_INFOS index. The N key then cycles
              * day -> this pair -> the other authentic pair -> day.
              * 6,3 = the early night street (fog 14 m black + spot 1.3;
-             *       map0_s01_events.c:920 — DEFAULT)
+             *       map0_s01_events.c:979 — DEFAULT)
              * 7,4 = the later/nightmare street (fog 9.3 m THICK black +
-             *       spot 0.7; map0_s02_events.c:102, map6_s01_2.c:479)   */
+             *       spot 0.7; map0_s02_events.c:118, map6_s01_2.c:557)   */
             int p0 = -1, p1 = -1, nc = 0;   /* V46-F12 (V41 E-8 / V46-R1a A-4):
                                               * no trailing text — "6,3abc" was accepted */
             if (sscanf(argv[++i], "%d,%d%n", &p0, &p1, &nc) == 2 && argv[i][nc] == '\0') {
@@ -3713,7 +3715,7 @@ int main(int argc, char **argv) {
         }
         else if (!strcmp(a, "--weather-target") && i + 1 < argc) {
             /* v12: sharedFunc_800D0B18(N) at boot — the RUNTIME weather
-             * transition recipe (the map0_s00_2.c:1679 snow->rain event
+             * transition recipe (the map0_s00_2.c:1541 snow->rain event
              * path), full engine argument range 0..8:
              *   0 none            5 rain wind0
              *   1 snow wind0      6 rain wind1 (the game's own event arg)
@@ -3846,7 +3848,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--audio-seconds") && i + 1 < argc) {
             if (!cli_dbl(argv[++i], &audioDumpSec) || audioDumpSec <= 0 ||
                 audioDumpSec > 600) {
-                LOG_ERR("bad --audio-seconds\n"); return 2;
+                /* W186-F: exit 1 — the CLI's own error convention (the
+                 * lone 'return 2' among ~100 arg errors; scripts that
+                 * branch on rc saw an undocumented third code). */
+                LOG_ERR("bad --audio-seconds\n"); return 1;
             }
         }
         else if (!strcmp(a, "--audio-status")) audioStatus = 1;
@@ -4964,13 +4969,13 @@ int main(int argc, char **argv) {
                    "  --night          start in the NIGHT sequence env (default\n"
                    "                   pair {6,3}: Gfx_MapEnvSet(6,3) — the night\n"
                    "                   street where the flashlight is picked up,\n"
-                   "                   map0_s01_events.c:920; 14m black fog,\n"
+                   "                   map0_s01_events.c:979; 14m black fog,\n"
                    "                   spot 1.3 flashlight)\n"
                    "  --nightpair A,B  the pair the N key cycles to first, by\n"
                    "                   decomp index: 6,3 (default — 14m fog,\n"
                    "                   spot 1.3) or 7,4 (the later/nightmare\n"
                    "                   street: 9.3m THICK black fog, spot 0.7 —\n"
-                   "                   map0_s02_events.c:102, map6_s01_2.c:479).\n"
+                   "                   map0_s02_events.c:118, map6_s01_2.c:557).\n"
                    "                   v8: ANY of the 21 presets is accepted.\n"
                    "                   N cycles day -> night -> nightmare -> day\n"
                    "  --envpair A,B    v8: Gfx_MapEnvSet(A,B) with ANY presets\n"
@@ -5942,7 +5947,9 @@ int main(int argc, char **argv) {
      * record sc.verts AFTER this (a later scene_merge would realloc it).
      * The actor TRS precedence, the engine's own: the DMS cutscene record
      * (name-paired, the drivers' Dms_CharacterTransformGet), else the
-     * room's exec'd charaSpawns (npc_main.c:145-152), else --chara-pos;
+     * room's exec'd charaSpawns (npc_main.c:145-152), else --chara-pos
+     * (an explicit --chara-pos/--chara-rot overrides both — the port's
+     * standalone TRS clears dmsIdx/hasSpawn first);
      * the instance count defaults to the room's spawn census when the
      * cutscene has no record for the chara (the multi-Creeper proof). */
     if (anmCharaCount > 0) {
@@ -6753,9 +6760,9 @@ int main(int argc, char **argv) {
      * Defaults: camdat.json model flags (fogon/nighton/flashlighton), CLI
      * flags override. The engine boots with the map-default pair {1,1}
      * (WorldEnv_MapPresetSet case 1, exterior -> D_800A9F80) and switches
-     * to {6,3} for the night street (map0_s01_events.c:920 — where the
+     * to {6,3} for the night street (map0_s01_events.c:979 — where the
      * flashlight is picked up) or {7,4} for the later/nightmare street
-     * (map0_s02_events.c:102, map6_s01_2.c:479). The N key cycles
+     * (map0_s02_events.c:118, map6_s01_2.c:557). The N key cycles
      * day -> night --nightpair -> the other pair -> day.                */
     LiveApp A; memset(&A, 0, sizeof(A));
     /* v26: lens flare work state — the engine's LensFlareInit-equivalent
@@ -7608,8 +7615,8 @@ int main(int argc, char **argv) {
      * FRAMEBUFFER_HEIGHT_PROGRESSIVE=224; game_main.c:82 boots via
      * Screen_Init(SCREEN_WIDTH, false) -> gsScreenHeight=224, and BOTH
      * GsDISPENV.screen.h and GsDRAWENV.clip.h are set to 224
-     * (screen_draw.c:45-46) — the drawing clip AND the display window
-     * are 320x224. SetGeomScreen(gsScreenHeight)=224 (vc_util.c:20).
+     * (screen_draw.c:42-43) — the drawing clip AND the display window
+     * are 320x224. SetGeomScreen(gsScreenHeight)=224 (vc_util.c:22).
      * The v19 "h/240" reading assumed the reference capture stretched
      * the full 240-line field; a fresh alignment measurement shows the
      * reference 3D content fills the whole 640x360 frame with NO border
@@ -7646,6 +7653,15 @@ int main(int argc, char **argv) {
         int rc = run_benchmark(&A, benchFrames);
         if (fpDump) fclose(fpDump);
         if (snowDump) fclose(snowDump);
+        if (g_lightDump) { fclose(g_lightDump); g_lightDump = NULL; }
+        /* W186-G: the v27.2 ASAN exit-teardown parity — the deterministic-
+         * shot exit (:8166-8177) frees the app-session buffers; this exit
+         * (and --r2shot below) allocated the SAME A.fb/A.argb (:7632-7633)
+         * and skipped them — LeakSanitizer reported all four (837490 bytes)
+         * on every benchmark run. */
+        free(A.argb);
+        free(A.fb.rgb); free(A.fb.z);
+        free(A.snow.gh); A.snow.gh = NULL;
         scene_free(&sc);
         camdat_free(&cd);
         return rc;
@@ -7839,6 +7855,12 @@ sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's s
         if (fpDump) fclose(fpDump);
         if (snowDump) fclose(snowDump);
         if (g_lightDump) { fclose(g_lightDump); g_lightDump = NULL; }
+        /* W186-G: the v27.2 ASAN exit-teardown parity (the same law the
+         * benchmark exit and the stills exit :8166-8177 now share) —
+         * fb2 was freed above; A.argb/A.fb/A.snow.gh were leaked. */
+        free(A.argb);
+        free(A.fb.rgb); free(A.fb.z);
+        free(A.snow.gh); A.snow.gh = NULL;
         scene_free(&sc);
         camdat_free(&cd);
         return 0;

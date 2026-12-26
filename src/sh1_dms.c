@@ -57,11 +57,17 @@
  * by dms_crosscheck.py's exact-32-bit Python model). The uint32_t mask
  * spells the same wrap without the ISO-C UB of shifting a negative/
  * overflowing int left. */
-/* g_DeltaTime at the in-game rate: Q12_MULT(526 hblanks, 1063 scale) >> 12
- * = 136 per 30 Hz tick (game_main.c:130-134,292: 15780 hblanks/s / 30 = 526
- * per tick; 526*1063>>12 = 136; 1052 is the 4-vblank STALL cap -> 273, the
- * v43 E-09-4 stall tick, which the PoC's 2x-tick stall frame mirrors). The
- * PoC's 1/30 tick converts to the same 136 (truncation, TO_FIXED). */
+/* g_DeltaTime at the in-game rate: the engine ticks at up to 60 Hz
+ * (variable timestep, data.h:62: TICKS_PER_SECOND 60), so one tick is
+ * H_BLANKS_PER_TICK = 15780/60 = 263 hblanks (game_main.c:131, the
+ * decomp's own "// 263") -> per-tick g_DeltaTime = Q12_MULT(263, 1063)
+ * >> 12 = 68 (game_main.c:292; the 1063 scale at :134). The PoC's 30 Hz
+ * tick is TWO engine ticks = 526 hblanks -> Q12_MULT(526, 1063) >> 12
+ * = 136 (DMS_DT_Q12(1/30), TO_FIXED truncation). The stall cap is 4
+ * TICKS: H_BLANKS_PER_FRAME_MIN = 15780/(60/4) = 1052 (game_main.c:129,
+ * :133; the vCount clamp at :287) -> 1052*1063>>12 = 273, the v43
+ * E-09-4 stall rung; the PoC mirrors the full 68/136/204/273 ladder
+ * (sh1_main.c's per-step cadence walk). */
 #define DMS_DT_Q12(dt) ((int32_t)((dt) * (float)(1 << DMS_Q12_SHIFT)))
 
 typedef enum {
