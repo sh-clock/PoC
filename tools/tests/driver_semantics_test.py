@@ -161,7 +161,12 @@ CENSUS = [
     ('HSPTL4', 6, 0, 34, 1, 3, 2, 1, 0),
     ('HSPTL5', 8, 0, 32, 1, 11, 2, 1, 0),
     ('HSPTL6', 8, 2, 24, 2, 10, 1, 4, 0),   # W134-A7: +4 Lisa rows
-    ('KITCHEN1', 0, 0, 0, 2, 1, 2, 1, 0),
+    # W187: sfxCalls=1 -- the case-7 SD_Call(Sfx_XaAudio635) row
+    # (map7_s02_2.c:1554) FOLDED into the animTimers row's sfxId (the
+    # anim-clock fold: the cap-if owns the advance, the clamp re-write
+    # and the SD_Call inside it fold in; KITCHEN1 is the family's only
+    # corpus member -- w187_kitchen1_animtimer_test A4 gates the fold)
+    ('KITCHEN1', 0, 0, 0, 1, 1, 2, 1, 0),
     # W134-A7: the LAST12 row gained the Cybil prelude fn func_800E3F30
     # (the master's case-1 EventFlag_449 branch — msgs 15/21/22/23, +4
     # msgs/+10 audioCmds/+6 charaStates/+1 wait) alongside func_800E4714
