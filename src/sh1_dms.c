@@ -1550,6 +1550,56 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     if (p->rateQ12 < 1) p->rateQ12 = 1;    /* 0 would freeze the cutscene */
 }
 
+/* ==================================================================== */
+/* W183-E1b: THE EVENT-FLAG STATE — the E-SPLIT surface's savegame side.  */
+/* ==================================================================== */
+/* The engine's savegame eventFlags[52] (s_Savegame, savegame.h:57 — the
+ * e_EventFlag bit space, event_flags.h: None 0, the plain EventFlag_NNN
+ * members, the NAMED members, EventFlag_MapMark_Begin 867) with the
+ * accessors' own bit-law VERBATIM (savegame.h:148-191):
+ *   Savegame_EventFlagGet(flagIdx)    eventFlags[flagIdx >> 5] &  (1u << (flagIdx & 0x1F))
+ *   Savegame_EventFlagSet(flagIdx)    eventFlags[flagIdx >> 5] |= 1u << (flagIdx & 0x1F)
+ *   Savegame_EventFlagClear(flagIdx)  eventFlags[flagIdx >> 5] &= ~(1u << (flagIdx & 0x1F))
+ * A render engine has no savegame FILE — this is the in-session model the
+ * E-SPLIT chain drives: the driver fns' own flagWrites (the case bodies +
+ * the default-clause END rows), the map events' completeFlag writes (the
+ * EventCallback arm law, the Fmv state, the EventSetFlag fire), and the
+ * E2E gate's staged flags. An out-of-range index (the NAMED -1 token, a
+ * value past 52*32) reads FALSE and writes nowhere — the engine-faithful
+ * fresh-session form for every unresolved token. Non-static: the worldobj
+ * scanner (sh1_worldobj.c, a LATER unity component) consults it for
+ * Event_Update's flag gates. */
+uint32_t g_sh1xEventFlags[52];
+
+int sh1x_event_flag_get(int idx) {
+    if (idx < 0 || idx >= (int)(sizeof(g_sh1xEventFlags) /
+                                sizeof(g_sh1xEventFlags[0])) * 32)
+        return 0;   /* -1 = the NAMED token's never-set form */
+    return (g_sh1xEventFlags[idx >> 5] & (1u << (idx & 0x1F))) != 0;
+}
+
+void sh1x_event_flag_set(int idx) {
+    if (idx <= 0 || idx >= (int)(sizeof(g_sh1xEventFlags) /
+                                 sizeof(g_sh1xEventFlags[0])) * 32) {
+        LOG_INFO("[cutscene] the flag write EventFlag_%d — OUT OF RANGE, "
+               "not written (the NAMED/None token's own form; the engine's "
+               "52-word savegame array, savegame.h:57)\n", idx);
+        return;
+    }
+    g_sh1xEventFlags[idx >> 5] |= 1u << (idx & 0x1F);
+}
+
+void sh1x_event_flag_clear(int idx) {
+    if (idx <= 0 || idx >= (int)(sizeof(g_sh1xEventFlags) /
+                                 sizeof(g_sh1xEventFlags[0])) * 32) {
+        LOG_INFO("[cutscene] the flag clear EventFlag_%d — OUT OF RANGE, "
+               "not written (the NAMED/None token's own form)\n", idx);
+        return;
+    }
+    g_sh1xEventFlags[idx >> 5] &= ~(1u << (idx & 0x1F));
+}
+
+
 /* ---- W96: the ported map-driver scripts ---------------------------------
  * The event-step state machines that DRIVE a .DMS are compiled C in each
  * map overlay (the design doc §1: "a cutscene is a map event state
@@ -6485,6 +6535,34 @@ static const Sh1SemLnHook k_semLnHooks[] = {
     { "LAST5", 1, 5, 0, 8 },
     { "LAST5", 1, 5, 3, 1 },
 };
+
+/* W183-E1b (the E-SPLIT surface): THE STEP'S OWN FLAG WRITES — the
+ * Savegame_EventFlagSet/Clear sites inside the case bodies (the compiled
+ * Sh1SemCFlagWrite rows with step >= 0; the flagWrites are a W134-W2a
+ * A7 family the GLB embeds never carried, so the compiled entry is the
+ * one source — sem_cdrv serves it on every route). AQRM fn1's case-0
+ * EventFlag_312 (map4_s01_2.c:868), PARK fn1's case-0 EventFlag_461
+ * (map6_s04_2.c:2034): one shot per step visit, the entered latch's
+ * own law (the engine's case body runs once, the switch advances).
+ * The -1 END rows fire at sem_end; the -2 pre-switch rows never match a
+ * walked step (the extractor's before-the-switch marker — inert, the
+ * runtime-guarded D_800EBB61 pair's own form). */
+static void sem_flagwrite_fire_group(Sh1DmsPlayer *p, int step) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    for (int i = 0; cd && i < cd->nFlagWrites; i++) {
+        const Sh1SemCFlagWrite *r = &cd->flagWrites[i];
+        if (r->fnGroup != p->semFnIdx || r->step != step) continue;
+        if (r->op == 1)
+            sh1x_event_flag_clear(r->flagIdx);
+        else
+            sh1x_event_flag_set(r->flagIdx);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: Savegame_EventFlag%s(EventFlag_%d) "
+                   "— the case body's own flag write (the compiled row)\n",
+                   step, r->op == 1 ? "Clear" : "Set", r->flagIdx);
+    }
+}
+
 static void sem_enter_step(Sh1DmsPlayer *p) {
     int step = p->semStep;
     p->semAtStep = step;   /* W137: this case's body runs now */
@@ -6516,6 +6594,10 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
      * start) / kill (the all-slot clear) — the engine's ONLY MAP4_S01
      * fire path */
     sem_fire_group(p, step);
+    /* W183-E1b: the case body's own Savegame_EventFlagSet/Clear sites
+     * (the E-SPLIT chain's own writes — AQRM fn1's EventFlag_312 at its
+     * case 0, PARK fn1's EventFlag_461 at its case 0) */
+    sem_flagwrite_fire_group(p, step);
     /* W127/F11: THE DIRECT TIMER WRITE — g_Cutscene_Timer = Q12(x) (the
      * case body's own assignment, NURSE1 case 8's 21.0f,
      * map7_s01_2.c:296): applied verbatim BEFORE any gate reads the
@@ -7168,13 +7250,41 @@ static void sem_end(Sh1DmsPlayer *p) {
            "stack: the flags + the warp re-arm + the projection "
            "reset)\n");
     /* 3. the savegame flag sets — :5508 (the class list's #5: AMUSE2's
-     *     EventFlag_451 at map6_s04_2.c:3155; the headless replay's
-     *     savegame state is print-only — the same law the machineSet
-     *     prints carry) */
-    LOG_INFO("[cutscene] the END: Savegame_EventFlagSet(...) — the "
-           "driver's own complete-flag row (map7_s03_3.c:5508 "
-           "EventFlag_577; AMUSE2's EventFlag_451, map6_s04_2.c:3155) — "
-           "print-only (the headless replay has no savegame model)\n");
+     *     EventFlag_451 at map6_s04_2.c:3155; NURSE1's EventFlag_482 at
+     *     map7_s01_2.c). W183-E1b: the headless replay now WRITES them
+     *     into the in-session event-flag state (g_sh1xEventFlags) — the
+     *     E-SPLIT chain's own law: the fn's default-clause END rows are
+     *     what the follow-up map events gate on (AQRM fn0's
+     *     Savegame_EventFlagSet(EventFlag_305) at map4_s01_2.c:767 arms
+     *     nothing itself, but fn1's END row is 306 and the fn1-arming
+     *     row [17]'s transitionFlags law writes 306 at ITS arm; PARK
+     *     fn0's EventFlag_441 at map6_s04_2.c:1997 is the row [5] Fmv
+     *     chain's own required flag). The rows: the compiled
+     *     Sh1SemCFlagWrite step==-1 set/clear sites of the ACTIVE fn
+     *     group; a driver with none keeps the honest no-row print. */
+    {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        int fired = 0;
+        for (int i = 0; cd && i < cd->nFlagWrites; i++) {
+            const Sh1SemCFlagWrite *r = &cd->flagWrites[i];
+            if (r->fnGroup != p->semFnIdx || r->step != -1) continue;
+            if (r->op == 1)
+                sh1x_event_flag_clear(r->flagIdx);
+            else
+                sh1x_event_flag_set(r->flagIdx);
+            fired = 1;
+            LOG_INFO("[cutscene] the END: Savegame_EventFlag%s(EventFlag_"
+                   "%d) — the driver's own default-clause flag row, "
+                   "WRITTEN to the event-flag state (the E-SPLIT "
+                   "chain's gate source)\n",
+                   r->op == 1 ? "Clear" : "Set", r->flagIdx);
+        }
+        if (!fired)
+            LOG_INFO("[cutscene] the END: Savegame_EventFlagSet(...) — no "
+                   "default-clause flag row in this driver (the honest "
+                   "no-row form; map7_s03_3.c:5508's own EventFlag_577 "
+                   "row class)\n");
+    }
     /* 4. the border retract — Event_ScreenFadeCmd(Start, false, 2,
      *     Q12(0.0f), false) :5511 (the letterbox's FadeOutStart; the
      *     ended edge's consumer keeps its own state-stabilized guard) */
@@ -7411,6 +7521,106 @@ static void sem_end(Sh1DmsPlayer *p) {
              ? "; the driver's skip bool latched (the OPEN family's own "
                "unfreeze variant rides its sub-machine print)"
              : "");
+}
+
+/* ==================================================================== */
+/* W183-E1b: THE E-SPLIT ARM SURFACE — the follow-up map-event fns.      */
+/* ==================================================================== */
+/* THE DEFECT (W182's E-SPLIT, the measured front 2): the follow-up
+ * map-event fns never walk — the walk ends at fn group 0's default
+ * clause ("event-dispatched groups never auto-follow", the W134-W2a/3
+ * print above) because the ENGINE never auto-follows either: the NEXT
+ * fn is armed by the map-event scanner (Event_Update, events_main.c:
+ * 14-213 — the TouchObbFacing/Button/requiredFlag chains of
+ * map_events.c) firing the s_EventData row whose eventParam indexes
+ * g_MapEventFuncs (game_sys_states.c:805-813:
+ * g_MapOverlayHdr.mapEventFuncs[g_MapEventParam]()). This surface is
+ * the port of THAT arm: the scanner (sh1_worldobj.c's wobj walk, a
+ * LATER unity component) calls it on a fired EventCallback row; the
+ * eventParam match IS the eventFunc match (the GLB's eventFunc string
+ * is mapEventFuncs[eventParam] resolved at parse — same table, same
+ * index, sh1_mapdata.c:469-473).
+ *
+ * THE RE-ARM (the engine's own state transition, expressed on the
+ * port's walk): the sequential hand-off's own reset law (fn group N,
+ * step 0, the entered latch cleared, the msg/audio cursors re-seeded,
+ * the accumulators zeroed) + p->ended = 0 (the W143 stand-down flag —
+ * the walk re-enters exactly like a fresh arm) + the ARM-TIME
+ * COMPLETE-FLAG law of SysState_EventCallback_Update (game_sys_states.c:
+ * 805-810): `if (g_MapEventData->transitionFlags != AreaTransitionFlag_
+ * None) Savegame_EventFlagSetAlt(g_MapEventData->completeFlag);` — AQRM's
+ * row [17] (UnfreezeWorld) writes EventFlag_306 at the arm, the flag its
+ * own fn1 END re-writes at map4_s01_2.c:1071.
+ *
+ * Refusals (each the engine's own impossibility): no compiled entry /
+ * no eventArms row with the eventParam = the row arms no fn of THIS
+ * driver (the overlay mismatch class); a walk still mid-flight
+ * (p->ended == 0) = the engine's Event_Update never runs outside
+ * SysState_Gameplay (game_sys_states.c:197 — the map event walk fires
+ * only between cutscenes, never inside one). Returns 1 = armed. */
+int sh1_dms_esplit_arm(Sh1DmsPlayer *p, int eventParam,
+                       const char *eventFunc) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd || !cd->nEventArms) {
+        LOG_INFO("[cutscene] the E-SPLIT arm refused: no compiled "
+               "eventArm row for the active driver (%s) — the fired "
+               "event arms no fn of this driver\n",
+               cd ? cd->name : "-");
+        return 0;
+    }
+    const Sh1SemCEventArm *arm = NULL;
+    for (int i = 0; i < cd->nEventArms; i++)
+        if (cd->eventArms[i].eventParam == eventParam) {
+            arm = &cd->eventArms[i];
+            break;
+        }
+    if (!arm) {
+        LOG_INFO("[cutscene] the E-SPLIT arm refused: eventParam %d "
+               "matches no eventArm row of %s (the overlay's own "
+               "g_MapEventFuncs index space)\n", eventParam, cd->name);
+        return 0;
+    }
+    if (!p->ended) {
+        LOG_INFO("[cutscene] the E-SPLIT arm refused: the walk is "
+               "mid-flight (fn group %d) — the engine's Event_Update "
+               "runs only in SysState_Gameplay (game_sys_states.c:197); "
+               "the row re-fires after the fn's own END\n",
+               p->semFnIdx);
+        return 0;
+    }
+    /* THE RE-ARM — the sequential hand-off's own law (sh1_dms_sem_walk's
+     * fn-group concat block) + the ended clear */
+    p->ended = 0;
+    p->semFnIdx = arm->fnGroup;
+    p->semStep = 0;
+    memset(p->semEntered, 0, sizeof(p->semEntered));
+    p->semMsgIdx = -1;
+    p->semAudioIdx = 0;
+    p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
+    p->semHoldAcc = 0.0;
+    /* the ARM-TIME completeFlag law (game_sys_states.c:805-810): the
+     * EventCallback state writes the row's completeFlag when the row
+     * carries transition flags — the arm itself is a completed event
+     * for the flags-carrying rows */
+    int wroteFlag = 0;
+    if (arm->transitionFlags != 0 && arm->completeFlagIdx > 0) {
+        sh1x_event_flag_set(arm->completeFlagIdx);
+        wroteFlag = 1;
+    }
+    LOG_INFO("[cutscene] the E-SPLIT ARM: the map event fired -> fn "
+           "group %d (eventParam %d%s%s) — the walk re-arms at step 0 "
+           "(the engine's own state transition: Event_Update's fire -> "
+           "SysState_EventCallback -> the fn's case 0; events_main.c:14-"
+           "213 + game_sys_states.c:805-813)%s\n",
+           arm->fnGroup, eventParam, eventFunc && eventFunc[0] ? ", " : "",
+           eventFunc && eventFunc[0] ? eventFunc : "",
+           wroteFlag ? "; the transitionFlags law wrote the row's "
+           "completeFlag at the arm (game_sys_states.c:807-810)" : "");
+    if (getenv("FOGPOC_CUTTRACE"))
+        fprintf(stderr, "[cuttrace] the E-SPLIT arm: fn group %d "
+                "(eventParam %d) — the walk re-arms at step 0\n",
+                arm->fnGroup, eventParam);
+    return 1;
 }
 
 /* ---- W135-A1: THE PRE-SWITCH SKIP GATE ----------------------------------

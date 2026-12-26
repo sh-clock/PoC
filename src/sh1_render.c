@@ -2909,6 +2909,8 @@ static void sh1x_anims_bind_scene_reset(void) {
  * the later-defined engine entry points). Called once per rendered frame
  * from sh1x_anims_draw_apply (the W115 component's wiring, landed W130). */
 void sh1_worldobj_frame_tick(Scene *sc);
+void sh1_worldobj_scene_bind(Scene *sc);
+void sh1_worldobj_frame_tick_bound(void);
 static void sh1x_anims_draw_apply(Scene *sc) {
     if (!sc) return;
     if (sc->sh1x.nAnims > 0) {
@@ -2960,6 +2962,7 @@ static void sh1x_anims_draw_apply(Scene *sc) {
      * the superseded 76.0 form of the same write). The walk is READ-ONLY
      * for the scene (logs + module statics — the DrawItem matrices are
      * untouched), so every render stays bit-identical. */
+    sh1_worldobj_scene_bind(sc);   /* W183-E1c: the playback tick's scene */
     sh1_worldobj_frame_tick(sc);
     /* W117 — the cutscene WORLD-OBJECT law (the NURSE2 ADOOR half): the
      * map drivers overwrite their cutscene's animated scenery world objects

@@ -254,6 +254,58 @@ def _sfx_form(r):
     return SFX_FORMS[f]
 
 
+# W183-E1b (the E-SPLIT surface): the map-event field resolvers — the
+# SAME token laws src/sh1_mapdata.c's parse carries (the GLB mapData and
+# the compiled tables must agree on every field).
+#   _flag_idx: "EventFlag_305" -> 305, "EventFlag_None" -> 0, a NAMED
+#   member (EventFlag_M4S01_...) -> -1 (the never-set form: the plain
+#   numbers resolve, the named flags stay unresolved — engine-faithful
+#   for a fresh session whose savegame never set them).
+#   _trig_type: e_EventTriggerType (map.h:149-157) — EndOfArray -1 /
+#   Tick 0 / TouchAabb 1 / TouchFacing 2 / TouchObbFacing 3 / TouchObb 4.
+#   _act_type: e_EventActivationType (map.h:140-146) — None 0 /
+#   Exclusive 1 / Button 2 / Item 3.
+#   _tflags: e_AreaTransitionFlags (map.h:160-166) — the '|'-combined
+#   token form ORs the member bits (UnfreezeWorld 1 / SkipFadeIn 2 /
+#   SkipAmbienceUpdate 4), a plain int stays verbatim.
+def _flag_idx(tok):
+    tok = str(tok or "")
+    if tok == "EventFlag_None":
+        return 0
+    if tok.startswith("EventFlag_") and tok[10].isdigit():
+        return int(tok[10:])
+    return -1
+
+def _trig_type(tok):
+    return {"EventTriggerType_EndOfArray": -1,
+            "EventTriggerType_Tick": 0,
+            "EventTriggerType_TouchAabb": 1,
+            "EventTriggerType_TouchFacing": 2,
+            "EventTriggerType_TouchObbFacing": 3,
+            "EventTriggerType_TouchObb": 4}.get(str(tok or ""), 0)
+
+def _act_type(tok):
+    return {"EventActivationType_Exclusive": 1,
+            "EventActivationType_Button": 2,
+            "EventActivationType_Item": 3}.get(str(tok or ""), 0)
+
+def _tflags(tok):
+    tok = str(tok or "")
+    if not tok:
+        return 0
+    if not tok.startswith("AreaTransitionFlag_"):
+        try:
+            return int(tok)
+        except ValueError:
+            return 0
+    bits = 0
+    for part in tok.split("|"):
+        bits |= {"AreaTransitionFlag_UnfreezeWorld": 1,
+                 "AreaTransitionFlag_SkipFadeIn": 2,
+                 "AreaTransitionFlag_SkipAmbienceUpdate": 4}.get(part.strip(), 0)
+    return bits
+
+
 # W155-A (the T2-A repair): THE GUARD-CLASS BRANCH LAW — the class of a
 # savegame-guarded row derives from the guard text's BRANCH STRUCTURE
 # (the decomp's own C semantics), never from which token the string
@@ -861,7 +913,21 @@ def emit_w2a(out, tab, files, anim):
     out.append("    Sh1SemCBloodPool;")
     out.append("typedef struct { int16_t step, fnGroup, filtered; }")
     out.append("    Sh1SemCBloodClear;")
-
+    # W183-E1b (the E-SPLIT surface): the two map-event row families —
+    # the driver fns' own flag writes (the case bodies' step>=0 rows +
+    # the default clause's step==-1 END rows) and the fnGroups' event
+    # arms (the s_EventData rows that arm each fn through Event_Update's
+    # fire: events_main.c:14-213's required/complete flag gates + the
+    # trigger/activation shape + the eventParam that indexes
+    # g_MapEventFuncs + the transition flags the EventCallback arm law
+    # reads, game_sys_states.c:805-813). flagIdx -1 = a NAMED flag token
+    # (never set in the fresh session); 0 = EventFlag_None.
+    out.append("typedef struct { int16_t fnGroup, step;"
+               " int8_t op; int32_t flagIdx; } Sh1SemCFlagWrite;")
+    out.append("typedef struct { int16_t fnGroup, eventParam;")
+    out.append("  int32_t requiredFlagIdx, completeFlagIdx;")
+    out.append("  int8_t triggerType, activationType, mapPointIdx;"
+               " int8_t transitionFlags; } Sh1SemCEventArm;")
     sem_rows = {}
     for name in sorted(drivers.keys()):
         if name == "OPEN":
@@ -1141,6 +1207,36 @@ def emit_w2a(out, tab, files, anim):
                                                             "step",
                                                             "value"]))]
         rows["fnGroups"] = [g for g in (e.get("fnGroups") or [])]
+        # W183-E1b (the E-SPLIT surface): THE TWO MAP-EVENT ROW FAMILIES.
+        # flagWrites[] — the driver fns' own Savegame_EventFlagSet sites
+        # (the case body's step>=0 rows + the default clause's step==-1
+        # END rows); a NAMED flag token stays -1 (never set, engine-
+        # faithful for the fresh session). eventArms[] — the fnGroups'
+        # events[] (the s_EventData rows that ARM each fn: the trigger/
+        # activation shape, the flag pair, the eventParam that indexes
+        # g_MapEventFuncs, the mapPoint, the transition flags — the
+        # scanner-side match key + the arm-time completeFlag law's data).
+        # The fnGroup key of an eventArm row is the fnGroup's OWN index
+        # in the list (the flagWrites rows carry theirs already).
+        rows["flagWrites"] = [
+            {"fnGroup": r.get("fnGroup", 0), "step": r.get("step", 0),
+             "op": 1 if r.get("op") == "clear" else 0,
+             "flagIdx": _flag_idx(r.get("flag"))}
+            for r in _dedupe(e.get("flagWrites") or [],
+                            lambda r: _rowkey(r, ["fnGroup", "step",
+                                                  "flag", "op"]))]
+        rows["eventArms"] = []
+        for gi, g in enumerate(e.get("fnGroups") or []):
+            for ev in (g.get("events") or []):
+                rows["eventArms"].append({
+                    "fnGroup": gi,
+                    "eventParam": ev.get("eventParam", 0),
+                    "requiredFlagIdx": _flag_idx(ev.get("requiredFlag")),
+                    "completeFlagIdx": _flag_idx(ev.get("completeFlag")),
+                    "triggerType": _trig_type(ev.get("triggerType")),
+                    "activationType": _act_type(ev.get("activationType")),
+                    "mapPointIdx": ev.get("mapPointIdx", 0) or 0,
+                    "transitionFlags": _tflags(ev.get("transitionFlags"))})
         # W135-A2 (A5 D5/D6/D4): THE SCRIPTED-CAMERA ROWS — the camSets
         # (posSet/lookSet constants + the targetSet/watchSet DMS-feed
         # markers), the boneCams (the 5 Vc_SetLookAtMatFromBoneCoord
@@ -1680,6 +1776,18 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("filtered", 0)))
+    # W183-E1b (the E-SPLIT surface): the two map-event row pools
+    emit_rows("Sh1SemCFlagWrite", "k_semCFlagWrites",
+              [r for n in sem_rows for r in sem_rows[n]["flagWrites"]],
+              "{ %d, %d, %d, %d }",
+              lambda r: (r["fnGroup"], r["step"], r["op"], r["flagIdx"]))
+    emit_rows("Sh1SemCEventArm", "k_semCEventArms",
+              [r for n in sem_rows for r in sem_rows[n]["eventArms"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r["fnGroup"], r["eventParam"],
+                         r["requiredFlagIdx"], r["completeFlagIdx"],
+                         r["triggerType"], r["activationType"],
+                         r["mapPointIdx"], r["transitionFlags"]))
 
     # ---------- 4. THE CHAIN TABLES -----------------------------------
     # the segment order: the master's own call states (the no-flags
@@ -1905,7 +2013,15 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCBloodPool *bloodPools; int nBloodPools;")
     out.append("  const Sh1SemCBloodClear *bloodClears; int nBloodClears;")
     out.append("  const Sh1SemCFall *falls; int nFalls;")
-    out.append("  const Sh1SemCVibPlay *vibPlays; int nVibPlays; }"
+    out.append("  const Sh1SemCVibPlay *vibPlays; int nVibPlays;")
+    # W183-E1b (the E-SPLIT surface): the two map-event families — the
+    # flag writes (the fn's own Savegame_EventFlagSet/Clear sites) + the
+    # event arms (the fnGroups' events[] rows that arm each fn). The
+    # family order matches the row emission's own tail (k_semCVibPlays
+    # then the two new pools) — the struct and the initializer stay in
+    # lockstep (the sentinel's arity derives from the row's own text).
+    out.append("  const Sh1SemCFlagWrite *flagWrites; int nFlagWrites;")
+    out.append("  const Sh1SemCEventArm *eventArms; int nEventArms; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
@@ -1944,6 +2060,7 @@ def emit_w2a(out, tab, files, anim):
              "charaTransparents", "charaMaterialSets",
              "fireStarts", "fireKills",
              "bloodSplashes", "bloodPools", "bloodClears",
+             "flagWrites", "eventArms",
              "falls", "vibPlays"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
@@ -1987,7 +2104,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCBloodSplashes + %d, %d,'
                    ' k_semCBloodPools + %d, %d,'
                    ' k_semCBloodClears + %d, %d,'
-                   ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d },'
+                   ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d,'
+                   ' k_semCFlagWrites + %d, %d, k_semCEventArms + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -2037,7 +2155,9 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "bloodClears")],
                       s.get("bloodClears", 0),
                       off[(name, "falls")], s.get("falls", 0),
-                      off[(name, "vibPlays")], s.get("vibPlays", 0)))
+                      off[(name, "vibPlays")], s.get("vibPlays", 0),
+                      off[(name, "flagWrites")], s.get("flagWrites", 0),
+                      off[(name, "eventArms")], s.get("eventArms", 0)))
     # W183 (the regeneration-proof law): the sentinel arity is DERIVED
     # from the LAST EMITTED ROW's own text — one " + " per family pair
     # (k_semCDisp + off, n, ...), so the count can never drift from the
