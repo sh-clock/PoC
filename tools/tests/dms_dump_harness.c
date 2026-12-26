@@ -80,6 +80,24 @@ void sh1_anm_chara_anim_file_restore(void) {}
 int sh1_anm_chara_is_despawned(const char *charaName) {
     (void)charaName; return 0;
 }
+/* W181 (the #867/#869 union on main): the chara-transparency + fire
+ * module API grew onto sh1_dms.c (the registered-model state + the
+ * fireStart/fireKill rows; the init path's sh1_dms_chara_init_transparents
+ * is the link break the union missed — the harness predates the merges).
+ * The same stub form as the W179 harnesses (w161_animflag_fire_harness.c);
+ * inert here exactly like the despawn stub above (no room is booted, the
+ * sem rows never run — the harness only parses and dumps). */
+void sh1_anm_chara_transparent_set(const char *charaName, int state) {
+    (void)charaName; (void)state;
+}
+void sh1_anm_chara_blend_mode_set(const char *charaName, int abr) {
+    (void)charaName; (void)abr;
+}
+void sh1_anm_transparent_clear(void) {}
+void sh1_fire_cutscene_start(int cfgOverlay, int mode) {
+    (void)cfgOverlay; (void)mode;
+}
+void sh1_fire_kill(void) {}
 
 /* NOTE: the sh1_audio_* seams the DMS driver fires are already defined by
  * sh1_audio.c (included above) — no stub needed.  They are inert here

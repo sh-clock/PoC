@@ -1,0 +1,23 @@
+step  4 Harry: engine 83x25   port 83x23 80x1
+step  4 Harry upper: engine 83x25   port 83x23 80x1
+step 5: the port does not reach it (engine 1 ticks)
+step  8 Harry: engine 81x1 52x4 53x1 52x4 53x1 52x4 53x1 52x1   port 52x4 53x2 52x4 53x2 52x4
+step  8 Harry upper: engine 81x1 52x4 53x1 52x4 53x1 52x4 53x1 52x1   port 52x4 53x2 52x4 53x2 52x4
+step  9 Harry: engine 52x3 53x357   port 53x287
+step  9 Harry upper: engine 52x3 53x357   port 53x287
+step  9 Dahlia: engine 3x360   port 3x286 10x1
+step 10: the port does not reach it (engine 1 ticks)
+step 13 Dahlia: engine 11x61   port 11x59 13x1
+step 14: the port does not reach it (engine 1 ticks)
+step 16: the port does not reach it (engine 1 ticks)
+step 17 Dahlia: engine 12x1 13x177   port 13x66 8x1
+step 18: the port does not reach it (engine 1 ticks)
+step 25: the port does not reach it (engine 37 ticks)
+step 26: the port does not reach it (engine 17 ticks)
+step 27: the port does not reach it (engine 1 ticks)
+step 28: the port does not reach it (engine 24 ticks)
+step 29: the port does not reach it (engine 1 ticks)
+step 30: the port does not reach it (engine 10 ticks)
+step 31: the port does not reach it (engine 9 ticks)
+step 32: the port does not reach it (engine 1 ticks)
+9 of 57 status sequences differ
