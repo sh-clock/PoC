@@ -2633,6 +2633,8 @@ static int sh1_cutscene_npc_cleared(const DrawItem *it) {
  * + engine_fog_vertex's ramp (sh1_fog.c). The engine's depth arg is the
  * merged SZ << 4; :468-476 shifts it >> 4 back to the raw SZ and indexes
  * the fog ramp (the same index engine_fog_vertex uses). */
+extern int sh1_blood_data190(void);  /* sh1_blood.c — *data_190 (the weather flag) */
+
 static void blood_80055A90_colors(const Renderer *R, int bright, int szQ8,
                                   int p1[3], int p2[3]) {
     int ramp = 0xFF << 4;
@@ -4031,7 +4033,8 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 int half = (((int)p->c[1] * 3) + (agePre * 2) / 327 +
                             ((int)p->c[0] < 3 ? (int)p->c[1] : 0)) *
                            BLOOD_GEOM_SCREEN / (int)SZ;
-                if (half < 2) half = 2;
+                /* no clamp — the engine's own form emits degenerate
+                 * quads at tiny/negative half (env_effects.c:1228-1252) */
                 /* the cell + the engine's XOR corner flips */
                 int a = (int)p->c[0] >> 3;
                 int qq = (a >> 1) ^ 1; qq &= 1;
@@ -4063,7 +4066,11 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                               112 + ry + half, 112 + ry + half };
                 int bucket = (SZ - bias) >> 3;
                 /* the lit emission's addPrim order [0][1][2][3]: the OT
-                 * LIFO paints [3] first (below) — [0] (ABR-1) on top */
+                 * LIFO paints [3] first (below) — [0] (ABR-1) on top.
+                 * The clut law (env_effects.c:1337-1367): [0]/[2]/[3]
+                 * carry the flat 0x93 = 147 = ROW 2 (the packed u0/v0
+                 * write, :1351-1355) — the COLOR row rides [1] only
+                 * ((color << 6) | 0x13, :1364). */
                 struct { int abl; int prim; } passes[4] = {
                     { 1, 0 }, { 2, 1 }, { 2, 0 }, { 1, 0 } };
                 for (int k = 0; k < 4 && nPost < nPostCap; k++) {
@@ -4073,7 +4080,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
                     FireDraw *fd = &pe.fdraw;
                     fd->sheet = 7;
-                    fd->clutRow = color;
+                    fd->clutRow = passes[k].prim ? color : 2;   /* [1] the color row; [0]/[2]/[3] row 2 (clut 147) */
                     fd->ablend = passes[k].abl;
                     const int *cc = passes[k].prim ? p2 : p1;
                     fd->primR = cc[0]; fd->primG = cc[1]; fd->primB = cc[2];
@@ -4091,7 +4098,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
             } else if (p->type == 2) {
                 /* ---- the SPLAT ---- */
                 int32_t sxs[4], sys[4], szs[4];
-                int agePre = blood_f10_s32(p);         /* field_168's own read */
+                int agePre = (int)p->agePre;            /* field_168 — the PRE-advance snapshot (the engine's own fused order) */
                 int half = (agePre * (int)p->c[1] * 16) / 816;
                 if (half > ((int)p->c[1] << 5)) half = (int)p->c[1] << 5;
                 if (p->flags == 3) half = (int)p->c[1] << 5;
@@ -4167,8 +4174,15 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 int p1[3], p2[3];
                 blood_80055A90_colors(R, bright, szAvg, p1, p2);
                 int bucket = (int)(szAvg >> 3);
+                /* The stack (env_effects.c:1731-1780): the copy
+                 * [2]=[1]=[0] at :1764 precedes [0].tpage = 0x2B at
+                 * :1766, so [2] keeps the packed u1 tpage 0x4B = 75
+                 * (ABR-2) — NOT the 0x2B the old form painted. [0] =
+                 * tpage 43/ABR-1 + clut 0x93 = 147 (ROW 2, the packed
+                 * u0 write :1747); [1] = ABR-2 + the COLOR row
+                 * (:1756); [2] = ABR-2 + clut 147. */
                 struct { int abl; int prim; } passes[3] = {
-                    { 1, 0 }, { 2, 1 }, { 1, 0 } };
+                    { 1, 0 }, { 2, 1 }, { 2, 0 } };
                 for (int k = 0; k < 3 && nPost < nPostCap; k++) {
                     PostEnt pe;
                     memset(&pe, 0, sizeof(pe));
@@ -4176,7 +4190,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
                     FireDraw *fd = &pe.fdraw;
                     fd->sheet = 8;
-                    fd->clutRow = color;
+                    fd->clutRow = passes[k].prim ? color : 2;   /* [1] the color row; [0]/[2] row 2 (clut 147) */
                     fd->ablend = passes[k].abl;
                     const int *cc = passes[k].prim ? p2 : p1;
                     fd->primR = cc[0]; fd->primG = cc[1]; fd->primB = cc[2];
@@ -4193,12 +4207,17 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 }
             } else {
                 /* ---- the POOL (type 4) ---- */
-                int age = p->poolAgeQ12;
+                /* field_208 — the PRE-advance snapshot (env_effects.c:1923:
+                 * the draw reads it, not the advanced field_10.field_0) */
+                int age = (int)p->agePre;
                 int radius = age >= 4096 * 5 ? (int)p->poolRadius :
                              (int)(((int64_t)age * p->poolRadius) /
                                     (4096 * 5));
                 int bright;
-                if (age > 4096 * 5) {
+                if (sh1_blood_data190() && age > 4096 * 5) {
+                    /* the fade rides the data_190 branch ONLY
+                     * (env_effects.c:1926-1939: indoor pools park at
+                     * Q12(5) — the age never passes it, bright 160) */
                     bright = 160 - ((age - 4096 * 5) >> 10);
                     if (bright < 32) bright = 32;
                 } else {

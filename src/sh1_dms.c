@@ -6213,10 +6213,11 @@ static void sem_blood_tick(Sh1DmsPlayer *p, int step, double dt) {
                 p->semBloodAccQ12 += DMS_DT_Q12(dt);
                 if (p->semBloodAccQ12 > r->intervalQ12) {
                     sem_blood_splash_apply(p, step, r, "the embed's row");
-                    p->semBloodAccQ12 -= 2048;      /* Q12(0.2f) */
+                    p->semBloodAccQ12 -= 819;       /* Q12(0.2f) = (s32)(0.2f*4096) - map7_s03_3.c:6467 */
                     p->semBloodRng = p->semBloodRng * 1664525u + 1013904223u;
                     p->semBloodAccQ12 -= (int32_t)(
-                        (uint32_t)(p->semBloodRng >> 17) % 410u);
+                        (uint32_t)(p->semBloodRng >> 17) % 409u); /* Rng_GenerateIntFromInput(rand,0,Q12(0.1f)-1) = rand % 409 */
+
                 }
             }
             if (r->size != 8) {   /* the emitter-claiming rows only */
@@ -6258,10 +6259,11 @@ static void sem_blood_tick(Sh1DmsPlayer *p, int step, double dt) {
                     tmp.offXQ12 = r->offXQ12; tmp.offYQ12 = r->offYQ12;
                     tmp.offZQ12 = r->offZQ12;
                     sem_blood_splash_apply(p, step, &tmp, "the compiled row");
-                    p->semBloodAccQ12 -= 2048;      /* Q12(0.2f) */
+                    p->semBloodAccQ12 -= 819;       /* Q12(0.2f) = (s32)(0.2f*4096) - map7_s03_3.c:6467 */
                     p->semBloodRng = p->semBloodRng * 1664525u + 1013904223u;
                     p->semBloodAccQ12 -= (int32_t)(
-                        (uint32_t)(p->semBloodRng >> 17) % 410u);
+                        (uint32_t)(p->semBloodRng >> 17) % 409u); /* rand % 409 - Q12(0.1f)-1 = 408 inclusive */
+
                 }
             }
             if (r->size != 8) {   /* the emitter-claiming rows only */

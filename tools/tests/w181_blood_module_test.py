@@ -496,9 +496,10 @@ need("sh1_blood_cutscene_splash" in dms_c and
      "D6 the walk hands the module its rows")
 need("sh1_blood_emitter_follow" in dms_c,
      "D7 the walk feeds the live emitter target")
-need("p->semBloodAccQ12 -= 2048;" in dms_c and "% 410u)" in dms_c,
-     "D8 the LAST3 re-fire law verbatim (-= Q12(0.2); -= Rng(0, "
-     "Q12(0.1)-1) = % 410)")
+need("p->semBloodAccQ12 -= 819;" in dms_c and "% 409u)" in dms_c,
+     "D8 the LAST3 re-fire law verbatim (-= Q12(0.2f) = 819; -= "
+     "Rng_GenerateIntFromInput(rand, 0, Q12(0.1f)-1) = rand % 409 — "
+     "map7_s03_3.c:6467-6468, TO_FIXED = (s32)(x*4096))")
 
 print("=" * 72)
 if fails:
