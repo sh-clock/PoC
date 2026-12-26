@@ -18434,3 +18434,39 @@ re-baseline on E_VB=0 traces.**
   extractor-family addition landing before the corpus rebuild.
 * The HIDDEN1 census constant (driver_semantics_test's frozen gaps=2 vs the JSON's 1) is a
   PRE-EXISTING stale constant on main (not the W180 branch) — its own tiny PR.
+
+## SESSION W181 RECORD (2026-12-26) — THE PR-FIRST WAVE 2: 8 PRs TRIAGED+MERGED, THE HIDDEN1 DECAY-GATE REGRESSION CLOSED AT ROOT, THE AUDIT-FLEET REPAIRS
+
+THE MANDATE: the owner's order — the new-PR review FIRST ("merge if correct, reimplement wrong-fix-right-bug"), then the cutscene program.
+
+### The verification fleet (6 parallel zero-trust agents + the primary's own re-verification)
+The sandbox had been wiped again (repos recloned, the CDN rip re-completed with the missing 1ST/ITEM/MISC/VIN dirs — scripts/w181_fetch_curl.sh; the GLB fixtures re-staged: 6 rooms + DARIA/TAR/AR/HERO — HERO.glb 167 MB, 132 voicelines). Verdicts: #867/#868/#870 COMPLETE-CORRECT; #865/#871/#869 COMPLETE-WITH-ISSUES (all closed by the primary before the merge — see below); #872/#873 COMPLETE-WITH-ISSUES (doc tallies, closed on the branches). The agent fleet's key catches: #865's title/diff contradiction ("docs only" over a +91/-10 audio fix); #869/#867's machine-coupled provenance path; #871's vacuous T1 gate (isdir on a file path; unresolved symbolic EventState labels; the post-switch block mis-detection); #872's census tallies (48≠46).
+
+### THE MERGES (in dependency order, the generated tables REGENERATED after every family merge)
+#871 (the split-statement timer rows — CHRC/HP1F03's frozen DMS timelines; the C1-F2 law) / #868 (the ENDBA/ENDBB attribution split — func_800E62CC is LAST4, func_800E86BC serves both B rooms interleaved) / #867 (the chara-model transparency — WorldGfx_CharaModelTransparentSet ported, the HALLWAY root) / #869 (the AQRM fire lit@case-0/killed@case-9) / #870 (the camtrack DMS rate 1→10) / #865 (the W178 audit map + the UpdateTrack keep-song law — the 8-program class verified against the decomp's own Sd_ActiveBgmCheck/Sd_BgmSet/Sd_BgmUpdate no-op laws) / #872 (the S1 cadence census) / #873 (the W180 record). REMAINS OPEN: #802 (the NPC per-keyframe SFX law — its own banner: the gate not yet passing; the owner's audio queue).
+
+### THE W181 PRIMARY FIXES (audit findings closed at root, committed on the branches then merged)
+- #871's gate T1 was VACUOUS (the parser's isdir-on-file always skipped; symbolic labels unresolved; the post-switch block mis-detected) — fixed at 3750d74; T1 now parses all 24 tuples LIVE from the decomp.
+- #867/#869's driver_semantics.json "decomp" provenance was machine-coupled (the author's silent-hill-decomp layout) — the idempotence byte-compare now normalizes the one provenance line on both sides (the gate stays byte-exact on every other byte), 26d3632/1044008.
+- #872's census tallies recomputed from the JSON (8 exact + 15 band + 20 heavy + 3 light = 46; OPEN.0 is 1.998; HIDDEN1.0/PARK.3 added; NURSE2's steps 3-16 at 1.0 holds for 11 of 14) — aee7782; #873's record mirrors them, 6d3f4ec.
+- #865's PR title relabeled (it carries BOTH the docs map AND the real audio fix).
+
+### ★ THE HIDDEN1 DECAY-GATE REGRESSION — closed at ROOT (the session's own find, beyond the fleet)
+The pre-existing "HIDDEN1 census FAIL" the fleet called "a stale constant" was a REAL REGRESSION: W167's hand-modeled wait@6 (the ~2 s hidden-bar hold, map7_s02_2.c:1815/:2015/:2016-2021) had been DROPPED by a later full regeneration (the generator never owned the law — a hand-edited JSON row cannot survive a regeneration); the compiled table fired stepInc@6 unconditionally. THE FIX: gen_driver_semantics.py's DECAY_GATE_* detection (the decay law accum(dt) > init/rate == an exact Event_WaitTimer hold of init/rate seconds — W167's own proof) — the row is generator-owned now, regeneration-proof. driver_semantics_test 46 ok 0 FAIL (was 45/1 on pristine main). #867's branch had "fixed" the constant to 1 matching the then-broken JSON — reverted to 2 with both truths in the comment.
+
+### THE UNION MERGES' OWN REPAIRS (the naive conflict union drops braces at function tails)
+The #867+#869 same-anchor conflicts (both families added code at the same loader/function tails): the materialSets loop's closing brace + the charatransp_fire_group tail + the drivers-table sentinel (37 family-pairs now) + the cross-PR harness stubs (w161 gained the fire API stubs with the VOID signatures verbatim; w156's transparency stubs) — all repaired, the battery re-verified after each.
+
+### THE GATES (the final battery on the merged main)
+make -j2 ZERO warnings; driver_semantics 46/0; w180_split_timer ALL PASS; w179_endba_endbb ALL PASS; w179_chara_transparency 20/0; cutscene_fire_rows ALL PASS; w179_fire_module ALL PASS; w179_blend_pass 5/5; bgm_updatetrack_keepsong ALL PASS (the keep-song law discriminates: pristine main FAILS it); camtrack_dms_audit 14/14; cutscene_clock_gate ALL PASS; the THR self-shot byte-identical md5 e76290e7 (the W178 baseline holds across the whole wave).
+
+### THE TWINS — DELIBERATELY DEFERRED (the W164 aggregate convention)
+The wallpaper/lively twins mirror PoC main at the W164 aggregate (7dad0192) — the full re-carry of the 11 changed TUs (sh1_dms/audio/main/anm/fire/dr_tab/raster/scene/water/anm.h/ot.c) rides the next carry wave with the seam-preservation law (lively's sh1_main.c grafts differ from wallpaper's).
+
+### THE QUEUE (the next session, in owner priority order)
+1. THE CUTSCENE PROGRAM (the standing focus): the sequential all-cutscene sweep; the GLB factory local tests (random + HERO — HERO.glb staged, 132 voicelines) BEFORE any CI; LAST5's god-birth epilogue + the visibility windows; NURSE1 + the dialogue corpus; the S1 implementation (the cadence is DATA — driver_cadence.json — awaiting the primary's sign-off per #872 §4); the full audio stack (per-room ambient in EXTRAs at ipd conversion, KDT/VAB — the SND/1ST/VIN dirs now complete on this box); the missed decomp additions (cutscene mode, weather gate, particle systems + envEffects, DMS/ANIM spawns, room corpus + mapLink, triggers/speed zones/map points, 18 WorldObjects, lens flare) — renderer/camera first.
+2. #802 (the NPC anim-SFX draft — needs its gate to pass).
+3. THE TWIN CARRY (the 11 TUs above).
+4. The AMUSE2/AMUSE2B window-split + ENDAB empty rows (the same-class residue #868's audit recorded).
+
+**THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH (own PR branches with --force-with-lease only); ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES AFTER EVERY FAMILY MERGE; REGENERATION-PROOF EVERY HAND-MODELED ROW (the W181 lesson: a hand-edited JSON row is a regression waiting for the next regeneration); ENGLISH ONLY.**
