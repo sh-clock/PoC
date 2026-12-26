@@ -30,11 +30,17 @@ the cadence is NOT a uniform 30 Hz — it is per-driver (and per-step),
 
 ## 2. THE CENSUS (46 drivers, full assets, the standard battery config)
 
+(Tallies recomputed from `tools/driver_cadence.json` at the W181 audit —
+the first draft's 9/15/21 rows double-counted: OPEN.0 is 1.998 (the
+in-band class, not "exactly 2.00"), and AQRM.1/UFO3.0/SIP.0/GARAGE1.0
+(all >2.25) were listed under the ~2.0 row; HIDDEN1.0/PARK.3 were
+missing entirely. 8+15+20+3 = 46 = the JSON's driver count.)
+
 | class | drivers | the evidence |
 |---|---|---|
-| exactly 2.00 vb (30.0 Hz) | 9 | AQRM.0, DRIVR.0, DWSTWY.0, HSPTL3.0, KITCHEN1.0, LOCKER.0, NURSE1.0, SQSU.0, OPEN.0 |
-| ~2.0 (1.75–2.25) | 15 more | FIN_bad 1.99, FIN_last5b 2.00, RSU.0 2.01, HSPTL2.0 2.01, the FIN_* family 2.01–2.02, HSPTL5.0 2.22, AMUSE1.0 2.19, AQRM.1 2.32, UFO3.0 2.31, SIP.0 2.34, GARAGE1.0 2.35 |
-| >2.25 (the heavy class) | 21 | HALLWAY 2.70, CHRC 2.72, HSPTL4 2.74, HSPTL6 2.74, HP1F03 2.92, LOOKAR 2.94, AQSH1 2.98, PARK.2 2.99, CAFE2 3.05, POOL1 3.06, CAFE 3.09, AMUSE2/AMUSE2B 3.13, PARK.1 **4.00** |
+| exactly 2.00 vb (30.0 Hz) | 8 | AQRM.0, DRIVR.0, DWSTWY.0, HSPTL3.0, KITCHEN1.0, LOCKER.0, NURSE1.0, SQSU.0 |
+| ~2.0 (1.75–2.25) | 15 more | OPEN.0 1.998, FIN_bad 1.99, FIN_last5b 2.00, RSU.0 2.01, HSPTL2.0 2.01, the FIN_* family 2.01–2.02, AMUSE1.0 2.19, HSPTL5.0 2.22, PARK.0, UFO2.0, UFO5.0 |
+| >2.25 (the heavy class) | 20 | UFO3.0 2.31, AQRM.1 2.32, SIP.0 2.34, GARAGE1.0 2.35, HALLWAY 2.70, CHRC 2.72, HSPTL4 2.74, HSPTL6 2.74, HP1F03 2.92, HIDDEN1.0 2.93, LOOKAR 2.94, AQSH1 2.98, PARK.2 2.99, PARK.3 3.00, CAFE2 3.05, POOL1 3.06, CAFE 3.09, AMUSE2/AMUSE2B 3.13, PARK.1 **4.00** |
 | <1.75 (the light class) | 3 | NURSE2 **1.21** (890 of 1125 ticks at ONE vblank — ~50 Hz!), UFO1 1.73, UFO4 1.65 |
 
 Per-STEP cadence (the profile's real granularity — `tools/driver_cadence.json`
@@ -43,9 +49,10 @@ carries every step):
   own note: "HSPTL6 runs at 3 vblanks per tick until step 14. Forced to
   2, its message 30 ends before the timer does, is shown twice and the
   scene hangs").
-* NURSE2: steps 3–16 at **1.0** (the corridor walk is a light scene) —
-  the port's 60.24 Hz walk is CLOSER to NURSE2's truth than any fixed
-  30 Hz model would be.
+* NURSE2: steps 3–16 at **1.0** for 11 of the 14 (steps 3/7/8 at
+  1.66/1.89/2.0 — the corridor walk's own per-step mix) — the port's
+  60.24 Hz walk is CLOSER to NURSE2's truth than any fixed 30 Hz model
+  would be.
 * CHRC: the msg/dialogue steps at 3.0, the tail at 2.0.
 
 ## 3. THE CORRECTIONS (three W178 claims retired by the fresh data)
@@ -95,8 +102,8 @@ cadence is DATA:
   to E_VB=0 battery baselines + the port's per-step profile walk — the
   per-driver tick counts then match the engine's by construction.
 
-The 9 exactly-2.00 drivers keep 136 Q12 (the plan's S1 value) — the
-other 37 get their measured grid. One number per driver is the minimum
+The 8 exactly-2.00 drivers keep 136 Q12 (the plan's S1 value) — the
+other 38 get their measured grid. One number per driver is the minimum
 viable S1; the per-step table is the exact form (HSPTL6's 3.0-then-2.0
 split is the documented hang when forced flat).
 
