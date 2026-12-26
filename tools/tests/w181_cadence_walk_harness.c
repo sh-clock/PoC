@@ -117,6 +117,30 @@ void sh1_fire_cutscene_start(int cfg, int mode) {
     (void)cfg; (void)mode;
 }
 void sh1_fire_kill(void) {}
+/* W181 (the #867/#869 blood rows on the rebase base): the blood module
+ * API the sem walk's bloodSplash/bloodPool/bloodClear consumers call —
+ * the harness does not include sh1_blood.c (the same stub form as the
+ * W181 harnesses: w161_animflag_fire_harness.c / w156_counter_walk_
+ * harness.c).  Without them the harness has not linked since the blood
+ * rows landed in sh1_dms.c — every one of this gate's checks sat dark. */
+void sh1_blood_cutscene_splash(int32_t px, int32_t py, int32_t pz,
+                               int size, int type, int charaId,
+                               int charaNpcIdx, int32_t cx, int32_t cy,
+                               int32_t cz) {
+    (void)px; (void)py; (void)pz; (void)size; (void)type;
+    (void)charaId; (void)charaNpcIdx; (void)cx; (void)cy; (void)cz;
+}
+void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
+                             int32_t radius, int32_t colorArg,
+                             int32_t growthArg) {
+    (void)px; (void)py; (void)pz; (void)radius; (void)colorArg;
+    (void)growthArg;
+}
+void sh1_blood_cutscene_clear(int filtered) { (void)filtered; }
+void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y,
+                              int32_t z) {
+    (void)npcIdx; (void)x; (void)y; (void)z;
+}
 void vcam_cutscene_end(void) {}
 void sh1_cutscene_event_fade_cmd(int cmdStart, int fadeOut, int fadeType,
                                  int32_t fadeTimestep) {
