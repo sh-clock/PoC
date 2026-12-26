@@ -76,8 +76,13 @@ SEM = os.path.join(ROOT, "tools", "driver_semantics.json")
 NPCSEM = SEM  # the npcSetState block rides the same JSON (W134-W2a/5)
 
 def q12(v):
-    # the source literals are q19_12: round(v * 4096) (fixed_point.h Q12())
-    return int(round(v * 4096.0))
+    # W183 (the truncation law): the source literals flow through
+    # TO_FIXED/Q12 = (s32)((x) * (1 << 12)) — fixed_point.h:30-31, the
+    # C cast TRUNCATES toward zero (Q12(0.3f) = 1228, Q12(0.2f) = 819,
+    # Q12(0.1f) = 409) — the old round() shifted every fractional
+    # literal up (1229/819.2/409.6→410-era rows: the LAST3 interval
+    # 1229 ≠ the engine's 1228, 7 of 8 pool coords +1).
+    return int(v * 4096.0)
 
 def main():
     _log_setup(sys.argv[1:])

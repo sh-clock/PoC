@@ -6209,13 +6209,16 @@ static void sem_fire_group(Sh1DmsPlayer *p, int step) {
  * sh1_smoke.c:156), so the offset rides in WORLD space on the DMS
  * track sample of the row's own chara (HERO / LITL) — the documented
  * deviation. The emitter chara (the engine's arg1: NPC_CHARA(0)) is
- * the DMS roster's FIRST non-player entry (the npcAnim link's own
- * slot law): ICU = the parasite for AMUSE1, LITL = the LittleIncubus
- * for LAST3. */
-/* the emitter chara's DMS position (the engine's arg1 NPC0 = the roster's
- * first non-player entry — the npcAnim link's own slot law; ICU = the
- * parasite for AMUSE1, LITL = the LittleIncubus for LAST3). The follow
- * target stands in at the origin when the roster carries no NPC. */
+ * driven by the "MSB" DMS track (map6_s04_2.c:2703 — Cybil for
+ * AMUSE1, the "Cybil!" msg at :2595; ICU/Parasite is NPC1, :2704)
+ * and by NPC0 = LITL for LAST3. */
+/* the emitter chara's DMS position. W183 (the corrected comment): the
+ * engine's arg1 NPC_CHARA(0) is the roster's SLOT-0 entry — the
+ * npcAnim link's own slot law (MSB/Cybil for AMUSE1 per map6_s04_2.c:
+ * 2703, LITL for LAST3); the code below picks the roster's first
+ * non-player entry, which is NOT the same law when the roster order
+ * differs from the slot order (LAST3's roster starts BAR — the pick
+ * is inert there only because LAST3's size-8 row claims no emitter). */
 static void sem_blood_emitter_pos(Sh1DmsPlayer *p, int32_t cpos[3]) {
     char roster[17][5];
     int n = sh1_dms_chara_roster(p, roster, 16);
@@ -6384,10 +6387,17 @@ static void sem_blood_tick(Sh1DmsPlayer *p, int step, double dt) {
                 p->semBloodAccQ12 += DMS_DT_Q12(dt);
                 if (p->semBloodAccQ12 > r->intervalQ12) {
                     sem_blood_splash_apply(p, step, r, "the embed's row");
-                    p->semBloodAccQ12 -= 2048;      /* Q12(0.2f) */
+                    /* W183: Q12(0.2f) = (s32)(0.2f*4096) = 819 — the
+                     * TO_FIXED C-truncation law (fixed_point.h:30-31),
+                     * NOT 2048 (the old value halved the re-fire rate);
+                     * the RNG span is Rng_GenerateIntFromInput(rand, 0,
+                     * Q12(0.1f)-1) = rand % 409 (inclusive bounds,
+                     * rng.h:62-63; Q12(0.1f) truncates to 409), NOT 410
+                     * (map7_s03_3.c:6467-6468 verbatim). */
+                    p->semBloodAccQ12 -= 819;       /* Q12(0.2f) */
                     p->semBloodRng = p->semBloodRng * 1664525u + 1013904223u;
                     p->semBloodAccQ12 -= (int32_t)(
-                        (uint32_t)(p->semBloodRng >> 17) % 410u);
+                        (uint32_t)(p->semBloodRng >> 17) % 409u);
                 }
             }
             if (r->size != 8) {   /* the emitter-claiming rows only */
@@ -6429,10 +6439,12 @@ static void sem_blood_tick(Sh1DmsPlayer *p, int step, double dt) {
                     tmp.offXQ12 = r->offXQ12; tmp.offYQ12 = r->offYQ12;
                     tmp.offZQ12 = r->offZQ12;
                     sem_blood_splash_apply(p, step, &tmp, "the compiled row");
-                    p->semBloodAccQ12 -= 2048;      /* Q12(0.2f) */
+                    /* W183: the same truncation-law fix — 819 / %409
+                     * (see the embed site's note above). */
+                    p->semBloodAccQ12 -= 819;       /* Q12(0.2f) */
                     p->semBloodRng = p->semBloodRng * 1664525u + 1013904223u;
                     p->semBloodAccQ12 -= (int32_t)(
-                        (uint32_t)(p->semBloodRng >> 17) % 410u);
+                        (uint32_t)(p->semBloodRng >> 17) % 409u);
                 }
             }
             if (r->size != 8) {   /* the emitter-claiming rows only */

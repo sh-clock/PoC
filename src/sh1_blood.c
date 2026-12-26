@@ -169,6 +169,15 @@
 #define BLOOD_GEOM_SCREEN    224   /* gte_ReadGeomScreen = SCREEN_GEOM_DIST   */
 #define BLOOD_SPRAY_DEATH    5233  /* the spray's age death, env_effects.c:1120 */
 #define BLOOD_SEED_DEFAULT   1u
+/* W183: *g_MapOverlayHdr.data_190 — the weather-rain flag
+ * (sharedData_800DFB70_0_s00, set 1 only by the rain particle system,
+ * particle.c:602-618; every header.c points data_190 at it). The
+ * blood corpus scenes are all interiors — no weather — so the engine
+ * reads 0 on every corpus frame. Modeled as a constant: the rain-only
+ * branches (the splat's drying fade :1495-1506/:1729-1735, the pool's
+ * Q12(45) growth cap :1926-1932) read it via this define, verbatim
+ * in structure, pinned to the corpus state. */
+#define BLOOD_DATA_190       0
 
 /* the decomp's fixed-point macros, verbatim (fixed_point.h / arithmetic.h) */
 #define BLOOD_Q12F(f)          ((int32_t)((float)(f) * 4096.0f))
@@ -211,6 +220,11 @@ typedef struct {
     uint8_t  t[4];        /* field_10's four bytes (s_0.field_0/field_2, the s32) */
     /* ---- the PoC split of the fused advance+draw ---- */
     uint8_t  draw;        /* emit the quads this frame                    */
+    uint8_t  cullKill;    /* W183: the drawer's Manhattan cull KILL (the
+                            * recycled-splat law, env_effects.c:1534-1537
+                            * — field_B==3 beyond Q12(20) frees the slot;
+                            * consumed at the NEXT tick's head, the fused
+                            * order's own next-frame effect)             */
     int32_t  wx, wz;      /* the draw-frame world Q12 (post-advance)      */
     int32_t  poolAgeQ12;  /* the pool's field_10.field_0 snapshot (s32)   */
     int32_t  poolRadius;  /* the pool's field_C.s_0.field_2 snapshot (u16) */
@@ -366,10 +380,16 @@ static int blood_color_remap(int arg0) {
 /* ---- func_8005F680 — the stainable-floor test (env_effects.c:764-780).
  * The PoC's flat-floor stand-in reports EVERY surface stainable (the
  * drool/glass precedent: no IPD collision mesh); the type survives as
- * the documented data law. */
+ * the documented data law. W183: func_8005F680 returns TRUE = NOT
+ * stainable = the KILL answer (FloorType_Default/None/7 — the
+ * engine's own floors at :768-776) — "every surface stainable" is
+ * therefore the FALSE answer (0), at BOTH the spawn site and the
+ * landing twin (the old body returned 1, killing every floor splat
+ * at birth and contradicting the module's own documented stand-in
+ * and its landing-site twin). */
 static int blood_floor_stainable(int32_t floorHeight, int32_t vyQ12) {
     (void)floorHeight; (void)vyQ12;
-    return 1;   /* FloorType_Default — the stand-in's own floor */
+    return 0;   /* stainable — the stand-in's own floor (func_8005F680 false) */
 }
 
 /* Collision_SurfaceGet's stand-in: the flat floor at the last spawn's
@@ -709,12 +729,22 @@ static int blood_splat_advance(Blood *B, int idx) {
 
     /* LANDED / DRYING / HOLD (the age = field_10.field_0, the s32) */
     if (p->flags == 2) {
-        /* data_190 != NULL — the map's live object list: the stand-in
-         * keeps the pool-age growth (the hospital/bar floors carry no
-         * shrinking pools) */
-        blood_f10_add_s32(p, B->dt);
-        if (blood_f10_s32(p) > BLOOD_Q12F(50.0f)) {
-            blood_f10_set_s32(p, BLOOD_Q12F(50.0f));
+        /* W183 (the data_190 law, env_effects.c:1495-1506): the flag is
+         * *g_MapOverlayHdr.data_190 — the DEREFERENCED VALUE (the
+         * weather-rain flag sharedData_800DFB70_0_s00, set 1 only by
+         * the rain particle system, particle.c:602-618) — NOT a
+         * pointer-NULL test. The blood corpus scenes (AMUSE1 / LAST3 /
+         * HP1F03 / POOL1) are all interiors: no weather, the flag
+         * reads 0 → the drying branch does NOTHING (the age stays
+         * frozen at 0xCC0, the brightness stays field_3 = 0x80). The
+         * rain branch (age += dt capped Q12(50) + field_168 = 0xCC0)
+         * is carried commented verbatim for the record. */
+        if (BLOOD_DATA_190 != 0) {
+            blood_f10_add_s32(p, B->dt);
+            if (blood_f10_s32(p) > BLOOD_Q12F(50.0f)) {
+                blood_f10_set_s32(p, BLOOD_Q12F(50.0f));
+            }
+            p->agePre = 0xCC0;   /* field_168 = 0xCC0 (:1503) */
         }
     } else {
         blood_f10_add_s32(p, B->dt);
@@ -747,13 +777,21 @@ static int blood_pool_advance(Blood *B, int idx) {
         return 0;
     }
 
-    /* the growth (data_190 != NULL: cap Q12(45), else Q12(5)) — the
-     * corpus maps (the hospital reception / the bar / the finale) all
-     * carry live-object lists, so the Q12(45) branch is the stand-in
-     * (the flat-floor twin documents the other) */
-    blood_f10_add_s32(p, B->dt);
-    if (blood_f10_s32(p) > BLOOD_Q12F(45.0f)) {
-        blood_f10_set_s32(p, BLOOD_Q12F(45.0f));
+    /* the growth (env_effects.c:1926-1940 — *data_190, the weather-rain
+     * flag; see the splat's own note above): 0 (the interior corpus)
+     * grows ONLY while age < Q12(5) then freezes — no Q12(45) cap, no
+     * 160→32 fade (the draw-side formula stays verbatim and naturally
+     * inert: age never passes Q12(5)). The rain branch (age += dt
+     * capped Q12(45)) is carried commented verbatim. */
+    if (BLOOD_DATA_190 != 0) {
+        blood_f10_add_s32(p, B->dt);
+        if (blood_f10_s32(p) > BLOOD_Q12F(45.0f)) {
+            blood_f10_set_s32(p, BLOOD_Q12F(45.0f));
+        }
+    } else {
+        if (blood_f10_s32(p) < BLOOD_Q12F(5.0f)) {
+            blood_f10_add_s32(p, B->dt);
+        }
     }
 
     /* the radius: the full field_C.s_0.field_2 past Q12(5) of age, else
@@ -808,6 +846,13 @@ static void blood_tick(Blood *B, int32_t dt, int32_t gravity) {
     for (int i = 0; i < BLOOD_COUNT_MAX; i++) {
         BloodPart *p = &B->p[i];
         p->draw = 0;
+        /* W183: the drawer's Manhattan-cull KILL (the recycled-splat
+         * law, env_effects.c:1534-1537) — consumed at the tick head,
+         * the fused order's own next-frame effect. */
+        if (p->cullKill) {
+            p->cullKill = 0;
+            p->type = 0;
+        }
         switch (p->type) {
             case 0: break;
             case 1: blood_spray_advance(B, i); break;
@@ -819,15 +864,19 @@ static void blood_tick(Blood *B, int32_t dt, int32_t gravity) {
             p->wx = p->x;
             p->wz = p->z;
             /* the draw-frame record (the collect reads the POST-advance
-             * state, the engine's own fused order) */
+             * world state, the engine's own fused order).
+             * W183 (the visibility laws): the SPLAT draws only past the
+             * falling state (env_effects.c:1488 returns before any
+             * packet); the POOL draws unless the shrink timer holds it
+             * (env_effects.c:1912-1922, the advance's own 0 return). */
             if (p->type == 1) {
                 p->draw = 1;
             } else if (p->type == 2) {
-                p->draw = 1;
+                p->draw = (p->flags & 3) != 0;
             } else {
                 p->poolAgeQ12 = blood_f10_s32(p);
                 p->poolRadius = (int32_t)blood_fC_u16_2(p);
-                p->draw = 1;
+                p->draw = (p->flags & (1 << 2)) ? 0 : 1;
             }
             live++;
         }

@@ -23300,6 +23300,24 @@
    ],
    "camShifts": [],
    "chain": {
+    "bloodClears": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5546 (func_800E3B6C, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3B6C",
+      "guard": null,
+      "machine": "func_800E3B6C",
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5608 (func_800E3D18, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3D18",
+      "guard": null,
+      "machine": "func_800E3D18",
+      "step": 0
+     }
+    ],
     "branches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5327 (func_800E3390, case 1)",
@@ -25291,6 +25309,24 @@
    ],
    "camShifts": [],
    "chain": {
+    "bloodClears": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5546 (func_800E3B6C, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3B6C",
+      "guard": null,
+      "machine": "func_800E3B6C",
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5608 (func_800E3D18, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3D18",
+      "guard": null,
+      "machine": "func_800E3D18",
+      "step": 0
+     }
+    ],
     "branches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5327 (func_800E3390, case 1)",
@@ -26736,6 +26772,24 @@
    ],
    "camShifts": [],
    "chain": {
+    "bloodClears": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5546 (func_800E3B6C, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3B6C",
+      "guard": null,
+      "machine": "func_800E3B6C",
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5608 (func_800E3D18, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3D18",
+      "guard": null,
+      "machine": "func_800E3D18",
+      "step": 0
+     }
+    ],
     "branches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5327 (func_800E3390, case 1)",
@@ -28120,6 +28174,24 @@
    ],
    "camShifts": [],
    "chain": {
+    "bloodClears": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5546 (func_800E3B6C, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3B6C",
+      "guard": null,
+      "machine": "func_800E3B6C",
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5608 (func_800E3D18, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3D18",
+      "guard": null,
+      "machine": "func_800E3D18",
+      "step": 0
+     }
+    ],
     "branches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5327 (func_800E3390, case 1)",
@@ -29351,6 +29423,24 @@
    ],
    "camShifts": [],
    "chain": {
+    "bloodClears": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5546 (func_800E3B6C, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3B6C",
+      "guard": null,
+      "machine": "func_800E3B6C",
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5608 (func_800E3D18, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3D18",
+      "guard": null,
+      "machine": "func_800E3D18",
+      "step": 0
+     }
+    ],
     "branches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5327 (func_800E3390, case 1)",
@@ -45153,6 +45243,24 @@
    ],
    "camShifts": [],
    "chain": {
+    "bloodClears": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5546 (func_800E3B6C, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3B6C",
+      "guard": null,
+      "machine": "func_800E3B6C",
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5608 (func_800E3D18, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3D18",
+      "guard": null,
+      "machine": "func_800E3D18",
+      "step": 0
+     }
+    ],
     "branches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5327 (func_800E3390, case 1)",
@@ -48499,6 +48607,24 @@
    ],
    "camShifts": [],
    "chain": {
+    "bloodClears": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5546 (func_800E3B6C, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3B6C",
+      "guard": null,
+      "machine": "func_800E3B6C",
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5608 (func_800E3D18, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3D18",
+      "guard": null,
+      "machine": "func_800E3D18",
+      "step": 0
+     }
+    ],
     "branches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5327 (func_800E3390, case 1)",
@@ -51975,6 +52101,24 @@
    ],
    "camShifts": [],
    "chain": {
+    "bloodClears": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5546 (func_800E3B6C, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3B6C",
+      "guard": null,
+      "machine": "func_800E3B6C",
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5608 (func_800E3D18, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3D18",
+      "guard": null,
+      "machine": "func_800E3D18",
+      "step": 0
+     }
+    ],
     "branches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5327 (func_800E3390, case 1)",
@@ -54662,6 +54806,24 @@
    ],
    "camShifts": [],
    "chain": {
+    "bloodClears": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5546 (func_800E3B6C, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3B6C",
+      "guard": null,
+      "machine": "func_800E3B6C",
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5608 (func_800E3D18, case 0)",
+      "filtered": 0,
+      "fn": "func_800E3D18",
+      "guard": null,
+      "machine": "func_800E3D18",
+      "step": 0
+     }
+    ],
     "branches": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5327 (func_800E3390, case 1)",
