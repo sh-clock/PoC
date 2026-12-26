@@ -5767,7 +5767,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/my-project/repos/silent-hill-decomp",
+ "decomp": "/home/z/my-project/repos/shdecomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
