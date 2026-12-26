@@ -2625,6 +2625,149 @@ static int sh1_cutscene_npc_cleared(const DrawItem *it) {
     return 0;
 }
 
+/* ---- W181-S5: THE CLOSE-RANGE ADMISSION PAIR ----------------------------
+ * WorldGfx_CloseRangeChunksInit (decomp world/draw.c:307-424) — the engine
+ * computes TWO points per tick and feeds WorldMap_ChunkInit(pos.vx, pos.vz,
+ * projPos.vx, projPos.vz) (:419):
+ *   pos     the LOAD point (draw.c:327-342) — PLAYER_CHARA().position,
+ *           advanced by moveDist = (moveSpeed*Q12(5.5))/Q12(3.91) clamped
+ *           [0, Q12(5.5)] along the heading (the <= 5.5 m velocity
+ *           look-ahead). WorldMap_ChunkLoad's ring admits chunks around
+ *           THIS point (map.c:758-759, :774, :781).
+ *   projPos the DRAW point — fog OFF (draw.c:386-391): player position +
+ *           1 m facing (Math_Sin/Cos of player->rotation.vy return Q12 —
+ *           FP_FROM(Q12(x), Q12_SHIFT) nets the identity, so the step is
+ *           sin*Q12(1) per axis); fog ON (draw.c:352-385): the camera
+ *           position (vwGetViewPosition) + projDist = Q12_MULT(Math_Cos(
+ *           camRot.vx), Q12(9.0f)) along the camera yaw (the X/Z offsets
+ *           each clamped to +-PROJ_DIST_NEAR = +-Q12(6)), where projDist
+ *           is 0 for interior multi-chunk maps (:359-366); if the result
+ *           is farther than Q12(16) from the player (vwRet3DLength,
+ *           :377-379) it is replaced by player + PROJ_DIST_FAR = Q12(14)
+ *           along the camera yaw (:380-384).
+ * Interior multi-chunk maps (MapFlag_Interior && (One|TwoActiveChunks),
+ * draw.c:359/:394 — the endings' ER2 class, map_info.c:526) additionally
+ * clamp BOTH points into the player's 2.5 m align cell (draw.c:393-417:
+ * ALIGN_STEP_SIZE Q12(2.5); the decomp's divide-then-decrement floor at
+ * :397-411, the CLAMP to [align+1, align+ALIGN_STEP_SIZE-1] at :413-416)
+ * — which pins the whole window into the player's own 40 m chunk cell
+ * (16 align cells per chunk edge), the interior stability law.
+ * WorldMap_ChunkInit then stores projPos as the terrain position
+ * (map.c:664-665) — the draw window (WorldMap_Draw, map.c:1358) and the
+ * interior draw match (map.c:763-764, :1136-1145) both key on it.
+ *
+ * THE PORT: player = the cutscene player instance (the staged Harry
+ * chara's AnmCharaInst — sh1_anm.c's sh1_chara_tick writes the DMS TRS
+ * sample per tick, the same Game_NpcUpdate -> CloseRangeChunksInit order
+ * the engine runs, game_sys_states.c:183-185). moveDist is 0 here: the
+ * port's player is the DMS-frozen HERO — no velocity state exists (the
+ * endings' player is control-frozen on PS1 too, so the engine's own
+ * look-ahead reads moveSpeed 0 there). The fog branch's camera
+ * position/angles are the render's own camera (cam/view — the engine's
+ * vwGetViewPosition/vwGetViewAngle analogs; the pitch/yaw derivations
+ * are the TU's established engine-frame forms). Returns 0 when NO player
+ * instance exists (free-roam: no Harry chara staged) — the caller keeps
+ * the legacy camera point, keeping every non-cutscene render
+ * byte-identical.                                                              */
+static int sh1x_close_range_points(const Scene *sc, const Renderer *R,
+                                   const CamPose *cam, const mat4 *view,
+                                   int32_t *outPosX, int32_t *outPosZ,
+                                   int32_t *outProjX, int32_t *outProjZ) {
+    /* draw.c:309-311 — the verbatim constants */
+    const int32_t ALIGN_STEP_SIZE = 10240;  /* Q12(2.5f)              */
+    const int32_t PROJ_DIST_NEAR = 24576;  /* Q12(6.0f)              */
+    const int32_t PROJ_DIST_FAR  = 57344;  /* Q12(14.0f)             */
+    const int32_t LEASH_DIST     = 65536;  /* Q12(16.0f), :379       */
+    int32_t ppos[3], prot[3];
+    if (!sh1_anm_player_pos(ppos, prot)) return 0;
+    /* pos: draw.c:335 (player->position; moveDist look-ahead 0 — above) */
+    int32_t posX = ppos[0], posZ = ppos[2];
+    int32_t projX, projZ;
+    /* draw.c:359/:394 — the interior multi-chunk class test
+     * (MapFlag_Interior && (MapFlag_OneActiveChunk|MapFlag_TwoActiveChunks);
+     * the port's mapLink carries the same MAP_INFOS facts: isExterior 0 +
+     * activeChunks 1|2. MapFlag_FourActiveChunks is 0 — exterior maps). */
+    const Sh1xMapLink *ml = &sc->sh1x.mapLink;
+    int interiorMulti = !ml->isExterior &&
+                        (ml->activeChunks == 1 || ml->activeChunks == 2);
+    if (R->env && R->env->isFogEnabled) {
+        /* draw.c:352-385 — fog ON */
+        int32_t camX = sh_f2i_sat(floorf(cam->pos.x * 4096.0f));
+        int32_t camZ = sh_f2i_sat(floorf(-cam->pos.z * 4096.0f));
+        /* vwGetViewAngle (draw.c:355): vx = the view pitch, vy = the view
+         * yaw, Q3.12 brad angles — the TU's engine-frame derivations (the
+         * drool pitch :2359-2366; the yaw = cam_yaw_deg's atan2(fx, fz)
+         * of the engine-frame forward). */
+        int32_t pitch, yaw;
+        {
+            float fx = -view->m[2], fy = view->m[6], fz = view->m[10];
+            pitch = r2_ratan2((int32_t)(-fy * 4096.0f),
+                              (int32_t)(sqrtf(fx * fx + fz * fz) * 4096.0f));
+            yaw = (int32_t)(cam_yaw_deg(cam) * (4096.0f / 360.0f));
+        }
+        /* draw.c:358-366 — projDist = Q12_MULT(Math_Cos(vx), Q12(9.0f)),
+         * 0 for interior multi-chunk maps */
+        int32_t projDist = interiorMulti
+            ? 0
+            : (int32_t)(((int64_t)sh_cos_q12(pitch) * 36864) >> 12);
+        /* draw.c:369-372 — the yaw offsets, each clamped +-Q12(6) */
+        int32_t offX = (int32_t)(((int64_t)projDist * sh_sin_q12(yaw)) >> 12);
+        if (offX > PROJ_DIST_NEAR) offX = PROJ_DIST_NEAR;
+        if (offX < -PROJ_DIST_NEAR) offX = -PROJ_DIST_NEAR;
+        int32_t offZ = (int32_t)(((int64_t)projDist * sh_cos_q12(yaw)) >> 12);
+        if (offZ > PROJ_DIST_NEAR) offZ = PROJ_DIST_NEAR;
+        if (offZ < -PROJ_DIST_NEAR) offZ = -PROJ_DIST_NEAR;
+        projX = camX + offX;
+        projZ = camZ + offZ;
+        /* draw.c:377-384 — the 16 m leash: vwRet3DLength(projPos - player)
+         * > Q12(16) -> player + Q12(14) along the camera yaw. The magnitude
+         * is the port's exact-isqrt idiom (the sh_cs_dist_edge_q8 family's
+         * own documented convention vs the engine's pre-shift form). */
+        {
+            int32_t dx = projX - ppos[0], dz = projZ - ppos[2];
+            int64_t mag = (int64_t)floor(sqrt((double)dx * dx +
+                                              (double)dz * dz));
+            if (mag > LEASH_DIST) {
+                projX = ppos[0] +
+                        (int32_t)(((int64_t)sh_sin_q12(yaw) * PROJ_DIST_FAR) >> 12);
+                projZ = ppos[2] +
+                        (int32_t)(((int64_t)sh_cos_q12(yaw) * PROJ_DIST_FAR) >> 12);
+            }
+        }
+    } else {
+        /* draw.c:386-391 — fog OFF: player + 1 m facing (rotation.vy) */
+        projX = ppos[0] + sh_sin_q12(prot[1]);
+        projZ = ppos[2] + sh_cos_q12(prot[1]);
+    }
+    if (interiorMulti) {
+        /* draw.c:393-417 — the 2.5 m align clamp of BOTH points into the
+         * player's own cell (the decomp's divide / negative-decrement /
+         * multiply sequence :397-411 — NOT pure floor at exact negative
+         * multiples, ported verbatim), CLAMP to [align+1, align+10239]. */
+        int32_t stepsX = ppos[0] / ALIGN_STEP_SIZE;
+        if (ppos[0] < 0) stepsX--;
+        int32_t stepsZ = ppos[2] / ALIGN_STEP_SIZE;
+        if (ppos[2] < 0) stepsZ--;
+        int32_t alignX = stepsX * ALIGN_STEP_SIZE;
+        int32_t alignZ = stepsZ * ALIGN_STEP_SIZE;
+        int32_t loX = alignX + 1, hiX = alignX + (ALIGN_STEP_SIZE - 1);
+        int32_t loZ = alignZ + 1, hiZ = alignZ + (ALIGN_STEP_SIZE - 1);
+        if (posX < loX) posX = loX;
+        if (posX > hiX) posX = hiX;
+        if (posZ < loZ) posZ = loZ;
+        if (posZ > hiZ) posZ = hiZ;
+        if (projX < loX) projX = loX;
+        if (projX > hiX) projX = hiX;
+        if (projZ < loZ) projZ = loZ;
+        if (projZ > hiZ) projZ = hiZ;
+    }
+    *outPosX = posX;
+    *outPosZ = posZ;
+    *outProjX = projX;
+    *outProjZ = projZ;
+    return 1;
+}
+
 static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
     const Scene *sc = R->sc;
     if (g_lightDump && R->env) {
@@ -3983,9 +4126,36 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
          * per-buffer range verdicts relX > minX && relX < maxX
          * (map.c:1450-1454) on any subchunkRange edge — i.e. WHICH model
          * buffers the frame draws. sh_f2i_sat keeps the hostile-input
-         * saturation the reference site uses (value-identical in range). */
+         * saturation the reference site uses (value-identical in range).
+         *
+         * W181-S5 — the POINT ITSELF: the engine does not feed
+         * WorldMap_Draw the free camera — WorldMap_ChunkInit stores the
+         * projPos of WorldGfx_CloseRangeChunksInit (map.c:664-665), i.e.
+         * the HERO-derived draw point (fog off: HERO + 1 m facing, draw.c:
+         * 386-391; fog on: the camera-anchored/16 m-leashed point, :352-
+         * 385; interiors align-clamped into the HERO cell, :393-417). The
+         * pre-W181 port keyed the window on the DMS camera alone — during
+         * cutscenes a wide/high camera (the crane shots) selected the
+         * WRONG subcell's buffers. Now: a staged player (the cutscene
+         * HERO) drives the window through sh1x_close_range_points; with
+         * NO player chara staged (free-roam renders) the legacy camera
+         * point stands, byte-identical. The gate's admission point (pos)
+         * is the same helper's load point.                             */
+        int32_t crPosX = 0, crPosZ = 0, crProjX = 0, crProjZ = 0;
+        int havePlayer = sh1x_close_range_points(sc, R, cam, &view,
+                                                 &crPosX, &crPosZ,
+                                                 &crProjX, &crProjZ);
+        /* the window point = projPos Q8 (map.c:664-665 store + :1358's
+         * Q12_TO_Q8 floor shift — the SAME law in both branches: the player
+         * branch's `>> 4` IS Q12_TO_Q8 on the helper's already-Q12 point
+         * (campos_q8_floor_test.py check C proves q12>>4 == floor*4096>>4);
+         * the no-player initializer keeps the legacy camera form verbatim) */
         int curPosX = sh_f2i_sat(floorf(cam->pos.x * 4096.0f)) >> 4;
         int curPosZ = sh_f2i_sat(floorf(-cam->pos.z * 4096.0f)) >> 4;
+        if (havePlayer) {
+            curPosX = (int)(crProjX >> 4);
+            curPosZ = (int)(crProjZ >> 4);
+        }
         /* w64-s2: the plain signed multiply is UB on a hostile out-of-s8
          * chunkX (300000*10240 > INT_MAX — UBSAN signed-integer-overflow,
          * reproduced on the chunkX GLB). The unsigned-multiply idiom (the
@@ -4220,25 +4390,34 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 sh1xItemMask[i] = 1;
             }
         }
-        /* FLEET-5 (W108-a): the merged-neighbour CHUNK-STREAM gate — the
-         * engine's own WorldMap_ChunkLoad law (map.c:740-807, verbatim
-         * port in sh1_sh1x_ot.c:sh1x_chunkstream_gate) evaluated PER
-         * FRAME with the CAMERA's engine Q8 position — the same
-         * curPosX/curPosZ the subcell window above derived from cam->pos
-         * (the render's own camera: --cam / camdat / selfview all feed
-         * this render_frame, so the gate follows whatever camera the
-         * frame uses). THE SAME SKIP the subcell window uses: the
-         * gated-out neighbour items (their whole merged range, BILLBOARD
-         * anchors included — the anchors are DrawItems in the range)
-         * get mask 0 and the collect loop below skips them exactly like
-         * the frustum/backface-gated items. No alloc churn — the merge
-         * stays boot-static; only this mask toggles per frame.
-         * Exterior rooms only: the interior merged set is the boot
-         * Fs_QueueChunksLoad stand-in (map.c:774 — the interior ring
-         * never admits neighbours; see sh1_sh1x_ot.c's INTERIOR note). */
-        if (g_chunkStream && sc->nbChunkCount > 0 && sc->sh1x.mapLink.isExterior) {
+        /* FLEET-5 (W108-a) + W181-S5: the merged-neighbour CHUNK-STREAM
+         * gate — the engine's own WorldMap_ChunkLoad law (map.c:740-807,
+         * verbatim port in sh1_sh1x_ot.c:sh1x_chunkstream_gate) evaluated
+         * PER FRAME at the ADMISSION point's engine Q8 position: the
+         * player-keyed `pos` of WorldGfx_CloseRangeChunksInit (the same
+         * helper the window point above used) when a player chara is
+         * staged — the cutscene HERO, the engine's own load point — else
+         * the legacy camera (the pre-W181 form; --cam / camdat / selfview
+         * all feed this render_frame, so the gate follows whatever point
+         * the frame uses). W181-S5 removed the `isExterior` short-
+         * circuit: INTERIOR maps now run the same gate, with the engine's
+         * interior law — the own-cell-only admission (map.c:774/:781) and
+         * the projPos-cell draw match (map.c:1128-1129/:1136-1145) — so
+         * the ~6 merged Nowhere cells of an endings room (ER03FD's
+         * neighbour set) are masked out unless HERO actually stands in
+         * them (the transition case: the neighbour IS the own cell then).
+         * THE SAME SKIP the subcell window uses: the gated-out neighbour
+         * items (their whole merged range, BILLBOARD anchors included —
+         * the anchors are DrawItems in the range) get mask 0 and the
+         * collect loop below skips them exactly like the
+         * frustum/backface-gated items. No alloc churn — the merge stays
+         * boot-static; only this mask toggles per frame. The exterior
+         * admission/cap math is byte-identical to the pre-W181 form. */
+        if (g_chunkStream && sc->nbChunkCount > 0) {
             unsigned char nbVis[8];
-            sh1x_chunkstream_gate(sc, curPosX, curPosZ, nbVis);
+            int admX = havePlayer ? (int)(crPosX >> 4) : curPosX;
+            int admZ = havePlayer ? (int)(crPosZ >> 4) : curPosZ;
+            sh1x_chunkstream_gate(sc, admX, admZ, curPosX, curPosZ, nbVis);
             for (int n = 0; n < sc->nbChunkCount && n < 8; n++) {
                 if (nbVis[n]) continue;
                 int lo = sc->nbChunk[n].firstItem;
@@ -4248,10 +4427,13 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 for (int i = lo; i < hi; i++) sh1xItemMask[i] = 0;
             }
             if (getenv("FOGPOC_SH1X_DEBUG")) {
-                fprintf(stderr, "[sh1x] chunk-stream: cam Q8 (%d,%d) activeChunks %d —",
-                        curPosX, curPosZ, sc->sh1x.mapLink.activeChunks);
+                fprintf(stderr, "[sh1x] chunk-stream: %s Q8 (%d,%d) projPos Q8 (%d,%d)"
+                        " activeChunks %d —",
+                        havePlayer ? "HERO pos" : "cam",
+                        admX, admZ, curPosX, curPosZ,
+                        sc->sh1x.mapLink.activeChunks);
                 for (int n = 0; n < sc->nbChunkCount && n < 8; n++) {
-                    int d = sh_cs_dist_edge_q8(curPosX, curPosZ,
+                    int d = sh_cs_dist_edge_q8(admX, admZ,
                                                sc->nbChunk[n].chunkX,
                                                sc->nbChunk[n].chunkZ);
                     fprintf(stderr, " cell(%d,%d) distQ8 %d (%.2f m)%s",

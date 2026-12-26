@@ -1,0 +1,4 @@
+mapLink: 6 neighbor room(s) merged (cliff continuation)
+chunk-stream: ACTIVE — WorldMap_ChunkLoad law (map.c:740-807): 6 merged neighbour cell(s) [interior law: map.c:774/:1136-1145] gated per-frame at the admission point (exterior pad 4096 Q8, keep 2 closest; interior: own cell only + projPos draw match); --chunk-stream 0 = static merge
+[cutscene] driver table from the ROOM GLB embed (LAST12: 10 row(s), 5 anim row(s), mapAnm) — the GLB-first law (W114-R2; the compiled[sh1x] cam engine pos Q8 (35718,-26241) chunk (3,-3) edges (30720,-30720) subcell (2,2) start=36 count=3
+[sh1x] chunk-stream: HERO pos Q8 (35763,-26329) projPos Q8 (35718,-26241) activeChunks 2 — cell(2,-4) distQ8 6686 (26.12 m) cell(2,-3) distQ8 5043 (19.70 m) cell(2,-2) distQ8 7722 (30.16 m) cell(3,-2) distQ8 5849 (22.85 m) cell(4,-3) distQ8 5197 (20.30 m) cell(4,-2) distQ8 7824 (30.56 m)
