@@ -3794,7 +3794,10 @@ def parse_map_event_funcs(ov):
 def parse_map_events(ov):
     """map_events.c's s_EventData MAP_EVENTS[] rows ->
     [{field dict + cite}] (the requiredFlag/completeFlag/triggerType/
-    eventParam ground truth — A6 §4.0's [7] row is the finale master's)."""
+    eventParam ground truth — A6 §4.0's [7] row is the finale master's).
+    W183 (the E-split surface): activationType + mapPointIdx extracted
+    too — the Sh1SemCEventArm compiled family's identity fields (the
+    s_EventData @4 activationType:4 | @5 mapPointIdx u8, map.h:379-395)."""
     if getattr(ov, "_map_events", None) is not None:
         return ov._map_events
     out = []
@@ -3811,13 +3814,16 @@ def parse_map_events(ov):
                 row = {"cite": "src/maps/%s/map_events.c:%d" %
                                   (ov.key.lower(), first_line)}
                 for fld in ("requiredFlag", "completeFlag", "triggerType",
-                            "sysState", "transitionFlags"):
+                            "sysState", "transitionFlags", "activationType"):
                     fm = re.search(r"\.%s\s*=\s*([\w.]+)" % fld, body)
                     if fm:
                         row[fld] = fm.group(1)
                 pm = re.search(r"\.eventParam\s*=\s*(\d+)", body)
                 if pm:
                     row["eventParam"] = int(pm.group(1))
+                mpi = re.search(r"\.mapPointIdx\s*=\s*(\d+)", body)
+                if mpi:
+                    row["mapPointIdx"] = int(mpi.group(1))
                 out.append(row)
     ov._map_events = out
     return out
