@@ -3846,7 +3846,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--audio-seconds") && i + 1 < argc) {
             if (!cli_dbl(argv[++i], &audioDumpSec) || audioDumpSec <= 0 ||
                 audioDumpSec > 600) {
-                LOG_ERR("bad --audio-seconds\n"); return 2;
+                /* W186-F: exit 1 — the CLI's own error convention (the
+                 * lone 'return 2' among ~100 arg errors; scripts that
+                 * branch on rc saw an undocumented third code). */
+                LOG_ERR("bad --audio-seconds\n"); return 1;
             }
         }
         else if (!strcmp(a, "--audio-status")) audioStatus = 1;
