@@ -1,0 +1,616 @@
+{
+ "callers": "the NPC controllers' per-frame controlState switch (npc_main.c:356 charaUpdateFuncs dispatch, game_sys_states.c:183 Game_NpcUpdate)",
+ "decomp": "/home/z/my-project/repos/decomp",
+ "latch": "PlayerFlag_SfxActive = 1<<13 (player.h:47)",
+ "law": "Npc_SfxPlay (chara_util.c:466-562): the animStatus/keyframeIdx/PlayerFlag_SfxActive gate + the per-map volume switch",
+ "schema": "SH1X-NPCANIMSFX",
+ "sites": [
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/alessa.c:220 (AlessaControl_5)",
+   "control": 5,
+   "controlName": "AlessaControl_5",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "keyframe": 210,
+   "line": 220,
+   "mapGuard": null,
+   "sfxId": 1638,
+   "sfxName": "Sfx_Unk1638",
+   "status": -1,
+   "statusNote": "own current status (trivially true)"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/cybil.c:399 (CybilControl_8)",
+   "control": 8,
+   "controlName": "CybilControl_8",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "keyframe": 128,
+   "line": 399,
+   "mapGuard": null,
+   "sfxId": 1368,
+   "sfxName": "Sfx_Unk1368",
+   "status": -1,
+   "statusNote": "own current status (trivially true)"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/cybil.c:404 (CybilControl_6)",
+   "control": 6,
+   "controlName": "CybilControl_6",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "keyframe": 92,
+   "line": 404,
+   "mapGuard": null,
+   "sfxId": 1369,
+   "sfxName": "Sfx_Unk1369",
+   "status": 15,
+   "statusNote": "ANIM_STATUS(ANIM, true) = 15"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/cybil.c:450 (CybilControl_10)",
+   "control": 10,
+   "controlName": "CybilControl_10",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "keyframe": 167,
+   "line": 450,
+   "mapGuard": null,
+   "sfxId": 1370,
+   "sfxName": "Sfx_Unk1370",
+   "status": -1,
+   "statusNote": "own current status (trivially true)"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/cybil.c:485 (CybilControl_28)",
+   "control": 28,
+   "controlName": "CybilControl_28",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "keyframe": 228,
+   "line": 485,
+   "mapGuard": null,
+   "sfxId": 1699,
+   "sfxName": "Sfx_Unk1699",
+   "status": -1,
+   "statusNote": "own current status (trivially true)"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/cybil.c:510 (CybilControl_24)",
+   "control": 24,
+   "controlName": "CybilControl_24",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "keyframe": 327,
+   "line": 510,
+   "mapGuard": null,
+   "sfxId": 1672,
+   "sfxName": "Sfx_Unk1672",
+   "status": 59,
+   "statusNote": "ANIM_STATUS(ANIM, true) = 59"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/cybil.c:514 (CybilControl_21)",
+   "control": 21,
+   "controlName": "CybilControl_21",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "keyframe": 282,
+   "line": 514,
+   "mapGuard": null,
+   "sfxId": 1539,
+   "sfxName": "Sfx_Unk1539",
+   "status": 53,
+   "statusNote": "ANIM_STATUS(ANIM, true) = 53"
+  },
+  {
+   "branchArg": 47,
+   "branchArm": 0,
+   "branchKind": "kf",
+   "cite": "src/maps/common/characters/dahlia.c:371 (DahliaControl_7)",
+   "control": 7,
+   "controlName": "DahliaControl_7",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "keyframe": 46,
+   "line": 371,
+   "mapGuard": null,
+   "sfxId": 1674,
+   "sfxName": "Sfx_Unk1674",
+   "status": -1,
+   "statusNote": "own current status (trivially true)"
+  },
+  {
+   "branchArg": 47,
+   "branchArm": 1,
+   "branchKind": "kf",
+   "cite": "src/maps/common/characters/dahlia.c:375 (DahliaControl_7)",
+   "control": 7,
+   "controlName": "DahliaControl_7",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "keyframe": 47,
+   "line": 375,
+   "mapGuard": null,
+   "sfxId": 1675,
+   "sfxName": "Sfx_Unk1675",
+   "status": -1,
+   "statusNote": "own current status (trivially true)"
+  },
+  {
+   "branchArg": 127,
+   "branchArm": 0,
+   "branchKind": "kf",
+   "cite": "src/maps/common/characters/dahlia.c:385 (DahliaControl_17)",
+   "control": 17,
+   "controlName": "DahliaControl_17",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "keyframe": 120,
+   "line": 385,
+   "mapGuard": null,
+   "sfxId": 1674,
+   "sfxName": "Sfx_Unk1674",
+   "status": 35,
+   "statusNote": "ANIM_STATUS(ANIM, true) = 35"
+  },
+  {
+   "branchArg": 127,
+   "branchArm": 1,
+   "branchKind": "kf",
+   "cite": "src/maps/common/characters/dahlia.c:389 (DahliaControl_17)",
+   "control": 17,
+   "controlName": "DahliaControl_17",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "keyframe": 127,
+   "line": 389,
+   "mapGuard": null,
+   "sfxId": 1675,
+   "sfxName": "Sfx_Unk1675",
+   "status": 35,
+   "statusNote": "ANIM_STATUS(ANIM, true) = 35"
+  },
+  {
+   "branchArg": "MAP2_S01",
+   "branchArm": 0,
+   "branchKind": "map",
+   "cite": "src/maps/common/characters/dahlia.c:396 (DahliaControl_10)",
+   "control": 10,
+   "controlName": "DahliaControl_10",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "keyframe": 193,
+   "line": 396,
+   "mapGuard": null,
+   "sfxId": 1488,
+   "sfxName": "Sfx_Unk1488",
+   "status": -1,
+   "statusNote": "own current status (trivially true)"
+  },
+  {
+   "branchArg": "MAP2_S01",
+   "branchArm": 1,
+   "branchKind": "map",
+   "cite": "src/maps/common/characters/dahlia.c:400 (DahliaControl_10)",
+   "control": 10,
+   "controlName": "DahliaControl_10",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "keyframe": 193,
+   "line": 400,
+   "mapGuard": null,
+   "sfxId": 1496,
+   "sfxName": "Sfx_Unk1496",
+   "status": -1,
+   "statusNote": "own current status (trivially true)"
+  },
+  {
+   "branchArg": 175,
+   "branchArm": 0,
+   "branchKind": "kf",
+   "cite": "src/maps/common/characters/dahlia.c:419 (DahliaControl_19)",
+   "control": 19,
+   "controlName": "DahliaControl_19",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "keyframe": 170,
+   "line": 419,
+   "mapGuard": null,
+   "sfxId": 1674,
+   "sfxName": "Sfx_Unk1674",
+   "status": 39,
+   "statusNote": "ANIM_STATUS(ANIM, true) = 39"
+  },
+  {
+   "branchArg": 175,
+   "branchArm": 1,
+   "branchKind": "kf",
+   "cite": "src/maps/common/characters/dahlia.c:423 (DahliaControl_19)",
+   "control": 19,
+   "controlName": "DahliaControl_19",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "keyframe": 177,
+   "line": 423,
+   "mapGuard": null,
+   "sfxId": 1675,
+   "sfxName": "Sfx_Unk1675",
+   "status": 39,
+   "statusNote": "ANIM_STATUS(ANIM, true) = 39"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/kaufmann.c:344 (KaufmannControl_7)",
+   "control": 7,
+   "controlName": "KaufmannControl_7",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "keyframe": 95,
+   "line": 344,
+   "mapGuard": null,
+   "sfxId": 1492,
+   "sfxName": "Sfx_Unk1492",
+   "status": -1,
+   "statusNote": "own current status (trivially true)"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/kaufmann.c:360 (KaufmannControl_13)",
+   "control": 13,
+   "controlName": "KaufmannControl_13",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "keyframe": 307,
+   "line": 360,
+   "mapGuard": null,
+   "sfxId": 1594,
+   "sfxName": "Sfx_Unk1594",
+   "status": 21,
+   "statusNote": "ANIM_STATUS(ANIM, true) = 21"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/lisa.c:288 (LisaControl_15)",
+   "control": 15,
+   "controlName": "LisaControl_15",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "keyframe": 408,
+   "line": 288,
+   "mapGuard": "MAP7_S00",
+   "sfxId": 1639,
+   "sfxName": "Sfx_Unk1639",
+   "status": 25,
+   "statusNote": "ANIM_STATUS(ANIM, true) = 25"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/monster_cybil.c:659 (MonsterCybilControl_10)",
+   "control": 10,
+   "controlName": "MonsterCybilControl_10",
+   "controller": "MonsterCybil",
+   "file": "src/maps/common/characters/monster_cybil.c",
+   "keyframe": 29,
+   "line": 659,
+   "mapGuard": null,
+   "sfxId": 1620,
+   "sfxName": "Sfx_Unk1620",
+   "status": 37,
+   "statusNote": "the bare packed int"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/monster_cybil.c:668 (MonsterCybilControl_11)",
+   "control": 11,
+   "controlName": "MonsterCybilControl_11",
+   "controller": "MonsterCybil",
+   "file": "src/maps/common/characters/monster_cybil.c",
+   "keyframe": 38,
+   "line": 668,
+   "mapGuard": null,
+   "sfxId": 1622,
+   "sfxName": "Sfx_Unk1622",
+   "status": 39,
+   "statusNote": "the bare packed int"
+  },
+  {
+   "branchArg": null,
+   "branchArm": 0,
+   "branchKind": "",
+   "cite": "src/maps/common/characters/monster_cybil.c:672 (MonsterCybilControl_4)",
+   "control": 4,
+   "controlName": "MonsterCybilControl_4",
+   "controller": "MonsterCybil",
+   "file": "src/maps/common/characters/monster_cybil.c",
+   "keyframe": 69,
+   "line": 672,
+   "mapGuard": null,
+   "sfxId": 1621,
+   "sfxName": "Sfx_Unk1621",
+   "status": 9,
+   "statusNote": "the bare packed int"
+  },
+  {
+   "branchArg": 312,
+   "branchArm": 0,
+   "branchKind": "kf",
+   "cite": "src/maps/common/characters/monster_cybil.c:678 (MonsterCybilControl_5)",
+   "control": 5,
+   "controlName": "MonsterCybilControl_5",
+   "controller": "MonsterCybil",
+   "file": "src/maps/common/characters/monster_cybil.c",
+   "keyframe": 289,
+   "line": 678,
+   "mapGuard": null,
+   "sfxId": 1632,
+   "sfxName": "Sfx_Unk1632",
+   "status": 29,
+   "statusNote": "the bare packed int"
+  },
+  {
+   "branchArg": 312,
+   "branchArm": 1,
+   "branchKind": "kf",
+   "cite": "src/maps/common/characters/monster_cybil.c:682 (MonsterCybilControl_5)",
+   "control": 5,
+   "controlName": "MonsterCybilControl_5",
+   "controller": "MonsterCybil",
+   "file": "src/maps/common/characters/monster_cybil.c",
+   "keyframe": 313,
+   "line": 682,
+   "mapGuard": null,
+   "sfxId": 1631,
+   "sfxName": "Sfx_Unk1631",
+   "status": 29,
+   "statusNote": "the bare packed int"
+  }
+ ],
+ "twinLaw": "map7_s03/header.c:147-153 charaUpdateFuncs (the Ending*/Incubator twins share the BASE controller)",
+ "twins": {},
+ "volumeDefault": {
+  "cite": "src/maps/common/chara_util.c:548",
+  "flags": 0,
+  "volQ8": 128
+ },
+ "volumes": [
+  {
+   "cite": "src/maps/common/chara_util.c:478",
+   "flags": 0,
+   "maps": [
+    "MAP6_S04"
+   ],
+   "sfxId": 1620,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:482",
+   "flags": 0,
+   "maps": [
+    "MAP6_S04"
+   ],
+   "sfxId": 1621,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:487",
+   "flags": 0,
+   "maps": [
+    "MAP6_S04"
+   ],
+   "sfxId": 1622,
+   "volQ8": 192
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:487",
+   "flags": 0,
+   "maps": [
+    "MAP6_S04"
+   ],
+   "sfxId": 1638,
+   "volQ8": 192
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:492",
+   "flags": 0,
+   "maps": [
+    "MAP6_S04"
+   ],
+   "sfxId": 1631,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:492",
+   "flags": 0,
+   "maps": [
+    "MAP6_S04"
+   ],
+   "sfxId": 1632,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:497",
+   "flags": 2,
+   "maps": [
+    "MAP3_S00"
+   ],
+   "sfxId": 1492,
+   "volQ8": 255
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:501",
+   "flags": 0,
+   "maps": [
+    "MAP3_S00"
+   ],
+   "sfxId": 1594,
+   "volQ8": 128
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:506",
+   "flags": 0,
+   "maps": [
+    "MAP3_S04"
+   ],
+   "sfxId": 1639,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:513",
+   "flags": 0,
+   "maps": [
+    "MAP0_S01"
+   ],
+   "sfxId": 1368,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:513",
+   "flags": 0,
+   "maps": [
+    "MAP0_S01"
+   ],
+   "sfxId": 1369,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:513",
+   "flags": 0,
+   "maps": [
+    "MAP0_S01"
+   ],
+   "sfxId": 1370,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:519",
+   "flags": 0,
+   "maps": [
+    "MAP2_S01"
+   ],
+   "sfxId": 1488,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:519",
+   "flags": 0,
+   "maps": [
+    "MAP2_S01"
+   ],
+   "sfxId": 1496,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:526",
+   "flags": 0,
+   "maps": [
+    "MAP6_S01"
+   ],
+   "sfxId": 1488,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:526",
+   "flags": 0,
+   "maps": [
+    "MAP6_S01"
+   ],
+   "sfxId": 1496,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:532",
+   "flags": 0,
+   "maps": [
+    "MAP6_S01"
+   ],
+   "sfxId": 1368,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:532",
+   "flags": 0,
+   "maps": [
+    "MAP6_S01"
+   ],
+   "sfxId": 1369,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:532",
+   "flags": 0,
+   "maps": [
+    "MAP6_S01"
+   ],
+   "sfxId": 1370,
+   "volQ8": 64
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:539",
+   "flags": 0,
+   "maps": [
+    "MAP7_S03"
+   ],
+   "sfxId": 1539,
+   "volQ8": 32
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:539",
+   "flags": 0,
+   "maps": [
+    "MAP7_S03"
+   ],
+   "sfxId": 1674,
+   "volQ8": 32
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:539",
+   "flags": 0,
+   "maps": [
+    "MAP7_S03"
+   ],
+   "sfxId": 1675,
+   "volQ8": 32
+  },
+  {
+   "cite": "src/maps/common/chara_util.c:543",
+   "flags": 0,
+   "maps": [
+    "MAP7_S03"
+   ],
+   "sfxId": 1622,
+   "volQ8": 192
+  }
+ ]
+}
