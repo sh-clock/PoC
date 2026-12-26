@@ -899,6 +899,25 @@ typedef struct { int step; int fnGroup; int falls; } Sh1DmsSemFall;
  * rows (step + fnGroup), sem_enter_step fires the law. */
 typedef struct { int step; int fnGroup; int law;
                  char track[16]; } Sh1DmsSemCross;
+/* W181 (S3/BGM): THE STICKY MAP-HEADER SONG-CHANGE ROW —
+ * Bgm_SongChange(bgmIdx) (bgm_update.c:361-367: `if (bgmIdx !=
+ * BgmCmd_UpdateLayers) g_MapOverlayHdr.bgmCmd = bgmIdx;` — NO
+ * playback change at the call site). The sticky cmd is consumed at
+ * the next load/boot BGM control pass (Sd_BgmControl, song_control.c:
+ * 46-89): Sd_BgmUpdate (:137-143) re-runs the map bgmEvent decision
+ * ONLY for BgmCmd_UpdateTrack — any OTHER sticky value overrides the
+ * map's per-room default — then Sd_ActiveBgmCheck (:91-103): the
+ * target already playing => the seamless no-op, else the stop +
+ * Sd_BgmSet. The corpus's two driver sites (NURSE1 case 0 x2,
+ * map7_s01_2.c:257 / map7_s02_2.c:393, both BgmCmd_Track4, both
+ * immediately before the case-1 Bgm_CrossfadeToTrack(BgmCmd_Track4))
+ * latch the post-cutscene map's track: the crossfade makes Track4
+ * current NOW and the sticky write makes the room KEEP it. The fire
+ * (sem_enter_step -> sh1_audio_cutscene_song_change) applies the
+ * engine's own UpdateLayers no-write guard. track[20]: the guard's
+ * own token ("BgmCmd_UpdateLayers") must fit whole. */
+typedef struct { int step; int fnGroup;
+                 char track[20]; } Sh1DmsSemSongChange;
 /* W135-A6: THE PAD-VIBRATION ROW — Vibration_Rumble() under its
  * pre-switch step-window guard (the four ending sites); the port has
  * no pad, the row fires ONCE as the traced presentation event. */
@@ -1247,12 +1266,14 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemFall   semFalls[SH1_DMS_SEM_STEPS];
     int             semFallsN;
     Sh1DmsSemCross   semCross[SH1_DMS_SEM_STEPS];
+    Sh1DmsSemSongChange semSongChange[SH1_DMS_SEM_STEPS];
     Sh1DmsSemRumble  semRumble[SH1_DMS_SEM_STEPS];
     Sh1DmsSemVibPlay semVibPlays[SH1_DMS_SEM_STEPS];
     int             semMaxStep[SH1_DMS_SEM_FNS];
     int             semMsgsN, semStatesN, semSpawnsN, semWaitsN;
     int             semSfxN, semTimersN, semFadesN;
     int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
+    int             semSongChangeN;   /* W181: the sticky song rows */
     int             semVibPlayN;
     int             semJumpsN, semAGatesN;
     int             semDmsReadsN, semClearsN, semAwaitsN, semTimerSetsN;
@@ -1960,6 +1981,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semWaitsN = p->semSfxN = p->semTimersN = 0;
                 p->semFadesN = p->semStepIncN = p->semStepResetN = 0;
                 p->semCrossN = 0;
+                p->semSongChangeN = 0;   /* W181: the sticky rows */
                 p->semRumbleN = 0;
                 p->semVibPlayN = 0;
                 p->semJumpsN = 0;
@@ -2370,6 +2392,31 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         snprintf(r->track, sizeof(r->track), "%s",
                                  jstr(ev, "track", ""));
                         p->semCrossN++;
+                    }
+                }
+                /* W181 (S3/BGM): the STICKY SONG-CHANGE rows — the embed's
+                 * songChanges[] list (the same (fnGroup, step) key the
+                 * cross family rides; the twin overlays' content-equal
+                 * rows dedupe). A pre-W181 embed carries no key: absent
+                 * = no row, and the compiled patch pass below back-fills
+                 * from the generated tables (the skipGates precedent). */
+                const JValue *scJ = jarr(drv, "songChanges");
+                for (int i = 0; i < jcount(scJ); i++) {
+                    const JValue *ev = jat(scJ, i);
+                    if (!ev || ev->type != JV_OBJ) continue;
+                    int v = jint(ev, "step", 0);
+                    int fg = jint(ev, "fnGroup", 0);
+                    int dup = 0;
+                    for (int e = 0; e < p->semSongChangeN && !dup; e++)
+                        if (p->semSongChange[e].fnGroup == fg &&
+                            p->semSongChange[e].step == v) dup = 1;
+                    if (!dup && p->semSongChangeN < SH1_DMS_SEM_STEPS) {
+                        Sh1DmsSemSongChange *r =
+                            &p->semSongChange[p->semSongChangeN++];
+                        r->step = v;
+                        r->fnGroup = fg;
+                        snprintf(r->track, sizeof(r->track), "%s",
+                                 jstr(ev, "track", ""));
                     }
                 }
                 /* W135-A6: the pad-vibration rows — the pre-switch
@@ -3538,6 +3585,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
     p->semStepIncN = p->semStepResetN = p->semCrossN = 0;
+    p->semSongChangeN = 0;   /* W181: the sticky song rows */
     p->semRumbleN = 0;
     p->semVibPlayN = 0;
     p->semJumpsN = p->semAGatesN = 0;
@@ -3753,6 +3801,15 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         r->step = d->cross[i].step; r->fnGroup = d->cross[i].fnGroup;
         r->law = d->cross[i].law;
         snprintf(r->track, sizeof(r->track), "%s", d->cross[i].track);
+    }
+    /* W181 (S3/BGM): the sticky song-change rows (the compiled twin of
+     * the embed's songChanges[] — the same (fnGroup, step) key) */
+    for (int i = 0; i < d->nSongChange &&
+             p->semSongChangeN < SH1_DMS_SEM_STEPS; i++) {
+        Sh1DmsSemSongChange *r = &p->semSongChange[p->semSongChangeN++];
+        r->step = d->songChange[i].step;
+        r->fnGroup = d->songChange[i].fnGroup;
+        snprintf(r->track, sizeof(r->track), "%s", d->songChange[i].track);
     }
     for (int i = 0; i < d->nRumble &&
              p->semRumbleN < SH1_DMS_SEM_STEPS; i++) {
@@ -4095,6 +4152,26 @@ static void sh1_dms_sem_load_timers(Sh1DmsPlayer *p,
                 }
             }
         }
+    }
+}
+
+/* W181 (S3/BGM): the same patch for the STICKY SONG-CHANGE rows — an
+ * embed made before W181 carries no songChanges[] (the family is new:
+ * NURSE1's two case-0 sites), and the compiled rows must back-fill it
+ * or the post-cutscene map's keep-track law never arms. The fire is
+ * behavioral (the cutscene END's room restore consults the latch),
+ * hence the patch here and not the rumble/vib data-only classes. */
+static void sh1_dms_sem_load_songchanges(Sh1DmsPlayer *p,
+                                          const Sh1SemCDriver *d) {
+    if (!d || p->semSongChangeN > 0)
+        return;   /* the embed's own rows own the latch — nothing to do */
+    for (int i = 0; i < d->nSongChange &&
+         p->semSongChangeN < SH1_DMS_SEM_STEPS; i++) {
+        Sh1DmsSemSongChange *r = &p->semSongChange[p->semSongChangeN++];
+        r->step = d->songChange[i].step;
+        r->fnGroup = d->songChange[i].fnGroup;
+        snprintf(r->track, sizeof(r->track), "%s",
+                 d->songChange[i].track);
     }
 }
 
@@ -4580,6 +4657,10 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                  * load, the same data either way) */
                 if (p->semSkipGatesN == 0)
                     sh1_dms_sem_load_skipgates(p, semc);
+                /* W181 (S3/BGM): the same patch for the sticky song rows
+                 * (an embed made before W181 carries no songChanges[]) */
+                if (p->semSongChangeN == 0)
+                    sh1_dms_sem_load_songchanges(p, semc);
                 /* W137: the same patch for the camera rows — an embed made
                  * before W136-T4 has no cams[], and that is every published
                  * corpus up to glbc-b71eba4b022a */
@@ -5006,6 +5087,9 @@ extern void sh1_audio_dialogue_xa_clock(double dt);   /* W137 */
 /* W135-A6: the BGM crossfade / new-song row fire (sh1_audio.c — the
  * sh1_audio_sfx.h surface; the unity order resolves the extern) */
 extern void sh1_audio_bgm_track_switch(const char *track, int law);
+/* W181 (S3/BGM): the sticky map-header Bgm_SongChange fire (the
+ * sem_enter_step site routes here) */
+extern void sh1_audio_cutscene_song_change(const char *track);
 
 /* ==================================================================== */
 /* W122-A4: THE DRIVER-SEMANTICS WALK — the engine's switch replay.       */
@@ -6230,6 +6314,29 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
             fprintf(stderr, "[cuttrace] step %d: the BGM row fires "
                     "(track %s, law %d)\n", step, c->track, c->law);
         sh1_audio_bgm_track_switch(c->track, c->law);
+    }
+    /* W181 (S3/BGM): THE STICKY SONG-CHANGE rows — the engine's own
+     * case-body Bgm_SongChange(bgmIdx) writes (NURSE1 case 0 x2,
+     * map7_s01_2.c:257 / map7_s02_2.c:393, both BgmCmd_Track4) fire at
+     * the step ENTRY like the cross family. NO playback change happens
+     * here (bgm_update.c:361-367 is a map-header write only) — the
+     * target routes to sh1_audio_cutscene_song_change, which latches
+     * the sticky cmd the cutscene END's room restore consults (the
+     * Sd_BgmControl pass the next load/boot runs: Sd_BgmUpdate's
+     * no-re-decision for a sticky cmd != BgmCmd_UpdateTrack +
+     * Sd_ActiveBgmCheck's already-active seamless no-op — song_control.c
+     * :46-89/:137-143). */
+    for (int i = 0; i < p->semSongChangeN; i++) {
+        const Sh1DmsSemSongChange *c = &p->semSongChange[i];
+        if (c->fnGroup != fn || c->step != step) continue;
+        if (!c->track[0]) continue;
+        if (sh1_dms_step_trace()) printf("[cutscene] step %d: Bgm_SongChange(%s) — the sticky "
+               "map-header write (bgm_update.c:361-367; the post-cutscene "
+               "room keeps it)\n", step, c->track);
+        if (getenv("FOGPOC_CUTTRACE"))
+            fprintf(stderr, "[cuttrace] step %d: the sticky song-change "
+                    "row fires (track %s)\n", step, c->track);
+        sh1_audio_cutscene_song_change(c->track);
     }
     /* W135-A6: THE PAD-VIBRATION row — Vibration_Rumble() under its
      * pre-switch step-window guard (the four ending sites: func_800E62CC

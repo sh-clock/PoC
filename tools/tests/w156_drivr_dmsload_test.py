@@ -71,13 +71,14 @@ if marr:
 ok3 = False
 if drv:
     f = drv.group(1).split(",")
-    # the dmsLoads (ptr,count) pair is fields 44/45 (0-based) of the merged
-    # entry (the W155 animFlags/sfxPos fields shifted the layout)
+    # the dmsLoads (ptr,count) pair is fields 46/47 (0-based) of the merged
+    # entry (the W155 animFlags/sfxPos fields shifted the layout; W181's
+    # songChange pair shifted it again)
     # body: disp, msgs, states, spawns, spawns2, waits, sfx, timers, fades,
-    # inc, stepreset, cross, rumbles, jumps, agates, dmsreads, clears,
-    # awaits, timerc6s, timersets, dmsloads, machines, dmsindex, skipgates,
-    # cams, bonecams, camshifts
-    ptr, cnt = f[44].strip(), f[45].strip()
+    # inc, stepreset, cross, songChange, rumbles, jumps, agates, dmsreads,
+    # clears, awaits, timerc6s, timersets, dmsloads, machines, dmsindex,
+    # skipgates, cams, bonecams, camshifts
+    ptr, cnt = f[46].strip(), f[47].strip()
     ok3 = "k_semCDmsLoads" in ptr and cnt == "1"
     check("3. the DRIVR k_semCDrivers entry's dmsLoads count is 1",
           ok3, "ptr=%s cnt=%s" % (ptr, cnt))

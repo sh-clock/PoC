@@ -278,6 +278,18 @@ static char g_audioRoomGlb[600];
  * (the driver's terminal state below). No-ops when nothing is armed. */
 static void cutscene_audio_room_restore(void) {
     if (!sh1_audio_cutscene_active()) return;
+    /* W181 (S3/BGM): THE STICKY SONG-CHANGE CONSULT — read BEFORE the
+     * disarm (the latch survives it; consumed below). The engine's law
+     * at the next Sd_BgmControl pass (song_control.c:46-89) after a
+     * driver's Bgm_SongChange write (bgm_update.c:361-367 — NURSE1's
+     * case 0 x2, map7_s01_2.c:257 / map7_s02_2.c:393, both
+     * BgmCmd_Track4): Sd_BgmUpdate (:137-143) re-runs the map bgmEvent
+     * decision ONLY for BgmCmd_UpdateTrack — the sticky value overrides
+     * the map's per-room default (the room program's own track must NOT
+     * start) — and Sd_ActiveBgmCheck (:91-103) sees the crossfaded
+     * target already playing: the seamless no-op, the song keeps
+     * sounding straight through the cutscene end. */
+    int sticky = sh1_audio_cutscene_sticky_active();
     /* W178: the UpdateTrack keep-song form — when the armed program
      * carried no song of its own (the BgmCmd_UpdateTrack data-only
      * class), the ROOM song kept sounding through the whole cutscene
@@ -291,22 +303,42 @@ static void cutscene_audio_room_restore(void) {
     if (g_audioRoomGlb[0]) {
         Glb g;
         if (glb_open(&g, g_audioRoomGlb)) {
-            if (ownedBgm)
-                sh1_audio_parse(g.json);
-            else
+            /* W178/W181 composition: the keep-form fires when the
+             * sticky write latched (the song was HANDED to the map — the
+             * NURSE1 class carries its own crossfaded song AND latches
+             * the sticky write: both laws true at once, sticky wins) OR
+             * the cutscene never owned a song (the UpdateTrack data-only
+             * class — the room track played straight through); the
+             * complement (owned && !sticky) is the plain re-parse +
+             * restart of the map's own track. */
+            if (sticky)
+                /* W181: the keep-BGM re-parse — the VAB identity + the
+                 * bed rows restore, the BGM teardown gated (the song
+                 * never stopped; no re-decision, no restart) */
+                sh1_audio_parse_keep_room_bgm(g.json);
+            else if (!ownedBgm)
                 /* W178: the keep-song re-parse — the VAB identity + the
                  * bed rows restore, the BGM teardown stays gated (the
                  * song never stopped) */
                 sh1_audio_parse_keep_song(g.json);
+            else
+                sh1_audio_parse(g.json);
             glb_close(&g);
             int bclass = (int)((g_bootWeatherBits >> 14) & 3u);
             sh1_audio_bed_start(bclass & 2 ? 1 : 0);
-            if (ownedBgm) sh1_bgm_start();
+            /* W178/W181: the restart only in the complement (owned &&
+             * !sticky) — the sticky target and the never-stopped room
+             * track both keep playing (the engine never restarts the
+             * map track at a cutscene end) */
+            if (ownedBgm && !sticky) sh1_bgm_start();
         }
     }
     LOG_DBG("[audio] the room's own program restored%s\n",
-            ownedBgm ? "" : " (the keep-song form: the map track played "
-            "straight through — W178)");
+            sticky ? " (the sticky song-change form: Bgm_SongChange's "
+            "map-header write keeps the driver's track — W181)"
+            : !ownedBgm ? " (the keep-song form: the map track played "
+            "straight through — W178)" : "");
+    if (sticky) sh1_audio_cutscene_sticky_clear();
 }
 
 /* W108: the cutscene END — the driver's own exit (the map event machine's
@@ -479,6 +511,22 @@ static void dump_cs_tick(double dt, void *ctx) {
         sh1_perf_enter(SH1_PERF_DMS_STEP); /* W128-F: the dump-path walk */
         sh1_dms_player_step(&g_cutPlayer, tickDt);
         sh1_perf_exit();
+        /* W181 (S3/BGM): THE ENDED EDGE — the W108 audio-end law rides
+         * the SAME ended flag on EVERY surface that ticks the walk
+         * (sh1_playback_selfview.c:642-662 fires it on the live path;
+         * the dump path ticked the walk WITHOUT it, so a dump that ran
+         * past the cutscene's end carried the cutscene program sounding
+         * FOREVER instead of the engine's room return — the SysState_
+         * Gameplay restore. The once-per-edge latch mirrors the
+         * selfview's s_csAudioEnded; the dump never scrubs back, so no
+         * re-arm branch is needed here). */
+        if (g_cutPlayer.ended) {
+            static int s_dumpEnded = 0;
+            if (!s_dumpEnded) {
+                s_dumpEnded = 1;
+                sh1_cutscene_audio_end();
+            }
+        }
         /* W137 (the #614 merge interaction): the engine's frame order
          * runs the chara update (the Anim_Timestep playback, npc_main/
          * map0_s00_2.c:226-233) on the SAME tick as the driver walk —
