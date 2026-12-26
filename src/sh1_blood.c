@@ -169,16 +169,6 @@
 #define BLOOD_GEOM_SCREEN    224   /* gte_ReadGeomScreen = SCREEN_GEOM_DIST   */
 #define BLOOD_SPRAY_DEATH    5233  /* the spray's age death, env_effects.c:1120 */
 #define BLOOD_SEED_DEFAULT   1u
-/* W183: *g_MapOverlayHdr.data_190 — the weather-rain flag
- * (sharedData_800DFB70_0_s00, set 1 only by the rain particle system,
- * particle.c:602-618; every header.c points data_190 at it). The
- * blood corpus scenes are all interiors — no weather — so the engine
- * reads 0 on every corpus frame. Modeled as a constant: the rain-only
- * branches (the splat's drying fade :1495-1506/:1729-1735, the pool's
- * Q12(45) growth cap :1926-1932) read it via this define, verbatim
- * in structure, pinned to the corpus state. */
-#define BLOOD_DATA_190       0
-
 /* the decomp's fixed-point macros, verbatim (fixed_point.h / arithmetic.h) */
 #define BLOOD_Q12F(f)          ((int32_t)((float)(f) * 4096.0f))
 #define BLOOD_Q12(x)           ((int32_t)((x) << 12))
@@ -299,6 +289,16 @@ typedef struct {
     int32_t     dt, gravity;                  /* this tick's g_DeltaTime / g_GravitySpeed */
     int32_t     emFloorY;                     /* the flat-floor stand-in's floor y */
 } Blood;
+
+/* *data_190 (the overlay header's flag pointer -> sharedData_800DFB70_0_s00,
+ * particle.c:3761-3802/:606-616): 1 iff the active particle weather is the
+ * explicit 5/6 family (or a settled class-2 target), else 0. The corpus's
+ * blood rooms are INDOOR (no weather) -> 0: the pools park at Q12(5) and
+ * NEVER fade (env_effects.c:1926-1939). The weather writers in sh1_rain.c
+ * keep it live; the default 0 is the indoor corpus's own state. */
+static int g_bloodData190 = 0;
+void sh1_blood_set_data190(int v) { g_bloodData190 = v ? 1 : 0; }
+int  sh1_blood_data190(void)      { return g_bloodData190; }
 
 /* ---- RNG: main/rng.c 1:1 (the fire's stream discipline) --------------- */
 static uint32_t blood_rng(Blood *B) {
@@ -739,7 +739,7 @@ static int blood_splat_advance(Blood *B, int idx) {
          * frozen at 0xCC0, the brightness stays field_3 = 0x80). The
          * rain branch (age += dt capped Q12(50) + field_168 = 0xCC0)
          * is carried commented verbatim for the record. */
-        if (BLOOD_DATA_190 != 0) {
+        if (g_bloodData190) {
             blood_f10_add_s32(p, B->dt);
             if (blood_f10_s32(p) > BLOOD_Q12F(50.0f)) {
                 blood_f10_set_s32(p, BLOOD_Q12F(50.0f));
@@ -777,21 +777,19 @@ static int blood_pool_advance(Blood *B, int idx) {
         return 0;
     }
 
-    /* the growth (env_effects.c:1926-1940 — *data_190, the weather-rain
-     * flag; see the splat's own note above): 0 (the interior corpus)
-     * grows ONLY while age < Q12(5) then freezes — no Q12(45) cap, no
-     * 160→32 fade (the draw-side formula stays verbatim and naturally
-     * inert: age never passes Q12(5)). The rain branch (age += dt
-     * capped Q12(45)) is carried commented verbatim. */
-    if (BLOOD_DATA_190 != 0) {
+    /* the growth gate VERBATIM (env_effects.c:1926-1939): the flag is
+     * the WEATHER state (sharedData_800DFB70_0_s00 — the heavy
+     * rain/snow recipe family, particle.c:3761-3802), NOT a
+     * live-object list. data_190 != 0 -> age += dt capped Q12(45);
+     * else -> age += dt only while < Q12(5) (the indoor corpus pools
+     * PARK at Q12(5) and never fade). */
+    if (g_bloodData190) {
         blood_f10_add_s32(p, B->dt);
         if (blood_f10_s32(p) > BLOOD_Q12F(45.0f)) {
             blood_f10_set_s32(p, BLOOD_Q12F(45.0f));
         }
-    } else {
-        if (blood_f10_s32(p) < BLOOD_Q12F(5.0f)) {
-            blood_f10_add_s32(p, B->dt);
-        }
+    } else if (blood_f10_s32(p) < BLOOD_Q12F(5.0f)) {
+        blood_f10_add_s32(p, B->dt);
     }
 
     /* the radius: the full field_C.s_0.field_2 past Q12(5) of age, else

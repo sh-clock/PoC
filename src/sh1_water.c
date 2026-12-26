@@ -2784,6 +2784,8 @@ static int sh1x_close_range_points(const Scene *sc, const Renderer *R,
  * + engine_fog_vertex's ramp (sh1_fog.c). The engine's depth arg is the
  * merged SZ << 4; :468-476 shifts it >> 4 back to the raw SZ and indexes
  * the fog ramp (the same index engine_fog_vertex uses). */
+extern int sh1_blood_data190(void);  /* sh1_blood.c — *data_190 (the weather flag) */
+
 static void blood_80055A90_colors(const Renderer *R, int bright, int szQ8,
                                   int p1[3], int p2[3]) {
     int ramp = 0xFF << 4;
@@ -4435,7 +4437,10 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                              (int)(((int64_t)age * p->poolRadius) /
                                     (4096 * 5));
                 int bright;
-                if (age > 4096 * 5) {
+                if (sh1_blood_data190() && age > 4096 * 5) {
+                    /* the fade rides the data_190 branch ONLY
+                     * (env_effects.c:1926-1939: indoor pools park at
+                     * Q12(5) — the age never passes it, bright 160) */
                     bright = 160 - ((age - 4096 * 5) >> 10);
                     if (bright < 32) bright = 32;
                 } else {
