@@ -1360,7 +1360,11 @@ void sh1_bgm_pending_select(const char *track) {
     int i = 0;
     while (i < g_bgmPendingN && strcmp(g_bgmPending[i].cmd, track) != 0)
         i++;
-    if (i <= 0) return;   /* not staged or already the front */
+    /* W183 (the fleet's latent-OOB find): i == g_bgmPendingN (not
+     * staged) must fall here too — the old `i <= 0` alone let it
+     * through to read/write g_bgmPending[N] (array size 2). */
+    if (i <= 0 || i >= g_bgmPendingN) return;
+    /* not staged or already the front */
     BgmSongStash mv = g_bgmPending[i];
     for (int j = i; j > 0; j--)
         g_bgmPending[j] = g_bgmPending[j - 1];

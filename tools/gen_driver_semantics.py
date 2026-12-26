@@ -4866,8 +4866,9 @@ def main():
     doc = {
         "schema": "SH1X-DRIVERSEMANTICS",
         "version": 3,
-        "source": ("silent-hill-decomp sweep of the 51 table rows / 53 "
-                   "driver functions in tools/room_cutscene_table.json "
+        "source": (("silent-hill-decomp sweep of the 51 table rows / %d "
+                    "driver functions in tools/room_cutscene_table.json "
+                    % sum(len(v["fns"]) for v in drivers.values())) +
                    "(+ the W134-A7 master-chain machines) + the overlay "
                    "BIN reads (audioCmds u16 arrays + MAP_MESSAGES "
                    "strings at VA-0x800C9578, the W120 overlay-base law). "

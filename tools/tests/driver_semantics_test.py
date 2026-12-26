@@ -828,7 +828,7 @@ def main():
                             ss_tot += cnt
                             break
     st_tot = sum(len(e["charaStates"]) for e in drivers.values())
-    ok("the SetState conservation: the raw walk of the 53 table fns "
+    ok("the SetState conservation: the raw walk of the table fns ("
        "== the charaStates rows (%d)" % st_tot,
        ss_tot == st_tot == 323, "raw %d vs json %d" % (ss_tot, st_tot))
 

@@ -123,7 +123,10 @@ def boot(room, dms, secs, trace=False):
     return None, ""
 
 
-rc, out = boot("ER04FD", "NURSE1", 3)
+# W183 (the D1-class measurement repair): the row's [cutscene] fire print
+# is sh1_dms_step_trace()-gated (verbose OR FOGPOC_CUTTRACE) — without the
+# trace flag the regex can NEVER match (the row itself fires by t=3).
+rc, out = boot("ER04FD", "NURSE1", 3, trace=True)
 check("NURSE1 E2E: the step-1 crossfade row fires (Track4)",
       rc == 0 and re.search(r"step 1: Bgm_CrossfadeToTrack\(BgmCmd_"
                             r"Track4\) — the BGM row fires", out)
