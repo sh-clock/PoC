@@ -595,12 +595,16 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
      * `if (loadAudio) break` can never see the check return None on
      * this path — every shipped audioCmd id has a gSDXATable row, so the
      * fire always arms xaAudioIdx (:840). The PORT's corpus payload gap
-     * (the W134 data-only ids — the fire returns early WITHOUT arming
-     * the twin, sh1_audio.c:5094-5098) reaches a state the engine never
+     * (the W134 data-only ids) reaches a state the engine never
      * ships: an armed loadAudio with an idle stream, where the engine's
      * own form would hold the page FOREVER. The port releases the hold
      * instead (the reject-not-crash law — the page proceeds unheld, the
-     * line stays silent exactly as the data-only fire left it).       */
+     * line stays silent exactly as the data-only fire left it). W183-F3:
+     * the data-only fire now COMPLETES the engine's task-pool arm (the
+     * twin timeline — sh1_audio.c's W183-F3 block), so a real data-only
+     * fire arms the twin and the ladder runs normally; the release stands
+     * for the genuinely-idle class (the disabled-audio boot — the twin
+     * never arms there) as the port's own never-hang guard.            */
     if (m->voiceDialog) {
         int xaChk = sh1_audio_dialogue_xa_check();
         if (xaChk == SH1_XA_CHK_LOAD_PENDING) {
