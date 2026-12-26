@@ -496,10 +496,16 @@ static int g_xaLoadTicks = 0;    /* the play task's walk countdown        */
 static int g_xaIdxQueued = 0;    /* xaAudioIdxCheck — the queued line     */
 
 /* the stop walk's tick count from a standing serial volume — the
- * engine's own FadeOut law (sd_call.c:1094-1103): -24/tick while
- * >= 2, then Mute, PauseDisc, Cleanup (1/tick each, first-try CD) */
+ * engine's own FadeOut law (sd_call.c:1094-1103): the FadeOut state
+ * ALWAYS runs its tick first (Sd_XaVolumeSet, -24, THEN the < 2 check
+ * advances the state), then Mute, PauseDisc, Cleanup (1/tick each,
+ * first-try CD). W187-B F4: a standing volume already < 2 still spends
+ * ONE FadeOut tick (the old form returned 0 + 3 = 3 for vol 0/1 — the
+ * engine's walk is 1 + 3 = 4; the edge needs a stop fired while the
+ * serial volume has already faded, e.g. a second stop after a
+ * completed fade). */
 static int xa_stop_walk_ticks(int vol) {
-    int t = 0;
+    int t = (vol < 2) ? 1 : 0;   /* the FadeOut tick always runs once */
     while (vol >= 2) { vol -= 24; t++; }
     return t + 3;
 }
