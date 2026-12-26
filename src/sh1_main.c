@@ -440,16 +440,22 @@ static void cutscene_xa_voices_register(const char *glbPath) {
  * engine's own cadence (the game-time stays wall-exact; the tick count
  * becomes the engine's own — the E2E clock gate's per-line DT
  * arithmetic rides it).
- * W155: THE DOMAIN CORRECTION — W128-C cited the 136-Q12 (2-vblank)
- * tick of the GAMEPLAY state; the cutscene dump path runs in the
- * GameState_MapEvent domain, whose step 0 sets g_IntervalVBlanks = 1
- * (game_sys_states.c:1029-1035, 0x8003AA4C): the nominal tick is ONE
- * vblank — 263 hblanks -> g_DeltaTime = Q12_MULT(263,1063)>>12 = 68
- * Q12 @ 60 nominal ticks/s (the engine's own truncation, 0.99609 s
- * per wall second). The dump now dispatches at the cutscene domain's
- * OWN 68-Q12 cadence and ticks the fade + border machines in the same
- * iteration (the engine's own frame order — see the body's W155
- * block). */
+ * W181: THE PER-STEP CADENCE WALK — the flat nominal (W155's 68-Q12
+ * 60.24 Hz walk) is retired on this path: the tick dt is the MEASURED
+ * per-driver, per-step grid fed through the engine's OWN ladder
+ * (sh1_dms_cutscene_step_dt — the W180 S1 census, tools/
+ * driver_cadence.json: per step, dt = ladder(round(mean vb/tick)),
+ * 1.21-4.00 vb across the 46-driver corpus). A tick fires per the
+ * CURRENT step's dt; the walk advances the step inside the tick
+ * (exactly the engine's in-body SysWork_StateStepIncrement), so the
+ * NEXT iteration consumes the NEW step's dt. The catch-up law is
+ * unchanged: the accumulator loop keeps firing whole ticks while the
+ * device time holds them (a hiccuped chunk fires N ticks, one per
+ * elapsed step — the engine runs the same N MainLoop iterations).
+ * (The W155 comment's GameState_MapEvent interval=1 cite was the
+ * dead-state premise — no Game_StateSetNext(GameState_MapEvent) site
+ * exists in the decomp; the real path is InGame +
+ * SysState_EventCallback, game_sys_states.c:805-813.) */
 static void dump_cs_tick(double dt, void *ctx) {
     (void)ctx;
     static double s_tickAcc = 0.0;     /* the engine-tick accumulator */
@@ -457,25 +463,19 @@ static void dump_cs_tick(double dt, void *ctx) {
         s_tickAcc = 0.0;
         return;
     }
-    /* W155: the cutscene domain's OWN tick law — GameState_MapEvent_Update
-     * sets g_IntervalVBlanks = 1 (game_sys_states.c:1029-1035, 0x8003AA4C
-     * step 0): the cutscene present waits ONE vblank per MainLoop iteration
-     * (game_main.c:269-273), the nominal tick = 263 hblanks ->
-     * g_DeltaTime = Q12_MULT(263, 1063) >> 12 = 68 Q12 @ 60 nominal
-     * ticks/s (the engine's own Q12 TRUNCATION — 60x68/4096 = 0.99609 s
-     * per wall second, the engine's own under-run; NEVER the float 1/60).
-     * The old 1/30 form ran the whole cutscene on the GAMEPLAY grid
-     * (interval=2 -> 136 Q12, game_sys_states.c:90) — every tick-COUNT-
-     * keyed law (the fade/border shade steps, the message page advances,
-     * the one-advance-per-tick gates, the SetState edge granularity) ran
-     * at HALF the engine's frequency: the length/speed family. The
-     * dt-integrated laws (the timer Q12 advance, the ANM keyframe rate)
-     * were already wall-exact — the mixed faster/slower signature.
-     * (W128-C's own 136-Q12 cite — game_main.c:127-136 — is the Gameplay
-     * domain's law; the dump path is the MapEvent domain's.) */
-    const double tickDt = sh1_dms_cutscene_tick_nominal();
     s_tickAcc += dt;
-    while (s_tickAcc >= tickDt) {
+    for (;;) {
+        /* W181: the tick dt = the step the tick STARTS in (the walk's
+         * own semStep at the walk-call top), measured per driver and
+         * per step on the ORIGINAL code, through the engine's own
+         * ladder — the #872 §4 mapping rule. The dt-integrated laws
+         * (the timer advance, the fades, the border) stay wall-exact
+         * by construction (the profile dt IS the engine's own dt
+         * series in the mean); the tick-COUNT-keyed laws (the message
+         * text rollout, the one-advance-per-tick gates, the XA task
+         * walk) move to each driver's true grid. */
+        const double tickDt = sh1_dms_cutscene_step_dt(&g_cutPlayer);
+        if (s_tickAcc < tickDt) break;   /* the held tick (no partial ticks) */
         sh1_perf_enter(SH1_PERF_DMS_STEP); /* W128-F: the dump-path walk */
         sh1_dms_player_step(&g_cutPlayer, tickDt);
         sh1_perf_exit();
@@ -509,9 +509,9 @@ static void dump_cs_tick(double dt, void *ctx) {
          * LAST5 god-birth tail never reached in the E2E dump mode; the
          * live window path walked it because ITS frame loop ticks the
          * pair, sh1_playback_selfview.c:578-579). ONE tick each, the
-         * engine's own per-iteration cadence, at the same 68-Q12 dt. */
+         * engine's own per-iteration cadence, at this tick's dt. */
         {
-            int32_t dtQ12 = (int32_t)(tickDt * 4096.0);   /* = 68, truncated like the engine's g_DeltaTime */
+            int32_t dtQ12 = (int32_t)(tickDt * 4096.0);   /* the ladder rung (68/136/204/273), truncated like the engine's g_DeltaTime */
             sh1_cutscene_border_tick(dtQ12);
             sh1_screen_fade_tick(dtQ12, 0);   /* Fs_QueueGetLength() = 0: nothing loads in the PoC */
         }
@@ -7497,11 +7497,6 @@ int main(int argc, char **argv) {
         R.fog = &Es.fog;
         R2View Vr = A.r2;
         Vr.held = 1;                    /* the view button held from t=0  */
-        /* W155: the domain-aware tick — a cutscene session (ovr.cut) runs
-         * the MapEvent interval=1 grid (68 Q12 @ 60 ticks/s); the map
-         * session keeps the Gameplay 136-Q12 grid byte-identical. */
-        const double tickDt = sh1_dms_cutscene_domain(ovr.cut) ?
-                              sh1_dms_cutscene_tick_nominal() : (1.0 / 30.0);
         CamPose cp, cpBody;
         memset(&cpBody, 0, sizeof(cpBody));
         int haveCp = 0;
@@ -7509,6 +7504,14 @@ int main(int argc, char **argv) {
         int32_t tgtYawQ = (int32_t)llround(r2Shot.panYawDeg / 360.0 * 4096.0);
         int32_t tgtPitchQ = (int32_t)llround(r2Shot.panPitchDeg / 360.0 * 4096.0);
         while (tSim < r2Shot.t - 1e-12) {
+            /* W181: the domain-aware tick — a cutscene session (ovr.cut)
+             * runs the PER-STEP cadence walk (the measured per-driver
+             * grid through the engine's own ladder — the step the tick
+             * starts in; W155's flat 68-Q12 nominal retired here); the
+             * map session keeps the Gameplay 136-Q12 30 Hz grid
+             * byte-identical. */
+            const double tickDt = sh1_dms_cutscene_domain(ovr.cut) ?
+                                  sh1_dms_cutscene_step_dt(ovr.cut) : (1.0 / 30.0);
             if (tSim + tickDt > r2Shot.t + 1e-12) break;
             cp = playback_step(&P, track, tickDt, sc.bounds.diag,
                                ovr.useFixed ? &ovr : NULL);
@@ -7778,29 +7781,34 @@ int main(int argc, char **argv) {
          * ramp/colors. The benchmark path (A.env ticked live + A.R.fog)
          * was already correct — this makes --shot match it exactly.       */
         R.fog = &Es.fog;
-        /* W155: the domain-aware tick — a cutscene session (ovr.cut) runs
-         * the GameState_MapEvent interval=1 grid (g_IntervalVBlanks=1,
-         * game_sys_states.c:1029-1035: the nominal tick 263 hblanks ->
-         * g_DeltaTime 68 Q12 @ 60 ticks/s, the engine's own truncation);
-         * the map session keeps the Gameplay 136-Q12 30 Hz grid — every
-         * map golden stays byte-identical. The cutscene shot = the tick
-         * state the engine displays at t — the frame drawn at tick k
-         * displays for ONE vblank ([k/60, (k+1)/60) here, 2 on the map
-         * grid), the same whole-tick hold law. */
-        const double tickDt = sh1_dms_cutscene_domain(ovr.cut) ?
-                              sh1_dms_cutscene_tick_nominal() : (1.0 / 30.0);
+        /* W181: the domain-aware tick — a cutscene session (ovr.cut) runs
+         * the PER-STEP CADENCE WALK: the measured per-driver, per-step
+         * grid (the W180 S1 census, tools/driver_cadence.json) through
+         * the engine's OWN dt ladder (68/136/204/273 Q12 at 1/2/3/4+
+         * vblanks — the vCount law game_main.c:127-136/:287-295) — the
+         * step the tick STARTS in (the walk advances the step inside
+         * playback_step, exactly the engine's in-body
+         * SysWork_StateStepIncrement; the next iteration consumes the
+         * new step's dt). The flat 68-Q12 nominal (W155's 60.24 Hz
+         * walk) is retired on this path; the map session keeps the
+         * Gameplay 136-Q12 30 Hz grid — every map golden stays
+         * byte-identical. The cutscene shot = the tick state the
+         * engine displays at t — the frame drawn at tick k displays
+         * for that step's vblanks ([k*dt, (k+1)*dt)), the same
+         * whole-tick hold law. */
         CamPose cp;
         int haveCp = 0;
         /* v20 — fast-forward the playback session to the shot time on the
          * ENGINE'S WHOLE-TICK GRID. The camera (turn filter included), the
-         * light pose and the snow advance together in 1/30 steps (the
-         * engine tick, g_IntervalVBlanks=2 in-game); a whole tick fires
+         * light pose and the snow advance together in whole ticks (the
+         * engine tick, this session's own dt); a whole tick fires
          * only while it fits entirely inside the shot time — the engine
          * never renders a partial tick. The rendered shot = the tick
          * state the engine would still be displaying at the shot time
-         * (the frame drawn at tick k displays for 2 VBlank periods, i.e.
-         * the whole [k/30, (k+1)/30) interval) — identical to the live
-         * window and the benchmark path under the v20 lockstep.
+         * (the frame drawn at tick k displays for its own vblank
+         * periods, i.e. the whole [k*dt, (k+1)*dt) interval) —
+         * identical to the live window and the benchmark path under
+         * the v20 lockstep.
          * v10 (retained): the terminator is the MONOTONIC session clock
          * (tSim), NOT the wrapping track phase — v9 keyed `tCur = P.t` on
          * the phase, so any shot time beyond one camtrack cycle (T =
@@ -7810,6 +7818,8 @@ int main(int argc, char **argv) {
          * own wrap guards.                                                */
         double tSim = 0;                /* monotonic session seconds */
         while (tSim < shots[i].t - 1e-12) {
+            const double tickDt = sh1_dms_cutscene_domain(ovr.cut) ?
+                                  sh1_dms_cutscene_step_dt(ovr.cut) : (1.0 / 30.0);
             if (tSim + tickDt > shots[i].t + 1e-12)
                 break;                  /* partial tick: engine never renders it */
             cp = playback_step(&P, track, tickDt, sc.bounds.diag,
@@ -7817,9 +7827,10 @@ int main(int argc, char **argv) {
             /* W82: --vcam — the per-tick game camera on the same whole-tick
              * grid (vcExecCamera once per game tick, exactly live_advance) */
             if (vcamOn) {
-                /* W103-C: tickDt is this tick's step (the nominal whole
-                 * 1/30 tick — the engine's g_DeltaTime law reads 136, the
-                 * pre-W103 constant; the deterministic paths identical) */
+                /* W103-C: tickDt is this tick's step (W181: the per-step
+                 * cadence rung on a cutscene session, the nominal whole
+                 * 1/30 tick on a map session — the deterministic paths
+                 * identical) */
                 cp = vcam_tick(vcam_global(), track, P.t, tickDt);
                 if (lensFlareFollowRoad) Es.lensFlareType = vcam_lens_flare(vcam_global());
             } else if (lensFlareFollowZone) {
