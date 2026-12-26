@@ -18371,3 +18371,66 @@ THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
 PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES IN EVERY PR;
 NEVER FORCE PUSH; AUDITOR-ONLY; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES;
 COORDINATE VIA WORKLOG.MD; RESPOND IN ENGLISH ONLY.
+## SESSION W180 RECORD (2026-12-26) — THE CUTSCENE-PATH PROGRAM, WAVE 2: THE C1-F2 FIX LANDED (#871), THE S1 PREMISE CORRECTED BY THE FRESH BATTERY (#872), THE HARNESS REBUILT (+harnesses #5)
+
+The owner's standing focus: the cutscene display path. This session: one high-quality runtime
+fix from the W178 plan (S-priority: C1-F2), the S1 ground-truth re-measurement (the plan's own
+pre-commit gate), and the eng-battery stack rebuilt on this box.
+
+### The environment rebuild (the W175 recipe, all steps verified)
+* swanstation **@ 9e0b275** (the W175 pin — SHA-fetch is blocked; the commit TARBALL via
+  codeload works: `https://codeload.github.com/libretro/swanstation/tar.gz/9e0b275...`,
+  src/ + dep/libretro-common only, 10 MB).
+* The CDN rip re-mirrored (2045 files, 81 MB minus XA — `scripts/w180_mirror_rip.py`; the
+  listing walk needs a VISITED set or the parent-dir link loops it).
+* The harness build needed `-I$SWAN/dep/libretro-common/include` on **BOTH** g++ lines of
+  `cutscene-emulator/setup.sh` — **harnesses PR #5**.
+* The battery: **E_VB=0** (load-following — THE mode for cadence truth), 49 logs.
+
+### PR #871 — the C1-F2 fix (the split-statement timer rows): CHRC + HP1F03's frozen DMS timelines
+* The 20 decomp sites (CHRC map2_s01_2.c x8 incl. the post-switch step<15/step>=10 block;
+  HP1F03 map3_s00_2.c x12) — the extractor's timerSplitAdv family + the W180 pairing pass
+  (the gate-form trailing floor timerSets + the guarded stepInc markers dropped — the row
+  owns both halves, the W156 handMin law).
+* The runtime patch sh1_dms_sem_load_timers for OLD-VINTAGE embeds (timerSteps: 0 while the
+  msgs keep the compiled fallback down) + the paired timerSet/stepInc neutralization.
+* Gates: NEW w180_split_timer_test ALL PASS (T1 independent decomp parse / T2 JSON verbatim /
+  T3 the drops / T4 the compiled table / T5 the walk: floors visited + the DEFAULT-clause
+  END); crosscheck + cutscene_mode + dump + semantics + clock + embed clean; t2 identical to
+  main (the 422 pre-existing SPU0401 TVDBG fails).
+* E2E: CHRC msg 33 at timer EXACTLY 142.000; HP1F03 walks the engine schedule 0->10->11->25->
+  109->110->111->112->174->175->182->220->221->242. A fresh ER0000 re-embed carries the rows
+  (12/10/2) and walks identically — the embed/compiled agreement holds.
+
+### PR #872 — the S1 cadence census (THE PREMISE CORRECTION — read before implementing S1)
+The plan's S1 said "walk the dump paths at the k=2 rung (30 Hz)". The fresh E_VB=0 battery
+(46 drivers) says: **9 at exactly 2.00 vb/tick, 24 in the ~2.0 class, 21 heavier (HP1F03 2.92,
+CAFE 3.09, AMUSE2 3.13, PARK.1 4.00), 3 lighter (NURSE2 1.21 — 890/1125 ticks at ONE vblank,
+~50 Hz!, UFO1 1.73, UFO4 1.65)**. The four "30 Hz anchors" are E_VB=2-era artifacts (30 Hz x
+known wall durations). A fixed 30 Hz walk is wrong for 22 of 46 drivers IN BOTH DIRECTIONS.
+THE CORRECTED DESIGN: the cadence is DATA — tools/driver_cadence.json (per-driver, per-step
+means, this PR) drives the dump walk's dt through the engine's own ladder
+(sh1_dms_cutscene_tick_dt: 68/136/204/273 Q12). NURSE2's true grid ratio vs the port is
+1.21x — the "2.008x" claim compounds the grid with the C1-F3 msg/XA pacing class.
+**S1's implementation PR needs the primary's sign-off on §4 + the cmpsteps/cmpanim
+re-baseline on E_VB=0 traces.**
+
+### The queue (the W178 plan order, updated)
+1. S2 (C1-F3): the XA-load hold — the page freezes while XaLoadPending/loadAudio
+   (map_msg.c:122-139); the port fires pages synchronously. The W166 model
+   (sh1_audio_dialogue_xa_check) exists unused. NEXT — self-contained sh1_mapmsg.c + walk.
+2. S3-remainder: the UFO ending Track41/5, the chain crossfade compiled into the walk,
+   NURSE1 SongChange, OPEN's end fade (the first S3 fix rides #865).
+3. S5 (culling): the interior chunk admission + the HERO-keyed window + the enemy culls.
+4. S6-remainder: the blood module (func_8005F6B0/func_800625F4) + the step rows.
+5. S7 (the anim freeze law), S8 (the SFX laws incl. #802's drift gate).
+6. S1's implementation (post-sign-off): the per-step cadence walk + the re-baseline.
+
+### Notes for the next session
+* The E_VB=0 battery logs live at /var/tmp/eng_out (wiped on recycle) — regenerate via the
+  recipe in docs/cutscene_audit/W180/S1_cadence_census.md §1; the census tool is
+  tools/eng_cadence_profile.py.
+* The stale-embed patch class (sh1_dms_sem_load_timers) is the template for every future
+  extractor-family addition landing before the corpus rebuild.
+* The HIDDEN1 census constant (driver_semantics_test's frozen gaps=2 vs the JSON's 1) is a
+  PRE-EXISTING stale constant on main (not the W180 branch) — its own tiny PR.
