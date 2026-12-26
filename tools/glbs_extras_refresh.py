@@ -1276,7 +1276,13 @@ def main():
         if not args.tim_root:
             ap.error("--fire-tex/--tv-paint need --tim-root DIR (the TIM root: "
                      "FIRE.TIM / TV1-3.TIM / the room TIMs)")
-        import logging
+        # W181 (the W155-2 conversion's own regression): the local
+        # `import logging` here SHADOWED the module-level import for the
+        # WHOLE of main() — Python binds the name function-locally at
+        # compile time, so the `logging.basicConfig` ~15 lines up (which
+        # runs FIRST) raised UnboundLocalError on EVERY invocation and
+        # the tool has been un-runnable since that wave. The module-level
+        # import at the top serves this call.
         fire_resolver = ipd2gltf.TextureResolver(
             [os.path.abspath(r) for r in args.tim_root], log=logging.getLogger("refresh"))
         tv_resolver = fire_resolver

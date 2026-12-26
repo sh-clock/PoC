@@ -364,8 +364,15 @@ def main():
         dr = drvsem.get(base)
         if dr:
             xf = []
+            # W181 (sub-bug 3): the row's own law rides — 0 = the
+            # crossfade default, 2 = the CHAIN-MASTER class (the
+            # master's own crossfade past the finale, compiled onto the
+            # vial-branch driver as the walk-END default-clause row:
+            # LAST3's step -1 Track40, func_800E3390 case 6,
+            # map7_s03_3.c:5365)
             for c in (dr.get("crossfades") or []):
-                xf.append({"step": c.get("step", 0), "law": 0,
+                xf.append({"step": c.get("step", 0),
+                           "law": c.get("law", 0),
                            "track": c.get("bgm", ""),
                            "cite": c.get("cite", "")})
             for c in (dr.get("newSongs") or []):
