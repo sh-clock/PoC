@@ -105,14 +105,18 @@ def check(name, ok, detail=""):
 
 
 def decomp_root():
-    for arg in sys.argv:
-        if arg.startswith("--decomp="):
-            return arg.split("=", 1)[1]
+    args = sys.argv[1:]
+    for k, a in enumerate(args):
+        if a == "--decomp" and k + 1 < len(args):
+            return args[k + 1]
+        if a.startswith("--decomp="):
+            return a.split("=", 1)[1]
     env = os.environ.get("SH1_DECOMP")
     if env and os.path.isdir(env):
         return env
     for c in (os.path.join(ROOT, "..", "silent-hill-decomp"),
               os.path.join(ROOT, "..", "decomp"),
+              os.path.join(ROOT, "..", "shdecomp"),
               os.path.join(ROOT, "shdecomp")):
         if os.path.isdir(c):
             return c
@@ -139,15 +143,50 @@ def t1_decomp_law(d):
                             r"\(\s*g_DeltaTime\s*,\s*Q12\(([\d.]+)f?\)\s*\)", ln):
                 continue
             rate = float(re.search(r"Q12\(([\d.]+)f?\)", ln).group(1))
-            # the case label above (or the post-switch `if (step >= N)`
-            # with `if (step < M)` above it)
-            step = None
+            # the file's own symbolic case labels (map3_s00_2.c's local
+            # `typedef enum _EventState` above the switch) resolved to
+            # their ints — the W181 audit fix (the parser dropped the
+            # symbolic-label rows before)
+            syms = {}
+            for j in range(0, i):
+                m = re.search(r"(Event\w+)\s*=\s*(\d+)", lines[j])
+                if m:
+                    syms[m.group(1)] = int(m.group(2))
+            # the case label above — and, overriding it when it sits
+            # BETWEEN the switch's last case label and the advance line,
+            # the post-switch block `if (step < M) { if (step >= N) {`
+            # (map2_s01_2.c:481-493 — the W181 audit fix: the nearest
+            # case label above :490 is the switch's OWN last arm, which
+            # is NOT the step that drives the advance)
+            case_pos, case_tok = None, None
             for j in range(i - 1, -1, -1):
                 m = re.match(r"\s*case\s+(\w+)\s*:", lines[j])
                 if m:
-                    tok = m.group(1)
-                    step = int(tok, 0) if tok.isdigit() else tok
+                    case_pos, case_tok = j, m.group(1)
                     break
+            blk_hi = blk_lo = blk_pos = None
+            for j in range(i - 1, max(i - 30, -1), -1):
+                m = re.search(r"if\s*\(\s*\w*[Ss]tep\w*\s*>=\s*(\d+)\s*\)", lines[j])
+                if m and blk_lo is None:
+                    blk_lo, blk_pos = int(m.group(1)), j
+                m = re.search(r"if\s*\(\s*\w*[Ss]tep\w*\s*<\s*(\d+)\s*\)", lines[j])
+                if m and blk_hi is None:
+                    blk_hi = int(m.group(1))
+                if blk_lo is not None and blk_hi is not None:
+                    break
+            steps_out = []
+            if (blk_pos is not None and blk_hi is not None and
+                    (case_pos is None or blk_pos > case_pos)):
+                # the post-switch block owns this advance: one row per
+                # step in [blk_lo, blk_hi)
+                steps_out = list(range(blk_lo, blk_hi))
+            elif case_tok is not None:
+                if case_tok.isdigit():
+                    steps_out = [int(case_tok, 0)]
+                elif case_tok in syms:
+                    steps_out = [syms[case_tok]]
+            # (an unresolvable symbolic label drops the row — loudly, by
+            # producing a T1 mismatch against the 24 hand-verified rows)
             # the cap-if below (within the case / the enclosing block)
             cap = inc = None
             depth = 0
@@ -186,19 +225,7 @@ def t1_decomp_law(d):
                     frm = float(m1.group(1)); break
                 if m3:
                     frm = float(m3.group(1)); break
-            # the post-switch block: `if (step < 15) { if (step >= 10)`
-            steps_out = [step] if isinstance(step, int) else []
-            if step is None:
-                hi = lo = None
-                for j in range(i - 1, max(i - 20, -1), -1):
-                    m = re.search(r"if\s*\(\s*step\s*<\s*(\d+)\s*\)", lines[j])
-                    if m:
-                        hi = int(m.group(1))
-                    m = re.search(r"if\s*\(\s*step\s*>=\s*(\d+)\s*\)", lines[j])
-                    if m:
-                        lo = int(m.group(1))
-                if hi is not None and lo is not None:
-                    steps_out = list(range(lo, hi))
+            # the post-switch rows were already emitted above
             for st in (steps_out or [None]):
                 if st is not None:
                     got.append((drv, st, frm, rate, cap, bool(inc)))
@@ -217,7 +244,7 @@ def main():
         c = os.path.join(ROOT, "fog_poc")
         bin_path = c if os.path.exists(c) else None
 
-    if d and os.path.isdir(os.path.join(d, "src", "maps", FILES["CHRC"])):
+    if d and os.path.isfile(os.path.join(d, "src", "maps", FILES["CHRC"])):
         law = t1_decomp_law(d)
         exp = [(drv, st, frm, ra, cp, adv)
                for (drv, st, frm, ra, cp, adv) in SITES]
