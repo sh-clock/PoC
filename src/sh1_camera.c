@@ -1126,8 +1126,22 @@ static CamPose cam_update_track(TurnFilter *tf, const CamTrack *tr, double t,
     /* jumped = trackId !== tr.id || !prevPos || dist(prev, pos) > max(diag*0.5, 0.5) */
     double jumpThresh = modelDiag * 0.5;
     if (jumpThresh < 0.5) jumpThresh = 0.5;
-    int jumped = (tf->trackId != tr) || !tf->hasPrev ||
-                 v3_dist(tf->prevPos, ev.pos) > (float)jumpThresh;
+    /* W139: the jump distance in double — dist3 is Math.hypot float64
+     * (camtrack.html:7463) and the threshold is the uncast double
+     * Math.max(diag*0.5, 0.5) of the turn-filter step (camtrack.html:
+     * 9379-9380). The old v3_dist + (float)jumpThresh pair ran the
+     * float32 sub/dot/sqrtf chain AND cast the threshold — two roundings
+     * the JS never performs: a wrap displacement within ~1 ulp32 of the
+     * threshold flipped `jumped` (C slews where JS snaps), the same
+     * float32-vs-float64 class the angleTo/slerp pair of this very
+     * function already runs in double (quat_dot64). The sqrt form is
+     * the file's W132 hypot idiom (1 ulp); the float32 prevPos/ev.pos
+     * stores stand (the accepted storage law). */
+    double jdx = (double)tf->prevPos.x - (double)ev.pos.x;
+    double jdy = (double)tf->prevPos.y - (double)ev.pos.y;
+    double jdz = (double)tf->prevPos.z - (double)ev.pos.z;
+    double jdist = sqrt(jdx * jdx + jdy * jdy + jdz * jdz);
+    int jumped = (tf->trackId != tr) || !tf->hasPrev || jdist > jumpThresh;
 
     /* v21 — lookMode 'lazy' (the merged mode, camtrack v9/v10 verbatim):
      * the track's exact target IS the path tangent (camtrack_eval evaluates

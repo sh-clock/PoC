@@ -22,6 +22,12 @@ static v3 v3_norm(v3 a) {
     v3 d = {0.0f, 0.0f, -1.0f}; /* normSafe default (camtrack convention) */
     return d;
 }
+/* W184: the TurnFilter jump test now runs its distance in double (the
+ * JS's dist3, camtrack.html:7463, Math.hypot — sh1_camera.c's W139 law),
+ * so this float32 twin has no caller in the unity build — kept for the
+ * v3 API's completeness (the same __attribute__((unused)) pattern as
+ * v3_cross above). */
+__attribute__((unused))
 static float v3_dist(v3 a, v3 b) { return v3_len(v3_sub(a, b)); }
 
 /* column-major 4x4 like glTF/three.js: m[c*4+r] */
