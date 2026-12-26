@@ -8971,6 +8971,39 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
      * own rows (the no-semantics fallback keeps this compiled form). */
     if (!semWalk && p->driver && p->driver->msgState7) {
         const Sh1DmsDriver *dr = p->driver;
+        /* W183-F5 (front 5 of the W182 sweep): THE TRACE SURFACE. The
+         * W99 sub-machine IS a driver-semantics-class walk — it replays
+         * the engine's own EventStates machine (map0_s00_2.c:104-235,
+         * the switch over sysStateSteps[0]) — but the FOGPOC_STEPTRACE
+         * emission lived ONLY inside sh1_dms_sem_walk (sh1_dms.c's loop
+         * top), so the one driver the generator skips (OPEN — the
+         * hand-written s_openDriver sub-machine here) had ZERO steptrace
+         * rows: the sweep measured an empty surface for a walk that
+         * completes. The row below is the same per-tick surface the
+         * semantics walk emits, on this walk's own axes:
+         *   step  — the engine's sysStateSteps[0] as the tick dispatches
+         *           it (the est mapping: phase 0 -> the standing timer
+         *           row 4/6/7, phases 7..13 -> themselves; -1 on the SKIP
+         *           tick, the SysWork_StateStepReset NO_VALUE sentinel
+         *           that dispatches the DEFAULT clause the same tick);
+         *   fn    — 0 (the single fn; the no-semantics walk has no
+         *           fn-group axis);
+         *   msgIdx — the ACTIVE message's row (semMsgIdx, the same
+         *           field's documented meaning; the sub-machine's
+         *           DisplayMapMsg rows are MAP0_S00 map_msgs.inc 15/16/
+         *           19 — set at the phase entries below, cleared at the
+         *           message-finish advance, the statics-clear law
+         *           map_msg.c:308);
+         *   audioIdx — -1 (the plain Event_DisplayMapMsg(false, ...)
+         *           form carries no audioCmds cursor, map0_s00_2.c:163/
+         *           :173/:189; the W157 census: OPEN's lone Sd_SfxPlay
+         *           site :116 is the unported direct row class).
+         * The post-END silence mirrors the semantics walk (the ended
+         * return at its top): wasEnded latches the tick-top liveness so
+         * the release tick prints its final row and the ticks after the
+         * latched end print nothing (the walk is over — the [cuttrace]
+         * surface below keeps its per-tick form for the deep audits). */
+        const int wasEnded = p->ended;
         /* W135-A1: OPEN's SKIP GATE — map0_s00_2.c:95-102: `if (Pad_
          * ButtonClickedBind(skip) && steps[0] >= EventState_3 &&
          * steps[0] < EventState_13) { skip = true; SysWork_State-
@@ -8985,8 +9018,9 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
          * latches the skip bool the DEFAULT clause's unfreeze variant
          * reads (map0_s00_2.c:199-215 — the sem_end print + the test
          * seam). */
+        int est;
         {
-            int est = (p->drvPhase >= 7 && p->drvPhase <= 13) ?
+            est = (p->drvPhase >= 7 && p->drvPhase <= 13) ?
                       p->drvPhase :
                       (p->drvPhase == 99 ? 13 :
                        (p->timerQ12 < DMS_Q12(22.0) ? 4 :
@@ -9011,6 +9045,20 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                                            * consumers) */
             }
         }
+        /* W183-F5: the per-tick steptrace row (the comment block above).
+         * A drvPhase of 99 HERE is freshly set by the SKIP gate this
+         * tick (a pre-existing 99 has wasEnded latched) — the engine's
+         * steps[0] = NO_VALUE = -1 for exactly that tick. */
+        {
+            static int s_stepTraceOn = -1;
+            if (s_stepTraceOn < 0)
+                s_stepTraceOn = getenv("FOGPOC_STEPTRACE") ? 1 : 0;
+            if (s_stepTraceOn && !wasEnded)
+                fprintf(stderr, "[steptrace] step=%d fn=0 timer=%0.2f "
+                        "msgIdx=%d audioIdx=-1\n",
+                        (p->drvPhase == 99) ? -1 : est,
+                        (double)p->timerQ12 / 4096.0, p->semMsgIdx);
+        }
         if (getenv("FOGPOC_CUTTRACE"))
             fprintf(stderr, "[cuttrace] t=%0.3f timer=%0.2f phase=%d wait=%0.2f "
                     "msg(active=%d len=%d timerQ=%d roll=%d fin=%d) ended=%d\n",
@@ -9034,6 +9082,11 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
             if (p->drvPhase == 0) {
                 p->drvPhase = 7;
                 sh1_mapmsg_start(&p->msg, dr->msgState7);
+                p->semMsgIdx = 15;   /* W183-F5: MAP0_S00 map_msgs.inc
+                                      * row 15 — the state's own
+                                      * DisplayMapMsg row (the trace
+                                      * surface's msgIdx, map0_s00_2.c:
+                                      * 163) */
                 /* A2-F5: the engine's Gfx_MapMsg_Draw init tick does not
                  * advance the display (map_msg.c:81-120) — the phases
                  * 8->9 / 11->12 entries only start, ticking from the
@@ -9046,6 +9099,9 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
             if (sh1_mapmsg_tick(&p->msg, dt)) {
                 p->drvPhase = 8;      /* state 8: WaitTimer(0.8) */
                 p->phaseWait = 0.0;
+                p->semMsgIdx = -1;  /* W183-F5: the finish cleared the
+                                    * display (map_msg.c:308's statics
+                                    * — the trace surface's -1) */
             }
             break;
         }
@@ -9056,6 +9112,14 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
             if (p->phaseWait > dr->waitState8) {
                 p->drvPhase = 9;      /* state 9: DisplayMapMsg(16) */
                 sh1_mapmsg_start(&p->msg, dr->msgState9);
+                p->semMsgIdx = 16;   /* W183-F5: msg 16 — the state's
+                                      * own row (map0_s00_2.c:173; the
+                                      * V54 chain to 17/18 stays the
+                                      * mapmsg module's own statics,
+                                      * map_msg.c:229-283 — the driver's
+                                      * state stays 9 until 18's ~E
+                                      * finishes; the trace names the
+                                      * driver's own DisplayMapMsg row) */
                 /* V54: msg 16's '\0'-chain — the engine's Gfx_MapMsg_Draw
                  * advances to msgs 17/18 itself (map_msg.c:229-283); the
                  * driver state stays in 9 until 18's ~E finishes */
@@ -9067,6 +9131,8 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
         case 9:
             if (sh1_mapmsg_tick(&p->msg, dt)) {
                 p->drvPhase = 10;     /* state 10: the timer runs to 72 */
+                p->semMsgIdx = -1;  /* W183-F5: 18's ~E finished — the
+                                    * display cleared (map_msg.c:308) */
             }
             break;
         case 10:
@@ -9083,12 +9149,16 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
             if (p->phaseWait > dr->waitState11) {
                 p->drvPhase = 12;     /* state 12: DisplayMapMsg(19) */
                 sh1_mapmsg_start(&p->msg, dr->msgState12);
+                p->semMsgIdx = 19;   /* W183-F5: msg 19 — the terminal
+                                      * message's row (map0_s00_2.c:189) */
             }
             break;
         case 12:
             if (sh1_mapmsg_tick(&p->msg, dt)) {
                 p->drvPhase = 13;     /* state 13: WaitTimer(1.0) */
                 p->phaseWait = 0.0;
+                p->semMsgIdx = -1;  /* W183-F5: msg 19 finished — the
+                                    * display cleared (map_msg.c:308) */
             }
             break;
         case 13:
@@ -9099,6 +9169,26 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                                        * fade + the light restore (the
                                        * engine's default: — the PoC's
                                        * ended consumers) */
+                /* W183-F5: THE NATURAL END'S OWN MARKER — the release
+                 * used to latch silently (the skip variant above had
+                 * prints, the walk-over surface had nothing: the sweep
+                 * saw rows-less walks with no END either). The engine's
+                 * default clause (map0_s00_2.c:196-222): steps[0] walked
+                 * 13 -> 14 (Event_WaitTimer's expiry increment, the
+                 * first unlabeled step = the DEFAULT) ->
+                 *   g_Cutscene_Timer = NO_VALUE (:197); Player_Control
+                 *   Unfreeze(false) (:213); SysWork_StateSetNext(Game-
+                 *   play) (:214); Event_ScreenFadeCmd(Start, false, 2,
+                 *   Q12(0)) (:217); vcReturnPreAutoCamWork(true) (:218);
+                 *   Chara_ProcessLoads (:221) + Chara_Spawn(Chara_Cheryl,
+                 *   ...) (:222) — the port's
+                 * ended consumers carry the timer/border/light sides;
+                 * the print is the E2E's END evidence. */
+                LOG_INFO("[cutscene] the END: the OPEN sub-machine's default clause — Player_"
+                       "ControlUnfreeze(false) + SysWork_StateSetNext(SysState_Gameplay) + "
+                       "Event_ScreenFadeCmd(Start, false, 2, Q12(0)) + vcReturnPreAutoCamWork(true) "
+                       "(the natural branch, map0_s00_2.c:213-214 + the shared tail :217-222; steps[0] walked 13 -> 14 = the default; "
+                       "the ended consumers carry the timer/border/light sides)\n");
             }
             break;
         default: /* 99 — the released end: the latch holds */

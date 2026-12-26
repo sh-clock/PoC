@@ -12272,9 +12272,11 @@
      "dispatchCite": "src/maps/map4_s01/header.c:22 (g_MapEventFuncs[5])",
      "events": [
       {
+       "activationType": "EventActivationType_Button",
        "cite": "src/maps/map4_s01/map_events.c:156",
        "completeFlag": "EventFlag_306",
        "eventParam": 5,
+       "mapPointIdx": 4,
        "sysState": "SysState_EventCallback",
        "transitionFlags": "AreaTransitionFlag_UnfreezeWorld",
        "triggerType": "EventTriggerType_TouchObbFacing"
@@ -19955,9 +19957,11 @@
      "dispatchCite": "src/maps/map0_s01/header.c:24 (g_MapEventFuncs[5])",
      "events": [
       {
+       "activationType": "EventActivationType_Button",
        "cite": "src/maps/map0_s01/map_events.c:53",
        "completeFlag": "EventFlag_M0S01_AirScreamerIntroCutsceneStarted",
        "eventParam": 5,
+       "mapPointIdx": 6,
        "requiredFlag": "EventFlag_M0S01_PickedUpKnifeAndMap",
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchObbFacing"
@@ -22582,9 +22586,11 @@
      "dispatchCite": "src/maps/map7_s01/header.c:25 (g_MapEventFuncs[35])",
      "events": [
       {
+       "activationType": "EventActivationType_Item",
        "cite": "src/maps/map7_s01/map_events.c:710",
        "completeFlag": "EventFlag_486",
        "eventParam": 35,
+       "mapPointIdx": 111,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchObbFacing"
       }
@@ -31539,23 +31545,29 @@
      "dispatchCite": "src/maps/map5_s03/header.c:23 (g_MapEventFuncs[8])",
      "events": [
       {
+       "activationType": "EventActivationType_Item",
        "cite": "src/maps/map5_s03/map_events.c:186",
        "completeFlag": "EventFlag_M5S03_KaufmannHasMotorcycleVial",
        "eventParam": 8,
+       "mapPointIdx": 16,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchObbFacing"
       },
       {
+       "activationType": "EventActivationType_Item",
        "cite": "src/maps/map5_s03/map_events.c:196",
        "completeFlag": "EventFlag_M5S03_KaufmannHasMotorcycleVial",
        "eventParam": 8,
+       "mapPointIdx": 17,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchObbFacing"
       },
       {
+       "activationType": "EventActivationType_Item",
        "cite": "src/maps/map5_s03/map_events.c:206",
        "completeFlag": "EventFlag_M5S03_KaufmannHasMotorcycleVial",
        "eventParam": 8,
+       "mapPointIdx": 18,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchObbFacing"
       }
@@ -44793,6 +44805,7 @@
       {
        "cite": "src/maps/map7_s02/map_events.c:200",
        "eventParam": 16,
+       "mapPointIdx": 104,
        "requiredFlag": "EventFlag_553",
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchAabb"
@@ -57313,9 +57326,11 @@
      "dispatchCite": "src/maps/map1_s01/header.c:24 (g_MapEventFuncs[13])",
      "events": [
       {
+       "activationType": "EventActivationType_Button",
        "cite": "src/maps/map1_s01/map_events.c:165",
        "completeFlag": "EventFlag_76",
        "eventParam": 13,
+       "mapPointIdx": 14,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchObbFacing"
       }
@@ -72105,9 +72120,11 @@
      "dispatchCite": "src/maps/map1_s03/header.c:24 (g_MapEventFuncs[16])",
      "events": [
       {
+       "activationType": "EventActivationType_Item",
        "cite": "src/maps/map1_s03/map_events.c:990",
        "completeFlag": "EventFlag_456",
        "eventParam": 16,
+       "mapPointIdx": 83,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchAabb"
       }
@@ -72607,9 +72624,11 @@
      "dispatchCite": "src/maps/map4_s05/header.c:22 (g_MapEventFuncs[5])",
      "events": [
       {
+       "activationType": "EventActivationType_Item",
        "cite": "src/maps/map4_s05/map_events.c:145",
        "completeFlag": "EventFlag_457",
        "eventParam": 5,
+       "mapPointIdx": 17,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchAabb"
       }
@@ -73138,9 +73157,11 @@
      "dispatchCite": "src/maps/map5_s01/header.c:24 (g_MapEventFuncs[7])",
      "events": [
       {
+       "activationType": "EventActivationType_Item",
        "cite": "src/maps/map5_s01/map_events.c:385",
        "completeFlag": "EventFlag_458",
        "eventParam": 7,
+       "mapPointIdx": 39,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchAabb"
       }
@@ -73629,9 +73650,11 @@
      "dispatchCite": "src/maps/map6_s01/header.c:23 (g_MapEventFuncs[5])",
      "events": [
       {
+       "activationType": "EventActivationType_Item",
        "cite": "src/maps/map6_s01/map_events.c:138",
        "completeFlag": "EventFlag_459",
        "eventParam": 5,
+       "mapPointIdx": 12,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchAabb"
       }
@@ -74639,9 +74662,11 @@
      "dispatchCite": "src/maps/map6_s02/header.c:22 (g_MapEventFuncs[4])",
      "events": [
       {
+       "activationType": "EventActivationType_Item",
        "cite": "src/maps/map6_s02/map_events.c:86",
        "completeFlag": "EventFlag_460",
        "eventParam": 4,
+       "mapPointIdx": 8,
        "sysState": "SysState_EventCallback",
        "triggerType": "EventTriggerType_TouchAabb"
       }

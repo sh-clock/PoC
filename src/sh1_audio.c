@@ -6290,7 +6290,29 @@ void sh1_audio_dump_tick_set(void (*fn)(double, void *), void *ctx) {
 }
 
 int sh1_audio_dump(const char *path, float seconds) {
-    if (g_disabled) return 0;
+    /* W183-F5 (front 5 of the W182 sweep): THE AUDIO-LESS ROOM'S WALK.
+     * The old `if (g_disabled) return 0;` killed the dump BEFORE the
+     * loop — a --audio-none-staged room GLB (or FOGPOC_AUDIO=0) sets
+     * g_disabled at the parse (sh1_audio.c:2768/:2770), the dump
+     * returned 0 without ever invoking the REGISTERED dump tick, and
+     * the cutscene driver never walked ONE tick for the whole window
+     * (the measured form: AMUSE2B@APUFFFF, 0 FOGPOC_STEPTRACE rows,
+     * no END — the dump's "nothing to dump" line the whole surface).
+     * THE ENGINE LAW (the W103-A law's own form, extended to the
+     * disabled class): the game loop is UNCONDITIONAL — the driver
+     * dispatch (game_sys_states.c:805-813, g_MapOverlayHdr.
+     * mapEventFuncs[g_MapEventParam]()) never consults the audio
+     * presence, and every Sd_SfxPlay/SD_Call site inside the driver
+     * bodies degrades to its no-audio no-op (the PS1 SPU always
+     * answers; the port's g_disabled is the silent-session form of the
+     * same contract). A REGISTERED tick (only the --audio-dump cutscene
+     * path sets one — sh1_main.c's dump_cs_tick keys on g_cutPlayer.
+     * dms.buf, NOT the audio arm) must run the loop: the audio-less
+     * path = no sounds (the WAV renders silence — no bed, no BGM, no
+     * XA under the disabled parse), the WALK complete. The walk-less
+     * form (no tick registered, nothing armed) keeps the old return:
+     * there is genuinely nothing to dump. */
+    if (g_disabled && !g_dumpTick) return 0;
     sh1_audio_bed_start(g_rainNow);
     /* W105: the DEVICE mix renders the bed AND the KDT BGM — most of
      * the corpus (bed rows are event-triggered, not bootPlay) is a
