@@ -494,6 +494,11 @@ static int g_xaTaskPending = 0;  /* g_Sd_XaTaskPending                    */
 static int g_xaStopTicks = 0;    /* the stop task's walk countdown        */
 static int g_xaLoadTicks = 0;    /* the play task's walk countdown        */
 static int g_xaIdxQueued = 0;    /* xaAudioIdxCheck — the queued line     */
+static int g_dlgBindCount;      /* W187-C F1: the dialogue bind cache's count
+                                 * (the cache itself lives at the XA registry,
+                                 * :5244+ — the tentative declaration lets the
+                                 * two pool resets clear it; a stale entry
+                                 * aliases the re-parsed pool) */
 
 /* the stop walk's tick count from a standing serial volume — the
  * engine's own FadeOut law (sd_call.c:1094-1103): -24/tick while
@@ -2956,8 +2961,12 @@ void sh1_audio_free(void) {
     g_meXaCount = 0;
     /* W134-A9: the SFX binds + the suppression flags die with the pool
      * (the BASE.VAB slot-0 bank PERSISTS — the engine's own boot law,
-     * game_main.c:36-41: the slot is loaded once and never reloaded) */
+     * game_main.c:36-41: the slot is loaded once and never reloaded).
+     * W187-C F1: the dialogue bind cache dies with the pool too (the
+     * cs_pool_reset twin — a stale entry would alias the re-parsed
+     * pool) */
     sfx_bind_reset();
+    g_dlgBindCount = 0;
     /* W136-T3: the 24-voice table dies with the pool (a fresh room = a
      * fresh SPU voice state; the reverb BOOT state persists — the
      * engine's own once-per-process SD_InitStruct law, sd_call.c:322) */
@@ -3215,6 +3224,16 @@ static void cs_pool_reset(void) {
      * voice index would alias the re-parsed pool — the engine's own
      * cutscene switch kills the SFX program the same way) */
     sfx_bind_reset();
+    /* W187-C F1: the DIALOGUE bind cache dies with the pool too — the
+     * same aliasing class the W134-A9 note names (a stale g_dlgBind
+     * entry that is merely < the re-parsed g_voiceCount would key the
+     * fire to whatever voice now occupies that slot; the engine's every
+     * Sd_XaAudioPlayTaskAdd re-targets the drive from the row itself —
+     * sd_call.c:828-843 — no cached slot survives a program switch),
+     * and the append-only rebind path would leave the stale entry
+     * permanently shadowing the fresh one (the lookup breaks at the
+     * FIRST match) */
+    g_dlgBindCount = 0;
     memset(g_csSup, 0, sizeof(g_csSup));
     /* W117: the map-event machine dies with the pool (its bound voices
      * are pool slots; the cutscene arm's reset replaces the program — the
