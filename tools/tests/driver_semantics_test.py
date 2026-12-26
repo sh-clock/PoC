@@ -143,19 +143,19 @@ CENSUS = [
     ('ENDC', 1, 0, 2, 3, 5, 0, 1, 0),
     ('GARAGE1', 4, 6, 16, 1, 7, 2, 0, 0),
     ('HALLWAY', 6, 0, 14, 1, 7, 5, 0, 0),
-    ('HIDDEN1', 1, 0, 16, 0, 5, 8, 2, 0),  # W181: waits=2 again -- the
-    # raw-site truth is ONE Event_WaitTimer (case 7's Q12(1.5f),
-    # map7_s02_2.c:2025), PLUS the decay-gated advance of case 6
-    # (map7_s02_2.c:1815 `D_800E9EDC = Q12(1.0f)` / :2015
-    # `-= Q12_MULT_PRECISE(g_DeltaTime, Q12(0.5f))` / :2016-2021 the
-    # `< 0`-gated SysWork_StateStepIncrement) whose decay law
-    # accum(dt) > init/rate is EXACTLY an Event_WaitTimer hold of
-    # init/rate seconds (the W167 exactness proof: 1.0/0.5 = 2.0 s).
-    # The W179 'fix' to 1 matched the then-BROKEN JSON (the W167
-    # hand-patched row had been dropped by a full regeneration) --
-    # W181 closed that at root: gen_driver_semantics.py's DECAY_GATE_*
-    # detection owns the law, the row survives every regeneration.
-    ('HP1F03', 11, 0, 32, 0, 11, 1, 6, 0),
+    ('HIDDEN1', 1, 0, 16, 1, 5, 8, 2, 0),  # W181: waits=2 -- the
+    # decay-gate hold (map7_s02_2.c:1815 Q12(1.0f) init / :2015 the
+    # 0.5/s decay / :2016-2021 the <0-gated increment) is
+    # generator-owned as a 2.0s wait (accum(dt) > init/rate; the W167
+    # exactness proof, the DECAY_GATE_* detection survives every
+    # regeneration) + the case-7 Q12(1.5f) Event_WaitTimer.
+    # W182: sfxCalls=1 -- the pre-switch skip-gate SD_Call(0x13)
+    # (map7_s02_2.c:1804, the hex form the old id pattern missed;
+    # data-only in the walk -- step -2 never fires, the skipGates
+    # xaStop side owns the pad path)
+    ('HP1F03', 11, 0, 32, 1, 11, 1, 6, 0),  # W182: sfxCalls=1 -- the
+    # default-clause SD_Call(0x13) XA stop (map3_s00_2.c:444, the hex
+    # form the old id pattern missed)
     ('HSPTL2', 9, 0, 20, 2, 9, 2, 3, 0),
     ('HSPTL3', 12, 0, 32, 2, 6, 2, 5, 0),
     ('HSPTL4', 6, 0, 34, 1, 3, 2, 1, 0),

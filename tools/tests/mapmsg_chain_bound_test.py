@@ -86,6 +86,15 @@ HARNESS = r"""
 
 const char *sh1_main_glb_dir(void) { return 0; }  /* the W103-C stub */
 
+/* W181-S2: the standalone Sd_AudioStreamingCheck-twin stub — the real
+ * sh1_mapmsg_tick consults sh1_audio_dialogue_xa_check (the XA-load
+ * hold, map_msg.c:122-139); this harness compiles the mapmsg TU alone,
+ * so the stub stands in for the audio TU. It reports the None ladder
+ * (the engine's no-stream form) — the hold never engages and the
+ * message law under test is unchanged. */
+#include "sh1_audio_sfx.h"
+int sh1_audio_dialogue_xa_check(void) { return SH1_XA_CHK_NONE; }
+
 #include "sh1_perf.h"   /* the W128-F zone hooks' prototypes (the
                           * perf TU links below; the hooks early-out
                           * on one int — they never alter the walk) */

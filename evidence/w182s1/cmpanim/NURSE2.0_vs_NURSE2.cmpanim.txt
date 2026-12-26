@@ -1,0 +1,19 @@
+step  0 Harry: engine 111x1   port 4x1
+step  0 Harry upper: engine 111x1   port 4x1
+step  1 Harry: engine 112x1   port 113x1
+step  1 Harry upper: engine 112x1   port 113x1
+step  2 Harry: engine 112x2 113x127   port 113x130
+step  2 Harry upper: engine 112x2 113x127   port 113x130
+step  8 BloodyLisa: engine Nonex1   port 3x1
+step  9 BloodyLisa: engine Nonex16   port 3x19
+step 10 BloodyLisa: engine Nonex1   port 3x1
+step 11 BloodyLisa: engine Nonex233   port 3x229
+step 12 BloodyLisa: engine Nonex1   port 3x1
+step 13 BloodyLisa: engine Nonex257   port 3x243
+step 14 BloodyLisa: engine Nonex132   port 3x123
+step 15 BloodyLisa: engine Nonex122   port 3x121
+step 16 BloodyLisa: engine Nonex1   port 3x1
+step 19 Harry: engine 52x1   port 117x1
+step 19 Harry upper: engine 52x1   port 117x1
+step 19 BloodyLisa: engine Nonex1   port 3x1
+18 of 54 status sequences differ

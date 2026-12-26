@@ -2714,6 +2714,10 @@ static void sfx_room_events_eager(const JValue *aud);
 static void cs_xa_corpus_scan(const char *const *want, int nWant);
 static void cs_xa_corpus_scan_ids(const int *ids, int nIds);
 static int cs_xa_id_registered(int sfxId);
+/* W181 (S3/BGM): the sticky song-change latch verdict (defined with the
+ * cutscene-program section below — the disarm's gate reads it first) */
+int sh1_audio_cutscene_sticky_active(void);
+void sh1_audio_cutscene_sticky_clear(void);
 
 /* ==================================================================== */
 /* W117: the armed map-event machine's rows — the state variables live    */
@@ -2743,6 +2747,20 @@ static void mapevent_law_dump(void);
  * the song down — both are gated on this flag for the one restore call
  * that needs them silent; set/cleared by sh1_audio_parse_keep_song). */
 static int g_keepRoomSong = 0;
+
+/* W181 (S3/BGM): the sticky-song-change restore form — while set, the
+ * room re-parse leaves the BGM armed and playing (the engine's next
+ * Sd_BgmControl pass for a sticky cmd != BgmCmd_UpdateTrack runs NO
+ * bgmEvent re-decision, Sd_BgmUpdate song_control.c:137-143, and the
+ * already-active target is the seamless no-op, :91-103 — re-parsing
+ * would restart the map track from t=0, which the engine never does).
+ * Gates sh1_audio_free's sh1_bgm_free and sh1_audio_parse's
+ * sh1_bgm_parse for the duration of the one call. NOTE (the W178
+ * composition): the #865 keep-song law gates the SAME two sites for
+ * its own UpdateTrack verdict — the merged form is the OR of the two
+ * flags (both laws true at once on the NURSE1 class: it carries its
+ * own crossfaded song AND latches the sticky write; sticky wins). */
+static int g_keepRoomBgm = 0;
 
 int sh1_audio_parse(const JValue *json) {
     sh1_audio_free();
@@ -2782,11 +2800,11 @@ int sh1_audio_parse(const JValue *json) {
     const JValue *bed = jarr(aud, "bed");
     /* W99-G: the KDT BGM rides the SAME parse (the w99-bgm-1 block of
      * the same audio dict — the event stream + the VAG payload table);
-     * a room with no bed still carries its BGM song. W178: the
-     * keep-song restore mode SKIPS this — the re-parse would tear down
-     * the still-sounding room song (the UpdateTrack class's cutscene
-     * never took it over) */
-    if (!g_keepRoomSong) sh1_bgm_parse(aud);
+     * a room with no bed still carries its BGM song. W178/W181: the
+     * keep-song and sticky restore forms BOTH skip this — either flag
+     * set means the still-sounding song must not be re-parsed (the OR
+     * of the two keep verdicts) */
+    if (!g_keepRoomSong && !g_keepRoomBgm) sh1_bgm_parse(aud);
     bed_rows_parse(bed);
     adsr_selfcheck();   /* W111: FOGPOC_ADSRDUMP — the envelope proof   */
     /* W134-A9: the room-side eager speaker pass — the room's audio.
@@ -2849,8 +2867,26 @@ void sh1_audio_free(void) {
      * restore mode (the UpdateTrack class's room re-parse): the room
      * song is still sounding (the cutscene never owned it), and
      * sh1_bgm_free's bgm_all_off + g_bgmPlaying=0 (sh1_bgm.c:1762-1800)
-     * would kill it mid-note */
-    if (!g_keepRoomSong) sh1_bgm_free();   /* W99-G: the BGM block frees with the bed */
+     * would kill it mid-note. W181: the sticky restore form keeps the
+     * armed song too (the free is the parse's own first call — the same
+     * OR-of-flags gate covers both routes and both laws) */
+    if (!g_keepRoomSong && !g_keepRoomBgm)
+        sh1_bgm_free();   /* W99-G: the BGM block frees with the bed */
+}
+
+/* W181 (S3/BGM): the sticky-song-change room re-parse — the cutscene
+ * END restores the room program's VAB identity + bed rows WITHOUT the
+ * BGM teardown (the latched sticky cmd != BgmCmd_UpdateTrack: the
+ * engine's next Sd_BgmControl pass runs NO bgmEvent re-decision, so
+ * the map's per-room default must NOT start — the sticky target keeps
+ * sounding through the cutscene end, Sd_ActiveBgmCheck's already-
+ * active seamless no-op, song_control.c:46-103). */
+int sh1_audio_parse_keep_room_bgm(const JValue *json) {
+    int r;
+    g_keepRoomBgm = 1;
+    r = sh1_audio_parse(json);
+    g_keepRoomBgm = 0;
+    return r;
 }
 
 /* ------------------------------------------------------------------ */
@@ -3045,6 +3081,20 @@ static int    g_csBgm = 0;                    /* the cutscene carries a song */
  * torn down at the room restore — the flag below is the ownership
  * verdict the disarm/restore consult. */
 static int    g_csOwnsBgm = 0;               /* the cutscene owns the song */
+
+/* W181 (S3/BGM): THE STICKY MAP-HEADER SONG CHANGE — the driver's own
+ * Bgm_SongChange(bgmIdx) write (bgm_update.c:361-367) latched at the
+ * fire; the cutscene END's room restore consults it (sh1_audio_
+ * cutscene_sticky_active) and CONSUMES it. The engine's model: the
+ * write changes NO playback itself; at the next load/boot BGM control
+ * pass (Sd_BgmControl, song_control.c:46-89) Sd_BgmUpdate (:137-143)
+ * re-runs the map bgmEvent decision ONLY for BgmCmd_UpdateTrack (any
+ * other sticky value OVERRIDES the map's per-room default), then
+ * Sd_ActiveBgmCheck (:91-103): the target already playing => the
+ * seamless no-op (the music continues straight through the cutscene
+ * end). Latch lifetime: set at the fire; consulted+cleared at the
+ * restore; cleared at each arm. */
+static char   g_csStickyBgm[48] = {0};
 
 static void cs_pool_reset(void) {
     for (int i = 0; i < g_voiceCount; i++) {
@@ -4835,6 +4885,10 @@ int sh1_audio_cutscene_arm(const JValue *aud, const JValue *rootJson,
      * row's immediate fire; the events[] XA suppression reuses it) */
     int semCov[SH1_AUDIO_MAX_XA];   /* the walk's covered sfxIds      */
     int semCovN = cs_walk_covered_ids(rootJson, want, semCov);
+    /* W181 (S3/BGM): a fresh program starts from no sticky write (the
+     * engine's per-map header init — a Bgm_SongChange write from a
+     * PRIOR event does not leak into this one) */
+    sh1_audio_cutscene_sticky_clear();
     g_csArmed = 1;
     for (int i = 0; i < g_bedCount && i < SH1_AUDIO_MAX_BED; i++) {
         const JValue *row = jat(bed, i);
@@ -4990,11 +5044,20 @@ int sh1_audio_cutscene_arm(const JValue *aud, const JValue *rootJson,
 void sh1_audio_cutscene_disarm(void) {
     if (!g_csArmed) return;
     sh1_audio_bed_stop();     /* the engine's exit law: Sd_SfxStop of the */
-    /* cutscene loops; W178: the song stop ONLY when the cutscene owned
-     * it — the UpdateTrack class leaves the room song sounding (it was
-     * never the cutscene's to stop; the engine's track continues
-     * through the cutscene end, game_sys_states.c:143) */
-    if (g_csOwnsBgm) sh1_bgm_stop();
+    /* cutscene loops; W178/W181: the song stop stands down when EITHER
+     * keep law holds — the cutscene never owned the song (the
+     * UpdateTrack class leaves the room song sounding; the engine's
+     * track continues through the cutscene end, game_sys_states.c:143)
+     * OR the driver's own Bgm_SongChange write latched the sticky map
+     * cmd — the cutscene HANDED the song to the map (the write's own
+     * model, bgm_update.c:361-367), and the engine's cutscene end never
+     * stops a song the map now owns: at the next Sd_BgmControl pass
+     * the sticky target already playing IS the seamless no-op
+     * (Sd_ActiveBgmCheck false, song_control.c:91-103). The sticky
+     * verdict is read BEFORE the flags clear (the restore below
+     * consumes the latch). */
+    if (g_csOwnsBgm && !sh1_audio_cutscene_sticky_active())
+        sh1_bgm_stop();   /* the cutscene loops + the song */
     g_csArmed = 0;
     g_csBgm = 0;
     /* g_csOwnsBgm deliberately survives until the next arm — the room
@@ -5020,6 +5083,50 @@ int sh1_audio_parse_keep_song(const JValue *json) {
 
 int sh1_audio_cutscene_active(void) { return g_csArmed; }
 int sh1_audio_cutscene_song(void)   { return g_csBgm; }
+
+/* W181 (S3/BGM): THE STICKY SONG-CHANGE FIRE — the walk's sem_enter_step
+ * site routes here (Bgm_SongChange(bgmIdx), bgm_update.c:361-367).
+ * The engine's own guard: the BgmCmd_UpdateLayers target is the
+ * no-write form (`if (bgmIdx != BgmCmd_UpdateLayers)`); every other
+ * value overwrites the map header's sticky cmd. NO playback change at
+ * the call site — the latch alone. */
+void sh1_audio_cutscene_song_change(const char *track) {
+    if (!track || !track[0]) return;
+    if (strcmp(track, "BgmCmd_UpdateLayers") == 0) {
+        LOG_DBG("[bgm] Bgm_SongChange(BgmCmd_UpdateLayers) — the engine's "
+               "own no-write guard (bgm_update.c:363): nothing latched\n");
+        return;
+    }
+    snprintf(g_csStickyBgm, sizeof(g_csStickyBgm), "%s", track);
+    LOG_DBG("[bgm] Bgm_SongChange(%s) — the sticky map-header write "
+           "(bgm_update.c:361-367): no playback change now; the "
+           "post-cutscene room keeps %s (Sd_BgmControl, song_control.c:"
+           "46-89)\n", track, track);
+}
+
+/* the latch's identity ("" = none) — the restore's consult */
+const char *sh1_audio_cutscene_sticky_song(void) {
+    return g_csStickyBgm;
+}
+
+/* the restore's verdict: the engine's Sd_ActiveBgmCheck already-active
+ * form (song_control.c:91-103 — `g_GameWork.bgmIdx != bgmIdx` FALSE
+ * when the sticky target IS the armed song) => the seamless no-op.
+ * The not-active sticky form (no corpus case: both NURSE1 sites pair
+ * the write with the case-1 crossfade to the SAME target) would stop
+ * + Sd_BgmSet at the control pass — the port keeps the stop and the
+ * trace names the divergence. */
+int sh1_audio_cutscene_sticky_active(void) {
+    if (!g_csStickyBgm[0]) return 0;
+    const char *cur = sh1_bgm_track();
+    return cur && cur[0] && strcmp(cur, g_csStickyBgm) == 0;
+}
+
+/* the latch's consume (the restore after its consult) + the per-arm
+ * clear (a fresh program starts from no sticky write) */
+void sh1_audio_cutscene_sticky_clear(void) {
+    g_csStickyBgm[0] = 0;
+}
 
 /* ==================================================================== */
 /* W122: THE DIALOGUE XA FIRING — the driver walk's Event_DisplayMapMsg- */

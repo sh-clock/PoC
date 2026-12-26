@@ -47,10 +47,19 @@ int  sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
                             int32_t lookQ12[3], int32_t *projOut);
 int  sh1_dms_bone_camera_at(const Sh1DmsPlayer *p, int32_t posQ12[3]);
 int32_t sh1_dms_actor_shift_x(const Sh1DmsPlayer *p);
-/* W155: the cutscene tick law (sh1_dms.c) — the MapEvent interval=1
- * domain: nominal 68 Q12 @ 60 ticks/s, the V_BLANKS_MAX=4 stall ladder
- * (68/136/204/273 Q12, one update per MainLoop iteration) */
+/* W155/W181: the cutscene tick laws (sh1_dms.c) — the engine's OWN
+ * per-frame dt ladder (68/136/204/273 Q12 at 1/2/3/4+ vblanks — the
+ * vCount law game_main.c:127-136/:287-295, one MainLoop iteration per
+ * presented frame; the GameState_MapEvent interval=1 cite was the
+ * dead-state premise, retired: the real path is InGame +
+ * SysState_EventCallback, game_sys_states.c:805-813, the non-Gameplay
+ * present waiting ONE VSync per iteration, game_main.c:258-263), the
+ * 1-vblank NOMINAL tick (the live window's presentation grid), and the
+ * W181 per-step cadence walk (the measured per-driver grid — tools/
+ * driver_cadence.json — as the ladder's vcount source: the dump/shot
+ * walks' own dt) */
 double sh1_dms_cutscene_tick_dt(int vblanks);
+double sh1_dms_cutscene_step_dt(const Sh1DmsPlayer *p);
 double sh1_dms_cutscene_tick_nominal(void);
 int    sh1_dms_cutscene_domain(const void *cutPtr);
 
@@ -63,6 +72,8 @@ int    sh1_dms_cutscene_domain(const void *cutPtr);
  * same EventState_Initialize form the fresh boot runs. */
 void sh1_cutscene_audio_end(void);
 void sh1_cutscene_audio_rearm(const char *dmsPath);
+void sh1_cutscene_audio_restore_poll(void);  /* W181-S2: the ended-edge
+                                              * play-out poll */
 void sh1_gamestate_ingame_reveal(void);   /* W148: game_sys_states.c:79-81 */
 
 /* W96: the cutscene anim-script state (the SetState row evaluation above)
@@ -650,6 +661,15 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
                      * real black standing otherwise). */
                     sh1_gamestate_ingame_reveal();
                 }
+                /* W181-S2: the ended-edge PLAY-OUT poll — a dialogue XA
+                 * line that outlives the cutscene keeps streaming (the
+                 * engine's vblank auto-stop is sysState-independent,
+                 * sd_call.c:1732-1796; the walk above still ticks the
+                 * XA clock after `ended`); the deferred room restore
+                 * (sh1_cutscene_audio_end) completes once the stream
+                 * twin reaches None — the engine's own wait form
+                 * (warm_boot.c:102-123). */
+                sh1_cutscene_audio_restore_poll();
                 int bs = sh1_cutscene_border_state();
                 if (bs == CutsceneBorderState_FadeInStart  ||
                     bs == CutsceneBorderState_FadingIn     ||

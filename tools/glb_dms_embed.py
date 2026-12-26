@@ -179,7 +179,13 @@ SEM_LAW = ("the W122 driver-semantics data (tools/gen_driver_semantics."
             "start, map4_s01_2.c:828-847; mode = the engine's field_1 "
             "write, cfg = the fire overlay index 0/1/2) and the BACKWARD "
             "all-slot clear (map4_s01_2.c:936-939 case 9 + :1062-1065 "
-            "the default). The same rows tools/gen_cutscene_drivers.py "
+            "the default). W181: bloodSplashes[]/bloodPools[]/"
+            "bloodClears[] = the cutscene blood family (the splash/pool/"
+            "clear of func_8005F6B0/func_800625F4/func_8005E70C, "
+            "env_effects.c:782-1089/:1861-1882/:311-344; the splash rows "
+            "carry the engine's own window/interval re-fire semantics — "
+            "the compiled Sh1SemCBloodSplash posMode/repeat ints are the "
+            "embed's own strings). The same rows tools/gen_cutscene_drivers.py "
             "compiles into src/sh1_dms_dr_tab.h (k_semC*) — the embed and "
             "the compiled tables carry the same data, so the two sources "
             "never disagree; the embed serves FIRST (the room GLB is the "
@@ -852,6 +858,17 @@ def semantics_fields(name, sem):
                         "law": 1, "track": c.get("bgm", ""),
                         "bgm": c.get("bgm", "")}
                        for c in entry.get("newSongs", [])],
+        # W181 (the S3/BGM family remainder): the sticky map-header
+        # Bgm_SongChange rows (bgm_update.c:361-367 — the write makes the
+        # post-cutscene map KEEP the target; the runtime consumer applies
+        # the engine's own UpdateLayers no-write guard). The pre-W181
+        # embeds carry no songChanges key — absent = no row (read
+        # identically by the older loaders).
+        "songChanges": [{"step": c["step"],
+                         "fnGroup": c.get("fnGroup", 0),
+                         "track": c.get("bgm", ""),
+                         "cite": c["cite"]}
+                        for c in entry.get("songChanges", [])],
         "rumbles": [{"fnGroup": c.get("fnGroup", 0),
                       "lo": c.get("lo", -2), "hi": c.get("hi", -2),
                       "cite": c["cite"]}
@@ -1011,6 +1028,47 @@ def semantics_fields(name, sem):
                         "cite": r["cite"], "fn": r["fn"],
                         "overlay": r["overlay"]}
                        for r in entry.get("fireKills", [])],
+        # W181 (blood audit): the cutscene blood family -- the splash /
+        # pool / clear rows (func_8005F6B0 / func_800625F4 /
+        # func_8005E70C, env_effects.c:782-1089/:1861-1882/:311-344). The
+        # same two-source law as every family: the embed serves FIRST,
+        # the compiled k_semCBloodSplashes/k_semCBloodPools/
+        # k_semCBloodClears twins are the no-embed fallback. The splash
+        # rows carry the engine's own repeat semantics (window =
+        # re-fire every tick the timer is inside (winLoQ12, winHiQ12) --
+        # the AMUSE1 helper func_800E73B4; interval = the accumulator
+        # re-fire of LAST3 case 49; once = the one-shot).
+        "bloodSplashes": [{"step": r.get("step", 0),
+                            "fnGroup": r.get("fnGroup", 0),
+                            "size": r.get("size", 0),
+                            "type": r.get("type", 0),
+                            "posMode": r.get("posMode", "npc0Offset"),
+                            "repeat": r.get("repeat", "once"),
+                            "dmsChara": r.get("dmsChara", ""),
+                            "emitterNpc": r.get("emitterNpc", 0),
+                            "offQ12": r.get("offQ12") or [0, 0, 0],
+                            "winLoQ12": r.get("winLoQ12", 0),
+                            "winHiQ12": r.get("winHiQ12", 0),
+                            "intervalQ12": r.get("intervalQ12", 0),
+                            "cite": r["cite"], "fn": r["fn"],
+                            "overlay": r["overlay"]}
+                           for r in entry.get("bloodSplashes", [])],
+        "bloodPools": [{"step": r.get("step", 0),
+                         "fnGroup": r.get("fnGroup", 0),
+                         "x": r.get("x", 0.0), "y": r.get("y", 0.0),
+                         "z": r.get("z", 0.0),
+                         "radius": r.get("radius", 0),
+                         "colorArg": r.get("colorArg", 0),
+                         "growthArg": r.get("growthArg", 0),
+                         "cite": r["cite"], "fn": r["fn"],
+                         "overlay": r["overlay"]}
+                        for r in entry.get("bloodPools", [])],
+        "bloodClears": [{"step": r.get("step", 0),
+                          "fnGroup": r.get("fnGroup", 0),
+                          "filtered": 1 if r.get("filtered") else 0,
+                          "cite": r["cite"], "fn": r["fn"],
+                          "overlay": r["overlay"]}
+                         for r in entry.get("bloodClears", [])],
         "timerSets": [{"step": r["step"], "var": r["var"],
                        "valueQ12": r["valueQ12"],
                        "valueF": r.get("valueF"),
@@ -1131,6 +1189,7 @@ def family_census(driver_node):
             "lightIntensities", "lensFlares", "worldEnvPairs",
             "charaTransparents", "charaMaterialSets",
             "fireStarts", "fireKills",
+            "bloodSplashes", "bloodPools", "bloodClears",
             "spawns2", "cams",
             "boneCams",
             "camShifts", "heroRotYs", "dmsLoads", "machines", "dmsIndex",
