@@ -828,9 +828,16 @@ def main():
                 [sys.executable, gen, "--decomp", DEC,
                  "--rip-root", RIP, "--out", out],
                 capture_output=True, text=True)
+            # W181 audit fix: the JSON's "decomp" key is the generator's
+            # PROVENANCE path -- machine-specific metadata, not data.
+            # The byte-compare normalizes that one line on both sides
+            # (the gate stays byte-exact on every other byte; the stored
+            # path no longer couples the committed JSON to one machine).
+            def _norm(p):
+                b = open(p, "rb").read()
+                return re.sub(b'"decomp": "[^"]*"', b'"decomp": <path>', b)
             same = (r.returncode == 0 and os.path.isfile(out)
-                    and open(out, "rb").read()
-                    == open(SEM, "rb").read())
+                    and _norm(out) == _norm(SEM))
             ok("gen_driver_semantics.py regenerates driver_semantics.json "
                "byte-identically (idempotent, no decomp drift)", same,
                r.stderr[-200:] if r.returncode else "")
