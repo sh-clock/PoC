@@ -173,7 +173,13 @@ SEM_LAW = ("the W122 driver-semantics data (tools/gen_driver_semantics."
             "(the Sd_AudioStreamingCheck class pairs), spawns2[] (the "
             "func_800E9260/9444/9490/94C0 model-load family, E10-E12), "
             "skipGates[] (the pre-switch Pad_ButtonClickedBind(skip) blocks, "
-            "the A1 census 2.4). The same rows tools/gen_cutscene_drivers.py "
+            "the A1 census 2.4). W179: fireStarts[]/fireKills[] = the "
+            "cutscene fire lit (the case body's OWN s_MapOverlayHdr_5C "
+            "config write + the sharedFunc_800CAAD0_1_s05() emitter "
+            "start, map4_s01_2.c:828-847; mode = the engine's field_1 "
+            "write, cfg = the fire overlay index 0/1/2) and the BACKWARD "
+            "all-slot clear (map4_s01_2.c:936-939 case 9 + :1062-1065 "
+            "the default). The same rows tools/gen_cutscene_drivers.py "
             "compiles into src/sh1_dms_dr_tab.h (k_semC*) — the embed and "
             "the compiled tables carry the same data, so the two sources "
             "never disagree; the embed serves FIRST (the room GLB is the "
@@ -980,6 +986,27 @@ def semantics_fields(name, sem):
                                "cite": r["cite"], "fn": r["fn"],
                                "overlay": r["overlay"]}
                               for r in entry.get("charaMaterialSets", [])],
+        # W179 (AQRM fire audit): the cutscene fire lit/kill rows — the
+        # case body's OWN s_MapOverlayHdr_5C config write + the
+        # sharedFunc_800CAAD0_1_s05() emitter start
+        # (map4_s01_2.c:828-847) and the BACKWARD all-slot clear
+        # (map4_s01_2.c:936-939 case 9 + :1062-1065 the default). The
+        # GLB-alone law: the walk reads these FIRST, the compiled
+        # k_semCFireStarts/k_semCFireKills twins are the no-embed
+        # fallback (the same rows, one fire body). cfg = the port's fire
+        # overlay index (0 MAP1_S05 / 1 MAP3_S05 / 2 MAP4_S01).
+        "fireStarts": [{"step": r.get("step", 0),
+                         "fnGroup": r.get("fnGroup", 0),
+                         "mode": r.get("mode", 0),
+                         "cfg": r.get("cfg", ""),
+                         "cite": r["cite"], "fn": r["fn"],
+                         "overlay": r["overlay"]}
+                        for r in entry.get("fireStarts", [])],
+        "fireKills": [{"step": r.get("step", 0),
+                        "fnGroup": r.get("fnGroup", 0),
+                        "cite": r["cite"], "fn": r["fn"],
+                        "overlay": r["overlay"]}
+                       for r in entry.get("fireKills", [])],
         "timerSets": [{"step": r["step"], "var": r["var"],
                        "valueQ12": r["valueQ12"],
                        "valueF": r.get("valueF"),
@@ -1099,6 +1126,7 @@ def family_census(driver_node):
             "awaitAnims", "timerC6s", "timerSets",
             "lightIntensities", "lensFlares", "worldEnvPairs",
             "charaTransparents", "charaMaterialSets",
+            "fireStarts", "fireKills",
             "spawns2", "cams",
             "boneCams",
             "camShifts", "heroRotYs", "dmsLoads", "machines", "dmsIndex",

@@ -18132,3 +18132,92 @@ drivers have no TransparentSet rows in the corpus (the decomp has none — corre
 THE COMMANDMENTS: upheld — every hunk verified against the decomp before ship; no false positives
 (the "9 case-body rows" spec line was corrected to 8 rows + 1 out-of-corpus site, verified against
 map_events.c); one issue one PR; cites in every hunk; never force push.
+
+## SESSION W179 RECORD (2026-12-25) — THE AQRM CUTSCENE FIRE LIT/KILL (V4 §2 / C4-F3, CONFIRMED)
+
+THE MANDATE: finish the uncommitted ~725-line fix (the previous agent hit its turn limit before
+build/test/commit): assess against the law, verify every hunk, complete the proving gates, E2E, commit, push.
+
+THE LAW (silent-hill-decomp, re-verified this session, zero trust): the engine LITS the fire at the
+AQRM driver's case 0 — map4_s01_2.c:822-870 (func_800D3420): the WHOLE s_MapOverlayHdr_5C block written
+field-by-field (field_1 = 3 the burn-down mode, field_C = 0xFA = 250 spawns) then
+sharedFunc_800CAAD0_1_s05() at :847 (fire.c:26-76: field_10 = Q12(1.0) for a non-zero mode, 250 free
+slots -> dormant, D_800C4414 |= 1<<0 at :75) — the ONLY such call in map4_s01 (rg: 1 hit: the room has
+NO fire outside the cutscene window). Mode 3 = env_effects.c:460-473 (field_10 ramps DOWN to 0; dormant
+respawn gated Rng(0,4095) > field_10 && Rng(0,15) != 0). KILLED at case 9 — map4_s01_2.c:933-953: the
+BACKWARD all-slot clear (every g_Particle_Buffer[i].field_A = 0) + Sd_SfxStop(Sfx_Unk1540) +
+WorldEnv_PresetsSet(7, 4); the SAME clear on the default clause (:1062-1065). The 1540 pair + the (7,4)
+env ride their own sfxCalls/worldEnvPair rows (W164/W172 — untouched).
+
+THE FIX (the previous agent's diff, verified hunk-by-hunk against the law, then completed):
+* EXTRACTOR (gen_driver_semantics.py): three CALL_PATTERNS — fireCfgMode
+  (sharedData_800D8568_1_s05.field_1 = N, the case's OWN mode write, popped by the same case's emitter
+  start), fireStart (sharedFunc_800CAAD0_1_s05() gated to corpus driver fns) and fireKillHead (the
+  BACKWARD ARRAY_SIZE head + the unconditional field_A = 0 body; the FILTERED forward clears of the
+  smoke/water families — map3_s05.c:591-597, map6_s04_2.c:4058-4064, map5_s02_2.c:789-795,
+  water.c:98-104 — are NOT this loop; map1_s05.c:313/map3_s05.c:538's emitter calls are NOT driver
+  files). driver_semantics.json: AQRM fireStarts [{step 0, fnGroup 1, mode 3, cfg Map4S01}] +
+  fireKills [{step 9}, {step -1}] — regenerating against the LAW tree reproduces the JSON
+  byte-identically (only the provenance path differs).
+* THE COMPILED TABLE + THE EMBED (gen_cutscene_drivers.py / glb_dms_embed.py): Sh1SemCFireStart
+  {step, fnGroup, mode, cfg} + Sh1SemCFireKill {step, fnGroup}; k_semCFireStarts == {(0,1,3,2)},
+  k_semCFireKills == {(9,1),(-1,1)}; the embed's fireStarts[]/fireKills[] families + the census (the
+  embed-first law; a staged ER0401.glb verified to carry them, AQSH1 correctly none).
+* THE MODULE (sh1_fire.c): the public hands sh1_fire_cutscene_hold() (the armed-session boot hold —
+  fire_reset parks every slot FREE for overlay 2: the engine's clear bit 0 + all-zero buffer),
+  sh1_fire_cutscene_start(cfg, mode) + sh1_fire_kill() (the pending-request queue, consumed at the
+  head of BOTH fire sync paths — the engine's own driver-case-body-then-family order,
+  game_sys_states.c:110-130/:184-185). The start re-applies the verbatim kFireCfgMap4S01 with the
+  engine's OWN mode + the emitter start; the cfg binding must match the booted family (a foreign
+  cfg row is the honest no-op — the driver writes ITS OWN room's table).
+* THE WALK CONSUMER (sh1_dms.c, +233 all fire-row code — NO timer/tick-area change): the row
+  structs, the embed parse (jarr fireStarts/fireKills, the cfg NAME -> the overlay index), the
+  compiled-twin copy, the max-step bounds, sem_fire_group at sem_enter_step (one-shot per step
+  visit, embed-first/compiled-fallback — the W172 envpair pattern verbatim) and the END hook 7c
+  (the driver's default-clause step==-1 rows — the W172 style).
+* THE ARMING HOLDS (sh1_main.c): the boot block (`ovr.cut && sc.sh1x.fireOverlay == 2` — ANY cutscene
+  armed in the boiler room holds the boot fire off: AQRM/AQSH1/SQSU share the overlay and NONE of the
+  other drivers lights it) + live_cutscene_arm's runtime re-arm (the Z browser rows). The PLAIN room
+  render keeps the sustained stand-in (the documented approximation — engine-law: no fire
+  pre-cutscene either).
+
+THE ENGINE-LAW CAVEAT (recorded): the fire rows belong to the PART-2 continuation driver
+func_800D3420 (fnGroup 1 — the aquarium-door TouchObbFacing event, map_events.c:156), a SEPARATE map
+event the engine re-enters; the port's walk correctly ends at part 1's own END (the disp==1
+no-auto-follow law), so the binary's boot cutscene shows the HOLD (no standing fire) and never the
+lit — the lit/kill is proven by the two harnesses.
+
+THE GATES (this session's completion): tools/tests/cutscene_fire_rows_test.py (NEW — the W172-gate
+pattern: A the decomp sweep, every emitter-start/backward-kill site in the 44-driver corpus has its
+row + the 5 filtered forward clears produce none; B the compiled tables + the AQRM entry; C the embed
++ generator; D the runtime seam; E the walk proof; F the module law) — ALL PASS.
+tools/tests/w179_fire_module_harness.c (NEW, the lightning_family_test.c pattern — the REAL fire
+machine: hold all-free / lit mode 3 + 250 dormant + field_10 = Q12(1.0) / the burn-down ramp
+(248 live at 20 s vs 0 at tick 1) / the one-tick kill + the inert post-kill family / the foreign-cfg
+no-op / the kept stand-in) — ALL PASS. The w156 walk harness: extended with the fn-group boot arg +
+the RECORDING fire stubs (and the base's pre-existing missing sh1_anm_npc_status_decrement stub
+fixed — the harness had FAILED TO LINK on main since W174); the AQRM.DMS walk: fn group 1 fires
+FIRESTART cfg=2 mode=3 at the case-0 entry + FIREKILL at case 9; fn group 0 never touches the fire.
+
+E2E (evidence/w179/): the AQRM auto-boot cutscene on a freshly-built ER0401 (the MAP4_S01 boiler
+room — built this session from the rip corpus; not previously staged): main vs fix at t=6/9/12 —
+DIFFERS (main 3832/4546/4579 B vs fix 1116/1789/1808 B; pngstat t=9: >100-brightness 2.3% -> 1.3%);
+ATTRIBUTION: main + --no-fire renders BYTE-IDENTICAL to the fix shot (the whole diff is exactly the
+standing fire). CONTROLS: the plain ER0401 room render main == fix BYTE-IDENTICAL (the stand-in
+kept); the AQSH1-armed renders identical (the camera never shows the fireplace — the hold is still
+the law there). The embed route: a staged ER0401.glb + glb_dms_embed.py --rooms ER0401 carries the
+family and the binary serves the whole cutscene from the GLB alone (the W114-R2 law). `make` 0
+warnings. Gates this session: cutscene_fire_rows (NEW) ALL PASS; w156 6 ok 0 FAIL; W172 envpair ALL
+PASS; embed_row_fields ALL PASS; default_clause_rows ALL PASS; cutscene_mode ALL PASS;
+driver_semantics 45 ok / 1 FAIL = the HIDDEN1 gaps census — VERIFIED PRE-EXISTING on main 9225532
+(the base extractor reproduces the identical failure); json_laws ALL PASS; the AQRM --cutscene-dump
+smoke rc=0.
+
+REMAINS: (a) the mode-3 BURN-DOWN mid-scene visual (fewer/smaller flames than the lit tick) is
+module-proven but not render-proven — the part-2 driver is unreachable in the binary (engine law,
+the separate map event); a future row-driven trigger UI could walk it. (b) MAP1_S05/MAP3_S05's own
+cutscene fire rows (map1_s05.c:313 the revisit EventFlag_130 branch, map3_s05.c:520-538 the case-10
+lit + the case-14 mode-1 write) are OUT OF the corpus driver files (the *_2.c fnGroups) — no
+extractor change was made for them (the rooms' sustained stand-in remains the documented
+approximation). (c) the driver_semantics HIDDEN1 gaps census failure is pre-existing on main —
+filed for the next wave.

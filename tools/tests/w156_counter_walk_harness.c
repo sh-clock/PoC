@@ -95,6 +95,30 @@ void sh1_cutscene_light_restore(void) {}
 void sh1_lens_flare_enable(void) {}
 /* W171: the disable half of the same seam (lens_flare.c:36-39) */
 void sh1_lens_flare_disable(void) {}
+/* W179 (AQRM fire audit): the cutscene fire lit/kill seams (sh1_fire.c —
+ * this harness holds the walk only; the stubs RECORD the walk's row
+ * firings: FIRESTART cfg=<overlay> mode=<field_1> / FIREKILL, the gate's
+ * row-consumer proof — the AQRM part-2 walk lights at case 0 with the
+ * engine's OWN mode 3 + cfg 2 and kills at case 9 + the default) */
+int g_w179FireStartCfg = -1, g_w179FireStartMode = -1, g_w179FireKills = 0;
+void sh1_fire_cutscene_start(int cfgOverlay, int mode) {
+    if (g_w179FireStartCfg < 0) {
+        g_w179FireStartCfg = cfgOverlay;
+        g_w179FireStartMode = mode;
+    }
+    printf("FIRESTART cfg=%d mode=%d\n", cfgOverlay, mode);
+}
+void sh1_fire_kill(void) {
+    g_w179FireKills++;
+    printf("FIREKILL\n");
+}
+/* W160-F6's statusDec seam (sh1_anm.h:42 — the harness does not include
+ * sh1_anm.c; the base's harness stub list predated the walk's own call,
+ * so the link failed on main — the inert stub, same law as the despawn
+ * pair above) */
+void sh1_anm_npc_status_decrement(const char *charaName) {
+    (void)charaName;
+}
 
 /* ---- the walk's fx seams (sh1_fx.c / sh1_anm.c later-component defs) -- */
 int sh1_anm_chara_anim_file_swap(const char *a, const char *b) {
@@ -109,10 +133,18 @@ void sh1_lightning_ground_static(int on) { (void)on; }
 
 int main(int argc, char **argv) {
     if (argc < 2) {
-        fprintf(stderr, "usage: w156_counter_walk_harness FILE.DMS [MAX_TICKS]\n");
+        fprintf(stderr, "usage: w156_counter_walk_harness FILE.DMS [MAX_TICKS] "
+                        "[FN_GROUP]\n");
         return 2;
     }
     int maxTicks = argc > 2 ? atoi(argv[2]) : 4000;
+    /* W179: the boot fn group (default 0 — the auto-boot driver). The
+     * corpus' event-dispatched continuations (AQRM's func_800D3420, the
+     * aquarium-door trigger at map_events.c:156) are SEPARATE map events
+     * the engine re-enters — the walk never auto-follows into them
+     * (sh1_dms.c's disp==1 END law), so the gate walks them from their
+     * own group index. */
+    int fnGroup = argc > 3 ? atoi(argv[3]) : 0;
     Sh1DmsPlayer *p = &g_cutPlayer;
     memset(p, 0, sizeof(*p));
     if (!sh1_dms_load(&p->dms, argv[1])) {
@@ -127,6 +159,15 @@ int main(int argc, char **argv) {
     /* the walk's compiled-tables route: the attach loaded the compiled
      * rows (sh1_dms_semc_find).  g_cutPlayer is the live consumer's own
      * player — the same struct the tick loop steps. */
+    if (fnGroup > 0) {
+        if (fnGroup >= p->semFnGroups) {
+            fprintf(stderr, "harness: fn group %d out of range (%d groups)\n",
+                    fnGroup, p->semFnGroups);
+            return 2;
+        }
+        p->semFnIdx = fnGroup;
+        p->semStep = 0;
+    }
     int prev = p->semStep;
     printf("STEP 0 0 -> 0\n");
     for (int tick = 1; tick <= maxTicks; tick++) {

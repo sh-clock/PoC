@@ -1,0 +1,13 @@
+W179 fire module law — the AQRM cutscene lit/kill (map4_s01_2.c:828-847 / :936-939 / :1062-1065)
+  PASS  T0 stand-in: the plain no-cutscene room still boots the sustained stand-in (180 live at frame 0)
+  PASS  T1 hold: the armed MAP4_S01 session boots all-free, 0 live (the engine's clear D_800C4414 bit 0 + all-zero buffer)
+  PASS  T2 lit: cfg.field_1 == 3 (the engine's own mode write, map4_s01_2.c:828)
+  PASS  T2 lit: field_10 == Q12(1.0) (the emitter start's non-zero-mode law, fire.c:56-58)
+  PASS  T2 lit: exactly 250 dormant (field_C = 0xFA spawns, fire.c:62-72), 0 live at the lit tick
+  PASS  T3 burn-down: field_10 ramped to 0 (((dt*field_2)>>5)/tick, env_effects.c:460-463)
+  PASS  T3 burn-down: the Rng(0,4095) > field_10 gate opened as the ramp fell (env_effects.c:464-473) — 248 live at t=20 s vs 0 at t=1 tick
+  PASS  T4 kill: all 450 slots free, 0 live in ONE tick (map4_s01_2.c:936-939)
+  PASS  T4 kill: the post-kill family stays inert (free slots never respawn under any mode)
+  PASS  T5 binding: a foreign-cfg fireStart row is the honest no-op (the driver writes ITS OWN room's table)
+
+W179 FIRE MODULE GATE: ALL PASS
