@@ -2664,11 +2664,15 @@ static void anm_npc_sfx_gate(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
         const Sh1NpcAnimSfxRow *r = &k_npcAnimSfx[t];
         if (strcmp(r->chara, name) != 0) continue;
         if (r->control != inst->npcControlState) continue;
-        /* the site's #if overlay guard (NULL = compiles under every) */
-        if (r->maps && overlay) {
+        /* the site's #if overlay guard (NULL = compiles under every).
+         * A guarded row with NO known overlay is UNPROVABLE — the engine
+         * compiled the site only under its guard list, so the port must
+         * NOT fire it on an overlay-less room (the no-false-positives
+         * law); skip, never assume. */
+        if (r->maps) {
             const char *seg = r->maps;
             int in = 0;
-            while (seg) {
+            while (seg && overlay) {
                 const char *bar = strchr(seg, '|');
                 size_t sl = bar ? (size_t)(bar - seg) : strlen(seg);
                 if (sl == strlen(overlay) &&
