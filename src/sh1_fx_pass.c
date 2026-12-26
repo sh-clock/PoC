@@ -47,21 +47,28 @@ static void fx_pass(Frame *fb, const Renderer *R, const CamPose *cam) {
      * pre-ease one); the exec=0 case prints the engine's own no-exec
      * verdict — the exec half's THREE producers: the call gate
      * (lightMode != Spot or lensFlareIntensity == 0, bodyprog_80055028.
-     * c:102-105), the inhibit flag (lens_flare.c:63), and Gate 2's vz
+     * c:102-106), the inhibit flag (lens_flare.c:63), and Gate 2's vz
      * <= proj/2 return (lens_flare.c:69-79). The stderr string keeps
      * the first-producer wording (behavioral surface — see the W145
      * report; the full attribution lives here).                      */
     int flareExecF = g_flaresys.syncDrawExecF;
     if (getenv("FOGPOC_FLAREDBG") && !flareExecF) {
         fprintf(stderr, "[flaredbg] exec=0 (lightMode!=Spot or "
-                "lensFlareIntensity==0; bodyprog_80055028.c:101-105)\n");
+                "lensFlareIntensity==0; bodyprog_80055028.c:102-106)\n");
     }
     if (!flareExecF) return;
     g_flaresys.syncDrawExecF = 0;
     if (g_flaresys.flareInhibit) return;
 
     /* occlusion probe: the engine reads back the 1x1 white TILE pixel at
-     * the light's screen center (pixels[0] & 0x7FFF) == 0x7FFF). PoC:
+     * the light's screen center (pixels[0] & 0x7FFF) == 0x7FFF) — but
+     * with a ONE-FRAME LAG: the exec parks buffer N's readback block at
+     * VRAM 784+8N (SetDrawMove, lens_flare.c:165), while shLensFlareDraw
+     * (game_main.c:222 — after the state collect at :199, before the OT
+     * walk — GsDrawOt, game_main.c:300) reads the OTHER buffer's block
+     * (rectX = buf==0 ? 792 : 784, lens_flare.c:215) = the block the
+     * PREVIOUS frame's exec parked — structurally one frame stale; the
+     * PoC probes the CURRENT frame's fb->z. PoC:
      * probe the depth buffer — visible iff NO opaque geometry closer
      * than the light depth at that pixel (fb->z < light depth = covered).
      *
@@ -277,7 +284,9 @@ static void fx_pass(Frame *fb, const Renderer *R, const CamPose *cam) {
         0x10, 0x10, 0x10, 1, R->opts.ps1, R->dither);
     }   /* V53: end of the visible-branch core quads                   */
     /* core quad 3 (lens_flare.c:384-399): grey min(rate*2,1)*48, offset
-     * hensin*9/2? engine FP_MULTIPLY(hensin, 9, Q12_SHIFT-1) = h*9/2   */
+     * engine FP_MULTIPLY(hensin, 9, Q12_SHIFT-1) = (h*9)>>11 = h*9/2048
+     * int units (18*h real engine px, h Q12 — FP_MULTIPLY(a,b,shift) is
+     * ((a)*(b))>>shift, fixed_point.h:85; NOT h*9/2)                   */
     {
         int r2 = nowRate * 2; if (r2 > 4096) r2 = 4096;
         int prim = fx_q12_mul(r2, 48);
