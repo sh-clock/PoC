@@ -8,7 +8,10 @@ CFLAGS  ?= -O2 -std=c99 -Wall -Wextra -Wno-unused-parameter
 LDFLAGS ?= -lm
 
 SRC = src/fog_poc.c
-# The unity-build components the stub #includes, in stub include order.
+# The unity-build components the stub #includes (SET-COMPLETE; the list
+# order is NOT the stub's include order — fog_poc.c owns that — and
+# src/sh1_worldobj.c is TU-nested inside sh1_mapdata.c, not stub-included;
+# W186-J: the old 'in stub include order' claim was false).
 # (W81-a8: the count in this comment went stale twice — stated 26 while the
 # list carried 27 after the 8fbbdfb3e0 DMS commit, then 28 after MapDataRun;
 # the count is dropped for good; see Makefile.mingw for the same fix.)
@@ -51,6 +54,13 @@ all: $(BIN)
 # W181: the same class for sh1_dms.c's cadence table (sh1_dms_cad_tab.h,
 # the generated per-step walk grid — included by the component, not the
 # stub).
+# W186-C: the same class for the two headers every earlier sweep missed:
+# sh1_anm.h (the ANM API header — included by sh1_anm.c, sh1_dms.c and
+# sh1_main.c, all components; W128-D added its GENERATED siblings
+# anm_map_infos/anm_npc_infos but not the API header itself) and
+# sh1_player_state_map.h (sh1_dms.c's generated player state table —
+# the npc_state/enemy_state siblings were added, the player one was
+# not). Editing/regenerating either left the stale binary.
 $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/flare_tim_data.h src/dr_wave_data.h src/water_tim_data.h \
     src/tv_tim_data.h src/fire_tim_data.h src/glass_tim_data.h src/sh_sine_table.h src/sh_font8.h \
@@ -61,6 +71,7 @@ $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/sh1_anm_map_infos.h src/sh1_anm_npc_infos.h \
     src/sh1_npc_state_map.h src/sh1_npc_enemy_state_map.h src/sh1_dms_dr_tab.h \
     src/sh1_audio_sfx.h src/sh1_cutscene_border_tab.h src/sh1_dms_cad_tab.h \
+    src/sh1_anm.h src/sh1_player_state_map.h \
     src/sh1_log.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 

@@ -41,11 +41,6 @@ KNOWN_MISALIGNED = {
     # Alessa's rows are named from the chara's anim ENUM (AlessaAnim_Kneel/
     # true) rather than from the array index, and one enum number is skipped,
     # so the emitted status runs ahead of the index from row 14 on.
-    "NPC_ALESSA",
-    # base Cybil (SBL.ANM): the same name-enum-vs-index class — the rows are
-    # named CybilAnim_N, the enum skips numbers, so from row 36 the emitted
-    # status (33) runs behind the array index (36).
-    "NPC_CYBIL",
 }
 
 CAT_ANIM_ENUM = {
@@ -142,7 +137,13 @@ def main():
         charas = entry.get("charas") or []
         if not rows or not charas:
             continue
-        has_nv = bool(rows) and rows[0].get("name") == "NO_VALUE"
+        # W185: the spacer-table form is ALSO the '<X>Anim_Still/false' +
+        # NULL '<X>Anim_Still/true' layout (the engine's own [255, 0, 2..]
+        # status bytes — ROM-verified across every copy,
+        # audit/w185/reports/rom_sweep.md; the W170-B NO_VALUE-named rows
+        # are the same law in the binary-decode naming).
+        has_nv = bool(rows) and (rows[0].get("name") == "NO_VALUE" or
+                                 (len(rows) > 1 and rows[1].get("playback") == "NULL"))
         for ch in charas:
             if ch in ("Harry", "Lisa", "BloodyLisa"):
                 continue
