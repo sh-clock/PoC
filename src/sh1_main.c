@@ -1,4 +1,7 @@
 #include "sh1_log.h" /* W155: the canonical log law (LOG_ERR/WARN/INFO/DBG) */
+#include "sh1_audio_sfx.h" /* W181-S2: the Sd_AudioStreamingCheck twin
+                              * (the ended-edge play-out poll) + the
+                              * cutscene audio disarm surface */
 /* ==================================================================== */
 /* W78 — THE AUTHENTIC 4:3 PRESENTATION (--aspect43)                     */
 /* The PS1 shows the 320x224 NTSC progressive framebuffer on a 4:3 TV: the */
@@ -265,6 +268,15 @@ static int sh1_cut_cicmp(const char *a, const char *b) {
  * exactly like a fresh scene load). */
 static char g_audioRoomGlb[600];
 
+/* W181-S2: the deferred room restore — set by sh1_cutscene_audio_end
+ * when the cutscene ends while a dialogue XA line is still streaming
+ * (the play-out law block below); the selfview's ended-block poll
+ * (sh1_cutscene_audio_restore_poll) completes the restore once the
+ * stream twin reaches None; a scrub back hands it to the guard (the
+ * W182 repair: a failed re-arm delivers it, a successful one clears
+ * it — the rearm). */
+static int s_csRestorePending = 0;
+
 /* W108: the cutscene-audio ROOM RESTORE — the engine's SysState_Gameplay
  * return law (the map driver's cutscene-exit form: Sd_SfxStop of the
  * cutscene's own loops — map0_s00_2.c:1176 func_800DBE00 / :1249 the
@@ -276,30 +288,25 @@ static char g_audioRoomGlb[600];
  * through the new cutscene, the owner's "two related audio tracks
  * together / one is used in the NEXT cutscene"), and the cutscene END
  * (the driver's terminal state below). No-ops when nothing is armed. */
-static void cutscene_audio_room_restore(void) {
-    if (!sh1_audio_cutscene_active()) return;
-    /* W181 (S3/BGM): THE STICKY SONG-CHANGE CONSULT — read BEFORE the
-     * disarm (the latch survives it; consumed below). The engine's law
-     * at the next Sd_BgmControl pass (song_control.c:46-89) after a
-     * driver's Bgm_SongChange write (bgm_update.c:361-367 — NURSE1's
-     * case 0 x2, map7_s01_2.c:257 / map7_s02_2.c:393, both
-     * BgmCmd_Track4): Sd_BgmUpdate (:137-143) re-runs the map bgmEvent
-     * decision ONLY for BgmCmd_UpdateTrack — the sticky value overrides
-     * the map's per-room default (the room program's own track must NOT
-     * start) — and Sd_ActiveBgmCheck (:91-103) sees the crossfaded
-     * target already playing: the seamless no-op, the song keeps
-     * sounding straight through the cutscene end. */
-    int sticky = sh1_audio_cutscene_sticky_active();
-    /* W178: the UpdateTrack keep-song form — when the armed program
-     * carried no song of its own (the BgmCmd_UpdateTrack data-only
-     * class), the ROOM song kept sounding through the whole cutscene
-     * (the engine's unconditional Bgm_Update, game_sys_states.c:143)
-     * and must NOT be re-parsed/restarted here: the map track plays
-     * straight through the cutscene end with no restart. The verdict is
-     * read BEFORE the disarm clears the armed flag (the ownership flag
-     * itself survives until the next arm). */
-    int ownedBgm = sh1_audio_cutscene_owned_bgm();
-    sh1_audio_cutscene_disarm();
+static void cutscene_audio_room_restore_now(int ownedBgm, int sticky) {
+    /* W181-S2 split: the UNGUARDED second half — the room program's own
+     * re-parse. The disarm (the exit law's first half) may have ALREADY
+     * run (the play-out form below disarms at the ended edge and the
+     * deferred poll completes the re-parse LATER, when the XA stream
+     * twin reaches None — `sh1_audio_cutscene_active()` is 0 by then,
+     * so the guarded wrapper below would no-op the restore away).
+     * W182 rebase (the composition law, the #879 audit precedent): the
+     * W178 keep-song law AND the W181 sticky song-change law BOTH fold
+     * INTO the split — ownedBgm/sticky are the CALLER's verdicts (read
+     * BEFORE its disarm at every surface; the ownership flag and the
+     * sticky latch both survive the disarm until the next arm — the
+     * post-disarm consults in the deferred poll read the same values:
+     * the sticky-active verdict is stable across the disarm because the
+     * disarm's sh1_bgm_stop is gated OFF when sticky is active, and
+     * g_csOwnsBgm/g_csStickyBgm are only cleared at the next arm), so
+     * the UpdateTrack class's deferred restore keeps the room song
+     * alive and the NURSE1 sticky class keeps the handed-over track —
+     * exactly like the guarded one. */
     if (g_audioRoomGlb[0]) {
         Glb g;
         if (glb_open(&g, g_audioRoomGlb)) {
@@ -341,15 +348,122 @@ static void cutscene_audio_room_restore(void) {
     if (sticky) sh1_audio_cutscene_sticky_clear();
 }
 
+static void cutscene_audio_room_restore(void) {
+    /* W182 repair (the auditor's issue 1): the OWED bit consults the
+     * guard. After the ended edge deferred the room re-parse (the W181-
+     * S2 play-out form: the disarm ALREADY ran there, the poll owns
+     * the delivery), `sh1_audio_cutscene_active()` is 0 — the guard's
+     * old "no-ops when nothing is armed" form would no-op the OWED
+     * restore away at every surface that runs while the cutscene
+     * stands ended (a scrub-back whose re-arm FAILS — the !dmsPath /
+     * no-block early paths, the Z-key disarm, the browse arm-refusal):
+     * the cancelled restore left the room program DOWN until the next
+     * successful arm. The owed bit (s_csRestorePending — the "room
+     * program down" state) passes the guard instead; the verdict is
+     * the ownership flag's own POST-disarm consult (g_csOwnsBgm
+     * deliberately survives the disarm until the next arm — the exact
+     * form sh1_audio.c's disarm comment designs for this restore), and
+     * the disarm itself no-ops when nothing is armed. */
+    int owed = s_csRestorePending;
+    if (!sh1_audio_cutscene_active() && !owed) return;
+    /* W178: the UpdateTrack keep-song form — when the armed program
+     * carried no song of its own (the BgmCmd_UpdateTrack data-only
+     * class), the ROOM song kept sounding through the whole cutscene
+     * (the engine's unconditional Bgm_Update, game_sys_states.c:143)
+     * and must NOT be re-parsed/restarted here: the map track plays
+     * straight through the cutscene end with no restart. The verdict is
+     * read BEFORE the disarm clears the armed flag (the ownership flag
+     * itself survives until the next arm). */
+    /* W181 (S3/BGM): THE STICKY SONG-CHANGE CONSULT — read BEFORE the
+     * disarm (the latch survives it; consumed in the _now half). The
+     * engine's law at the next Sd_BgmControl pass (song_control.c:46-89)
+     * after a driver's Bgm_SongChange write (bgm_update.c:361-367):
+     * Sd_BgmUpdate (:137-143) re-runs the map bgmEvent decision ONLY for
+     * BgmCmd_UpdateTrack — the sticky value overrides the map's
+     * per-room default (the room program's own track must NOT start) —
+     * and Sd_ActiveBgmCheck (:91-103) sees the crossfaded target
+     * already playing: the seamless no-op, the song keeps sounding
+     * straight through the cutscene end. */
+    int sticky = sh1_audio_cutscene_sticky_active();
+    int ownedBgm = sh1_audio_cutscene_owned_bgm();
+    if (owed) s_csRestorePending = 0;   /* the owed restore is delivered */
+    sh1_audio_cutscene_disarm();
+    cutscene_audio_room_restore_now(ownedBgm, sticky);
+}
+
 /* W108: the cutscene END — the driver's own exit (the map event machine's
  * terminal state: the border FadeOut at map3_s02_2.c:365 / map0_s00_2.c
  * :217 already rides the ended flag in the selfview tick; the AUDIO side
  * is the same law's Sd_SfxStop + SysState_Gameplay song return). Called
  * from sh1_playback_selfview.c on the ended EDGE (a scrub back re-arms
  * through sh1_cutscene_audio_rearm — the driver re-running its states
- * from the rewound timer). */
+ * from the rewound timer).
+ * W181-S2: THE PLAY-OUT. The engine ends a dialogue XA line by the
+ * VBLANK AUTO-STOP ALONE — xaAudioLength = gSDXATable[idx].audioLength +
+ * 32 (sd_call.c:935) against VSync(SyncMode_Count) - vSyncTimeSinceBoot
+ * (sd_call.c:1732-1736, the stop task added at :1785-1796) — WALL CLOCK,
+ * independent of sysState: a line fired near a cutscene's end keeps
+ * streaming PAST the end, into gameplay (NURSE2's 4662 = 9.23 s fired
+ * ~15 s into a ~20 s scene rides ~4 s past the END). The port's room
+ * restore re-parses the room GLB (sh1_audio_parse -> sh1_audio_free —
+ * the pool teardown), which CUT the in-flight line dead at this edge.
+ * The engine's own reset paths wait for the stream first — warm_boot.c:
+ * 102-123 spins `while (Sd_AudioStreamingCheck() != None)` before the
+ * CD reset — so the restore now defers the same way: the cutscene's own
+ * program (its loops + song — the disarm below, the W108 exit law's
+ * first half) stops NOW, and the room re-parse waits until the port's
+ * Sd_AudioStreamingCheck twin (sh1_audio_dialogue_xa_check — the W166
+ * task-pool timeline: the fire, the stop walk, the load walk, the line's
+ * own window, the auto-stop's walk) reports None. The per-frame poll
+ * (sh1_cutscene_audio_restore_poll, called from the selfview's ended
+ * block) completes it; a scrub back cancels (sh1_cutscene_audio_rearm).
+ * The twin rides the walk's dt (sh1_audio_dialogue_xa_clock at the
+ * sh1_dms_sem_walk top — it keeps ticking after `ended`), so a viewer
+ * PAUSE at the edge freezes the play-out with the room's return — the
+ * port's uniform pause semantics (documented). */
 void sh1_cutscene_audio_end(void) {
-    cutscene_audio_room_restore();
+    /* the W108 no-op form: nothing armed — the room's own program is
+     * already live (the arm-refusal contract). */
+    if (!sh1_audio_cutscene_active()) return;
+    /* the W178 verdict read BEFORE the disarm (the W181-S2 composition:
+     * the UpdateTrack class's song keeps sounding through the ended
+     * edge — the disarm's sh1_bgm_stop stays gated on the ownership) */
+    int ownedBgm = sh1_audio_cutscene_owned_bgm();
+    int sticky = sh1_audio_cutscene_sticky_active();
+    /* the exit law's first half runs NOW: the cutscene's own SFX loops +
+     * song stop (the engine's SysState_Gameplay Sd_SfxStop family —
+     * map0_s00_2.c:1176 func_800DBE00 / :1249); the XA dialogue line is
+     * NOT the loop family — its end is the vblank auto-stop's alone. */
+    sh1_audio_cutscene_disarm();
+    if (sh1_audio_dialogue_xa_check() != SH1_XA_CHK_NONE) {
+        s_csRestorePending = 1;
+        LOG_DBG("[audio] the cutscene ended mid-line — the room restore "
+               "defers until the XA stream expires (the play-out law, "
+               "sd_call.c:1732-1796; the engine's own wait form, "
+               "warm_boot.c:102-123)\n");
+        return;
+    }
+    s_csRestorePending = 0;
+    cutscene_audio_room_restore_now(ownedBgm, sticky);
+}
+
+/* W181-S2: the deferred restore's per-frame poll — called from the
+ * selfview's ended block (every frame while the cutscene stands ended,
+ * unpaused: the walk keeps ticking the XA clock there). Completes the
+ * room program's return once the stream twin reaches None (the line's
+ * whole window: load walk + own duration + the auto-stop walk). */
+void sh1_cutscene_audio_restore_poll(void) {
+    if (!s_csRestorePending) return;
+    if (sh1_audio_dialogue_xa_check() != SH1_XA_CHK_NONE) return;
+    s_csRestorePending = 0;
+    /* the UNguarded form — the disarm already ran at the ended edge;
+     * the verdict is the flag's own POST-disarm consult (g_csOwnsBgm
+     * deliberately survives the disarm until the next arm — the exact
+     * form sh1_audio.c's disarm comment designs for this restore) */
+    cutscene_audio_room_restore_now(sh1_audio_cutscene_owned_bgm(),
+                                     sh1_audio_cutscene_sticky_active());
+    LOG_DBG("[audio] the XA stream expired past the cutscene's end — the "
+           "room's own program restored (the play-out law complete)\n");
 }
 
 /* W108: the scrub-back re-arm — the rewound cutscene re-runs its driver
@@ -359,6 +473,17 @@ void sh1_cutscene_audio_end(void) {
  * named program; a refusal (no block / no GLB) restores the room program
  * (the arm-failure contract). */
 void sh1_cutscene_audio_rearm(const char *dmsPath) {
+    /* W181-S2: the cutscene RESUMES — the pending room restore dies with
+     * the ended state (the re-arm below re-arms the program; a leftover
+     * pending restore would re-parse the room MID-cutscene).
+     * W182 repair (the auditor's issue 1): the pending bit no longer
+     * dies at the ENTRY. A re-arm that FAILS (the !dmsPath early path,
+     * the no-block refusal) must DELIVER the owed restore — the ended-
+     * edge disarm already ran, so the room program is DOWN and the
+     * guard below passes on the owed bit and restores the room NOW
+     * (the arm-failure contract, not the "room program down until the
+     * next successful arm" corner). A re-arm that SUCCEEDS clears the
+     * bit HERE: the new program owns the audio, nothing is owed. */
     if (!dmsPath || !dmsPath[0] || !g_audioRoomGlb[0]) {
         cutscene_audio_room_restore();
         return;
@@ -371,10 +496,11 @@ void sh1_cutscene_audio_rearm(const char *dmsPath) {
     const JValue *aud = sh1_audio_node(g.json);
     int armed = sh1_audio_cutscene_arm(aud, g.json, dmsPath);
     glb_close(&g);
-    if (armed)
+    if (armed) {
+        s_csRestorePending = 0;   /* W182: the success owns the audio */
         LOG_DBG("[audio] cutscene program re-armed: %s (the replay's own "
                "EventState_Initialize law)\n", dmsPath);
-    else
+    } else
         cutscene_audio_room_restore();
 }
 
