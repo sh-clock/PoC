@@ -4153,7 +4153,18 @@ static void cs_xa_corpus_scan(const char *const *want, int nWant) {
          * (which GLBs opened, how many rows registered, what it cost). */
         double ms = (cs_xa_scan_now() - t0) / cs_xa_scan_now_s() * 1000.0;
         if (ms < 0.0) ms = 0.0;
-        char list[1200];
+        /* W181: list starts EMPTY — a sweep whose every GLB registers 0
+         * rows (a room-GLB-only corpus: no staged chara GLBs anywhere)
+         * writes NOTHING into list below (every row hits the rows[i]==0
+         * continue), and the old uninitialized buffer printed whatever
+         * stack bytes preceded this frame — garbage bytes (non-UTF8
+         * included, stable per binary/argv) hit the always-on summary
+         * line and crashed text-mode consumers of the log (bgm_layer_
+         * test's CAFE leg: subprocess text=True decode, UnicodeDecode
+         * Error — reproduced 6/6 on the room-only corpus). The empty-
+         * string summary ("— 6 GLB(s) opened, 0 rows") is the truthful
+         * line for that corpus. */
+        char list[1200] = "";
         int off = 0;
         for (int i = 0; i < opened && off < (int)sizeof(list) - 40; i++) {
             /* the sweep's voiceless GLBs carry no registration evidence —
