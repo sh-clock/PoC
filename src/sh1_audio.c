@@ -5400,9 +5400,58 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
         vi = xa_pool_bind(sfxId);
         sh1_perf_exit();
         if (vi < 0) {
+            /* W183-F3: THE DATA-ONLY FIRE COMPLETES (the 12 XA tails —
+             * ENDC 4814/4815, LAST12's AR-family ids, UFO2 9315 — the
+             * rip's chara-GLB payload gap, NEVER the engine's). The
+             * engine streams XA from CD: Sd_XaAudioPlayTaskAdd's own
+             * xaFileIdx test (sd_call.c:832) is TRUE for every shipped
+             * audioCmd id — a payload-absent fire NEVER occurs there,
+             * and the engine's fire ALWAYS runs the WHOLE task add:
+             * the pending flag + vSync reset (:834-836), TaskPoolAdd(2)
+             * (the implicit stop from the standing volume, :838), the
+             * SYNCHRONOUS xaAudioIdx write (:840 — Sd_AudioStreaming-
+             * Check reads XaPlaying THIS tick), TaskPoolAdd(1) (the
+             * 8-state load walk, :843), and the stream clock the
+             * executor runs (audioLength + 32 VBlanks, :935/:1732-1797)
+             * — the dialogue page's XA-load hold and the drivers' exit
+             * gates ride exactly that arm (map_msg.c:122-139,
+             * events_util.c:564-576). The port's data-only row keeps
+             * the engine's fire-completion semantics minus the audible
+             * voice: the TASK-POOL TIMELINE arms verbatim below, the
+             * serial volume writes land (volumeXa's own state — the
+             * next stop walk's fade origin), and the stream clock runs
+             * the honest +32-VBlank tail (audioLength is unknowable
+             * without the payload — the engine's gSDXATable row exists
+             * there and its executor would run its own audioLength+32).
+             * The AUDIBLE surface alone stays out — no voice (no
+             * payload — the line is silent) and no duck (the W149
+             * payload-bound law stands: the duck is the audible line's
+             * own arm, sd_call.c:861-866). The dialogue timing, the
+             * stream-generation latch and the page advance continue
+             * exactly as the engine's — just silently. */
             LOG_DBG("[audio] dialogue XA sfxId %d: no payload staged — "
-                   "data-only\n", sfxId);
-            return -1;
+                   "data-only; the fire COMPLETES (the engine's own "
+                   "task-pool arm, sd_call.c:828-844 — the line is "
+                   "silent)\n", sfxId);
+            g_xaStopTicks = xa_stop_walk_ticks(g_xaVol);  /* TaskPoolAdd(2) */
+            g_xaLoadTicks = 0;        /* the compaction's task-1 removal */
+            g_xaTaskPending = 0;      /* the compaction's pending clear   */
+            g_xaIdxEngine = sfxId;    /* :840 — the sync xaAudioIdx write  */
+            g_xaTaskPending = 1;      /* :834 — armed for the load walk    */
+            g_xaIdxQueued = sfxId;   /* the xaAudioIdxCheck form          */
+            g_xaLoadTicks = 8;        /* TaskPoolAdd(1): the load walk     */
+            int serialVol = xa_line_serial_vol(sfxId);
+            g_xaVol = serialVol;                 /* gSDVolConfig.volumeXa  */
+            g_xaVolToSet = serialVol;            /* volumeXaToSet (:900-901
+                                                * — the play's Initialize
+                                                * write, ported to the arm) */
+            g_dlgStreamLeft = 32.0;   /* audioLength 0 + the 32-VBlank tail
+                                       * (sd_call.c:935) — the honest floor
+                                       * for a row the port cannot read   */
+            g_dlgStreamGen++;         /* the NEW stream's generation latch  */
+            return -1;   /* no voice slot: the data-only marker (the callers
+                        * ignore it — sh1_audio_sd_call's fire stands, the
+                        * task-pool timeline above IS the fire's effect) */
         }
         if (g_dlgBindCount < SH1_AUDIO_MAX_XA) {
             g_dlgBind[g_dlgBindCount].sfxId = sfxId;
@@ -5441,8 +5490,10 @@ int sh1_audio_dialogue_xa_fire(int sfxId) {
      * of the line (sd_call.c:861-866; the gate there is `bgmFadeSpeed ==
      * 0`, honoured inside sh1_bgm_xa_duck). The engine reaches this arm
      * only for a line with a real XA row (`xaFileIdx != 0`,
-     * sd_call.c:832) — i.e. exactly the payload-bound path above; the
-     * data-only early return stays silent, as the engine does.        */
+     * sd_call.c:832) — i.e. exactly the payload-bound path above. W183-F3:
+     * the data-only completion (the block above) keeps this payload-bound
+     * law on purpose — the duck is the AUDIBLE line's own arm, and the
+     * port's data-only line is silent (nothing to duck for).            */
     sh1_bgm_xa_duck(1);
     v->counter = 0;                            /* the SPU key-on reset */
     v->playing = 1;                             /* (spu.cpp:975)         */

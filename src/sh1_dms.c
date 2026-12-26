@@ -815,6 +815,11 @@ typedef struct {
                                       * guard `g_Cutscene_Timer >= Q12(x)`
                                       * (map6_s04_2.c:2581)               */
     int32_t timerGeQ12;
+    char fn[16];                     /* W183-F4: the driver fn the row's
+                                      * site lives in (the GLB embed's cite
+                                      * source) — the same-fn branch-pair
+                                      * law at sem_msg_at; "" = the compiled
+                                      * fallback (no fn carried there)     */
 } Sh1DmsSemMsg;
 
 /* sh1_anm.c NPC twins (unity include order: sh1_dms.c precedes sh1_anm.c - hoisted
@@ -2185,6 +2190,10 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     m->fnGroup = fg;
                     m->msgIdx = idx;
                     m->plain = jint(mv, "plain", 0) != 0;
+                    /* W183-F4: the row's driver fn (the branch-pair law
+                     * below — the same case body's if/else sites); the
+                     * compiled fallback carries none ("") */
+                    snprintf(m->fn, sizeof(m->fn), "%s", jstr(mv, "fn", ""));
                     /* W161-F3: the timer guard (absent = unguarded) */
                     m->hasTimerGe = jint(mv, "timerGe", 0) != 0;
                     m->timerGeQ12 = jint(mv, "timerGuardQ12", 0);
@@ -5460,11 +5469,61 @@ static int32_t sem_timer_after_advance(const Sh1DmsPlayer *p, int step,
     return nt;
 }
 
+/* W183-F4: THE SAME-FN BRANCH PAIR — two msg rows at the same (fnGroup,
+ * step) whose site lives in the SAME driver fn are the same case body's
+ * if/else sites (GARAGE1 case 28: `if (flags 396 && 397 && 398)
+ * Event_DisplayMapMsg(38) else Event_DisplayMapMsg(44)`,
+ * map5_s03_2.c:510-522). The headless default replays every savegame
+ * flag FALSE, so the TRUE-branch row (the if-body, extracted FIRST in
+ * source order) is rejected and the ELSE-side row — the LAST row of the
+ * pair — fires, exactly the engine's own branch. Rows of DIFFERENT fns
+ * at the same step are the dual-overlay twins (NURSE1's s01/s02 rows
+ * share fnGroup 0 through fnGroup consolidation but live in different
+ * driver fns) — the booted overlay's row (the first) stands, the
+ * pre-W183 law. Rows without a fn (the compiled fallback's "") keep the
+ * first-row pick (the fallback carries no fn — the documented
+ * first-row divergence there). */
 static const Sh1DmsSemMsg *sem_msg_at(const Sh1DmsPlayer *p, int step) {
-    for (int i = 0; i < p->semMsgsN; i++)
-        if (p->semMsgs[i].fnGroup == p->semFnIdx &&
-            p->semMsgs[i].step == step) return &p->semMsgs[i];
-    return NULL;
+    const Sh1DmsSemMsg *hit = NULL;
+    for (int i = 0; i < p->semMsgsN; i++) {
+        if (p->semMsgs[i].fnGroup != p->semFnIdx ||
+            p->semMsgs[i].step != step) continue;
+        if (!hit) { hit = &p->semMsgs[i]; continue; }
+        if (hit->fn[0] && p->semMsgs[i].fn[0] &&
+            !strcmp(p->semMsgs[i].fn, hit->fn))
+            hit = &p->semMsgs[i];   /* the pair's else side (last in src) */
+    }
+    return hit;
+}
+/* W183-F4: THE DEFERRED POST-COMPLETION JUMP — the engine's
+ * `g_SysWork.sysStateSteps[0] != N`-guarded StateStepSet behind a case
+ * body's own Event_DisplayMapMsg (GARAGE1 case 6, map5_s03_2.c:374-381)
+ * fires on the message's FINISH tick — the tick the plain form's
+ * SelectEntry0 advance (events_util.c:185-206: Event_SysStateStepIncrement
+ * -> game.h:448-468 sysStateSteps[0]++) has ALREADY moved the step past
+ * N, making the guard's first component TRUE. Called from the msg gate's
+ * two FINISH paths (the timer-armed FINISH and the W103-A input-advance
+ * take — the engine's skip path lands the same SelectEntry0) right after
+ * their own `p->semStep = step + 1`, exactly the engine's own body order
+ * (the helper's increment, THEN the guarded stepSet). */
+static void sem_msg_completion_jump(Sh1DmsPlayer *p, int step) {
+    for (int i = 0; i < p->semJumpsN; i++) {
+        if (p->semJumps[i].fnGroup != p->semFnIdx) continue;
+        if (p->semJumps[i].step != step) continue;
+        if (p->semJumps[i].guard == 0) continue;   /* the entry class */
+        if (p->semJumps[i].guard >= 5) continue;    /* the counter stage */
+        if (!sem_msg_at(p, step)) continue;         /* only the msg sites */
+        if (!sem_guard_pass(p->semJumps[i].guard)) continue;
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: the post-completion "
+                   "SysWork_StateStepSet(0, %d) — the message helper "
+                   "advanced the step (the `steps != %d` guard, "
+                   "map5_s03_2.c:374-381 + events_util.c:185-206)\n",
+                   step, p->semJumps[i].target, step);
+        p->semStep = p->semJumps[i].target;
+        return;   /* the engine's StateStepSet re-points once, the tick's
+                   * own case break ends it */
+    }
 }
 static const Sh1DmsSemTimer *sem_timer_at(const Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < p->semTimersN; i++)
@@ -8025,6 +8084,21 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * map7_s03_3.c:6838-6856: `if (EventFlag_449) {...
              * StateStepIncrement} else { SysWork_StateStepSet(0, 38); }` —
              * the default walk jumps 33 -> 38 (cases 34-37 never run). */
+            /* W183-F4: THE POST-COMPLETION GUARD — a GUARDED stepSet at a
+             * step that ALSO carries a message row sits behind the
+             * engine's `g_SysWork.sysStateSteps[0] != N` test INSIDE the
+             * case body, AFTER the Event_DisplayMapMsg call (GARAGE1
+             * case 6, map5_s03_2.c:374-381): the `!= N` component reads
+             * "the message helper has already advanced the step" — the
+             * plain form's Event_SysStateStepIncrement on SelectEntry0
+             * (events_util.c:185-206 + game.h:448-468) — so the jump
+             * NEVER fires at the entry tick (the step IS N there, the
+             * guard's first component FALSE); it fires on the message's
+             * FINISH tick, after the msg gate's own advance (the
+             * deferred hook at sem_msg_completion_jump below — the
+             * corpus's only such row is GARAGE1 case 6). */
+            if (p->semJumps[i].guard != 0 && sem_msg_at(p, step))
+                continue;   /* deferred to the message's completion tick */
             if (p->semJumps[i].guard >= 5)
                 continue;   /* W156-D: the counter rows fire in the walk's
                              * counter stage — the threshold needs the
@@ -8191,6 +8265,13 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semMsgIdx = -1;
                     p->semStep = step + 1;         /* SysWork_StateStepIncrement(0) —
                                                     * events_util.c:571-573 */
+                    /* W183-F4: the engine's own body order — the plain
+                     * form's SelectEntry0 advance just moved the step
+                     * past N, so the `steps[0] != N`-guarded StateStepSet
+                     * behind the message call fires on THIS tick
+                     * (GARAGE1 case 6: the 6 -> 8 skip — the message
+                     * completed first, exactly the engine's own law) */
+                    sem_msg_completion_jump(p, step);
                     p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
                     advanced = 1;                  /* W152 */
                     /* W136-T2: NO continue — the SysWork_StateStep-
@@ -8249,6 +8330,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                                                     * VoiceDialog gate) */
                             p->semMsgIdx = -1;
                             p->semStep = step + 1;
+                            /* W183-F4: the same post-completion law as
+                             * the timer-armed FINISH above (the engine's
+                             * skip path lands the same SelectEntry0) */
+                            sem_msg_completion_jump(p, step);
                             p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
                             advanced = 1;          /* W152 */
                             /* W136-T2: the same SelectEntry0 law as the

@@ -246,11 +246,15 @@ int main(void) {
                             "(:312-315 — mirrored for exactness)");
 
     /* ---- S8: the PORT-ONLY data-only release — an armed lead with an
-     * idle twin (the W134 data-only fire never arms it, sh1_audio.c:
-     * 5094-5098). The ENGINE would hold forever (unreachable on
+     * idle twin. Pre-W183-F3 the data-only fire never armed the twin
+     * (the early return, sh1_audio.c's old form); the W183-F3 fire
+     * COMPLETES the task-pool arm, so a REAL data-only fire now arms
+     * the twin and the ladder runs normally. The ENGINE would hold
+     * forever on an armed lead with an idle stream (unreachable on
      * hardware — every shipped audioCmd id has a gSDXATable row); the
      * port RELEASES (the reject-not-crash divergence, documented at
-     * the hold block). ------------------------------------------------- */
+     * the hold block — the never-hang guard for the genuinely-idle
+     * class, e.g. the disabled-audio boot). --------------------------- */
     printf("[S8] the data-only release (the documented port divergence)\n");
     sh1_mapmsg_start(&m, "~J0(0.2)Hi~E ");
     m.voiceDialog = 1;
