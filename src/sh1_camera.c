@@ -901,7 +901,10 @@ static double camtrack_cycle_duration(const CamTrack *tr) {
 /* exactly like vcam_pose_from_matrix (sh1_vcam.c:2586-2642): the engine */
 /* camera world matrix columns are X (right), Y (DOWN), Z (forward), and  */
 /* the glTF camera axes are right = S*X, up = -(S*Y), back = -(S*Z) —     */
-/* Shepperd (quat_from_basis, sh1_math.c:147-179) + quat_norm.           */
+/* Shepperd (quat_from_basis, sh1_math.c — line cites here are drift-
+ * fragile across concurrent PRs that edit sh1_math.c above the function
+ * (e.g. #902's v3_dist block shifts it +6); the anchor is the function)
+ * + quat_norm.                                                           */
 /*                                                                       */
 /* The JS twin (the authoring ground truth) is tools/camtrack.html's     */
 /* engineLookAtQuat() — the SAME integer law (the JS builds the          */
