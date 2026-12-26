@@ -327,11 +327,19 @@ static int32_t anm_timestep_get(const AnmModel *model, const AnmInfo *info,
     return 0;
 }
 
-/* Anim_BonesInit (anim.c:31-69, VERBATIM) — bone 0 stays zeroed
- * (GsInitCoordinate2, anim.c:39); the super chain lives in the header's
- * parent table (the port composes by index). */
+/* Anim_BonesInit (anim.c:31-69, VERBATIM) — bone 0 carries the IDENTITY
+ * GsInitCoordinate2 writes (anim.c:39): GsInitCoordinate2(NULL, boneCoords)
+ * copies GsIDMATRIX — the unit matrix: rotation diag Q12(360) = 4096,
+ * zero translation, flg 0 (libgs matrix.o @0x8009507C; GsIDMATRIX is the
+ * .bss unit matrix GsInitGraph2 fills, gs_001.o @0x80094900; the decomp's
+ * own comment at items/item_screens_3.c:3529: "base->coord is set to
+ * identity matrix (GsIDMATRIX)").  The memset gives t = 0 / flg = 0; the
+ * diagonal below completes the GsIDMATRIX copy.  The super chain lives
+ * in the header's parent table (the port composes by index). */
 static void anm_bones_init(const Sh1Anm *a, AnmBoneCoord *bc) {
     memset(&bc[0], 0, sizeof(AnmBoneCoord));
+    for (int i = 0; i < 3; i++)
+        bc[0].m[i * 3 + i] = ANM_Q12_ANGLE_360;   /* the GsIDMATRIX diag */
     for (int boneIdx = 1; boneIdx < a->boneCount; boneIdx++) {
         /* no translation channel: copy translationInitial (anim.c:49-55) */
         if (a->traIdx[boneIdx] < 0) {
@@ -2335,9 +2343,13 @@ static int sh1anm_skin_parse(Glb *g, AnmChara *c, const char *path) {
 
 /* the no-ANM bind init: the GLB's own skeleton (the F1b node TRS = the
  * ANM bind locals, so this mirrors Anim_BonesInit's static-bone output;
- * bone 0 stays zeroed exactly like GsInitCoordinate2, anim.c:39) */
+ * bone 0 carries the IDENTITY GsInitCoordinate2 writes (anim.c:39 — the
+ * GsIDMATRIX copy: diag 4096, zero translation, flg 0; see the full law
+ * note at anm_bones_init above)) */
 static void anm_bones_init_glb(const AnmChara *c, AnmBoneCoord *bc) {
     memset(&bc[0], 0, sizeof(AnmBoneCoord));
+    for (int i = 0; i < 3; i++)
+        bc[0].m[i * 3 + i] = ANM_Q12_ANGLE_360;   /* the GsIDMATRIX diag */
     for (int b = 1; b < c->boneCount; b++) {
         for (int i = 0; i < 3; i++)
             bc[b].t[i] = c->glbBindT[b][i];
