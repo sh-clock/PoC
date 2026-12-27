@@ -3903,6 +3903,30 @@ int sh1_anm_player_keyframe(void) {
     return -1;
 }
 
+/* W190: Player_AnimLock/Unlock (player.c:636-649) via
+ * Player_AnimFlagsClear/Set (include/bodyprog/player/player.h:523-538)
+ * — the write on BOTH models (chara + extra = the port's lower + upper
+ * halves). Locked: Anim_TimestepGet (anim.c:17-29) returns Q12(0) — the
+ * anim HOLDS ITS POSE while the bones still update under Visible
+ * (anim.c:267/:332/:387/:451); the port's own gates are already
+ * VERBATIM (anm_timestep_get + the anm_play_* guards, sh1_anm.c) —
+ * this is the missing WRITER the driver rows ride
+ * (Event_CharaAnimCmdExecute(CharaAnimCmd_AnimLock/Unlock, &PLAYER_
+ * CHARA(), ...), events_util.c:135-155). */
+void sh1_anm_player_set_unlocked(int set) {
+    for (int i = 0; i < g_anmInstCount; i++) {
+        AnmCharaInst *inst = &g_anmInsts[i];
+        if (!inst->c || !inst->c->isPlayer) continue;
+        if (set) {
+            inst->lower.flags |= AnmFlag_Unlocked;
+            inst->upper.flags |= AnmFlag_Unlocked;
+        } else {
+            inst->lower.flags &= ~AnmFlag_Unlocked;
+            inst->upper.flags &= ~AnmFlag_Unlocked;
+        }
+    }
+}
+
 /* W137: PlayerState_Unk134's case (sharedFunc_800CDAA8_0_s02.h, HSPTL5): his
  * animation, once active, keeps the pace of the character he sits with:
  * time = Q12(startKeyframeIdx) + npcs[0].time - Q12(npcStartKf) */

@@ -65,6 +65,7 @@ void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12) {
 }
 void sh1_anm_timer_c6_clear(void) {}
 int sh1_anm_player_playback_end(void) { return 0; }
+void sh1_anm_player_set_unlocked(int set) { (void)set; }
 int sh1_anm_npc_playback_end(const char *charaName) { (void)charaName; return 0; }
 int sh1_anm_npc_rebind(const char *from, const char *to) {
     (void)from; (void)to; return 0;
