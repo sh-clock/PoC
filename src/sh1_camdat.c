@@ -110,7 +110,8 @@ typedef struct {
      * Priority at boot: CLI flags > camdat env > camdat legacy flags >
      * engine defaults (the same precedence the editor documents: URL/CLI
      * overrides the saved selection).                                                */
-    int hasEnv;                 /* models[].env object present (JV_OBJ) */
+    int hasEnv;                 /* >=1 whitelisted env field kept (the
+                                 * twin's Object.keys(e).length law)      */
     int envPair0, envPair1;     /* -1,-1 absent; else 0..20              */
     int envWeatherTarget;       /* -1 absent; else 0..8 (D0B18 arg)      */
     int envBootWeather;         /* -1 absent/map0; else 0..6 recipe      */
@@ -135,7 +136,8 @@ typedef struct {
      *       the verbatim default -15,0,0; roll carries no engine term)
      *   offset[3]: camera-local meters (follow "camera")
      *   ahead: meters forward along the beam                                   */
-    int hasLight;               /* the light block present (JV_OBJ) */
+    int hasLight;               /* >=1 whitelisted light field kept (the
+                                 * twin's Object.keys(l).length law)     */
     int lightOn;                /* -1 absent; else 0/1 */
     int lightFollow;            /* 0 = camera (default), 1 = world */
     float lightPos[3];          /* world meters */
@@ -619,11 +621,17 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
     /* ---- v13: the v2 per-model env object (models[].env) — parsed with
      * the camtrack_v2 editor's sanitizeEnv() semantics verbatim (strict
      * booleans, per-field clamps, per-field presence). The editor writes
-     * it via docToJSON -> sanitizeEnv; see camtrack_v2's export code.     */
+     * it via docToJSON -> sanitizeEnv; see camtrack_v2's export code.
+     * W195 (audit BUG-1): PRESENCE is the twin's own law, not bare
+     * JV_OBJ-ness — sanitizeEnv keeps the block only when at least one
+     * whitelisted field validates (camtrack.html:8437
+     * `return Object.keys(e).length ? e : null;`; docToJSON :8395 then
+     * exports env:null for an empty/unknown-keys object). The old
+     * `hasEnv = 1` on ANY JV_OBJ armed an "env":{} that the twin drops.  */
     {
         const JValue *env = jget(model, "env");
         if (env && env->type == JV_OBJ) {
-            cd->hasEnv = 1;
+            int envPresent = 0;   /* Object.keys(e).length — the twin's gate */
             const JValue *pair = jarr(env, "pair");
             /* v43 (audit E-04-1): camtrack.html sanitizeEnv is STRICT
              * length===2 (camtrack.html:8413-8415: Array.isArray(raw.pair)
@@ -643,6 +651,7 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                 if (p1 > 20) p1 = 20;
                 cd->envPair0 = p0;
                 cd->envPair1 = p1;
+                envPresent = 1;
             }
             if (jget(env, "weatherTarget") && jget(env, "weatherTarget")->type == JV_NUM) {
                 int v = jint32(env, "weatherTarget", -1);
@@ -655,31 +664,51 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                 if (v < -1) v = -1;
                 if (v > 8) v = 8;                          /* clamp -1..8 */
                 cd->envWeatherTarget = v;
+                envPresent = 1;
             }
             if (jget(env, "bootWeather") && jget(env, "bootWeather")->type == JV_NUM) {
                 int v = jint32(env, "bootWeather", -1);
                 if (v < -1) v = -1;
                 if (v > 6) v = 6;                          /* clamp -1..6 */
                 cd->envBootWeather = v;
+                envPresent = 1;
             }
             if (jget(env, "lensFlare") && jget(env, "lensFlare")->type == JV_NUM) {
                 int v = jint32(env, "lensFlare", -1);
                 if (v < 0) v = 0;
                 if (v > 5) v = 5;                          /* clamp 0..5 */
                 cd->envLensFlare = v;
+                envPresent = 1;
             }
-            /* strict booleans — jbool() returns def when not JV_BOOL */
+            /* strict booleans — jbool() returns def when not JV_BOOL;
+             * a kept boolean (>= 0) counts toward the twin's presence law */
             cd->envFlashlightOn = jbool(env, "flashlightOn", -1);
             cd->envPsxWobble    = jbool(env, "psxWobble", -1);
             cd->envDither       = jbool(env, "dither", -1);
             cd->envParticles    = jbool(env, "particles", -1);
             cd->envEngine       = jbool(env, "engine", -1);
+            if (cd->envFlashlightOn >= 0) envPresent = 1;
+            if (cd->envPsxWobble >= 0) envPresent = 1;
+            if (cd->envDither >= 0) envPresent = 1;
+            if (cd->envParticles >= 0) envPresent = 1;
+            if (cd->envEngine >= 0) envPresent = 1;
             /* v32.2: animsDemo — the demo-gated drivers (cutscene/event-
              * driven: carousel, elevators, stone, bin, belt, door swing,
              * waterfall, fence) play per scene. STRICT boolean; absent
              * leaves the CLI default (0). The wallpaper's special-case
              * scenes set it; the PoC CLI keeps --anims-demo precedence. */
             cd->envAnimsDemo    = jbool(env, "animsDemo", -1);
+            if (cd->envAnimsDemo >= 0) envPresent = 1;
+            /* the twin's whitelist also carries dayEnv/nightEnv
+             * (camtrack.html:8424-8425, typeof-number only) — the C folds
+             * neither value (no consumer), but PRESENCE must match the
+             * twin's law or the boot report would deny an env the editor
+             * exports. */
+            if (jget(env, "dayEnv") &&
+                jget(env, "dayEnv")->type == JV_NUM) envPresent = 1;
+            if (jget(env, "nightEnv") &&
+                jget(env, "nightEnv")->type == JV_NUM) envPresent = 1;
+            cd->hasEnv = envPresent;
         }
     }
 
@@ -688,14 +717,49 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
      * position AND aim independent of the camera, disable-able, never
      * firing in day modes via the verbatim Spot gates). Strict types and
      * per-field presence, matching the editor's sanitizeLight whitelist:
-     * every field optional; "follow" defaults to the camera anchor.    */
+     * every field optional; "follow" defaults to the camera anchor.
+     * W195 (audit BUG-1): PRESENCE is the twin's own law, not bare
+     * JV_OBJ-ness — sanitizeLight keeps the block only when at least one
+     * whitelisted field validates (camtrack.html:8498
+     * `return Object.keys(l).length ? l : null;`; docToJSON :8396 then
+     * exports light:null for an empty/unknown-keys object). The old
+     * `hasLight = 1` on ANY JV_OBJ armed a bare "light":{} — live A/B on
+     * DRU0100 --vcam: g_userLightMode 2 ("CAMERA+AHEAD"), 1.06% of pixels
+     * changed vs the same file without the key (the sh1_main.c:6851
+     * fold sees "a light block" where the twin exports none).            */
     {
         const JValue *lt = jget(model, "light");
         if (lt && lt->type == JV_OBJ) {
-            cd->hasLight = 1;
+            int ltPresent = 0;   /* Object.keys(l).length — the twin's gate */
             cd->lightOn = jbool(lt, "on", -1);
+            if (cd->lightOn >= 0) ltPresent = 1;   /* typeof boolean */
             const char *follow = jstr(lt, "follow", "camera");
             cd->lightFollow = (follow && !strcmp(follow, "world")) ? 1 : 0;
+            {   /* the twin keeps follow only for 'world'|'camera'
+                 * (camtrack.html:8476) — a kept value counts for presence */
+                const JValue *fw = jget(lt, "follow");
+                if (fw && fw->type == JV_STR &&
+                    (!strcmp(fw->str, "world") || !strcmp(fw->str, "camera")))
+                    ltPresent = 1;
+            }
+            {   /* the twin keeps mode for 'fixed'|'rotate'|'line'
+                 * (camtrack.html:8479) — the C folds only 'line' (the
+                 * travel detect below), but presence is the twin's law */
+                const JValue *md = jget(lt, "mode");
+                if (md && md->type == JV_STR &&
+                    (!strcmp(md->str, "fixed") || !strcmp(md->str, "rotate") ||
+                     !strcmp(md->str, "line")))
+                    ltPresent = 1;
+            }
+            {   /* loopMode 'loop'|'pingPong'|'once' (camtrack.html:8494)
+                 * — folded only when the line arms, but present for the
+                 * twin whenever the string matches */
+                const JValue *lpm = jget(lt, "loopMode");
+                if (lpm && lpm->type == JV_STR &&
+                    (!strcmp(lpm->str, "loop") || !strcmp(lpm->str, "pingPong") ||
+                     !strcmp(lpm->str, "once")))
+                    ltPresent = 1;
+            }
             const JValue *lp = jarr(lt, "pos");
             /* V45 (H1-F1): the twin's sanitizeLight element gate — every
              * element typeof number && isFinite (camtrack.html:8484-8485
@@ -711,6 +775,7 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                 cd->lightPos[0] = (float)jat(lp, 0)->num;
                 cd->lightPos[1] = (float)jat(lp, 1)->num;
                 cd->lightPos[2] = (float)jat(lp, 2)->num;
+                ltPresent = 1;
             }
             const JValue *lr = jarr(lt, "rot");
             if (lr && lr->count >= 3 &&
@@ -721,6 +786,7 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                 cd->lightRot[0] = (float)jat(lr, 0)->num;
                 cd->lightRot[1] = (float)jat(lr, 1)->num;
                 cd->lightRot[2] = (float)jat(lr, 2)->num;
+                ltPresent = 1;
             }
             const JValue *lo = jarr(lt, "offset");
             if (lo && lo->count >= 3 &&
@@ -731,9 +797,15 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                 cd->lightOffset[0] = (float)jat(lo, 0)->num;
                 cd->lightOffset[1] = (float)jat(lo, 1)->num;
                 cd->lightOffset[2] = (float)jat(lo, 2)->num;
+                ltPresent = 1;
             }
+            /* ahead: the twin keeps any finite number (clamped >= 0,
+             * camtrack.html:8497) — the same JV_NUM+isfinite gate jnumfin
+             * applies, so a kept value is exactly a non-default read */
             cd->lightAhead = (float)jnumfin(lt, "ahead", 0.0);
             if (cd->lightAhead < 0.0f) cd->lightAhead = 0.0f;
+            if (jget(lt, "ahead") && jget(lt, "ahead")->type == JV_NUM &&
+                isfinite(jget(lt, "ahead")->num)) ltPresent = 1;
             /* v49 (task 3): the LINE light — the camtrack editor twin's
              * travel surface (mode "line", or the start/end/speedMS>0
              * auto-detect exactly like camtrack.html:16941/:16942). The
@@ -750,16 +822,24 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                     jat(len2, 0)->type == JV_NUM && isfinite(jat(len2, 0)->num) &&
                     jat(len2, 1)->type == JV_NUM && isfinite(jat(len2, 1)->num) &&
                     jat(len2, 2)->type == JV_NUM && isfinite(jat(len2, 2)->num));
-                cd->lightLineSpeedMS = (float)jnumfin(lt, "speedMS", 0.0);
+                double lineSpeed = jnumfin(lt, "speedMS", 0.0);
+                /* the twin keeps speedMS only when finite AND > 0
+                 * (camtrack.html:8492) — the same rule as the presence
+                 * gate; the stored value is unchanged (the travel's own
+                 * >0 test re-applies it below) */
+                if (lineSpeed > 0.0) ltPresent = 1;
+                cd->lightLineSpeedMS = (float)lineSpeed;
                 if (hasStart) {
                     cd->lightLineStart[0] = (float)jat(lst, 0)->num;
                     cd->lightLineStart[1] = (float)jat(lst, 1)->num;
                     cd->lightLineStart[2] = (float)jat(lst, 2)->num;
+                    ltPresent = 1;
                 }
                 if (hasEnd) {
                     cd->lightLineEnd[0] = (float)jat(len2, 0)->num;
                     cd->lightLineEnd[1] = (float)jat(len2, 1)->num;
                     cd->lightLineEnd[2] = (float)jat(len2, 2)->num;
+                    ltPresent = 1;
                 }
                 const char *lm2 = jstr(lt, "mode", NULL);
                 /* v49-audit (A2-1): the twin arms the travel ONLY for
@@ -784,6 +864,7 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                     cd->lightLine = 0;    /* incomplete line data: not a line */
                 }
             }
+            cd->hasLight = ltPresent;
         }
     }
 
