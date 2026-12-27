@@ -217,7 +217,7 @@ with tempfile.TemporaryDirectory(prefix="w183_f3_") as tmp:
               "line's own window opens)", r11 and r11[0][1] == "1" and
               r11[0][4] == "4471")
         # W187-CLK: the length window is anchored at EnableAudio (the
-        # engine resets the tracking there — sd_call.c:965-976 — and the
+        # engine resets the tracking there — sd_call.c:971-972 — and the
         # expiry needs the pool idle, :1785-1796), so the 32-VBlank
         # countdown starts the tick AFTER the walk (T12): it reaches 0.0
         # at T27 (16 ticks x 2 VBlanks), arms the auto-stop at T28, and

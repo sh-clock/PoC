@@ -5613,8 +5613,9 @@ void sh1_audio_dialogue_xa_clock(double dt) {
     /* W187-CLK: THE LENGTH WINDOW'S ORIGIN — EnableAudio, NOT the fire.
      * The engine zeroes the length tracking TWICE: once at the fire
      * (Sd_XaAudioPlayTaskAdd, sd_call.c:834-836) and once again at the
-     * load walk's EnableAudio state (:965-976: `vSyncTimeSinceBoot =
-     * VSync(SyncMode_Count); xaAudioPlayCurrentTime = 0`), and the
+     * load walk's EnableAudio state (:967-978, the tracking reset at
+     * :971-972: `vSyncTimeSinceBoot = VSync(SyncMode_Count);
+     * xaAudioPlayCurrentTime = 0`), and the
      * expiry test (Sd_TaskPoolExecute's tail, :1785-1796) can only queue
      * the auto-stop when `currentTask == 0` — the pool IDLE — so the
      * fire-tick anchor is WIPED at EnableAudio: the effective window is
@@ -5633,7 +5634,7 @@ void sh1_audio_dialogue_xa_clock(double dt) {
     if (g_xaStopTicks > 0 || g_xaLoadTicks > 0) {
         /* the task-pool walk runs: the XaPlaying/XaLoadPending classes
          * ride the ladder (g_xaIdxEngine / g_xaTaskPending), but the
-         * length clock is not armed yet (sd_call.c:968-970 resets it
+         * length clock is not armed yet (sd_call.c:971-972 resets it
          * at EnableAudio — the fire's own :835-836 zero is dead state) */
     } else if (g_dlgStreamLeft >= 0.0) {
         g_dlgStreamLeft -= dt * 60.0;

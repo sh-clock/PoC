@@ -5,8 +5,9 @@ ORIGIN (the EnableAudio anchor).
 THE LAW (silent-hill-decomp, src/bodyprog/sound/sd_call.c — re-derived):
   * Sd_XaAudioPlayTaskAdd (:824-845) zeroes the length tracking AT THE
     FIRE (:834-836) — but the load walk's EnableAudio state ZEROES IT
-    AGAIN (:965-976: `vSyncTimeSinceBoot = VSync(SyncMode_Count);
-    xaAudioPlayCurrentTime = 0`), and the auto-stop expiry at the
+    AGAIN (:967-978, the tracking reset at :971-972: `vSyncTimeSinceBoot
+    = VSync(SyncMode_Count); xaAudioPlayCurrentTime = 0`), and the
+    auto-stop expiry at the
     Sd_TaskPoolExecute tail (:1785-1796) requires `currentTask == 0`
     (the pool IDLE) — so the fire-tick anchor is WIPED: the effective
     XaPlaying window is
@@ -14,7 +15,7 @@ THE LAW (silent-hill-decomp, src/bodyprog/sound/sd_call.c — re-derived):
         -> EnableAudio -> (audioLength + 32 VBlanks) -> auto-stop walk
         (S' ticks) -> Cleanup clears xaAudioIdx -> None.
   * audioLength = gSDXATable[idx].audioLength (VBlanks; +32 at
-    :955-958), the walk advances ONE state per MainLoop iteration
+    :935, the CalculateLba state), the walk advances ONE state per MainLoop iteration
     (Sd_TaskPoolExecute :1689-1714).
 
 THE DEFECT THIS GATE PINS: the port used to arm the stream-length
@@ -113,7 +114,7 @@ if DECOMP and os.path.isfile(os.path.join(
         DECOMP, "src", "bodyprog", "sound", "sd_call.c")):
     sd = open(os.path.join(DECOMP, "src", "bodyprog", "sound", "sd_call.c"),
               encoding="utf-8", errors="replace").read()
-    check("P1c the engine's EnableAudio tracking reset (sd_call.c:965-976)",
+    check("P1c the engine's EnableAudio tracking reset (sd_call.c:971-972)",
           re.search(r"XaLoadState_EnableAudio:[\s\S]{0,400}?"
                     r"xaAudioPlayCurrentTime\s*=\s*0", sd) is not None,
           "vSyncTimeSinceBoot/currentTime zeroed at EnableAudio")
@@ -204,7 +205,7 @@ if 10 in steps and 15 in steps and isinstance(length_vb, int):
     S = stop_walk_ticks(0)                        # the fire's standing vol
     S2 = stop_walk_ticks(83)                      # the fired line's serial
     load_states = 8                               # Init..EnableAudio
-    tail = length_vb + 32                         # :955-958 (+32)
+    tail = length_vb + 32                         # :935 (+32)
     length_ticks = math.floor(tail / vb_per_tick) + 1   # the strict `>`
     # fire tick T0: the case-10 body fires SD_Call(4662) mid-walk; the
     # gate-open tick (the first tick the case-14 ladder reads None) is
