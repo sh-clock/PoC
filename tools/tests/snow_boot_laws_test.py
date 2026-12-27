@@ -314,8 +314,9 @@ def port_source():
                   "WeatherParticle_SystemUpdate lines 631-634" in rain and
                   "lines 583-586" not in rain)
     fails += gate("sh1_rain.c: the rand-before-ramp cite is 888 vs "
-                  "892-918 (ORDER claim kept)",
-                  "line 888 vs lines 892-918" in rain and
+                  "891-933 (ORDER claim kept)",
+                  "line 888 vs lines 891-933" in rain and
+                  "line 888 vs lines 892-918" not in rain and
                   "868 vs lines 872-913" not in rain)
     for old, new in [("engine line 3870", "engine line 3886"),
                      ("lines 3872-3940", "lines 3888-3956"),
