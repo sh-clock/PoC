@@ -454,9 +454,24 @@ static int g_xaStopState = XaStopState_FadeOut;  /* g_Sd_AudioStreaming-
                                                  * States.xaStopState      */
 static int g_xaStopping = 0;      /* g_Sd_AudioWork.isXaStopping — the task
                                    * armed (the pool task 2's presence)    */
-static int g_xaVol = 0;           /* gSDVolConfig.volumeXa — the serial
-                                   * input volume, Q7 units               */
-static int g_xaVolToSet = 0;      /* gSDVolConfig.volumeXaToSet           */
+static int g_xaVol = 84;          /* gSDVolConfig.volumeXa — the serial
+                                   * input volume, Q7 units. W197-XABOOT:
+                                   * initialized to the POST-SD_Init form
+                                   * (volumeXa = 84, sd_call.c:374 — SD_Init
+                                   * runs ONCE at boot, game_main.c:159,
+                                   * before any audio): every first-boot
+                                   * dialogue fire queues its stop task
+                                   * from this STANDING value (sd_call.c:
+                                   * 838-842), so the pre-first-fire form
+                                   * is 84, never the bss 0. The parse-path
+                                   * re-assert (sh1_audio_free) and the
+                                   * fresh-session re-entry
+                                   * (sh1_audio_dialogue_xa_boot_form)
+                                   * write the same value. */
+static int g_xaVolToSet = 0;      /* gSDVolConfig.volumeXaToSet — the bss 0
+                                   * stands (SD_Init never writes it; the
+                                   * load walk's Initialize does, sd_call.c:
+                                   * 890-901) */
 static int g_xaStopVoice = -1;    /* the port's voice-pool projection of
                                    * the ONE serial register (the voice the
                                    * machine is fading; -1 = none live)    */
@@ -3139,12 +3154,27 @@ void sh1_audio_free(void) {
     g_dlgStreamLeft = -1.0;
     /* W153-A: the stop machine dies with the pool (the engine's
      * CD-reset family clears xaStopState to FadeOut, sd_call.c:1838-
-     * 1841 — the port's pool teardown is the same reset class) */
+     * 1841 — the port's pool teardown is the same reset class).
+     * W197-XABOOT: the teardown now restores the drive's STANDING
+     * BOOT form — SD_InitStruct's own block (sd_call.c:322-380, run
+     * once per process at boot via SD_Init, game_main.c:159): the
+     * task pool zeroed (:342-346), xaAudioIdx = 0 (:356), isXaStopping
+     * = false (:357), xaStopState = 0/FadeOut (:372), and volumeXa =
+     * 84 (:374). The old form zeroed g_xaVol — but the engine's boot
+     * volume is 84, and EVERY fresh-boot dialogue fire queues its stop
+     * walk from the STANDING volumeXa (Sd_XaAudioPlayTaskAdd queues
+     * task 2 FIRST, from the old value, sd_call.c:838-842), so a
+     * zeroed boot volume made every cutscene's FIRST line hold 3 ticks
+     * SHORT of the engine (xa_stop_walk_ticks: 0 -> 4 ticks vs the
+     * engine's 84 -> 7 — the port's own mapmsg law comment derives the
+     * fresh window at "S=7", sh1_mapmsg.c:672-673). volumeXaToSet
+     * stays 0 — SD_InitStruct never writes it (the load walk's
+     * Initialize does, sd_call.c:890-901). */
     g_xaStopping = 0;
     g_xaStopVoice = -1;
     g_xaStopState = XaStopState_FadeOut;
-    g_xaVol = 0;
-    g_xaVolToSet = 0;
+    g_xaVol = 84;            /* SD_InitStruct, sd_call.c:374 */
+    g_xaVolToSet = 0;        /* not written at boot (:890-901 writes it) */
     /* W166: the task-pool timeline dies with the pool too (the same
      * CD-reset class — xaAudioIdx/pending/the tasks all clear) */
     g_xaIdxEngine = 0;
@@ -3183,6 +3213,53 @@ void sh1_audio_free(void) {
      * OR-of-flags gate covers both routes and both laws) */
     if (!g_keepRoomSong && !g_keepRoomBgm)
         sh1_bgm_free();   /* W99-G: the BGM block frees with the bed */
+}
+
+/* W197-XABOOT: the dialogue XA drive's STANDING BOOT FORM — SD_Init's
+ * own XA block (sd_call.c:306-380, run ONCE per process at boot,
+ * game_main.c:159), the state every fresh-boot dialogue fire queues its
+ * stop walk from:
+ *   - the task pool zeroed               (SD_InitStruct :342-346)
+ *   - xaAudioIdx = 0                     (:356 — no line keyed)
+ *   - isXaStopping = false               (:357 — no stop task armed)
+ *   - xaStopState = 0/XaStopState_FadeOut (:372)
+ *   - volumeXa = 84                      (:374 — the STANDING serial
+ *     volume; Sd_XaAudioPlayTaskAdd queues its stop task FIRST from
+ *     this value, sd_call.c:838-842, so the FIRST line's stop walk is
+ *     xa_stop_walk_ticks(84) = 7 ticks — the port's own mapmsg law
+ *     derives the fresh window at "S=7", sh1_mapmsg.c:672-673)
+ *   - volumeXaToSet NOT written (the load walk's Initialize writes it,
+ *     sd_call.c:890-901 — the bss 0 stands at boot)
+ *   - the stream clock empty (no line — the port's g_dlgStreamLeft = -1;
+ *     the engine has no line keyed at boot, xaAudioIdx = 0)
+ * THE CONTRACT this serves: the W137 restart == fresh-session law (a
+ * booted --cutscene replays from its frame 0 — cutscene_restart_test)
+ * and the V47 per-shot fresh state ("shot i must match a fresh --shot
+ * run"). The K_R restart and the multi-shot loop re-enter the armed
+ * state through cutscene_rewind(); the walk's own XA hold (the mapmsg
+ * loadAudio lead + the drivers' exit gates) rides the drive state, so
+ * a replay that CARRIES the previous run's last-line volume (e.g.
+ * HSPTL2's 84 — set by the load walk at the fire, sd_call.c:900-901)
+ * or its still-streaming clock diverges from the fresh boot's walk:
+ * measured on main, HSPTL2's replay held step 4's msg-15 page 4 ticks
+ * longer than the fresh run (the carried-volume stop walk 7 vs the
+ * zeroed-boot 4 — the replay was accidentally ENGINE-correct while the
+ * fresh boot ran 3 ticks short; the fresh boot is the side the SD_Init
+ * law corrects, and this reset makes every re-entry agree with it).
+ * The generation latches (g_dlgStreamGen/g_xaStopGen) are monotonic
+ * and NOT reset (the same form sh1_audio_free leaves them). */
+void sh1_audio_dialogue_xa_boot_form(void) {
+    g_dlgStreamLeft = -1.0;
+    g_xaStopping = 0;
+    g_xaStopVoice = -1;
+    g_xaStopState = XaStopState_FadeOut;
+    g_xaVol = 84;
+    g_xaVolToSet = 0;
+    g_xaIdxEngine = 0;
+    g_xaTaskPending = 0;
+    g_xaStopTicks = 0;
+    g_xaLoadTicks = 0;
+    g_xaIdxQueued = 0;
 }
 
 /* W181 (S3/BGM): the sticky-song-change room re-parse — the cutscene
