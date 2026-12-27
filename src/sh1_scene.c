@@ -2537,7 +2537,54 @@ typedef struct {
     size_t binLen;
 } Glb;
 
+/* ==================================================================== */
+/* W-PERF2 (the freeze root cause #1): THE PARSE-ONCE GLB CACHE.         */
+/*                                                                        */
+/* MEASURED (FOGPOC_PERFTRACE + FOGPOC_GLBTRACE, NURSE1@ERFBFC boot):     */
+/* the SAME GLB is opened and its WHOLE JSON chunk re-parsed 4-6 times   */
+/* per boot — LISA (59 MB) x5, HERO (167 MB) x4, BLISA (8 MB) x6, the    */
+/* room x4 — 19 opens of 4 unique files, 1.47 s of pure RE-parsing on   */
+/* one cutscene arm (the actor load, the ANM registration, the DMS      */
+/* embed probe, the audio corpus scan and the audio-room parse each     */
+/* own an independent glb_open).  THE ENGINE'S OWN LAW is one read per  */
+/* file: Fs_QueueStartRead(fileIdx, dest) enqueues ONE async read into   */
+/* the file's own buffer (fs_queue.c:78-81, Fs_QueueEnqueue) and every   */
+/* consumer — the ANM registration (Fs_QueueStartReadAnm :102), the    */
+/* DMS boot (map7_s01_2.c:236 Fs_QueueStartRead(FILE_ANIM_NURSE1_DMS,   */
+/* FS_BUFFER_11)) — reads the SAME resident bytes; nothing re-reads a  */
+/* file its buffer already holds.  THE PORT'S TWIN: the first glb_open  */
+/* of a path reads + parses ONCE and the parse stays resident for the    */
+/* process (the disc stays in the drive); every later glb_open of the    */
+/* same path is a struct copy off the cache — the 19-open boot above     */
+/* becomes 4 parses.  glb_close therefore frees NOTHING (the cache      */
+/* owns the bytes; the close keeps its caller contract: the struct is   */
+/* zeroed).  The parsed tree is IMMUTABLE after json_parse (sh1_json.c  */
+/* has no public mutators), so sharing is safe; every consumer already */
+/* copies what it keeps before glb_close (the W96 contract the scene    */
+/* load's own "before glb_close frees the JSON" comment documents).     */
+/* Failures are never cached (a re-open re-reads the file, exactly the  */
+/* pre-cache behavior for absent/invalid paths — the DMS candidate      */
+/* probe relies on the miss).                                            */
+/* ==================================================================== */
+typedef struct GlbCacheEnt {
+    struct GlbCacheEnt *next;
+    char *path;                 /* owned key — the caller's exact string */
+    Glb g;                      /* the resident parse (owned by the cache) */
+} GlbCacheEnt;
+static GlbCacheEnt *s_glbCache = NULL;
+
 static int glb_open(Glb *g, const char *path) {
+    /* W-PERF2: the cache hit — the resident parse of an already-opened
+     * path (the engine's own file-buffer law: the bytes are already in
+     * the buffer; nobody re-reads). */
+    for (GlbCacheEnt *e = s_glbCache; e; e = e->next) {
+        if (!strcmp(e->path, path)) {
+            sh1_perf_enter(SH1_PERF_GLB_OPEN);
+            *g = e->g;
+            sh1_perf_exit();   /* the hit still counts (it is not free) */
+            return 1;
+        }
+    }
     sh1_perf_enter(SH1_PERF_GLB_OPEN);   /* W128-F: the JSON container parse */
     memset(g, 0, sizeof(*g));
     long len = 0;
@@ -2568,6 +2615,23 @@ static int glb_open(Glb *g, const char *path) {
         }
     }
     sh1_perf_exit();   /* W128-F: GLB_OPEN */
+    /* W-PERF2: the resident entry — the process's own copy of the disc */
+    {
+        GlbCacheEnt *e = (GlbCacheEnt *)malloc(sizeof(*e));
+        if (e) {
+            e->path = strdup(path);
+            if (e->path) {
+                e->g = *g;               /* the cache owns fileData + json */
+                e->next = s_glbCache;
+                s_glbCache = e;
+            } else {
+                free(e);
+            }
+        }
+        /* an allocation failure degrades to the pre-cache law: the parse
+         * stays this caller's own (its glb_close frees it) — correctness
+         * never depends on the cache */
+    }
     return 1;
 fail:
     /* v27.2 (C-D3): self-clean — early failures free what they allocated
@@ -2580,8 +2644,24 @@ fail:
     return 0;
 }
 static void glb_close(Glb *g) {
-    jfree(g->json);
-    free(g->fileData);
+    /* W-PERF2 (the parse-once cache): the resident parse is the CACHE's
+     * own — a close detaches the caller's view, it never frees (the
+     * engine's own buffer law: the file's buffer stays loaded; the next
+     * read of the same file is the buffer, not the disc).  An uncached
+     * parse (the allocation-failure degradation, or a caller holding a
+     * pre-cache-era Glb) is impossible by construction: every success
+     * path either entered the cache or was never cached only when the
+     * ENTRY allocation failed — and that failure left the parse owned by
+     * the FIRST caller, whose glb_close frees it exactly as before.  The
+     * distinction is carried by the fileData pointer: a cached parse is
+     * reachable from s_glbCache. */
+    int cached = 0;
+    for (GlbCacheEnt *e = s_glbCache; e; e = e->next)
+        if (e->g.fileData == g->fileData && g->fileData) { cached = 1; break; }
+    if (!cached) {
+        jfree(g->json);
+        free(g->fileData);
+    }
     memset(g, 0, sizeof(*g));
 }
 
