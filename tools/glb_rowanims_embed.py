@@ -139,8 +139,17 @@ CHUNK_BIN = 0x004E4942    # 'BIN'
 
 DEC = os.environ.get(
     "SH1_DECOMP",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
-                 "silent-hill-decomp"))
+    next((p for p in (
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                     "silent-hill-decomp"),   # the fleet default
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                     "shdecomp"),             # W188 (GLB2): the sibling
+        # checkout name — without this probe a bare local run FATALed
+        # "e_MapIdx not found" (the overlay->file law must resolve; the
+        # sibling probe is the same fix ilm2gltf.py's DECOMP_ROOT carries)
+    ) if os.path.isdir(p)),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                     "silent-hill-decomp")))
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 # ----------------------------------------------------------------------------
@@ -335,9 +344,20 @@ def decode_row(base, map_bytes, ks, ke, rate):
     translation int8<<scaleLog2 with channel-0's t[1]-=rootYOffset then
     engine_to_gltf (x,-y,-z)*SCALE; rotation int8<<5 -> the conjugated
     quaternion). Bones 1..17; traIdx/rotIdx from the base bind poses
-    (the map block rides the base file's bone tables)."""
-    kfs = list(range(ks, ke + 1))
-    times = np.array([(kf - ks) / rate for kf in kfs], dtype=np.float32)
+    (the map block rides the base file's bone tables).
+    W188 (GLB2): a NEGATIVE rate (the reverse-play class — none in the
+    43 overlay tables today, the weapon region carries the law) emits
+    REVERSED: kfs [ke..ks], times (ke-kf)/|rate| — the engine's
+    Anim_PlayOnce with a negative timestep decrements anim.time from
+    the END keyframe to the START (anim.c:236-263), so the reversed
+    sample order with positive ascending times is the exact visual law."""
+    if rate < 0:
+        kfs = list(range(ke, ks - 1, -1))
+        times = np.array([(ke - kf) / (-rate) for kf in kfs],
+                         dtype=np.float32)
+    else:
+        kfs = list(range(ks, ke + 1))
+        times = np.array([(kf - ks) / rate for kf in kfs], dtype=np.float32)
     tra, rot = {}, {}
     for b in range(1, base.bone_count):
         ti, ri = base.tra_idx[b], base.rot_idx[b]
@@ -466,18 +486,23 @@ def emit_room(path, js, bin_b, dialect, overlay, map_file, map_bytes,
     Returns (report-dict, new_js, new_bin). The pre-existing BIN bytes and
     every pre-existing JSON value stay untouched — additions only."""
     rows = tables[overlay.lower()]
-    # the emittable rows: a kf RANGE + rate > 0 (the W113 chara law — the
+    # the emittable rows: a kf RANGE + rate != 0 (the W113 chara law — the
     # kfStart-less blend rows and the rate-0 static rows carry no samples
-    # of their own; every such row is REPORTED, never silently dropped)
+    # of their own; every such row is REPORTED, never silently dropped;
+    # W188 (GLB2): the negative-rate reverse-play rows now EMIT as
+    # reversed clips — the owner's ALL-animations law)
     emit_rows, skipped = [], []
     for r in rows:
         if r["kfStart"] == "ANM_NO_VALUE" or r["kfEnd"] == "ANM_NO_VALUE":
             skipped.append((r, "no kf range"))
             continue
         ks, ke = int(r["kfStart"]), int(r["kfEnd"])
-        if r["rate"] <= 0:
+        if r["rate"] == 0:
             skipped.append((r, "rate 0 (static row class)"))
-            continue
+            continue   # W188 (GLB2): the NEGATIVE rates now emit as
+        # REVERSED clips (decode_row's W188 branch — the engine's
+        # reverse-play law, anim.c:236-263); 0 rows in the 43 overlay
+        # tables today, the law alignment only
         if ke < ks:
             skipped.append((r, "kfEnd < kfStart"))
             continue
@@ -633,6 +658,10 @@ def emit_room(path, js, bin_b, dialect, overlay, map_file, map_bytes,
                 "rate": r["rate"],
                 "kfStart": int(r["kfStart"]),
                 "kfEnd": int(r["kfEnd"]),
+                # W188 (GLB2): the reverse-play marker — a negative-rate
+                # row's clip rides REVERSED sample order (the engine's
+                # negative timestep, anim.c:236-263)
+                **({"reverse": True} if r["rate"] < 0 else {}),
             }}},
         })
         emitted.append(aname)

@@ -173,8 +173,17 @@ def expected_row(base, map_bytes, ks, ke, rate):
     idiom transcribed from the law (times=(kf-ks)/rate; translation
     int8<<scaleLog2, channel 0 t[1]-=rootYOffset, then (x,-y,-z)/256;
     rotation int8<<5 -> the S M S-conjugated quaternion [x,y,z,w])."""
-    kfs = list(range(ks, ke + 1))
-    times = np.array([(kf - ks) / rate for kf in kfs], dtype=np.float32)
+    # W188 (GLB2): the reverse-play class — a negative rate emits the
+    # samples REVERSED (kfs [ke..ks]) with positive times (ke-kf)/|rate|
+    # (the engine's negative timestep, anim.c:236-263)
+    if rate < 0:
+        kfs = list(range(ke, ks - 1, -1))
+        times = np.array([(ke - kf) / (-rate) for kf in kfs],
+                         dtype=np.float32)
+    else:
+        kfs = list(range(ks, ke + 1))
+        times = np.array([(kf - ks) / rate for kf in kfs],
+                         dtype=np.float32)
     tra, rot = {}, {}
     for b in range(1, base.bone_count):
         ti, ri = base.tra_idx[b], base.rot_idx[b]
@@ -364,10 +373,13 @@ def check_room(path, room, tables, registry, base, map_bytes):
             "buffers[0].byteLength != BIN length"
 
     rows = tables[ov.lower()]
+    # W188 (GLB2): rate != 0 — the negative-rate reverse-play rows emit
+    # as REVERSED clips (expected_row's W188 branch); the 43 overlay
+    # tables carry 0 today, the gate enforces the law if one ever lands
     emit_rows = [r for r in rows
                  if r["kfStart"] != "ANM_NO_VALUE" and
                  r["kfEnd"] != "ANM_NO_VALUE" and
-                 r["rate"] > 0 and int(r["kfEnd"]) >= int(r["kfStart"])]
+                 r["rate"] != 0 and int(r["kfEnd"]) >= int(r["kfStart"])]
     anims = js.get("animations", [])
     assert len(anims) == len(emit_rows), \
         "animation count %d != the table's %d kf-ranged rows" % \
