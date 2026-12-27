@@ -3456,6 +3456,17 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                     "cite": ("src/maps/map7_s03/map7_s03_3.c:8055-8068 "
                              "(func_800E9260 cases 4/5 — func_800E94C0 "
                              "-> load -> func_800E94F4)")}
+            # W189: the branch law — LAST4 case 27 loads EndingCybil
+            # under the 449-TRUE branch and EndingKaufmann under the
+            # else (map7_s03_3.c:6795-6805); the master func_800E4714's
+            # case-0 Alessa/EndingDahlia pair sits under the NEGATED
+            # !449 (:5851-5852). The raw guard rides the row; the
+            # compiled/embed class law (guard_class) decides the
+            # headless firing: the TRUE branch suppresses (class 1),
+            # the negated/else forms fire (class 2) — the unguarded
+            # sites keep firing unconditionally.
+            if guard:
+                row["guard"] = guard
             rows.append(row)
             continue
         m = CALL_PATTERNS["slotSpawn9444"].search(line)
@@ -3469,27 +3480,41 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                                   "model.charaId + AnimFlag_Visible)")}
             if slot < 0:
                 row["slotRaw"] = m.group(2)
+            # W189: the branch law — LAST4 case 33's EndingCybil
+            # slotSpawn sits inside the 449-TRUE branch (map7_s03_3.c:
+            # 6835-6841); the flags-FALSE route jumps 33 -> 38 and
+            # NEVER spawns her (the phantom-Cybil class). The raw
+            # guard rides the row; the class law suppresses the TRUE
+            # branch in the headless flags-FALSE default.
+            if guard:
+                row["guard"] = guard
             rows.append(row)
             continue
         m = CALL_PATTERNS["anmSwap94C0"].search(line)
         if m:
-            rows.append({"kind": "anmSwap", "step": step,
-                         "targetFiles": ov.anm_last_files(),
-                         "cite": cite, "fn": fn,
-                         "helperCite": ("src/maps/map7_s03/map7_s03_3.c:"
-                                        "8102-8120 (func_800E94C0 — the "
-                                        "CHARA_FILE_INFOS animFileIdx "
-                                        "rewrite to the *_LAST files)")})
+            row = {"kind": "anmSwap", "step": step,
+                   "targetFiles": ov.anm_last_files(),
+                   "cite": cite, "fn": fn,
+                   "helperCite": ("src/maps/map7_s03/map7_s03_3.c:"
+                                  "8102-8120 (func_800E94C0 — the "
+                                  "CHARA_FILE_INFOS animFileIdx "
+                                  "rewrite to the *_LAST files)")}
+            if guard:
+                row["guard"] = guard
+            rows.append(row)
             continue
         m = CALL_PATTERNS["anmRestore94F4"].search(line)
         if m:
-            rows.append({"kind": "anmRestore", "step": step,
-                         "targetFiles": ov.anm_base_files(),
-                         "cite": cite, "fn": fn,
-                         "helperCite": ("src/maps/map7_s03/map7_s03_3.c:"
-                                        "8122-8140 (func_800E94F4 — the "
-                                        "animFileIdx restore to the base "
-                                        "files)")})
+            row = {"kind": "anmRestore", "step": step,
+                   "targetFiles": ov.anm_base_files(),
+                   "cite": cite, "fn": fn,
+                   "helperCite": ("src/maps/map7_s03/map7_s03_3.c:"
+                                  "8122-8140 (func_800E94F4 — the "
+                                  "animFileIdx restore to the base "
+                                  "files)")}
+            if guard:
+                row["guard"] = guard
+            rows.append(row)
             continue
         m = CALL_PATTERNS["slotDespawn9490"].search(line)
         if m:
@@ -3501,6 +3526,8 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                                   "Chara_None)")}
             if slot < 0:
                 row["slotRaw"] = m.group(1)
+            if guard:
+                row["guard"] = guard
             rows.append(row)
             continue
         # W134-A7: the DMS file load site (the container the sampler

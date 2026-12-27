@@ -1221,7 +1221,7 @@ typedef struct { int step, fnGroup, radius, colorArg, growthArg;
 #define SH1_DMS_SEM_BLOODPOOLS 8
 typedef struct { int step, fnGroup, filtered; } Sh1DmsSemBloodClear;
 #define SH1_DMS_SEM_BLOODCLEARS 4
-typedef struct { int step, fnGroup, kind, slot;
+typedef struct { int step, fnGroup, kind, slot, guard;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
  * maxima: 84 camSets/44 dmsLoads/56 spawns2 — 512 is the loud-reject
@@ -1404,6 +1404,13 @@ typedef struct Sh1DmsPlayer {
                                   * (-1 = none): the step-exit calls fire
                                   * once semStep has moved off it */
     unsigned char   semEntered[SH1_DMS_SEM_STEPS];
+    /* W189: the audio-gate spawns2 rows' fired latch — the class-3 rows
+     * (LAST3 case 36 / ENDAA case 13) fire on the tick the gate PASSES
+     * (the engine re-tests the branch every tick the step holds,
+     * map7_s03_3.c:6368-6372), never at the step's entry — the entry
+     * latch above must not suppress them. Indexed by the ACTIVE row
+     * list's own order (embed rows / compiled rows). */
+    unsigned char   semS2AGateFired[SH1_DMS_SEM_A7ROWS];
     int             semMsgIdx;
     int             semAudioIdx;
     double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
@@ -1540,6 +1547,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semStep = 0;
     p->semAtStep = -1;
     memset(p->semEntered, 0, sizeof(p->semEntered));
+    memset(p->semS2AGateFired, 0, sizeof(p->semS2AGateFired));
     p->semMsgIdx = -1;
     p->semAudioIdx = 0;
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
@@ -3531,6 +3539,13 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         if (dup) continue;
                         s2s[n].step = step; s2s[n].fnGroup = fg;
                         s2s[n].kind = kind; s2s[n].slot = slot;
+                        /* W189: the branch law — the raw guard class
+                         * (guard_class/guardcls in gen_cutscene_drivers;
+                         * the embed carries the same 0-6 classes):
+                         * LAST4's 449-TRUE rows suppress in the headless
+                         * flags-FALSE default (the phantom-Cybil class),
+                         * the negated !449 forms fire, 0 fires always */
+                        s2s[n].guard = jint(sv, "guard", 0);
                         snprintf(s2s[n].chara, sizeof(s2s[n].chara), "%s",
                                  chara);
                         s2s[n].swapStem[0] = 0;
@@ -3913,6 +3928,7 @@ static void sh1_dms_split_enter(Sh1DmsPlayer *p, const Sh1SemCDriver *to,
     snprintf(p->semSegDms, sizeof(p->semSegDms), "%s", to->name);
     p->semStep = step;
     memset(p->semEntered, 0, sizeof(p->semEntered));
+    memset(p->semS2AGateFired, 0, sizeof(p->semS2AGateFired));
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
     p->semHoldAcc = 0.0;
     p->semSwapDone = 1;
@@ -5107,6 +5123,7 @@ static void sh1_dms_chain_segment0(Sh1DmsPlayer *p,
     p->semMsgIdx = -1;
     p->semAudioIdx = 0;
     memset(p->semEntered, 0, sizeof(p->semEntered));
+    memset(p->semS2AGateFired, 0, sizeof(p->semS2AGateFired));
     snprintf(p->semSegDms, sizeof(p->semSegDms), "%s", seg->dms);
 }
 
@@ -7070,10 +7087,35 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
             sem_dmsload_fire(p, step, r->file, r->guard, r->buf);
         }
     }
+    /* W189: THE BRANCH LAW — the spawns2 rows carry the guard class
+     * (the same sem_guard_pass law the dmsLoads/timerSets rows ride).
+     * LAST4 case 27 loads EndingCybil ONLY under the 449-TRUE branch
+     * (the else loads EndingKaufmann, map7_s03_3.c:6795-6805) and
+     * case 33 spawns EndingCybil ONLY there — the flags-FALSE route
+     * jumps 33 -> 38 and never stages her (the phantom-Cybil class:
+     * the walk fired the unguarded rows on the FALSE route, staging
+     * EndingCybil + BOTH the SBL_LAST and KAU_LAST swap windows where
+     * the engine stages ONE). The master's !449 pair
+     * (func_800E4714:5851-5852) is class 2 — still fires. */
     if (p->semSpawn2sN > 0) {
         for (int i = 0; i < p->semSpawn2sN; i++) {
             const Sh1DmsSemSpawn2 *s = &p->semSpawn2s[i];
             if (s->fnGroup != fn || s->step != step) continue;
+            if (s->guard == 3)
+                continue;   /* W189: the AUDIO-GATE rows defer to the
+                             * per-tick poll — the engine re-tests the
+                             * branch every tick the step holds and fires
+                             * on the passing tick (LAST3 case 36,
+                             * map7_s03_3.c:6368-6372), so the entry
+                             * latch must not own them */
+            if (!sem_guard_pass(s->guard)) {
+                if (sh1_dms_step_trace())
+                    printf("[cutscene] step %d: the spawns2 row (%s, "
+                           "kind %d) guard class %d — the headless "
+                           "flags-FALSE default rejects it — skipped\n",
+                           step, s->chara, s->kind, s->guard);
+                continue;
+            }
             sem_spawn2_fire(p, step, s->kind, s->slot, s->chara,
                             s->swapStem[0] ? s->swapStem : NULL);
         }
@@ -7082,6 +7124,17 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         for (int i = 0; cd && i < cd->nSpawns2; i++) {
             const Sh1SemCSpawn2 *s = &cd->spawns2[i];
             if (s->fnGroup != fn || s->step != step) continue;
+            if (s->guard == 3)
+                continue;   /* W189: the per-tick poll owns the audio
+                             * gate rows (see the embed branch above) */
+            if (!sem_guard_pass(s->guard)) {
+                if (sh1_dms_step_trace())
+                    printf("[cutscene] step %d: the spawns2 row (%s, "
+                           "kind %d) guard class %d — the headless "
+                           "flags-FALSE default rejects it — skipped\n",
+                           step, s->chara, s->kind, s->guard);
+                continue;
+            }
             sem_spawn2_fire(p, step, s->kind, s->slot, s->chara,
                             s->swapStem);
         }
@@ -8008,6 +8061,7 @@ int sh1_dms_esplit_arm(Sh1DmsPlayer *p, int eventParam,
     p->semFnIdx = arm->fnGroup;
     p->semStep = 0;
     memset(p->semEntered, 0, sizeof(p->semEntered));
+    memset(p->semS2AGateFired, 0, sizeof(p->semS2AGateFired));
     p->semMsgIdx = -1;
     p->semAudioIdx = 0;
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
@@ -8367,6 +8421,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         p->semMsgIdx = -1;
                         p->semAudioIdx = 0;
                         memset(p->semEntered, 0, sizeof(p->semEntered));
+    memset(p->semS2AGateFired, 0, sizeof(p->semS2AGateFired));
                         p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
                         p->semHoldAcc = 0.0;
                         continue;
@@ -8422,6 +8477,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 p->semFnIdx++;
                 p->semStep = 0;
                 memset(p->semEntered, 0, sizeof(p->semEntered));
+    memset(p->semS2AGateFired, 0, sizeof(p->semS2AGateFired));
                 p->semMsgIdx = -1;
                 p->semAudioIdx = 0;
                 p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
@@ -8894,6 +8950,49 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * re-reads the claimed NPC's position every tick,
          * env_effects.c:526-534). */
         sem_blood_tick(p, step, dt);
+        /* (b1.46) W189: THE AUDIO-GATE SPAWNS2 POLL — the class-3 rows
+         * (LAST3 case 36's EndingDahlia load, ENDAA case 13's
+         * BloodyIncubator slotSpawn) sit inside `if
+         * (Sd_AudioStreamingCheck() == AudioStreamingState_None)` blocks
+         * the engine RE-TESTS every tick the step holds
+         * (map7_s03_3.c:6368-6372: the gate also owns the step's own
+         * increment — the audioGate hold). The entry latch must not own
+         * them: fire on the FIRST tick the gate PASSES, once per visit
+         * (the engine's own first-passing tick), indexed into the
+         * ACTIVE row list (embed rows / compiled rows — the parallel
+         * latch clears with semEntered). */
+        {
+            const int agStep = step;
+            if (agStep >= 0 && agStep < SH1_DMS_SEM_STEPS) {
+                if (p->semSpawn2sN > 0) {
+                    for (int i = 0; i < p->semSpawn2sN; i++) {
+                        const Sh1DmsSemSpawn2 *s = &p->semSpawn2s[i];
+                        if (s->fnGroup != p->semFnIdx ||
+                            s->step != agStep || s->guard != 3) continue;
+                        if (p->semS2AGateFired[i]) continue;
+                        if (!sem_guard_pass(3)) continue;
+                        p->semS2AGateFired[i] = 1;
+                        sem_spawn2_fire(p, agStep, s->kind, s->slot,
+                                        s->chara,
+                                        s->swapStem[0] ? s->swapStem
+                                                      : NULL);
+                    }
+                } else {
+                    const Sh1SemCDriver *cd = sem_cdrv(p);
+                    for (int i = 0; cd && i < cd->nSpawns2 &&
+                             i < SH1_DMS_SEM_A7ROWS; i++) {
+                        const Sh1SemCSpawn2 *s = &cd->spawns2[i];
+                        if (s->fnGroup != p->semFnIdx ||
+                            s->step != agStep || s->guard != 3) continue;
+                        if (p->semS2AGateFired[i]) continue;
+                        if (!sem_guard_pass(3)) continue;
+                        p->semS2AGateFired[i] = 1;
+                        sem_spawn2_fire(p, agStep, s->kind, s->slot,
+                                        s->chara, s->swapStem);
+                    }
+                }
+            }
+        }
         /* (b1.5) W148: THE timer_C6 RAMP — the engine's own case-body
          * order (Event_CutsceneTimerAdvance THEN the ramp, map7_s03_3.c:
          * 7145-7151): the per-tick SubCharacter fade factor. The chara

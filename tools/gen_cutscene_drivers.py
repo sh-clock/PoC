@@ -658,7 +658,8 @@ def emit_w2a(out, tab, files, anim):
                " int8_t rosterShared;"
                " int32_t x, z, rotY; int8_t hasPos;"
                " char chara[24]; } Sh1SemCSpawn;")
-    out.append("typedef struct { int16_t step, fnGroup; int8_t kind, slot;"
+    out.append("typedef struct { int16_t step, fnGroup; int8_t kind, slot,"
+               " guard;"
                " const char *swapStem; char chara[24]; } Sh1SemCSpawn2;")
     out.append("typedef struct { int16_t step, fnGroup; double seconds; }"
                " Sh1SemCWait;")
@@ -1010,6 +1011,10 @@ def emit_w2a(out, tab, files, anim):
                         "kind": s.get("kind", ""),
                         "slot": s.get("slot", ""),
                         "chara": s.get("charaId", ""),
+                        # W189: the raw guard rides the projection (the
+                        # emission's guardcls resolves the class — LAST4's
+                        # 449 branches, the audio-gate holds)
+                        "guard": s.get("guard"),
                         "swapStem": stem})
         rows["spawns2"] = sp2
         rows["waits"] = _dedupe(e.get("waits") or [],
@@ -1497,11 +1502,20 @@ def emit_w2a(out, tab, files, anim):
         if s == "ALL":
             return -1
         return int(s[3:]) if s.startswith("NPC") else -2
+    # W189: the guard class rides every spawns2 row — LAST4 case 27's
+    # EndingCybil load (the 449-TRUE branch, class 1 — the headless
+    # flags-FALSE default rejects it; the else's EndingKaufmann fires)
+    # and case 33's phantom EndingCybil slotSpawn (the same TRUE branch
+    # — the flags-FALSE route jumps 33 -> 38 and never spawns her,
+    # map7_s03_3.c:6833-6856); the master func_800E4714's !449 pair
+    # (LAST12/LAST5/ENDC case 0) is the NEGATED form — class 2, still
+    # fires. The unguarded sites keep guard 0.
     emit_rows("Sh1SemCSpawn2", "k_semCSpawns2",
               [r for n in sem_rows for r in sem_rows[n]["spawns2"]],
-              '{ %d, %d, %d, %d, %s, "%s" }',
+              '{ %d, %d, %d, %d, %d, %s, "%s" }',
               lambda r: (r["step"], r["fnGroup"], sp2kind(r["kind"]),
                          sp2slot(r["slot"]),
+                         guardcls(r.get("guard")),
                          ('"%s"' % r["swapStem"]) if r["swapStem"] else "NULL",
                          r["chara"]))
     emit_rows("Sh1SemCWait", "k_semCWaits",
