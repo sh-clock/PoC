@@ -54,7 +54,8 @@ law as tools/gen_npc_state_map.py).  The volume table
 hand-transcribed.
 
 Usage: python3 tools/gen_npc_anim_sfx.py [DECOMP_ROOT]
-       (default /home/z/my-project/repos/decomp; -v INFO, -vv DEBUG)
+       (default $SH1_DECOMP or /home/z/my-project/repos/shdecomp;
+       -v INFO, -vv DEBUG)
 Exit 0 = the table emitted + the drift discipline (23 sites / 6
 controllers / the 5 branched pairs) re-derived; 1 = any mismatch.
 """
@@ -81,7 +82,8 @@ def _log_setup(argv):
 
 
 _argv = _log_setup(sys.argv[1:])
-DECOMP = _argv[0] if len(_argv) > 0 else "/home/z/my-project/repos/decomp"
+DECOMP = (_argv[0] if len(_argv) > 0 else
+          os.environ.get("SH1_DECOMP", "/home/z/my-project/repos/shdecomp"))
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CHARS_DIR = os.path.join(DECOMP, "src", "maps", "common", "characters")

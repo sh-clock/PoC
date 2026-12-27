@@ -49,7 +49,7 @@ GATE LAYERS:
 
 Usage: python3 tools/tests/w187_npc_animsfx_test.py [--bin BIN]
        [--glb-dir DIR] [--skip-e2e] [--skip-build]
-Env:   SH1_DECOMP (default /home/z/my-project/repos/decomp), SH1_RIP
+Env:   SH1_DECOMP (default /home/z/my-project/repos/shdecomp), SH1_RIP
        (default /home/z/my-project/sh1_assets), W187_GLBS (the staged
        room+chara GLB dir; default /tmp/w187_sfx_glbs; built by this
        gate from the rip when absent — the W183 corpus recipe form).
@@ -63,7 +63,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 BIN = os.path.join(REPO, "fog_poc")
-DEC = os.environ.get("SH1_DECOMP", "/home/z/my-project/repos/decomp")
+DEC = os.environ.get("SH1_DECOMP", "/home/z/my-project/repos/shdecomp")
 RIP = os.environ.get("SH1_RIP", "/home/z/my-project/sh1_assets")
 
 fails = []
