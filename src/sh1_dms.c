@@ -3766,7 +3766,23 @@ static const Sh1SemCDriver *sh1_dms_semc_find(const char *base) {
  * markers for code outside them (-1 the default clause, -2 before/after
  * the switch), and both halves of a split carry those: AMUSE2B's default-
  * clause SD_Call(19) made its "first step" -1, so the AMUSE2 hand-off
- * never qualified and the second half never played. */
+ * never qualified and the second half never played.
+ * W197 (the RC-1 audit): the W159 roster-sharing copies ONE driver fn's
+ * spawn rows into EVERY DMS that fn drives (the NPC slot array is one
+ * global — the parse-time slot seeding needs them all; gen_driver_
+ * semantics.py's W159 block). Those copies are ROSTER rows, not
+ * schedule rows: the case they belong to sits in the OTHER half of the
+ * split. AMUSE2B carries the roster-shared AMUSE2 case-25 Flauros
+ * spawn (map6_s04_2.c:2914 — a pre-swap case), which made its min step
+ * 25 <= the swap row's step 43, so sh1_dms_swap_handoff's continuation
+ * test (`succStep <= rstep`) rejected the AMUSE2 -> AMUSE2B hand-off
+ * and the walk ENDED at the fn's last step without ever playing the
+ * AMUSE2B-phase rows (its msgs 54..75 never started; the 22 census-
+ * missing voicelines of the RC-1 family's largest member). The engine's
+ * own law: ONE fn walks 0..66 over the swapped FS_BUFFER_14 — the
+ * successor's own schedule starts at its case-45 stepInc. The skip
+ * mirrors the W164-A rosterShared skip the spawn FIRING already carries
+ * (the row is the other window's own row). */
 static int sh1_dms_sem_min_step(const Sh1SemCDriver *d) {
     int mn = SH1_DMS_SEM_STEPS;
     #define SEM_MIN(arr, n) do { \
@@ -3776,7 +3792,13 @@ static int sh1_dms_sem_min_step(const Sh1SemCDriver *d) {
     } while (0)
     SEM_MIN(d->msgs, d->nMsgs);
     SEM_MIN(d->states, d->nStates);
-    SEM_MIN(d->spawns, d->nSpawns);
+    /* W197: the spawns skip the W159 roster-shared rows (the OTHER
+     * half's cases — the compiled Sh1SemCSpawn carries the flag
+     * gen_cutscene_drivers.py:1479 emits from rosterSharedFrom). */
+    for (int i = 0; i < d->nSpawns; i++)
+        if (!d->spawns[i].rosterShared &&
+            d->spawns[i].step >= 0 && mn > d->spawns[i].step)
+            mn = d->spawns[i].step;
     SEM_MIN(d->waits, d->nWaits);
     SEM_MIN(d->sfx, d->nSfx);
     SEM_MIN(d->timers, d->nTimers);
@@ -3800,7 +3822,12 @@ static int sh1_dms_sem_has_step(const Sh1SemCDriver *d, int step) {
     } while (0)
     SEM_HAS(d->msgs, d->nMsgs);
     SEM_HAS(d->states, d->nStates);
-    SEM_HAS(d->spawns, d->nSpawns);
+    /* W197: the spawns skip the W159 roster-shared rows (the OTHER
+     * half's cases — the same skip sh1_dms_sem_min_step carries; a
+     * roster row is inert walk data, never a routing row). */
+    for (int i = 0; i < d->nSpawns; i++)
+        if (!d->spawns[i].rosterShared &&
+            d->spawns[i].step == step) return 1;
     SEM_HAS(d->waits, d->nWaits);
     SEM_HAS(d->sfx, d->nSfx);
     SEM_HAS(d->timers, d->nTimers);

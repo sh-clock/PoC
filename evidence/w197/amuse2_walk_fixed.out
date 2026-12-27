@@ -1,0 +1,628 @@
+[reverb] the boot law: mode 1 = SPU_REV_MODE_ROOM (SdUtSetReverbType(1), sd_call.c:327; libspu.h:197) — the game's own preset block, smf_tables.h:6-29 block 1
+[reverb]   mBASE 0x3ECA (the work area at byte 0xFB28, size 0x26C0 — _spu_rev_startaddr[1] / sd_reverb_area_size[1]; the mBASE register = byte >> 2, spu.cpp:427-429)
+[reverb]   depth L/R 0x1400 (SdUtSetReverbDepth(20, 20), sd_call.c:334 — (20 << 0x10) >> 8, smf_snd.c:1129-1138)
+[reverb]   rev[0..31] = 007D 005B 6D80 54B8 BED0 0000 0000 BA80 5800 5300 04D6 0333 03F0 0227 0374 01EF 0334 01B5 0000 0000 0000 0000 0000 0000 0000 0000 01B4 0136 00B8 005C 8000 8000  (the rev[0..31] order, spu.h:270-305)
+[reverb]   master ON (SdUtReverbOn, sd_call.c:329); the serial-input reverb OFF (Sd_SetReverbEnable(0), sd_call.c:335)
+[reverb]   data only — the renderer would run the ProcessReverb law (spu.cpp:1553-1633: the 22.05k downsample, the IIR/ACC/FB/MIX network, the 44.1k upsample, ApplyVolume(out, vLOUT/vROUT))
+[reverb] room depth 20 (Sd_SetReverbDepth, sd_call.c:1256-1264 — gSDVolConfig.reverbDepth = 20, SdUtSetReverbDepth(20, 20) -> vLOUT/vROUT 0x1400; the ambient task law sd_call.c:1314-1321)
+[audio] ambient: 5 program(s), 29 vags, closure OK, spot OK (the w183-ambient-1 embed — programs/toneRows/vags; the SFX dispatch resolves sfxIds against the retained bank)
+chunk-stream: ACTIVE — WorldMap_ChunkLoad law (map.c:740-807): 0 merged neighbour cell(s) gated per-frame at the admission point (exterior pad 4096 Q8, keep 4 closest; interior: own cell only + projPos draw match); --chunk-stream 0 = static merge
+mapData: MAP6_S04 [APU] 11 pts, 0 ct, 19 ev, 8 spawns (8 inst), 2 zones
+[cutscene] ./APUFFFF.glb/AMUSE2: 12 segments, 456 playback frames (15.20 s @30), origin (-2.00, 0.00, -27.90) m (engine Y-down), camera 167 kf / 9 holds, 6 actors: HERO(55 kf/7 holds) ARSI(347 kf/4 holds) BFLA(2 kf/2 holds) SFLA(269 kf/3 holds) L_IN(218 kf/5 holds) LIGH(224 kf/7 holds)
+[cutscene] AMUSE2: served from the ROOM GLB embed (scenes[0].extras.SH1X.cutscenes.AMUSE2: 16640 B, dmsSha256-verified at embed time) — the law's room half (W114-R2)
+[cuttrace] step 0: the player's status 52
+[cutscene] driver table from the ROOM GLB embed (AMUSE2: 17 row(s), 10 anim row(s), mapAnm) — the GLB-first law (W114-R2; the compiled table is the fallback)
+[cutscene] driver SEMANTICS armed (W122 walk: 8 msgs, 12 charaStates, 21 timer steps, 20 stepInc, 1 waits, 1 fades, 5 spawns, 8 sfxCalls, 0 END markers; W127: 1 fn group(s), 0 jump(s), 1 audio gate(s), 3 dmsReads, 2 awaitAnim(s), 2 timerSet(s))
+[cutscene] driver A7 families (W136-T4 embed: 2 cam(s), 1 feed fnGroup(s), 0 boneCam(s), 0 camShift (deltaQ12 0), 2 dmsLoad(s), 0 machine(s), 0 dmsIndex, 0 spawns2, 1 skipGate(s)) — the room GLB alone serves the walk
+glyph16: FONT16.TIM loaded from ./FONT16.TIM (8448 bytes)
+[cutscene] FONT16.TIM loaded (the map messages render)
+[cutscene] letterbox: ForceShow (the snap) + the flag (the zoom law suppressed -- the DMS projection stands) (src/maps/map6_s04/map6_s04_2.c:2763)
+[audio] cutscene bed row sfxId 1635 (Sfx_Unk1635) suppressed — the W122 walk fires the same site (the W123 double-fire law's W134-A9 SFX extension)
+[audio] cutscene bed row sfxId 1636 (Sfx_Unk1636) suppressed — the W122 walk fires the same site (the W123 double-fire law's W134-A9 SFX extension)
+[audio] cutscene bed row sfxId 1634 (Sfx_Unk1634) suppressed — the W122 walk fires the same site (the W123 double-fire law's W134-A9 SFX extension)
+[audio] cutscene bed row sfxId 1633 (Sfx_Unk1633) suppressed — the W122 walk fires the same site (the W123 double-fire law's W134-A9 SFX extension)
+[audio] the eager speaker pass: a walk-fired XA id carries no staged payload — the corpus scan runs NOW (the cutscene BOOT, never mid-playback; the A4 root-cause-D freeze family)
+[audio] voices: the voice index glbs_chara/voice_index.json — 615 mapped id(s) (the W155 lazy-scan map)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4149 (Sfx_XaAudio53, Harry, 29.6 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4150 (Sfx_XaAudio54, Harry, 24.6 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4152 (Sfx_XaAudio56, Harry, 7.7 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4661 (Sfx_XaAudio565, Harry, 15.6 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4658 (Sfx_XaAudio562, Harry, 173.4 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4731 (Sfx_XaAudio635, Harry, 4.5 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4177 (Sfx_XaAudio81, Harry, 1.4 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4181 (Sfx_XaAudio85, Harry, 0.9 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4176 (Sfx_XaAudio80, Harry, 1.6 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4169 (Sfx_XaAudio73, Harry, 2.2 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4162 (Sfx_XaAudio66, Harry, 3.3 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4170 (Sfx_XaAudio74, Harry, 2.0 s) [the corpus scan]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4100 (Sfx_XaAudio4, Harry, 4.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4138 (Sfx_XaAudio42, Harry, 1.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4439 (Sfx_XaAudio343, Harry, 1.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4440 (Sfx_XaAudio344, Harry, 1.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4544 (Sfx_XaAudio448, Harry, 1.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4555 (Sfx_XaAudio459, Harry, 0.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4564 (Sfx_XaAudio468, Harry, 0.5 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4566 (Sfx_XaAudio470, Harry, 0.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4568 (Sfx_XaAudio472, Harry, 6.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4572 (Sfx_XaAudio476, Harry, 4.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4573 (Sfx_XaAudio477, Harry, 4.5 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4574 (Sfx_XaAudio478, Harry, 4.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4578 (Sfx_XaAudio482, Harry, 3.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4579 (Sfx_XaAudio483, Harry, 3.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4581 (Sfx_XaAudio485, Harry, 3.7 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4582 (Sfx_XaAudio486, Harry, 3.7 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4590 (Sfx_XaAudio494, Harry, 3.0 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4594 (Sfx_XaAudio498, Harry, 2.7 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4596 (Sfx_XaAudio500, Harry, 2.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4602 (Sfx_XaAudio506, Harry, 2.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4606 (Sfx_XaAudio510, Harry, 2.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4610 (Sfx_XaAudio514, Harry, 2.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4613 (Sfx_XaAudio517, Harry, 2.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4620 (Sfx_XaAudio524, Harry, 1.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4625 (Sfx_XaAudio529, Harry, 1.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4626 (Sfx_XaAudio530, Harry, 1.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4627 (Sfx_XaAudio531, Harry, 1.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4632 (Sfx_XaAudio536, Harry, 1.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4633 (Sfx_XaAudio537, Harry, 1.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4634 (Sfx_XaAudio538, Harry, 1.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4637 (Sfx_XaAudio541, Harry, 1.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4638 (Sfx_XaAudio542, Harry, 1.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4641 (Sfx_XaAudio545, Harry, 1.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4642 (Sfx_XaAudio546, Harry, 1.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4644 (Sfx_XaAudio548, Harry, 1.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4647 (Sfx_XaAudio551, Harry, 0.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4648 (Sfx_XaAudio552, Harry, 0.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4650 (Sfx_XaAudio554, Harry, 0.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4651 (Sfx_XaAudio555, Harry, 0.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4653 (Sfx_XaAudio557, Harry, 0.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4656 (Sfx_XaAudio560, Harry, 0.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4657 (Sfx_XaAudio561, Harry, 0.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4695 (Sfx_XaAudio599, Harry, 12.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4697 (Sfx_XaAudio601, Harry, 10.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4705 (Sfx_XaAudio609, Harry, 7.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4707 (Sfx_XaAudio611, Harry, 7.0 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4709 (Sfx_XaAudio613, Harry, 6.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4712 (Sfx_XaAudio616, Harry, 6.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4714 (Sfx_XaAudio618, Harry, 6.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4715 (Sfx_XaAudio619, Harry, 5.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4717 (Sfx_XaAudio621, Harry, 5.7 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4718 (Sfx_XaAudio622, Harry, 5.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4719 (Sfx_XaAudio623, Harry, 5.5 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4721 (Sfx_XaAudio625, Harry, 5.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4725 (Sfx_XaAudio629, Harry, 5.0 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4726 (Sfx_XaAudio630, Harry, 4.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4727 (Sfx_XaAudio631, Harry, 4.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4728 (Sfx_XaAudio632, Harry, 4.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4729 (Sfx_XaAudio633, Harry, 4.7 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4730 (Sfx_XaAudio634, Harry, 4.7 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4733 (Sfx_XaAudio637, Harry, 4.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4735 (Sfx_XaAudio639, Harry, 4.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4736 (Sfx_XaAudio640, Harry, 4.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4737 (Sfx_XaAudio641, Harry, 4.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4738 (Sfx_XaAudio642, Harry, 4.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4739 (Sfx_XaAudio643, Harry, 4.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4740 (Sfx_XaAudio644, Harry, 4.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4741 (Sfx_XaAudio645, Harry, 4.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4744 (Sfx_XaAudio648, Harry, 4.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4747 (Sfx_XaAudio651, Harry, 4.0 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4748 (Sfx_XaAudio652, Harry, 4.0 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4749 (Sfx_XaAudio653, Harry, 3.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4751 (Sfx_XaAudio655, Harry, 3.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4752 (Sfx_XaAudio656, Harry, 3.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4754 (Sfx_XaAudio658, Harry, 3.7 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4755 (Sfx_XaAudio659, Harry, 3.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4756 (Sfx_XaAudio660, Harry, 3.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4757 (Sfx_XaAudio661, Harry, 3.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4758 (Sfx_XaAudio662, Harry, 3.5 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4759 (Sfx_XaAudio663, Harry, 3.5 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4760 (Sfx_XaAudio664, Harry, 3.5 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4761 (Sfx_XaAudio665, Harry, 3.5 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4763 (Sfx_XaAudio667, Harry, 3.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4765 (Sfx_XaAudio669, Harry, 3.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4766 (Sfx_XaAudio670, Harry, 3.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4767 (Sfx_XaAudio671, Harry, 3.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4769 (Sfx_XaAudio673, Harry, 3.3 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4770 (Sfx_XaAudio674, Harry, 3.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4771 (Sfx_XaAudio675, Harry, 3.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4772 (Sfx_XaAudio676, Harry, 3.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4773 (Sfx_XaAudio677, Harry, 3.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4774 (Sfx_XaAudio678, Harry, 3.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4778 (Sfx_XaAudio682, Harry, 2.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4779 (Sfx_XaAudio683, Harry, 2.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4781 (Sfx_XaAudio685, Harry, 2.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4782 (Sfx_XaAudio686, Harry, 2.7 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4783 (Sfx_XaAudio687, Harry, 2.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4785 (Sfx_XaAudio689, Harry, 2.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4786 (Sfx_XaAudio690, Harry, 2.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4787 (Sfx_XaAudio691, Harry, 2.2 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4789 (Sfx_XaAudio693, Harry, 2.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4790 (Sfx_XaAudio694, Harry, 2.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4791 (Sfx_XaAudio695, Harry, 2.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4792 (Sfx_XaAudio696, Harry, 2.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4793 (Sfx_XaAudio697, Harry, 2.1 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4794 (Sfx_XaAudio698, Harry, 2.0 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4797 (Sfx_XaAudio701, Harry, 1.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4798 (Sfx_XaAudio702, Harry, 1.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4799 (Sfx_XaAudio703, Harry, 1.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4800 (Sfx_XaAudio704, Harry, 1.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4801 (Sfx_XaAudio705, Harry, 1.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4802 (Sfx_XaAudio706, Harry, 1.9 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4803 (Sfx_XaAudio707, Harry, 1.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4804 (Sfx_XaAudio708, Harry, 1.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4805 (Sfx_XaAudio709, Harry, 1.8 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4808 (Sfx_XaAudio712, Harry, 1.6 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4810 (Sfx_XaAudio714, Harry, 1.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4811 (Sfx_XaAudio715, Harry, 1.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4812 (Sfx_XaAudio716, Harry, 1.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4813 (Sfx_XaAudio717, Harry, 1.4 s) [the corpus scan] [the raw-xa form]
+[audio] chara voices (corpus scan): glbs_chara/HERO.glb — 132/132 rows (120 raw-xa, 12 wav44, 0 data-only)
+[audio] voices (corpus scan): HERO 132 rows — 1 GLB(s) opened, 132 rows, 1083 ms
+[audio] chara voices corpus scan: 1 GLB(s) — 132/132 rows registered (120 raw-xa, 12 wav44, 0 data-only)
+[audio] cutscene program armed: AMUSE2 (the overlay song + the driver SFX timeline)
+cutscene: camera track active, rate 10 playback frames / s (total 44.40 s wall)
+[cutscene] auto-actor HERO -> glbs_chara/HERO.glb (the DMS roster's own chara load)
+[cutscene] auto-actor ARSI -> glbs_chara/AR.glb (the DMS roster's own chara load, via the ANM_DMS_NAMES map)
+[cutscene] auto-actor BFLA -> glbs_chara/BFLU.glb (the DMS roster's own chara load, via the ANM_DMS_NAMES map)
+[cutscene] auto-actor SFLA -> glbs_chara/BFLU.glb (the DMS roster's own chara load, via the ANM_DMS_NAMES map)
+[cutscene] load-row chara Dahlia -> glbs_chara/DARIA.glb (the driver's own Chara_Load/Chara_Spawn row — spawn.c:13-19; the engine registers the model for the later spawn, the PoC stages the GLB)
+[anm-chara] glbs_chara/HERO.glb: 'Harry' (charaId 1), 18 joints, bones 0..17
+[anm] HB_BASE.ANM (the GLB's own anmRaw extras, 89088 B): 18 bones (17 rot + 1 tra channels), 568 keyframes, kfDataSize 156, scaleLog2 2, rootYOffset 255, activeBoneFlags 0xFFFFFFFF
+[anm-chara] glbs_chara/HERO.glb: ANM from the GLB's own anmRaw extras (the GLB-alone law — only the GLB is necessary)
+[anm-chara] glbs_chara/HERO.glb: bind invariant max |dev| 0 m over 1079 verts (PASS)
+[anm-chara] glbs_chara/HERO.glb: 1 instance(s) merged at vertex 14405 (1079 verts)
+[anm-chara] glbs_chara/AR.glb: 'Alessa' (charaId 34), 20 joints, bones 0..19
+[anm] AR.ANM (the GLB's own anmRaw extras, 60160 B): 20 bones (19 rot + 1 tra channels), 342 keyframes, kfDataSize 174, scaleLog2 2, rootYOffset 255, activeBoneFlags 0xFFFFFFFF
+[anm-chara] glbs_chara/AR.glb: ANM from the GLB's own anmRaw extras (the GLB-alone law — only the GLB is necessary)
+[anm-chara] glbs_chara/AR.glb: the chara's own anim-info table armed (22 statuses — the DMS driver's NPC SetState rows resolve through it)
+[anm-chara] glbs_chara/AR.glb: bind invariant max |dev| 0 m over 976 verts (PASS)
+[anm-chara] glbs_chara/AR.glb: 1 instance(s) merged at vertex 15484 (976 verts)
+[anm-chara] glbs_chara/BFLU.glb: 'Flauros' (charaId 40), 11 joints, bones 0..10
+[anm] BFLU.ANM (the GLB's own anmRaw extras, 8192 B): 11 bones (10 rot + 1 tra channels), 81 keyframes, kfDataSize 93, scaleLog2 0, rootYOffset 0, activeBoneFlags 0xFFFFFFFF
+[anm-chara] glbs_chara/BFLU.glb: ANM from the GLB's own anmRaw extras (the GLB-alone law — only the GLB is necessary)
+[anm-chara] glbs_chara/BFLU.glb: the chara's own anim-info table armed (4 statuses — the DMS driver's NPC SetState rows resolve through it)
+[anm-chara] glbs_chara/BFLU.glb: bind invariant max |dev| 0 m over 296 verts (PASS)
+[anm-chara] glbs_chara/BFLU.glb: 1 instance(s) merged at vertex 16460 (296 verts)
+[anm-chara] glbs_chara/BFLU.glb: 'Flauros' (charaId 40), 11 joints, bones 0..10
+[anm] BFLU.ANM (the GLB's own anmRaw extras, 8192 B): 11 bones (10 rot + 1 tra channels), 81 keyframes, kfDataSize 93, scaleLog2 0, rootYOffset 0, activeBoneFlags 0xFFFFFFFF
+[anm-chara] glbs_chara/BFLU.glb: ANM from the GLB's own anmRaw extras (the GLB-alone law — only the GLB is necessary)
+[anm-chara] glbs_chara/BFLU.glb: the chara's own anim-info table armed (4 statuses — the DMS driver's NPC SetState rows resolve through it)
+[anm-chara] glbs_chara/BFLU.glb: bind invariant max |dev| 0 m over 296 verts (PASS)
+[anm-chara] glbs_chara/BFLU.glb: 1 instance(s) merged at vertex 16756 (296 verts)
+[anm-chara] glbs_chara/DARIA.glb: 'Dahlia' (charaId 30), 18 joints, bones 0..17
+[anm] glbs_chara/DARIA.glb (extras.chara.aliasAnms[DA2.ANM]): 18 bones (17 rot + 1 tra channels), 313 keyframes, kfDataSize 156, scaleLog2 2, rootYOffset 255, activeBoneFlags 0xFFFFFFFF
+[anm-chara] glbs_chara/DARIA.glb: alias set 'EndingDahlia' (DA2.ANM) decoded — its own parse (313 kf, 18 bones)
+[anm-chara] glbs_chara/DARIA.glb: alias row 'EndingDahlia' (charaId 31) staged — anmFile DA2.ANM, its own alias parse (52 statuses)
+[anm] DA.ANM (the GLB's own anmRaw extras, 62208 B): 18 bones (17 rot + 1 tra channels), 396 keyframes, kfDataSize 156, scaleLog2 2, rootYOffset 255, activeBoneFlags 0xFFFFFFFF
+[anm-chara] glbs_chara/DARIA.glb: ANM from the GLB's own anmRaw extras (the GLB-alone law — only the GLB is necessary)
+[anm-chara] glbs_chara/DARIA.glb: the chara's own anim-info table armed (52 statuses — the DMS driver's NPC SetState rows resolve through it)
+[anm-chara] glbs_chara/DARIA.glb: bind invariant max |dev| 0 m over 915 verts (PASS)
+[anm-chara] glbs_chara/DARIA.glb: 1 instance(s) merged at vertex 17052 (915 verts)
+[anm-chara] DMS entry 'HERO' -> chara 'Harry'
+[anm-chara] DMS entry 'ARSI' -> chara 'Alessa'
+[anm-chara] DMS entry 'BFLA' -> chara 'Flauros'
+[anm-chara] DMS entry 'SFLA' -> chara 'Flauros'
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4149 (Sfx_XaAudio53, Harry, 29.6 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4150 (Sfx_XaAudio54, Harry, 24.6 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4152 (Sfx_XaAudio56, Harry, 7.7 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4661 (Sfx_XaAudio565, Harry, 15.6 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4658 (Sfx_XaAudio562, Harry, 173.4 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4731 (Sfx_XaAudio635, Harry, 4.5 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4177 (Sfx_XaAudio81, Harry, 1.4 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4181 (Sfx_XaAudio85, Harry, 0.9 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4176 (Sfx_XaAudio80, Harry, 1.6 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4169 (Sfx_XaAudio73, Harry, 2.2 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4162 (Sfx_XaAudio66, Harry, 3.3 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4170 (Sfx_XaAudio74, Harry, 2.0 s)
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4100 (Sfx_XaAudio4, Harry, 4.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4138 (Sfx_XaAudio42, Harry, 1.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4439 (Sfx_XaAudio343, Harry, 1.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4440 (Sfx_XaAudio344, Harry, 1.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4544 (Sfx_XaAudio448, Harry, 1.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4555 (Sfx_XaAudio459, Harry, 0.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4564 (Sfx_XaAudio468, Harry, 0.5 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4566 (Sfx_XaAudio470, Harry, 0.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4568 (Sfx_XaAudio472, Harry, 6.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4572 (Sfx_XaAudio476, Harry, 4.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4573 (Sfx_XaAudio477, Harry, 4.5 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4574 (Sfx_XaAudio478, Harry, 4.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4578 (Sfx_XaAudio482, Harry, 3.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4579 (Sfx_XaAudio483, Harry, 3.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4581 (Sfx_XaAudio485, Harry, 3.7 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4582 (Sfx_XaAudio486, Harry, 3.7 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4590 (Sfx_XaAudio494, Harry, 3.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4594 (Sfx_XaAudio498, Harry, 2.7 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4596 (Sfx_XaAudio500, Harry, 2.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4602 (Sfx_XaAudio506, Harry, 2.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4606 (Sfx_XaAudio510, Harry, 2.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4610 (Sfx_XaAudio514, Harry, 2.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4613 (Sfx_XaAudio517, Harry, 2.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4620 (Sfx_XaAudio524, Harry, 1.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4625 (Sfx_XaAudio529, Harry, 1.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4626 (Sfx_XaAudio530, Harry, 1.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4627 (Sfx_XaAudio531, Harry, 1.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4632 (Sfx_XaAudio536, Harry, 1.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4633 (Sfx_XaAudio537, Harry, 1.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4634 (Sfx_XaAudio538, Harry, 1.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4637 (Sfx_XaAudio541, Harry, 1.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4638 (Sfx_XaAudio542, Harry, 1.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4641 (Sfx_XaAudio545, Harry, 1.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4642 (Sfx_XaAudio546, Harry, 1.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4644 (Sfx_XaAudio548, Harry, 1.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4647 (Sfx_XaAudio551, Harry, 0.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4648 (Sfx_XaAudio552, Harry, 0.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4650 (Sfx_XaAudio554, Harry, 0.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4651 (Sfx_XaAudio555, Harry, 0.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4653 (Sfx_XaAudio557, Harry, 0.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4656 (Sfx_XaAudio560, Harry, 0.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4657 (Sfx_XaAudio561, Harry, 0.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4695 (Sfx_XaAudio599, Harry, 12.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4697 (Sfx_XaAudio601, Harry, 10.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4705 (Sfx_XaAudio609, Harry, 7.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4707 (Sfx_XaAudio611, Harry, 7.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4709 (Sfx_XaAudio613, Harry, 6.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4712 (Sfx_XaAudio616, Harry, 6.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4714 (Sfx_XaAudio618, Harry, 6.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4715 (Sfx_XaAudio619, Harry, 5.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4717 (Sfx_XaAudio621, Harry, 5.7 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4718 (Sfx_XaAudio622, Harry, 5.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4719 (Sfx_XaAudio623, Harry, 5.5 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4721 (Sfx_XaAudio625, Harry, 5.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4725 (Sfx_XaAudio629, Harry, 5.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4726 (Sfx_XaAudio630, Harry, 4.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4727 (Sfx_XaAudio631, Harry, 4.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4728 (Sfx_XaAudio632, Harry, 4.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4729 (Sfx_XaAudio633, Harry, 4.7 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4730 (Sfx_XaAudio634, Harry, 4.7 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4733 (Sfx_XaAudio637, Harry, 4.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4735 (Sfx_XaAudio639, Harry, 4.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4736 (Sfx_XaAudio640, Harry, 4.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4737 (Sfx_XaAudio641, Harry, 4.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4738 (Sfx_XaAudio642, Harry, 4.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4739 (Sfx_XaAudio643, Harry, 4.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4740 (Sfx_XaAudio644, Harry, 4.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4741 (Sfx_XaAudio645, Harry, 4.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4744 (Sfx_XaAudio648, Harry, 4.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4747 (Sfx_XaAudio651, Harry, 4.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4748 (Sfx_XaAudio652, Harry, 4.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4749 (Sfx_XaAudio653, Harry, 3.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4751 (Sfx_XaAudio655, Harry, 3.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4752 (Sfx_XaAudio656, Harry, 3.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4754 (Sfx_XaAudio658, Harry, 3.7 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4755 (Sfx_XaAudio659, Harry, 3.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4756 (Sfx_XaAudio660, Harry, 3.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4757 (Sfx_XaAudio661, Harry, 3.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4758 (Sfx_XaAudio662, Harry, 3.5 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4759 (Sfx_XaAudio663, Harry, 3.5 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4760 (Sfx_XaAudio664, Harry, 3.5 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4761 (Sfx_XaAudio665, Harry, 3.5 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4763 (Sfx_XaAudio667, Harry, 3.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4765 (Sfx_XaAudio669, Harry, 3.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4766 (Sfx_XaAudio670, Harry, 3.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4767 (Sfx_XaAudio671, Harry, 3.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4769 (Sfx_XaAudio673, Harry, 3.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4770 (Sfx_XaAudio674, Harry, 3.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4771 (Sfx_XaAudio675, Harry, 3.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4772 (Sfx_XaAudio676, Harry, 3.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4773 (Sfx_XaAudio677, Harry, 3.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4774 (Sfx_XaAudio678, Harry, 3.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4778 (Sfx_XaAudio682, Harry, 2.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4779 (Sfx_XaAudio683, Harry, 2.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4781 (Sfx_XaAudio685, Harry, 2.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4782 (Sfx_XaAudio686, Harry, 2.7 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4783 (Sfx_XaAudio687, Harry, 2.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4785 (Sfx_XaAudio689, Harry, 2.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4786 (Sfx_XaAudio690, Harry, 2.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4787 (Sfx_XaAudio691, Harry, 2.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4789 (Sfx_XaAudio693, Harry, 2.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4790 (Sfx_XaAudio694, Harry, 2.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4791 (Sfx_XaAudio695, Harry, 2.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4792 (Sfx_XaAudio696, Harry, 2.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4793 (Sfx_XaAudio697, Harry, 2.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4794 (Sfx_XaAudio698, Harry, 2.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4797 (Sfx_XaAudio701, Harry, 1.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4798 (Sfx_XaAudio702, Harry, 1.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4799 (Sfx_XaAudio703, Harry, 1.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4800 (Sfx_XaAudio704, Harry, 1.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4801 (Sfx_XaAudio705, Harry, 1.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4802 (Sfx_XaAudio706, Harry, 1.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4803 (Sfx_XaAudio707, Harry, 1.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4804 (Sfx_XaAudio708, Harry, 1.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4805 (Sfx_XaAudio709, Harry, 1.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4808 (Sfx_XaAudio712, Harry, 1.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4810 (Sfx_XaAudio714, Harry, 1.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4811 (Sfx_XaAudio715, Harry, 1.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4812 (Sfx_XaAudio716, Harry, 1.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/HERO.glb: sfxId 4813 (Sfx_XaAudio717, Harry, 1.4 s) [the raw-xa form]
+[audio] chara voices: glbs_chara/HERO.glb — 132/132 rows registered (120 raw-xa, 12 wav44, 0 data-only)
+[audio] chara voices: glbs_chara/AR.glb — 0/0 rows registered (0 raw-xa, 0 wav44, 0 data-only)
+[audio] chara voices: glbs_chara/BFLU.glb — 0/0 rows registered (0 raw-xa, 0 wav44, 0 data-only)
+[audio] chara voices: glbs_chara/BFLU.glb — 0/0 rows registered (0 raw-xa, 0 wav44, 0 data-only)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4174 (Sfx_XaAudio78, Dahlia, 1.8 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4153 (Sfx_XaAudio57, Dahlia, 5.2 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4172 (Sfx_XaAudio76, Dahlia, 1.9 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4167 (Sfx_XaAudio71, Dahlia, 2.4 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4166 (Sfx_XaAudio70, Dahlia, 2.5 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4178 (Sfx_XaAudio82, Dahlia, 1.1 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4158 (Sfx_XaAudio62, Dahlia, 3.5 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4171 (Sfx_XaAudio75, Dahlia, 2.0 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4156 (Sfx_XaAudio60, Dahlia, 4.0 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4160 (Sfx_XaAudio64, Dahlia, 3.5 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4163 (Sfx_XaAudio67, Dahlia, 2.8 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4159 (Sfx_XaAudio63, Dahlia, 3.5 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4164 (Sfx_XaAudio68, Dahlia, 2.7 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4154 (Sfx_XaAudio58, Dahlia, 4.1 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4182 (Sfx_XaAudio86, Dahlia, 6.1 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4184 (Sfx_XaAudio88, Dahlia, 5.5 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4185 (Sfx_XaAudio89, Dahlia, 4.7 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4186 (Sfx_XaAudio90, Dahlia, 4.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4212 (Sfx_XaAudio116, Dahlia, 3.4 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4215 (Sfx_XaAudio119, Dahlia, 3.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4218 (Sfx_XaAudio122, Dahlia, 3.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4223 (Sfx_XaAudio127, Dahlia, 3.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4226 (Sfx_XaAudio130, Dahlia, 3.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4227 (Sfx_XaAudio131, Dahlia, 3.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4229 (Sfx_XaAudio133, Dahlia, 3.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4243 (Sfx_XaAudio147, Dahlia, 2.6 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4267 (Sfx_XaAudio171, Dahlia, 2.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4279 (Sfx_XaAudio183, Dahlia, 2.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4315 (Sfx_XaAudio219, Dahlia, 1.3 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4319 (Sfx_XaAudio223, Dahlia, 1.2 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4330 (Sfx_XaAudio234, Dahlia, 1.0 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4337 (Sfx_XaAudio241, Dahlia, 0.9 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4341 (Sfx_XaAudio245, Dahlia, 0.8 s) [the raw-xa form]
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4724 (SD_Call(4724) [raw], EndingDahlia, 5.1 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4750 (SD_Call(4750) [raw], EndingDahlia, 3.9 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4723 (SD_Call(4723) [raw], EndingDahlia, 5.1 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4706 (SD_Call(4706) [raw], EndingDahlia, 7.1 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4764 (SD_Call(4764) [raw], EndingDahlia, 3.4 s)
+[audio] chara voiceline registered from glbs_chara/DARIA.glb: sfxId 4700 (SD_Call(4700) [raw], EndingDahlia, 8.6 s)
+[audio] chara voices: glbs_chara/DARIA.glb — 39/39 rows registered (19 raw-xa, 20 wav44, 0 data-only)
+[anm-chara] map ANM HB_M6S04.ANM: 38 clip(s) in the chara GLB's animations[] (the dedicated field — the GLB-first resolution; W127)
+[anm-chara] map ANM HB_M6S04.ANM: 201 kf at global 676 (chara 'Harry')
+GLB APUFFFF.glb: 295 draw items, 17967 verts, 40632 indices, 74 textures, bounds (-36.0..27.3, -10.0..6.1, -106.3..40.0) diag 160.22 m
+  (the driver's Dms_CameraTargetsGet -> vcUserCamTarget form, map5_s03_2.c:594-595; VC_USER_CAM_F: vcExecCamera skips the auto renewal, vc_main.c:337-340)
+track 0 'REFUSED (wrong-world camdat)' (fixed, look point, once, fov 53)
+  track lensFlare: -1 (inherit)
+camera: camtrack.html reference — evalTrack + turn filter (160 deg/s slerp, snap on seek/jump/pause), t wraps at 0.0000 s
+[weather] boot Particle_EnvironmentSet(0) — the room's map-load recipe (SH1X.env.field17=0, compile=0)
+[audio] audio: idle bed rows=5 voices=5 playable=0 (vab MEP604.VAB +rawBank(GLB), reverb 20, backend none, vol 100%, embed SH1X-AMBIENT, ambient progs=5 vags=29)
+[cutscene] step 0: LensFlare_LensFlareDisable() — flare_inhibit_f = true (the flare AND the water shimmer are held off by the !flare_inhibit_f gate at lens_flare.c:50-52) (lens_flare.c:36-44; the embed's row)
+[cutscene] step 0: g_SysWork.lightIntensity = 1.0000 (Q12 4096) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cutscene] step 0: g_Cutscene_Timer = 0.000 (the DIRECT case-body write)
+[cutscene] Fs_QueueStartRead(FILE_ANIM_AMUSE2_DMS) — the container already armed (./APUFFFF.glb/AMUSE2) — no re-read
+[cuttrace] step 0: the player's status 52
+[cutscene] step 1: Bgm_CrossfadeToTrack(BgmCmd_Track36) — the BGM row fires
+[bgm] Bgm_CrossfadeToTrack(BgmCmd_Track36) — the ALREADY-ACTIVE branch (Sd_ActiveBgmCheck false, bgm_utils.c:34-38): the target IS this segment's armed song — no switch
+[cutscene] step 2: g_SysWork.lightIntensity = 1.0000 (Q12 4096) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cuttrace] step 2: the player's status 79
+[cutscene] step 2: PLAYER SetState 51 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[anm-chara] Alessa: driver SetState -> controlState 1 (1 instance)
+[cutscene] step 2: NPC0 SetState 1 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Alessa; the controller map fires below [src/maps/common/characters/alessa.c (AlessaControl_1))
+[anm-chara] Alessa: driver SetState -> anim status 3 (1 instance, the fc48 time seed kf 0)
+[anm-chara] map ANM HB_M6S04.ANM: 38 clip(s) in the chara GLB's animations[] (the dedicated field — the GLB-first resolution; W127)
+[anm-chara] map ANM HB_M6S04.ANM overlays the block: 201 new kf + 201 retained (global 676, chara 'Harry')
+[anm-chara] HB_M6S04.ANM: status 79 (anim 39) served by the chara GLB's animations[] clip 'HB_M6S04_st39_loop' (the dedicated field; the play row)
+[cutscene] msg 42 start: step 4 timer Q12 0
+[audio] dialogue XA fires: sfxId 4633 (1.39 s line, gain 0.648)
+[cutscene] msg 42 starts at step 4 (5 page(s), 50 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4642 (1.17 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4579 (3.79 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4637 (1.28 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4594 (2.72 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[anm-chara] Alessa: driver SetState -> controlState 4 (1 instance)
+[cutscene] step 5: NPC0 SetState 4 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Alessa; the controller map fires below [src/maps/common/characters/alessa.c (AlessaControl_4))
+[anm-chara] Alessa: driver SetState -> anim status 8 (1 instance)
+[audio] the XA stop completes (Cleanup: isXaStopping false, xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed — sd_call.c:1125-1137)
+[cutscene] msg 47 start: step 7 timer Q12 102376
+[audio] dialogue XA fires: sfxId 4653 (0.75 s line, gain 0.648)
+[cutscene] msg 47 starts at step 7 (1 page(s), 45 line(s) left)
+[cuttrace] step 8: the player's status 144
+[cutscene] step 8: PLAYER SetState 149 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[anm-chara] HB_M6S04.ANM: status 144 (anim 72) served by the chara GLB's animations[] clip 'HB_M6S04_st72_once' (the dedicated field; the blend's linked play row)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] step 10: Chara_Load Chara_Flauros (the preload for the later Chara_Spawn — spawn.c:14-19)
+[audio] the XA stop completes (Cleanup: isXaStopping false, xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed — sd_call.c:1125-1137)
+[anm-chara] Alessa: driver SetState -> controlState 8 (1 instance)
+[cutscene] step 12: NPC0 SetState 8 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Alessa; the controller map fires below [src/maps/common/characters/alessa.c (AlessaControl_8))
+[anm-chara] Alessa: driver SetState -> anim status 16 (1 instance)
+[cutscene] step 14: g_SysWork.lightIntensity = 2.0000 (Q12 8192) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cutscene] step 14: Savegame_EventFlagSet(EventFlag_452) — the case body's own flag write (the compiled row)
+[cutscene] step 15: g_SysWork.lightIntensity = 0.7998 (Q12 3276) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cuttrace] step 15: the player's status 147
+[cutscene] step 15: PLAYER SetState 150 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[anm-chara] HB_M6S04.ANM: status 147 (anim 73) served by the chara GLB's animations[] clip 'HB_M6S04_st73_once' (the dedicated field; the play row)
+[cutscene] msg 48 start: step 17 timer Q12 470880
+[audio] dialogue XA fires: sfxId 4657 (0.32 s line, gain 0.648)
+[cutscene] msg 48 starts at step 17 (1 page(s), 44 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] the XA stop completes (Cleanup: isXaStopping false, xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed — sd_call.c:1125-1137)
+[cutscene] step 19: g_SysWork.lightIntensity = 0.7000 (Q12 2867) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cutscene] step 19: Savegame_EventFlagSet(EventFlag_464) — the case body's own flag write (the compiled row)
+[cuttrace] step 19: the player's status 149
+[cutscene] step 19: PLAYER SetState 152 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[anm-chara] HB_M6S04.ANM: status 149 (anim 74) served by the chara GLB's animations[] clip 'HB_M6S04_st74_once' (the dedicated field; the play row)
+[cutscene] msg 49 start: step 20 timer Q12 667648
+[audio] dialogue XA fires: sfxId 4634 (1.33 s line, gain 0.648)
+[cutscene] msg 49 starts at step 20 (1 page(s), 43 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] the XA stop completes (Cleanup: isXaStopping false, xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed — sd_call.c:1125-1137)
+[cutscene] step 22: g_SysWork.lightIntensity = 0.5999 (Q12 2457) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cuttrace] step 22: the player's status 150
+[cutscene] step 22: PLAYER SetState 188 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] step 22: Sfx_WithFlagsPlay(1635, NULL, Q8_CLAMPED(1.0f), Mono|NoDistAtten)
+[sfx] 1635 fires (SdVoKeyOn: type 2 prog 1 note 53 volMin -60, ambient slot 2 (the room bank)): walking the program's 8 tone(s)
+[sfx]   tone 5: VAG 3 @ vh+15040 len 11712 -> 20496 frames, pitch 0x362, gain 0.500, adsr 0xBEFF/0xDFED, loop 0, spu 0, rev 1
+[sfx] 1635: 1 voice(s) fired (Sd_SfxPlay sd_call.c:406-500; SdVoKeyOn's 24-voice law, smf_snd.c:1259-1290)
+[anm-chara] HB_M6S04.ANM: status 150 (anim 75) served by the chara GLB's animations[] clip 'HB_M6S04_st75_once' (the dedicated field; the blend's linked play row)
+[cutscene] msg 50 start: step 23 timer Q12 819200
+[audio] dialogue XA fires: sfxId 4644 (1.07 s line, gain 0.648)
+[cutscene] msg 50 starts at step 23 (1 page(s), 42 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] the XA stop completes (Cleanup: isXaStopping false, xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed — sd_call.c:1125-1137)
+[cutscene] step 25: g_SysWork.lightIntensity = 1.0000 (Q12 4096) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cutscene] step 25: Chara_Spawn Chara_Flauros (spawn.c:79-101 — the first-free-slot law)
+[anm-chara] slot spawn Flauros: the host primary already staged — the identity row is the primary itself
+[cutscene] step 25: Sfx_WithFlagsPlay(1636, NULL, Q8_CLAMPED(1.0f), Mono|NoDistAtten)
+[sfx] 1636 fires (SdVoKeyOn: type 2 prog 1 note 54 volMin -50, ambient slot 2 (the room bank)): walking the program's 8 tone(s)
+[sfx]   tone 6: VAG 2 @ vh+3968 len 11072 -> 19376 frames, pitch 0x395, gain 0.575, adsr 0x80FF/0xDFED, loop 0, spu 0, rev 1
+[sfx] 1636: 1 voice(s) fired (Sd_SfxPlay sd_call.c:406-500; SdVoKeyOn's 24-voice law, smf_snd.c:1259-1290)
+[anm-chara] Flauros: driver SetState -> controlState 3 (1 instance)
+[cutscene] step 27: NPC0 SetState 3 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Flauros; NO controller map row (the honest no-map — the controller writes no static anim for the state: the engine's own runtime owns it))
+[cuttrace] step 29: the player's status 79
+[cutscene] step 29: PLAYER SetState 51 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] step 29: Chara_ModelCharaIdClear(&NPC_CHARA(1)) — slot 1 freed (already free)
+[anm-chara] HB_M6S04.ANM: status 79 (anim 39) served by the chara GLB's animations[] clip 'HB_M6S04_st39_loop' (the dedicated field; the play row)
+[cutscene] step 31: Sd_SfxStop(1636)
+[sfx] SFX 1636 stop: 0 voice(s) released (Sd_SfxStopStep, sd_call.c:663-678; the ports freed, smf_snd.c:1317)
+[cutscene] step 31: Sd_SfxStop(1635)
+[sfx] SFX 1635 stop: 0 voice(s) released (Sd_SfxStopStep, sd_call.c:663-678; the ports freed, smf_snd.c:1317)
+[cutscene] step 31: Sfx_WithFlagsPlay(1634, NULL, Q8_CLAMPED(1.0f), Mono|NoDistAtten)
+[sfx] 1634 fires (SdVoKeyOn: type 2 prog 1 note 52 volMin 0, ambient slot 2 (the room bank)): walking the program's 8 tone(s)
+[sfx]   tone 4: VAG 5 @ vh+32576 len 4864 -> 8512 frames, pitch 0x121, gain 0.954, adsr 0x80FF/0xDFEB, loop 0, spu 0, rev 1
+[sfx] 1634: 1 voice(s) fired (Sd_SfxPlay sd_call.c:406-500; SdVoKeyOn's 24-voice law, smf_snd.c:1259-1290)
+[cutscene] msg 51 start: step 33 timer Q12 1497716
+[audio] dialogue XA fires: sfxId 4651 (0.80 s line, gain 0.648)
+[cutscene] msg 51 starts at step 33 (1 page(s), 41 line(s) left)
+[cutscene] step 35: Sfx_WithFlagsPlay(1633, NULL, Q8_CLAMPED(1.0f), Mono|NoDistAtten)
+[sfx] 1633 fires (SdVoKeyOn: type 2 prog 1 note 51 volMin 0, ambient slot 2 (the room bank)): walking the program's 8 tone(s)
+[sfx]   tone 3: VAG 4 @ vh+26752 len 5824 -> 10192 frames, pitch 0x4CB, gain 0.954, adsr 0x80FF/0xDFEB, loop 0, spu 1, rev 1
+[sfx] 1633: 1 voice(s) fired (Sd_SfxPlay sd_call.c:406-500; SdVoKeyOn's 24-voice law, smf_snd.c:1259-1290)
+[anm-chara] Flauros: driver SetState -> controlState 5 (1 instance)
+[cutscene] step 38: NPC0 SetState 5 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Flauros; NO controller map row (the honest no-map — the controller writes no static anim for the state: the engine's own runtime owns it))
+[cuttrace] step 39: the player's status 4
+[cutscene] step 39: PLAYER SetState 53 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] step 41: g_SysWork.lightIntensity = 0.5999 (Q12 2457) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cuttrace] step 41: the player's status 79
+[cutscene] step 41: PLAYER SetState 51 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] msg 52 start: step 42 timer Q12 1863680
+[audio] dialogue XA fires: sfxId 4641 (1.17 s line, gain 0.648)
+[cutscene] msg 52 starts at step 42 (2 page(s), 40 line(s) left)
+[anm-chara] HB_M6S04.ANM: status 79 (anim 39) served by the chara GLB's animations[] clip 'HB_M6S04_st39_loop' (the dedicated field; the play row)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4627 (1.55 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] step 42 left: SD_Call(19)
+[cutscene] step 43: g_Cutscene_Timer write (Q12 -1) — the guard branch not taken (class 3, the headless default) — skipped
+[cutscene] step 43: Fs_QueueStartRead(FILE_ANIM_AMUSE2B_DMS) — the guard branch not taken (class 3, the headless flags-FALSE default) — skipped
+[cutscene] step 43: Chara_FsImageCalc Chara_Dahlia (the preload for the later Chara_Spawn — spawn.c:14-19)
+[cutscene] step 43: Chara_Load Chara_Dahlia (the preload for the later Chara_Spawn — spawn.c:14-19)
+[audio] the XA stop completes (Cleanup: isXaStopping false, xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed — sd_call.c:1125-1137)
+[cutscene] step 45: one state machine, two DMS files — AMUSE2 -> AMUSE2B rows (map7_s03_3.c:7253/:7660)
+[cutscene] driver SEMANTICS armed from the COMPILED tables (AMUSE2B: 9 msg, 8 state, 7 timer, 0 END row(s), 1 fn group(s), 1 skip gate(s) — the W134-W2a source (the no-embed fallback))
+[cutscene] step 45: g_SysWork.lightIntensity = 0.5999 (Q12 2457) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cutscene] step 45: Savegame_EventFlagClear(EventFlag_452) — the case body's own flag write (the compiled row)
+[cutscene] step 45: Savegame_EventFlagSet(EventFlag_465) — the case body's own flag write (the compiled row)
+[cutscene] step 45: Chara_Spawn Chara_Dahlia (spawn.c:79-101 — the first-free-slot law)
+[anm-chara] slot spawn Dahlia: the host primary already staged — the identity row is the primary itself
+[anm-chara] Dahlia: driver SetState -> controlState 14 (1 instance)
+[cutscene] step 46: NPC1 SetState 14 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Dahlia; the controller map fires below [src/maps/common/characters/dahlia.c (DahliaControl_14))
+[anm-chara] Dahlia: driver SetState -> anim status 20 (1 instance)
+[cutscene] msg 54 start: step 47 timer Q12 1865720
+[audio] dialogue XA fires: sfxId 4596 (2.61 s line, gain 0.648)
+[cutscene] msg 54 starts at step 47 (2 page(s), 38 line(s) left)
+[anm-chara] Flauros: driver SetState -> controlState 6 (1 instance)
+[cutscene] step 48: NPC0 SetState 6 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Flauros; NO controller map row (the honest no-map — the controller writes no static anim for the state: the engine's own runtime owns it))
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4656 (0.53 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] step 50: g_Cutscene_Timer = 31.000 (the DIRECT case-body write)
+[cuttrace] step 50: the player's status 79
+[cutscene] step 50: PLAYER SetState 51 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[anm-chara] Flauros: driver SetState -> controlState 9 (1 instance)
+[cutscene] step 50: NPC0 SetState 9 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Flauros; NO controller map row (the honest no-map — the controller writes no static anim for the state: the engine's own runtime owns it))
+[anm-chara] Dahlia: driver SetState -> controlState 12 (1 instance)
+[cutscene] step 50: NPC1 SetState 12 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Dahlia; the controller map fires below [src/maps/common/characters/dahlia.c (DahliaControl_12))
+[anm-chara] Dahlia: driver SetState -> anim status 17 (1 instance, the fc48 time seed kf 248)
+[cutscene] msg 56 start: step 51 timer Q12 126976
+[audio] dialogue XA fires: sfxId 4626 (1.55 s line, gain 0.648)
+[cutscene] msg 56 starts at step 51 (2 page(s), 36 line(s) left)
+[anm-chara] HB_M6S04.ANM: status 79 (anim 39) served by the chara GLB's animations[] clip 'HB_M6S04_st39_loop' (the dedicated field; the play row)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4620 (1.81 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] msg 58 start: step 52 timer Q12 126976
+[audio] dialogue XA fires: sfxId 4648 (0.85 s line, gain 0.648)
+[cutscene] msg 58 starts at step 52 (4 page(s), 34 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4582 (3.68 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4647 (0.91 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4610 (2.19 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] msg 62 start: step 53 timer Q12 126976
+[audio] dialogue XA fires: sfxId 4574 (4.32 s line, gain 0.648)
+[cutscene] msg 62 starts at step 53 (9 page(s), 30 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4632 (1.39 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4590 (2.99 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4581 (3.68 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4578 (3.84 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4613 (2.13 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4573 (4.53 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4602 (2.35 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4568 (6.56 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] step 54: g_SysWork.lightIntensity = 0.7000 (Q12 2867) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[anm-chara] Dahlia: driver SetState -> controlState 13 (1 instance)
+[cutscene] step 54: NPC1 SetState 13 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Dahlia; the controller map fires below [src/maps/common/characters/dahlia.c (DahliaControl_13))
+[anm-chara] Dahlia: driver SetState -> anim status 18 (1 instance)
+[cutscene] msg 71 start: step 55 timer Q12 131072
+[audio] dialogue XA fires: sfxId 4606 (2.24 s line, gain 0.648)
+[cutscene] msg 71 starts at step 55 (3 page(s), 21 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4638 (1.23 s line, gain 0.648)
+[anm-chara] Flauros: driver SetState -> controlState 7 (1 instance)
+[cutscene] step 56: NPC0 SetState 7 (Chara_AnimStateSet, chara_util.c:58-66 — the slot chara is Flauros; NO controller map row (the honest no-map — the controller writes no static anim for the state: the engine's own runtime owns it))
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[audio] dialogue XA fires: sfxId 4572 (4.80 s line, gain 0.648)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] step 59: g_SysWork.lightIntensity = 1.0000 (Q12 4096) — the WORLD-LIGHT multiplier the frame's light is scaled by (effects.c:476-478)
+[cuttrace] step 59: the player's status 142
+[cutscene] step 59: PLAYER SetState 123 (Chara_AnimStateSet, chara_util.c:58-66 — the anim row via the controller)
+[cutscene] msg 74 start: step 60 timer Q12 454656
+[audio] dialogue XA fires: sfxId 4625 (1.60 s line, gain 0.648)
+[cutscene] msg 74 starts at step 60 (1 page(s), 18 line(s) left)
+[anm-chara] HB_M6S04.ANM: status 142 (anim 71) served by the chara GLB's animations[] clip 'HB_M6S04_st71_once' (the dedicated field; the blend's linked play row)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] msg 75 start: step 62 timer Q12 561126
+[audio] dialogue XA fires: sfxId 4650 (0.80 s line, gain 0.648)
+[cutscene] msg 75 starts at step 62 (1 page(s), 17 line(s) left)
+[audio] SD_Call(19): the XA stop task arms — volumeXa 83, the machine walks (FadeOut -24/tick -> Mute -> PauseDisc -> Cleanup, sd_call.c:1088-1142)
+[cutscene] step 63: Sd_SfxStop(1636)
+[sfx] SFX 1636 stop: 0 voice(s) released (Sd_SfxStopStep, sd_call.c:663-678; the ports freed, smf_snd.c:1317)
+[cutscene] step 66: Chara_ModelCharaIdClear(&NPC_CHARA(1)) — slot 1 freed (Dahlia)
+[anm-chara] Dahlia: despawned (model.charaId = Chara_None — 1 instance(s) out of Game_NpcUpdate's loop, npc_main.c:256-260; no anim advance, no WorldGfx_CharaDraw)
+[cutscene] the DEFAULT clause: SD_Call(19) (the default-clause row, sd_call.c:105-149)
+[cuttrace] step -1: the player's status 52
+[cutscene] the END: Player_ControlUnfreeze(false) + SysWork_StateSetNext(SysState_Gameplay) (player.c:321-324 -> Player_ExtraStateSet(None), the driver's own default-clause row — the port's gameplay return rides the ended edge)
+[cutscene] the END: vcReturnPreAutoCamWork(true) — vcam_cutscene_end (map7_s03_3.c:5496; the W134-A6 exit stack: the flags + the warp re-arm + the projection reset)
+[cutscene] the END: Savegame_EventFlagSet(EventFlag_451) — the driver's own default-clause flag row, WRITTEN to the event-flag state (the E-SPLIT chain's gate source)
+[cutscene] the END: Event_ScreenFadeCmd(ScreenFadeCmd_Start, false, 2, Q12(0.0f), false) — the border retract (map7_s03_3.c:5511; the type-0 :5510 black fade is the ending's own extra)
+[cutscene] the END: g_Cutscene_Timer = NO_VALUE (map7_s03_3.c:5513 — the samplers freeze at the last sample)
+[cutscene] the END: SD_Call(19) — the dialogue XA stop (map7_s03_3.c:5517)
+[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(0)) — slot 0 freed
+[anm-chara] Flauros: despawned (model.charaId = Chara_None — 1 instance(s) out of Game_NpcUpdate's loop, npc_main.c:256-260; no anim advance, no WorldGfx_CharaDraw)
+[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(1)) — slot 1 freed
+[cutscene] step -1: LensFlare_LensFlareEnable() — flare_inhibit_f = false (lens_flare.c:41-44; the driver's own default clause)
+[cutscene] step -1: LensFlare_LensFlareEnable() — flare_inhibit_f = false (lens_flare.c:41-44; the driver's own default clause)
+[cutscene] the END: Game_FlashlightAttribsSet() + g_SysWork.lightIntensity = Q12(1.0f) (map7_s03_3.c:5521; the boot light restored through sh1_cutscene_light_restore)
+[cutscene] the END: g_SysWork.lightIntensity = 1.0000 (Q12 4096) — the driver's own default-clause restoration row
+[cutscene] the END: func_8003D01C() + Player_WeaponAttackRestore() (map7_s03_3.c:5515-5516 — the weapon surface is the W135-A3 lane; the honest print)
+[cutscene] driver walk: the DEFAULT clause — the cutscene END (step 67)
+[cutscene] the END: SysWork_StateSetNext(SysState_Gameplay) — the default clause's own END form
+[audio] the cutscene ended mid-line — the room restore defers until the XA stream expires (the play-out law, sd_call.c:1732-1796; the engine's own wait form, warm_boot.c:102-123)
+[audio] the XA stop completes (Cleanup: isXaStopping false, xaAudioIdx 0, volumeBgm restore gated on bgmFadeSpeed — sd_call.c:1125-1137)
+[audio] dumped 13230000 frames (300.00 s) to /tmp/amuse2_fix.wav (the cutscene timeline drove the rows)
