@@ -250,11 +250,22 @@ static const char *camtrack_look_name(int look) {
  * yStart/yEnd/yaw/pitch/sizes/semis/bounds + the vec3 element
  * rule: a non-finite element falls to the junk slot 0, the twin's
  * vec3 el() at :8513). Well-formed camdats never carry one (JSON
- * cannot represent a non-finite; the editor never exports one) —
- * identical mapping for every finite value. NOTE the fields the twin
- * keeps on plain num() (fovDeg/lazyRateDegS/lanes/turns — the W87-H
- * two-sided clamps, e.g. :8653 clamp(num(raw.turns,1.25),0.05,20),
- * tame inf identically on both sides) are untouched: parity holds. */
+ * cannot represent a non-finite; the editor never exports one).
+ * W195 (audit BUG-2) correction: the old note said "identical
+ * mapping for every finite value" — FALSE at the float-overflow
+ * boundary. A JSON-finite double outside float's range (e.g. 1e300)
+ * passed isfinite on both sides but hit the raw (float) demotion as
+ * C11 6.3.1.5 UB (the host cvtsd2ss gave inf: a hostile circle
+ * speedDegS 1e300 NaNs the pose below, while the twin keeps 1e300
+ * finite in double and evaluates a finite, if wild, pose). Every
+ * double->float demotion in this file now routes through jd2f
+ * (sh1_json.c:471-475, the W189-F law: in-range bit-identical, past
+ * 2^128-2^103 -> +/-inf = the host result every validated build
+ * produced; the same fix class as sh1_sh1x_ot.c:597-609). NOTE the
+ * fields the twin keeps on plain num() (fovDeg/lazyRateDegS/lanes/
+ * turns — the W87-H two-sided clamps, e.g. :8653 clamp(num(raw.turns,
+ * 1.25),0.05,20), tame inf identically on both sides) demote through
+ * jd2f too: parity holds. */
 static double jnumfin(const JValue *obj, const char *key, double def) {
     const JValue *v = jget(obj, key);
     return (v && v->type == JV_NUM && isfinite(v->num)) ? v->num : def;
@@ -268,7 +279,7 @@ static int jvec3fin(const JValue *obj, const char *key, float out[3]) {
     for (int i = 0; i < 3; i++) {
         const JValue *e = jat(a, i);
         out[i] = (e && ((e->type == JV_NUM && isfinite(e->num)) ||
-                        e->type == JV_BOOL)) ? (float)e->num : 0.0f;
+                        e->type == JV_BOOL)) ? jd2f(e->num) : 0.0f;
     }
     return 1;
 }
@@ -280,7 +291,7 @@ static int camdat_load_track(const JValue *raw, CamTrack *t) {
     memset(t, 0, sizeof(*t));
     t->type = type;
     t->enabled = jbool(raw, "enabled", 1);
-    t->fovDeg = (float)jnum(raw, "fovDeg", 60.0);
+    t->fovDeg = jd2f(jnum(raw, "fovDeg", 60.0));
     if (t->fovDeg < 5) t->fovDeg = 5;
     if (t->fovDeg > 140) t->fovDeg = 140;
     t->loopMode = camdat_parse_loop(jstr(raw, "loopMode", NULL),
@@ -288,7 +299,7 @@ static int camdat_load_track(const JValue *raw, CamTrack *t) {
     t->lookMode = camdat_parse_look_typed(jstr(raw, "lookMode", NULL), type);
     /* v21: lazyRateDegS — camtrack v9/v10 sanitizeTrack clamps to [1,720]
      * with default 25 (makeTrack's v9.1 default fix).                    */
-    t->lazyRateDegS = (float)jnum(raw, "lazyRateDegS", 25.0);
+    t->lazyRateDegS = jd2f(jnum(raw, "lazyRateDegS", 25.0));
     if (t->lazyRateDegS < 1.0f) t->lazyRateDegS = 1.0f;
     if (t->lazyRateDegS > 720.0f) t->lazyRateDegS = 720.0f;
     t->normalDirection = !strcmp(jstr(raw, "normalDirection", "forward"), "backward") ? 1 : 0;
@@ -378,23 +389,23 @@ static int camdat_load_track(const JValue *raw, CamTrack *t) {
         if (!jvec3fin(raw, "end", en)) { en[0] = 1; en[1] = 1; en[2] = 0; }
         t->start = (v3){st[0], st[1], st[2]};
         t->end = (v3){en[0], en[1], en[2]};
-        t->speedMS = (float)jnumfin(raw, "speedMS", 1.0);
+        t->speedMS = jd2f(jnumfin(raw, "speedMS", 1.0));
         if (t->speedMS < 0.001f) t->speedMS = 0.001f;
         if (!jvec3fin(raw, "lookAt", st)) memcpy(st, def3, sizeof(st));
         t->lookAt = (v3){st[0], st[1], st[2]};
-        t->yawDeg = (float)jnumfin(raw, "yawDeg", 0.0);
-        t->pitchDeg = (float)jnumfin(raw, "pitchDeg", 0.0);
+        t->yawDeg = jd2f(jnumfin(raw, "yawDeg", 0.0));
+        t->pitchDeg = jd2f(jnumfin(raw, "pitchDeg", 0.0));
     } else if (type == TRK_CIRCLE) {
         float c[3];
         if (!jvec3fin(raw, "center", c)) memcpy(c, def3, sizeof(c));
         t->center = (v3){c[0], c[1], c[2]};
-        t->radiusX = (float)jnumfin(raw, "radiusX", 1.0);
-        t->radiusZ = (float)jnumfin(raw, "radiusZ", t->radiusX);
+        t->radiusX = jd2f(jnumfin(raw, "radiusX", 1.0));
+        t->radiusZ = jd2f(jnumfin(raw, "radiusZ", t->radiusX));
         if (t->radiusX < 0.01f) t->radiusX = 0.01f;
         if (t->radiusZ < 0.01f) t->radiusZ = 0.01f;
-        t->startAngleDeg = (float)jnumfin(raw, "startAngleDeg", 0.0);
+        t->startAngleDeg = jd2f(jnumfin(raw, "startAngleDeg", 0.0));
         t->direction = !strcmp(jstr(raw, "direction", "cw"), "ccw") ? 1 : 0;
-        t->speedDegS = (float)jnumfin(raw, "speedDegS", 6.0);
+        t->speedDegS = jd2f(jnumfin(raw, "speedDegS", 6.0));
         /* v41 audit (B-1): camtrack.html sanitizeTrack clamps the circle
          * speedDegS to >= 0.001 (Math.max(fin(raw.speedDegS, 6), 0.001),
          * camtrack.html:8578) — the spiral/figure8 parses below already
@@ -420,13 +431,13 @@ static int camdat_load_track(const JValue *raw, CamTrack *t) {
         t->arcBounds = jget(raw, "arcMinDeg") != NULL && jget(raw, "arcMinDeg")->type != JV_NULL &&
                        jget(raw, "arcMaxDeg") != NULL && jget(raw, "arcMaxDeg")->type != JV_NULL &&
                        jnumfin(raw, "arcMaxDeg", 1.0) > jnumfin(raw, "arcMinDeg", 0.0);
-        t->arcMinDeg = (float)jnumfin(raw, "arcMinDeg", -90.0);
-        t->arcMaxDeg = (float)jnumfin(raw, "arcMaxDeg", 90.0);
+        t->arcMinDeg = jd2f(jnumfin(raw, "arcMinDeg", -90.0));
+        t->arcMaxDeg = jd2f(jnumfin(raw, "arcMaxDeg", 90.0));
         /* makeTrack default: circle lookAt = center */
         if (!jvec3fin(raw, "lookAt", c)) t->lookAt = t->center;
         else t->lookAt = (v3){c[0], c[1], c[2]};
-        t->yawDeg = (float)jnumfin(raw, "yawDeg", 0.0);
-        t->pitchDeg = (float)jnumfin(raw, "pitchDeg", 0.0);
+        t->yawDeg = jd2f(jnumfin(raw, "yawDeg", 0.0));
+        t->pitchDeg = jd2f(jnumfin(raw, "pitchDeg", 0.0));
     } else if (type == TRK_CURVE || type == TRK_POLYLINE) {
         const JValue *pts = jarr(raw, "points");
         int n = jcount(pts);
@@ -444,29 +455,29 @@ static int camdat_load_track(const JValue *raw, CamTrack *t) {
                 for (int e = 0; e < 3; e++) {
                     const JValue *el = jat(pt, e);
                     p[e] = (el && ((el->type == JV_NUM && isfinite(el->num)) ||
-                                   el->type == JV_BOOL)) ? (float)el->num : 0.0f;
+                                   el->type == JV_BOOL)) ? jd2f(el->num) : 0.0f;
                 }
             }
             t->points[i] = (v3){p[0], p[1], p[2]};
         }
-        t->speedMS = (float)jnumfin(raw, "speedMS", 1.0);
+        t->speedMS = jd2f(jnumfin(raw, "speedMS", 1.0));
         if (t->speedMS < 0.001f) t->speedMS = 0.001f;
         /* sanitizeTrack default: lookAt = [0,1,0] (curve/polyline default) */
         if (!jvec3fin(raw, "lookAt", def3)) {}
         t->lookAt = (v3){def3[0], def3[1], def3[2]};
-        t->yawDeg = (float)jnumfin(raw, "yawDeg", 0.0);
-        t->pitchDeg = (float)jnumfin(raw, "pitchDeg", 0.0);
+        t->yawDeg = jd2f(jnumfin(raw, "yawDeg", 0.0));
+        t->pitchDeg = jd2f(jnumfin(raw, "pitchDeg", 0.0));
     } else if (type == TRK_SPIRAL) {
         float c[3];
         if (!jvec3fin(raw, "center", c)) memcpy(c, def3, sizeof(c));
         t->center = (v3){c[0], c[1], c[2]};
-        t->radiusStart = (float)jnumfin(raw, "radiusStart", 2.5);
+        t->radiusStart = jd2f(jnumfin(raw, "radiusStart", 2.5));
         if (t->radiusStart < 0.02f) t->radiusStart = 0.02f;
-        t->radiusEnd = (float)jnumfin(raw, "radiusEnd", 1.0);
+        t->radiusEnd = jd2f(jnumfin(raw, "radiusEnd", 1.0));
         if (t->radiusEnd < 0.02f) t->radiusEnd = 0.02f;
-        t->yStart = (float)jnumfin(raw, "yStart", 0.0);
-        t->yEnd = (float)jnumfin(raw, "yEnd", 0.0);
-        t->startAngleDeg = (float)jnumfin(raw, "startAngleDeg", 0.0);
+        t->yStart = jd2f(jnumfin(raw, "yStart", 0.0));
+        t->yEnd = jd2f(jnumfin(raw, "yEnd", 0.0));
+        t->startAngleDeg = jd2f(jnumfin(raw, "startAngleDeg", 0.0));
         t->direction = !strcmp(jstr(raw, "direction", "cw"), "ccw") ? 1 : 0;
         /* REIMPLEMENT of PR #349: `turns` stays on plain num()+clamp —
          * the twin's own rule (camtrack.html:8653 clamp(num(raw.turns,
@@ -474,23 +485,23 @@ static int camdat_load_track(const JValue *raw, CamTrack *t) {
          * on both twins; the jnumfin form fell to the 1.25 default (a
          * NEW engine-vs-twin divergence in exactly the hostile class the
          * PR closes) */
-        t->turns = (float)jnum(raw, "turns", 1.25);
+        t->turns = jd2f(jnum(raw, "turns", 1.25));
         if (t->turns < 0.05f) t->turns = 0.05f;    /* clamp(num,0.05,20) */
         if (t->turns > 20.0f) t->turns = 20.0f;
-        t->speedDegS = (float)jnumfin(raw, "speedDegS", 15.0);
+        t->speedDegS = jd2f(jnumfin(raw, "speedDegS", 15.0));
         if (t->speedDegS < 0.001f) t->speedDegS = 0.001f;
         /* lookAt default = center (like circle) */
         if (!jvec3fin(raw, "lookAt", c)) t->lookAt = t->center;
         else t->lookAt = (v3){c[0], c[1], c[2]};
-        t->yawDeg = (float)jnumfin(raw, "yawDeg", 0.0);
-        t->pitchDeg = (float)jnumfin(raw, "pitchDeg", 0.0);
+        t->yawDeg = jd2f(jnumfin(raw, "yawDeg", 0.0));
+        t->pitchDeg = jd2f(jnumfin(raw, "pitchDeg", 0.0));
     } else if (type == TRK_ZIGZAG) {
         float c[3];
         if (!jvec3fin(raw, "center", c)) memcpy(c, def3, sizeof(c));
         t->center = (v3){c[0], c[1], c[2]};
-        t->sizeX = (float)jnumfin(raw, "sizeX", 4.0);
+        t->sizeX = jd2f(jnumfin(raw, "sizeX", 4.0));
         if (t->sizeX < 0.05f) t->sizeX = 0.05f;
-        t->sizeZ = (float)jnumfin(raw, "sizeZ", 3.0);
+        t->sizeZ = jd2f(jnumfin(raw, "sizeZ", 3.0));
         if (t->sizeZ < 0.05f) t->sizeZ = 0.05f;
         {   /* lanes = clamp(Math.round(num(raw.lanes,3)) || 2, 2, 64)
              * (camtrack.html:8670). W87-E2: the round result must be
@@ -513,36 +524,36 @@ static int camdat_load_track(const JValue *raw, CamTrack *t) {
             else                   lanes = (int)lr;   /* in range: no UB */
             t->lanes = lanes;
         }
-        t->speedMS = (float)jnumfin(raw, "speedMS", 1.0);
+        t->speedMS = jd2f(jnumfin(raw, "speedMS", 1.0));
         if (t->speedMS < 0.001f) t->speedMS = 0.001f;
         if (!jvec3fin(raw, "lookAt", def3)) {}
         t->lookAt = (v3){def3[0], def3[1], def3[2]};
-        t->yawDeg = (float)jnumfin(raw, "yawDeg", 0.0);
-        t->pitchDeg = (float)jnumfin(raw, "pitchDeg", 0.0);
+        t->yawDeg = jd2f(jnumfin(raw, "yawDeg", 0.0));
+        t->pitchDeg = jd2f(jnumfin(raw, "pitchDeg", 0.0));
     } else if (type == TRK_FIGURE8) {
         float c[3];
         if (!jvec3fin(raw, "center", c)) memcpy(c, def3, sizeof(c));
         t->center = (v3){c[0], c[1], c[2]};
-        t->semiX = (float)jnumfin(raw, "semiX", 2.0);
+        t->semiX = jd2f(jnumfin(raw, "semiX", 2.0));
         if (t->semiX < 0.02f) t->semiX = 0.02f;
-        t->semiZ = (float)jnumfin(raw, "semiZ", 1.5);
+        t->semiZ = jd2f(jnumfin(raw, "semiZ", 1.5));
         if (t->semiZ < 0.02f) t->semiZ = 0.02f;
-        t->startAngleDeg = (float)jnumfin(raw, "startAngleDeg", 0.0);
+        t->startAngleDeg = jd2f(jnumfin(raw, "startAngleDeg", 0.0));
         t->direction = !strcmp(jstr(raw, "direction", "cw"), "ccw") ? 1 : 0;
-        t->speedDegS = (float)jnumfin(raw, "speedDegS", 12.0);
+        t->speedDegS = jd2f(jnumfin(raw, "speedDegS", 12.0));
         if (t->speedDegS < 0.001f) t->speedDegS = 0.001f;
         if (!jvec3fin(raw, "lookAt", c)) t->lookAt = t->center;
         else t->lookAt = (v3){c[0], c[1], c[2]};
-        t->yawDeg = (float)jnumfin(raw, "yawDeg", 0.0);
-        t->pitchDeg = (float)jnumfin(raw, "pitchDeg", 0.0);
+        t->yawDeg = jd2f(jnumfin(raw, "yawDeg", 0.0));
+        t->pitchDeg = jd2f(jnumfin(raw, "pitchDeg", 0.0));
     } else { /* fixed */
         float p[3];
         if (!jvec3fin(raw, "position", p)) { p[0] = 1; p[1] = 1; p[2] = 0; }
         t->position = (v3){p[0], p[1], p[2]};
-        t->yawDeg = (float)jnumfin(raw, "yawDeg", 0.0);
-        t->pitchDeg = (float)jnumfin(raw, "pitchDeg", 0.0);
-        t->yawSpeedDegS = (float)jnumfin(raw, "yawSpeedDegS", 0.0);
-        t->pitchSpeedDegS = (float)jnumfin(raw, "pitchSpeedDegS", 0.0);
+        t->yawDeg = jd2f(jnumfin(raw, "yawDeg", 0.0));
+        t->pitchDeg = jd2f(jnumfin(raw, "pitchDeg", 0.0));
+        t->yawSpeedDegS = jd2f(jnumfin(raw, "yawSpeedDegS", 0.0));
+        t->pitchSpeedDegS = jd2f(jnumfin(raw, "pitchSpeedDegS", 0.0));
         /* sanitizeTrack reconstruction (same rule as the circle arc):
          *   yawBounds = raw.yawMinDeg != null && raw.yawMaxDeg != null &&
          *               num(raw.yawMaxDeg, 1) > num(raw.yawMinDeg, 0)
@@ -555,10 +566,10 @@ static int camdat_load_track(const JValue *raw, CamTrack *t) {
         t->pitchBounds = jget(raw, "pitchMinDeg") != NULL && jget(raw, "pitchMinDeg")->type != JV_NULL &&
                          jget(raw, "pitchMaxDeg") != NULL && jget(raw, "pitchMaxDeg")->type != JV_NULL &&
                          jnumfin(raw, "pitchMaxDeg", 1.0) > jnumfin(raw, "pitchMinDeg", 0.0);
-        t->yawMinDeg = (float)jnumfin(raw, "yawMinDeg", -45.0);
-        t->yawMaxDeg = (float)jnumfin(raw, "yawMaxDeg", 45.0);
-        t->pitchMinDeg = (float)jnumfin(raw, "pitchMinDeg", -10.0);
-        t->pitchMaxDeg = (float)jnumfin(raw, "pitchMaxDeg", 10.0);
+        t->yawMinDeg = jd2f(jnumfin(raw, "yawMinDeg", -45.0));
+        t->yawMaxDeg = jd2f(jnumfin(raw, "yawMaxDeg", 45.0));
+        t->pitchMinDeg = jd2f(jnumfin(raw, "pitchMinDeg", -10.0));
+        t->pitchMaxDeg = jd2f(jnumfin(raw, "pitchMaxDeg", 10.0));
     }
     return 1;
 }
@@ -772,9 +783,9 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                 jat(lp, 0)->type == JV_NUM && isfinite(jat(lp, 0)->num) &&
                 jat(lp, 1)->type == JV_NUM && isfinite(jat(lp, 1)->num) &&
                 jat(lp, 2)->type == JV_NUM && isfinite(jat(lp, 2)->num)) {
-                cd->lightPos[0] = (float)jat(lp, 0)->num;
-                cd->lightPos[1] = (float)jat(lp, 1)->num;
-                cd->lightPos[2] = (float)jat(lp, 2)->num;
+                cd->lightPos[0] = jd2f(jat(lp, 0)->num);
+                cd->lightPos[1] = jd2f(jat(lp, 1)->num);
+                cd->lightPos[2] = jd2f(jat(lp, 2)->num);
                 ltPresent = 1;
             }
             const JValue *lr = jarr(lt, "rot");
@@ -783,9 +794,9 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                 jat(lr, 1)->type == JV_NUM && isfinite(jat(lr, 1)->num) &&
                 jat(lr, 2)->type == JV_NUM && isfinite(jat(lr, 2)->num)) {
                 cd->hasLightRot = 1;
-                cd->lightRot[0] = (float)jat(lr, 0)->num;
-                cd->lightRot[1] = (float)jat(lr, 1)->num;
-                cd->lightRot[2] = (float)jat(lr, 2)->num;
+                cd->lightRot[0] = jd2f(jat(lr, 0)->num);
+                cd->lightRot[1] = jd2f(jat(lr, 1)->num);
+                cd->lightRot[2] = jd2f(jat(lr, 2)->num);
                 ltPresent = 1;
             }
             const JValue *lo = jarr(lt, "offset");
@@ -794,15 +805,15 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                 jat(lo, 1)->type == JV_NUM && isfinite(jat(lo, 1)->num) &&
                 jat(lo, 2)->type == JV_NUM && isfinite(jat(lo, 2)->num)) {
                 cd->hasLightOffset = 1;
-                cd->lightOffset[0] = (float)jat(lo, 0)->num;
-                cd->lightOffset[1] = (float)jat(lo, 1)->num;
-                cd->lightOffset[2] = (float)jat(lo, 2)->num;
+                cd->lightOffset[0] = jd2f(jat(lo, 0)->num);
+                cd->lightOffset[1] = jd2f(jat(lo, 1)->num);
+                cd->lightOffset[2] = jd2f(jat(lo, 2)->num);
                 ltPresent = 1;
             }
             /* ahead: the twin keeps any finite number (clamped >= 0,
              * camtrack.html:8497) — the same JV_NUM+isfinite gate jnumfin
              * applies, so a kept value is exactly a non-default read */
-            cd->lightAhead = (float)jnumfin(lt, "ahead", 0.0);
+            cd->lightAhead = jd2f(jnumfin(lt, "ahead", 0.0));
             if (cd->lightAhead < 0.0f) cd->lightAhead = 0.0f;
             if (jget(lt, "ahead") && jget(lt, "ahead")->type == JV_NUM &&
                 isfinite(jget(lt, "ahead")->num)) ltPresent = 1;
@@ -828,17 +839,17 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                  * gate; the stored value is unchanged (the travel's own
                  * >0 test re-applies it below) */
                 if (lineSpeed > 0.0) ltPresent = 1;
-                cd->lightLineSpeedMS = (float)lineSpeed;
+                cd->lightLineSpeedMS = jd2f(lineSpeed);
                 if (hasStart) {
-                    cd->lightLineStart[0] = (float)jat(lst, 0)->num;
-                    cd->lightLineStart[1] = (float)jat(lst, 1)->num;
-                    cd->lightLineStart[2] = (float)jat(lst, 2)->num;
+                    cd->lightLineStart[0] = jd2f(jat(lst, 0)->num);
+                    cd->lightLineStart[1] = jd2f(jat(lst, 1)->num);
+                    cd->lightLineStart[2] = jd2f(jat(lst, 2)->num);
                     ltPresent = 1;
                 }
                 if (hasEnd) {
-                    cd->lightLineEnd[0] = (float)jat(len2, 0)->num;
-                    cd->lightLineEnd[1] = (float)jat(len2, 1)->num;
-                    cd->lightLineEnd[2] = (float)jat(len2, 2)->num;
+                    cd->lightLineEnd[0] = jd2f(jat(len2, 0)->num);
+                    cd->lightLineEnd[1] = jd2f(jat(len2, 1)->num);
+                    cd->lightLineEnd[2] = jd2f(jat(len2, 2)->num);
                     ltPresent = 1;
                 }
                 const char *lm2 = jstr(lt, "mode", NULL);
