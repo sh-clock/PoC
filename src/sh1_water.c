@@ -4433,6 +4433,19 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                  * (the old code read the post-advance age, decaying the
                  * drawn pool one tick early). */
                 int age = (int)p->agePre;
+                /* W187: the ramp branch's OWN per-frame RNG draw — the
+                 * engine's fused drawer consumes ONE Rng_GenerateUInt
+                 * (0, 1) every frame a DRAWN pool's pre-advance age is
+                 * below Q12(5), BEFORE the 4-surface regrow probe
+                 * (env_effects.c:1950-1967: the >= Q12(5) branch takes
+                 * the full radius with NO draw; the ramp branch draws,
+                 * then probes the cross or the corner surfaces per the
+                 * drawn value — both pass on the flat-floor stand-in).
+                 * Consumed HERE — after the Q12(20) cull's own return —
+                 * the cullKill mutation's precedent (W183): the engine
+                 * culls at :1942-1948 BEFORE the radius branch. */
+                if (age < 4096 * 5)
+                    sh1_blood_pool_regrow_draw(Bd);
                 int radius = age >= 4096 * 5 ? (int)p->poolRadius :
                              (int)(((int64_t)age * p->poolRadius) /
                                     (4096 * 5));
