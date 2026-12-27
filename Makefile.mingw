@@ -69,7 +69,7 @@ $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/sh1_npc_state_map.h src/sh1_npc_enemy_state_map.h src/sh1_dms_dr_tab.h \
     src/sh1_audio_sfx.h src/sh1_cutscene_border_tab.h src/sh1_dms_cad_tab.h \
     src/elast_tim_data.h src/sh1_lightning.h \
-    src/sh1_anm.h src/sh1_player_state_map.h src/sh1_log.h
+    src/sh1_anm.h src/sh1_player_state_map.h src/sh1_npc_anim_sfx.h src/sh1_log.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 
 clean:

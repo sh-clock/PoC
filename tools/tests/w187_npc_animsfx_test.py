@@ -35,16 +35,27 @@ GATE LAYERS:
        B2 AMUSE1 @ APU0002 (MAP6_S04): MonsterCybil control 5 (the boss,
           monster_cybil.c:678/:682) — Sfx_Unk1632 at kf 289 + Sfx_Unk1631
           at kf 313, vol Q8 64 (the MAP6_S04 arm :492, Q8(0.25)).
-       B3 ENDC @ ER03FD: EndingCybil control 28 (cybil.c:485 — the TWIN
-          row: the engine's ENDC NPC0 is EndingCybil, map7_s03_3.c:7896)
-          — Sfx_Unk1699 at kf 228, vol Q8 128 (the DEFAULT arm :548 —
-          1699 has no overlay row, the switch fall-through).
+       B3 CAFE @ THR0006 (MAP0_S01): Cybil controls 8 then 6 (cybil.c:399/
+          :404 — the unbranched branchKind-0 sites) — Sfx_Unk1368 at
+          kf 128 + Sfx_Unk1369 at kf 92, vol Q8 64 each (the MAP0_S01
+          arm :513, Q8(0.25) — the THIRD overlay class: the per-OVERLAY
+          volume switch this hook's anm_npc_sfx_vol exists for).  The
+          dead agent's B3 was ENDC/EndingCybil (cybil.c:485, the twin
+          row + the DEFAULT arm): the walk's SetState write targets the
+          slot's spawned 'EndingCybil' row, but the SIBYL factory GLB
+          carries EndingCybil only as the finale's runtimeOverride
+          landing (charaIds runtimeOverride:true — the func_800E94C0
+          rewrite class, map7_s03_3.c:8111) which the port never stages
+          as a row, so the write finds no target — the fire is
+          unprovable with the current staging (the W127 attribution
+          layer, NOT this hook); the DEFAULT arm 128/None stays
+          A-layer-proven (A2 vs chara_util.c:548-550).
        B4 the FULL-SET negative: the walks' complete [anm-sfx] set is
-          EXACTLY the five expected lines — no spurious fire, no
+          EXACTLY the six expected lines — no spurious fire, no
           double-fire (the latch), no wrong-site fire.
   NOTE (the honest census note): the 23-site law has NO nurse site —
   puppet_nurse.c carries ZERO Npc_SfxPlay calls (the decomp's own text);
-  the closest E2E-reachable humanoid-NPC family site is the Cybil twin
+  the closest E2E-reachable humanoid-NPC family site is the Cybil pair
   (B3), used here in the nurse family's place.
 
 Usage: python3 tools/tests/w187_npc_animsfx_test.py [--bin BIN]
@@ -210,24 +221,37 @@ def section_a():
 
 
 # ---------------------------------------------------------------- B
-ROOMS = {"ER03FD": None, "APU0002": None}
+ROOMS = {"ER03FD": None, "APU0002": None, "THR0006": None}
 # the staged GLB STEM is the DMS roster's own actor name (the auto-actor
 # probe's first candidate, sh1_main.c:5806-5822: <glbdir>/<STEM>.glb) —
 # AMUSE1's boss roster entry is "MSB", NOT "BOS" (a BOS.glb stages fine
 # and the walk then SILENTLY never binds the chara — probed: the boss's
 # SetState 5 row printed 'no staged instance' until MSB.glb existed).
-# DARIA's ANM is DA2.ANM — the ENGINE's own LAST3 actor is
-# Chara_EndingDahlia (map7_s03_3.c:5727 func_800E9260(Chara_Ending-
-# Dahlia, 3) + :5730 the spawn bzero), whose CHARA_FILE_INFOS row
-# (chara_file_infos.c:39) is FILE_ANIM_DA2_ANM; the port's attribution
-# names the slot "Dahlia" (the base twin row) and the twin law fires it
-# identically either way.
-CHARAS = {"DARIA": ("CHARA/DARIA.ILM", "CHARA/DARIA.TIM", "ANIM/DA2.ANM",
-                    "Dahlia"),
-          "MSB": ("CHARA/BOS.ILM", "CHARA/BOS.TIM", "ANIM/MSB.ANM",
-                  "MonsterCybil"),
-          "SIBYL": ("CHARA/SIBYL.ILM", "CHARA/SIBYL.TIM", "ANIM/SIBYL.ANM",
-                    "Cybil")}
+# THE ANM PER CHARA is the engine's own CHARA_FILE_INFOS file (the rip
+# carries it under ANIM_FULL/ — ANIM/ is the DMS-only partial in this
+# rip; ANIM/SIBYL.ANM never existed, and there is no SIBYL ANM in the
+# engine at all — SIBYL is the ILM/TIM stem only):
+#   DARIA -> DA2.ANM   (Chara_EndingDahlia, chara_file_infos.c:39 —
+#                       the engine's LAST3 actor is Chara_EndingDahlia,
+#                       map7_s03_3.c:5727; the port's attribution names
+#                       the slot "Dahlia" and the twin law fires it either
+#                       way)
+#   MSB   -> MSB.ANM   (Chara_MonsterCybil's OWN file triple, MSB.ILM/
+#                       MSB.TIM/MSB.ANM, chara_file_infos.c:32 — NOT
+#                       BOS.ILM: that is the INCUBUS model, and pairing
+#                       it with MSB.ANM fails ilm2gltf's own bone-count
+#                       law (model '18LLEG2' bone 18 >= ANM boneCount 18,
+#                       probed) — the engine never loads the two together)
+#   SIBYL -> SBL2.ANM (Chara_EndingCybil, chara_file_infos.c:35 — the
+#                       ENDC walk's own chara; the anim-info table is
+#                       CYBIL_ANIM_INFOS for BOTH Cybil and EndingCybil,
+#                       chara_util.c:575-578 CHARA_CASE pair)
+CHARAS = {"DARIA": ("CHARA/DARIA.ILM", "CHARA/DARIA.TIM",
+                    "ANIM_FULL/DA2.ANM", "Dahlia"),
+          "MSB": ("CHARA/MSB.ILM", "CHARA/MSB.TIM",
+                  "ANIM_FULL/MSB.ANM", "MonsterCybil"),
+          "SIBYL": ("CHARA/SIBYL.ILM", "CHARA/SIBYL.TIM",
+                    "ANIM_FULL/SBL2.ANM", "Cybil")}
 EXPECT = {
     "LAST3": [
         ("Dahlia", 1674, 170, 32),
@@ -237,12 +261,35 @@ EXPECT = {
         ("MonsterCybil", 1632, 289, 64),
         ("MonsterCybil", 1631, 313, 64),
     ],
-    "ENDC": [
-        ("EndingCybil", 1699, 228, 128),
+    # B3 (W188-D3): CAFE @ THR0006 (MAP0_S01) — the OVERLAY-KEYED arm
+    # class this PR's anm_npc_sfx_vol exists for: a THIRD overlay
+    # (MAP0_S01, the 1368/1369/1370 Q8(0.25)=64 arm, chara_util.c:509-
+    # 514) on a THIRD controller form (the unbranched branchKind-0
+    # sites cybil.c:399/:404, two sites on the ONE chara — the once-each
+    # latch law).  The walk's SIBY DMS actor pairs the staged 'Cybil'
+    # row (ANM_DMS_NAMES :1724), the CAFE driver's SetState rows
+    # (map0_s01_events.c MapEvent_CafeCutscene) target the slot the
+    # roster fallback attributes to 'Cybil' — the write lands, the
+    # anim advance crosses both kf marks.  (The dead agent's B3 was
+    # ENDC/EndingCybil — the walk's SetState write targets the slot's
+    # spawned 'EndingCybil' row, but the SIBYL factory GLB carries
+    # EndingCybil only as the finale's runtimeOverride landing row
+    # (charaIds runtimeOverride:true, the func_800E94C0 rewrite class,
+    # map7_s03_3.c:8111) which the port never stages as a row — the
+    # write finds no target and the fire is unprovable with the current
+    # staging; that attribution layer is W127's block, not this hook.)
+    #   B3's two fires are the engine's own CAFE timeline — the state-10
+    # site (cybil.c:450, kf 167, Sfx_Unk1370) does NOT fire: the anim's
+    # window (control 10 steps 13->22) never reaches kf 167 — the same
+    # timeline the engine itself runs (the port's anim advance is the
+    # ported Anim_* law, the A-layer of cutscene_animstatus_gate).
+    "CAFE": [
+        ("Cybil", 1368, 128, 64),
+        ("Cybil", 1369, 92, 64),
     ],
 }
 WALK = {"LAST3": ("ER03FD", 320), "AMUSE1": ("APU0002", 400),
-        "ENDC": ("ER03FD", 400)}
+        "CAFE": ("THR0006", 300)}
 SFX_RE = re.compile(r"\[anm-sfx\] t(\d+) (\w+) Npc_SfxPlay: Sfx_Unk(\d+) "
                     r"at kf (\d+) \(control (\d+), status (-?\d+), "
                     r"vol Q8 (\d+), flags (\d+)\)")
@@ -331,17 +378,18 @@ def section_b(glbs, skip_build):
             ok = len(hits) == 1 and int(hits[0][3]) == kf and \
                 int(hits[0][6]) == vol
             cite = {"LAST3": "dahlia.c:419/:423", "AMUSE1":
-                    "monster_cybil.c:678/:682", "ENDC": "cybil.c:485"}[dms]
+                    "monster_cybil.c:678/:682", "CAFE":
+                    "cybil.c:399/:404"}[dms]
             check("B %s: %s Sfx_Unk%d at kf %d vol Q8 %d — EXACTLY once "
                   "(%s)" % (dms, chara, sfx, kf, vol, cite), ok,
                   "hits=%s" % (hits,))
-    # B4: the full-set negative — exactly the five expected fire lines
+    # B4: the full-set negative — exactly the six expected fire lines
     #     across the three walks, nothing else (no spurious site, no
     #     double-fire of a latched one).
     want = {(d, c, str(s), str(k)) for d, rows in EXPECT.items()
             for (c, s, k, v) in rows}
     gotset = {(f[0], f[2], f[3], f[4]) for f in allfires}
-    check("B4 the full fire set is EXACTLY the five census lines (the "
+    check("B4 the full fire set is EXACTLY the six census lines (the "
           "latch law: no double-fire; no off-site fire)", want == gotset,
           "got=%s" % (sorted(gotset),))
 
