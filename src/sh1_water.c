@@ -894,13 +894,28 @@ static void sh1x_school_water_draw(Frame *fb, const Renderer *R,
                         sp18 = sg->y + var_s4;
                         sp1C = sg->z + f264[1][k];
                     }
-                    /* the Gouraud corner brightness (water.c:578)      */
+                    /* the Gouraud corner brightness (water.c:578). W198-D
+                     * F2: the engine's store is into the scratch struct's
+                     * u8 field_23C[16][2] (water.c:455), so the product's
+                     * LOW BYTE rides verbatim — a negative cos·light
+                     * product WRAPS mod 256 (−3 → 253, near-white), it
+                     * does not clamp to 0 (the old PoC form's black
+                     * corners). Negative needs the end-taper angle past
+                     * 90° (var_s2 > 4096 ⇒ cos < 0), i.e. a nonzero
+                     * terminator len AND var_s4 > field_26E + termLen;
+                     * UNREACHABLE on the shipped map1_s02 stream (the
+                     * terminator len 0, map1_s02.c:1517 — field_26E ==
+                     * len[i] ≥ var_s4 always, the taper branch is dead);
+                     * live only on authored nonzero-terminator streams.
+                     * The old upper clamp (>255) was mathematically dead
+                     * (cos ≤ 4096, light ≤ 255 ⇒ product ≤ 255); the
+                     * neighbor tapers below and the quad colors read
+                     * rowsB exactly like the engine re-reads the u8
+                     * field (water.c:597/:616/:688-691).               */
                     int br = (int)(((int64_t)sh_cos_q12(var_s2 >> 2) *
                             sh_light_query_pos(R->env, var_fp, sp18, sp1C))
                             >> 12);
-                    if (br < 0) br = 0;
-                    if (br > 255) br = 255;
-                    rowsB[j][k] = br;
+                    rowsB[j][k] = br & 0xFF;
                     /* the neighbor tapers (water.c:580-618)            */
                     if (sgi < a->wfSegCount - 1 && sg->horiz &&
                         a->wfSeg[sgi + 1].horiz) {
