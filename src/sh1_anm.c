@@ -3171,9 +3171,18 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
          * re-merges exactly the GLB the boot staged). */
         snprintf(c->glbPath, sizeof(c->glbPath), "%s", glbPath);
     }
-    /* the defaults: Harry walks (the cutscene driver's own flow —
-     * Player_AnimStateSet(PlayerState_WalkForward) then the standard
-     * blend-in entry; the packed status is the table index). The NPCs:
+    /* W188: the defaults — Harry STANDS (status 52 = the
+     * freeze path's own write: Player_ControlFreeze -> sharedFunc_
+     * 800CDAA8_0_s02.h:305-306 Model_AnimStatusSet(HarryAnim_Idle,
+     * false) = ANIM_STATUS(26, false) = 52 — the standing
+     * blend that lands on the idle loop at kf 503). The OLD default
+     * (HA_WalkForward,false = status 4) armed a WALK on every chara
+     * add — the engine NEVER sets WalkForward at boot
+     * (load_screen.c:84-90 = flags/time only), and on the no-freeze
+     * drivers (NURSE2/ENDAA/ENDAB/ENDBA/ENDBB/ENDC, whose
+     * first PLAYER SetState comes at step 1+, AQSH1's at step 0)
+     * Harry walked in place through the step-0 window — the
+     * owner's "HERO animations playing default walking". The NPCs:
      * CREEPER_ANIM_INFOS is extern-only in the decomp (creeper.h:53 —
      * the map overlays are unreconstructed), so the synthetic range is
      * the documented substitution: PlayLoop over [kfStart, kfEnd] at
@@ -3195,7 +3204,7 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
      * overflow int32 -> garbage kf -> anm_frame_data OOB -> SEGV).
      * Override: --anm-kf. */
     c->lowerStatus = c->isPlayer
-        ? ANIM_STATUS(HA_WalkForward, false) : -1;
+        ? ANIM_STATUS(HA_Idle, false) : -1;
     c->upperStatus = c->lowerStatus;
     c->kfStart = -1;
     c->kfEnd = -1;
