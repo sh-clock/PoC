@@ -278,7 +278,7 @@ static const Sh1CutLightWin s_cutLightWins[] = {
     /* NURSE2 (the Lisa death cutscene, BOTH overlays):
      * case 5 rows 60..76 (map7_s01_2.c:449 Event_CutsceneTimerAdvance
      * (Q12(10), Q12(60), Q12(76)) + the LIGHT/L_INT writes :450-454);
-     * the twin map7_s02_2.c:585-601 (case 5 the same window).  Case 6
+     * the twin map7_s02_2.c:582-590 (case 5 the same window).  Case 6
      * (row 77) restores: LensFlare_LensFlareEnable + Game_Flashlight-
      * AttribsSet + lightIntensity Q12(0.8) (map7_s01_2.c:457-463). */
     { "NURSE2", { { 60, 76 } }, 1 },
@@ -303,7 +303,9 @@ static const Sh1CutLightWin s_cutLightWins[] = {
      * 131..195 :2371; the guard is the STRICT `g_Cutscene_Timer >
      * Q12(96.0f)` :2402-2424 — the writes run from row 96.0x, so the
      * integer-floor window is 96, one frame past the case-0 boot).  Each
-     * phase's default case restores the intensity (1.0, :2287/:2396). */
+     * phase's default case restores the intensity (1.0, :2107/:2396 — phase 2
+     * func_800E219C's own default at :2107; :2287 is the INTERSTITIAL
+     * func_800E2724's default, not a phase driver's). */
     { "PARK", { { 0, 19 }, { 21, 95 }, { 96, 195 } }, 3 },
     /* the whole-timeline drivers — the engine's own guard is
      * `g_Cutscene_Timer >= Q12(0.0f)` (no upper bound; the write runs
@@ -525,7 +527,7 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
         P->sessionT += dt * P->speed;   /* v10: monotonic — never wraps */
         if (isfinite(T) && T > 0) {
             /* v40 audit (B-B1) + the v45 editor law (F-5): camtrack.html
-             * tickPlayback (:13680) — `once` clamps state.t at T, the
+             * tickPlayback (:13784) — `once` clamps state.t at T, the
              * end pose HOLDS (NO setPlaying(false) since v45 F-5 — the
              * C's playback_step never pauses, only the user does);
              * loop/pingPong wrap; a static track (duration 0) takes
@@ -538,10 +540,12 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
              * at ends, once stops at end". Held at T, cam_phase01
              * (once, u>=1) = 1 — the end pose, exactly the editor's
              * hold. (The twin's own comments still cite the pre-split
-             * monolith for this law — camtrack.html:13686-13718's
-             * stale fog_poc.c:14173/14176/14184/14187 anchors — that
-             * code now lives in this playback_step's clamp/wrap
-             * block, sh1_playback_selfview.c:518-545.) */
+             * monolith for this law — camtrack.html:13790's and
+             * :13805-13824's stale fog_poc.c:14173/14176/14184/14187
+             * anchors — that code now lives in this playback_step's
+             * clamp/wrap block, sh1_playback_selfview.c:518-545; W194:
+             * re-pointed after the editor's tickPlayback moved to
+             * :13784.) */
             if (tr && tr->loopMode == LOOP_ONCE) {
                 if (P->t >= T) P->t = T;      /* once: stop at the end */
             } else if (P->t >= T) {
