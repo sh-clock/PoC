@@ -2750,8 +2750,221 @@ static void anm_npc_sfx_gate(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
     }
 }
 
+/* W187-CULL2 (sh1_dms.c :9746): the DMS camera position sample — the
+ * driver's vcUserCamTarget feed (map7_s03_3.c:5236-5238), the port's
+ * vwGetViewPosition while a cutscene camera runs. */
+int sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
+                           int32_t lookQ12[3], int32_t *projOut);
+/* W187-CULL2 (sh1_env.c): the live WorldEnv_IsFlashlightAllowed read
+ * (-1 = no env ever synced) + the preset-column fallback. */
+int sh1_env_live_flashlight_allowed(void);
+int sh1_env_preset_flashlight_allowed(int decompIdx);
+/* W187-CULL2 (below, post-instance-block): the staged player's CURRENT TRS
+ * — the port's PLAYER_CHARA().position read (npc_main.c:237-238) */
+int sh1_anm_player_pos(int32_t outPosQ12[3], int32_t outRotQ312[3]);
+
+/* ---- W187-CULL2: THE ENEMY-NPC DISTANCE CULLS (npc_main.c:323-345) --------
+ * Game_NpcUpdate runs EVERY in-game tick — cutscene sysStates included —
+ * from GameState_InGame_Update's common tail (game_sys_states.c:183), i.e.
+ * AFTER the state func's driver rows (:119), AFTER updateWorldObjects'
+ * Dms_CharacterTransformGet per-tick TRS (:139) and AFTER vcMoveAndSetCamera
+ * (:151) — the cull is the LAST writer of AnimFlag_Visible in the tick, and
+ * the draw gate `if (curNpc->model.anim.flags & AnimFlag_Visible)
+ * WorldGfx_CharaDraw(...)` (npc_main.c:362-365) reads its verdict. For NPC
+ * slots with model.charaId <= CHARA_LAST_ENEMY_ID (Chara_MonsterCybil = 24,
+ * chara.h:19; the loop's own Chara_None/Chara_Padlock skip is :256-260 —
+ * ids 2..24, exactly the vcam far-watch gate's enemy class):
+ *
+ *   UNLOAD (npc_main.c:323-332, verbatim):
+ *       curDistToNpc = Q12_SQUARE_PRECISE(Q12_TO_Q6(npc.x) - Q12_TO_Q6(
+ *           player.x)) + Q12_SQUARE_PRECISE(Q12_TO_Q6(npc.z) - Q12_TO_Q6(
+ *           player.z))                    (whole m^2; Q12_TO_Q6 = >>6,
+ *           Q12_SQUARE_PRECISE = (s64)x*x>>12 — Q6^2>>12 = m^2 exactly)
+ *       if (curDistToNpc > ((!isLowVisInterior && health < Q12(0))
+ *                           ? SQUARE(24) : SQUARE(40)))
+ *           model.charaId = Chara_None; ... continue;
+ *     — the slot leaves Game_NpcUpdate's loop PERMANENTLY (until a
+ *       Chara_Spawn / func_800E9444 row refills it): no charaUpdateFunc, no
+ *       draw. isLowVisInterior = Interior && (One|TwoActiveChunks)
+ *       (:269-275) — the ER endings rooms are ALWAYS low-vis, so their
+ *       threshold is SQUARE(40) = 1600 m^2 (40 m) unconditionally. health:
+ *       the cutscene spawn func_800E9444 (map7_s03_3.c:8078-8085) bzeros
+ *       the s_SubCharacter — health = 0, never < 0 — so the SQUARE(24) arm
+ *       (a DEAD enemy culled closer) can never fire for a cutscene actor;
+ *       the port has no other health carrier, health := 0 verbatim.
+ *
+ *   HIDE (npc_main.c:334-344, verbatim):
+ *       if ((WorldEnv_IsFlashlightAllowed() && curDistToNpc > SQUARE(15)) ||
+ *           (!WorldEnv_IsFlashlightAllowed() &&
+ *            Camera_Distance2dGet(&npc->position) > SQUARE(15)))
+ *           flags &= ~AnimFlag_Visible;  else  flags |= AnimFlag_Visible;
+ *     — square(15) = 225 m^2. The two reference points: the PLAYER when the
+ *       flashlight is allowed (WorldEnv_IsFlashlightAllowed = the live
+ *       preset's SpecialEnvEventFlags bit 1, effects.h:65-66 — the endings'
+ *       {9,9} pair has it SET), else the CAMERA — Camera_Distance2dGet
+ *       (npc_main.c:513-523) = Q12_MULT_PRECISE(Q12_TO_Q6(camPos.vx -
+ *       pos->vx), ...) + (vz) to vwGetViewPosition (NOTE: subtract-THEN-
+ *       shift, the mirror order of the player form). The HIDE clears the
+ *       draw flag only — the charaUpdateFunc (the ANM advance) STILL runs
+ *       (npc_main.c:356), exactly like the driver's own AnimFlag_Visible
+ *       rows (sh1_anm.c's W155 gate note).
+ *
+ *   THE DRIVER INTERACTION (why the driver's rows do not fight the cull):
+ *       the drivers' Model_AnimFlagsSet/Clear(&npc->model, AnimFlag_Visible)
+ *       rows are ONE-SHOT case-body writes at steps — they run in the state
+ *       func (:119) BEFORE Game_NpcUpdate (:183) in the same tick, so for an
+ *       enemy-class slot the per-tick cull ALWAYS has the last word (a row
+ *       that clears Visible is re-set the same tick if within 15 m; a row
+ *       that sets it is re-cleared if beyond). Cutscene charas (id >= 25 —
+ *       SIBYL/DARIA/ARSIA/KAU/MAR/BAR, the endings' Incubator 36) are NOT
+ *       subject: their slots skip the whole enemy block, so the driver rows
+ *       are their ONLY visibility authority (the port's W155 law, unchanged).
+ *
+ *   THE LAST CUTSCENES (the defect's stage): the Incubus "BOS" of
+ *   LAST3/LAST4 is exactly such an enemy slot — Chara_Incubus = 22
+ *   (chara.h:97) <= 24, spawned into NPC_CHARA(2) (map7_s03_3.c:5409
+ *   func_800E9260(Chara_Incubus, 1), :5415 func_800E9444(Chara_Incubus,
+ *   &NPC_CHARA(2))) and driven per-tick by the DMS "BOS" track
+ *   (map7_s03_3.c:5223-5226) — the cull applies to it the whole flight,
+ *   hiding it > 15 m from Harry and unloading it > 40 m (the ER room's
+ *   low-vis threshold). LAST5's god (Chara_Incubator = 36, :5447/:5453) is
+ *   id >= 25 — NOT subject, exactly as on PS1.
+ *
+ *   PORT MAPPING: the NPC slots are the staged non-player AnmCharaInsts
+ *   (the engine's g_SysWork.npcs analog; the player is PLAYER_CHARA(), a
+ *   different record — never culled); the identity-row charaId is
+ *   sh1_anm_row_chara_id (the W134-A3 row law); the unload is the W159
+ *   despawn flag (model.charaId = Chara_None — the anim+draw skip at the
+ *   loop top, npc_main.c:256-260's `continue`), undone only by a real
+ *       spawn row (the W159 revival, spawn.c:117-121); the hide/show writes
+ *   BOTH model halves (the port's one-model/two-half convention,
+ *   sh1_anm_npc_set_visible). The camera reference is the DMS camera
+ *   sample while a cutscene player is live (vwGetViewPosition during
+ *   cutscenes = the vcUserCamTarget feed); with NO cutscene player the
+ *   port's tick has no camera at all — the !flashlight branch then leaves
+ *   the flags untouched this tick (a no-op, documented: the engine always
+ *   has a camera; the port's cut==NULL surfaces are the free-roam debug
+ *   views with no engine camera runtime wired into the tick). The
+ *   flashlight-allowed read: the LIVE env (sh1_env_live_flashlight_
+ *   allowed, bound by the per-frame sh_env_sync_live) with the room GLB's
+ *   boot pair (extras SH1X.env presetIdx0) as the pre-first-sync
+ *   fallback — the engine reads the map-boot pair the same way until a
+ *       driver's WorldEnv_PresetsSet row swaps it. */
+/* SQUARE(x) (arithmetic.h:9) — whole m^2 thresholds, verbatim */
+#define SH_CULL_SQUARE15 225   /* SQUARE(15) */
+#define SH_CULL_SQUARE24 576   /* SQUARE(24) */
+#define SH_CULL_SQUARE40 1600  /* SQUARE(40) */
+
+/* the W159 any-despawn latch (its primary definition sits with the W159
+ * block below; this early tentative declaration makes it visible to the
+ * cull's unload write — C99 6.9.2, one object) */
+static int g_anmDespawnAny;
+
+/* the player-distance form (npc_main.c:237-238 + :266-267): shift EACH
+ * operand to Q6 first, then subtract, then the precise square (whole m^2) */
+static uint32_t sh_cull_player_dist2_m2(const int32_t npcQ12[3],
+                                        const int32_t playerQ12[3]) {
+    int32_t dx6 = (npcQ12[0] >> 6) - (playerQ12[0] >> 6);  /* Q12_TO_Q6 */
+    int32_t dz6 = (npcQ12[2] >> 6) - (playerQ12[2] >> 6);
+    int64_t sx = ((int64_t)dx6 * dx6) >> 12;   /* Q12_SQUARE_PRECISE */
+    int64_t sz = ((int64_t)dz6 * dz6) >> 12;
+    return (uint32_t)(sx + sz);
+}
+
+/* the camera-distance form (Camera_Distance2dGet, npc_main.c:513-523):
+ * subtract the Q12 positions FIRST, then the single Q12_TO_Q6 shift, then
+ * Q12_MULT_PRECISE (whole m^2) — the mirror order of the player form */
+static uint32_t sh_cull_camera_dist2_m2(const int32_t npcQ12[3],
+                                        const int32_t camQ12[3]) {
+    int32_t dx6 = (camQ12[0] - npcQ12[0]) >> 6;
+    int32_t dz6 = (camQ12[2] - npcQ12[2]) >> 6;
+    int64_t sx = ((int64_t)dx6 * dx6) >> 12;   /* Q12_MULT_PRECISE(d,d) */
+    int64_t sz = ((int64_t)dz6 * dz6) >> 12;
+    return (uint32_t)(sx + sz);
+}
+
+/* returns 1 = the slot was UNLOADED (the caller `continue`s — npc_main.c:
+ * 331); 0 = the slot lives on (its Visible flag may have been re-written) */
+static int sh_cull_npc_enemy(AnmCharaInst *inst, const Sh1DmsPlayer *cut,
+                             const int32_t playerQ12[3],
+                             int isLowVisInterior, int flashlightAllowed) {
+    /* health: the cutscene spawn's bzero (func_800E9444, map7_s03_3.c:8080)
+     * — health = 0, so the SQUARE(24) dead-arm can never fire for a staged
+     * cutscene actor (npc_main.c:325 tests health < Q12(0)) */
+    const int32_t healthQ12 = 0;
+    /* the audit trace (FOGPOC_NPCULL_TRACE): one row per enemy-slot cull
+     * consult — the measured d2 (whole m^2) and the verdict, the gate's
+     * own evidence surface (the W187-CULL2 discipline) */
+    static int s_cullTrace = -1;
+    if (s_cullTrace < 0) s_cullTrace = getenv("FOGPOC_NPCULL_TRACE") ? 1 : 0;
+    /* UNLOAD — npc_main.c:323-332 verbatim */
+    uint32_t curDistToNpc = sh_cull_player_dist2_m2(inst->posQ12, playerQ12);
+    if (curDistToNpc >
+        (uint32_t)((!isLowVisInterior && healthQ12 < 0)
+                       ? SH_CULL_SQUARE24 : SH_CULL_SQUARE40)) {
+        inst->despawned = 1;   /* model.charaId = Chara_None (W159 carrier) */
+        g_anmDespawnAny = 1;
+        printf("[cull] %s d2=%u -> UNLOAD (npc_main.c:323-332)\n",
+               inst->c->name, curDistToNpc);
+        printf("[anm-chara] %s: UNLOADED by the enemy distance cull "
+               "(%u m^2 > %u, npc_main.c:323-332 — model.charaId = "
+               "Chara_None; out of Game_NpcUpdate's loop)\n",
+               inst->c->name, curDistToNpc,
+               (!isLowVisInterior && healthQ12 < 0)
+                   ? (uint32_t)SH_CULL_SQUARE24
+                   : (uint32_t)SH_CULL_SQUARE40);
+        return 1;
+    }
+    /* HIDE/SHOW — npc_main.c:334-344 verbatim */
+    if (flashlightAllowed) {
+        /* the player branch: no camera needed */
+        if (curDistToNpc > (uint32_t)SH_CULL_SQUARE15) {
+            inst->lower.flags &= ~(uint32_t)AnmFlag_Visible;
+            inst->upper.flags &= ~(uint32_t)AnmFlag_Visible;
+            if (s_cullTrace)
+                printf("[cull] %s d2=%u -> HIDE (player branch, "
+                       "npc_main.c:335/:338)\n", inst->c->name, curDistToNpc);
+        } else {
+            inst->lower.flags |= AnmFlag_Visible;
+            inst->upper.flags |= AnmFlag_Visible;
+            if (s_cullTrace)
+                printf("[cull] %s d2=%u -> SHOW (player branch, "
+                       "npc_main.c:335/:343)\n", inst->c->name, curDistToNpc);
+        }
+    } else if (cut && cut->dms.buf) {
+        /* the camera branch — Camera_Distance2dGet to vwGetViewPosition
+         * (the DMS camera while a cutscene runs). Without a live cutscene
+         * player the port's tick has no camera reference: leave the flags
+         * as they stand this tick (the documented no-op of the free-roam
+         * debug surfaces — see the law note above). */
+        int32_t camPos[3], camLook[3], camProj = 0;
+        if (sh1_dms_camera_targets(cut, camPos, camLook, &camProj)) {
+            uint32_t camD2 = sh_cull_camera_dist2_m2(inst->posQ12, camPos);
+            if (camD2 > (uint32_t)SH_CULL_SQUARE15) {
+                inst->lower.flags &= ~(uint32_t)AnmFlag_Visible;
+                inst->upper.flags &= ~(uint32_t)AnmFlag_Visible;
+                if (s_cullTrace)
+                    printf("[cull] %s cam_d2=%u -> HIDE (camera branch, "
+                           "npc_main.c:336/:338)\n",
+                           inst->c->name, camD2);
+            } else {
+                inst->lower.flags |= AnmFlag_Visible;
+                inst->upper.flags |= AnmFlag_Visible;
+                if (s_cullTrace)
+                    printf("[cull] %s cam_d2=%u -> SHOW (camera branch, "
+                           "npc_main.c:336/:343)\n",
+                           inst->c->name, camD2);
+            }
+        }
+    }
+    return 0;
+}
+
 static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
     if (g_anmInstCount == 0) return;
+    if (getenv("FOGPOC_NPCULL_TRACE"))
+        printf("[cull] tick: insts=%d cut=%s\n", g_anmInstCount,
+               cut ? "live" : "null");
     /* V54: the engine's own dt law (game_main.c:287-292) — vCount =
      * MIN(GsGetVcount(), H_BLANKS_PER_FRAME_MIN 1052), then
      * g_DeltaTime = Q12_MULT(vCount, H_BLANKS_Q12_TO_SEC_SCALE 1063).
@@ -2769,6 +2982,52 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
         int32_t vCount = (int32_t)(dt * 15780.0 + 0.5);   /* H_BLANKS_PER_SECOND */
         if (vCount > 1052) vCount = 1052;                 /* H_BLANKS_PER_FRAME_MIN */
         dtQ12 = (int32_t)((uint32_t)vCount * 1063u) >> 12; /* Q12_MULT(_, 1063) */
+    }
+    /* W187-CULL2: the enemy-cull frame constants (Game_NpcUpdate computes
+     * them per NPC slot, but they are tick-static: the player position
+     * read npc_main.c:237-238, the map class :269-275, the flashlight
+     * gate :335). The player reference: PLAYER_CHARA().position — no
+     * staged player instance (free-roam without a Harry chara) means no
+     * cull this tick: the engine ALWAYS has a player, so that surface has
+     * no engine counterpart to be faithful to. FOGPOC_NPCULL=0 is the A/B
+     * evidence toggle (the FOGPOC_NPCLEAR discipline): set BEFORE the
+     * first tick, it disables the whole cull so the pre-fix render (the
+     * always-drawn Incubus) is one env var away. */
+    static int s_npcCullEnabled = -1;
+    if (s_npcCullEnabled < 0) {
+        /* default ON (the engine law); the EXPLICIT value "0" disables */
+        const char *e = getenv("FOGPOC_NPCULL");
+        s_npcCullEnabled = (e && e[0] == '0' && !e[1]) ? 0 : 1;
+    }
+    int32_t cullPlayerQ12[3] = { 0, 0, 0 };
+    int haveCullPlayer = s_npcCullEnabled &&
+                         sh1_anm_player_pos(cullPlayerQ12, NULL);
+    int cullLowVisInterior = 0;
+    int cullFlashlightAllowed = -1;
+    if (haveCullPlayer) {
+        /* isLowVisInterior (npc_main.c:269-275): MapFlag_Interior &&
+         * (MapFlag_OneActiveChunk | MapFlag_TwoActiveChunks) — the room
+         * GLB's mapLink carries the same MAP_INFOS facts (the W181-S5
+         * interior-multi test, sh1_water.c:2694-2700) */
+        if (g_anmHostScene) {
+            const Sh1xMapLink *ml = &g_anmHostScene->sh1x.mapLink;
+            cullLowVisInterior =
+                !ml->isExterior &&
+                (ml->activeChunks == 1 || ml->activeChunks == 2);
+        }
+        /* WorldEnv_IsFlashlightAllowed (effects.h:65-66): the LIVE env's
+         * current preset bit; before any env sync, the room GLB's boot
+         * pair (extras SH1X.env presetIdx0 — the engine's WorldEnv_
+         * MapPresetSet map-default, effects.c:220-267). -1 (no env data
+         * at all) reads as NOT allowed — the camera-reference branch,
+         * which needs a cutscene camera (the documented no-op when none
+         * is live). */
+        cullFlashlightAllowed = sh1_env_live_flashlight_allowed();
+        if (cullFlashlightAllowed < 0 && g_anmHostScene &&
+            g_anmHostScene->sh1x.hasEnv)
+            cullFlashlightAllowed =
+                sh1_env_preset_flashlight_allowed(
+                    g_anmHostScene->sh1x.envIdx0);
     }
     for (int i = 0; i < g_anmInstCount; i++) {
         AnmCharaInst *inst = &g_anmInsts[i];
@@ -2823,6 +3082,27 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
             inst->rotQ312[0] = 0;
             inst->rotQ312[1] = (int32_t)(inst->spawnRotDeg * (4096.0f / 360.0f));
             inst->rotQ312[2] = 0;
+        }
+        /* W187-CULL2: 1b. the enemy-NPC distance culls — Game_NpcUpdate's
+         * own per-slot block (npc_main.c:263-345), placed exactly where the
+         * engine has it: AFTER the TRS sample (updateWorldObjects,
+         * game_sys_states.c:139) and BEFORE the charaUpdateFunc/ANM
+         * advance (:356) — an UNLOADED slot `continue`s past the anim and
+         * the draw this very tick (npc_main.c:331), a HIDDEN one keeps
+         * animating and skips only WorldGfx_CharaDraw (:362-365). The
+         * enemy class: model.charaId in 2..24 (<= CHARA_LAST_ENEMY_ID
+         * with the :256-260 None/Padlock skip; the player is PLAYER_CHARA
+         * (), never an NPC record) — the identity ROW's id (W134-A3), so
+         * an alias row (the endings' SBL2/KAU2 staged identities) keeps
+         * its own class exactly like the engine's model.charaId. */
+        if (haveCullPlayer && !c->isPlayer) {
+            int cullId = sh1_anm_row_chara_id(c, inst->idRow);
+            if (cullId >= 2 && cullId <= 24) {
+                if (sh_cull_npc_enemy(inst, cut, cullPlayerQ12,
+                                      cullLowVisInterior,
+                                      cullFlashlightAllowed))
+                    continue;   /* npc_main.c:331 — the unloaded slot */
+            }
         }
         /* 1b. W187: THE NPC PER-KEYFRAME ANIMATION SFX GATE — the engine's
          * ControlUpdate BEFORE the AnimUpdate (Dahlia_Update's own order,
