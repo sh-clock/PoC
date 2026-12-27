@@ -8342,12 +8342,16 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * W136-T2 re-run-cadence law) */
                 int prevChain = p->msg.chainIdx;
                 int fin = sh1_mapmsg_tick(&p->msg, dt);
-                if (p->msg.chainIdx > prevChain) {
+                if (p->msg.chainIdx > prevChain && !p->msg.chainIdle) {
                     /* a PAGE advanced (map_msg.c:229-283): SD_Call(19) stops
                      * the line + the Finish return fires the NEXT audioCmd
                      * — W181-S2: the engine gates the stop on VoiceDialog
                      * (map_msg.c:277-280 — the WithAudio form only; a
-                     * plain row's advance never stops a line) */
+                     * plain row's advance never stops a line)
+                     * — W187-A F2: a ~J2 (VoiceStream) successor's advance
+                     * returns Idle BEFORE the stop and the Finish fire
+                     * (map_msg.c:271-275) — chainIdle holds the single XA
+                     * stream through the page (the videotape class) */
                     if (!m->plain) sh1_audio_dialogue_xa_stop();
                     sem_fire_next(p, m);
                 }
@@ -8416,9 +8420,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                              * line + fire the NEXT audioCmd (the plain rows
                              * carry none — nAudio 0 — the guards hold);
                              * W181-S2: the stop is VoiceDialog-gated
-                             * (map_msg.c:277-280) */
-                            if (!m->plain) sh1_audio_dialogue_xa_stop();
-                            sem_fire_next(p, m);
+                             * (map_msg.c:277-280);
+                             * W187-A F2: the ~J2 (VoiceStream) successor's
+                             * advance is the Idle class (map_msg.c:271-275)
+                             * — no stop, no fire, the stream keeps playing */
+                            if (!m->plain && !p->msg.chainIdle) {
+                                sh1_audio_dialogue_xa_stop();
+                                sem_fire_next(p, m);
+                            }
                         } else {
                             /* SelectEntry0 — the message ENDS             */
                             if (!m->plain)
