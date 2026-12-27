@@ -2544,8 +2544,8 @@ static void sh1x_anims_bind(Scene *sc) {
     }
     /* v27.2: gravityScatter seeding — per-instance live pos from each
      * bean's AUTHORED posed translation (the ripper's verbatim RNG
-     * ranges), + the scatter state rolls (map7_s02_2.c:3480-3488:
-     * ang[i] = Rng(0,4095); amp[i] = FP_FROM(Sin(Rng(0,511)|0x200) *
+     * ranges), + the scatter state rolls (map7_s02_2.c:3434-3445,
+     * W195 re-anchor: ang[i] = Rng(0,4095); amp[i] = FP_FROM(Sin(Rng(0,511)|0x200) *
      * Q12(2.2), 12) — the engine rolls at INIT with the boot RNG; the
      * consumer's deterministic sh_rng is the documented stand-in). */
     for (int k = 0; k < sc->sh1x.nAnims; k++) {
@@ -2630,8 +2630,10 @@ static void sh1x_anim_pose(const Sh1x *sx, const Sh1xPropAnim *a, int inst,
         break;
     case 9: { /* gravityScatter — per-instance live pos (raw Q12 m).
                * Seeded at bind from each bean's authored pose; the tick
-               * updates liveVy/liveVz verbatim (map7_s02_2.c:1179-1184).
-               * x stays the authored 62.3. */
+               * updates liveVy/liveVz verbatim (map7_s02_2.c:1137-1138:
+               * position.vy += Q12_MULT_PRECISE(dt, D_800E9ED0 +
+               * FP_FROM(amp*Sin(ang),12)) and the vz twin).
+               * x stays the authored 62.3. (W195 re-anchor) */
         int i = inst > 0 ? inst : 0;
         if (i > 15) i = 15;
         if (i < 16) {
@@ -2742,10 +2744,11 @@ static void sh1x_anim_pose(const Sh1x *sx, const Sh1xPropAnim *a, int inst,
         *posReplaceMask = 7;
         break;
     }
-    case 17:  /* rngWalk (SITAI_NE corpse, map6_s03.c:412-443): rot.vy =
-               * D_800DFEF0 + 0x800; pos.vz = D_800DFEF2 + Q12(19.7) —
-               * the walker REPLACES exactly those two channels (x/y and
-               * rot x/z stay the authored WorldObject_Init pose).      */
+    case 17:  /* rngWalk (SITAI_NE corpse, map6_s03.c:266-335): rot.vy =
+               * D_800DFEF0 + 0x800 (:301); pos.vz = D_800DFEF2 +
+               * Q12(19.7) (:334) — the walker REPLACES exactly those two
+               * channels (x/y and rot x/z stay the authored
+               * WorldObject_Init pose). (W195 re-anchor)                   */
         rotDeg[1] = (float)(a->rwVy + a->rwRotBase) * R2D;
         posEng[2] = (float)(a->rwVz + a->rwVzBaseQ12) / 4096.0f;
         *posReplaceMask = 4;
@@ -2767,11 +2770,14 @@ static void sh1x_anim_pose(const Sh1x *sx, const Sh1xPropAnim *a, int inst,
         posEng[2] = a->cur[2];
         *posReplaceMask = 6;
         break;
-    case 19:  /* binSpin: rot.vx = D_800F482C (map7_s03_3.c:8238-8245) */
+    case 19:  /* binSpin: rot.vx = D_800F482C (map7_s03_3.c:8200-8202:
+               * D_800F482C -= Q12_DIV(dt, Q12(3.6)) — W195 re-anchor)  */
         rotDeg[0] = a->cur[0];
         break;
     case 20: { /* scrollBelt: 3 segment copies vz = base - scroll, -20,
-               * +20 (map7_s03_3.c:8331-8344; inst = the segment index)   */
+               * +20 (map7_s03_3.c:8264-8298: the D_800F48A4 wrap :8264-
+               * 8267, the 3-copy loop :8269-8284; inst = the segment
+               * index — W195 re-anchor)                                   */
         int i = inst > 0 ? inst : 0;
         if (i > 2) i = 2;
         float off = (i == 0) ? 0.0f : (i == 1) ? -20.0f : 20.0f;
