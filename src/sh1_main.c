@@ -7732,6 +7732,9 @@ int main(int argc, char **argv) {
         R.fog = &Es.fog;
         R2View Vr = A.r2;
         Vr.held = 1;                    /* the view button held from t=0  */
+        Vr.roads = sc.sh1x.camZones;    /* W194 (P2-1): the LIM_UP clamp's
+         * road table — the booted GLB's SH1X.cameras.zones (NULL when the
+         * GLB carries none: the clamp stays disarmed, the pre-W194 law) */
         CamPose cp, cpBody;
         memset(&cpBody, 0, sizeof(cpBody));
         int haveCp = 0;
