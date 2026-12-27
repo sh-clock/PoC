@@ -25,6 +25,12 @@
 /* time — FRAME ⊃ ADVANCE ⊃ PB_STEP/DMS_STEP...), so the deepest rows are   */
 /* the exclusive costs; read the table top-down for the composition and    */
 /* bottom-up for the leaf costs.                                           */
+/*                                                                          */
+/* The nesting law holds only where the frame hooks live: run_benchmark +   */
+/* the SDL/X11 window loops. The native Win32 GDI loop carries no frame     */
+/* hooks — its table has sub-zone rows but no FRAME/ADVANCE/RENDER          */
+/* parents and an empty histogram (a Windows --benchmark run IS fully       */
+/* instrumented).                                                           */
 #ifndef SH1_PERF_H
 #define SH1_PERF_H
 
