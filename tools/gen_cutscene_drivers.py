@@ -1521,10 +1521,18 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          1 if r.get("gated") else 0))
+    # W189: the gated field — HALLWAY case 10's stepReset sits INSIDE the
+    # timer_C6 cap test (map7_s02_2.c:2197-2203): the walk HOLDS the step
+    # (the ~120-tick 0.25/s fade ramp) and the W169 cap-crossing path in
+    # sh1_dms.c fires the reset, instead of the terminal check ending the
+    # cutscene at step 10's FIRST tick. Every other site is the plain
+    # `case N: SysWork_StateStepReset(); break;` form — gated=0, the
+    # immediate END is the engine's own law there.
     emit_rows("Sh1SemCStepRow", "k_semCStepReset",
               [r for n in sem_rows for r in sem_rows[n]["stepReset"]],
               "{ %d, %d, %d }",
-              lambda r: (r.get("step", 0), r.get("fnGroup", 0), 0))
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         1 if r.get("gate") == "timerC6" else 0))
     emit_rows("Sh1SemCFall", "k_semCFalls",
               [r for n in sem_rows for r in sem_rows[n]["falls"]],
               "{ %d, %d, %d }",

@@ -5767,7 +5767,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/my-project/shdec",
+ "decomp": "/home/z/my-project/work/silent-hill-decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -33483,6 +33483,7 @@
      "cite": "src/maps/map7_s02/map7_s02_2.c:2202 (func_800DF21C, case 10)",
      "fn": "func_800DF21C",
      "fnGroup": 0,
+     "gate": "timerC6",
      "kind": "stepReset",
      "overlay": "MAP7_S02",
      "step": 10
@@ -33531,6 +33532,7 @@
      "capQ12": 4096,
      "capShared": true,
      "cite": "src/maps/map7_s02/map7_s02_2.c:2196 (func_800DF21C, case 10)",
+     "firesStepReset": 1,
      "fn": "func_800DF21C",
      "fnGroup": 0,
      "kind": "timerC6",

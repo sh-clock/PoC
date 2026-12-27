@@ -882,8 +882,15 @@ def semantics_fields(name, sem):
                        "strength": c.get("strength", 0),
                        "cite": c["cite"]}
                       for c in entry.get("vibPlays", [])],
+        # W189: `gate` rides the stepReset rows — HALLWAY case 10's
+        # reset is CAP-GATED (inside the timer_C6 test,
+        # map7_s02_2.c:2197-2203): the walk HOLDS the step and the
+        # cap-crossing path fires the END (the naive case-entry END
+        # skipped the whole ~120-tick ghost fade).
         "stepReset": [{"step": s["step"],
-                       "fnGroup": s.get("fnGroup", 0)}
+                       "fnGroup": s.get("fnGroup", 0),
+                       **({"gate": s["gate"]}
+                          if s.get("gate") else {})}
                       for s in entry.get("stepReset", [])],
         # W127: THE JUMP LAW — every SysWork_StateStepSet(0,N) MAIN-step
         # re-point, `cond`-classed (unconditional/pad-skip/savegame/audio/
@@ -941,6 +948,12 @@ def semantics_fields(name, sem):
                        "valueQ12": r.get("valueQ12", 0),
                        "capQ12": r.get("capQ12", -1),
                        "floorQ12": r.get("floorQ12", -1),
+                       # W189: the cap block's own SysWork_StateStepReset
+                       # (HALLWAY case 10) — the W169 runtime path fires
+                       # the END when THIS slot's RAW value crosses the
+                       # cap (the engine reads the TEST slot alone,
+                       # map7_s02_2.c:2197).
+                       "firesStepReset": 1 if r.get("firesStepReset") else 0,
                        "cite": r["cite"], "fn": r["fn"],
                        "overlay": r["overlay"],
                        "fnGroup": r.get("fnGroup", 0)}
