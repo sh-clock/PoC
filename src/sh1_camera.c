@@ -546,14 +546,29 @@ static TrackEv camtrack_eval(const CamTrack *tr, double time) {
             /* tangent look: [tdir*-radiusX*sin, 0, tdir*radiusZ*cos] normalized */
             double tx = -(double)tr->radiusX * sin(rad), tz = (double)tr->radiusZ * cos(rad);
             double Ll = sqrt(tx * tx + tz * tz);
-            if (Ll < 1e-9) Ll = 1;
+            /* W198 (F2): the twin's guard is `Math.hypot(tx, tz) || 1`
+             * (camtrack.html:8018) — JS `||` fires ONLY on exact 0
+             * (the sole falsy number); NaN is TRUTHY, so a NaN length
+             * passes through and the tangent is NaN (the JS's own law,
+             * not a guard). The old `< 1e-9` reset also caught every
+             * 0 < Ll < 1e-9, dividing out the tiny length where the JS
+             * substitutes nothing (it divides by the tiny value); on
+             * NaN the two forms agreed only by accident (NaN < 1e-9 is
+             * false). Dead-on-data both loaders: radiusX/radiusZ clamp
+             * >= 0.01 (sh1_camdat.c:404-405; the JS Math.max(...,0.01),
+             * camtrack.html:8574-8575), so a live Ll >= 0.01 > 1e-9 —
+             * the guard never fires on authored data. The sqrt form
+             * stays (the W132 documented <=1-ulp hypot idiom). */
+            if (Ll == 0.0) Ll = 1.0;
             v3 tan = { (float)(tdir * tx / Ll), 0, (float)(tdir * tz / Ll) };
             ev.lookAt = v3_add(ev.pos, tan);
             ev.hasLookAt = 1;
         } else if (tr->lookMode == LOOK_NORMAL) {
             double tx = -(double)tr->radiusX * sin(rad), tz = (double)tr->radiusZ * cos(rad);
             double Ll = sqrt(tx * tx + tz * tz);
-            if (Ll < 1e-9) Ll = 1;
+            /* W198 (F2): the exact-zero || 1 law — the :548 note (the
+             * JS twin of this branch: camtrack.html:8022). */
+            if (Ll == 0.0) Ll = 1.0;
             v3 tan = { (float)(tdir * tx / Ll), 0, (float)(tdir * tz / Ll) };
             ev.lookAt = v3_add(ev.pos, cam_normal_from_tangent(tan, tr->normalDirection));
             ev.hasLookAt = 1;
@@ -750,7 +765,12 @@ static TrackEv camtrack_eval(const CamTrack *tr, double time) {
             double tx = (double)tr->semiX * cos(rad);
             double tz = 2.0 * (double)tr->semiZ * cos(2.0 * rad);
             double Ll = sqrt(tx * tx + tz * tz);
-            if (Ll < 1e-9) Ll = 1;
+            /* W198 (F2): the twin's exact-zero || 1 law — the circle
+             * :548 note (the JS twin: `Math.hypot(tx, tz) || 1`,
+             * camtrack.html:8119; NaN is truthy, so it passes). Dead-on-
+             * data: semiX/semiZ clamp >= 0.02 (sh1_camdat.c:537-540; the
+             * JS Math.max(...,0.02), camtrack.html:8685-8686). */
+            if (Ll == 0.0) Ll = 1.0;
             v3 tan = { (float)(dir * tx / Ll), 0, (float)(dir * tz / Ll) };
             if (returning) tan = v3_scale(tan, -1.0f);
             if (tr->lookMode == LOOK_PATH || tr->lookMode == LOOK_LAZY) {
