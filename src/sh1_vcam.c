@@ -3007,6 +3007,49 @@ int vcam_zone_flare_follow(const VcRoadData *roads, v3 posGlb) {
     return g_zone_work.cur_near_road.road_p->lens_flare;
 }
 
+/* W194 (P2-1): the R2/self-view path's per-tick cur-road resolve — the
+ * engine resolves the near road from the character position EVERY
+ * vcExecCamera tick (vcPreSetDataInVC_WORK's road half, the call at
+ * vc_main.c:833, then vcSetCurNearRoadInVC_WORK at :320) and the
+ * SELF_VIEW watch pipeline gates its LIM_UP far-view clamp on the
+ * resolved road's flags (vc_main.c:348-352). The r2 runtime
+ * (sh1_playback_selfview.c) sits EARLIER in the unity TU than this
+ * file's statics, so the resolve runs here on the CALLER-OWNED work:
+ * the hysteresis (cur_near_road) persists in the caller's R2View and
+ * travels with its copies, exactly like the game's one vcWork carries
+ * it across ticks. The chain is the same verbatim pair the flare
+ * follow runs (vc_set_near_road_ary_by_chara_pos at Q12(20) m with
+ * near_enemy_f 0 — no NPCs in the r2 model — then the full
+ * vc_set_cur_near_road_in_vc_work arbitration). The movement heading
+ * input (chara_mv_ang_y, the old-road "moving along it" term at
+ * vc_main.c:1150-1158) is supplied by the caller in ENGINE q3_12 (the
+ * r2 file's own >1 cm motion gate, the player-state law the flare
+ * follow mirrors); the alignment-angle consumer folds the angle
+ * mirror-invariantly, so the hysteresis verdict is insensitive to the
+ * heading's z-reflection form (verified: f(180-a) == f(a) and f(-x) ==
+ * f(x) under the vc_main.c:1159-1162 fold for both road axes). */
+void sh1_vcam_r2_road_resolve(VcWork *w, const VcRoadData *roads,
+                              const v3 *posGlb, int32_t mv_ang_y_q12) {
+    if (!w || !roads || !posGlb) return;
+    if (w->vc_road_ary_list != roads) {
+        /* the first call for this state (a fresh/memset work, or a roads
+         * swap): vcInitVCSystem's null-road start (vc_main.c:67-88) — the
+         * same scratch init vcam_zone_flare_follow performs */
+        memset(w, 0, sizeof(*w));
+        w->vc_road_ary_list  = roads;
+        Vc_CurNearRoadSet(w, &vc_null_near_road);
+        w->old_cam_excl_area_r = VC_NO_VALUE;
+        w->watch_tgt_max_y     = VC_Q12F(30.0f);
+    }
+    /* the subject in the decomp frame (the ipd2gltf axis map (x, -y, -z)) */
+    w->chara_pos.vx = VC_Q12F(posGlb->x);
+    w->chara_pos.vy = VC_Q12F(-posGlb->y);
+    w->chara_pos.vz = VC_Q12F(-posGlb->z);
+    w->chara_mv_ang_y = vc_s16(mv_ang_y_q12);
+    vc_set_near_road_ary_by_chara_pos(w, roads, VC_Q12F(20.0f), 0);
+    (void)vc_set_cur_near_road_in_vc_work(w);
+}
+
 /* the held pose between game ticks (sh1_preview.c playback_current_pose /
  * live_current_pose): re-issue the last tick's camera — the engine renders
  * nothing between ticks (a game frame displays for 2 VBlank periods)   */
