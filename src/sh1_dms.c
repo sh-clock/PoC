@@ -5807,8 +5807,12 @@ static int sem_player_calls(Sh1DmsPlayer *p, int step, int everyTick) {
  * case 6 (map7_s02_2.c:2015-2021) — the D_800E9EDC decay (0.5/s from
  * Q12(1.0), seeded at case 0, :1815) crosses below 0 and the SAME
  * breath runs SysWork_StateStepIncrement(0), EventFlag_551 and the
- * AnimLock: the port's wait row (the 2.0 s hold) advances the step at
- * exactly that crossing, so the lock fires here — the same tick. */
+ * AnimLock. FIRED FROM sem_leave_step (the any-advance choke point):
+ * whatever moves the walk off the step IS the crossing — the wait
+ * row's completion on the fresh tables, or any other advance family
+ * on the older embed sources (the V2 live repro: the stale
+ * pre-v33.216 room-GLB embed advances step 6 via its stepInc row,
+ * with no wait at 6 — the single-hook wait form never fired there). */
 static void sem_player_gate_fire(Sh1DmsPlayer *p, int step) {
     for (int i = 0; k_playerControlCalls[i].name; i++) {
         const Sh1PlayerCallRow *r = &k_playerControlCalls[i];
@@ -6093,6 +6097,17 @@ static void sem_leave_step(Sh1DmsPlayer *p) {
     int from = p->semAtStep;
     if (from < 0 || from == p->semStep) return;
     p->semAtStep = p->semStep;
+    /* W190: the gated lock/unlock rows fire at the step's own LEAVE —
+     * the engine's crossing law (HIDDEN1 case 6: the D_800E9EDC decay's
+     * `if (< 0)` runs the stepIncrement AND the AnimLock in one breath,
+     * map7_s02_2.c:2016-2021 — whatever advances the step IS the
+     * crossing). Hooking the LEAVE (not any one advance block) keeps
+     * the fire live for EVERY advance path — the wait row's completion,
+     * a stepInc, a msg/timer gate, a jump — including the stale-embed
+     * sources whose row set advances the step by a different family
+     * (the pre-v33.216 room GLBs carry the older extraction; the
+     * gate-fire must not depend on which family moved the step). */
+    sem_player_gate_fire(p, from);
     const Sh1SemCDriver *cd = sem_cdrv(p);
     for (int i = 0; cd && k_semCExits[i].name; i++) {
         const Sh1SemCExit *x = &k_semCExits[i];
@@ -8663,11 +8678,11 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semWaitAcc > floor(w->seconds * 4096.0 + 1e-3)) {
                 p->semStep = step + 1;
                 p->semWaitAcc = 0.0; p->semFadeAcc = p->semHoldAcc = 0.0;
-                /* W190: the gated lock/unlock rows ride the SAME crossing
-                 * (HIDDEN1 case 6: the decay's `if (< 0)` runs the step
-                 * increment AND the AnimLock in one breath,
-                 * map7_s02_2.c:2016-2021) — fire them on this tick. */
-                sem_player_gate_fire(p, step);
+                /* W190: the gated lock/unlock rows ride the crossing via
+                 * sem_leave_step (the any-advance choke point — the top of
+                 * this loop's next iteration or the post-walk leave fires
+                 * them on this same tick; see sem_leave_step's own note).
+                 */
                 /* W148: the guard-site fire — the increment made
                  * steps[0] != N, so the body's guarded Start/Auto call
                  * runs on THIS tick (HSPTL3 21 / UFO5 12); the entry
