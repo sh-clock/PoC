@@ -652,6 +652,25 @@ static void dump_cs_tick(double dt, void *ctx) {
                 s_dumpEnded = 1;
                 sh1_cutscene_audio_end();
             }
+            /* W183 (the songchange-restore regression, #875's ended-edge
+             * composition): the W181-S2 PLAY-OUT POLL — the selfview's
+             * ended block runs it EVERY frame while the cutscene stands
+             * ended (sh1_playback_selfview.c:672 — "the walk keeps
+             * ticking the XA clock there"; the deferred room restore
+             * completes once the dialogue stream twin reaches None, the
+             * engine's own wait form — the vblank auto-stop is
+             * sysState-independent, sd_call.c:1732-1796; warm_boot.c:
+             * 102-123). The dump path ended-mid-line set
+             * s_csRestorePending at the edge but NEVER POLLED: the
+             * restore never delivered for the rest of the dump — the
+             * room program stayed down (the sticky song-change class
+             * never re-parsed; bgm_songchange_test's "the restore's
+             * sticky form (the ended edge)" FAILed on every tree since
+             * 41819dc3, bisected green at 0c441579). The dump loop
+             * advances the audio clock every chunk (the same device
+             * cadence the XA stream expires on), so the per-tick poll
+             * here is the selfview's law verbatim. */
+            sh1_cutscene_audio_restore_poll();
         }
         /* W137 (the #614 merge interaction): the engine's frame order
          * runs the chara update (the Anim_Timestep playback, npc_main/
