@@ -87,7 +87,7 @@ static int fd_depth_ge_z(float depth, const Frame *fb, int px, int py) {
  * draws ever carries a screen coordinate beyond that range — geometry
  * projecting past the screen edge is pinned to it (the PS1 near-edge
  * warp). The light-path emulations below already implement the clamp
- * (sh1_env.c:1071-1072, sh1_billboard.c:238-239); this extends it to
+ * (sh1_env.c:1246-1247, sh1_billboard.c:250-251); this extends it to
  * the whole transform pipeline (transform_item2 + every particle
  * projection). The
  * clamp runs in ENGINE-pixel space (after the floor, before the rescale)
@@ -100,7 +100,15 @@ static int fd_depth_ge_z(float depth, const Frame *fb, int px, int py) {
  * w77: the window itself is shared with the behind-camera stretch in
  * transform_item2 (GTE_SAT_* below) — the same PushSXY saturation, one
  * definition.                                                             */
-/* The GTE PushSXY saturation window (swanstation gte.cpp:353-380: Sx/Sy
+/* NOTE (W191): the swanstation cites in this file use the upstream C++
+ * layout (gte.cpp / gpu_sw_backend.cpp / gte_types.h line numbers);
+ * the checkout the tree builds against ships the C port (src/core/
+ * gte.c :312-335 saturate_sxy, :699 push_sxy, :302-310 saturate_color,
+ * :365-369 the UNR rhs*2<=lhs; gpu_sw_backend.c :30-49 dither LUT,
+ * :124-126 the 5-bit expand) — every law was verified against the C
+ * port; the anchors map 1:1.
+ *
+ * The GTE PushSXY saturation window (swanstation gte.cpp:353-380: Sx/Sy
  * saturate to [-1024, 1023] CENTER-relative) as ABSOLUTE engine pixels:
  * the engine screen center (160,112) = (SCREEN_WIDTH/2,
  * FRAMEBUFFER_HEIGHT_PROGRESSIVE/2) already applied. x in [-864,1183],
@@ -252,8 +260,8 @@ typedef struct {
  * gte.cpp verbatim) lives in the committed W80-b TU, src/sh1_gte.c, which
  * keeps its OWN static copies (self-contained for the twin syncs); the
  * compose helpers below reuse the TU's sh1_gte_dot3 and sh1_gte_rtps and
- * sh1_env.c's clamp16 (one unity TU: fog_poc.c includes sh1_env.c:26,
- * sh1_gte.c:27, then sh1_render.c:34). */
+ * sh1_env.c's clamp16 (one unity TU: fog_poc.c includes sh1_env.c:53,
+ * sh1_gte.c:54, then sh1_render.c:121). */
 
 /* the composed per-mesh world->view matrix the console feeds SetRotMatrix/
  * SetTransMatrix (func_80057B7C, bodyprog_80056D8C.c:518-519): an s16 Q12
@@ -724,7 +732,7 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
     /* V45 (C1-F1): the matIdx sentinel guard — the one unguarded
      * sc->mat[it->matIdx] consumer in the codebase. DrawItem.matIdx
      * carries the documented -1 "no material" sentinel for hand-edited/
-     * malformed GLBs (sh1_sh1x_ot.c:445-451, the E-03-4 note), and
+     * malformed GLBs (sh1_sh1x_ot.c:816-825 — the E-03-4 note; the -1 default originates at :133-136), and
      * render_frame calls transform_item2 for every item with no material
      * filter, so matIdx == -1 reached the bare sc->mat[-1].alphaMode
      * read (UB before the array; a hostile matIdx >= matCount reads past
@@ -887,7 +895,7 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
          * experiment in the W80-a banner: every baked item's tin wraps and
          * the frame degenerates to far=23623/23709). The
          * PoC's own far cull (the SAME field_1C expression
-         * render_frame uses, sh1_water.c:2747-2749) drops every quad
+         * render_frame uses, sh1_water.c:2954-2956) drops every quad
          * whose max-vertex SZ exceeds it, so the item is invisible in the
          * float path too — the pre-cull just marks the whole item far
          * BEFORE the wrap poisons sz3, reproducing the console's own
