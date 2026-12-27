@@ -268,10 +268,26 @@ static void draw_quad(Frame *fb, PassMode pass, const RawTexInfo *rt,
     RVert v2 = mkvert(0,  QW - 1, 0, (QW - 1) / 16.0f);  /* BL */
     RVert v3 = mkvert(QW - 1, QW - 1, (QW - 1) / 16.0f, (QW - 1) / 16.0f); /* BR */
     float slab = 8.0f;
-    raster_tri(fb, &v0, &v1, &v2, tex, QW, QW, rt, pass,
-               &g_opts, 1, 1, 1.0f, 1.0f, slab);
-    raster_tri(fb, &v2, &v1, &v3, tex, QW, QW, rt, pass,
-               &g_opts, 1, 1, 1.0f, 1.0f, slab);
+    /* W188 (RND1): #883's raster_tri signature grew the diagRule param
+     * (the W182 #823 quad-split diagonal law) — this gate's two call
+     * sites were never updated, so it stopped COMPILING on main (the
+     * same API-drift class as the w130 clut/texwin gate).  The quad is
+     * submitted in the v11 EMISSION-CONTRACT order the engine walk
+     * feeds raster_tri (sh1_water.c's walk: tri1 = (v0,v2,v1),
+     * tri2 = (v2,v3,v1)): tri1 (v0,v2,v1) carries the packet-A vertex
+     * v0 opposite the shared v1-v2 diagonal = DIAG_A_INCL (the
+     * diagonal always drawn on this half), tri2 (v2,v3,v1) carries the
+     * packet-B vertex v3 opposite it = DIAG_B_EXCL (never drawn) —
+     * exactly one half covers every on-diagonal pixel, the single-
+     * primitive GT4 law (the w182_quad_diag_harness's 0-double proof).
+     * The old (v0,v1,v2)+(v2,v1,v3) form under DIAG_B_EXCL rejects
+     * the WRONG edge on tri2 (w1 there is the outer v2-v3 edge, not
+     * the diagonal) — the on-diagonal pixels double-draw (62 px on a
+     * 64x64 quad, measured) — corrected to the engine's own order.  */
+    raster_tri(fb, &v0, &v2, &v1, tex, QW, QW, rt, pass,
+               &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_A_INCL);
+    raster_tri(fb, &v2, &v3, &v1, tex, QW, QW, rt, pass,
+               &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_B_EXCL);
 }
 
 /* the swanstation reference for ONE covered pixel:
