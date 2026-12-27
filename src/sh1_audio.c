@@ -5868,8 +5868,8 @@ void sh1_audio_dialogue_xa_clock(double dt) {
      * runs to its Cleanup BEFORE the play task (1) starts):
      *   the stop walk's last tick = the Cleanup state (sd_call.c:1124-
      *   1136): xaAudioIdx = 0 (:1127) — the XaPlaying window CLOSES.
-     *   the load walk's tick 2-from-end = StartRead (:955-963): the
-     *   pending flag clears; its last tick = EnableAudio (:965-976):
+     *   the load walk's tick 2-from-end = StartRead (:958-963): the
+     *   pending flag clears; its last tick = EnableAudio (:967-978):
      *   xaAudioIdx = the line's idx (:968) — the XaPlaying window for
      *   the line's own duration OPENS. */
     if (g_xaStopTicks > 0) {
@@ -5885,7 +5885,7 @@ void sh1_audio_dialogue_xa_clock(double dt) {
             g_xaIdxEngine = g_xaIdxQueued; /* EnableAudio: :968           */
     }
     /* W166: THE LINE-END AUTO-STOP — the executor's own length tail
-     * (sd_call.c:1790-1830: xaAudioPlayCurrentTime > xaAudioLength ->
+     * (sd_call.c:1785-1797: xaAudioPlayCurrentTime > xaAudioLength ->
      * the stop task queues; its Cleanup clears xaAudioIdx) — armed the
      * tick the stream clock expires. */
     if (wasStreaming && g_dlgStreamLeft < 0.0) {

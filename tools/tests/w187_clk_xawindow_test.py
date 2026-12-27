@@ -15,8 +15,9 @@ THE LAW (silent-hill-decomp, src/bodyprog/sound/sd_call.c — re-derived):
         -> EnableAudio -> (audioLength + 32 VBlanks) -> auto-stop walk
         (S' ticks) -> Cleanup clears xaAudioIdx -> None.
   * audioLength = gSDXATable[idx].audioLength (VBlanks; +32 at
-    :935, the CalculateLba state), the walk advances ONE state per MainLoop iteration
-    (Sd_TaskPoolExecute :1689-1714).
+    :935, the CalculateLba state), the walk advances ONE state per
+    MainLoop iteration (Sd_TaskPoolExecute's dispatch switch,
+    sd_call.c:1691-1730).
 
 THE DEFECT THIS GATE PINS: the port used to arm the stream-length
 countdown AT THE FIRE (sh1_audio.c's g_dlgStreamLeft, decremented from
@@ -24,8 +25,9 @@ the fire tick concurrently with the g_xaStopTicks/g_xaLoadTicks walk),
 so every Sd_AudioStreamingCheck hold — NURSE2 case 14
 (map7_s01_2.c:500 `if (Sd_AudioStreamingCheck() != None) break;`),
 AMUSE2 43, ENDAA 13, LAST3 31/36 — released the task-pool walk's
-duration EARLY (NURSE2: 11 ticks, gate open at fire+596 instead of the
-engine's fire+607), the "voices skip ahead" family.
+duration EARLY (NURSE2: the 12-tick task-pool walk after PR #933's
+4-tick stop-walk floor — gate open at fire+596 instead of the engine's
+fire+608), the "voices skip ahead" family.
 
 THIS GATE proves, against the REAL binary + the REAL sources:
   1. THE SOURCE LAW — the decomp's EnableAudio reset + the
@@ -36,9 +38,9 @@ THIS GATE proves, against the REAL binary + the REAL sources:
      step-10 4662 fire -> step-15 entry span MUST equal the engine's
      own window, every term re-derived: S (xa_stop_walk_ticks of the
      standing serial volume at the fire) + 8 (the load-walk states) +
-     ceil((audioLength+32+1) / vbPerTick) (the strict `>` expiry on the
-     60 Hz VBlank clock) + S' (xa_stop_walk_ticks of the fired line's
-     serial volume), with audioLength read from the decomp's
+     floor((audioLength+32) / vbPerTick) + 1 (the strict `>` expiry on
+     the 60 Hz VBlank clock) + S' (xa_stop_walk_ticks of the fired
+     line's serial volume), with audioLength read from the decomp's
      gSDXATable (sd_dat.c) when present, else the staged payload's
      registered engineTicks.
 
@@ -196,7 +198,7 @@ if 10 in steps and 15 in steps and isinstance(length_vb, int):
     vb_per_tick = dt * 60.0
 
     def stop_walk_ticks(vol):                     # xa_stop_walk_ticks
-        t = 0
+        t = 1 if vol < 2 else 0   # PR #933: the FadeOut tick always runs
         while vol >= 2:
             vol -= 24
             t += 1
