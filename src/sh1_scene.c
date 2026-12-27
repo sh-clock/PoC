@@ -1077,6 +1077,21 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
     if (!hdr) return;
     sx->chunkX = jint(hdr, "chunkX", 0);         /* s8 (converter v14.1+) */
     sx->chunkZ = jint(hdr, "chunkZ", 0);
+    /* modelOrder parses FIRST (W189-K): the subcellTable's domain gate
+     * below clamps every pair element into [0, modelOrderSize] — the
+     * engine's own draw-window invariant — so the order list's size must
+     * be known before the pairs are stored. The two blocks are otherwise
+     * independent (this order: verbatim, only hoisted above the table). */
+    const JValue *order = jarr(sh, "modelOrder");
+    sx->modelOrderSize = jcount(order);
+    if (sx->modelOrderSize > 0) {
+        sx->modelOrder = (uint8_t *)calloc((size_t)sx->modelOrderSize, 1);
+        for (int i = 0; i < sx->modelOrderSize; i++) {
+            const JValue *v = jat(order, i);
+            if (!v || v->type != JV_NUM) { sx->modelOrderSize = 0; break; }
+            sx->modelOrder[i] = (uint8_t)(int)v->num;
+        }
+    }
     const JValue *tbl = jarr(hdr, "subcellTable");
     /* subcellTable entries are [start, count] pairs of NUMBERS, not objects.
      * V45 audit (B-1 + B-6): this loop REPLACED an older first pass that
@@ -1093,25 +1108,52 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
      * for anything else it stored a broken pair ([0]=-1 sentinel + [1]=
      * element 1) that no shipped file exercises. Deleted — non-array /
      * absent entries now keep the memset-0 {start=0, count=0} defaults
-     * (the consumer's "draw nothing" empty cell) instead.                  */
+     * (the consumer's "draw nothing" empty cell) instead.
+     * W189-K (F1 hostile-GLB memory safety): the pair is now TYPE+DOMAIN
+     * gated. THE ENGINE LAW: the IPD's subcell_table is 5x5 entries of
+     * (u8 start, u8 count) at file 28..77 (s_IpdHeader.textureCount + z*10
+     * + x*2), each indexing the u8 modelOrderList — WorldMap_Draw iterates
+     * [start, start+count) (world_map.c:1349-1352, verbatim in
+     * ipd2gltf.py:7030-7034) and the converter validates exactly this
+     * invariant: "range [start, start+count) exceeds the model order list"
+     * (ipd2gltf.py:7060-7063) — so every element's domain is [0,
+     * modelOrderSize] and start+count <= modelOrderSize. The old parse
+     * stored ANY two elements raw: a hostile GLB pair [2000000000,
+     * 2000000000] (both finite, in int range — no cast UB; json_number_valid
+     * accepts the literal, sh1_json.c:180-201) reached the consumer, whose
+     * `start + count > modelOrderSize` clamp SUMMED BEFORE COMPARING —
+     * 4e9 wraps negative (signed overflow, UB), the > test went false, the
+     * clamp was skipped, and the window loop read modelOrder[2000000000]
+     * ~2 GB past the heap array (ASAN SEGV at sh1_water.c:4725, UBSAN at
+     * :4715 — reproduced on main with a one-entry hostile GLB through the
+     * main load AND the silent mapLink neighbor probe).
+     * THE POLICY (this file's own conventions): a TYPE-violating row (any
+     * element not JV_NUM — the V45 non-array/absent law above, and the W72
+     * cameras precedent: malformed table rows are SKIPPED, sh1_scene.c
+     * :1718-1733) keeps the {0,0} "draw nothing" cell; a type-correct
+     * value runs through jd2i (the W63 defined-cast law: inf/NaN/out-of-
+     * int-range -> INT_MIN, the practical cvttsd2si result) and is folded
+     * into the engine domain [0, modelOrderSize] (the lensFlareIdx
+     * out-of-range->fold precedent, :1753-1755). Every ripped GLB is
+     * in-domain by construction (u8 pairs, start+count <= orderCount), so
+     * well-formed files pass through byte-identically; the consumer's
+     * overflow-safe window clamp (sh1_water.c:4715, the same W189-K fix)
+     * remains the belt to this braces for any future parse path.        */
     for (int z = 0; z < 5; z++) {
         const JValue *row = jat(tbl, z);
         for (int x = 0; x < 5; x++) {
             const JValue *ent = jat(row, x);
-            if (ent && ent->type == JV_ARR && ent->count == 2) {
-                sx->subcell[z][x][0] = (int)jat(ent, 0)->num;
-                sx->subcell[z][x][1] = (int)jat(ent, 1)->num;
-            }
-        }
-    }
-    const JValue *order = jarr(sh, "modelOrder");
-    sx->modelOrderSize = jcount(order);
-    if (sx->modelOrderSize > 0) {
-        sx->modelOrder = (uint8_t *)calloc((size_t)sx->modelOrderSize, 1);
-        for (int i = 0; i < sx->modelOrderSize; i++) {
-            const JValue *v = jat(order, i);
-            if (!v || v->type != JV_NUM) { sx->modelOrderSize = 0; break; }
-            sx->modelOrder[i] = (uint8_t)(int)v->num;
+            if (!(ent && ent->type == JV_ARR && ent->count == 2)) continue;
+            const JValue *e0 = jat(ent, 0), *e1 = jat(ent, 1);
+            if (!e0 || !e1 || e0->type != JV_NUM || e1->type != JV_NUM)
+                continue;   /* malformed row -> keep the {0,0} cell      */
+            int s = jd2i(e0->num), c = jd2i(e1->num);
+            if (s < 0) s = 0;
+            else if (s > sx->modelOrderSize) s = sx->modelOrderSize;
+            if (c < 0) c = 0;
+            else if (c > sx->modelOrderSize) c = sx->modelOrderSize;
+            sx->subcell[z][x][0] = s;
+            sx->subcell[z][x][1] = c;
         }
     }
     const JValue *bufs = jarr(sh, "modelBuffers");
