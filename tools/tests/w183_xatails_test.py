@@ -201,20 +201,25 @@ with tempfile.TemporaryDirectory(prefix="w183_f3_") as tmp:
               md and md.group(1) == "40", md.group(1) if md else "?")
         rows = re.findall(r"T(\d+) chk=(\d+) stop=(\d+) load=(\d+)"
                           r" idx=(\d+) vol=(\d+) stream=([-\d.]+)", log)
-        r3 = [r for r in rows if r[0] == "03"]
-        r10 = [r for r in rows if r[0] == "10"]
-        r11 = [r for r in rows if r[0] == "11"]
+        # W188 amendment (PRV2/PRV5 verified): the PR #933 law — the
+        # FadeOut state runs its tick body BEFORE the <2 advance
+        # (sd_call.c:1094-1103) — makes the data-only fire's stop walk
+        # 4 ticks from standing volume 0 (old law: 3), so the Cleanup
+        # lands T04, the proceed T11, the re-key T12.
+        r3 = [r for r in rows if r[0] == "04"]
+        r10 = [r for r in rows if r[0] == "11"]
+        r11 = [r for r in rows if r[0] == "12"]
         r16 = [r for r in rows if r[0] == "16"]
         r17 = [r for r in rows if r[0] == "17"]
         r24 = [r for r in rows if r[0] == "24"]
         r25 = [r for r in rows if r[0] == "25"]
-        check("B3 the stop walk's Cleanup clears the idx (T03: chk=2"
+        check("B3 the stop walk's Cleanup clears the idx (T04: chk=2"
               " LoadPending, idx=0)", r3 and r3[0][1] == "2" and
               r3[0][4] == "0")
-        check("B4 the proceed tick (T10: chk=3 AudioTaskPending — the "
+        check("B4 the proceed tick (T11: chk=3 AudioTaskPending — the "
               "page's XA-load hold releases exactly here)",
               r10 and r10[0][1] == "3")
-        check("B5 the EnableAudio re-key (T11: chk=1 XaPlaying — the "
+        check("B5 the EnableAudio re-key (T12: chk=1 XaPlaying — the "
               "line's own window opens)", r11 and r11[0][1] == "1" and
               r11[0][4] == "4471")
         check("B6 the 32-VBlank stream (T16: stream=0.0 — the clock "
