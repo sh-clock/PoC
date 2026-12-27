@@ -1,6 +1,6 @@
 {
  "callers": "the NPC controllers' per-frame controlState switch (npc_main.c:356 charaUpdateFuncs dispatch, game_sys_states.c:183 Game_NpcUpdate)",
- "decomp": "/home/z/my-project/repos/shdecomp",
+ "decomp": "/home/z/my-project/repos/decomp",
  "latch": "PlayerFlag_SfxActive = 1<<13 (player.h:47)",
  "law": "Npc_SfxPlay (chara_util.c:466-562): the animStatus/keyframeIdx/PlayerFlag_SfxActive gate + the per-map volume switch",
  "schema": "SH1X-NPCANIMSFX",

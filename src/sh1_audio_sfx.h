@@ -89,6 +89,21 @@ int sh1_audio_sfx_play_at_world(int sfxId, int volQ8,
                                 double cx, double cy, double cz,
                                 int flags);
 
+/* W197/FOOTSTEP: Sfx_WithPitchPlay(sfxId, &pos, vol, pitch) (sfx.c:206-238)
+ * — the Npc_FootstepSoundPlay family's fire.  The engine chain:
+ * Sfx_WithPitchPlay -> Sd_SfxWithPitchPlay (sd_call.c:594-651 — the
+ * DIRECT-tone SdUtKeyOn dispatch: note += (s8)((pitch*5)/127), the
+ * pitch>0 ? ABS(pitch*5)%127 : 127-(ABS(pitch*5)%127) fine form) ->
+ * SdUtKeyOn (smf_snd.c:1539-1581, the 2-pass voice allocation) ->
+ * SdUtKeyOnV (the direct index + the VAG address law + Note2Pitch).
+ * The attenuation/pan laws are Sfx_DistanceAttenuatedVolumeGet +
+ * Vc_StereoBalanceGet exactly as the WithFlags twin above. */
+int sh1_audio_sfx_pitch_play_at_world(int sfxId, int volQ8,
+                                      double sx, double sy, double sz,
+                                      double px, double py, double pz,
+                                      double cx, double cy, double cz,
+                                      int pitch);
+
 /* W136-T3: the pan law's listener basis — the view matrix's FIRST
  * COLUMN (the camera right axis; Vc_StereoBalanceGet's own input,
  * vc_util.c:384-385). The audio module's fire sites carry the
