@@ -86,6 +86,8 @@ int sh1_anm_npc_rebind(const char *from, const char *to) {
 }
 void sh1_chara_bind_dms(const Sh1Dms *dms) { (void)dms; }
 int sh1_anm_chara_slot_spawn(const char *chara) { (void)chara; return 0; }
+/* W196 stub: the #950 position-law seam (PRV-D fixup) */
+int sh1_anm_chara_slot_spawn_at(const char *n, int32_t x, int32_t z, int32_t r) { (void)n;(void)x;(void)z;(void)r; return 0; }
 void sh1_anm_chara_anim_file_restore(void) {}
 int sh1_anm_chara_is_despawned(const char *charaName) {
     (void)charaName; return 0;
