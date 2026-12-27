@@ -763,9 +763,11 @@ def main():
         fails += gate("B7 BranchCTRL 18 -> sh1_bgm_stop_task_add",
                       re.search(r"case 18:.*?sh1_bgm_stop_task_add\(\);",
                                 ctl, re.S) is not None)
+        # W187-B F3: the 21 head is now the WithRR form (stop_all_rr,
+        # sd_call.c:220-221); the fall-through 20 keeps the plain form
         fails += gate("B8 the 21 -> 20 -> 19 FALL-THROUGH chains "
                       "(the /* fall through */ comments)",
-                      re.search(r"case 21:.*?sh1_audio_sfx_stop_all\(\);.*?"
+                      re.search(r"case 21:.*?sh1_audio_sfx_stop_all_rr\(\);.*?"
                                 r"/\* fall through \*/.*?case 20:.*?"
                                 r"sh1_audio_sfx_stop_all\(\);.*?"
                                 r"sh1_audio_sfx_stop_last\(\);.*?"
@@ -824,13 +826,14 @@ def main():
         fails += gate("C4 task 18: the BGM stop task row",
                       has("[bgm] SD_Call(18): the BGM stop task"))
         n18 = log.count("[bgm] SD_Call(18): the BGM stop task")
-        nsa = log.count("stop-all:")
+        nsa = log.count("stop-all:")          # the PLAIN form (16 + 20 + the 21 fall)
+        nrr = log.count("stop-all-rr:")       # the WithRR form (21's head, W187-B F3)
         fails += gate("C5 the fall-through chains: 20 AND 21 each reach "
                       "the 18-row (3 task-18 prints; 21's chain fires BOTH "
-                      "all-sfx rows — 4 stop-alls: 16 + 20 + 21's WithRR "
-                      "+ 21's AllSfx)",
-                      n18 == 3 and nsa == 4,
-                      f"18-rows {n18}, stop-alls {nsa}")
+                      "all-sfx forms — 3 plain stop-alls (16 + 20 + the "
+                      "21 fall) + 1 RR (21's head))",
+                      n18 == 3 and nsa == 3 and nrr == 1,
+                      f"18-rows {n18}, plain {nsa}, rr {nrr}")
         fails += gate("C6 the channel-set family (769 = 0x300+1): the "
                       "empty-slot form",
                       has("[bgm] SD_Call(769): the MIDI channel set-up task")
