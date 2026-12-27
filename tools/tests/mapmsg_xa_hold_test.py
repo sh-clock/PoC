@@ -301,10 +301,15 @@ def main():
     fails += gate("the walk's message INIT carries the form "
                   "(voiceDialog = !plain — events_util.c:568)",
                   "p->msg.voiceDialog = !m->plain;" in dms)
+    # W187-A F2: the input-path page-advance stop now also gates on
+    # chainIdle (the ~J2 VoiceStream successor's Idle-class advance —
+    # map_msg.c:271-275: no stop, no fire); BOTH stops stay plain-gated.
     fails += gate("the page-advance/FINISH stops are VoiceDialog-gated "
                   "(map_msg.c:277-280 / :183-186 — a plain row never "
                   "stops a line)",
-                  dms.count("if (!m->plain) sh1_audio_dialogue_xa_stop();") >= 2)
+                  dms.count("if (!m->plain) sh1_audio_dialogue_xa_stop();") >= 1
+                  and
+                  dms.count("if (!m->plain && !p->msg.chainIdle)") >= 1)
     main_c = text_of(os.path.join(REPO, "src", "sh1_main.c"))
     fails += gate("the ended-edge play-out defers the room restore "
                   "(the engine's wait form, warm_boot.c:102-123)",

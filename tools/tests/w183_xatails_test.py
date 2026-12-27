@@ -201,41 +201,50 @@ with tempfile.TemporaryDirectory(prefix="w183_f3_") as tmp:
               md and md.group(1) == "40", md.group(1) if md else "?")
         rows = re.findall(r"T(\d+) chk=(\d+) stop=(\d+) load=(\d+)"
                           r" idx=(\d+) vol=(\d+) stream=([-\d.]+)", log)
-        r3 = [r for r in rows if r[0] == "03"]
-        r10 = [r for r in rows if r[0] == "10"]
-        r11 = [r for r in rows if r[0] == "11"]
-        r27 = [r for r in rows if r[0] == "27"]
+        # W188 amendment (PRV2/PRV5 verified): the PR #933 law — the
+        # FadeOut state runs its tick body BEFORE the <2 advance
+        # (sd_call.c:1094-1103) — makes the data-only fire's stop walk
+        # 4 ticks from standing volume 0 (old law: 3), so the Cleanup
+        # lands T04, the load walk's StartRead/EnableAudio land
+        # T11/T12.
+        # W187-CLK: the length window is anchored at EnableAudio (the
+        # engine resets the tracking there — sd_call.c:971-972 — and
+        # the expiry needs the pool idle, :1785-1796), so the 32-VBlank
+        # countdown starts the tick AFTER the walk (T13, the successor
+        # of the T12 EnableAudio edge): it reaches 0.0 at T28 (16 ticks
+        # x 2 VBlanks at the harness's 1/30 dt), arms the auto-stop at
+        # T29, and the 7-tick stop walk (from the serial vol 83) runs
+        # T30..T36 — the Cleanup closes the twin at T36. The old
+        # fire-anchored ticks (T16/T17/T25 on main) ran the countdown
+        # CONCURRENTLY with the task-pool walk — the engine's own law
+        # can not.
+        r3 = [r for r in rows if r[0] == "04"]
+        r10 = [r for r in rows if r[0] == "11"]
+        r11 = [r for r in rows if r[0] == "12"]
         r28 = [r for r in rows if r[0] == "28"]
-        r35 = [r for r in rows if r[0] == "35"]
-        check("B3 the stop walk's Cleanup clears the idx (T03: chk=2"
+        r29 = [r for r in rows if r[0] == "29"]
+        r36 = [r for r in rows if r[0] == "36"]
+        check("B3 the stop walk's Cleanup clears the idx (T04: chk=2"
               " LoadPending, idx=0)", r3 and r3[0][1] == "2" and
               r3[0][4] == "0")
-        check("B4 the proceed tick (T10: chk=3 AudioTaskPending — the "
+        check("B4 the proceed tick (T11: chk=3 AudioTaskPending — the "
               "page's XA-load hold releases exactly here)",
               r10 and r10[0][1] == "3")
-        check("B5 the EnableAudio re-key (T11: chk=1 XaPlaying — the "
+        check("B5 the EnableAudio re-key (T12: chk=1 XaPlaying — the "
               "line's own window opens)", r11 and r11[0][1] == "1" and
               r11[0][4] == "4471")
-        # W187-CLK: the length window is anchored at EnableAudio (the
-        # engine resets the tracking there — sd_call.c:971-972 — and the
-        # expiry needs the pool idle, :1785-1796), so the 32-VBlank
-        # countdown starts the tick AFTER the walk (T12): it reaches 0.0
-        # at T27 (16 ticks x 2 VBlanks), arms the auto-stop at T28, and
-        # the 7-tick stop walk's Cleanup closes the twin at T35. The old
-        # fire-anchored ticks (T16/T17/T25) ran the countdown CONCURRENTLY
-        # with the task-pool walk — the engine's own law can not.
-        check("B6 the 32-VBlank stream from EnableAudio (T27: stream=0.0"
-              " — the clock expires; W187-CLK anchor)",
-              r27 and r27[0][6] == "0.0",
-              r27[0][6] if r27 else "no T27")
-        check("B7 the line-end auto-stop arms (T28: the stop walk from "
+        check("B6 the 32-VBlank stream from EnableAudio (T28: stream=0.0"
+              " — the clock expires; the W187-CLK anchor, #933's walk)",
+              r28 and r28[0][6] == "0.0",
+              r28[0][6] if r28 else "no T28")
+        check("B7 the line-end auto-stop arms (T29: the stop walk from "
               "the serial vol 83 — the engine's executor tail law)",
-              r28 and r28[0][2] == "7" and r28[0][5] == "83",
-              (r28[0][2], r28[0][5]) if r28 else "no T28")
-        check("B8 the auto-stop's Cleanup closes the twin (T35: chk=0"
+              r29 and r29[0][2] == "7" and r29[0][5] == "83",
+              (r29[0][2], r29[0][5]) if r29 else "no T29")
+        check("B8 the auto-stop's Cleanup closes the twin (T36: chk=0"
               " None — the ladder walks fully out)",
-              r35 and r35[0][1] == "0" and r35[0][4] == "0",
-              (r35[0][1], r35[0][4]) if r35 else "no T35")
+              r36 and r36[0][1] == "0" and r36[0][4] == "0",
+              (r36[0][1], r36[0][4]) if r36 else "no T36")
 
 # ---------------------------------------------------------------- C
 print("== C. THE DATA LAW (front 4 — driver_semantics.json) ==")
