@@ -14,6 +14,13 @@
 /* simulated timeline (no clock gates, no skipping — only clock_gettime    */
 /* reads around the existing calls).                                       */
 /*                                                                          */
+/* W-PERF2 (FOGPOC_PERFTRACE=1): the LIVE form of the same table — one      */
+/* compact line per ~1 s of wall time (that second's zone deltas + the      */
+/* worst frame of the second) so a freeze's WHERE comes with its WHEN; the  */
+/* first line also prints the arm -> first-frame boot wall (the            */
+/* time-to-first-frame measurement).  Same env convention as               */
+/* FOGPOC_STALLTAB (the FOGPOC_STEPTRACE pattern).                          */
+/*                                                                          */
 /* Zones are INCLUSIVE (a parent zone's total contains its child zones'     */
 /* time — FRAME ⊃ ADVANCE ⊃ PB_STEP/DMS_STEP...), so the deepest rows are   */
 /* the exclusive costs; read the table top-down for the composition and    */
