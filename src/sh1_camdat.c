@@ -928,14 +928,34 @@ static void camdat_resolve_fixcams(Camdat *cd, const Sh1x *sx) {
  * model-level blocks (the v2 env object, the legacy fogon/nighton/
  * flashlighton flags, the T7 light) are refused to their absent
  * sentinels. cd->modelFile is KEPT for the caller's refusal report (the
- * report names what was refused).                                        */
+ * report names what was refused).
+ * W195 (audit BUG-3): the old implementation CALLOC'd the placeholder and
+ * returned EARLY on failure — an OOM at that ~1.1 KB calloc left the
+ * WRONG-WORLD camdat fully loaded (the tracks flyable, the env/light
+ * blocks armed), silently contradicting the contract above: the boot
+ * log still printed the REFUSED warnings (the caller prints them
+ * regardless) while the wrong-world track flew. The replacement is now
+ * IN PLACE and ALLOCATION-FREE, so the refusal can no longer fail at
+ * all: camdat_refuse is only ever called after a SUCCESSFUL camdat_load
+ * (sh1_main.c:6208; the loader's own OOM path :793-794 rejects the file
+ * instead), so cd->tracks is always a live >=1-track array here — wipe
+ * it and rewrite slot 0 as the placeholder. (The audit's suggested
+ * free+NULL/trackCount=0/activeTrack=-1 variant would CRASH the OOM
+ * boot instead: sh1_main.c:6281 takes &cd.tracks[cd.activeTrack]
+ * unconditionally and :7058/:7061 hand the pointer to the playback /
+ * snow_init, whose snow_ground_build dereferences trk->type at
+ * sh1_snow.c:249 — a NULL array with activeTrack -1 segfaults. In-place
+ * keeps the boot alive with the placeholder, exactly like the success
+ * path, and still guarantees no wrong-world byte survives.)           */
 static void camdat_refuse(Camdat *cd, v3 eye, v3 target, float fovDeg) {
-    CamTrack *t = (CamTrack *)calloc(1, sizeof(CamTrack));
-    if (!t) return;    /* OOM: the caller's camera override still owns the view */
-    free(cd->tracks);             /* the wrong-world tracks                 */
-    cd->tracks = t;
+    if (!cd->tracks || cd->trackCount < 1)
+        return;   /* unreachable per the caller (see above) — nothing
+                   * wrong-world can be loaded in this state            */
+    memset(cd->tracks, 0,
+           sizeof(CamTrack) * (size_t)cd->trackCount);   /* the wrong-world tracks */
     cd->trackCount = 1;
     cd->activeTrack = 0;
+    CamTrack *t = &cd->tracks[0];
     t->type = TRK_FIXED;
     t->enabled = 1;
     t->lookMode = LOOK_POINT;     /* the resolve path's own write (forward-
