@@ -1152,7 +1152,9 @@ typedef struct {
                                     * (mvol_3) mid-session state */
     /* the LIVE session state (the pending-parse round trip must not
      * disturb the armed song's playback: clock/cursor/session/loops +
-     * the layer fade state travel with the song) */
+     * the layer fade state travel with the song; W189-H: the sounding
+     * voices ride too — the stash pair's keepLive form leaves the
+     * live bank g_bgmVoice[] lit through the round trip) */
     int            playing;
     double         clock, session;
     int            cursor, loops;
@@ -1168,7 +1170,7 @@ static int g_bgmHavePending(void) { return g_bgmPendingN > 0; }
 /* move the globals into a stash (the globals ZEROED, never freed — the
  * next parse starts from a clean slate without touching the stashed
  * ownership) */
-static void bgm_stash_save(BgmSongStash *s) {
+static void bgm_stash_save(BgmSongStash *s, int keepLive) {
     memset(s, 0, sizeof(*s));
     memcpy(s->cache, g_bgmCache, sizeof(s->cache));
     s->cacheCount = g_bgmCacheCount;
@@ -1224,11 +1226,25 @@ static void bgm_stash_save(BgmSongStash *s) {
     /* W137: the fresh-slot CC7 seed (the sound_seq_off default,
      * smf_io.c:700 — the moved-out session keeps its own in the stash) */
     for (int c = 0; c < 16; c++) g_bgmCc7[c] = 127;
-    /* the playback state resets with the swap-out (the voices note-off;
-     * the session state travels WITH the stash — a stashed-out song
-     * resumes from its own clock/cursor on the restore) */
-    bgm_all_off();
-    g_bgmPlaying = 0;
+    /* the playback state resets with the swap-out (the session state
+     * travels WITH the stash — a stashed-out song resumes from its own
+     * clock/cursor on the restore). W189-H: the note-off walk is the
+     * SWITCH's own kill — the engine stops the old seq at the swap-in
+     * itself (Bgm_CrossfadeToTrack's case-2 Sd_BgmSet, bgm_utils.c:51-58
+     * — the FIRE, after the mute fade; Bgm_NewSongPlay :14-22 the same
+     * Sd_BgmSet with no fade), and NOTHING at load time touches the
+     * playing seq. The pending-parse round trip is the ARM, not the
+     * switch: its keep-restore passes keepLive and the armed bed's
+     * sounding voices ride the stash out-and-back whole (the stash
+     * struct's own contract above; the W178 twin — sh1_audio.c:5267-
+     * 5270: sh1_bgm_parse's leading sh1_bgm_free would kill the still-
+     * sounding room song, the exact class this stash pair exists to
+     * avoid). The kill stays where the engine has it: the fire
+     * (bgm_pending_swap passes keepLive = 0). */
+    if (!keepLive) bgm_all_off();
+    g_bgmPlaying = 0;   /* W189-H: transient mid-round-trip — the restore
+                         * re-seeds s->playing; the zeroed window keeps the
+                         * payload's own stash a fresh slot (playing = 0) */
     g_bgmClock = 0.0;
     g_bgmCursor = 0;
     g_bgmLoops = 0;
@@ -1240,8 +1256,12 @@ static void bgm_stash_save(BgmSongStash *s) {
 }
 
 /* free the CURRENT globals' ownership + move a stash in (the restored
- * song: NOT playing — sh1_bgm_start() opens the fresh session) */
-static void bgm_stash_restore(const BgmSongStash *s) {
+ * song: NOT playing — sh1_bgm_start() opens the fresh session; W189-H:
+ * keepLive skips the trailing note-off — the ARM's keep-restore must not
+ * kill the armed bed's sounding voices, the engine's own load-time law
+ * (nothing at arm touches the playing seq — the KDT load is the FIRE's
+ * case-2 Sd_BgmSet, bgm_utils.c:51-58); the fire keeps the kill) */
+static void bgm_stash_restore(const BgmSongStash *s, int keepLive) {
     for (int i = 0; i < g_bgmCacheCount; i++) free(g_bgmCache[i].pcm);
     free(g_bgmEvents);
     free(g_bgmEventVoices);
@@ -1282,7 +1302,12 @@ static void bgm_stash_restore(const BgmSongStash *s) {
     g_bgmStopping = s->stopping;
     g_bgmStopVol = s->stopVol;
     g_bgmStopRate = s->stopRate;
-    bgm_all_off();
+    /* W189-H: the swap-in's own note-off — the FIRE's law (the engine's
+     * Sd_BgmSet moment stops the old seq, bgm_utils.c:51-58; the fire
+     * path bgm_pending_swap passes keepLive = 0; sh1_bgm_start's own
+     * bgm_all_off re-runs it there). The ARM's keep-restore passes
+     * keepLive = 1 and the armed bed's voices stay lit. */
+    if (!keepLive) bgm_all_off();
     g_bgmCrossPending = 0;
 }
 
@@ -1320,20 +1345,31 @@ int sh1_bgm_pending_parse(const JValue *aud) {
         return 0;
     }
     BgmSongStash keep;
-    bgm_stash_save(&keep);           /* the armed bed out */
+    /* W189-H: keepLive = 1 through the WHOLE round trip — the arm is
+     * not a switch (the engine's KDT load is the FIRE's own case-2
+     * Sd_BgmSet, bgm_utils.c:51-58; nothing at load time touches the
+     * playing seq), so the stash pair's note-off must not run here:
+     * the armed bed's sounding voices ride the stash out-and-back
+     * whole (the stash struct's :1153 contract; the W178 twin —
+     * sh1_audio.c:5267-5270). The bed's playback globals still zero
+     * for the parse window (the payload's own stash stages a fresh
+     * slot) and the restore re-seeds them. */
+    bgm_stash_save(&keep, 1);        /* the armed bed out */
     int ok = bgm_parse_body(aud);    /* the payload in (the bed globals
                                       * were just ZEROED by the stash —
                                       * no free needed, and the queue's
                                       * staged slots SURVIVE the parse) */
     if (!ok) {
-        bgm_stash_restore(&keep);    /* the parse failed — the bed back */
+        bgm_stash_restore(&keep, 1); /* the parse failed — the bed back */
         return 0;
     }
     /* the payload -> the first free slot; the armed bed back in place */
     BgmSongStash payload;
-    bgm_stash_save(&payload);
+    bgm_stash_save(&payload, 1);     /* the bed's voices still lit; the
+                                      * zeroed globals stash the payload
+                                      * as a fresh slot (playing = 0) */
     g_bgmPending[g_bgmPendingN++] = payload;
-    bgm_stash_restore(&keep);
+    bgm_stash_restore(&keep, 1);
     LOG_DBG("[bgm] the crossfade target staged: %s (the pending queue "
            "slot %d — %d events, the EAGER arm-side parse)\n",
            g_bgmPending[g_bgmPendingN - 1].cmd, g_bgmPendingN - 1,
@@ -1385,7 +1421,11 @@ void sh1_bgm_pending_select(const char *track) {
  * Kaufmann SetStates; glibc's tcache caught it, ASAN pinpointed it). */
 static void bgm_pending_swap(void) {
     snprintf(g_bgmPrevCmd, sizeof(g_bgmPrevCmd), "%s", g_bgmCmd);
-    bgm_stash_restore(&g_bgmPending[0]);
+    /* W189-H: keepLive = 0 — the FIRE: the engine's Sd_BgmSet swap-in
+     * (bgm_utils.c:51-58) is exactly where the old seq stops, so the
+     * swap-in keeps the stash restore's note-off (sh1_bgm_start's own
+     * bgm_all_off re-runs it right after at every caller). */
+    bgm_stash_restore(&g_bgmPending[0], 0);
     /* W181: the queue's FIFO shift — the next slot becomes the front
      * (the splice already put the fired target at the front; a fire
      * without a second payload just empties the queue) */
