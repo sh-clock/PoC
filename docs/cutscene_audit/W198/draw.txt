@@ -1,0 +1,20 @@
+seed = 0x678c0d6abe0899c5 (7461353434751998405)
+1 sh1_lightning.c
+2 sh1_camera.c
+3 sh1_inflate.c
+4 sh1_water.c
+5 sh1_anm.c
+6 sh1_glyph.c
+7 sh1_vcam.c:1-1200
+8 sh1_hud.c
+9 sh1_snow.c
+10 sh1_preview.c
+11 sh1_mapdata.c
+12 tools/camtrack.html
+13 sh1_drool.c
+14 sh1_raster.c
+15 wallpaper:android-surface
+16 sh1_worldobj.c
+17 sh1_vcam.c:1201-2400
+18 sh1_main.c
+19 sh1_vcam.c:2401-3394
