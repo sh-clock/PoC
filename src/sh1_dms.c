@@ -3570,6 +3570,48 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             p->semTimerSets[i].step)
                             mx[p->semTimerSets[i].fnGroup] =
                                 p->semTimerSets[i].step;
+                    /* W187-BGM: the AUDIO ROW families bound the walk the
+                     * same way — the crossfade/newSong rows (W135-A6), the
+                     * sticky song-change rows (W181) and the rumble/vibPlay
+                     * rows fire at the step ENTRY (sem_enter_step), so a
+                     * row whose step exceeds the group's bound from every
+                     * OTHER family is UNREACHABLE: the walk terminal-checks
+                     * past the step before it ever enters it. The measured
+                     * corpus case: UFO5's fn-group 2 (the aftermath fn
+                     * func_800D32D0) carries ONLY the stepInc@0 + the
+                     * crossfade row at case 1 (Bgm_CrossfadeToTrack(
+                     * BgmCmd_Track5), map6_s02_2.c:1797) — the falls markers
+                     * that bound the compiled loader (semMaxStep[2] = 2)
+                     * are NOT part of the GLB embed, so the embed-loaded
+                     * walk ended at step 0's advance (semMaxStep[2] = 0)
+                     * and the NextFear menu music NEVER fired. The step
+                     * == -1 sentinel rows (the default-clause class, the
+                     * LAST3 law-2 chain-master row) never bound: mx >= 0
+                     * is already >= -1. */
+                    for (int i = 0; i < p->semCrossN; i++)
+                        if (FGOK(p->semCross[i].fnGroup) &&
+                            mx[p->semCross[i].fnGroup] <
+                            p->semCross[i].step)
+                            mx[p->semCross[i].fnGroup] =
+                                p->semCross[i].step;
+                    for (int i = 0; i < p->semSongChangeN; i++)
+                        if (FGOK(p->semSongChange[i].fnGroup) &&
+                            mx[p->semSongChange[i].fnGroup] <
+                            p->semSongChange[i].step)
+                            mx[p->semSongChange[i].fnGroup] =
+                                p->semSongChange[i].step;
+                    for (int i = 0; i < p->semRumbleN; i++)
+                        if (FGOK(p->semRumble[i].fnGroup) &&
+                            mx[p->semRumble[i].fnGroup] <
+                            p->semRumble[i].lo)
+                            mx[p->semRumble[i].fnGroup] =
+                                p->semRumble[i].lo;
+                    for (int i = 0; i < p->semVibPlayN; i++)
+                        if (FGOK(p->semVibPlays[i].fnGroup) &&
+                            mx[p->semVibPlays[i].fnGroup] <
+                            p->semVibPlays[i].step)
+                            mx[p->semVibPlays[i].fnGroup] =
+                                p->semVibPlays[i].step;
                     /* W170: the world-light rows bound the walk the same
                      * way (their step IS a case number) */
                     for (int i = 0; i < p->semLightIntsN; i++)
@@ -4425,6 +4467,31 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         for (int i = 0; i < p->semTimerSetsN; i++)
             if (FGOK(p->semTimerSets[i].fnGroup) && mx[p->semTimerSets[i].fnGroup] < p->semTimerSets[i].step)
                 mx[p->semTimerSets[i].fnGroup] = p->semTimerSets[i].step;
+        /* W187-BGM: the AUDIO ROW families bound the walk here too (the
+         * compiled loader's own copy of the embed loader's law — the
+         * crossfade/newSong rows W135-A6, the sticky song-change rows
+         * W181, the rumble/vibPlay windows). The compiled tables' falls
+         * markers already bound UFO5's group 2 to 2, so the compiled
+         * (loose-file) path never lost the row — but the bound must not
+         * depend on the falls family alone: a future driver whose only
+         * case-1 evidence is a Bgm_* call would walk straight past it.
+         * The -1 sentinel never bounds (mx >= 0). */
+        for (int i = 0; i < p->semCrossN; i++)
+            if (FGOK(p->semCross[i].fnGroup) &&
+                mx[p->semCross[i].fnGroup] < p->semCross[i].step)
+                mx[p->semCross[i].fnGroup] = p->semCross[i].step;
+        for (int i = 0; i < p->semSongChangeN; i++)
+            if (FGOK(p->semSongChange[i].fnGroup) &&
+                mx[p->semSongChange[i].fnGroup] < p->semSongChange[i].step)
+                mx[p->semSongChange[i].fnGroup] = p->semSongChange[i].step;
+        for (int i = 0; i < p->semRumbleN; i++)
+            if (FGOK(p->semRumble[i].fnGroup) &&
+                mx[p->semRumble[i].fnGroup] < p->semRumble[i].lo)
+                mx[p->semRumble[i].fnGroup] = p->semRumble[i].lo;
+        for (int i = 0; i < p->semVibPlayN; i++)
+            if (FGOK(p->semVibPlays[i].fnGroup) &&
+                mx[p->semVibPlays[i].fnGroup] < p->semVibPlays[i].step)
+                mx[p->semVibPlays[i].fnGroup] = p->semVibPlays[i].step;
         /* W179: the fire rows bound the walk the same way */
         for (int i = 0; i < p->semFireStartsN; i++)
             if (FGOK(p->semFireStarts[i].fnGroup) &&
