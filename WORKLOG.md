@@ -19273,3 +19273,156 @@ THE MANDATE (the owner's order): new PRs first — check through and merge if co
 ### HONEST REMAINS (not done this session, for the next): the user's queue items — the sequential all-cutscene E2E sweep needs the GLB corpus re-staged (voicelinecov_fresh wiped; rebuild via ipd2gltf or re-fetch CDN); the audio stack (KDT/VAB BGM+SFX port + ambient embed in EXTRAs) and the missed-decomp additions (weather gate, particle systems, DMS corpus coverage) remain the standing queue; the wallpaper/lively/camtrack four-program sync for the merged laws is pending; two gates note asset-fixture SKIPs (w187_cull L3, w187_bgm E2E) that pass only with staged GLBs.
 
 **THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; VERIFY THE BUILD ARTIFACT; ENGLISH ONLY.**
+
+## SESSION W197 RECORD (2026-12-27) — THE CUTSCENE DISPLAY PATH WAVE 6: THE 8-AGENT FLEET + THE SALVAGE (6 PRs #1019-#1024, 4 WIP BRANCHES PRESERVED, THE LAST RESTART FAIL CLOSED, THE SMOKE FAMILY WIRED)
+
+THE MANDATE: the owner's standing focus — the cutscene display path, zero-trust,
+line-by-line vs the decomp (ae9ba34f3), one PR per verified issue, no false
+positives, honest distance reporting. Base main 147c4ea (v33.359).
+
+### THE SETUP (re-verified this session)
+- The sandbox survived but was STALE: local main was 2674 commits behind
+  (the mode-only diffs + untracked leftovers blocked the ff; the fetch itself
+  needed a 10-min window). Re-cloned the harnesses repo; decomp fast-forwarded
+  a4bfedd69 -> ae9ba34f3 (the tree main's gates were cut against).
+- The corpus re-staged per the harness laws: 25 room GLBs (ipd2gltf --audio
+  all) + glbs_chara (ilm2gltf --all-chara — NOTE: `mkdir -p glbs_chara`
+  FIRST: the tool does not create its outdir and dies on HERO.glb) + the
+  row-anims/DMS embeds + the ANIM_FULL symlink (-> ANIM; no ANIM_FULL exists
+  on the CDN) + the repos/silent-hill-decomp -> repos/decomp symlink (the
+  tools expect that path).
+
+### THE FLEET (8 parallel agents, the W195 queue + the W187/W194 remains)
+The dispatcher returned "context deadline exceeded" for 7 of 8 launches —
+THE AGENTS RAN ANYWAY (the W183 precedent), worked ~50 minutes, and died
+mid-flight (processes gone, work uncommitted). The coordinator executed the
+W183-COORD salvage protocol: build + gate + verify each worktree's substance,
+ship what is green, preserve the rest as pushed WIP branches (NO PRs — the
+commandments forbid shipping ungated work).
+
+### THE 6 PRs (all DRAFT, all gated, all battery-verified by the coordinator)
+1. **#1019 (W197-LAST5, test-only)** — the LAST5 E2E "4696 chain line": REAL
+   on the W188 tree 99b8282 (pre-W134-prelude) but NOT on main (43 XA lines:
+   26 + 4696 + 6 + 4698 + 9; proven 3x). The W195 "4735 continues" claim
+   DISPROVEN (func_800E70F0 :7019 resets the idx AND swaps the table — the
+   4735 tail is dead). The regression gate pins it (13/13 main, 7 FAILs
+   pre-fix). Independently re-run by the coordinator.
+2. **#1020 (coordinator's own)** — the dialogue XA drive's BOOT FORM: the
+   port stood at serial volume 0 where SD_Init boots 84 (sd_call.c:374, once
+   at boot game_main.c:159); the K_R/multi-shot re-entry carried the prior
+   run's drive state. Both sides of the restart == fresh-session contract
+   diverged (fresh first lines 3 ticks SHORT — stop walk 0->4 vs 84->7;
+   replays 3 ticks LONGER). FIX: static g_xaVol=84 + sh1_audio_free's
+   re-assert + sh1_audio_dialogue_xa_boot_form() (SD_Init's full XA block)
+   at cutscene_rewind. THE LAST REAL cutscene_restart FAIL (HSPTL2 first=71)
+   closed; 4/4; new gate w197_xa_boot_form_test ALL PASS; w181_cadence 45/0
+   (the +3-tick first-line correction moves TOWARD the engine's own
+   measured cadence).
+3. **#1021 (coordinator's own)** — the standing sfx_driver_rows A3 "FAIL" was
+   a STALE COUNT SNAPSHOT: the #882/#884 UFO-rows merge (71ca1af5, Dec 26)
+   added func_800D0500's two stops (map6_s02_2.c:624/:680); the gate's own
+   live census C1/C2 (the unique-cite equality) PASSES at 33. 31 -> 33.
+4. **#1022 (W197-AMUSE2, salvaged verbatim)** — the split-second-half boot's
+   audio-cursor seed: the engine's ONE machine (func_800E3244-era
+   func_800E3EF4, map6_s04_2.c:2719) resets D_800ED5AC ONLY at case 0
+   (:2752) — nothing resets it at the case-43 swap; the AMUSE2B STANDALONE
+   boot armed the cursor at 0 and fired the WRONG 22 lines (idx 0-21 values
+   4633..4632; the engine fires idx 13-34 = 4656..4650+adjacent). FIX: the
+   once-per-boot seed (semAudioSeedDone; the continuation-split successor +
+   same-array rule; nPages minus the ~J2 successors, map_msg.c:271-275).
+   The census's "AMUSE2B 12 missing" row CLOSED. Gate ALL PASS (35/35 +
+   the seeded 22/22).
+5. **#1023 (W197-FADE, salvaged verbatim)** — the drivers' own default-clause
+   END fade rows: 20 drivers' screens stayed BLACK at their cutscenes' ends
+   (the type-0 fade-in rows next to the type-2 retract never ran).
+   sem_default_fade_rows ported onto the current tree (+110/-8); the W195
+   WIP's 8 gate failures RESOLVED (the A1 "-1 rows missing from the
+   generator" claim was a pre-W196-blob artifact — the tables agree on the
+   current tree, A1 PASS). Gate ALL PASS (A1-A3 + B1 the 20 drivers in
+   verbatim order + B2 the chara-clear decomposition + B3 UFO5's nine fn1
+   fades incl. the three post-wait Auto forms the census regex missed).
+6. **#1024 (W197-VFXWIRE, salvaged + the coordinator's gate)** — THE CUTSCENE
+   SMOKE WIRING (user bug #1's remaining body): the AMUSE1 parasite smoke
+   never rendered (the module existed, no driver rows). The smokeStage row
+   kind (gen_driver_semantics.py: the func_800E7944(N) pattern + the
+   D_800EBB7C source-order follow state) -> the walk's sem_smoke_stage_apply
+   -> sh1_smoke_cutscene_stage (MAP6_S04). The six sites live-cited
+   (map6_s04_2.c:2515/:2521/:2528/:2534/:2543/:2657 — stages 0/2/1/2/3/3,
+   the 2s PER-TICK). Gate ALL PASS (A census / B rows / C the E2E runs
+   0 | 2x240 | 1 | 2x131 | 3x2); OLD-code discriminator FAILs on main.
+   The 6 walk harnesses' inert smoke stubs added (the w181 link seam).
+
+### THE 4 PRESERVED WIP BRANCHES (pushed, NO PR — ungated/unverified; the next session's first items)
+- **w197-footstep** (7 files, +3506): Npc_FootstepSoundPlay re-derived
+  (chara_util.c:425-464 — two marks, the 1<<4/1<<5 latches, the fixed
+  Q8(0.5)); the nurse cutscene SFX ride puppet_nurse.c:37-45; the generator
+  + sh1_npc_footstep.h + the sh1_anm/sh1_audio wiring. NEEDS: the gate +
+  the E2E (a nurse scene) + the battery.
+- **w197-playersfx** (5 files, +1479): func_80071620 has 24 call sites, NOT
+  8 (the W187 census missed the 16 cutscene-side); the generator + the
+  table + the header + the sh1_anm/sh1_dms wiring; the agent's E2E counts
+  (CAFE 76/93, AQSH1 118, AMUSE1 151/170, AMUSE2 149/150, PARK+LAST5 162).
+  NEEDS: the gate + the battery.
+- **w197-light** (2 files, +587): the lightSets EXTRACTION ONLY (the
+  generator +245 lines + the regenerated semantics: 8 fixed-pose sites; the
+  17 LIGH/L_IN sites already ported are the W114 windows; AQSH1's 8/11 =
+  the INTENSITY family, closed). NEEDS: the consumer (the userLight
+  carrier) + the gates — AMUSE1's finale orbiting light (map6_s04_2.c:
+  2685-2698) still renders at a static boot pose.
+- **w197-amuse1** (1 file, +368): the agent died BEFORE the fix — only its
+  gate file (w197_amuse1_pagehold_test.py) exists, holding the partial
+  derivation. AMUSE1's 0.29x pacing (msg-39's 7.3-s page held 1 tick at
+  case 6 — the very step the smoke start fires on) remains OPEN.
+
+### THE PRE-EXISTING GATES RE-CLASSIFIED (evidence this session)
+- cutscene_restart: "4 FAILs" (W187) -> NURSE2 fixed somewhere in W188-W196;
+  DWSTWY/OPEN were STAGING artifacts (HU0303/THRFF03 unstaged; both now
+  staged + PASS); HSPTL2 was the one real defect (#1020). NOW 4/4.
+- bgm_songchange ALL PASS; mapmsg_xa_hold 14/14 (the decomp-drift fail fixed
+  since W187); driver_semantics 46ok/0FAIL (the W194-era 2 FAILs resolved).
+- anm_alias_last_swap: fixture-staged this session (ERFBFC + SIBYL +
+  ANIM_FULL symlink): runs with 9 FAILs concentrated in the section-2
+  harness-GLB decode prints + the swap/restore print forms while the
+  FUNCTIONAL core passes (the swap redirects the live decode; the restore;
+  the refusal). UNRESOLVED — needs a dedicated pass to split gate-drift vs
+  real (the prior "rotted corpus layout" note stands). NOT claimed.
+- The M3S05 incinerator 8/11-only kill (map3_s05.c default :590-597):
+  verified UNREACHABLE in the current corpus (only AQRM carries fire rows —
+  the all-slot clear is correct for it). Report-only stands (map-event side).
+
+### THE HONEST DISTANCE-TO-ACCURACY (the owner's required verdict, updated)
+TRUE accurate cutscene playback is NOT reached. This session closed: the
+last restart-contract defect, the AMUSE2B voiceline block (the corpus's
+largest single REAL defect), the 20-driver black-screen ends, the smoke
+family (user bug #1's first wired body beyond blood/glass/fire), two stale
+gates. The remaining distance, largest first:
+1. THE UNWIRED FX FAMILIES: the UFO spawn step-groups, the water drain
+   start/stop, the weather/Particle_EnvironmentSet sequences (ENDAA/AB-
+   ENDBA/BB-RSU) — the modules exist, the walk wiring does not; the full
+   44-driver fx census (the vfxwire agent's Phase 1) is INCOMPLETE (the
+   smoke family + its corpus bound are gated; the rest unmapped).
+2. THE LIGHTSETS POSE FAMILY: the extraction is a WIP branch; no consumer —
+   AMUSE1's finale orbiting light, AQRM's pre-window lights, PARK's
+   interstitial light all still render at static boot poses.
+3. THE TWO SFX FAMILIES: footsteps (74 sites) + the player-half anim SFX
+   (24 sites) — WIP branches, ungated, unwired into the walks (the audible
+   gaps in the nurse/boss scenes stand).
+4. AMUSE1's 0.29x pacing (msg-39's page-hold law) — root cause still
+   underived (the dead agent's partial derivation is on the branch).
+5. THE AUDIO STACK: the KDT/VAB BGM+SFX port's completion (W196's standing
+   note) + the audible XA key-on's EnableAudio anchor (the W122 collapse —
+   #925 fixed the HOLD law, not the audible anchor).
+6. RC-5 (HSPTL6's 4 data-only XA lines — data-side), RC-8 (the ending
+   family's pacing keys — no engine cadence reference), the glass crash
+   SFX extraction gap, the enemy-AI controllers' in-cutscene laws
+   (map7_s03_3.c:3618-3806, read once never audited), the vcam draw tail
+   (the W194 randomized queue), anm_alias's 9 FAILs.
+7. The 4-program sync (wallpaper/lively/camtrack) for every landed law —
+   another agent's front, but "accurate playback" is currently PoC-only.
+8. The FMV STR movies remain out of scope.
+The voiceline corpus stands at 587/653 + this session's closures (AMUSE2B's
+12; the census's own expectation artifacts deflate ~40 more per W195) — the
+REAL residual voiceline defects are now AMUSE1's holds + the audio-stack
+completion, not row-count gaps.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH (own WIP branches with --force-with-lease only); ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES VIA THEIR GENERATORS; VERIFY THE BUILD ARTIFACT; ENGLISH ONLY.**
