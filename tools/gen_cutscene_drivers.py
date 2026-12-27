@@ -1889,6 +1889,23 @@ def emit_w2a(out, tab, files, anim):
         # :7179 func_800E8D20 ENDC — the queue row's own machine), i.e.
         # the segments are filtered to the entry's own fnGroups.
         ownfns = set(fnshort(g.get("fn")) for g in (e.get("fnGroups") or []))
+        # W188-LST5: THE PRELUDE — the engine's master walk (func_800E3390,
+        # map7_s03_3.c:5256) is ONE map event: its no-flags (no-449, no-vial,
+        # the Bad-ending default the headless replay walks) state machine runs
+        # the sub-driver SEQUENCE — case 1/2 func_800E4714 (:5332/:5337, the
+        # LAST12.DMS walk-in ritual) THEN case 3's else func_800E70F0
+        # (:5347, LAST5.DMS). A DMS booted mid-walk (LAST5: the master's own
+        # case-29 read, func_800E4714 :6089 -> case 3) therefore PLAYED the
+        # earlier callee first — the prelude segment rides the chain so the
+        # boot walks the engine's own sequence (LAST12 fg1 -> LAST5 fn0 ->
+        # LAST5 fn1). The W153 own-fns filter stays for the SUFFIX (the
+        # post-own callees of another DMS never follow this boot) and for the
+        # branch entries whose own fns sit on a TRUE/savegame branch
+        # (LAST3/LAST4/ENDAA/ENDBA/ENDBB/ENDAB/ENDC — their own call is the
+        # master's TRUE branch or a non-master event fn, so ownFirst is None
+        # and segs stay empty: armed 0, the standalone walk).
+        own_first = None
+        kept_calls = []
         for c in sorted(calls, key=lambda c: c.get("state", 0)):
             guard = c.get("guard") or ""
             if "Savegame_EventFlagGet" in guard and "else (of" not in guard:
@@ -1896,8 +1913,13 @@ def emit_w2a(out, tab, files, anim):
             seg = fn2seg.get(fnshort(c.get("callee")))
             if not seg:
                 continue
-            if fnshort(seg[2]) not in ownfns:
-                continue   # W153: another DMS's sub-driver — not this boot
+            kept_calls.append(seg)
+            if own_first is None and fnshort(seg[2]) in ownfns:
+                own_first = len(kept_calls) - 1
+        for idx, seg in enumerate(kept_calls):
+            if own_first is None or idx > own_first:
+                if fnshort(seg[2]) not in ownfns:
+                    continue   # W153: another DMS's sub-driver — not this boot
             if segs and (segs[-1][0], segs[-1][1]) == (seg[0], seg[1]):
                 continue   # the same fn re-called from the next state
             segs.append(seg)

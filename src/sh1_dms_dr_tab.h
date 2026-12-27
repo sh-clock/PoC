@@ -6421,6 +6421,7 @@ typedef struct { const char *name; const char *master; const char *masterCite; i
   const Sh1SemCChainBranch *branches; int nBranches; } Sh1SemCChain;
 static const Sh1SemCChainSeg k_semCChainSegs[] = {
     { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
+    { "LAST12", 1, "map7_s03_3.c:func_800E4714" },
     { "LAST5", 0, "map7_s03_3.c:func_800E70F0" },
     { "LAST5", 1, "map7_s03_3.c:func_800E7380" },
 };
@@ -6773,7 +6774,7 @@ static const Sh1SemCChain k_semCChains[] = {
     { "LAST12", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 1, k_semCChainSegs + 0, 1, k_semCChainRows + 170, 34, k_semCChainBranches + 15, 3 },
     { "LAST3", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 1, 0, k_semCChainRows + 204, 34, k_semCChainBranches + 18, 3 },
     { "LAST4", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 0, k_semCChainSegs + 1, 0, k_semCChainRows + 238, 34, k_semCChainBranches + 21, 3 },
-    { "LAST5", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 1, k_semCChainSegs + 1, 2, k_semCChainRows + 272, 34, k_semCChainBranches + 24, 3 },
+    { "LAST5", "func_800E3390", "src/maps/map7_s03/map7_s03_3.c:5256 (void func_800E3390 — the D_800F4805 dispatch machine)", 1, k_semCChainSegs + 1, 3, k_semCChainRows + 272, 34, k_semCChainBranches + 24, 3 },
     { NULL, NULL, NULL, 0, NULL, 0, NULL, 0, NULL, 0 }
 };
 
