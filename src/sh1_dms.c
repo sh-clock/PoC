@@ -7839,6 +7839,67 @@ static void sem_default_crossfade_rows(Sh1DmsPlayer *p) {
     }
 }
 
+/* W195/W197 (the RC-2 census class): THE DRIVER'S OWN DEFAULT-CLAUSE
+ * Event_ScreenFadeCmd ROWS — the semFades rows with step == -1 of the
+ * ACTIVE fn group, fired in row order (the W175 "the driver's own -1
+ * rows are the whole player-write law of the END" law — the same form
+ * sem_default_sfx_rows / sem_default_crossfade_rows /
+ * sem_default_spawn_rows and the envPair / fireKill / lensFlare /
+ * lightInt / flagWrite loops already apply). The corpus census, every
+ * cite re-read against the decomp @ae9ba34f3 (W197-FADE): 13 walked
+ * driver-fns carry a type-0 (Black) fade-in NEXT TO the type-2 border
+ * retract in their OWN default clause — CAFE map0_s01_events.c:457-458
+ * (2 then 0), SQSU map4_s01_2.c:1261-1262 (2 then 0), AQRM fn0
+ * map4_s01_2.c:770-771 (0 then 2) + fn1 :1067/:1070 (2 then 0), CHRC
+ * map2_s01_2.c:462-464 (0 then 2), DRIVR map7_s01_2.c:1744-1745 (0
+ * then 2; the MAP7_S02 twin func_800E0CB4 map7_s02_2.c:2830-2831 the
+ * same), HP1F03 map3_s00_2.c:441-442 (0 then 2), HSPTL2
+ * map3_s06_2.c:375-376 (2 then 0), HSPTL5 map4_s04_2.c:639-640 (2
+ * then 0), HSPTL6 map7_s00_2.c:307-308 (2 then 0), LOCKER map1_s01.c:
+ * 984-985 (2 then 0), NURSE2 map7_s01_2.c:538+:548 (2 then the
+ * Q12(1.0f) black fade-in; the MAP7_S02 twin func_800DAA4C
+ * map7_s02_2.c:673/:683 the same), SIP map6_s01_2.c:563-564 (0 then
+ * 2) — the type-0 row is the engine's Screen_FadeStart(0, true,
+ * false) un-black (events_util.c:249-253 -> fade.h:66-69:
+ * Event_ScreenFadeCmd's fadeOut==false + Black leg); without it the
+ * screen stays BLACK at the gameplay resume. The single-row drivers
+ * (the type-2 retract alone: GARAGE1 map5_s03_2.c:575, HALLWAY
+ * map7_s02_2.c:2218, HIDDEN1 :2053, POOL1 map5_s02_2.c:820, ENDC
+ * map7_s03_3.c:7981, KITCHEN1 map7_s02_2.c:1569, RSU map6_s00.c:291,
+ * LAST5 fn1 map7_s03_3.c:7192, UFO5 fn0 map6_s02_2.c:561 — the
+ * EventFlag_469-FALSE else branch, the headless flags-FALSE default,
+ * the W155 guard law) fire their own row through the same loop. Wait
+ * rows never fire (their branch only polls, events_util.c:272-291).
+ * The rows are content-deduped at BOTH loads (the embed loader's fade
+ * parse dedupes; the compiled tables' generator dedupes) — the
+ * twin-overlay drivers (NURSE2/DRIVR: the same fn in MAP7_S01 +
+ * MAP7_S02) fire each distinct row ONCE, exactly the one fn the boot
+ * ran. Returns the fire count. */
+static int sem_default_fade_rows(Sh1DmsPlayer *p) {
+    int fired = 0;
+    for (int i = 0; i < p->semFadesN; i++) {
+        const Sh1DmsSemFade *f = &p->semFades[i];
+        if (f->step != -1 || f->fnGroup != p->semFnIdx) continue;
+        if (f->cmd == 1 /*ScreenFadeCmd_Wait: a poll, never a fire*/)
+            continue;
+        sh1_cutscene_event_fade_cmd(1, f->fadeOut, f->fadeType,
+                                    f->timestepQ12);
+        LOG_INFO("[cutscene] the END: Event_ScreenFadeCmd(%s, %s, %d, "
+               "Q12(%.4f), false) — the driver's own default-clause fade "
+               "row (fadeType %s; the border retract at 2, the black "
+               "fade-in at 0)\n",
+               f->cmd == 2 ? "ScreenFadeCmd_Auto" :
+                             "ScreenFadeCmd_Start",
+               f->fadeOut ? "true" : "false", f->fadeType,
+               f->timestepF,
+               f->fadeType == 0 ? "Black" :
+               f->fadeType == 1 ? "White" :
+               f->fadeType == 2 ? "ScreenBorders" : "CutsceneBorders");
+        fired++;
+    }
+    return fired;
+}
+
 static void sem_end(Sh1DmsPlayer *p) {
     /* W134-W2b: the cutscene's end clears the fx family (the engine's
      * map-exit reset family — func_800E16FC's own reset law) */
@@ -7964,14 +8025,31 @@ static void sem_end(Sh1DmsPlayer *p) {
                    "no-row form; map7_s03_3.c:5508's own EventFlag_577 "
                    "row class)\n");
     }
-    /* 4. the border retract — Event_ScreenFadeCmd(Start, false, 2,
-     *     Q12(0.0f), false) :5511 (the letterbox's FadeOutStart; the
-     *     ended edge's consumer keeps its own state-stabilized guard) */
-    sh1_cutscene_event_fade_cmd(1, 0, 2 /*ScreenBorders*/, 0);
-    LOG_INFO("[cutscene] the END: Event_ScreenFadeCmd(ScreenFadeCmd_Start, "
-           "false, 2, Q12(0.0f), false) — the border retract "
-           "(map7_s03_3.c:5511; the type-0 :5510 black fade is the "
-           "ending's own extra)\n");
+    /* 4. the default clause's OWN Event_ScreenFadeCmd rows (W195/W197,
+     *     the RC-2 class — the sem_default_fade_rows law above): every
+     *     fade row of the armed driver's default clause, in verbatim
+     *     row order. A driver with NO default-clause fade row keeps
+     *     the single generic retract (the W134 presentation law: the
+     *     engine runs no fade code in those defaults — NURSE1
+     *     map7_s01_2.c:378-384, PARK map6_s04_2.c:1987-1997, LAST12's
+     *     func_800E4714 map7_s03_3.c:6099-6102, AMUSE1 map6_s04_2.c:
+     *     2655-2686, the AMUSE2/AMUSE2B one-fn default map6_s04_2.c:
+     *     3147-3175 (its Screen_FadeTimestepReset :3149 is the
+     *     held-black fade-OUT epilogue, NOT a fade row — the screen
+     *     stays black into the gameplay resume by the engine's own
+     *     design), UFO5 fn2 (no default at all, map6_s02_2.c:1783) —
+     *     and the ended edge's consumer keeps its own state-stabilized
+     *     guard). */
+    if (!sem_default_fade_rows(p)) {
+        /* the generic border retract — Event_ScreenFadeCmd(Start,
+         * false, 2, Q12(0.0f), false) :5511 (the letterbox's
+         * FadeOutStart) */
+        sh1_cutscene_event_fade_cmd(1, 0, 2 /*ScreenBorders*/, 0);
+        LOG_INFO("[cutscene] the END: Event_ScreenFadeCmd("
+               "ScreenFadeCmd_Start, false, 2, Q12(0.0f), false) — the "
+               "border retract (map7_s03_3.c:5511; no default-clause "
+               "fade row in this driver — the W134 presentation law)\n");
+    }
     /* 5. g_Cutscene_Timer = NO_VALUE — :5513 (the DMS-off sentinel: the
      *     samplers freeze; the AMUSE2 form map6_s04_2.c:2385/:3148+) */
     p->semDmsOff = 1;
@@ -8654,6 +8732,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 }
                 /* W135-A7 (PR #580): the sub-driver's default-clause SD_Call rows */
                 sem_default_sfx_rows(p);
+                /* W195/W197 (RC-2): the sub-driver's own default-clause
+                 * FADE rows fire at the segment boundary too — the engine
+                 * runs the sub-fn's REAL switch default before the master
+                 * advances (UFO5 fn0's else-branch retract,
+                 * map6_s02_2.c:561: EventFlag_469 FALSE is the headless
+                 * flags-FALSE default, the W155 guard law). No generic
+                 * fallback at the boundary: a segment with no -1 fade
+                 * row runs no fade code in the engine. The LAST segment
+                 * does NOT fire here — its own default rows ride sem_end
+                 * below (the master's restore stack + the cutscene END),
+                 * exactly like sem_default_sfx_rows' single fire. */
+                if (p->semSeg + 1 < p->semChain->nSegs)
+                    sem_default_fade_rows(p);
                 p->semSeg++;
                 if (p->semSeg < p->semChain->nSegs) {
                     const Sh1SemCChainSeg *seg =
@@ -8727,6 +8818,17 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 return;
             }
             if (p->semFnIdx + 1 < p->semFnGroups) {
+                /* W195/W197 (RC-2): the ending fn's OWN default clause fires
+                 * at the group boundary too — the sequential sub-drivers
+                 * are the engine's own per-fn map events (UFO5's three
+                 * MAP_EVENTS[8] chain fns), each ending in its own
+                 * `default:` body before the next event arms (UFO5 fn0
+                 * func_800CFC34's else-branch retract, map6_s02_2.c:561
+                 * — EventFlag_469 FALSE is the headless flags-FALSE
+                 * default, the W155 guard law). No generic fallback at
+                 * the boundary: a fn with no -1 fade row runs no fade
+                 * code in the engine. */
+                sem_default_fade_rows(p);
                 if (getenv("FOGPOC_CUTTRACE"))
                     fprintf(stderr, "[cuttrace] fn group %d END — the "
                             "sequential hand-off to group %d step 0\n",
