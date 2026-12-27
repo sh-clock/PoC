@@ -1086,6 +1086,14 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
     sx->modelOrderSize = jcount(order);
     if (sx->modelOrderSize > 0) {
         sx->modelOrder = (uint8_t *)calloc((size_t)sx->modelOrderSize, 1);
+        /* W189-M (PR #985, the W176 OOM law): an unchecked calloc -> the
+         * write loop below dereferenced NULL. The refuse: drop the size so
+         * the loop skips AND the modelBuffers block below (its own
+         * `modelOrderSize > 0` gate) stays out — hasExtras stays 0, the
+         * WorldMap window stays dark (the hasExtras gate at
+         * sh1_water.c:4632), never deref NULL. In-consumer draw-nothing
+         * semantics = the W149 zero-model chunk. */
+        if (!sx->modelOrder) sx->modelOrderSize = 0;
         for (int i = 0; i < sx->modelOrderSize; i++) {
             const JValue *v = jat(order, i);
             if (!v || v->type != JV_NUM) { sx->modelOrderSize = 0; break; }
@@ -1165,6 +1173,11 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
     sx->nBuffers = jcount(bufs);
     if (sx->nBuffers > 0 && sx->modelOrderSize > 0) {
         sx->bufs = (Sh1xBuffer *)calloc((size_t)sx->nBuffers, sizeof(Sh1xBuffer));
+        /* W189-M (the W176 OOM law): same refuse as modelOrder above —
+         * nBuffers -> 0 skips the write loop below (and the visible-
+         * buffers bounds check `b >= sx->nBuffers` at sh1_water.c:4725
+         * can never index the NULL array); hasExtras stays 0. */
+        if (!sx->bufs) sx->nBuffers = 0;
         for (int b = 0; b < sx->nBuffers; b++) {
             const JValue *mb = jat(bufs, b);
             if (!mb) continue;
@@ -1180,6 +1193,11 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
             if (nb > 0) {
                 sx->bufs[b].billboards =
                     (Sh1xBillboard *)calloc((size_t)nb, sizeof(Sh1xBillboard));
+                /* W189-M (the W176 OOM law): the k-loop's writes would
+                 * deref NULL — refuse the block (nb -> 0 skips it); the
+                 * array is record/audit-only (no runtime consumer), so
+                 * an absent table IS the pre-v24 default. */
+                if (!sx->bufs[b].billboards) nb = 0;
                 for (int k = 0; k < nb; k++) {
                     const JValue *e = jat(bb, k);
                     const JValue *off = e ? jarr(e, "offset") : NULL;
@@ -1202,6 +1220,12 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
             if (ns > 0) {
                 sx->bufs[b].subchunkRanges =
                     (Sh1xSubchunkRange *)calloc((size_t)ns, sizeof(Sh1xSubchunkRange));
+                /* W189-M (the W176 OOM law): refuse the block (ns -> 0
+                 * skips the k-loop AND folds subchunkCount to 0 through
+                 * the clamp below — the sh1_water.c:4731 range loop then
+                 * iterates zero times, exactly the zero-model refuse,
+                 * never deref NULL). */
+                if (!sx->bufs[b].subchunkRanges) ns = 0;
                 for (int k = 0; k < ns; k++) {
                     const JValue *e = jat(sr, k);
                     if (!e) continue;
@@ -1217,7 +1241,10 @@ static void sh1x_load(Sh1x *sx, const JValue *json, int quiet) {
             if (sx->bufs[b].subchunkCount > ns)
                 sx->bufs[b].subchunkCount = ns;
         }
-        sx->hasExtras = 1;
+        /* W189-M: a refused bufs calloc keeps hasExtras 0 — the window
+         * stays dark and every item rides the legacy always-drawn path
+         * (the refuse, not a live window over a NULL table). */
+        if (sx->bufs) sx->hasExtras = 1;
     }
 
     /* ---- v3 FX blocks (SH1X version 3; all optional; absent = off) ---- */
@@ -2894,21 +2921,45 @@ typedef struct {
     float *v;    size_t n, cap;        /* verts, 8 floats each: xyz uv nxyz */
     uint32_t *i; size_t in, icap;      /* indices */
     DrawItem *it; size_t itn, itcap;
+    int failed;   /* W189-M (the W176 OOM law): set by the first push whose
+                   * grow realloc refused; every later push no-ops and
+                   * scene_load_glb_q refuses the load cleanly — the old
+                   * unchecked form wrote through the NULL realloc result
+                   * (and LOST the old block: the assignment overwrote the
+                   * only live pointer before the NULL-deref). */
 } SceneBuild;
 
 static void sb_push_vert(SceneBuild *b, float x, float y, float z,
                          float u, float v, float nx, float ny, float nz) {
-    if (b->n + 8 > b->cap) { b->cap = b->cap ? b->cap * 2 : 4096 * 8; b->v = (float *)realloc(b->v, b->cap * sizeof(float)); }
+    if (b->failed) return;
+    if (b->n + 8 > b->cap) {
+        size_t ncap = b->cap ? b->cap * 2 : 4096 * 8;
+        float *nv = (float *)realloc(b->v, ncap * sizeof(float));
+        if (!nv) { b->failed = 1; return; }   /* W189-M: the W176 OOM law */
+        b->v = nv; b->cap = ncap;
+    }
     b->v[b->n++] = x; b->v[b->n++] = y; b->v[b->n++] = z;
     b->v[b->n++] = u; b->v[b->n++] = v;
     b->v[b->n++] = nx; b->v[b->n++] = ny; b->v[b->n++] = nz;
 }
 static void sb_push_idx(SceneBuild *b, uint32_t idx) {
-    if (b->in >= b->icap) { b->icap = b->icap ? b->icap * 2 : 8192; b->i = (uint32_t *)realloc(b->i, b->icap * sizeof(uint32_t)); }
+    if (b->failed) return;
+    if (b->in >= b->icap) {
+        size_t ncap = b->icap ? b->icap * 2 : 8192;
+        uint32_t *ni = (uint32_t *)realloc(b->i, ncap * sizeof(uint32_t));
+        if (!ni) { b->failed = 1; return; }   /* W189-M: the W176 OOM law */
+        b->i = ni; b->icap = ncap;
+    }
     b->i[b->in++] = idx;
 }
 static void sb_push_item(SceneBuild *b, DrawItem it) {
-    if (b->itn >= b->itcap) { b->itcap = b->itcap ? b->itcap * 2 : 128; b->it = (DrawItem *)realloc(b->it, b->itcap * sizeof(DrawItem)); }
+    if (b->failed) return;
+    if (b->itn >= b->itcap) {
+        size_t ncap = b->itcap ? b->itcap * 2 : 128;
+        DrawItem *nit = (DrawItem *)realloc(b->it, ncap * sizeof(DrawItem));
+        if (!nit) { b->failed = 1; return; }  /* W189-M: the W176 OOM law */
+        b->it = nit; b->itcap = ncap;
+    }
     b->it[b->itn++] = it;
 }
 

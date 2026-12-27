@@ -64,6 +64,11 @@ static void glb_walk_node(Glb *g, const JValue *nodes, int nodeIdx, mat4 parent,
                           int *path, int pathLen) {
     const JValue *node = jat(nodes, nodeIdx);
     if (!node) return;
+    /* W189-M (the W176 OOM law): a growable buffer already refused — the
+     * load will be rejected by scene_load_glb_q's sb.failed check right
+     * after the walk; stop the recursion instead of walking the rest of
+     * the tree with every push no-op'ing. */
+    if (sb->failed) return;
     /* W55 (a1q-F1): the glTF 2.0 node hierarchy MUST be acyclic (spec §5.24
      * nodes; the official glTF validator's NODE_CYCLIC) — a malformed
      * <room>.glb whose children indices close a cycle (A a child of B, B a
@@ -263,6 +268,23 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
         if (rn && rn->type == JV_NUM)
             glb_walk_node(&g, nodes, jd2i(rn->num), ident, &sb, meshes, 0,
                           walkPath, 0);
+    }
+
+    /* W189-M (the W176 OOM law — the catch-up for the sb_push family):
+     * a growable buffer's grow realloc refused mid-assembly. The old
+     * unchecked form assigned the NULL over the only live pointer and
+     * wrote through it (the immediate NULL-deref SEGV at the first
+     * pushed vert/index/item after the OOM). Refuse the load cleanly:
+     * free whatever the walk did assemble (the failed realloc leaves
+     * the OLD block intact — the refuse path owns it), close the GLB,
+     * return 0 — the caller's scene_load_glb failure contract, the
+     * same clean-refuse the checked allocators 90 lines around this
+     * file already follow (read_whole_file, glb_open, jnew's W176). */
+    if (sb.failed) {
+        free(sb.v); free(sb.i); free(sb.it);
+        glb_close(&g);
+        if (!quiet) LOG_ERR("scene assembly out of memory\n");
+        return 0;
     }
 
     /* W149 (the RSU boot law): a NODEFUL but MESHLESS room GLB is NOT a
