@@ -21,8 +21,11 @@ THE LAW (silent-hill-decomp, read live):
 
 CHECKS:
   A. The JSON rows: AMUSE2/AMUSE2B carry the exact form rows; corpus
-     counts (31 stop rows = 28 unique cites + ENDBA/ENDBB segment
-     twins, 12 withFlagsMonoNoDist rows); no form row is atExit.
+     counts (33 stop rows = 30 unique cites + ENDBA/ENDBB segment
+     twins, 12 withFlagsMonoNoDist rows; W197: 31 -> 33 at the Dec-26
+     #882/#884 UFO-rows merge 71ca1af5 — the count snapshot updated
+     to the live census C1/C2 keep authoritative); no form row is
+     atExit.
   B. Every form row's cite resolves to a LIVE decomp line holding the
      call + enum token, and its sfxId equals sfx_ids.h's enum value.
   C. The LIVE census: every Sd_SfxStop / NULL-Mono-NoDist
@@ -100,8 +103,9 @@ def main():
                 all_form.append((name, r))
     nstop = sum(1 for _, r in all_form if r["form"] == "stop")
     nmono = sum(1 for _, r in all_form if r["form"] == "withFlagsMonoNoDist")
-    check("A3 corpus form counts (31 stop rows / 12 mono rows)",
-          (nstop, nmono) == (31, 12), "%d/%d" % (nstop, nmono))
+    check("A3 corpus form counts (33 stop rows / 12 mono rows — the "
+          "live census C1/C2 stays authoritative)",
+          (nstop, nmono) == (33, 12), "%d/%d" % (nstop, nmono))
     check("A4 no form row carries atExit",
           all("atExit" not in r for _, r in all_form))
 
