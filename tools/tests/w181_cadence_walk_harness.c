@@ -112,6 +112,40 @@ void sh1_fire_cutscene_start(int cfg, int mode) {
     (void)cfg; (void)mode;
 }
 void sh1_fire_kill(void) {}
+/* W188: the blood seams (the #867/#869 union's own class -- sh1_dms.c's
+ * walk rows call sh1_blood_cutscene_splash/pool/clear and
+ * sh1_blood_emitter_follow at sh1_dms.c:6377/:6432/:6460/:6521; the
+ * harness had NO stubs for them and has NOT LINKED since the blood rows
+ * landed -- the stubs are the w156_counter_walk_harness.c:135-158 block
+ * verbatim (the same recording law: BLOODSPLASH/BLOODPOOL/BLOODCLEAR +
+ * the counters the Python gate asserts). */
+int g_w181BloodSplashes = 0, g_w181BloodPools = 0;
+int g_w181BloodClears = 0, g_w181BloodFullClears = 0;
+void sh1_blood_cutscene_splash(int32_t px, int32_t py, int32_t pz,
+                               int size, int type, int charaId,
+                               int charaNpcIdx, int32_t cx, int32_t cy,
+                               int32_t cz) {
+    (void)px; (void)py; (void)pz; (void)charaId; (void)charaNpcIdx;
+    (void)cx; (void)cy; (void)cz;
+    g_w181BloodSplashes++;
+    printf("BLOODSPLASH size=%d type=%d\n", size, type);
+}
+void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
+                             int32_t radius, int32_t colorArg,
+                             int32_t growthArg) {
+    (void)px; (void)py; (void)pz;
+    g_w181BloodPools++;
+    printf("BLOODPOOL r=%d c=%d g=%d\n", radius, colorArg, growthArg);
+}
+void sh1_blood_cutscene_clear(int filtered) {
+    g_w181BloodClears++;
+    if (filtered) printf("BLOODCLEAR filtered=1\n");
+    else { g_w181BloodFullClears++; printf("BLOODCLEAR filtered=0\n"); }
+}
+void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y,
+                              int32_t z) {
+    (void)npcIdx; (void)x; (void)y; (void)z;
+}
 void vcam_cutscene_end(void) {}
 void sh1_cutscene_event_fade_cmd(int cmdStart, int fadeOut, int fadeType,
                                  int32_t fadeTimestep) {
