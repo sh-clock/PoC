@@ -2659,7 +2659,8 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     int step = jint(av, "step", 0);
                     int fg = jint(av, "fnGroup", 0);
                     const char *cls = jstr(av, "class", "");
-                    int c = cls && !strcmp(cls, "playing") ? 1 : 0;
+                    int c = cls && !strcmp(cls, "playing") ? 1
+                        : cls && !strcmp(cls, "notXaPlaying") ? 2 : 0;
                     int dup = 0;
                     for (int e = 0; e < p->semAGatesN && !dup; e++)
                         if (p->semAGates[e].fnGroup == fg &&
