@@ -4957,6 +4957,54 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
          * compiled entry whose camera rows could mark it, so mark it here
          * — else sh1_dms_camera_targets never samples the OPEN camera. */
         p->semFeedFn[0] = 1;
+        /* W192: OPEN's OWN ROWS — the hand-written driver's code-form
+         * rows (the s_openDriver law: OPEN is the port's one driver
+         * family with no compiled semantics entry, its walk is the
+         * hand-written sub-machine, so its rows are hand-written beside
+         * it — "the driver's own CODE, not table data"):
+         *   the case-2 Chara_Load row (map0_s00_2.c:129 —
+         *     Chara_Load(0, Chara_Cheryl, g_SysWork.npcBoneCoordBuffer,
+         *     0, NULL, NULL): the engine loads Cheryl's model EARLY, the
+         *     preload for the default clause's spawn);
+         *   the default-clause Chara_Spawn row (:221-222 —
+         *     Chara_ProcessLoads() + Chara_Spawn(Chara_Cheryl, 0,
+         *     Q12(-29.5), Q12(128.7), Q12(-0.3125), 1), the -1 step
+         *     sentinel): the post-cutscene actor.
+         * The rows feed the boot's load-row staging (the "roster ∪
+         * spawns" law — sh1_main.c's staging loop reads
+         * sh1_dms_sem_spawn_charas: Cheryl's glbs_chara/SRL.glb stages
+         * through the ANM_CHARA_STEMS map, closing the W97 DOCUMENTED
+         * LIMITATION "the opening's own Cheryl ... stays reachable
+         * through explicit --chara only") and the END fire below (the
+         * sub-machine's two END paths call sem_default_spawn_rows —
+         * the engine fires the spawn on BOTH the skip and the natural
+         * default-clause paths, map0_s00_2.c:196-223). The spawn rows
+         * alone do NOT switch the walk to the semantics machine (the
+         * semWalk arm reads msgs/timers/animTimers/states — never the
+         * spawns; the hand-written sub-machine keeps running). */
+        if (p->semSpawnsN + 2 <= SH1_DMS_SEM_SPAWNS) {
+            Sh1DmsSemSpawn *ls = &p->semSpawns[p->semSpawnsN++];
+            memset(ls, 0, sizeof(*ls));
+            ls->step = 2;                 /* case 2 (EventState_2) */
+            ls->fnGroup = 0;
+            ls->kind = 1;                 /* the LOAD (spawn.c:13-19) */
+            ls->rosterShared = 0;
+            snprintf(ls->chara, sizeof(ls->chara), "Chara_Cheryl");
+            Sh1DmsSemSpawn *ss = &p->semSpawns[p->semSpawnsN++];
+            memset(ss, 0, sizeof(*ss));
+            ss->step = -1;                /* the default clause */
+            ss->fnGroup = 0;
+            ss->kind = 0;                 /* the SPAWN (spawn.c:79-121) */
+            ss->rosterShared = 0;
+            snprintf(ss->chara, sizeof(ss->chara), "Chara_Cheryl");
+            /* the engine's own writes (map0_s00_2.c:222 — Q12(-29.5),
+             * Q12(128.7), the q3_12 angle Q12(-0.3125); spawn.c:111-115
+             * reads posX/posZ/rotY) */
+            ss->xQ12 = -120832;
+            ss->zQ12 = 527155;
+            ss->rotYQ312 = -1280;
+            ss->hasPos = 1;
+        }
         return;
     }
     /* W134-W2a/1: THE CHAIN — the armed driver is one of the master's
@@ -7231,6 +7279,89 @@ static void sem_default_sfx_rows(Sh1DmsPlayer *p) {
     }
 }
 
+/* W192: THE DEFAULT-CLAUSE Chara_Spawn ROWS — the walk's
+ * p->semSpawns rows with step == -1 (the extractor's default-clause
+ * sentinel, the same -1 form the sfx/crossfade/animflag/clears rows
+ * ride). The walk's case-entry fire (sem_enter_step, above) matches
+ * `s->step == step` against the WALKED step — the walked steps are
+ * 0..N and the switch's `default:` body runs at the step PAST the last
+ * labeled case (the stepReset NO_VALUE -1 form, game.h:506-514, or the
+ * expiry increment to the first unlabeled number, the OPEN 13 -> 14
+ * class) — so a step==-1 row NEVER matched anything: the row was dead
+ * data (the W188 CS-8 finding — PARK's MonsterCybil was the named
+ * case).
+ *
+ * THE ENGINE LAW (verified in full, both corpus sites):
+ *   OPEN  map0_s00_2.c:221-222 — Chara_ProcessLoads() + Chara_Spawn
+ *        (Chara_Cheryl, 0, Q12(-29.5), Q12(128.7), Q12(-0.3125), 1)
+ *        in the default clause, AFTER the skip/natural if-else (the
+ *        spawn fires on BOTH the skip and the natural END paths —
+ *        Cheryl is the post-cutscene gameplay actor the cafe-road room
+ *        sees run off into the fog);
+ *   PARK map6_s04_2.c:1994-1995 — Chara_ProcessLoads() + Chara_Spawn
+ *        (Chara_MonsterCybil, 0, Q12(26.5), Q12(108.5), Q12(1.0/32), 3)
+ *        in func_800E1D50's (fn group 0's) default, BEFORE the
+ *        EventFlag_441 set (:1997) — MonsterCybil is the post-cutscene
+ *        boss the Cybil-turns fight plays against (func_800E15FC
+ *        targets her NPC_CHARA(0) the very next line).
+ * These are the ONLY two default-clause Chara_Spawn sites in the
+ * 44-driver corpus (the W192 census — every driver's default clause
+ * scanned; the NURSE1 defaults carry Chara_ProcessLoads alone, a
+ * no-op in the port's synchronous one-boot form, and the alley
+ * Grey-Children spawns live in the NON-DMS map-event family,
+ * MapEven_CutsceneAlleyGetsDarker map0_s00_2.c:957-959 — outside the
+ * DMS walk's corpus, the W188 queue's separate lane).
+ *
+ * The fire position in the END chain — AFTER vcReturnPreAutoCamWork
+ * (item 2) and BEFORE the savegame flag writes (item 3): the engine's
+ * own order at both sites (PARK's spawn :1995 precedes its flagSet
+ * :1997; OPEN has no flag row after). Chara_ProcessLoads is the
+ * load-completion wait (Fs_QueueWaitForEmpty + the model-process
+ * pass, spawn.c:23-27) — the port's one-boot staging is synchronous
+ * (the boot's load-row staging, sh1_main.c), so the wait is already
+ * satisfied; the spawn itself (first-free-slot + charaId + Visible +
+ * the position writes) is the same law sem_enter_step's case-entry
+ * fire carries — verbatim spawn.c:79-121. The fnGroup filter is the
+ * ending fn's OWN clause (the sem_default_sfx_rows law: the walk
+ * ends at its armed fn's default; the event-dispatched sibling
+ * groups' -1 rows are THEIR OWN map events', never this walk's). */
+static void sem_default_spawn_rows(Sh1DmsPlayer *p) {
+    for (int i = 0; i < p->semSpawnsN; i++) {
+        const Sh1DmsSemSpawn *s = &p->semSpawns[i];
+        if (s->fnGroup != p->semFnIdx || s->step != -1) continue;
+        if (s->kind != 0) continue;      /* the load/fsimage kinds carry
+                                         * no slot write (spawn.c:13-19) */
+        if (s->rosterShared) continue;  /* W164-A: the union row is the
+                                         * OTHER window's own row */
+        const char *chara = (!strncmp(s->chara, "Chara_", 6) &&
+                             s->chara[6]) ? s->chara + 6 : s->chara;
+        /* the first-free-slot allocation (spawn.c:79-101 — the same
+         * law the case-entry fire carries) */
+        int slot = -1;
+        for (int n = 0; n < SH1_DMS_SEM_SLOTS && slot < 0; n++)
+            if (!p->semSlots[n][0]) slot = n;
+        LOG_INFO("[cutscene] the DEFAULT clause: Chara_ProcessLoads() + "
+               "Chara_Spawn %s (the default-clause row%s)%s\n", s->chara,
+               s->hasPos ? " — the position law rides the row"
+                         : "",
+               slot >= 0 ? "" : " — NO FREE SLOT (8 live)");
+        if (getenv("FOGPOC_CUTTRACE"))
+            fprintf(stderr, "[cuttrace] the walk END: the default-clause "
+                    "Chara_Spawn row fires (chara %s%s)\n", s->chara,
+                    slot >= 0 ? "" : " — NO FREE SLOT");
+        if (slot < 0) continue;
+        snprintf(p->semSlots[slot], sizeof(p->semSlots[0]), "%s", chara);
+        /* the func_800E9444/Chara_Spawn twin (bzero + charaId +
+         * AnimFlag_Visible, map7_s03_3.c:8078-8085; spawn.c:35 +
+         * :111-115 — the position pair when the row resolved it) */
+        if (s->hasPos)
+            sh1_anm_chara_slot_spawn_at(chara, s->xQ12, s->zQ12,
+                                        s->rotYQ312);
+        else
+            sh1_anm_chara_slot_spawn(chara);
+    }
+}
+
 /* W181 (S3, sub-bug 3): THE DEFAULT-CLAUSE BGM CROSSFADE ROWS — the
  * semCross rows with step == -1 (law 2, the CHAIN-MASTER class): the
  * master's own crossfade PAST the finale, compiled onto the vial-branch
@@ -7348,6 +7479,14 @@ static void sem_end(Sh1DmsPlayer *p) {
            "vcam_cutscene_end (map7_s03_3.c:5496; the W134-A6 exit "
            "stack: the flags + the warp re-arm + the projection "
            "reset)\n");
+    /* 2b. W192: the default-clause Chara_Spawn rows — the step==-1
+     *     spawn rows fire here (Chara_ProcessLoads' synchronous form +
+     *     the first-free-slot spawn, spawn.c:79-121): PARK's
+     *     MonsterCybil (map6_s04_2.c:1994-1995) and OPEN's Cheryl
+     *     (map0_s00_2.c:221-222) — the post-cutscene actors the
+     *     engine's `default:` body spawns before its flag writes (the
+     *     PARK :1995 -> :1997 order this placement mirrors). */
+    sem_default_spawn_rows(p);
     /* 3. the savegame flag sets — :5508 (the class list's #5: AMUSE2's
      *     EventFlag_451 at map6_s04_2.c:3155; NURSE1's EventFlag_482 at
      *     map7_s01_2.c). W183-E1b: the headless replay now WRITES them
@@ -7415,16 +7554,17 @@ static void sem_end(Sh1DmsPlayer *p) {
      *     at map6_s04_2.c:2398 sits in MapEvent_CutsceneCybilDeath's
      *     default (fn group 2 — the EventFlag_470-gated boss-death
      *     event, the table's own trigger row), NOT in the boot fn's:
-     *     func_800E1D50's default (:1988-2001) runs NO clear (the
+     *     func_800E1D50's default (:1988-1998) runs NO clear (the
      *     verbatim body: timer NO_VALUE, Unfreeze(false), SetNext,
      *     vcReturnPreAutoCamWork, ProcessLoads, the MonsterCybil
      *     Chara_Spawn :1995, func_800E15FC, the 441 flagSet :1997 —
      *     break). The engine never runs the CybilDeath event inside
      *     the flag-440 replay; the walk must not fire its clear at
-     *     the boot fn's END either. All 20 other corpus -1 rows are
+     *     the boot fn's END either. All 17 other corpus -1 rows are
      *     their own fn group 0's (AMUSE1/AMUSE2/AMUSE2B/AQSH1/CHRC/
-     *     HALLWAY/HSPTL2..6/LOCKER/NURSE1 x2) — the filter passes
-     *     every one unchanged. */
+     *     HALLWAY/HSPTL2..6/LOCKER/NURSE1 x2 — 18 in the JSON, 17 in
+     *     the compiled table's NURSE1 fn-twin dedupe; the V1 fleet's
+     *     census) — the filter passes every one unchanged. */
     for (int i = 0; i < p->semClearsN; i++) {
         const Sh1DmsSemClear *c = &p->semClears[i];
         if (c->step != -1 || c->npc < 0 || c->npc >= SH1_DMS_SEM_SLOTS)
@@ -9400,6 +9540,13 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                                            * border retract + the light
                                            * restore (the ended
                                            * consumers) */
+                /* W192: the default clause's OWN Chara_Spawn — the
+                 * engine's `default:` body fires ProcessLoads + the
+                 * Cheryl spawn AFTER the skip/natural if-else, on BOTH
+                 * paths (map0_s00_2.c:221-222: the call sits outside
+                 * the if(skip)/else — the SKIP variant spawns her
+                 * too). The -1 rows the attach staged fire here. */
+                sem_default_spawn_rows(p);
             }
         }
         /* W183-F5: the per-tick steptrace row (the comment block above).
@@ -9427,8 +9574,23 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
         if (p->timerQ12 < DMS_Q12(26.0)) {
             /* pre-state-7: a backward scrub re-derives the phase (the
              * engine is linear — no scrub; this is the PoC's viewer
-             * semantics, documented) */
-            if (p->drvPhase != 0) {
+             * semantics, documented).
+             * W192: the !ended GUARD — the engine's skip at steps 3..12
+             * (map0_s00_2.c:95-102) runs the default clause ONCE:
+             * SysWork_StateStepReset -> NO_VALUE -> `default:` the next
+             * tick -> SysWork_StateSetNext(Gameplay) ends the event FOR
+             * GOOD (the map-event machine never ticks it again). The
+             * port's skip at est 4/6 (timer < 26) sets drvPhase 99 +
+             * ended, but the timer is still < 26 — WITHOUT this guard
+             * the re-derive below UNDID the latch the same tick (99 ->
+             * 0), the sub-machine re-ran states 7..13, and the natural
+             * END fired sem_default_spawn_rows a SECOND time (two
+             * sh1_anm_chara_slot_spawn_at calls, the actor in BOTH
+             * NPC0 and NPC1 — the V2 fleet's find). The scrub path
+             * clears `ended` itself (sh1_dms_scrub: `if (timer < end)
+             * ended = 0`) before its own phase re-derive, so the guard
+             * never blocks a scrubbed-back replay. */
+            if (!p->ended && p->drvPhase != 0) {
                 p->drvPhase = 0;
                 p->phaseWait = 0.0;
                 sh1_mapmsg_clear();
@@ -9546,6 +9708,15 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                        "Event_ScreenFadeCmd(Start, false, 2, Q12(0)) + vcReturnPreAutoCamWork(true) "
                        "(the natural branch, map0_s00_2.c:213-214 + the shared tail :217-222; steps[0] walked 13 -> 14 = the default; "
                        "the ended consumers carry the timer/border/light sides)\n");
+                /* W192: the default clause's OWN Chara_Spawn — the
+                 * shared tail's own call (map0_s00_2.c:221-222,
+                 * Chara_ProcessLoads + Chara_Spawn(Chara_Cheryl, 0,
+                 * Q12(-29.5), Q12(128.7), Q12(-0.3125), 1) — the print
+                 * above has cited the pair since W183; the fire itself
+                 * was missing). The -1 rows the attach staged fire
+                 * here, exactly once (the drvPhase-99 latch guards the
+                 * re-entry). */
+                sem_default_spawn_rows(p);
             }
             break;
         default: /* 99 — the released end: the latch holds */
