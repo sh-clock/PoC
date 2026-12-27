@@ -667,6 +667,13 @@ def a7_family_rows(name, entry):
                                "fnGroup": s.get("fnGroup", 0),
                                "kind": sp2kind(s.get("kind", "")),
                                "slot": sp2slot(s.get("slot", "")),
+                               # W189: the A7 guard class (the same
+                               # guardcls law the timerSets rows carry)
+                               # — LAST4's 449-TRUE rows suppress in the
+                               # headless flags-FALSE default (the
+                               # phantom-Cybil class); the negated !449
+                               # forms fire; 0 fires always
+                               "guard": guardcls(s.get("guard")),
                                "swapStem": stem,
                                "chara": s.get("charaId", ""),
                                "cite": s["cite"], "fn": s["fn"],
