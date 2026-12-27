@@ -268,10 +268,23 @@ static void draw_quad(Frame *fb, PassMode pass, const RawTexInfo *rt,
     RVert v2 = mkvert(0,  QW - 1, 0, (QW - 1) / 16.0f);  /* BL */
     RVert v3 = mkvert(QW - 1, QW - 1, (QW - 1) / 16.0f, (QW - 1) / 16.0f); /* BR */
     float slab = 8.0f;
+    /* W187: #883's raster_tri signature grew the diagRule param — the
+     * W182 #823 quad-split diagonal coverage law — but this harness was
+     * never updated: it has not COMPILED since e57a048 merged (the
+     * pre-existing break the W183 battery recorded; the w179 blend
+     * harness got the same seam fix). The quad here is the emission-
+     * contract form — the shared diagonal is v1-v2, so tri1 (v0,v1,v2)
+     * carries the packet-A vertex (v0, opposite the diagonal) =
+     * DIAG_A_INCL, tri2 (v2,v1,v3) carries v3 = DIAG_B_EXCL (the
+     * interior diagonal inclusive on tri1, exclusive on tri2 — the
+     * exactly-once coverage). Every check below skips the shared
+     * diagonal (`x + y == QW - 1`), so the checked domain is unchanged:
+     * the diagRule only moves ON-diagonal pixels from double-covered
+     * (both tris) to exactly-once. */
     raster_tri(fb, &v0, &v1, &v2, tex, QW, QW, rt, pass,
-               &g_opts, 1, 1, 1.0f, 1.0f, slab);
+               &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_A_INCL);
     raster_tri(fb, &v2, &v1, &v3, tex, QW, QW, rt, pass,
-               &g_opts, 1, 1, 1.0f, 1.0f, slab);
+               &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_B_EXCL);
 }
 
 /* the swanstation reference for ONE covered pixel:
