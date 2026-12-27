@@ -369,6 +369,16 @@ static RenderOpts g_opts = { 1, 1, 0 };   /* ps1 + dither, affine UV */
 static void test_limits(void) {
     printf("-- TEST C: the 1024x512 primitive limits + the area clip "
            "(raster_tri, gpu_sw_backend.cpp:452-458/:370-382) --\n");
+    /* W188 (RND1): #883's raster_tri signature grew the diagRule param
+     * (the W182 #823 quad-split diagonal law) — this gate's four call
+     * sites were never updated, so it stopped COMPILING on main (the
+     * same API-drift class the W183 battery found in the w179 blend
+     * harness, repaired at #889).  Every call here is a STANDALONE
+     * triangle (not an emission-contract quad half), so the correct
+     * rule is DIAG_OFF — the pure GPU top-left fill law, per the enum's
+     * own contract at sh1_raster.c:589-595 ("DIAG_OFF at every non-quad
+     * caller keeps the pure top-left law").  zSlab stays -1.0f (no flat
+     * per-quad OTZ slab — the W128-D law is a quad-site concern).      */
     Frame fb;
     frame_alloc(&fb, 320, 224);
 
@@ -382,7 +392,7 @@ static void test_limits(void) {
         RVert B = mkvert( 560.0f,  80.0f, 3.0f);
         RVert C = mkvert(   0.0f, 200.0f, 3.0f);
         raster_tri(&fb, &A, &B, &C, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f);
+                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f, DIAG_OFF);
         CHECK(count_painted(&fb) == 0, "C1 the over-WIDE (>=1024 engine px) "
               "triangle draws NOTHING — swanstation's own `return;' "
               "(gpu_sw_backend.cpp:456-458), the DROP not the clip");
@@ -394,7 +404,7 @@ static void test_limits(void) {
         RVert B = mkvert(120.0f, -260.0f, 3.0f);
         RVert C = mkvert(110.0f,  280.0f, 3.0f);
         raster_tri(&fb, &A, &B, &C, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f);
+                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f, DIAG_OFF);
         CHECK(count_painted(&fb) == 0, "C2 the over-TALL (>=512 engine px) "
               "triangle draws NOTHING (the span >= MAX_PRIMITIVE_HEIGHT)");
     }
@@ -409,7 +419,7 @@ static void test_limits(void) {
         RVert B = mkvert( 40.0f,  80.0f, 3.0f);
         RVert C = mkvert(  0.0f, 200.0f, 3.0f);
         raster_tri(&fb, &A, &B, &C, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f);
+                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f, DIAG_OFF);
         long n = count_painted(&fb);
         CHECK(n > 500, "C3 the out-of-area in-limit triangle paints its "
               "OVERLAP (the span clip — clamped, not dropped)");
@@ -429,7 +439,7 @@ static void test_limits(void) {
         RVert C = mkvert(   48.0f, 200.0f, 3.0f);
         /* engine pairwise span: (559.5-160) - (-463.5-160) = 1023.0     */
         raster_tri(&fb, &A, &B, &C, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f);
+                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f, DIAG_OFF);
         CHECK(count_painted(&fb) > 0, "C6 a 1023-px engine span still "
               "draws (the limit is >=, 1024 — gpu_types.h:16)");
     }
