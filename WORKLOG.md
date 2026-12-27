@@ -18823,3 +18823,153 @@ sh1_mapmsg.c → sh1_audio.c → sh1_tim_viewer.c → sh1_ufo.c → (the audio s
 8. **THE DRAW'S UNAUDITED TAIL**: sh1_vcam.c → sh1_render.c → sh1_bgm.c → sh1_main.c (the live-input gates above) → sh1_scene.c → sh1_lightning.c → sh1_raster.c → sh1_tvnoise.c → sh1_water.c → sh1_worldobj.c → sh1_env.c → sh1_hud.c → sh1_glyph.c → sh1_blood.c → sh1_rain.c → sh1_smoke.c → sh1_snow.c → sh1_acid.c → sh1_drool.c → sh1_preview.c → sh1_fog.c → sh1_perf.c (the pool minus the covered; re-randomize per the mandate).
 
 **THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; EVERY OLD-CODE DISCRIMINATOR ON A BINARY-DRIVEN GATE MUST REBUILD; ENGLISH ONLY.**
+
+## SESSION W189-B RECORD (2026-12-27) — THE AUTOMATED-AUDIT SECOND FLEET: 8 CHUNKS AUDITED, 13 PRs (#952/#954/#956/#962/#963/#965/#967/#969/#970/#972/#977/#984/#985), 0 FALSE POSITIVES SHIPPED, THE ZERO-TRUST CATCH (A FALSE SUB-CLAIM STOPPED BEFORE IT BAKED), THE ABORTED-AGENT RECOVERY
+
+THE MANDATE: the AutomatedAuditingAgent cron order (the fourth+ session to run) — rigorous accuracy audits of randomized chunks, one PR per bug, no false positives, every fix decomp-cited, no force push, sequential workflow, branch cleanup at close.
+
+### THE DRAW (fresh randomization, seed 1798333353575603029; the pool = the 27 never-fully-audited src files, excluding the W184/W185/W186/W187-audited surfaces and every file with an in-flight PR)
+sh1_perf.c → sh1_tvnoise.c → sh1_smoke.c → sh1_rain.c → sh1_json.c → sh1_acid.c → sh1_bgm.c → sh1_scene.c → sh1_fog.c → sh1_main.c → sh1_preview.c → sh1_snow.c → sh1_glyph.c → sh1_playback_selfview.c → sh1_mapdata.c → sh1_lightning.c → sh1_worldobj.c → sh1_drool.c → sh1_hud.c → sh1_inflate.c → sh1_vcam.c → sh1_water.c → sh1_blood.c → sh1_math.c → sh1_render.c → sh1_env.c → sh1_raster.c
+
+### THE WAVE (8 chunks: an audit agent each, then an independent zero-trust fix agent per finding; the primary re-verified every finding personally)
+- **sh1_perf.c**: CLEAN (0 BUG; all 26 enter/exit pairs balanced on every path). PR #952 (the header's Win32 GDI-loop platform caveat — the nesting law read unqualified but the GDI loop carries no frame hooks).
+- **sh1_tvnoise.c**: the TV machine verbatim-EXACT (all 16 functions; the LCG, the 29+26+14 case ladders, D_800CACA8). PR #954 (12 rotted decomp cites re-anchored + the dt==0 paint-draw divergence note; the fix agent found 12 sites where the audit reported 6).
+- **sh1_smoke.c**: the port line-exact everywhere. PR #956 (the H-law is LIVE-READ — the chemical-pour letterbox runs H=376 not 224; **THE ZERO-TRUST CATCH**: the audit's "MAP6_S04 stays 224" sub-claim was FALSE — the fix agent stopped, found map6_s04_2.c:2706's per-frame DMS re-projection, re-derived AMUSE1.DMS's projDist {358,358,250,291,307,307,263,358} — none 224; the corrected note shipped. A false claim never baked into the docs).
+- **sh1_rain.c**: 1 [BUG] — the MAP5_S00/MAP6_S03 sewer compile's spawn/movement laws (Q12(0.0091)=37 start speed, the box delta, the tail pos1 stores) were never branched; sewerRain drove only gravity/density. PR #962 (the verbatim sewer branch; the generic path proven byte-identical on SPU0401; the new 28/28 gate FAILs on pristine main); PR #963 (5 rotted cites + the 204-dt intermediate-frame approximation documented).
+- **sh1_json.c**: CLEAN under ASAN+UBSAN + a 300k-round structured fuzz. PR #965 (the parser-consumer seam's 10 unguarded double->int casts in sh1_sh1x_ot.c/sh1_dms.c routed through jd2i + the new jd2f; UBSAN 15 traps -> 0; three deterministic shots byte-identical; the 18/18 gate).
+- **sh1_acid.c**: CLEAN (the glob-count law, both configs both difficulties, the two-pass draw laws decoded against the raw POLY_FT4 layout). PR #967 (four stale family cross-cites in sh1_main.c re-pointed — acid :443-449/:101-133 + smoke :442-444/:100-129, the second pair found during the fix).
+- **sh1_bgm.c**: 2 [BUG]s + ~30 rotted cites. PR #969 (the pending-parse round trip killed the armed song's voices — bgm_all_off rode the stash save/restore; the fire's kill kept; the new gate's control FAILs on main); PR #970 (g_bgmStatSteals dead — every oldest-steal counted as a rekey; classification by alloc pass; the gate's control prints (32,8,0) on main vs (32,1,7) on branch); PR #972 (the ~30-cite sweep in 3 systematic blocks + the voice_check DROP-not-steal attribution + the 1/32-vs-127/4096 precision; two corrections to the audit's own claimed anchors).
+- **sh1_scene.c**: 1 [BUG] + 2 robustness classes. PR #977 (the subcellTable hostile-pair escape — the consumer's clamp summed before comparing, the int overflow skipped it, modelOrder[2e9] reads 1.86 GiB OOB; ASAN SEGV proven on main, clean on branch; the engine domain law + the W72 skip policy); PR #984 (the 28-site unguarded cast sweep through jd2i; the #965 follow-up surface); PR #985 (the W176 alloc catch-up — five unchecked callocs + the sb_push family; the LD_PRELOAD OOM injection: main SEGV at realloc #67160 vs the clean refuse; STACKED on #984).
+
+### THE EVIDENCE METHODOLOGY (this session's hazards, for the next fleet)
+- **THE ZERO-TRUST FIX-AGENT LAW (re-proven)**: the F3 smoke fix agent REFUSED to ship the audit's false MAP6_S04 sub-claim (H=224 — actually the DMS-driven 250-358) and stopped per protocol; the corrected fact-set was triple-verified (audit + fix + primary) before the docs landed. The fix agents also found 12-vs-6 (tvnoise cites), 4-vs-2 (acid/smoke cites), and corrected 2 of the bgm audit's own re-anchor claims. AUDIT REPORTS ARE EVIDENCE, NOT TRUTH.
+- **THE ABORTED-AGENT RECOVERY (the W186 hazard, met again)**: the scene F13 agent died at the transport layer AFTER pushing branch A but with branch B's work uncommitted. Recovery: branch A was independently rebuilt + re-gated + re-parity-proven (never trusted); branch B's stash was re-reviewed hunk-by-hunk (the refuse-path frees vs the :591-593 ownership transfer), rebuilt, OOM-injection-proven, then committed. BOTH PRs (#984/#985) disclose the recovery in their bodies.
+- **THE OOM-INJECTION WINDOW BISECT**: a realloc-count LD_PRELOAD injector (the W186 #917 method) needs the target's allocation INDEX — bisect the count (the JSON parse absorbs ~67,100; the sb_push window is a ~50-wide band; the post-boot inflate starts ~67,190). The ASAN build does NOT reproduce (different allocation counts) — the plain build + the injector is the proof path.
+
+### THE GATES (the standard battery on this session's branches: every fix's PR body carries its own)
+make -j2 zero warnings (every branch); the three-shot well-formed parity (THRF9FD/DRU0100/SPU0401 t=3.0 — md5 2ef5a131/269bc037/cdfc7e29) byte-identical on the cast/alloc/subcell branches; the new gates w189_sewer_rain 28/28, w189_cast_gates 18/18 (x_ot/dms) + ALL PASS (scene), w189_subcell_oob 23/23, w189_bgm_arm_voice ALL PASS, w189_bgm_stealstat 5/5, w189_alloc_gates ALL PASS — each with a pristine-main control FAIL; snow_boot_laws 39/39; json_laws ALL PASS; sfx_dispatch 63/63; spu_laws 44/44; xa_bgm_duck 30/30; xa_stop_law 34/34. (The corpus-dependent layers remain unstaged — the standing wiped-corpus pattern.)
+
+### THE QUEUE (the next fleet, priority order)
+1. **THE INFLATE OOM GAP (DISCOVERED THIS SESSION, pre-existing on main)**: the inflate module's own unchecked realloc — the OOM injection SEGVs at inflate_codes (offsets 0x4d640/0x4d6f2) on BOTH main and the #985 branch. The sh1_inflate.c chunk must carry the W176 catch-up.
+2. **THE DRAW'S UNAUDITED TAIL** (19 files): sh1_fog.c → sh1_main.c → sh1_preview.c → sh1_snow.c → sh1_glyph.c → sh1_playback_selfview.c → sh1_mapdata.c → sh1_lightning.c → sh1_worldobj.c → sh1_drool.c → sh1_hud.c → sh1_inflate.c → sh1_vcam.c → sh1_water.c → sh1_blood.c → sh1_math.c → sh1_render.c → sh1_env.c → sh1_raster.c (re-randomize per the mandate).
+3. **THE SCENE CHUNK'S REMAINDER**: the F5/F6 stale cites (ipd2gltf driveGate cluster +5 lines; the sh1_anm.c/sh1_render.c cross-cites) — a small docs PR; the F3 non-NUM coercion-vs-W72-skip policy question (value-class only, all consumers re-gate — the owner's call).
+4. **THE BGM RISK CENSUS (needs the KDT/VAB corpus)**: finite loop counts (ctrl-6 after 0x63/0x14), CC64 sustain, mid-body pitch bends, the 0x03-without-0x04 VAG flags, the XA-duck persistence ambiguity — the 40-KDT scan.
+5. **sh1_mapdata.c and sh1_anm.c carry the raw-cast class too** (the scene audit's ledger; sh1_anm.c also has the stale :568/:2287/:2292 cites).
+6. **THE STANDING WAVES' REMAINS**: the wallpaper twins' carry of this session's fixes (sewer rain, bgm arm-voices, the scene gates); the W187-AUD drafts (#938..#961) and the W188/W189 sibling-fleet drafts still open; the RIP/CORPUS re-stage.
+
+**THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; MAKEFILE EDITS GO THROUGH BYTE-EXACT PYTHON; AN A/B PROOF MUST PROVE THE DELTA EXISTS; AUDIT REPORTS ARE EVIDENCE, NOT TRUTH — THE FIX AGENT RE-VERIFIES; ENGLISH ONLY.**
+## SESSION W183-AUD2 RECORD (2026-12-27) — THE FULL AUDIO-STACK AMBIENT EMBED: THE SURVEY, THE THIRD PLAYER'S PARSE, THE ROUND-TRIP GATE (the owner's verbatim law closed on every player)
+
+THE MANDATE: the owner's full audio-stack spec — during ipd conversion the AMBIENT audio (if any) corresponding to the room is extracted and embedded into the EXTRAs field of the generated GLB; recognized by ALL players (the PoC fog_poc, the wallpaper twin, the lively twin, the camtrack editor); stored as close to the PS1 original as possible; the ripper optimized to run in the default game rip directory. Zero-trust, cite the decomp for every mapping row, no hacks.
+
+### THE SURVEY (the prior art found standing — W16X-A + W118 + W127 + W183-AUD1 all live)
+- **The embed path**: `tools/ipd2gltf.py` `_room_audio` (":3738") emits `scenes[0].extras.SH1X.audio` — schema `w95-audio-1` + the W16X-A `format:"SH1X-AMBIENT"` identity marker, the `src` provenance chain, the W95-R5 `bed[]` rows (the played looping ambience), the W118 `vab.vabBytes` (the WHOLE per-map SFX bank, byte-exact the disc .VAB), the W183-AUD1 `ambient` block (schema `w183-ambient-1`: `programs[]` = the VAB's ProgAtr/VagAtr table as rows + `vags[]` = every VAG once, the byte-exact raw 4-bit SPU-ADPCM slices), and the W99-G/W127 `bgm` block (`kdt.kdtBytes` = the raw MusicSheet .KDT + `vab.vabBytes` = the MusicKeys .VAB + the derived `events[]/vags[]`).
+- **The room→SND mapping** (the decomp LAW, verified live): overlay `header.c .ambienceIdx` (map.h:441) → `g_AmbienceTaskLoad[40]` (song_control.c:38-44) → SD task → `g_AudioData[task-160]` (sd_call.c:1296, sd_dat.c:24) → the VAB; the reverb depth `g_Sd_ReverbDepths[task-170]` (sd_call.c:1314-1321). The table: `tools/audio_bed_table.json` (gen_audio_table.py) — 43 overlays / 493 rooms / 34 distinct ambient VABs.
+- **The players**: the PoC C (`src/sh1_audio.c` `ambient_embed_parse` :843-908 — the counts + the closure law + the first-VAG byte spot-check vs the retained bank, the ", ambient progs=N vags=M" status tail :6714-6717) ✓; the lively twin (the carried TU, 20efd964) ✓; the wallpaper twin (fetched via the GitHub raw — the ambient parse VERBATIM present, zero ambient-related drift) ✓; **camtrack.html v1.4.16 ✗ — the FORMAT marker only, the w183-ambient-1 programs/vags sub-block NOT parsed** (the gap this session closes).
+- **The rip default**: the W127 auto-detect (":11397-11415") — $SH1_RIP_ROOT, ./game-rip, <repo>/game-rip, <repo>/../../sh1_assets, /home/z/my-project/sh1_assets; the rip-root descent into BG/ + the SND/TIM auto-add (":11426-11456"). Verified zero-flag from the rip root by the gates.
+
+### THE WORK (this session)
+1. **camtrack.html v1.4.17 (W183-AUD2)** — the third player's FULL ambient parse: `sh1xAmbientFromExtras` (the C's `ambient_embed_parse` twin) parses `audio.ambient`'s programs/vags AND runs the C's own two verification laws against the GLB's embedded `audio.vab.vabBytes` bank (the C's g_vabRaw source — the GLB-alone law): the CLOSURE law (sum(vags.size) == fsize - vh, vh = 0xA20+ps*0x200, smf_snd.c:1428-33/:558) + the FIRST-VAG SPOT CHECK (the engine's address law, smf_io.c:1057-1062 — the row's bytes byte-match the bank slice). Surfaces: `audioState().ambient {schema, programs, vags, closure, spot}` + the note-line segment "· ambient progs=N vags=M" (riding for the bed-less rooms too — "audio: none · ambient progs=4 vags=32" is the 412-room class's own truth). The graceful no-op law verified: an ambient-stripped GLB parses with `ambient: null`, the bed unchanged, 0 errors.
+2. **`tools/tests/ambient_roundtrip_test.py` (NEW, 18 gates)** — the owner's law as ONE round trip on a fresh zero-flag rip of THRF905: (A) the default-rip-directory run; (B) rip→EXTRAs BYTE-EXACT (the programs table field-for-field the disc ProgAtr rows, the vags slices through the engine's own address law, the closure law, the whole-bank vabBytes, the raw KDT + the MusicKeys VAB); (C) EXTRAs→PLAYER 1 (the C's status tail reports the SAME counts the GLB JSON carries + the C's own closure/spot warnings absent); (D) EXTRAs→PLAYER 2 (camtrack headless via the refreshed mjs gate: `audioState().ambient` == the same counts + closure/spot true — the JS parse re-verified the SAME bytes); (E) PLAYERS 3+4 (the twins' carried-TU identity: `ambient_embed_parse` + `g_ambProgs` + the status tail present in each twin's sh1_audio.c — the local lively checkout, the wallpaper twin's raw fetch; SKIP loud per twin when neither is available).
+3. **`tools/tests/camtrack_ambient_embed_gate.mjs`** refreshed (15 gates): the structural leg re-aimed at v1.4.17 + the five W183-AUD2 legs (the parse, the closure+spot laws, the observables, the note segment, the version); the live leg now asserts the ambient sub-block on the fixture GLB.
+4. **`docs/SH1X_EXTRAS_SCHEMA.md`** — the audio-block section (the exact field layout of w95-audio-1 + SH1X-AMBIENT + w183-ambient-1 + w99-bgm-1/W118, every *BytesLaw, the coverage counts: **493/493 rooms carry the ambient block (34 distinct VABs), 81 rooms carry bed rows (98 rows), 412 rooms carry the program table with no bed**).
+
+### THE TWIN-CARRY NOTE (for the primary)
+The twins' ambient parse needs NO twin-side push: both already carry the full W183-AUD1 recognition (verified — the wallpaper twin's fetched sh1_audio.c has zero ambient-related drift; the lively twin carried it at 20efd964). The twins trail the PoC's post-W183 main by the W183-F3/W188-era audio drift (~300 lines, the XA-tails + cutscene-sfx work — an ordinary aggregate twin-carry, not this task's scope).
+
+### THE GATES (all green this session)
+w183_ambient_corpus_test.py **70/70** (staged per its header: $SH1_DECOMP + the rip, fog_poc built with make -j2) · ambient_roombed_test.py **25/25** · ambient_roundtrip_test.py **18/18 (NEW)** · camtrack_ambient_embed_gate.mjs **15/15** · sfx_dispatch_test.py **65/65** · w183_xatails_test.py ALL PASS · w183_audioless_walk_test.py ALL PASS (GLBS staged: APUFFFF+THRFF03 fresh) · make -j2 green. THE HONEST MISS: camtrack_audio_audit.mjs + t2_camtrack_drivers_test.mjs could NOT run to their counts — this sandbox stages no glbs_v33 corpus and the fresh corpus is a LATER vintage (THRF905 bed rows=2 vs the audit's rows==1 expectation; the pristine-HEAD CONTROL times out identically — verified, NOT a regression of this session; the ambient/embed surface is covered by the mjs gate's live leg on the same fresh GLB).
+
+### REMAINS
+1. The camtrack_audio_audit.mjs expectations need the glbs_v33 corpus vintage (rows==1) or a refresh to the current table (rows=2) — the audit is a fixture-vintage gate; the fresh-ripped corpus class deserves its own re-calibration pass (a W184 candidate).
+2. The wallpaper twin's aggregate carry (the post-W183 drift) rides the ordinary twin-carry queue — nothing audio-specific pending.
+3. The audio.ambient block has no PLAYER that SOUNDS the 412 bed-less rooms' programs by program index (the C resolves sfxIds against the retained bank — the per-program playback is the map's own Sd_SfxPlay law at runtime; a future player-side feature, not a law gap).
+## SESSION W188 RECORD (RND1 — the renderer+camera missed-list wave) — THE THREE BROKEN RASTER GATES REPAIRED + THE w179 WRONG-EDGE DEFECT CORRECTED + THE PARTICLE-BLITTER GATE (the W112-E class) + THE FULL MISSED-LIST RE-VERIFICATION
+
+THE MANDATE (the owner's priority): the missed decomp additions — RENDERER + CAMERA FIRST; the missed
+list surveyed at W188, the existing W-gates honored (W112-F / W130 / W142 / W184 / W186 land much of it),
+the KNOWN-broken w130_clut_texwin_gate fixed, every item re-verified with fresh evidence on a freshly
+staged corpus.
+
+### 1. THE THREE COMPILE-BROKEN RASTER GATES (the #883 diagRule API-drift family — the owner's KNOWN defect was the tip)
+The W182 #823 quad-split diagonal law (#883, e57a048) grew raster_tri's `int diagRule` param — the W183
+battery repaired ONE harness (w179_blend_pass, #889) but THREE MORE gates of the raster family rotted
+silently on main (found by this session's full tools/tests compile sweep — every *.c harness tried):
+- **w130_clut_texwin_gate.c** (the owner's named KNOWN-broken gate): too few arguments at :384/:396/:411/:431.
+  REPAIRED: every call is a STANDALONE triangle — the correct rule is DIAG_OFF (the pure GPU top-left fill
+  law, the enum contract at sh1_raster.c:589-595); zSlab stays -1.0f. 24/24 PASS restored — the TEXWINDOW
+  register decode, the 4bpp/8bpp CLUT stride+TWIN laws, the 1024x512 drop vs the area clip, and the dither
+  LUT all re-verifiable on main for the first time since e57a048.
+- **w130_fog_g4_blend_gate.c**: same drift, broken since e57a048. REPAIRED at 8/8 PASS — the fog-G4-over-STP-
+  holes law re-gated.
+- **w128_d3_clipharness.c**: broken TWICE over — the same diagRule drift PLUS the W133/W134 cutscene-border
+  seam's implicit sh1_vcam_change_projection_value (the W142-repaired class, re-broken by the seam's later
+  move; the two w130 gates already carried the declare-before/stub-after pattern). REPAIRED at 10/10 PASS —
+  the no-near-clip stretch (A1-A4), the flat per-quad OTZ slab (C1-C3), the front-near pin (B1-B3) live again.
+
+### 2. THE w179_blend_pass_harness's WRONG-EDGE DEFECT (the #889 repair shipped a latent law error)
+The #889 repair restored COMPILATION but mislabeled the quad's tri2 half: it submits (v2,v1,v3) with
+DIAG_B_EXCL — but for that call ordering the shared v1-v2 diagonal is the edge opposite the call-order
+vertex v3 (the w2 edge), so DIAG_B_EXCL (which rejects w1 in the unswapped form) excluded the v2-v3 OUTER
+edge instead. MEASURED against the raster TU directly (mask-union/mask-intersect of the two halves):
+the old form DOUBLE-DRAWS 62 px on a 64x64 quad (the on-diagonal pixels covered TWICE — the comment's
+"exactly-once coverage the law proves" was false in its own form; the blend checks skip the diagonal at
+:220, so the 5 checks never saw it). CORRECTED to the v11 EMISSION-CONTRACT order the engine walk itself
+submits — tri1 = (v0,v2,v1) DIAG_A_INCL, tri2 = (v2,v3,v1) DIAG_B_EXCL (the W182 note at sh1_raster.c:
+604-625; sh1_water.c's walk feeds exactly this pair): 0 double-drawn, same 3971-px union. 5/5 PASS
+unchanged (the blend laws were never affected). The same correction applied to the fog gate's draw_quad.
+
+### 3. THE W188 PARTICLE-BLITTER GATE (tools/tests/w188_particle_blitter_gate.c, 9/9 — the W112-E class: the law was live, its verification was not)
+The owner's "the particle blitters' GPU semantics (top-left rule, dither LUT, no per-pixel depth)": all
+three laws LIVE in src, but the top-left rule's only exhaustive proof (the W94-A sweep) rode
+download/w94evidence/, PURGED in the W115 Tier-A cleanup. The gate re-lands it reproducibly:
+- TEST A: fx_tri_covers_px (the TU's own) vs the LITERAL swanstation span walker transcribed line-by-line
+  from the PINNED 631f0fb gpu_sw_backend.cpp (MakePolyXFP :260-263, MakePolyXFPStep :265-279,
+  GetPolyXFP_Int :281-284, the DrawTriangle vertex sort + cvtemp dance + halves walk :407-597, DrawSpan's
+  half-open x-walk :360-403): A1 the EXHAUSTIVE [0,6]^2 ordered triples — 117,649 cases, 0 mismatches;
+  A2 200,000 seeded random triangles in [-16,48]^2 — 0 mismatches (the W94-A domain re-proved).
+- TEST B: the dither LUT — DITHER4 verbatim (gpu_types.h:207-210), the off-identity, clamp5((v+D)>>3)
+  over all 512x16 (the w130 D1 twin, kept local).
+- TEST C: NO PER-PIXEL DEPTH — fx_blit_gouraud_tri + fx_blit_sprite_quad paint RGB and leave the z
+  sentinel UNTOUCHED (the GPU has no depth buffer, DrawSpan :360-403; the engine OT-sorts whole prims —
+  the W89 item-3 law, the flare's front_ot=org[1], lens_flare.c:328).
+
+### 4. THE MISSED-LIST RE-VERIFICATION (fresh evidence, this session, on a freshly staged corpus)
+The corpus re-staged from the rip (ipd2gltf --rooms, scoped: HP0202/THRF9FD/HP0003/ERFBFC/ER04FD/
+DRU0100/SPU0401/THRFF03 — 27M at glbs_w188/, never tracked). EVERY renderer+camera item of the owner's
+list re-run GREEN:
+- THE GTE FIXED-POINT TRANSFORM: gte_rtps_verbatim 3,103,020 cases / 0 mismatches (UNR 524,288-case sweep +
+  the table + quirk pairs; RTPS 2,078,732; MVMVA 500,000) + w130_gte_gate PASS — sh1_gte.c bit-exact vs
+  swanstation gte.cpp (the UNR reciprocal saturation, the s16 matrix clamp16 store, the >>12 truncation).
+- THE NO-NEAR-CLIP STRETCH: w128_d3_clipharness 10/10 (repaired above).
+- THE BILLBOARD/OT LAWS: w112_billboard_ot_gate 5/5 (the screen-aligned diamond rebuild, the anchor-depth
+  OT bucket, the fog-G4 STP-hole law, the 12 rejected oversized prims, the 480i field PNG); the W184
+  sh1_billboard.c CLEAN verdict stands (0 defects, the whole color path + GTE command-word decode).
+- THE FOG G4 OVER STP HOLES: w130_fog_g4_blend_gate 8/8 + w179_blend_pass 5/5 (both repaired above).
+- THE CLUT/4-8bpp/TEXWINDOW PIPELINE: w130_clut_texwin_gate 24/24 (repaired above) + the JS gate 36/0
+  with SH1_DECOMP set.
+- 480i: the w112 check 5 + first-hand (--interlace on THRF9FD: the _odd/_even field pair + the _480i weave
+  written).
+- THE PARTICLE BLITTERS: the new W188 gate 9/9.
+- CAMERA, all six items: camera_pertick_gate 5/5 (the per-tick vcExecCamera/spring/lag law BIT-EXACT vs the
+  decomp-integrated reference, 90/90 ticks, the history-free road selection + the sw-exit hysteresis walk);
+  camera_limup_gate 6/6 (the far-watch); camera_spot_audit_w130 4/4 (the representative spot/facing/
+  feet-height policy); audit_camera_verbatim 43 tables / 2355 records / 0 mismatches; vcam_convergence 8/8;
+  cutscene_mode_test ALL PASS (the IDENTITY/ARMED/NEGATIVE trio on the freshly staged THRFF03); the
+  through-door rail first-hand (--door-rail 0 on ERFBFC: mapEvent[11]->mapPoints[4], 58 ticks mv=4 then
+  CHASE, the 2.3 m END law firing at 2.308 m — the W130 verdict re-proven).
+- THE CONTROL: the deterministic HP0202 --fixcam 1 t=1.0 shot md5 8b1e74182e16c4ea444624055ba599d6 —
+  BYTE-IDENTICAL (src/ untouched this session; every change is tools/tests).
+
+### REMAINS (the honest tail)
+- The C-harness family's compile sweep is now 10/10-of-the-broken repaired (the other "broken" sweep hits
+  were include-path/link-form artifacts of the sweep itself — lightning_family_test needs its own documented
+  build line with src/sh1_gte.c linked, verified green with it).
+- The swanstation checkout at /home/z/my-project/repos/swanstation named in the sandbox env is ABSENT (the
+  periodic wipe) — re-cloned shallow at /tmp/swan and pinned to 631f0fb (the W187 sandbox pin) for this
+  session's transcription; the next session re-clones.
+- The corpus is session-local (glbs_w188/, untracked per the corpus policy); CI's glb-factory owns the
+  tracked corpus. glbs_all/THRF9FD.glb re-staged locally for the w112 gate's hard-coded path.
+- No render law was ported this session — the missed list's renderer+camera items were ALL already live
+  (the W112-F/W130/W142/W184/W186 waves); this wave's deliverables are the four gate repairs, the new
+  particle-blitter gate, and the fresh end-to-end evidence trail for every item.

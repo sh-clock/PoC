@@ -167,15 +167,24 @@ static void draw_quad(Frame *fb, PassMode pass) {
      * quad-split diagonal coverage law (the W182 #823 fix) — but this
      * harness was never updated: it has not COMPILED on main since
      * e57a048 merged (the pre-existing break found by the W183 battery;
-     * the same class as #852's dms_dump_harness seam). The quad here is
-     * the emission-contract form — the shared diagonal is v1-v2, so
-     * tri1 (v0,v1,v2) carries the packet-A vertex (v0, opposite the
-     * diagonal) = DIAG_A_INCL, tri2 (v2,v1,v3) carries v3 = DIAG_B_EXCL
-     * (env: the interior diagonal inclusive on tri1, exclusive on tri2
-     * — the exactly-once coverage the law proves). */
-    raster_tri(fb, &v0, &v1, &v2, g_blob, QW, QW, NULL, pass,
+     * the same class as #852's dms_dump_harness seam).
+     * W188 (RND1) AMENDMENT: the quad's two halves must ride the v11
+     * EMISSION-CONTRACT order the engine walk itself submits — tri1 =
+     * (v0,v2,v1), tri2 = (v2,v3,v1) (the W182 note at sh1_raster.c:
+     * 604-625; sh1_water.c's walk feeds exactly this pair).  The
+     * original repair's (v0,v1,v2)+(v2,v1,v3) form mislabeled tri2:
+     * for the (v2,v1,v3) ordering the shared v1-v2 diagonal is the
+     * edge opposite the call-order vertex v3 (the w2 edge), so
+     * DIAG_B_EXCL (which rejects w1 in the unswapped form — the v2-v3
+     * OUTER edge there) excluded the WRONG edge and the on-diagonal
+     * pixels DOUBLE-DREW (62 px on a 64x64 quad, measured; the blend
+     * checks skip the diagonal, so the 5 checks never saw it).  In the
+     * engine's own (v2,v3,v1) order the diagonal is the edge opposite
+     * v3 = w1 — DIAG_B_EXCL's own contract — and the coverage is
+     * exactly-once (the w182_quad_diag_harness's 0-double law).       */
+    raster_tri(fb, &v0, &v2, &v1, g_blob, QW, QW, NULL, pass,
                &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_A_INCL);
-    raster_tri(fb, &v2, &v1, &v3, g_blob, QW, QW, NULL, pass,
+    raster_tri(fb, &v2, &v3, &v1, g_blob, QW, QW, NULL, pass,
                &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_B_EXCL);
 }
 

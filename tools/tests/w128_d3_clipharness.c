@@ -68,12 +68,26 @@ typedef struct {
  * compile sees the prototype (not an implicit declaration).          */
 void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb);
 
+/* W188 (RND1): the raster TU's cutscene-border hook (sh1_raster.c's
+ * W133/W134 seam) calls sh1_vcam_change_projection_value, defined
+ * later in the unity include order (sh1_vcam.c sits AFTER sh1_raster.c
+ * in fog_poc.c) — the same declare-before/stub-after pattern the two
+ * w130 gates already carry; without it this harness died on the
+ * implicit declaration (the W142-repaired class, re-broken by the
+ * seam's later move).  The stub changes nothing this gate asserts
+ * (the border tick's projection zoom is never driven).               */
+void sh1_vcam_change_projection_value(int32_t v);
+
 #include "../../src/sh1_raster.c"
 
 /* the harness never reaches the cutscene-UI path (no SH1X mapmsg state
  * is armed); a stub satisfies the link for the seam above.            */
 void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb) {
     (void)w; (void)h; (void)rgb;
+}
+
+void sh1_vcam_change_projection_value(int32_t v) {
+    (void)v;   /* no-op stub — see the declaration above */
 }
 
 /* the w77 saturated-emission law (fog_poc.c sh1_render.c:88-93 + the
@@ -188,11 +202,14 @@ int main(void) {
         float slab = (float)mz * (1.0f / 256.0f);
 
         /* the v11 emission contract: tris (v0,v2,v1) + (v2,v3,v1) —
-         * the same pair render_frame's kind-0 walk submits            */
+         * the same pair render_frame's kind-0 walk submits; W188 (RND1):
+         * #883's diagRule param added here (tri1 = DIAG_A_INCL, tri2 =
+         * DIAG_B_EXCL — the shared v1-v2 diagonal inclusive on exactly
+         * one half, the W182 #823 single-primitive GT4 law)           */
         raster_tri(&fb, &A, &C, &B, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, slab);
+                   &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_A_INCL);
         raster_tri(&fb, &C, &D, &B, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, slab);
+                   &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_B_EXCL);
 
         CHECK(painted(&fb, 250, 140), "A1 front region covered (the quad draws)");
         CHECK(painted(&fb, 310, 140), "A2 the BEHIND corner stretches: the pixel "
@@ -217,9 +234,9 @@ int main(void) {
          * (zSlab < 0) writes a per-pixel gradient — the old law      */
         fb_clear(&fb);
         raster_tri(&fb, &A, &C, &B, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f);
+                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f, DIAG_A_INCL);
         raster_tri(&fb, &C, &D, &B, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f);
+                   &g_opts, 1, 1, 1.0f, 1.0f, -1.0f, DIAG_B_EXCL);
         CHECK(distinct_z(&fb) > 1, "C3 legacy zSlab<0 interpolates per-pixel "
               "(the discriminator the flat slab replaces)");
     }
@@ -244,9 +261,9 @@ int main(void) {
         float slab = (float)mz * (1.0f / 256.0f);
 
         raster_tri(&fb, &A, &C, &B, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, slab);
+                   &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_A_INCL);
         raster_tri(&fb, &C, &D, &B, g_tex, 2, 2, NULL, RP_OPAQUE,
-                   &g_opts, 1, 1, 1.0f, 1.0f, slab);
+                   &g_opts, 1, 1, 1.0f, 1.0f, slab, DIAG_B_EXCL);
 
         CHECK(painted(&fb, 230, 140), "B1 front region covered");
         CHECK(painted(&fb, 305, 130), "B2 the NEARER-THAN-NEAR-PLANE corner is "

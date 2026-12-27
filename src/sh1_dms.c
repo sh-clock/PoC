@@ -2234,8 +2234,15 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     if (nc > SH1_DMS_SEM_CMDS) nc = SH1_DMS_SEM_CMDS;
                     for (int c = 0; c < nc; c++) {
                         const JValue *e = jat(cmds, c);
+                        /* W189-F: the JV_NUM gate alone left the C11
+                         * 6.3.1.4 cast class open (hostile audioCmds
+                         * 1e999 -> strtod inf -> (int)inf UB); jd2i
+                         * keeps every in-range command bit-identical
+                         * and maps every hostile one to INT_MIN — the
+                         * x86-64 cvttsd2si result every validated build
+                         * produced. */
                         m->audioCmds[c] = (e && e->type == JV_NUM)
-                                          ? (int)e->num : 0;
+                                          ? jd2i(e->num) : 0;
                     }
                     m->nAudio = nc;
                     /* W127/F9: the READ-PAST TAIL — the u16s past the
@@ -2247,8 +2254,12 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     if (na > SH1_DMS_SEM_ADJ) na = SH1_DMS_SEM_ADJ;
                     for (int c = 0; c < na; c++) {
                         const JValue *e = jat(adjJ, c);
+                        /* W189-F: the audioCmds law (see above) — the
+                         * 6.3.1.4 cast class, hostile audioAdjacent
+                         * 1e999 -> inf; jd2i == (int) in range,
+                         * INT_MIN out. */
                         m->adjacent[c] = (e && e->type == JV_NUM)
-                                         ? (int)e->num : 0;
+                                         ? jd2i(e->num) : 0;
                     }
                     m->nAdj = na;
                     /* W127/F4: the malloc'd page run — the engine's
@@ -2481,7 +2492,10 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     const JValue *ev = jat(incJ, i);
                     int v, fg, gd;
                     if (ev && ev->type == JV_NUM) {
-                        v = (int)ev->num; fg = 0; gd = 0;
+                        /* W189-F: the 6.3.1.4 cast class (hostile
+                         * stepInc 1e999 -> inf); jd2i == (int) in
+                         * range, INT_MIN — the x86-64 result — out. */
+                        v = jd2i(ev->num); fg = 0; gd = 0;
                     } else {
                         v = jint(ev, "step", 0);
                         fg = jint(ev, "fnGroup", 0);
@@ -2502,8 +2516,11 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 for (int i = 0; i < jcount(rstJ); i++) {
                     const JValue *ev = jat(rstJ, i);
                     int v, fg;
-                    if (ev && ev->type == JV_NUM) { v = (int)ev->num; fg = 0; }
-                    else { v = jint(ev, "step", 0);
+                    if (ev && ev->type == JV_NUM) {
+                        /* W189-F: the stepInc law (see above) — the
+                         * 6.3.1.4 cast class, hostile stepReset 1e999 */
+                        v = jd2i(ev->num); fg = 0;
+                    } else { v = jint(ev, "step", 0);
                            fg = jint(ev, "fnGroup", 0); }
                     int dup = 0;
                     for (int e = 0; e < p->semStepResetN && !dup; e++)
@@ -2520,9 +2537,12 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 for (int i = 0; i < jcount(flJ); i++) {
                     const JValue *ev = jat(flJ, i);
                     int v, fg, fv;
-                    if (ev && ev->type == JV_NUM) { v = (int)ev->num; fg = 0;
-                                                    fv = 1; }
-                    else { v = jint(ev, "step", 0);
+                    if (ev && ev->type == JV_NUM) {
+                        /* W189-F: the stepInc law (see above) — the
+                         * 6.3.1.4 cast class, hostile falls 1e999 */
+                        v = jd2i(ev->num); fg = 0;
+                        fv = 1;
+                    } else { v = jint(ev, "step", 0);
                            fg = jint(ev, "fnGroup", 0);
                            fv = jintb(ev, "falls", 0); }
                     int dup = 0;
@@ -2540,8 +2560,11 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 for (int i = 0; i < jcount(crJ); i++) {
                     const JValue *ev = jat(crJ, i);
                     int v, fg;
-                    if (ev && ev->type == JV_NUM) { v = (int)ev->num; fg = 0; }
-                    else { v = jint(ev, "step", 0);
+                    if (ev && ev->type == JV_NUM) {
+                        /* W189-F: the stepInc law (see above) — the
+                         * 6.3.1.4 cast class, hostile crossfades 1e999 */
+                        v = jd2i(ev->num); fg = 0;
+                    } else { v = jint(ev, "step", 0);
                            fg = jint(ev, "fnGroup", 0); }
                     int dup = 0;
                     for (int e = 0; e < p->semCrossN && !dup; e++)
@@ -3012,18 +3035,25 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         snprintf(cand.dmsChara, sizeof(cand.dmsChara), "%s",
                                  jstr(rv, "dmsChara", ""));
                         const JValue *of = jarr(rv, "offQ12");
+                        /* W189-F: (int32_t)jat(of,k)->num was the JV_NUM-
+                         * gated but range-UNguarded C11 6.3.1.4 cast
+                         * class (hostile offQ12 1e999 -> inf); jd2i ==
+                         * (int) wherever (int) is defined (int32_t is
+                         * int on every build host) and maps every
+                         * hostile one to INT_MIN — the x86-64
+                         * cvttsd2si result. */
                         cand.offXQ12 = (jcount(of) > 0 &&
                                       jat(of, 0) &&
                                       jat(of, 0)->type == JV_NUM) ?
-                                     (int32_t)jat(of, 0)->num : 0;
+                                     jd2i(jat(of, 0)->num) : 0;
                         cand.offYQ12 = (jcount(of) > 1 &&
                                       jat(of, 1) &&
                                       jat(of, 1)->type == JV_NUM) ?
-                                     (int32_t)jat(of, 1)->num : 0;
+                                     jd2i(jat(of, 1)->num) : 0;
                         cand.offZQ12 = (jcount(of) > 2 &&
                                       jat(of, 2) &&
                                       jat(of, 2)->type == JV_NUM) ?
-                                     (int32_t)jat(of, 2)->num : 0;
+                                     jd2i(jat(of, 2)->num) : 0;
                         cand.winLoQ12 = jint(rv, "winLoQ12", 0);
                         cand.winHiQ12 = jint(rv, "winHiQ12", 0);
                         cand.intervalQ12 = jint(rv, "intervalQ12", 0);

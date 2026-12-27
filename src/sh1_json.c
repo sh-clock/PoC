@@ -457,6 +457,23 @@ static int jint32(const JValue *obj, const char *key, int def) {
     const JValue *v = jget(obj, key);
     return (v && v->type == JV_NUM) ? js_toint32(v->num) : def;
 }
+/* W189-F: the FLOAT twin of jd2i's law — defined double->float demotion
+ * for JSON fields (the (float) twin of the 6.3.1.4 cast class: C11
+ * 6.3.1.5 leaves a FINITE double outside float's range undefined — the
+ * hostile "baseColorFactor":[1e39] — while 1e999->inf and NaN pass
+ * through Annex F like the parser's own jvec3). No console ground truth
+ * exists for JSON parsing (the jd2i doctrine): replicate the host
+ * cvtsd2ss round-to-nearest result EXACTLY — the overflow threshold is
+ * 2^128-2^103 (half an ulp above FLT_MAX, 0x1.ffffffp+127), at or past
+ * which every validated build's raw (float) gave +/-inf; strictly below
+ * it the raw cast is already defined (exact or rounds). In-range values
+ * are unchanged bit-for-bit. */
+static float jd2f(double d) {
+    if (isnan(d)) return (float)d;    /* Annex F: the NaN passthrough */
+    if (d >= 3.4028235677973366e+38) return INFINITY;
+    if (d <= -3.4028235677973366e+38) return -INFINITY;
+    return (float)d;   /* in range: exact or rounds (defined) */
+}
 static const char *jstr(const JValue *obj, const char *key, const char *def) {
     const JValue *v = jget(obj, key);
     return (v && v->type == JV_STR) ? v->str : def;

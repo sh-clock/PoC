@@ -59,7 +59,9 @@ static Quat quat_id(void) { Quat q = {0, 0, 0, 1}; return q; }
  *   dot():    return this._x * v._x + this._y * v._y + this._z * v._z
  *             + this._w * v._w;                 (float64 numbers)
  *   slerp:    let cosHalfTheta = w * qb._w + x * qb._x + y * qb._y
- *             + z * qb._z;                      (float64)
+ *             + z * qb._z;                      (float64 — W191: this
+ *             W-FIRST accumulate is inlined at quat_slerp's own call
+ *             site below; quat_dot64 models dot()/the norm laws only)
  * and camtrack.html's quat-norm law (:9328-9329, inlined in the
  * basis->quat tail of engineLookAtQuat — the file has no quatNorm
  * function) Math.sqrt's the float64 accumulate. The float32 accumulate
@@ -113,7 +115,19 @@ static double quat_angle_to(Quat a, Quat b) {
 static Quat quat_slerp(Quat a, Quat b, float t) {
     if (t <= 0.0f) return a;
     if (t >= 1.0f) return b;
-    double cosHalf = quat_dot64(a, b);
+    /* W191: three.js r170's slerp does NOT call dot() — it INLINES the
+     * W-FIRST accumulation (Quaternion.js slerp: let a = s*t._w + n*t._x
+     * + i*t._y + r*t._z, with s = this._w, n = this._x, i = this._y,
+     * r = this._z — left-assoc), a DIFFERENT float64 sum from dot()'s
+     * xyzw order (quat_dot64 above models dot()/the camtrack norm law
+     * and stays xyzw). The straddle class: a = b = (4.177032768660449e-05,
+     * 2.1477068531608739e-04, -1.0653512150927406e-04, 0.9999999703895297)
+     * gives xyzw -> exactly 1.0 (the early-return), w-first -> the next
+     * double below (the lerp branch). Unobservable in the caller domain
+     * (sh1_camera.c's ang > 1e-7 guard keeps both orders strictly < 1 —
+     * the W139 law); the verbatim form restored for fidelity. */
+    double cosHalf = (double)a.w * b.w + (double)a.x * b.x
+                   + (double)a.y * b.y + (double)a.z * b.z;
     Quat target = b;
     if (cosHalf < 0) {
         target = quat_neg(b);

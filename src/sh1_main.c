@@ -3189,8 +3189,8 @@ int main(int argc, char **argv) {
     int smokeForced = -1;              /* W83: -1 CLI-silent (--smoke / --no-smoke) */
     /* W87-k (F2): the two families' documented debug surfaces (the
      * sh1_acid.c / sh1_smoke.c headers) — the flags were documented but
-     * never parsed; the globals they feed already existed (sh1_acid.c:428-
-     * 434 / sh1_smoke.c:377-379). --acid-throw/--acid-every are seconds on
+     * never parsed; the globals they feed already existed (sh1_acid.c:443-
+     * 449 / sh1_smoke.c:442-444). --acid-throw/--acid-every are seconds on
      * the 30 Hz tick grid (the --glass-break form); --acid-at/--acid-to/
      * --smoke-at are glTF metres (the --glass-at form). */
     unsigned acidSeed = ACID_SEED_DEFAULT;   /* --acid-seed                */
@@ -3878,8 +3878,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--no-smoke")) { smokeForced = 0; }
         else if (!strcmp(a, "--smoke")) { smokeForced = 1; }
         /* W87-k (F2): the acid/smoke debug surfaces — VERBATIM the flags
-         * the family headers document (sh1_acid.c:101-130 event/RNG
-         * sections, sh1_smoke.c:100-123). The seconds flags take the
+         * the family headers document (sh1_acid.c:101-133 event/RNG
+         * sections, sh1_smoke.c:100-129). The seconds flags take the
          * --glass-break validation form; the triples take the --glass-at
          * form (cli_xyz). */
         else if (!strcmp(a, "--acid-seed") && i + 1 < argc) {

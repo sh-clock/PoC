@@ -64,6 +64,11 @@ static void glb_walk_node(Glb *g, const JValue *nodes, int nodeIdx, mat4 parent,
                           int *path, int pathLen) {
     const JValue *node = jat(nodes, nodeIdx);
     if (!node) return;
+    /* W189-M (the W176 OOM law): a growable buffer already refused — the
+     * load will be rejected by scene_load_glb_q's sb.failed check right
+     * after the walk; stop the recursion instead of walking the rest of
+     * the tree with every push no-op'ing. */
+    if (sb->failed) return;
     /* W55 (a1q-F1): the glTF 2.0 node hierarchy MUST be acyclic (spec §5.24
      * nodes; the official glTF validator's NODE_CYCLIC) — a malformed
      * <room>.glb whose children indices close a cycle (A a child of B, B a
@@ -193,9 +198,21 @@ static void glb_walk_node(Glb *g, const JValue *nodes, int nodeIdx, mat4 parent,
     }
     const JValue *children = jarr(node, "children");
     int nc = jcount(children);
-    for (int c = 0; c < nc; c++)
-        glb_walk_node(g, nodes, (int)jat(children, c)->num, world, sb, meshes,
-                      depth + 1, path, pathLen + 1);
+    for (int c = 0; c < nc; c++) {
+        /* W189-F: the raw (int)jat(...)->num was the unguarded C11
+         * 6.3.1.4 cast class (hostile "children":[1e999] -> strtod inf
+         * -> (int)inf UB — UBSAN float-cast-overflow on this line), and
+         * the element type was unchecked. jint's law for array
+         * elements — strict JV_NUM + jd2i — keeps every well-formed
+         * index bit-identical (jd2i == (int) wherever (int) is
+         * defined) and sends every hostile one to INT_MIN, the x86-64
+         * cvttsd2si "integer indefinite" every validated build
+         * produced there (jat NULL -> the benign skip). */
+        const JValue *ch = jat(children, c);
+        if (ch && ch->type == JV_NUM)
+            glb_walk_node(g, nodes, jd2i(ch->num), world, sb, meshes,
+                          depth + 1, path, pathLen + 1);
+    }
 }
 
 /* W88: defined later in the unity build (sh1_render.c) — the anim
@@ -241,9 +258,34 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
     }
     mat4 ident = mat4_identity();
     int walkPath[65];
-    for (int i = 0; i < nRoots; i++)
-        glb_walk_node(&g, nodes, (int)jat(roots, i)->num, ident, &sb, meshes, 0,
-                      walkPath, 0);
+    for (int i = 0; i < nRoots; i++) {
+        /* W189-F: the children walk's own law (see above) — a hostile
+         * "scenes":[{"nodes":[1e999]}] took the same (int)inf UB
+         * here; strict JV_NUM + jd2i keeps every well-formed root
+         * identical and sends every hostile one to INT_MIN -> jat NULL
+         * -> skipped. */
+        const JValue *rn = jat(roots, i);
+        if (rn && rn->type == JV_NUM)
+            glb_walk_node(&g, nodes, jd2i(rn->num), ident, &sb, meshes, 0,
+                          walkPath, 0);
+    }
+
+    /* W189-M (the W176 OOM law — the catch-up for the sb_push family):
+     * a growable buffer's grow realloc refused mid-assembly. The old
+     * unchecked form assigned the NULL over the only live pointer and
+     * wrote through it (the immediate NULL-deref SEGV at the first
+     * pushed vert/index/item after the OOM). Refuse the load cleanly:
+     * free whatever the walk did assemble (the failed realloc leaves
+     * the OLD block intact — the refuse path owns it), close the GLB,
+     * return 0 — the caller's scene_load_glb failure contract, the
+     * same clean-refuse the checked allocators 90 lines around this
+     * file already follow (read_whole_file, glb_open, jnew's W176). */
+    if (sb.failed) {
+        free(sb.v); free(sb.i); free(sb.it);
+        glb_close(&g);
+        if (!quiet) LOG_ERR("scene assembly out of memory\n");
+        return 0;
+    }
 
     /* W149 (the RSU boot law): a NODEFUL but MESHLESS room GLB is NOT a
      * parse failure — it is the v51 emission's authentic ZERO-MODEL
@@ -378,7 +420,15 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
                         for (int k = 0; k < clN; k++) {
                             const JValue *cv = jat(cl, k);
                             if (cv)
-                                clut[k] = (uint16_t)((int)cv->num & 0xFFFF);
+                                /* W189-F: (int)cv->num was the unguarded
+                                 * C11 6.3.1.4 cast class (hostile clut
+                                 * row 1e999 -> inf); jd2i keeps every
+                                 * in-range RGB555 row bit-identical and
+                                 * maps every hostile one to INT_MIN —
+                                 * & 0xFFFF = 0x0000 (the low 16 bits of
+                                 * the x86-64 cvttsd2si indefinite),
+                                 * exactly the pre-fix x86-64 result */
+                                clut[k] = (uint16_t)(jd2i(cv->num) & 0xFFFF);
                         }
                         /* the 4bpp nibble read masks to the row's own 16;
                          * an 8bpp index beyond a short row reads the
@@ -545,17 +595,26 @@ static int scene_load_glb_q(Scene *s, const char *path, int quiet) {
                 const JValue *bcf = jget(pm, "baseColorFactor");
                 float cr = 0.5f, cg = 0.5f, cb = 0.5f;
                 if (bcf && bcf->type == JV_ARR && bcf->count >= 3) {
-                    cr = (float)jat(bcf, 0)->num;
-                    cg = (float)jat(bcf, 1)->num;
-                    cb = (float)jat(bcf, 2)->num;
+                    /* W189-F: the raw (float)jat(bcf,k)->num is the C11
+                     * 6.3.1.5 demotion UB class (a hostile FINITE
+                     * baseColorFactor 1e39 is past float's range) and it
+                     * feeds (int)(cr*255.0f+0.5f) below — the 6.3.1.4
+                     * cast of an inf-derived value (1e999 -> inf).
+                     * jd2f/jd2i keep every in-range color bit-identical
+                     * and define the hostile path (inf -> the flat byte
+                     * 0, the x86-64 result every validated build
+                     * produced). */
+                    cr = jd2f(jat(bcf, 0)->num);
+                    cg = jd2f(jat(bcf, 1)->num);
+                    cb = jd2f(jat(bcf, 2)->num);
                 }
                 while (blobN + 4 > blobCap) {
                     blobCap = blobCap ? blobCap * 2 : 1 << 20;
                     s->texBlob = (uint8_t *)realloc(s->texBlob, blobCap);
                 }
-                s->texBlob[blobN + 0] = (uint8_t)(int)(cr * 255.0f + 0.5f);
-                s->texBlob[blobN + 1] = (uint8_t)(int)(cg * 255.0f + 0.5f);
-                s->texBlob[blobN + 2] = (uint8_t)(int)(cb * 255.0f + 0.5f);
+                s->texBlob[blobN + 0] = (uint8_t)jd2i(cr * 255.0f + 0.5f);
+                s->texBlob[blobN + 1] = (uint8_t)jd2i(cg * 255.0f + 0.5f);
+                s->texBlob[blobN + 2] = (uint8_t)jd2i(cb * 255.0f + 0.5f);
                 s->texBlob[blobN + 3] = 255;
                 int ti = s->texCount++;
                 s->tex[ti].w = 1; s->tex[ti].h = 1; s->tex[ti].off = (uint32_t)blobN;
