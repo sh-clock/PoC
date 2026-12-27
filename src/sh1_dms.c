@@ -10568,6 +10568,48 @@ int sh1_dms_cutscene_domain(const void *cutPtr)
     return cutPtr != NULL;
 }
 
+/* W194-B: THE ENTRY TIMER PROBE — the driver's OWN step-0 timer state,
+ * for the arm's boot-frame projection write (sh1_main.c). The ENGINE's
+ * first post-tick carrier is the DMS sample ONLY when the driver's case
+ * body turns the timer on at its entry step; otherwise the carrier holds
+ * the pre-cutscene standing value (the global's own definition
+ * initializer is NO_VALUE — map2_s01_2.c:176 `q19_12 g_Cutscene_Timer =
+ * NO_VALUE;` — and the feed gate `g_Cutscene_Timer >= Q12(0.0f)`
+ * (map0_s00_2.c:225) stays closed until a write). The probe replays the
+ * walk's own step-0 timerSet law (the fnGroup-0 entry rows, the same
+ * sem_guard_pass branch law, applied in table order — the last
+ * guard-passing write wins, sh1_dms.c's sem step body):
+ *   return 1 + *outQ12 = the effective >= 0 value (sample the DMS there
+ *                       — 0 for 26/34 entry-ON drivers, Q12(26.0) for
+ *                       CAFE2's map0_s01_events.c:599);
+ *   return 0          = the DMS-off entry (a NO_VALUE write — GARAGE1
+ *                       map5_s03_2.c:332, KITCHEN1 map7_s02_2.c:1458,
+ *                       LOOKAR map6_s04_2.c:3298, UFO1-5 — or NO step-0
+ *                       row at all: the global's NO_VALUE init holds, the
+ *                       10 no-row drivers' load-wait window).
+ * The step-0 timerSteps advance family is empty at fnGroup 0 across the
+ * whole 44-driver corpus (the generator census: the earliest advance row
+ * is OPEN's case 4, map0_s00_2.c:142) — a hypothetical step-0 advance
+ * row would need the walk's own first-tick dt to resolve and does not
+ * exist to resolve. */
+int sh1_dms_entry_timer_probe(const Sh1DmsPlayer *p, int32_t *outQ12)
+{
+    if (outQ12) *outQ12 = -1;
+    if (!p) return 0;
+    int32_t v = -1;              /* the engine global's NO_VALUE init */
+    int any = 0;
+    for (int i = 0; i < p->semTimerSetsN; i++) {
+        const Sh1DmsSemTimerSet *t = &p->semTimerSets[i];
+        if (t->fnGroup != 0 || t->step != 0) continue;
+        if (!sem_guard_pass(t->guard)) continue;
+        v = t->valueQ12;
+        any = 1;
+    }
+    if (!any || v < 0) return 0; /* the off window (NO_VALUE / no row) */
+    if (outQ12) *outQ12 = v;
+    return 1;
+}
+
 int sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
                            int32_t lookQ12[3], int32_t *projOut)
 {

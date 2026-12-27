@@ -901,13 +901,43 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
      * projection (the border's zoom lands at the first real tick,
      * exactly like the engine's first Screen_CutsceneCameraStateUpdate
      * pass) and the render path's live read (sh1_preview.c) has a valid
-     * carrier instead of a stale/zero one. */
+     * carrier instead of a stale/zero one.
+     * W194-B: the sample rides the driver's OWN entry timer state (the
+     * engine's first post-tick carrier is the DMS sample ONLY when the
+     * driver's case 0 turns the timer on — the feed gate
+     * `g_Cutscene_Timer >= Q12(0.0f)` (map0_s00_2.c:225) is closed
+     * through every NO_VALUE entry: GARAGE1 map5_s03_2.c:332, KITCHEN1
+     * map7_s02_2.c:1458, LOOKAR map6_s04_2.c:3298, UFO1-5, and the
+     * no-row drivers' load wait — the global's own init is NO_VALUE,
+     * map2_s01_2.c:176; the old unconditional row-0 plant rendered the
+     * whole DMS-off window at the DMS row-0 fov where the engine holds
+     * the standing SCREEN_GEOM_DIST 224). CAFE2's entry turns the timer
+     * on at Q12(26.0) (map0_s01_events.c:599) — the boot frame samples
+     * THERE, exactly the engine's first feed tick. */
     {
-        int32_t bootPos[3], bootLook[3];
-        int32_t bootProj = dms_camera_targets_get(bootPos, bootLook,
-                                                  g_cutPlayer.timerQ12,
-                                                  &g_cutPlayer.dms);
-        sh1_vcam_change_projection_value(bootProj);
+        int32_t bootTimerQ12 = 0;
+        int entryOn = sh1_dms_entry_timer_probe(&g_cutPlayer, &bootTimerQ12);
+        if (entryOn) {
+            int32_t bootPos[3], bootLook[3];
+            int32_t bootProj = dms_camera_targets_get(bootPos, bootLook,
+                                                      bootTimerQ12,
+                                                      &g_cutPlayer.dms);
+            sh1_vcam_change_projection_value(bootProj);
+            LOG_DBG("[cutscene] boot projection: the entry timer is ON (the "
+                    "step-0 value %.3f) — the carrier starts at the DMS "
+                    "sample %d (fov %.4f deg)\n",
+                    (double)bootTimerQ12 / 4096.0, bootProj,
+                    sh1_vcam_cutscene_projection_fov());
+        } else {
+            /* the DMS-off entry: the carrier holds the engine's standing
+             * SCREEN_GEOM_DIST (the pre-cutscene value the engine renders
+             * the whole off window with; gsScreenHeight, data.h:49) */
+            sh1_vcam_change_projection_value(224);
+            LOG_DBG("[cutscene] boot projection: the entry timer is NO_VALUE "
+                    "(the DMS-off window) — the carrier starts at the "
+                    "standing 224 (fov 53.1301 deg), the engine's own "
+                    "pre-cutscene hold\n");
+        }
         ovr->fovDeg = sh1_vcam_cutscene_projection_fov();
     }
     /* W106: the cutscene's OWN audio program (extras.SH1X.audio.
