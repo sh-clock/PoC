@@ -1,0 +1,1730 @@
+{
+ "decomp": "/home/z/my-project/repos/decomp",
+ "footstepSfxGet": {
+  "cite": "player_control.c:8932-9087",
+  "default": "Sfx_FootstepConcrete",
+  "floors": [
+   {
+    "labels": [
+     "FloorType_8",
+     "MapIdx_MAP0_S01",
+     "MapIdx_MAP0_S02"
+    ],
+    "sfx": "Sfx_FootstepUnk1330"
+   },
+   {
+    "labels": [
+     "default"
+    ],
+    "sfx": "Sfx_FootstepUnk1330"
+   },
+   {
+    "labels": [
+     "MapIdx_MAP2_S00"
+    ],
+    "sfx": "Sfx_Unk1389"
+   },
+   {
+    "labels": [
+     "FloorType_Grass"
+    ],
+    "sfx": "Sfx_FootstepGrass"
+   },
+   {
+    "labels": [
+     "FloorType_4"
+    ],
+    "sfx": "Sfx_Unk1313"
+   },
+   {
+    "labels": [
+     "FloorType_5"
+    ],
+    "sfx": "Sfx_Unk1543"
+   },
+   {
+    "labels": [
+     "FloorType_6",
+     "FloorType_10",
+     "FloorType_11"
+    ],
+    "sfx": "Sfx_FootstepMetal"
+   },
+   {
+    "labels": [
+     "FloorType_9"
+    ],
+    "sfx": "Sfx_Unk1388"
+   },
+   {
+    "labels": [
+     "FloorType_2"
+    ],
+    "sfx": "Sfx_Unk1389"
+   },
+   {
+    "labels": [
+     "default",
+     "FloorType_Default",
+     "FloorType_1",
+     "FloorType_7"
+    ],
+    "sfx": "Sfx_FootstepConcrete"
+   },
+   {
+    "labels": [
+     "MapIdx_MAP6_S02",
+     "20"
+    ],
+    "sfx": "Sfx_FootstepMetal1"
+   },
+   {
+    "labels": [
+     "21"
+    ],
+    "sfx": "Sfx_FootstepMetal1"
+   },
+   {
+    "labels": [
+     "MapIdx_MAP4_S03"
+    ],
+    "sfx": "Sfx_Unk1565"
+   },
+   {
+    "labels": [
+     "MapIdx_MAP6_S00"
+    ],
+    "sfx": "Sfx_Unk1600"
+   },
+   {
+    "labels": [
+     "MapIdx_MAP6_S01"
+    ],
+    "sfx": "Sfx_Unk1608"
+   },
+   {
+    "labels": [
+     "MapIdx_MAP6_S04"
+    ],
+    "sfx": "Sfx_FootstepMetal"
+   }
+  ],
+  "metal": "Sfx_FootstepMetal",
+  "pitch": [
+   {
+    "labels": [
+     "FloorType_5",
+     "FloorType_6",
+     "FloorType_10",
+     "FloorType_11"
+    ],
+    "p0": [
+     -4,
+     3
+    ],
+    "p1": [
+     56,
+     71
+    ]
+   },
+   {
+    "labels": [
+     "default"
+    ],
+    "p0": [
+     -16,
+     15
+    ],
+    "p1": [
+     32,
+     95
+    ]
+   }
+  ],
+  "pitchDefault": [
+   -16,
+   15,
+   32,
+   95
+  ],
+  "pitchMetal": [
+   -4,
+   3,
+   56,
+   71
+  ]
+ },
+ "latches": "1<<4 (kf1) / 1<<5 (kf0) \u2014 player.h:38-39",
+ "law": "Npc_FootstepSoundPlay (chara_util.c:425-464): the animStatus/two-mark/two-latch gate, the fixed Q8(0.5f) volume, the Sfx_WithPitchPlay fire",
+ "liveness": "the first switch's Model_AnimStatus*(anim, isActive) write must equal the site's animStatus arg in the compiled overlay (model.h:129-151, anim.h:50)",
+ "schema": "SH1X-NPCFOOTSTEP",
+ "sfxLaw": "Player_FootstepSfxGet (player_control.c:8932-9087) + the per-controller overrides; the port's no-mesh stand-in: FloorType_Default",
+ "sites": [
+  {
+   "cite": "src/maps/common/characters/alessa.c:187 (AlessaControl_2)",
+   "control": 2,
+   "controlName": "AlessaControl_2",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "kf0": 24,
+   "kf1": 37,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 187,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 5,
+   "statusRef": "AlessaAnim_WalkForward"
+  },
+  {
+   "cite": "src/maps/common/characters/alessa.c:195 (AlessaControl_3)",
+   "control": 3,
+   "controlName": "AlessaControl_3",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "kf0": 60,
+   "kf1": 71,
+   "kfHi": 61,
+   "kfLo": null,
+   "line": 195,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 7,
+   "statusRef": "AlessaAnim_WalkForwardTurnStumble"
+  },
+  {
+   "cite": "src/maps/common/characters/alessa.c:199 (AlessaControl_3)",
+   "control": 3,
+   "controlName": "AlessaControl_3",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "kf0": 81,
+   "kf1": 71,
+   "kfHi": 82,
+   "kfLo": 61,
+   "line": 199,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 7,
+   "statusRef": "AlessaAnim_WalkForwardTurnStumble"
+  },
+  {
+   "cite": "src/maps/common/characters/alessa.c:203 (AlessaControl_3)",
+   "control": 3,
+   "controlName": "AlessaControl_3",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "kf0": 89,
+   "kf1": 89,
+   "kfHi": 90,
+   "kfLo": 82,
+   "line": 203,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 7,
+   "statusRef": "AlessaAnim_WalkForwardTurnStumble"
+  },
+  {
+   "cite": "src/maps/common/characters/alessa.c:210 (AlessaControl_3)",
+   "control": 3,
+   "controlName": "AlessaControl_3",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "kf0": 121,
+   "kf1": 111,
+   "kfHi": 112,
+   "kfLo": 90,
+   "line": 210,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 1,
+   "sfxArg": "sfxId",
+   "status": 7,
+   "statusRef": "AlessaAnim_WalkForwardTurnStumble"
+  },
+  {
+   "cite": "src/maps/common/characters/alessa.c:214 (AlessaControl_3)",
+   "control": 3,
+   "controlName": "AlessaControl_3",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "kf0": 121,
+   "kf1": 128,
+   "kfHi": null,
+   "kfLo": 112,
+   "line": 214,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 1,
+   "sfxArg": "sfxId",
+   "status": 7,
+   "statusRef": "AlessaAnim_WalkForwardTurnStumble"
+  },
+  {
+   "cite": "src/maps/common/characters/alessa.c:224 (AlessaControl_5)",
+   "control": 5,
+   "controlName": "AlessaControl_5",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "kf0": 182,
+   "kf1": 173,
+   "kfHi": 174,
+   "kfLo": null,
+   "line": 224,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 11,
+   "statusRef": "AlessaAnim_StumbleForwardCrumple"
+  },
+  {
+   "cite": "src/maps/common/characters/alessa.c:228 (AlessaControl_5)",
+   "control": 5,
+   "controlName": "AlessaControl_5",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "kf0": 182,
+   "kf1": 199,
+   "kfHi": null,
+   "kfLo": 174,
+   "line": 228,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 11,
+   "statusRef": "AlessaAnim_StumbleForwardCrumple"
+  },
+  {
+   "cite": "src/maps/common/characters/alessa.c:233 (AlessaControl_8)",
+   "control": 8,
+   "controlName": "AlessaControl_8",
+   "controller": "Alessa",
+   "file": "src/maps/common/characters/alessa.c",
+   "kf0": 298,
+   "kf1": 298,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 233,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 17,
+   "statusRef": "AlessaAnim_StandLookRight"
+  },
+  {
+   "cite": "src/maps/common/characters/bloody_lisa.c:112 (BloodyLisaControl_6)",
+   "control": 6,
+   "controlName": "BloodyLisaControl_6",
+   "controller": "BloodyLisa",
+   "file": "src/maps/common/characters/bloody_lisa.c",
+   "kf0": 12,
+   "kf1": 27,
+   "kfHi": 13,
+   "kfLo": null,
+   "line": 112,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 3,
+   "statusRef": "BloodyLisaAnim_Walk"
+  },
+  {
+   "cite": "src/maps/common/characters/bloody_lisa.c:116 (BloodyLisaControl_6)",
+   "control": 6,
+   "controlName": "BloodyLisaControl_6",
+   "controller": "BloodyLisa",
+   "file": "src/maps/common/characters/bloody_lisa.c",
+   "kf0": 49,
+   "kf1": 27,
+   "kfHi": 50,
+   "kfLo": 13,
+   "line": 116,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 3,
+   "statusRef": "BloodyLisaAnim_Walk"
+  },
+  {
+   "cite": "src/maps/common/characters/bloody_lisa.c:120 (BloodyLisaControl_6)",
+   "control": 6,
+   "controlName": "BloodyLisaControl_6",
+   "controller": "BloodyLisa",
+   "file": "src/maps/common/characters/bloody_lisa.c",
+   "kf0": 92,
+   "kf1": 69,
+   "kfHi": null,
+   "kfLo": 50,
+   "line": 120,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 3,
+   "statusRef": "BloodyLisaAnim_Walk"
+  },
+  {
+   "cite": "src/maps/common/characters/cheryl.c:191 (CherylControl_WalkForward)",
+   "control": 1,
+   "controlName": "CherylControl_WalkForward",
+   "controller": "Cheryl",
+   "file": "src/maps/common/characters/cheryl.c",
+   "kf0": 16,
+   "kf1": 28,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 191,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "Sfx_CherylFootstep",
+   "status": 5,
+   "statusRef": "CherylAnim_WalkForward"
+  },
+  {
+   "cite": "src/maps/common/characters/cheryl.c:195 (CherylControl_RunForward)",
+   "control": 2,
+   "controlName": "CherylControl_RunForward",
+   "controller": "Cheryl",
+   "file": "src/maps/common/characters/cheryl.c",
+   "kf0": 53,
+   "kf1": 42,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 195,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 1,
+   "sfxArg": "Sfx_CherylFootstep",
+   "status": 7,
+   "statusRef": "CherylAnim_RunForward"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:383 (CybilControl_1)",
+   "control": 1,
+   "controlName": "CybilControl_1",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 32,
+   "kf1": 45,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 383,
+   "liveMaps": [
+    "MAP0_S01"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 7,
+   "statusRef": "CybilAnim_3"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:387 (CybilControl_2)",
+   "control": 2,
+   "controlName": "CybilControl_2",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 18,
+   "kf1": 7,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 387,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 1,
+   "sfxArg": "sfx",
+   "status": 43,
+   "statusRef": "CybilAnim_21"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:391 (CybilControl_3)",
+   "control": 3,
+   "controlName": "CybilControl_3",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 61,
+   "kf1": 57,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 391,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 9,
+   "statusRef": "CybilAnim_4"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:395 (CybilControl_4)",
+   "control": 4,
+   "controlName": "CybilControl_4",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 70,
+   "kf1": 74,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 395,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 1,
+   "sfxArg": "sfx",
+   "status": 11,
+   "statusRef": "CybilAnim_5"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:403 (CybilControl_6)",
+   "control": 6,
+   "controlName": "CybilControl_6",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 83,
+   "kf1": 86,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 403,
+   "liveMaps": [
+    "MAP0_S01",
+    "MAP4_S01",
+    "MAP6_S01",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 15,
+   "statusRef": "CybilAnim_7"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:410 (CybilControl_13)",
+   "control": 13,
+   "controlName": "CybilControl_13",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 185,
+   "kf1": 189,
+   "kfHi": 186,
+   "kfLo": null,
+   "line": 410,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 27,
+   "statusRef": "CybilAnim_13"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:414 (CybilControl_13)",
+   "control": 13,
+   "controlName": "CybilControl_13",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 192,
+   "kf1": 189,
+   "kfHi": 193,
+   "kfLo": 186,
+   "line": 414,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 27,
+   "statusRef": "CybilAnim_13"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:418 (CybilControl_13)",
+   "control": 13,
+   "controlName": "CybilControl_13",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 227,
+   "kf1": 222,
+   "kfHi": null,
+   "kfLo": 193,
+   "line": 418,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 27,
+   "statusRef": "CybilAnim_13"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:423 (CybilControl_15)",
+   "control": 15,
+   "controlName": "CybilControl_15",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 260,
+   "kf1": 260,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 423,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 31,
+   "statusRef": "CybilAnim_15"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:427 (CybilControl_14)",
+   "control": 14,
+   "controlName": "CybilControl_14",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 239,
+   "kf1": 239,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 427,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 29,
+   "statusRef": "CybilAnim_14"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:431 (CybilControl_19)",
+   "control": 19,
+   "controlName": "CybilControl_19",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 362,
+   "kf1": 357,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 431,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 39,
+   "statusRef": "CybilAnim_19"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:437 (CybilControl_20)",
+   "control": 20,
+   "controlName": "CybilControl_20",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 373,
+   "kf1": 380,
+   "kfHi": 374,
+   "kfLo": null,
+   "line": 437,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 41,
+   "statusRef": "CybilAnim_20"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:441 (CybilControl_20)",
+   "control": 20,
+   "controlName": "CybilControl_20",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 391,
+   "kf1": 380,
+   "kfHi": 392,
+   "kfLo": 374,
+   "line": 441,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 41,
+   "statusRef": "CybilAnim_20"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:445 (CybilControl_20)",
+   "control": 20,
+   "controlName": "CybilControl_20",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 403,
+   "kf1": 398,
+   "kfHi": null,
+   "kfLo": 392,
+   "line": 445,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 41,
+   "statusRef": "CybilAnim_20"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:458 (CybilControl_25)",
+   "control": 25,
+   "controlName": "CybilControl_25",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 30,
+   "kf1": 39,
+   "kfHi": 31,
+   "kfLo": null,
+   "line": 458,
+   "liveMaps": [
+    "MAP0_S01",
+    "MAP4_S01",
+    "MAP6_S01",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 45,
+   "statusRef": "CybilAnim_22"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:462 (CybilControl_25)",
+   "control": 25,
+   "controlName": "CybilControl_25",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 46,
+   "kf1": 39,
+   "kfHi": 47,
+   "kfLo": 31,
+   "line": 462,
+   "liveMaps": [
+    "MAP0_S01",
+    "MAP4_S01",
+    "MAP6_S01",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 45,
+   "statusRef": "CybilAnim_22"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:466 (CybilControl_25)",
+   "control": 25,
+   "controlName": "CybilControl_25",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 63,
+   "kf1": 56,
+   "kfHi": 64,
+   "kfLo": 47,
+   "line": 466,
+   "liveMaps": [
+    "MAP0_S01",
+    "MAP4_S01",
+    "MAP6_S01",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 45,
+   "statusRef": "CybilAnim_22"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:473 (CybilControl_25)",
+   "control": 25,
+   "controlName": "CybilControl_25",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 81,
+   "kf1": 74,
+   "kfHi": 82,
+   "kfLo": 64,
+   "line": 473,
+   "liveMaps": [
+    "MAP0_S01",
+    "MAP4_S01",
+    "MAP6_S01",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 45,
+   "statusRef": "CybilAnim_22"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:477 (CybilControl_25)",
+   "control": 25,
+   "controlName": "CybilControl_25",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 97,
+   "kf1": 91,
+   "kfHi": null,
+   "kfLo": 82,
+   "line": 477,
+   "liveMaps": [
+    "MAP0_S01",
+    "MAP4_S01",
+    "MAP6_S01",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 45,
+   "statusRef": "CybilAnim_22"
+  },
+  {
+   "cite": "src/maps/common/characters/cybil.c:483 (CybilControl_28)",
+   "control": 28,
+   "controlName": "CybilControl_28",
+   "controller": "Cybil",
+   "file": "src/maps/common/characters/cybil.c",
+   "kf0": 201,
+   "kf1": 198,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 483,
+   "liveMaps": [
+    "MAP0_S01",
+    "MAP4_S01",
+    "MAP6_S01",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 51,
+   "statusRef": "CybilAnim_25"
+  },
+  {
+   "cite": "src/maps/common/characters/dahlia.c:357 (DahliaControl_1)",
+   "control": 1,
+   "controlName": "DahliaControl_1",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "kf0": 24,
+   "kf1": 37,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 357,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 5,
+   "statusRef": "DahliaAnim_2"
+  },
+  {
+   "cite": "src/maps/common/characters/dahlia.c:361 (DahliaControl_8)",
+   "control": 8,
+   "controlName": "DahliaControl_8",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "kf0": 107,
+   "kf1": 98,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 361,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 9,
+   "statusRef": "DahliaAnim_4"
+  },
+  {
+   "cite": "src/maps/common/characters/dahlia.c:365 (DahliaControl_11)",
+   "control": 11,
+   "controlName": "DahliaControl_11",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "kf0": 235,
+   "kf1": 245,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 365,
+   "liveMaps": [
+    "MAP3_S06",
+    "MAP6_S01",
+    "MAP6_S04",
+    "MAP7_S02",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 15,
+   "statusRef": "DahliaAnim_7"
+  },
+  {
+   "cite": "src/maps/common/characters/dahlia.c:407 (DahliaControl_14)",
+   "control": 14,
+   "controlName": "DahliaControl_14",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "kf0": 319,
+   "kf1": 309,
+   "kfHi": 310,
+   "kfLo": null,
+   "line": 407,
+   "liveMaps": [
+    "MAP2_S01",
+    "MAP3_S06",
+    "MAP6_S01",
+    "MAP6_S04",
+    "MAP7_S02",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": -1,
+   "statusRef": "own current status (wildcard)"
+  },
+  {
+   "cite": "src/maps/common/characters/dahlia.c:411 (DahliaControl_14)",
+   "control": 14,
+   "controlName": "DahliaControl_14",
+   "controller": "Dahlia",
+   "file": "src/maps/common/characters/dahlia.c",
+   "kf0": 319,
+   "kf1": 329,
+   "kfHi": null,
+   "kfLo": 310,
+   "line": 411,
+   "liveMaps": [
+    "MAP2_S01",
+    "MAP3_S06",
+    "MAP6_S01",
+    "MAP6_S04",
+    "MAP7_S02",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": -1,
+   "statusRef": "own current status (wildcard)"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:336 (KaufmannControl_1)",
+   "control": 1,
+   "controlName": "KaufmannControl_1",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 53,
+   "kf1": 41,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 336,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 7,
+   "statusRef": "KaufmannAnim_3"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:340 (KaufmannControl_6)",
+   "control": 6,
+   "controlName": "KaufmannControl_6",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 80,
+   "kf1": 0,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 340,
+   "liveMaps": [
+    "MAP3_S00",
+    "MAP5_S02",
+    "MAP5_S03",
+    "MAP7_S02",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 9,
+   "statusRef": "KaufmannAnim_4"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:348 (KaufmannControl_9)",
+   "control": 9,
+   "controlName": "KaufmannControl_9",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 132,
+   "kf1": 174,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 348,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 15,
+   "statusRef": "KaufmannAnim_7"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:352 (KaufmannControl_10)",
+   "control": 10,
+   "controlName": "KaufmannControl_10",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 191,
+   "kf1": 0,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 352,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 17,
+   "statusRef": "KaufmannAnim_8"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:356 (KaufmannControl_17)",
+   "control": 17,
+   "controlName": "KaufmannControl_17",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 393,
+   "kf1": 0,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 356,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 27,
+   "statusRef": "KaufmannAnim_13"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:366 (KaufmannControl_15)",
+   "control": 15,
+   "controlName": "KaufmannControl_15",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 357,
+   "kf1": 353,
+   "kfHi": 354,
+   "kfLo": null,
+   "line": 366,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 25,
+   "statusRef": "KaufmannAnim_12"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:370 (KaufmannControl_15)",
+   "control": 15,
+   "controlName": "KaufmannControl_15",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 357,
+   "kf1": 361,
+   "kfHi": null,
+   "kfLo": 354,
+   "line": 370,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 25,
+   "statusRef": "KaufmannAnim_12"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:377 (KaufmannControl_16)",
+   "control": 16,
+   "controlName": "KaufmannControl_16",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 28,
+   "kf1": 21,
+   "kfHi": 22,
+   "kfLo": null,
+   "line": 377,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 5,
+   "statusRef": "KaufmannAnim_2"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:381 (KaufmannControl_16)",
+   "control": 16,
+   "controlName": "KaufmannControl_16",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 28,
+   "kf1": 34,
+   "kfHi": null,
+   "kfLo": 22,
+   "line": 381,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 5,
+   "statusRef": "KaufmannAnim_2"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:388 (KaufmannControl_25)",
+   "control": 25,
+   "controlName": "KaufmannControl_25",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 254,
+   "kf1": 247,
+   "kfHi": 248,
+   "kfLo": null,
+   "line": 388,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 43,
+   "statusRef": "KaufmannAnim_21"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:392 (KaufmannControl_25)",
+   "control": 25,
+   "controlName": "KaufmannControl_25",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 254,
+   "kf1": 260,
+   "kfHi": null,
+   "kfLo": 248,
+   "line": 392,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 43,
+   "statusRef": "KaufmannAnim_21"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:399 (KaufmannControl_22)",
+   "control": 22,
+   "controlName": "KaufmannControl_22",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 217,
+   "kf1": 211,
+   "kfHi": 212,
+   "kfLo": null,
+   "line": 399,
+   "liveMaps": [
+    "MAP3_S00",
+    "MAP5_S02",
+    "MAP5_S03",
+    "MAP7_S02",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 39,
+   "statusRef": "KaufmannAnim_19"
+  },
+  {
+   "cite": "src/maps/common/characters/kaufmann.c:403 (KaufmannControl_22)",
+   "control": 22,
+   "controlName": "KaufmannControl_22",
+   "controller": "Kaufmann",
+   "file": "src/maps/common/characters/kaufmann.c",
+   "kf0": 217,
+   "kf1": 221,
+   "kfHi": null,
+   "kfLo": 212,
+   "line": 403,
+   "liveMaps": [
+    "MAP3_S00",
+    "MAP5_S02",
+    "MAP5_S03",
+    "MAP7_S02",
+    "MAP7_S03"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfx",
+   "status": 39,
+   "statusRef": "KaufmannAnim_19"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:237 (LisaControl_1)",
+   "control": 1,
+   "controlName": "LisaControl_1",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 14,
+   "kf1": 31,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 237,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 5,
+   "statusRef": "LisaAnim_2"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:243 (LisaControl_8)",
+   "control": 8,
+   "controlName": "LisaControl_8",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 125,
+   "kf1": 138,
+   "kfHi": 126,
+   "kfLo": null,
+   "line": 243,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 11,
+   "statusRef": "LisaAnim_5"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:247 (LisaControl_8)",
+   "control": 8,
+   "controlName": "LisaControl_8",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 153,
+   "kf1": 138,
+   "kfHi": 154,
+   "kfLo": 126,
+   "line": 247,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 11,
+   "statusRef": "LisaAnim_5"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:251 (LisaControl_8)",
+   "control": 8,
+   "controlName": "LisaControl_8",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 189,
+   "kf1": 184,
+   "kfHi": null,
+   "kfLo": 154,
+   "line": 251,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 11,
+   "statusRef": "LisaAnim_5"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:259 (LisaControl_12)",
+   "control": 12,
+   "controlName": "LisaControl_12",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 263,
+   "kf1": 258,
+   "kfHi": 259,
+   "kfLo": null,
+   "line": 259,
+   "liveMaps": [
+    "MAP3_S04",
+    "MAP4_S04",
+    "MAP7_S00",
+    "MAP7_S01",
+    "MAP7_S02"
+   ],
+   "mapGuard": null,
+   "pitchSel": 1,
+   "sfxArg": "sfxId",
+   "status": 19,
+   "statusRef": "LisaAnim_9"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:263 (LisaControl_12)",
+   "control": 12,
+   "controlName": "LisaControl_12",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 263,
+   "kf1": 266,
+   "kfHi": null,
+   "kfLo": 259,
+   "line": 263,
+   "liveMaps": [
+    "MAP3_S04",
+    "MAP4_S04",
+    "MAP7_S00",
+    "MAP7_S01",
+    "MAP7_S02"
+   ],
+   "mapGuard": null,
+   "pitchSel": 1,
+   "sfxArg": "sfxId",
+   "status": 19,
+   "statusRef": "LisaAnim_9"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:270 (LisaControl_13)",
+   "control": 13,
+   "controlName": "LisaControl_13",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 332,
+   "kf1": 337,
+   "kfHi": 333,
+   "kfLo": null,
+   "line": 270,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 21,
+   "statusRef": "LisaAnim_10"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:274 (LisaControl_13)",
+   "control": 13,
+   "controlName": "LisaControl_13",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 344,
+   "kf1": 337,
+   "kfHi": 345,
+   "kfLo": 333,
+   "line": 274,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 21,
+   "statusRef": "LisaAnim_10"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:278 (LisaControl_13)",
+   "control": 13,
+   "controlName": "LisaControl_13",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 352,
+   "kf1": 348,
+   "kfHi": null,
+   "kfLo": 345,
+   "line": 278,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 21,
+   "statusRef": "LisaAnim_10"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:283 (LisaControl_11)",
+   "control": 11,
+   "controlName": "LisaControl_11",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 240,
+   "kf1": 240,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 283,
+   "liveMaps": [
+    "MAP3_S04",
+    "MAP4_S04",
+    "MAP7_S00",
+    "MAP7_S01",
+    "MAP7_S02"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 17,
+   "statusRef": "LisaAnim_8"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:290 (LisaControl_15)",
+   "control": 15,
+   "controlName": "LisaControl_15",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 406,
+   "kf1": 406,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 290,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 25,
+   "statusRef": "LisaAnim_12"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:296 (LisaControl_16)",
+   "control": 16,
+   "controlName": "LisaControl_16",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 423,
+   "kf1": 425,
+   "kfHi": 424,
+   "kfLo": null,
+   "line": 296,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 27,
+   "statusRef": "LisaAnim_13"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:300 (LisaControl_16)",
+   "control": 16,
+   "controlName": "LisaControl_16",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 429,
+   "kf1": 425,
+   "kfHi": 430,
+   "kfLo": 424,
+   "line": 300,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 27,
+   "statusRef": "LisaAnim_13"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:304 (LisaControl_16)",
+   "control": 16,
+   "controlName": "LisaControl_16",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 435,
+   "kf1": 432,
+   "kfHi": null,
+   "kfLo": 430,
+   "line": 304,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 27,
+   "statusRef": "LisaAnim_13"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:311 (LisaControl_17)",
+   "control": 17,
+   "controlName": "LisaControl_17",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 460,
+   "kf1": 477,
+   "kfHi": 461,
+   "kfLo": null,
+   "line": 311,
+   "liveMaps": [
+    "MAP3_S04",
+    "MAP4_S04",
+    "MAP7_S00",
+    "MAP7_S01",
+    "MAP7_S02"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 29,
+   "statusRef": "LisaAnim_14"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:315 (LisaControl_17)",
+   "control": 17,
+   "controlName": "LisaControl_17",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 497,
+   "kf1": 477,
+   "kfHi": 498,
+   "kfLo": 461,
+   "line": 315,
+   "liveMaps": [
+    "MAP3_S04",
+    "MAP4_S04",
+    "MAP7_S00",
+    "MAP7_S01",
+    "MAP7_S02"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 29,
+   "statusRef": "LisaAnim_14"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:319 (LisaControl_17)",
+   "control": 17,
+   "controlName": "LisaControl_17",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 536,
+   "kf1": 516,
+   "kfHi": null,
+   "kfLo": 498,
+   "line": 319,
+   "liveMaps": [
+    "MAP3_S04",
+    "MAP4_S04",
+    "MAP7_S00",
+    "MAP7_S01",
+    "MAP7_S02"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 29,
+   "statusRef": "LisaAnim_14"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:326 (LisaControl_18)",
+   "control": 18,
+   "controlName": "LisaControl_18",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 551,
+   "kf1": 555,
+   "kfHi": 552,
+   "kfLo": null,
+   "line": 326,
+   "liveMaps": [
+    "MAP3_S04",
+    "MAP4_S04",
+    "MAP7_S00",
+    "MAP7_S01",
+    "MAP7_S02"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 31,
+   "statusRef": "LisaAnim_15"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:330 (LisaControl_18)",
+   "control": 18,
+   "controlName": "LisaControl_18",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 559,
+   "kf1": 555,
+   "kfHi": 560,
+   "kfLo": 552,
+   "line": 330,
+   "liveMaps": [
+    "MAP3_S04",
+    "MAP4_S04",
+    "MAP7_S00",
+    "MAP7_S01",
+    "MAP7_S02"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 31,
+   "statusRef": "LisaAnim_15"
+  },
+  {
+   "cite": "src/maps/common/characters/lisa.c:334 (LisaControl_18)",
+   "control": 18,
+   "controlName": "LisaControl_18",
+   "controller": "Lisa",
+   "file": "src/maps/common/characters/lisa.c",
+   "kf0": 564,
+   "kf1": 564,
+   "kfHi": null,
+   "kfLo": 560,
+   "line": 334,
+   "liveMaps": [
+    "MAP3_S04",
+    "MAP4_S04",
+    "MAP7_S00",
+    "MAP7_S01",
+    "MAP7_S02"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 31,
+   "statusRef": "LisaAnim_15"
+  },
+  {
+   "cite": "src/maps/common/characters/monster_cybil.c:655 (MonsterCybilControl_9)",
+   "control": 9,
+   "controlName": "MonsterCybilControl_9",
+   "controller": "MonsterCybil",
+   "file": "src/maps/common/characters/monster_cybil.c",
+   "kf0": 5,
+   "kf1": 16,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 655,
+   "liveMaps": [
+    "MAP6_S04"
+   ],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 41,
+   "statusRef": "packed:41"
+  },
+  {
+   "cite": "src/maps/common/characters/monster_cybil.c:689 (if (monsterCybilProps.field_EC == 1))",
+   "control": -1,
+   "controlName": "field_EC==1 (the gameplay chase gate)",
+   "controller": "MonsterCybil",
+   "file": "src/maps/common/characters/monster_cybil.c",
+   "kf0": 5,
+   "kf1": 16,
+   "kfHi": null,
+   "kfLo": null,
+   "line": 689,
+   "liveMaps": [],
+   "mapGuard": null,
+   "pitchSel": 0,
+   "sfxArg": "sfxId",
+   "status": 3,
+   "statusRef": "packed:3"
+  }
+ ],
+ "twinLaw": "every map overlay's charaUpdateFuncs (the union \u2014 the Ending* twins share the BASE controller)",
+ "twins": {
+  "AirScreamer": [
+   "AirScreamer",
+   "NightFlutter"
+  ],
+  "Alessa": [
+   "Alessa"
+  ],
+  "Bloodsucker": [
+   "Bloodsucker"
+  ],
+  "BloodyIncubator": [
+   "BloodyIncubator"
+  ],
+  "BloodyLisa": [
+   "BloodyLisa"
+  ],
+  "Cat": [
+   "Cat"
+  ],
+  "Cheryl": [
+   "Cheryl"
+  ],
+  "Creeper": [
+   "Creeper"
+  ],
+  "Cybil": [
+   "Cybil",
+   "EndingCybil"
+  ],
+  "Dahlia": [
+   "Dahlia",
+   "EndingDahlia"
+  ],
+  "Flauros": [
+   "Flauros"
+  ],
+  "Floatstinger": [
+   "Floatstinger"
+  ],
+  "GhostChildAlessa": [
+   "GhostChildAlessa"
+  ],
+  "GhostDoctor": [
+   "GhostDoctor"
+  ],
+  "Groaner": [
+   "Groaner",
+   "Wormhead"
+  ],
+  "HangedScratcher": [
+   "HangedScratcher"
+  ],
+  "Incubator": [
+   "Incubator"
+  ],
+  "Incubus": [
+   "Incubus"
+  ],
+  "Kaufmann": [
+   "Kaufmann",
+   "EndingKaufmann"
+  ],
+  "LarvalStalker": [
+   "LarvalStalker"
+  ],
+  "Lisa": [
+   "Lisa"
+  ],
+  "LittleIncubus": [
+   "LittleIncubus"
+  ],
+  "LockerDeadBody": [
+   "LockerDeadBody"
+  ],
+  "MonsterIncubator": [
+   "MonsterIncubator"
+  ],
+  "Parasite": [
+   "Parasite"
+  ],
+  "PuppetDoctor": [
+   "PuppetDoctor"
+  ],
+  "PuppetNurse": [
+   "PuppetNurse"
+  ],
+  "Romper": [
+   "Romper"
+  ],
+  "SplitHead": [
+   "SplitHead"
+  ],
+  "Stalker": [
+   "Stalker",
+   "GreyChild",
+   "Mumbler"
+  ],
+  "Twinfeeler": [
+   "Twinfeeler"
+  ]
+ }
+}
