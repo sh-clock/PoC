@@ -19273,3 +19273,155 @@ THE MANDATE (the owner's order): new PRs first — check through and merge if co
 ### HONEST REMAINS (not done this session, for the next): the user's queue items — the sequential all-cutscene E2E sweep needs the GLB corpus re-staged (voicelinecov_fresh wiped; rebuild via ipd2gltf or re-fetch CDN); the audio stack (KDT/VAB BGM+SFX port + ambient embed in EXTRAs) and the missed-decomp additions (weather gate, particle systems, DMS corpus coverage) remain the standing queue; the wallpaper/lively/camtrack four-program sync for the merged laws is pending; two gates note asset-fixture SKIPs (w187_cull L3, w187_bgm E2E) that pass only with staged GLBs.
 
 **THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; VERIFY THE BUILD ARTIFACT; ENGLISH ONLY.**
+
+## SESSION W195 RECORD (2026-12-27) — THE CENSUS-DRIVEN CUTSCENE FIX WAVE (RC-1/RC-2/RC-4): 2 DRAFT PRs SHIPPED (#1004 UFO5+OPEN VERIFIED 37/37, #1005 THE 30-TICK LAW), THE FADE LAW WIP ON BRANCH, THE RC-1 CENSUS ATTRIBUTION LARGELY REFUTED (ZERO-FALSE-POSITIVE DISCIPLINE)
+
+The owner's standing directive: the cutscene display path, the census (#975)
+driving the fix wave, one draft PR per verified issue, no false positives,
+the honest distance report at the end.
+
+### 0. THE SETUP (the session's own ground work)
+- The sandbox SURVIVED (the repos + the W187 wave artifacts intact); main
+  re-synced e1f35af -> 9c0f9b3 (the blob-filtered fetch form — the plain
+  fetch died mid-pack 3x on the 4.8 GB of partial-download garbage; cleaned;
+  `git fetch --filter=blob:limit=256k` succeeded).
+- THE DUPLICATE RESOLVED: #958 closed by its own author (my fleet) — the
+  same ALES->GhostChildAlessa core as #964 (the COMPLETE one, 12 files + 2
+  gates); #958's richer comment narrative noted for the primary.
+- THE ASSET RIP RE-FETCHED: the sandbox's sh1_assets had lost everything
+  but XA_stitched; BG(1200)/TIM(207)/CHARA(95)/ANIM(152)/VIN/SND/MISC/
+  ITEM/1ST re-fetched from the owner's CDN (scripts/fetch_sh1_assets.py,
+  the curl-based parallel form — the CDN 403s the default urllib UA).
+- THE DECOMP DRIFT DISCOVERED: this sandbox's decomp is a 2026-11-21 clone
+  at a4bfedd69 (NOT the ae9ba34f3 the wave briefs pin). All cites this
+  session were verified against a4bfedd69's CONTENT. One gate casualty:
+  mapmsg_xa_hold's map_msg.c lines[270:284] slice misses the VoiceStream
+  line by ONE on a4bfedd69 — MAIN FAILS IT TOO (pre-existing, reproduced;
+  the gate needs the marker-anchored extraction, filed for the census/gate
+  owner). ALL AGENTS' WORKTREES BUILT + GATED ON a4bfedd69.
+- The subagent fleet launched 9 agents across 3 batches; ALL hit the
+  adapter's context-deadline (the transcripts lost) — but the WORK
+  persisted in the worktrees + the incremental report files
+  (audit_cutscene/W195_*_report.md, now preserved in
+  docs/cutscene_audit/W195/). The coordinator salvaged + re-verified each.
+
+### 1. PR #1004 (DRAFT, w195-ufo5) — THE EVENT-CHAIN DISPATCH CLASS + OPEN's END STAND-DOWN [VERIFIED 37/37]
+- UFO5's 4.38x (RC-4): the W181 compile mapped driver_semantics.json's
+  "event-chain" onto disp 0 (sequential) — the walk chained into the
+  UFO-ending slideshow (fn1) + aftermath (fn2). The ENGINE's hand-off is
+  FLAG-GATED: MAP_EVENTS[10] requiredFlag EventFlag_469 (map_events.c:93-
+  101; set at map6_s02_2.c:415-421 ONLY under the four UFO-sighting flags
+  456-459), MAP_EVENTS[8] EventFlag_588 (set only at fn1's end :954);
+  Event_Update skips unset-flag events (events_main.c:80-83). The headless
+  flags-FALSE law walks fn0 ONLY — driver_cadence.json UFO5.0: 624 ticks,
+  steps {2..11,-1}. FIX: dispatch class 2 wired through BOTH arm paths
+  (k_semCDisp regen byte-identical + the GLB embed's per-group "dispatch"
+  field, old embeds default 0) + the walk's own semFnDisp[].
+- OPEN's never-END: (a) the sub-machine never stood down at its END (the
+  engine's default clause map0_s00_2.c:196-215 hands the SysWork state
+  back ONCE — the fn never ticks again; the census's "phase-99 loop" was
+  185 post-END cuttrace rows over a 26-s window) — the W143 stand-down
+  ported to sh1_dms_player_step's top; (b) the END print lacked the
+  census's canonical marker form — OPEN actually completes at 599 ticks
+  (the engine's 603, 0.99x) — the NOT_ENDED row was the marker form.
+- GATES: w195_cap_advance_test ALL PASS 37/37 (incl. the embed-path E2E);
+  w187_bgm_rowbound, cutscene_clock_gate, w181_cadence_walk 38/38 ALL
+  PASS; dr_tab regen byte-identical; driver_semantics_test 44ok/2FAIL =
+  PRE-EXISTING ON MAIN (reproduced before the branch).
+
+### 2. PR #1005 (DRAFT, w195-select) — THE REFERENCE'S 30-TICK ANSWER LAW [VERIFIED, E2E GOLDEN PENDING]
+- The reference battery's input model (cutscene-emulator scene.inc:42):
+  a voiceless page (isMsgStringSet && AudioType==None) is confirmed on
+  every 30th tick (the hold%30==0 X-click, raw pad 0x4000 = the NTSC
+  default `enter` settings_reset.c:44; E_YES forces selectedEntryIdx=0 ->
+  the Enter path -> SelectEntry0). The port's W103-A take was a 1.0-s
+  accumulator — 30 ticks ONLY on the 2.0-vb rungs (GARAGE1's 1-vb steps
+  held 2x the reference; the 3-vb class took pages ~0.5-1.0 s early).
+  FIX: semMsgHoldTicks (the tick-count law; the flood/take split at
+  rolloutDone per map_msg.c:287-290; the endForm-2 never-stall exception).
+- THE BLOCK'S 24 CENSUS ROWS REFUTED (all evidence in the PR body +
+  the report): AQSH1 completes at 5127 ticks with ALL 76 engine page-fires
+  (the census's flat 228-s window cut it at 4633; 7 rows = cmds past the
+  engine's own page count); AQRM's 4 = a separate TouchObbFacing map event
+  (the reference itself needed all.py AQRM.1 E_PRE); GARAGE1/LAST3 =
+  past-the-page-count overcounts; LAST4's 4753 = behind EventFlag_449
+  (correctly false). The engine's OWN ~S-code census: ZERO of the 44 DMS
+  driver fns carries a select prompt (the ~S4s are map-OBJECT events).
+  => the RC-1 "select-gate family" attribution is REFUTED for this block;
+  the census tool's expectation sets need the page-count fix (REPORTED for
+  the census owner, not changed).
+- GATES: battery green (the 1 xa_hold FAIL = the pre-existing decomp
+  drift, main-failing); the GARAGE1 walk reproduces the census's own
+  holds exactly + reaches END. PENDING (honest): the stage-B E2E golden
+  (ERFBFC/SIP/THR0006 GLBs absent here) + the HP0202 md5 control.
+
+### 3. THE FADE LAW (WIP on w195-fade, PUSHED, NO PR — 8 known gate failures)
+- sem_default_fade_rows: the 13 drivers whose own default clauses carry a
+  type-0 black fade-in NEXT TO the type-2 retract (CAFE/SQSU/AQRM/CHRC/
+  DRIVR/HP1F03/HSPTL2/HSPTL5/HSPTL6/LOCKER/NURSE2/SIP — the port's screen
+  stayed BLACK at those cutscenes' ends) — the law + the gate are in.
+- THE CENSUS RC-2 SHAPE-2 + RC-7 REFUTED: the "trailing fade rows one
+  step past the walk's terminal" (NURSE1@22, CAFE@52, GARAGE1@32/33,
+  HALLWAY@11/12, POOL1@43/46, SQSU@14) are the EventState_Skip PLAYER-SKIP
+  targets (the engine never runs them without a skip; the headless walk
+  correctly never enters them); the RC-7 "chara-clear shortfall" decomposes
+  into the same class + census-regex artifacts (the different print forms)
+  + AQSH1's 0/1 being RC-1's window artifact.
+- REMAINING (the honest WIP): A1 = driver_semantics.json lacks the -1
+  fade rows for AMUSE1/AMUSE2/AMUSE2B the compiled table carries (the
+  generator's extraction); B1/B2 cascade (CAFE also = the _events.c
+  family's END form); A3/B3 = the rebase onto w195-ufo5 (fg2/fn1 never
+  entered once disp-2 lands). NEXT SESSION: rebase + the generator fix.
+
+### 4. AMUSE2/AMUSE2B + LAST12 (reports complete, fixes PENDING — the next session's first items)
+- AMUSE2 (22 missing) + AMUSE2B (12): NOT the select family (every
+  message is a plain ~J voice page — the decomp's own MAP_MESSAGES rows
+  cited). The stuck gates are the ENGINE'S OWN shape (the timer
+  legitimately never moves at msg-only steps; AMUSE2B's 31.0 holds are the
+  case-50 timer set). THE REAL DEFECT: the chain-advance audioCmd fires
+  stall — AMUSE2 at step 42's msg-52 first chain fire (4596), AMUSE2B at
+  step 57's msg-71 INIT fire (4590): the port fired 12/13 and 22/27 of the
+  engine's chain fires. The engine also reads PAST the audioCmd array's
+  end (idx 34+ into adjacent rodata — the port models audioAdjacent).
+- LAST12 (10 missing): 9 = the EventFlag_449 prelude table (correctly
+  unfired) + 4735 = the LAST5 chain player's own (not the LAST12 walk's).
+  THE REAL DEFECT: the LAST5 E2E "4696 chain line" (func_800E4714 case 16
+  :5968 fires it unguarded; the chain func_800E4714 -> func_800E70F0 ->
+  func_800E7380 at master :5332/:5347/:6089).
+
+### 5. THE HONEST DISTANCE-TO-ACCURACY (the standing report, updated)
+TRUE accurate cutscene playback is NOT yet reached. By the census's own
+measure the corpus sits at 587/653 voicelines + 42/44 ENDs — but this
+session's line-by-line re-derivations show a large share of the residual
+gap is CENSUS EXPECTATION ARTIFACT, not port defect: the engine's own
+page-count arithmetic (AQSH1 76, GARAGE1 11, LAST3 19, LAST4 0) vs the
+census's BIN-array expectations (83/15/21/1) alone deflates the "68
+missing" by ~24 rows; the AQRM separate-event 4 and the flag-gated 9+1+1
+(LAST12/LAST4) deflate ~15 more; the remaining REAL voiceline defects are
+AMUSE2/AMUSE2B's chain-fire stalls (34) + whatever the corrected census
+re-measures. The pacing outliers: UFO5 FIXED (4.38x -> 1.04x, PR #1004),
+OPEN FIXED (completes + stands down), AMUSE1's 0.29x UNRESOLVED (the
+msg-39 7.3-s page held 1 tick — the block's agent died before the fix;
+the audio-table trail it left is likely a wrong trail), AMUSE2's 0.52x =
+the chain-stall + the engine-side flags, HSPTL6's 4 data-only XA lines
+(RC-5) UNTOUCHED, the ending family's 7 pacing keys remain a census gap
+(RC-8). The visual-effect residue (RC-6: CAFE's Cybil@10 Npc_SfxPlay,
+KITCHEN1's extra 4731, the light/lens rows) UNTOUCHED. The FMV STR movies
+remain out of scope. The select machinery itself (the ~S2/~S3/~Y path)
+remains UNPORTED — correctly, per this session's finding that NO DMS
+cutscene driver uses it — but the gameplay map-object events (item-take/
+door prompts) WILL need it if the corpus ever expands beyond the 44 DMS
+drivers (documented, not a current defect). NEXT SESSION'S QUEUE (in
+order): (1) the AMUSE2/AMUSE2B chain-fire stall fix (the largest REAL
+voiceline defect left); (2) the LAST5 4696 chain line; (3) the fade WIP's
+rebase + the generator's -1-row extraction; (4) AMUSE1's msg-39 page-hold
+law; (5) the census tool's expectation-set fix (the page-count arithmetic
++ the window budget — for the primary); (6) the stage-B E2E goldens +
+the HP0202 md5 control for #1005; (7) RC-5/RC-6 residue.
+
+**THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
+ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE
+THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-
+GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE
+OPENING ANY PR; REGENERATE THE GENERATED TABLES VIA THEIR GENERATORS;
+VERIFY THE BUILD ARTIFACT; ENGLISH ONLY.**
