@@ -2677,6 +2677,60 @@ static int sh1_cutscene_npc_cleared(const DrawItem *it) {
  * THR box pin (pos.vz=Q12(200) when THR && player in x +/-40 m,
  * z 200..240 m; THR is FourActiveChunks exterior-class, so the corpus
  * rooms this law serves are unaffected).                        */
+
+/* ---- W198-F4: the close-range family's vwRet3DLength twin ----------------
+ * The engine feeds the 16 m leash's separation through vwRet3DLength
+ * (draw.c:377-379) — the SHIFT-QUANTIZED magnitude, vc_main.c:2944-2954:
+ *   mag = MAX(|x|,|y|,|z|); shift = Math_MagnitudeShiftGet(mag);
+ *   x >>= shift; y >>= shift; z >>= shift;
+ *   return Math_Vector3MagCalc(x,y,z) << shift;   [SquareRoot0 of the
+ *   squared sum, math.h:204-205]
+ * with Math_MagnitudeShiftGet (player_control.c:9390-9411): shift 0 below
+ * Q12(4), 4 up to Q12(64), 8 up to Q12(1024), else 12 — the overflow-safe
+ * pre-shift whose lattice step in the leash's 16 m band (max component
+ * ~65536 Q12 -> shift 4) is 16 Q12 counts (~3.9 mm): each component is
+ * floor-shifted (>> floors toward -inf, so magnitudes FLOOR for positive
+ * components and CEIL for negative ones) and the returned magnitude is a
+ * multiple of 16 within one lattice step (15 counts) of the exact
+ * floor(sqrt) on EITHER side. The #993 twin law (W194 P2-1:
+ * r2_sqrt0 / r2_magnitude_shift_get / r2_ret_3d_length,
+ * sh1_playback_selfview.c:1248-1272; the vc_* pair,
+ * sh1_vcam.c:176/240-255) ports these as statics LATER in the unity TU —
+ * unreachable from here — so the same law is mirrored locally (the
+ * TU-ordering twin discipline, cf. r2_ratan2 above). sh1_sh1x_ot.c's
+ * sh_cs_dist_edge_q8 keeps the exact double form BY PROOF, not convention:
+ * its components are Q8 counts, so every admission decision (< 16 m =
+ * 4096 Q8 counts) sits in the shift-0 class (max component < Q12(4) =
+ * 16384 counts = 64 m at the Q8 scale) where the pre-shift is the identity
+ * and the two forms are equal — the LEASH's components are Q12 counts
+ * (16 m = 65536), deep in the shift-4 class, which is why only this site
+ * rides the quantized form (W198-D F5).                            */
+static uint32_t sh_cs_sqrt0(uint32_t a) {
+    /* SquareRoot0 (libgte): the exact integer floor(sqrt(a)) */
+    uint32_t r = (uint32_t)sqrt((double)a);
+    while (r > 0 && r * r > a) r--;
+    while ((uint64_t)(r + 1) * (r + 1) <= a) r++;
+    return r;
+}
+/* Math_MagnitudeShiftGet (player_control.c:9390-9411) */
+static int32_t sh_cs_magnitude_shift_get(int32_t mag) {
+    if (mag < 16384) return 0;            /* < Q12(4.0)             */
+    if (mag > 262143) {                   /* > Q12(64.0) - 1        */
+        if (mag > 4194303) return 12;     /* > Q12(1024.0) - 1      */
+        return 8;
+    }
+    return 4;
+}
+/* vwRet3DLength (vc_main.c:2944-2954) — the overflow-safe q19.12 magnitude */
+static int32_t sh_cs_ret_3d_length(int32_t x, int32_t y, int32_t z) {
+    int32_t ax = x < 0 ? -x : x, ay = y < 0 ? -y : y, az = z < 0 ? -z : z;
+    int32_t mag = ax > ay ? (ax > az ? ax : az) : (ay > az ? ay : az);
+    int32_t shift = sh_cs_magnitude_shift_get(mag);
+    x >>= shift; y >>= shift; z >>= shift;
+    return (int32_t)sh_cs_sqrt0((uint32_t)x * (uint32_t)x + (uint32_t)y * (uint32_t)y +
+                                (uint32_t)z * (uint32_t)z) << shift;
+}
+
 static int sh1x_close_range_points(const Scene *sc, const Renderer *R,
                                    const CamPose *cam, const mat4 *view,
                                    int32_t *outPosX, int32_t *outPosZ,
@@ -2727,14 +2781,19 @@ static int sh1x_close_range_points(const Scene *sc, const Renderer *R,
         if (offZ < -PROJ_DIST_NEAR) offZ = -PROJ_DIST_NEAR;
         projX = camX + offX;
         projZ = camZ + offZ;
-        /* draw.c:377-384 — the 16 m leash: vwRet3DLength(projPos - player)
-         * > Q12(16) -> player + Q12(14) along the camera yaw. The magnitude
-         * is the port's exact-isqrt idiom (the sh_cs_dist_edge_q8 family's
-         * own documented convention vs the engine's pre-shift form). */
+        /* draw.c:377-384 — the 16 m leash: vwRet3DLength(projPos - player,
+         * Q12(0), projPos - player) > Q12(16) -> player + Q12(14) along the
+         * camera yaw. The magnitude is the engine's shift-quantized form —
+         * the sh_cs_ret_3d_length twin above (vc_main.c:2944-2954 + the
+         * #993 twin law): the multiple-of-16 (~3.9 mm) lattice verdict,
+         * NOT the exact floor(sqrt) — positive-axis separations in
+         * (Q12(16), Q12(16)+15] hold where the exact form leashed them,
+         * and the floor-shift's magnitude-ceil on negative components
+         * leashes some (mixed-sign) separations the exact form held
+         * (W198-D F5; the gate drives one of each).                   */
         {
             int32_t dx = projX - ppos[0], dz = projZ - ppos[2];
-            int64_t mag = (int64_t)floor(sqrt((double)dx * dx +
-                                              (double)dz * dz));
+            int32_t mag = sh_cs_ret_3d_length(dx, 0, dz);
             if (mag > LEASH_DIST) {
                 projX = ppos[0] +
                         (int32_t)(((int64_t)sh_sin_q12(yaw) * PROJ_DIST_FAR) >> 12);
