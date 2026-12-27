@@ -161,6 +161,14 @@ void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
     (void)colorArg; (void)growthArg;
 }
 void sh1_blood_cutscene_clear(int filtered) { (void)filtered; }
+/* W197 (vfxwire): the cutscene smoke seams (sh1_smoke.c) — the same
+ * inert stub form as the blood family (the smoke rows' own driver —
+ * AMUSE1 — is not this harness's cadence schedule). */
+void sh1_smoke_cutscene_hold(void) {}
+void sh1_smoke_cutscene_stage(int overlay, int stage,
+                              int32_t x, int32_t y, int32_t z) {
+    (void)overlay; (void)stage; (void)x; (void)y; (void)z;
+}
 void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y, int32_t z) {
     (void)npcIdx; (void)x; (void)y; (void)z;
 }

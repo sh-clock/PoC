@@ -1048,6 +1048,24 @@ def semantics_fields(name, sem):
                         "cite": r["cite"], "fn": r["fn"],
                         "overlay": r["overlay"]}
                        for r in entry.get("fireKills", [])],
+        # W197 (vfxwire audit): the cutscene smoke stage rows -- the
+        # func_800E7944 family (AMUSE1's parasite smoke: stage 0 the
+        # verbatim config + the 28-slot seeded start, 1 the shrink + the
+        # parasite follow switch, 2 the per-tick re-anchor, 3 the kill;
+        # map6_s04_2.c:2515/:2521/:2528/:2534/:2543/:2657). dmsChara =
+        # the emitter's DMS track (MSB/ICU, map6_s04_2.c:2703-2704) +
+        # offQ12 = the bone offset in world space (the engine's Q8
+        # SVECTOR * 16, :3998-4007); repeat "tick" = the stage-2
+        # per-tick re-anchor, "entry" = the step-entry one-shot.
+        "smokeStages": [{"step": r.get("step", 0),
+                          "fnGroup": r.get("fnGroup", 0),
+                          "stage": r.get("stage", 0),
+                          "repeat": r.get("repeat", "entry"),
+                          "dmsChara": r.get("dmsChara", ""),
+                          "offQ12": r.get("offQ12") or [0, 0, 0],
+                          "cite": r["cite"], "fn": r["fn"],
+                          "overlay": r["overlay"]}
+                         for r in entry.get("smokeStages", [])],
         # W181 (blood audit): the cutscene blood family -- the splash /
         # pool / clear rows (func_8005F6B0 / func_800625F4 /
         # func_8005E70C, env_effects.c:782-1089/:1861-1882/:311-344). The
@@ -1208,7 +1226,7 @@ def family_census(driver_node):
             "awaitAnims", "timerC6s", "timerSets",
             "lightIntensities", "lensFlares", "worldEnvPairs",
             "charaTransparents", "charaMaterialSets",
-            "fireStarts", "fireKills",
+            "fireStarts", "fireKills", "smokeStages",
             "bloodSplashes", "bloodPools", "bloodClears",
             "spawns2", "cams",
             "boneCams",

@@ -192,6 +192,34 @@ CALL_PATTERNS = {
     "fireKillHead": re.compile(
         r"for\s*\(\s*i\s*=\s*ARRAY_SIZE\(g_Particle_Buffer\)\s*-\s*1\s*;"
         r"\s*i\s*>=\s*0\s*;\s*i--\s*\)"),
+    # W197 (vfxwire audit): THE CUTSCENE SMOKE STAGES -- func_800E7944
+    # (map6_s04_2.c:3981-4066, the parasite-smoke stage fn; the name is
+    # unique to map6_s04_2.c, the pattern is its own guard). arg0:
+    #   0 = the START -- the verbatim s_MapOverlayHdr_7C block
+    #       (:4034-4042: field_0 = 1 SQUARE spawn, field_2 = 0, field_4
+    #       = 0x1C (28 puffs), field_A = 0x266, field_1 = 0x1C, field_C
+    #       = -0x199, field_E = 0x51, field_1C = 0x8000 pre-delay,
+    #       field_12 = -0x80 OT bias) then sharedFunc_800CB7F4_1_s01()
+    #       (:4044 -- the 28-slot seeded start, smoke.c:19-44) and
+    #       D_800EBB7C = 0 (the emitter follows npcBoneCoordBuffer[1] +
+    #       SVECTOR(0, 0xFFD7, -21) Q8 = the MSB/Cybil back,
+    #       :3998-4007);
+    #   1 = the SHRINK + the follow switch (field_A = 0x11E, field_1 =
+    #       0x10, field_12 = 0, D_800EBB7C = 1 -> npcBoneCoordBuffer
+    #       [0x1F] + SVECTOR(0, 0xFFF2, 20) Q8 = the ICU/parasite,
+    #       :4047-4053);
+    #   2 = the PER-TICK RE-ANCHOR (the case-7/9 timer-advance bodies
+    #       re-run EVERY tick the step holds: the bone probe + the
+    #       live-puff vy_8 -= (old field_8 - new y) >> 1 half-follow +
+    #       the field_8/6 bookkeeping, :3996-4028);
+    #   3 = the KILL (D_800C4414 &= ~(1 << 1) + every 13/14 slot freed,
+    #       :4054-4064).
+    # The corpus sites: AMUSE1 cases 6/7/8/9/10 + the default clause
+    # (map6_s04_2.c:2515/:2521/:2528/:2534/:2543/:2657). The MAP1_S01
+    # chemical-pour smoke (map1_s01.c:237-272) is the map-EVENT fn
+    # func_800D7308 (no DMS container -- the LOCKER.DMS driver
+    # func_800D87C0 has no smoke call), never a row.
+    "smokeStage": re.compile(r"\bfunc_800E7944\s*\(\s*(\d+)\s*\)\s*;"),
     # W181 (S6, the blood audit): THE CUTSCENE BLOOD FAMILY -- the CS-P
     # audit's B.1 sites 4/6/7/8. The splash (func_8005F6B0,
     # env_effects.c:782-1089) appears in the corpus in TWO forms: the
@@ -2344,6 +2372,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
     # all-slot clear, fireKillHead here + the body line at the handler).
     fire_mode_by_case = {}
     fire_kill_pending = None
+    # W197 (vfxwire): the smoke follow-state (the engine's D_800EBB7C
+    # map-global, bss-zeroed: 0 = the MSB/Cybil back bone + SVECTOR(0,
+    # 0xFFD7, -21) Q8, 1 = the ICU/parasite bone + SVECTOR(0, 0xFFF2, 20)
+    # Q8, map6_s04_2.c:3996-4007). Source order carries it: a stage-2
+    # re-anchor targets the LAST stage-0/1 bone. The offsets are carried
+    # at Q12 (the engine's Q8 bone-local gte product * 16, :4015-4027).
+    smoke_follow = ["MSB", (0, -656, -336)]
     for bl, l in body:
         mc = CALL_PATTERNS["timerC6Clamp"].search(l)
         if mc:
@@ -3617,6 +3652,30 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 fire_kill_pending = None
                 continue
             fire_kill_pending = None   # a different loop head -- drop
+        # W197 (vfxwire): the smoke stage call -- func_800E7944(N), the
+        # AMUSE1 parasite-smoke family's own driver fn. The follow target
+        # switches on the stage (the D_800EBB7C write inside the fn), so
+        # the source-order state above carries it into the stage-2 rows;
+        # stage 3 (the kill) claims no target. repeat: stage 2 = per-tick
+        # (the case-7/9 timer-advance bodies re-run every tick the step
+        # holds -- Event_CutsceneTimerAdvance + the call + break,
+        # map6_s04_2.c:2519-2522/:2531-2535); 0/1/3 = the step-entry
+        # one-shot (those case bodies increment the same tick).
+        m = CALL_PATTERNS["smokeStage"].search(line)
+        if m and case is not None:
+            stage = int(m.group(1))
+            if stage == 0:
+                smoke_follow = ["MSB", (0, -656, -336)]
+            elif stage == 1:
+                smoke_follow = ["ICU", (0, 224, 320)]
+            rows.append({"kind": "smokeStage", "step": step,
+                         "stage": stage,
+                         "dmsChara": "" if stage == 3 else smoke_follow[0],
+                         "offQ12": [0, 0, 0] if stage == 3 else
+                                    list(smoke_follow[1]),
+                         "repeat": "tick" if stage == 2 else "entry",
+                         "cite": cite, "fn": fn})
+            continue
 
         m = CALL_PATTERNS["dmsLoad"].search(line)
         if m:
@@ -4361,6 +4420,9 @@ def main():
                  # W179 (AQRM fire audit): the cutscene fire lit/kill rows
                  # (the emitter start + the all-slot clear)
                  "fireStarts": [], "fireKills": [],
+                 # W197 (vfxwire): the cutscene smoke stage rows (the
+                 # func_800E7944 family -- AMUSE1's parasite smoke)
+                 "smokeStages": [],
                  # W181 (S6): the cutscene blood rows (the splash/pool/
                  # clear of the func_8005F6B0/func_800625F4/func_8005E70C
                  # family)
@@ -4533,6 +4595,11 @@ def main():
                 return (k, r["step"], r.get("cfg"), r.get("mode"))
             if k == "fireKill":
                 return (k, r["step"])
+            # W197 (vfxwire): the smoke stage rows dedupe on the site
+            # identity (the step + the stage; the follow target rides the
+            # stage)
+            if k == "smokeStage":
+                return (k, r["step"], r.get("stage"))
             # W181 (S6): the blood rows dedupe on the full site identity
             # (the step + the args + the position semantics)
             if k == "bloodSplash":
@@ -4723,6 +4790,9 @@ def main():
                     entry["fireStarts"].append(r)
                 elif k == "fireKill":
                     entry["fireKills"].append(r)
+                # W197 (vfxwire): the cutscene smoke stage rows
+                elif k == "smokeStage":
+                    entry["smokeStages"].append(r)
                 # W181 (S6): the cutscene blood family
                 elif k == "bloodSplash":
                     entry["bloodSplashes"].append(r)
@@ -5178,6 +5248,7 @@ def main():
             # W179 (AQRM fire audit): the cutscene fire rows
             "fireStarts": len(entry["fireStarts"]),
             "fireKills": len(entry["fireKills"]),
+            "smokeStages": len(entry["smokeStages"]),
             # W181 (S6): the cutscene blood rows
             "bloodSplashes": len(entry["bloodSplashes"]),
             "bloodPools": len(entry["bloodPools"]),

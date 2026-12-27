@@ -1054,6 +1054,18 @@ static int live_cutscene_arm(LiveApp *A, const char *path, const char *name) {
         sh1_fire_cutscene_hold();
         fire_reset(&A->fire);
     }
+    /* W197 (vfxwire): the runtime re-arm's smoke hold — the same
+     * MAP6_S04 law the boot arm applies (sh1_main.c's smoke-init
+     * block): the room has no smoke outside the AMUSE1 driver's own
+     * lit, so the standing column the live session booted is re-booted
+     * OFF (every slot FREE) for the armed session; the walk's
+     * smokeStage rows own it from here. A disarm leaves the family as
+     * the walk killed it (the engine's post-cutscene state: the
+     * D_800C4414 bit stays clear, nothing smokes). */
+    if (A->sc && A->sc->sh1x.smokeOverlay == 1) {
+        sh1_smoke_cutscene_hold();
+        smoke_reset(&A->smoke);
+    }
     return 1;
 }
 
@@ -7474,7 +7486,20 @@ int main(int argc, char **argv) {
     /* ---- W83: the SMOKE particle family (smoke.c — the MAP1_S01 hand
      * statue / the MAP6_S04 parasite cutscene). --smoke/--no-smoke force.
      * W87-k (F2): --smoke-seed / --smoke-at wire the same way (the
-     * emitter's verbatim origin stands unless --smoke-at overrides). */
+     * emitter's verbatim origin stands unless --smoke-at overrides).
+     * W197 (vfxwire): the armed cutscene's smoke HOLD. The engine's
+     * MAP6_S04 room has NO smoke outside the AMUSE1 driver's own lit —
+     * the room never sets D_800C4414 bit 1 (set only by
+     * sharedFunc_800CB7F4_1_s01, smoke.c:43, whose one map6_s04 call is
+     * func_800E7944's stage-0 block, map6_s04_2.c:4044). While ANY
+     * cutscene is armed in this room (AMUSE1/AMUSE2/AMUSE2B/LOOKAR/PARK
+     * share the overlay — only AMUSE1 lights it), the boot emitter is
+     * held OFF (every slot FREE) until the walk's smokeStage rows fire
+     * the driver's own stages. The plain no-cutscene room render keeps
+     * the standing boot column (the documented approximation, the fire
+     * family's own W179 law). */
+    if (ovr.cut && sc.sh1x.smokeOverlay == 1)
+        sh1_smoke_cutscene_hold();
     g_smokeSeed = smokeSeed;
     g_smokeAtSet = smokeAtSet;
     for (int c = 0; c < 3; c++) g_smokeAt[c] = smokeAt[c];

@@ -885,6 +885,31 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup, mode, cfg; }"
                " Sh1SemCFireStart;")
     out.append("typedef struct { int16_t step, fnGroup; } Sh1SemCFireKill;")
+    out.append("/* W197 (vfxwire audit): THE CUTSCENE SMOKE STAGE rows --")
+    out.append(" * func_800E7944(N) (map6_s04_2.c:3981-4066), the AMUSE1")
+    out.append(" * parasite-smoke family: stage 0 = the START (the")
+    out.append(" * verbatim s_MapOverlayHdr_7C block :4034-4042 + the")
+    out.append(" * 28-slot seeded start sharedFunc_800CB7F4_1_s01()")
+    out.append(" * :4044, smoke.c:19-44), 1 = the SHRINK + the follow")
+    out.append(" * switch to the parasite bone (:4047-4053), 2 = the")
+    out.append(" * PER-TICK RE-ANCHOR (the case-7/9 timer-advance bodies")
+    out.append(" * re-run every tick the step holds, :2519-2522/:2531-2535)"),
+    out.append(" * 3 = the KILL (D_800C4414 &= ~(1<<1) + every 13/14")
+    out.append(" * slot freed, :4054-4064). The corpus sites: AMUSE1")
+    out.append(" * cases 6/7/8/9/10 + the default (:2515/:2521/:2528/:2534/")
+    out.append(" * :2543/:2657). dmsChara = the emitter's DMS track")
+    out.append(" * (MSB = Cybil, ICU = the parasite, map6_s04_2.c:2703-2704)")
+    out.append(" * + the bone offset in world space at Q12 (the engine's")
+    out.append(" * Q8 bone-local SVECTOR * 16 -- the no-bone-pipeline")
+    out.append(" * stand-in, the blood family's own documented deviation);")
+    out.append(" * repeat 1 = per-tick (the stage-2 re-anchor), 0 = the")
+    out.append(" * step-entry one-shot. The MAP1_S01 chemical-pour smoke")
+    out.append(" * (map1_s01.c:237-272) is the map-EVENT fn func_800D7308 --")
+    out.append(" * never a row. */")
+    out.append("typedef struct { int16_t step, fnGroup, stage, repeat;")
+    out.append("                 const char *dmsChara;")
+    out.append("                 int32_t offXQ12, offYQ12, offZQ12; }")
+    out.append("    Sh1SemCSmokeStage;")
     out.append("/* W181 (blood audit): THE CUTSCENE BLOOD FAMILY -- the")
     out.append(" * case bodies' func_8005F6B0 splash / func_800625F4 pool")
     out.append(" * / func_8005E70C clear rows (env_effects.c:782-1089 /")
@@ -1389,6 +1414,23 @@ def emit_w2a(out, tab, files, anim):
             {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0)}
             for r in _dedupe(e.get("fireKills") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step"]))]
+        # W197 (vfxwire audit): the cutscene smoke stage rows -- the
+        # func_800E7944 family (AMUSE1's parasite smoke). Per-STEP rows
+        # keyed (fnGroup, step, stage); repeat 1 = the per-tick stage-2
+        # re-anchor, 0 = the step-entry one-shot; dmsChara/offQ12 = the
+        # emitter's DMS track + the bone offset (the engine's Q8 SVECTOR
+        # * 16, map6_s04_2.c:3998-4007/:4015-4027).
+        rows["smokeStages"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "stage": r.get("stage", 0),
+             "repeat": 1 if r.get("repeat") == "tick" else 0,
+             "dmsChara": r.get("dmsChara", ""),
+             "offXQ12": (r.get("offQ12") or [0, 0, 0])[0],
+             "offYQ12": (r.get("offQ12") or [0, 0, 0])[1],
+             "offZQ12": (r.get("offQ12") or [0, 0, 0])[2]}
+            for r in _dedupe(e.get("smokeStages") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "stage"]))]
         # W181 (blood audit): the cutscene blood family -- the splash /
         # pool / clear rows (func_8005F6B0 / func_800625F4 /
         # func_8005E70C; the cites in the Sh1SemCBloodSplash block)
@@ -1830,6 +1872,16 @@ def emit_w2a(out, tab, files, anim):
               [r for n in sem_rows for r in sem_rows[n]["fireKills"]],
               "{ %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0)))
+    # W197 (vfxwire): THE CUTSCENE SMOKE STAGE ROWS (map6_s04_2.c:2515/
+    # :2521/:2528/:2534/:2543/:2657 -- the AMUSE1 parasite smoke)
+    emit_rows("Sh1SemCSmokeStage", "k_semCSmokeStages",
+              [r for n in sem_rows for r in sem_rows[n]["smokeStages"]],
+              '{ %d, %d, %d, %d, "%s", %d, %d, %d }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("stage", 0), r.get("repeat", 0),
+                         r.get("dmsChara", ""),
+                         r.get("offXQ12", 0), r.get("offYQ12", 0),
+                         r.get("offZQ12", 0)))
     # W181: THE CUTSCENE BLOOD ROWS (env_effects.c:782-1089/:1861-1882/
     # :311-344 -- the splash/pool/clear of the corpus's 4 driver sites)
     emit_rows("Sh1SemCBloodSplash", "k_semCBloodSplashes",
@@ -2111,6 +2163,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  int nCharaMaterialSets;")
     out.append("  const Sh1SemCFireStart *fireStarts; int nFireStarts;")
     out.append("  const Sh1SemCFireKill *fireKills; int nFireKills;")
+    out.append("  const Sh1SemCSmokeStage *smokeStages; int nSmokeStages;")
     out.append("  const Sh1SemCBloodSplash *bloodSplashes;"
                " int nBloodSplashes;")
     out.append("  const Sh1SemCBloodPool *bloodPools; int nBloodPools;")
@@ -2161,7 +2214,7 @@ def emit_w2a(out, tab, files, anim):
               "cams", "boneCams", "camShifts", "heroRotYs",
              "lightIntensities", "lensFlares", "worldEnvPairs",
              "charaTransparents", "charaMaterialSets",
-             "fireStarts", "fireKills",
+             "fireStarts", "fireKills", "smokeStages",
              "bloodSplashes", "bloodPools", "bloodClears",
              "flagWrites", "eventArms",
              "falls", "vibPlays"):
@@ -2205,6 +2258,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCMaterialSets + %d, %d,'
                    ' k_semCFireStarts + %d, %d,'
                    ' k_semCFireKills + %d, %d,'
+                   ' k_semCSmokeStages + %d, %d,'
                    ' k_semCBloodSplashes + %d, %d,'
                    ' k_semCBloodPools + %d, %d,'
                    ' k_semCBloodClears + %d, %d,'
@@ -2254,6 +2308,7 @@ def emit_w2a(out, tab, files, anim):
                       s.get("charaMaterialSets", 0),
                       off[(name, "fireStarts")], s.get("fireStarts", 0),
                       off[(name, "fireKills")], s.get("fireKills", 0),
+                      off[(name, "smokeStages")], s.get("smokeStages", 0),
                       off[(name, "bloodSplashes")],
                       s.get("bloodSplashes", 0),
                       off[(name, "bloodPools")], s.get("bloodPools", 0),

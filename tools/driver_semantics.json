@@ -7209,6 +7209,104 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2515 (func_800E3244, case 6)",
+     "dmsChara": "MSB",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "smokeStage",
+     "offQ12": [
+      0,
+      -656,
+      -336
+     ],
+     "overlay": "MAP6_S04",
+     "repeat": "entry",
+     "stage": 0,
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2521 (func_800E3244, case 7)",
+     "dmsChara": "MSB",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "smokeStage",
+     "offQ12": [
+      0,
+      -656,
+      -336
+     ],
+     "overlay": "MAP6_S04",
+     "repeat": "tick",
+     "stage": 2,
+     "step": 7
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2528 (func_800E3244, case 8)",
+     "dmsChara": "ICU",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "smokeStage",
+     "offQ12": [
+      0,
+      224,
+      320
+     ],
+     "overlay": "MAP6_S04",
+     "repeat": "entry",
+     "stage": 1,
+     "step": 8
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2534 (func_800E3244, case 9)",
+     "dmsChara": "ICU",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "smokeStage",
+     "offQ12": [
+      0,
+      224,
+      320
+     ],
+     "overlay": "MAP6_S04",
+     "repeat": "tick",
+     "stage": 2,
+     "step": 9
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2543 (func_800E3244, case 10)",
+     "dmsChara": "",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "smokeStage",
+     "offQ12": [
+      0,
+      0,
+      0
+     ],
+     "overlay": "MAP6_S04",
+     "repeat": "entry",
+     "stage": 3,
+     "step": 10
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2657 (func_800E3244, default)",
+     "dmsChara": "",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "smokeStage",
+     "offQ12": [
+      0,
+      0,
+      0
+     ],
+     "overlay": "MAP6_S04",
+     "repeat": "entry",
+     "stage": 3,
+     "step": -1
+    }
+   ],
    "songChanges": [],
    "spawns": [
     {
@@ -9160,6 +9258,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -11130,6 +11229,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -12638,6 +12738,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -16265,6 +16366,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -18863,6 +18965,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -20090,6 +20193,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
@@ -21744,6 +21848,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -22626,6 +22731,7 @@
    "sfxCalls": [],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
@@ -23107,6 +23213,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -24859,6 +24966,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [
@@ -26563,6 +26671,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [
@@ -28022,6 +28131,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [
@@ -29309,6 +29419,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
@@ -30705,6 +30816,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [
@@ -32096,6 +32208,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -33384,6 +33497,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -34300,6 +34414,7 @@
      "xaStop": 1
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -36125,6 +36240,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -37897,6 +38013,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -39818,6 +39935,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -41047,6 +41165,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -42593,6 +42712,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -44211,6 +44331,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -44960,6 +45081,7 @@
     }
    ],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -47671,6 +47793,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [
@@ -51044,6 +51167,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [
@@ -53878,6 +54002,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [
@@ -56663,6 +56788,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [
@@ -57584,6 +57710,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -58239,6 +58366,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -59923,6 +60051,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [
     {
      "bgm": "BgmCmd_Track4",
@@ -61630,6 +61759,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -62575,6 +62705,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -63896,6 +64027,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -65550,6 +65682,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -66934,6 +67067,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
@@ -70342,6 +70476,7 @@
      "xaStop": 0
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [
     {
@@ -71669,6 +71804,7 @@
      "xaStop": 1
     }
    ],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
@@ -72329,6 +72465,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
@@ -72823,6 +72960,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
@@ -73368,6 +73506,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
@@ -73862,6 +74001,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
@@ -74999,6 +75139,7 @@
    ],
    "sfxPoses": [],
    "skipGates": [],
+   "smokeStages": [],
    "songChanges": [],
    "spawns": [],
    "spawns2": [],
