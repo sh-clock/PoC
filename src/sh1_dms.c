@@ -6001,17 +6001,66 @@ static int sem_player_calls(Sh1DmsPlayer *p, int step, int everyTick) {
         const Sh1PlayerCallRow *r = &k_playerControlCalls[i];
         if (r->step != step || (r->kind == 1) != everyTick || !sem_is_drv(p, r->name, r->fnGroup))
             continue;
+        /* W190: a GATED lock/unlock row (the call sits inside the case
+         * body's own if-block) fires at the block's own crossing — the
+         * wait fire (sem_player_gate_fire) owns it; the entry fire skips
+         * it. Kinds 0-3 keep the entry law (their gate is recorded
+         * only — OPEN's skip-steered default pair, UFO5 fn0's else
+         * unfreeze). */
+        if (r->gate && (r->kind == 4 || r->kind == 5)) continue;
         n++;
         if (r->kind == 0) {                /* Player_ControlFreeze, player.c:266 */
             sem_player_state(p, step, 52);
-        } else if (r->kind == 1) {         /* Player_AnimReset, :631 */
+        } else if (r->kind == 1) {         /* Player_AnimReset, :631 — the engine's
+                                              own order runs playerAnimUnlock() FIRST
+                                              (events_util.c:158-162: AnimReset =
+                                              AnimUnlock + the reset request) */
+            sh1_anm_player_set_unlocked(1);
             p->semPlReset = 1;
-        } else {                           /* Player_ControlUnfreeze, :295-324 */
+        } else if (r->kind == 4) {         /* Player_AnimLock, player.c:636-639:
+                                              AnimFlag_Unlocked cleared on BOTH
+                                              models — Anim_TimestepGet returns 0
+                                              (anim.c:17-29): the pose-hold */
+            sh1_anm_player_set_unlocked(0);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: PLAYER AnimLock — AnimFlag_Unlocked "
+                       "cleared (player.c:638) — the pose-hold\n", step);
+        } else if (r->kind == 5) {         /* Player_AnimUnlock, player.c:646-649 */
+            sh1_anm_player_set_unlocked(1);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: PLAYER AnimUnlock — AnimFlag_Unlocked "
+                       "set (player.c:648)\n", step);
+        } else {                           /* Player_ControlUnfreeze, :295-324 — the
+                                              shared tail's own Player_AnimFlagsSet(
+                                              AnimFlag_Unlocked) at :361 */
+            sh1_anm_player_set_unlocked(1);
             sem_player_state(p, step, 0);
             sem_player_write(p, step, r->kind == 3 ? 53 : 52, r->kind == 3);
         }
     }
     return n;
+}
+
+/* W190: the GATED lock/unlock fire — a k_playerControlCalls kind-4/5 row
+ * whose call sits inside the case body's own if-block fires at the
+ * BLOCK's own crossing, not the step entry. The corpus form: HIDDEN1
+ * case 6 (map7_s02_2.c:2015-2021) — the D_800E9EDC decay (0.5/s from
+ * Q12(1.0), seeded at case 0, :1815) crosses below 0 and the SAME
+ * breath runs SysWork_StateStepIncrement(0), EventFlag_551 and the
+ * AnimLock: the port's wait row (the 2.0 s hold) advances the step at
+ * exactly that crossing, so the lock fires here — the same tick. */
+static void sem_player_gate_fire(Sh1DmsPlayer *p, int step) {
+    for (int i = 0; k_playerControlCalls[i].name; i++) {
+        const Sh1PlayerCallRow *r = &k_playerControlCalls[i];
+        if (r->step != step || !r->gate || (r->kind != 4 && r->kind != 5) ||
+            !sem_is_drv(p, r->name, r->fnGroup))
+            continue;
+        sh1_anm_player_set_unlocked(r->kind == 4 ? 0 : 1);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: PLAYER %s — the gated fire at the "
+                   "block's own crossing (map7_s02_2.c:2015-2021's law)\n",
+                   step, r->kind == 4 ? "AnimLock" : "AnimUnlock");
+    }
 }
 
 /* W175: the armed driver's own default-clause unfreeze form (the
@@ -8999,6 +9048,11 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semWaitAcc > floor(w->seconds * 4096.0 + 1e-3)) {
                 p->semStep = step + 1;
                 p->semWaitAcc = 0.0; p->semFadeAcc = p->semHoldAcc = 0.0;
+                /* W190: the gated lock/unlock rows ride the SAME crossing
+                 * (HIDDEN1 case 6: the decay's `if (< 0)` runs the step
+                 * increment AND the AnimLock in one breath,
+                 * map7_s02_2.c:2016-2021) — fire them on this tick. */
+                sem_player_gate_fire(p, step);
                 /* W148: the guard-site fire — the increment made
                  * steps[0] != N, so the body's guarded Start/Auto call
                  * runs on THIS tick (HSPTL3 21 / UFO5 12); the entry

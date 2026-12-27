@@ -164,7 +164,7 @@ def main():
             #  3 Player_ControlUnfreeze(true): the idle pose itself (player.c:305-320)
             text = open(f"{DEC}/src/maps/{ov.lower()}/{src}").read()
             a = re.search(r"^void " + fn + r"\(void\)[^\n]*\n\{", text, re.M)
-            body, step = text[a.end():text.index("\n}", a.end())], None
+            body, step, gate = text[a.end():text.index("\n}", a.end())], None, 0
             steps = enum_values(f"{DEC}/src/maps/{ov.lower()}/{src}", "EventState_") if "EventState_" in body else {}
             for i, l in enumerate(body.split("\n")):
                 c = re.match(r"\s*case (\w+):", l)
@@ -179,12 +179,38 @@ def main():
                     # since). Keep the CURRENT step (the pre-switch parse's
                     # own behavior — the nested labels change nothing).
                     step = int(c[1]) if c[1].isdigit() else steps.get(c[1], step)
+                    gate = 0
                 elif "default:" in l:
                     step = -1
+                    gate = 0
+                elif re.match(r"\s*(if|else|while|for)\b", l) and gate == 0:
+                    # W190: the case body's OWN branch block -- a row
+                    # inside it is GATED (fires at the branch's own
+                    # crossing, not the step entry). The corpus's gated
+                    # forms: HIDDEN1 case 6's decay-crossing AnimLock
+                    # (map7_s02_2.c:2015-2021 -- `if (D_800E9EDC < 0)
+                    # { SysWork_StateStepIncrement(0); ...AnimLock... }`),
+                    # OPEN's skip-steered default pair (:202/:213), UFO5
+                    # fn0's else-branch unfreeze (:562). The close brace
+                    # ends the block; a new case/default resets too.
+                    gate = 1
+                elif re.match(r"^\s*\}", l):
+                    gate = 0
+                # W190: kinds 4/5 -- CharaAnimCmd_AnimLock/AnimUnlock on
+                # the PLAYER (events_util.c:135-155 -> Player_AnimLock/
+                # Unlock, player.c:636-649 -> Player_AnimFlagsClear/Set
+                # (AnimFlag_Unlocked) on BOTH models, player.h:523-538:
+                # Anim_TimestepGet returns 0 -- the pose-hold). The
+                # literal-&PLAYER_CHARA() form only: the pointer-variable
+                # sites (PARK-2's `player` at map6_s04_2.c:2351/:2361 --
+                # the per-tick kf>1282 poll) are a different fire class
+                # and stay out of this table until their poll lands.
                 k = [c in l for c in ("Player_ControlFreeze();", "CharaAnimCmd_AnimReset, &PLAYER_CHARA()",
-                                      "Player_ControlUnfreeze(false);", "Player_ControlUnfreeze(true);")]
+                                      "Player_ControlUnfreeze(false);", "Player_ControlUnfreeze(true);",
+                                      "CharaAnimCmd_AnimLock, &PLAYER_CHARA()", "CharaAnimCmd_AnimUnlock, &PLAYER_CHARA()")]
                 if any(k):
-                    resets.append({"name": name, "fnGroup": gi, "step": step, "kind": k.index(True), "cite":
+                    resets.append({"name": name, "fnGroup": gi, "step": step, "kind": k.index(True),
+                                   "gate": gate, "cite":
                                    f"src/maps/{ov.lower()}/{src}:{text[:a.end()].count(chr(10)) + 1 + i}"})
     data = {"states": out, "calls": resets, "next": nexts}
     js = json.dumps(data, indent=1, sort_keys=True) + "\n"
@@ -212,11 +238,20 @@ def main():
     h += ["    { 0, 0, 0, -1, 0 }", "};",
           "/* the other calls on him, by step (-1: the default clause). kind 0:",
           " * Player_ControlFreeze, 1: AnimReset (every tick of the step), 2/3:",
-          " * Player_ControlUnfreeze(false/true) */",
-          "typedef struct { const char *name; int fnGroup, step, kind; } Sh1PlayerCallRow;",
+          " * Player_ControlUnfreeze(false/true), 4/5: CharaAnimCmd_AnimLock/",
+          " * AnimUnlock (events_util.c:135-155 -> Player_AnimLock/Unlock,",
+          " * player.c:636-649: AnimFlag_Unlocked cleared/set on BOTH models,",
+          " * player.h:523-538 -- Anim_TimestepGet returns 0, anim.c:17-29: the",
+          " * anim holds its pose). gate: the call sits inside the case body's",
+          " * own if/else block -- the row fires at the block's own crossing",
+          " * (the wait fire, sh1_dms.c's W190 gate block), not the step entry;",
+          " * consumed for kinds 4/5 (kinds 0-3 record it only -- OPEN's",
+          " * skip-steered default pair / UFO5 fn0's else unfreeze keep their",
+          " * end-fire law). */",
+          "typedef struct { const char *name; int fnGroup, step, kind, gate; } Sh1PlayerCallRow;",
           "static const Sh1PlayerCallRow k_playerControlCalls[] = {"]
-    h += [f'    {{ "{r["name"]}", {r["fnGroup"]}, {r["step"]}, {r["kind"]} }},   /* {r["cite"]} */' for r in resets]
-    h += ["    { 0, 0, 0, 0 }", "};",
+    h += [f'    {{ "{r["name"]}", {r["fnGroup"]}, {r["step"]}, {r["kind"]}, {r["gate"]} }},   /* {r["cite"]} */' for r in resets]
+    h += ["    { 0, 0, 0, 0, 0 }", "};",
           "/* a state that goes on to another one by itself, at a keyframe */",
           "typedef struct { const char *name; int fnGroup, state, keyframe, next; } Sh1PlayerNextRow;",
           "static const Sh1PlayerNextRow k_playerStateNext[] = {"]

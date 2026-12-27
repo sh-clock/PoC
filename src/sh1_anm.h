@@ -43,6 +43,9 @@ void sh1_anm_npc_status_decrement(const char *charaName);
 int  sh1_anm_npc_playback_end(const char *charaName);
 int  sh1_anm_npc_rebind(const char *from, const char *to);
 void sh1_anm_player_set_status(int packedStatus);
+/* W190: Player_AnimLock/Unlock — AnimFlag_Unlocked cleared/set on both
+ * halves (player.c:636-649; the timestep gate anim.c:17-29). */
+void sh1_anm_player_set_unlocked(int set);
 int  sh1_anm_player_playback_end(void);
 /* W187: the hero's OWN anim clock — the engine's
  * g_Cutscene_Timer = PLAYER_CHARA().model.anim.time -

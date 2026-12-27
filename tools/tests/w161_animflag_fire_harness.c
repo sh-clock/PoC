@@ -66,6 +66,14 @@ int sh1_anm_player_anim_clock_q12(int32_t *outClockQ12,
     (void)outClockQ12; (void)outStatusActiveBit; return 0;
 }
 int sh1_anm_player_playback_end(void) { return 0; }
+/* W190: the lock-family recorder — the AnimLock/Unlock fires count
+ * (the last value proves the end-state; the sequence the family law). */
+int g_w190LockCalls = 0;
+int g_w190LockLast = -1;
+void sh1_anm_player_set_unlocked(int set) {
+    g_w190LockCalls++;
+    g_w190LockLast = set;
+}
 /* W159 (#782's despawn surface — the harness does not include sh1_anm.c) */
 int sh1_anm_chara_slot_despawn(const char *charaName) {
     (void)charaName; return 0;

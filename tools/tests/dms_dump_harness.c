@@ -82,6 +82,7 @@ int sh1_anm_player_anim_clock_q12(int32_t *outClockQ12,
     (void)outClockQ12; (void)outStatusActiveBit; return 0;
 }
 int sh1_anm_player_playback_end(void) { return 0; }
+void sh1_anm_player_set_unlocked(int set) { (void)set; }
 int sh1_anm_npc_playback_end(const char *charaName) { (void)charaName; return 0; }
 int sh1_anm_npc_rebind(const char *from, const char *to) {
     (void)from; (void)to; return 0;
